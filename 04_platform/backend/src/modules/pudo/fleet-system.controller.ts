@@ -10,6 +10,8 @@ import { FleetHookService, type ActingManager } from './fleet-hooks.service';
 import { FleetPositionsDto, FleetSystemDto } from './fleet-system.dto';
 import { CompanyKeyService } from './company-key.service';
 import { CompanyKeyIssued, CompanyKeyList, CompanyKeyView, IssueCompanyKeyDto } from './company-key.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * A FLEET'S OWN SYSTEM, TOLD OF ITS WORK (round 11). Any manager of the fleet reads it and does every act on it — gives the
@@ -90,9 +92,9 @@ export class FleetSystemController {
 
   /** The fleet's own office, and the manager acting: their name where they gave one, the company's where the sign-in carries none. */
   private acting(did: string, actor: IntrospectionResult): ActingManager {
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'Network staff read a fleet’s system under Fleets; they change nothing in it');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.fleetSystemDoor.networkStaffReadAFleet'));
     const fleet = this.managers.get(did); // 404 if unknown
-    if (actor?.role !== 'fleet_manager' || actingTenant(actor) !== did) throw new GlosError('FORBIDDEN', 'This fleet is not yours');
+    if (actor?.role !== 'fleet_manager' || actingTenant(actor) !== did) throw refused('FORBIDDEN', said('refuse.fleetSystemDoor.thisFleetIsNotYours'));
     return { fleetDid: did, name: actor.actorName?.trim() || fleet.companyName };
   }
 }

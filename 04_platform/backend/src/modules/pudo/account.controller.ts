@@ -20,6 +20,8 @@ import { AccountPasskeyOnDto, AccountPasskeyOptionsDto, PasskeyOnDto, PasskeyOnO
 import { CarMessagesService } from './car-messages.service';
 import { CarHereDto, CarOnDto } from './car.dto';
 import { CarHere, CarTurnedOn } from './car.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * THE ACCOUNT — one surface, every app.
@@ -141,7 +143,7 @@ export class AccountController {
   @Public()
   @Get('address-format/:country')
   addressFormat(@Param('country') country: string): AddressFormatView {
-    if (!/^[A-Za-z]{2}$/.test(country ?? '')) throw new GlosError('VALIDATION_FAILED', 'A country is two letters', { field: 'country' });
+    if (!/^[A-Za-z]{2}$/.test(country ?? '')) throw refused('VALIDATION_FAILED', said('refuse.accountDoor.aCountryIsTwoLetters'), { field: 'country' });
     return addressFormatFor(country);
   }
 
@@ -300,7 +302,7 @@ export class AccountController {
   @Roles('agent', 'mdp', 'genesis')
   @Post('shop-devices/forget-this')
   forgetThisShopDevice(@Body() dto: ShopDevicesDto, @Actor() actor: IntrospectionResult) {
-    if (!dto.device) throw new GlosError('FIELD_REQUIRED', 'Which phone: this one’s key', { field: 'device' });
+    if (!dto.device) throw refused('FIELD_REQUIRED', said('refuse.accountDoor.whichPhoneThisOneS'), { field: 'device' });
     return this.accounts.forgetThisDevice(shopOf(actor), dto.device);
   }
 
@@ -421,13 +423,13 @@ export class AccountController {
  * on in the Driver app signed in as that driver. Never staff, who pass every role check; never a token that is nobody.
  */
 function driverOf(actor: IntrospectionResult | undefined): { personDid: string; driverDid: string } {
-  if (actor?.role !== 'driver' || !actor.did || !actor.personDid) throw new GlosError('FORBIDDEN', 'Messages in the car are a driver’s own, turned on in the Driver app signed in as the driver. Staff change none.');
+  if (actor?.role !== 'driver' || !actor.did || !actor.personDid) throw refused('FORBIDDEN', said('refuse.accountDoor.messagesInTheCarAre'));
   return { personDid: actor.personDid, driverDid: actor.did };
 }
 
 /** The shop a sign-in speaks for — the shop's own, never staff's, who pass every role check. A shop's own people never reach here: the guard lets them through counter doors only (at-the-counter.ts). */
 /** Round 40 — a shop's, a hub's or a store's own phones and browsers: the account's own to see and forget, signed in as itself. */
 function shopOf(actor: IntrospectionResult | undefined): string {
-  if (!actor?.did || !['agent', 'mdp', 'genesis'].includes(actor.role ?? '')) throw new GlosError('FORBIDDEN', 'A shop’s, a hub’s or a store’s phones are its own to see and forget, signed in as itself. Staff change none.');
+  if (!actor?.did || !['agent', 'mdp', 'genesis'].includes(actor.role ?? '')) throw refused('FORBIDDEN', said('refuse.accountDoor.aShopSAHub'));
   return actor.did;
 }

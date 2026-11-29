@@ -108,4 +108,5 @@ export const words: Record<string, string> = {
   "front.foot.data": "Jinsi tunavyoshughulikia data yako",
   "front.foot.cookies": "Vidakuzi",
   "front.foot.line": "SeeBuyGet — vifurushi kupitia maduka ya mtaani",
+  "front.foot.copyright": "© {year} SeeBuyGet. Haki zote zimehifadhiwa.",
 };

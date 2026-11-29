@@ -10,6 +10,8 @@ import type { HubRoadView, RoadMapView, RoadPlanView } from './road-map.types';
 import { ROAD_CIRCUITY_FACTOR } from './pudo.config';
 import { ROUTER, type Router } from './router';
 import { adjacency, defaultMinKm, linksFor, nearest, pairOf, pathBetween, piecesOf, proposeRoadPlan, stopOf, tooClose, without, type Km, type RoadPlan } from './road-map';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** A plan as kept: the stops, the local hubs, the neighbours — and staff's own changes to the neighbours, replayed on a change of stops. */
 interface StoredPlan extends RoadPlan {
@@ -127,7 +129,7 @@ export class RoadMapService implements OnModuleInit {
     const company = this.company(entityId);
     const s = this.stored(company);
     const hubs = this.hubsOf(company);
-    if (hubs.length < 2) throw new GlosError('INVALID_STATE', `${company.name} has ${hubs.length ? 'one approved hub' : 'no approved hub'}: a road map joins two or more`);
+    if (hubs.length < 2) throw refused('INVALID_STATE', said(hubs.length ? 'refuse.roadMap.hasOneApprovedHubARoad' : 'refuse.roadMap.hasNoApprovedHubARoad', { name: company.name }));
     const minKm = this.minKmOf(company, s);
     const plan = proposeRoadPlan(hubs, this.kmOver(hubs), minKm);
     s.draft = { ...plan, added: [], removed: [], hubs: hubs.map((h) => h.mdpId), minKm, by, at: new Date(now).toISOString() };
@@ -142,12 +144,12 @@ export class RoadMapService implements OnModuleInit {
     const s = this.stored(company);
     const hubs = this.hubsOf(company);
     const hub = hubs.find((h) => h.mdpId === mdpId);
-    if (!hub) throw new GlosError('VALIDATION_FAILED', `${mdpId} is not an approved hub of ${company.name}`, { field: 'mdpId' });
+    if (!hub) throw refused('VALIDATION_FAILED', said('refuse.roadMap.isNotAnApprovedHub', { mdpId, name: company.name }), { field: 'mdpId' });
     const draft = this.draftOf(s, company, hubs, by, now);
     const stops = new Set(draft.stops);
     if (role === 'stop') stops.add(mdpId);
     else stops.delete(mdpId);
-    if (!stops.size) throw new GlosError('INVALID_STATE', 'A road map keeps at least one stop');
+    if (!stops.size) throw refused('INVALID_STATE', said('refuse.roadMap.aRoadMapKeepsAt'));
     s.draft = this.remade(draft, [...stops].sort(), hubs, by, now);
     this.save(s);
     this.entities.noteChange(company.entityId, { by, what: 'roadMap', from: hub.name, to: role === 'stop' ? 'a stop on the road' : 'local only' });
@@ -160,7 +162,7 @@ export class RoadMapService implements OnModuleInit {
     const s = this.stored(company);
     const hubs = this.hubsOf(company);
     const draft = this.draftOf(s, company, hubs, by, now);
-    if (a === b || !draft.stops.includes(a) || !draft.stops.includes(b)) throw new GlosError('VALIDATION_FAILED', 'A road joins two different stops of the map', { field: 'a' });
+    if (a === b || !draft.stops.includes(a) || !draft.stops.includes(b)) throw refused('VALIDATION_FAILED', said('refuse.roadMap.aRoadJoinsTwoDifferent'), { field: 'a' });
     const [x, y] = pairOf(a, b);
     const same = (p: [string, string]) => p[0] === x && p[1] === y;
     const added = draft.added.filter((p) => !same(p));
@@ -190,11 +192,11 @@ export class RoadMapService implements OnModuleInit {
   confirm(entityId: string, by: string, now: number = Date.now()): RoadMapView {
     const company = this.company(entityId);
     const s = this.stored(company);
-    if (!s.draft) throw new GlosError('INVALID_STATE', 'Make a proposal first, then confirm it');
+    if (!s.draft) throw refused('INVALID_STATE', said('refuse.roadMap.makeAProposalFirstThen'));
     const pieces = piecesOf(s.draft.stops, s.draft.links);
-    if (pieces.length > 1) throw new GlosError('INVALID_STATE', `The road map is in ${pieces.length} pieces: add a road so every stop reaches the others, then confirm it`);
+    if (pieces.length > 1) throw refused('INVALID_STATE', said('refuse.roadMap.theRoadMapIsIn', { length: pieces.length }));
     for (const [hub, stop] of Object.entries(s.draft.local)) {
-      if (!s.draft.stops.includes(stop)) throw new GlosError('INVALID_STATE', `${hub} is carried by a hub that is no longer a stop: propose again`);
+      if (!s.draft.stops.includes(stop)) throw refused('INVALID_STATE', said('refuse.roadMap.isCarriedByAHub', { hub }));
     }
     s.confirmed = { ...s.draft, confirmedBy: by, confirmedAt: new Date(now).toISOString() };
     delete s.draft;
@@ -322,7 +324,7 @@ export class RoadMapService implements OnModuleInit {
 
   private company(entityId: string): Entity {
     const company = this.entities.get(entityId);
-    if (company.kind !== 'sister' || !company.jurisdiction) throw new GlosError('FORBIDDEN', `${company.name} does not run a country: a road map of hubs belongs to the company that does`);
+    if (company.kind !== 'sister' || !company.jurisdiction) throw refused('FORBIDDEN', said('refuse.roadMap.doesNotRunACountry', { name: company.name }));
     return company;
   }
 

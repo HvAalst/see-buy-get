@@ -131,4 +131,8 @@ export const AM_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.fleet.shiftFirstTrailer': 'መጀመሪያ ፈረቃዎን ይጀምሩ፦ ተጎታች የሚያያዘው እየነዱት ካለው ተሽከርካሪ ጋር ነው',
   'refuse.fleet.noTrailerHitched': 'በፈረቃዎ ላይ ምንም ተጎታች አልተያያዘም',
   'refuse.fleet.assignmentNotFound': 'ምደባ አልተገኘም፦ {id}',
+  'refuse.driver.offRoad.opens': 'SeeBuyGet በ{country} በቅርቡ ይከፈታል፦ ፈረቃዎች የሚጀምሩት በሚከፈትበት ቀን ነው',
+  'refuse.driver.offRoad.idHold': 'በምዝገባዎ ላይ ያለው ብሔራዊ መታወቂያ ወደ ሌላ ሰው ሄዷል (ማጣቀሻ {reference}) — የራስዎን መታወቂያ ካርድ ቁጥር በቅንብሮች ውስጥ በመዝገብ ያስገቡ፣ እንደገና መንዳት ይችላሉ',
+  'refuse.driver.offRoad.betweenOwn': 'በFleet ውስጥ አይደሉም — {company}ን በ{day} ለቀዋል፣ እና አንድ Fleet መጀመሪያ ቦታ ሊሰጥዎ ይገባል',
+  'refuse.driver.offRoad.betweenTook': 'በFleet ውስጥ አይደሉም — {company} በ{day} አስወጥቶዎታል፣ እና አንድ Fleet መጀመሪያ ቦታ ሊሰጥዎ ይገባል',
 };

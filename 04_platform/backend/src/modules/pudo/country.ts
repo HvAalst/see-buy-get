@@ -1,6 +1,8 @@
 import { customsBorderBetween, CustomsUnion, unionBetween } from '../../foundation/countries/customs-union';
 import { GlosError } from '../../foundation/http/glos-error';
 import { NETWORK_JURISDICTION } from './pudo.config';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * Which country a SITE stands in — the fact a border is made of.
@@ -33,7 +35,7 @@ const ISO_ALPHA2 = /^[A-Za-z]{2}$/;
 export function requireCountryCode(input?: string, fallback: string = NETWORK_JURISDICTION): string {
   const raw = input?.trim();
   if (!raw) return fallback;
-  if (!ISO_ALPHA2.test(raw)) throw new GlosError('INVALID_INPUT', `"${raw}" is not a country — use its two-letter code (KE, ET)`);
+  if (!ISO_ALPHA2.test(raw)) throw refused('INVALID_INPUT', said('refuse.country.isNotACountryUse', { raw }));
   return raw.toUpperCase();
 }
 
@@ -118,15 +120,15 @@ export const GOODS_WITH_OWN_RULES = ['alcohol', 'tobacco', 'medicines', 'weapons
  * its own between EU countries (excise paid in the country it reaches, a licence, a permit), which we do not carry out yet.
  * Asked before anything is written.
  */
-export function requireNoGoodsWithOwnRules(passage: UnionPassage | undefined, said: boolean | undefined, field = 'noGoodsWithOwnRules', natureCode?: string): void {
+export function requireNoGoodsWithOwnRules(passage: UnionPassage | undefined, declared: boolean | undefined, field = 'noGoodsWithOwnRules', natureCode?: string): void {
   if (!passage) return;
   if (natureCode === 'HUM') {
-    throw new GlosError('GOODS_WITH_OWN_RULES', `It goes from ${passage.fromCountry} to ${passage.toCountry} and is said to be medicines: medicines do not go to another country with us`, { field: 'natureCode', fromCountry: passage.fromCountry, toCountry: passage.toCountry, goods: ['medicines'] });
+    throw refused('GOODS_WITH_OWN_RULES', said('refuse.country.itGoesFromToAnd', { fromCountry: passage.fromCountry, toCountry: passage.toCountry }), { field: 'natureCode', fromCountry: passage.fromCountry, toCountry: passage.toCountry, goods: ['medicines'] });
   }
-  if (said === true) return;
-  throw new GlosError(
+  if (declared === true) return;
+  throw refused(
     'GOODS_WITH_OWN_RULES',
-    `It goes from ${passage.fromCountry} to ${passage.toCountry}: say that it holds no alcohol, tobacco, medicines or weapons, which do not go to another country with us`,
+    said('refuse.country.itGoesFromToSay', { fromCountry: passage.fromCountry, toCountry: passage.toCountry }),
     { field, fromCountry: passage.fromCountry, toCountry: passage.toCountry, goods: [...GOODS_WITH_OWN_RULES] },
   );
 }

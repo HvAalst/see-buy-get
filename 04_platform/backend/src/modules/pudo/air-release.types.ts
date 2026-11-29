@@ -1,10 +1,10 @@
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { TerminalSlot } from './air-terminal.types';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiHideProperty, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { LiveAnimals, LiveAnimalsDto } from './live-animals.types';
-import { countryName, day as dayShown, said, sayEnglish, type Said, type SayValue } from './notice-words/say';
+import { countryName, day as dayShown, listOf, said, sayEnglish, type Said, type SayValue } from './notice-words/say';
 
 /**
  * AN IMPORT BY AIR: FROM "LANDED" TO "A TRUCK MAY COLLECT" (research 2026-10-29, 05_engineering/research/air_ops_2026-10-29.md
@@ -157,12 +157,18 @@ function listSaid(items: SayValue[]): SayValue {
  * its own name for it. Nothing where nothing keeps it.
  */
 export function airReleaseGapsSaid(r: Parameters<typeof airReleaseGaps>[0]): SayValue {
-  const out: SayValue[] = [];
+  const out = airReleaseGapItems(r);
+  return out.length ? listSaid(out) : '';
+}
+
+/** Each thing still keeping the cargo in the shed, as a phrase (the English of each is what airReleaseGaps writes). */
+export function airReleaseGapItems(r: Parameters<typeof airReleaseGaps>[0]): Said[] {
+  const out: Said[] = [];
   if (!r.customs) out.push(r.landedIn ? said('importer.airGap.transit', { country: countryName(catalogueEntry(r.landedIn)?.name ?? r.landedIn, r.landedIn) }) : said('importer.airGap.customs'));
   if (!r.landedIn) for (const a of r.agencies) if (!a.released) out.push(said('importer.airGap.agency', { agency: a.name }));
   if (!r.deliveryOrder) out.push(said('importer.airGap.deliveryOrder'));
   if (!r.handlerCharges) out.push(said('importer.airGap.charges'));
-  return out.length ? listSaid(out) : '';
+  return out;
 }
 
 /** What still keeps air cargo in the shed, in words — empty once it may be collected. */
@@ -186,6 +192,11 @@ export class FreightReleaseGate {
   @ApiProperty() place: string;
   /** What is still missing, in words; empty once released. */
   @ApiProperty({ type: [String] }) missing: string[];
+  /**
+   * 2026-11-29 — the same items as phrases (what `missing` says, each said in the reader's language by a refusal). Kept beside
+   * the English, nothing removed; a gate stored without it falls back to its English. Not part of the API's contract.
+   */
+  @ApiHideProperty() missingSaid?: Said[];
   /** The importer sent the truck anyway, with its reason: its decision, and its truck's waiting. */
   @ApiPropertyOptional() collectAnyway?: { by: string; at: string; reason: string };
 }
@@ -200,7 +211,7 @@ export function releaseRefusal(f: { waitsForRelease?: FreightReleaseGate } | und
 export function releaseRefusalSaid(f: { waitsForRelease?: FreightReleaseGate } | undefined): Said | undefined {
   const g = f?.waitsForRelease;
   if (!g || !g.missing.length || g.collectAnyway) return undefined;
-  return said('refuse.load.notReleasedYet', { place: g.place, missing: g.missing.join(', '), importCode: g.importCode });
+  return said('refuse.load.notReleasedYet', { place: g.place, missing: g.missingSaid && g.missingSaid.length === g.missing.length ? listOf(g.missingSaid, ', ') : g.missing.join(', '), importCode: g.importCode });
 }
 
 /** The handler's free storage, from its notice of arrival until our truck takes the cargo out. Derived on read. */

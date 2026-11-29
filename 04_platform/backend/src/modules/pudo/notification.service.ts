@@ -18,8 +18,9 @@ import {
   WebPushSubscription,
 } from './notification.types';
 import { GUIDE_LINK, welcomeNotice, type WelcomeApp } from './welcome';
-import { noticeIn, type NoticeLang } from './notice-words/say';
+import { noticeIn, said, type NoticeLang } from './notice-words/say';
 import { WordReviewService } from './word-review.service';
+import { refused } from './notice-words/refuse';
 
 // The key this server is known to a push service by — where it comes from, and why it is one value: vapid.ts.
 
@@ -99,13 +100,13 @@ export class NotificationService {
   /** Enrol (or refresh) a device for an owner. Idempotent per endpoint — a re-subscribe updates in place. */
   subscribe(ownerDid: string, role: string, sub: WebPushSubscription, lang?: NoticeLang, wordsCountry?: string): PushSubscriptionRecord {
     if (!sub?.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) {
-      throw new GlosError('INVALID_INPUT', 'A push subscription needs an endpoint and both keys (p256dh, auth).');
+      throw refused('INVALID_INPUT', said('refuse.notification.aPushSubscriptionNeedsAn'));
     }
     // WHERE THIS SERVER WILL POST is decided here, when the address is given, and the person is told. A sandbox
     // keeps every push in its outbox and posts to nobody, so there it takes whatever a test or a tool hands it.
     if (!isSandbox()) {
-      if (!pushServiceOf(sub.endpoint)) throw new GlosError('INVALID_INPUT', 'That address is not a push service this server sends to. Notifications still reach you in the app.');
-      if (!isDeviceKeys(sub.keys)) throw new GlosError('INVALID_INPUT', 'Those are not a push subscription’s keys. Turn notifications off and on again in this browser.');
+      if (!pushServiceOf(sub.endpoint)) throw refused('INVALID_INPUT', said('refuse.notification.thatAddressIsNotA'));
+      if (!isDeviceKeys(sub.keys)) throw refused('INVALID_INPUT', said('refuse.notification.thoseAreNotAPush'));
     }
     const existing = this.subs.get(this.key(ownerDid, sub.endpoint));
     const record: PushSubscriptionRecord = {

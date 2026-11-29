@@ -4,6 +4,7 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'node:crypto';
 import { borderRefusalOf, type BorderRefusal } from './border-rules.types';
 import { said } from './notice-words/say';
+import { refused } from './notice-words/refuse';
 
 /**
  * PERMISSION TO MOVE GOODS THAT HAVE NOT BEEN CLEARED.
@@ -125,17 +126,17 @@ export class TransitAuthorityService {
     now = Date.now(),
   ): TransitAuthority {
     const carrierDid = input.carrierDid?.trim();
-    if (!carrierDid) throw new GlosError('FIELD_REQUIRED', 'Say which carrier holds this authority');
+    if (!carrierDid) throw refused('FIELD_REQUIRED', said('refuse.transitAuthority.sayWhichCarrierHoldsThis'));
     const country = input.country?.trim().toUpperCase();
-    if (!country || !/^[A-Z]{2}$/.test(country)) throw new GlosError('VALIDATION_FAILED', 'A transit authority runs in ONE country — give its two-letter code');
+    if (!country || !/^[A-Z]{2}$/.test(country)) throw refused('VALIDATION_FAILED', said('refuse.transitAuthority.aTransitAuthorityRunsIn'));
     const reference = input.reference?.trim();
-    if (!reference) throw new GlosError('FIELD_REQUIRED', 'Give the licence or bond number the customs authority issued');
+    if (!reference) throw refused('FIELD_REQUIRED', said('refuse.transitAuthority.giveTheLicenceOrBond'));
     const expiresAt = input.expiresAt?.trim();
     if (!expiresAt || !/^\d{4}-\d{2}-\d{2}$/.test(expiresAt) || Number.isNaN(Date.parse(expiresAt))) {
-      throw new GlosError('VALIDATION_FAILED', 'Say when it runs out, written YYYY-MM-DD');
+      throw refused('VALIDATION_FAILED', said('refuse.transitAuthority.sayWhenItRunsOut'));
     }
-    if (dayEnd(expiresAt) <= now) throw new GlosError('VALIDATION_FAILED', `That authority ran out on ${expiresAt} — record the renewed one`);
-    if (!by?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say who is recording this');
+    if (dayEnd(expiresAt) <= now) throw refused('VALIDATION_FAILED', said('refuse.transitAuthority.thatAuthorityRanOutOn', { expiresAt }));
+    if (!by?.trim()) throw refused('FIELD_REQUIRED', said('refuse.transitAuthority.sayWhoIsRecordingThis'));
 
     // A renewal SUPERSEDES rather than stacking: two live authorities for one country in one carrier's
     // name is two answers to a question that has one, and the board would have to pick.
@@ -159,9 +160,9 @@ export class TransitAuthorityService {
   /** Withdrawn, never deleted: it was true while it stood, and a leg carried under it is still a fact. */
   withdraw(authorityId: string, by: string, reason: string, now = Date.now()): TransitAuthority {
     const row = this.rows.get(authorityId);
-    if (!row) throw new GlosError('NOT_FOUND', 'No such transit authority');
+    if (!row) throw refused('NOT_FOUND', said('refuse.transitAuthority.noSuchTransitAuthority'));
     if (row.withdrawnAt) return row;
-    if (!reason?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say why it is being withdrawn');
+    if (!reason?.trim()) throw refused('FIELD_REQUIRED', said('refuse.transitAuthority.sayWhyItIsBeing'));
     const next = { ...row, withdrawnAt: new Date(now).toISOString(), withdrawnBy: by.trim(), withdrawnReason: reason.trim() };
     this.rows.set(authorityId, next);
     return next;

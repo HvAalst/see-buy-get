@@ -4,7 +4,6 @@ import { zplOut } from '../../foundation/label/zpl';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles, SignedIn } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { BusinessMemberGuard } from './business-member.guard';
 import { BusinessService } from './business.service';
 import { carrierReadsInvoice, CommercialInvoiceService } from './commercial-invoice.service';
@@ -18,11 +17,13 @@ import { CommercialInvoiceDto, OwnInvoicePaperDto } from './shipping-papers.dto'
 import { PackageLabelsView } from './shipping-papers.types';
 import { ShipperCodesService } from './shipper-codes.service';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** What staff, a carrier or anybody but the shipper is told at the door that writes an invoice. */
-const SHIPPER_ONLY = 'A commercial invoice is the shipper’s own paper: the business that posted the load writes it, and staff and carriers read it';
+const SHIPPER_ONLY = said('refuse.shippingPapersDoor.aCommercialInvoiceIsTheShippers');
 /** Round 38 — what a party to the load the invoice is not for is told at its page. */
-const NOT_YOURS_TO_READ = 'The commercial invoice is the shipper’s paper. The driver carrying a load across a border reads it from pickup on, to show at the border; nobody else on the carrier’s side reads it.';
+const NOT_YOURS_TO_READ = said('refuse.shippingPapersDoor.theCommercialInvoiceIsTheShippers');
 
 /**
  * THE PAPERS A SHIPPER PUTS ON ITS GOODS: the package labels — our code and, under its GS1 company prefix, the global
@@ -133,10 +134,10 @@ export class ShippingPapersController {
   @Roles('business')
   @Post('dispatch/freight/:id/commercial-invoice')
   writeInvoice(@Param('id') id: string, @Body() dto: CommercialInvoiceDto, @Actor() actor: IntrospectionResult): CommercialInvoice {
-    if (actor?.role !== 'business') throw new GlosError('FORBIDDEN', SHIPPER_ONLY);
+    if (actor?.role !== 'business') throw refused('FORBIDDEN', SHIPPER_ONLY);
     const f = this.notes.requireReader(id, actor);
     const acting = this.businesses.requireMember(actor);
-    if (!this.invoices.isShipper(f, acting.entity)) throw new GlosError('FORBIDDEN', SHIPPER_ONLY);
+    if (!this.invoices.isShipper(f, acting.entity)) throw refused('FORBIDDEN', SHIPPER_ONLY);
     return this.invoices.issue(f, { entity: acting.entity, name: acting.member.name }, dto);
   }
 
@@ -147,10 +148,10 @@ export class ShippingPapersController {
   @Roles('business')
   @Post('dispatch/freight/:id/commercial-invoice/own-paper')
   ownPaper(@Param('id') id: string, @Body() dto: OwnInvoicePaperDto, @Actor() actor: IntrospectionResult): { ownPaper: OwnInvoicePaper | null } {
-    if (actor?.role !== 'business') throw new GlosError('FORBIDDEN', SHIPPER_ONLY);
+    if (actor?.role !== 'business') throw refused('FORBIDDEN', SHIPPER_ONLY);
     const f = this.notes.requireReader(id, actor);
     const acting = this.businesses.requireMember(actor);
-    if (!this.invoices.isShipper(f, acting.entity)) throw new GlosError('FORBIDDEN', SHIPPER_ONLY);
+    if (!this.invoices.isShipper(f, acting.entity)) throw refused('FORBIDDEN', SHIPPER_ONLY);
     return { ownPaper: this.invoices.sayOwnPaper(f, { entity: acting.entity, name: acting.member.name }, dto.travels) ?? null };
   }
 
@@ -162,9 +163,9 @@ export class ShippingPapersController {
   @AtTheCounter()
   invoiceHtml(@Param('id') id: string, @Actor() actor: IntrospectionResult): string {
     const f = this.notes.requireReader(id, actor);
-    if (!this.readsInvoice(f, actor)) throw new GlosError('FORBIDDEN', NOT_YOURS_TO_READ);
+    if (!this.readsInvoice(f, actor)) throw refused('FORBIDDEN', NOT_YOURS_TO_READ);
     const current = this.invoices.current(f.freightId);
-    if (!current) throw new GlosError('NOT_FOUND', 'This load has no commercial invoice yet');
+    if (!current) throw refused('NOT_FOUND', said('refuse.shippingPapersDoor.thisLoadHasNoCommercial'));
     return this.invoices.htmlFor(current);
   }
 

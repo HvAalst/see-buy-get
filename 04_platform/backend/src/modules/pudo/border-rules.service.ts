@@ -5,6 +5,7 @@ import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { unionBetween } from '../../foundation/countries/customs-union';
 import { CABOTAGE_RULES, borderRefusalOf, type BorderAdvice, type BorderCrossingPoint, type BorderRefusal, type BorderRule, type CabotageRule } from './border-rules.types';
 import { countryName as countryShown, day as dayShown, said, sayEnglish, type Said } from './notice-words/say';
+import { refused } from './notice-words/refuse';
 
 /**
  * CA6 — the rules of crossing a border, per direction, and the three questions dispatch asks of them:
@@ -91,24 +92,24 @@ export class BorderRuleService {
     by?: string,
   ): BorderRule {
     const who = by?.trim();
-    if (!who) throw new GlosError('FIELD_REQUIRED', 'Say who is recording this rule');
+    if (!who) throw refused('FIELD_REQUIRED', said('refuse.borderRules.sayWhoIsRecordingThis'));
     const from = catalogueEntry(input.from);
     const to = catalogueEntry(input.to);
-    if (!from) throw new GlosError('INVALID_INPUT', `${(input.from ?? '').toUpperCase()} is not a country in the catalogue`);
-    if (!to) throw new GlosError('INVALID_INPUT', `${(input.to ?? '').toUpperCase()} is not a country in the catalogue`);
-    if (from.code === to.code) throw new GlosError('INVALID_INPUT', 'A border rule is between two different countries');
+    if (!from) throw refused('INVALID_INPUT', said('refuse.borderRules.isNotACountryInThe', { code: (input.from ?? '').toUpperCase() }));
+    if (!to) throw refused('INVALID_INPUT', said('refuse.borderRules.isNotACountryInThe', { code: (input.to ?? '').toUpperCase() }));
+    if (from.code === to.code) throw refused('INVALID_INPUT', said('refuse.borderRules.aBorderRuleIsBetween'));
     const cabotage = (input.cabotage ?? 'forbidden') as CabotageRule;
-    if (!CABOTAGE_RULES.includes(cabotage)) throw new GlosError('VALIDATION_FAILED', 'Loads inside are allowed, not allowed, or counted the EU way');
-    if (cabotage === 'eu' && !unionBetween(from.code, to.code)) throw new GlosError('VALIDATION_FAILED', `The EU count is for two EU countries: ${from.name} and ${to.name} are not`, { field: 'cabotage' });
+    if (!CABOTAGE_RULES.includes(cabotage)) throw refused('VALIDATION_FAILED', said('refuse.borderRules.loadsInsideAreAllowedNot'));
+    if (cabotage === 'eu' && !unionBetween(from.code, to.code)) throw refused('VALIDATION_FAILED', said('refuse.borderRules.theEuCountIsFor', { name: from.name, name2: to.name }), { field: 'cabotage' });
     const crossings = (input.crossings ?? []).map((c, i) => {
       const name = c.name?.trim();
-      if (!name) throw new GlosError('VALIDATION_FAILED', `Crossing ${i + 1} needs its name`);
+      if (!name) throw refused('VALIDATION_FAILED', said('refuse.borderRules.crossingNeedsItsName', { n: i + 1 }));
       return { name, ...(c.hours?.trim() ? { hours: c.hours.trim() } : {}), ...(c.note?.trim() ? { note: c.note.trim() } : {}) };
     });
     const words = (list?: string[]) => [...new Set((list ?? []).map((s) => (s ?? '').trim()).filter(Boolean))];
     const limit = (value: number | undefined, what: string) => {
       if (value == null) return undefined;
-      if (!Number.isFinite(value) || value <= 0) throw new GlosError('VALIDATION_FAILED', `${what} must be above zero`);
+      if (!Number.isFinite(value) || value <= 0) throw refused('VALIDATION_FAILED', said('refuse.borderRules.mustBeAboveZero', { what }));
       return value;
     };
     const maxWeightKg = limit(input.maxWeightKg, 'The weight limit');

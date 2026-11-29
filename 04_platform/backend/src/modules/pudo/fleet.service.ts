@@ -3,13 +3,13 @@ import { Injectable, Optional } from '@nestjs/common';
 import { RestingAccounts } from '../../foundation/auth/resting-accounts';
 import { RiskRegisterService } from './risk-register.service';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { listOf, said } from './notice-words/say';
 import { randomBytes, randomInt, timingSafeEqual } from 'crypto';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { CorridorService } from './corridor.service';
 import { DriverService } from './driver.service';
-import { VehicleService } from './vehicle.service';
+import { VehicleService, vehicleClassSaid } from './vehicle.service';
 import { CLASS_TO_CORRIDOR_VEHICLE } from './fleet.config';
 import { MAX_SNOOZE_MIN, MAX_WORK_RADIUS_KM, NEAR_LOCATED_H } from './pudo.config';
 import { PersistentMap } from '../../foundation/store/persistent-map';
@@ -202,14 +202,14 @@ export class FleetService {
     // FP4 — a refusal names the paper: "off the road: Insurance lapsed 3 Sep 2026" is something a driver can act on
     // at six in the morning; "cannot be coupled" is not.
     if (!this.drivers.canOperate(driverDid)) {
-      const why = this.drivers.offRoadReasons(driverDid);
-      throw refused('CANNOT_COUPLE', why.length ? said('refuse.fleet.driverCannotStart', { why: why.join('; ') }) : said('refuse.fleet.driverStatusNotCoupled', { status: driver.status }));
+      const why = this.drivers.offRoadReasonsSaid?.(driverDid) ?? this.drivers.offRoadReasons(driverDid);
+      throw refused('CANNOT_COUPLE', why.length ? said('refuse.fleet.driverCannotStart', { why: listOf(why, '; ') }) : said('refuse.fleet.driverStatusNotCoupled', { status: driver.status }));
     }
     if (!this.vehicles.isUsable(vehicleId)) {
-      const why = this.vehicles.offRoadReasons(vehicleId);
-      throw refused('CANNOT_COUPLE', why.length ? said('refuse.fleet.vehicleOffRoad', { plate: vehicle.plate, why: why.join('; ') }) : said('refuse.fleet.vehicleStatusNotCoupled', { status: vehicle.status }));
+      const why = this.vehicles.offRoadReasonsSaid?.(vehicleId) ?? this.vehicles.offRoadReasons(vehicleId);
+      throw refused('CANNOT_COUPLE', why.length ? said('refuse.fleet.vehicleOffRoad', { plate: vehicle.plate, why: listOf(why, '; ') }) : said('refuse.fleet.vehicleStatusNotCoupled', { status: vehicle.status }));
     }
-    if (!this.drivers.clearedFor(driverDid, vehicle.vehicleClass)) throw refused('CANNOT_COUPLE', said('refuse.fleet.driverNotCleared', { kind: vehicle.vehicleClass }));
+    if (!this.drivers.clearedFor(driverDid, vehicle.vehicleClass)) throw refused('CANNOT_COUPLE', said('refuse.fleet.driverNotCleared', { kind: vehicleClassSaid(vehicle.vehicleClass) }));
     /*
      * WHOSE VEHICLE IT IS decides who may drive it.
      *
@@ -269,7 +269,7 @@ export class FleetService {
     if (!driver.managerDid || vehicle.managerDid !== driver.managerDid) {
       throw refused('CANNOT_COUPLE', said('refuse.fleet.notSameFleet', { plate: vehicle.plate, driver: driver.displayName }));
     }
-    if (!this.drivers.clearedFor(driverDid, vehicle.vehicleClass)) throw refused('CANNOT_COUPLE', said('refuse.fleet.nameNotCleared', { driver: driver.displayName, kind: vehicle.vehicleClass }));
+    if (!this.drivers.clearedFor(driverDid, vehicle.vehicleClass)) throw refused('CANNOT_COUPLE', said('refuse.fleet.nameNotCleared', { driver: driver.displayName, kind: vehicleClassSaid(vehicle.vehicleClass) }));
     this.rememberVehicle(driverDid, vehicleId);
     void this.events.publish(GlosEvent.Pudo.DriverVehicleSuggested, { driverDid, vehicleId, plate: vehicle.plate, vehicleClass: vehicle.vehicleClass }, { source: 'pudo' }).catch(() => undefined);
     return { driverDid, vehicleId, plate: vehicle.plate };

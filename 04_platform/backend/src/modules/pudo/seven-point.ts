@@ -1,6 +1,8 @@
 import { GlosError } from '../../foundation/http/glos-error';
 import { crossesBorder } from './commercial-invoice.service';
 import type { TruckSubtype } from './fleet.config';
+import { refused } from './notice-words/refuse';
+import { listOf, said, type Said } from './notice-words/say';
 
 /**
  * Round 40 — THE 7-POINT INSPECTION (the user: "Cross-border closed loads"). Before a container or a closed body is loaded
@@ -25,6 +27,17 @@ export const POINT_WORDS: Record<InspectionPoint, string> = {
   roof: 'the roof',
   doors: 'the doors, inside and out',
   undercarriage: 'the outside and the undercarriage',
+};
+
+/** The same words as phrases, for the refusal: said in the language of whoever reads it. */
+const POINT_SAID: Record<InspectionPoint, Said> = {
+  front_wall: said('refuse.sevenPoint.point.front_wall'),
+  left_side: said('refuse.sevenPoint.point.left_side'),
+  right_side: said('refuse.sevenPoint.point.right_side'),
+  floor: said('refuse.sevenPoint.point.floor'),
+  roof: said('refuse.sevenPoint.point.roof'),
+  doors: said('refuse.sevenPoint.point.doors'),
+  undercarriage: said('refuse.sevenPoint.point.undercarriage'),
 };
 
 /**
@@ -65,20 +78,19 @@ export interface InspectionInput {
 export function requireInspection(kind: InspectionKind, given: InspectionInput[] | undefined, otherPhotos: Array<string | undefined> = []): Array<{ point: InspectionPoint; photoRef: string }> {
   const list = given ?? [];
   const unknown = list.find((g) => !(INSPECTION_POINTS as readonly string[]).includes(g.point));
-  if (unknown) throw new GlosError('VALIDATION_FAILED', `There is no inspection point called "${String(unknown.point).slice(0, 40)}"`, { field: 'inspection' });
-  const what = kind === 'container' ? 'The container' : 'The body';
+  if (unknown) throw refused('VALIDATION_FAILED', said('refuse.sevenPoint.thereIsNoInspectionPointCalled', { point: String(unknown.point).slice(0, 40) }), { field: 'inspection' });
   const missing = INSPECTION_POINTS.filter((p) => !list.some((g) => g.point === p && g.photoRef?.trim()));
   if (missing.length) {
-    throw new GlosError(
+    throw refused(
       'INSPECTION_INCOMPLETE',
-      `${what} is looked over at seven points, each photographed, before a load that crosses a border is taken over. Not done yet: ${missing.map((p) => POINT_WORDS[p]).join(', ')}.`,
+      said(kind === 'container' ? 'refuse.sevenPoint.theContainerIsLookedOverAt' : 'refuse.sevenPoint.theBodyIsLookedOverAt', { points: listOf(missing.map((p) => POINT_SAID[p])) }),
       { field: 'inspection', missing },
     );
   }
   const chosen = INSPECTION_POINTS.map((p) => ({ point: p, photoRef: list.find((g) => g.point === p && g.photoRef?.trim())!.photoRef.trim() }));
   const refs = chosen.map((c) => c.photoRef);
   if (new Set(refs).size !== refs.length || refs.some((r) => otherPhotos.includes(r))) {
-    throw new GlosError('INSPECTION_INCOMPLETE', 'Each point is photographed on its own: one photograph shows one point, and none is the photo of the secured load.', { field: 'inspection' });
+    throw refused('INSPECTION_INCOMPLETE', said('refuse.sevenPoint.eachPointIsPhotographedOn'), { field: 'inspection' });
   }
   return chosen;
 }

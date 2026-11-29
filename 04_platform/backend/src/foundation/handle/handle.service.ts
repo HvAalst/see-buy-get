@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { GlosError } from '../http/glos-error';
 import { PersistentMap } from '../store/persistent-map';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { said } from '../../modules/pudo/notice-words/say';
 
 /** What kind of participant a handle points at. 'driver' means an OWNER-DRIVER — see the service doc. */
 export const HANDLE_KINDS = ['shop', 'hub', 'fleet', 'company', 'driver'] as const;
@@ -143,7 +145,7 @@ export class HandleService {
   /** …and the same, refusing rather than returning undefined, for a route that must answer 404. */
   require(handle: string): HandleRecord {
     const found = this.resolve(handle);
-    if (!found) throw new GlosError('NOT_FOUND', 'No such profile');
+    if (!found) throw refused('NOT_FOUND', said('refuse.handle.noSuchProfile'));
     return found;
   }
 

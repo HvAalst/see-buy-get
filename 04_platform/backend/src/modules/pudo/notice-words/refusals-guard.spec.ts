@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
 /*
@@ -90,5 +90,72 @@ describe('the refusals that pass on words made elsewhere', () => {
     const src = readFileSync(join(SRC, file), 'utf8');
     const passed = [...src.matchAll(PASSED_ON)].map((m) => `${file}:${src.slice(0, m.index).split(/\r?\n/).length} ${src.slice(m.index, m.index + 90).replace(/\s+/g, ' ')}`);
     expect(passed).toEqual([]);
+  });
+});
+
+/*
+ * 2026-11-29 — EVERY REFUSAL A PERSON MEETS IS A PHRASE (the owner: "staff fields can remain in English for as far not translated.
+ * Fix the remaining weaknesses."). Not a list of files that must, any more: every file of the server, but these — each with its
+ * reason. A new file is held to it from its first refusal; a file is added here only for one of these reasons.
+ */
+const STAYS_ENGLISH: Record<string, string> = {
+  'foundation/entity/operator-account.service.ts': 'staff accounts: staff’s own',
+  'modules/pudo/risk-register.service.ts': 'the risk register: staff’s own',
+  'modules/pudo/risk-register.controller.ts': 'the risk register: staff’s own',
+  'modules/pudo/word-review.service.ts': 'the Languages screen: staff’s own',
+  'foundation/entity/entity-admin.service.ts': 'running the companies: staff’s own',
+  'modules/pudo/hub-vetting.controller.ts': 'vetting a hub: staff’s own',
+  'foundation/sms/code-route.service.ts': 'how codes are sent: staff’s own',
+  'foundation/auth/staff-country.interceptor.ts': 'staff’s countries: staff’s own',
+  'modules/pudo/staff-of.ts': 'staff’s own',
+  'modules/pudo/flag-case.service.ts': 'cases: staff’s own',
+  'foundation/documents/documents.service.ts': 'writing the legal documents: staff’s own',
+  'modules/pudo/documents.controller.ts': 'writing the legal documents: staff’s own',
+  'modules/pudo/partner-checks.service.ts': 'checking a partner: staff’s own',
+  'modules/pudo/trail-anchor.service.ts': 'the auditor’s address: staff’s own',
+  'modules/pudo/company-api.controller.ts': 'the machine API: a program asks in no language',
+  'modules/pudo/shipping-api.service.ts': 'the machine API: a program asks in no language',
+  'modules/pudo/shipping-api.controller.ts': 'the machine API: a program asks in no language',
+  'foundation/funding/mpesa-funding-rail.adapter.ts': 'answers to M-Pesa’s own servers',
+  'foundation/funding/sandbox-funding-rail.adapter.ts': 'answers to a payment provider’s servers',
+  'foundation/payouts/mpesa-payout-rail.adapter.ts': 'answers to M-Pesa’s own servers',
+  'foundation/entity/entity.service.ts': 'the server’s own registry: never a person’s doing',
+  'foundation/books/books.service.ts': 'the books: never a person’s doing',
+  'foundation/money/fx.service.ts': 'exchange rates: never a person’s doing',
+  'foundation/http/idempotency.service.ts': 'a program’s retried request',
+  'foundation/http/api-versions.ts': 'a program’s API version',
+  'foundation/outbound/guard.ts': 'the server’s own calls out',
+};
+
+function sourcesUnder(dir: string, rel = ''): string[] {
+  const out: string[] = [];
+  for (const e of readdirSync(join(dir, rel), { withFileTypes: true })) {
+    const r = rel ? `${rel}/${e.name}` : e.name;
+    if (e.isDirectory()) out.push(...sourcesUnder(dir, r));
+    else if (e.name.endsWith('.ts') && !e.name.endsWith('.spec.ts')) out.push(r);
+  }
+  return out;
+}
+
+describe('every refusal a person meets', () => {
+  const files = sourcesUnder(SRC);
+
+  it('read the whole server — a guard that saw nothing proves nothing', () => {
+    expect(files.length).toBeGreaterThan(500);
+    expect(files).toContain('modules/pudo/dispatch.service.ts');
+  });
+
+  it('is written as a phrase everywhere but staff’s own, the machine API’s and the server’s internals', () => {
+    const plain: string[] = [];
+    for (const file of files) {
+      if (STAYS_ENGLISH[file]) continue;
+      const src = readFileSync(join(SRC, file), 'utf8');
+      for (const m of src.matchAll(/new GlosError\(\s*'[A-Z_]+'\s*,\s*(['"`])/g)) plain.push(`${file}:${src.slice(0, m.index).split(/\r?\n/).length}`);
+    }
+    expect(plain).toEqual([]);
+  });
+
+  it('keeps no exception for a file that is gone', () => {
+    expect(Object.keys(STAYS_ENGLISH).filter((f) => !files.includes(f))).toEqual([]);
   });
 });

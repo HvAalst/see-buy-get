@@ -10,9 +10,11 @@ import { DispatchService } from './dispatch.service';
 import type { Freight } from './dispatch.types';
 import { LoadSealService } from './load-seal.service';
 import { LoadSealsView, LoadSealView, ReportBrokenSealDto, WriteSealDto } from './load-seal.types';
+import { refused } from './notice-words/refuse';
+import { said, type Said } from './notice-words/say';
 
 /** What staff, a carrier or anybody but the shipper is told at the door that writes a seal. */
-const SHIPPER_ONLY = 'A seal is written by the business that sealed its load: staff and carriers read it';
+const SHIPPER_ONLY: Said = said('refuse.loadSealDoor.shipperOnly');
 
 /**
  * THE SEALS ON A LOAD (round 15). Read by whoever reads its consignment note — the shipper, the carrier, staff. Written,
@@ -64,17 +66,17 @@ export class LoadSealController {
   @Roles('driver')
   @Post('dispatch/freight/:id/seals/:sealId/broken')
   broken(@Param('id') id: string, @Param('sealId') sealId: string, @Body() dto: ReportBrokenSealDto, @Actor() actor: IntrospectionResult): LoadSealView {
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A broken seal is reported by the driver carrying the load');
-    if (!actor?.did) throw new GlosError('UNAUTHORIZED', 'Sign in as the driver carrying this load');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.loadSealDoor.aBrokenSealIsReported'));
+    if (!actor?.did) throw refused('UNAUTHORIZED', said('refuse.loadSealDoor.signInAsTheDriver'));
     return this.dispatch.reportBrokenSeal(id, actor.did, sealId, { cause: dto.cause, note: dto.note, photoRefs: dto.photoRefs, paperRef: dto.paperRef, location: dto.location, observedAt: dto.observedAt });
   }
 
   private shipper(id: string, actor: IntrospectionResult | undefined) {
-    if (actor?.role !== 'business') throw new GlosError('FORBIDDEN', SHIPPER_ONLY);
+    if (actor?.role !== 'business') throw refused('FORBIDDEN', SHIPPER_ONLY);
     const f = this.notes.requireReader(id, actor);
     const acting = this.businesses.requireMember(actor);
-    if (f.postedByDid !== acting.entity.did) throw new GlosError('FORBIDDEN', SHIPPER_ONLY);
-    if (!this.businesses.mayAct(acting)) throw new GlosError('FORBIDDEN', 'Viewers read the seals; a member who may act writes them');
+    if (f.postedByDid !== acting.entity.did) throw refused('FORBIDDEN', SHIPPER_ONLY);
+    if (!this.businesses.mayAct(acting)) throw refused('FORBIDDEN', said('refuse.loadSealDoor.viewersReadTheSealsA'));
     return { f, acting };
   }
 

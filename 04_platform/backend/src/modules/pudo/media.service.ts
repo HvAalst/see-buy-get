@@ -11,6 +11,8 @@ const PDF_TILE = Buffer.from(
 );
 import { UPLOAD_LIMITS } from '../../foundation/media/upload-limits';
 import { PersistentMap } from '../../foundation/store/persistent-map';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 import {
   KIND_RETENTION,
   MEDIA_CONTENT_TYPES,
@@ -68,7 +70,7 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   upload(input: { ownerDid: string; kind: MediaKind; dataUrl: string; thumbDataUrl?: string; document?: boolean }): { mediaId: string } {
-    if (!input.ownerDid) throw new GlosError('INVALID_INPUT', 'An owner is required to upload media');
+    if (!input.ownerDid) throw refused('INVALID_INPUT', said('refuse.media.anOwnerIsRequiredTo'));
     // Decode + validate BOTH parts BEFORE writing any bytes: a bad thumb must not leave the full image
     // orphaned on disk with no MediaRef (invisible to the retention sweep — an unreclaimable leak).
     const { contentType, bytes } = input.document ? decodeDocument(input.dataUrl, UPLOAD_LIMITS.document) : this.decode(input.dataUrl);
@@ -160,13 +162,13 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
   /** The bytes for a media (or its thumbnail). Throws GONE once the retention sweep has removed them. */
   blob(mediaId: string, variant: 'full' | 'thumb' = 'full'): { bytes: Buffer; contentType: string } {
     const ref = this.refs.get(mediaId);
-    if (!ref) throw new GlosError('NOT_FOUND', 'No such media');
-    if (ref.status === 'expired') throw new GlosError('MEDIA_EXPIRED', 'This media has passed its retention window and was removed');
+    if (!ref) throw refused('NOT_FOUND', said('refuse.media.noSuchMedia'));
+    if (ref.status === 'expired') throw refused('MEDIA_EXPIRED', said('refuse.media.thisMediaHasPassedIts'));
     // A PDF has no small copy: the strip that shows papers is given a tile that says PDF, and the tap opens the PDF itself.
     if (variant === 'thumb' && !ref.hasThumb && ref.contentType === 'application/pdf') return { bytes: PDF_TILE, contentType: 'image/svg+xml' };
     const key = variant === 'thumb' && ref.hasThumb ? `${mediaId}.thumb` : mediaId;
     const bytes = this.blobs.get(key);
-    if (!bytes) throw new GlosError('NOT_FOUND', 'Media bytes are unavailable');
+    if (!bytes) throw refused('NOT_FOUND', said('refuse.media.mediaBytesAreUnavailable'));
     return { bytes, contentType: ref.contentType };
   }
 
@@ -266,7 +268,7 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
    */
   requireHeld(mediaId: string | undefined, ownerDid: string | undefined, link: MediaLink, field = 'photoRef'): void {
     if (!this.mayAdopt(mediaId, ownerDid ?? '', link)) {
-      throw new GlosError('PHOTO_REQUIRED', 'We do not hold that photo. Take it again, so it is sent with this: a photo you took, of this and nothing else.', { field });
+      throw refused('PHOTO_REQUIRED', said('refuse.media.weDoNotHoldThat'), { field });
     }
   }
 
@@ -373,10 +375,10 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
    */
   removeByOwner(mediaId: string, ownerDid: string): void {
     const ref = this.refs.get(mediaId);
-    if (!ref) throw new GlosError('NOT_FOUND', 'No such media');
-    if (ref.ownerDid !== ownerDid) throw new GlosError('FORBIDDEN', 'You can only remove your own media');
+    if (!ref) throw refused('NOT_FOUND', said('refuse.media.noSuchMedia'));
+    if (ref.ownerDid !== ownerDid) throw refused('FORBIDDEN', said('refuse.media.youCanOnlyRemoveYour'));
     if (ref.retentionClass !== 'vehicle-asset') {
-      throw new GlosError('MEDIA_LOCKED', 'This image is kept as evidence until its retention window ends');
+      throw refused('MEDIA_LOCKED', said('refuse.media.thisImageIsKeptAs'));
     }
     this.purge(ref);
   }
@@ -468,7 +470,7 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
     const ref = this.refs.get(mediaId);
     if (!ref || ref.status !== 'active') return;
     if (ref.retentionClass !== 'field-evidence') {
-      throw new GlosError('MEDIA_LOCKED', 'Only a photograph of an official document can be withdrawn this way');
+      throw refused('MEDIA_LOCKED', said('refuse.media.onlyAPhotographOfAn'));
     }
     this.purge(ref, /* tombstone */ true);
   }

@@ -2,6 +2,8 @@ import { GlosError } from '../../foundation/http/glos-error';
 import { checkFbl, FBL_BOXES } from '../../foundation/carriage-law/fbl';
 import { normaliseContainerNo, parseContainerNo } from './container-box';
 import type { FblDto, FblMatch, FblVerification, FblView, HeldFbl } from './fbl-note.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * HOLDING A FORWARDER'S BILL, and reading it back with what it means (the user, 2026-10-28: "if we optimize for FBL, we must
@@ -9,13 +11,13 @@ import type { FblDto, FblMatch, FblVerification, FblView, HeldFbl } from './fbl-
  */
 export function holdFbl(dto: FblDto, ctx: { document?: { documentId: string; title: string }; by: string; byEntityId: string; now: number }): HeldFbl {
   const number = dto.number?.trim();
-  if (!number || number.length < 3) throw new GlosError('FIELD_REQUIRED', 'Give the bill’s number, as printed', { field: 'number' });
+  if (!number || number.length < 3) throw refused('FIELD_REQUIRED', said('refuse.fblNote.giveTheBillSNumber'), { field: 'number' });
   const issuer = dto.issuer?.name?.trim();
-  if (!issuer) throw new GlosError('FIELD_REQUIRED', 'Give the forwarder that issued it, as printed', { field: 'issuer' });
-  if (dto.issuedOn > new Date(ctx.now).toISOString().slice(0, 10)) throw new GlosError('VALIDATION_FAILED', 'A bill is issued on a day that has come: give the day printed on it', { field: 'issuedOn' });
+  if (!issuer) throw refused('FIELD_REQUIRED', said('refuse.fblNote.giveTheForwarderThatIssued'), { field: 'issuer' });
+  if (dto.issuedOn > new Date(ctx.now).toISOString().slice(0, 10)) throw refused('VALIDATION_FAILED', said('refuse.fblNote.aBillIsIssuedOn'), { field: 'issuedOn' });
   // A paper bill is held as its copy; an electronic one may be held by its number alone, which FIATA's page checks.
-  if (!dto.electronic && !ctx.document) throw new GlosError('FIELD_REQUIRED', 'Attach a copy of the bill from your papers — a copy, which is never the original', { field: 'documentId' });
-  if (dto.form === 'fwb' && dto.originals) throw new GlosError('VALIDATION_FAILED', 'A waybill has no originals to surrender: it is not negotiable', { field: 'originals' });
+  if (!dto.electronic && !ctx.document) throw refused('FIELD_REQUIRED', said('refuse.fblNote.attachACopyOfThe'), { field: 'documentId' });
+  if (dto.form === 'fwb' && dto.originals) throw refused('VALIDATION_FAILED', said('refuse.fblNote.aWaybillHasNoOriginals'), { field: 'originals' });
   const text = (v?: string) => v?.trim() || undefined;
   const seals = (dto.seals ?? []).map((s) => s.trim()).filter(Boolean);
   return {
@@ -43,7 +45,7 @@ export function holdFbl(dto: FblDto, ctx: { document?: { documentId: string; tit
 
 /** What the holder saw on FIATA's page for an electronic bill, with the page's result attached. Their word, never ours. */
 export function verifyFbl(b: HeldFbl, input: { registered: boolean; fiataId?: string; issuerShown?: string }, proof: { documentId: string; title: string }, by: string, byEntityId: string, now: number): HeldFbl {
-  if (!b.electronic) throw new GlosError('INVALID_STATE', 'A paper bill has no record on FIATA’s page: its serial number is with the association whose emblem it carries');
+  if (!b.electronic) throw refused('INVALID_STATE', said('refuse.fblNote.aPaperBillHasNo'));
   const verification: FblVerification = {
     registered: input.registered,
     ...(input.fiataId?.trim() ? { fiataId: input.fiataId.trim().slice(0, 80) } : {}),

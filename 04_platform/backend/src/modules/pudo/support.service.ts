@@ -4,6 +4,8 @@ import { GlosError } from '../../foundation/http/glos-error';
 import { MailService } from '../../foundation/mail/mail.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { isPlausibleEmail, normalizeEmail } from './email-code.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 import {
   SUPPORT_CATEGORIES,
   URGENT_CATEGORIES,
@@ -53,15 +55,15 @@ export class SupportService {
   /** A message as written. The address must be one an answer can go to; a form-filling machine's is dropped unread. */
   async write(dto: SupportMessageDto, now: number = Date.now()): Promise<{ reference: string }> {
     const email = normalizeEmail(dto.email);
-    if (!isPlausibleEmail(email)) throw new GlosError('VALIDATION_FAILED', 'An email address we can answer you at', { field: 'email' });
+    if (!isPlausibleEmail(email)) throw refused('VALIDATION_FAILED', said('refuse.support.anEmailAddressWeCan'), { field: 'email' });
     const message = dto.message.trim();
-    if (message.length < 10) throw new GlosError('VALIDATION_FAILED', 'Say a little more: what happened, and what you need', { field: 'message' });
+    if (message.length < 10) throw refused('VALIDATION_FAILED', said('refuse.support.sayALittleMoreWhat'), { field: 'message' });
     // The field people never see: what fills it is a machine. Thanked like anybody, kept by nobody.
     if (dto.website?.trim()) return { reference: this.newReference() };
     this.sweep(now);
     const open = [...this.messages.values()].filter((m) => m.email === email && m.status === 'open').length;
     if (open >= SUPPORT_OPEN_PER_ADDRESS) {
-      throw new GlosError('RATE_LIMITED', 'You have several messages waiting for an answer already. We answer them in turn: you will hear from us by email.');
+      throw refused('RATE_LIMITED', said('refuse.support.youHaveSeveralMessagesWaiting'));
     }
     const stored: StoredMessage = {
       reference: this.newReference(),
@@ -97,13 +99,13 @@ export class SupportService {
   /** A member of staff answers: by email, to the address given, and the answer is kept with the message. */
   async answer(reference: string, text: string, by: string, now: number = Date.now()): Promise<SupportMessageView> {
     const m = this.require(reference);
-    if (m.status === 'closed') throw new GlosError('INVALID_STATE', 'This message is closed. A new one from the same person is its own message.');
-    const said = text.trim();
-    if (!said) throw new GlosError('VALIDATION_FAILED', 'Write the answer', { field: 'text' });
+    if (m.status === 'closed') throw refused('INVALID_STATE', said('refuse.support.thisMessageIsClosedA'));
+    const answer = text.trim();
+    if (!answer) throw refused('VALIDATION_FAILED', said('refuse.support.writeTheAnswer'), { field: 'text' });
     // Handed to the mail before it is recorded. `mailed` says whether it LEFT: until a mail provider is wired it waits in
     // the outbox, and the console says so beside the answer rather than letting it read as sent.
-    const handed = (await this.mail?.send('support-answer', { address: m.email }, { reference: m.reference, asked: m.message, answer: said, by })) ?? false;
-    m.answers.push({ by, at: new Date(now).toISOString(), text: said, mailed: handed && (this.mail?.delivers() ?? false) });
+    const handed = (await this.mail?.send('support-answer', { address: m.email }, { reference: m.reference, asked: m.message, answer: answer, by })) ?? false;
+    m.answers.push({ by, at: new Date(now).toISOString(), text: answer, mailed: handed && (this.mail?.delivers() ?? false) });
     m.status = 'answered';
     this.messages.set(m.reference, m);
     return this.view(m, 0);
@@ -122,7 +124,7 @@ export class SupportService {
 
   private require(reference: string): StoredMessage {
     const m = this.messages.get(reference.trim().toUpperCase());
-    if (!m) throw new GlosError('NOT_FOUND', 'No message with that reference');
+    if (!m) throw refused('NOT_FOUND', said('refuse.support.noMessageWithThatReference'));
     return m;
   }
 

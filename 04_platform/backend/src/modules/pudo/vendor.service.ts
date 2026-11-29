@@ -16,6 +16,8 @@ import { PresenceService } from '../../foundation/presence/presence.service';
 import { BooksService } from '../../foundation/books/books.service';
 import { ACCOUNT_CODES, type AccountCode } from '../../foundation/books/books.types';
 import { paginate, textMatch, toCsv, withinDates, type Page } from './query';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** One entry in a vendor's prepaid book with the per-country daughter company (GLOS reports, never escrows). */
 export interface VendorSettlement {
@@ -208,7 +210,7 @@ export class VendorService {
   assertTakesOrders(vendorId: string): void {
     const vendor = this.vendors.get(vendorId);
     if (vendor && this.rest?.isResting(vendor.did)) {
-      throw new GlosError('FORBIDDEN', `${vendor.name}'s account is muted, so it takes no new orders through SeeBuyGet for now. Its owner can unmute it in Settings.`, { reason: 'store_resting' });
+      throw refused('FORBIDDEN', said('refuse.vendor.sAccountIsMutedSo', { name: vendor.name }), { reason: 'store_resting' });
     }
   }
 
@@ -279,7 +281,7 @@ export class VendorService {
     // a store registers with no sister behind it: it posts freight and settles it with the carrier itself, and
     // every money path refuses by name (entityIdOf). Where the network does not operate at all, it is refused.
     // Signing up is taken where the network operates and where it is COMING (2026-10-25): the account and its papers ahead of the day it opens.
-    if (!this.presence.can(country, 'signUp')) throw new GlosError('FORBIDDEN', `SeeBuyGet does not take sign-ups in ${country} yet, so a store cannot register there`);
+    if (!this.presence.can(country, 'signUp')) throw refused('FORBIDDEN', said('refuse.vendor.seebuygetDoesNotTakeSign', { country }));
     // 2026-11-13 — test mode: only a listed number signs a store up.
     this.presence.requireTester(country, input.ownerPhone, 'signing a store up');
     const entity = this.entities.forJurisdiction(country);
@@ -308,7 +310,7 @@ export class VendorService {
     if (had) return had;
     const country = requireCountryCode(business.country, DEFAULT_VENDOR_COUNTRY);
     this.presence.require(country, 'holdFloat');
-    if (!this.entities.forJurisdiction(country)) throw new GlosError('FORBIDDEN', `SeeBuyGet holds no money in ${country} yet, so a business there cannot pay for parcels from a balance`);
+    if (!this.entities.forJurisdiction(country)) throw refused('FORBIDDEN', said('refuse.vendor.seebuygetHoldsNoMoneyIn', { country }));
     const vendor = this.register({ name: business.name, country });
     vendor.business = { entityId: business.entityId, did: business.did };
     this.vendors.set(vendor.vendorId, vendor);
@@ -331,7 +333,7 @@ export class VendorService {
    * store's own system must be given it). Shown to the store exactly once, like the first.
    */
   /** Wrong secrets, counted against the store ID that was typed — whether or not there is such a store. */
-  private readonly tries = new PasswordTries({ wrong: 'Wrong store ID or secret', what: 'secrets', wayBack: '' }, keptLocks('stores'));
+  private readonly tries = new PasswordTries({ wrong: said('refuse.passwordTries.wrongStoreIdOrSecret'), what: said('refuse.passwordTries.whatSecrets'), selfReset: false }, keptLocks('stores'));
 
   rotateSecret(vendorId: string, current: string): Vendor {
     return this.replaceSecret(this.login(vendorId, current).vendorId);
@@ -399,7 +401,7 @@ export class VendorService {
   /** The same movement, handing back the journal entry as well: a confirmed payment keeps the entry id
    *  so an auditor can walk from the provider's reference to the books in one step, without a search. */
   topUpConfirmed(vendorId: string, amount: number, ref?: string, fee = 0): { vendor: Vendor; entryId: string } {
-    if (amount <= 0) throw new GlosError('AMOUNT_INVALID', 'Top-up must be positive');
+    if (amount <= 0) throw refused('AMOUNT_INVALID', said('refuse.vendor.topUpMustBePositive'));
     const vendor = this.get(vendorId);
     const cost = Math.min(Math.max(Number.isFinite(fee) ? Math.round(fee * 100) / 100 : 0, 0), amount);
     // The store's float is a DEPOSIT: the sister holds the money and owes it back as shipping. Nothing
@@ -629,19 +631,19 @@ export class VendorService {
     // nothing and invoices nobody, so the network needs no company there — it only needs to know that a
     // journey leaving this door leaves a customs territory.
     const country = requireCountryCode(input.country, vendor.country);
-    if (!zone) throw new GlosError('ZONES_REQUIRED', 'Name the zone the dock sits in — corridors and hubs are keyed to zones');
-    if (!label) throw new GlosError('FIELD_REQUIRED', 'Name the collection point — a driver has to find the right door');
+    if (!zone) throw refused('ZONES_REQUIRED', said('refuse.vendor.nameTheZoneTheDock'));
+    if (!label) throw refused('FIELD_REQUIRED', said('refuse.vendor.nameTheCollectionPointA'));
     if (!input.location || !Number.isFinite(input.location.lat) || !Number.isFinite(input.location.lng)) {
-      throw new GlosError('INVALID_INPUT', 'Put the collection point on the map — a driver is sent to a point, not to a name');
+      throw refused('INVALID_INPUT', said('refuse.vendor.putTheCollectionPointOn'));
     }
     const bays = input.bays ?? vendor.collection?.bays ?? DEFAULT_BAG_BAYS;
     if (!Number.isFinite(bays) || bays < 1 || bays > MAX_BAG_BAYS) {
-      throw new GlosError('INVALID_INPUT', `Bag space must be between 1 and ${MAX_BAG_BAYS} bags`);
+      throw refused('INVALID_INPUT', said('refuse.vendor.bagSpaceMustBeBetween', { MAX_BAG_BAYS }));
     }
     // 2026-11-06 — and the corner its closed bags wait in, as a shop says: kept as it was where it is not said again.
     const closedRoom = input.closedRoom ?? vendor.collection?.closedRoom;
     if (closedRoom !== undefined && (!Number.isFinite(closedRoom) || closedRoom < 0 || closedRoom > MAX_CLOSED_BAG_ROOM)) {
-      throw new GlosError('INVALID_INPUT', `Room for closed bags must be between 0 and ${MAX_CLOSED_BAG_ROOM}`, { field: 'closedRoom' });
+      throw refused('INVALID_INPUT', said('refuse.vendor.roomForClosedBagsMust', { MAX_CLOSED_BAG_ROOM }), { field: 'closedRoom' });
     }
     vendor.collection = {
       label,
@@ -673,7 +675,7 @@ export class VendorService {
   /** The dock, or a refusal that says how to get one. */
   requireCollection(vendorId: string): CollectionPoint {
     const vendor = this.get(vendorId);
-    if (!vendor.collection) throw new GlosError('INVALID_STATE', 'This store has no collection point — set one up, or drop off at a PUDO');
+    if (!vendor.collection) throw refused('INVALID_STATE', said('refuse.vendor.thisStoreHasNoCollection'));
     return vendor.collection;
   }
 
@@ -684,7 +686,7 @@ export class VendorService {
 
   get(vendorId: string): Vendor {
     const vendor = this.vendors.get(vendorId);
-    if (!vendor) throw new GlosError('NOT_FOUND', `Vendor not found: ${vendorId}`);
+    if (!vendor) throw refused('NOT_FOUND', said('refuse.vendor.vendorNotFound', { vendorId }));
     // Read-repair the cached figure. The books are the money; a record written before them (or by a
     // path that somehow missed the sync) must never hand a console a number the postings disagree with.
     // A store no sister settles reads as null — never a refusal, or every screen and API call it makes would fail.
@@ -743,7 +745,7 @@ export class VendorService {
 
   checkout(id: string): CheckoutHandoff {
     const c = this.checkouts.get(id);
-    if (!c) throw new GlosError('NOT_FOUND', `Checkout not found: ${id}`);
+    if (!c) throw refused('NOT_FOUND', said('refuse.vendor.checkoutNotFound', { id }));
     return c;
   }
 
@@ -805,7 +807,7 @@ export class VendorService {
   /** One message to this store's system — and nobody else's: 404 for another store's id. */
   callbackOf(vendorId: string, callbackId: string): VendorCallback {
     const callback = this.outbox.get(callbackId);
-    if (!callback || callback.vendorId !== vendorId) throw new GlosError('NOT_FOUND', 'No such message');
+    if (!callback || callback.vendorId !== vendorId) throw refused('NOT_FOUND', said('refuse.vendor.noSuchMessage'));
     return callback;
   }
 
@@ -820,7 +822,7 @@ export class VendorService {
   resendCallback(vendorId: string, callbackId: string, now: number = Date.now()): VendorCallback {
     const callback = this.callbackOf(vendorId, callbackId);
     const vendor = this.get(vendorId);
-    if (!vendor.callbackUrl) throw new GlosError('INVALID_STATE', 'Your store has no address for its system: add one first');
+    if (!vendor.callbackUrl) throw refused('INVALID_STATE', said('refuse.vendor.yourStoreHasNoAddress'));
     const again: VendorCallback = {
       ...callback,
       url: vendor.callbackUrl,
@@ -838,7 +840,7 @@ export class VendorService {
   /** A message that says only that it is a test: what a store sends itself to see its system take and verify ours. */
   testCallback(vendorId: string): VendorCallback {
     const sent = this.notify(vendorId, 'test', { message: 'A test message from SeeBuyGet. Verify its signature the way the guide says; then your system can read ours.' });
-    if (!sent) throw new GlosError('INVALID_STATE', 'Your store has no address for its system: add one first');
+    if (!sent) throw refused('INVALID_STATE', said('refuse.vendor.yourStoreHasNoAddress'));
     return sent;
   }
 }

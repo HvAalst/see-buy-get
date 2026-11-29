@@ -619,6 +619,24 @@ function installablePlugins(): PluginOption[] {
 // A standalone app (the console) builds beside the public site, never inside it.
 const OUT_DIR = STANDALONE ? resolve(ROOT, 'dist-console') : resolve(ROOT, 'dist', BASE.replace(/^\/|\/$/g, ''));
 
+/**
+ * 2026-11-29 — WHOSE THE CODE IS, AT THE TOP OF EVERY SCRIPT A VISITOR DOWNLOADS (the owner: "also add copyright notice and
+ * reverse engineering statement"). Added once the bundle is written and minified, so no minifier strips it; no source maps are
+ * built, so nothing is shifted by the line it adds. The same words as the LICENSE and the terms of use (/terms/).
+ */
+const COPYRIGHT_BANNER = `/*! © ${new Date().getUTCFullYear()} SeeBuyGet. All rights reserved. This software may not be copied, modified, decompiled, disassembled or reverse engineered, except as far as the law expressly allows. https://seebuyget.com/terms/ */`;
+
+function copyrightBanner(): Plugin {
+  return {
+    name: 'sbg-copyright',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      for (const file of Object.values(bundle)) if (file.type === 'chunk') file.code = `${COPYRIGHT_BANNER}\n${file.code}`;
+    },
+  };
+}
+
 export default defineConfig({
   root: APP_DIR,
   base: BASE,
@@ -628,6 +646,7 @@ export default defineConfig({
   publicDir: resolve(APP_DIR, 'public'),
 
   plugins: [
+    copyrightBanner(),
     preact(
       /*
        * THE FRONT PAGE IS PRERENDERED: built to finished HTML, then hydrated. Crawlers that do not run script — most

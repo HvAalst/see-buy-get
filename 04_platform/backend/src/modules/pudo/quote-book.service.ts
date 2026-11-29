@@ -5,6 +5,8 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { QUOTE_TTL_MIN } from './pudo.config';
 import type { ShipmentQuote } from './routing.service';
 import type { ApiKeyMode } from './pudo.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * A price, held.
@@ -90,20 +92,20 @@ export class QuoteBookService {
    */
   require(quoteId: string, vendorId: string, mode: ApiKeyMode): HeldQuote {
     const record = this.held.get(quoteId?.trim());
-    if (!record) throw new GlosError('NOT_FOUND', `No such quote: ${quoteId} — ask for a new one`);
+    if (!record) throw refused('NOT_FOUND', said('refuse.quoteBook.noSuchQuoteAskFor', { quoteId }));
     // Same refusal for a stranger's quote as for one that never existed. Telling somebody that an id they
     // guessed belongs to a real merchant is a fact they have not earned.
-    if (record.vendorId !== vendorId) throw new GlosError('NOT_FOUND', `No such quote: ${quoteId} — ask for a new one`);
+    if (record.vendorId !== vendorId) throw refused('NOT_FOUND', said('refuse.quoteBook.noSuchQuoteAskFor', { quoteId }));
     if (record.mode !== mode) {
-      throw new GlosError('INVALID_STATE', `That quote was made with a ${record.mode} key and cannot be used with a ${mode} one`);
+      throw refused('INVALID_STATE', said('refuse.quoteBook.thatQuoteWasMadeWith', { mode: record.mode, mode2: mode }));
     }
     if (record.redeemedAt) {
-      throw new GlosError('QUOTE_SPENT', `Quote ${quoteId} has already been used for shipment ${record.redeemedAs} — ask for a new one, or send an Idempotency-Key to retry safely`, {
+      throw refused('QUOTE_SPENT', said('refuse.quoteBook.quoteHasAlreadyBeenUsed', { quoteId, redeemedAs: record.redeemedAs }), {
         shipmentId: record.redeemedAs,
       });
     }
     if (new Date(record.expiresAt).getTime() <= Date.now()) {
-      throw new GlosError('WINDOW_EXPIRED', `Quote ${quoteId} expired at ${record.expiresAt} — ask for a new one`);
+      throw refused('WINDOW_EXPIRED', said('refuse.quoteBook.quoteExpiredAtAskFor', { quoteId, expiresAt: record.expiresAt }));
     }
     return record;
   }

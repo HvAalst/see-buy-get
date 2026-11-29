@@ -32,6 +32,8 @@ import {
 } from './note-archive.types';
 import { Page, paginate, textMatch, toCsv, withinDates } from './query';
 import { CLAIM_WINDOW_DAYS, DOCUMENT_RETENTION_DAYS, RetentionStatement, WARN_BEFORE_DAYS, retentionFor } from './retention';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** How often the retention sweep runs. Hourly is ample for a clock measured in months. */
 const SWEEP_MS = Number(process.env.GLOS_DOC_SWEEP_MS ?? 3_600_000);
@@ -343,7 +345,7 @@ export class NoteArchiveService implements OnModuleInit, OnModuleDestroy {
   verify(input: { sha256?: string; note?: ConsignmentNote }): ProofAnswer {
     const key = (input.sha256 ?? (input.note ? noteFingerprint(input.note) : '')).trim().toLowerCase();
     if (!/^[0-9a-f]{64}$/.test(key)) {
-      throw new GlosError('INVALID_INPUT', 'Give the fingerprint printed on the note, or the note itself');
+      throw refused('INVALID_INPUT', said('refuse.noteArchive.giveTheFingerprintPrintedOn'));
     }
     const proof = this.proofs.get(key);
     const manifest = proof ? undefined : this.manifests?.verify(key);
@@ -583,7 +585,7 @@ export class NoteArchiveService implements OnModuleInit, OnModuleDestroy {
 
   private copyOf(doc: ArchivedNote, seq: number): NoteVersion {
     const v = seq > 0 ? doc.versions.find((x) => x.seq === seq) : doc.versions[doc.versions.length - 1];
-    if (!v) throw new GlosError('NOT_FOUND', 'No such copy of this consignment note');
+    if (!v) throw refused('NOT_FOUND', said('refuse.noteArchive.noSuchCopyOfThis'));
     return v;
   }
 
@@ -645,7 +647,7 @@ export class NoteArchiveService implements OnModuleInit, OnModuleDestroy {
 
   private requireParty(docId: string, partyDid: string): ArchivedNote {
     const doc = this.docs.get(docId);
-    if (!doc || !partyDid || !doc.parties.includes(partyDid)) throw new GlosError('NOT_FOUND', 'No such consignment note in the archive');
+    if (!doc || !partyDid || !doc.parties.includes(partyDid)) throw refused('NOT_FOUND', said('refuse.noteArchive.noSuchConsignmentNoteIn'));
     return doc;
   }
 
@@ -653,10 +655,10 @@ export class NoteArchiveService implements OnModuleInit, OnModuleDestroy {
     const doc = this.docs.get(docId);
     // A document somebody is not a party to is answered the same way as one that does not exist: a note
     // names both sides, so its existence is itself a fact about two companies.
-    if (!doc) throw new GlosError('NOT_FOUND', 'No such consignment note in the archive');
+    if (!doc) throw refused('NOT_FOUND', said('refuse.noteArchive.noSuchConsignmentNoteIn'));
     if (actor?.role === 'operator') return doc;
     const who = actor ? actingDid(actor) : undefined;
-    if (!who || !doc.parties.includes(who)) throw new GlosError('NOT_FOUND', 'No such consignment note in the archive');
+    if (!who || !doc.parties.includes(who)) throw refused('NOT_FOUND', said('refuse.noteArchive.noSuchConsignmentNoteIn'));
     return doc;
   }
 

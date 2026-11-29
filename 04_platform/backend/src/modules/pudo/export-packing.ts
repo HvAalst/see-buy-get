@@ -4,6 +4,7 @@ import { cleanHsCode, hsDisplay } from './commercial-invoice.service';
 import { delimiterOf } from './order-sheet';
 import { MAX_PACKING_LINES, PACKING_FIELDS, PACKING_USES, type PackingCheck, type PackingColumn, type PackingColumnUse, type PackingField, type PackingLine, type PackingProblem, type PackingTotals } from './export-packing.types';
 import { MAX_SLI_LINES, type SliLine } from './export-sli.types';
+import { number, said, sayEnglish, type Said } from './notice-words/say';
 
 /**
  * THE PACKING LIST — its reading and its page. The shapes are in export-packing.types.ts.
@@ -174,6 +175,23 @@ function headingRowOf(cells: string[][]): number {
   return 0;
 }
 
+/** A line that cannot be kept: its English in `says` as before, its phrase beside it (not enumerable, so the API returns what it did). */
+function problemOf(row: number, s: Said): PackingProblem {
+  const p: PackingProblem = { row, says: sayEnglish(s) };
+  Object.defineProperty(p, 'said', { value: s, enumerable: false });
+  return p;
+}
+
+/** A problem as a phrase — its English where it has none (one that did not come from a reading). */
+export function packingProblemSaid(p: PackingProblem): Said | string {
+  return (p as PackingProblem & { said?: Said }).said ?? p.says;
+}
+
+/** A reading's refusal as a phrase, where it carries one. */
+export function packingRefusalSaid(check: { refusal?: string }): Said | undefined {
+  return (check as { refusalSaid?: Said }).refusalSaid;
+}
+
 export interface PackingReading {
   check: Omit<PackingCheck, 'imported'>;
   lines: PackingLine[];
@@ -187,13 +205,13 @@ export interface PackingReading {
  * before (both keyed by headingKey); nothing is kept here — the caller decides whether to keep it.
  */
 export function readPacking(cells: string[][], opts: { chosen?: Record<string, string>; remembered?: Record<string, PackingColumnUse>; rowNumbers?: number[] } = {}): PackingReading {
-  const empty = (refusal: string): PackingReading => ({
-    check: { columns: [], headingRow: 0, totals: { lines: 0, packages: 0, grossKg: 0, netKg: 0, volumeM3: 0 }, preview: [], problems: [], notes: [], refusal },
-    lines: [],
-    extraColumns: [],
-    mapping: {},
-  });
-  if (!cells.length) return empty('The file holds no rows');
+  const empty = (refusal: Said): PackingReading => {
+    const check: PackingReading['check'] = { columns: [], headingRow: 0, totals: { lines: 0, packages: 0, grossKg: 0, netKg: 0, volumeM3: 0 }, preview: [], problems: [], notes: [], refusal: sayEnglish(refusal) };
+    // The phrase rides on the check but is not enumerable: the check still reads and serialises as it did.
+    Object.defineProperty(check, 'refusalSaid', { value: refusal, enumerable: false });
+    return { check, lines: [], extraColumns: [], mapping: {} };
+  };
+  if (!cells.length) return empty(said('refuse.exportPacking.theFileHoldsNoRows'));
   const rowNo = (i: number) => opts.rowNumbers?.[i] ?? i + 1;
   const h = headingRowOf(cells);
   const headings = cells[h];
@@ -238,7 +256,7 @@ export function readPacking(cells: string[][], opts: { chosen?: Record<string, s
   const extraColumns = columns.filter((c) => c.use === 'keep').map((c) => c.heading);
   if (!used.has('packages')) notes.push('No column says how many packages a line is: each line is counted as one package. Match the column if there is one.');
   if (!used.has('grossKg')) notes.push('No gross weight column: the letter of instruction needs a gross weight for its goods.');
-  if (!used.has('description') && !used.has('itemCode')) return empty('No column reads as the goods’ description — match the column that describes them');
+  if (!used.has('description') && !used.has('itemCode')) return empty(said('refuse.exportPacking.noColumnReadsAsDescription'));
 
   for (let i = h + 1; i < cells.length; i += 1) {
     const row = cells[i];
@@ -248,7 +266,7 @@ export function readPacking(cells: string[][], opts: { chosen?: Record<string, s
       notes.push(`Row ${rowNo(i)} reads as a total and was passed by: the totals are worked out from the lines.`);
       continue;
     }
-    if (lines.length >= MAX_PACKING_LINES) return empty(`More than ${MAX_PACKING_LINES.toLocaleString('en')} lines — send the list for this box only`);
+    if (lines.length >= MAX_PACKING_LINES) return empty(said('refuse.exportPacking.moreThanLines', { max: number(MAX_PACKING_LINES.toLocaleString('en'), MAX_PACKING_LINES) }));
     const line: PackingLine = { description: '', packages: 1 };
     const extra: Record<string, string> = {};
     columns.forEach((col, j) => {
@@ -263,12 +281,12 @@ export function readPacking(cells: string[][], opts: { chosen?: Record<string, s
       if (numeric.includes(field)) {
         const n = numberOf(raw);
         if (n == null || n < 0) {
-          problems.push({ row: rowNo(i), says: `“${raw}” under “${col.heading}” is not a number` });
+          problems.push(problemOf(rowNo(i), said('refuse.exportPacking.notANumber', { raw, heading: col.heading })));
           return;
         }
         const value = n * unitOf(headings[j], field).factor;
         if (field === 'packages') {
-          if (!Number.isInteger(n) || n < 1) problems.push({ row: rowNo(i), says: `“${raw}” packages is not a whole number of one or more` });
+          if (!Number.isInteger(n) || n < 1) problems.push(problemOf(rowNo(i), said('refuse.exportPacking.packagesNotWhole', { raw })));
           else line.packages = n;
         } else (line as unknown as Record<string, number>)[field] = Math.round(value * 1000) / 1000;
         return;
@@ -276,7 +294,7 @@ export function readPacking(cells: string[][], opts: { chosen?: Record<string, s
       if (field === 'hsCode') {
         const hs = cleanHsCode(raw);
         if (hs) line.hsCode = hs;
-        else problems.push({ row: rowNo(i), says: `“${raw}” is not an HS code of 6 to 10 digits` });
+        else problems.push(problemOf(rowNo(i), said('refuse.exportPacking.notAnHsCode', { raw })));
         return;
       }
       (line as unknown as Record<string, string>)[field] = raw.slice(0, field === 'description' ? 300 : 120);
@@ -284,14 +302,14 @@ export function readPacking(cells: string[][], opts: { chosen?: Record<string, s
     if (!line.description) {
       if (line.itemCode) line.description = line.itemCode;
       else {
-        problems.push({ row: rowNo(i), says: 'No description of the goods' });
+        problems.push(problemOf(rowNo(i), said('refuse.exportPacking.noDescription')));
         continue;
       }
     }
     if (Object.keys(extra).length) line.extra = extra;
     lines.push(line);
   }
-  if (!lines.length && !problems.length) return empty('No lines under the headings');
+  if (!lines.length && !problems.length) return empty(said('refuse.exportPacking.noLinesUnderHeadings'));
   const priced = columns.findIndex((col) => col.use === 'unitPrice' || col.use === 'lineValue');
   const currency = priced >= 0 ? currencyOf(headings[priced]) : undefined;
   const mapping: Record<string, PackingColumnUse> = {};

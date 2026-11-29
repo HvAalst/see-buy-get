@@ -4,6 +4,8 @@ import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import type { CompanyCaller, CompanyKey, CompanyKeyView, CompanyKind } from './company-key.types';
 import type { ApiKeyMode } from './pudo.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** The header a company's key travels in — the one a store's does. Never a query parameter: those end up in access logs. */
 export const COMPANY_KEY_HEADER = 'x-sbg-key';
@@ -26,8 +28,8 @@ export class CompanyKeyService {
 
   /** A new key, returned whole in this answer and never again. */
   issue(owner: { kind: CompanyKind; id: string }, mode: ApiKeyMode, label: string | undefined, by: string, now: number = Date.now()): { key: CompanyKeyView; secret: string } {
-    if (mode !== 'test' && mode !== 'live') throw new GlosError('INVALID_INPUT', 'A key is a test key or a live key', { field: 'mode' });
-    if (this.mine(owner).filter((k) => !k.revokedAt).length >= MAX_KEYS) throw new GlosError('CONFLICT', `A company holds ${MAX_KEYS} keys at most — take one away first`);
+    if (mode !== 'test' && mode !== 'live') throw refused('INVALID_INPUT', said('refuse.companyKey.aKeyIsATest'), { field: 'mode' });
+    if (this.mine(owner).filter((k) => !k.revokedAt).length >= MAX_KEYS) throw refused('CONFLICT', said('refuse.companyKey.aCompanyHoldsKeysAt', { MAX_KEYS }));
     const secret = `${PREFIX[owner.kind]}_${mode}_${randomBytes(24).toString('hex')}`;
     const key: CompanyKey = {
       keyId: `ck_${randomBytes(6).toString('hex')}`,
@@ -53,7 +55,7 @@ export class CompanyKeyService {
   /** Stop a key working, now. Kept, so "what was that key doing" stays answerable. */
   revoke(owner: { kind: CompanyKind; id: string }, keyId: string, by: string, now: number = Date.now()): CompanyKeyView {
     const key = this.keys.get(keyId);
-    if (!key || key.owner.kind !== owner.kind || key.owner.id !== owner.id) throw new GlosError('NOT_FOUND', 'No such key');
+    if (!key || key.owner.kind !== owner.kind || key.owner.id !== owner.id) throw refused('NOT_FOUND', said('refuse.companyKey.noSuchKey'));
     if (!key.revokedAt) this.keys.set(keyId, { ...key, revokedAt: new Date(now).toISOString(), revokedBy: by });
     return view(this.keys.get(keyId)!);
   }
@@ -64,14 +66,14 @@ export class CompanyKeyService {
    */
   resolve(presented: string | undefined, now: number = Date.now()): CompanyCaller {
     const raw = presented?.trim();
-    if (!raw) throw new GlosError('UNAUTHORIZED', `Give your company's key in the ${COMPANY_KEY_HEADER} header`);
+    if (!raw) throw refused('UNAUTHORIZED', said('refuse.companyKey.giveYourCompanySKey', { COMPANY_KEY_HEADER }));
     const digest = Buffer.from(sha256(raw), 'hex');
     const key = [...this.keys.values()].find((k) => {
       const kept = Buffer.from(k.hash, 'hex');
       return kept.length === digest.length && timingSafeEqual(kept, digest);
     });
-    if (!key) throw new GlosError('UNAUTHORIZED', 'That key is not one of ours');
-    if (key.revokedAt) throw new GlosError('UNAUTHORIZED', 'That key has been taken away — make a new one in the app');
+    if (!key) throw refused('UNAUTHORIZED', said('refuse.companyKey.thatKeyIsNotOne'));
+    if (key.revokedAt) throw refused('UNAUTHORIZED', said('refuse.companyKey.thatKeyHasBeenTaken'));
     this.keys.set(key.keyId, { ...key, lastUsedAt: new Date(now).toISOString() });
     return { kind: key.owner.kind, id: key.owner.id, mode: key.mode, keyId: key.keyId, name: `${key.label ?? 'A key'} (…${key.hint})` };
   }

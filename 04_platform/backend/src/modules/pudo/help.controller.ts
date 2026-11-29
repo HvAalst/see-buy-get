@@ -8,6 +8,8 @@ import { GlosError } from '../../foundation/http/glos-error';
 import { HelpMediaService } from './help-media.service';
 import { HelpTopic, HelpTopicView, isHelpTopic } from './help.types';
 import { PutHelpImageDto } from './pudo.dto';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * Help illustrations — the pictures behind the `i` on a picker.
@@ -28,7 +30,7 @@ export class HelpController {
   /** Reject an unknown topic HERE rather than letting it reach a lookup that would answer with an empty
    *  list — "no options" and "no such vocabulary" are different answers and a client must be able to tell. */
   private topicOf(raw: string): HelpTopic {
-    if (!isHelpTopic(raw)) throw new GlosError('NOT_FOUND', `No such help topic: ${raw}`);
+    if (!isHelpTopic(raw)) throw refused('NOT_FOUND', said('refuse.helpDoor.noSuchHelpTopic', { raw }));
     return raw;
   }
 

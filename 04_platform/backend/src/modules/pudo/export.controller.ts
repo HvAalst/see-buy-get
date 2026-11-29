@@ -15,6 +15,8 @@ import { ExportService } from './export.service';
 import { SliDraftDto, SliSignDto } from './export-sli.types';
 import { PackingCheck, PackingImportDto, PackingSignDto } from './export-packing.types';
 import { InvoiceDraftDto, InvoiceSignDto } from './export-invoice.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 import {
   isExportPaperKey,
   ExportAddPaperDto,
@@ -373,16 +375,16 @@ export class ExportController {
 
   /** The company this sign-in acts for — its own and no other. Staff act for none here (the roles above keep them out). */
   private ownCompany(actor: IntrospectionResult, typed?: string): string {
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'An export is the exporter’s to write, signed in as itself: staff read it, and write nothing in its name');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.exportDoor.anExportIsTheExporter'));
     const own = actingTenant(actor);
-    if (!own) throw new GlosError('FORBIDDEN', 'This sign-in carries no company');
-    if (typed && typed !== own) throw new GlosError('FORBIDDEN', 'You act for one company, and it is not that one');
+    if (!own) throw refused('FORBIDDEN', said('refuse.exportDoor.thisSignInCarriesNo'));
+    if (typed && typed !== own) throw refused('FORBIDDEN', said('refuse.exportDoor.youActForOneCompany'));
     return this.entities.get(own).entityId;
   }
 }
 
 /** A paper's key from the path — one of the four this export keeps, or no such paper. */
 function paperKey(key: string): ExportPaperKey {
-  if (!isExportPaperKey(key)) throw new GlosError('NOT_FOUND', 'No such paper on this export');
+  if (!isExportPaperKey(key)) throw refused('NOT_FOUND', said('refuse.exportDoor.noSuchPaperOnThis'));
   return key as ExportPaperKey;
 }

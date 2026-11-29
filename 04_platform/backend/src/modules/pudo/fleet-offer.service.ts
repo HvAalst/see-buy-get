@@ -10,6 +10,8 @@ import { FleetManagerService } from './fleet-manager.service';
 import { FleetMoveService } from './fleet-move.service';
 import { PersonService } from './person.service';
 import type { FleetDriver } from './fleet.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** How long an offer stays open. It lapses by itself — nothing is left waiting on an answer nobody gives. */
 export const OFFER_DAYS = 7;
@@ -94,12 +96,12 @@ export class FleetOfferService {
   offer(fleetDid: string, phone: string, by?: string, now: number = Date.now()): FleetOfferView {
     const fleet = this.managers.requireActive(fleetDid);
     const typed = (phone ?? '').trim();
-    if (!isPlausiblePhone(typed)) throw new GlosError('PHONE_INVALID', 'Enter the phone number they sign in with', { field: 'phone' });
+    if (!isPlausiblePhone(typed)) throw refused('PHONE_INVALID', said('refuse.fleetOffer.enterThePhoneNumberThey'), { field: 'phone' });
     this.spend(fleetDid, now);
 
     const driver = this.driverFor(typed);
-    if (!driver) throw new GlosError('NOT_FOUND', 'No driver signs in with that number. If they are new to SeeBuyGet, add them as a new driver instead.', { field: 'phone' });
-    if (driver.managerDid === fleetDid) throw new GlosError('INVALID_STATE', 'They already drive for you', { field: 'phone' });
+    if (!driver) throw refused('NOT_FOUND', said('refuse.fleetOffer.noDriverSignsInWith'), { field: 'phone' });
+    if (driver.managerDid === fleetDid) throw refused('INVALID_STATE', said('refuse.fleetOffer.theyAlreadyDriveForYou'), { field: 'phone' });
 
     const open = [...this.offers.values()].find((o) => o.fleetDid === fleetDid && o.driverDid === driver.did && statusOf(o, now) === 'open');
     if (open) return this.fleetView(open, now);
@@ -171,8 +173,8 @@ export class FleetOfferService {
   /** The fleet takes an open offer back. The driver is told, so it does not sit in their app saying yes is possible. */
   withdraw(offerId: string, fleetDid: string, now: number = Date.now()): FleetOfferView {
     const rec = this.offers.get(offerId);
-    if (!rec || rec.fleetDid !== fleetDid) throw new GlosError('NOT_FOUND', 'No such offer');
-    if (statusOf(rec, now) !== 'open') throw new GlosError('INVALID_STATE', `That offer is already ${statusOf(rec, now)}`);
+    if (!rec || rec.fleetDid !== fleetDid) throw refused('NOT_FOUND', said('refuse.fleetOffer.noSuchOffer'));
+    if (statusOf(rec, now) !== 'open') throw refused('INVALID_STATE', said('refuse.fleetOffer.thatOfferIsAlready', { status: statusOf(rec, now) }));
     this.close(rec, 'withdrawn', now);
     void this.events
       .publish(GlosEvent.Pudo.FleetOfferClosed, { offerId, outcome: 'withdrawn', fleetDid, driverDid: rec.driverDid, phoneEnding: rec.phoneEnding, companyName: this.companyOf(fleetDid) ?? '' }, { source: 'pudo' })
@@ -201,13 +203,13 @@ export class FleetOfferService {
   /** The offer, if it is THIS driver's and still open. Somebody else's offer is "no such offer" — not a confirmation it exists. */
   private openOfferFor(offerId: string, driverDid: string, now: number): FleetOfferRecord {
     const rec = this.offers.get(offerId);
-    if (!rec || rec.driverDid !== driverDid) throw new GlosError('NOT_FOUND', 'No such offer');
+    if (!rec || rec.driverDid !== driverDid) throw refused('NOT_FOUND', said('refuse.fleetOffer.noSuchOffer'));
     const company = this.companyOf(rec.fleetDid) ?? 'the fleet';
     const status = statusOf(rec, now);
-    if (status === 'lapsed') throw new GlosError('INVALID_STATE', `This offer lapsed — ask ${company} to offer you a place again`);
-    if (status === 'withdrawn') throw new GlosError('INVALID_STATE', `${company} took this offer back`);
-    if (status !== 'open') throw new GlosError('INVALID_STATE', `You already answered this offer`);
-    if (!this.isActiveFleet(rec.fleetDid)) throw new GlosError('INVALID_STATE', `${company} is not taking on drivers right now`);
+    if (status === 'lapsed') throw refused('INVALID_STATE', said('refuse.fleetOffer.thisOfferLapsedAskTo', { company }));
+    if (status === 'withdrawn') throw refused('INVALID_STATE', said('refuse.fleetOffer.tookThisOfferBack', { company }));
+    if (status !== 'open') throw refused('INVALID_STATE', said('refuse.fleetOffer.youAlreadyAnsweredThisOffer'));
+    if (!this.isActiveFleet(rec.fleetDid)) throw refused('INVALID_STATE', said('refuse.fleetOffer.isNotTakingOnDrivers', { company }));
     return rec;
   }
 
@@ -236,7 +238,7 @@ export class FleetOfferService {
     if (recent.length >= MAX_OFFERS_PER_DAY) {
       const retryAfterSec = Math.max(1, Math.ceil((DAY_MS - (now - recent[0])) / 1000));
       this.tries.set(fleetDid, recent);
-      throw new GlosError('RATE_LIMITED', `You have made ${MAX_OFFERS_PER_DAY} offers in a day — try again tomorrow`, { limit: MAX_OFFERS_PER_DAY, retryAfterSec });
+      throw refused('RATE_LIMITED', said('refuse.fleetOffer.youHaveMadeOffersIn', { MAX_OFFERS_PER_DAY }), { limit: MAX_OFFERS_PER_DAY, retryAfterSec });
     }
     recent.push(now);
     this.tries.set(fleetDid, recent);

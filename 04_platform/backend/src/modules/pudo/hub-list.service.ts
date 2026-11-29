@@ -10,6 +10,8 @@ import type { HubSuggestion } from './hub-density.types';
 import type { HubListView, HubRow, HubRowDto, HubRowNewDto } from './hub-list.types';
 import { MdpService } from './mdp.service';
 import type { GeoPoint, Mdp } from './pudo.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 interface StoredRow {
   rowId: string;
@@ -112,7 +114,7 @@ export class HubListService {
   update(entityId: string, rowId: string, dto: HubRowDto, by: string, now: number = Date.now()): HubListView {
     const company = this.company(entityId);
     const row = this.keep(company, rowId, by, now);
-    if (dto.status === 'rejected' && !dto.reason?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say why it is rejected: it comes back as open after 90 days, or sooner if its numbers double', { field: 'reason' });
+    if (dto.status === 'rejected' && !dto.reason?.trim()) throw refused('FIELD_REQUIRED', said('refuse.hubList.sayWhyItIsRejected'), { field: 'reason' });
     const fields: Array<keyof StoredRow> = [];
     for (const k of ['name', 'address', 'phone', 'email'] as const) {
       if (dto[k] === undefined) continue;
@@ -199,21 +201,21 @@ export class HubListService {
 
   /** A row as kept, or a suggestion made a kept row now; a hub of the network is the hub's own record, never staff's. */
   private keep(company: Entity, rowId: string, by: string, now: number): StoredRow {
-    if (rowId.startsWith('hub:')) throw new GlosError('FORBIDDEN', 'A hub in the network keeps its own record: its name, address and contact are its own, and it is joined');
+    if (rowId.startsWith('hub:')) throw refused('FORBIDDEN', said('refuse.hubList.aHubInTheNetwork'));
     const s = this.stored(company);
     const kept = s.rows[rowId];
     if (kept) {
       const v = this.view(company.entityId, now).rows.find((r) => r.rowId === rowId);
-      if (v?.status === 'joined') throw new GlosError('INVALID_STATE', 'This row is joined: its hub signed up through its invitation. Joined is set by the system');
+      if (v?.status === 'joined') throw refused('INVALID_STATE', said('refuse.hubList.thisRowIsJoinedIts'));
       return { ...kept };
     }
     if (rowId.startsWith('sug:')) {
       const sug = this.density.view(company.entityId, now).suggestions.find((x) => `sug:${x.id}` === rowId && PLACE_KINDS.has(x.kind));
-      if (!sug) throw new GlosError('NOT_FOUND', 'That suggestion is no longer made: read the list again');
+      if (!sug) throw refused('NOT_FOUND', said('refuse.hubList.thatSuggestionIsNoLonger'));
       const at = new Date(now).toISOString();
       return { rowId, kind: 'place', source: 'optimiser', suggestionId: sug.id, ...(sug.place.name ? { name: sug.place.name } : {}), location: { lat: sug.place.lat, lng: sug.place.lng }, status: 'open', createdAt: at, updatedBy: by, updatedAt: at };
     }
-    throw new GlosError('NOT_FOUND', 'No such row in this country’s hub list');
+    throw refused('NOT_FOUND', said('refuse.hubList.noSuchRowInThis'));
   }
 
   private rowOf(row: StoredRow, sug: HubSuggestion | undefined, hub: Mdp | undefined, now: number): HubRow {
@@ -275,7 +277,7 @@ export class HubListService {
 
   private company(entityId: string): Entity {
     const company = this.entities.get(entityId);
-    if (company.kind !== 'sister' || !company.jurisdiction) throw new GlosError('FORBIDDEN', `${company.name} does not run a country: the hub list belongs to the company that does`);
+    if (company.kind !== 'sister' || !company.jurisdiction) throw refused('FORBIDDEN', said('refuse.hubList.doesNotRunACountry', { name: company.name }));
     return company;
   }
 

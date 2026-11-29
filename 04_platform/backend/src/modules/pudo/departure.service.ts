@@ -6,7 +6,7 @@ import { randomBytes } from 'crypto';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { CorridorService } from './corridor.service';
 import { DriverService } from './driver.service';
-import { VehicleService } from './vehicle.service';
+import { VehicleService, vehicleClassSaid } from './vehicle.service';
 import type { Vehicle } from './fleet.types';
 import { CargoService } from './cargo.service';
 import { RouteConstraintService } from './route-constraint.service';
@@ -20,7 +20,7 @@ import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { listOf, orList, said } from './notice-words/say';
 import {
   MyDepartureBooking,
   Departure,
@@ -154,8 +154,8 @@ export class DepartureService {
     const vehicle = this.vehicles.get(String(input.vehicleId ?? ''));
     if (vehicle.managerDid !== input.managerDid) throw refused('FORBIDDEN', said('refuse.departure.isNotOneOfYour', { plate: vehicle.plate }));
     if (!this.vehicles.isUsable(vehicle.vehicleId)) {
-      const why = this.vehicles.offRoadReasons(vehicle.vehicleId);
-      throw refused('CANNOT_COUPLE', why.length ? said('refuse.departure.isOffTheRoad', { plate: vehicle.plate, why: why.join('; ') }) : said('refuse.departure.isItCannotTakeA', { plate: vehicle.plate, status: vehicle.status }));
+      const why = this.vehicles.offRoadReasonsSaid?.(vehicle.vehicleId) ?? this.vehicles.offRoadReasons(vehicle.vehicleId);
+      throw refused('CANNOT_COUPLE', why.length ? said('refuse.departure.isOffTheRoad', { plate: vehicle.plate, why: listOf(why, '; ') }) : said('refuse.departure.isItCannotTakeA', { plate: vehicle.plate, status: vehicle.status }));
     }
 
     // Declared or derived, and capped either way. Selling less than the whole truck is a real choice;
@@ -874,8 +874,8 @@ export class DepartureService {
      * a thing to ring somebody about.
      */
     if (!this.drivers.canOperate(driver.did)) {
-      const why = this.drivers.offRoadReasons(driver.did);
-      throw refused('CANNOT_COUPLE', why.length ? said('refuse.departure.cannotDriveThisRun', { name: driver.name, why: why.join('; ') }) : said('refuse.departure.isNotAnActiveDriver', { name: String(driver.name) }));
+      const why = this.drivers.offRoadReasonsSaid?.(driver.did) ?? this.drivers.offRoadReasons(driver.did);
+      throw refused('CANNOT_COUPLE', why.length ? said('refuse.departure.cannotDriveThisRun', { name: driver.name, why: listOf(why, '; ') }) : said('refuse.departure.isNotAnActiveDriver', { name: String(driver.name) }));
     }
     departure.driverDid = driver.did;
     departure.driverName = driver.name;
@@ -1129,7 +1129,7 @@ export class DepartureService {
     where: DelayPlace,
     by: string,
   ): { departure: Departure; booking: DepartureBooking } {
-    if (!DELAY_PLACES.includes(where)) throw refused('INVALID_INPUT', said('refuse.departure.sayWhere', { list: DELAY_PLACES.join(' or ') }));
+    if (!DELAY_PLACES.includes(where)) throw refused('INVALID_INPUT', said('refuse.departure.sayWhere', { list: orList(DELAY_PLACES) }));
     const departure = this.require(departureId);
     if (departure.status === 'cancelled') throw refused('INVALID_STATE', said('refuse.departure.thatRunWasCalledOff2'));
     if (by !== departure.driverDid && by !== departure.managerDid) {
@@ -1354,8 +1354,8 @@ export class DepartureService {
   /** Whether this truck can carry this run as it is booked, driven by this driver — refused by name if not. */
   private assertTruckTakes(departure: Departure, vehicle: Vehicle, driver: { did: string; name?: string } | undefined): void {
     if (!this.vehicles.isUsable(vehicle.vehicleId)) {
-      const why = this.vehicles.offRoadReasons(vehicle.vehicleId);
-      throw refused('CANNOT_COUPLE', why.length ? said('refuse.departure.isOffTheRoad', { plate: vehicle.plate, why: why.join('; ') }) : said('refuse.departure.isItCannotTakeA', { plate: vehicle.plate, status: vehicle.status }));
+      const why = this.vehicles.offRoadReasonsSaid?.(vehicle.vehicleId) ?? this.vehicles.offRoadReasons(vehicle.vehicleId);
+      throw refused('CANNOT_COUPLE', why.length ? said('refuse.departure.isOffTheRoad', { plate: vehicle.plate, why: listOf(why, '; ') }) : said('refuse.departure.isItCannotTakeA', { plate: vehicle.plate, status: vehicle.status }));
     }
     const aboard = departure.bookings.filter((b) => b.status === 'booked');
     const kg = Math.round(aboard.reduce((n, b) => n + b.weightKg, 0) * 100) / 100;
@@ -1371,7 +1371,7 @@ export class DepartureService {
       }
     }
     if (driver && !this.drivers.clearedFor(driver.did, vehicle.vehicleClass)) {
-      throw refused('CANNOT_COUPLE', said('refuse.departure.isNotClearedToDriveA', { name: driver.name ?? 'The driver on this run', vehicleClass: vehicle.vehicleClass }));
+      throw refused('CANNOT_COUPLE', said('refuse.departure.isNotClearedToDriveA', { name: driver.name ?? 'The driver on this run', vehicleClass: vehicleClassSaid(vehicle.vehicleClass) }));
     }
   }
 

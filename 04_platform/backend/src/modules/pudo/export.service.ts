@@ -1,5 +1,5 @@
 import { slotOf, slotWords } from './air-terminal.types';
-import { at, money, noticeOf, number, said, type Said, type Shown } from './notice-words/say';
+import { at, listOf, money, noticeOf, number, said, sayEnglish, type Said, type Shown } from './notice-words/say';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
 import { CompanyDocumentService } from '../../foundation/entity/company-documents.service';
@@ -22,12 +22,12 @@ import type { FeeState } from './import.types';
 import { QuoteService } from './quote.service';
 import type { Quote } from './quote.types';
 import { ROUTER, type Router } from './router';
-import { cleanInvoice, INVOICE_TRUTH, invoiceBasis, invoiceGaps, invoiceHtml, invoiceNotes, invoiceTotals } from './export-invoice';
+import { cleanInvoice, INVOICE_TRUTH, invoiceBasis, invoiceGaps, invoiceGapsSaid, invoiceHtml, invoiceNotes, invoiceTotals } from './export-invoice';
 import type { ExportInvoiceView, InvoiceDraftDto, InvoiceTemplate } from './export-invoice.types';
-import { cellsWithRows, packingBasis, packingHtml, readPacking, summarisePacking, totalsOf, type PackingFacts } from './export-packing';
+import { cellsWithRows, packingBasis, packingHtml, packingProblemSaid, packingRefusalSaid, readPacking, summarisePacking, totalsOf, type PackingFacts } from './export-packing';
 import type { ExportPackingView, PackingCheck, PackingImportDto, PackingColumnUse } from './export-packing.types';
 import { readWorkbook } from './workbook';
-import { cleanDraft, sliBasis, sliGaps, sliHtml, sliStale, type SliFacts } from './export-sli';
+import { cleanDraft, sliBasis, sliGaps, sliGapsSaid, sliHtml, sliStale, type SliFacts } from './export-sli';
 import type { ExportSliView, SliDraft, SliDraftDto } from './export-sli.types';
 import { SiteService } from './site.service';
 import { holdRailNote, railNoteView } from './rail-note';
@@ -65,29 +65,6 @@ export const EXPORT_PAPER_LABEL: Record<KnownExportPaperKey, string> = {
   consignment_security_declaration: 'Consignment security declaration (from the regulated agent)',
 };
 
-/** The same papers mid-sentence: "sent back the packing list". */
-const EXPORT_PAPER_NOUN: Record<KnownExportPaperKey, string> = {
-  commercial_invoice: 'the commercial invoice',
-  packing_list: 'the packing list',
-  export_entry: 'the export entry',
-  booking_confirmation: 'the booking confirmation',
-  shipping_instructions: 'the shipping instructions',
-  weighbridge_ticket: 'the weighbridge ticket',
-  bill_of_lading: 'the bill of lading',
-  certificate_of_origin: 'the certificate of origin',
-  phytosanitary_certificate: 'the phytosanitary certificate',
-  fumigation_certificate: 'the fumigation certificate',
-  export_permit: 'the export permit or licence',
-  inspection_certificate: 'the inspection certificate',
-  certificate_of_analysis: 'the certificate of analysis',
-  health_certificate: 'the health certificate',
-  insurance_certificate: 'the insurance certificate',
-  dangerous_goods_declaration: 'the dangerous goods declaration',
-  letter_of_credit: 'the letter of credit',
-  air_waybill: 'the air waybill',
-  consignment_security_declaration: 'the consignment security declaration',
-};
-
 /** The bodies that cannot be locked or sealed: secured air cargo never rides in one (2026-10-29, "with safeguards"). */
 const OPEN_BODIES: TruckSubtype[] = ['flatbed', 'dropside', 'curtain_side', 'tipper', 'cement_mixer', 'grain_hopper', 'car_carrier', 'livestock', 'skeletal', 'crane'];
 
@@ -96,8 +73,32 @@ export function paperLabel(p: Pick<ExportPaper, 'key' | 'title'>): string {
   return p.title ?? EXPORT_PAPER_LABEL[p.key as KnownExportPaperKey] ?? p.key;
 }
 
-function paperNoun(p: Pick<ExportPaper, 'key' | 'title'>): string {
-  return p.title ? `“${p.title}”` : (EXPORT_PAPER_NOUN[p.key as KnownExportPaperKey] ?? p.key);
+/** The same labels as phrases, each English identical to EXPORT_PAPER_LABEL's. */
+const EXPORT_PAPER_LABEL_SAID: Record<KnownExportPaperKey, Said> = {
+  commercial_invoice: said('refuse.exportPaper.commercialInvoice'),
+  packing_list: said('refuse.exportPaper.packingList'),
+  export_entry: said('refuse.exportPaper.exportEntry'),
+  booking_confirmation: said('refuse.exportPaper.bookingConfirmation'),
+  shipping_instructions: said('refuse.exportPaper.shippingInstructions'),
+  weighbridge_ticket: said('refuse.exportPaper.weighbridgeTicket'),
+  bill_of_lading: said('refuse.exportPaper.billOfLading'),
+  certificate_of_origin: said('refuse.exportPaper.certificateOfOrigin'),
+  phytosanitary_certificate: said('refuse.exportPaper.phytosanitaryCertificate'),
+  fumigation_certificate: said('refuse.exportPaper.fumigationCertificate'),
+  export_permit: said('refuse.exportPaper.exportPermit'),
+  inspection_certificate: said('refuse.exportPaper.inspectionCertificate'),
+  certificate_of_analysis: said('refuse.exportPaper.certificateOfAnalysis'),
+  health_certificate: said('refuse.exportPaper.healthCertificate'),
+  insurance_certificate: said('refuse.exportPaper.insuranceCertificate'),
+  dangerous_goods_declaration: said('refuse.exportPaper.dangerousGoodsDeclaration'),
+  letter_of_credit: said('refuse.exportPaper.letterOfCredit'),
+  air_waybill: said('refuse.exportPaper.airWaybill'),
+  consignment_security_declaration: said('refuse.exportPaper.consignmentSecurityDeclaration'),
+};
+
+/** paperLabel as a phrase: a title a person wrote stays as it is, our own labels are said in the reader's language. */
+export function paperLabelSaid(p: Pick<ExportPaper, 'key' | 'title'>): string | Said {
+  return p.title ?? EXPORT_PAPER_LABEL_SAID[p.key as KnownExportPaperKey] ?? p.key;
 }
 
 /** A paper mid-sentence for a notice: its own name in quotes, else the catalogue's phrase for it. */
@@ -1037,7 +1038,7 @@ export class ExportService {
     if (line.key === 'export_entry' && line.acceptedAt) throw refused('INVALID_STATE', said('refuse.export.theExportEntryIsYour'));
     if (line.documentId) {
       const d = this.documents.list(c.exporterEntityId).find((x) => x.documentId === line.documentId);
-      if (!d) throw refused('INVALID_STATE', said('refuse.export.paperNoLongerAmong', { paper: line.documentTitle ?? paperLabel(line) }));
+      if (!d) throw refused('INVALID_STATE', said('refuse.export.paperNoLongerAmong', { paper: line.documentTitle ?? paperLabelSaid(line) }));
       if (d.status === 'superseded') throw refused('INVALID_STATE', said('refuse.export.hasBeenReplacedSinceIt', { title: d.title }));
       if (d.expiresAt && d.expiresAt < new Date(now).toISOString().slice(0, 10)) throw refused('INVALID_STATE', said('refuse.export.expiredOnItCannotBe', { title: d.title, expiresAt: d.expiresAt }));
     }
@@ -1124,10 +1125,10 @@ export class ExportService {
     } else {
       const key = input.key as KnownExportPaperKey;
       if (!(EXPORT_PAPER_KEYS as readonly string[]).includes(key)) throw refused('NOT_FOUND', said('refuse.export.noSuchPaper'));
-      if (EXPORT_PAPER_GROUP[key] !== 'asked') throw refused('INVALID_STATE', said('refuse.export.paperOnEveryExport', { paper: EXPORT_PAPER_LABEL[key] }));
+      if (EXPORT_PAPER_GROUP[key] !== 'asked') throw refused('INVALID_STATE', said('refuse.export.paperOnEveryExport', { paper: EXPORT_PAPER_LABEL_SAID[key] }));
       const there = c.papers.find((p) => p.key === key);
       // An older record kept a certificate of origin as "if asked for": asked for now, it counts.
-      if (there && !there.optional) throw refused('CONFLICT', said('refuse.export.paperAlreadyOnList', { paper: EXPORT_PAPER_LABEL[key] }));
+      if (there && !there.optional) throw refused('CONFLICT', said('refuse.export.paperAlreadyOnList', { paper: EXPORT_PAPER_LABEL_SAID[key] }));
       line = { ...(there ?? {}), key, ...asked };
       delete line.optional;
     }
@@ -1160,9 +1161,9 @@ export class ExportService {
     this.sideOf(c, actorEntityId);
     const line = c.papers.find((p) => p.key === key);
     if (!line) throw refused('NOT_FOUND', said('refuse.export.noSuchPaperOnThis'));
-    if (!line.addedByEntityId) throw refused('INVALID_STATE', said('refuse.export.paperOnListForGood', { paper: paperLabel(line) }));
-    if (line.addedByEntityId !== actorEntityId) throw refused('FORBIDDEN', said('refuse.export.paperAskedByOther', { who: line.addedBy ?? 'The other side', noun: paperNoun(line) }));
-    if (line.documentId || line.reference) throw refused('INVALID_STATE', said('refuse.export.paperGivenStays', { paper: paperLabel(line) }));
+    if (!line.addedByEntityId) throw refused('INVALID_STATE', said('refuse.export.paperOnListForGood', { paper: paperLabelSaid(line) }));
+    if (line.addedByEntityId !== actorEntityId) throw refused('FORBIDDEN', said('refuse.export.paperAskedByOther', { who: line.addedBy ?? said('refuse.exportPaper.theOtherSide'), noun: paperSaid(line) }));
+    if (line.documentId || line.reference) throw refused('INVALID_STATE', said('refuse.export.paperGivenStays', { paper: paperLabelSaid(line) }));
     c.papers = c.papers.filter((p) => p.key !== key);
     this.exports.set(c.exportId, c);
     return this.detail(c.exportId, actorEntityId, {}, now);
@@ -1186,8 +1187,8 @@ export class ExportService {
   signSli(exportId: string, actorEntityId: string, signatory: string, by: string, now = Date.now()): ExportDetail {
     const c = this.requireOwn(exportId, actorEntityId);
     const draft = this.effectiveSli(c);
-    const gaps = sliGaps(draft, { hazardous: this.hazardousOf(c), containerNo: c.containerNo, air: c.mode === 'air' });
-    if (gaps.length) throw refused('FIELD_REQUIRED', said('refuse.export.letterOfInstructionNotComplete', { gaps: gaps.join('; ') }));
+    const gaps = sliGapsSaid(draft, { hazardous: this.hazardousOf(c), containerNo: c.containerNo, air: c.mode === 'air' });
+    if (gaps.length) throw refused('FIELD_REQUIRED', said('refuse.export.letterOfInstructionNotComplete', { gaps: listOf(gaps, '; ') }));
     const who = signatory?.trim();
     if (!who || who.length < 2) throw refused('FIELD_REQUIRED', said('refuse.export.sayWhoSignsItFor'), { field: 'signatory' });
     const versions = c.sli!.versions;
@@ -1302,8 +1303,8 @@ export class ExportService {
     const c = this.requireOwn(exportId, actorEntityId);
     const lines = c.packing?.lines ?? [];
     const draft = c.invoice?.draft;
-    const gaps = invoiceGaps(draft, lines);
-    if (gaps.length) throw refused('FIELD_REQUIRED', said('refuse.export.invoiceNotComplete', { gaps: gaps.join('; ') }));
+    const gaps = invoiceGapsSaid(draft, lines);
+    if (gaps.length) throw refused('FIELD_REQUIRED', said('refuse.export.invoiceNotComplete', { gaps: listOf(gaps, '; ') }));
     const who = signatory?.trim();
     if (!who || who.length < 2) throw refused('FIELD_REQUIRED', said('refuse.export.sayWhoSignsItFor'), { field: 'signatory' });
     const versions = c.invoice!.versions;
@@ -1378,9 +1379,12 @@ export class ExportService {
   /* --------------------------------------------- EX10 the packing list, imported -- */
 
   /** The shipper's file as cells: CSV or pasted text, an .xlsx workbook, or the rows its system sends. Exactly one. */
-  private packingCells(input: PackingImportDto): { cells: string[][]; rowNumbers?: number[]; sheet?: string; source: 'workbook' | 'text' | 'rows' } | { refusal: string } {
+  private packingCells(input: PackingImportDto): { cells: string[][]; rowNumbers?: number[]; sheet?: string; source: 'workbook' | 'text' | 'rows' } | { refusal: string; refusalSaid?: Said } {
     const given = [input.text?.trim() ? 'text' : '', input.workbook ? 'workbook' : '', input.rows?.length ? 'rows' : ''].filter(Boolean);
-    if (given.length !== 1) return { refusal: given.length ? 'Send the list one way: a file’s text, a workbook, or rows — not more than one' : 'Send the list: a CSV file, an Excel workbook, cells pasted from a spreadsheet, or rows' };
+    if (given.length !== 1) {
+      const why = said(given.length ? 'refuse.exportPacking.sendTheListOneWay' : 'refuse.exportPacking.sendTheList');
+      return { refusal: sayEnglish(why), refusalSaid: why };
+    }
     if (input.rows?.length) return { cells: input.rows.map((r) => (Array.isArray(r) ? r.map((c) => String(c ?? '').trim()) : [])), source: 'rows' };
     if (input.workbook) {
       const wb = readWorkbook(Buffer.from(input.workbook, 'base64'));
@@ -1419,10 +1423,13 @@ export class ExportService {
   importPacking(exportId: string, actorEntityId: string, input: PackingImportDto, by: string, now = Date.now()): ExportDetail {
     const c = this.requireOwn(exportId, actorEntityId);
     const { reading, got, check } = this.readPackingFor(c, input);
-    if (!reading || check.refusal) throw check.refusal ? new GlosError('VALIDATION_FAILED', check.refusal) : refused('VALIDATION_FAILED', said('refuse.export.theListCouldNotBeRead'));
+    if (!reading || check.refusal) {
+      const why = (reading ? packingRefusalSaid(reading.check) : undefined) ?? (got && 'refusalSaid' in got ? got.refusalSaid : undefined);
+      throw check.refusal ? (why ? refused('VALIDATION_FAILED', why) : new GlosError('VALIDATION_FAILED', check.refusal)) : refused('VALIDATION_FAILED', said('refuse.export.theListCouldNotBeRead'));
+    }
     if (check.problems.length) {
-      const shown = check.problems.slice(0, 5).map((p) => `row ${p.row}: ${p.says}`).join('; ');
-      throw refused('VALIDATION_FAILED', said('refuse.export.packingLinesCannotBeKept', { n: check.problems.length, shown: `${shown}${check.problems.length > 5 ? '; …' : ''}` }));
+      const shown = check.problems.slice(0, 5).map((p) => said('refuse.exportPacking.problemRow', { row: p.row, says: packingProblemSaid(p) }));
+      throw refused('VALIDATION_FAILED', said('refuse.export.packingLinesCannotBeKept', { n: check.problems.length, shown: listOf(check.problems.length > 5 ? [...shown, '…'] : shown, '; ') }));
     }
     this.packingTemplates.set(c.exporterEntityId, { ...(this.packingTemplates.get(c.exporterEntityId) ?? {}), ...reading.mapping });
     c.packing = {
@@ -1957,7 +1964,7 @@ ${d.missing.length ? `<p class="missing">Still missing: ${esc(d.missing.join('; 
   private suppliedLine(c: ExportConsignment, key: ExportPaperKey): ExportPaper {
     const line = c.papers.find((p) => p.key === key);
     if (!line) throw refused('NOT_FOUND', said('refuse.export.noSuchPaperOnThis'));
-    if (!line.documentId && !line.reference) throw refused('INVALID_STATE', said('refuse.export.nothingSuppliedFor', { paper: paperLabel(line) }));
+    if (!line.documentId && !line.reference) throw refused('INVALID_STATE', said('refuse.export.nothingSuppliedFor', { paper: paperLabelSaid(line) }));
     return line;
   }
 

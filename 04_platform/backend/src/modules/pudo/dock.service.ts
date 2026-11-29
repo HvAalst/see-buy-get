@@ -1,5 +1,4 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { AgentService } from './agent.service';
 import { JourneyPlanService } from './journey-plan.service';
@@ -15,6 +14,7 @@ import { BagClosureService } from './bag-closure.service';
 import { NotificationService } from './notification.service';
 import { noticeOf, said } from './notice-words/say';
 import { CollectionPoint, Parcel, Tote, Vendor } from './pudo.types';
+import { refused } from './notice-words/refuse';
 
 /**
  * DockService — bagging at a vendor's OWN collection point.
@@ -58,7 +58,7 @@ export class DockService {
     const vendor = this.vendors.get(vendorId);
     const dock = this.vendors.requireCollection(vendorId);
     const to = destination?.trim();
-    if (!to) throw new GlosError('FIELD_REQUIRED', 'A bag needs a destination');
+    if (!to) throw refused('FIELD_REQUIRED', said('refuse.dock.aBagNeedsADestination'));
     // 2026-11-06 — addressed to the stop its parcels go to next (the dock's plan, by stop): a hub that may work, called by its
     // name, or the shop a direct route runs to, which receives it (MdpService.deliverBag).
     const hub = this.mdps.list().some((m) => m.mdpId === to) ? this.mdps.working(to) : undefined;
@@ -68,11 +68,11 @@ export class DockService {
     if (room.free <= 0) {
       const why =
         room.onFloor === 0
-          ? `This dock has room for ${room.places} bag(s) open at once and ${room.open} are open — close one first, or make room for more`
+          ? said('refuse.dock.thisDockHasRoomForOpen', { places: room.places, open: room.open })
           : room.corner === 0
-            ? `This dock has room for ${room.places} bag(s) and ${room.open + room.onFloor} are waiting — hand one to a driver, or make room for more`
-            : `This dock has room for ${room.places} bag(s) on its floor, and its corner for closed bags is full (${room.corner}): ${room.onFloor} more closed bag(s) stand where you work — hand one to a driver, or make room for more`;
-      throw new GlosError('STAGING_FULL', why, { capacity: room.places, used: room.open + room.onFloor, open: room.open, closed: room.closed, corner: room.corner });
+            ? said('refuse.dock.thisDockHasRoomForWaiting', { places: room.places, waiting: room.open + room.onFloor })
+            : said('refuse.dock.thisDockHasRoomForCorner', { places: room.places, corner: room.corner, onFloor: room.onFloor });
+      throw refused('STAGING_FULL', why, { capacity: room.places, used: room.open + room.onFloor, open: room.open, closed: room.closed, corner: room.corner });
     }
     // Keyed to the vendor's DID exactly as a shop bag is keyed to the agent's, so every downstream reader
     // (dispatch, the driver's offer, the notification) resolves the pickup the same way for both.
@@ -95,30 +95,30 @@ export class DockService {
   fillBag(code: string, vendorId: string, parcelId: string): { tote: Tote; fillPct: number } {
     const vendor = this.vendors.get(vendorId);
     const bag = this.totes.requireByCode(code);
-    if (bag.locationId !== vendor.did) throw new GlosError('WRONG_PUDO', `Bag ${code} is not on this dock`);
-    if (bag.status !== 'filling') throw new GlosError('INVALID_STATE', `Bag ${code} is ${bag.status}, it is closed`);
+    if (bag.locationId !== vendor.did) throw refused('WRONG_PUDO', said('refuse.dock.bagIsNotOnThis', { code }));
+    if (bag.status !== 'filling') throw refused('INVALID_STATE', said('refuse.dock.bagIsItIsClosed', { code, status: bag.status }));
 
     const parcel = this.parcels.get(parcelId);
-    if (parcel.vendorId !== vendorId) throw new GlosError('FORBIDDEN', `Parcel ${parcelId} belongs to another store`);
-    if (parcel.paidStatus !== 'ParcelPaid') throw new GlosError('SHIPMENT_NOT_PAID', `Parcel ${parcelId} is not paid yet — top up, then bag it`);
-    if (parcel.status !== 'Created') throw new GlosError('INVALID_STATE', `Parcel ${parcelId} is already ${parcel.status}`);
+    if (parcel.vendorId !== vendorId) throw refused('FORBIDDEN', said('refuse.dock.parcelBelongsToAnotherStore', { parcelId }));
+    if (parcel.paidStatus !== 'ParcelPaid') throw refused('SHIPMENT_NOT_PAID', said('refuse.dock.parcelIsNotPaidYet', { parcelId }));
+    if (parcel.status !== 'Created') throw refused('INVALID_STATE', said('refuse.dock.parcelIsAlready', { parcelId, status: parcel.status }));
     // A parcel booked to be handed in at a SHOP is that shop's to expect — it was quoted with that shop's fee
     // and its drop-off is what the shop was told to wait for. Only a parcel with no first PUDO leaves here.
-    if (parcel.originAgentDid) throw new GlosError('WRONG_PUDO', `Parcel ${parcelId} is booked for drop-off at a shop, not for collection here`);
+    if (parcel.originAgentDid) throw refused('WRONG_PUDO', said('refuse.dock.parcelIsBookedForDrop', { parcelId }));
     // Reading B — booked to be handed in at a hub, in bulk: the store takes it there itself.
-    if (parcel.handInMdpId) throw new GlosError('WRONG_PUDO', `Parcel ${parcelId} is booked to be handed in at a hub, not for collection here`);
+    if (parcel.handInMdpId) throw refused('WRONG_PUDO', said('refuse.dock.parcelIsBookedToBe', { parcelId }));
     // 2026-11-06 — the bag for its NEXT STOP by its plan: kept, or as it is planned from this dock now. Refused, with where it
     // goes — a dock does not send a parcel another way: the network plans it.
     const next = this.stopFor(vendor, parcel);
     if (!this.goesTo(bag, next.key)) {
-      throw new GlosError('WRONG_DESTINATION', `${parcelId} goes to ${next.label} next, but this bag goes to ${bag.destinationLabel}`, {
+      throw refused('WRONG_DESTINATION', said('refuse.dock.goesToNextButThis', { parcelId, label: next.label, destinationLabel: bag.destinationLabel }), {
         parcelId,
         parcelDest: next.label,
         bagDest: bag.destinationLabel,
       });
     }
     const holder = this.totes.atLocation(vendor.did).find((t) => t.parcels.includes(parcelId));
-    if (holder) throw new GlosError('ALREADY_IN_BAG', `Parcel ${parcelId} is already in bag ${holder.code}`, { parcelId, bagCode: holder.code });
+    if (holder) throw refused('ALREADY_IN_BAG', said('refuse.dock.parcelIsAlreadyInBag', { parcelId, code: holder.code }), { parcelId, bagCode: holder.code });
 
     const filled = this.mdps.fillTote(code, parcelId); // capacity + cargo compatibility, shared with every other bag
     // Its plan kept from this dock, now — once (JourneyPlanService.freeze keeps the first). The route checked above.
@@ -134,9 +134,9 @@ export class DockService {
   sealBag(code: string, vendorId: string, input: { acknowledgeShortShip?: boolean; shortShipReason?: string; closure?: { seal?: string; photoRef?: string }; by?: string } = {}): { tote: Tote; parcels: string[]; missed: string[]; shortShipped: boolean } {
     const vendor = this.vendors.get(vendorId);
     const bag = this.totes.requireByCode(code);
-    if (bag.locationId !== vendor.did) throw new GlosError('WRONG_PUDO', `Bag ${code} is not on this dock`);
-    if (bag.sealedAt) throw new GlosError('INVALID_STATE', `Bag ${code} is already closed`);
-    if (bag.status !== 'filling' && bag.status !== 'available') throw new GlosError('INVALID_STATE', `Bag ${code} is ${bag.status}, it can no longer be closed`);
+    if (bag.locationId !== vendor.did) throw refused('WRONG_PUDO', said('refuse.dock.bagIsNotOnThis', { code }));
+    if (bag.sealedAt) throw refused('INVALID_STATE', said('refuse.dock.bagIsAlreadyClosed', { code }));
+    if (bag.status !== 'filling' && bag.status !== 'available') throw refused('INVALID_STATE', said('refuse.dock.bagIsItCanNo', { code, status: bag.status }));
 
     const inBag = new Set(bag.parcels);
     // 2026-11-06 — a parcel in ANOTHER bag on this dock (closed, waiting for its driver) is not left behind: it was counted as
@@ -146,7 +146,7 @@ export class DockService {
       .filter((p) => !inBag.has(p.parcelId) && !inOtherBags.has(p.parcelId) && this.goesTo(bag, this.stopFor(vendor, p).key))
       .map((p) => p.parcelId);
     if (missed.length && !input.acknowledgeShortShip) {
-      throw new GlosError('INCOMPLETE_MANIFEST', `${missed.length} paid parcel(s) for ${bag.destinationLabel} are still on the dock — bag them, or leave them on purpose.`, {
+      throw refused('INCOMPLETE_MANIFEST', said('refuse.dock.paidParcelSForAre', { length: missed.length, destinationLabel: bag.destinationLabel }), {
         missed,
         code,
       });
@@ -235,14 +235,14 @@ export class DockService {
    * it goes to. Refused before anything is written where that hub may not work, or a parcel is another's; one already in a
    * bag, or going there anyway, is left as it is.
    */
-  sendAnotherWay(vendorId: string, parcelIds: string[], toHubId: string, said: OffPlanSaid, now: number = Date.now()): { sent: string[]; left: string[]; to: { id: string; label: string } } {
+  sendAnotherWay(vendorId: string, parcelIds: string[], toHubId: string, offPlan: OffPlanSaid, now: number = Date.now()): { sent: string[]; left: string[]; to: { id: string; label: string } } {
     const vendor = this.vendors.get(vendorId);
     this.vendors.requireCollection(vendorId);
     const hub = this.mdps.working(toHubId);
     const from = this.dockEnd(vendor)!;
     const parcels = parcelIds.map((id) => this.parcels.get(id));
     const foreign = parcels.find((p) => p.vendorId !== vendorId);
-    if (foreign) throw new GlosError('FORBIDDEN', `Parcel ${foreign.parcelId} belongs to another store`);
+    if (foreign) throw refused('FORBIDDEN', said('refuse.dock.parcelBelongsToAnotherStore', { parcelId: foreign.parcelId }));
     const sent: string[] = [];
     const left: string[] = [];
     for (const p of parcels) {
@@ -257,7 +257,7 @@ export class DockService {
         left.push(p.parcelId); // no plan could be kept from here: nothing to send another way
         continue;
       }
-      this.mdps.sendAnotherWay(parcel, hub.mdpId, vendor.did, said);
+      this.mdps.sendAnotherWay(parcel, hub.mdpId, vendor.did, offPlan);
       sent.push(p.parcelId);
     }
     return { sent, left, to: { id: hub.mdpId, label: hub.name } };

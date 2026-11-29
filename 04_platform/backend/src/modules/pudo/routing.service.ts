@@ -30,6 +30,8 @@ import type { BookedRoute, RoadRouteRef } from './border-routes.types';
 import { BorderRouteService } from './border-route.service';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { haversineKm } from './geo';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** 2026-11-18 — a journey across a border by its route (step 2b): the hub it leaves from, and the warehouse hub it arrives at. */
 export interface BorderVia {
@@ -414,13 +416,13 @@ export class RoutingService {
    */
   quoteAbroad(originAgentDid: string, destAgentDid: string, size: ParcelSize, route: BookedRoute, carriers: QuoteCarriers = {}): ShipmentQuote {
     this.doorFor(originAgentDid, destAgentDid);
-    if (size === 'HEAVY') throw new GlosError('CARGO_REQUIRES_DEDICATED', 'A route across a border carries small, medium and large parcels: a heavy one goes as freight');
+    if (size === 'HEAVY') throw refused('CARGO_REQUIRES_DEDICATED', said('refuse.routing.aRouteAcrossABorder'));
     const plan = this.planJourney({ originAgentDid, destAgentDid, weightKg: SIZE_WEIGHT_KG[size], siteKg: carriers.kg, via: { departureMdpId: route.departure.mdpId, arrivalMdpId: route.arrival.mdpId } });
     const origin = this.agents.get(originAgentDid);
     const sellerId = this.agents.entityIdOrNone(origin);
-    if (!sellerId) throw new GlosError('FORBIDDEN', `Nobody of ours can sell this journey: ${origin.shopName} stands where no company of ours does`);
+    if (!sellerId) throw refused('FORBIDDEN', said('refuse.routing.nobodyOfOursCanSell', { shopName: origin.shopName }));
     const currency = this.currencyOf(sellerId);
-    if (currency !== route.prices.currency) throw new GlosError('INVALID_STATE', `The route’s prices are in ${route.prices.currency}, and ${origin.shopName} sells in ${currency}`);
+    if (currency !== route.prices.currency) throw refused('INVALID_STATE', said('refuse.routing.theRouteSPricesAre', { currency: route.prices.currency, shopName: origin.shopName, currency2: currency }));
     const r2 = (n: number) => Math.round(n * 100) / 100;
     const nodes: QuoteNode[] = plan.hops
       .filter((h): h is typeof h & { type: 'pudo' | 'mdp' } => h.type !== 'dock' && h.country === route.from)
@@ -486,9 +488,9 @@ export class RoutingService {
     const fromCountry = originAgentDid ? this.agents.countryOf(this.agents.get(originAgentDid)) : (start as { end: RouteEnd }).end.country.toUpperCase();
     const toCountry = this.agents.countryOf(this.agents.get(destAgentDid));
     const name = (c: string) => catalogueEntry(c)?.name ?? c;
-    if (!this.borderRoutes) throw new GlosError('INVALID_STATE', `Parcels to ${name(toCountry)} are not sent from ${name(fromCountry)} yet: no route between them is on`, { from: fromCountry, to: toCountry });
+    if (!this.borderRoutes) throw refused('INVALID_STATE', said('refuse.routing.parcelsToAreNotSentFrom', { to: name(toCountry), from: name(fromCountry) }), { from: fromCountry, to: toCountry });
     const route = this.borderRoutes.roadBookable(fromCountry, toCountry, carriers.at);
-    if (size === 'HEAVY') throw new GlosError('CARGO_REQUIRES_DEDICATED', 'A road route carries small, medium and large parcels: a heavy one goes as a load of its own');
+    if (size === 'HEAVY') throw refused('CARGO_REQUIRES_DEDICATED', said('refuse.routing.aRoadRouteCarriesSmall'));
     const plan = originAgentDid
       ? this.planJourney({ originAgentDid, destAgentDid, weightKg: SIZE_WEIGHT_KG[size], siteKg: carriers.kg, central: route.hubMdpId })
       : this.planJourney({ from: (start as { end: RouteEnd }).end, destAgentDid, weightKg: SIZE_WEIGHT_KG[size], siteKg: carriers.kg, central: route.hubMdpId });
@@ -506,9 +508,9 @@ export class RoutingService {
     const fromEnd = endOf(first, route.ends?.from);
     const toEnd = endOf(last, route.ends?.to);
     const sellerId = ('sellerEntityId' in start ? start.sellerEntityId : undefined) ?? (originAgentDid ? this.agents.entityIdOrNone(this.agents.get(originAgentDid)) : undefined);
-    if (!sellerId) throw new GlosError('FORBIDDEN', `Nobody of ours can sell this journey: nobody of ours sells in ${name(fromCountry)}`);
+    if (!sellerId) throw refused('FORBIDDEN', said('refuse.routing.nobodyOfOursCanSellThis', { from: name(fromCountry) }));
     const currency = this.currencyOf(sellerId);
-    if (currency !== route.prices.currency) throw new GlosError('INVALID_STATE', `The route’s prices are in ${route.prices.currency}, and this sale is in ${currency}`);
+    if (currency !== route.prices.currency) throw refused('INVALID_STATE', said('refuse.routing.theRouteSPricesAre2', { currency: route.prices.currency, currency2: currency }));
     const r2 = (n: number) => Math.round(n * 100) / 100;
     const nodes: QuoteNode[] = plan.hops
       .filter((h): h is typeof h & { type: 'pudo' | 'mdp' } => h.type !== 'dock')
@@ -606,7 +608,7 @@ export class RoutingService {
     // The margin belongs to the sister selling the shipment, not to the network: the one named, else the
     // first stop that has a sister of its own — which the door has already made the origin.
     const sellerId = sellerEntityId ?? sites.find((s) => s.own)?.own;
-    if (!sellerId) throw new GlosError('FORBIDDEN', 'Nobody of ours can sell this journey: no stop on it stands where a company of ours does');
+    if (!sellerId) throw refused('FORBIDDEN', said('refuse.routing.nobodyOfOursCanSell2'));
     const stops = sites.map((s) =>
       s.own
         ? { ...s, entityId: s.own, purchased: false, currency: this.currencyOf(s.own) }
@@ -793,7 +795,7 @@ export class RoutingService {
   private priceableCurrencyOf(country: string): string {
     const currency = requireCurrencyFor(country);
     if (!this.fx.point(currency)) {
-      throw new GlosError('INVALID_STATE', `No exchange rate for ${currency} is on the rate book, so nothing can be priced in ${country} yet`);
+      throw refused('INVALID_STATE', said('refuse.routing.noExchangeRateForIs', { currency, country }));
     }
     return currency;
   }
@@ -827,7 +829,7 @@ export class RoutingService {
     const candidates = this.agents
       .list()
       .filter((a) => this.agents.takesNew(a) && a.openState === 'open' && this.shelf.hasSpace(a.did) && (!input.zone || a.zone === input.zone));
-    if (!candidates.length) throw new GlosError('NO_CAPACITY_AVAILABLE', 'No open PUDO with free shelf capacity available');
+    if (!candidates.length) throw refused('NO_CAPACITY_AVAILABLE', said('refuse.routing.noOpenPudoWithFree'));
 
     const ranked = input.location
       ? candidates.map((a) => ({ a, d: this.router.roadKm(input.location!, a.location) })).sort((x, y) => x.d - y.d)
@@ -870,7 +872,7 @@ export class RoutingService {
       // Cross-zone with no hub → require a direct zone-pair corridor (the pre-MDP behaviour).
       // Same-zone deliveries need no corridor: they are a direct local hop (a neighbourhood courier leg).
       const corridor = this.corridors.forZones(origin.zone, dest.zone);
-      if (!corridor) throw new GlosError('NOT_FOUND', `No active corridor from ${origin.zone} to ${dest.zone} and no MDP hub to route through`);
+      if (!corridor) throw refused('NOT_FOUND', said('refuse.routing.noActiveCorridorFromTo', { zone: origin.zone, zone2: dest.zone }));
     }
 
     const weightKg = input.weightKg ?? 1;
@@ -1038,7 +1040,7 @@ export class RoutingService {
    */
   hubEnd(mdpId: string): RouteEnd {
     const hub = this.mdps.working(mdpId);
-    if (!hub.zones.length) throw new GlosError('INVALID_STATE', `${hub.name} serves no zone yet, so nothing can be routed from it`);
+    if (!hub.zones.length) throw refused('INVALID_STATE', said('refuse.routing.servesNoZoneYetSo', { name: hub.name }));
     return { type: 'mdp', id: hub.mdpId, label: hub.name, zone: hub.zones[0], country: this.mdps.countryOf(hub), location: hub.location };
   }
 

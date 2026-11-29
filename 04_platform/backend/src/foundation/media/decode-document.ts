@@ -4,7 +4,8 @@
 // and widening the image or audio allowlists to accept PDFs would widen what every other upload accepts.
 // Trust the bytes, never the label.
 
-import { GlosError } from '../http/glos-error';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { said } from '../../modules/pudo/notice-words/say';
 
 const DOCUMENT_DATA_URL_RE = /^data:(application\/pdf|image\/png|image\/jpeg)(?:;[a-z0-9=._+-]+)*;base64,([A-Za-z0-9+/=]+)$/i;
 
@@ -24,11 +25,11 @@ export function documentSignatureMatches(contentType: string, b: Buffer): boolea
 /** Decode a `data:<type>;base64,<…>` URL into validated bytes, or throw. `maxBytes` is the caller's. */
 export function decodeDocument(dataUrl: string, maxBytes: number): { contentType: DocumentContentType; bytes: Buffer } {
   const m = DOCUMENT_DATA_URL_RE.exec((dataUrl ?? '').trim());
-  if (!m) throw new GlosError('UNSUPPORTED_MEDIA', 'Upload a PDF, PNG or JPEG document', { accepts: [...DOCUMENT_CONTENT_TYPES] });
+  if (!m) throw refused('UNSUPPORTED_MEDIA', said('refuse.decodeDocument.uploadAPdfPngOr'), { accepts: [...DOCUMENT_CONTENT_TYPES] });
   const contentType = m[1].toLowerCase() as DocumentContentType;
   const bytes = Buffer.from(m[2], 'base64');
-  if (bytes.length === 0) throw new GlosError('INVALID_INPUT', 'The document is empty');
-  if (bytes.length > maxBytes) throw new GlosError('MEDIA_TOO_LARGE', `That document is larger than ${Math.round(maxBytes / 1024 / 1024)} MB`, { bytes: bytes.length, maxBytes });
-  if (!documentSignatureMatches(contentType, bytes)) throw new GlosError('UNSUPPORTED_MEDIA', 'That file is not really a document of that type', { contentType, accepts: [...DOCUMENT_CONTENT_TYPES] });
+  if (bytes.length === 0) throw refused('INVALID_INPUT', said('refuse.decodeDocument.theDocumentIsEmpty'));
+  if (bytes.length > maxBytes) throw refused('MEDIA_TOO_LARGE', said('refuse.decodeDocument.thatDocumentIsLargerThan', { mb: Math.round(maxBytes / 1024 / 1024) }), { bytes: bytes.length, maxBytes });
+  if (!documentSignatureMatches(contentType, bytes)) throw refused('UNSUPPORTED_MEDIA', said('refuse.decodeDocument.thatFileIsNotReally'), { contentType, accepts: [...DOCUMENT_CONTENT_TYPES] });
   return { contentType, bytes };
 }

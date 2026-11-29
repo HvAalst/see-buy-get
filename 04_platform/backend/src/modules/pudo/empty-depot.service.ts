@@ -5,8 +5,10 @@ import { lookupPlace } from './geo-gazetteer';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { ContainerBoxService } from './container-box.service';
 import { CONTACT_BASIS, ContactCard, ContactCardService } from './contact-card.service';
-import { normaliseContainerNo, parseContainerNo } from './container-box';
+import { normaliseContainerNo, parseContainerNo, containerNoWhySaid } from './container-box';
 import type { GeoPoint } from './pudo.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * A YARD THAT WANTS TO BE FINDABLE — Y4, and the user's own shape for it:
@@ -112,9 +114,9 @@ export class EmptyDepotService {
   declare(entityId: string, input: { placeLabel: string; country: string; location?: GeoPoint; note?: string }, by: string, now = Date.now()): EmptyDepot {
     const company = this.entities.get(entityId);
     const placeLabel = input.placeLabel?.trim();
-    if (!placeLabel) throw new GlosError('FIELD_REQUIRED', 'Say what the yard is called — an entry nobody can recognise helps nobody find you');
+    if (!placeLabel) throw refused('FIELD_REQUIRED', said('refuse.emptyDepot.sayWhatTheYardIs'));
     const country = input.country?.trim().toUpperCase();
-    if (!country || country.length !== 2) throw new GlosError('VALIDATION_FAILED', 'Give the country as a two-letter code');
+    if (!country || country.length !== 2) throw refused('VALIDATION_FAILED', said('refuse.emptyDepot.giveTheCountryAsA'));
     const depot: EmptyDepot = {
       entityId: company.entityId,
       placeLabel: placeLabel.slice(0, 120),
@@ -202,7 +204,10 @@ export class EmptyDepotService {
   say(entityId: string, rawNo: string, input: { position?: string; note?: string }, by: string, now = Date.now()): DepotRegister {
     this.require(entityId);
     const parsed = parseContainerNo(rawNo);
-    if (!parsed.ok) throw new GlosError('VALIDATION_FAILED', parsed.why!);
+    if (!parsed.ok) {
+      const why = containerNoWhySaid(parsed);
+      throw why ? refused('VALIDATION_FAILED', why) : new GlosError('VALIDATION_FAILED', parsed.why!);
+    }
     const rows = [...(this.said.get(entityId) ?? [])].filter((r) => r.containerNo !== parsed.containerNo);
     rows.push({
       containerNo: parsed.containerNo,
@@ -262,7 +267,7 @@ export class EmptyDepotService {
 
   private require(entityId: string): EmptyDepot {
     const depot = this.depots.get(entityId);
-    if (!depot) throw new GlosError('NOT_FOUND', 'That company has not said it holds empties');
+    if (!depot) throw refused('NOT_FOUND', said('refuse.emptyDepot.thatCompanyHasNotSaid'));
     return depot;
   }
 }

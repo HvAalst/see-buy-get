@@ -11,6 +11,8 @@ import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guar
 import { StoreDeveloperService } from './store-developer.service';
 import { InviteStoreDeveloperDto, StoreDeveloperLinkDto, StoreDeveloperLinkSent, StoreDeveloperSession, StoreDeveloperSessionDto, StoreDevelopersResponse, StoreDeveloperView } from './store-developer.types';
 import { VendorService } from './vendor.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * 2026-11-15 — A STORE'S DEVELOPER (store-developer.service.ts): the owner invites and takes out; the developer asks for a
@@ -79,23 +81,23 @@ export class StoreDeveloperController {
   /** A store's own records are the store's: its history is read by the store's own sign-ins — the owner's, or its developer's. */
   private assertStoreReads(id: string, actor: IntrospectionResult): void {
     const vendor = this.vendors.get(id);
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A store’s own records are the store’s: its buyers, its collection codes, its messages to its systems. Staff read a store under Stores, and a parcel under Find a parcel');
-    if (!actor?.did || actor.did !== vendor.did) throw new GlosError('FORBIDDEN', 'This store is not yours to view');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.storeDeveloperDoor.aStoreSOwnRecords'));
+    if (!actor?.did || actor.did !== vendor.did) throw refused('FORBIDDEN', said('refuse.storeDeveloperDoor.thisStoreIsNotYours'));
   }
 
   /** A store's own records are the store's: who its developers are is read by the owner's own sign-in alone. */
   private assertOwnerReads(id: string, actor: IntrospectionResult): void {
     const vendor = this.vendors.get(id);
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A store’s own records are the store’s: its buyers, its collection codes, its messages to its systems. Staff read a store under Stores, and a parcel under Find a parcel');
-    if (!actor?.did || actor.did !== vendor.did) throw new GlosError('FORBIDDEN', 'This store is not yours to view');
-    if (isStoreDeveloper(actor)) throw new GlosError('FORBIDDEN', 'The owner sees who the store’s developers are');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.storeDeveloperDoor.aStoreSOwnRecords'));
+    if (!actor?.did || actor.did !== vendor.did) throw refused('FORBIDDEN', said('refuse.storeDeveloperDoor.thisStoreIsNotYours'));
+    if (isStoreDeveloper(actor)) throw refused('FORBIDDEN', said('refuse.storeDeveloperDoor.theOwnerSeesWhoThe'));
   }
 
   /** A store makes its own changes, signed in as that store — the owner's own sign-in, not a developer's, not staff's. */
   private assertOwner(id: string, actor: IntrospectionResult): void {
     const vendor = this.vendors.get(id);
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A store makes its own changes, signed in as that store. Staff read a store under Stores and change nothing in its name');
-    if (!actor?.did || actor.did !== vendor.did) throw new GlosError('FORBIDDEN', 'This store is not yours to change');
-    if (isStoreDeveloper(actor)) throw new GlosError('FORBIDDEN', 'The owner invites and takes out developers, signed in as the store');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.storeDeveloperDoor.aStoreMakesItsOwn'));
+    if (!actor?.did || actor.did !== vendor.did) throw refused('FORBIDDEN', said('refuse.storeDeveloperDoor.thisStoreIsNotYours2'));
+    if (isStoreDeveloper(actor)) throw refused('FORBIDDEN', said('refuse.storeDeveloperDoor.theOwnerInvitesAndTakes'));
   }
 }

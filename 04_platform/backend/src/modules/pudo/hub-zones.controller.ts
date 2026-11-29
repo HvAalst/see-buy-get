@@ -11,6 +11,8 @@ import { MdpService } from './mdp.service';
 import { RoadMapService } from './road-map.service';
 import { HubRoadView } from './road-map.types';
 import { HubCounterDto, HubZoneServeDto } from './pudo.dto';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * 2026-11-09 — THE ZONES A HUB SERVES, from its own app (a net of hubs; the owner: "Own zone + hub adds"). The zone its
@@ -33,7 +35,7 @@ export class HubZonesController {
   @AtTheCounter()
   road(@Param('id') id: string, @Actor() actor: IntrospectionResult): HubRoadView {
     const hub = this.mdps.require(id); // 404 if unknown
-    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw refused('FORBIDDEN', said('refuse.hubZonesDoor.onlyTheHubCanDo'));
     return this.roadMaps.ofHub(id);
   }
 
@@ -43,7 +45,7 @@ export class HubZonesController {
   @AtTheCounter()
   counter(@Param('id') id: string, @Actor() actor: IntrospectionResult): HubCounterView {
     const hub = this.mdps.require(id); // 404 if unknown
-    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw refused('FORBIDDEN', said('refuse.hubZonesDoor.onlyTheHubCanDo'));
     return this.counters.view(id);
   }
 
@@ -52,8 +54,8 @@ export class HubZonesController {
   @Post('mdps/:id/counter')
   setCounter(@Param('id') id: string, @Body() dto: HubCounterDto, @Actor() actor: IntrospectionResult): HubCounterView {
     const hub = this.mdps.require(id); // 404 if unknown
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A hub chooses whether it hands out, signed in as the hub: staff change nothing in its name');
-    if (!actor?.did || actor.did !== hub.did) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.hubZonesDoor.aHubChoosesWhetherIt'));
+    if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubZonesDoor.onlyTheHubCanDo'));
     return dto.mode === 'sort' ? this.counters.sortOnly(id) : this.counters.handOut(id, { rows: dto.rows, cols: dto.cols, pricePerParcel: dto.pricePerParcel }, auditActor(actor));
   }
 
@@ -62,7 +64,7 @@ export class HubZonesController {
   @AtTheCounter()
   read(@Param('id') id: string, @Actor() actor: IntrospectionResult): HubZonesView {
     const hub = this.mdps.require(id); // 404 if unknown
-    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw refused('FORBIDDEN', said('refuse.hubZonesDoor.onlyTheHubCanDo'));
     return this.catchments.ofHub(id);
   }
 
@@ -70,8 +72,8 @@ export class HubZonesController {
   @Post('mdps/:id/zones-served/:code')
   serve(@Param('id') id: string, @Param('code') code: string, @Body() dto: HubZoneServeDto, @Actor() actor: IntrospectionResult): HubZonesView {
     const hub = this.mdps.require(id); // 404 if unknown
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A hub adds its own zones, signed in as the hub. Staff add or take away a hub on the Zones screen, never in its name');
-    if (!actor?.did || actor.did !== hub.did) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.hubZonesDoor.aHubAddsItsOwn'));
+    if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubZonesDoor.onlyTheHubCanDo'));
     return this.catchments.setServingByHub(id, code, dto.serve, auditActor(actor));
   }
 }

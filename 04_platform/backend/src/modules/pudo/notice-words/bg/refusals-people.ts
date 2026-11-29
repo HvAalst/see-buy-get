@@ -131,4 +131,8 @@ export const BG_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.fleet.shiftFirstTrailer': 'Първо започнете смяната си: ремаркето се закача към превозното средство, което шофирате',
   'refuse.fleet.noTrailerHitched': 'На смяната Ви няма закачено ремарке',
   'refuse.fleet.assignmentNotFound': 'Назначението не е намерено: {id}',
+  'refuse.driver.offRoad.opens': 'SeeBuyGet скоро се отваря в {country}: смените започват в деня на отварянето',
+  'refuse.driver.offRoad.idHold': 'личният номер от Вашата регистрация е отишъл при някой друг (справка {reference}) — запишете номера на собствената си лична карта в Настройки и ще можете отново да шофирате',
+  'refuse.driver.offRoad.betweenOwn': 'не сте в автопарк — напуснахте {company} на {day} и първо автопарк трябва да Ви предложи място',
+  'refuse.driver.offRoad.betweenTook': 'не сте в автопарк — {company} Ви свали на {day} и първо автопарк трябва да Ви предложи място',
 };

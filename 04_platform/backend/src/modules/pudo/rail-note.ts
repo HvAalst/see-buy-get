@@ -2,6 +2,8 @@ import { GlosError } from '../../foundation/http/glos-error';
 import { checkRailNote, RAIL_PARTICULARS, RAILWAYS, railwayOf } from '../../foundation/carriage-law/rail';
 import { normaliseContainerNo, parseContainerNo } from './container-box';
 import type { HeldRailNote, RailNoteDto, RailNoteMatch, RailNoteView, RailwayRow } from './rail-note.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * HOLDING A RAILWAY'S NOTE, and reading it back with its check (the user, 2026-10-28: "for now we hold the note but we
@@ -15,21 +17,21 @@ export function railwayRows(): RailwayRow[] {
 /** What its holder gives, made a held note — or refused, before anything is written. */
 export function holdRailNote(dto: RailNoteDto, ctx: { document?: { documentId: string; title: string }; by: string; byEntityId: string; now: number }): HeldRailNote {
   const known = railwayOf(dto.railway);
-  if (!known && dto.railway !== 'other') throw new GlosError('NOT_FOUND', 'No such railway: pick one, or Other with its name', { field: 'railway' });
+  if (!known && dto.railway !== 'other') throw refused('NOT_FOUND', said('refuse.railNote.noSuchRailwayPickOne'), { field: 'railway' });
   const railwayName = known?.name ?? dto.railwayName?.trim();
-  if (!railwayName) throw new GlosError('FIELD_REQUIRED', 'Give the railway’s name', { field: 'railwayName' });
+  if (!railwayName) throw refused('FIELD_REQUIRED', said('refuse.railNote.giveTheRailwaySName'), { field: 'railwayName' });
   const station = (s: { name: string; country: string }, which: string) => {
     const name = s?.name?.trim();
-    if (!name) throw new GlosError('FIELD_REQUIRED', `Name the station ${which}`, { field: which === 'it left from' ? 'from' : 'to' });
+    if (!name) throw refused('FIELD_REQUIRED', said(which === 'it left from' ? 'refuse.railNote.nameTheStationFrom' : 'refuse.railNote.nameTheStationTo'), { field: which === 'it left from' ? 'from' : 'to' });
     return { name: name.slice(0, 80), country: s.country.trim().toUpperCase() };
   };
   const from = station(dto.from, 'it left from');
   const to = station(dto.to, 'it goes to');
-  if (dto.madeOutOn > new Date(ctx.now).toISOString().slice(0, 10)) throw new GlosError('VALIDATION_FAILED', 'A note is made out on a day that has come: give the day printed on it', { field: 'madeOutOn' });
+  if (dto.madeOutOn > new Date(ctx.now).toISOString().slice(0, 10)) throw refused('VALIDATION_FAILED', said('refuse.railNote.aNoteIsMadeOut'), { field: 'madeOutOn' });
   const number = dto.noteNumber?.trim();
   const reference = dto.electronic?.reference?.trim();
   // Something nobody can find again is not held: the copy, its number, or its reference in the railway's system.
-  if (!ctx.document && !number && !reference) throw new GlosError('FIELD_REQUIRED', 'Attach the railway’s note, or give its number', { field: 'noteNumber' });
+  if (!ctx.document && !number && !reference) throw refused('FIELD_REQUIRED', said('refuse.railNote.attachTheRailwaySNote'), { field: 'noteNumber' });
   const seals = (dto.seals ?? []).map((s) => s.trim()).filter(Boolean);
   const containerNo = dto.containerNo?.trim() ? normaliseContainerNo(dto.containerNo) : undefined;
   const grossMassKg = dto.grossMassKg != null && dto.grossMassKg > 0 ? dto.grossMassKg : undefined;

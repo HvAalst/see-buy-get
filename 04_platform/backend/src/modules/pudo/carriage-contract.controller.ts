@@ -21,6 +21,8 @@ import { FleetOrderList, OrderLoads } from './dispatch.types';
 import { FleetManagerService } from './fleet-manager.service';
 import { DirectoryService } from './directory.service';
 import { FleetClockView } from './fleet.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * P1 — STANDING CONTRACTS, AND THE ORDERS THAT ARRIVE UNDER THEM.
@@ -59,7 +61,7 @@ export class CarriageContractController {
     const fleet = this.assertFleet(did, actor);
     // Recorded for a business that asked through the directory: offered to it in its app. Only one that DID ask.
     const asker = dto.askedBy ? this.directory.askerOf(dto.askedBy, did) : undefined;
-    if (dto.askedBy && !asker) throw new GlosError('VALIDATION_FAILED', 'That business has not asked you for a contract through the directory', { field: 'askedBy' });
+    if (dto.askedBy && !asker) throw refused('VALIDATION_FAILED', said('refuse.carriageContractDoor.thatBusinessHasNotAsked'), { field: 'askedBy' });
     const c = this.contracts.create({ did, name: fleet.companyName }, { ...dto, ...(asker ? { offeredTo: asker.entityId } : {}) }, this.fleetPerson(actor, fleet.companyName));
     if (asker) await this.contracts.tellOffered(asker, c);
     return this.contracts.view(c);
@@ -236,7 +238,7 @@ export class CarriageContractController {
   @Post('business/me/contracts/:contractId/accept')
   async accept(@Param('contractId') contractId: string, @Actor() actor: IntrospectionResult): Promise<CarriageContractView> {
     const acting = this.businesses.requireMember(actor);
-    if (acting.member.role !== 'owner') throw new GlosError('FORBIDDEN', 'Only an owner of the business accepts a contract');
+    if (acting.member.role !== 'owner') throw refused('FORBIDDEN', said('refuse.carriageContractDoor.onlyAnOwnerOfThe'));
     return this.contracts.view(await this.contracts.accept({ entityId: acting.entity.entityId, name: acting.entity.name }, contractId, acting.member.name));
   }
 
@@ -245,7 +247,7 @@ export class CarriageContractController {
   @Post('business/me/contracts/:contractId/decline')
   async decline(@Param('contractId') contractId: string, @Actor() actor: IntrospectionResult): Promise<CarriageContractView> {
     const acting = this.businesses.requireMember(actor);
-    if (acting.member.role !== 'owner') throw new GlosError('FORBIDDEN', 'Only an owner of the business declines a contract');
+    if (acting.member.role !== 'owner') throw refused('FORBIDDEN', said('refuse.carriageContractDoor.onlyAnOwnerOfThe2'));
     return this.contracts.view(await this.contracts.decline({ entityId: acting.entity.entityId, name: acting.entity.name }, contractId));
   }
 
@@ -254,7 +256,7 @@ export class CarriageContractController {
   @Post('business/me/contracts/link')
   link(@Body() dto: LinkContractDto, @Actor() actor: IntrospectionResult): CarriageContractView {
     const acting = this.businesses.requireMember(actor);
-    if (acting.member.role !== 'owner') throw new GlosError('FORBIDDEN', 'Only an owner of the business links a contract');
+    if (acting.member.role !== 'owner') throw refused('FORBIDDEN', said('refuse.carriageContractDoor.onlyAnOwnerOfThe3'));
     return this.contracts.view(this.contracts.link({ entityId: acting.entity.entityId, name: acting.entity.name }, dto.code, acting.member.name));
   }
 
@@ -262,7 +264,7 @@ export class CarriageContractController {
   @Post('business/me/contracts/:contractId/end')
   shipperEnd(@Param('contractId') contractId: string, @Body() dto: EndContractDto, @Actor() actor: IntrospectionResult): CarriageContractView {
     const acting = this.businesses.requireMember(actor);
-    if (acting.member.role !== 'owner') throw new GlosError('FORBIDDEN', 'Only an owner of the business ends a contract');
+    if (acting.member.role !== 'owner') throw refused('FORBIDDEN', said('refuse.carriageContractDoor.onlyAnOwnerOfThe4'));
     return this.contracts.view(this.contracts.end(this.contracts.requireForShipper(acting.entity.entityId, contractId), 'shipper', acting.member.name, dto.reason));
   }
 
@@ -272,7 +274,7 @@ export class CarriageContractController {
   private assertFleet(did: string, actor: IntrospectionResult) {
     const fleet = this.managers.get(did); // 404 if unknown
     const office = actor?.role === 'fleet_manager' && actingTenant(actor) === did;
-    if (actor?.role !== 'operator' && !office) throw new GlosError('FORBIDDEN', 'This fleet is not yours');
+    if (actor?.role !== 'operator' && !office) throw refused('FORBIDDEN', said('refuse.carriageContractDoor.thisFleetIsNotYours'));
     return fleet;
   }
 

@@ -14,7 +14,7 @@ import { VendorService } from './vendor.service';
 import { FiledPhotoService } from './filed-photo.service';
 import type { FiledPhotoView, FileInput } from './filed-photo.types';
 import { CarWakeService } from './car-wake';
-import { noticeOf, said, type Said } from './notice-words/say';
+import { listOf, noticeOf, said, type Said } from './notice-words/say';
 import { refused } from './notice-words/refuse';
 import { ConversationSubject,
   QUICK_REPLIES,
@@ -287,8 +287,8 @@ export class ConversationService {
     }
     const amount = Math.round(Number(input.amount) * 100) / 100;
     if (!Number.isFinite(amount) || amount <= 0) throw refused('INVALID_INPUT', said('refuse.conversation.nameAnAmountAboveZero'));
-    if (!SETTLE_METHODS.includes(input.method as SettleMethod)) throw refused('INVALID_INPUT', said('refuse.conversation.howItIsPaid', { list: SETTLE_METHODS.join(', ') }));
-    if (!SETTLE_WHEN.includes(input.when as SettleWhen)) throw refused('INVALID_INPUT', said('refuse.conversation.whenItIsPaid', { list: SETTLE_WHEN.join(', ') }));
+    if (!SETTLE_METHODS.includes(input.method as SettleMethod)) throw refused('INVALID_INPUT', said('refuse.conversation.howItIsPaid', { list: listOf(SETTLE_METHODS) }));
+    if (!SETTLE_WHEN.includes(input.when as SettleWhen)) throw refused('INVALID_INPUT', said('refuse.conversation.whenItIsPaid', { list: listOf(SETTLE_WHEN) }));
     const note = boundedNote(input.note);
     return this.append(
       thread,
@@ -542,7 +542,7 @@ export class ConversationService {
   /** Report a message you RECEIVED. Kept with a copy of the message, for the operator's review. */
   report(conversationId: string, did: string, seq: number, reason: string, now = Date.now()): { reportId: string } {
     this.requireParty(conversationId, did);
-    if (!REPORT_REASONS.includes(reason as ReportReason)) throw refused('INVALID_INPUT', said('refuse.conversation.aReportNeedsAReason', { list: REPORT_REASONS.join(', ') }));
+    if (!REPORT_REASONS.includes(reason as ReportReason)) throw refused('INVALID_INPUT', said('refuse.conversation.aReportNeedsAReason', { list: listOf(REPORT_REASONS) }));
     const message = (this.messages.get(conversationId) ?? []).find((m) => m.seq === Number(seq));
     if (!message) throw refused('NOT_FOUND', said('refuse.conversation.noSuchMessageInThis'));
     if (message.fromDid === did) throw refused('INVALID_INPUT', said('refuse.conversation.youCannotReportYourOwn'));

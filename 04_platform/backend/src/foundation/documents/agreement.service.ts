@@ -1,15 +1,20 @@
 import { Injectable } from '@nestjs/common';
-import { GlosError } from '../http/glos-error';
 import { PersistentMap } from '../store/persistent-map';
 import type { IntrospectionResult } from '../auth/auth.types';
 import { SHOP_STAFF_KEY_PREFIX } from '../auth/at-the-counter';
 import { catalogueEntry } from '../countries/catalogue';
 import { DocumentsService } from './documents.service';
 import type { AgreementDocument, DocumentKind, MyAgreement } from './documents.types';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { countryName, said, type Said } from '../../modules/pudo/notice-words/say';
 
 /** How each is named in a refusal: "Read and agree to … first". */
-const AGREE_WORDS: Record<DocumentKind, string> = { terms: 'the terms of use', privacy: 'what happens to your data', cookies: 'the cookie statement' };
-const wordsFor = (doc: AgreementDocument) => (doc.country ? `${AGREE_WORDS[doc.kind]} for ${catalogueEntry(doc.country)?.name ?? doc.country}` : AGREE_WORDS[doc.kind]);
+const AGREE_WORDS: Record<DocumentKind, Said> = { terms: said('refuse.agreement.word.terms'), privacy: said('refuse.agreement.word.privacy'), cookies: said('refuse.agreement.word.cookies') };
+const wordsFor = (doc: AgreementDocument): Said => {
+  if (!doc.country) return AGREE_WORDS[doc.kind];
+  const entry = catalogueEntry(doc.country);
+  return said('refuse.agreement.wordForCountry', { word: AGREE_WORDS[doc.kind], country: entry ? countryName(entry.name, doc.country) : doc.country });
+};
 
 /** The versions agreed to, by line key (`terms`, `terms@KE` …). */
 export type AgreedNumbers = Record<string, number>;
@@ -71,15 +76,15 @@ export class AgreementService {
   require(input: { versions?: Record<string, number> } | undefined, country?: string): AgreedNumbers {
     const set = this.documents.agreementSet(country);
     const versions = input?.versions;
-    if (!versions || typeof versions !== 'object') throw new GlosError('AGREEMENT_REQUIRED', 'Read and agree to the terms of use, what happens to your data, and the cookie statement first', { field: 'agreement' });
+    if (!versions || typeof versions !== 'object') throw refused('AGREEMENT_REQUIRED', said('refuse.agreement.readAndAgreeToThe'), { field: 'agreement' });
     const numbers: AgreedNumbers = {};
     for (const doc of set) {
       const n = versions[doc.key];
       if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > doc.number) {
-        throw new GlosError('AGREEMENT_REQUIRED', `Read and agree to ${wordsFor(doc)} first`, { field: 'agreement', key: doc.key });
+        throw refused('AGREEMENT_REQUIRED', said('refuse.agreement.readAndAgreeToFirst', { words: wordsFor(doc) }), { field: 'agreement', key: doc.key });
       }
       if (n < doc.since) {
-        throw new GlosError('AGREEMENT_REQUIRED', `A new version of ${wordsFor(doc)} was published while you were reading: read it and agree to it`, { field: 'agreement', key: doc.key, changed: true });
+        throw refused('AGREEMENT_REQUIRED', said('refuse.agreement.aNewVersionOfWasPublished', { words: wordsFor(doc) }), { field: 'agreement', key: doc.key, changed: true });
       }
       numbers[doc.key] = n;
     }

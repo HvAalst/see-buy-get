@@ -1,11 +1,12 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { PersistentMap } from '../../foundation/store/persistent-map';
-import { GlosError } from '../../foundation/http/glos-error';
 import { EntityService } from '../../foundation/entity/entity.service';
 import type { Entity } from '../../foundation/entity/entity.types';
 import { VendorService } from './vendor.service';
 import { PriceCardService, FIXED_STEPS, type Doer } from './price-card.service';
 import { MAX_DISCOUNT_PCT, type BusinessRateDto, type BusinessRateRow, type BusinessRatesView, type BusinessRateTerms, type OwnBusinessRate, type StoredBusinessRate, type StoredBusinessRates } from './business-rate.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * 2026-11-12 — A LARGE SENDER'S OWN RATE (the owner's D3: "Large senders negotiate. On a fixed card they get their own lower
@@ -52,18 +53,18 @@ export class BusinessRateService {
   propose(entityId: string, dto: BusinessRateDto, by: Doer, now: number = Date.now()): BusinessRatesView {
     this.company(entityId);
     const vendor = this.vendorOf(dto.vendorId);
-    if (!vendor || this.vendors.entityIdOrNone(vendor) !== entityId) throw new GlosError('NOT_FOUND', 'That is not one of this country’s sender accounts', { field: 'vendorId' });
+    if (!vendor || this.vendors.entityIdOrNone(vendor) !== entityId) throw refused('NOT_FOUND', said('refuse.businessRate.thatIsNotOneOf'), { field: 'vendorId' });
     const rate: StoredBusinessRate = { entityId, vendorId: vendor.vendorId, kind: dto.kind, status: 'proposed', proposedBy: by.name, proposedById: by.id, proposedAt: new Date(now).toISOString(), ...(dto.note?.trim() ? { note: dto.note.trim() } : {}) };
     if (dto.kind === 'card') {
       const steps = this.stepsFor(entityId);
       const prices = (dto.prices ?? []).map((p) => Math.round(p * 100) / 100);
-      if (prices.length !== steps.length) throw new GlosError('VALIDATION_FAILED', `A contract card has a price for each of the ${steps.length} weights`, { field: 'prices' });
-      if (prices.some((p) => !(p > 0))) throw new GlosError('VALIDATION_FAILED', 'Every weight needs a price above nothing', { field: 'prices' });
-      if (prices.some((p, i) => i > 0 && p < prices[i - 1])) throw new GlosError('VALIDATION_FAILED', 'A heavier parcel never costs less', { field: 'prices' });
+      if (prices.length !== steps.length) throw refused('VALIDATION_FAILED', said('refuse.businessRate.aContractCardHasA', { length: steps.length }), { field: 'prices' });
+      if (prices.some((p) => !(p > 0))) throw refused('VALIDATION_FAILED', said('refuse.businessRate.everyWeightNeedsAPrice'), { field: 'prices' });
+      if (prices.some((p, i) => i > 0 && p < prices[i - 1])) throw refused('VALIDATION_FAILED', said('refuse.businessRate.aHeavierParcelNeverCosts'), { field: 'prices' });
       Object.assign(rate, { steps, prices, perExtraKg: Math.round((dto.perExtraKg ?? 0) * 100) / 100 });
     } else {
       const pct = dto.discountPct;
-      if (pct == null || !(pct > 0) || pct > MAX_DISCOUNT_PCT) throw new GlosError('VALIDATION_FAILED', `A discount is more than nothing and at most ${MAX_DISCOUNT_PCT * 100}%`, { field: 'discountPct' });
+      if (pct == null || !(pct > 0) || pct > MAX_DISCOUNT_PCT) throw refused('VALIDATION_FAILED', said('refuse.businessRate.aDiscountIsMoreThanNothing', { most: String(MAX_DISCOUNT_PCT * 100) }), { field: 'discountPct' });
       rate.discountPct = Math.round(pct * 10000) / 10000;
     }
     const key = this.key(entityId, vendor.vendorId);
@@ -78,8 +79,8 @@ export class BusinessRateService {
     this.company(entityId);
     const key = this.key(entityId, vendorId);
     const s = this.store.get(key);
-    if (!s?.proposed) throw new GlosError('INVALID_STATE', 'No rate is waiting for this sender');
-    if (s.proposed.proposedById === by.id) throw new GlosError('FORBIDDEN', 'A second person approves it: not the one who proposed it');
+    if (!s?.proposed) throw refused('INVALID_STATE', said('refuse.businessRate.noRateIsWaitingFor'));
+    if (s.proposed.proposedById === by.id) throw refused('FORBIDDEN', said('refuse.businessRate.aSecondPersonApprovesIt'));
     const approved: StoredBusinessRate = { ...s.proposed, status: 'approved', approvedBy: by.name, approvedAt: new Date(now).toISOString() };
     this.store.set(key, { key, approved });
     const name = this.vendorOf(vendorId)?.name ?? vendorId;
@@ -92,7 +93,7 @@ export class BusinessRateService {
     this.company(entityId);
     const key = this.key(entityId, vendorId);
     const s = this.store.get(key);
-    if (!s?.approved && !s?.proposed) throw new GlosError('INVALID_STATE', 'This sender has no rate of its own');
+    if (!s?.approved && !s?.proposed) throw refused('INVALID_STATE', said('refuse.businessRate.thisSenderHasNoRate'));
     this.store.delete(key);
     const name = this.vendorOf(vendorId)?.name ?? vendorId;
     this.note(entityId, by, `${name}: ${this.line((s.approved ?? s.proposed)!)}`, `${name}: the country’s prices`);
@@ -157,7 +158,7 @@ export class BusinessRateService {
 
   private company(entityId: string): Entity {
     const company = this.entities.get(entityId);
-    if (company.kind !== 'sister' || !company.jurisdiction) throw new GlosError('FORBIDDEN', `${company.name} does not run a country: a sender’s rate belongs to the company that does`);
+    if (company.kind !== 'sister' || !company.jurisdiction) throw refused('FORBIDDEN', said('refuse.businessRate.doesNotRunACountry', { name: company.name }));
     return company;
   }
 

@@ -131,4 +131,8 @@ export const SW_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.fleet.shiftFirstTrailer': 'Anza zamu yako kwanza: trela huunganishwa kwenye gari unaloendesha',
   'refuse.fleet.noTrailerHitched': 'Hakuna trela lililounganishwa kwenye zamu yako',
   'refuse.fleet.assignmentNotFound': 'Kazi uliyopewa haijapatikana: {id}',
+  'refuse.driver.offRoad.opens': 'SeeBuyGet itafunguliwa hivi karibuni nchini {country}: zamu zinaanza siku itakapofunguliwa',
+  'refuse.driver.offRoad.idHold': 'kitambulisho cha taifa kwenye usajili wako kilienda kwa mtu mwingine (rejea {reference}) — weka namba ya kitambulisho chako mwenyewe kwenye rekodi, kwenye Mipangilio, kisha utaweza kuendesha tena',
+  'refuse.driver.offRoad.betweenOwn': 'hauko kwenye kampuni ya magari — uliondoka {company} tarehe {day}, na kampuni ya magari lazima ikupe nafasi kwanza',
+  'refuse.driver.offRoad.betweenTook': 'hauko kwenye kampuni ya magari — {company} ilikuondoa tarehe {day}, na kampuni ya magari lazima ikupe nafasi kwanza',
 };

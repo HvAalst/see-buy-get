@@ -18,6 +18,7 @@ import { PartnerLedgerView } from './partner-ledger.service';
 import { PersonService } from './person.service';
 import { noticeOf, said } from './notice-words/say';
 import { ReaderLanguageService, addresseeOf } from './reader-language.service';
+import { refused } from './notice-words/refuse';
 
 /**
  * 2026-11-20 — A PARTNER'S OWN PEOPLE (the payments plan, 3c; the owner: "console for staff and partner app with live view";
@@ -173,13 +174,13 @@ export class PartnerMemberService {
   /** Add somebody by the number they sign in with. The same answer whether or not the number has an account. */
   invite(entityId: string, input: { phone: string; name: string }, by: string, now: number = Date.now()): PartnerMemberView {
     const partner = this.partner(entityId);
-    if (!isPlausiblePhone(input.phone ?? '')) throw new GlosError('PHONE_INVALID', 'Enter the phone number they sign in with', { field: 'phone' });
+    if (!isPlausiblePhone(input.phone ?? '')) throw refused('PHONE_INVALID', said('refuse.partnerMember.enterThePhoneNumberThey'), { field: 'phone' });
     const name = input.name?.trim();
-    if (!name) throw new GlosError('FIELD_REQUIRED', 'Say who this is: what they read is recorded under this name', { field: 'name' });
+    if (!name) throw refused('FIELD_REQUIRED', said('refuse.partnerMember.sayWhoThisIsWhat'), { field: 'name' });
     const phoneHash = hashPhone(input.phone);
     const live = this.live(partner.entityId);
-    if (live.some((m) => m.phoneHash === phoneHash)) throw new GlosError('CONFLICT', 'That number is already in this partner, or invited to it', { field: 'phone' });
-    if (live.length >= MAX_MEMBERS) throw new GlosError('INVALID_STATE', `A partner can have ${MAX_MEMBERS} people in the Partner app`);
+    if (live.some((m) => m.phoneHash === phoneHash)) throw refused('CONFLICT', said('refuse.partnerMember.thatNumberIsAlreadyIn'), { field: 'phone' });
+    if (live.length >= MAX_MEMBERS) throw refused('INVALID_STATE', said('refuse.partnerMember.aPartnerCanHavePeople', { MAX_MEMBERS }));
     const settled = this.persons.settledAt(phoneHash, now);
     const member: PartnerMember = {
       memberId: `pm_${randomBytes(8).toString('hex')}`,
@@ -208,7 +209,7 @@ export class PartnerMemberService {
   remove(entityId: string, memberId: string, by: string, now: number = Date.now()): PartnerMemberView {
     this.partner(entityId);
     const member = this.live(entityId).find((m) => m.memberId === memberId);
-    if (!member) throw new GlosError('NOT_FOUND', 'There is no such person in this partner');
+    if (!member) throw refused('NOT_FOUND', said('refuse.partnerMember.thereIsNoSuchPerson'));
     member.removedAt = new Date(now).toISOString();
     member.removedBy = by;
     this.members.set(member.memberId, member);
@@ -253,7 +254,7 @@ export class PartnerMemberService {
   session(personDid: string, entityId: string): PartnerSession {
     const entity = this.partner(entityId);
     const member = this.joined(entityId, personDid);
-    if (!member) throw new GlosError('NOT_FOUND', 'No such partner');
+    if (!member) throw refused('NOT_FOUND', said('refuse.partnerMember.noSuchPartner'));
     const token = this.auth.mintActorToken({ role: 'partner', did: entity.did, tenant: entity.entityId, actorName: member.name, personDid, revocationKey: personDid });
     return { token: token as unknown as PartnerToken, partner: this.meOf(entity, member) };
   }
@@ -262,10 +263,10 @@ export class PartnerMemberService {
 
   /** WHO IS READING, ASKED AGAIN ON EVERY REQUEST: still in this partner, which is still a partner. */
   requireMember(actor: IntrospectionResult | undefined): { member: PartnerMember; entity: Entity } {
-    if (actor?.role !== 'partner' || !actor.tenant || !actor.personDid) throw new GlosError('FORBIDDEN', 'This needs a Partner app sign-in');
+    if (actor?.role !== 'partner' || !actor.tenant || !actor.personDid) throw refused('FORBIDDEN', said('refuse.partnerMember.thisNeedsAPartnerApp'));
     const entity = this.entities.find(actor.tenant);
     const member = entity?.kind === 'partner' ? this.joined(entity.entityId, actor.personDid) : undefined;
-    if (!entity || !member) throw new GlosError('FORBIDDEN', 'You are no longer in this partner. Ask SeeBuyGet’s staff.');
+    if (!entity || !member) throw refused('FORBIDDEN', said('refuse.partnerMember.youAreNoLongerIn'));
     return { member, entity };
   }
 
@@ -310,7 +311,7 @@ export class PartnerMemberService {
 
   private partner(entityId: string): Entity {
     const entity = this.entities.find(entityId);
-    if (!entity || entity.kind !== 'partner') throw new GlosError('NOT_FOUND', 'There is no such partner company');
+    if (!entity || entity.kind !== 'partner') throw refused('NOT_FOUND', said('refuse.partnerMember.thereIsNoSuchPartner'));
     return entity;
   }
 
@@ -326,7 +327,7 @@ export class PartnerMemberService {
     const person = this.persons.requireByDid(personDid);
     const member = this.members.get(memberId);
     // One answer for "no such invitation" and "not yours": an invitation id is not a way to learn whose number is whose.
-    if (!member || member.joinedAt || member.removedAt || member.declinedAt || !isFor(invitedOf(member), person)) throw new GlosError('NOT_FOUND', 'No such invitation');
+    if (!member || member.joinedAt || member.removedAt || member.declinedAt || !isFor(invitedOf(member), person)) throw refused('NOT_FOUND', said('refuse.partnerMember.noSuchInvitation'));
     return member;
   }
 }

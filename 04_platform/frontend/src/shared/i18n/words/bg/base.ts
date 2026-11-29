@@ -950,6 +950,7 @@ export const words: Record<string, string> = {
   "account.close.ok": "Добре",
   "account.settings.sub": "ПИН, имейл за възстановяване, телефонен номер",
   "account.settings.subPassword": "Парола, ПИН, имейл за възстановяване",
+  "account.settings.copyright": "© {year} SeeBuyGet. Всички права запазени. Приложенията не могат да се копират, декомпилират или подлагат на обратно инженерство, освен доколкото законът позволява.",
   "account.settings.lede": "Как влизате и как се връщате, ако нещо се обърка.",
   "account.settings.pinStays": "Всеки друг телефон, на който сте влезли със стария ПИН, е изведен. Този остава с вход.",
   "account.settings.email": "Имейл за възстановяване",

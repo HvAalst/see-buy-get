@@ -11,6 +11,8 @@ import { loadBuiltins, readBuiltin } from './help-builtins';
  *  resolve a `String`, which is what an optional primitive constructor parameter quietly demands. */
 export const HELP_BUILTIN_DIR = 'HELP_BUILTIN_DIR';
 import { HELP_IMAGE_MAX_BYTES, HELP_TOPIC_KEYS, HelpImage, HelpTopic, HelpTopicView, isHelpKey } from './help.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * The registry of admin-curated illustrations, one per option of the four choosable vocabularies.
@@ -95,7 +97,7 @@ export class HelpMediaService {
     }
     const house = this.builtins.get(HelpMediaService.id(topic, key));
     const bytes = house ? readBuiltin(house) : undefined;
-    if (!house || !bytes) throw new GlosError('NOT_FOUND', 'No illustration has been set for this option');
+    if (!house || !bytes) throw refused('NOT_FOUND', said('refuse.helpMedia.noIllustrationHasBeenSet'));
     return { bytes, contentType: house.contentType };
   }
 
@@ -108,7 +110,7 @@ export class HelpMediaService {
    */
   put(input: { topic: HelpTopic; key: string; dataUrl: string; actor: string }): HelpImage {
     if (!isHelpKey(input.topic, input.key)) {
-      throw new GlosError('INVALID_INPUT', `${input.key} is not an option of ${input.topic}`);
+      throw refused('INVALID_INPUT', said('refuse.helpMedia.isNotAnOptionOf', { key: input.key, topic: input.topic }));
     }
     const { contentType, bytes } = decodeImage(input.dataUrl, HELP_IMAGE_MAX_BYTES);
 

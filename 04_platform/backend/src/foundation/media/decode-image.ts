@@ -6,6 +6,8 @@
 // way in. There is exactly one place that decides what "an image" means.
 
 import { GlosError } from '../http/glos-error';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { said } from '../../modules/pudo/notice-words/say';
 
 const DATA_URL_RE = /^data:([a-z]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/i;
 
@@ -36,20 +38,20 @@ export function signatureMatches(contentType: string, b: Buffer): boolean {
  */
 export function decodeImage(dataUrl: string, maxBytes: number): { contentType: ImageContentType; bytes: Buffer } {
   const m = DATA_URL_RE.exec((dataUrl ?? '').trim());
-  if (!m) throw new GlosError('INVALID_INPUT', 'Expected a base64 image data URL');
+  if (!m) throw refused('INVALID_INPUT', said('refuse.decodeImage.expectedABase64ImageData'));
   const contentType = m[1].toLowerCase();
   if (!IMAGE_CONTENT_TYPES.includes(contentType as ImageContentType)) {
-    throw new GlosError('UNSUPPORTED_MEDIA', `Unsupported image type ${contentType} — use JPEG, PNG or WebP`, { contentType, accepts: [...IMAGE_CONTENT_TYPES] });
+    throw refused('UNSUPPORTED_MEDIA', said('refuse.decodeImage.unsupportedImageTypeUseJpeg', { contentType }), { contentType, accepts: [...IMAGE_CONTENT_TYPES] });
   }
   const bytes = Buffer.from(m[2], 'base64');
-  if (bytes.length === 0) throw new GlosError('INVALID_INPUT', 'The image is empty');
+  if (bytes.length === 0) throw refused('INVALID_INPUT', said('refuse.decodeImage.theImageIsEmpty'));
   if (bytes.length > maxBytes) {
     // The size and the most, in params (2026-11-02): an app says both in words — "This photo is 2 MB; the most is 500 KB" —
     // rather than a refusal the person cannot act on.
-    throw new GlosError('MEDIA_TOO_LARGE', 'The image is too large — it should be downscaled before upload', { bytes: bytes.length, maxBytes });
+    throw refused('MEDIA_TOO_LARGE', said('refuse.decodeImage.theImageIsTooLarge'), { bytes: bytes.length, maxBytes });
   }
   if (!signatureMatches(contentType, bytes)) {
-    throw new GlosError('UNSUPPORTED_MEDIA', 'That is not a real JPEG, PNG or WebP image', { contentType, accepts: [...IMAGE_CONTENT_TYPES] });
+    throw refused('UNSUPPORTED_MEDIA', said('refuse.decodeImage.thatIsNotAReal'), { contentType, accepts: [...IMAGE_CONTENT_TYPES] });
   }
   return { contentType: contentType as ImageContentType, bytes };
 }

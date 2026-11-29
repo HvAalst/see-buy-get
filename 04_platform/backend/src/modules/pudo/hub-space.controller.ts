@@ -9,6 +9,8 @@ import { SetHubSpaceDto, SiteToolsDto } from './pudo.dto';
 import { HubSpaceView, SiteToolsView } from './pudo.types';
 import type { SiteToolsInput } from './site-tools';
 import { auditActor } from '../../foundation/auth/acting';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * 2026-11-02 — A HUB'S SPACE (the owner: "shouldn't a hub also declare its space?"; hub-space.ts): how many bags its floor
@@ -26,7 +28,7 @@ export class HubSpaceController {
   @AtTheCounter()
   read(@Param('id') id: string, @Actor() actor: IntrospectionResult): HubSpaceView {
     const hub = this.mdps.require(id); // 404 if unknown
-    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.onlyTheHubCanDo'));
     return this.mdps.spaceOf(hub);
   }
 
@@ -35,8 +37,8 @@ export class HubSpaceController {
   @Put('mdps/:id/space')
   write(@Param('id') id: string, @Body() dto: SetHubSpaceDto, @Actor() actor: IntrospectionResult): HubSpaceView {
     const hub = this.mdps.require(id); // 404 if unknown
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A hub says its own space, signed in as the hub: how many bags its floor holds is its owner’s word. Staff change nothing in its name');
-    if (!actor?.did || actor.did !== hub.did) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.aHubSaysItsOwn'));
+    if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.onlyTheHubCanDo'));
     return this.mdps.setSpace(id, { bagPlaces: dto.bagPlaces, sortPerDay: dto.sortPerDay });
   }
 
@@ -48,7 +50,7 @@ export class HubSpaceController {
   @Get('mdps/:id/tools')
   tools(@Param('id') id: string, @Actor() actor: IntrospectionResult): SiteToolsView {
     const hub = this.mdps.require(id); // 404 if unknown
-    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.onlyTheHubCanDo'));
     return this.mdps.toolsOf(hub);
   }
 
@@ -56,8 +58,8 @@ export class HubSpaceController {
   @Put('mdps/:id/tools')
   setTools(@Param('id') id: string, @Body() dto: SiteToolsDto, @Actor() actor: IntrospectionResult): SiteToolsView {
     const hub = this.mdps.require(id); // 404 if unknown
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A hub says its own tools, signed in as the hub: what is on its floor is its owner’s word. Staff change nothing in its name');
-    if (!actor?.did || actor.did !== hub.did) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.aHubSaysItsOwn2'));
+    if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.onlyTheHubCanDo'));
     return this.mdps.setTools(id, dto as unknown as SiteToolsInput, auditActor(actor));
   }
 }

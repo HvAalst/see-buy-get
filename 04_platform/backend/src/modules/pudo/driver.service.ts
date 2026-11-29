@@ -1,4 +1,4 @@
-import { driverPapers, lapsedOf, offRoadLine, paperLapsesAt, type CarrierCoverProof } from './papers';
+import { driverPapers, lapsedOf, offRoadLine, paperDay, paperLapsesAt, type CarrierCoverProof, type PaperStatus } from './papers';
 import { currencyForJurisdiction } from '../../foundation/money/currency';
 import { Injectable, Optional } from '@nestjs/common';
 import { MediaService } from './media.service';
@@ -7,7 +7,7 @@ import { hashPhone } from '../../foundation/identity/phone';
 import { TOWING_KINDS, type TowingKind } from './trailer-rules';
 import { GlosError } from '../../foundation/http/glos-error';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { countryName, day as dayShown, said, type Said } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
 import { MAX_NUDGE_MIN_EARN } from './pudo.config';
 import { PartnerLedgerService } from './partner-ledger.service';
@@ -81,6 +81,20 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 function dayOf(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+/** A moment's day as dayOf says it, with the day itself so each language writes it its own way. */
+function dayOfShown(iso: string) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : dayShown(dayOf(iso), d.toISOString().slice(0, 10));
+}
+
+/** offRoadLine said in the reader's language: "Driving licence lapsed 3 Sep 2026". */
+function paperLineSaid(p: PaperStatus): Said {
+  const paper = said(`papersWatch.paper.${p.kind}` as const);
+  if (!p.expiresAt) return said('papersWatch.offRoadNoDay', { paper });
+  const last = paperLapsesAt(p.expiresAt) - 86_400_000;
+  return said('papersWatch.offRoad', { paper, day: Number.isFinite(last) ? dayShown(paperDay(p.expiresAt), new Date(last).toISOString().slice(0, 10)) : paperDay(p.expiresAt) });
 }
 
 /**
@@ -673,6 +687,22 @@ export class DriverService {
     // Said as what happened: a driver who left is not told a fleet took them off.
     const how = off.reason === 'own' ? `you left ${off.companyName} on ${dayOf(off.at)}` : `${off.companyName} took you off on ${dayOf(off.at)}`;
     return [`you are not in a fleet — ${how}, and a fleet has to offer you a place first`, ...papers];
+  }
+
+  /** The same reasons, each as a phrase said in the reader's language: the English of each is the line offRoadReasons writes. */
+  offRoadReasonsSaid(did: string, now: number = Date.now()): Said[] {
+    const driver = this.drivers.get(did);
+    if (!driver) return [];
+    const opens = this.notOpenYet(driver);
+    const papers: Said[] = [
+      ...(opens ? [said('refuse.driver.offRoad.opens', { country: countryName(catalogueEntry(opens)?.name ?? opens, opens) })] : []),
+      ...(driver.idHold ? [said('refuse.driver.offRoad.idHold', { reference: driver.idHold.reference })] : []),
+      ...lapsedOf(driverPapers(driver, now)).map(paperLineSaid),
+    ];
+    if (!betweenFleets(driver)) return papers;
+    const off = driver.removedFrom!;
+    const between = off.reason === 'own' ? said('refuse.driver.offRoad.betweenOwn', { company: off.companyName, day: dayOfShown(off.at) }) : said('refuse.driver.offRoad.betweenTook', { company: off.companyName, day: dayOfShown(off.at) });
+    return [between, ...papers];
   }
 
   /** Whether the driver's licence clears them for a given vehicle class. */

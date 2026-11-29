@@ -11,6 +11,8 @@ import { BuyerTaxNumberView, FiscalInvoice, FiscalInvoiceList } from './fiscal-i
 import { ParcelService } from './parcel.service';
 import { PersonService } from './person.service';
 import { VendorService } from './vendor.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * THE KENYAN COMPANY'S TAX INVOICES (KRA eTIMS; Kenya only). Read by the company — network staff, or its own admin —
@@ -31,7 +33,7 @@ export class FiscalInvoiceController {
   @Get('fiscal-invoices')
   list(@Query() q: FiscalInvoiceQueryDto, @Actor() actor: IntrospectionResult): FiscalInvoiceList {
     const reach = actor?.role === 'operator' ? undefined : new Set(this.entities.administrable(actor?.tenant).map((e) => e.entityId));
-    if (q.entityId && reach && !reach.has(q.entityId)) throw new GlosError('NOT_FOUND', `No such company: ${q.entityId}`);
+    if (q.entityId && reach && !reach.has(q.entityId)) throw refused('NOT_FOUND', said('refuse.fiscalInvoiceDoor.noSuchCompany', { entityId: q.entityId }));
     const entityIds = q.entityId ? new Set([q.entityId]) : reach;
     // Whether the company asked about uses eTIMS at all — said by the server, so no screen keeps its own list of countries.
     const way = q.entityId ? fiscalWayOf(this.entities.find(q.entityId)?.jurisdiction) : undefined;
@@ -60,7 +62,7 @@ export class FiscalInvoiceController {
   @SignedIn()
   @Put('fiscal-invoices/my-tax-number')
   setMyTaxNumber(@Body() dto: BuyerTaxNumberDto, @Actor() actor: IntrospectionResult): BuyerTaxNumberView {
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A shop’s or a store’s tax number is its own to give, from its own sign-in');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.fiscalInvoiceDoor.aShopSOrA'));
     return this.invoices.setTaxNumber(this.invoices.signedInBuyer(actor), dto.number);
   }
 
@@ -95,13 +97,13 @@ export class FiscalInvoiceController {
   @Post('fiscal-invoices/:invoiceId/retry')
   retry(@Param('invoiceId') invoiceId: string, @Actor() actor: IntrospectionResult): Promise<FiscalInvoice> {
     const inv = this.invoices.require(invoiceId);
-    if (!this.isCompany(inv, actor)) throw new GlosError('NOT_FOUND', 'No such invoice');
+    if (!this.isCompany(inv, actor)) throw refused('NOT_FOUND', said('refuse.fiscalInvoiceDoor.noSuchInvoice'));
     return this.invoices.retry(invoiceId);
   }
 
   private readable(invoiceId: string, actor: IntrospectionResult): FiscalInvoice {
     const inv = this.invoices.require(invoiceId);
-    if (!this.mayRead(inv, actor)) throw new GlosError('NOT_FOUND', 'No such invoice');
+    if (!this.mayRead(inv, actor)) throw refused('NOT_FOUND', said('refuse.fiscalInvoiceDoor.noSuchInvoice'));
     return inv;
   }
 

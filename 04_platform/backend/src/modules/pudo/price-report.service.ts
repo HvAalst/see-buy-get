@@ -6,6 +6,8 @@ import { currencyForJurisdiction } from '../../foundation/money/currency';
 import { ParcelService } from './parcel.service';
 import { weekName, weekStart } from './pilot.service';
 import { ZoneMapService } from './zone-map.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 const DAY = 24 * 3_600_000;
 const WEEK = 7 * DAY;
@@ -66,9 +68,9 @@ export class PriceReportService {
   /** The week a day falls in (YYYY-MM-DD), or this week so far. */
   weekOf(entityId: string, day?: string, now: number = Date.now()): PriceReportView {
     const company = this.entities.get(entityId);
-    if (company.kind !== 'sister' || !company.jurisdiction) throw new GlosError('FORBIDDEN', `${company.name} does not run a country: its price report belongs to the company that does`);
+    if (company.kind !== 'sister' || !company.jurisdiction) throw refused('FORBIDDEN', said('refuse.priceReport.doesNotRunACountry', { name: company.name }));
     const asked = day ? Date.parse(`${day}T00:00:00Z`) : now;
-    if (!Number.isFinite(asked)) throw new GlosError('VALIDATION_FAILED', 'A week is named by a day in it: YYYY-MM-DD', { field: 'week' });
+    if (!Number.isFinite(asked)) throw refused('VALIDATION_FAILED', said('refuse.priceReport.aWeekIsNamedBy'), { field: 'week' });
     const from = weekStart(asked);
     const to = from + WEEK;
     const names = new Map<string, string>();

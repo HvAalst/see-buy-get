@@ -1,0 +1,36 @@
+/**
+ * 2026-11-29 — why a load on the driver's board cannot be taken, as phrases: the board says it in the driver's language.
+ * English, word for word as the board wrote it; the other languages beside it (../<lang>/board.ts).
+ */
+export const EN_BOARD = {
+  'board.coupleToVehicle': 'Couple to a vehicle to see whether you can take this',
+  'board.ratingBelowFloor': 'Your rating is below the network minimum — freight is paused until it recovers',
+  'board.hoursExceeded': 'Over the shift hours limit — deliver what is aboard, end the shift and rest before taking more',
+  'board.overVehicleCapacity': '{kg} kg — {over} kg over what your vehicle can carry',
+  'board.overRemainingCapacity': 'Your vehicle could carry this, but {free} kg of its capacity is free right now',
+  'board.capHazmat': 'Hazardous cargo — needs a certified hazmat body',
+  'board.capColdChain': 'Cold chain — needs a refrigerated or insulated body',
+  'board.capCarriesBulk': 'Loose bulk — needs a tipping or hopper body',
+  'board.capAllowsFragile': 'Fragile cargo — this vehicle class may not carry it',
+  'board.equipMan': 'hands and a helper',
+  'board.equipHtr': 'a hand truck',
+  'board.equipPlt': 'a pallet jack',
+  'board.equipFlt': 'a forklift',
+  'board.equipTlt': 'a tail-lift',
+  'board.equipCrn': 'a crane or Hiab',
+  'board.equipRmp': 'a loading ramp',
+  'board.equipStr': 'securement straps',
+  'board.equipRol': 'a roller floor',
+  'board.missingEquipment': 'Needs {names} to load and unload — you carry none of them',
+  'board.bodyExcluded': 'The shipper has ruled out your body type for this load',
+  'board.overBudget': 'Your price comes to more than the shipper\'s budget of {budget} — they may still raise it',
+  'board.routeNotSurveyed': 'Bridge heights and axle limits here come only from drivers who reported them — nobody surveys these roads, so check it yourself',
+  'board.volumeUnknown': 'The load takes {volume} m³, and your vehicle’s load space is not on record: check it fits. Your fleet can record it on the vehicle.',
+  'board.routeNotChecked': 'We do not know which road this runs on, so nothing about it has been checked',
+  'board.routeHazmatProhibited': 'Hazardous cargo is not allowed on this road',
+  'board.routeWashedOut': 'This road is reported washed out',
+  'board.routeClosed': 'This road is reported closed',
+  'board.routeClosedDisputed': 'This road is reported closed (somebody reports it open again; still treat it as closed)',
+  'board.routeBorderClosed': 'The border on this road is reported closed',
+  'board.routeBorderClosedDisputed': 'The border on this road is reported closed (somebody reports it open again; still treat it as closed)',
+} as const;

@@ -10,6 +10,8 @@ import { FleetSiteService } from './fleet-site.service';
 import { DEPOT_SITE } from './fleet-site.types';
 import { FleetDriver } from './fleet.types';
 import { DriverRosterView, RosterDay, RosterView } from './fleet-roster.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** How far ahead an office may say who drives: two months is a rota; further is a guess. */
 export const ROSTER_DAYS_AHEAD = 62;
@@ -76,7 +78,7 @@ export class FleetRosterService {
   }
 
   view(fleetDid: string, day: string): RosterView {
-    if (!isDay(day)) throw new GlosError('INVALID_INPUT', 'A day is YYYY-MM-DD', { field: 'day' });
+    if (!isDay(day)) throw refused('INVALID_INPUT', said('refuse.fleetRoster.aDayIsYyyyMm'), { field: 'day' });
     this.managers.get(fleetDid);
     const kept = this.days.get(keyOf(fleetDid, day));
     const { source, drivers } = this.driversFor(fleetDid, day);
@@ -97,17 +99,17 @@ export class FleetRosterService {
    * day changed is told: put on it, or taken off a day they had been told they drive.
    */
   set(fleetDid: string, day: string, driverDids: string[], by: string, now: number = Date.now(), starts: Array<{ driverDid: string; siteId: string; shiftId?: string }> = []): RosterView {
-    if (!isDay(day)) throw new GlosError('INVALID_INPUT', 'A day is YYYY-MM-DD', { field: 'day' });
+    if (!isDay(day)) throw refused('INVALID_INPUT', said('refuse.fleetRoster.aDayIsYyyyMm'), { field: 'day' });
     const fleet = this.managers.get(fleetDid);
     const today = this.managers.todayOf(fleetDid, now);
-    if (day < today) throw new GlosError('INVALID_INPUT', 'That day has gone — a roster is for today or later', { field: 'day' });
-    if (day > addDays(today, ROSTER_DAYS_AHEAD)) throw new GlosError('INVALID_INPUT', `A roster is for the next ${ROSTER_DAYS_AHEAD} days at most`, { field: 'day' });
+    if (day < today) throw refused('INVALID_INPUT', said('refuse.fleetRoster.thatDayHasGoneA'), { field: 'day' });
+    if (day > addDays(today, ROSTER_DAYS_AHEAD)) throw refused('INVALID_INPUT', said('refuse.fleetRoster.aRosterIsForThe', { ROSTER_DAYS_AHEAD }), { field: 'day' });
     const active = new Map(this.activeOf(fleetDid).map((d) => [d.did, d]));
     const wanted = [...new Set(driverDids)];
     const stranger = wanted.find((did) => !active.has(did));
     if (stranger) {
       const known = this.drivers.list({ managerDid: fleetDid }).find((d) => d.did === stranger);
-      throw new GlosError('INVALID_INPUT', known ? `${known.displayName} is not an active driver, and cannot be put on a day` : 'A driver on this list is not in this fleet', { field: 'driverDids' });
+      throw refused('INVALID_INPUT', known ? said('refuse.fleetRoster.isNotAnActiveDriverAnd', { displayName: known.displayName }) : said('refuse.fleetRoster.aDriverOnThisListIs'), { field: 'driverDids' });
     }
 
     // Where each starts that day, and on which shift: an open site of this fleet, a shift of that site, for a driver on
@@ -117,9 +119,9 @@ export class FleetRosterService {
     const away: Record<string, string> = {};
     const shiftOf: Record<string, string> = {};
     for (const s of starts) {
-      if (!wanted.includes(s.driverDid)) throw new GlosError('INVALID_INPUT', 'A start is given for a driver who is not on the day', { field: 'starts' });
-      if (!open.has(s.siteId)) throw new GlosError('INVALID_INPUT', 'A start names a site that is not one of this fleet’s open sites', { field: 'starts' });
-      if (s.shiftId && !sites.find((x) => x.siteId === s.siteId)?.shifts.some((x) => x.shiftId === s.shiftId)) throw new GlosError('INVALID_INPUT', 'A start names a shift that is not one of that site’s', { field: 'starts' });
+      if (!wanted.includes(s.driverDid)) throw refused('INVALID_INPUT', said('refuse.fleetRoster.aStartIsGivenFor'), { field: 'starts' });
+      if (!open.has(s.siteId)) throw refused('INVALID_INPUT', said('refuse.fleetRoster.aStartNamesASite'), { field: 'starts' });
+      if (s.shiftId && !sites.find((x) => x.siteId === s.siteId)?.shifts.some((x) => x.shiftId === s.shiftId)) throw refused('INVALID_INPUT', said('refuse.fleetRoster.aStartNamesAShift'), { field: 'starts' });
       if (s.siteId !== (this.sites?.homeOf(fleetDid, 'driver', s.driverDid) ?? DEPOT_SITE)) away[s.driverDid] = s.siteId;
       if (s.shiftId) shiftOf[s.driverDid] = s.shiftId;
     }

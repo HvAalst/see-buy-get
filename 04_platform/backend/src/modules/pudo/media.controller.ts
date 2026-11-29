@@ -7,6 +7,8 @@ import { GlosError } from '../../foundation/http/glos-error';
 import { MediaService } from './media.service';
 import { UploadMediaDto, UploadPaperDto } from './pudo.dto';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * Media (S26) — real image upload, gated retrieval and a per-owner library. The bytes never touch the
@@ -68,10 +70,10 @@ export class MediaController {
   @AtTheCounter()
   fetch(@Param('id') id: string, @Query('variant') variant: string | undefined, @Actor() actor: IntrospectionResult): StreamableFile {
     const ref = this.media.get(id);
-    if (!ref) throw new GlosError('NOT_FOUND', 'No such media');
+    if (!ref) throw refused('NOT_FOUND', said('refuse.mediaDoor.noSuchMedia'));
     // A non-operator caller must present a verified DID; actingDid throws (403) for a self-asserted token.
     if (!this.media.viewableBy(ref, this.isOperator(actor) ? ref.ownerDid : actingDid(actor), this.isOperator(actor), actor?.personDid)) {
-      throw new GlosError('FORBIDDEN', 'This media is not yours to view');
+      throw refused('FORBIDDEN', said('refuse.mediaDoor.thisMediaIsNotYours'));
     }
     const { bytes, contentType } = this.media.blob(id, variant === 'thumb' ? 'thumb' : 'full');
     return new StreamableFile(bytes, { type: contentType });

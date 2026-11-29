@@ -15,6 +15,8 @@ import type { BuyerTaxNumberView, EtimsReceipt, EtimsState, EtimsStatus, FiscalB
 import { ParcelService } from './parcel.service';
 import type { Parcel } from './pudo.types';
 import { VendorService } from './vendor.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * TAX INVOICES, KENYA ONLY (the user, 2026-10-18: "KRA eTIMS invoices"; "make sure eTIMS is only used for kenya as it
@@ -363,9 +365,9 @@ export class FiscalInvoiceService implements OnModuleInit, OnApplicationBootstra
    */
   async retry(invoiceId: string): Promise<FiscalInvoice> {
     const inv = this.require(invoiceId);
-    if (inv.etims.state === 'recorded') throw new GlosError('INVALID_STATE', 'This invoice is recorded with KRA');
+    if (inv.etims.state === 'recorded') throw refused('INVALID_STATE', said('refuse.fiscalInvoice.thisInvoiceIsRecordedWith'));
     if (inv.etims.state === 'not_sendable') throw new GlosError('INVALID_STATE', inv.etims.note ?? 'This invoice cannot be sent to KRA');
-    if (!this.rail) throw new GlosError('INVALID_STATE', 'eTIMS is not set up on this server: nothing is sent to KRA');
+    if (!this.rail) throw refused('INVALID_STATE', said('refuse.fiscalInvoice.etimsIsNotSetUp'));
     this.setStatus(invoiceId, { state: 'waiting' });
     await this.sendFor(inv.entityId);
     return this.require(invoiceId);
@@ -375,7 +377,7 @@ export class FiscalInvoiceService implements OnModuleInit, OnApplicationBootstra
 
   require(invoiceId: string): FiscalInvoice {
     const inv = this.invoices.get(invoiceId);
-    if (!inv) throw new GlosError('NOT_FOUND', 'No such invoice');
+    if (!inv) throw refused('NOT_FOUND', said('refuse.fiscalInvoice.noSuchInvoice'));
     return inv;
   }
 
@@ -417,16 +419,16 @@ export class FiscalInvoiceService implements OnModuleInit, OnApplicationBootstra
    * carry it; one already made keeps what it was made with.
    */
   setTaxNumber(buyer: { kind: 'shop' | 'store'; id: string; country: string } | undefined, raw: string): BuyerTaxNumberView {
-    if (!buyer) throw new GlosError('FORBIDDEN', 'Only a shop or a store gives its own tax number, from its own sign-in');
+    if (!buyer) throw refused('FORBIDDEN', said('refuse.fiscalInvoice.onlyAShopOrA'));
     const spec = buyerTaxNumberOf(buyer.country);
-    if (!spec) throw new GlosError('NOT_IN_THIS_COUNTRY', 'No tax number is asked of a business in your country');
+    if (!spec) throw refused('NOT_IN_THIS_COUNTRY', said('refuse.fiscalInvoice.noTaxNumberIsAsked'));
     const number = String(raw ?? '').replace(/\s+/g, '').toUpperCase();
     const key = `${buyer.kind}:${buyer.id}`;
     if (!number) {
       this.buyerNumbers.delete(key);
       return this.taxNumberOf(buyer);
     }
-    if (!spec.pattern.test(number)) throw new GlosError('INVALID_INPUT', `A ${spec.name} is a letter, nine digits and a letter, like ${spec.example}`, { field: 'number' });
+    if (!spec.pattern.test(number)) throw refused('INVALID_INPUT', said('refuse.fiscalInvoice.aIsALetterNine', { name: spec.name, example: spec.example }), { field: 'number' });
     this.buyerNumbers.set(key, { number, country: buyer.country, at: new Date().toISOString() });
     return this.taxNumberOf(buyer);
   }
@@ -453,7 +455,7 @@ export class FiscalInvoiceService implements OnModuleInit, OnApplicationBootstra
    */
   pageFor(inv: FiscalInvoice, byBuyer: boolean): string {
     if (inv.etims.state !== 'recorded' || !inv.etims.receipt) {
-      throw new GlosError('INVALID_STATE', 'Not recorded with KRA yet: a tax invoice is printed only once KRA has signed it');
+      throw refused('INVALID_STATE', said('refuse.fiscalInvoice.notRecordedWithKraYet'));
     }
     const original = byBuyer && !this.originals.has(inv.invoiceId);
     if (original) this.originals.set(inv.invoiceId, { at: new Date().toISOString() });

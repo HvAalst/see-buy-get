@@ -25,6 +25,8 @@ import {
   type TransportTelemetrySession,
 } from './telemetry.types';
 import { VehicleService } from './vehicle.service';
+import { refused } from './notice-words/refuse';
+import { listOf, said } from './notice-words/say';
 
 const MIN = 60_000;
 const DAY = 86_400_000;
@@ -70,7 +72,7 @@ export class TelemetryService {
   }
 
   setProvider(fleetDid: string, provider: string): TelematicsProvider {
-    if (!(TELEMATICS_PROVIDERS as readonly string[]).includes(provider)) throw new GlosError('VALIDATION_FAILED', `Which system sends your positions is one of ${TELEMATICS_PROVIDERS.join(', ')}`, { field: 'provider' });
+    if (!(TELEMATICS_PROVIDERS as readonly string[]).includes(provider)) throw refused('VALIDATION_FAILED', said('refuse.telemetry.whichSystemSendsYourPositionsIs', { providers: listOf(TELEMATICS_PROVIDERS) }), { field: 'provider' });
     this.providers.set(fleetDid, provider as TelematicsProvider);
     for (const s of this.sessions.values()) if (s.fleetDid === fleetDid && !s.closedAt) this.sessions.set(s.sessionId, { ...s, provider: provider as TelematicsProvider });
     return provider as TelematicsProvider;
@@ -135,7 +137,7 @@ export class TelemetryService {
    * into Romania, back from a silence, or out of Romania after three readings outside with nothing left to deliver there.
    */
   ping(driverDid: string, point: { lat: number; lng: number; speedKmh?: number; heading?: number; recordedAt?: string }, source: TelematicsProvider, now: number = Date.now()): TransportTelemetrySession | undefined {
-    if (!Number.isFinite(point.lat) || !Number.isFinite(point.lng) || Math.abs(point.lat) > 90 || Math.abs(point.lng) > 180) throw new GlosError('VALIDATION_FAILED', 'A position is a latitude between -90 and 90 and a longitude between -180 and 180', { field: 'lat' });
+    if (!Number.isFinite(point.lat) || !Number.isFinite(point.lng) || Math.abs(point.lat) > 90 || Math.abs(point.lng) > 180) throw refused('VALIDATION_FAILED', said('refuse.telemetry.aPositionIsALatitude'), { field: 'lat' });
     const s = this.ensure(driverDid, now);
     if (!s) return undefined;
     const at = this.momentOf(point.recordedAt, now);
@@ -229,9 +231,9 @@ export class TelemetryService {
   /** A fleet's vehicle by plate: the driver on a shift with it. */
   private driverByPlate(fleetDid: string, plate: string): { driverDid: string; vehicleId: string; plate: string } {
     const v = this.vehicles.list({ managerDid: fleetDid }).find((x) => plateKey(x.plate) === plateKey(plate));
-    if (!v) throw new GlosError('NOT_FOUND', `No vehicle of yours has the plate ${plate}`);
+    if (!v) throw refused('NOT_FOUND', said('refuse.telemetry.noVehicleOfYoursHas', { plate }));
     const a = this.fleet.list({ status: 'active' }).find((x) => x.vehicleId === v.vehicleId);
-    if (!a) throw new GlosError('NOT_COUPLED', `${v.plate} is on no shift now: positions are kept for a vehicle on a shift`);
+    if (!a) throw refused('NOT_COUPLED', said('refuse.telemetry.isOnNoShiftNow', { plate: v.plate }));
     return { driverDid: a.driverDid, vehicleId: v.vehicleId, plate: v.plate };
   }
 
@@ -247,12 +249,12 @@ export class TelemetryService {
     let driverDid: string;
     if (body.sessionId) {
       const s = this.sessions.get(body.sessionId);
-      if (!s || s.fleetDid !== fleetDid) throw new GlosError('NOT_FOUND', 'No watch of yours has that id');
+      if (!s || s.fleetDid !== fleetDid) throw refused('NOT_FOUND', said('refuse.telemetry.noWatchOfYoursHas'));
       driverDid = s.driverDid;
     } else if (body.plate?.trim()) {
       driverDid = this.driverByPlate(fleetDid, body.plate).driverDid;
     } else {
-      throw new GlosError('FIELD_REQUIRED', 'Say which vehicle: its plate, or the id of its watch', { field: 'plate' });
+      throw refused('FIELD_REQUIRED', said('refuse.telemetry.sayWhichVehicleItsPlate'), { field: 'plate' });
     }
     const provider = this.providerOf(fleetDid);
     const source: TelematicsProvider = provider === 'DRIVER_APP_GPS' ? 'CUSTOM_WEBHOOK' : provider;
@@ -268,7 +270,7 @@ export class TelemetryService {
    */
   positions(driverDid: string, sessionId?: string): { format: 'sbg-telemetry-1'; session: TransportTelemetrySession; positions: Array<TelemetryPing & { plate: string; trailerPlate?: string; uitCodes: string[] }> } {
     const s = sessionId ? this.sessions.get(sessionId) : this.openFor(driverDid) ?? this.lastFor(driverDid);
-    if (!s || s.driverDid !== driverDid) throw new GlosError('NOT_FOUND', 'No watch of this driver');
+    if (!s || s.driverDid !== driverDid) throw refused('NOT_FOUND', said('refuse.telemetry.noWatchOfThisDriver'));
     const codes = s.uitCodes.map((c) => c.code);
     return { format: 'sbg-telemetry-1', session: s, positions: (this.pingLog.get(s.sessionId) ?? []).map((p) => ({ ...p, plate: s.plate, ...(s.trailerPlate ? { trailerPlate: s.trailerPlate } : {}), uitCodes: codes })) };
   }
@@ -307,8 +309,8 @@ export class TelemetryService {
   private momentOf(recordedAt: string | undefined, now: number): string {
     const t = recordedAt ? Date.parse(recordedAt) : NaN;
     if (Number.isNaN(t)) return new Date(now).toISOString();
-    if (t > now + 5 * MIN) throw new GlosError('VALIDATION_FAILED', 'A position cannot be recorded in the future', { field: 'recordedAt' });
-    if (t < now - DAY) throw new GlosError('VALIDATION_FAILED', 'A position older than a day is not kept', { field: 'recordedAt' });
+    if (t > now + 5 * MIN) throw refused('VALIDATION_FAILED', said('refuse.telemetry.aPositionCannotBeRecorded'), { field: 'recordedAt' });
+    if (t < now - DAY) throw refused('VALIDATION_FAILED', said('refuse.telemetry.aPositionOlderThanA'), { field: 'recordedAt' });
     return new Date(t).toISOString();
   }
 

@@ -2,6 +2,8 @@ import { GlosError } from '../../foundation/http/glos-error';
 import type { Equipment } from './cargo.types';
 import { MAX_PARCEL_KG } from './pudo.config';
 import { PAPER_DUE_DAYS, paperDay, paperLapsesAt } from './papers';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * 2026-11-13 — THE TOOLS A SHOP OR A HUB HAS (the owner: "shop and hub tools … a good one too"; plan T1–T5, "build as
@@ -70,31 +72,31 @@ export function buildSiteTools(
 ): { tools: SiteTools; equipment: Equipment[] } {
   const asked = [...new Set(input.equipment ?? [])].filter((e) => e !== 'MAN');
   const unknown = asked.find((e) => !(SITE_EQUIPMENT as readonly string[]).includes(e));
-  if (unknown) throw new GlosError('INVALID_INPUT', `A shop or hub says a sack barrow, a pallet jack, a forklift or a ramp — not ${unknown}`, { field: 'equipment' });
+  if (unknown) throw refused('INVALID_INPUT', said('refuse.siteTools.aShopOrHubSays', { unknown }), { field: 'equipment' });
   const equipment = asked as SiteEquipment[];
   const forkliftLicence = input.forkliftLicence?.trim().slice(0, 40) || undefined;
-  if (equipment.includes('FLT') && !forkliftLicence) throw new GlosError('FIELD_REQUIRED', 'A forklift needs its operator’s licence number', { field: 'forkliftLicence' });
+  if (equipment.includes('FLT') && !forkliftLicence) throw refused('FIELD_REQUIRED', said('refuse.siteTools.aForkliftNeedsItsOperator'), { field: 'forkliftLicence' });
   let scale: SiteScale | undefined;
   if (input.scale) {
     const maxKg = Math.round(Number(input.scale.maxKg) * 10) / 10;
-    if (!Number.isFinite(maxKg) || maxKg <= 0 || maxKg > SCALE_MAX_KG) throw new GlosError('INVALID_INPUT', `The most the scale weighs is more than nothing and at most ${SCALE_MAX_KG} kg`, { field: 'scale.maxKg' });
+    if (!Number.isFinite(maxKg) || maxKg <= 0 || maxKg > SCALE_MAX_KG) throw refused('INVALID_INPUT', said('refuse.siteTools.theMostTheScaleWeighs', { SCALE_MAX_KG }), { field: 'scale.maxKg' });
     scale = { maxKg, approved: Boolean(input.scale.approved) };
     if (scale.approved && ctx.country && STAMPED_SCALE_COUNTRIES.has(ctx.country)) {
       const until = input.scale.stampedUntil?.trim() ?? '';
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || Number.isNaN(Date.parse(`${until}T00:00:00Z`))) throw new GlosError('FIELD_REQUIRED', 'Say the day the inspector’s stamp runs to', { field: 'scale.stampedUntil' });
-      if (paperLapsesAt(until) <= ctx.now) throw new GlosError('INVALID_INPUT', 'That stamp has run out: have the scale stamped again, then record the new date', { field: 'scale.stampedUntil' });
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || Number.isNaN(Date.parse(`${until}T00:00:00Z`))) throw refused('FIELD_REQUIRED', said('refuse.siteTools.sayTheDayTheInspector'), { field: 'scale.stampedUntil' });
+      if (paperLapsesAt(until) <= ctx.now) throw refused('INVALID_INPUT', said('refuse.siteTools.thatStampHasRunOut'), { field: 'scale.stampedUntil' });
       const ref = input.scale.certificateRef?.trim() ?? '';
       // The same photo again is kept as it is; a new one is taken as the site's own.
       const same = ref && ref === ctx.before?.scale?.certificateRef;
-      if (!ref || (!same && !ctx.adoptCertificate(ref))) throw new GlosError('PHOTO_REQUIRED', 'A photo of the stamp certificate', { field: 'scale.certificateRef' });
+      if (!ref || (!same && !ctx.adoptCertificate(ref))) throw refused('PHOTO_REQUIRED', said('refuse.siteTools.aPhotoOfTheStamp'), { field: 'scale.certificateRef' });
       scale.stampedUntil = until;
       scale.certificateRef = ref;
     }
   }
   const at = new Date(ctx.now).toISOString();
   const next: Omit<SiteTools, 'history'> = { ...(scale ? { scale } : {}), labelPrinter: Boolean(input.labelPrinter), cctv: Boolean(input.cctv), ...(equipment.includes('FLT') ? { forkliftLicence } : {}), setBy: ctx.by, setAt: at };
-  const said = toolsChange(ctx.before, ctx.beforeEquipment, next, equipment);
-  const history = [...(said ? [{ at, by: ctx.by, said }] : []), ...(ctx.before?.history ?? [])].slice(0, HISTORY);
+  const change = toolsChange(ctx.before, ctx.beforeEquipment, next, equipment);
+  const history = [...(change ? [{ at, by: ctx.by, said: change }] : []), ...(ctx.before?.history ?? [])].slice(0, HISTORY);
   return { tools: { ...next, history }, equipment: ['MAN', ...equipment] };
 }
 
@@ -173,8 +175,8 @@ export function siteToolsView(equipment: readonly Equipment[] | undefined, tools
  */
 export function assertSiteTakes(site: { name: string; kind: 'shop' | 'hub' }, limits: SiteLimits, kg: number | undefined): void {
   if (kg == null || !(kg > 0) || kg <= limits.maxKg) return;
-  const why = limits.by === 'scale' ? 'the most its scale weighs' : limits.by === 'hands' ? 'what its people lift by hand' : 'the most the network takes';
-  throw new GlosError('SITE_TOO_SMALL', `${site.name} takes parcels up to ${limits.maxKg} kg (${why}): this one weighs ${kg} kg. Choose another ${site.kind === 'shop' ? 'shop' : 'route'}, or send it as freight`, { kg, maxKg: limits.maxKg, site: site.name });
+  const why = said(limits.by === 'scale' ? 'refuse.siteTools.why.scale' : limits.by === 'hands' ? 'refuse.siteTools.why.hands' : 'refuse.siteTools.why.network');
+  throw refused('SITE_TOO_SMALL', said(site.kind === 'shop' ? 'refuse.siteTools.takesParcelsUpToKgShop' : 'refuse.siteTools.takesParcelsUpToKgRoute', { name: site.name, maxKg: limits.maxKg, why, kg }), { kg, maxKg: limits.maxKg, site: site.name });
 }
 
 /** What a site is told about its scale's stamp, short because it is read on a lock screen. */

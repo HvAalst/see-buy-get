@@ -22,7 +22,8 @@ import {
 import { CommercialInvoiceService } from './commercial-invoice.service';
 import type { Freight } from './dispatch.types';
 import { canonicalJson, type ProofAnswer } from './note-archive.types';
-import { countryName as countryShown, said, sayEnglish, type Said } from './notice-words/say';
+import { countryName as countryShown, listOf, said, sayEnglish, type Said } from './notice-words/say';
+import { refused } from './notice-words/refuse';
 
 /** The vehicle and the driver who take the goods over, as the manifest prints them. */
 export interface ManifestCarrier {
@@ -94,36 +95,41 @@ export class BorderManifestService {
     const pair = this.pairOf(f);
     if (!pair) return [];
     const out: ManifestGap[] = [];
-    const add = (key: string, who: 'shipper' | 'carrier', words: string, blocking = true) => out.push({ key, who, blocking, words });
+    // 2026-11-29 — each gap's phrase rides on it, not enumerable: the API still returns { key, who, blocking, words }.
+    const add = (key: string, who: 'shipper' | 'carrier', phrase: Said, blocking = true) => {
+      const gap: ManifestGap = { key, who, blocking, words: sayEnglish(phrase) };
+      Object.defineProperty(gap, 'said', { value: phrase, enumerable: false });
+      out.push(gap);
+    };
     const invoice = this.invoices.current(f.freightId);
     if (!invoice) {
-      add('invoice', 'shipper', 'Its commercial invoice, written and signed here: its lines are the goods on the manifest (a paper invoice of your own is not enough at Moyale)');
+      add('invoice', 'shipper', said('refuse.borderManifest.gapInvoice'));
     } else {
       for (const [side, party] of [['consignor', invoice.exporter], ['consignee', invoice.importer]] as const) {
         const rule = TRADER_TAX_NUMBER[party.country?.toUpperCase()];
-        const who = side === 'consignor' ? 'sender' : 'receiver';
-        if (!rule) add(`${side}_country`, 'shipper', `The ${who}’s country on the invoice: Kenya or Ethiopia`);
-        else if (!party.taxNo || !rule.pattern.test(party.taxNo.replace(/\s/g, '').toUpperCase())) add(`${side}_tax`, 'shipper', `The ${who}’s ${rule.name} on the invoice, written as ${rule.example}`);
+        const who = said(side === 'consignor' ? 'refuse.borderManifest.sender' : 'refuse.borderManifest.receiver');
+        if (!rule) add(`${side}_country`, 'shipper', said('refuse.borderManifest.gapPartyCountry', { who }));
+        else if (!party.taxNo || !rule.pattern.test(party.taxNo.replace(/\s/g, '').toUpperCase())) add(`${side}_tax`, 'shipper', said('refuse.borderManifest.gapPartyTax', { who, name: rule.name, example: rule.example }));
       }
       const short = invoice.lines.filter((l) => l.hsCode.replace(/\D/g, '').length < MANIFEST_HS_DIGITS).length;
-      if (short) add('hs_codes', 'shipper', `Every line’s HS code to ${MANIFEST_HS_DIGITS} digits, as both tariffs classify: ${short} line${short === 1 ? ' has' : 's have'} fewer`);
+      if (short) add('hs_codes', 'shipper', said('refuse.borderManifest.gapHsCodes', { digits: MANIFEST_HS_DIGITS, short }));
     }
     const refs = this.referencesOf(f.freightId);
     const names = REFERENCE_NAMES[pair];
-    if (!refs.exportEntry) add('export_entry', 'shipper', `The ${names.exportEntry} number, from you or your clearing agent`);
-    if (pair === 'KE>ET' && !refs.etimsInvoice) add('etims_invoice', 'shipper', 'The eTIMS invoice number your Kenyan export entry carries (the zero-rated invoice for these goods)');
-    if (!refs.importDeclaration) add('import_declaration', 'shipper', `The ${names.importDeclaration} number, once it is lodged — before the goods reach the post`, false);
+    if (!refs.exportEntry) add('export_entry', 'shipper', said('refuse.borderManifest.gapExportEntry', { name: names.exportEntry }));
+    if (pair === 'KE>ET' && !refs.etimsInvoice) add('etims_invoice', 'shipper', said('refuse.borderManifest.gapEtimsInvoice'));
+    if (!refs.importDeclaration) add('import_declaration', 'shipper', said('refuse.borderManifest.gapImportDeclaration', { name: names.importDeclaration }), false);
     if (carrier) {
       const v = carrier.vehicle;
-      if (!v) add('vehicle', 'carrier', 'The vehicle taking the goods over: the driver starts a shift on it');
+      if (!v) add('vehicle', 'carrier', said('refuse.borderManifest.gapVehicle'));
       else {
-        if (!v.registrationCountry) add('vehicle_country', 'carrier', `Where vehicle ${v.plate} is registered, in its papers`);
-        if (!v.yellowCard?.number) add('yellow_card', 'carrier', `Vehicle ${v.plate}’s COMESA Yellow Card, its number and expiry, in its papers`);
-        else if (lapsed(v.yellowCard.expiresAt, now)) add('yellow_card', 'carrier', `Vehicle ${v.plate}’s COMESA Yellow Card has run out: its renewed number and expiry, in its papers`);
+        if (!v.registrationCountry) add('vehicle_country', 'carrier', said('refuse.borderManifest.gapVehicleCountry', { plate: v.plate }));
+        if (!v.yellowCard?.number) add('yellow_card', 'carrier', said('refuse.borderManifest.gapYellowCard', { plate: v.plate }));
+        else if (lapsed(v.yellowCard.expiresAt, now)) add('yellow_card', 'carrier', said('refuse.borderManifest.gapYellowCardRunOut', { plate: v.plate }));
       }
       const c = carrier.crew;
-      if (!c?.passport) add('passport', 'carrier', `${c?.name ?? 'The driver'}’s passport, recorded by their fleet office or the network`);
-      else if (lapsed(c.passport.expiresAt, now)) add('passport', 'carrier', `${c.name}’s passport has run out: the new one, recorded by their fleet office or the network`);
+      if (!c?.passport) add('passport', 'carrier', c?.name == null ? said('refuse.borderManifest.gapPassportDriver') : said('refuse.borderManifest.gapPassportNamed', { name: c.name }));
+      else if (lapsed(c.passport.expiresAt, now)) add('passport', 'carrier', said('refuse.borderManifest.gapPassportRunOut', { name: c.name }));
     }
     return out;
   }
@@ -138,7 +144,7 @@ export class BorderManifestService {
   pickupRefusalSaid(f: Freight, carrier: ManifestCarrier, now: number = Date.now()): Said | undefined {
     const holding = this.gaps(f, carrier, now).filter((g) => g.blocking);
     if (!holding.length) return undefined;
-    return said('refuse.load.manifestIncomplete', { from: countryShown(countryName(f.pickupCountry), f.pickupCountry ?? ''), to: countryShown(countryName(f.destCountry), f.destCountry ?? ''), gaps: holding.map((g) => g.words).join('; ') });
+    return said('refuse.load.manifestIncomplete', { from: countryShown(countryName(f.pickupCountry), f.pickupCountry ?? ''), to: countryShown(countryName(f.destCountry), f.destCountry ?? ''), gaps: listOf(holding.map((g) => (g as ManifestGap & { said?: Said }).said ?? g.words), '; ') });
   }
 
   status(f: Freight, opts: { mayWrite: boolean; withheld?: boolean; now?: number }): BorderManifestStatus {
@@ -169,9 +175,9 @@ export class BorderManifestService {
    */
   setReferences(f: Freight, by: string, input: { exportEntry?: string; importDeclaration?: string; etimsInvoice?: string }, now: number = Date.now()): ManifestReferences {
     const pair = this.pairOf(f);
-    if (!pair) throw new GlosError('NOT_IN_THIS_COUNTRY', 'Only a load between Kenya and Ethiopia has a border manifest');
-    if (f.status === 'delivered' || f.status === 'cancelled') throw new GlosError('INVALID_STATE', `Load ${f.code} is ${f.status}: its manifest is closed`);
-    if (input.etimsInvoice?.trim() && pair !== 'KE>ET') throw new GlosError('INVALID_INPUT', 'An eTIMS invoice number is for goods leaving Kenya', { field: 'etimsInvoice' });
+    if (!pair) throw refused('NOT_IN_THIS_COUNTRY', said('refuse.borderManifest.onlyALoadBetweenKenya'));
+    if (f.status === 'delivered' || f.status === 'cancelled') throw refused('INVALID_STATE', said('refuse.borderManifest.loadIsItsManifestIs', { code: f.code, status: f.status }));
+    if (input.etimsInvoice?.trim() && pair !== 'KE>ET') throw refused('INVALID_INPUT', said('refuse.borderManifest.anEtimsInvoiceNumberIs'), { field: 'etimsInvoice' });
     const at = new Date(now).toISOString();
     const next: ManifestReferences = { ...this.referencesOf(f.freightId) };
     const changed: string[] = [];

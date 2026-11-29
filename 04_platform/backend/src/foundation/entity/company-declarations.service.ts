@@ -1,7 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { randomBytes } from 'crypto';
-import { GlosError } from '../http/glos-error';
 import { MailService } from '../mail/mail.service';
 import { PersistentMap } from '../store/persistent-map';
 import { day, said, type Said, type SayValue } from '../../modules/pudo/notice-words/say';
@@ -11,6 +10,7 @@ import { lapsesAt, normaliseRecordPatch, type CompanyRecord } from './company-re
 import { adminKey, EntityAdminService } from './entity-admin.service';
 import { EntityService } from './entity.service';
 import type { Entity } from './entity.types';
+import { refused } from '../../modules/pudo/notice-words/refuse';
 
 /**
  * A COMPANY THAT IS SWITCHED ON KEEPS ITS OWN RECORD (the user, 2026-10-09: "It would be good if the company
@@ -65,7 +65,6 @@ export const COMPANY_PAPER_KINDS: readonly DocumentKind[] = [
 
 /** What each part calls one of its items: the thing a paper is "for". */
 const REFERENCE_FIELD: Record<PaperBoundSection, string> = { licences: 'number', insurance: 'policyNumber', bankAccounts: 'accountNumber', representatives: 'name' };
-const SECTION_WORDS: Record<PaperBoundSection, string> = { licences: 'licence', insurance: 'insurance policy', bankAccounts: 'bank account', representatives: 'person who may sign' };
 
 /**
  * WHO KEEPS A COMPANY'S RECORD. Staff, until it is switched on — that is the readiness check, and it stays theirs.
@@ -172,17 +171,15 @@ export class CompanyDeclarationService {
   async declare(input: DeclareInput, now: number = Date.now()): Promise<{ declaration: CompanyDeclaration; document?: CompanyDocument; told: number }> {
     const entity = this.entities.get(input.entityId);
     if (recordKeeper(entity) !== 'company') {
-      throw new GlosError(
+      throw refused(
         'INVALID_STATE',
-        entity.kind === 'sister' || entity.kind === 'partner'
-          ? `${entity.name} is not switched on yet: until it is, SeeBuyGet staff enter its record and verify its papers`
-          : `${entity.name} does not keep a record of this kind`,
+        said(entity.kind === 'sister' || entity.kind === 'partner' ? 'refuse.companyDeclarations.isNotSwitchedOnYetUntil' : 'refuse.companyDeclarations.doesNotKeepARecordOf', { name: entity.name }),
       );
     }
     const by = input.by?.trim();
-    if (!by) throw new GlosError('FIELD_REQUIRED', 'A change to a company’s record names the person who made it');
+    if (!by) throw refused('FIELD_REQUIRED', said('refuse.companyDeclarations.aChangeToACompany'));
     if (!PAPER_BOUND_SECTIONS.includes(input.section as PaperBoundSection)) {
-      throw new GlosError('VALIDATION_FAILED', `This is for a licence, an insurance policy, a bank account or who may sign — not ${input.section}`);
+      throw refused('VALIDATION_FAILED', said('refuse.companyDeclarations.thisIsForALicence', { section: input.section }));
     }
     const section = input.section as PaperBoundSection;
     const field = REFERENCE_FIELD[section];
@@ -190,16 +187,16 @@ export class CompanyDeclarationService {
     const items = record[section] as unknown as Item[];
     const was = input.was?.trim() || undefined;
     const at = was ? items.findIndex((i) => same(i[field], was)) : -1;
-    if (was && at < 0) throw new GlosError('NOT_FOUND', `There is no ${SECTION_WORDS[section]} ${was} on ${entity.name}’s record`);
+    if (was && at < 0) throw refused('NOT_FOUND', said('refuse.companyDeclarations.thereIsNoOnSRecord', { section: sectionSaid(section), was, name: entity.name }));
     const before = at >= 0 ? items[at] : undefined;
 
     /* ---- something is taken off the record ---- */
     if (!input.item) {
-      if (!before) throw new GlosError('FIELD_REQUIRED', 'Say what is being changed, and how');
+      if (!before) throw refused('FIELD_REQUIRED', said('refuse.companyDeclarations.sayWhatIsBeingChanged'));
       const permits = (before.supports as unknown[] | undefined) ?? [];
       if (permits.length) {
         // The lapse rule reads what is ON the record: take a lapsing licence off it, and nothing lapses.
-        throw new GlosError('FORBIDDEN', `This ${SECTION_WORDS[section]} is what lets ${entity.name} work: it is renewed with its paper, or it runs out on its date. It is not taken off the record`);
+        throw refused('FORBIDDEN', said('refuse.companyDeclarations.thisIsWhatLetsWork', { section: sectionSaid(section), name: entity.name }));
       }
       const next = items.filter((_, i) => i !== at);
       const declaration = this.keep({ entity, section, change: 'removed', before, by, now });
@@ -212,17 +209,17 @@ export class CompanyDeclarationService {
 
     /* ---- something is added, or changed: with its paper ---- */
     if (!input.paper?.dataUrl) {
-      throw new GlosError('FIELD_REQUIRED', `A ${SECTION_WORDS[section]} changes together with the paper behind it: attach the paper`);
+      throw refused('FIELD_REQUIRED', said('refuse.companyDeclarations.aChangesTogetherWithThePaper', { section: sectionSaid(section) }));
     }
     const paperKind = (input.paper.kind?.trim() || PAPER_FOR[section][0]) as DocumentKind;
-    if (!PAPER_FOR[section].includes(paperKind)) throw new GlosError('VALIDATION_FAILED', `That kind of paper is not the paper behind a ${SECTION_WORDS[section]}`);
+    if (!PAPER_FOR[section].includes(paperKind)) throw refused('VALIDATION_FAILED', said('refuse.companyDeclarations.thatKindOfPaperIsNot', { section: sectionSaid(section) }));
 
     const raw: Item = { ...input.item };
     if (section === 'licences' || section === 'insurance') {
       // WHAT A PAPER PERMITS IS NOT THE COMPANY'S TO SAY. Unticking "charge customers" on a licence about to lapse
       // would keep the company charging; so would calling a courier licence something else.
       if (before) {
-        if (raw.kind != null && raw.kind !== before.kind) throw new GlosError('VALIDATION_FAILED', `This is a ${String(before.kind).replace(/_/g, ' ')} ${SECTION_WORDS[section]} and stays one: put a different one on record as a new one, with its own paper`);
+        if (raw.kind != null && raw.kind !== before.kind) throw refused('VALIDATION_FAILED', said('refuse.companyDeclarations.thisIsAAndStaysOne', { kind: kindOf(before.kind), section: sectionSaid(section) }));
         raw.kind = before.kind;
         raw.supports = before.supports;
       } else {
@@ -231,7 +228,7 @@ export class CompanyDeclarationService {
     }
     const after = (normaliseRecordPatch({ [section]: [raw] }, { jurisdiction: entity.jurisdiction ?? '' })[section] as unknown as Item[])[0];
     const reference = String(after[field]);
-    if (items.some((i, n) => n !== at && same(i[field], reference))) throw new GlosError('CONFLICT', `${reference} is already on ${entity.name}’s record`);
+    if (items.some((i, n) => n !== at && same(i[field], reference))) throw refused('CONFLICT', said('refuse.companyDeclarations.isAlreadyOnSRecord', { reference, name: entity.name }));
     const next = before ? items.map((i, n) => (n === at ? after : i)) : [...items, after];
 
     // The paper first: it is the half that can still be refused (not a document, too large, the very file already

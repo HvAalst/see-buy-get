@@ -11,6 +11,7 @@ import { ParcelService } from './parcel.service';
 import { PersonService } from './person.service';
 import type { Parcel, ParcelStatus, Tote } from './pudo.types';
 import { ToteService } from './tote.service';
+import { refused } from './notice-words/refuse';
 
 /** A shop near a closed one a parcel could go to instead, and how far it is from the closed one. */
 export interface ShopNear {
@@ -273,7 +274,7 @@ export class ShopChoiceService {
   near(code: string, driverDid: string, now: number = Date.now()): { closed: { did: string; name: string; marked: boolean }; shops: ShopNear[] } {
     const tote = this.carriedBy(code, driverDid);
     const dest = this.agents.find(tote.destinationNodeId ?? '');
-    if (!dest) throw new GlosError('INVALID_STATE', `Bag ${code} goes to a hub, not a shop: a hub takes it whatever the hour`);
+    if (!dest) throw refused('INVALID_STATE', said('refuse.shopChoice.bagGoesToAHub', { code }));
     return { closed: { did: dest.did, name: dest.shopName, marked: this.isClosed(dest.did) }, shops: this.nearFor(dest, tote.parcels, now) };
   }
 
@@ -281,7 +282,7 @@ export class ShopChoiceService {
   nearParcel(parcelId: string, driverDid: string, now: number = Date.now()): { closed: { did: string; name: string; marked: boolean }; shops: ShopNear[] } {
     const parcel = this.handedLooseTo(parcelId, driverDid);
     const dest = this.agents.find(parcel.destAgentDid ?? '');
-    if (!dest) throw new GlosError('INVALID_STATE', `Parcel ${parcelId} has no shop to go to`);
+    if (!dest) throw refused('INVALID_STATE', said('refuse.shopChoice.parcelHasNoShopTo', { parcelId }));
     return { closed: { did: dest.did, name: dest.shopName, marked: this.isClosed(dest.did) }, shops: this.nearFor(dest, [parcelId], now) };
   }
 
@@ -293,7 +294,7 @@ export class ShopChoiceService {
   ask(code: string, driverDid: string, pickDids: string[], opts: { shut?: boolean } = {}, now: number = Date.now()): ShopChoiceForDriver {
     const { closed, shops } = this.near(code, driverDid, now);
     const picks = this.picksOf(pickDids, shops, closed, opts);
-    if (this.liveChoice(code)) throw new GlosError('INVALID_STATE', 'Its buyers were asked already: take it to the shop most of them choose');
+    if (this.liveChoice(code)) throw refused('INVALID_STATE', said('refuse.shopChoice.itsBuyersWereAskedAlready'));
     const tote = this.totes.requireByCode(code);
     const choice = this.open({ code, ...(tote.filledAt ? { trip: tote.filledAt } : {}), closed: { did: closed.did, name: closed.name }, driverDid, picks, parcelIds: [...tote.parcels], chosen: {}, ...(opts.shut && !closed.marked ? { shut: true } : {}), askedAt: new Date(now).toISOString() });
     if (choice.shut) this.tellShopItWasShut(choice);
@@ -304,7 +305,7 @@ export class ShopChoiceService {
   askParcel(parcelId: string, driverDid: string, pickDids: string[], opts: { shut?: boolean } = {}, now: number = Date.now()): ShopChoiceForDriver {
     const { closed, shops } = this.nearParcel(parcelId, driverDid, now);
     const picks = this.picksOf(pickDids, shops, closed, opts);
-    if (this.openFor(parcelId)) throw new GlosError('INVALID_STATE', 'Its buyer was asked already: take it to the shop they choose');
+    if (this.openFor(parcelId)) throw refused('INVALID_STATE', said('refuse.shopChoice.itsBuyerWasAskedAlready'));
     const choice = this.open({ parcelId, closed: { did: closed.did, name: closed.name }, driverDid, picks, parcelIds: [parcelId], chosen: {}, ...(opts.shut && !closed.marked ? { shut: true } : {}), askedAt: new Date(now).toISOString() });
     if (choice.shut) this.tellShopItWasShut(choice);
     return this.driverView(choice);
@@ -316,9 +317,9 @@ export class ShopChoiceService {
    */
   choose(parcelId: string, shopDid: string, by: string = 'buyer', now: number = Date.now()): ShopChoiceForBuyer {
     const choice = this.openFor(parcelId);
-    if (!choice) throw new GlosError('INVALID_STATE', 'There is no choice of shop to make for this parcel now');
+    if (!choice) throw refused('INVALID_STATE', said('refuse.shopChoice.thereIsNoChoiceOf'));
     const pick = choice.picks.find((p) => p.did === shopDid);
-    if (!pick) throw new GlosError('INVALID_INPUT', 'Choose one of the shops offered', { field: 'shopDid' });
+    if (!pick) throw refused('INVALID_INPUT', said('refuse.shopChoice.chooseOneOfTheShops'), { field: 'shopDid' });
     choice.chosen[parcelId] = shopDid;
     if (choice.parcelId) {
       this.parcels.changePickupShop(parcelId, pick.did, by);
@@ -452,16 +453,16 @@ export class ShopChoiceService {
   /** The driver's pick, checked: one to three of the shops near; an open shop passed over only where found shut. */
   private picksOf(pickDids: string[], shops: ShopNear[], closed: { name: string; marked: boolean }, opts: { shut?: boolean }): ShopNear[] {
     const picks = [...new Set(pickDids)].map((did) => shops.find((s) => s.did === did));
-    if (!picks.length || picks.length > MAX_PICKS) throw new GlosError('INVALID_INPUT', `Pick one to ${MAX_PICKS} shops`, { field: 'shopDids' });
-    if (picks.some((p) => !p)) throw new GlosError('INVALID_STATE', 'A shop you picked cannot take this now — choose from the shops listed');
-    if (!closed.marked && !opts.shut) throw new GlosError('INVALID_STATE', `${closed.name} is open: say it is shut if you found it so`);
+    if (!picks.length || picks.length > MAX_PICKS) throw refused('INVALID_INPUT', said('refuse.shopChoice.pickOneToShops', { MAX_PICKS }), { field: 'shopDids' });
+    if (picks.some((p) => !p)) throw refused('INVALID_STATE', said('refuse.shopChoice.aShopYouPickedCannot'));
+    if (!closed.marked && !opts.shut) throw refused('INVALID_STATE', said('refuse.shopChoice.isOpenSayItIs', { name: closed.name }));
     return picks as ShopNear[];
   }
 
   /** The bag, carried by this driver now — refused otherwise. */
   private carriedBy(code: string, driverDid: string): Tote {
     const tote = this.totes.requireByCode(code);
-    if (tote.status !== 'in_transit' || tote.carriedBy !== driverDid) throw new GlosError('FORBIDDEN', `Bag ${code} is not on your vehicle`);
+    if (tote.status !== 'in_transit' || tote.carriedBy !== driverDid) throw refused('FORBIDDEN', said('refuse.shopChoice.bagIsNotOnYour', { code }));
     return tote;
   }
 
@@ -469,7 +470,7 @@ export class ShopChoiceService {
   private handedLooseTo(parcelId: string, driverDid: string): Parcel {
     const parcel = this.parcels.get(parcelId);
     const leg = [...(parcel.custody ?? [])].reverse().find((l) => !l.to);
-    if (parcel.status !== 'On_Bus' || parcel.toteId || leg?.holderKind !== 'driver' || leg.holderId !== driverDid) throw new GlosError('FORBIDDEN', `Parcel ${parcelId} is not in your hands`);
+    if (parcel.status !== 'On_Bus' || parcel.toteId || leg?.holderKind !== 'driver' || leg.holderId !== driverDid) throw refused('FORBIDDEN', said('refuse.shopChoice.parcelIsNotInYour', { parcelId }));
     return parcel;
   }
 

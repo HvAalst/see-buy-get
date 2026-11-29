@@ -12,6 +12,8 @@ import type { Vehicle } from './fleet.types';
 import { VehicleService, plateOf } from './vehicle.service';
 import { takeOffVehicle } from './vehicle-take-off';
 import type { LapsedPlateClaimView, PlateClaim, PlateClaimParty, PlateClaimState, PlateClaimView, PlateClaimsView } from './plate-claim.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** How long the owner has to answer before staff look at it. */
 export const ANSWER_DAYS = 14;
@@ -66,15 +68,15 @@ export class PlateClaimService implements OnApplicationBootstrap, OnModuleDestro
   /** "I bought it": the owner of the vehicle that carries this plate is asked whether they sold it. Asking twice is one ask. */
   ask(plate: string, claimant: PlateClaimParty, now: number = Date.now()): PlateClaim {
     const wanted = plateOf(plate);
-    if (!wanted) throw new GlosError('FIELD_REQUIRED', 'A number plate is required', { field: 'plate' });
+    if (!wanted) throw refused('FIELD_REQUIRED', said('refuse.plateClaim.aNumberPlateIsRequired'), { field: 'plate' });
     const v = this.vehicles.holderOf(wanted);
-    if (!v) throw new GlosError('INVALID_STATE', `${wanted} is on no vehicle in use now: add it`);
+    if (!v) throw refused('INVALID_STATE', said('refuse.plateClaim.isOnNoVehicleIn', { wanted }));
     const holder = this.partyOf(v);
-    if (holder && holder.kind === claimant.kind && holder.did === claimant.did) throw new GlosError('INVALID_STATE', `${wanted} is one of your vehicles already`);
+    if (holder && holder.kind === claimant.kind && holder.did === claimant.did) throw refused('INVALID_STATE', said('refuse.plateClaim.isOneOfYourVehicles', { wanted }));
     const mine = this.all().filter((c) => c.claimant.did === claimant.did && OPEN.includes(c.state));
     const same = mine.find((c) => c.vehicleId === v.vehicleId);
     if (same) return same;
-    if (mine.length >= OPEN_CLAIMS_MAX) throw new GlosError('INVALID_STATE', `You have asked about ${OPEN_CLAIMS_MAX} plates already: wait for their answers`);
+    if (mine.length >= OPEN_CLAIMS_MAX) throw refused('INVALID_STATE', said('refuse.plateClaim.youHaveAskedAboutPlates', { OPEN_CLAIMS_MAX }));
     const at = new Date(now).toISOString();
     const country = this.countryOf(claimant);
     const claim: PlateClaim = {
@@ -98,8 +100,8 @@ export class PlateClaimService implements OnApplicationBootstrap, OnModuleDestro
   /** The owner answers: sold — it comes off their vehicles now — or still theirs. Only the owner, only while it waits for them. */
   answer(claimId: string, by: PlateClaimParty, sold: boolean, now: number = Date.now()): PlateClaim {
     const c = this.require(claimId);
-    if (!c.holder || c.holder.kind !== by.kind || c.holder.did !== by.did) throw new GlosError('FORBIDDEN', `Only the owner of ${c.plate} answers this`);
-    if (c.state !== 'asked') throw new GlosError('INVALID_STATE', c.state === 'lapsed' ? `SeeBuyGet staff look at ${c.plate} now: it was not answered in ${ANSWER_DAYS} days` : `This was answered already`);
+    if (!c.holder || c.holder.kind !== by.kind || c.holder.did !== by.did) throw refused('FORBIDDEN', said('refuse.plateClaim.onlyTheOwnerOfAnswers', { plate: c.plate }));
+    if (c.state !== 'asked') throw refused('INVALID_STATE', c.state === 'lapsed' ? said('refuse.plateClaim.seebuygetStaffLookAtNowIt', { plate: c.plate, ANSWER_DAYS }) : said('refuse.plateClaim.thisWasAnsweredAlready'));
     if (sold) {
       takeOffVehicle({ vehicles: this.vehicles, fleet: this.fleet, departures: this.departures }, c.vehicleId);
       this.close(c, 'sold', now);
@@ -113,10 +115,10 @@ export class PlateClaimService implements OnApplicationBootstrap, OnModuleDestro
   /** Staff decide a claim nobody answered: take the vehicle off its owner's list, or leave it — with a reason both are told. */
   decide(vehicleId: string, input: { claimId: string; release: boolean; reason?: string; by: string }, now: number = Date.now()): PlateClaim {
     const c = this.require(input.claimId);
-    if (c.vehicleId !== vehicleId) throw new GlosError('NOT_FOUND', 'Not found');
-    if (c.state !== 'lapsed') throw new GlosError('INVALID_STATE', c.state === 'asked' ? `${c.plate} is waiting for its owner's answer until ${ANSWER_DAYS} days have passed` : 'This was decided already');
+    if (c.vehicleId !== vehicleId) throw refused('NOT_FOUND', said('refuse.plateClaim.notFound'));
+    if (c.state !== 'lapsed') throw refused('INVALID_STATE', c.state === 'asked' ? said('refuse.plateClaim.isWaitingForItsOwnerS', { plate: c.plate, ANSWER_DAYS }) : said('refuse.plateClaim.thisWasDecidedAlready'));
     const reason = input.reason?.trim();
-    if (!reason) throw new GlosError('REASON_REQUIRED', 'Say why: the one who asked and the owner are both told');
+    if (!reason) throw refused('REASON_REQUIRED', said('refuse.plateClaim.sayWhyTheOneWho'));
     c.decidedBy = input.by;
     c.reason = reason;
     if (input.release) {
@@ -233,7 +235,7 @@ export class PlateClaimService implements OnApplicationBootstrap, OnModuleDestro
 
   private require(claimId: string): PlateClaim {
     const c = this.claims.get(claimId);
-    if (!c) throw new GlosError('NOT_FOUND', 'Not found');
+    if (!c) throw refused('NOT_FOUND', said('refuse.plateClaim.notFound'));
     return c;
   }
 

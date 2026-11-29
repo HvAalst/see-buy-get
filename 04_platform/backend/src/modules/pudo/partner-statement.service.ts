@@ -5,11 +5,11 @@ import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { BooksService } from '../../foundation/books/books.service';
 import { ACCOUNT_CODES } from '../../foundation/books/books.types';
 import { EntityService } from '../../foundation/entity/entity.service';
-import { GlosError } from '../../foundation/http/glos-error';
 import { FxService } from '../../foundation/money/fx.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { PartnerLedgerService } from './partner-ledger.service';
 import { day, money, noticeOf, said } from './notice-words/say';
+import { refused } from './notice-words/refuse';
 
 const DAY = 86_400_000;
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -192,14 +192,14 @@ export class PartnerStatementService implements OnModuleInit, OnModuleDestroy {
    */
   markPaid(partnerEntityId: string, statementId: string, input: { by: string; reference: string }, now: number = Date.now()): PartnerStatementView {
     const reference = (input.reference ?? '').trim();
-    if (reference.length < 3 || reference.length > 80) throw new GlosError('FIELD_REQUIRED', 'Give the bank transfer’s reference, as the bank shows it', { field: 'reference' });
+    if (reference.length < 3 || reference.length > 80) throw refused('FIELD_REQUIRED', said('refuse.partnerStatement.giveTheBankTransferS'), { field: 'reference' });
     this.closeWeeks(now);
     const s = this.statementsOf(partnerEntityId, now).statements.find((x) => x.statementId === statementId);
-    if (!s) throw new GlosError('NOT_FOUND', 'No such statement for this partner');
-    if (!s.closed) throw new GlosError('INVALID_STATE', `The week of ${s.weekStart} is not over yet: its statement is paid once it stands`);
+    if (!s) throw refused('NOT_FOUND', said('refuse.partnerStatement.noSuchStatementForThis'));
+    if (!s.closed) throw refused('INVALID_STATE', said('refuse.partnerStatement.theWeekOfIsNot', { weekStart: s.weekStart }));
     const r = this.records.get(statementId);
-    if (r?.paid) throw new GlosError('INVALID_STATE', `This statement was paid on ${r.paid.at.slice(0, 10)} by ${r.paid.by}`);
-    if (!r?.accrued) throw new GlosError('INVALID_STATE', 'Nothing is owed on this statement');
+    if (r?.paid) throw refused('INVALID_STATE', said('refuse.partnerStatement.thisStatementWasPaidOn', { on: day(r.paid.at.slice(0, 10), r.paid.at.slice(0, 10)), by: r.paid.by }));
+    if (!r?.accrued) throw refused('INVALID_STATE', said('refuse.partnerStatement.nothingIsOwedOnThis'));
     const entry = this.books.post({
       entityId: s.sellerEntityId,
       kind: 'partner-statement-paid',

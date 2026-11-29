@@ -2,12 +2,14 @@ import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { catalogueEntry, COUNTRY_CATALOGUE } from '../countries/catalogue';
 import { hashPhone } from '../identity/phone';
-import { GlosError } from '../http/glos-error';
 import { incotermEntry, putsDutyOnSeller } from '../incoterms/catalogue';
 import { PersistentMap } from '../store/persistent-map';
 import { EntityService } from '../entity/entity.service';
 import { canTransact } from '../entity/entity.types';
 import { sameSigner, type Signer } from '../entity/same-person';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { countryName, said } from '../../modules/pudo/notice-words/say';
+import type { NoticeKey } from '../../modules/pudo/notice-words/catalog';
 import {
   LEVEL_DEFAULTS,
   PRESENCE_CAPABILITIES,
@@ -136,7 +138,9 @@ export class PresenceService implements OnApplicationBootstrap {
     const key = normalise(jurisdiction);
     if (!key || !this.testing(key)) return;
     if (phone && this.isTester(key, hashPhone(phone))) return;
-    throw new GlosError('NOT_A_TESTER', `SeeBuyGet is being tested in ${catalogueEntry(key)?.name ?? key} and opens to everyone soon: ${what} is for the people testing it until then`, { country: key });
+    const entry = catalogueEntry(key);
+    const whatKey = WHAT_SAID[what];
+    throw refused('NOT_A_TESTER', said('refuse.presence.seebuygetIsBeingTestedIn', { country: entry ? countryName(entry.name, key) : key, what: whatKey ? said(whatKey) : what }), { country: key });
   }
 
   testersOf(jurisdiction: string): PresenceTesterList {
@@ -148,11 +152,11 @@ export class PresenceService implements OnApplicationBootstrap {
   addTester(jurisdiction: string, input: { phone: string; name: string; role: string }, by: string, now = Date.now()): PresenceTester {
     const key = this.checkCountry(jurisdiction);
     const phone = (input.phone ?? '').replace(/[\s-]/g, '');
-    if (!/^\+\d{8,15}$/.test(phone)) throw new GlosError('INVALID_INPUT', 'A mobile number with its country code, like +31612345678', { field: 'phone' });
+    if (!/^\+\d{8,15}$/.test(phone)) throw refused('INVALID_INPUT', said('refuse.presence.aMobileNumberWithIts'), { field: 'phone' });
     const name = (input.name ?? '').trim().slice(0, 80);
-    if (!name) throw new GlosError('FIELD_REQUIRED', 'Say who the tester is', { field: 'name' });
-    if (!(TESTER_ROLES as readonly string[]).includes(input.role)) throw new GlosError('INVALID_INPUT', `A tester tests one of: ${TESTER_ROLES.join(', ')}`, { field: 'role' });
-    if (!by.trim()) throw new GlosError('FIELD_REQUIRED', 'Say who you are');
+    if (!name) throw refused('FIELD_REQUIRED', said('refuse.presence.sayWhoTheTesterIs'), { field: 'name' });
+    if (!(TESTER_ROLES as readonly string[]).includes(input.role)) throw refused('INVALID_INPUT', said('refuse.presence.aTesterTestsOneOf', { roles: TESTER_ROLES.join(', ') }), { field: 'role' });
+    if (!by.trim()) throw refused('FIELD_REQUIRED', said('refuse.presence.sayWhoYouAre'));
     const tester: PresenceTester = { phoneHash: hashPhone(phone), ending: phone.slice(-3), name, role: input.role as TesterRole, addedBy: by.trim(), addedAt: new Date(now).toISOString() };
     const list = (this.testerLists.get(key) ?? []).filter((t) => t.phoneHash !== tester.phoneHash);
     this.testerLists.set(key, [...list, tester]);
@@ -164,8 +168,8 @@ export class PresenceService implements OnApplicationBootstrap {
     const key = this.checkCountry(jurisdiction);
     const list = this.testerLists.get(key) ?? [];
     const gone = list.find((t) => t.phoneHash === phoneHash);
-    if (!gone) throw new GlosError('NOT_FOUND', 'No such tester');
-    if (!by.trim()) throw new GlosError('FIELD_REQUIRED', 'Say who you are');
+    if (!gone) throw refused('NOT_FOUND', said('refuse.presence.noSuchTester'));
+    if (!by.trim()) throw refused('FIELD_REQUIRED', said('refuse.presence.sayWhoYouAre'));
     this.testerLists.set(key, list.filter((t) => t.phoneHash !== phoneHash));
     this.logTester(key, by, `removed ${gone.name} (…${gone.ending})`, now);
   }
@@ -176,7 +180,7 @@ export class PresenceService implements OnApplicationBootstrap {
 
   private checkCountry(jurisdiction: string): string {
     const key = normalise(jurisdiction);
-    if (!key || !catalogueEntry(key)) throw new GlosError('INVALID_INPUT', `${jurisdiction} is not a country in the catalogue`);
+    if (!key || !catalogueEntry(key)) throw refused('INVALID_INPUT', said('refuse.presence.isNotACountryIn', { jurisdiction }));
     return key;
   }
 
@@ -229,8 +233,8 @@ export class PresenceService implements OnApplicationBootstrap {
   require(jurisdiction: string | undefined, capability: PresenceCapability): void {
     const resolved = this.resolve(jurisdiction);
     if (resolved.capabilities[capability]) return;
-    const where = resolved.jurisdiction || 'that country';
-    throw new GlosError('FORBIDDEN', REFUSAL[capability] + ` (${where}: ${LEVEL_WORD[resolved.level]})`);
+    const where = resolved.jurisdiction || said('refuse.presence.thatCountry');
+    throw refused('FORBIDDEN', said('refuse.presence.reasonWhereLevel', { reason: said(REFUSAL[capability]), where, level: said(LEVEL_WORD[resolved.level]) }));
   }
 
   /** Every country on record, plus every one that has a sister — the operator's whole map. */
@@ -303,7 +307,7 @@ export class PresenceService implements OnApplicationBootstrap {
     now = Date.now(),
   ): { applied?: ResolvedPresence; proposal?: PresenceProposal } {
     const by = input.by?.trim();
-    if (!by) throw new GlosError('FIELD_REQUIRED', 'Say who you are — every change to a country names the person who made it');
+    if (!by) throw refused('FIELD_REQUIRED', said('refuse.presence.sayWhoYouAreEvery'));
     const key = this.check(input.jurisdiction, input.level, input.overrides, true, input.incoterms, input.testersOnly);
     const gains = this.gainsOf(key, input.level, input.overrides);
     // CL1 — a term switched on is a gain like any other, and needs the second person.
@@ -316,7 +320,7 @@ export class PresenceService implements OnApplicationBootstrap {
     if (!gains.length && !termGains.length && !opensToPublic) return { applied: this.set({ ...input, jurisdiction: key, by }) };
     const waiting = this.pendingFor(key, now);
     if (waiting) {
-      throw new GlosError('CONFLICT', `A change to ${key} proposed by ${waiting.proposedBy} is already waiting for a second person — approve or decline it first`);
+      throw refused('CONFLICT', said('refuse.presence.aChangeToProposedBy', { key, proposedBy: waiting.proposedBy }));
     }
     const overrides = input.overrides && Object.keys(input.overrides).length ? input.overrides : undefined;
     const proposal: PresenceProposal = {
@@ -367,9 +371,9 @@ export class PresenceService implements OnApplicationBootstrap {
   assertApprovable(proposalId: string, by?: string, now = Date.now(), byKey?: string): PresenceProposal {
     const proposal = this.requirePending(proposalId, now);
     const who = by?.trim();
-    if (!who) throw new GlosError('FIELD_REQUIRED', 'Say who you are — the second person is named just like the first');
+    if (!who) throw refused('FIELD_REQUIRED', said('refuse.presence.sayWhoYouAreThe'));
     if (sameSigner({ name: who, key: byKey }, this.proposerOf(proposal))) {
-      throw new GlosError('FORBIDDEN', 'You proposed this change — a different person must approve it');
+      throw refused('FORBIDDEN', said('refuse.presence.youProposedThisChangeA'));
     }
     return proposal;
   }
@@ -388,8 +392,8 @@ export class PresenceService implements OnApplicationBootstrap {
   decline(proposalId: string, by?: string, reason?: string, now = Date.now()): PresenceProposal {
     const proposal = this.requirePending(proposalId, now);
     const who = by?.trim();
-    if (!who) throw new GlosError('FIELD_REQUIRED', 'Say who you are');
-    if (!reason?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say why — a declined change is kept with its reason');
+    if (!who) throw refused('FIELD_REQUIRED', said('refuse.presence.sayWhoYouAre'));
+    if (!reason?.trim()) throw refused('FIELD_REQUIRED', said('refuse.presence.sayWhyADeclinedChange'));
     Object.assign(proposal, { status: 'declined', decidedBy: who, decidedAt: new Date(now).toISOString(), reason: reason.trim() });
     this.proposals.set(proposal.proposalId, proposal);
     return proposal;
@@ -431,27 +435,27 @@ export class PresenceService implements OnApplicationBootstrap {
   /** The rules every standing obeys, asked by a proposal and again when it is applied. */
   private check(jurisdiction: string, level: PresenceLevel, overrides?: Partial<Record<PresenceCapability, boolean>>, proposing = false, incoterms?: { origin?: string[]; destination?: string[] }, testersOnly?: boolean): string {
     const key = normalise(jurisdiction);
-    if (!key) throw new GlosError('INVALID_INPUT', 'A presence needs the country it is about');
+    if (!key) throw refused('INVALID_INPUT', said('refuse.presence.aPresenceNeedsTheCountry'));
     // Only a country that exists may have a standing. Two letters are not a country.
-    if (!catalogueEntry(key)) throw new GlosError('INVALID_INPUT', `${key} is not a country in the catalogue`);
+    if (!catalogueEntry(key)) throw refused('INVALID_INPUT', said('refuse.presence.isNotACountryIn2', { key }));
     // 2026-11-13 — testers only is for a country where goods move: there is nothing to test at "coming".
-    if (testersOnly && !capabilitiesOf(level, overrides).takeIn) throw new GlosError('INVALID_STATE', `Testers only is for a country where goods move: raise ${catalogueEntry(key)!.name} to matched or above with it`);
+    if (testersOnly && !capabilitiesOf(level, overrides).takeIn) throw refused('INVALID_STATE', said('refuse.presence.testersOnlyIsForACountry', { name: countryName(catalogueEntry(key)!.name, key) }));
     // COMING (2026-10-25) is for a country that has not opened. Once goods have moved there, "not open yet" would hold
     // back new shifts, hub floors and counters under a sentence that is not true: stopping new work is observed.
     if (level === 'coming' && (this.resolve(key).capabilities.takeIn || this.presences.get(key)?.openedAt)) {
-      throw new GlosError('INVALID_STATE', `${catalogueEntry(key)!.name} has opened already, and taking sign-ups is for a country that has not. To stop new work there, lower it to observed.`);
+      throw refused('INVALID_STATE', said('refuse.presence.hasOpenedAlreadyAndTaking', { name: countryName(catalogueEntry(key)!.name, key) }));
     }
     // Established and Partnered are what a real company MEANS. A proposal may name a company still in draft — the
     // approval activates it once its record is ready (CA3) — but a standing is never SET on one that is not active.
     const ours = proposing ? Boolean(this.entities.sisterRecordFor(key)) : this.hasTransactingEntity(key);
     if (level === 'established' && !ours) {
-      throw new GlosError(
+      throw refused(
         'INVALID_STATE',
-        `${key} cannot be established: no daughter company transacts there. Register the company first — this flag does not create one.`,
+        said('refuse.presence.cannotBeEstablishedNoDaughter', { key }),
       );
     }
     if (level === 'partnered' && !this.entities.partnerFor(key, { includeDraft: proposing })) {
-      throw new GlosError('INVALID_STATE', `${key} cannot be partnered: no partner company is recorded there. Record the partner first — this flag does not create one.`);
+      throw refused('INVALID_STATE', said('refuse.presence.cannotBePartneredNoPartner', { key }));
     }
     // CL1 — a term is SELECTED from the eleven, never invented, and the level floors the menu: a term that
     // obliges us to clear the import and bill the duty cannot be switched on where we neither collect tax
@@ -462,12 +466,9 @@ export class PresenceService implements OnApplicationBootstrap {
       for (const direction of ['origin', 'destination'] as const) {
         for (const code of incoterms[direction] ?? []) {
           const term = incotermEntry(code);
-          if (!term) throw new GlosError('INVALID_INPUT', code + ' is not an Incoterm');
+          if (!term) throw refused('INVALID_INPUT', said('refuse.presence.isNotAnIncoterm', { code }));
           if (direction === 'destination' && putsDutyOnSeller(term.code) && (!can.tax || !can.payouts)) {
-            throw new GlosError(
-              'INVALID_STATE',
-              term.code + ' puts the import clearance and the duty on the seller, and ' + normalise(jurisdiction) + ' can neither collect tax nor pay out yet. Raise those first, or offer DAP or DPU instead.',
-            );
+            throw refused('INVALID_STATE', said('refuse.presence.putsTheImportClearanceAnd', { code: term.code, country: normalise(jurisdiction) }));
           }
         }
       }
@@ -475,16 +476,16 @@ export class PresenceService implements OnApplicationBootstrap {
     // An override for a capability that does not exist is a silent no-op, and a silent no-op on a
     // permission is how somebody believes they granted something they did not.
     for (const name of Object.keys(overrides ?? {})) {
-      if (!PRESENCE_CAPABILITIES.includes(name as PresenceCapability)) throw new GlosError('INVALID_INPUT', `Unknown capability: ${name}`);
+      if (!PRESENCE_CAPABILITIES.includes(name as PresenceCapability)) throw refused('INVALID_INPUT', said('refuse.presence.unknownCapability', { name }));
     }
     return key;
   }
 
   private requirePending(proposalId: string, now: number): PresenceProposal {
     const proposal = this.proposals.get(proposalId);
-    if (!proposal) throw new GlosError('NOT_FOUND', 'No such proposal');
+    if (!proposal) throw refused('NOT_FOUND', said('refuse.presence.noSuchProposal'));
     this.expireIfDue(proposal, now);
-    if (proposal.status !== 'pending') throw new GlosError('INVALID_STATE', `This change was already ${proposal.status}`);
+    if (proposal.status !== 'pending') throw refused('INVALID_STATE', said('refuse.presence.thisChangeWasAlready', { status: proposal.status }));
     return proposal;
   }
 
@@ -532,27 +533,39 @@ function normalise(jurisdiction?: string): string {
  * What a refusal SAYS. One sentence each, about the thing the person was trying to do — never about
  * daughter companies, which is a fact about our paperwork and not about their parcel.
  */
-const REFUSAL: Record<PresenceCapability, string> = {
-  takeIn: 'The network does not operate in this country yet, so nothing can be taken in here',
-  merchantOfRecord: 'We cannot charge customers in this country yet — a local carrier has to price and bill this',
-  holdFloat: 'We cannot hold money in this country yet, so a shop here cannot keep a float with us',
-  cashOnDelivery: 'We cannot handle cash in this country yet',
-  claims: 'We cannot pay a claim in this country yet, so nothing here can be covered',
-  tax: 'We do not collect tax in this country yet',
-  payouts: 'We cannot pay out in this country yet',
-  signUp: 'SeeBuyGet does not take sign-ups in this country yet — leave your email and we write when it does',
+const REFUSAL: Record<PresenceCapability, NoticeKey> = {
+  takeIn: 'refuse.presence.capability.takeIn',
+  merchantOfRecord: 'refuse.presence.capability.merchantOfRecord',
+  holdFloat: 'refuse.presence.capability.holdFloat',
+  cashOnDelivery: 'refuse.presence.capability.cashOnDelivery',
+  claims: 'refuse.presence.capability.claims',
+  tax: 'refuse.presence.capability.tax',
+  payouts: 'refuse.presence.capability.payouts',
+  signUp: 'refuse.presence.capability.signUp',
   // CL5 — said as a fact about the law, not as a fault of the person holding the camera. They can still
   // record WHAT they were asked for; it is the photograph of the document we may not keep.
-  fieldEvidence: 'We are not permitted to keep photographs of official documents in this country — say what happened and leave the paper out of it',
+  fieldEvidence: 'refuse.presence.capability.fieldEvidence',
 };
 
 /** How a standing reads inside a refusal, so the message names the state and not only the country. */
-const LEVEL_WORD: Record<PresenceLevel, string> = {
-  observed: 'not operating',
-  coming: 'taking sign-ups, not open yet',
-  matched: 'matching only',
-  partnered: 'local partner',
-  established: 'established',
+const LEVEL_WORD: Record<PresenceLevel, NoticeKey> = {
+  observed: 'refuse.presence.level.observed',
+  coming: 'refuse.presence.level.coming',
+  matched: 'refuse.presence.level.matched',
+  partnered: 'refuse.presence.level.partnered',
+  established: 'refuse.presence.level.established',
+};
+
+/** What was refused, as the callers word it ("signing a shop up"), as phrases; a word not here is said as it came. */
+const WHAT_SAID: Record<string, NoticeKey | undefined> = {
+  'signing a shop up': 'refuse.presence.what.signingAShopUp',
+  'setting a business up': 'refuse.presence.what.settingABusinessUp',
+  'signing a driver up': 'refuse.presence.what.signingADriverUp',
+  'signing a fleet up': 'refuse.presence.what.signingAFleetUp',
+  'posting a load': 'refuse.presence.what.postingALoad',
+  'signing a hub up': 'refuse.presence.what.signingAHubUp',
+  'signing in with a code': 'refuse.presence.what.signingInWithACode',
+  'signing in with Truecaller': 'refuse.presence.what.signingInWithTruecaller',
 };
 
 /** CL1 — canonical codes, de-duplicated, unknown ones already refused by check(). Order is the catalogue's. */

@@ -5,6 +5,8 @@
 // The same discipline, applied to a different allowlist: trust the bytes, never the label.
 
 import { GlosError } from '../http/glos-error';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { said } from '../../modules/pudo/notice-words/say';
 
 /** A data URL whose type may carry parameters — a browser recording arrives as `audio/webm;codecs=opus`. */
 const AUDIO_DATA_URL_RE = /^data:(audio\/[a-z0-9.+-]+)(?:;[a-z0-9=._+-]+)*;base64,([A-Za-z0-9+/=]+)$/i;
@@ -30,14 +32,14 @@ export function audioSignatureMatches(contentType: string, b: Buffer): boolean {
 /** Decode a `data:audio/<type>[;params];base64,<…>` URL into validated bytes, or throw. `maxBytes` is the caller's. */
 export function decodeAudio(dataUrl: string, maxBytes: number): { contentType: AudioContentType; bytes: Buffer } {
   const m = AUDIO_DATA_URL_RE.exec((dataUrl ?? '').trim());
-  if (!m) throw new GlosError('INVALID_INPUT', 'Expected a base64 audio recording');
+  if (!m) throw refused('INVALID_INPUT', said('refuse.decodeAudio.expectedABase64AudioRecording'));
   const contentType = m[1].toLowerCase();
   if (!AUDIO_CONTENT_TYPES.includes(contentType as AudioContentType)) {
-    throw new GlosError('UNSUPPORTED_MEDIA', `Unsupported recording type ${contentType} — use WebM, Ogg, MP4 or MP3 audio`, { contentType, accepts: [...AUDIO_CONTENT_TYPES] });
+    throw refused('UNSUPPORTED_MEDIA', said('refuse.decodeAudio.unsupportedRecordingTypeUseWebm', { contentType }), { contentType, accepts: [...AUDIO_CONTENT_TYPES] });
   }
   const bytes = Buffer.from(m[2], 'base64');
-  if (bytes.length === 0) throw new GlosError('INVALID_INPUT', 'The recording is empty');
-  if (bytes.length > maxBytes) throw new GlosError('MEDIA_TOO_LARGE', 'That recording is too long to send — keep a voice message short', { bytes: bytes.length, maxBytes });
-  if (!audioSignatureMatches(contentType, bytes)) throw new GlosError('UNSUPPORTED_MEDIA', 'That is not a real recording in that format', { contentType, accepts: [...AUDIO_CONTENT_TYPES] });
+  if (bytes.length === 0) throw refused('INVALID_INPUT', said('refuse.decodeAudio.theRecordingIsEmpty'));
+  if (bytes.length > maxBytes) throw refused('MEDIA_TOO_LARGE', said('refuse.decodeAudio.thatRecordingIsTooLong'), { bytes: bytes.length, maxBytes });
+  if (!audioSignatureMatches(contentType, bytes)) throw refused('UNSUPPORTED_MEDIA', said('refuse.decodeAudio.thatIsNotAReal'), { contentType, accepts: [...AUDIO_CONTENT_TYPES] });
   return { contentType: contentType as AudioContentType, bytes };
 }

@@ -10,6 +10,8 @@ import { isSandbox } from '../runtime/sandbox';
 import { FundingService } from './funding.service';
 import { FUNDING_RAIL, FundingRail, isPayment } from './funding.types';
 import { ApplyFundingDto, ConfirmFundingDto, FundingFailureDto, HeldDecisionDto, SimulateFundingDto } from './funding.dto';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { said } from '../../modules/pudo/notice-words/say';
 
 /**
  * The door money comes in through, and the operator's view of what is standing outside it.
@@ -61,7 +63,7 @@ export class FundingController {
     if (!rail) {
       // Named rather than swallowed: a callback for a provider nobody wired up is a deployment mistake,
       // and answering 200 to it would hide a rail that is quietly dropping every payment it carries.
-      throw new GlosError('NOT_FOUND', `No payment rail is configured for ${provider}`);
+      throw refused('NOT_FOUND', said('refuse.fundingDoor.noPaymentRailIsConfigured', { provider }));
     }
     const outcome = await rail.verify(headers, body, { ip });
     /*
@@ -98,7 +100,7 @@ export class FundingController {
   @Post(':provider/answer')
   async answer(@Param('provider') provider: string, @Headers() headers: Record<string, string | undefined>, @Body() body: Record<string, unknown>, @Ip() ip: string) {
     const rail = this.railFor(provider);
-    if (!rail?.readAnswer) throw new GlosError('NOT_FOUND', `No payment rail answers for ${provider}`);
+    if (!rail?.readAnswer) throw refused('NOT_FOUND', said('refuse.fundingDoor.noPaymentRailAnswersFor', { provider }));
     const answer = await rail.readAnswer(headers, body, { ip });
     const held = this.funding.answer(answer);
     return { ok: true, matched: Boolean(held), status: held?.outcome ?? (held ? 'checking' : 'unknown') };
@@ -129,7 +131,7 @@ export class FundingController {
      */
     const staff = actor?.role === 'operator';
     const entityId = staff ? asked?.trim() || undefined : actingTenant(actor);
-    if (!staff && !entityId) throw new GlosError('FORBIDDEN', 'This token does not say which company it administers');
+    if (!staff && !entityId) throw refused('FORBIDDEN', said('refuse.fundingDoor.thisTokenDoesNotSay'));
     return {
       items: this.funding.list(entityId ? { entityId } : {}),
       // Network-wide, and only for staff: an unattributed payment has no company on it yet, which is
@@ -177,7 +179,7 @@ export class FundingController {
   @Roles('operator')
   @Post(':fundingId/simulate')
   simulate(@Param('fundingId') fundingId: string, @Body() dto: SimulateFundingDto) {
-    if (!isSandbox() || !this.rail.simulate) throw new GlosError('NOT_FOUND', 'Not available');
+    if (!isSandbox() || !this.rail.simulate) throw refused('NOT_FOUND', said('refuse.fundingDoor.notAvailable'));
     const request = this.funding.get(fundingId);
     const { headers, body } = this.rail.simulate({
       providerRef: dto.providerRef.trim(),

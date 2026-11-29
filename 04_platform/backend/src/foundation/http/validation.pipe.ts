@@ -57,7 +57,35 @@ const FIELD_NAMES = new Map<string, NoticeKey>(
 
 export function fieldSaid(path: string): SayValue {
   const key = FIELD_NAMES.get(path);
-  return key ? said(key) : path;
+  if (key) return said(key);
+  return nestedSaid(path) ?? path;
+}
+
+/** A point on a map is named by what it is for: its latitude and longitude are that place, not two fields of their own. */
+const POINT_PARTS = new Set(['lat', 'lng']);
+
+/**
+ * 2026-11-29 — A FIELD INSIDE A PART OF THE FORM (the owner: "fix the remaining weaknesses"): "UN number (Dangerous goods)",
+ * "Name (Items, number 1)", "Size (cm), number 2", the place a pin stands for. Where the field or the part it sits in has no
+ * everyday name, nothing: the form's own name for it says exactly where it is.
+ */
+function nestedSaid(path: string): Said | undefined {
+  const parts = path.split('.');
+  if (parts.length < 2) return undefined;
+  const last = parts[parts.length - 1];
+  const numbered = /^\d+$/.test(last);
+  // The field and the part around it: the last two names, each with the number of the item it is, where it is one of a list.
+  const names = parts.map((p, i) => ({ name: p, n: /^\d+$/.test(parts[i + 1] ?? '') ? Number(parts[i + 1]) + 1 : undefined })).filter((p) => !/^\d+$/.test(p.name));
+  const field = names[names.length - 1];
+  const part = names[names.length - 2];
+  const fieldKey = FIELD_NAMES.get(field.name);
+  if (!fieldKey) return undefined;
+  if (numbered) return said('refuse.form.path.number', { part: said(fieldKey), n: field.n });
+  if (!part) return undefined;
+  const partKey = FIELD_NAMES.get(part.name);
+  if (!partKey) return undefined;
+  if (POINT_PARTS.has(field.name)) return said(partKey);
+  return part.n ? said('refuse.form.path.inNumber', { field: said(fieldKey), part: said(partKey), n: part.n }) : said('refuse.form.path.in', { field: said(fieldKey), part: said(partKey) });
 }
 
 /** That problem as a plain sentence, the field named as a person knows it. */

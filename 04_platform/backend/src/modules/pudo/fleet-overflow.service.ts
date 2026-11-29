@@ -7,6 +7,8 @@ import { Freight } from './dispatch.types';
 import { FleetPartnerService } from './fleet-partner.service';
 import { FleetPartnership } from './fleet-partner.types';
 import { HandOnBatchResult, OrderHandedOn } from './fleet-overflow.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** The most orders one offer or release may carry: a day's leftovers, with room. */
 export const MAX_HAND_ON_BATCH = 200;
@@ -36,18 +38,18 @@ export class FleetOverflowService {
   offer(fleet: { did: string; name: string }, freightIds: string[], by: string, now: number = Date.now()): HandOnBatchResult {
     const ids = this.batch(freightIds);
     const partners = this.partners.activePartners(fleet.did);
-    if (partners.length === 0) throw new GlosError('INVALID_STATE', 'You have no partner fleet to offer to — name one first, and have them enter your code');
+    if (partners.length === 0) throw refused('INVALID_STATE', said('refuse.fleetOverflow.youHaveNoPartnerFleet'));
     const done: Freight[] = [];
-    const refused: HandOnBatchResult['refused'] = [];
+    const notOffered: HandOnBatchResult['refused'] = [];
     for (const id of ids) {
       try {
         done.push(this.dispatch.offerToPartners(fleet.did, id, partners, by, now));
       } catch (e) {
-        refused.push({ freightId: id, why: e instanceof Error ? e.message : 'It could not be offered' });
+        notOffered.push({ freightId: id, why: e instanceof Error ? e.message : 'It could not be offered' });
       }
     }
     if (done.length) this.tell({ what: 'offered', fromFleetDid: fleet.did, fromFleetName: fleet.name, toFleetDids: partners.map((p) => p.fleetDid), ...summaryOf(done) });
-    return { done: done.map((f) => f.code), refused, to: partners.map((p) => p.fleetName) };
+    return { done: done.map((f) => f.code), refused: notOffered, to: partners.map((p) => p.fleetName) };
   }
 
   /**
@@ -58,23 +60,23 @@ export class FleetOverflowService {
   passOn(partner: { did: string; name: string }, freightIds: string[], by: string, now: number = Date.now()): HandOnBatchResult {
     const ids = this.batch(freightIds);
     const own = this.partners.activePartners(partner.did);
-    if (own.length === 0) throw new GlosError('INVALID_STATE', 'You have no partner fleet of your own to pass work on to — name one first, and have them enter your code');
+    if (own.length === 0) throw refused('INVALID_STATE', said('refuse.fleetOverflow.youHaveNoPartnerFleet2'));
     const done: Freight[] = [];
-    const refused: HandOnBatchResult['refused'] = [];
+    const notPassed: HandOnBatchResult['refused'] = [];
     for (const id of ids) {
       try {
         const from = this.dispatch.contractFleetOf(id);
         // Not this fleet's to pass on: said as "no such order", like any order that is somebody else's.
-        if (!from || this.dispatch.carrierOfOrderId(id) !== partner.did || from.fleetDid === partner.did) throw new GlosError('NOT_FOUND', 'No such order');
-        if (!this.partners.mayPassOn(from.fleetDid, partner.did)) throw new GlosError('FORBIDDEN', `${from.fleetName} has not said its orders may be passed on — carry it, or give it back`);
+        if (!from || this.dispatch.carrierOfOrderId(id) !== partner.did || from.fleetDid === partner.did) throw refused('NOT_FOUND', said('refuse.fleetOverflow.noSuchOrder'));
+        if (!this.partners.mayPassOn(from.fleetDid, partner.did)) throw refused('FORBIDDEN', said('refuse.fleetOverflow.hasNotSaidItsOrders', { fleetName: from.fleetName }));
         done.push(this.dispatch.passOnOffer(partner.did, id, own, by, now));
       } catch (e) {
-        refused.push({ freightId: id, why: e instanceof Error ? e.message : 'It could not be passed on' });
+        notPassed.push({ freightId: id, why: e instanceof Error ? e.message : 'It could not be passed on' });
       }
     }
     const to = new Map(done.flatMap((f) => f.handOn?.onward?.offeredTo ?? []).map((p) => [p.fleetDid, p.fleetName]));
     if (done.length) this.tell({ what: 'offered', fromFleetDid: partner.did, fromFleetName: partner.name, toFleetDids: [...to.keys()], ...summaryOf(done) });
-    return { done: done.map((f) => f.code), refused, to: [...to.values()] };
+    return { done: done.map((f) => f.code), refused: notPassed, to: [...to.values()] };
   }
 
   /** The offering fleet's switch: may this partner pass its orders on. Turned off, the partner's open offers to do so lapse. */
@@ -161,8 +163,8 @@ export class FleetOverflowService {
 
   private batch(freightIds: string[]): string[] {
     const ids = [...new Set((freightIds ?? []).filter((x) => typeof x === 'string' && x.trim()))];
-    if (ids.length === 0) throw new GlosError('FIELD_REQUIRED', 'Choose at least one order', { field: 'freightIds' });
-    if (ids.length > MAX_HAND_ON_BATCH) throw new GlosError('INVALID_INPUT', `At most ${MAX_HAND_ON_BATCH} orders at a time`, { field: 'freightIds' });
+    if (ids.length === 0) throw refused('FIELD_REQUIRED', said('refuse.fleetOverflow.chooseAtLeastOneOrder'), { field: 'freightIds' });
+    if (ids.length > MAX_HAND_ON_BATCH) throw refused('INVALID_INPUT', said('refuse.fleetOverflow.atMostOrdersAtA', { MAX_HAND_ON_BATCH }), { field: 'freightIds' });
     return ids;
   }
 

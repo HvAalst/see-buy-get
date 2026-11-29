@@ -9,6 +9,8 @@ import { MediaService } from './media.service';
 import type { Step } from './observed-at';
 import type { Tote } from './pudo.types';
 import { MAX_TRANSFER_EXCEPTIONS, TRANSFER_NOTE_MAX, TRANSFER_NOTE_MIN, type HubTransfer, type HubTransferException, type HubTransferInput } from './hub-transfer.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** Where a bag is handed over: the hub, its account (who owns the photographs), its name and its country. */
 export interface TransferHub {
@@ -57,28 +59,28 @@ export class HubTransferService {
     // 2026-11-24 — taken over by a person, by name (the owner: "as recommended"): the hub's people sign in under their own name;
     // the hub's own sign-in names nobody.
     if (!clerk?.trim()) {
-      throw new GlosError('FORBIDDEN', `Bag ${tote.code} comes from another country: a person signed in under their own name takes it over. The hub’s owner adds its people in the Hub app, under People, and each signs in by name`);
+      throw refused('FORBIDDEN', said('refuse.hubTransfer.bagComesFromAnotherCountry', { code: tote.code }));
     }
     const shown = input?.driverBadgeId?.trim();
     if (!shown) {
-      throw new GlosError('FIELD_REQUIRED', `Bag ${tote.code} comes from another country: scan the pass on the driver’s phone (“Show my badge”), so the driver who brought it hands it over by name`, { field: 'driverBadgeId' });
+      throw refused('FIELD_REQUIRED', said('refuse.hubTransfer.bagComesFromAnotherCountry2', { code: tote.code }), { field: 'driverBadgeId' });
     }
     const badgeId = this.fleet.badgeShown(shown);
     const driver = this.fleet.resolveBadge(badgeId);
-    if (!driver) throw new GlosError('DRIVER_PASS_WRONG', 'That pass is of no driver on a shift now: ask the driver to open “Show my badge” in their app, and scan that');
+    if (!driver) throw refused('DRIVER_PASS_WRONG', said('refuse.hubTransfer.thatPassIsOfNo'));
     if (tote.carriedBy && driver.driverDid !== tote.carriedBy) {
-      throw new GlosError('FORBIDDEN', `That pass is not the driver carrying bag ${tote.code}: the driver who brought it hands it over`);
+      throw refused('FORBIDDEN', said('refuse.hubTransfer.thatPassIsNotThe', { code: tote.code }));
     }
-    const said = input?.exceptions ?? [];
-    if (said.length > MAX_TRANSFER_EXCEPTIONS) {
-      throw new GlosError('VALIDATION_FAILED', `Say at most ${MAX_TRANSFER_EXCEPTIONS} things wrong with a bag: with more, report the bag instead`, { field: 'exceptions' });
+    const asked = input?.exceptions ?? [];
+    if (asked.length > MAX_TRANSFER_EXCEPTIONS) {
+      throw refused('VALIDATION_FAILED', said('refuse.hubTransfer.sayAtMostThingsWrong', { MAX_TRANSFER_EXCEPTIONS }), { field: 'exceptions' });
     }
     const transferId = `htr_${randomBytes(8).toString('hex')}`;
     const link = { type: 'bag' as const, id: transferId };
-    const exceptions = said.map((e, i) => {
+    const exceptions = asked.map((e, i) => {
       const note = typeof e?.note === 'string' ? e.note.trim().replace(/\s+/g, ' ') : '';
       if (note.length < TRANSFER_NOTE_MIN || note.length > TRANSFER_NOTE_MAX) {
-        throw new GlosError('VALIDATION_FAILED', `Say in words what is wrong with the bag, in ${TRANSFER_NOTE_MIN} to ${TRANSFER_NOTE_MAX} characters`, { field: `exceptions.${i}.note` });
+        throw refused('VALIDATION_FAILED', said('refuse.hubTransfer.sayInWordsWhatIs', { TRANSFER_NOTE_MIN, TRANSFER_NOTE_MAX }), { field: `exceptions.${i}.note` });
       }
       if (e.photoRef) this.media.requireHeld(e.photoRef, hub.did, link, `exceptions.${i}.photoRef`);
       return { note, ...(e.photoRef ? { photoRef: e.photoRef } : {}) };
@@ -143,14 +145,14 @@ export class HubTransferService {
   assertSeal(hubId: string, tote: Tote, closure: { seal?: string } | undefined): void {
     if (!this.needsCodedSeal(hubId, tote.parcels)) return;
     if (typeof closure?.seal === 'string' && closure.seal.trim()) return;
-    throw new GlosError('FIELD_REQUIRED', `Bag ${tote.code} holds parcels handed over here from another country: it leaves on a coded seal. Put one on, type its number and photograph the bag with the seal in view`, { field: 'closure.seal' });
+    throw refused('FIELD_REQUIRED', said('refuse.hubTransfer.bagHoldsParcelsHandedOver', { code: tote.code }), { field: 'closure.seal' });
   }
 
   /** Loading such a bag: it was closed on a coded seal here, or it does not go. Asked before anything is written. */
   assertLoad(hubId: string, tote: Tote, closure: BagClosure | undefined): void {
     if (!this.needsCodedSeal(hubId, tote.parcels)) return;
     if (closure?.kind === 'seal') return;
-    throw new GlosError('BAG_NOT_CLOSED', `Bag ${tote.code} holds parcels handed over here from another country: close it on a coded seal, its number typed and photographed, before it goes`);
+    throw refused('BAG_NOT_CLOSED', said('refuse.hubTransfer.bagHoldsParcelsHandedOver2', { code: tote.code }));
   }
 
   /**

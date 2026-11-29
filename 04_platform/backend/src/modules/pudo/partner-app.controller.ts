@@ -50,6 +50,8 @@ export class PartnerMoneyView {
   @ApiProperty({ type: 'object', additionalProperties: { type: 'string' }, description: 'Each hand paid, by the name the partner knows it by.' }) names: Record<string, string>;
 }
 import { InvitePartnerMemberDto, PartnerMeView, PartnerMemberService, PartnerMemberView, PartnerMembershipList, PartnerMembershipView, PartnerOwedForPartner, PartnerSession } from './partner-member.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * 2026-11-20 — THE PARTNER APP'S DOORS (the payments plan, 3c; the owner: a separate Partner app). Our staff add and take out
@@ -101,7 +103,7 @@ export class PartnerAppController {
   @Post('partner/me/mollie/connect')
   connectMollie(@Actor() actor: IntrospectionResult): MollieConnectStarted {
     const { entity, member } = this.members.requireMember(actor);
-    if (!this.mollie) throw new GlosError('INVALID_STATE', 'Mollie is not set up on this server yet');
+    if (!this.mollie) throw refused('INVALID_STATE', said('refuse.partnerAppDoor.mollieIsNotSetUp'));
     return this.mollie.connectPartner(entity.entityId, entity.jurisdiction, member.name);
   }
 
@@ -110,7 +112,7 @@ export class PartnerAppController {
   @Delete('partner/me/mollie')
   disconnectMollie(@Actor() actor: IntrospectionResult): Promise<MolliePartnerView> {
     const { entity, member } = this.members.requireMember(actor);
-    if (!this.mollie) throw new GlosError('INVALID_STATE', 'Mollie is not set up on this server yet');
+    if (!this.mollie) throw refused('INVALID_STATE', said('refuse.partnerAppDoor.mollieIsNotSetUp'));
     return this.mollie.disconnectPartner(entity.entityId, entity.jurisdiction, member.name);
   }
 
@@ -267,6 +269,6 @@ export class PartnerAppController {
 
 function personOf(actor: IntrospectionResult): string {
   const did = actor?.personDid ?? actor?.did;
-  if (!did) throw new GlosError('FORBIDDEN', 'Sign in first');
+  if (!did) throw refused('FORBIDDEN', said('refuse.partnerAppDoor.signInFirst'));
   return did;
 }

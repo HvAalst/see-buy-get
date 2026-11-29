@@ -12,6 +12,8 @@ import { DriverService } from './driver.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { MdpService } from './mdp.service';
 import { DECLARATION_KINDS, SecurityDeclarationService, type DeclarationKind, type DeclarationStanding } from './security-declaration.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** The partner signs the wording they were shown: its version, and — where the sign-in does not say it — their name. */
 export class SignDeclarationDto {
@@ -77,7 +79,7 @@ export class SecurityDeclarationController {
   @Post('declarations/mine/sign')
   sign(@Body() dto: SignDeclarationDto, @Actor() actor: IntrospectionResult): DeclarationView {
     const who = this.declarer(actor);
-    if ('coveredBy' in who) throw new GlosError('INVALID_STATE', `${who.coveredBy} signs the security declaration for its drivers: you sign nothing of your own`);
+    if ('coveredBy' in who) throw refused('INVALID_STATE', said('refuse.securityDeclarationDoor.signsTheSecurityDeclarationFor', { coveredBy: who.coveredBy }));
     const by = actor?.actorName?.trim() || dto.by?.trim() || who.name;
     return { required: true, ...this.declarations.sign(who.kind, who.did, dto.version, by, Date.now(), { lines: dto.confirmed, required: ruleRefuses('declaration-each-line') }) };
   }
@@ -105,11 +107,11 @@ export class SecurityDeclarationController {
   /** Who the caller declares as: their shop, their hub, their fleet, or themselves as a rider in no fleet. */
   private declarer(actor: IntrospectionResult): { kind: DeclarationKind; did: string; name: string } | { coveredBy: string } {
     const did = actor?.did;
-    if (!did) throw new GlosError('FORBIDDEN', 'A security declaration is signed from the partner’s own sign-in');
+    if (!did) throw refused('FORBIDDEN', said('refuse.securityDeclarationDoor.aSecurityDeclarationIsSigned'));
     if (actor.role === 'agent') return { kind: 'shop', did, name: this.agents.get(did).shopName };
     if (actor.role === 'mdp') {
       const hub = this.mdps.list().find((m) => m.did === did);
-      if (!hub) throw new GlosError('NOT_FOUND', 'No such hub');
+      if (!hub) throw refused('NOT_FOUND', said('refuse.securityDeclarationDoor.noSuchHub'));
       return { kind: 'hub', did, name: hub.name };
     }
     if (actor.role === 'fleet_manager') {
@@ -121,6 +123,6 @@ export class SecurityDeclarationController {
       if (driver.managerDid) return { coveredBy: this.managers.get(driver.managerDid).companyName };
       return { kind: 'driver', did, name: driver.displayName };
     }
-    throw new GlosError('FORBIDDEN', 'Only a shop, a hub, a fleet or a rider signs a security declaration');
+    throw refused('FORBIDDEN', said('refuse.securityDeclarationDoor.onlyAShopAHub'));
   }
 }

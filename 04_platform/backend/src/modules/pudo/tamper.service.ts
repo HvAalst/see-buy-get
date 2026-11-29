@@ -24,6 +24,8 @@ import { ShipperCodesService } from './shipper-codes.service';
 import { BagClosureService } from './bag-closure.service';
 import type { Tote } from './pudo.types';
 import { ToteService } from './tote.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 import {
   FINDING_WORDS,
   MAX_TAMPER_NOTE,
@@ -116,22 +118,22 @@ export class TamperService implements OnModuleInit {
   /** The driver carrying it, while taking it over or carrying it: a seal not as written, the seals not as the note says, a cut wrap. */
   reportOnLoad(freightId: string, driverDid: string, input: LoadTamperInput, now: number = Date.now()): TamperUnitView {
     const f = this.dispatch.requireFreightPublic(freightId) as Freight;
-    if (!driverDid || f.claimedBy !== driverDid) throw new GlosError('NOT_FOUND', 'No such load of yours');
-    if (f.status !== 'claimed' && f.status !== 'in_transit') throw new GlosError('INVALID_STATE', `This load is ${f.status}: it is reported while you take it over or carry it`);
+    if (!driverDid || f.claimedBy !== driverDid) throw refused('NOT_FOUND', said('refuse.tamper.noSuchLoadOfYours'));
+    if (f.status !== 'claimed' && f.status !== 'in_transit') throw refused('INVALID_STATE', said('refuse.tamper.thisLoadIsItIs', { status: f.status }));
     const finding = input.finding;
-    if (!LOAD_FINDINGS.includes(finding)) throw new GlosError('FIELD_REQUIRED', 'Say what you found: a seal that is not the one written, the seals not as the note says, the wrap cut, or something found at the 7-point inspection', { field: 'finding' });
+    if (!LOAD_FINDINGS.includes(finding)) throw refused('FIELD_REQUIRED', said('refuse.tamper.sayWhatYouFoundA'), { field: 'finding' });
     const stage: 'pickup' | 'road' | 'delivery' = f.status === 'claimed' ? 'pickup' : finding === 'seal_not_as_on_the_note' || input.atDelivery ? 'delivery' : 'road';
     let seal: TamperException['seal'];
     if (finding === 'seal_not_as_written') {
-      if (stage !== 'pickup') throw new GlosError('INVALID_STATE', 'A seal is read against what was written at pickup. On the road, report it broken; at the door, say the seals are not as the note says', { field: 'finding' });
+      if (stage !== 'pickup') throw refused('INVALID_STATE', said('refuse.tamper.aSealIsReadAgainst'), { field: 'finding' });
       seal = this.seals.notAsWritten(f, input.sealId, input.numberRead);
     }
     // Round 40 — the 7-point inspection is done before the goods are taken over; on the road, what is found is a cut wrap or a broken seal.
     if (finding === 'inspection_failed' && stage !== 'pickup') {
-      throw new GlosError('INVALID_STATE', 'The 7-point inspection is done at pickup. On the road, report the wrap cut or a seal broken', { field: 'finding' });
+      throw refused('INVALID_STATE', said('refuse.tamper.the7PointInspectionIs'), { field: 'finding' });
     }
     if (finding === 'seal_not_as_on_the_note' && !this.seals.of(f.freightId).length) {
-      throw new GlosError('INVALID_STATE', 'This load has no seals. If the wrap or packaging is cut, report that', { field: 'finding' });
+      throw refused('INVALID_STATE', said('refuse.tamper.thisLoadHasNoSeals'), { field: 'finding' });
     }
     const link = { type: 'freight' as const, id: f.freightId };
     const photos = this.photosOf(input.photoRefs, driverDid, link);
@@ -201,10 +203,10 @@ export class TamperService implements OnModuleInit {
     try {
       p = this.parcels.get(parcelId);
     } catch {
-      throw new GlosError('NOT_FOUND', 'No parcel you hold has that number');
+      throw refused('NOT_FOUND', said('refuse.tamper.noParcelYouHoldHas'));
     }
     const place = placeOf(p, reporter);
-    if (!place) throw new GlosError('NOT_FOUND', 'No parcel you hold has that number');
+    if (!place) throw refused('NOT_FOUND', said('refuse.tamper.noParcelYouHoldHas'));
     const ownerDid = reporter.as === 'shop' ? reporter.agentDid : reporter.mdpDid;
     const link = { type: 'parcel' as const, id: p.parcelId };
     const photos = this.photosOf(input.photoRefs, ownerDid, link);
@@ -246,10 +248,10 @@ export class TamperService implements OnModuleInit {
   reportOnBag(code: string, reporter: BagReporter, input: BagTamperInput, now: number = Date.now()): TamperUnitView {
     const tote = this.totes.byCodeMaybe(String(code ?? '').trim());
     const place = tote ? bagPlaceOf(tote, reporter) : undefined;
-    if (!tote || !place) throw new GlosError('NOT_FOUND', 'No bag you hold or are receiving has that code');
+    if (!tote || !place) throw refused('NOT_FOUND', said('refuse.tamper.noBagYouHoldOr'));
     const finding = input.finding;
-    if (!BAG_FINDINGS.includes(finding)) throw new GlosError('FIELD_REQUIRED', 'Say what you found: a seal that is not the one it was closed with, a broken seal, or the bag cut or opened', { field: 'finding' });
-    if (finding === 'seal_broken' && tote.closedWith !== 'seal') throw new GlosError('INVALID_STATE', `Bag ${tote.code} was not closed with a coded seal: report it cut or opened`, { field: 'finding' });
+    if (!BAG_FINDINGS.includes(finding)) throw refused('FIELD_REQUIRED', said('refuse.tamper.sayWhatYouFoundA2'), { field: 'finding' });
+    if (finding === 'seal_broken' && tote.closedWith !== 'seal') throw refused('INVALID_STATE', said('refuse.tamper.bagWasNotClosedWith', { code: tote.code }), { field: 'finding' });
     const seal = finding === 'seal_not_as_written' ? { sealId: tote.closureId ?? tote.toteId, no: 1, ...this.closures.notAsClosed(tote, input.numberRead) } : undefined;
     const ownerDid = reporter.as === 'shop' ? reporter.agentDid : reporter.as === 'driver' ? reporter.driverDid : reporter.mdpDid;
     const link = { type: 'bag' as const, id: tote.closureId ?? tote.toteId };
@@ -308,9 +310,9 @@ export class TamperService implements OnModuleInit {
   release(ref: string, staff: Signer, reason: string, now: number = Date.now()): TamperUnitView {
     const unit = this.unitOfRef(ref);
     const words = String(reason ?? '').trim().replace(/\s+/g, ' ').slice(0, MAX_TAMPER_NOTE);
-    if (words.length < MIN_RELEASE_REASON) throw new GlosError('FIELD_REQUIRED', 'Say what was found and what was done: a hold is released with a reason', { field: 'reason' });
+    if (words.length < MIN_RELEASE_REASON) throw refused('FIELD_REQUIRED', said('refuse.tamper.sayWhatWasFoundAnd'), { field: 'reason' });
     const open = this.forUnit(unit.type, unit.id).filter((e) => !e.release);
-    if (!open.length) throw new GlosError('INVALID_STATE', 'This is not held');
+    if (!open.length) throw refused('INVALID_STATE', said('refuse.tamper.thisIsNotHeld'));
     const at = new Date(now).toISOString();
     this.cases?.closeFor('Tamper_Hold', ref, staff, `Released: ${words}`, now);
     for (const e of open) this.log.set(e.exceptionId, { ...e, release: { at, by: staff.name, reason: words } });
@@ -347,7 +349,7 @@ export class TamperService implements OnModuleInit {
   private unitOfRef(ref: string): { type: TamperUnitType; id: string } {
     const key = String(ref ?? '').trim();
     const e = key ? [...this.log.values()].find((x) => x.unit.ref === key) : undefined;
-    if (!e) throw new GlosError('NOT_FOUND', 'Nothing was ever held under that number');
+    if (!e) throw refused('NOT_FOUND', said('refuse.tamper.nothingWasEverHeldUnder'));
     return { type: e.unit.type, id: e.unit.id };
   }
 
@@ -367,7 +369,7 @@ export class TamperService implements OnModuleInit {
   /** At least one photograph, each the reporter's own and not attached elsewhere — refused before anything is kept. */
   private photosOf(refs: string[] | undefined, ownerDid: string, link: MediaLink): string[] {
     const photos = [...new Set((refs ?? []).filter((r) => typeof r === 'string' && r))].slice(0, MAX_TAMPER_PHOTOS);
-    if (!photos.length) throw new GlosError('FIELD_REQUIRED', 'Photograph what you found, before anything else is touched', { field: 'photoRefs' });
+    if (!photos.length) throw refused('FIELD_REQUIRED', said('refuse.tamper.photographWhatYouFoundBefore'), { field: 'photoRefs' });
     for (const ref of photos) this.media.requireHeld(ref, ownerDid, link, 'photoRefs');
     return photos;
   }

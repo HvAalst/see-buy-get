@@ -12,6 +12,8 @@ import { PersonService } from './person.service';
 import type { ParcelWeightFound } from './pudo.types';
 import { VendorService } from './vendor.service';
 import { WeightCheckService, type WeightCheckView } from './weight-check.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** 2026-11-13 — a parcel weighed on a hub's floor: its weight in kg. */
 export class WeighParcelDto {
@@ -42,7 +44,7 @@ export class WeightCheckController {
   @AtTheCounter()
   weighAtHub(@Param('id') id: string, @Param('parcelId') parcelId: string, @Body() dto: WeighParcelDto, @Actor() actor: IntrospectionResult): WeightCheckView {
     const hub = this.mdps.require(id); // 404 if unknown
-    if (!actor?.did || actor.did !== hub.did) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.weightCheckDoor.onlyTheHubCanDo'));
     return this.checks.atHub(hub.mdpId, parcelId, dto.kg);
   }
 
@@ -51,7 +53,7 @@ export class WeightCheckController {
   @Post('identity/parcels/:id/weight-answer')
   answerAsSender(@Param('id') id: string, @Body() dto: WeightAnswerDto, @Actor() actor: IntrospectionResult): ParcelWeightFound {
     const person = this.persons.requireByDid(actor.did!);
-    if (!this.parcels.sentBy(id, person)) throw new GlosError('NOT_FOUND', 'No such parcel');
+    if (!this.parcels.sentBy(id, person)) throw refused('NOT_FOUND', said('refuse.weightCheckDoor.noSuchParcel'));
     return this.checks.answer(id, dto.text);
   }
 
@@ -60,14 +62,14 @@ export class WeightCheckController {
   @Post('vendors/:id/orders/:parcelId/weight-answer')
   answerAsStore(@Param('id') id: string, @Param('parcelId') parcelId: string, @Body() dto: WeightAnswerDto, @Actor() actor: IntrospectionResult): ParcelWeightFound {
     this.assertVendorSelf(id, actor);
-    if (this.parcels.get(parcelId).vendorId !== id) throw new GlosError('NOT_FOUND', 'Order does not belong to this store');
+    if (this.parcels.get(parcelId).vendorId !== id) throw refused('NOT_FOUND', said('refuse.weightCheckDoor.orderDoesNotBelongTo'));
     return this.checks.answer(parcelId, dto.text);
   }
 
   /** The store itself, from its own sign-in — never staff standing in (store-writes.spec.ts). */
   private assertVendorSelf(id: string, actor: IntrospectionResult): void {
     const vendor = this.vendors.get(id); // 404 if unknown
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A store makes its own changes, signed in as that store. Staff read a store under Stores and change nothing in its name');
-    if (!actor?.did || actor.did !== vendor.did) throw new GlosError('FORBIDDEN', 'This store is not yours to answer for');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.weightCheckDoor.aStoreMakesItsOwn'));
+    if (!actor?.did || actor.did !== vendor.did) throw refused('FORBIDDEN', said('refuse.weightCheckDoor.thisStoreIsNotYours'));
   }
 }

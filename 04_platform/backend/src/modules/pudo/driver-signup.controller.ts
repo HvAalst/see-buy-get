@@ -7,6 +7,8 @@ import { Roles } from '../../foundation/auth/scopes.decorator';
 import { GlosError } from '../../foundation/http/glos-error';
 import { AccountService } from './account.service';
 import { DriverSignupDto } from './driver-signup.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * A DRIVER SIGNS UP SIGNED IN AS THEMSELVES (the user, 2026-10-23: "PIN in the sign-up"). The front page signs the
@@ -25,7 +27,7 @@ export class DriverSignupController {
   @Post('drivers/signups')
   signUp(@Body() dto: DriverSignupDto, @Actor() actor: IntrospectionResult): { did: string; entityStatus?: string } {
     const personDid = actor?.personDid ?? actor?.did;
-    if (!personDid) throw new GlosError('FORBIDDEN', 'Sign in first');
+    if (!personDid) throw refused('FORBIDDEN', said('refuse.driverSignupDoor.signInFirst'));
     const country = (dto.profile as { driver?: { jurisdiction?: string } })?.driver?.jurisdiction ?? countryOfPhone(dto.phone);
     this.agreements?.assertFor(actor, dto.agreement, 'drivers/signups', country);
     return this.accounts.signUpDriver(personDid, dto.phone, dto.profile);

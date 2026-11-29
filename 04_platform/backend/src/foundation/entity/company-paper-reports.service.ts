@@ -2,16 +2,16 @@ import { Injectable, Optional } from '@nestjs/common';
 import { UPLOAD_LIMITS } from '../media/upload-limits';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { createHash, randomBytes } from 'crypto';
-import { GlosError } from '../http/glos-error';
 import { MailService } from '../mail/mail.service';
 import { decodeDocument } from '../media/decode-document';
 import { PersistentMap } from '../store/persistent-map';
-import { said, type SayValue } from '../../modules/pudo/notice-words/say';
+import { day, said, type SayValue } from '../../modules/pudo/notice-words/say';
 import type { NoticeKey } from '../../modules/pudo/notice-words/catalog';
 import { COMPANY_PAPER_KINDS, CompanyDeclarationService, recordKeeper } from './company-declarations.service';
-import { CompanyDocumentService } from './company-documents.service';
+import { CompanyDocumentService, paperStatusSaid } from './company-documents.service';
 import { EntityAdminService } from './entity-admin.service';
 import { EntityService } from './entity.service';
+import { refused } from '../../modules/pudo/notice-words/refuse';
 
 /**
  * SOMEBODY SAYS A COMPANY'S PAPER IS NOT RIGHT — the only time SeeBuyGet steps into a record a company keeps itself.
@@ -168,7 +168,7 @@ export class CompanyPaperReportService {
   /** What was attached, with whether it still matches the fingerprint it arrived under. For staff. */
   evidenceFile(caseId: string, evidenceId: string): { contentType: string; bytes: Buffer; fingerprint: string; intact: boolean } {
     const kept = this.evidence.get(evidenceId);
-    if (!kept || kept.caseId !== caseId) throw new GlosError('NOT_FOUND', 'No such evidence for this report');
+    if (!kept || kept.caseId !== caseId) throw refused('NOT_FOUND', said('refuse.companyPaperReports.noSuchEvidenceForThis'));
     const bytes = Buffer.from(kept.base64, 'base64');
     return { contentType: kept.contentType, bytes, fingerprint: kept.fingerprint, intact: createHash('sha256').update(bytes).digest('hex') === kept.fingerprint };
   }
@@ -187,18 +187,18 @@ export class CompanyPaperReportService {
    */
   async report(input: { entityId: string; documentId: string; category: string; note?: string; evidenceDataUrl?: string; reporter: Reporter }, now: number = Date.now()): Promise<{ caseId: string; reportId: string; answerBy: string; told: number }> {
     const entity = this.entities.get(input.entityId);
-    if (recordKeeper(entity) !== 'company') throw new GlosError('INVALID_STATE', `${entity.name} does not keep its own papers: they are verified by staff, not reported`);
+    if (recordKeeper(entity) !== 'company') throw refused('INVALID_STATE', said('refuse.companyPaperReports.doesNotKeepItsOwn', { name: entity.name }));
     const document = this.documents.get(entity.entityId, input.documentId);
-    if (!(COMPANY_PAPER_KINDS as readonly string[]).includes(document.kind)) throw new GlosError('INVALID_STATE', 'This is the paper of a consignment, not one the company keeps about itself');
-    if (!this.documents.counts(document)) throw new GlosError('INVALID_STATE', `This paper is ${document.status.replace(/_/g, ' ')}: it does not count, and there is nothing to report`);
-    if (!REPORT_CATEGORIES.includes(input.category as ReportCategory)) throw new GlosError('VALIDATION_FAILED', `Say what is wrong with it: ${REPORT_CATEGORIES.join(', ')}`);
+    if (!(COMPANY_PAPER_KINDS as readonly string[]).includes(document.kind)) throw refused('INVALID_STATE', said('refuse.companyPaperReports.thisIsThePaperOf'));
+    if (!this.documents.counts(document)) throw refused('INVALID_STATE', said('refuse.companyPaperReports.thisPaperIsItDoesNot', { status: paperStatusSaid(document.status) }));
+    if (!REPORT_CATEGORIES.includes(input.category as ReportCategory)) throw refused('VALIDATION_FAILED', said('refuse.companyPaperReports.sayWhatIsWrongWithItCategories', { categories: REPORT_CATEGORIES.join(', ') }));
     const note = input.note?.trim();
-    if (!note) throw new GlosError('FIELD_REQUIRED', 'Say what is wrong with this paper, in your own words', { field: 'note' });
-    if (!input.evidenceDataUrl) throw new GlosError('FIELD_REQUIRED', 'Attach what shows it: a screenshot or a photograph', { field: 'evidence' });
-    if (!input.reporter?.key) throw new GlosError('FORBIDDEN', 'A report comes from somebody signed in');
+    if (!note) throw refused('FIELD_REQUIRED', said('refuse.companyPaperReports.sayWhatIsWrongWith'), { field: 'note' });
+    if (!input.evidenceDataUrl) throw refused('FIELD_REQUIRED', said('refuse.companyPaperReports.attachWhatShowsItA'), { field: 'evidence' });
+    if (!input.reporter?.key) throw refused('FORBIDDEN', said('refuse.companyPaperReports.aReportComesFromSomebody'));
 
     let c = [...this.cases.values()].find((x) => x.documentId === document.documentId && x.state === 'open');
-    if (c?.reports.some((r) => r.reporter.key === input.reporter.key)) throw new GlosError('CONFLICT', 'You have already reported this paper. It is being looked at');
+    if (c?.reports.some((r) => r.reporter.key === input.reporter.key)) throw refused('CONFLICT', said('refuse.companyPaperReports.youHaveAlreadyReportedThis'));
     const first = !c;
     if (!c) {
       c = { caseId: `pc_${randomBytes(8).toString('hex')}`, entityId: entity.entityId, documentId: document.documentId, openedAt: new Date(now).toISOString(), answerBy: new Date(now + REPORT_ANSWER_DAYS * 86_400_000).toISOString(), state: 'open', reports: [] };
@@ -220,11 +220,11 @@ export class CompanyPaperReportService {
   /** THE COMPANY ANSWERS: what is right, and optionally what shows it. May be said again while it is open; the last one stands. */
   answer(input: { caseId: string; note?: string; evidenceDataUrl?: string; by?: string }, now: number = Date.now()): PaperCaseView {
     const c = this.require(input.caseId);
-    if (c.state !== 'open') throw new GlosError('INVALID_STATE', 'This report has been decided');
+    if (c.state !== 'open') throw refused('INVALID_STATE', said('refuse.companyPaperReports.thisReportHasBeenDecided'));
     const by = input.by?.trim();
-    if (!by) throw new GlosError('FIELD_REQUIRED', 'An answer names the person who gave it');
+    if (!by) throw refused('FIELD_REQUIRED', said('refuse.companyPaperReports.anAnswerNamesThePerson'));
     const note = input.note?.trim();
-    if (!note) throw new GlosError('FIELD_REQUIRED', 'Say what is right about this paper', { field: 'note' });
+    if (!note) throw refused('FIELD_REQUIRED', said('refuse.companyPaperReports.sayWhatIsRightAbout'), { field: 'note' });
     const evidenceId = input.evidenceDataUrl ? this.keepEvidence(c.caseId, input.evidenceDataUrl) : undefined;
     c.answer = { at: new Date(now).toISOString(), by, note: note.slice(0, 2000), ...(evidenceId ? { evidenceId } : {}) };
     this.cases.set(c.caseId, c);
@@ -236,9 +236,9 @@ export class CompanyPaperReportService {
   /** ONE MEMBER OF STAFF DISMISSES IT, with the reason. Nothing on the record changes; whatever was proposed is dropped. */
   async dismiss(caseId: string, reason: string | undefined, staff: { name: string; key: string }, now: number = Date.now()): Promise<PaperCaseView> {
     const c = this.require(caseId);
-    if (c.state !== 'open') throw new GlosError('INVALID_STATE', 'This report has already been decided');
+    if (c.state !== 'open') throw refused('INVALID_STATE', said('refuse.companyPaperReports.thisReportHasAlreadyBeen'));
     const why = reason?.trim();
-    if (!why) throw new GlosError('FIELD_REQUIRED', 'Say why — the company and whoever reported it read the reason', { field: 'reason' });
+    if (!why) throw refused('FIELD_REQUIRED', said('refuse.companyPaperReports.sayWhyTheCompanyAnd'), { field: 'reason' });
     c.state = 'dismissed';
     delete c.proposal;
     c.decision = { outcome: 'dismissed', reason: why.slice(0, 1000), by: staff.name, at: new Date(now).toISOString() };
@@ -253,12 +253,12 @@ export class CompanyPaperReportService {
    */
   proposeStrike(caseId: string, reason: string | undefined, staff: { name: string; key: string }, now: number = Date.now()): PaperCaseView {
     const c = this.require(caseId);
-    if (c.state !== 'open') throw new GlosError('INVALID_STATE', 'This report has already been decided');
-    if (c.proposal) throw new GlosError('INVALID_STATE', `${c.proposal.by} has already proposed to strike this paper. A second member of staff approves it, or it is dismissed`);
+    if (c.state !== 'open') throw refused('INVALID_STATE', said('refuse.companyPaperReports.thisReportHasAlreadyBeen'));
+    if (c.proposal) throw refused('INVALID_STATE', said('refuse.companyPaperReports.hasAlreadyProposedToStrike', { by: c.proposal.by }));
     this.requireHeard(c, now);
     this.requireStillCounts(c);
     const why = reason?.trim();
-    if (!why) throw new GlosError('FIELD_REQUIRED', 'Say why this paper should be struck — the second member of staff approves on the strength of it', { field: 'reason' });
+    if (!why) throw refused('FIELD_REQUIRED', said('refuse.companyPaperReports.sayWhyThisPaperShould'), { field: 'reason' });
     c.proposal = { by: staff.name, byKey: staff.key, at: new Date(now).toISOString(), reason: why.slice(0, 1000) };
     this.cases.set(c.caseId, c);
     return this.view(c, 'staff', staff.key);
@@ -270,9 +270,9 @@ export class CompanyPaperReportService {
    */
   async approveStrike(caseId: string, staff: { name: string; key: string }, now: number = Date.now()): Promise<PaperCaseView> {
     const c = this.require(caseId);
-    if (c.state !== 'open') throw new GlosError('INVALID_STATE', 'This report has already been decided');
-    if (!c.proposal) throw new GlosError('INVALID_STATE', 'Nobody has proposed to strike this paper yet. One member of staff proposes, with the reason; a second approves');
-    if (c.proposal.byKey === staff.key) throw new GlosError('CONFLICT', 'A second member of staff has to approve — not the one who proposed it');
+    if (c.state !== 'open') throw refused('INVALID_STATE', said('refuse.companyPaperReports.thisReportHasAlreadyBeen'));
+    if (!c.proposal) throw refused('INVALID_STATE', said('refuse.companyPaperReports.nobodyHasProposedToStrike'));
+    if (c.proposal.byKey === staff.key) throw refused('CONFLICT', said('refuse.companyPaperReports.aSecondMemberOfStaff'));
     // Heard already: a strike is only ever PROPOSED once the company has answered or its time has run out, and
     // neither can be undone. Whether the paper still counts can change in between — the company may have replaced it.
     this.requireStillCounts(c);
@@ -289,12 +289,12 @@ export class CompanyPaperReportService {
 
   private requireHeard(c: PaperCase, now: number): void {
     if (c.answer || now >= Date.parse(c.answerBy)) return;
-    throw new GlosError('INVALID_STATE', `The company has until ${c.answerBy.slice(0, 10)} to answer. A strike is decided once it has answered, or once that day has passed. Dismissing a report does not wait`);
+    throw refused('INVALID_STATE', said('refuse.companyPaperReports.theCompanyHasUntilToAnswer', { until: day(c.answerBy.slice(0, 10), c.answerBy.slice(0, 10)) }));
   }
 
   private requireStillCounts(c: PaperCase): void {
     const document = this.documents.get(c.entityId, c.documentId);
-    if (!this.documents.counts(document)) throw new GlosError('INVALID_STATE', `This paper is now ${document.status.replace(/_/g, ' ')}: the company has replaced it since. Dismiss this report, saying so`);
+    if (!this.documents.counts(document)) throw refused('INVALID_STATE', said('refuse.companyPaperReports.thisPaperIsNowTheCompany', { status: paperStatusSaid(document.status) }));
   }
 
   private keepEvidence(caseId: string, dataUrl: string): string {
@@ -306,7 +306,7 @@ export class CompanyPaperReportService {
 
   private require(caseId: string): PaperCase {
     const c = this.cases.get(caseId);
-    if (!c) throw new GlosError('NOT_FOUND', 'No such report');
+    if (!c) throw refused('NOT_FOUND', said('refuse.companyPaperReports.noSuchReport'));
     return c;
   }
 

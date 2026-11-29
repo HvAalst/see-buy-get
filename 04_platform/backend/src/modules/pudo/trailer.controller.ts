@@ -13,6 +13,8 @@ import { FleetService } from './fleet.service';
 import { TOWING_KINDS } from './trailer-rules';
 import { TrailerService, type TrailerView } from './trailer.service';
 import { VehicleService } from './vehicle.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** 2026-11-13 — a trailer as typed: kept, or hired for the day (trailer plan D1–D2). Litres: its load space, where measured. */
 export class TrailerDto {
@@ -103,7 +105,7 @@ export class TrailerController {
     const driver = this.drivers.get(did); // 404 if unknown
     const self = actor?.role === 'driver' && actor.did === did;
     const theirFleet = actor?.role === 'fleet_manager' && Boolean(driver.managerDid) && actingTenant(actor) === driver.managerDid;
-    if (actor?.role !== 'operator' && !self && !theirFleet) throw new GlosError('FORBIDDEN', 'Only the driver, their fleet or staff say what their licence covers');
+    if (actor?.role !== 'operator' && !self && !theirFleet) throw refused('FORBIDDEN', said('refuse.trailerDoor.onlyTheDriverTheirFleet'));
     return { did, towing: this.drivers.setTowing(did, dto.kinds).licence?.towing ?? [] };
   }
 
@@ -114,7 +116,7 @@ export class TrailerController {
     const v = this.vehicles.get(id); // 404 if unknown
     const fleet = actor?.role === 'fleet_manager' && Boolean(v.managerDid) && actingTenant(actor) === v.managerDid;
     const driver = actor?.role === 'driver' && Boolean(actor?.did) && (v.ownerDriverDid === actor.did || this.fleet.activeForVehicle(id)?.driverDid === actor.did);
-    if (actor?.role !== 'operator' && !fleet && !driver) throw new GlosError('FORBIDDEN', 'Only the fleet that owns this vehicle, the driver who owns it, or the driver on shift with it, says what it may tow');
+    if (actor?.role !== 'operator' && !fleet && !driver) throw refused('FORBIDDEN', said('refuse.trailerDoor.onlyTheFleetThatOwns'));
     return this.vehicles.setTowLimits(id, { brakedKg: dto.brakedKg, unbrakedKg: dto.unbrakedKg, ...(dto.grossKg !== undefined ? { grossKg: dto.grossKg } : {}) }, { name: auditActor(actor), role: actor?.role === 'operator' ? 'staff' : fleet ? 'fleet' : 'driver' });
   }
 
@@ -122,12 +124,12 @@ export class TrailerController {
   private ownerOf(actor: IntrospectionResult, reading: boolean): { driverDid?: string; managerDid?: string } {
     if (actor?.role === 'fleet_manager') return { managerDid: actingTenant(actor) };
     const driver = this.drivers.get(actor.did!);
-    if (!reading && driver.managerDid) throw new GlosError('FORBIDDEN', 'Your fleet keeps your trailers: ask it to add one, or hire one for the day');
+    if (!reading && driver.managerDid) throw refused('FORBIDDEN', said('refuse.trailerDoor.yourFleetKeepsYourTrailers'));
     return { driverDid: driver.did, ...(reading && driver.managerDid ? { managerDid: driver.managerDid } : {}) };
   }
 
   private assertTheDriver(did: string, actor: IntrospectionResult): void {
     this.drivers.get(did); // 404 if unknown
-    if (actor?.role !== 'driver' || actor.did !== did) throw new GlosError('FORBIDDEN', 'Only the driver hitches a trailer, on their own shift');
+    if (actor?.role !== 'driver' || actor.did !== did) throw refused('FORBIDDEN', said('refuse.trailerDoor.onlyTheDriverHitchesA'));
   }
 }

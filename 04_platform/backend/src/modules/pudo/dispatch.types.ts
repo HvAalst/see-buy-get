@@ -1228,7 +1228,10 @@ export class BoardBlocker {
   kind: BlockerKind;
   /** Stable machine code — a screen switches on this, never on the message. */
   code: string;
-  /** The English sentence. Not yet translated; the codes exist so it can be, without moving the logic. */
+  /**
+   * The English sentence. The board's routes say it in the language the app asks in: a blocker built with its phrase (blockerOf,
+   * freight-board.ts) carries it as a non-enumerable property, read by blockerSaidOf — never in the JSON. The machine API gets this English.
+   */
   message: string;
 }
 

@@ -1,4 +1,5 @@
-import { GlosError } from '../../foundation/http/glos-error';
+import { refused } from './notice-words/refuse';
+import { andList, said, sayEnglish, type Said, type SayValue } from './notice-words/say';
 import { BorderCrossing } from './country';
 import { CustomsDeclaration, LineItem } from './pudo.types';
 
@@ -23,13 +24,22 @@ import { CustomsDeclaration, LineItem } from './pudo.types';
 
 /** What a customs declaration cannot be built without, given as a human sentence per missing thing. */
 export function declarationGaps(input: { items?: LineItem[]; declaredValue?: number }): string[] {
-  const gaps: string[] = [];
-  if (!input.items?.length) gaps.push('a list of what is in the parcel');
+  return declarationGapsSaid(input).map(sayEnglish);
+}
+
+/** 2026-11-29 — the same, as phrases: a refusal says them in the reader's language. */
+export function declarationGapsSaid(input: { items?: LineItem[]; declaredValue?: number }): Said[] {
+  const gaps: Said[] = [];
+  if (!input.items?.length) gaps.push(said('refuse.customs.gapContents'));
   if (!(typeof input.declaredValue === 'number' && Number.isFinite(input.declaredValue) && input.declaredValue > 0)) {
-    gaps.push('what the goods are worth');
+    gaps.push(said('refuse.customs.gapValue'));
   }
   return gaps;
 }
+
+/** What is crossing, as the caller named it: its words as a phrase where they are ours. */
+const CONTEXT_SAID: Record<string, Said> = { 'This parcel': said('refuse.customs.thisParcel'), 'This shipment': said('refuse.customs.thisShipment') };
+const contextSaid = (context: string): SayValue => CONTEXT_SAID[context] ?? context;
 
 /** "Ankara shirt ×2, Kitenge scarf" — what a border officer reads, from what the store already typed. */
 export function contentsLine(items: LineItem[]): string {
@@ -57,9 +67,9 @@ export function declareFor(input: {
 }): CustomsDeclaration {
   const gaps = declarationGaps(input);
   if (gaps.length) {
-    throw new GlosError(
+    throw refused(
       'CUSTOMS_INCOMPLETE',
-      `${input.context} crosses a border, so it needs ${gaps.join(' and ')} before it can be sent`,
+      said('refuse.customs.crossesBorderNeeds', { what: contextSaid(input.context), gaps: andList(declarationGapsSaid(input)) }),
       { missing: gaps, crossings: input.crossings.map((c) => `${c.fromCountry}→${c.toCountry}`) },
     );
   }

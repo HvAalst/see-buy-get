@@ -3,6 +3,8 @@ import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { ApiKey, ApiKeyKind, ApiKeyMode, ApiKeyView } from './pudo.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * Merchant API keys — who is asking, on a surface where anybody may ask.
@@ -92,7 +94,7 @@ export class ApiKeyService {
   /** Stop a key working. Kept rather than deleted, so "what was that key doing" stays answerable. */
   revoke(vendorId: string, keyId: string): ApiKeyView {
     const key = this.keys.get(keyId);
-    if (!key || key.vendorId !== vendorId) throw new GlosError('NOT_FOUND', `No such key: ${keyId}`);
+    if (!key || key.vendorId !== vendorId) throw refused('NOT_FOUND', said('refuse.apiKey.noSuchKey', { keyId }));
     if (!key.revokedAt) {
       key.revokedAt = new Date().toISOString();
       this.keys.set(keyId, key);
@@ -109,8 +111,8 @@ export class ApiKeyService {
     const raw = presented?.trim();
     if (!raw) return ANONYMOUS;
     const key = this.find(raw);
-    if (!key) throw new GlosError('AUTH_CODE_INVALID', 'That API key is not one of ours, or it has been revoked');
-    if (key.revokedAt) throw new GlosError('AUTH_CODE_INVALID', 'That API key has been revoked — issue a new one');
+    if (!key) throw refused('AUTH_CODE_INVALID', said('refuse.apiKey.thatApiKeyIsNot'));
+    if (key.revokedAt) throw refused('AUTH_CODE_INVALID', said('refuse.apiKey.thatApiKeyHasBeen'));
     // Cheap and useful: the one signal that tells a merchant which of their keys is the stale one, and an
     // operator that a key they thought was dormant is being used.
     key.lastUsedAt = new Date().toISOString();

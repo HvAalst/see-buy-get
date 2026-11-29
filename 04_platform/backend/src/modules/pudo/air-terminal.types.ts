@@ -3,6 +3,7 @@ import { IsBoolean, IsOptional, IsString, Matches, MaxLength } from 'class-valid
 import { airlineOfPrefix, awbDigits, awbProblem, formatAwb } from '../../foundation/carriage-law/air';
 import { GlosError } from '../../foundation/http/glos-error';
 import { said, sayEnglish, type Said } from './notice-words/say';
+import { refused } from './notice-words/refuse';
 
 /**
  * 2026-11-01 — A TRUCK RUN AS A FLIGHT (a road feeder service): an airline's cargo moved by road under its air waybill and
@@ -26,13 +27,13 @@ export class TruckFlightDto {
 /** The truck flight as given, checked: the waybill's number and its check digit, the flight, and whose airline it is. */
 export function truckFlightOf(input: { awb?: string; flight?: string; airline?: string }): FreightTruckFlight {
   const problem = awbProblem(input.awb ?? '');
-  if (problem === 'format') throw new GlosError('VALIDATION_FAILED', 'An air waybill number is eleven digits: the airline’s three, and eight more — like 706-12345675', { field: 'truckFlight.awb' });
-  if (problem === 'check_digit') throw new GlosError('VALIDATION_FAILED', 'That air waybill number’s last digit does not check: look at the number again', { field: 'truckFlight.awb' });
+  if (problem === 'format') throw refused('VALIDATION_FAILED', said('refuse.airTerminal.anAirWaybillNumberIs'), { field: 'truckFlight.awb' });
+  if (problem === 'check_digit') throw refused('VALIDATION_FAILED', said('refuse.airTerminal.thatAirWaybillNumberS'), { field: 'truckFlight.awb' });
   const digits = awbDigits(input.awb ?? '');
   const airline = airlineOfPrefix(digits.slice(0, 3))?.name ?? input.airline?.trim();
-  if (!airline) throw new GlosError('FIELD_REQUIRED', `We do not hold the airline for prefix ${digits.slice(0, 3)}: say which airline it is`, { field: 'truckFlight.airline' });
+  if (!airline) throw refused('FIELD_REQUIRED', said('refuse.airTerminal.weDoNotHoldTheAirline', { prefix: digits.slice(0, 3) }), { field: 'truckFlight.airline' });
   const flight = (input.flight ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
-  if (!/^[A-Z0-9]{2} ?\d{1,4}[A-Z]?$/.test(flight)) throw new GlosError('VALIDATION_FAILED', 'A flight is the airline’s two-character code and its number, like KQ 9301', { field: 'truckFlight.flight' });
+  if (!/^[A-Z0-9]{2} ?\d{1,4}[A-Z]?$/.test(flight)) throw refused('VALIDATION_FAILED', said('refuse.airTerminal.aFlightIsTheAirline'), { field: 'truckFlight.flight' });
   return { awb: formatAwb(digits), flight, airline: airline.slice(0, 80) };
 }
 
@@ -106,11 +107,11 @@ export const SLOT_MAX_H = 12;
 export function slotOf(input: { from?: string; to?: string; reference?: string }, now: number, notAfter?: { at: string; what: string }): TerminalSlot {
   const from = Date.parse(input.from ?? '');
   const to = Date.parse(input.to ?? '');
-  if (!Number.isFinite(from) || !Number.isFinite(to)) throw new GlosError('FIELD_REQUIRED', 'Give the slot’s start and end, as the shed gave them', { field: 'slot' });
-  if (!(from < to)) throw new GlosError('VALIDATION_FAILED', 'The slot must end after it starts', { field: 'slot' });
-  if (to - from > SLOT_MAX_H * 3_600_000) throw new GlosError('VALIDATION_FAILED', `A slot is a window of hours, ${SLOT_MAX_H} at most — give the one the shed gave the truck`, { field: 'slot' });
-  if (to <= now) throw new GlosError('VALIDATION_FAILED', 'That slot is over already: give the one the truck has now', { field: 'slot' });
-  if (notAfter && to > Date.parse(notAfter.at)) throw new GlosError('VALIDATION_FAILED', `The slot ends after ${notAfter.what}: in it the truck cannot make the flight. Ask for an earlier slot`, { field: 'slot' });
+  if (!Number.isFinite(from) || !Number.isFinite(to)) throw refused('FIELD_REQUIRED', said('refuse.airTerminal.giveTheSlotSStart'), { field: 'slot' });
+  if (!(from < to)) throw refused('VALIDATION_FAILED', said('refuse.airTerminal.theSlotMustEndAfter'), { field: 'slot' });
+  if (to - from > SLOT_MAX_H * 3_600_000) throw refused('VALIDATION_FAILED', said('refuse.airTerminal.aSlotIsAWindow', { SLOT_MAX_H }), { field: 'slot' });
+  if (to <= now) throw refused('VALIDATION_FAILED', said('refuse.airTerminal.thatSlotIsOverAlready'), { field: 'slot' });
+  if (notAfter && to > Date.parse(notAfter.at)) throw refused('VALIDATION_FAILED', said('refuse.airTerminal.theSlotEndsAfterIn', { what: notAfter.what }), { field: 'slot' });
   const reference = input.reference?.trim();
   return { from: new Date(from).toISOString(), to: new Date(to).toISOString(), ...(reference ? { reference: reference.slice(0, 40) } : {}) };
 }

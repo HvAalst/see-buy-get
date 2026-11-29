@@ -3,6 +3,8 @@ import { randomBytes } from 'crypto';
 import { GlosError } from '../http/glos-error';
 import { PersistentMap } from '../store/persistent-map';
 import { catalogueEntry } from '../countries/catalogue';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { said } from '../../modules/pudo/notice-words/say';
 
 /**
  * WHO IS WAITING FOR A COUNTRY THE NETWORK HAS NOT REACHED.
@@ -83,18 +85,18 @@ export class InterestService {
   add(input: { country: string; kind: string; email: string; message: string }, alreadyOpen: boolean): InterestNote {
     const country = String(input.country || '').trim().toUpperCase();
     const entry = catalogueEntry(country);
-    if (!entry) throw new GlosError('INVALID_INPUT', `No such country: ${input.country}`);
-    if (alreadyOpen) throw new GlosError('ALREADY_OPEN', `The network already reaches ${entry.name} — you can register there now`);
+    if (!entry) throw refused('INVALID_INPUT', said('refuse.interest.noSuchCountry', { country: input.country }));
+    if (alreadyOpen) throw refused('ALREADY_OPEN', said('refuse.interest.theNetworkAlreadyReachesYou', { name: entry.name }));
 
     const kind = String(input.kind || '').trim() as InterestKind;
-    if (!INTEREST_KINDS.includes(kind)) throw new GlosError('INVALID_INPUT', 'Say what you would be: a carrier, a shop, a hub or a store');
+    if (!INTEREST_KINDS.includes(kind)) throw refused('INVALID_INPUT', said('refuse.interest.sayWhatYouWouldBe'));
 
     const email = String(input.email || '').trim().toLowerCase();
-    if (!email.includes('@') || email.length < 5) throw new GlosError('EMAIL_INVALID', 'A valid email is required — it is the only way we can tell you when this changes');
+    if (!email.includes('@') || email.length < 5) throw refused('EMAIL_INVALID', said('refuse.interest.aValidEmailIsRequired'));
 
     const message = String(input.message || '').trim();
-    if (!message) throw new GlosError('FIELD_REQUIRED', 'Tell us what you would do here — it is what the decision is made on');
-    if (message.length > MAX_INTEREST_MESSAGE) throw new GlosError('INVALID_INPUT', `Keep it under ${MAX_INTEREST_MESSAGE} characters`);
+    if (!message) throw refused('FIELD_REQUIRED', said('refuse.interest.tellUsWhatYouWould'));
+    if (message.length > MAX_INTEREST_MESSAGE) throw refused('INVALID_INPUT', said('refuse.interest.keepItUnderCharacters', { MAX_INTEREST_MESSAGE }));
 
     const mine = this.list().filter((n) => n.email === email);
     // Asking twice about one country is not more interest, and it would double that country's count —
@@ -102,7 +104,7 @@ export class InterestService {
     // somebody rewriting their reason is doing the useful thing, not the wrong one.
     const existing = mine.find((n) => n.country === country);
     if (!existing && mine.length >= MAX_NOTES_PER_EMAIL) {
-      throw new GlosError('RATE_LIMITED', 'That is a lot of countries from one address. Write to us instead.');
+      throw refused('RATE_LIMITED', said('refuse.interest.thatIsALotOf'));
     }
 
     const note: InterestNote = {

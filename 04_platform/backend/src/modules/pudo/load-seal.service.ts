@@ -27,6 +27,8 @@ import { MediaService } from './media.service';
 import { ShipperCodesService } from './shipper-codes.service';
 import { whenSeen } from './observed-at';
 import type { GeoPoint } from './pudo.types';
+import { refused } from './notice-words/refuse';
+import { said, type Said } from './notice-words/say';
 
 /** Before the goods are taken over: the seals are still the shipper's to write. */
 const BEFORE_PICKUP: ReadonlyArray<Freight['status']> = ['scheduled', 'available', 'ordered', 'claimed'];
@@ -109,26 +111,26 @@ export class LoadSealService {
    * Round 33 — `keep` false (a business's TEST key): every check runs, and nothing is kept — no seal, no photo adopted.
    */
   write(f: Freight, writer: { did: string; name: string }, input: { number: string; sealClass: SealClass; maker?: string; appliedBy: SealAppliedBy; photos: Partial<Record<SealPhoto, string>> }, now: number = Date.now(), keep = true): LoadSeal {
-    if (!this.editable(f)) throw new GlosError('INVALID_STATE', 'The goods are taken over: a seal is written on the load before pickup');
+    if (!this.editable(f)) throw refused('INVALID_STATE', said('refuse.loadSeal.theGoodsAreTakenOver'));
     const number = sealNumber(input.number);
-    if (!number) throw new GlosError('FIELD_REQUIRED', 'Write the seal’s number as it is printed on it', { field: 'number' });
-    if (!SEAL_CLASSES.includes(input.sealClass)) throw new GlosError('FIELD_REQUIRED', 'Say the seal’s class as it is marked: I, S or H (ISO 17712)', { field: 'sealClass' });
-    if (!SEAL_APPLIED_BY.includes(input.appliedBy)) throw new GlosError('FIELD_REQUIRED', 'Say who closed it: your own seal, or customs', { field: 'appliedBy' });
+    if (!number) throw refused('FIELD_REQUIRED', said('refuse.loadSeal.writeTheSealSNumber'), { field: 'number' });
+    if (!SEAL_CLASSES.includes(input.sealClass)) throw refused('FIELD_REQUIRED', said('refuse.loadSeal.sayTheSealSClass'), { field: 'sealClass' });
+    if (!SEAL_APPLIED_BY.includes(input.appliedBy)) throw refused('FIELD_REQUIRED', said('refuse.loadSeal.sayWhoClosedItYour'), { field: 'appliedBy' });
     const on = this.on(f.freightId);
-    if (on.length >= MAX_SEALS) throw new GlosError('VALIDATION_FAILED', `A load carries up to ${MAX_SEALS} seals here`);
-    if (on.some((s) => s.key === keyOf(number))) throw new GlosError('VALIDATION_FAILED', `Seal ${number} is on this load already`, { field: 'number' });
+    if (on.length >= MAX_SEALS) throw refused('VALIDATION_FAILED', said('refuse.loadSeal.aLoadCarriesUpTo', { MAX_SEALS }));
+    if (on.some((s) => s.key === keyOf(number))) throw refused('VALIDATION_FAILED', said('refuse.loadSeal.sealIsOnThisLoad', { number }), { field: 'number' });
     for (const photo of SEAL_PHOTOS) {
       const ref = input.photos?.[photo];
-      if (!ref) throw new GlosError('FIELD_REQUIRED', PHOTO_WORDS[photo], { field: `photos.${photo}` });
+      if (!ref) throw refused('FIELD_REQUIRED', PHOTO_WORDS[photo], { field: `photos.${photo}` });
       this.mustBeOwn(ref, writer.did, PHOTO_WORDS[photo]);
     }
     // Round 33 — each photograph is of this seal and nothing else. They are kept with the LOAD, so the media's own link
     // cannot tell one seal's close-up from another's: asked here, before anything is written.
     const refs = SEAL_PHOTOS.map((photo) => input.photos[photo]!);
-    if (new Set(refs).size !== refs.length) throw new GlosError('FIELD_REQUIRED', 'Three photographs, each its own: one picture cannot stand for two of them', { field: 'photos' });
+    if (new Set(refs).size !== refs.length) throw refused('FIELD_REQUIRED', said('refuse.loadSeal.threePhotographsEachItsOwn'), { field: 'photos' });
     const named = new Set(this.of(f.freightId).flatMap((s) => Object.values(s.photos)));
     for (const photo of SEAL_PHOTOS) {
-      if (named.has(input.photos[photo]!)) throw new GlosError('FIELD_REQUIRED', `${PHOTO_WORDS[photo]}: that photograph is another seal’s`, { field: `photos.${photo}` });
+      if (named.has(input.photos[photo]!)) throw refused('FIELD_REQUIRED', said('refuse.loadSeal.thatPhotographIsAnotherSeal', { photo: PHOTO_WORDS[photo] }), { field: `photos.${photo}` });
     }
     if (keep) for (const photo of SEAL_PHOTOS) this.media.adopt(input.photos[photo], writer.did, { type: 'freight', id: f.freightId }, 'seal');
     const maker = input.maker?.trim().slice(0, 60);
@@ -160,9 +162,9 @@ export class LoadSealService {
 
   /** The shipper takes a seal off its load again, before pickup: written wrong, or not used after all. */
   remove(f: Freight, sealId: string, keep = true): void {
-    if (!this.editable(f)) throw new GlosError('INVALID_STATE', 'The goods are taken over: the seals they left with stay on the record');
+    if (!this.editable(f)) throw refused('INVALID_STATE', said('refuse.loadSeal.theGoodsAreTakenOver2'));
     const seal = this.seals.get(sealId);
-    if (!seal || seal.freightId !== f.freightId) throw new GlosError('NOT_FOUND', 'No such seal on this load');
+    if (!seal || seal.freightId !== f.freightId) throw refused('NOT_FOUND', said('refuse.loadSeal.noSuchSealOnThis'));
     if (keep) this.seals.delete(sealId); // round 33 — a test key's removal is checked, and the seal stays
   }
 
@@ -180,9 +182,9 @@ export class LoadSealService {
     for (const seal of on) {
       const no = all.indexOf(seal) + 1;
       const entry = read?.find((r) => r.sealId === seal.sealId);
-      if (!entry || !sealNumber(entry.number)) throw new GlosError('SEAL_CHECK_INCOMPLETE', `Read seal ${no} off the door and photograph it before pickup`, { field: 'seals' });
+      if (!entry || !sealNumber(entry.number)) throw refused('SEAL_CHECK_INCOMPLETE', said('refuse.loadSeal.readSealOffTheDoor', { no }), { field: 'seals' });
       if (keyOf(sealNumber(entry.number)!) !== seal.key) {
-        throw new GlosError('SEAL_MISMATCH', `Seal ${no}: the number on the door is not the one the shipper wrote. Read it again — if it is not the same, the load does not leave: show the shipper.`, { field: 'seals', sealNo: no });
+        throw refused('SEAL_MISMATCH', said('refuse.loadSeal.sealTheNumberOnThe', { no }), { field: 'seals', sealNo: no });
       }
       this.mustBeOwn(entry.photoRef, driverDid, `Photograph seal ${no} close up, its number readable`);
     }
@@ -202,10 +204,10 @@ export class LoadSealService {
   notAsWritten(f: Freight, sealId: string | undefined, raw: string | undefined): { sealId: string; no: number; numberRead: string } {
     const all = this.of(f.freightId);
     const seal = this.on(f.freightId).find((s) => s.sealId === sealId);
-    if (!seal) throw new GlosError('FIELD_REQUIRED', 'Say which seal is not the one written', { field: 'sealId' });
+    if (!seal) throw refused('FIELD_REQUIRED', said('refuse.loadSeal.sayWhichSealIsNot'), { field: 'sealId' });
     const read = sealNumber(raw);
-    if (!read) throw new GlosError('FIELD_REQUIRED', 'Write the number on the door as you read it', { field: 'numberRead' });
-    if (keyOf(read) === seal.key) throw new GlosError('VALIDATION_FAILED', 'That is the number written: this seal is as written', { field: 'numberRead' });
+    if (!read) throw refused('FIELD_REQUIRED', said('refuse.loadSeal.writeTheNumberOnThe'), { field: 'numberRead' });
+    if (keyOf(read) === seal.key) throw refused('VALIDATION_FAILED', said('refuse.loadSeal.thatIsTheNumberWritten'), { field: 'numberRead' });
     return { sealId: seal.sealId, no: all.indexOf(seal) + 1, numberRead: read };
   }
 
@@ -223,15 +225,15 @@ export class LoadSealService {
     const on = this.on(f.freightId);
     if (!on.length) return undefined;
     const replaced = answer?.replaced ?? [];
-    if (!answer || (!answer.asTheyWere && !replaced.length)) throw new GlosError('FIELD_REQUIRED', 'Say whether the seals are as they were, or which customs opened and sealed again', { field: 'seals' });
-    if (answer.asTheyWere && replaced.length) throw new GlosError('VALIDATION_FAILED', 'The seals are either as they were, or some were replaced — not both', { field: 'seals' });
+    if (!answer || (!answer.asTheyWere && !replaced.length)) throw refused('FIELD_REQUIRED', said('refuse.loadSeal.sayWhetherTheSealsAre'), { field: 'seals' });
+    if (answer.asTheyWere && replaced.length) throw refused('VALIDATION_FAILED', said('refuse.loadSeal.theSealsAreEitherAs'), { field: 'seals' });
     const keys = new Set(on.map((s) => s.key));
     for (const r of replaced) {
       const seal = on.find((s) => s.sealId === r.sealId);
-      if (!seal) throw new GlosError('NOT_FOUND', 'That seal is not on this load', { field: 'seals' });
+      if (!seal) throw refused('NOT_FOUND', said('refuse.loadSeal.thatSealIsNotOn'), { field: 'seals' });
       const newNumber = sealNumber(r.newNumber);
-      if (!newNumber) throw new GlosError('FIELD_REQUIRED', 'Write the new seal’s number as it is printed on it', { field: 'seals' });
-      if (keys.has(keyOf(newNumber))) throw new GlosError('VALIDATION_FAILED', `Seal ${newNumber} is on this load already`, { field: 'seals' });
+      if (!newNumber) throw refused('FIELD_REQUIRED', said('refuse.loadSeal.writeTheNewSealS'), { field: 'seals' });
+      if (keys.has(keyOf(newNumber))) throw refused('VALIDATION_FAILED', said('refuse.loadSeal.sealIsOnThisLoad2', { newNumber }), { field: 'seals' });
       keys.add(keyOf(newNumber));
       this.mustBeOwn(r.photoRef, driverDid, 'Photograph the new seal close up, its number readable');
     }
@@ -277,14 +279,14 @@ export class LoadSealService {
    * while it is on the road, with at least one photograph of it and of any official paper; dated when it was seen.
    */
   reportBroken(f: Freight, driverDid: string, sealId: string, input: { cause: SealBreakCause; note?: string; photoRefs: string[]; paperRef?: string; location?: GeoPoint; observedAt?: string }, now: number = Date.now()): LoadSeal {
-    if (f.claimedBy !== driverDid) throw new GlosError('FORBIDDEN', 'This freight was claimed by another driver');
-    if (f.status !== 'in_transit') throw new GlosError('INVALID_STATE', `Freight is ${f.status}: a broken seal is reported while the load is on the road`);
+    if (f.claimedBy !== driverDid) throw refused('FORBIDDEN', said('refuse.loadSeal.thisFreightWasClaimedBy'));
+    if (f.status !== 'in_transit') throw refused('INVALID_STATE', said('refuse.loadSeal.freightIsABrokenSeal', { status: f.status }));
     const seal = this.seals.get(sealId);
-    if (!seal || seal.freightId !== f.freightId) throw new GlosError('NOT_FOUND', 'No such seal on this load');
-    if (seal.state !== 'on') throw new GlosError('INVALID_STATE', seal.state === 'broken' ? 'This seal is reported broken already' : 'This seal was replaced: report the one on the door now');
-    if (!SEAL_BREAK_CAUSES.includes(input.cause)) throw new GlosError('FIELD_REQUIRED', 'Say what broke it: the police, customs, a repair, or found broken', { field: 'cause' });
+    if (!seal || seal.freightId !== f.freightId) throw refused('NOT_FOUND', said('refuse.loadSeal.noSuchSealOnThis'));
+    if (seal.state !== 'on') throw refused('INVALID_STATE', said(seal.state === 'broken' ? 'refuse.loadSeal.thisSealIsReportedBrokenAlready' : 'refuse.loadSeal.thisSealWasReplacedReportThe'));
+    if (!SEAL_BREAK_CAUSES.includes(input.cause)) throw refused('FIELD_REQUIRED', said('refuse.loadSeal.sayWhatBrokeItThe'), { field: 'cause' });
     const photos = [...new Set(input.photoRefs ?? [])].slice(0, MAX_BREAK_PHOTOS);
-    if (!photos.length) throw new GlosError('FIELD_REQUIRED', 'Photograph the broken seal', { field: 'photoRefs' });
+    if (!photos.length) throw refused('FIELD_REQUIRED', said('refuse.loadSeal.photographTheBrokenSeal'), { field: 'photoRefs' });
     for (const ref of photos) this.mustBeOwn(ref, driverDid, 'Photograph the broken seal');
     if (input.paperRef) this.mustBeOwn(input.paperRef, driverDid, 'Photograph the official paper');
     const location = input.location && Number.isFinite(input.location.lat) && Number.isFinite(input.location.lng) && Math.abs(input.location.lat) <= 90 && Math.abs(input.location.lng) <= 180 ? { lat: input.location.lat, lng: input.location.lng } : undefined;
@@ -306,7 +308,7 @@ export class LoadSealService {
   checkAtDelivery(f: Freight, driverDid: string, answer: SealsAtDelivery | undefined): ((at: string) => void) | undefined {
     const all = this.of(f.freightId);
     if (!all.length) return undefined;
-    if (!answer || !SEALS_AT_DELIVERY.includes(answer)) throw new GlosError('FIELD_REQUIRED', 'Look at the seals with the receiver: are they as the note says?', { field: 'sealsAtDelivery' });
+    if (!answer || !SEALS_AT_DELIVERY.includes(answer)) throw refused('FIELD_REQUIRED', said('refuse.loadSeal.lookAtTheSealsWith'), { field: 'sealsAtDelivery' });
     return (at) => {
       for (const seal of this.of(f.freightId).filter((s) => s.state !== 'replaced')) {
         this.put({ ...seal, readings: [...seal.readings, { at, stage: 'delivery', result: answer, by: driverDid }] });
@@ -344,16 +346,16 @@ export class LoadSealService {
     ]);
   }
 
-  private mustBeOwn(ref: string | undefined, ownerDid: string, words: string): void {
+  private mustBeOwn(ref: string | undefined, ownerDid: string, words: string | Said): void {
     const m = ref ? this.media.get(ref) : undefined;
-    if (!m || m.status !== 'active' || m.ownerDid !== ownerDid) throw new GlosError('FIELD_REQUIRED', `${words}: that photograph is not one of yours`, { field: 'photos' });
+    if (!m || m.status !== 'active' || m.ownerDid !== ownerDid) throw refused('FIELD_REQUIRED', said('refuse.loadSeal.thatPhotographIsNotOne', { words }), { field: 'photos' });
   }
 }
 
-const PHOTO_WORDS: Record<SealPhoto, string> = {
-  loadedOpen: 'Photograph the load open, blocked and braced',
-  closedWithSeal: 'Photograph the doors closed, the vehicle’s or container’s number and the seal both in view',
-  sealCloseUp: 'Photograph the seal close up, its whole number readable',
+const PHOTO_WORDS: Record<SealPhoto, Said> = {
+  loadedOpen: said('refuse.loadSeal.photo.loadedOpen'),
+  closedWithSeal: said('refuse.loadSeal.photo.closedWithSeal'),
+  sealCloseUp: said('refuse.loadSeal.photo.sealCloseUp'),
 };
 
 const BREAK_WORDS: Record<SealBreakCause, string> = {

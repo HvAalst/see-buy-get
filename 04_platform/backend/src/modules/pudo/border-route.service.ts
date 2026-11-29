@@ -12,7 +12,7 @@ import { MdpService } from './mdp.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { ZoneMapService } from './zone-map.service';
 import { refused } from './notice-words/refuse';
-import { countryName, said } from './notice-words/say';
+import { countryName, listOf, said, type Said } from './notice-words/say';
 import {
   type BookedRoute,
   type RoadBookedRoute,
@@ -72,19 +72,19 @@ interface Arrival {
 }
 
 /** What the console says when a condition is missing — the refusal names each one. */
-const MISSING: Record<BorderCondition, (from: string, to: string) => string> = {
-  'open-from': (f) => `${f} is not open to everyone yet`,
-  'open-to': (_f, t) => `${t} is not open to everyone yet`,
-  'sells-from': (f) => `no company of ours sells in ${f}, so the first legs cannot be priced or paid`,
-  'sells-to': (_f, t) => `no company of ours stands in ${t} for the last leg and the clearance fee`,
-  departure: (f) => `no departure airport and hub in ${f} are named for this route`,
-  carrier: () => 'no carrier from the directory is named for this route',
-  price: () => 'the route’s prices for a small, a medium and a large parcel are not set',
-  clearer: (_f, t) => `nobody clears in ${t} yet: name a clearing agent who has accepted, or our company with its customs registration`,
-  fee: (_f, t) => `the clearance fee in ${t} is not set`,
-  airport: (_f, t) => `the route’s arrival airport in ${t} is not named, or not open with its licensed customs warehouse`,
-  fleet: () => 'no fleet is named to run this route, or the one named no longer works',
-  hub: (_f, t) => `no central hub in ${t} is named for this route, or the one named is no longer approved`,
+const MISSING: Record<BorderCondition, (from: string, to: string) => Said> = {
+  'open-from': (f) => said('refuse.borderRoute.missing.openFrom', { country: countryName(f, f) }),
+  'open-to': (_f, t) => said('refuse.borderRoute.missing.openFrom', { country: countryName(t, t) }),
+  'sells-from': (f) => said('refuse.borderRoute.missing.sellsFrom', { country: countryName(f, f) }),
+  'sells-to': (_f, t) => said('refuse.borderRoute.missing.sellsTo', { country: countryName(t, t) }),
+  departure: (f) => said('refuse.borderRoute.missing.departure', { country: countryName(f, f) }),
+  carrier: () => said('refuse.borderRoute.missing.carrier'),
+  price: () => said('refuse.borderRoute.missing.price'),
+  clearer: (_f, t) => said('refuse.borderRoute.missing.clearer', { country: countryName(t, t) }),
+  fee: (_f, t) => said('refuse.borderRoute.missing.fee', { country: countryName(t, t) }),
+  airport: (_f, t) => said('refuse.borderRoute.missing.airport', { country: countryName(t, t) }),
+  fleet: () => said('refuse.borderRoute.missing.fleet'),
+  hub: (_f, t) => said('refuse.borderRoute.missing.hub', { country: countryName(t, t) }),
 };
 
 const SHOWN_CHANGES = 40;
@@ -607,7 +607,7 @@ export class BorderRouteService {
 
   private refuseMissing(from: string, to: string, now: number): void {
     const missing = this.missing(from, to, now);
-    if (missing.length) throw refused('INVALID_STATE', said('refuse.borderRoute.cannotBeSwitchedOn', { from, to, missing: missing.map((c) => MISSING[c](from, to)).join('; ') }), { missing });
+    if (missing.length) throw refused('INVALID_STATE', said('refuse.borderRoute.cannotBeSwitchedOn', { from: countryName(from, from), to: countryName(to, to), missing: listOf(missing.map((c) => MISSING[c](from, to)), '; ') }), { missing });
   }
 
   private licensed(w: BorderWarehouse | undefined, now: number): boolean {

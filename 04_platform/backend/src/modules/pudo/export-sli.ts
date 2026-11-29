@@ -1,6 +1,7 @@
 import { createHash } from 'crypto';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { cleanHsCode, hsDisplay } from './commercial-invoice.service';
+import { said, sayEnglish, type Said } from './notice-words/say';
 import { MAX_SLI_LINES, type BlRelease, type SliDraft, type SliDraftDto, type SliParty, type SliPartyDto, type SliVersion } from './export-sli.types';
 
 /**
@@ -88,23 +89,28 @@ export function cleanDraft(input: SliDraftDto, by: string, now: number): SliDraf
 
 /** What signing still needs, in words — the forwarder cannot draft a bill of lading without any of it. */
 export function sliGaps(d: SliDraft | undefined, ctx: { hazardous: boolean; containerNo?: string; air?: boolean }): string[] {
-  if (!d) return ['Fill in the form'];
-  const out: string[] = [];
+  return sliGapsSaid(d, ctx).map(sayEnglish);
+}
+
+/** The same, each as a phrase: said in the language the app asks in (sliGaps is its English). */
+export function sliGapsSaid(d: SliDraft | undefined, ctx: { hazardous: boolean; containerNo?: string; air?: boolean }): Said[] {
+  if (!d) return [said('refuse.exportSli.fillInTheForm')];
+  const out: Said[] = [];
   // By air (2026-10-29): an air waybill is not negotiable — never made out to order — and carries no box and no bill.
-  if (ctx.air && d.consigneeKind !== 'named') out.push('A named consignee: an air waybill is not negotiable, so it is never made out to order');
-  if (d.consigneeKind === 'named' && !(d.consignee?.name && d.consignee.address)) out.push('The consignee’s name and address');
-  if (d.consigneeKind === 'to_order_of_bank' && !d.orderOfBank) out.push('The bank the bill is made out to the order of');
-  if (d.consigneeKind !== 'named' && !d.notifySameAsConsignee && !(d.notify?.name && d.notify.address)) out.push('Who is notified on arrival — a bill made out to order names nobody else');
-  if (d.consigneeKind === 'named' && !d.notifySameAsConsignee && !(d.notify?.name && d.notify.address)) out.push('Who is notified on arrival (or “the same as the consignee”)');
-  if (!d.dischargePort) out.push(ctx.air ? 'The airport of destination' : 'The port of discharge');
-  if (!d.freight) out.push('Freight prepaid or collect');
-  if (!ctx.air && !d.blRelease) out.push('How the bill of lading is released');
-  if (!d.lines.length) out.push('The goods: at least one line');
+  if (ctx.air && d.consigneeKind !== 'named') out.push(said('refuse.exportSli.aNamedConsigneeAirWaybill'));
+  if (d.consigneeKind === 'named' && !(d.consignee?.name && d.consignee.address)) out.push(said('refuse.exportSli.consigneeNameAndAddress'));
+  if (d.consigneeKind === 'to_order_of_bank' && !d.orderOfBank) out.push(said('refuse.exportSli.bankOrderOf'));
+  if (d.consigneeKind !== 'named' && !d.notifySameAsConsignee && !(d.notify?.name && d.notify.address)) out.push(said('refuse.exportSli.notifiedOnArrivalOrder'));
+  if (d.consigneeKind === 'named' && !d.notifySameAsConsignee && !(d.notify?.name && d.notify.address)) out.push(said('refuse.exportSli.notifiedOnArrivalOrSame'));
+  if (!d.dischargePort) out.push(said(ctx.air ? 'refuse.exportSli.airportOfDestination' : 'refuse.exportSli.portOfDischarge'));
+  if (!d.freight) out.push(said('refuse.exportSli.freightPrepaidOrCollect'));
+  if (!ctx.air && !d.blRelease) out.push(said('refuse.exportSli.howBillIsReleased'));
+  if (!d.lines.length) out.push(said('refuse.exportSli.goodsAtLeastOneLine'));
   d.lines.forEach((l, i) => {
-    if (!(l.packages > 0 && l.packageKind && l.description && l.grossKg > 0)) out.push(`Goods line ${i + 1}: packages, their kind, the description and the gross weight`);
+    if (!(l.packages > 0 && l.packageKind && l.description && l.grossKg > 0)) out.push(said('refuse.exportSli.goodsLine', { n: i + 1 }));
   });
-  if (ctx.hazardous && !(d.dangerous && /^UN\d{4}$/.test(d.dangerous.unNumber) && d.dangerous.hazardClass)) out.push('The dangerous goods’ UN number and class');
-  if (!ctx.air && !ctx.containerNo) out.push('The box’s number, on the export');
+  if (ctx.hazardous && !(d.dangerous && /^UN\d{4}$/.test(d.dangerous.unNumber) && d.dangerous.hazardClass)) out.push(said('refuse.exportSli.dangerousGoodsUnAndClass'));
+  if (!ctx.air && !ctx.containerNo) out.push(said('refuse.exportSli.boxNumberOnExport'));
   return out;
 }
 

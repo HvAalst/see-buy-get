@@ -8,6 +8,8 @@ import { MediaService } from './media.service';
 import { ArchiveQuery, NoteArchiveService } from './note-archive.service';
 import { NoteVersion, STAGE_WORDS } from './note-archive.types';
 import { retentionWords } from './retention';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * THE EXPORT — the document, its copies and its photographs, in one file that needs nothing from us.
@@ -68,7 +70,7 @@ export class NoteBundleService {
    */
   many(actor: IntrospectionResult | undefined, query: ArchiveQuery): { filename: string; bytes: Buffer } {
     const { items, total } = this.archive.register(actor, { ...query, limit: String(NoteBundleService.MAX_DOCUMENTS), offset: '0' });
-    if (!items.length) throw new GlosError('NOT_FOUND', 'No consignment notes match that — there is nothing to export');
+    if (!items.length) throw refused('NOT_FOUND', said('refuse.noteBundle.noConsignmentNotesMatchThat'));
 
     const entries: ZipEntry[] = [];
     for (const row of items) entries.push(...this.entriesFor(this.readAs(row.docId, actor), `${safe(row.number)}/`));

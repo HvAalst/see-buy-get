@@ -98,6 +98,10 @@ export const EN_REFUSALS_PEOPLE = {
   'refuse.driver.minimumRange': 'A minimum must be between 0 and {max}',
   'refuse.driver.helpersSay': 'Say how many helpers work with you: none, one or two',
   'refuse.driver.notFound': 'Driver not found: {did}',
+  'refuse.driver.offRoad.opens': 'SeeBuyGet opens in {country} soon: shifts start the day it opens',
+  'refuse.driver.offRoad.idHold': 'the national ID on your registration went to somebody else (reference {reference}) — put the number of your own ID card on record, in Settings, and you can drive again',
+  'refuse.driver.offRoad.betweenOwn': 'you are not in a fleet — you left {company} on {day}, and a fleet has to offer you a place first',
+  'refuse.driver.offRoad.betweenTook': 'you are not in a fleet — {company} took you off on {day}, and a fleet has to offer you a place first',
 
   // fleet.service.ts — shifts, vehicles, positions
   'refuse.fleet.passNeeded': 'A driver’s badge number on its own hands over nothing. Ask the driver to open “Show my badge” in their app, and scan that, or type the code under it.',

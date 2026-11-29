@@ -12,6 +12,7 @@ import { Roles } from '../../foundation/auth/scopes.decorator';
 import { GlosError } from '../../foundation/http/glos-error';
 import { COUNTER_ACTS, ShopStaffService } from './shop-staff.service';
 import { CounterAct, ShopInvitationView, ShopStaffSession, ShopStaffView } from './shop-staff.types';
+import { refused } from './notice-words/refuse';
 
 export class ShopStaffInviteDto {
   @ApiProperty({ description: 'The number they sign in with.' })
@@ -213,21 +214,21 @@ function refOf(req: Request, answer: unknown): string | undefined {
 
 /** The shop an OWNER's sign-in speaks for. SeeBuyGet's staff are refused by name; the shop's own never reach here (the guard, at-the-counter.ts). */
 function ownerShopOf(actor: IntrospectionResult | undefined): string {
-  if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A shop’s people are the shop’s own: staff of SeeBuyGet see none of them.');
-  if (actor?.role !== 'agent' || !actor.did) throw new GlosError('FORBIDDEN', 'Sign in as the shop');
+  if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.shopStaffDoor.aShopSPeopleAre'));
+  if (actor?.role !== 'agent' || !actor.did) throw refused('FORBIDDEN', said('refuse.shopStaffDoor.signInAsTheShop'));
   return actor.did;
 }
 
 /** The hub an OWNER's sign-in speaks for. SeeBuyGet's staff are refused by name; the hub's own people never reach here. */
 function ownerHubOf(actor: IntrospectionResult | undefined): string {
-  if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A hub’s people are the hub’s own: staff of SeeBuyGet see none of them.');
-  if (actor?.role !== 'mdp' || !actor.did) throw new GlosError('FORBIDDEN', 'Sign in as the hub');
+  if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.shopStaffDoor.aHubSPeopleAre'));
+  if (actor?.role !== 'mdp' || !actor.did) throw refused('FORBIDDEN', said('refuse.shopStaffDoor.signInAsTheHub'));
   return actor.did;
 }
 
 function personOf(actor: IntrospectionResult | undefined): string {
   const did = actor?.personDid ?? actor?.did;
-  if (!did) throw new GlosError('FORBIDDEN', 'Sign in first');
+  if (!did) throw refused('FORBIDDEN', said('refuse.shopStaffDoor.signInFirst'));
   return did;
 }
 
@@ -239,7 +240,7 @@ function personOf(actor: IntrospectionResult | undefined): string {
  */
 function byPin(actor: IntrospectionResult | undefined): string {
   if (actor?.openedBy === 'passkey') {
-    throw new GlosError('FORBIDDEN', 'At a counter, sign in with your PIN: this phone is the shop’s, and what you do here is kept under your name.');
+    throw refused('FORBIDDEN', said('refuse.shopStaffDoor.atACounterSignIn'));
   }
   return personOf(actor);
 }

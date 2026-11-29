@@ -950,6 +950,7 @@ export const words: Record<string, string> = {
   "account.close.ok": "Sawa",
   "account.settings.sub": "PIN, barua pepe ya kurejesha, nambari ya simu",
   "account.settings.subPassword": "Nenosiri, PIN, barua pepe ya kurejesha",
+  "account.settings.copyright": "© {year} SeeBuyGet. Haki zote zimehifadhiwa. Programu hizi haziruhusiwi kunakiliwa, kutenganishwa msimbo wake au kuchunguzwa ili kuunda upya muundo wake, isipokuwa kwa kadiri sheria inavyoruhusu.",
   "account.settings.lede": "Jinsi unavyoingia, na jinsi unavyorudi ndani kitu kikienda vibaya.",
   "account.settings.pinStays": "Kila simu nyingine iliyoingia kwa PIN ya zamani inatolewa. Hii inabaki imeingia.",
   "account.settings.email": "Barua pepe ya kurejesha",

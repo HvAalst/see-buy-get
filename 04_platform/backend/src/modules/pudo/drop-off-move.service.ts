@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { AgentService } from './agent.service';
 import { measuredFactor } from './pudo.config';
 import { ParcelService } from './parcel.service';
 import { Parcel } from './pudo.types';
 import { RoutingService, ShipmentQuote } from './routing.service';
 import { VendorService } from './vendor.service';
+import { refused } from './notice-words/refuse';
+import { number, said } from './notice-words/say';
 
 /**
  * 2026-11-06 — MOVING A BOOKING TO ANOTHER DROP-OFF SHOP (the owner: "moving needs a re-price, but it's not automated by us
@@ -58,7 +59,7 @@ export class DropOffMoveService {
   preview(parcelId: string, toAgentDid: string): MoveView {
     const parcel = this.parcels.get(parcelId);
     const to = this.agents.find(toAgentDid);
-    if (!to) throw new GlosError('NOT_FOUND', 'No such shop');
+    if (!to) throw refused('NOT_FOUND', said('refuse.dropOffMove.noSuchShop'));
     const base = this.frame(parcel, to.did, to.shopName);
     let quote: ShipmentQuote;
     try {
@@ -68,7 +69,7 @@ export class DropOffMoveService {
     }
     const now = this.parcels.moveCostOf(parcel, quote);
     const was = parcel.shipmentCost ?? 0;
-    const refused = this.parcels.moveRefusal(parcel, to.did, now);
+    const moveRefusal = this.parcels.moveRefusal(parcel, to.did, now);
     const balance = parcel.vendorId ? this.vendors.balanceOf(parcel.vendorId) : undefined;
     const paidStore = Boolean(parcel.vendorId && parcel.paidStatus === 'ParcelPaid');
     return {
@@ -78,8 +79,8 @@ export class DropOffMoveService {
       difference: Math.round((now - was) * 100) / 100,
       currency: quote.currency,
       ...(balance != null ? { balance, ...(paidStore ? { balanceAfter: Math.round((balance + was - now) * 100) / 100 } : {}) } : {}),
-      canMove: !refused,
-      ...(refused ? { why: refused.message } : {}),
+      canMove: !moveRefusal,
+      ...(moveRefusal ? { why: moveRefusal.message } : {}),
     };
   }
 
@@ -90,7 +91,7 @@ export class DropOffMoveService {
     const quote = this.quoteFor(parcel, toAgentDid);
     const price = this.parcels.moveCostOf(parcel, quote);
     if (!Number.isFinite(expectedTotal) || Math.abs(expectedTotal - price) > 0.001) {
-      throw new GlosError('PRICE_CHANGED', `The price from that shop is now ${price.toFixed(2)} — please look at it again before moving`, { newTotal: price });
+      throw refused('PRICE_CHANGED', said('refuse.dropOffMove.thePriceFromThatShop', { price: number(price.toFixed(2), price, 2) }), { newTotal: price });
     }
     const done = this.parcels.moveDropOff(parcelId, toAgentDid, quote, by);
     return {
@@ -107,7 +108,7 @@ export class DropOffMoveService {
 
   /** The parcel's own route from the new shop, priced on what it is — as it was priced when it was booked. */
   private quoteFor(parcel: Parcel, toAgentDid: string): ShipmentQuote {
-    if (!parcel.destAgentDid) throw new GlosError('INVALID_STATE', 'This parcel has no shop it is collected at');
+    if (!parcel.destAgentDid) throw refused('INVALID_STATE', said('refuse.dropOffMove.thisParcelHasNoShop'));
     const measured = parcel.dimensionsCm ? measuredFactor({ ...parcel.dimensionsCm, kg: parcel.weightKg }) : undefined;
     return this.routing.quoteShipment(toAgentDid, parcel.destAgentDid, parcel.size, measured, { kg: parcel.weightKg, fragile: parcel.fragile, dims: parcel.dimensionsCm, replan: true });
   }

@@ -5,7 +5,6 @@ import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { zip, ZipEntry } from '../../foundation/archive/zip';
-import { GlosError } from '../../foundation/http/glos-error';
 import { maskAddress, MailService } from '../../foundation/mail/mail.service';
 import { appUrl } from '../../foundation/mail/mail.templates';
 import { PersistentMap } from '../../foundation/store/persistent-map';
@@ -36,6 +35,8 @@ import { custodyAt, parcelCurrency, ParcelService } from './parcel.service';
 import { PersonService } from './person.service';
 import { CustodyKind, DisputeOrigin, Parcel, ParcelStatus } from './pudo.types';
 import { VendorService } from './vendor.service';
+import { refused } from './notice-words/refuse';
+import { said, type Said } from './notice-words/say';
 
 const DAY_MS = 86_400_000;
 /** Notes on one report: enough for what is found over the days after a parcel is opened, not a channel. */
@@ -195,7 +196,7 @@ export class DamageReportService implements OnModuleInit {
    */
   listForStore(vendorId: string, actor: IntrospectionResult | undefined, now: number = Date.now()): DamageReportRow[] {
     const store = attempt(() => this.vendors?.get(vendorId));
-    if (!store || !actor || (actor.role !== 'operator' && actor.did !== store.did)) throw new GlosError('NOT_FOUND', 'No such store');
+    if (!store || !actor || (actor.role !== 'operator' && actor.did !== store.did)) throw refused('NOT_FOUND', said('refuse.damageReport.noSuchStore'));
     return this.list(now, vendorId);
   }
 
@@ -243,18 +244,18 @@ export class DamageReportService implements OnModuleInit {
    */
   addNote(parcelId: string, actor: IntrospectionResult | undefined, input: { text: string; photoRefs?: string[] }, now: number = Date.now()): DamageReportNote {
     const reading = this.reading(parcelId, actor);
-    if (reading.as !== 'receiver') throw new GlosError('FORBIDDEN', 'A note is added by the receiver, who opened the parcel');
+    if (reading.as !== 'receiver') throw refused('FORBIDDEN', said('refuse.damageReport.aNoteIsAddedBy'));
     const parcel = this.parcels.get(parcelId);
-    if (!handedOver(parcel)) throw new GlosError('INVALID_STATE', 'A note is for what you find after the parcel was handed over to you');
+    if (!handedOver(parcel)) throw refused('INVALID_STATE', said('refuse.damageReport.aNoteIsForWhat'));
     const text = (input.text ?? '').trim();
-    if (!text) throw new GlosError('FIELD_REQUIRED', 'Say what you found', { field: 'text' });
+    if (!text) throw refused('FIELD_REQUIRED', said('refuse.damageReport.sayWhatYouFound'), { field: 'text' });
     const notes = reading.report.notes ?? [];
-    if (notes.length >= MAX_NOTES) throw new GlosError('INVALID_STATE', `This report has ${MAX_NOTES} notes, which is as many as one report takes`);
+    if (notes.length >= MAX_NOTES) throw refused('INVALID_STATE', said('refuse.damageReport.thisReportHasNotesWhich', { MAX_NOTES }));
     const refs = [...new Set(input.photoRefs ?? [])];
-    if (refs.length > MAX_NOTE_PHOTOS) throw new GlosError('INVALID_INPUT', `Up to ${MAX_NOTE_PHOTOS} photographs on one note`);
+    if (refs.length > MAX_NOTE_PHOTOS) throw refused('INVALID_INPUT', said('refuse.damageReport.upToPhotographsOnOne', { MAX_NOTE_PHOTOS }));
     // Their own photographs, and nobody else's: refused before anything is kept.
     for (const ref of refs) {
-      if (!this.media.adopt(ref, actor!.did!, { type: 'parcel', id: parcelId }, 'dispute')) throw new GlosError('PHOTO_REQUIRED', 'A photograph could not be attached — take it again');
+      if (!this.media.adopt(ref, actor!.did!, { type: 'parcel', id: parcelId }, 'dispute')) throw refused('PHOTO_REQUIRED', said('refuse.damageReport.aPhotographCouldNotBe'));
     }
     const unsigned = { noteId: `drn_${randomBytes(6).toString('hex')}`, at: new Date(now).toISOString(), by: 'receiver' as const, text: text.slice(0, 2000), photographs: refs.map((r) => this.photo('note', r)), statement: NOTE_STATEMENT };
     const note: DamageReportNote = { ...unsigned, sha256: createHash('sha256').update(canonicalJson(unsigned)).digest('hex') };
@@ -275,14 +276,14 @@ export class DamageReportService implements OnModuleInit {
    */
   makeLink(parcelId: string, actor: IntrospectionResult | undefined, now: number = Date.now()): { url: string; link: DamageReportLinkRow } {
     const reading = this.reading(parcelId, actor);
-    if (reading.as === 'staff') throw new GlosError('FORBIDDEN', 'A link is made by whoever the report is for. Staff read the report itself.');
-    if (reading.as === 'shop') throw new GlosError('FORBIDDEN', 'A link is made by whoever the report is for: the receiver, or the store whose order it is.');
+    if (reading.as === 'staff') throw refused('FORBIDDEN', said('refuse.damageReport.aLinkIsMadeBy'));
+    if (reading.as === 'shop') throw refused('FORBIDDEN', said('refuse.damageReport.aLinkIsMadeBy2'));
     return this.issueLink(parcelId, reading.forDid!, now);
   }
 
   /** The key, made and handed back ONCE — in the address and nowhere else, ever again. */
   private issueLink(parcelId: string, forDid: string, now: number): { url: string; link: DamageReportLinkRow } {
-    if (this.live(parcelId, forDid, now) >= LINK_MAX_LIVE) throw new GlosError('INVALID_STATE', `This report already has ${LINK_MAX_LIVE} links that work. Cancel one to make another.`, { field: 'parcelId' });
+    if (this.live(parcelId, forDid, now) >= LINK_MAX_LIVE) throw refused('INVALID_STATE', said('refuse.damageReport.thisReportAlreadyHasLinks', { LINK_MAX_LIVE }), { field: 'parcelId' });
     const token = randomBytes(32).toString('base64url');
     const link: DamageReportLink = {
       linkId: `drl_${randomBytes(8).toString('hex')}`,
@@ -311,7 +312,7 @@ export class DamageReportService implements OnModuleInit {
     const reading = this.reading(parcelId, actor);
     const link = [...this.links.values()].find((l) => l.linkId === linkId && l.parcelId === parcelId);
     // Somebody else's link is answered as one that does not exist: that it exists is theirs to know.
-    if (!link || (reading.as !== 'staff' && link.forDid !== reading.forDid)) throw new GlosError('NOT_FOUND', 'No such link on this report');
+    if (!link || (reading.as !== 'staff' && link.forDid !== reading.forDid)) throw refused('NOT_FOUND', said('refuse.damageReport.noSuchLinkOnThis'));
     const cancelled: DamageReportLink = link.cancelledAt ? link : { ...link, cancelledAt: new Date(now).toISOString() };
     this.links.set(link.tokenHash, cancelled);
     return this.row(cancelled, now);
@@ -341,9 +342,9 @@ export class DamageReportService implements OnModuleInit {
   fetch(token: string, now: number = Date.now()): { filename: string; bytes: Buffer } {
     const link = this.find(token);
     const state = this.stateOf(link, now);
-    if (state !== 'ready') throw new GlosError('INVALID_STATE', STOPPED[state], { field: 'token', state });
+    if (state !== 'ready') throw refused('INVALID_STATE', stoppedSaid(state), { field: 'token', state });
     const report = this.ensure(link.parcelId);
-    if (!report) throw new GlosError('NOT_FOUND', 'The report this link opened is no longer kept');
+    if (!report) throw refused('NOT_FOUND', said('refuse.damageReport.theReportThisLinkOpened'));
     const file = this.bundle(report);
     // Counted once the file exists: an opening that failed to build is not an opening.
     this.links.set(link.tokenHash, { ...link, opened: link.opened + 1, lastOpenedAt: new Date(now).toISOString() });
@@ -353,7 +354,7 @@ export class DamageReportService implements OnModuleInit {
   /* ------------------------------------------------------------------ who is reading -- */
 
   private reading(parcelId: string, actor: IntrospectionResult | undefined): { report: DamageReportView; as: ReadingAs; forDid?: string } {
-    const none = () => new GlosError('NOT_FOUND', 'No damage claim report on such a parcel');
+    const none = () => refused('NOT_FOUND', said('refuse.damageReport.noDamageClaimReportOn'));
     if (!actor) throw none();
     let parcel: Parcel;
     try {
@@ -588,7 +589,7 @@ export class DamageReportService implements OnModuleInit {
   /** A key that is not one of ours — or is nothing like one — is not found. There is nothing to tell it apart by. */
   private find(token: string): DamageReportLink {
     const link = typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(token) ? this.links.get(hashOf(token)) : undefined;
-    if (!link) throw new GlosError('NOT_FOUND', 'This is not a link we made');
+    if (!link) throw refused('NOT_FOUND', said('refuse.damageReport.thisIsNotALink'));
     return link;
   }
 
@@ -601,11 +602,11 @@ export class DamageReportService implements OnModuleInit {
   }
 }
 
-const STOPPED: Record<Exclude<ReportLinkState, 'ready'>, string> = {
-  cancelled: 'This link was cancelled',
-  expired: 'This link has stopped working: its time is up',
-  used_up: 'This link has been opened as often as one link can be',
-};
+function stoppedSaid(state: Exclude<ReportLinkState, 'ready'>): Said {
+  if (state === 'cancelled') return said('refuse.damageReport.linkCancelled');
+  if (state === 'expired') return said('refuse.damageReport.linkExpired');
+  return said('refuse.damageReport.linkUsedUp');
+}
 
 /** The report's own fingerprint: SHA-256 over what it says, keys sorted, so two builders of the same facts agree. */
 export function fingerprintOf(body: DamageReportBody): string {

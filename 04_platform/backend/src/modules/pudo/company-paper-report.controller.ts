@@ -17,6 +17,8 @@ import { MdpService } from './mdp.service';
 import { AnswerPaperReportDto, ContractCompanyView, ContractPaperView, DecidePaperReportDto, PaperCaseList, ReportContractPaperDto, ReportPaperDto } from './pudo.dto';
 import { staffOf } from './staff-of';
 import { VendorService } from './vendor.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 const same = (a: unknown, b: unknown) => String(a ?? '').trim().toUpperCase() === String(b ?? '').trim().toUpperCase();
 
@@ -107,13 +109,13 @@ export class CompanyPaperReportController {
   @Post('contract/company/papers/report')
   async reportContractPaper(@Body() dto: ReportContractPaperDto, @Actor() actor: IntrospectionResult) {
     const contract = this.contracted(actor);
-    if (!contract) throw new GlosError('NOT_FOUND', 'No company of ours contracts with you here');
+    if (!contract) throw refused('NOT_FOUND', said('refuse.companyPaperReportDoor.noCompanyOfOursContracts'));
     const { entity, reporter } = contract;
     const record = this.entities.recordOf(entity.entityId);
     const onRecord = dto.source === 'licence' ? record.licences.some((l) => same(l.number, dto.number)) : dto.source === 'insurance' ? record.insurance.some((p) => same(p.policyNumber, dto.number)) : false;
-    if (!onRecord) throw new GlosError('NOT_FOUND', `There is no such licence or policy on ${entity.name}’s record`);
+    if (!onRecord) throw refused('NOT_FOUND', said('refuse.companyPaperReportDoor.thereIsNoSuchLicence', { name: entity.name }));
     const behind = this.documents.currentOf(entity.entityId, dto.source === 'licence' ? 'licence' : 'insurance_policy', dto.number);
-    if (!behind) throw new GlosError('INVALID_STATE', `There is no paper on ${entity.name}’s record behind this one, so there is nothing a report could strike`);
+    if (!behind) throw refused('INVALID_STATE', said('refuse.companyPaperReportDoor.thereIsNoPaperOn', { name: entity.name }));
     const made = await this.reports.report({ entityId: entity.entityId, documentId: behind.documentId, category: dto.category, note: dto.note, evidenceDataUrl: dto.evidenceDataUrl, reporter });
     return { reportId: made.reportId, answerBy: made.answerBy };
   }
@@ -125,7 +127,7 @@ export class CompanyPaperReportController {
   @HttpCode(200)
   answer(@Param('caseId') caseId: string, @Body() dto: AnswerPaperReportDto, @Actor() actor: IntrospectionResult): PaperCaseView {
     // The company answers for itself. Staff answering in its place would be staff deciding both sides.
-    if (actor?.role !== 'entity_admin' || !this.entities.mayAdminister(actor.tenant, this.reports.entityOf(caseId))) throw new GlosError('NOT_FOUND', 'No such report');
+    if (actor?.role !== 'entity_admin' || !this.entities.mayAdminister(actor.tenant, this.reports.entityOf(caseId))) throw refused('NOT_FOUND', said('refuse.companyPaperReportDoor.noSuchReport'));
     return this.reports.answer({ caseId, note: dto.note, evidenceDataUrl: dto.evidenceDataUrl, by: actor.actorName });
   }
 
@@ -192,7 +194,7 @@ export class CompanyPaperReportController {
     if (actor?.role === 'entity_admin' && actor.actorName && this.entities.mayAdminister(actor.tenant, entityId)) {
       return { key: actor.revocationKey ?? `administrator:${actor.actorName}`, name: actor.actorName, role: actor.tenant === entityId ? 'an administrator of the company' : 'an administrator of the company above it' };
     }
-    throw new GlosError('NOT_FOUND', `No such company: ${entityId}`);
+    throw refused('NOT_FOUND', said('refuse.companyPaperReportDoor.noSuchCompany', { entityId }));
   }
 
   /**

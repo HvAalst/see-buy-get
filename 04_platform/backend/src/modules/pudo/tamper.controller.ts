@@ -10,9 +10,11 @@ import { MdpService } from './mdp.service';
 import { staffOf } from './staff-of';
 import { TamperService } from './tamper.service';
 import { ReleaseHoldDto, ReportBagTamperDto, ReportLoadTamperDto, ReportParcelTamperDto, TamperUnitView } from './tamper.types';
+import { refused } from './notice-words/refuse';
+import { said, type Said } from './notice-words/say';
 
 /** Staff pass every role check: a report is made by whoever holds the goods, so a staff sign-in is refused by name. */
-const HOLDER_ONLY = 'Tampering is reported by whoever has the goods in front of them: staff read it and release it';
+const HOLDER_ONLY: Said = said('refuse.tamperDoor.holderOnly');
 
 /**
  * THE TAMPER PROTOCOL'S DOORS (tamper.types.ts). The driver reports on the load in their hands; a shop at its counter and
@@ -31,8 +33,8 @@ export class TamperController {
   @Roles('driver')
   @Post('dispatch/freight/:id/tamper')
   reportOnLoad(@Param('id') id: string, @Body() dto: ReportLoadTamperDto, @Actor() actor: IntrospectionResult): TamperUnitView {
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', HOLDER_ONLY);
-    if (!actor?.did) throw new GlosError('UNAUTHORIZED', 'Sign in as the driver with this load');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', HOLDER_ONLY);
+    if (!actor?.did) throw refused('UNAUTHORIZED', said('refuse.tamperDoor.signInAsTheDriver'));
     return this.tamper.reportOnLoad(id, actor.did, dto);
   }
 
@@ -50,8 +52,8 @@ export class TamperController {
   @Post('parcels/:id/tamper')
   @AtTheCounter()
   reportAtCounter(@Param('id') id: string, @Body() dto: ReportParcelTamperDto, @Actor() actor: IntrospectionResult): TamperUnitView {
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', HOLDER_ONLY);
-    if (!actor?.did) throw new GlosError('UNAUTHORIZED', 'Sign in at the counter');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', HOLDER_ONLY);
+    if (!actor?.did) throw refused('UNAUTHORIZED', said('refuse.tamperDoor.signInAtTheCounter'));
     return this.tamper.reportOnParcel(id, { as: 'shop', agentDid: actor.did, name: actor.actorName }, dto);
   }
 
@@ -61,9 +63,9 @@ export class TamperController {
   // The hub's floor (the ISO 28000 check: "a hub's own people by name"): its people work it, under their own name.
   @AtTheCounter()
   reportAtHub(@Param('id') id: string, @Param('parcelId') parcelId: string, @Body() dto: ReportParcelTamperDto, @Actor() actor: IntrospectionResult): TamperUnitView {
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', HOLDER_ONLY);
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', HOLDER_ONLY);
     const mdp = this.mdps.require(id);
-    if (!actor?.did || actor.did !== mdp.did) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (!actor?.did || actor.did !== mdp.did) throw refused('FORBIDDEN', said('refuse.tamperDoor.onlyTheHubCanDo'));
     return this.tamper.reportOnParcel(parcelId, { as: 'hub', mdpId: mdp.mdpId, mdpDid: mdp.did, mdpName: mdp.name, name: actor.actorName }, dto);
   }
 
@@ -75,11 +77,11 @@ export class TamperController {
   @Post('totes/:code/tamper')
   @AtTheCounter()
   reportOnBag(@Param('code') code: string, @Body() dto: ReportBagTamperDto, @Actor() actor: IntrospectionResult): TamperUnitView {
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', HOLDER_ONLY);
-    if (!actor?.did) throw new GlosError('UNAUTHORIZED', 'Sign in at the shop or the hub');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', HOLDER_ONLY);
+    if (!actor?.did) throw refused('UNAUTHORIZED', said('refuse.tamperDoor.signInAtTheShop'));
     if (actor.role === 'mdp') {
       const hub = this.mdps.list().find((m) => m.did === actor.did);
-      if (!hub) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+      if (!hub) throw refused('FORBIDDEN', said('refuse.tamperDoor.onlyTheHubCanDo'));
       return this.tamper.reportOnBag(code, { as: 'hub', mdpId: hub.mdpId, mdpDid: hub.did, mdpName: hub.name, name: actor.actorName }, dto);
     }
     // Round 37 — the driver taking or carrying it.

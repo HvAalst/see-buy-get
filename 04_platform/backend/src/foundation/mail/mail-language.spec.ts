@@ -1,7 +1,7 @@
 import { MAIL_TEMPLATES, renderMail, writeMail, type MailTemplateId } from './mail.templates';
-import { ENGLISH_MAIL_WORDS } from './mail.kit';
+import { ENGLISH_MAIL_WORDS, type MailWords as MailWordsOf } from './mail.kit';
 import { NOTICE_EN, NOTICE_TRANSLATIONS } from '../../modules/pudo/notice-words/catalog';
-import { said } from '../../modules/pudo/notice-words/say';
+import { andList, listOf, orList, said } from '../../modules/pudo/notice-words/say';
 
 /*
  * 2026-11-27 — EVERY EMAIL IN THE READER'S LANGUAGE (the owner: "fix everything except those waiting for a lawyer"). Held to
@@ -63,5 +63,32 @@ describe('every email in the reader’s language', () => {
     expect(writeMail(def, def.sample, { lang: 'fr' })).toEqual(english);
     expect(writeMail(def, def.sample, { lang: 'en' })).toEqual(english);
     expect(english.lang).toBeUndefined();
+  });
+});
+
+describe('a list inside an email (2026-11-29)', () => {
+  const template = {
+    title: 'A list',
+    sentWhen: 'never: a test',
+    wired: false,
+    sendLater: false as const,
+    phrased: true as const,
+    sample: {},
+    build: (_p: object, w: MailWordsOf) => ({
+      subject: w.text(orList([said('refuse.work.endPickup'), said('refuse.work.endDelivery')])),
+      preheader: w.text(andList([said('refuse.work.endPickup'), said('refuse.work.endDelivery')])),
+      blocks: [],
+      reason: w.text(listOf([said('refuse.work.endPickup'), 'KDA 123A'], '; ')),
+    }),
+  };
+
+  it('is said item by item, joined the English way in English and by the reader’s own “or” and “and”', () => {
+    expect(writeMail(template, {}).subject).toBe('pickup or delivery');
+    expect(writeMail(template, {}).preheader).toBe('pickup and delivery');
+    const nl = writeMail(template, {}, { lang: 'nl' });
+    const [p, d] = [NOTICE_TRANSLATIONS.nl['refuse.work.endPickup'], NOTICE_TRANSLATIONS.nl['refuse.work.endDelivery']];
+    expect(nl.subject).toBe(`${p} of ${d}`);
+    expect(nl.preheader).toBe(`${p} en ${d}`);
+    expect(nl.reason).toBe(`${p}; KDA 123A`);
   });
 });

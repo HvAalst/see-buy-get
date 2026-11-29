@@ -16,6 +16,7 @@ import { DispatchService } from './dispatch.service';
 import { PASSAGE_HOOK_EVENTS, type PassageKind } from './load-passage.types';
 import { NotificationService } from './notification.service';
 import { noticeOf, said } from './notice-words/say';
+import { refused } from './notice-words/refuse';
 
 /** How often waiting messages are sent. A system waiting on "picked up" wants seconds, not minutes. */
 const DRAIN_MS = Number(process.env.GLOS_CALLBACK_DRAIN_MS ?? 15_000);
@@ -313,7 +314,7 @@ export class BusinessHookService implements OnModuleInit, OnModuleDestroy {
     this.businesses.requireOwner(acting);
     const entityId = acting.entity.entityId;
     const url = String(raw ?? '').trim();
-    if (url && !/^https?:\/\/[^\s/]+/i.test(url)) throw new GlosError('INVALID_INPUT', 'Give the full address of your system, starting with https://', { field: 'url' });
+    if (url && !/^https?:\/\/[^\s/]+/i.test(url)) throw refused('INVALID_INPUT', said('refuse.businessHooks.giveTheFullAddressOf'), { field: 'url' });
     const at = new Date(now).toISOString();
     const before = this.settings.get(entityId);
     const secret = before?.secret ?? newSecret();
@@ -335,7 +336,7 @@ export class BusinessHookService implements OnModuleInit, OnModuleDestroy {
   async test(acting: ActingMember): Promise<BusinessSystemView['messages'][number]> {
     this.requireMayAct(acting);
     const sent = this.enqueue(acting.entity.entityId, 'test', { message: 'A test message from SeeBuyGet. Verify its signature with your secret; then your system can read ours.' });
-    if (!sent) throw new GlosError('INVALID_STATE', 'Give your system’s address first');
+    if (!sent) throw refused('INVALID_STATE', said('refuse.businessHooks.giveYourSystemSAddress'));
     await this.drain();
     return this.messageView(acting.entity.entityId, sent.id);
   }
@@ -348,9 +349,9 @@ export class BusinessHookService implements OnModuleInit, OnModuleDestroy {
     this.requireMayAct(acting);
     const entityId = acting.entity.entityId;
     const message = this.outbox.get(messageId);
-    if (!message || message.entityId !== entityId) throw new GlosError('NOT_FOUND', 'No such message');
+    if (!message || message.entityId !== entityId) throw refused('NOT_FOUND', said('refuse.businessHooks.noSuchMessage'));
     const s = this.settings.get(entityId);
-    if (!s?.url) throw new GlosError('INVALID_STATE', 'Give your system’s address first');
+    if (!s?.url) throw refused('INVALID_STATE', said('refuse.businessHooks.giveYourSystemSAddress'));
     const again: BusinessHookMessage = {
       ...message,
       url: s.url,
@@ -381,12 +382,12 @@ export class BusinessHookService implements OnModuleInit, OnModuleDestroy {
 
   private messageView(entityId: string, id: string): BusinessSystemView['messages'][number] {
     const found = this.view(entityId).messages.find((m) => m.id === id);
-    if (!found) throw new GlosError('NOT_FOUND', 'No such message');
+    if (!found) throw refused('NOT_FOUND', said('refuse.businessHooks.noSuchMessage'));
     return found;
   }
 
   private requireMayAct(acting: ActingMember): void {
-    if (!this.businesses.mayAct(acting)) throw new GlosError('FORBIDDEN', 'A viewer reads; ask somebody who may act for the business');
+    if (!this.businesses.mayAct(acting)) throw refused('FORBIDDEN', said('refuse.businessHooks.aViewerReadsAskSomebody'));
   }
 }
 

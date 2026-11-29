@@ -7,6 +7,8 @@ import { ParcelInvoiceService } from './parcel-invoice.service';
 import { ParcelInvoiceView } from './parcel-invoice.types';
 import { ParcelService } from './parcel.service';
 import { VendorService } from './vendor.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * A STORE PARCEL'S PAPERS, IN THE STORE APP (round 13: "The store, with the label"). The commercial invoice a crossing
@@ -36,22 +38,22 @@ export class StorePapersController {
   page(@Param('id') id: string, @Param('parcelId') parcelId: string, @Actor() actor: IntrospectionResult): string {
     const parcel = this.crossingParcel(id, parcelId, actor);
     const current = this.invoices.current(parcel.parcelId);
-    if (!current) throw new GlosError('NOT_FOUND', 'This parcel has no commercial invoice yet');
+    if (!current) throw refused('NOT_FOUND', said('refuse.storePapersDoor.thisParcelHasNoCommercial'));
     return this.invoices.htmlFor(current);
   }
 
   /** One of this store's parcels that crosses a border, read by the store itself or by staff. */
   private crossingParcel(id: string, parcelId: string, actor: IntrospectionResult) {
     const vendor = this.vendors.get(id); // 404 if unknown
-    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== vendor.did)) throw new GlosError('FORBIDDEN', 'These are another store’s papers');
+    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== vendor.did)) throw refused('FORBIDDEN', said('refuse.storePapersDoor.theseAreAnotherStoreS'));
     let parcel;
     try {
       parcel = this.parcels.get(parcelId);
     } catch {
-      throw new GlosError('NOT_FOUND', 'No such parcel of yours');
+      throw refused('NOT_FOUND', said('refuse.storePapersDoor.noSuchParcelOfYours'));
     }
-    if (parcel.vendorId !== vendor.vendorId) throw new GlosError('NOT_FOUND', 'No such parcel of yours');
-    if (!parcel.customs) throw new GlosError('NOT_FOUND', 'This parcel does not cross a border: it has no commercial invoice');
+    if (parcel.vendorId !== vendor.vendorId) throw refused('NOT_FOUND', said('refuse.storePapersDoor.noSuchParcelOfYours'));
+    if (!parcel.customs) throw refused('NOT_FOUND', said('refuse.storePapersDoor.thisParcelDoesNotCross'));
     return parcel;
   }
 }

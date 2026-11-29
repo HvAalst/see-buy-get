@@ -3,6 +3,8 @@ import { randomBytes } from 'crypto';
 import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { Invite, InviteSummary, toInviteView } from './invite.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** A generous per-person ceiling — enough to invite a real address book, bounded so no one can spam the store. */
 const MAX_INVITES_PER_PERSON = 100;
@@ -35,7 +37,7 @@ export class InviteService {
   create(inviterPersonDid: string, channels?: string[]): Invite {
     const mine = this.byInviter.get(inviterPersonDid) ?? [];
     if (mine.length >= MAX_INVITES_PER_PERSON) {
-      throw new GlosError('INVITE_LIMIT', `You can have at most ${MAX_INVITES_PER_PERSON} open invites`);
+      throw refused('INVITE_LIMIT', said('refuse.invite.youCanHaveAtMost', { MAX_INVITES_PER_PERSON }));
     }
     const token = randomBytes(8).toString('hex');
     const invite: Invite = { inviteId: `inv_${randomBytes(6).toString('hex')}`, token, inviterPersonDid, channels, joiners: [], createdAt: new Date().toISOString() };

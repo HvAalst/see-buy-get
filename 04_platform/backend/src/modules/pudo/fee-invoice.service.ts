@@ -10,6 +10,7 @@ import { DirectPayService } from './direct-pay.service';
 import type { DirectPayment } from './direct-pay.types';
 import { NotificationService } from './notification.service';
 import { money, month as monthShown, noticeOf, said } from './notice-words/say';
+import { refused } from './notice-words/refuse';
 
 /** The tax on our fee, per country of the company that invoices it: the Netherlands' standard rate (the owner: "with BTW"). */
 export const FEE_TAX_RATE: Readonly<Record<string, number>> = { NL: 0.21 };
@@ -180,7 +181,7 @@ export class FeeInvoiceService implements OnApplicationBootstrap, OnModuleDestro
   /** The invoice as its printable page — only to the carrier it is made out to. */
   html(invoiceId: string, payeeId: string): string {
     const inv = this.invoices.get(invoiceId);
-    if (!inv || inv.payeeId !== payeeId) throw new GlosError('NOT_FOUND', 'No such invoice');
+    if (!inv || inv.payeeId !== payeeId) throw refused('NOT_FOUND', said('refuse.feeInvoice.noSuchInvoice'));
     return invoiceHtml(inv);
   }
 

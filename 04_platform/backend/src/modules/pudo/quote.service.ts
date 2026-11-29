@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { decodeDocument } from '../../foundation/media/decode-document';
 import { MAX_DOCUMENT_BYTES } from '../../foundation/entity/company-documents.service';
 import { Quote, QuoteParty, QuoteSubject, QuoteSubjectKind } from './quote.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** Who is acting on a quotation, as the caller established it. */
 export interface QuoteActor {
@@ -40,7 +41,7 @@ export class QuoteService {
 
   get(quoteId: string): Quote {
     const q = this.quotes.get(quoteId);
-    if (!q) throw new GlosError('NOT_FOUND', 'No such quotation');
+    if (!q) throw refused('NOT_FOUND', said('refuse.quote.noSuchQuotation'));
     return q;
   }
 
@@ -54,15 +55,15 @@ export class QuoteService {
     now = Date.now(),
   ): Quote {
     const amount = Math.round(Number(input.amount) * 100) / 100;
-    if (!(amount > 0)) throw new GlosError('VALIDATION_FAILED', 'A quotation needs an amount above zero', { field: 'amount' });
+    if (!(amount > 0)) throw refused('VALIDATION_FAILED', said('refuse.quote.aQuotationNeedsAnAmount'), { field: 'amount' });
     const currency = (input.currency ?? '').trim().toUpperCase();
-    if (!/^[A-Z]{3}$/.test(currency)) throw new GlosError('VALIDATION_FAILED', 'Say the currency as its three letters — ETB, KES, USD', { field: 'currency' });
+    if (!/^[A-Z]{3}$/.test(currency)) throw refused('VALIDATION_FAILED', said('refuse.quote.sayTheCurrencyAsIts'), { field: 'currency' });
     const at = new Date(now).toISOString();
     const note = input.note?.trim() || undefined;
     const reference = input.reference?.trim().slice(0, 60) || undefined;
     const existing = this.forSubject(input.subject.kind, input.subject.id);
     if (existing) {
-      if (existing.status === 'paid') throw new GlosError('INVALID_STATE', 'This has been confirmed paid — set it back to open before changing the figure');
+      if (existing.status === 'paid') throw refused('INVALID_STATE', said('refuse.quote.thisHasBeenConfirmedPaid'));
       Object.assign(existing, { amount, currency, note, reference, issuer: input.issuer, payer: input.payer });
       if (!input.agreed) {
         delete existing.agreedAt;
@@ -94,8 +95,8 @@ export class QuoteService {
   /** The payer agrees to the figure. Agreeing is not paying. */
   agree(quoteId: string, actor: QuoteActor, now = Date.now()): Quote {
     const q = this.get(quoteId);
-    if (this.sideOf(q, actor) !== 'payer') throw new GlosError('FORBIDDEN', `Only ${q.payer.name} can agree to this figure`);
-    if (q.status === 'paid') throw new GlosError('INVALID_STATE', 'This has already been confirmed paid');
+    if (this.sideOf(q, actor) !== 'payer') throw refused('FORBIDDEN', said('refuse.quote.onlyCanAgreeToThis', { name: q.payer.name }));
+    if (q.status === 'paid') throw refused('INVALID_STATE', said('refuse.quote.thisHasAlreadyBeenConfirmed'));
     const at = new Date(now).toISOString();
     Object.assign(q, { agreedAt: at, agreedBy: actor.name });
     q.history.push({ at, by: actor.name, what: 'agreed' });
@@ -109,8 +110,8 @@ export class QuoteService {
    */
   setStatus(quoteId: string, status: 'open' | 'paid', actor: QuoteActor, paidReference?: string, now = Date.now()): Quote {
     const q = this.get(quoteId);
-    if (!this.sideOf(q, actor)) throw new GlosError('NOT_FOUND', 'No such quotation');
-    if (q.status === status) throw new GlosError('CONFLICT', status === 'paid' ? `Already confirmed paid by ${q.paidBy} on ${q.paidAt?.slice(0, 10)}` : 'It is already open');
+    if (!this.sideOf(q, actor)) throw refused('NOT_FOUND', said('refuse.quote.noSuchQuotation'));
+    if (q.status === status) throw refused('CONFLICT', status === 'paid' ? said('refuse.quote.alreadyConfirmedPaidBy', { by: String(q.paidBy), on: String(q.paidAt?.slice(0, 10)) }) : said('refuse.quote.itIsAlreadyOpen'));
     const at = new Date(now).toISOString();
     const reference = paidReference?.trim().slice(0, 80) || undefined;
     if (status === 'paid') {
@@ -129,7 +130,7 @@ export class QuoteService {
   /** Attach the proforma invoice — kept as handed over. A newer one replaces it, and the history says so. */
   attachProforma(quoteId: string, actor: QuoteActor, file: { dataUrl: string; fileName?: string }, now = Date.now()): Quote {
     const q = this.get(quoteId);
-    if (!this.sideOf(q, actor)) throw new GlosError('NOT_FOUND', 'No such quotation');
+    if (!this.sideOf(q, actor)) throw refused('NOT_FOUND', said('refuse.quote.noSuchQuotation'));
     const { contentType, bytes } = decodeDocument(file.dataUrl, MAX_DOCUMENT_BYTES);
     const at = new Date(now).toISOString();
     const fingerprint = createHash('sha256').update(bytes).digest('hex');
@@ -145,7 +146,7 @@ export class QuoteService {
   proformaFile(quoteId: string, actor: QuoteActor): { bytes: Buffer; contentType: string; fileName: string; fingerprint: string } {
     const q = this.get(quoteId);
     const raw = this.sideOf(q, actor) ? this.files.get(q.quoteId) : undefined;
-    if (!q.proforma || !raw) throw new GlosError('NOT_FOUND', 'No proforma on this quotation');
+    if (!q.proforma || !raw) throw refused('NOT_FOUND', said('refuse.quote.noProformaOnThisQuotation'));
     return { bytes: Buffer.from(raw, 'base64'), contentType: q.proforma.contentType, fileName: q.proforma.fileName, fingerprint: q.proforma.fingerprint };
   }
 

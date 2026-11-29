@@ -131,4 +131,8 @@ export const NL_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.fleet.shiftFirstTrailer': 'Begin eerst je dienst: een aanhanger wordt gekoppeld aan het voertuig waarmee je rijdt',
   'refuse.fleet.noTrailerHitched': 'Er is geen aanhanger gekoppeld op je dienst',
   'refuse.fleet.assignmentNotFound': 'Opdracht niet gevonden: {id}',
+  'refuse.driver.offRoad.opens': 'SeeBuyGet gaat binnenkort open in {country}: diensten beginnen op de dag dat het opengaat',
+  'refuse.driver.offRoad.idHold': 'het nationale ID bij je registratie is aan iemand anders gegeven (referentie {reference}) — leg het nummer van je eigen identiteitskaart vast, bij Instellingen, en je mag weer rijden',
+  'refuse.driver.offRoad.betweenOwn': 'je zit niet in een wagenpark — je hebt {company} verlaten op {day}, en een wagenpark moet je eerst een plek aanbieden',
+  'refuse.driver.offRoad.betweenTook': 'je zit niet in een wagenpark — {company} heeft je eraf gehaald op {day}, en een wagenpark moet je eerst een plek aanbieden',
 };

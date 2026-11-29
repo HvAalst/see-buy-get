@@ -109,6 +109,7 @@ export function PublicShell({
           </nav>
           <div class="pub__footend">
             <span>{t('front.foot.line')}</span>
+            <span>{t('front.foot.copyright', { year: new Date().getFullYear() })}</span>
             {readAloud ? <ReadAloud text={readAloud} label={t('home.readAloud')} /> : null}
           </div>
         </div>

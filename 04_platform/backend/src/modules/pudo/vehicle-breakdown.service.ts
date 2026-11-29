@@ -23,7 +23,8 @@ import { roadPartAt } from './pricing';
 import { haversineKm } from './geo';
 import { THE_COURIER } from './notice-words/system-words';
 import { refused } from './notice-words/refuse';
-import { at as momentShown, said, type Said } from './notice-words/say';
+import { at as momentShown, listOf, said, type Said } from './notice-words/say';
+import type { NoticeKey } from './notice-words/catalog';
 
 /**
  * How near a courier on a shift must be to be told another courier broke down with bags and parcels to take over, and
@@ -149,7 +150,10 @@ export class VehicleBreakdownService {
     @Optional() private readonly gate?: WalletGateService,
   ) {
     // Registered here rather than on module start, so a service built by hand in a test reads the same gate.
-    this.vehicles.addOffRoadSource((v) => this.openOf(v.vehicleId).map((b) => this.line(v, b)));
+    this.vehicles.addOffRoadSource(
+      (v) => this.openOf(v.vehicleId).map((b) => this.line(v, b)),
+      (v) => this.openOf(v.vehicleId).map((b) => this.lineSaid(v, b)),
+    );
   }
 
   /**
@@ -363,7 +367,10 @@ export class VehicleBreakdownService {
       throw refused('FORBIDDEN', said(courier ? 'refuse.breakdown.isACourierSOwnIts' : 'refuse.breakdown.isNotOneOfYourFleet', { plate: v.plate }));
     }
     if (to.vehicleId === v.vehicleId) throw refused('INVALID_INPUT', said('refuse.breakdown.isTheVehicleThatBroke', { plate: to.plate }));
-    if (!this.vehicles.isUsable(to.vehicleId)) throw refused('INVALID_STATE', said('refuse.breakdown.isOffTheRoad', { plate: to.plate, why: this.vehicles.offRoadReasons(to.vehicleId).join('; ') || to.status }));
+    if (!this.vehicles.isUsable(to.vehicleId)) {
+      const why = this.vehicles.offRoadReasonsSaid?.(to.vehicleId) ?? this.vehicles.offRoadReasons(to.vehicleId);
+      throw refused('INVALID_STATE', said('refuse.breakdown.isOffTheRoad', { plate: to.plate, why: why.length ? listOf(why, '; ') : to.status }));
+    }
     const loads = this.stillWith(v, b).filter((l) => !courier || ROAD_GOODS.has(l.kind));
     if (!loads.length) throw refused('INVALID_STATE', said('refuse.breakdown.nothingOfSIsLeft', { plate: v.plate }));
     const taker = this.drivers.get(takerDid);
@@ -557,6 +564,16 @@ export class VehicleBreakdownService {
 
   private line(v: Vehicle, b: VehicleBreakdown): string {
     return `Broken down (${CAUSE_WORDS[b.cause].toLowerCase()}), reported by ${b.reportedBy} on ${this.when(v, b.reportedAt)}: ${b.note}`;
+  }
+
+  /** The same line as phrases: its cause, and the moment each written the reader's way. */
+  private lineSaid(v: Vehicle, b: VehicleBreakdown): Said {
+    return said('refuse.breakdown.offRoadLine', {
+      cause: said(`refuse.breakdown.causeLower.${b.cause}` as NoticeKey),
+      by: b.reportedBy,
+      when: momentShown(this.when(v, b.reportedAt), b.reportedAt, this.zoneOf(v, b.reportedAt)),
+      note: b.note,
+    });
   }
 
   /** "16 Oct 2026 at 14:05" — on the owner's clock. */

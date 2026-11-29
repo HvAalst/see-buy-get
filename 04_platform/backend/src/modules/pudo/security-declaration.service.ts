@@ -2,8 +2,9 @@ import { Injectable, Optional } from '@nestjs/common';
 import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { DriverService } from './driver.service';
-import { said, type Said } from './notice-words/say';
+import { said, sayEnglish, type Said } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
+import { refused } from './notice-words/refuse';
 
 /**
  * Round 39 — A SECURITY DECLARATION FOR EACH KIND OF PARTNER (the user: "At joining and yearly (Recommended)"). A shop, a
@@ -100,7 +101,12 @@ export interface DeclarationStanding {
 }
 
 /** The app each kind signs in, for a refusal to say where. */
-const WHERE: Record<DeclarationKind, string> = { shop: 'the Shop app', hub: 'the Hub app', fleet: 'the Fleet app', driver: 'the Driver app' };
+const WHERE_SAID: Record<DeclarationKind, Said> = {
+  shop: said('refuse.securityDeclaration.where.shop'),
+  hub: said('refuse.securityDeclaration.where.hub'),
+  fleet: said('declaration.where.fleet'),
+  driver: said('declaration.where.driver'),
+};
 
 @Injectable()
 export class SecurityDeclarationService {
@@ -134,15 +140,15 @@ export class SecurityDeclarationService {
    */
   sign(kind: DeclarationKind, did: string, version: number, by: string, now: number = Date.now(), ticked?: { lines?: number[]; required: boolean }): DeclarationStanding {
     const current = DECLARATIONS[kind];
-    if (version !== current.version) throw new GlosError('CONFLICT', 'The declaration has changed since it was shown to you: read the one in force, and sign that');
+    if (version !== current.version) throw refused('CONFLICT', said('refuse.securityDeclaration.theDeclarationHasChangedSince'));
     const who = by.trim();
-    if (!who) throw new GlosError('FIELD_REQUIRED', 'Say who is signing', { field: 'by' });
+    if (!who) throw refused('FIELD_REQUIRED', said('refuse.securityDeclaration.sayWhoIsSigning'), { field: 'by' });
     // 2026-11-04 — EACH LINE TICKED (the owner: "it keeps the eyes a little longer on the text"): every line of the wording in
     // force, by its number — asked of a person from today, of a company's system from the day the rule holds (api-rules.ts).
     const count = new Set((ticked?.lines ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < current.lines.length)).size;
     const left = current.lines.length - count;
     if (ticked?.required && left > 0) {
-      throw new GlosError('FIELD_REQUIRED', left === 1 ? 'Tick each line of the declaration: one is not ticked yet' : `Tick each line of the declaration: ${left} are not ticked yet`, { field: 'confirmed', left });
+      throw refused('FIELD_REQUIRED', left === 1 ? said('refuse.securityDeclaration.tickEachLineOfTheDeclaration') : said('refuse.securityDeclaration.tickEachLineOfTheDeclarationLeft', { left }), { field: 'confirmed', left });
     }
     const signedAt = new Date(now).toISOString();
     this.signatures.set(key(kind, did), { kind, did, version, signedAt, signedBy: who.slice(0, 120), until: new Date(now + DECLARATION_VALID_DAYS * DAY).toISOString(), ...(ticked?.lines ? { linesTicked: count } : {}) });
@@ -204,7 +210,7 @@ export class SecurityDeclarationService {
   private assertInForce(kind: DeclarationKind, did: string, who: Subject, now: number): void {
     const s = this.standing(kind, did, now);
     if (s.state === 'signed' || s.state === 'due') return;
-    throw new GlosError('DECLARATION_REQUIRED', refusalWords(kind, who, s.state), { kind, state: s.state, version: s.version });
+    throw refused('DECLARATION_REQUIRED', refusalSaid(kind, who, s.state), { kind, state: s.state, version: s.version });
   }
 }
 
@@ -229,9 +235,13 @@ export interface Subject {
 
 /** The words of a refusal: whose declaration, what is wrong with it, and where it is signed. */
 export function refusalWords(kind: DeclarationKind, who: Subject, state: DeclarationStanding['state']): string {
-  const p = who.as === 'you' ? { has: 'have', their: 'your', until: 'you have' } : who.as === 'they' ? { has: 'has', their: 'their', until: 'they have' } : { has: 'has', their: 'its', until: 'it has' };
-  const what = state === 'lapsed' ? `not signed ${p.their} security declaration again this year` : state === 'outdated' ? `not signed the new wording of ${p.their} security declaration` : `not signed ${p.their} security declaration`;
-  return `${who.name} ${p.has} ${what}: nothing new is taken on until ${p.until}. It is signed in ${WHERE[kind]}, on the home screen.`;
+  return sayEnglish(refusalSaid(kind, who, state));
+}
+
+/** The same words as a phrase: said in the language of whoever reads the refusal (a phrase for each of the three subjects and the three states). */
+export function refusalSaid(kind: DeclarationKind, who: Subject, state: DeclarationStanding['state']): Said {
+  const what = state === 'lapsed' ? 'lapsed' : state === 'outdated' ? 'outdated' : 'missing';
+  return said(`refuse.securityDeclaration.unsigned.${who.as}.${what}` as NoticeKey, { name: who.name, where: WHERE_SAID[kind] });
 }
 
 const key = (kind: DeclarationKind, did: string): string => `${kind}:${did}`;

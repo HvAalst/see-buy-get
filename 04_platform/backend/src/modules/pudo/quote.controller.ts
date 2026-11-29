@@ -15,6 +15,8 @@ import { Quote, QuoteParty } from './quote.types';
 import { BusinessMemberGuard } from './business-member.guard';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { QuoteProformaDto, QuoteStatusDto, RecordCarrierQuoteDto } from './quote.dto';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * QUOTATIONS FOR ANYONE — the figure one party asked another to pay, the proforma, and open or paid as a party
@@ -96,9 +98,9 @@ export class QuoteController {
     const f = this.dispatch.requireFreightPublic(id);
     this.requirePoster(f.postedByDid, actor);
     const carrierDid = this.dispatch.carrierOf(f);
-    if (!carrierDid) throw new GlosError('INVALID_STATE', 'No carrier has taken this load yet, so nobody has quoted for it');
+    if (!carrierDid) throw refused('INVALID_STATE', said('refuse.quoteDoor.noCarrierHasTakenThis'));
     const amount = dto.amount ?? f.lockedPrice;
-    if (amount == null) throw new GlosError('FIELD_REQUIRED', 'Say what the carrier is asking', { field: 'amount' });
+    if (amount == null) throw refused('FIELD_REQUIRED', said('refuse.quoteDoor.sayWhatTheCarrierIs'), { field: 'amount' });
     return this.quotes.quote(
       {
         subject: { kind: 'freight', id: f.freightId, code: f.code },
@@ -145,18 +147,18 @@ export class QuoteController {
 
   private ownQuote(quoteId: string, actor: IntrospectionResult): Quote {
     const q = this.quotes.get(quoteId);
-    if (!this.quotes.sideOf(q, actorOf(actor))) throw new GlosError('NOT_FOUND', 'No such quotation');
+    if (!this.quotes.sideOf(q, actorOf(actor))) throw refused('NOT_FOUND', said('refuse.quoteDoor.noSuchQuotation'));
     return q;
   }
 
   private requirePoster(postedByDid: string | undefined, actor: IntrospectionResult): void {
-    if (!postedByDid || !actor?.did || actor.did !== postedByDid) throw new GlosError('NOT_FOUND', 'Freight not found');
+    if (!postedByDid || !actor?.did || actor.did !== postedByDid) throw refused('NOT_FOUND', said('refuse.quoteDoor.freightNotFound'));
   }
 
   private bookingFor(departureId: string, bookingId: string, actor: IntrospectionResult) {
     const departure = this.departures.require(departureId);
     const booking = departure.bookings.find((b) => b.bookingId === bookingId);
-    if (!booking || booking.kind !== 'sold' || !actor?.did || booking.shipperDid !== actor.did) throw new GlosError('NOT_FOUND', 'No such booking');
+    if (!booking || booking.kind !== 'sold' || !actor?.did || booking.shipperDid !== actor.did) throw refused('NOT_FOUND', said('refuse.quoteDoor.noSuchBooking'));
     return { departure, booking };
   }
 

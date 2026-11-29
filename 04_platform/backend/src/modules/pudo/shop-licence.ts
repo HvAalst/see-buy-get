@@ -1,5 +1,7 @@
 import { GlosError } from '../../foundation/http/glos-error';
 import { paperDay, paperLapsesAt, PAPER_DUE_DAYS } from './papers';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * Round 40 — A SHOP'S TRADING LICENCE THAT LAPSES (the user: "Expiry, notice, grace"). Staff note the date the licence
@@ -72,10 +74,10 @@ export function licenceStopped(shop: ShopLicenceFields, now: number = Date.now()
  */
 export function requireLicenceDate(expiresAt: string | undefined, now: number = Date.now(), field = 'licenceExpiresAt'): string {
   const day = expiresAt?.trim();
-  if (!day) throw new GlosError('FIELD_REQUIRED', 'Note the date the trading licence runs to, read off the licence', { field });
+  if (!day) throw refused('FIELD_REQUIRED', said('refuse.shopLicence.noteTheDateTheTrading'), { field });
   const real = /^\d{4}-\d{2}-\d{2}$/.test(day) && isoDay(Date.parse(`${day}T00:00:00Z`)) === day;
-  if (!real) throw new GlosError('VALIDATION_FAILED', 'The date the licence runs to is a day of the calendar, as 2027-12-31', { field });
-  if (paperLapsesAt(day) <= now) throw new GlosError('VALIDATION_FAILED', 'That date has already passed — a licence in force runs into the future', { field });
+  if (!real) throw refused('VALIDATION_FAILED', said('refuse.shopLicence.theDateTheLicenceRuns'), { field });
+  if (paperLapsesAt(day) <= now) throw refused('VALIDATION_FAILED', said('refuse.shopLicence.thatDateHasAlreadyPassed'), { field });
   return day;
 }
 

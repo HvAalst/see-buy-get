@@ -1,6 +1,6 @@
 import type { MailDocument } from './mail.blocks';
 import type { MailParams, MailTemplateId } from './mail.templates';
-import { at, day, noticeLangOf, said, sayEnglish, sayIn, showIn, type NoticeLang, type NoticeWords, type SayValue } from '../../modules/pudo/notice-words/say';
+import { at, day, joinIn, noticeLangOf, said, sayEnglish, sayIn, showIn, type NoticeLang, type NoticeWords, type SayValue } from '../../modules/pudo/notice-words/say';
 import type { NoticeKey } from '../../modules/pudo/notice-words/catalog';
 
 /*
@@ -120,6 +120,8 @@ function wordsFor(lang: NoticeLang, words?: NoticeWords): MailWords & { missed: 
     text(v: SayValue): string {
       if (v === undefined || typeof v === 'string' || typeof v === 'number') return String(v);
       if ('key' in v) return w.say(v.key, v.vars);
+      // 2026-11-29 — a list: each item said, joined as the English joins them, or by the language's own "or".
+      if ('list' in v) return joinIn(lang, v, v.list.map((x) => w.text(x)));
       return showIn(lang, v);
     },
     when(iso: string): string {

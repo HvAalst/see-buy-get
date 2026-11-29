@@ -7,6 +7,8 @@ import { Scopes } from '../../foundation/auth/scopes.decorator';
 import { GlosError } from '../../foundation/http/glos-error';
 import { VendorCallbackService } from './vendor-callback.service';
 import { VendorService, type VendorCallback } from './vendor.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * A STORE'S MESSAGES TO ITS OWN SYSTEM, SENT AGAIN (the user, round 9: "Webhooks for every party", the store first). A
@@ -49,7 +51,7 @@ export class StoreMessagesController {
   /** The store itself, and nobody standing in — the same rule, in the same words, as SbgController.assertVendorSelf. */
   private assertTheStore(id: string, actor: IntrospectionResult): void {
     const vendor = this.vendors.get(id); // 404 if unknown
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A store makes its own changes, signed in as that store. Staff read a store under Stores and change nothing in its name');
-    if (!actor?.did || actor.did !== vendor.did) throw new GlosError('FORBIDDEN', 'This store is not yours to change');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.storeMessagesDoor.aStoreMakesItsOwn'));
+    if (!actor?.did || actor.did !== vendor.did) throw refused('FORBIDDEN', said('refuse.storeMessagesDoor.thisStoreIsNotYours'));
   }
 }

@@ -1,6 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { HandleService } from '../../foundation/handle/handle.service';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { CONTACT_EMAIL, CONTACT_PHONE } from './contact-card.service';
 import { clockAt, clocksOfCountry, minutesOf, zoneName } from './fleet-clock';
@@ -9,6 +8,8 @@ import { WEEKDAYS, type SiteWeek } from './fleet-site.types';
 import type { HubAtStop, HubContact, HubContactView, HubOnPage, HubOpenNow } from './hub-contact.types';
 import { MdpService } from './mdp.service';
 import type { Mdp } from './pudo.types';
+import { refused } from './notice-words/refuse';
+import { said, type Said } from './notice-words/say';
 
 /** Said on every screen that shows a hub's entry. */
 export const HUB_CONTACT_BASIS =
@@ -91,22 +92,22 @@ export class HubContactService {
     if (patch.openingHours === null) delete next.openingHours;
     else if (patch.openingHours !== undefined) {
       const week = weekOf(patch.openingHours);
-      if (!WEEKDAYS.some((d) => week[d])) throw new GlosError('INVALID_INPUT', 'Give at least one day the hub is open — or clear its hours', { field: 'openingHours' });
+      if (!WEEKDAYS.some((d) => week[d])) throw refused('INVALID_INPUT', said('refuse.hubContact.giveAtLeastOneDay'), { field: 'openingHours' });
       next.openingHours = week;
     }
-    const put = (key: 'phone' | 'phoneAlt' | 'askFor' | 'gate' | 'email', raw: string | undefined, max: number, check?: (v: string) => boolean, why?: string) => {
+    const put = (key: 'phone' | 'phoneAlt' | 'askFor' | 'gate' | 'email', raw: string | undefined, max: number, check?: (v: string) => boolean, why?: Said) => {
       if (raw === undefined) return;
       const v = raw.trim().replace(/\s+/g, ' ');
       if (!v) return void delete next[key];
-      if (v.length > max) throw new GlosError('INVALID_INPUT', `At most ${max} characters`, { field: key });
-      if (check && !check(v)) throw new GlosError('INVALID_INPUT', why ?? 'Not in the right shape', { field: key });
+      if (v.length > max) throw refused('INVALID_INPUT', said('refuse.hubContact.atMostCharacters', { max }), { field: key });
+      if (check && !check(v)) throw refused('INVALID_INPUT', why ?? said('refuse.hubContact.notInTheRightShape'), { field: key });
       next[key] = v;
     };
-    put('phone', patch.phone, 24, (v) => CONTACT_PHONE.test(v), 'A telephone number is digits, with an optional + in front — we check the shape and never dial it');
-    put('phoneAlt', patch.phoneAlt, 24, (v) => CONTACT_PHONE.test(v), 'A telephone number is digits, with an optional + in front — we check the shape and never dial it');
+    put('phone', patch.phone, 24, (v) => CONTACT_PHONE.test(v), said('refuse.hubContact.aTelephoneNumberIsDigits'));
+    put('phoneAlt', patch.phoneAlt, 24, (v) => CONTACT_PHONE.test(v), said('refuse.hubContact.aTelephoneNumberIsDigits'));
     put('askFor', patch.askFor, 80);
     put('gate', patch.gate, 160);
-    put('email', patch.email, 120, (v) => CONTACT_EMAIL.test(v), 'An email address has an @ and a domain');
+    put('email', patch.email, 120, (v) => CONTACT_EMAIL.test(v), said('refuse.hubContact.anEmailAddressHasAn'));
     if (patch.publish !== undefined) {
       if (patch.publish) next.publish = true;
       else delete next.publish;

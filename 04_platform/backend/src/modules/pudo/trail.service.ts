@@ -17,6 +17,8 @@ import { exceptionAnchorOf, exceptionHashOf, TamperService } from './tamper.serv
 import { ShipperCodesService } from './shipper-codes.service';
 import { ToteService } from './tote.service';
 import type { TrailState, TrailStep, TrailView } from './trail.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** THE TRAIL (trail.types.ts): a load's or a bag's anchored steps, each worked out again and checked against the chain. */
 @Injectable()
@@ -50,7 +52,7 @@ export class TrailService {
     const storeParcel = sscc ? this.codes.parcelOfSscc(sscc) : undefined;
     const parcel = this.parcelById(key) ?? (storeParcel ? this.parcelById(storeParcel) : undefined);
     if (parcel) return { ref: parcel.parcelId, kind: 'parcel', steps: byTime(this.ofParcel(parcel)), ...(chain ? { chain } : {}) };
-    throw new GlosError('NOT_FOUND', 'No load, bag, parcel or package has that code');
+    throw refused('NOT_FOUND', said('refuse.trail.noLoadBagParcelOr'));
   }
 
   private ofLoad(f: Freight): TrailStep[] {

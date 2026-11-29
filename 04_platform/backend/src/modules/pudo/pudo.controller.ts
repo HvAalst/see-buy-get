@@ -122,7 +122,9 @@ import { DispatchService } from './dispatch.service';
 import { isFor } from './addressed-to';
 import { RouteConstraintService } from './route-constraint.service';
 import { ConstraintView, ConstraintsResponse, RouteConstraintsResponse } from './route-constraint.types';
-import { Freight, RefusalDecidedView } from './dispatch.types';
+import { Freight, RefusalDecidedView, type BoardBlocker } from './dispatch.types';
+import { blockerSaidOf } from './freight-board';
+import { saidFor } from '../../foundation/http/problem.filter';
 import { FreightBoardResponse, FreightProposalsResponse, MarketResponse, MarketSeries, LaneCarriers, PostedFreightResponse, FreightCancelledResponse, FreightClaimResponse, FreightClaimQueueRow } from './dispatch.types';
 import { MarketPulseService } from './market-pulse.service';
 import { CargoService } from './cargo.service';
@@ -6743,6 +6745,21 @@ export class SbgController {
     return this.dispatch.fleetJobsCsv(did, this.anyDriverName, query);
   }
 
+  /**
+   * 2026-11-29 — the board's marks said in the language the call asks in (x-sbg-lang, with the country's own words): each blocker that
+   * carries its phrase gets its message in that language, English where the app asks in English or not all of it is written.
+   * The rows and their fields are otherwise as they were.
+   */
+  private boardSaidIn<R extends { blockers: BoardBlocker[] }>(rows: R[], req: AskedIn | undefined): R[] {
+    return rows.map((row) => ({
+      ...row,
+      blockers: row.blockers.map((b) => {
+        const s = blockerSaidOf(b);
+        return s ? { ...b, message: saidFor(req, s) } : b;
+      }),
+    }));
+  }
+
   /** The fleet itself (its token's tenant), or network staff. Anyone else is told the fleet is not theirs. */
   private assertFleetSelf(did: string, actor: IntrospectionResult): void {
     this.managers.get(did); // 404 if unknown
@@ -6760,7 +6777,7 @@ export class SbgController {
    */
   @Roles('fleet_manager', 'operator')
   @Get('fleet/managers/:did/dispatch')
-  fleetDispatch(@Param('did') did: string, @Query() q: FleetDispatchQueryDto, @Actor() actor: IntrospectionResult) {
+  fleetDispatch(@Param('did') did: string, @Query() q: FleetDispatchQueryDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     this.assertFleetSelf(did, actor);
     const manager = this.managers.get(did);
     const { dids, nameOf } = this.fleetDrivers(did);
@@ -6783,7 +6800,7 @@ export class SbgController {
       });
     const chosen = q.driver && dids.has(q.driver) ? drivers.find((d) => d.did === q.driver) : undefined;
     const from = chosen?.location ?? manager.location;
-    const rows = chosen ? this.dispatch.board({ driverDid: chosen.did, from, radiusKm: q.radiusKm }) : [];
+    const rows = chosen ? this.boardSaidIn(this.dispatch.board({ driverDid: chosen.did, from, radiusKm: q.radiusKm }), req) : [];
     return { drivers, driver: chosen?.did ?? null, from: { ...from, source: chosen?.location ? 'driver' : 'depot' }, rows, total: rows.length };
   }
 
@@ -8352,11 +8369,11 @@ export class SbgController {
    */
   @SignedIn()
   @Get('dispatch/board')
-  freightBoard(@Query() q: FreightBoardQueryDto, @Actor() actor: IntrospectionResult): FreightBoardResponse {
+  freightBoard(@Query() q: FreightBoardQueryDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): FreightBoardResponse {
     // Judged against the caller's own vehicle unless an operator names someone else's.
     // …and only an operator: a driver named in the request had the board answered for THEIR vehicle, reasons and all.
     const driverDid = actor?.role === 'operator' ? q.driverDid : actor?.did;
-    const items = this.dispatch.board({ driverDid, from: { lat: Number(q.lat), lng: Number(q.lng) }, radiusKm: q.radiusKm });
+    const items = this.boardSaidIn(this.dispatch.board({ driverDid, from: { lat: Number(q.lat), lng: Number(q.lng) }, radiusKm: q.radiusKm }), req);
     return { items, total: items.length };
   }
 

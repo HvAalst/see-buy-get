@@ -19,6 +19,8 @@ import {
   VoiceMessageDto,
 } from './conversation.dto';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * CV1 — CONVERSATIONS ABOUT A LOAD (05_engineering/conversations.md).
@@ -44,7 +46,7 @@ export class ConversationController {
   @AtTheCounter()
   open(@Body() dto: OpenConversationDto, @Actor() actor: IntrospectionResult) {
     if (dto.parcelId) return this.conversations.openAboutParcel(dto.parcelId, didOf(actor));
-    if (!dto.freightId) throw new GlosError('FIELD_REQUIRED', 'Say what the conversation is about: a load, or a parcel');
+    if (!dto.freightId) throw refused('FIELD_REQUIRED', said('refuse.conversationDoor.sayWhatTheConversationIs'));
     return this.conversations.open(dto.freightId, didOf(actor));
   }
 
@@ -230,6 +232,6 @@ export class ConversationController {
 
 /** A conversation is between people with an identity. No identity, no thread. */
 function didOf(actor: IntrospectionResult | undefined): string {
-  if (!actor?.did) throw new GlosError('FORBIDDEN', 'Sign in to use conversations');
+  if (!actor?.did) throw refused('FORBIDDEN', said('refuse.conversationDoor.signInToUseConversations'));
   return actor.did;
 }

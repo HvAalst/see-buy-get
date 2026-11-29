@@ -54,7 +54,35 @@ export interface Shown {
  * A value that may be missing is written as the English text before it wrote it ("undefined"), so nothing a test or a reader
  * saw changes; it is never translated.
  */
-export type SayValue = string | number | Said | Shown | undefined;
+export type SayValue = string | number | Said | Shown | SaidList | undefined;
+
+/**
+ * 2026-11-29 — A LIST SAID AS ONE (the owner: "fix the remaining weaknesses"): the kinds of goods a refusal names, the items of a
+ * check, what is missing. Its English is the items joined exactly as the sender joined them; another language says each item in
+ * it and joins them the same way — or, where the English chose "or", with that language's own word for it. All or nothing: one
+ * item not written in the language and the list is not either.
+ */
+export interface SaidList {
+  list: readonly SayValue[];
+  sep: string;
+  or?: true;
+  and?: true;
+}
+
+/** Items that are all meant: the English joined by its own " and "; another language by its word for "and". */
+export function andList(items: readonly SayValue[], sep = ' and '): SaidList {
+  return { list: [...items], sep, and: true };
+}
+
+/** Items joined as the English joins them (", " unless said otherwise). */
+export function listOf(items: readonly SayValue[], sep = ', '): SaidList {
+  return { list: [...items], sep };
+}
+
+/** Items of which one is meant: the English joined by its own " or "; another language by its word for "or". */
+export function orList(items: readonly SayValue[], sep = ' or '): SaidList {
+  return { list: [...items], sep, or: true };
+}
 
 /**
  * 2026-11-27 — A COUNTRY'S OWN WORDS FOR THE PHRASES (the owner: "fix as recommended": the country review of version 2 covers
@@ -183,10 +211,39 @@ function isSaid(v: NonNullable<SayValue>): v is Said {
   return typeof v === 'object' && v !== null && 'key' in v;
 }
 
+function isList(v: NonNullable<SayValue>): v is SaidList {
+  return typeof v === 'object' && v !== null && 'list' in v;
+}
+
 function valueIn(lang: NoticeLang, v: NonNullable<SayValue>, words?: NoticeWords): string | number | undefined {
   if (typeof v === 'string' || typeof v === 'number') return v;
   if (isSaid(v)) return sayIn(lang, v, words);
+  if (isList(v)) return listIn(lang, v, words);
   return lang === 'en' ? v.en : (shownIn(lang, v) ?? v.en);
+}
+
+/** A list in a language: every item said in it, joined as the English joins them or by the language's own "or". */
+function listIn(lang: NoticeLang, v: SaidList, words?: NoticeWords): string | undefined {
+  const parts: string[] = [];
+  for (const item of v.list) {
+    const one = item === undefined ? String(item) : valueIn(lang, item, words);
+    if (one === undefined) return undefined;
+    parts.push(String(one));
+  }
+  return joinIn(lang, v, parts);
+}
+
+/** Said items joined: as the English joins them, or by the language's own "or" / "and" where the English chose one. */
+export function joinIn(lang: NoticeLang, v: Pick<SaidList, 'sep' | 'or' | 'and'>, parts: string[]): string {
+  if (lang === 'en' || !(v.or || v.and) || parts.length < 2) return parts.join(v.sep);
+  // Read off Intl by name: the apps' own build reads this file too, and its settings predate Intl.ListFormat.
+  const ListFormat = (Intl as unknown as { ListFormat?: new (lang: string, o: { type: 'disjunction' | 'conjunction' }) => { format(items: string[]): string } }).ListFormat;
+  if (!ListFormat) return parts.join(v.sep);
+  try {
+    return new ListFormat(lang, { type: v.or ? 'disjunction' : 'conjunction' }).format(parts);
+  } catch {
+    return parts.join(v.sep);
+  }
 }
 
 /** 2026-11-27 — a figure alone, the way a language writes it (an email's date): the sender's English where it cannot be. */

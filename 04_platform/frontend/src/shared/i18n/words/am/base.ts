@@ -950,6 +950,7 @@ export const words: Record<string, string> = {
   "account.close.ok": "እሺ",
   "account.settings.sub": "PIN፣ የመልሶ ማግኛ ኢሜይል፣ ስልክ ቁጥር",
   "account.settings.subPassword": "የይለፍ ቃል፣ PIN፣ የመልሶ ማግኛ ኢሜይል",
+  "account.settings.copyright": "© {year} SeeBuyGet። መብቱ በሕግ የተጠበቀ ነው። መተግበሪያዎቹን መቅዳት፣ ኮዳቸውን መፍታት ወይም መዋቅራቸውን መርምሮ እንደገና መሥራት አይፈቀድም፤ ሕጉ በሚፈቅደው መጠን ካልሆነ በስተቀር።",
   "account.settings.lede": "እንዴት እንደሚገቡ፣ እና ችግር ቢፈጠር እንዴት ተመልሰው እንደሚገቡ።",
   "account.settings.pinStays": "በአሮጌው PIN የገቡ ሌሎች ስልኮች በሙሉ ይወጣሉ። ይህኛው እንደገባ ይቆያል።",
   "account.settings.email": "የመልሶ ማግኛ ኢሜይል",

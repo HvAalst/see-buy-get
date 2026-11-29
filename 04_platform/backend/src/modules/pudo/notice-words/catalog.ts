@@ -34,6 +34,11 @@ import { EN_REFUSALS_CHECKS } from './en/refusals-checks';
 import { EN_REFUSALS_DEPARTURES } from './en/refusals-departures';
 import { EN_REFUSALS_VEHICLES } from './en/refusals-vehicles';
 import { EN_REFUSALS_BUSINESS } from './en/refusals-business';
+import { EN_BOARD } from './en/board';
+import { EN_REFUSALS_CARRIERS } from './en/refusals-carriers';
+import { EN_REFUSALS_COUNTERS } from './en/refusals-counters';
+import { EN_REFUSALS_STORES } from './en/refusals-stores';
+import { EN_REFUSALS_COMPANIES } from './en/refusals-companies';
 import { SW_BELL } from './sw/bell';
 import { SW_DISPATCHER_A } from './sw/dispatcher-a';
 import { SW_DISPATCHER_B } from './sw/dispatcher-b';
@@ -66,6 +71,11 @@ import { SW_REFUSALS_CHECKS } from './sw/refusals-checks';
 import { SW_REFUSALS_DEPARTURES } from './sw/refusals-departures';
 import { SW_REFUSALS_VEHICLES } from './sw/refusals-vehicles';
 import { SW_REFUSALS_BUSINESS } from './sw/refusals-business';
+import { SW_BOARD } from './sw/board';
+import { SW_REFUSALS_CARRIERS } from './sw/refusals-carriers';
+import { SW_REFUSALS_COUNTERS } from './sw/refusals-counters';
+import { SW_REFUSALS_STORES } from './sw/refusals-stores';
+import { SW_REFUSALS_COMPANIES } from './sw/refusals-companies';
 import { NL_BELL } from './nl/bell';
 import { NL_DISPATCHER_A } from './nl/dispatcher-a';
 import { NL_DISPATCHER_B } from './nl/dispatcher-b';
@@ -98,6 +108,11 @@ import { NL_REFUSALS_CHECKS } from './nl/refusals-checks';
 import { NL_REFUSALS_DEPARTURES } from './nl/refusals-departures';
 import { NL_REFUSALS_VEHICLES } from './nl/refusals-vehicles';
 import { NL_REFUSALS_BUSINESS } from './nl/refusals-business';
+import { NL_BOARD } from './nl/board';
+import { NL_REFUSALS_CARRIERS } from './nl/refusals-carriers';
+import { NL_REFUSALS_COUNTERS } from './nl/refusals-counters';
+import { NL_REFUSALS_STORES } from './nl/refusals-stores';
+import { NL_REFUSALS_COMPANIES } from './nl/refusals-companies';
 import { AM_BELL } from './am/bell';
 import { AM_DISPATCHER_A } from './am/dispatcher-a';
 import { AM_DISPATCHER_B } from './am/dispatcher-b';
@@ -130,6 +145,11 @@ import { AM_REFUSALS_CHECKS } from './am/refusals-checks';
 import { AM_REFUSALS_DEPARTURES } from './am/refusals-departures';
 import { AM_REFUSALS_VEHICLES } from './am/refusals-vehicles';
 import { AM_REFUSALS_BUSINESS } from './am/refusals-business';
+import { AM_BOARD } from './am/board';
+import { AM_REFUSALS_CARRIERS } from './am/refusals-carriers';
+import { AM_REFUSALS_COUNTERS } from './am/refusals-counters';
+import { AM_REFUSALS_STORES } from './am/refusals-stores';
+import { AM_REFUSALS_COMPANIES } from './am/refusals-companies';
 import { BG_BELL } from './bg/bell';
 import { BG_DISPATCHER_A } from './bg/dispatcher-a';
 import { BG_DISPATCHER_B } from './bg/dispatcher-b';
@@ -162,6 +182,11 @@ import { BG_REFUSALS_CHECKS } from './bg/refusals-checks';
 import { BG_REFUSALS_DEPARTURES } from './bg/refusals-departures';
 import { BG_REFUSALS_VEHICLES } from './bg/refusals-vehicles';
 import { BG_REFUSALS_BUSINESS } from './bg/refusals-business';
+import { BG_BOARD } from './bg/board';
+import { BG_REFUSALS_CARRIERS } from './bg/refusals-carriers';
+import { BG_REFUSALS_COUNTERS } from './bg/refusals-counters';
+import { BG_REFUSALS_STORES } from './bg/refusals-stores';
+import { BG_REFUSALS_COMPANIES } from './bg/refusals-companies';
 
 /** Each part's English, by its file: a key is in one part only. */
 export const NOTICE_AREAS = {
@@ -197,6 +222,11 @@ export const NOTICE_AREAS = {
   'refusals-departures': EN_REFUSALS_DEPARTURES,
   'refusals-vehicles': EN_REFUSALS_VEHICLES,
   'refusals-business': EN_REFUSALS_BUSINESS,
+  'board': EN_BOARD,
+  'refusals-carriers': EN_REFUSALS_CARRIERS,
+  'refusals-counters': EN_REFUSALS_COUNTERS,
+  'refusals-stores': EN_REFUSALS_STORES,
+  'refusals-companies': EN_REFUSALS_COMPANIES,
 } as const;
 
 export const NOTICE_EN = {
@@ -232,6 +262,11 @@ export const NOTICE_EN = {
   ...EN_REFUSALS_DEPARTURES,
   ...EN_REFUSALS_VEHICLES,
   ...EN_REFUSALS_BUSINESS,
+  ...EN_BOARD,
+  ...EN_REFUSALS_CARRIERS,
+  ...EN_REFUSALS_COUNTERS,
+  ...EN_REFUSALS_STORES,
+  ...EN_REFUSALS_COMPANIES,
 } as const;
 
 export type NoticeKey = keyof typeof NOTICE_EN;
@@ -271,6 +306,11 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'refusals-departures': SW_REFUSALS_DEPARTURES,
     'refusals-vehicles': SW_REFUSALS_VEHICLES,
     'refusals-business': SW_REFUSALS_BUSINESS,
+    'board': SW_BOARD,
+    'refusals-carriers': SW_REFUSALS_CARRIERS,
+    'refusals-counters': SW_REFUSALS_COUNTERS,
+    'refusals-stores': SW_REFUSALS_STORES,
+    'refusals-companies': SW_REFUSALS_COMPANIES,
   },
   nl: {
     'bell': NL_BELL,
@@ -305,6 +345,11 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'refusals-departures': NL_REFUSALS_DEPARTURES,
     'refusals-vehicles': NL_REFUSALS_VEHICLES,
     'refusals-business': NL_REFUSALS_BUSINESS,
+    'board': NL_BOARD,
+    'refusals-carriers': NL_REFUSALS_CARRIERS,
+    'refusals-counters': NL_REFUSALS_COUNTERS,
+    'refusals-stores': NL_REFUSALS_STORES,
+    'refusals-companies': NL_REFUSALS_COMPANIES,
   },
   am: {
     'bell': AM_BELL,
@@ -339,6 +384,11 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'refusals-departures': AM_REFUSALS_DEPARTURES,
     'refusals-vehicles': AM_REFUSALS_VEHICLES,
     'refusals-business': AM_REFUSALS_BUSINESS,
+    'board': AM_BOARD,
+    'refusals-carriers': AM_REFUSALS_CARRIERS,
+    'refusals-counters': AM_REFUSALS_COUNTERS,
+    'refusals-stores': AM_REFUSALS_STORES,
+    'refusals-companies': AM_REFUSALS_COMPANIES,
   },
   bg: {
     'bell': BG_BELL,
@@ -373,6 +423,11 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'refusals-departures': BG_REFUSALS_DEPARTURES,
     'refusals-vehicles': BG_REFUSALS_VEHICLES,
     'refusals-business': BG_REFUSALS_BUSINESS,
+    'board': BG_BOARD,
+    'refusals-carriers': BG_REFUSALS_CARRIERS,
+    'refusals-counters': BG_REFUSALS_COUNTERS,
+    'refusals-stores': BG_REFUSALS_STORES,
+    'refusals-companies': BG_REFUSALS_COMPANIES,
   },
 };
 

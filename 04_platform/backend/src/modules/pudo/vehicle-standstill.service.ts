@@ -14,6 +14,8 @@ import { MdpService } from './mdp.service';
 import type { GeoPoint } from './pudo.types';
 import { VehicleBreakdownService } from './vehicle-breakdown.service';
 import { VehicleService } from './vehicle.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 import {
   DARK_AFTER_MIN,
   SILENT_DEFAULT_MIN,
@@ -178,10 +180,10 @@ export class VehicleStandstillService implements OnModuleInit, OnModuleDestroy {
   /** The office says how it was when it called: all well, no answer, or something wrong — with its words. */
   answer(fleetDid: string, caseId: string, input: { outcome: StandstillOutcome; note?: string }, by: string, now: number = Date.now()): StandstillCaseView {
     const c = this.cases.get(caseId);
-    if (!c || c.fleetDid !== fleetDid) throw new GlosError('NOT_FOUND', 'No such case for this fleet');
-    if (!STANDSTILL_OUTCOMES.includes(input.outcome)) throw new GlosError('FIELD_REQUIRED', 'Say how it was: all well, no answer, or something wrong', { field: 'outcome' });
+    if (!c || c.fleetDid !== fleetDid) throw refused('NOT_FOUND', said('refuse.vehicleStandstill.noSuchCaseForThis'));
+    if (!STANDSTILL_OUTCOMES.includes(input.outcome)) throw refused('FIELD_REQUIRED', said('refuse.vehicleStandstill.sayHowItWasAll'), { field: 'outcome' });
     const note = input.note?.trim().slice(0, 500);
-    if (input.outcome === 'problem' && !note) throw new GlosError('FIELD_REQUIRED', 'Say what is wrong: the next person on the case reads it', { field: 'note' });
+    if (input.outcome === 'problem' && !note) throw refused('FIELD_REQUIRED', said('refuse.vehicleStandstill.sayWhatIsWrongThe'), { field: 'note' });
     const answered: StandstillCase = { ...c, answer: { outcome: input.outcome, ...(note ? { note } : {}), by, at: new Date(now).toISOString() } };
     this.cases.set(caseId, answered);
     return viewOf(answered, now);
@@ -292,9 +294,9 @@ export class VehicleStandstillService implements OnModuleInit, OnModuleDestroy {
 
 /** On or off, and minutes within what a fleet may set. */
 function minutesOf(fleetDid: string, input: { on: boolean; afterMin: number }, by: string, now: number): StandstillSettings {
-  if (typeof input.on !== 'boolean') throw new GlosError('FIELD_REQUIRED', 'Say whether the watch is on', { field: 'on' });
+  if (typeof input.on !== 'boolean') throw refused('FIELD_REQUIRED', said('refuse.vehicleStandstill.sayWhetherTheWatchIs'), { field: 'on' });
   if (!Number.isInteger(input.afterMin) || input.afterMin < STANDSTILL_MIN_MIN || input.afterMin > STANDSTILL_MAX_MIN) {
-    throw new GlosError('VALIDATION_FAILED', `Between ${STANDSTILL_MIN_MIN} minutes and ${STANDSTILL_MAX_MIN / 60} hours`, { field: 'afterMin' });
+    throw refused('VALIDATION_FAILED', said('refuse.vehicleStandstill.betweenMinutesAndHours', { STANDSTILL_MIN_MIN, hours: STANDSTILL_MAX_MIN / 60 }), { field: 'afterMin' });
   }
   return { fleetDid, on: input.on, afterMin: input.afterMin, setAt: new Date(now).toISOString(), setBy: by };
 }

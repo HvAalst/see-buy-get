@@ -11,14 +11,15 @@ import { Geocoder, GEOCODER } from './geocoder';
 import { CarrierPapers, FleetClockView, FleetManager, FleetManagerKyc, FleetManagerRequirements, FleetManagerStatus, FleetSetupRow, FleetSignupView } from './fleet.types';
 import { sameSigner, type Signer } from '../../foundation/entity/same-person';
 import { clockAt, clocksOfCountry, isTimeZone, utcDay, zoneName } from './fleet-clock';
-import { CARRIER_PAPER_KINDS, fleetPapers, lapsedOf, offRoadLine, paperLabel, paperLapsesAt, type CarrierCoverProof, type CarrierPaperKind, type PaperStatus } from './papers';
+import { CARRIER_PAPER_KINDS, fleetPapers, lapsedOf, offRoadLine, paperDay, paperLapsesAt, type CarrierCoverProof, type CarrierPaperKind, type PaperStatus } from './papers';
 import { isKnownCurrency } from '../../foundation/countries/catalogue';
 import { MediaService } from './media.service';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { NETWORK_JURISDICTION } from './pudo.config';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { day as dayShown, listOf, said, type Said } from './notice-words/say';
+import type { NoticeKey } from './notice-words/catalog';
 
 interface RegisterManagerInput {
   companyName: string;
@@ -101,13 +102,24 @@ export class FleetManagerService {
     return fails;
   }
 
+  /** unmetRequirements as phrases, each said in the reader's language: the English of each is the line above. */
+  unmetRequirementsSaid(input: { requirements: FleetManagerRequirements; location?: { lat: number; lng: number }; depotAddress?: string }): Said[] {
+    const r = input.requirements;
+    const fails: Said[] = [];
+    if (!r.businessRegistrationNo?.trim()) fails.push(said('refuse.fleetManager.unmet.businessNo'));
+    if (!r.transportOperatorLicence?.trim()) fails.push(said('refuse.fleetManager.unmet.operatorLicence'));
+    if (!r.taxId?.trim()) fails.push(said('refuse.fleetManager.unmet.taxId'));
+    if (!input.location && !input.depotAddress?.trim()) fails.push(said('refuse.fleetManager.unmet.depot'));
+    return fails;
+  }
+
   /**
    * `signedUp`: the fleet itself filled in the front page's form (FleetSignupController), rather than a member of staff
    * the console's. Everything else is the same record, refused for the same reasons.
    */
   register(input: RegisterManagerInput, opts: { signedUp?: boolean } = {}): FleetManager {
-    const unmet = this.unmetRequirements(input);
-    if (unmet.length) throw refused('REQUIREMENTS_NOT_MET', said('refuse.fleetManager.doesNotMeetFleetManagerRequirements', { unmet: unmet.join('; ') }));
+    const unmet = this.unmetRequirementsSaid(input);
+    if (unmet.length) throw refused('REQUIREMENTS_NOT_MET', said('refuse.fleetManager.doesNotMeetFleetManagerRequirements', { unmet: listOf(unmet, '; ') }));
     // Where this company is incorporated decides which sister contracts it. It used to REFUSE a country with no
     // sister — which made the presence ladder's central promise false: in a country we only match, the fleet is
     // the local operator, and a fleet that cannot register there cannot be matched there. So the question is now
@@ -205,8 +217,8 @@ export class FleetManagerService {
     }
     if (!m.kyc) throw refused('KYC_INCOMPLETE', said('refuse.fleetManager.cannotApproveKycDocumentsMissing'));
     if (signer && this.papersEnteredBy(m, signer)) throw refused('FORBIDDEN', said('refuse.fleetManager.youPutThesePapersOn'));
-    const unmet = this.unmetRequirements(m);
-    if (unmet.length) throw refused('APPROVAL_BLOCKED', said('refuse.fleetManager.cannotApproveUnmet', { unmet: unmet.join('; ') }));
+    const unmet = this.unmetRequirementsSaid(m);
+    if (unmet.length) throw refused('APPROVAL_BLOCKED', said('refuse.fleetManager.cannotApproveUnmet', { unmet: listOf(unmet, '; ') }));
     this.core.upsert({ did, vaultRef: m.vaultRef, tier: 2, status: 'active', capabilities: ['fleet-manager'], metadata: { by } });
     // Approved: the owner's ID photo is deleted now (the owner, 2026-11-01: "People's ID photos only" — as a driver's since 2026-10-30); the company's papers are kept.
     this.media?.dropCheckedPaper(m.kyc.ownerIdRef);
@@ -398,7 +410,7 @@ export class FleetManagerService {
     }
     // A renewal already in the past is a misreading — sent, it would ask staff to record a lapse.
     if (paperLapsesAt(expiresAt) <= now) {
-      throw refused('VALIDATION_FAILED', said('refuse.fleetManager.thatDateHasAlreadyPassed', { paper: paperLabel(kind).toLowerCase() }));
+      throw refused('VALIDATION_FAILED', said('refuse.fleetManager.thatDateHasAlreadyPassed', { paper: said(`papersWatch.paperLower.${kind}` as NoticeKey) }));
     }
     if (!this.media) throw refused('INVALID_STATE', said('refuse.fleetManager.documentsCannotBeKeptIn'));
     if (!this.media.adopt(input.copyRef, sender.ownerDid, { type: 'fleet', id: did }, kind === 'operator_licence' ? 'kyc_licence' : 'kyc_insurance')) {
@@ -495,10 +507,29 @@ export class FleetManagerService {
       .map(offRoadLine);
   }
 
+  /** tradingBlocks as phrases, each said in the reader's language: the English of each is the line above. */
+  tradingBlocksSaid(did: string, now = Date.now()): Said[] {
+    const m = this.managers.get(did);
+    if (!m) return [said('refuse.fleetManager.block.unknown')];
+    if (m.status !== 'ACTIVE') return [said('refuse.fleetManager.block.status', { company: m.companyName, status: m.status.toLowerCase().replace('_', ' ') })];
+    if (this.rest?.isResting(did)) return [said('refuse.fleetManager.block.paused', { company: m.companyName })];
+
+    const enforced = new Set(this.enforcedFor(m));
+    if (!enforced.size) return [];
+    return lapsedOf(fleetPapers(m, now))
+      .filter((p) => enforced.has(p.kind))
+      .map((p) => {
+        const paper = said(`papersWatch.paper.${p.kind}` as NoticeKey);
+        if (!p.expiresAt) return said('papersWatch.offRoadNoDay', { paper });
+        const last = paperLapsesAt(p.expiresAt) - 86_400_000;
+        return said('papersWatch.offRoad', { paper, day: Number.isFinite(last) ? dayShown(paperDay(p.expiresAt), new Date(last).toISOString().slice(0, 10)) : paperDay(p.expiresAt) });
+      });
+  }
+
   /** The same question, refused by name. Thrown wherever a NEW commitment to this carrier would begin. */
   assertMayTakeWork(did: string, now = Date.now()): void {
-    const blocks = this.tradingBlocks(did, now);
-    if (blocks.length) throw refused('CARRIER_NOT_TRADING', said('refuse.fleetManager.thisCarrierIsNotTakingNew', { blocks: blocks.join('; ') }));
+    const blocks = this.tradingBlocksSaid(did, now);
+    if (blocks.length) throw refused('CARRIER_NOT_TRADING', said('refuse.fleetManager.thisCarrierIsNotTakingNew', { blocks: listOf(blocks, '; ') }));
   }
 
   /**

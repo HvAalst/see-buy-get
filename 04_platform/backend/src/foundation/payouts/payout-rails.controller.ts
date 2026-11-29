@@ -4,6 +4,8 @@ import { Public } from '../auth/public.decorator';
 import { GlosError } from '../http/glos-error';
 import { MPESA_PAYOUT_RAIL, type B2cResult, type MpesaPayoutRail } from './mpesa-payout-rail.adapter';
 import { PayoutService } from './payout.service';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { said } from '../../modules/pudo/notice-words/say';
 
 /**
  * WHERE A PAYOUT RAIL SAYS WHAT HAPPENED — M-Pesa's B2C result and queue-timeout URLs.
@@ -36,7 +38,7 @@ export class PayoutRailsController {
   }
 
   private rail(provider: string): MpesaPayoutRail {
-    if (provider !== 'mpesa' || !this.mpesa) throw new GlosError('NOT_FOUND', 'No such payout rail on this server');
+    if (provider !== 'mpesa' || !this.mpesa) throw refused('NOT_FOUND', said('refuse.payoutRailsDoor.noSuchPayoutRailOn'));
     return this.mpesa;
   }
 

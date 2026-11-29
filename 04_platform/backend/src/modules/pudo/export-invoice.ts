@@ -2,6 +2,7 @@ import { createHash } from 'crypto';
 import { catalogueEntry, isKnownCurrency } from '../../foundation/countries/catalogue';
 import { hsDisplay } from './commercial-invoice.service';
 import { INVOICE_DECLARATION } from './commercial-invoice.types';
+import { said, sayEnglish, type Said } from './notice-words/say';
 import type { PackingLine } from './export-packing.types';
 import type { SliFacts } from './export-sli';
 import type { InvoiceDraft, InvoiceDraftDto, InvoiceTemplate, InvoiceTotals } from './export-invoice.types';
@@ -83,14 +84,19 @@ export function invoiceTotals(lines: PackingLine[], draft?: Pick<InvoiceDraft, '
 
 /** What signing still needs — what no invoice anywhere goes without. */
 export function invoiceGaps(d: InvoiceDraft | undefined, lines: PackingLine[]): string[] {
-  if (!lines.length) return ['Bring in the packing list: the invoice’s lines are its lines'];
-  if (!d) return ['Fill in the invoice'];
-  const out: string[] = [];
-  if (!d.number) out.push('The invoice’s number');
-  if (!d.currency) out.push('The currency, chosen from the list');
-  if (!(d.buyer?.name && d.buyer.address)) out.push('The buyer’s name and address');
+  return invoiceGapsSaid(d, lines).map(sayEnglish);
+}
+
+/** The same, each as a phrase: said in the language the app asks in (invoiceGaps is its English). */
+export function invoiceGapsSaid(d: InvoiceDraft | undefined, lines: PackingLine[]): Said[] {
+  if (!lines.length) return [said('refuse.exportInvoice.bringInThePackingList')];
+  if (!d) return [said('refuse.exportInvoice.fillInTheInvoice')];
+  const out: Said[] = [];
+  if (!d.number) out.push(said('refuse.exportInvoice.invoiceNumber'));
+  if (!d.currency) out.push(said('refuse.exportInvoice.currencyFromTheList'));
+  if (!(d.buyer?.name && d.buyer.address)) out.push(said('refuse.exportInvoice.buyerNameAndAddress'));
   const unvalued = invoiceTotals(lines).unvalued;
-  if (unvalued) out.push(`${unvalued} line${unvalued === 1 ? '' : 's'} with no value — bring in your list with a unit price or a value column`);
+  if (unvalued) out.push(said('refuse.exportInvoice.linesWithNoValue', { n: unvalued }));
   return out;
 }
 

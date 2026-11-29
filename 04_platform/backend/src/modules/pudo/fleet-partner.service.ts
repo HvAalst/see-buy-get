@@ -3,6 +3,8 @@ import { createHash, randomBytes, randomInt } from 'crypto';
 import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { FleetPartnerLists, FleetPartnership, FleetPartnershipView, HandOnFleet, PartnerInviteIssued } from './fleet-partner.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** The same terms as a contract's link code: a fortnight, five wrong tries an hour, ten characters nobody guesses. */
 export const PARTNER_INVITE_DAYS = 14;
@@ -26,8 +28,8 @@ export class FleetPartnerService {
   /** The offering fleet names a partner, and gets the code to pass on. */
   invite(from: HandOnFleet, input: { partnerName?: string }, by: string, now = Date.now()): PartnerInviteIssued {
     const partnerName = input.partnerName?.trim();
-    if (!partnerName) throw new GlosError('FIELD_REQUIRED', 'Name the fleet you want to hand work to', { field: 'partnerName' });
-    if (this.offeringTo(from.fleetDid).filter((p) => p.status !== 'ended').length >= MAX_PARTNERS) throw new GlosError('INVALID_STATE', `A fleet names ${MAX_PARTNERS} partners at most`);
+    if (!partnerName) throw refused('FIELD_REQUIRED', said('refuse.fleetPartner.nameTheFleetYouWant'), { field: 'partnerName' });
+    if (this.offeringTo(from.fleetDid).filter((p) => p.status !== 'ended').length >= MAX_PARTNERS) throw refused('INVALID_STATE', said('refuse.fleetPartner.aFleetNamesPartnersAt', { MAX_PARTNERS }));
     const p: FleetPartnership = {
       partnershipId: `prt_${randomBytes(8).toString('hex')}`,
       fromFleetDid: from.fleetDid,
@@ -43,7 +45,7 @@ export class FleetPartnerService {
   /** A new code for an arrangement not yet linked. The last one stops working. */
   reissue(fromFleetDid: string, partnershipId: string, now = Date.now()): PartnerInviteIssued {
     const p = this.requireFrom(fromFleetDid, partnershipId);
-    if (p.status !== 'invited') throw new GlosError('INVALID_STATE', p.status === 'active' ? `${p.partnerName} has already linked this` : 'This arrangement has ended');
+    if (p.status !== 'invited') throw refused('INVALID_STATE', p.status === 'active' ? said('refuse.fleetPartner.hasAlreadyLinkedThis', { partnerName: p.partnerName }) : said('refuse.fleetPartner.thisArrangementHasEnded'));
     return this.issue(p, now);
   }
 
@@ -58,16 +60,16 @@ export class FleetPartnerService {
   /** The partner's office enters the code: from now on the other fleet may offer it orders. */
   link(to: HandOnFleet, rawCode: string, by: string, now = Date.now()): FleetPartnership {
     const recent = this.misses.get(to.fleetDid);
-    if (recent && now - recent.since < 3_600_000 && recent.count >= PARTNER_LINK_TRIES_PER_HOUR) throw new GlosError('RATE_LIMITED', 'Too many codes that did not match — wait an hour, or ask the other fleet for a new one');
+    if (recent && now - recent.since < 3_600_000 && recent.count >= PARTNER_LINK_TRIES_PER_HOUR) throw refused('RATE_LIMITED', said('refuse.fleetPartner.tooManyCodesThatDid'));
     const hash = hashCode((rawCode ?? '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
     const p = [...this.partnerships.values()].find((x) => x.invite?.codeHash === hash);
     if (!p || p.status !== 'invited' || new Date(p.invite!.expiresAt).getTime() <= now) {
       const fresh = !recent || now - recent.since >= 3_600_000;
       this.misses.set(to.fleetDid, fresh ? { since: now, count: 1 } : { since: recent!.since, count: recent!.count + 1 });
-      throw new GlosError('NOT_FOUND', 'That code does not match — check it, or ask the other fleet for a new one', { field: 'code' });
+      throw refused('NOT_FOUND', said('refuse.fleetPartner.thatCodeDoesNotMatch'), { field: 'code' });
     }
-    if (p.fromFleetDid === to.fleetDid) throw new GlosError('INVALID_INPUT', 'That is your own code — it is for the fleet you hand work to', { field: 'code' });
-    if (this.activePartners(p.fromFleetDid).some((x) => x.fleetDid === to.fleetDid)) throw new GlosError('CONFLICT', `${p.fromFleetName} already has you as a partner`, { field: 'code' });
+    if (p.fromFleetDid === to.fleetDid) throw refused('INVALID_INPUT', said('refuse.fleetPartner.thatIsYourOwnCode'), { field: 'code' });
+    if (this.activePartners(p.fromFleetDid).some((x) => x.fleetDid === to.fleetDid)) throw refused('CONFLICT', said('refuse.fleetPartner.alreadyHasYouAsA', { fromFleetName: p.fromFleetName }), { field: 'code' });
     delete p.invite;
     p.toFleetDid = to.fleetDid;
     p.partnerName = to.fleetName.slice(0, 120);
@@ -81,8 +83,8 @@ export class FleetPartnerService {
   /** Ended by either side. No new offers; an order a partner already took is still theirs to carry. */
   end(fleetDid: string, partnershipId: string, by: string, now = Date.now()): FleetPartnership {
     const p = this.partnerships.get(partnershipId);
-    if (!p || (p.fromFleetDid !== fleetDid && p.toFleetDid !== fleetDid)) throw new GlosError('NOT_FOUND', 'No such partner');
-    if (p.status === 'ended') throw new GlosError('INVALID_STATE', 'This arrangement has already ended');
+    if (!p || (p.fromFleetDid !== fleetDid && p.toFleetDid !== fleetDid)) throw refused('NOT_FOUND', said('refuse.fleetPartner.noSuchPartner'));
+    if (p.status === 'ended') throw refused('INVALID_STATE', said('refuse.fleetPartner.thisArrangementHasAlreadyEnded'));
     p.status = 'ended';
     delete p.invite;
     p.ended = { at: new Date(now).toISOString(), side: p.fromFleetDid === fleetDid ? 'from' : 'to', by };
@@ -96,7 +98,7 @@ export class FleetPartnerService {
    */
   setPassOn(fromFleetDid: string, partnershipId: string, allowed: boolean): FleetPartnership {
     const p = this.requireFrom(fromFleetDid, partnershipId);
-    if (p.status === 'ended') throw new GlosError('INVALID_STATE', 'This arrangement has ended');
+    if (p.status === 'ended') throw refused('INVALID_STATE', said('refuse.fleetPartner.thisArrangementHasEnded'));
     p.mayPassOn = allowed === true;
     this.partnerships.set(p.partnershipId, p);
     return p;
@@ -135,7 +137,7 @@ export class FleetPartnerService {
 
   private requireFrom(fromFleetDid: string, partnershipId: string): FleetPartnership {
     const p = this.partnerships.get(partnershipId);
-    if (!p || p.fromFleetDid !== fromFleetDid) throw new GlosError('NOT_FOUND', 'No such partner');
+    if (!p || p.fromFleetDid !== fromFleetDid) throw refused('NOT_FOUND', said('refuse.fleetPartner.noSuchPartner'));
     return p;
   }
 }

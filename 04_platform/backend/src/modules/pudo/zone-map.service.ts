@@ -11,6 +11,8 @@ import type { Agent, GeoPoint, Mdp } from './pudo.types';
 import { AreaFileProblem, AreaIndex, boxOf, decodePolygon, encodePolygon, measure, parseAreaFile, type Shape } from './zone-geometry';
 import { proposalFor } from './zone-proposals';
 import { ZONE_FLAGS, type PlaceZone, type StoredArea, type StoredAreaSet, type StoredZone, type StoredZoneMap, type StoredZoneSetup, type ZoneAreaSetView, type ZoneFlag, type ZoneGroup, type ZoneMapSummary, type ZoneMapView, type ZoneSetupView, type ZoneShapesView, type ZoneView } from './zone-map.types';
+import { refused } from './notice-words/refuse';
+import { number, said, type Said } from './notice-words/say';
 
 /** What every country starts from: three groups, in plain English, for the country to rename in its own words. */
 export const DEFAULT_ZONE_GROUPS: ZoneGroup[] = [
@@ -88,7 +90,7 @@ export class ZoneMapService {
     const company = this.company(entityId);
     const s = this.stored(company);
     const map = version != null ? s.maps.find((m) => m.version === version) : (s.maps.find((m) => m.status === 'draft') ?? this.inForceOf(s, now));
-    if (!map) throw new GlosError('NOT_FOUND', version != null ? `${company.name} has no zone map ${version}` : `${company.name} has no zones yet`);
+    if (!map) throw refused('NOT_FOUND', version != null ? said('refuse.zoneMap.hasNoZoneMap', { name: company.name, version }) : said('refuse.zoneMap.hasNoZonesYet', { name: company.name }));
     const set = this.areaSet(entityId, map.setId);
     const zoneOf = new Map<string, string>();
     for (const z of map.zones) for (const a of z.areas) zoneOf.set(a, z.code);
@@ -133,7 +135,7 @@ export class ZoneMapService {
     const company = this.company(entityId);
     const s = this.stored(company);
     const map = s.maps.find((m) => m.status === 'published' && m.version === version);
-    if (!map) throw new GlosError('NOT_FOUND', `${company.name} has no published zone map ${version}`);
+    if (!map) throw refused('NOT_FOUND', said('refuse.zoneMap.hasNoPublishedZoneMap', { name: company.name, version }));
     const key = `${entityId}#v${version}`;
     let centres = this.centresOf.get(key);
     if (!centres) {
@@ -172,7 +174,7 @@ export class ZoneMapService {
     const { zones } = this.publishedZones(entityId, version);
     const a = zones.find((z) => z.code === from);
     const b = zones.find((z) => z.code === to);
-    if (!a || !b) throw new GlosError('NOT_FOUND', `There is no zone ${!a ? from : to} in zone map ${version}`);
+    if (!a || !b) throw refused('NOT_FOUND', said('refuse.zoneMap.thereIsNoZoneInZoneMap', { code: !a ? from : to, version }));
     const company = this.company(entityId);
     const map = this.stored(company).maps.find((m) => m.status === 'published' && m.version === version)!;
     const straightKm = Math.hypot((a.centre.lat - b.centre.lat) * 110.574, (a.centre.lng - b.centre.lng) * 111.32 * Math.cos(((a.centre.lat + b.centre.lat) / 2) * (Math.PI / 180)));
@@ -210,17 +212,21 @@ export class ZoneMapService {
   importAreas(entityId: string, input: ImportAreasInput, by: string, now: number = Date.now()): ZoneSetupView {
     const company = this.company(entityId);
     const s = this.stored(company);
-    if (s.maps.some((m) => m.status === 'draft')) throw new GlosError('INVALID_STATE', 'A draft is open: publish it or throw it away before bringing in new areas');
+    if (s.maps.some((m) => m.status === 'draft')) throw refused('INVALID_STATE', said('refuse.zoneMap.aDraftIsOpenPublish'));
     const text = input.geojson ?? '';
-    if (text.length > UPLOAD_LIMITS.zoneAreasText) throw new GlosError('INVALID_INPUT', `The file is ${(text.length / 1e6).toFixed(1)} million characters; the most is ${(UPLOAD_LIMITS.zoneAreasText / 1e6).toFixed(1)} million: simplify its shapes first`, { field: 'geojson' });
-    const said = (v: string | undefined, field: string, words: string): string => {
+    if (text.length > UPLOAD_LIMITS.zoneAreasText) {
+      const size = text.length / 1e6;
+      const most = UPLOAD_LIMITS.zoneAreasText / 1e6;
+      throw refused('INVALID_INPUT', said('refuse.zoneMap.theFileIsMillionCharacters', { size: number(size.toFixed(1), size, 1), most: number(most.toFixed(1), most, 1) }), { field: 'geojson' });
+    }
+    const required = (v: string | undefined, field: string, words: Said): string => {
       const t = (v ?? '').trim();
-      if (!t) throw new GlosError('VALIDATION_FAILED', `Say ${words}`, { field });
+      if (!t) throw refused('VALIDATION_FAILED', said('refuse.zoneMap.say', { words }), { field });
       return t.slice(0, 300);
     };
-    const source = said(input.source, 'source', 'where the areas come from');
-    const licence = said(input.licence, 'licence', 'the licence they are published under');
-    const attribution = said(input.attribution, 'attribution', 'the credit their licence asks for');
+    const source = required(input.source, 'source', said('refuse.zoneMap.wordsWhereTheAreasComeFrom'));
+    const licence = required(input.licence, 'licence', said('refuse.zoneMap.wordsTheLicenceTheyArePublishedUnder'));
+    const attribution = required(input.attribution, 'attribution', said('refuse.zoneMap.wordsTheCreditTheirLicenceAsksFor'));
     let parsed;
     try {
       parsed = parseAreaFile(text, input.nameField?.trim() || undefined);
@@ -259,8 +265,8 @@ export class ZoneMapService {
     const company = this.company(entityId);
     const s = this.stored(company);
     const proposal = proposalFor(s.country);
-    if (!proposal || proposal.country !== s.country) throw new GlosError('NOT_FOUND', `No map is proposed for ${company.name}`);
-    if (s.maps.some((m) => m.status === 'draft')) throw new GlosError('INVALID_STATE', 'A draft is open: publish it or throw it away before starting from the proposed map');
+    if (!proposal || proposal.country !== s.country) throw refused('NOT_FOUND', said('refuse.zoneMap.noMapIsProposedFor', { name: company.name }));
+    if (s.maps.some((m) => m.status === 'draft')) throw refused('INVALID_STATE', said('refuse.zoneMap.aDraftIsOpenPublish2'));
     const setId = `${new Date(now).toISOString().slice(0, 10)}-proposal-${randomBytes(2).toString('hex')}`;
     const areas: StoredArea[] = proposal.areas.map((a, i) => {
       const shape = a.polygons.map(decodePolygon);
@@ -293,19 +299,19 @@ export class ZoneMapService {
   setGroups(entityId: string, groups: Array<{ key?: string; name: string }>, by: string, now: number = Date.now()): ZoneSetupView {
     const company = this.company(entityId);
     const s = this.stored(company);
-    if (!Array.isArray(groups) || !groups.length) throw new GlosError('VALIDATION_FAILED', 'A country needs at least one group', { field: 'groups' });
-    if (groups.length > MAX_ZONE_GROUPS) throw new GlosError('VALIDATION_FAILED', `At most ${MAX_ZONE_GROUPS} groups`, { field: 'groups' });
+    if (!Array.isArray(groups) || !groups.length) throw refused('VALIDATION_FAILED', said('refuse.zoneMap.aCountryNeedsAtLeast'), { field: 'groups' });
+    if (groups.length > MAX_ZONE_GROUPS) throw refused('VALIDATION_FAILED', said('refuse.zoneMap.atMostGroups', { MAX_ZONE_GROUPS }), { field: 'groups' });
     const names = new Set<string>();
     const known = new Set(s.groups.map((g) => g.key));
     let n = s.groups.length + 1;
     const next: ZoneGroup[] = [];
     for (const g of groups) {
       const name = (g?.name ?? '').trim().slice(0, 40);
-      if (!name) throw new GlosError('VALIDATION_FAILED', 'Every group needs a name', { field: 'groups' });
-      if (names.has(name.toLowerCase())) throw new GlosError('VALIDATION_FAILED', `Two groups are called “${name}”`, { field: 'groups' });
+      if (!name) throw refused('VALIDATION_FAILED', said('refuse.zoneMap.everyGroupNeedsAName'), { field: 'groups' });
+      if (names.has(name.toLowerCase())) throw refused('VALIDATION_FAILED', said('refuse.zoneMap.twoGroupsAreCalled', { name }), { field: 'groups' });
       names.add(name.toLowerCase());
-      if (g.key && !known.has(g.key)) throw new GlosError('VALIDATION_FAILED', `There is no group ${g.key}`, { field: 'groups' });
-      if (g.key && next.some((x) => x.key === g.key)) throw new GlosError('VALIDATION_FAILED', `A group is listed twice`, { field: 'groups' });
+      if (g.key && !known.has(g.key)) throw refused('VALIDATION_FAILED', said('refuse.zoneMap.thereIsNoGroup', { key: g.key }), { field: 'groups' });
+      if (g.key && next.some((x) => x.key === g.key)) throw refused('VALIDATION_FAILED', said('refuse.zoneMap.aGroupIsListedTwice'), { field: 'groups' });
       let key = g.key;
       // A new group takes a key nobody has, kept or listed: keys never change once given, names may.
       if (!key) {
@@ -317,7 +323,7 @@ export class ZoneMapService {
     const kept = new Set(next.map((g) => g.key));
     const inUse = this.mapsThatCount(s, now).flatMap((m) => m.zones.map((z) => z.group));
     const gone = s.groups.find((g) => !kept.has(g.key) && inUse.includes(g.key));
-    if (gone) throw new GlosError('INVALID_STATE', `“${gone.name}” is still the group of a zone: give those zones another group first`, { field: 'groups' });
+    if (gone) throw refused('INVALID_STATE', said('refuse.zoneMap.isStillTheGroupOf', { name: gone.name }), { field: 'groups' });
     const before = s.groups.map((g) => g.name).join(', ');
     const after = next.map((g) => g.name).join(', ');
     if (JSON.stringify(s.groups) === JSON.stringify(next)) return this.setup(entityId, now);
@@ -330,9 +336,9 @@ export class ZoneMapService {
   startDraft(entityId: string, by: string, now: number = Date.now()): ZoneSetupView {
     const company = this.company(entityId);
     const s = this.stored(company);
-    if (s.maps.some((m) => m.status === 'draft')) throw new GlosError('INVALID_STATE', 'A draft is already open');
+    if (s.maps.some((m) => m.status === 'draft')) throw refused('INVALID_STATE', said('refuse.zoneMap.aDraftIsAlreadyOpen'));
     const newest = [...s.maps].filter((m) => m.status === 'published').sort((a, b) => b.version - a.version)[0];
-    if (!newest) throw new GlosError('INVALID_STATE', 'There is no map to start from: bring in the country’s areas first');
+    if (!newest) throw refused('INVALID_STATE', said('refuse.zoneMap.thereIsNoMapTo'));
     const draft: StoredZoneMap = { version: this.nextVersion(s), status: 'draft', setId: newest.setId, zones: newest.zones.map((z) => ({ ...z, areas: [...z.areas] })), createdAt: new Date(now).toISOString(), createdBy: by };
     this.save({ ...s, maps: [...s.maps, draft] });
     this.note(entityId, by, `map ${newest.version}`, `draft ${draft.version}, from map ${newest.version}`);
@@ -361,7 +367,7 @@ export class ZoneMapService {
   refuseUnserved(country: string | undefined, point: GeoPoint | undefined, end: 'from' | 'to', at: number = Date.now()): void {
     const zone = this.zoneAt(country, point, at);
     if (!zone?.flags?.includes('notServed')) return;
-    throw new GlosError('INVALID_STATE', end === 'to' ? `We do not deliver in ${zone.name} yet: choose a shop in another zone` : `We do not collect in ${zone.name} yet: hand it in at a shop in another zone`, { field: end === 'to' ? 'destination' : 'origin', zone: zone.code });
+    throw refused('INVALID_STATE', said(end === 'to' ? 'refuse.zoneMap.weDoNotDeliverInChooseShop' : 'refuse.zoneMap.weDoNotCollectInHandItIn', { name: zone.name }), { field: end === 'to' ? 'destination' : 'origin', zone: zone.code });
   }
 
   /** 2026-11-09 — the codes a zone of the map in force was made from (merged or split since): what carries its hub over. */
@@ -374,8 +380,8 @@ export class ZoneMapService {
   /** 2026-11-09 — a delivery to a door in a zone its company delivers no doors in: refused by name, its shops offered instead. */
   refuseNoDoor(country: string | undefined, point: GeoPoint | undefined, at: number = Date.now()): void {
     const zone = this.zoneAt(country, point, at);
-    if (zone?.flags?.includes('notServed')) throw new GlosError('INVALID_STATE', `We do not deliver in ${zone.name} yet`, { field: 'location', zone: zone.code });
-    if (zone?.flags?.includes('noDoor')) throw new GlosError('INVALID_STATE', `We do not deliver to doors in ${zone.name}: have it collected at a shop there`, { field: 'location', zone: zone.code });
+    if (zone?.flags?.includes('notServed')) throw refused('INVALID_STATE', said('refuse.zoneMap.weDoNotDeliverIn', { name: zone.name }), { field: 'location', zone: zone.code });
+    if (zone?.flags?.includes('noDoor')) throw refused('INVALID_STATE', said('refuse.zoneMap.weDoNotDeliverTo', { name: zone.name }), { field: 'location', zone: zone.code });
   }
 
   /** A zone of the draft renamed, put in another group, or marked (an island, no door delivery, not served). */
@@ -385,11 +391,11 @@ export class ZoneMapService {
     const draft = this.draftOf(s);
     const zone = this.zoneIn(draft, code);
     const name = change.name != null ? change.name.trim().slice(0, 80) : zone.name;
-    if (!name) throw new GlosError('VALIDATION_FAILED', 'A zone needs a name', { field: 'name' });
+    if (!name) throw refused('VALIDATION_FAILED', said('refuse.zoneMap.aZoneNeedsAName'), { field: 'name' });
     const group = change.group ?? zone.group;
-    if (!s.groups.some((g) => g.key === group)) throw new GlosError('VALIDATION_FAILED', `There is no group ${group}`, { field: 'group' });
+    if (!s.groups.some((g) => g.key === group)) throw refused('VALIDATION_FAILED', said('refuse.zoneMap.thereIsNoGroup2', { group }), { field: 'group' });
     const unknown = (change.flags ?? []).find((f) => !(ZONE_FLAGS as readonly string[]).includes(f));
-    if (unknown) throw new GlosError('VALIDATION_FAILED', `A zone is marked an island, no door delivery or not served — not ${unknown}`, { field: 'flags' });
+    if (unknown) throw refused('VALIDATION_FAILED', said('refuse.zoneMap.aZoneIsMarkedAn', { unknown }), { field: 'flags' });
     const flags = change.flags ? ZONE_FLAGS.filter((f) => change.flags!.includes(f)) : [...(zone.flags ?? [])];
     const sameFlags = flags.join() === (zone.flags ?? []).join();
     if (name === zone.name && group === zone.group && sameFlags) return this.setup(entityId, now);
@@ -411,7 +417,7 @@ export class ZoneMapService {
     const s = this.stored(company);
     const draft = this.draftOf(s);
     const unique = [...new Set(codes ?? [])];
-    if (unique.length < 2) throw new GlosError('VALIDATION_FAILED', 'Choose at least two zones to make one', { field: 'codes' });
+    if (unique.length < 2) throw refused('VALIDATION_FAILED', said('refuse.zoneMap.chooseAtLeastTwoZones'), { field: 'codes' });
     const zones = unique.map((c) => this.zoneIn(draft, c));
     const [keep, ...others] = zones;
     const merged = (name ?? '').trim().slice(0, 80) || keep.name;
@@ -436,14 +442,14 @@ export class ZoneMapService {
     const s = this.stored(company);
     const draft = this.draftOf(s);
     const ids = [...new Set(areaIds ?? [])];
-    if (!ids.length) throw new GlosError('VALIDATION_FAILED', 'Choose the areas to move', { field: 'areas' });
+    if (!ids.length) throw refused('VALIDATION_FAILED', said('refuse.zoneMap.chooseTheAreasToMove'), { field: 'areas' });
     const set = this.areaSet(entityId, draft.setId);
     const holder = new Map<string, StoredZone>();
     for (const z of draft.zones) for (const a of z.areas) holder.set(a, z);
-    for (const id of ids) if (!set.areas.some((a) => a.id === id) || !holder.has(id)) throw new GlosError('NOT_FOUND', `There is no area ${id} in this draft`, { field: 'areas' });
+    for (const id of ids) if (!set.areas.some((a) => a.id === id) || !holder.has(id)) throw refused('NOT_FOUND', said('refuse.zoneMap.thereIsNoAreaIn', { id }), { field: 'areas' });
     const target = to ? this.zoneIn(draft, to) : undefined;
     const moving = target ? ids.filter((id) => holder.get(id) !== target) : ids;
-    if (!moving.length) throw new GlosError('INVALID_STATE', `Those areas are in ${target!.name} already`);
+    if (!moving.length) throw refused('INVALID_STATE', said('refuse.zoneMap.thoseAreasAreInAlready', { name: target!.name }));
     const sources = [...new Set(moving.map((id) => holder.get(id)!))];
     const areaName = (id: string) => set.areas.find((a) => a.id === id)?.name ?? id;
     const into: StoredZone = target ?? { code: this.newCode(s), name: (name ?? '').trim().slice(0, 80) || areaName(moving[0]), group: sources[0].group, areas: [], from: sources.map((z) => z.code) };
@@ -461,16 +467,16 @@ export class ZoneMapService {
     const s = this.stored(company);
     const draft = this.draftOf(s);
     const at = from ? Date.parse(from) : now;
-    if (!Number.isFinite(at)) throw new GlosError('VALIDATION_FAILED', 'The date it starts from is not a date', { field: 'from' });
+    if (!Number.isFinite(at)) throw refused('VALIDATION_FAILED', said('refuse.zoneMap.theDateItStartsFrom'), { field: 'from' });
     // A map starts now or later, never earlier: what was already priced or routed on the old one stays as it was.
-    if (at < now - 60_000) throw new GlosError('VALIDATION_FAILED', 'A map starts now or later, never in the past', { field: 'from' });
-    if (at > now + MAX_AHEAD_MS) throw new GlosError('VALIDATION_FAILED', 'A map can be published at most a year ahead', { field: 'from' });
-    if (!draft.zones.length) throw new GlosError('INVALID_STATE', 'The draft has no zones');
+    if (at < now - 60_000) throw refused('VALIDATION_FAILED', said('refuse.zoneMap.aMapStartsNowOr'), { field: 'from' });
+    if (at > now + MAX_AHEAD_MS) throw refused('VALIDATION_FAILED', said('refuse.zoneMap.aMapCanBePublished'), { field: 'from' });
+    if (!draft.zones.length) throw refused('INVALID_STATE', said('refuse.zoneMap.theDraftHasNoZones'));
     const set = this.areaSet(entityId, draft.setId);
     const placed = draft.zones.flatMap((z) => z.areas);
-    if (placed.length !== set.areas.length || new Set(placed).size !== placed.length) throw new GlosError('INVALID_STATE', 'Every area must be in exactly one zone');
+    if (placed.length !== set.areas.length || new Set(placed).size !== placed.length) throw refused('INVALID_STATE', said('refuse.zoneMap.everyAreaMustBeIn'));
     const unknown = draft.zones.find((z) => !s.groups.some((g) => g.key === z.group));
-    if (unknown) throw new GlosError('INVALID_STATE', `${unknown.name} has no group`);
+    if (unknown) throw refused('INVALID_STATE', said('refuse.zoneMap.hasNoGroup', { name: unknown.name }));
     draft.status = 'published';
     draft.effectiveFrom = new Date(Math.max(at, now)).toISOString();
     draft.publishedAt = new Date(now).toISOString();
@@ -485,7 +491,7 @@ export class ZoneMapService {
   private company(entityId: string): Entity {
     const company = this.entities.get(entityId);
     // 2026-11-24 — a partner running a country keeps its zones too (route plan part 9): a country with no company of ours.
-    if ((company.kind !== 'sister' && company.kind !== 'partner') || !company.jurisdiction) throw new GlosError('FORBIDDEN', `${company.name} does not run a country: zones belong to the company that does`);
+    if ((company.kind !== 'sister' && company.kind !== 'partner') || !company.jurisdiction) throw refused('FORBIDDEN', said('refuse.zoneMap.doesNotRunACountry', { name: company.name }));
     return company;
   }
 
@@ -518,19 +524,19 @@ export class ZoneMapService {
 
   private areaSet(entityId: string, setId: string): StoredAreaSet {
     const set = this.areaSets.get(this.setKey(entityId, setId));
-    if (!set) throw new GlosError('NOT_FOUND', `The areas of this map are missing (${setId})`);
+    if (!set) throw refused('NOT_FOUND', said('refuse.zoneMap.theAreasOfThisMap', { setId }));
     return set;
   }
 
   private draftOf(s: StoredZoneSetup): StoredZoneMap {
     const draft = s.maps.find((m) => m.status === 'draft');
-    if (!draft) throw new GlosError('INVALID_STATE', 'There is no draft: start one first');
+    if (!draft) throw refused('INVALID_STATE', said('refuse.zoneMap.thereIsNoDraftStart'));
     return draft;
   }
 
   private zoneIn(map: StoredZoneMap, code: string): StoredZone {
     const zone = map.zones.find((z) => z.code === code);
-    if (!zone) throw new GlosError('NOT_FOUND', `There is no zone ${code} in this draft`, { field: 'code' });
+    if (!zone) throw refused('NOT_FOUND', said('refuse.zoneMap.thereIsNoZoneIn', { code }), { field: 'code' });
     return zone;
   }
 

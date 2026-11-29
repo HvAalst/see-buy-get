@@ -1,5 +1,7 @@
 import { randomBytes } from 'crypto';
 import { GlosError } from '../http/glos-error';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { said } from '../../modules/pudo/notice-words/say';
 
 /**
  * WHAT MAY BE CHOSEN AS A PASSWORD.
@@ -94,9 +96,9 @@ export function passwordProblem(password: string | undefined, about: Array<strin
 /** Refuse a password that is too short or too easy to guess, in the two codes every app has a sentence for. */
 export function assertPassword(password: string | undefined, about: Array<string | undefined> = [], min: number = PASSWORD_MIN): void {
   const problem = passwordProblem(password, about, min);
-  if (problem === 'short') throw new GlosError('PASSWORD_TOO_SHORT', `A password needs at least ${min} characters`);
+  if (problem === 'short') throw refused('PASSWORD_TOO_SHORT', said('refuse.passwordRules.aPasswordNeedsAtLeast', { min }));
   if (problem === 'guessable') {
-    throw new GlosError('PASSWORD_GUESSABLE', 'That password is too easy to guess. Avoid a common word with a number on the end, your own name or email address, only digits, and runs like 12345678 or qwerty.');
+    throw refused('PASSWORD_GUESSABLE', said('refuse.passwordRules.thatPasswordIsTooEasy'));
   }
 }
 

@@ -24,6 +24,8 @@ import { DEFAULT_DAY_START, DayPlanState, DayPlanView, PlanLeftView, PlanLendVie
 import { ROAD_MATRIX, type RoadDistances, type RoadMatrix } from './road-matrix';
 import { ROUTER, Router } from './router';
 import { VehicleService } from './vehicle.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** A fleet's own planning day starts at DEFAULT_DAY_START where it has not said otherwise. The solver's defaults for the rest. */
 export const DEFAULT_DAY_HOURS = 10;
@@ -165,8 +167,8 @@ export class FleetPlanService implements OnModuleInit {
   private checked(fleetDid: string, ask: PlanAsk, now: number): PlanSettings {
     const settings = this.settingsOf(ask);
     const today = this.managers.todayOf(fleetDid, now);
-    if (!isDay(ask.day)) throw new GlosError('INVALID_INPUT', 'A day is YYYY-MM-DD', { field: 'day' });
-    if (ask.day < today) throw new GlosError('INVALID_INPUT', 'That day has gone — a plan is for today or later', { field: 'day' });
+    if (!isDay(ask.day)) throw refused('INVALID_INPUT', said('refuse.fleetPlan.aDayIsYyyyMm'), { field: 'day' });
+    if (ask.day < today) throw refused('INVALID_INPUT', said('refuse.fleetPlan.thatDayHasGoneA'), { field: 'day' });
     return settings;
   }
 
@@ -493,7 +495,7 @@ export class FleetPlanService implements OnModuleInit {
    */
   accept(fleetDid: string, ask: PlanAsk, by: string, now: number = Date.now(), roads?: RoadDistances): DayPlanView {
     const plan = this.propose(fleetDid, ask, now, roads);
-    if (plan.totals.planned === 0) throw new GlosError('INVALID_STATE', 'There is nothing in this plan to accept — no order for the day could be put on a truck');
+    if (plan.totals.planned === 0) throw refused('INVALID_STATE', said('refuse.fleetPlan.thereIsNothingInThis'));
     const at = new Date(now).toISOString();
     const stamps = new Map<string, PlannedOn>();
     for (const r of plan.routes) {
@@ -515,11 +517,11 @@ export class FleetPlanService implements OnModuleInit {
    * "now", for a plan accepted after shifts had started, or a truck the plan was waiting on.
    */
   send(fleetDid: string, day: string, now: number = Date.now()): PlanSendResult {
-    if (!isDay(day)) throw new GlosError('INVALID_INPUT', 'A day is YYYY-MM-DD', { field: 'day' });
+    if (!isDay(day)) throw refused('INVALID_INPUT', said('refuse.fleetPlan.aDayIsYyyyMm'), { field: 'day' });
     const today = this.managers.todayOf(fleetDid, now);
-    if (day !== today) throw new GlosError('INVALID_STATE', day > today ? 'That day has not come — its trips go out on the day itself' : 'That day has gone', { field: 'day' });
+    if (day !== today) throw refused('INVALID_STATE', said(day > today ? 'refuse.fleetPlan.thatDayHasNotComeIts' : 'refuse.fleetPlan.thatDayHasGone'), { field: 'day' });
     const plan = this.accepted.get(keyOf(fleetDid, day));
-    if (!plan) throw new GlosError('INVALID_STATE', 'No plan has been accepted for today');
+    if (!plan) throw refused('INVALID_STATE', said('refuse.fleetPlan.noPlanHasBeenAccepted'));
     // Once per vehicle: one out on two shifts has one queue of trips.
     return { day, trucks: [...new Set(plan.routes.map((r) => r.vehicleId))].map((vehicleId) => this.sendNext(fleetDid, day, vehicleId, plan, now)) };
   }
@@ -562,7 +564,7 @@ export class FleetPlanService implements OnModuleInit {
 
   /** The day's accepted plan — as accepted — and what has changed under it since. */
   state(fleetDid: string, day: string): DayPlanState {
-    if (!isDay(day)) throw new GlosError('INVALID_INPUT', 'A day is YYYY-MM-DD', { field: 'day' });
+    if (!isDay(day)) throw refused('INVALID_INPUT', said('refuse.fleetPlan.aDayIsYyyyMm'), { field: 'day' });
     const plan = this.accepted.get(keyOf(fleetDid, day));
     const waiting = this.dispatch.contractOrdersForDay(fleetDid, day);
     const inPlan = new Set(plan?.routes.flatMap((r) => r.trips.flatMap((t) => t.stops.map((s) => s.freightId))) ?? []);
@@ -585,24 +587,24 @@ export class FleetPlanService implements OnModuleInit {
    */
   private rulesOf(fleetDid: string, ask: PlanAsk, orders: Freight[], plateOf: Map<string, string>): PlanRuleView[] {
     const asked = [...(ask.keepOff ?? []).map((p) => ({ kind: 'keep_off' as const, ...p })), ...(ask.putOn ?? []).map((p) => ({ kind: 'put_on' as const, ...p }))];
-    if (asked.length > MAX_PLAN_RULES) throw new GlosError('INVALID_INPUT', `A plan carries ${MAX_PLAN_RULES} rules at most`);
+    if (asked.length > MAX_PLAN_RULES) throw refused('INVALID_INPUT', said('refuse.fleetPlan.aPlanCarriesRulesAt', { MAX_PLAN_RULES }));
     const byId = new Map(orders.map((f) => [f.freightId, f]));
     const rules: PlanRuleView[] = [];
     for (const r of asked) {
       const plate = plateOf.get(r.vehicleId);
-      if (!plate) throw new GlosError('INVALID_INPUT', 'A rule names a vehicle that is not in this fleet', { field: r.kind === 'keep_off' ? 'keepOff' : 'putOn' });
+      if (!plate) throw refused('INVALID_INPUT', said('refuse.fleetPlan.aRuleNamesAVehicle'), { field: r.kind === 'keep_off' ? 'keepOff' : 'putOn' });
       const f = byId.get(r.freightId);
       if (!f) {
         // Gone from the day's waiting orders. If it was never an order of this fleet at all, that is a mistake to say.
-        if (this.dispatch.carrierOfOrderId(r.freightId) !== fleetDid) throw new GlosError('INVALID_INPUT', 'A rule names an order that is not yours for this day', { field: r.kind === 'keep_off' ? 'keepOff' : 'putOn' });
+        if (this.dispatch.carrierOfOrderId(r.freightId) !== fleetDid) throw refused('INVALID_INPUT', said('refuse.fleetPlan.aRuleNamesAnOrder'), { field: r.kind === 'keep_off' ? 'keepOff' : 'putOn' });
         continue;
       }
       if (rules.some((x) => x.kind === r.kind && x.freightId === r.freightId && x.vehicleId === r.vehicleId)) continue;
       rules.push({ kind: r.kind, freightId: f.freightId, code: f.code, vehicleId: r.vehicleId, plate });
     }
     for (const r of rules.filter((x) => x.kind === 'put_on')) {
-      if (rules.some((x) => x.kind === 'put_on' && x.freightId === r.freightId && x.vehicleId !== r.vehicleId)) throw new GlosError('INVALID_INPUT', `${r.code} cannot be put on two vehicles`, { field: 'putOn' });
-      if (rules.some((x) => x.kind === 'keep_off' && x.freightId === r.freightId && x.vehicleId === r.vehicleId)) throw new GlosError('INVALID_INPUT', `${r.code} is both put on ${r.plate} and kept off it`, { field: 'putOn' });
+      if (rules.some((x) => x.kind === 'put_on' && x.freightId === r.freightId && x.vehicleId !== r.vehicleId)) throw refused('INVALID_INPUT', said('refuse.fleetPlan.cannotBePutOnTwo', { code: r.code }), { field: 'putOn' });
+      if (rules.some((x) => x.kind === 'keep_off' && x.freightId === r.freightId && x.vehicleId === r.vehicleId)) throw refused('INVALID_INPUT', said('refuse.fleetPlan.isBothPutOnAnd', { code: r.code, plate: r.plate }), { field: 'putOn' });
     }
     return rules;
   }
@@ -613,10 +615,10 @@ export class FleetPlanService implements OnModuleInit {
 
   private settingsOf(ask: PlanAsk): PlanSettings {
     const dayStart = ask.dayStart ?? DEFAULT_DAY_START;
-    if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(dayStart)) throw new GlosError('INVALID_INPUT', 'A start time is HH:MM', { field: 'dayStart' });
+    if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(dayStart)) throw refused('INVALID_INPUT', said('refuse.fleetPlan.aStartTimeIsHh'), { field: 'dayStart' });
     const within = (value: number | undefined, fallback: number, min: number, max: number, field: string, what: string) => {
       if (value == null) return fallback;
-      if (!Number.isFinite(value) || value < min || value > max) throw new GlosError('INVALID_INPUT', `${what} is between ${min} and ${max}`, { field });
+      if (!Number.isFinite(value) || value < min || value > max) throw refused('INVALID_INPUT', said('refuse.fleetPlan.isBetweenAnd', { what, min, max }), { field });
       return value;
     };
     return {

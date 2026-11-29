@@ -5,6 +5,8 @@ import { ConversationService } from './conversation.service';
 import { carKeyFromHeader, carKeyHashOf, isFcmToken, newCarKey, type DeviceCarKey } from './car-keys';
 import { asName, carLangOf, carLineOf, carWordsFor } from './car-words';
 import type { CarChatRead, CarChatView, CarHere, CarReplySent, CarTokenRegistered, CarTurnedOn } from './car.types';
+import { refused } from './notice-words/refuse';
+import { said, type Said } from './notice-words/say';
 
 /** The newest unread messages one answer carries: what a car's notification shows; the rest are counted. */
 export const CAR_LINES = 10;
@@ -18,8 +20,8 @@ export interface CarCaller {
 }
 
 /** Said at a car door for a key that opens nothing: never which of the reasons it was. */
-const NOT_A_CAR_KEY = 'That car key is not one of ours, or it was turned off. Turn “Messages in the car” on again in the SeeBuyGet Driver app.';
-const CAR_ONLY = 'This door takes the car key of the SeeBuyGet Driver app on this phone (Authorization: Car <key>), and nothing else.';
+const NOT_A_CAR_KEY: Said = said('refuse.carMessages.notACarKey');
+const CAR_ONLY: Said = said('refuse.carMessages.carOnly');
 
 /**
  * MESSAGES IN THE CAR (05_engineering/android-auto-messages.md; the owner, 2026-11-02: "we start with 2" — the driver's
@@ -63,11 +65,11 @@ export class CarMessagesService {
    */
   turnOn(personDid: string, driverDid: string, keys: string[] | undefined, pin: string, lang?: string, now: number = Date.now()): CarTurnedOn {
     const { which, key } = this.persons.carHere(personDid, keys);
-    if (!key) throw new GlosError('DEVICE_NOT_KNOWN', 'Your PIN does not work on this phone yet, so messages cannot be read in the car from it. Sign in here with your PIN first.');
+    if (!key) throw refused('DEVICE_NOT_KNOWN', said('refuse.carMessages.yourPinDoesNotWork'));
     this.persons.confirmPin(personDid, pin);
     const secret = newCarKey();
     const car: DeviceCarKey = { keyHash: carKeyHashOf(secret), driverDid, addedAt: new Date(now).toISOString(), lang: carLangOf(lang) };
-    if (!this.persons.setCarKey(personDid, key, car)) throw new GlosError('DEVICE_NOT_KNOWN', 'This phone was forgotten meanwhile. Sign in here with your PIN first.');
+    if (!this.persons.setCarKey(personDid, key, car)) throw refused('DEVICE_NOT_KNOWN', said('refuse.carMessages.thisPhoneWasForgottenMeanwhile'));
     return { ...viewOf(which, car), key: secret };
   }
 
@@ -86,12 +88,12 @@ export class CarMessagesService {
    */
   resolve(header: string | string[] | undefined, now: number = Date.now()): CarCaller {
     const key = carKeyFromHeader(header);
-    if (!key) throw new GlosError('UNAUTHORIZED', CAR_ONLY);
+    if (!key) throw refused('UNAUTHORIZED', CAR_ONLY);
     const keyHash = carKeyHashOf(key);
     const found = this.persons.findCarKey(keyHash, now);
     const person = found ? this.persons.findByDid(found.personDid) : undefined;
     const holds = Boolean(found && person && !person.closedAt && person.roles.some((r) => r.role === 'driver' && r.entityDid === found.car.driverDid && r.status === 'active'));
-    if (!found || !holds) throw new GlosError('UNAUTHORIZED', NOT_A_CAR_KEY);
+    if (!found || !holds) throw refused('UNAUTHORIZED', NOT_A_CAR_KEY);
     // The day it was last used, once a day at most. It does not keep the phone known: only the PIN, or a code, does.
     const today = new Date(now).toISOString();
     if (found.car.usedAt?.slice(0, 10) !== today.slice(0, 10)) this.persons.updateCarKey(keyHash, (c) => ({ ...c, usedAt: today }), now);
@@ -100,8 +102,8 @@ export class CarMessagesService {
 
   /** Where Firebase reaches this phone — a new token replaces the one before (Firebase rotates them). */
   registerToken(caller: CarCaller, token: string, now: number = Date.now()): CarTokenRegistered {
-    if (!isFcmToken(token)) throw new GlosError('INVALID_INPUT', 'That is not a Firebase token', { field: 'token' });
-    if (!this.persons.updateCarKey(caller.keyHash, (c) => ({ ...c, fcmToken: token, tokenAt: new Date(now).toISOString() }), now)) throw new GlosError('UNAUTHORIZED', NOT_A_CAR_KEY);
+    if (!isFcmToken(token)) throw refused('INVALID_INPUT', said('refuse.carMessages.thatIsNotAFirebase'), { field: 'token' });
+    if (!this.persons.updateCarKey(caller.keyHash, (c) => ({ ...c, fcmToken: token, tokenAt: new Date(now).toISOString() }), now)) throw refused('UNAUTHORIZED', NOT_A_CAR_KEY);
     return { registered: true };
   }
 

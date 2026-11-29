@@ -1,6 +1,5 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PersistentMap } from '../../foundation/store/persistent-map';
-import { GlosError } from '../../foundation/http/glos-error';
 import { EntityService } from '../../foundation/entity/entity.service';
 import type { Entity } from '../../foundation/entity/entity.types';
 import { BAG_CAPACITY_UNITS, MEDIUM_KG, ROAD_CIRCUITY_FACTOR, SIZE_WEIGHT_KG } from './pudo.config';
@@ -10,6 +9,8 @@ import { haversineKm } from './geo';
 import { OsrmRoadMatrix } from './road-matrix';
 import { CompanyReadinessService } from '../../foundation/entity/company-readiness.service';
 import { FIXED_BAND, type PriceCardKind } from './price-card.types';
+import { refused } from './notice-words/refuse';
+import { said, sayEnglish, type Said } from './notice-words/say';
 import type {
   EndCharge,
   PriceBand,
@@ -182,7 +183,7 @@ export class PriceCardService {
     const company = this.company(entityId);
     const s = this.stored(company);
     const card = version != null ? s.cards.find((c) => c.version === version) : (this.inForceOf(s, now, this.kindFor(entityId)) ?? this.working(s));
-    if (!card) throw new GlosError('NOT_FOUND', `${company.name} has no price card${version != null ? ` ${version}` : ''}`);
+    if (!card) throw refused('NOT_FOUND', version != null ? said('refuse.priceCard.hasNoPriceCard', { name: company.name, version }) : said('refuse.priceCard.hasNoPriceCardAtAll', { name: company.name }));
     return this.priceOn(entityId, card, ask);
   }
 
@@ -201,15 +202,15 @@ export class PriceCardService {
     const anywhere = { code: '', name: '', group: '', centre: { lat: 0, lng: 0 } };
     const from = fixed ? anywhere : zones.find((z) => z.code === ask.from);
     const to = fixed ? anywhere : zones.find((z) => z.code === ask.to);
-    if (!from || !to) throw new GlosError('NOT_FOUND', `There is no zone ${!from ? ask.from : ask.to} on zone map ${card.zoneMapVersion}`);
+    if (!from || !to) throw refused('NOT_FOUND', said('refuse.priceCard.thereIsNoZoneOnZone', { zone: !from ? ask.from : ask.to, version: card.zoneMapVersion }));
     const w = card.weight;
     const weighed = ask.kg != null && ask.kg > 0 ? ask.kg : ask.size ? SIZE_WEIGHT_KG[ask.size] : undefined;
-    if (weighed == null && !ask.dims) throw new GlosError('VALIDATION_FAILED', 'Say what it weighs, its size, or its measurements', { field: 'kg' });
+    if (weighed == null && !ask.dims) throw refused('VALIDATION_FAILED', said('refuse.priceCard.sayWhatItWeighsIts'), { field: 'kg' });
     const volume = ask.dims ? (ask.dims.l * ask.dims.w * ask.dims.h) / (ask.door ? w.divisorDoor : w.divisorShop) : 0;
     const counted = ask.dims && !(w.volumeFromKg > 0 && (weighed ?? 0) < w.volumeFromKg) ? volume : 0;
     const raw = Math.max(weighed ?? 0, counted);
     const billableKg = Math.max(w.stepKg, Math.ceil(raw / w.stepKg - 1e-9) * w.stepKg);
-    if (billableKg > w.maxKg + 1e-9) throw new GlosError('INVALID_INPUT', `It counts as ${r2(billableKg)} kg; the most a parcel may be here is ${w.maxKg} kg: send it as freight`, { field: 'kg' });
+    if (billableKg > w.maxKg + 1e-9) throw refused('INVALID_INPUT', said('refuse.priceCard.itCountsAsKgThe', { kg: r2(billableKg), max: w.maxKg }), { field: 'kg' });
 
     const { band, zonesCrossed, km } = fixed ? { band: card.bands[0], zonesCrossed: 0, km: 0 } : this.bandFor(entityId, card, from, to);
 
@@ -368,7 +369,7 @@ export class PriceCardService {
     const company = this.company(entityId);
     const s = this.stored(company);
     const next: PriceCardSettings = { filingRequired: input.filingRequired ?? s.settings.filingRequired, noticeDays: input.noticeDays ?? s.settings.noticeDays };
-    if (!Number.isInteger(next.noticeDays) || next.noticeDays < 0 || next.noticeDays > 180) throw new GlosError('VALIDATION_FAILED', 'Notice is a whole number of days, from 0 to 180', { field: 'noticeDays' });
+    if (!Number.isInteger(next.noticeDays) || next.noticeDays < 0 || next.noticeDays > 180) throw refused('VALIDATION_FAILED', said('refuse.priceCard.noticeIsAWholeNumber'), { field: 'noticeDays' });
     if (next.filingRequired === s.settings.filingRequired && next.noticeDays === s.settings.noticeDays) return this.overview(entityId);
     const line = (x: PriceCardSettings) => `${x.filingRequired ? 'filed with the regulator' : 'no filing'}, ${x.noticeDays} days’ notice`;
     this.save({ ...s, settings: next });
@@ -380,7 +381,7 @@ export class PriceCardService {
   startDraft(entityId: string, zoneMapVersion: number | undefined, by: Doer, now: number = Date.now(), kind: PriceCardKind = 'zones'): PriceCardsView {
     const company = this.company(entityId);
     const s = this.stored(company);
-    if (this.working(s)) throw new GlosError('INVALID_STATE', 'A card is already being worked on: finish it or throw it away first');
+    if (this.working(s)) throw refused('INVALID_STATE', said('refuse.priceCard.aCardIsAlreadyBeing'));
     if (kind === 'fixed') {
       // 2026-11-12 — A FIXED CARD (the owner's D3): the newest fixed card's terms, else one price per size, all to fill in.
       const newestFixed = [...s.cards].filter((c) => c.status !== 'withdrawn' && kindOf(c) === 'fixed').sort((a, b) => b.version - a.version)[0];
@@ -392,7 +393,7 @@ export class PriceCardService {
     }
     const setup = this.zones.setup(entityId, now);
     const mapVersion = zoneMapVersion ?? setup.inForce?.version;
-    if (mapVersion == null || !setup.versions.some((v) => v.version === mapVersion)) throw new GlosError('INVALID_STATE', 'A price card is made on a published zone map: publish the zones first');
+    if (mapVersion == null || !setup.versions.some((v) => v.version === mapVersion)) throw refused('INVALID_STATE', said('refuse.priceCard.aPriceCardIsMade'));
     const newest = [...s.cards].filter((c) => c.status !== 'withdrawn' && kindOf(c) === 'zones').sort((a, b) => b.version - a.version)[0];
     const { groups } = this.zones.publishedZones(entityId, mapVersion);
     const terms: PriceCardTerms = newest ? this.termsOf(newest) : this.neutral(groups.map((g) => g.key));
@@ -409,10 +410,10 @@ export class PriceCardService {
     const company = this.company(entityId);
     const s = this.stored(company);
     const draft = s.cards.find((c) => c.status === 'draft');
-    if (!draft) throw new GlosError('INVALID_STATE', 'There is no draft card: start one first');
+    if (!draft) throw refused('INVALID_STATE', said('refuse.priceCard.thereIsNoDraftCard'));
     const kept = kindOf(draft) === 'fixed' ? this.asFixed(terms) : terms;
-    const shape = this.shapeProblem(kept, kindOf(draft));
-    if (shape) throw new GlosError('VALIDATION_FAILED', shape);
+    const shape = this.shapeSaid(kept, kindOf(draft));
+    if (shape) throw refused('VALIDATION_FAILED', shape);
     Object.assign(draft, this.termsOf(kept as StoredPriceCard));
     this.save(s);
     this.note(entityId, by, `price card ${draft.version}`, `price card ${draft.version}: its terms saved`);
@@ -423,7 +424,7 @@ export class PriceCardService {
     const company = this.company(entityId);
     const s = this.stored(company);
     const draft = s.cards.find((c) => c.status === 'draft');
-    if (!draft) throw new GlosError('INVALID_STATE', 'There is no draft card');
+    if (!draft) throw refused('INVALID_STATE', said('refuse.priceCard.thereIsNoDraftCard2'));
     this.save({ ...s, cards: s.cards.filter((c) => c !== draft) });
     this.note(entityId, by, `price card ${draft.version} (draft)`, 'thrown away');
     return this.overview(entityId, now);
@@ -434,9 +435,10 @@ export class PriceCardService {
     const company = this.company(entityId);
     const s = this.stored(company);
     const draft = s.cards.find((c) => c.status === 'draft');
-    if (!draft) throw new GlosError('INVALID_STATE', 'There is no draft card');
-    const problems = this.problems(entityId, draft);
-    if (problems.length) throw new GlosError('INVALID_STATE', `It cannot be made ready yet: ${problems[0]}`, { problems });
+    if (!draft) throw refused('INVALID_STATE', said('refuse.priceCard.thereIsNoDraftCard2'));
+    const problemsSaid = this.problemsSaid(entityId, draft);
+    const problems = problemsSaid.map(sayEnglish);
+    if (problems.length) throw refused('INVALID_STATE', said('refuse.priceCard.itCannotBeMadeReady', { problem: problemsSaid[0] }), { problems });
     const byRoad = kindOf(draft) === 'zones' && Boolean(this.roads?.configured());
     Object.assign(draft, { status: 'ready', readyAt: new Date(now).toISOString(), readyBy: by.name, readyById: by.id, ...(kindOf(draft) === 'zones' ? { distances: byRoad ? 'measuring' : 'estimate' } : {}) });
     this.save(s);
@@ -452,10 +454,10 @@ export class PriceCardService {
   /** Filed with the regulator (where the country says its regulator requires it), with the filing's reference. */
   filed(entityId: string, version: number, ref: string, by: Doer, now: number = Date.now()): PriceCardsView {
     const { s, card } = this.cardOf(entityId, version);
-    if (!s.settings.filingRequired) throw new GlosError('INVALID_STATE', 'This country does not file its price cards with a regulator');
-    if (card.status !== 'ready') throw new GlosError('INVALID_STATE', 'Only a ready card is filed');
+    if (!s.settings.filingRequired) throw refused('INVALID_STATE', said('refuse.priceCard.thisCountryDoesNotFile'));
+    if (card.status !== 'ready') throw refused('INVALID_STATE', said('refuse.priceCard.onlyAReadyCardIs'));
     const reference = (ref ?? '').trim().slice(0, 120);
-    if (!reference) throw new GlosError('VALIDATION_FAILED', 'Say the filing’s reference', { field: 'reference' });
+    if (!reference) throw refused('VALIDATION_FAILED', said('refuse.priceCard.sayTheFilingSReference'), { field: 'reference' });
     Object.assign(card, { status: 'filed', filedAt: new Date(now).toISOString(), filedBy: by.name, filedRef: reference });
     this.save(s);
     this.note(entityId, by, `price card ${version}: ready`, `price card ${version}: filed with the regulator (${reference})`);
@@ -465,9 +467,9 @@ export class PriceCardService {
   /** Cleared by the regulator, with its reference. */
   cleared(entityId: string, version: number, ref: string, by: Doer, now: number = Date.now()): PriceCardsView {
     const { s, card } = this.cardOf(entityId, version);
-    if (card.status !== 'filed') throw new GlosError('INVALID_STATE', 'Only a filed card is cleared');
+    if (card.status !== 'filed') throw refused('INVALID_STATE', said('refuse.priceCard.onlyAFiledCardIs'));
     const reference = (ref ?? '').trim().slice(0, 120);
-    if (!reference) throw new GlosError('VALIDATION_FAILED', 'Say the regulator’s reference', { field: 'reference' });
+    if (!reference) throw refused('VALIDATION_FAILED', said('refuse.priceCard.sayTheRegulatorSReference'), { field: 'reference' });
     Object.assign(card, { status: 'cleared', clearedAt: new Date(now).toISOString(), clearedBy: by.name, clearedRef: reference });
     this.save(s);
     this.note(entityId, by, `price card ${version}: filed`, `price card ${version}: cleared by the regulator (${reference})`);
@@ -481,16 +483,17 @@ export class PriceCardService {
   approve(entityId: string, version: number, from: string | undefined, by: Doer, now: number = Date.now()): PriceCardsView {
     const { s, card } = this.cardOf(entityId, version);
     const waiting = s.settings.filingRequired ? 'cleared' : 'ready';
-    if (card.status !== waiting) throw new GlosError('INVALID_STATE', s.settings.filingRequired ? 'A card is approved once the regulator has cleared it' : 'Only a ready card is approved');
-    if (card.readyById === by.id) throw new GlosError('FORBIDDEN', 'A second person approves it: not the one who made it ready');
-    if (card.distances === 'measuring') throw new GlosError('INVALID_STATE', 'The road distances between its zones are still being measured: try again in a minute');
+    if (card.status !== waiting) throw refused('INVALID_STATE', s.settings.filingRequired ? said('refuse.priceCard.aCardIsApprovedOnce') : said('refuse.priceCard.onlyAReadyCardIsApproved'));
+    if (card.readyById === by.id) throw refused('FORBIDDEN', said('refuse.priceCard.aSecondPersonApprovesIt'));
+    if (card.distances === 'measuring') throw refused('INVALID_STATE', said('refuse.priceCard.theRoadDistancesBetweenIts'));
     const earliest = now + s.settings.noticeDays * DAY;
     const at = from ? Date.parse(from) : earliest;
-    if (!Number.isFinite(at)) throw new GlosError('VALIDATION_FAILED', 'The date it starts from is not a date', { field: 'from' });
-    if (at < earliest - 60_000) throw new GlosError('VALIDATION_FAILED', `It can start ${s.settings.noticeDays} days from now at the earliest: that is the notice this country gives`, { field: 'from' });
-    if (at > now + MAX_AHEAD_DAYS * DAY) throw new GlosError('VALIDATION_FAILED', 'A card can be approved at most a year ahead', { field: 'from' });
-    const problems = this.problems(entityId, card);
-    if (problems.length) throw new GlosError('INVALID_STATE', `It cannot be approved: ${problems[0]}`, { problems });
+    if (!Number.isFinite(at)) throw refused('VALIDATION_FAILED', said('refuse.priceCard.theDateItStartsFrom'), { field: 'from' });
+    if (at < earliest - 60_000) throw refused('VALIDATION_FAILED', said('refuse.priceCard.itCanStartDaysFrom', { noticeDays: s.settings.noticeDays }), { field: 'from' });
+    if (at > now + MAX_AHEAD_DAYS * DAY) throw refused('VALIDATION_FAILED', said('refuse.priceCard.aCardCanBeApproved'), { field: 'from' });
+    const problemsSaid = this.problemsSaid(entityId, card);
+    const problems = problemsSaid.map(sayEnglish);
+    if (problems.length) throw refused('INVALID_STATE', said('refuse.priceCard.itCannotBeApproved', { problem: problemsSaid[0] }), { problems });
     Object.assign(card, { status: 'approved', approvedAt: new Date(now).toISOString(), approvedBy: by.name, effectiveFrom: new Date(Math.max(at, now)).toISOString() });
     this.save(s);
     this.note(entityId, by, this.inForceLine(s, now, card.version, kindOf(card)), `price card ${version} from ${card.effectiveFrom!.slice(0, 16).replace('T', ' ')} UTC`);
@@ -501,7 +504,7 @@ export class PriceCardService {
   withdraw(entityId: string, version: number, by: Doer, now: number = Date.now()): PriceCardsView {
     const { s, card } = this.cardOf(entityId, version);
     const scheduled = card.status === 'approved' && Date.parse(card.effectiveFrom!) > now;
-    if (!['ready', 'filed', 'cleared'].includes(card.status) && !scheduled) throw new GlosError('INVALID_STATE', card.status === 'approved' ? 'A card in force is replaced by a new one, not withdrawn' : 'Only a card on its way is withdrawn');
+    if (!['ready', 'filed', 'cleared'].includes(card.status) && !scheduled) throw refused('INVALID_STATE', card.status === 'approved' ? said('refuse.priceCard.aCardInForceIs') : said('refuse.priceCard.onlyACardOnItsWay'));
     const before = card.status;
     Object.assign(card, { status: 'withdrawn', withdrawnAt: new Date(now).toISOString(), withdrawnBy: by.name });
     this.save(s);
@@ -513,63 +516,79 @@ export class PriceCardService {
 
   /** What is wrong with a card's terms, in words — empty when nothing is. Shown on the draft; it stops ready and approval. */
   problems(entityId: string, card: StoredPriceCard): string[] {
-    const out: string[] = [];
-    const shape = this.shapeProblem(card, kindOf(card));
+    return this.problemsSaid(entityId, card).map(sayEnglish);
+  }
+
+  /** The same, each said as a phrase (the app's language); no two the same in English. */
+  problemsSaid(entityId: string, card: StoredPriceCard): Said[] {
+    const out: Said[] = [];
+    const shape = this.shapeSaid(card, kindOf(card));
     if (shape) return [shape];
     const fixed = kindOf(card) === 'fixed';
     let zones: Array<{ code: string; group: string }> = [];
     if (!fixed) try {
       zones = this.zones.publishedZones(entityId, card.zoneMapVersion).zones;
     } catch {
-      return [`Zone map ${card.zoneMapVersion} is not published`];
+      return [said('refuse.priceCard.problem.zoneMapNotPublished', { version: card.zoneMapVersion })];
     }
     card.bands.forEach((b, i) => {
       const prices = card.table[b.key] ?? [];
-      if (prices.length !== card.steps.length) out.push(`${b.name} needs a price for every weight`);
-      else if (prices.some((p) => !(p > 0))) out.push(`${b.name} has a weight with no price`);
-      else if (prices.some((p, j) => j > 0 && p < prices[j - 1])) out.push(`${b.name} is cheaper for a heavier parcel`);
+      if (prices.length !== card.steps.length) out.push(said('refuse.priceCard.problem.needsAPriceForEvery', { band: b.name }));
+      else if (prices.some((p) => !(p > 0))) out.push(said('refuse.priceCard.problem.hasAWeightWithNo', { band: b.name }));
+      else if (prices.some((p, j) => j > 0 && p < prices[j - 1])) out.push(said('refuse.priceCard.problem.isCheaperForAHeavier', { band: b.name }));
       const before = i > 0 ? card.table[card.bands[i - 1].key] ?? [] : [];
-      if (before.length === prices.length && prices.some((p, j) => p < before[j])) out.push(`${b.name} is cheaper than ${card.bands[i - 1].name} for the same weight`);
-      if (card.steps[card.steps.length - 1] < card.weight.maxKg && !((card.perExtraKg[b.key] ?? 0) > 0)) out.push(`${b.name} needs a price for each kg above ${card.steps[card.steps.length - 1]} kg`);
+      if (before.length === prices.length && prices.some((p, j) => p < before[j])) out.push(said('refuse.priceCard.problem.isCheaperThanForThe', { band: b.name, other: card.bands[i - 1].name }));
+      if (card.steps[card.steps.length - 1] < card.weight.maxKg && !((card.perExtraKg[b.key] ?? 0) > 0)) out.push(said('refuse.priceCard.problem.needsAPriceForEach', { band: b.name, kg: card.steps[card.steps.length - 1] }));
     });
     const codes = new Set(zones.map((z) => z.code));
-    for (const code of Object.keys(card.zoneCharges)) if (!codes.has(code)) out.push(`Zone ${code} is not on zone map ${card.zoneMapVersion}`);
+    for (const code of Object.keys(card.zoneCharges)) if (!codes.has(code)) out.push(said('refuse.priceCard.problem.zoneIsNotOnZone', { code, version: card.zoneMapVersion }));
     for (const p of card.pairs) {
-      if (!codes.has(p.a) || !codes.has(p.b)) out.push(`A pair names a zone that is not on zone map ${card.zoneMapVersion}`);
-      if (!card.bands.some((b) => b.key === p.band)) out.push(`A pair names a band the card does not have`);
+      if (!codes.has(p.a) || !codes.has(p.b)) out.push(said('refuse.priceCard.problem.aPairNamesAZone', { version: card.zoneMapVersion }));
+      if (!card.bands.some((b) => b.key === p.band)) out.push(said('refuse.priceCard.problem.aPairNamesABand'));
     }
-    return [...new Set(out)];
+    const seen = new Set<string>();
+    return out.filter((s) => {
+      const en = sayEnglish(s);
+      if (seen.has(en)) return false;
+      seen.add(en);
+      return true;
+    });
   }
 
   /** What is wrong with the card's shape before anything else can be said of it: the rules a figure must keep to. */
   private shapeProblem(t: PriceCardTerms, kind: PriceCardKind = 'zones'): string | null {
+    const s = this.shapeSaid(t, kind);
+    return s ? sayEnglish(s) : null;
+  }
+
+  private shapeSaid(t: PriceCardTerms, kind: PriceCardKind = 'zones'): Said | null {
     const num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
-    if (kind === 'fixed' ? !Array.isArray(t.bands) || t.bands.length !== 1 : !Array.isArray(t.bands) || t.bands.length < 2 || t.bands.length > 8) return kind === 'fixed' ? 'A fixed card has one price for each weight, anywhere' : 'A card has from 2 to 8 bands';
+    if (kind === 'fixed' ? !Array.isArray(t.bands) || t.bands.length !== 1 : !Array.isArray(t.bands) || t.bands.length < 2 || t.bands.length > 8) return kind === 'fixed' ? said('refuse.priceCard.shape.aFixedCardHasOne') : said('refuse.priceCard.shape.aCardHasFrom2');
     const keys = new Set<string>();
     for (const [i, b] of t.bands.entries()) {
-      if (!b?.key || keys.has(b.key)) return 'Every band needs a key of its own';
+      if (!b?.key || keys.has(b.key)) return said('refuse.priceCard.shape.everyBandNeedsAKey');
       keys.add(b.key);
-      if (!b.name?.trim()) return 'Every band needs a name';
+      if (!b.name?.trim()) return said('refuse.priceCard.shape.everyBandNeedsAName');
       const lastBand = i === t.bands.length - 1;
-      if (lastBand ? b.maxZones != null || b.maxKm != null : !num(b.maxZones, 0, 1000) || !num(b.maxKm, 0, 20000)) return lastBand ? 'The last band takes every pair further than the one before: it has no limit' : `${b.name} needs its most zones between and its most km`;
+      if (lastBand ? b.maxZones != null || b.maxKm != null : !num(b.maxZones, 0, 1000) || !num(b.maxKm, 0, 20000)) return lastBand ? said('refuse.priceCard.shape.theLastBandTakesEvery') : said('refuse.priceCard.shape.needsItsMostZonesBetween', { band: b.name });
       const prev = t.bands[i - 1];
-      if (i > 0 && !lastBand && (b.maxZones! < prev.maxZones! || b.maxKm! <= prev.maxKm!)) return `${b.name} must reach further than ${prev.name}`;
+      if (i > 0 && !lastBand && (b.maxZones! < prev.maxZones! || b.maxKm! <= prev.maxKm!)) return said('refuse.priceCard.shape.mustReachFurtherThan', { band: b.name, prev: prev.name });
     }
-    if (!Array.isArray(t.steps) || !t.steps.length || t.steps.length > 20 || t.steps.some((s, i) => !num(s, 0.01, 1000) || (i > 0 && s <= t.steps[i - 1]))) return 'The weights go up, from the lightest';
+    if (!Array.isArray(t.steps) || !t.steps.length || t.steps.length > 20 || t.steps.some((s, i) => !num(s, 0.01, 1000) || (i > 0 && s <= t.steps[i - 1]))) return said('refuse.priceCard.shape.theWeightsGoUpFrom');
     const w = t.weight;
-    if (!w || !num(w.divisorShop, 1000, 10000) || !num(w.divisorDoor, 1000, 10000)) return 'A size divisor is from 1,000 to 10,000 cm³ per kg';
-    if (!num(w.stepKg, 0.1, 5)) return 'Weights round up in steps of 0.1 to 5 kg';
-    if (!num(w.maxKg, 1, 100)) return 'The most a parcel may weigh is from 1 to 100 kg';
-    if (!num(w.volumeFromKg, 0, 100)) return 'The weight below which size is not counted is from 0 to 100 kg';
-    if (t.steps[t.steps.length - 1] > w.maxKg) return 'No weight on the card may be over the most a parcel may weigh';
-    if (typeof t.table !== 'object' || typeof t.perExtraKg !== 'object' || typeof t.groupCharges !== 'object' || typeof t.zoneCharges !== 'object' || !Array.isArray(t.pairs)) return 'The card is not complete';
-    for (const prices of Object.values(t.table)) if (!Array.isArray(prices) || prices.some((p) => !num(p, 0, 1e9))) return 'A price is a number, nothing below zero';
-    for (const v of Object.values(t.perExtraKg)) if (!num(v, 0, 1e9)) return 'A price per kg is a number, nothing below zero';
-    for (const c of [...Object.values(t.groupCharges), ...Object.values(t.zoneCharges)]) if (!c || !num(c.perParcel, 0, 1e9) || !num(c.perKg, 0, 1e9)) return 'A charge is a number, nothing below zero';
+    if (!w || !num(w.divisorShop, 1000, 10000) || !num(w.divisorDoor, 1000, 10000)) return said('refuse.priceCard.shape.aSizeDivisorIsFrom');
+    if (!num(w.stepKg, 0.1, 5)) return said('refuse.priceCard.shape.weightsRoundUpInSteps');
+    if (!num(w.maxKg, 1, 100)) return said('refuse.priceCard.shape.theMostAParcelMay');
+    if (!num(w.volumeFromKg, 0, 100)) return said('refuse.priceCard.shape.theWeightBelowWhichSize');
+    if (t.steps[t.steps.length - 1] > w.maxKg) return said('refuse.priceCard.shape.noWeightOnTheCard');
+    if (typeof t.table !== 'object' || typeof t.perExtraKg !== 'object' || typeof t.groupCharges !== 'object' || typeof t.zoneCharges !== 'object' || !Array.isArray(t.pairs)) return said('refuse.priceCard.shape.theCardIsNotComplete');
+    for (const prices of Object.values(t.table)) if (!Array.isArray(prices) || prices.some((p) => !num(p, 0, 1e9))) return said('refuse.priceCard.shape.aPriceIsANumber');
+    for (const v of Object.values(t.perExtraKg)) if (!num(v, 0, 1e9)) return said('refuse.priceCard.shape.aPricePerKgIs');
+    for (const c of [...Object.values(t.groupCharges), ...Object.values(t.zoneCharges)]) if (!c || !num(c.perParcel, 0, 1e9) || !num(c.perKg, 0, 1e9)) return said('refuse.priceCard.shape.aChargeIsANumber');
     const sc = t.surcharges;
-    if (!sc || !num(sc.door, 0, 1e9) || !num(sc.oversize, 0, 1e9) || !num(sc.fragile, 0, 1e9) || !num(sc.oversizeCm, 30, 300)) return 'A surcharge is a number, nothing below zero; oversize starts from 30 to 300 cm';
-    if (!num(t.minimum, 0, 1e9) || !num(t.cashStep, 0, 1e6)) return 'The minimum and the cash step are numbers, nothing below zero';
-    if (t.pairs.length > 2000) return 'At most 2,000 pairs';
+    if (!sc || !num(sc.door, 0, 1e9) || !num(sc.oversize, 0, 1e9) || !num(sc.fragile, 0, 1e9) || !num(sc.oversizeCm, 30, 300)) return said('refuse.priceCard.shape.aSurchargeIsANumber');
+    if (!num(t.minimum, 0, 1e9) || !num(t.cashStep, 0, 1e6)) return said('refuse.priceCard.shape.theMinimumAndTheCash');
+    if (t.pairs.length > 2000) return said('refuse.priceCard.shape.atMost2000Pairs');
     return null;
   }
 
@@ -600,7 +619,7 @@ export class PriceCardService {
 
   private company(entityId: string): Entity {
     const company = this.entities.get(entityId);
-    if (company.kind !== 'sister' || !company.jurisdiction) throw new GlosError('FORBIDDEN', `${company.name} does not run a country: a price card belongs to the company that does`);
+    if (company.kind !== 'sister' || !company.jurisdiction) throw refused('FORBIDDEN', said('refuse.priceCard.doesNotRunACountry', { name: company.name }));
     return company;
   }
 
@@ -620,7 +639,7 @@ export class PriceCardService {
     const company = this.company(entityId);
     const s = this.stored(company);
     const card = s.cards.find((c) => c.version === version);
-    if (!card) throw new GlosError('NOT_FOUND', `${company.name} has no price card ${version}`);
+    if (!card) throw refused('NOT_FOUND', said('refuse.priceCard.hasNoPriceCard', { name: company.name, version }));
     return { s, card };
   }
 

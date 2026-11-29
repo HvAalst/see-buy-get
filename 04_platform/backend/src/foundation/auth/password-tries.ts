@@ -1,5 +1,7 @@
 import { scryptSync } from 'crypto';
-import { GlosError } from '../http/glos-error';
+import type { GlosError } from '../http/glos-error';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { said, type Said } from '../../modules/pudo/notice-words/say';
 import { PersistentMap } from '../store/persistent-map';
 
 /**
@@ -60,15 +62,22 @@ export function lockWords(ms: number): string {
 
 /** What a door says: when a try is wrong, and what its lock is a lock on. The defaults are a password's. */
 export interface TriesWords {
-  wrong: string;
+  wrong: Said;
   /** "Too many wrong …" */
-  what: string;
-  /** How to get in without waiting, if there is a way: ", or reset the password". */
-  wayBack: string;
+  what: Said;
+  /** Whether there is a way in without waiting: ", or reset the password". */
+  selfReset: boolean;
 }
-export const PASSWORD_WORDS: TriesWords = { wrong: 'Wrong email or password', what: 'passwords', wayBack: ', or reset the password' };
+export const PASSWORD_WORDS: TriesWords = { wrong: said('refuse.passwordTries.wrongEmailOrPassword'), what: said('refuse.passwordTries.whatPasswords'), selfReset: true };
 /** A password whose holder cannot reset it themselves (network staff, a company's administrators): they wait, or a colleague makes them a new sign-in. */
-export const PASSWORD_NO_SELF_RESET: TriesWords = { ...PASSWORD_WORDS, wayBack: '' };
+export const PASSWORD_NO_SELF_RESET: TriesWords = { ...PASSWORD_WORDS, selfReset: false };
+
+/** How long, as lockWords says it, in the reader's language. */
+function lockSaid(ms: number): Said {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  if (minutes < 60) return said('refuse.passwordTries.minutes', { n: minutes });
+  return said('refuse.passwordTries.hours', { n: Math.ceil(minutes / 60) });
+}
 
 export class PasswordTries {
   /** When each recent wrong try at an address was made. Memory only. */
@@ -90,7 +99,7 @@ export class PasswordTries {
 
   private locked(until: number, now: number): GlosError {
     const left = until - now;
-    return new GlosError('PASSWORD_LOCKED', `Too many wrong ${this.words.what}. This sign-in is locked: try again in ${lockWords(left)}${this.words.wayBack}.`, { retryAfterSec: Math.ceil(left / 1000) });
+    return refused('PASSWORD_LOCKED', said(this.words.selfReset ? 'refuse.passwordTries.tooManyWrongTryAgainOr' : 'refuse.passwordTries.tooManyWrongTryAgain', { what: this.words.what, left: lockSaid(left) }), { retryAfterSec: Math.ceil(left / 1000) });
   }
 
   /** Until when this address is locked — undefined when it is not. */
@@ -116,7 +125,7 @@ export class PasswordTries {
     if (recent.length < MAX_PASSWORD_TRIES) {
       this.wrongTries.set(key, recent);
       if (this.wrongTries.size > MAX_KEYS) this.sweepTries(now);
-      return { error: new GlosError('AUTH_FAILED', this.words.wrong) };
+      return { error: refused('AUTH_FAILED', this.words.wrong) };
     }
     // Which rung: the one after the last lock, unless that lock ended long enough ago to be forgotten.
     const last = this.locks.get(key);

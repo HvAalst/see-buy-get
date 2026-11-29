@@ -1,9 +1,9 @@
-import { lapsedOf, offRoadLine, vehiclePapers } from './papers';
+import { lapsedOf, offRoadLine, paperDay, paperLapsesAt, vehiclePapers, type PaperStatus } from './papers';
 import { Injectable, Optional } from '@nestjs/common';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'crypto';
-import { DEFAULT_MAX_MULTIPLIER, DEFAULT_MIN_MULTIPLIER, EQUIPMENT_FITS, TRUCK_SUBTYPE_CATALOG, TruckSubtype, TruckSubtypeSpec, VEHICLE_ENERGIES, VEHICLE_SPEC, VehicleClass, VehicleEnergy, energyMisfit } from './fleet.config';
+import { DEFAULT_MAX_MULTIPLIER, DEFAULT_MIN_MULTIPLIER, EQUIPMENT_FITS, TRUCK_SUBTYPE_CATALOG, TruckSubtype, TruckSubtypeSpec, VEHICLE_CLASSES, VEHICLE_ENERGIES, VEHICLE_SPEC, VehicleClass, VehicleEnergy, energyMisfit } from './fleet.config';
 import { ruleRefuses } from '../../foundation/http/api-rules';
 import { Vehicle, VehicleDocuments, VehicleOwnerType } from './fleet.types';
 import { Equipment } from './cargo.types';
@@ -11,6 +11,22 @@ import { TOWING_CLASSES, UNBRAKED_MAX_KG } from './trailer-rules';
 
 /** 2026-11-21 — a plate as it is kept: trimmed, one space between its parts, in capitals. */
 export const plateOf = (plate: string | undefined): string => (plate ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
+
+/**
+ * 2026-11-29 — A VEHICLE'S KIND, said in the reader's language: its phrase where it is one of ours, else as it is. (The same as
+ * classSaid of the dispatcher, kept here: the dispatcher reads this file, so this file may not read the dispatcher.)
+ */
+export function vehicleClassSaid(c: string): SayValue {
+  return (VEHICLE_CLASSES as readonly string[]).includes(c) ? said(`vehicle.class.${c}` as NoticeKey) : c;
+}
+
+/** offRoadLine said in the reader's language: "Insurance lapsed 3 Sep 2026" (a paper's own name and day). */
+export function paperLineSaid(p: PaperStatus): Said {
+  const paper = said(`papersWatch.paper.${p.kind}` as const);
+  if (!p.expiresAt) return said('papersWatch.offRoadNoDay', { paper });
+  const last = paperLapsesAt(p.expiresAt) - 86_400_000;
+  return said('papersWatch.offRoad', { paper, day: Number.isFinite(last) ? dayShown(paperDay(p.expiresAt), new Date(last).toISOString().slice(0, 10)) : paperDay(p.expiresAt) });
+}
 
 /** Loading equipment in words, for a refusal a person reads. */
 const EQUIPMENT_WORDS: Partial<Record<Equipment, string>> = {
@@ -30,10 +46,19 @@ import { DEFAULT_PRICE_PER_KM, NETWORK_JURISDICTION } from './pudo.config';
 import { haversineKm } from './geo';
 import type { GeoPoint } from './pudo.types';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { day as dayShown, said, type Said, type SayValue, listOf } from './notice-words/say';
+import type { NoticeKey } from './notice-words/catalog';
 
 /** A reason a vehicle is off the road, in words — for now, or for `day` (YYYY-MM-DD, on the owner's clock) when asked. */
 export type OffRoadSource = (vehicle: Vehicle, at: { now: number; day?: string }) => string[];
+
+/** 2026-11-29 — the same reasons as phrases, each said in the reader's language (the English is the line the source writes). */
+export type OffRoadSaidSource = (vehicle: Vehicle, at: { now: number; day?: string }) => Said[];
+
+/** A piece of loading equipment said in the reader's language: its phrase, else as it is. */
+function equipmentSaid(e: Equipment): SayValue {
+  return EQUIPMENT_WORDS[e] ? said(`refuse.vehicle.equipment.${e}` as NoticeKey) : e;
+}
 
 interface RegisterVehicleInput {
   plate: string;
@@ -78,6 +103,7 @@ export class VehicleService {
   // Durable: registered fleet vehicles (documents, verification, pricing, manager ownership).
   private readonly vehicles = new PersistentMap<string, Vehicle>('pudo-vehicles');
   private readonly offRoadSources: OffRoadSource[] = [];
+  private readonly offRoadSaidSources = new Map<OffRoadSource, OffRoadSaidSource>();
   private readonly noteSources: Array<(vehicle: Vehicle, now: number) => string[]> = [];
 
   constructor(
@@ -381,6 +407,19 @@ export class VehicleService {
     return [...lapsedOf(vehiclePapers(v, now)).map(offRoadLine), ...this.offRoadSources.flatMap((source) => source(v, { now, day }))];
   }
 
+  /** The same reasons, each as a phrase said in the reader's language: its papers first, the English of each as offRoadReasons writes it. */
+  offRoadReasonsSaid(vehicleId: string, now: number = Date.now(), day?: string): Said[] {
+    const v = this.vehicles.get(vehicleId);
+    if (!v) return [];
+    return [
+      ...lapsedOf(vehiclePapers(v, now)).map(paperLineSaid),
+      ...this.offRoadSources.flatMap((source) => {
+        const phrases = this.offRoadSaidSources.get(source);
+        return phrases ? phrases(v, { now, day }) : source(v, { now, day }).map((text) => said('refuse.vehicle.offRoadText', { text }));
+      }),
+    ];
+  }
+
   /** What keeps it off the road besides its papers — in the workshop, a defect, a service overdue — for its owner's list. */
   private upkeepReasons(v: Vehicle, now: number = Date.now()): string[] {
     return this.offRoadSources.flatMap((source) => source(v, { now }));
@@ -390,8 +429,9 @@ export class VehicleService {
    * Another reason a vehicle can be off the road, owned by the feature that knows it: the gate stays ONE place — every
    * door that starts a shift, plans a day or books a run already asks isUsable — and the feature stays its own.
    */
-  addOffRoadSource(source: OffRoadSource): void {
+  addOffRoadSource(source: OffRoadSource, phrases?: OffRoadSaidSource): void {
     this.offRoadSources.push(source);
+    if (phrases) this.offRoadSaidSources.set(source, phrases);
   }
 
   /** Something its owner should know that does NOT keep it off the road — a service due soon — for the owner's list. */
@@ -432,7 +472,7 @@ export class VehicleService {
       const spec = VEHICLE_SPEC[v.vehicleClass];
       const ceiling = Math.max(spec.maxCapacityKg, v.truckSubtype ? (TRUCK_SUBTYPE_CATALOG[v.truckSubtype]?.capacityKg ?? 0) : 0);
       if (!Number.isFinite(kg) || kg <= 0) throw refused('AMOUNT_INVALID', said('refuse.vehicle.theWeightItCarriesIs'), { field: 'capacityKg' });
-      if (kg > ceiling) throw refused('INVALID_INPUT', said('refuse.vehicle.aCarriesAtMostKg', { vehicleClass: v.vehicleClass.replace(/_/g, ' '), ceiling }), { field: 'capacityKg' });
+      if (kg > ceiling) throw refused('INVALID_INPUT', said('refuse.vehicle.aCarriesAtMostKg', { vehicleClass: vehicleClassSaid(v.vehicleClass.replace(/_/g, ' ')), ceiling }), { field: 'capacityKg' });
       v.capacityKg = kg;
     }
     if (input.volumeM3 !== undefined) {
@@ -478,7 +518,7 @@ export class VehicleService {
     const asked = equipment.filter((e) => e !== 'MAN');
     const misfit = asked.find((e) => !fits.includes(e));
     if (misfit) {
-      throw refused('INVALID_INPUT', fits.length ? said('refuse.vehicle.aCannotCarryItCarries', { vehicleClass, item: EQUIPMENT_WORDS[misfit] ?? misfit, fits: fits.map((e) => EQUIPMENT_WORDS[e] ?? e).join(', ') }) : said('refuse.vehicle.aCarriesNoLoadingEquipment', { vehicleClass }), { field: 'equipment' });
+      throw refused('INVALID_INPUT', fits.length ? said('refuse.vehicle.aCannotCarryItCarries', { vehicleClass: vehicleClassSaid(vehicleClass), item: equipmentSaid(misfit), fits: listOf(fits.map(equipmentSaid)) }) : said('refuse.vehicle.aCarriesNoLoadingEquipment', { vehicleClass: vehicleClassSaid(vehicleClass) }), { field: 'equipment' });
     }
     return asked;
   }
@@ -488,7 +528,7 @@ export class VehicleService {
     if (pricePerKm < 0) throw refused('AMOUNT_INVALID', said('refuse.vehicle.priceCannotBeNegative'));
     if (withTrailer != null && withTrailer < 0) throw refused('AMOUNT_INVALID', said('refuse.vehicle.priceCannotBeNegative'), { field: 'withTrailer' });
     const vehicle = this.require(vehicleId);
-    if (withTrailer != null && !TOWING_CLASSES.has(vehicle.vehicleClass)) throw refused('INVALID_INPUT', said('refuse.vehicle.aTowsNoTrailerIt', { vehicleClass: vehicle.vehicleClass }), { field: 'withTrailer' });
+    if (withTrailer != null && !TOWING_CLASSES.has(vehicle.vehicleClass)) throw refused('INVALID_INPUT', said('refuse.vehicle.aTowsNoTrailerIt', { vehicleClass: vehicleClassSaid(vehicle.vehicleClass) }), { field: 'withTrailer' });
     vehicle.pricePerKm = Math.round(pricePerKm * 1000) / 1000;
     if (withTrailer === null) delete vehicle.pricePerKmWithTrailer;
     else if (withTrailer !== undefined) vehicle.pricePerKmWithTrailer = Math.round(withTrailer * 1000) / 1000;
@@ -502,7 +542,7 @@ export class VehicleService {
    */
   setTowLimits(vehicleId: string, input: { brakedKg: number; unbrakedKg: number; grossKg?: number | null }, by: { name: string; role: 'fleet' | 'driver' | 'staff' }, now: number = Date.now()): Vehicle {
     const v = this.require(vehicleId);
-    if (!TOWING_CLASSES.has(v.vehicleClass)) throw refused('INVALID_INPUT', said('refuse.vehicle.aTowsNoTrailerHere', { vehicleClass: v.vehicleClass }));
+    if (!TOWING_CLASSES.has(v.vehicleClass)) throw refused('INVALID_INPUT', said('refuse.vehicle.aTowsNoTrailerHere', { vehicleClass: vehicleClassSaid(v.vehicleClass) }));
     const braked = Math.round(Number(input.brakedKg));
     const unbraked = Math.round(Number(input.unbrakedKg));
     if (!Number.isFinite(braked) || braked < 0 || braked > 3500) throw refused('INVALID_INPUT', said('refuse.vehicle.whatItMayTowBraked'), { field: 'brakedKg' });

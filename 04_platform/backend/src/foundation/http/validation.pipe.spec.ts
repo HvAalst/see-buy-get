@@ -70,16 +70,35 @@ describe('a form the server refuses', () => {
     expect(nl).not.toContain('receiverEmail');
     expect(((await refusalOf({ size: 'XL' })).said as Said).key).toBe('refuse.form.choice');
     expect(((await refusalOf({ receiverName: 'Achieng Otieno' })).said as Said).key).toBe('refuse.form.tooLong');
-    // A field nobody types (here `size`, with no everyday name) and a field inside a list: as the form names them, which says where.
+    // A field nobody types (here `size`, with no everyday name): as the form names it. A field inside a list (2026-11-29): by the
+    // list and its number, in words — and in the reader's words.
     expect(sayEnglish((await refusalOf({ size: 'XL' })).said as Said)).toBe('Not one of the choices: size.');
-    expect(sayEnglish((await refusalOf({ items: [{ name: 3 }] })).said as Said)).toContain('items.0.name');
+    const inList = (await refusalOf({ items: [{ name: 3 }] })).said as Said;
+    expect(sayEnglish(inList)).toBe('Something in the form is not right: Name (Items, number 1).');
+    expect(rendered(new GlosError('VALIDATION_FAILED', 'x', undefined, { status: 400, said: inList }), { 'x-sbg-lang': 'bg' }).body.detail).not.toMatch(/items|Name|Items/);
   });
 
   it('names only the fields it knows, and nothing for a name every object has', () => {
     expect(fieldSaid('receiverName')).toEqual({ key: 'refuse.form.field.receiverName' });
     expect(fieldSaid('constructor')).toBe('constructor');
     expect(fieldSaid('toString')).toBe('toString');
-    expect(fieldSaid('items.0.name')).toBe('items.0.name');
+    expect(fieldSaid('constructor.name')).toBe('constructor.name');
+  });
+
+  it('names a field inside a part of the form by the part, and an item of a list by its number', () => {
+    const say = (path: string) => {
+      const s = fieldSaid(path);
+      return typeof s === 'object' && s && 'key' in s ? sayEnglish(s) : s;
+    };
+    expect(say('dangerousGoods.unNumber')).toBe('UN number (Dangerous goods)');
+    expect(say('items.2.name')).toBe('Name (Items, number 3)');
+    expect(say('dimensionsCm.1')).toBe('Size (cm), number 2');
+    // A pin's latitude is the place it stands for.
+    expect(say('pickupLocation.lat')).toBe('Where it is collected');
+    expect(say('location.lng')).toBe('Place on the map');
+    // Nothing known: the form's own name, which says where.
+    expect(say('requirements.0.kind')).toBe('requirements.0.kind');
+    expect(say('items.0.colour')).toBe('items.0.colour');
   });
 
   it('is the pipe the server checks every request with', () => {

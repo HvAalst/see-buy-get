@@ -14,6 +14,8 @@ import { BorderRouteService } from './border-route.service';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { ParcelService } from './parcel.service';
 import { inCustoms, type Parcel, type ParcelBorder } from './pudo.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /*
  * 2026-11-18 — PARCELS ACROSS A BORDER, STEP 2c: AT THE HUBS (the plan "Parcels across a border"). At the hub a route leaves
@@ -93,10 +95,10 @@ export class CustomsOutcomeDto {
 export function dueOf(p: Parcel, deps: { routing: RoutingService; borders: BorderRouteService; entities: EntityService }): NonNullable<ParcelBorder['due']> {
   const b = p.border!;
   const seller = deps.entities.forJurisdiction(b.to);
-  if (!seller) throw new GlosError('INVALID_STATE', `No company of ours stands in ${b.to} to price the last leg`);
+  if (!seller) throw refused('INVALID_STATE', said('refuse.borderParcelsDoor.noCompanyOfOursStands', { to: b.to }));
   const q = deps.routing.quoteShipmentFrom(deps.routing.hubEnd(b.arrival.mdpId), p.destAgentDid!, p.size, seller.entityId, undefined, { consumer: true, kg: p.weightKg });
   const fee = deps.borders.feeIn(b.to);
-  if (fee && fee.currency !== q.currency) throw new GlosError('INVALID_STATE', `The clearance fee is in ${fee.currency} and the last leg in ${q.currency}`);
+  if (fee && fee.currency !== q.currency) throw refused('INVALID_STATE', said('refuse.borderParcelsDoor.theClearanceFeeIsIn', { currency: fee.currency, currency2: q.currency }));
   const amount = fee?.amount ?? 0;
   return { fee: amount, lastLeg: q.locked.gross, total: Math.round((amount + q.locked.gross) * 100) / 100, tax: q.locked.tax, provision: q.locked.provision, currency: q.currency, sellerEntityId: seller.entityId, at: new Date().toISOString() };
 }
@@ -201,7 +203,7 @@ export class BorderParcelsController {
     } else {
       const b = p.border;
       const fees = b ? this.borders.readdressIn(b.to) : undefined;
-      if (fees && b?.due && fees.currency !== b.due.currency) throw new GlosError('INVALID_STATE', `The warehouse fees are in ${fees.currency} and what is owed in ${b.due.currency}`);
+      if (fees && b?.due && fees.currency !== b.due.currency) throw refused('INVALID_STATE', said('refuse.borderParcelsDoor.theWarehouseFeesAreIn', { currency: fees.currency, currency2: b.due.currency }));
       const days = b?.arrived ? Math.max(1, Math.ceil((Date.now() - Date.parse(b.arrived.at)) / 86_400_000)) : 0;
       this.parcels.decideLapsed(p.parcelId, person, { choice: 'someone_else', receiverMobile: dto.receiverMobile ?? '' }, { storage: days * (fees?.storagePerDay ?? 0), handling: fees?.handlingFee ?? 0 });
     }
@@ -223,7 +225,7 @@ export class BorderParcelsController {
 
   private hubOf(id: string, actor: IntrospectionResult) {
     const hub = this.mdps.require(id); // 404 if unknown
-    if (!actor?.did || actor.did !== hub.did) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.borderParcelsDoor.onlyTheHubCanDo'));
     return hub;
   }
 }

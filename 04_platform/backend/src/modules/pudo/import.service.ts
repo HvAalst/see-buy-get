@@ -48,7 +48,7 @@ import {
   RequiredPaperView,
 } from './import.types';
 import { modeOf } from './import.types';
-import { airAgenciesOf, airArrivalSaid, airArrivalWarning, airReleaseGaps, airReleaseGapsSaid, airStorageClock, releaseRefusal, vetAgencyOf, type AirReleaseStep, type ImportAir, type ImportAirView } from './air-release.types';
+import { airAgenciesOf, airArrivalSaid, airArrivalWarning, airReleaseGaps, airReleaseGapItems, airReleaseGapsSaid, airStorageClock, releaseRefusal, vetAgencyOf, type AirReleaseStep, type ImportAir, type ImportAirView } from './air-release.types';
 import { animalWords, CHICK_WINDOW_H, liveAnimalsOf, type LiveAnimalsDto } from './live-animals.types';
 import { ContactCardService } from './contact-card.service';
 import { airlineOfPrefix, airportCountry, airRegimeOf, awbDigits, awbProblem, checkAirWaybill, damageNoticeDays, formatAwb } from '../../foundation/carriage-law/air';
@@ -860,7 +860,7 @@ export class ImportService {
   /** The road leg's gate, as the release stands: closed while something is missing, opened by the last release or the importer's word. */
   private gateAirLeg(c: ImportConsignment): void {
     if (!c.air || !c.roadFreightId) return;
-    this.dispatch.setReleaseGate(c.roadFreightId, { importId: c.importId, importCode: c.code, place: c.air.handler, missing: airReleaseGaps(c.air), ...(c.air.collectAnyway ? { collectAnyway: c.air.collectAnyway } : {}) });
+    this.dispatch.setReleaseGate(c.roadFreightId, { importId: c.importId, importCode: c.code, place: c.air.handler, missing: airReleaseGaps(c.air), missingSaid: airReleaseGapItems(c.air), ...(c.air.collectAnyway ? { collectAnyway: c.air.collectAnyway } : {}) });
     // 2026-11-01 — the delivery order's number, and the handler's receipt, told to the driver as soon as they exist: the
     // shed asks for them at its counter. Only while the leg has not left the shed.
     const leg = this.dispatch.requireFreightPublic(c.roadFreightId);

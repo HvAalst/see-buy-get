@@ -7,8 +7,10 @@ import { GlosError } from '../../foundation/http/glos-error';
 import { FleetManagerService } from './fleet-manager.service';
 import { VehicleStandstillService } from './vehicle-standstill.service';
 import { AnswerStandstillDto, StandstillCaseView, StandstillSettingsDto, StandstillSettingsView, StandstillView } from './vehicle-standstill.types';
+import { refused } from './notice-words/refuse';
+import { said, type Said } from './notice-words/say';
 
-const STAFF_READ_ONLY = 'Staff read a fleet’s watch on its vehicles and change none of it: its own office keeps it';
+const STAFF_READ_ONLY: Said = said('refuse.vehicleStandstillDoor.staffReadOnly');
 
 /**
  * A VEHICLE STANDING STILL (round 16), AND A PHONE GONE SILENT (round 17). The fleet's own office reads its cases and its
@@ -54,9 +56,9 @@ export class VehicleStandstillController {
   /** The fleet's own office, acting — and the name what it does is signed with. Staff: refused by name. */
   private officeOf(fleetDid: string, actor: IntrospectionResult): string {
     const m = this.managers.get(fleetDid); // 404 if unknown
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', STAFF_READ_ONLY);
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', STAFF_READ_ONLY);
     if (actor?.role === 'fleet_manager' && actingTenant(actor) === fleetDid) return actor.actorName || m.companyName;
-    throw new GlosError('FORBIDDEN', 'This fleet is not yours');
+    throw refused('FORBIDDEN', said('refuse.vehicleStandstillDoor.thisFleetIsNotYours'));
   }
 
   private officeReads(fleetDid: string, actor: IntrospectionResult): void {

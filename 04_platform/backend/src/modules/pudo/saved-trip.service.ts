@@ -7,13 +7,14 @@ import { DispatchService } from './dispatch.service';
 import { VehicleService } from './vehicle.service';
 import { FleetService } from './fleet.service';
 import { NotificationService } from './notification.service';
-import { noticeOf, said as phrase } from './notice-words/say';
+import { noticeOf, said, said as phrase } from './notice-words/say';
 import { DepartureService } from './departure.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { clockAt, clocksOfCountry, isTimeZone, minutesOf, momentAt } from './fleet-clock';
 import { dayAfter, daysWords, nextRuns } from './saved-trip';
 import { EVENING_FROM_MIN, MORNING_ENDS_MIN, TRIP_NOTICE_MIN, TRIP_POST_DAYS, TRIP_SKIP_DAYS_AHEAD, type FleetTripDto, type SavedTripDto, type SavedTripView, type StoredTrip } from './saved-trip.types';
 import type { Vehicle } from './fleet.types';
+import { refused } from './notice-words/refuse';
 
 /** How many trips one driver keeps — enough for every run of a working week, there and back. */
 const MAX_TRIPS = 20;
@@ -52,7 +53,7 @@ export class SavedTripService {
   /** A fleet sets a trip for one of its drivers, in one of its vehicles; selling space on one of its lines, each run is posted a week ahead. */
   saveForFleet(managerDid: string, dto: FleetTripDto, now: number = Date.now()): SavedTripView {
     const own = this.fleetFields(managerDid, dto);
-    if ([...this.store.values()].filter((t) => t.managerDid === managerDid).length >= MAX_TRIPS * 20) throw new GlosError('INVALID_STATE', 'Too many trips: delete ones nobody drives first');
+    if ([...this.store.values()].filter((t) => t.managerDid === managerDid).length >= MAX_TRIPS * 20) throw refused('INVALID_STATE', said('refuse.savedTrip.tooManyTripsDeleteOnes'));
     const zone = dto.zone && isTimeZone(dto.zone) ? dto.zone : (this.managers?.clockOf(managerDid, now).timeZone ?? 'UTC');
     const trip: StoredTrip = { tripId: `trip_${randomBytes(6).toString('hex')}`, setBy: 'fleet', managerDid, ...this.fields(dto), ...own, zone, skips: [], createdAt: new Date(now).toISOString(), updatedAt: new Date(now).toISOString() };
     this.store.set(trip.tripId, trip);
@@ -90,7 +91,7 @@ export class SavedTripService {
     const posted = trip.posted?.[day];
     if (skip && posted) {
       const booked = this.bookedOn(posted);
-      if (booked > 0) throw new GlosError('INVALID_STATE', `${booked} booking${booked === 1 ? '' : 's'} on that run: cancel ${booked === 1 ? 'it' : 'them'} under Runs first`);
+      if (booked > 0) throw refused('INVALID_STATE', said('refuse.savedTrip.bookingsOnThatRunCancelThem', { booked }));
       this.takeBack(trip, posted);
       delete trip.posted![day];
     }
@@ -141,12 +142,12 @@ export class SavedTripService {
 
   private fleetFields(managerDid: string, dto: FleetTripDto): Pick<StoredTrip, 'driverDid'> & Partial<Pick<StoredTrip, 'vehicleId' | 'sale'>> {
     const driver = this.drivers.get(dto.driverDid);
-    if (driver.managerDid !== managerDid) throw new GlosError('FORBIDDEN', 'That driver does not drive for your fleet');
+    if (driver.managerDid !== managerDid) throw refused('FORBIDDEN', said('refuse.savedTrip.thatDriverDoesNotDrive'));
     if (dto.vehicleId) {
       const vehicle = this.vehicles.get(dto.vehicleId);
-      if (vehicle.managerDid !== managerDid) throw new GlosError('FORBIDDEN', 'That vehicle is not one of your fleet’s');
+      if (vehicle.managerDid !== managerDid) throw refused('FORBIDDEN', said('refuse.savedTrip.thatVehicleIsNotOne'));
     }
-    if (dto.sell && !dto.vehicleId) throw new GlosError('INVALID_INPUT', 'Space is sold in a vehicle: say which one', { field: 'vehicleId' });
+    if (dto.sell && !dto.vehicleId) throw refused('INVALID_INPUT', said('refuse.savedTrip.spaceIsSoldInA'), { field: 'vehicleId' });
     return {
       driverDid: dto.driverDid,
       ...(dto.vehicleId ? { vehicleId: dto.vehicleId } : {}),
@@ -156,7 +157,7 @@ export class SavedTripService {
 
   private fleets(managerDid: string, tripId: string): StoredTrip {
     const trip = this.get(tripId);
-    if (trip.setBy !== 'fleet' || trip.managerDid !== managerDid) throw new GlosError('NOT_FOUND', 'No such trip');
+    if (trip.setBy !== 'fleet' || trip.managerDid !== managerDid) throw refused('NOT_FOUND', said('refuse.savedTrip.noSuchTrip'));
     return trip;
   }
 
@@ -226,15 +227,15 @@ export class SavedTripService {
 
   get(tripId: string): StoredTrip {
     const t = this.store.get(tripId);
-    if (!t) throw new GlosError('NOT_FOUND', 'No such trip');
+    if (!t) throw refused('NOT_FOUND', said('refuse.savedTrip.noSuchTrip'));
     return t;
   }
 
   /** The driver saves a trip of their own. A fleet's driver is refused: their fleet sets their trips. */
   saveForDriver(driverDid: string, dto: SavedTripDto, now: number = Date.now()): SavedTripView {
     const driver = this.drivers.get(driverDid);
-    if (driver.managerDid) throw new GlosError('FORBIDDEN', 'Your fleet sets your trips: ask it to add this one');
-    if ([...this.store.values()].filter((t) => t.driverDid === driverDid).length >= MAX_TRIPS) throw new GlosError('INVALID_STATE', `At most ${MAX_TRIPS} trips: delete one you no longer drive first`);
+    if (driver.managerDid) throw refused('FORBIDDEN', said('refuse.savedTrip.yourFleetSetsYourTrips'));
+    if ([...this.store.values()].filter((t) => t.driverDid === driverDid).length >= MAX_TRIPS) throw refused('INVALID_STATE', said('refuse.savedTrip.atMostTripsDeleteOne', { MAX_TRIPS }));
     const zone = dto.zone && isTimeZone(dto.zone) ? dto.zone : (clocksOfCountry(driver.jurisdiction, now)[0] ?? 'UTC');
     const trip: StoredTrip = {
       tripId: `trip_${randomBytes(6).toString('hex')}`,
@@ -282,7 +283,7 @@ export class SavedTripService {
   private skipDay(trip: StoredTrip, day: string, skip: boolean, now: number): void {
     const tripId = trip.tripId;
     const today = clockAt(now, trip.zone).day;
-    if (day < today || day > dayAfter(today, TRIP_SKIP_DAYS_AHEAD)) throw new GlosError('INVALID_INPUT', 'Skip a day from today on, at most two months ahead', { field: 'day' });
+    if (day < today || day > dayAfter(today, TRIP_SKIP_DAYS_AHEAD)) throw refused('INVALID_INPUT', said('refuse.savedTrip.skipADayFromToday'), { field: 'day' });
     trip.skips = skip ? [...new Set([...trip.skips, day])].sort() : trip.skips.filter((d) => d !== day);
     trip.updatedAt = new Date(now).toISOString();
     this.store.set(tripId, trip);
@@ -369,19 +370,19 @@ export class SavedTripService {
 
   private fields(dto: SavedTripDto): Pick<StoredTrip, 'from' | 'to' | 'days' | 'startTime'> & Partial<Pick<StoredTrip, 'name' | 'minEarn'>> {
     const days = [...new Set(dto.days)].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6).sort((a, b) => a - b);
-    if (!days.length) throw new GlosError('INVALID_INPUT', 'Choose at least one day', { field: 'days' });
-    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(dto.startTime)) throw new GlosError('INVALID_INPUT', 'Say the time it starts, as HH:MM', { field: 'startTime' });
+    if (!days.length) throw refused('INVALID_INPUT', said('refuse.savedTrip.chooseAtLeastOneDay'), { field: 'days' });
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(dto.startTime)) throw refused('INVALID_INPUT', said('refuse.savedTrip.sayTheTimeItStarts'), { field: 'startTime' });
     const from = { label: dto.fromLabel.trim(), lat: dto.fromLat, lng: dto.fromLng };
     const to = { label: dto.toLabel.trim(), lat: dto.toLat, lng: dto.toLng };
-    if (!from.label || !to.label) throw new GlosError('INVALID_INPUT', 'Name where it starts and where it goes');
-    if (Math.abs(from.lat - to.lat) < 1e-6 && Math.abs(from.lng - to.lng) < 1e-6) throw new GlosError('INVALID_INPUT', 'A trip goes somewhere: its two ends are the same place');
+    if (!from.label || !to.label) throw refused('INVALID_INPUT', said('refuse.savedTrip.nameWhereItStartsAnd'));
+    if (Math.abs(from.lat - to.lat) < 1e-6 && Math.abs(from.lng - to.lng) < 1e-6) throw refused('INVALID_INPUT', said('refuse.savedTrip.aTripGoesSomewhereIts'));
     return { from, to, days, startTime: dto.startTime, ...(dto.name?.trim() ? { name: dto.name.trim() } : {}), ...(dto.minEarn != null && dto.minEarn > 0 ? { minEarn: dto.minEarn } : {}) };
   }
 
   private mine(driverDid: string, tripId: string): StoredTrip {
     const trip = this.get(tripId);
-    if (trip.driverDid !== driverDid) throw new GlosError('NOT_FOUND', 'No such trip');
-    if (trip.setBy === 'fleet') throw new GlosError('FORBIDDEN', 'Your fleet set this trip: ask it to change it');
+    if (trip.driverDid !== driverDid) throw refused('NOT_FOUND', said('refuse.savedTrip.noSuchTrip'));
+    if (trip.setBy === 'fleet') throw refused('FORBIDDEN', said('refuse.savedTrip.yourFleetSetThisTrip'));
     return trip;
   }
 

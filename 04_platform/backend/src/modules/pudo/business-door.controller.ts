@@ -9,6 +9,8 @@ import { GlosError } from '../../foundation/http/glos-error';
 import { AgentService } from './agent.service';
 import { BusinessDoorService, type ShopDoorHandover } from './business-door.service';
 import { HandToDriverDto } from './call-off.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * AT THE SHOP'S COUNTER: A BUSINESS'S PARCEL GOING ON TO ITS OWN DOOR (the user, 2026-10-29: "At the nearest shop"). The shop
@@ -38,7 +40,7 @@ export class BusinessDoorController {
   @Post('agents/:did/door-handovers/:parcelId')
   @AtTheCounter()
   handToDoorDriver(@Param('did') did: string, @Param('parcelId') parcelId: string, @Body() dto: HandToDriverDto, @Actor() actor: IntrospectionResult): ShopDoorHandover[] {
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A shop hands over at its own counter, signed in as the shop. Staff hand nothing over in its name');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.businessDoorDoor.aShopHandsOverAt'));
     const shop = this.shop(did, actor);
     return this.doors.hand(did, parcelId, dto.badge, actor?.actorName?.trim() || shop.shopName);
   }
@@ -46,7 +48,7 @@ export class BusinessDoorController {
   private shop(did: string, actor: IntrospectionResult, staffMayRead = false) {
     const shop = this.agents.get(did); // 404 if unknown
     if (staffMayRead && actor?.role === 'operator') return shop;
-    if (actingDid(actor) !== did) throw new GlosError('FORBIDDEN', 'Only the shop can do this, from its own sign-in');
+    if (actingDid(actor) !== did) throw refused('FORBIDDEN', said('refuse.businessDoorDoor.onlyTheShopCanDo'));
     return shop;
   }
 }

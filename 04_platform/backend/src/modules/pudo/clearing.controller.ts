@@ -11,6 +11,8 @@ import { BusinessMemberGuard } from './business-member.guard';
 import { BusinessService, type ActingMember } from './business.service';
 import { ParcelService } from './parcel.service';
 import { RoutingService } from './routing.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /*
  * 2026-11-19 — PARCELS ACROSS A BORDER, STEP 4: THE CLEARING AGENT'S SIDE (the plan "Parcels across a border": "accepting a route,
@@ -92,14 +94,14 @@ export class ClearingController {
   /** One of its people who may act, on a parcel into a country it has accepted to clear in — refused by name otherwise. */
   private clearing(actor: IntrospectionResult, parcelId: string): { acting: ActingMember; p: ReturnType<ParcelService['get']> } {
     const acting = this.own(actor);
-    if (!this.businesses.mayAct(acting)) throw new GlosError('FORBIDDEN', 'A viewer reads this; one of its other people records what customs decided');
+    if (!this.businesses.mayAct(acting)) throw refused('FORBIDDEN', said('refuse.clearingDoor.aViewerReadsThisOne'));
     const p = this.parcels.get(String(parcelId).trim().toUpperCase());
-    if (!p.border || !this.borders.clearsIn(acting.entity.entityId, p.border.to)) throw new GlosError('FORBIDDEN', `${acting.entity.name} does not clear customs for ${p.parcelId}`);
+    if (!p.border || !this.borders.clearsIn(acting.entity.entityId, p.border.to)) throw refused('FORBIDDEN', said('refuse.clearingDoor.doesNotClearCustomsFor', { name: acting.entity.name, parcelId: p.parcelId }));
     return { acting, p };
   }
 
   private own(actor: IntrospectionResult): ActingMember {
-    if (actor?.role !== 'business') throw new GlosError('FORBIDDEN', 'This is a clearing agent’s own page: staff read parcels abroad on the console');
+    if (actor?.role !== 'business') throw refused('FORBIDDEN', said('refuse.clearingDoor.thisIsAClearingAgent'));
     return this.businesses.requireMember(actor);
   }
 }

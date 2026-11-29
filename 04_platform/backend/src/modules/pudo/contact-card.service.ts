@@ -1,8 +1,9 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { PersistentMap } from '../../foundation/store/persistent-map';
-import { GlosError } from '../../foundation/http/glos-error';
 import { CompanyReadinessService } from '../../foundation/entity/company-readiness.service';
 import { EntityService } from '../../foundation/entity/entity.service';
+import { refused } from './notice-words/refuse';
+import { said, type Said } from './notice-words/say';
 
 /**
  * HOW TO REACH A COMPANY — their own entry, written by them, changed by them.
@@ -218,22 +219,22 @@ export class ContactCardService {
       saidBy: by,
     };
 
-    const put = (key: 'contactName' | 'phone' | 'phoneAlt' | 'deskPhone' | 'email' | 'website' | 'address' | 'hours', raw: string | undefined, max: number, check?: (v: string) => boolean, why?: string) => {
+    const put = (key: 'contactName' | 'phone' | 'phoneAlt' | 'deskPhone' | 'email' | 'website' | 'address' | 'hours', raw: string | undefined, max: number, check?: (v: string) => boolean, why?: Said) => {
       if (raw === undefined) return; // absent means UNCHANGED, which is what makes this a merge
       const value = raw.trim();
       if (!value) {
         delete card[key];
         return;
       }
-      if (check && !check(value)) throw new GlosError('VALIDATION_FAILED', why!);
+      if (check && !check(value)) throw refused('VALIDATION_FAILED', why!);
       card[key] = value.slice(0, max);
     };
 
     put('contactName', patch.contactName, 80);
-    put('phone', patch.phone, 24, (v) => PHONE.test(v), 'A telephone number is digits, with an optional + in front — we check the shape and never dial it');
-    put('phoneAlt', patch.phoneAlt, 24, (v) => PHONE.test(v), 'A telephone number is digits, with an optional + in front — we check the shape and never dial it');
-    put('deskPhone', patch.deskPhone, 24, (v) => PHONE.test(v), 'The desk’s number is digits, with an optional + in front — we check the shape and never dial it');
-    put('email', patch.email, 120, (v) => EMAIL.test(v), 'That is not the shape of an email address');
+    put('phone', patch.phone, 24, (v) => PHONE.test(v), said('refuse.contactCard.aTelephoneNumberIsDigits'));
+    put('phoneAlt', patch.phoneAlt, 24, (v) => PHONE.test(v), said('refuse.contactCard.aTelephoneNumberIsDigits'));
+    put('deskPhone', patch.deskPhone, 24, (v) => PHONE.test(v), said('refuse.contactCard.theDesksNumberIsDigits'));
+    put('email', patch.email, 120, (v) => EMAIL.test(v), said('refuse.contactCard.thatIsNotTheShape'));
     put(
       'website',
       patch.website,
@@ -241,14 +242,14 @@ export class ContactCardService {
       // http or https only. Anything else on a page a stranger will click is a link we should not print,
       // and we never fetch it to find out what it is.
       (v) => /^https?:\/\/[^\s]+\.[^\s]{2,}$/i.test(v),
-      'A website starts with http:// or https:// — and we never open it to check',
+      said('refuse.contactCard.aWebsiteStartsWithHttp'),
     );
     put('address', patch.address, 300);
     put('hours', patch.hours, 120);
 
     // Visiting days: absent is unchanged, an empty list clears them — the same merge, for a list.
     if (patch.visitDays !== undefined) {
-      if (patch.visitDays.some((d) => !(WEEKDAYS as readonly string[]).includes(d))) throw new GlosError('VALIDATION_FAILED', 'A visiting day is a day of the week');
+      if (patch.visitDays.some((d) => !(WEEKDAYS as readonly string[]).includes(d))) throw refused('VALIDATION_FAILED', said('refuse.contactCard.aVisitingDayIsA'));
       const days = WEEKDAYS.filter((d) => patch.visitDays!.includes(d));
       if (days.length) card.visitDays = days;
       else delete card.visitDays;
@@ -260,19 +261,19 @@ export class ContactCardService {
         delete card[key];
         return;
       }
-      if (!CLOCK.test(value)) throw new GlosError('VALIDATION_FAILED', 'Visiting hours are a time of day, such as 09:00');
+      if (!CLOCK.test(value)) throw refused('VALIDATION_FAILED', said('refuse.contactCard.visitingHoursAreATime'));
       card[key] = value;
     };
     clock('visitFrom', patch.visitFrom);
     clock('visitTo', patch.visitTo);
-    if (card.visitFrom && card.visitTo && card.visitFrom >= card.visitTo) throw new GlosError('VALIDATION_FAILED', 'Visiting hours end after they begin');
+    if (card.visitFrom && card.visitTo && card.visitFrom >= card.visitTo) throw refused('VALIDATION_FAILED', said('refuse.contactCard.visitingHoursEndAfterThey'));
 
     /** Both ends of a window, as times of day, the end after the start — or a refusal that says which is wrong. */
     const windowOf = (raw: { from?: string; to?: string } | undefined, what: string): VisitWindow => {
       const from = String(raw?.from ?? '').trim();
       const to = String(raw?.to ?? '').trim();
-      if (!CLOCK.test(from) || !CLOCK.test(to)) throw new GlosError('VALIDATION_FAILED', `${what}: visiting hours are a time of day, such as 09:00, from and until`);
-      if (from >= to) throw new GlosError('VALIDATION_FAILED', `${what}: visiting hours end after they begin`);
+      if (!CLOCK.test(from) || !CLOCK.test(to)) throw refused('VALIDATION_FAILED', said('refuse.contactCard.visitingHoursAreATime2', { what }));
+      if (from >= to) throw refused('VALIDATION_FAILED', said('refuse.contactCard.visitingHoursEndAfterThey2', { what }));
       return { from, to };
     };
 
@@ -280,11 +281,11 @@ export class ContactCardService {
     // a day given null keeps the hours of most days.
     if (patch.visitHoursByDay !== undefined) {
       if (!patch.visitHoursByDay || typeof patch.visitHoursByDay !== 'object' || Array.isArray(patch.visitHoursByDay)) {
-        throw new GlosError('VALIDATION_FAILED', 'A day’s own hours are given by the day of the week');
+        throw refused('VALIDATION_FAILED', said('refuse.contactCard.aDaySOwnHours'));
       }
       const own: Partial<Record<Weekday, VisitWindow>> = {};
       for (const [day, raw] of Object.entries(patch.visitHoursByDay)) {
-        if (!(WEEKDAYS as readonly string[]).includes(day)) throw new GlosError('VALIDATION_FAILED', 'A day with hours of its own is a day of the week');
+        if (!(WEEKDAYS as readonly string[]).includes(day)) throw refused('VALIDATION_FAILED', said('refuse.contactCard.aDayWithHoursOf'));
         if (raw === null) continue;
         own[day as Weekday] = windowOf(raw, DAY_WORD[day as Weekday]);
       }
@@ -296,20 +297,20 @@ export class ContactCardService {
     // Closed dates: absent is unchanged; a list REPLACES the list (an empty one clears it). Sorted, one of each,
     // and what is already behind us is let go — a closure last spring is nobody's appointment.
     if (patch.closedDates !== undefined) {
-      if (!Array.isArray(patch.closedDates)) throw new GlosError('VALIDATION_FAILED', 'Closed dates are a list of dates');
+      if (!Array.isArray(patch.closedDates)) throw refused('VALIDATION_FAILED', said('refuse.contactCard.closedDatesAreAList'));
       const since = new Date(now - 86_400_000).toISOString().slice(0, 10);
       const byDate = new Map<string, ClosedDate>();
       for (const raw of patch.closedDates) {
         const date = String(raw?.date ?? '').trim();
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !weekdayOf(date) || new Date(`${date}T00:00:00.000Z`).toISOString().slice(0, 10) !== date) {
-          throw new GlosError('VALIDATION_FAILED', 'A closed date is a date, such as 2026-12-25');
+          throw refused('VALIDATION_FAILED', said('refuse.contactCard.aClosedDateIsA'));
         }
         const note = String(raw?.note ?? '').trim().slice(0, 60);
         // Hours make it a SHORTER day rather than a closed one: both of them, or neither.
         const shorter = raw?.from || raw?.to ? windowOf(raw, date) : undefined;
         if (date >= since) byDate.set(date, { date, ...(note ? { note } : {}), ...(shorter ?? {}) });
       }
-      if (byDate.size > MAX_CLOSED_DATES) throw new GlosError('VALIDATION_FAILED', `That is more closed dates than can be kept (${MAX_CLOSED_DATES})`);
+      if (byDate.size > MAX_CLOSED_DATES) throw refused('VALIDATION_FAILED', said('refuse.contactCard.thatIsMoreClosedDates', { MAX_CLOSED_DATES }));
       const dates = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
       if (dates.length) card.closedDates = dates;
       else delete card.closedDates;
@@ -319,12 +320,12 @@ export class ContactCardService {
     if (patch.visitorsPerHour !== undefined) {
       const n = patch.visitorsPerHour;
       if (n === null || n === 0) delete card.visitorsPerHour;
-      else if (!Number.isInteger(n) || n < 0 || n > MAX_VISITORS_PER_HOUR) throw new GlosError('VALIDATION_FAILED', `Visitors an hour is a whole number, up to ${MAX_VISITORS_PER_HOUR}`);
+      else if (!Number.isInteger(n) || n < 0 || n > MAX_VISITORS_PER_HOUR) throw refused('VALIDATION_FAILED', said('refuse.contactCard.visitorsAnHourIsA', { MAX_VISITORS_PER_HOUR }));
       else card.visitorsPerHour = n;
     }
     // A number of visitors AN HOUR needs hours to count in: on most days, or on a day of its own.
     if (card.visitorsPerHour && !visitingHours(card).length && !Object.keys(card.visitHoursByDay ?? {}).length) {
-      throw new GlosError('VALIDATION_FAILED', 'Say from when until when you receive visitors before saying how many an hour');
+      throw refused('VALIDATION_FAILED', said('refuse.contactCard.sayFromWhenUntilWhen'));
     }
 
     this.cards.set(company.entityId, card);

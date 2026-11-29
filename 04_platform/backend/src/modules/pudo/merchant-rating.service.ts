@@ -7,6 +7,8 @@ import { isFor } from './addressed-to';
 import { VendorService } from './vendor.service';
 import { MIN_PUBLIC_RATINGS } from './rating.service';
 import { Parcel } from './pudo.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * What a receiver may say about a merchant — tags, never prose.
@@ -148,15 +150,15 @@ export class MerchantRatingService {
    */
   rate(input: { parcelId: string; phoneHash: string; personDid?: string; stars: number; tags?: MerchantTag[] }): { rating: MerchantRatingRecord; scorecard: MerchantScorecard } {
     const parcel = this.parcels.get(input.parcelId);
-    if (!parcel.vendorId) throw new GlosError('INVALID_STATE', 'That parcel did not come from a store');
+    if (!parcel.vendorId) throw refused('INVALID_STATE', said('refuse.merchantRating.thatParcelDidNotCome'));
     // 404 rather than FORBIDDEN, the same rule every owner-scoped read here keeps: telling a stranger a
     // parcel exists but is not theirs tells them something about somebody else's business.
     // Theirs by the account once the parcel belongs to one — never by a number somebody else used to have.
-    if (!input.phoneHash || !isFor(this.parcels.receiverOf(parcel), input)) throw new GlosError('NOT_FOUND', 'No such parcel');
-    if (parcel.status !== 'Delivered') throw new GlosError('INVALID_STATE', 'You can rate the store once the parcel is delivered');
+    if (!input.phoneHash || !isFor(this.parcels.receiverOf(parcel), input)) throw refused('NOT_FOUND', said('refuse.merchantRating.noSuchParcel'));
+    if (parcel.status !== 'Delivered') throw refused('INVALID_STATE', said('refuse.merchantRating.youCanRateTheStore'));
     const stars = Math.round(input.stars);
-    if (!(stars >= 1 && stars <= 5)) throw new GlosError('VALIDATION_FAILED', 'Stars must be 1 to 5');
-    if (this.forParcel(input.parcelId)) throw new GlosError('ALREADY_RATED', 'You have already rated this order');
+    if (!(stars >= 1 && stars <= 5)) throw refused('VALIDATION_FAILED', said('refuse.merchantRating.starsMustBe1To'));
+    if (this.forParcel(input.parcelId)) throw refused('ALREADY_RATED', said('refuse.merchantRating.youHaveAlreadyRatedThis'));
 
     // Unknown tags are dropped rather than refused — a client one version behind should not fail to
     // deliver a rating over a catalogue key it has not heard of.
@@ -193,15 +195,15 @@ export class MerchantRatingService {
    */
   reply(vendorId: string, input: { kind: string; text?: string }, now = new Date()): StoreReply {
     this.vendors.get(vendorId); // a store that is not there is a 404, not a reply kept for nobody
-    if (!(STORE_REPLIES as readonly string[]).includes(input.kind)) throw new GlosError('VALIDATION_FAILED', 'Choose one of the answers');
+    if (!(STORE_REPLIES as readonly string[]).includes(input.kind)) throw refused('VALIDATION_FAILED', said('refuse.merchantRating.chooseOneOfTheAnswers'));
     const kind = input.kind as StoreReplyKind;
     let text: string | undefined;
     if (kind === 'OTHER') {
       // One line: a line break, a tab or a run of spaces is one space.
       text = (input.text ?? '').replace(/\s+/g, ' ').trim();
-      if (!text) throw new GlosError('FIELD_REQUIRED', 'Write your answer, or choose one of the others');
-      if (text.length > STORE_REPLY_MAX) throw new GlosError('VALIDATION_FAILED', `At most ${STORE_REPLY_MAX} characters — short and to the point`);
-      if (WAY_OUT.test(text)) throw new GlosError('VALIDATION_FAILED', 'A link, an email address or a phone number is not taken here: buyers reach you where they bought from you');
+      if (!text) throw refused('FIELD_REQUIRED', said('refuse.merchantRating.writeYourAnswerOrChoose'));
+      if (text.length > STORE_REPLY_MAX) throw refused('VALIDATION_FAILED', said('refuse.merchantRating.atMostCharactersShortAnd', { STORE_REPLY_MAX }));
+      if (WAY_OUT.test(text)) throw refused('VALIDATION_FAILED', said('refuse.merchantRating.aLinkAnEmailAddress'));
     }
     const answer: StoreReply = { kind, ...(text ? { text } : {}), at: now.toISOString() };
     this.replies.set(vendorId, answer);

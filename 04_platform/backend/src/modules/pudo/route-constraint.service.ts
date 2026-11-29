@@ -8,6 +8,8 @@ import { BoardBlocker } from './dispatch.types';
 import { CONSTRAINT_EFFECT, ConstraintAccount, ConstraintKind, ConstraintStance, ConstraintView, RouteConstraint } from './route-constraint.types';
 import { MediaService } from './media.service';
 import { whenSeen, type Seen } from './observed-at';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** How near a point has to be to count as "on this road" — the corridor is a straight line, so this is
  *  generous on purpose. A warning about a bridge 4 km off your line is a nuisance; missing one is not. */
@@ -62,14 +64,14 @@ export class RouteConstraintService {
     // Dated when it was seen, not when the phone found a signal (observed-at.ts).
     const seen = whenSeen(input.observedAt, now);
     const effect = CONSTRAINT_EFFECT[input.kind];
-    if (!effect) throw new GlosError('VALIDATION_FAILED', `Unknown constraint kind: ${input.kind}`);
+    if (!effect) throw refused('VALIDATION_FAILED', said('refuse.routeConstraint.unknownConstraintKind', { kind: input.kind }));
     if (!Number.isFinite(input.at?.lat) || !Number.isFinite(input.at?.lng)) {
-      throw new GlosError('VALIDATION_FAILED', 'A constraint needs a point on the map');
+      throw refused('VALIDATION_FAILED', said('refuse.routeConstraint.aConstraintNeedsAPoint'));
     }
     // A height or a limit is the whole content of the report — "low bridge, unknown height" cannot be
     // checked against any load, so it would warn everybody equally and mean nothing to anyone.
     if (effect.measure !== 'none' && !(typeof input.value === 'number' && input.value > 0)) {
-      throw new GlosError('VALIDATION_FAILED', effect.measure === 'height_m' ? 'How high is it? A bridge with no height cannot be checked against a load' : 'What is the limit? A weight sign with no number cannot be checked against a load');
+      throw refused('VALIDATION_FAILED', said(effect.measure === 'height_m' ? 'refuse.routeConstraint.howHighIsItABridge' : 'refuse.routeConstraint.whatIsTheLimitAWeight'));
     }
 
     const existing = this.sameSpot(input.kind, input.at);
@@ -203,7 +205,7 @@ export class RouteConstraintService {
    */
   clear(constraintId: string, by: string, reason: string): ConstraintView {
     const c = this.require(constraintId);
-    if (!reason?.trim()) throw new GlosError('VALIDATION_FAILED', 'Say why it is being cleared — a hazard removed without a reason cannot be reviewed later');
+    if (!reason?.trim()) throw refused('VALIDATION_FAILED', said('refuse.routeConstraint.sayWhyItIsBeing'));
     c.status = 'cleared';
     c.clearedBy = by;
     c.clearedAt = new Date().toISOString();
@@ -321,7 +323,7 @@ export class RouteConstraintService {
 
   private require(constraintId: string): RouteConstraint {
     const c = this.constraints.get(constraintId);
-    if (!c) throw new GlosError('NOT_FOUND', `No such report: ${constraintId}`);
+    if (!c) throw refused('NOT_FOUND', said('refuse.routeConstraint.noSuchReport', { constraintId }));
     return c;
   }
 }

@@ -10,6 +10,8 @@ import { HubArrivalService } from './hub-arrival.service';
 import { HubContactService, outsideOf } from './hub-contact.service';
 import { HubContactView, SetHubContactDto } from './hub-contact.types';
 import { MdpService } from './mdp.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * A HUB'S OPENING HOURS AND HOW TO REACH IT (hub-contact.types.ts; the user, 2026-10-26). Read by the hub — its owner and
@@ -32,7 +34,7 @@ export class HubContactController {
   @AtTheCounter()
   read(@Param('id') id: string, @Actor() actor: IntrospectionResult): HubContactView {
     const hub = this.mdps.require(id); // 404 if unknown
-    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw refused('FORBIDDEN', said('refuse.hubContactDoor.onlyTheHubCanDo'));
     this.handleDirectory?.ensure();
     return this.contacts.viewOf(id);
   }
@@ -45,13 +47,13 @@ export class HubContactController {
   @Put('mdps/:id/contact')
   write(@Param('id') id: string, @Body() dto: SetHubContactDto, @Actor() actor: IntrospectionResult): HubContactView {
     const hub = this.mdps.require(id); // 404 if unknown
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A hub writes its own hours and how to reach it, signed in as the hub. Staff change nothing in its name');
-    if (!actor?.did || actor.did !== hub.did) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.hubContactDoor.aHubWritesItsOwn'));
+    if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubContactDoor.onlyTheHubCanDo'));
     // The hours it takes stores' parcels in bulk stay inside the hours it is open: refused before anything is written.
     if (dto.openingHours) {
       const bulk = this.arrivals?.bulkOf(id)?.hours;
       const out = bulk ? outsideOf(bulk, weekOf(dto.openingHours)) : null;
-      if (out) throw new GlosError('INVALID_INPUT', `You take stores’ parcels in bulk outside these hours (${out}): change those first, under Coming in`, { field: 'openingHours' });
+      if (out) throw refused('INVALID_INPUT', said('refuse.hubContactDoor.youTakeStoresParcelsIn', { out }), { field: 'openingHours' });
     }
     this.handleDirectory?.ensure();
     return this.contacts.set(id, dto, actor?.actorName?.trim() || hub.name);

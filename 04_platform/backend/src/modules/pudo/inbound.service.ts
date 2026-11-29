@@ -2,7 +2,6 @@ import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { ConsignmentNoteService } from './consignment-note.service';
 import { DispatchService, FREIGHT_CLAIM_WINDOW_DAYS, LATE_GRACE_MIN } from './dispatch.service';
@@ -15,8 +14,9 @@ import { NoteArchiveService } from './note-archive.service';
 import { consigneeDocId } from './note-archive.types';
 import { NotificationService } from './notification.service';
 import { exceptionViewsOf, stillExpectedOf } from './receiving';
-import { noticeOf, number, said, type Said } from './notice-words/say';
+import { day, noticeOf, number, said, type Said } from './notice-words/say';
 import { Site, SiteService } from './site.service';
+import { refused } from './notice-words/refuse';
 
 /** How long a load that has arrived, or was withdrawn, stays on the list after its day: a fortnight. */
 const DONE_SHOWN_MS = 14 * 86_400_000;
@@ -135,18 +135,18 @@ export class InboundService implements OnModuleInit {
     const from = imp && imp.originCountry !== imp.destCountry ? imp.originCountry : f.pickupCountry && f.destCountry && f.pickupCountry !== f.destCountry ? f.pickupCountry : undefined;
     if (!from) return {};
     const term = f.incoterm ? incotermEntry(f.incoterm) : undefined;
-    const said = (state: InboundAbroad['state'], at?: string, where?: string): { abroad: InboundAbroad } => ({
+    const abroadAs = (state: InboundAbroad['state'], at?: string, where?: string): { abroad: InboundAbroad } => ({
       abroad: { from, state, ...(at ? { at } : {}), ...(where ? { where } : {}), ...(term ? { clearsIn: term.importClearance === 'buyer' ? 'receiver' : 'supplier' } : {}) },
     });
-    if (imp?.releasedAt) return said('cleared', imp.releasedAt, imp.port);
-    if (imp?.held) return said('held', imp.held.since, imp.port);
+    if (imp?.releasedAt) return abroadAs('cleared', imp.releasedAt, imp.port);
+    if (imp?.held) return abroadAs('held', imp.held.since, imp.port);
     const border = [...(track.passages ?? [])].reverse().find((p) => p.kind === 'at_border' || p.kind === 'cleared_border');
-    if (border?.kind === 'cleared_border') return said('cleared', border.at, border.post);
+    if (border?.kind === 'cleared_border') return abroadAs('cleared', border.at, border.post);
     if (f.status === 'delivered' || f.status === 'refused' || f.status === 'cancelled') return {};
-    if (track.heldOnTheWay) return said('held', track.heldOnTheWay.since);
-    if (border?.kind === 'at_border') return said('at_border', border.at, border.post);
-    if (f.bonded) return said('under_bond');
-    return said('not_yet');
+    if (track.heldOnTheWay) return abroadAs('held', track.heldOnTheWay.since);
+    if (border?.kind === 'at_border') return abroadAs('at_border', border.at, border.post);
+    if (f.bonded) return abroadAs('under_bond');
+    return abroadAs('not_yet');
   }
 
   /**
@@ -177,10 +177,10 @@ export class InboundService implements OnModuleInit {
    */
   close(entityId: string, freightId: string, input: { how: InboundClosingHow; note?: string }, by: { name: string; did?: string }, now: number = Date.now()): InboundRow {
     const f = this.mineOrNone(entityId, freightId);
-    if (!INBOUND_CLOSINGS.includes(input.how)) throw new GlosError('INVALID_INPUT', 'Say whether it came after all, or is not coming', { field: 'how' });
+    if (!INBOUND_CLOSINGS.includes(input.how)) throw refused('INVALID_INPUT', said('refuse.inbound.sayWhetherItCameAfter'), { field: 'how' });
     const already = this.closings.get(freightId);
-    if (already) throw new GlosError('INVALID_STATE', `${already.by} closed this on ${already.at.slice(0, 10)}: it is not expected any more`);
-    if (f.status !== 'delivered' || stillExpectedOf(f.proofOfDelivery?.exceptions) === 0) throw new GlosError('INVALID_STATE', 'Nothing of this load is still expected: there is nothing to close');
+    if (already) throw refused('INVALID_STATE', said('refuse.inbound.closedThisOnItIs', { by: already.by, closedOn: day(already.at.slice(0, 10), already.at.slice(0, 10)) }));
+    if (f.status !== 'delivered' || stillExpectedOf(f.proofOfDelivery?.exceptions) === 0) throw refused('INVALID_STATE', said('refuse.inbound.nothingOfThisLoadIs'));
     const note = input.note?.trim();
     this.closings.set(freightId, { freightId, entityId, how: input.how, ...(note ? { note: note.slice(0, 300) } : {}), at: new Date(now).toISOString(), by: by.name, ...(by.did ? { byDid: by.did } : {}) });
     void this.events?.publish(GlosEvent.Pudo.InboundClosed, { freightId, entityId, how: input.how }, { source: 'pudo' }).catch(() => undefined);
@@ -195,7 +195,7 @@ export class InboundService implements OnModuleInit {
     } catch {
       f = undefined;
     }
-    if (!f || f.receiver?.entityId !== entityId) throw new GlosError('NOT_FOUND', 'Nothing of that is coming in to you');
+    if (!f || f.receiver?.entityId !== entityId) throw refused('NOT_FOUND', said('refuse.inbound.nothingOfThatIsComing'));
     return f;
   }
 

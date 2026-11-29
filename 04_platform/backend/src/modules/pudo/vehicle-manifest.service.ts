@@ -13,6 +13,8 @@ import { ParcelService } from './parcel.service';
 import { toCsv } from './query';
 import { VehicleService } from './vehicle.service';
 import type { AboardKind, ManifestAmount, ManifestCrossing, ManifestFlag, ManifestItem, VehicleManifest } from './vehicle-manifest.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** One thing on a vehicle or coming to it, as both the breakdown take-over and the manifest read it. */
 export interface Aboard {
@@ -72,7 +74,7 @@ export class VehicleManifestService {
   forDriver(driverDid: string, now: number = Date.now()): VehicleManifest {
     const shift = this.fleet.activeForDriver(driverDid);
     const v = this.fleet.vehicleForDriver(driverDid);
-    if (!shift || !v) throw new GlosError('NOT_COUPLED', 'This driver is on no vehicle now: a manifest is of a vehicle on a shift');
+    if (!shift || !v) throw refused('NOT_COUPLED', said('refuse.vehicleManifest.thisDriverIsOnNo'));
     let driverName: string | undefined;
     try {
       driverName = this.drivers.get(driverDid).displayName;
@@ -115,7 +117,7 @@ export class VehicleManifestService {
   /** A fleet's vehicle by its id: the manifest of the shift it is on. Another fleet's vehicle is not found. */
   forVehicle(fleetDid: string, vehicleId: string, now: number = Date.now()): VehicleManifest {
     const v = this.vehicles.list({ managerDid: fleetDid }).find((x) => x.vehicleId === vehicleId);
-    if (!v) throw new GlosError('NOT_FOUND', 'Vehicle not found');
+    if (!v) throw refused('NOT_FOUND', said('refuse.vehicleManifest.vehicleNotFound'));
     return this.forDriver(this.driverOn(v.vehicleId, v.plate), now);
   }
 
@@ -123,7 +125,7 @@ export class VehicleManifestService {
   forPlate(fleetDid: string, plate: string, now: number = Date.now()): VehicleManifest {
     const key = plate.replace(/[\s-]/g, '').toUpperCase();
     const v = this.vehicles.list({ managerDid: fleetDid }).find((x) => x.plate.replace(/[\s-]/g, '').toUpperCase() === key);
-    if (!v) throw new GlosError('NOT_FOUND', `No vehicle of yours has the plate ${plate}`);
+    if (!v) throw refused('NOT_FOUND', said('refuse.vehicleManifest.noVehicleOfYoursHas', { plate }));
     return this.forDriver(this.driverOn(v.vehicleId, v.plate), now);
   }
 
@@ -144,7 +146,7 @@ export class VehicleManifestService {
   /** The driver on a shift with a vehicle; the vehicle on no shift is said so. */
   private driverOn(vehicleId: string, plate: string): string {
     const a = this.fleet.list({ status: 'active' }).find((x) => x.vehicleId === vehicleId);
-    if (!a) throw new GlosError('NOT_COUPLED', `${plate} is on no shift now: a manifest is of a vehicle on a shift`);
+    if (!a) throw refused('NOT_COUPLED', said('refuse.vehicleManifest.isOnNoShiftNow', { plate }));
     return a.driverDid;
   }
 

@@ -7,6 +7,8 @@ import { country, invoiceLine, invoicePage, invoiceParty, round, text } from './
 import { INVOICE_COPIES, INVOICE_DECLARATION, type ExportReason } from './commercial-invoice.types';
 import { canonicalJson } from './note-archive.types';
 import { MAX_ADDRESS_LENGTH, type ParcelInvoice, type ParcelInvoiceDto, type ParcelInvoiceLine, type ParcelInvoiceView } from './parcel-invoice.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** What the invoice knows that the store does not send: who it is, where the goods go, which parcel, how heavy. */
 export interface ParcelInvoiceContext {
@@ -50,33 +52,33 @@ export class ParcelInvoiceService {
 
   /** The invoice as it would be: every check made, nothing kept. A test key's shipment, and the check before a live one. */
   check(input: ParcelInvoiceDto, ctx: ParcelInvoiceContext, now: number = Date.now()): Omit<ParcelInvoice, 'invoiceId' | 'fingerprint'> {
-    if (input?.declare !== true) throw new GlosError('FIELD_REQUIRED', 'Confirm the declaration: that is what signs the invoice', { field: 'invoice.declare' });
+    if (input?.declare !== true) throw refused('FIELD_REQUIRED', said('refuse.parcelInvoice.confirmTheDeclarationThatIs'), { field: 'invoice.declare' });
     const number = text(input.number, 40);
-    if (!number) throw new GlosError('FIELD_REQUIRED', 'Give your own number for this invoice', { field: 'invoice.number' });
+    if (!number) throw refused('FIELD_REQUIRED', said('refuse.parcelInvoice.giveYourOwnNumberFor'), { field: 'invoice.number' });
     const issuedOn = input.issuedOn?.trim() || new Date(now).toISOString().slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(issuedOn) || Number.isNaN(Date.parse(`${issuedOn}T00:00:00Z`))) throw new GlosError('VALIDATION_FAILED', 'The invoice date is a day: YYYY-MM-DD', { field: 'invoice.issuedOn' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(issuedOn) || Number.isNaN(Date.parse(`${issuedOn}T00:00:00Z`))) throw refused('VALIDATION_FAILED', said('refuse.parcelInvoice.theInvoiceDateIsA'), { field: 'invoice.issuedOn' });
     const currency = String(input.currency ?? '').trim().toUpperCase();
-    if (!/^[A-Z]{3}$/.test(currency)) throw new GlosError('VALIDATION_FAILED', 'The money is three letters, like KES or USD', { field: 'invoice.currency' });
+    if (!/^[A-Z]{3}$/.test(currency)) throw refused('VALIDATION_FAILED', said('refuse.parcelInvoice.theMoneyIsThreeLetters'), { field: 'invoice.currency' });
     // Three letters is not yet a currency (the user, 2026-10-28, on the store's papers): "KSH" is none, and customs stops it.
-    if (!isKnownCurrency(currency)) throw new GlosError('VALIDATION_FAILED', `“${currency}” is no currency we know — use its three-letter code, like KES or USD`, { field: 'invoice.currency' });
+    if (!isKnownCurrency(currency)) throw refused('VALIDATION_FAILED', said('refuse.parcelInvoice.isNoCurrencyWeKnow', { currency }), { field: 'invoice.currency' });
     const reason = (input.reason ?? 'sale') as ExportReason;
 
     const buyer = text(input.importer?.name, 120);
-    if (!buyer) throw new GlosError('FIELD_REQUIRED', 'Name the buyer the goods go to', { field: 'invoice.importer.name' });
+    if (!buyer) throw refused('FIELD_REQUIRED', said('refuse.parcelInvoice.nameTheBuyerTheGoods'), { field: 'invoice.importer.name' });
     // AN ADDRESS ENTERED IS THE ADDRESS CARRIED: kept as the store sent it — never cut, never tidied, never one we chose.
     const entered = typeof input.importer.address === 'string' && input.importer.address.trim() ? input.importer.address : undefined;
-    if (entered && entered.length > MAX_ADDRESS_LENGTH) throw new GlosError('VALIDATION_FAILED', `The buyer's address is longer than ${MAX_ADDRESS_LENGTH} characters: we carry it whole or not at all`, { field: 'invoice.importer.address' });
+    if (entered && entered.length > MAX_ADDRESS_LENGTH) throw refused('VALIDATION_FAILED', said('refuse.parcelInvoice.theBuyerSAddressIs', { MAX_ADDRESS_LENGTH }), { field: 'invoice.importer.address' });
     const shopAddress = `c/o ${[ctx.shop.name, ctx.shop.address ?? ctx.shop.landmark, ctx.shop.zone].filter(Boolean).join(', ')}`;
     const fromCountry = country(ctx.fromCountry);
     const toCountry = country(ctx.toCountry);
-    if (!fromCountry || !toCountry) throw new GlosError('INVALID_STATE', 'The countries this shipment crosses between are not known');
+    if (!fromCountry || !toCountry) throw refused('INVALID_STATE', said('refuse.parcelInvoice.theCountriesThisShipmentCrosses'));
 
-    if (!Array.isArray(input.lines) || !input.lines.length) throw new GlosError('FIELD_REQUIRED', 'List what is in the shipment, at least one line', { field: 'invoice.lines' });
+    if (!Array.isArray(input.lines) || !input.lines.length) throw refused('FIELD_REQUIRED', said('refuse.parcelInvoice.listWhatIsInThe'), { field: 'invoice.lines' });
     const lines = input.lines.map((l, i) => invoiceLine(l, i + 1, false) as ParcelInvoiceLine);
     const totalNetKg = round(lines.reduce((s, l) => s + l.netKg, 0), 3);
     // Customs adds the weights up: goods weighing more net than the parcel does gross is a paper that gets stopped.
     if (ctx.grossKg != null && totalNetKg > ctx.grossKg) {
-      throw new GlosError('VALIDATION_FAILED', `The goods weigh ${totalNetKg} kg net on the invoice, more than the parcel's ${ctx.grossKg} kg`, { field: 'invoice.lines' });
+      throw refused('VALIDATION_FAILED', said('refuse.parcelInvoice.theGoodsWeighKgNet', { totalNetKg, grossKg: ctx.grossKg }), { field: 'invoice.lines' });
     }
     const exporterAddress = input.exporterAddress?.trim() ? input.exporterAddress : ctx.store.address;
     return {

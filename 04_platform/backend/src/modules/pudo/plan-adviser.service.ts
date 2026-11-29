@@ -6,6 +6,8 @@ import { FleetPlanService, type PlanAsk } from './fleet-plan.service';
 import { DayPlanView } from './fleet-plan.types';
 import { AdviserFailure, AdviserTurn, PlanAdviceView, PlanAdviserStatus, PlanAskView } from './plan-adviser.types';
 import type { AdviserAsk, AdviserConnection } from './connections.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** The model the adviser runs on. */
 export const ADVISER_MODEL = 'claude-opus-5-5';
@@ -123,9 +125,9 @@ export class PlanAdviserService {
   }
 
   async advise(fleetDid: string, input: { ask: PlanAsk; message: string; history?: AdviserTurn[] }, now: number = Date.now()): Promise<PlanAdviceView> {
-    const said = (input.message ?? '').trim();
-    if (!said) throw new GlosError('FIELD_REQUIRED', 'Say what you want to know, or what to change', { field: 'message' });
-    if (said.length > ADVISER_MAX_MESSAGE) throw new GlosError('INVALID_INPUT', `Keep it under ${ADVISER_MAX_MESSAGE} characters`, { field: 'message' });
+    const asked = (input.message ?? '').trim();
+    if (!asked) throw refused('FIELD_REQUIRED', said('refuse.planAdviser.sayWhatYouWantTo'), { field: 'message' });
+    if (asked.length > ADVISER_MAX_MESSAGE) throw refused('INVALID_INPUT', said('refuse.planAdviser.keepItUnderCharacters', { ADVISER_MAX_MESSAGE }), { field: 'message' });
 
     // The plan as it stands, under the asks the screen has now. A bad ask fails here, before anybody is called.
     let plan = await this.plans.proposeRouted(fleetDid, input.ask, now);
@@ -138,7 +140,7 @@ export class PlanAdviserService {
 
     const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [
       ...turnsOf(input.history),
-      { role: 'user', content: `The plan on the dispatcher's screen now, as data:\n${JSON.stringify(dataOf(plan))}\n\nThe dispatcher writes:\n${said}` },
+      { role: 'user', content: `The plan on the dispatcher's screen now, as data:\n${JSON.stringify(dataOf(plan))}\n\nThe dispatcher writes:\n${asked}` },
     ];
 
     for (let step = 0; step < ADVISER_MAX_STEPS; step++) {

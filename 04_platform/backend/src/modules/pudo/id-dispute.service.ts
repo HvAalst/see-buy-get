@@ -37,7 +37,7 @@ import {
   IdRegister,
 } from './id-dispute.types';
 import { MediaService } from './media.service';
-import { day as dayFigure, noticeOf, said, type Said, type Shown } from './notice-words/say';
+import { day as dayFigure, listOf, noticeOf, said, type Said, type SayValue, type Shown } from './notice-words/say';
 import { NotificationService } from './notification.service';
 import { OtpService } from './otp.service';
 import { PersonService } from './person.service';
@@ -285,7 +285,7 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
     this.assertMaySend(dispute, side);
     const party = dispute[side];
     const missing = DISPUTE_PHOTOS.filter((p) => !party.photos[p]);
-    if (missing.length) throw refused('FIELD_REQUIRED', said('refuse.idDispute.allThreePhotographsNeeded', { list: missing.map((p) => PHOTO_WORD[p]).join(', ') }), { field: missing[0] });
+    if (missing.length) throw refused('FIELD_REQUIRED', said('refuse.idDispute.allThreePhotographsNeeded', { list: listOf(missing.map(photoSaid)) }), { field: missing[0] });
     party.sentAt = iso(now);
     delete party.retake;
     if (side === 'claimant') {
@@ -341,7 +341,7 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
       if (day > now + APPOINTMENT_WITHIN_DAYS * DAY_MS) throw refused('INVALID_INPUT', said('refuse.idDispute.chooseADayWithinThe', { APPOINTMENT_WITHIN_DAYS }), { field: 'date' });
       // "It's up to the countries to set visiting days and visiting hours." Where one has, no other day is taken.
       if (notVisitingDay(place, date)) {
-        throw refused('INVALID_INPUT', said('refuse.idDispute.doesNotReceiveVisitors', { company: place!.company, weekday: DAY_NAME[weekdayOf(date) as Weekday], days: daysInWords(place!.visitDays as Weekday[]) }), { field: 'date', visitDays: place!.visitDays });
+        throw refused('INVALID_INPUT', said('refuse.idDispute.doesNotReceiveVisitors', { company: place!.company, weekday: daySaid(weekdayOf(date) as Weekday), days: daysInWords(place!.visitDays as Weekday[]) }), { field: 'date', visitDays: place!.visitDays });
       }
       // "The country should set it's own public holidays and/or one off closure."
       const closed = closedOn(place, date);
@@ -1080,16 +1080,28 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
   }
 }
 
-const DAY_NAME: Record<Weekday, string> = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
+const DAY_KEY = {
+  mon: 'refuse.idDispute.weekday.mon',
+  tue: 'refuse.idDispute.weekday.tue',
+  wed: 'refuse.idDispute.weekday.wed',
+  thu: 'refuse.idDispute.weekday.thu',
+  fri: 'refuse.idDispute.weekday.fri',
+  sat: 'refuse.idDispute.weekday.sat',
+  sun: 'refuse.idDispute.weekday.sun',
+} as const;
+/** A weekday's name, said in the reader's language (English: Monday … Sunday). */
+function daySaid(d: Weekday): Said {
+  return said(DAY_KEY[d]);
+}
 /** "Monday, Tuesday and Friday" — the days as somebody would say them. */
 /** The phone a dispute was opened from, and the account that answers for it once one is named. See addressed-to.ts. */
 function claimantOf(d: StoredDispute): Addressed {
   return { hash: d.claimant.phoneHash, owner: d.claimant.personDid };
 }
 
-function daysInWords(days: Weekday[]): string {
-  const names = WEEKDAYS.filter((d) => days.includes(d)).map((d) => DAY_NAME[d]);
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? '');
+function daysInWords(days: Weekday[]): SayValue {
+  const names = WEEKDAYS.filter((d) => days.includes(d)).map(daySaid);
+  return names.length > 1 ? said('refuse.idDispute.daysAnd', { head: listOf(names.slice(0, -1)), last: names[names.length - 1] }) : (names[0] ?? '');
 }
 /** Has this company said which days it receives visitors — and is this date not one of them? A date it gave hours of
  *  its own is one it opens on, whatever day of the week it falls. */
@@ -1124,7 +1136,15 @@ function bringList(register: IdRegister, reference: string): Said[] {
   ];
 }
 
-const PHOTO_WORD: Record<DisputePhoto, string> = { face: 'you holding the card', front: 'the front of the card', back: 'the back of the card' };
+const PHOTO_KEY = {
+  face: 'refuse.idDispute.photo.face',
+  front: 'refuse.idDispute.photo.front',
+  back: 'refuse.idDispute.photo.back',
+} as const;
+/** A photograph's name, said in the reader's language. */
+function photoSaid(p: DisputePhoto): Said {
+  return said(PHOTO_KEY[p]);
+}
 
 /** As somebody types what they wrote down: any case, with or without the dashes and the letters in front. */
 export function normalizeIdReference(reference: string): string {

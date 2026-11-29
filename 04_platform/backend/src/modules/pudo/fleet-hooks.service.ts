@@ -18,10 +18,11 @@ import { FleetPlanService } from './fleet-plan.service';
 import { FleetService } from './fleet.service';
 import { PASSAGE_HOOK_EVENTS, type LoadPassageView } from './load-passage.types';
 import { NotificationService } from './notification.service';
-import { noticeOf, said } from './notice-words/say';
+import { listOf, noticeOf, said } from './notice-words/say';
 import { VehicleBreakdownService } from './vehicle-breakdown.service';
 import { VehicleService } from './vehicle.service';
 import { LiveService } from './live.service';
+import { refused } from './notice-words/refuse';
 
 /** How often waiting messages are sent. A system waiting on "picked up" wants seconds, not minutes. */
 const DRAIN_MS = Number(process.env.GLOS_CALLBACK_DRAIN_MS ?? 15_000);
@@ -465,7 +466,7 @@ export class FleetHookService implements OnModuleInit, OnModuleDestroy {
    */
   setAddress(acting: ActingManager, raw: string, now: number = Date.now()): FleetSystemView {
     const url = String(raw ?? '').trim();
-    if (url && !/^https?:\/\/[^\s/]+/i.test(url)) throw new GlosError('INVALID_INPUT', 'Give the full address of your system, starting with https://', { field: 'url' });
+    if (url && !/^https?:\/\/[^\s/]+/i.test(url)) throw refused('INVALID_INPUT', said('refuse.fleetHooks.giveTheFullAddressOf'), { field: 'url' });
     const at = new Date(now).toISOString();
     const before = this.settings.get(acting.fleetDid);
     const secret = before?.secret ?? newSecret();
@@ -493,8 +494,8 @@ export class FleetHookService implements OnModuleInit, OnModuleDestroy {
   /** Where its vehicles are: off (0), or at most every 1, 5 or 15 minutes a vehicle. The fleet's own choice, under the manager's name. */
   setPositions(acting: ActingManager, everyMin: number, now: number = Date.now()): FleetSystemView {
     const s = this.settings.get(acting.fleetDid);
-    if (everyMin !== 0 && !(FLEET_POSITION_EVERY as readonly number[]).includes(everyMin)) throw new GlosError('INVALID_INPUT', `Every ${FLEET_POSITION_EVERY.join(', ')} minutes, or 0 for off`, { field: 'everyMin' });
-    if (everyMin && !s?.url) throw new GlosError('INVALID_STATE', 'Give your system’s address first');
+    if (everyMin !== 0 && !(FLEET_POSITION_EVERY as readonly number[]).includes(everyMin)) throw refused('INVALID_INPUT', said('refuse.fleetHooks.everyMinutesOrFor', { every: listOf(FLEET_POSITION_EVERY) }), { field: 'everyMin' });
+    if (everyMin && !s?.url) throw refused('INVALID_STATE', said('refuse.fleetHooks.giveYourSystemSAddress'));
     if (!s) return this.view(acting.fleetDid);
     const next: SystemSettings = { ...s };
     if (!everyMin) delete next.positions;
@@ -507,7 +508,7 @@ export class FleetHookService implements OnModuleInit, OnModuleDestroy {
   /** A message that says only that it is a test. */
   async test(acting: ActingManager): Promise<FleetSystemView['messages'][number]> {
     const sent = this.enqueue(acting.fleetDid, 'test', { message: 'A test message from SeeBuyGet. Verify its signature with your secret; then your system can read ours.' });
-    if (!sent) throw new GlosError('INVALID_STATE', 'Give your system’s address first');
+    if (!sent) throw refused('INVALID_STATE', said('refuse.fleetHooks.giveYourSystemSAddress'));
     await this.drain();
     return this.messageView(acting.fleetDid, sent.id);
   }
@@ -515,9 +516,9 @@ export class FleetHookService implements OnModuleInit, OnModuleDestroy {
   /** One sent again: the SAME message (its id, its body) to the address and with the secret the fleet has now, with a fresh round of tries. */
   async resend(acting: ActingManager, messageId: string, now: number = Date.now()): Promise<FleetSystemView['messages'][number]> {
     const message = this.outbox.get(messageId);
-    if (!message || message.fleetDid !== acting.fleetDid) throw new GlosError('NOT_FOUND', 'No such message');
+    if (!message || message.fleetDid !== acting.fleetDid) throw refused('NOT_FOUND', said('refuse.fleetHooks.noSuchMessage'));
     const s = this.settings.get(acting.fleetDid);
-    if (!s?.url) throw new GlosError('INVALID_STATE', 'Give your system’s address first');
+    if (!s?.url) throw refused('INVALID_STATE', said('refuse.fleetHooks.giveYourSystemSAddress'));
     const again: FleetHookMessage = { ...message, url: s.url, signature: sign(s.secret, message.body), state: 'pending', attempts: 0, nextTryAt: new Date(now).toISOString(), resent: (message.resent ?? 0) + 1 };
     delete again.lastError;
     delete again.givenUpAt;
@@ -640,7 +641,7 @@ export class FleetHookService implements OnModuleInit, OnModuleDestroy {
 
   private messageView(fleetDid: string, id: string): FleetSystemView['messages'][number] {
     const found = this.view(fleetDid).messages.find((m) => m.id === id);
-    if (!found) throw new GlosError('NOT_FOUND', 'No such message');
+    if (!found) throw refused('NOT_FOUND', said('refuse.fleetHooks.noSuchMessage'));
     return found;
   }
 }

@@ -7,6 +7,7 @@ import type { ParcelWeightFound } from './pudo.types';
 import { scaleCounts } from './site-tools';
 import { VendorService } from './vendor.service';
 import { noticeOf, said } from './notice-words/say';
+import { refused } from './notice-words/refuse';
 
 /** The difference that is a difference: more than 200 g, and more than a twentieth of what was said. */
 export function weightDiffers(saidKg: number, foundKg: number): boolean {
@@ -40,24 +41,24 @@ export class WeightCheckService {
   atHub(mdpId: string, parcelId: string, kg: number, now: number = Date.now()): WeightCheckView {
     const hub = this.mdps.require(mdpId);
     if (!scaleCounts(hub.tools, this.mdps.countryOf(hub), now)) {
-      throw new GlosError('INVALID_STATE', 'Your scale is a guide: only a weight taken on a scale approved for trade — in Kenya stamped and in date — is kept against a parcel. Say your scale under Your tools');
+      throw refused('INVALID_STATE', said('refuse.weightCheck.yourScaleIsAGuide'));
     }
     const parcel = this.parcels.get(parcelId);
-    if (parcel.status !== 'At_MDP') throw new GlosError('INVALID_STATE', `${parcelId} is not at a hub: weigh it while it stands on your floor`);
+    if (parcel.status !== 'At_MDP') throw refused('INVALID_STATE', said('refuse.weightCheck.isNotAtAHub', { parcelId }));
     const found = Math.round(kg * 100) / 100;
-    const said = parcel.weightKg;
-    if (!weightDiffers(said, found)) return { parcelId, foundKg: found, saidKg: said, differs: false };
-    const record: ParcelWeightFound = { kg: found, at: new Date(now).toISOString(), by: hub.did, siteName: hub.name, saidKg: said };
+    const declaredKg = parcel.weightKg;
+    if (!weightDiffers(declaredKg, found)) return { parcelId, foundKg: found, saidKg: declaredKg, differs: false };
+    const record: ParcelWeightFound = { kg: found, at: new Date(now).toISOString(), by: hub.did, siteName: hub.name, saidKg: declaredKg };
     this.parcels.recordWeightFound(parcelId, record);
     this.tellSender(parcelId, record);
-    return { parcelId, foundKg: found, saidKg: said, differs: true };
+    return { parcelId, foundKg: found, saidKg: declaredKg, differs: true };
   }
 
   /** The sender's answer — once: shown beside what was found. */
   answer(parcelId: string, text: string, now: number = Date.now()): ParcelWeightFound {
-    const said = text.trim().slice(0, 500);
-    if (!said) throw new GlosError('FIELD_REQUIRED', 'Say your side', { field: 'text' });
-    return this.parcels.answerWeightFound(parcelId, said, now);
+    const answer = text.trim().slice(0, 500);
+    if (!answer) throw refused('FIELD_REQUIRED', said('refuse.weightCheck.sayYourSide'), { field: 'text' });
+    return this.parcels.answerWeightFound(parcelId, answer, now);
   }
 
   private storeOf(vendorId: string) {

@@ -1,0 +1,10 @@
+Copyright © 2026 SeeBuyGet. All rights reserved.
+
+This repository and everything in it — the source code, the apps and the server built from it, their design, texts and
+images, and the SeeBuyGet name and marks — belong to SeeBuyGet. Nobody is given a licence to use, copy, modify, merge,
+publish, distribute, sublicense or sell any of it, except by SeeBuyGet in writing.
+
+You may not decompile, disassemble or reverse engineer the software, or try to work out its source code, except as far
+as the law that applies to you expressly allows it despite this notice.
+
+Components made by others keep their own licences, which come with them (see package.json and node_modules).

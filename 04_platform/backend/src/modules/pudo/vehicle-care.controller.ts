@@ -12,6 +12,8 @@ import { CareSettingsDto, CheckSheetQueryDto, DecideDefectDto, HandOverDto, Reco
 import { BreakdownTaker, BreakdownToTakeOver, CareSettings, CheckResult, CheckSheet, TakeOverResult, VehicleBreakdown, VehicleCareView, VehicleDefect } from './vehicle-care.types';
 import { VehicleBreakdownService } from './vehicle-breakdown.service';
 import { FleetService } from './fleet.service';
+import { refused } from './notice-words/refuse';
+import { said, type Said } from './notice-words/say';
 
 /**
  * A VEHICLE'S UPKEEP, over the wire. Its owner's to read and change: the fleet's office for a fleet's vehicle, the
@@ -20,7 +22,7 @@ import { FleetService } from './fleet.service';
  * procedures. So no write route here names staff among its roles, and each acting check refuses them as well.
  */
 /** What staff are told at any door that would change a fleet's upkeep. */
-const STAFF_READ_ONLY = 'Staff read a fleet’s upkeep and change none of it: its own office keeps the record';
+const STAFF_READ_ONLY: Said = said('refuse.vehicleCareDoor.staffReadOnly');
 
 @Controller('sbg')
 export class VehicleCareController {
@@ -115,7 +117,7 @@ export class VehicleCareController {
   reportBreakdown(@Param('did') did: string, @Body() dto: ReportBreakdownDto, @Actor() actor: IntrospectionResult): VehicleBreakdown {
     this.driverActs(did, actor);
     const vehicleId = this.fleet.activeForDriver(did)?.vehicleId;
-    if (!vehicleId) throw new GlosError('INVALID_STATE', 'You are not on a shift: a breakdown is reported from the vehicle you are out in');
+    if (!vehicleId) throw refused('INVALID_STATE', said('refuse.vehicleCareDoor.youAreNotOnA'));
     const { cause, note, photoRef, lat, lng, observedAt } = dto;
     return this.breakdowns.report(vehicleId, { by: this.drivers.get(did).displayName, byDid: did }, { cause, note, photoRef, lat, lng, observedAt });
   }
@@ -212,7 +214,7 @@ export class VehicleCareController {
   reportByDriver(@Param('did') did: string, @Body() dto: ReportDefectDto, @Actor() actor: IntrospectionResult): VehicleDefect {
     this.driverActs(did, actor);
     const vehicleId = dto.vehicleId ?? this.fleet.activeForDriver(did)?.vehicleId;
-    if (!vehicleId) throw new GlosError('FIELD_REQUIRED', 'Name the vehicle — you are not on a shift in one', { field: 'vehicleId' });
+    if (!vehicleId) throw refused('FIELD_REQUIRED', said('refuse.vehicleCareDoor.nameTheVehicleYouAre'), { field: 'vehicleId' });
     const sheet = this.care.checkSheet(did, { vehicleId }); // refuses a vehicle that is not theirs to drive
     const { item, note, photoRef, safe } = dto;
     return this.care.reportDefect(sheet.vehicleId, { by: this.drivers.get(did).displayName, byDid: did }, { item, note, photoRef, safe });
@@ -263,9 +265,9 @@ export class VehicleCareController {
   /** The driver themselves, from their own sign-in. Never staff standing in: a check, a defect, a breakdown are the driver's word. */
   private driverActs(did: string, actor: IntrospectionResult): void {
     this.drivers.get(did); // 404 if unknown
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', STAFF_READ_ONLY);
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', STAFF_READ_ONLY);
     if (actor?.role === 'driver' && actor.did === did) return;
-    throw new GlosError('FORBIDDEN', 'Only the driver checks the vehicle they are about to drive');
+    throw refused('FORBIDDEN', said('refuse.vehicleCareDoor.onlyTheDriverChecksThe'));
   }
 
   /** What the driver reads: theirs — or staff, who read. */
@@ -278,9 +280,9 @@ export class VehicleCareController {
   /** The fleet's own office, changing its own rules. */
   private officeOf(fleetDid: string, actor: IntrospectionResult): void {
     this.managers.get(fleetDid); // 404 if unknown
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', STAFF_READ_ONLY);
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', STAFF_READ_ONLY);
     if (actor?.role === 'fleet_manager' && actingTenant(actor) === fleetDid) return;
-    throw new GlosError('FORBIDDEN', 'This fleet is not yours');
+    throw refused('FORBIDDEN', said('refuse.vehicleCareDoor.thisFleetIsNotYours'));
   }
 
   /** The fleet's own office — or staff, who read. */
@@ -293,10 +295,10 @@ export class VehicleCareController {
   /** The vehicle's owner, changing its record — and the name what they do is signed with. Staff and anybody else: refused. */
   private ownerOf(vehicleId: string, actor: IntrospectionResult): string {
     const v = this.vehicles.get(vehicleId); // 404 if unknown
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', STAFF_READ_ONLY);
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', STAFF_READ_ONLY);
     if (actor?.role === 'fleet_manager' && v.managerDid && actingTenant(actor) === v.managerDid) return actor.actorName || this.managers.get(v.managerDid).companyName;
     if (actor?.role === 'driver' && v.ownerDriverDid && actor.did === v.ownerDriverDid) return this.drivers.get(actor.did).displayName;
-    throw new GlosError('FORBIDDEN', 'This vehicle is not yours');
+    throw refused('FORBIDDEN', said('refuse.vehicleCareDoor.thisVehicleIsNotYours'));
   }
 
   /** The vehicle's owner — or staff, who read. */

@@ -8,6 +8,8 @@ import { readOrderRows, readOrderSheet, type SheetOrder, type SheetReading } fro
 import { readWorkbook } from './workbook';
 import { ImportVerdict, OrderImportResult, OrderImportRow } from './order-import.types';
 import { GeoPoint } from './pudo.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * P1b — A FLEET UPLOADS A SHEET OF ORDERS for a shipper it has a contract with.
@@ -35,10 +37,10 @@ export class OrderImportService {
   ) {}
 
   run(fleet: { did: string; name: string }, contract: CarriageContract, input: { text?: string; workbook?: Buffer; rows?: string[][]; pickupLabel?: string; pickupLocation?: GeoPoint }, by: string, dryRun: boolean, now: number = Date.now()): OrderImportResult {
-    if (contract.fleetDid !== fleet.did) throw new GlosError('NOT_FOUND', 'No such contract', { field: 'contractId' });
-    if (contract.status !== 'active') throw new GlosError('INVALID_STATE', 'This contract has ended — orders under it cannot be placed');
+    if (contract.fleetDid !== fleet.did) throw refused('NOT_FOUND', said('refuse.orderImport.noSuchContract'), { field: 'contractId' });
+    if (contract.status !== 'active') throw refused('INVALID_STATE', said('refuse.orderImport.thisContractHasEndedOrders'));
     const today = this.dispatch.fleetDay(fleet.did, now);
-    if (input.workbook && input.text?.trim()) throw new GlosError('INVALID_INPUT', 'Send the sheet as text or as a workbook, not both', { field: 'workbook' });
+    if (input.workbook && input.text?.trim()) throw refused('INVALID_INPUT', said('refuse.orderImport.sendTheSheetAsText'), { field: 'workbook' });
     let reading: SheetReading;
     let read: { sheet?: string; otherSheets?: string[] } = {};
     // Orders a fleet's own system sends (round 12): already cut into the sheet's columns, read exactly as a sheet is.

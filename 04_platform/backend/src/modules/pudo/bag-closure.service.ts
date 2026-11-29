@@ -1,6 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { type HandoverPositionDto, positionAtAct } from './handover-position';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { LedgerService } from '../../foundation/ledger/ledger.service';
@@ -11,6 +10,8 @@ import { canonicalJson } from './note-archive.types';
 import type { Step } from './observed-at';
 import type { Tote } from './pudo.types';
 import { ToteService } from './tote.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** What the tamper protocol answers for a bag's receipt: whether it was reported since the bag was closed. */
 export interface BagTamperHooks {
@@ -48,14 +49,14 @@ export class BagClosureService {
    * another bag still travelling is refused: one coded seal closes one bag.
    */
   checkClose(tote: Tote, by: BagParty, ownerDid: string, input: { seal?: string; photoRef?: string } | undefined): (step: Step) => BagClosure {
-    if (tote.closureId) throw new GlosError('INVALID_STATE', `Bag ${tote.code} is closed already`);
-    if (!tote.parcels.length) throw new GlosError('BAG_EMPTY', `Bag ${tote.code} is empty`);
+    if (tote.closureId) throw refused('INVALID_STATE', said('refuse.bagClosure.bagIsClosedAlready', { code: tote.code }));
+    if (!tote.parcels.length) throw refused('BAG_EMPTY', said('refuse.bagClosure.bagIsEmpty', { code: tote.code }));
     if (!input || !input.photoRef) {
-      throw new GlosError('FIELD_REQUIRED', 'Close the bag: put a coded seal on it, type its number and photograph the bag with the seal in view — or, without a seal, photograph the bag closed', { field: 'closure' });
+      throw refused('FIELD_REQUIRED', said('refuse.bagClosure.closeTheBagPutA'), { field: 'closure' });
     }
     const number = sealNumber(input.seal);
     if (number && this.travelling(keyOf(number))) {
-      throw new GlosError('VALIDATION_FAILED', `Seal ${number} closes another bag still on its way: a coded seal is used once`, { field: 'closure.seal' });
+      throw refused('VALIDATION_FAILED', said('refuse.bagClosure.sealClosesAnotherBagStill', { number }), { field: 'closure.seal' });
     }
     const closureId = `bcl_${randomBytes(8).toString('hex')}`;
     const link = { type: 'bag' as const, id: closureId };
@@ -93,10 +94,10 @@ export class BagClosureService {
    */
   checkReceipt(tote: Tote, by: BagParty, ownerDid: string, input: BagReadingInput | undefined): (step: Step) => void {
     const closure = this.current(tote);
-    if (!closure) throw new GlosError('INVALID_STATE', `Bag ${tote.code} left without being closed: report it, and tell SeeBuyGet operations`);
+    if (!closure) throw refused('INVALID_STATE', said('refuse.bagClosure.bagLeftWithoutBeingClosed', { code: tote.code }));
     const reportedSoFar = this.tamper?.reportedSince(tote.toteId, closure.closedAt) ?? false;
     if (tote.carriedBy && !closure.taken && !reportedSoFar) {
-      throw new GlosError('BAG_NOT_TAKEN', `The driver has not read bag ${tote.code}’s seal yet: they read it in their app, under My loads, before handing it over. Read with no signal? Their phone sends it once it has signal`);
+      throw refused('BAG_NOT_TAKEN', said('refuse.bagClosure.theDriverHasNotRead', { code: tote.code }));
     }
     const { photoRef, numberRead, reported, link } = this.read(tote, closure, ownerDid, input, 'receipt');
     return (step) => {
@@ -117,7 +118,7 @@ export class BagClosureService {
    */
   checkTake(tote: Tote, by: BagParty, driverDid: string, input: BagReadingInput | undefined, where?: { position: HandoverPositionDto; place?: { lat: number; lng: number } }): (step: Step) => void {
     const closure = this.current(tote);
-    if (!closure) throw new GlosError('BAG_NOT_CLOSED', `Bag ${tote.code} is not closed: the shop or hub closes it before you take it`);
+    if (!closure) throw refused('BAG_NOT_CLOSED', said('refuse.bagClosure.bagIsNotClosedThe', { code: tote.code }));
     if (closure.taken?.by.did === driverDid) return () => undefined;
     const { photoRef, numberRead, reported, link } = this.read(tote, closure, driverDid, input, 'take');
     return (step) => {
@@ -138,19 +139,19 @@ export class BagClosureService {
   private read(tote: Tote, closure: BagClosure, ownerDid: string, input: BagReadingInput | undefined, field: 'receipt' | 'take') {
     const link = { type: 'bag' as const, id: closure.closureId };
     const words = WORDS[field];
-    if (!input?.photoRef) throw new GlosError('FIELD_REQUIRED', words.photo, { field: `${field}.photoRef` });
+    if (!input?.photoRef) throw refused('FIELD_REQUIRED', said(words.photo), { field: `${field}.photoRef` });
     this.media.requireHeld(input.photoRef, ownerDid, link, `${field}.photoRef`);
     const reported = this.tamper?.reportedSince(tote.toteId, closure.closedAt) ?? false;
     const numberRead = sealNumber(input.sealNumber);
     if (closure.kind === 'seal' && !reported) {
-      if (!numberRead) throw new GlosError('FIELD_REQUIRED', `Read the number on bag ${tote.code}’s seal off the seal itself, as printed`, { field: `${field}.sealNumber` });
+      if (!numberRead) throw refused('FIELD_REQUIRED', said('refuse.bagClosure.readTheNumberOnBag', { code: tote.code }), { field: `${field}.sealNumber` });
       if (keyOf(numberRead) !== closure.key) {
-        throw new GlosError('SEAL_MISMATCH', `The seal on bag ${tote.code} is not the one it was closed with. Read it again — still not the same? Report it: ${words.mismatch}`, { field: `${field}.sealNumber` });
+        throw refused('SEAL_MISMATCH', said('refuse.bagClosure.theSealOnBagIs', { code: tote.code, mismatch: said(words.mismatch) }), { field: `${field}.sealNumber` });
       }
     }
-    if (input.asClosed === undefined && !reported) throw new GlosError('FIELD_REQUIRED', 'Say whether the bag is as it was closed: no cut, no broken seal', { field: `${field}.asClosed` });
+    if (input.asClosed === undefined && !reported) throw refused('FIELD_REQUIRED', said('refuse.bagClosure.sayWhetherTheBagIs'), { field: `${field}.asClosed` });
     if (input.asClosed === false && !reported) {
-      throw new GlosError('TAMPER_REPORT_FIRST', `The bag is not as it was closed: report it first, with a photograph. ${words.notAsClosed}`, { field: `${field}.asClosed` });
+      throw refused('TAMPER_REPORT_FIRST', said('refuse.bagClosure.theBagIsNotAs', { notAsClosed: said(words.notAsClosed) }), { field: `${field}.asClosed` });
     }
     return { photoRef: input.photoRef, numberRead, reported, link };
   }
@@ -158,10 +159,10 @@ export class BagClosureService {
   /** The tamper protocol: a seal said not to be the one the bag was closed with — refused when it is. */
   notAsClosed(tote: Tote, raw: string | undefined): { numberRead: string } {
     const closure = this.current(tote);
-    if (!closure || closure.kind !== 'seal') throw new GlosError('INVALID_STATE', `Bag ${tote.code} was not closed with a coded seal: report the bag cut or opened`, { field: 'finding' });
+    if (!closure || closure.kind !== 'seal') throw refused('INVALID_STATE', said('refuse.bagClosure.bagWasNotClosedWith', { code: tote.code }), { field: 'finding' });
     const numberRead = sealNumber(raw);
-    if (!numberRead) throw new GlosError('FIELD_REQUIRED', 'Write the number on the seal as you read it', { field: 'numberRead' });
-    if (keyOf(numberRead) === closure.key) throw new GlosError('VALIDATION_FAILED', 'That is the number it was closed with: this seal is as it was', { field: 'numberRead' });
+    if (!numberRead) throw refused('FIELD_REQUIRED', said('refuse.bagClosure.writeTheNumberOnThe'), { field: 'numberRead' });
+    if (keyOf(numberRead) === closure.key) throw refused('VALIDATION_FAILED', said('refuse.bagClosure.thatIsTheNumberIt'), { field: 'numberRead' });
     return { numberRead };
   }
 
@@ -184,8 +185,8 @@ export function closureHashOf(c: BagClosure): string {
 
 /** How each reading says what it asks for and what follows. */
 const WORDS = {
-  receipt: { photo: 'Photograph the bag as it arrived, its seal in view, before you open it', mismatch: 'the bag is held and operations told before anybody opens it.', notAsClosed: 'Operations is told before anybody opens it.' },
-  take: { photo: 'Photograph the bag as you take it, its seal in view', mismatch: 'the bag is held, and does not leave until operations releases it.', notAsClosed: 'Operations is told before you take it.' },
+  receipt: { photo: 'refuse.bagClosure.photoReceipt', mismatch: 'refuse.bagClosure.mismatchReceipt', notAsClosed: 'refuse.bagClosure.notAsClosedReceipt' },
+  take: { photo: 'refuse.bagClosure.photoTake', mismatch: 'refuse.bagClosure.mismatchTake', notAsClosed: 'refuse.bagClosure.notAsClosedTake' },
 } as const;
 
 export interface BagReadingInput {

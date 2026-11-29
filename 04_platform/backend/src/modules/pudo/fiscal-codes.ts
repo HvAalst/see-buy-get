@@ -1,6 +1,7 @@
 import { unionBetween } from '../../foundation/countries/customs-union';
 import { GlosError } from '../../foundation/http/glos-error';
-import { day as dayShown, said, sayEnglish, type Said } from './notice-words/say';
+import { day as dayShown, listOf, number, orList, said, sayEnglish, type Said } from './notice-words/say';
+import { refused } from './notice-words/refuse';
 
 /**
  * 2026-11-23 — THE CODES ROMANIA AND BULGARIA FOLLOW GOODS BY (the owner, from a driver's point of view: "include dedicated fields
@@ -101,9 +102,9 @@ function daysFor(country: FiscalCountry, load: { pickupCountry?: string; destCou
   return acquisition && rule.acquisitionDays ? rule.acquisitionDays : rule.days;
 }
 
-function asked(countries: FiscalCountry[]): string {
-  const words = countries.map((c) => `${FISCAL_RULES[c].country} the ${FISCAL_RULES[c].kind} code (${FISCAL_RULES[c].system})`);
-  return `A load taken over or delivered in ${countries.map((c) => FISCAL_RULES[c].country).join(' or ')} carries ${words.join(' and ')}, or your word that none is needed and why`;
+function asked(countries: FiscalCountry[]): Said {
+  const words = countries.map((c) => said('refuse.fiscalCodes.askedCode', { country: FISCAL_RULES[c].country, kind: FISCAL_RULES[c].kind, system: FISCAL_RULES[c].system }));
+  return said('refuse.fiscalCodes.aLoadTakenOverOrDelivered', { countries: orList(countries.map((c) => FISCAL_RULES[c].country)), codes: listOf(words, ' and ') });
 }
 
 /**
@@ -112,7 +113,7 @@ function asked(countries: FiscalCountry[]): string {
  * given, where a code is not letters and digits, has no day, or has run out, and where Romania's weight threshold is passed but
  * the sender says it is not.
  */
-export function fiscalCodesFor(input: FiscalCodesInput | undefined, load: FiscalLoad, said: { now: number; by?: string }, requireAll: boolean | (() => boolean) = true): FiscalCode[] {
+export function fiscalCodesFor(input: FiscalCodesInput | undefined, load: FiscalLoad, stated: { now: number; by?: string }, requireAll: boolean | (() => boolean) = true): FiscalCode[] {
   const countries = fiscalCountriesOf(load.pickupCountry, load.destCountry);
   const given = (c: FiscalCountry) => {
     const v = input?.[keyOf(c)];
@@ -120,8 +121,8 @@ export function fiscalCodesFor(input: FiscalCodesInput | undefined, load: Fiscal
   };
   const missing = countries.filter((c) => !given(c));
   // Asked only when something is missing, so a company's system is warned of a rule only where it would refuse this call.
-  if (missing.length && (typeof requireAll === 'function' ? requireAll() : requireAll)) throw new GlosError('FIELD_REQUIRED', asked(missing), { field: 'fiscalCodes', countries: missing.join(',') });
-  return countries.filter((c) => given(c)).map((c) => oneCode(c, given(c)!, load, said));
+  if (missing.length && (typeof requireAll === 'function' ? requireAll() : requireAll)) throw refused('FIELD_REQUIRED', asked(missing), { field: 'fiscalCodes', countries: missing.join(',') });
+  return countries.filter((c) => given(c)).map((c) => oneCode(c, given(c)!, load, stated));
 }
 
 /** The load a code is asked of: its two countries, its weight, and its declared value in lei where it has one. */
@@ -132,32 +133,32 @@ export interface FiscalLoad {
   valueRon?: number;
 }
 
-function oneCode(country: FiscalCountry, v: FiscalCodeInput, load: FiscalLoad, said: { now: number; by?: string }): FiscalCode {
+function oneCode(country: FiscalCountry, v: FiscalCodeInput, load: FiscalLoad, stated: { now: number; by?: string }): FiscalCode {
   const rule = FISCAL_RULES[country];
   const field = `fiscalCodes.${keyOf(country)}`;
   const code = (v.code ?? '').replace(/[\s.-]/g, '').toUpperCase();
   const exempt = v.exempt?.trim();
-  const base = { country, kind: rule.kind, saidAt: new Date(said.now).toISOString(), ...(said.by ? { saidBy: said.by.slice(0, 80) } : {}) };
-  if (code && exempt) throw new GlosError('VALIDATION_FAILED', `${rule.country}: give the ${rule.kind} code, or say none is needed, not both`, { field });
+  const base = { country, kind: rule.kind, saidAt: new Date(stated.now).toISOString(), ...(stated.by ? { saidBy: stated.by.slice(0, 80) } : {}) };
+  if (code && exempt) throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.giveTheCodeOrSay', { country: rule.country, kind: rule.kind }), { field });
   if (exempt) {
-    if (!(rule.exemptions as readonly string[]).includes(exempt)) throw new GlosError('VALIDATION_FAILED', `${rule.country}: why no ${rule.kind} code is needed is one of ${rule.exemptions.join(', ')}`, { field });
+    if (!(rule.exemptions as readonly string[]).includes(exempt)) throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.whyNoCodeIsNeededIs', { country: rule.country, kind: rule.kind, exemptions: listOf(rule.exemptions) }), { field });
     if (exempt === 'thresholds' && load.weightKg > RO_THRESHOLD_KG) {
-      throw new GlosError('VALIDATION_FAILED', `This load weighs ${load.weightKg} kg: over ${RO_THRESHOLD_KG} kg, Romania asks a UIT code for it`, { field });
+      throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.thisLoadWeighsKgOver', { weightKg: load.weightKg, RO_THRESHOLD_KG }), { field });
     }
     if (exempt === 'thresholds' && load.valueRon !== undefined && load.valueRon > RO_THRESHOLD_RON) {
-      throw new GlosError('VALIDATION_FAILED', `This load is worth about RON ${Math.round(load.valueRon).toLocaleString('en-GB')}: over RON 10,000, Romania asks a UIT code for it`, { field });
+      throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.thisLoadIsWorthAboutRon', { ron: number(Math.round(load.valueRon).toLocaleString('en-GB'), Math.round(load.valueRon)) }), { field });
     }
     return { ...base, exempt: exempt as FiscalExemption };
   }
-  if (!/^[\p{L}\p{N}]{6,40}$/u.test(code)) throw new GlosError('VALIDATION_FAILED', `${rule.country}: a ${rule.kind} code is 6 to 40 letters and digits`, { field });
+  if (!/^[\p{L}\p{N}]{6,40}$/u.test(code)) throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.aCodeIs6To', { country: rule.country, kind: rule.kind }), { field });
   const from = v.from?.trim() ?? '';
   // A day that is in the calendar: 31 November is not read as 1 December.
   const real = DATE.test(from) && !Number.isNaN(Date.parse(`${from}T00:00:00Z`)) && new Date(`${from}T00:00:00Z`).toISOString().slice(0, 10) === from;
   if (!real) {
-    throw new GlosError('FIELD_REQUIRED', country === 'RO' ? 'Give the day the transport was declared to start in RO e-Transport' : 'Give the day the UTN was issued', { field });
+    throw refused('FIELD_REQUIRED', said(country === 'RO' ? 'refuse.fiscalCodes.giveTheDayTheTransportWas' : 'refuse.fiscalCodes.giveTheDayTheUtnWas'), { field });
   }
   const validThrough = lastDayOf(from, daysFor(country, load));
-  if (dayIn(rule.timeZone, said.now) > validThrough) throw new GlosError('VALIDATION_FAILED', `This ${rule.kind} code ran out on ${validThrough}: ask for a new one`, { field });
+  if (dayIn(rule.timeZone, stated.now) > validThrough) throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.thisCodeRanOutOn', { kind: rule.kind, validThrough }), { field });
   return { ...base, code, from, validThrough };
 }
 
@@ -182,10 +183,10 @@ export function fiscalPickupRefusalSaid(codes: readonly FiscalCode[] | undefined
  * CMR art. 7 and 11, the sender answers for its particulars). Asked wherever a load carries a code or a reason; refused without
  * it unless `require` is false (a company's system before the rule refuses it).
  */
-export function fiscalIndemnityFor(input: FiscalCodesInput | undefined, codes: readonly FiscalCode[], said: { now: number; by?: string }, require: boolean | (() => boolean) = true): FiscalIndemnity | undefined {
+export function fiscalIndemnityFor(input: FiscalCodesInput | undefined, codes: readonly FiscalCode[], stated: { now: number; by?: string }, require: boolean | (() => boolean) = true): FiscalIndemnity | undefined {
   if (!codes.length) return undefined;
-  if (input?.indemnity === true) return { at: new Date(said.now).toISOString(), ...(said.by ? { by: said.by.slice(0, 80) } : {}) };
-  if (typeof require === 'function' ? require() : require) throw new GlosError('FIELD_REQUIRED', 'Certify that the codes, or your reasons for none, are accurate: you answer for them as the sender (CMR articles 7 and 11)', { field: 'fiscalCodes.indemnity' });
+  if (input?.indemnity === true) return { at: new Date(stated.now).toISOString(), ...(stated.by ? { by: stated.by.slice(0, 80) } : {}) };
+  if (typeof require === 'function' ? require() : require) throw refused('FIELD_REQUIRED', said('refuse.fiscalCodes.certifyThatTheCodesOr'), { field: 'fiscalCodes.indemnity' });
   return undefined;
 }
 

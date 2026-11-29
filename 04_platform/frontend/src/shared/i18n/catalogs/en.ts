@@ -1113,6 +1113,7 @@ export const en = {
   'account.close.ok': 'OK',
   'account.settings.sub': 'PIN, recovery email, phone number',
   'account.settings.subPassword': 'Password, PIN, recovery email',
+  'account.settings.copyright': '© {year} SeeBuyGet. All rights reserved. The apps may not be copied, decompiled or reverse engineered, except as far as the law allows.',
   'account.settings.lede': 'How you sign in, and how you get back in if something goes wrong.',
   'account.settings.pinStays': 'Every other phone signed in with the old PIN is signed out. This one stays signed in.',
   'account.settings.email': 'Recovery email',

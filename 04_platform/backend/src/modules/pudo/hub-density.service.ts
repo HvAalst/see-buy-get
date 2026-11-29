@@ -18,6 +18,8 @@ import { RoadMapService } from './road-map.service';
 import { ROUTER, type Router } from './router';
 import { ToteService } from './tote.service';
 import { ZoneMapService } from './zone-map.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 interface StoredDensity {
   entityId: string;
@@ -339,7 +341,7 @@ export class HubDensityService {
 
   private company(entityId: string): Entity {
     const company = this.entities.get(entityId);
-    if (company.kind !== 'sister' || !company.jurisdiction) throw new GlosError('FORBIDDEN', `${company.name} does not run a country: where hubs are needed is the company's that does`);
+    if (company.kind !== 'sister' || !company.jurisdiction) throw refused('FORBIDDEN', said('refuse.hubDensity.doesNotRunACountry', { name: company.name }));
     return company;
   }
 

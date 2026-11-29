@@ -12,7 +12,8 @@
  * tax registration and a settlement account), not a data-file import.
  */
 
-import { GlosError } from '../http/glos-error';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { said } from '../../modules/pudo/notice-words/say';
 import { catalogueEntry } from '../countries/catalogue';
 
 export type CurrencyCode = string;
@@ -49,7 +50,7 @@ export function requireCurrencyFor(jurisdiction?: string): CurrencyCode {
   // question — a rate on the rate book — asked by whoever prices.
   const code = jurisdiction ? (CURRENCY_BY_JURISDICTION[jurisdiction.toUpperCase()] ?? catalogueEntry(jurisdiction)?.currency) : undefined;
   if (!code) {
-    throw new GlosError('INVALID_STATE', `No currency is recorded for ${jurisdiction || 'that country'}, so nothing can be priced there yet`);
+    throw refused('INVALID_STATE', jurisdiction ? said('refuse.currency.noCurrencyIsRecordedFor', { country: jurisdiction }) : said('refuse.currency.noCurrencyIsRecordedForThatCountry'));
   }
   return code;
 }

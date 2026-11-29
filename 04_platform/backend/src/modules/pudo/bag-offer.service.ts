@@ -14,6 +14,7 @@ import type { Offer } from './dispatch.types';
 import type { Tote } from './pudo.types';
 import { ToteService } from './tote.service';
 import { clockAt, utcDay, zonesOfCountry } from './fleet-clock';
+import { refused } from './notice-words/refuse';
 
 /** One driver asked, in a bag's chain of offers, and how it ended. */
 export interface OfferStep {
@@ -140,7 +141,7 @@ export class BagOfferService implements OnModuleInit, OnModuleDestroy {
   /** The bags of a Bags_Waiting case: at the place it is named after, closed and waiting — each with its chain of offers. */
   bagsOf(caseId: string): { place: string; bags: Array<ReturnType<MonitorService['bagsAt']>[number] & { chain?: OfferChain }> } {
     const c = this.cases.get(caseId);
-    if (c.kind !== 'Bags_Waiting') throw new GlosError('INVALID_STATE', 'This case is not about bags waiting for a driver');
+    if (c.kind !== 'Bags_Waiting') throw refused('INVALID_STATE', said('refuse.bagOffer.thisCaseIsNotAbout'));
     return {
       place: c.subject,
       bags: this.monitor.bagsAt(c.subject).map((b) => {
@@ -164,7 +165,7 @@ export class BagOfferService implements OnModuleInit, OnModuleDestroy {
   offer(code: string, driverDid: string, staff: Signer, now: number = Date.now()): { offerId: string; driverDid: string; code: string } {
     const tote = this.totes.requireByCode(code);
     const chosen = this.dispatch.driversForBag(code, now).find((d) => d.driverDid === driverDid);
-    if (!chosen) throw new GlosError('INVALID_STATE', 'That driver cannot take this bag now — not working, out of their hours, too far, or their vehicle cannot carry it. Choose another.');
+    if (!chosen) throw refused('INVALID_STATE', said('refuse.bagOffer.thatDriverCannotTakeThis'));
     const place = this.dispatch.pickupPlace(tote.locationId)?.label ?? 'a shop';
     const at = new Date(now).toISOString();
     const was = this.chainFor(code);
@@ -173,7 +174,7 @@ export class BagOfferService implements OnModuleInit, OnModuleDestroy {
     // Asking now: the one chosen is asked in this try. Waiting, or ended on this trip: a new try.
     const round = chain === was && was.state !== 'asking' ? (was.round ?? 0) + 1 : (chain.round ?? 0);
     const step = this.ask(chain, chosen, now, round);
-    if (!step) throw new GlosError('INVALID_STATE', 'That driver cannot take this bag now. Choose another.');
+    if (!step) throw refused('INVALID_STATE', said('refuse.bagOffer.thatDriverCannotTakeThis2'));
     // Only now it is offered: the one being asked passed over for the one staff chose.
     if (open && !open.outcome) {
       this.end(open, 'passed_over', at);

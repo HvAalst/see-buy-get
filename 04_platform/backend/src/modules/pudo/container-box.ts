@@ -1,3 +1,4 @@
+import { said, sayEnglish, type Said } from './notice-words/say';
 /**
  * THE BOX ITSELF — its number, and the clock that runs on it. Pure functions, no state.
  *
@@ -106,32 +107,31 @@ export interface ContainerNoParse {
  */
 export function parseContainerNo(raw: string): ContainerNoParse {
   const containerNo = normaliseContainerNo(raw);
-  if (!containerNo) return { containerNo, ok: false, why: 'A container number is four letters, six digits and a check digit — MSCU1234566.' };
-  if (!/^[A-Z]{4}[0-9]{7}$/.test(containerNo)) {
-    return {
-      containerNo,
-      ok: false,
-      why: `“${containerNo}” is not the shape of a container number: four letters, six digits, then one check digit — MSCU1234566.`,
-    };
-  }
+  if (!containerNo) return notOk({ containerNo }, said('refuse.containerNo.empty'));
+  if (!/^[A-Z]{4}[0-9]{7}$/.test(containerNo)) return notOk({ containerNo }, said('refuse.containerNo.shape', { containerNo }));
   const ownerCode = containerNo.slice(0, 4);
   const serial = containerNo.slice(4, 10);
   const check = Number(containerNo[10]);
   const expected = checkDigitFor(containerNo.slice(0, 10))!;
   const category = CATEGORIES[ownerCode[3]];
-  if (!category) {
-    return {
-      containerNo, ownerCode, serial, check, expected, ok: false,
-      why: `The fourth letter of an owner code says what the equipment is — U for a container, J for detachable gear, Z for a chassis. “${ownerCode[3]}” is none of them, so check ${ownerCode}.`,
-    };
-  }
-  if (check !== expected) {
-    return {
-      containerNo, ownerCode, category, serial, check, expected, ok: false,
-      why: `The check digit does not add up: ${ownerCode} ${serial} checks to ${expected}, not ${check}. One character is mistyped — a number nobody can trace is a clock nobody can stop.`,
-    };
-  }
+  if (!category) return notOk({ containerNo, ownerCode, serial, check, expected }, said('refuse.containerNo.category', { letter: ownerCode[3], ownerCode }));
+  if (check !== expected) return notOk({ containerNo, ownerCode, category, serial, check, expected }, said('refuse.containerNo.checkDigit', { ownerCode, serial, expected, check }));
   return { containerNo, ownerCode, category, serial, check, expected, ok: true };
+}
+
+/**
+ * 2026-11-29 — why not, as a phrase beside the English (the owner: "fix the remaining weaknesses"): a refusal tells the person it
+ * in their language. The phrase rides unseen, so the reading is still what it was wherever it is answered or compared.
+ */
+function notOk(read: Omit<ContainerNoParse, 'ok' | 'why'>, why: Said): ContainerNoParse {
+  const out: ContainerNoParse = { ...read, ok: false, why: sayEnglish(why) };
+  Object.defineProperty(out, 'whySaid', { value: why, enumerable: false });
+  return out;
+}
+
+/** Why a container number was not read, as a phrase; nothing where it was, or where the reading came without one. */
+export function containerNoWhySaid(p: ContainerNoParse): Said | undefined {
+  return (p as ContainerNoParse & { whySaid?: Said }).whySaid;
 }
 
 /* ------------------------------------------------------------------- the clock -- */

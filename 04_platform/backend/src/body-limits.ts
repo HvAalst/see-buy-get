@@ -1,5 +1,6 @@
 import { json, type NextFunction, type Request, type Response } from 'express';
-import { GlosError } from './foundation/http/glos-error';
+import { refused } from './modules/pudo/notice-words/refuse';
+import { number, said } from './modules/pudo/notice-words/say';
 import { UPLOAD_LIMITS } from './foundation/media/upload-limits';
 
 /**
@@ -93,15 +94,14 @@ export function sayTooLarge(limit: BodyLimit) {
   return (err: unknown, _req: Request, _res: Response, next: NextFunction): void => {
     if (!isTooLarge(err)) return next(err);
     const bytes = fileInside(limit, err.length);
-    const mb = (n: number) => `${Math.round((n / 1_000_000) * 10) / 10} MB`;
+    // Megabytes to one decimal, written the reader's way (2026-11-29: said in the app's language).
+    const mb = (n: number) => {
+      const v = Math.round((n / 1_000_000) * 10) / 10;
+      return number(String(v), v);
+    };
     const most = limit.most;
-    next(
-      new GlosError(
-        'MEDIA_TOO_LARGE',
-        `That is too large to send here${bytes ? ` (${mb(bytes)})` : ''}${most ? `: the most is ${mb(most)}` : ''}.`,
-        { ...(bytes ? { bytes } : {}), ...(most ? { maxBytes: most } : {}) },
-      ),
-    );
+    const key = bytes ? (most ? 'refuse.upload.tooLargeSizeMost' : 'refuse.upload.tooLargeSize') : most ? 'refuse.upload.tooLargeMost' : 'refuse.upload.tooLarge';
+    next(refused('MEDIA_TOO_LARGE', said(key, { ...(bytes ? { size: mb(bytes) } : {}), ...(most ? { most: mb(most) } : {}) }), { ...(bytes ? { bytes } : {}), ...(most ? { maxBytes: most } : {}) }));
   };
 }
 

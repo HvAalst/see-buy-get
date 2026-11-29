@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { GlosError } from '../../foundation/http/glos-error';
 import { said, sayEnglish, type Said } from './notice-words/say';
+import { refused } from './notice-words/refuse';
 
 /**
  * LIVE ANIMALS BY AIR (the user, 2026-10-30: "build 1 and 2", after the recommendation; research 2026-10-29,
@@ -87,19 +88,19 @@ export function liveAnimalsOf(
   destination?: { label: string; location: { lat: number; lng: number } },
 ): LiveAnimals {
   const species = dto.species?.trim();
-  if (!species) throw new GlosError('FIELD_REQUIRED', 'Say what the animals are — “dairy heifers”, “day-old chicks”', { field: 'animals.species' });
-  if (!(dto.count >= 1)) throw new GlosError('FIELD_REQUIRED', 'Say how many animals there are', { field: 'animals.count' });
+  if (!species) throw refused('FIELD_REQUIRED', said('refuse.liveAnimals.sayWhatTheAnimalsAre'), { field: 'animals.species' });
+  if (!(dto.count >= 1)) throw refused('FIELD_REQUIRED', said('refuse.liveAnimals.sayHowManyAnimalsThere'), { field: 'animals.count' });
   const permit = dto.permit?.trim();
-  if (!permit) throw new GlosError('FIELD_REQUIRED', side === 'import' ? 'Give the import permit’s number: animals do not leave the airport until it is produced' : 'Give the consignee’s import permit number: the airline asks for it before it accepts the animals', { field: 'animals.permit' });
+  if (!permit) throw refused('FIELD_REQUIRED', said(side === 'import' ? 'refuse.liveAnimals.giveTheImportPermitSNumber' : 'refuse.liveAnimals.giveTheConsigneeSImportPermit'), { field: 'animals.permit' });
   const healthCertificate = dto.healthCertificate?.trim();
-  if (!healthCertificate) throw new GlosError('FIELD_REQUIRED', 'Give the veterinary health certificate’s number: its original rides with the animals', { field: 'animals.healthCertificate' });
-  if (dto.citesListed && !dto.citesPermit?.trim()) throw new GlosError('FIELD_REQUIRED', 'A species listed under CITES travels with its permit: give its number', { field: 'animals.citesPermit' });
-  if (dto.fitToTravel !== true) throw new GlosError('FIELD_REQUIRED', `Say that ${UNFIT_WORDS}: an unfit animal is not loaded`, { field: 'animals.fitToTravel' });
-  if (side === 'export' && !dto.shipperCertifiedBy?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say who signed the shipper’s certification for live animals: the airline asks for it with each shipment, and only the shipper signs it', { field: 'animals.shipperCertifiedBy' });
+  if (!healthCertificate) throw refused('FIELD_REQUIRED', said('refuse.liveAnimals.giveTheVeterinaryHealthCertificate'), { field: 'animals.healthCertificate' });
+  if (dto.citesListed && !dto.citesPermit?.trim()) throw refused('FIELD_REQUIRED', said('refuse.liveAnimals.aSpeciesListedUnderCites'), { field: 'animals.citesPermit' });
+  if (dto.fitToTravel !== true) throw refused('FIELD_REQUIRED', said('refuse.liveAnimals.sayThatAnUnfitAnimal', { UNFIT_WORDS }), { field: 'animals.fitToTravel' });
+  if (side === 'export' && !dto.shipperCertifiedBy?.trim()) throw refused('FIELD_REQUIRED', said('refuse.liveAnimals.sayWhoSignedTheShipper'), { field: 'animals.shipperCertifiedBy' });
   let hatchedAt: string | undefined;
   if (dto.hatchedAt?.trim()) {
     const at = Date.parse(dto.hatchedAt);
-    if (Number.isNaN(at) || at > now + 5 * 60_000) throw new GlosError('VALIDATION_FAILED', 'Say when they hatched — a moment that has come', { field: 'animals.hatchedAt' });
+    if (Number.isNaN(at) || at > now + 5 * 60_000) throw refused('VALIDATION_FAILED', said('refuse.liveAnimals.sayWhenTheyHatchedA'), { field: 'animals.hatchedAt' });
     hatchedAt = new Date(at).toISOString();
   }
   const attendant = dto.attendantName?.trim() ? { name: dto.attendantName.trim().slice(0, 80), ...(dto.attendantPhone?.trim() ? { phone: dto.attendantPhone.trim().slice(0, 24) } : {}) } : undefined;

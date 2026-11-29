@@ -4,13 +4,13 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { CloseBagDto, TakeBagDto } from './bag-closure.types';
 import { DriverService } from './driver.service';
 import { MdpService } from './mdp.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** Staff pass every role check: a bag is closed by whoever has it in their hands, so a staff sign-in is refused by name. */
-const HOLDER_ONLY = 'A bag is closed by the shop or hub that has it: staff read it';
 
 /**
  * ROUND 36 — A BAG CLOSED FOR THE ROAD where it stands (bag-closure.types.ts): a hub's bag, or a bag at a shop that is not
@@ -28,12 +28,12 @@ export class BagClosureController {
   @Post('totes/:code/close')
   @AtTheCounter()
   close(@Param('code') code: string, @Body() dto: CloseBagDto, @Actor() actor: IntrospectionResult) {
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', HOLDER_ONLY);
-    if (!actor?.did) throw new GlosError('UNAUTHORIZED', 'Sign in at the shop or the hub');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.bagClosureDoor.aBagIsClosedBy'));
+    if (!actor?.did) throw refused('UNAUTHORIZED', said('refuse.bagClosureDoor.signInAtTheShop'));
     const closure = { seal: dto.seal, photoRef: dto.photoRef };
     if (actor.role === 'mdp') {
       const hub = this.mdps.list().find((m) => m.did === actor.did);
-      if (!hub) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+      if (!hub) throw refused('FORBIDDEN', said('refuse.bagClosureDoor.onlyTheHubCanDo'));
       return this.mdps.closeBag(code, { mdpId: hub.mdpId }, actor.actorName, closure, dto.observedAt);
     }
     return this.mdps.closeBag(code, { shopDid: actor.did }, actor.actorName, closure, dto.observedAt);
@@ -43,8 +43,8 @@ export class BagClosureController {
   @Roles('driver')
   @Post('totes/:code/take')
   take(@Param('code') code: string, @Body() dto: TakeBagDto, @Actor() actor: IntrospectionResult) {
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A bag is read by the driver carrying it');
-    if (!actor?.did) throw new GlosError('UNAUTHORIZED', 'Sign in as the driver carrying this bag');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.bagClosureDoor.aBagIsReadBy'));
+    if (!actor?.did) throw refused('UNAUTHORIZED', said('refuse.bagClosureDoor.signInAsTheDriver'));
     return this.mdps.takeBag(code, actor.did, actor.actorName || this.drivers.get(actor.did).displayName, { sealNumber: dto.sealNumber, photoRef: dto.photoRef, asClosed: dto.asClosed }, dto.observedAt, dto.position ?? { none: true });
   }
 }

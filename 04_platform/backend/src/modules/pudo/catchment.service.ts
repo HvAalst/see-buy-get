@@ -1,7 +1,6 @@
 import { Inject, Injectable, Optional, type OnModuleInit } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PersistentMap } from '../../foundation/store/persistent-map';
-import { GlosError } from '../../foundation/http/glos-error';
 import { EntityService } from '../../foundation/entity/entity.service';
 import type { Entity } from '../../foundation/entity/entity.types';
 import { haversineKm } from './geo';
@@ -11,6 +10,8 @@ import type { GeoPoint, Mdp } from './pudo.types';
 import { ROAD_CIRCUITY_FACTOR } from './pudo.config';
 import { ROUTER, type Router } from './router';
 import { ZoneMapService } from './zone-map.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** A hub added to a zone, and who said so: staff, the hub itself, or the proposal (the nearest hub by road). */
 interface StoredServe {
@@ -177,9 +178,9 @@ export class CatchmentService implements OnModuleInit {
   propose(entityId: string, by: string, now: number = Date.now()): CatchmentsView {
     const company = this.company(entityId);
     const inForce = this.zones.setup(entityId, now).inForce;
-    if (!inForce) throw new GlosError('INVALID_STATE', 'Publish the country’s zones first: a hub serves zones of the map in force');
+    if (!inForce) throw refused('INVALID_STATE', said('refuse.catchment.publishTheCountrySZones'));
     const hubs = this.hubsOf(company);
-    if (!hubs.length) throw new GlosError('INVALID_STATE', `${company.name} has no approved hub yet`);
+    if (!hubs.length) throw refused('INVALID_STATE', said('refuse.catchment.hasNoApprovedHubYet', { name: company.name }));
     const byId = new Map(hubs.map((h) => [h.mdpId, h]));
     const s = this.stored(company.entityId);
     const stands = this.standingIn(company, hubs, now);
@@ -262,19 +263,19 @@ export class CatchmentService implements OnModuleInit {
    */
   setServingByHub(mdpId: string, code: string, serve: boolean, by: string, now: number = Date.now()): HubZonesView {
     const hub = this.mdps.require(mdpId);
-    if (!this.mdps.isApproved(hub)) throw new GlosError('INVALID_STATE', 'Your hub serves zones once SeeBuyGet has approved it');
+    if (!this.mdps.isApproved(hub)) throw refused('INVALID_STATE', said('refuse.catchment.yourHubServesZonesOnce'));
     const company = this.entities.forJurisdiction(this.mdps.countryOf(hub));
-    if (!company || company.kind !== 'sister') throw new GlosError('INVALID_STATE', `SeeBuyGet keeps no zones in ${this.mdps.countryOf(hub)} yet`);
+    if (!company || company.kind !== 'sister') throw refused('INVALID_STATE', said('refuse.catchment.seebuygetKeepsNoZonesIn', { country: this.mdps.countryOf(hub) }));
     const { zone } = this.zoneAndHub(company, code, mdpId, now);
     const s = this.stored(company.entityId);
     if (serve) {
-      if ((s.taken?.[code] ?? []).some((t) => t.mdpId === mdpId)) throw new GlosError('FORBIDDEN', `SeeBuyGet’s staff took ${zone.name} away from ${hub.name}: ask them to give it back`);
+      if ((s.taken?.[code] ?? []).some((t) => t.mdpId === mdpId)) throw refused('FORBIDDEN', said('refuse.catchment.seebuygetSStaffTookAway', { name: zone.name, name2: hub.name }));
       if (!(s.served![code] ?? []).some((x) => x.mdpId === mdpId && !x.proposed)) {
         s.served![code] = [...(s.served![code] ?? []).filter((x) => x.mdpId !== mdpId), { mdpId, by, at: new Date(now).toISOString(), byHub: true }];
       }
     } else {
       const own = this.zones.zoneAt(this.mdps.countryOf(hub), hub.location, now);
-      if (own?.code === code) throw new GlosError('INVALID_STATE', `${zone.name} is where ${hub.name} stands: it is always yours`);
+      if (own?.code === code) throw refused('INVALID_STATE', said('refuse.catchment.isWhereStandsItIs', { name: zone.name, name2: hub.name }));
       s.served![code] = (s.served![code] ?? []).filter((x) => x.mdpId !== mdpId);
     }
     this.save(s);
@@ -362,9 +363,9 @@ export class CatchmentService implements OnModuleInit {
   private zoneAndHub(company: Entity, code: string, mdpId: string, now: number): { zone: { code: string; name: string }; hub: Mdp } {
     const inForce = this.zones.setup(company.entityId, now).inForce;
     const zone = inForce?.zones.find((z) => z.code === code);
-    if (!zone) throw new GlosError('NOT_FOUND', `There is no zone ${code} on the map in force`);
+    if (!zone) throw refused('NOT_FOUND', said('refuse.catchment.thereIsNoZoneOn', { code }));
     const hub = this.hubsOf(company).find((h) => h.mdpId === mdpId);
-    if (!hub) throw new GlosError('VALIDATION_FAILED', `${mdpId} is not an approved hub of ${company.name}`, { field: 'mdpId' });
+    if (!hub) throw refused('VALIDATION_FAILED', said('refuse.catchment.isNotAnApprovedHub', { mdpId, name: company.name }), { field: 'mdpId' });
     return { zone, hub };
   }
 
@@ -382,7 +383,7 @@ export class CatchmentService implements OnModuleInit {
 
   private company(entityId: string): Entity {
     const company = this.entities.get(entityId);
-    if (company.kind !== 'sister' || !company.jurisdiction) throw new GlosError('FORBIDDEN', `${company.name} does not run a country: catchments belong to the company that does`);
+    if (company.kind !== 'sister' || !company.jurisdiction) throw refused('FORBIDDEN', said('refuse.catchment.doesNotRunACountry', { name: company.name }));
     return company;
   }
 

@@ -10,6 +10,8 @@ import { SiteDto, SiteHomeDto, UseQueryDto } from './fleet-site.dto';
 import { FleetSitesView } from './fleet-site.types';
 import { FleetUseService } from './fleet-use.service';
 import { FleetUseView } from './fleet-use.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * A FLEET'S SITES, over the wire (see fleet-site.types.ts). The fleet's own record: its office reads and changes it;
@@ -72,8 +74,8 @@ export class FleetSiteController {
   /** The fleet's own office — and the name what it does is signed with. Staff and anybody else: refused. */
   private office(did: string, actor: IntrospectionResult): string {
     const fleet = this.managers.get(did); // 404 if unknown
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'Staff read a fleet’s sites and change none of them: its own office keeps the record');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.fleetSiteDoor.staffReadAFleetS'));
     if (actor?.role === 'fleet_manager' && actingTenant(actor) === did) return actor.actorName || fleet.companyName;
-    throw new GlosError('FORBIDDEN', 'This fleet is not yours');
+    throw refused('FORBIDDEN', said('refuse.fleetSiteDoor.thisFleetIsNotYours'));
   }
 }

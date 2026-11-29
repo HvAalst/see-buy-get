@@ -13,6 +13,7 @@ import { MdpService } from './mdp.service';
 import { NotificationService } from './notification.service';
 import { noticeOf, said, type Said } from './notice-words/say';
 import type { Mdp } from './pudo.types';
+import { refused } from './notice-words/refuse';
 
 /** What happens at the other hub, as the notices say it. */
 const WAY_BACK_WORDS: Record<CarrierWayBack, Said> = {
@@ -65,18 +66,18 @@ export class HubCarrierMoveService implements OnModuleInit {
   send(ownerMdpId: string, input: { carrierId: string; count: number; toMdpId: string; driverBadgeId: string; wayBack: CarrierWayBack }, by: string, now: number = Date.now()): CarrierMoveView {
     const owner = this.mdps.require(ownerMdpId);
     const kind = this.carriers.kindOf(ownerMdpId, input.carrierId);
-    if (!kind) throw new GlosError('NOT_FOUND', 'That kind is not on your list: add it under Pallets, cages and crates first', { field: 'carrierId' });
-    if (!Number.isInteger(input.count) || input.count < 1 || input.count > CARRIER_MOVE_MAX) throw new GlosError('INVALID_INPUT', `Say how many, from 1 to ${CARRIER_MOVE_MAX}`, { field: 'count' });
-    if (!CARRIER_WAYS_BACK.includes(input.wayBack)) throw new GlosError('INVALID_INPUT', 'Say how they come back: with the driver, left there, or on a return job', { field: 'wayBack' });
-    if (input.toMdpId === ownerMdpId) throw new GlosError('INVALID_INPUT', 'They go to another hub', { field: 'toMdpId' });
+    if (!kind) throw refused('NOT_FOUND', said('refuse.hubCarrierMove.thatKindIsNotOn'), { field: 'carrierId' });
+    if (!Number.isInteger(input.count) || input.count < 1 || input.count > CARRIER_MOVE_MAX) throw refused('INVALID_INPUT', said('refuse.hubCarrierMove.sayHowManyFrom1', { CARRIER_MOVE_MAX }), { field: 'count' });
+    if (!CARRIER_WAYS_BACK.includes(input.wayBack)) throw refused('INVALID_INPUT', said('refuse.hubCarrierMove.sayHowTheyComeBack'), { field: 'wayBack' });
+    if (input.toMdpId === ownerMdpId) throw refused('INVALID_INPUT', said('refuse.hubCarrierMove.theyGoToAnotherHub'), { field: 'toMdpId' });
     let to: Mdp;
     try {
       to = this.mdps.require(input.toMdpId);
     } catch {
-      throw new GlosError('NOT_FOUND', 'That hub is not known', { field: 'toMdpId' });
+      throw refused('NOT_FOUND', said('refuse.hubCarrierMove.thatHubIsNotKnown'), { field: 'toMdpId' });
     }
     const driver = this.fleet.resolveBadge(String(input.driverBadgeId ?? '').trim());
-    if (!driver) throw new GlosError('INVALID_INPUT', 'Scan the pass of the driver who takes them: a driver on shift', { field: 'driverBadgeId' });
+    if (!driver) throw refused('INVALID_INPUT', said('refuse.hubCarrierMove.scanThePassOfThe'), { field: 'driverBadgeId' });
     const driverName = this.nameOf(driver.driverDid);
     const move: CarrierMove = {
       moveId: `cm_${randomBytes(6).toString('hex')}`,
@@ -110,10 +111,10 @@ export class HubCarrierMoveService implements OnModuleInit {
    */
   done(mdpId: string, moveId: string, count: number | undefined, by: string, now: number = Date.now()): CarrierMoveView {
     const m = this.moves.get(moveId);
-    if (!m || m.toMdpId !== mdpId) throw new GlosError('NOT_FOUND', 'These carriers did not come to this hub');
-    if (m.done) throw new GlosError('INVALID_STATE', 'Said already');
+    if (!m || m.toMdpId !== mdpId) throw refused('NOT_FOUND', said('refuse.hubCarrierMove.theseCarriersDidNotCome'));
+    if (m.done) throw refused('INVALID_STATE', said('refuse.hubCarrierMove.saidAlready'));
     const n = m.wayBack === 'with_driver' ? (count ?? m.count) : m.count;
-    if (!Number.isInteger(n) || n < 0 || n > m.count) throw new GlosError('INVALID_INPUT', `Count what went back with the driver: from none to the ${m.count} that came`, { field: 'count' });
+    if (!Number.isInteger(n) || n < 0 || n > m.count) throw refused('INVALID_INPUT', said('refuse.hubCarrierMove.countWhatWentBackWith', { count: m.count }), { field: 'count' });
     m.done = { at: new Date(now).toISOString(), by, count: n };
     this.moves.set(m.moveId, m);
     const owner = this.mdps.require(m.ownerMdpId);
@@ -130,11 +131,11 @@ export class HubCarrierMoveService implements OnModuleInit {
    */
   postReturnJob(ownerMdpId: string, moveId: string, weightKg: number, by: string, now: number = Date.now()): CarrierMoveView {
     const m = this.moves.get(moveId);
-    if (!m || m.ownerMdpId !== ownerMdpId) throw new GlosError('NOT_FOUND', 'These are not your carriers');
-    if (m.wayBack !== 'return_job') throw new GlosError('INVALID_STATE', 'These do not come back on a return job');
-    if (!m.done) throw new GlosError('INVALID_STATE', 'The other hub has not said yet that it keeps them aside');
-    if (m.job) throw new GlosError('INVALID_STATE', `Their return job is posted already: ${m.job.code}`);
-    if (!Number.isInteger(weightKg) || weightKg < 1 || weightKg > 25_000) throw new GlosError('INVALID_INPUT', 'Say what they weigh together, in whole kilograms', { field: 'weightKg' });
+    if (!m || m.ownerMdpId !== ownerMdpId) throw refused('NOT_FOUND', said('refuse.hubCarrierMove.theseAreNotYourCarriers'));
+    if (m.wayBack !== 'return_job') throw refused('INVALID_STATE', said('refuse.hubCarrierMove.theseDoNotComeBack'));
+    if (!m.done) throw refused('INVALID_STATE', said('refuse.hubCarrierMove.theOtherHubHasNot'));
+    if (m.job) throw refused('INVALID_STATE', said('refuse.hubCarrierMove.theirReturnJobIsPosted', { code: m.job.code }));
+    if (!Number.isInteger(weightKg) || weightKg < 1 || weightKg > 25_000) throw refused('INVALID_INPUT', said('refuse.hubCarrierMove.sayWhatTheyWeighTogether'), { field: 'weightKg' });
     const owner = this.mdps.require(ownerMdpId);
     const there = this.mdps.require(m.toMdpId);
     const f = this.dispatch.registerFreight(

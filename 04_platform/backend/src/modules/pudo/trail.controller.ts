@@ -9,6 +9,8 @@ import { TrailService } from './trail.service';
 import { TrailView } from './trail.types';
 import { TrailAnchorService, type AnchorsView, type CopyCheck, type StaffWho } from './trail-anchor.service';
 import { AnchorAuditorDecisionDto, AnchorAuditorDto, AnchorCopyCheckDto } from './pudo.dto';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** THE TRAIL (trail.types.ts): a load's or a bag's anchored steps, checked, for staff. */
 @Controller('sbg')
@@ -58,7 +60,7 @@ export class TrailController {
   /** Two people are two staff accounts: the shared setup key cannot tell them apart, so it asks for nothing here. */
   private named(actor: IntrospectionResult | undefined): StaffWho {
     const who = this.namedOrNone(actor);
-    if (!who) throw new GlosError('FORBIDDEN', 'Sign in with your own staff account — the setup key cannot tell two people apart');
+    if (!who) throw refused('FORBIDDEN', said('refuse.trailDoor.signInWithYourOwn'));
     return who;
   }
 

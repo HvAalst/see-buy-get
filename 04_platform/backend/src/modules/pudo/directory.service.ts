@@ -1,6 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { countryName, noticeOf, said } from './notice-words/say';
-import { GlosError } from '../../foundation/http/glos-error';
+import { countryName, day, noticeOf, said } from './notice-words/say';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { listedPublicly } from '../../foundation/entity/entity.types';
@@ -17,6 +16,7 @@ import { HandleDirectory } from './handle-directory.service';
 import { NotificationService } from './notification.service';
 import type { FleetManager } from './fleet.types';
 import { DIRECTORY_KINDS, type ContractAskView, type DirectoryChoiceView, type DirectorySearchView, type DirectoryContact, type DirectoryCountry, type DirectoryCountryView, type DirectoryEntry, type DirectoryIndex, type DirectoryKind, type DirectoryListingView } from './directory.types';
+import { refused } from './notice-words/refuse';
 
 /**
  * The papers that say who a COMPANY is — named among its checks. Never a container's import papers, which are company
@@ -124,7 +124,7 @@ export class DirectoryService {
   choose(kind: string, forEntityId?: string): DirectoryChoiceView {
     const kinds = (kind ?? '').split(',').map((k) => k.trim()).filter(Boolean);
     const unknown = kinds.find((k) => !(DIRECTORY_KINDS as readonly string[]).includes(k));
-    if (!kinds.length || unknown) throw new GlosError('VALIDATION_FAILED', `What the firm does: forwarder, clearing_agent, depot or haulier${unknown ? ` — not "${unknown}"` : ''}`, { field: 'kind' });
+    if (!kinds.length || unknown) throw refused('VALIDATION_FAILED', unknown ? said('refuse.directory.whatTheFirmDoesForwarder', { unknown }) : said('refuse.directory.whatTheFirmDoes'), { field: 'kind' });
     const items = this.rows()
       .filter((r) => r.id !== forEntityId && r.entry.kinds.some((k) => kinds.includes(k)))
       .map((r) => {
@@ -143,8 +143,8 @@ export class DirectoryService {
     const words = fold(q ?? '').split(/[^a-z0-9]+/).filter(Boolean);
     const kinds = (kind ?? '').split(',').map((k) => k.trim()).filter(Boolean);
     const unknown = kinds.find((k) => !(DIRECTORY_KINDS as readonly string[]).includes(k));
-    if (unknown) throw new GlosError('VALIDATION_FAILED', `What the firm does: forwarder, clearing_agent, depot or haulier — not "${unknown}"`, { field: 'kind' });
-    if (!words.length && !kinds.length) throw new GlosError('VALIDATION_FAILED', 'Say what to look for: a few words, or what the firm does', { field: 'q' });
+    if (unknown) throw refused('VALIDATION_FAILED', said('refuse.directory.whatTheFirmDoesForwarder', { unknown }), { field: 'kind' });
+    if (!words.length && !kinds.length) throw refused('VALIDATION_FAILED', said('refuse.directory.sayWhatToLookFor'), { field: 'q' });
     const found = this.entries().filter((e) => {
       if (kinds.length && !e.kinds.some((k) => kinds.includes(k))) return false;
       if (!words.length) return true;
@@ -175,16 +175,18 @@ export class DirectoryService {
    */
   async askContract(entityId: string, fleetDid: string, by: string, now = Date.now()): Promise<ContractAskView> {
     const e = this.entities.get(entityId);
-    if (!listedPublicly(e)) throw new GlosError('INVALID_STATE', 'A haulier is asked by a business our staff have checked, so it can read who is asking. Yours is not checked yet.');
+    if (!listedPublicly(e)) throw refused('INVALID_STATE', said('refuse.directory.aHaulierIsAskedBy'));
     const m = this.managers.list().find((x) => x.did === fleetDid);
-    if (!m || !this.fleetActive(m) || this.listings.get(m.did)?.hidden) throw new GlosError('NOT_FOUND', 'No such haulier in the directory', { field: 'fleetDid' });
+    if (!m || !this.fleetActive(m) || this.listings.get(m.did)?.hidden) throw refused('NOT_FOUND', said('refuse.directory.noSuchHaulierInThe'), { field: 'fleetDid' });
     const key = `${e.entityId}:${m.did}`;
     const before = this.asks.get(key);
     if (before && now - Date.parse(before.at) < ASK_AGAIN_MS) {
-      throw new GlosError('INVALID_STATE', `You asked ${m.companyName} on ${before.at.slice(0, 10)}. You can ask again from ${new Date(Date.parse(before.at) + ASK_AGAIN_MS).toISOString().slice(0, 10)}.`);
+      const askedOn = before.at.slice(0, 10);
+      const askAgainOn = new Date(Date.parse(before.at) + ASK_AGAIN_MS).toISOString().slice(0, 10);
+      throw refused('INVALID_STATE', said('refuse.directory.youAskedOnYouCanAsk', { name: m.companyName, askedOn: day(askedOn, askedOn), askAgainOn: day(askAgainOn, askAgainOn) }));
     }
     const today = [...this.asks.entries()].filter(([k, a]) => k.startsWith(`${e.entityId}:`) && now - Date.parse(a.at) < 24 * 3_600_000).length;
-    if (today >= ASKS_A_DAY) throw new GlosError('RATE_LIMITED', `You asked ${ASKS_A_DAY} hauliers today. Ask more tomorrow.`);
+    if (today >= ASKS_A_DAY) throw refused('RATE_LIMITED', said('refuse.directory.youAskedHauliersTodayAsk', { ASKS_A_DAY }));
     const at = new Date(now).toISOString();
     this.asks.set(key, { at, by });
     const handle = this.handles.forId(e.entityId)?.handle;
@@ -274,7 +276,7 @@ export class DirectoryService {
   /** One country's page: its firms, alphabetical. A country with none is a real answer, not an error. */
   country(code: string): DirectoryCountryView {
     const country = (code ?? '').toUpperCase();
-    if (!/^[A-Z]{2}$/.test(country)) throw new GlosError('VALIDATION_FAILED', 'A country by its two letters, like KE');
+    if (!/^[A-Z]{2}$/.test(country)) throw refused('VALIDATION_FAILED', said('refuse.directory.aCountryByItsTwo'));
     return { country, name: catalogueEntry(country)?.name ?? country, entries: this.entries().filter((e) => e.country === country), basis: DIRECTORY_BASIS };
   }
 
@@ -357,10 +359,10 @@ export class DirectoryService {
     const kept = (given: string | undefined, had: string | undefined) => (given === undefined ? had : given.trim());
     const words = kept(input.words === undefined ? undefined : input.words.replace(/\s+/g, ' '), before?.words)?.slice(0, 240);
     const email = kept(input.email, before?.contact?.email);
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new GlosError('VALIDATION_FAILED', 'That is not an email address', { field: 'email' });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw refused('VALIDATION_FAILED', said('refuse.directory.thatIsNotAnEmail'), { field: 'email' });
     const website = kept(input.website, before?.contact?.website);
     const phone = kept(input.phone, before?.contact?.phone);
-    if (website && !/^https?:\/\/[^\s]+\.[^\s]{2,}/.test(website)) throw new GlosError('VALIDATION_FAILED', 'A website starts with https://', { field: 'website' });
+    if (website && !/^https?:\/\/[^\s]+\.[^\s]{2,}/.test(website)) throw refused('VALIDATION_FAILED', said('refuse.directory.aWebsiteStartsWithHttps'), { field: 'website' });
     const contact = { ...(phone ? { phone } : {}), ...(email ? { email } : {}), ...(website ? { website } : {}) };
     const hidden = input.listed === undefined ? before?.hidden === true : !input.listed;
     this.listings.set(m.did, { ...(hidden ? { hidden: true } : {}), ...(words ? { words } : {}), ...(Object.keys(contact).length ? { contact } : {}), by, at: new Date(now).toISOString() });

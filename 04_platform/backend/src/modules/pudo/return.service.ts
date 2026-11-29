@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { ParcelService, parcelCurrency } from './parcel.service';
 import { VendorService } from './vendor.service';
@@ -9,6 +8,8 @@ import { ShelfService } from './shelf.service';
 import { WalletGateService } from './wallet-gate.service';
 import { RETURN_OFFER_TTL_H, measuredFactor } from './pudo.config';
 import { ReturnOffer } from './pudo.types';
+import { refused } from './notice-words/refuse';
+import { number, said } from './notice-words/say';
 
 /**
  * Getting a stranded parcel home.
@@ -156,7 +157,7 @@ export class ReturnService {
       offer.status = 'expired';
       offer.decidedAt = new Date(now).toISOString();
       this.offers.set(offer.offerId, offer);
-      throw new GlosError('INVALID_STATE', 'That parcel is no longer waiting — it has already been collected or closed');
+      throw refused('INVALID_STATE', said('refuse.return.thatParcelIsNoLonger'));
     }
 
     const quote = this.routing.quoteShipment(
@@ -170,7 +171,7 @@ export class ReturnService {
     // What the shop is owed for the days it held the slot. The store is ending the situation, so the
     // store settles it — and this is the whole of the "recover from whoever ends it" rule in one line.
     const held = this.holdingFor(offer.parcelId, quote.currency, now);
-    if (held.billed === undefined) throw new GlosError('FX_REQUIRED', `No rate between ${held.owed.currency} and ${quote.currency} today — try again later`);
+    if (held.billed === undefined) throw refused('FX_REQUIRED', said('refuse.return.noRateBetweenAndToday', { currency: held.owed.currency, currency2: quote.currency }));
     // What the store pays for the shelf, in its own money; the shop is paid what it is owed, in its own (below).
     const holding = held.billed;
     const total = Math.round((quote.locked.gross + holding) * 100) / 100;
@@ -179,11 +180,12 @@ export class ReturnService {
     // parcel that is now nobody's problem. Checked against the TOTAL, so a store cannot afford the
     // transport, be billed for both, and go negative on the half it never saw coming.
     if (this.vendors.balanceOf(vendorId) < total) {
-      throw new GlosError(
+      const gross = quote.locked.gross;
+      throw refused(
         'WALLET_INSUFFICIENT',
         holding > 0
-          ? `Top up first — the journey home costs ${quote.locked.gross.toFixed(2)} plus ${holding.toFixed(2)} for the shelf, ${total.toFixed(2)} ${quote.currency} in all`
-          : `Top up first — the journey home costs ${quote.locked.gross.toFixed(2)} ${quote.currency}`,
+          ? said('refuse.return.topUpFirstTheJourneyShelf', { gross: number(gross.toFixed(2), gross, 2), holding: number(holding.toFixed(2), holding, 2), total: number(total.toFixed(2), total, 2), currency: quote.currency })
+          : said('refuse.return.topUpFirstTheJourneyHome', { gross: number(gross.toFixed(2), gross, 2), currency: quote.currency }),
       );
     }
 
@@ -266,7 +268,7 @@ export class ReturnService {
 
   get(offerId: string): ReturnOffer {
     const offer = this.offers.get(offerId);
-    if (!offer) throw new GlosError('NOT_FOUND', `Return offer not found: ${offerId}`);
+    if (!offer) throw refused('NOT_FOUND', said('refuse.return.returnOfferNotFound', { offerId }));
     return offer;
   }
 
@@ -298,8 +300,8 @@ export class ReturnService {
   private requireOpen(offerId: string, vendorId: string, now: number): ReturnOffer {
     const offer = this.lapse(this.get(offerId), now);
     // Another store's offer is NOT FOUND, never FORBIDDEN — the same rule the public shipment read keeps.
-    if (offer.vendorId !== vendorId) throw new GlosError('NOT_FOUND', `Return offer not found: ${offerId}`);
-    if (offer.status !== 'offered') throw new GlosError('INVALID_STATE', `That return was already ${offer.status}`);
+    if (offer.vendorId !== vendorId) throw refused('NOT_FOUND', said('refuse.return.returnOfferNotFound', { offerId }));
+    if (offer.status !== 'offered') throw refused('INVALID_STATE', said('refuse.return.thatReturnWasAlready', { status: offer.status }));
     return offer;
   }
 }

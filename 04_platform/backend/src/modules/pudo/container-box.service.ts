@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { GlosError } from '../../foundation/http/glos-error';
 import { DispatchService } from './dispatch.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 import {
   BoxClock,
   BoxEnding,
@@ -14,6 +16,7 @@ import {
   boxClock,
   normaliseContainerNo,
   parseContainerNo,
+  containerNoWhySaid,
 } from './container-box';
 
 /**
@@ -182,7 +185,10 @@ export class ContainerBoxService {
    */
   static validate(rawNo: string): string {
     const parsed = parseContainerNo(rawNo);
-    if (!parsed.ok) throw new GlosError('VALIDATION_FAILED', parsed.why!);
+    if (!parsed.ok) {
+      const why = containerNoWhySaid(parsed);
+      throw why ? refused('VALIDATION_FAILED', why) : new GlosError('VALIDATION_FAILED', parsed.why!);
+    }
     return parsed.containerNo;
   }
 
@@ -259,8 +265,8 @@ export class ContainerBoxService {
     const box = this.require(rawNo);
     const term = this.openTerm(box, opts.importId);
     const when = Date.parse(at);
-    if (!Number.isFinite(when)) throw new GlosError('VALIDATION_FAILED', 'Say when it arrived, as a date');
-    if (when > now + 86_400_000) throw new GlosError('VALIDATION_FAILED', 'An arrival is something that happened — this one is in the future');
+    if (!Number.isFinite(when)) throw refused('VALIDATION_FAILED', said('refuse.containerBox.sayWhenItArrivedAs'));
+    if (when > now + 86_400_000) throw refused('VALIDATION_FAILED', said('refuse.containerBox.anArrivalIsSomethingThat'));
     term.arrivedAt = new Date(when).toISOString();
     term.arrivedBy = by;
     this.boxes.set(box.containerNo, box);
@@ -272,8 +278,8 @@ export class ContainerBoxService {
     const box = this.require(rawNo);
     const term = this.openTerm(box, opts.importId);
     const when = Date.parse(at);
-    if (!Number.isFinite(when)) throw new GlosError('VALIDATION_FAILED', 'Say when the train left the port with it, as a date');
-    if (when > now + 5 * 60_000) throw new GlosError('VALIDATION_FAILED', 'The train leaving is something that happened — this one is in the future');
+    if (!Number.isFinite(when)) throw refused('VALIDATION_FAILED', said('refuse.containerBox.sayWhenTheTrainLeft'));
+    if (when > now + 5 * 60_000) throw refused('VALIDATION_FAILED', said('refuse.containerBox.theTrainLeavingIsSomething'));
     term.trainOutAt = new Date(when).toISOString();
     term.trainOutBy = by;
     this.boxes.set(box.containerNo, box);
@@ -285,7 +291,7 @@ export class ContainerBoxService {
     const box = this.require(rawNo);
     const term = this.openTerm(box, opts.importId);
     if (!Number.isInteger(days) || days < 0 || days > 365) {
-      throw new GlosError('VALIDATION_FAILED', 'Free days is a whole number of days from the contract with the line');
+      throw refused('VALIDATION_FAILED', said('refuse.containerBox.freeDaysIsAWhole'));
     }
     const claim: FreeDaysClaim = { kind, days, byEntityId: claimant.entityId, by: claimant.by, at: new Date(now).toISOString() };
     term.freeDays.push(claim);
@@ -305,8 +311,8 @@ export class ContainerBoxService {
     const box = this.require(rawNo);
     const term = this.openTerm(box, opts.importId);
     const at = input.at ? Date.parse(input.at) : now;
-    if (!Number.isFinite(at)) throw new GlosError('VALIDATION_FAILED', 'Say when, as a date');
-    if (at > now + 86_400_000) throw new GlosError('VALIDATION_FAILED', 'That date is in the future — record it when it happens');
+    if (!Number.isFinite(at)) throw refused('VALIDATION_FAILED', said('refuse.containerBox.sayWhenAsADate'));
+    if (at > now + 86_400_000) throw refused('VALIDATION_FAILED', said('refuse.containerBox.thatDateIsInThe'));
     term.ending = {
       kind,
       at: new Date(at).toISOString(),
@@ -337,7 +343,7 @@ export class ContainerBoxService {
   ): BoxView {
     const box = this.require(rawNo);
     const term = this.termFor(box, opts.importId);
-    if (!term) throw new GlosError('NOT_FOUND', `No spell on ${box.containerNo} to record that against`);
+    if (!term) throw refused('NOT_FOUND', said('refuse.containerBox.noSpellOnToRecord', { containerNo: box.containerNo }));
     term.interchange = term.interchange ?? { out: [], in: [] };
     const mine: InterchangeAccount = {
       by: account.by,
@@ -563,7 +569,7 @@ export class ContainerBoxService {
 
   private require(rawNo: string): ContainerBox {
     const box = this.boxes.get(normaliseContainerNo(rawNo));
-    if (!box) throw new GlosError('NOT_FOUND', `No container ${normaliseContainerNo(rawNo)} has been recorded`);
+    if (!box) throw refused('NOT_FOUND', said('refuse.containerBox.noContainerHasBeenRecorded', { containerNo: normaliseContainerNo(rawNo) }));
     return box;
   }
 
@@ -576,11 +582,11 @@ export class ContainerBoxService {
   /** The term to WRITE to. An ended spell is history and does not take new dates. */
   private openTerm(box: ContainerBox, importId?: string): BoxTerm {
     const term = importId ? box.terms.find((t) => t.importId === importId) : box.terms.find((t) => !t.ending);
-    if (!term) throw new GlosError('NOT_FOUND', `No open spell on ${box.containerNo} to record that against`);
+    if (!term) throw refused('NOT_FOUND', said('refuse.containerBox.noOpenSpellOnTo', { containerNo: box.containerNo }));
     if (term.ending) {
-      throw new GlosError(
+      throw refused(
         'INVALID_STATE',
-        `${box.containerNo} was already recorded as ${term.ending.kind} on ${term.ending.at.slice(0, 10)} — that spell is history. A box that comes back starts a new one.`,
+        said('refuse.containerBox.wasAlreadyRecordedAsOn', { containerNo: box.containerNo, kind: term.ending.kind, day: term.ending.at.slice(0, 10) }),
       );
     }
     return term;

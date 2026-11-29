@@ -4,6 +4,8 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'node:crypto';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { MediaService } from './media.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * CL5 — WHAT SOMEBODY WAS ACTUALLY ASKED FOR, BY SOMEBODY WHO WAS STANDING THERE.
@@ -133,25 +135,25 @@ export class FieldObservationService {
     now = Date.now(),
   ): FieldObservation {
     const country = input.country?.trim().toUpperCase();
-    if (!country || !/^[A-Z]{2}$/.test(country)) throw new GlosError('VALIDATION_FAILED', 'Say which country this was, as its two-letter code');
+    if (!country || !/^[A-Z]{2}$/.test(country)) throw refused('VALIDATION_FAILED', said('refuse.fieldObservation.sayWhichCountryThisWas'));
     const place = input.place?.trim();
-    if (!place) throw new GlosError('FIELD_REQUIRED', 'Say where this was — the port, the border post, the office');
+    if (!place) throw refused('FIELD_REQUIRED', said('refuse.fieldObservation.sayWhereThisWasThe'));
     const subject = input.subject?.trim();
-    if (!subject) throw new GlosError('FIELD_REQUIRED', 'Say what you were asked for');
+    if (!subject) throw refused('FIELD_REQUIRED', said('refuse.fieldObservation.sayWhatYouWereAsked'));
     const happenedOn = input.happenedOn?.trim();
     if (!happenedOn || !/^\d{4}-\d{2}-\d{2}$/.test(happenedOn) || Number.isNaN(Date.parse(happenedOn))) {
-      throw new GlosError('VALIDATION_FAILED', 'Say when it happened, written YYYY-MM-DD');
+      throw refused('VALIDATION_FAILED', said('refuse.fieldObservation.sayWhenItHappenedWritten'));
     }
     // A date in the future is a typo or a guess, and either way it is not something that happened.
-    if (Date.parse(`${happenedOn}T00:00:00.000Z`) > now) throw new GlosError('VALIDATION_FAILED', 'That date has not happened yet');
-    if (!by?.did || !by?.name?.trim()) throw new GlosError('FIELD_REQUIRED', 'An observation names the person who made it');
+    if (Date.parse(`${happenedOn}T00:00:00.000Z`) > now) throw refused('VALIDATION_FAILED', said('refuse.fieldObservation.thatDateHasNotHappened'));
+    if (!by?.did || !by?.name?.trim()) throw refused('FIELD_REQUIRED', said('refuse.fieldObservation.anObservationNamesThePerson'));
 
     /*
      * RUMOUR IS REFUSED, NOT DOWNGRADED. The doc's own words: first-hand, evidenced, or not at all. A
      * second-hand report kept at low confidence is still on the screen, still dated, and still read.
      */
     if (!input.firstHand) {
-      throw new GlosError('VALIDATION_FAILED', 'Only record what you were asked for yourself. What somebody else was asked is theirs to record.');
+      throw refused('VALIDATION_FAILED', said('refuse.fieldObservation.onlyRecordWhatYouWere'));
     }
 
     let evidenceMediaId: string | undefined;
@@ -160,19 +162,19 @@ export class FieldObservationService {
     if (input.evidenceMediaId) {
       // GATE ONE — the country's. Refused in the words of the law, not as the person's fault.
       if (!this.mayHoldEvidence(country)) {
-        throw new GlosError(
+        throw refused(
           'FORBIDDEN',
-          `We are not permitted to keep photographs of official documents in ${country}. Record what you were asked for — that part is useful on its own.`,
+          said('refuse.fieldObservation.weAreNotPermittedTo', { country }),
         );
       }
       // GATE TWO — the person's, on THIS upload, against the notice actually in front of them.
       if (!input.consent?.agreed) {
-        throw new GlosError('FIELD_REQUIRED', 'A photograph of a document needs your agreement, on this upload, that the numbers are blacked out');
+        throw refused('FIELD_REQUIRED', said('refuse.fieldObservation.aPhotographOfADocument'));
       }
       if (input.consent.noticeVersion !== REDACTION_NOTICE_VERSION) {
-        throw new GlosError(
+        throw refused(
           'CONFLICT',
-          'What you agreed to is not what is on the screen now — read it again and agree to the current wording',
+          said('refuse.fieldObservation.whatYouAgreedToIs'),
         );
       }
       evidenceMediaId = input.evidenceMediaId;
@@ -225,8 +227,8 @@ export class FieldObservationService {
    */
   removeEvidence(observationId: string, by: string, reason: string, now = Date.now()): FieldObservation {
     const row = this.rows.get(observationId);
-    if (!row) throw new GlosError('NOT_FOUND', 'No such observation');
-    if (!reason?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say why the photograph is being removed');
+    if (!row) throw refused('NOT_FOUND', said('refuse.fieldObservation.noSuchObservation'));
+    if (!reason?.trim()) throw refused('FIELD_REQUIRED', said('refuse.fieldObservation.sayWhyThePhotographIs'));
     /*
      * THE BYTES GO NOW, not in ninety days. Unlinking alone left the photograph on disk and still served,
      * which is holding it — and both reasons to take one back (a visible number, a country withdrawing

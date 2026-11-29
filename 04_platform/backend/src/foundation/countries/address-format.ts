@@ -1,5 +1,6 @@
-import { GlosError } from '../http/glos-error';
 import { catalogueEntry } from './catalogue';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { countryName, said } from '../../modules/pudo/notice-words/say';
 
 /**
  * AN ADDRESS AS THE COUNTRY WRITES IT (the owner, 2026-10-30: "in settings the address field is poor, especially for
@@ -140,18 +141,18 @@ function tidyPostcode(country: string, raw: string): string {
  */
 export function checkAddress(input: AddressParts): AddressParts {
   const country = (input.country ?? '').trim().toUpperCase();
-  if (!/^[A-Z]{2}$/.test(country) || !catalogueEntry(country)) throw new GlosError('VALIDATION_FAILED', 'Choose the country of the address', { field: 'country' });
+  if (!/^[A-Z]{2}$/.test(country) || !catalogueEntry(country)) throw refused('VALIDATION_FAILED', said('refuse.addressFormat.chooseTheCountryOfThe'), { field: 'country' });
   const format = addressFormatFor(country);
   const out: AddressParts = { country };
   for (const { key, required } of format.fields) {
     let value = (input[key] ?? '').replace(/\s+/g, ' ').trim();
-    if (value.length > 120) throw new GlosError('VALIDATION_FAILED', 'That is too long for one part of an address', { field: key });
+    if (value.length > 120) throw refused('VALIDATION_FAILED', said('refuse.addressFormat.thatIsTooLongFor'), { field: key });
     if (key === 'postcode' && value) {
       value = tidyPostcode(country, value);
       const known = POSTCODES[country];
-      if (known && !known.pattern.test(value)) throw new GlosError('VALIDATION_FAILED', `That is not a postcode of ${catalogueEntry(country)!.name}: it looks like ${known.example}`, { field: 'postcode' });
+      if (known && !known.pattern.test(value)) throw refused('VALIDATION_FAILED', said('refuse.addressFormat.thatIsNotAPostcodeOf', { name: countryName(catalogueEntry(country)!.name, country), example: known.example }), { field: 'postcode' });
     }
-    if (required && !value) throw new GlosError('VALIDATION_FAILED', 'Fill in every part of the address that is not marked optional', { field: key });
+    if (required && !value) throw refused('VALIDATION_FAILED', said('refuse.addressFormat.fillInEveryPartOf'), { field: key });
     if (value) out[key] = value;
   }
   return out;

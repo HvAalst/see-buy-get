@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
-import { cleanGln, glnProblem, glnRefusal } from '../../foundation/gs1/gs1';
+import { cleanGln, glnProblem, glnRefusalSaid } from '../../foundation/gs1/gs1';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'node:crypto';
 import { GeoPoint } from './pudo.types';
 import { lookupPlace } from './geo-gazetteer';
 import { weekOf } from './fleet-site.service';
 import type { SiteWeek } from './fleet-site.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * What a site is FOR — and these three are the CHAIN a container travels, which is why there are three.
@@ -126,30 +127,30 @@ export class SiteService {
     now = Date.now(),
   ): Site {
     const name = (input.name ?? '').trim();
-    if (!name) throw new GlosError('FIELD_REQUIRED', 'Give the place a name you will recognise next time');
-    if (!SITE_KINDS.includes(input.kind)) throw new GlosError('VALIDATION_FAILED', 'A site is a port, a place of clearance or a delivery place');
+    if (!name) throw refused('FIELD_REQUIRED', said('refuse.site.giveThePlaceAName'));
+    if (!SITE_KINDS.includes(input.kind)) throw refused('VALIDATION_FAILED', said('refuse.site.aSiteIsAPort'));
 
     const address = input.address?.trim();
     let location = input.location;
     let from: Site['from'] = 'pin';
     if (!location) {
-      if (!address) throw new GlosError('FIELD_REQUIRED', 'Drop a pin or write an address — a place with neither cannot route a truck');
+      if (!address) throw refused('FIELD_REQUIRED', said('refuse.site.dropAPinOrWrite'));
       const found = lookupPlace(address);
       if (!found) {
-        throw new GlosError(
+        throw refused(
           'VALIDATION_FAILED',
-          `We do not know "${address}" well enough to put it on a map. Drop a pin on it instead, which is a better answer anyway.`,
+          said('refuse.site.weDoNotKnowWell', { address }),
         );
       }
       location = found.entry.location;
       from = 'address';
     }
     if (!Number.isFinite(location.lat) || !Number.isFinite(location.lng) || Math.abs(location.lat) > 90 || Math.abs(location.lng) > 180) {
-      throw new GlosError('VALIDATION_FAILED', 'That is not a place on this planet');
+      throw refused('VALIDATION_FAILED', said('refuse.site.thatIsNotAPlace'));
     }
 
     const clash = this.list(entityId, input.kind).find((s) => s.name.toLowerCase() === name.toLowerCase());
-    if (clash) throw new GlosError('CONFLICT', `You already have a place called "${clash.name}" on that list — change that one rather than keeping two`);
+    if (clash) throw refused('CONFLICT', said('refuse.site.youAlreadyHaveAPlace', { name: clash.name }));
 
     const site: Site = {
       siteId: `site_${randomBytes(8).toString('hex')}`,
@@ -173,9 +174,9 @@ export class SiteService {
   setGln(entityId: string, siteId: string, raw: string | null, by: string, now = Date.now()): Site {
     const site = this.require(entityId, siteId);
     const gln = raw && raw.trim() ? cleanGln(raw) : undefined;
-    if (raw && raw.trim() && !gln) throw new GlosError('VALIDATION_FAILED', glnRefusal(glnProblem(raw)!), { field: 'gln' });
+    if (raw && raw.trim() && !gln) throw refused('VALIDATION_FAILED', glnRefusalSaid(glnProblem(raw)!), { field: 'gln' });
     const twin = gln ? this.list(entityId).find((s) => s.siteId !== siteId && s.gln === gln) : undefined;
-    if (twin) throw new GlosError('CONFLICT', `Your place “${twin.name}” already has GLN ${gln}: one number names one place`, { field: 'gln' });
+    if (twin) throw refused('CONFLICT', said('refuse.site.yourPlaceAlreadyHasGln', { name: twin.name, gln }), { field: 'gln' });
     if (gln) site.gln = gln;
     else delete site.gln;
     void by;
@@ -197,8 +198,8 @@ export class SiteService {
    */
   setLoading(entityId: string, siteId: string, input: { hours?: Record<string, { open: string; close: string } | null> | null; bays?: number | null }, by: string, now = Date.now()): Site {
     const site = this.require(entityId, siteId);
-    if (site.kind !== 'delivery') throw new GlosError('INVALID_STATE', 'Only a place of your own keeps loading hours — a port or a place of clearance keeps its own');
-    if (input.bays != null && !(Number.isInteger(input.bays) && input.bays >= 1 && input.bays <= 50)) throw new GlosError('VALIDATION_FAILED', 'Loading bays are a whole number from 1 to 50');
+    if (site.kind !== 'delivery') throw refused('INVALID_STATE', said('refuse.site.onlyAPlaceOfYour'));
+    if (input.bays != null && !(Number.isInteger(input.bays) && input.bays >= 1 && input.bays <= 50)) throw refused('VALIDATION_FAILED', said('refuse.site.loadingBaysAreAWhole'));
     const hours = input.hours === null ? undefined : input.hours !== undefined ? weekOf(input.hours) : site.loading?.hours;
     const bays = input.bays === null ? undefined : (input.bays ?? site.loading?.bays);
     const next: Site = { ...site };
@@ -227,7 +228,7 @@ export class SiteService {
    */
   openReceiving(entityId: string, siteId: string, by: string, now = Date.now()): Site {
     const site = this.require(entityId, siteId);
-    if (site.kind !== 'delivery') throw new GlosError('INVALID_STATE', 'Goods are received at a place of your own — not at a port or a place of clearance');
+    if (site.kind !== 'delivery') throw refused('INVALID_STATE', said('refuse.site.goodsAreReceivedAtA'));
     if (site.receiving) return site;
     return this.withCode(site, by, now);
   }
@@ -235,7 +236,7 @@ export class SiteService {
   /** A new code for a receiving point, when the old one went further than it should: the old one names nothing from now. */
   newReceivingCode(entityId: string, siteId: string, by: string, now = Date.now()): Site {
     const site = this.require(entityId, siteId);
-    if (!site.receiving) throw new GlosError('INVALID_STATE', `${site.name} does not receive goods through SeeBuyGet: open it first`);
+    if (!site.receiving) throw refused('INVALID_STATE', said('refuse.site.doesNotReceiveGoodsThrough', { name: site.name }));
     return this.withCode(site, by, now);
   }
 
@@ -271,7 +272,7 @@ export class SiteService {
   /** One site, and only to the company that saved it. Anyone else is told it does not exist. */
   require(entityId: string, siteId: string): Site {
     const site = this.sites.get(siteId);
-    if (!site || site.entityId !== entityId) throw new GlosError('NOT_FOUND', 'No such place on your list');
+    if (!site || site.entityId !== entityId) throw refused('NOT_FOUND', said('refuse.site.noSuchPlaceOnYour'));
     return site;
   }
 }

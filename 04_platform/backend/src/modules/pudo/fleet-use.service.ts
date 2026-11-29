@@ -11,6 +11,8 @@ import { FleetUseView, UseTotals, VehicleUse } from './fleet-use.types';
 import { VehicleBreakdownService } from './vehicle-breakdown.service';
 import { VehicleCareService } from './vehicle-care.service';
 import { VehicleService } from './vehicle.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** The longest stretch of days one look covers. */
 export const MAX_USE_DAYS = 31;
@@ -32,9 +34,9 @@ export class FleetUseService {
   /** From one day to another, both the fleet's own, at most a month. Refused before anything is worked out when the days are wrong. */
   view(fleetDid: string, from: string, to: string, now: number = Date.now()): FleetUseView {
     this.managers.get(fleetDid);
-    if (!isDay(from) || !isDay(to)) throw new GlosError('INVALID_INPUT', 'A day is YYYY-MM-DD');
-    if (to < from) throw new GlosError('INVALID_INPUT', 'The last day comes on or after the first', { field: 'to' });
-    if (spanOf(from, to) > MAX_USE_DAYS) throw new GlosError('INVALID_INPUT', `At most ${MAX_USE_DAYS} days at a time`, { field: 'to' });
+    if (!isDay(from) || !isDay(to)) throw refused('INVALID_INPUT', said('refuse.fleetUse.aDayIsYyyyMm'));
+    if (to < from) throw refused('INVALID_INPUT', said('refuse.fleetUse.theLastDayComesOn'), { field: 'to' });
+    if (spanOf(from, to) > MAX_USE_DAYS) throw refused('INVALID_INPUT', said('refuse.fleetUse.atMostDaysAtA', { MAX_USE_DAYS }), { field: 'to' });
     const today = this.managers.todayOf(fleetDid, now);
     const days = daysBetween(from, to < today ? to : today);
     const inDays = new Set(days);

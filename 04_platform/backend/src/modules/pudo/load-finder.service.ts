@@ -9,6 +9,8 @@ import { ShipperCodesService } from './shipper-codes.service';
 import { ParcelService } from './parcel.service';
 import type { Parcel } from './pudo.types';
 import { MdpService } from './mdp.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * A LOAD FOUND BY WHAT WAS SCANNED (round 19, the user: "A scan finds the load"; "Every scan box we have").
@@ -95,8 +97,8 @@ export class LoadFinderService {
    */
   findParcel(scanned: string | undefined, actor: IntrospectionResult | undefined): ParcelFoundView {
     const sscc = ssccFromScan(scanned);
-    if (!sscc) throw new GlosError('VALIDATION_FAILED', 'That is not a GS1 barcode: scan the barcode under SSCC on the label, or our QR', { field: 'scanned' });
-    const nobody = () => new GlosError('NOT_FOUND', NO_PARCEL_YOU_HANDLE);
+    if (!sscc) throw refused('VALIDATION_FAILED', said('refuse.loadFinder.thatIsNotAGs1'), { field: 'scanned' });
+    const nobody = () => refused('NOT_FOUND', said('refuse.loadFinder.noParcelYouHandleHasThat'));
     const parcelId = this.codes.parcelOfSscc(sscc);
     let p: Parcel | undefined;
     try {
@@ -125,8 +127,8 @@ export class LoadFinderService {
 
   find(scanned: string | undefined, actor: IntrospectionResult | undefined): LoadFoundView {
     const ref = loadRefOf(scanned);
-    if (!ref) throw new GlosError('VALIDATION_FAILED', 'That is not a load’s code: scan the barcode or the QR on its label, or type its code (FRT-…)', { field: 'scanned' });
-    const nobody = () => new GlosError('NOT_FOUND', NO_LOAD_YOU_CAN_OPEN);
+    if (!ref) throw refused('VALIDATION_FAILED', said('refuse.loadFinder.thatIsNotALoad'), { field: 'scanned' });
+    const nobody = () => refused('NOT_FOUND', said('refuse.loadFinder.noLoadYouCanOpenHas'));
     let freightId: string | undefined;
     let pkg: { no: number; of: number; sscc: string } | undefined;
     if ('sscc' in ref) {

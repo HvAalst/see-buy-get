@@ -37,6 +37,7 @@ import { exceptionsInWords } from './receiving';
 import { said, type Said } from './notice-words/say';
 import { TelemetryService } from './telemetry.service';
 import { RO_SIGNAL_LOST_MIN, type TransportTelemetrySession } from './telemetry.types';
+import { refused } from './notice-words/refuse';
 
 /**
  * Builds the consignment note for a load from what the network knows (see consignment-note.types.ts), renders it as
@@ -92,7 +93,7 @@ export class ConsignmentNoteService implements OnModuleInit {
     if (actor?.role === 'operator') return f;
     const did = actor?.did;
     if (did && this.isParty(f, did)) return f;
-    throw new GlosError('NOT_FOUND', 'Freight not found');
+    throw refused('NOT_FOUND', said('refuse.consignmentNote.freightNotFound'));
   }
 
   /**
@@ -105,7 +106,7 @@ export class ConsignmentNoteService implements OnModuleInit {
     const did = actor?.did;
     if (did && this.isParty(f, did)) return { f, copy: 'full' };
     if (did && this.isConsignee(f, did)) return { f, copy: 'consignee' };
-    throw new GlosError('NOT_FOUND', 'Freight not found');
+    throw refused('NOT_FOUND', said('refuse.consignmentNote.freightNotFound'));
   }
 
   /** The business a load was sent to at one of its receiving points (inbound, reading A) — by its own identity. */

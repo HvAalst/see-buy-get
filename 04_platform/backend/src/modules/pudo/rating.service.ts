@@ -6,6 +6,8 @@ import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { AgentService } from './agent.service';
 import { ParcelService } from './parcel.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 import { hashPhone } from '../../foundation/identity/phone';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 
@@ -97,14 +99,14 @@ export class RatingService {
   /** Rate a delivered parcel (1–5 stars). Updates the agent composite + writes it to the core. */
   rate(input: { parcelId: string; stars: number; raterMobile: string }): { rating: RatingRecord; agentComposite: number } {
     const parcel = this.parcels.get(input.parcelId);
-    if (parcel.status !== 'Delivered') throw new GlosError('INVALID_STATE', 'Only a delivered parcel can be rated');
-    if (!(input.stars >= 1 && input.stars <= 5)) throw new GlosError('INVALID_RATING', 'Stars must be 1–5');
+    if (parcel.status !== 'Delivered') throw refused('INVALID_STATE', said('refuse.rating.onlyADeliveredParcelCan'));
+    if (!(input.stars >= 1 && input.stars <= 5)) throw refused('INVALID_RATING', said('refuse.rating.starsMustBe15'));
 
     // The shop being rated. Normally the origin (which is what this has always used); when a parcel had no
     // origin shop at all — collected from a store's own dock — the only shop that served it is the one the
     // customer collected from, so the rating goes there rather than nowhere.
     const agentDid = parcel.originAgentDid ?? parcel.destAgentDid;
-    if (!agentDid) throw new GlosError('INVALID_STATE', 'This parcel passed through no shop — there is nobody to rate');
+    if (!agentDid) throw refused('INVALID_STATE', said('refuse.rating.thisParcelPassedThroughNo'));
     const raterHash = hashPhone(input.raterMobile) || 'anon'; // never store the cleartext number
     const now = new Date().toISOString();
 
@@ -183,7 +185,7 @@ export class RatingService {
    * agent rating graduates. `issues` are validated against DRIVER_ISSUES (unknown tags are dropped).
    */
   rateDriver(input: { driverDid: string; byAgentDid: string; stars: number; issues?: DriverIssue[] }): { rating: DriverRatingRecord; driverComposite: number } {
-    if (!(input.stars >= 1 && input.stars <= 5)) throw new GlosError('INVALID_RATING', 'Stars must be 1–5');
+    if (!(input.stars >= 1 && input.stars <= 5)) throw refused('INVALID_RATING', said('refuse.rating.starsMustBe15'));
     const issues = [...new Set((input.issues ?? []).filter((i) => DRIVER_ISSUES.includes(i)))];
     const now = new Date().toISOString();
 
@@ -219,7 +221,7 @@ export class RatingService {
    * CALLER proves the rater shipped the load and that it was delivered; this only keeps the arithmetic honest.
    */
   rateFreight(input: { freightId: string; driverDid: string; byDid: string; stars: number; issues?: DriverIssue[] }): { rating: DriverRatingRecord; driverComposite: number } {
-    if (!(input.stars >= 1 && input.stars <= 5)) throw new GlosError('INVALID_RATING', 'Stars must be 1–5');
+    if (!(input.stars >= 1 && input.stars <= 5)) throw refused('INVALID_RATING', said('refuse.rating.starsMustBe15'));
     const issues = [...new Set((input.issues ?? []).filter((i) => DRIVER_ISSUES.includes(i)))];
     const now = new Date().toISOString();
     const existing = [...this.driverRatings.values()].find((r) => r.freightId === input.freightId);

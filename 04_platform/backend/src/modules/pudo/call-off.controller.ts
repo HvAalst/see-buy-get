@@ -16,6 +16,8 @@ import type { PhygitalLabel } from './pudo.types';
 import { VendorService } from './vendor.service';
 import { DropOffMoveService, MoveView, MovedView } from './drop-off-move.service';
 import { MoveDropOffDto } from './pudo.dto';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * A STORE CALLS ONE OF ITS ORDERS OFF, from its own app (call-off.types.ts) — what it would do and cost, then doing it; signed
@@ -62,7 +64,7 @@ export class CallOffController {
     } catch {
       mine = false;
     }
-    if (!mine) throw new GlosError('NOT_FOUND', 'No such order');
+    if (!mine) throw refused('NOT_FOUND', said('refuse.callOffDoor.noSuchOrder'));
   }
 
   /** What calling the order off would do now: its money back in full; brought back to the shop it was handed in at, at a price; or why not. */
@@ -139,7 +141,7 @@ export class CallOffController {
   @AtTheCounter()
   handToDriver(@Param('id') id: string, @Param('parcelId') parcelId: string, @Body() dto: HandToDriverDto, @Actor() actor: IntrospectionResult): HubHandoverView[] {
     const hub = this.assertHub(id, actor);
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A hub hands over at its own counter, signed in as the hub. Staff hand nothing over in its name');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.callOffDoor.aHubHandsOverAt'));
     return this.callOffs.handToDriver(id, parcelId, dto.badge, actor?.actorName?.trim() || hub.name);
   }
 
@@ -166,23 +168,23 @@ export class CallOffController {
   /** The store itself, signed in as itself — and, calling off at a hub, spending its own money. Staff change nothing in its name. */
   private assertStoreSelf(id: string, actor: IntrospectionResult) {
     const store = this.vendors.get(id); // 404 if unknown
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A store makes its own changes, signed in as that store. Staff read a store under Stores and change nothing in its name');
-    if (!actor?.did || actor.did !== store.did) throw new GlosError('FORBIDDEN', 'This store is not yours to change');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.callOffDoor.aStoreMakesItsOwn'));
+    if (!actor?.did || actor.did !== store.did) throw refused('FORBIDDEN', said('refuse.callOffDoor.thisStoreIsNotYours'));
     return store;
   }
 
   /** …and reads its own orders. Staff read a parcel under Find a parcel. */
   private assertStoreReads(id: string, actor: IntrospectionResult): void {
     const store = this.vendors.get(id); // 404 if unknown
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A store’s own records are the store’s: its buyers, its collection codes, its messages to its systems. Staff read a store under Stores, and a parcel under Find a parcel');
-    if (!actor?.did || actor.did !== store.did) throw new GlosError('FORBIDDEN', 'This store is not yours to view');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.callOffDoor.aStoreSOwnRecords'));
+    if (!actor?.did || actor.did !== store.did) throw refused('FORBIDDEN', said('refuse.callOffDoor.thisStoreIsNotYours2'));
   }
 
   /** The hub itself, from its own sign-in; staff may read what its floor reads. */
   private assertHub(id: string, actor: IntrospectionResult) {
     const hub = this.mdps.require(id); // 404 if unknown
     if (actor?.role === 'operator') return hub;
-    if (!actor?.did || actor.did !== hub.did) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.callOffDoor.onlyTheHubCanDo'));
     return hub;
   }
 }

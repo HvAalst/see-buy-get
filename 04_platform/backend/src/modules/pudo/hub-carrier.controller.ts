@@ -8,6 +8,8 @@ import { HubCarrierMoveService } from './hub-carrier-move.service';
 import { HubCarrierService } from './hub-carrier.service';
 import { CarrierMovesView, CarrierMoveView, CarrierReturnJobDto, CarriersDoneDto, HubCarriersView, SendCarriersDto, SetHubCarriersDto } from './hub-carrier.types';
 import { MdpService } from './mdp.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * A HUB'S CARRIERS — the pallets, roll cages and crates it moves bags on between hubs (hub-carrier.types.ts). Read by the
@@ -27,7 +29,7 @@ export class HubCarrierController {
   @AtTheCounter()
   read(@Param('id') id: string, @Actor() actor: IntrospectionResult): HubCarriersView {
     const hub = this.mdps.require(id); // 404 if unknown
-    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw refused('FORBIDDEN', said('refuse.hubCarrierDoor.onlyTheHubCanDo'));
     return this.carriers.viewOf(id);
   }
 
@@ -36,8 +38,8 @@ export class HubCarrierController {
   @Put('mdps/:id/carriers')
   write(@Param('id') id: string, @Body() dto: SetHubCarriersDto, @Actor() actor: IntrospectionResult): HubCarriersView {
     const hub = this.mdps.require(id); // 404 if unknown
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A hub says what it moves bags on, signed in as the hub. Staff change nothing in its name');
-    if (!actor?.did || actor.did !== hub.did) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.hubCarrierDoor.aHubSaysWhatIt'));
+    if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubCarrierDoor.onlyTheHubCanDo'));
     return this.carriers.set(id, dto.carriers, actor?.actorName?.trim() || hub.name);
   }
 
@@ -84,9 +86,9 @@ export class HubCarrierController {
     const hub = this.mdps.require(id); // 404 if unknown
     if (actor?.role === 'operator') {
       if (staffMayRead) return hub;
-      throw new GlosError('FORBIDDEN', 'A hub moves its carriers signed in as the hub. Staff move nothing in its name');
+      throw refused('FORBIDDEN', said('refuse.hubCarrierDoor.aHubMovesItsCarriers'));
     }
-    if (!actor?.did || actor.did !== hub.did) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubCarrierDoor.onlyTheHubCanDo'));
     return hub;
   }
 }

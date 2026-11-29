@@ -44,7 +44,7 @@ import { appUrl } from '../../foundation/mail/mail.templates';
 import { WalletGateService } from './wallet-gate.service';
 import { clampMultiplier, computeFreightPrice, computeToteHaul, distanceSplit, earningsPerKm, freightMultiplier, shipperCharge, type PriceBreakdown } from './pricing';
 import { canonicalBody, bodyOf, excludedByShipper } from './freight-body';
-import { blockersFor, takeable } from './freight-board';
+import { blockerOf, blockersFor, takeable } from './freight-board';
 import { nearestPlace } from './geo-gazetteer';
 import { isPackaging, selfLoading, type Packaging } from './packaging';
 import { buildSeries, carriersOn } from './market-series';
@@ -1680,7 +1680,18 @@ export class DispatchService {
     const ratingBelowFloor = input.driverDid ? belowFloor(this.ratings.driverRating(input.driverDid)) : false;
     const overHours = input.driverDid ? this.fleet.overHours(input.driverDid, now) : false; // FP8
     // Round 39 — the take refuses a load without the declaration of whoever answers for this driver: the board says so too.
-    const declaration = input.driverDid ? this.declarations?.carryRefusal(input.driverDid, now) : undefined;
+    // 2026-11-29 — as a phrase where the refusal has one (the board says it in the driver's language), else its English as before.
+    let declaration: string | Said | undefined = input.driverDid ? this.declarations?.carryRefusal(input.driverDid, now) : undefined;
+    if (declaration && input.driverDid) {
+      try {
+        this.declarations?.assertMayCarry(input.driverDid, now);
+      } catch (e) {
+        if (e instanceof GlosError) {
+          const s = declarationRefusalSaid(e);
+          if (s && sayEnglish(s) === declaration) declaration = s;
+        }
+      }
+    }
     // A radius is the operator narrowing the market. Absent, or non-positive, means they have not narrowed it.
     const radius = input.radiusKm != null && Number.isFinite(input.radiusKm) && input.radiusKm > 0 ? input.radiusKm : undefined;
 
@@ -1727,18 +1738,19 @@ export class DispatchService {
           ratingBelowFloor,
           overHours,
           declaration,
-          cover: input.driverDid ? this.coverRefusal(input.driverDid, f, now) : undefined,
-          rail: railRefusal(f),
-          release: releaseRefusal(f),
-          secured: input.driverDid ? this.securedRefusal(input.driverDid, f, vehicle) : undefined,
+          // 2026-11-29 — each as its phrase (the English is the same), so the board says it in the driver's language.
+          cover: input.driverDid ? this.coverRefusalSaid(input.driverDid, f, now) : undefined,
+          rail: railRefusalSaid(f),
+          release: releaseRefusalSaid(f),
+          secured: input.driverDid ? this.securedRefusalSaid(input.driverDid, f, vehicle) : undefined,
           // 2026-11-03 — kept cold at a temperature the cold loads aboard cannot share: the take's own words.
-          cold: input.driverDid ? this.coldRefusal(input.driverDid, 'freight', f.freightId) : undefined,
-          animals: animalVehicleRefusal(f.liveAnimals, vehicle),
-          pallets: palletVehicleRefusal(f.airPallets, vehicle),
+          cold: input.driverDid ? this.coldRefusalSaid(input.driverDid, 'freight', f.freightId) : undefined,
+          animals: animalVehicleRefusalSaid(f.liveAnimals, vehicle),
+          pallets: palletVehicleRefusalSaid(f.airPallets, vehicle),
           // 2026-11-13 — the people or equipment an end leaves for the driver, or a long item and a short load space.
-          work: input.driverDid ? this.workRefusal(input.driverDid, f, vehicle) : undefined,
-          volume: volumeRefusal(f.volumeM3, vehicle),
-          volumeUnknown: f.volumeM3 && vehicle && vehicle.volumeM3 == null ? `The load takes ${f.volumeM3} m³, and your vehicle’s load space is not on record: check it fits. Your fleet can record it on the vehicle.` : undefined,
+          work: input.driverDid ? this.workRefusalSaid(input.driverDid, f, vehicle) : undefined,
+          volume: volumeRefusalSaid(f.volumeM3, vehicle),
+          volumeUnknown: f.volumeM3 && vehicle && vehicle.volumeM3 == null ? said('board.volumeUnknown', { volume: numberShown(String(f.volumeM3), f.volumeM3) }) : undefined,
           indicativeCharge: price ? this.shipperBill(price.total, f).gross : undefined,
           // The road, as drivers reported it.
           //
@@ -1765,11 +1777,7 @@ export class DispatchService {
             (input.driverDid
               ? [...(vehicle ? this.borderRefusals(vehicle, input.driverDid, this.wrapFreight(f)) : []), ...(this.bondRefusal(input.driverDid, this.wrapFreight(f)) ? [this.bondRefusal(input.driverDid, this.wrapFreight(f))!] : [])]
               : []
-            ).map((r) => ({
-                  kind: 'physical' as const,
-                  code: r.code,
-                  message: r.message,
-                })),
+            ).map((r) => blockerOf('physical', r.code, r.said ?? r.message)),
           ),
         },
       );

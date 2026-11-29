@@ -12,6 +12,7 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { PartnerLedgerService, type PartnerOwedLine, type PartnerPayeeKind } from './partner-ledger.service';
 import { PayoutNumberService } from './payout-number.service';
 import { money, noticeOf, said } from './notice-words/say';
+import { refused } from './notice-words/refuse';
 
 /** The hour of the day (UTC) a partner's hands are paid: 15:00 UTC is 18:00 in East Africa, the end of a working day. */
 export const PAYOUT_HOUR_UTC = 15;
@@ -143,8 +144,8 @@ export class PartnerPayoutService implements OnApplicationBootstrap, OnModuleDes
    * was topped up. The day's own run still comes; it only finds less to pay.
    */
   async payNow(partnerEntityId: string, by: string, now: number = Date.now()): Promise<PartnerPayoutsView> {
-    if (!this.hub) throw new GlosError('INVALID_STATE', 'Payment by phone is not set up on this server');
-    if (!by?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say who pays out: it is kept by name');
+    if (!this.hub) throw refused('INVALID_STATE', said('refuse.partnerPayout.paymentByPhoneIsNot'));
+    if (!by?.trim()) throw refused('FIELD_REQUIRED', said('refuse.partnerPayout.sayWhoPaysOutIt'));
     this.make(partnerEntityId, now, by.trim());
     await this.tryWaiting(now, partnerEntityId, true);
     return this.viewOf(partnerEntityId);

@@ -7,9 +7,16 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { DispatchService } from './dispatch.service';
 import type { Freight } from './dispatch.types';
 import { FlagCaseService } from './flag-case.service';
-import { HELD_BY, HELD_BY_WORDS, heldView, type HeldBy, type HeldByAuthority, type HeldSaid, type LoadDetention } from './load-detention.types';
+import { HELD_BY, heldView, type HeldBy, type HeldByAuthority, type HeldSaid, type LoadDetention } from './load-detention.types';
 import { handedAt } from './observed-at';
 import type { GeoPoint } from './pudo.types';
+import { refused } from './notice-words/refuse';
+import { said, type Said } from './notice-words/say';
+
+/** Who holds a load, as a phrase (the words HELD_BY_WORDS holds, in the notices' phrases). */
+function heldBySaid(by: HeldBy): Said {
+  return said(by === 'police' ? 'dispatch.heldBy.police' : by === 'customs' ? 'dispatch.heldBy.customs' : 'dispatch.heldBy.other');
+}
 
 /**
  * A LOAD HELD BY THE POLICE OR CUSTOMS (load-detention.types.ts): said by the driver carrying it, and let go the same way.
@@ -49,14 +56,14 @@ export class LoadDetentionService implements OnModuleInit {
    */
   sayHeld(freightId: string, driverDid: string, input: { by: HeldBy; who?: string; note?: string; location?: GeoPoint; observedAt?: string }, now: number = Date.now()): HeldSaid {
     const f = this.carried(freightId, driverDid);
-    if (!HELD_BY.includes(input.by)) throw new GlosError('INVALID_INPUT', 'Say who holds it: the police, customs, or somebody else', { field: 'by' });
+    if (!HELD_BY.includes(input.by)) throw refused('INVALID_INPUT', said('refuse.loadDetention.sayWhoHoldsItThe'), { field: 'by' });
     const open = this.open(f.freightId);
     if (open) {
       if (open.by === input.by) return { held: heldView(open), replayed: true };
-      throw new GlosError('INVALID_STATE', `It is held by ${HELD_BY_WORDS[open.by]} already: say it was let go before it is held by ${HELD_BY_WORDS[input.by]}`);
+      throw refused('INVALID_STATE', said('refuse.loadDetention.itIsHeldByAlreadySay', { open: heldBySaid(open.by), wanted: heldBySaid(input.by) }));
     }
     const location = input.location && validPoint(input.location) ? { lat: input.location.lat, lng: input.location.lng } : undefined;
-    if (input.location && !location) throw new GlosError('INVALID_INPUT', 'Where the phone was is not a place on the map', { field: 'location' });
+    if (input.location && !location) throw refused('INVALID_INPUT', said('refuse.loadDetention.whereThePhoneWasIs'), { field: 'location' });
     const last = this.of(f.freightId).at(-1);
     const step = handedAt(input.observedAt, now, [f.pickedUpAt, last?.letGo?.at]);
     const d: LoadDetention = {
@@ -84,7 +91,7 @@ export class LoadDetentionService implements OnModuleInit {
     if (!open) {
       const last = this.of(f.freightId).at(-1);
       if (last?.letGo) return { held: heldView(last), replayed: true };
-      throw new GlosError('INVALID_STATE', 'It is not held: nothing to be let go of');
+      throw refused('INVALID_STATE', said('refuse.loadDetention.itIsNotHeldNothing'));
     }
     const step = handedAt(input.observedAt, now, [open.at]);
     const done: LoadDetention = { ...open, letGo: { at: step.at, ...(step.receivedAt ? { receivedAt: step.receivedAt } : {}), ...(words(input.note) ? { note: words(input.note) } : {}) } };
@@ -98,8 +105,8 @@ export class LoadDetentionService implements OnModuleInit {
   /** The load this driver carries, on the road: anybody else's, or one not on the road, is refused. */
   private carried(freightId: string, driverDid: string): Freight {
     const f = this.dispatch.requireFreightPublic(freightId);
-    if (f.claimedBy !== driverDid) throw new GlosError('FORBIDDEN', 'This freight was claimed by another driver');
-    if (f.status !== 'in_transit') throw new GlosError('INVALID_STATE', `Freight is ${f.status}: held is said while it is on the road`);
+    if (f.claimedBy !== driverDid) throw refused('FORBIDDEN', said('refuse.loadDetention.thisFreightWasClaimedBy'));
+    if (f.status !== 'in_transit') throw refused('INVALID_STATE', said('refuse.loadDetention.freightIsHeldIsSaid', { status: f.status }));
     return f;
   }
 

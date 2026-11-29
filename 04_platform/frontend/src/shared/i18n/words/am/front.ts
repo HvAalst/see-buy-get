@@ -108,4 +108,5 @@ export const words: Record<string, string> = {
   "front.foot.data": "መረጃዎን እንዴት እንደምንይዝ",
   "front.foot.cookies": "ኩኪዎች",
   "front.foot.line": "SeeBuyGet — ጥቅሎች በሰፈር ሱቆች በኩል",
+  "front.foot.copyright": "© {year} SeeBuyGet። መብቱ በሕግ የተጠበቀ ነው።",
 };

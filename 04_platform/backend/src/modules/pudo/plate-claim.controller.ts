@@ -9,6 +9,8 @@ import { FleetManagerService } from './fleet-manager.service';
 import { PlateClaimService } from './plate-claim.service';
 import { PlateClaimAnswerDto, PlateClaimAskDto, PlateClaimDecisionDto } from './plate-claim.dto';
 import { LapsedPlateClaimView, PlateClaimParty, PlateClaimView, PlateClaimsView } from './plate-claim.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * 2026-11-21 — A PLATE CLAIMED BY WHOEVER BOUGHT THE VEHICLE, over the wire (PlateClaimService). Asked and answered by a driver or
@@ -57,7 +59,7 @@ export class PlateClaimController {
   @Roles('operator')
   @Post('vehicles/:id/plate-claim-decision')
   decide(@Param('id') id: string, @Body() dto: PlateClaimDecisionDto, @Actor() actor: IntrospectionResult): PlateClaimView {
-    if (actor?.role !== 'operator') throw new GlosError('FORBIDDEN', 'Network staff decide a plate nobody answered about');
+    if (actor?.role !== 'operator') throw refused('FORBIDDEN', said('refuse.plateClaimDoor.networkStaffDecideAPlate'));
     const c = this.claims.decide(id, { claimId: dto.claimId, release: dto.release, reason: dto.reason, by: auditActor(actor, dto.by) });
     return { claimId: c.claimId, plate: c.plate, vehicleClass: c.vehicleClass, state: c.state, askedAt: c.askedAt, ...(c.closedAt ? { closedAt: c.closedAt } : {}), ...(c.reason ? { reason: c.reason } : {}) };
   }
@@ -70,6 +72,6 @@ export class PlateClaimController {
     }
     const fleet = actor?.role === 'fleet_manager' ? actingTenant(actor) : undefined;
     if (fleet) return { kind: 'fleet', did: fleet, name: this.managers.get(fleet).companyName };
-    throw new GlosError('FORBIDDEN', 'A plate is asked about, and answered, by a driver or a fleet’s office from its own sign-in');
+    throw refused('FORBIDDEN', said('refuse.plateClaimDoor.aPlateIsAskedAbout'));
   }
 }

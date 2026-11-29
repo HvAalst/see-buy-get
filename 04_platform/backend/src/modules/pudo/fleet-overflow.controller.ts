@@ -10,6 +10,8 @@ import { FleetOverflowService } from './fleet-overflow.service';
 import { HandOnBatchResult } from './fleet-overflow.types';
 import { FleetPartnerService } from './fleet-partner.service';
 import { FleetPartnerLists, FleetPartnershipView, PartnerInviteIssued } from './fleet-partner.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * P4 — A FLEET'S PARTNERS, AND HANDING ORDERS ON TO THEM OR TO THE OPEN BOARD.
@@ -150,7 +152,7 @@ export class FleetOverflowController {
   private fleetOf(did: string, actor: IntrospectionResult): { name: string } {
     const fleet = this.managers.get(did); // 404 if unknown
     const office = actor?.role === 'fleet_manager' && actingTenant(actor) === did;
-    if (actor?.role !== 'operator' && !office) throw new GlosError('FORBIDDEN', 'This fleet is not yours');
+    if (actor?.role !== 'operator' && !office) throw refused('FORBIDDEN', said('refuse.fleetOverflowDoor.thisFleetIsNotYours'));
     return { name: fleet.companyName };
   }
 

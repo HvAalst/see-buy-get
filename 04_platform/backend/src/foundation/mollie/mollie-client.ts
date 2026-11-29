@@ -1,5 +1,7 @@
 import { GlosError } from '../http/glos-error';
 import { MOLLIE_SCOPES, type MollieConfig, type MollieOnboarding, type MollieOrganization, type MollieTokens } from './mollie.types';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { said } from '../../modules/pudo/notice-words/say';
 
 /**
  * MOLLIE'S OWN API, AS FEW CALLS AS THE WORK NEEDS (docs.mollie.com, read 19 November 2026). The Connect app's sign-in on
@@ -182,7 +184,7 @@ export class MollieClient {
     try {
       res = await this.fetchImpl(`${this.api}${path}`, { method, headers, body, signal: abort.signal });
     } catch {
-      throw new GlosError('PROVIDER_UNAVAILABLE', 'Mollie did not answer: try again in a moment');
+      throw refused('PROVIDER_UNAVAILABLE', said('refuse.mollieClient.mollieDidNotAnswerTry'));
     } finally {
       clearTimeout(timer);
     }

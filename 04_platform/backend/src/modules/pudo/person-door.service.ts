@@ -20,7 +20,7 @@ import { DispatchService } from './dispatch.service';
 import type { Freight } from './dispatch.types';
 import { haversineKm } from './geo';
 import { MdpService } from './mdp.service';
-import { money, noticeOf, said } from './notice-words/say';
+import { countryName as countryFigure, money, noticeOf, said, sayEnglish, type Said } from './notice-words/say';
 import { NotificationService } from './notification.service';
 import { ParcelService } from './parcel.service';
 import { PersonService } from './person.service';
@@ -30,6 +30,7 @@ import type { Parcel } from './pudo.types';
 import { RoutingService } from './routing.service';
 import { ToteService } from './tote.service';
 import { AddressSearchService } from './geocoder';
+import { refused } from './notice-words/refuse';
 
 /** A country's name in English, from its ISO code — the code itself where the runtime has no name for it. */
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
@@ -130,19 +131,19 @@ export class PersonDoorService implements OnModuleInit {
    */
   async request(personDid: string, parcelId: string, input: { to: { lat: number; lng: number }; label: string; maxSpend: number; phone: string }, now: number = Date.now()): Promise<DoorView> {
     const p = this.theirs(personDid, parcelId);
-    const why = this.whyNot(p, personDid);
-    if (why) throw new GlosError('INVALID_STATE', why);
+    const why = this.whyNotSaid(p, personDid);
+    if (why) throw refused('INVALID_STATE', why);
     const hub = this.mdps.require(p.atMdpId!);
-    const far = await this.whereNot(hub.mdpId, hub.name, input.to, p);
-    if (far) throw new GlosError('INVALID_INPUT', far, { field: 'location' });
+    const far = await this.whereNotSaid(hub.mdpId, hub.name, input.to, p);
+    if (far) throw refused('INVALID_INPUT', far, { field: 'location' });
     const label = String(input.label ?? '').trim();
-    if (label.length < 2) throw new GlosError('FIELD_REQUIRED', 'Say where your door is — a street, a gate, a landmark a driver can find', { field: 'label' });
+    if (label.length < 2) throw refused('FIELD_REQUIRED', said('refuse.personDoor.sayWhereYourDoorIs'), { field: 'label' });
     const most = Math.ceil(Number(input.maxSpend));
-    if (!Number.isFinite(most) || most < 1) throw new GlosError('FIELD_REQUIRED', 'Say the most you allow a driver', { field: 'maxSpend' });
+    if (!Number.isFinite(most) || most < 1) throw refused('FIELD_REQUIRED', said('refuse.personDoor.sayTheMostYouAllow'), { field: 'maxSpend' });
     const phone = String(input.phone ?? '').trim();
-    if (!isPlausiblePhone(phone)) throw new GlosError('PHONE_INVALID', 'Enter the number you pay from — the driver calls it at your door', { field: 'phone' });
+    if (!isPlausiblePhone(phone)) throw refused('PHONE_INVALID', said('refuse.personDoor.enterTheNumberYouPay'), { field: 'phone' });
     const bag = p.toteId ? this.totes.list().find((t) => t.toteId === p.toteId) : undefined;
-    if (bag?.status === 'in_transit') throw new GlosError('INVALID_STATE', 'Its bag has left the hub: it comes to the shop.');
+    if (bag?.status === 'in_transit') throw refused('INVALID_STATE', said('refuse.personDoor.itsBagHasLeftThe'));
     const { entityId, currency } = this.sellerOf(hub.mdpId);
     const until = now + DOOR_PAY_WINDOW_MIN * 60_000;
     const req: DoorRequest = {
@@ -188,13 +189,13 @@ export class PersonDoorService implements OnModuleInit {
   /** The person gives up the door: while they are still to pay, at once; with a load no driver has taken, to the shop instead. */
   cancel(personDid: string, parcelId: string, now: number = Date.now()): DoorView {
     const req = this.latestFor(personDid, parcelId);
-    if (!req) throw new GlosError('NOT_FOUND', 'Nothing is coming to your door for this parcel');
+    if (!req) throw refused('NOT_FOUND', said('refuse.personDoor.nothingIsComingToYour'));
     if (req.state === 'awaiting') {
       this.lapse(req, 'given up', now);
       return this.viewOf(req);
     }
     if (req.state === 'posted') return this.toShop(req, now);
-    throw new GlosError('INVALID_STATE', req.state === 'taken' ? `A driver has taken load ${req.loadCode}: it comes to your door.` : 'It cannot be changed now.');
+    throw refused('INVALID_STATE', req.state === 'taken' ? said('refuse.personDoor.aDriverHasTakenLoad2', { code: String(req.loadCode) }) : said('refuse.personDoor.itCannotBeChangedNow'));
   }
 
   /**
@@ -204,18 +205,18 @@ export class PersonDoorService implements OnModuleInit {
    */
   async raise(personDid: string, parcelId: string, input: { maxSpend: number }, now: number = Date.now()): Promise<DoorView> {
     const req = this.latestFor(personDid, parcelId);
-    if (!req) throw new GlosError('NOT_FOUND', 'Nothing is coming to your door for this parcel');
-    if (req.state !== 'posted' || !req.freightId) throw new GlosError('INVALID_STATE', req.state === 'taken' ? `A driver has taken load ${req.loadCode}: its price is fixed.` : 'It cannot be raised now.');
+    if (!req) throw refused('NOT_FOUND', said('refuse.personDoor.nothingIsComingToYour'));
+    if (req.state !== 'posted' || !req.freightId) throw refused('INVALID_STATE', req.state === 'taken' ? said('refuse.personDoor.aDriverHasTakenLoad', { code: String(req.loadCode) }) : said('refuse.personDoor.itCannotBeRaisedNow'));
     const load = this.dispatch.requireFreightPublic(req.freightId);
-    if (load.status !== 'available') throw new GlosError('INVALID_STATE', `A driver has taken load ${load.code}: its price is fixed.`);
-    if (req.raise?.state === 'awaiting') throw new GlosError('INVALID_STATE', 'You are paying to raise it already: approve it on your phone.');
+    if (load.status !== 'available') throw refused('INVALID_STATE', said('refuse.personDoor.aDriverHasTakenLoad', { code: load.code }));
+    if (req.raise?.state === 'awaiting') throw refused('INVALID_STATE', said('refuse.personDoor.youArePayingToRaise'));
     // One payment asked of a person at a time: the rail asks whose it is before it opens one (resolvePayer).
     if ([...this.requests.values()].some((r) => r.personDid === personDid && r.requestId !== req.requestId && (r.state === 'awaiting' || r.raise?.state === 'awaiting'))) {
-      throw new GlosError('INVALID_STATE', 'Pay for the door delivery you asked for first, or let it lapse.');
+      throw refused('INVALID_STATE', said('refuse.personDoor.payForTheDoorDelivery'));
     }
     const paid = req.paid ?? 0;
     const to = Math.ceil(Number(input?.maxSpend));
-    if (!Number.isFinite(to) || to <= paid) throw new GlosError('INVALID_INPUT', `Say more than ${this.money(paid, req.currency)}: the most can only be raised`, { field: 'maxSpend' });
+    if (!Number.isFinite(to) || to <= paid) throw refused('INVALID_INPUT', said('refuse.personDoor.sayMoreThanTheMost', { paid: money(this.money(paid, req.currency), paid, req.currency) }), { field: 'maxSpend' });
     const amount = round2(to - paid);
     const before = req.raise;
     // Kept first: the payment rail asks whose payment this is (`resolvePayer`) before it opens it.
@@ -245,7 +246,7 @@ export class PersonDoorService implements OnModuleInit {
   /** Whose payment this is about to be asked for, and in which company's money (FundingPayer.resolve). */
   resolvePayer(personDid: string): { entityId: string; currency: string; label: string } {
     const req = [...this.requests.values()].filter((r) => r.personDid === personDid && (r.state === 'awaiting' || r.raise?.state === 'awaiting')).sort((a, b) => (a.openedAt < b.openedAt ? 1 : -1))[0];
-    if (!req) throw new GlosError('INVALID_STATE', 'Nothing is waiting for this payment');
+    if (!req) throw refused('INVALID_STATE', said('refuse.personDoor.nothingIsWaitingForThis'));
     return { entityId: req.entityId, currency: req.currency, label: 'Send app: a load to a door' };
   }
 
@@ -461,7 +462,7 @@ export class PersonDoorService implements OnModuleInit {
   /** Post the load to their door, the box closed as going there, the hub told. Checks first, then writes. */
   private postLoad(req: DoorRequest, paid: number, now: number): void {
     const p = this.parcels.get(req.parcelId);
-    if (p.status !== 'At_MDP' || p.atMdpId !== req.mdpId) throw new GlosError('INVALID_STATE', `${p.parcelId} is no longer at ${req.hubName}`);
+    if (p.status !== 'At_MDP' || p.atMdpId !== req.mdpId) throw refused('INVALID_STATE', said('refuse.personDoor.isNoLongerAt', { parcelId: p.parcelId, hubName: req.hubName }));
     const end = this.routing.hubEnd(req.mdpId);
     const load = this.dispatch.registerFreight(
       {
@@ -518,9 +519,9 @@ export class PersonDoorService implements OnModuleInit {
 
   /** No driver has taken the load: the box goes to the shop instead — the parcel first, then the load — and all of it is owed back. */
   private toShop(req: DoorRequest, now: number, told = true): DoorView {
-    if (!req.freightId) throw new GlosError('INVALID_STATE', 'No load is posted for it');
+    if (!req.freightId) throw refused('INVALID_STATE', said('refuse.personDoor.noLoadIsPostedFor'));
     const load = this.dispatch.requireFreightPublic(req.freightId);
-    if (load.status !== 'available') throw new GlosError('INVALID_STATE', `A driver has taken load ${load.code}: it comes to your door.`);
+    if (load.status !== 'available') throw refused('INVALID_STATE', said('refuse.personDoor.aDriverHasTakenLoad2', { code: load.code }));
     const p = this.parcels.get(req.parcelId);
     const way = this.callOffs.wayToShopFor(p, p.destAgentDid ?? '');
     if ('why' in way) throw new GlosError('INVALID_STATE', way.why);
@@ -646,20 +647,25 @@ export class PersonDoorService implements OnModuleInit {
     try {
       p = this.parcels.get(parcelId);
     } catch {
-      throw new GlosError('NOT_FOUND', `No parcel ${parcelId} of yours`);
+      throw refused('NOT_FOUND', said('refuse.personDoor.noParcelOfYours', { parcelId }));
     }
-    if (!isFor(this.parcels.receiverOf(p), { phoneHash: person.phoneHash, personDid })) throw new GlosError('NOT_FOUND', `No parcel ${parcelId} of yours`);
+    if (!isFor(this.parcels.receiverOf(p), { phoneHash: person.phoneHash, personDid })) throw refused('NOT_FOUND', said('refuse.personDoor.noParcelOfYours', { parcelId }));
     return p;
   }
 
   /** Why their door is not on offer for these goods — or nothing. */
   private whyNot(p: Parcel, personDid: string): string | undefined {
-    if (p.vendorId || !p.returnOf) return 'Only goods coming back to you from a hub can come to your door.';
-    if (p.held) return 'It is held: operations decide what happens to it first.';
-    if (p.status !== 'At_MDP' || !p.atMdpId) return p.returnLoad ? 'It is coming to your door already.' : 'It has left the hub: it comes to the shop.';
-    if (p.payAtCollection?.paidAt) return 'It was paid for already.';
+    const why = this.whyNotSaid(p, personDid);
+    return why ? sayEnglish(why) : undefined;
+  }
+
+  private whyNotSaid(p: Parcel, personDid: string): Said | undefined {
+    if (p.vendorId || !p.returnOf) return said('refuse.personDoor.whyOnlyGoodsComingBack');
+    if (p.held) return said('refuse.personDoor.whyItIsHeld');
+    if (p.status !== 'At_MDP' || !p.atMdpId) return p.returnLoad ? said('refuse.personDoor.whyComingToYourDoor') : said('refuse.personDoor.whyLeftTheHub');
+    if (p.payAtCollection?.paidAt) return said('refuse.personDoor.whyPaidAlready');
     const open = [...this.requests.values()].find((r) => r.personDid === personDid && r.state === 'awaiting');
-    if (open) return open.parcelId === p.parcelId ? 'You are paying for its door already: approve it on your phone.' : 'Pay for the door delivery you asked for first, or let it lapse.';
+    if (open) return open.parcelId === p.parcelId ? said('refuse.personDoor.whyPayingForItsDoor') : said('refuse.personDoor.payForTheDoorDelivery');
     return undefined;
   }
 
@@ -669,19 +675,24 @@ export class PersonDoorService implements OnModuleInit {
    * set, out of reach, the sea), the older rule stands: no further than DOOR_MAX_KM from the hub.
    */
   private async whereNot(mdpId: string, hubName: string, to: { lat: number; lng: number }, p: Parcel): Promise<string | undefined> {
+    const far = await this.whereNotSaid(mdpId, hubName, to, p);
+    return far ? sayEnglish(far) : undefined;
+  }
+
+  private async whereNotSaid(mdpId: string, hubName: string, to: { lat: number; lng: number }, p: Parcel): Promise<Said | undefined> {
     const end = this.routing.hubEnd(mdpId);
-    if (!Number.isFinite(Number(to?.lat)) || !Number.isFinite(Number(to?.lng))) return 'Put your door on the map';
+    if (!Number.isFinite(Number(to?.lat)) || !Number.isFinite(Number(to?.lng))) return said('refuse.personDoor.putYourDoorOnThe');
     const country = await this.places?.countryAt({ lat: Number(to.lat), lng: Number(to.lng) });
     if (country) {
       const home = String(end.country ?? '').toUpperCase();
-      if (country !== home) return `Your door is in ${countryName(country)}, and ${hubName} is in ${countryName(home)}: a driver brings it only within ${countryName(home)}. Collect it at ${this.shopNameOf(p) ?? 'the shop'} instead.`;
+      if (country !== home) return said('refuse.personDoor.yourDoorIsInAnd', { country: countryFigure(countryName(country), country), hub: hubName, home: countryFigure(countryName(home), home), shop: this.shopWords(this.shopNameOf(p)) });
       // Where the map service says the country, the country is the limit; where it cannot say, the distance is.
-    } else if (haversineKm(end.location, { lat: Number(to.lat), lng: Number(to.lng) }) > DOOR_MAX_KM) return `A door delivery goes no further than ${DOOR_MAX_KM} km from ${hubName}: collect it at ${this.shopNameOf(p) ?? 'the shop'} instead.`;
+    } else if (haversineKm(end.location, { lat: Number(to.lat), lng: Number(to.lng) }) > DOOR_MAX_KM) return said('refuse.personDoor.aDoorDeliveryGoesNo', { km: DOOR_MAX_KM, hub: hubName, shop: this.shopWords(this.shopNameOf(p)) });
     // 2026-11-09 — a zone its company delivers no doors in (or does not serve): said by name, the shop offered instead.
     try {
       this.zones?.refuseNoDoor(end.country, { lat: Number(to.lat), lng: Number(to.lng) });
     } catch (e) {
-      return `${(e as Error).message}. Collect it at ${this.shopNameOf(p) ?? 'the shop'} instead.`;
+      return said('refuse.personDoor.collectItAtInstead', { why: (e as Error).message, shop: this.shopWords(this.shopNameOf(p)) });
     }
     return undefined;
   }

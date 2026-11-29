@@ -11,6 +11,8 @@ import { CounterLogInterceptor } from './shop-staff.controller';
 import { classifySize, measuredFactor } from './pudo.config';
 import type { ParcelSize } from './pudo.types';
 import { VendorService } from './vendor.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * INBOUND SUPPLY, READING B — A HUB AS A CROSS-DOCK (HubArrivalService). Two sides, each its own:
@@ -47,7 +49,7 @@ export class HubArrivalController {
     @Actor() actor: IntrospectionResult,
   ): HubOptions {
     this.storeReads(id, actor);
-    if (!dest?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say where the parcel goes: the shop the buyer collects at', { field: 'dest' });
+    if (!dest?.trim()) throw refused('FIELD_REQUIRED', said('refuse.hubArrivalDoor.sayWhereTheParcelGoes'), { field: 'dest' });
     const [dl, dw, dh, dkg] = [l, w, h, kg].map((v) => Number(v));
     const measured = [dl, dw, dh, dkg].every((n) => Number.isFinite(n) && n > 0) ? { l: dl, w: dw, h: dh, kg: dkg } : undefined;
     const factor = measured ? measuredFactor(measured) : undefined;
@@ -100,8 +102,8 @@ export class HubArrivalController {
   @Put('mdps/:id/bulk')
   setBulk(@Param('id') id: string, @Body() dto: SetHubBulkDto, @Actor() actor: IntrospectionResult): { bulk?: HubBulkView } {
     const hub = this.mdps.require(id);
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A hub says itself whether it takes parcels in bulk, and when, signed in as the hub. Staff change nothing in its name');
-    if (!actor?.did || actor.did !== hub.did) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.hubArrivalDoor.aHubSaysItselfWhether'));
+    if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubArrivalDoor.onlyTheHubCanDo'));
     const bulk = this.arrivals.setBulk(id, { open: dto.open, ...(dto.hours !== undefined ? { hours: dto.hours } : {}), ...(dto.doors !== undefined ? { doors: dto.doors } : {}), ...(dto.fees !== undefined ? { fees: dto.fees } : {}) }, actor?.actorName?.trim() || hub.name);
     return bulk ? { bulk } : {};
   }
@@ -156,23 +158,23 @@ export class HubArrivalController {
   /** The store itself reads its own — staff named and refused, as at every door of a store's own records. */
   private storeReads(id: string, actor: IntrospectionResult): string {
     const vendor = this.vendors.get(id); // 404 if unknown
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A store’s own records are the store’s. Staff read a store under Stores, and a parcel under Find a parcel');
-    if (!actor?.did || actor.did !== vendor.did) throw new GlosError('FORBIDDEN', 'This store is not yours to view');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.hubArrivalDoor.aStoreSOwnRecords'));
+    if (!actor?.did || actor.did !== vendor.did) throw refused('FORBIDDEN', said('refuse.hubArrivalDoor.thisStoreIsNotYours'));
     return vendor.name;
   }
 
   /** The store itself changes its own — and nobody standing in. */
   private storeActs(id: string, actor: IntrospectionResult): string {
     const vendor = this.vendors.get(id); // 404 if unknown
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A store makes its own changes, signed in as that store. Staff change nothing in its name');
-    if (!actor?.did || actor.did !== vendor.did) throw new GlosError('FORBIDDEN', 'This store is not yours to change');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.hubArrivalDoor.aStoreMakesItsOwn'));
+    if (!actor?.did || actor.did !== vendor.did) throw refused('FORBIDDEN', said('refuse.hubArrivalDoor.thisStoreIsNotYours2'));
     return vendor.name;
   }
 
   /** The hub's floor: its own sign-in (its owner or its people), or network staff standing in for it. */
   private hubActs(id: string, actor: IntrospectionResult): string {
     const hub = this.mdps.require(id); // 404 if unknown
-    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw new GlosError('FORBIDDEN', 'Only the hub can do this, from its own sign-in');
+    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw refused('FORBIDDEN', said('refuse.hubArrivalDoor.onlyTheHubCanDo'));
     return hub.name;
   }
 }

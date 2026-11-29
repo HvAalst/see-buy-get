@@ -25,6 +25,8 @@ import { BORDER_DWELL_H, HANDOVER_BUFFER_H, VEHICLE_SPEED_KMH } from './pudo.con
 import type { LaneDrive } from './lane-times';
 import type { GeoPoint } from './pudo.types';
 import { ROUTER, type Router } from './router';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
@@ -80,9 +82,9 @@ export class LoadPassageService {
     // check of the step and before it is written — so a refusal there keeps nothing, and a tap sent twice asks it nothing.
     vet?: () => PassageSeals | undefined,
   ): { passage: LoadPassage; replayed: boolean } {
-    if (f.claimedBy !== driverDid) throw new GlosError('FORBIDDEN', 'This freight was claimed by another driver');
-    if (f.status !== 'in_transit') throw new GlosError('INVALID_STATE', `Freight is ${f.status}: a border or a hub is said while it is on the road`);
-    if (!PASSAGE_KINDS.includes(input.kind)) throw new GlosError('INVALID_INPUT', 'Say what it is: at the border, cleared the border, or at a hub');
+    if (f.claimedBy !== driverDid) throw refused('FORBIDDEN', said('refuse.loadPassage.thisFreightWasClaimedBy'));
+    if (f.status !== 'in_transit') throw refused('INVALID_STATE', said('refuse.loadPassage.freightIsABorderOr', { status: f.status }));
+    if (!PASSAGE_KINDS.includes(input.kind)) throw refused('INVALID_INPUT', said('refuse.loadPassage.sayWhatItIsAt'));
     const before = this.of(f.freightId);
     const last = before[before.length - 1];
     const open = openCrossing(before);
@@ -96,26 +98,26 @@ export class LoadPassageService {
     if (sameAsLast) return { passage: last, replayed: true };
 
     const location = input.location && validPoint(input.location) ? { lat: input.location.lat, lng: input.location.lng } : undefined;
-    if (input.location && !location) throw new GlosError('INVALID_INPUT', 'Where the phone was is not a place on the map', { field: 'location' });
+    if (input.location && !location) throw refused('INVALID_INPUT', said('refuse.loadPassage.whereThePhoneWasIs'), { field: 'location' });
 
     const crossing = crossingCountries(f);
     let step: Pick<LoadPassage, 'post' | 'postKey' | 'from' | 'to' | 'hub'>;
     if (input.kind === 'at_border') {
       if (!crossing) {
         // 2026-11-22 — between EU countries there is no post to stop at (BG-2).
-        if (unionBetween(f.pickupCountry, f.destCountry)) throw new GlosError('INVALID_STATE', `This load goes from ${f.pickupCountry} to ${f.destCountry}, both in the EU: there is no border post to stop at`);
-        throw new GlosError('INVALID_STATE', 'This load stays in one country: it crosses no border');
+        if (unionBetween(f.pickupCountry, f.destCountry)) throw refused('INVALID_STATE', said('refuse.loadPassage.thisLoadGoesFromTo', { pickupCountry: f.pickupCountry, destCountry: f.destCountry }));
+        throw refused('INVALID_STATE', said('refuse.loadPassage.thisLoadStaysInOne'));
       }
-      if (open) throw new GlosError('INVALID_STATE', `It is at ${open.post} already: say it has cleared before it is at another border`);
-      if (!post) throw new GlosError('FIELD_REQUIRED', 'Say which border post it is at', { field: 'post' });
+      if (open) throw refused('INVALID_STATE', said('refuse.loadPassage.itIsAtAlreadySay', { post: open.post }));
+      if (!post) throw refused('FIELD_REQUIRED', said('refuse.loadPassage.sayWhichBorderPostIt'), { field: 'post' });
       // A post on record keeps the name it is recorded under, however the driver spelt it; any other, the driver's words.
       const named = this.postsFor(crossing.from, crossing.to).find((n) => fold(n) === fold(post)) ?? post;
       step = { post: named, postKey: fold(named), from: crossing.from, to: crossing.to };
     } else if (input.kind === 'cleared_border') {
-      if (!open) throw new GlosError('INVALID_STATE', 'It is not at a border: say it is at one first');
+      if (!open) throw refused('INVALID_STATE', said('refuse.loadPassage.itIsNotAtA'));
       step = { post: open.post, postKey: open.postKey, from: open.from, to: open.to };
     } else {
-      if (!hub) throw new GlosError('FIELD_REQUIRED', 'Name the hub it is at', { field: 'hub' });
+      if (!hub) throw refused('FIELD_REQUIRED', said('refuse.loadPassage.nameTheHubItIs'), { field: 'hub' });
       step = { hub };
     }
 

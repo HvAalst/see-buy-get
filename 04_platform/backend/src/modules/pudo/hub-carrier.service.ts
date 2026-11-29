@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import {
   HUB_CARRIER_CM,
@@ -15,6 +14,8 @@ import {
 } from './hub-carrier.types';
 import { MdpService } from './mdp.service';
 import { BAG_CAPACITY_UNITS, MEDIUM_CM3, MEDIUM_KG } from './pudo.config';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** Said on every screen that shows a hub's carriers. */
 export const HUB_CARRIERS_BASIS =
@@ -60,27 +61,27 @@ export class HubCarrierService {
    */
   set(mdpId: string, input: HubCarrierInput[], by: string, now: number = Date.now()): HubCarriersView {
     this.mdps.require(mdpId);
-    if (!Array.isArray(input)) throw new GlosError('INVALID_INPUT', 'Send the list of your carriers', { field: 'carriers' });
-    if (input.length > HUB_CARRIER_MAX_KINDS) throw new GlosError('INVALID_INPUT', `Keep at most ${HUB_CARRIER_MAX_KINDS} kinds`, { field: 'carriers' });
+    if (!Array.isArray(input)) throw refused('INVALID_INPUT', said('refuse.hubCarrier.sendTheListOfYour'), { field: 'carriers' });
+    if (input.length > HUB_CARRIER_MAX_KINDS) throw refused('INVALID_INPUT', said('refuse.hubCarrier.keepAtMostKinds', { HUB_CARRIER_MAX_KINDS }), { field: 'carriers' });
     const before = new Map(this.of(mdpId).map((c) => [c.carrierId, c]));
     const at = new Date(now).toISOString();
     const names = new Set<string>();
     const next: HubCarrier[] = input.map((item, i) => {
       const field = (f: string) => ({ field: `carriers.${i}.${f}` });
       const name = String(item.name ?? '').trim();
-      if (!name) throw new GlosError('FIELD_REQUIRED', 'Give each kind a name, as your people call it', field('name'));
-      if (names.has(name.toLowerCase())) throw new GlosError('INVALID_INPUT', `Two kinds are called “${name}”: give each its own name`, field('name'));
+      if (!name) throw refused('FIELD_REQUIRED', said('refuse.hubCarrier.giveEachKindAName'), field('name'));
+      if (names.has(name.toLowerCase())) throw refused('INVALID_INPUT', said('refuse.hubCarrier.twoKindsAreCalledGive', { name }), field('name'));
       names.add(name.toLowerCase());
-      if (!HUB_CARRIER_KINDS.includes(item.kind)) throw new GlosError('INVALID_INPUT', 'Say whether it is a pallet, a cage, a crate or something else', field('kind'));
+      if (!HUB_CARRIER_KINDS.includes(item.kind)) throw refused('INVALID_INPUT', said('refuse.hubCarrier.sayWhetherItIsA'), field('kind'));
       for (const f of ['lengthCm', 'widthCm', 'heightCm'] as const) {
         const v = item[f];
-        if (!Number.isInteger(v) || v < HUB_CARRIER_CM.min || v > HUB_CARRIER_CM.max) throw new GlosError('INVALID_INPUT', `Say ${name}’s ${f === 'lengthCm' ? 'length' : f === 'widthCm' ? 'width' : 'loaded height'} in whole centimetres, from ${HUB_CARRIER_CM.min} to ${HUB_CARRIER_CM.max}`, field(f));
+        if (!Number.isInteger(v) || v < HUB_CARRIER_CM.min || v > HUB_CARRIER_CM.max) throw refused('INVALID_INPUT', said('refuse.hubCarrier.sayWhatsInWholeCentimetres', { name, dimension: said(f === 'lengthCm' ? 'refuse.hubCarrier.dimensionLength' : f === 'widthCm' ? 'refuse.hubCarrier.dimensionWidth' : 'refuse.hubCarrier.dimensionLoadedHeight'), min: HUB_CARRIER_CM.min, max: HUB_CARRIER_CM.max }), field(f));
       }
-      if (!Number.isInteger(item.maxKg) || item.maxKg < HUB_CARRIER_KG.min || item.maxKg > HUB_CARRIER_KG.max) throw new GlosError('INVALID_INPUT', `Say what ${name} may carry in whole kilograms, from ${HUB_CARRIER_KG.min} to ${HUB_CARRIER_KG.max}`, field('maxKg'));
-      if (carrierHolds(item).holds < 1) throw new GlosError('INVALID_INPUT', `${name} would hold less than one parcel of size M: check its size and what it may carry`, field('maxKg'));
-      if (item.emptyKg != null && (!Number.isInteger(item.emptyKg) || item.emptyKg < HUB_CARRIER_EMPTY_KG.min || item.emptyKg > HUB_CARRIER_EMPTY_KG.max)) throw new GlosError('INVALID_INPUT', `Say what ${name} weighs empty in whole kilograms, from ${HUB_CARRIER_EMPTY_KG.min} to ${HUB_CARRIER_EMPTY_KG.max} — or leave it out`, field('emptyKg'));
+      if (!Number.isInteger(item.maxKg) || item.maxKg < HUB_CARRIER_KG.min || item.maxKg > HUB_CARRIER_KG.max) throw refused('INVALID_INPUT', said('refuse.hubCarrier.sayWhatMayCarryIn', { name, min: HUB_CARRIER_KG.min, max: HUB_CARRIER_KG.max }), field('maxKg'));
+      if (carrierHolds(item).holds < 1) throw refused('INVALID_INPUT', said('refuse.hubCarrier.wouldHoldLessThanOne', { name }), field('maxKg'));
+      if (item.emptyKg != null && (!Number.isInteger(item.emptyKg) || item.emptyKg < HUB_CARRIER_EMPTY_KG.min || item.emptyKg > HUB_CARRIER_EMPTY_KG.max)) throw refused('INVALID_INPUT', said('refuse.hubCarrier.sayWhatWeighsEmptyIn', { name, min: HUB_CARRIER_EMPTY_KG.min, max: HUB_CARRIER_EMPTY_KG.max }), field('emptyKg'));
       const kept = item.carrierId ? before.get(item.carrierId) : undefined;
-      if (item.carrierId && !kept) throw new GlosError('NOT_FOUND', `${name} is not on your list any more: add it as a new kind`, field('carrierId'));
+      if (item.carrierId && !kept) throw refused('NOT_FOUND', said('refuse.hubCarrier.isNotOnYourList', { name }), field('carrierId'));
       const same = kept && kept.kind === item.kind && kept.name === name && kept.lengthCm === item.lengthCm && kept.widthCm === item.widthCm && kept.heightCm === item.heightCm && kept.maxKg === item.maxKg && kept.emptyKg === (item.emptyKg ?? undefined);
       return {
         carrierId: kept?.carrierId ?? `hc_${randomBytes(6).toString('hex')}`,

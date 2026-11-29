@@ -2,7 +2,6 @@ import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
 import { actingDid } from '../../foundation/auth/acting';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
-import { GlosError } from '../../foundation/http/glos-error';
 import { maskAddress } from '../../foundation/mail/mail.service';
 import { appUrl } from '../../foundation/mail/mail.templates';
 import { PersistentMap } from '../../foundation/store/persistent-map';
@@ -13,6 +12,9 @@ import { NoteArchiveService } from './note-archive.service';
 import { boardDocId } from './note-archive.types';
 import { NoteBundleService } from './note-bundle.service';
 import { PersonService } from './person.service';
+import { refused } from './notice-words/refuse';
+import type { NoticeKey } from './notice-words/catalog';
+import { said } from './notice-words/say';
 
 /** How long a link opens its document. A month: long enough for somebody's bookkeeping, short for a forwarded email. */
 export const LINK_DAYS = 30;
@@ -130,12 +132,12 @@ export class DocumentLinkService implements OnModuleInit {
    * The address is handed back ONCE. The key is not kept, so it cannot be shown again.
    */
   make(docId: string, actor: IntrospectionResult | undefined, now: number = Date.now()): { url: string; link: DocumentLinkRow } {
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'A link is made by a party to the note, for its own copy. Staff read the note itself.');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.documentLink.aLinkIsMadeBy'));
     // Whether the caller is a party to this note is asked where the link is made (`issue`) — once, in one place.
     const forDid = actingDid(actor);
-    if (this.liveCount(docId, forDid, now) >= LINK_MAX_LIVE) throw new GlosError('INVALID_STATE', `This note already has ${LINK_MAX_LIVE} links that work. Cancel one to make another.`, { field: 'docId' });
+    if (this.liveCount(docId, forDid, now) >= LINK_MAX_LIVE) throw refused('INVALID_STATE', said('refuse.documentLink.thisNoteAlreadyHasLinks', { LINK_MAX_LIVE }), { field: 'docId' });
     const made = this.issue(docId, forDid, { now, ...(actor?.actorName ? { madeBy: actor.actorName } : {}) });
-    if (!made) throw new GlosError('NOT_FOUND', 'No such consignment note in the archive');
+    if (!made) throw refused('NOT_FOUND', said('refuse.documentLink.noSuchConsignmentNoteIn'));
     return { url: linkUrl(made.token), link: this.row(made.link, now) };
   }
 
@@ -161,7 +163,7 @@ export class DocumentLinkService implements OnModuleInit {
   fetch(token: string, now: number = Date.now()): { filename: string; bytes: Buffer } {
     const link = this.find(token);
     const state = this.stateOf(link, now);
-    if (state !== 'ready') throw new GlosError('INVALID_STATE', STOPPED[state], { field: 'token', state });
+    if (state !== 'ready') throw refused('INVALID_STATE', said(STOPPED[state]), { field: 'token', state });
     const file = this.bundles.oneAsParty(link.docId, link.forDid);
     // Counted once the file exists: an opening that failed to build is not an opening.
     this.links.set(link.tokenHash, { ...link, opened: link.opened + 1, lastOpenedAt: new Date(now).toISOString() });
@@ -187,7 +189,7 @@ export class DocumentLinkService implements OnModuleInit {
     this.archive.document(docId, actor);
     const link = [...this.links.values()].find((l) => l.linkId === linkId && l.docId === docId);
     // Somebody else's link is answered as one that does not exist: that it exists is theirs to know.
-    if (!link || (actor?.role !== 'operator' && link.forDid !== actingDid(actor))) throw new GlosError('NOT_FOUND', 'No such link on this document');
+    if (!link || (actor?.role !== 'operator' && link.forDid !== actingDid(actor))) throw refused('NOT_FOUND', said('refuse.documentLink.noSuchLinkOnThis'));
     // Who did it is kept, where the sign-in names a person: in an office of five, "cancelled" is half an answer.
     const by = actor?.role === 'operator' ? 'SeeBuyGet staff' : actor?.actorName?.slice(0, 80);
     const cancelled: DocumentLink = link.cancelledAt ? link : { ...link, cancelledAt: new Date(now).toISOString(), ...(by ? { cancelledBy: by } : {}) };
@@ -240,7 +242,7 @@ export class DocumentLinkService implements OnModuleInit {
   /** A key that is not one of ours — or is nothing like one — is not found. There is nothing to tell it apart by. */
   private find(token: string): DocumentLink {
     const link = typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(token) ? this.links.get(hashOf(token)) : undefined;
-    if (!link) throw new GlosError('NOT_FOUND', 'This is not a link we made');
+    if (!link) throw refused('NOT_FOUND', said('refuse.documentLink.thisIsNotALink'));
     return link;
   }
 
@@ -254,11 +256,11 @@ export class DocumentLinkService implements OnModuleInit {
   }
 }
 
-const STOPPED: Record<Exclude<LinkState, 'ready'>, string> = {
-  cancelled: 'This link was cancelled',
-  gone: 'The document this link opened is no longer kept',
-  expired: 'This link has stopped working: its time is up',
-  used_up: 'This link has been opened as often as one link can be',
+const STOPPED: Record<Exclude<LinkState, 'ready'>, NoticeKey> = {
+  cancelled: 'refuse.documentLink.thisLinkWasCancelled',
+  gone: 'refuse.documentLink.theDocumentThisLinkOpened',
+  expired: 'refuse.documentLink.thisLinkHasStoppedWorking',
+  used_up: 'refuse.documentLink.thisLinkHasBeenOpenedAs',
 };
 
 function hashOf(token: string): string {

@@ -265,6 +265,8 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
         </>
       ) : null}
 
+      {/* 2026-11-29 — whose the apps are, and that they may not be taken apart (the owner): at the foot of every app's Settings. */}
+      {view === 'list' ? <p class="hint">{t('account.settings.copyright', { year: new Date().getFullYear() })}</p> : null}
       {view === 'phone-done' || view === 'closed' ? null : (
         <Button variant="link" onClick={view === 'list' ? onClose : () => setView('list')}>
           {t(view === 'list' ? 'account.trouble.close' : 'common.back')}

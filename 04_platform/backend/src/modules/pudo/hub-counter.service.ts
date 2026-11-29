@@ -7,6 +7,8 @@ import { HubContactService } from './hub-contact.service';
 import { MdpService } from './mdp.service';
 import type { WeeklyHours } from './pudo.types';
 import { NETWORK_CURRENCY } from './pudo.config';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 export type HubMode = 'sort' | 'sort_and_hand_out';
 
@@ -81,7 +83,7 @@ export class HubCounterService {
   /** Sort and hand out: its counter opened — the first time with its shelf and fee, after that the same counter again. */
   handOut(mdpId: string, input: { rows?: number; cols?: number; pricePerParcel?: number }, by: string, now: number = Date.now()): HubCounterView {
     const hub = this.mdps.require(mdpId);
-    if (!this.mdps.isApproved(hub)) throw new GlosError('INVALID_STATE', 'Your hub hands out once SeeBuyGet has approved it');
+    if (!this.mdps.isApproved(hub)) throw refused('INVALID_STATE', said('refuse.hubCounter.yourHubHandsOutOnce'));
     if (hub.counter && !hub.counter.stoppedAt) return this.view(mdpId);
     if (hub.counter) {
       this.agents.reopenHubCounter(hub.counter.agentDid);
@@ -91,12 +93,12 @@ export class HubCounterService {
     }
     // Everything that can say no, before anything is made.
     const hours = this.hoursOf(mdpId);
-    if (!hours) throw new GlosError('INVALID_STATE', 'Say your hub’s opening hours first, under “Opening hours and how to reach you”: your counter opens on them');
+    if (!hours) throw refused('INVALID_STATE', said('refuse.hubCounter.sayYourHubSOpening'));
     const rows = Math.floor(Number(input.rows));
     const cols = Math.floor(Number(input.cols));
-    if (!(rows >= 1 && rows <= 50 && cols >= 1 && cols <= 50)) throw new GlosError('VALIDATION_FAILED', 'Say your counter’s shelf: rows and columns, 1 to 50 each', { field: 'rows' });
-    if (input.pricePerParcel == null || !(input.pricePerParcel >= 0)) throw new GlosError('VALIDATION_FAILED', 'Say what your counter charges for a parcel', { field: 'pricePerParcel' });
-    if (!hub.zones.length) throw new GlosError('INVALID_STATE', `${hub.name} serves no area yet`);
+    if (!(rows >= 1 && rows <= 50 && cols >= 1 && cols <= 50)) throw refused('VALIDATION_FAILED', said('refuse.hubCounter.sayYourCounterSShelf'), { field: 'rows' });
+    if (input.pricePerParcel == null || !(input.pricePerParcel >= 0)) throw refused('VALIDATION_FAILED', said('refuse.hubCounter.sayWhatYourCounterCharges'), { field: 'pricePerParcel' });
+    if (!hub.zones.length) throw refused('INVALID_STATE', said('refuse.hubCounter.servesNoAreaYet', { name: hub.name }));
     this.accounts.assertKindBeside(hub.did, 'pudo');
     const counter = this.agents.openHubCounter(
       { mdpId, name: hub.name, country: this.mdps.countryOf(hub), zone: hub.zones[0], location: hub.location, ...(hub.address ? { address: hub.address } : {}), ...(hub.vetting?.papers ? { papers: hub.vetting.papers } : {}) },

@@ -950,6 +950,7 @@ export const words: Record<string, string> = {
   "account.close.ok": "OK",
   "account.settings.sub": "PIN, herstel-e-mailadres, telefoonnummer",
   "account.settings.subPassword": "Wachtwoord, PIN, herstel-e-mailadres",
+  "account.settings.copyright": "© {year} SeeBuyGet. Alle rechten voorbehouden. De apps mogen niet worden gekopieerd, gedecompileerd of via reverse engineering worden nagemaakt, behalve voor zover de wet dat toestaat.",
   "account.settings.lede": "Hoe je inlogt, en hoe je weer binnenkomt als er iets misgaat.",
   "account.settings.pinStays": "Elke andere telefoon waarop met de oude PIN is ingelogd, wordt uitgelogd. Deze blijft ingelogd.",
   "account.settings.email": "Herstel-e-mailadres",

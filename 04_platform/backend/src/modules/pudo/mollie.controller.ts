@@ -8,7 +8,6 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Public } from '../../foundation/auth/public.decorator';
 import { Roles } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
 import { MollieConnectService } from '../../foundation/mollie/mollie-connect.service';
 import { MollieConnectionView, MollieConnectStarted, type MolliePayee } from '../../foundation/mollie/mollie.types';
@@ -18,6 +17,8 @@ import { DriverService } from './driver.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { NETWORK_JURISDICTION } from './pudo.config';
 import { PaymentHubService } from '../../foundation/payment-hub/payment-hub.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** Mollie's notice: a payment's id, form-encoded, and nothing else. */
 export class MollieWebhookDto {
@@ -65,7 +66,7 @@ export class MollieController {
 
   private paidAs(actor: IntrospectionResult | undefined): string {
     const payee = this.payeeOf(actor);
-    if ('notPayee' in payee) throw new GlosError('FORBIDDEN', payee.notPayee);
+    if ('notPayee' in payee) throw refused('FORBIDDEN', said('refuse.mollieDoor.yourFleetIsPaidFor'));
     return payee.payeeId;
   }
 
@@ -130,7 +131,7 @@ export class MollieController {
   /** Who this caller is paid as, for a load the shipper pays directly. */
   private payeeOf(actor: IntrospectionResult | undefined): MolliePayee {
     const role = actor?.role;
-    if (role === 'operator') throw new GlosError('FORBIDDEN', 'Staff do not connect a carrier’s Mollie account: the carrier does, in its own Settings');
+    if (role === 'operator') throw refused('FORBIDDEN', said('refuse.mollieDoor.staffDoNotConnectA'));
     if (role === 'driver' && actor?.did) {
       const driver = this.drivers.get(actor.did);
       const country = driver.jurisdiction ?? NETWORK_JURISDICTION;
@@ -139,10 +140,10 @@ export class MollieController {
     }
     if (role === 'fleet_manager') {
       const fleetDid = actingTenant(actor);
-      if (!fleetDid) throw new GlosError('FORBIDDEN', 'Sign in as the fleet’s office');
+      if (!fleetDid) throw refused('FORBIDDEN', said('refuse.mollieDoor.signInAsTheFleet'));
       const fleet = this.managers.get(fleetDid);
       return { payeeId: fleet.did, country: fleet.jurisdiction ?? NETWORK_JURISDICTION, by: actor?.did ?? fleet.did, back: 'fleet' };
     }
-    throw new GlosError('FORBIDDEN', 'Only a carrier connects a Mollie account');
+    throw refused('FORBIDDEN', said('refuse.mollieDoor.onlyACarrierConnectsA'));
   }
 }

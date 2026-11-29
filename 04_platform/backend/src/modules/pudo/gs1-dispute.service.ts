@@ -2,15 +2,15 @@ import { Injectable, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { cleanPrefix } from '../../foundation/gs1/gs1';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { BusinessClientService } from './business-client.service';
 import { MediaService } from './media.service';
 import { NotificationService } from './notification.service';
 import { day, noticeOf, said, type Said } from './notice-words/say';
-import { ShipperCodesService, clientCoder, clientOfCoder, vendorOfCoder, whereGs1IsSet } from './shipper-codes.service';
+import { ShipperCodesService, clientCoder, clientOfCoder, vendorOfCoder } from './shipper-codes.service';
 import { VendorService } from './vendor.service';
 import { GS1_ANSWER_DAYS, type Gs1Dispute, type Gs1DisputeRow, type Gs1DisputeSide, type Gs1DisputeView, type Gs1Party, type Gs1PartyRow } from './gs1-dispute.types';
+import { refused } from './notice-words/refuse';
 
 const DAY_MS = 86_400_000;
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -62,19 +62,19 @@ export class Gs1DisputeService {
   /** A business says a prefix another uses is its own — or, round 20, its client's — with its GS1 licence. */
   open(business: Gs1Business, input: { companyPrefix: string; extensionDigit: number; licenceRef: string; note?: string; forClientId?: string }, now: number = Date.now()): Gs1DisputeView {
     const companyPrefix = cleanPrefix(input.companyPrefix);
-    if (!companyPrefix) throw new GlosError('VALIDATION_FAILED', 'A GS1 company prefix is 6 to 12 digits, as GS1 gave it to you', { field: 'companyPrefix' });
-    if (!Number.isInteger(input.extensionDigit) || input.extensionDigit < 0 || input.extensionDigit > 9) throw new GlosError('VALIDATION_FAILED', 'An extension digit is one digit, 0 to 9', { field: 'extensionDigit' });
+    if (!companyPrefix) throw refused('VALIDATION_FAILED', said('refuse.gs1Dispute.aGs1CompanyPrefixIs'), { field: 'companyPrefix' });
+    if (!Number.isInteger(input.extensionDigit) || input.extensionDigit < 0 || input.extensionDigit > 9) throw refused('VALIDATION_FAILED', said('refuse.gs1Dispute.anExtensionDigitIsOne'), { field: 'extensionDigit' });
     // For a client: the client's own record, which this forwarder keeps (404 for another's).
     const claimantKey = input.forClientId ? clientCoder(business.entityId, this.requireClient(business.entityId, input.forClientId).clientId) : business.entityId;
     const holderIds = this.codes.holdersOf(companyPrefix, claimantKey);
-    if (!holderIds.length) throw new GlosError('INVALID_STATE', `Nobody else uses this prefix: set it in ${whereGs1IsSet(claimantKey)}.`, { field: 'companyPrefix' });
+    if (!holderIds.length) throw refused('INVALID_STATE', said('refuse.gs1Dispute.nobodyElseUsesThisPrefix', { where: vendorOfCoder(claimantKey) ? said('refuse.shipperCodes.whereStore') : said('refuse.shipperCodes.whereBusiness') }), { field: 'companyPrefix' });
     if ([...this.disputes.values()].some((d) => d.companyPrefix === companyPrefix && alive(d))) {
-      throw new GlosError('CONFLICT', 'A dispute about this prefix is already open: SeeBuyGet staff decide it first.', { field: 'companyPrefix' });
+      throw refused('CONFLICT', said('refuse.gs1Dispute.aDisputeAboutThisPrefix'), { field: 'companyPrefix' });
     }
     const disputeId = `gs1d_${randomBytes(6).toString('hex')}`;
     // The licence is adopted before anything is written: an image that is not the business's own is refused, not kept.
     if (!this.media?.adopt(input.licenceRef, business.did, { type: 'gs1-dispute', id: disputeId }, 'gs1_licence')) {
-      throw new GlosError('VALIDATION_FAILED', 'Add a photograph or a screenshot of your GS1 licence: the certificate GS1 gave you for this prefix', { field: 'licenceRef' });
+      throw refused('VALIDATION_FAILED', said('refuse.gs1Dispute.addAPhotographOrA'), { field: 'licenceRef' });
     }
     const at = iso(now);
     const note = input.note?.trim().slice(0, 500);
@@ -111,10 +111,10 @@ export class Gs1DisputeService {
     const dispute = this.disputes.get(disputeId);
     // Its own party, and every client's it answers for: the same prefix is the same licence.
     const parties = dispute?.holders.filter((h) => answeredBy(h) === business.entityId) ?? [];
-    if (!dispute || !parties.length) throw new GlosError('NOT_FOUND', 'No such dispute for this business');
-    if (!alive(dispute)) throw new GlosError('INVALID_STATE', 'This dispute is over: there is nothing more to send.');
+    if (!dispute || !parties.length) throw refused('NOT_FOUND', said('refuse.gs1Dispute.noSuchDisputeForThis'));
+    if (!alive(dispute)) throw refused('INVALID_STATE', said('refuse.gs1Dispute.thisDisputeIsOverThere'));
     if (!this.media?.adopt(input.licenceRef, business.did, { type: 'gs1-dispute', id: disputeId }, 'gs1_licence')) {
-      throw new GlosError('VALIDATION_FAILED', 'Add a photograph or a screenshot of your GS1 licence: the certificate GS1 gave you for this prefix', { field: 'licenceRef' });
+      throw refused('VALIDATION_FAILED', said('refuse.gs1Dispute.addAPhotographOrA'), { field: 'licenceRef' });
     }
     const note = input.note?.trim().slice(0, 500);
     for (const party of parties) {
@@ -129,8 +129,8 @@ export class Gs1DisputeService {
   /** The claimant takes it back while nothing is decided. Nothing changes for anybody. */
   withdraw(business: Gs1Business, disputeId: string, now: number = Date.now()): Gs1DisputeView {
     const dispute = this.disputes.get(disputeId);
-    if (!dispute || answeredBy(dispute.claimant) !== business.entityId) throw new GlosError('NOT_FOUND', 'No such dispute for this business');
-    if (!alive(dispute)) throw new GlosError('INVALID_STATE', 'This dispute is over already.');
+    if (!dispute || answeredBy(dispute.claimant) !== business.entityId) throw refused('NOT_FOUND', said('refuse.gs1Dispute.noSuchDisputeForThis'));
+    if (!alive(dispute)) throw refused('INVALID_STATE', said('refuse.gs1Dispute.thisDisputeIsOverAlready'));
     dispute.state = 'withdrawn';
     dispute.withdrawnAt = iso(now);
     delete dispute.proposal;
@@ -158,12 +158,12 @@ export class Gs1DisputeService {
   /** The first member of staff says whose it is, what was checked and why. Changes nothing yet. */
   propose(disputeId: string, staff: Gs1Staff, input: { to: Gs1DisputeSide; what: string; reason: string }, now: number = Date.now()): Gs1DisputeRow {
     const dispute = this.require(disputeId);
-    if (dispute.state !== 'open') throw new GlosError('INVALID_STATE', dispute.state === 'proposed' ? 'A proposal is already waiting for a second member of staff.' : 'This dispute is not waiting to be decided.');
-    if (!mayDecide(dispute, now)) throw new GlosError('INVALID_STATE', `The businesses using the prefix have until ${dayOf(answerBy(dispute))} to send their licence. Decide when every one has, or from then.`);
+    if (dispute.state !== 'open') throw refused('INVALID_STATE', said(dispute.state === 'proposed' ? 'refuse.gs1Dispute.aProposalIsAlreadyWaiting' : 'refuse.gs1Dispute.thisDisputeIsNotWaitingToDecide'));
+    if (!mayDecide(dispute, now)) throw refused('INVALID_STATE', said('refuse.gs1Dispute.theBusinessesUsingThePrefix', { until: day(dayOf(answerBy(dispute)), new Date(answerBy(dispute)).toISOString().slice(0, 10)) }));
     const what = input.what?.trim();
     const reason = input.reason?.trim();
-    if (!what) throw new GlosError('FIELD_REQUIRED', 'Say what you checked and how — the second member of staff approves on the strength of it', { field: 'what' });
-    if (!reason) throw new GlosError('FIELD_REQUIRED', 'Say why — both businesses read it', { field: 'reason' });
+    if (!what) throw refused('FIELD_REQUIRED', said('refuse.gs1Dispute.sayWhatYouCheckedAnd'), { field: 'what' });
+    if (!reason) throw refused('FIELD_REQUIRED', said('refuse.gs1Dispute.sayWhyBothBusinessesRead'), { field: 'reason' });
     dispute.proposal = { to: input.to, what: what.slice(0, 500), reason: reason.slice(0, 500), by: staff.name, byKey: staff.key, at: iso(now) };
     dispute.state = 'proposed';
     delete dispute.sentBack;
@@ -174,10 +174,10 @@ export class Gs1DisputeService {
   /** The second member of staff does not approve it as it stands: it goes back to be looked at again. */
   sendBack(disputeId: string, staff: Gs1Staff, why: string, now: number = Date.now()): Gs1DisputeRow {
     const dispute = this.require(disputeId);
-    if (dispute.state !== 'proposed') throw new GlosError('INVALID_STATE', 'There is no proposal here to send back.');
-    const said = why?.trim();
-    if (!said) throw new GlosError('FIELD_REQUIRED', 'Say why — the next member of staff to look at it reads this', { field: 'why' });
-    dispute.sentBack = { by: staff.name, at: iso(now), why: said.slice(0, 300) };
+    if (dispute.state !== 'proposed') throw refused('INVALID_STATE', said('refuse.gs1Dispute.thereIsNoProposalHere'));
+    const given = why?.trim();
+    if (!given) throw refused('FIELD_REQUIRED', said('refuse.gs1Dispute.sayWhyTheNextMember'), { field: 'why' });
+    dispute.sentBack = { by: staff.name, at: iso(now), why: given.slice(0, 300) };
     delete dispute.proposal;
     dispute.state = 'open';
     this.disputes.set(disputeId, dispute);
@@ -188,8 +188,8 @@ export class Gs1DisputeService {
   approve(disputeId: string, staff: Gs1Staff, now: number = Date.now()): Gs1DisputeRow {
     const dispute = this.require(disputeId);
     const proposal = dispute.proposal;
-    if (dispute.state !== 'proposed' || !proposal) throw new GlosError('INVALID_STATE', dispute.state === 'open' ? 'Nobody has said whose it is yet. One member of staff does; a second approves.' : 'This dispute is not waiting for an approval.');
-    if (proposal.byKey === staff.key) throw new GlosError('CONFLICT', 'A second member of staff has to approve — not the one who proposed it');
+    if (dispute.state !== 'proposed' || !proposal) throw refused('INVALID_STATE', said(dispute.state === 'open' ? 'refuse.gs1Dispute.nobodyHasSaidWhoseItIs' : 'refuse.gs1Dispute.thisDisputeIsNotWaitingForApproval'));
+    if (proposal.byKey === staff.key) throw refused('CONFLICT', said('refuse.gs1Dispute.aSecondMemberOfStaff'));
     const holderIds = dispute.holders.map((h) => h.entityId);
     if (proposal.to === 'claimant') this.codes.award(dispute.companyPrefix, dispute.extensionDigit, dispute.claimant.entityId, holderIds, disputeId, `SeeBuyGet staff (${proposal.by}, ${staff.name})`, now);
     else this.codes.keepWith(dispute.companyPrefix, holderIds, disputeId, now);
@@ -214,7 +214,7 @@ export class Gs1DisputeService {
 
   private require(disputeId: string): Gs1Dispute {
     const d = this.disputes.get(disputeId);
-    if (!d) throw new GlosError('NOT_FOUND', 'No such dispute');
+    if (!d) throw refused('NOT_FOUND', said('refuse.gs1Dispute.noSuchDispute'));
     return d;
   }
 
@@ -247,7 +247,7 @@ export class Gs1DisputeService {
   }
 
   private requireClient(entityId: string, clientId: string) {
-    if (!this.clients) throw new GlosError('INVALID_STATE', 'Clients are not available here');
+    if (!this.clients) throw refused('INVALID_STATE', said('refuse.gs1Dispute.clientsAreNotAvailableHere'));
     return this.clients.require(entityId, clientId);
   }
 

@@ -4,6 +4,8 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'crypto';
 import { BUS_MAX_KG } from './pudo.config';
 import { Corridor, Driver } from './pudo.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * CorridorService (P-004, ↔ M3 DME light). No dynamic matchmaking: buses run static named corridors
@@ -61,8 +63,8 @@ export class CorridorService {
   }): Corridor {
     const origin = input.originZone?.trim();
     const dest = input.destZone?.trim();
-    if (!origin || !dest) throw new GlosError('FIELD_REQUIRED', 'A line runs from one zone to another — name both ends');
-    if (origin === dest) throw new GlosError('INVALID_INPUT', 'Both ends are the same zone — a line is only ever used for a parcel crossing zones');
+    if (!origin || !dest) throw refused('FIELD_REQUIRED', said('refuse.corridor.aLineRunsFromOne'));
+    if (origin === dest) throw refused('INVALID_INPUT', said('refuse.corridor.bothEndsAreTheSame'));
     this.refuseOccupied(origin, dest);
     const now = new Date().toISOString();
     const line: Corridor = {
@@ -89,7 +91,7 @@ export class CorridorService {
   publish(corridorId: string, by?: string): Corridor {
     const corridor = this.requireCorridor(corridorId);
     if (corridor.status !== 'proposed') {
-      throw new GlosError('INVALID_STATE', corridor.status === 'active' ? `${corridor.name} is already published` : `${corridor.name} is closed — reopen it instead`);
+      throw refused('INVALID_STATE', said(corridor.status === 'active' ? 'refuse.corridor.isAlreadyPublished' : 'refuse.corridor.isClosedReopenItInstead', { name: corridor.name }));
     }
     // Asked again: the network may have drawn its own corridor on this pair since the fleet proposed.
     this.refuseOccupied(corridor.originZone, corridor.destZone, corridor.corridorId);
@@ -103,7 +105,7 @@ export class CorridorService {
   setStatus(corridorId: string, status: 'active' | 'blocked'): Corridor {
     const corridor = this.requireCorridor(corridorId);
     // Opening a proposal through the close/reopen switch would publish it without anybody deciding to.
-    if (corridor.status === 'proposed') throw new GlosError('INVALID_STATE', `${corridor.name} has not been published yet — publish it rather than opening it`);
+    if (corridor.status === 'proposed') throw refused('INVALID_STATE', said('refuse.corridor.hasNotBeenPublishedYet', { name: corridor.name }));
     corridor.status = status;
     this.corridors.set(corridorId, corridor);
     return corridor;
@@ -129,7 +131,7 @@ export class CorridorService {
 
   requireCorridor(corridorId: string): Corridor {
     const corridor = this.corridors.get(corridorId);
-    if (!corridor) throw new GlosError('NOT_FOUND', `Corridor not found: ${corridorId}`);
+    if (!corridor) throw refused('NOT_FOUND', said('refuse.corridor.corridorNotFound', { corridorId }));
     return corridor;
   }
 
@@ -139,9 +141,9 @@ export class CorridorService {
    */
   requireUsableBy(corridorId: string, managerDid: string | undefined): Corridor {
     const corridor = this.requireCorridor(corridorId);
-    if (corridor.status === 'proposed') throw new GlosError('INVALID_STATE', `${corridor.name} has not been published by the network yet — nothing can run on it`);
+    if (corridor.status === 'proposed') throw refused('INVALID_STATE', said('refuse.corridor.hasNotBeenPublishedBy', { name: corridor.name }));
     if (corridor.owner && corridor.owner.managerDid !== managerDid) {
-      throw new GlosError('FORBIDDEN', `${corridor.name} is ${corridor.owner.company}’s line — only its own drivers run on it`);
+      throw refused('FORBIDDEN', said('refuse.corridor.isSLineOnlyIts', { name: corridor.name, company: corridor.owner.company }));
     }
     return corridor;
   }
@@ -175,9 +177,9 @@ export class CorridorService {
       (c) => c.corridorId !== except && c.status !== 'blocked' && c.originZone === originZone && c.destZone === destZone,
     );
     if (clash) {
-      throw new GlosError(
+      throw refused(
         'DUPLICATE',
-        `${clash.name} already ${clash.status === 'proposed' ? 'waits to run' : 'runs'} from ${originZone} to ${destZone}, and only the first line on a pair is ever found`,
+        said(clash.status === 'proposed' ? 'refuse.corridor.alreadyWaitsToRunFromTo' : 'refuse.corridor.alreadyRunsFromTo', { name: clash.name, originZone, destZone }),
       );
     }
   }

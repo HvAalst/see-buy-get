@@ -9,6 +9,8 @@ import { FleetManagerService } from './fleet-manager.service';
 import { FleetRosterService } from './fleet-roster.service';
 import { RosterDayQueryDto, SetRosterDto } from './fleet-roster.dto';
 import { DriverRosterView, RosterView } from './fleet-roster.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * WHO DRIVES ON WHICH DAY (see RosterDay). The office reads and sets a day; a driver reads their own coming days.
@@ -43,14 +45,14 @@ export class FleetRosterController {
   driverRoster(@Param('did') did: string, @Actor() actor: IntrospectionResult): DriverRosterView {
     const driver = this.drivers.get(did); // 404 if unknown
     const office = actor?.role === 'fleet_manager' && Boolean(driver.managerDid) && actingTenant(actor) === driver.managerDid;
-    if (actor?.role !== 'operator' && actor?.did !== did && !office) throw new GlosError('FORBIDDEN', 'A driver’s days are theirs, their fleet office’s and the network’s to read');
+    if (actor?.role !== 'operator' && actor?.did !== did && !office) throw refused('FORBIDDEN', said('refuse.fleetRosterDoor.aDriverSDaysAre'));
     return this.roster.forDriver(did);
   }
 
   private assertFleet(did: string, actor: IntrospectionResult) {
     const fleet = this.managers.get(did); // 404 if unknown
     const office = actor?.role === 'fleet_manager' && actingTenant(actor) === did;
-    if (actor?.role !== 'operator' && !office) throw new GlosError('FORBIDDEN', 'This fleet is not yours');
+    if (actor?.role !== 'operator' && !office) throw refused('FORBIDDEN', said('refuse.fleetRosterDoor.thisFleetIsNotYours'));
     return fleet;
   }
 }

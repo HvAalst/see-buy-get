@@ -17,6 +17,42 @@
 import { Equipment, VehicleCapability } from './cargo.types';
 import { TruckSubtype } from './fleet.config';
 import { BlockerKind, BoardBlocker } from './dispatch.types';
+import { number as numberShown, orList, said, sayEnglish, type Said } from './notice-words/say';
+
+/**
+ * 2026-11-29 — A BLOCKER FROM ITS PHRASE: `message` is the phrase's English, word for word as the board wrote it. The phrase rides on
+ * the object but is not enumerable, so a blocker still reads, compares and serialises as { kind, code, message }; a route that
+ * answers in the driver's language asks for it (blockerSaidOf). A plain string is a blocker with no phrase (English only).
+ */
+export function blockerOf(kind: BlockerKind, code: string, v: string | Said): BoardBlocker {
+  if (typeof v === 'string') return { kind, code, message: v };
+  const out = { kind, code, message: sayEnglish(v) } as BoardBlocker;
+  Object.defineProperty(out, 'said', { value: v, enumerable: false });
+  return out;
+}
+
+/** The phrase a blocker carries, where it has one. */
+export function blockerSaidOf(b: BoardBlocker): Said | undefined {
+  return (b as BoardBlocker & { said?: Said }).said;
+}
+
+/** Route blockers (route-constraint.service.ts) whose English has no figure in it, said by their exact English. */
+const ROUTE_WORDS: Record<string, Said> = {
+  'We do not know which road this runs on, so nothing about it has been checked': said('board.routeNotChecked'),
+  'Hazardous cargo is not allowed on this road': said('board.routeHazmatProhibited'),
+  'This road is reported washed out': said('board.routeWashedOut'),
+  'This road is reported closed': said('board.routeClosed'),
+  'This road is reported closed (somebody reports it open again; still treat it as closed)': said('board.routeClosedDisputed'),
+  'The border on this road is reported closed': said('board.routeBorderClosed'),
+  'The border on this road is reported closed (somebody reports it open again; still treat it as closed)': said('board.routeBorderClosedDisputed'),
+};
+
+/** A route blocker given its phrase where its English is one we hold; otherwise as it is. */
+function routeBlockerOf(b: BoardBlocker): BoardBlocker {
+  if (blockerSaidOf(b)) return b;
+  const s = ROUTE_WORDS[b.message];
+  return s ? blockerOf(b.kind, b.code, s) : b;
+}
 
 /** What each kind means, so a screen can group and sort them without re-deciding the taxonomy. */
 export const BLOCKER_KIND_MEANING: Record<BlockerKind, string> = {
@@ -27,26 +63,27 @@ export const BLOCKER_KIND_MEANING: Record<BlockerKind, string> = {
   unknown: 'We could not check this, and are not pretending otherwise',
 };
 
-const EQUIPMENT_NAME: Record<Equipment, string> = {
-  MAN: 'hands and a helper',
-  HTR: 'a hand truck',
-  PLT: 'a pallet jack',
-  FLT: 'a forklift',
-  TLT: 'a tail-lift',
-  CRN: 'a crane or Hiab',
-  RMP: 'a loading ramp',
-  STR: 'securement straps',
-  ROL: 'a roller floor',
-};
-
 // A cargo capability is not one kind of "no". Carrying hazardous goods without a certified body is illegal;
 // carrying a perishable without a cold chain is merely ruinous. An operator deciding what to buy needs to
 // know which of those they are looking at.
-const CAPABILITY_BLOCK: Record<VehicleCapability, { kind: BlockerKind; message: string }> = {
-  hazmat: { kind: 'legal', message: 'Hazardous cargo — needs a certified hazmat body' },
-  coldChain: { kind: 'physical', message: 'Cold chain — needs a refrigerated or insulated body' },
-  carriesBulk: { kind: 'physical', message: 'Loose bulk — needs a tipping or hopper body' },
-  allowsFragile: { kind: 'physical', message: 'Fragile cargo — this vehicle class may not carry it' },
+const CAPABILITY_BLOCK: Record<VehicleCapability, { kind: BlockerKind; message: string; said: Said }> = {
+  hazmat: { kind: 'legal', message: 'Hazardous cargo — needs a certified hazmat body', said: said('board.capHazmat') },
+  coldChain: { kind: 'physical', message: 'Cold chain — needs a refrigerated or insulated body', said: said('board.capColdChain') },
+  carriesBulk: { kind: 'physical', message: 'Loose bulk — needs a tipping or hopper body', said: said('board.capCarriesBulk') },
+  allowsFragile: { kind: 'physical', message: 'Fragile cargo — this vehicle class may not carry it', said: said('board.capAllowsFragile') },
+};
+
+/** Each piece of equipment as a phrase (English: "hands and a helper", "a hand truck", …). */
+const EQUIPMENT_SAID: Record<Equipment, Said> = {
+  MAN: said('board.equipMan'),
+  HTR: said('board.equipHtr'),
+  PLT: said('board.equipPlt'),
+  FLT: said('board.equipFlt'),
+  TLT: said('board.equipTlt'),
+  CRN: said('board.equipCrn'),
+  RMP: said('board.equipRmp'),
+  STR: said('board.equipStr'),
+  ROL: said('board.equipRol'),
 };
 
 /** The load's facts, as the board needs them. */
@@ -94,26 +131,26 @@ export function blockersFor(
     /** FP8 — over the shift's hours limit: the vehicle is fine, the day is not. */
     overHours?: boolean;
     /** Round 39 — the security declaration of whoever answers for the driver is not in force: the take's own words. */
-    declaration?: string;
+    declaration?: string | Said;
     /** The sender asks for checked insurance cover and whoever answers for this driver holds none (2026-10-28): the take's words. */
-    cover?: string;
+    cover?: string | Said;
     /** The box is still on its way by rail and the railway has not said it is there (2026-10-29): the take's words. */
-    rail?: string;
+    rail?: string | Said;
     /** Secured air cargo, and nobody has seen this driver's ID yet (2026-10-29): the take's words. */
-    secured?: string;
+    secured?: string | Said;
     /** Air cargo not yet released at the airport (2026-10-29): the take's words. */
-    release?: string;
+    release?: string | Said;
     /** Live animals, and a vehicle not made for them (2026-10-30): the take's words. */
-    animals?: string;
+    animals?: string | Said;
     /** 2026-11-03 — kept cold at a temperature the cold loads already aboard cannot share one body with: the take's words. */
-    cold?: string;
+    cold?: string | Said;
     /** 2026-11-01 — built-up airline pallets, on a vehicle without a roller floor. */
-    pallets?: string;
+    pallets?: string | Said;
     /** 2026-11-13 — the people or equipment an end leaves for the driver, or a long item and a short load space: the take's words. */
-    work?: string;
+    work?: string | Said;
     /** 2026-11-01 — a load bigger than the vehicle's declared load space; and the space not on record at all. */
-    volume?: string;
-    volumeUnknown?: string;
+    volume?: string | Said;
+    volumeUnknown?: string | Said;
     indicativeCharge?: number;
     /**
      * What the crowd-sourced constraint map says about this road, computed by the caller.
@@ -136,75 +173,76 @@ export function blockersFor(
      * with nothing coupled. Sending somebody to couple a truck so they can discover they needed a
      * licence is a wasted trip, which is the opposite of what this board is for.
      */
-    out.push(...(ctx.routeBlockers ?? []).filter((b) => b.code === 'NO_TRANSIT_AUTHORITY'));
+    out.push(...(ctx.routeBlockers ?? []).filter((b) => b.code === 'NO_TRANSIT_AUTHORITY').map(routeBlockerOf));
     // Round 39 — and the security declaration: no lorry makes it signed.
-    if (ctx.declaration) out.push({ kind: 'resolvable', code: 'DECLARATION_REQUIRED', message: ctx.declaration });
+    if (ctx.declaration) out.push(blockerOf('resolvable', 'DECLARATION_REQUIRED', ctx.declaration));
     // …and cover: no lorry gives a carrier insurance it does not hold.
-    if (ctx.cover) out.push({ kind: 'resolvable', code: 'COVER_REQUIRED', message: ctx.cover });
+    if (ctx.cover) out.push(blockerOf('resolvable', 'COVER_REQUIRED', ctx.cover));
     // …and a box still on the train: no lorry brings it to the terminal sooner.
-    if (ctx.rail) out.push({ kind: 'resolvable', code: 'RAIL_NOT_ARRIVED', message: ctx.rail });
+    if (ctx.rail) out.push(blockerOf('resolvable', 'RAIL_NOT_ARRIVED', ctx.rail));
     // …and air cargo still in the shed: no lorry releases it.
-    if (ctx.release) out.push({ kind: 'resolvable', code: 'NOT_RELEASED', message: ctx.release });
+    if (ctx.release) out.push(blockerOf('resolvable', 'NOT_RELEASED', ctx.release));
     // …and secured cargo: no lorry shows whose ID was seen.
-    if (ctx.secured) out.push({ kind: 'resolvable', code: 'SECURED_CARGO', message: ctx.secured });
-    out.push({ kind: 'resolvable', code: 'NO_VEHICLE', message: 'Couple to a vehicle to see whether you can take this' });
+    if (ctx.secured) out.push(blockerOf('resolvable', 'SECURED_CARGO', ctx.secured));
+    out.push(blockerOf('resolvable', 'NO_VEHICLE', said('board.coupleToVehicle')));
     return out;
   }
 
   if (ctx.ratingBelowFloor) {
-    out.push({ kind: 'resolvable', code: 'RATING_BELOW_FLOOR', message: 'Your rating is below the network minimum — freight is paused until it recovers' });
+    out.push(blockerOf('resolvable', 'RATING_BELOW_FLOOR', said('board.ratingBelowFloor')));
   }
   // Round 39 — every take refuses it until it is signed; the board says so first, in the take's own words.
-  if (ctx.declaration) out.push({ kind: 'resolvable', code: 'DECLARATION_REQUIRED', message: ctx.declaration });
+  if (ctx.declaration) out.push(blockerOf('resolvable', 'DECLARATION_REQUIRED', ctx.declaration));
   // The cover the sender asked for: the claim refuses it in these words, so the board says them first.
-  if (ctx.cover) out.push({ kind: 'resolvable', code: 'COVER_REQUIRED', message: ctx.cover });
+  if (ctx.cover) out.push(blockerOf('resolvable', 'COVER_REQUIRED', ctx.cover));
   // A box still on its way by rail: a truck sent now waits at the terminal for it (2026-10-29).
-  if (ctx.rail) out.push({ kind: 'resolvable', code: 'RAIL_NOT_ARRIVED', message: ctx.rail });
+  if (ctx.rail) out.push(blockerOf('resolvable', 'RAIL_NOT_ARRIVED', ctx.rail));
   // Air cargo not yet released at the airport: a truck sent now waits at the shed (2026-10-29).
-  if (ctx.release) out.push({ kind: 'resolvable', code: 'NOT_RELEASED', message: ctx.release });
+  if (ctx.release) out.push(blockerOf('resolvable', 'NOT_RELEASED', ctx.release));
   // Live animals: a vehicle made for them (2026-10-30).
-  if (ctx.animals) out.push({ kind: 'physical', code: 'ANIMALS_VEHICLE', message: ctx.animals });
+  if (ctx.animals) out.push(blockerOf('physical', 'ANIMALS_VEHICLE', ctx.animals));
   // Two cold loads on one truck (2026-11-03): resolvable — once the load aboard is delivered, this one can go on.
-  if (ctx.cold) out.push({ kind: 'resolvable', code: 'COLD_RANGE_ABOARD', message: ctx.cold });
-  if (ctx.pallets) out.push({ kind: 'physical', code: 'PALLETS_VEHICLE', message: ctx.pallets });
-  if (ctx.work) out.push({ kind: 'resolvable', code: 'WORK_NOT_COVERED', message: ctx.work });
-  if (ctx.volume) out.push({ kind: 'physical', code: 'OVER_VEHICLE_VOLUME', message: ctx.volume });
-  if (ctx.volumeUnknown) out.push({ kind: 'unknown', code: 'VOLUME_UNKNOWN', message: ctx.volumeUnknown });
+  if (ctx.cold) out.push(blockerOf('resolvable', 'COLD_RANGE_ABOARD', ctx.cold));
+  if (ctx.pallets) out.push(blockerOf('physical', 'PALLETS_VEHICLE', ctx.pallets));
+  if (ctx.work) out.push(blockerOf('resolvable', 'WORK_NOT_COVERED', ctx.work));
+  if (ctx.volume) out.push(blockerOf('physical', 'OVER_VEHICLE_VOLUME', ctx.volume));
+  if (ctx.volumeUnknown) out.push(blockerOf('unknown', 'VOLUME_UNKNOWN', ctx.volumeUnknown));
   // Secured air cargo: carried only by a driver whose ID was seen (2026-10-29).
-  if (ctx.secured) out.push({ kind: 'resolvable', code: 'SECURED_CARGO', message: ctx.secured });
+  if (ctx.secured) out.push(blockerOf('resolvable', 'SECURED_CARGO', ctx.secured));
   if (ctx.overHours) {
-    out.push({ kind: 'resolvable', code: 'HOURS_EXCEEDED', message: 'Over the shift hours limit — deliver what is aboard, end the shift and rest before taking more' });
+    out.push(blockerOf('resolvable', 'HOURS_EXCEEDED', said('board.hoursExceeded')));
   }
   if (load.weightKg > vehicle.capacityKg) {
-    out.push({ kind: 'physical', code: 'OVER_VEHICLE_CAPACITY', message: `${fmt(load.weightKg)} kg — ${fmt(load.weightKg - vehicle.capacityKg)} kg over what your vehicle can carry` });
+    const over = load.weightKg - vehicle.capacityKg;
+    out.push(blockerOf('physical', 'OVER_VEHICLE_CAPACITY', said('board.overVehicleCapacity', { kg: fig(load.weightKg), over: fig(over) })));
   } else if (load.weightKg > ctx.remainingKg) {
     // A DIFFERENT problem from the one above, and a much better one to have: the vehicle is big enough, it is
     // just full right now. Saying "too heavy" would read as "buy a bigger truck" when the answer is "deliver
     // what you are holding".
-    out.push({ kind: 'resolvable', code: 'OVER_REMAINING_CAPACITY', message: `Your vehicle could carry this, but ${fmt(ctx.remainingKg)} kg of its capacity is free right now` });
+    out.push(blockerOf('resolvable', 'OVER_REMAINING_CAPACITY', said('board.overRemainingCapacity', { free: fig(ctx.remainingKg) })));
   }
-  if (load.bulk && !vehicle.carriesBulk) out.push({ kind: CAPABILITY_BLOCK.carriesBulk.kind, code: 'NO_BULK_BODY', message: CAPABILITY_BLOCK.carriesBulk.message });
-  if (load.fragile && !vehicle.allowsFragile) out.push({ kind: CAPABILITY_BLOCK.allowsFragile.kind, code: 'NO_FRAGILE', message: CAPABILITY_BLOCK.allowsFragile.message });
+  if (load.bulk && !vehicle.carriesBulk) out.push(blockerOf(CAPABILITY_BLOCK.carriesBulk.kind, 'NO_BULK_BODY', CAPABILITY_BLOCK.carriesBulk.said));
+  if (load.fragile && !vehicle.allowsFragile) out.push(blockerOf(CAPABILITY_BLOCK.allowsFragile.kind, 'NO_FRAGILE', CAPABILITY_BLOCK.allowsFragile.said));
   for (const cap of load.requiredCapabilities ?? []) {
     if (!vehicle[cap]) {
       const spec = CAPABILITY_BLOCK[cap];
-      out.push({ kind: spec.kind, code: `MISSING_CAPABILITY_${cap}`, message: spec.message });
+      out.push(blockerOf(spec.kind, `MISSING_CAPABILITY_${cap}`, spec.said));
     }
   }
   // THE investment signal, and the reason the board shows loads at all. requiredEquipment is ANY-OF, so name
   // every piece that would unlock the load and let the operator pick the cheapest.
   const need = load.requiredEquipment ?? [];
   if (need.length > 0 && !need.some((eq) => (vehicle.equipment ?? []).includes(eq))) {
-    const names = need.map((eq) => EQUIPMENT_NAME[eq] ?? eq);
-    out.push({ kind: 'resolvable', code: 'MISSING_EQUIPMENT', message: `Needs ${names.join(' or ')} to load and unload — you carry none of them` });
+    const names = need.map((eq) => EQUIPMENT_SAID[eq] ?? eq);
+    out.push(blockerOf('resolvable', 'MISSING_EQUIPMENT', said('board.missingEquipment', { names: orList(names, ' or ') })));
   }
   // A PREFERENCE, and typed as one. The shipper can be argued with; an axle limit cannot, and a board that
   // shows both the same way teaches an operator to ignore both.
   if (vehicle.truckSubtype && load.excludedBodies?.includes(vehicle.truckSubtype)) {
-    out.push({ kind: 'preference', code: 'BODY_EXCLUDED', message: 'The shipper has ruled out your body type for this load' });
+    out.push(blockerOf('preference', 'BODY_EXCLUDED', said('board.bodyExcluded')));
   }
   if (load.maxSpend != null && ctx.indicativeCharge != null && ctx.indicativeCharge > load.maxSpend) {
-    out.push({ kind: 'preference', code: 'OVER_BUDGET', message: `Your price comes to more than the shipper's budget of ${fmt(load.maxSpend)} — they may still raise it` });
+    out.push(blockerOf('preference', 'OVER_BUDGET', said('board.overBudget', { budget: fig(load.maxSpend) })));
   }
   // What the road itself says, from the drivers who reported it — and the caveat that never lifts.
   //
@@ -213,9 +251,9 @@ export function blockersFor(
   // not silence the caveat — that would let one reported weighbridge on a 400 km corridor read as a
   // clearance for the whole road, which is the exact silent pass this feature exists to refuse. A
   // crowd-sourced map can raise a warning; it can never certify a route, however many reports it holds.
-  out.push(...(ctx.routeBlockers ?? []));
+  out.push(...(ctx.routeBlockers ?? []).map(routeBlockerOf));
   if (load.derivedBody && ROUTE_SENSITIVE.includes(load.derivedBody)) {
-    out.push({ kind: 'unknown', code: 'ROUTE_NOT_SURVEYED', message: 'Bridge heights and axle limits here come only from drivers who reported them — nobody surveys these roads, so check it yourself' });
+    out.push(blockerOf('unknown', 'ROUTE_NOT_SURVEYED', said('board.routeNotSurveyed')));
   }
   return out;
 }
@@ -228,4 +266,9 @@ export function takeable(blockers: BoardBlocker[]): boolean {
 
 function fmt(n: number): string {
   return Number.isFinite(n) ? String(Math.round(n * 10) / 10) : '0';
+}
+
+/** A figure as `fmt` writes it in English, and its rounded value for the other languages to group their way. */
+function fig(n: number) {
+  return numberShown(fmt(n), Number.isFinite(n) ? Math.round(n * 10) / 10 : 0);
 }

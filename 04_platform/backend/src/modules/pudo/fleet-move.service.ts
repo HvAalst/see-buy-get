@@ -10,13 +10,13 @@ import { FleetManagerService } from './fleet-manager.service';
 import { FleetService } from './fleet.service';
 import { ParcelService } from './parcel.service';
 import { PersonService } from './person.service';
-import { VehicleService } from './vehicle.service';
+import { VehicleService, vehicleClassSaid } from './vehicle.service';
 import { betweenFleets } from './driver.service';
 import { takeOffVehicle } from './vehicle-take-off';
 import { TRUCK_SUBTYPE_CATALOG, type TruckSubtype, type VehicleClass, type VehicleEnergy } from './fleet.config';
 import type { CourierAsk, FleetDriver, FleetRemovalReason, Vehicle } from './fleet.types';
 import { refused } from './notice-words/refuse';
-import { said, sayEnglish, type Said } from './notice-words/say';
+import { listOf, said, sayEnglish, type Said } from './notice-words/say';
 
 /** What riding for themselves would take, said to the driver before anything is asked of them. */
 export interface RideAloneTerms {
@@ -91,9 +91,14 @@ export class FleetMoveService {
 
   /** What a driver has to finish before they may move to another fleet — as sentences they can act on. Empty: free to go. */
   blockersFor(driverDid: string, now: number = Date.now()): string[] {
-    const out: string[] = [];
-    if (this.fleet.activeForDriver(driverDid)) out.push('you are on a shift — end it first');
-    out.push(...this.inHand(driverDid, now));
+    return this.blockersSaidFor(driverDid, now).map(sayEnglish);
+  }
+
+  /** The same, as phrases: each said in the reader's language, its English the sentence above. */
+  private blockersSaidFor(driverDid: string, now: number): Said[] {
+    const out: Said[] = [];
+    if (this.fleet.activeForDriver(driverDid)) out.push(said('refuse.fleetMove.blocker.onShift'));
+    out.push(...this.inHandSaid(driverDid, now));
     return out;
   }
 
@@ -105,8 +110,9 @@ export class FleetMoveService {
     const target = this.managers.requireActive(fleetDid);
     const before = this.drivers.get(driverDid);
     if (before.managerDid === fleetDid) throw refused('INVALID_STATE', said('refuse.fleetMove.youAlreadyDriveFor', { companyName: target.companyName }));
-    const blockers = this.blockersFor(driverDid, now);
-    if (blockers.length) throw refused('INVALID_STATE', said('refuse.fleetMove.finishThisFirst', { blockers: blockers.join('; ') }), { blockers });
+    const blockersSaid = this.blockersSaidFor(driverDid, now);
+    const blockers = blockersSaid.map(sayEnglish);
+    if (blockers.length) throw refused('INVALID_STATE', said('refuse.fleetMove.finishThisFirst', { blockers: listOf(blockersSaid, '; ') }), { blockers });
 
     const from = before.managerDid;
     const driver = this.drivers.setFleet(driverDid, fleetDid);
@@ -139,8 +145,9 @@ export class FleetMoveService {
     const note = input.note?.trim();
     if (input.reason === 'other' && !note) throw refused('REASON_REQUIRED', said('refuse.fleetMove.sayWhyInYourOwn'), { field: 'note' });
 
-    const blockers = this.inHand(driverDid, now, driver.displayName);
-    if (blockers.length) throw refused('INVALID_STATE', said('refuse.fleetMove.notYet', { blockers: blockers.join('; ') }), { blockers });
+    const blockersSaid = this.inHandSaid(driverDid, now, driver.displayName);
+    const blockers = blockersSaid.map(sayEnglish);
+    if (blockers.length) throw refused('INVALID_STATE', said('refuse.fleetMove.notYet', { blockers: listOf(blockersSaid, '; ') }), { blockers });
 
     if (this.fleet.activeForDriver(driverDid)) this.fleet.uncouple(driverDid);
     const at = new Date(now).toISOString();
@@ -177,13 +184,14 @@ export class FleetMoveService {
     if (!fleetDid) throw refused('INVALID_STATE', said('refuse.fleetMove.youAreNotInA'));
     const company = this.managers.get(fleetDid).companyName;
 
-    const blockers: string[] = [];
-    if (this.fleet.activeForDriver(driverDid)) blockers.push('you are on a shift — end it first');
-    blockers.push(...this.cargoInHand(driverDid));
+    const blockersSaid: Said[] = [];
+    if (this.fleet.activeForDriver(driverDid)) blockersSaid.push(said('refuse.fleetMove.blocker.onShift'));
+    blockersSaid.push(...this.cargoInHandSaid(driverDid));
     const underway = this.departures.forDriver(driverDid).filter((d) => d.status === 'departed' && d.bookings.some((b) => b.status === 'booked'));
-    if (underway.length === 1) blockers.push(`the ${underway[0].lineName} run has left with goods aboard — finish it first`);
-    else if (underway.length > 1) blockers.push(`${underway.length} of your runs have left with goods aboard — finish them first`);
-    if (blockers.length) throw refused('INVALID_STATE', said('refuse.fleetMove.finishThisFirst', { blockers: blockers.join('; ') }), { blockers });
+    if (underway.length === 1) blockersSaid.push(said('refuse.fleetMove.blocker.underwayOne', { line: underway[0].lineName }));
+    else if (underway.length > 1) blockersSaid.push(said('refuse.fleetMove.blocker.underwayMany', { n: underway.length }));
+    const blockers = blockersSaid.map(sayEnglish);
+    if (blockers.length) throw refused('INVALID_STATE', said('refuse.fleetMove.finishThisFirst', { blockers: listOf(blockersSaid, '; ') }), { blockers });
 
     const runs = this.departures.takeOffRuns(driverDid).map((d) => d.lineName);
     const at = new Date(now).toISOString();
@@ -259,7 +267,7 @@ export class FleetMoveService {
     const where = this.drivers.courierCountries().find((c) => c.jurisdiction === country);
     if (!where) throw refused('FORBIDDEN', said('refuse.fleetMove.theNetworkDoesNotOperate', { country }));
     if (!driver.licence.classes.includes(input.vehicleClass)) {
-      throw refused('CANNOT_COUPLE', said('refuse.fleetMove.youAreNotLicenceCleared', { vehicleClass: input.vehicleClass }));
+      throw refused('CANNOT_COUPLE', said('refuse.fleetMove.youAreNotLicenceCleared', { vehicleClass: vehicleClassSaid(input.vehicleClass) }));
     }
     if (input.vehicleClass === 'truck' && !TRUCK_SUBTYPE_CATALOG[input.truckSubtype as TruckSubtype]) {
       throw refused('FIELD_REQUIRED', said('refuse.fleetMove.sayWhatBodyYourTruck'));
@@ -344,7 +352,7 @@ export class FleetMoveService {
     if (betweenFleets(driver)) throw refused('INVALID_STATE', said('refuse.fleetMove.youDoNotRideFor'));
     if (driver.status === 'SUSPENDED') throw refused('INVALID_STATE', said('refuse.fleetMove.yourDriverAccountIsSuspended'));
     if (!driver.licence.classes.includes(input.vehicleClass)) {
-      throw refused('CANNOT_COUPLE', said('refuse.fleetMove.youAreNotLicenceCleared', { vehicleClass: String(input.vehicleClass).replace(/_/g, ' ') }), { field: 'vehicleClass' });
+      throw refused('CANNOT_COUPLE', said('refuse.fleetMove.youAreNotLicenceCleared', { vehicleClass: vehicleClassSaid(String(input.vehicleClass).replace(/_/g, ' ')) }), { field: 'vehicleClass' });
     }
     if (input.vehicleClass === 'truck' && !TRUCK_SUBTYPE_CATALOG[input.truckSubtype as TruckSubtype]) {
       throw refused('FIELD_REQUIRED', said('refuse.fleetMove.sayWhatBodyYourTruck'), { field: 'truckSubtype' });
@@ -391,11 +399,11 @@ export class FleetMoveService {
    * Loads in the driver's hands and runs of their fleet's still to go — said to the driver, or, given `about` (their
    * name), to the office that wants them gone.
    */
-  private inHand(driverDid: string, now: number, about?: string): string[] {
-    const out: string[] = this.cargoInHand(driverDid, about);
+  private inHandSaid(driverDid: string, now: number, about?: string): Said[] {
+    const out: Said[] = this.cargoInHandSaid(driverDid, about);
     const runs = this.departures.unfinishedFor(driverDid, now);
-    if (runs.length === 1) out.push(about ? `${about} is on the ${runs[0].lineName} run — put somebody else on it first` : `you are on the ${runs[0].lineName} run — your fleet office has to take you off it`);
-    else if (runs.length > 1) out.push(about ? `${about} is on ${runs.length} of your runs — put somebody else on them first` : `you are on ${runs.length} of your fleet's runs — your fleet office has to take you off them`);
+    if (runs.length === 1) out.push(about ? said('refuse.fleetMove.blocker.runOneAbout', { name: about, line: runs[0].lineName }) : said('refuse.fleetMove.blocker.runOneYou', { line: runs[0].lineName }));
+    else if (runs.length > 1) out.push(about ? said('refuse.fleetMove.blocker.runManyAbout', { name: about, n: runs.length }) : said('refuse.fleetMove.blocker.runManyYou', { n: runs.length }));
     return out;
   }
 
@@ -404,14 +412,14 @@ export class FleetMoveService {
    * last were counted by nobody — a driver holding parcels a shop had scanned to their badge was "carrying nothing",
    * and could be taken off a fleet, or move to another, with them in the van.
    */
-  private cargoInHand(driverDid: string, about?: string): string[] {
-    const out: string[] = [];
+  private cargoInHandSaid(driverDid: string, about?: string): Said[] {
+    const out: Said[] = [];
     const cargo = this.dispatch.activeCargo(new Set([driverDid])).items;
-    if (cargo.length === 1) out.push(about ? `${about} is carrying ${cargo[0].ref} — it has to be delivered or handed back` : `you are carrying ${cargo[0].ref} — deliver it or hand it back`);
-    else if (cargo.length > 1) out.push(about ? `${about} is carrying ${cargo.length} loads — they have to be delivered or handed back` : `you are carrying ${cargo.length} loads — deliver them or hand them back`);
+    if (cargo.length === 1) out.push(about ? said('refuse.fleetMove.blocker.cargoOneAbout', { name: about, ref: cargo[0].ref }) : said('refuse.fleetMove.blocker.cargoOneYou', { ref: cargo[0].ref }));
+    else if (cargo.length > 1) out.push(about ? said('refuse.fleetMove.blocker.cargoManyAbout', { name: about, n: cargo.length }) : said('refuse.fleetMove.blocker.cargoManyYou', { n: cargo.length }));
     const loose = this.parcels.onBusWith(this.drivers.get(driverDid).badgeId).length;
-    if (loose === 1) out.push(about ? `${about} is carrying a parcel a shop handed over — it has to be delivered first` : 'you are carrying a parcel a shop handed you — deliver it first');
-    else if (loose > 1) out.push(about ? `${about} is carrying ${loose} parcels shops handed over — they have to be delivered first` : `you are carrying ${loose} parcels shops handed you — deliver them first`);
+    if (loose === 1) out.push(about ? said('refuse.fleetMove.blocker.looseOneAbout', { name: about }) : said('refuse.fleetMove.blocker.looseOneYou'));
+    else if (loose > 1) out.push(about ? said('refuse.fleetMove.blocker.looseManyAbout', { name: about, n: loose }) : said('refuse.fleetMove.blocker.looseManyYou', { n: loose }));
     return out;
   }
 }

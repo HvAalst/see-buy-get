@@ -9,6 +9,8 @@ import { WalletGateService } from './wallet-gate.service';
 import { EXTENSION_H, FREE_EXTENSIONS, UNCOLLECTED_H } from './pudo.config';
 import { Parcel, ReceiverIntent, isCollectable } from './pudo.types';
 import { BusinessDoorService } from './business-door.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** One line an operator can act on, for a parcel whose owner has given up their claim. */
 export interface DisposalRow {
@@ -114,7 +116,7 @@ export class UnclaimedService {
   respond(parcelId: string, choice: ReceiverIntent, note?: string, now: number = Date.now()): { parcel: Parcel; outcome: string } {
     const parcel = this.parcels.get(parcelId);
     if (!isCollectable(parcel.status)) {
-      throw new GlosError('INVALID_STATE', 'That parcel is no longer waiting — it has already been collected or closed');
+      throw refused('INVALID_STATE', said('refuse.unclaimed.thatParcelIsNoLonger'));
     }
     parcel.receiverResponse = { choice, at: new Date(now).toISOString(), note: note?.trim() || undefined };
 
@@ -149,7 +151,7 @@ export class UnclaimedService {
    */
   extend(parcelId: string, now: number = Date.now()): Parcel {
     const parcel = this.parcels.get(parcelId);
-    if (!isCollectable(parcel.status)) throw new GlosError('INVALID_STATE', 'That parcel is no longer waiting');
+    if (!isCollectable(parcel.status)) throw refused('INVALID_STATE', said('refuse.unclaimed.thatParcelIsNoLonger2'));
     const free = (parcel.extensionsUsed ?? 0) < FREE_EXTENSIONS;
     // Anything already owed is settled to the shop as the window closes, so a second window starts its
     // meter at zero instead of quietly compounding what the first one ran up.
@@ -175,9 +177,9 @@ export class UnclaimedService {
    */
   nominate(parcelId: string, name: string, phoneHash?: string, now: number = Date.now()): { name: string; code: string } {
     const parcel = this.parcels.get(parcelId);
-    if (!isCollectable(parcel.status)) throw new GlosError('INVALID_STATE', 'That parcel is no longer waiting');
+    if (!isCollectable(parcel.status)) throw refused('INVALID_STATE', said('refuse.unclaimed.thatParcelIsNoLonger2'));
     const clean = (name ?? '').trim();
-    if (!clean) throw new GlosError('VALIDATION_FAILED', 'Name the person who will collect it');
+    if (!clean) throw refused('VALIDATION_FAILED', said('refuse.unclaimed.nameThePersonWhoWill'));
     parcel.collectProxy = { name: clean, phoneHash, code: `COL-${randomBytes(4).toString('hex').toUpperCase()}`, nominatedAt: new Date(now).toISOString() };
     // The NAME goes in the trail; the code does not. A shop reading its own parcel's history must be
     // able to see who is expected, and must not be able to see what will let them through the door.
@@ -208,7 +210,7 @@ export class UnclaimedService {
    */
   relinquish(parcelId: string, now: number = Date.now()): Parcel {
     const parcel = this.parcels.get(parcelId);
-    if (!isCollectable(parcel.status)) throw new GlosError('INVALID_STATE', 'That parcel is no longer waiting');
+    if (!isCollectable(parcel.status)) throw refused('INVALID_STATE', said('refuse.unclaimed.thatParcelIsNoLonger2'));
     // Giving up early still ends the free window: the shop is holding a slot for goods nobody wants.
     if (parcel.status === 'Ready_For_Pickup') this.parcels.markUnclaimed(parcelId, now);
     parcel.relinquishedAt = new Date(now).toISOString();
@@ -261,10 +263,10 @@ export class UnclaimedService {
   writeOff(parcelId: string, by: string, reason?: string, now: number = Date.now()): { parcelId: string; paidToShop: number; currency: string } {
     const parcel = this.parcels.get(parcelId);
     if (!parcel.relinquishedAt) {
-      throw new GlosError('INVALID_STATE', 'Only a parcel whose owner has given up their claim can be closed this way');
+      throw refused('INVALID_STATE', said('refuse.unclaimed.onlyAParcelWhoseOwner'));
     }
     if (this.hasOpenOffer(parcelId)) {
-      throw new GlosError('INVALID_STATE', 'The sender still has an open offer to bring this home');
+      throw refused('INVALID_STATE', said('refuse.unclaimed.theSenderStillHasAn'));
     }
     const paidToShop = this.settleToShop(parcel, now);
     // cancel() releases the shelf slot and writes the terminal scan — the shop gets its slot back here

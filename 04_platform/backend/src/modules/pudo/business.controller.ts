@@ -14,6 +14,8 @@ import { AgreementService } from '../../foundation/documents/agreement.service';
 import { AnyMember, BusinessMemberGuard } from './business-member.guard';
 import { ApproveBusinessDto, ArchiveClientDto, BusinessClientDto, BusinessGs1Dto, UpdateBusinessClientDto, CreateBusinessDto, InviteMemberDto, MemberRoleDto, RefuseBusinessDto, UpdateBusinessDto } from './business.dto';
 import { BusinessMemberView, BusinessMembershipList, BusinessMembershipView, BusinessSession, BusinessStaffList, BusinessStaffRow, BusinessView } from './business.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * B1 — A CUSTOMER'S BUSINESS: setting one up, the people in it, and SeeBuyGet checking who it is.
@@ -213,11 +215,11 @@ export class BusinessController {
   }
 
   private clientGs1(clientId: string, actor: IntrospectionResult, input: { companyPrefix: string; extensionDigit: number } | null): BusinessClient {
-    if (actor?.role === 'operator') throw new GlosError('FORBIDDEN', 'Staff read a client’s GS1 prefix and change none of it: the business that keeps the client sets it');
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.businessDoor2.staffReadAClientS'));
     const acting = this.businesses.requireMember(actor);
     this.businesses.requireOwner(acting);
     const c = this.clients.require(acting.entity.entityId, clientId);
-    if (!this.codes) throw new GlosError('INVALID_STATE', 'GS1 codes are not available here');
+    if (!this.codes) throw refused('INVALID_STATE', said('refuse.businessDoor2.gs1CodesAreNotAvailable'));
     this.codes.set(clientCoder(c.entityId, c.clientId), input, acting.member.name);
     return this.withGs1(c);
   }
@@ -258,7 +260,7 @@ export class BusinessController {
 /** The person behind a sign-in. A consumer token's DID is the person. */
 function personOf(actor: IntrospectionResult): string {
   const did = actor?.personDid ?? actor?.did;
-  if (!did) throw new GlosError('FORBIDDEN', 'Sign in first');
+  if (!did) throw refused('FORBIDDEN', said('refuse.businessDoor2.signInFirst'));
   return did;
 }
 

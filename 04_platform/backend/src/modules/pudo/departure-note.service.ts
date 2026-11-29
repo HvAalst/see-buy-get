@@ -12,6 +12,8 @@ import type { ConsignmentNote, NoteParty } from './consignment-note.types';
 import type { Departure, DepartureBooking } from './departure.types';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { actingDid } from '../../foundation/auth/acting';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** The same wording the board's note dates its boxes in. */
 function when(iso: string): string {
@@ -71,13 +73,13 @@ export class DepartureNoteService {
   requireReader(departureId: string, bookingId: string, actor: IntrospectionResult | undefined): { departure: Departure; booking: DepartureBooking } {
     const departure = this.departures.require(departureId);
     const booking = departure.bookings.find((b) => b.bookingId === bookingId);
-    if (!booking) throw new GlosError('NOT_FOUND', 'No such booking');
+    if (!booking) throw refused('NOT_FOUND', said('refuse.departureNote.noSuchBooking'));
     if (actor?.role === 'operator') return { departure, booking };
     // actingDid throws its own generic refusal on a request with no actor at all. A note has a better
     // sentence for that case than "no actor identity", so the absence is answered here.
     const who = actor ? actingDid(actor) : undefined;
     const party = who && (who === booking.shipperDid || who === departure.managerDid || who === departure.driverDid);
-    if (!party) throw new GlosError('FORBIDDEN', 'A consignment note names both sides of a carriage — only the parties to it may read it');
+    if (!party) throw refused('FORBIDDEN', said('refuse.departureNote.aConsignmentNoteNamesBoth'));
     return { departure, booking };
   }
 

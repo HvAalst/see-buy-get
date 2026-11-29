@@ -8,6 +8,8 @@ import { appUrl } from '../../foundation/mail/mail.templates';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import type { StoreDeveloperSession, StoreDeveloperView } from './store-developer.types';
 import { VendorService } from './vendor.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 interface StoreDeveloper {
   devId: string;
@@ -65,12 +67,12 @@ export class StoreDeveloperService {
   invite(vendorId: string, input: { name: string; email: string }, by: string, now: number = Date.now()): StoreDeveloperView {
     const store = this.vendors.get(vendorId);
     const name = (input.name ?? '').trim().slice(0, 60);
-    if (name.length < 2) throw new GlosError('FIELD_REQUIRED', 'Say who your developer is: what they do is recorded under this name', { field: 'name' });
+    if (name.length < 2) throw refused('FIELD_REQUIRED', said('refuse.storeDeveloper.sayWhoYourDeveloperIs'), { field: 'name' });
     const email = (input.email ?? '').trim().toLowerCase();
-    if (!/^\S+@\S+\.\S+$/.test(email)) throw new GlosError('VALIDATION_FAILED', 'Give the email address your developer reads', { field: 'email' });
+    if (!/^\S+@\S+\.\S+$/.test(email)) throw refused('VALIDATION_FAILED', said('refuse.storeDeveloper.giveTheEmailAddressYour'), { field: 'email' });
     const live = [...this.developers.values()].filter((d) => d.vendorId === vendorId && !d.removedAt);
-    if (live.some((d) => d.email === email)) throw new GlosError('CONFLICT', 'That developer is invited already: they can ask for a new link from the Store app’s sign-in', { field: 'email' });
-    if (live.length >= MAX_STORE_DEVELOPERS) throw new GlosError('INVALID_STATE', `A store can have ${MAX_STORE_DEVELOPERS} developers at once: take one out first`);
+    if (live.some((d) => d.email === email)) throw refused('CONFLICT', said('refuse.storeDeveloper.thatDeveloperIsInvitedAlready'), { field: 'email' });
+    if (live.length >= MAX_STORE_DEVELOPERS) throw refused('INVALID_STATE', said('refuse.storeDeveloper.aStoreCanHaveDevelopers', { MAX_STORE_DEVELOPERS }));
     const dev: StoreDeveloper = { devId: `sdv_${randomBytes(8).toString('hex')}`, vendorId, name, email, invitedAt: new Date(now).toISOString(), invitedBy: by };
     this.developers.set(dev.devId, dev);
     this.sendLink(dev, store.name, INVITE_LINK_HOURS, true, now);
@@ -80,7 +82,7 @@ export class StoreDeveloperService {
   /** Take a developer out: kept, so the owner sees who was, and every sign-in of theirs ends now. */
   remove(vendorId: string, devId: string, now: number = Date.now()): StoreDeveloperView {
     const dev = this.developers.get(devId);
-    if (!dev || dev.vendorId !== vendorId) throw new GlosError('NOT_FOUND', 'No such developer at this store');
+    if (!dev || dev.vendorId !== vendorId) throw refused('NOT_FOUND', said('refuse.storeDeveloper.noSuchDeveloperAtThis'));
     if (!dev.removedAt) {
       dev.removedAt = new Date(now).toISOString();
       this.developers.set(dev.devId, dev);
@@ -111,7 +113,7 @@ export class StoreDeveloperService {
     const link = this.links.get(key);
     const dev = link ? this.developers.get(link.devId) : undefined;
     if (!link || !dev || link.usedAt || Date.parse(link.expiresAt) <= now || dev.removedAt) {
-      throw new GlosError('FORBIDDEN', 'This sign-in link has been used, has run out, or was stopped. Ask for a new one from the Store app’s sign-in, with your email');
+      throw refused('FORBIDDEN', said('refuse.storeDeveloper.thisSignInLinkHas'));
     }
     const store = this.vendors.get(dev.vendorId);
     link.usedAt = new Date(now).toISOString();

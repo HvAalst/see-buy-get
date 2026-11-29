@@ -2,13 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { AuthService } from '../../foundation/auth/auth.service';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
-import { GlosError } from '../../foundation/http/glos-error';
 import { hashPhone, isPlausiblePhone, normalizePhone } from '../../foundation/identity/phone';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
 import { MdpService } from './mdp.service';
 import { PersonService } from './person.service';
 import { CounterAct, isShopStaff, MAX_SHOP_STAFF, ShopInvitationView, ShopStaffMember, ShopStaffSession, ShopStaffState, ShopStaffView, STAFF_KEY_PREFIX } from './shop-staff.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** How much of the counter's history the owner reads at once, newest first. */
 const LOG_LIMIT = 300;
@@ -76,13 +77,13 @@ export class ShopStaffService {
   /** Add somebody by their phone number, under the name the shop knows them by. The same answer whoever has that number. */
   invite(shopDid: string, input: { phone: string; name: string }, by: string, now: number = Date.now(), kind?: 'hub'): ShopStaffView {
     this.placeName(shopDid, kind, true);
-    if (!isPlausiblePhone(input.phone ?? '')) throw new GlosError('PHONE_INVALID', 'Enter the phone number they sign in with', { field: 'phone' });
+    if (!isPlausiblePhone(input.phone ?? '')) throw refused('PHONE_INVALID', said('refuse.shopStaff.enterThePhoneNumberThey'), { field: 'phone' });
     const name = (input.name ?? '').trim().slice(0, 60);
-    if (!name) throw new GlosError('FIELD_REQUIRED', 'Say who this is — what they do at the counter is recorded under this name', { field: 'name' });
+    if (!name) throw refused('FIELD_REQUIRED', said('refuse.shopStaff.sayWhoThisIsWhat'), { field: 'name' });
     const phoneHash = hashPhone(input.phone);
     const live = this.live(shopDid);
-    if (live.some((m) => m.phoneHash === phoneHash)) throw new GlosError('CONFLICT', 'That number is already at this counter, or invited to it', { field: 'phone' });
-    if (live.length >= MAX_SHOP_STAFF) throw new GlosError('INVALID_STATE', kind === 'hub' ? `A hub can have ${MAX_SHOP_STAFF} people on its floor` : `A shop can have ${MAX_SHOP_STAFF} people at its counter`);
+    if (live.some((m) => m.phoneHash === phoneHash)) throw refused('CONFLICT', said('refuse.shopStaff.thatNumberIsAlreadyAt'), { field: 'phone' });
+    if (live.length >= MAX_SHOP_STAFF) throw refused('INVALID_STATE', said(kind === 'hub' ? 'refuse.shopStaff.aHubCanHavePeopleOn' : 'refuse.shopStaff.aShopCanHavePeopleAt', { MAX_SHOP_STAFF }));
     const settled = this.persons.settledAt(phoneHash, now);
     const member: ShopStaffMember = {
       memberId: `ssm_${randomBytes(8).toString('hex')}`,
@@ -102,7 +103,7 @@ export class ShopStaffService {
   /** Take somebody out: kept, so the owner sees who was, and every sign-in of theirs at this shop ends now. */
   remove(shopDid: string, memberId: string, by: string, now: number = Date.now()): ShopStaffView {
     const member = this.members.get(memberId);
-    if (!member || member.shopDid !== shopDid) throw new GlosError('NOT_FOUND', 'No such person at this counter');
+    if (!member || member.shopDid !== shopDid) throw refused('NOT_FOUND', said('refuse.shopStaff.noSuchPersonAtThis'));
     if (!member.removedAt) {
       member.removedAt = new Date(now).toISOString();
       member.removedBy = by;
@@ -115,7 +116,7 @@ export class ShopStaffService {
   /** The shops a person was added to, from their own sign-in: invitations waiting, and the counters they work. */
   mine(personDid: string): ShopInvitationView[] {
     const person = this.persons.findByDid(personDid);
-    if (!person) throw new GlosError('NOT_FOUND', 'Sign in first');
+    if (!person) throw refused('NOT_FOUND', said('refuse.shopStaff.signInFirst'));
     return [...this.members.values()]
       .filter((m) => !m.removedAt && !m.declinedAt && (m.personDid === personDid || (!m.joinedAt && isFor(m, person.personDid, person.phoneHash))))
       .map((m) => ({ memberId: m.memberId, shopDid: m.shopDid, shopName: this.placeName(m.shopDid, m.kind), name: m.name, state: m.joinedAt ? ('working' as const) : ('invited' as const), invitedAt: m.invitedAt, ...(m.kind ? { kind: m.kind } : {}) }));
@@ -144,7 +145,7 @@ export class ShopStaffService {
    */
   session(personDid: string, shopDid: string): ShopStaffSession {
     const member = [...this.members.values()].find((m) => m.shopDid === shopDid && m.personDid === personDid && m.joinedAt && !m.removedAt);
-    if (!member) throw new GlosError('FORBIDDEN', 'You are not one of this place’s people. The owner adds you by your number; you say yes from your own sign-in.');
+    if (!member) throw refused('FORBIDDEN', said('refuse.shopStaff.youAreNotOneOf'));
     // A hub's people sign in as the hub, as a shop's do as the shop: what the place may do, under their own name.
     const token = this.auth.mintActorToken({ role: member.kind === 'hub' ? 'mdp' : 'agent', did: shopDid, actorName: member.name, personDid, revocationKey: `${STAFF_KEY_PREFIX}${member.memberId}` });
     return { shopDid, shopName: this.placeName(shopDid, member.kind), name: member.name, memberId: member.memberId, token };
@@ -177,7 +178,7 @@ export class ShopStaffService {
     const person = this.persons.findByDid(personDid);
     const member = this.members.get(memberId);
     if (!person || !member || member.removedAt || member.declinedAt || member.joinedAt || !isFor(member, person.personDid, person.phoneHash)) {
-      throw new GlosError('NOT_FOUND', 'No such invitation for you');
+      throw refused('NOT_FOUND', said('refuse.shopStaff.noSuchInvitationForYou'));
     }
     return member;
   }
@@ -186,7 +187,7 @@ export class ShopStaffService {
   private placeName(did: string, kind?: 'hub', strict = false): string {
     if (kind === 'hub') {
       const hub = this.mdps.list().find((m) => m.did === did);
-      if (!hub && strict) throw new GlosError('NOT_FOUND', 'No such hub');
+      if (!hub && strict) throw refused('NOT_FOUND', said('refuse.shopStaff.noSuchHub'));
       return hub?.name ?? 'A hub';
     }
     try {

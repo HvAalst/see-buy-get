@@ -2,11 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { UPLOAD_LIMITS } from '../media/upload-limits';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { createHash, randomBytes } from 'crypto';
-import { GlosError } from '../http/glos-error';
 import { PersistentMap } from '../store/persistent-map';
 import { decodeDocument } from '../media/decode-document';
 import { EntityService } from './entity.service';
 import { sameSigner, type Signer } from './same-person';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { day, said, type Said } from '../../modules/pudo/notice-words/say';
 
 /**
  * CA4 — THE PAPERS BEHIND A COMPANY, PROVABLE (user, 2026-09-13: "documents are fingerprinted").
@@ -50,6 +51,11 @@ export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
  */
 export const DOCUMENT_STATUSES = ['awaiting_verification', 'verified', 'rejected', 'superseded', 'declared', 'struck'] as const;
 export type DocumentStatus = (typeof DOCUMENT_STATUSES)[number];
+
+/** A paper's status in words: "awaiting verification", "struck" — English is the code with its underscores as spaces. */
+export function paperStatusSaid(status: DocumentStatus): Said {
+  return said(`refuse.companyDocuments.status.${status}` as const);
+}
 
 /** A certificate scan is a few hundred kilobytes; eight megabytes is a generous ceiling, not a target. */
 export const MAX_DOCUMENT_BYTES = UPLOAD_LIMITS.document;
@@ -109,13 +115,13 @@ export class CompanyDocumentService {
   ): CompanyDocument {
     const entity = this.entities.get(input.entityId);
     const by = input.by?.trim();
-    if (!by) throw new GlosError('FIELD_REQUIRED', 'Say who is uploading this — every document names the person who put it on record');
-    if (!DOCUMENT_KINDS.includes(input.kind as DocumentKind)) throw new GlosError('VALIDATION_FAILED', `Unknown kind of document: ${input.kind}`);
+    if (!by) throw refused('FIELD_REQUIRED', said('refuse.companyDocuments.sayWhoIsUploadingThis'));
+    if (!DOCUMENT_KINDS.includes(input.kind as DocumentKind)) throw refused('VALIDATION_FAILED', said('refuse.companyDocuments.unknownKindOfDocument', { kind: input.kind }));
     const title = input.title?.trim();
-    if (!title) throw new GlosError('FIELD_REQUIRED', 'Give the document a title a reader will recognise');
+    if (!title) throw refused('FIELD_REQUIRED', said('refuse.companyDocuments.giveTheDocumentATitle'));
     const expiresAt = input.expiresAt?.trim() || undefined;
     if (expiresAt && (!/^\d{4}-\d{2}-\d{2}$/.test(expiresAt) || Number.isNaN(Date.parse(expiresAt)))) {
-      throw new GlosError('VALIDATION_FAILED', 'An expiry must be a date written YYYY-MM-DD');
+      throw refused('VALIDATION_FAILED', said('refuse.companyDocuments.anExpiryMustBeA'));
     }
     const { contentType, bytes } = decodeDocument(input.dataUrl, MAX_DOCUMENT_BYTES);
     const fingerprint = createHash('sha256').update(bytes).digest('hex');
@@ -123,12 +129,12 @@ export class CompanyDocumentService {
 
     const previous = this.currentOf(entity.entityId, input.kind, relatesTo);
     if (previous?.fingerprint === fingerprint) {
-      throw new GlosError('CONFLICT', `That exact file is already on record as version ${previous.version}`);
+      throw refused('CONFLICT', said('refuse.companyDocuments.thatExactFileIsAlready', { version: previous.version }));
     }
     // The very file two of us struck is not put back on record as though nothing had been decided.
     const versions = this.versionsOf(entity.entityId, input.kind, relatesTo);
     if (versions.some((d) => d.status === 'struck' && d.fingerprint === fingerprint)) {
-      throw new GlosError('CONFLICT', 'That exact file was struck from the record. Put the right paper on record');
+      throw refused('CONFLICT', said('refuse.companyDocuments.thatExactFileWasStruck'));
     }
     const document: CompanyDocument = {
       documentId: `doc_${randomBytes(8).toString('hex')}`,
@@ -164,11 +170,11 @@ export class CompanyDocumentService {
   /** A second person confirms the paper is what it says. Never the uploader; never a file that no longer matches. */
   verify(entityId: string, documentId: string, by?: string, now = Date.now(), byKey?: string): CompanyDocument {
     const document = this.require(entityId, documentId);
-    if (document.status !== 'awaiting_verification') throw new GlosError('INVALID_STATE', `This document is ${document.status.replace('_', ' ')}`);
+    if (document.status !== 'awaiting_verification') throw refused('INVALID_STATE', said('refuse.companyDocuments.thisDocumentIs', { status: paperStatusSaid(document.status) }));
     const who = by?.trim();
-    if (!who) throw new GlosError('FIELD_REQUIRED', 'Say who is verifying this');
-    if (this.uploadedByReader(document, { name: who, key: byKey })) throw new GlosError('FORBIDDEN', 'You uploaded this document — a different person must verify it');
-    if (!this.intact(document)) throw new GlosError('INVALID_STATE', 'The stored file no longer matches its fingerprint — it cannot be verified');
+    if (!who) throw refused('FIELD_REQUIRED', said('refuse.companyDocuments.sayWhoIsVerifyingThis'));
+    if (this.uploadedByReader(document, { name: who, key: byKey })) throw refused('FORBIDDEN', said('refuse.companyDocuments.youUploadedThisDocumentA'));
+    if (!this.intact(document)) throw refused('INVALID_STATE', said('refuse.companyDocuments.theStoredFileNoLonger'));
     Object.assign(document, { status: 'verified', verifiedBy: who, verifiedAt: new Date(now).toISOString() });
     this.dropPersonalId(document, now);
     this.documents.set(document.documentId, document);
@@ -183,12 +189,12 @@ export class CompanyDocumentService {
   /** Say a paper is not good enough — including one verified earlier and found wanting — always with a reason. */
   reject(entityId: string, documentId: string, by?: string, reason?: string, now = Date.now()): CompanyDocument {
     const document = this.require(entityId, documentId);
-    if (document.status === 'superseded' || document.status === 'rejected' || document.status === 'struck') throw new GlosError('INVALID_STATE', `This document is already ${document.status}`);
+    if (document.status === 'superseded' || document.status === 'rejected' || document.status === 'struck') throw refused('INVALID_STATE', said('refuse.companyDocuments.thisDocumentIsAlready', { status: document.status }));
     // One person turning down a paper that COUNTS would be one person switching a company's licence off.
-    if (document.status === 'declared') throw new GlosError('INVALID_STATE', 'The company put this paper on record itself, and it counts. It is not rejected by one person');
+    if (document.status === 'declared') throw refused('INVALID_STATE', said('refuse.companyDocuments.theCompanyPutThisPaper'));
     const who = by?.trim();
-    if (!who) throw new GlosError('FIELD_REQUIRED', 'Say who is rejecting this');
-    if (!reason?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say why — a rejected document is kept with its reason');
+    if (!who) throw refused('FIELD_REQUIRED', said('refuse.companyDocuments.sayWhoIsRejectingThis'));
+    if (!reason?.trim()) throw refused('FIELD_REQUIRED', said('refuse.companyDocuments.sayWhyARejectedDocument'));
     Object.assign(document, { status: 'rejected', rejectedBy: who, rejectedAt: new Date(now).toISOString(), rejectionReason: reason.trim() });
     this.dropPersonalId(document, now);
     this.documents.set(document.documentId, document);
@@ -248,8 +254,8 @@ export class CompanyDocumentService {
    */
   strike(entityId: string, documentId: string, by: string, reason: string, now = Date.now()): { document: CompanyDocument; reinstated: CompanyDocument[] } {
     const document = this.require(entityId, documentId);
-    if (!this.counts(document)) throw new GlosError('INVALID_STATE', `This paper is ${document.status.replace(/_/g, ' ')}: there is nothing to strike`);
-    if (!by?.trim() || !reason?.trim()) throw new GlosError('FIELD_REQUIRED', 'A struck paper is kept with who struck it and why');
+    if (!this.counts(document)) throw refused('INVALID_STATE', said('refuse.companyDocuments.thisPaperIsNothingToStrike', { status: paperStatusSaid(document.status) }));
+    if (!by?.trim() || !reason?.trim()) throw refused('FIELD_REQUIRED', said('refuse.companyDocuments.aStruckPaperIsKept'));
     Object.assign(document, { status: 'struck', struckBy: by.trim(), struckAt: new Date(now).toISOString(), strikeReason: reason.trim() });
     this.documents.set(document.documentId, document);
     const reinstated = [...this.documents.values()].filter((d) => d.entityId === entityId && d.supersededBy === documentId);
@@ -270,7 +276,7 @@ export class CompanyDocumentService {
   /** The bytes, with whether they still match the fingerprint they were kept under. */
   file(entityId: string, documentId: string): { contentType: string; bytes: Buffer; fingerprint: string; intact: boolean; title: string } {
     const document = this.require(entityId, documentId);
-    if (document.fileDeletedAt) throw new GlosError('NOT_FOUND', `This was a photo of a person's ID. It was deleted when it was checked, on ${document.fileDeletedAt.slice(0, 10)}; the check is kept.`);
+    if (document.fileDeletedAt) throw refused('NOT_FOUND', said('refuse.companyDocuments.thisWasAPhotoOf', { on: day(document.fileDeletedAt.slice(0, 10), document.fileDeletedAt.slice(0, 10)) }));
     const bytes = Buffer.from(this.files.get(document.documentId) ?? '', 'base64');
     return { contentType: document.contentType, bytes, fingerprint: document.fingerprint, intact: this.intact(document), title: document.title };
   }
@@ -289,7 +295,7 @@ export class CompanyDocumentService {
 
   private require(entityId: string, documentId: string): CompanyDocument {
     const document = this.documents.get(documentId);
-    if (!document || document.entityId !== entityId) throw new GlosError('NOT_FOUND', 'No such document for this company');
+    if (!document || document.entityId !== entityId) throw refused('NOT_FOUND', said('refuse.companyDocuments.noSuchDocumentForThis'));
     return document;
   }
 }

@@ -4,6 +4,8 @@ import { Request } from 'express';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { GlosError } from '../../foundation/http/glos-error';
 import { BusinessService } from './business.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 const ANY_MEMBER_KEY = 'business:any-member';
 
@@ -41,7 +43,7 @@ export class BusinessMemberGuard implements CanActivate {
     const reading = request.method === 'GET' || request.method === 'HEAD';
     const anyMember = this.reflector.getAllAndOverride<boolean>(ANY_MEMBER_KEY, [context.getHandler(), context.getClass()]);
     if (!reading && !anyMember && !this.businesses.mayAct(acting)) {
-      throw new GlosError('FORBIDDEN', 'You can see this business but not change anything in it. Ask an owner if you need to.');
+      throw refused('FORBIDDEN', said('refuse.businessMember.youCanSeeThisBusiness'));
     }
     return true;
   }

@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { cleanPrefix, gsinCapacity, gsinOf, serialCapacity, ssccOf } from '../../foundation/gs1/gs1';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
+import { refused } from './notice-words/refuse';
+import { said, type Said } from './notice-words/say';
 
 /**
  * A SHIPPER'S OWN GS1 CODES, PRINTED ON ITS PACKAGES BESIDE OURS.
@@ -89,6 +90,11 @@ export function whereGs1IsSet(key: string): string {
   return vendorOfCoder(key) ? 'the Store app, under My store' : 'Business details';
 }
 
+/** The same, said in the reader's language (English as above). */
+function whereGs1IsSetSaid(key: string): Said {
+  return vendorOfCoder(key) ? said('refuse.shipperCodes.whereStore') : said('refuse.shipperCodes.whereBusiness');
+}
+
 @Injectable()
 export class ShipperCodesService {
   private readonly settings = new PersistentMap<string, ShipperGs1>('shipper-gs1');
@@ -110,9 +116,9 @@ export class ShipperCodesService {
       return undefined;
     }
     const companyPrefix = cleanPrefix(input.companyPrefix);
-    if (!companyPrefix) throw new GlosError('VALIDATION_FAILED', 'A GS1 company prefix is 6 to 12 digits, as GS1 gave it to you', { field: 'companyPrefix' });
+    if (!companyPrefix) throw refused('VALIDATION_FAILED', said('refuse.shipperCodes.aGs1CompanyPrefixIs'), { field: 'companyPrefix' });
     if (!Number.isInteger(input.extensionDigit) || input.extensionDigit < 0 || input.extensionDigit > 9) {
-      throw new GlosError('VALIDATION_FAILED', 'An extension digit is one digit, 0 to 9', { field: 'extensionDigit' });
+      throw refused('VALIDATION_FAILED', said('refuse.shipperCodes.anExtensionDigitIsOne'), { field: 'extensionDigit' });
     }
     this.assertMayUse(entityId, companyPrefix, input.extensionDigit);
     const set: ShipperGs1 = { entityId, companyPrefix, extensionDigit: input.extensionDigit, setAt: new Date(now).toISOString(), setBy: by };
@@ -125,16 +131,16 @@ export class ShipperCodesService {
     const decided = this.owners.get(companyPrefix);
     if (decided && !decided.entityIds.includes(entityId)) {
       // Round 29 — a store is named as a store: the one refused may be either, and so may the one it is given to.
-      const whose = decided.entityIds.some((k) => vendorOfCoder(k)) ? 'it is not yours' : 'it is another business';
-      throw new GlosError('GS1_PREFIX_TAKEN', `SeeBuyGet staff decided who this GS1 company prefix belongs to, and ${whose}. If it is yours, show us your GS1 licence.`, { field: 'companyPrefix' });
+      const whose = decided.entityIds.some((k) => vendorOfCoder(k)) ? said('refuse.shipperCodes.whoseNotYours') : said('refuse.shipperCodes.whoseAnotherBusiness');
+      throw refused('GS1_PREFIX_TAKEN', said('refuse.shipperCodes.seebuygetStaffDecidedWhoThis', { whose }), { field: 'companyPrefix' });
     }
     const other = [...this.settings.values()].find((s) => s.entityId !== entityId && s.companyPrefix === companyPrefix && s.extensionDigit === extensionDigit);
     if (other) {
-      throw new GlosError(
+      throw refused(
         'GS1_PREFIX_TAKEN',
         vendorOfCoder(other.entityId)
-          ? `A store prints SSCCs under this prefix with extension digit ${extensionDigit}. A prefix is shared only under different extension digits: choose another. If the prefix is yours and that store should not use it, show us your GS1 licence.`
-          : `Another business prints SSCCs under this prefix with extension digit ${extensionDigit}. A prefix is shared only under different extension digits: choose another. If the prefix is yours and the other business should not use it, show us your GS1 licence.`,
+          ? said('refuse.shipperCodes.aStorePrintsSsccsUnder', { extensionDigit })
+          : said('refuse.shipperCodes.anotherBusinessPrintsSsccsUnder', { extensionDigit }),
         { field: 'extensionDigit' },
       );
     }
@@ -183,14 +189,14 @@ export class ShipperCodesService {
     // 2026-11-09 — every load under a prefix has its GSIN: none left, refused before it is posted, as its packages are.
     const s = this.settings.get(entityId);
     if (s && this.gsinNext(s) >= gsinCapacity(s.companyPrefix)) {
-      throw new GlosError('INVALID_STATE', `No GS1 shipment numbers (GSIN) are left under extension digit ${s.extensionDigit} of your prefix. Choose another extension digit in ${whereGs1IsSet(entityId)}.`, { field: 'packages' });
+      throw refused('INVALID_STATE', said('refuse.shipperCodes.noGs1ShipmentNumbersGsin', { digit: s.extensionDigit, where: whereGs1IsSetSaid(entityId) }), { field: 'packages' });
     }
     if (!packages) return;
-    if (packages > MAX_LABELLED_PACKAGES) throw new GlosError('VALIDATION_FAILED', `Up to ${MAX_LABELLED_PACKAGES} packages are labelled one by one on a load`, { field: 'packages' });
+    if (packages > MAX_LABELLED_PACKAGES) throw refused('VALIDATION_FAILED', said('refuse.shipperCodes.upToPackagesAreLabelled', { MAX_LABELLED_PACKAGES }), { field: 'packages' });
     const left = this.left(entityId);
     if (left !== undefined && packages > left) {
       const s = this.settings.get(entityId)!;
-      throw new GlosError('INVALID_STATE', `Only ${left} GS1 codes are left under extension digit ${s.extensionDigit} of your prefix. Choose another extension digit in ${whereGs1IsSet(entityId)}.`, { field: 'packages' });
+      throw refused('INVALID_STATE', said('refuse.shipperCodes.onlyGs1CodesAreLeft', { left, digit: s.extensionDigit, where: whereGs1IsSetSaid(entityId) }), { field: 'packages' });
     }
   }
 

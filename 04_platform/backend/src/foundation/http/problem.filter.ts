@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto';
 import { Request, Response } from 'express';
 import { ERROR_CODES, GlosErrorCode, codeForStatus, isRetryable } from './error-codes';
 import { GlosError, ProblemParams } from './glos-error';
-import { noticeLangOf, sayIn, type NoticeLang, type NoticeWords, type Said } from '../../modules/pudo/notice-words/say';
+import { noticeLangOf, sayEnglish, sayIn, type NoticeLang, type NoticeWords, type Said } from '../../modules/pudo/notice-words/say';
 
 /** The RFC 9457 problem+json body every failure renders to. */
 interface Problem {
@@ -111,6 +111,11 @@ function refusalIn(req: Request | undefined, s: Said): string | undefined {
   const raw = req?.headers?.['x-sbg-words-country'];
   const country = String((Array.isArray(raw) ? raw[0] : raw) ?? '').trim().toUpperCase();
   return sayIn(lang, s, refusalWords?.(lang, /^[A-Z]{2}$/.test(country) ? country : undefined));
+}
+
+/** 2026-11-29 — a phrase in the language the call asks in, or its English: for what a route says beside its data (the board's marks). */
+export function saidFor(req: { headers?: unknown } | undefined, s: Said): string {
+  return refusalIn(req as Request | undefined, s) ?? sayEnglish(s);
 }
 
 /** An http-errors refusal meant for the caller (body-parser, raw-body): a 4xx with `expose` set by whoever made it. */

@@ -18,6 +18,7 @@ import { BusinessService } from './business.service';
 import { PartnerMemberService } from './partner-member.service';
 import { noticeOf, said } from './notice-words/say';
 import { ReaderLanguageService, addresseeOf } from './reader-language.service';
+import { refused } from './notice-words/refuse';
 
 /** Four years without a sign-in, and the owner is told the account can be closed (the user, 2026-10-22). */
 export const INACTIVE_MONTHS = 48;
@@ -206,12 +207,12 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
     const person = this.persons.requireByDid(personDid);
     if (person.closedAt) return { closedAt: person.closedAt };
     if (!person.closableSince) {
-      throw new GlosError('INVALID_STATE', 'This account cannot be closed yet. An account can be closed once it has gone four years without a sign-in, and its owner has been told so.', { reason: 'not_closable' });
+      throw refused('INVALID_STATE', said('refuse.accountClosing.thisAccountCannotBeClosed'), { reason: 'not_closable' });
     }
     // The PIN, as for every change that cannot be undone: an open session is not proof of who holds the phone.
     this.persons.confirmPin(personDid, pin);
     const open = this.openOf(person);
-    if (open.length) throw new GlosError('INVALID_STATE', 'This account still has something open, so it cannot be closed yet. Settings says what.', { reason: 'still_open', open });
+    if (open.length) throw refused('INVALID_STATE', said('refuse.accountClosing.thisAccountStillHasSomething'), { reason: 'still_open', open });
 
     // Told on the way out, at the address that is about to go: a close somebody else made with a stolen PIN is an alarm.
     const address = this.persons.emailOf(person);

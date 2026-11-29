@@ -21,6 +21,8 @@ import {
 } from './destination.types';
 import { NoteArchiveService } from './note-archive.service';
 import { NoteBundleService } from './note-bundle.service';
+import { refused } from './notice-words/refuse';
+import { listOf, said } from './notice-words/say';
 
 /** How often the queue is drained. Deliveries are due by the minute, not the second. */
 const DRAIN_MS = Number(process.env.GLOS_DELIVERY_DRAIN_MS ?? 60_000);
@@ -115,20 +117,20 @@ export class DestinationService implements OnModuleInit, OnModuleDestroy {
     const ownerDid = actingDid(actor);
     const kind = String(input.kind) as DestinationKind;
     if (!DESTINATION_KINDS.includes(kind)) {
-      throw new GlosError('INVALID_INPUT', `Say which kind of storage: ${DESTINATION_KINDS.join(', ')}`);
+      throw refused('INVALID_INPUT', said('refuse.destination.sayWhichKindOfStorage', { kinds: listOf(DESTINATION_KINDS) }));
     }
     const endpoint = String(input.endpoint ?? '').trim();
-    if (!endpoint) throw new GlosError('FIELD_REQUIRED', 'Where should we put them? Give the address of your storage');
+    if (!endpoint) throw refused('FIELD_REQUIRED', said('refuse.destination.whereShouldWePutThem'));
     await assertReachable(endpoint);
 
     const secret: DestinationSecret = {};
     if (kind === 's3') {
-      if (!input.bucket) throw new GlosError('FIELD_REQUIRED', 'Which bucket?');
-      if (!input.accessKeyId || !input.secretAccessKey) throw new GlosError('FIELD_REQUIRED', 'S3 storage needs an access key and a secret');
+      if (!input.bucket) throw refused('FIELD_REQUIRED', said('refuse.destination.whichBucket'));
+      if (!input.accessKeyId || !input.secretAccessKey) throw refused('FIELD_REQUIRED', said('refuse.destination.s3StorageNeedsAnAccess'));
       secret.accessKeyId = input.accessKeyId;
       secret.secretAccessKey = input.secretAccessKey;
     } else if (kind === 'webdav') {
-      if (!input.username || !input.password) throw new GlosError('FIELD_REQUIRED', 'WebDAV storage needs a username and a password');
+      if (!input.username || !input.password) throw refused('FIELD_REQUIRED', said('refuse.destination.webdavStorageNeedsAUsername'));
       secret.username = input.username;
       secret.password = input.password;
     } else {
@@ -168,9 +170,9 @@ export class DestinationService implements OnModuleInit, OnModuleDestroy {
   /** The signing secret, shown once so a webhook receiver can be set up. */
   webhookSecret(actor: IntrospectionResult | undefined): { secret: string } {
     const d = this.destinations.get(actingDid(actor));
-    if (!d || d.kind !== 'webhook') throw new GlosError('NOT_FOUND', 'No webhook destination is connected');
+    if (!d || d.kind !== 'webhook') throw refused('NOT_FOUND', said('refuse.destination.noWebhookDestinationIsConnected'));
     const secret = this.secretOf(d).webhookSecret;
-    if (!secret) throw new GlosError('NOT_FOUND', 'That destination has no signing secret');
+    if (!secret) throw refused('NOT_FOUND', said('refuse.destination.thatDestinationHasNoSigning'));
     return { secret };
   }
 
@@ -184,7 +186,7 @@ export class DestinationService implements OnModuleInit, OnModuleDestroy {
   async test(actor: IntrospectionResult | undefined): Promise<{ ok: boolean; detail: string; key: string }> {
     const ownerDid = actingDid(actor);
     const destination = this.destinations.get(ownerDid);
-    if (!destination) throw new GlosError('NOT_FOUND', 'No storage is connected');
+    if (!destination) throw refused('NOT_FOUND', said('refuse.destination.noStorageIsConnected'));
 
     const key = `${destination.prefix ? `${destination.prefix}/` : ''}seebuyget-check.txt`;
     const body = Buffer.from(

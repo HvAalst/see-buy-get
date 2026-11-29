@@ -4,6 +4,8 @@ import { GlosError } from '../http/glos-error';
 import { hashEmail } from '../identity/phone';
 import { PersistentMap } from '../store/persistent-map';
 import { EVENT_REFUSALS, EventRefusal, readBounces, readProducerSignature, readSignedEvent } from './mail-bounces';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { said } from '../../modules/pudo/notice-words/say';
 
 /** How long an address is left alone after a soft bounce: a full mailbox, a server having a bad hour. */
 export const SOFT_BOUNCE_PAUSE_H = 24;
@@ -90,7 +92,7 @@ export class MailBounces {
    */
   take(body: unknown, signature: string | undefined, now: number = Date.now()): number {
     const key = this.key();
-    if (!key) throw new GlosError('NOT_FOUND', 'Not found');
+    if (!key) throw refused('NOT_FOUND', said('refuse.mailBounces.notFound'));
     // No signature we can read: it is not the provider's, whatever its body. Said apart from a signed one refused.
     if (!readProducerSignature(signature)) return this.refuse('unsigned', now);
     if (!Buffer.isBuffer(body)) return this.refuse('not_raw', now);
@@ -181,6 +183,6 @@ export class MailBounces {
     // Ours to put right, and loud: every notice will be refused until it is.
     if (why === 'not_raw') this.logger.error('A bounce notice arrived and could not be checked: this server is not reading that address as raw bytes (readProviderEventsRaw)');
     // The provider — or whoever it was — is told only that it was not taken.
-    throw new GlosError('UNAUTHORIZED', 'This notice was not taken');
+    throw refused('UNAUTHORIZED', said('refuse.mailBounces.thisNoticeWasNotTaken'));
   }
 }

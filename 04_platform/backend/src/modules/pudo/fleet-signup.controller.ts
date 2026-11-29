@@ -12,6 +12,8 @@ import { FleetSignupDto, FleetSignupPapersDto } from './fleet-signup.types';
 import { MediaService } from './media.service';
 import type { MediaKind } from './media.types';
 import { PersonService } from './person.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** How many sign-ups one person may have waiting for SeeBuyGet at once: enough for somebody with two companies. */
 export const MAX_WAITING_SIGNUPS = 3;
@@ -54,15 +56,15 @@ export class FleetSignupController {
   signUp(@Body() dto: FleetSignupDto, @Actor() actor: IntrospectionResult): FleetSignupView {
     const person = this.persons.requireByDid(personOf(actor));
     // The Fleet app opens with a phone and a PIN, so a fleet nobody can sign in to is not signed up.
-    if (!person.pinHash) throw new GlosError('INVALID_STATE', 'Choose your PIN first: it is how you open the Fleet app');
+    if (!person.pinHash) throw refused('INVALID_STATE', said('refuse.fleetSignupDoor.chooseYourPinFirstIt'));
     if (!dto.phone?.trim() || hashPhone(dto.phone) !== person.phoneHash) {
-      throw new GlosError('FORBIDDEN', 'Sign a fleet up with the phone number you signed in with', { field: 'phone' });
+      throw refused('FORBIDDEN', said('refuse.fleetSignupDoor.signAFleetUpWith'), { field: 'phone' });
     }
-    if (!dto.contactEmail?.includes('@')) throw new GlosError('EMAIL_INVALID', 'Give an email address for the company: we write to it when your papers have been checked', { field: 'contactEmail' });
+    if (!dto.contactEmail?.includes('@')) throw refused('EMAIL_INVALID', said('refuse.fleetSignupDoor.giveAnEmailAddressFor'), { field: 'contactEmail' });
     this.agreements?.assertFor(actor, dto.agreement, 'fleet/signups', dto.jurisdiction);
     const waiting = this.signupsOf(person.roles).filter((s) => s.status === 'DRAFT' || s.status === 'KYC_PENDING');
     if (waiting.length >= MAX_WAITING_SIGNUPS) {
-      throw new GlosError('INVALID_STATE', `You already have ${waiting.length} fleets waiting for SeeBuyGet. Wait for one to be checked before signing up another.`);
+      throw refused('INVALID_STATE', said('refuse.fleetSignupDoor.youAlreadyHaveFleetsWaiting', { length: waiting.length }));
     }
     // Each paper a photograph of its own, taken by this person and attached to nothing yet.
     this.assertPapers(dto.papers, person.personDid);
@@ -104,8 +106,8 @@ export class FleetSignupController {
   sendAgain(@Param('did') did: string, @Body() dto: FleetSignupPapersDto, @Actor() actor: IntrospectionResult): FleetSignupView {
     const person = this.persons.requireByDid(personOf(actor));
     const own = this.signupsOf(person.roles).find((s) => s.did === did);
-    if (!own) throw new GlosError('NOT_FOUND', 'No fleet of yours has signed up with that id');
-    if (own.status !== 'DRAFT') throw new GlosError('INVALID_STATE', own.status === 'KYC_PENDING' ? 'Your papers are with SeeBuyGet already' : 'Your papers have been checked already');
+    if (!own) throw refused('NOT_FOUND', said('refuse.fleetSignupDoor.noFleetOfYoursHas'));
+    if (own.status !== 'DRAFT') throw refused('INVALID_STATE', said(own.status === 'KYC_PENDING' ? 'refuse.fleetSignupDoor.yourPapersAreWithSeebuygetAlready' : 'refuse.fleetSignupDoor.yourPapersHaveBeenCheckedAlready'));
     this.assertPapers(dto, person.personDid, did);
     this.sendPapers(did, dto, person.personDid);
     return this.signupsOf(person.roles).find((s) => s.did === did)!;
@@ -118,10 +120,10 @@ export class FleetSignupController {
 
   private assertPapers(papers: FleetSignupPapersDto, owner: string, fleetDid?: string): void {
     const refs = PAPERS.map(([key]) => papers?.[key]?.trim() ?? '');
-    if (refs.some((ref) => !ref)) throw new GlosError('KYC_INCOMPLETE', 'Send all four papers: the certificate of registration, the operator’s licence, the owner’s ID and a proof of address');
-    if (new Set(refs).size !== refs.length) throw new GlosError('PHOTO_REQUIRED', 'Each paper is a photograph of its own: take each one');
+    if (refs.some((ref) => !ref)) throw refused('KYC_INCOMPLETE', said('refuse.fleetSignupDoor.sendAllFourPapersThe'));
+    if (new Set(refs).size !== refs.length) throw refused('PHOTO_REQUIRED', said('refuse.fleetSignupDoor.eachPaperIsAPhotograph'));
     const link = fleetDid ? { type: 'fleet' as const, id: fleetDid } : undefined;
-    if (refs.some((ref) => !this.media.mayAdopt(ref, owner, link))) throw new GlosError('PHOTO_REQUIRED', 'That picture could not be attached — take the photograph again');
+    if (refs.some((ref) => !this.media.mayAdopt(ref, owner, link))) throw refused('PHOTO_REQUIRED', said('refuse.fleetSignupDoor.thatPictureCouldNotBe'));
   }
 
   /** The papers, attached to the fleet and put on record as the fleet's own — no member of staff entered them. */
@@ -138,6 +140,6 @@ export class FleetSignupController {
 
 function personOf(actor: IntrospectionResult): string {
   const did = actor?.personDid ?? actor?.did;
-  if (!did) throw new GlosError('FORBIDDEN', 'Sign in first');
+  if (!did) throw refused('FORBIDDEN', said('refuse.fleetSignupDoor.signInFirst'));
   return did;
 }

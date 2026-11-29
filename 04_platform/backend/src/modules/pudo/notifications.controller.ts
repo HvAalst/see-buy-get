@@ -14,6 +14,7 @@ import { NotificationService } from './notification.service';
 import { welcomeAppOf } from './welcome';
 import { SubscribeDto, UnsubscribeDto } from './notification.dto';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
+import { refused } from './notice-words/refuse';
 
 /** 2026-11-26 — the language an app speaks, on every call it makes (reader-language.service.ts). */
 const LANG_DOC = { name: LANG_HEADER, required: false, description: 'The language the app speaks (en, sw, nl, am, bg): notices are said in it, where they are written in it; anything else is English.' };
@@ -150,14 +151,14 @@ export class NotificationsController {
    * signed out: nothing asks the member guard when a push leaves. Refused on the act, with the reason.
    */
   private noDeviceFor(actor: IntrospectionResult): void {
-    if (actor?.role === 'business') throw new GlosError('FORBIDDEN', 'A business’s notices are read in the Business app, by its own people. They are not sent to a device.');
-    if (actor?.role === 'partner') throw new GlosError('FORBIDDEN', 'A partner’s notices are read in the Partner app, by its own people. They are not sent to a device.');
+    if (actor?.role === 'business') throw refused('FORBIDDEN', said('refuse.notificationsDoor.aBusinessSNoticesAre'));
+    if (actor?.role === 'partner') throw refused('FORBIDDEN', said('refuse.notificationsDoor.aPartnerSNoticesAre'));
   }
 
   /** 2026-11-26 — a partner's inbox is read only by a person still in it: taken out, refused on the next click. */
   private stillIn(actor: IntrospectionResult): void {
     if (actor?.role !== 'partner') return;
-    if (!this.partnerMembers) throw new GlosError('FORBIDDEN', 'This needs a Partner app sign-in');
+    if (!this.partnerMembers) throw refused('FORBIDDEN', said('refuse.notificationsDoor.thisNeedsAPartnerApp'));
     this.partnerMembers.requireMember(actor);
   }
 }

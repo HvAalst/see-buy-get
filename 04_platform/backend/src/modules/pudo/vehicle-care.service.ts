@@ -10,10 +10,11 @@ import { isDay } from './carriage-contract.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { FleetService } from './fleet.service';
 import { Vehicle } from './fleet.types';
-import { VehicleService } from './vehicle.service';
+import { VehicleService, vehicleClassSaid } from './vehicle.service';
 import { VehicleBreakdownService } from './vehicle-breakdown.service';
 import { dayWords, kmWords } from './upkeep-words';
 import { day as dayShown, number as numberShown, said, sayEnglish, type Said } from './notice-words/say';
+import type { NoticeKey } from './notice-words/catalog';
 import { CareSettings, CheckItem, CheckResult, CheckSheet, DefectItem, EndReadingResult, OdometerReading, OffRoadReason, OffRoadSpell, ReadingSource, ServiceDueView, ServiceKind, ServicePlanView, ServiceRecord, VehicleCareView, VehicleDefect } from './vehicle-care.types';
 import { refused } from './notice-words/refuse';
 
@@ -141,16 +142,29 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() private readonly breakdowns?: VehicleBreakdownService,
   ) {
     // Registered here rather than on module start, so a service built by hand in a test reads the same gate.
-    this.vehicles.addOffRoadSource((v, at) => this.spellsOn(v.vehicleId, at.day ?? this.todayOf(v, at.now)).map(spellLine));
+    this.vehicles.addOffRoadSource(
+      (v, at) => this.spellsOn(v.vehicleId, at.day ?? this.todayOf(v, at.now)).map(spellLine),
+      (v, at) => this.spellsOn(v.vehicleId, at.day ?? this.todayOf(v, at.now)).map(spellLineSaid),
+    );
     // An open safety defect keeps it off the road until the office says otherwise — whatever day is asked about.
-    this.vehicles.addOffRoadSource((v) => this.openDefectsOf(v.vehicleId).filter((d) => d.safety).map(defectLine));
+    this.vehicles.addOffRoadSource(
+      (v) => this.openDefectsOf(v.vehicleId).filter((d) => d.safety).map(defectLine),
+      (v) => this.openDefectsOf(v.vehicleId).filter((d) => d.safety).map(defectLineSaid),
+    );
     // A service overdue keeps it off the road only where its fleet says so — on the day asked about, so a plan for next
     // week leaves out a truck whose service falls due before then. Anywhere else it is a note on its row.
-    this.vehicles.addOffRoadSource((v, at) => {
-      if (v.status === 'RETIRED' || !this.enforcesService(v)) return [];
-      const due = this.serviceDue(v, at.now, at.day);
-      return due.state === 'overdue' ? [due.line] : [];
-    });
+    this.vehicles.addOffRoadSource(
+      (v, at) => {
+        if (v.status === 'RETIRED' || !this.enforcesService(v)) return [];
+        const due = this.serviceDue(v, at.now, at.day);
+        return due.state === 'overdue' ? [due.line] : [];
+      },
+      (v, at) => {
+        if (v.status === 'RETIRED' || !this.enforcesService(v)) return [];
+        const due = this.serviceDue(v, at.now, at.day);
+        return due.state === 'overdue' ? [serviceLineSaid(due, at.day ?? this.todayOf(v, at.now)) ?? said('refuse.vehicle.offRoadText', { text: due.line })] : [];
+      },
+    );
     this.vehicles.addNoteSource((v, now) => {
       if (v.status === 'RETIRED') return [];
       const due = this.serviceDue(v, now);
@@ -244,14 +258,14 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
     const asked = new Set(list.map((c) => c.item));
     const seen = new Set<CheckItem>();
     for (const a of answers) {
-      if (!asked.has(a.item)) throw refused('INVALID_INPUT', said('refuse.vehicleCare.aIsNotCheckedFor', { vehicleClass: v.vehicleClass, item: ITEM_WORDS[a.item].toLowerCase() }), { field: 'answers' });
-      if (seen.has(a.item)) throw refused('INVALID_INPUT', said('refuse.vehicleCare.isAnsweredTwice', { item: ITEM_WORDS[a.item] }), { field: 'answers' });
+      if (!asked.has(a.item)) throw refused('INVALID_INPUT', said('refuse.vehicleCare.aIsNotCheckedFor', { vehicleClass: vehicleClassSaid(v.vehicleClass), item: itemLowerSaid(a.item) }), { field: 'answers' });
+      if (seen.has(a.item)) throw refused('INVALID_INPUT', said('refuse.vehicleCare.isAnsweredTwice', { item: itemSaid(a.item) }), { field: 'answers' });
       seen.add(a.item);
-      if (!a.ok && !a.note?.trim() && !a.photoRef) throw refused('INVALID_INPUT', said('refuse.vehicleCare.sayWhatIsWrongWithThe', { item: ITEM_WORDS[a.item].toLowerCase() }), { field: 'answers' });
+      if (!a.ok && !a.note?.trim() && !a.photoRef) throw refused('INVALID_INPUT', said('refuse.vehicleCare.sayWhatIsWrongWithThe', { item: itemLowerSaid(a.item) }), { field: 'answers' });
       if (a.photoRef) this.assertOwnPhoto(a.photoRef, driverDid);
     }
     const missing = list.find((c) => !seen.has(c.item));
-    if (missing) throw refused('INVALID_INPUT', said('refuse.vehicleCare.answerEveryItemIsNotAnswered', { item: ITEM_WORDS[missing.item].toLowerCase() }), { field: 'answers' });
+    if (missing) throw refused('INVALID_INPUT', said('refuse.vehicleCare.answerEveryItemIsNotAnswered', { item: itemLowerSaid(missing.item) }), { field: 'answers' });
 
     const by = this.drivers.get(driverDid).displayName;
     const open = this.openDefectsOf(v.vehicleId);
@@ -281,7 +295,7 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
     if (!input.note?.trim()) throw refused('INVALID_INPUT', said('refuse.vehicleCare.sayWhatIsWrong'), { field: 'note' });
     if (input.photoRef && who.byDid) this.assertOwnPhoto(input.photoRef, who.byDid);
     const existing = this.openDefectsOf(vehicleId).find((d) => d.item === input.item && input.item !== 'other');
-    if (existing) throw refused('INVALID_STATE', said('refuse.vehicleCare.onIsAlreadyReportedThe', { item: ITEM_WORDS[input.item], plate: v.plate, by: existing.reportedBy, day: dayShown(dayWords(existing.reportedAt.slice(0, 10)), existing.reportedAt.slice(0, 10)) }));
+    if (existing) throw refused('INVALID_STATE', said('refuse.vehicleCare.onIsAlreadyReportedThe', { item: itemSaid(input.item), plate: v.plate, by: existing.reportedBy, day: dayShown(dayWords(existing.reportedAt.slice(0, 10)), existing.reportedAt.slice(0, 10)) }));
     return this.keepDefect(v, { item: input.item, note: input.note, photoRef: input.photoRef, safety: !input.safe, by: who.by, byDid: who.byDid, found: 'report' }, now);
   }
 
@@ -659,7 +673,7 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
     if (input.untilDay !== undefined && input.untilDay < fromDay) throw refused('INVALID_INPUT', said('refuse.vehicleCare.theLastDayOffThe'), { field: 'untilDay' });
     if ((input.untilDay ?? fromDay) > addDays(today, OFF_ROAD_DAYS_AHEAD)) throw refused('INVALID_INPUT', said('refuse.vehicleCare.aSpellOffTheRoad2', { OFF_ROAD_DAYS_AHEAD }), { field: 'untilDay' });
     const clash = this.liveSpellsOf(vehicleId).find((s) => overlaps(s, fromDay, input.untilDay));
-    if (clash) throw refused('INVALID_STATE', said('refuse.vehicleCare.isAlreadyOffTheRoadEnd', { plate: v.plate, span: spanWords(clash), reason: REASON_WORDS[clash.reason].toLowerCase() }));
+    if (clash) throw refused('INVALID_STATE', said('refuse.vehicleCare.isAlreadyOffTheRoadEnd', { plate: v.plate, span: spanSaid(clash), reason: said(`refuse.vehicleCare.reasonLower.${clash.reason}` as NoticeKey) }));
     const note = input.note?.trim();
     const spell: OffRoadSpell = {
       spellId: `ofr_${randomBytes(6).toString('hex')}`,
@@ -750,8 +764,34 @@ export function spellLine(s: Pick<OffRoadSpell, 'reason' | 'untilDay' | 'note'>)
   return `${REASON_WORDS[s.reason]}${s.untilDay ? ` until ${dayWords(s.untilDay)}` : ''}${s.note ? `: ${s.note}` : ''}`;
 }
 
-function spanWords(s: OffRoadSpell): string {
-  return s.untilDay ? `from ${dayWords(s.fromDay)} to ${dayWords(s.untilDay)}` : `from ${dayWords(s.fromDay)} until put back`;
+/** What a defect is about, as a phrase in the reader's language — at the start of a sentence, and inside one. */
+function itemSaid(item: DefectItem): Said {
+  return said(`refuse.vehicleCare.item.${item}` as NoticeKey);
+}
+function itemLowerSaid(item: DefectItem): Said {
+  return said(`refuse.vehicleCare.itemLower.${item}` as NoticeKey);
+}
+
+/** defectLine as phrases: its English is the line as it was. */
+function defectLineSaid(d: Pick<VehicleDefect, 'item' | 'reportedBy' | 'reportedAt' | 'note'>): Said {
+  const when = d.reportedAt.slice(0, 10);
+  const vars = { item: itemSaid(d.item), by: d.reportedBy, day: dayShown(dayWords(when), when) };
+  return d.note ? said('refuse.vehicleCare.defectLineNote', { ...vars, note: d.note }) : said('refuse.vehicleCare.defectLine', vars);
+}
+
+/** spellLine as phrases: its English is the line as it was. */
+function spellLineSaid(s: Pick<OffRoadSpell, 'reason' | 'untilDay' | 'note'>): Said {
+  const reason = said(`refuse.vehicleCare.reason.${s.reason}` as NoticeKey);
+  if (s.untilDay) {
+    const day = dayShown(dayWords(s.untilDay), s.untilDay);
+    return s.note ? said('refuse.vehicleCare.spellUntilNote', { reason, day, note: s.note }) : said('refuse.vehicleCare.spellUntil', { reason, day });
+  }
+  return s.note ? said('refuse.vehicleCare.spellNote', { reason, note: s.note }) : reason;
+}
+
+function spanSaid(s: OffRoadSpell): Said {
+  const from = dayShown(dayWords(s.fromDay), s.fromDay);
+  return s.untilDay ? said('refuse.vehicleCare.spanRange', { from, until: dayShown(dayWords(s.untilDay), s.untilDay) }) : said('refuse.vehicleCare.spanOpen', { from });
 }
 
 function overlaps(s: OffRoadSpell, fromDay: string, untilDay?: string): boolean {

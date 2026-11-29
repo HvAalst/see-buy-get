@@ -2,7 +2,6 @@ import { Body, Controller, Get, Header, Param, Post, UseGuards } from '@nestjs/c
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles, SignedIn } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { BorderManifestService } from './border-manifest.service';
 import { BorderManifestStatus, ManifestReferences, ManifestReferencesDto, ManifestVersionRow } from './border-manifest.types';
 import { BusinessMemberGuard } from './business-member.guard';
@@ -10,10 +9,12 @@ import { BusinessService } from './business.service';
 import { carrierReadsInvoice } from './commercial-invoice.service';
 import { ConsignmentNoteService } from './consignment-note.service';
 import type { Freight } from './dispatch.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** What anybody but the shipper is told at the door that gives the customs numbers. */
-const SHIPPER_ONLY = 'The customs numbers on a border manifest are given by the business that sent the goods, or its clearing agent: staff and carriers read them';
-const NOT_YOURS_TO_READ = 'The border manifest names the goods and their value: the sender reads it, and on the carrier’s side the driver carrying the load from pickup on.';
+const SHIPPER_ONLY = said('refuse.borderManifestDoor.theCustomsNumbersOnA');
+const NOT_YOURS_TO_READ = said('refuse.borderManifestDoor.theBorderManifestNamesThe');
 
 /**
  * 2026-11-10 — THE BORDER MANIFEST OF A LOAD BETWEEN KENYA AND ETHIOPIA (border-manifest.types.ts). Read as the commercial
@@ -43,7 +44,7 @@ export class BorderManifestController {
   @Get('dispatch/freight/:id/border-manifest/versions')
   versions(@Param('id') id: string, @Actor() actor: IntrospectionResult): ManifestVersionRow[] {
     const f = this.notes.requireReader(id, actor);
-    if (!this.reads(f, actor)) throw new GlosError('FORBIDDEN', NOT_YOURS_TO_READ);
+    if (!this.reads(f, actor)) throw refused('FORBIDDEN', NOT_YOURS_TO_READ);
     return this.manifests.versionRows(f.freightId);
   }
 
@@ -54,9 +55,9 @@ export class BorderManifestController {
   @Header('Cache-Control', 'private, no-store')
   page(@Param('id') id: string, @Actor() actor: IntrospectionResult): string {
     const f = this.notes.requireReader(id, actor);
-    if (!this.reads(f, actor)) throw new GlosError('FORBIDDEN', NOT_YOURS_TO_READ);
+    if (!this.reads(f, actor)) throw refused('FORBIDDEN', NOT_YOURS_TO_READ);
     const current = this.manifests.current(f.freightId);
-    if (!current) throw new GlosError('NOT_FOUND', 'Only a load between Kenya and Ethiopia has a border manifest');
+    if (!current) throw refused('NOT_FOUND', said('refuse.borderManifestDoor.onlyALoadBetweenKenya'));
     return this.manifests.htmlFor(current.doc, current.fingerprint);
   }
 
@@ -68,10 +69,10 @@ export class BorderManifestController {
   @Roles('business')
   @Post('dispatch/freight/:id/border-manifest/references')
   references(@Param('id') id: string, @Body() dto: ManifestReferencesDto, @Actor() actor: IntrospectionResult): ManifestReferences {
-    if (actor?.role !== 'business') throw new GlosError('FORBIDDEN', SHIPPER_ONLY);
+    if (actor?.role !== 'business') throw refused('FORBIDDEN', SHIPPER_ONLY);
     const f = this.notes.requireReader(id, actor);
     const acting = this.businesses.requireMember(actor);
-    if (!this.notes.isShipper(f, acting.entity.did) || !this.businesses.mayAct(acting)) throw new GlosError('FORBIDDEN', SHIPPER_ONLY);
+    if (!this.notes.isShipper(f, acting.entity.did) || !this.businesses.mayAct(acting)) throw refused('FORBIDDEN', SHIPPER_ONLY);
     return this.manifests.setReferences(f, `${acting.member.name}, for ${acting.entity.name}`, dto);
   }
 

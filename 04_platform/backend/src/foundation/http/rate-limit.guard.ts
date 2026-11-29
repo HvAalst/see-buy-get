@@ -1,6 +1,8 @@
 import { CanActivate, ExecutionContext, Injectable, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { GlosError } from './glos-error';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { said } from '../../modules/pudo/notice-words/say';
 
 /**
  * A rate limit for a PUBLIC endpoint — the thing that makes "unauthenticated" different from "free".
@@ -58,7 +60,7 @@ export class RateLimitGuard implements CanActivate {
     if (recent.length >= spec.limit) {
       this.hits.set(key, recent);
       const retryAfterSec = Math.max(1, Math.ceil((windowMs - (now - recent[0])) / 1000));
-      throw new GlosError('RATE_LIMITED', `Too many requests — try again in ${retryAfterSec}s`, { limit: spec.limit, windowSec: spec.windowSec, retryAfterSec });
+      throw refused('RATE_LIMITED', said('refuse.rateLimit.tooManyRequestsTryAgain', { retryAfterSec }), { limit: spec.limit, windowSec: spec.windowSec, retryAfterSec });
     }
     recent.push(now);
     this.hits.set(key, recent);

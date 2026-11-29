@@ -2,7 +2,6 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
 import { BagPlanService } from './bag-plan.service';
@@ -20,6 +19,7 @@ import { haversineKm } from './geo';
 import { Router, ROUTER } from './router';
 import { ToteService } from './tote.service';
 import { noticeOf, said, type Said, type SayValue } from './notice-words/say';
+import { refused } from './notice-words/refuse';
 
 /**
  * 2026-11-05 — PRE-DROP-OFF, THE DRIVER'S SIDE (compendium gap #6; the owner: "Seen ahead, taken on ahead"). Drivers on a
@@ -213,15 +213,15 @@ export class PickupAheadService {
   /** Take on what a shop has coming for one next stop: the room is held on the vehicle now. Refused before anything is kept. */
   takeOn(driverDid: string, agentDid: string, hopKey: string, now: number = Date.now()): PickupPromise {
     const vehicle = this.fleet.vehicleForDriver(driverDid);
-    if (!vehicle) throw new GlosError('NOT_COUPLED', 'Couple to a vehicle first: the room is held on it');
+    if (!vehicle) throw refused('NOT_COUPLED', said('refuse.pickupAhead.coupleToAVehicleFirst'));
     const group = this.comingAt(agentDid, now).find((g) => g.hopKey === hopKey);
-    if (!group) throw new GlosError('NOT_FOUND', 'Nothing is coming in there for that stop now');
+    if (!group) throw refused('NOT_FOUND', said('refuse.pickupAhead.nothingIsComingInThere'));
     const taken = this.activeFor(agentDid, hopKey, now);
     if (taken && taken.driverDid === driverDid) return taken;
-    if (taken) throw new GlosError('CONFLICT', `${this.nameOf(taken.driverDid)} has taken these on already`);
+    if (taken) throw refused('CONFLICT', said('refuse.pickupAhead.hasTakenTheseOnAlready', { name: this.nameOf(taken.driverDid) }));
     const room = this.dispatch.remainingCapacity(driverDid);
-    if (group.kg > room) throw new GlosError('CAPACITY_EXCEEDED', `These weigh ${group.kg} kg and your ${vehicle.vehicleClass} has ${room} kg left`);
-    if (this.dispatch.remainingTotes(driverDid) < 1) throw new GlosError('CAPACITY_EXCEEDED', `Your ${vehicle.vehicleClass} has no bag place left`);
+    if (group.kg > room) throw refused('CAPACITY_EXCEEDED', said('refuse.pickupAhead.theseWeighKgAndYour', { kg: group.kg, vehicleClass: vehicle.vehicleClass, room }));
+    if (this.dispatch.remainingTotes(driverDid) < 1) throw refused('CAPACITY_EXCEEDED', said('refuse.pickupAhead.yourHasNoBagPlace', { vehicleClass: vehicle.vehicleClass }));
     const p: PickupPromise = {
       promiseId: `pah_${randomBytes(6).toString('hex')}`,
       driverDid,
@@ -242,8 +242,8 @@ export class PickupAheadService {
   /** The driver lets it go: the room on their vehicle is free, and the parcels are anybody's again. */
   letGo(driverDid: string, promiseId: string, now: number = Date.now()): PickupPromise {
     const p = this.promises.get(promiseId);
-    if (!p || p.driverDid !== driverDid) throw new GlosError('NOT_FOUND', 'You have not taken that on');
-    if (p.state !== 'promised') throw new GlosError('INVALID_STATE', p.state === 'given' ? 'The bag is yours already: hand it back at the counter instead' : 'It has ended already');
+    if (!p || p.driverDid !== driverDid) throw refused('NOT_FOUND', said('refuse.pickupAhead.youHaveNotTakenThat'));
+    if (p.state !== 'promised') throw refused('INVALID_STATE', said(p.state === 'given' ? 'refuse.pickupAhead.theBagIsYoursAlready' : 'refuse.pickupAhead.itHasEndedAlready'));
     const next: PickupPromise = { ...p, state: 'let_go', endedAt: new Date(now).toISOString() };
     this.promises.set(promiseId, next);
     this.tellShop(next, 'let_go');

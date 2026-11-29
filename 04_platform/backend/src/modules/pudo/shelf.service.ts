@@ -1,10 +1,11 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
 import { DropOffHoldService } from './drop-off-hold.service';
 import { CONSOLIDATION_MAX_ITEMS, MIN_SLOTS, SHELF_COLORS } from './pudo.config';
 import { Agent, ParcelSize, ShelfConfig, ShelfSlot } from './pudo.types';
+import { refused } from './notice-words/refuse';
+import { listOf, said } from './notice-words/say';
 
 /**
  * ShelfService (chaos shelving as a grid). Each agent's shelf is rows × columns; columns are
@@ -133,7 +134,7 @@ export class ShelfService {
     const grid = this.grid(agentDid);
     const bundle = size === 'S' ? grid.find((s) => s.consolidation && this.hasRoom(s)) : undefined;
     const target = bundle ?? grid.find((s) => !s.consolidation && !s.occupiedBy);
-    if (!target) throw new GlosError('SHELF_FULL', 'The shelf here is full. Hand over a parcel that is waiting, or add a row under “Set up shelves”, then scan this one again');
+    if (!target) throw refused('SHELF_FULL', said('refuse.shelf.theShelfHereIsFull'));
     const occ = this.occ(agentDid);
     this.put(agentDid, { ...occ, [target.label]: [...(occ[target.label] ?? []), parcelId] });
     return target.label;
@@ -170,22 +171,24 @@ export class ShelfService {
   reconfigure(agentDid: string, shelf: ShelfConfig): Agent {
     const rows = Math.floor(Number(shelf.rows));
     const cols = Math.floor(Number(shelf.cols));
-    if (!(rows >= 1) || !(cols >= 1)) throw new GlosError('INVALID_INPUT', 'Shelf needs at least one row and column');
-    if (cols > SHELF_COLORS.length) throw new GlosError('INVALID_INPUT', `A shelf has at most ${SHELF_COLORS.length} columns: each column is a colour, and there are ${SHELF_COLORS.length}`);
-    if (rows * cols < MIN_SLOTS) throw new GlosError('INVALID_INPUT', `A shop keeps at least ${MIN_SLOTS} slots (rows × columns)`);
+    if (!(rows >= 1) || !(cols >= 1)) throw refused('INVALID_INPUT', said('refuse.shelf.shelfNeedsAtLeastOne'));
+    if (cols > SHELF_COLORS.length) throw refused('INVALID_INPUT', said('refuse.shelf.aShelfHasAtMost', { length: SHELF_COLORS.length }));
+    if (rows * cols < MIN_SLOTS) throw refused('INVALID_INPUT', said('refuse.shelf.aShopKeepsAtLeast', { MIN_SLOTS }));
     const labels = new Set(ShelfService.labels({ rows, cols }));
     const bundles = [...new Set((shelf.consolidationSlots ?? []).map((l) => l.trim()).filter(Boolean))];
     const unknown = bundles.filter((l) => !labels.has(l));
-    if (unknown.length) throw new GlosError('INVALID_INPUT', `${unknown.join(', ')} ${unknown.length === 1 ? 'is not a slot' : 'are not slots'} of a ${rows} × ${cols} shelf`);
+    if (unknown.length) throw refused('INVALID_INPUT', said(unknown.length === 1 ? 'refuse.shelf.isNotASlotOfA' : 'refuse.shelf.areNotSlotsOfA', { slots: listOf(unknown), rows, cols }));
 
     const held = Object.entries(this.occ(agentDid)).filter(([, items]) => items.length > 0);
     const gone = held.filter(([label]) => !labels.has(label));
     if (gone.length) {
-      throw new GlosError('INVALID_STATE', `${gone.map(([label, items]) => `${label} holds ${items.join(', ')}`).join('; ')}. Hand ${gone.length === 1 && gone[0][1].length === 1 ? 'it' : 'those'} over first, or keep the shelf large enough for ${gone.length === 1 ? 'that slot' : 'those slots'}`, { slots: gone.map(([label]) => label) });
+      const holds = listOf(gone.map(([label, items]) => said('refuse.shelf.holds', { label, items: listOf(items) })), '; ');
+      throw refused('INVALID_STATE', said(gone.length === 1 ? (gone[0][1].length === 1 ? 'refuse.shelf.handItOverFirstOr' : 'refuse.shelf.handThoseOverFirstOrOne') : 'refuse.shelf.handThoseOverFirstOrMany', { holds }), { slots: gone.map(([label]) => label) });
     }
     const crowded = held.filter(([label, items]) => items.length > 1 && !bundles.includes(label));
     if (crowded.length) {
-      throw new GlosError('INVALID_STATE', `${crowded.map(([label, items]) => `${label} holds ${items.length} parcels`).join('; ')}. It stays a slot for several small parcels until they are collected`, { slots: crowded.map(([label]) => label) });
+      const holds = listOf(crowded.map(([label, items]) => said('refuse.shelf.holdsParcels', { label, n: items.length })), '; ');
+      throw refused('INVALID_STATE', said('refuse.shelf.itStaysASlotFor', { holds }), { slots: crowded.map(([label]) => label) });
     }
     return this.agents.setShelf(agentDid, { rows, cols, ...(bundles.length ? { consolidationSlots: bundles } : {}) });
   }

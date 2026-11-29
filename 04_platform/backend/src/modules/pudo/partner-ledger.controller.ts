@@ -15,6 +15,8 @@ import { MyPartnerOwed, PartnerLedgerService, PartnerLedgerView } from './partne
 import { PartnerPayoutService, PartnerPayoutsView } from './partner-payout.service';
 import { PartnerChecksService, PartnerChecksView, PartnerFlagLookedDto, PartnerFlagRow, PartnerReviewRow } from './partner-checks.service';
 import { PartnerStatementPaidDto, PartnerStatementService, PartnerStatementView, PartnerStatementsView } from './partner-statement.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * 2026-11-20 — WHAT A PARTNER OWES, READ (the payments plan, 3a; the owner: "console for staff"; the hands see it, "named"). Our
@@ -156,7 +158,7 @@ export class PartnerLedgerController {
 
   private requirePartner(entityId: string): void {
     const entity = this.entities.get(entityId);
-    if (entity.kind !== 'partner') throw new GlosError('NOT_FOUND', `${entity.name} is not a partner company`);
+    if (entity.kind !== 'partner') throw refused('NOT_FOUND', said('refuse.partnerLedgerDoor.isNotAPartnerCompany', { name: entity.name }));
   }
 
   /** A hand's own: what any partner owes it — a courier its own, a fleet's office its fleet's, a hub and a shop theirs. */
@@ -180,6 +182,6 @@ export class PartnerLedgerController {
       const fleet = actingTenant(actor);
       return fleet ? [fleet] : [];
     }
-    throw new GlosError('FORBIDDEN', 'Only a shop, a hub, a driver or a fleet’s office reads what a partner owes it');
+    throw refused('FORBIDDEN', said('refuse.partnerLedgerDoor.onlyAShopAHub'));
   }
 }

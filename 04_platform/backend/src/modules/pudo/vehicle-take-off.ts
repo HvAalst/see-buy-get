@@ -3,6 +3,8 @@ import type { DepartureService } from './departure.service';
 import type { FleetService } from './fleet.service';
 import type { Vehicle } from './fleet.types';
 import type { VehicleService } from './vehicle.service';
+import { refused } from './notice-words/refuse';
+import { day, said } from './notice-words/say';
 
 /**
  * 2026-11-21 — A VEHICLE TAKEN OFF: SOLD, SCRAPPED, OR ADDED BY MISTAKE (the owner: "consider that a vehicle may be sold and no
@@ -13,11 +15,11 @@ import type { VehicleService } from './vehicle.service';
  */
 export function takeOffVehicle(deps: { vehicles: VehicleService; fleet: FleetService; departures: DepartureService }, vehicleId: string): Vehicle {
   const v = deps.vehicles.get(vehicleId); // 404 if unknown
-  if (v.status === 'RETIRED') throw new GlosError('INVALID_STATE', `${v.plate} is off the list already`);
-  if (deps.fleet.activeForVehicle(vehicleId)) throw new GlosError('INVALID_STATE', `A shift is running on ${v.plate}: end it first`);
+  if (v.status === 'RETIRED') throw refused('INVALID_STATE', said('refuse.vehicleTakeOff.isOffTheListAlready', { plate: v.plate }));
+  if (deps.fleet.activeForVehicle(vehicleId)) throw refused('INVALID_STATE', said('refuse.vehicleTakeOff.aShiftIsRunningOn', { plate: v.plate }));
   const run = deps.departures.openRunsOf(vehicleId)[0];
   if (run) {
-    throw new GlosError('INVALID_STATE', `${v.plate} is on the ${run.lineName} run leaving ${run.leavesAt.slice(0, 10)}, not left yet: put the run on another vehicle first`);
+    throw refused('INVALID_STATE', said('refuse.vehicleTakeOff.isOnTheRunLeavingNot', { plate: v.plate, lineName: run.lineName, leavesAt: day(run.leavesAt.slice(0, 10), run.leavesAt.slice(0, 10)) }));
   }
   return deps.vehicles.retire(vehicleId);
 }

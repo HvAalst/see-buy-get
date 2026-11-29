@@ -1,8 +1,9 @@
 import { randomBytes } from 'crypto';
-import { GlosError } from '../http/glos-error';
 import { appUrl } from '../mail/mail.templates';
 import type { MollieConnectService } from '../mollie/mollie-connect.service';
 import type { CallbackMeta, FundingInstruction, FundingRail, RailCallback, RailOpening } from './funding.types';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { said } from '../../modules/pudo/notice-words/say';
 
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 /** What Mollie answers when it can no longer take the money: the payer is told, and nothing moves. */
@@ -26,7 +27,7 @@ export class MollieFundingRail implements FundingRail {
 
   async open(instruction: FundingInstruction): Promise<RailOpening> {
     const token = this.mollie.ownToken();
-    if (!token) throw new GlosError('INVALID_STATE', 'Paying online is not set up here yet');
+    if (!token) throw refused('INVALID_STATE', said('refuse.mollieFundingRail.payingOnlineIsNotSet'));
     const reference = Array.from(randomBytes(8), (b) => ALPHABET[b % ALPHABET.length]).join('');
     const base = this.mollie.cfg.publicBase;
     const hooked = base && !/\/\/(localhost|127\.|\[::1\])/.test(base);
@@ -43,7 +44,7 @@ export class MollieFundingRail implements FundingRail {
     const id = typeof made.id === 'string' ? made.id : '';
     const links = made._links as { checkout?: { href?: string } } | undefined;
     const link = links?.checkout?.href;
-    if (!id || !link) throw new GlosError('INVALID_STATE', 'Mollie did not open the payment: try again in a moment');
+    if (!id || !link) throw refused('INVALID_STATE', said('refuse.mollieFundingRail.mollieDidNotOpenThe'));
     return { reference, railRef: id, link, provider: this.provider, instructions: 'Pay on the iDEAL page that opens.' };
   }
 
@@ -54,9 +55,9 @@ export class MollieFundingRail implements FundingRail {
    */
   async verify(_headers: Record<string, string | undefined>, body: unknown, _meta?: CallbackMeta): Promise<RailCallback> {
     const id = typeof (body as { id?: unknown })?.id === 'string' ? ((body as { id: string }).id) : '';
-    if (!/^tr_[A-Za-z0-9]+$/.test(id)) throw new GlosError('VALIDATION_FAILED', 'A Mollie notice names its payment', { field: 'id' });
+    if (!/^tr_[A-Za-z0-9]+$/.test(id)) throw refused('VALIDATION_FAILED', said('refuse.mollieFundingRail.aMollieNoticeNamesIts'), { field: 'id' });
     const token = this.mollie.ownToken();
-    if (!token) throw new GlosError('NOT_FOUND', 'No Mollie account of ours is set up here');
+    if (!token) throw refused('NOT_FOUND', said('refuse.mollieFundingRail.noMollieAccountOfOurs'));
     const p = await this.mollie.api().getPayment(token.bearer, id, false);
     const status = typeof p.status === 'string' ? p.status : '';
     if (status === 'paid') {
@@ -73,6 +74,6 @@ export class MollieFundingRail implements FundingRail {
       };
     }
     if (NOT_PAID[status]) return { provider: this.provider, paid: false, railRef: id, reason: NOT_PAID[status] };
-    throw new GlosError('INVALID_STATE', `Mollie says payment ${id} is ${status || 'unknown'}: not final yet`);
+    throw refused('INVALID_STATE', said('refuse.mollieFundingRail.molliePaymentIsNotFinal', { id, status: status || 'unknown' }));
   }
 }

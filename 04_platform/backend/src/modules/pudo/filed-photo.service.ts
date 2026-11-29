@@ -1,6 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { isFor } from './addressed-to';
 import { AnchorBook } from './anchor-book.service';
@@ -26,6 +25,8 @@ import { ParcelService } from './parcel.service';
 import { PersonService } from './person.service';
 import type { Parcel } from './pudo.types';
 import { VendorService } from './vendor.service';
+import { refused } from './notice-words/refuse';
+import { said, type Said } from './notice-words/say';
 
 const DAY_MS = 86_400_000;
 
@@ -68,10 +69,10 @@ export class FiledPhotoService {
    * that is not one.
    */
   prepare(subject: FilingSubject, did: string, input: FileInput, from: { conversationId: string }, now: number = Date.now()): FiledPhoto {
-    const as = oneOf(FILED_AS, input.as, 'What the photo is: damage, a paper, or proof') as FiledAs;
-    const proofOf = as === 'proof' ? (oneOf(PROOF_OF, input.proofOf, 'Proof of what: loading, handover or delivery') as ProofOf) : undefined;
-    if (as !== 'proof' && input.proofOf) throw new GlosError('INVALID_INPUT', 'Only proof says what moment it shows');
-    const source = oneOf(PHOTO_SOURCES, input.source, 'Where the photo came from: the app’s camera, the gallery, or not known') as PhotoSource;
+    const as = oneOf(FILED_AS, input.as, said('refuse.filedPhoto.whatThePhotoIsDamage')) as FiledAs;
+    const proofOf = as === 'proof' ? (oneOf(PROOF_OF, input.proofOf, said('refuse.filedPhoto.proofOfWhatLoadingHandover')) as ProofOf) : undefined;
+    if (as !== 'proof' && input.proofOf) throw refused('INVALID_INPUT', said('refuse.filedPhoto.onlyProofSaysWhatMoment'));
+    const source = oneOf(PHOTO_SOURCES, input.source, said('refuse.filedPhoto.whereThePhotoCameFrom')) as PhotoSource;
     const labels = labelsOf(source, input);
 
     const { by, code, link } = subject.freightId ? this.freightFiler(subject.freightId, did, now) : this.parcelFiler(subject.parcelId ?? '', did, proofOf);
@@ -183,7 +184,7 @@ export class FiledPhotoService {
   /** The bytes of a filed photo, or its thumbnail. MEDIA_EXPIRED once its keeping time has ended — a true answer. */
   bytes(filingId: string, variant: 'full' | 'thumb' = 'full'): { bytes: Buffer; contentType: string } {
     const filing = this.filings.get(filingId);
-    if (!filing) throw new GlosError('NOT_FOUND', 'Photo not found');
+    if (!filing) throw refused('NOT_FOUND', said('refuse.filedPhoto.photoNotFound'));
     return this.media.blob(filing.mediaId, variant);
   }
 
@@ -197,12 +198,12 @@ export class FiledPhotoService {
   private freightFiler(freightId: string, did: string, now: number): { by: FiledBy; code: string; link: MediaLink } {
     const f = this.dispatch.requireFreightPublic(freightId);
     const by: FiledBy | undefined = did === this.posterOf(f) ? 'sender' : did === f.claimedBy ? 'driver' : undefined;
-    if (!by) throw new GlosError('FORBIDDEN', 'You are not carrying this load, so there is nothing of yours to file to it. A photo is filed by the poster, or by the driver who has the load.');
-    if (f.status === 'cancelled') throw new GlosError('INVALID_STATE', 'This load was cancelled, so its record is closed');
-    if (f.claim && f.claim.state !== 'open') throw new GlosError('INVALID_STATE', 'This load’s claim has been decided, so its record is closed');
+    if (!by) throw refused('FORBIDDEN', said('refuse.filedPhoto.youAreNotCarryingThis'));
+    if (f.status === 'cancelled') throw refused('INVALID_STATE', said('refuse.filedPhoto.thisLoadWasCancelledSo'));
+    if (f.claim && f.claim.state !== 'open') throw refused('INVALID_STATE', said('refuse.filedPhoto.thisLoadSClaimHas'));
     const ended = f.deliveredAt ? Date.parse(f.deliveredAt) : NaN;
     if ((f.status === 'delivered' || f.status === 'refused') && !f.claim && Number.isFinite(ended) && now - ended > FREIGHT_CLAIM_WINDOW_DAYS * DAY_MS) {
-      throw new GlosError('INVALID_STATE', `This load was delivered more than ${FREIGHT_CLAIM_WINDOW_DAYS} days ago, so its record is closed`);
+      throw refused('INVALID_STATE', said('refuse.filedPhoto.thisLoadWasDeliveredMore', { FREIGHT_CLAIM_WINDOW_DAYS }));
     }
     return { by, code: f.code ?? f.freightId, link: { type: 'freight', id: f.freightId } };
   }
@@ -213,12 +214,12 @@ export class FiledPhotoService {
    * Closed once it was voided or returned. Never "loaded": a parcel is handed over and delivered.
    */
   private parcelFiler(parcelId: string, did: string, proofOf: ProofOf | undefined): { by: FiledBy; code: string; link: MediaLink } {
-    if (!this.parcels || !this.persons) throw new GlosError('INVALID_STATE', 'Photos cannot be filed to a parcel here');
+    if (!this.parcels || !this.persons) throw refused('INVALID_STATE', said('refuse.filedPhoto.photosCannotBeFiledTo'));
     let p: Parcel;
     try {
       p = this.parcels.get(parcelId);
     } catch {
-      throw new GlosError('NOT_FOUND', 'Parcel not found');
+      throw refused('NOT_FOUND', said('refuse.filedPhoto.parcelNotFound'));
     }
     let by: FiledBy | undefined;
     if (did === p.destAgentDid) by = 'shop';
@@ -226,9 +227,9 @@ export class FiledPhotoService {
       const person = this.persons.findByDid(did);
       if (person && isFor(this.parcels.receiverOf(p), person)) by = 'receiver';
     }
-    if (!by) throw new GlosError('FORBIDDEN', 'This parcel is not collected at your shop or addressed to you, so there is nothing of yours to file to it');
-    if (p.status === 'Voided' || p.status === 'Returned') throw new GlosError('INVALID_STATE', 'This parcel was voided or sent back, so its record is closed');
-    if (proofOf === 'loading') throw new GlosError('INVALID_INPUT', 'A parcel is handed over and delivered — proof of loading is for a load');
+    if (!by) throw refused('FORBIDDEN', said('refuse.filedPhoto.thisParcelIsNotCollected'));
+    if (p.status === 'Voided' || p.status === 'Returned') throw refused('INVALID_STATE', said('refuse.filedPhoto.thisParcelWasVoidedOr'));
+    if (proofOf === 'loading') throw refused('INVALID_INPUT', said('refuse.filedPhoto.aParcelIsHandedOver'));
     return { by, code: p.parcelId, link: { type: 'parcel', id: p.parcelId } };
   }
 
@@ -286,8 +287,8 @@ export function fingerprintOf(ref: Omit<FiledPhotoRef, 'fingerprint'> | FiledPho
   return createHash('sha256').update(canonicalJson(unsigned)).digest('hex');
 }
 
-function oneOf(allowed: readonly string[], value: string | undefined, say: string): string {
-  if (!value || !allowed.includes(value)) throw new GlosError('INVALID_INPUT', say);
+function oneOf(allowed: readonly string[], value: string | undefined, why: Said): string {
+  if (!value || !allowed.includes(value)) throw refused('INVALID_INPUT', why);
   return value;
 }
 
@@ -299,23 +300,23 @@ function oneOf(allowed: readonly string[], value: string | undefined, say: strin
 function labelsOf(source: PhotoSource, input: FileInput): Pick<FiledPhotoRef, 'takenAt' | 'phoneDate' | 'originalSha256'> {
   const out: Pick<FiledPhotoRef, 'takenAt' | 'phoneDate' | 'originalSha256'> = {};
   if (input.originalSha256 !== undefined && input.originalSha256 !== '') {
-    if (!SHA256_HEX.test(input.originalSha256)) throw new GlosError('INVALID_INPUT', 'The photo’s own fingerprint is 64 hexadecimal characters');
+    if (!SHA256_HEX.test(input.originalSha256)) throw refused('INVALID_INPUT', said('refuse.filedPhoto.thePhotoSOwnFingerprint'));
     out.originalSha256 = input.originalSha256;
   }
   if (source === 'app_camera') {
-    if (input.phoneDate) throw new GlosError('INVALID_INPUT', 'A photo taken in the app is dated when it was taken, not by a date written in a file');
+    if (input.phoneDate) throw refused('INVALID_INPUT', said('refuse.filedPhoto.aPhotoTakenInThe'));
     if (input.takenAt !== undefined && input.takenAt !== '') {
-      if (!Number.isFinite(Date.parse(input.takenAt))) throw new GlosError('INVALID_INPUT', 'When the photo was taken is not a time');
+      if (!Number.isFinite(Date.parse(input.takenAt))) throw refused('INVALID_INPUT', said('refuse.filedPhoto.whenThePhotoWasTaken'));
       out.takenAt = new Date(Date.parse(input.takenAt)).toISOString();
     }
   } else if (source === 'gallery') {
-    if (input.takenAt) throw new GlosError('INVALID_INPUT', 'A photo from the gallery carries the phone’s own date, not a time the app saw it taken');
+    if (input.takenAt) throw refused('INVALID_INPUT', said('refuse.filedPhoto.aPhotoFromTheGallery'));
     if (input.phoneDate !== undefined && input.phoneDate !== '') {
-      if (!PHONE_DATE.test(input.phoneDate)) throw new GlosError('INVALID_INPUT', 'The phone’s date is written as 2026-10-30T14:22:05');
+      if (!PHONE_DATE.test(input.phoneDate)) throw refused('INVALID_INPUT', said('refuse.filedPhoto.thePhoneSDateIs'));
       out.phoneDate = input.phoneDate;
     }
   } else if (input.takenAt || input.phoneDate) {
-    throw new GlosError('INVALID_INPUT', 'A photo whose origin is not known carries no date');
+    throw refused('INVALID_INPUT', said('refuse.filedPhoto.aPhotoWhoseOriginIs'));
   }
   return out;
 }

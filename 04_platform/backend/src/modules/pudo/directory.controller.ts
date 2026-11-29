@@ -9,6 +9,8 @@ import { BusinessService } from './business.service';
 import { DirectoryService } from './directory.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { ContractAskView, DirectoryChoiceView, DirectoryChooseQueryDto, DirectorySearchQueryDto, DirectorySearchView, DirectoryCountryView, DirectoryIndex, DirectoryListingDto, DirectoryListingView, FleetDirectoryDto } from './directory.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * THE DIRECTORY (the user, 2026-10-30): read by anybody, without an account — a directory nobody can read is no
@@ -53,7 +55,7 @@ export class DirectoryController {
   @Post('business/me/directory/ask/:fleetDid')
   ask(@Param('fleetDid') fleetDid: string, @Actor() actor: IntrospectionResult): Promise<ContractAskView> {
     const acting = this.businesses.requireMember(actor);
-    if (acting.member.role !== 'owner') throw new GlosError('FORBIDDEN', 'Only an owner asks a carrier for a contract');
+    if (acting.member.role !== 'owner') throw refused('FORBIDDEN', said('refuse.directoryDoor.onlyAnOwnerAsksA'));
     return this.directory.askContract(acting.entity.entityId, fleetDid, acting.member.name ?? auditActor(actor));
   }
 
@@ -76,7 +78,7 @@ export class DirectoryController {
   @Post('business/me/directory')
   setMine(@Body() dto: DirectoryListingDto, @Actor() actor: IntrospectionResult): DirectoryListingView {
     const acting = this.businesses.requireMember(actor);
-    if (acting.member.role !== 'owner') throw new GlosError('FORBIDDEN', 'Only an owner says whether the business is in the directory');
+    if (acting.member.role !== 'owner') throw refused('FORBIDDEN', said('refuse.directoryDoor.onlyAnOwnerSaysWhether'));
     return this.directory.setCompanyListing(acting.entity.entityId, dto, acting.member.name ?? auditActor(actor));
   }
 
@@ -99,7 +101,7 @@ export class DirectoryController {
   private assertFleet(did: string, actor: IntrospectionResult, write: boolean) {
     const fleet = this.managers.get(did);
     const office = actor?.role === 'fleet_manager' && actingTenant(actor) === did;
-    if (!office && (write || actor?.role !== 'operator')) throw new GlosError('FORBIDDEN', 'This fleet is not yours');
+    if (!office && (write || actor?.role !== 'operator')) throw refused('FORBIDDEN', said('refuse.directoryDoor.thisFleetIsNotYours'));
     return fleet;
   }
 }

@@ -4,6 +4,8 @@ import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { MediaService } from './media.service';
 import { ownPlateRequired, payloadOf, TRAILER_MAX_KG, type TrailerSpec } from './trailer-rules';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** A trailer a driver or a fleet keeps (D1): what it is, whose, and its registration card where it has a plate of its own. */
 export interface Trailer extends TrailerSpec {
@@ -49,13 +51,13 @@ export class TrailerService {
   /** A trailer as typed, checked: refused field by field. Used for a kept trailer and a day's hire alike. */
   spec(input: TrailerInput): TrailerSpec {
     const plate = (input.plate ?? '').trim().toUpperCase().replace(/\s+/g, ' ');
-    if (plate.length < 2 || plate.length > 20) throw new GlosError('FIELD_REQUIRED', 'Type the trailer’s plate', { field: 'plate' });
+    if (plate.length < 2 || plate.length > 20) throw refused('FIELD_REQUIRED', said('refuse.trailer.typeTheTrailerSPlate'), { field: 'plate' });
     const maxKg = Math.round(Number(input.maxKg));
     const emptyKg = Math.round(Number(input.emptyKg));
-    if (!Number.isFinite(maxKg) || maxKg < 100 || maxKg > TRAILER_MAX_KG) throw new GlosError('INVALID_INPUT', `Its maximum weight, loaded, is between 100 and ${TRAILER_MAX_KG} kg, as on its plate`, { field: 'maxKg' });
-    if (!Number.isFinite(emptyKg) || emptyKg < 20 || emptyKg >= maxKg) throw new GlosError('INVALID_INPUT', 'Its own weight, empty, is more than 20 kg and less than its maximum', { field: 'emptyKg' });
+    if (!Number.isFinite(maxKg) || maxKg < 100 || maxKg > TRAILER_MAX_KG) throw refused('INVALID_INPUT', said('refuse.trailer.itsMaximumWeightLoadedIs', { TRAILER_MAX_KG }), { field: 'maxKg' });
+    if (!Number.isFinite(emptyKg) || emptyKg < 20 || emptyKg >= maxKg) throw refused('INVALID_INPUT', said('refuse.trailer.itsOwnWeightEmptyIs'), { field: 'emptyKg' });
     const litres = input.litres != null ? Math.round(Number(input.litres)) : undefined;
-    if (litres != null && (!Number.isFinite(litres) || litres <= 0 || litres > 60_000)) throw new GlosError('INVALID_INPUT', 'Its load space is more than nothing and at most 60,000 litres', { field: 'litres' });
+    if (litres != null && (!Number.isFinite(litres) || litres <= 0 || litres > 60_000)) throw refused('INVALID_INPUT', said('refuse.trailer.itsLoadSpaceIsMore'), { field: 'litres' });
     return { plate, maxKg, emptyKg, braked: Boolean(input.braked), closed: Boolean(input.closed), ...(litres != null ? { volumeM3: Math.round(litres / 10) / 100 } : {}), ramp: Boolean(input.ramp) };
   }
 
@@ -65,7 +67,7 @@ export class TrailerService {
     const ref = input.registrationRef?.trim();
     if (ownPlateRequired(ctx.country, spec.maxKg)) {
       if (!ref || !this.media?.adopt(ref, ctx.photoOwnerDid, { type: 'vehicle', id: trailerId }, 'registration')) {
-        throw new GlosError('PHOTO_REQUIRED', ctx.country === 'KE' ? 'A photo of the trailer’s registration card: it carries a Z plate of its own' : 'A photo of the trailer’s registration card: above 750 kg it carries a plate of its own', { field: 'registrationRef' });
+        throw refused('PHOTO_REQUIRED', said(ctx.country === 'KE' ? 'refuse.trailer.aPhotoOfTheTrailerS' : 'refuse.trailer.aPhotoOfTheTrailerSAbove'), { field: 'registrationRef' });
       }
     }
     const trailer: Trailer = {
@@ -77,7 +79,7 @@ export class TrailerService {
       createdAt: new Date(now).toISOString(),
       createdBy: ctx.by,
     };
-    if (this.listFor(owner).some((t) => t.plate === spec.plate)) throw new GlosError('DUPLICATE', `${spec.plate} is already one of your trailers`, { field: 'plate' });
+    if (this.listFor(owner).some((t) => t.plate === spec.plate)) throw refused('DUPLICATE', said('refuse.trailer.isAlreadyOneOfYour', { plate: spec.plate }), { field: 'plate' });
     this.trailers.set(trailerId, trailer);
     return this.view(trailer);
   }
@@ -92,7 +94,7 @@ export class TrailerService {
 
   get(trailerId: string): Trailer {
     const t = this.trailers.get(trailerId);
-    if (!t || t.status !== 'ACTIVE') throw new GlosError('NOT_FOUND', 'No such trailer');
+    if (!t || t.status !== 'ACTIVE') throw refused('NOT_FOUND', said('refuse.trailer.noSuchTrailer'));
     return t;
   }
 
@@ -103,7 +105,7 @@ export class TrailerService {
 
   retire(trailerId: string, owner: { driverDid?: string; managerDid?: string }): TrailerView {
     const t = this.get(trailerId);
-    if (!this.ownedBy(t, owner)) throw new GlosError('FORBIDDEN', 'Only whoever keeps this trailer takes it off');
+    if (!this.ownedBy(t, owner)) throw refused('FORBIDDEN', said('refuse.trailer.onlyWhoeverKeepsThisTrailer'));
     t.status = 'RETIRED';
     this.trailers.set(trailerId, t);
     return this.view(t);
