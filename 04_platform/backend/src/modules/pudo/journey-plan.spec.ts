@@ -100,7 +100,7 @@ describe('the lanes, as they went', () => {
     // Not arrived yet: not read.
     { parcelId: 'MOVING', plan: plan('CBD', 'Kisumu', '2026-10-21T12:00:00.000Z'), custody: held('shop:CBD') } as unknown as Parcel,
   ];
-  const service = new JourneyPlanService({ subscribe: () => undefined } as never, { list: () => list } as never, {} as never);
+  const service = new JourneyPlanService({ subscribe: () => undefined } as never, { list: () => list, archivedParcels: () => [] } as never, {} as never);
 
   it('puts the lanes most often late first, with how late they usually are and the latest of them to open', () => {
     expect(service.lanes(30, now).map((l) => l.to)).toEqual(['Kisumu', 'Thika', 'Westlands']);

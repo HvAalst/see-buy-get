@@ -16,7 +16,7 @@ describe('the pilot’s numbers, counted', () => {
 
   beforeEach(() => {
     parcels = [];
-    pilot = new PilotService({ list: () => parcels } as unknown as ParcelService);
+    pilot = new PilotService({ list: () => parcels, archivedSummary: <T>(_what: string, fold: (old: Parcel[]) => T) => fold([]) } as unknown as ParcelService);
     // Fresh stores per test: the service keeps its records in maps of its own.
     for (const k of ['handovers', 'takeIns', 'weeks'] as const) (pilot as unknown as Record<string, Map<string, unknown>>)[k] = new Map();
   });

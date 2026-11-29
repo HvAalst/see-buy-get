@@ -1,6 +1,6 @@
 import { WeightFoundCard } from '../../../shared/WeightFoundCard';
 import { useEffect, useState } from 'preact/hooks';
-import { AuthImage, Button, Card, Checkbox, Chip, Choice, CodeCard, ErrorNote, GlanceNumber, Icon, Note, Pager, Pill, ReadAloud, PushPrompt, SearchInput, ExplainerReset, SelectionBar, Sheet, TopUpCostNote, PhoneField } from '../../../shared/ui';
+import { AuthImage, Button, Card, Checkbox, Chip, Choice, CodeCard, ErrorNote, GlanceNumber, Icon, Note, OlderRecords, Pager, Pill, ReadAloud, PushPrompt, SearchInput, ExplainerReset, SelectionBar, Sheet, TopUpCostNote, PhoneField } from '../../../shared/ui';
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { triggerDownload } from '../../../shared/download';
 import { toggleAll, toggleId } from '../../../shared/register';
@@ -353,6 +353,7 @@ export function OrdersScreen({ state, actions, client = null }: OrdersScreenProp
         </div>
 
         <Pager offset={q.offset} limit={ORDER_LIMIT} total={state.ordersTotal} busy={state.ordersState === 'loading'} onOffset={(offset) => actions.queryOrders({ offset })} />
+        <OlderRecords older={state.ordersOlder} shown={Boolean(q.older)} busy={state.ordersState === 'loading'} onShow={(older) => actions.queryOrders({ older })} />
 
         {state.ordersTotal > 0 ? (
           <div class="reg__export">

@@ -91,6 +91,8 @@ export interface VendorOrdersQuery {
   sort?: 'newest' | 'oldest' | 'cost_desc' | 'cost_asc';
   limit?: string;
   offset?: string;
+  /** 2026-11-29 — with the archived ones (finished more than 60 days ago) too. */
+  older?: string;
 }
 
 /** One row of the vendor shipment register — the list projection, now carrying the DID, buyer + products. */
@@ -477,6 +479,8 @@ export interface AgentParcelsQuery {
   sort?: 'newest' | 'oldest';
   limit?: number | string;
   offset?: number | string;
+  /** 2026-11-29 — with the archived ones (finished more than 60 days ago) too. */
+  older?: string;
 }
 
 export interface AgentParcelRow {
@@ -864,6 +868,24 @@ const HANDED_ON_FROM_ORIGIN: ReadonlyArray<ParcelStatus> = ['On_Bus', 'At_MDP', 
 /** Round 38 — a parcel whose custody did not end well: not counted as handed on. */
 const UNFINISHED_CUSTODY: ReadonlyArray<ParcelStatus> = ['On_Bus', 'Lost', 'Disputed', 'Voided'];
 
+/**
+ * 2026-11-29 — WHEN A PARCEL IS DONE, for the archive (the owner: "60 days is fine"; 05_engineering/scaling_plan.md, step 3).
+ * A parcel delivered or cancelled, with nothing open on it: 60 days after that it leaves the server's memory and stays in
+ * the database, found by its code as before. NOT done, whatever its age:
+ *  - anything still on its way, on a shelf, lost (it may be found), in dispute, or returned (its way back is another parcel's);
+ *  - one that has EVER had a damage report, a loss or a hold on it — the case list reads those as a whole;
+ *  - one not paid, or with money still to take at collection.
+ * The time is when it was delivered, else its last step.
+ */
+export function parcelDoneAt(p: Parcel): number | undefined {
+  if (p.status !== 'Delivered' && p.status !== 'Voided') return undefined;
+  if (p.dispute || p.lost || p.held || p.disputeReason || p.buyerDisputeReason) return undefined;
+  if (p.status === 'Delivered' && p.paidStatus === 'unpaid') return undefined;
+  if (p.payAtCollection && !p.payAtCollection.paidAt) return undefined;
+  const at = Date.parse(p.deliveredAt ?? p.scans?.[p.scans.length - 1]?.at ?? p.acceptedAt);
+  return Number.isFinite(at) ? at : undefined;
+}
+
 @Injectable()
 export class ParcelService implements OnApplicationBootstrap {
   private readonly logger = new Logger(ParcelService.name);
@@ -874,6 +896,12 @@ export class ParcelService implements OnApplicationBootstrap {
   private readonly parcelsOfAgent = this.parcels.indexBy('agent', (p) => [p.originAgentDid, p.destAgentDid]);
   private readonly parcelsOfVendor = this.parcels.indexBy('vendor', (p) => p.vendorId);
   private readonly parcelByTracking = this.parcels.indexBy('trackingKey', (p) => p.trackingKey);
+  // 2026-11-29 — what a parcel's history is read by once the old ones are archived (step 3): the numbers it is addressed
+  // from and to, its buyer's email, and who carried it. Declared before the rule: an archived parcel is found under these.
+  private readonly parcelsOfPhone = this.parcels.indexBy('phone', (p) => [p.senderPhoneHash, p.receiverPhoneHash]);
+  private readonly parcelsOfBuyerEmail = this.parcels.indexBy('buyerEmail', (p) => p.buyerEmail?.trim().toLowerCase());
+  private readonly parcelsOfRider = this.parcels.indexBy('rider', (p) => p.scans?.filter((s) => s.status === 'On_Bus').map((s) => s.by));
+  private readonly archiving = this.parcels.archiveWhen(parcelDoneAt);
   /**
    * WHICH ACCOUNT EACH SIDE OF A PARCEL BELONGS TO — kept here, beside the parcels, and never on one. A parcel is
    * handed back whole to the shop that takes it in and read by every desk that works it; an account's id on it would
@@ -881,6 +909,16 @@ export class ParcelService implements OnApplicationBootstrap {
    * keeps who posted a load beside the load.) Keyed by parcel id.
    */
   private readonly keptBy = new PersistentMap<string, { receiver?: string; sender?: string }>('pudo-parcel-accounts');
+  /** 2026-11-29 — the parcels an account is a side of, by account: what its own list is read from (rebuilt when the server starts). */
+  private readonly keptOf = new Map<string, Set<string>>();
+  private keptNote(parcelId: string, kept: { receiver?: string; sender?: string }): void {
+    for (const account of [kept.receiver, kept.sender]) {
+      if (!account) continue;
+      let ids = this.keptOf.get(account);
+      if (!ids) this.keptOf.set(account, (ids = new Set<string>()));
+      ids.add(parcelId);
+    }
+  }
 
   constructor(
     private readonly agents: AgentService,
@@ -921,6 +959,7 @@ export class ParcelService implements OnApplicationBootstrap {
   ) {
     // Registered here rather than called from the move: an account cannot leave a number without this being asked.
     this.persons?.onNumberLeft((personDid, fromHash) => this.keepWith(personDid, fromHash));
+    for (const [parcelId, kept] of this.keptBy) this.keptNote(parcelId, kept);
   }
 
   /** The account a number is certainly for right now — who a parcel being addressed to it is kept by. */
@@ -956,7 +995,9 @@ export class ParcelService implements OnApplicationBootstrap {
   forgetPerson(phoneHash: string, personDid: string, email?: string): number {
     const closed = `closed:${personDid}`;
     let touched = 0;
-    for (const p of this.parcels.values()) {
+    // Of any age (2026-11-29): the archived ones are read back, and a parcel changed here is a live record again.
+    const theirs = new Set<Parcel>([...this.parcelsOfPhone.all(phoneHash), ...(email ? this.parcelsOfBuyerEmail.all(email.trim().toLowerCase()) : [])]);
+    for (const p of theirs) {
       let changed = false;
       if (p.senderPhoneHash === phoneHash) {
         p.senderPhoneHash = closed;
@@ -1057,6 +1098,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const sender = had.sender ?? side.sender;
     if (receiver === had.receiver && sender === had.sender) return;
     this.keptBy.set(parcelId, { ...(receiver ? { receiver } : {}), ...(sender ? { sender } : {}) });
+    this.keptNote(parcelId, { receiver, sender });
   }
 
   /**
@@ -1067,7 +1109,7 @@ export class ParcelService implements OnApplicationBootstrap {
    */
   keepWith(personDid: string, fromHash: string): number {
     let kept = 0;
-    for (const p of this.parcels.values()) {
+    for (const p of this.parcelsOfPhone.all(fromHash)) {
       const received = waitsAt(this.receiverOf(p), fromHash);
       const sent = waitsAt(this.senderOf(p), fromHash);
       if (!received && !sent) continue;
@@ -1312,7 +1354,14 @@ export class ParcelService implements OnApplicationBootstrap {
     if (!who.phoneHash) return { sent: [], received: [] };
     const sent: ConsumerParcelView[] = [];
     const received: ConsumerParcelView[] = [];
-    for (const p of this.parcels.values()) {
+    // Theirs by number or by account, of any age (2026-11-29): found by index, the archived ones read back.
+    const theirs = new Map<string, Parcel>();
+    for (const p of this.parcelsOfPhone.all(who.phoneHash)) theirs.set(p.parcelId, p);
+    for (const id of (who.personDid && this.keptOf.get(who.personDid)) || []) {
+      const p = theirs.has(id) ? undefined : this.parcels.get(id);
+      if (p) theirs.set(id, p);
+    }
+    for (const p of theirs.values()) {
       // Receiver takes precedence if (rarely) a person sends to themselves — it is the actionable side.
       if (isFor(this.receiverOf(p), who)) received.push(this.toConsumerView(p, who));
       else if (isFor(this.senderOf(p), who)) sent.push(this.toConsumerView(p, who));
@@ -2891,7 +2940,7 @@ export class ParcelService implements OnApplicationBootstrap {
     /** 2026-11-05 — handed in and collected at the one shop: no bus, no hub on its way. */
     sameShop?: boolean;
   } {
-    const parcel = this.parcelByTracking.one(trackingKey);
+    const parcel = this.parcelByTracking.one(trackingKey) ?? this.parcelByTracking.older(trackingKey, 1).records[0];
     if (!parcel) throw refused('NOT_FOUND', said('refuse.parcel.noParcelForThatTrackingKey'));
     const dest = parcel.destAgentDid ? this.agents.list().find((a) => a.did === parcel.destAgentDid) : undefined;
     return {
@@ -3386,6 +3435,7 @@ export class ParcelService implements OnApplicationBootstrap {
       const kept = this.keptBy.get(p.parcelId) ?? {};
       const account = this.accountAt(hash);
       this.keptBy.set(p.parcelId, { ...(kept.sender ? { sender: kept.sender } : {}), ...(account ? { receiver: account } : {}) });
+      this.keptNote(p.parcelId, { receiver: account });
       // A new code: the one the first receiver was given opens nothing.
       let otp = releaseOtp();
       while (otp === p.otp) otp = releaseOtp();
@@ -4211,41 +4261,84 @@ export class ParcelService implements OnApplicationBootstrap {
     return from.filter((p) => (!filter.status || p.status === filter.status) && (!filter.agentDid || p.originAgentDid === filter.agentDid || p.destAgentDid === filter.agentDid) && (!filter.vendorId || p.vendorId === filter.vendorId));
   }
 
+  /**
+   * 2026-11-29 — A SHOP'S OR A STORE'S PARCELS OF ANY AGE: those in memory and those archived. `list` gives what is not
+   * archived — everything unfinished, and what finished in the last 60 days — which is what a counter, a sweep and a board
+   * work from. This is for what reads history: a register asked for the older ones, an export, a scorecard.
+   */
+  history(of: { agentDid: string } | { vendorId: string }): Parcel[] {
+    return 'agentDid' in of ? this.parcelsOfAgent.all(of.agentDid) : this.parcelsOfVendor.all(of.vendorId);
+  }
+
+  /** How many of a shop's or a store's parcels are archived — what a register says it is not showing. */
+  archivedCount(of: { agentDid: string } | { vendorId: string }): number {
+    return 'agentDid' in of ? this.parcelsOfAgent.archivedFold('count', of.agentDid, (r) => r.length) : this.parcelsOfVendor.archivedFold('count', of.vendorId, (r) => r.length);
+  }
+
+  /** A summary over EVERY archived parcel, kept until the archive changes — for a report (see PersistentMap.archivedFold). */
+  archivedSummary<T>(what: string, fold: (parcels: Parcel[]) => T): T {
+    return this.parcels.archivedFold(what, fold);
+  }
+
+  /** EVERY archived parcel, as copies to read and never change, nothing kept — for a report over a period. */
+  archivedParcels(): Parcel[] {
+    return this.parcels.archivedCopies();
+  }
+
+  /** Whether a driver (by badge) carried a parcel this shop took in or handed out, at any time. */
+  servedBy(agentDid: string, badge: string): boolean {
+    const carried = (p: Parcel) => p.driverBadgeId === badge;
+    return this.parcelsOfAgent.of(agentDid).some(carried) || this.parcelsOfAgent.archivedFold('badges', agentDid, (old) => new Set(old.map((p) => p.driverBadgeId))).has(badge);
+  }
+
+  /** Archive now what has been done for the age — the server does it by itself; for a test, and a hand that wants it done. */
+  archiveNow(now: number = Date.now(), ageMs?: number): number {
+    return this.archiving.archiveNow(now, ageMs);
+  }
+
   // --- vendor shipment register (R0) — server-side search / filter / sort / paginate / export -------------
 
   /** One page of the vendor shipment register: the projected rows + the full match count. Owner-scoped. */
   vendorOrdersPage(vendorId: string, q: VendorOrdersQuery): Page<VendorOrderRow> {
-    const filtered = filterVendorParcels(this.list({ vendorId }), q);
+    // The older ones (archived, 2026-11-29) when they are asked for; else how many there are, so the screen can offer them.
+    const filtered = filterVendorParcels(q.older ? this.history({ vendorId }) : this.list({ vendorId }), q);
     const { items, total } = paginate(filtered, q.limit, q.offset);
-    return { items: items.map(vendorOrderRowOf), total };
+    const older = q.older ? 0 : this.archivedCount({ vendorId });
+    return { items: items.map(vendorOrderRowOf), total, ...(older ? { older } : {}) };
   }
 
   /** The whole matching set (every page) rendered as CSV — the vendor's export of their shipments. */
   vendorOrdersCsv(vendorId: string, q: VendorOrdersQuery): string {
-    return vendorOrdersToCsv(filterVendorParcels(this.list({ vendorId }), q));
+    return vendorOrdersToCsv(filterVendorParcels(this.history({ vendorId }), q));
   }
 
   /** Store-wide shipment counts (total / unpaid / active) — the header nudge + spoken summary read these
    *  so they stay honest regardless of the register's active filter or page. */
   vendorOrderStats(vendorId: string): VendorOrderStats {
-    return vendorOrderStatsOf(this.list({ vendorId }));
+    // The archived part counted once and kept (2026-11-29); the three counts add up.
+    const live = vendorOrderStatsOf(this.list({ vendorId }));
+    const old = this.parcelsOfVendor.archivedFold('stats', vendorId, vendorOrderStatsOf);
+    return { total: live.total + old.total, unpaid: live.unpaid + old.unpaid, active: live.active + old.active };
   }
 
   // --- agent parcel-history register (R4): the shop's OWN parcels (origin or dest), owner-scoped by caller ---
 
   /** What each margin rate did to volume and to earnings, spell by spell, for one sister's shipments. */
   rateImpact(entityId: string): { spells: RateSpell[]; unpriced: number } {
-    return rateImpactOf(this.list({}), this.agents.homeEntityId(), entityId);
+    // Every priced parcel across time: the archived ones kept as the few fields this reads (2026-11-29).
+    const old = this.parcels.archivedFold('rate-impact', (parcels) => parcels.map((p) => ({ platformFeePct: p.platformFeePct, shipmentCost: p.shipmentCost, platformFee: p.platformFee, collectingEntityId: p.collectingEntityId, acceptedAt: p.acceptedAt }) as Parcel));
+    return rateImpactOf([...old, ...this.list({})], this.agents.homeEntityId(), entityId);
   }
 
   agentParcelsPage(agentDid: string, q: AgentParcelsQuery): Page<AgentParcelRow> {
-    const filtered = filterAgentParcels(this.list({ agentDid }), agentDid, q);
+    const filtered = filterAgentParcels(q.older ? this.history({ agentDid }) : this.list({ agentDid }), agentDid, q);
     const { items, total } = paginate(filtered, q.limit, q.offset);
-    return { items: items.map((p) => agentParcelRowOf(p, agentDid)), total };
+    const older = q.older ? 0 : this.archivedCount({ agentDid });
+    return { items: items.map((p) => agentParcelRowOf(p, agentDid)), total, ...(older ? { older } : {}) };
   }
 
   agentParcelsCsv(agentDid: string, q: AgentParcelsQuery): string {
-    return agentParcelsToCsv(filterAgentParcels(this.list({ agentDid }), agentDid, q), agentDid);
+    return agentParcelsToCsv(filterAgentParcels(this.history({ agentDid }), agentDid, q), agentDid);
   }
 
   // --- internals ---
@@ -4692,8 +4785,11 @@ export class ParcelService implements OnApplicationBootstrap {
     const rule = entity ? this.entities.custodyCapsFor(entity.entityId).shop : undefined;
     if (!rule) return undefined;
     let holds = 0;
-    let completed = 0;
-    for (const p of this.parcels.values()) {
+    // Handed on or handed out, counted the same way for the archived part — once, and kept (2026-11-29). Nothing archived is held.
+    const done = (p: Parcel): number =>
+      (p.originAgentDid === agentDid && HANDED_ON_FROM_ORIGIN.includes(p.status) && !this.isSameShop(p) ? 1 : 0) + (p.destAgentDid === agentDid && p.status === 'Delivered' ? 1 : 0);
+    let completed = this.parcelsOfAgent.archivedFold('completed', agentDid, (old) => old.reduce((n, p) => n + done(p), 0));
+    for (const p of this.parcelsOfAgent.of(agentDid)) {
       if (p.originAgentDid === agentDid && p.status === 'At_PUDO') holds += 1;
       else if (p.destAgentDid === agentDid && isCollectable(p.status)) holds += 1;
       // Handed on from here — not a same-shop parcel (2026-11-05), which is still held when it is ready and is completed once,
@@ -4721,8 +4817,12 @@ export class ParcelService implements OnApplicationBootstrap {
     if (!rule) return undefined;
     const ids = new Set([driverDid, ...(driver.badgeId ? [driver.badgeId] : [])]);
     let holds = 0;
-    let completed = 0;
-    for (const p of this.parcels.values()) {
+    // Theirs by index — a parcel scanned onto them under either name, once — and the archived part counted once and kept
+    // (2026-11-29): an archived parcel is delivered or cancelled, so it is in nobody's hands.
+    const carried = (old: Parcel[], id: string) => old.filter((p) => !UNFINISHED_CUSTODY.includes(p.status) && !(id !== driverDid && p.scans.some((s) => s.status === 'On_Bus' && s.by === driverDid))).length;
+    let completed = [...ids].reduce((n, id) => n + this.parcelsOfRider.archivedFold(`completed/${driverDid}`, id, (old) => carried(old, id)), 0);
+    const theirs = new Set<Parcel>([...ids].flatMap((id) => this.parcelsOfRider.of(id)));
+    for (const p of theirs) {
       const onThem = p.scans.map((s, i) => [s, i] as const).filter(([s]) => s.status === 'On_Bus' && ids.has(s.by));
       if (!onThem.length) continue;
       const last = onThem[onThem.length - 1][1];

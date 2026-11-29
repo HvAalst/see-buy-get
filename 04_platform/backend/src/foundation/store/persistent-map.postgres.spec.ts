@@ -165,6 +165,65 @@ maybe('PersistentMap on Postgres', () => {
     m.stop();
   });
 
+  it('archives a finished record: kept in its row, not loaded on the next start, found by its key and under its index, and never deleted', () => {
+    type P = { id: string; shop: string; doneAt?: number; note?: string };
+    const name = fresh('archive');
+    const NOW = Date.parse('2026-11-29T12:00:00Z');
+    const AGE = 60 * 86_400_000;
+    const make = () => {
+      const m = open<P>(name);
+      const ofShop = m.indexBy('shop', (p) => p.shop);
+      m.archiveWhen((p) => p.doneAt);
+      return { m, ofShop };
+    };
+    const { m, ofShop } = make();
+    for (let i = 1; i <= 5; i++) m.set(`p${i}`, { id: `p${i}`, shop: i === 3 ? 'B' : 'A', doneAt: i <= 4 ? NOW - 100 * 86_400_000 : undefined });
+    const text = rowsOf(name).find((r) => r.key === 'p1')!.value;
+    expect(m.archiveNow(NOW, AGE)).toBe(4);
+    expect([...m.keys()]).toEqual(['p5']);
+    // Every row is still there, byte for byte; four are marked, with what they are filed under.
+    expect(rowsOf(name)).toHaveLength(5);
+    expect(rowsOf(name).find((r) => r.key === 'p1')!.value).toBe(text);
+    const marked = db.query<{ key: string; tags: string[] }>('SELECT key, tags FROM glos_store WHERE collection = $1 AND archived_at IS NOT NULL ORDER BY seq', [name]);
+    expect(marked.map((r) => [r.key, r.tags])).toEqual([['p1', ['shop:A']], ['p2', ['shop:A']], ['p3', ['shop:B']], ['p4', ['shop:A']]]);
+    // The backstop and a stop leave the archived rows alone.
+    flushPersistentMaps();
+    m.stop();
+    expect(rowsOf(name)).toHaveLength(5);
+
+    // A second start loads only what is not archived, and still finds the rest.
+    const again = make();
+    expect([...again.m.keys()]).toEqual(['p5']);
+    expect(again.m.archivedSize).toBe(4);
+    expect(again.m.has('p2')).toBe(true);
+    expect(JSON.stringify(again.m.get('p1'))).toBe(text);
+    const page = again.ofShop.older('A', 2);
+    expect(page.records.map((p) => p.id)).toEqual(['p4', 'p2']);
+    expect(again.ofShop.older('A', 2, page.next).records.map((p) => p.id)).toEqual(['p1']);
+    expect(again.ofShop.all('A').map((p) => p.id)).toEqual(['p1', 'p2', 'p4', 'p5']);
+    expect(again.ofShop.archivedFold('count', 'B', (r) => r.length)).toBe(1);
+    expect(again.m.archivedFold('ids', (r) => r.map((p) => p.id))).toEqual(['p1', 'p2', 'p3', 'p4']);
+    expect(again.m.archivedCopies()).toHaveLength(4);
+
+    // Changed in place, it is a live record again — in Postgres too — and comes back on the next start.
+    again.m.get('p3')!.note = 'changed';
+    again.m.touch();
+    expect([...again.m.keys()]).toEqual(['p5', 'p3']);
+    expect(db.query('SELECT key FROM glos_store WHERE collection = $1 AND archived_at IS NOT NULL', [name])).toHaveLength(3);
+    expect(JSON.parse(rowsOf(name).find((r) => r.key === 'p3')!.value).note).toBe('changed');
+    // Set again, the same.
+    again.m.set('p2', { ...again.m.get('p2')!, note: 'set' });
+    expect(again.m.archivedSize).toBe(2);
+    // Deleted, an archived record is gone for good.
+    expect(again.m.delete('p4')).toBe(true);
+    expect(rowsOf(name).map((r) => r.key).sort()).toEqual(['p1', 'p2', 'p3', 'p5']);
+    again.m.stop();
+    const third = make();
+    expect([...third.m.keys()].sort()).toEqual(['p2', 'p3', 'p5']);
+    expect(third.m.get('p1')?.id).toBe('p1');
+    third.m.stop();
+  });
+
   it('refuses to start when Postgres cannot be reached, rather than start empty', () => {
     expect(() => new PersistentMap('anything', { database: 'postgres://glos:wrong@127.0.0.1:1/glos' })).toThrow(/does not start on an empty store/);
   });

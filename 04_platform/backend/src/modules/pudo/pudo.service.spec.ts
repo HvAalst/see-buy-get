@@ -34,7 +34,8 @@ import { FREIGHT_REPORT_ONLY_NOTE } from './dispatch.service';
 import { DAMAGE_REPORT_STATEMENT } from './damage-report.types';
 import { canonicalJson } from './note-archive.types';
 import { LINK_DAYS, LINK_MAX_LIVE, LINK_MAX_OPENS } from './document-link.service';
-import { paysItself, REPORT_ONLY_NOTE, ParcelService, birthplaceOf, custodianOf, custodyAt, dueOf, labelDate, operationalParcelView, ownershipOf, planVsActual } from './parcel.service';
+import { MemoryShelf, archiveShelvesForTests } from '../../foundation/store/persistent-map';
+import { paysItself, REPORT_ONLY_NOTE, ParcelService, parcelDoneAt, birthplaceOf, custodianOf, custodyAt, dueOf, labelDate, operationalParcelView, ownershipOf, planVsActual } from './parcel.service';
 import { BagOfferService, dayInCountry } from './bag-offer.service';
 import { ShopChoiceService } from './shop-choice.service';
 import { ZoneMapService } from './zone-map.service';
@@ -912,6 +913,117 @@ describe('PUDO Light', () => {
     expect(r.agentComposite).toBe(5);
     expect(core.get(origin.did)?.reputationScore).toBe(5); // written back to the GLOS operational core
     expect(rating.agentRating(origin.did).count).toBe(1);
+  });
+
+  /**
+   * 2026-11-29 — FINISHED PARCELS OUT OF MEMORY (the owner: "60 days is fine"; scaling_plan.md, step 3). A parcel delivered
+   * more than 60 days ago is archived: what reads only what is in memory no longer sees it, and everything that reads a
+   * parcel's history gives the answer it gave before.
+   */
+  describe('a parcel delivered more than 60 days ago is archived', () => {
+    const DAY = 86_400_000;
+    beforeAll(() => archiveShelvesForTests((name) => (name === 'pudo-parcels' ? new MemoryShelf() : undefined)));
+    afterAll(() => archiveShelvesForTests(undefined));
+
+    function delivered(tag: string) {
+      const origin = onboardAgent(`${tag} Shop`, 'NorthTown', 50);
+      const corridor = corridors.addCorridor({ name: `NS-${tag}`, originZone: 'NorthTown', destZone: 'SouthTown' });
+      const driver = corridors.addDriver({ driverDid: `did:glos:d-${tag}`, name: 'D', corridorId: corridor.corridorId });
+      const one = (parcelId: string) => {
+        parcels.accept({ agentDid: origin.did, parcelId, size: 'M', destZone: 'SouthTown', senderMobile: '+254700000901', receiverMobile: '+254700000902', dropoffPhotoRef: photoBy(origin.did) } as never);
+        parcels.handover({ agentDid: origin.did, driverBadgeId: driver.badgeId, parcelIds: [parcelId] } as never);
+        parcels.arrive(parcelId, origin.did);
+        parcels.pickup(parcelId, origin.did, releaseCodeOf(parcelId), photoBy(origin.did));
+      };
+      return { origin, driver, one };
+    }
+    const later = () => Date.now() + 61 * DAY;
+
+    it('leaves memory after 60 days, not before, and is found by its code and its tracking link exactly as it was', () => {
+      const { origin, one } = delivered('ARC1');
+      one('QR-ARC-1');
+      const before = JSON.stringify(parcels.get('QR-ARC-1'));
+      const key = parcels.get('QR-ARC-1').trackingKey as string;
+      const tracked = JSON.stringify(parcels.track(key));
+      expect(parcels.archiveNow(Date.now() + 59 * DAY)).toBe(0);
+      expect(parcels.archiveNow(later())).toBe(1);
+      expect(parcels.list({ agentDid: origin.did })).toEqual([]);
+      expect(JSON.stringify(parcels.get('QR-ARC-1'))).toBe(before);
+      expect(JSON.stringify(parcels.track(key))).toBe(tracked);
+      // Its sticker is still taken: a parcel is never written over one that was archived.
+      expect(() => parcels.accept({ agentDid: origin.did, parcelId: 'QR-ARC-1', size: 'M', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(origin.did) } as never)).toThrow();
+    });
+
+    it('never archives one still on its way, one with a report on it, or one that was lost', () => {
+      const { origin, one } = delivered('ARC2');
+      one('QR-ARC-2a');
+      one('QR-ARC-2b');
+      parcels.accept({ agentDid: origin.did, parcelId: 'QR-ARC-2c', size: 'M', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(origin.did) } as never);
+      (parcels.get('QR-ARC-2b') as { disputeReason?: string }).disputeReason = 'arrived wet';
+      expect(parcelDoneAt(parcels.get('QR-ARC-2a'))).toBeDefined();
+      expect(parcelDoneAt(parcels.get('QR-ARC-2b'))).toBeUndefined();
+      expect(parcelDoneAt(parcels.get('QR-ARC-2c'))).toBeUndefined();
+      expect(parcelDoneAt({ ...parcels.get('QR-ARC-2a'), lost: { declaredAt: 'x', reason: 'y' } } as never)).toBeUndefined();
+      expect(parcelDoneAt({ ...parcels.get('QR-ARC-2a'), paidStatus: 'unpaid' } as never)).toBeUndefined();
+      expect(parcelDoneAt({ ...parcels.get('QR-ARC-2a'), status: 'Returned' } as never)).toBeUndefined();
+      expect(parcels.archiveNow(later())).toBe(1);
+      expect(parcels.list({ agentDid: origin.did }).map((p) => p.parcelId).sort()).toEqual(['QR-ARC-2b', 'QR-ARC-2c']);
+    });
+
+    it('the shop’s register shows the recent ones, says how many older there are, and shows them when asked; its export holds everything', () => {
+      const { origin, one } = delivered('ARC3');
+      one('QR-ARC-3a');
+      one('QR-ARC-3b');
+      const all = parcels.agentParcelsPage(origin.did, {});
+      const csv = parcels.agentParcelsCsv(origin.did, {});
+      expect(all.total).toBe(2);
+      expect(all.older).toBeUndefined();
+      parcels.archiveNow(later());
+      expect(parcels.agentParcelsPage(origin.did, {})).toEqual({ items: [], total: 0, older: 2 });
+      expect(parcels.agentParcelsPage(origin.did, { older: '1' })).toEqual(all);
+      expect(parcels.agentParcelsPage(origin.did, { older: '1', q: 'QR-ARC-3b' }).items.map((r) => r.parcelId)).toEqual(['QR-ARC-3b']);
+      expect(parcels.agentParcelsCsv(origin.did, {})).toBe(csv);
+    });
+
+    it('a shop’s and a courier’s standing, the person’s own list and whether a driver served the shop are what they were', () => {
+      const { origin, driver, one } = delivered('ARC4');
+      const entity = entities.forJurisdiction(agents.countryOf(agents.get(origin.did)))!;
+      entities.setCustodyCaps(entity.entityId, { shop: { start: 2, liftedAfter: 10 } }, 'test');
+      one('QR-ARC-4a');
+      one('QR-ARC-4b');
+      expect(parcels.shopStanding(origin.did)!.completed).toBeGreaterThan(0);
+      const reader = { phoneHash: parcels.get('QR-ARC-4a').receiverPhoneHash as string };
+      const was = {
+        shop: JSON.stringify(parcels.shopStanding(origin.did)),
+        mine: JSON.stringify(parcels.partyTo(reader)),
+        served: parcels.servedBy(origin.did, driver.badgeId),
+        mix: monitor.dashboard().statusMix.Delivered,
+      };
+      expect(parcels.partyTo(reader).received).toHaveLength(2);
+      expect(parcels.archiveNow(later())).toBe(2);
+      expect(JSON.stringify(parcels.shopStanding(origin.did))).toBe(was.shop);
+      expect(JSON.stringify(parcels.partyTo(reader))).toBe(was.mine);
+      expect(parcels.servedBy(origin.did, driver.badgeId)).toBe(was.served);
+      expect(parcels.servedBy(origin.did, 'nobody')).toBe(false);
+      expect(monitor.dashboard().statusMix.Delivered).toBe(was.mix);
+      entities.setCustodyCaps(entity.entityId, {}, 'test');
+    });
+
+    it('closing an account takes the number off the archived parcels too, and a report on one brings it back among the recent', () => {
+      const { origin, one } = delivered('ARC5');
+      one('QR-ARC-5a');
+      one('QR-ARC-5b');
+      const hash = parcels.get('QR-ARC-5a').receiverPhoneHash as string;
+      parcels.archiveNow(later());
+      expect(parcels.forgetPerson(hash, 'did:glos:person-arc5')).toBe(2);
+      expect(parcels.get('QR-ARC-5a').receiverMobile).toBe('');
+      expect(parcels.get('QR-ARC-5a').receiverPhoneHash).toBe('closed:did:glos:person-arc5');
+      expect(parcels.partyTo({ phoneHash: hash }).received).toEqual([]);
+      // Changed, they are live records again — and archived again once nothing changes them.
+      expect(parcels.list({ agentDid: origin.did }).map((p) => p.parcelId).sort()).toEqual(['QR-ARC-5a', 'QR-ARC-5b']);
+      expect(parcels.archiveNow(later() + DAY)).toBe(2);
+      expect(parcels.get('QR-ARC-5b').receiverMobile).toBe('');
+    });
   });
 
   it('REP1: agentRating exposes `average` + a cold-start "New" flag; ratings are one-per-parcel + PII-hashed', () => {

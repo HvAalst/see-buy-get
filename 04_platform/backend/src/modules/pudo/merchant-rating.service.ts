@@ -228,7 +228,8 @@ export class MerchantRatingService {
    */
   scorecard(vendorId: string): MerchantScorecard {
     const vendor = this.vendors.get(vendorId);
-    const all = this.parcels.list({ vendorId });
+    // Of any age (2026-11-29): a store's record is its whole history, the archived shipments too.
+    const all = this.parcels.history({ vendorId });
     // Shipments the merchant actually handed over. A parcel still sitting in Created has not been
     // shipped by anybody and cannot be counted for or against them here — it is counted below, on its own.
     const handed = all.filter((p) => this.handoverHours(p) != null);

@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { ParcelService, planVsActual } from './parcel.service';
+import { reachesIntoArchive } from '../../foundation/store/persistent-map';
 import type { JourneyPlan, Parcel } from './pudo.types';
 import { RoutingService, type RouteEnd } from './routing.service';
 
@@ -152,7 +153,9 @@ export class JourneyPlanService implements OnModuleInit {
   lanes(sinceDays = 30, now: number = Date.now()): PlanLane[] {
     const since = now - sinceDays * 86_400_000;
     const byLane = new Map<string, { from: string; to: string; hubs?: { at: number; names: string[] }; rows: Array<{ parcelId: string; onTime: boolean; lateHours: number; routeKept?: boolean; reasons: string[]; detours?: ReturnType<typeof detoursOf>; whole?: boolean }> }>();
-    for (const p of this.parcels.list()) {
+    // Further back than what is in memory, the archived parcels are read too (2026-11-29).
+    const reachesBack = reachesIntoArchive(since, now);
+    for (const p of [...(reachesBack ? this.parcels.archivedParcels() : []), ...this.parcels.list()]) {
       const said = planVsActual(p);
       if (!said || Date.parse(said.readyAt) < since || !p.plan?.hops.length) continue;
       const from = p.plan.hops[0].zone;

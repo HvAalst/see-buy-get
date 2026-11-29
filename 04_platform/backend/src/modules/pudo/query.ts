@@ -10,6 +10,8 @@
 export interface Page<T> {
   items: T[];
   total: number;
+  /** 2026-11-29 — how many more there are in the archive (finished more than 60 days ago), not among these: asked for with `older=1`. */
+  older?: number;
 }
 
 export const PAGE_DEFAULT_LIMIT = 20;

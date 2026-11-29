@@ -59,6 +59,8 @@ export interface PersistentMapOptions {
   ephemeral?: boolean;
   /** A Postgres connection string for this instance instead of DATABASE_URL (used by the store's own tests). */
   database?: string;
+  /** Where this map's archived records rest, instead of Postgres (used by the tests). */
+  shelf?: ArchiveShelf;
 }
 
 /**
@@ -155,9 +157,184 @@ function databaseAt(url: string): SyncPostgres {
     } catch (err) {
       throw new Error(`DATABASE_URL is set and Postgres could not be reached or prepared (${(err as Error).message}). The server does not start on an empty store.`);
     }
+    try {
+      db.transaction(ARCHIVE_SCHEMA);
+      ARCHIVE_READY.add(db);
+    } catch (err) {
+      new Logger('PersistentMap').error(`The archive's columns could not be prepared (${(err as Error).message}): nothing is archived until they can`);
+    }
     DATABASES.set(url, db);
   }
   return db;
+}
+
+/* -------------------------------------------------------------------------------------------- archive -- */
+
+/**
+ * 2026-11-29 — FINISHED RECORDS OUT OF MEMORY (the owner: "60 days is fine"; scaling_plan.md, step 3).
+ *
+ * A map that says when a record is DONE (`archiveWhen`) has its records archived once they have been done for the age
+ * set: the record stays in Postgres, marked, and leaves the server's memory — it is no longer loaded when the server
+ * starts, nor gone through by the backstop. NOTHING IS EVER DELETED BY THIS.
+ *
+ *  - BY ITS KEY a record is found as before: `get()` reads it back from the archive and holds it for a while.
+ *  - A READ OF THE WHOLE MAP (values, keys, entries, size, an index's `of`) gives what is NOT archived. What reads
+ *    history asks for it: `index.older(value, limit, before)` a page at a time, `index.all(value)` for everything.
+ *  - ANY CHANGE BRINGS IT BACK: a record read from the archive and then changed — by set(), or in place — is a live
+ *    record again, in the map and its indexes, until it has been done for the age once more. So the archive only ever
+ *    holds what nobody is changing, and a caller never has to know where a record was.
+ *  - Only the keys of archived records are kept in memory.
+ *
+ * Where the records rest is a shelf: Postgres on a server, a shelf in memory for the tests. On files (a laptop, the demo)
+ * there is no shelf and nothing is archived.
+ */
+export interface ArchiveShelf {
+  /** The keys archived — read once, when the map starts. */
+  keys(): string[];
+  /** Archive these: each with its text as it stands, when it was done, and what its map's indexes file it under. */
+  put(rows: Array<{ key: string; text: string; done: number; tags: string[] }>): void;
+  /** These records' texts. */
+  read(keys: string[]): Array<{ key: string; text: string }>;
+  /** Archived records under a tag, the newest first, from before a place (`at`, as a row gave it). */
+  tagged(tag: string, limit: number, before?: string): Array<{ key: string; text: string; at: string }>;
+  /** Every archived record, the newest first, from before a place. */
+  every(limit: number, before?: string): Array<{ key: string; text: string; at: string }>;
+  /** No longer archived: live records again. */
+  back(keys: string[]): void;
+  /** Gone altogether (the map's delete). */
+  remove(keys: string[]): void;
+}
+
+/** How long a record must have been done before it is archived. `GLOS_ARCHIVE_DAYS=off` (or 0) archives nothing. */
+export function archiveAgeMs(): number {
+  const raw = (process.env.GLOS_ARCHIVE_DAYS ?? '60').trim().toLowerCase();
+  const days = Number(raw);
+  return Number.isFinite(days) && days > 0 ? days * 86_400_000 : 0;
+}
+
+/** Whether a period that starts at this time reaches back to records that may be archived by now: what a report asks before it reads the archive. */
+export function reachesIntoArchive(fromMs: number, now: number = Date.now()): boolean {
+  const age = archiveAgeMs();
+  return !age || archivingEagerly() || fromMs < now - age;
+}
+
+/** How often a map is gone through for records to archive, and how long one read back from the archive is held. */
+const ARCHIVE_EVERY_MS = Number(process.env.GLOS_ARCHIVE_EVERY_MS ?? 10 * 60_000);
+const WOKEN_KEPT_MS = 10 * 60_000;
+/** Most records archived in one write; a page when everything under a value is asked for. */
+const ARCHIVE_BATCH = 200;
+const ARCHIVE_PAGE = 500;
+
+/** The archive in Postgres: the same rows, marked. */
+class PostgresShelf implements ArchiveShelf {
+  constructor(
+    private readonly db: SyncPostgres,
+    private readonly collection: string,
+  ) {}
+
+  keys(): string[] {
+    return this.db.query<{ key: string }>('SELECT key FROM glos_store WHERE collection = $1 AND archived_at IS NOT NULL', [this.collection]).map((r) => r.key);
+  }
+
+  put(rows: Array<{ key: string; text: string; done: number; tags: string[] }>): void {
+    this.db.transaction(
+      rows.map((r) => ({
+        sql: 'INSERT INTO glos_store (collection, key, value, archived_at, archived_done, tags) VALUES ($1, $2, $3::json, now(), $4, $5::text[]) ON CONFLICT (collection, key) DO UPDATE SET value = EXCLUDED.value, archived_at = now(), archived_done = EXCLUDED.archived_done, tags = EXCLUDED.tags, updated_at = now()',
+        params: [this.collection, r.key, r.text, Math.round(r.done), r.tags],
+      })),
+    );
+  }
+
+  read(keys: string[]): Array<{ key: string; text: string }> {
+    if (!keys.length) return [];
+    return this.db.query<{ key: string; text: string }>('SELECT key, value::text AS text FROM glos_store WHERE collection = $1 AND key = ANY($2::text[]) AND archived_at IS NOT NULL', [this.collection, keys]);
+  }
+
+  tagged(tag: string, limit: number, before?: string): Array<{ key: string; text: string; at: string }> {
+    return this.db.query<{ key: string; text: string; at: string }>(
+      'SELECT key, value::text AS text, seq::text AS at FROM glos_store WHERE collection = $1 AND archived_at IS NOT NULL AND tags @> ARRAY[$2]::text[] AND ($3::bigint IS NULL OR seq < $3::bigint) ORDER BY seq DESC LIMIT $4',
+      [this.collection, tag, before ?? null, limit],
+    );
+  }
+
+  every(limit: number, before?: string): Array<{ key: string; text: string; at: string }> {
+    return this.db.query<{ key: string; text: string; at: string }>(
+      'SELECT key, value::text AS text, seq::text AS at FROM glos_store WHERE collection = $1 AND archived_at IS NOT NULL AND ($2::bigint IS NULL OR seq < $2::bigint) ORDER BY seq DESC LIMIT $3',
+      [this.collection, before ?? null, limit],
+    );
+  }
+
+  back(keys: string[]): void {
+    if (keys.length) this.db.transaction([{ sql: 'UPDATE glos_store SET archived_at = NULL, archived_done = NULL, tags = NULL, updated_at = now() WHERE collection = $1 AND key = ANY($2::text[])', params: [this.collection, keys] }]);
+  }
+
+  remove(keys: string[]): void {
+    if (keys.length) this.db.transaction([{ sql: 'DELETE FROM glos_store WHERE collection = $1 AND key = ANY($2::text[])', params: [this.collection, keys] }]);
+  }
+}
+
+/** A shelf in memory — what the tests archive onto. */
+export class MemoryShelf implements ArchiveShelf {
+  readonly rows = new Map<string, { text: string; done: number; tags: string[]; at: number }>();
+  private next = 0;
+  /** Set to make every call fail, as a database that cannot be reached does. */
+  down = false;
+
+  private up(): void {
+    if (this.down) throw new Error('the shelf cannot be reached');
+  }
+  keys(): string[] {
+    this.up();
+    return [...this.rows.keys()];
+  }
+  put(rows: Array<{ key: string; text: string; done: number; tags: string[] }>): void {
+    this.up();
+    for (const r of rows) this.rows.set(r.key, { text: r.text, done: r.done, tags: r.tags, at: this.rows.get(r.key)?.at ?? ++this.next });
+  }
+  read(keys: string[]): Array<{ key: string; text: string }> {
+    this.up();
+    return keys.filter((k) => this.rows.has(k)).map((key) => ({ key, text: this.rows.get(key)!.text }));
+  }
+  tagged(tag: string, limit: number, before?: string): Array<{ key: string; text: string; at: string }> {
+    this.up();
+    return [...this.rows.entries()]
+      .filter(([, r]) => r.tags.includes(tag) && (before === undefined || r.at < Number(before)))
+      .sort((a, b) => b[1].at - a[1].at)
+      .slice(0, limit)
+      .map(([key, r]) => ({ key, text: r.text, at: String(r.at) }));
+  }
+  every(limit: number, before?: string): Array<{ key: string; text: string; at: string }> {
+    this.up();
+    return [...this.rows.entries()]
+      .filter(([, r]) => before === undefined || r.at < Number(before))
+      .sort((a, b) => b[1].at - a[1].at)
+      .slice(0, limit)
+      .map(([key, r]) => ({ key, text: r.text, at: String(r.at) }));
+  }
+  back(keys: string[]): void {
+    this.up();
+    for (const k of keys) this.rows.delete(k);
+  }
+  remove(keys: string[]): void {
+    this.up();
+    for (const k of keys) this.rows.delete(k);
+  }
+}
+
+/**
+ * FOR THE TESTS ONLY — `GLOS_ARCHIVE_EAGER=on` under Jest: every map that says when a record is done archives a record
+ * the moment it is done, before each read of the whole map. The whole suite can then be run as against a server whose
+ * finished records are ALL archived: whatever needed one and reads only what is in memory fails its own test.
+ * (Run so by hand, or by the pipeline; a test that is ABOUT what is in memory says so and is skipped in that run.)
+ */
+export function archivingEagerly(): boolean {
+  return process.env.JEST_WORKER_ID !== undefined && (process.env.GLOS_ARCHIVE_EAGER ?? '').toLowerCase() === 'on';
+}
+
+/** For the tests: the shelf a map of this name archives onto (a map under Jest has no Postgres, so no shelf of its own). */
+let SHELF_FOR_TESTS: ((name: string) => ArchiveShelf | undefined) | undefined;
+export function archiveShelvesForTests(make?: (name: string) => ArchiveShelf | undefined): void {
+  SHELF_FOR_TESTS = make;
 }
 
 /** The store's own Postgres connection — the one its writes go through, on which one-writer.ts claims the store. */
@@ -166,6 +343,21 @@ export function storeDatabase(): SyncPostgres {
   if (!url) throw new Error('DATABASE_URL is not set: the store is on files');
   return databaseAt(url);
 }
+
+/**
+ * 2026-11-29 — THE ARCHIVE'S COLUMNS (scaling_plan.md, step 3). Prepared apart from the table itself: if they cannot be
+ * made, the server still starts, with nothing ever archived — an archive that fails must never be why the books are shut.
+ */
+const ARCHIVE_SCHEMA: SqlStatement[] = [
+  { sql: 'ALTER TABLE glos_store ADD COLUMN IF NOT EXISTS archived_at timestamptz' },
+  { sql: 'ALTER TABLE glos_store ADD COLUMN IF NOT EXISTS archived_done bigint' },
+  { sql: 'ALTER TABLE glos_store ADD COLUMN IF NOT EXISTS tags text[]' },
+  { sql: 'CREATE INDEX IF NOT EXISTS glos_store_live ON glos_store (collection, seq) WHERE archived_at IS NULL' },
+  { sql: 'CREATE INDEX IF NOT EXISTS glos_store_archived ON glos_store (collection, seq) WHERE archived_at IS NOT NULL' },
+  { sql: 'CREATE INDEX IF NOT EXISTS glos_store_tags ON glos_store USING gin (tags) WHERE archived_at IS NOT NULL' },
+];
+/** The databases whose archive columns are there. */
+const ARCHIVE_READY = new WeakSet<SyncPostgres>();
 
 const UPSERT = 'INSERT INTO glos_store (collection, key, value) VALUES ($1, $2, $3::json) ON CONFLICT (collection, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()';
 const REMOVE = 'DELETE FROM glos_store WHERE collection = $1 AND key = $2';
@@ -191,8 +383,60 @@ export class StoreIndex<K extends string, V> {
   constructor(
     readonly name: string,
     private readonly valuesOf: (record: V) => string | undefined | ReadonlyArray<string | undefined>,
-    private readonly host: { get(key: K): V | undefined; values(): Iterable<V>; orderOf(key: K): number; label: string },
+    private readonly host: {
+      get(key: K): V | undefined;
+      values(): Iterable<V>;
+      orderOf(key: K): number;
+      label: string;
+      /** Called before each read of the index (the tests' eager archiving). */
+      before(): void;
+      archivedUnder(tag: string, limit: number, before?: string): { records: V[]; next?: string };
+      archivedFold<T>(tag: string | undefined, what: string, fold: (records: V[]) => T): T;
+    },
   ) {}
+
+  /** What the archive files a record under for this index. */
+  tagsOf(record: V): string[] {
+    return this.under(record).map((value) => this.tagOf(value));
+  }
+
+  private tagOf(value: string): string {
+    return `${this.name}:${value}`;
+  }
+
+  /**
+   * ARCHIVED records filed under this value, the newest first, a page at a time: `before` is the `next` of the page
+   * before. Nothing where the map archives nothing. (`of` gives the records that are not archived.)
+   */
+  older(value: string | undefined, limit: number, before?: string): { records: V[]; next?: string } {
+    if (!value) return { records: [] };
+    this.host.before();
+    return this.host.archivedUnder(this.tagOf(value), limit, before);
+  }
+
+  /**
+   * A summary of the ARCHIVED records under this value — a count, a total — worked out once and kept until the archive
+   * under this value changes. For what is asked often (a cap at every take-in): the archive is read once, not every time.
+   * The records handed to `fold` are copies: read them, never change them. With nothing archived, `fold([])`.
+   */
+  archivedFold<T>(what: string, value: string | undefined, fold: (records: V[]) => T): T {
+    if (!value) return fold([]);
+    this.host.before();
+    return this.host.archivedFold(this.tagOf(value), `${this.name}/${what}`, fold);
+  }
+
+  /** Everything filed under this value, archived or not, the oldest first — for what reads history as a whole. */
+  all(value: string | undefined): V[] {
+    if (!value) return [];
+    const archived: V[] = [];
+    let before: string | undefined;
+    do {
+      const page = this.older(value, ARCHIVE_PAGE, before);
+      archived.push(...page.records);
+      before = page.next;
+    } while (before !== undefined);
+    return [...archived.reverse(), ...this.of(value)];
+  }
 
   private under(record: V): string[] {
     const v = this.valuesOf(record);
@@ -231,6 +475,7 @@ export class StoreIndex<K extends string, V> {
   /** Every record filed under this value, in the map's own order. */
   of(value: string | undefined): V[] {
     if (!value) return [];
+    this.host.before();
     const found: Array<[number, V]> = [];
     for (const key of [...(this.byValue.get(value) ?? [])]) {
       const record = this.host.get(key);
@@ -289,6 +534,16 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
   private nextOrder = 0;
   /** 2026-11-29 — the backstop's round through this map (Postgres). */
   private readonly round = new SliceRound<K>();
+  /** 2026-11-29 — the archive: where archived records rest, when a record is done, the keys archived, the records read back. */
+  private shelf?: ArchiveShelf;
+  private doneAt?: (record: V) => number | undefined | null;
+  private readonly archived = new Set<K>();
+  private readonly woken = new Map<K, { record: V; text: string; at: number }>();
+  private readonly archiveRound = new SliceRound<K>();
+  private archiveDue = 0;
+  /** Summaries of the archived part, by tag ('' for the whole archive) and name: forgotten when that part changes. */
+  private readonly folds = new Map<string, Map<string, unknown>>();
+  private archiveRunning = false;
 
   /** @param name stable identifier → the snapshot filename, and the rows' collection. Changing it orphans the old ones. */
   constructor(
@@ -297,17 +552,23 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
   ) {
     this.file = options.file || join(DATA_DIR, `${name}.json`);
     this.persist = persistenceEnabled() && !options.ephemeral;
+    const given = options.shelf ?? SHELF_FOR_TESTS?.(name);
+    if (given) this.useShelf(given);
     if (this.persist) {
       const url = options.database ?? (storeEngine() === 'postgres' ? process.env.DATABASE_URL : undefined);
       if (url) {
         this.db = databaseAt(url);
+        if (!this.shelf && ARCHIVE_READY.has(this.db)) this.useShelf(new PostgresShelf(this.db, name));
         this.loadRows();
       } else {
         this.load();
         this.lastSerialized = this.serialize(); // loaded state is already on disk — don't rewrite it
       }
       // Backstop for in-place mutations. unref() so this timer never holds the process open.
-      this.timer = setInterval(() => this.flush(true), FLUSH_MS);
+      this.timer = setInterval(() => {
+        this.flush(true);
+        this.archiveTurn();
+      }, FLUSH_MS);
       this.timer.unref?.();
       LIVE.add(this);
     }
@@ -323,6 +584,9 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
       values: () => this.cache.values(),
       orderOf: (key) => this.order.get(key) ?? 0,
       label: this.name,
+      before: () => this.eagerly(),
+      archivedUnder: (tag, limit, before) => this.archivedUnder(tag, limit, before),
+      archivedFold: (tag, what, fold) => this.foldArchived(tag, what, fold),
     });
     for (const [key, record] of this.cache) index.note(key, record);
     this.indexes.push(index);
@@ -339,10 +603,13 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
   // --- Map surface ---
 
   get(key: K): V | undefined {
-    return this.cache.get(key);
+    const live = this.cache.get(key);
+    if (live !== undefined || !this.archived.size) return live;
+    return this.wake(key);
   }
 
   set(key: K, value: V): this {
+    if (this.archived.has(key) && !this.bringBack(key, value)) return this;
     this.put(key, value);
     if (this.db) this.writeRows([key], []);
     else this.flush();
@@ -356,6 +623,7 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
   setMany(entries: Iterable<readonly [K, V]>): this {
     const keys: K[] = [];
     for (const [key, value] of entries) {
+      if (this.archived.has(key) && !this.bringBack(key, value)) continue;
       this.put(key, value);
       keys.push(key);
     }
@@ -366,6 +634,18 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
   }
 
   delete(key: K): boolean {
+    if (this.archived.has(key)) {
+      try {
+        this.shelf?.remove([key]);
+      } catch (err) {
+        this.logger.error(`Failed to remove "${key}" of "${this.name}" from the archive: ${(err as Error).message}`);
+        return false;
+      }
+      this.archived.delete(key);
+      this.woken.delete(key);
+      this.folds.clear();
+      return true;
+    }
     const existed = this.cache.delete(key);
     if (existed) {
       this.order.delete(key);
@@ -376,8 +656,9 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
     return existed;
   }
 
+  /** True for an archived record too: it is there, and get() finds it. */
   has(key: K): boolean {
-    return this.cache.has(key);
+    return this.cache.has(key) || this.archived.has(key);
   }
 
   clear(): void {
@@ -385,31 +666,49 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
     this.cache.clear();
     this.order.clear();
     for (const index of this.indexes) index.reset();
+    if (this.archived.size) {
+      try {
+        this.shelf?.remove([...this.archived]);
+        this.archived.clear();
+        this.woken.clear();
+        this.folds.clear();
+      } catch (err) {
+        this.logger.error(`Failed to clear the archive of "${this.name}": ${(err as Error).message}`);
+      }
+    }
     if (this.db) this.writeRows([], gone);
     else this.flush();
   }
 
+  /** The records in memory: those not archived. (An archived one is found by its key, or through an index.) */
+
   get size(): number {
+    this.eagerly();
     return this.cache.size;
   }
 
   keys(): MapIterator<K> {
+    this.eagerly();
     return this.cache.keys();
   }
 
   values(): MapIterator<V> {
+    this.eagerly();
     return this.cache.values();
   }
 
   entries(): MapIterator<[K, V]> {
+    this.eagerly();
     return this.cache.entries();
   }
 
   forEach(callback: (value: V, key: K, map: Map<K, V>) => void, thisArg?: unknown): void {
+    this.eagerly();
     this.cache.forEach((v, k) => callback.call(thisArg, v, k, this));
   }
 
   [Symbol.iterator](): MapIterator<[K, V]> {
+    this.eagerly();
     return this.cache[Symbol.iterator]();
   }
 
@@ -417,11 +716,225 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
     return 'PersistentMap';
   }
 
+  // --- the archive ---
+
+  private useShelf(shelf: ArchiveShelf): void {
+    this.shelf = shelf;
+    try {
+      for (const key of shelf.keys()) this.archived.add(key as K);
+    } catch (err) {
+      // Not knowing which records are archived, the map would call one that exists missing: better not to start.
+      throw new Error(`The archive of "${this.name}" could not be read (${(err as Error).message})`);
+    }
+  }
+
+  /**
+   * 2026-11-29 — say when a record of this map is DONE (a time, in ms), or not done (nothing). One that has been done
+   * for the age set (60 days; GLOS_ARCHIVE_DAYS) is archived. Declare it once, where the map is made, AFTER its indexes:
+   * an archived record is found again under what the indexes filed it under on the day it was archived.
+   */
+  archiveWhen(doneAt: (record: V) => number | undefined | null): this {
+    this.doneAt = doneAt;
+    if (archivingEagerly()) {
+      if (!this.shelf) this.useShelf(new MemoryShelf());
+      this.eager = true;
+    }
+    return this;
+  }
+
+  /** The tests' eager mode (archivingEagerly): what was read back is settled, and everything done is archived, now. */
+  private eager = false;
+  private eagerly(): void {
+    if (!this.eager || this.eagerBusy) return;
+    this.eagerBusy = true;
+    try {
+      this.settleWoken(0);
+      this.archiveThese([...this.cache.keys()], Number.MAX_SAFE_INTEGER, 0);
+    } finally {
+      this.eagerBusy = false;
+    }
+  }
+  private eagerBusy = false;
+
+  /** How many records are archived. */
+  get archivedSize(): number {
+    return this.archived.size;
+  }
+
+  /** A record read back from the archive, held so that a change to it is seen. */
+  private wake(key: K): V | undefined {
+    const held = this.woken.get(key);
+    if (held) return held.record;
+    if (!this.shelf || !this.archived.has(key)) return undefined;
+    // A shelf that cannot be reached throws: "not found" would be a lie about a record that exists.
+    const [row] = this.shelf.read([key]);
+    if (!row) {
+      this.archived.delete(key);
+      return undefined;
+    }
+    return this.hold(key, row.text);
+  }
+
+  private hold(key: K, text: string): V {
+    const held = this.woken.get(key);
+    if (held) return held.record;
+    const record = JSON.parse(text) as V;
+    this.woken.set(key, { record, text, at: Date.now() });
+    return record;
+  }
+
+  private archivedUnder(tag: string, limit: number, before?: string): { records: V[]; next?: string } {
+    if (!this.shelf || !this.archived.size || limit <= 0) return { records: [] };
+    const rows = this.shelf.tagged(tag, limit, before);
+    const records: V[] = [];
+    for (const row of rows) if (this.archived.has(row.key as K)) records.push(this.hold(row.key as K, row.text));
+    return { records, next: rows.length === limit ? rows[rows.length - 1].at : undefined };
+  }
+
+  /**
+   * A summary of the WHOLE archive of this map, worked out once and kept until the archive changes. It reads every
+   * archived record: for a report somebody asks for now and then, never for what a screen asks at every tap. The records
+   * handed to `fold` are copies: read them, never change them.
+   */
+  archivedFold<T>(what: string, fold: (records: V[]) => T): T {
+    this.eagerly();
+    return this.foldArchived(undefined, what, fold);
+  }
+
+  /**
+   * EVERY archived record of this map, the oldest first, as copies: read them, never change them. Nothing is kept: for
+   * a report over a period that somebody asks for now and then.
+   */
+  archivedCopies(): V[] {
+    this.eagerly();
+    return this.copiesOf(undefined);
+  }
+
+  private copiesOf(tag: string | undefined): V[] {
+    if (!this.shelf || !this.archived.size) return [];
+    const records: V[] = [];
+    let before: string | undefined;
+    do {
+      const rows = tag === undefined ? this.shelf.every(ARCHIVE_PAGE, before) : this.shelf.tagged(tag, ARCHIVE_PAGE, before);
+      for (const row of rows) if (this.archived.has(row.key as K)) records.push(JSON.parse(row.text) as V);
+      before = rows.length === ARCHIVE_PAGE ? rows[rows.length - 1].at : undefined;
+    } while (before !== undefined);
+    return records.reverse();
+  }
+
+  private foldArchived<T>(tag: string | undefined, what: string, fold: (records: V[]) => T): T {
+    if (!this.shelf || !this.archived.size) return fold([]);
+    const of = tag ?? '';
+    const kept = this.folds.get(of);
+    if (kept?.has(what)) return kept.get(what) as T;
+    const answer = fold(this.copiesOf(tag));
+    if (!kept) this.folds.set(of, new Map([[what, answer]]));
+    else kept.set(what, answer);
+    return answer;
+  }
+
+  /**
+   * An archived record that is written to is a live record again (the caller then puts it in the map). Where the shelf
+   * cannot be reached it stays archived, held as changed, and is tried again on the backstop.
+   */
+  private bringBack(key: K, record: V): boolean {
+    try {
+      this.shelf?.back([key]);
+    } catch (err) {
+      this.logger.error(`Failed to bring "${key}" of "${this.name}" back from the archive: ${(err as Error).message}`);
+      this.woken.set(key, { record, text: '', at: Date.now() });
+      return false;
+    }
+    this.archived.delete(key);
+    this.woken.delete(key);
+    this.folds.clear();
+    return true;
+  }
+
+  /** The records read back from the archive: one changed in place is brought back; one left alone long enough is let go. */
+  private settleWoken(now = Date.now()): void {
+    for (const [key, held] of [...this.woken]) {
+      if (JSON.stringify(held.record) !== held.text) {
+        if (this.bringBack(key, held.record)) {
+          this.put(key, held.record);
+          if (this.db) this.writeRows([key], []);
+        }
+      } else if (now - held.at >= WOKEN_KEPT_MS) this.woken.delete(key);
+    }
+  }
+
+  /** Archive those of these records that have been done for the age. */
+  private archiveThese(keys: K[], now: number, ageMs: number): number {
+    if (!this.shelf || !this.doneAt) return 0;
+    let count = 0;
+    for (let i = 0; i < keys.length; i += ARCHIVE_BATCH) {
+      const rows: Array<{ key: K; text: string; done: number; tags: string[]; record: V }> = [];
+      for (const key of keys.slice(i, i + ARCHIVE_BATCH)) {
+        const record = this.cache.get(key);
+        if (record === undefined) continue;
+        const done = this.doneAt(record);
+        if (typeof done !== 'number' || !Number.isFinite(done) || done + ageMs > now) continue;
+        rows.push({ key, text: JSON.stringify(record), done, tags: this.indexes.flatMap((index) => index.tagsOf(record)), record });
+      }
+      if (!rows.length) continue;
+      try {
+        this.shelf.put(rows.map(({ key, text, done, tags }) => ({ key, text, done, tags })));
+      } catch (err) {
+        this.logger.error(`Failed to archive ${rows.length} record(s) of "${this.name}": ${(err as Error).message}`);
+        continue; // they stay live, and are tried again on the next round
+      }
+      for (const row of rows) {
+        this.cache.delete(row.key);
+        this.order.delete(row.key);
+        for (const index of this.indexes) index.forget(row.key);
+        this.written.delete(row.key);
+        this.archived.add(row.key);
+        for (const tag of row.tags) this.folds.delete(tag);
+        this.folds.delete('');
+        // Held a while longer: somebody may be holding this very record, about to change it.
+        this.woken.set(row.key, { record: row.record, text: row.text, at: now });
+      }
+      count += rows.length;
+    }
+    return count;
+  }
+
+  /**
+   * Go through the whole map NOW and archive what has been done for the age. The server does this in turns of its own
+   * (archiveTurn); this is for a test, and for a hand that wants it done.
+   */
+  archiveNow(now = Date.now(), ageMs = archiveAgeMs()): number {
+    this.settleWoken(now);
+    if (!ageMs) return 0;
+    return this.archiveThese([...this.cache.keys()], now, ageMs);
+  }
+
+  /** The backstop's turn for the archive: what was read back is settled; every so often the map is gone through, in slices. */
+  private archiveTurn(now = Date.now()): void {
+    if (!this.shelf) return;
+    if (this.woken.size) this.settleWoken(now);
+    const ageMs = archiveAgeMs();
+    if (!this.doneAt || !ageMs) return;
+    if (!this.archiveRunning) {
+      if (now < this.archiveDue) return;
+      this.archiveRunning = true;
+    }
+    this.archiveRound.turn(
+      () => [...this.cache.keys()],
+      (slice) => void this.archiveThese(slice, now, ageMs),
+      () => {
+        this.archiveRunning = false;
+        this.archiveDue = now + ARCHIVE_EVERY_MS;
+      },
+    );
+  }
+
   /**
    * Persist a value mutated IN PLACE. `map.get(x).field = y` bypasses set() and never reaches disk;
    * call this after such a mutation (or re-set the value). Callers that already re-set do not need it.
    */
   touch(): void {
+    if (this.woken.size) this.settleWoken();
     this.flush();
   }
 
@@ -430,6 +943,7 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
     if (this.timer) clearInterval(this.timer);
     this.timer = undefined;
     LIVE.delete(this);
+    if (this.woken.size) this.settleWoken();
     this.flush();
   }
 
@@ -474,12 +988,12 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
   // --- Postgres ---
 
   private loadRows(): void {
-    const rows = this.db!.query<{ key: K; value: string }>('SELECT key, value::text AS value FROM glos_store WHERE collection = $1 ORDER BY seq', [this.name]);
+    const rows = this.db!.query<{ key: K; value: string }>(`SELECT key, value::text AS value FROM glos_store WHERE collection = $1${this.shelf instanceof PostgresShelf ? ' AND archived_at IS NULL' : ''} ORDER BY seq`, [this.name]);
     for (const r of rows) {
       this.put(r.key, JSON.parse(r.value) as V);
       this.written.set(r.key, r.value);
     }
-    if (rows.length) this.logger.log(`Loaded ${rows.length} record(s) for "${this.name}" from Postgres`);
+    if (rows.length || this.archived.size) this.logger.log(`Loaded ${rows.length} record(s) for "${this.name}" from Postgres${this.archived.size ? `; ${this.archived.size} archived` : ''}`);
     else this.moveFileIn();
   }
 

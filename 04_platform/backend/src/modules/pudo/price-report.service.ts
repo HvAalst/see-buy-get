@@ -7,6 +7,7 @@ import { weekName, weekStart } from './pilot.service';
 import { ZoneMapService } from './zone-map.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
+import { reachesIntoArchive } from '../../foundation/store/persistent-map';
 
 const DAY = 24 * 3_600_000;
 const WEEK = 7 * DAY;
@@ -87,7 +88,9 @@ export class PriceReportService {
     };
     const rows = new Map<string, PriceReportRow>();
     let unplanned = 0;
-    for (const p of this.parcels.list()) {
+    // A period that reaches back past what is in memory reads the archived parcels too (2026-11-29).
+    const reachesBack = reachesIntoArchive(from);
+    for (const p of [...(reachesBack ? this.parcels.archivedParcels() : []), ...this.parcels.list()]) {
       const z = p.zonePrice;
       // 2026-11-13 — a parcel made in test mode is counted in no report (T5).
       if (!z || p.sellerEntityId !== entityId || p.status === 'Voided' || p.test) continue;

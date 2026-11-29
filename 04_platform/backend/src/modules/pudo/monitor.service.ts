@@ -344,6 +344,13 @@ export class MonitorService {
     const inTransit = this.parcels.list({ status: 'On_Bus' }).length;
     const statusMix: Record<string, number> = {};
     for (const p of this.parcels.list()) statusMix[p.status] = (statusMix[p.status] ?? 0) + 1;
+    // The archived ones counted too (2026-11-29): the mix is of every parcel there has been.
+    const old = this.parcels.archivedSummary('status-mix', (parcels) => {
+      const mix: Record<string, number> = {};
+      for (const p of parcels) mix[p.status] = (mix[p.status] ?? 0) + 1;
+      return mix;
+    });
+    for (const [status, n] of Object.entries(old)) statusMix[status] = (statusMix[status] ?? 0) + n;
     const flags = this.flags();
     return {
       parcelsInTransit: inTransit,

@@ -210,6 +210,10 @@ export const en = {
   'notify.open': 'Open',
   // 2026-11-02 — a notice that opens its place on a tap, with more to say than two lines hold: all of it, in the bell.
   'notify.showAll': 'Show more',
+  'common.olderHidden': 'Finished more than 60 days ago and not shown here: {count}.',
+  'common.olderShow': 'Show them too',
+  'common.olderShown': 'Those finished more than 60 days ago are shown too.',
+  'common.olderHide': 'Only the recent ones',
   'place.sheet.here': 'Where I am now',
   'place.sheet.use': 'Use this place',
   'place.sheet.locating': 'Finding where you are…',

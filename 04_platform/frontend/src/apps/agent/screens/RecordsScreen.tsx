@@ -1,6 +1,6 @@
 import { PartnerOwedCard } from '../../../shared/partnerOwed';
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Chip, GlanceNumber, Icon, Pager, ReadAloud, SearchInput, Sheet } from '../../../shared/ui';
+import { Button, Card, Chip, GlanceNumber, Icon, OlderRecords, Pager, ReadAloud, SearchInput, Sheet } from '../../../shared/ui';
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { useDebounced } from '../../../shared/useDebounced';
 import { agentLedgerTypeWord, money, parcelRoleWord, parcelStatusWord } from '../logic';
@@ -86,7 +86,7 @@ function ParcelHistory({ state, actions }: RecordsScreenProps) {
   const filtered = q.q !== '' || chips.length > 0;
   const resetAll = () => {
     setSearchText('');
-    actions.queryHistory({ q: '', status: '', role: '', from: '', to: '', sort: 'newest' });
+    actions.queryHistory({ q: '', status: '', role: '', from: '', to: '', sort: 'newest', older: false });
   };
   // 'idle' is the pre-load frame — treat it as loading so the first open never flashes the "nothing here" copy.
   const loading = state.parcelHistState === 'loading' || state.parcelHistState === 'idle';
@@ -130,6 +130,7 @@ function ParcelHistory({ state, actions }: RecordsScreenProps) {
           )}
         </div>
         <Pager offset={q.offset} limit={HIST_LIMIT} total={state.parcelHistTotal} busy={state.parcelHistState === 'loading'} onOffset={(offset) => actions.queryHistory({ offset })} />
+        <OlderRecords older={state.parcelHistOlder} shown={Boolean(q.older)} busy={state.parcelHistState === 'loading'} onShow={(older) => actions.queryHistory({ older })} />
         {state.parcelHistTotal > 0 ? (
           <div class="reg__export">
             <Button variant="link" full={false} busy={state.busy === 'export-history'} onClick={() => void actions.exportHistory()}>

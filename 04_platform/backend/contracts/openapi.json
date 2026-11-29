@@ -4690,6 +4690,18 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "older",
+            "required": false,
+            "in": "query",
+            "description": "2026-11-29 — '1': with the shipments finished more than 60 days ago too (they are archived; the answer says how many there are).",
+            "schema": {
+              "enum": [
+                "1"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -17843,6 +17855,18 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "older",
+            "required": false,
+            "in": "query",
+            "description": "2026-11-29 - '1': with the parcels finished more than 60 days ago too (archived).",
+            "schema": {
+              "enum": [
+                "1"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -17935,6 +17959,18 @@
             "required": false,
             "in": "query",
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "older",
+            "required": false,
+            "in": "query",
+            "description": "2026-11-29 - '1': with the parcels finished more than 60 days ago too (archived).",
+            "schema": {
+              "enum": [
+                "1"
+              ],
               "type": "string"
             }
           }
@@ -19591,6 +19627,18 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "older",
+            "required": false,
+            "in": "query",
+            "description": "2026-11-29 — '1': with the shipments finished more than 60 days ago too (they are archived; the answer says how many there are).",
+            "schema": {
+              "enum": [
+                "1"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -19693,6 +19741,18 @@
             "required": false,
             "in": "query",
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "older",
+            "required": false,
+            "in": "query",
+            "description": "2026-11-29 — '1': with the shipments finished more than 60 days ago too (they are archived; the answer says how many there are).",
+            "schema": {
+              "enum": [
+                "1"
+              ],
               "type": "string"
             }
           }
@@ -37330,6 +37390,18 @@
             "required": false,
             "in": "query",
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "older",
+            "required": false,
+            "in": "query",
+            "description": "2026-11-29 — '1': with the shipments finished more than 60 days ago too (they are archived; the answer says how many there are).",
+            "schema": {
+              "enum": [
+                "1"
+              ],
               "type": "string"
             }
           }

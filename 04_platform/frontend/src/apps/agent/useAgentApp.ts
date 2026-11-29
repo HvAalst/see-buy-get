@@ -191,11 +191,13 @@ export interface HistQuery {
   to: string;
   sort: 'newest' | 'oldest';
   offset: number;
+  /** 2026-11-29 — with those finished more than 60 days ago (archived) too. */
+  older?: boolean;
 }
 export const HIST_LIMIT = 20;
 export const INITIAL_HIST_QUERY: HistQuery = { q: '', status: '', role: '', from: '', to: '', sort: 'newest', offset: 0 };
 export function histApiQuery(q: HistQuery) {
-  return { q: q.q || undefined, status: q.status || undefined, role: q.role || undefined, from: q.from || undefined, to: q.to || undefined, sort: q.sort, limit: String(HIST_LIMIT), offset: String(q.offset) };
+  return { q: q.q || undefined, status: q.status || undefined, role: q.role || undefined, from: q.from || undefined, to: q.to || undefined, sort: q.sort, limit: String(HIST_LIMIT), offset: String(q.offset), older: q.older ? ('1' as const) : undefined };
 }
 
 export interface EarnQuery {
@@ -279,6 +281,8 @@ export interface AgentState {
   /** R4 — the shop's parcel-history register (a filtered/paged page). */
   parcelHist: AgentParcelRow[];
   parcelHistTotal: number;
+  /** How many finished more than 60 days ago are archived and not in the list (2026-11-29). */
+  parcelHistOlder: number;
   parcelHistState: 'idle' | 'loading' | 'ready' | 'error';
   parcelHistQuery: HistQuery;
   /** R4 — the shop's earnings register (a filtered/paged page + the current view's totals). */
@@ -420,6 +424,7 @@ const INITIAL: AgentState = {
   shelfError: null,
   parcelHist: [],
   parcelHistTotal: 0,
+  parcelHistOlder: 0,
   parcelHistState: 'idle',
   parcelHistQuery: INITIAL_HIST_QUERY,
   ledger: [],
@@ -1042,7 +1047,7 @@ export function useAgentApp() {
         fail(r.error);
         return;
       }
-      const page = narrow<{ items?: AgentParcelRow[]; total?: number }>(r.data);
+      const page = narrow<{ items?: AgentParcelRow[]; total?: number; older?: number }>(r.data);
       const items = page.items ?? [];
       const total = page.total ?? 0;
       if (items.length === 0 && total > 0 && query.offset >= total) {
@@ -1051,7 +1056,7 @@ export function useAgentApp() {
         void fetchHistoryWith({ ...query, offset: lastOffset });
         return;
       }
-      setState((s) => ({ ...s, parcelHist: items, parcelHistTotal: total, parcelHistState: 'ready' }));
+      setState((s) => ({ ...s, parcelHist: items, parcelHistTotal: total, parcelHistOlder: page.older ?? 0, parcelHistState: 'ready' }));
     },
     [client, did, fail],
   );

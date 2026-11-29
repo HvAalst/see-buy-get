@@ -45,17 +45,50 @@ parcel.destAgentDid])`, then `index.of(shopDid)` gives that shop's parcels witho
   parcel by its tracking key (`ParcelService.list`, `track`); a driver's loads (`DispatchService`, four lookups). The check
   found two tests that changed a record by hand without saving it, and no production code that does.
 
-### 2. Lists by page
-A list takes `limit` and `after` and answers with `next`; the apps load more as the person scrolls. Old callers that
-send neither get what they got. First the lists that grow without end: a shop's parcels, a store's shipments, a
-business's loads, the bell (limit D).
+### 2. Lists by page — MOSTLY THERE ALREADY; the rest waits
+Read 2026-11-29: the lists that grow without end already come a page at a time, with a count (`limit`, `offset`,
+`{ items, total }`, 20 a page): a shop's parcel register, a store's shipments, a business's parcels, the ledgers. The
+counter's own pile is only what is on the shelf, and the bell shows the newest 50. So this step became smaller than planned:
 
-### 3. Finished records out of memory
-A parcel delivered, or a load closed, longer ago than a set age is marked *archived*: it stays in Postgres, it is no
-longer loaded at start-up nor compared every 2 seconds, and it is read from Postgres when somebody asks for it by its
-code (a trail, a dispute, a statement). What reads history as a whole (statements, earnings, ratings) reads the archive
-too. The age is the owner's to set per kind of record; nothing is ever deleted by this (limits A and C).
+- **Built with step 3:** a register shows what is open and what finished in the last 60 days, says how many older ones
+  there are (`older` in the answer), and reads them too when asked (`older=1`; "Show them too" on the Shop's and the
+  Store's register). An export is always everything.
+- **Still to do:** a business's posted loads (`GET dispatch/posted` returns every load — three apps count, search and
+  find in the whole list, so it needs a count and a by-code read first); the bell beyond its newest 50.
 
+### 3. Finished records out of memory — BUILT 2026-11-29 for parcels (the owner: "60 days is fine")
+A parcel delivered or cancelled, with nothing open on it, is **archived** 60 days after: it stays in Postgres, marked
+(`archived_at`), and leaves the server's memory — not loaded at start-up, not gone through by the backstop. Nothing is
+ever deleted by this. `GLOS_ARCHIVE_DAYS` sets the age (`off` archives nothing).
+
+- **In the storage layer** (`PersistentMap.archiveWhen`): any map can say when a record is done. By its key an archived
+  record is found as before (`get`, `has`). A read of the whole map gives what is not archived. **Any change brings it
+  back**: a record read from the archive and then changed — by `set()` or in place — is a live record again until it has
+  been done for the age once more; so the archive only holds what nobody is changing, and no caller has to know where a
+  record was. Only the keys of archived records are kept in memory.
+- **What reads history asks for it**: `index.all(value)` (everything under a value, archived or not), `index.older(...)`
+  (a page at a time), `index.archivedFold(...)` (a count or total of the archived part, worked out once and kept until
+  that part changes — what a cap at every take-in reads), `map.archivedCopies()` (everything, for a report over a period).
+  An archived record is found under what the map's indexes filed it under on the day it was archived (`tags`): **an
+  index added later to a map that already has archived records does not find them — re-tag first.**
+- **Never archived** (`parcelDoneAt`): anything on its way or on a shelf; lost, in dispute, returned; one that has EVER
+  had a damage report, a loss or a hold; one not paid.
+- **Readers moved to history** (each would have given a short answer): a person's own parcels, closing an account
+  (the number and email leave archived parcels too), a number moving to another account, a tracking link, a shop's and a
+  courier's custody standing, a store's counts, record and scorecard, both registers' exports, the rate report, the
+  status mix, the pilot's first week, the price report and plan-against-actual over a period that reaches back, and
+  whether a driver served a shop.
+- **How it is checked**: `GLOS_ARCHIVE_EAGER=on` under the tests archives every record the moment it is done, so the
+  whole suite runs as against a server whose finished parcels are ALL archived — a reader that still needed one fails
+  its own test. Run so by hand before a change to the parcel service is pushed.
+- **If the archive's columns cannot be made, or Postgres is on files (a laptop)**: nothing is archived; everything else
+  works as before.
+
+**Loads are NOT archived yet.** About twenty reports read a load's whole history, most by the party (a driver's and a
+fleet's earnings, a poster's loads, a carrier's record, contract orders, a duplicate order number) and three across
+everyone over a year (the market series, who carried a lane, lane times over 90 days), and the next load code
+(`FRT-NNN`) is counted from the loads in memory — that must be kept as a number of its own first. Loads are a hundredth
+of the parcels; they follow with the same tools, reader by reader.
 ### 4. The backstop only where something changed — FIRST PART BUILT 2026-11-29
 **Built:** on Postgres the backstop goes through a map in slices inside a time budget (40 ms a turn, `GLOS_BACKSTOP_BUDGET_MS`),
 taking up where it left off (`SliceRound`), so it never holds the server for the size of the whole map. A small map is still
@@ -85,7 +118,7 @@ the one-writer rule can be relaxed to one writer per record. Only then is a seco
   full read against index, written into this file when run.
 - Step 2: a list read page by page gives exactly the records of the whole list, in order, none twice.
 - Step 3: a record archived reads back byte for byte; a start-up with archived records loads none of them; a statement
-  over a period with archived records is the same before and after.
+  over a period with archived records is the same before and after (the whole suite under `GLOS_ARCHIVE_EAGER=on`).
 
 ## Measured (2026-11-29, this machine, 200,000 parcels in 2,000 shops)
 
@@ -100,8 +133,7 @@ memory) is the step that matters most next; paging (step 2) matters for phones o
 
 ## Decisions that are the owner's
 
-1. Step 3: after how long a delivered parcel and a closed load leave the server's memory (proposed: 90 days), and
-   whether a country may set its own.
+1. Step 3: DECIDED 2026-11-29 — 60 days (one age for every country; `GLOS_ARCHIVE_DAYS`).
 2. Step 5: who reads reports and how fresh they must be (P5 on the assessment page).
 3. Step 6: when — it is worth doing only when one server is no longer enough, which the benchmark of step 1 and the
    live server's own figures will show.

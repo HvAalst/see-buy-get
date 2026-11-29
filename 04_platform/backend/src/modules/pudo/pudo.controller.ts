@@ -5994,7 +5994,7 @@ export class SbgController {
     const driver = this.drivers.get(driverDid); // 404 on an unknown driver
     if (actor?.role === 'operator') return;
     const badge = driver.badgeId;
-    const served = Boolean(badge) && this.parcels.list({}).some((p) => p.driverBadgeId === badge && (p.originAgentDid === agentDid || p.destAgentDid === agentDid));
+    const served = Boolean(badge) && this.parcels.servedBy(agentDid, badge as string);
     if (!served) throw refused('FORBIDDEN', said('refuse.controller.youCanOnlyRateADriver'));
   }
 

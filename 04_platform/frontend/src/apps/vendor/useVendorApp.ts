@@ -138,6 +138,8 @@ export interface OrderQuery {
   paid: '' | 'paid' | 'unpaid';
   sort: 'newest' | 'oldest' | 'cost_desc' | 'cost_asc';
   offset: number;
+  /** 2026-11-29 — with those finished more than 60 days ago (archived) too. */
+  older?: boolean;
 }
 
 export const ORDER_LIMIT = 20;
@@ -155,6 +157,7 @@ export function orderApiQuery(q: OrderQuery) {
     sort: q.sort,
     limit: String(ORDER_LIMIT),
     offset: String(q.offset),
+    older: q.older ? ('1' as const) : undefined,
   };
 }
 
@@ -198,6 +201,8 @@ export interface VendorState {
   /** The damage claim reports on this store's orders, newest first. Read with the orders. */
   damageReports: DamageReportRow[];
   ordersTotal: number;
+  /** How many finished more than 60 days ago are archived and not in the list (2026-11-29). */
+  ordersOlder: number;
   ordersState: 'idle' | 'loading' | 'ready' | 'error';
   orderQuery: OrderQuery;
   /** Store-wide counts (whole store, never the current page) — the header nudge + spoken summary read these. */
@@ -273,6 +278,7 @@ const INITIAL: VendorState = {
   orders: [],
   damageReports: [],
   ordersTotal: 0,
+  ordersOlder: 0,
   ordersState: 'idle',
   orderQuery: INITIAL_ORDER_QUERY,
   orderStats: null,
@@ -410,7 +416,7 @@ export function useVendorApp() {
         fail(r.error);
         return;
       }
-      const page = narrow<{ items?: OrderRow[]; total?: number }>(r.data);
+      const page = narrow<{ items?: OrderRow[]; total?: number; older?: number }>(r.data);
       const items = page.items ?? [];
       const total = page.total ?? 0;
       if (items.length === 0 && total > 0 && query.offset >= total) {
@@ -419,7 +425,7 @@ export function useVendorApp() {
         void fetchOrdersWith({ ...query, offset: lastOffset });
         return;
       }
-      setState((s) => ({ ...s, orders: items, ordersTotal: total, ordersState: 'ready' }));
+      setState((s) => ({ ...s, orders: items, ordersTotal: total, ordersOlder: page.older ?? 0, ordersState: 'ready' }));
       // The reports on the store's orders, read beside them. A failed read leaves the list as it was: it is not an error a store can act on.
       void client.api.damageReports(creds.vendorId).then((rr) => {
         if (epoch !== ordersEpoch.current || rr.error) return;

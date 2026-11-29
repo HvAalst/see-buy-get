@@ -1301,6 +1301,8 @@ export class VendorOrdersQueryDto {
   @IsOptional() @IsIn(['newest', 'oldest', 'cost_desc', 'cost_asc']) sort?: 'newest' | 'oldest' | 'cost_desc' | 'cost_asc';
   @IsOptional() @IsString() limit?: string;
   @IsOptional() @IsString() offset?: string;
+  /** 2026-11-29 — '1': with the shipments finished more than 60 days ago too (they are archived; the answer says how many there are). */
+  @IsOptional() @IsIn(['1']) older?: string;
 }
 
 /** R3 — the vendor bookkeeping (ledger) register query: search / type / direction / date / sort + paging. */
@@ -1325,6 +1327,8 @@ export class AgentParcelsQueryDto {
   @IsOptional() @IsIn(['newest', 'oldest']) sort?: 'newest' | 'oldest';
   @IsOptional() @IsString() limit?: string;
   @IsOptional() @IsString() offset?: string;
+  /** 2026-11-29 - '1': with the parcels finished more than 60 days ago too (archived). */
+  @IsOptional() @IsIn(['1']) older?: string;
 }
 
 /**

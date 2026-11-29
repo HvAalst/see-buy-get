@@ -164,6 +164,16 @@ export class PilotService implements OnApplicationBootstrap, OnModuleDestroy {
       const t = takenInAt(p);
       if (t !== undefined && (first === undefined || t < first)) first = t;
     }
+    // The first parcel of all may be archived by now (2026-11-29): its time is kept, worked out once.
+    const old = this.parcels.archivedSummary('first-taken-in', (parcels) => {
+      let t0: number | undefined;
+      for (const p of parcels) {
+        const t = p.test ? undefined : takenInAt(p);
+        if (t !== undefined && (t0 === undefined || t < t0)) t0 = t;
+      }
+      return t0;
+    });
+    if (old !== undefined && (first === undefined || old < first)) first = old;
     return first === undefined ? undefined : weekStart(first);
   }
 

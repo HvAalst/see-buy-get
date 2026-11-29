@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, existsSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { PersistentMap, SliceRound, flushPersistentMaps } from './persistent-map';
+import { MemoryShelf, PersistentMap, SliceRound, archiveAgeMs, flushPersistentMaps } from './persistent-map';
 
 /**
  * These tests must exercise REAL disk (the whole point of the class), but the global Jest guard
@@ -235,8 +235,222 @@ describe('the backstop’s round through a map', () => {
 
   it('is what the timer runs on Postgres, while touch, stop and a server told to stop go through everything', () => {
     const src = readFileSync(join(__dirname, 'persistent-map.ts'), 'utf8');
-    expect(src).toContain('this.timer = setInterval(() => this.flush(true), FLUSH_MS);');
-    expect(src).toMatch(/touch\(\): void \{\s*this\.flush\(\);/);
-    expect(src).toMatch(/LIVE\.delete\(this\);\s*this\.flush\(\);/);
+    expect(src).toMatch(/this\.timer = setInterval\(\(\) => \{\s*this\.flush\(true\);/);
+    expect(src).toMatch(/touch\(\): void \{\s*if \(this\.woken\.size\) this\.settleWoken\(\);\s*this\.flush\(\);/);
+    expect(src).toMatch(/LIVE\.delete\(this\);\s*if \(this\.woken\.size\) this\.settleWoken\(\);\s*this\.flush\(\);/);
+  });
+});
+
+/**
+ * 2026-11-29 — FINISHED RECORDS OUT OF MEMORY (the owner: "60 days is fine"; scaling_plan.md, step 3). Against a shelf
+ * in memory: the same map, the same rules, with Postgres only where the rows rest (persistent-map.postgres.spec.ts).
+ */
+describe('finished records archived', () => {
+  // These are about what is in memory and when: the suite-wide mode that archives at once (archivingEagerly) is off here.
+  const origEager = process.env.GLOS_ARCHIVE_EAGER;
+  beforeAll(() => delete process.env.GLOS_ARCHIVE_EAGER);
+  afterAll(() => {
+    if (origEager !== undefined) process.env.GLOS_ARCHIVE_EAGER = origEager;
+  });
+  type Parcel = { id: string; shop: string; status: string; doneAt?: number; note?: string };
+  const DAY = 86_400_000;
+  const NOW = Date.parse('2026-11-29T12:00:00Z');
+  const AGE = 60 * DAY;
+  const origDays = process.env.GLOS_ARCHIVE_DAYS;
+  afterEach(() => {
+    if (origDays === undefined) delete process.env.GLOS_ARCHIVE_DAYS;
+    else process.env.GLOS_ARCHIVE_DAYS = origDays;
+  });
+
+  function made(shelf = new MemoryShelf()) {
+    const map = new PersistentMap<string, Parcel>('parcels', { ephemeral: true, shelf });
+    const ofShop = map.indexBy('shop', (p) => p.shop);
+    map.archiveWhen((p) => (p.status === 'Delivered' ? p.doneAt : undefined));
+    map.set('old', { id: 'old', shop: 'A', status: 'Delivered', doneAt: NOW - 61 * DAY });
+    map.set('open', { id: 'open', shop: 'A', status: 'At_PUDO' });
+    map.set('new', { id: 'new', shop: 'A', status: 'Delivered', doneAt: NOW - 59 * DAY });
+    map.set('older', { id: 'older', shop: 'B', status: 'Delivered', doneAt: NOW - 400 * DAY });
+    return { map, ofShop, shelf };
+  }
+
+  it('archives what has been done for the age, and nothing else: not the unfinished, not the newly done', () => {
+    const { map, ofShop, shelf } = made();
+    expect(map.archiveNow(NOW, AGE)).toBe(2);
+    expect([...map.keys()]).toEqual(['open', 'new']);
+    expect(map.size).toBe(2);
+    expect(map.archivedSize).toBe(2);
+    expect(ofShop.of('A').map((p) => p.id)).toEqual(['open', 'new']);
+    expect([...shelf.rows.keys()].sort()).toEqual(['old', 'older']);
+    // A second go finds nothing more.
+    expect(map.archiveNow(NOW, AGE)).toBe(0);
+  });
+
+  it('is 60 days unless the server is told otherwise, and nothing at all when told off', () => {
+    delete process.env.GLOS_ARCHIVE_DAYS;
+    expect(archiveAgeMs()).toBe(60 * DAY);
+    process.env.GLOS_ARCHIVE_DAYS = '90';
+    expect(archiveAgeMs()).toBe(90 * DAY);
+    process.env.GLOS_ARCHIVE_DAYS = 'off';
+    expect(archiveAgeMs()).toBe(0);
+    const { map } = made();
+    expect(map.archiveNow(NOW)).toBe(0);
+    expect(map.size).toBe(4);
+  });
+
+  it('still finds an archived record by its key, exactly as it was, and says it is there', () => {
+    const { map } = made();
+    const before = JSON.stringify(map.get('old'));
+    map.archiveNow(NOW, AGE);
+    expect(map.has('old')).toBe(true);
+    expect(JSON.stringify(map.get('old'))).toBe(before);
+    expect(map.get('nobody')).toBeUndefined();
+    expect(map.has('nobody')).toBe(false);
+  });
+
+  it('a second start loads none of the archived, knows their keys, and reads one when asked', () => {
+    const { map, shelf } = made();
+    map.archiveNow(NOW, AGE);
+    const again = new PersistentMap<string, Parcel>('parcels', { ephemeral: true, shelf });
+    expect(again.size).toBe(0); // (a map under the tests keeps nothing live between starts; the archived are on the shelf)
+    expect(again.archivedSize).toBe(2);
+    expect(again.get('older')?.shop).toBe('B');
+  });
+
+  it('brings a record back as a live one when it is set again', () => {
+    const { map, ofShop, shelf } = made();
+    map.archiveNow(NOW, AGE);
+    const old = map.get('old')!;
+    map.set('old', { ...old, status: 'Disputed' });
+    expect(map.archivedSize).toBe(1);
+    expect(shelf.rows.has('old')).toBe(false);
+    expect(ofShop.of('A').map((p) => p.id)).toEqual(['open', 'new', 'old']);
+    // Disputed is not done: it stays.
+    expect(map.archiveNow(NOW, AGE)).toBe(0);
+  });
+
+  it('brings a record back when it was changed in place — nobody has to know where it was', () => {
+    const { map, ofShop } = made();
+    map.archiveNow(NOW, AGE);
+    map.get('old')!.status = 'Disputed'; // in place, no set()
+    map.touch();
+    expect(map.archivedSize).toBe(1);
+    expect(ofShop.of('A').map((p) => p.id)).toEqual(['open', 'new', 'old']);
+    expect(map.get('old')!.status).toBe('Disputed');
+  });
+
+  it('sees a change by a hand that was holding the record when it was archived', () => {
+    const { map } = made();
+    const held = map.get('old')!;
+    map.archiveNow(NOW, AGE);
+    held.note = 'changed after it was archived';
+    map.touch();
+    expect([...map.keys()]).toContain('old');
+    expect(map.get('old')!.note).toBe('changed after it was archived');
+  });
+
+  it('archives it again once it has been done for the age again', () => {
+    const { map } = made();
+    map.archiveNow(NOW, AGE);
+    map.set('old', { ...map.get('old')!, note: 'looked at' });
+    expect([...map.keys()]).toContain('old');
+    expect(map.archiveNow(NOW + 20 * 60_000, AGE)).toBe(1);
+    expect([...map.keys()]).not.toContain('old');
+    expect(map.get('old')!.note).toBe('looked at');
+  });
+
+  it('gives the archived under a value a page at a time, the newest first, and everything in the order it was made', () => {
+    const shelf = new MemoryShelf();
+    const map = new PersistentMap<string, Parcel>('parcels', { ephemeral: true, shelf });
+    const ofShop = map.indexBy('shop', (p) => p.shop);
+    map.archiveWhen((p) => p.doneAt);
+    for (let i = 1; i <= 7; i++) map.set(`p${i}`, { id: `p${i}`, shop: i === 4 ? 'B' : 'A', status: 'Delivered', doneAt: i <= 5 ? NOW - 100 * DAY : undefined });
+    expect(map.archiveNow(NOW, AGE)).toBe(5);
+    const first = ofShop.older('A', 3);
+    expect(first.records.map((p) => p.id)).toEqual(['p5', 'p3', 'p2']);
+    const second = ofShop.older('A', 3, first.next);
+    expect(second.records.map((p) => p.id)).toEqual(['p1']);
+    expect(second.next).toBeUndefined();
+    expect(ofShop.all('A').map((p) => p.id)).toEqual(['p1', 'p2', 'p3', 'p5', 'p6', 'p7']);
+    expect(ofShop.all('B').map((p) => p.id)).toEqual(['p4']);
+    expect(ofShop.all('nobody')).toEqual([]);
+    // A record read that way and changed is a live record again, like any other.
+    ofShop.all('B')[0].note = 'erased';
+    map.touch();
+    expect(ofShop.of('B').map((p) => p.note)).toEqual(['erased']);
+  });
+
+  it('keeps a summary of the archived part, and works it out again only when that part changes', () => {
+    const { map, ofShop } = made();
+    let reads = 0;
+    const count = (shop: string) => ofShop.archivedFold('count', shop, (records) => (reads++, records.length));
+    expect(count('A')).toBe(0); // nothing archived yet: nothing kept, nothing read
+    map.archiveNow(NOW, AGE);
+    reads = 0;
+    expect([count('A'), count('A'), count('B')]).toEqual([1, 1, 1]);
+    expect(reads).toBe(2);
+    // More archived under A: A is worked out again, B is not.
+    map.archiveNow(NOW + 5 * DAY, AGE);
+    expect([count('A'), count('B')]).toEqual([2, 1]);
+    expect(reads).toBe(3);
+    // One brought back: everything is worked out again.
+    map.set('older', { ...map.get('older')!, note: 'x' });
+    expect([count('A'), count('B')]).toEqual([2, 0]);
+    // The whole archive, for a report.
+    expect(map.archivedFold('ids', (records) => records.map((p) => p.id))).toEqual(['old', 'new']);
+  });
+
+  it('removes an archived record for good when it is deleted, and all of them when the map is cleared', () => {
+    const { map, shelf } = made();
+    map.archiveNow(NOW, AGE);
+    expect(map.delete('old')).toBe(true);
+    expect(map.has('old')).toBe(false);
+    expect(shelf.rows.has('old')).toBe(false);
+    map.clear();
+    expect(map.archivedSize).toBe(0);
+    expect(shelf.rows.size).toBe(0);
+  });
+
+  it('leaves everything live when the shelf cannot be reached, and tries again', () => {
+    const { map, shelf } = made();
+    shelf.down = true;
+    expect(map.archiveNow(NOW, AGE)).toBe(0);
+    expect(map.size).toBe(4);
+    shelf.down = false;
+    expect(map.archiveNow(NOW, AGE)).toBe(2);
+  });
+
+  it('never calls an archived record missing because the shelf cannot be reached: it says so', () => {
+    const { map, shelf } = made();
+    map.archiveNow(NOW, AGE);
+    const fresh = new PersistentMap<string, Parcel>('parcels', { ephemeral: true, shelf });
+    shelf.down = true;
+    expect(() => fresh.get('old')).toThrow(/cannot be reached/);
+    // And a map does not start without knowing which of its records are archived.
+    expect(() => new PersistentMap<string, Parcel>('parcels', { ephemeral: true, shelf })).toThrow(/could not be read/);
+  });
+
+  it('keeps a write to an archived record while the shelf is away, and brings it back when the shelf answers', () => {
+    const { map, shelf } = made();
+    map.archiveNow(NOW, AGE);
+    const old = map.get('old')!;
+    shelf.down = true;
+    map.set('old', { ...old, note: 'written while away' });
+    expect(map.get('old')!.note).toBe('written while away');
+    shelf.down = false;
+    map.touch();
+    expect([...map.keys()]).toContain('old');
+    expect(map.get('old')!.note).toBe('written while away');
+    expect(shelf.rows.has('old')).toBe(false);
+  });
+
+  it('archives nothing on a map that never said when a record is done, and nothing without a shelf', () => {
+    const plain = new PersistentMap<string, Parcel>('plain', { ephemeral: true, shelf: new MemoryShelf() });
+    plain.set('a', { id: 'a', shop: 'A', status: 'Delivered', doneAt: 0 });
+    expect(plain.archiveNow(NOW, AGE)).toBe(0);
+    const noShelf = new PersistentMap<string, Parcel>('none', { ephemeral: true });
+    noShelf.archiveWhen((p) => p.doneAt);
+    noShelf.set('a', { id: 'a', shop: 'A', status: 'Delivered', doneAt: 0 });
+    expect(noShelf.archiveNow(NOW, AGE)).toBe(0);
+    expect(noShelf.get('a')).toBeDefined();
   });
 });

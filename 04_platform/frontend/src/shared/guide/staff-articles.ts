@@ -380,6 +380,24 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "On a road route, each parcel goes in a bag from its first shop to the route’s central hub, and on from there inside the arrival country. Those bags are offered only to the drivers of the route’s fleet. In the Driver app they see every bag waiting for the route across the sending country, the way to each, and how full their vehicle would be, and take the ones that fit in one tap. They hand them in at the central hub as any bag is handed in.",
       "One member of staff switches a route off. Parcels already on the way finish their journey."
     ]
+  },
+  {
+    id: "staff-older-parcels",
+    apps: [
+      "console"
+    ],
+    title: "Parcels finished more than 60 days ago",
+    summary: "A parcel delivered or cancelled more than 60 days ago is kept in the archive. Nothing is deleted: it opens by its code, its tracking link works, and a person still sees it in their own list. A shop’s and a store’s list show the recent ones first.",
+    steps: [
+      "To open an older parcel: type or scan its code, as for any parcel. It opens with every step and photograph.",
+      "If a shop or a store cannot find an older parcel in its list: under the list, a line says how many were finished more than 60 days ago. Tapping “Show them too” adds them, and the search then covers them as well.",
+      "An export of a shop’s or a store’s parcels always holds everything, the older ones included."
+    ],
+    notes: [
+      "A parcel that was ever lost, damaged, held or in dispute, and one not paid, is never archived, whatever its age.",
+      "A parcel somebody changes again — a report on it, a return — is back among the recent ones from that moment.",
+      "Loads are not archived."
+    ]
   }
 ];
 
