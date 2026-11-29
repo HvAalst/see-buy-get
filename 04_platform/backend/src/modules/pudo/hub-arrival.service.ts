@@ -27,9 +27,10 @@ import {
 } from './hub-arrival.types';
 import { MdpService } from './mdp.service';
 import { refused } from './notice-words/refuse';
-import { HubContactService, outsideOf } from './hub-contact.service';
+import { HubContactService, outsideSaid } from './hub-contact.service';
 import { NotificationService } from './notification.service';
-import { day as dayShown, money as moneyShown, noticeOf, said, type Said } from './notice-words/say';
+import { day as dayShown, money as moneyShown, noticeOf, said, type Said, type SayValue } from './notice-words/say';
+import type { NoticeKey } from './notice-words/catalog';
 import { ParcelService } from './parcel.service';
 import type { Mdp, Parcel, ParcelSize } from './pudo.types';
 import { publicQuote, RoutingService, type QuoteCarriers } from './routing.service';
@@ -46,7 +47,8 @@ const parcelsInWords = (n: number) => `${n} ${n === 1 ? 'parcel' : 'parcels'}`;
 /** The same words as phrases, for a notice read in the reader's language. */
 const unitsSaid = (kind: HubUnitKind, n: number): Said => said(`hubArrival.unit.${kind}`, { n });
 const parcelsSaid = (n: number): Said => said('hubArrival.parcels', { n });
-const WEEKDAY_NAMES: Record<string, string> = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
+/** A weekday said in the reader's language (its English the day's name); a day not known stays as it is. */
+const weekdaySaid = (d: string | undefined): SayValue => (d && ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].includes(d) ? said(`refuse.idDispute.weekday.${d}` as NoticeKey) : d);
 
 /**
  * INBOUND SUPPLY, READING B — A HUB AS A CROSS-DOCK (hub-arrival.types.ts; the user, 2026-10-25: "Yes, A then B").
@@ -106,7 +108,7 @@ export class HubArrivalService {
     if (hours && !WEEKDAYS.some((d) => hours[d])) throw refused('INVALID_INPUT', said('refuse.hubArrival.hoursNeedDay'), { field: 'hours' });
     // Inside the hours the hub is open, where it keeps them: it cannot take parcels in at a closed door.
     const opening = this.contacts?.openingHoursOf(hub.mdpId);
-    const outside = hours && opening ? outsideOf(hours, opening) : null;
+    const outside = hours && opening ? outsideSaid(hours, opening) : null;
     if (outside) throw refused('INVALID_INPUT', said('refuse.hubArrival.hubNotOpenThen', { outside }), { field: 'hours' });
     const doors = input.doors === null ? undefined : (input.doors ?? was?.doors);
     if (doors !== undefined && !(Number.isInteger(doors) && doors >= 1 && doors <= 50)) throw refused('INVALID_INPUT', said('refuse.hubArrival.doorsRange'), { field: 'doors' });
@@ -184,7 +186,7 @@ export class HubArrivalService {
     const hours = this.bulk.get(hub.mdpId)?.hours ?? this.contacts?.openingHoursOf(hub.mdpId);
     const receives = hours ? openOn(hours, input.expectedOn) : null;
     if (hours && !receives) {
-      throw refused('INVALID_INPUT', said('refuse.hubArrival.noReceiveDay', { hub: hub.name, weekday: WEEKDAY_NAMES[weekdayOf(input.expectedOn)] }), { field: 'expectedOn' });
+      throw refused('INVALID_INPUT', said('refuse.hubArrival.noReceiveDay', { hub: hub.name, weekday: weekdaySaid(weekdayOf(input.expectedOn)) }), { field: 'expectedOn' });
     }
     // Today only while it still receives: once it has closed on its own clock, nothing booked for today comes today.
     if (receives && input.expectedOn === today && clockAt(now, zone ?? 'UTC').minutes >= receives.toMin) {

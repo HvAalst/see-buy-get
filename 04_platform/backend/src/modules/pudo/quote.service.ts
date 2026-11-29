@@ -5,7 +5,7 @@ import { decodeDocument } from '../../foundation/media/decode-document';
 import { MAX_DOCUMENT_BYTES } from '../../foundation/entity/company-documents.service';
 import { Quote, QuoteParty, QuoteSubject, QuoteSubjectKind } from './quote.types';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { day, said } from './notice-words/say';
 
 /** Who is acting on a quotation, as the caller established it. */
 export interface QuoteActor {
@@ -111,7 +111,7 @@ export class QuoteService {
   setStatus(quoteId: string, status: 'open' | 'paid', actor: QuoteActor, paidReference?: string, now = Date.now()): Quote {
     const q = this.get(quoteId);
     if (!this.sideOf(q, actor)) throw refused('NOT_FOUND', said('refuse.quote.noSuchQuotation'));
-    if (q.status === status) throw refused('CONFLICT', status === 'paid' ? said('refuse.quote.alreadyConfirmedPaidBy', { by: String(q.paidBy), on: String(q.paidAt?.slice(0, 10)) }) : said('refuse.quote.itIsAlreadyOpen'));
+    if (q.status === status) throw refused('CONFLICT', status === 'paid' ? said('refuse.quote.alreadyConfirmedPaidBy', { by: String(q.paidBy), on: q.paidAt ? day(q.paidAt.slice(0, 10), q.paidAt.slice(0, 10)) : 'undefined' }) : said('refuse.quote.itIsAlreadyOpen'));
     const at = new Date(now).toISOString();
     const reference = paidReference?.trim().slice(0, 80) || undefined;
     if (status === 'paid') {

@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { catalogueEntry } from '../../foundation/countries/catalogue';
+import { languageName } from '../../foundation/countries/app-languages';
+import { CompanyReadinessService, type ReadinessItem } from '../../foundation/entity/company-readiness.service';
+import type { Entity } from '../../foundation/entity/entity.types';
 import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { NOTICE_EN, NOTICE_TRANSLATIONS } from './notice-words/catalog';
@@ -40,6 +44,8 @@ export interface WordReview {
 
 const KEY = /^[A-Za-z0-9._-]{1,160}$/;
 const MAX_TEXT = 4000;
+/** 2026-11-29 — the most phrases kept as written at once: one page of the review sheet, read. */
+export const MOST_KEPT_AT_ONCE = 200;
 
 /**
  * 2026-11-27 — THE NOTICES ARE REVIEWED TOO (the owner: "fix as recommended"). A notice is said by this server, not by an app
@@ -61,6 +67,47 @@ export class WordReviewService {
   private readonly reviews = new PersistentMap<string, WordReview>('word-reviews');
   /** A country's own words for the notice phrases of a language, worked out once and forgotten on the next review. */
   private readonly noticeWordsCache = new Map<string, NoticeWords>();
+
+  /**
+   * 2026-11-29 — READ BEFORE A COUNTRY OPENS (the owner: "fix the remaining weaknesses as recommended": each country reviews the
+   * notices, emails and refusals on the Languages screen before it opens). A warning on its company's switch-on list, never a
+   * block: how many of the server's phrases in each language its apps speak nobody there has read yet — kept as written, or
+   * said in the country's own words.
+   */
+  constructor(@Optional() readiness?: CompanyReadinessService) {
+    readiness?.alsoWarn((entity) => this.unreadWarnings(entity));
+  }
+
+  /** The country's languages, each with the notice phrases written in it that the country has not reviewed. */
+  unreadNotices(country: string): Array<{ locale: ReviewLocale; open: number; total: number }> {
+    const cc = String(country ?? '').trim().toUpperCase();
+    const spoken = catalogueEntry(cc)?.languages ?? [];
+    const out: Array<{ locale: ReviewLocale; open: number; total: number }> = [];
+    for (const locale of REVIEW_LOCALES) {
+      if (!spoken.includes(locale)) continue;
+      const theirs = (NOTICE_TRANSLATIONS as Partial<Record<string, Record<string, string>>>)[locale];
+      if (!theirs) continue;
+      let total = 0;
+      let open = 0;
+      for (const key of Object.keys(NOTICE_EN)) {
+        if (typeof theirs[key] !== 'string') continue;
+        total++;
+        if (!this.reviews.get(WordReviewService.idOf(cc, locale, NOTICE_REVIEW_PREFIX + key))) open++;
+      }
+      if (total) out.push({ locale, open, total });
+    }
+    return out;
+  }
+
+  private unreadWarnings(entity: Entity): ReadinessItem[] {
+    if (entity.kind !== 'sister' || !entity.jurisdiction) return [];
+    const country = catalogueEntry(entity.jurisdiction)?.name ?? entity.jurisdiction;
+    return this.unreadNotices(entity.jurisdiction).map(({ locale, open, total }) => ({
+      key: `warn:notice_words:${locale}`,
+      met: open === 0,
+      label: `The notices, emails and refusals in ${languageName(locale)} read by somebody in ${country} who speaks it, on the Languages screen (Notices and emails): ${open.toLocaleString('en-GB')} of ${total.toLocaleString('en-GB')} phrases not read yet — each kept as written, or said in the country's own words`,
+    }));
+  }
 
   private static idOf(country: string, locale: string, key: string): string {
     return `${country}|${locale}|${key}`;
@@ -121,6 +168,30 @@ export class WordReviewService {
   list(locale: string, country: string): WordReview[] {
     const c = WordReviewService.checked(locale, country);
     return [...this.reviews.values()].filter((r) => r.country === c.country && r.locale === c.locale).sort((a, b) => a.key.localeCompare(b.key));
+  }
+
+  /**
+   * 2026-11-29 — A PAGE READ, KEPT AT ONCE (the owner: "fix the remaining weaknesses as recommended"). Whoever has read a page of
+   * the review sheet keeps every phrase on it as written in one go. Only phrases the country has not reviewed: its own words, or a
+   * phrase already kept, are never touched. Each is a step of its own, with who and when, as one kept by hand.
+   */
+  keepAll(locale: string, country: string, keys: string[], by: string, now: number = Date.now()): WordReview[] {
+    const c = WordReviewService.checked(locale, country);
+    const unique = [...new Set(keys ?? [])];
+    if (!unique.length) throw new GlosError('FIELD_REQUIRED', 'Name the phrases that were read', { field: 'keys' });
+    if (unique.length > MOST_KEPT_AT_ONCE) throw new GlosError('INVALID_INPUT', `At most ${MOST_KEPT_AT_ONCE} phrases at once: one page of the sheet`, { field: 'keys' });
+    for (const key of unique) {
+      if (!KEY.test(key)) throw new GlosError('INVALID_INPUT', 'Name each phrase by its key, as the review sheet shows it', { field: 'keys' });
+      if (isNoticeKey(key) && typeof (NOTICE_EN as Record<string, string>)[key.slice(NOTICE_REVIEW_PREFIX.length)] !== 'string') {
+        throw new GlosError('NOT_FOUND', `There is no notice phrase by that key: ${key}`);
+      }
+    }
+    const kept: WordReview[] = [];
+    for (const key of unique) {
+      if (this.reviews.get(WordReviewService.idOf(c.country, c.locale, key))) continue;
+      kept.push(this.review(c.locale, c.country, key, { keep: true }, by, now));
+    }
+    return kept;
   }
 
   /**

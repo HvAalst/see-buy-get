@@ -866,6 +866,17 @@ if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(received))) retur
   whether the same request may be sent again unchanged. <code>traceId</code> correlates the response with
   our logs — quote it if you report a problem. Some codes add a <code>params</code> object: a validation
   failure lists <code>violations</code>, a rate limit carries <code>retryAfterSec</code>.</p>
+
+  <h3>In your buyer's language</h3>
+  <p>Send <code>x-sbg-lang: sw</code> (or <code>nl</code>, <code>am</code>, <code>bg</code>) and <code>detail</code>
+  and <code>message</code> come in that language; add <code>x-sbg-words-country: KE</code> for that country's own words,
+  where it has written some. The <code>code</code>, the status, <code>title</code> and <code>params</code> stay exactly as
+  they are. Without the header, or in a language we have not written, every sentence is English, word for word as above —
+  and a sentence is all in one language or all in English, never half of each. Branch on <code>code</code>, never on the
+  words.</p>
+<pre><code>curl -X POST http://localhost:3000/v1/sbg/shipping/quotes \
+  -H 'content-type: application/json' -H 'x-sbg-lang: sw' \
+  -d '{ "from": { "country": "KE", "area": "Nairobi" }, "to": { "country": "KE", "area": "Kisumu" }, "weightKg": 2 }'</code></pre>
 </section>
 
 <section id="limits">

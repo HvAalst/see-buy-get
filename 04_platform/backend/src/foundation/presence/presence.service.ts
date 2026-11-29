@@ -8,7 +8,7 @@ import { EntityService } from '../entity/entity.service';
 import { canTransact } from '../entity/entity.types';
 import { sameSigner, type Signer } from '../entity/same-person';
 import { refused } from '../../modules/pudo/notice-words/refuse';
-import { countryName, said } from '../../modules/pudo/notice-words/say';
+import { countryName, said, type Said } from '../../modules/pudo/notice-words/say';
 import type { NoticeKey } from '../../modules/pudo/notice-words/catalog';
 import {
   LEVEL_DEFAULTS,
@@ -26,6 +26,7 @@ import {
   type ResolvedPresence,
   type TakeInPromise,
 } from './presence.types';
+import { codeSaid } from '../../modules/pudo/notice-words/codes';
 
 /**
  * HOW ESTABLISHED WE ARE, COUNTRY BY COUNTRY.
@@ -134,13 +135,12 @@ export class PresenceService implements OnApplicationBootstrap {
   }
 
   /** Refused, with what to do, where a country tests without this number. `what`: what was refused, for the words. */
-  requireTester(jurisdiction: string | undefined, phone: string | undefined, what: string): void {
+  requireTester(jurisdiction: string | undefined, phone: string | undefined, what: Said): void {
     const key = normalise(jurisdiction);
     if (!key || !this.testing(key)) return;
     if (phone && this.isTester(key, hashPhone(phone))) return;
     const entry = catalogueEntry(key);
-    const whatKey = WHAT_SAID[what];
-    throw refused('NOT_A_TESTER', said('refuse.presence.seebuygetIsBeingTestedIn', { country: entry ? countryName(entry.name, key) : key, what: whatKey ? said(whatKey) : what }), { country: key });
+    throw refused('NOT_A_TESTER', said('refuse.presence.seebuygetIsBeingTestedIn', { country: entry ? countryName(entry.name, key) : key, what }), { country: key });
   }
 
   testersOf(jurisdiction: string): PresenceTesterList {
@@ -485,7 +485,7 @@ export class PresenceService implements OnApplicationBootstrap {
     const proposal = this.proposals.get(proposalId);
     if (!proposal) throw refused('NOT_FOUND', said('refuse.presence.noSuchProposal'));
     this.expireIfDue(proposal, now);
-    if (proposal.status !== 'pending') throw refused('INVALID_STATE', said('refuse.presence.thisChangeWasAlready', { status: proposal.status }));
+    if (proposal.status !== 'pending') throw refused('INVALID_STATE', said('refuse.presence.thisChangeWasAlready', { status: codeSaid('countryChange', proposal.status) }));
     return proposal;
   }
 
@@ -557,17 +557,6 @@ const LEVEL_WORD: Record<PresenceLevel, NoticeKey> = {
 };
 
 /** What was refused, as the callers word it ("signing a shop up"), as phrases; a word not here is said as it came. */
-const WHAT_SAID: Record<string, NoticeKey | undefined> = {
-  'signing a shop up': 'refuse.presence.what.signingAShopUp',
-  'setting a business up': 'refuse.presence.what.settingABusinessUp',
-  'signing a driver up': 'refuse.presence.what.signingADriverUp',
-  'signing a fleet up': 'refuse.presence.what.signingAFleetUp',
-  'posting a load': 'refuse.presence.what.postingALoad',
-  'signing a hub up': 'refuse.presence.what.signingAHubUp',
-  'signing in with a code': 'refuse.presence.what.signingInWithACode',
-  'signing in with Truecaller': 'refuse.presence.what.signingInWithTruecaller',
-};
-
 /** CL1 — canonical codes, de-duplicated, unknown ones already refused by check(). Order is the catalogue's. */
 /**
  * The terms a country keeps across a change that did not name them: all of them, less a term that puts the import and

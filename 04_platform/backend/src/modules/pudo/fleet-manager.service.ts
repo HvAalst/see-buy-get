@@ -20,6 +20,7 @@ import { NETWORK_JURISDICTION } from './pudo.config';
 import { refused } from './notice-words/refuse';
 import { day as dayShown, listOf, said, type Said } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
+import { codeSaid } from './notice-words/codes';
 
 interface RegisterManagerInput {
   companyName: string;
@@ -131,7 +132,7 @@ export class FleetManagerService {
       throw refused('FORBIDDEN', said('refuse.fleetManager.seebuygetDoesNotTakeSign', { jurisdiction }));
     }
     // 2026-11-13 — test mode: only a listed number signs a fleet up.
-    this.presence.requireTester(jurisdiction, input.contactPhone, 'signing a fleet up');
+    this.presence.requireTester(jurisdiction, input.contactPhone, said('refuse.presence.what.signingAFleetUp'));
     const entity = this.entities.forJurisdiction(jurisdiction);
     const location = input.location ?? this.geocoder.geocode(input.depotAddress!).location;
 
@@ -177,7 +178,7 @@ export class FleetManagerService {
     by?: Signer,
   ): FleetManager {
     const m = this.require(did);
-    if (m.status !== 'DRAFT') throw refused('INVALID_STATE', said('refuse.fleetManager.managerIsExpectedDraft', { status: m.status }));
+    if (m.status !== 'DRAFT') throw refused('INVALID_STATE', said('refuse.fleetManager.managerIsExpectedDraft', { status: codeSaid('fleetManager', m.status) }));
     if (!documents.businessRegCertRef || !documents.operatorLicenceRef || !documents.ownerIdRef || !documents.proofOfAddressRef) {
       throw refused('KYC_INCOMPLETE', said('refuse.fleetManager.kycRequiresABusinessRegistration'));
     }
@@ -205,7 +206,7 @@ export class FleetManagerService {
    */
   decideKyc(did: string, approve: boolean, by?: string, reason?: string, signer?: Signer): FleetManager {
     const m = this.require(did);
-    if (m.status !== 'KYC_PENDING') throw refused('INVALID_STATE', said('refuse.fleetManager.managerIsExpectedKycPending', { status: m.status }));
+    if (m.status !== 'KYC_PENDING') throw refused('INVALID_STATE', said('refuse.fleetManager.managerIsExpectedKycPending', { status: codeSaid('fleetManager', m.status) }));
     if (!approve) {
       const why = reason?.trim();
       if (why) m.kycRejection = { reason: why, at: new Date().toISOString(), ...(by ? { by } : {}) };
@@ -229,7 +230,7 @@ export class FleetManagerService {
   /** Record the refundable operating bond → ACTIVE (the manager may now register a fleet). */
   recordBond(did: string): FleetManager {
     const m = this.require(did);
-    if (m.status !== 'APPROVED') throw refused('INVALID_STATE', said('refuse.fleetManager.managerIsExpectedApprovedBefore', { status: m.status }));
+    if (m.status !== 'APPROVED') throw refused('INVALID_STATE', said('refuse.fleetManager.managerIsExpectedApprovedBefore', { status: codeSaid('fleetManager', m.status) }));
     m.bondPaid = true;
     if (!m.loginCode) m.loginCode = `FM-${randomBytes(3).toString('hex').toUpperCase()}`; // console sign-in code
     this.transition(m, 'ACTIVE');
@@ -245,7 +246,7 @@ export class FleetManagerService {
     // the seeder. Anything published by design cannot also be the thing that proves who you are.
     const m = [...this.managers.values()].find((x) => x.loginCode === c.toUpperCase());
     if (!m) throw refused('AUTH_CODE_INVALID', said('refuse.fleetManager.unknownSignInCode'));
-    if (m.status !== 'ACTIVE') throw refused('AUTH_NOT_ACTIVE', said('refuse.fleetManager.fleetManagerIsNotYet', { status: m.status }));
+    if (m.status !== 'ACTIVE') throw refused('AUTH_NOT_ACTIVE', said('refuse.fleetManager.fleetManagerIsNotYet', { status: codeSaid('fleetManager', m.status) }));
     return m;
   }
 
@@ -511,7 +512,7 @@ export class FleetManagerService {
   tradingBlocksSaid(did: string, now = Date.now()): Said[] {
     const m = this.managers.get(did);
     if (!m) return [said('refuse.fleetManager.block.unknown')];
-    if (m.status !== 'ACTIVE') return [said('refuse.fleetManager.block.status', { company: m.companyName, status: m.status.toLowerCase().replace('_', ' ') })];
+    if (m.status !== 'ACTIVE') return [said('refuse.fleetManager.block.status', { company: m.companyName, status: codeSaid('fleetManagerWords', m.status) })];
     if (this.rest?.isResting(did)) return [said('refuse.fleetManager.block.paused', { company: m.companyName })];
 
     const enforced = new Set(this.enforcedFor(m));
@@ -560,7 +561,7 @@ export class FleetManagerService {
   /** Guard used by vehicle/driver registration — only an ACTIVE manager may build a fleet. */
   requireActive(did: string): FleetManager {
     const m = this.require(did);
-    if (m.status !== 'ACTIVE') throw refused('INVALID_STATE', said('refuse.fleetManager.fleetManagerIsMustBe', { status: m.status }));
+    if (m.status !== 'ACTIVE') throw refused('INVALID_STATE', said('refuse.fleetManager.fleetManagerIsMustBe', { status: codeSaid('fleetManager', m.status) }));
     return m;
   }
 
@@ -662,7 +663,7 @@ export class FleetManagerService {
     if (!did?.trim()) throw refused('FIELD_REQUIRED', said('refuse.fleetManager.giveTheFleetCodeOr'));
     const m = this.managers.get(did.trim());
     if (!m) throw refused('AUTH_CODE_INVALID', said('refuse.fleetManager.unknownFleet'));
-    if (m.status !== 'ACTIVE') throw refused('AUTH_NOT_ACTIVE', said('refuse.fleetManager.fleetManagerIsNotYet', { status: m.status }));
+    if (m.status !== 'ACTIVE') throw refused('AUTH_NOT_ACTIVE', said('refuse.fleetManager.fleetManagerIsNotYet', { status: codeSaid('fleetManager', m.status) }));
     return m;
   }
 

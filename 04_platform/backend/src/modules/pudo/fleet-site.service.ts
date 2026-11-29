@@ -6,7 +6,7 @@ import { FleetManagerService } from './fleet-manager.service';
 import { VehicleService } from './vehicle.service';
 import { DEPOT_SITE, FleetSite, FleetSitesView, FleetSiteView, MAX_SHIFTS, MAX_SITES, SiteShift, SiteWeek, WEEKDAYS } from './fleet-site.types';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { andList, said, type Said } from './notice-words/say';
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const minutesOf = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
@@ -168,7 +168,7 @@ export class FleetSiteService {
     const vehicles = v.vehicles.filter((x) => x.siteId === siteId).length;
     const drivers = v.drivers.filter((x) => x.siteId === siteId).length;
     if (vehicles || drivers) {
-      const what = [vehicles ? `${vehicles} ${vehicles === 1 ? 'vehicle' : 'vehicles'}` : '', drivers ? `${drivers} ${drivers === 1 ? 'driver' : 'drivers'}` : ''].filter(Boolean).join(' and ');
+      const what = andList([vehicles ? said('refuse.fleetSite.what.vehicles', { n: vehicles }) : undefined, drivers ? said('refuse.fleetSite.what.drivers', { n: drivers }) : undefined].filter((x): x is Said => x !== undefined), ' and ');
       throw refused('INVALID_STATE', said('refuse.fleetSite.moveToAnotherSiteBefore', { what, name: site.name }));
     }
     this.sites.set(keyOf(fleetDid, siteId), { ...site, closedAt: new Date(now).toISOString(), closedBy: by });

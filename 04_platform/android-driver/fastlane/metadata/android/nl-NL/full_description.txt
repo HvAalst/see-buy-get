@@ -1,0 +1,11 @@
+SeeBuyGet Driver is de app voor chauffeurs in het netwerk van SeeBuyGet.
+
+• Het prikbord: ladingen bij jou in de buurt, wat je aan elke lading verdient, en elke reden waarom een lading niet bij je voertuig past.
+• Neem een lading voor de prijs die erbij staat, of bied aan hem voor jouw prijs te rijden.
+• Draag over bij winkels en hubs met een code en een foto, zodat elke stap is vastgelegd.
+• Berichten van de mensen van wie je de lading rijdt, ook in Android Auto: voorgelezen en met je stem beantwoord.
+• In het Engels, Swahili, Amhaars, Nederlands en Bulgaars.
+
+De app opent de webapp SeeBuyGet Driver op het volledige scherm. De woorden van je berichten gaan nooit via de pushdienst van Google: een wekbericht bevat er geen een.
+
+© 2026 SeeBuyGet. Alle rechten voorbehouden. De app mag niet worden gekopieerd, gedecompileerd of via reverse engineering worden nagemaakt, behalve voor zover de wet dat toestaat. Gebruiksvoorwaarden: https://seebuyget.com/terms/

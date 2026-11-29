@@ -131,7 +131,7 @@ export class BusinessService {
     const registrationNo = input.registrationNo?.trim();
     if (!registrationNo) throw refused('FIELD_REQUIRED', said('refuse.business.giveTheNumberTheCompany'), { field: 'registrationNo' });
     const activities = cleanActivities(input.activities);
-    if (this.presence?.closedTo(input.country, person.phoneHash)) this.presence.requireTester(input.country, undefined, 'setting a business up');
+    if (this.presence?.closedTo(input.country, person.phoneHash)) this.presence.requireTester(input.country, undefined, said('refuse.presence.what.settingABusinessUp'));
 
     const unchecked = this.entities
       .businesses()

@@ -4,7 +4,6 @@ import { BooksService } from '../../foundation/books/books.service';
 import { ACCOUNT_CODES, type AccountCode, type JournalEntry } from '../../foundation/books/books.types';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { buyerTaxNumberOf, fiscalWayOf } from '../../foundation/fiscal/fiscal-ways';
-import { GlosError } from '../../foundation/http/glos-error';
 import { escapeHtml } from '../../foundation/mail/mail.blocks';
 import { qrSvgGroup } from '../../foundation/label/qr';
 import { PersistentMap } from '../../foundation/store/persistent-map';
@@ -16,7 +15,15 @@ import { ParcelService } from './parcel.service';
 import type { Parcel } from './pudo.types';
 import { VendorService } from './vendor.service';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { number as figure, said, sayEnglish, type Said } from './notice-words/say';
+
+/** Why an invoice cannot be sent to KRA, or undefined where it can: a phrase, its English the invoice's own note. */
+function notSendableSaid(currency: string, band: unknown, ratePct: number, credit: boolean, hasSale: boolean): Said | undefined {
+  if (currency !== 'KES') return said('refuse.fiscalInvoice.etimsKes', { currency });
+  if (!band) return said('refuse.fiscalInvoice.noBand', { rate: figure(String(ratePct), ratePct) });
+  if (credit && !hasSale) return said('refuse.fiscalInvoice.noSale');
+  return undefined;
+}
 
 /**
  * TAX INVOICES, KENYA ONLY (the user, 2026-10-18: "KRA eTIMS invoices"; "make sure eTIMS is only used for kenya as it
@@ -163,16 +170,9 @@ export class FiscalInvoiceService implements OnModuleInit, OnApplicationBootstra
     const original = kind === 'credit' ? this.saleFor(entity.entityId, entry.ref, buyer) : undefined;
     const band = bandFor(net, tax);
     const ratePct = band ? BAND_RATES[band] : net > 0 ? Math.round((tax / net) * 10_000) / 100 : 0;
-    const why =
-      entry.currency !== 'KES'
-        ? `eTIMS records Kenyan shillings, not ${entry.currency}`
-        : !band
-          ? `A tax of ${ratePct}% has no band in eTIMS (16% or 8%): not sent to KRA`
-          : kind === 'credit' && !original
-            ? 'The sale it gives back has no invoice: not sent to KRA'
-            : undefined;
+    const why = notSendableSaid(entry.currency, band, ratePct, kind === 'credit', !!original);
     const number = why ? 0 : (this.last.get(entity.entityId) ?? 0) + 1;
-    const etims: EtimsStatus = why ? { state: 'not_sendable', tries: 0, note: why } : { state: 'waiting', tries: 0 };
+    const etims: EtimsStatus = why ? { state: 'not_sendable', tries: 0, note: sayEnglish(why) } : { state: 'waiting', tries: 0 };
     const inv: FiscalInvoice = {
       invoiceId: `fi_${randomBytes(8).toString('hex')}`,
       entityId: entity.entityId,
@@ -366,7 +366,11 @@ export class FiscalInvoiceService implements OnModuleInit, OnApplicationBootstra
   async retry(invoiceId: string): Promise<FiscalInvoice> {
     const inv = this.require(invoiceId);
     if (inv.etims.state === 'recorded') throw refused('INVALID_STATE', said('refuse.fiscalInvoice.thisInvoiceIsRecordedWith'));
-    if (inv.etims.state === 'not_sendable') throw new GlosError('INVALID_STATE', inv.etims.note ?? 'This invoice cannot be sent to KRA');
+    if (inv.etims.state === 'not_sendable') {
+      // Said again from the invoice's own fields, so it comes in the reader's language; the note beside it is its English.
+      const again = notSendableSaid(inv.currency, inv.line.band, inv.line.ratePct, inv.kind === 'credit', inv.originalNumber !== undefined);
+      throw refused('INVALID_STATE', again && sayEnglish(again) === inv.etims.note ? again : inv.etims.note ? said('refuse.fiscalInvoice.noteSaid', { note: inv.etims.note }) : said('refuse.fiscalInvoice.cannotBeSentToKra'));
+    }
     if (!this.rail) throw refused('INVALID_STATE', said('refuse.fiscalInvoice.etimsIsNotSetUp'));
     this.setStatus(invoiceId, { state: 'waiting' });
     await this.sendFor(inv.entityId);

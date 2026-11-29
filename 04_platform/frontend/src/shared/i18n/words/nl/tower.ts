@@ -1803,6 +1803,8 @@ export const words: Record<string, string> = {
   "tower.langs.searchPh": "Een woord in het Engels of in de taal, of de sleutel van een zin",
   "tower.langs.none": "Geen zin past.",
   "tower.langs.more": "{n} meer tonen ({left} over)",
+  "tower.langs.keepShown": "{n, plural, one {Ik heb de getoonde zin gelezen: laat hem zoals hij geschreven is} other {Ik heb de # getoonde zinnen gelezen: laat ze zoals ze geschreven zijn}}",
+  "tower.langs.keepShownHint": "Alleen de zinnen die hier staan en die nog niemand in je land heeft nagekeken: elke zin wordt bewaard met je naam en de tijd, alsof je ze één voor één bewaarde. De eigen woorden van je land worden nooit vervangen.",
   "tower.langs.english": "Engels:",
   "tower.langs.v1": "Versie 1:",
   "tower.langs.v1None": "nog niet geschreven — de app zegt het Engels",

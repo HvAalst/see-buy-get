@@ -16,6 +16,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/words/:locale/:country/reviews': 'languages',
   'GET sbg/words/:locale/notices': 'languages',
   'PUT sbg/words/:locale/:country/:key': 'languages',
+  'POST sbg/words/:locale/:country/kept': 'languages',
   'DELETE sbg/business/me/receiving/:siteId': 'none',
   'DELETE sbg/presence/:jurisdiction/testers/:phoneHash': 'admin',
   'GET sbg/business/me/inbound': 'none',

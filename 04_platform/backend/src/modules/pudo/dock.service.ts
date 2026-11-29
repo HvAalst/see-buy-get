@@ -15,6 +15,7 @@ import { NotificationService } from './notification.service';
 import { noticeOf, said } from './notice-words/say';
 import { CollectionPoint, Parcel, Tote, Vendor } from './pudo.types';
 import { refused } from './notice-words/refuse';
+import { codeSaid } from './notice-words/codes';
 
 /**
  * DockService — bagging at a vendor's OWN collection point.
@@ -96,12 +97,12 @@ export class DockService {
     const vendor = this.vendors.get(vendorId);
     const bag = this.totes.requireByCode(code);
     if (bag.locationId !== vendor.did) throw refused('WRONG_PUDO', said('refuse.dock.bagIsNotOnThis', { code }));
-    if (bag.status !== 'filling') throw refused('INVALID_STATE', said('refuse.dock.bagIsItIsClosed', { code, status: bag.status }));
+    if (bag.status !== 'filling') throw refused('INVALID_STATE', said('refuse.dock.bagIsItIsClosed', { code, status: codeSaid('bag', bag.status) }));
 
     const parcel = this.parcels.get(parcelId);
     if (parcel.vendorId !== vendorId) throw refused('FORBIDDEN', said('refuse.dock.parcelBelongsToAnotherStore', { parcelId }));
     if (parcel.paidStatus !== 'ParcelPaid') throw refused('SHIPMENT_NOT_PAID', said('refuse.dock.parcelIsNotPaidYet', { parcelId }));
-    if (parcel.status !== 'Created') throw refused('INVALID_STATE', said('refuse.dock.parcelIsAlready', { parcelId, status: parcel.status }));
+    if (parcel.status !== 'Created') throw refused('INVALID_STATE', said('refuse.dock.parcelIsAlready', { parcelId, status: codeSaid('parcel', parcel.status) }));
     // A parcel booked to be handed in at a SHOP is that shop's to expect — it was quoted with that shop's fee
     // and its drop-off is what the shop was told to wait for. Only a parcel with no first PUDO leaves here.
     if (parcel.originAgentDid) throw refused('WRONG_PUDO', said('refuse.dock.parcelIsBookedForDrop', { parcelId }));
@@ -136,7 +137,7 @@ export class DockService {
     const bag = this.totes.requireByCode(code);
     if (bag.locationId !== vendor.did) throw refused('WRONG_PUDO', said('refuse.dock.bagIsNotOnThis', { code }));
     if (bag.sealedAt) throw refused('INVALID_STATE', said('refuse.dock.bagIsAlreadyClosed', { code }));
-    if (bag.status !== 'filling' && bag.status !== 'available') throw refused('INVALID_STATE', said('refuse.dock.bagIsItCanNo', { code, status: bag.status }));
+    if (bag.status !== 'filling' && bag.status !== 'available') throw refused('INVALID_STATE', said('refuse.dock.bagIsItCanNo', { code, status: codeSaid('bag', bag.status) }));
 
     const inBag = new Set(bag.parcels);
     // 2026-11-06 — a parcel in ANOTHER bag on this dock (closed, waiting for its driver) is not left behind: it was counted as

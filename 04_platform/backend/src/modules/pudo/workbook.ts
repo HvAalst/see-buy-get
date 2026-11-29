@@ -1,5 +1,6 @@
 import { inflateRawSync } from 'node:zlib';
 import { UPLOAD_LIMITS } from '../../foundation/media/upload-limits';
+import { number, said, sayEnglish, type Said } from './notice-words/say';
 
 /**
  * AN EXCEL WORKBOOK, READ — the first sheet of an .xlsx file, as rows of cells in the words a person sees.
@@ -37,9 +38,19 @@ export interface WorkbookReading {
   otherSheets: string[];
 }
 
-export type WorkbookResult = WorkbookReading | { refusal: string };
+export type WorkbookResult = WorkbookReading | { refusal: string; refusalSaid?: Said };
 
-const NOT_A_WORKBOOK = 'This is not an Excel workbook this can read. Save the sheet as .xlsx or as CSV and upload that';
+/**
+ * 2026-11-29 — a refusal in words, as a phrase beside its English: `refusal` reads as it did, the phrase rides on it unseen
+ * (not enumerable) for whoever tells the person in their language.
+ */
+function turnedAway(why: Said): { refusal: string; refusalSaid: Said } {
+  const out = { refusal: sayEnglish(why) } as { refusal: string; refusalSaid: Said };
+  Object.defineProperty(out, 'refusalSaid', { value: why, enumerable: false });
+  return out;
+}
+
+const NOT_A_WORKBOOK = () => turnedAway(said('refuse.workbook.notAWorkbook'));
 
 /* -------------------------------------------------------------------- the zip -- */
 
@@ -174,14 +185,14 @@ function columnOf(ref: string | undefined): number | undefined {
 }
 
 export function readWorkbook(bytes: Buffer): WorkbookResult {
-  if (bytes.length === 0) return { refusal: 'The file is empty' };
-  if (bytes.length > MAX_WORKBOOK_BYTES) return { refusal: `The workbook is larger than ${MAX_WORKBOOK_BYTES / 1_000_000} MB. A sheet of orders is far smaller — send only the sheet with the orders, or save it as CSV` };
+  if (bytes.length === 0) return turnedAway(said('refuse.workbook.empty'));
+  if (bytes.length > MAX_WORKBOOK_BYTES) return turnedAway(said('refuse.workbook.tooLarge', { mb: number(String(MAX_WORKBOOK_BYTES / 1_000_000), MAX_WORKBOOK_BYTES / 1_000_000) }));
   // The older binary format, and a workbook locked with a password, both begin with these bytes.
-  if (bytes.length >= 8 && bytes.readUInt32BE(0) === 0xd0cf11e0) return { refusal: 'This is an older Excel file (.xls), or a workbook protected with a password. Save it as .xlsx without a password, or as CSV, and upload that' };
+  if (bytes.length >= 8 && bytes.readUInt32BE(0) === 0xd0cf11e0) return turnedAway(said('refuse.workbook.olderExcel'));
   const parts = bytes.length >= 22 && bytes.readUInt32LE(0) === 0x04034b50 ? partsOf(bytes) : undefined;
-  if (!parts) return { refusal: NOT_A_WORKBOOK };
+  if (!parts) return NOT_A_WORKBOOK();
   if (!parts.has('xl/workbook.xml')) {
-    return { refusal: parts.has('content.xml') ? 'This is an OpenDocument sheet (.ods). Save it as .xlsx or as CSV and upload that' : NOT_A_WORKBOOK };
+    return parts.has('content.xml') ? turnedAway(said('refuse.workbook.opendocument')) : NOT_A_WORKBOOK();
   }
   try {
     const read = (name: string) => (parts.has(name) ? textOf(bytes, parts.get(name)!) : undefined);
@@ -197,9 +208,9 @@ export function readWorkbook(bytes: Buffer): WorkbookResult {
     const sheets = [...workbook.matchAll(/<sheet\b([^>]*)\/?>/g)].map((m) => ({ name: plain(attr(m[1], 'name') ?? ''), rid: attr(m[1], 'r:id') ?? '', hidden: /^(hidden|veryHidden)$/.test(attr(m[1], 'state') ?? '') }));
     const visible = sheets.filter((s) => !s.hidden);
     const first = visible[0];
-    if (!first) return { refusal: 'The workbook has no sheet to read' };
+    if (!first) return turnedAway(said('refuse.workbook.noSheet'));
     const sheetXml = read(rels.has(first.rid) ? pathOf(rels.get(first.rid)!.target) : 'xl/worksheets/sheet1.xml');
-    if (sheetXml === undefined) return { refusal: NOT_A_WORKBOOK };
+    if (sheetXml === undefined) return NOT_A_WORKBOOK();
 
     const sharedPath = [...rels.values()].find((r) => r.type.endsWith('/sharedStrings'))?.target;
     const shared = [...(read(sharedPath ? pathOf(sharedPath) : 'xl/sharedStrings.xml') ?? '').matchAll(/<si\b[^>]*?(?:\/>|>([\s\S]*?)<\/si>)/g)].map((m) => stringOf(m[1] ?? ''));
@@ -210,9 +221,9 @@ export function readWorkbook(bytes: Buffer): WorkbookResult {
     const lines: number[] = [];
     let line = 0;
     for (const r of sheetXml.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
-      const said = Number(attr(r[1], 'r'));
-      line = Number.isInteger(said) && said > line ? said : line + 1;
-      if (rows.length >= MAX_ROWS) return { refusal: `The sheet has more than ${MAX_ROWS} lines. Send only the lines with the orders` };
+      const lineNo = Number(attr(r[1], 'r'));
+      line = Number.isInteger(lineNo) && lineNo > line ? lineNo : line + 1;
+      if (rows.length >= MAX_ROWS) return turnedAway(said('refuse.workbook.tooManyLines', { max: number(String(MAX_ROWS), MAX_ROWS) }));
       const cells: string[] = [];
       let next = 0;
       for (const c of (r[2] ?? '').matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
@@ -241,8 +252,8 @@ export function readWorkbook(bytes: Buffer): WorkbookResult {
   } catch (e) {
     // Read by its fields, not by `instanceof`: the platform's own errors are not always this module's Error.
     const { message: why = '', code = '' } = (e ?? {}) as { message?: string; code?: string };
-    if (why === 'encrypted') return { refusal: 'This workbook is protected with a password. Save it without one, or as CSV, and upload that' };
-    if (why === 'too large' || code === 'ERR_BUFFER_TOO_LARGE') return { refusal: 'The workbook unpacks to far more than a sheet of orders holds. Send only the sheet with the orders, or save it as CSV' };
-    return { refusal: 'The workbook is damaged and cannot be read. Open it in Excel, save it again as .xlsx or as CSV, and upload that' };
+    if (why === 'encrypted') return turnedAway(said('refuse.workbook.encrypted'));
+    if (why === 'too large' || code === 'ERR_BUFFER_TOO_LARGE') return turnedAway(said('refuse.workbook.unpacksLarge'));
+    return turnedAway(said('refuse.workbook.damaged'));
   }
 }

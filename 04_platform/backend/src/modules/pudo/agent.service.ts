@@ -5,7 +5,7 @@ import { currencyForJurisdiction } from '../../foundation/money/currency';
 import { RestingAccounts } from '../../foundation/auth/resting-accounts';
 import { GlosError } from '../../foundation/http/glos-error';
 import { refused } from './notice-words/refuse';
-import { day as dayFigure, said, type Said } from './notice-words/say';
+import { day as dayFigure, listOf, said, sayEnglish, type Said } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'crypto';
@@ -29,6 +29,7 @@ import { averageOpenHours } from './hours';
 import { Agent, AgentRequirements, AgentStatus, GeoPoint, KycDocuments, ShelfConfig, SiteToolsView, WeeklyHours } from './pudo.types';
 import { Equipment } from './cargo.types';
 import { licenceDay, licenceStopped, requireLicenceDate, shopLicenceStanding, LICENCE_GRACE_DAYS, type ShopLicenceStanding } from './shop-licence';
+import { codeSaid } from './notice-words/codes';
 
 /**
  * WHAT THIS SHOP IS STUCK ON, as one short key — and the single definition of it.
@@ -191,14 +192,19 @@ export class AgentService {
 
   /** The agent-eligibility filter (18.1). Returns the list of unmet hard requirements. */
   unmetRequirements(input: { shelf: ShelfConfig; openingHours: WeeklyHours; requirements: AgentRequirements }): string[] {
+    return this.unmetRequirementsSaid(input).map(sayEnglish);
+  }
+
+  /** unmetRequirements as phrases, each said in the reader's language: the English of each is the line it was. */
+  unmetRequirementsSaid(input: { shelf: ShelfConfig; openingHours: WeeklyHours; requirements: AgentRequirements }): Said[] {
     const r = input.requirements;
-    const fails: string[] = [];
-    if ((input.shelf.rows ?? 0) * (input.shelf.cols ?? 0) < MIN_SLOTS) fails.push(`shelf must have ≥ ${MIN_SLOTS} slots (rows × columns)`);
-    if (averageOpenHours(input.openingHours) < MIN_OPEN_HOURS) fails.push(`must open ≥ ${MIN_OPEN_HOURS} hours/day on average`);
-    if ((r.androidVersion ?? 0) < MIN_ANDROID_VERSION) fails.push(`device must be Android ${MIN_ANDROID_VERSION}+`);
-    if (!r.reliablePower) fails.push('reliable power source required');
-    if (!r.tradingLicence?.trim()) fails.push('valid trading licence required');
-    if (!r.criminalRecordClear) fails.push('clean criminal record required');
+    const fails: Said[] = [];
+    if ((input.shelf.rows ?? 0) * (input.shelf.cols ?? 0) < MIN_SLOTS) fails.push(said('refuse.agent.unmet.slots', { n: MIN_SLOTS }));
+    if (averageOpenHours(input.openingHours) < MIN_OPEN_HOURS) fails.push(said('refuse.agent.unmet.hours', { n: MIN_OPEN_HOURS }));
+    if ((r.androidVersion ?? 0) < MIN_ANDROID_VERSION) fails.push(said('refuse.agent.unmet.android', { n: MIN_ANDROID_VERSION }));
+    if (!r.reliablePower) fails.push(said('refuse.agent.unmet.power'));
+    if (!r.tradingLicence?.trim()) fails.push(said('refuse.agent.unmet.licence'));
+    if (!r.criminalRecordClear) fails.push(said('refuse.agent.unmet.record'));
     return fails;
   }
 
@@ -215,7 +221,7 @@ export class AgentService {
     // Signing up is taken where the network operates and where it is COMING (2026-10-25): the account and its papers ahead of the day it opens.
     if (!this.presence.can(country, 'signUp')) throw refused('FORBIDDEN', said('refuse.agent.signUpClosedShop', { country }));
     // 2026-11-13 — test mode: only a listed number signs a shop up there.
-    this.presence.requireTester(country, input.mobile, 'signing a shop up');
+    this.presence.requireTester(country, input.mobile, said('refuse.presence.what.signingAShopUp'));
     // Undefined where we are matching only. Every money path asks for it by name and refuses there;
     // nothing else needs it.
     const entity = this.entities.forJurisdiction(country);
@@ -227,8 +233,8 @@ export class AgentService {
     const location = input.location ?? this.geocoder.geocode(input.physicalAddress!).location;
 
     // Eligibility filter (18.1) — block ineligible applicants up front.
-    const unmet = this.unmetRequirements(input);
-    if (unmet.length) throw refused('REQUIREMENTS_NOT_MET', said('refuse.agent.requirementsNotMet', { unmet: unmet.join('; ') }));
+    const unmet = this.unmetRequirementsSaid(input);
+    if (unmet.length) throw refused('REQUIREMENTS_NOT_MET', said('refuse.agent.requirementsNotMet', { unmet: listOf(unmet, '; ') }));
 
     // Dedup check (18.5 DRAFT) — one national ID, one mobile, one device across the network.
     const identity: IdentityFields = [
@@ -296,8 +302,8 @@ export class AgentService {
     if (!(input.pricePerParcel >= 0)) throw refused('AMOUNT_INVALID', said('refuse.agent.counterPriceBelowNothing'));
     // A counter is a shop: its shelf and its hours are held to a shop's least. The rest of a shop's checks were the hub's.
     const requirements: AgentRequirements = { androidVersion: MIN_ANDROID_VERSION, reliablePower: true, tradingLicence: `hub ${hub.mdpId}`, criminalRecordClear: true };
-    const unmet = this.unmetRequirements({ shelf: input.shelf, openingHours: input.openingHours, requirements });
-    if (unmet.length) throw refused('REQUIREMENTS_NOT_MET', said('refuse.agent.counterNeeds', { unmet: unmet.join('; ') }));
+    const unmet = this.unmetRequirementsSaid({ shelf: input.shelf, openingHours: input.openingHours, requirements });
+    if (unmet.length) throw refused('REQUIREMENTS_NOT_MET', said('refuse.agent.counterNeeds', { unmet: listOf(unmet, '; ') }));
     const entity = this.entities.forJurisdiction(hub.country);
     const did = this.dids.generate(`pudo:hub:${hub.mdpId}`, { role: 'pudo-agent' }).id;
     const { vaultRef } = this.vault.store({ fullName: hub.name }, { region: 'local' });
@@ -354,7 +360,7 @@ export class AgentService {
   /** Upload KYC documents (ID copy, trading licence, shop photos) → KYC_PENDING (18.5). */
   submitKyc(did: string, documents: { idCopyRef: string; tradingLicenceRef: string; shopPhotoRefs: string[] }): Agent {
     const agent = this.require(did);
-    if (agent.status !== 'DRAFT') throw refused('INVALID_STATE', said('refuse.agent.notDraft', { status: agent.status }));
+    if (agent.status !== 'DRAFT') throw refused('INVALID_STATE', said('refuse.agent.notDraft', { status: codeSaid('agent', agent.status) }));
     if (!documents.idCopyRef || !documents.tradingLicenceRef || !(documents.shopPhotoRefs?.length > 0)) {
       throw refused('KYC_INCOMPLETE', said('refuse.agent.kycRequires'));
     }
@@ -381,7 +387,7 @@ export class AgentService {
    */
   decideKyc(did: string, approve: boolean, by?: string, reason?: string, licenceExpiresAt?: string, now: number = Date.now()): Agent {
     const agent = this.require(did);
-    if (agent.status !== 'KYC_PENDING') throw refused('INVALID_STATE', said('refuse.agent.notKycPending', { status: agent.status }));
+    if (agent.status !== 'KYC_PENDING') throw refused('INVALID_STATE', said('refuse.agent.notKycPending', { status: codeSaid('agent', agent.status) }));
     if (!approve) {
       const why = reason?.trim();
       if (!why) throw refused('REASON_REQUIRED', said('refuse.agent.rejectionNeedsWhy'));
@@ -401,8 +407,8 @@ export class AgentService {
     // carry a note saying it once did not.
     agent.kycRejection = undefined;
     if (!agent.kyc) throw refused('KYC_INCOMPLETE', said('refuse.agent.approveKycMissing'));
-    const unmet = this.unmetRequirements(agent);
-    if (unmet.length) throw refused('APPROVAL_BLOCKED', said('refuse.agent.approveBlocked', { unmet: unmet.join('; ') }));
+    const unmet = this.unmetRequirementsSaid(agent);
+    if (unmet.length) throw refused('APPROVAL_BLOCKED', said('refuse.agent.approveBlocked', { unmet: listOf(unmet, '; ') }));
     agent.licence = { expiresAt, ...(agent.kyc.tradingLicenceRef ? { copyRef: agent.kyc.tradingLicenceRef } : {}), ...(by ? { recordedBy: by } : {}), recordedAt: new Date(now).toISOString() };
     this.wallet.provision(did, { jurisdiction: 'US' });
     this.core.upsert({ did, vaultRef: agent.vaultRef, tier: 2, status: 'active', capabilities: ['pudo-agent'], metadata: { zone: agent.zone, by } });

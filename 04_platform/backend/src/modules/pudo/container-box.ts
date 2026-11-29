@@ -129,9 +129,12 @@ function notOk(read: Omit<ContainerNoParse, 'ok' | 'why'>, why: Said): Container
   return out;
 }
 
-/** Why a container number was not read, as a phrase; nothing where it was, or where the reading came without one. */
-export function containerNoWhySaid(p: ContainerNoParse): Said | undefined {
-  return (p as ContainerNoParse & { whySaid?: Said }).whySaid;
+/**
+ * Why a container number was not read, as a phrase. Every reason `parseContainerNo` writes carries its phrase; a reading made
+ * some other way, without one, is said as a number of the wrong shape.
+ */
+export function containerNoWhySaid(p: ContainerNoParse): Said {
+  return (p as ContainerNoParse & { whySaid?: Said }).whySaid ?? said('refuse.containerNo.shape', { containerNo: p.containerNo });
 }
 
 /* ------------------------------------------------------------------- the clock -- */

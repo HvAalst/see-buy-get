@@ -374,7 +374,7 @@ export class PayoutService {
     if (!payout.destination || !this.destinations.length) return;
     const current = this.destinationOf(payout.payeeDid, payout.way ?? 'mpesa', now);
     if (!current) throw refused('CONFLICT', said('refuse.payout.nobodyKeepsNumber'));
-    if (isRefusal(current)) throw refused('CONFLICT', said('refuse.payout.notSentReason', { reason: current.reason }));
+    if (isRefusal(current)) throw refused('CONFLICT', said('refuse.payout.notSentReason', { reason: current.reasonSaid ?? current.reason }));
     if (current.numberId !== payout.destination.numberId) {
       throw refused('CONFLICT', said('refuse.payout.numberChanged'));
     }

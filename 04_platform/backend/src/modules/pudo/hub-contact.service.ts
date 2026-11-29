@@ -9,14 +9,11 @@ import type { HubAtStop, HubContact, HubContactView, HubOnPage, HubOpenNow } fro
 import { MdpService } from './mdp.service';
 import type { Mdp } from './pudo.types';
 import { refused } from './notice-words/refuse';
-import { said, type Said } from './notice-words/say';
+import { said, sayEnglish, type Said } from './notice-words/say';
 
 /** Said on every screen that shows a hub's entry. */
 export const HUB_CONTACT_BASIS =
   'Written by the hub itself and published on its page — never verified by us: we do not ring the number or write to the address. The shape is checked; the choice is the hub’s.';
-
-type Day = (typeof WEEKDAYS)[number];
-const DAY_WORDS: Record<Day, string> = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
 
 /**
  * OPEN NOW, OR WHEN NEXT — on the hub's own clock, from the hours it keeps. Open from its opening until its closing;
@@ -47,12 +44,21 @@ export function openNowOf(week: SiteWeek | undefined, zone: string | undefined, 
  * open: every day it receives must be a day it is open, from no earlier and until no later. Null where all of it fits.
  */
 export function outsideOf(inner: SiteWeek, outer: SiteWeek): string | null {
+  const out = outsideSaid(inner, outer);
+  return out ? sayEnglish(out) : null;
+}
+
+/** The same, as a phrase said in the reader's language (the day in words, the hours as they were written). */
+export function outsideSaid(inner: SiteWeek, outer: SiteWeek): Said | null {
   for (const day of WEEKDAYS) {
     const i = inner[day];
     if (!i) continue;
     const o = outer[day];
-    if (!o) return `${DAY_WORDS[day]} — the hub is closed then`;
-    if ((minutesOf(i.open) ?? 0) < (minutesOf(o.open) ?? 0) || (minutesOf(i.close) ?? 0) > (minutesOf(o.close) ?? 0)) return `${DAY_WORDS[day]} ${i.open}–${i.close} — the hub is open ${o.open}–${o.close}`;
+    const dayWord = said(`refuse.hubHours.day.${day}`);
+    if (!o) return said('refuse.hubHours.closedThen', { day: dayWord });
+    if ((minutesOf(i.open) ?? 0) < (minutesOf(o.open) ?? 0) || (minutesOf(i.close) ?? 0) > (minutesOf(o.close) ?? 0)) {
+      return said('refuse.hubHours.openOther', { day: dayWord, from: i.open, to: i.close, openFrom: o.open, openTo: o.close });
+    }
   }
   return null;
 }

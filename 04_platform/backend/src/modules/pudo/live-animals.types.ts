@@ -95,7 +95,7 @@ export function liveAnimalsOf(
   const healthCertificate = dto.healthCertificate?.trim();
   if (!healthCertificate) throw refused('FIELD_REQUIRED', said('refuse.liveAnimals.giveTheVeterinaryHealthCertificate'), { field: 'animals.healthCertificate' });
   if (dto.citesListed && !dto.citesPermit?.trim()) throw refused('FIELD_REQUIRED', said('refuse.liveAnimals.aSpeciesListedUnderCites'), { field: 'animals.citesPermit' });
-  if (dto.fitToTravel !== true) throw refused('FIELD_REQUIRED', said('refuse.liveAnimals.sayThatAnUnfitAnimal', { UNFIT_WORDS }), { field: 'animals.fitToTravel' });
+  if (dto.fitToTravel !== true) throw refused('FIELD_REQUIRED', said('refuse.liveAnimals.sayThatAnUnfitAnimal', { UNFIT_WORDS: said('refuse.liveAnimals.unfitWords') }), { field: 'animals.fitToTravel' });
   if (side === 'export' && !dto.shipperCertifiedBy?.trim()) throw refused('FIELD_REQUIRED', said('refuse.liveAnimals.sayWhoSignedTheShipper'), { field: 'animals.shipperCertifiedBy' });
   let hatchedAt: string | undefined;
   if (dto.hatchedAt?.trim()) {

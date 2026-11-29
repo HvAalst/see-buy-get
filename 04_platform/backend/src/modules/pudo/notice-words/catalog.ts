@@ -39,6 +39,12 @@ import { EN_REFUSALS_CARRIERS } from './en/refusals-carriers';
 import { EN_REFUSALS_COUNTERS } from './en/refusals-counters';
 import { EN_REFUSALS_STORES } from './en/refusals-stores';
 import { EN_REFUSALS_COMPANIES } from './en/refusals-companies';
+import { EN_REFUSALS_MACHINE } from './en/refusals-machine';
+import { EN_VALUES_CARRIERS } from './en/values-carriers';
+import { EN_VALUES_COUNTERS } from './en/values-counters';
+import { EN_VALUES_TRADE } from './en/values-trade';
+import { EN_VALUES_STORES } from './en/values-stores';
+import { EN_VALUES_MORE } from './en/values-more';
 import { SW_BELL } from './sw/bell';
 import { SW_DISPATCHER_A } from './sw/dispatcher-a';
 import { SW_DISPATCHER_B } from './sw/dispatcher-b';
@@ -76,6 +82,12 @@ import { SW_REFUSALS_CARRIERS } from './sw/refusals-carriers';
 import { SW_REFUSALS_COUNTERS } from './sw/refusals-counters';
 import { SW_REFUSALS_STORES } from './sw/refusals-stores';
 import { SW_REFUSALS_COMPANIES } from './sw/refusals-companies';
+import { SW_REFUSALS_MACHINE } from './sw/refusals-machine';
+import { SW_VALUES_CARRIERS } from './sw/values-carriers';
+import { SW_VALUES_COUNTERS } from './sw/values-counters';
+import { SW_VALUES_TRADE } from './sw/values-trade';
+import { SW_VALUES_STORES } from './sw/values-stores';
+import { SW_VALUES_MORE } from './sw/values-more';
 import { NL_BELL } from './nl/bell';
 import { NL_DISPATCHER_A } from './nl/dispatcher-a';
 import { NL_DISPATCHER_B } from './nl/dispatcher-b';
@@ -113,6 +125,12 @@ import { NL_REFUSALS_CARRIERS } from './nl/refusals-carriers';
 import { NL_REFUSALS_COUNTERS } from './nl/refusals-counters';
 import { NL_REFUSALS_STORES } from './nl/refusals-stores';
 import { NL_REFUSALS_COMPANIES } from './nl/refusals-companies';
+import { NL_REFUSALS_MACHINE } from './nl/refusals-machine';
+import { NL_VALUES_CARRIERS } from './nl/values-carriers';
+import { NL_VALUES_COUNTERS } from './nl/values-counters';
+import { NL_VALUES_TRADE } from './nl/values-trade';
+import { NL_VALUES_STORES } from './nl/values-stores';
+import { NL_VALUES_MORE } from './nl/values-more';
 import { AM_BELL } from './am/bell';
 import { AM_DISPATCHER_A } from './am/dispatcher-a';
 import { AM_DISPATCHER_B } from './am/dispatcher-b';
@@ -150,6 +168,12 @@ import { AM_REFUSALS_CARRIERS } from './am/refusals-carriers';
 import { AM_REFUSALS_COUNTERS } from './am/refusals-counters';
 import { AM_REFUSALS_STORES } from './am/refusals-stores';
 import { AM_REFUSALS_COMPANIES } from './am/refusals-companies';
+import { AM_REFUSALS_MACHINE } from './am/refusals-machine';
+import { AM_VALUES_CARRIERS } from './am/values-carriers';
+import { AM_VALUES_COUNTERS } from './am/values-counters';
+import { AM_VALUES_TRADE } from './am/values-trade';
+import { AM_VALUES_STORES } from './am/values-stores';
+import { AM_VALUES_MORE } from './am/values-more';
 import { BG_BELL } from './bg/bell';
 import { BG_DISPATCHER_A } from './bg/dispatcher-a';
 import { BG_DISPATCHER_B } from './bg/dispatcher-b';
@@ -187,6 +211,12 @@ import { BG_REFUSALS_CARRIERS } from './bg/refusals-carriers';
 import { BG_REFUSALS_COUNTERS } from './bg/refusals-counters';
 import { BG_REFUSALS_STORES } from './bg/refusals-stores';
 import { BG_REFUSALS_COMPANIES } from './bg/refusals-companies';
+import { BG_REFUSALS_MACHINE } from './bg/refusals-machine';
+import { BG_VALUES_CARRIERS } from './bg/values-carriers';
+import { BG_VALUES_COUNTERS } from './bg/values-counters';
+import { BG_VALUES_TRADE } from './bg/values-trade';
+import { BG_VALUES_STORES } from './bg/values-stores';
+import { BG_VALUES_MORE } from './bg/values-more';
 
 /** Each part's English, by its file: a key is in one part only. */
 export const NOTICE_AREAS = {
@@ -227,6 +257,12 @@ export const NOTICE_AREAS = {
   'refusals-counters': EN_REFUSALS_COUNTERS,
   'refusals-stores': EN_REFUSALS_STORES,
   'refusals-companies': EN_REFUSALS_COMPANIES,
+  'refusals-machine': EN_REFUSALS_MACHINE,
+  'values-carriers': EN_VALUES_CARRIERS,
+  'values-counters': EN_VALUES_COUNTERS,
+  'values-trade': EN_VALUES_TRADE,
+  'values-stores': EN_VALUES_STORES,
+  'values-more': EN_VALUES_MORE,
 } as const;
 
 export const NOTICE_EN = {
@@ -267,6 +303,12 @@ export const NOTICE_EN = {
   ...EN_REFUSALS_COUNTERS,
   ...EN_REFUSALS_STORES,
   ...EN_REFUSALS_COMPANIES,
+  ...EN_REFUSALS_MACHINE,
+  ...EN_VALUES_CARRIERS,
+  ...EN_VALUES_COUNTERS,
+  ...EN_VALUES_TRADE,
+  ...EN_VALUES_STORES,
+  ...EN_VALUES_MORE,
 } as const;
 
 export type NoticeKey = keyof typeof NOTICE_EN;
@@ -311,6 +353,12 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'refusals-counters': SW_REFUSALS_COUNTERS,
     'refusals-stores': SW_REFUSALS_STORES,
     'refusals-companies': SW_REFUSALS_COMPANIES,
+    'refusals-machine': SW_REFUSALS_MACHINE,
+    'values-carriers': SW_VALUES_CARRIERS,
+    'values-counters': SW_VALUES_COUNTERS,
+    'values-trade': SW_VALUES_TRADE,
+    'values-stores': SW_VALUES_STORES,
+    'values-more': SW_VALUES_MORE,
   },
   nl: {
     'bell': NL_BELL,
@@ -350,6 +398,12 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'refusals-counters': NL_REFUSALS_COUNTERS,
     'refusals-stores': NL_REFUSALS_STORES,
     'refusals-companies': NL_REFUSALS_COMPANIES,
+    'refusals-machine': NL_REFUSALS_MACHINE,
+    'values-carriers': NL_VALUES_CARRIERS,
+    'values-counters': NL_VALUES_COUNTERS,
+    'values-trade': NL_VALUES_TRADE,
+    'values-stores': NL_VALUES_STORES,
+    'values-more': NL_VALUES_MORE,
   },
   am: {
     'bell': AM_BELL,
@@ -389,6 +443,12 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'refusals-counters': AM_REFUSALS_COUNTERS,
     'refusals-stores': AM_REFUSALS_STORES,
     'refusals-companies': AM_REFUSALS_COMPANIES,
+    'refusals-machine': AM_REFUSALS_MACHINE,
+    'values-carriers': AM_VALUES_CARRIERS,
+    'values-counters': AM_VALUES_COUNTERS,
+    'values-trade': AM_VALUES_TRADE,
+    'values-stores': AM_VALUES_STORES,
+    'values-more': AM_VALUES_MORE,
   },
   bg: {
     'bell': BG_BELL,
@@ -428,6 +488,12 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'refusals-counters': BG_REFUSALS_COUNTERS,
     'refusals-stores': BG_REFUSALS_STORES,
     'refusals-companies': BG_REFUSALS_COMPANIES,
+    'refusals-machine': BG_REFUSALS_MACHINE,
+    'values-carriers': BG_VALUES_CARRIERS,
+    'values-counters': BG_VALUES_COUNTERS,
+    'values-trade': BG_VALUES_TRADE,
+    'values-stores': BG_VALUES_STORES,
+    'values-more': BG_VALUES_MORE,
   },
 };
 

@@ -6,6 +6,7 @@ import { MOLLIE_SCOPES, type MollieConfig, type MolliePayee } from './mollie.typ
 import { MollieController } from '../../modules/pudo/mollie.controller';
 import type { DriverService } from '../../modules/pudo/driver.service';
 import type { FleetManagerService } from '../../modules/pudo/fleet-manager.service';
+import { said } from '../../modules/pudo/notice-words/say';
 
 /*
  * 2026-11-19 — A CARRIER CONNECTS ITS OWN MOLLIE ACCOUNT (the payments plan, part 2; the owner: "Netherlands: Mollie"). What is
@@ -160,7 +161,7 @@ describe('connecting a carrier’s own Mollie account', () => {
   it('is for carriers in the Netherlands, where it is set up: not elsewhere, not a fleet driver, not before it is set up', () => {
     const svc = new MollieConnectService(crypt, APP, aMollie({}).fetchImpl);
     expect(svc.view({ ...COURIER, country: 'KE' })).toEqual({ available: false, why: 'country' });
-    expect(svc.view({ notPayee: 'Your fleet is paid for your work: its office connects Mollie', country: 'NL' })).toEqual({ available: false, why: 'fleet' });
+    expect(svc.view({ notPayee: 'Your fleet is paid for your work: its office connects Mollie', notPayeeSaid: said('refuse.mollie.notPayeeFleet'), country: 'NL' })).toEqual({ available: false, why: 'fleet' });
     expect(new MollieConnectService(crypt, { testmode: true }, aMollie({}).fetchImpl).view(COURIER)).toEqual({ available: false, why: 'off' });
     expect(() => svc.connect({ ...COURIER, country: 'ET' }, T0)).toThrow(GlosError);
     expect(svc.backTo({ back: 'driver', outcome: 'connected' })).toBe('https://seebuyget.test/driver/?mollie=connected');

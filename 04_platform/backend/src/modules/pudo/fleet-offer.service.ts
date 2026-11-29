@@ -12,6 +12,7 @@ import { PersonService } from './person.service';
 import type { FleetDriver } from './fleet.types';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
+import { codeSaid } from './notice-words/codes';
 
 /** How long an offer stays open. It lapses by itself — nothing is left waiting on an answer nobody gives. */
 export const OFFER_DAYS = 7;
@@ -174,7 +175,7 @@ export class FleetOfferService {
   withdraw(offerId: string, fleetDid: string, now: number = Date.now()): FleetOfferView {
     const rec = this.offers.get(offerId);
     if (!rec || rec.fleetDid !== fleetDid) throw refused('NOT_FOUND', said('refuse.fleetOffer.noSuchOffer'));
-    if (statusOf(rec, now) !== 'open') throw refused('INVALID_STATE', said('refuse.fleetOffer.thatOfferIsAlready', { status: statusOf(rec, now) }));
+    if (statusOf(rec, now) !== 'open') throw refused('INVALID_STATE', said('refuse.fleetOffer.thatOfferIsAlready', { status: codeSaid('fleetOffer', statusOf(rec, now)) }));
     this.close(rec, 'withdrawn', now);
     void this.events
       .publish(GlosEvent.Pudo.FleetOfferClosed, { offerId, outcome: 'withdrawn', fleetDid, driverDid: rec.driverDid, phoneEnding: rec.phoneEnding, companyName: this.companyOf(fleetDid) ?? '' }, { source: 'pudo' })

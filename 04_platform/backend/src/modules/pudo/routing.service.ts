@@ -31,7 +31,7 @@ import { BorderRouteService } from './border-route.service';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { haversineKm } from './geo';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { countryName, said } from './notice-words/say';
 
 /** 2026-11-18 — a journey across a border by its route (step 2b): the hub it leaves from, and the warehouse hub it arrives at. */
 export interface BorderVia {
@@ -488,7 +488,7 @@ export class RoutingService {
     const fromCountry = originAgentDid ? this.agents.countryOf(this.agents.get(originAgentDid)) : (start as { end: RouteEnd }).end.country.toUpperCase();
     const toCountry = this.agents.countryOf(this.agents.get(destAgentDid));
     const name = (c: string) => catalogueEntry(c)?.name ?? c;
-    if (!this.borderRoutes) throw refused('INVALID_STATE', said('refuse.routing.parcelsToAreNotSentFrom', { to: name(toCountry), from: name(fromCountry) }), { from: fromCountry, to: toCountry });
+    if (!this.borderRoutes) throw refused('INVALID_STATE', said('refuse.routing.parcelsToAreNotSentFrom', { to: countryName(name(toCountry), toCountry), from: countryName(name(fromCountry), fromCountry) }), { from: fromCountry, to: toCountry });
     const route = this.borderRoutes.roadBookable(fromCountry, toCountry, carriers.at);
     if (size === 'HEAVY') throw refused('CARGO_REQUIRES_DEDICATED', said('refuse.routing.aRoadRouteCarriesSmall'));
     const plan = originAgentDid
@@ -508,7 +508,7 @@ export class RoutingService {
     const fromEnd = endOf(first, route.ends?.from);
     const toEnd = endOf(last, route.ends?.to);
     const sellerId = ('sellerEntityId' in start ? start.sellerEntityId : undefined) ?? (originAgentDid ? this.agents.entityIdOrNone(this.agents.get(originAgentDid)) : undefined);
-    if (!sellerId) throw refused('FORBIDDEN', said('refuse.routing.nobodyOfOursCanSellThis', { from: name(fromCountry) }));
+    if (!sellerId) throw refused('FORBIDDEN', said('refuse.routing.nobodyOfOursCanSellThis', { from: countryName(name(fromCountry), fromCountry) }));
     const currency = this.currencyOf(sellerId);
     if (currency !== route.prices.currency) throw refused('INVALID_STATE', said('refuse.routing.theRouteSPricesAre2', { currency: route.prices.currency, currency2: currency }));
     const r2 = (n: number) => Math.round(n * 100) / 100;

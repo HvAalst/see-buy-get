@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { languageRows, placeholderList, reviewProblem, rowCounts, visibleRows, type WordReviewRow } from './languages';
+import { KEEP_AT_ONCE, languageRows, placeholderList, reviewProblem, rowCounts, unreadOnPage, visibleRows, type WordReviewRow } from './languages';
 
 /*
  * 2026-11-03 — THE LANGUAGES REVIEW SHEET (the owner: "a separate review sheet that lives in 'languages' where a review can be
@@ -25,6 +25,17 @@ describe('the review sheet', () => {
     expect(visibleRows(rows, 'all', 'habari').map((r) => r.key)).toEqual(['a.hello']);
     expect(visibleRows(rows, 'all', 'weka').map((r) => r.key)).toEqual(['a.save']);
     expect(visibleRows(rows, 'all', 'a.count').map((r) => r.key)).toEqual(['a.count']);
+  });
+
+  // 2026-11-29 — a page read, kept as written in one go: only the phrases shown, not reviewed, with a version 1 to keep.
+  it('keeps a page read as written: only the phrases shown that nobody has reviewed and that have a version 1', () => {
+    const rows = languageRows(english, v1, [review('a.save', { text: 'Weka' })]);
+    // a.count has no version 1 (the app says the English): nothing to keep; a.save is the country's own words.
+    expect(unreadOnPage(rows, 40)).toEqual(['a.hello']);
+    expect(unreadOnPage(rows, 1)).toEqual([]);
+    const many = Array.from({ length: 250 }, (_, i) => ({ key: `k.${i}`, english: 'E', v1: 'V' }));
+    expect(unreadOnPage(many, 240)).toHaveLength(KEEP_AT_ONCE);
+    expect(KEEP_AT_ONCE).toBe(200);
   });
 
   it('saves version 2 only with every placeholder of the English kept', () => {

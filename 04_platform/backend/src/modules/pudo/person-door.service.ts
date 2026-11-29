@@ -20,7 +20,7 @@ import { DispatchService } from './dispatch.service';
 import type { Freight } from './dispatch.types';
 import { haversineKm } from './geo';
 import { MdpService } from './mdp.service';
-import { countryName as countryFigure, money, noticeOf, said, sayEnglish, type Said } from './notice-words/say';
+import { clock, countryName as countryFigure, money, noticeOf, said, sayEnglish, type Said } from './notice-words/say';
 import { NotificationService } from './notification.service';
 import { ParcelService } from './parcel.service';
 import { PersonService } from './person.service';
@@ -182,7 +182,7 @@ export class PersonDoorService implements OnModuleInit {
     if (bag?.parcels.includes(p.parcelId)) this.totes.takeOut(bag.code, p.parcelId, p.size);
     this.parcels.holdForDoor(p.parcelId, until, hub.name, now);
     const outOfBag = bag ? said('personDoor.setAside.outOfBag', { bag: bag.code }) : '';
-    this.tellHub(hub.mdpId, noticeOf(said('personDoor.setAside.title', { parcel: p.parcelId }), said('personDoor.setAside.body', { until: req.until.slice(11, 16), outOfBag })), p.parcelId);
+    this.tellHub(hub.mdpId, noticeOf(said('personDoor.setAside.title', { parcel: p.parcelId }), said('personDoor.setAside.body', { until: clock(req.until.slice(11, 16), req.until), outOfBag })), p.parcelId);
     return this.viewOf(req);
   }
 
@@ -524,7 +524,7 @@ export class PersonDoorService implements OnModuleInit {
     if (load.status !== 'available') throw refused('INVALID_STATE', said('refuse.personDoor.aDriverHasTakenLoad2', { code: load.code }));
     const p = this.parcels.get(req.parcelId);
     const way = this.callOffs.wayToShopFor(p, p.destAgentDid ?? '');
-    if ('why' in way) throw new GlosError('INVALID_STATE', way.why);
+    if ('why' in way) throw refused('INVALID_STATE', way.whySaid);
     const { back } = this.parcels.rerouteForSender(p.parcelId, { quote: way.quote, hub: { mdpId: way.hub.mdpId, name: way.hub.name, zone: this.routing.hubEnd(way.hub.mdpId).zone }, toAgentDid: way.shop.did, by: 'its sender' }, now);
     this.dispatch.withdrawPrepaid(req.freightId, 'Sent to the shop instead', now);
     if (req.raise?.state === 'awaiting') this.closeRaise(req, 'sent to the shop instead', now);
@@ -692,7 +692,7 @@ export class PersonDoorService implements OnModuleInit {
     try {
       this.zones?.refuseNoDoor(end.country, { lat: Number(to.lat), lng: Number(to.lng) });
     } catch (e) {
-      return said('refuse.personDoor.collectItAtInstead', { why: (e as Error).message, shop: this.shopWords(this.shopNameOf(p)) });
+      return said('refuse.personDoor.collectItAtInstead', { why: (e as GlosError).said ?? (e as Error).message, shop: this.shopWords(this.shopNameOf(p)) });
     }
     return undefined;
   }

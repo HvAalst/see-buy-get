@@ -29,6 +29,7 @@ import { whenSeen } from './observed-at';
 import type { GeoPoint } from './pudo.types';
 import { refused } from './notice-words/refuse';
 import { said, type Said } from './notice-words/say';
+import { codeSaid } from './notice-words/codes';
 
 /** Before the goods are taken over: the seals are still the shipper's to write. */
 const BEFORE_PICKUP: ReadonlyArray<Freight['status']> = ['scheduled', 'available', 'ordered', 'claimed'];
@@ -186,7 +187,7 @@ export class LoadSealService {
       if (keyOf(sealNumber(entry.number)!) !== seal.key) {
         throw refused('SEAL_MISMATCH', said('refuse.loadSeal.sealTheNumberOnThe', { no }), { field: 'seals', sealNo: no });
       }
-      this.mustBeOwn(entry.photoRef, driverDid, `Photograph seal ${no} close up, its number readable`);
+      this.mustBeOwn(entry.photoRef, driverDid, said('refuse.loadSeal.photo.eachSealCloseUp', { no }));
     }
     return (at) => {
       for (const seal of on) {
@@ -235,7 +236,7 @@ export class LoadSealService {
       if (!newNumber) throw refused('FIELD_REQUIRED', said('refuse.loadSeal.writeTheNewSealS'), { field: 'seals' });
       if (keys.has(keyOf(newNumber))) throw refused('VALIDATION_FAILED', said('refuse.loadSeal.sealIsOnThisLoad2', { newNumber }), { field: 'seals' });
       keys.add(keyOf(newNumber));
-      this.mustBeOwn(r.photoRef, driverDid, 'Photograph the new seal close up, its number readable');
+      this.mustBeOwn(r.photoRef, driverDid, said('refuse.loadSeal.photo.newSealCloseUp'));
     }
     if (answer.asTheyWere) return { says: { asTheyWere: true }, keep: () => undefined };
     const says = {
@@ -280,15 +281,15 @@ export class LoadSealService {
    */
   reportBroken(f: Freight, driverDid: string, sealId: string, input: { cause: SealBreakCause; note?: string; photoRefs: string[]; paperRef?: string; location?: GeoPoint; observedAt?: string }, now: number = Date.now()): LoadSeal {
     if (f.claimedBy !== driverDid) throw refused('FORBIDDEN', said('refuse.loadSeal.thisFreightWasClaimedBy'));
-    if (f.status !== 'in_transit') throw refused('INVALID_STATE', said('refuse.loadSeal.freightIsABrokenSeal', { status: f.status }));
+    if (f.status !== 'in_transit') throw refused('INVALID_STATE', said('refuse.loadSeal.freightIsABrokenSeal', { status: codeSaid('freight', f.status) }));
     const seal = this.seals.get(sealId);
     if (!seal || seal.freightId !== f.freightId) throw refused('NOT_FOUND', said('refuse.loadSeal.noSuchSealOnThis'));
     if (seal.state !== 'on') throw refused('INVALID_STATE', said(seal.state === 'broken' ? 'refuse.loadSeal.thisSealIsReportedBrokenAlready' : 'refuse.loadSeal.thisSealWasReplacedReportThe'));
     if (!SEAL_BREAK_CAUSES.includes(input.cause)) throw refused('FIELD_REQUIRED', said('refuse.loadSeal.sayWhatBrokeItThe'), { field: 'cause' });
     const photos = [...new Set(input.photoRefs ?? [])].slice(0, MAX_BREAK_PHOTOS);
     if (!photos.length) throw refused('FIELD_REQUIRED', said('refuse.loadSeal.photographTheBrokenSeal'), { field: 'photoRefs' });
-    for (const ref of photos) this.mustBeOwn(ref, driverDid, 'Photograph the broken seal');
-    if (input.paperRef) this.mustBeOwn(input.paperRef, driverDid, 'Photograph the official paper');
+    for (const ref of photos) this.mustBeOwn(ref, driverDid, said('refuse.loadSeal.photographTheBrokenSeal'));
+    if (input.paperRef) this.mustBeOwn(input.paperRef, driverDid, said('refuse.loadSeal.photo.officialPaper'));
     const location = input.location && Number.isFinite(input.location.lat) && Number.isFinite(input.location.lng) && Math.abs(input.location.lat) <= 90 && Math.abs(input.location.lng) <= 180 ? { lat: input.location.lat, lng: input.location.lng } : undefined;
     const seen = whenSeen(input.observedAt, now);
     for (const ref of [...photos, ...(input.paperRef ? [input.paperRef] : [])]) this.media.adopt(ref, driverDid, { type: 'freight', id: f.freightId }, 'seal');
@@ -346,7 +347,7 @@ export class LoadSealService {
     ]);
   }
 
-  private mustBeOwn(ref: string | undefined, ownerDid: string, words: string | Said): void {
+  private mustBeOwn(ref: string | undefined, ownerDid: string, words: Said): void {
     const m = ref ? this.media.get(ref) : undefined;
     if (!m || m.status !== 'active' || m.ownerDid !== ownerDid) throw refused('FIELD_REQUIRED', said('refuse.loadSeal.thatPhotographIsNotOne', { words }), { field: 'photos' });
   }

@@ -1,9 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { PersistentMap } from '../../foundation/store/persistent-map';
-import { GlosError } from '../../foundation/http/glos-error';
 import { DispatchService } from './dispatch.service';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { day as dayShown, said } from './notice-words/say';
 import {
   BoxClock,
   BoxEnding,
@@ -185,10 +184,7 @@ export class ContainerBoxService {
    */
   static validate(rawNo: string): string {
     const parsed = parseContainerNo(rawNo);
-    if (!parsed.ok) {
-      const why = containerNoWhySaid(parsed);
-      throw why ? refused('VALIDATION_FAILED', why) : new GlosError('VALIDATION_FAILED', parsed.why!);
-    }
+    if (!parsed.ok) throw refused('VALIDATION_FAILED', containerNoWhySaid(parsed));
     return parsed.containerNo;
   }
 
@@ -586,7 +582,7 @@ export class ContainerBoxService {
     if (term.ending) {
       throw refused(
         'INVALID_STATE',
-        said('refuse.containerBox.wasAlreadyRecordedAsOn', { containerNo: box.containerNo, kind: term.ending.kind, day: term.ending.at.slice(0, 10) }),
+        said('refuse.containerBox.wasAlreadyRecordedAsOn', { containerNo: box.containerNo, kind: said(term.ending.kind === 'returned' ? 'refuse.containerBox.ending.returned' : 'refuse.containerBox.ending.bought'), day: dayShown(term.ending.at.slice(0, 10), term.ending.at.slice(0, 10)) }),
       );
     }
     return term;

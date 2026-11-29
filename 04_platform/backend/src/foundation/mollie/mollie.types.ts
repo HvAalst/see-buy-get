@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import type { Said } from '../../modules/pudo/notice-words/say';
 
 /**
  * 2026-11-19 — MOLLIE: A PAYMENT STRAIGHT TO THE CARRIER, WATCHED (the payments plan, part 2; the owner: "Netherlands:
@@ -122,7 +123,8 @@ export interface MollieConnection {
 }
 
 /** The payee asking: a courier is paid itself, a fleet driver is not (its fleet is), a fleet's office stands for its fleet. */
-export type MolliePayee = { payeeId: string; country: string; by: string; back: 'driver' | 'fleet' } | { notPayee: string; country: string };
+// 2026-11-29 — why somebody is not a payee comes with its phrase, so the refusal is said in the caller's language.
+export type MolliePayee = { payeeId: string; country: string; by: string; back: 'driver' | 'fleet' } | { notPayee: string; notPayeeSaid: Said; country: string };
 
 export class MollieConnectedView {
   @ApiProperty({ enum: ['oauth', 'test_key'] }) via: MollieVia;

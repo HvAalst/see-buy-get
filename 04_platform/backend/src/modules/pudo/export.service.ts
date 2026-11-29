@@ -1,10 +1,9 @@
 import { slotOf, slotWords } from './air-terminal.types';
-import { at, listOf, money, noticeOf, number, said, sayEnglish, type Said, type Shown } from './notice-words/say';
+import { at, day as dayShown, listOf, money, noticeOf, number, said, sayEnglish, type Said, type Shown } from './notice-words/say';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
 import { CompanyDocumentService } from '../../foundation/entity/company-documents.service';
 import { EntityService } from '../../foundation/entity/entity.service';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import type { CargoNature } from './cargo.types';
 import { boxDueSoon, exportBoxClock, FREE_DAY_KINDS, type FreeDayKind } from './container-box';
@@ -212,8 +211,8 @@ export class ExportService {
     if (!goodsDescription) throw refused('FIELD_REQUIRED', said('refuse.export.sayWhatIsInIt'), { field: 'goodsDescription' });
     const loadingPort = input.loadingPort?.trim();
     if (!loadingPort) throw refused('FIELD_REQUIRED', said('refuse.export.sayWhichPortItLeaves'), { field: 'loadingPort' });
-    const originCountry = country(input.originCountry, 'where it is sent from');
-    const destCountry = country(input.destCountry, 'where it is going');
+    const originCountry = country(input.originCountry, said('refuse.export.which.sentFrom'));
+    const destCountry = country(input.destCountry, said('refuse.export.which.going'));
     // The truck that carries a 40ft is not the one that carries a 20ft: the box is named now, from the catalogue.
     const spec = containerType(input.containerType);
     if (!spec) throw refused('FIELD_REQUIRED', said('refuse.export.sayWhatKindOfBox'), { field: 'containerType' });
@@ -222,19 +221,19 @@ export class ExportService {
     if (!reference) throw refused('FIELD_REQUIRED', said('refuse.export.giveTheBookingNumberYour'), { field: 'booking.reference' });
     const partyName = b.partyName?.trim();
     if (!partyName) throw refused('FIELD_REQUIRED', said('refuse.export.sayWhoItIsBooked'), { field: 'booking.partyName' });
-    const gateCutoffAt = moment(b.gateCutoffAt, 'The gate cut-off');
+    const gateCutoffAt = moment(b.gateCutoffAt, said('refuse.export.moment.gateCutoff'));
     if (!gateCutoffAt) throw refused('FIELD_REQUIRED', said('refuse.export.giveTheTerminalSGate'), { field: 'booking.gateCutoffAt' });
-    const vgmCutoffAt = moment(b.vgmCutoffAt, 'The VGM cut-off');
-    const docsCutoffAt = moment(b.docsCutoffAt, 'The documents cut-off');
-    const placeOf = (siteId: string | undefined, kind: 'loading' | 'port', what: string): ExportPlace => {
-      if (!siteId) throw refused('FIELD_REQUIRED', said('refuse.export.chooseFromYourPlaces', { what }), { field: what });
+    const vgmCutoffAt = moment(b.vgmCutoffAt, said('refuse.export.moment.vgmCutoff'));
+    const docsCutoffAt = moment(b.docsCutoffAt, said('refuse.export.moment.docsCutoff'));
+    const placeOf = (siteId: string | undefined, kind: 'loading' | 'port', what: string, words: Said): ExportPlace => {
+      if (!siteId) throw refused('FIELD_REQUIRED', said('refuse.export.chooseFromYourPlaces', { what: words }), { field: what });
       const site = this.sites.require(exporter.entityId, siteId);
       if (site.kind !== kind) throw refused('VALIDATION_FAILED', said(kind === 'loading' ? 'refuse.export.placeNotLoading' : 'refuse.export.placeNotPort'), { field: what });
       return { label: site.name, location: site.location };
     };
-    const loadingPlace = placeOf(input.loadingSiteId, 'loading', 'where it is stuffed');
-    const terminal = placeOf(input.terminalSiteId, 'port', 'the terminal');
-    const emptyDepot = input.emptyDepotSiteId ? placeOf(input.emptyDepotSiteId, 'port', 'the empty depot') : undefined;
+    const loadingPlace = placeOf(input.loadingSiteId, 'loading', 'where it is stuffed', said('refuse.export.place.stuffed'));
+    const terminal = placeOf(input.terminalSiteId, 'port', 'the terminal', said('refuse.export.place.terminal'));
+    const emptyDepot = input.emptyDepotSiteId ? placeOf(input.emptyDepotSiteId, 'port', 'the empty depot', said('refuse.export.place.emptyDepot')) : undefined;
     const hazardous = /^HAZ/.test(input.natureCode?.trim().toUpperCase() ?? '');
 
     const consignment: ExportConsignment = {
@@ -320,8 +319,8 @@ export class ExportService {
     const exporter = this.entities.get(input.exporterEntityId);
     const goodsDescription = input.goodsDescription?.trim();
     if (!goodsDescription) throw refused('FIELD_REQUIRED', said('refuse.export.sayWhatIsInIt'), { field: 'goodsDescription' });
-    const originCountry = country(input.originCountry, 'where it is sent from');
-    const destCountry = country(input.destCountry, 'where it is going');
+    const originCountry = country(input.originCountry, said('refuse.export.which.sentFrom'));
+    const destCountry = country(input.destCountry, said('refuse.export.which.going'));
     const nature = input.natureCode?.trim().toUpperCase() || undefined;
     if (nature === 'HUM') throw refused('FORBIDDEN', said('refuse.export.medicinesAndVaccinesAreNot'), { field: 'natureCode', reason: 'medicines' });
     // Biological goods — samples, medical waste — are dangerous goods we do not carry to an airport yet; live animals are
@@ -341,7 +340,7 @@ export class ExportService {
     if (a.waybillKind === 'house' && !a.houseNumber?.trim()) throw refused('FIELD_REQUIRED', said('refuse.export.aConsolidationGiveTheForwarder'), { field: 'air.houseNumber' });
     const flights = (a.flights ?? []).map((f) => ({ flight: f.flight.replace(/\s+/g, ' ').trim().toUpperCase(), date: f.date, from: f.from.trim().toUpperCase(), to: f.to.trim().toUpperCase(), ...(f.departsLocal ? { departsLocal: f.departsLocal } : {}) }));
     if (!flights.length) throw refused('FIELD_REQUIRED', said('refuse.export.giveTheFlightItIs'), { field: 'air.flights' });
-    const latAt = moment(a.latAt, 'The latest acceptance time');
+    const latAt = moment(a.latAt, said('refuse.export.moment.latestAcceptance'));
     if (!latAt) throw refused('FIELD_REQUIRED', said('refuse.export.giveTheLatestAcceptanceTime'), { field: 'air.latAt' });
     // 2026-11-01 — the country of the airport it leaves from: said, or read off the first flight's airport.
     const departs = a.departsFrom?.trim().toUpperCase() || airportCountry(flights[0].from) || originCountry;
@@ -352,14 +351,14 @@ export class ExportService {
     // Perishable goods travel cold: their own range, which a reefer's set-point must sit inside.
     if (nature === 'FOP' && !a.temp) throw refused('FIELD_REQUIRED', said('refuse.export.perishableGoodsGiveTheTemperature'), { field: 'air.temp' });
     if (a.temp && !(a.temp.minC < a.temp.maxC)) throw refused('VALIDATION_FAILED', said('refuse.export.theLowestTemperatureMustBe'), { field: 'air.temp' });
-    const placeOf = (siteId: string | undefined, kind: 'loading' | 'port', what: string): ExportPlace => {
-      if (!siteId) throw refused('FIELD_REQUIRED', said('refuse.export.chooseFromYourPlaces', { what }), { field: what });
+    const placeOf = (siteId: string | undefined, kind: 'loading' | 'port', what: string, words: Said): ExportPlace => {
+      if (!siteId) throw refused('FIELD_REQUIRED', said('refuse.export.chooseFromYourPlaces', { what: words }), { field: what });
       const site = this.sites.require(exporter.entityId, siteId);
       if (site.kind !== kind) throw refused('VALIDATION_FAILED', said(kind === 'loading' ? 'refuse.export.placeNotLoading' : 'refuse.export.placeNotPortAirport'), { field: what });
       return { label: site.name, location: site.location };
     };
-    const loadingPlace = placeOf(input.loadingSiteId, 'loading', 'where it is loaded');
-    const terminal = placeOf(input.terminalSiteId, 'port', 'the cargo terminal');
+    const loadingPlace = placeOf(input.loadingSiteId, 'loading', 'where it is loaded', said('refuse.export.place.loaded'));
+    const terminal = placeOf(input.terminalSiteId, 'port', 'the cargo terminal', said('refuse.export.place.cargoTerminal'));
     const hazardous = /^HAZ/.test(nature ?? '');
     // Live animals: the declaration, its papers and the keeper's word, checked before anything is written.
     const animals = a.animals ? liveAnimalsOf(a.animals, 'export', by, now) : undefined;
@@ -459,7 +458,7 @@ export class ExportService {
   }
 
   /** Sea-only steps, refused by name for an export by air: it has no box, no weighed box, no bill of lading, no train. */
-  private seaOnly(c: ExportConsignment, what: string): void {
+  private seaOnly(c: ExportConsignment, what: Said): void {
     if (c.mode === 'air') throw refused('INVALID_STATE', said('refuse.export.goesByAirItHas', { code: c.code, what }));
   }
 
@@ -547,7 +546,7 @@ export class ExportService {
   holdFbl(exportId: string, actorEntityId: string, dto: FblDto, by: string, now = Date.now()): ExportDetail {
     const c = this.requireExport(exportId);
     const side = this.sideOf(c, actorEntityId);
-    this.seaOnly(c, 'FIATA bill — the forwarder’s own paper by air is its house air waybill');
+    this.seaOnly(c, said('refuse.export.seaOnly.fiataBill'));
     if (side === 'agent' && dto.documentId) throw refused('VALIDATION_FAILED', said('refuse.export.giveTheBillSNumber'), { field: 'number' });
     const held = holdFbl(dto, { ...(dto.documentId ? { document: this.exporterPaper(c, dto.documentId) } : {}), by, byEntityId: actorEntityId, now });
     if (c.fbl) c.formerFbl = [...(c.formerFbl ?? []), c.fbl];
@@ -593,7 +592,7 @@ export class ExportService {
   holdRail(exportId: string, actorEntityId: string, dto: RailNoteDto, by: string, now = Date.now()): ExportDetail {
     const c = this.requireExport(exportId);
     const side = this.sideOf(c, actorEntityId);
-    this.seaOnly(c, 'rail note');
+    this.seaOnly(c, said('refuse.export.seaOnly.railNote'));
     if (side === 'agent' && dto.documentId) throw refused('VALIDATION_FAILED', said('refuse.export.giveTheRailNoteS'), { field: 'noteNumber' });
     let document: { documentId: string; title: string } | undefined;
     if (dto.documentId) {
@@ -659,11 +658,11 @@ export class ExportService {
    */
   setByRail(exportId: string, actorEntityId: string, input: ExportByRailDto, by: string, now = Date.now()): ExportDetail {
     const c = this.requireOwn(exportId, actorEntityId);
-    this.seaOnly(c, 'train to the port');
+    this.seaOnly(c, said('refuse.export.seaOnly.trainToPort'));
     this.refuseOnceSent(c);
     const site = this.sites.require(c.exporterEntityId, input.terminalSiteId);
     if (site.kind !== 'port' && site.kind !== 'clearance') throw refused('VALIDATION_FAILED', said('refuse.export.chooseTheRailTerminalFrom'), { field: 'terminalSiteId' });
-    const cutoffAt = moment(input.cutoffAt, 'The train’s cut-off');
+    const cutoffAt = moment(input.cutoffAt, said('refuse.export.moment.trainCutoff'));
     if (!cutoffAt) throw refused('FIELD_REQUIRED', said('refuse.export.giveTheTrainSCut'), { field: 'cutoffAt' });
     if (Date.parse(cutoffAt) <= now) throw refused('VALIDATION_FAILED', said('refuse.export.cutoffPassedAt', { at: utcShown(cutoffAt), party: c.booking.partyName }), { field: 'cutoffAt' });
     if (Date.parse(cutoffAt) >= Date.parse(c.booking.gateCutoffAt)) {
@@ -691,7 +690,7 @@ export class ExportService {
   recordAtPort(exportId: string, actorEntityId: string, at: string, by: string, now = Date.now()): ExportDetail {
     const c = this.requireOwn(exportId, actorEntityId);
     if (!c.byRail) throw refused('INVALID_STATE', said('refuse.export.goesToThePortBy', { code: c.code }));
-    const when = moment(at, 'When it reached the port');
+    const when = moment(at, said('refuse.export.moment.reachedPort'));
     if (!when || Date.parse(when) > now + 5 * 60_000) throw refused('VALIDATION_FAILED', said('refuse.export.sayWhenTheTrainBrought'), { field: 'at' });
     c.byRail = { ...c.byRail, atPort: { at: when, by, recordedAt: new Date(now).toISOString() } };
     this.exports.set(c.exportId, c);
@@ -708,7 +707,7 @@ export class ExportService {
   /** The box's number, once the depot released it or it was stuffed: ISO 6346, check digit checked — the arithmetic only. */
   setContainer(exportId: string, actorEntityId: string, containerNo: string, now = Date.now()): ExportDetail {
     const c = this.requireOwn(exportId, actorEntityId);
-    this.seaOnly(c, 'box');
+    this.seaOnly(c, said('refuse.export.seaOnly.box'));
     if (c.ladenFreightId) throw refused('INVALID_STATE', said('refuse.export.theBoxIsOnIts', { ladenFreightCode: c.ladenFreightCode }));
     c.containerNo = ContainerBoxService.validate(containerNo);
     this.exports.set(c.exportId, c);
@@ -721,7 +720,7 @@ export class ExportService {
    */
   mintEmptyLeg(exportId: string, actorEntityId: string, by: string, now = Date.now()): ExportDetail {
     const c = this.requireOwn(exportId, actorEntityId);
-    this.seaOnly(c, 'empty box to fetch');
+    this.seaOnly(c, said('refuse.export.seaOnly.emptyBoxToFetch'));
     if (!c.emptyDepot) throw refused('INVALID_STATE', said('refuse.export.namesNoDepotToFetch', { code: c.code }));
     if (c.emptyFreightId) throw refused('CONFLICT', said('refuse.export.alreadyHasItsEmptyRun', { code: c.code, emptyFreightCode: c.emptyFreightCode }));
     if (c.emptyOut) throw refused('INVALID_STATE', said('refuse.export.emptyAlreadyOut', { at: utcShown(c.emptyOut.at) }));
@@ -895,7 +894,7 @@ export class ExportService {
     if (c.mode !== 'air' || !c.air) throw refused('INVALID_STATE', said('refuse.export.goesBySeaItsBooking', { code: c.code }));
     const a = c.air;
     const flights = input.flights?.length ? input.flights.map((f) => ({ flight: f.flight.replace(/\s+/g, ' ').trim().toUpperCase(), date: f.date, from: f.from.trim().toUpperCase(), to: f.to.trim().toUpperCase(), ...(f.departsLocal ? { departsLocal: f.departsLocal } : {}) })) : undefined;
-    const latAt = input.latAt !== undefined ? moment(input.latAt, 'The latest acceptance time') : undefined;
+    const latAt = input.latAt !== undefined ? moment(input.latAt, said('refuse.export.moment.latestAcceptance')) : undefined;
     if (input.latAt !== undefined && !latAt) throw refused('FIELD_REQUIRED', said('refuse.export.giveTheNewLatestAcceptance'), { field: 'latAt' });
     if (latAt && Date.parse(latAt) <= now) throw refused('VALIDATION_FAILED', said('refuse.export.thatLatestAcceptanceTimeHas'), { field: 'latAt' });
     const status = input.bookingStatus ?? a.bookingStatus;
@@ -946,7 +945,7 @@ export class ExportService {
    */
   declareVgm(exportId: string, actorEntityId: string, input: { method: 1 | 2; kg: number; weighbridge?: string; ticketRef?: string; weighedAt?: string; signatory: string }, by: string, now = Date.now()): ExportDetail {
     const c = this.requireOwn(exportId, actorEntityId);
-    this.seaOnly(c, 'box to weigh');
+    this.seaOnly(c, said('refuse.export.seaOnly.boxToWeigh'));
     const method = Number(input.method);
     if (method !== 1 && method !== 2) throw refused('VALIDATION_FAILED', said('refuse.export.sayHowItWasWeighed'), { field: 'method' });
     const kg = Math.round(Number(input.kg));
@@ -954,7 +953,7 @@ export class ExportService {
     if (!(kg >= 1500 && kg <= 45000)) throw refused('VALIDATION_FAILED', said('refuse.export.aPackedContainerWeighsBetween'), { field: 'kg' });
     const signatory = input.signatory?.trim();
     if (!signatory) throw refused('FIELD_REQUIRED', said('refuse.export.sayWhoSignsForThis'), { field: 'signatory' });
-    const weighedAt = input.weighedAt?.trim() ? moment(input.weighedAt, 'When it was weighed') : undefined;
+    const weighedAt = input.weighedAt?.trim() ? moment(input.weighedAt, said('refuse.export.moment.weighed')) : undefined;
     c.vgm = {
       method,
       kg,
@@ -1040,7 +1039,7 @@ export class ExportService {
       const d = this.documents.list(c.exporterEntityId).find((x) => x.documentId === line.documentId);
       if (!d) throw refused('INVALID_STATE', said('refuse.export.paperNoLongerAmong', { paper: line.documentTitle ?? paperLabelSaid(line) }));
       if (d.status === 'superseded') throw refused('INVALID_STATE', said('refuse.export.hasBeenReplacedSinceIt', { title: d.title }));
-      if (d.expiresAt && d.expiresAt < new Date(now).toISOString().slice(0, 10)) throw refused('INVALID_STATE', said('refuse.export.expiredOnItCannotBe', { title: d.title, expiresAt: d.expiresAt }));
+      if (d.expiresAt && d.expiresAt < new Date(now).toISOString().slice(0, 10)) throw refused('INVALID_STATE', said('refuse.export.expiredOnItCannotBe', { title: d.title, expiresAt: dayShown(d.expiresAt, d.expiresAt) }));
     }
     Object.assign(line, { acceptedAt: new Date(now).toISOString(), acceptedBy: by });
     delete line.refusedAt;
@@ -1388,7 +1387,7 @@ export class ExportService {
     if (input.rows?.length) return { cells: input.rows.map((r) => (Array.isArray(r) ? r.map((c) => String(c ?? '').trim()) : [])), source: 'rows' };
     if (input.workbook) {
       const wb = readWorkbook(Buffer.from(input.workbook, 'base64'));
-      if ('refusal' in wb) return { refusal: wb.refusal };
+      if ('refusal' in wb) return { refusal: wb.refusal, ...(wb.refusalSaid ? { refusalSaid: wb.refusalSaid } : {}) };
       return { cells: wb.rows, rowNumbers: wb.lines, sheet: wb.sheet, source: 'workbook' };
     }
     return { ...cellsWithRows(input.text ?? ''), source: 'text' };
@@ -1425,7 +1424,7 @@ export class ExportService {
     const { reading, got, check } = this.readPackingFor(c, input);
     if (!reading || check.refusal) {
       const why = (reading ? packingRefusalSaid(reading.check) : undefined) ?? (got && 'refusalSaid' in got ? got.refusalSaid : undefined);
-      throw check.refusal ? (why ? refused('VALIDATION_FAILED', why) : new GlosError('VALIDATION_FAILED', check.refusal)) : refused('VALIDATION_FAILED', said('refuse.export.theListCouldNotBeRead'));
+      throw refused('VALIDATION_FAILED', check.refusal && why ? why : said('refuse.export.theListCouldNotBeRead'));
     }
     if (check.problems.length) {
       const shown = check.problems.slice(0, 5).map((p) => said('refuse.exportPacking.problemRow', { row: p.row, says: packingProblemSaid(p) }));
@@ -1662,7 +1661,7 @@ export class ExportService {
    */
   setOwnBox(exportId: string, actorEntityId: string, own: boolean, by: string, now = Date.now()): ExportDetail {
     const c = this.requireOwn(exportId, actorEntityId);
-    this.seaOnly(c, 'box');
+    this.seaOnly(c, said('refuse.export.seaOnly.box'));
     if (own) c.ownBox = { by, at: new Date(now).toISOString() };
     else delete c.ownBox;
     this.exports.set(c.exportId, c);
@@ -1677,7 +1676,7 @@ export class ExportService {
    */
   claimFreeDays(exportId: string, actorEntityId: string, kind: FreeDayKind, days: number, by: string, now = Date.now()): ExportDetail {
     const c = this.requireOwn(exportId, actorEntityId);
-    this.seaOnly(c, 'box with free days');
+    this.seaOnly(c, said('refuse.export.seaOnly.boxWithFreeDays'));
     if (!(FREE_DAY_KINDS as readonly string[]).includes(kind)) throw refused('VALIDATION_FAILED', said('refuse.export.sayWhichFreeDaysOutside'), { field: 'kind' });
     if (!Number.isInteger(days) || days < 0 || days > 90) throw refused('VALIDATION_FAILED', said('refuse.export.freeDaysAreAWhole'), { field: 'days' });
     if (c.loaded) throw refused('INVALID_STATE', said('refuse.export.loadedOnBoardClockStopped', { code: c.code, at: utcShown(c.loaded.at) }));
@@ -1693,11 +1692,11 @@ export class ExportService {
    */
   recordEmptyOut(exportId: string, actorEntityId: string, at: string, by: string, now = Date.now()): ExportDetail {
     const c = this.requireOwn(exportId, actorEntityId);
-    this.seaOnly(c, 'empty box');
+    this.seaOnly(c, said('refuse.export.seaOnly.emptyBox'));
     if (c.emptyFreightId && this.legOf(c.emptyFreightId).status !== 'cancelled') {
       throw refused('INVALID_STATE', said('refuse.export.theEmptyIsFetchedOn', { emptyFreightCode: c.emptyFreightCode }));
     }
-    const when = pastMoment(at, 'When the empty left the depot', now);
+    const when = pastMoment(at, said('refuse.export.moment.emptyLeft'), said('refuse.export.momentLower.emptyLeft'), now);
     const gatedInAt = this.timingOf(c, now).gatedInAt;
     if (gatedInAt && when > gatedInAt) throw refused('VALIDATION_FAILED', said('refuse.export.emptyAfterGate', { at: utcShown(gatedInAt) }), { field: 'at' });
     c.emptyOut = { at: when, by, recordedAt: new Date(now).toISOString() };
@@ -1708,10 +1707,10 @@ export class ExportService {
   /** LOADED ON BOARD, from the forwarder's or the line's word: what stops the box's clock. Only once it is inside the gate. */
   recordLoaded(exportId: string, actorEntityId: string, at: string, by: string, now = Date.now()): ExportDetail {
     const c = this.requireOwn(exportId, actorEntityId);
-    this.seaOnly(c, 'vessel to load');
+    this.seaOnly(c, said('refuse.export.seaOnly.vesselToLoad'));
     const gatedInAt = this.timingOf(c, now).gatedInAt;
     if (!gatedInAt) throw refused('INVALID_STATE', said('refuse.export.isNotInsideTheTerminal', { code: c.code }));
-    const when = pastMoment(at, 'When it was loaded on board', now);
+    const when = pastMoment(at, said('refuse.export.moment.loadedOnBoard'), said('refuse.export.momentLower.loadedOnBoard'), now);
     if (when < gatedInAt) throw refused('VALIDATION_FAILED', said('refuse.export.loadedBeforeGate', { at: utcShown(gatedInAt) }), { field: 'at' });
     c.loaded = { at: when, by, recordedAt: new Date(now).toISOString() };
     this.exports.set(c.exportId, c);
@@ -1743,7 +1742,7 @@ export class ExportService {
   /** The bill of lading's number, once the forwarder issued it — recorded back so the receiving end can match it. */
   recordBillOfLading(exportId: string, actorEntityId: string, number: string, by: string, now = Date.now()): ExportDetail {
     const c = this.requireOwn(exportId, actorEntityId);
-    this.seaOnly(c, 'bill of lading — its waybill is the airline’s');
+    this.seaOnly(c, said('refuse.export.seaOnly.billOfLading'));
     const n = number?.trim();
     if (!n || n.length < 3) throw refused('FIELD_REQUIRED', said('refuse.export.giveTheBillOfLading'), { field: 'number' });
     c.billOfLading = { number: n.slice(0, 60), recordedAt: new Date(now).toISOString(), recordedBy: by };
@@ -1984,14 +1983,14 @@ ${d.missing.length ? `<p class="missing">Still missing: ${esc(d.missing.join('; 
   }
 }
 
-function country(value: string, which: string): string {
+function country(value: string, which: Said): string {
   const code = (value ?? '').trim().toUpperCase();
   if (!/^[A-Z]{2}$/.test(code)) throw refused('VALIDATION_FAILED', said('refuse.export.sayAsATwoLetter', { which }));
   return code;
 }
 
 /** A moment in time, as ISO: refused when it is not one. Absent stays absent. */
-function moment(value: string | undefined, what: string): string | undefined {
+function moment(value: string | undefined, what: Said): string | undefined {
   const v = value?.trim();
   if (!v) return undefined;
   const at = Date.parse(v);
@@ -2009,9 +2008,9 @@ function feeStateOf(fee?: Quote): FeeState {
 }
 
 /** A moment that already happened: refused when it is not a time, or when it is ahead of now. */
-function pastMoment(value: string, what: string, now: number): string {
+function pastMoment(value: string, what: Said, whatLower: Said, now: number): string {
   const at = moment(value, what);
-  if (!at) throw refused('FIELD_REQUIRED', said('refuse.export.sayWhat', { what: `${what.charAt(0).toLowerCase()}${what.slice(1)}` }), { field: 'at' });
+  if (!at) throw refused('FIELD_REQUIRED', said('refuse.export.sayWhat', { what: whatLower }), { field: 'at' });
   if (Date.parse(at) > now + 10 * 60_000) throw refused('VALIDATION_FAILED', said('refuse.export.cannotBeAheadOfNow', { what }), { field: 'at' });
   return at;
 }

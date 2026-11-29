@@ -1378,7 +1378,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
   private async onFreightInstructed(payload: { freightId: string; code: string; driverDid: string; amended: boolean; text?: string; contactName?: string; contactPhone?: string; deliveryWindow?: string }): Promise<void> {
     const lines: Array<SayValue | undefined> = payload.amended
       ? [payload.text]
-      : [payload.deliveryWindow ? said('dispatch.instructed.deliver', { window: payload.deliveryWindow }) : undefined, payload.contactName || payload.contactPhone ? said('dispatch.instructed.contact', { who: [payload.contactName, payload.contactPhone].filter(Boolean).join(', ') }) : undefined, payload.text];
+      : [payload.deliveryWindow ? said('dispatch.instructed.deliver', { window: windowSaid(payload.deliveryWindow) }) : undefined, payload.contactName || payload.contactPhone ? said('dispatch.instructed.contact', { who: [payload.contactName, payload.contactPhone].filter(Boolean).join(', ') }) : undefined, payload.text];
     const parts = lines.filter((x): x is SayValue => Boolean(x));
     // Said as phrases: the pieces joined by " · ", two at a time.
     const body: Said = parts.length === 0 ? said('dispatch.instructed.cleared') : parts.length === 1 ? said('dispatch.note.only', { note: parts[0] }) : parts.slice(1).reduce<SayValue>((a, b) => said('dispatch.instructed.join', { first: a, second: b }), parts[0]) as Said;

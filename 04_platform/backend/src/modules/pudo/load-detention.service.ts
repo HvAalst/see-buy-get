@@ -12,6 +12,7 @@ import { handedAt } from './observed-at';
 import type { GeoPoint } from './pudo.types';
 import { refused } from './notice-words/refuse';
 import { said, type Said } from './notice-words/say';
+import { codeSaid } from './notice-words/codes';
 
 /** Who holds a load, as a phrase (the words HELD_BY_WORDS holds, in the notices' phrases). */
 function heldBySaid(by: HeldBy): Said {
@@ -106,7 +107,7 @@ export class LoadDetentionService implements OnModuleInit {
   private carried(freightId: string, driverDid: string): Freight {
     const f = this.dispatch.requireFreightPublic(freightId);
     if (f.claimedBy !== driverDid) throw refused('FORBIDDEN', said('refuse.loadDetention.thisFreightWasClaimedBy'));
-    if (f.status !== 'in_transit') throw refused('INVALID_STATE', said('refuse.loadDetention.freightIsHeldIsSaid', { status: f.status }));
+    if (f.status !== 'in_transit') throw refused('INVALID_STATE', said('refuse.loadDetention.freightIsHeldIsSaid', { status: codeSaid('freight', f.status) }));
     return f;
   }
 

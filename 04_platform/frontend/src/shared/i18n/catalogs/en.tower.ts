@@ -1985,6 +1985,8 @@ export const enTowerQueues = {
   'tower.langs.searchPh': 'A word in English or in the language, or a phrase’s key',
   'tower.langs.none': 'No phrase matches.',
   'tower.langs.more': 'Show {n} more ({left} left)',
+  'tower.langs.keepShown': '{n, plural, one {I have read the phrase shown: keep it as written} other {I have read the # phrases shown: keep them as written}}',
+  'tower.langs.keepShownHint': 'Only the phrases shown here that nobody in your country has reviewed yet: each is kept with your name and the time, as if kept one by one. Your country’s own words are never replaced.',
   'tower.langs.english': 'English:',
   'tower.langs.v1': 'Version 1:',
   'tower.langs.v1None': 'not written yet — the app says the English',

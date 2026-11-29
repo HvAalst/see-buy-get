@@ -432,7 +432,7 @@ export class FundingService {
   apply(unmatchedId: string, to: { payerKind: FundingPayerKind; payerDid: string }, by: string, now: number = Date.now()): { funding: Funding; unmatchedId: string } {
     const record = this.unmatched.get(unmatchedId);
     if (!record) throw refused('NOT_FOUND', said('refuse.funding.noUnattributed', { id: unmatchedId }));
-    if (record.appliedAt) throw refused('INVALID_STATE', said('refuse.funding.alreadyApplied', { at: record.appliedAt }));
+    if (record.appliedAt) throw refused('INVALID_STATE', said('refuse.funding.alreadyApplied', { at: at(record.appliedAt, record.appliedAt) }));
 
     const payer = this.payerFor(to.payerKind);
     // Refuses a payer with no account to credit, exactly as opening a request does.

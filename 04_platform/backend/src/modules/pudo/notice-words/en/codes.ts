@@ -45,4 +45,81 @@ export const EN_CODES = {
   'code.role.mdp': 'mdp',
   'code.role.fleet_manager': 'fleet_manager',
   'code.role.vendor': 'vendor',
+  'code.agent.DRAFT': 'DRAFT',
+  'code.agent.KYC_PENDING': 'KYC_PENDING',
+  'code.agent.APPROVED_UNFUNDED': 'APPROVED_UNFUNDED',
+  'code.agent.ACTIVE': 'ACTIVE',
+  'code.agent.LOCKED': 'LOCKED',
+
+  'code.driver.DRAFT': 'DRAFT',
+  'code.driver.KYC_PENDING': 'KYC_PENDING',
+  'code.driver.ACTIVE': 'ACTIVE',
+  'code.driver.SUSPENDED': 'SUSPENDED',
+
+  'code.fleetManager.DRAFT': 'DRAFT',
+  'code.fleetManager.KYC_PENDING': 'KYC_PENDING',
+  'code.fleetManager.APPROVED': 'APPROVED',
+  'code.fleetManager.ACTIVE': 'ACTIVE',
+  'code.fleetManager.SUSPENDED': 'SUSPENDED',
+
+  'code.fleetManagerWords.DRAFT': 'draft',
+  'code.fleetManagerWords.KYC_PENDING': 'kyc pending',
+  'code.fleetManagerWords.APPROVED': 'approved',
+  'code.fleetManagerWords.SUSPENDED': 'suspended',
+
+  'code.vehicle.ACTIVE': 'ACTIVE',
+  'code.vehicle.GROUNDED': 'GROUNDED',
+  'code.vehicle.RETIRED': 'RETIRED',
+
+  'code.bag.free': 'free',
+  'code.bag.filling': 'filling',
+  'code.bag.available': 'available',
+  'code.bag.claimed': 'claimed',
+  'code.bag.in_transit': 'in_transit',
+
+  'code.offer.pending': 'pending',
+  'code.offer.claimed': 'claimed',
+  'code.offer.ignored': 'ignored',
+  'code.offer.expired': 'expired',
+
+  'code.proposal.open': 'open',
+  'code.proposal.accepted': 'accepted',
+  'code.proposal.declined': 'declined',
+  'code.proposal.withdrawn': 'withdrawn',
+  'code.proposal.superseded': 'superseded',
+
+  'code.departure.open': 'open',
+  'code.departure.closed': 'closed',
+  'code.departure.departed': 'departed',
+  'code.departure.cancelled': 'cancelled',
+
+  'code.corridor.proposed': 'proposed',
+  'code.corridor.active': 'active',
+  'code.corridor.blocked': 'blocked',
+
+  'code.fleetOffer.open': 'open',
+  'code.fleetOffer.accepted': 'accepted',
+  'code.fleetOffer.declined': 'declined',
+  'code.fleetOffer.withdrawn': 'withdrawn',
+  'code.fleetOffer.lapsed': 'lapsed',
+
+  'code.returnOffer.offered': 'offered',
+  'code.returnOffer.accepted': 'accepted',
+  'code.returnOffer.declined': 'declined',
+  'code.returnOffer.expired': 'expired',
+
+  'code.lot.open': 'open',
+  'code.lot.posted': 'posted',
+
+  'code.document.awaiting_verification': 'awaiting_verification',
+  'code.document.verified': 'verified',
+  'code.document.rejected': 'rejected',
+  'code.document.superseded': 'superseded',
+  'code.document.declared': 'declared',
+  'code.document.struck': 'struck',
+
+  'code.countryChange.pending': 'pending',
+  'code.countryChange.approved': 'approved',
+  'code.countryChange.declined': 'declined',
+  'code.countryChange.expired': 'expired',
 } as const;

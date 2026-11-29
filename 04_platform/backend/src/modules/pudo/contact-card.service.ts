@@ -3,7 +3,8 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { CompanyReadinessService } from '../../foundation/entity/company-readiness.service';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { refused } from './notice-words/refuse';
-import { said, type Said } from './notice-words/say';
+import { day as dayShown, said, type Said, type SayValue } from './notice-words/say';
+import type { NoticeKey } from './notice-words/catalog';
 
 /**
  * HOW TO REACH A COMPANY — their own entry, written by them, changed by them.
@@ -25,7 +26,8 @@ import { said, type Said } from './notice-words/say';
 export const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 export type Weekday = (typeof WEEKDAYS)[number];
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
-const DAY_WORD: Record<Weekday, string> = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
+/** A weekday said in the reader's language (its English the day's name). */
+const dayWordSaid = (d: Weekday): Said => said(`refuse.idDispute.weekday.${d}` as NoticeKey);
 
 /** The weekday a calendar date falls on. A date is the same date wherever it is read, so no time zone enters into it. */
 export function weekdayOf(date: string): Weekday | undefined {
@@ -269,7 +271,7 @@ export class ContactCardService {
     if (card.visitFrom && card.visitTo && card.visitFrom >= card.visitTo) throw refused('VALIDATION_FAILED', said('refuse.contactCard.visitingHoursEndAfterThey'));
 
     /** Both ends of a window, as times of day, the end after the start — or a refusal that says which is wrong. */
-    const windowOf = (raw: { from?: string; to?: string } | undefined, what: string): VisitWindow => {
+    const windowOf = (raw: { from?: string; to?: string } | undefined, what: SayValue): VisitWindow => {
       const from = String(raw?.from ?? '').trim();
       const to = String(raw?.to ?? '').trim();
       if (!CLOCK.test(from) || !CLOCK.test(to)) throw refused('VALIDATION_FAILED', said('refuse.contactCard.visitingHoursAreATime2', { what }));
@@ -287,7 +289,7 @@ export class ContactCardService {
       for (const [day, raw] of Object.entries(patch.visitHoursByDay)) {
         if (!(WEEKDAYS as readonly string[]).includes(day)) throw refused('VALIDATION_FAILED', said('refuse.contactCard.aDayWithHoursOf'));
         if (raw === null) continue;
-        own[day as Weekday] = windowOf(raw, DAY_WORD[day as Weekday]);
+        own[day as Weekday] = windowOf(raw, dayWordSaid(day as Weekday));
       }
       const ordered = WEEKDAYS.filter((d) => own[d]).map((d) => [d, own[d]] as const);
       if (ordered.length) card.visitHoursByDay = Object.fromEntries(ordered) as Partial<Record<Weekday, VisitWindow>>;
@@ -307,7 +309,7 @@ export class ContactCardService {
         }
         const note = String(raw?.note ?? '').trim().slice(0, 60);
         // Hours make it a SHORTER day rather than a closed one: both of them, or neither.
-        const shorter = raw?.from || raw?.to ? windowOf(raw, date) : undefined;
+        const shorter = raw?.from || raw?.to ? windowOf(raw, dayShown(date, date)) : undefined;
         if (date >= since) byDate.set(date, { date, ...(note ? { note } : {}), ...(shorter ?? {}) });
       }
       if (byDate.size > MAX_CLOSED_DATES) throw refused('VALIDATION_FAILED', said('refuse.contactCard.thatIsMoreClosedDates', { MAX_CLOSED_DATES }));

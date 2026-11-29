@@ -113,9 +113,6 @@ const STAYS_ENGLISH: Record<string, string> = {
   'modules/pudo/documents.controller.ts': 'writing the legal documents: staff’s own',
   'modules/pudo/partner-checks.service.ts': 'checking a partner: staff’s own',
   'modules/pudo/trail-anchor.service.ts': 'the auditor’s address: staff’s own',
-  'modules/pudo/company-api.controller.ts': 'the machine API: a program asks in no language',
-  'modules/pudo/shipping-api.service.ts': 'the machine API: a program asks in no language',
-  'modules/pudo/shipping-api.controller.ts': 'the machine API: a program asks in no language',
   'foundation/funding/mpesa-funding-rail.adapter.ts': 'answers to M-Pesa’s own servers',
   'foundation/funding/sandbox-funding-rail.adapter.ts': 'answers to a payment provider’s servers',
   'foundation/payouts/mpesa-payout-rail.adapter.ts': 'answers to M-Pesa’s own servers',
@@ -157,5 +154,51 @@ describe('every refusal a person meets', () => {
 
   it('keeps no exception for a file that is gone', () => {
     expect(Object.keys(STAYS_ENGLISH).filter((f) => !files.includes(f))).toEqual([]);
+  });
+
+  /*
+   * 2026-11-29 — THE MACHINE API TOO (the owner: "fix the remaining weaknesses as recommended"). A program that asks in no language
+   * is told the English, word for word; one that sends x-sbg-lang is told the same refusal in that language, as the apps are — so
+   * the fleets', businesses' and stores' API doors are held to the rule like every other.
+   */
+  it('holds the machine API to it: a program that sends a language is told in it', () => {
+    for (const f of ['modules/pudo/company-api.controller.ts', 'modules/pudo/shipping-api.service.ts', 'modules/pudo/shipping-api.controller.ts']) {
+      expect(STAYS_ENGLISH[f]).toBeUndefined();
+      expect(files).toContain(f);
+    }
+  });
+
+  /*
+   * 2026-11-29 — A STATUS SAID BACK IS SAID IN WORDS. A refusal that says a status ("This bag is in_transit") passes it through
+   * codeSaid (notice-words/codes.ts): its English the code itself as before, another language its word for it. A status handed
+   * into a phrase as it is would stay English in every language.
+   */
+  /*
+   * 2026-11-29 — AND NOWHERE A SENTENCE HELD IN A VARIABLE. The rule above for 13 files, for the whole server: a refusal that hands on
+   * words built elsewhere (`way.why`, `check.refusal`, `payee.notPayee`) hands on their phrase. Another error's own message is not
+   * ours and is not judged.
+   */
+  it('hands on no sentence held in a variable or a property, anywhere', () => {
+    const passed: string[] = [];
+    for (const file of files) {
+      if (STAYS_ENGLISH[file]) continue;
+      const src = readFileSync(join(SRC, file), 'utf8');
+      for (const m of src.matchAll(/new GlosError\(\s*'[A-Z_]+'\s*,\s*(?!\(?(?:e|err|error)\b)([a-z][A-Za-z0-9]*(?:\??\.[a-zA-Z][A-Za-z0-9]*)*)!?\s*(?:\?\?[^,)]*)?[,)]/g)) {
+        if (!/\.message$/.test(m[1])) passed.push(`${file}:${src.slice(0, m.index).split(/\r?\n/).length} ${m[1]}`);
+      }
+    }
+    expect(passed).toEqual([]);
+  });
+
+  it('says every status back through codeSaid, never as the code alone', () => {
+    const raw: string[] = [];
+    for (const file of files) {
+      if (STAYS_ENGLISH[file]) continue;
+      const src = readFileSync(join(SRC, file), 'utf8');
+      for (const m of src.matchAll(/\bsaid\(\s*[^;]*?\{[^{}]*?\bstatus: (?!codeSaid\()([a-zA-Z_][\w.]*\.status|[a-zA-Z_]\w*Status)\s*[,}]/g)) {
+        raw.push(`${file}:${src.slice(0, m.index).split(/\r?\n/).length} ${m[1]}`);
+      }
+    }
+    expect(raw).toEqual([]);
   });
 });

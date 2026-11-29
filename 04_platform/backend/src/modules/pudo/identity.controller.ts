@@ -16,7 +16,7 @@ import { Roles, Scopes, SignedIn } from '../../foundation/auth/scopes.decorator'
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { number, said, type Said } from './notice-words/say';
 import { hashPhone, isPlausiblePhone } from '../../foundation/identity/phone';
 import { PersonService } from './person.service';
 import { FleetManagerService } from './fleet-manager.service';
@@ -379,7 +379,7 @@ export class IdentityController {
     // figure a person can be asked for, and tax is part of what they are asked for — gating on the net
     // would agree a price and collect a different one, which is the exact failure this gate exists to stop.
     if (dto.expectedTotal != null && Math.abs(dto.expectedTotal - quote.locked.gross) > 0.001) {
-      throw refused('PRICE_CHANGED', said('refuse.identity.priceChanged', { price: quote.locked.gross.toFixed(2) }), { newTotal: quote.locked.gross });
+      throw refused('PRICE_CHANGED', said('refuse.identity.priceChanged', { price: number(quote.locked.gross.toFixed(2), quote.locked.gross, 2) }), { newTotal: quote.locked.gross });
     }
     const { parcel, code } = this.parcels.createConsumerSend({
       senderPersonDid: person.personDid,
@@ -547,7 +547,7 @@ export class IdentityController {
   collectionResponse(@Param('id') id: string, @Body() dto: CollectionResponseDto, @Actor() actor: IntrospectionResult) {
     const person = this.persons.requireByDid(actor.did!);
     this.parcels.requireReceiver(id, person);
-    if (dto.choice === 'relinquish') this.refuseWhileUndoable(person.personDid, 'give a parcel up');
+    if (dto.choice === 'relinquish') this.refuseWhileUndoable(person.personDid, said('refuse.identity.undoWhatGiveUp'));
     const { outcome } = this.unclaimed.respond(id, dto.choice, dto.note);
     return { outcome, parcel: this.parcels.consumerParcel(id, person) };
   }
@@ -586,7 +586,7 @@ export class IdentityController {
   nominateCollector(@Param('id') id: string, @Body() dto: NominateCollectorDto, @Actor() actor: IntrospectionResult) {
     const person = this.persons.requireByDid(actor.did!);
     this.parcels.requireReceiver(id, person);
-    this.refuseWhileUndoable(person.personDid, 'name somebody to collect for you');
+    this.refuseWhileUndoable(person.personDid, said('refuse.identity.undoWhatNameCollector'));
     return this.unclaimed.nominate(id, dto.name, dto.phone ? hashPhone(dto.phone) : undefined);
   }
 
@@ -611,7 +611,7 @@ export class IdentityController {
    * day the account may be in the hands of whoever moved it. Refused outright, with the hour it ends, rather than
    * held: the same way a second number change is refused in that day.
    */
-  private refuseWhileUndoable(personDid: string, what: string): void {
+  private refuseWhileUndoable(personDid: string, what: Said): void {
     const until = this.persons.undoOpenUntil(personDid);
     if (until) throw refused('INVALID_STATE', said('refuse.identity.undoStillOpen', { what }), { until });
   }

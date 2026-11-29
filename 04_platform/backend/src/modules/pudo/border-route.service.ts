@@ -220,7 +220,7 @@ export class BorderRouteService {
   /** Where the route leaves (D13): an airport in the sending country, and our approved hub there that hands parcels to the carrier. */
   setDeparture(fromCode: string, toCode: string, input: { airport: string; mdpId: string }, by: string, now: number = Date.now()): BorderRouteView {
     const [from, to] = this.pair(fromCode, toCode);
-    this.refuseByRoad(from, to, 'a departure airport');
+    this.refuseByRoad(from, to, said('refuse.borderRoute.what.departureAirport'));
     const airport = this.airportOf(from, input.airport);
     const hub = this.mdps.find(input.mdpId);
     if (!hub) throw refused('NOT_FOUND', said('refuse.borderRoute.noSuchHub'), { field: 'mdpId' });
@@ -232,7 +232,7 @@ export class BorderRouteService {
   /** Where the route arrives (D16): an airport in the arrival country. It counts once it is open with its licensed warehouse. */
   setArrival(fromCode: string, toCode: string, airportCode: string, by: string, now: number = Date.now()): BorderRouteView {
     const [from, to] = this.pair(fromCode, toCode);
-    this.refuseByRoad(from, to, 'an arrival airport');
+    this.refuseByRoad(from, to, said('refuse.borderRoute.what.arrivalAirport'));
     const airport = this.airportOf(to, airportCode);
     return this.change(from, to, (r) => ({ ...r, arrival: { airport, by, at: new Date(now).toISOString() } }), { what: 'arrival', by, country: from, to, airport }, now);
   }
@@ -240,7 +240,7 @@ export class BorderRouteService {
   /** Who carries the international leg (D14): a forwarder or haulier from the directory. */
   setCarrier(fromCode: string, toCode: string, entityId: string, by: string, now: number = Date.now()): BorderRouteView {
     const [from, to] = this.pair(fromCode, toCode);
-    this.refuseByRoad(from, to, 'an outside carrier');
+    this.refuseByRoad(from, to, said('refuse.borderRoute.what.outsideCarrier'));
     const carrier = this.carriersIn(from).find((c) => c.id === entityId);
     if (!carrier) throw refused('NOT_FOUND', said('refuse.borderRoute.noForwarderOrHaulierBy', { from }), { field: 'entityId' });
     return this.change(from, to, (r) => ({ ...r, carrier: { entityId: carrier.id, name: carrier.name, by, at: new Date(now).toISOString() } }), { what: 'carrier', by, country: from, to }, now);
@@ -252,7 +252,7 @@ export class BorderRouteService {
    */
   setFleet(fromCode: string, toCode: string, managerDid: string, by: string, now: number = Date.now()): BorderRouteView {
     const [from, to] = this.pair(fromCode, toCode);
-    this.refuseByAir(from, to, 'a fleet');
+    this.refuseByAir(from, to, said('refuse.borderRoute.what.fleet'));
     const fleet = this.fleetOptions(from, to).find((f) => f.id === managerDid);
     if (!fleet) throw refused('NOT_FOUND', said('refuse.borderRoute.noWorkingFleetByThat', { from, to }), { field: 'managerDid' });
     return this.change(from, to, (r) => ({ ...r, fleet: { managerDid: fleet.id, name: fleet.name, by, at: new Date(now).toISOString() } }), { what: 'fleet', by, country: from, to }, now);
@@ -261,7 +261,7 @@ export class BorderRouteService {
   /** 2026-11-23 — WHERE A ROAD ROUTE ENDS (P3-1: "Staff names that hub's location"): an approved hub of ours in the arrival country. */
   setHub(fromCode: string, toCode: string, mdpId: string, by: string, now: number = Date.now()): BorderRouteView {
     const [from, to] = this.pair(fromCode, toCode);
-    this.refuseByAir(from, to, 'a central hub');
+    this.refuseByAir(from, to, said('refuse.borderRoute.what.centralHub'));
     const hub = this.mdps.find(mdpId);
     if (!hub) throw refused('NOT_FOUND', said('refuse.borderRoute.noSuchHub'), { field: 'mdpId' });
     if (this.mdps.countryOf(hub) !== to) throw refused('INVALID_INPUT', said('refuse.borderRoute.isNotInARoad', { name: hub.name, to }), { field: 'mdpId' });
@@ -712,12 +712,12 @@ export class BorderRouteService {
   }
 
   /** 2026-11-23 — a road route names no airport and no outside carrier (P3-1). */
-  private refuseByRoad(from: string, to: string, what: string): void {
+  private refuseByRoad(from: string, to: string, what: Said): void {
     if (this.byRoad(from, to)) throw refused('INVALID_STATE', said('refuse.borderRoute.toGoesByRoadBetween', { from, to, what }));
   }
 
   /** …and a route by air names no fleet of ours and no central hub. */
-  private refuseByAir(from: string, to: string, what: string): void {
+  private refuseByAir(from: string, to: string, what: Said): void {
     if (!this.byRoad(from, to)) throw refused('INVALID_STATE', said('refuse.borderRoute.toGoesByAirThrough', { from, to, what }));
   }
 

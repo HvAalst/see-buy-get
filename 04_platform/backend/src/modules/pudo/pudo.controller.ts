@@ -123,7 +123,7 @@ import { isFor } from './addressed-to';
 import { RouteConstraintService } from './route-constraint.service';
 import { ConstraintView, ConstraintsResponse, RouteConstraintsResponse } from './route-constraint.types';
 import { Freight, RefusalDecidedView, type BoardBlocker } from './dispatch.types';
-import { blockerSaidOf } from './freight-board';
+import { boardSaidIn } from './freight-board';
 import { saidFor } from '../../foundation/http/problem.filter';
 import { FreightBoardResponse, FreightProposalsResponse, MarketResponse, MarketSeries, LaneCarriers, PostedFreightResponse, FreightCancelledResponse, FreightClaimResponse, FreightClaimQueueRow } from './dispatch.types';
 import { MarketPulseService } from './market-pulse.service';
@@ -247,6 +247,7 @@ import type { ZoneSetupView, ZoneShapesView } from './zone-map.types';
 import { countryName as countryShown, said, type Said } from './notice-words/say';
 import { refused } from './notice-words/refuse';
 import { screenOf, type AskedIn } from './reader-language.service';
+import { codeSaid } from './notice-words/codes';
 
 interface ModuleInfo {
   module: string;
@@ -558,7 +559,7 @@ export class SbgController {
     const to = this.otp.phoneFor(dto.phone);
     // 2026-11-13 — TEST MODE: a number of a country being tested, not on its list, is sent no code — not even a stand-in.
     const testing = this.presence.testingWithout(to);
-    if (testing) this.presence.requireTester(testing, to, 'signing in with a code');
+    if (testing) this.presence.requireTester(testing, to, said('refuse.presence.what.signingInWithACode'));
     const texts = this.sms?.sends() ?? false;
     // THE OWNER'S STAND-IN CODE: a number named on the server takes its own code while no text can leave — as if Twilio had
     // delivered it. Nothing is sent, nothing shown: the answer is the one a delivered text gives.
@@ -622,7 +623,7 @@ export class SbgController {
   truecallerStart(@Body() dto: TruecallerStartDto): TruecallerStart {
     const to = this.otp.phoneFor(dto.phone);
     const testing = this.presence.testingWithout(to);
-    if (testing) this.presence.requireTester(testing, to, 'signing in with Truecaller');
+    if (testing) this.presence.requireTester(testing, to, said('refuse.presence.what.signingInWithTruecaller'));
     if (this.sms?.sends() && !this.sms.mayGoTo(to)) throw refused('PHONE_NOT_SERVED', said('refuse.controller.weCannotConfirmANumberIn'), { field: 'phone' });
     return this.truecallerConfirm().start(dto.phone, dto.lang ?? 'en');
   }
@@ -892,7 +893,7 @@ export class SbgController {
   submitKyc(@Param('did') did: string, @Body() dto: SubmitKycDto, @Actor() actor: IntrospectionResult) {
     this.assertAgentActs(did, actor);
     const shop = this.agents.get(did);
-    if (shop.status !== 'DRAFT') throw refused('INVALID_STATE', said('refuse.controller.agentIsExpectedDraft', { status: shop.status }));
+    if (shop.status !== 'DRAFT') throw refused('INVALID_STATE', said('refuse.controller.agentIsExpectedDraft', { status: codeSaid('agent', shop.status) }));
     // EACH PAPER IS A PICTURE THIS SHOP UPLOADED. A name with no file behind it was taken as a paper — the seeder sent
     // three — and staff were then asked to approve a shop on pictures nobody could open. Somebody else's picture is not
     // this shop's paper either. It also makes the sending the shop's own act: staff cannot supply what they then check.
@@ -1215,7 +1216,7 @@ export class SbgController {
     // prices nothing and so needs no exchange rate yet.
     const switchingOn = !this.presence.can(country.code, 'takeIn') && Boolean(LEVEL_DEFAULTS[level as PresenceLevel]?.takeIn);
     if (switchingOn && !this.fx.point(country.currency)) {
-      throw refused('INVALID_STATE', said('refuse.controller.noExchangeRateYet', { currency: country.currency, country: country.name }));
+      throw refused('INVALID_STATE', said('refuse.controller.noExchangeRateYet', { currency: country.currency, country: countryShown(country.name, country.code) }));
     }
   }
 
@@ -6751,13 +6752,7 @@ export class SbgController {
    * The rows and their fields are otherwise as they were.
    */
   private boardSaidIn<R extends { blockers: BoardBlocker[] }>(rows: R[], req: AskedIn | undefined): R[] {
-    return rows.map((row) => ({
-      ...row,
-      blockers: row.blockers.map((b) => {
-        const s = blockerSaidOf(b);
-        return s ? { ...b, message: saidFor(req, s) } : b;
-      }),
-    }));
+    return boardSaidIn(rows, (s) => saidFor(req, s));
   }
 
   /** The fleet itself (its token's tenant), or network staff. Anyone else is told the fleet is not theirs. */
@@ -6860,7 +6855,7 @@ export class SbgController {
   managerSubmitKyc(@Param('did') did: string, @Body() dto: ManagerKycDto, @Actor() actor: IntrospectionResult) {
     this.assertFleetSelf(did, actor);
     const fleet = this.managers.get(did);
-    if (fleet.status !== 'DRAFT') throw refused('INVALID_STATE', said('refuse.controller.managerIsExpectedDraft', { status: fleet.status }));
+    if (fleet.status !== 'DRAFT') throw refused('INVALID_STATE', said('refuse.controller.managerIsExpectedDraft', { status: codeSaid('fleetManager', fleet.status) }));
     // EACH PAPER IS A PICTURE ITS SENDER UPLOADED, as a shop's are: a name with no file behind it was taken as a paper
     // (the seeder sent four), and whoever approved the fleet was approving pictures nobody could open.
     const staff = actor?.role === 'operator';
@@ -8851,14 +8846,14 @@ export class SbgController {
     if (!f.buyerPhoneHash) {
       throw refused(
         'NOT_THE_CLAIMANT',
-        said('refuse.controller.claimNoReceiverWeKnow', { why: standing.why }),
+        said('refuse.controller.claimNoReceiverWeKnow', { why: this.dispatch.claimantWhySaid(f) }),
       );
     }
     const mine = actor?.did ? this.accounts.phoneHashForDid(actor.did) : undefined;
     // By the account where the order belongs to one: a sign-in that moved to a new number is still the receiver, and
     // whoever has the old number now is not.
     if (!mine || !isFor(this.dispatch.buyerOf(f), { phoneHash: mine, personDid: this.persons.findByHash(mine)?.personDid })) {
-      throw refused('NOT_THE_CLAIMANT', said('refuse.controller.claimSignInAsReceiver', { why: standing.why }));
+      throw refused('NOT_THE_CLAIMANT', said('refuse.controller.claimSignInAsReceiver', { why: this.dispatch.claimantWhySaid(f) }));
     }
     return { did: actor.did!, why: standing.why };
   }

@@ -27,6 +27,7 @@ import type { GeoPoint } from './pudo.types';
 import { ROUTER, type Router } from './router';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
+import { codeSaid } from './notice-words/codes';
 
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
@@ -83,7 +84,7 @@ export class LoadPassageService {
     vet?: () => PassageSeals | undefined,
   ): { passage: LoadPassage; replayed: boolean } {
     if (f.claimedBy !== driverDid) throw refused('FORBIDDEN', said('refuse.loadPassage.thisFreightWasClaimedBy'));
-    if (f.status !== 'in_transit') throw refused('INVALID_STATE', said('refuse.loadPassage.freightIsABorderOr', { status: f.status }));
+    if (f.status !== 'in_transit') throw refused('INVALID_STATE', said('refuse.loadPassage.freightIsABorderOr', { status: codeSaid('freight', f.status) }));
     if (!PASSAGE_KINDS.includes(input.kind)) throw refused('INVALID_INPUT', said('refuse.loadPassage.sayWhatItIsAt'));
     const before = this.of(f.freightId);
     const last = before[before.length - 1];

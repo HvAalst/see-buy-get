@@ -1,5 +1,4 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { ParcelInvoiceService, type ParcelInvoiceContext } from './parcel-invoice.service';
 import type { ParcelInvoice, ParcelInvoiceDto, ParcelInvoiceLine, ParcelInvoiceView } from './parcel-invoice.types';
 import { AgentService } from './agent.service';
@@ -21,6 +20,9 @@ import { Agent, ParcelSize } from './pudo.types';
 import { Geocoder, GEOCODER } from './geocoder';
 import { Router, ROUTER } from './router';
 import { ZoneMapService } from './zone-map.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
+import { codeSaid } from './notice-words/codes';
 
 /** A resolved end of a journey: the point, and — when an address was typed — how it was found. */
 interface Resolved {
@@ -259,7 +261,7 @@ export class ShippingApiService {
    */
   uploadPhoto(input: { dataUrl: string; thumbDataUrl?: string }, caller: Caller): { photoId: string; keptUnusedUntil: string } {
     if (!ApiKeyService.canMint(caller) || !caller.vendorId) {
-      throw new GlosError('FORBIDDEN', 'A photo for a shipment needs a secret key (sk_…), as making the shipment does');
+      throw refused('FORBIDDEN', said('refuse.shippingApi.aPhotoForAShipment'));
     }
     const vendor = this.vendors.get(caller.vendorId);
     const { mediaId } = this.media.upload({ ownerDid: vendor.did, kind: 'content', dataUrl: input.dataUrl, thumbDataUrl: input.thumbDataUrl });
@@ -278,7 +280,7 @@ export class ShippingApiService {
       ? classifySize({ ...input.dimensionsCm, kg: input.weightKg ?? SIZE_WEIGHT_KG[input.size ?? 'M'] })
       : input.size ?? 'M';
     if (size === 'HEAVY') {
-      throw new GlosError('CARGO_REQUIRES_DEDICATED', 'This is too big for the pick-up network — it needs dedicated freight, which is quoted separately');
+      throw refused('CARGO_REQUIRES_DEDICATED', said('refuse.shippingApi.thisIsTooBigFor'));
     }
     const weightKg = input.weightKg ?? SIZE_WEIGHT_KG[size];
 
@@ -363,15 +365,15 @@ export class ShippingApiService {
    */
   mint(input: MintInput, caller: Caller): MintedShipment {
     if (!ApiKeyService.canMint(caller) || !caller.vendorId) {
-      throw new GlosError('FORBIDDEN', 'Creating a shipment needs a secret key (sk_…) — a publishable key can only ask for prices');
+      throw refused('FORBIDDEN', said('refuse.shippingApi.creatingAShipmentNeedsA'));
     }
     const vendor = this.vendors.get(caller.vendorId);
-    if (!input.buyerMobile?.trim()) throw new GlosError('PHONE_REQUIRED', 'Give the buyer’s mobile — somebody has to be told where to collect it');
-    if (!input.contentPhotoRef?.trim()) throw new GlosError('PHOTO_REQUIRED', 'A photo of the contents is required — it is the baseline a damage claim is judged against');
+    if (!input.buyerMobile?.trim()) throw refused('PHONE_REQUIRED', said('refuse.shippingApi.giveTheBuyerSMobile'));
+    if (!input.contentPhotoRef?.trim()) throw refused('PHOTO_REQUIRED', said('refuse.shippingApi.aPhotoOfTheContents'));
     // Round 30 — one this store sent us and has used for no other shipment. Checked in BOTH modes, before the test
     // branch: a name or an id we do not hold would mint in test and be refused live, which is what a sandbox must never do.
     if (!this.media.mayAdopt(input.contentPhotoRef.trim(), vendor.did)) {
-      throw new GlosError('PHOTO_REQUIRED', 'We do not hold that photo of the contents. Send it with POST /v1/sbg/shipping/photos and name the photoId it gives as contentPhotoRef: a photo of this shipment, used for no other.', { field: 'contentPhotoRef' });
+      throw refused('PHOTO_REQUIRED', said('refuse.shippingApi.weDoNotHoldThat'), { field: 'contentPhotoRef' });
     }
 
     // REDEEM, or re-price. A held quote is honoured at the figure the buyer was shown; without one the
@@ -382,14 +384,14 @@ export class ShippingApiService {
       // Refused rather than resolved in somebody's favour. A quote that says "M to Kisumu" and a request
       // that says "L to Nakuru" is a caller who believes two different things about one shipment, and
       // silently honouring either of them ships the wrong parcel at a price nobody agreed to.
-      throw new GlosError('INVALID_INPUT', 'Send a quoteId or the shipment’s shape, not both — the held quote already says where it goes and how big it is');
+      throw refused('INVALID_INPUT', said('refuse.shippingApi.sendAQuoteidOrThe'));
     }
 
     // The price and every gate behind it: the endpoints must resolve, the parcel must fit the network, the
     // route must exist, the currencies must be bridgeable. `quote` runs the caller's own key so a test mint
     // is priced by exactly the arithmetic a live one is.
     if (!held && !(input.from && input.to)) {
-      throw new GlosError('FIELD_REQUIRED', 'Send a quoteId, or say where to collect from and send to');
+      throw refused('FIELD_REQUIRED', said('refuse.shippingApi.sendAQuoteidOrSay'));
     }
     const quoted = held ? this.heldAsQuote(held, caller) : this.quote({ ...input, from: input.from!, to: input.to! }, caller);
     const origin = this.agents.get(quoted.from.pointId);
@@ -402,9 +404,9 @@ export class ShippingApiService {
     // is deliberately thrown away: one place writes it, and this is not that place.
     // A STORE PARCEL'S PAPERS ABROAD (round 13): crossing a border, it carries its commercial invoice — item by item, its
     // value, weight and origin, and the buyer it goes to — checked here, in both modes, before anything exists.
-    if (input.invoice && !quoted.route.crossesBorder) throw new GlosError('INVALID_INPUT', 'This shipment does not cross a border, so it needs no commercial invoice', { field: 'invoice' });
+    if (input.invoice && !quoted.route.crossesBorder) throw refused('INVALID_INPUT', said('refuse.shippingApi.thisShipmentDoesNotCross'), { field: 'invoice' });
     if (quoted.route.crossesBorder && !input.invoice) {
-      throw new GlosError('CUSTOMS_INCOMPLETE', 'This shipment crosses a border, so it needs its commercial invoice: each item with its value, weight and country of origin, and the buyer it goes to', { missing: ['invoice'], crossings: quoted.route.crossings.map((c) => `${c.fromCountry}→${c.toCountry}`) });
+      throw refused('CUSTOMS_INCOMPLETE', said('refuse.shippingApi.thisShipmentCrossesABorder'), { missing: ['invoice'], crossings: quoted.route.crossings.map((c) => `${c.fromCountry}→${c.toCountry}`) });
     }
     const papers = input.invoice ? this.papersChecked(input.invoice, vendor, quoted, dest, input.weightKg) : undefined;
     // 2026-11-22 — to another EU country: the store's word, in both modes, before anything exists (BG-2).
@@ -507,7 +509,7 @@ export class ShippingApiService {
     for (const [pointId, side] of [[held.fromPointId, 'collect from'], [held.toPointId, 'send to']] as const) {
       const agent = this.agents.list().find((a) => a.did === pointId);
       if (!agent || !this.agents.takesNew(agent)) {
-        throw new GlosError('NOT_FOUND', `The point this quote would ${side} is no longer taking parcels — ask for a new quote`, { quoteId: held.quoteId });
+        throw refused('NOT_FOUND', said(side === 'collect from' ? 'refuse.shippingApi.thePointThisQuoteWouldCollectFrom' : 'refuse.shippingApi.thePointThisQuoteWouldSendTo'), { quoteId: held.quoteId });
       }
     }
     const from = { agent: this.agents.get(held.fromPointId) };
@@ -530,11 +532,11 @@ export class ShippingApiService {
    * stranger the id is real, which is a probe worth nothing to the owner and something to everyone else.
    */
   shipment(shipmentId: string, caller: Caller): PublicShipment {
-    if (!caller.vendorId) throw new GlosError('FORBIDDEN', 'Reading a shipment needs your key — a shipment belongs to the store that created it');
+    if (!caller.vendorId) throw refused('FORBIDDEN', said('refuse.shippingApi.readingAShipmentNeedsYour'));
     if (shipmentId.startsWith('test_')) {
       // A test mint creates nothing on purpose, so there is nothing here to read. Said plainly: the
       // alternative is a 404 that reads like a bug in the merchant's own integration.
-      throw new GlosError('NOT_FOUND', 'That is a simulated shipment from a test key — nothing was created, so there is nothing to look up');
+      throw refused('NOT_FOUND', said('refuse.shippingApi.thatIsASimulatedShipment'));
     }
     const parcel = this.ownedParcel(shipmentId, caller.vendorId);
     return this.publicShipmentOf(parcel);
@@ -556,10 +558,10 @@ export class ShippingApiService {
    */
   cancelShipment(shipmentId: string, caller: Caller, reason?: string, choice: { backTo?: string; maxSpend?: number } = {}): PublicShipment {
     if (!ApiKeyService.canMint(caller) || !caller.vendorId) {
-      throw new GlosError('FORBIDDEN', 'Cancelling needs a secret key (sk_…) — a publishable key can only ask for prices');
+      throw refused('FORBIDDEN', said('refuse.shippingApi.cancellingNeedsASecretKey'));
     }
     if (shipmentId.startsWith('test_')) {
-      throw new GlosError('NOT_FOUND', 'That is a simulated shipment from a test key — nothing was created, so there is nothing to cancel');
+      throw refused('NOT_FOUND', said('refuse.shippingApi.thatIsASimulatedShipment2'));
     }
     const parcel = this.ownedParcel(shipmentId, caller.vendorId);
     // `by` names the store, not a person: the network's audit trail records WHO asked, and through this
@@ -575,10 +577,10 @@ export class ShippingApiService {
    * left the shop it was handed in at; at a hub, brought back to that shop as a new shipment, at what cost; or why it cannot be.
    */
   callOffPreview(shipmentId: string, caller: Caller, backTo?: string): CallOffView {
-    if (!caller.vendorId) throw new GlosError('FORBIDDEN', 'Reading a shipment needs your key — a shipment belongs to the store that created it');
-    if (shipmentId.startsWith('test_')) throw new GlosError('NOT_FOUND', 'That is a simulated shipment from a test key — nothing was created, so there is nothing to call off');
+    if (!caller.vendorId) throw refused('FORBIDDEN', said('refuse.shippingApi.readingAShipmentNeedsYour'));
+    if (shipmentId.startsWith('test_')) throw refused('NOT_FOUND', said('refuse.shippingApi.thatIsASimulatedShipment3'));
     const parcel = this.ownedParcel(shipmentId, caller.vendorId);
-    if (!this.callOffs) throw new GlosError('INVALID_STATE', 'Calling off is not open here');
+    if (!this.callOffs) throw refused('INVALID_STATE', said('refuse.shippingApi.callingOffIsNotOpen'));
     return this.callOffs.preview(caller.vendorId, parcel.parcelId, backTo?.trim() || undefined);
   }
 
@@ -595,7 +597,7 @@ export class ShippingApiService {
   papersPage(shipmentId: string, caller: Caller): string {
     const parcel = this.papersParcel(shipmentId, caller);
     const current = this.invoices!.current(parcel.parcelId);
-    if (!current) throw new GlosError('NOT_FOUND', 'This shipment has no commercial invoice yet');
+    if (!current) throw refused('NOT_FOUND', said('refuse.shippingApi.thisShipmentHasNoCommercial'));
     return this.invoices!.htmlFor(current);
   }
 
@@ -605,7 +607,7 @@ export class ShippingApiService {
    */
   correctPapers(shipmentId: string, input: ParcelInvoiceDto, caller: Caller): ParcelInvoice {
     const parcel = this.papersParcel(shipmentId, caller);
-    if (parcel.status !== 'Created') throw new GlosError('INVALID_STATE', `This parcel is ${parcel.status}: once it is handed in, its papers travel as they are`);
+    if (parcel.status !== 'Created') throw refused('INVALID_STATE', said('refuse.shippingApi.thisParcelIsOnceIt', { status: codeSaid('parcel', parcel.status) }));
     const crossings = parcel.customs!.crossings;
     const dest = this.agents.get(parcel.destAgentDid!);
     const before = this.invoices!.current(parcel.parcelId);
@@ -622,11 +624,11 @@ export class ShippingApiService {
 
   /** A shipment of this store's that crosses a border, read with a secret key: its papers name the buyer. */
   private papersParcel(shipmentId: string, caller: Caller) {
-    if (!ApiKeyService.canMint(caller) || !caller.vendorId) throw new GlosError('FORBIDDEN', 'A shipment’s papers name its buyer: they are read with a secret key (sk_…)');
-    if (!this.invoices) throw new GlosError('INVALID_STATE', 'Commercial invoices are not running in this deployment');
-    if (shipmentId.startsWith('test_')) throw new GlosError('NOT_FOUND', 'That is a simulated shipment from a test key — nothing was created, so it has no papers');
+    if (!ApiKeyService.canMint(caller) || !caller.vendorId) throw refused('FORBIDDEN', said('refuse.shippingApi.aShipmentSPapersName'));
+    if (!this.invoices) throw refused('INVALID_STATE', said('refuse.shippingApi.commercialInvoicesAreNotRunning'));
+    if (shipmentId.startsWith('test_')) throw refused('NOT_FOUND', said('refuse.shippingApi.thatIsASimulatedShipment4'));
     const parcel = this.ownedParcel(shipmentId, caller.vendorId);
-    if (!parcel.customs) throw new GlosError('NOT_FOUND', 'This shipment does not cross a border: it has no commercial invoice');
+    if (!parcel.customs) throw refused('NOT_FOUND', said('refuse.shippingApi.thisShipmentDoesNotCross2'));
     return parcel;
   }
 
@@ -644,7 +646,7 @@ export class ShippingApiService {
   }
 
   private papersChecked(input: ParcelInvoiceDto, vendor: { vendorId: string; name: string; address?: string }, quoted: PublicQuote, dest: Agent, weightKg?: number) {
-    if (!this.invoices) throw new GlosError('INVALID_STATE', 'Commercial invoices are not running in this deployment');
+    if (!this.invoices) throw refused('INVALID_STATE', said('refuse.shippingApi.commercialInvoicesAreNotRunning'));
     return this.invoices.check(input, this.papersContext(vendor, quoted, dest, weightKg));
   }
 
@@ -655,8 +657,8 @@ export class ShippingApiService {
    * on the network. Another store's shipment answers NOT FOUND, as every read here does.
    */
   label(shipmentId: string, caller: Caller): { parcelId: string; qrPayload: string; svg: string } {
-    if (!ApiKeyService.canMint(caller) || !caller.vendorId) throw new GlosError('FORBIDDEN', 'A label is a claim on the network: it is printed with a secret key (sk_…), as the shipment was made with one');
-    if (shipmentId.startsWith('test_')) throw new GlosError('NOT_FOUND', 'That is a simulated shipment from a test key — nothing was created, so it has no label');
+    if (!ApiKeyService.canMint(caller) || !caller.vendorId) throw refused('FORBIDDEN', said('refuse.shippingApi.aLabelIsAClaim'));
+    if (shipmentId.startsWith('test_')) throw refused('NOT_FOUND', said('refuse.shippingApi.thatIsASimulatedShipment5'));
     const parcel = this.ownedParcel(shipmentId, caller.vendorId);
     return this.parcels.orderLabel(caller.vendorId, parcel.parcelId);
   }
@@ -671,9 +673,9 @@ export class ShippingApiService {
     try {
       parcel = this.parcels.get(shipmentId);
     } catch {
-      throw new GlosError('NOT_FOUND', `No shipment ${shipmentId}`);
+      throw refused('NOT_FOUND', said('refuse.shippingApi.noShipment', { shipmentId }));
     }
-    if (parcel.vendorId !== vendorId) throw new GlosError('NOT_FOUND', `No shipment ${shipmentId}`);
+    if (parcel.vendorId !== vendorId) throw refused('NOT_FOUND', said('refuse.shippingApi.noShipment', { shipmentId }));
     return parcel;
   }
 
@@ -749,12 +751,11 @@ export class ShippingApiService {
    * and offering a shop that has not finished signing up is offering an appointment nobody will keep.
    */
   private resolve(where: QuoteEndpoint, side: 'from' | 'to'): Resolved {
-    const label = side === 'from' ? 'collect from' : 'send to';
     if (where?.pointId) {
       const agent = this.agents.list().find((a) => a.did === where.pointId);
-      if (!agent) throw new GlosError('NOT_FOUND', `No collection point ${where.pointId} — check the network directory`);
-      if (agent.status !== 'ACTIVE') throw new GlosError('NOT_FOUND', `${agent.shopName} is not taking parcels yet`);
-      if (!this.agents.takesNew(agent)) throw new GlosError('NOT_FOUND', `${agent.shopName} is not taking new parcels for now — choose another collection point`);
+      if (!agent) throw refused('NOT_FOUND', said('refuse.shippingApi.noCollectionPointCheckThe', { pointId: where.pointId }));
+      if (agent.status !== 'ACTIVE') throw refused('NOT_FOUND', said('refuse.shippingApi.isNotTakingParcelsYet', { shopName: agent.shopName }));
+      if (!this.agents.takesNew(agent)) throw refused('NOT_FOUND', said('refuse.shippingApi.isNotTakingNewParcels', { shopName: agent.shopName }));
       return { agent };
     }
     // A typed address, which is what a person actually has. Tried BEFORE the area list, because somebody
@@ -762,21 +763,21 @@ export class ShippingApiService {
     // list would throw that away.
     if (where?.address?.trim()) return this.nearestTo(where.address.trim(), where.country, side);
     if (!where?.area?.trim()) {
-      throw new GlosError('FIELD_REQUIRED', `Say where to ${label}: a collection point, an address, or a country and an area`);
+      throw refused('FIELD_REQUIRED', said(side === 'from' ? 'refuse.shippingApi.sayWhereToCollectFrom' : 'refuse.shippingApi.sayWhereToSendTo'));
     }
     const country = requireCountryCode(where.country);
     const area = where.area.trim();
     const candidates = this.agents
       .list()
       .filter((a) => this.agents.takesNew(a) && this.agents.countryOf(a) === country && this.inArea(a, area));
-    if (!candidates.length) throw new GlosError('NOT_FOUND', `We have no collection point in ${area}, ${country} yet`);
+    if (!candidates.length) throw refused('NOT_FOUND', said('refuse.shippingApi.weHaveNoCollectionPoint', { area, country }));
     // The one with the most room, then by name so the same ask gives the same answer twice. Nothing is
     // reserved by choosing it — this is where they WOULD hand in or collect. A BOOKING holds a place at the shop it is
     // handed in at (2026-11-05, pre-drop-off), so the hand-in side is chosen by room too: a full shop is not offered.
     const best = candidates
       .map((a) => ({ a, free: this.shelf.available(a.did) }))
       .sort((x, y) => y.free - x.free || x.a.shopName.localeCompare(y.a.shopName))[0];
-    if (best.free <= 0) throw new GlosError('NO_CAPACITY_AVAILABLE', side === 'to' ? `Every collection point in ${area} is full right now` : `Every drop-off point in ${area} is full right now`);
+    if (best.free <= 0) throw refused('NO_CAPACITY_AVAILABLE', said(side === 'to' ? 'refuse.shippingApi.everyCollectionPointIsFull' : 'refuse.shippingApi.everyDropOffPointIsFull', { area }));
     return { agent: best.a };
   }
 
@@ -797,7 +798,7 @@ export class ShippingApiService {
     const placed = this.geocoder.geocode(address);
     if (placed.confidence === 'fallback') {
       if (this.areaExists(address, country)) return this.resolve({ country, area: address }, side);
-      throw new GlosError('NOT_FOUND', `We could not place “${address}”. Try the town or area, or pick a collection point.`, { address });
+      throw refused('NOT_FOUND', said('refuse.shippingApi.weCouldNotPlaceTry', { address }), { address });
     }
     const wanted = country ? requireCountryCode(country) : undefined;
     const candidates = this.agents
@@ -808,7 +809,7 @@ export class ShippingApiService {
       .map((a) => ({ a, km: this.router.roadKm(placed.location, a.location) }))
       .sort((x, y) => x.km - y.km || x.a.shopName.localeCompare(y.a.shopName));
     if (!candidates.length) {
-      throw new GlosError('NO_CAPACITY_AVAILABLE', `We have no collection point with room near ${placed.matched ?? address} right now`, { address });
+      throw refused('NO_CAPACITY_AVAILABLE', said('refuse.shippingApi.noCollectionPointWithRoomNear', { place: placed.matched ?? address }), { address });
     }
     const best = candidates[0];
     // The distance and the place we matched both travel back: a buyer who typed their street should be

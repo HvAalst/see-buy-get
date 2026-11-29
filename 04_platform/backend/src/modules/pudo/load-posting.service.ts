@@ -154,7 +154,7 @@ export class LoadPostingService {
     const dest = (dto.destCountry?.toUpperCase() || (dto.destLocation ? countryNear(dto.destLocation) : undefined)) ?? country;
     const name = catalogueEntry(country)?.name ?? country;
     if (!this.presence.can(country, 'takeIn')) throw refused('FORBIDDEN', said('refuse.loadPosting.seebuygetDoesNotCarryLoads', { name: countryName(name, country) }));
-    if (this.presence.closedTo(country, this.persons?.findByDid(actor.did ?? '')?.phoneHash)) this.presence.requireTester(country, undefined, 'posting a load');
+    if (this.presence.closedTo(country, this.persons?.findByDid(actor.did ?? '')?.phoneHash)) this.presence.requireTester(country, undefined, said('refuse.presence.what.postingALoad'));
     if (!dto.contactPhone?.trim()) throw refused('FIELD_REQUIRED', said('refuse.loadPosting.giveANumberTheDriver'), { field: 'contactPhone' });
     // 2026-11-13 — where a company of ours takes the money, the person pays it when they accept a price, and it is held until the
     // load is delivered (part 3b, the owner: "kept in escrow until delivery is accomplished").

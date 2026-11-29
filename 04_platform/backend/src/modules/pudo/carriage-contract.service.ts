@@ -200,8 +200,8 @@ export class CarriageContractService {
    */
   orderable(c: CarriageContract, deliverOn: string): ContractRef {
     if (c.status !== 'active') throw refused('INVALID_STATE', said('refuse.contract.theContractWithHasEnded', { fleetName: c.fleetName }), { field: 'contractId' });
-    if (c.startsOn && deliverOn < c.startsOn) throw refused('INVALID_INPUT', said('refuse.contract.theContractStartsOn', { startsOn: c.startsOn }), { field: 'deliverOn' });
-    if (c.endsOn && deliverOn > c.endsOn) throw refused('INVALID_INPUT', said('refuse.contract.theContractRanUntil', { endsOn: c.endsOn }), { field: 'deliverOn' });
+    if (c.startsOn && deliverOn < c.startsOn) throw refused('INVALID_INPUT', said('refuse.contract.theContractStartsOn', { startsOn: day(c.startsOn, c.startsOn) }), { field: 'deliverOn' });
+    if (c.endsOn && deliverOn > c.endsOn) throw refused('INVALID_INPUT', said('refuse.contract.theContractRanUntil', { endsOn: day(c.endsOn, c.endsOn) }), { field: 'deliverOn' });
     return { contractId: c.contractId, fleetDid: c.fleetDid, fleetName: c.fleetName, shipperName: c.shipper.name, ...(c.reference ? { reference: c.reference } : {}) };
   }
 

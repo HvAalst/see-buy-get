@@ -36,6 +36,22 @@ export function blockerSaidOf(b: BoardBlocker): Said | undefined {
   return (b as BoardBlocker & { said?: Said }).said;
 }
 
+/**
+ * 2026-11-29 — the board's marks said in the language a call asks in (`say`: saidFor of the request — x-sbg-lang, with the country's
+ * own words): each blocker that carries its phrase gets its message in that language, English where the call asks in English, asks in
+ * no language, or not all of it is written. The rows and their fields are otherwise as they were. The apps' boards and the fleets'
+ * machine API read it the same way (2026-11-29: a program that sends the header is told in that language too).
+ */
+export function boardSaidIn<R extends { blockers: BoardBlocker[] }>(rows: R[], say: (s: Said) => string): R[] {
+  return rows.map((row) => ({
+    ...row,
+    blockers: row.blockers.map((b) => {
+      const s = blockerSaidOf(b);
+      return s ? { ...b, message: say(s) } : b;
+    }),
+  }));
+}
+
 /** Route blockers (route-constraint.service.ts) whose English has no figure in it, said by their exact English. */
 const ROUTE_WORDS: Record<string, Said> = {
   'We do not know which road this runs on, so nothing about it has been checked': said('board.routeNotChecked'),

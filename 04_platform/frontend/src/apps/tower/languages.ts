@@ -75,3 +75,19 @@ export function placeholderList(english: string): string[] {
   const list = placeholdersOf(english);
   return list ? list.split(',').map((p) => (p.endsWith('#') ? `{${p.slice(0, -1)}}` : `{${p}}`)) : [];
 }
+
+/** 2026-11-29 — the most phrases the server keeps as written at once (word-review.service.ts MOST_KEPT_AT_ONCE). */
+export const KEEP_AT_ONCE = 200;
+
+/**
+ * 2026-11-29 — a page read, kept as written in one go (the owner: "fix the remaining weaknesses as recommended"): the keys of the rows
+ * shown that nobody in the country has reviewed and that have a version 1 to keep — never one the country said in its own words, never
+ * one kept already, never more than the server keeps at once.
+ */
+export function unreadOnPage(visible: readonly LanguageRow[], shown: number): string[] {
+  return visible
+    .slice(0, shown)
+    .filter((row) => !row.review && row.v1 !== undefined)
+    .map((row) => row.key)
+    .slice(0, KEEP_AT_ONCE);
+}

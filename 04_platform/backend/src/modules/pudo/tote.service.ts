@@ -8,6 +8,7 @@ import type { Step } from './observed-at';
 import type { UnitHold } from './tamper.types';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
+import { codeSaid } from './notice-words/codes';
 
 /** A bag step heard of as it happens: dated now. */
 const stepNow = (): Step => ({ at: new Date().toISOString() });
@@ -99,7 +100,7 @@ export class ToteService {
    *  `sealRequired` marks a SHOP bag: only the shopkeeper's seal publishes it (see Tote.sealRequired). */
   assign(code: string, destinationNodeId: string, destinationLabel: string, opts: { sealRequired?: boolean } = {}): Tote {
     const tote = this.requireByCode(code);
-    if (tote.status !== 'free') throw refused('INVALID_STATE', said('refuse.tote.bagIsMustBeEmpty', { code, status: tote.status }));
+    if (tote.status !== 'free') throw refused('INVALID_STATE', said('refuse.tote.bagIsMustBeEmpty', { code, status: codeSaid('bag', tote.status) }));
     tote.status = 'filling';
     tote.destinationNodeId = destinationNodeId;
     tote.destinationLabel = destinationLabel;
@@ -118,7 +119,7 @@ export class ToteService {
     // Round 36 — closed for the road: its seal is on, and nothing more goes in (said before its status, which only says it
     // is no longer filling).
     if (tote.closureId) throw refused('INVALID_STATE', said('refuse.tote.bagIsClosedOpenAnother', { code }));
-    if (tote.status !== 'filling') throw refused('INVALID_STATE', said('refuse.tote.bagIsAssignItTo', { code, status: tote.status }));
+    if (tote.status !== 'filling') throw refused('INVALID_STATE', said('refuse.tote.bagIsAssignItTo', { code, status: codeSaid('bag', tote.status) }));
     // A parcel goes in ONCE. Bagging is a scanning loop, so the same sticker WILL be waved twice, and a
     // silent second push would double-count its units and weight — the bag would report itself full while
     // half empty, and the manifest would name a parcel that is in there once.
@@ -160,7 +161,7 @@ export class ToteService {
   /** Publish a filling bag to the dispatch marketplace (full or aged-out, or an early manual release). */
   markAvailable(code: string, at: string = new Date().toISOString()): Tote {
     const tote = this.requireByCode(code);
-    if (tote.status !== 'filling') throw refused('INVALID_STATE', said('refuse.tote.bagIsOnlyAFilling', { code, status: tote.status }));
+    if (tote.status !== 'filling') throw refused('INVALID_STATE', said('refuse.tote.bagIsOnlyAFilling', { code, status: codeSaid('bag', tote.status) }));
     if (!tote.parcels.length) throw refused('BAG_EMPTY', said('refuse.tote.bagIsEmpty', { code }));
     tote.status = 'available';
     tote.availableAt = at;
@@ -188,7 +189,7 @@ export class ToteService {
    */
   pointTo(code: string, to: { destinationNodeId?: string; destinationLabel?: string; toHubId?: string }): Tote {
     const tote = this.requireByCode(code);
-    if (tote.status !== 'filling' && tote.status !== 'available') throw refused('INVALID_STATE', said('refuse.tote.bagIsWhereItGoes', { code, status: tote.status }));
+    if (tote.status !== 'filling' && tote.status !== 'available') throw refused('INVALID_STATE', said('refuse.tote.bagIsWhereItGoes', { code, status: codeSaid('bag', tote.status) }));
     // 2026-11-05 — sent on to another hub: the first address is kept, for the shop's check of what belongs in it (Tote.packedFor).
     if (to.destinationNodeId && tote.destinationNodeId && to.destinationNodeId !== tote.destinationNodeId && !tote.packedFor) tote.packedFor = tote.destinationNodeId;
     if (to.destinationNodeId) tote.destinationNodeId = to.destinationNodeId;
@@ -239,7 +240,7 @@ export class ToteService {
   /** A driver claims an available bag (reserves it for pickup). */
   markClaimed(code: string, driverDid: string): Tote {
     const tote = this.requireByCode(code);
-    if (tote.status !== 'available') throw refused('INVALID_STATE', said('refuse.tote.bagIsNotAvailableTo', { code, status: tote.status }));
+    if (tote.status !== 'available') throw refused('INVALID_STATE', said('refuse.tote.bagIsNotAvailableTo', { code, status: codeSaid('bag', tote.status) }));
     // 2026-11-02 — a bag held for room at its hub is offered to nobody, so nobody takes it.
     if (tote.waitsForRoom) throw refused('BAG_WAITS_FOR_ROOM', said('refuse.tote.bagWaitsForRoomAt', { code, hubName: tote.waitsForRoom.hubName }), { hubId: tote.waitsForRoom.hubId });
     tote.status = 'claimed';
@@ -303,7 +304,7 @@ export class ToteService {
    */
   takeOver(code: string, toDriverDid: string, toBadgeId: string | undefined, part?: ToteHaulPart): Tote {
     const tote = this.requireByCode(code);
-    if (tote.status !== 'claimed' && tote.status !== 'in_transit') throw refused('INVALID_STATE', said('refuse.tote.bagIsNobodyIsCarrying', { code, status: tote.status }));
+    if (tote.status !== 'claimed' && tote.status !== 'in_transit') throw refused('INVALID_STATE', said('refuse.tote.bagIsNobodyIsCarrying', { code, status: codeSaid('bag', tote.status) }));
     if (tote.status === 'claimed') tote.claimedBy = toDriverDid;
     else {
       tote.carriedBy = toDriverDid;
@@ -317,7 +318,7 @@ export class ToteService {
   /** Release a claim back to the marketplace (driver dropped it / no-show). */
   unclaim(code: string): Tote {
     const tote = this.requireByCode(code);
-    if (tote.status !== 'claimed') throw refused('INVALID_STATE', said('refuse.tote.bagIsNotClaimed', { code, status: tote.status }));
+    if (tote.status !== 'claimed') throw refused('INVALID_STATE', said('refuse.tote.bagIsNotClaimed', { code, status: codeSaid('bag', tote.status) }));
     tote.status = 'available';
     // The price was struck for the driver who is walking away from it. The next claimer's vehicle, distance
     // and the bag's contents may all differ, so their price must be struck fresh rather than inherited.
@@ -329,7 +330,7 @@ export class ToteService {
   /** Scan the bag onto a bus — the whole tote (and its parcels) moves with one scan. */
   load(code: string, driverBadgeId: string, driverDid?: string): Tote {
     const tote = this.requireByCode(code);
-    if (tote.status !== 'filling' && tote.status !== 'available' && tote.status !== 'claimed') throw refused('INVALID_STATE', said('refuse.tote.bagIsNothingToLoad', { code, status: tote.status }));
+    if (tote.status !== 'filling' && tote.status !== 'available' && tote.status !== 'claimed') throw refused('INVALID_STATE', said('refuse.tote.bagIsNothingToLoad', { code, status: codeSaid('bag', tote.status) }));
     if (!tote.parcels.length) throw refused('BAG_EMPTY', said('refuse.tote.bagIsEmpty', { code }));
     tote.status = 'in_transit';
     if (!tote.locationId.startsWith('bus:')) tote.loadedFrom = tote.locationId;

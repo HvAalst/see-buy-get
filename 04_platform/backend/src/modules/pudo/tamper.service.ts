@@ -39,6 +39,7 @@ import {
   type TamperUnitView,
   type UnitHold,
 } from './tamper.types';
+import { codeSaid } from './notice-words/codes';
 
 /** What a driver may report on a load. A broken seal has its own report, with its cause and the official's paper. */
 const LOAD_FINDINGS: ReadonlyArray<TamperFinding> = ['seal_not_as_written', 'seal_not_as_on_the_note', 'wrap_cut', 'inspection_failed'];
@@ -119,7 +120,7 @@ export class TamperService implements OnModuleInit {
   reportOnLoad(freightId: string, driverDid: string, input: LoadTamperInput, now: number = Date.now()): TamperUnitView {
     const f = this.dispatch.requireFreightPublic(freightId) as Freight;
     if (!driverDid || f.claimedBy !== driverDid) throw refused('NOT_FOUND', said('refuse.tamper.noSuchLoadOfYours'));
-    if (f.status !== 'claimed' && f.status !== 'in_transit') throw refused('INVALID_STATE', said('refuse.tamper.thisLoadIsItIs', { status: f.status }));
+    if (f.status !== 'claimed' && f.status !== 'in_transit') throw refused('INVALID_STATE', said('refuse.tamper.thisLoadIsItIs', { status: codeSaid('freight', f.status) }));
     const finding = input.finding;
     if (!LOAD_FINDINGS.includes(finding)) throw refused('FIELD_REQUIRED', said('refuse.tamper.sayWhatYouFoundA'), { field: 'finding' });
     const stage: 'pickup' | 'road' | 'delivery' = f.status === 'claimed' ? 'pickup' : finding === 'seal_not_as_on_the_note' || input.atDelivery ? 'delivery' : 'road';

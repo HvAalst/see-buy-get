@@ -12,7 +12,11 @@
  *    heavier until the lawyer answers (L49).
  * A trailer with a plate of its own shows its registration card: the Netherlands above 750 kg, Kenya always (the yellow Z plate).
  */
-import { said, sayEnglish, type Said } from './notice-words/say';
+import { countryName as countryShown, said, sayEnglish, type Said } from './notice-words/say';
+import type { NoticeKey } from './notice-words/catalog';
+
+/** The kinds of vehicle that have a phrase (the vehicle service reads this file, so it cannot be read from there). */
+const SAID_CLASSES: ReadonlySet<string> = new Set(['bike', 'motorcycle', 'tuktuk', 'car', 'van', 'bus', 'truck']);
 
 export const TOWING_KINDS = ['B96', 'BE', 'E'] as const;
 export type TowingKind = (typeof TOWING_KINDS)[number];
@@ -62,7 +66,7 @@ export interface TowLimits {
  */
 export function towingRefusalSaid(input: { country: string | undefined; countryName: string; kinds: readonly string[]; vehicle: { vehicleClass: string; plate: string; towLimits?: TowLimits }; trailer: TrailerSpec }): Said | undefined {
   const { country, countryName, kinds, vehicle, trailer } = input;
-  if (!TOWING_CLASSES.has(vehicle.vehicleClass)) return said('refuse.check.towNotCarOrVan', { vehicleClass: vehicle.vehicleClass });
+  if (!TOWING_CLASSES.has(vehicle.vehicleClass)) return said('refuse.check.towNotCarOrVan', { vehicleClass: SAID_CLASSES.has(vehicle.vehicleClass) ? said(`vehicle.class.${vehicle.vehicleClass}` as NoticeKey) : vehicle.vehicleClass });
   if (!vehicle.towLimits) return said('refuse.check.towSayLimits', { plate: vehicle.plate });
   if (!trailer.braked && trailer.maxKg > UNBRAKED_MAX_KG) return said('refuse.check.towUnbrakedTooHeavy', { max: UNBRAKED_MAX_KG, kg: trailer.maxKg });
   const may = trailer.braked ? vehicle.towLimits.brakedKg : vehicle.towLimits.unbrakedKg;
@@ -77,7 +81,7 @@ export function towingRefusalSaid(input: { country: string | undefined; countryN
     return said(gross + trailer.maxKg <= 4250 ? 'refuse.check.towNlBeOr96' : 'refuse.check.towNlBe', { total: gross + trailer.maxKg });
   }
   if (country === 'UG') return kinds.includes('BE') ? undefined : said('refuse.check.towUgBe');
-  return said('refuse.check.towElsewhere', { country: countryName });
+  return said('refuse.check.towElsewhere', { country: country ? countryShown(countryName, country) : countryName });
 }
 
 /** The same words, in English. */

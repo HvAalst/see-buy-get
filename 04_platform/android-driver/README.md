@@ -81,6 +81,13 @@ Accounts and keys only the owner holds. Nothing secret is ever put in the reposi
 3. *(Optional)* `SBG_DEBUG_KEYSTORE_BASE64` — a debug keystore (store password `android`, alias `androiddebugkey`, key
    password `android`), so every test build is signed alike and a newer one installs over an older one. Without it
    each build makes its own, and the old test app must be uninstalled first.
+4. **The store listing** (2026-11-29): the title, the short description and the full description are written in five
+   languages in [`fastlane/metadata/android/`](fastlane/metadata/android/) — `en-US`, `sw`, `nl-NL`, `am`, `bg`, Play's
+   own codes, in fastlane's layout so a release step can send them later. Until then, paste each into the Play Console
+   (Grow → Store presence → Main store listing, and **Manage translations** for the other four). Each full description
+   ends with the copyright notice — "© 2026 SeeBuyGet. All rights reserved." and that the app may not be copied,
+   decompiled or reverse engineered except as far as the law allows — as the apps' Settings say it. Which company the
+   notice names is question L77 for the lawyer.
 
 ### 3. Digital Asset Links (the site says "this app speaks for me")
 

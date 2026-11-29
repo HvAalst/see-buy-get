@@ -295,7 +295,7 @@ export class MollieConnectService {
   }
 
   private requirePayee(payee: MolliePayee): { payeeId: string; country: string; by: string; back: 'driver' | 'fleet' } {
-    if ('notPayee' in payee) throw new GlosError('FORBIDDEN', payee.notPayee);
+    if ('notPayee' in payee) throw refused('FORBIDDEN', payee.notPayeeSaid);
     if (directPayWayOf(payee.country) !== 'mollie') throw refused('FORBIDDEN', said('refuse.mollie.netherlandsOnly'));
     return payee;
   }

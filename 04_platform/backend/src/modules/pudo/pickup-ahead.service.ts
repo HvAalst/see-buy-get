@@ -20,6 +20,12 @@ import { Router, ROUTER } from './router';
 import { ToteService } from './tote.service';
 import { noticeOf, said, type Said, type SayValue } from './notice-words/say';
 import { refused } from './notice-words/refuse';
+import type { NoticeKey } from './notice-words/catalog';
+
+/** A vehicle class said in the reader's language (its English the class itself); a class not known stays as it is. */
+function vehicleClassSaid(c: string): SayValue {
+  return ['bike', 'motorcycle', 'tuktuk', 'car', 'van', 'bus', 'truck'].includes(c) ? said(`vehicle.class.${c}` as NoticeKey) : c;
+}
 
 /**
  * 2026-11-05 — PRE-DROP-OFF, THE DRIVER'S SIDE (compendium gap #6; the owner: "Seen ahead, taken on ahead"). Drivers on a
@@ -220,8 +226,8 @@ export class PickupAheadService {
     if (taken && taken.driverDid === driverDid) return taken;
     if (taken) throw refused('CONFLICT', said('refuse.pickupAhead.hasTakenTheseOnAlready', { name: this.nameOf(taken.driverDid) }));
     const room = this.dispatch.remainingCapacity(driverDid);
-    if (group.kg > room) throw refused('CAPACITY_EXCEEDED', said('refuse.pickupAhead.theseWeighKgAndYour', { kg: group.kg, vehicleClass: vehicle.vehicleClass, room }));
-    if (this.dispatch.remainingTotes(driverDid) < 1) throw refused('CAPACITY_EXCEEDED', said('refuse.pickupAhead.yourHasNoBagPlace', { vehicleClass: vehicle.vehicleClass }));
+    if (group.kg > room) throw refused('CAPACITY_EXCEEDED', said('refuse.pickupAhead.theseWeighKgAndYour', { kg: group.kg, vehicleClass: vehicleClassSaid(vehicle.vehicleClass), room }));
+    if (this.dispatch.remainingTotes(driverDid) < 1) throw refused('CAPACITY_EXCEEDED', said('refuse.pickupAhead.yourHasNoBagPlace', { vehicleClass: vehicleClassSaid(vehicle.vehicleClass) }));
     const p: PickupPromise = {
       promiseId: `pah_${randomBytes(6).toString('hex')}`,
       driverDid,

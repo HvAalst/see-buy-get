@@ -1,7 +1,6 @@
 import { Body, Controller, Get, Header, Headers, Param, Post, Put, Query, Res, UseGuards } from '@nestjs/common';
 import { ApiQuery } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { GlosError } from '../../foundation/http/glos-error';
 import { zplOut } from '../../foundation/label/zpl';
 import { ParcelInvoice, ParcelInvoiceDto, ParcelInvoiceView } from './parcel-invoice.types';
 import { IdempotencyService } from '../../foundation/http/idempotency.service';
@@ -13,6 +12,8 @@ import { CallOffView } from './call-off.types';
 import { ApiKeyGuard, CallerKey } from './api-key.guard';
 import type { Caller } from './api-key.service';
 import { CancelShipmentDto, MintShipmentDto, PublicQuoteDto, ShippingPhotoDto } from './pudo.dto';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * The public shipping API — SBG as a Shipment Service Provider.
@@ -163,7 +164,7 @@ export class ShippingApiController {
   label(@Param('shipmentId') shipmentId: string, @CallerKey() caller: Caller, @Res({ passthrough: true }) res: Response, @Query('format') format?: string) {
     if (format === undefined || format === 'svg') return this.shipping.label(shipmentId, caller);
     if (format === 'zpl') return zplOut(res, this.shipping.labelZpl(shipmentId, caller));
-    throw new GlosError('INVALID_INPUT', 'format is svg (the default) or zpl', { field: 'format' });
+    throw refused('INVALID_INPUT', said('refuse.shippingApi.formatIsSvgTheDefault'), { field: 'format' });
   }
 
   /* -- round 13: a store parcel's papers abroad — its commercial invoice, read, printed and corrected with a secret key -- */

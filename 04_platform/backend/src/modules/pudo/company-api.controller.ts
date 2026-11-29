@@ -1,12 +1,14 @@
 import { TelemetryService } from './telemetry.service';
 import { TelematicsPingsDto } from './pudo.dto';
-import { Body, Controller, Delete, Get, Header, Headers, Optional, Param, Post, Query, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Headers, Optional, Param, Post, Query, Req, UseGuards, UseInterceptors } from '@nestjs/common';
+import { saidFor } from '../../foundation/http/problem.filter';
+import { boardSaidIn } from './freight-board';
+import type { AskedIn } from './reader-language.service';
 import { VehicleManifestService } from './vehicle-manifest.service';
 import { ApiVersionInterceptor } from '../../foundation/http/api-versions';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Public } from '../../foundation/auth/public.decorator';
 import { EntityService } from '../../foundation/entity/entity.service';
-import { GlosError } from '../../foundation/http/glos-error';
 import { IdempotencyService } from '../../foundation/http/idempotency.service';
 import { OwnIdempotency } from '../../foundation/http/idempotency.interceptor';
 import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
@@ -34,6 +36,9 @@ import { PackingImportDto } from './export-packing.types';
 import { BusinessParcelService, type ParcelActor } from './business-parcel.service';
 import { BusinessCallOffDto, BusinessParcelDto } from './business-parcel.types';
 import { VendorOrdersQueryDto } from './pudo.dto';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
+import { codeSaid } from './notice-words/codes';
 
 /** The order sheet's own columns, in its own order: an order a system sends is read exactly as a line of a sheet. */
 const SHEET_COLUMNS = ORDER_SHEET_TEMPLATE.split('\r\n')[0].split(',');
@@ -85,13 +90,13 @@ export class CompanyApiController {
 
   /** The GPS watch, where this module holds it. */
   private watch(): TelemetryService {
-    if (!this.telemetry) throw new GlosError('INVALID_STATE', 'The GPS watch is not available here');
+    if (!this.telemetry) throw refused('INVALID_STATE', said('refuse.companyApi.theGpsWatchIsNot'));
     return this.telemetry;
   }
 
   /** The manifests, where this module holds them. A method, not a getter: the route audits walk every member. */
   private manifests(): VehicleManifestService {
-    if (!this.manifestsSvc) throw new GlosError('INVALID_STATE', 'Manifests are not available here');
+    if (!this.manifestsSvc) throw refused('INVALID_STATE', said('refuse.companyApi.manifestsAreNotAvailableHere'));
     return this.manifestsSvc;
   }
 
@@ -111,7 +116,7 @@ export class CompanyApiController {
   @Get('business/loads/:freightId')
   load(@Param('freightId') freightId: string, @CompanyKey() caller: CompanyCaller) {
     const row = this.dispatch.postedBy(this.business(caller).did).find((r) => r.freightId === freightId);
-    if (!row) throw new GlosError('NOT_FOUND', 'No such load of yours');
+    if (!row) throw refused('NOT_FOUND', said('refuse.companyApi.noSuchLoadOfYours'));
     return row;
   }
 
@@ -142,9 +147,9 @@ export class CompanyApiController {
   async withdrawLoad(@Param('freightId') freightId: string, @Body() dto: WithdrawLoadDto, @CompanyKey() caller: CompanyCaller, @Headers('idempotency-key') idempotencyKey?: string) {
     const entity = this.business(caller);
     const row = this.dispatch.postedBy(entity.did).find((r) => r.freightId === freightId);
-    if (!row) throw new GlosError('NOT_FOUND', 'No such load of yours');
+    if (!row) throw refused('NOT_FOUND', said('refuse.companyApi.noSuchLoadOfYours'));
     if (!['available', 'scheduled', 'ordered'].includes(row.status)) {
-      throw new GlosError('INVALID_STATE', row.status === 'cancelled' ? 'This load is already withdrawn' : `A carrier has this load (${row.status}) — withdraw it in the Business app, where the carrier is told`);
+      throw refused('INVALID_STATE', row.status === 'cancelled' ? said('refuse.companyApi.thisLoadIsAlreadyWithdrawn') : said('refuse.companyApi.aCarrierHasThisLoad', { status: codeSaid('freight', row.status) }));
     }
     const { result, replayed } = await this.idempotency.run(`api:business/withdraw:${caller.keyId}`, idempotencyKey, { freightId, ...dto }, () => {
       if (caller.mode === 'test') return { test: true, withdrawn: false, freightId, code: row.code };
@@ -300,7 +305,7 @@ export class CompanyApiController {
     } catch {
       f = undefined;
     }
-    if (!f || f.postedByDid !== entity.did) throw new GlosError('NOT_FOUND', 'No such load of yours');
+    if (!f || f.postedByDid !== entity.did) throw refused('NOT_FOUND', said('refuse.companyApi.noSuchLoadOfYours'));
     return f;
   }
 
@@ -353,7 +358,7 @@ export class CompanyApiController {
   @RateLimit(120, 60)
   @Get('fleet/manifests')
   manifest(@Query('plate') plate: string, @CompanyKey() caller: CompanyCaller) {
-    if (!plate?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say which vehicle: its plate', { field: 'plate' });
+    if (!plate?.trim()) throw refused('FIELD_REQUIRED', said('refuse.companyApi.sayWhichVehicleItsPlate'), { field: 'plate' });
     return this.manifests().forPlate(this.fleetOf(caller).did, plate);
   }
 
@@ -363,7 +368,7 @@ export class CompanyApiController {
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Content-Disposition', 'attachment; filename="manifest.csv"')
   manifestExport(@Query('plate') plate: string, @CompanyKey() caller: CompanyCaller): string {
-    if (!plate?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say which vehicle: its plate', { field: 'plate' });
+    if (!plate?.trim()) throw refused('FIELD_REQUIRED', said('refuse.companyApi.sayWhichVehicleItsPlate'), { field: 'plate' });
     return this.manifests().csv(this.manifests().forPlate(this.fleetOf(caller).did, plate));
   }
 
@@ -383,7 +388,7 @@ export class CompanyApiController {
   @RateLimit(120, 60)
   @Get('fleet/telematics/active-uit')
   activeUit(@Query('plate') plate: string, @CompanyKey() caller: CompanyCaller) {
-    if (!plate?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say which vehicle: its plate', { field: 'plate' });
+    if (!plate?.trim()) throw refused('FIELD_REQUIRED', said('refuse.companyApi.sayWhichVehicleItsPlate'), { field: 'plate' });
     return this.watch().activeUit(this.fleetOf(caller).did, plate);
   }
 
@@ -406,7 +411,7 @@ export class CompanyApiController {
   async sendOrders(@Body() dto: SendOrdersDto, @CompanyKey() caller: CompanyCaller, @Headers('idempotency-key') idempotencyKey?: string) {
     const fleet = this.fleetOf(caller);
     const contract = this.contracts.requireForFleet(fleet.did, dto.contractId);
-    if ((dto.pickupLat == null) !== (dto.pickupLng == null)) throw new GlosError('INVALID_INPUT', 'Give the collection point as a latitude and a longitude, or neither', { field: 'pickupLat' });
+    if ((dto.pickupLat == null) !== (dto.pickupLng == null)) throw refused('INVALID_INPUT', said('refuse.companyApi.giveTheCollectionPointAs'), { field: 'pickupLat' });
     const pickupLocation = dto.pickupLat != null && dto.pickupLng != null ? { lat: dto.pickupLat, lng: dto.pickupLng } : undefined;
     const rows = [SHEET_COLUMNS, ...dto.orders.map((o) => [o.reference, o.goods, String(o.weightKg), o.deliverTo, o.lat != null ? String(o.lat) : '', o.lng != null ? String(o.lng) : '', o.deliverOn, o.window ?? '', o.contact ?? '', o.phone ?? '', o.packaging ?? '', o.instructions ?? ''])];
     const { result, replayed } = await this.idempotency.run(`api:fleet/orders:${caller.keyId}`, idempotencyKey, dto, () => ({
@@ -423,13 +428,15 @@ export class CompanyApiController {
   @Public()
   @RateLimit(60, 60)
   @Get('fleet/board')
-  board(@Query() q: ApiBoardQueryDto, @CompanyKey() caller: CompanyCaller) {
+  board(@Query() q: ApiBoardQueryDto, @CompanyKey() caller: CompanyCaller, @Req() req?: AskedIn) {
     const fleet = this.fleetOf(caller);
     const shown = this.hooks.positionsOn(fleet.did);
     const drivers = this.onShift(fleet.did).map((d) => ({ did: d.did, name: d.name, plate: d.plate, vehicleClass: d.vehicleClass, remainingKg: this.dispatch.remainingCapacity(d.did), ...(shown && d.location ? { location: d.location } : {}) }));
     const chosen = q.driverDid ? this.onShift(fleet.did).find((d) => d.did === q.driverDid) : undefined;
-    if (q.driverDid && !chosen) throw new GlosError('NOT_FOUND', 'That is not one of your drivers on a shift');
-    const rows = chosen ? this.dispatch.board({ driverDid: chosen.did, from: chosen.location ?? fleet.location }) : [];
+    if (q.driverDid && !chosen) throw refused('NOT_FOUND', said('refuse.companyApi.thatIsNotOneOf'));
+    // 2026-11-29 — why a load cannot be taken, in the language the program asks in (x-sbg-lang), as the apps' boards are; English
+    // to a program that asks in none, word for word as before.
+    const rows = chosen ? boardSaidIn(this.dispatch.board({ driverDid: chosen.did, from: chosen.location ?? fleet.location }), (s) => saidFor(req, s)) : [];
     return { drivers, driverDid: chosen?.did ?? null, items: rows, total: rows.length };
   }
 
@@ -445,19 +452,19 @@ export class CompanyApiController {
   async takeLoad(@Param('freightId') freightId: string, @Body() dto: TakeLoadDto, @CompanyKey() caller: CompanyCaller, @Headers('idempotency-key') idempotencyKey?: string) {
     const fleet = this.fleetOf(caller);
     const driver = this.onShift(fleet.did).find((d) => d.did === dto.driverDid);
-    if (!driver) throw new GlosError('NOT_FOUND', 'That is not one of your drivers on a shift');
+    if (!driver) throw refused('NOT_FOUND', said('refuse.companyApi.thatIsNotOneOf'));
     let f: Freight;
     try {
       f = this.dispatch.requireFreightPublic(freightId);
     } catch {
-      throw new GlosError('NOT_FOUND', 'No such load on the board');
+      throw refused('NOT_FOUND', said('refuse.companyApi.noSuchLoadOnThe'));
     }
-    if (f.contract) throw new GlosError('FORBIDDEN', 'An order under a contract is put on a truck by its fleet, in the Fleet app — a key takes loads off the open board');
-    if (f.commitMode === 'negotiate') throw new GlosError('NEGOTIATION_REQUIRED', 'This load is posted for a price to be agreed — that is a person’s, in the app');
+    if (f.contract) throw refused('FORBIDDEN', said('refuse.companyApi.anOrderUnderAContract'));
+    if (f.commitMode === 'negotiate') throw refused('NEGOTIATION_REQUIRED', said('refuse.companyApi.thisLoadIsPostedFor'));
     const { result, replayed } = await this.idempotency.run(`api:fleet/take:${caller.keyId}`, idempotencyKey, { freightId, ...dto }, () => {
       if (caller.mode === 'test') {
         const row = this.dispatch.board({ driverDid: driver.did, from: driver.location ?? fleet.location }).find((r) => r.freightId === freightId);
-        if (!row) throw new GlosError('NOT_FOUND', 'No such load on the board');
+        if (!row) throw refused('NOT_FOUND', said('refuse.companyApi.noSuchLoadOnThe'));
         return { test: true, taken: false, freightId, code: row.code, canTake: row.canTake, blockers: row.blockers, ...(row.price ? { price: row.price } : {}) };
       }
       const taken = this.dispatch.assign(freightId, driver.did, { managerDid: fleet.did, name: caller.name });
@@ -469,21 +476,21 @@ export class CompanyApiController {
   /* --------------------------------------------------------------- whose key -- */
 
   private business(caller: CompanyCaller) {
-    if (caller.kind !== 'business') throw new GlosError('FORBIDDEN', 'This is a business’s door; your key is a fleet’s');
+    if (caller.kind !== 'business') throw refused('FORBIDDEN', said('refuse.companyApi.thisIsABusinessS'));
     const entity = this.entities.find(caller.id);
-    if (!entity?.business) throw new GlosError('UNAUTHORIZED', 'The business this key was made for is no longer here');
+    if (!entity?.business) throw refused('UNAUTHORIZED', said('refuse.companyApi.theBusinessThisKeyWas'));
     return entity;
   }
 
   private fleetOf(caller: CompanyCaller) {
-    if (caller.kind !== 'fleet') throw new GlosError('FORBIDDEN', 'This is a fleet’s door; your key is a business’s');
+    if (caller.kind !== 'fleet') throw refused('FORBIDDEN', said('refuse.companyApi.thisIsAFleetS'));
     let fleet;
     try {
       fleet = this.managers.get(caller.id);
     } catch {
-      throw new GlosError('UNAUTHORIZED', 'The fleet this key was made for is no longer here');
+      throw refused('UNAUTHORIZED', said('refuse.companyApi.theFleetThisKeyWas'));
     }
-    if (fleet.status !== 'ACTIVE') throw new GlosError('FORBIDDEN', `This fleet is ${fleet.status} — its key acts again once it is active`);
+    if (fleet.status !== 'ACTIVE') throw refused('FORBIDDEN', said('refuse.companyApi.thisFleetIsItsKey', { status: codeSaid('fleetManager', fleet.status) }));
     return fleet;
   }
 

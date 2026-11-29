@@ -3,7 +3,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import { RestingAccounts } from '../../foundation/auth/resting-accounts';
 import { RiskRegisterService } from './risk-register.service';
 import { refused } from './notice-words/refuse';
-import { listOf, said } from './notice-words/say';
+import { listOf, number as numberShown, said } from './notice-words/say';
 import { randomBytes, randomInt, timingSafeEqual } from 'crypto';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
@@ -37,6 +37,7 @@ export function withTrailer(v: Vehicle, t: HitchedTrailer | undefined): Vehicle 
 import { GeoPoint } from './pudo.types';
 import { haversineKm } from './geo';
 import { handedAt } from './observed-at';
+import { codeSaid } from './notice-words/codes';
 
 /** What a caller declares: the two ends, each named and pinned. */
 export interface LegInput {
@@ -203,11 +204,11 @@ export class FleetService {
     // at six in the morning; "cannot be coupled" is not.
     if (!this.drivers.canOperate(driverDid)) {
       const why = this.drivers.offRoadReasonsSaid?.(driverDid) ?? this.drivers.offRoadReasons(driverDid);
-      throw refused('CANNOT_COUPLE', why.length ? said('refuse.fleet.driverCannotStart', { why: listOf(why, '; ') }) : said('refuse.fleet.driverStatusNotCoupled', { status: driver.status }));
+      throw refused('CANNOT_COUPLE', why.length ? said('refuse.fleet.driverCannotStart', { why: listOf(why, '; ') }) : said('refuse.fleet.driverStatusNotCoupled', { status: codeSaid('driver', driver.status) }));
     }
     if (!this.vehicles.isUsable(vehicleId)) {
       const why = this.vehicles.offRoadReasonsSaid?.(vehicleId) ?? this.vehicles.offRoadReasons(vehicleId);
-      throw refused('CANNOT_COUPLE', why.length ? said('refuse.fleet.vehicleOffRoad', { plate: vehicle.plate, why: listOf(why, '; ') }) : said('refuse.fleet.vehicleStatusNotCoupled', { status: vehicle.status }));
+      throw refused('CANNOT_COUPLE', why.length ? said('refuse.fleet.vehicleOffRoad', { plate: vehicle.plate, why: listOf(why, '; ') }) : said('refuse.fleet.vehicleStatusNotCoupled', { status: codeSaid('vehicle', vehicle.status) }));
     }
     if (!this.drivers.clearedFor(driverDid, vehicle.vehicleClass)) throw refused('CANNOT_COUPLE', said('refuse.fleet.driverNotCleared', { kind: vehicleClassSaid(vehicle.vehicleClass) }));
     /*
@@ -232,7 +233,7 @@ export class FleetService {
     if (rest != null && rest < MIN_REST_HOURS) {
       // Somebody turned away for rest has said, by trying, that they are waiting to start: they are told when they can.
       this.askRestNotice(driverDid);
-      throw refused('HOURS_EXCEEDED', said('refuse.fleet.restFirst', { rested: rest.toFixed(1), needed: MIN_REST_HOURS }));
+      throw refused('HOURS_EXCEEDED', said('refuse.fleet.restFirst', { rested: numberShown(rest.toFixed(1), rest, 1), needed: MIN_REST_HOURS }));
     }
     // On shift again: whatever they were waiting to hear, they no longer are.
     this.restAsks.delete(driverDid);

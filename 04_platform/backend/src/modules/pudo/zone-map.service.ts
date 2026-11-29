@@ -231,7 +231,7 @@ export class ZoneMapService {
     try {
       parsed = parseAreaFile(text, input.nameField?.trim() || undefined);
     } catch (e) {
-      if (e instanceof AreaFileProblem) throw new GlosError('INVALID_INPUT', e.message, { field: e.field ?? 'geojson' });
+      if (e instanceof AreaFileProblem) throw refused('INVALID_INPUT', e.said, { field: e.field ?? 'geojson' });
       throw e;
     }
     const setId = `${new Date(now).toISOString().slice(0, 10)}-${randomBytes(3).toString('hex')}`;

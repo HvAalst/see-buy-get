@@ -111,7 +111,7 @@ export function slotOf(input: { from?: string; to?: string; reference?: string }
   if (!(from < to)) throw refused('VALIDATION_FAILED', said('refuse.airTerminal.theSlotMustEndAfter'), { field: 'slot' });
   if (to - from > SLOT_MAX_H * 3_600_000) throw refused('VALIDATION_FAILED', said('refuse.airTerminal.aSlotIsAWindow', { SLOT_MAX_H }), { field: 'slot' });
   if (to <= now) throw refused('VALIDATION_FAILED', said('refuse.airTerminal.thatSlotIsOverAlready'), { field: 'slot' });
-  if (notAfter && to > Date.parse(notAfter.at)) throw refused('VALIDATION_FAILED', said('refuse.airTerminal.theSlotEndsAfterIn', { what: notAfter.what }), { field: 'slot' });
+  if (notAfter && to > Date.parse(notAfter.at)) throw refused('VALIDATION_FAILED', said('refuse.airTerminal.theSlotEndsAfterIn', { what: notAfter.what === 'the latest acceptance time' ? said('refuse.airTerminal.latestAcceptanceTime') : notAfter.what }), { field: 'slot' });
   const reference = input.reference?.trim();
   return { from: new Date(from).toISOString(), to: new Date(to).toISOString(), ...(reference ? { reference: reference.slice(0, 40) } : {}) };
 }

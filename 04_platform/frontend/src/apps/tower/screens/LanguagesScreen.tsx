@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { LOCALE_ENDONYMS, formatDate, localesWithWords, useT, type Locale } from '../../../shared/i18n';
 import { ErrorNote } from '../../../shared/ui';
 import type { SbgError } from '../../../lib/sbg';
-import { languageRows, placeholderList, reviewProblem, rowCounts, visibleRows, type LanguageFilter, type LanguageRow, type WordReviewRow } from '../languages';
+import { languageRows, placeholderList, reviewProblem, rowCounts, unreadOnPage, visibleRows, type LanguageFilter, type LanguageRow, type WordReviewRow } from '../languages';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { CountrySelect, useCountryAtlas } from './CountrySelect';
 import { ConsolePick } from '../ConsolePick';
@@ -92,6 +92,23 @@ export function LanguagesScreen({ state, actions }: { state: TowerState; actions
 
   const saved = (row: WordReviewRow) => setReviews((list) => [...(list ?? []).filter((r) => r.key !== row.key), row]);
 
+  // 2026-11-29 — a page read, kept as written in one go (the owner: "fix the remaining weaknesses as recommended"): only the shown
+  // phrases nobody in the country has reviewed and that have a version 1; the country's own words are never touched.
+  const unreadShown = unreadOnPage(visible, shown);
+  const [keeping, setKeeping] = useState(false);
+  const [keepProblem, setKeepProblem] = useState<string | null>(null);
+  const keepShown = async () => {
+    if (!client || !unreadShown.length) return;
+    setKeeping(true);
+    const r = await client.api.keepWords(locale, country, unreadShown);
+    setKeeping(false);
+    if (r.error) return setKeepProblem((r.error as SbgError).detail || (r.error as SbgError).title || null);
+    setKeepProblem(null);
+    const items = ((r.data as { items?: WordReviewRow[] } | null)?.items ?? []) as WordReviewRow[];
+    const keys = new Set(items.map((i) => i.key));
+    setReviews((list) => [...(list ?? []).filter((x) => !keys.has(x.key)), ...items]);
+  };
+
   return (
     <div class="cons__page">
       <header class="cons__head">
@@ -127,6 +144,15 @@ export function LanguagesScreen({ state, actions }: { state: TowerState; actions
             </div>
             <input class="cinput" style="width:100%" type="search" value={query} onInput={(e) => (setQuery((e.target as HTMLInputElement).value), setShown(PAGE))} placeholder={t('tower.langs.searchPh')} aria-label={t('tower.langs.search')} />
             {visible.length === 0 ? <p class="cons__empty">{t('tower.langs.none')}</p> : null}
+            {unreadShown.length ? (
+              <div style="margin-top:8px">
+                <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={keeping} onClick={() => void keepShown()}>
+                  {t('tower.langs.keepShown', { n: unreadShown.length })}
+                </button>
+                <p class="chint">{t('tower.langs.keepShownHint')}</p>
+                {keepProblem ? <p class="cerr">{keepProblem}</p> : null}
+              </div>
+            ) : null}
             <table class="ctbl ctbl--stack" style="margin-top:12px">
               <tbody>
                 {visible.slice(0, shown).map((row) => (

@@ -100,21 +100,21 @@ export class BorderRuleService {
     if (from.code === to.code) throw refused('INVALID_INPUT', said('refuse.borderRules.aBorderRuleIsBetween'));
     const cabotage = (input.cabotage ?? 'forbidden') as CabotageRule;
     if (!CABOTAGE_RULES.includes(cabotage)) throw refused('VALIDATION_FAILED', said('refuse.borderRules.loadsInsideAreAllowedNot'));
-    if (cabotage === 'eu' && !unionBetween(from.code, to.code)) throw refused('VALIDATION_FAILED', said('refuse.borderRules.theEuCountIsFor', { name: from.name, name2: to.name }), { field: 'cabotage' });
+    if (cabotage === 'eu' && !unionBetween(from.code, to.code)) throw refused('VALIDATION_FAILED', said('refuse.borderRules.theEuCountIsFor', { name: countryShown(from.name, from.code), name2: countryShown(to.name, to.code) }), { field: 'cabotage' });
     const crossings = (input.crossings ?? []).map((c, i) => {
       const name = c.name?.trim();
       if (!name) throw refused('VALIDATION_FAILED', said('refuse.borderRules.crossingNeedsItsName', { n: i + 1 }));
       return { name, ...(c.hours?.trim() ? { hours: c.hours.trim() } : {}), ...(c.note?.trim() ? { note: c.note.trim() } : {}) };
     });
     const words = (list?: string[]) => [...new Set((list ?? []).map((s) => (s ?? '').trim()).filter(Boolean))];
-    const limit = (value: number | undefined, what: string) => {
+    const limit = (value: number | undefined, what: Said) => {
       if (value == null) return undefined;
       if (!Number.isFinite(value) || value <= 0) throw refused('VALIDATION_FAILED', said('refuse.borderRules.mustBeAboveZero', { what }));
       return value;
     };
-    const maxWeightKg = limit(input.maxWeightKg, 'The weight limit');
-    const maxLengthM = limit(input.maxLengthM, 'The length limit');
-    const maxHeightM = limit(input.maxHeightM, 'The height limit');
+    const maxWeightKg = limit(input.maxWeightKg, said('refuse.borderRules.what.weightLimit'));
+    const maxLengthM = limit(input.maxLengthM, said('refuse.borderRules.what.lengthLimit'));
+    const maxHeightM = limit(input.maxHeightM, said('refuse.borderRules.what.heightLimit'));
     const rule: BorderRule = {
       from: from.code,
       to: to.code,

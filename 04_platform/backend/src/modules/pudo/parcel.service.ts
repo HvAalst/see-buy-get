@@ -43,7 +43,7 @@ import { paginate, textMatch, toCsv, withinDates, type Page } from './query';
 import { PersonService } from './person.service';
 import { isFor, readerOf, waitsAt, type Addressed, type Reader } from './addressed-to';
 import { handedAt, whenSeen, type Step } from './observed-at';
-import { FINDING_WORDS, type UnitHold } from './tamper.types';
+import { FINDING_WORDS, whereSaid, type UnitHold } from './tamper.types';
 import { parcelLabelZpl } from './parcel-label';
 import { OurGlnBook } from './our-gln.book';
 import { ShipperCodesService, vendorCoder } from './shipper-codes.service';
@@ -644,7 +644,13 @@ import { CARRIER_PAYS_LINE } from './parcel-label';
 import { gs1_128SvgGroup, gs1_128Width, ssccHumanReadable, ssccSpaced } from '../../foundation/gs1/gs1';
 import { refused } from './notice-words/refuse';
 import { codeSaid } from './notice-words/codes';
-import { noticeLangOf, said, day as dayShown, at as momentShown, countryName as countryShown } from './notice-words/say';
+import { noticeLangOf, said, day as dayShown, at as momentShown, countryName as countryShown, number as numberShown, listOf as listOfShown, type Said, type SayValue } from './notice-words/say';
+import type { NoticeKey } from './notice-words/catalog';
+
+/** What a tamper finding is, said in the reader's language (the English as FINDING_WORDS has it). */
+function findingSaid(f: string): SayValue {
+  return f in FINDING_WORDS ? said(`dispatch.finding.${f}` as NoticeKey) : f;
+}
 
 /**
  * 2026-11-06 — LATE, OR ON TIME, against the time it was promised (never moved): late once that time has passed, or where
@@ -1601,7 +1607,7 @@ export class ParcelService implements OnApplicationBootstrap {
    * country's test list, so no member of the public is drawn in; and the parcel is marked a test, counted in no report.
    * `refuse` false: it already happened (a take-in kept with no signal) — marked, not refused.
    */
-  private testMarkOf(countries: Array<string | undefined>, people: Array<{ phone?: string; phoneHash?: string; who: string }>, refuse = true): { test?: true } {
+  private testMarkOf(countries: Array<string | undefined>, people: Array<{ phone?: string; phoneHash?: string; who: Said }>, refuse = true): { test?: true } {
     const testing = [...new Set(countries.filter((c): c is string => Boolean(c)))].filter((c) => this.presence.testing(c));
     if (refuse) {
       for (const c of testing) {
@@ -1629,7 +1635,7 @@ export class ParcelService implements OnApplicationBootstrap {
     if (input.walkInQuote?.byRoad) return undefined;
     const name = (c: string) => catalogueEntry(c)?.name ?? c;
     if (!input.abroadRoute || !input.abroadQuote) {
-      throw refused('CUSTOMS_INCOMPLETE', said('refuse.parcel.shopNameIsInAnotherCountryAnd', { shopName: dest.shopName, fromName: name(from), toName: name(to) }), { fromCountry: from, toCountry: to });
+      throw refused('CUSTOMS_INCOMPLETE', said('refuse.parcel.shopNameIsInAnotherCountryAnd', { shopName: dest.shopName, fromName: countryShown(name(from), from), toName: countryShown(name(to), to) }), { fromCountry: from, toCountry: to });
     }
     const d = input.abroad;
     if (!d) throw refused('CUSTOMS_INCOMPLETE', said('refuse.parcel.shopNameIsInAnotherCountrySo', { shopName: dest.shopName }), { missing: ['declaration'] });
@@ -1783,7 +1789,7 @@ export class ParcelService implements OnApplicationBootstrap {
     // 2026-11-13 — test mode: the sender and the receiver on the test list, refused before anything is written.
     const testMark = this.testMarkOf(
       [this.agents.countryOf(agent), input.destPudoDid ? this.agents.countryOf(this.agents.get(input.destPudoDid)) : undefined, ...(input.walkInQuote?.nodes ?? []).map((n) => n.country)],
-      [{ phone: input.senderMobile, who: 'sending from this number' }, { phone: input.receiverMobile, who: 'sending to this number' }],
+      [{ phone: input.senderMobile, who: said('refuse.presence.what.sendingFromThisNumber') }, { phone: input.receiverMobile, who: said('refuse.presence.what.sendingToThisNumber') }],
       !taken.receivedAt,
     );
     const anchorTxId = this.ledger.anchor({ p: input.parcelId, a: input.agentDid, s: size, dest: input.destZone, photo: input.dropoffPhotoRef, at: now, ...received }).txId;
@@ -2328,7 +2334,7 @@ export class ParcelService implements OnApplicationBootstrap {
     if (due) {
       const float = this.gate.canTransact(agentDid);
       if (!float.moneyOk || float.balance - due.amount < -float.credit.limit - 1e-9) {
-        throw refused('WALLET_INSUFFICIENT', said('refuse.parcel.topUpFirstAmountCurrencyIs', { amount: due.amount.toFixed(2), currency: due.currency }));
+        throw refused('WALLET_INSUFFICIENT', said('refuse.parcel.topUpFirstAmountCurrencyIs', { amount: numberShown(due.amount.toFixed(2), due.amount, 2), currency: due.currency }));
       }
     }
 
@@ -2525,7 +2531,7 @@ export class ParcelService implements OnApplicationBootstrap {
     // 2026-11-13 — test mode: the buyer on the test list, refused before anything is written; a box going back only marked.
     const testMark = this.testMarkOf(
       [this.agents.countryOf(dest), input.originAgentDid ? this.agents.countryOf(this.agents.get(input.originAgentDid)) : undefined, this.vendors.dockCountryOf(vendor), ...(input.quote.nodes ?? []).map((n) => n.country)],
-      [{ phone: input.buyerMobile, who: 'sending to this number' }],
+      [{ phone: input.buyerMobile, who: said('refuse.presence.what.sendingToThisNumber') }],
       !input.returnOf,
     );
     // Round 29 — refused before anything is written where the store's prefix has no code left for it.
@@ -2750,7 +2756,7 @@ export class ParcelService implements OnApplicationBootstrap {
     // 2026-11-13 — test mode: the sender and the receiver on the test list, refused before anything is written.
     const testMark = this.testMarkOf(
       [this.agents.countryOf(origin), this.agents.countryOf(dest), ...(input.quote.nodes ?? []).map((n) => n.country)],
-      [{ phoneHash: input.senderPhoneHash, who: 'sending' }, { phone: input.receiverMobile, who: 'sending to this number' }],
+      [{ phoneHash: input.senderPhoneHash, who: said('refuse.presence.what.sending') }, { phone: input.receiverMobile, who: said('refuse.presence.what.sendingToThisNumber') }],
     );
     // A person sending from a counter declares nothing — the flow asks for a size and a photo, not a
     // contents list and a value — so a crossing cannot be papered. Refusing is the honest answer: the
@@ -2941,7 +2947,7 @@ export class ParcelService implements OnApplicationBootstrap {
     // paid for, it is refused and the sender books again (P5-c, the owner: "the sender books again, not on the credit line"); weighed lighter or the same, the price paid stands.
     const online = parcel.paidOnline;
     if (online && weighed && weighed.quote.locked.gross > online.amount + 1e-9) {
-      throw refused('INVALID_STATE', said('refuse.parcel.weighedAtKgKgItCosts', { kg: weighed.kg, amount: online.amount.toFixed(2), currency: online.currency, weightKg: parcel.weightKg }));
+      throw refused('INVALID_STATE', said('refuse.parcel.weighedAtKgKgItCosts', { kg: weighed.kg, amount: numberShown(online.amount.toFixed(2), online.amount, 2), currency: online.currency, weightKg: parcel.weightKg }));
     }
     const due = online ? 0 : weighed ? weighed.quote.locked.gross : (parcel.shipmentCost ?? 0);
     if (!online) {
@@ -3197,11 +3203,13 @@ export class ParcelService implements OnApplicationBootstrap {
     if (inCustoms(parcel)) {
       const b = parcel.border!;
       const c = b.clearance;
-      const why = c?.outcome === 'held' ? `held by customs until ${c.amount?.toFixed(2)} ${c.currency} is paid (customs reference ${c.reference})` : 'customs has not decided on it yet';
+      const why = c?.outcome === 'held'
+        ? said('refuse.parcel.customsWhy.held', { amount: c.amount === undefined ? undefined : numberShown(c.amount.toFixed(2), c.amount, 2), currency: c.currency, reference: c.reference })
+        : said('refuse.parcel.customsWhy.undecided');
       throw refused('UNIT_HELD', said('refuse.parcel.parcelParcelIdIsUnderCustomsControl', { parcelId: parcel.parcelId, arrivalName: b.arrival.name, why }), { parcelId: parcel.parcelId, customs: true });
     }
     if (!parcel.held) return;
-    throw refused('UNIT_HELD', said('refuse.parcel.parcelParcelIdIsHeldFindingWhere', { parcelId: parcel.parcelId, finding: FINDING_WORDS[parcel.held.finding], where: parcel.held.where, since: dayShown(parcel.held.since.slice(0, 10), parcel.held.since.slice(0, 10)) }), { exceptionId: parcel.held.exceptionId, parcelId: parcel.parcelId });
+    throw refused('UNIT_HELD', said('refuse.parcel.parcelParcelIdIsHeldFindingWhere', { parcelId: parcel.parcelId, finding: findingSaid(parcel.held.finding), where: whereSaid(parcel.held.where), since: dayShown(parcel.held.since.slice(0, 10), parcel.held.since.slice(0, 10)) }), { exceptionId: parcel.held.exceptionId, parcelId: parcel.parcelId });
   }
 
   /**
@@ -3296,7 +3304,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const b = p.border;
     if (!b || !clearsHere(b, hub)) throw refused('WRONG_PUDO', said('refuse.parcel.parcelIdDoesNotClearCustomsAt', { parcelId: p.parcelId, hubName: hub.name }));
     if (!b.arrived) throw refused('INVALID_STATE', said('refuse.parcel.parcelIdHasNotBeenReceivedAt', { parcelId: p.parcelId, arrivalName: b.arrival.name, carrierName: b.carrier.name }));
-    if (b.clearance) throw refused('INVALID_STATE', said('refuse.parcel.customsDecisionOnParcelIdWasRecorded', { parcelId: p.parcelId, outcome: b.clearance.outcome === 'held' ? 'held' : 'released', when: momentShown(b.clearance.at.slice(0, 16).replace('T', ' '), b.clearance.at) }));
+    if (b.clearance) throw refused('INVALID_STATE', said('refuse.parcel.customsDecisionOnParcelIdWasRecorded', { parcelId: p.parcelId, outcome: said(b.clearance.outcome === 'held' ? 'refuse.parcel.customsOutcome.held' : 'refuse.parcel.customsOutcome.released'), when: momentShown(b.clearance.at.slice(0, 16).replace('T', ' '), b.clearance.at) }));
     const at = new Date(now).toISOString();
     const reference = input.reference?.trim() || undefined;
     let note: string;
@@ -3478,7 +3486,7 @@ export class ParcelService implements OnApplicationBootstrap {
   /** A lost parcel scanned at a counter has turned up: said plainly, and kept where it is until staff mark it found. */
   private refuseIfLost(parcel: Parcel): void {
     if (parcel.status !== 'Lost') return;
-    throw refused('PARCEL_LOST', said('refuse.parcel.thisParcelWasDeclaredLostOn', { day: parcel.lost?.declaredAt.slice(0, 10) ?? 'an earlier day' }), { declaredAt: parcel.lost?.declaredAt });
+    throw refused('PARCEL_LOST', said('refuse.parcel.thisParcelWasDeclaredLostOn', { day: parcel.lost ? dayShown(parcel.lost.declaredAt.slice(0, 10), parcel.lost.declaredAt.slice(0, 10)) : said('refuse.parcel.anEarlierDay') }), { declaredAt: parcel.lost?.declaredAt });
   }
 
   closeAsReturned(parcelId: string, returnParcelId: string): Parcel {
@@ -3916,7 +3924,7 @@ export class ParcelService implements OnApplicationBootstrap {
     // THE COVER IS THE CAP: the limit this company states, raised by whatever the shipper declared and paid for.
     const cap = parcel.coverLimit ?? 0;
     if (award > cap) {
-      throw refused('INVALID_INPUT', said(parcel.declaredValue ? 'refuse.parcel.coveredToDeclared' : 'refuse.parcel.coveredToFreeLimit', { cap: cap.toFixed(2) }));
+      throw refused('INVALID_INPUT', said(parcel.declaredValue ? 'refuse.parcel.coveredToDeclared' : 'refuse.parcel.coveredToFreeLimit', { cap: numberShown(cap.toFixed(2), cap, 2) }));
     }
 
     let funding: { fromProvision: number; fromExpense: number } | undefined;
@@ -4321,7 +4329,7 @@ export class ParcelService implements OnApplicationBootstrap {
       back.status = 'Voided';
       this.scan(back, 'Voided', 'network', 'not paid: bringing it back could not be paid for');
       this.persist(back);
-      throw refused('WALLET_INSUFFICIENT', said('refuse.parcel.topUpFirstBringingItBack', { amount: (back.shipmentCost ?? 0).toFixed(2), currency: parcelCurrency(back) }));
+      throw refused('WALLET_INSUFFICIENT', said('refuse.parcel.topUpFirstBringingItBack', { amount: numberShown((back.shipmentCost ?? 0).toFixed(2), back.shipmentCost ?? 0, 2), currency: parcelCurrency(back) }));
     }
     // At the hub from its first moment: the goods never went back to the store, so they were never in its hands.
     back.status = 'At_MDP';
@@ -4741,8 +4749,9 @@ export class ParcelService implements OnApplicationBootstrap {
     const shelfFull = full === 'shelf';
     const near = this.shopsWithRoom(shop, now);
     void this.events.publish(GlosEvent.Pudo.BookingTurnedAway, { agentDid, reason: shelfFull ? 'shelf' : 'cap' }, { source: 'pudo' }).catch(() => undefined);
-    const others = near.length ? ` Shops near it with room: ${near.map((n) => `${n.shopName} (${n.km} km)`).join(', ')}.` : ' No shop near it has room either right now — try again later.';
-    throw refused('SHOP_FULL', said('refuse.parcel.shopNameHasNoPlaceLeftFor', { shopName: shop.shopName, others }), { agentDid, alternatives: near });
+    throw refused('SHOP_FULL', near.length
+      ? said('refuse.parcel.shopFullNear', { shopName: shop.shopName, shops: listOfShown(near.map((n) => said('refuse.parcel.shopFullNearOne', { shopName: n.shopName, km: numberShown(String(n.km), n.km) }))) })
+      : said('refuse.parcel.shopFullNone', { shopName: shop.shopName }), { agentDid, alternatives: near });
   }
 
   /** Why a shop could not hold a place for a new booking now — its shelf, or a new shop's parcel limit — or nothing. Asks only. */

@@ -500,7 +500,7 @@ export class CallOffService implements OnModuleInit {
     try {
       quote = this.routing.quoteShipmentFrom(this.routing.hubEnd(hub.mdpId), shop.did, p.size, seller, measured, { kg: p.weightKg, fragile: p.fragile, dims: p.dimensionsCm, replan: true });
     } catch (e) {
-      if (e instanceof GlosError) return noWay(said('refuse.callOff.cannotBeBroughtBack', { hub: hub.name, why: e.message }));
+      if (e instanceof GlosError) return noWay(said('refuse.callOff.cannotBeBroughtBack', { hub: hub.name, why: e.said ?? e.message }));
       throw e;
     }
     if (quote.crossesBorder) return noWay(said('refuse.callOff.crossesBorder', { carriesOn }));

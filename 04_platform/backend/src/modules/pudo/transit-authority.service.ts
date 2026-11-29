@@ -3,7 +3,7 @@ import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'node:crypto';
 import { borderRefusalOf, type BorderRefusal } from './border-rules.types';
-import { said } from './notice-words/say';
+import { day as dayShown, said } from './notice-words/say';
 import { refused } from './notice-words/refuse';
 
 /**
@@ -135,7 +135,7 @@ export class TransitAuthorityService {
     if (!expiresAt || !/^\d{4}-\d{2}-\d{2}$/.test(expiresAt) || Number.isNaN(Date.parse(expiresAt))) {
       throw refused('VALIDATION_FAILED', said('refuse.transitAuthority.sayWhenItRunsOut'));
     }
-    if (dayEnd(expiresAt) <= now) throw refused('VALIDATION_FAILED', said('refuse.transitAuthority.thatAuthorityRanOutOn', { expiresAt }));
+    if (dayEnd(expiresAt) <= now) throw refused('VALIDATION_FAILED', said('refuse.transitAuthority.thatAuthorityRanOutOn', { expiresAt: dayShown(expiresAt, expiresAt) }));
     if (!by?.trim()) throw refused('FIELD_REQUIRED', said('refuse.transitAuthority.sayWhoIsRecordingThis'));
 
     // A renewal SUPERSEDES rather than stacking: two live authorities for one country in one carrier's

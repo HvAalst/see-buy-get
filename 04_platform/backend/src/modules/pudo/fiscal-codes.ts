@@ -1,6 +1,6 @@
 import { unionBetween } from '../../foundation/countries/customs-union';
 import { GlosError } from '../../foundation/http/glos-error';
-import { day as dayShown, listOf, number, orList, said, sayEnglish, type Said } from './notice-words/say';
+import { countryName, day as dayShown, listOf, number, orList, said, sayEnglish, type Said, type SayValue } from './notice-words/say';
 import { refused } from './notice-words/refuse';
 
 /**
@@ -102,9 +102,19 @@ function daysFor(country: FiscalCountry, load: { pickupCountry?: string; destCou
   return acquisition && rule.acquisitionDays ? rule.acquisitionDays : rule.days;
 }
 
+/** A country's name, said in the reader's language. */
+function countryOf(c: FiscalCountry): SayValue {
+  return countryName(FISCAL_RULES[c].country, c);
+}
+
+/** The system a country's code is kept in: a name as it is, or words said in the reader's language. */
+function systemOf(c: FiscalCountry): SayValue {
+  return c === 'BG' ? said('refuse.fiscalCodes.system.bg') : FISCAL_RULES[c].system;
+}
+
 function asked(countries: FiscalCountry[]): Said {
-  const words = countries.map((c) => said('refuse.fiscalCodes.askedCode', { country: FISCAL_RULES[c].country, kind: FISCAL_RULES[c].kind, system: FISCAL_RULES[c].system }));
-  return said('refuse.fiscalCodes.aLoadTakenOverOrDelivered', { countries: orList(countries.map((c) => FISCAL_RULES[c].country)), codes: listOf(words, ' and ') });
+  const words = countries.map((c) => said('refuse.fiscalCodes.askedCode', { country: countryOf(c), kind: FISCAL_RULES[c].kind, system: systemOf(c) }));
+  return said('refuse.fiscalCodes.aLoadTakenOverOrDelivered', { countries: orList(countries.map((c) => countryOf(c))), codes: listOf(words, ' and ') });
 }
 
 /**
@@ -139,9 +149,9 @@ function oneCode(country: FiscalCountry, v: FiscalCodeInput, load: FiscalLoad, s
   const code = (v.code ?? '').replace(/[\s.-]/g, '').toUpperCase();
   const exempt = v.exempt?.trim();
   const base = { country, kind: rule.kind, saidAt: new Date(stated.now).toISOString(), ...(stated.by ? { saidBy: stated.by.slice(0, 80) } : {}) };
-  if (code && exempt) throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.giveTheCodeOrSay', { country: rule.country, kind: rule.kind }), { field });
+  if (code && exempt) throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.giveTheCodeOrSay', { country: countryOf(country), kind: rule.kind }), { field });
   if (exempt) {
-    if (!(rule.exemptions as readonly string[]).includes(exempt)) throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.whyNoCodeIsNeededIs', { country: rule.country, kind: rule.kind, exemptions: listOf(rule.exemptions) }), { field });
+    if (!(rule.exemptions as readonly string[]).includes(exempt)) throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.whyNoCodeIsNeededIs', { country: countryOf(country), kind: rule.kind, exemptions: listOf(rule.exemptions) }), { field });
     if (exempt === 'thresholds' && load.weightKg > RO_THRESHOLD_KG) {
       throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.thisLoadWeighsKgOver', { weightKg: load.weightKg, RO_THRESHOLD_KG }), { field });
     }
@@ -150,7 +160,7 @@ function oneCode(country: FiscalCountry, v: FiscalCodeInput, load: FiscalLoad, s
     }
     return { ...base, exempt: exempt as FiscalExemption };
   }
-  if (!/^[\p{L}\p{N}]{6,40}$/u.test(code)) throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.aCodeIs6To', { country: rule.country, kind: rule.kind }), { field });
+  if (!/^[\p{L}\p{N}]{6,40}$/u.test(code)) throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.aCodeIs6To', { country: countryOf(country), kind: rule.kind }), { field });
   const from = v.from?.trim() ?? '';
   // A day that is in the calendar: 31 November is not read as 1 December.
   const real = DATE.test(from) && !Number.isNaN(Date.parse(`${from}T00:00:00Z`)) && new Date(`${from}T00:00:00Z`).toISOString().slice(0, 10) === from;
@@ -158,7 +168,7 @@ function oneCode(country: FiscalCountry, v: FiscalCodeInput, load: FiscalLoad, s
     throw refused('FIELD_REQUIRED', said(country === 'RO' ? 'refuse.fiscalCodes.giveTheDayTheTransportWas' : 'refuse.fiscalCodes.giveTheDayTheUtnWas'), { field });
   }
   const validThrough = lastDayOf(from, daysFor(country, load));
-  if (dayIn(rule.timeZone, stated.now) > validThrough) throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.thisCodeRanOutOn', { kind: rule.kind, validThrough }), { field });
+  if (dayIn(rule.timeZone, stated.now) > validThrough) throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.thisCodeRanOutOn', { kind: rule.kind, validThrough: dayShown(validThrough, validThrough) }), { field });
   return { ...base, code, from, validThrough };
 }
 
@@ -173,7 +183,7 @@ export function fiscalPickupRefusalSaid(codes: readonly FiscalCode[] | undefined
   for (const c of codes ?? []) {
     if (!c.validThrough) continue;
     const rule = FISCAL_RULES[c.country];
-    if (dayIn(rule.timeZone, now) > c.validThrough) return said('refuse.load.fiscalCodeRanOut', { kind: rule.kind, code: c.code, country: rule.country, system: rule.system, validThrough: dayShown(c.validThrough, c.validThrough) });
+    if (dayIn(rule.timeZone, now) > c.validThrough) return said('refuse.load.fiscalCodeRanOut', { kind: rule.kind, code: c.code, country: countryOf(c.country), system: systemOf(c.country), validThrough: dayShown(c.validThrough, c.validThrough) });
   }
   return undefined;
 }

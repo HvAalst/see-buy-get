@@ -76,6 +76,9 @@ export function createOperatorApi(sbg: SbgClient) {
     noticeWords: (locale: string) => sbg.request((c) => c.GET('/v1/sbg/words/{locale}/notices', { params: { path: { locale } } })),
     reviewWord: (locale: string, country: string, key: string, body: { text?: string; keep?: boolean }) =>
       sbg.request((c) => c.PUT('/v1/sbg/words/{locale}/{country}/{key}', { params: { path: { locale, country, key } }, body })),
+    /** 2026-11-29 — a page read: every phrase named that the country has not reviewed, kept as written in one go. */
+    keepWords: (locale: string, country: string, keys: string[]) =>
+      sbg.request((c) => c.POST('/v1/sbg/words/{locale}/{country}/kept', { params: { path: { locale, country } }, body: { keys } })),
     proposeDocument: (kind: string, body: { title: string; body: string; changeNote: string; askAgain: boolean; country?: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/documents/{kind}/versions', { params: { path: { kind } }, body })),
     /** 2026-10-25 — a first text for a country's terms, naming its company of ours from the company's record ({} where none). */

@@ -39,14 +39,31 @@ import { confirmedInTime, confirmOpen, hubIsDown, HUB_DOWN_CONFIRM_WINDOW_H, HUB
 import { ROUTER, type Router } from './router';
 import { INVITE_CODE } from './hub-list.types';
 import { ROAD_CIRCUITY_FACTOR } from './pudo.config';
-import { FINDING_WORDS } from './tamper.types';
+import { FINDING_WORDS, whereSaid } from './tamper.types';
 import { roadLeftToPay } from './pricing';
 import { clockAt, clocksOfCountry } from './fleet-clock';
 import { NotificationService } from './notification.service';
 import { HubDrop, HubFloorBook, spaceProblem, THROUGH_DAYS, THROUGH_DAYS_FULL, withDay, type HubDay } from './hub-space';
 import { BAG_CAPACITY_UNITS, SIZE_UNITS } from './pudo.config';
-import { at as momentAt, countryName, money, noticeOf, said, type Said } from './notice-words/say';
+import { at as momentAt, clock, countryName, money, noticeOf, said, type Said, type SayValue } from './notice-words/say';
+import type { NoticeKey } from './notice-words/catalog';
 import { refused } from './notice-words/refuse';
+import { codeSaid } from './notice-words/codes';
+
+/** A vehicle class said in the reader's language (its English the class itself); a class not known stays as it is. */
+function vehicleClassSaid(c: string): SayValue {
+  return ['bike', 'motorcycle', 'tuktuk', 'car', 'van', 'bus', 'truck'].includes(c) ? said(`vehicle.class.${c}` as NoticeKey) : c;
+}
+
+/** What a vehicle must have for a bag's cargo, said in the reader's language (its English the capability's own name). */
+function capabilitySaid(c: string): SayValue {
+  return ['hazmat', 'coldChain', 'carriesBulk', 'allowsFragile'].includes(c) ? said(`refuse.mdp.capability.${c}` as NoticeKey) : c;
+}
+
+/** What a tamper finding is, said in the reader's language (the English as FINDING_WORDS has it). */
+function findingSaid(f: string): SayValue {
+  return f in FINDING_WORDS ? said(`dispatch.finding.${f}` as NoticeKey) : f;
+}
 
 /** The words for why a hub is down, as phrases (the same English as HUB_DOWN_WORDS). */
 function downWhySaid(reason: HubDownReason): Said {
@@ -284,7 +301,7 @@ export class MdpService {
     // Signing up is taken where the network operates and where it is COMING (2026-10-25): the account and its papers ahead of the day it opens.
     if (!this.presence.can(country, 'signUp')) throw refused('FORBIDDEN', said('refuse.mdp.signUpsClosed', { country }));
     // 2026-11-13 — test mode: only a listed number signs a hub up.
-    this.presence.requireTester(country, input.contactPhone, 'signing a hub up');
+    this.presence.requireTester(country, input.contactPhone, said('refuse.presence.what.signingAHubUp'));
     const entity = this.entities.forJurisdiction(country);
     // Real DID (S2) — an MDP worker is a first-class actor and their token binds to this, not to a
     // synthetic mdp_<hex> id. A pseudonymous operational profile makes it OperationalStore-resolvable
@@ -1141,7 +1158,7 @@ export class MdpService {
     this.refuseCounterBag(agentDid);
     const bag = this.totes.requireByCode(code);
     if (bag.locationId !== agentDid) throw refused('WRONG_PUDO', said('refuse.mdp.bagNotOpenedHere', { code }));
-    if (bag.status !== 'filling') throw refused('INVALID_STATE', said('refuse.mdp.bagIsClosed', { code, status: bag.status }));
+    if (bag.status !== 'filling') throw refused('INVALID_STATE', said('refuse.mdp.bagIsClosed', { code, status: codeSaid('bag', bag.status) }));
 
     const parcel = this.parcels.get(parcelId);
     if (parcel.originAgentDid !== agentDid || parcel.status !== 'At_PUDO') {
@@ -1196,7 +1213,7 @@ export class MdpService {
     // and short-ship them for missing a bus they were never on.
     if (bag.sealedAt) throw refused('INVALID_STATE', said('refuse.mdp.bagAlreadyClosed', { code }));
     if (bag.status !== 'filling' && bag.status !== 'available') {
-      throw refused('INVALID_STATE', said('refuse.mdp.bagCannotClose', { code, status: bag.status }));
+      throw refused('INVALID_STATE', said('refuse.mdp.bagCannotClose', { code, status: codeSaid('bag', bag.status) }));
     }
 
     const inBag = new Set(bag.parcels);
@@ -1253,9 +1270,9 @@ export class MdpService {
     const placeId = hub ? hub.mdpId : place.shopDid;
     if (!placeId || bag.locationId !== placeId) throw refused('WRONG_PUDO', said('refuse.mdp.bagNotHere', { code }));
     if (bag.sealRequired) throw refused('INVALID_STATE', said('refuse.mdp.shopsOwnBag', { code }));
-    if (bag.status !== 'filling' && bag.status !== 'available' && bag.status !== 'claimed') throw refused('INVALID_STATE', said('refuse.mdp.bagNothingToClose', { code, status: bag.status }));
+    if (bag.status !== 'filling' && bag.status !== 'available' && bag.status !== 'claimed') throw refused('INVALID_STATE', said('refuse.mdp.bagNothingToClose', { code, status: codeSaid('bag', bag.status) }));
     const HELD = bag.held;
-    if (HELD) throw refused('UNIT_HELD', said('refuse.mdp.bagHeld', { code, finding: FINDING_WORDS[HELD.finding], where: HELD.where }), { exceptionId: HELD.exceptionId });
+    if (HELD) throw refused('UNIT_HELD', said('refuse.mdp.bagHeld', { code, finding: findingSaid(HELD.finding), where: whereSaid(HELD.where) }), { exceptionId: HELD.exceptionId });
     const placeName = hub ? hub.name : this.agents.get(placeId).shopName;
     const ownerDid = hub ? hub.did : placeId;
     // Round 39 — a bag leaves a hub rated high only on a coded seal: asked before anything is written.
@@ -1287,7 +1304,7 @@ export class MdpService {
     const bag = this.totes.requireByCode(code);
     if (bag.status !== 'in_transit' || bag.carriedBy !== driverDid) throw refused('NOT_FOUND', said('refuse.mdp.noBagCarried'));
     const HELD = bag.held;
-    if (HELD) throw refused('UNIT_HELD', said('refuse.mdp.bagHeld', { code, finding: FINDING_WORDS[HELD.finding], where: HELD.where }), { exceptionId: HELD.exceptionId });
+    if (HELD) throw refused('UNIT_HELD', said('refuse.mdp.bagHeld', { code, finding: findingSaid(HELD.finding), where: whereSaid(HELD.where) }), { exceptionId: HELD.exceptionId });
     // Read once it is on the vehicle: no place to measure from, only where the phone was.
     const keep = this.closures.checkTake(bag, { did: driverDid, name: name?.trim() || 'the driver', place: 'the driver' }, driverDid, reading, position ? { position } : undefined);
     keep(handedAt(observedAt, Date.now(), [bag.availableAt, bag.sealedAt]));
@@ -1333,7 +1350,7 @@ export class MdpService {
     for (const id of pending.parcels) this.parcels.refuseIfHeld(this.parcels.get(id));
     // Round 36 — a bag leaves closed (its coded seal on, or photographed closed), and never while it is held.
     const HELD = pending.held;
-    if (HELD) throw refused('UNIT_HELD', said('refuse.mdp.bagHeld', { code, finding: FINDING_WORDS[HELD.finding], where: HELD.where }), { exceptionId: HELD.exceptionId });
+    if (HELD) throw refused('UNIT_HELD', said('refuse.mdp.bagHeld', { code, finding: findingSaid(HELD.finding), where: whereSaid(HELD.where) }), { exceptionId: HELD.exceptionId });
     // 2026-11-02 — held for room at the hub it goes to: it stays where it is (the owner: "they wait at the shop or hub they
     // are at"), handed to no driver across a counter either, until it goes on by itself.
     const WAITS = pending.waitsForRoom;
@@ -1381,17 +1398,17 @@ export class MdpService {
       for (const id of pending.parcels) {
         const p = this.parcels.get(id);
         kg += p.weightKg;
-        if (p.weightKg > fleet.maxParcelKg) throw refused('CAPACITY_EXCEEDED', said('refuse.mdp.parcelOverLimit', { id, weight: p.weightKg, limit: fleet.maxParcelKg, vehicle: fleet.vehicle.vehicleClass }));
-        if (p.fragile && !fleet.allowsFragile) throw refused('FRAGILE_NOT_ALLOWED', said('refuse.mdp.noFragile', { vehicle: fleet.vehicle.vehicleClass, id }));
+        if (p.weightKg > fleet.maxParcelKg) throw refused('CAPACITY_EXCEEDED', said('refuse.mdp.parcelOverLimit', { id, weight: p.weightKg, limit: fleet.maxParcelKg, vehicle: vehicleClassSaid(fleet.vehicle.vehicleClass) }));
+        if (p.fragile && !fleet.allowsFragile) throw refused('FRAGILE_NOT_ALLOWED', said('refuse.mdp.noFragile', { vehicle: vehicleClassSaid(fleet.vehicle.vehicleClass), id }));
       }
       // Every capability the bag's cargo needs must be present on the vehicle, else the whole bag is refused.
       for (const cap of this.toteRequiredCapabilities(pending)) {
-        if (!fleet.vehicle[cap]) throw refused('VEHICLE_MISSING_CAPABILITY', said('refuse.mdp.vehicleLacks', { vehicle: fleet.vehicle.vehicleClass, capability: cap, code }));
+        if (!fleet.vehicle[cap]) throw refused('VEHICLE_MISSING_CAPABILITY', said('refuse.mdp.vehicleLacks', { vehicle: vehicleClassSaid(fleet.vehicle.vehicleClass), capability: capabilitySaid(cap), code }));
       }
       // 2026-11-03 — a bag of chilled parcels, beside a load aboard kept at a temperature the two cannot share one body at.
       const cold = this.coldOf?.(fleet.driverDid, pending.code);
       if (cold) throw refused('CARGO_INCOMPATIBLE', said('refuse.mdp.bagCold', { code, cold }));
-      if (kg > fleet.capacityKg) throw refused('CAPACITY_EXCEEDED', said('refuse.mdp.bagOverCapacity', { code, kg, vehicle: fleet.vehicle.vehicleClass, capacity: fleet.capacityKg }));
+      if (kg > fleet.capacityKg) throw refused('CAPACITY_EXCEEDED', said('refuse.mdp.bagOverCapacity', { code, kg, vehicle: vehicleClassSaid(fleet.vehicle.vehicleClass), capacity: fleet.capacityKg }));
       // …and against what is aboard already: a counter loading by the driver's pass loads onto a vehicle that may be half
       // full, and a bag weighed against an empty one could overload it. A bag this driver already holds is counted in what
       // they hold, so it is given back before it is weighed.
@@ -1399,7 +1416,7 @@ export class MdpService {
       const heldKg = pending.claimedBy === fleet.driverDid || pending.carriedBy === fleet.driverDid ? pending.weightKg : 0;
       if (left !== undefined && kg > left + heldKg) {
         const aboard = Math.round((fleet.capacityKg - left - heldKg) * 100) / 100;
-        throw refused('CAPACITY_EXCEEDED', said('refuse.mdp.bagDoesNotFit', { vehicle: fleet.vehicle.vehicleClass, aboard, capacity: fleet.capacityKg, code, kg }));
+        throw refused('CAPACITY_EXCEEDED', said('refuse.mdp.bagDoesNotFit', { vehicle: vehicleClassSaid(fleet.vehicle.vehicleClass), aboard, capacity: fleet.capacityKg, code, kg }));
       }
     }
     // And room in the hold for one more BAG. This is the moment the bag physically goes in, so it is the last
@@ -1413,7 +1430,7 @@ export class MdpService {
       const capacity = toteCapacityOf(fleet.vehicle);
       const alreadyMine = pending.claimedBy === fleet.driverDid || pending.carriedBy === fleet.driverDid;
       if (!alreadyMine && held >= capacity) {
-        throw refused('CAPACITY_EXCEEDED', said('refuse.mdp.holdFull', { vehicle: fleet.vehicle.vehicleClass, capacity, code }));
+        throw refused('CAPACITY_EXCEEDED', said('refuse.mdp.holdFull', { vehicle: vehicleClassSaid(fleet.vehicle.vehicleClass), capacity, code }));
       }
     }
     // Round 37 — a driver loading it themselves takes it on its seal: read, photographed, as it was closed. Checked last,
@@ -1459,7 +1476,7 @@ export class MdpService {
     for (const id of before.parcels) this.parcels.refuseIfHeld(this.parcels.get(id)); // round 35 — the bag moves whole
     // Round 36 — received on its seal: a photograph as it arrived, the number read off it, as it was closed. Before it opens.
     const HELD = before.held;
-    if (HELD) throw refused('UNIT_HELD', said('refuse.mdp.bagHeld', { code, finding: FINDING_WORDS[HELD.finding], where: HELD.where }), { exceptionId: HELD.exceptionId });
+    if (HELD) throw refused('UNIT_HELD', said('refuse.mdp.bagHeld', { code, finding: findingSaid(HELD.finding), where: whereSaid(HELD.where) }), { exceptionId: HELD.exceptionId });
     const keepReceipt = this.closures.checkReceipt(before, { did: mdp.did, name: byName?.trim() || mdp.name, place: mdp.name }, mdp.did, receipt);
     // 2026-11-24 — A BAG FROM ANOTHER COUNTRY (corridor compliance, slice 4; the owner: "Cross-border only"): handed over by name
     // on both sides, the driver's pass and the person receiving it, and what is wrong with it said there and then. Asked
@@ -1557,7 +1574,7 @@ export class MdpService {
     }
     // Round 36 — received on its seal: a photograph as it arrived, the number read off it, as it was closed. Before it opens.
     const HELD = tote.held;
-    if (HELD) throw refused('UNIT_HELD', said('refuse.mdp.bagHeld', { code, finding: FINDING_WORDS[HELD.finding], where: HELD.where }), { exceptionId: HELD.exceptionId });
+    if (HELD) throw refused('UNIT_HELD', said('refuse.mdp.bagHeld', { code, finding: findingSaid(HELD.finding), where: whereSaid(HELD.where) }), { exceptionId: HELD.exceptionId });
     const keepReceipt = this.closures.checkReceipt(tote, { did: agentDid, name: byName?.trim() || agent.shopName, place: agent.shopName }, agentDid, receipt);
     keepReceipt({ at: new Date().toISOString() });
     // Everything that could refuse it has: the bag, and its parcels, this shop's now.
@@ -1618,7 +1635,7 @@ export class MdpService {
     }
     // A person's goods, held while their sender pays for a load to their door (2026-10-27): not sorted before the time runs out.
     if (parcel.doorHold && Date.parse(parcel.doorHold.until) > Date.now() && parcel.atMdpId === mdpId) {
-      throw refused('SET_ASIDE', said('refuse.mdp.setAsideDoorHold', { parcelId, until: parcel.doorHold.until.slice(11, 16) }), { parcelId });
+      throw refused('SET_ASIDE', said('refuse.mdp.setAsideDoorHold', { parcelId, until: clock(parcel.doorHold.until.slice(11, 16), parcel.doorHold.until, 'UTC') }), { parcelId });
     }
     if (parcel.status === 'Returned' && parcel.returnParcelId) {
       const back = this.parcels.get(parcel.returnParcelId);
@@ -1627,7 +1644,7 @@ export class MdpService {
         throw refused('NEW_LABEL', said('refuse.mdp.newLabel', { parcelId, how: said(parcel.vendorId ? 'refuse.mdp.calledOffByStore' : 'refuse.mdp.withdrawn'), back: back.parcelId }), { parcelId, returnParcelId: back.parcelId });
       }
     }
-    if (parcel.status !== 'At_MDP') throw refused('INVALID_STATE', said('refuse.mdp.parcelNotAtHub', { status: parcel.status }));
+    if (parcel.status !== 'At_MDP') throw refused('INVALID_STATE', said('refuse.mdp.parcelNotAtHub', { status: codeSaid('parcel', parcel.status) }));
     this.parcels.refuseIfHeld(parcel); // round 35 — set apart: not sorted on
     this.parcels.refuseIfForCarrier(parcel, mdpId); // 2026-11-18 — abroad from here: to the route's carrier, not into a bag
     if (!parcel.destAgentDid) throw refused('INVALID_STATE', said('refuse.mdp.noDestinationShop'));
@@ -1889,7 +1906,7 @@ export class MdpService {
     if (hub.down.until && Date.parse(hub.down.until) <= now) return this.markUp(mdpId, by, now);
     if (!confirmOpen(hub.down, now)) {
       const from = new Date(Date.parse(hub.down.until!) - HUB_DOWN_CONFIRM_WINDOW_H * 3_600_000).toISOString();
-      throw refused('INVALID_STATE', said('refuse.mdp.confirmLastDay', { from: from.slice(0, 16).replace('T', ' ') }), { field: 'until' });
+      throw refused('INVALID_STATE', said('refuse.mdp.confirmLastDay', { from: momentAt(from.slice(0, 16).replace('T', ' '), from, 'UTC') }), { field: 'until' });
     }
     hub.down = { ...hub.down, confirmedAt: new Date(now).toISOString() };
     this.mdps.set(mdpId, hub);

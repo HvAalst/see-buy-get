@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { PersistentMap } from '../../foundation/store/persistent-map';
-import { GlosError } from '../../foundation/http/glos-error';
 import { lookupPlace } from './geo-gazetteer';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { ContainerBoxService } from './container-box.service';
@@ -204,10 +203,7 @@ export class EmptyDepotService {
   say(entityId: string, rawNo: string, input: { position?: string; note?: string }, by: string, now = Date.now()): DepotRegister {
     this.require(entityId);
     const parsed = parseContainerNo(rawNo);
-    if (!parsed.ok) {
-      const why = containerNoWhySaid(parsed);
-      throw why ? refused('VALIDATION_FAILED', why) : new GlosError('VALIDATION_FAILED', parsed.why!);
-    }
+    if (!parsed.ok) throw refused('VALIDATION_FAILED', containerNoWhySaid(parsed));
     const rows = [...(this.said.get(entityId) ?? [])].filter((r) => r.containerNo !== parsed.containerNo);
     rows.push({
       containerNo: parsed.containerNo,

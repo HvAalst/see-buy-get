@@ -7,7 +7,7 @@ import { GlosError } from '../../foundation/http/glos-error';
 import { weekOf } from './fleet-site.service';
 import { HandleDirectory } from './handle-directory.service';
 import { HubArrivalService } from './hub-arrival.service';
-import { HubContactService, outsideOf } from './hub-contact.service';
+import { HubContactService, outsideSaid } from './hub-contact.service';
 import { HubContactView, SetHubContactDto } from './hub-contact.types';
 import { MdpService } from './mdp.service';
 import { refused } from './notice-words/refuse';
@@ -52,7 +52,7 @@ export class HubContactController {
     // The hours it takes stores' parcels in bulk stay inside the hours it is open: refused before anything is written.
     if (dto.openingHours) {
       const bulk = this.arrivals?.bulkOf(id)?.hours;
-      const out = bulk ? outsideOf(bulk, weekOf(dto.openingHours)) : null;
+      const out = bulk ? outsideSaid(bulk,weekOf(dto.openingHours)) : null;
       if (out) throw refused('INVALID_INPUT', said('refuse.hubContactDoor.youTakeStoresParcelsIn', { out }), { field: 'openingHours' });
     }
     this.handleDirectory?.ensure();

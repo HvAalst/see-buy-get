@@ -24,6 +24,7 @@ import type { Freight } from './dispatch.types';
 import { canonicalJson, type ProofAnswer } from './note-archive.types';
 import { countryName as countryShown, listOf, said, sayEnglish, type Said } from './notice-words/say';
 import { refused } from './notice-words/refuse';
+import { codeSaid } from './notice-words/codes';
 
 /** The vehicle and the driver who take the goods over, as the manifest prints them. */
 export interface ManifestCarrier {
@@ -176,7 +177,7 @@ export class BorderManifestService {
   setReferences(f: Freight, by: string, input: { exportEntry?: string; importDeclaration?: string; etimsInvoice?: string }, now: number = Date.now()): ManifestReferences {
     const pair = this.pairOf(f);
     if (!pair) throw refused('NOT_IN_THIS_COUNTRY', said('refuse.borderManifest.onlyALoadBetweenKenya'));
-    if (f.status === 'delivered' || f.status === 'cancelled') throw refused('INVALID_STATE', said('refuse.borderManifest.loadIsItsManifestIs', { code: f.code, status: f.status }));
+    if (f.status === 'delivered' || f.status === 'cancelled') throw refused('INVALID_STATE', said('refuse.borderManifest.loadIsItsManifestIs', { code: f.code, status: codeSaid('freight', f.status) }));
     if (input.etimsInvoice?.trim() && pair !== 'KE>ET') throw refused('INVALID_INPUT', said('refuse.borderManifest.anEtimsInvoiceNumberIs'), { field: 'etimsInvoice' });
     const at = new Date(now).toISOString();
     const next: ManifestReferences = { ...this.referencesOf(f.freightId) };

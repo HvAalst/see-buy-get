@@ -26,6 +26,7 @@ import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { NETWORK_CURRENCY, NETWORK_JURISDICTION } from './pudo.config';
 import { catalogueEntry, isKnownCurrency } from '../../foundation/countries/catalogue';
+import { codeSaid } from './notice-words/codes';
 
 interface RegisterDriverInput {
   displayName: string; // shop-floor label (non-PII)
@@ -334,7 +335,7 @@ export class DriverService {
         // an unknown fleet is refused below, as before
       }
     }
-    this.presence.requireTester(testCountry, input.mobile, 'signing a driver up');
+    this.presence.requireTester(testCountry, input.mobile, said('refuse.presence.what.signingADriverUp'));
 
     // Heavy registry requires a real licence (number + expiry, not already expired).
     if (registry === 'heavy') {
@@ -403,7 +404,7 @@ export class DriverService {
   submitKyc(did: string, documents: { idCopyRef: string; licenceCopyRef: string; photoRef?: string }): FleetDriver {
     const driver = this.require(did);
     if (driver.registry !== 'heavy') throw refused('INVALID_STATE', said('refuse.driver.bicycleNoPapers'));
-    if (driver.status !== 'DRAFT') throw refused('INVALID_STATE', said('refuse.driver.notDraft', { status: driver.status }));
+    if (driver.status !== 'DRAFT') throw refused('INVALID_STATE', said('refuse.driver.notDraft', { status: codeSaid('driver', driver.status) }));
     if (!documents.idCopyRef || !documents.licenceCopyRef) throw refused('KYC_INCOMPLETE', said('refuse.driver.kycRequires'));
     // The portrait rides along when there is one, and is absent without complaint when there is not —
     // see DriverPortrait for why the face is not a gate and the documents are.
@@ -425,7 +426,7 @@ export class DriverService {
     // The record check, recorded by the staff member doing the vetting. One-way on purpose: this clears a
     // driver, it never un-clears one, and taking somebody off the road is `suspend` with its own trail.
     if (criminalRecordClear) driver.criminalRecordClear = true;
-    if (driver.status !== 'KYC_PENDING') throw refused('INVALID_STATE', said('refuse.driver.notKycPending', { status: driver.status }));
+    if (driver.status !== 'KYC_PENDING') throw refused('INVALID_STATE', said('refuse.driver.notKycPending', { status: codeSaid('driver', driver.status) }));
     if (!approve) {
       const why = reason?.trim();
       if (!why) throw refused('REASON_REQUIRED', said('refuse.driver.rejectionNeedsWhy'));

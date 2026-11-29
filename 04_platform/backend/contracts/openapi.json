@@ -37947,6 +37947,56 @@
         ]
       }
     },
+    "/v1/sbg/words/{locale}/{country}/kept": {
+      "post": {
+        "operationId": "WordReview.keepAll",
+        "summary": "",
+        "description": "2026-11-29 — A PAGE READ (the owner: \"fix the remaining weaknesses as recommended\"): every phrase named that the country has\nnot reviewed, kept as written in one go — the ones it said in its own words or kept already are left as they are. What was\nkept now comes back.",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeepWordsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WordReviewList"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Languages"
+        ]
+      }
+    },
     "/v1/sbg/words/{locale}/{country}/{key}": {
       "put": {
         "operationId": "WordReview.review",
@@ -92630,6 +92680,20 @@
         },
         "required": [
           "items"
+        ]
+      },
+      "KeepWordsDto": {
+        "type": "object",
+        "properties": {
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "keys"
         ]
       },
       "ReviewWordDto": {

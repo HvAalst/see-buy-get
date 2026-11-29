@@ -135,7 +135,7 @@ export class MollieController {
     if (role === 'driver' && actor?.did) {
       const driver = this.drivers.get(actor.did);
       const country = driver.jurisdiction ?? NETWORK_JURISDICTION;
-      if (driver.managerDid) return { notPayee: 'Your fleet is paid for your work: its office connects Mollie', country };
+      if (driver.managerDid) return { notPayee: 'Your fleet is paid for your work: its office connects Mollie', notPayeeSaid: said('refuse.mollie.notPayeeFleet'), country };
       return { payeeId: driver.did, country, by: driver.did, back: 'driver' };
     }
     if (role === 'fleet_manager') {

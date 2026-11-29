@@ -9,7 +9,8 @@ import { CONSTRAINT_EFFECT, ConstraintAccount, ConstraintKind, ConstraintStance,
 import { MediaService } from './media.service';
 import { whenSeen, type Seen } from './observed-at';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { said, number as shownNumber, type SayValue } from './notice-words/say';
+import { blockerOf } from './freight-board';
 
 /** How near a point has to be to count as "on this road" — the corridor is a straight line, so this is
  *  generous on purpose. A warning about a bridge 4 km off your line is a nuisance; missing one is not. */
@@ -265,7 +266,7 @@ export class RouteConstraintService {
     // No route to check is not a clear route. Said explicitly rather than returning an empty list, which
     // every caller would read as "nothing in the way".
     if (!from || !to) {
-      return [{ kind: 'unknown', code: 'ROUTE_NOT_CHECKED', message: 'We do not know which road this runs on, so nothing about it has been checked' }];
+      return [blockerOf('unknown', 'ROUTE_NOT_CHECKED', said('board.routeNotChecked'))];
     }
     // An unreported road adds nothing here, and adds no reassurance either. The board's permanent
     // ROUTE_NOT_SURVEYED caveat is what speaks for the roads nobody has reported — see the note on the
@@ -280,29 +281,29 @@ export class RouteConstraintService {
         // Unknown height cannot clear anything either — if we do not know how tall the load is, we do
         // not know whether it fits, and that is an unknown rather than a pass.
         if (input.totalHeightM == null) {
-          out.push({ kind: 'unknown', code: 'HEIGHT_UNKNOWN', message: `There is a ${c.value} m limit on this road and we do not know how tall this is on your deck` });
+          out.push(blockerOf('unknown', 'HEIGHT_UNKNOWN', said('board.routeHeightUnknown', { limit: shownNumber(String(c.value), c.value ?? 0) })));
         } else if (c.value != null && input.totalHeightM > c.value) {
-          out.push({ kind: effect.kind, code: 'OVER_HEIGHT', message: `${c.value} m limit on this road — your load stands ${round1(input.totalHeightM)} m on your deck${c.status === 'disputed' ? ' (somebody reports it is gone; still treat it as there)' : ''}` });
+          out.push(blockerOf(effect.kind, 'OVER_HEIGHT', said(c.status === 'disputed' ? 'board.routeOverHeightGone' : 'board.routeOverHeight', { limit: shownNumber(String(c.value), c.value), height: shownNumber(String(round1(input.totalHeightM)), round1(input.totalHeightM)) })));
         }
       } else if (effect.measure === 'weight_kg') {
         if (input.grossWeightKg == null) {
-          out.push({ kind: 'unknown', code: 'WEIGHT_UNKNOWN', message: `There is a ${Math.round((c.value ?? 0) / 1000)} t limit on this road and we do not know your gross weight` });
+          out.push(blockerOf('unknown', 'WEIGHT_UNKNOWN', said('board.routeWeightUnknown', { limit: shownNumber(String(Math.round((c.value ?? 0) / 1000)), Math.round((c.value ?? 0) / 1000)) })));
         } else if (c.value != null && input.grossWeightKg > c.value) {
-          out.push({ kind: effect.kind, code: 'OVER_WEIGHT', message: `${Math.round(c.value / 1000)} t limit on this road — you would cross at ${Math.round(input.grossWeightKg / 1000)} t` });
+          out.push(blockerOf(effect.kind, 'OVER_WEIGHT', said('board.routeOverWeight', { limit: shownNumber(String(Math.round(c.value / 1000)), Math.round(c.value / 1000)), weight: shownNumber(String(Math.round(input.grossWeightKg / 1000)), Math.round(input.grossWeightKg / 1000)) })));
         }
       } else if (c.kind === 'NO_HAZMAT') {
-        if (input.hazmat) out.push({ kind: effect.kind, code: 'HAZMAT_PROHIBITED', message: 'Hazardous cargo is not allowed on this road' });
+        if (input.hazmat) out.push(blockerOf(effect.kind, 'HAZMAT_PROHIBITED', said('board.routeHazmatProhibited')));
       } else if (c.kind === 'WASHOUT') {
-        out.push({ kind: effect.kind, code: 'ROAD_WASHED_OUT', message: 'This road is reported washed out' });
+        out.push(blockerOf(effect.kind, 'ROAD_WASHED_OUT', said('board.routeWashedOut')));
       } else if (c.kind === 'ROAD_CLOSED') {
         // Round 35 — declared as blocking from the start, and never turned into a blocker: a load on a road reported closed
         // was offered as if nothing were there.
-        out.push({ kind: effect.kind, code: 'ROAD_CLOSED', message: `This road is reported closed${c.status === 'disputed' ? ' (somebody reports it open again; still treat it as closed)' : ''}` });
+        out.push(blockerOf(effect.kind, 'ROAD_CLOSED', said(c.status === 'disputed' ? 'board.routeClosedDisputed' : 'board.routeClosed')));
       } else if (c.kind === 'BORDER_CLOSED') {
-        out.push({ kind: effect.kind, code: 'BORDER_CLOSED', message: `The border on this road is reported closed${c.status === 'disputed' ? ' (somebody reports it open again; still treat it as closed)' : ''}` });
+        out.push(blockerOf(effect.kind, 'BORDER_CLOSED', said(c.status === 'disputed' ? 'board.routeBorderClosedDisputed' : 'board.routeBorderClosed')));
       } else {
         // A kind declared as blocking with no sentence of its own still blocks: never dropped in silence again.
-        out.push({ kind: effect.kind, code: c.kind, message: `Reported on this road: ${c.kind.toLowerCase().replace(/_/g, ' ')}` });
+        out.push(blockerOf(effect.kind, c.kind, said('board.routeReported', { what: constraintKindSaid(c.kind) })));
       }
     }
     return out;
@@ -329,6 +330,23 @@ export class RouteConstraintService {
 }
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
+
+/** A kind of report said in words: its lower-cased name, in the reader's language where the kind is known, else as it is. */
+function constraintKindSaid(kind: string): SayValue {
+  switch (kind) {
+    case 'LOW_BRIDGE': return said('board.routeKind.lowBridge');
+    case 'HEIGHT_BARRIER': return said('board.routeKind.heightBarrier');
+    case 'WEIGHT_LIMIT': return said('board.routeKind.weightLimit');
+    case 'NO_HAZMAT': return said('board.routeKind.noHazmat');
+    case 'WASHOUT': return said('board.routeKind.washout');
+    case 'WEIGHBRIDGE': return said('board.routeKind.weighbridge');
+    case 'FERRY': return said('board.routeKind.ferry');
+    case 'CHECKPOINT': return said('board.routeKind.checkpoint');
+    case 'ROAD_CLOSED': return said('board.routeKind.roadClosed');
+    case 'BORDER_CLOSED': return said('board.routeKind.borderClosed');
+    default: return kind.toLowerCase().replace(/_/g, ' ');
+  }
+}
 
 /** The public shape: counts, never who said what. Who reported a bridge is nobody else's business. */
 export function constraintView(c: RouteConstraint): ConstraintView {

@@ -28,6 +28,8 @@ import { PersonService } from './person.service';
 import { PersonRole } from './person.types';
 import { actorRoleForAccount } from './roles.map';
 import { said, type Said } from './notice-words/say';
+import { VEHICLE_CLASSES } from './fleet.config';
+import type { NoticeKey } from './notice-words/catalog';
 import { refused } from './notice-words/refuse';
 import { screenLanguage, type ScreenLanguage } from './reader-language.service';
 
@@ -1257,7 +1259,7 @@ export class AccountService implements OnApplicationBootstrap {
       if (profile.vehicle) {
         const wanted = profile.vehicle as { vehicleClass?: string };
         if (wanted.vehicleClass && !driver.licence.classes.includes(wanted.vehicleClass as never)) {
-          throw refused('CANNOT_COUPLE', said('refuse.account.notCleared', { vehicleClass: wanted.vehicleClass }));
+          throw refused('CANNOT_COUPLE', said('refuse.account.notCleared', { vehicleClass: (VEHICLE_CLASSES as readonly string[]).includes(wanted.vehicleClass) ? said(`vehicle.class.${wanted.vehicleClass}` as NoticeKey) : wanted.vehicleClass }));
         }
         // Theirs, and nobody else's: no fleet (whatever the form says), and the courier recorded as the one who drives it.
         const vehicle = this.vehicles.register({ ...(profile.vehicle as object), managerDid: undefined, ownerType: 'driver_owned', ownerName: driver.displayName, ownerDriverDid: driver.did, country: driver.jurisdiction } as never);

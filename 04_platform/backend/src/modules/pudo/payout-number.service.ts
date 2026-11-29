@@ -27,7 +27,7 @@ import { MailService } from '../../foundation/mail/mail.service';
 import { PersonService } from './person.service';
 import { AccountService } from './account.service';
 import { NotificationService } from './notification.service';
-import { at, noticeOf, said } from './notice-words/say';
+import { at, countryName, noticeOf, said, type Said } from './notice-words/say';
 import { refused } from './notice-words/refuse';
 import { ReaderLanguageService, addresseeOf } from './reader-language.service';
 
@@ -132,12 +132,12 @@ export class PayoutNumberService implements OnModuleInit {
     const payee = this.requirePayee(actor);
     const way = this.wayOf(payee.country);
     if (way === 'by_hand') {
-      throw refused('INVALID_STATE', said('refuse.payoutNumber.byHand', { country: catalogueEntry(payee.country)?.name ?? payee.country }));
+      throw refused('INVALID_STATE', said('refuse.payoutNumber.byHand', { country: countryName(catalogueEntry(payee.country)?.name ?? payee.country, payee.country) }));
     }
-    if (this.paysTo(payee.country) === 'bank') throw refused('INVALID_STATE', said('refuse.payoutNumber.paidToBank', { country: catalogueEntry(payee.country)?.name ?? payee.country }));
+    if (this.paysTo(payee.country) === 'bank') throw refused('INVALID_STATE', said('refuse.payoutNumber.paidToBank', { country: countryName(catalogueEntry(payee.country)?.name ?? payee.country, payee.country) }));
     const msisdn = way === 'mpesa' ? normaliseMsisdn(phone) : this.numberIn(payee.country, phone);
     if (!msisdn && way === 'mpesa') throw refused('PHONE_INVALID', said('refuse.payoutNumber.notKenyan'), { field: 'phone' });
-    if (!msisdn) throw refused('PHONE_INVALID', said('refuse.payoutNumber.notMobileIn', { country: catalogueEntry(payee.country)?.name ?? payee.country, dial: catalogueEntry(payee.country)?.dialCode ?? '+' }), { field: 'phone' });
+    if (!msisdn) throw refused('PHONE_INVALID', said('refuse.payoutNumber.notMobileIn', { country: countryName(catalogueEntry(payee.country)?.name ?? payee.country, payee.country), dial: catalogueEntry(payee.country)?.dialCode ?? '+' }), { field: 'phone' });
     if (this.numbers.get(payee.payeeId)?.msisdn === msisdn) throw refused('INVALID_STATE', said('refuse.payoutNumber.alreadyNumber'));
     const to = `+${msisdn}`;
     const texts = this.sms?.sends() ?? false;
@@ -223,7 +223,7 @@ export class PayoutNumberService implements OnModuleInit {
   setBank(actor: IntrospectionResult | undefined, input: { account: string; holder: string; bic?: string; pin?: string; password?: string }, now: number = Date.now()): PayoutNumberSaved {
     const payee = this.requirePayee(actor);
     const name = catalogueEntry(payee.country)?.name ?? payee.country;
-    if (this.paysTo(payee.country) !== 'bank') throw refused('INVALID_STATE', said('refuse.payoutNumber.noBankHere', { country: name }));
+    if (this.paysTo(payee.country) !== 'bank') throw refused('INVALID_STATE', said('refuse.payoutNumber.noBankHere', { country: countryName(name, payee.country) }));
     const account = normaliseIban(input.account);
     const problem = ibanProblem(account);
     if (problem) throw refused('VALIDATION_FAILED', said(IBAN_WORDS[problem]), { field: 'account' });
@@ -302,11 +302,14 @@ export class PayoutNumberService implements OnModuleInit {
 
   /** Where the payout run pays this payee, or why it cannot today. Asked only for a country that pays by M-Pesa. */
   destinationOf(payeeId: string, way: PayoutWay, now: number = Date.now()): PayoutDestination | PayoutDestinationRefusal {
-    if (way !== 'mpesa') return { reason: 'this country pays by hand' };
+    // The phrase rides beside the reason unseen (not enumerable): what is compared or returned stays { reason }.
+    const why = (reason: string, phrase: Said): PayoutDestinationRefusal => Object.defineProperty({ reason }, 'reasonSaid', { value: phrase, enumerable: false });
+    if (way !== 'mpesa') return why('this country pays by hand', said('refuse.payoutWhy.paysByHand'));
     const record = this.numbers.get(payeeId);
-    if (!record) return { reason: 'no payout number yet: the payee sets it in Settings' };
+    if (!record) return why('no payout number yet: the payee sets it in Settings', said('refuse.payoutWhy.noNumberYet'));
     if (record.heldUntil && Date.parse(record.heldUntil) > now) {
-      return { reason: `the payout number was changed: nothing is paid to it before ${record.heldUntil.slice(0, 16).replace('T', ' ')} UTC` };
+      const before = record.heldUntil.slice(0, 16).replace('T', ' ');
+      return why(`the payout number was changed: nothing is paid to it before ${before} UTC`, said('refuse.payoutWhy.numberChanged', { before }));
     }
     return { numberId: record.numberId, masked: maskMsisdn(record.msisdn) };
   }

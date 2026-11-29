@@ -6,7 +6,7 @@ import { VendorService } from './vendor.service';
 import { PriceCardService, FIXED_STEPS, type Doer } from './price-card.service';
 import { MAX_DISCOUNT_PCT, type BusinessRateDto, type BusinessRateRow, type BusinessRatesView, type BusinessRateTerms, type OwnBusinessRate, type StoredBusinessRate, type StoredBusinessRates } from './business-rate.types';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { number as numberShown, said } from './notice-words/say';
 
 /**
  * 2026-11-12 — A LARGE SENDER'S OWN RATE (the owner's D3: "Large senders negotiate. On a fixed card they get their own lower
@@ -64,7 +64,7 @@ export class BusinessRateService {
       Object.assign(rate, { steps, prices, perExtraKg: Math.round((dto.perExtraKg ?? 0) * 100) / 100 });
     } else {
       const pct = dto.discountPct;
-      if (pct == null || !(pct > 0) || pct > MAX_DISCOUNT_PCT) throw refused('VALIDATION_FAILED', said('refuse.businessRate.aDiscountIsMoreThanNothing', { most: String(MAX_DISCOUNT_PCT * 100) }), { field: 'discountPct' });
+      if (pct == null || !(pct > 0) || pct > MAX_DISCOUNT_PCT) throw refused('VALIDATION_FAILED', said('refuse.businessRate.aDiscountIsMoreThanNothing', { most: numberShown(String(MAX_DISCOUNT_PCT * 100), MAX_DISCOUNT_PCT * 100) }), { field: 'discountPct' });
       rate.discountPct = Math.round(pct * 10000) / 10000;
     }
     const key = this.key(entityId, vendor.vendorId);

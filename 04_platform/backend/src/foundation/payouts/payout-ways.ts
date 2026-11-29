@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import type { Said } from '../../modules/pudo/notice-words/say';
 
 /**
  * HOW A COUNTRY'S PAYEES ARE PAID (the user, 2026-10-18: "payout differs per country turned on, remember that. M-Pesa
@@ -35,6 +36,8 @@ export class PayoutDestination {
 /** Why a payee cannot be paid this way right now: no number yet, or one changed less than a day ago. */
 export interface PayoutDestinationRefusal {
   reason: string;
+  /** The same reason as a phrase, said in the reader's language where the reason is our own English (never returned by a controller). */
+  reasonSaid?: Said;
 }
 
 /**

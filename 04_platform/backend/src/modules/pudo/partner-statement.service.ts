@@ -196,7 +196,7 @@ export class PartnerStatementService implements OnModuleInit, OnModuleDestroy {
     this.closeWeeks(now);
     const s = this.statementsOf(partnerEntityId, now).statements.find((x) => x.statementId === statementId);
     if (!s) throw refused('NOT_FOUND', said('refuse.partnerStatement.noSuchStatementForThis'));
-    if (!s.closed) throw refused('INVALID_STATE', said('refuse.partnerStatement.theWeekOfIsNot', { weekStart: s.weekStart }));
+    if (!s.closed) throw refused('INVALID_STATE', said('refuse.partnerStatement.theWeekOfIsNot', { weekStart: day(s.weekStart, s.weekStart) }));
     const r = this.records.get(statementId);
     if (r?.paid) throw refused('INVALID_STATE', said('refuse.partnerStatement.thisStatementWasPaidOn', { on: day(r.paid.at.slice(0, 10), r.paid.at.slice(0, 10)), by: r.paid.by }));
     if (!r?.accrued) throw refused('INVALID_STATE', said('refuse.partnerStatement.nothingIsOwedOnThis'));

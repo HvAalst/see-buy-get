@@ -16,6 +16,7 @@ import { VendorService } from './vendor.service';
 import { WalletGateService } from './wallet-gate.service';
 import { DOOR_LOAD_REMIND_H } from './pudo.config';
 import { refused } from './notice-words/refuse';
+import { codeSaid } from './notice-words/codes';
 
 /**
  * Where a business's parcel stands on its way to its own door: `waiting` for it to be ready at the shop; `short` ready, but
@@ -260,7 +261,7 @@ export class BusinessDoorService implements OnModuleInit {
     if (!d || d.shopDid !== shopDid || d.state !== 'posted' || !d.freightId) throw refused('NOT_FOUND', said('refuse.businessDoor.noParcelForADoor', { parcelId }));
     // Refused before anything is written: the box must be on this shelf to be handed over.
     const p = this.parcels.get(parcelId);
-    if (p.destAgentDid !== shopDid || (p.status !== 'Ready_For_Pickup' && p.status !== 'Unclaimed')) throw refused('INVALID_STATE', said('refuse.businessDoor.isNotOnThisShop', { parcelId, status: p.status }));
+    if (p.destAgentDid !== shopDid || (p.status !== 'Ready_For_Pickup' && p.status !== 'Unclaimed')) throw refused('INVALID_STATE', said('refuse.businessDoor.isNotOnThisShop', { parcelId, status: codeSaid('parcel', p.status) }));
     if (p.held) throw refused('INVALID_STATE', said('refuse.businessDoor.isHeldItIsHanded', { parcelId }));
     // Kept past its free days (its balance was short for a while): what the shop is owed for that is paid from the
     // business's balance now — nobody at this counter pays it in cash, as a receiver would. Refused before anything moves

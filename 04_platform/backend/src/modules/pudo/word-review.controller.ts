@@ -1,12 +1,12 @@
-import { Body, Controller, Get, Header, Param, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Public } from '../../foundation/auth/public.decorator';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { staffOf } from './staff-of';
-import { WordReviewService } from './word-review.service';
+import { MOST_KEPT_AT_ONCE, WordReviewService } from './word-review.service';
 
 export class ReviewedWordsView {
   @ApiProperty() locale!: string;
@@ -44,6 +44,12 @@ export class NoticeBookView {
   @ApiProperty({ type: 'object', additionalProperties: { type: 'string' } }) english!: Record<string, string>;
   /** Version 1 in the language, as written into the server. */
   @ApiProperty({ type: 'object', additionalProperties: { type: 'string' } }) words!: Record<string, string>;
+}
+
+/** 2026-11-29 — a page of the review sheet, read: every phrase on it kept as written. */
+export class KeepWordsDto {
+  /** The phrases' keys, as the sheet shows them (a notice's with notice. before it). */
+  @ApiProperty({ type: [String] }) @IsArray() @ArrayMinSize(1) @ArrayMaxSize(MOST_KEPT_AT_ONCE) @IsString({ each: true }) @MaxLength(160, { each: true }) keys!: string[];
 }
 
 export class ReviewWordDto {
@@ -89,6 +95,19 @@ export class WordReviewController {
   @ApiOkResponse({ type: WordReviewList })
   list(@Param('locale') locale: string, @Param('country') country: string): WordReviewList {
     return { items: this.reviews.list(locale, country) };
+  }
+
+  /**
+   * 2026-11-29 — A PAGE READ (the owner: "fix the remaining weaknesses as recommended"): every phrase named that the country has
+   * not reviewed, kept as written in one go — the ones it said in its own words or kept already are left as they are. What was
+   * kept now comes back.
+   */
+  @Roles('operator')
+  @Post(':locale/:country/kept')
+  @HttpCode(200)
+  @ApiOkResponse({ type: WordReviewList })
+  keepAll(@Param('locale') locale: string, @Param('country') country: string, @Body() dto: KeepWordsDto, @Actor() actor: IntrospectionResult): WordReviewList {
+    return { items: this.reviews.keepAll(locale, country, dto.keys, staffOf(actor).name) };
   }
 
   @Roles('operator')

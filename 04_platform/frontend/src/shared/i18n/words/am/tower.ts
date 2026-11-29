@@ -1803,6 +1803,8 @@ export const words: Record<string, string> = {
   "tower.langs.searchPh": "በእንግሊዝኛ ወይም በቋንቋው አንድ ቃል፣ ወይም የሐረግ ቁልፍ",
   "tower.langs.none": "የሚዛመድ ሐረግ የለም።",
   "tower.langs.more": "ተጨማሪ {n} ያሳዩ ({left} ይቀራሉ)",
+  "tower.langs.keepShown": "{n, plural, one {የሚታየውን ሐረግ አንብቤዋለሁ፦ እንደተጻፈ ይቆይ} other {የሚታዩትን # ሐረጎች አንብቤአቸዋለሁ፦ እንደተጻፉ ይቆዩ}}",
+  "tower.langs.keepShownHint": "እዚህ የሚታዩት እና በአገርዎ ውስጥ እስካሁን ማንም ያልገመገማቸው ሐረጎች ብቻ፦ እያንዳንዱ ከስምዎ እና ከሰዓቱ ጋር ይቀመጣል፣ አንድ በአንድ እንደተቀመጠ። የአገርዎ የራሱ ቃላት በፍጹም አይተኩም።",
   "tower.langs.english": "እንግሊዝኛ፦",
   "tower.langs.v1": "ስሪት 1፦",
   "tower.langs.v1None": "ገና አልተጻፈም — መተግበሪያው እንግሊዝኛውን ይናገራል",

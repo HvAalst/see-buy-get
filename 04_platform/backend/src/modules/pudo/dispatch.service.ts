@@ -63,7 +63,7 @@ import { Vehicle } from './fleet.types';
 import { bringsOf, cannotDoSaid, cleanWork, extrasOf, marksOf, workViewOf } from './load-work';
 import { HOLD_DECIDE_HOURS, HOLD_HELP_PATH, HOLD_HOURS, HOLD_OUTCOMES, HOLD_REMIND_HOURS, STEP_WORDS, readProtocol, type HeldPay, type HoldDecision, type HoldOutcome, type ProtocolReading } from './pay-hold.types';
 import type { HoldQueueRow } from './pay-hold-queue.types';
-import { countryName, day as dayShown, money as moneyShown, noticeLangOf, noticeOf, number as numberShown, said, sayEnglish, type Said, type SayValue } from './notice-words/say';
+import { at as atShown, countryName, day as dayShown, money as moneyShown, noticeLangOf, noticeOf, number as numberShown, said, sayEnglish, type Said, type SayValue } from './notice-words/say';
 import { refused } from './notice-words/refuse';
 import { codeSaid } from './notice-words/codes';
 import { declarationRefusalSaid } from './security-declaration.service';
@@ -88,7 +88,7 @@ import { BagClosureService } from './bag-closure.service';
 import type { HeldByAuthority } from './load-detention.types';
 import { LedgerService } from '../../foundation/ledger/ledger.service';
 import type { LoadSeal, LoadSealView, SealBreakCause, SealsAtDelivery } from './load-seal.types';
-import { FINDING_WORDS, type TamperStage, type UnitHold } from './tamper.types';
+import { FINDING_WORDS, whereSaid, type TamperStage, type UnitHold } from './tamper.types';
 import { buildOfferResponse, type OfferResponse } from './offer-response';
 import { railRefusal, railRefusalSaid, type FreightRailGate } from './rail-leg.types';
 import { releaseRefusal, releaseRefusalSaid, type FreightReleaseGate } from './air-release.types';
@@ -109,6 +109,21 @@ export function commitModeOf(f: { commitMode?: FreightCommitMode }): FreightComm
 
 /** Distances the board shows are read by a person, not settled against — one decimal is the honest precision
  *  for a road estimate, and it keeps deadhead + loaded === total instead of drifting by a rounding crumb. */
+/** A vehicle's kind said in the reader's language (as classSaid of the dispatcher does; this file does not read the dispatcher). */
+function vehicleKindSaid(c: string): SayValue {
+  return ['bike', 'motorcycle', 'tuktuk', 'car', 'van', 'bus', 'truck'].includes(c) ? said(`vehicle.class.${c}` as NoticeKey) : c;
+}
+
+/** What a package count is called, said in the reader's language: "short", "damaged"… as the word it was. */
+function exceptionKindSaid(kind: string): SayValue {
+  return ['refused', 'over', 'short', 'damaged', 'wrong'].includes(kind) ? said(`refuse.dispatch.exceptionKind.${kind}` as NoticeKey) : kind;
+}
+
+/** What a tamper finding is, said in the reader's language: its phrase where it is one of ours, else its English words. */
+function findingSaid(finding: keyof typeof FINDING_WORDS): SayValue {
+  return FINDING_WORDS[finding] ? said(`refuse.dispatch.finding.${finding}` as NoticeKey) : String(finding);
+}
+
 function round1(km: number): number {
   return Number.isFinite(km) ? Math.round(km * 10) / 10 : 0;
 }
@@ -1431,7 +1446,7 @@ export class DispatchService {
   claim(offerId: string, now: number = Date.now()): Offer {
     const offer = this.requireOffer(offerId);
     if (offer.status === 'expired' || new Date(offer.expiresAt).getTime() <= now) { offer.status = 'expired'; throw refused('WINDOW_EXPIRED', said('refuse.dispatch.offerHasLapsedAutoIgnored')); }
-    if (offer.status !== 'pending') throw refused('INVALID_STATE', said('refuse.dispatch.offerIs', { status: offer.status }));
+    if (offer.status !== 'pending') throw refused('INVALID_STATE', said('refuse.dispatch.offerIs', { status: codeSaid('offer', offer.status) }));
     const vehicle = this.fleet.vehicleForDriver(offer.driverDid);
     if (!vehicle) throw refused('NOT_COUPLED', said('refuse.dispatch.driverIsNoLongerCoupled'));
     if (offer.weightKg > this.remainingCapacity(offer.driverDid)) throw refused('CAPACITY_EXCEEDED', said('refuse.dispatch.notEnoughRemainingCapacityFor'));
@@ -1448,7 +1463,7 @@ export class DispatchService {
       if (road) throw refused('FORBIDDEN', road);
     }
     if (offer.kind === 'tote' && this.remainingTotes(offer.driverDid) < 1) {
-      throw refused('CAPACITY_EXCEEDED', said('refuse.dispatch.yourVehicleCarriesAllBags', { vehicleClass: vehicle.vehicleClass, capacity: this.toteCapacityOf(vehicle) }));
+      throw refused('CAPACITY_EXCEEDED', said('refuse.dispatch.yourVehicleCarriesAllBags', { vehicleClass: vehicleKindSaid(vehicle.vehicleClass), capacity: this.toteCapacityOf(vehicle) }));
     }
     // S31/S32: re-check the load's required capabilities AND equipment against the driver's CURRENT vehicle —
     // coupling is re-assignable, so what held when the offer was made (suggest → vehicleCanCarry) may not hold
@@ -2815,7 +2830,7 @@ export class DispatchService {
     if (!root || root.contract?.fleetDid !== fleetDid) throw refused('NOT_FOUND', said('refuse.dispatch.noSuchOrder'));
     if (loads.length < 2 || !root.partOf) throw refused('INVALID_STATE', said('refuse.dispatch.thisOrderIsInOne'));
     const moved = loads.find((x) => x.status !== 'ordered' || x.handOn);
-    if (moved) throw refused('INVALID_STATE', said(moved.handOn ? 'refuse.dispatch.loadIsHandedOnNoRejoin' : 'refuse.dispatch.loadIsStatusNoRejoin', { no: moved.partOf?.no, code: moved.code, status: moved.status }));
+    if (moved) throw refused('INVALID_STATE', said(moved.handOn ? 'refuse.dispatch.loadIsHandedOnNoRejoin' : 'refuse.dispatch.loadIsStatusNoRejoin', { no: moved.partOf?.no, code: moved.code, status: codeSaid('freight', moved.status) }));
     const at = new Date(now).toISOString();
     for (const x of loads.slice(1)) {
       x.status = 'cancelled';
@@ -2883,7 +2898,7 @@ export class DispatchService {
    */
   offerToPartners(fleetDid: string, freightId: string, partners: Array<{ fleetDid: string; fleetName: string }>, by: string, now: number = Date.now()): Freight {
     const f = this.ownOrderToHandOn(fleetDid, freightId);
-    if (f.status !== 'ordered') throw refused('INVALID_STATE', said(f.status === 'available' ? 'refuse.dispatch.orderOnOpenBoardTakeBack' : 'refuse.dispatch.orderStatusNoLongerOffered', { status: f.status }));
+    if (f.status !== 'ordered') throw refused('INVALID_STATE', said(f.status === 'available' ? 'refuse.dispatch.orderOnOpenBoardTakeBack' : 'refuse.dispatch.orderStatusNoLongerOffered', { status: codeSaid('freight', f.status) }));
     if (partners.length === 0) throw refused('INVALID_STATE', said('refuse.dispatch.youHaveNoPartnerFleet'));
     f.handOn = { state: 'offered', at: new Date(now).toISOString(), by, offeredTo: partners.map((p) => ({ fleetDid: p.fleetDid, fleetName: p.fleetName })) };
     delete f.planned;
@@ -3031,7 +3046,7 @@ export class DispatchService {
    */
   releaseToBoard(fleetDid: string, freightId: string, by: string, now: number = Date.now()): Freight {
     const f = this.ownOrderToHandOn(fleetDid, freightId);
-    if (f.status !== 'ordered') throw refused('INVALID_STATE', said(f.status === 'available' ? 'refuse.dispatch.orderAlreadyOnOpenBoard' : 'refuse.dispatch.orderStatusNoLongerReleased', { status: f.status }));
+    if (f.status !== 'ordered') throw refused('INVALID_STATE', said(f.status === 'available' ? 'refuse.dispatch.orderAlreadyOnOpenBoard' : 'refuse.dispatch.orderStatusNoLongerReleased', { status: codeSaid('freight', f.status) }));
     f.status = 'available';
     f.handOn = { state: 'board', at: new Date(now).toISOString(), by };
     delete f.planned;
@@ -3098,7 +3113,7 @@ export class DispatchService {
   withdrawProposal(proposalId: string, driverDid: string, now: number = Date.now()): FreightProposal {
     const p = this.requireProposal(proposalId);
     if (p.driverDid !== driverDid) throw refused('FORBIDDEN', said('refuse.dispatch.thatProposalIsNotYours'));
-    if (p.status !== 'open') throw refused('INVALID_STATE', said('refuse.dispatch.proposalIs', { status: p.status }));
+    if (p.status !== 'open') throw refused('INVALID_STATE', said('refuse.dispatch.proposalIs', { status: codeSaid('proposal', p.status) }));
     p.status = 'withdrawn';
     p.decidedAt = new Date(now).toISOString();
     this.proposals.set(p.proposalId, p);
@@ -3108,7 +3123,7 @@ export class DispatchService {
   /** The poster says no to one price without closing the negotiation — the load and the others stay open. */
   declineProposal(proposalId: string, now: number = Date.now()): FreightProposal {
     const p = this.requireProposal(proposalId);
-    if (p.status !== 'open') throw refused('INVALID_STATE', said('refuse.dispatch.proposalIs', { status: p.status }));
+    if (p.status !== 'open') throw refused('INVALID_STATE', said('refuse.dispatch.proposalIs', { status: codeSaid('proposal', p.status) }));
     p.status = 'declined';
     p.decidedAt = new Date(now).toISOString();
     this.proposals.set(p.proposalId, p);
@@ -3140,7 +3155,7 @@ export class DispatchService {
    */
   counterProposal(proposalId: string, input: { price: number; note?: string; by?: string }, now: number = Date.now()): FreightProposal {
     const p = this.requireProposal(proposalId);
-    if (p.status !== 'open') throw refused('INVALID_STATE', said('refuse.dispatch.proposalIs', { status: p.status }));
+    if (p.status !== 'open') throw refused('INVALID_STATE', said('refuse.dispatch.proposalIs', { status: codeSaid('proposal', p.status) }));
     const f = this.requireFreight(p.freightId);
     if (!Number.isFinite(input.price) || input.price <= 0) throw refused('INVALID_INPUT', said('refuse.dispatch.nameAPriceAboveZero'));
     const price = Math.round(input.price * 100) / 100;
@@ -3160,7 +3175,7 @@ export class DispatchService {
   takeCounter(proposalId: string, driverDid: string, now: number = Date.now()): { proposal: FreightProposal; freight: Freight } {
     const p = this.requireProposal(proposalId);
     if (p.driverDid !== driverDid) throw refused('FORBIDDEN', said('refuse.dispatch.thatPriceIsNotYours'));
-    if (p.status !== 'open') throw refused('INVALID_STATE', said('refuse.dispatch.proposalIs', { status: p.status }));
+    if (p.status !== 'open') throw refused('INVALID_STATE', said('refuse.dispatch.proposalIs', { status: codeSaid('proposal', p.status) }));
     if (!p.counter) throw refused('INVALID_STATE', said('refuse.dispatch.thePosterHasNotAnswered'));
     // 2026-11-13 — a load paid first: taking the price back makes it the person's to pay, and the load is committed when it is.
     const f = this.requireFreight(p.freightId);
@@ -3177,7 +3192,7 @@ export class DispatchService {
 
   acceptProposal(proposalId: string, now: number = Date.now(), agreedPrice?: number): { proposal: FreightProposal; freight: Freight } {
     const p = this.requireProposal(proposalId);
-    if (p.status !== 'open') throw refused('INVALID_STATE', said('refuse.dispatch.proposalIs', { status: p.status }));
+    if (p.status !== 'open') throw refused('INVALID_STATE', said('refuse.dispatch.proposalIs', { status: codeSaid('proposal', p.status) }));
     const f = this.requireFreight(p.freightId);
     const vehicle = this.fleet.vehicleForDriver(p.driverDid);
     if (!vehicle) throw refused('NOT_COUPLED', said('refuse.dispatch.thatDriverIsNoLonger'));
@@ -3606,7 +3621,7 @@ export class DispatchService {
     this.refuseIfHeld(f);
     // A load reserved ahead of its date can't be picked up before it — the cargo (or the consolidated lot)
     // isn't ready yet. It becomes pickable on/after the booked pickup date.
-    if (f.scheduledPickupAt && now < new Date(f.scheduledPickupAt).getTime()) throw refused('INVALID_STATE', said('refuse.dispatch.pickupIsBookedForIt', { scheduledPickupAt: f.scheduledPickupAt }));
+    if (f.scheduledPickupAt && now < new Date(f.scheduledPickupAt).getTime()) throw refused('INVALID_STATE', said('refuse.dispatch.pickupIsBookedForIt', { scheduledPickupAt: atShown(f.scheduledPickupAt, f.scheduledPickupAt) }));
     // No papers, no loading: a load a business posted that crosses a border waits for its commercial invoice (the user,
     // 2026-10-18). Asked before anything is written, so the load stays claimed and the driver is told why.
     const noInvoice = this.invoices?.pickupRefusalSaid(f, this.postedByBusiness(f));
@@ -3823,8 +3838,8 @@ export class DispatchService {
     for (const line of lines) {
       const kind = line.kind as ReceivingExceptionKind;
       if (!RECEIVING_EXCEPTIONS.includes(kind)) throw refused('INVALID_INPUT', said('refuse.dispatch.sayWhatWasNotAs'), { field: 'exceptions' });
-      if (seen.has(kind)) throw refused('INVALID_INPUT', said('refuse.dispatch.sayOnceWithHowMany', { kind }), { field: 'exceptions' });
-      if (!Number.isInteger(line.count) || line.count < 1) throw refused('INVALID_INPUT', said('refuse.dispatch.countThePackagesOneOr', { kind }), { field: 'exceptions' });
+      if (seen.has(kind)) throw refused('INVALID_INPUT', said('refuse.dispatch.sayOnceWithHowMany', { kind: exceptionKindSaid(kind) }), { field: 'exceptions' });
+      if (!Number.isInteger(line.count) || line.count < 1) throw refused('INVALID_INPUT', said('refuse.dispatch.countThePackagesOneOr', { kind: exceptionKindSaid(kind) }), { field: 'exceptions' });
       const photos = [...new Set((line.photoRefs ?? []).filter((r) => typeof r === 'string' && r.length > 0))];
       if (kind === 'damaged' && !photos.length) throw refused('PHOTO_REQUIRED', said('refuse.dispatch.takeAPhotoOfWhat'), { field: 'exceptions' });
       for (const ref of photos) this.media.requireHeld(ref, driverDid, { type: 'freight', id: f.freightId }, 'exceptions');
@@ -3835,7 +3850,7 @@ export class DispatchService {
       if (count('short') >= f.packages) throw refused('INVALID_INPUT', said('refuse.dispatch.theNoteSaysPackagesIf', { packages: f.packages }), { field: 'exceptions' });
       const came = f.packages - count('short') + count('over');
       for (const k of ['damaged', 'wrong'] as const) {
-        if (count(k) > came) throw refused('INVALID_INPUT', said('refuse.dispatch.countKindAndCame', { count: count(k), kind: k, came }), { field: 'exceptions' });
+        if (count(k) > came) throw refused('INVALID_INPUT', said('refuse.dispatch.countKindAndCame', { count: count(k), kind: exceptionKindSaid(k), came }), { field: 'exceptions' });
       }
       // A PART refused (2026-10-27): what came less what was refused is what was handed over — and something must be.
       if (count('refused') >= came) throw refused('INVALID_INPUT', said('refuse.dispatch.countRefusedAndCame', { count: count('refused'), came }), { field: 'exceptions' });
@@ -4186,7 +4201,7 @@ export class DispatchService {
    */
   openFreightClaim(freightId: string, byDid: string, input: { kind: FreightClaimKind; description: string; photoRef?: string }, now: number = Date.now()): Freight {
     const f = this.requireFreight(freightId);
-    if (f.status !== 'delivered') throw refused('INVALID_STATE', said(f.status === 'in_transit' ? 'refuse.dispatch.goodsStillOnRoadClaim' : 'refuse.dispatch.freightIsExpectedDelivered', { status: f.status }));
+    if (f.status !== 'delivered') throw refused('INVALID_STATE', said(f.status === 'in_transit' ? 'refuse.dispatch.goodsStillOnRoadClaim' : 'refuse.dispatch.freightIsExpectedDelivered', { status: codeSaid('freight', f.status) }));
     if (f.claim) throw refused('INVALID_STATE', said(f.claim.state === 'open' ? 'refuse.dispatch.claimAlreadyOpen' : 'refuse.dispatch.loadClaimAlreadyDecided'));
     if (!FREIGHT_CLAIM_KINDS.includes(input.kind)) throw refused('INVALID_INPUT', said('refuse.dispatch.sayWhatIsWrongDamaged'));
     const description = (input.description ?? '').trim();
@@ -4227,13 +4242,16 @@ export class DispatchService {
    */
   claimantOf(f: Freight): { party: 'sender' | 'receiver'; term?: string; why: string } {
     const term = incotermEntry(f.incoterm);
-    if (!term) return { party: 'sender', why: 'No trade term was recorded for this load, so the sender claims, as before' };
+    if (!term) return { party: 'sender', why: sayEnglish(this.claimantWhySaid(f)) };
     const party = riskBearerOf(term.code);
-    const why =
-      party === 'receiver'
-        ? term.code + ' passes the risk at the origin, so a loss in transit belongs to the receiver'
-        : term.code + ' keeps the risk with the sender until delivery, so a loss in transit belongs to the sender';
-    return { party, term: term.code, why };
+    return { party, term: term.code, why: sayEnglish(this.claimantWhySaid(f)) };
+  }
+
+  /** The same reason as a phrase, said in the reader's language (the trade term's code as it is). */
+  claimantWhySaid(f: Freight): Said {
+    const term = incotermEntry(f.incoterm);
+    if (!term) return said('refuse.claimant.noTermRecorded');
+    return said(riskBearerOf(term.code) === 'receiver' ? 'refuse.claimant.riskPassesAtOrigin' : 'refuse.claimant.riskStaysWithSender', { term: term.code });
   }
 
   /** Who made the claim on a load, as either side reads it: the business it was sent to, or the sender's side (staff included). */
@@ -4347,7 +4365,7 @@ export class DispatchService {
     const cover = this.claimCoverLimit(f);
     if (award > 0 && !coverable) throw refused('INVALID_STATE', said('refuse.dispatch.nobodyWasBilledForThis'));
     if (award > 0 && cover <= 0) throw refused('INVALID_STATE', said('refuse.dispatch.theCompanyThatBilledThis'));
-    if (award > cover) throw refused('INVALID_INPUT', said('refuse.dispatch.loadCoveredTo', { cover: cover.toFixed(2) }));
+    if (award > cover) throw refused('INVALID_INPUT', said('refuse.dispatch.loadCoveredTo', { cover: numberShown(cover.toFixed(2), cover, 2) }));
     if (input.decision !== 'rejected' && cover > 0 && award <= 0) throw refused('INVALID_INPUT', said('refuse.dispatch.upholdingACoveredClaimMeans'));
     let funding: { fromProvision: number; fromExpense: number } | undefined;
     let paidTo: NonNullable<Freight['claim']>['paidTo'];
@@ -4505,7 +4523,7 @@ export class DispatchService {
     const f = this.requireFreight(freightId);
     const why = (reason ?? '').trim();
     if (why.length < 3) throw refused('REASON_REQUIRED', said('refuse.dispatch.sayWhyYouCannotTake'));
-    if (f.status !== 'claimed') throw refused('INVALID_STATE', said(f.status === 'in_transit' ? 'refuse.dispatch.goodsOnYourVehicle' : 'refuse.dispatch.freightIs', { status: f.status }));
+    if (f.status !== 'claimed') throw refused('INVALID_STATE', said(f.status === 'in_transit' ? 'refuse.dispatch.goodsOnYourVehicle' : 'refuse.dispatch.freightIs', { status: codeSaid('freight', f.status) }));
     if (f.claimedBy !== driverDid) throw refused('FORBIDDEN', said('refuse.dispatch.thisLoadIsOnAnother'));
     const at = new Date(now).toISOString();
     this.giveBackBill(f, 'load handed back by the driver before pickup');
@@ -5089,7 +5107,7 @@ export class DispatchService {
   /** A held load changes hands with nobody: not taken over, not handed to the receiver, until operations releases it. */
   private refuseIfHeld(f: Freight): void {
     if (!f.held) return;
-    throw refused('UNIT_HELD', said('refuse.dispatch.loadIsHeld', { finding: FINDING_WORDS[f.held.finding], where: f.held.where, date: f.held.since.slice(0, 10), time: f.held.since.slice(11, 16) }), { exceptionId: f.held.exceptionId });
+    throw refused('UNIT_HELD', said('refuse.dispatch.loadIsHeld', { finding: findingSaid(f.held.finding), where: whereSaid(f.held.where), date: dayShown(f.held.since.slice(0, 10), f.held.since.slice(0, 10)), time: f.held.since.slice(11, 16) }), { exceptionId: f.held.exceptionId });
   }
 
   /** The seals of a load as its shipper and the note's other readers see them. */

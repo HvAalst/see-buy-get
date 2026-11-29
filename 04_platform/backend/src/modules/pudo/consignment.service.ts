@@ -8,6 +8,7 @@ import { DispatchService } from './dispatch.service';
 import { CONSIGNMENT_MAX_WAIT_H, MAX_CONSIGNMENT_TARGET_KG } from './pudo.config';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
+import { codeSaid } from './notice-words/codes';
 
 /**
  * ConsignmentService (F3) — the consolidation pool for durable dry commodities. A cooperative (an aggregating
@@ -105,7 +106,7 @@ export class ConsignmentService {
   /** Record a member deposit (kg). Auto-posts the instant the lot fills; the aged case is the sweep's job. */
   deposit(code: string, memberRef: string, weightKg: number, now: number = Date.now()): Consignment {
     const lot = this.requireByCode(code);
-    if (lot.status !== 'open') throw refused('INVALID_STATE', said('refuse.consignment.lotIsNotOpenFor', { code, status: lot.status }));
+    if (lot.status !== 'open') throw refused('INVALID_STATE', said('refuse.consignment.lotIsNotOpenFor', { code, status: codeSaid('lot', lot.status) }));
     if (!memberRef.trim()) throw refused('FIELD_REQUIRED', said('refuse.consignment.aMemberReferenceIsRequired'));
     if (!(weightKg > 0)) throw refused('INVALID_INPUT', said('refuse.consignment.aDepositWeightMustBe'));
 

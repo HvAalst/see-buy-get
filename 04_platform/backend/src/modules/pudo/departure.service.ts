@@ -20,7 +20,7 @@ import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { refused } from './notice-words/refuse';
-import { listOf, orList, said } from './notice-words/say';
+import { listOf, orList, said, type SayValue } from './notice-words/say';
 import {
   MyDepartureBooking,
   Departure,
@@ -49,6 +49,7 @@ import {
   type RunCancellation,
   type RunCancelReason,
 } from './departure.types';
+import { codeSaid } from './notice-words/codes';
 
 /**
  * F3 — SELLING THE SPACE ON A RUN THAT IS HAPPENING ANYWAY.
@@ -133,7 +134,7 @@ export class DepartureService {
       throw refused('FORBIDDEN', said('refuse.departure.isNotYourLineYou', { name: corridor.name }));
     }
     if (corridor.status !== 'active') {
-      throw refused('INVALID_STATE', said('refuse.departure.isSpaceCanOnlyBe', { name: corridor.name, status: corridor.status }));
+      throw refused('INVALID_STATE', said('refuse.departure.isSpaceCanOnlyBe', { name: corridor.name, status: codeSaid('corridor', corridor.status) }));
     }
 
     const leavesAt = new Date(input.leavesAt);
@@ -155,7 +156,7 @@ export class DepartureService {
     if (vehicle.managerDid !== input.managerDid) throw refused('FORBIDDEN', said('refuse.departure.isNotOneOfYour', { plate: vehicle.plate }));
     if (!this.vehicles.isUsable(vehicle.vehicleId)) {
       const why = this.vehicles.offRoadReasonsSaid?.(vehicle.vehicleId) ?? this.vehicles.offRoadReasons(vehicle.vehicleId);
-      throw refused('CANNOT_COUPLE', why.length ? said('refuse.departure.isOffTheRoad', { plate: vehicle.plate, why: listOf(why, '; ') }) : said('refuse.departure.isItCannotTakeA', { plate: vehicle.plate, status: vehicle.status }));
+      throw refused('CANNOT_COUPLE', why.length ? said('refuse.departure.isOffTheRoad', { plate: vehicle.plate, why: listOf(why, '; ') }) : said('refuse.departure.isItCannotTakeA', { plate: vehicle.plate, status: codeSaid('vehicle', vehicle.status) }));
     }
 
     // Declared or derived, and capped either way. Selling less than the whole truck is a real choice;
@@ -375,8 +376,7 @@ export class DepartureService {
       // the opposite of the read path above, which must answer rather than refuse.
       const vehicle = this.vehicleOrNone(departure) ?? {};
       if (!vehicle[need]) {
-        const goods = need === 'coldChain' ? 'cold chain' : need;
-        throw refused('VEHICLE_MISSING_CAPABILITY', said('refuse.departure.doesNotCarryTheseGoods', { plate: departure.plate, goods }));
+        throw refused('VEHICLE_MISSING_CAPABILITY', said('refuse.departure.doesNotCarryTheseGoods', { plate: departure.plate, goods: goodsNeedSaid(need) }));
       }
     }
     const clash = departure.bookings
@@ -1060,7 +1060,7 @@ export class DepartureService {
     const { departure, booking } = this.requireClockable(departureId, bookingId, where, by);
     const record = booking.waiting.find((w) => w.where === where);
     if (!record) {
-      throw refused('INVALID_STATE', said('refuse.departure.nothingWasClockedAtRecord', { where }));
+      throw refused('INVALID_STATE', said('refuse.departure.nothingWasClockedAtRecord', { where: waitPlaceSaid(where) }));
     }
     if (record.freeAt) return { departure, record }; // already ended; a second tap is not a second wait
 
@@ -1104,7 +1104,7 @@ export class DepartureService {
       throw refused('INVALID_STATE', said('refuse.departure.thatIsYourOwnCustomer'));
     }
     const record = booking.waiting.find((w) => w.where === where);
-    if (!record) throw refused('NOT_FOUND', said('refuse.departure.nothingWasClockedAt', { where }));
+    if (!record) throw refused('NOT_FOUND', said('refuse.departure.nothingWasClockedAt', { where: waitPlaceSaid(where) }));
     record.amount = 0;
     record.waivedReason = reason.trim();
     this.departures.set(departure.departureId, departure);
@@ -1292,7 +1292,7 @@ export class DepartureService {
     const departure = this.require(departureId);
     if (departure.managerDid !== managerDid) throw refused('FORBIDDEN', said('refuse.departure.thatIsNotYourDeparture'));
     if (departure.status !== 'open' && departure.status !== 'closed') {
-      throw refused('INVALID_STATE', said('refuse.departure.thatRunIsTheTruck', { status: departure.status }));
+      throw refused('INVALID_STATE', said('refuse.departure.thatRunIsTheTruck', { status: codeSaid('departure', departure.status) }));
     }
     if (vehicleId === departure.vehicleId) throw refused('INVALID_INPUT', said('refuse.departure.isAlreadyTheTruckOn', { plate: departure.plate }));
     const vehicle = this.vehicles.get(String(vehicleId ?? ''));
@@ -1310,7 +1310,7 @@ export class DepartureService {
    */
   continueOn(departureId: string, vehicleId: string, driver: { did: string; name: string }, reload?: { breakdownId: string; proof: 'pass' | 'office'; by: string; location?: { lat: number; lng: number }; at: string }): Departure {
     const departure = this.require(departureId);
-    if (departure.status !== 'departed') throw refused('INVALID_STATE', said('refuse.departure.thatRunIsOnlyA', { status: departure.status }));
+    if (departure.status !== 'departed') throw refused('INVALID_STATE', said('refuse.departure.thatRunIsOnlyA', { status: codeSaid('departure', departure.status) }));
     const vehicle = this.vehicles.get(vehicleId);
     if (vehicle.managerDid !== departure.managerDid) throw refused('FORBIDDEN', said('refuse.departure.isNotOneOfS', { plate: vehicle.plate, company: departure.company }));
     if (vehicle.vehicleId === departure.vehicleId) throw refused('INVALID_INPUT', said('refuse.departure.isAlreadyTheTruckOn', { plate: departure.plate }));
@@ -1355,7 +1355,7 @@ export class DepartureService {
   private assertTruckTakes(departure: Departure, vehicle: Vehicle, driver: { did: string; name?: string } | undefined): void {
     if (!this.vehicles.isUsable(vehicle.vehicleId)) {
       const why = this.vehicles.offRoadReasonsSaid?.(vehicle.vehicleId) ?? this.vehicles.offRoadReasons(vehicle.vehicleId);
-      throw refused('CANNOT_COUPLE', why.length ? said('refuse.departure.isOffTheRoad', { plate: vehicle.plate, why: listOf(why, '; ') }) : said('refuse.departure.isItCannotTakeA', { plate: vehicle.plate, status: vehicle.status }));
+      throw refused('CANNOT_COUPLE', why.length ? said('refuse.departure.isOffTheRoad', { plate: vehicle.plate, why: listOf(why, '; ') }) : said('refuse.departure.isItCannotTakeA', { plate: vehicle.plate, status: codeSaid('vehicle', vehicle.status) }));
     }
     const aboard = departure.bookings.filter((b) => b.status === 'booked');
     const kg = Math.round(aboard.reduce((n, b) => n + b.weightKg, 0) * 100) / 100;
@@ -1366,8 +1366,7 @@ export class DepartureService {
     for (const b of aboard) {
       const need = b.nature ? this.cargo.requiredCapability(b.nature) : undefined;
       if (need && !truck[need]) {
-        const goods = need === 'coldChain' ? 'cold chain' : need;
-        throw refused('VEHICLE_MISSING_CAPABILITY', said('refuse.departure.doesNotCarryOnThis', { plate: vehicle.plate, goods, description: b.description }));
+        throw refused('VEHICLE_MISSING_CAPABILITY', said('refuse.departure.doesNotCarryOnThis', { plate: vehicle.plate, goods: goodsNeedSaid(need), description: b.description }));
       }
     }
     if (driver && !this.drivers.clearedFor(driver.did, vehicle.vehicleClass)) {
@@ -1554,7 +1553,7 @@ export class DepartureService {
     // elsewhere — refusing that would not stop the lorry, it would let us sell the same metres twice.
     if (by === 'shipper') this.managers.assertMayTakeWork(departure.managerDid);
     const takesLoads: Departure['status'][] = by === 'fleet' ? ['open', 'closed'] : ['open'];
-    if (!takesLoads.includes(departure.status)) throw refused('INVALID_STATE', said('refuse.departure.thatDepartureIs', { status: departure.status }));
+    if (!takesLoads.includes(departure.status)) throw refused('INVALID_STATE', said('refuse.departure.thatDepartureIs', { status: codeSaid('departure', departure.status) }));
     if (new Date(departure.leavesAt).getTime() <= Date.now()) throw refused('INVALID_STATE', said('refuse.departure.thatDepartureHasAlreadyLeft'));
     if (!Number.isFinite(load.weightKg) || load.weightKg <= 0) throw refused('INVALID_INPUT', said('refuse.departure.sayWhatItWeighs'));
 
@@ -1623,6 +1622,16 @@ export class DepartureService {
 }
 
 /** A booking's public tracking link — the Send app's track page, the same one a load's link opens. */
+/** What a vehicle must be fit for, said in the reader's language: "cold chain" or "hazmat", else as it is. */
+function goodsNeedSaid(need: string): SayValue {
+  return need === 'coldChain' ? said('refuse.departure.goods.coldChain') : need === 'hazmat' ? said('refuse.departure.goods.hazmat') : need;
+}
+
+/** Where a wait was clocked, said in the reader's language: "delivery" or "loading", else as it is. */
+function waitPlaceSaid(where: string): SayValue {
+  return where === 'delivery' ? said('refuse.departure.wait.delivery') : where === 'loading' ? said('refuse.departure.wait.loading') : where;
+}
+
 function bookingTrackingUrl(trackingKey: string): string {
   return `${appUrl('send')}?track=${encodeURIComponent(trackingKey)}`;
 }

@@ -437,6 +437,13 @@ if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(received))) retur
       <tr><td>API_VERSION_RETIRED · 410</td><td class="desc">A version that has stopped; see <a href="#versions">Versions</a>.</td></tr>
     </tbody>
   </table></div>
+  <h3>In your people's language</h3>
+  <p>Send <code>x-sbg-lang: sw</code> (or <code>nl</code>, <code>am</code>, <code>bg</code>) and the sentences come in
+  that language: a refusal's <code>detail</code> and <code>message</code>, and on the board every reason a driver cannot
+  take a load (each blocker's <code>message</code>). Add <code>x-sbg-words-country: KE</code> for that country's own
+  words, where it has written some. Codes, statuses, numbers and every field name stay exactly as they are. Without the
+  header, or in a language we have not written, every sentence is English, word for word — and a sentence is all in one
+  language or all in English, never half of each. Branch on <code>code</code>, never on the words.</p>
 </section>
 
 <section id="limits">

@@ -220,6 +220,7 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/words/:locale/:country/reviews': { country: 'param', name: 'country' },
   'GET sbg/words/:locale/notices': network('the notice phrases as written — the same for every country'),
   'PUT sbg/words/:locale/:country/:key': { country: 'param', name: 'country' },
+  'POST sbg/words/:locale/:country/kept': { country: 'param', name: 'country' },
 };
 
 /**

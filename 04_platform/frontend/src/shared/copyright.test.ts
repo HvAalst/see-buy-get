@@ -42,6 +42,20 @@ describe('the copyright notice', () => {
     expect(shell).toMatch(/t\('front\.foot\.copyright', \{ year: new Date\(\)\.getFullYear\(\) \}\)/);
   });
 
+  // 2026-11-29 — and the Driver app's listing on Google Play, in each language it is listed in, within Play's limits.
+  it('closes the Driver app’s store listing, in five languages, within Google Play’s limits', () => {
+    const listing = join(ROOT, '..', 'android-driver', 'fastlane', 'metadata', 'android');
+    for (const locale of ['en-US', 'sw', 'nl-NL', 'am', 'bg']) {
+      const read = (f: string) => readFileSync(join(listing, locale, f), 'utf8').trim();
+      expect([...read('title.txt')].length).toBeLessThanOrEqual(30);
+      expect([...read('short_description.txt')].length).toBeLessThanOrEqual(80);
+      const full = read('full_description.txt');
+      expect([...full].length).toBeLessThanOrEqual(4000);
+      expect(full.split('\n').pop()).toMatch(/^© 2026 SeeBuyGet[.።] .+ https:\/\/seebuyget\.com\/terms\/$/);
+    }
+    expect(readFileSync(join(listing, 'en-US', 'full_description.txt'), 'utf8')).toMatch(/may not be copied, decompiled or reverse engineered, except as far as the law allows/);
+  });
+
   it('is the code’s LICENSE too: all rights reserved, and no reverse engineering beyond what the law allows', () => {
     const licence = readFileSync(join(ROOT, '..', '..', 'LICENSE'), 'utf8');
     expect(licence).toMatch(/^Copyright © \d{4} SeeBuyGet\. All rights reserved\./);

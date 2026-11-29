@@ -1,0 +1,11 @@
+SeeBuyGet Driver is the app for drivers on the SeeBuyGet network.
+
+• The board: loads near you, what you would earn on each, and every reason one does not fit your vehicle.
+• Take a load at its price, or offer to carry it for yours.
+• Hand over at shops and hubs with a code and a photo, so every step is on record.
+• Messages from the people whose loads you carry, in Android Auto too: read aloud, answered by voice.
+• In English, Kiswahili, Amharic, Dutch and Bulgarian.
+
+The app opens the SeeBuyGet Driver web app full screen. The words of your messages never pass through Google’s push service: a wake-up carries none of them.
+
+© 2026 SeeBuyGet. All rights reserved. The app may not be copied, decompiled or reverse engineered, except as far as the law allows. Terms of use: https://seebuyget.com/terms/

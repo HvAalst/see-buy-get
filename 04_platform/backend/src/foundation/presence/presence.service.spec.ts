@@ -7,6 +7,7 @@ import { LedgerService } from '../ledger/ledger.service';
 import { LEDGER_ADAPTER } from '../ledger/ledger.types';
 import { InMemoryLedgerAdapter } from '../ledger/in-memory-ledger.adapter';
 import { EventBus } from '../events/event-bus.service';
+import { said } from '../../modules/pudo/notice-words/say';
 
 /**
  * HOW ESTABLISHED WE ARE, COUNTRY BY COUNTRY.
@@ -325,10 +326,10 @@ describe('presence', () => {
       expect(presence.testingWithout(TESTER)).toBeUndefined();
       // A number of a country not being tested is no business of the list.
       expect(presence.testingWithout('+254712345678')).toBeUndefined();
-      expect(() => presence.requireTester('ZM', STRANGER, 'signing a shop up')).toThrow(/being tested in Zambia and opens to everyone soon: signing a shop up/);
-      expect(() => presence.requireTester('ZM', undefined, 'sending')).toThrow(/being tested in Zambia/);
-      expect(() => presence.requireTester('ZM', TESTER, 'signing a shop up')).not.toThrow();
-      expect(() => presence.requireTester('KE', STRANGER, 'signing a shop up')).not.toThrow();
+      expect(() => presence.requireTester('ZM', STRANGER, said('refuse.presence.what.signingAShopUp'))).toThrow(/being tested in Zambia and opens to everyone soon: signing a shop up/);
+      expect(() => presence.requireTester('ZM', undefined, said('refuse.presence.what.sending'))).toThrow(/being tested in Zambia/);
+      expect(() => presence.requireTester('ZM', TESTER, said('refuse.presence.what.signingAShopUp'))).not.toThrow();
+      expect(() => presence.requireTester('KE', STRANGER, said('refuse.presence.what.signingAShopUp'))).not.toThrow();
       expect(presence.closedTo('ZM', hash(TESTER))).toBe(false);
       expect(presence.closedTo('ZM', 'someone-else')).toBe(true);
       expect(presence.closedTo('KE', 'someone-else')).toBe(false);

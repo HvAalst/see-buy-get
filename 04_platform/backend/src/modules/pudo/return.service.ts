@@ -10,6 +10,7 @@ import { RETURN_OFFER_TTL_H, measuredFactor } from './pudo.config';
 import { ReturnOffer } from './pudo.types';
 import { refused } from './notice-words/refuse';
 import { number, said } from './notice-words/say';
+import { codeSaid } from './notice-words/codes';
 
 /**
  * Getting a stranded parcel home.
@@ -301,7 +302,7 @@ export class ReturnService {
     const offer = this.lapse(this.get(offerId), now);
     // Another store's offer is NOT FOUND, never FORBIDDEN — the same rule the public shipment read keeps.
     if (offer.vendorId !== vendorId) throw refused('NOT_FOUND', said('refuse.return.returnOfferNotFound', { offerId }));
-    if (offer.status !== 'offered') throw refused('INVALID_STATE', said('refuse.return.thatReturnWasAlready', { status: offer.status }));
+    if (offer.status !== 'offered') throw refused('INVALID_STATE', said('refuse.return.thatReturnWasAlready', { status: codeSaid('returnOffer', offer.status) }));
     return offer;
   }
 }

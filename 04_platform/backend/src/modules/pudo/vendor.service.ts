@@ -283,7 +283,7 @@ export class VendorService {
     // Signing up is taken where the network operates and where it is COMING (2026-10-25): the account and its papers ahead of the day it opens.
     if (!this.presence.can(country, 'signUp')) throw refused('FORBIDDEN', said('refuse.vendor.seebuygetDoesNotTakeSign', { country }));
     // 2026-11-13 — test mode: only a listed number signs a store up.
-    this.presence.requireTester(country, input.ownerPhone, 'signing a store up');
+    this.presence.requireTester(country, input.ownerPhone, said('refuse.presence.what.signingAStoreUp'));
     const entity = this.entities.forJurisdiction(country);
     // A real DID (S2 pattern — mdp got the same treatment): the vendorId stays the domain
     // key; the DID is what the vendors/login token binds to. No PII goes to the core.

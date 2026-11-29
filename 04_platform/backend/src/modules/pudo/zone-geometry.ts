@@ -12,6 +12,8 @@
  * as encoded polylines (the common precision-5 encoding) so a country of 1,500 areas is a few hundred kilobytes.
  */
 
+import { number, said, sayEnglish, type Said } from './notice-words/say';
+
 export type Ring = Array<[number, number]>;
 export type Polygon = Ring[];
 export type Shape = Polygon[];
@@ -36,10 +38,10 @@ const round5 = (n: number): number => Math.round(n * 1e5) / 1e5;
 /** Why a file cannot be taken, in words the person who chose it can act on. */
 export class AreaFileProblem extends Error {
   constructor(
-    message: string,
+    readonly said: Said,
     readonly field?: string,
   ) {
-    super(message);
+    super(sayEnglish(said));
   }
 }
 
@@ -53,30 +55,32 @@ export function parseAreaFile(text: string, nameField?: string): ParsedArea[] {
   try {
     json = JSON.parse(text);
   } catch (e) {
-    throw new AreaFileProblem(`The file is not GeoJSON: ${(e as Error).message}`, 'geojson');
+    throw new AreaFileProblem(said('refuse.zoneMap.file.notGeoJson', { why: (e as Error).message }), 'geojson');
   }
   const root = json as { type?: string; features?: unknown[] };
   const features = root?.type === 'FeatureCollection' && Array.isArray(root.features) ? root.features : root?.type === 'Feature' ? [root] : undefined;
-  if (!features) throw new AreaFileProblem('The file is not a GeoJSON FeatureCollection of areas', 'geojson');
-  if (!features.length) throw new AreaFileProblem('The file holds no areas', 'geojson');
-  if (features.length > MAX_AREAS) throw new AreaFileProblem(`The file holds ${features.length} areas; the most is ${MAX_AREAS}`, 'geojson');
+  if (!features) throw new AreaFileProblem(said('refuse.zoneMap.file.notCollection'), 'geojson');
+  if (!features.length) throw new AreaFileProblem(said('refuse.zoneMap.file.noAreas'), 'geojson');
+  if (features.length > MAX_AREAS) throw new AreaFileProblem(said('refuse.zoneMap.file.tooManyAreas', { count: number(String(features.length), features.length), most: number(String(MAX_AREAS), MAX_AREAS) }), 'geojson');
   let corners = 0;
   const areas = features.map((raw, i) => {
     const f = raw as { geometry?: { type?: string; coordinates?: unknown }; properties?: Record<string, unknown> | null };
-    const where = `Area ${i + 1}`;
+    const areaN = number(String(i + 1), i + 1);
+    const where = said('refuse.zoneMap.file.area', { n: areaN });
     const props = f?.properties ?? {};
     const name = nameOf(props, nameField);
-    if (!name) throw new AreaFileProblem(nameField ? `${where} has no “${nameField}”` : `${where} has no name: say which field of the file holds the names`, 'nameField');
+    if (!name) throw new AreaFileProblem(nameField ? said('refuse.zoneMap.file.noField', { where, field: nameField }) : said('refuse.zoneMap.file.noName', { where }), 'nameField');
+    const named = said('refuse.zoneMap.file.areaNamed', { n: areaN, name });
     const g = f?.geometry;
-    if (!g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon')) throw new AreaFileProblem(`${where} (${name}) is not an area: it is ${g?.type ? `a ${g.type}` : 'empty'}`, 'geojson');
+    if (!g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon')) throw new AreaFileProblem(g?.type ? said('refuse.zoneMap.file.notAreaType', { where: named, type: g.type }) : said('refuse.zoneMap.file.notAreaEmpty', { where: named }), 'geojson');
     const polygons = (g.type === 'Polygon' ? [g.coordinates] : g.coordinates) as unknown;
-    if (!Array.isArray(polygons) || !polygons.length) throw new AreaFileProblem(`${where} (${name}) has no shape`, 'geojson');
+    if (!Array.isArray(polygons) || !polygons.length) throw new AreaFileProblem(said('refuse.zoneMap.file.noShape', { where: named }), 'geojson');
     const shape: Shape = polygons.map((p) => {
-      if (!Array.isArray(p) || !p.length) throw new AreaFileProblem(`${where} (${name}) has an empty polygon`, 'geojson');
-      return (p as unknown[]).map((r) => ringOf(r, `${where} (${name})`));
+      if (!Array.isArray(p) || !p.length) throw new AreaFileProblem(said('refuse.zoneMap.file.emptyPolygon', { where: named }), 'geojson');
+      return (p as unknown[]).map((r) => ringOf(r, named));
     });
     corners += shape.reduce((n, p) => n + p.reduce((m, r) => m + r.length, 0), 0);
-    if (corners > MAX_CORNERS) throw new AreaFileProblem(`The shapes have more than ${MAX_CORNERS} corners: simplify the file first`, 'geojson');
+    if (corners > MAX_CORNERS) throw new AreaFileProblem(said('refuse.zoneMap.file.tooManyCorners', { most: number(String(MAX_CORNERS), MAX_CORNERS) }), 'geojson');
     return { name, shape };
   });
   return areas;
@@ -93,19 +97,19 @@ function nameOf(props: Record<string, unknown>, field?: string): string | undefi
 }
 
 /** One ring: corners rounded to 5 decimals, repeated corners dropped, closed. Fewer than three distinct corners is no ring. */
-function ringOf(raw: unknown, where: string): Ring {
-  if (!Array.isArray(raw)) throw new AreaFileProblem(`${where} has a ring that is not a list of corners`, 'geojson');
+function ringOf(raw: unknown, where: Said): Ring {
+  if (!Array.isArray(raw)) throw new AreaFileProblem(said('refuse.zoneMap.file.ringNotList', { where }), 'geojson');
   const ring: Ring = [];
   for (const c of raw) {
-    if (!Array.isArray(c) || typeof c[0] !== 'number' || typeof c[1] !== 'number' || !Number.isFinite(c[0]) || !Number.isFinite(c[1])) throw new AreaFileProblem(`${where} has a corner that is not a pair of numbers`, 'geojson');
+    if (!Array.isArray(c) || typeof c[0] !== 'number' || typeof c[1] !== 'number' || !Number.isFinite(c[0]) || !Number.isFinite(c[1])) throw new AreaFileProblem(said('refuse.zoneMap.file.cornerNotPair', { where }), 'geojson');
     const lng = round5(c[0]);
     const lat = round5(c[1]);
-    if (lng < -180 || lng > 180 || lat < -90 || lat > 90) throw new AreaFileProblem(`${where} has a corner outside the earth (${c[0]}, ${c[1]}): the file must use longitude and latitude`, 'geojson');
+    if (lng < -180 || lng > 180 || lat < -90 || lat > 90) throw new AreaFileProblem(said('refuse.zoneMap.file.cornerOutside', { where, lng: String(c[0]), lat: String(c[1]) }), 'geojson');
     const last = ring[ring.length - 1];
     if (!last || last[0] !== lng || last[1] !== lat) ring.push([lng, lat]);
   }
   if (ring.length && (ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1])) ring.push([ring[0][0], ring[0][1]]);
-  if (ring.length < 4) throw new AreaFileProblem(`${where} has a ring of fewer than three corners`, 'geojson');
+  if (ring.length < 4) throw new AreaFileProblem(said('refuse.zoneMap.file.ringFewer', { where }), 'geojson');
   return ring;
 }
 

@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsIn, IsNumber, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import type { NoticeKey } from './notice-words/catalog';
+import { said, type SayValue } from './notice-words/say';
 
 /**
  * THE TAMPER PROTOCOL (round 35; the user, 2026-10-20, answering the ISO 28000/28001 check: "The tamper protocol").
@@ -139,6 +141,24 @@ export const FINDING_WORDS: Record<TamperFinding, string> = {
   // Round 40 — the 7-point inspection at pickup found a false wall, floor or roof, a hidden space, or signs of tampering.
   inspection_failed: 'the 7-point inspection found something — a false wall, floor or roof, a hidden space, or signs of tampering',
 };
+
+/** Where a check was made, by stage, said in the reader's language (its English "at pickup", "on the road", "at delivery"). */
+export function stageSaid(stage: 'pickup' | 'road' | 'delivery'): SayValue {
+  return said(`dispatch.loadHeld.where.${stage}` as NoticeKey);
+}
+
+/**
+ * Where an exception was kept ("at pickup", "on the road", "at delivery", "at the shop", or "at <a shop or hub's name>"), said in
+ * the reader's language: the stage and the place's words as phrases, the name as it is; anything else as it is written.
+ */
+export function whereSaid(where: string): SayValue {
+  if (where === 'at pickup') return stageSaid('pickup');
+  if (where === 'on the road') return stageSaid('road');
+  if (where === 'at delivery') return stageSaid('delivery');
+  if (where === 'at the shop') return said('refuse.tamper.atTheShop');
+  if (where.startsWith('at ') && where.length > 3) return said('refuse.tamper.atPlace', { name: where.slice(3) });
+  return where;
+}
 
 /* ------------------------------------------------------------------------ the doors' bodies -- */
 

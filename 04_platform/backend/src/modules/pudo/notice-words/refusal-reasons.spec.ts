@@ -9,7 +9,9 @@ import { spaceProblem } from '../hub-space';
 import { palletVehicleRefusal, palletVehicleRefusalSaid, volumeRefusal, volumeRefusalSaid } from '../air-terminal.types';
 import { glnProblem, glnRefusal, glnRefusalSaid } from '../../../foundation/gs1/gs1';
 import { borderRefusalOf } from '../border-rules.types';
-import { blockerSaidOf, blockersFor } from '../freight-board';
+import { blockerSaidOf, blockersFor, boardSaidIn } from '../freight-board';
+import { codeSaid, type CodeKind } from './codes';
+import { FINDING_WORDS } from '../tamper.types';
 import { saidFor } from '../../../foundation/http/problem.filter';
 import { containerNoWhySaid, parseContainerNo } from '../container-box';
 import { readFileSync } from 'fs';
@@ -127,5 +129,69 @@ describe('the driver’s board, why a load cannot be taken (2026-11-29)', () => 
   it('is what both board doors send: the driver’s and the fleet’s for its driver', () => {
     const src = readFileSync(join(__dirname, '..', 'pudo.controller.ts'), 'utf8');
     expect((src.match(/this\.boardSaidIn\(/g) ?? []).length).toBeGreaterThanOrEqual(2);
+  });
+
+  // 2026-11-29 — and the fleets' machine API: a program that sends x-sbg-lang reads the board in it; one that sends none, English.
+  it('is what the fleets’ machine API sends too, in the language the program asks in', () => {
+    const src = readFileSync(join(__dirname, '..', 'company-api.controller.ts'), 'utf8');
+    expect(src).toMatch(/boardSaidIn\(this\.dispatch\.board\(\{ driverDid: chosen\.did[^)]*\}\), \(s\) => saidFor\(req, s\)\)/);
+    const rows = [{ freightId: 'f1', blockers: blockersFor(load, null, { remainingKg: 0, ratingBelowFloor: true }) }];
+    const english = boardSaidIn(rows, (s) => saidFor({ headers: {} }, s));
+    expect(english).toEqual(rows);
+    const nl = boardSaidIn(rows, (s) => saidFor({ headers: { 'x-sbg-lang': 'nl' } }, s));
+    expect(nl[0].blockers.map((b) => b.code)).toEqual(rows[0].blockers.map((b) => b.code));
+    expect(nl[0].blockers.map((b) => b.message)).toEqual(rows[0].blockers.map((b) => sayIn('nl', blockerSaidOf(b)!)));
+  });
+});
+
+/*
+ * 2026-11-29 — EVERY STATUS A REFUSAL SAYS BACK, IN WORDS (the owner: "fix the remaining weaknesses as recommended"): a shop's, a
+ * driver's, a fleet's, a vehicle's, a bag's, an offer's, a proposal's, a run's, a corridor's, a return's, a lot's, a paper's, a
+ * country change's. Its English is the code itself, word for word as before; every language says each one.
+ */
+describe('a status said back', () => {
+  const KINDS: Array<[CodeKind, readonly string[]]> = [
+    ['agent', ['DRAFT', 'KYC_PENDING', 'APPROVED_UNFUNDED', 'ACTIVE', 'LOCKED']],
+    ['driver', ['DRAFT', 'KYC_PENDING', 'ACTIVE', 'SUSPENDED']],
+    ['fleetManager', ['DRAFT', 'KYC_PENDING', 'APPROVED', 'ACTIVE', 'SUSPENDED']],
+    ['vehicle', ['ACTIVE', 'GROUNDED', 'RETIRED']],
+    ['bag', ['free', 'filling', 'available', 'claimed', 'in_transit']],
+    ['offer', ['pending', 'claimed', 'ignored', 'expired']],
+    ['proposal', ['open', 'accepted', 'declined', 'withdrawn', 'superseded']],
+    ['departure', ['open', 'closed', 'departed', 'cancelled']],
+    ['corridor', ['proposed', 'active', 'blocked']],
+    ['fleetOffer', ['open', 'accepted', 'declined', 'withdrawn', 'lapsed']],
+    ['returnOffer', ['offered', 'accepted', 'declined', 'expired']],
+    ['lot', ['open', 'posted']],
+    ['document', ['awaiting_verification', 'verified', 'rejected', 'superseded', 'declared', 'struck']],
+    ['countryChange', ['pending', 'approved', 'declined', 'expired']],
+  ];
+
+  it.each(KINDS)('says a %s’s status as the code in English, and in words in every language', (kind, codes) => {
+    for (const code of codes) {
+      const s = codeSaid(kind, code) as Said;
+      expect(typeof s).toBe('object');
+      expect(sayEnglish(s)).toBe(code);
+      for (const lang of LANGS) expect(sayIn(lang, s)).toBeTruthy();
+    }
+  });
+
+  it('says a fleet’s status inside a sentence as it always did: lower case, its first underscore a space', () => {
+    for (const code of ['DRAFT', 'KYC_PENDING', 'APPROVED', 'SUSPENDED'] as const) {
+      expect(sayEnglish(codeSaid('fleetManagerWords', code) as Said)).toBe(code.toLowerCase().replace('_', ' '));
+    }
+  });
+
+  it('keeps a code with no phrase as it is', () => {
+    expect(codeSaid('bag', 'no_such_status')).toBe('no_such_status');
+  });
+});
+
+// 2026-11-29 — what a held load was found to be: the refusal's words and the view's (FINDING_WORDS) are one wording.
+describe('a tamper finding', () => {
+  it('is said in a refusal exactly as the view writes it', () => {
+    for (const [code, words] of Object.entries(FINDING_WORDS)) {
+      expect(sayEnglish(said(`refuse.dispatch.finding.${code}` as never))).toBe(words);
+    }
   });
 });

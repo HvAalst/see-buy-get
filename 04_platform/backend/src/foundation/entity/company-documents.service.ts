@@ -8,6 +8,7 @@ import { EntityService } from './entity.service';
 import { sameSigner, type Signer } from './same-person';
 import { refused } from '../../modules/pudo/notice-words/refuse';
 import { day, said, type Said } from '../../modules/pudo/notice-words/say';
+import { codeSaid } from '../../modules/pudo/notice-words/codes';
 
 /**
  * CA4 — THE PAPERS BEHIND A COMPANY, PROVABLE (user, 2026-09-13: "documents are fingerprinted").
@@ -189,7 +190,7 @@ export class CompanyDocumentService {
   /** Say a paper is not good enough — including one verified earlier and found wanting — always with a reason. */
   reject(entityId: string, documentId: string, by?: string, reason?: string, now = Date.now()): CompanyDocument {
     const document = this.require(entityId, documentId);
-    if (document.status === 'superseded' || document.status === 'rejected' || document.status === 'struck') throw refused('INVALID_STATE', said('refuse.companyDocuments.thisDocumentIsAlready', { status: document.status }));
+    if (document.status === 'superseded' || document.status === 'rejected' || document.status === 'struck') throw refused('INVALID_STATE', said('refuse.companyDocuments.thisDocumentIsAlready', { status: codeSaid('document', document.status) }));
     // One person turning down a paper that COUNTS would be one person switching a company's licence off.
     if (document.status === 'declared') throw refused('INVALID_STATE', said('refuse.companyDocuments.theCompanyPutThisPaper'));
     const who = by?.trim();

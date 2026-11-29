@@ -5,6 +5,8 @@ import { SbgController } from './pudo.controller';
 import { ReportConstraintDto } from './pudo.dto';
 import { ROLES_KEY } from '../../foundation/auth/scopes.decorator';
 import { IS_PUBLIC_KEY } from '../../foundation/auth/public.decorator';
+import { blockerSaidOf } from './freight-board';
+import { sayEnglish, sayIn } from './notice-words/say';
 
 /**
  * The crowd-sourced road map — and it is a SAFETY surface, so these tests are written against the two
@@ -144,6 +146,36 @@ describe('route constraints — the road as its drivers report it', () => {
       expect(s.alongRoute(NAIROBI, NAKURU)).toHaveLength(1);
       // …and still stopping a load that does not fit under it.
       expect(codesOf(s.checkRoute({ from: NAIROBI, to: NAKURU, totalHeightM: 5.2 }))).toContain('OVER_HEIGHT');
+    });
+
+    /*
+     * 2026-11-29 — the road's marks with their figures, in the driver's language (the owner: "fix the remaining weaknesses as
+     * recommended"): each carries its phrase unseen, its message that phrase's English word for word, and a board that asks in
+     * Dutch reads "4,2" where the English reads "4.2".
+     */
+    it('carries every mark’s phrase, its figures written each language’s way', () => {
+      const s = svc();
+      const c = s.report({ kind: 'LOW_BRIDGE', at: ON_THE_ROAD, value: 4.2, by: 'did:driver:a' });
+      s.report({ kind: 'WEIGHT_LIMIT', at: ON_THE_ROAD, value: 10_000, by: 'did:driver:a' });
+      s.report({ kind: 'ROAD_CLOSED', at: ON_THE_ROAD, by: 'did:driver:a' });
+      const marks = [
+        ...s.checkRoute({ from: NAIROBI, to: NAKURU, totalHeightM: 4.5, grossWeightKg: 14_000 }),
+        ...s.checkRoute({ from: NAIROBI, to: NAKURU }),
+        ...s.checkRoute({ from: NAIROBI }),
+      ];
+      s.refute(c.constraintId, 'did:driver:b');
+      marks.push(...s.checkRoute({ from: NAIROBI, to: NAKURU, totalHeightM: 4.5 }));
+      expect(new Set(marks.map((m) => m.code))).toEqual(new Set(['OVER_HEIGHT', 'OVER_WEIGHT', 'ROAD_CLOSED', 'HEIGHT_UNKNOWN', 'WEIGHT_UNKNOWN', 'ROUTE_NOT_CHECKED']));
+      for (const m of marks) {
+        const phrase = blockerSaidOf(m);
+        expect({ code: m.code, english: phrase && sayEnglish(phrase) }).toEqual({ code: m.code, english: m.message });
+        for (const lang of ['sw', 'nl', 'am', 'bg'] as const) expect({ code: m.code, lang, said: Boolean(sayIn(lang, phrase!)) }).toEqual({ code: m.code, lang, said: true });
+      }
+      const over = marks.find((m) => m.code === 'OVER_HEIGHT')!;
+      expect(over.message).toBe('4.2 m limit on this road — your load stands 4.5 m on your deck');
+      expect(sayIn('nl', blockerSaidOf(over)!)).toContain('4,2');
+      expect(marks.find((m) => m.code === 'ROAD_CLOSED')!.message).toBe('This road is reported closed');
+      expect(marks.filter((m) => m.code === 'OVER_HEIGHT').some((m) => /still treat it as there/.test(m.message))).toBe(true);
     });
 
     it('says out loud that it is disputed, so the driver knows what they are looking at', () => {

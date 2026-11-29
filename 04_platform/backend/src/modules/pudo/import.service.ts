@@ -182,9 +182,9 @@ export class ImportService {
     if (!goodsDescription) throw refused('FIELD_REQUIRED', said('refuse.import.sayWhatIsInIt'));
     const destPort = input.destPort?.trim();
     if (!destPort) throw refused('FIELD_REQUIRED', said('refuse.import.sayWhereItIsCleared'));
-    const originCountry = country(input.originCountry, 'where it is coming from');
-    const destCountry = country(input.destCountry, 'where it is going');
-    const etaAt = date(input.etaAt, 'An expected arrival');
+    const originCountry = country(input.originCountry, said('refuse.import.which.comingFrom'));
+    const destCountry = country(input.destCountry, said('refuse.import.which.going'));
+    const etaAt = date(input.etaAt, said('refuse.import.what.expectedArrival'));
     /*
      * Y0 — THE CHECK DIGIT, and the cheapest honest win in the epic.
      *
@@ -435,7 +435,7 @@ export class ImportService {
       throw refused('INVALID_STATE', said('refuse.import.hasBeenReplacedSinceIt', { title: document.title }));
     }
     if (expired(document, now)) {
-      throw refused('INVALID_STATE', said('refuse.import.expiredOnItCannotBe', { title: document.title, expiresAt: document.expiresAt }));
+      throw refused('INVALID_STATE', said('refuse.import.expiredOnItCannotBe', { title: document.title, expiresAt: dayShown(document.expiresAt!, document.expiresAt!) }));
     }
     Object.assign(line, { acceptedAt: new Date(now).toISOString(), acceptedBy: by });
     delete line.rejectedAt;
@@ -724,7 +724,7 @@ export class ImportService {
   ): ImportDetail {
     const c = this.requireImport(importId);
     if (this.sideOf(c, actorEntityId) === 'onlooker') throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
-    if (c.mode && c.mode !== 'air') throw refused('INVALID_STATE', said('refuse.import.cameByAnAirWaybill', { code: c.code, mode: c.mode }));
+    if (c.mode && c.mode !== 'air') throw refused('INVALID_STATE', said('refuse.import.cameByAnAirWaybill', { code: c.code, mode: said(c.mode === 'road' ? 'refuse.import.mode.road' : c.mode === 'sea' ? 'refuse.import.mode.sea' : 'refuse.import.mode.rail') }));
     if (c.roadFreightId && this.dispatch.requireFreightPublic(c.roadFreightId).claimedBy) throw refused('INVALID_STATE', said('refuse.import.aDriverHasTakenThe', { code: c.code }));
     // Medicines wait for the lawyer (legal.html L29); live animals are declared as live animals (2026-10-30).
     if (c.natureCode === 'HUM') throw refused('FORBIDDEN', said('refuse.import.medicinesAndVaccinesAreNot'), { reason: 'medicines' });
@@ -1228,7 +1228,7 @@ export class ImportService {
 
     const box = this.boxes.viewOf(containerNo, now, { importId });
     if (box?.ending) {
-      throw refused('INVALID_STATE', said('refuse.import.isAlreadyRecordedAsA', { containerNo, ending: box.ending }));
+      throw refused('INVALID_STATE', said('refuse.import.isAlreadyRecordedAsA', { containerNo, ending: said(box.ending === 'returned' ? 'refuse.containerBox.ending.returned' : 'refuse.containerBox.ending.bought') }));
     }
     if (box?.returnLegCode) {
       throw refused('CONFLICT', said('refuse.import.alreadyHasALegHome', { containerNo, returnLegCode: box.returnLegCode }));
@@ -1510,7 +1510,7 @@ export class ImportService {
     const consignment = this.requireImport(importId);
     this.requireImporter(consignment, actorEntityId);
 
-    const cscPlateDate = date(input.cscPlateDate, 'A CSC plate date');
+    const cscPlateDate = date(input.cscPlateDate, said('refuse.import.what.cscPlateDate'));
     if (input.containerNo !== undefined) {
       // The number usually arrives with the bill of lading, days after the container was booked, so it is
       // settable here — and checked by the same arithmetic as at registration rather than a softer copy.
@@ -2293,7 +2293,7 @@ function slug(value: string): string {
     .slice(0, 60);
 }
 
-function country(value: string, which: string): string {
+function country(value: string, which: Said): string {
   const code = (value ?? '').trim().toUpperCase();
   if (!/^[A-Z]{2}$/.test(code)) throw refused('VALIDATION_FAILED', said('refuse.import.sayAsATwoLetter', { which }));
   return code;
@@ -2311,7 +2311,7 @@ function money(amount: number): number {
   return Number.isFinite(amount) ? Math.round(amount * 100) / 100 : 0;
 }
 
-function date(value: string | undefined, what: string): string | undefined {
+function date(value: string | undefined, what: Said): string | undefined {
   const v = value?.trim();
   if (!v) return undefined;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v))) throw refused('VALIDATION_FAILED', said('refuse.import.mustBeADateWritten', { what }));

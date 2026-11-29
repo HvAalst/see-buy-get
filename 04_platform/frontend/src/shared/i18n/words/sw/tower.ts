@@ -1803,6 +1803,8 @@ export const words: Record<string, string> = {
   "tower.langs.searchPh": "Neno kwa Kiingereza au katika lugha hiyo, au ufunguo wa maneno",
   "tower.langs.none": "Hakuna maneno yanayolingana.",
   "tower.langs.more": "Onyesha {n} zaidi (yamebaki {left})",
+  "tower.langs.keepShown": "{n, plural, one {Nimesoma kifungu kilichoonyeshwa: kibaki kama kilivyoandikwa} other {Nimesoma vifungu # vilivyoonyeshwa: vibaki kama vilivyoandikwa}}",
+  "tower.langs.keepShownHint": "Ni vifungu vinavyoonyeshwa hapa tu ambavyo bado havijakaguliwa na mtu yeyote nchini kwako: kila kimoja kinahifadhiwa pamoja na jina lako na wakati, kana kwamba kimehifadhiwa kimoja kimoja. Maneno ya nchi yako yenyewe hayabadilishwi kamwe.",
   "tower.langs.english": "Kiingereza:",
   "tower.langs.v1": "Toleo la 1:",
   "tower.langs.v1None": "bado halijaandikwa — programu inasema Kiingereza",

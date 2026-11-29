@@ -25,7 +25,7 @@ import { ROAD_MATRIX, type RoadDistances, type RoadMatrix } from './road-matrix'
 import { ROUTER, Router } from './router';
 import { VehicleService } from './vehicle.service';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { said, type SayValue } from './notice-words/say';
 
 /** A fleet's own planning day starts at DEFAULT_DAY_START where it has not said otherwise. The solver's defaults for the rest. */
 export const DEFAULT_DAY_HOURS = 10;
@@ -616,17 +616,17 @@ export class FleetPlanService implements OnModuleInit {
   private settingsOf(ask: PlanAsk): PlanSettings {
     const dayStart = ask.dayStart ?? DEFAULT_DAY_START;
     if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(dayStart)) throw refused('INVALID_INPUT', said('refuse.fleetPlan.aStartTimeIsHh'), { field: 'dayStart' });
-    const within = (value: number | undefined, fallback: number, min: number, max: number, field: string, what: string) => {
+    const within = (value: number | undefined, fallback: number, min: number, max: number, field: string, what: SayValue) => {
       if (value == null) return fallback;
       if (!Number.isFinite(value) || value < min || value > max) throw refused('INVALID_INPUT', said('refuse.fleetPlan.isBetweenAnd', { what, min, max }), { field });
       return value;
     };
     return {
       dayStart,
-      dayHours: within(ask.dayHours, DEFAULT_DAY_HOURS, 1, MAX_DAY_HOURS, 'dayHours', 'A day in hours'),
-      speedKmh: within(ask.speedKmh, DEFAULT_PLAN_PARAMS.speedKmh, 5, 110, 'speedKmh', 'A speed in km/h'),
-      loadMin: within(ask.loadMin, DEFAULT_PLAN_PARAMS.loadMin, 0, 240, 'loadMin', 'Minutes to load an order'),
-      unloadMin: within(ask.unloadMin, DEFAULT_PLAN_PARAMS.unloadMin, 0, 240, 'unloadMin', 'Minutes to hand an order over'),
+      dayHours: within(ask.dayHours, DEFAULT_DAY_HOURS, 1, MAX_DAY_HOURS, 'dayHours', said('refuse.fleetPlan.what.dayHours')),
+      speedKmh: within(ask.speedKmh, DEFAULT_PLAN_PARAMS.speedKmh, 5, 110, 'speedKmh', said('refuse.fleetPlan.what.speedKmh')),
+      loadMin: within(ask.loadMin, DEFAULT_PLAN_PARAMS.loadMin, 0, 240, 'loadMin', said('refuse.fleetPlan.what.loadMin')),
+      unloadMin: within(ask.unloadMin, DEFAULT_PLAN_PARAMS.unloadMin, 0, 240, 'unloadMin', said('refuse.fleetPlan.what.unloadMin')),
     };
   }
 }
