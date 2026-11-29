@@ -1,6 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { RestingAccounts } from '../../foundation/auth/resting-accounts';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { createHash, randomBytes } from 'crypto';
 import { DidService } from '../../foundation/did/did.service';
@@ -18,6 +17,8 @@ import { MediaService } from './media.service';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { NETWORK_JURISDICTION } from './pudo.config';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 interface RegisterManagerInput {
   companyName: string;
@@ -106,7 +107,7 @@ export class FleetManagerService {
    */
   register(input: RegisterManagerInput, opts: { signedUp?: boolean } = {}): FleetManager {
     const unmet = this.unmetRequirements(input);
-    if (unmet.length) throw new GlosError('REQUIREMENTS_NOT_MET', `Does not meet fleet-manager requirements: ${unmet.join('; ')}`);
+    if (unmet.length) throw refused('REQUIREMENTS_NOT_MET', said('refuse.fleetManager.doesNotMeetFleetManagerRequirements', { unmet: unmet.join('; ') }));
     // Where this company is incorporated decides which sister contracts it. It used to REFUSE a country with no
     // sister — which made the presence ladder's central promise false: in a country we only match, the fleet is
     // the local operator, and a fleet that cannot register there cannot be matched there. So the question is now
@@ -115,7 +116,7 @@ export class FleetManagerService {
     const jurisdiction = (input.jurisdiction || NETWORK_JURISDICTION).toUpperCase();
     // Signing up is taken where the network operates and where it is COMING (2026-10-25): the account and its papers ahead of the day it opens.
     if (!this.presence.can(jurisdiction, 'signUp')) {
-      throw new GlosError('FORBIDDEN', `SeeBuyGet does not take sign-ups in ${jurisdiction} yet, so a fleet cannot register there`);
+      throw refused('FORBIDDEN', said('refuse.fleetManager.seebuygetDoesNotTakeSign', { jurisdiction }));
     }
     // 2026-11-13 — test mode: only a listed number signs a fleet up.
     this.presence.requireTester(jurisdiction, input.contactPhone, 'signing a fleet up');
@@ -124,9 +125,9 @@ export class FleetManagerService {
 
     // Dedup — one business registration / tax ID / operator licence across the network.
     const prints = { reg: fp(input.requirements.businessRegistrationNo), tax: fp(input.requirements.taxId), lic: fp(input.requirements.transportOperatorLicence) };
-    if (this.fingerprints.has(prints.reg)) throw new GlosError('DUPLICATE', 'A fleet manager with this business registration already exists');
-    if (this.fingerprints.has(prints.tax)) throw new GlosError('DUPLICATE', 'A fleet manager with this tax ID already exists');
-    if (this.fingerprints.has(prints.lic)) throw new GlosError('DUPLICATE', 'A fleet manager with this operator licence already exists');
+    if (this.fingerprints.has(prints.reg)) throw refused('DUPLICATE', said('refuse.fleetManager.aFleetManagerWithThis'));
+    if (this.fingerprints.has(prints.tax)) throw refused('DUPLICATE', said('refuse.fleetManager.aFleetManagerWithThis2'));
+    if (this.fingerprints.has(prints.lic)) throw refused('DUPLICATE', said('refuse.fleetManager.aFleetManagerWithThis3'));
 
     const did = this.dids.generate(`pudo-fleet:${input.contactPhone}`, { role: 'fleet-manager' }).id;
     const { vaultRef } = this.vault.store({ fullName: input.ownerFullName, governmentId: input.ownerNationalId, phone: input.contactPhone }, { region: 'local' });
@@ -164,9 +165,9 @@ export class FleetManagerService {
     by?: Signer,
   ): FleetManager {
     const m = this.require(did);
-    if (m.status !== 'DRAFT') throw new GlosError('INVALID_STATE', `Manager is ${m.status}, expected DRAFT`);
+    if (m.status !== 'DRAFT') throw refused('INVALID_STATE', said('refuse.fleetManager.managerIsExpectedDraft', { status: m.status }));
     if (!documents.businessRegCertRef || !documents.operatorLicenceRef || !documents.ownerIdRef || !documents.proofOfAddressRef) {
-      throw new GlosError('KYC_INCOMPLETE', 'KYC requires a business registration certificate, operator licence, owner ID, and proof of address');
+      throw refused('KYC_INCOMPLETE', said('refuse.fleetManager.kycRequiresABusinessRegistration'));
     }
     const { businessRegCertRef, operatorLicenceRef, ownerIdRef, proofOfAddressRef } = documents;
     m.kyc = { businessRegCertRef, operatorLicenceRef, ownerIdRef, proofOfAddressRef, submittedAt: new Date().toISOString(), ...(by?.name ? { enteredBy: by.name } : {}) };
@@ -192,7 +193,7 @@ export class FleetManagerService {
    */
   decideKyc(did: string, approve: boolean, by?: string, reason?: string, signer?: Signer): FleetManager {
     const m = this.require(did);
-    if (m.status !== 'KYC_PENDING') throw new GlosError('INVALID_STATE', `Manager is ${m.status}, expected KYC_PENDING`);
+    if (m.status !== 'KYC_PENDING') throw refused('INVALID_STATE', said('refuse.fleetManager.managerIsExpectedKycPending', { status: m.status }));
     if (!approve) {
       const why = reason?.trim();
       if (why) m.kycRejection = { reason: why, at: new Date().toISOString(), ...(by ? { by } : {}) };
@@ -202,10 +203,10 @@ export class FleetManagerService {
       this.enteredKeys.delete(did);
       return this.transition(m, 'DRAFT');
     }
-    if (!m.kyc) throw new GlosError('KYC_INCOMPLETE', 'Cannot approve: KYC documents missing');
-    if (signer && this.papersEnteredBy(m, signer)) throw new GlosError('FORBIDDEN', 'You put these papers on record — a different person must approve them');
+    if (!m.kyc) throw refused('KYC_INCOMPLETE', said('refuse.fleetManager.cannotApproveKycDocumentsMissing'));
+    if (signer && this.papersEnteredBy(m, signer)) throw refused('FORBIDDEN', said('refuse.fleetManager.youPutThesePapersOn'));
     const unmet = this.unmetRequirements(m);
-    if (unmet.length) throw new GlosError('APPROVAL_BLOCKED', `Cannot approve: ${unmet.join('; ')}`);
+    if (unmet.length) throw refused('APPROVAL_BLOCKED', said('refuse.fleetManager.cannotApproveUnmet', { unmet: unmet.join('; ') }));
     this.core.upsert({ did, vaultRef: m.vaultRef, tier: 2, status: 'active', capabilities: ['fleet-manager'], metadata: { by } });
     // Approved: the owner's ID photo is deleted now (the owner, 2026-11-01: "People's ID photos only" — as a driver's since 2026-10-30); the company's papers are kept.
     this.media?.dropCheckedPaper(m.kyc.ownerIdRef);
@@ -216,7 +217,7 @@ export class FleetManagerService {
   /** Record the refundable operating bond → ACTIVE (the manager may now register a fleet). */
   recordBond(did: string): FleetManager {
     const m = this.require(did);
-    if (m.status !== 'APPROVED') throw new GlosError('INVALID_STATE', `Manager is ${m.status}, expected APPROVED before posting the bond`);
+    if (m.status !== 'APPROVED') throw refused('INVALID_STATE', said('refuse.fleetManager.managerIsExpectedApprovedBefore', { status: m.status }));
     m.bondPaid = true;
     if (!m.loginCode) m.loginCode = `FM-${randomBytes(3).toString('hex').toUpperCase()}`; // console sign-in code
     this.transition(m, 'ACTIVE');
@@ -231,8 +232,8 @@ export class FleetManagerService {
     // a secret: it is returned by the fleet dashboard, stamped on vehicles and drivers, and printed by
     // the seeder. Anything published by design cannot also be the thing that proves who you are.
     const m = [...this.managers.values()].find((x) => x.loginCode === c.toUpperCase());
-    if (!m) throw new GlosError('AUTH_CODE_INVALID', 'Unknown sign-in code');
-    if (m.status !== 'ACTIVE') throw new GlosError('AUTH_NOT_ACTIVE', `Fleet manager is ${m.status} — not yet active`);
+    if (!m) throw refused('AUTH_CODE_INVALID', said('refuse.fleetManager.unknownSignInCode'));
+    if (m.status !== 'ACTIVE') throw refused('AUTH_NOT_ACTIVE', said('refuse.fleetManager.fleetManagerIsNotYet', { status: m.status }));
     return m;
   }
 
@@ -261,14 +262,14 @@ export class FleetManagerService {
   ): FleetManager {
     const m = this.require(did);
     const who = by?.trim();
-    if (!who) throw new GlosError('FIELD_REQUIRED', 'Say who is recording these dates');
+    if (!who) throw refused('FIELD_REQUIRED', said('refuse.fleetManager.sayWhoIsRecordingThese'));
     const next: CarrierPapers = { ...(m.papers ?? {}), sent: { ...(m.papers?.sent ?? {}) }, refused: { ...(m.papers?.refused ?? {}) } };
     const set = (key: 'licenceExpiresAt' | 'insurancePolicy' | 'insuranceExpiresAt', value: string | null | undefined, isDate: boolean) => {
       if (value === undefined) return;
       if (value === null || !value.trim()) return void delete next[key];
       const v = value.trim();
       if (isDate && (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v)))) {
-        throw new GlosError('VALIDATION_FAILED', 'An expiry must be a date written YYYY-MM-DD');
+        throw refused('VALIDATION_FAILED', said('refuse.fleetManager.anExpiryMustBeA'));
       }
       next[key] = isDate ? v : v.slice(0, 120);
     };
@@ -287,8 +288,8 @@ export class FleetManagerService {
         delete next.insuranceLimit;
         delete next.insuranceCurrency;
       } else {
-        if (!Number.isFinite(limit) || limit <= 0) throw new GlosError('VALIDATION_FAILED', 'A cover limit is an amount above nothing');
-        if (!isKnownCurrency(currency)) throw new GlosError('VALIDATION_FAILED', 'Say the money the cover limit is in — a currency some country uses, like KES or USD');
+        if (!Number.isFinite(limit) || limit <= 0) throw refused('VALIDATION_FAILED', said('refuse.fleetManager.aCoverLimitIsAn'));
+        if (!isKnownCurrency(currency)) throw refused('VALIDATION_FAILED', said('refuse.fleetManager.sayTheMoneyTheCover'));
         next.insuranceLimit = Math.round(limit);
         next.insuranceCurrency = currency!;
       }
@@ -299,7 +300,7 @@ export class FleetManagerService {
     const number = input.licenceNumber?.trim();
     const numberChanges = Boolean(number && number !== m.requirements.transportOperatorLicence);
     if (numberChanges && this.fingerprints.has(fp(number!))) {
-      throw new GlosError('DUPLICATE', 'A fleet manager with this operator licence already exists');
+      throw refused('DUPLICATE', said('refuse.fleetManager.aFleetManagerWithThis3'));
     }
 
     /*
@@ -389,19 +390,19 @@ export class FleetManagerService {
     now = Date.now(),
   ): FleetManager {
     const m = this.require(did);
-    if (!CARRIER_PAPER_KINDS.includes(input.kind as CarrierPaperKind)) throw new GlosError('VALIDATION_FAILED', `Unknown paper: ${input.kind}`);
+    if (!CARRIER_PAPER_KINDS.includes(input.kind as CarrierPaperKind)) throw refused('VALIDATION_FAILED', said('refuse.fleetManager.unknownPaper', { kind: input.kind }));
     const kind = input.kind as CarrierPaperKind;
     const expiresAt = input.expiresAt?.trim();
     if (!expiresAt || !/^\d{4}-\d{2}-\d{2}$/.test(expiresAt) || Number.isNaN(Date.parse(expiresAt))) {
-      throw new GlosError('VALIDATION_FAILED', 'An expiry must be a date written YYYY-MM-DD');
+      throw refused('VALIDATION_FAILED', said('refuse.fleetManager.anExpiryMustBeA'));
     }
     // A renewal already in the past is a misreading — sent, it would ask staff to record a lapse.
     if (paperLapsesAt(expiresAt) <= now) {
-      throw new GlosError('VALIDATION_FAILED', `That date has already passed — a renewed ${paperLabel(kind).toLowerCase()} runs into the future`);
+      throw refused('VALIDATION_FAILED', said('refuse.fleetManager.thatDateHasAlreadyPassed', { paper: paperLabel(kind).toLowerCase() }));
     }
-    if (!this.media) throw new GlosError('INVALID_STATE', 'Documents cannot be kept in this deployment, so a paper cannot be sent');
+    if (!this.media) throw refused('INVALID_STATE', said('refuse.fleetManager.documentsCannotBeKeptIn'));
     if (!this.media.adopt(input.copyRef, sender.ownerDid, { type: 'fleet', id: did }, kind === 'operator_licence' ? 'kyc_licence' : 'kyc_insurance')) {
-      throw new GlosError('PHOTO_REQUIRED', 'That image could not be attached — take the photograph again');
+      throw refused('PHOTO_REQUIRED', said('refuse.fleetManager.thatImageCouldNotBe'));
     }
 
     const papers: CarrierPapers = { ...(m.papers ?? {}) };
@@ -432,12 +433,12 @@ export class FleetManagerService {
    */
   refusePaper(did: string, kindInput: string, reason: string, by?: string, now = Date.now()): FleetManager {
     const m = this.require(did);
-    if (!CARRIER_PAPER_KINDS.includes(kindInput as CarrierPaperKind)) throw new GlosError('VALIDATION_FAILED', `Unknown paper: ${kindInput}`);
+    if (!CARRIER_PAPER_KINDS.includes(kindInput as CarrierPaperKind)) throw refused('VALIDATION_FAILED', said('refuse.fleetManager.unknownPaper2', { kindInput }));
     const kind = kindInput as CarrierPaperKind;
     const pending = m.papers?.sent?.[kind];
-    if (!pending) throw new GlosError('INVALID_STATE', 'Nothing has been sent to refuse');
+    if (!pending) throw refused('INVALID_STATE', said('refuse.fleetManager.nothingHasBeenSentTo'));
     const why = reason?.trim();
-    if (!why) throw new GlosError('REASON_REQUIRED', 'A refusal must say why: the fleet is shown it');
+    if (!why) throw refused('REASON_REQUIRED', said('refuse.fleetManager.aRefusalMustSayWhy'));
 
     const sent = { ...(m.papers!.sent ?? {}) };
     delete sent[kind];
@@ -497,7 +498,7 @@ export class FleetManagerService {
   /** The same question, refused by name. Thrown wherever a NEW commitment to this carrier would begin. */
   assertMayTakeWork(did: string, now = Date.now()): void {
     const blocks = this.tradingBlocks(did, now);
-    if (blocks.length) throw new GlosError('CARRIER_NOT_TRADING', `This carrier is not taking new work: ${blocks.join('; ')}`);
+    if (blocks.length) throw refused('CARRIER_NOT_TRADING', said('refuse.fleetManager.thisCarrierIsNotTakingNew', { blocks: blocks.join('; ') }));
   }
 
   /**
@@ -528,7 +529,7 @@ export class FleetManagerService {
   /** Guard used by vehicle/driver registration — only an ACTIVE manager may build a fleet. */
   requireActive(did: string): FleetManager {
     const m = this.require(did);
-    if (m.status !== 'ACTIVE') throw new GlosError('INVALID_STATE', `Fleet manager is ${m.status} — must be ACTIVE to register vehicles or drivers`);
+    if (m.status !== 'ACTIVE') throw refused('INVALID_STATE', said('refuse.fleetManager.fleetManagerIsMustBe', { status: m.status }));
     return m;
   }
 
@@ -627,10 +628,10 @@ export class FleetManagerService {
    * session is still granted only to a person holding the manager role for it.
    */
   requireSignInByDid(did?: string): FleetManager {
-    if (!did?.trim()) throw new GlosError('FIELD_REQUIRED', 'Give the fleet code, or choose the fleet');
+    if (!did?.trim()) throw refused('FIELD_REQUIRED', said('refuse.fleetManager.giveTheFleetCodeOr'));
     const m = this.managers.get(did.trim());
-    if (!m) throw new GlosError('AUTH_CODE_INVALID', 'Unknown fleet');
-    if (m.status !== 'ACTIVE') throw new GlosError('AUTH_NOT_ACTIVE', `Fleet manager is ${m.status} — not yet active`);
+    if (!m) throw refused('AUTH_CODE_INVALID', said('refuse.fleetManager.unknownFleet'));
+    if (m.status !== 'ACTIVE') throw refused('AUTH_NOT_ACTIVE', said('refuse.fleetManager.fleetManagerIsNotYet', { status: m.status }));
     return m;
   }
 
@@ -692,7 +693,7 @@ export class FleetManagerService {
   setTimeZone(did: string, zone: string): FleetManager {
     const m = this.require(did);
     const z = (zone ?? '').trim();
-    if (!isTimeZone(z)) throw new GlosError('INVALID_INPUT', 'That is not a time zone — choose a place’s own, such as Africa/Nairobi', { field: 'timeZone' });
+    if (!isTimeZone(z)) throw refused('INVALID_INPUT', said('refuse.fleetManager.thatIsNotATime'), { field: 'timeZone' });
     m.timeZone = z;
     this.managers.set(did, m);
     return m;
@@ -700,7 +701,7 @@ export class FleetManagerService {
 
   private require(did: string): FleetManager {
     const m = this.managers.get(did);
-    if (!m) throw new GlosError('NOT_FOUND', `Fleet manager not found: ${did}`);
+    if (!m) throw refused('NOT_FOUND', said('refuse.fleetManager.fleetManagerNotFound', { did }));
     return m;
   }
 }

@@ -3,7 +3,8 @@ import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { unionBetween } from '../../foundation/countries/customs-union';
-import { CABOTAGE_RULES, type BorderAdvice, type BorderCrossingPoint, type BorderRefusal, type BorderRule, type CabotageRule } from './border-rules.types';
+import { CABOTAGE_RULES, borderRefusalOf, type BorderAdvice, type BorderCrossingPoint, type BorderRefusal, type BorderRule, type CabotageRule } from './border-rules.types';
+import { countryName as countryShown, day as dayShown, said, sayEnglish, type Said } from './notice-words/say';
 
 /**
  * CA6 — the rules of crossing a border, per direction, and the three questions dispatch asks of them:
@@ -34,8 +35,14 @@ export interface CabotageLoad {
  * when it may. Its own loads only, as dispatch gives them (taken over in it, or claimed by its driver).
  */
 export function euCabotageRefusal(host: string, loads: CabotageLoad[], now: number): string | undefined {
+  const s = euCabotageRefusalSaid(host, loads, now);
+  return s ? sayEnglish(s) : undefined;
+}
+
+/** 2026-11-29 — the same, as a phrase: the country by its own name, the days written the reader's way. */
+export function euCabotageRefusalSaid(host: string, loads: CabotageLoad[], now: number): Said | undefined {
   const H = host.toUpperCase();
-  const name = catalogueEntry(H)?.name ?? H;
+  const name = countryShown(catalogueEntry(H)?.name ?? H, H);
   const live = loads.filter((l) => l.status !== 'cancelled' && l.status !== 'refused');
   const at = (iso?: string) => (iso ? Date.parse(iso) : NaN);
   // The latest load from another country into this one, unloaded by now.
@@ -43,13 +50,14 @@ export function euCabotageRefusal(host: string, loads: CabotageLoad[], now: numb
     .filter((l) => l.destCountry?.toUpperCase() === H && l.pickupCountry && l.pickupCountry.toUpperCase() !== H && at(l.deliveredAt) <= now)
     .map((l) => at(l.deliveredAt))
     .sort((a, b) => b - a)[0];
-  if (into == null || Number.isNaN(into)) return `Under the EU rule a vehicle from another country carries loads inside ${name} only after a load into ${name} is unloaded, and this one has none`;
+  if (into == null || Number.isNaN(into)) return said('refuse.load.euNoLoadInto', { name });
   const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const dayOf = (ms: number) => dayShown(day(ms), day(ms));
   const closes = into + EU_CABOTAGE_DAYS * DAY_MS;
-  if (now > closes) return `Under the EU rule loads inside ${name} are carried within ${EU_CABOTAGE_DAYS} days of the load into it being unloaded, and those ended on ${day(closes)}`;
+  if (now > closes) return said('refuse.load.euWindowEnded', { name, days: EU_CABOTAGE_DAYS, closes: dayOf(closes) });
   const inside = (l: CabotageLoad) => l.pickupCountry?.toUpperCase() === H && l.destCountry?.toUpperCase() === H;
   const thisRound = live.filter((l) => inside(l) && at(l.startedAt) >= into);
-  if (thisRound.length >= EU_CABOTAGE_LOADS) return `Under the EU rule a vehicle carries at most ${EU_CABOTAGE_LOADS} loads inside ${name} after a load into it, and this one has carried ${thisRound.length}`;
+  if (thisRound.length >= EU_CABOTAGE_LOADS) return said('refuse.load.euAtMostLoads', { max: EU_CABOTAGE_LOADS, name, carried: thisRound.length });
   // An earlier round: four days without loads inside after its last delivery, whatever came into the country since.
   const lastEarlier = live
     .filter((l) => inside(l) && at(l.startedAt) < into && !Number.isNaN(at(l.deliveredAt ?? l.startedAt)))
@@ -57,7 +65,7 @@ export function euCabotageRefusal(host: string, loads: CabotageLoad[], now: numb
     .sort((a, b) => b - a)[0];
   if (lastEarlier != null) {
     const pauseEnds = lastEarlier + EU_CABOTAGE_PAUSE_DAYS * DAY_MS;
-    if (now < pauseEnds) return `Under the EU rule a vehicle waits ${EU_CABOTAGE_PAUSE_DAYS} days after its last load inside ${name} before another, until ${day(pauseEnds)}`;
+    if (now < pauseEnds) return said('refuse.load.euWaitsDays', { pause: EU_CABOTAGE_PAUSE_DAYS, name, until: dayOf(pauseEnds) });
   }
   return undefined;
 }
@@ -169,25 +177,20 @@ export class BorderRuleService {
     const pickup = load.pickupCountry?.toUpperCase();
     const dest = load.destCountry?.toUpperCase();
     const vehicle = vehicleCountry?.toUpperCase();
-    const name = (code: string) => catalogueEntry(code)?.name ?? code;
+    const name = (code: string) => countryShown(catalogueEntry(code)?.name ?? code, code);
     if (pickup && dest && pickup === dest && vehicle && vehicle !== pickup && !this.cabotageAllowed(vehicle, pickup)) {
       const rule = this.ruleFor(vehicle, pickup);
-      out.push({
-        code: 'CABOTAGE_NOT_PERMITTED',
-        message: rule
-          ? `A vehicle registered in ${name(vehicle)} may not carry a load inside ${name(pickup)} — cabotage is not permitted there`
-          : `A vehicle registered in ${name(vehicle)} may not carry a load inside ${name(pickup)} — no rule allows it`,
-      });
+      out.push(borderRefusalOf('CABOTAGE_NOT_PERMITTED', said(rule ? 'refuse.load.cabotageNotPermitted' : 'refuse.load.cabotageNoRule', { vehicle: name(vehicle), host: name(pickup) })));
     }
     // 2026-11-22 — the EU count (BG-4): asked only where the rule is it, with this vehicle's own loads.
     if (pickup && dest && pickup === dest && vehicle && vehicle !== pickup && this.ruleFor(vehicle, pickup)?.cabotage === 'eu') {
-      const why = euCabotageRefusal(pickup, vehicleLoads(), now);
-      if (why) out.push({ code: 'CABOTAGE_NOT_PERMITTED', message: why });
+      const why = euCabotageRefusalSaid(pickup, vehicleLoads(), now);
+      if (why) out.push(borderRefusalOf('CABOTAGE_NOT_PERMITTED', why));
     }
     if (pickup && dest && pickup !== dest) {
       const rule = this.ruleFor(pickup, dest);
       if (rule?.maxWeightKg && load.weightKg > rule.maxWeightKg) {
-        out.push({ code: 'OVER_BORDER_WEIGHT_LIMIT', message: `The crossing into ${name(dest)} allows at most ${rule.maxWeightKg} kg — this load is ${load.weightKg} kg` });
+        out.push(borderRefusalOf('OVER_BORDER_WEIGHT_LIMIT', said('refuse.load.overBorderWeight', { dest: name(dest), max: rule.maxWeightKg, kg: load.weightKg })));
       }
     }
     return out;

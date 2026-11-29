@@ -1,12 +1,11 @@
 import { Injectable, Optional } from '@nestjs/common';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
-import { GlosError } from '../../foundation/http/glos-error';
-import { dangerousGoodsGap } from './cargo.types';
+import { dangerousGoodsGapSaid } from './cargo.types';
 import { requireNoGoodsWithOwnRules, unionPassageBetween } from './country';
 import { fiscalCodesFor, fiscalIndemnityFor } from './fiscal-codes';
 import { FxService } from '../../foundation/money/fx.service';
 import { ruleRefuses } from '../../foundation/http/api-rules';
-import { tempRangeGap } from './heavy-cargo';
+import { tempRangeGapSaid } from './heavy-cargo';
 import { incotermEntry } from '../../foundation/incoterms/catalogue';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { BusinessClientService } from './business-client.service';
@@ -25,6 +24,8 @@ import { directPayWayOf } from '../../foundation/mollie/mollie.types';
 import { PersonService } from './person.service';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { ShipperCodesService, clientCoder } from './shipper-codes.service';
+import { refused } from './notice-words/refuse';
+import { countryName, said } from './notice-words/say';
 
 /**
  * POSTING A LOAD — one way, whoever posts it: a person in an app, or a business's own system with its key (round 12:
@@ -106,15 +107,15 @@ export class LoadPostingService {
     const coder = actor?.role === 'business' && actor.tenant ? (forClientId ? clientCoder(actor.tenant, forClientId) : actor.tenant) : undefined;
     this.shipperCodes?.assertCanIssue(coder, dto.packages);
     // Dangerous goods come with their UN number from this door as from every other (the gaps check, 2026-10-29).
-    const dangerous = dangerousGoodsGap(dto.natureCode, dto.dangerousGoods);
+    const dangerous = dangerousGoodsGapSaid(dto.natureCode, dto.dangerousGoods);
     // Registered as the API's rule 'dangerous-goods-un-number' (api-rules.ts), in force from release: a rule this door gains
     // from now on is written there first, and a company's system is warned before it is refused.
-    if (dangerous && ruleRefuses('dangerous-goods-un-number')) throw new GlosError('FIELD_REQUIRED', dangerous, { field: 'dangerousGoods' });
+    if (dangerous && ruleRefuses('dangerous-goods-un-number')) throw refused('FIELD_REQUIRED', dangerous, { field: 'dangerousGoods' });
     // 2026-11-03 — the range goods carried cold are kept in, where the sender gives one: kept on the load as the air
     // import's road leg keeps it, so the offers, the readings and the note hold it. Refused here, in words, rather than
     // kept on goods nobody carries cold, or dropped for a lowest that is not below the highest.
-    const cold = tempRangeGap(dto.natureCode, dto.tempRange);
-    if (cold) throw new GlosError('VALIDATION_FAILED', cold, { field: 'tempRange' });
+    const cold = tempRangeGapSaid(dto.natureCode, dto.tempRange);
+    if (cold) throw refused('VALIDATION_FAILED', cold, { field: 'tempRange' });
     // 2026-11-22 — TO ANOTHER EU COUNTRY (BG-2): no customs list what is inside, so the poster's word that it holds no alcohol,
     // tobacco, medicines or weapons; medicines by its kind of goods are refused whatever is said. Its two countries as the load
     // will have them: a person's from the pins, anyone else's as they said.
@@ -147,20 +148,20 @@ export class LoadPostingService {
    * A person posts for themselves: no contract, client or receiving point.
    */
   private personMayPost(dto: RegisterFreightDto, actor: IntrospectionResult): { pickupCountry: string; destCountry: string; commitMode: 'negotiate'; betweenParties?: true; sellerEntityId?: string; escrow?: true } {
-    if (dto.contractId || dto.forClientId || dto.receivingPoint) throw new GlosError('FORBIDDEN', 'A person posts a load for themselves: no contract, client or receiving point');
+    if (dto.contractId || dto.forClientId || dto.receivingPoint) throw refused('FORBIDDEN', said('refuse.loadPosting.aPersonPostsALoad'));
     const country = (dto.pickupCountry?.toUpperCase() || countryNear(dto.pickupLocation)) ?? '';
-    if (!country) throw new GlosError('VALIDATION_FAILED', 'We cannot tell which country the pickup is in: put the pin nearer a town', { field: 'pickupLocation' });
+    if (!country) throw refused('VALIDATION_FAILED', said('refuse.loadPosting.weCannotTellWhichCountry'), { field: 'pickupLocation' });
     const dest = (dto.destCountry?.toUpperCase() || (dto.destLocation ? countryNear(dto.destLocation) : undefined)) ?? country;
     const name = catalogueEntry(country)?.name ?? country;
-    if (!this.presence.can(country, 'takeIn')) throw new GlosError('FORBIDDEN', `SeeBuyGet does not carry loads in ${name} yet`);
+    if (!this.presence.can(country, 'takeIn')) throw refused('FORBIDDEN', said('refuse.loadPosting.seebuygetDoesNotCarryLoads', { name: countryName(name, country) }));
     if (this.presence.closedTo(country, this.persons?.findByDid(actor.did ?? '')?.phoneHash)) this.presence.requireTester(country, undefined, 'posting a load');
-    if (!dto.contactPhone?.trim()) throw new GlosError('FIELD_REQUIRED', 'Give a number the driver can call about the load', { field: 'contactPhone' });
+    if (!dto.contactPhone?.trim()) throw refused('FIELD_REQUIRED', said('refuse.loadPosting.giveANumberTheDriver'), { field: 'contactPhone' });
     // 2026-11-13 — where a company of ours takes the money, the person pays it when they accept a price, and it is held until the
     // load is delivered (part 3b, the owner: "kept in escrow until delivery is accomplished").
     // 2026-11-24 — or, where the driver can ask for it by QR, paid to the driver at pickup, as the person chooses (part 9).
     const ways = this.payWaysIn(country);
     if (dto.payWay && !ways.includes(dto.payWay)) {
-      throw new GlosError('INVALID_INPUT', dto.payWay === 'at_pickup' ? `Paying the driver at pickup is not offered in ${name} yet` : `Paying now, held until delivery, is not offered in ${name} yet`, { field: 'payWay' });
+      throw refused('INVALID_INPUT', said(dto.payWay === 'at_pickup' ? 'refuse.loadPosting.payAtPickupNotOffered' : 'refuse.loadPosting.payNowNotOffered', { name: countryName(name, country) }), { field: 'payWay' });
     }
     const way = dto.payWay ?? (ways.includes('held') ? 'held' : ways[0]);
     const company = this.entities?.forJurisdiction(country);
@@ -175,7 +176,7 @@ export class LoadPostingService {
   receivingPointOf(code: string): { receiver: InboundReceiver; name: string; siteName: string; location: { lat: number; lng: number } } {
     const site = this.sites?.byReceivingCode(code);
     const entity = site ? this.entities?.find(site.entityId) : undefined;
-    if (!site || !entity) throw new GlosError('INVALID_INPUT', `No receiving point has the code “${code.trim()}”. Check it with the business you are sending to: it gave you the code.`, { field: 'receivingPoint' });
+    if (!site || !entity) throw refused('INVALID_INPUT', said('refuse.loadPosting.noReceivingPointCode', { code: code.trim() }), { field: 'receivingPoint' });
     const glns = { ...(entity.business?.gln ? { gln: entity.business.gln } : {}), ...(site.gln ? { siteGln: site.gln } : {}) };
     return { receiver: { entityId: entity.entityId, siteId: site.siteId, name: entity.name, siteName: site.name, ...glns }, name: entity.name, siteName: site.name, location: site.location };
   }
@@ -183,7 +184,7 @@ export class LoadPostingService {
   /** The client an expeditor sends for — one of its own, or nobody's. */
   onBehalfOf(actor: IntrospectionResult, clientId: string | undefined): { onBehalfOf?: ClientRef } {
     if (!clientId) return {};
-    if (actor?.role !== 'business' || !actor.tenant) throw new GlosError('FORBIDDEN', 'Only a business sends for a client of its own');
+    if (actor?.role !== 'business' || !actor.tenant) throw refused('FORBIDDEN', said('refuse.loadPosting.onlyABusinessSendsFor'));
     return { onBehalfOf: clientRefOf(this.clients.require(actor.tenant, clientId)) };
   }
 
@@ -191,7 +192,7 @@ export class LoadPostingService {
     const term = incotermEntry(incoterm);
     if (!term) return;
     if (!pickupCountry?.trim() || !destCountry?.trim()) {
-      throw new GlosError('TERM_NOT_ACTIVE', 'A trade term names a border, so say which countries this load runs between before agreeing ' + term.code + '.');
+      throw refused('TERM_NOT_ACTIVE', said('refuse.loadPosting.tradeTermNamesABorder', { term: term.code }));
     }
     const ends: Array<{ country: string; direction: 'origin' | 'destination' }> = [
       { country: pickupCountry.trim(), direction: 'origin' },
@@ -200,29 +201,26 @@ export class LoadPostingService {
     for (const end of ends) {
       const allowed = this.presence.resolve(end.country).incoterms[end.direction];
       if (!allowed.includes(term.code)) {
-        throw new GlosError(
-          'TERM_NOT_ACTIVE',
-          term.code + ' is not switched on for ' + end.country.toUpperCase() + ' as ' + end.direction + '. Network staff activate a term per country, per direction, and two of them are needed to switch one on.',
-        );
+        throw refused('TERM_NOT_ACTIVE', said(end.direction === 'origin' ? 'refuse.loadPosting.termNotOnAsOrigin' : 'refuse.loadPosting.termNotOnAsDestination', { term: term.code, country: end.country.toUpperCase() }));
       }
     }
   }
 
   private contractOrder(actor: IntrospectionResult, contractId: string | undefined, deliverOn: string | undefined, orderRef?: string): { contract?: ContractRef; deliverOn?: string; orderRef?: string } {
     if (!contractId) {
-      if (deliverOn) throw new GlosError('INVALID_INPUT', 'A delivery day belongs to an order under a contract — name the contract', { field: 'contractId' });
+      if (deliverOn) throw refused('INVALID_INPUT', said('refuse.loadPosting.aDeliveryDayBelongsTo'), { field: 'contractId' });
       return {};
     }
-    if (actor?.role !== 'business' || !actor.tenant) throw new GlosError('FORBIDDEN', 'Only the business that linked a contract orders under it');
-    if (!this.contracts) throw new GlosError('INVALID_STATE', 'Contracts are not running in this deployment');
-    if (!deliverOn || !isDay(deliverOn)) throw new GlosError('FIELD_REQUIRED', 'Say which day it must arrive', { field: 'deliverOn' });
+    if (actor?.role !== 'business' || !actor.tenant) throw refused('FORBIDDEN', said('refuse.loadPosting.onlyTheBusinessThatLinked'));
+    if (!this.contracts) throw refused('INVALID_STATE', said('refuse.loadPosting.contractsAreNotRunningIn'));
+    if (!deliverOn || !isDay(deliverOn)) throw refused('FIELD_REQUIRED', said('refuse.loadPosting.sayWhichDayItMust'), { field: 'deliverOn' });
     // "Today" is the carrier's: an order is for a day on the clock of the fleet that must bring it.
     const linked = this.contracts.requireForShipper(actor.tenant, contractId);
-    if (deliverOn < this.dispatch.fleetDay(linked.fleetDid)) throw new GlosError('INVALID_INPUT', 'That day has gone — an order is for today or later', { field: 'deliverOn' });
+    if (deliverOn < this.dispatch.fleetDay(linked.fleetDid)) throw refused('INVALID_INPUT', said('refuse.loadPosting.thatDayHasGoneAn'), { field: 'deliverOn' });
     const contract = this.contracts.orderable(linked, deliverOn);
     const ref = orderRef?.trim();
     // The shipper's own number is used once under a contract — the same rule a sheet is held to.
-    if (ref && this.dispatch.contractOrderByRef(contractId, ref)) throw new GlosError('CONFLICT', `Order ${ref} is already with ${contract.fleetName}`, { field: 'orderRef' });
+    if (ref && this.dispatch.contractOrderByRef(contractId, ref)) throw refused('CONFLICT', said('refuse.loadPosting.orderIsAlreadyWith', { ref, fleetName: contract.fleetName }), { field: 'orderRef' });
     return { contract, deliverOn, ...(ref ? { orderRef: ref } : {}) };
   }
 }

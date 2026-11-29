@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { sayEnglish, type Said } from './notice-words/say';
 
 /**
  * CA6 — THE RULES OF CROSSING A BORDER (user, 2026-09-13).
@@ -69,4 +70,16 @@ export type BorderRefusalCode = 'CABOTAGE_NOT_PERMITTED' | 'OVER_BORDER_WEIGHT_L
 export interface BorderRefusal {
   code: BorderRefusalCode;
   message: string;
+  /** 2026-11-29 — the message as a phrase (message is exactly its English): a refusal tells the app it in its language. */
+  said: Said;
+}
+
+/**
+ * A border refusal from its phrase: `message` is the phrase's English. The phrase rides on the object but is not enumerable,
+ * so a refusal still reads, compares and serialises as { code, message } wherever it is not asked for.
+ */
+export function borderRefusalOf(code: BorderRefusalCode, s: Said): BorderRefusal {
+  const out = { code, message: sayEnglish(s) } as BorderRefusal;
+  Object.defineProperty(out, 'said', { value: s, enumerable: false });
+  return out;
 }

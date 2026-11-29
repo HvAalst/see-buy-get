@@ -6,7 +6,7 @@ import { Injectable, Logger, OnApplicationBootstrap, Optional } from '@nestjs/co
 import { GlosError } from '../../foundation/http/glos-error';
 import { randomBytes, randomInt, scryptSync, timingSafeEqual } from 'crypto';
 import { isSandbox } from '../../foundation/runtime/sandbox';
-import { SmsService, notSentWords } from '../../foundation/sms/sms.service';
+import { SmsService, notSentSaid } from '../../foundation/sms/sms.service';
 import { DEVICE_UNUSED_DAYS, DeviceBook, type DeviceSeen, type KnownDevice } from './person-devices';
 import { UNLOCK_TTL_MS, UnlockTickets, deviceHashOf, type DevicePasskey } from './passkeys';
 import { PersistentMap } from '../../foundation/store/persistent-map';
@@ -505,7 +505,7 @@ export class AccountService implements OnApplicationBootstrap {
         if (!standIn) via = await this.sms?.sendCode(phone, code, DEVICE_CODE_TTL_MS / 60_000);
       } catch (err) {
         this.deviceCodes.delete(challenge);
-        return new GlosError('SMS_NOT_SENT', notSentWords(err, `The code to the ${PARTY[account.role]}’s number could not be texted. Try again in a minute.`), this.pairOnly(account, now));
+        return refused('SMS_NOT_SENT', notSentSaid(err, said('refuse.check.codeToNumber', { party: PARTY_SAID[account.role] })), this.pairOnly(account, now));
       }
     }
     return refused('DEVICE_NOT_KNOWN', said('refuse.account.deviceNewHere', { party, ending }), {
@@ -586,7 +586,7 @@ export class AccountService implements OnApplicationBootstrap {
     try {
       if (!standIn) used = await this.sms?.sendCode(number, code, DEVICE_CODE_TTL_MS / 60_000, now, via);
     } catch (err) {
-      throw new GlosError('SMS_NOT_SENT', notSentWords(err, 'The code could not be texted. Try again in a minute.'));
+      throw refused('SMS_NOT_SENT', notSentSaid(err, said('refuse.check.codeNotTexted')));
     }
     Object.assign(asked, { code, phone: number, sentAt: now, expires: now + DEVICE_CODE_TTL_MS, attempts: 0 });
     const ending = number.replace(/\D/g, '').slice(-3);
@@ -614,7 +614,7 @@ export class AccountService implements OnApplicationBootstrap {
       try {
         used = (await this.sms?.sendCode(phone, asked.code, DEVICE_CODE_TTL_MS / 60_000, now, via)) ?? 'sms';
       } catch (err) {
-        throw new GlosError('SMS_NOT_SENT', notSentWords(err, 'The code could not be sent that way. Try again in a minute.'));
+        throw refused('SMS_NOT_SENT', notSentSaid(err, said('refuse.check.codeNotSentThatWay')));
       }
     }
     asked.sentAt = now;

@@ -3,7 +3,6 @@ import { appUrl } from '../../foundation/mail/mail.templates';
 import type { ClientRef } from './business-client.types';
 import { Injectable, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { CorridorService } from './corridor.service';
 import { DriverService } from './driver.service';
@@ -20,6 +19,8 @@ import { PresenceService } from '../../foundation/presence/presence.service';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 import {
   MyDepartureBooking,
   Departure,
@@ -129,16 +130,16 @@ export class DepartureService {
     this.managers.assertMayTakeWork(input.managerDid);
 
     if (corridor.owner?.managerDid !== input.managerDid) {
-      throw new GlosError('FORBIDDEN', `${corridor.name} is not your line — you can only sell space on a line you run`);
+      throw refused('FORBIDDEN', said('refuse.departure.isNotYourLineYou', { name: corridor.name }));
     }
     if (corridor.status !== 'active') {
-      throw new GlosError('INVALID_STATE', `${corridor.name} is ${corridor.status}. Space can only be sold on a published line`);
+      throw refused('INVALID_STATE', said('refuse.departure.isSpaceCanOnlyBe', { name: corridor.name, status: corridor.status }));
     }
 
     const leavesAt = new Date(input.leavesAt);
-    if (Number.isNaN(leavesAt.getTime())) throw new GlosError('INVALID_INPUT', 'Say when it leaves');
+    if (Number.isNaN(leavesAt.getTime())) throw refused('INVALID_INPUT', said('refuse.departure.sayWhenItLeaves'));
     // A departure in the past cannot be booked onto, and selling one is how a shipper loses a day.
-    if (leavesAt.getTime() < Date.now()) throw new GlosError('INVALID_INPUT', 'That time has passed — a departure has to be ahead of now');
+    if (leavesAt.getTime() < Date.now()) throw refused('INVALID_INPUT', said('refuse.departure.thatTimeHasPassedA'));
 
     /*
      * THE VEHICLE, which this used to do without.
@@ -151,10 +152,10 @@ export class DepartureService {
      * actually hold what you are selling.
      */
     const vehicle = this.vehicles.get(String(input.vehicleId ?? ''));
-    if (vehicle.managerDid !== input.managerDid) throw new GlosError('FORBIDDEN', `${vehicle.plate} is not one of your vehicles`);
+    if (vehicle.managerDid !== input.managerDid) throw refused('FORBIDDEN', said('refuse.departure.isNotOneOfYour', { plate: vehicle.plate }));
     if (!this.vehicles.isUsable(vehicle.vehicleId)) {
       const why = this.vehicles.offRoadReasons(vehicle.vehicleId);
-      throw new GlosError('CANNOT_COUPLE', why.length ? `${vehicle.plate} is off the road: ${why.join('; ')}` : `${vehicle.plate} is ${vehicle.status} — it cannot take a run`);
+      throw refused('CANNOT_COUPLE', why.length ? said('refuse.departure.isOffTheRoad', { plate: vehicle.plate, why: why.join('; ') }) : said('refuse.departure.isItCannotTakeA', { plate: vehicle.plate, status: vehicle.status }));
     }
 
     // Declared or derived, and capped either way. Selling less than the whole truck is a real choice;
@@ -162,16 +163,16 @@ export class DepartureService {
     const asked = Number(input.capacityKg);
     const capacityKg = Number.isFinite(asked) && asked > 0 ? asked : vehicle.capacityKg;
     if (capacityKg > vehicle.capacityKg) {
-      throw new GlosError('INVALID_INPUT', `${vehicle.plate} holds ${vehicle.capacityKg} kg — you cannot sell ${Math.round(capacityKg)} kg on it`);
+      throw refused('INVALID_INPUT', said('refuse.departure.holdsKgYouCannotSell', { plate: vehicle.plate, capacityKg: vehicle.capacityKg, kg: Math.round(capacityKg) }));
     }
-    if (!Number.isFinite(capacityKg) || capacityKg <= 0) throw new GlosError('INVALID_INPUT', 'Say how much weight is for sale');
+    if (!Number.isFinite(capacityKg) || capacityKg <= 0) throw refused('INVALID_INPUT', said('refuse.departure.sayHowMuchWeightIs'));
     const capacityM3 = Number(input.capacityM3);
     const space = Number.isFinite(capacityM3) && capacityM3 > 0 ? Math.round(capacityM3 * 100) / 100 : undefined;
 
     const basis = String(input.basis) as RateBasis;
-    if (!RATE_BASES.includes(basis)) throw new GlosError('INVALID_INPUT', `Say how you charge: ${RATE_BASES.join(', ')}`);
+    if (!RATE_BASES.includes(basis)) throw refused('INVALID_INPUT', said('refuse.departure.sayHowYouCharge', { list: RATE_BASES.join(', ') }));
     const amount = Number(input.amount);
-    if (!Number.isFinite(amount) || amount <= 0) throw new GlosError('INVALID_INPUT', 'Say what you charge');
+    if (!Number.isFinite(amount) || amount <= 0) throw refused('INVALID_INPUT', said('refuse.departure.sayWhatYouCharge'));
 
     /*
      * THE WAITING TERMS, and both halves or neither.
@@ -186,7 +187,7 @@ export class DepartureService {
     let waiting: WaitingTerms | undefined;
     if (Number.isFinite(perHour) && perHour > 0) {
       if (!Number.isFinite(freeMin) || freeMin < 0) {
-        throw new GlosError('INVALID_INPUT', 'Charging for waiting needs the free time first — how long is loading simply expected to take?');
+        throw refused('INVALID_INPUT', said('refuse.departure.chargingForWaitingNeedsThe'));
       }
       waiting = { freeMin: Math.round(freeMin), perHour: Math.round(perHour * 100) / 100 };
     }
@@ -202,8 +203,8 @@ export class DepartureService {
     const when = String(input.settleWhen ?? '');
     let settle: SettleTerms | undefined;
     if (method || when) {
-      if (!SETTLE_METHODS.includes(method as never)) throw new GlosError('INVALID_INPUT', `Say how you take payment: ${SETTLE_METHODS.join(', ')}`);
-      if (!SETTLE_WHEN.includes(when as never)) throw new GlosError('INVALID_INPUT', `Say when you are paid: ${SETTLE_WHEN.join(', ')}`);
+      if (!SETTLE_METHODS.includes(method as never)) throw refused('INVALID_INPUT', said('refuse.departure.sayHowYouTakePayment', { list: SETTLE_METHODS.join(', ') }));
+      if (!SETTLE_WHEN.includes(when as never)) throw refused('INVALID_INPUT', said('refuse.departure.sayWhenYouArePaid', { list: SETTLE_WHEN.join(', ') }));
       settle = { method: method as SettleTerms['method'], when: when as SettleTerms['when'] };
     }
 
@@ -224,7 +225,7 @@ export class DepartureService {
     const distance = Number.isFinite(km) && km > 0 ? Math.round(km) : undefined;
     // Per-kilometre with no distance prices every booking at zero. Asked for here rather than discovered
     // by the first shipper to book, who would otherwise be quoted nothing and the fleet paid nothing.
-    if (basis === 'per_km' && !distance) throw new GlosError('INVALID_INPUT', 'Charging by the kilometre needs the distance this line runs');
+    if (basis === 'per_km' && !distance) throw refused('INVALID_INPUT', said('refuse.departure.chargingByTheKilometreNeeds'));
 
     const departure: Departure = {
       departureId: `dep_${randomBytes(6).toString('hex')}`,
@@ -349,7 +350,7 @@ export class DepartureService {
   static requireNature(value: string | undefined): CargoNature {
     const nature = String(value ?? 'GEN');
     if (!CARGO_NATURES.includes(nature as CargoNature)) {
-      throw new GlosError('INVALID_INPUT', `Say what kind of goods these are: ${CARGO_NATURES.join(', ')}`);
+      throw refused('INVALID_INPUT', said('refuse.departure.sayWhatKindOfGoods', { list: CARGO_NATURES.join(', ') }));
     }
     return nature as CargoNature;
   }
@@ -374,15 +375,15 @@ export class DepartureService {
       // the opposite of the read path above, which must answer rather than refuse.
       const vehicle = this.vehicleOrNone(departure) ?? {};
       if (!vehicle[need]) {
-        const said = need === 'coldChain' ? 'cold chain' : need;
-        throw new GlosError('VEHICLE_MISSING_CAPABILITY', `${departure.plate} does not carry ${said} — these goods need a vehicle that does`);
+        const goods = need === 'coldChain' ? 'cold chain' : need;
+        throw refused('VEHICLE_MISSING_CAPABILITY', said('refuse.departure.doesNotCarryTheseGoods', { plate: departure.plate, goods }));
       }
     }
     const clash = departure.bookings
       .filter((b) => b.status === 'booked')
       .find((b) => b.nature && !this.cargo.canShareVehicle(nature, b.nature));
     if (clash) {
-      throw new GlosError('CARGO_INCOMPATIBLE', `There is already ${clash.description} on this run, and those two must not travel together`);
+      throw refused('CARGO_INCOMPATIBLE', said('refuse.departure.thereIsAlreadyOnThis', { description: clash.description }));
     }
   }
 
@@ -478,7 +479,7 @@ export class DepartureService {
     const departure = this.require(departureId);
     const load = { weightKg: Number(input.weightKg), volumeM3: Number(input.volumeM3) || undefined };
     this.assertBookable(departure, load);
-    if (!input.description?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say what you are sending — the carrier is loading it');
+    if (!input.description?.trim()) throw refused('FIELD_REQUIRED', said('refuse.departure.sayWhatYouAreSending'));
     const nature = DepartureService.requireNature(input.nature);
     this.assertCarriable(departure, nature);
 
@@ -543,13 +544,13 @@ export class DepartureService {
     input: { customer: string; description: string; weightKg: number; volumeM3?: number; charge?: number; nature?: string },
   ): { departure: Departure; booking: DepartureBooking } {
     const departure = this.require(departureId);
-    if (departure.managerDid !== managerDid) throw new GlosError('FORBIDDEN', 'That is not your departure');
+    if (departure.managerDid !== managerDid) throw refused('FORBIDDEN', said('refuse.departure.thatIsNotYourDeparture'));
 
     const customer = String(input.customer ?? '').trim();
     // Required, and not pedantry: an unattributed load is a hole in the capacity that nobody can account
     // for a week later, when the only question anybody asks is whose the four tonnes were.
-    if (!customer) throw new GlosError('FIELD_REQUIRED', 'Say whose load this is — your own customer, in whatever name you file them under');
-    if (!input.description?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say what it is — the driver is loading it');
+    if (!customer) throw refused('FIELD_REQUIRED', said('refuse.departure.sayWhoseLoadThisIs'));
+    if (!input.description?.trim()) throw refused('FIELD_REQUIRED', said('refuse.departure.sayWhatItIsThe'));
 
     const load = { weightKg: Number(input.weightKg), volumeM3: Number(input.volumeM3) || undefined };
     this.assertBookable(departure, load, 'fleet');
@@ -608,12 +609,12 @@ export class DepartureService {
   ): { departure: Departure; booking: DepartureBooking } {
     const departure = this.require(departureId);
     if (by !== departure.driverDid && by !== departure.managerDid) {
-      throw new GlosError('FORBIDDEN', 'Only the driver on this run or the fleet that sold it can say a load was handed over');
+      throw refused('FORBIDDEN', said('refuse.departure.onlyTheDriverOnThis'));
     }
-    if (departure.status === 'cancelled') throw new GlosError('INVALID_STATE', 'That run was called off — nothing on it was delivered');
+    if (departure.status === 'cancelled') throw refused('INVALID_STATE', said('refuse.departure.thatRunWasCalledOff'));
     const booking = departure.bookings.find((b) => b.bookingId === bookingId);
-    if (!booking) throw new GlosError('NOT_FOUND', 'No such booking');
-    if (booking.status === 'cancelled') throw new GlosError('INVALID_STATE', 'That booking was cancelled — it was never aboard');
+    if (!booking) throw refused('NOT_FOUND', said('refuse.departure.noSuchBooking'));
+    if (booking.status === 'cancelled') throw refused('INVALID_STATE', said('refuse.departure.thatBookingWasCancelledIt'));
     if (booking.status === 'delivered') return { departure, booking };
 
     /*
@@ -628,10 +629,10 @@ export class DepartureService {
      * product rather than a good one and a convenient one.
      */
     const missing = missingKeys(requiredUnloadKeys(), proof.confirmed);
-    if (missing.length) throw new GlosError('SAFETY_CHECK_INCOMPLETE', `Complete the unload checklist before handing over — ${missing.length} item(s) left`);
+    if (missing.length) throw refused('SAFETY_CHECK_INCOMPLETE', said('refuse.departure.completeTheUnloadChecklistBefore', { length: missing.length }));
     const receiverName = proof.receiverName?.trim() ?? '';
-    if (receiverName.length < 2) throw new GlosError('RECEIVER_REQUIRED', 'Record who received the goods before marking the load handed over');
-    if (!proof.photoRef) throw new GlosError('DELIVERY_PHOTO_REQUIRED', 'Attach a photo of the goods as delivered');
+    if (receiverName.length < 2) throw refused('RECEIVER_REQUIRED', said('refuse.departure.recordWhoReceivedTheGoods'));
+    if (!proof.photoRef) throw refused('DELIVERY_PHOTO_REQUIRED', said('refuse.departure.attachAPhotoOfThe'));
     this.media.requireHeld(proof.photoRef, by, { type: 'freight', id: booking.bookingId }); // round 31
 
     booking.status = 'delivered';
@@ -707,25 +708,25 @@ export class DepartureService {
   ): { departure: Departure; booking: DepartureBooking } {
     const departure = this.require(departureId);
     const booking = departure.bookings.find((b) => b.bookingId === bookingId);
-    if (!booking) throw new GlosError('NOT_FOUND', 'No such booking');
+    if (!booking) throw refused('NOT_FOUND', said('refuse.departure.noSuchBooking'));
     // The party whose goods these were, and nobody else. A carrier cannot open a claim against
     // themselves, and the fleet's own customer is not on this network to open one.
     if (booking.kind !== 'sold' || booking.shipperDid !== by) {
-      throw new GlosError('FORBIDDEN', 'Only the shipper whose goods these were can raise a claim on them');
+      throw refused('FORBIDDEN', said('refuse.departure.onlyTheShipperWhoseGoods'));
     }
     if (booking.status !== 'delivered') {
-      throw new GlosError('INVALID_STATE', 'These goods have not been handed over yet — there is nothing delivered to claim against');
+      throw refused('INVALID_STATE', said('refuse.departure.theseGoodsHaveNotBeen'));
     }
-    if (booking.claim) throw new GlosError('INVALID_STATE', 'There is already a claim on this load');
+    if (booking.claim) throw refused('INVALID_STATE', said('refuse.departure.thereIsAlreadyAClaim'));
     if (!DepartureService.claimable(booking)) {
-      throw new GlosError('INVALID_STATE', `A claim has to be raised within ${DepartureService.CLAIM_WINDOW_DAYS} days of delivery`);
+      throw refused('INVALID_STATE', said('refuse.departure.aClaimHasToBe', { CLAIM_WINDOW_DAYS: DepartureService.CLAIM_WINDOW_DAYS }));
     }
     const kind = String(input.kind);
     if (!CLAIM_KINDS.includes(kind as ClaimKind)) {
-      throw new GlosError('INVALID_INPUT', `Say what went wrong: ${CLAIM_KINDS.join(', ')}`);
+      throw refused('INVALID_INPUT', said('refuse.departure.sayWhatWentWrong', { list: CLAIM_KINDS.join(', ') }));
     }
     const description = input.description?.trim();
-    if (!description) throw new GlosError('FIELD_REQUIRED', 'Say what went wrong, in your own words — the carrier is answering this');
+    if (!description) throw refused('FIELD_REQUIRED', said('refuse.departure.sayWhatWentWrongIn'));
 
     if (input.photoRef) this.media.requireHeld(input.photoRef, by, { type: 'freight', id: booking.bookingId }); // round 31
     const claim: BookingClaim = {
@@ -772,25 +773,25 @@ export class DepartureService {
    */
   answerClaim(departureId: string, bookingId: string, managerDid: string, answer: string, note?: string): { departure: Departure; booking: DepartureBooking } {
     const departure = this.require(departureId);
-    if (departure.managerDid !== managerDid) throw new GlosError('FORBIDDEN', 'That is not your departure');
+    if (departure.managerDid !== managerDid) throw refused('FORBIDDEN', said('refuse.departure.thatIsNotYourDeparture'));
     const booking = departure.bookings.find((b) => b.bookingId === bookingId);
-    if (!booking?.claim) throw new GlosError('NOT_FOUND', 'There is no claim on that load');
-    if (booking.claim.answeredAt) throw new GlosError('INVALID_STATE', 'You have already answered this claim');
-    if (answer !== 'accepted' && answer !== 'refused') throw new GlosError('INVALID_INPUT', 'Say whether you accept it or refuse it');
-    const said = note?.trim();
-    if (answer === 'refused' && !said) {
-      throw new GlosError('FIELD_REQUIRED', 'Say why you are refusing it — a refusal without a reason is not an answer the other side can do anything with');
+    if (!booking?.claim) throw refused('NOT_FOUND', said('refuse.departure.thereIsNoClaimOn'));
+    if (booking.claim.answeredAt) throw refused('INVALID_STATE', said('refuse.departure.youHaveAlreadyAnsweredThis'));
+    if (answer !== 'accepted' && answer !== 'refused') throw refused('INVALID_INPUT', said('refuse.departure.sayWhetherYouAcceptIt'));
+    const why = note?.trim();
+    if (answer === 'refused' && !why) {
+      throw refused('FIELD_REQUIRED', said('refuse.departure.sayWhyYouAreRefusing'));
     }
 
     booking.claim.answer = answer;
-    if (said) booking.claim.answerNote = said.slice(0, 1000);
+    if (why) booking.claim.answerNote = why.slice(0, 1000);
     booking.claim.answeredAt = new Date().toISOString();
     this.departures.set(departure.departureId, departure);
 
     void this.events
       .publish(
         GlosEvent.Pudo.DepartureClaimAnswered,
-        { departureId: departure.departureId, bookingId, shipperDid: booking.shipperDid, managerDid: departure.managerDid, company: departure.company, load: booking.description, answer, ...(said ? { note: said } : {}) },
+        { departureId: departure.departureId, bookingId, shipperDid: booking.shipperDid, managerDid: departure.managerDid, company: departure.company, load: booking.description, answer, ...(why ? { note: why } : {}) },
         { source: 'pudo' },
       )
       .catch(() => undefined);
@@ -809,23 +810,23 @@ export class DepartureService {
   cancelBooking(departureId: string, bookingId: string, by: string, input: { reason?: string; note?: string } = {}): Departure {
     const departure = this.require(departureId);
     const booking = departure.bookings.find((b) => b.bookingId === bookingId);
-    if (!booking) throw new GlosError('NOT_FOUND', 'No such booking');
+    if (!booking) throw refused('NOT_FOUND', said('refuse.departure.noSuchBooking'));
     if (booking.shipperDid !== by && departure.managerDid !== by) {
-      throw new GlosError('FORBIDDEN', 'Only the shipper who booked it or the fleet that sold it can cancel this');
+      throw refused('FORBIDDEN', said('refuse.departure.onlyTheShipperWhoBooked'));
     }
-    if (booking.status === 'delivered') throw new GlosError('INVALID_STATE', 'That load was handed over — it cannot be given back');
-    if (booking.status === 'cancelled') throw new GlosError('INVALID_STATE', 'That space was already given back');
-    if (departure.status === 'departed') throw new GlosError('INVALID_STATE', 'That run has gone — the goods are on it');
+    if (booking.status === 'delivered') throw refused('INVALID_STATE', said('refuse.departure.thatLoadWasHandedOver'));
+    if (booking.status === 'cancelled') throw refused('INVALID_STATE', said('refuse.departure.thatSpaceWasAlreadyGiven'));
+    if (departure.status === 'departed') throw refused('INVALID_STATE', said('refuse.departure.thatRunHasGoneThe'));
 
     // A fleet's own load has the fleet as its shipper, so the carrier side is the fleet acting on a SOLD one.
     const byCarrier = by === departure.managerDid && booking.kind !== 'own';
     const note = input.note?.trim().slice(0, 500) || undefined;
     let reason: GiveBackReason | undefined;
     if (byCarrier) {
-      if (!input.reason) throw new GlosError('REASON_REQUIRED', 'Say why you are giving this space back — the shipper is told, and needs to know whether to book again or find another truck');
-      if (!GIVE_BACK_REASONS.includes(input.reason as GiveBackReason)) throw new GlosError('INVALID_INPUT', `Unknown reason: ${input.reason}`);
+      if (!input.reason) throw refused('REASON_REQUIRED', said('refuse.departure.sayWhyYouAreGiving'));
+      if (!GIVE_BACK_REASONS.includes(input.reason as GiveBackReason)) throw refused('INVALID_INPUT', said('refuse.departure.unknownReason', { reason: input.reason }));
       reason = input.reason as GiveBackReason;
-      if (reason === 'other' && !note) throw new GlosError('REASON_REQUIRED', 'Say what happened — “other” needs your own words');
+      if (reason === 'other' && !note) throw refused('REASON_REQUIRED', said('refuse.departure.sayWhatHappenedOtherNeeds'));
     }
     const cancellation: BookingCancellation = {
       by: by === booking.shipperDid && booking.kind !== 'own' ? 'shipper' : 'carrier',
@@ -859,8 +860,8 @@ export class DepartureService {
    */
   assignDriver(departureId: string, managerDid: string, driver: { did: string; name: string }): Departure {
     const departure = this.require(departureId);
-    if (departure.managerDid !== managerDid) throw new GlosError('FORBIDDEN', 'That is not your departure');
-    if (departure.status === 'cancelled') throw new GlosError('INVALID_STATE', 'That run was called off');
+    if (departure.managerDid !== managerDid) throw refused('FORBIDDEN', said('refuse.departure.thatIsNotYourDeparture'));
+    if (departure.status === 'cancelled') throw refused('INVALID_STATE', said('refuse.departure.thatRunWasCalledOff2'));
     /*
      * THE PAPERS, WHICH THIS USED TO SKIP.
      *
@@ -874,7 +875,7 @@ export class DepartureService {
      */
     if (!this.drivers.canOperate(driver.did)) {
       const why = this.drivers.offRoadReasons(driver.did);
-      throw new GlosError('CANNOT_COUPLE', why.length ? `${driver.name} cannot drive this run: ${why.join('; ')}` : `${driver.name} is not an active driver`);
+      throw refused('CANNOT_COUPLE', why.length ? said('refuse.departure.cannotDriveThisRun', { name: driver.name, why: why.join('; ') }) : said('refuse.departure.isNotAnActiveDriver', { name: String(driver.name) }));
     }
     departure.driverDid = driver.did;
     departure.driverName = driver.name;
@@ -1005,7 +1006,7 @@ export class DepartureService {
       bulk: false,
     });
     const missing = missingKeys(required, input.confirmed);
-    if (missing.length) throw new GlosError('SAFETY_CHECK_INCOMPLETE', `Complete the load-safety checklist before pulling away — ${missing.length} item(s) left`);
+    if (missing.length) throw refused('SAFETY_CHECK_INCOMPLETE', said('refuse.departure.completeTheLoadSafetyChecklist', { length: missing.length }));
 
     if (input.securementPhotoRef) this.media.requireHeld(input.securementPhotoRef, by, { type: 'freight', id: booking.bookingId }, 'securementPhotoRef'); // round 31
     booking.loadSafety = {
@@ -1059,7 +1060,7 @@ export class DepartureService {
     const { departure, booking } = this.requireClockable(departureId, bookingId, where, by);
     const record = booking.waiting.find((w) => w.where === where);
     if (!record) {
-      throw new GlosError('INVALID_STATE', `Nothing was clocked at ${where} — record the arrival first, or there is no wait to end`);
+      throw refused('INVALID_STATE', said('refuse.departure.nothingWasClockedAtRecord', { where }));
     }
     if (record.freeAt) return { departure, record }; // already ended; a second tap is not a second wait
 
@@ -1093,17 +1094,17 @@ export class DepartureService {
    */
   waiveWaiting(departureId: string, bookingId: string, where: DelayPlace, managerDid: string, reason: string): Departure {
     const departure = this.require(departureId);
-    if (departure.managerDid !== managerDid) throw new GlosError('FORBIDDEN', 'That is not your departure');
-    if (!reason?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say why you are letting it go — a waived charge without a reason is not a decision');
+    if (departure.managerDid !== managerDid) throw refused('FORBIDDEN', said('refuse.departure.thatIsNotYourDeparture'));
+    if (!reason?.trim()) throw refused('FIELD_REQUIRED', said('refuse.departure.sayWhyYouAreLetting'));
     const booking = departure.bookings.find((b) => b.bookingId === bookingId);
-    if (!booking) throw new GlosError('NOT_FOUND', 'No such booking');
+    if (!booking) throw refused('NOT_FOUND', said('refuse.departure.noSuchBooking'));
     // Nothing to let go of: we never charged for this one. Offering to waive a charge that does not exist
     // would tell a fleet they had forgiven something, when what they actually have is a timesheet.
     if (booking.kind === 'own') {
-      throw new GlosError('INVALID_STATE', 'That is your own customer — we put no charge on their waiting, so there is nothing here to waive');
+      throw refused('INVALID_STATE', said('refuse.departure.thatIsYourOwnCustomer'));
     }
     const record = booking.waiting.find((w) => w.where === where);
-    if (!record) throw new GlosError('NOT_FOUND', `Nothing was clocked at ${where}`);
+    if (!record) throw refused('NOT_FOUND', said('refuse.departure.nothingWasClockedAt', { where }));
     record.amount = 0;
     record.waivedReason = reason.trim();
     this.departures.set(departure.departureId, departure);
@@ -1128,15 +1129,15 @@ export class DepartureService {
     where: DelayPlace,
     by: string,
   ): { departure: Departure; booking: DepartureBooking } {
-    if (!DELAY_PLACES.includes(where)) throw new GlosError('INVALID_INPUT', `Say where: ${DELAY_PLACES.join(' or ')}`);
+    if (!DELAY_PLACES.includes(where)) throw refused('INVALID_INPUT', said('refuse.departure.sayWhere', { list: DELAY_PLACES.join(' or ') }));
     const departure = this.require(departureId);
-    if (departure.status === 'cancelled') throw new GlosError('INVALID_STATE', 'That run was called off');
+    if (departure.status === 'cancelled') throw refused('INVALID_STATE', said('refuse.departure.thatRunWasCalledOff2'));
     if (by !== departure.driverDid && by !== departure.managerDid) {
-      throw new GlosError('FORBIDDEN', 'Only the driver on this run or the fleet that sold it can record waiting time');
+      throw refused('FORBIDDEN', said('refuse.departure.onlyTheDriverOnThis2'));
     }
     const booking = departure.bookings.find((b) => b.bookingId === bookingId);
-    if (!booking) throw new GlosError('NOT_FOUND', 'No such booking');
-    if (booking.status !== 'booked') throw new GlosError('INVALID_STATE', 'That booking was cancelled — there is nobody to charge for waiting');
+    if (!booking) throw refused('NOT_FOUND', said('refuse.departure.noSuchBooking'));
+    if (booking.status !== 'booked') throw refused('INVALID_STATE', said('refuse.departure.thatBookingWasCancelledThere'));
     return { departure, booking };
   }
 
@@ -1160,7 +1161,7 @@ export class DepartureService {
     input?: string | { reason?: string; note?: string; closure?: GeoPoint; reportedBy?: string },
   ): Departure {
     const departure = this.require(departureId);
-    if (departure.managerDid !== managerDid) throw new GlosError('FORBIDDEN', 'That is not your departure');
+    if (departure.managerDid !== managerDid) throw refused('FORBIDDEN', said('refuse.departure.thatIsNotYourDeparture'));
     /*
      * WHERE A RUN ENDS, IT STAYS ENDED. A run called off has told everybody aboard to find another truck, and
      * why: reopening it would put them back on a truck they were told is not coming, and calling it off again
@@ -1170,19 +1171,14 @@ export class DepartureService {
      */
     if (departure.status === 'cancelled' || departure.status === 'departed') {
       if (status === departure.status) return departure;
-      throw new GlosError(
-        'INVALID_STATE',
-        departure.status === 'cancelled'
-          ? 'That run was called off and stays off — everybody aboard has been told to find another truck. If the truck is going after all, declare a new run'
-          : 'That run has gone — the goods are on it, so it can no longer be closed, reopened or called off',
-      );
+      throw refused('INVALID_STATE', said(departure.status === 'cancelled' ? 'refuse.departure.thatRunWasCalledOffStaysOff' : 'refuse.departure.thatRunHasGoneNoLonger'));
     }
     const closure = typeof input === 'object' ? input?.closure : undefined;
     if (closure) {
       if (status !== 'cancelled' || !ROUTE_REASONS.includes((input as { reason?: string }).reason as RunCancelReason)) {
-        throw new GlosError('INVALID_INPUT', 'A place on the map goes with a road or a border that is closed');
+        throw refused('INVALID_INPUT', said('refuse.departure.aPlaceOnTheMap'));
       }
-      if (!this.constraints) throw new GlosError('INVALID_STATE', 'The hazard map is not running in this deployment');
+      if (!this.constraints) throw refused('INVALID_STATE', said('refuse.departure.theHazardMapIsNot'));
     }
 
     const aboard = this.shippersAboard(departure);
@@ -1190,26 +1186,21 @@ export class DepartureService {
     const note = given.note?.trim().slice(0, 500) || undefined;
     let cancellation: RunCancellation | undefined;
     if (status === 'cancelled') {
-      if (given.reason && !RUN_CANCEL_REASONS.includes(given.reason as RunCancelReason)) throw new GlosError('INVALID_INPUT', `Unknown reason: ${given.reason}`);
+      if (given.reason && !RUN_CANCEL_REASONS.includes(given.reason as RunCancelReason)) throw refused('INVALID_INPUT', said('refuse.departure.unknownReason', { reason: given.reason }));
       // "Other" with no words is no reason at all — the same as not saying.
       const reason = given.reason === 'other' && !note ? undefined : (given.reason as RunCancelReason | undefined);
       if (aboard.length > 0 && !reason) {
-        throw new GlosError(
-          'FIELD_REQUIRED',
-          given.reason === 'other'
-            ? 'Say what happened — “other” needs your own words, because everybody with goods on this run is about to read them'
-            : 'Say why you are calling it off — everybody with goods on this run is about to be told, and the reason is the only part they can act on',
-        );
+        throw refused('FIELD_REQUIRED', said(given.reason === 'other' ? 'refuse.departure.sayWhatHappenedOtherNeedsB' : 'refuse.departure.sayWhyYouAreCallingIt'));
       }
       if (reason) cancellation = { reason, ...(note ? { note } : {}), at: new Date().toISOString() };
     }
     // The sentence the consignment note prints: the coded reason in words, then the carrier's own.
-    const said = cancellation ? [RUN_REASON_SENTENCE[cancellation.reason], note].filter(Boolean).join(' — ') : undefined;
+    const reasonSaid = cancellation ? [RUN_REASON_SENTENCE[cancellation.reason], note].filter(Boolean).join(' — ') : undefined;
 
     const was = departure.status;
     departure.status = status;
     if (status === 'departed' && !departure.departedAt) departure.departedAt = new Date().toISOString();
-    if (status === 'cancelled' && said) departure.cancelledReason = said;
+    if (status === 'cancelled' && reasonSaid) departure.cancelledReason = reasonSaid;
     if (status === 'cancelled' && cancellation) departure.cancellation = cancellation;
     /*
      * A run called off ends every load aboard it, so their evidence starts its clock here. A run that is
@@ -1242,7 +1233,7 @@ export class DepartureService {
     }
 
     // Announced AFTER the write, so nothing downstream can read a run that has not been saved yet.
-    if (status !== was) this.announce(departure, status, aboard, said);
+    if (status !== was) this.announce(departure, status, aboard, reasonSaid);
     return departure;
   }
 
@@ -1299,13 +1290,13 @@ export class DepartureService {
    */
   swapVehicle(departureId: string, managerDid: string, vehicleId: string): Departure {
     const departure = this.require(departureId);
-    if (departure.managerDid !== managerDid) throw new GlosError('FORBIDDEN', 'That is not your departure');
+    if (departure.managerDid !== managerDid) throw refused('FORBIDDEN', said('refuse.departure.thatIsNotYourDeparture'));
     if (departure.status !== 'open' && departure.status !== 'closed') {
-      throw new GlosError('INVALID_STATE', `That run is ${departure.status} — the truck can only change before it leaves`);
+      throw refused('INVALID_STATE', said('refuse.departure.thatRunIsTheTruck', { status: departure.status }));
     }
-    if (vehicleId === departure.vehicleId) throw new GlosError('INVALID_INPUT', `${departure.plate} is already the truck on this run`);
+    if (vehicleId === departure.vehicleId) throw refused('INVALID_INPUT', said('refuse.departure.isAlreadyTheTruckOn', { plate: departure.plate }));
     const vehicle = this.vehicles.get(String(vehicleId ?? ''));
-    if (vehicle.managerDid !== managerDid) throw new GlosError('FORBIDDEN', `${vehicle.plate} is not one of your vehicles`);
+    if (vehicle.managerDid !== managerDid) throw refused('FORBIDDEN', said('refuse.departure.isNotOneOfYour', { plate: vehicle.plate }));
     this.assertTruckTakes(departure, vehicle, departure.driverDid ? { did: departure.driverDid, name: departure.driverName } : undefined);
     this.putOnTruck(departure, vehicle);
     return departure;
@@ -1319,10 +1310,10 @@ export class DepartureService {
    */
   continueOn(departureId: string, vehicleId: string, driver: { did: string; name: string }, reload?: { breakdownId: string; proof: 'pass' | 'office'; by: string; location?: { lat: number; lng: number }; at: string }): Departure {
     const departure = this.require(departureId);
-    if (departure.status !== 'departed') throw new GlosError('INVALID_STATE', `That run is ${departure.status}: only a run that has left goes on in another truck this way`);
+    if (departure.status !== 'departed') throw refused('INVALID_STATE', said('refuse.departure.thatRunIsOnlyA', { status: departure.status }));
     const vehicle = this.vehicles.get(vehicleId);
-    if (vehicle.managerDid !== departure.managerDid) throw new GlosError('FORBIDDEN', `${vehicle.plate} is not one of ${departure.company}'s vehicles`);
-    if (vehicle.vehicleId === departure.vehicleId) throw new GlosError('INVALID_INPUT', `${departure.plate} is already the truck on this run`);
+    if (vehicle.managerDid !== departure.managerDid) throw refused('FORBIDDEN', said('refuse.departure.isNotOneOfS', { plate: vehicle.plate, company: departure.company }));
+    if (vehicle.vehicleId === departure.vehicleId) throw refused('INVALID_INPUT', said('refuse.departure.isAlreadyTheTruckOn', { plate: departure.plate }));
     this.assertTruckTakes(departure, vehicle, driver);
     // Asked without the reload: only whether it can.
     if (!reload) return departure;
@@ -1364,23 +1355,23 @@ export class DepartureService {
   private assertTruckTakes(departure: Departure, vehicle: Vehicle, driver: { did: string; name?: string } | undefined): void {
     if (!this.vehicles.isUsable(vehicle.vehicleId)) {
       const why = this.vehicles.offRoadReasons(vehicle.vehicleId);
-      throw new GlosError('CANNOT_COUPLE', why.length ? `${vehicle.plate} is off the road: ${why.join('; ')}` : `${vehicle.plate} is ${vehicle.status} — it cannot take a run`);
+      throw refused('CANNOT_COUPLE', why.length ? said('refuse.departure.isOffTheRoad', { plate: vehicle.plate, why: why.join('; ') }) : said('refuse.departure.isItCannotTakeA', { plate: vehicle.plate, status: vehicle.status }));
     }
     const aboard = departure.bookings.filter((b) => b.status === 'booked');
     const kg = Math.round(aboard.reduce((n, b) => n + b.weightKg, 0) * 100) / 100;
     if (kg > vehicle.capacityKg) {
-      throw new GlosError('NO_ROOM', `${vehicle.plate} holds ${vehicle.capacityKg} kg — ${kg} kg is already booked on this run`);
+      throw refused('NO_ROOM', said('refuse.departure.holdsKgKgIsAlready', { plate: vehicle.plate, capacityKg: vehicle.capacityKg, kg }));
     }
     const truck = vehicle as unknown as Record<string, unknown>;
     for (const b of aboard) {
       const need = b.nature ? this.cargo.requiredCapability(b.nature) : undefined;
       if (need && !truck[need]) {
-        const said = need === 'coldChain' ? 'cold chain' : need;
-        throw new GlosError('VEHICLE_MISSING_CAPABILITY', `${vehicle.plate} does not carry ${said} — ${b.description} on this run needs a vehicle that does`);
+        const goods = need === 'coldChain' ? 'cold chain' : need;
+        throw refused('VEHICLE_MISSING_CAPABILITY', said('refuse.departure.doesNotCarryOnThis', { plate: vehicle.plate, goods, description: b.description }));
       }
     }
     if (driver && !this.drivers.clearedFor(driver.did, vehicle.vehicleClass)) {
-      throw new GlosError('CANNOT_COUPLE', `${driver.name ?? 'The driver on this run'} is not cleared to drive a ${vehicle.vehicleClass} — put another driver on the run first`);
+      throw refused('CANNOT_COUPLE', said('refuse.departure.isNotClearedToDriveA', { name: driver.name ?? 'The driver on this run', vehicleClass: vehicle.vehicleClass }));
     }
   }
 
@@ -1539,7 +1530,7 @@ export class DepartureService {
 
   require(departureId: string): Departure {
     const departure = this.departures.get(departureId);
-    if (!departure) throw new GlosError('NOT_FOUND', 'No such departure');
+    if (!departure) throw refused('NOT_FOUND', said('refuse.departure.noSuchDeparture'));
     return departure;
   }
 
@@ -1563,18 +1554,18 @@ export class DepartureService {
     // elsewhere — refusing that would not stop the lorry, it would let us sell the same metres twice.
     if (by === 'shipper') this.managers.assertMayTakeWork(departure.managerDid);
     const takesLoads: Departure['status'][] = by === 'fleet' ? ['open', 'closed'] : ['open'];
-    if (!takesLoads.includes(departure.status)) throw new GlosError('INVALID_STATE', `That departure is ${departure.status}`);
-    if (new Date(departure.leavesAt).getTime() <= Date.now()) throw new GlosError('INVALID_STATE', 'That departure has already left');
-    if (!Number.isFinite(load.weightKg) || load.weightKg <= 0) throw new GlosError('INVALID_INPUT', 'Say what it weighs');
+    if (!takesLoads.includes(departure.status)) throw refused('INVALID_STATE', said('refuse.departure.thatDepartureIs', { status: departure.status }));
+    if (new Date(departure.leavesAt).getTime() <= Date.now()) throw refused('INVALID_STATE', said('refuse.departure.thatDepartureHasAlreadyLeft'));
+    if (!Number.isFinite(load.weightKg) || load.weightKg <= 0) throw refused('INVALID_INPUT', said('refuse.departure.sayWhatItWeighs'));
 
     const left = this.remaining(departure);
     if (load.weightKg > left.kg) {
-      throw new GlosError('NO_ROOM', `Only ${left.kg} kg is left on that departure`);
+      throw refused('NO_ROOM', said('refuse.departure.onlyKgIsLeftOn', { kg: left.kg }));
     }
     if (left.m3 != null && load.volumeM3 && load.volumeM3 > left.m3) {
       // The refusal names SPACE explicitly: a shipper told "it will not fit" while the weight figure
       // plainly allows it will read that as a bug, and send the same load again.
-      throw new GlosError('NO_ROOM', `It weighs little enough, but only ${left.m3} m³ of space is left on that departure`);
+      throw refused('NO_ROOM', said('refuse.departure.itWeighsLittleEnoughBut', { m3: left.m3 }));
     }
   }
 
@@ -1621,7 +1612,7 @@ export class DepartureService {
      */
     if (!jurisdiction) return;
     if (!this.presence.can(jurisdiction, 'takeIn')) {
-      throw new GlosError('FORBIDDEN', `The network does not operate in ${jurisdiction} yet, so space cannot be sold on a run there`);
+      throw refused('FORBIDDEN', said('refuse.departure.theNetworkDoesNotOperate', { jurisdiction }));
     }
   }
 

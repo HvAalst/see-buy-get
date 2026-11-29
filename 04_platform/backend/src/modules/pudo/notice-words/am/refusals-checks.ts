@@ -1,0 +1,28 @@
+import type { EN_REFUSALS_CHECKS } from '../en/refusals-checks';
+
+export const AM_REFUSALS_CHECKS: Record<keyof typeof EN_REFUSALS_CHECKS, string> = {
+  'refuse.check.thisRider': 'ይህ አሽከርካሪ',
+  'refuse.check.capUnseenShop': '{who} {holds, plural, one {# ጥቅል} other {# ጥቅሎች}} ይዟል፤ መታወቂያው ገና ያልታየ አሽከርካሪ እዚህ ቢበዛ {cap} ጥቅል ይይዛል። ከDriver መተግበሪያ መነሻ ገጽ የመታወቂያ ካርድዎን ፎቶ ይላኩ፦ SeeBuyGet አንዴ ካየው በኋላ፣ ገደቡ ጥቅል በተላለፈ ቁጥር ያድጋል።',
+  'refuse.check.capUnseenRider': '{who} {holds, plural, one {# ጥቅል} other {# ጥቅሎች}} ይዟል፤ መታወቂያው ገና ያልታየ አሽከርካሪ እዚህ ቢበዛ {cap} ጥቅል ይይዛል። ከDriver መተግበሪያ መነሻ ገጽ የመታወቂያ ካርድዎን ፎቶ ይላኩ፦ SeeBuyGet አንዴ ካየው በኋላ፣ ገደቡ ጥቅል በተላለፈ ቁጥር ያድጋል።',
+  'refuse.check.capShop': '{who} {holds, plural, one {# ጥቅል} other {# ጥቅሎች}} ይዟል፤ አዲስ ሱቅ ለአሁኑ እዚህ ቢበዛ {cap} ጥቅል ይይዛል። ጥቅል በተላለፈ ቁጥር በአንድ ያድጋል (እስካሁን {completed}) እና ከ{liftedAfter} በኋላ ይነሳል።',
+  'refuse.check.capRider': '{who} {holds, plural, one {# ጥቅል} other {# ጥቅሎች}} ይዟል፤ አዲስ ግለሰብ አሽከርካሪ ለአሁኑ እዚህ ቢበዛ {cap} ጥቅል ይይዛል። ጥቅል በተላለፈ ቁጥር በአንድ ያድጋል (እስካሁን {completed}) እና ከ{liftedAfter} በኋላ ይነሳል።',
+  'refuse.check.codesPaused': 'በቅርቡ ብዙ ኮዶች ስለተጠየቁ በጽሑፍ መልእክት መላክ ለጊዜው ቆሟል። ቆይተው እንደገና ይሞክሩ።',
+  'refuse.check.codeToNumber': 'ወደ {party} ቁጥር ኮዱን በጽሑፍ መልእክት መላክ አልተቻለም። ከአንድ ደቂቃ በኋላ እንደገና ይሞክሩ።',
+  'refuse.check.codeNotTexted': 'ኮዱን በጽሑፍ መልእክት መላክ አልተቻለም። ከአንድ ደቂቃ በኋላ እንደገና ይሞክሩ።',
+  'refuse.check.codeNotSentThatWay': 'ኮዱን በዚያ መንገድ መላክ አልተቻለም። ከአንድ ደቂቃ በኋላ እንደገና ይሞክሩ።',
+  'refuse.check.codeNotTextedToNumber': 'ኮዱን ወደዚያ ቁጥር በጽሑፍ መልእክት መላክ አልተቻለም። ከአንድ ደቂቃ በኋላ እንደገና ይሞክሩ።',
+  'refuse.check.codeNotSent': 'ኮዱን አሁን መላክ አልቻልንም። ትንሽ ቆይተው እንደገና ይሞክሩ።',
+  'refuse.check.towNotCarOrVan': 'ተጎታችን የሚጎትተው መኪና ወይም ቫን ነው፣ {vehicleClass} አይደለም',
+  'refuse.check.towSayLimits': 'መጀመሪያ {plate} ምን ያህል መጎተት እንደሚችል ከምዝገባ ወረቀቱ ላይ ይግለጹ፦ ፍሬን ያለው እና ፍሬን የሌለው',
+  'refuse.check.towUnbrakedTooHeavy': 'ፍሬን የሌለው ተጎታች ተጭኖ ቢበዛ {max} ኪ.ግ ይመዝናል፦ ይህኛው {kg} ኪ.ግ ነው',
+  'refuse.check.towOverLimitBraked': '{plate} ፍሬን ያለው {may} ኪ.ግ መጎተት ይችላል፦ ይህ ተጎታች {kg} ኪ.ግ ነው',
+  'refuse.check.towOverLimitUnbraked': '{plate} ፍሬን የሌለው {may} ኪ.ግ መጎተት ይችላል፦ ይህ ተጎታች {kg} ኪ.ግ ነው',
+  'refuse.check.towSayGross': 'የ{plate}ን ራሱን ከፍተኛ ክብደት ከምዝገባ ወረቀቱ ላይ ይግለጹ፦ የመንጃ ፈቃድዎ ይህንን ተጎታች ይሸፍን እንደሆነ የሚወሰነው በሁለቱ ድምር ነው',
+  'refuse.check.towNlBe': 'ቫኑ እና ተጎታቹ በአንድነት {total} ኪ.ግ ናቸው፦ በኔዘርላንድ ይህ በመንጃ ፈቃድዎ ላይ BE ይፈልጋል',
+  'refuse.check.towNlBeOr96': 'ቫኑ እና ተጎታቹ በአንድነት {total} ኪ.ግ ናቸው፦ በኔዘርላንድ ይህ በመንጃ ፈቃድዎ ላይ BE፣ ወይም B ከኮድ 96 ጋር ይፈልጋል',
+  'refuse.check.towUgBe': 'በኡጋንዳ ከ750 ኪ.ግ በላይ የሆነ ተጎታች በመንጃ ፈቃድዎ ላይ BE ይፈልጋል',
+  'refuse.check.towElsewhere': 'በ{country} መኪና ወይም ቫን እስከ 750 ኪ.ግ የሚደርስ ተጎታች በተለመደው መንጃ ፈቃድ ይጎትታል፤ ከዚያ የሚከብደው ሕጉ እስኪረጋገጥ ድረስ ይጠብቃል',
+  'refuse.check.bagPlacesWrong': 'በወለልዎ ላይ በአንድ ጊዜ ስንት ቦርሳ መቆም እንደሚችል ይግለጹ፦ ከ{min} እስከ {max} ያለ ሙሉ ቁጥር',
+  'refuse.check.sortPerDayWrong': 'በቀን ስንት ጥቅል እንደሚለዩ ይግለጹ፦ ከ{min} እስከ {max} ያለ ሙሉ ቁጥር',
+  'refuse.check.dangerousGoodsGap': 'እነዚህ ዕቃዎች አደገኛ ተብለው ተገልጸዋል፦ የUN ቁጥራቸውን፣ ትክክለኛ የማጓጓዣ ስማቸውን እና ክፍላቸውን በደህንነት መረጃ ወረቀታቸው ላይ እንዳለው ይስጡ — የጭነት ማስታወሻው ያትማቸዋል፣ የአሽከርካሪው ወረቀቶችም ይፈልጓቸዋል።',
+};

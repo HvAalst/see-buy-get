@@ -2,7 +2,6 @@ import { Injectable, Optional } from '@nestjs/common';
 import { ZoneMapService } from './zone-map.service';
 import { BusinessRateService } from './business-rate.service';
 import { DropOffMoveService, MoveView, MovedView } from './drop-off-move.service';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { FundingService } from '../../foundation/funding/funding.service';
@@ -27,6 +26,8 @@ import { haversineKm } from './geo';
 import type { Agent } from './pudo.types';
 import type { ShipmentQuote } from './routing.service';
 import type { HumanOffPlanReason } from './route-plan.types';
+import { refused } from './notice-words/refuse';
+import { number, said } from './notice-words/say';
 import type {
   BusinessCallOffView,
   BusinessParcelAccountView,
@@ -174,9 +175,9 @@ export class BusinessParcelService {
   collectFrom(who: ParcelActor, siteId: string, bays?: number, closedRoom?: number): BusinessParcelAccountView {
     const v = this.requireAccount(who);
     const site = this.sites.require(who.entity.entityId, siteId);
-    if (!OWN_PLACES.includes(site.kind)) throw new GlosError('INVALID_INPUT', `${site.name} is a port or a clearing place, not one of your own: choose a place of yours`, { field: 'siteId' });
+    if (!OWN_PLACES.includes(site.kind)) throw refused('INVALID_INPUT', said('refuse.businessParcel.isAPortOrA', { name: site.name }), { field: 'siteId' });
     const near = this.nearestShop(site.location);
-    if (!near) throw new GlosError('INVALID_STATE', `No shop of ours is within ${COLLECT_NEAR_KM} km of ${site.name}, so no driver can be routed from there yet: hand your parcels in at a shop`, { field: 'siteId' });
+    if (!near) throw refused('INVALID_STATE', said('refuse.businessParcel.noShopOfOursIs', { COLLECT_NEAR_KM, name: site.name }), { field: 'siteId' });
     this.vendors.setCollectionPoint(v.vendorId, { label: site.name, zone: near.zone, country: this.agents.countryOf(near), location: site.location, ...(bays ? { bays } : {}), ...(closedRoom !== undefined ? { closedRoom } : {}), siteId: site.siteId });
     return this.account(who);
   }
@@ -196,7 +197,7 @@ export class BusinessParcelService {
   /** Stop collecting there. Bags a driver has already taken stay with that driver. */
   stopCollecting(who: ParcelActor): BusinessParcelAccountView {
     const v = this.requireAccount(who);
-    if (!v.collection) throw new GlosError('INVALID_STATE', 'Your parcels are not collected from a place of yours');
+    if (!v.collection) throw refused('INVALID_STATE', said('refuse.businessParcel.yourParcelsAreNotCollected'));
     this.vendors.clearCollectionPoint(v.vendorId);
     return this.account(who);
   }
@@ -260,7 +261,7 @@ export class BusinessParcelService {
     const own = q.origin === 'own';
     const door = q.toPlace ? this.doorTo(who, q.toPlace) : undefined;
     const dest = door ? door.shop.did : q.dest;
-    if (!dest) throw new GlosError('FIELD_REQUIRED', 'Choose the shop it is collected at, or one of your places', { field: 'dest' });
+    if (!dest) throw refused('FIELD_REQUIRED', said('refuse.businessParcel.chooseTheShopItIs'), { field: 'dest' });
     const { quote } = this.quoteOf(v, own ? undefined : q.origin, dest, { l: q.l, w: q.w, h: q.h }, q.kg, q.fragile ?? false);
     const suggestedMax = door ? this.dispatch.doorGuide({ from: door.shop.location, to: door.site.location, weightKg: q.kg, fragile: q.fragile ?? false, shipperDid: v.vendorId }).suggestedMax : undefined;
     return {
@@ -294,11 +295,11 @@ export class BusinessParcelService {
   /** One of its own places as where a parcel is delivered: the place, and the shop nearest it the parcel goes via. */
   private doorTo(who: ParcelActor, siteId: string): { site: { siteId: string; name: string; location: { lat: number; lng: number } }; shop: Agent } {
     const site = this.sites.require(who.entity.entityId, siteId);
-    if (!OWN_PLACES.includes(site.kind)) throw new GlosError('INVALID_INPUT', `${site.name} is a port or a clearing place, not one of your own: choose a place of yours`, { field: 'toOwnPlace.siteId' });
+    if (!OWN_PLACES.includes(site.kind)) throw refused('INVALID_INPUT', said('refuse.businessParcel.isAPortOrA', { name: site.name }), { field: 'toOwnPlace.siteId' });
     // 2026-11-09 — a place in a zone its company delivers no doors in (or does not serve): said by name, before anything else.
     this.zones?.refuseNoDoor(who.entity.jurisdiction, site.location);
     const shop = this.nearestShop(site.location);
-    if (!shop) throw new GlosError('INVALID_STATE', `No shop of ours is within ${COLLECT_NEAR_KM} km of ${site.name}, so no driver can bring it there yet: choose a shop to collect it at`, { field: 'toOwnPlace.siteId' });
+    if (!shop) throw refused('INVALID_STATE', said('refuse.businessParcel.noShopOfOursIs2', { COLLECT_NEAR_KM, name: site.name }), { field: 'toOwnPlace.siteId' });
     return { site: { siteId: site.siteId, name: site.name, location: site.location }, shop };
   }
 
@@ -339,28 +340,28 @@ export class BusinessParcelService {
     const v = this.requireAccount(who);
     const origin = input.originPudoDid?.trim() || undefined;
     const toPlace = input.toOwnPlace;
-    if (toPlace && input.destPudoDid?.trim()) throw new GlosError('INVALID_INPUT', 'Delivered to your place, or collected at a shop — not both', { field: 'destPudoDid' });
+    if (toPlace && input.destPudoDid?.trim()) throw refused('INVALID_INPUT', said('refuse.businessParcel.deliveredToYourPlaceOr'), { field: 'destPudoDid' });
     const door = toPlace ? this.doorTo(who, toPlace.siteId) : undefined;
-    if (door && !(Number(toPlace!.maxSpend) > 0)) throw new GlosError('FIELD_REQUIRED', 'Say the most you will pay a driver to bring it from the shop to your place', { field: 'toOwnPlace.maxSpend' });
+    if (door && !(Number(toPlace!.maxSpend) > 0)) throw refused('FIELD_REQUIRED', said('refuse.businessParcel.sayTheMostYouWill'), { field: 'toOwnPlace.maxSpend' });
     const dest = door ? door.shop.did : input.destPudoDid?.trim();
     const own = input.fromOwnPlace === true;
-    if (own && origin) throw new GlosError('INVALID_INPUT', 'Collected from your place, or handed in at a shop — not both', { field: 'originPudoDid' });
-    if (!own && !origin) throw new GlosError('FIELD_REQUIRED', 'Choose the shop it is handed in at', { field: 'originPudoDid' });
-    if (own && !v.collection) throw new GlosError('INVALID_STATE', 'Choose the place of yours drivers collect from first', { field: 'fromOwnPlace' });
-    if (!dest) throw new GlosError('FIELD_REQUIRED', 'Choose the shop it is collected from', { field: 'destPudoDid' });
+    if (own && origin) throw refused('INVALID_INPUT', said('refuse.businessParcel.collectedFromYourPlaceOr'), { field: 'originPudoDid' });
+    if (!own && !origin) throw refused('FIELD_REQUIRED', said('refuse.businessParcel.chooseTheShopItIs2'), { field: 'originPudoDid' });
+    if (own && !v.collection) throw refused('INVALID_STATE', said('refuse.businessParcel.chooseThePlaceOfYours'), { field: 'fromOwnPlace' });
+    if (!dest) throw refused('FIELD_REQUIRED', said('refuse.businessParcel.chooseTheShopItIs3'), { field: 'destPudoDid' });
     // 2026-11-05 — handed in and collected at the one shop is a same-shop parcel (it was refused): one stop, the shop's fee
     // once. Not yet where the shop then takes it on to the business's own place: that leg is its own, and not checked for it.
-    if (origin && origin === dest && door) throw new GlosError('INVALID_INPUT', 'It is handed in at the shop that takes it on to your place: hand it in at another shop, or have it collected there', { field: 'originPudoDid' });
+    if (origin && origin === dest && door) throw refused('INVALID_INPUT', said('refuse.businessParcel.itIsHandedInAt'), { field: 'originPudoDid' });
     if (origin) this.agents.assertNamedAtMint(origin);
     this.agents.assertNamedAtMint(dest);
     const dial = catalogueEntry(who.entity.jurisdiction ?? '')?.dialCode;
     const receiver = normalizePhone(input.receiverMobile ?? '', dial);
-    if (!isPlausiblePhone(receiver)) throw new GlosError('FIELD_REQUIRED', 'Give the number of the person who collects it: the shop hands it to them', { field: 'receiverMobile' });
+    if (!isPlausiblePhone(receiver)) throw refused('FIELD_REQUIRED', said('refuse.businessParcel.giveTheNumberOfThe'), { field: 'receiverMobile' });
     const dims = input.dimensionsCm;
     const kg = Number(input.weightKg);
     const { quote, size } = this.quoteOf(v, origin, dest, dims, kg, input.fragile ?? false);
     if (quote.crossesBorder) {
-      throw new GlosError('INVALID_STATE', 'A parcel across a border goes with its commercial invoice, which the Business app does not take yet: send it to a shop on this side, or as an export', { crossings: quote.crossings.map((c) => `${c.fromCountry}→${c.toCountry}`) });
+      throw refused('INVALID_STATE', said('refuse.businessParcel.aParcelAcrossABorder'), { crossings: quote.crossings.map((c) => `${c.fromCountry}→${c.toCountry}`) });
     }
     // 2026-11-23 — to another EU country: on its road route, at its price (the quote asked it, step 3b); the word on what it holds
     // is asked where the parcel is written (createInbound).
@@ -368,12 +369,12 @@ export class BusinessParcelService {
     const price = (routeMode === 'locked' ? quote.locked : quote.flexible).gross;
     // Against the gross: the money that leaves the balance. A price that moved is said, never billed silently.
     if (input.expectedTotal != null && Math.abs(input.expectedTotal - price) > 0.001) {
-      throw new GlosError('PRICE_CHANGED', `The price is now ${price.toFixed(2)} ${quote.currency}: look at it again before sending`, { newTotal: price });
+      throw refused('PRICE_CHANGED', said('refuse.businessParcel.priceChanged', { amount: number(price.toFixed(2), price, 2), currency: quote.currency }), { newTotal: price });
     }
     // The photograph of what is inside: the business's own, held by us and used for nothing else — asked here, so a test key
     // is refused it exactly as a live one is.
     if (!this.media.mayAdopt(input.contentPhotoRef, who.entity.did)) {
-      throw new GlosError('PHOTO_REQUIRED', 'We do not hold that photo of the contents. Upload it first, then send its id: a photo the business took of this parcel, used for no other.', { field: 'contentPhotoRef' });
+      throw refused('PHOTO_REQUIRED', said('refuse.businessParcel.weDoNotHoldThat'), { field: 'contentPhotoRef' });
     }
     return { v, ...(origin ? { origin } : { originZone: v.collection!.zone }), dest, receiver, dims: { l: dims.l, w: dims.w, h: dims.h }, kg, size, quote, routeMode, price, ...(door ? { door: { ...door, maxSpend: Math.round(Number(toPlace!.maxSpend) * 100) / 100 } } : {}) };
   }
@@ -430,7 +431,7 @@ export class BusinessParcelService {
     const v = this.requireAccount(who);
     this.owned(v, parcelId);
     const { parcel, paid } = this.parcels.settleUnpaid(parcelId);
-    if (!paid) throw new GlosError('WALLET_INSUFFICIENT', `The balance does not cover it yet: it costs ${(parcel.shipmentCost ?? 0).toFixed(2)} ${parcelCurrency(parcel)}. Top up, then pay for it.`);
+    if (!paid) throw refused('WALLET_INSUFFICIENT', said('refuse.businessParcel.balanceDoesNotCoverIt', { amount: number((parcel.shipmentCost ?? 0).toFixed(2), parcel.shipmentCost ?? 0, 2), currency: parcelCurrency(parcel) }));
     return { parcel: this.detailOf(parcel), paid, balance: this.vendors.balanceOrNone(v.vendorId) };
   }
 
@@ -467,7 +468,7 @@ export class BusinessParcelService {
   movePreview(who: ParcelActor, parcelId: string, to: string): MoveView {
     const v = this.requireAccount(who);
     this.owned(v, parcelId);
-    if (!this.moves) throw new GlosError('NOT_FOUND', 'Moving a parcel is not available here');
+    if (!this.moves) throw refused('NOT_FOUND', said('refuse.businessParcel.movingAParcelIsNot'));
     return this.moves.preview(parcelId, to);
   }
 
@@ -475,7 +476,7 @@ export class BusinessParcelService {
   move(who: ParcelActor, parcelId: string, to: string, expectedTotal: number): MovedView {
     const v = this.requireAccount(who);
     this.owned(v, parcelId);
-    if (!this.moves) throw new GlosError('NOT_FOUND', 'Moving a parcel is not available here');
+    if (!this.moves) throw refused('NOT_FOUND', said('refuse.businessParcel.movingAParcelIsNot'));
     return this.moves.move(parcelId, to, expectedTotal, who.name);
   }
 
@@ -505,7 +506,7 @@ export class BusinessParcelService {
   /** The account, collecting from one of its places — or a refusal that says how. */
   private requireCollecting(who: ParcelActor): Vendor {
     const v = this.requireAccount(who);
-    if (!v.collection) throw new GlosError('INVALID_STATE', 'Choose the place of yours drivers collect from first');
+    if (!v.collection) throw refused('INVALID_STATE', said('refuse.businessParcel.chooseThePlaceOfYours'));
     return v;
   }
 
@@ -533,11 +534,11 @@ export class BusinessParcelService {
     const size = classifySize({ ...dims, kg });
     const cargoClass = this.cargo.classify({ kg, dimsCm: [dims.l, dims.w, dims.h] });
     if (this.cargo.dedicatedRequired(cargoClass)) {
-      throw new GlosError('CARGO_REQUIRES_DEDICATED', `This is too big or too heavy to go as a parcel (${cargoClass}): post it as a load, under Domestic`, { cargoClass });
+      throw refused('CARGO_REQUIRES_DEDICATED', said('refuse.businessParcel.thisIsTooBigOr', { cargoClass }), { cargoClass });
     }
     const measured = measuredFactor({ ...dims, kg });
     const dock = origin ? undefined : v.collection;
-    if (!origin && !dock) throw new GlosError('INVALID_STATE', 'Choose the place of yours drivers collect from first');
+    if (!origin && !dock) throw refused('INVALID_STATE', said('refuse.businessParcel.chooseThePlaceOfYours'));
     const quote = dock
       ? this.routing.quoteShipmentFrom({ type: 'dock', id: v.did, label: dock.label, zone: dock.zone, country: this.vendors.dockCountryOf(v), location: dock.location }, dest, size, this.vendors.entityIdOf(v), measured, { kg, fragile, dims, vendorId: v.vendorId })
       : this.routing.quoteShipment(origin!, dest, size, measured, { kg, fragile, dims, vendorId: v.vendorId });
@@ -547,7 +548,7 @@ export class BusinessParcelService {
   /** The account, or a refusal that says how to get one. */
   requireAccount(who: ParcelActor): Vendor {
     const v = this.vendors.forBusiness(who.entity.entityId);
-    if (!v) throw new GlosError('INVALID_STATE', 'Open your parcel account first: parcels are paid from its balance');
+    if (!v) throw refused('INVALID_STATE', said('refuse.businessParcel.openYourParcelAccountFirst'));
     return v;
   }
 
@@ -559,7 +560,7 @@ export class BusinessParcelService {
     } catch {
       p = undefined;
     }
-    if (!p || p.vendorId !== v.vendorId) throw new GlosError('NOT_FOUND', `No parcel ${parcelId} was sent by this business`);
+    if (!p || p.vendorId !== v.vendorId) throw refused('NOT_FOUND', said('refuse.businessParcel.noParcelWasSentBy', { parcelId }));
     return p;
   }
 

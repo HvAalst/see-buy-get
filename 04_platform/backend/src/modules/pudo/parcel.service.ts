@@ -23,7 +23,7 @@ import type { Amounts } from './amounts';
 import { DEFAULT_TAX_LABEL, LABEL_TZ_OFFSET_MIN, LABOUR_FEE, NETWORK_CURRENCY, NOT_SEEN_H, OTP_MAX_ATTEMPTS, PARCEL_LATE_GRACE_H, SIZE_TRANSPORT_FACTOR, SIZE_WEIGHT_KG, UNCOLLECTED_H, VOID_WINDOW_MS, WHOLESALE, classifySize, coverFor, holdingFeeFor, taxOn, withPlatformFee } from './pudo.config';
 import { EntityService } from '../../foundation/entity/entity.service';
 import type { ResolvedTax } from '../../foundation/entity/entity.types';
-import { capWords, standingOf, unseenStanding, type CustodyStanding } from './custody-cap';
+import { capSaid, standingOf, unseenStanding, type CustodyStanding } from './custody-cap';
 import { DriverService, idUnseen } from './driver.service';
 import { SecurityDeclarationService } from './security-declaration.service';
 import { RiskRegisterService } from './risk-register.service';
@@ -5045,13 +5045,13 @@ export class ParcelService implements OnApplicationBootstrap {
   /** Refused when taking `adding` more would put this shop over its cap: asked before anything is written. */
   assertShopWithinCap(agentDid: string, adding = 1): void {
     const s = this.shopStanding(agentDid);
-    if (s && s.holds + adding > s.cap) throw new GlosError('CUSTODY_CAP_REACHED', capWords(s, this.agents.get(agentDid).shopName), { holds: s.holds, cap: s.cap, completed: s.completed, liftedAfter: s.liftedAfter });
+    if (s && s.holds + adding > s.cap) throw refused('CUSTODY_CAP_REACHED', capSaid(s, this.agents.get(agentDid).shopName), { holds: s.holds, cap: s.cap, completed: s.completed, liftedAfter: s.liftedAfter });
   }
 
   /** Refused when `adding` more would put this rider over their cap: asked before anything is written. */
   assertRiderWithinCap(driverDid: string, adding = 1): void {
     const s = this.riderStanding(driverDid);
-    if (s && s.holds + adding > s.cap) throw new GlosError('CUSTODY_CAP_REACHED', capWords(s, 'This rider'), { holds: s.holds, cap: s.cap, completed: s.completed, liftedAfter: s.liftedAfter });
+    if (s && s.holds + adding > s.cap) throw refused('CUSTODY_CAP_REACHED', capSaid(s, said('refuse.check.thisRider')), { holds: s.holds, cap: s.cap, completed: s.completed, liftedAfter: s.liftedAfter });
   }
 
   private scan(parcel: Parcel, status: Parcel['status'], by: string, note: string, step: Step = stepNow()): void {

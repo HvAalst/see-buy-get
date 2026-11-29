@@ -4,6 +4,7 @@
 //      capability (perishable → cold chain, hazardous → hazmat).
 //   3. Equipment   MAN…STR — what a load needs to be handled at each end (a class → the equipment set).
 // Pure data + types; CargoService is the thin injectable that reads them. Nothing here is persisted.
+import { said, sayEnglish, type Said } from './notice-words/say';
 
 /** Cargo class by weight + dimensions. P0–P1 flow the PUDO pipeline, P2–P3 the MDP pipeline, P4+ require
  *  dedicated transport (they can never enter a tote or a chaos shelf). */
@@ -25,9 +26,15 @@ export type CargoLane = (typeof CARGO_LANES)[number];
 export const DANGEROUS_GOODS_NATURES = ['HAZ-CHEM', 'HAZ-BIO', 'HAZ-FLAM'] as const;
 
 /** Why a load cannot be posted as it stands — dangerous goods with no UN number — or undefined. */
-export function dangerousGoodsGap(nature: string | undefined, dangerousGoods: unknown): string | undefined {
+export function dangerousGoodsGapSaid(nature: string | undefined, dangerousGoods: unknown): Said | undefined {
   if (!nature || !(DANGEROUS_GOODS_NATURES as readonly string[]).includes(nature) || dangerousGoods) return undefined;
-  return 'These goods are declared dangerous: give their UN number, proper shipping name and class, as on their safety data sheet — the consignment note prints them and the driver’s papers need them.';
+  return said('refuse.check.dangerousGoodsGap');
+}
+
+/** The same, in English. */
+export function dangerousGoodsGap(nature: string | undefined, dangerousGoods: unknown): string | undefined {
+  const gap = dangerousGoodsGapSaid(nature, dangerousGoods);
+  return gap ? sayEnglish(gap) : undefined;
 }
 
 export const CARGO_NATURES = [

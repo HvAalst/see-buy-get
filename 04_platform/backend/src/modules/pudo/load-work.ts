@@ -1,4 +1,5 @@
-import { GlosError } from '../../foundation/http/glos-error';
+import { refused } from './notice-words/refuse';
+import { said, sayEnglish, number, type Said } from './notice-words/say';
 import {
   END_EQUIPMENT,
   HANDLING_MARKS,
@@ -96,6 +97,12 @@ export function marksOf(work: LoadWork | undefined, dimensionsCm?: readonly numb
  * tail-lift or pallet jack on their vehicle. A long item needs a load space at least as long, where the space is known (U3).
  */
 export function cannotDo(work: LoadWork | undefined, brings: DriverBrings, longestCm?: number, loadLengthM?: number): string | undefined {
+  const s = cannotDoSaid(work, brings, longestCm, loadLengthM);
+  return s ? sayEnglish(s) : undefined;
+}
+
+/** 2026-11-29 — the same, as a phrase: a refusal says it in the app's language (the board keeps the English above). */
+export function cannotDoSaid(work: LoadWork | undefined, brings: DriverBrings, longestCm?: number, loadLengthM?: number): Said | undefined {
   if (work) {
     const gaps = gapsOf(work);
     const need: EndGap = {
@@ -104,13 +111,13 @@ export function cannotDo(work: LoadWork | undefined, brings: DriverBrings, longe
       palletJack: gaps.pickup.palletJack || gaps.delivery.palletJack,
     };
     if (need.helpers > brings.helpers) {
-      return need.helpers === 1 ? 'This load needs a helper with you, and you have said you work alone' : `This load needs ${need.helpers} helpers with you, and you have said you bring ${brings.helpers}`;
+      return need.helpers === 1 ? said('refuse.work.needsAHelper') : said('refuse.work.needsHelpers', { need: need.helpers, brings: brings.helpers });
     }
-    if (need.tailLift && !brings.tailLift) return 'This load needs a tail-lift where nobody has the equipment to load it, and your vehicle has none';
-    if (need.palletJack && !brings.palletJack) return 'This load needs a pallet jack where the site has none, and your vehicle carries none';
+    if (need.tailLift && !brings.tailLift) return said('refuse.work.needsTailLift');
+    if (need.palletJack && !brings.palletJack) return said('refuse.work.needsPalletJack');
   }
   if (longestCm != null && loadLengthM != null && longestCm > loadLengthM * 100) {
-    return `The longest item is ${(longestCm / 100).toFixed(1)} m and your load space is ${loadLengthM} m long`;
+    return said('refuse.work.longestItem', { longest: number((longestCm / 100).toFixed(1), longestCm / 100, 1), space: loadLengthM });
   }
   return undefined;
 }
@@ -122,19 +129,22 @@ export function bringsOf(helpers: number | undefined, equipment: readonly string
 
 const isWhole = (n: unknown, min: number, max: number): n is number => typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max;
 
+/** Which end of a load, as a refusal says it. */
+const endSaid = (which: 'pickup' | 'delivery'): Said => said(which === 'pickup' ? 'refuse.work.endPickup' : 'refuse.work.endDelivery');
+
 function cleanEnd(raw: unknown, which: 'pickup' | 'delivery'): LoadEnd {
   const at = (raw ?? {}) as Record<string, unknown>;
   const field = (f: string) => ({ field: `work.${which}.${f}` });
-  if (!(SITE_HANDS as readonly unknown[]).includes(at.hands)) throw new GlosError('VALIDATION_FAILED', `Say who is there to help at the ${which}: nobody, one person, or two or more`, field('hands'));
+  if (!(SITE_HANDS as readonly unknown[]).includes(at.hands)) throw refused('VALIDATION_FAILED', said('refuse.work.sayWhoIsThereTo', { which: endSaid(which) }), field('hands'));
   const equipment = at.equipment == null ? [] : at.equipment;
   if (!Array.isArray(equipment) || equipment.some((e) => !(END_EQUIPMENT as readonly unknown[]).includes(e))) {
-    throw new GlosError('VALIDATION_FAILED', `Equipment at the ${which} is one of: forklift, pallet jack, loading dock, crane`, field('equipment'));
+    throw refused('VALIDATION_FAILED', said('refuse.work.equipmentAtTheIsOne', { which: endSaid(which) }), field('equipment'));
   }
-  if (at.floor != null && !isWhole(at.floor, 0, MAX_FLOOR)) throw new GlosError('VALIDATION_FAILED', `The floor at the ${which} is a whole number from 0 (the ground) to ${MAX_FLOOR}`, field('floor'));
-  if (at.carryM != null && !isWhole(at.carryM, 0, MAX_CARRY_M)) throw new GlosError('VALIDATION_FAILED', `How far it is carried at the ${which} is whole metres, up to ${MAX_CARRY_M}`, field('carryM'));
-  if (at.waitMin != null && !isWhole(at.waitMin, 0, MAX_WAIT_MIN)) throw new GlosError('VALIDATION_FAILED', `Waiting at the ${which} is whole minutes, up to ${MAX_WAIT_MIN}`, field('waitMin'));
-  const said = new Set(equipment as string[]);
-  const kept = END_EQUIPMENT.filter((e) => said.has(e));
+  if (at.floor != null && !isWhole(at.floor, 0, MAX_FLOOR)) throw refused('VALIDATION_FAILED', said('refuse.work.theFloorAtTheIs', { which: endSaid(which), most: MAX_FLOOR }), field('floor'));
+  if (at.carryM != null && !isWhole(at.carryM, 0, MAX_CARRY_M)) throw refused('VALIDATION_FAILED', said('refuse.work.howFarItIsCarried', { which: endSaid(which), most: MAX_CARRY_M }), field('carryM'));
+  if (at.waitMin != null && !isWhole(at.waitMin, 0, MAX_WAIT_MIN)) throw refused('VALIDATION_FAILED', said('refuse.work.waitingAtTheIsWhole', { which: endSaid(which), most: MAX_WAIT_MIN }), field('waitMin'));
+  const named = new Set(equipment as string[]);
+  const kept = END_EQUIPMENT.filter((e) => named.has(e));
   return {
     hands: at.hands as LoadEnd['hands'],
     ...(kept.length ? { equipment: kept } : {}),
@@ -149,12 +159,12 @@ function cleanEnd(raw: unknown, which: 'pickup' | 'delivery'): LoadEnd {
 /** The work as a poster sent it, checked and kept only as the words allow — refused in words where it is not. */
 export function cleanWork(raw: unknown): LoadWork | undefined {
   if (raw == null) return undefined;
-  if (typeof raw !== 'object' || Array.isArray(raw)) throw new GlosError('VALIDATION_FAILED', 'Say what it takes to move the load', { field: 'work' });
+  if (typeof raw !== 'object' || Array.isArray(raw)) throw refused('VALIDATION_FAILED', said('refuse.work.sayWhatItTakesTo'), { field: 'work' });
   const w = raw as Record<string, unknown>;
-  if (!(LOAD_NEEDS as readonly unknown[]).includes(w.needs)) throw new GlosError('VALIDATION_FAILED', 'Say what it takes to lift and carry it: one person, two, three or more, or a machine', { field: 'work.needs' });
+  if (!(LOAD_NEEDS as readonly unknown[]).includes(w.needs)) throw refused('VALIDATION_FAILED', said('refuse.work.sayWhatItTakesTo2'), { field: 'work.needs' });
   const marks = w.marks == null ? [] : w.marks;
   if (!Array.isArray(marks) || marks.some((m) => !(HANDLING_MARKS as readonly unknown[]).includes(m))) {
-    throw new GlosError('VALIDATION_FAILED', 'A handling mark is one of: keep upright, do not stack, long, blankets or wrapping, needs securing', { field: 'work.marks' });
+    throw refused('VALIDATION_FAILED', said('refuse.work.aHandlingMarkIsOne'), { field: 'work.marks' });
   }
   const kept = HANDLING_MARKS.filter((m) => (marks as unknown[]).includes(m));
   return {

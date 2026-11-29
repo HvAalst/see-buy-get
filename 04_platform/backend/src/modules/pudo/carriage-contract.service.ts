@@ -1,10 +1,10 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { createHash, randomBytes, randomInt } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { CarriageContract, CarriageContractView, ContractInviteIssued, ContractRef } from './carriage-contract.types';
 import { day, noticeOf, said } from './notice-words/say';
 import { NotificationService } from './notification.service';
+import { refused } from './notice-words/refuse';
 
 /** How long a link code stays good. Long enough for an email to be read on Monday; short enough not to linger. */
 export const CONTRACT_INVITE_DAYS = 14;
@@ -36,7 +36,7 @@ export class CarriageContractService {
 
   create(fleet: { did: string; name: string }, input: { shipperName?: string; reference?: string; startsOn?: string; endsOn?: string; offeredTo?: string }, by: string, now = Date.now()): CarriageContract {
     const shipperName = input.shipperName?.trim();
-    if (!shipperName) throw new GlosError('FIELD_REQUIRED', 'Name who you carry for — it goes on every order’s consignment note as the sender', { field: 'shipperName' });
+    if (!shipperName) throw refused('FIELD_REQUIRED', said('refuse.contract.nameWhoYouCarryFor'), { field: 'shipperName' });
     const { startsOn, endsOn } = this.period(input.startsOn, input.endsOn);
     const contract: CarriageContract = {
       contractId: `ctr_${randomBytes(8).toString('hex')}`,
@@ -61,7 +61,7 @@ export class CarriageContractService {
   /** One of THIS fleet's contracts. Another fleet's id reads as no such contract — the same answer as none at all. */
   requireForFleet(fleetDid: string, contractId: string): CarriageContract {
     const c = this.contracts.get(contractId);
-    if (!c || c.fleetDid !== fleetDid) throw new GlosError('NOT_FOUND', 'No such contract', { field: 'contractId' });
+    if (!c || c.fleetDid !== fleetDid) throw refused('NOT_FOUND', said('refuse.contract.noSuchContract'), { field: 'contractId' });
     return c;
   }
 
@@ -71,8 +71,8 @@ export class CarriageContractService {
    */
   issueInvite(fleetDid: string, contractId: string, now = Date.now()): ContractInviteIssued {
     const c = this.requireForFleet(fleetDid, contractId);
-    if (c.status !== 'active') throw new GlosError('INVALID_STATE', 'This contract has ended — record a new one to carry for them again');
-    if (c.shipper.entityId) throw new GlosError('INVALID_STATE', `${c.shipper.name} has already linked this contract`);
+    if (c.status !== 'active') throw refused('INVALID_STATE', said('refuse.contract.thisContractHasEndedRecord'));
+    if (c.shipper.entityId) throw refused('INVALID_STATE', said('refuse.contract.hasAlreadyLinkedThisContract', { name: c.shipper.name }));
     const code = Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
     const expiresAt = new Date(now + CONTRACT_INVITE_DAYS * 86_400_000).toISOString();
     c.invite = { codeHash: hashCode(code), expiresAt, issuedAt: new Date(now).toISOString() };
@@ -89,14 +89,14 @@ export class CarriageContractService {
   link(entity: { entityId: string; name: string }, rawCode: string, by: string, now = Date.now()): CarriageContract {
     const recent = this.misses.get(entity.entityId);
     if (recent && now - recent.since < 3_600_000 && recent.count >= CONTRACT_LINK_TRIES_PER_HOUR) {
-      throw new GlosError('RATE_LIMITED', 'Too many codes that did not match — wait an hour, or ask the fleet to send a new one');
+      throw refused('RATE_LIMITED', said('refuse.contract.tooManyCodesThatDid'));
     }
     const hash = hashCode(normaliseCode(rawCode));
     const c = [...this.contracts.values()].find((x) => x.invite?.codeHash === hash);
     if (!c || c.status !== 'active' || new Date(c.invite!.expiresAt).getTime() <= now) {
       const fresh = !recent || now - recent.since >= 3_600_000;
       this.misses.set(entity.entityId, fresh ? { since: now, count: 1 } : { since: recent!.since, count: recent!.count + 1 });
-      throw new GlosError('NOT_FOUND', 'That code does not match a contract — check it, or ask the fleet for a new one', { field: 'code' });
+      throw refused('NOT_FOUND', said('refuse.contract.thatCodeDoesNotMatch'), { field: 'code' });
     }
     delete c.invite;
     c.shipper = { name: entity.name.slice(0, 120), entityId: entity.entityId, linkedAt: new Date(now).toISOString(), linkedBy: by };
@@ -112,8 +112,8 @@ export class CarriageContractService {
   /** A contract offered to this business — the same answer for another business's as for none. */
   private requireOffered(entityId: string, contractId: string): CarriageContract {
     const c = this.contracts.get(contractId);
-    if (!c || c.shipper.offeredTo !== entityId || c.shipper.entityId) throw new GlosError('NOT_FOUND', 'No such contract offered to you', { field: 'contractId' });
-    if (c.status !== 'active') throw new GlosError('INVALID_STATE', `${c.fleetName} ended this contract before you answered`);
+    if (!c || c.shipper.offeredTo !== entityId || c.shipper.entityId) throw refused('NOT_FOUND', said('refuse.contract.noSuchContractOfferedTo'), { field: 'contractId' });
+    if (c.status !== 'active') throw refused('INVALID_STATE', said('refuse.contract.endedThisContractBeforeYou', { fleetName: c.fleetName }));
     return c;
   }
 
@@ -175,7 +175,7 @@ export class CarriageContractService {
 
   requireForShipper(entityId: string, contractId: string): CarriageContract {
     const c = this.contracts.get(contractId);
-    if (!c || c.shipper.entityId !== entityId) throw new GlosError('NOT_FOUND', 'No such contract', { field: 'contractId' });
+    if (!c || c.shipper.entityId !== entityId) throw refused('NOT_FOUND', said('refuse.contract.noSuchContract'), { field: 'contractId' });
     return c;
   }
 
@@ -186,7 +186,7 @@ export class CarriageContractService {
    * delivered — the commitment was made while the contract stood.
    */
   end(c: CarriageContract, side: 'fleet' | 'shipper', by: string, reason: string | undefined, now = Date.now()): CarriageContract {
-    if (c.status === 'ended') throw new GlosError('INVALID_STATE', 'This contract has already ended');
+    if (c.status === 'ended') throw refused('INVALID_STATE', said('refuse.contract.thisContractHasAlreadyEnded'));
     c.status = 'ended';
     delete c.invite;
     c.ended = { at: new Date(now).toISOString(), side, by, ...(reason?.trim() ? { reason: reason.trim().slice(0, 280) } : {}) };
@@ -199,9 +199,9 @@ export class CarriageContractService {
    * order carries.
    */
   orderable(c: CarriageContract, deliverOn: string): ContractRef {
-    if (c.status !== 'active') throw new GlosError('INVALID_STATE', `The contract with ${c.fleetName} has ended — orders under it cannot be placed`, { field: 'contractId' });
-    if (c.startsOn && deliverOn < c.startsOn) throw new GlosError('INVALID_INPUT', `The contract starts on ${c.startsOn}`, { field: 'deliverOn' });
-    if (c.endsOn && deliverOn > c.endsOn) throw new GlosError('INVALID_INPUT', `The contract ran until ${c.endsOn}`, { field: 'deliverOn' });
+    if (c.status !== 'active') throw refused('INVALID_STATE', said('refuse.contract.theContractWithHasEnded', { fleetName: c.fleetName }), { field: 'contractId' });
+    if (c.startsOn && deliverOn < c.startsOn) throw refused('INVALID_INPUT', said('refuse.contract.theContractStartsOn', { startsOn: c.startsOn }), { field: 'deliverOn' });
+    if (c.endsOn && deliverOn > c.endsOn) throw refused('INVALID_INPUT', said('refuse.contract.theContractRanUntil', { endsOn: c.endsOn }), { field: 'deliverOn' });
     return { contractId: c.contractId, fleetDid: c.fleetDid, fleetName: c.fleetName, shipperName: c.shipper.name, ...(c.reference ? { reference: c.reference } : {}) };
   }
 
@@ -218,9 +218,9 @@ export class CarriageContractService {
   private period(startsOn?: string, endsOn?: string): { startsOn?: string; endsOn?: string } {
     const s = startsOn?.trim() || undefined;
     const e = endsOn?.trim() || undefined;
-    if (s && !isDay(s)) throw new GlosError('INVALID_INPUT', 'A start date is a calendar day (YYYY-MM-DD)', { field: 'startsOn' });
-    if (e && !isDay(e)) throw new GlosError('INVALID_INPUT', 'An end date is a calendar day (YYYY-MM-DD)', { field: 'endsOn' });
-    if (s && e && e < s) throw new GlosError('INVALID_INPUT', 'The contract cannot end before it starts', { field: 'endsOn' });
+    if (s && !isDay(s)) throw refused('INVALID_INPUT', said('refuse.contract.aStartDateIsA'), { field: 'startsOn' });
+    if (e && !isDay(e)) throw refused('INVALID_INPUT', said('refuse.contract.anEndDateIsA'), { field: 'endsOn' });
+    if (s && e && e < s) throw refused('INVALID_INPUT', said('refuse.contract.theContractCannotEndBefore'), { field: 'endsOn' });
     return { startsOn: s, endsOn: e };
   }
 }

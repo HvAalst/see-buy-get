@@ -2,7 +2,6 @@ import { Injectable, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@
 import { randomBytes } from 'crypto';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
-import { GlosError } from '../../foundation/http/glos-error';
 import { DriverService } from './driver.service';
 import { MediaService } from './media.service';
 import type { VehicleClass } from './fleet.config';
@@ -14,8 +13,9 @@ import { Vehicle } from './fleet.types';
 import { VehicleService } from './vehicle.service';
 import { VehicleBreakdownService } from './vehicle-breakdown.service';
 import { dayWords, kmWords } from './upkeep-words';
-import { day as dayShown, number as numberShown, said, type Said } from './notice-words/say';
+import { day as dayShown, number as numberShown, said, sayEnglish, type Said } from './notice-words/say';
 import { CareSettings, CheckItem, CheckResult, CheckSheet, DefectItem, EndReadingResult, OdometerReading, OffRoadReason, OffRoadSpell, ReadingSource, ServiceDueView, ServiceKind, ServicePlanView, ServiceRecord, VehicleCareView, VehicleDefect } from './vehicle-care.types';
+import { refused } from './notice-words/refuse';
 
 /** The most a vehicle drives in a day, for telling a doubtful reading from a likely one. */
 export const MAX_KM_PER_DAY = 1500;
@@ -244,14 +244,14 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
     const asked = new Set(list.map((c) => c.item));
     const seen = new Set<CheckItem>();
     for (const a of answers) {
-      if (!asked.has(a.item)) throw new GlosError('INVALID_INPUT', `A ${v.vehicleClass} is not checked for ${ITEM_WORDS[a.item].toLowerCase()}`, { field: 'answers' });
-      if (seen.has(a.item)) throw new GlosError('INVALID_INPUT', `${ITEM_WORDS[a.item]} is answered twice`, { field: 'answers' });
+      if (!asked.has(a.item)) throw refused('INVALID_INPUT', said('refuse.vehicleCare.aIsNotCheckedFor', { vehicleClass: v.vehicleClass, item: ITEM_WORDS[a.item].toLowerCase() }), { field: 'answers' });
+      if (seen.has(a.item)) throw refused('INVALID_INPUT', said('refuse.vehicleCare.isAnsweredTwice', { item: ITEM_WORDS[a.item] }), { field: 'answers' });
       seen.add(a.item);
-      if (!a.ok && !a.note?.trim() && !a.photoRef) throw new GlosError('INVALID_INPUT', `Say what is wrong with the ${ITEM_WORDS[a.item].toLowerCase()}, or add a photo`, { field: 'answers' });
+      if (!a.ok && !a.note?.trim() && !a.photoRef) throw refused('INVALID_INPUT', said('refuse.vehicleCare.sayWhatIsWrongWithThe', { item: ITEM_WORDS[a.item].toLowerCase() }), { field: 'answers' });
       if (a.photoRef) this.assertOwnPhoto(a.photoRef, driverDid);
     }
     const missing = list.find((c) => !seen.has(c.item));
-    if (missing) throw new GlosError('INVALID_INPUT', `Answer every item: ${ITEM_WORDS[missing.item].toLowerCase()} is not answered`, { field: 'answers' });
+    if (missing) throw refused('INVALID_INPUT', said('refuse.vehicleCare.answerEveryItemIsNotAnswered', { item: ITEM_WORDS[missing.item].toLowerCase() }), { field: 'answers' });
 
     const by = this.drivers.get(driverDid).displayName;
     const open = this.openDefectsOf(v.vehicleId);
@@ -278,10 +278,10 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
    */
   reportDefect(vehicleId: string, who: { by: string; byDid?: string }, input: { item: DefectItem; note: string; photoRef?: string; safe: boolean }, now: number = Date.now()): VehicleDefect {
     const v = this.vehicles.get(vehicleId);
-    if (!input.note?.trim()) throw new GlosError('INVALID_INPUT', 'Say what is wrong', { field: 'note' });
+    if (!input.note?.trim()) throw refused('INVALID_INPUT', said('refuse.vehicleCare.sayWhatIsWrong'), { field: 'note' });
     if (input.photoRef && who.byDid) this.assertOwnPhoto(input.photoRef, who.byDid);
     const existing = this.openDefectsOf(vehicleId).find((d) => d.item === input.item && input.item !== 'other');
-    if (existing) throw new GlosError('INVALID_STATE', `${ITEM_WORDS[input.item]} on ${v.plate} is already reported (${existing.reportedBy}, ${dayWords(existing.reportedAt.slice(0, 10))}): the office has it`);
+    if (existing) throw refused('INVALID_STATE', said('refuse.vehicleCare.onIsAlreadyReportedThe', { item: ITEM_WORDS[input.item], plate: v.plate, by: existing.reportedBy, day: dayShown(dayWords(existing.reportedAt.slice(0, 10)), existing.reportedAt.slice(0, 10)) }));
     return this.keepDefect(v, { item: input.item, note: input.note, photoRef: input.photoRef, safety: !input.safe, by: who.by, byDid: who.byDid, found: 'report' }, now);
   }
 
@@ -291,9 +291,9 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
    */
   decideDefect(vehicleId: string, defectId: string, decision: 'fixed' | 'cleared', note: string, by: string, now: number = Date.now()): VehicleCareView {
     const d = this.defects.get(defectId);
-    if (!d || d.vehicleId !== vehicleId) throw new GlosError('NOT_FOUND', 'No such defect on this vehicle');
-    if (d.status !== 'open') throw new GlosError('INVALID_STATE', 'That defect has already been decided');
-    if (!note?.trim()) throw new GlosError('INVALID_INPUT', decision === 'fixed' ? 'Say what was done' : 'Say why it is safe to drive as it is', { field: 'note' });
+    if (!d || d.vehicleId !== vehicleId) throw refused('NOT_FOUND', said('refuse.vehicleCare.noSuchDefectOnThis'));
+    if (d.status !== 'open') throw refused('INVALID_STATE', said('refuse.vehicleCare.thatDefectHasAlreadyBeen'));
+    if (!note?.trim()) throw refused('INVALID_INPUT', said(decision === 'fixed' ? 'refuse.vehicleCare.sayWhatWasDone' : 'refuse.vehicleCare.sayWhyItIsSafeTo'), { field: 'note' });
     const decided = { ...d, status: decision, decidedBy: by, decidedAt: new Date(now).toISOString(), decisionNote: note.trim() } as VehicleDefect & { photoRef?: string };
     this.defects.set(defectId, decided);
     const v = this.vehicles.get(vehicleId);
@@ -306,26 +306,32 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
    * check, and none today, is a refusal in words. Nothing for a vehicle whose fleet does not ask, or a courier's own.
    */
   checkBlocker(vehicleId: string, now: number = Date.now()): string | undefined {
+    const s = this.checkBlockerSaid(vehicleId, now);
+    return s ? sayEnglish(s) : undefined;
+  }
+
+  /** The same refusal as a phrase, for the app to be told in its own language. */
+  checkBlockerSaid(vehicleId: string, now: number = Date.now()): Said | undefined {
     const v = this.vehicles.get(vehicleId);
     if (!this.requiresCheck(v)) return undefined;
     if (this.checks.get(`${v.vehicleId}|${this.todayOf(v, now)}`)) return undefined;
-    return `Check ${v.plate} first: ${this.managers.get(v.managerDid!).companyName} asks for a daily check before a shift`;
+    return said('refuse.vehicleCare.checkFirstAsksForADaily', { plate: v.plate, company: this.managers.get(v.managerDid!).companyName });
   }
 
   /** The photograph of a defect, for the vehicle's owner — the upkeep routes decide who that is. */
   defectPhoto(vehicleId: string, defectId: string, variant: 'full' | 'thumb'): { bytes: Buffer; contentType: string } {
     const d = this.defects.get(defectId);
-    if (!d || d.vehicleId !== vehicleId || !d.photoRef) throw new GlosError('NOT_FOUND', 'No photograph for this defect');
+    if (!d || d.vehicleId !== vehicleId || !d.photoRef) throw refused('NOT_FOUND', said('refuse.vehicleCare.noPhotographForThisDefect'));
     return this.media.blob(d.photoRef, variant);
   }
 
   /** The vehicle a driver may check or report on: their fleet's, or their own. */
   private vehicleFor(driverDid: string, pick: { vehicleId?: string; vehicleQr?: string }): Vehicle {
     const v = pick.vehicleId ? this.vehicles.get(pick.vehicleId) : pick.vehicleQr ? this.vehicles.byQr(pick.vehicleQr) : undefined;
-    if (!v) throw new GlosError('NOT_FOUND', pick.vehicleQr ? 'No vehicle has that QR' : 'Name the vehicle: pick it, or scan its QR');
+    if (!v) throw refused('NOT_FOUND', said(pick.vehicleQr ? 'refuse.vehicleCare.noVehicleHasThatQr' : 'refuse.vehicleCare.nameTheVehiclePickIt'));
     const driver = this.drivers.get(driverDid);
     const theirs = (v.managerDid && driver.managerDid === v.managerDid) || v.ownerDriverDid === driverDid;
-    if (!theirs) throw new GlosError('FORBIDDEN', `${v.plate} is not a vehicle you drive`);
+    if (!theirs) throw refused('FORBIDDEN', said('refuse.vehicleCare.isNotAVehicleYou', { plate: v.plate }));
     return v;
   }
 
@@ -335,7 +341,7 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
 
   private assertOwnPhoto(photoRef: string, ownerDid: string): void {
     const ref = this.media.get(photoRef);
-    if (!ref || ref.ownerDid !== ownerDid || ref.status !== 'active' || (ref.link && ref.link.type !== 'vehicle')) throw new GlosError('INVALID_INPUT', 'That photograph is not one you took', { field: 'photoRef' });
+    if (!ref || ref.ownerDid !== ownerDid || ref.status !== 'active' || (ref.link && ref.link.type !== 'vehicle')) throw refused('INVALID_INPUT', said('refuse.vehicleCare.thatPhotographIsNotOne'), { field: 'photoRef' });
   }
 
   private keepDefect(v: Vehicle, d: { item: DefectItem; note?: string; photoRef?: string; safety: boolean; by: string; byDid?: string; found: 'check' | 'report' }, now: number): VehicleDefect {
@@ -382,7 +388,7 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
    * until the day said or until put back. Refused before anything is written, the workshop's spell included.
    */
   resolveBreakdown(vehicleId: string, breakdownId: string, input: { outcome: 'back_on_road' | 'workshop'; note: string; untilDay?: string }, by: string, now: number = Date.now()): VehicleCareView {
-    if (!this.breakdowns) throw new GlosError('INVALID_STATE', 'Breakdowns are not kept here');
+    if (!this.breakdowns) throw refused('INVALID_STATE', said('refuse.vehicleCare.breakdownsAreNotKeptHere'));
     this.breakdowns.assertResolvable(vehicleId, breakdownId, input.note);
     if (input.outcome === 'workshop') this.takeOffRoad(vehicleId, { reason: 'repair', note: input.note.trim(), ...(input.untilDay ? { untilDay: input.untilDay } : {}) }, by, now);
     this.breakdowns.resolve(vehicleId, breakdownId, input.outcome, input.note, by, now);
@@ -462,7 +468,7 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
       this.plans.delete(vehicleId);
       return this.view(vehicleId, now);
     }
-    if (!input.everyKm && !input.everyMonths) throw new GlosError('INVALID_INPUT', 'Say how often: every so many km, every so many months, or both');
+    if (!input.everyKm && !input.everyMonths) throw refused('INVALID_INPUT', said('refuse.vehicleCare.sayHowOftenEverySo'));
     this.plans.set(vehicleId, { ...(input.everyKm ? { everyKm: input.everyKm } : {}), ...(input.everyMonths ? { everyMonths: input.everyMonths } : {}), setBy: by, setAt: new Date(now).toISOString() });
     return this.view(vehicleId, now);
   }
@@ -475,16 +481,16 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
    */
   recordService(vehicleId: string, input: { day: string; what: ServiceKind; km?: number; workshop?: string; note?: string; photoRef?: string }, who: { by: string; byDid?: string }, now: number = Date.now()): VehicleCareView {
     const v = this.vehicles.get(vehicleId);
-    if (v.status === 'RETIRED') throw new GlosError('INVALID_STATE', `${v.plate} is retired: nothing more is recorded on it`);
+    if (v.status === 'RETIRED') throw refused('INVALID_STATE', said('refuse.vehicleCare.isRetiredNothingMoreIs', { plate: v.plate }));
     const today = this.todayOf(v, now);
-    if (!isDay(input.day)) throw new GlosError('INVALID_INPUT', 'A day is YYYY-MM-DD', { field: 'day' });
-    if (input.day > today) throw new GlosError('INVALID_INPUT', 'A service is recorded once it is done: the day is today or earlier', { field: 'day' });
+    if (!isDay(input.day)) throw refused('INVALID_INPUT', said('refuse.vehicleCare.aDayIsYyyyMm'), { field: 'day' });
+    if (input.day > today) throw refused('INVALID_INPUT', said('refuse.vehicleCare.aServiceIsRecordedOnce'), { field: 'day' });
     if (input.km !== undefined) {
       const rs = this.readingsOf(vehicleId);
       const before = rs.find((r) => this.dayOf(v, r.at) < input.day);
       const next = [...rs].reverse().find((r) => this.dayOf(v, r.at) > input.day);
-      if (before && input.km < before.km) throw new GlosError('INVALID_INPUT', `${v.plate} read ${kmWords(before.km)} km on ${dayWords(this.dayOf(v, before.at))}: a service after that is not at fewer`, { field: 'km' });
-      if (next && !next.newMeter && input.km > next.km) throw new GlosError('INVALID_INPUT', `${v.plate} read ${kmWords(next.km)} km on ${dayWords(this.dayOf(v, next.at))}: a service before that is not at more`, { field: 'km' });
+      if (before && input.km < before.km) throw refused('INVALID_INPUT', said('refuse.vehicleCare.readKmOnAServiceAfter', { plate: v.plate, km: numberShown(kmWords(before.km), before.km), day: dayShown(dayWords(this.dayOf(v, before.at)), this.dayOf(v, before.at)) }), { field: 'km' });
+      if (next && !next.newMeter && input.km > next.km) throw refused('INVALID_INPUT', said('refuse.vehicleCare.readKmOnAServiceBefore', { plate: v.plate, km: numberShown(kmWords(next.km), next.km), day: dayShown(dayWords(this.dayOf(v, next.at)), this.dayOf(v, next.at)) }), { field: 'km' });
     }
     if (input.photoRef && who.byDid) this.assertOwnPhoto(input.photoRef, who.byDid);
     const workshop = input.workshop?.trim();
@@ -514,7 +520,7 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
   /** A job card's photograph, for the vehicle's owner — the upkeep routes decide who that is. */
   servicePhoto(vehicleId: string, recordId: string, variant: 'full' | 'thumb'): { bytes: Buffer; contentType: string } {
     const s = this.services.get(recordId);
-    if (!s || s.vehicleId !== vehicleId || !s.photoRef) throw new GlosError('NOT_FOUND', 'No job card for this service');
+    if (!s || s.vehicleId !== vehicleId || !s.photoRef) throw refused('NOT_FOUND', said('refuse.vehicleCare.noJobCardForThis'));
     return this.media.blob(s.photoRef, variant);
   }
 
@@ -564,10 +570,10 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
    */
   checkReading(vehicleId: string, km: number, newMeter = false): void {
     const v = this.vehicles.get(vehicleId);
-    if (!Number.isInteger(km) || km < 0) throw new GlosError('INVALID_INPUT', 'An odometer reading is whole kilometres', { field: 'odometerKm' });
+    if (!Number.isInteger(km) || km < 0) throw refused('INVALID_INPUT', said('refuse.vehicleCare.anOdometerReadingIsWhole'), { field: 'odometerKm' });
     const last = this.latestReading(vehicleId);
     if (last && km < last.km && !newMeter) {
-      throw new GlosError('INVALID_INPUT', `${v.plate}'s last reading was ${last.km.toLocaleString('en-GB')} km: a reading cannot go back. If the meter was changed, the office records the new one.`, { field: 'odometerKm' });
+      throw refused('INVALID_INPUT', said('refuse.vehicleCare.sLastReadingWasKmA', { plate: v.plate, km: numberShown(last.km.toLocaleString('en-GB'), last.km) }), { field: 'odometerKm' });
     }
   }
 
@@ -645,15 +651,15 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
    */
   takeOffRoad(vehicleId: string, input: { reason: OffRoadReason; note?: string; fromDay?: string; untilDay?: string }, by: string, now: number = Date.now()): VehicleCareView {
     const v = this.vehicles.get(vehicleId);
-    if (v.status === 'RETIRED') throw new GlosError('INVALID_STATE', `${v.plate} is retired: it does not go on the road again`);
+    if (v.status === 'RETIRED') throw refused('INVALID_STATE', said('refuse.vehicleCare.isRetiredItDoesNot', { plate: v.plate }));
     const today = this.todayOf(v, now);
     const fromDay = input.fromDay ?? today;
-    if (!isDay(fromDay) || (input.untilDay !== undefined && !isDay(input.untilDay))) throw new GlosError('INVALID_INPUT', 'A day is YYYY-MM-DD');
-    if (fromDay < today) throw new GlosError('INVALID_INPUT', 'A spell off the road starts today or later', { field: 'fromDay' });
-    if (input.untilDay !== undefined && input.untilDay < fromDay) throw new GlosError('INVALID_INPUT', 'The last day off the road comes on or after the first', { field: 'untilDay' });
-    if ((input.untilDay ?? fromDay) > addDays(today, OFF_ROAD_DAYS_AHEAD)) throw new GlosError('INVALID_INPUT', `A spell off the road is for the next ${OFF_ROAD_DAYS_AHEAD} days at most`, { field: 'untilDay' });
+    if (!isDay(fromDay) || (input.untilDay !== undefined && !isDay(input.untilDay))) throw refused('INVALID_INPUT', said('refuse.vehicleCare.aDayIsYyyyMm'));
+    if (fromDay < today) throw refused('INVALID_INPUT', said('refuse.vehicleCare.aSpellOffTheRoad'), { field: 'fromDay' });
+    if (input.untilDay !== undefined && input.untilDay < fromDay) throw refused('INVALID_INPUT', said('refuse.vehicleCare.theLastDayOffThe'), { field: 'untilDay' });
+    if ((input.untilDay ?? fromDay) > addDays(today, OFF_ROAD_DAYS_AHEAD)) throw refused('INVALID_INPUT', said('refuse.vehicleCare.aSpellOffTheRoad2', { OFF_ROAD_DAYS_AHEAD }), { field: 'untilDay' });
     const clash = this.liveSpellsOf(vehicleId).find((s) => overlaps(s, fromDay, input.untilDay));
-    if (clash) throw new GlosError('INVALID_STATE', `${v.plate} is already off the road ${spanWords(clash)} (${REASON_WORDS[clash.reason].toLowerCase()}): end that first, or choose other days`);
+    if (clash) throw refused('INVALID_STATE', said('refuse.vehicleCare.isAlreadyOffTheRoadEnd', { plate: v.plate, span: spanWords(clash), reason: REASON_WORDS[clash.reason].toLowerCase() }));
     const note = input.note?.trim();
     const spell: OffRoadSpell = {
       spellId: `ofr_${randomBytes(6).toString('hex')}`,
@@ -672,8 +678,8 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
   /** End one spell from this moment — or call it off, when it has not begun. */
   endSpell(vehicleId: string, spellId: string, by: string, now: number = Date.now()): VehicleCareView {
     const spell = this.spells.get(spellId);
-    if (!spell || spell.vehicleId !== vehicleId) throw new GlosError('NOT_FOUND', 'No such spell off the road for this vehicle');
-    if (spell.endedAt) throw new GlosError('INVALID_STATE', 'That spell has already ended');
+    if (!spell || spell.vehicleId !== vehicleId) throw refused('NOT_FOUND', said('refuse.vehicleCare.noSuchSpellOffThe'));
+    if (spell.endedAt) throw refused('INVALID_STATE', said('refuse.vehicleCare.thatSpellHasAlreadyEnded'));
     this.spells.set(spellId, { ...spell, endedAt: new Date(now).toISOString(), endedBy: by });
     return this.view(vehicleId, now);
   }
@@ -683,7 +689,7 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
     const v = this.vehicles.get(vehicleId);
     const today = this.todayOf(v, now);
     const current = this.spellsOn(vehicleId, today);
-    if (!current.length && v.status !== 'GROUNDED') throw new GlosError('INVALID_STATE', `${v.plate} is not off the road for a reason this can end`);
+    if (!current.length && v.status !== 'GROUNDED') throw refused('INVALID_STATE', said('refuse.vehicleCare.isNotOffTheRoad', { plate: v.plate }));
     for (const s of current) this.spells.set(s.spellId, { ...s, endedAt: new Date(now).toISOString(), endedBy: by });
     this.vehicles.reinstate(vehicleId);
     return this.view(vehicleId, now);

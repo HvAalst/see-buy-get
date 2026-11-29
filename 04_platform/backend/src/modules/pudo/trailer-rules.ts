@@ -12,6 +12,8 @@
  *    heavier until the lawyer answers (L49).
  * A trailer with a plate of its own shows its registration card: the Netherlands above 750 kg, Kenya always (the yellow Z plate).
  */
+import { said, sayEnglish, type Said } from './notice-words/say';
+
 export const TOWING_KINDS = ['B96', 'BE', 'E'] as const;
 export type TowingKind = (typeof TOWING_KINDS)[number];
 
@@ -58,22 +60,28 @@ export interface TowLimits {
 /**
  * Why this pairing may not be driven, in words for the driver — or nothing where it may. Each refusal says what would allow it.
  */
-export function towingRefusal(input: { country: string | undefined; countryName: string; kinds: readonly string[]; vehicle: { vehicleClass: string; plate: string; towLimits?: TowLimits }; trailer: TrailerSpec }): string | undefined {
+export function towingRefusalSaid(input: { country: string | undefined; countryName: string; kinds: readonly string[]; vehicle: { vehicleClass: string; plate: string; towLimits?: TowLimits }; trailer: TrailerSpec }): Said | undefined {
   const { country, countryName, kinds, vehicle, trailer } = input;
-  if (!TOWING_CLASSES.has(vehicle.vehicleClass)) return `A trailer is towed by a car or a van, not a ${vehicle.vehicleClass}`;
-  if (!vehicle.towLimits) return `Say what ${vehicle.plate} may tow first, braked and unbraked, from its registration`;
-  if (!trailer.braked && trailer.maxKg > UNBRAKED_MAX_KG) return `A trailer without brakes weighs at most ${UNBRAKED_MAX_KG} kg loaded: this one is ${trailer.maxKg} kg`;
+  if (!TOWING_CLASSES.has(vehicle.vehicleClass)) return said('refuse.check.towNotCarOrVan', { vehicleClass: vehicle.vehicleClass });
+  if (!vehicle.towLimits) return said('refuse.check.towSayLimits', { plate: vehicle.plate });
+  if (!trailer.braked && trailer.maxKg > UNBRAKED_MAX_KG) return said('refuse.check.towUnbrakedTooHeavy', { max: UNBRAKED_MAX_KG, kg: trailer.maxKg });
   const may = trailer.braked ? vehicle.towLimits.brakedKg : vehicle.towLimits.unbrakedKg;
-  if (trailer.maxKg > may) return `${vehicle.plate} may tow ${may} kg ${trailer.braked ? 'braked' : 'unbraked'}: this trailer is ${trailer.maxKg} kg`;
+  if (trailer.maxKg > may) return said(trailer.braked ? 'refuse.check.towOverLimitBraked' : 'refuse.check.towOverLimitUnbraked', { plate: vehicle.plate, may, kg: trailer.maxKg });
   if (trailer.maxKg <= UNBRAKED_MAX_KG) return undefined;
   if (country === 'NL') {
     const gross = vehicle.towLimits.grossKg;
     if (gross != null && gross + trailer.maxKg <= 3500) return undefined;
     if (gross != null && gross + trailer.maxKg <= 4250 && kinds.includes('B96')) return undefined;
     if (kinds.includes('BE') && trailer.maxKg <= TRAILER_MAX_KG) return undefined;
-    if (gross == null) return `Say ${vehicle.plate}'s own maximum weight, from its registration: whether your licence covers this trailer depends on the two together`;
-    return `Van and trailer together are ${gross + trailer.maxKg} kg: in the Netherlands that needs BE${gross + trailer.maxKg <= 4250 ? ', or B with code 96' : ''} on your licence`;
+    if (gross == null) return said('refuse.check.towSayGross', { plate: vehicle.plate });
+    return said(gross + trailer.maxKg <= 4250 ? 'refuse.check.towNlBeOr96' : 'refuse.check.towNlBe', { total: gross + trailer.maxKg });
   }
-  if (country === 'UG') return kinds.includes('BE') ? undefined : 'A trailer over 750 kg in Uganda needs BE on your licence';
-  return `In ${countryName} a car or van tows a trailer up to 750 kg on the ordinary licence; a heavier one waits until the law is confirmed`;
+  if (country === 'UG') return kinds.includes('BE') ? undefined : said('refuse.check.towUgBe');
+  return said('refuse.check.towElsewhere', { country: countryName });
+}
+
+/** The same words, in English. */
+export function towingRefusal(input: Parameters<typeof towingRefusalSaid>[0]): string | undefined {
+  const s = towingRefusalSaid(input);
+  return s ? sayEnglish(s) : undefined;
 }

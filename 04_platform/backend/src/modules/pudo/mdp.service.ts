@@ -150,10 +150,10 @@ export class MdpService {
   }
 
   /** 2026-11-03 — why a bag cannot go beside the cold loads on a driver's vehicle (DispatchService.coldRefusal). */
-  private coldOf?: (driverDid: string, bagCode: string) => string | undefined;
+  private coldOf?: (driverDid: string, bagCode: string) => Said | undefined;
 
   /** Registered as the room is: dispatch knows what is aboard. Without it a bag of chilled parcels could join a frozen load. */
-  registerCold(fn: (driverDid: string, bagCode: string) => string | undefined): void {
+  registerCold(fn: (driverDid: string, bagCode: string) => Said | undefined): void {
     this.coldOf = fn;
   }
 
@@ -277,7 +277,7 @@ export class MdpService {
     // on its start screen. The sign-up's profile is the form's own object, so the numbers are checked here, not by a DTO.
     const saysSpace = input.bagPlaces != null || input.sortPerDay != null;
     const wrongSpace = saysSpace ? spaceProblem(input.bagPlaces, input.sortPerDay) : null;
-    if (wrongSpace) throw new GlosError('INVALID_INPUT', wrongSpace.words, { field: wrongSpace.field });
+    if (wrongSpace) throw refused('INVALID_INPUT', wrongSpace.said, { field: wrongSpace.field });
     // Same question a shop answers: does the network operate here at all? Where we only match, a hub stands with
     // no sister behind it — it sorts and records custody, and nothing of ours is booked for the work.
     const country = requireCountryCode(input.country);
@@ -530,7 +530,7 @@ export class MdpService {
    */
   setSpace(mdpId: string, input: { bagPlaces: number; sortPerDay: number }, now: number = Date.now()): HubSpaceView {
     const wrong = spaceProblem(input.bagPlaces, input.sortPerDay);
-    if (wrong) throw new GlosError('INVALID_INPUT', wrong.words, { field: wrong.field });
+    if (wrong) throw refused('INVALID_INPUT', wrong.said, { field: wrong.field });
     const mdp = this.require(mdpId);
     mdp.bagPlaces = input.bagPlaces;
     mdp.sortPerDay = input.sortPerDay;

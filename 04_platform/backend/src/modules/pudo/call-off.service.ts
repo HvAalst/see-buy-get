@@ -7,7 +7,8 @@ import { CallOffView, CalledOffView, HubHandoverView, MaxSpendView, WithdrawnVie
 import { DispatchService } from './dispatch.service';
 import { DriverService } from './driver.service';
 import { MdpService } from './mdp.service';
-import { noticeOf, said, type Said } from './notice-words/say';
+import { codeSaid } from './notice-words/codes';
+import { noticeOf, number, said, sayEnglish, type Said } from './notice-words/say';
 import { NotificationService } from './notification.service';
 import { loadLink } from './notification.types';
 import { ParcelService, parcelCurrency } from './parcel.service';
@@ -17,36 +18,42 @@ import type { Agent, GeoPoint, Mdp, Parcel, ParcelStatus, Tote } from './pudo.ty
 import { RoutingService, type ShipmentQuote } from './routing.service';
 import { ToteService } from './tote.service';
 import { VendorService } from './vendor.service';
+import { refused } from './notice-words/refuse';
 
 /** Withdrawn, its money back in full: before it left the shop it was handed in at, or before it was handed in at all. */
 const WITHDRAWN_BEFORE: ReadonlyArray<ParcelStatus> = ['Created', 'At_PUDO'];
 
 /** Why it cannot be called off where it is, in the store's words. */
-const WHY_NOT: Partial<Record<ParcelStatus, string>> = {
-  On_Bus: 'A driver is carrying it: it cannot be called off on the road.',
-  Ready_For_Pickup: 'It is waiting at the shop for the buyer, whose goods they are.',
-  Unclaimed: 'It is waiting at the shop for the buyer, whose goods they are.',
-  Delivered: 'It was collected.',
-  Disputed: 'The buyer reported a problem with it: that is settled first.',
-  Voided: 'It was called off already.',
-  Returned: 'It is on its way back already.',
-  Lost: 'It was declared lost.',
+const WHY_NOT: Partial<Record<ParcelStatus, Said>> = {
+  On_Bus: said('refuse.callOff.whyNotOnBus'),
+  Ready_For_Pickup: said('refuse.callOff.whyNotWaiting'),
+  Unclaimed: said('refuse.callOff.whyNotWaiting'),
+  Delivered: said('refuse.callOff.itWasCollected'),
+  Disputed: said('refuse.callOff.whyNotDisputed'),
+  Voided: said('refuse.callOff.itWasCalledOffAlready'),
+  Returned: said('refuse.callOff.itIsOnItsWayBackAlready'),
+  Lost: said('refuse.callOff.itWasDeclaredLost'),
 };
 
 /** Why staff cannot withdraw a person's parcel where it is (2026-10-27). */
-const WITHDRAW_WHY_NOT: Partial<Record<ParcelStatus, string>> = {
-  On_Bus: 'A driver is carrying it: it cannot be withdrawn on the road.',
-  Ready_For_Pickup: 'It is waiting at the shop for its receiver.',
-  Unclaimed: 'It is waiting at the shop for its receiver: one nobody collects is written off, not withdrawn.',
-  Delivered: 'It was collected.',
-  Disputed: 'Its receiver reported a problem with it: that is settled first.',
-  Voided: 'It was withdrawn already.',
-  Returned: 'It is on its way back already.',
-  Lost: 'It was declared lost.',
+const WITHDRAW_WHY_NOT: Partial<Record<ParcelStatus, Said>> = {
+  On_Bus: said('refuse.callOff.withdrawOnBus'),
+  Ready_For_Pickup: said('refuse.callOff.withdrawWaiting'),
+  Unclaimed: said('refuse.callOff.withdrawUnclaimed'),
+  Delivered: said('refuse.callOff.itWasCollected'),
+  Disputed: said('refuse.callOff.withdrawDisputed'),
+  Voided: said('refuse.callOff.itWasWithdrawnAlready'),
+  Returned: said('refuse.callOff.itIsOnItsWayBackAlready'),
+  Lost: said('refuse.callOff.itWasDeclaredLost'),
 };
 
 /** The parcel bringing goods back to the store is the store's own goods on their way to it: there is nothing to call off. */
-const BRINGS_BACK = 'It brings your goods back to you: collect it at the shop it goes to. It cannot be called off.';
+const BRINGS_BACK = said('refuse.callOff.itBringsYourGoodsBack');
+
+/** A way back that is none: why, as English for a view and as a phrase for a refusal. */
+function noWay(s: Said): { why: string; whySaid: Said } {
+  return { why: sayEnglish(s), whySaid: s };
+}
 
 /** A shop that may receive a parcel picked for it: approved, whether or not it has put money in yet. */
 const RECEIVING: ReadonlyArray<string> = ['APPROVED_UNFUNDED', 'ACTIVE'];
@@ -55,7 +62,7 @@ const RECEIVING: ReadonlyArray<string> = ['APPROVED_UNFUNDED', 'ACTIVE'];
 type Door = { label: string; location: GeoPoint; country: string };
 
 type WayBack =
-  | { why: string }
+  | { why: string; whySaid: Said }
   | { kind: 'pick'; hub: Mdp; door?: Door }
   | { kind: 'shop'; hub: Mdp; shop: Agent; quote: ShipmentQuote; price: number; door?: Door }
   | { kind: 'door'; hub: Mdp; door: Door; guide: number; currency: string };
@@ -97,9 +104,9 @@ export class CallOffService implements OnModuleInit {
   /** What calling it off would do now — for a parcel not handed in at a shop, to where `backTo` says (a shop's id, or `door`). */
   preview(vendorId: string, parcelId: string, backTo?: string): CallOffView {
     const p = this.owned(vendorId, parcelId);
-    if (p.returnOf) return { parcelId, outcome: 'no', why: BRINGS_BACK };
+    if (p.returnOf) return { parcelId, outcome: 'no', why: sayEnglish(BRINGS_BACK) };
     if (WITHDRAWN_BEFORE.includes(p.status)) return { parcelId, outcome: 'refund', amount: this.refundOf(p), currency: parcelCurrency(p) };
-    if (p.status !== 'At_MDP') return { parcelId, outcome: 'no', why: this.whyNot(p) };
+    if (p.status !== 'At_MDP') return { parcelId, outcome: 'no', why: sayEnglish(this.whyNot(p)) };
     const way = this.wayBack(p, vendorId, backTo);
     if ('why' in way) return { parcelId, outcome: 'no', why: way.why };
     if (way.kind === 'pick') return { parcelId, outcome: 'pick', atHub: way.hub.name, ...(way.door ? { door: way.door.label } : {}) };
@@ -111,25 +118,25 @@ export class CallOffService implements OnModuleInit {
   /** Call it off: withdrawn and refunded, or turned round at the hub that has it — or refused, saying why. */
   callOff(vendorId: string, parcelId: string, by: string, reason?: string, now: number = Date.now(), choice: { backTo?: string; maxSpend?: number } = {}): CalledOffView {
     const p = this.owned(vendorId, parcelId);
-    if (p.returnOf) throw new GlosError('INVALID_STATE', BRINGS_BACK);
+    if (p.returnOf) throw refused('INVALID_STATE', BRINGS_BACK);
     if (WITHDRAWN_BEFORE.includes(p.status)) {
       const amount = this.refundOf(p);
       const done = this.parcels.cancel(parcelId, by, reason);
       return { parcelId, status: done.status, outcome: 'refund', amount, currency: parcelCurrency(done) };
     }
-    if (p.status !== 'At_MDP') throw new GlosError('INVALID_STATE', this.whyNot(p));
+    if (p.status !== 'At_MDP') throw refused('INVALID_STATE', this.whyNot(p));
     const way = this.wayBack(p, vendorId, choice.backTo);
-    if ('why' in way) throw new GlosError('INVALID_STATE', way.why);
-    if (way.kind === 'pick') throw new GlosError('FIELD_REQUIRED', 'It was not handed in at a shop: say where it comes back to — a shop, or your own door', { field: 'backTo' });
+    if ('why' in way) throw refused('INVALID_STATE', way.whySaid);
+    if (way.kind === 'pick') throw refused('FIELD_REQUIRED', said('refuse.callOff.itWasNotHandedIn'), { field: 'backTo' });
     // Sorted already: in a bag still at the hub (one on the road would have taken the parcel with it). It comes out of it.
     const bag = p.toteId ? this.totes.list().find((t) => t.toteId === p.toteId) : undefined;
-    if (bag?.status === 'in_transit') throw new GlosError('INVALID_STATE', 'Its bag has left the hub: it cannot be called off on the road.');
+    if (bag?.status === 'in_transit') throw refused('INVALID_STATE', said('refuse.callOff.itsBagHasLeftThe'));
     if (way.kind === 'door') return this.toDoor(p, vendorId, way, choice.maxSpend, by, reason, bag, now);
     const { hub, shop, quote, price } = way;
     // Checked BEFORE anything moves, against the whole price: a store's "call it off" that failed afterwards would leave the
     // goods at a hub with no parcel to carry them.
     if (this.vendors.balanceOf(vendorId) + 1e-9 < price) {
-      throw new GlosError('WALLET_INSUFFICIENT', `Top up first — bringing it back to ${shop.shopName} costs ${price.toFixed(2)} ${quote.currency}`);
+      throw refused('WALLET_INSUFFICIENT', said('refuse.callOff.topUpBringBack', { shop: shop.shopName, amount: number(price.toFixed(2), price, 2), currency: quote.currency }));
     }
     const vendor = this.vendors.get(vendorId);
     const { back } = this.parcels.turnBackAtHub(
@@ -150,9 +157,9 @@ export class CallOffService implements OnModuleInit {
   private toDoor(p: Parcel, vendorId: string, way: Extract<WayBack, { kind: 'door' }>, maxSpend: number | undefined, by: string, reason: string | undefined, bag: Tote | undefined, now: number): CalledOffView {
     const most = Math.round(Number(maxSpend) * 100) / 100;
     if (maxSpend == null || !Number.isFinite(most) || most <= 0) {
-      throw new GlosError('FIELD_REQUIRED', `Say the most you will pay a driver to bring it to your door — we suggest ${way.guide} ${way.currency}`, { field: 'maxSpend' });
+      throw refused('FIELD_REQUIRED', said('refuse.callOff.sayTheMostYouWill', { guide: way.guide, currency: way.currency }), { field: 'maxSpend' });
     }
-    if (this.vendors.balanceOf(vendorId) + 1e-9 < most) throw new GlosError('WALLET_INSUFFICIENT', `Top up first — you allow up to ${most.toFixed(2)} ${way.currency} for bringing it to your door`);
+    if (this.vendors.balanceOf(vendorId) + 1e-9 < most) throw refused('WALLET_INSUFFICIENT', said('refuse.callOff.topUpDoor', { amount: number(most.toFixed(2), most, 2), currency: way.currency }));
     const vendor = this.vendors.get(vendorId);
     const end = this.routing.hubEnd(way.hub.mdpId);
     const load = this.dispatch!.registerFreight(
@@ -216,8 +223,8 @@ export class CallOffService implements OnModuleInit {
     } catch {
       p = undefined;
     }
-    if (!p || !p.returnLoad || p.atMdpId !== mdpId || p.status !== 'Returned') throw new GlosError('NOT_FOUND', `No box called off here is ${parcelId}`);
-    if (!this.dispatch) throw new GlosError('INVALID_STATE', 'Loads are not open here');
+    if (!p || !p.returnLoad || p.atMdpId !== mdpId || p.status !== 'Returned') throw refused('NOT_FOUND', said('refuse.callOff.noBoxCalledOffHere', { parcelId }));
+    if (!this.dispatch) throw refused('INVALID_STATE', said('refuse.callOff.loadsAreNotOpenHere'));
     const { load, driverDid } = this.dispatch.handBringsBack(p.returnLoad.freightId, mdpId, badgeId, byName, now);
     this.parcels.handOnHome(parcelId, { kind: 'driver', id: driverDid }, `handed to the driver of load ${load.code} at ${hub.name}, by their pass`, new Date(now).toISOString());
     return this.handoversAt(mdpId);
@@ -230,7 +237,7 @@ export class CallOffService implements OnModuleInit {
   switchPreview(vendorId: string, freightId: string, backTo?: string): CallOffView {
     const { load, parcel, hub } = this.doorLoadOf(vendorId, freightId);
     const parcelId = parcel.parcelId;
-    if (load.status !== 'available') return { parcelId, outcome: 'no', why: this.notSwitchable(load) };
+    if (load.status !== 'available') return { parcelId, outcome: 'no', why: sayEnglish(this.notSwitchable(load)) };
     if (!backTo) return { parcelId, outcome: 'pick', atHub: hub.name };
     const way = this.pickedShop(parcel, hub, backTo);
     if ('why' in way) return { parcelId, outcome: 'no', why: way.why };
@@ -245,13 +252,13 @@ export class CallOffService implements OnModuleInit {
    */
   switchToShop(vendorId: string, freightId: string, backTo: string | undefined, by: string, now: number = Date.now()): CalledOffView {
     const { load, parcel, hub } = this.doorLoadOf(vendorId, freightId);
-    if (load.status !== 'available') throw new GlosError('INVALID_STATE', this.notSwitchable(load));
-    if (!backTo) throw new GlosError('FIELD_REQUIRED', 'Say which shop it goes to instead', { field: 'backTo' });
+    if (load.status !== 'available') throw refused('INVALID_STATE', this.notSwitchable(load));
+    if (!backTo) throw refused('FIELD_REQUIRED', said('refuse.callOff.sayWhichShopItGoes'), { field: 'backTo' });
     const way = this.pickedShop(parcel, hub, backTo);
-    if ('why' in way) throw new GlosError('INVALID_STATE', way.why);
-    if (way.kind !== 'shop') throw new GlosError('INVALID_STATE', 'Pick a shop.');
+    if ('why' in way) throw refused('INVALID_STATE', way.whySaid);
+    if (way.kind !== 'shop') throw refused('INVALID_STATE', said('refuse.callOff.pickAShop'));
     if (this.vendors.balanceOf(vendorId) + 1e-9 < way.price) {
-      throw new GlosError('WALLET_INSUFFICIENT', `Top up first — bringing it to ${way.shop.shopName} costs ${way.price.toFixed(2)} ${way.quote.currency}`);
+      throw refused('WALLET_INSUFFICIENT', said('refuse.callOff.topUpToShop', { shop: way.shop.shopName, amount: number(way.price.toFixed(2), way.price, 2), currency: way.quote.currency }));
     }
     const vendor = this.vendors.get(vendorId);
     const { back } = this.parcels.rerouteGoingHome(
@@ -294,20 +301,20 @@ export class CallOffService implements OnModuleInit {
     return told;
   }
 
-  private notSwitchable(load: Freight): string {
-    return load.status === 'cancelled' ? `Load ${load.code} was withdrawn already.` : `A driver has taken load ${load.code}: it comes to your door.`;
+  private notSwitchable(load: Freight): Said {
+    return load.status === 'cancelled' ? said('refuse.callOff.loadWithdrawnAlready', { code: load.code }) : said('refuse.callOff.driverHasTakenLoad', { code: load.code });
   }
 
   /** A store's own load to its door: the load, the parcel it brings back, and the hub it waits at. */
   private doorLoadOf(vendorId: string, freightId: string): { load: Freight; parcel: Parcel; hub: Mdp } {
-    if (!this.dispatch) throw new GlosError('INVALID_STATE', 'Loads are not open here');
+    if (!this.dispatch) throw refused('INVALID_STATE', said('refuse.callOff.loadsAreNotOpenHere'));
     let load: Freight;
     try {
       load = this.dispatch.requireFreightPublic(freightId);
     } catch {
-      throw new GlosError('NOT_FOUND', 'No load of yours brings a parcel back');
+      throw refused('NOT_FOUND', said('refuse.callOff.noLoadOfYoursBrings'));
     }
-    if (!load.bringsBack || load.shipperDid !== vendorId) throw new GlosError('NOT_FOUND', 'No load of yours brings a parcel back');
+    if (!load.bringsBack || load.shipperDid !== vendorId) throw refused('NOT_FOUND', said('refuse.callOff.noLoadOfYoursBrings'));
     return { load, parcel: this.parcels.get(load.bringsBack.parcelId), hub: this.mdps.require(load.bringsBack.atMdpId) };
   }
 
@@ -319,7 +326,7 @@ export class CallOffService implements OnModuleInit {
   withdrawPreview(parcelId: string): WithdrawView {
     const p = this.parcelOf(parcelId);
     const no = this.notWithdrawable(p);
-    if (no) return { parcelId, outcome: 'no', why: no };
+    if (no) return { parcelId, outcome: 'no', why: sayEnglish(no) };
     if (WITHDRAWN_BEFORE.includes(p.status)) return { parcelId, outcome: 'void', ...(p.status === 'At_PUDO' && p.originAgentDid ? { atShop: this.agents.get(p.originAgentDid).shopName } : {}) };
     const way = this.senderWay(p);
     if ('why' in way) return { parcelId, outcome: 'no', why: way.why };
@@ -335,17 +342,17 @@ export class CallOffService implements OnModuleInit {
   withdraw(parcelId: string, by: string, reason: string, now: number = Date.now()): WithdrawnView {
     const p = this.parcelOf(parcelId);
     const no = this.notWithdrawable(p);
-    if (no) throw new GlosError('INVALID_STATE', no);
+    if (no) throw refused('INVALID_STATE', no);
     if (WITHDRAWN_BEFORE.includes(p.status)) {
       const done = this.parcels.cancel(parcelId, by, reason);
       return { parcelId, status: done.status, outcome: 'void' };
     }
     const way = this.senderWay(p);
-    if ('why' in way) throw new GlosError('INVALID_STATE', way.why);
-    if (way.kind !== 'shop') throw new GlosError('INVALID_STATE', 'It cannot be turned round there.');
+    if ('why' in way) throw refused('INVALID_STATE', way.whySaid);
+    if (way.kind !== 'shop') throw refused('INVALID_STATE', said('refuse.callOff.itCannotBeTurnedRound'));
     // Sorted already: in a bag still at the hub (one on the road would have taken the parcel with it). It comes out of it.
     const bag = p.toteId ? this.totes.list().find((t) => t.toteId === p.toteId) : undefined;
-    if (bag?.status === 'in_transit') throw new GlosError('INVALID_STATE', 'Its bag has left the hub: it cannot be withdrawn on the road.');
+    if (bag?.status === 'in_transit') throw refused('INVALID_STATE', said('refuse.callOff.itsBagHasLeftThe2'));
     const { hub, shop, quote, price } = way;
     const { back } = this.parcels.turnRoundForSender(parcelId, { quote, hub: { mdpId: hub.mdpId, name: hub.name, zone: this.routing.hubEnd(hub.mdpId).zone }, toAgentDid: shop.did, by, reason }, now);
     if (bag?.parcels.includes(parcelId)) this.totes.takeOut(bag.code, parcelId, p.size);
@@ -361,34 +368,34 @@ export class CallOffService implements OnModuleInit {
    * The way to a shop for goods at a hub, worked out — the shop, the hub, the price — or why there is none. For a person's
    * goods whose load to their door no driver took (PersonDoorService, 2026-10-27): to the shop they would have gone to.
    */
-  wayToShopFor(p: Parcel, shopDid: string): { hub: Mdp; shop: Agent; quote: ShipmentQuote; price: number } | { why: string } {
-    if (!p.atMdpId) return { why: 'Nobody recorded which hub has it: SeeBuyGet looks into it.' };
+  wayToShopFor(p: Parcel, shopDid: string): { hub: Mdp; shop: Agent; quote: ShipmentQuote; price: number } | { why: string; whySaid: Said } {
+    if (!p.atMdpId) return noWay(said('refuse.callOff.nobodyRecordedHub'));
     let shop: Agent;
     try {
       shop = this.agents.get(shopDid);
     } catch {
-      return { why: 'The shop it was going to is not in the network any more.' };
+      return noWay(said('refuse.callOff.shopGoneFromNetwork'));
     }
     const way = this.toShop(p, this.mdps.require(p.atMdpId), shop, false);
     if ('why' in way) return way;
-    if (way.kind !== 'shop') return { why: 'It cannot go to a shop from there.' };
+    if (way.kind !== 'shop') return noWay(said('refuse.callOff.cannotGoToShopFromThere'));
     return { hub: way.hub, shop: way.shop, quote: way.quote, price: way.price };
   }
 
   /** Why staff cannot withdraw it where it is — or nothing. A store's parcel is the store's to call off. */
-  private notWithdrawable(p: Parcel): string | undefined {
-    if (p.vendorId) return 'A store’s parcel is the store’s to call off, from its own app or its systems.';
-    if (p.returnOf) return 'It takes goods back to their sender: it is not withdrawn.';
-    if (p.held) return 'It is held: operations decide what happens to it first.';
+  private notWithdrawable(p: Parcel): Said | undefined {
+    if (p.vendorId) return said('refuse.callOff.storesParcelIsTheStores');
+    if (p.returnOf) return said('refuse.callOff.takesGoodsBackToSender');
+    if (p.held) return said('refuse.callOff.itIsHeld');
     if (WITHDRAWN_BEFORE.includes(p.status) || p.status === 'At_MDP') return undefined;
-    if (p.status === 'Returned' && p.returnParcelId) return `It is on its way back to its sender already, as ${p.returnParcelId}.`;
-    return WITHDRAW_WHY_NOT[p.status] ?? `It cannot be withdrawn now (${p.status}).`;
+    if (p.status === 'Returned' && p.returnParcelId) return said('refuse.callOff.backToSenderAlready', { parcel: p.returnParcelId });
+    return WITHDRAW_WHY_NOT[p.status] ?? said('refuse.callOff.cannotBeWithdrawnNow', { status: codeSaid('parcel', p.status) });
   }
 
   /** The way back for a person's goods at a hub: to the shop they were handed in at, worked out — or why there is none. */
   private senderWay(p: Parcel): WayBack {
-    if (!p.atMdpId) return { why: 'Nobody recorded which hub has it: SeeBuyGet looks into it.' };
-    if (!p.originAgentDid) return { why: 'Nobody recorded the shop it was handed in at: it carries on to its receiver.' };
+    if (!p.atMdpId) return noWay(said('refuse.callOff.nobodyRecordedHub'));
+    if (!p.originAgentDid) return noWay(said('refuse.callOff.nobodyRecordedShop'));
     return this.toShop(p, this.mdps.require(p.atMdpId), this.agents.get(p.originAgentDid), false);
   }
 
@@ -397,13 +404,13 @@ export class CallOffService implements OnModuleInit {
     try {
       return this.parcels.get(parcelId);
     } catch {
-      throw new GlosError('NOT_FOUND', `No parcel ${parcelId}`);
+      throw refused('NOT_FOUND', said('refuse.callOff.noParcel', { parcelId }));
     }
   }
 
   /** A store raises the most it pays for its parcel's way to its door, while no driver has taken the load. */
   raiseMaxSpend(vendorId: string, freightId: string, amount: number): MaxSpendView {
-    if (!this.dispatch) throw new GlosError('INVALID_STATE', 'Loads are not open here');
+    if (!this.dispatch) throw refused('INVALID_STATE', said('refuse.callOff.loadsAreNotOpenHere'));
     const f = this.dispatch.raiseMaxSpend(freightId, vendorId, amount);
     return { freightId: f.freightId, code: f.code, maxSpend: f.maxSpend ?? amount };
   }
@@ -429,15 +436,15 @@ export class CallOffService implements OnModuleInit {
 
   /** Where it can come back to, for this parcel and this choice — or why nowhere. Nothing is written. */
   private wayBack(p: Parcel, vendorId: string, backTo: string | undefined): WayBack {
-    if (p.held) return { why: 'It is held: operations decide what happens to it first.' };
-    if (!p.atMdpId) return { why: 'Nobody recorded which hub has it: SeeBuyGet looks into it.' };
+    if (p.held) return noWay(said('refuse.callOff.itIsHeld'));
+    if (!p.atMdpId) return noWay(said('refuse.callOff.nobodyRecordedHub'));
     const hub = this.mdps.require(p.atMdpId);
     const door = this.dispatch ? this.doorOf(vendorId) : undefined;
     // Its own door, wherever it was handed in (the user, 2026-10-27: "parcel return to a door should be optional too").
     if (backTo === 'door') return this.doorWay(p, vendorId, hub, door);
     if (p.originAgentDid) {
       // Handed in at a shop: back to that shop (the user, 2026-10-27) — or the store's door, above. No other shop.
-      if (backTo && backTo !== p.originAgentDid) return { why: 'It goes back to the shop it was handed in at, or to your own door: no other shop is chosen for it.' };
+      if (backTo && backTo !== p.originAgentDid) return noWay(said('refuse.callOff.onlyOriginOrDoor'));
       const way = this.toShop(p, hub, this.agents.get(p.originAgentDid), false);
       return 'why' in way || !door || way.kind !== 'shop' ? way : { ...way, door };
     }
@@ -453,37 +460,37 @@ export class CallOffService implements OnModuleInit {
     try {
       shop = this.agents.get(backTo);
     } catch {
-      return { why: 'There is no such shop: pick one from the list.' };
+      return noWay(said('refuse.callOff.noSuchShop'));
     }
     return this.toShop(p, hub, shop, true);
   }
 
   /** The way to the store's own door as a load, worked out — or why there is none. */
   private doorWay(p: Parcel, vendorId: string, hub: Mdp, door: Door | undefined): WayBack {
-    if (!this.dispatch) return { why: 'Bringing it to your door is not open here: pick a shop.' };
-    if (!door) return { why: 'Your store has no place on the map to bring it to: put its pin on the map under My store, or pick a shop.' };
+    if (!this.dispatch) return noWay(said('refuse.callOff.doorNotOpen'));
+    if (!door) return noWay(said('refuse.callOff.noPlaceOnMap'));
     const end = this.routing.hubEnd(hub.mdpId);
-    if (end.country !== door.country) return { why: 'Coming back to your door it would cross a border, which needs papers of its own: pick a shop on this side.' };
+    if (end.country !== door.country) return noWay(said('refuse.callOff.doorCrossesBorder'));
     const guide = this.dispatch.doorGuide({ from: end.location, to: door.location, weightKg: p.weightKg, fragile: p.fragile ?? false, shipperDid: vendorId }).suggestedMax;
     return { kind: 'door', hub, door, guide, currency: this.vendors.currencyOf(this.vendors.get(vendorId)) ?? parcelCurrency(p) };
   }
 
   /** The way back to a shop, worked out — or why there is none. `picked`: the store chose it, so it must be one that receives. */
   private toShop(p: Parcel, hub: Mdp, shop: Agent, picked: boolean): WayBack {
-    const carriesOn = picked ? 'pick another shop' : p.vendorId ? 'it carries on to the buyer' : 'it carries on to its receiver';
-    if (picked && (!RECEIVING.includes(shop.status) || this.agents.notOpenYet(shop))) return { why: `${shop.shopName} is not taking parcels: pick another shop.` };
+    const carriesOn = said(picked ? 'refuse.callOff.pickAnotherShop' : p.vendorId ? 'refuse.callOff.carriesOnToBuyer' : 'refuse.callOff.carriesOnToReceiver');
+    if (picked && (!RECEIVING.includes(shop.status) || this.agents.notOpenYet(shop))) return noWay(said('refuse.callOff.shopNotTakingParcels', { shop: shop.shopName }));
     // The same test as any new parcel naming a shop: held over its ID, its licence lapsed, or resting, it is named by none.
     try {
       this.agents.assertNamedAtMint(shop.did);
     } catch {
-      return { why: picked ? `${shop.shopName} is not taking parcels for now: pick another shop.` : `${shop.shopName} is not taking parcels for now, so it cannot come back there: ${carriesOn}.` };
+      return noWay(picked ? said('refuse.callOff.shopNotTakingForNow', { shop: shop.shopName }) : said('refuse.callOff.shopNotTakingBack', { shop: shop.shopName, carriesOn }));
     }
     // The hub must be able to sort it toward that shop — to it, or to the hub serving its area — or the goods would wait there
     // under a new label with nowhere to go.
     try {
       this.mdps.nextHop(hub, shop.zone, shop.did);
     } catch {
-      return { why: `${hub.name} sends nothing toward ${shop.zone}, so it cannot come back to ${shop.shopName}: ${carriesOn}.` };
+      return noWay(said('refuse.callOff.hubSendsNothing', { hub: hub.name, zone: shop.zone, shop: shop.shopName, carriesOn }));
     }
     // Sold by the store's company — or, for a person's goods paid for at the counter they come back to, that shop's.
     const seller = p.vendorId ? this.vendors.entityIdOf(this.vendors.get(p.vendorId)) : this.agents.entityIdOf(shop);
@@ -493,10 +500,10 @@ export class CallOffService implements OnModuleInit {
     try {
       quote = this.routing.quoteShipmentFrom(this.routing.hubEnd(hub.mdpId), shop.did, p.size, seller, measured, { kg: p.weightKg, fragile: p.fragile, dims: p.dimensionsCm, replan: true });
     } catch (e) {
-      if (e instanceof GlosError) return { why: `It cannot be brought back from ${hub.name}: ${e.message}` };
+      if (e instanceof GlosError) return noWay(said('refuse.callOff.cannotBeBroughtBack', { hub: hub.name, why: e.message }));
       throw e;
     }
-    if (quote.crossesBorder) return { why: `Coming back it would cross a border, which needs papers of its own: ${carriesOn}.` };
+    if (quote.crossesBorder) return noWay(said('refuse.callOff.crossesBorder', { carriesOn }));
     // What the new parcel will cost, exactly as it is billed: the cheapest way back, and the cover a store buys with it (a
     // person's send carries none, as a counter send never did).
     const premium = p.vendorId ? coverFor({ declaredValue: p.declaredValue, ...quote.insurance }).premium : 0;
@@ -534,10 +541,10 @@ export class CallOffService implements OnModuleInit {
     return p.paidStatus === 'ParcelPaid' && (p.shipmentCost ?? 0) > 0 ? (p.shipmentCost ?? 0) : 0;
   }
 
-  private whyNot(p: Parcel): string {
-    if (p.status === 'Returned' && p.returnParcelId) return `It is on its way back already, as ${p.returnParcelId}.`;
-    if (p.status === 'Returned' && p.returnLoad) return `It is on its way back already, to your door as load ${p.returnLoad.code}.`;
-    return WHY_NOT[p.status] ?? `It cannot be called off now (${p.status}).`;
+  private whyNot(p: Parcel): Said {
+    if (p.status === 'Returned' && p.returnParcelId) return said('refuse.callOff.backAlreadyAs', { parcel: p.returnParcelId });
+    if (p.status === 'Returned' && p.returnLoad) return said('refuse.callOff.backAlreadyToDoor', { code: p.returnLoad.code });
+    return WHY_NOT[p.status] ?? said('refuse.callOff.cannotBeCalledOffNow', { status: codeSaid('parcel', p.status) });
   }
 
   /** The store's own parcel, or one it cannot tell from a parcel that does not exist. */
@@ -546,9 +553,9 @@ export class CallOffService implements OnModuleInit {
     try {
       p = this.parcels.get(parcelId);
     } catch {
-      throw new GlosError('NOT_FOUND', `No order ${parcelId}`);
+      throw refused('NOT_FOUND', said('refuse.callOff.noOrder', { parcelId }));
     }
-    if (p.vendorId !== vendorId) throw new GlosError('NOT_FOUND', `No order ${parcelId}`);
+    if (p.vendorId !== vendorId) throw refused('NOT_FOUND', said('refuse.callOff.noOrder', { parcelId }));
     return p;
   }
 }

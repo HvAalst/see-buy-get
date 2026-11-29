@@ -11,6 +11,7 @@
  * the door with bags in hand. The rule itself is MdpService's (spaceOf, placeBag, letWaitingGo); this file holds the bounds
  * and the record it keeps.
  */
+import { number, said, sayEnglish, type Said } from './notice-words/say';
 
 /** The fewest and the most bag places a hub can say. One bag is a floor; ten thousand is a warehouse no hub here is. */
 export const BAG_PLACES_MIN = 1;
@@ -76,12 +77,14 @@ export function withDay(days: Record<string, HubDay> | undefined, day: string, c
  * What is wrong with two numbers a hub says, or null: whole numbers, inside the bounds — said in words the owner can act on,
  * before anything is written.
  */
-export function spaceProblem(bagPlaces: unknown, sortPerDay: unknown): { field: 'bagPlaces' | 'sortPerDay'; words: string } | null {
+export function spaceProblem(bagPlaces: unknown, sortPerDay: unknown): { field: 'bagPlaces' | 'sortPerDay'; words: string; said: Said } | null {
   if (typeof bagPlaces !== 'number' || !Number.isInteger(bagPlaces) || bagPlaces < BAG_PLACES_MIN || bagPlaces > BAG_PLACES_MAX) {
-    return { field: 'bagPlaces', words: `Say how many bags can stand on your floor at once: a whole number from ${BAG_PLACES_MIN} to ${BAG_PLACES_MAX.toLocaleString('en-GB')}` };
+    const s = said('refuse.check.bagPlacesWrong', { min: BAG_PLACES_MIN, max: number(BAG_PLACES_MAX.toLocaleString('en-GB'), BAG_PLACES_MAX) });
+    return { field: 'bagPlaces', words: sayEnglish(s), said: s };
   }
   if (typeof sortPerDay !== 'number' || !Number.isInteger(sortPerDay) || sortPerDay < SORT_PER_DAY_MIN || sortPerDay > SORT_PER_DAY_MAX) {
-    return { field: 'sortPerDay', words: `Say how many parcels you sort in a day: a whole number from ${SORT_PER_DAY_MIN} to ${SORT_PER_DAY_MAX.toLocaleString('en-GB')}` };
+    const s = said('refuse.check.sortPerDayWrong', { min: SORT_PER_DAY_MIN, max: number(SORT_PER_DAY_MAX.toLocaleString('en-GB'), SORT_PER_DAY_MAX) });
+    return { field: 'sortPerDay', words: sayEnglish(s), said: s };
   }
   return null;
 }

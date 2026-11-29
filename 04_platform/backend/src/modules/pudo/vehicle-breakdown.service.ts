@@ -3,7 +3,6 @@ import { Injectable, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { DepartureService } from './departure.service';
 import { DispatchService } from './dispatch.service';
@@ -23,6 +22,8 @@ import { WalletGateService } from './wallet-gate.service';
 import { roadPartAt } from './pricing';
 import { haversineKm } from './geo';
 import { THE_COURIER } from './notice-words/system-words';
+import { refused } from './notice-words/refuse';
+import { at as momentShown, said, type Said } from './notice-words/say';
 
 /**
  * How near a courier on a shift must be to be told another courier broke down with bags and parcels to take over, and
@@ -160,12 +161,12 @@ export class VehicleBreakdownService {
     // Dated when it happened, not when the phone found a signal (observed-at.ts).
     const seen = whenSeen(input.observedAt, now);
     const v = this.vehicles.get(vehicleId);
-    if (v.status === 'RETIRED') throw new GlosError('INVALID_STATE', `${v.plate} is retired: it is not on the road`);
+    if (v.status === 'RETIRED') throw refused('INVALID_STATE', said('refuse.breakdown.isRetiredItIsNot', { plate: v.plate }));
     const note = input.note?.trim();
-    if (!note) throw new GlosError('INVALID_INPUT', 'Say what happened', { field: 'note' });
-    if ((input.lat === undefined) !== (input.lng === undefined)) throw new GlosError('INVALID_INPUT', 'A position is a latitude and a longitude together', { field: 'lat' });
+    if (!note) throw refused('INVALID_INPUT', said('refuse.breakdown.sayWhatHappened'), { field: 'note' });
+    if ((input.lat === undefined) !== (input.lng === undefined)) throw refused('INVALID_INPUT', said('refuse.breakdown.aPositionIsALatitude'), { field: 'lat' });
     const open = this.openOf(vehicleId)[0];
-    if (open) throw new GlosError('INVALID_STATE', `${v.plate} is already reported broken down (${open.reportedBy}, ${this.when(v, open.reportedAt)}): the office has it`);
+    if (open) throw refused('INVALID_STATE', said('refuse.breakdown.isAlreadyReportedBrokenDown', { plate: v.plate, by: open.reportedBy, when: momentShown(this.when(v, open.reportedAt), open.reportedAt, this.zoneOf(v, open.reportedAt)) }));
     if (input.photoRef && who.byDid) this.assertOwnPhoto(input.photoRef, who.byDid);
 
     const shift = this.fleet.activeForVehicle(vehicleId);
@@ -223,9 +224,9 @@ export class VehicleBreakdownService {
   /** Whether a breakdown can be resolved, asked before anything is written — the workshop's spell is written first. */
   assertResolvable(vehicleId: string, breakdownId: string, note: string): void {
     const b = this.breakdowns.get(breakdownId);
-    if (!b || b.vehicleId !== vehicleId) throw new GlosError('NOT_FOUND', 'No such breakdown on this vehicle');
-    if (b.status !== 'open') throw new GlosError('INVALID_STATE', 'That breakdown has already been resolved');
-    if (!note?.trim()) throw new GlosError('INVALID_INPUT', 'Say what was done', { field: 'note' });
+    if (!b || b.vehicleId !== vehicleId) throw refused('NOT_FOUND', said('refuse.breakdown.noSuchBreakdownOnThis'));
+    if (b.status !== 'open') throw refused('INVALID_STATE', said('refuse.breakdown.thatBreakdownHasAlreadyBeen'));
+    if (!note?.trim()) throw refused('INVALID_INPUT', said('refuse.breakdown.sayWhatWasDone'), { field: 'note' });
   }
 
   /**
@@ -328,9 +329,9 @@ export class VehicleBreakdownService {
    */
   takeOverByPass(breakdownId: string, takerDid: string, input: { pass: string; lat?: number; lng?: number }, now: number = Date.now()): TakeOverResult {
     const b = this.breakdowns.get(breakdownId);
-    if (!b) throw new GlosError('NOT_FOUND', 'No such breakdown');
-    if ((input.lat === undefined) !== (input.lng === undefined)) throw new GlosError('INVALID_INPUT', 'A position is a latitude and a longitude together', { field: 'lat' });
-    const plan = this.planHandover(b, takerDid, 'You are not on a shift: the loads go onto the vehicle you are out in');
+    if (!b) throw refused('NOT_FOUND', said('refuse.breakdown.noSuchBreakdown'));
+    if ((input.lat === undefined) !== (input.lng === undefined)) throw refused('INVALID_INPUT', said('refuse.breakdown.aPositionIsALatitude'), { field: 'lat' });
+    const plan = this.planHandover(b, takerDid, said('refuse.breakdown.youAreNotOnAShift'));
     this.assertPass(b, input.pass);
     const location = input.lat !== undefined && input.lng !== undefined ? { lat: input.lat, lng: input.lng } : b.location;
     return this.carryOut(b, plan, { proof: 'pass', by: plan.taker.displayName, ...(location ? { location } : {}) }, now);
@@ -343,28 +344,28 @@ export class VehicleBreakdownService {
    */
   handOverByOffice(vehicleId: string, breakdownId: string, toDriverDid: string, by: string, now: number = Date.now()): TakeOverResult {
     const b = this.find(vehicleId, breakdownId);
-    const plan = this.planHandover(b, toDriverDid, 'That driver is not on a shift: the loads go onto a vehicle somebody is out in');
+    const plan = this.planHandover(b, toDriverDid, said('refuse.breakdown.thatDriverIsNotOnA'));
     return this.carryOut(b, plan, { proof: 'office', by, ...(b.location ? { location: b.location } : {}) }, now);
   }
 
   /** Everything that can say no, asked before anything moves: who, which vehicle, what is left, room and fitness for it all. */
-  private planHandover(b: VehicleBreakdown, takerDid: string, notOnShift: string): { v: Vehicle; to: Vehicle; taker: { did: string; displayName: string }; loads: Load[] } {
+  private planHandover(b: VehicleBreakdown, takerDid: string, notOnShift: Said): { v: Vehicle; to: Vehicle; taker: { did: string; displayName: string }; loads: Load[] } {
     const v = this.vehicles.get(b.vehicleId);
-    if (!b.driverDid) throw new GlosError('INVALID_STATE', `Nobody was out in ${v.plate} when it broke down: there is nobody to hand over from`);
-    if (takerDid === b.driverDid) throw new GlosError('INVALID_INPUT', `The loads are already with ${b.driverName ?? 'that driver'}`);
+    if (!b.driverDid) throw refused('INVALID_STATE', said('refuse.breakdown.nobodyWasOutInWhen', { plate: v.plate }));
+    if (takerDid === b.driverDid) throw refused('INVALID_INPUT', said('refuse.breakdown.theLoadsAreAlreadyWith', { name: b.driverName ?? 'that driver' }));
     const shift = this.fleet.activeForDriver(takerDid);
-    if (!shift) throw new GlosError('INVALID_STATE', notOnShift);
+    if (!shift) throw refused('INVALID_STATE', notOnShift);
     const to = this.vehicles.get(shift.vehicleId);
     // A fleet's vehicle hands over to another of the same fleet's. A COURIER's own goes on with another courier, out in
     // their own vehicle (the user, 2026-10-25): its bags and parcels — a load stays with the carrier its note names.
     const courier = !v.managerDid;
     if (courier ? Boolean(to.managerDid) : to.managerDid !== v.managerDid) {
-      throw new GlosError('FORBIDDEN', courier ? `${v.plate} is a courier's own: its bags and parcels go on with another courier, out in their own vehicle` : `${v.plate} is not one of your fleet's vehicles: its loads stay with the fleet that carries them`);
+      throw refused('FORBIDDEN', said(courier ? 'refuse.breakdown.isACourierSOwnIts' : 'refuse.breakdown.isNotOneOfYourFleet', { plate: v.plate }));
     }
-    if (to.vehicleId === v.vehicleId) throw new GlosError('INVALID_INPUT', `${to.plate} is the vehicle that broke down`);
-    if (!this.vehicles.isUsable(to.vehicleId)) throw new GlosError('INVALID_STATE', `${to.plate} is off the road: ${this.vehicles.offRoadReasons(to.vehicleId).join('; ') || to.status}`);
+    if (to.vehicleId === v.vehicleId) throw refused('INVALID_INPUT', said('refuse.breakdown.isTheVehicleThatBroke', { plate: to.plate }));
+    if (!this.vehicles.isUsable(to.vehicleId)) throw refused('INVALID_STATE', said('refuse.breakdown.isOffTheRoad', { plate: to.plate, why: this.vehicles.offRoadReasons(to.vehicleId).join('; ') || to.status }));
     const loads = this.stillWith(v, b).filter((l) => !courier || ROAD_GOODS.has(l.kind));
-    if (!loads.length) throw new GlosError('INVALID_STATE', `Nothing of ${v.plate}'s is left to hand over`);
+    if (!loads.length) throw refused('INVALID_STATE', said('refuse.breakdown.nothingOfSIsLeft', { plate: v.plate }));
     const taker = this.drivers.get(takerDid);
     const bookings = loads.filter((l) => l.kind === 'booking');
     const goodsKg = loads.filter((l) => ROAD_GOODS.has(l.kind)).reduce((n, l) => n + l.weightKg, 0);
@@ -374,8 +375,8 @@ export class VehicleBreakdownService {
     const bags = loads.filter((l) => l.kind === 'bag').length;
     const spaces = bags ? this.dispatch.remainingTotes(takerDid) : 0;
     if (bags > spaces) {
-      const room = spaces === 0 ? 'no room for another bag' : `room for ${spaces === 1 ? 'one more bag' : `${spaces} more bags`}`;
-      throw new GlosError('CAPACITY_EXCEEDED', `${to.plate} has ${room} — there ${bags === 1 ? 'is one' : `are ${bags}`} to take over`);
+      const room = spaces === 0 ? said('refuse.breakdown.noRoomForAnotherBag') : said('refuse.breakdown.roomForMoreBags', { spaces });
+      throw refused('CAPACITY_EXCEEDED', said('refuse.breakdown.hasThereToTakeOver', { plate: to.plate, room, bags }));
     }
     for (const departureId of new Set(bookings.map((l) => l.departureId!))) this.departures.continueOn(departureId, to.vehicleId, { did: takerDid, name: taker.displayName });
     return { v, to, taker: { did: taker.did, displayName: taker.displayName }, loads };
@@ -450,11 +451,11 @@ export class VehicleBreakdownService {
    */
   private assertPass(b: VehicleBreakdown, pass: string): void {
     const giver = this.drivers.get(b.driverDid!);
-    if (!this.fleet.activeForDriver(giver.did)) throw new GlosError('INVALID_STATE', `${giver.displayName} has ended their shift, so their pass is gone: the office can move the loads to you`);
-    const said = (pass ?? '').replace(/\s/g, '');
-    const shown = /^\d{6}$/.test(said) && giver.badgeId ? `${giver.badgeId}-${said}` : said;
+    if (!this.fleet.activeForDriver(giver.did)) throw refused('INVALID_STATE', said('refuse.breakdown.hasEndedTheirShiftSo', { displayName: giver.displayName }));
+    const typed = (pass ?? '').replace(/\s/g, '');
+    const shown = /^\d{6}$/.test(typed) && giver.badgeId ? `${giver.badgeId}-${typed}` : typed;
     const badge = this.fleet.badgeShown(shown);
-    if (!giver.badgeId || badge !== giver.badgeId.toUpperCase()) throw new GlosError('INVALID_INPUT', `That is not ${giver.displayName}'s code: ask them to open “Show my badge” and read you the six digits under it`, { field: 'pass' });
+    if (!giver.badgeId || badge !== giver.badgeId.toUpperCase()) throw refused('INVALID_INPUT', said('refuse.breakdown.thatIsNotSCode', { displayName: giver.displayName }), { field: 'pass' });
   }
 
   /** What was aboard when it broke down and is still with the driver it broke down under: what a handover moves. */
@@ -466,7 +467,7 @@ export class VehicleBreakdownService {
 
   private find(vehicleId: string, breakdownId: string): VehicleBreakdown & { photoRef?: string } {
     const b = this.breakdowns.get(breakdownId);
-    if (!b || b.vehicleId !== vehicleId) throw new GlosError('NOT_FOUND', 'No such breakdown on this vehicle');
+    if (!b || b.vehicleId !== vehicleId) throw refused('NOT_FOUND', said('refuse.breakdown.noSuchBreakdownOnThis'));
     return b;
   }
 
@@ -531,7 +532,7 @@ export class VehicleBreakdownService {
   /** A breakdown's photograph, for the vehicle's owner — the upkeep routes decide who that is. */
   photo(vehicleId: string, breakdownId: string, variant: 'full' | 'thumb'): { bytes: Buffer; contentType: string } {
     const b = this.breakdowns.get(breakdownId);
-    if (!b || b.vehicleId !== vehicleId || !b.photoRef) throw new GlosError('NOT_FOUND', 'No photograph for this breakdown');
+    if (!b || b.vehicleId !== vehicleId || !b.photoRef) throw refused('NOT_FOUND', said('refuse.breakdown.noPhotographForThisBreakdown'));
     return this.media.blob(b.photoRef, variant);
   }
 
@@ -576,7 +577,7 @@ export class VehicleBreakdownService {
 
   private assertOwnPhoto(photoRef: string, ownerDid: string): void {
     const ref = this.media.get(photoRef);
-    if (!ref || ref.ownerDid !== ownerDid || ref.status !== 'active' || (ref.link && ref.link.type !== 'vehicle')) throw new GlosError('INVALID_INPUT', 'That photograph is not one you took', { field: 'photoRef' });
+    if (!ref || ref.ownerDid !== ownerDid || ref.status !== 'active' || (ref.link && ref.link.type !== 'vehicle')) throw refused('INVALID_INPUT', said('refuse.breakdown.thatPhotographIsNotOne'), { field: 'photoRef' });
   }
 
   private openOf(vehicleId: string): VehicleBreakdown[] {

@@ -9,6 +9,7 @@
 // prefers vehicles with full registration + doc photos + a factory/VIN number.
 
 import { ParcelSize } from './pudo.types';
+import { said, type Said } from './notice-words/say';
 import { Equipment } from './cargo.types';
 
 /** The runtime half of VehicleClass, so a class the API publishes cannot drift from one the code knows. */
@@ -41,9 +42,9 @@ export const VEHICLE_ENERGIES = ['petrol', 'diesel', 'electric', 'hybrid', 'gas'
 export type VehicleEnergy = (typeof VEHICLE_ENERGIES)[number];
 
 /** Why a vehicle of this class cannot run on this, in words — or null when it can. */
-export function energyMisfit(vehicleClass: VehicleClass, energy: VehicleEnergy): string | null {
-  if (vehicleClass === 'bike') return energy === 'pedal' || energy === 'electric' ? null : 'A bicycle is pedalled or electric';
-  return energy === 'pedal' ? 'Only a bicycle is pedalled' : null;
+export function energyMisfit(vehicleClass: VehicleClass, energy: VehicleEnergy): Said | null {
+  if (vehicleClass === 'bike') return energy === 'pedal' || energy === 'electric' ? null : said('refuse.vehicle.bikeIsPedalledOrElectric');
+  return energy === 'pedal' ? said('refuse.vehicle.onlyABikeIsPedalled') : null;
 }
 
 /**

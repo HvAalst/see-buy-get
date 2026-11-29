@@ -5,13 +5,14 @@ import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { unionBetween } from '../../foundation/countries/customs-union';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { sameSigner, type Signer } from '../../foundation/entity/same-person';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { DirectoryService } from './directory.service';
 import { MdpService } from './mdp.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { ZoneMapService } from './zone-map.service';
+import { refused } from './notice-words/refuse';
+import { countryName, said } from './notice-words/say';
 import {
   type BookedRoute,
   type RoadBookedRoute,
@@ -162,8 +163,8 @@ export class BorderRouteService {
   propose(fromCode: string, toCode: string, by: Signer, now: number = Date.now()): BorderRouteView {
     const [from, to] = this.pair(fromCode, toCode);
     const r = this.routes.get(key(from, to));
-    if (r?.state === 'on') throw new GlosError('INVALID_STATE', `${from} to ${to} is already on`);
-    if (r?.state === 'waiting') throw new GlosError('INVALID_STATE', `${from} to ${to} is already waiting for a second person`);
+    if (r?.state === 'on') throw refused('INVALID_STATE', said('refuse.borderRoute.toIsAlreadyOn', { from, to }));
+    if (r?.state === 'waiting') throw refused('INVALID_STATE', said('refuse.borderRoute.toIsAlreadyWaitingFor', { from, to }));
     this.refuseMissing(from, to, now);
     const route: Route = { ...(r ? setUp(r) : { from, to, state: 'off' as const }), state: 'waiting', proposedBy: by, proposedAt: new Date(now).toISOString() };
     this.routes.set(key(from, to), route);
@@ -174,8 +175,8 @@ export class BorderRouteService {
   approve(fromCode: string, toCode: string, by: Signer, now: number = Date.now()): BorderRouteView {
     const [from, to] = this.pair(fromCode, toCode);
     const r = this.routes.get(key(from, to));
-    if (!r || r.state !== 'waiting') throw new GlosError('INVALID_STATE', `${from} to ${to} is not waiting for approval`);
-    if (r.proposedBy && sameSigner(r.proposedBy, by)) throw new GlosError('FORBIDDEN', 'A route is switched on by two people: somebody else approves the one you proposed');
+    if (!r || r.state !== 'waiting') throw refused('INVALID_STATE', said('refuse.borderRoute.toIsNotWaitingFor', { from, to }));
+    if (r.proposedBy && sameSigner(r.proposedBy, by)) throw refused('FORBIDDEN', said('refuse.borderRoute.aRouteIsSwitchedOn'));
     // Asked again: something may have lapsed or closed since it was proposed.
     this.refuseMissing(from, to, now);
     const route: Route = { ...r, state: 'on', approvedBy: by.name, approvedAt: new Date(now).toISOString() };
@@ -188,7 +189,7 @@ export class BorderRouteService {
   decline(fromCode: string, toCode: string, by: Signer, now: number = Date.now()): BorderRouteView {
     const [from, to] = this.pair(fromCode, toCode);
     const r = this.routes.get(key(from, to));
-    if (!r || r.state !== 'waiting') throw new GlosError('INVALID_STATE', `${from} to ${to} is not waiting for approval`);
+    if (!r || r.state !== 'waiting') throw refused('INVALID_STATE', said('refuse.borderRoute.toIsNotWaitingFor', { from, to }));
     const route: Route = setUp(r);
     this.routes.set(key(from, to), route);
     this.log({ what: 'decline', by: by.name, country: from, to }, now);
@@ -199,7 +200,7 @@ export class BorderRouteService {
   switchOff(fromCode: string, toCode: string, by: Signer, now: number = Date.now()): BorderRouteView {
     const [from, to] = this.pair(fromCode, toCode);
     const r = this.routes.get(key(from, to));
-    if (!r || r.state !== 'on') throw new GlosError('INVALID_STATE', `${from} to ${to} is not on`);
+    if (!r || r.state !== 'on') throw refused('INVALID_STATE', said('refuse.borderRoute.toIsNotOn', { from, to }));
     const route: Route = setUp(r);
     this.routes.set(key(from, to), route);
     this.log({ what: 'off', by: by.name, country: from, to }, now);
@@ -222,9 +223,9 @@ export class BorderRouteService {
     this.refuseByRoad(from, to, 'a departure airport');
     const airport = this.airportOf(from, input.airport);
     const hub = this.mdps.find(input.mdpId);
-    if (!hub) throw new GlosError('NOT_FOUND', 'No such hub', { field: 'mdpId' });
-    if (this.mdps.countryOf(hub) !== from) throw new GlosError('INVALID_INPUT', `${hub.name} is not in ${from}: the parcels leave from a hub in the sending country`, { field: 'mdpId' });
-    if (!this.mdps.isApproved(hub)) throw new GlosError('INVALID_STATE', `${hub.name} is not approved yet`, { field: 'mdpId' });
+    if (!hub) throw refused('NOT_FOUND', said('refuse.borderRoute.noSuchHub'), { field: 'mdpId' });
+    if (this.mdps.countryOf(hub) !== from) throw refused('INVALID_INPUT', said('refuse.borderRoute.isNotInTheParcels', { name: hub.name, from }), { field: 'mdpId' });
+    if (!this.mdps.isApproved(hub)) throw refused('INVALID_STATE', said('refuse.borderRoute.isNotApprovedYet', { name: hub.name }), { field: 'mdpId' });
     return this.change(from, to, (r) => ({ ...r, departure: { airport, mdpId: hub.mdpId, name: hub.name, by, at: new Date(now).toISOString() } }), { what: 'departure', by, country: from, to, airport }, now);
   }
 
@@ -241,7 +242,7 @@ export class BorderRouteService {
     const [from, to] = this.pair(fromCode, toCode);
     this.refuseByRoad(from, to, 'an outside carrier');
     const carrier = this.carriersIn(from).find((c) => c.id === entityId);
-    if (!carrier) throw new GlosError('NOT_FOUND', `No forwarder or haulier by that name in ${from}'s directory`, { field: 'entityId' });
+    if (!carrier) throw refused('NOT_FOUND', said('refuse.borderRoute.noForwarderOrHaulierBy', { from }), { field: 'entityId' });
     return this.change(from, to, (r) => ({ ...r, carrier: { entityId: carrier.id, name: carrier.name, by, at: new Date(now).toISOString() } }), { what: 'carrier', by, country: from, to }, now);
   }
 
@@ -253,7 +254,7 @@ export class BorderRouteService {
     const [from, to] = this.pair(fromCode, toCode);
     this.refuseByAir(from, to, 'a fleet');
     const fleet = this.fleetOptions(from, to).find((f) => f.id === managerDid);
-    if (!fleet) throw new GlosError('NOT_FOUND', `No working fleet by that name in ${from} or ${to}`, { field: 'managerDid' });
+    if (!fleet) throw refused('NOT_FOUND', said('refuse.borderRoute.noWorkingFleetByThat', { from, to }), { field: 'managerDid' });
     return this.change(from, to, (r) => ({ ...r, fleet: { managerDid: fleet.id, name: fleet.name, by, at: new Date(now).toISOString() } }), { what: 'fleet', by, country: from, to }, now);
   }
 
@@ -262,9 +263,9 @@ export class BorderRouteService {
     const [from, to] = this.pair(fromCode, toCode);
     this.refuseByAir(from, to, 'a central hub');
     const hub = this.mdps.find(mdpId);
-    if (!hub) throw new GlosError('NOT_FOUND', 'No such hub', { field: 'mdpId' });
-    if (this.mdps.countryOf(hub) !== to) throw new GlosError('INVALID_INPUT', `${hub.name} is not in ${to}: a road route ends at a hub in the arrival country`, { field: 'mdpId' });
-    if (!this.mdps.isApproved(hub)) throw new GlosError('INVALID_STATE', `${hub.name} is not approved yet`, { field: 'mdpId' });
+    if (!hub) throw refused('NOT_FOUND', said('refuse.borderRoute.noSuchHub'), { field: 'mdpId' });
+    if (this.mdps.countryOf(hub) !== to) throw refused('INVALID_INPUT', said('refuse.borderRoute.isNotInARoad', { name: hub.name, to }), { field: 'mdpId' });
+    if (!this.mdps.isApproved(hub)) throw refused('INVALID_STATE', said('refuse.borderRoute.isNotApprovedYet', { name: hub.name }), { field: 'mdpId' });
     return this.change(from, to, (r) => ({ ...r, hub: { mdpId: hub.mdpId, name: hub.name, by, at: new Date(now).toISOString() } }), { what: 'hub', by, country: from, to }, now);
   }
 
@@ -272,9 +273,9 @@ export class BorderRouteService {
   setPrices(fromCode: string, toCode: string, input: { S: number; M: number; L: number }, by: string, now: number = Date.now()): BorderRouteView {
     const [from, to] = this.pair(fromCode, toCode);
     const ours = this.entities.forJurisdiction(from);
-    if (!ours?.currency) throw new GlosError('INVALID_STATE', `No company of ours sells in ${from} to set prices in its money`, { field: 'S' });
+    if (!ours?.currency) throw refused('INVALID_STATE', said('refuse.borderRoute.noCompanyOfOursSells', { from }), { field: 'S' });
     const cents = (n: number, field: string) => {
-      if (!Number.isFinite(n) || n <= 0) throw new GlosError('INVALID_INPUT', 'A price above nothing', { field });
+      if (!Number.isFinite(n) || n <= 0) throw refused('INVALID_INPUT', said('refuse.borderRoute.aPriceAboveNothing'), { field });
       return Math.round(n * 100) / 100;
     };
     const prices: BorderPrices = { S: cents(input.S, 'S'), M: cents(input.M, 'M'), L: cents(input.L, 'L'), currency: ours.currency, by, at: new Date(now).toISOString() };
@@ -289,14 +290,14 @@ export class BorderRouteService {
    */
   setEnds(fromCode: string, toCode: string, input: { from: Record<string, number>; to: Record<string, number> }, by: string, now: number = Date.now()): BorderRouteView {
     const [from, to] = this.pair(fromCode, toCode);
-    if (!this.byRoad(from, to)) throw new GlosError('INVALID_STATE', 'End charges are for a road route between two EU countries: an air route has its price per size', { field: 'from' });
-    if (!this.entities.forJurisdiction(from)?.currency) throw new GlosError('INVALID_STATE', `No company of ours sells in ${from} to set charges in its money`, { field: 'from' });
+    if (!this.byRoad(from, to)) throw refused('INVALID_STATE', said('refuse.borderRoute.endChargesAreForA'), { field: 'from' });
+    if (!this.entities.forJurisdiction(from)?.currency) throw refused('INVALID_STATE', said('refuse.borderRoute.noCompanyOfOursSells2', { from }), { field: 'from' });
     const side = (country: string, given: Record<string, number> | undefined, field: 'from' | 'to'): Record<string, number> => {
       const keys = new Set((this.zones?.groupsIn(country) ?? []).map((g) => g.key));
       const out: Record<string, number> = {};
       for (const [k, v] of Object.entries(given ?? {})) {
-        if (!keys.has(k)) throw new GlosError('INVALID_INPUT', `${country} keeps no price group "${k}"`, { field: `${field}.${k}` });
-        if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1000) throw new GlosError('INVALID_INPUT', 'An end charge from 0 to 1,000', { field: `${field}.${k}` });
+        if (!keys.has(k)) throw refused('INVALID_INPUT', said('refuse.borderRoute.keepsNoPriceGroup', { country, k }), { field: `${field}.${k}` });
+        if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1000) throw refused('INVALID_INPUT', said('refuse.borderRoute.anEndChargeFrom0'), { field: `${field}.${k}` });
         const cents = Math.round(v * 100) / 100;
         if (cents > 0) out[k] = cents;
       }
@@ -323,10 +324,10 @@ export class BorderRouteService {
     const name = (c: string) => catalogueEntry(c)?.name ?? c;
     const r = this.routes.get(key(from, to));
     this.refuseInsideUnion(from, to);
-    if (!r || r.state !== 'on') throw new GlosError('INVALID_STATE', `Parcels to ${name(to)} are not sent from ${name(from)} yet: no route between them is on`, { from, to });
-    const w = r.arrival ? this.warehouseAt(to, r.arrival.airport, now) : undefined;
+    if (!r || r.state !== 'on') throw refused('INVALID_STATE', said('refuse.borderRoute.notSentYet', { to: countryName(name(to), to), from: countryName(name(from), from) }), { from, to });
+    const w =r.arrival ? this.warehouseAt(to, r.arrival.airport, now) : undefined;
     if (!r.departure || !r.carrier || !r.prices || !r.arrival || !w || !this.openAirports(to, now).includes(r.arrival.airport)) {
-      throw new GlosError('INVALID_STATE', `Parcels to ${name(to)} cannot be booked now: the route’s arrival airport is not open with its licensed customs warehouse`, { from, to });
+      throw refused('INVALID_STATE', said('refuse.borderRoute.cannotBeBookedAirport', { to: countryName(name(to), to) }), { from, to });
     }
     return {
       from,
@@ -347,11 +348,11 @@ export class BorderRouteService {
     const from = this.country(fromCode);
     const to = this.country(toCode);
     const name = (c: string) => catalogueEntry(c)?.name ?? c;
-    if (!this.byRoad(from, to)) throw new GlosError('INVALID_STATE', `${name(from)} and ${name(to)} are not both in the EU: a parcel between them goes by air, through a customs warehouse`, { from, to });
+    if (!this.byRoad(from, to)) throw refused('INVALID_STATE', said('refuse.borderRoute.notBothInEu', { from: countryName(name(from), from), to: countryName(name(to), to) }), { from, to });
     const r = this.routes.get(key(from, to));
-    if (!r || r.state !== 'on') throw new GlosError('INVALID_STATE', `Parcels to ${name(to)} are not sent from ${name(from)} yet: no route between them is on`, { from, to });
+    if (!r || r.state !== 'on') throw refused('INVALID_STATE', said('refuse.borderRoute.notSentYet', { to: countryName(name(to), to), from: countryName(name(from), from) }), { from, to });
     if (!r.fleet || !r.hub || !r.prices || !this.met('fleet', from, to, now) || !this.met('hub', from, to, now)) {
-      throw new GlosError('INVALID_STATE', `Parcels to ${name(to)} cannot be booked now: the route’s fleet no longer works, or its central hub is no longer approved`, { from, to });
+      throw refused('INVALID_STATE', said('refuse.borderRoute.cannotBeBookedFleet', { to: countryName(name(to), to) }), { from, to });
     }
     return { from, to, hubMdpId: r.hub.mdpId, hubName: r.hub.name, fleetDid: r.fleet.managerDid, fleetName: r.fleet.name, prices: { S: r.prices.S, M: r.prices.M, L: r.prices.L, currency: r.prices.currency }, ...(r.ends ? { ends: { from: { ...r.ends.from }, to: { ...r.ends.to } } } : {}) };
   }
@@ -420,7 +421,7 @@ export class BorderRouteService {
    */
   private change(from: string, to: string, apply: (r: Route) => Route, entry: Omit<BorderChange, 'at'>, now: number): BorderRouteView {
     const r = this.routes.get(key(from, to)) ?? { from, to, state: 'off' as const };
-    if (r.state !== 'off') throw new GlosError('INVALID_STATE', `${from} to ${to} is ${r.state === 'on' ? 'on' : 'waiting for approval'}: switch it off or withdraw it before changing it`);
+    if (r.state !== 'off') throw refused('INVALID_STATE', said(r.state === 'on' ? 'refuse.borderRoute.isOnChangeFirst' : 'refuse.borderRoute.isWaitingChangeFirst', { from, to }));
     const next = apply(r);
     this.routes.set(key(from, to), next);
     this.log(entry, now);
@@ -444,7 +445,7 @@ export class BorderRouteService {
     const code = this.airportOf(country, airportCode);
     const a = this.arrival(country);
     if (open && !this.licensed(a.warehouses[code], now)) {
-      throw new GlosError('INVALID_STATE', `${code} is opened only with a customs warehouse agreed there under a temporary-storage licence that has not run out`, { field: 'warehouse' });
+      throw refused('INVALID_STATE', said('refuse.borderRoute.isOpenedOnlyWithA', { code }), { field: 'warehouse' });
     }
     const was = a.open.includes(code);
     if (was === open) return this.arrivalView(country, now);
@@ -458,10 +459,10 @@ export class BorderRouteService {
     const country = this.country(countryCode);
     const code = this.airportOf(country, airportCode);
     const hub = this.mdps.find(input.mdpId);
-    if (!hub) throw new GlosError('NOT_FOUND', 'No such hub', { field: 'mdpId' });
-    if (this.mdps.countryOf(hub) !== country) throw new GlosError('INVALID_INPUT', `${hub.name} is not in ${country}: the warehouse stands in the airport's country`, { field: 'mdpId' });
-    if (!this.mdps.isApproved(hub)) throw new GlosError('INVALID_STATE', `${hub.name} is not approved yet`, { field: 'mdpId' });
-    if (input.validUntil && input.validUntil < day(now)) throw new GlosError('INVALID_INPUT', 'That licence has already run out', { field: 'validUntil' });
+    if (!hub) throw refused('NOT_FOUND', said('refuse.borderRoute.noSuchHub'), { field: 'mdpId' });
+    if (this.mdps.countryOf(hub) !== country) throw refused('INVALID_INPUT', said('refuse.borderRoute.isNotInTheWarehouse', { name: hub.name, country }), { field: 'mdpId' });
+    if (!this.mdps.isApproved(hub)) throw refused('INVALID_STATE', said('refuse.borderRoute.isNotApprovedYet', { name: hub.name }), { field: 'mdpId' });
+    if (input.validUntil && input.validUntil < day(now)) throw refused('INVALID_INPUT', said('refuse.borderRoute.thatLicenceHasAlreadyRun'), { field: 'validUntil' });
     const a = this.arrival(country);
     const warehouse: BorderWarehouse = {
       mdpId: hub.mdpId,
@@ -487,12 +488,12 @@ export class BorderRouteService {
     let clearer: BorderClearer;
     if (input.kind === 'company') {
       const ours = this.entities.forJurisdiction(country);
-      if (!ours) throw new GlosError('INVALID_STATE', `No company of ours stands in ${country}`, { field: 'kind' });
-      if (!input.registration?.trim()) throw new GlosError('FIELD_REQUIRED', 'Our company clears only with its registration as a customs representative', { field: 'registration' });
+      if (!ours) throw refused('INVALID_STATE', said('refuse.borderRoute.noCompanyOfOursStands', { country }), { field: 'kind' });
+      if (!input.registration?.trim()) throw refused('FIELD_REQUIRED', said('refuse.borderRoute.ourCompanyClearsOnlyWith'), { field: 'registration' });
       clearer = { kind: 'company', entityId: ours.entityId, name: ours.name, registration: input.registration.trim(), acceptedAt: new Date(now).toISOString(), by, at: new Date(now).toISOString() };
     } else {
       const agent = input.entityId ? this.entities.find(input.entityId) : undefined;
-      if (!agent || !this.agentsIn(country).some((o) => o.id === agent.entityId)) throw new GlosError('NOT_FOUND', `No clearing agent by that name in ${country}'s directory`, { field: 'entityId' });
+      if (!agent || !this.agentsIn(country).some((o) => o.id === agent.entityId)) throw refused('NOT_FOUND', said('refuse.borderRoute.noClearingAgentByThat', { country }), { field: 'entityId' });
       // Named again: the earlier acceptance was for whoever was named then.
       clearer = { kind: 'agent', entityId: agent.entityId, name: agent.name, by, at: new Date(now).toISOString() };
     }
@@ -505,7 +506,7 @@ export class BorderRouteService {
   acceptAsClearer(countryCode: string, entityId: string, now: number = Date.now()): BorderArrivalView {
     const country = this.country(countryCode);
     const a = this.arrival(country);
-    if (!a.clearer || a.clearer.kind !== 'agent' || a.clearer.entityId !== entityId) throw new GlosError('FORBIDDEN', `You are not the clearing agent named for ${country}`);
+    if (!a.clearer || a.clearer.kind !== 'agent' || a.clearer.entityId !== entityId) throw refused('FORBIDDEN', said('refuse.borderRoute.youAreNotTheClearing', { country }));
     this.arrivals.set(country, { ...a, clearer: { ...a.clearer, acceptedAt: new Date(now).toISOString() } });
     this.log({ what: 'clearer-accepted', by: a.clearer.name, country }, now);
     return this.arrivalView(country, now);
@@ -518,9 +519,9 @@ export class BorderRouteService {
   setReaddressFees(countryCode: string, input: { storagePerDay: number; handlingFee: number }, by: string, now: number = Date.now()): BorderArrivalView {
     const country = this.country(countryCode);
     const ours = this.entities.forJurisdiction(country);
-    if (!ours?.currency) throw new GlosError('INVALID_STATE', `No company of ours stands in ${country} to set fees in its money`, { field: 'storagePerDay' });
+    if (!ours?.currency) throw refused('INVALID_STATE', said('refuse.borderRoute.noCompanyOfOursStands2', { country }), { field: 'storagePerDay' });
     const r2 = (n: number) => Math.round(n * 100) / 100;
-    if (!Number.isFinite(input.storagePerDay) || input.storagePerDay < 0 || !Number.isFinite(input.handlingFee) || input.handlingFee < 0) throw new GlosError('INVALID_INPUT', 'Fees of nothing or more', { field: 'storagePerDay' });
+    if (!Number.isFinite(input.storagePerDay) || input.storagePerDay < 0 || !Number.isFinite(input.handlingFee) || input.handlingFee < 0) throw refused('INVALID_INPUT', said('refuse.borderRoute.feesOfNothingOrMore'), { field: 'storagePerDay' });
     const a = this.arrival(country);
     this.arrivals.set(country, { ...a, readdress: { storagePerDay: r2(input.storagePerDay), handlingFee: r2(input.handlingFee), currency: ours.currency, by, at: new Date(now).toISOString() } });
     this.log({ what: 'readdress', by, country }, now);
@@ -551,8 +552,8 @@ export class BorderRouteService {
   setFee(countryCode: string, amount: number, by: string, now: number = Date.now()): BorderArrivalView {
     const country = this.country(countryCode);
     const ours = this.entities.forJurisdiction(country);
-    if (!ours?.currency) throw new GlosError('INVALID_STATE', `No company of ours stands in ${country} to set a fee in its money`, { field: 'amount' });
-    if (!Number.isFinite(amount) || amount <= 0) throw new GlosError('INVALID_INPUT', 'A fee above nothing', { field: 'amount' });
+    if (!ours?.currency) throw refused('INVALID_STATE', said('refuse.borderRoute.noCompanyOfOursStands3', { country }), { field: 'amount' });
+    if (!Number.isFinite(amount) || amount <= 0) throw refused('INVALID_INPUT', said('refuse.borderRoute.aFeeAboveNothing'), { field: 'amount' });
     const a = this.arrival(country);
     this.arrivals.set(country, { ...a, fee: { amount: Math.round(amount * 100) / 100, currency: ours.currency, by, at: new Date(now).toISOString() } });
     this.log({ what: 'fee', by, country }, now);
@@ -606,7 +607,7 @@ export class BorderRouteService {
 
   private refuseMissing(from: string, to: string, now: number): void {
     const missing = this.missing(from, to, now);
-    if (missing.length) throw new GlosError('INVALID_STATE', `${from} to ${to} cannot be switched on yet: ${missing.map((c) => MISSING[c](from, to)).join('; ')}`, { missing });
+    if (missing.length) throw refused('INVALID_STATE', said('refuse.borderRoute.cannotBeSwitchedOn', { from, to, missing: missing.map((c) => MISSING[c](from, to)).join('; ') }), { missing });
   }
 
   private licensed(w: BorderWarehouse | undefined, now: number): boolean {
@@ -707,17 +708,17 @@ export class BorderRouteService {
   private refuseInsideUnion(from: string, to: string): void {
     if (!unionBetween(from, to)) return;
     const name = (c: string) => catalogueEntry(c)?.name ?? c;
-    throw new GlosError('INVALID_STATE', `${name(from)} and ${name(to)} are both in the EU: parcels between them go on a road route, not through a customs warehouse`, { from, to });
+    throw refused('INVALID_STATE', said('refuse.borderRoute.bothInEu', { from: countryName(name(from), from), to: countryName(name(to), to) }), { from, to });
   }
 
   /** 2026-11-23 — a road route names no airport and no outside carrier (P3-1). */
   private refuseByRoad(from: string, to: string, what: string): void {
-    if (this.byRoad(from, to)) throw new GlosError('INVALID_STATE', `${from} to ${to} goes by road between two EU countries: it names its fleet and its central hub, not ${what}`);
+    if (this.byRoad(from, to)) throw refused('INVALID_STATE', said('refuse.borderRoute.toGoesByRoadBetween', { from, to, what }));
   }
 
   /** …and a route by air names no fleet of ours and no central hub. */
   private refuseByAir(from: string, to: string, what: string): void {
-    if (!this.byRoad(from, to)) throw new GlosError('INVALID_STATE', `${from} to ${to} goes by air through a customs warehouse: it names a carrier and airports, not ${what}`);
+    if (!this.byRoad(from, to)) throw refused('INVALID_STATE', said('refuse.borderRoute.toGoesByAirThrough', { from, to, what }));
   }
 
   /** The fleets that may run a road route: working now, in either of its two countries. */
@@ -733,19 +734,19 @@ export class BorderRouteService {
   private pair(fromCode: string, toCode: string): [string, string] {
     const from = this.country(fromCode);
     const to = this.country(toCode);
-    if (from === to) throw new GlosError('INVALID_INPUT', 'A route crosses a border: two different countries', { field: 'to' });
+    if (from === to) throw refused('INVALID_INPUT', said('refuse.borderRoute.aRouteCrossesABorder'), { field: 'to' });
     return [from, to];
   }
 
   private country(code: string): string {
     const entry = catalogueEntry(code);
-    if (!entry) throw new GlosError('NOT_FOUND', `No such country: ${code}`);
+    if (!entry) throw refused('NOT_FOUND', said('refuse.borderRoute.noSuchCountry', { code }));
     return entry.code;
   }
 
   private airportOf(country: string, airportCode: string): string {
     const code = String(airportCode ?? '').trim().toUpperCase();
-    if (AIRPORT_COUNTRY[code] !== country) throw new GlosError('NOT_FOUND', `${code || 'That'} is not an airport we hold for ${country}`, { field: 'airport' });
+    if (AIRPORT_COUNTRY[code] !== country) throw refused('NOT_FOUND', code ? said('refuse.borderRoute.notAnAirportWeHold', { code, country }) : said('refuse.borderRoute.thatIsNotAnAirportWeHold', { country }), { field: 'airport' });
     return code;
   }
 

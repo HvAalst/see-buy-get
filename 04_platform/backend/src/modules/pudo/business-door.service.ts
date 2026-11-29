@@ -1,5 +1,4 @@
 import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
@@ -8,7 +7,7 @@ import { AgentService } from './agent.service';
 import { DispatchService } from './dispatch.service';
 import { DriverService } from './driver.service';
 import type { Freight } from './dispatch.types';
-import { money, noticeOf, said } from './notice-words/say';
+import { money, noticeOf, number, said } from './notice-words/say';
 import { COLLECTED_AT_SHOP_REASON } from './notice-words/system-words';
 import { NotificationService } from './notification.service';
 import { ParcelService } from './parcel.service';
@@ -16,6 +15,7 @@ import type { GeoPoint } from './pudo.types';
 import { VendorService } from './vendor.service';
 import { WalletGateService } from './wallet-gate.service';
 import { DOOR_LOAD_REMIND_H } from './pudo.config';
+import { refused } from './notice-words/refuse';
 
 /**
  * Where a business's parcel stands on its way to its own door: `waiting` for it to be ready at the shop; `short` ready, but
@@ -207,11 +207,11 @@ export class BusinessDoorService implements OnModuleInit {
   /** The business posts the last leg itself — after topping up, once it was `short`. */
   postNow(vendorId: string, parcelId: string, now: number = Date.now()): BusinessDoor {
     const d = this.requireOwn(vendorId, parcelId);
-    if (d.state === 'posted' || d.state === 'handed' || d.state === 'delivered') throw new GlosError('INVALID_STATE', `Its last leg is posted already${d.code ? `: load ${d.code}` : ''}`);
-    if (d.state === 'collected') throw new GlosError('INVALID_STATE', 'It was collected at the shop');
+    if (d.state === 'posted' || d.state === 'handed' || d.state === 'delivered') throw refused('INVALID_STATE', d.code ? said('refuse.businessDoor.lastLegPostedLoad', { code: d.code }) : said('refuse.businessDoor.lastLegPosted'));
+    if (d.state === 'collected') throw refused('INVALID_STATE', said('refuse.businessDoor.itWasCollectedAtThe'));
     const after = this.tryPost(parcelId, now)!;
-    if (after.state === 'waiting') throw new GlosError('INVALID_STATE', `It is not at ${d.shopName} yet: its last leg is posted once it is`);
-    if (after.state === 'short') throw new GlosError('WALLET_INSUFFICIENT', `Top up first: the last leg needs up to ${d.maxSpend.toFixed(2)} ${d.currency} in your balance`);
+    if (after.state === 'waiting') throw refused('INVALID_STATE', said('refuse.businessDoor.itIsNotAtYet', { shopName: d.shopName }));
+    if (after.state === 'short') throw refused('WALLET_INSUFFICIENT', said('refuse.businessDoor.topUpLastLeg', { amount: number(d.maxSpend.toFixed(2), d.maxSpend, 2), currency: d.currency }));
     return after;
   }
 
@@ -222,12 +222,12 @@ export class BusinessDoorService implements OnModuleInit {
       // Not posted yet: the most is simply changed, and asked for when the parcel is ready.
       if (d.state === 'waiting' || d.state === 'short') {
         const most = Math.round(Number(amount) * 100) / 100;
-        if (!Number.isFinite(most) || most <= 0) throw new GlosError('INVALID_INPUT', 'Say the most you will pay a driver for the last leg', { field: 'maxSpend' });
+        if (!Number.isFinite(most) || most <= 0) throw refused('INVALID_INPUT', said('refuse.businessDoor.sayTheMostYouWill'), { field: 'maxSpend' });
         const next = { ...d, maxSpend: most };
         this.doors.set(parcelId, next);
         return this.tryPost(parcelId) ?? next;
       }
-      throw new GlosError('INVALID_STATE', 'Its last leg is under way: its price is fixed');
+      throw refused('INVALID_STATE', said('refuse.businessDoor.itsLastLegIsUnder'));
     }
     const f = this.dispatch.raiseMaxSpend(d.freightId, vendorId, amount);
     const next = { ...d, maxSpend: f.maxSpend ?? d.maxSpend };
@@ -257,19 +257,19 @@ export class BusinessDoorService implements OnModuleInit {
   /** The shop hands one to the driver who took its load — by their pass, and to nobody else. */
   hand(shopDid: string, parcelId: string, badgeId: string, byName: string, now: number = Date.now()): ShopDoorHandover[] {
     const d = this.doors.get(parcelId);
-    if (!d || d.shopDid !== shopDid || d.state !== 'posted' || !d.freightId) throw new GlosError('NOT_FOUND', `No parcel for a door waits here as ${parcelId}`);
+    if (!d || d.shopDid !== shopDid || d.state !== 'posted' || !d.freightId) throw refused('NOT_FOUND', said('refuse.businessDoor.noParcelForADoor', { parcelId }));
     // Refused before anything is written: the box must be on this shelf to be handed over.
     const p = this.parcels.get(parcelId);
-    if (p.destAgentDid !== shopDid || (p.status !== 'Ready_For_Pickup' && p.status !== 'Unclaimed')) throw new GlosError('INVALID_STATE', `${parcelId} is not on this shop's shelf: it is ${p.status}`);
-    if (p.held) throw new GlosError('INVALID_STATE', `${parcelId} is held: it is handed to nobody until it is released`);
+    if (p.destAgentDid !== shopDid || (p.status !== 'Ready_For_Pickup' && p.status !== 'Unclaimed')) throw refused('INVALID_STATE', said('refuse.businessDoor.isNotOnThisShop', { parcelId, status: p.status }));
+    if (p.held) throw refused('INVALID_STATE', said('refuse.businessDoor.isHeldItIsHanded', { parcelId }));
     // Kept past its free days (its balance was short for a while): what the shop is owed for that is paid from the
     // business's balance now — nobody at this counter pays it in cash, as a receiver would. Refused before anything moves
     // where the balance does not hold it, and the business is told: the shop is never left unpaid by the hand-over.
     const holding = this.holdingOf(d, p, now);
-    if (holding === null) throw new GlosError('FX_REQUIRED', 'No rate today between the shop’s money and the business’s for what the shop is owed: try again later');
+    if (holding === null) throw refused('FX_REQUIRED', said('refuse.businessDoor.noRateTodayBetweenThe'));
     if (holding && this.vendors.balanceOf(d.vendorId) + 1e-9 < holding.billed) {
       this.tellHoldingShort(d, holding);
-      throw new GlosError('WALLET_INSUFFICIENT', `${this.vendors.get(d.vendorId).name} owes this shop ${holding.amount.toFixed(2)} ${holding.currency} for keeping it past its free days, and its balance does not hold that yet. They are told; hand it over once they have topped up.`);
+      throw refused('WALLET_INSUFFICIENT', said('refuse.businessDoor.owesThisShop', { name: this.vendors.get(d.vendorId).name, amount: number(holding.amount.toFixed(2), holding.amount, 2), currency: holding.currency }));
     }
     const { load, driverDid } = this.dispatch.handDeliversParcel(d.freightId, shopDid, badgeId, byName, now);
     if (holding) {
@@ -388,7 +388,7 @@ export class BusinessDoorService implements OnModuleInit {
 
   private requireOwn(vendorId: string, parcelId: string): BusinessDoor {
     const d = this.doors.get(parcelId);
-    if (!d || d.vendorId !== vendorId) throw new GlosError('NOT_FOUND', `No parcel ${parcelId} goes to a door of yours`);
+    if (!d || d.vendorId !== vendorId) throw refused('NOT_FOUND', said('refuse.businessDoor.noParcelGoesToA', { parcelId }));
     return d;
   }
 

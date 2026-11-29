@@ -6,11 +6,10 @@ import { actingTenant, auditActor } from '../../foundation/auth/acting';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { maskMsisdn, normaliseMsisdn } from '../../foundation/funding/mpesa-funding-rail.adapter';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PayoutService } from '../../foundation/payouts/payout.service';
 import { payoutWayOf, type PayoutDestination, type PayoutDestinationRefusal, type PayoutWay } from '../../foundation/payouts/payout-ways';
 import { isSandbox } from '../../foundation/runtime/sandbox';
-import { SmsService, notSentWords } from '../../foundation/sms/sms.service';
+import { SmsService, notSentSaid } from '../../foundation/sms/sms.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { DriverService } from './driver.service';
 import { FleetManagerService } from './fleet-manager.service';
@@ -156,7 +155,7 @@ export class PayoutNumberService implements OnModuleInit {
     } catch (err) {
       this.pending.delete(payee.payeeId);
       this.giveBack(payee.payeeId);
-      throw new GlosError('SMS_NOT_SENT', notSentWords(err, 'The code could not be texted to that number. Try again in a minute.'));
+      throw refused('SMS_NOT_SENT', notSentSaid(err, said('refuse.check.codeNotTextedToNumber')));
     }
     return { sent: texts || Boolean(standIn), masked: maskMsisdn(msisdn), minutes, via: used, ...(isSandbox() ? { code } : {}) };
   }

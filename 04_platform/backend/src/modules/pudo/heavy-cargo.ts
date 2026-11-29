@@ -165,10 +165,16 @@ export const TEMP_RANGE_LIMIT_C = 30;
  * import ask it: a single figure is a set-point, and a reading a tenth off it would be a breach.
  */
 export function tempRangeGap(natureCode: CargoNature | undefined, range: TempBand | undefined): string | undefined {
+  const s = tempRangeGapSaid(natureCode, range);
+  return s ? sayEnglish(s) : undefined;
+}
+
+/** 2026-11-29 — the same, as a phrase: a refusal says it in the app's language. */
+export function tempRangeGapSaid(natureCode: CargoNature | undefined, range: TempBand | undefined): Said | undefined {
   if (!range) return undefined;
-  if (!tempBand(natureCode ?? 'GEN')) return 'A temperature range is for goods carried cold: say the goods are fresh or frozen food, or leave the range out.';
-  if (!Number.isFinite(range.minC) || !Number.isFinite(range.maxC) || Math.abs(range.minC) > TEMP_RANGE_LIMIT_C || Math.abs(range.maxC) > TEMP_RANGE_LIMIT_C) return `A temperature is between -${TEMP_RANGE_LIMIT_C} °C and ${TEMP_RANGE_LIMIT_C} °C.`;
-  if (!(range.minC < range.maxC)) return 'The lowest temperature must be below the highest';
+  if (!tempBand(natureCode ?? 'GEN')) return said('refuse.cargo.tempRangeIsForCold');
+  if (!Number.isFinite(range.minC) || !Number.isFinite(range.maxC) || Math.abs(range.minC) > TEMP_RANGE_LIMIT_C || Math.abs(range.maxC) > TEMP_RANGE_LIMIT_C) return said('refuse.cargo.tempBetween', { limit: TEMP_RANGE_LIMIT_C });
+  if (!(range.minC < range.maxC)) return said('refuse.cargo.tempLowestBelowHighest');
   return undefined;
 }
 

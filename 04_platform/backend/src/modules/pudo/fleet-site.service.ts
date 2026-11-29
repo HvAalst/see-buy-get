@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { DriverService } from './driver.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { VehicleService } from './vehicle.service';
 import { DEPOT_SITE, FleetSite, FleetSitesView, FleetSiteView, MAX_SHIFTS, MAX_SITES, SiteShift, SiteWeek, WEEKDAYS } from './fleet-site.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const minutesOf = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
@@ -59,7 +60,7 @@ export class FleetSiteService {
   /** An open site of this fleet, or a refusal in words. */
   site(fleetDid: string, siteId: string): FleetSite {
     const s = this.sitesOf(fleetDid).find((x) => x.siteId === siteId);
-    if (!s) throw new GlosError('NOT_FOUND', 'No such open site of this fleet', { field: 'siteId' });
+    if (!s) throw refused('NOT_FOUND', said('refuse.fleetSite.noSuchOpenSiteOf'), { field: 'siteId' });
     return s;
   }
 
@@ -106,10 +107,10 @@ export class FleetSiteService {
    */
   add(fleetDid: string, input: SiteInput, by: string, now: number = Date.now()): FleetSitesView {
     const open = this.sitesOf(fleetDid);
-    if (open.length >= MAX_SITES) throw new GlosError('INVALID_STATE', `A fleet has ${MAX_SITES} sites at most`);
+    if (open.length >= MAX_SITES) throw refused('INVALID_STATE', said('refuse.fleetSite.aFleetHasSitesAt', { MAX_SITES }));
     const name = input.name?.trim();
-    if (!name) throw new GlosError('FIELD_REQUIRED', 'Name the site', { field: 'name' });
-    if (input.lat === undefined || input.lng === undefined) throw new GlosError('FIELD_REQUIRED', 'Put the site on the map: a plan measures from where it is', { field: 'lat' });
+    if (!name) throw refused('FIELD_REQUIRED', said('refuse.fleetSite.nameTheSite'), { field: 'name' });
+    if (input.lat === undefined || input.lng === undefined) throw refused('FIELD_REQUIRED', said('refuse.fleetSite.putTheSiteOnThe'), { field: 'lat' });
     this.assertNameFree(open, name);
     const site: FleetSite = {
       siteId: `site_${randomBytes(5).toString('hex')}`,
@@ -132,9 +133,9 @@ export class FleetSiteService {
     const open = this.sitesOf(fleetDid);
     const was = this.site(fleetDid, siteId);
     const name = input.name !== undefined ? input.name.trim() : was.name;
-    if (!name) throw new GlosError('FIELD_REQUIRED', 'Name the site', { field: 'name' });
+    if (!name) throw refused('FIELD_REQUIRED', said('refuse.fleetSite.nameTheSite'), { field: 'name' });
     if (name.toLowerCase() !== was.name.toLowerCase()) this.assertNameFree(open, name);
-    if ((input.lat === undefined) !== (input.lng === undefined)) throw new GlosError('INVALID_INPUT', 'A place is a latitude and a longitude together', { field: 'lat' });
+    if ((input.lat === undefined) !== (input.lng === undefined)) throw refused('INVALID_INPUT', said('refuse.fleetSite.aPlaceIsALatitude'), { field: 'lat' });
     const hours = input.hours === null ? undefined : input.hours !== undefined ? weekOf(input.hours) : was.hours;
     const next: FleetSite = {
       ...was,
@@ -162,13 +163,13 @@ export class FleetSiteService {
   close(fleetDid: string, siteId: string, by: string, now: number = Date.now()): FleetSitesView {
     const open = this.sitesOf(fleetDid);
     const site = this.site(fleetDid, siteId);
-    if (open.length === 1) throw new GlosError('INVALID_STATE', 'This is the fleet’s only site: add another before closing it');
+    if (open.length === 1) throw refused('INVALID_STATE', said('refuse.fleetSite.thisIsTheFleetS'));
     const v = this.view(fleetDid);
     const vehicles = v.vehicles.filter((x) => x.siteId === siteId).length;
     const drivers = v.drivers.filter((x) => x.siteId === siteId).length;
     if (vehicles || drivers) {
       const what = [vehicles ? `${vehicles} ${vehicles === 1 ? 'vehicle' : 'vehicles'}` : '', drivers ? `${drivers} ${drivers === 1 ? 'driver' : 'drivers'}` : ''].filter(Boolean).join(' and ');
-      throw new GlosError('INVALID_STATE', `Move ${what} to another site before closing ${site.name}`);
+      throw refused('INVALID_STATE', said('refuse.fleetSite.moveToAnotherSiteBefore', { what, name: site.name }));
     }
     this.sites.set(keyOf(fleetDid, siteId), { ...site, closedAt: new Date(now).toISOString(), closedBy: by });
     return this.view(fleetDid);
@@ -179,10 +180,10 @@ export class FleetSiteService {
     this.site(fleetDid, siteId);
     if (kind === 'vehicle') {
       const v = this.vehicles.get(id);
-      if (v.managerDid !== fleetDid) throw new GlosError('FORBIDDEN', `${v.plate} is not one of this fleet’s vehicles`);
+      if (v.managerDid !== fleetDid) throw refused('FORBIDDEN', said('refuse.fleetSite.isNotOneOfThis', { plate: v.plate }));
     } else {
       const d = this.drivers.list({ managerDid: fleetDid }).find((x) => x.did === id);
-      if (!d) throw new GlosError('FORBIDDEN', 'That driver is not in this fleet');
+      if (!d) throw refused('FORBIDDEN', said('refuse.fleetSite.thatDriverIsNotIn'));
     }
     this.homes.set(`${kind}:${id}`, { fleetDid, siteId, setAt: new Date(now).toISOString(), setBy: by });
     return this.view(fleetDid);
@@ -201,7 +202,7 @@ export class FleetSiteService {
   }
 
   private assertNameFree(open: FleetSite[], name: string): void {
-    if (open.some((s) => s.name.toLowerCase() === name.toLowerCase())) throw new GlosError('INVALID_INPUT', `There is already a site called ${name}`, { field: 'name' });
+    if (open.some((s) => s.name.toLowerCase() === name.toLowerCase())) throw refused('INVALID_INPUT', said('refuse.fleetSite.thereIsAlreadyASite', { name }), { field: 'name' });
   }
 }
 
@@ -228,13 +229,13 @@ export function openOn(week: SiteWeek, day: string): { fromMin: number; toMin: n
 export function weekOf(hours: Record<string, { open: string; close: string } | null>): SiteWeek {
   const week: SiteWeek = {};
   for (const [day, h] of Object.entries(hours)) {
-    if (!(WEEKDAYS as readonly string[]).includes(day)) throw new GlosError('INVALID_INPUT', `${day} is not a day of the week`, { field: 'hours' });
+    if (!(WEEKDAYS as readonly string[]).includes(day)) throw refused('INVALID_INPUT', said('refuse.fleetSite.isNotADayOf', { day }), { field: 'hours' });
     if (h === null) {
       week[day as keyof SiteWeek] = null;
       continue;
     }
-    if (!h || !HHMM.test(h.open) || !HHMM.test(h.close)) throw new GlosError('INVALID_INPUT', 'Opening and closing times are HH:MM', { field: 'hours' });
-    if (minutesOf(h.close) <= minutesOf(h.open)) throw new GlosError('INVALID_INPUT', `On ${day} the site closes before it opens`, { field: 'hours' });
+    if (!h || !HHMM.test(h.open) || !HHMM.test(h.close)) throw refused('INVALID_INPUT', said('refuse.fleetSite.openingAndClosingTimesAre'), { field: 'hours' });
+    if (minutesOf(h.close) <= minutesOf(h.open)) throw refused('INVALID_INPUT', said('refuse.fleetSite.onTheSiteClosesBefore', { day }), { field: 'hours' });
     week[day as keyof SiteWeek] = { open: h.open, close: h.close };
   }
   return week;
@@ -242,17 +243,17 @@ export function weekOf(hours: Record<string, { open: string; close: string } | n
 
 /** The shifts as the office wrote them: each named once, a new one given an id, one already there keeping its own. */
 function shiftsOf(input: Array<{ shiftId?: string; name: string; start: string; hours: number }>, was: SiteShift[]): SiteShift[] {
-  if (input.length > MAX_SHIFTS) throw new GlosError('INVALID_INPUT', `A site has ${MAX_SHIFTS} shifts at most`, { field: 'shifts' });
+  if (input.length > MAX_SHIFTS) throw refused('INVALID_INPUT', said('refuse.fleetSite.aSiteHasShiftsAt', { MAX_SHIFTS }), { field: 'shifts' });
   const names = new Set<string>();
   return input.map((s) => {
     const name = s.name.trim();
-    if (!name) throw new GlosError('FIELD_REQUIRED', 'Name each shift', { field: 'shifts' });
-    if (names.has(name.toLowerCase())) throw new GlosError('INVALID_INPUT', `Two shifts are called ${name}`, { field: 'shifts' });
+    if (!name) throw refused('FIELD_REQUIRED', said('refuse.fleetSite.nameEachShift'), { field: 'shifts' });
+    if (names.has(name.toLowerCase())) throw refused('INVALID_INPUT', said('refuse.fleetSite.twoShiftsAreCalled', { name }), { field: 'shifts' });
     names.add(name.toLowerCase());
-    if (!HHMM.test(s.start)) throw new GlosError('INVALID_INPUT', 'A shift starts at HH:MM', { field: 'shifts' });
-    if (!(s.hours >= 1 && s.hours <= 13)) throw new GlosError('INVALID_INPUT', 'A shift is 1 to 13 hours', { field: 'shifts' });
+    if (!HHMM.test(s.start)) throw refused('INVALID_INPUT', said('refuse.fleetSite.aShiftStartsAtHh'), { field: 'shifts' });
+    if (!(s.hours >= 1 && s.hours <= 13)) throw refused('INVALID_INPUT', said('refuse.fleetSite.aShiftIs1To'), { field: 'shifts' });
     const kept = s.shiftId ? was.find((x) => x.shiftId === s.shiftId) : undefined;
-    if (s.shiftId && !kept) throw new GlosError('INVALID_INPUT', 'That shift is not this site’s', { field: 'shifts' });
+    if (s.shiftId && !kept) throw refused('INVALID_INPUT', said('refuse.fleetSite.thatShiftIsNotThis'), { field: 'shifts' });
     return { shiftId: kept?.shiftId ?? `shf_${randomBytes(4).toString('hex')}`, name, start: s.start, hours: Math.round(s.hours * 4) / 4 };
   });
 }

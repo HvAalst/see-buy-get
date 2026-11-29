@@ -1,3 +1,5 @@
+import { said, sayEnglish, type Said } from '../../modules/pudo/notice-words/say';
+
 /**
  * GS1 — THE GLOBAL CODE ON A PACKAGE, BESIDE OUR OWN.
  *
@@ -141,10 +143,15 @@ export function graiHumanReadable(grai: string): string {
 }
 
 /** Why a GLN was refused, in words a person can act on. */
+export function glnRefusalSaid(problem: GlnProblem): Said {
+  if (problem === 'digits') return said('refuse.gln.aGlnIs13Digits');
+  if (problem === 'check') return said('refuse.gln.thatGlnLastDigitDoesNotMatch');
+  return said('refuse.gln.thatNumberIsFromARange');
+}
+
+/** The same, as English text. */
 export function glnRefusal(problem: GlnProblem): string {
-  if (problem === 'digits') return 'A GLN is 13 digits';
-  if (problem === 'check') return 'That GLN’s last digit does not match the rest: check it against your GS1 papers';
-  return 'That number is from a range GS1 keeps for something other than locations: it is not a GLN';
+  return sayEnglish(glnRefusalSaid(problem));
 }
 
 /** The line printed under the barcode, the way GS1 writes it: the application identifier in brackets, then the data. */

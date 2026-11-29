@@ -2,8 +2,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { checkAddress, formatAddress, type AddressParts } from '../../foundation/countries/address-format';
 import { randomBytes } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
-import { cleanGln, glnProblem, glnRefusal } from '../../foundation/gs1/gs1';
+import { cleanGln, glnProblem, glnRefusalSaid } from '../../foundation/gs1/gs1';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AuthService } from '../../foundation/auth/auth.service';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
@@ -17,6 +16,8 @@ import { PersonService } from './person.service';
 import { ShipperCodesService } from './shipper-codes.service';
 import { NotificationService } from './notification.service';
 import { isFor, waitsAt, type Addressed } from './addressed-to';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 import {
   BUSINESS_MEMBER_ROLES,
   BusinessMember,
@@ -124,11 +125,11 @@ export class BusinessService {
     input: { name: string; country: string; registrationNo: string; taxNo?: string; activities: string[]; yourName: string },
   ): { entity: Entity; member: BusinessMember } {
     const person = this.persons.requireByDid(personDid);
-    if (!person.pinHash) throw new GlosError('INVALID_STATE', 'Choose your PIN first: a business account is only as safe as the sign-in of the people in it');
+    if (!person.pinHash) throw refused('INVALID_STATE', said('refuse.business.chooseYourPinFirstA'));
     const yourName = input.yourName?.trim();
-    if (!yourName) throw new GlosError('FIELD_REQUIRED', 'Say who you are — what you do for the business is recorded under this name', { field: 'yourName' });
+    if (!yourName) throw refused('FIELD_REQUIRED', said('refuse.business.sayWhoYouAreWhat'), { field: 'yourName' });
     const registrationNo = input.registrationNo?.trim();
-    if (!registrationNo) throw new GlosError('FIELD_REQUIRED', 'Give the number the company registry knows the business by', { field: 'registrationNo' });
+    if (!registrationNo) throw refused('FIELD_REQUIRED', said('refuse.business.giveTheNumberTheCompany'), { field: 'registrationNo' });
     const activities = cleanActivities(input.activities);
     if (this.presence?.closedTo(input.country, person.phoneHash)) this.presence.requireTester(input.country, undefined, 'setting a business up');
 
@@ -136,7 +137,7 @@ export class BusinessService {
       .businesses()
       .filter((e) => e.business?.createdByPersonDid === personDid && e.business.verification.state !== 'verified');
     if (unchecked.length >= MAX_UNCHECKED_PER_PERSON) {
-      throw new GlosError('INVALID_STATE', `You already have ${unchecked.length} businesses that SeeBuyGet has not checked yet. Have one checked before setting up another.`);
+      throw refused('INVALID_STATE', said('refuse.business.youAlreadyHaveBusinessesThat', { length: unchecked.length }));
     }
 
     const entity = this.entities.createBusiness({
@@ -167,7 +168,7 @@ export class BusinessService {
   view(entityId: string, readerPersonDid: string): BusinessView {
     const entity = this.business(entityId);
     const you = this.joined(entityId, readerPersonDid);
-    if (!you) throw new GlosError('NOT_FOUND', 'No such business');
+    if (!you) throw refused('NOT_FOUND', said('refuse.business.noSuchBusiness'));
     const p = entity.business!;
     return {
       entityId: entity.entityId,
@@ -205,7 +206,7 @@ export class BusinessService {
    */
   setGs1(acting: ActingMember, input: { companyPrefix: string; extensionDigit: number } | null): void {
     this.requireOwner(acting);
-    if (!this.codes) throw new GlosError('INVALID_STATE', 'GS1 codes are not available here');
+    if (!this.codes) throw refused('INVALID_STATE', said('refuse.business.gs1CodesAreNotAvailable'));
     this.codes.set(acting.entity.entityId, input, acting.member.name);
   }
 
@@ -224,14 +225,14 @@ export class BusinessService {
     // it — two companies printing one number would send a warehouse's goods to the wrong one.
     const glnTyped = patch.gln === undefined ? undefined : (patch.gln ?? '').trim();
     const gln = glnTyped === undefined ? undefined : glnTyped ? cleanGln(glnTyped) : null;
-    if (glnTyped && !gln) throw new GlosError('VALIDATION_FAILED', glnRefusal(glnProblem(glnTyped)!), { field: 'gln' });
+    if (glnTyped && !gln) throw refused('VALIDATION_FAILED', glnRefusalSaid(glnProblem(glnTyped)!), { field: 'gln' });
     if (gln && this.entities.businesses().some((b) => b.entityId !== entity.entityId && b.business?.gln === gln)) {
-      throw new GlosError('CONFLICT', `Another business on SeeBuyGet gives GLN ${gln} as its own. Check the number; if it is yours, tell us through Help.`, { field: 'gln' });
+      throw refused('CONFLICT', said('refuse.business.anotherBusinessOnSeebuygetGives', { gln }), { field: 'gln' });
     }
     const name = patch.name !== undefined ? patch.name.trim() : undefined;
-    if (name !== undefined && !name) throw new GlosError('FIELD_REQUIRED', 'A business needs its name', { field: 'name' });
+    if (name !== undefined && !name) throw refused('FIELD_REQUIRED', said('refuse.business.aBusinessNeedsItsName'), { field: 'name' });
     const registrationNo = patch.registrationNo !== undefined ? patch.registrationNo.trim() : undefined;
-    if (registrationNo !== undefined && !registrationNo) throw new GlosError('FIELD_REQUIRED', 'Give the number the company registry knows the business by', { field: 'registrationNo' });
+    if (registrationNo !== undefined && !registrationNo) throw refused('FIELD_REQUIRED', said('refuse.business.giveTheNumberTheCompany'), { field: 'registrationNo' });
     const identityChanged = (name !== undefined && name !== entity.name) || (registrationNo !== undefined && registrationNo !== p.registrationNo);
     // ITS ADDRESS IN ITS COUNTRY'S PARTS (2026-11-01), checked by the field before anything is written; the line its notes
     // and invoices print is made from them. A line typed on its own (an older app, a system) leaves no parts behind.
@@ -285,15 +286,15 @@ export class BusinessService {
    */
   invite(acting: ActingMember, input: { phone: string; name: string; role: string }): BusinessMemberView {
     this.requireOwner(acting);
-    if (!isPlausiblePhone(input.phone ?? '')) throw new GlosError('PHONE_INVALID', 'Enter the phone number they sign in with', { field: 'phone' });
+    if (!isPlausiblePhone(input.phone ?? '')) throw refused('PHONE_INVALID', said('refuse.business.enterThePhoneNumberThey'), { field: 'phone' });
     const name = input.name?.trim();
-    if (!name) throw new GlosError('FIELD_REQUIRED', 'Say who this is — what they do is recorded under this name', { field: 'name' });
+    if (!name) throw refused('FIELD_REQUIRED', said('refuse.business.sayWhoThisIsWhat'), { field: 'name' });
     const role = cleanRole(input.role);
     const phoneHash = hashPhone(input.phone);
     const invited = this.persons.settledAt(phoneHash);
     const live = this.liveMembers(acting.entity.entityId);
-    if (live.some((m) => m.phoneHash === phoneHash)) throw new GlosError('CONFLICT', 'That number is already in this business, or invited to it', { field: 'phone' });
-    if (live.length >= MAX_MEMBERS) throw new GlosError('INVALID_STATE', `A business can have ${MAX_MEMBERS} people`);
+    if (live.some((m) => m.phoneHash === phoneHash)) throw refused('CONFLICT', said('refuse.business.thatNumberIsAlreadyIn'), { field: 'phone' });
+    if (live.length >= MAX_MEMBERS) throw refused('INVALID_STATE', said('refuse.business.aBusinessCanHavePeople', { MAX_MEMBERS }));
     const member: BusinessMember = {
       memberId: newId(),
       entityId: acting.entity.entityId,
@@ -416,7 +417,7 @@ export class BusinessService {
   session(personDid: string, entityId: string) {
     const entity = this.business(entityId);
     const member = this.joined(entityId, personDid);
-    if (!member) throw new GlosError('NOT_FOUND', 'No such business');
+    if (!member) throw refused('NOT_FOUND', said('refuse.business.noSuchBusiness'));
     const token = this.auth.mintActorToken({ role: 'business', did: entity.did, tenant: entity.entityId, actorName: member.name, personDid, revocationKey: personDid });
     return { token, business: this.view(entityId, personDid) };
   }
@@ -427,10 +428,10 @@ export class BusinessService {
    * click rather than when their session happens to end.
    */
   requireMember(actor: IntrospectionResult | undefined): ActingMember {
-    if (actor?.role !== 'business' || !actor.tenant || !actor.personDid) throw new GlosError('FORBIDDEN', 'This needs a business sign-in');
+    if (actor?.role !== 'business' || !actor.tenant || !actor.personDid) throw refused('FORBIDDEN', said('refuse.business.thisNeedsABusinessSign'));
     const entity = this.entities.find(actor.tenant);
     const member = entity?.business ? this.joined(entity.entityId, actor.personDid) : undefined;
-    if (!entity || !member) throw new GlosError('FORBIDDEN', 'You are no longer in this business. Ask one of its owners.');
+    if (!entity || !member) throw refused('FORBIDDEN', said('refuse.business.youAreNoLongerIn'));
     return { member, entity };
   }
 
@@ -445,10 +446,10 @@ export class BusinessService {
   askForCheck(acting: ActingMember): Entity {
     this.requireOwner(acting);
     const v = acting.entity.business!.verification;
-    if (v.state === 'verified') throw new GlosError('INVALID_STATE', 'This business is already checked');
-    if (v.state === 'asked' || v.state === 'checking') throw new GlosError('INVALID_STATE', 'SeeBuyGet is already checking this business');
+    if (v.state === 'verified') throw refused('INVALID_STATE', said('refuse.business.thisBusinessIsAlreadyChecked'));
+    if (v.state === 'asked' || v.state === 'checking') throw refused('INVALID_STATE', said('refuse.business.seebuygetIsAlreadyCheckingThis'));
     const missing = this.missingPapers(acting.entity.entityId);
-    if (missing.length) throw new GlosError('FIELD_REQUIRED', 'Add the registration certificate and the ID of the person speaking for the business first', { missing });
+    if (missing.length) throw refused('FIELD_REQUIRED', said('refuse.business.addTheRegistrationCertificateAnd'), { missing });
     return this.setCheck(acting.entity.entityId, { state: 'asked', askedAt: new Date().toISOString(), askedBy: acting.member.name }, acting.member.name);
   }
 
@@ -464,15 +465,15 @@ export class BusinessService {
   approve(entityId: string, staff: { name: string; key: string }): Entity {
     const entity = this.business(entityId);
     const v = entity.business!.verification;
-    if (v.state === 'verified') throw new GlosError('INVALID_STATE', `${entity.name} is already checked`);
-    if (v.state !== 'asked' && v.state !== 'checking') throw new GlosError('INVALID_STATE', `${entity.name} has not asked to be checked`);
+    if (v.state === 'verified') throw refused('INVALID_STATE', said('refuse.business.isAlreadyChecked', { name: entity.name }));
+    if (v.state !== 'asked' && v.state !== 'checking') throw refused('INVALID_STATE', said('refuse.business.hasNotAskedToBe', { name: entity.name }));
     const unverified = PAPERS_TO_BE_CHECKED.filter((kind) => !this.currentPaper(entityId, kind, 'verified'));
-    if (unverified.length) throw new GlosError('INVALID_STATE', 'Verify the registration certificate and the representative’s ID first', { unverified });
+    if (unverified.length) throw refused('INVALID_STATE', said('refuse.business.verifyTheRegistrationCertificateAnd'), { unverified });
     const now = new Date().toISOString();
     if (v.state === 'asked') {
       return this.setCheck(entityId, { ...v, state: 'checking', firstBy: staff.name, firstById: staff.key, firstAt: now }, staff.name);
     }
-    if (v.firstById === staff.key) throw new GlosError('CONFLICT', 'A second member of staff has to approve — not the one who approved first');
+    if (v.firstById === staff.key) throw refused('CONFLICT', said('refuse.business.aSecondMemberOfStaff'));
     const done = this.setCheck(entityId, { ...v, state: 'verified', verifiedBy: staff.name, verifiedAt: now }, staff.name);
     // Its public address, from the name two people just checked. The sweep would issue the same one later; issuing it
     // here means the email the owners are about to read can point at a page that already exists.
@@ -485,9 +486,9 @@ export class BusinessService {
   refuse(entityId: string, staff: { name: string }, reason: string): Entity {
     const entity = this.business(entityId);
     const why = reason?.trim();
-    if (!why) throw new GlosError('FIELD_REQUIRED', 'Say why — a business cannot put right what it was not told', { field: 'reason' });
+    if (!why) throw refused('FIELD_REQUIRED', said('refuse.business.sayWhyABusinessCannot'), { field: 'reason' });
     const v = entity.business!.verification;
-    if (v.state !== 'asked' && v.state !== 'checking') throw new GlosError('INVALID_STATE', `${entity.name} is not waiting to be checked`);
+    if (v.state !== 'asked' && v.state !== 'checking') throw refused('INVALID_STATE', said('refuse.business.isNotWaitingToBe', { name: entity.name }));
     const done = this.setCheck(entityId, { state: 'refused', askedAt: v.askedAt, askedBy: v.askedBy, refusedBy: staff.name, refusedAt: new Date().toISOString(), reason: why }, staff.name);
     this.tellOwners(done, 'refused');
     return done;
@@ -569,7 +570,7 @@ export class BusinessService {
 
   private business(entityId: string): Entity {
     const entity = this.entities.find(entityId);
-    if (!entity?.business) throw new GlosError('NOT_FOUND', 'No such business');
+    if (!entity?.business) throw refused('NOT_FOUND', said('refuse.business.noSuchBusiness'));
     return entity;
   }
 
@@ -587,7 +588,7 @@ export class BusinessService {
 
   private memberOf(entityId: string, memberId: string): BusinessMember {
     const member = this.liveMembers(entityId).find((m) => m.memberId === memberId);
-    if (!member) throw new GlosError('NOT_FOUND', 'No such person in this business');
+    if (!member) throw refused('NOT_FOUND', said('refuse.business.noSuchPersonInThis'));
     return member;
   }
 
@@ -596,31 +597,31 @@ export class BusinessService {
     const member = this.members.get(memberId);
     // One answer for "no such invitation" and "not yours": an invitation id is not a way to learn whose number is whose.
     if (!member || member.joinedAt || member.removedAt || member.declinedAt || !isFor(invitedOf(member), person)) {
-      throw new GlosError('NOT_FOUND', 'No such invitation');
+      throw refused('NOT_FOUND', said('refuse.business.noSuchInvitation'));
     }
     return member;
   }
 
   requireOwner(acting: ActingMember): void {
-    if (acting.member.role !== 'owner') throw new GlosError('FORBIDDEN', 'Only an owner of the business can do that');
+    if (acting.member.role !== 'owner') throw refused('FORBIDDEN', said('refuse.business.onlyAnOwnerOfThe'));
   }
 
   private requireAnotherOwner(entityId: string, exceptMemberId: string): void {
     const others = this.liveMembers(entityId).filter((m) => m.role === 'owner' && m.joinedAt && m.memberId !== exceptMemberId);
-    if (!others.length) throw new GlosError('INVALID_STATE', 'A business always has an owner. Make somebody else an owner first.');
+    if (!others.length) throw refused('INVALID_STATE', said('refuse.business.aBusinessAlwaysHasAn'));
   }
 }
 
 function cleanActivities(raw: string[] | undefined): BusinessActivity[] {
   const list = [...new Set((raw ?? []).map((a) => String(a).trim()))];
-  if (!list.length) throw new GlosError('FIELD_REQUIRED', 'Say what the business does — it decides what you are shown', { field: 'activities' });
+  if (!list.length) throw refused('FIELD_REQUIRED', said('refuse.business.sayWhatTheBusinessDoes'), { field: 'activities' });
   const unknown = list.filter((a) => !BUSINESS_ACTIVITIES.includes(a as BusinessActivity));
-  if (unknown.length) throw new GlosError('VALIDATION_FAILED', `Not something a business here does: ${unknown.join(', ')}`, { field: 'activities' });
+  if (unknown.length) throw refused('VALIDATION_FAILED', said('refuse.business.notSomethingABusinessDoes', { list: unknown.join(', ') }), { field: 'activities' });
   return list as BusinessActivity[];
 }
 
 function cleanRole(raw: string): BusinessMemberRole {
-  if (!BUSINESS_MEMBER_ROLES.includes(raw as BusinessMemberRole)) throw new GlosError('VALIDATION_FAILED', 'A person is an owner, a booker, finance or a viewer', { field: 'role' });
+  if (!BUSINESS_MEMBER_ROLES.includes(raw as BusinessMemberRole)) throw refused('VALIDATION_FAILED', said('refuse.business.aPersonIsAnOwner'), { field: 'role' });
   return raw as BusinessMemberRole;
 }
 

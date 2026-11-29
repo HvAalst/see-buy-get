@@ -27,7 +27,7 @@ import { SiteService, SITE_BASIS, type Site } from './site.service';
 import { TransitAuthorityService, TRANSIT_BASIS } from './transit-authority.service';
 import { FieldObservationService, OBSERVATION_BASIS } from './field-observation.service';
 import { MailService } from '../../foundation/mail/mail.service';
-import { SmsService, notSentWords } from '../../foundation/sms/sms.service';
+import { SmsService, notSentSaid } from '../../foundation/sms/sms.service';
 import { CodeRouteService } from '../../foundation/sms/code-route.service';
 import { CodeWay, CodeWays, TruecallerStart, TruecallerStatus } from '../../foundation/sms/code-routes.types';
 import { TruecallerService } from './truecaller.service';
@@ -201,7 +201,7 @@ import { CompanyPapersWatch } from '../../foundation/entity/company-papers-watch
 import { CompanyDeclarationService, COMPANY_PAPER_KINDS, PAPER_BOUND_SECTIONS, recordKeeper } from '../../foundation/entity/company-declarations.service';
 import { CompanyPaperReportService } from '../../foundation/entity/company-paper-reports.service';
 import { OperatorAccountService, staffIdOf } from '../../foundation/entity/operator-account.service';
-import { CARGO_LANES, DANGEROUS_GOODS_NATURES, dangerousGoodsGap } from './cargo.types';
+import { CARGO_LANES, DANGEROUS_GOODS_NATURES, dangerousGoodsGapSaid } from './cargo.types';
 import { ReturnService } from './return.service';
 import { PayoutService } from '../../foundation/payouts/payout.service';
 import { FundingService } from '../../foundation/funding/funding.service';
@@ -588,7 +588,7 @@ export class SbgController {
       this.otp.notSent(dto.phone);
       // The one failure that is the person's: the provider cannot text that number. Everything else is ours.
       if (err instanceof SmsSendError && err.kind === 'rejected') throw refused('PHONE_INVALID', said('refuse.controller.weCannotSendATextTo'), { field: 'phone' });
-      throw new GlosError('SMS_NOT_SENT', notSentWords(err, CODE_NOT_SENT), ...(err instanceof SmsSendError && err.kind === 'paused' ? [{ reason: 'paused' }] : []));
+      throw refused('SMS_NOT_SENT', notSentSaid(err, said('refuse.check.codeNotSent')), err instanceof SmsSendError && err.kind === 'paused' ? { reason: 'paused' } : undefined);
     }
     return isSandbox() ? { ...issued, via } : { sent: issued.sent, via };
   }
@@ -4189,8 +4189,8 @@ export class SbgController {
       throw refused('INVALID_INPUT', said('refuse.controller.loadFitsParcelNetwork', { kind: cargoClass }));
     }
     // Dangerous goods come with their UN number from the counter too (the gaps check, 2026-10-29).
-    const dangerous = dangerousGoodsGap(dto.natureCode, dto.dangerousGoods);
-    if (dangerous) throw new GlosError('FIELD_REQUIRED', dangerous, { field: 'dangerousGoods' });
+    const dangerous = dangerousGoodsGapSaid(dto.natureCode, dto.dangerousGoods);
+    if (dangerous) throw refused('FIELD_REQUIRED', dangerous, { field: 'dangerousGoods' });
     // 2026-11-22 — to a shop in another EU country: the sender's word on what it holds, said at the counter (BG-2).
     const passage = unionPassageBetween(this.agents.countryOf(origin), this.agents.countryOf(dest));
     requireNoGoodsWithOwnRules(passage, dto.noGoodsWithOwnRules, 'noGoodsWithOwnRules', dto.natureCode);
@@ -5643,8 +5643,8 @@ export class SbgController {
       for (const end of [origin, dest]) this.presence.require(this.agents.countryOf(end), 'takeIn'); // freight moves wherever goods may be taken in; a store no sister settles is not billed at claim
       // 2026-11-03 — dangerous goods with their UN number, name and class, from this door too (the gaps check left it open
       // on purpose until now): the load's consignment note prints them and the driver's papers need them.
-      const dangerous = dangerousGoodsGap(dto.natureCode, dto.dangerousGoods);
-      if (dangerous) throw new GlosError('FIELD_REQUIRED', dangerous, { field: 'dangerousGoods' });
+      const dangerous = dangerousGoodsGapSaid(dto.natureCode, dto.dangerousGoods);
+      if (dangerous) throw refused('FIELD_REQUIRED', dangerous, { field: 'dangerousGoods' });
       // 2026-11-22 — to another EU country as a load of its own, the same word as a parcel (BG-2).
       requireNoGoodsWithOwnRules(unionPassageBetween(this.agents.countryOf(origin), this.agents.countryOf(dest)), dto.noGoodsWithOwnRules, 'noGoodsWithOwnRules', dto.natureCode);
       const freight = this.dispatch.registerFreight({
@@ -8028,8 +8028,8 @@ export class SbgController {
     // The odometer, read as the shift starts: a reading that cannot be kept is refused BEFORE the shift starts.
     const vehicleId = dto.vehicleId?.trim() || this.vehicles.byQr(dto.vehicleQr!)?.vehicleId;
     // The daily check a fleet asks for comes first: no check today, no shift — with its own code, so the app opens it.
-    const unchecked = vehicleId && this.care?.checkBlocker(vehicleId);
-    if (unchecked) throw new GlosError('VEHICLE_CHECK_NEEDED', unchecked);
+    const unchecked = vehicleId ? this.care?.checkBlockerSaid(vehicleId) : undefined;
+    if (unchecked) throw refused('VEHICLE_CHECK_NEEDED', unchecked);
     // A reading is the driver's word about the vehicle: staff standing in give none (the user, 2026-10-16).
     if (dto.odometerKm !== undefined && actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.staffStandingInGiveNoOdometer'), { field: 'odometerKm' });
     if (dto.odometerKm !== undefined && vehicleId && this.care) this.care.checkReading(vehicleId, dto.odometerKm);

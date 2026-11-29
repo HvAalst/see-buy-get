@@ -1,7 +1,8 @@
 import { ValidationError, ValidationPipe, type ValidationPipeOptions } from '@nestjs/common';
 import { GlosError } from './glos-error';
-import { said, type Said } from '../../modules/pudo/notice-words/say';
+import { said, type Said, type SayValue } from '../../modules/pudo/notice-words/say';
 import type { NoticeKey } from '../../modules/pudo/notice-words/catalog';
+import { EN_FORM } from '../../modules/pudo/notice-words/en/form';
 
 /**
  * 2026-11-27 — A FORM THE SERVER REFUSES, SAID PLAINLY IN THE APP'S LANGUAGE (the owner: "continue"). A field the server could
@@ -43,10 +44,26 @@ function firstProblem(errors: ValidationError[], path = ''): { field: string; co
   return undefined;
 }
 
-/** That problem as a plain sentence, the field named as the form names it. */
+/**
+ * 2026-11-29 — THE FIELD AS A PERSON KNOWS IT (the owner: "go ahead"): a field somebody types, at the top of the form, is named in
+ * everyday words ("Receiver’s email address", not `receiverEmail`). Anything else — an id the app fills in, a field inside a
+ * list (`items.0.name`) — is named as the form names it, which says exactly where it is.
+ */
+const FIELD_NAMES = new Map<string, NoticeKey>(
+  Object.keys(EN_FORM)
+    .filter((k) => k.startsWith('refuse.form.field.'))
+    .map((k) => [k.slice('refuse.form.field.'.length), k as NoticeKey]),
+);
+
+export function fieldSaid(path: string): SayValue {
+  const key = FIELD_NAMES.get(path);
+  return key ? said(key) : path;
+}
+
+/** That problem as a plain sentence, the field named as a person knows it. */
 export function formRefusalSaid(errors: ValidationError[]): Said | undefined {
   const p = firstProblem(errors);
-  return p ? said(PLAIN[p.constraint] ?? 'refuse.form.other', { field: p.field }) : undefined;
+  return p ? said(PLAIN[p.constraint] ?? 'refuse.form.other', { field: fieldSaid(p.field) }) : undefined;
 }
 
 export class GlosValidationPipe extends ValidationPipe {

@@ -1,5 +1,6 @@
 import { unionBetween } from '../../foundation/countries/customs-union';
 import { GlosError } from '../../foundation/http/glos-error';
+import { day as dayShown, said, sayEnglish, type Said } from './notice-words/say';
 
 /**
  * 2026-11-23 — THE CODES ROMANIA AND BULGARIA FOLLOW GOODS BY (the owner, from a driver's point of view: "include dedicated fields
@@ -162,10 +163,16 @@ function oneCode(country: FiscalCountry, v: FiscalCodeInput, load: FiscalLoad, s
 
 /** Whose turn it is with a code that has run out: why the goods are not taken over, in words; nothing where every code holds. */
 export function fiscalPickupRefusal(codes: readonly FiscalCode[] | undefined, now: number): string | undefined {
+  const s = fiscalPickupRefusalSaid(codes, now);
+  return s ? sayEnglish(s) : undefined;
+}
+
+/** 2026-11-29 — the same, as a phrase: the app is told it in its language, the day written its way. */
+export function fiscalPickupRefusalSaid(codes: readonly FiscalCode[] | undefined, now: number): Said | undefined {
   for (const c of codes ?? []) {
     if (!c.validThrough) continue;
     const rule = FISCAL_RULES[c.country];
-    if (dayIn(rule.timeZone, now) > c.validThrough) return `The ${rule.kind} code ${c.code} for ${rule.country} (${rule.system}) ran out on ${c.validThrough}: the sender gives a new one before the goods are taken over`;
+    if (dayIn(rule.timeZone, now) > c.validThrough) return said('refuse.load.fiscalCodeRanOut', { kind: rule.kind, code: c.code, country: rule.country, system: rule.system, validThrough: dayShown(c.validThrough, c.validThrough) });
   }
   return undefined;
 }

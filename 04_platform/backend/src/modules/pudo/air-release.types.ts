@@ -192,9 +192,15 @@ export class FreightReleaseGate {
 
 /** Undefined = a driver may take it; else the take's words. */
 export function releaseRefusal(f: { waitsForRelease?: FreightReleaseGate } | undefined): string | undefined {
+  const s = releaseRefusalSaid(f);
+  return s ? sayEnglish(s) : undefined;
+}
+
+/** 2026-11-29 — the same, as a phrase (what is missing is passed on as it was written). */
+export function releaseRefusalSaid(f: { waitsForRelease?: FreightReleaseGate } | undefined): Said | undefined {
   const g = f?.waitsForRelease;
   if (!g || !g.missing.length || g.collectAnyway) return undefined;
-  return `Not released yet at ${g.place}: still waiting for ${g.missing.join(', ')}. This load opens as soon as it is released on ${g.importCode}.`;
+  return said('refuse.load.notReleasedYet', { place: g.place, missing: g.missing.join(', '), importCode: g.importCode });
 }
 
 /** The handler's free storage, from its notice of arrival until our truck takes the cargo out. Derived on read. */

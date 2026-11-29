@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { said, sayEnglish, type Said } from './notice-words/say';
 
 /**
  * WHERE ROAD MEETS RAIL (the user, 2026-10-28: "I want to reduce mistakes and delays (south africa is struggling) for road
@@ -132,9 +133,15 @@ export class RailCollectAnywayDto {
  * no gate, the railway said the box is there, or the importer said to collect anyway.
  */
 export function railRefusal(f: { waitsForRail?: FreightRailGate } | undefined): string | undefined {
+  const s = railRefusalSaid(f);
+  return s ? sayEnglish(s) : undefined;
+}
+
+/** 2026-11-29 — the same, as a phrase: the app is told it in its language. */
+export function railRefusalSaid(f: { waitsForRail?: FreightRailGate } | undefined): Said | undefined {
   const g = f?.waitsForRail;
   if (!g || g.arrivedAt || g.collectAnyway) return undefined;
-  return `The box is still on its way by rail to ${g.terminal}: the railway has not said it is there. This load opens as soon as its arrival is recorded on ${g.importCode}.`;
+  return said('refuse.load.railBoxOnItsWay', { terminal: g.terminal, importCode: g.importCode });
 }
 
 /**

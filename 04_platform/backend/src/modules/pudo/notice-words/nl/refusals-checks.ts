@@ -1,0 +1,28 @@
+import type { EN_REFUSALS_CHECKS } from '../en/refusals-checks';
+
+export const NL_REFUSALS_CHECKS: Record<keyof typeof EN_REFUSALS_CHECKS, string> = {
+  'refuse.check.thisRider': 'Deze rijder',
+  'refuse.check.capUnseenShop': '{who} heeft {holds, plural, one {# pakket} other {# pakketten}} in bewaring; een rijder van wie het identiteitsbewijs nog niet is bekeken, vervoert hier hoogstens {cap}. Stuur een foto van je identiteitskaart vanaf het startscherm van de Driver-app: zodra SeeBuyGet hem heeft bekeken, groeit de grens met elk doorgegeven pakket.',
+  'refuse.check.capUnseenRider': '{who} vervoert {holds, plural, one {# pakket} other {# pakketten}}; een rijder van wie het identiteitsbewijs nog niet is bekeken, vervoert hier hoogstens {cap}. Stuur een foto van je identiteitskaart vanaf het startscherm van de Driver-app: zodra SeeBuyGet hem heeft bekeken, groeit de grens met elk doorgegeven pakket.',
+  'refuse.check.capShop': '{who} heeft {holds, plural, one {# pakket} other {# pakketten}} in bewaring; een nieuwe winkel heeft hier voorlopig hoogstens {cap}. De grens groeit met één bij elk doorgegeven pakket (tot nu toe {completed}) en vervalt na {liftedAfter}.',
+  'refuse.check.capRider': '{who} vervoert {holds, plural, one {# pakket} other {# pakketten}}; een nieuwe zelfstandige rijder vervoert hier voorlopig hoogstens {cap}. De grens groeit met één bij elk doorgegeven pakket (tot nu toe {completed}) en vervalt na {liftedAfter}.',
+  'refuse.check.codesPaused': 'Er zijn de laatste tijd zoveel codes gevraagd dat het sms’en ervan is gepauzeerd. Probeer het later opnieuw.',
+  'refuse.check.codeToNumber': 'De code naar het nummer van de {party} kon niet worden gesms’d. Probeer het over een minuut opnieuw.',
+  'refuse.check.codeNotTexted': 'De code kon niet worden gesms’d. Probeer het over een minuut opnieuw.',
+  'refuse.check.codeNotSentThatWay': 'De code kon niet op die manier worden verstuurd. Probeer het over een minuut opnieuw.',
+  'refuse.check.codeNotTextedToNumber': 'De code kon niet naar dat nummer worden gesms’d. Probeer het over een minuut opnieuw.',
+  'refuse.check.codeNotSent': 'We konden de code nu niet versturen. Probeer het over een poosje opnieuw.',
+  'refuse.check.towNotCarOrVan': 'Een aanhanger wordt getrokken door een auto of een bestelbus, niet door een {vehicleClass}',
+  'refuse.check.towSayLimits': 'Zeg eerst wat {plate} mag trekken, geremd en ongeremd, volgens het kentekenbewijs',
+  'refuse.check.towUnbrakedTooHeavy': 'Een aanhanger zonder remmen weegt beladen hoogstens {max} kg: deze is {kg} kg',
+  'refuse.check.towOverLimitBraked': '{plate} mag {may} kg geremd trekken: deze aanhanger is {kg} kg',
+  'refuse.check.towOverLimitUnbraked': '{plate} mag {may} kg ongeremd trekken: deze aanhanger is {kg} kg',
+  'refuse.check.towSayGross': 'Zeg het eigen maximale gewicht van {plate}, volgens het kentekenbewijs: of je rijbewijs voor deze aanhanger geldt, hangt van beide samen af',
+  'refuse.check.towNlBe': 'Bestelbus en aanhanger samen zijn {total} kg: in Nederland heb je daarvoor BE op je rijbewijs nodig',
+  'refuse.check.towNlBeOr96': 'Bestelbus en aanhanger samen zijn {total} kg: in Nederland heb je daarvoor BE, of B met code 96 op je rijbewijs nodig',
+  'refuse.check.towUgBe': 'Een aanhanger boven 750 kg heeft in Oeganda BE op je rijbewijs nodig',
+  'refuse.check.towElsewhere': 'In {country} trekt een auto of bestelbus met het gewone rijbewijs een aanhanger tot 750 kg; een zwaardere wacht tot de wet is bevestigd',
+  'refuse.check.bagPlacesWrong': 'Zeg hoeveel tassen er tegelijk op je vloer kunnen staan: een geheel getal van {min} tot {max}',
+  'refuse.check.sortPerDayWrong': 'Zeg hoeveel pakketten je per dag sorteert: een geheel getal van {min} tot {max}',
+  'refuse.check.dangerousGoodsGap': 'Deze goederen zijn als gevaarlijk opgegeven: geef hun UN-nummer, juiste vervoersnaam en klasse, zoals op hun veiligheidsinformatieblad — de vrachtbrief drukt ze af en de papieren van de chauffeur hebben ze nodig.',
+};

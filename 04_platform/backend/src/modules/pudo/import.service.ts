@@ -6,13 +6,12 @@ import { holdRailNote, railNoteView } from './rail-note';
 import { journeyModes, railRefusal, railTerminalClock, type ImportByRailView } from './rail-leg.types';
 import { NotificationService } from './notification.service';
 import { importLink } from './notification.types';
-import { at as momentAt, day as dayShown, noticeOf, said, type SaidNotice } from './notice-words/say';
+import { at as momentAt, day as dayShown, noticeOf, said, sayEnglish, type Said, type SaidNotice } from './notice-words/say';
 import { fblView, holdFbl, verifyFbl } from './fbl-note';
 import type { FblDto, FblVerifiedDto } from './fbl-note.types';
 import type { RailNoteDto } from './rail-note.types';
 import type { Quote } from './quote.types';
 import { randomBytes } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { listedPublicly } from '../../foundation/entity/entity.types';
@@ -58,6 +57,7 @@ import { GlosEvent } from '../../foundation/events/glos-events';
 import { AgentRecord, agentRecordOf, isClearingAgent } from './agent-record';
 import { containerType, heightUnstated, outOfGauge } from './container-type';
 import { CARGO_NATURES, DANGEROUS_GOODS_NATURES, type CargoNature } from './cargo.types';
+import { refused } from './notice-words/refuse';
 
 /**
  * CL2a — THE IMPORTER'S PAPERS, AND THE AGENT WHO CLEARS THEM.
@@ -179,9 +179,9 @@ export class ImportService {
   ): ImportConsignment {
     const importer = this.entities.get(input.importerEntityId);
     const goodsDescription = input.goodsDescription?.trim();
-    if (!goodsDescription) throw new GlosError('FIELD_REQUIRED', 'Say what is in it — an agent cannot tell you which papers you need without knowing what the goods are');
+    if (!goodsDescription) throw refused('FIELD_REQUIRED', said('refuse.import.sayWhatIsInIt'));
     const destPort = input.destPort?.trim();
-    if (!destPort) throw new GlosError('FIELD_REQUIRED', 'Say where it is cleared — the papers a border asks for are that border’s, not the country’s');
+    if (!destPort) throw refused('FIELD_REQUIRED', said('refuse.import.sayWhereItIsCleared'));
     const originCountry = country(input.originCountry, 'where it is coming from');
     const destCountry = country(input.destCountry, 'where it is going');
     const etaAt = date(input.etaAt, 'An expected arrival');
@@ -243,11 +243,11 @@ export class ImportService {
     this.requireImporter(consignment, actorEntityId);
     const agent = this.entities.get(agentEntityId);
     if (agent.entityId === consignment.importerEntityId) {
-      throw new GlosError('VALIDATION_FAILED', 'You already hold your own papers — appointing yourself grants nothing');
+      throw refused('VALIDATION_FAILED', said('refuse.import.youAlreadyHoldYourOwn'));
     }
     if (consignment.agentEntityId) {
       const current = this.entities.find(consignment.agentEntityId)?.name ?? consignment.agentEntityId;
-      throw new GlosError('INVALID_STATE', `${current} is already appointed on ${consignment.code}. Revoke that appointment first — an agent losing access is a moment you should see happen`);
+      throw refused('INVALID_STATE', said('refuse.import.isAlreadyAppointedOnRevoke', { current, code: consignment.code }));
     }
     const at = new Date(now).toISOString();
     for (const scope of ['company', 'consignment'] as const) {
@@ -293,7 +293,7 @@ export class ImportService {
   revoke(importId: string, actorEntityId: string, by: string, reason?: string, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
     this.requireImporter(consignment, actorEntityId);
-    if (!consignment.agentEntityId) throw new GlosError('INVALID_STATE', `No agent is appointed on ${consignment.code}`);
+    if (!consignment.agentEntityId) throw refused('INVALID_STATE', said('refuse.import.noAgentIsAppointedOn', { code: consignment.code }));
     const at = new Date(now).toISOString();
     /**
      * A STANDING GRANT IS NOT THIS CONTAINER'S TO WITHDRAW while the same agent is still clearing another.
@@ -347,7 +347,7 @@ export class ImportService {
     const consignment = this.requireImport(importId);
     this.requireAgent(consignment, agentEntityId);
     if (!Array.isArray(items) || items.length === 0) {
-      throw new GlosError('FIELD_REQUIRED', 'Publish at least one paper — an empty list tells the importer nothing');
+      throw refused('FIELD_REQUIRED', said('refuse.import.publishAtLeastOnePaper'));
     }
     const at = new Date(now).toISOString();
     const previous = new Map(consignment.required.map((r) => [r.key, r]));
@@ -355,13 +355,13 @@ export class ImportService {
     const seen = new Set<string>();
     for (const item of items) {
       const label = item.label?.trim();
-      if (!label) throw new GlosError('FIELD_REQUIRED', 'Every paper on the list needs a name the importer will recognise');
+      if (!label) throw refused('FIELD_REQUIRED', said('refuse.import.everyPaperOnTheList'));
       const key = slug(item.key ?? label);
-      if (!key) throw new GlosError('VALIDATION_FAILED', `That paper’s name gives nothing to file it under: ${label}`);
-      if (seen.has(key)) throw new GlosError('VALIDATION_FAILED', `${label} is on the list twice`);
+      if (!key) throw refused('VALIDATION_FAILED', said('refuse.import.thatPaperSNameGives', { label }));
+      if (seen.has(key)) throw refused('VALIDATION_FAILED', said('refuse.import.isOnTheListTwice', { label }));
       seen.add(key);
       if (item.copies != null && (!Number.isInteger(item.copies) || item.copies < 1 || item.copies > 50)) {
-        throw new GlosError('VALIDATION_FAILED', `How many copies of ${label}? A whole number between 1 and 50`);
+        throw refused('VALIDATION_FAILED', said('refuse.import.howManyCopiesOfA', { label }));
       }
       const kept = previous.get(key);
       next.push({
@@ -401,12 +401,12 @@ export class ImportService {
     this.requireImporter(consignment, actorEntityId);
     const line = this.requireLine(consignment, key);
     const document = this.documents.list(consignment.importerEntityId).find((d) => d.documentId === documentId);
-    if (!document) throw new GlosError('NOT_FOUND', 'No such paper among this company’s documents');
+    if (!document) throw refused('NOT_FOUND', said('refuse.import.noSuchPaperAmongThis'));
     if (document.status === 'superseded') {
-      throw new GlosError('INVALID_STATE', `That version of ${document.title} has been replaced — attach the current one`);
+      throw refused('INVALID_STATE', said('refuse.import.thatVersionOfHasBeen', { title: document.title }));
     }
     if (document.status === 'rejected') {
-      throw new GlosError('INVALID_STATE', `${document.title} was rejected on your own record${document.rejectionReason ? `: ${document.rejectionReason}` : ''}`);
+      throw refused('INVALID_STATE', document.rejectionReason ? said('refuse.import.paperRejectedOnYourRecordWhy', { title: document.title, why: document.rejectionReason }) : said('refuse.import.paperRejectedOnYourRecord', { title: document.title }));
     }
     Object.assign(line, { documentId: document.documentId, suppliedAt: new Date(now).toISOString(), suppliedBy: by });
     delete line.acceptedAt;
@@ -430,12 +430,12 @@ export class ImportService {
     this.requireAgent(consignment, agentEntityId);
     const line = this.requireLine(consignment, key);
     const document = this.documentOf(consignment, line);
-    if (!document) throw new GlosError('INVALID_STATE', `Nothing has been supplied for ${line.label} yet`);
+    if (!document) throw refused('INVALID_STATE', said('refuse.import.nothingHasBeenSuppliedFor', { label: line.label }));
     if (document.status === 'superseded') {
-      throw new GlosError('INVALID_STATE', `${document.title} has been replaced since it was attached — ask the importer to attach the current version`);
+      throw refused('INVALID_STATE', said('refuse.import.hasBeenReplacedSinceIt', { title: document.title }));
     }
     if (expired(document, now)) {
-      throw new GlosError('INVALID_STATE', `${document.title} expired on ${document.expiresAt} — it cannot be relied on at the border`);
+      throw refused('INVALID_STATE', said('refuse.import.expiredOnItCannotBe', { title: document.title, expiresAt: document.expiresAt }));
     }
     Object.assign(line, { acceptedAt: new Date(now).toISOString(), acceptedBy: by });
     delete line.rejectedAt;
@@ -450,8 +450,8 @@ export class ImportService {
     const consignment = this.requireImport(importId);
     this.requireAgent(consignment, agentEntityId);
     const line = this.requireLine(consignment, key);
-    if (!line.documentId) throw new GlosError('INVALID_STATE', `Nothing has been supplied for ${line.label} yet`);
-    if (!reason?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say why — an importer cannot fix a paper that came back with no reason');
+    if (!line.documentId) throw refused('INVALID_STATE', said('refuse.import.nothingHasBeenSuppliedFor', { label: line.label }));
+    if (!reason?.trim()) throw refused('FIELD_REQUIRED', said('refuse.import.sayWhyAnImporterCannot'));
     Object.assign(line, { rejectedAt: new Date(now).toISOString(), rejectedBy: by, rejectionReason: reason.trim() });
     delete line.acceptedAt;
     delete line.acceptedBy;
@@ -476,7 +476,7 @@ export class ImportService {
     if (side === 'onlooker' && !opts.all) {
       // Someone else's container is as absent as one that never existed — never FORBIDDEN, which would
       // confirm to a stranger that a container with this id is on the system.
-      throw new GlosError('NOT_FOUND', 'No such consignment');
+      throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
     }
     const visible = this.visibleDocuments(consignment, readerEntityId, opts);
     const byId = new Map(visible.map((d) => [d.documentId, d]));
@@ -545,7 +545,7 @@ export class ImportService {
    */
   holdFbl(importId: string, actorEntityId: string, dto: FblDto, by: string, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
-    if (this.sideOf(consignment, actorEntityId) === 'onlooker') throw new GlosError('NOT_FOUND', 'No such consignment');
+    if (this.sideOf(consignment, actorEntityId) === 'onlooker') throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
     const held = holdFbl(dto, { ...(dto.documentId ? { document: this.ownPaper(actorEntityId, dto.documentId) } : {}), by, byEntityId: actorEntityId, now });
     if (consignment.fbl) consignment.formerFbl = [...(consignment.formerFbl ?? []), consignment.fbl];
     consignment.fbl = held;
@@ -556,8 +556,8 @@ export class ImportService {
   /** What the importer or its agent saw on FIATA's page for an electronic bill, with the page's result attached. */
   verifyFbl(importId: string, actorEntityId: string, dto: FblVerifiedDto, by: string, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
-    if (this.sideOf(consignment, actorEntityId) === 'onlooker') throw new GlosError('NOT_FOUND', 'No such consignment');
-    if (!consignment.fbl) throw new GlosError('INVALID_STATE', `No bill is held on ${consignment.code} yet`);
+    if (this.sideOf(consignment, actorEntityId) === 'onlooker') throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
+    if (!consignment.fbl) throw refused('INVALID_STATE', said('refuse.import.noBillIsHeldOn', { code: consignment.code }));
     consignment.fbl = verifyFbl(consignment.fbl, dto, this.ownPaper(actorEntityId, dto.proofDocumentId), by, actorEntityId, now);
     this.imports.set(consignment.importId, consignment);
     return this.detail(consignment.importId, actorEntityId);
@@ -565,8 +565,8 @@ export class ImportService {
 
   private ownPaper(entityId: string, documentId: string): { documentId: string; title: string } {
     const d = this.documents.list(entityId).find((x) => x.documentId === documentId);
-    if (!d) throw new GlosError('NOT_FOUND', 'No such paper among your company’s documents');
-    if (d.supersededBy) throw new GlosError('INVALID_STATE', `That version of ${d.title} has been replaced — attach the current one`);
+    if (!d) throw refused('NOT_FOUND', said('refuse.import.noSuchPaperAmongYour'));
+    if (d.supersededBy) throw refused('INVALID_STATE', said('refuse.import.thatVersionOfHasBeen', { title: d.title }));
     return { documentId: d.documentId, title: d.title };
   }
 
@@ -581,10 +581,10 @@ export class ImportService {
    */
   setByRail(importId: string, actorEntityId: string, input: { terminal: { label: string; location: GeoPoint }; expectedAt?: string; freeDays?: number }, by: string, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
-    if (this.sideOf(consignment, actorEntityId) === 'onlooker') throw new GlosError('NOT_FOUND', 'No such consignment');
-    if (consignment.byRail?.arrival) throw new GlosError('INVALID_STATE', `The railway already said the box is at ${consignment.byRail.terminal.label}: the rail leg is done`);
+    if (this.sideOf(consignment, actorEntityId) === 'onlooker') throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
+    if (consignment.byRail?.arrival) throw refused('INVALID_STATE', said('refuse.import.theRailwayAlreadySaidThe', { label: consignment.byRail.terminal.label }));
     const expectedAt = input.expectedAt?.trim() ? new Date(Date.parse(input.expectedAt)).toISOString() : undefined;
-    if (input.expectedAt?.trim() && Number.isNaN(Date.parse(input.expectedAt))) throw new GlosError('VALIDATION_FAILED', 'When the railway expects it must be a date and time', { field: 'expectedAt' });
+    if (input.expectedAt?.trim() && Number.isNaN(Date.parse(input.expectedAt))) throw refused('VALIDATION_FAILED', said('refuse.import.whenTheRailwayExpectsIt'), { field: 'expectedAt' });
     const before = consignment.byRail;
     consignment.byRail = {
       terminal: input.terminal,
@@ -605,11 +605,11 @@ export class ImportService {
    */
   recordRailDeparture(importId: string, actorEntityId: string, at: string, by: string, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
-    if (this.sideOf(consignment, actorEntityId) === 'onlooker') throw new GlosError('NOT_FOUND', 'No such consignment');
-    if (!consignment.byRail) throw new GlosError('INVALID_STATE', `${consignment.code} does not come inland by rail`);
-    if (!consignment.containerNo) throw new GlosError('INVALID_STATE', 'Say the box’s number first: the line’s clock runs on the box');
+    if (this.sideOf(consignment, actorEntityId) === 'onlooker') throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
+    if (!consignment.byRail) throw refused('INVALID_STATE', said('refuse.import.doesNotComeInlandBy', { code: consignment.code }));
+    if (!consignment.containerNo) throw refused('INVALID_STATE', said('refuse.import.sayTheBoxSNumber'));
     const when = Date.parse(at);
-    if (Number.isNaN(when) || when > now + 5 * 60_000) throw new GlosError('VALIDATION_FAILED', 'Say when the train left the port with it — a moment that has come', { field: 'at' });
+    if (Number.isNaN(when) || when > now + 5 * 60_000) throw refused('VALIDATION_FAILED', said('refuse.import.sayWhenTheTrainLeft'), { field: 'at' });
     this.boxes.see(consignment.containerNo, { importId: consignment.importId }, now);
     this.boxes.recordTrainOut(consignment.containerNo, new Date(when).toISOString(), by, { importId: consignment.importId }, now);
     consignment.byRail = { ...consignment.byRail, leftPort: { at: new Date(when).toISOString(), by, recordedAt: new Date(now).toISOString() } };
@@ -620,10 +620,10 @@ export class ImportService {
   /** The railway's arrival notice: the box is at the rail terminal. The road leg from it opens, and the free days start. */
   recordRailArrival(importId: string, actorEntityId: string, input: { at: string; reference?: string }, by: string, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
-    if (this.sideOf(consignment, actorEntityId) === 'onlooker') throw new GlosError('NOT_FOUND', 'No such consignment');
-    if (!consignment.byRail) throw new GlosError('INVALID_STATE', `${consignment.code} does not come inland by rail: say which rail terminal it comes to first`);
+    if (this.sideOf(consignment, actorEntityId) === 'onlooker') throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
+    if (!consignment.byRail) throw refused('INVALID_STATE', said('refuse.import.doesNotComeInlandBy2', { code: consignment.code }));
     const at = Date.parse(input.at);
-    if (Number.isNaN(at) || at > now + 5 * 60_000) throw new GlosError('VALIDATION_FAILED', 'Say when the railway said the box was there — a moment that has come', { field: 'at' });
+    if (Number.isNaN(at) || at > now + 5 * 60_000) throw refused('VALIDATION_FAILED', said('refuse.import.sayWhenTheRailwaySaid'), { field: 'at' });
     const reference = input.reference?.trim();
     consignment.byRail = { ...consignment.byRail, arrival: { at: new Date(at).toISOString(), by, recordedAt: new Date(now).toISOString(), ...(reference ? { reference: reference.slice(0, 60) } : {}) } };
     this.imports.set(consignment.importId, consignment);
@@ -637,12 +637,12 @@ export class ImportService {
    */
   collectAnyway(importId: string, actorEntityId: string, reason: string, by: string, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
-    if (this.sideOf(consignment, actorEntityId) === 'onlooker') throw new GlosError('NOT_FOUND', 'No such consignment');
+    if (this.sideOf(consignment, actorEntityId) === 'onlooker') throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
     this.requireImporter(consignment, actorEntityId);
-    if (!consignment.byRail) throw new GlosError('INVALID_STATE', `${consignment.code} does not come inland by rail`);
-    if (consignment.byRail.arrival) throw new GlosError('INVALID_STATE', 'The railway already said the box is there: nothing waits');
+    if (!consignment.byRail) throw refused('INVALID_STATE', said('refuse.import.doesNotComeInlandBy', { code: consignment.code }));
+    if (consignment.byRail.arrival) throw refused('INVALID_STATE', said('refuse.import.theRailwayAlreadySaidThe2'));
     const why = reason?.trim();
-    if (!why || why.length < 5) throw new GlosError('FIELD_REQUIRED', 'Say why the truck goes before the railway said the box is there', { field: 'reason' });
+    if (!why || why.length < 5) throw refused('FIELD_REQUIRED', said('refuse.import.sayWhyTheTruckGoes'), { field: 'reason' });
     consignment.byRail = { ...consignment.byRail, collectAnyway: { by, at: new Date(now).toISOString(), reason: why.slice(0, 300) } };
     this.imports.set(consignment.importId, consignment);
     this.gateRoadLeg(consignment);
@@ -723,35 +723,35 @@ export class ImportService {
     now = Date.now(),
   ): ImportDetail {
     const c = this.requireImport(importId);
-    if (this.sideOf(c, actorEntityId) === 'onlooker') throw new GlosError('NOT_FOUND', 'No such consignment');
-    if (c.mode && c.mode !== 'air') throw new GlosError('INVALID_STATE', `${c.code} came by ${c.mode}: an air waybill is for goods that came by air`);
-    if (c.roadFreightId && this.dispatch.requireFreightPublic(c.roadFreightId).claimedBy) throw new GlosError('INVALID_STATE', `A driver has taken the road leg of ${c.code} already: what it collects cannot change now`);
+    if (this.sideOf(c, actorEntityId) === 'onlooker') throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
+    if (c.mode && c.mode !== 'air') throw refused('INVALID_STATE', said('refuse.import.cameByAnAirWaybill', { code: c.code, mode: c.mode }));
+    if (c.roadFreightId && this.dispatch.requireFreightPublic(c.roadFreightId).claimedBy) throw refused('INVALID_STATE', said('refuse.import.aDriverHasTakenThe', { code: c.code }));
     // Medicines wait for the lawyer (legal.html L29); live animals are declared as live animals (2026-10-30).
-    if (c.natureCode === 'HUM') throw new GlosError('FORBIDDEN', 'Medicines and vaccines are not carried from an airport on SeeBuyGet yet: who must hold a licence to carry them is still with our lawyer.', { reason: 'medicines' });
-    if (c.natureCode === 'HAZ-BIO') throw new GlosError('FORBIDDEN', 'Biological goods — samples, medical waste — are not carried from an airport on SeeBuyGet yet. Live animals are declared as live animals, with their papers.', { reason: 'biological' });
+    if (c.natureCode === 'HUM') throw refused('FORBIDDEN', said('refuse.import.medicinesAndVaccinesAreNot'), { reason: 'medicines' });
+    if (c.natureCode === 'HAZ-BIO') throw refused('FORBIDDEN', said('refuse.import.biologicalGoodsSamplesMedicalWaste'), { reason: 'biological' });
     const problem = awbProblem(input.awb);
-    if (problem === 'format') throw new GlosError('VALIDATION_FAILED', 'An air waybill number is eleven digits: the airline’s three, and eight more — like 706-12345675', { field: 'awb' });
-    if (problem === 'check_digit') throw new GlosError('VALIDATION_FAILED', 'That air waybill number’s last digit does not check: the first seven of its last eight, divided by 7, leave the last. Look at the number again.', { field: 'awb' });
+    if (problem === 'format') throw refused('VALIDATION_FAILED', said('refuse.import.anAirWaybillNumberIs'), { field: 'awb' });
+    if (problem === 'check_digit') throw refused('VALIDATION_FAILED', said('refuse.import.thatAirWaybillNumberS'), { field: 'awb' });
     const digits = awbDigits(input.awb);
     const airline = airlineOfPrefix(digits.slice(0, 3))?.name ?? input.airline?.trim();
-    if (!airline) throw new GlosError('FIELD_REQUIRED', `We do not hold the airline for prefix ${digits.slice(0, 3)}: say which airline it is`, { field: 'airline' });
-    if (input.waybillKind === 'house' && !input.houseNumber?.trim()) throw new GlosError('FIELD_REQUIRED', 'A consolidation: give the forwarder’s house waybill number too', { field: 'houseNumber' });
+    if (!airline) throw refused('FIELD_REQUIRED', said('refuse.import.noAirlineForPrefix', { prefix: digits.slice(0, 3) }), { field: 'airline' });
+    if (input.waybillKind === 'house' && !input.houseNumber?.trim()) throw refused('FIELD_REQUIRED', said('refuse.import.aConsolidationGiveTheForwarder'), { field: 'houseNumber' });
     const handler = input.handler?.trim();
-    if (!handler) throw new GlosError('FIELD_REQUIRED', 'Say whose shed it waits in at the airport: the handler named on the notice of arrival', { field: 'handler' });
+    if (!handler) throw refused('FIELD_REQUIRED', said('refuse.import.sayWhoseShedItWaits'), { field: 'handler' });
     const flights = (input.flights ?? []).map((f) => ({ flight: f.flight.replace(/\s+/g, ' ').trim().toUpperCase(), date: f.date, from: f.from.trim().toUpperCase(), to: f.to.trim().toUpperCase(), ...(f.arrivesLocal ? { arrivesLocal: f.arrivesLocal } : {}) }));
-    if (!flights.length) throw new GlosError('FIELD_REQUIRED', 'Give the flight it came on', { field: 'flights' });
-    if (!(input.pieces > 0) || !(input.weightKg > 0)) throw new GlosError('FIELD_REQUIRED', 'Say how many pieces and what they weigh, as on the air waybill', { field: 'pieces' });
+    if (!flights.length) throw refused('FIELD_REQUIRED', said('refuse.import.giveTheFlightItCame'), { field: 'flights' });
+    if (!(input.pieces > 0) || !(input.weightKg > 0)) throw refused('FIELD_REQUIRED', said('refuse.import.sayHowManyPiecesAnd'), { field: 'pieces' });
     const temp = input.minC != null && input.maxC != null ? { minC: input.minC, maxC: input.maxC } : undefined;
-    if (temp && !(temp.minC < temp.maxC)) throw new GlosError('VALIDATION_FAILED', 'The lowest temperature must be below the highest', { field: 'minC' });
-    if (c.natureCode === 'FOP' && !temp) throw new GlosError('FIELD_REQUIRED', 'Perishable goods: give the temperature range they must be kept in, in °C', { field: 'minC' });
+    if (temp && !(temp.minC < temp.maxC)) throw refused('VALIDATION_FAILED', said('refuse.import.theLowestTemperatureMustBe'), { field: 'minC' });
+    if (c.natureCode === 'FOP' && !temp) throw refused('FIELD_REQUIRED', said('refuse.import.perishableGoodsGiveTheTemperature'), { field: 'minC' });
     // The agencies of the destination's list, by key: a key the list does not hold is refused, never kept as a guess.
     const listed = airAgenciesOf(c.destCountry);
     const keys = [...new Set(input.agencies ?? [])];
     const unknown = keys.filter((k) => !listed.some((a) => a.key === k));
-    if (unknown.length) throw new GlosError('VALIDATION_FAILED', `Not an agency we list for ${c.destCountry}: ${unknown.join(', ')}`, { field: 'agencies' });
+    if (unknown.length) throw refused('VALIDATION_FAILED', said('refuse.import.notAnAgencyWeList', { country: c.destCountry, list: unknown.join(', ') }), { field: 'agencies' });
     // 2026-11-01 — where it landed: said, or read off the airport; another country than the importer's is a run under bond.
     const landed = input.landedIn?.trim().toUpperCase() || airportCountry(flights[flights.length - 1].to) || c.destCountry;
-    if (!/^[A-Z]{2}$/.test(landed) || !isCatalogued(landed)) throw new GlosError('VALIDATION_FAILED', 'Say the country it landed in by its two-letter code, like KE', { field: 'landedIn' });
+    if (!/^[A-Z]{2}$/.test(landed) || !isCatalogued(landed)) throw refused('VALIDATION_FAILED', said('refuse.import.sayTheCountryItLanded'), { field: 'landedIn' });
     const before = c.air;
     /*
      * LIVE ANIMALS (2026-10-30): they do not leave the airport without the veterinary authority's word, so its release is
@@ -760,11 +760,11 @@ export class ImportService {
      */
     let animals: ImportAir['animals'];
     if (input.animals) {
-      if (input.quarantine && this.sideOf(c, actorEntityId) !== 'importer') throw new GlosError('FORBIDDEN', 'The place the veterinary officer named is the importer’s to give', { field: 'animals.quarantineSiteId' });
+      if (input.quarantine && this.sideOf(c, actorEntityId) !== 'importer') throw refused('FORBIDDEN', said('refuse.import.thePlaceTheVeterinaryOfficer'), { field: 'animals.quarantineSiteId' });
       const kept = before?.animals?.destination;
       const destination = input.quarantine ?? (kept ? { label: kept.label, location: kept.location } : undefined);
       if (c.roadFreightId && kept && input.quarantine && (kept.label !== input.quarantine.label || kept.location.lat !== input.quarantine.location.lat || kept.location.lng !== input.quarantine.location.lng)) {
-        throw new GlosError('INVALID_STATE', `The road leg is posted to ${kept.label}, the place the veterinary officer named: it does not change`, { field: 'animals.quarantineSiteId' });
+        throw refused('INVALID_STATE', said('refuse.import.theRoadLegIsPosted', { label: kept.label }), { field: 'animals.quarantineSiteId' });
       }
       animals = liveAnimalsOf(input.animals, 'import', by, now, destination);
       if (!input.quarantine && kept) animals = { ...animals, destination: kept };
@@ -813,18 +813,18 @@ export class ImportService {
    */
   recordAirStep(importId: string, actorEntityId: string, input: { step: string; reference?: string; at?: string }, by: string, now = Date.now()): ImportDetail {
     const c = this.requireImport(importId);
-    if (this.sideOf(c, actorEntityId) === 'onlooker') throw new GlosError('NOT_FOUND', 'No such consignment');
-    if (!c.air) throw new GlosError('INVALID_STATE', `${c.code} has no air waybill recorded: say what it came under first`);
+    if (this.sideOf(c, actorEntityId) === 'onlooker') throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
+    if (!c.air) throw refused('INVALID_STATE', said('refuse.import.hasNoAirWaybillRecorded', { code: c.code }));
     const at = input.at ? Date.parse(input.at) : now;
-    if (Number.isNaN(at) || at > now + 5 * 60_000) throw new GlosError('VALIDATION_FAILED', 'Say when it happened — a moment that has come', { field: 'at' });
+    if (Number.isNaN(at) || at > now + 5 * 60_000) throw refused('VALIDATION_FAILED', said('refuse.import.sayWhenItHappenedA'), { field: 'at' });
     const reference = input.reference?.trim().slice(0, 60);
     const agency = c.air.agencies.find((a) => a.key === input.step);
     if (!['notified', 'customs', 'delivery_order', 'handler_charges'].includes(input.step) && !agency) {
-      throw new GlosError('VALIDATION_FAILED', 'Which step: the notice of arrival, customs, one of the agencies on this import, the delivery order, or the handler’s charges paid', { field: 'step' });
+      throw refused('VALIDATION_FAILED', said('refuse.import.whichStepTheNoticeOf'), { field: 'step' });
     }
     // A release is a paper with a number: customs' release order and the handler's delivery order are given by theirs.
     if ((input.step === 'customs' || input.step === 'delivery_order') && !(reference && reference.length >= 3)) {
-      throw new GlosError('FIELD_REQUIRED', input.step === 'customs' ? 'Give the customs release’s reference — the release order or entry number' : 'Give the delivery order’s number, or the gate pass’s', { field: 'reference' });
+      throw refused('FIELD_REQUIRED', said(input.step === 'customs' ? 'refuse.import.giveTheCustomsReleaseReference' : 'refuse.import.giveTheDeliveryOrderNumber'), { field: 'reference' });
     }
     const step: AirReleaseStep = { ...(reference ? { reference } : {}), at: new Date(at).toISOString(), by, recordedAt: new Date(now).toISOString() };
     if (input.step === 'notified') c.air = { ...c.air, notified: step };
@@ -844,13 +844,13 @@ export class ImportService {
    */
   collectAirAnyway(importId: string, actorEntityId: string, input: { reason: string; waitingIsMine: boolean }, by: string, now = Date.now()): ImportDetail {
     const c = this.requireImport(importId);
-    if (this.sideOf(c, actorEntityId) === 'onlooker') throw new GlosError('NOT_FOUND', 'No such consignment');
+    if (this.sideOf(c, actorEntityId) === 'onlooker') throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
     this.requireImporter(c, actorEntityId);
-    if (!c.air) throw new GlosError('INVALID_STATE', `${c.code} did not come by air`);
-    if (!airReleaseGaps(c.air).length) throw new GlosError('INVALID_STATE', 'It is released already: nothing waits');
+    if (!c.air) throw refused('INVALID_STATE', said('refuse.import.didNotComeByAir', { code: c.code }));
+    if (!airReleaseGaps(c.air).length) throw refused('INVALID_STATE', said('refuse.import.itIsReleasedAlreadyNothing'));
     const why = input.reason?.trim();
-    if (!why || why.length < 5) throw new GlosError('FIELD_REQUIRED', 'Say why the truck goes before it is released', { field: 'reason' });
-    if (input.waitingIsMine !== true) throw new GlosError('FIELD_REQUIRED', 'A truck sent before the release may wait at the shed: say that its waiting is yours', { field: 'waitingIsMine' });
+    if (!why || why.length < 5) throw refused('FIELD_REQUIRED', said('refuse.import.sayWhyTheTruckGoes2'), { field: 'reason' });
+    if (input.waitingIsMine !== true) throw refused('FIELD_REQUIRED', said('refuse.import.aTruckSentBeforeThe'), { field: 'waitingIsMine' });
     c.air = { ...c.air, collectAnyway: { by, at: new Date(now).toISOString(), reason: why.slice(0, 300) } };
     this.imports.set(c.importId, c);
     this.gateAirLeg(c);
@@ -880,11 +880,11 @@ export class ImportService {
    */
   setAirSlot(importId: string, actorEntityId: string, input: { from?: string; to?: string; reference?: string; clear?: boolean }, by: string, now = Date.now()): ImportDetail {
     const c = this.imports.get(importId);
-    if (!c) throw new GlosError('NOT_FOUND', 'No such consignment');
-    if (this.sideOf(c, actorEntityId) === 'onlooker') throw new GlosError('NOT_FOUND', 'No such consignment');
-    if (!c.air) throw new GlosError('INVALID_STATE', `${c.code} has no air waybill recorded: say what it came under first`);
+    if (!c) throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
+    if (this.sideOf(c, actorEntityId) === 'onlooker') throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
+    if (!c.air) throw refused('INVALID_STATE', said('refuse.import.hasNoAirWaybillRecorded', { code: c.code }));
     const leg = c.roadFreightId ? this.dispatch.requireFreightPublic(c.roadFreightId) : undefined;
-    if (leg?.pickedUpAt) throw new GlosError('INVALID_STATE', `${c.code} has left the shed already: a slot there no longer matters`);
+    if (leg?.pickedUpAt) throw refused('INVALID_STATE', said('refuse.import.hasLeftTheShedAlready', { code: c.code }));
     const slot = input.clear ? undefined : slotOf(input, now);
     c.air = { ...c.air, ...(slot ? { slot } : { slot: undefined }) };
     if (!slot) delete c.air.slot;
@@ -964,12 +964,12 @@ export class ImportService {
   /** The road leg by air: from the handler's shed, the cargo as on the waybill, chilled in its own range; gated until released. */
   private mintAirRoadLeg(c: ImportConsignment, actorEntityId: string, input: { pickupLocation: GeoPoint; pickupLabel?: string; destLabel: string; destLocation?: GeoPoint; weightKg: number }, by: string, now: number): ImportDetail {
     const a = c.air!;
-    if (c.roadFreightId) throw new GlosError('CONFLICT', `${c.code} already has its road leg (${c.roadFreightCode}) — a second would send two trucks for one consignment`);
-    if (c.natureCode === 'HUM' || c.natureCode === 'HAZ-BIO') throw new GlosError('FORBIDDEN', 'Medicines, vaccines and biological goods are not carried from an airport on SeeBuyGet yet: who must hold a licence to carry them is still with our lawyer. Live animals are declared as live animals, with their papers.');
+    if (c.roadFreightId) throw refused('CONFLICT', said('refuse.import.alreadyHasItsRoadLeg', { code: c.code, roadFreightCode: c.roadFreightCode }));
+    if (c.natureCode === 'HUM' || c.natureCode === 'HAZ-BIO') throw refused('FORBIDDEN', said('refuse.import.medicinesVaccinesAndBiologicalGoods'));
     const vetPlace = a.animals?.destination;
-    if (a.animals && !vetPlace) throw new GlosError('FIELD_REQUIRED', 'Name the place the veterinary officer named first: live animals go there and nowhere else');
-    if (vetPlace && input.destLabel?.trim() && input.destLabel.trim() !== vetPlace.label) throw new GlosError('FORBIDDEN', `Live animals go only to the place the veterinary officer named: ${vetPlace.label}`, { field: 'destSiteId' });
-    if (!vetPlace && !input.destLabel?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say where it is going');
+    if (a.animals && !vetPlace) throw refused('FIELD_REQUIRED', said('refuse.import.nameThePlaceTheVeterinary'));
+    if (vetPlace && input.destLabel?.trim() && input.destLabel.trim() !== vetPlace.label) throw refused('FORBIDDEN', said('refuse.import.liveAnimalsGoOnlyTo', { label: vetPlace.label }), { field: 'destSiteId' });
+    if (!vetPlace && !input.destLabel?.trim()) throw refused('FIELD_REQUIRED', said('refuse.import.sayWhereItIsGoing'));
     const destLabel = vetPlace ? vetPlace.label : input.destLabel.trim();
     const destLocation = vetPlace ? vetPlace.location : input.destLocation;
     const importer = this.entities.get(c.importerEntityId);
@@ -1102,12 +1102,12 @@ export class ImportService {
    */
   holdRail(importId: string, actorEntityId: string, dto: RailNoteDto, by: string, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
-    if (this.sideOf(consignment, actorEntityId) === 'onlooker') throw new GlosError('NOT_FOUND', 'No such consignment');
+    if (this.sideOf(consignment, actorEntityId) === 'onlooker') throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
     let document: { documentId: string; title: string } | undefined;
     if (dto.documentId) {
       const d = this.documents.list(actorEntityId).find((x) => x.documentId === dto.documentId);
-      if (!d) throw new GlosError('NOT_FOUND', 'No such paper among your company’s documents');
-      if (d.supersededBy) throw new GlosError('INVALID_STATE', `That version of ${d.title} has been replaced — attach the current one`);
+      if (!d) throw refused('NOT_FOUND', said('refuse.import.noSuchPaperAmongYour'));
+      if (d.supersededBy) throw refused('INVALID_STATE', said('refuse.import.thatVersionOfHasBeen', { title: d.title }));
       document = { documentId: d.documentId, title: d.title };
     }
     const held = holdRailNote(dto, { ...(document ? { document } : {}), by, byEntityId: actorEntityId, now });
@@ -1218,20 +1218,20 @@ export class ImportService {
     const containerNo = this.requireBox(consignment);
 
     const depotLabel = input.depotLabel?.trim();
-    if (!depotLabel) throw new GlosError('FIELD_REQUIRED', 'Say which depot it goes back to — the line nominates it, and a leg with no destination cannot be offered to anybody');
+    if (!depotLabel) throw refused('FIELD_REQUIRED', said('refuse.import.sayWhichDepotItGoes'));
     if (!(input.weightKg > 0)) {
-      throw new GlosError(
+      throw refused(
         'FIELD_REQUIRED',
-        'Say what the truck will be carrying, in kilos. An empty container is not a light one — a 20ft box is around 2,200 kg of steel, and its tare is painted on the door.',
+        said('refuse.import.sayWhatTheTruckWill'),
       );
     }
 
     const box = this.boxes.viewOf(containerNo, now, { importId });
     if (box?.ending) {
-      throw new GlosError('INVALID_STATE', `${containerNo} is already recorded as ${box.ending} — a box that has gone back, or been bought, has no leg home to post`);
+      throw refused('INVALID_STATE', said('refuse.import.isAlreadyRecordedAsA', { containerNo, ending: box.ending }));
     }
     if (box?.returnLegCode) {
-      throw new GlosError('CONFLICT', `${containerNo} already has a leg home (${box.returnLegCode}) — a second one would send two trucks for one box`);
+      throw refused('CONFLICT', said('refuse.import.alreadyHasALegHome', { containerNo, returnLegCode: box.returnLegCode }));
     }
 
     /*
@@ -1251,7 +1251,7 @@ export class ImportService {
       }
     }
     if (!fromLocation) {
-      throw new GlosError('FIELD_REQUIRED', 'Say where the box is now. It is taken from the laden leg when there is one — there is none here, or it never had a destination pin.');
+      throw refused('FIELD_REQUIRED', said('refuse.import.sayWhereTheBoxIs'));
     }
 
     const empty = !input.cargo?.trim();
@@ -1345,10 +1345,10 @@ export class ImportService {
   readableBoxPhoto(importId: string, readerEntityId: string, mediaId: string, opts: { all?: boolean } = {}): string {
     const consignment = this.requireImport(importId);
     const side = this.sideOf(consignment, readerEntityId);
-    if (side === 'onlooker' && !opts.all) throw new GlosError('NOT_FOUND', 'No such consignment');
-    if (!consignment.containerNo) throw new GlosError('NOT_FOUND', 'No such photograph');
+    if (side === 'onlooker' && !opts.all) throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
+    if (!consignment.containerNo) throw refused('NOT_FOUND', said('refuse.import.noSuchPhotograph'));
     const cited = this.boxes.photosOn(consignment.containerNo, { importId });
-    if (!cited.includes(mediaId)) throw new GlosError('NOT_FOUND', 'No such photograph');
+    if (!cited.includes(mediaId)) throw refused('NOT_FOUND', said('refuse.import.noSuchPhotograph'));
     return mediaId;
   }
 
@@ -1359,7 +1359,7 @@ export class ImportService {
 
   private requireBox(consignment: ImportConsignment): string {
     if (!consignment.containerNo) {
-      throw new GlosError('INVALID_STATE', `${consignment.code} has no container number yet — the box IS its number, so there is nothing to keep a clock on until one is recorded`);
+      throw refused('INVALID_STATE', said('refuse.import.hasNoContainerNumberYet', { code: consignment.code }));
     }
     return consignment.containerNo;
   }
@@ -1375,7 +1375,7 @@ export class ImportService {
   private requireBoxParty(consignment: ImportConsignment, actorEntityId: string): void {
     if (actorEntityId === consignment.importerEntityId) return;
     if (consignment.agentEntityId && actorEntityId === consignment.agentEntityId) return;
-    throw new GlosError('FORBIDDEN', 'Only the importer or the appointed agent can record what happened to the box');
+    throw refused('FORBIDDEN', said('refuse.import.onlyTheImporterOrThe'));
   }
 
   /* ------------------------------------------------------- what the state did -- */
@@ -1401,10 +1401,10 @@ export class ImportService {
   ): ImportDetail {
     const consignment = this.requireImport(importId);
     const side = this.sideOf(consignment, actorEntityId);
-    if (side === 'onlooker') throw new GlosError('NOT_FOUND', 'No such consignment');
-    if (!CUSTOMS_HOLD_KINDS.includes(input.kind)) throw new GlosError('INVALID_INPUT', 'That is not one of the things the state does to a container');
+    if (side === 'onlooker') throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
+    if (!CUSTOMS_HOLD_KINDS.includes(input.kind)) throw refused('INVALID_INPUT', said('refuse.import.thatIsNotOneOf'));
     const at = input.at?.trim() || new Date(now).toISOString();
-    if (!Number.isFinite(Date.parse(at))) throw new GlosError('INVALID_INPUT', 'Give the date it happened');
+    if (!Number.isFinite(Date.parse(at))) throw refused('INVALID_INPUT', said('refuse.import.giveTheDateItHappened'));
     const hold: CustomsHold = {
       holdId: `hld_${randomBytes(6).toString('hex')}`,
       kind: input.kind,
@@ -1429,12 +1429,12 @@ export class ImportService {
   answerCustomsHold(importId: string, actorEntityId: string, holdId: string, stance: HoldStance, note: string | undefined, by: string, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
     const side = this.sideOf(consignment, actorEntityId);
-    if (side === 'onlooker') throw new GlosError('NOT_FOUND', 'No such consignment');
+    if (side === 'onlooker') throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
     const hold = (consignment.customsHolds ?? []).find((h) => h.holdId === holdId);
-    if (!hold) throw new GlosError('NOT_FOUND', 'No such hold on this consignment');
-    if (!HOLD_STANCES.includes(stance)) throw new GlosError('INVALID_INPUT', 'Either it happened as described, or it is disputed');
+    if (!hold) throw refused('NOT_FOUND', said('refuse.import.noSuchHoldOnThis'));
+    if (!HOLD_STANCES.includes(stance)) throw refused('INVALID_INPUT', said('refuse.import.eitherItHappenedAsDescribed'));
     if (stance === 'disputed' && !note?.trim()) {
-      throw new GlosError('FIELD_REQUIRED', 'Say what you say happened instead — a dispute with no words cannot be weighed by anybody');
+      throw refused('FIELD_REQUIRED', said('refuse.import.sayWhatYouSayHappened'));
     }
     const entry = { by, at: new Date(now).toISOString(), stance, ...(note?.trim() ? { note: note.trim() } : {}) };
     const existing = hold.accounts.findIndex((a) => a.by === by);
@@ -1447,13 +1447,13 @@ export class ImportService {
   /** It ended. Recorded by either party, and only once: a release date that moves is not a record. */
   releaseCustomsHold(importId: string, actorEntityId: string, holdId: string, at: string | undefined, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
-    if (this.sideOf(consignment, actorEntityId) === 'onlooker') throw new GlosError('NOT_FOUND', 'No such consignment');
+    if (this.sideOf(consignment, actorEntityId) === 'onlooker') throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
     const hold = (consignment.customsHolds ?? []).find((h) => h.holdId === holdId);
-    if (!hold) throw new GlosError('NOT_FOUND', 'No such hold on this consignment');
-    if (hold.releasedAt) throw new GlosError('INVALID_STATE', 'That hold is already recorded as released');
+    if (!hold) throw refused('NOT_FOUND', said('refuse.import.noSuchHoldOnThis'));
+    if (hold.releasedAt) throw refused('INVALID_STATE', said('refuse.import.thatHoldIsAlreadyRecorded'));
     const when = at?.trim() || new Date(now).toISOString();
-    if (!Number.isFinite(Date.parse(when))) throw new GlosError('INVALID_INPUT', 'Give the date it was released');
-    if (Date.parse(when) < Date.parse(hold.at)) throw new GlosError('INVALID_INPUT', 'A hold cannot be released before it began');
+    if (!Number.isFinite(Date.parse(when))) throw refused('INVALID_INPUT', said('refuse.import.giveTheDateItWas'));
+    if (Date.parse(when) < Date.parse(hold.at)) throw refused('INVALID_INPUT', said('refuse.import.aHoldCannotBeReleased'));
     hold.releasedAt = when;
     this.imports.set(consignment.importId, consignment);
     return this.detail(consignment.importId, actorEntityId);
@@ -1522,27 +1522,27 @@ export class ImportService {
         // NOT "unlisted" — invalid. Every ISO 6346 code resolves from the three tables, so a code that
         // does not is a typo (45GI for 45G1) or not a container code at all, and carrying it as a label
         // would lose the height, the body and the bridge check in silence.
-        throw new GlosError('INVALID_INPUT', `${input.containerType} is not an ISO 6346 code. It is four characters: length, height, then the type — 45G1, 22U1, 22T4. Check what is printed on the box.`);
+        throw refused('INVALID_INPUT', said('refuse.import.isNotAnIso6346', { containerType: input.containerType }));
       }
       consignment.containerType = spec.code;
     }
     if (input.natureCode !== undefined) {
-      if (!(CARGO_NATURES as readonly string[]).includes(input.natureCode)) throw new GlosError('INVALID_INPUT', 'Pick what the goods are from the list');
+      if (!(CARGO_NATURES as readonly string[]).includes(input.natureCode)) throw refused('INVALID_INPUT', said('refuse.import.pickWhatTheGoodsAre'));
       consignment.natureCode = input.natureCode;
     }
     if (input.cargoHeightM !== undefined) {
-      if (!(input.cargoHeightM > 0) || input.cargoHeightM > 10) throw new GlosError('INVALID_INPUT', 'Give how tall the cargo stands, in metres');
+      if (!(input.cargoHeightM > 0) || input.cargoHeightM > 10) throw refused('INVALID_INPUT', said('refuse.import.giveHowTallTheCargo'));
       consignment.cargoHeightM = Math.round(input.cargoHeightM * 100) / 100;
     }
     if (input.tank) {
       const lastCargoes = input.tank.lastCargoes.map((c) => c.trim()).filter(Boolean);
       if (!lastCargoes.length) {
-        throw new GlosError('FIELD_REQUIRED', 'Say what the tank last carried — that, and the cleaning certificate, is the only thing that makes a tank fit for food');
+        throw refused('FIELD_REQUIRED', said('refuse.import.sayWhatTheTankLast'));
       }
       // The certificate is one of the importer's OWN documents, exactly as a required paper is. A file
       // uploaded into this declaration would be a second document register nobody verifies.
       if (input.tank.certificateDocumentId && !this.documents.list(consignment.importerEntityId).some((d) => d.documentId === input.tank!.certificateDocumentId)) {
-        throw new GlosError('NOT_FOUND', 'That certificate is not one of your own documents — put it on your register first, so it carries a fingerprint and an expiry like every other paper');
+        throw refused('NOT_FOUND', said('refuse.import.thatCertificateIsNotOne'));
       }
       consignment.tank = {
         lastCargoes,
@@ -1554,9 +1554,9 @@ export class ImportService {
     }
     if (input.dangerous) {
       const unNumber = input.dangerous.unNumber?.trim().toUpperCase().replace(/^UN\s*/, 'UN');
-      if (!/^UN\d{4}$/.test(unNumber ?? '')) throw new GlosError('INVALID_INPUT', 'A UN number looks like UN1202 — four digits. We check the shape and never the choice: what it is, is yours to declare.');
+      if (!/^UN\d{4}$/.test(unNumber ?? '')) throw refused('INVALID_INPUT', said('refuse.import.aUnNumberLooksLike'));
       const imdgClass = input.dangerous.imdgClass?.trim();
-      if (!imdgClass) throw new GlosError('FIELD_REQUIRED', 'Say the class — it decides the placards, the driver’s certificate and which roads are closed to it');
+      if (!imdgClass) throw refused('FIELD_REQUIRED', said('refuse.import.sayTheClassItDecides'));
       consignment.dangerous = {
         unNumber,
         imdgClass,
@@ -1615,19 +1615,24 @@ export class ImportService {
    * missing is a refusal somebody has to guess their way out of.
    */
   cargoGaps(consignment: ImportConsignment): string[] {
+    return this.cargoGapsSaid(consignment).map((g) => sayEnglish(g));
+  }
+
+  /** The same sentences as phrases, so a refusal says them in the app's language. */
+  private cargoGapsSaid(consignment: ImportConsignment): Said[] {
     const spec = containerType(consignment.containerType);
     const nature = consignment.natureCode;
-    const gaps: string[] = [];
+    const gaps: Said[] = [];
 
     if (spec?.kind === 'tank' && (nature === 'FOD' || nature === 'FOP') && !consignment.tank) {
-      gaps.push('This is a tank carrying food, and nobody has said what it last held. A tank that carried fuel can never carry food — record the last cargoes and the cleaning certificate.');
+      gaps.push(said('refuse.import.gapTankFood'));
     }
     // The road note's box 9 prints the proper shipping name beside the UN number (the gaps check, 2026-10-29).
     if (nature && (DANGEROUS_GOODS_NATURES as readonly string[]).includes(nature) && consignment.dangerous && !consignment.dangerous.properShippingName?.trim()) {
-      gaps.push('These goods are declared dangerous and their proper shipping name is missing. Give it as on their safety data sheet, beside the UN number — the consignment note prints both.');
+      gaps.push(said('refuse.import.gapDangerousName'));
     }
     if (nature?.startsWith('HAZ') && !consignment.dangerous) {
-      gaps.push('These goods are declared hazardous and there is no UN number. The number decides the placards, the driver’s certificate and which roads are closed to the load — it cannot go on a truck without one.');
+      gaps.push(said('refuse.import.gapHazardousNoUn'));
     }
     /*
      * A CODE THAT DOES NOT STATE ITS OWN HEIGHT. Four size codes are open ranges — 'taller than 2896 mm'
@@ -1635,11 +1640,11 @@ export class ImportService {
      * one, because a box that is "more than 2.9 m" tall is exactly the box a 4.2 m bridge is about.
      */
     if (spec && heightUnstated(spec) && !spec.openTop && consignment.cargoHeightM == null) {
-      gaps.push('This code says only that the box is taller than 2.896 m, not how tall. Measure it and say so, or no bridge on the route can be checked against it.');
+      gaps.push(said('refuse.import.gapHeightUnstated'));
     }
     // An open box tells you the height of the floor the cargo sits on, not the height of the movement.
     if (spec?.openTop && consignment.cargoHeightM == null) {
-      gaps.push('This box has no roof, so its own height says nothing about how tall the load stands. Say how tall the cargo is, or no bridge on the route can be checked against it.');
+      gaps.push(said('refuse.import.gapOpenTop'));
     }
     return gaps;
   }
@@ -1661,7 +1666,7 @@ export class ImportService {
     this.entities.get(entityId); // a company that does not exist cannot advertise
     const specialisms = [...new Set(input.specialisms ?? [])].filter((s): s is ClearanceSpecialism => (CLEARANCE_SPECIALISMS as readonly string[]).includes(s));
     if (!specialisms.length) {
-      throw new GlosError('FIELD_REQUIRED', 'Say at least one thing you clear — an entry in the directory that names nothing helps nobody find you');
+      throw refused('FIELD_REQUIRED', said('refuse.import.sayAtLeastOneThing'));
     }
     // Labels, trimmed and de-duplicated. We run no ports, so there is nothing to validate them against.
     const places = [...new Set((input.places ?? []).map((p) => p.trim()).filter(Boolean))].slice(0, 20);
@@ -1757,7 +1762,7 @@ export class ImportService {
   readableDocument(importId: string, readerEntityId: string, documentId: string): { entityId: string; documentId: string } {
     const consignment = this.requireImport(importId);
     const document = this.visibleDocuments(consignment, readerEntityId).find((d) => d.documentId === documentId);
-    if (!document) throw new GlosError('NOT_FOUND', 'No such document on this consignment, or it is not shared with you');
+    if (!document) throw refused('NOT_FOUND', said('refuse.import.noSuchDocumentOnThis'));
     return { entityId: document.entityId, documentId: document.documentId };
   }
 
@@ -1814,7 +1819,7 @@ export class ImportService {
     const consignment = this.requireImport(importId);
     this.requireAgent(consignment, agentEntityId);
     // A currency that exists, or none said (the destination's then): "KSH" is no currency.
-    if (opts.currency?.trim() && !isKnownCurrency(opts.currency)) throw new GlosError('VALIDATION_FAILED', `“${opts.currency.trim()}” is no currency we know — choose it from the list`, { field: 'currency' });
+    if (opts.currency?.trim() && !isKnownCurrency(opts.currency)) throw refused('VALIDATION_FAILED', said('refuse.import.noCurrencyWeKnow', { currency: opts.currency.trim() }), { field: 'currency' });
     const agent = this.entities.get(agentEntityId);
     const importer = this.entities.get(consignment.importerEntityId);
     const quote = this.quotes.quote(
@@ -1842,7 +1847,7 @@ export class ImportService {
     const consignment = this.requireImport(importId);
     this.requireImporter(consignment, actorEntityId);
     const quote = this.feeOf(consignment);
-    if (!quote) throw new GlosError('INVALID_STATE', `No fee has been quoted on ${consignment.code} yet`);
+    if (!quote) throw refused('INVALID_STATE', said('refuse.import.noFeeHasBeenQuoted', { code: consignment.code }));
     this.quotes.agree(quote.quoteId, { name: by, entityId: actorEntityId }, now);
     return this.detail(consignment.importId, actorEntityId);
   }
@@ -1854,10 +1859,10 @@ export class ImportService {
   setFeeStatus(importId: string, actorEntityId: string, status: 'open' | 'paid', by: string, reference?: string, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
     if (actorEntityId !== consignment.importerEntityId && actorEntityId !== consignment.agentEntityId) {
-      throw new GlosError('FORBIDDEN', 'Only the importer or the appointed agent can say whether the fee is paid');
+      throw refused('FORBIDDEN', said('refuse.import.onlyTheImporterOrThe2'));
     }
     const quote = this.feeOf(consignment);
-    if (!quote) throw new GlosError('INVALID_STATE', `No fee has been quoted on ${consignment.code} yet`);
+    if (!quote) throw refused('INVALID_STATE', said('refuse.import.noFeeHasBeenQuoted', { code: consignment.code }));
     this.quotes.setStatus(quote.quoteId, status, { name: by, entityId: actorEntityId }, reference, now);
     return this.detail(consignment.importId, actorEntityId);
   }
@@ -1914,21 +1919,21 @@ export class ImportService {
     const bondedNow = split && !consignment.bondedFreightId && !consignment.byRail;
 
     if (bondedNow && consignment.roadFreightId) {
-      throw new GlosError('INVALID_STATE', `${consignment.code} already has its delivery leg — the bonded run comes first, not after`);
+      throw refused('INVALID_STATE', said('refuse.import.alreadyHasItsDeliveryLeg', { code: consignment.code }));
     }
     if (!bondedNow && consignment.roadFreightId) {
-      throw new GlosError('CONFLICT', `${consignment.code} already has a road leg (${consignment.roadFreightCode}) — a second one would send two trucks for one container`);
+      throw refused('CONFLICT', said('refuse.import.alreadyHasARoadLeg', { code: consignment.code, roadFreightCode: consignment.roadFreightCode }));
     }
     if (!bondedNow && split && !consignment.releasedAt) {
       // A truck sent to a counter that has not released the box is a truck sent to wait, and somebody
       // pays for that waiting. The agent says when it was let go; until then there is nothing to collect.
-      throw new GlosError(
+      throw refused(
         'INVALID_STATE',
-        `${consignment.code} has not been released at ${consignment.destPort} yet. The agent records the release, and then the delivery leg can be minted.`,
+        said('refuse.import.hasNotBeenReleasedAt', { code: consignment.code, destPort: consignment.destPort }),
       );
     }
-    if (!(input.weightKg > 0)) throw new GlosError('VALIDATION_FAILED', 'Say what the load weighs');
-    if (!input.destLabel?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say where the container is going');
+    if (!(input.weightKg > 0)) throw refused('VALIDATION_FAILED', said('refuse.import.sayWhatTheLoadWeighs'));
+    if (!input.destLabel?.trim()) throw refused('FIELD_REQUIRED', said('refuse.import.sayWhereTheContainerIs'));
 
     /*
      * WHAT MUST BE KNOWN BEFORE A TRUCK IS OFFERED THIS — the gate the question exposed.
@@ -1942,8 +1947,8 @@ export class ImportService {
      * is booked, long before anybody knows what will be in it. The moment it needs a truck is the moment
      * the facts have to exist.
      */
-    const gaps = this.cargoGaps(consignment);
-    if (gaps.length) throw new GlosError('INVALID_STATE', gaps.join(' '));
+    const gaps = this.cargoGapsSaid(consignment);
+    if (gaps.length) throw refused('INVALID_STATE', gaps.reduce((a, b) => said('refuse.import.twoSentences', { a, b })));
 
     const importer = this.entities.get(consignment.importerEntityId);
     const spec = containerType(consignment.containerType);
@@ -2042,9 +2047,9 @@ export class ImportService {
   recordRelease(importId: string, actorEntityId: string, by: string, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
     if (consignment.agentEntityId !== actorEntityId) {
-      throw new GlosError('FORBIDDEN', 'Only the appointed clearing agent can record that customs released this container');
+      throw refused('FORBIDDEN', said('refuse.import.onlyTheAppointedClearingAgent'));
     }
-    if (!by?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say who is recording the release');
+    if (!by?.trim()) throw refused('FIELD_REQUIRED', said('refuse.import.sayWhoIsRecordingThe'));
     if (!consignment.releasedAt) {
       Object.assign(consignment, { releasedAt: new Date(now).toISOString(), releasedBy: by.trim() });
       this.imports.set(consignment.importId, consignment);
@@ -2227,25 +2232,25 @@ export class ImportService {
 
   private requireImport(importId: string): ImportConsignment {
     const consignment = this.imports.get(importId);
-    if (!consignment) throw new GlosError('NOT_FOUND', 'No such consignment');
+    if (!consignment) throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
     return consignment;
   }
 
   private requireImporter(consignment: ImportConsignment, actorEntityId: string): void {
     if (actorEntityId !== consignment.importerEntityId) {
-      throw new GlosError('FORBIDDEN', 'The goods are the importer’s, and so is this decision');
+      throw refused('FORBIDDEN', said('refuse.import.theGoodsAreTheImporter'));
     }
   }
 
   private requireAgent(consignment: ImportConsignment, actorEntityId: string): void {
     if (!consignment.agentEntityId || actorEntityId !== consignment.agentEntityId) {
-      throw new GlosError('FORBIDDEN', `Only the agent appointed on ${consignment.code} can do that`);
+      throw refused('FORBIDDEN', said('refuse.import.onlyTheAgentAppointedOn', { code: consignment.code }));
     }
   }
 
   private requireLine(consignment: ImportConsignment, key: string): RequiredPaper {
     const line = consignment.required.find((r) => r.key === slug(key));
-    if (!line) throw new GlosError('NOT_FOUND', `${consignment.code} has no paper on its list called that`);
+    if (!line) throw refused('NOT_FOUND', said('refuse.import.hasNoPaperOnIts', { code: consignment.code }));
     return line;
   }
 
@@ -2290,7 +2295,7 @@ function slug(value: string): string {
 
 function country(value: string, which: string): string {
   const code = (value ?? '').trim().toUpperCase();
-  if (!/^[A-Z]{2}$/.test(code)) throw new GlosError('VALIDATION_FAILED', `Say ${which} as a two-letter country code`);
+  if (!/^[A-Z]{2}$/.test(code)) throw refused('VALIDATION_FAILED', said('refuse.import.sayAsATwoLetter', { which }));
   return code;
 }
 
@@ -2309,6 +2314,6 @@ function money(amount: number): number {
 function date(value: string | undefined, what: string): string | undefined {
   const v = value?.trim();
   if (!v) return undefined;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v))) throw new GlosError('VALIDATION_FAILED', `${what} must be a date written YYYY-MM-DD`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v))) throw refused('VALIDATION_FAILED', said('refuse.import.mustBeADateWritten', { what }));
   return v;
 }

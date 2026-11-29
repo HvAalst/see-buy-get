@@ -1,7 +1,6 @@
 import { lapsedOf, offRoadLine, vehiclePapers } from './papers';
 import { Injectable, Optional } from '@nestjs/common';
 import { EntityService } from '../../foundation/entity/entity.service';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'crypto';
 import { DEFAULT_MAX_MULTIPLIER, DEFAULT_MIN_MULTIPLIER, EQUIPMENT_FITS, TRUCK_SUBTYPE_CATALOG, TruckSubtype, TruckSubtypeSpec, VEHICLE_ENERGIES, VEHICLE_SPEC, VehicleClass, VehicleEnergy, energyMisfit } from './fleet.config';
@@ -30,6 +29,8 @@ import { MediaService } from './media.service';
 import { DEFAULT_PRICE_PER_KM, NETWORK_JURISDICTION } from './pudo.config';
 import { haversineKm } from './geo';
 import type { GeoPoint } from './pudo.types';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /** A reason a vehicle is off the road, in words — for now, or for `day` (YYYY-MM-DD, on the owner's clock) when asked. */
 export type OffRoadSource = (vehicle: Vehicle, at: { now: number; day?: string }) => string[];
@@ -135,12 +136,12 @@ export class VehicleService {
 
   register(input: RegisterVehicleInput): Vehicle {
     const spec = VEHICLE_SPEC[input.vehicleClass];
-    if (!spec) throw new GlosError('INVALID_VEHICLE_CLASS', `Unknown vehicle class: ${input.vehicleClass}`);
+    if (!spec) throw refused('INVALID_VEHICLE_CLASS', said('refuse.vehicle.unknownVehicleClass', { vehicleClass: input.vehicleClass }));
     if (input.managerDid) this.managers.requireActive(input.managerDid);
-    if (!input.plate?.trim()) throw new GlosError('FIELD_REQUIRED', 'A number plate is required');
-    if (input.vehicleClass === 'truck' && !input.truckSubtype) throw new GlosError('FIELD_REQUIRED', 'A truck needs a sub-type (e.g. flatbed / tipper / refrigerated / tanker / lowboy …)');
-    if (input.truckSubtype && input.vehicleClass !== 'truck') throw new GlosError('INVALID_INPUT', 'Sub-types apply to trucks only');
-    if (input.truckSubtype && !TRUCK_SUBTYPE_CATALOG[input.truckSubtype]) throw new GlosError('INVALID_TRUCK_SUBTYPE', `Unknown truck sub-type: ${input.truckSubtype}`);
+    if (!input.plate?.trim()) throw refused('FIELD_REQUIRED', said('refuse.vehicle.aNumberPlateIsRequired'));
+    if (input.vehicleClass === 'truck' && !input.truckSubtype) throw refused('FIELD_REQUIRED', said('refuse.vehicle.aTruckNeedsASub'));
+    if (input.truckSubtype && input.vehicleClass !== 'truck') throw refused('INVALID_INPUT', said('refuse.vehicle.subTypesApplyToTrucks'));
+    if (input.truckSubtype && !TRUCK_SUBTYPE_CATALOG[input.truckSubtype]) throw refused('INVALID_TRUCK_SUBTYPE', said('refuse.vehicle.unknownTruckSubType', { truckSubtype: input.truckSubtype }));
     if (input.energy != null) this.energyFits(input.vehicleClass, input.energy);
 
     const sub: TruckSubtypeSpec | undefined = input.truckSubtype ? TRUCK_SUBTYPE_CATALOG[input.truckSubtype] : undefined;
@@ -220,7 +221,7 @@ export class VehicleService {
   computeCapacity(vehicleClass: VehicleClass, declaredKg?: number, subtypeKg?: number): number {
     const spec = VEHICLE_SPEC[vehicleClass];
     if (declaredKg != null) {
-      if (declaredKg <= 0) throw new GlosError('AMOUNT_INVALID', 'Load capacity must be positive');
+      if (declaredKg <= 0) throw refused('AMOUNT_INVALID', said('refuse.vehicle.loadCapacityMustBePositive'));
       const ceiling = Math.max(spec.maxCapacityKg, subtypeKg ?? 0);
       return Math.min(declaredKg, ceiling);
     }
@@ -235,7 +236,7 @@ export class VehicleService {
   askEnergy(vehicleClass: VehicleClass, energy: unknown, now: number = Date.now()): void {
     if (energy == null || energy === '') {
       if (!ruleRefuses('vehicle-energy', now)) return;
-      throw new GlosError('FIELD_REQUIRED', vehicleClass === 'bike' ? 'Say whether the bicycle is pedalled or electric' : 'Say what the vehicle runs on: petrol, diesel, electric, hybrid or gas', { field: 'energy' });
+      throw refused('FIELD_REQUIRED', said(vehicleClass === 'bike' ? 'refuse.vehicle.sayWhetherTheBicycleIsPedalled' : 'refuse.vehicle.sayWhatTheVehicleRunsOn'), { field: 'energy' });
     }
     this.energyFits(vehicleClass, energy);
   }
@@ -250,9 +251,9 @@ export class VehicleService {
   }
 
   private energyFits(vehicleClass: VehicleClass, energy: unknown): asserts energy is VehicleEnergy {
-    if (!VEHICLE_ENERGIES.includes(energy as VehicleEnergy)) throw new GlosError('INVALID_INPUT', `Unknown energy: ${String(energy)}. A vehicle runs on ${VEHICLE_ENERGIES.join(', ')}`, { field: 'energy' });
+    if (!VEHICLE_ENERGIES.includes(energy as VehicleEnergy)) throw refused('INVALID_INPUT', said('refuse.vehicle.unknownEnergyAVehicleRuns', { energy: String(energy), list: VEHICLE_ENERGIES.join(', ') }), { field: 'energy' });
     const misfit = energyMisfit(vehicleClass, energy as VehicleEnergy);
-    if (misfit) throw new GlosError('INVALID_INPUT', misfit, { field: 'energy' });
+    if (misfit) throw refused('INVALID_INPUT', misfit, { field: 'energy' });
   }
 
   /** Attach / update documents — re-evaluates the verified (priority) flag. */
@@ -287,13 +288,11 @@ export class VehicleService {
    */
   requirePlateFree(plate: string, opts: { exceptVehicleId?: string; signingUp?: boolean } = {}): string {
     const wanted = plateOf(plate);
-    if (!wanted) throw new GlosError('FIELD_REQUIRED', 'A number plate is required', { field: 'plate' });
+    if (!wanted) throw refused('FIELD_REQUIRED', said('refuse.vehicle.aNumberPlateIsRequired'), { field: 'plate' });
     if (this.holderOf(wanted, opts.exceptVehicleId)) {
-      throw new GlosError(
+      throw refused(
         'DUPLICATE',
-        opts.signingUp
-          ? `${wanted} is on another vehicle in the network already. If you bought it, sign up without it and add it in the app, where its owner is asked whether they sold it`
-          : `${wanted} is on another vehicle in the network already. If you bought it, ask its owner whether they sold it`,
+        said(opts.signingUp ? 'refuse.vehicle.isOnAnotherVehicleSignUp' : 'refuse.vehicle.isOnAnotherVehicleAsk', { plate: wanted }),
         { field: 'plate', plate: wanted },
       );
     }
@@ -307,10 +306,10 @@ export class VehicleService {
    */
   correctPlate(vehicleId: string, plate: string, by: { name: string; role: 'fleet' | 'driver' }, now: number = Date.now()): Vehicle {
     const v = this.require(vehicleId);
-    if (v.status === 'RETIRED') throw new GlosError('INVALID_STATE', 'This vehicle is retired: its plate stays as it was');
+    if (v.status === 'RETIRED') throw refused('INVALID_STATE', said('refuse.vehicle.thisVehicleIsRetiredIts'));
     const wanted = (plate ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
-    if (!wanted) throw new GlosError('FIELD_REQUIRED', 'A number plate is required', { field: 'plate' });
-    if (wanted === v.plate) throw new GlosError('INVALID_INPUT', `${wanted} is its plate already`, { field: 'plate' });
+    if (!wanted) throw refused('FIELD_REQUIRED', said('refuse.vehicle.aNumberPlateIsRequired'), { field: 'plate' });
+    if (wanted === v.plate) throw refused('INVALID_INPUT', said('refuse.vehicle.isItsPlateAlready', { wanted }), { field: 'plate' });
     this.requirePlateFree(wanted, { exceptVehicleId: v.vehicleId });
     v.plateHistory = [...(v.plateHistory ?? []), { plate: v.plate, until: new Date(now).toISOString(), by: by.name, role: by.role }];
     v.plate = wanted;
@@ -427,20 +426,20 @@ export class VehicleService {
    */
   setLoadSpace(vehicleId: string, input: { capacityKg?: number; volumeM3?: number | null; loadLengthM?: number | null }, by: { name: string; role: 'fleet' | 'driver' | 'staff' }, now: number = Date.now()): Vehicle {
     const v = this.require(vehicleId);
-    if (input.capacityKg === undefined && input.volumeM3 === undefined && input.loadLengthM === undefined) throw new GlosError('INVALID_INPUT', 'Say what it carries: the weight, the load space, or both');
+    if (input.capacityKg === undefined && input.volumeM3 === undefined && input.loadLengthM === undefined) throw refused('INVALID_INPUT', said('refuse.vehicle.sayWhatItCarriesThe'));
     if (input.capacityKg !== undefined) {
       const kg = Math.round(Number(input.capacityKg));
       const spec = VEHICLE_SPEC[v.vehicleClass];
       const ceiling = Math.max(spec.maxCapacityKg, v.truckSubtype ? (TRUCK_SUBTYPE_CATALOG[v.truckSubtype]?.capacityKg ?? 0) : 0);
-      if (!Number.isFinite(kg) || kg <= 0) throw new GlosError('AMOUNT_INVALID', 'The weight it carries is more than nothing', { field: 'capacityKg' });
-      if (kg > ceiling) throw new GlosError('INVALID_INPUT', `A ${v.vehicleClass.replace(/_/g, ' ')} carries at most ${ceiling} kg`, { field: 'capacityKg' });
+      if (!Number.isFinite(kg) || kg <= 0) throw refused('AMOUNT_INVALID', said('refuse.vehicle.theWeightItCarriesIs'), { field: 'capacityKg' });
+      if (kg > ceiling) throw refused('INVALID_INPUT', said('refuse.vehicle.aCarriesAtMostKg', { vehicleClass: v.vehicleClass.replace(/_/g, ' '), ceiling }), { field: 'capacityKg' });
       v.capacityKg = kg;
     }
     if (input.volumeM3 !== undefined) {
       if (input.volumeM3 === null) delete v.volumeM3;
       else {
         const m3 = Math.round(Number(input.volumeM3) * 100) / 100;
-        if (!Number.isFinite(m3) || m3 <= 0 || m3 > 150) throw new GlosError('INVALID_INPUT', 'Its load space is more than nothing and at most 150 m³ (150,000 litres)', { field: 'volumeM3' });
+        if (!Number.isFinite(m3) || m3 <= 0 || m3 > 150) throw refused('INVALID_INPUT', said('refuse.vehicle.itsLoadSpaceIsMore'), { field: 'volumeM3' });
         v.volumeM3 = m3;
       }
     }
@@ -449,7 +448,7 @@ export class VehicleService {
       if (input.loadLengthM === null) delete v.loadLengthM;
       else {
         const m = Math.round(Number(input.loadLengthM) * 10) / 10;
-        if (!Number.isFinite(m) || m < 0.5 || m > 20) throw new GlosError('INVALID_INPUT', 'Its load space is between 0.5 m and 20 m long', { field: 'loadLengthM' });
+        if (!Number.isFinite(m) || m < 0.5 || m > 20) throw refused('INVALID_INPUT', said('refuse.vehicle.itsLoadSpaceIsBetween'), { field: 'loadLengthM' });
         v.loadLengthM = m;
       }
     }
@@ -479,17 +478,17 @@ export class VehicleService {
     const asked = equipment.filter((e) => e !== 'MAN');
     const misfit = asked.find((e) => !fits.includes(e));
     if (misfit) {
-      throw new GlosError('INVALID_INPUT', fits.length ? `A ${vehicleClass} cannot carry ${EQUIPMENT_WORDS[misfit] ?? misfit}: it carries ${fits.map((e) => EQUIPMENT_WORDS[e] ?? e).join(', ')}` : `A ${vehicleClass} carries no loading equipment: it is loaded by hand`, { field: 'equipment' });
+      throw refused('INVALID_INPUT', fits.length ? said('refuse.vehicle.aCannotCarryItCarries', { vehicleClass, item: EQUIPMENT_WORDS[misfit] ?? misfit, fits: fits.map((e) => EQUIPMENT_WORDS[e] ?? e).join(', ') }) : said('refuse.vehicle.aCarriesNoLoadingEquipment', { vehicleClass }), { field: 'equipment' });
     }
     return asked;
   }
 
   /** `withTrailer` (2026-11-13, D5): its rate while towing — a number sets it, null clears it, absent leaves it as it is. */
   setPrice(vehicleId: string, pricePerKm: number, withTrailer?: number | null): Vehicle {
-    if (pricePerKm < 0) throw new GlosError('AMOUNT_INVALID', 'Price cannot be negative');
-    if (withTrailer != null && withTrailer < 0) throw new GlosError('AMOUNT_INVALID', 'Price cannot be negative', { field: 'withTrailer' });
+    if (pricePerKm < 0) throw refused('AMOUNT_INVALID', said('refuse.vehicle.priceCannotBeNegative'));
+    if (withTrailer != null && withTrailer < 0) throw refused('AMOUNT_INVALID', said('refuse.vehicle.priceCannotBeNegative'), { field: 'withTrailer' });
     const vehicle = this.require(vehicleId);
-    if (withTrailer != null && !TOWING_CLASSES.has(vehicle.vehicleClass)) throw new GlosError('INVALID_INPUT', `A ${vehicle.vehicleClass} tows no trailer: it has no rate with one`, { field: 'withTrailer' });
+    if (withTrailer != null && !TOWING_CLASSES.has(vehicle.vehicleClass)) throw refused('INVALID_INPUT', said('refuse.vehicle.aTowsNoTrailerIt', { vehicleClass: vehicle.vehicleClass }), { field: 'withTrailer' });
     vehicle.pricePerKm = Math.round(pricePerKm * 1000) / 1000;
     if (withTrailer === null) delete vehicle.pricePerKmWithTrailer;
     else if (withTrailer !== undefined) vehicle.pricePerKmWithTrailer = Math.round(withTrailer * 1000) / 1000;
@@ -503,13 +502,13 @@ export class VehicleService {
    */
   setTowLimits(vehicleId: string, input: { brakedKg: number; unbrakedKg: number; grossKg?: number | null }, by: { name: string; role: 'fleet' | 'driver' | 'staff' }, now: number = Date.now()): Vehicle {
     const v = this.require(vehicleId);
-    if (!TOWING_CLASSES.has(v.vehicleClass)) throw new GlosError('INVALID_INPUT', `A ${v.vehicleClass} tows no trailer here: a car or a van does`);
+    if (!TOWING_CLASSES.has(v.vehicleClass)) throw refused('INVALID_INPUT', said('refuse.vehicle.aTowsNoTrailerHere', { vehicleClass: v.vehicleClass }));
     const braked = Math.round(Number(input.brakedKg));
     const unbraked = Math.round(Number(input.unbrakedKg));
-    if (!Number.isFinite(braked) || braked < 0 || braked > 3500) throw new GlosError('INVALID_INPUT', 'What it may tow braked is between 0 and 3,500 kg, as on its registration', { field: 'brakedKg' });
-    if (!Number.isFinite(unbraked) || unbraked < 0 || unbraked > UNBRAKED_MAX_KG) throw new GlosError('INVALID_INPUT', `What it may tow unbraked is between 0 and ${UNBRAKED_MAX_KG} kg`, { field: 'unbrakedKg' });
+    if (!Number.isFinite(braked) || braked < 0 || braked > 3500) throw refused('INVALID_INPUT', said('refuse.vehicle.whatItMayTowBraked'), { field: 'brakedKg' });
+    if (!Number.isFinite(unbraked) || unbraked < 0 || unbraked > UNBRAKED_MAX_KG) throw refused('INVALID_INPUT', said('refuse.vehicle.whatItMayTowUnbraked', { UNBRAKED_MAX_KG }), { field: 'unbrakedKg' });
     const gross = input.grossKg != null ? Math.round(Number(input.grossKg)) : undefined;
-    if (gross != null && (!Number.isFinite(gross) || gross < 500 || gross > 7500)) throw new GlosError('INVALID_INPUT', 'Its own maximum weight is between 500 and 7,500 kg, as on its registration', { field: 'grossKg' });
+    if (gross != null && (!Number.isFinite(gross) || gross < 500 || gross > 7500)) throw refused('INVALID_INPUT', said('refuse.vehicle.itsOwnMaximumWeightIs'), { field: 'grossKg' });
     v.towLimits = { brakedKg: braked, unbrakedKg: unbraked, ...(gross != null ? { grossKg: gross } : {}), setBy: { name: by.name, role: by.role, at: new Date(now).toISOString() } };
     this.vehicles.set(v.vehicleId, v);
     return v;
@@ -521,7 +520,7 @@ export class VehicleService {
 
   private require(vehicleId: string): Vehicle {
     const v = this.vehicles.get(vehicleId);
-    if (!v) throw new GlosError('NOT_FOUND', `Vehicle not found: ${vehicleId}`);
+    if (!v) throw refused('NOT_FOUND', said('refuse.vehicle.vehicleNotFound', { vehicleId }));
     return v;
   }
 }

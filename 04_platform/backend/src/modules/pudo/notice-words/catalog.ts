@@ -27,6 +27,13 @@ import { EN_REFUSALS_PARCELS } from './en/refusals-parcels';
 import { EN_REFUSALS_PEOPLE } from './en/refusals-people';
 import { EN_REFUSALS_CONTROLLER } from './en/refusals-controller';
 import { EN_REFUSALS_HUBS } from './en/refusals-hubs';
+import { EN_REFUSALS_IMPORTS } from './en/refusals-imports';
+import { EN_REFUSALS_EXPORTS } from './en/refusals-exports';
+import { EN_REFUSALS_LOADS } from './en/refusals-loads';
+import { EN_REFUSALS_CHECKS } from './en/refusals-checks';
+import { EN_REFUSALS_DEPARTURES } from './en/refusals-departures';
+import { EN_REFUSALS_VEHICLES } from './en/refusals-vehicles';
+import { EN_REFUSALS_BUSINESS } from './en/refusals-business';
 import { SW_BELL } from './sw/bell';
 import { SW_DISPATCHER_A } from './sw/dispatcher-a';
 import { SW_DISPATCHER_B } from './sw/dispatcher-b';
@@ -52,6 +59,13 @@ import { SW_REFUSALS_PARCELS } from './sw/refusals-parcels';
 import { SW_REFUSALS_PEOPLE } from './sw/refusals-people';
 import { SW_REFUSALS_CONTROLLER } from './sw/refusals-controller';
 import { SW_REFUSALS_HUBS } from './sw/refusals-hubs';
+import { SW_REFUSALS_IMPORTS } from './sw/refusals-imports';
+import { SW_REFUSALS_EXPORTS } from './sw/refusals-exports';
+import { SW_REFUSALS_LOADS } from './sw/refusals-loads';
+import { SW_REFUSALS_CHECKS } from './sw/refusals-checks';
+import { SW_REFUSALS_DEPARTURES } from './sw/refusals-departures';
+import { SW_REFUSALS_VEHICLES } from './sw/refusals-vehicles';
+import { SW_REFUSALS_BUSINESS } from './sw/refusals-business';
 import { NL_BELL } from './nl/bell';
 import { NL_DISPATCHER_A } from './nl/dispatcher-a';
 import { NL_DISPATCHER_B } from './nl/dispatcher-b';
@@ -77,6 +91,13 @@ import { NL_REFUSALS_PARCELS } from './nl/refusals-parcels';
 import { NL_REFUSALS_PEOPLE } from './nl/refusals-people';
 import { NL_REFUSALS_CONTROLLER } from './nl/refusals-controller';
 import { NL_REFUSALS_HUBS } from './nl/refusals-hubs';
+import { NL_REFUSALS_IMPORTS } from './nl/refusals-imports';
+import { NL_REFUSALS_EXPORTS } from './nl/refusals-exports';
+import { NL_REFUSALS_LOADS } from './nl/refusals-loads';
+import { NL_REFUSALS_CHECKS } from './nl/refusals-checks';
+import { NL_REFUSALS_DEPARTURES } from './nl/refusals-departures';
+import { NL_REFUSALS_VEHICLES } from './nl/refusals-vehicles';
+import { NL_REFUSALS_BUSINESS } from './nl/refusals-business';
 import { AM_BELL } from './am/bell';
 import { AM_DISPATCHER_A } from './am/dispatcher-a';
 import { AM_DISPATCHER_B } from './am/dispatcher-b';
@@ -102,6 +123,13 @@ import { AM_REFUSALS_PARCELS } from './am/refusals-parcels';
 import { AM_REFUSALS_PEOPLE } from './am/refusals-people';
 import { AM_REFUSALS_CONTROLLER } from './am/refusals-controller';
 import { AM_REFUSALS_HUBS } from './am/refusals-hubs';
+import { AM_REFUSALS_IMPORTS } from './am/refusals-imports';
+import { AM_REFUSALS_EXPORTS } from './am/refusals-exports';
+import { AM_REFUSALS_LOADS } from './am/refusals-loads';
+import { AM_REFUSALS_CHECKS } from './am/refusals-checks';
+import { AM_REFUSALS_DEPARTURES } from './am/refusals-departures';
+import { AM_REFUSALS_VEHICLES } from './am/refusals-vehicles';
+import { AM_REFUSALS_BUSINESS } from './am/refusals-business';
 import { BG_BELL } from './bg/bell';
 import { BG_DISPATCHER_A } from './bg/dispatcher-a';
 import { BG_DISPATCHER_B } from './bg/dispatcher-b';
@@ -127,6 +155,13 @@ import { BG_REFUSALS_PARCELS } from './bg/refusals-parcels';
 import { BG_REFUSALS_PEOPLE } from './bg/refusals-people';
 import { BG_REFUSALS_CONTROLLER } from './bg/refusals-controller';
 import { BG_REFUSALS_HUBS } from './bg/refusals-hubs';
+import { BG_REFUSALS_IMPORTS } from './bg/refusals-imports';
+import { BG_REFUSALS_EXPORTS } from './bg/refusals-exports';
+import { BG_REFUSALS_LOADS } from './bg/refusals-loads';
+import { BG_REFUSALS_CHECKS } from './bg/refusals-checks';
+import { BG_REFUSALS_DEPARTURES } from './bg/refusals-departures';
+import { BG_REFUSALS_VEHICLES } from './bg/refusals-vehicles';
+import { BG_REFUSALS_BUSINESS } from './bg/refusals-business';
 
 /** Each part's English, by its file: a key is in one part only. */
 export const NOTICE_AREAS = {
@@ -155,6 +190,13 @@ export const NOTICE_AREAS = {
   'refusals-people': EN_REFUSALS_PEOPLE,
   'refusals-controller': EN_REFUSALS_CONTROLLER,
   'refusals-hubs': EN_REFUSALS_HUBS,
+  'refusals-imports': EN_REFUSALS_IMPORTS,
+  'refusals-exports': EN_REFUSALS_EXPORTS,
+  'refusals-loads': EN_REFUSALS_LOADS,
+  'refusals-checks': EN_REFUSALS_CHECKS,
+  'refusals-departures': EN_REFUSALS_DEPARTURES,
+  'refusals-vehicles': EN_REFUSALS_VEHICLES,
+  'refusals-business': EN_REFUSALS_BUSINESS,
 } as const;
 
 export const NOTICE_EN = {
@@ -183,6 +225,13 @@ export const NOTICE_EN = {
   ...EN_REFUSALS_PEOPLE,
   ...EN_REFUSALS_CONTROLLER,
   ...EN_REFUSALS_HUBS,
+  ...EN_REFUSALS_IMPORTS,
+  ...EN_REFUSALS_EXPORTS,
+  ...EN_REFUSALS_LOADS,
+  ...EN_REFUSALS_CHECKS,
+  ...EN_REFUSALS_DEPARTURES,
+  ...EN_REFUSALS_VEHICLES,
+  ...EN_REFUSALS_BUSINESS,
 } as const;
 
 export type NoticeKey = keyof typeof NOTICE_EN;
@@ -215,6 +264,13 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'refusals-people': SW_REFUSALS_PEOPLE,
     'refusals-controller': SW_REFUSALS_CONTROLLER,
     'refusals-hubs': SW_REFUSALS_HUBS,
+    'refusals-imports': SW_REFUSALS_IMPORTS,
+    'refusals-exports': SW_REFUSALS_EXPORTS,
+    'refusals-loads': SW_REFUSALS_LOADS,
+    'refusals-checks': SW_REFUSALS_CHECKS,
+    'refusals-departures': SW_REFUSALS_DEPARTURES,
+    'refusals-vehicles': SW_REFUSALS_VEHICLES,
+    'refusals-business': SW_REFUSALS_BUSINESS,
   },
   nl: {
     'bell': NL_BELL,
@@ -242,6 +298,13 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'refusals-people': NL_REFUSALS_PEOPLE,
     'refusals-controller': NL_REFUSALS_CONTROLLER,
     'refusals-hubs': NL_REFUSALS_HUBS,
+    'refusals-imports': NL_REFUSALS_IMPORTS,
+    'refusals-exports': NL_REFUSALS_EXPORTS,
+    'refusals-loads': NL_REFUSALS_LOADS,
+    'refusals-checks': NL_REFUSALS_CHECKS,
+    'refusals-departures': NL_REFUSALS_DEPARTURES,
+    'refusals-vehicles': NL_REFUSALS_VEHICLES,
+    'refusals-business': NL_REFUSALS_BUSINESS,
   },
   am: {
     'bell': AM_BELL,
@@ -269,6 +332,13 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'refusals-people': AM_REFUSALS_PEOPLE,
     'refusals-controller': AM_REFUSALS_CONTROLLER,
     'refusals-hubs': AM_REFUSALS_HUBS,
+    'refusals-imports': AM_REFUSALS_IMPORTS,
+    'refusals-exports': AM_REFUSALS_EXPORTS,
+    'refusals-loads': AM_REFUSALS_LOADS,
+    'refusals-checks': AM_REFUSALS_CHECKS,
+    'refusals-departures': AM_REFUSALS_DEPARTURES,
+    'refusals-vehicles': AM_REFUSALS_VEHICLES,
+    'refusals-business': AM_REFUSALS_BUSINESS,
   },
   bg: {
     'bell': BG_BELL,
@@ -296,6 +366,13 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'refusals-people': BG_REFUSALS_PEOPLE,
     'refusals-controller': BG_REFUSALS_CONTROLLER,
     'refusals-hubs': BG_REFUSALS_HUBS,
+    'refusals-imports': BG_REFUSALS_IMPORTS,
+    'refusals-exports': BG_REFUSALS_EXPORTS,
+    'refusals-loads': BG_REFUSALS_LOADS,
+    'refusals-checks': BG_REFUSALS_CHECKS,
+    'refusals-departures': BG_REFUSALS_DEPARTURES,
+    'refusals-vehicles': BG_REFUSALS_VEHICLES,
+    'refusals-business': BG_REFUSALS_BUSINESS,
   },
 };
 

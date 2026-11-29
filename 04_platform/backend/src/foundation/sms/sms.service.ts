@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { COUNTRY_CATALOGUE, catalogueEntry } from '../countries/catalogue';
 import { PresenceService } from '../presence/presence.service';
 import { isSandbox } from '../runtime/sandbox';
+import { said, type Said } from '../../modules/pudo/notice-words/say';
 import { CodeRouteService } from './code-route.service';
 import type { AppRouteId, CodeWay } from './code-routes.types';
 import { OutboxSmsSender } from './outbox-sms.sender';
@@ -259,6 +260,11 @@ export const CODES_PAUSED = 'So many codes were asked for in the last while that
 /** The words for a code that could not be texted: the pause's own when it was the cap, else the door's. */
 export function notSentWords(err: unknown, otherwise: string): string {
   return err instanceof SmsSendError && err.kind === 'paused' ? CODES_PAUSED : otherwise;
+}
+
+/** The same, as a phrase: said in the language the app asks in. */
+export function notSentSaid(err: unknown, otherwise: Said): Said {
+  return err instanceof SmsSendError && err.kind === 'paused' ? said('refuse.check.codesPaused') : otherwise;
 }
 
 /** The overall caps when the server is not told others: enough for a pilot's sign-ups, and a ceiling on a bill run up. */

@@ -3,7 +3,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { Type } from 'class-transformer';
 import { IsEmail, IsIn, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
-import { GlosValidationPipe } from './validation.pipe';
+import { fieldSaid, GlosValidationPipe } from './validation.pipe';
 import { ProblemFilter } from './problem.filter';
 import { GlosError } from './glos-error';
 import { NOTICE_TRANSLATIONS } from '../../modules/pudo/notice-words/catalog';
@@ -60,14 +60,26 @@ describe('a form the server refuses', () => {
     expect(body.params).toEqual({ violations: ['receiverEmail must be an email', 'receiverName must be shorter than or equal to 5 characters'] });
   });
 
-  it('an app asking in another language is told its first problem plainly, the field named as the form names it', async () => {
+  it('an app asking in another language is told its first problem plainly, the field named as a person knows it', async () => {
     const e = await refusalOf({ receiverEmail: 'not-an-email' });
     expect((e.said as Said).key).toBe('refuse.form.email');
-    expect(rendered(e, { 'x-sbg-lang': 'nl' }).body.detail).toBe(NOTICE_TRANSLATIONS.nl['refuse.form.email']!.replace('{field}', 'receiverEmail'));
+    // 2026-11-29 — the field a person types, in everyday words of their language; never the form's own name for it.
+    expect(sayEnglish(e.said as Said)).toBe('Enter a valid email address: Receiver’s email address.');
+    const nl = rendered(e, { 'x-sbg-lang': 'nl' }).body.detail;
+    expect(nl).toBe(NOTICE_TRANSLATIONS.nl['refuse.form.email']!.replace('{field}', NOTICE_TRANSLATIONS.nl['refuse.form.field.receiverEmail']!));
+    expect(nl).not.toContain('receiverEmail');
     expect(((await refusalOf({ size: 'XL' })).said as Said).key).toBe('refuse.form.choice');
     expect(((await refusalOf({ receiverName: 'Achieng Otieno' })).said as Said).key).toBe('refuse.form.tooLong');
-    // A field inside a list: its path.
+    // A field nobody types (here `size`, with no everyday name) and a field inside a list: as the form names them, which says where.
+    expect(sayEnglish((await refusalOf({ size: 'XL' })).said as Said)).toBe('Not one of the choices: size.');
     expect(sayEnglish((await refusalOf({ items: [{ name: 3 }] })).said as Said)).toContain('items.0.name');
+  });
+
+  it('names only the fields it knows, and nothing for a name every object has', () => {
+    expect(fieldSaid('receiverName')).toEqual({ key: 'refuse.form.field.receiverName' });
+    expect(fieldSaid('constructor')).toBe('constructor');
+    expect(fieldSaid('toString')).toBe('toString');
+    expect(fieldSaid('items.0.name')).toBe('items.0.name');
   });
 
   it('is the pipe the server checks every request with', () => {

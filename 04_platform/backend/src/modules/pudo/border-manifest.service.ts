@@ -22,6 +22,7 @@ import {
 import { CommercialInvoiceService } from './commercial-invoice.service';
 import type { Freight } from './dispatch.types';
 import { canonicalJson, type ProofAnswer } from './note-archive.types';
+import { countryName as countryShown, said, sayEnglish, type Said } from './notice-words/say';
 
 /** The vehicle and the driver who take the goods over, as the manifest prints them. */
 export interface ManifestCarrier {
@@ -129,9 +130,15 @@ export class BorderManifestService {
 
   /** The pickup gate: every gap that holds the goods, in one sentence — or nothing. Asked before anything is written. */
   pickupRefusal(f: Freight, carrier: ManifestCarrier, now: number = Date.now()): string | undefined {
+    const s = this.pickupRefusalSaid(f, carrier, now);
+    return s ? sayEnglish(s) : undefined;
+  }
+
+  /** 2026-11-29 — the same, as a phrase: countries by their own names (the gaps' words, written above, pass on as they are). */
+  pickupRefusalSaid(f: Freight, carrier: ManifestCarrier, now: number = Date.now()): Said | undefined {
     const holding = this.gaps(f, carrier, now).filter((g) => g.blocking);
     if (!holding.length) return undefined;
-    return `This load crosses at Moyale between ${countryName(f.pickupCountry)} and ${countryName(f.destCountry)}, and its border manifest is not complete: ${holding.map((g) => g.words).join('; ')}. The goods are not taken over until it is.`;
+    return said('refuse.load.manifestIncomplete', { from: countryShown(countryName(f.pickupCountry), f.pickupCountry ?? ''), to: countryShown(countryName(f.destCountry), f.destCountry ?? ''), gaps: holding.map((g) => g.words).join('; ') });
   }
 
   status(f: Freight, opts: { mayWrite: boolean; withheld?: boolean; now?: number }): BorderManifestStatus {

@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { AuthService } from '../../foundation/auth/auth.service';
@@ -16,6 +15,8 @@ import { betweenFleets } from './driver.service';
 import { takeOffVehicle } from './vehicle-take-off';
 import { TRUCK_SUBTYPE_CATALOG, type TruckSubtype, type VehicleClass, type VehicleEnergy } from './fleet.config';
 import type { CourierAsk, FleetDriver, FleetRemovalReason, Vehicle } from './fleet.types';
+import { refused } from './notice-words/refuse';
+import { said, sayEnglish, type Said } from './notice-words/say';
 
 /** What riding for themselves would take, said to the driver before anything is asked of them. */
 export interface RideAloneTerms {
@@ -103,9 +104,9 @@ export class FleetMoveService {
   join(driverDid: string, fleetDid: string, now: number = Date.now()): { driver: FleetDriver; companyName: string } {
     const target = this.managers.requireActive(fleetDid);
     const before = this.drivers.get(driverDid);
-    if (before.managerDid === fleetDid) throw new GlosError('INVALID_STATE', `You already drive for ${target.companyName}`);
+    if (before.managerDid === fleetDid) throw refused('INVALID_STATE', said('refuse.fleetMove.youAlreadyDriveFor', { companyName: target.companyName }));
     const blockers = this.blockersFor(driverDid, now);
-    if (blockers.length) throw new GlosError('INVALID_STATE', `Finish this first: ${blockers.join('; ')}`, { blockers });
+    if (blockers.length) throw refused('INVALID_STATE', said('refuse.fleetMove.finishThisFirst', { blockers: blockers.join('; ') }), { blockers });
 
     const from = before.managerDid;
     const driver = this.drivers.setFleet(driverDid, fleetDid);
@@ -133,13 +134,13 @@ export class FleetMoveService {
   remove(fleetDid: string, driverDid: string, input: { reason: FleetRemovalReason; note?: string; by?: string }, now: number = Date.now()): FleetDriver {
     const company = this.managers.get(fleetDid).companyName;
     const driver = this.drivers.get(driverDid);
-    if (driver.managerDid !== fleetDid) throw new GlosError('FORBIDDEN', 'That driver is not in your fleet');
-    if (!REMOVAL_REASONS.includes(input.reason)) throw new GlosError('VALIDATION_FAILED', 'Say why: they left, you ended it, or in your own words', { field: 'reason' });
+    if (driver.managerDid !== fleetDid) throw refused('FORBIDDEN', said('refuse.fleetMove.thatDriverIsNotIn'));
+    if (!REMOVAL_REASONS.includes(input.reason)) throw refused('VALIDATION_FAILED', said('refuse.fleetMove.sayWhyTheyLeftYou'), { field: 'reason' });
     const note = input.note?.trim();
-    if (input.reason === 'other' && !note) throw new GlosError('REASON_REQUIRED', 'Say why in your own words — the driver is shown it', { field: 'note' });
+    if (input.reason === 'other' && !note) throw refused('REASON_REQUIRED', said('refuse.fleetMove.sayWhyInYourOwn'), { field: 'note' });
 
     const blockers = this.inHand(driverDid, now, driver.displayName);
-    if (blockers.length) throw new GlosError('INVALID_STATE', `Not yet: ${blockers.join('; ')}`, { blockers });
+    if (blockers.length) throw refused('INVALID_STATE', said('refuse.fleetMove.notYet', { blockers: blockers.join('; ') }), { blockers });
 
     if (this.fleet.activeForDriver(driverDid)) this.fleet.uncouple(driverDid);
     const at = new Date(now).toISOString();
@@ -173,7 +174,7 @@ export class FleetMoveService {
   leave(driverDid: string, now: number = Date.now()): { driver: FleetDriver; companyName: string; runs: string[] } {
     const driver = this.drivers.get(driverDid);
     const fleetDid = driver.managerDid;
-    if (!fleetDid) throw new GlosError('INVALID_STATE', 'You are not in a fleet');
+    if (!fleetDid) throw refused('INVALID_STATE', said('refuse.fleetMove.youAreNotInA'));
     const company = this.managers.get(fleetDid).companyName;
 
     const blockers: string[] = [];
@@ -182,7 +183,7 @@ export class FleetMoveService {
     const underway = this.departures.forDriver(driverDid).filter((d) => d.status === 'departed' && d.bookings.some((b) => b.status === 'booked'));
     if (underway.length === 1) blockers.push(`the ${underway[0].lineName} run has left with goods aboard — finish it first`);
     else if (underway.length > 1) blockers.push(`${underway.length} of your runs have left with goods aboard — finish them first`);
-    if (blockers.length) throw new GlosError('INVALID_STATE', `Finish this first: ${blockers.join('; ')}`, { blockers });
+    if (blockers.length) throw refused('INVALID_STATE', said('refuse.fleetMove.finishThisFirst', { blockers: blockers.join('; ') }), { blockers });
 
     const runs = this.departures.takeOffRuns(driverDid).map((d) => d.lineName);
     const at = new Date(now).toISOString();
@@ -202,11 +203,16 @@ export class FleetMoveService {
    * courier, and the app has no way to ask for it yet, so it says so instead of offering a button that would refuse.
    */
   private rideAloneBlock(driver: FleetDriver): string | null {
-    if (driver.managerDid) return `You drive for ${this.managers.get(driver.managerDid).companyName}. Leave that fleet first: “Your fleet”, under your name`;
-    if (!betweenFleets(driver)) return 'You already ride for yourself';
-    if (driver.status === 'SUSPENDED') return 'Your driver account is suspended, so this cannot be done from here';
-    if (driver.idHold) return `The national ID on your registration went to somebody else (reference ${driver.idHold.reference}). Put the number of your own ID card on record first, in Settings`;
-    if (driver.status !== 'ACTIVE') return 'Your registration has not been checked by the network yet, so this cannot be done from here';
+    const s = this.rideAloneBlockSaid(driver);
+    return s ? sayEnglish(s) : null;
+  }
+
+  private rideAloneBlockSaid(driver: FleetDriver): Said | null {
+    if (driver.managerDid) return said('refuse.fleetMove.youDriveForLeaveThatFleet', { companyName: this.managers.get(driver.managerDid).companyName });
+    if (!betweenFleets(driver)) return said('refuse.fleetMove.youAlreadyRideForYourself');
+    if (driver.status === 'SUSPENDED') return said('refuse.fleetMove.yourDriverAccountIsSuspendedSo');
+    if (driver.idHold) return said('refuse.fleetMove.theNationalIdOnYour', { reference: driver.idHold.reference });
+    if (driver.status !== 'ACTIVE') return said('refuse.fleetMove.yourRegistrationHasNotBeen');
     return null;
   }
 
@@ -245,18 +251,18 @@ export class FleetMoveService {
     now: number = Date.now(),
   ): { driver: FleetDriver; vehicle?: Vehicle; companyName?: string; asked?: CourierAsk } {
     const driver = this.drivers.get(driverDid);
-    const why = this.rideAloneBlock(driver);
-    if (why) throw new GlosError('INVALID_STATE', why);
-    if (driver.courierAsk) throw new GlosError('INVALID_STATE', 'You have asked already: the network is checking your papers, and you are told here when it decides');
+    const why = this.rideAloneBlockSaid(driver);
+    if (why) throw refused('INVALID_STATE', why);
+    if (driver.courierAsk) throw refused('INVALID_STATE', said('refuse.fleetMove.youHaveAskedAlreadyThe'));
     const country = (input.country ?? '').trim().toUpperCase();
-    if (!/^[A-Z]{2}$/.test(country)) throw new GlosError('FIELD_REQUIRED', 'Say which country you live in: it decides which company you ride for');
+    if (!/^[A-Z]{2}$/.test(country)) throw refused('FIELD_REQUIRED', said('refuse.fleetMove.sayWhichCountryYouLive'));
     const where = this.drivers.courierCountries().find((c) => c.jurisdiction === country);
-    if (!where) throw new GlosError('FORBIDDEN', `The network does not operate in ${country} yet, so a courier cannot register there`);
+    if (!where) throw refused('FORBIDDEN', said('refuse.fleetMove.theNetworkDoesNotOperate', { country }));
     if (!driver.licence.classes.includes(input.vehicleClass)) {
-      throw new GlosError('CANNOT_COUPLE', `You are not licence-cleared for a ${input.vehicleClass}. Choose a vehicle you are cleared for`);
+      throw refused('CANNOT_COUPLE', said('refuse.fleetMove.youAreNotLicenceCleared', { vehicleClass: input.vehicleClass }));
     }
     if (input.vehicleClass === 'truck' && !TRUCK_SUBTYPE_CATALOG[input.truckSubtype as TruckSubtype]) {
-      throw new GlosError('FIELD_REQUIRED', 'Say what body your truck has: flatbed, tipper, refrigerated…');
+      throw refused('FIELD_REQUIRED', said('refuse.fleetMove.sayWhatBodyYourTruck'));
     }
     // 2026-11-03 — what it runs on, asked whether they ride at once or ask first.
     this.vehicles.askEnergy(input.vehicleClass, input.energy, now);
@@ -265,7 +271,7 @@ export class FleetMoveService {
     // ANYTHING HEAVIER THAN A MOTORCYCLE ON THEIR LICENCE: an ask, read by staff before they ride — refused before
     // anything is written, and nothing about them changes while it waits.
     if (driver.registry === 'heavy') {
-      if (!input.plate?.trim()) throw new GlosError('FIELD_REQUIRED', 'A number plate is required');
+      if (!input.plate?.trim()) throw refused('FIELD_REQUIRED', said('refuse.fleetMove.aNumberPlateIsRequired'));
       const asked = this.drivers.askToRideAlone(driverDid, {
         country,
         vehicleClass: input.vehicleClass,
@@ -299,21 +305,21 @@ export class FleetMoveService {
   decideRideAlone(driverDid: string, input: { approve: boolean; by?: string; reason?: string; criminalRecordClear?: boolean }, now: number = Date.now()): FleetDriver {
     const driver = this.drivers.get(driverDid);
     const ask = driver.courierAsk;
-    if (!ask) throw new GlosError('INVALID_STATE', `${driver.displayName} has not asked to ride for themselves, or the ask was already decided`);
+    if (!ask) throw refused('INVALID_STATE', said('refuse.fleetMove.hasNotAskedToRide', { displayName: driver.displayName }));
     const at = new Date(now).toISOString();
     if (!input.approve) {
       const reason = input.reason?.trim();
-      if (!reason) throw new GlosError('REASON_REQUIRED', 'A refusal must say why: the driver is shown it');
+      if (!reason) throw refused('REASON_REQUIRED', said('refuse.fleetMove.aRefusalMustSayWhy'));
       const closed = this.drivers.closeCourierAsk(driverDid, { reason, at, ...(input.by ? { by: input.by } : {}) });
       this.tellRideAlone(closed, false, reason);
       return closed;
     }
-    if (!input.criminalRecordClear) throw new GlosError('APPROVAL_BLOCKED', 'Tick that you checked their record and it is clear: a courier is checked by the network itself');
-    if (driver.licence.expiresAt && Date.parse(driver.licence.expiresAt) <= now) throw new GlosError('APPROVAL_BLOCKED', 'Cannot approve: the driving licence has expired');
-    const why = this.rideAloneBlock(driver);
-    if (why) throw new GlosError('INVALID_STATE', why);
+    if (!input.criminalRecordClear) throw refused('APPROVAL_BLOCKED', said('refuse.fleetMove.tickThatYouCheckedTheir'));
+    if (driver.licence.expiresAt && Date.parse(driver.licence.expiresAt) <= now) throw refused('APPROVAL_BLOCKED', said('refuse.fleetMove.cannotApproveTheDrivingLicence'));
+    const why = this.rideAloneBlockSaid(driver);
+    if (why) throw refused('INVALID_STATE', why);
     if (!this.drivers.courierCountries().some((c) => c.jurisdiction === ask.country)) {
-      throw new GlosError('FORBIDDEN', `The network does not operate in ${ask.country} any more, so a courier cannot be registered there`);
+      throw refused('FORBIDDEN', said('refuse.fleetMove.theNetworkDoesNotOperate2', { country: ask.country }));
     }
     // 2026-11-21 — the plate may have gone onto another vehicle since it was asked: refused before anything changes.
     this.vehicles.requirePlateFree(ask.plate);
@@ -334,14 +340,14 @@ export class FleetMoveService {
    */
   addOwnVehicle(driverDid: string, input: { vehicleClass: VehicleClass; plate: string; truckSubtype?: TruckSubtype; energy?: VehicleEnergy }, now: number = Date.now()): Vehicle {
     const driver = this.drivers.get(driverDid);
-    if (driver.managerDid) throw new GlosError('FORBIDDEN', `You drive for ${this.managers.get(driver.managerDid).companyName}: its office registers its vehicles`);
-    if (betweenFleets(driver)) throw new GlosError('INVALID_STATE', 'You do not ride for yourself yet: choose to, under “Your fleet”, with the vehicle you ride');
-    if (driver.status === 'SUSPENDED') throw new GlosError('INVALID_STATE', 'Your driver account is suspended, so no vehicle can be added from here');
+    if (driver.managerDid) throw refused('FORBIDDEN', said('refuse.fleetMove.youDriveForItsOffice', { companyName: this.managers.get(driver.managerDid).companyName }));
+    if (betweenFleets(driver)) throw refused('INVALID_STATE', said('refuse.fleetMove.youDoNotRideFor'));
+    if (driver.status === 'SUSPENDED') throw refused('INVALID_STATE', said('refuse.fleetMove.yourDriverAccountIsSuspended'));
     if (!driver.licence.classes.includes(input.vehicleClass)) {
-      throw new GlosError('CANNOT_COUPLE', `You are not licence-cleared for a ${String(input.vehicleClass).replace(/_/g, ' ')}. Choose a vehicle you are cleared for`, { field: 'vehicleClass' });
+      throw refused('CANNOT_COUPLE', said('refuse.fleetMove.youAreNotLicenceCleared', { vehicleClass: String(input.vehicleClass).replace(/_/g, ' ') }), { field: 'vehicleClass' });
     }
     if (input.vehicleClass === 'truck' && !TRUCK_SUBTYPE_CATALOG[input.truckSubtype as TruckSubtype]) {
-      throw new GlosError('FIELD_REQUIRED', 'Say what body your truck has: flatbed, tipper, refrigerated…', { field: 'truckSubtype' });
+      throw refused('FIELD_REQUIRED', said('refuse.fleetMove.sayWhatBodyYourTruck'), { field: 'truckSubtype' });
     }
     this.vehicles.askEnergy(input.vehicleClass, input.energy, now);
     const plate = this.vehicles.requirePlateFree(input.plate);
@@ -358,8 +364,8 @@ export class FleetMoveService {
    */
   retireOwnVehicle(driverDid: string, vehicleId: string): Vehicle {
     const v = this.vehicles.get(vehicleId); // 404 if unknown
-    if (v.managerDid || v.ownerDriverDid !== driverDid) throw new GlosError('FORBIDDEN', 'Only the driver who owns this vehicle takes it off their list');
-    if (v.status === 'RETIRED') throw new GlosError('INVALID_STATE', `${v.plate} is off your list already`);
+    if (v.managerDid || v.ownerDriverDid !== driverDid) throw refused('FORBIDDEN', said('refuse.fleetMove.onlyTheDriverWhoOwns'));
+    if (v.status === 'RETIRED') throw refused('INVALID_STATE', said('refuse.fleetMove.isOffYourListAlready', { plate: v.plate }));
     return takeOffVehicle({ vehicles: this.vehicles, fleet: this.fleet, departures: this.departures }, vehicleId);
   }
 

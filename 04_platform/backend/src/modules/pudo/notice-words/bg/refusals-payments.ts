@@ -42,7 +42,7 @@ export const BG_REFUSALS_PAYMENTS: Record<keyof typeof EN_REFUSALS_PAYMENTS, str
 
   'refuse.loadPay.notYours': 'Този товар не е ваш',
   'refuse.loadPay.payDriverDirectly': 'Плащате на шофьора на този товар направо: вместо това приемете цената',
-  'refuse.loadPay.loadIs': 'Товарът е {status}',
+  'refuse.loadPay.loadIs': 'Състоянието на товара е: {status}',
   'refuse.loadPay.alreadyWaiting': 'Плащане за този товар вече чака: платете го или изчакайте времето му да изтече',
   'refuse.loadPay.priceNotOpen': 'Тази цена вече не е отворена',
   'refuse.loadPay.givePhone': 'Въведете номера, който M-Pesa да потърси, с кода на държавата',

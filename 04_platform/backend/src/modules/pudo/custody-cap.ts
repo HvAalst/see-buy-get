@@ -7,6 +7,7 @@
  * Identity is recurrence (next-work-informal-carrier-trust): the limit is earned by hand-overs completed, never bought
  * with money held back from the people least able to lend it.
  */
+import { said, sayEnglish, type Said, type SayValue } from './notice-words/say';
 
 /** A company's cap for one kind of partner: what a new one holds or carries, and after how many hand-overs there is none. */
 export interface CustodyCapRule {
@@ -48,11 +49,13 @@ export function unseenStanding(rule: CustodyCapRule | undefined, holds: number, 
 }
 
 /** The words of a refusal: how many they hold, the limit, and how it grows — so the person knows what to do. */
+export function capSaid(s: CustodyStanding, who: SayValue): Said {
+  const shop = s.kind === 'shop';
+  if (s.idUnseen) return said(shop ? 'refuse.check.capUnseenShop' : 'refuse.check.capUnseenRider', { who, holds: s.holds, cap: s.cap });
+  return said(shop ? 'refuse.check.capShop' : 'refuse.check.capRider', { who, holds: s.holds, cap: s.cap, completed: s.completed, liftedAfter: s.liftedAfter });
+}
+
+/** The same words, in English. */
 export function capWords(s: CustodyStanding, who: string): string {
-  const verb = s.kind === 'shop' ? 'holds' : 'carries';
-  const noun = s.kind === 'shop' ? 'shop' : 'independent rider';
-  if (s.idUnseen) {
-    return `${who} ${verb} ${s.holds} ${s.holds === 1 ? 'parcel' : 'parcels'}; a rider whose ID has not been seen yet carries at most ${s.cap} here. Send a photo of your ID card from the Driver app’s home screen: once SeeBuyGet has seen it, the limit grows with each parcel handed on.`;
-  }
-  return `${who} ${verb} ${s.holds} ${s.holds === 1 ? 'parcel' : 'parcels'}; a new ${noun} ${verb} at most ${s.cap} here for now. It grows by one with each parcel handed on (${s.completed} so far) and lifts after ${s.liftedAfter}.`;
+  return sayEnglish(capSaid(s, who));
 }

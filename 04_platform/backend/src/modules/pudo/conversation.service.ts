@@ -5,7 +5,6 @@ import { accountFor, isFor } from './addressed-to';
 import { AgentService } from './agent.service';
 import { Injectable, Optional } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { decodeAudio } from '../../foundation/media/decode-audio';
 import { DispatchService, commitModeOf } from './dispatch.service';
@@ -16,6 +15,7 @@ import { FiledPhotoService } from './filed-photo.service';
 import type { FiledPhotoView, FileInput } from './filed-photo.types';
 import { CarWakeService } from './car-wake';
 import { noticeOf, said, type Said } from './notice-words/say';
+import { refused } from './notice-words/refuse';
 import { ConversationSubject,
   QUICK_REPLIES,
   REPORT_REASONS,
@@ -110,19 +110,19 @@ export class ConversationService {
   open(freightId: string, askerDid: string, now = Date.now()): ConversationView {
     const freight = this.dispatch.requireFreightPublic(freightId);
     const posterDid = this.posterOf(freight);
-    if (!posterDid) throw new GlosError('FORBIDDEN', 'Nobody can answer questions about this load — it was posted without an owner');
-    if (posterDid === askerDid) throw new GlosError('INVALID_INPUT', 'This is your own load. People asking about it will appear in your conversations.');
+    if (!posterDid) throw refused('FORBIDDEN', said('refuse.conversation.nobodyCanAnswerQuestionsAbout'));
+    if (posterDid === askerDid) throw refused('INVALID_INPUT', said('refuse.conversation.thisIsYourOwnLoad'));
 
     const existing = [...this.threads.values()].find((c) => c.freightId === freightId && c.askerDid === askerDid);
     if (existing) return this.viewFor(existing, askerDid);
 
-    if (!this.drivers.canOperate(askerDid)) throw new GlosError('FORBIDDEN', 'Only an active driver can ask about a load');
+    if (!this.drivers.canOperate(askerDid)) throw refused('FORBIDDEN', said('refuse.conversation.onlyAnActiveDriverCan'));
     if (!OPEN_TO_QUESTIONS.has(freight.status) && freight.claimedBy !== askerDid) {
-      throw new GlosError('INVALID_STATE', 'This load is no longer looking for a driver, so it is not open to new questions');
+      throw refused('INVALID_STATE', said('refuse.conversation.thisLoadIsNoLonger'));
     }
     const startedToday = [...this.threads.values()].filter((c) => c.askerDid === askerDid && now - Date.parse(c.createdAt) < DAY_MS).length;
     if (startedToday >= NEW_THREADS_PER_DAY) {
-      throw new GlosError('FORBIDDEN', `You have started ${NEW_THREADS_PER_DAY} conversations today — answer the ones you have, and try again tomorrow`);
+      throw refused('FORBIDDEN', said('refuse.conversation.youHaveStartedConversationsToday', { NEW_THREADS_PER_DAY }));
     }
 
     const thread: Conversation = {
@@ -151,22 +151,22 @@ export class ConversationService {
    * messaging app — is exactly the third-party dependence this thread exists to remove.
    */
   openAboutParcel(parcelId: string, did: string, now = Date.now()): ConversationView {
-    if (!this.parcels || !this.persons) throw new GlosError('INVALID_STATE', 'Parcel conversations are not available here');
+    if (!this.parcels || !this.persons) throw refused('INVALID_STATE', said('refuse.conversation.parcelConversationsAreNotAvailable'));
     const parcel = this.parcels.get(parcelId); // NOT_FOUND for a parcel that does not exist
     const shopDid = parcel.destAgentDid;
-    if (!shopDid) throw new GlosError('INVALID_STATE', 'This parcel has no collection shop yet, so there is nobody to talk to');
-    if (parcel.status === 'Voided' || parcel.status === 'Returned') throw new GlosError('INVALID_STATE', 'This parcel is no longer waiting at a shop');
+    if (!shopDid) throw refused('INVALID_STATE', said('refuse.conversation.thisParcelHasNoCollection'));
+    if (parcel.status === 'Voided' || parcel.status === 'Returned') throw refused('INVALID_STATE', said('refuse.conversation.thisParcelIsNoLonger'));
 
     let askerDid: string;
     if (did === shopDid) {
       const person = accountFor(this.parcels.receiverOf(parcel), this.persons);
       if (!person) {
-        throw new GlosError('NOT_FOUND', 'This customer has no SeeBuyGet account yet, so there is nobody to message. They can sign in to the Send app with the phone number they gave, and the parcel will be there.');
+        throw refused('NOT_FOUND', said('refuse.conversation.thisCustomerHasNoSeebuyget'));
       }
       askerDid = person.personDid;
     } else {
       const person = this.persons.findByDid(did);
-      if (!person || !isFor(this.parcels.receiverOf(parcel), person)) throw new GlosError('NOT_FOUND', 'Parcel not found');
+      if (!person || !isFor(this.parcels.receiverOf(parcel), person)) throw refused('NOT_FOUND', said('refuse.conversation.parcelNotFound'));
       askerDid = did;
     }
 
@@ -175,7 +175,7 @@ export class ConversationService {
 
     const startedToday = [...this.threads.values()].filter((c) => (c.askerDid === did || c.posterDid === did) && now - Date.parse(c.createdAt) < DAY_MS).length;
     if (startedToday >= NEW_THREADS_PER_DAY) {
-      throw new GlosError('FORBIDDEN', `You have started ${NEW_THREADS_PER_DAY} conversations today — answer the ones you have, and try again tomorrow`);
+      throw refused('FORBIDDEN', said('refuse.conversation.youHaveStartedConversationsToday', { NEW_THREADS_PER_DAY }));
     }
     const thread: Conversation = {
       conversationId: `cv_${randomBytes(8).toString('hex')}`,
@@ -243,9 +243,9 @@ export class ConversationService {
    */
   proposePrice(conversationId: string, did: string, input: { price: number; note?: string; from: { lat: number; lng: number } }, now = Date.now()): MessageView {
     const thread = this.requireParty(conversationId, did);
-    if (did !== thread.askerDid) throw new GlosError('FORBIDDEN', 'Only the driver who asked can name a price — the poster accepts or declines it');
+    if (did !== thread.askerDid) throw refused('FORBIDDEN', said('refuse.conversation.onlyTheDriverWhoAsked'));
     this.requireOpen(thread, did);
-    const freightId = requireLoad(thread, 'A price is named on a load — a parcel waiting at a shop has nothing to price');
+    const freightId = requireLoad(thread, said('refuse.conversation.aPriceIsNamedOnALoad'));
     const note = boundedNote(input.note);
     const proposal = this.dispatch.propose({ freightId, driverDid: did, from: input.from, price: Number(input.price), ...(note ? { note } : {}) }, now);
     return this.append(thread, did, { kind: 'proposal', proposalId: proposal.proposalId, price: proposal.price, ...(note ? { body: note } : {}) }, now, said('conversation.newPrice'));
@@ -257,11 +257,11 @@ export class ConversationService {
    */
   decideProposal(conversationId: string, did: string, proposalId: string, decision: 'accept' | 'decline', now = Date.now()): MessageView {
     const thread = this.requireParty(conversationId, did);
-    if (did !== thread.posterDid) throw new GlosError('FORBIDDEN', 'Only the poster of the load can accept or decline a price');
+    if (did !== thread.posterDid) throw refused('FORBIDDEN', said('refuse.conversation.onlyThePosterOfThe'));
     this.requireOpen(thread, did);
     const proposal = this.dispatch.requireProposalPublic(proposalId);
     // A price from ANOTHER driver on the same load is not this conversation's to decide.
-    if (proposal.freightId !== thread.freightId || proposal.driverDid !== thread.askerDid) throw new GlosError('NOT_FOUND', 'No such price in this conversation');
+    if (proposal.freightId !== thread.freightId || proposal.driverDid !== thread.askerDid) throw refused('NOT_FOUND', said('refuse.conversation.noSuchPriceInThis'));
     const decided = decision === 'accept' ? this.dispatch.acceptProposal(proposalId, now).proposal : this.dispatch.declineProposal(proposalId, now);
     return this.append(
       thread,
@@ -283,12 +283,12 @@ export class ConversationService {
     const thread = this.requireParty(conversationId, did);
     this.requireOpen(thread, did);
     if (!thread.freightId || !this.settlesOffPlatform(thread.freightId)) {
-      throw new GlosError('INVALID_STATE', 'This load is paid through the network, so there is nothing to settle between you — the driver is paid on delivery');
+      throw refused('INVALID_STATE', said('refuse.conversation.thisLoadIsPaidThrough'));
     }
     const amount = Math.round(Number(input.amount) * 100) / 100;
-    if (!Number.isFinite(amount) || amount <= 0) throw new GlosError('INVALID_INPUT', 'Name an amount above zero');
-    if (!SETTLE_METHODS.includes(input.method as SettleMethod)) throw new GlosError('INVALID_INPUT', `How it is paid: ${SETTLE_METHODS.join(', ')}`);
-    if (!SETTLE_WHEN.includes(input.when as SettleWhen)) throw new GlosError('INVALID_INPUT', `When it is paid: ${SETTLE_WHEN.join(', ')}`);
+    if (!Number.isFinite(amount) || amount <= 0) throw refused('INVALID_INPUT', said('refuse.conversation.nameAnAmountAboveZero'));
+    if (!SETTLE_METHODS.includes(input.method as SettleMethod)) throw refused('INVALID_INPUT', said('refuse.conversation.howItIsPaid', { list: SETTLE_METHODS.join(', ') }));
+    if (!SETTLE_WHEN.includes(input.when as SettleWhen)) throw refused('INVALID_INPUT', said('refuse.conversation.whenItIsPaid', { list: SETTLE_WHEN.join(', ') }));
     const note = boundedNote(input.note);
     return this.append(
       thread,
@@ -305,9 +305,9 @@ export class ConversationService {
     this.requireOpen(thread, did);
     const all = this.messages.get(conversationId) ?? [];
     const target = all.find((m) => m.seq === Number(seq) && m.kind === 'settlement');
-    if (!target) throw new GlosError('NOT_FOUND', 'No such settlement in this conversation');
-    if (target.fromDid === did) throw new GlosError('INVALID_INPUT', 'The other side agrees to a settlement — not the one who wrote it down');
-    if (agreedSeqs(all).has(target.seq)) throw new GlosError('INVALID_STATE', 'This settlement is already agreed');
+    if (!target) throw refused('NOT_FOUND', said('refuse.conversation.noSuchSettlementInThis'));
+    if (target.fromDid === did) throw refused('INVALID_INPUT', said('refuse.conversation.theOtherSideAgreesTo'));
+    if (agreedSeqs(all).has(target.seq)) throw refused('INVALID_STATE', said('refuse.conversation.thisSettlementIsAlreadyAgreed'));
     return this.append(thread, did, { kind: 'settlement_agreed', refSeq: target.seq }, now, said('conversation.settlementAgreed'));
   }
 
@@ -321,7 +321,7 @@ export class ConversationService {
     this.requireOpen(thread, did);
     const durationSec = Math.round(Number(input.durationSec));
     if (!Number.isFinite(durationSec) || durationSec < 1 || durationSec > MAX_VOICE_SECONDS) {
-      throw new GlosError('INVALID_INPUT', `A voice message runs 1 to ${MAX_VOICE_SECONDS} seconds`);
+      throw refused('INVALID_INPUT', said('refuse.conversation.aVoiceMessageRuns1', { MAX_VOICE_SECONDS }));
     }
     const { contentType, bytes } = decodeAudio(input.dataUrl, MAX_VOICE_BYTES);
     const note: VoiceNote = {
@@ -349,16 +349,16 @@ export class ConversationService {
     this.requireReader(conversationId, did);
     const note = this.voice.get(voiceId);
     // Another conversation's recording is as absent as one that never existed.
-    if (!note || note.conversationId !== conversationId) throw new GlosError('NOT_FOUND', 'Voice message not found');
+    if (!note || note.conversationId !== conversationId) throw refused('NOT_FOUND', said('refuse.conversation.voiceMessageNotFound'));
     return { contentType: note.contentType, bytes: Buffer.from(note.data, 'base64') };
   }
 
   /** CV4 — the operator plays a voice message a party put in a shared report. That one, and no other. */
   voiceForReport(reportId: string, voiceId: string): { contentType: string; bytes: Buffer } {
     const report = this.disputeReports.get(reportId);
-    if (!report || !report.messages.some((m) => m.voiceId === voiceId)) throw new GlosError('NOT_FOUND', 'Voice message not found in that report');
+    if (!report || !report.messages.some((m) => m.voiceId === voiceId)) throw refused('NOT_FOUND', said('refuse.conversation.voiceMessageNotFoundIn'));
     const note = this.voice.get(voiceId);
-    if (!note) throw new GlosError('NOT_FOUND', 'Voice message not found');
+    if (!note) throw refused('NOT_FOUND', said('refuse.conversation.voiceMessageNotFound'));
     return { contentType: note.contentType, bytes: Buffer.from(note.data, 'base64') };
   }
 
@@ -373,7 +373,7 @@ export class ConversationService {
    * photo that is not theirs or not ours, a label that is not one — and the hourly cap, which `append` asks first.
    */
   filePhoto(conversationId: string, did: string, input: FileInput, now = Date.now()): MessageView {
-    if (!this.filed) throw new GlosError('INVALID_STATE', 'Photos cannot be filed here');
+    if (!this.filed) throw refused('INVALID_STATE', said('refuse.conversation.photosCannotBeFiledHere'));
     const thread = this.requireParty(conversationId, did);
     this.requireOpen(thread, did);
     const written = writtenEarlier(input.writtenAt, now);
@@ -405,14 +405,14 @@ export class ConversationService {
   photoFor(conversationId: string, filingId: string, did: string, variant: 'full' | 'thumb' = 'full'): { contentType: string; bytes: Buffer } {
     const thread = this.requireReader(conversationId, did);
     const visible = this.filed?.visibleThrough(conversationId, subjectRef(thread), did).some((f) => f.filingId === filingId);
-    if (!visible) throw new GlosError('NOT_FOUND', 'Photo not found');
+    if (!visible) throw refused('NOT_FOUND', said('refuse.conversation.photoNotFound'));
     return this.filed!.bytes(filingId, variant);
   }
 
   /** 2026-11-02 — the operator opens a filed photo a party put in a shared report. That one, and no other. */
   photoForReport(reportId: string, filingId: string, variant: 'full' | 'thumb' = 'full'): { contentType: string; bytes: Buffer } {
     const report = this.disputeReports.get(reportId);
-    if (!report || !report.messages.some((m) => m.photo?.filingId === filingId) || !this.filed) throw new GlosError('NOT_FOUND', 'Photo not found in that report');
+    if (!report || !report.messages.some((m) => m.photo?.filingId === filingId) || !this.filed) throw refused('NOT_FOUND', said('refuse.conversation.photoNotFoundInThat'));
     return this.filed.bytes(filingId, variant);
   }
 
@@ -425,10 +425,10 @@ export class ConversationService {
    */
   setShared(conversationId: string, did: string, on: boolean, now = Date.now()): ConversationView {
     const thread = this.requireParty(conversationId, did);
-    if (did !== thread.askerDid) throw new GlosError('FORBIDDEN', 'Only the driver in this conversation can share it with their fleet manager');
+    if (did !== thread.askerDid) throw refused('FORBIDDEN', said('refuse.conversation.onlyTheDriverInThis'));
     if (on) {
       const managerDid = this.managerOf(did);
-      if (!managerDid) throw new GlosError('INVALID_STATE', 'You drive for yourself, so there is no fleet manager to share this with');
+      if (!managerDid) throw refused('INVALID_STATE', said('refuse.conversation.youDriveForYourselfSo'));
       thread.sharedWithManagerDid = managerDid;
       thread.sharedAt = new Date(now).toISOString();
     } else {
@@ -458,11 +458,11 @@ export class ConversationService {
   shareDisputeReport(conversationId: string, did: string, seqs: number[], note?: string, now = Date.now()): { reportId: string; fingerprint: string; seqCount: number } {
     const thread = this.requireParty(conversationId, did);
     const chosen = [...new Set((seqs ?? []).map((s) => Number(s)))].filter((s) => Number.isInteger(s)).sort((a, b) => a - b);
-    if (!chosen.length) throw new GlosError('INVALID_INPUT', 'Choose the messages that show what happened');
-    if (chosen.length > 200) throw new GlosError('INVALID_INPUT', 'A report can hold up to 200 messages');
+    if (!chosen.length) throw refused('INVALID_INPUT', said('refuse.conversation.chooseTheMessagesThatShow'));
+    if (chosen.length > 200) throw refused('INVALID_INPUT', said('refuse.conversation.aReportCanHoldUp'));
     const all = this.messages.get(conversationId) ?? [];
     const picked = chosen.map((s) => all.find((m) => m.seq === s));
-    if (picked.some((m) => !m)) throw new GlosError('NOT_FOUND', 'One of those messages is not in this conversation');
+    if (picked.some((m) => !m)) throw refused('NOT_FOUND', said('refuse.conversation.oneOfThoseMessagesIs'));
     const cleanNote = boundedNote(note);
 
     const messages: DisputeReport['messages'] = (picked as ConversationMessage[]).map((m) => ({
@@ -532,7 +532,7 @@ export class ConversationService {
 
   unblock(conversationId: string, did: string): ConversationView {
     const thread = this.requireParty(conversationId, did);
-    if (thread.blockedBy && thread.blockedBy !== did) throw new GlosError('FORBIDDEN', 'Only the person who closed this conversation can open it again');
+    if (thread.blockedBy && thread.blockedBy !== did) throw refused('FORBIDDEN', said('refuse.conversation.onlyThePersonWhoClosed'));
     delete thread.blockedBy;
     delete thread.blockedAt;
     this.threads.set(conversationId, thread);
@@ -542,10 +542,10 @@ export class ConversationService {
   /** Report a message you RECEIVED. Kept with a copy of the message, for the operator's review. */
   report(conversationId: string, did: string, seq: number, reason: string, now = Date.now()): { reportId: string } {
     this.requireParty(conversationId, did);
-    if (!REPORT_REASONS.includes(reason as ReportReason)) throw new GlosError('INVALID_INPUT', `A report needs a reason: ${REPORT_REASONS.join(', ')}`);
+    if (!REPORT_REASONS.includes(reason as ReportReason)) throw refused('INVALID_INPUT', said('refuse.conversation.aReportNeedsAReason', { list: REPORT_REASONS.join(', ') }));
     const message = (this.messages.get(conversationId) ?? []).find((m) => m.seq === Number(seq));
-    if (!message) throw new GlosError('NOT_FOUND', 'No such message in this conversation');
-    if (message.fromDid === did) throw new GlosError('INVALID_INPUT', 'You cannot report your own message');
+    if (!message) throw refused('NOT_FOUND', said('refuse.conversation.noSuchMessageInThis'));
+    if (message.fromDid === did) throw refused('INVALID_INPUT', said('refuse.conversation.youCannotReportYourOwn'));
     const existing = [...this.reports.values()].find((r) => r.conversationId === conversationId && r.seq === message.seq && r.byDid === did);
     if (existing) return { reportId: existing.reportId };
     const record: MessageReport = {
@@ -575,9 +575,9 @@ export class ConversationService {
     // 2026-11-02 — NO MESSAGE CARRIES A PICTURE (the owner: "just sharing blurs this"): a photo is filed to the record and
     // the thread holds its reference; a recording is kept apart (CV4). A message with a data URL in it, or the size of a
     // picture, is refused here, whatever door it came in by — before the cap counts it, and before anything is kept.
-    if (carriesBytes(message)) throw new GlosError('INVALID_INPUT', 'A photo is filed to the load or parcel, never sent inside a message');
+    if (carriesBytes(message)) throw refused('INVALID_INPUT', said('refuse.conversation.aPhotoIsFiledTo'));
     const recent = (this.sentAt.get(fromDid) ?? []).filter((t) => now - t < HOUR_MS);
-    if (recent.length >= MESSAGES_PER_HOUR) throw new GlosError('FORBIDDEN', 'That is a lot of messages in one hour — wait a little before sending more');
+    if (recent.length >= MESSAGES_PER_HOUR) throw refused('FORBIDDEN', said('refuse.conversation.thatIsALotOf'));
     this.sentAt.set(fromDid, [...recent, now]);
 
     const at = new Date(now).toISOString();
@@ -617,7 +617,7 @@ export class ConversationService {
 
   private requireOpen(thread: Conversation, did: string): void {
     if (thread.blockedBy) {
-      throw new GlosError('FORBIDDEN', thread.blockedBy === did ? 'You blocked this conversation — unblock it to write again' : 'This conversation is closed');
+      throw refused('FORBIDDEN', said(thread.blockedBy === did ? 'refuse.conversation.youBlockedThisConversation' : 'refuse.conversation.thisConversationIsClosed'));
     }
   }
 
@@ -627,7 +627,7 @@ export class ConversationService {
    */
   private requireParty(conversationId: string, did: string): Conversation {
     const thread = this.threads.get(conversationId);
-    if (!thread || (thread.posterDid !== did && thread.askerDid !== did)) throw new GlosError('NOT_FOUND', 'Conversation not found');
+    if (!thread || (thread.posterDid !== did && thread.askerDid !== did)) throw refused('NOT_FOUND', said('refuse.conversation.conversationNotFound'));
     return thread;
   }
 
@@ -635,7 +635,7 @@ export class ConversationService {
   private requireReader(conversationId: string, did: string): Conversation {
     const thread = this.threads.get(conversationId);
     if (thread && (thread.posterDid === did || thread.askerDid === did || this.isSharedWith(thread, did))) return thread;
-    throw new GlosError('NOT_FOUND', 'Conversation not found');
+    throw refused('NOT_FOUND', said('refuse.conversation.conversationNotFound'));
   }
 
   /** Shared with this manager, and that manager still manages the driver. */
@@ -815,8 +815,8 @@ export function carriesBytes(message: unknown): boolean {
 }
 
 /** The load a deal is about — a parcel thread has none, and says so in the caller's words. */
-function requireLoad(thread: Pick<Conversation, 'freightId'>, reason: string): string {
-  if (!thread.freightId) throw new GlosError('INVALID_STATE', reason);
+function requireLoad(thread: Pick<Conversation, 'freightId'>, reason: Said): string {
+  if (!thread.freightId) throw refused('INVALID_STATE', reason);
   return thread.freightId;
 }
 
@@ -828,7 +828,7 @@ function agreedSeqs(all: ConversationMessage[]): Set<number> {
 function boundedNote(note?: string): string | undefined {
   const trimmed = note?.trim();
   if (!trimmed) return undefined;
-  if (trimmed.length > MAX_MESSAGE_CHARS) throw new GlosError('INVALID_INPUT', `Keep a note under ${MAX_MESSAGE_CHARS} characters`);
+  if (trimmed.length > MAX_MESSAGE_CHARS) throw refused('INVALID_INPUT', said('refuse.conversation.keepANoteUnderCharacters', { MAX_MESSAGE_CHARS }));
   return trimmed;
 }
 
@@ -855,11 +855,11 @@ export function writtenEarlier(writtenAt: string | undefined, now: number): stri
 
 function composed(input: { body?: string; quick?: string }): Pick<ConversationMessage, 'kind' | 'body' | 'quick'> {
   if (input.quick !== undefined && input.quick !== null && input.quick !== '') {
-    if (!QUICK_REPLIES.includes(input.quick as QuickReply)) throw new GlosError('INVALID_INPUT', `Unknown quick reply: ${input.quick}`);
+    if (!QUICK_REPLIES.includes(input.quick as QuickReply)) throw refused('INVALID_INPUT', said('refuse.conversation.unknownQuickReply', { quick: input.quick }));
     return { kind: 'quick', quick: input.quick as QuickReply };
   }
   const body = (input.body ?? '').trim();
-  if (!body) throw new GlosError('FIELD_REQUIRED', 'Write something first');
-  if (body.length > MAX_MESSAGE_CHARS) throw new GlosError('INVALID_INPUT', `Keep a message under ${MAX_MESSAGE_CHARS} characters`);
+  if (!body) throw refused('FIELD_REQUIRED', said('refuse.conversation.writeSomethingFirst'));
+  if (body.length > MAX_MESSAGE_CHARS) throw refused('INVALID_INPUT', said('refuse.conversation.keepAMessageUnderCharacters', { MAX_MESSAGE_CHARS }));
   return { kind: 'text', body };
 }

@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { GlosError } from '../../foundation/http/glos-error';
+import { said, sayEnglish, type Said } from './notice-words/say';
 
 /**
  * LIVE ANIMALS BY AIR (the user, 2026-10-30: "build 1 and 2", after the recommendation; research 2026-10-29,
@@ -151,12 +152,18 @@ export interface FreightLiveAnimals {
  */
 const CRATED_TRUCKS = ['box', 'insulated', 'refrigerated', 'livestock'];
 export function animalVehicleRefusal(animals: FreightLiveAnimals | undefined, vehicle: { vehicleClass?: string; truckSubtype?: string } | null | undefined): string | undefined {
+  const s = animalVehicleRefusalSaid(animals, vehicle);
+  return s ? sayEnglish(s) : undefined;
+}
+
+/** 2026-11-29 — the same, as a phrase: the app is told it in its language. */
+export function animalVehicleRefusalSaid(animals: FreightLiveAnimals | undefined, vehicle: { vehicleClass?: string; truckSubtype?: string } | null | undefined): Said | undefined {
   if (!animals || !vehicle) return undefined;
   if (animals.kind === 'livestock') {
-    return vehicle.truckSubtype === 'livestock' ? undefined : `${animals.count} ${animals.species} go on a livestock body — an anti-slip floor, partitions, a ramp with sides, and air when it stands.`;
+    return vehicle.truckSubtype === 'livestock' ? undefined : said('refuse.load.animalsLivestockBody', { count: animals.count, species: animals.species });
   }
   const ok = vehicle.vehicleClass === 'car' || vehicle.vehicleClass === 'van' || (vehicle.vehicleClass === 'truck' && CRATED_TRUCKS.includes(vehicle.truckSubtype ?? ''));
-  return ok ? undefined : `${animals.count} ${animals.species} ride in a closed body with air — a car, a van, or a box, insulated or refrigerated truck: never on a bike, a motorcycle, a tuk-tuk or an open truck.`;
+  return ok ? undefined : said('refuse.load.animalsClosedBody', { count: animals.count, species: animals.species });
 }
 
 /**

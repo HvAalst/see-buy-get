@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
-import { CargoNature, DANGEROUS_GOODS_NATURES, dangerousGoodsGap } from './cargo.types';
+import { CargoNature, DANGEROUS_GOODS_NATURES, dangerousGoodsGapSaid } from './cargo.types';
 import { Consignment, GeoPoint } from './pudo.types';
 import { tempBand } from './heavy-cargo';
 import { DispatchService } from './dispatch.service';
 import { CONSIGNMENT_MAX_WAIT_H, MAX_CONSIGNMENT_TARGET_KG } from './pudo.config';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 
 /**
  * ConsignmentService (F3) — the consolidation pool for durable dry commodities. A cooperative (an aggregating
@@ -62,19 +63,19 @@ export class ConsignmentService {
   ): Consignment {
     const natureCode: CargoNature = input.natureCode ?? 'GEN';
     if (tempBand(natureCode)) {
-      throw new GlosError('INVALID_INPUT', 'A perishable commodity cannot be consolidated — book it as freight directly (immediate or planned).');
+      throw refused('INVALID_INPUT', said('refuse.consignment.aPerishableCommodityCannotBe'));
     }
-    if (!(input.targetKg > 0)) throw new GlosError('INVALID_INPUT', 'A consignment needs a positive truckload target (kg).');
-    if (input.targetKg > MAX_CONSIGNMENT_TARGET_KG) throw new GlosError('INVALID_INPUT', `A consignment target cannot exceed ${MAX_CONSIGNMENT_TARGET_KG} kg.`);
+    if (!(input.targetKg > 0)) throw refused('INVALID_INPUT', said('refuse.consignment.aConsignmentNeedsAPositive'));
+    if (input.targetKg > MAX_CONSIGNMENT_TARGET_KG) throw refused('INVALID_INPUT', said('refuse.consignment.aConsignmentTargetCannotExceed', { MAX_CONSIGNMENT_TARGET_KG }));
     // 2026-11-03 — a lot of dangerous goods gives their UN number, name and class before it is opened: the load it becomes
     // carries them in box 9, as every other door's does (the gaps check, 2026-10-29). Goods that are not dangerous keep none.
-    const dangerous = dangerousGoodsGap(natureCode, input.dangerousGoods);
-    if (dangerous) throw new GlosError('FIELD_REQUIRED', dangerous, { field: 'dangerousGoods' });
+    const dangerous = dangerousGoodsGapSaid(natureCode, input.dangerousGoods);
+    if (dangerous) throw refused('FIELD_REQUIRED', dangerous, { field: 'dangerousGoods' });
     const dangerousGoods = (DANGEROUS_GOODS_NATURES as readonly string[]).includes(natureCode) ? input.dangerousGoods : undefined;
     // 2026-11-09 — who receives it there, for the note's box 2: a name, and its address where it is not the place itself.
     const consigneeName = input.consignee?.name?.trim();
     const consigneeAddress = input.consignee?.address?.trim();
-    if (consigneeAddress && !consigneeName) throw new GlosError('FIELD_REQUIRED', 'Say who receives the lot there, with the address', { field: 'consigneeName' });
+    if (consigneeAddress && !consigneeName) throw refused('FIELD_REQUIRED', said('refuse.consignment.sayWhoReceivesTheLot'), { field: 'consigneeName' });
 
     this.seq += 1;
     const lot: Consignment = {
@@ -104,9 +105,9 @@ export class ConsignmentService {
   /** Record a member deposit (kg). Auto-posts the instant the lot fills; the aged case is the sweep's job. */
   deposit(code: string, memberRef: string, weightKg: number, now: number = Date.now()): Consignment {
     const lot = this.requireByCode(code);
-    if (lot.status !== 'open') throw new GlosError('INVALID_STATE', `Lot ${code} is ${lot.status}, not open for deposits.`);
-    if (!memberRef.trim()) throw new GlosError('FIELD_REQUIRED', 'A member reference is required for the deposit.');
-    if (!(weightKg > 0)) throw new GlosError('INVALID_INPUT', 'A deposit weight must be positive.');
+    if (lot.status !== 'open') throw refused('INVALID_STATE', said('refuse.consignment.lotIsNotOpenFor', { code, status: lot.status }));
+    if (!memberRef.trim()) throw refused('FIELD_REQUIRED', said('refuse.consignment.aMemberReferenceIsRequired'));
+    if (!(weightKg > 0)) throw refused('INVALID_INPUT', said('refuse.consignment.aDepositWeightMustBe'));
 
     // The aged-out clock runs from the FIRST deposit (when goods actually arrived), NOT from when the empty
     // lot was opened — a standing lot opened weeks ahead must still give its first deposit the full wait window
@@ -154,8 +155,8 @@ export class ConsignmentService {
    */
   sendNow(code: string, now: number = Date.now()): Consignment {
     const lot = this.requireByCode(code);
-    if (lot.status !== 'open') throw new GlosError('INVALID_STATE', `${lot.code} was posted as a load already`);
-    if (!(lot.weightKg > 0)) throw new GlosError('INVALID_STATE', `Nothing is deposited in ${lot.code} yet: a lot with no kilos has nothing to send`);
+    if (lot.status !== 'open') throw refused('INVALID_STATE', said('refuse.consignment.wasPostedAsALoad', { code: lot.code }));
+    if (!(lot.weightKg > 0)) throw refused('INVALID_STATE', said('refuse.consignment.nothingIsDepositedInYet', { code: lot.code }));
     return this.post(lot, now, 'sent');
   }
 
@@ -200,7 +201,7 @@ export class ConsignmentService {
 
   requireByCode(code: string): Consignment {
     const lot = this.byCodeMaybe(code);
-    if (!lot) throw new GlosError('NOT_FOUND', `Consignment not found: ${code}`);
+    if (!lot) throw refused('NOT_FOUND', said('refuse.consignment.consignmentNotFound', { code }));
     return lot;
   }
 

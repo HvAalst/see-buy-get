@@ -1,0 +1,28 @@
+import type { EN_REFUSALS_CHECKS } from '../en/refusals-checks';
+
+export const SW_REFUSALS_CHECKS: Record<keyof typeof EN_REFUSALS_CHECKS, string> = {
+  'refuse.check.thisRider': 'Mwendeshaji huyu',
+  'refuse.check.capUnseenShop': '{who} ana {holds, plural, one {kifurushi #} other {vifurushi #}}; mwendeshaji ambaye kitambulisho chake hakijaonekana bado hubeba {cap} kwa kiwango cha juu hapa. Tuma picha ya kitambulisho chako kutoka skrini ya mwanzo ya programu ya Driver: SeeBuyGet ikishakiona, kikomo huongezeka kwa kila kifurushi kinachokabidhiwa.',
+  'refuse.check.capUnseenRider': '{who} amebeba {holds, plural, one {kifurushi #} other {vifurushi #}}; mwendeshaji ambaye kitambulisho chake hakijaonekana bado hubeba {cap} kwa kiwango cha juu hapa. Tuma picha ya kitambulisho chako kutoka skrini ya mwanzo ya programu ya Driver: SeeBuyGet ikishakiona, kikomo huongezeka kwa kila kifurushi kinachokabidhiwa.',
+  'refuse.check.capShop': '{who} ana {holds, plural, one {kifurushi #} other {vifurushi #}}; duka jipya hushikilia {cap} kwa kiwango cha juu hapa kwa sasa. Huongezeka kwa kimoja kwa kila kifurushi kinachokabidhiwa ({completed} hadi sasa) na huondolewa baada ya {liftedAfter}.',
+  'refuse.check.capRider': '{who} amebeba {holds, plural, one {kifurushi #} other {vifurushi #}}; mwendeshaji mpya anayejitegemea hubeba {cap} kwa kiwango cha juu hapa kwa sasa. Huongezeka kwa kimoja kwa kila kifurushi kinachokabidhiwa ({completed} hadi sasa) na huondolewa baada ya {liftedAfter}.',
+  'refuse.check.codesPaused': 'Misimbo mingi sana iliombwa hivi karibuni, kwa hiyo kuituma kwa SMS kumesimamishwa. Jaribu tena baadaye.',
+  'refuse.check.codeToNumber': 'Msimbo kwa namba ya {party} haukuweza kutumwa kwa SMS. Jaribu tena baada ya dakika moja.',
+  'refuse.check.codeNotTexted': 'Msimbo haukuweza kutumwa kwa SMS. Jaribu tena baada ya dakika moja.',
+  'refuse.check.codeNotSentThatWay': 'Msimbo haukuweza kutumwa kwa njia hiyo. Jaribu tena baada ya dakika moja.',
+  'refuse.check.codeNotTextedToNumber': 'Msimbo haukuweza kutumwa kwa SMS kwa namba hiyo. Jaribu tena baada ya dakika moja.',
+  'refuse.check.codeNotSent': 'Hatukuweza kutuma msimbo sasa hivi. Jaribu tena baada ya muda mfupi.',
+  'refuse.check.towNotCarOrVan': 'Trela huvutwa na gari dogo au van, si {vehicleClass}',
+  'refuse.check.towSayLimits': 'Sema kwanza {plate} inaweza kuvuta nini, yenye breki na isiyo na breki, kutoka kwenye usajili wake',
+  'refuse.check.towUnbrakedTooHeavy': 'Trela isiyo na breki ina uzito wa kg {max} kwa kiwango cha juu ikiwa imepakiwa: hii ni kg {kg}',
+  'refuse.check.towOverLimitBraked': '{plate} inaweza kuvuta kg {may} yenye breki: trela hii ni kg {kg}',
+  'refuse.check.towOverLimitUnbraked': '{plate} inaweza kuvuta kg {may} isiyo na breki: trela hii ni kg {kg}',
+  'refuse.check.towSayGross': 'Sema uzito wa juu wa {plate} yenyewe, kutoka kwenye usajili wake: kama leseni yako inaruhusu trela hii inategemea vyote viwili pamoja',
+  'refuse.check.towNlBe': 'Van na trela pamoja ni kg {total}: Uholanzi hilo linahitaji BE kwenye leseni yako',
+  'refuse.check.towNlBeOr96': 'Van na trela pamoja ni kg {total}: Uholanzi hilo linahitaji BE, au B yenye msimbo 96 kwenye leseni yako',
+  'refuse.check.towUgBe': 'Trela ya zaidi ya kg 750 nchini Uganda inahitaji BE kwenye leseni yako',
+  'refuse.check.towElsewhere': 'Nchini {country} gari dogo au van huvuta trela hadi kg 750 kwa leseni ya kawaida; nzito zaidi inasubiri hadi sheria idhibitishwe',
+  'refuse.check.bagPlacesWrong': 'Sema mifuko mingapi inaweza kusimama sakafuni kwako kwa wakati mmoja: namba nzima kuanzia {min} hadi {max}',
+  'refuse.check.sortPerDayWrong': 'Sema vifurushi vingapi unavipanga kwa siku: namba nzima kuanzia {min} hadi {max}',
+  'refuse.check.dangerousGoodsGap': 'Bidhaa hizi zimetangazwa kuwa hatari: andika nambari yake ya UN, jina sahihi la usafirishaji na daraja, kama ilivyo kwenye karatasi yake ya data ya usalama — hati ya mzigo huvichapisha na nyaraka za dereva zinavihitaji.',
+};

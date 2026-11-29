@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { airlineOfPrefix, awbDigits, awbProblem, formatAwb } from '../../foundation/carriage-law/air';
 import { GlosError } from '../../foundation/http/glos-error';
+import { said, sayEnglish, type Said } from './notice-words/say';
 
 /**
  * 2026-11-01 — A TRUCK RUN AS A FLIGHT (a road feeder service): an airline's cargo moved by road under its air waybill and
@@ -68,9 +69,15 @@ export class TerminalSlotChangeDto extends TerminalSlotDto {
  * built up again — the work and the risk the forwarder built them up to avoid. Undefined: this vehicle may.
  */
 export function palletVehicleRefusal(units: number | undefined, vehicle: { vehicleClass?: string; equipment?: readonly string[] } | null | undefined): string | undefined {
+  const s = palletVehicleRefusalSaid(units, vehicle);
+  return s ? sayEnglish(s) : undefined;
+}
+
+/** 2026-11-29 — the same, as a phrase: the app is told it in its language. */
+export function palletVehicleRefusalSaid(units: number | undefined, vehicle: { vehicleClass?: string; equipment?: readonly string[] } | null | undefined): Said | undefined {
   if (!units || !vehicle) return undefined;
   if (vehicle.vehicleClass === 'truck' && vehicle.equipment?.includes('ROL')) return undefined;
-  return `${units} built-up airline ${units === 1 ? 'pallet rides' : 'pallets ride'} on a truck with a roller floor, which rolls ${units === 1 ? 'it' : 'them'} on and off at the terminal’s dock without breaking ${units === 1 ? 'it' : 'them'} down.`;
+  return said(units === 1 ? 'refuse.load.palletOneRides' : 'refuse.load.palletsRide', { units });
 }
 
 /**
@@ -78,9 +85,15 @@ export function palletVehicleRefusal(units: number | undefined, vehicle: { vehic
  * a body before it weighs it down. Undefined: it fits, or one of the two figures is not known (said apart, never guessed).
  */
 export function volumeRefusal(loadM3: number | undefined, vehicle: { volumeM3?: number } | null | undefined): string | undefined {
+  const s = volumeRefusalSaid(loadM3, vehicle);
+  return s ? sayEnglish(s) : undefined;
+}
+
+/** 2026-11-29 — the same, as a phrase: the app is told it in its language. */
+export function volumeRefusalSaid(loadM3: number | undefined, vehicle: { volumeM3?: number } | null | undefined): Said | undefined {
   if (!loadM3 || !vehicle?.volumeM3 || loadM3 <= vehicle.volumeM3) return undefined;
   const over = Math.round((loadM3 - vehicle.volumeM3) * 10) / 10;
-  return `The load takes ${loadM3} m³ — ${over} m³ more than your vehicle’s load space of ${vehicle.volumeM3} m³`;
+  return said('refuse.load.volumeTooBig', { loadM3, over, space: vehicle.volumeM3 });
 }
 
 /** A slot is a window of at most this long. */

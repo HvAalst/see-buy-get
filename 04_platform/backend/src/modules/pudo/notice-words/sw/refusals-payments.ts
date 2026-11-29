@@ -42,7 +42,7 @@ export const SW_REFUSALS_PAYMENTS: Record<keyof typeof EN_REFUSALS_PAYMENTS, str
 
   'refuse.loadPay.notYours': 'Mzigo huo si wako',
   'refuse.loadPay.payDriverDirectly': 'Unamlipa dereva wa mzigo huu moja kwa moja: kubali bei badala yake',
-  'refuse.loadPay.loadIs': 'Mzigo uko katika hali: {status}',
+  'refuse.loadPay.loadIs': 'Hali ya mzigo: {status}',
   'refuse.loadPay.alreadyWaiting': 'Malipo ya mzigo huu tayari yanasubiri: yalipe, au subiri hadi muda wake uishe',
   'refuse.loadPay.priceNotOpen': 'Bei hiyo haipatikani tena',
   'refuse.loadPay.givePhone': 'Weka nambari ambayo M-Pesa inapaswa kuiomba, pamoja na msimbo wa nchi',

@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'node:crypto';
+import { borderRefusalOf, type BorderRefusal } from './border-rules.types';
+import { said } from './notice-words/say';
 
 /**
  * PERMISSION TO MOVE GOODS THAT HAVE NOT BEEN CLEARED.
@@ -68,18 +70,13 @@ export const TRANSIT_BASIS =
 export function transitRefusal(
   load: { bonded?: boolean; bondCountry?: string; pickupCountry?: string },
   permitted: (country: string | undefined) => boolean,
-): { code: 'NO_TRANSIT_AUTHORITY'; message: string } | undefined {
+): (BorderRefusal & { code: 'NO_TRANSIT_AUTHORITY' }) | undefined {
   // A leg that is not bonded is not gated. Said first and plainly: clearing a container must never make
   // it HARDER to move, which is what inheriting this gate onto the delivery leg would do.
   if (!load.bonded) return undefined;
   const country = load.bondCountry || load.pickupCountry;
   if (permitted(country)) return undefined;
-  return {
-    code: 'NO_TRANSIT_AUTHORITY',
-    message: country
-      ? `This container has not been cleared yet. Carrying it needs a transit authority for ${country}, and none is on record for you.`
-      : 'This container has not been cleared yet, and no transit authority is on record for you.',
-  };
+  return borderRefusalOf('NO_TRANSIT_AUTHORITY', country ? said('refuse.load.transitNeededFor', { country }) : said('refuse.load.transitNoneOnRecord')) as BorderRefusal & { code: 'NO_TRANSIT_AUTHORITY' };
 }
 
 /**

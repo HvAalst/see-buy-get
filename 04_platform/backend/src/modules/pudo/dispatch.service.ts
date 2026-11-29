@@ -60,7 +60,7 @@ import { coverFor, DEFAULT_PACKAGING, MARKET_SUPPLY_STALE_MIN, DEFAULT_PRICE_PER
 import { EntityService } from '../../foundation/entity/entity.service';
 import { hashPhone } from '../../foundation/identity/phone';
 import { Vehicle } from './fleet.types';
-import { bringsOf, cannotDo, cleanWork, extrasOf, marksOf, workViewOf } from './load-work';
+import { bringsOf, cannotDoSaid, cleanWork, extrasOf, marksOf, workViewOf } from './load-work';
 import { HOLD_DECIDE_HOURS, HOLD_HELP_PATH, HOLD_HOURS, HOLD_OUTCOMES, HOLD_REMIND_HOURS, STEP_WORDS, readProtocol, type HeldPay, type HoldDecision, type HoldOutcome, type ProtocolReading } from './pay-hold.types';
 import type { HoldQueueRow } from './pay-hold-queue.types';
 import { countryName, day as dayShown, money as moneyShown, noticeLangOf, noticeOf, number as numberShown, said, sayEnglish, type Said, type SayValue } from './notice-words/say';
@@ -90,11 +90,11 @@ import { LedgerService } from '../../foundation/ledger/ledger.service';
 import type { LoadSeal, LoadSealView, SealBreakCause, SealsAtDelivery } from './load-seal.types';
 import { FINDING_WORDS, type TamperStage, type UnitHold } from './tamper.types';
 import { buildOfferResponse, type OfferResponse } from './offer-response';
-import { railRefusal, type FreightRailGate } from './rail-leg.types';
-import { releaseRefusal, type FreightReleaseGate } from './air-release.types';
-import { animalVehicleRefusal, type FreightLiveAnimals } from './live-animals.types';
-import { palletVehicleRefusal, truckFlightOf, truckFlightWords, volumeRefusal } from './air-terminal.types';
-import { expiresAtOf, fiscalCardOf, fiscalCodesDue, fiscalCodesFor, fiscalComplianceOf, fiscalIndemnityFor, fiscalKey, fiscalNoteLines, fiscalPickupRefusal, type FiscalCode, type FiscalCodesInput, type FiscalIndemnity } from './fiscal-codes';
+import { railRefusal, railRefusalSaid, type FreightRailGate } from './rail-leg.types';
+import { releaseRefusal, releaseRefusalSaid, type FreightReleaseGate } from './air-release.types';
+import { animalVehicleRefusal, animalVehicleRefusalSaid, type FreightLiveAnimals } from './live-animals.types';
+import { palletVehicleRefusal, palletVehicleRefusalSaid, truckFlightOf, truckFlightWords, volumeRefusal, volumeRefusalSaid } from './air-terminal.types';
+import { expiresAtOf, fiscalCardOf, fiscalCodesDue, fiscalCodesFor, fiscalComplianceOf, fiscalIndemnityFor, fiscalKey, fiscalNoteLines, fiscalPickupRefusal, fiscalPickupRefusalSaid, type FiscalCode, type FiscalCodesInput, type FiscalIndemnity } from './fiscal-codes';
 
 /**
  * FB0c — how a load may be taken, defaulted ON READ.
@@ -561,7 +561,7 @@ export class DispatchService {
     this.mdps.registerRoom((did) => (this.fleet.vehicleForDriver(did) ? this.remainingCapacity(did) : undefined));
     // …and a bag of chilled parcels against the cold loads aboard (2026-11-03): one body keeps one temperature.
     // 2026-11-23 — …and whether a bag on a road route may go in this driver's vehicle at all (step 3c).
-    this.mdps.registerCold((did, bagCode) => this.roadRefusal(did, { kind: 'tote', ref: bagCode }) ?? this.coldRefusal(did, 'tote', bagCode));
+    this.mdps.registerCold((did, bagCode) => this.roadRefusalSaid(did, { kind: 'tote', ref: bagCode }) ?? this.coldRefusalSaid(did, 'tote', bagCode));
     // …and a counter weighs its parcels against what is aboard the same way (2026-11-05), not against an empty vehicle.
     this.parcels?.registerRoom((did) => (this.fleet.vehicleForDriver(did) ? this.remainingCapacity(did) : undefined));
     // Round 38 — what a rider carries and has delivered, for the custody cap: each load counts as one.
@@ -1444,8 +1444,8 @@ export class DispatchService {
     }
     // 2026-11-23 — a bag for another EU country: only the road route fleet's drivers carry it (step 3c), asked again here.
     if (offer.kind === 'tote') {
-      const road = this.roadRefusal(offer.driverDid, { kind: 'tote', ref: offer.ref });
-      if (road) throw new GlosError('FORBIDDEN', road);
+      const road = this.roadRefusalSaid(offer.driverDid, { kind: 'tote', ref: offer.ref });
+      if (road) throw refused('FORBIDDEN', road);
     }
     if (offer.kind === 'tote' && this.remainingTotes(offer.driverDid) < 1) {
       throw refused('CAPACITY_EXCEEDED', said('refuse.dispatch.yourVehicleCarriesAllBags', { vehicleClass: vehicle.vehicleClass, capacity: this.toteCapacityOf(vehicle) }));
@@ -1464,12 +1464,12 @@ export class DispatchService {
       throw refused('VEHICLE_MISSING_CAPABILITY', said('refuse.dispatch.yourCurrentVehicleLacksA'));
     }
     if (offer.kind === 'freight') {
-      const cannot = this.workRefusal(offer.driverDid, this.requireFreight(offer.ref), vehicle);
-      if (cannot) throw new GlosError('VEHICLE_MISSING_CAPABILITY', cannot);
+      const cannot = this.workRefusalSaid(offer.driverDid, this.requireFreight(offer.ref), vehicle);
+      if (cannot) throw refused('VEHICLE_MISSING_CAPABILITY', cannot);
     }
     // 2026-11-03 — a bag or a load kept cold, beside a cold load already aboard at a temperature it cannot share.
-    const cold = this.coldRefusal(offer.driverDid, offer.kind, offer.ref);
-    if (cold) throw new GlosError('CARGO_INCOMPATIBLE', cold);
+    const cold = this.coldRefusalSaid(offer.driverDid, offer.kind, offer.ref);
+    if (cold) throw refused('CARGO_INCOMPATIBLE', cold);
     this.requireBorderAllows(vehicle, offer.driverDid, offer.kind, offer.ref);
     // Round 39 — a bag claimed is a bag reserved: new work, so not without the declaration of whoever answers for the driver.
     this.declarations?.assertMayCarry(offer.driverDid, now);
@@ -1559,30 +1559,30 @@ export class DispatchService {
     // or their own when they ride for themselves. Every door onto a load comes through here.
     this.declarations?.assertMayCarry(driverDid, now);
     // The cover the sender asked for (2026-10-28): whoever answers for the driver must hold it, checked and running.
-    const cover = this.coverRefusal(driverDid, f, now);
-    if (cover) throw new GlosError('FORBIDDEN', cover);
+    const cover = this.coverRefusalSaid(driverDid, f, now);
+    if (cover) throw refused('FORBIDDEN', cover);
     // Where road meets rail (2026-10-29): no truck is sent for a box the railway has not said is there.
-    const rail = railRefusal(f);
-    if (rail) throw new GlosError('INVALID_STATE', rail);
+    const rail = railRefusalSaid(f);
+    if (rail) throw refused('INVALID_STATE', rail);
     // Air cargo still in the handler's shed (2026-10-29): no truck is sent for what customs or an agency has not released.
-    const release = releaseRefusal(f);
-    if (release) throw new GlosError('INVALID_STATE', release);
+    const release = releaseRefusalSaid(f);
+    if (release) throw refused('INVALID_STATE', release);
     // Secured air cargo (2026-10-29): only a driver whose ID was seen takes it — its security is kept by who holds it.
-    const secured = this.securedRefusal(driverDid, f, vehicle);
-    if (secured) throw new GlosError('FORBIDDEN', secured);
+    const secured = this.securedRefusalSaid(driverDid, f, vehicle);
+    if (secured) throw refused('FORBIDDEN', secured);
     // Live animals (2026-10-30): only on a vehicle made for them.
-    const animals = animalVehicleRefusal(f.liveAnimals, vehicle);
-    if (animals) throw new GlosError('FORBIDDEN', animals);
+    const animals = animalVehicleRefusalSaid(f.liveAnimals, vehicle);
+    if (animals) throw refused('FORBIDDEN', animals);
     // Built-up airline pallets (2026-11-01): only on a truck with a roller floor.
-    const pallets = palletVehicleRefusal(f.airPallets, vehicle);
-    if (pallets) throw new GlosError('FORBIDDEN', pallets);
+    const pallets = palletVehicleRefusalSaid(f.airPallets, vehicle);
+    if (pallets) throw refused('FORBIDDEN', pallets);
     // 2026-11-03 — kept cold, beside a cold load already on this truck at a temperature the two cannot share. Every door
     // onto a load comes through here: a claim, an accepted price, an office's assignment, the day's plan.
-    const cold = this.coldRefusal(driverDid, 'freight', f.freightId);
-    if (cold) throw new GlosError('CARGO_INCOMPATIBLE', cold);
+    const cold = this.coldRefusalSaid(driverDid, 'freight', f.freightId);
+    if (cold) throw refused('CARGO_INCOMPATIBLE', cold);
     // A load bigger than the vehicle's declared load space (2026-11-01): it does not fit, whatever it weighs.
-    const tooBig = volumeRefusal(f.volumeM3, vehicle);
-    if (tooBig) throw new GlosError('CAPACITY_EXCEEDED', tooBig);
+    const tooBig = volumeRefusalSaid(f.volumeM3, vehicle);
+    if (tooBig) throw refused('CAPACITY_EXCEEDED', tooBig);
     // FB2c — the shipper's own exclusion now BINDS, deliberately only from the moment the board can explain
     // it. Enforcing it while no screen could show it would have dropped qualifying drivers with no reason
     // given, which is the invisible exclusion the whole board exists to remove; enforcing it here, where the
@@ -1952,6 +1952,12 @@ export class DispatchService {
    * load space whose length is known.
    */
   private workRefusal(driverDid: string, f: Freight, vehicle: Vehicle | null | undefined): string | undefined {
+    const s = this.workRefusalSaid(driverDid, f, vehicle);
+    return s ? sayEnglish(s) : undefined;
+  }
+
+  /** 2026-11-29 — the same, as a phrase, for a refusal said in the app's language. */
+  private workRefusalSaid(driverDid: string, f: Freight, vehicle: Vehicle | null | undefined): Said | undefined {
     if (!f.work && !f.dimensionsCm) return undefined;
     let helpers = 0;
     try {
@@ -1960,7 +1966,7 @@ export class DispatchService {
       // no driver record: works alone
     }
     const long = marksOf(f.work, f.dimensionsCm).includes('long') && f.dimensionsCm?.length ? Math.max(...f.dimensionsCm) : undefined;
-    return cannotDo(f.work, bringsOf(helpers, vehicle?.equipment), long, vehicle?.loadLengthM);
+    return cannotDoSaid(f.work, bringsOf(helpers, vehicle?.equipment), long, vehicle?.loadLengthM);
   }
 
   propose(input: { freightId: string; driverDid: string; from: GeoPoint; price: number; note?: string }, now: number = Date.now()): FreightProposal {
@@ -1989,11 +1995,11 @@ export class DispatchService {
       throw refused('VEHICLE_MISSING_CAPABILITY', said('refuse.dispatch.yourVehicleLacksSomethingThis'));
     }
     // 2026-11-13 — and the work it names: what an end leaves for the driver to bring (unusual loads, U1).
-    const cannot = this.workRefusal(input.driverDid, f, vehicle);
-    if (cannot) throw new GlosError('VEHICLE_MISSING_CAPABILITY', cannot);
+    const cannot = this.workRefusalSaid(input.driverDid, f, vehicle);
+    if (cannot) throw refused('VEHICLE_MISSING_CAPABILITY', cannot);
     // 2026-11-03 — and not beside a cold load aboard at a temperature it cannot share: the accept would refuse it.
-    const cold = this.coldRefusal(input.driverDid, 'freight', f.freightId);
-    if (cold) throw new GlosError('CARGO_INCOMPATIBLE', cold);
+    const cold = this.coldRefusalSaid(input.driverDid, 'freight', f.freightId);
+    if (cold) throw refused('CARGO_INCOMPATIBLE', cold);
     this.requireBorderAllows(vehicle, input.driverDid, 'freight', f.freightId);
     if (belowFloor(this.ratings.driverRating(input.driverDid))) throw refused('REPUTATION_BELOW_FLOOR', said('refuse.dispatch.yourRatingIsBelowThe2'));
 
@@ -2647,9 +2653,9 @@ export class DispatchService {
     // (What comes off the broken vehicle rode together there already.)
     for (const [kind, ref, code] of [...loads.map((f) => ['freight', f.freightId, f.code] as const), ...bagCodes.map((c) => ['tote', c, `bag ${c}`] as const)]) {
       // 2026-11-23 — a bag on a road route goes on only in a vehicle of the route's fleet (step 3c).
-      const road = this.roadRefusal(driverDid, { kind, ref });
+      const road = this.roadRefusalSaid(driverDid, { kind, ref });
       if (road) throw refused('FORBIDDEN', said('refuse.dispatch.cannotTake', { plate: vehicle.plate, code, road }));
-      const cold = this.coldRefusal(driverDid, kind, ref);
+      const cold = this.coldRefusalSaid(driverDid, kind, ref);
       if (cold) throw refused('CARGO_INCOMPATIBLE', said('refuse.dispatch.cannotTake2', { plate: vehicle.plate, code, cold }));
     }
   }
@@ -3230,8 +3236,8 @@ export class DispatchService {
     if (commitModeOf(f) === 'negotiate') throw refused('NEGOTIATION_REQUIRED', said('refuse.dispatch.thisLoadIsPostedFor2'));
     if (f.weightKg > this.remainingCapacity(driverDid)) throw refused('CAPACITY_EXCEEDED', said('refuse.dispatch.thatDriverSVehicleHas'));
     // 2026-11-01 — too big for the load space the fleet declared: said as that, not as a missing capability.
-    const tooBig = volumeRefusal(f.volumeM3, vehicle);
-    if (tooBig) throw new GlosError('CAPACITY_EXCEEDED', tooBig);
+    const tooBig = volumeRefusalSaid(f.volumeM3, vehicle);
+    if (tooBig) throw refused('CAPACITY_EXCEEDED', tooBig);
     if (!this.vehicleCanCarryFreight(vehicle, f.freightId)) {
       throw refused('VEHICLE_MISSING_CAPABILITY', said('refuse.dispatch.thatDriverSVehicleLacks'));
     }
@@ -3595,18 +3601,18 @@ export class DispatchService {
     if (f.scheduledPickupAt && now < new Date(f.scheduledPickupAt).getTime()) throw refused('INVALID_STATE', said('refuse.dispatch.pickupIsBookedForIt', { scheduledPickupAt: f.scheduledPickupAt }));
     // No papers, no loading: a load a business posted that crosses a border waits for its commercial invoice (the user,
     // 2026-10-18). Asked before anything is written, so the load stays claimed and the driver is told why.
-    const noInvoice = this.invoices?.pickupRefusal(f, this.postedByBusiness(f));
-    if (noInvoice) throw new GlosError('COMMERCIAL_INVOICE_REQUIRED', noInvoice);
+    const noInvoice = this.invoices?.pickupRefusalSaid(f, this.postedByBusiness(f));
+    if (noInvoice) throw refused('COMMERCIAL_INVOICE_REQUIRED', noInvoice);
     // 2026-11-10 — between Kenya and Ethiopia, the border manifest complete first (the owner: "Yes, refuse at pickup"): the
     // shipper's invoice, tax numbers, HS codes and customs numbers; the vehicle's registration and Yellow Card; the driver's passport.
-    const noManifest = this.manifests?.pickupRefusal(f, this.manifestCarrier(f, driverDid ?? f.claimedBy) ?? {}, now);
-    if (noManifest) throw new GlosError('BORDER_MANIFEST_INCOMPLETE', noManifest);
+    const noManifest = this.manifests?.pickupRefusalSaid(f, this.manifestCarrier(f, driverDid ?? f.claimedBy) ?? {}, now);
+    if (noManifest) throw refused('BORDER_MANIFEST_INCOMPLETE', noManifest);
     // 2026-11-23 — Romania's UIT or Bulgaria's UTN past its last day: not taken over until the sender gives a new one (fiscal-codes.ts).
-    const codeRunOut = fiscalPickupRefusal(f.fiscalCodes, now);
-    if (codeRunOut) throw new GlosError('FISCAL_CODE_EXPIRED', codeRunOut);
+    const codeRunOut = fiscalPickupRefusalSaid(f.fiscalCodes, now);
+    if (codeRunOut) throw refused('FISCAL_CODE_EXPIRED', codeRunOut);
     // Round 38 — where the country the goods are taken over in requires it, the load leaves sealed ("Each country decides").
-    const noSeal = this.sealRefusal(f);
-    if (noSeal) throw new GlosError('SEAL_REQUIRED', noSeal);
+    const noSeal = this.sealRefusalSaid(f);
+    if (noSeal) throw refused('SEAL_REQUIRED', noSeal);
     // Round 38 — a new independent rider carries no more than their company's cap: a load counts as one.
     if (driverDid) this.parcels?.assertRiderWithinCap(driverDid);
     // S33 — the load-safety gate. Every dedicated freight must clear the load-safety checklist THIS cargo
@@ -5427,9 +5433,15 @@ export class DispatchService {
   }
 
   sealRefusal(f: Freight): string | undefined {
+    const s = this.sealRefusalSaid(f);
+    return s ? sayEnglish(s) : undefined;
+  }
+
+  /** 2026-11-29 — the same, as a phrase. */
+  sealRefusalSaid(f: Freight): Said | undefined {
     const required = this.sealRequiredBy(f);
     if (!required || (this.seals?.on(f.freightId).length ?? 0) > 0) return undefined;
-    return `${required.company} requires a seal on ${required.why === 'crossBorder' ? 'a load that crosses a border' : required.why === 'secured' ? 'secured air cargo' : 'a container leg'}: the shipper writes one before the goods are taken over`;
+    return said('refuse.load.sealRequired', { company: required.company, what: said(required.why === 'crossBorder' ? 'refuse.load.sealWhatCrossBorder' : required.why === 'secured' ? 'refuse.load.sealWhatSecured' : 'refuse.load.sealWhatContainer') });
   }
 
   private wrapFreight(f: Freight): Claimable {
@@ -5685,14 +5697,18 @@ export class DispatchService {
    * cover was asked. Asked wherever a load is offered or taken, as the bond is.
    */
   private coverRefusal(driverDid: string, f: Freight | undefined, now = Date.now()): string | undefined {
+    const s = this.coverRefusalSaid(driverDid, f, now);
+    return s ? sayEnglish(s) : undefined;
+  }
+
+  /** 2026-11-29 — the same, as a phrase. */
+  private coverRefusalSaid(driverDid: string, f: Freight | undefined, now = Date.now()): Said | undefined {
     if (!f?.coverRequired) return undefined;
     const carrier = this.carrierDidOf(driverDid);
     if (carrier !== driverDid && this.managers?.coverOf(carrier, now)) return undefined;
     // Riding for themselves, the driver is the carrier: their own cover, proven, opens it (2026-10-28).
     if (carrier === driverDid && this.drivers.coverOf(driverDid, now)) return undefined;
-    return carrier === driverDid
-      ? 'The sender asks for a carrier whose insurance cover SeeBuyGet has checked: you have none on record that is still running. Send your policy from the Driver app.'
-      : 'The sender asks for a carrier whose insurance cover SeeBuyGet has checked: your fleet has none on record that is still running. Your office sends the policy from the Fleet app.';
+    return carrier === driverDid ? said('refuse.load.coverNoneYours') : said('refuse.load.coverNoneFleet');
   }
 
   /**
@@ -5702,10 +5718,16 @@ export class DispatchService {
    * looked at by staff. Undefined = it may, or the load is not secured.
    */
   private securedRefusal(driverDid: string, f: Freight | undefined, vehicle?: Pick<Vehicle, 'vehicleClass'> | null): string | undefined {
+    const s = this.securedRefusalSaid(driverDid, f, vehicle);
+    return s ? sayEnglish(s) : undefined;
+  }
+
+  /** 2026-11-29 — the same, as a phrase. */
+  private securedRefusalSaid(driverDid: string, f: Freight | undefined, vehicle?: Pick<Vehicle, 'vehicleClass'> | null): Said | undefined {
     if (!f?.securedBy) return undefined;
-    if (vehicle && UNLOCKED_CLASSES.includes(vehicle.vehicleClass)) return 'Secured air cargo goes in a closed vehicle that locks and takes a seal — a car, a van or a closed truck: never on a bike, a motorcycle or a tuk-tuk.';
+    if (vehicle && UNLOCKED_CLASSES.includes(vehicle.vehicleClass)) return said('refuse.load.securedClosedVehicle');
     if (!idUnseen(this.drivers.get(driverDid))) return undefined;
-    return 'Secured air cargo goes only with a driver whose ID has been seen: send a photo of your ID from the Driver app, and take it once it has been looked at.';
+    return said('refuse.load.securedIdSeen');
   }
 
   private coverRefusalFor(driverDid: string, load: Claimable, now = Date.now()): string | undefined {
@@ -5801,10 +5823,11 @@ export class DispatchService {
     const load = this.wrapFreight(this.requireFreight(ref));
     // BL1 first: it is the more specific refusal, and hearing "you need a transit authority" is more use
     // than hearing about cabotage on a leg that never leaves the country.
+    // Said as a phrase where it came as one; a refusal copied on its way here (its phrase is not enumerable) keeps its English.
     const bond = this.bondRefusal(driverDid, load);
-    if (bond) throw new GlosError('FORBIDDEN', bond.message);
+    if (bond) throw bond.said ? refused('FORBIDDEN', bond.said) : new GlosError('FORBIDDEN', bond.message);
     const refusal = this.borderRefusals(vehicle, driverDid, load)[0];
-    if (refusal) throw new GlosError('FORBIDDEN', refusal.message);
+    if (refusal) throw refusal.said ? refused('FORBIDDEN', refusal.said) : new GlosError('FORBIDDEN', refusal.message);
   }
 
   /** CA6 — for a load that crosses a border: where it may cross, when, what to carry, and the limits. */

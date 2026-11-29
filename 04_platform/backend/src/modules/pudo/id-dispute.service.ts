@@ -2,7 +2,6 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@ne
 import { randomBytes, randomInt } from 'crypto';
 import { IdentityVault } from '../../foundation/data-firewall/identity-vault.service';
 import { EntityService } from '../../foundation/entity/entity.service';
-import { GlosError } from '../../foundation/http/glos-error';
 import { MailService } from '../../foundation/mail/mail.service';
 import { hashPhone, isPlausiblePhone, normalizePhone } from '../../foundation/identity/phone';
 import { PersistentMap } from '../../foundation/store/persistent-map';
@@ -43,6 +42,7 @@ import { NotificationService } from './notification.service';
 import { OtpService } from './otp.service';
 import { PersonService } from './person.service';
 import { accountFor, waitsAt, type Addressed } from './addressed-to';
+import { refused } from './notice-words/refuse';
 
 const DAY_MS = 86_400_000;
 /** Letters and digits nobody mistakes for one another — it is written on paper by hand and read off a photograph. */
@@ -119,7 +119,6 @@ interface StoredDispute {
 const ALIVE: DisputeState[] = ['opened', 'answering', 'ready', 'checked', 'decided', 'appointment', 'rechecked'];
 /** Before any decision. */
 const UNDECIDED: DisputeState[] = ['opened', 'answering', 'ready', 'checked'];
-const WORD: Record<IdRegister, string> = { driver: 'driver', shop: 'shop' };
 /** How often the clock is looked at for reminders that have come due. */
 const REMINDER_SWEEP_MS = 30 * 60 * 1000;
 
@@ -201,10 +200,10 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
    * a claim somebody has put their face to.
    */
   open(input: { register: IdRegister; nationalId: string; phone: string }, now: number = Date.now()): DisputeOpened {
-    if (!isPlausiblePhone(input.phone ?? '')) throw new GlosError('PHONE_INVALID', 'Enter your phone number', { field: 'phone' });
+    if (!isPlausiblePhone(input.phone ?? '')) throw refused('PHONE_INVALID', said('refuse.idDispute.enterYourPhoneNumber'), { field: 'phone' });
     const number = input.nationalId?.trim();
-    if (!number) throw new GlosError('FIELD_REQUIRED', 'Enter the number on your ID card', { field: 'nationalId' });
-    if (!this.otp.isVerified(input.phone)) throw new GlosError('PHONE_NOT_VERIFIED', 'Confirm your phone number first — we send it a code', { field: 'phone' });
+    if (!number) throw refused('FIELD_REQUIRED', said('refuse.idDispute.enterTheNumberOnYour'), { field: 'nationalId' });
+    if (!this.otp.isVerified(input.phone)) throw refused('PHONE_NOT_VERIFIED', said('refuse.idDispute.confirmYourPhoneNumberFirst'), { field: 'phone' });
 
     const reg = this.reg(input.register);
     const idKey = reg.nationalIdKey(number);
@@ -222,16 +221,16 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
     const holderDid = reg.nationalIdHolderOfKey(idKey);
     // Said to somebody who has just proved a phone number, and no more than registration itself would tell them.
     if (!holderDid) {
-      throw new GlosError('NOT_FOUND', `No ${WORD[input.register]} is registered with that ID number, so there is nothing to dispute. Check it against your card — if it is right, you can register with it.`, { field: 'nationalId' });
+      throw refused('NOT_FOUND', said('refuse.idDispute.noRegisteredWithThatId', { word: registerSaid(input.register) }), { field: 'nationalId' });
     }
-    if (holderDid.startsWith(KEPT)) throw new GlosError('CONFLICT', 'That ID has just been decided on, and is being kept for the person it was given to. Speak to SeeBuyGet staff.', { field: 'nationalId' });
+    if (holderDid.startsWith(KEPT)) throw refused('CONFLICT', said('refuse.idDispute.thatIdHasJustBeen'), { field: 'nationalId' });
     const me = this.persons.findByPhone(input.phone);
-    if (me?.roles.some((r) => r.entityDid === holderDid)) throw new GlosError('INVALID_STATE', 'That ID is on your own registration. Sign in with your number instead.', { field: 'nationalId' });
+    if (me?.roles.some((r) => r.entityDid === holderDid)) throw refused('INVALID_STATE', said('refuse.idDispute.thatIdIsOnYour'), { field: 'nationalId' });
     if (all.some((d) => d.register === input.register && d.idKey === idKey && UNDECIDED.includes(d.state))) {
-      throw new GlosError('CONFLICT', 'Somebody has already disputed that ID, and it is being looked at. Speak to SeeBuyGet staff.', { field: 'nationalId' });
+      throw refused('CONFLICT', said('refuse.idDispute.somebodyHasAlreadyDisputedThat'), { field: 'nationalId' });
     }
     const today = all.filter((d) => d.claimant.phoneHash === phoneHash && Date.parse(d.openedAt) > now - DAY_MS).length;
-    if (today >= DISPUTE_OPENS_PER_DAY) throw new GlosError('RATE_LIMITED', 'Too many disputes have been opened from this number today. Try again tomorrow, or speak to SeeBuyGet staff.');
+    if (today >= DISPUTE_OPENS_PER_DAY) throw refused('RATE_LIMITED', said('refuse.idDispute.tooManyDisputesHaveBeen'));
 
     const holderPerson = this.persons.findByEntity(holderDid);
     const dispute: StoredDispute = {
@@ -267,7 +266,7 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
   photo(input: { reference: string; which: DisputePhoto; dataUrl: string; thumbDataUrl?: string }, now: number = Date.now()): DisputeStatus {
     const { dispute, side } = this.byReference(input.reference, now);
     this.assertMaySend(dispute, side);
-    if (!this.media) throw new GlosError('INVALID_STATE', 'Photographs cannot be taken in right now. Try again later.');
+    if (!this.media) throw refused('INVALID_STATE', said('refuse.idDispute.photographsCannotBeTakenIn'));
     const party = dispute[side];
     const { mediaId } = this.media.upload({ ownerDid: `${KEPT}${dispute.disputeId}:${side}`, kind: 'id_check', dataUrl: input.dataUrl, ...(input.thumbDataUrl ? { thumbDataUrl: input.thumbDataUrl } : {}) });
     this.media.link(mediaId, { type: 'id-dispute', id: dispute.disputeId }, 'id_check');
@@ -286,7 +285,7 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
     this.assertMaySend(dispute, side);
     const party = dispute[side];
     const missing = DISPUTE_PHOTOS.filter((p) => !party.photos[p]);
-    if (missing.length) throw new GlosError('FIELD_REQUIRED', `All three photographs are needed. Still missing: ${missing.map((p) => PHOTO_WORD[p]).join(', ')}.`, { field: missing[0] });
+    if (missing.length) throw refused('FIELD_REQUIRED', said('refuse.idDispute.allThreePhotographsNeeded', { list: missing.map((p) => PHOTO_WORD[p]).join(', ') }), { field: missing[0] });
     party.sentAt = iso(now);
     delete party.retake;
     if (side === 'claimant') {
@@ -309,8 +308,8 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
   /** The claimant takes it back, while nothing has been decided. Nothing changes for anybody. */
   withdraw(reference: string, now: number = Date.now()): DisputeStatus {
     const { dispute, side } = this.byReference(reference, now);
-    if (side !== 'claimant') throw new GlosError('FORBIDDEN', 'Only the person who opened a dispute can withdraw it.');
-    if (!UNDECIDED.includes(dispute.state)) throw new GlosError('INVALID_STATE', 'This can no longer be withdrawn.');
+    if (side !== 'claimant') throw refused('FORBIDDEN', said('refuse.idDispute.onlyThePersonWhoOpened'));
+    if (!UNDECIDED.includes(dispute.state)) throw refused('INVALID_STATE', said('refuse.idDispute.thisCanNoLongerBe'));
     const told = Boolean(dispute.answerBy);
     dispute.state = 'withdrawn';
     this.end(dispute, now);
@@ -338,38 +337,38 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
     const place = this.placeFor(dispute.country);
     /** Is this a day — and, where the country counts by the hour, an hour — that can be taken? Answers the hour. */
     const hourOn = (): string | undefined => {
-      if (Number.isNaN(day) || date <= today) throw new GlosError('INVALID_INPUT', 'Choose a day from tomorrow on.', { field: 'date' });
-      if (day > now + APPOINTMENT_WITHIN_DAYS * DAY_MS) throw new GlosError('INVALID_INPUT', `Choose a day within the next ${APPOINTMENT_WITHIN_DAYS} days.`, { field: 'date' });
+      if (Number.isNaN(day) || date <= today) throw refused('INVALID_INPUT', said('refuse.idDispute.chooseADayFromTomorrow'), { field: 'date' });
+      if (day > now + APPOINTMENT_WITHIN_DAYS * DAY_MS) throw refused('INVALID_INPUT', said('refuse.idDispute.chooseADayWithinThe', { APPOINTMENT_WITHIN_DAYS }), { field: 'date' });
       // "It's up to the countries to set visiting days and visiting hours." Where one has, no other day is taken.
       if (notVisitingDay(place, date)) {
-        throw new GlosError('INVALID_INPUT', `${place!.company} does not receive visitors on a ${DAY_NAME[weekdayOf(date) as Weekday]}. It does on ${daysInWords(place!.visitDays as Weekday[])}.`, { field: 'date', visitDays: place!.visitDays });
+        throw refused('INVALID_INPUT', said('refuse.idDispute.doesNotReceiveVisitors', { company: place!.company, weekday: DAY_NAME[weekdayOf(date) as Weekday], days: daysInWords(place!.visitDays as Weekday[]) }), { field: 'date', visitDays: place!.visitDays });
       }
       // "The country should set it's own public holidays and/or one off closure."
       const closed = closedOn(place, date);
-      if (closed) throw new GlosError('INVALID_INPUT', `${place!.company} is closed on ${dayOf(date)}${closed.note ? ` (${closed.note})` : ''}. Choose another day.`, { field: 'date' });
+      if (closed) throw refused('INVALID_INPUT', closed.note ? said('refuse.idDispute.closedOnNote', { company: place!.company, day: dayShown(date), note: closed.note }) : said('refuse.idDispute.closedOn', { company: place!.company, day: dayShown(date) }), { field: 'date' });
       // "The limitation is set by the country as an actual number of visitors per hour." Where it has set one, the
       // appointment is for an hour, and an hour that is full is refused. Where it has not, a day is enough.
       if (!place?.visitorsPerHour) return undefined;
       // That DATE's hours: a day of the week may keep its own, and a date may be shorter.
       const hours = visitingHours(place, date);
-      if (!at || !hours.includes(at)) throw new GlosError('INVALID_INPUT', `Choose the hour you will come: ${hours.join(', ')}.`, { field: 'at', hours });
-      if (this.takenAt(dispute, date, at, now) >= placesIn(place, date, at)) throw new GlosError('CONFLICT', `${at} on ${dayOf(date)} is full. Choose another hour.`, { field: 'at' });
+      if (!at || !hours.includes(at)) throw refused('INVALID_INPUT', said('refuse.idDispute.chooseTheHour', { hours: hours.join(', ') }), { field: 'at', hours });
+      if (this.takenAt(dispute, date, at, now) >= placesIn(place, date, at)) throw refused('CONFLICT', said('refuse.idDispute.hourIsFull', { time: at, day: dayShown(date) }), { field: 'at' });
       return at;
     };
     if (dispute.state === 'decided') {
-      if (!dispute.decided || dispute.decided.to === side) throw new GlosError('INVALID_STATE', 'The ID is yours: there is nothing for you to contest.');
-      if (!dispute.contestBy || now >= Date.parse(dispute.contestBy)) throw new GlosError('INVALID_STATE', 'The time to contest this decision has passed.');
+      if (!dispute.decided || dispute.decided.to === side) throw refused('INVALID_STATE', said('refuse.idDispute.theIdIsYoursThere'));
+      if (!dispute.contestBy || now >= Date.parse(dispute.contestBy)) throw refused('INVALID_STATE', said('refuse.idDispute.theTimeToContestThis'));
       const hour = hourOn();
       dispute.appointment = { by: side, date, ...(hour ? { at: hour } : {}), madeAt: iso(now), setAt: iso(now), changes: 0 };
       dispute.state = 'appointment';
     } else if (dispute.state === 'appointment' && dispute.appointment) {
-      if (dispute.appointment.by !== side) throw new GlosError('FORBIDDEN', 'Only the person who made the appointment can change its day.');
-      if (dispute.appointment.date <= today) throw new GlosError('INVALID_STATE', 'The day has come: it can no longer be changed.');
-      if (dispute.appointment.changes >= APPOINTMENT_CHANGES) throw new GlosError('INVALID_STATE', 'The day has been changed as often as it can be. Speak to SeeBuyGet staff.');
+      if (dispute.appointment.by !== side) throw refused('FORBIDDEN', said('refuse.idDispute.onlyThePersonWhoMade'));
+      if (dispute.appointment.date <= today) throw refused('INVALID_STATE', said('refuse.idDispute.theDayHasComeIt'));
+      if (dispute.appointment.changes >= APPOINTMENT_CHANGES) throw refused('INVALID_STATE', said('refuse.idDispute.theDayHasBeenChanged'));
       const hour = hourOn();
       dispute.appointment = { by: dispute.appointment.by, date, ...(hour ? { at: hour } : {}), madeAt: dispute.appointment.madeAt, setAt: iso(now), changes: dispute.appointment.changes + 1 };
     } else {
-      throw new GlosError('INVALID_STATE', 'There is nothing here to make an appointment for.');
+      throw refused('INVALID_STATE', said('refuse.idDispute.thereIsNothingHereTo'));
     }
     // The photographs are kept until the day has come and gone: it is the one reason to keep them longer.
     this.anchorPhotos(dispute, day);
@@ -520,7 +519,7 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
   ownId(personDid: string, nationalId: string, now: number = Date.now()): { saved: boolean } {
     const person = this.persons.requireByDid(personDid);
     const number = nationalId?.trim();
-    if (!number) throw new GlosError('FIELD_REQUIRED', 'Enter the number on your ID card', { field: 'nationalId' });
+    if (!number) throw refused('FIELD_REQUIRED', said('refuse.idDispute.enterTheNumberOnYour'), { field: 'nationalId' });
     const mine = person.roles.filter((r) => (r.role === 'driver' || r.role === 'agent') && r.status === 'active');
     const all = this.all(now);
 
@@ -528,7 +527,7 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
     if (open) {
       const reg = this.reg(open.register);
       if (reg.nationalIdKey(number) === open.idKey) {
-        throw new GlosError('INVALID_STATE', 'That is the number being disputed. If it is yours, show your card: send the three photographs.', { field: 'nationalId' });
+        throw refused('INVALID_STATE', said('refuse.idDispute.thatIsTheNumberBeing'), { field: 'nationalId' });
       }
       reg.takeNationalId(open.holder.did, number); // refuses a number somebody else holds, before anything is given up
       reg.loseNationalId(open.holder.did, open.idKey);
@@ -549,7 +548,7 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
       reg.takeNationalId(role.entityDid, number);
       return { saved: true };
     }
-    throw new GlosError('INVALID_STATE', 'Nothing on your account is waiting for an ID number.');
+    throw refused('INVALID_STATE', said('refuse.idDispute.nothingOnYourAccountIs'));
   }
 
   /* --------------------------------------------------------------------------- staff -- */
@@ -574,12 +573,12 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
   readCard(disputeId: string, staff: DisputeStaff, side: DisputeSide, number: string, now: number = Date.now()): DisputeRow {
     const dispute = this.require(disputeId, now);
     if (dispute.state !== 'ready' && dispute.state !== 'appointment') {
-      throw new GlosError('INVALID_STATE', dispute.state === 'checked' || dispute.state === 'rechecked' ? 'A proposal is waiting for a second member of staff. Send it back first to read a card again.' : 'There is no card to read on this dispute now.');
+      throw refused('INVALID_STATE', said(dispute.state === 'checked' || dispute.state === 'rechecked' ? 'refuse.idDispute.proposalWaitingSendBack' : 'refuse.idDispute.noCardToRead'));
     }
     const read = number?.trim();
-    if (!read) throw new GlosError('FIELD_REQUIRED', 'Type the number as it is on the card', { field: 'number' });
+    if (!read) throw refused('FIELD_REQUIRED', said('refuse.idDispute.typeTheNumberAsIt'), { field: 'number' });
     const party = dispute[side];
-    if (dispute.state === 'ready' && !party.sentAt) throw new GlosError('INVALID_STATE', 'They have sent no photographs: there is no card to read.');
+    if (dispute.state === 'ready' && !party.sentAt) throw refused('INVALID_STATE', said('refuse.idDispute.theyHaveSentNoPhotographs'));
     party.card = this.reg(dispute.register).nationalIdKey(read) === dispute.idKey ? 'matches' : 'differs';
     if (side === 'holder') {
       this.blank(dispute.holder.ownVaultRef);
@@ -593,11 +592,11 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
   /** The photographs will not do — blurred, no reference in them, a card that cannot be read. They are asked again. */
   retake(disputeId: string, staff: DisputeStaff, side: DisputeSide, reason: string, now: number = Date.now()): DisputeRow {
     const dispute = this.require(disputeId, now);
-    if (dispute.state !== 'ready') throw new GlosError('INVALID_STATE', 'Photographs can be asked for again only while this waits to be decided.');
+    if (dispute.state !== 'ready') throw refused('INVALID_STATE', said('refuse.idDispute.photographsCanBeAskedFor'));
     const why = reason?.trim();
-    if (!why) throw new GlosError('FIELD_REQUIRED', 'Say what is wrong with them — it is what the person reads before taking them again', { field: 'reason' });
+    if (!why) throw refused('FIELD_REQUIRED', said('refuse.idDispute.sayWhatIsWrongWith'), { field: 'reason' });
     const party = dispute[side];
-    if (!party.sentAt) throw new GlosError('INVALID_STATE', 'They have sent no photographs to take again.');
+    if (!party.sentAt) throw refused('INVALID_STATE', said('refuse.idDispute.theyHaveSentNoPhotographs2'));
     for (const p of DISPUTE_PHOTOS) this.media?.dropIdentityCheck(party.photos[p]);
     party.photos = {};
     delete party.sentAt;
@@ -632,28 +631,28 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
     const dispute = this.require(disputeId, now);
     const what = input.what?.trim();
     const reason = input.reason?.trim();
-    if (!what) throw new GlosError('FIELD_REQUIRED', 'Say what you checked and how — the second member of staff approves on the strength of it', { field: 'what' });
-    if (!reason) throw new GlosError('FIELD_REQUIRED', 'Say why — it is what the one who does not get it will read', { field: 'reason' });
+    if (!what) throw refused('FIELD_REQUIRED', said('refuse.idDispute.sayWhatYouCheckedAnd'), { field: 'what' });
+    if (!reason) throw refused('FIELD_REQUIRED', said('refuse.idDispute.sayWhyItIsWhat'), { field: 'reason' });
     const base = { to: input.to, by: staff.name, byKey: staff.key, at: iso(now), what: what.slice(0, 500), reason: reason.slice(0, 500) };
 
     if (dispute.state === 'ready') {
       if (input.to === 'claimant' && dispute.claimant.card !== 'matches') {
-        throw new GlosError('INVALID_STATE', 'Read the number on the claimant’s card first. The ID can only go to somebody whose card carries it.');
+        throw refused('INVALID_STATE', said('refuse.idDispute.readTheNumberOnThe'));
       }
       if (input.to === 'holder' && dispute.holder.card !== 'matches' && dispute.claimant.card !== 'differs') {
-        throw new GlosError('INVALID_STATE', 'The holder has shown no card carrying this number, and the claimant’s card has not been read as carrying a different one. Read the cards first.');
+        throw refused('INVALID_STATE', said('refuse.idDispute.theHolderHasShownNo'));
       }
       dispute.proposal = base;
       dispute.state = 'checked';
     } else if (dispute.state === 'appointment' && dispute.appointment && dispute.decided) {
-      if (iso(now).slice(0, 10) < dispute.appointment.date) throw new GlosError('INVALID_STATE', `The appointment is on ${dayOf(dispute.appointment.date)}. What was seen can be recorded from that day.`);
-      if (typeof input.claimantCame !== 'boolean' || typeof input.holderCame !== 'boolean') throw new GlosError('FIELD_REQUIRED', 'Say who came', { field: 'claimantCame' });
+      if (iso(now).slice(0, 10) < dispute.appointment.date) throw refused('INVALID_STATE', said('refuse.idDispute.appointmentIsOn', { day: dayShown(dispute.appointment.date) }));
+      if (typeof input.claimantCame !== 'boolean' || typeof input.holderCame !== 'boolean') throw refused('FIELD_REQUIRED', said('refuse.idDispute.sayWhoCame'), { field: 'claimantCame' });
       const came = { claimant: input.claimantCame, holder: input.holderCame };
-      if (input.to !== dispute.decided.to && !came[input.to]) throw new GlosError('INVALID_STATE', 'The decision can change only for somebody who came with their card.');
+      if (input.to !== dispute.decided.to && !came[input.to]) throw refused('INVALID_STATE', said('refuse.idDispute.theDecisionCanChangeOnly'));
       dispute.proposal = { ...base, came };
       dispute.state = 'rechecked';
     } else {
-      throw new GlosError('INVALID_STATE', dispute.state === 'checked' || dispute.state === 'rechecked' ? 'A proposal is already waiting for a second member of staff.' : 'This dispute is not waiting to be decided.');
+      throw refused('INVALID_STATE', said(dispute.state === 'checked' || dispute.state === 'rechecked' ? 'refuse.idDispute.proposalAlreadyWaiting' : 'refuse.idDispute.notWaitingToBeDecided'));
     }
     delete dispute.sentBack;
     this.disputes.set(dispute.disputeId, dispute);
@@ -663,10 +662,10 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
   /** The second member of staff does not approve it as it stands. It goes back to be looked at again. */
   sendBack(disputeId: string, staff: DisputeStaff, why: string, now: number = Date.now()): DisputeRow {
     const dispute = this.require(disputeId, now);
-    if (dispute.state !== 'checked' && dispute.state !== 'rechecked') throw new GlosError('INVALID_STATE', 'There is no proposal here to send back.');
-    const said = why?.trim();
-    if (!said) throw new GlosError('FIELD_REQUIRED', 'Say why — the next member of staff to look at it reads this', { field: 'why' });
-    dispute.sentBack = { by: staff.name, at: iso(now), why: said.slice(0, 300) };
+    if (dispute.state !== 'checked' && dispute.state !== 'rechecked') throw refused('INVALID_STATE', said('refuse.idDispute.thereIsNoProposalHere'));
+    const given = why?.trim();
+    if (!given) throw refused('FIELD_REQUIRED', said('refuse.idDispute.sayWhyTheNextMember'), { field: 'why' });
+    dispute.sentBack = { by: staff.name, at: iso(now), why: given.slice(0, 300) };
     delete dispute.proposal;
     dispute.state = dispute.state === 'checked' ? 'ready' : 'appointment';
     this.disputes.set(dispute.disputeId, dispute);
@@ -683,9 +682,9 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
     const dispute = this.require(disputeId, now);
     const proposal = dispute.proposal;
     if ((dispute.state !== 'checked' && dispute.state !== 'rechecked') || !proposal) {
-      throw new GlosError('INVALID_STATE', dispute.state === 'ready' || dispute.state === 'appointment' ? 'Nobody has said whose it is yet. One member of staff does; a second approves.' : 'This dispute is not waiting for an approval.');
+      throw refused('INVALID_STATE', said(dispute.state === 'ready' || dispute.state === 'appointment' ? 'refuse.idDispute.nobodyHasSaidWhoseItIs' : 'refuse.idDispute.notWaitingForApproval'));
     }
-    if (proposal.byKey === staff.key) throw new GlosError('CONFLICT', 'A second member of staff has to approve — not the one who proposed it');
+    if (proposal.byKey === staff.key) throw refused('CONFLICT', said('refuse.idDispute.aSecondMemberOfStaff'));
 
     if (dispute.state === 'checked') {
       const holderEffect = this.give(dispute, proposal.to, now);
@@ -781,7 +780,7 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
   /** Kept for the claimant until they register with the phone they opened this with. */
   private giveToClaimant(d: StoredDispute): void {
     const phone = this.reveal(d.claimant.phoneVaultRef, 'phone');
-    if (!phone) throw new GlosError('INVALID_STATE', 'The claimant’s phone number is no longer on this dispute');
+    if (!phone) throw refused('INVALID_STATE', said('refuse.idDispute.theClaimantSPhoneNumber'));
     this.reg(d.register).keepNationalIdFor(d.idKey, phone, `${KEPT}${d.disputeId}`);
   }
 
@@ -806,7 +805,7 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
 
   private assertMaySend(d: StoredDispute, side: DisputeSide): void {
     if (this.maySend(d, side)) return;
-    throw new GlosError('INVALID_STATE', d[side].sentAt ? 'Your photographs have been sent already. Staff will ask if they need them again.' : 'Photographs are not being taken for this any more.');
+    throw refused('INVALID_STATE', said(d[side].sentAt ? 'refuse.idDispute.photographsSentAlready' : 'refuse.idDispute.photographsNotBeingTaken'));
   }
 
   /** They did not get it, and the time to make an appointment has not passed. */
@@ -1033,7 +1032,7 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
 
   private require(disputeId: string, now: number): StoredDispute {
     const dispute = this.all(now).find((d) => d.disputeId === disputeId);
-    if (!dispute) throw new GlosError('NOT_FOUND', 'No such dispute');
+    if (!dispute) throw refused('NOT_FOUND', said('refuse.idDispute.noSuchDispute'));
     return dispute;
   }
 
@@ -1043,7 +1042,7 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
       if (normalizeIdReference(dispute.claimant.reference) === wanted) return { dispute, side: 'claimant' };
       if (normalizeIdReference(dispute.holder.reference) === wanted) return { dispute, side: 'holder' };
     }
-    throw new GlosError('NOT_FOUND', 'No dispute has that reference. Check it against what you wrote down.');
+    throw refused('NOT_FOUND', said('refuse.idDispute.noDisputeHasThatReference'));
   }
 
   private reg(register: IdRegister): IdRegisterPort {

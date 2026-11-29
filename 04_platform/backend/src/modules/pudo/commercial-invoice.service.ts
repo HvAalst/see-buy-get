@@ -3,12 +3,13 @@ import { createHash, randomBytes } from 'crypto';
 import { catalogueEntry, isKnownCurrency } from '../../foundation/countries/catalogue';
 import { customsBorderBetween, unionBetween } from '../../foundation/countries/customs-union';
 import { Entity } from '../../foundation/entity/entity.types';
-import { GlosError } from '../../foundation/http/glos-error';
 import { escapeHtml } from '../../foundation/mail/mail.blocks';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { CommercialInvoice, CommercialInvoiceView, EXPORT_REASONS, ExportReason, INVOICE_COPIES, INVOICE_DECLARATION, InvoiceLine, InvoiceParty, MAX_INVOICE_LINES, OwnInvoicePaper } from './commercial-invoice.types';
 import { Freight } from './dispatch.types';
 import { canonicalJson } from './note-archive.types';
+import { refused } from './notice-words/refuse';
+import { said, sayEnglish, type Said } from './notice-words/say';
 
 /** What the shipper types: everything the invoice says that the load does not already know. */
 export interface InvoiceInput {
@@ -84,36 +85,36 @@ export class CommercialInvoiceService {
    * one gets the new one in its place, and the old one stays on the record, replaced.
    */
   issue(f: Freight, signer: InvoiceSigner, input: InvoiceInput, now: number = Date.now()): CommercialInvoice {
-    if (!this.isShipper(f, signer.entity)) throw new GlosError('FORBIDDEN', 'The commercial invoice is written by the business that posted the load');
-    if (f.status === 'cancelled') throw new GlosError('INVALID_STATE', 'This load was cancelled');
-    if (f.status === 'delivered') throw new GlosError('INVALID_STATE', 'These goods were delivered: an invoice travels with the goods, before they arrive');
-    if (input.declare !== true) throw new GlosError('FIELD_REQUIRED', 'Confirm the declaration: that is what signs the invoice', { field: 'declare' });
+    if (!this.isShipper(f, signer.entity)) throw refused('FORBIDDEN', said('refuse.invoice.theCommercialInvoiceIsWritten'));
+    if (f.status === 'cancelled') throw refused('INVALID_STATE', said('refuse.invoice.thisLoadWasCancelled'));
+    if (f.status === 'delivered') throw refused('INVALID_STATE', said('refuse.invoice.theseGoodsWereDeliveredAn'));
+    if (input.declare !== true) throw refused('FIELD_REQUIRED', said('refuse.invoice.confirmTheDeclarationThatIs'), { field: 'declare' });
 
     const number = text(input.number, 40);
-    if (!number) throw new GlosError('FIELD_REQUIRED', 'Give your own number for this invoice', { field: 'number' });
+    if (!number) throw refused('FIELD_REQUIRED', said('refuse.invoice.giveYourOwnNumberFor'), { field: 'number' });
     const issuedOn = input.issuedOn?.trim() || new Date(now).toISOString().slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(issuedOn) || Number.isNaN(Date.parse(`${issuedOn}T00:00:00Z`))) throw new GlosError('VALIDATION_FAILED', 'The invoice date is a day: YYYY-MM-DD', { field: 'issuedOn' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(issuedOn) || Number.isNaN(Date.parse(`${issuedOn}T00:00:00Z`))) throw refused('VALIDATION_FAILED', said('refuse.invoice.theInvoiceDateIsA'), { field: 'issuedOn' });
     const currency = String(input.currency ?? '').trim().toUpperCase();
-    if (!/^[A-Z]{3}$/.test(currency)) throw new GlosError('VALIDATION_FAILED', 'The money is three letters, like KES or USD', { field: 'currency' });
+    if (!/^[A-Z]{3}$/.test(currency)) throw refused('VALIDATION_FAILED', said('refuse.invoice.theMoneyIsThreeLetters'), { field: 'currency' });
     // Three letters is not yet a currency: "KSH" is none, and an invoice in it is stopped at the border.
-    if (!isKnownCurrency(currency)) throw new GlosError('VALIDATION_FAILED', `“${currency}” is no currency we know — use its three-letter code, like KES or USD`, { field: 'currency' });
+    if (!isKnownCurrency(currency)) throw refused('VALIDATION_FAILED', said('refuse.invoice.isNoCurrencyWeKnow', { currency }), { field: 'currency' });
     const reason = (input.reason ?? 'sale') as ExportReason;
-    if (!EXPORT_REASONS.includes(reason)) throw new GlosError('VALIDATION_FAILED', 'Why the goods cross the border: sale, sample, gift, repair, return or other', { field: 'reason' });
+    if (!EXPORT_REASONS.includes(reason)) throw refused('VALIDATION_FAILED', said('refuse.invoice.whyTheGoodsCrossThe'), { field: 'reason' });
 
     const importerName = text(input.importer?.name, 120);
-    if (!importerName) throw new GlosError('FIELD_REQUIRED', 'Name the buyer the goods go to', { field: 'importer.name' });
+    if (!importerName) throw refused('FIELD_REQUIRED', said('refuse.invoice.nameTheBuyerTheGoods'), { field: 'importer.name' });
     const importerCountry = country(input.importer?.country);
-    if (!importerCountry) throw new GlosError('VALIDATION_FAILED', 'Choose the country of the buyer', { field: 'importer.country' });
+    if (!importerCountry) throw refused('VALIDATION_FAILED', said('refuse.invoice.chooseTheCountryOfThe'), { field: 'importer.country' });
     const exporterCountry = country(signer.entity.jurisdiction);
-    if (!exporterCountry) throw new GlosError('INVALID_STATE', 'Your business has no country on record');
+    if (!exporterCountry) throw refused('INVALID_STATE', said('refuse.invoice.yourBusinessHasNoCountry'));
 
-    if (!Array.isArray(input.lines) || !input.lines.length) throw new GlosError('FIELD_REQUIRED', 'List what is in the shipment, at least one line', { field: 'lines' });
-    if (input.lines.length > MAX_INVOICE_LINES) throw new GlosError('VALIDATION_FAILED', `Up to ${MAX_INVOICE_LINES} lines on one invoice`, { field: 'lines' });
+    if (!Array.isArray(input.lines) || !input.lines.length) throw refused('FIELD_REQUIRED', said('refuse.invoice.listWhatIsInThe'), { field: 'lines' });
+    if (input.lines.length > MAX_INVOICE_LINES) throw refused('VALIDATION_FAILED', said('refuse.invoice.upToLinesOnOne', { MAX_INVOICE_LINES }), { field: 'lines' });
     const lines: InvoiceLine[] = input.lines.map((l, i) => invoiceLine(l, i + 1, true) as InvoiceLine);
     const totalNetKg = round(lines.reduce((s, l) => s + l.netKg, 0), 3);
     // Customs adds the weights up: goods weighing more net than the whole load does gross is a paper that gets stopped.
     if (totalNetKg > f.weightKg) {
-      throw new GlosError('VALIDATION_FAILED', `The goods weigh ${totalNetKg} kg net on the invoice, more than the load's ${f.weightKg} kg gross`, { field: 'lines' });
+      throw refused('VALIDATION_FAILED', said('refuse.invoice.theGoodsWeighKgNet', { totalNetKg, weightKg: f.weightKg }), { field: 'lines' });
     }
 
     const at = new Date(now).toISOString();
@@ -160,16 +161,16 @@ export class CommercialInvoiceService {
    * goods be taken over without an invoice written here. The business that posted the load, before delivery.
    */
   sayOwnPaper(f: Freight, signer: InvoiceSigner, travels: boolean, now: number = Date.now()): OwnInvoicePaper | undefined {
-    if (!this.isShipper(f, signer.entity)) throw new GlosError('FORBIDDEN', 'The commercial invoice is written by the business that posted the load');
-    if (f.status === 'cancelled') throw new GlosError('INVALID_STATE', 'This load was cancelled');
-    if (f.status === 'delivered') throw new GlosError('INVALID_STATE', 'These goods were delivered');
+    if (!this.isShipper(f, signer.entity)) throw refused('FORBIDDEN', said('refuse.invoice.theCommercialInvoiceIsWritten'));
+    if (f.status === 'cancelled') throw refused('INVALID_STATE', said('refuse.invoice.thisLoadWasCancelled'));
+    if (f.status === 'delivered') throw refused('INVALID_STATE', said('refuse.invoice.theseGoodsWereDelivered'));
     if (!travels) {
       this.ownPapers.delete(f.freightId);
       return undefined;
     }
-    const said: OwnInvoicePaper = { freightId: f.freightId, by: text(signer.name, 80) || 'A member of the business', for: signer.entity.name, at: new Date(now).toISOString() };
-    this.ownPapers.set(f.freightId, said);
-    return said;
+    const paper: OwnInvoicePaper = { freightId: f.freightId, by: text(signer.name, 80) || 'A member of the business', for: signer.entity.name, at: new Date(now).toISOString() };
+    this.ownPapers.set(f.freightId, paper);
+    return paper;
   }
 
   /**
@@ -181,9 +182,15 @@ export class CommercialInvoiceService {
    * store's diverted order has nobody in the app who could, and is not held to it.
    */
   pickupRefusal(f: Freight, postedByBusiness: boolean): string | undefined {
+    const s = this.pickupRefusalSaid(f, postedByBusiness);
+    return s ? sayEnglish(s) : undefined;
+  }
+
+  /** 2026-11-29 — the same, as a phrase: the app is told it in its language. */
+  pickupRefusalSaid(f: Freight, postedByBusiness: boolean): Said | undefined {
     if (!postedByBusiness || !crossesCustomsBorder(f)) return undefined;
     if (this.current(f.freightId) || this.ownPapers.has(f.freightId)) return undefined;
-    return 'This load crosses a border and the shipper has not signed its commercial invoice, nor said its own travels with the goods. Ask the shipper: the goods are not taken over without it.';
+    return said('refuse.load.noInvoiceSigned');
   }
 
   /* ------------------------------------------------------------------ the page -- */
@@ -329,17 +336,17 @@ export interface PrintableLine {
 export function invoiceLine(l: { description: string; quantity: number; netKg: number; unitValue: number; originCountry: string; hsCode?: string }, n: number, hsRequired: boolean): PrintableLine {
   const where = { field: `lines.${n - 1}` };
   const description = text(l?.description, 200);
-  if (!description) throw new GlosError('FIELD_REQUIRED', `Line ${n}: say what the goods are`, where);
+  if (!description) throw refused('FIELD_REQUIRED', said('refuse.invoice.lineSayWhatTheGoods', { n }), where);
   const quantity = Number(l.quantity);
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1_000_000) throw new GlosError('VALIDATION_FAILED', `Line ${n}: the quantity is a whole number, 1 or more`, where);
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1_000_000) throw refused('VALIDATION_FAILED', said('refuse.invoice.lineTheQuantityIsA', { n }), where);
   const netKg = Number(l.netKg);
-  if (!Number.isFinite(netKg) || netKg <= 0 || netKg > 1_000_000) throw new GlosError('VALIDATION_FAILED', `Line ${n}: the net weight is in kg, more than 0`, where);
+  if (!Number.isFinite(netKg) || netKg <= 0 || netKg > 1_000_000) throw refused('VALIDATION_FAILED', said('refuse.invoice.lineTheNetWeightIs', { n }), where);
   const unitValue = Number(l.unitValue);
-  if (!Number.isFinite(unitValue) || unitValue < 0 || unitValue > 1e12) throw new GlosError('VALIDATION_FAILED', `Line ${n}: the value per item is a number, 0 or more`, where);
+  if (!Number.isFinite(unitValue) || unitValue < 0 || unitValue > 1e12) throw refused('VALIDATION_FAILED', said('refuse.invoice.lineTheValuePerItem', { n }), where);
   const originCountry = country(l.originCountry);
-  if (!originCountry) throw new GlosError('VALIDATION_FAILED', `Line ${n}: choose the country the goods were made in`, where);
+  if (!originCountry) throw refused('VALIDATION_FAILED', said('refuse.invoice.lineChooseTheCountryThe', { n }), where);
   const hsCode = cleanHsCode(l.hsCode);
-  if (!hsCode && (hsRequired || String(l.hsCode ?? '').trim())) throw new GlosError('VALIDATION_FAILED', `Line ${n}: the HS code is 6 to 10 digits, as you or your customs agent classify the goods`, where);
+  if (!hsCode && (hsRequired || String(l.hsCode ?? '').trim())) throw refused('VALIDATION_FAILED', said('refuse.invoice.lineTheHsCodeIs', { n }), where);
   return { description, quantity, netKg: round(netKg, 3), unitValue: round(unitValue, 2), lineValue: round(quantity * unitValue, 2), originCountry, ...(hsCode ? { hsCode } : {}) };
 }
 

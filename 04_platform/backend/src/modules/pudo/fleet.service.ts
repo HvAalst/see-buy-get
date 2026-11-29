@@ -2,7 +2,6 @@ import type { Equipment } from './cargo.types';
 import { Injectable, Optional } from '@nestjs/common';
 import { RestingAccounts } from '../../foundation/auth/resting-accounts';
 import { RiskRegisterService } from './risk-register.service';
-import { GlosError } from '../../foundation/http/glos-error';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 import { randomBytes, randomInt, timingSafeEqual } from 'crypto';
@@ -16,7 +15,7 @@ import { MAX_SNOOZE_MIN, MAX_WORK_RADIUS_KM, NEAR_LOCATED_H } from './pudo.confi
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { Assignment, DeclaredLeg, DeclaredWork, ResolvedBadge, type HitchedTrailer, type Vehicle } from './fleet.types';
 import { TrailerService, type TrailerInput } from './trailer.service';
-import { payloadOf, towingRefusal, type TrailerSpec } from './trailer-rules';
+import { payloadOf, towingRefusalSaid, type TrailerSpec } from './trailer-rules';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 
 /**
@@ -839,8 +838,8 @@ export class FleetService {
       throw refused('FIELD_REQUIRED', said('refuse.fleet.sayWhichTrailer'), { field: 'trailerId' });
     }
     const country = this.drivers.countryOfWork(driverDid);
-    const refusal = towingRefusal({ country, countryName: catalogueEntry(country)?.name ?? country, kinds: driver.licence?.towing ?? [], vehicle: this.vehicles.get(vehicleId), trailer: spec });
-    if (refusal) throw new GlosError('CANNOT_COUPLE', refusal);
+    const refusal = towingRefusalSaid({ country, countryName: catalogueEntry(country)?.name ?? country, kinds: driver.licence?.towing ?? [], vehicle: this.vehicles.get(vehicleId), trailer: spec });
+    if (refusal) throw refused('CANNOT_COUPLE', refusal);
     const maxKmh = catalogueEntry(country)?.towingMaxKmh;
     return { ...spec, ...(trailerId ? { trailerId } : { hired: true as const }), payloadKg: payloadOf(spec), ...(maxKmh ? { maxKmh } : {}), hitchedAt: new Date(now).toISOString() };
   }
