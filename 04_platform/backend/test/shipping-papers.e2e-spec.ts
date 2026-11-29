@@ -155,6 +155,8 @@ describe('a shipper’s papers, over the wire', () => {
     const d = (await http().post('/v1/sbg/drivers/onboard').set(bearer(operator)).send({ displayName: 'Opiyo', fullName: 'Opiyo Border', nationalId: `DRV-PAP-${n}`, mobile: `+2547${n}8`, licenceClasses: ['truck'], licenceNumber: `DL-PAP-${n}`, licenceExpiresAt: '2030-01-01' }).expect(201)).body;
     const driverToken = (await http().post('/v1/auth/token').send({ role: 'driver', did: d.did, type: 'client_credentials' }).expect(201)).body.access_token as string;
     Object.assign(dispatch.requireFreightPublic(id), { carrierDid: office.did, claimedBy: d.did });
+    // Changed by hand, so saved by hand: a driver's loads are read by index (2026-11-29).
+    (dispatch as unknown as { freights: Map<string, unknown> }).freights.set(id, dispatch.requireFreightPublic(id));
     for (const reader of [officeToken, driverToken]) {
       expect((await http().get(url).set(bearer(reader)).expect(200)).body).toEqual({ freightId: id, crossesBorder: true, collectable: true, earlier: [], mayWrite: false, withheld: true, travels: true });
       expect((await http().get(`${url}.html`).set(bearer(reader)).expect(403)).text).toMatch(/reads it from pickup on/);

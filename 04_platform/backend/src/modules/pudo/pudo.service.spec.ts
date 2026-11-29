@@ -12898,6 +12898,8 @@ describe('PUDO Light', () => {
     const stored = dispatch.listFreight().find((x) => x.freightId === f.freightId)!;
     stored.status = 'claimed';
     stored.claimedBy = 'did:glos:drv-ro';
+    // Changed by hand here, so saved by hand: the driver's loads are read by index (2026-11-29).
+    (dispatch as unknown as { freights: Map<string, unknown> }).freights.set(stored.freightId, stored);
     // The driver's card shows it, to show at a check (whether it ran out depends on today, so only the code and its last day).
     expect(dispatch.claimsFor('did:glos:drv-ro').find((c) => c.ref === f.freightId)?.fiscalCodes).toEqual([expect.objectContaining({ country: 'RO', code: 'RO1234567890', validThrough: '2026-11-27' })]);
     const late = Date.parse('2026-11-28T08:00:00Z');

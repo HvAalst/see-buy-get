@@ -72,7 +72,11 @@ describe('a seal where the country requires one, over the wire', () => {
     const home = await post('KE');
     const dispatch = app.get(DispatchService);
     const driverDid = 'did:glos:seal-rule-driver';
-    for (const id of [abroad, home]) Object.assign(dispatch.requireFreightPublic(id), { status: 'claimed', claimedBy: driverDid });
+    // Changed by hand, so saved by hand: a driver's loads are read by index (2026-11-29).
+    for (const id of [abroad, home]) {
+      Object.assign(dispatch.requireFreightPublic(id), { status: 'claimed', claimedBy: driverDid });
+      (dispatch as unknown as { freights: Map<string, unknown> }).freights.set(id, dispatch.requireFreightPublic(id));
+    }
     const takeOver = (id: string) => {
       try {
         dispatch.pickupFreight(id, driverDid, {});

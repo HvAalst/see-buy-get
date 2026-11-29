@@ -460,6 +460,8 @@ export class DispatchService {
   // Durable: a freight job is a real transport obligation (a diverted P4+ order is a paid commitment),
   // so — unlike the ephemeral offer bulletin — it must survive a restart.
   private readonly freights = new PersistentMap<string, Freight>('pudo-freights');
+  // 2026-11-29 — a driver's loads by index (05_engineering/scaling_plan.md, step 1).
+  private readonly freightsOfClaimer = this.freights.indexBy('claimedBy', (f) => f.claimedBy);
   /** How many of each shipper's matched loads are said unpaid after a week — read at most once a minute (unpaidByShipper). */
   private unpaid?: { at: number; counts: Map<string, { unpaid: number; disputed: number }> };
 
@@ -2642,7 +2644,7 @@ export class DispatchService {
 
   /** P3b — how many loads a driver has taken on and not yet delivered: a truck with goods aboard does not get its next trip. */
   loadsAboard(driverDid: string): number {
-    return [...this.freights.values()].filter((f) => f.claimedBy === driverDid && (f.status === 'claimed' || f.status === 'in_transit')).length;
+    return this.freightsOfClaimer.of(driverDid).filter((f) => f.claimedBy === driverDid && (f.status === 'claimed' || f.status === 'in_transit')).length;
   }
 
   /**
@@ -3356,7 +3358,7 @@ export class DispatchService {
     const vehicle = this.fleet.vehicleForDriver(driverDid);
     if (!vehicle) return 0;
     const toteKg = this.bagsHeldBy(driverDid).reduce((s, t) => s + t.weightKg, 0);
-    const freightKg = [...this.freights.values()].filter((f) => f.claimedBy === driverDid && (f.status === 'claimed' || f.status === 'in_transit')).reduce((s, f) => s + f.weightKg, 0);
+    const freightKg = this.freightsOfClaimer.of(driverDid).filter((f) => f.claimedBy === driverDid && (f.status === 'claimed' || f.status === 'in_transit')).reduce((s, f) => s + f.weightKg, 0);
     // 2026-11-05 — and the room a driver promised by taking parcels on ahead (pre-drop-off): promised once, not twice.
     const ahead = this.aheadOf?.(driverDid).kg ?? 0;
     return Math.round((vehicle.capacityKg - toteKg - freightKg - this.looseKgOn(driverDid) - ahead) * 100) / 100;
@@ -3601,7 +3603,7 @@ export class DispatchService {
       .map((t) => this.wrapTote(t.code, driverDid))
       .filter((c): c is Claimable => c != null);
     // …and a delivered load whose refused part they keep until the sender says where it goes (2026-10-27).
-    const freight = [...this.freights.values()].filter((f) => f.claimedBy === driverDid && (f.status === 'claimed' || f.status === 'in_transit' || (f.status === 'delivered' && Boolean(f.refusal?.part) && !f.refusal?.decision))).map((f) => this.wrapFreight(f));
+    const freight = this.freightsOfClaimer.of(driverDid).filter((f) => f.claimedBy === driverDid && (f.status === 'claimed' || f.status === 'in_transit' || (f.status === 'delivered' && Boolean(f.refusal?.part) && !f.refusal?.decision))).map((f) => this.wrapFreight(f));
     return [...totes, ...freight];
   }
 
@@ -5124,7 +5126,7 @@ export class DispatchService {
   reasonsToStand(driverDid: string, now: number = Date.now()): { places: GeoPoint[]; atBorder: boolean; held: boolean } {
     const next = this.activeCargo(new Set([driverDid])).items.map((i) => i.nextStop?.location).filter((p): p is GeoPoint => Boolean(p));
     const since = now - 2 * 3_600_000;
-    const mine = [...this.freights.values()].filter((f) => f.claimedBy === driverDid);
+    const mine = this.freightsOfClaimer.of(driverDid).filter((f) => f.claimedBy === driverDid);
     const recent = mine.flatMap((f) => [...(f.pickedUpAt && Date.parse(f.pickedUpAt) >= since ? [f.pickupLocation] : []), ...(f.deliveredAt && Date.parse(f.deliveredAt) >= since && f.destLocation ? [f.destLocation] : [])]);
     const onRoad = mine.filter((f) => f.status === 'in_transit');
     const atBorder = Boolean(this.passages) && onRoad.some((f) => Boolean(this.passages!.forDriver(f, now).atPost));

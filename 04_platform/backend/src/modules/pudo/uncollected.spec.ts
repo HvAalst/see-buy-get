@@ -248,6 +248,10 @@ describe('the states nothing watched', () => {
       waiting.status = 'Ready_For_Pickup';
       waiting.destAgentDid = to.did;
       waiting.readyAt = agoH(UNCOLLECTED_H + 2);
+      // Changed by hand here, so saved by hand: a shop's parcels are read by index (2026-11-29).
+      const kept = (parcels as unknown as { parcels: Map<string, unknown> }).parcels;
+      kept.set(outbound.parcelId, outbound);
+      kept.set(waiting.parcelId, waiting);
       return { to, from, outbound, waiting };
     }
 

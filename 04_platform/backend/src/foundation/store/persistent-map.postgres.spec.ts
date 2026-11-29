@@ -91,6 +91,19 @@ maybe('PersistentMap on Postgres', () => {
     expect(JSON.parse(rowsOf(name)[0].value)).toEqual({ status: 'On_Bus' });
   });
 
+  // 2026-11-29 — the backstop goes through a big map in slices: a record changed in place is kept within one round.
+  it('keeps a value changed in place within one round of the backstop, a slice at a turn', () => {
+    const name = fresh('round');
+    const m = open<{ n: number }>(name);
+    m.setMany(Array.from({ length: 1200 }, (_, i) => [`k${i}`, { n: i }] as const));
+    (m.get('k1100') as { n: number }).n = -1; // in place, no set()
+    const turn = () => (m as unknown as { flush(inTurns: boolean): void }).flush(true);
+    const kept = () => JSON.parse(rowsOf(name).find((r) => r.key === 'k1100')!.value).n;
+    for (let i = 0; i < 4 && kept() !== -1; i++) turn();
+    expect(kept()).toBe(-1);
+    m.stop();
+  });
+
   it('keeps several values written together before setMany() returns', () => {
     const name = fresh('batch');
     const m = open<{ n: number }>(name);

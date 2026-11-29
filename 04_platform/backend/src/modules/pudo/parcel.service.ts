@@ -870,6 +870,10 @@ export class ParcelService implements OnApplicationBootstrap {
   // Durable: a parcel in flight (money charged, custody held) must survive a restart. Persistence is
   // driven through scan() — the near-universal transition point — plus the few post-scan mutations.
   private readonly parcels = new PersistentMap<string, Parcel>('pudo-parcels');
+  // 2026-11-29 — lookups by index (05_engineering/scaling_plan.md, step 1): a shop's parcels, a store's, one by its tracking key.
+  private readonly parcelsOfAgent = this.parcels.indexBy('agent', (p) => [p.originAgentDid, p.destAgentDid]);
+  private readonly parcelsOfVendor = this.parcels.indexBy('vendor', (p) => p.vendorId);
+  private readonly parcelByTracking = this.parcels.indexBy('trackingKey', (p) => p.trackingKey);
   /**
    * WHICH ACCOUNT EACH SIDE OF A PARCEL BELONGS TO — kept here, beside the parcels, and never on one. A parcel is
    * handed back whole to the shop that takes it in and read by every desk that works it; an account's id on it would
@@ -2887,7 +2891,7 @@ export class ParcelService implements OnApplicationBootstrap {
     /** 2026-11-05 — handed in and collected at the one shop: no bus, no hub on its way. */
     sameShop?: boolean;
   } {
-    const parcel = [...this.parcels.values()].find((p) => p.trackingKey === trackingKey);
+    const parcel = this.parcelByTracking.one(trackingKey);
     if (!parcel) throw refused('NOT_FOUND', said('refuse.parcel.noParcelForThatTrackingKey'));
     const dest = parcel.destAgentDid ? this.agents.list().find((a) => a.did === parcel.destAgentDid) : undefined;
     return {
@@ -4202,7 +4206,9 @@ export class ParcelService implements OnApplicationBootstrap {
   }
 
   list(filter: { status?: Parcel['status']; agentDid?: string; vendorId?: string } = {}): Parcel[] {
-    return [...this.parcels.values()].filter((p) => (!filter.status || p.status === filter.status) && (!filter.agentDid || p.originAgentDid === filter.agentDid || p.destAgentDid === filter.agentDid) && (!filter.vendorId || p.vendorId === filter.vendorId));
+    // The shop's or the store's own parcels by index where one is asked for; the rest of the filter as it was.
+    const from = filter.agentDid ? this.parcelsOfAgent.of(filter.agentDid) : filter.vendorId ? this.parcelsOfVendor.of(filter.vendorId) : [...this.parcels.values()];
+    return from.filter((p) => (!filter.status || p.status === filter.status) && (!filter.agentDid || p.originAgentDid === filter.agentDid || p.destAgentDid === filter.agentDid) && (!filter.vendorId || p.vendorId === filter.vendorId));
   }
 
   // --- vendor shipment register (R0) — server-side search / filter / sort / paginate / export -------------
