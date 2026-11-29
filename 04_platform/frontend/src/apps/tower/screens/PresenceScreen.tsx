@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
 import { decidedHint, newCountryFold } from '../folds';
@@ -92,6 +92,8 @@ function WhoIsWaiting({ state }: { state: TowerState }) {
         <span class="cons__panelt">{t('tower.interest.title')}</span>
         <span class="ctbl__sub">{t('tower.interest.hint')}</span>
       </div>
+      <Listing rows={rows} words={(row) => [row.name, row.country, row.currency, ...row.languages]}>
+        {(shown) => (
       <table class="ctbl ctbl--stack">
         <thead>
           <tr>
@@ -103,7 +105,7 @@ function WhoIsWaiting({ state }: { state: TowerState }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => {
+          {shown.map((row) => {
             const showing = open === row.country;
             return (
               <>
@@ -158,6 +160,8 @@ function WhoIsWaiting({ state }: { state: TowerState }) {
           })}
         </tbody>
       </table>
+        )}
+      </Listing>
       <p class="chint" style="padding:8px 0 12px">{t('tower.interest.promise')}</p>
     </section>
   );
@@ -213,6 +217,8 @@ export function PresenceScreen({ state, actions }: { state: TowerState; actions:
         {rows === null ? (
           <p class="cons__empty">{t('tower.queues.loading')}</p>
         ) : (
+          <Listing rows={rows} words={(row) => [row.jurisdiction, countryNameOf(row.jurisdiction, state.catalogue), row.level, t(LEVEL_LABEL[row.level]), row.note, row.setBy]}>
+            {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
               <tr>
@@ -225,11 +231,13 @@ export function PresenceScreen({ state, actions }: { state: TowerState; actions:
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {shown.map((row) => (
                 <PresenceRowView key={row.jurisdiction} row={row} state={state} actions={actions} />
               ))}
             </tbody>
           </table>
+            )}
+          </Listing>
         )}
       </section>
 

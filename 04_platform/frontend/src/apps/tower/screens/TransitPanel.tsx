@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Sheet } from '../../../shared/ui';
+import { Listing, Sheet } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { ConsoleAction } from '../ConsoleAction';
 import { ConsolePick } from '../ConsolePick';
@@ -109,8 +109,10 @@ export function TransitPanel({
       {transit.length === 0 ? (
         <p class="cons__empty">{t('tower.papers.transitNone')}</p>
       ) : (
+        <Listing rows={transit} words={(a) => [a.carrierName, a.country, a.reference, a.recordedBy, a.expiresAt, when(a)]}>
+          {(shown) => (
         <div class="crows">
-          {transit.map((a) => (
+          {shown.map((a) => (
             <div key={a.authorityId} class="crow">
               <span class="crow__body">
                 <span class="crow__top">
@@ -134,6 +136,8 @@ export function TransitPanel({
             </div>
           ))}
         </div>
+          )}
+        </Listing>
       )}
 
       {/* A reason is asked in a sheet, never in a browser dialog — the console's own rule, and the

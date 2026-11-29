@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import type { components } from '../../../lib/sbg';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
@@ -159,6 +159,8 @@ export function HubDensityScreen({ state, actions }: { state: TowerState; action
           ) : null}
 
           <ConsoleFold title={t('tower.density.hubsTitle')} hint={t('tower.density.hubsHint', { n: view.hubs.length })}>
+            <Listing rows={view.hubs} words={(h) => [h.name, h.mdpId, h.role]}>
+              {(shown) => (
             <table class="ctbl ctbl--stack">
               <thead>
                 <tr>
@@ -169,7 +171,7 @@ export function HubDensityScreen({ state, actions }: { state: TowerState; action
                 </tr>
               </thead>
               <tbody>
-                {view.hubs.map((h) => (
+                {shown.map((h) => (
                   <tr key={h.mdpId}>
                     <td class="ctbl__strong">
                       <span class="ctbl__lbl">{t('tower.density.col.hub')}</span>
@@ -191,6 +193,8 @@ export function HubDensityScreen({ state, actions }: { state: TowerState; action
                 ))}
               </tbody>
             </table>
+              )}
+            </Listing>
           </ConsoleFold>
 
           {reach ? (

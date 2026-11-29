@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, ErrorNote, Icon, Note, Sheet, PhoneField } from '../../../shared/ui';
+import { Button, ErrorNote, Icon, Listing, Note, Sheet, PhoneField } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import { actLine, canRemove, staffLine, type CounterActRow, type PeopleApi, type StaffRow } from '../people';
@@ -76,19 +76,23 @@ export function PeopleSheet({ open, onClose, api, words, statePrefix }: { open: 
           ) : acts.length === 0 ? (
             <Note tone="info" icon="info" title={t('agent.people.logEmpty')} />
           ) : (
-            <div class="rows" role="list">
-              {acts.map((a, i) => (
-                <div class="row row--static" role="listitem" key={i}>
-                  <span class="row__ic">
-                    <Icon name={a.staff ? 'person' : 'home'} size={22} />
-                  </span>
-                  <span class="row__body">
-                    <span class="row__t">{actLine(a, t)}</span>
-                    <span class="row__s">{when(a.at)}</span>
-                  </span>
+            <Listing rows={acts} words={(a) => [actLine(a, t), when(a.at)]}>
+              {(shown) => (
+                <div class="rows" role="list">
+                  {shown.map((a, i) => (
+                    <div class="row row--static" role="listitem" key={i}>
+                      <span class="row__ic">
+                        <Icon name={a.staff ? 'person' : 'home'} size={22} />
+                      </span>
+                      <span class="row__body">
+                        <span class="row__t">{actLine(a, t)}</span>
+                        <span class="row__s">{when(a.at)}</span>
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              )}
+            </Listing>
           )}
           <Button variant="link" onClick={() => setView('people')}>
             {t('common.back')}
@@ -100,26 +104,30 @@ export function PeopleSheet({ open, onClose, api, words, statePrefix }: { open: 
           {rows === null ? (
             <p class="t-body">{t('common.loading')}</p>
           ) : rows.length ? (
-            <div class="rows" role="list">
-              {rows.map((r) => (
-                <div class="row row--static" role="listitem" key={r.memberId}>
-                  <span class="row__ic">
-                    <Icon name="person" size={22} />
-                  </span>
-                  <span class="row__body">
-                    <span class="row__t">{r.name}</span>
-                    <span class="row__s">{staffLine(r, tt, statePrefix)}</span>
-                  </span>
-                  {canRemove(r) ? (
-                    <span class="row__end">
-                      <Button variant="link" full={false} disabled={busy} onClick={() => void remove(r.memberId)}>
-                        {t('agent.people.remove')}
-                      </Button>
-                    </span>
-                  ) : null}
+            <Listing rows={rows} words={(r) => [r.name, staffLine(r, tt, statePrefix)]}>
+              {(shown) => (
+                <div class="rows" role="list">
+                  {shown.map((r) => (
+                    <div class="row row--static" role="listitem" key={r.memberId}>
+                      <span class="row__ic">
+                        <Icon name="person" size={22} />
+                      </span>
+                      <span class="row__body">
+                        <span class="row__t">{r.name}</span>
+                        <span class="row__s">{staffLine(r, tt, statePrefix)}</span>
+                      </span>
+                      {canRemove(r) ? (
+                        <span class="row__end">
+                          <Button variant="link" full={false} disabled={busy} onClick={() => void remove(r.memberId)}>
+                            {t('agent.people.remove')}
+                          </Button>
+                        </span>
+                      ) : null}
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              )}
+            </Listing>
           ) : (
             <Note tone="info" icon="info" title={t('agent.people.none')} />
           )}

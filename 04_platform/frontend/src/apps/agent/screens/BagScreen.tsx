@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, CodeCard, ErrorNote, Explainer, Icon, Note, Pill, ReadAloud, ScanField, Sheet } from '../../../shared/ui';
+import { Button, Card, CodeCard, ErrorNote, Explainer, Icon, Listing, Note, Pill, ReadAloud, ScanField, Sheet } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import type { AgentActions, AgentState } from '../useAgentApp';
 import { OffPlanSheet } from './OffPlanSheet';
@@ -64,8 +64,10 @@ export function BagScreen({ state, actions }: BagScreenProps) {
           ) : groups.length === 0 ? (
             <Note tone="info" icon="box" title={t('agent.bag.nothingTitle')} detail={t('agent.bag.nothingBody')} />
           ) : (
+            <Listing rows={groups} words={(g) => [g.label, g.openBagCode]}>
+             {(shownGroups) => (
             <div class="rows" role="list">
-              {groups.map((g) => {
+              {shownGroups.map((g) => {
                 // A group with a bag already open is always reachable; a NEW bag needs floor room.
                 const blocked = noRoom && !g.openBagCode;
                 return (
@@ -97,6 +99,8 @@ export function BagScreen({ state, actions }: BagScreenProps) {
                 );
               })}
             </div>
+             )}
+            </Listing>
           )}
           {/* Say the room, always — knowing you have one bay left changes which destination you pack. */}
           {staging ? (
@@ -153,8 +157,10 @@ export function BagScreen({ state, actions }: BagScreenProps) {
                 {forDest.length === 0 ? (
                   <p class="hint">{t('agent.bag.nothingForZone')}</p>
                 ) : (
+                  <Listing rows={forDest} pageSize={500} words={(p) => [p.parcelId, p.size]}>
+                   {(shownParcels) => (
                   <div class="rows" role="list">
-                    {forDest.map((p) => {
+                    {shownParcels.map((p) => {
                       const added = inBag.has(p.parcelId);
                       const waiting = missed.has(p.parcelId);
                       return (
@@ -177,6 +183,8 @@ export function BagScreen({ state, actions }: BagScreenProps) {
                       );
                     })}
                   </div>
+                   )}
+                  </Listing>
                 )}
               </Card>
 

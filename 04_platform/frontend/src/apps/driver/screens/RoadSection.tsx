@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { AuthImage, Button, Icon, Note, PhotoField, Pill, Sheet, type IconName } from '../../../shared/ui';
+import { AuthImage, Button, Icon, Listing, Note, PhotoField, Pill, Sheet, type IconName } from '../../../shared/ui';
 import { useT, type Translate } from '../../../shared/i18n';
 import { haversineKm } from '../../../shared/geo';
 import { ROAD_KINDS, roadBlocks, roadMeasure, roadSummary, roadTone, roadValue, roadValueLabel, type RoadKind } from '../logic';
@@ -73,11 +73,15 @@ export function RoadSection({ state, actions }: { state: DriverState; actions: D
               <p class="road__sum" aria-live="polite">
                 {summary}
               </p>
-              <ul class="road__list">
-                {items.map((c) => (
-                  <RoadRow key={c.constraintId} c={c} at={state.roadAt} busy={state.busy} actions={actions} t={t} />
-                ))}
-              </ul>
+              <Listing rows={items} words={(c) => [c.kind, c.note, c.status]}>
+                {(shown) => (
+                  <ul class="road__list">
+                    {shown.map((c) => (
+                      <RoadRow key={c.constraintId} c={c} at={state.roadAt} busy={state.busy} actions={actions} t={t} />
+                    ))}
+                  </ul>
+                )}
+              </Listing>
             </>
           )}
 

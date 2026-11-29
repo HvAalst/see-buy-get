@@ -444,6 +444,11 @@ if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(received))) retur
   words, where it has written some. Codes, statuses, numbers and every field name stay exactly as they are. Without the
   header, or in a language we have not written, every sentence is English, word for word — and a sentence is all in one
   language or all in English, never half of each. Branch on <code>code</code>, never on the words.</p>
+  <h3>Lists: search and pages</h3>
+  <p>Any list may be asked with <code>q</code> (words to find: every word must be in the row, in any order),
+  <code>limit</code> and <code>offset</code> (a page: 20 rows unless you ask, 200 at most). How many rows there are in all
+  is <code>total</code> beside <code>items</code>, or the <code>X-Total-Count</code> header where the answer is the bare
+  list. Asked with none of the three, a list comes whole, exactly as before.</p>
 </section>
 
 <section id="limits">

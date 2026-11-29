@@ -1,4 +1,5 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { Listing } from '../../../shared/ui/Listing';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { ConsoleDetail } from '../ConsoleDetail';
@@ -59,8 +60,10 @@ export function AccountMovesScreen({ state, actions }: { state: TowerState; acti
 function Rows({ rows, onOpen }: { rows: MoveRow[]; onOpen: (moveId: string) => void }) {
   const t = useT();
   return (
+    <Listing rows={rows} words={(r) => [r.reference, r.state, t(MOVE_LABEL[r.state]), moveSub(r, t)]}>
+      {(shown) => (
     <div class="crows">
-      {rows.map((r) => (
+      {shown.map((r) => (
         <button type="button" class="crow" key={r.moveId} onClick={() => onOpen(r.moveId)}>
           <span class="crow__body">
             <span class="crow__top">
@@ -72,6 +75,8 @@ function Rows({ rows, onOpen }: { rows: MoveRow[]; onOpen: (moveId: string) => v
         </button>
       ))}
     </div>
+      )}
+    </Listing>
   );
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { formatDate, useT, type Translate } from '../../../shared/i18n';
 import { paperDay, paperKindLabel, paperLine, papersToShow, type PaperView } from '../../../shared/papers';
 import { ConsoleDetail } from '../ConsoleDetail';
@@ -44,11 +44,15 @@ export function OperatorPapersPanel({ state, actions }: { state: TowerState; act
         ) : rows.length === 0 ? (
           <p class="cons__empty">{t('tower.carrierPapers.none')}</p>
         ) : (
+          <Listing rows={rows} words={(row) => [row.companyName, row.jurisdiction, row.status, row.did, operatorTag(row, t)?.text, operatorLine(row, t)]}>
+            {(shown) => (
           <div class="crows">
-            {rows.map((row) => (
+            {shown.map((row) => (
               <OperatorRow key={row.did} row={row} on={state.openId === row.did} actions={actions} />
             ))}
           </div>
+            )}
+          </Listing>
         )}
       </section>
       {open ? (

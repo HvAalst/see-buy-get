@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { publicPageUrl } from '../../../lib/sbg/config';
 import type { TowerActions, TowerState } from '../useTowerApp';
@@ -79,8 +79,10 @@ export function SettingsScreen({ state, actions }: { state: TowerState; actions:
         ) : sites.length === 0 ? (
           <p class="cons__empty">{t('tower.settings.placesNone')}</p>
         ) : (
+          <Listing rows={sites} words={(s) => [s.name, s.address, s.kind, s.siteId]}>
+            {(shown) => (
           <div class="crows">
-            {sites.map((s) => (
+            {shown.map((s) => (
               <div class="crow" key={s.siteId}>
                 <span class="crow__body">
                   <span class="crow__top">
@@ -94,6 +96,8 @@ export function SettingsScreen({ state, actions }: { state: TowerState; actions:
               </div>
             ))}
           </div>
+            )}
+          </Listing>
         )}
       </section>
 

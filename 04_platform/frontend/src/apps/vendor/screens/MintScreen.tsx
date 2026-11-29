@@ -1,6 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
-import { Button, Card, Checklist, Choice, CodeCard, ErrorNote, Icon, Info, Note, OsmCredit, PlaceMap, Pill, ReadAloud, ShopDetailSheet, PhoneField, WeightInput } from '../../../shared/ui';
+import { Button, Card, Checklist, Choice, CodeCard, ErrorNote, Icon, Info, Listing, Note, OsmCredit, PlaceMap, Pill, ReadAloud, ShopDetailSheet, PhoneField, WeightInput } from '../../../shared/ui';
 import { useT, type Translate } from '../../../shared/i18n';
 import { fromPlaceWords } from '../../../shared/placewords';
 import { distanceLabel, haversineKm, type GeoPoint } from '../../../shared/geo';
@@ -66,22 +66,26 @@ function SourceStep({ state, actions }: MintScreenProps) {
 
       {state.checkouts.length ? (
         <Card title={t('vendor.waitingToShip')}>
-          <div class="rows" role="list">
-            {state.checkouts.map((c) => (
-              <button key={c.id} type="button" class="row" onClick={() => actions.startMint(c)}>
-                <span class="row__ic">
-                  <Icon name="send" size={24} />
-                </span>
-                <span class="row__body">
-                  <span class="row__t">{handoffLine(c, t)}</span>
-                  <span class="row__s">{t('vendor.mint.buyerPicked')}</span>
-                </span>
-                <span class="row__end">
-                  <Icon name="chevronRight" size={22} />
-                </span>
-              </button>
-            ))}
-          </div>
+          <Listing rows={state.checkouts} words={(c) => [handoffLine(c, t), c.buyerEmail, c.externalOrderId]}>
+            {(shown) => (
+              <div class="rows" role="list">
+                {shown.map((c) => (
+                  <button key={c.id} type="button" class="row" onClick={() => actions.startMint(c)}>
+                    <span class="row__ic">
+                      <Icon name="send" size={24} />
+                    </span>
+                    <span class="row__body">
+                      <span class="row__t">{handoffLine(c, t)}</span>
+                      <span class="row__s">{t('vendor.mint.buyerPicked')}</span>
+                    </span>
+                    <span class="row__end">
+                      <Icon name="chevronRight" size={22} />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </Listing>
         </Card>
       ) : (
         <Card>
@@ -408,16 +412,20 @@ function DestStep({ state, actions }: MintScreenProps) {
         />
       ) : null}
 
-      <div class="rows" role="list">
-        {points.map((p) => (
-          <PointRow
-            key={p.did}
-            point={p}
-            sub={near && p.location ? distanceLabel(haversineKm(near, p.location)) : undefined}
-            onPick={() => void actions.pickDest(p.did)}
-          />
-        ))}
-      </div>
+      <Listing rows={points} words={(p) => [p.shopName, p.zone, p.landmark]}>
+        {(shown) => (
+          <div class="rows" role="list">
+            {shown.map((p) => (
+              <PointRow
+                key={p.did}
+                point={p}
+                sub={near && p.location ? distanceLabel(haversineKm(near, p.location)) : undefined}
+                onPick={() => void actions.pickDest(p.did)}
+              />
+            ))}
+          </div>
+        )}
+      </Listing>
 
       <div class="scr__foot">
         <Button variant="link" full={false} onClick={() => actions.toStep('parcel')}>
@@ -524,29 +532,37 @@ function OriginStep({ state, actions }: MintScreenProps) {
         />
       ) : null}
 
-      <div class="rows" role="list">
-        {rows.map((r) => (
-          <PointRow
-            key={r.point.did}
-            point={r.point}
-            price={r.total === null ? null : money(r.total, r.currency)}
-            sub={r.full ? t('vendor.mint.originFullSub') : r.here ? t('vendor.mint.originHere') : state.vendor?.location && r.point.location ? distanceLabel(haversineKm(state.vendor.location, r.point.location)) : undefined}
-            full={r.full}
-            onPick={() => void actions.pickOrigin(r.point.did)}
-          />
-        ))}
-      </div>
+      <Listing rows={rows} words={(r) => [r.point.shopName, r.point.zone, r.point.landmark]}>
+        {(shown) => (
+          <div class="rows" role="list">
+            {shown.map((r) => (
+              <PointRow
+                key={r.point.did}
+                point={r.point}
+                price={r.total === null ? null : money(r.total, r.currency)}
+                sub={r.full ? t('vendor.mint.originFullSub') : r.here ? t('vendor.mint.originHere') : state.vendor?.location && r.point.location ? distanceLabel(haversineKm(state.vendor.location, r.point.location)) : undefined}
+                full={r.full}
+                onPick={() => void actions.pickOrigin(r.point.did)}
+              />
+            ))}
+          </div>
+        )}
+      </Listing>
 
       {/* Reading B — or handed in at a hub that takes parcels in bulk, with the store's other parcels. */}
       {state.hubOptions?.length ? (
         <>
           <h2 class="scr__section">{t('vendor.mint.hubsTitle')}</h2>
           <p class="hint">{t('vendor.mint.hubsLede')}</p>
-          <div class="rows" role="list">
-            {state.hubOptions.map((hub) => (
-              <HubRow key={hub.mdpId} hub={hub} onPick={() => void actions.pickOrigin(`${HUB_ORIGIN}${hub.mdpId}`)} />
-            ))}
-          </div>
+          <Listing rows={state.hubOptions} words={(hub) => [hub.name, hub.address]}>
+            {(shown) => (
+              <div class="rows" role="list">
+                {shown.map((hub) => (
+                  <HubRow key={hub.mdpId} hub={hub} onPick={() => void actions.pickOrigin(`${HUB_ORIGIN}${hub.mdpId}`)} />
+                ))}
+              </div>
+            )}
+          </Listing>
         </>
       ) : null}
 

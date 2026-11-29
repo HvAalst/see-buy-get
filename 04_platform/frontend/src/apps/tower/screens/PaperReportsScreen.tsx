@@ -1,4 +1,5 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { Listing } from '../../../shared/ui/Listing';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { ConsoleDetail } from '../ConsoleDetail';
@@ -60,8 +61,10 @@ export function PaperReportsScreen({ state, actions }: { state: TowerState; acti
 function Rows({ rows, onOpen }: { rows: PaperCase[]; onOpen: (caseId: string) => void }) {
   const t = useT();
   return (
+    <Listing rows={rows} words={(r) => [r.paper.title, r.caseId, r.state, t(CASE_LABEL[r.state]), caseSub(r, t, day)]}>
+      {(shown) => (
     <div class="crows">
-      {rows.map((r) => (
+      {shown.map((r) => (
         <button type="button" class="crow" key={r.caseId} onClick={() => onOpen(r.caseId)}>
           <span class="crow__body">
             <span class="crow__top">
@@ -73,6 +76,8 @@ function Rows({ rows, onOpen }: { rows: PaperCase[]; onOpen: (caseId: string) =>
         </button>
       ))}
     </div>
+      )}
+    </Listing>
   );
 }
 

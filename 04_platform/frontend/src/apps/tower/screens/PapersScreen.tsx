@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { AuthImage, Icon } from '../../../shared/ui';
+import { AuthImage, Icon, Listing } from '../../../shared/ui';
 import { formatDate, useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import type { components } from '../../../lib/sbg/schema';
 import { ConsoleDetail } from '../ConsoleDetail';
@@ -124,11 +124,15 @@ export function PapersScreen({ state, actions }: { state: TowerState; actions: T
             <p>{t('tower.papers.noCouriersBody')}</p>
           </div>
         ) : (
+          <Listing rows={r.couriers} words={(row) => [row.displayName, row.badgeId, row.status, row.jurisdiction, row.did, ...(row.drives ?? []), ...(row.classes ?? [])]}>
+            {(shown) => (
           <div class="crows">
-            {r.couriers.map((row) => (
+            {shown.map((row) => (
               <CourierRow key={row.did} row={row} on={state.openId === row.did} actions={actions} />
             ))}
           </div>
+            )}
+          </Listing>
         )}
       </section>
       {openCourier ? (
@@ -150,11 +154,15 @@ export function PapersScreen({ state, actions }: { state: TowerState; actions: T
             <p>{t('tower.papers.noVehiclesBody')}</p>
           </div>
         ) : (
+          <Listing rows={r.vehicles} words={(row) => [row.plate, row.vehicleClass, row.status, row.onShiftWith, row.vehicleId]}>
+            {(shown) => (
           <div class="crows">
-            {r.vehicles.map((row) => (
+            {shown.map((row) => (
               <VehicleRow key={row.vehicleId} row={row} on={state.openId === row.vehicleId} actions={actions} />
             ))}
           </div>
+            )}
+          </Listing>
         )}
       </section>
       {openVehicle ? (

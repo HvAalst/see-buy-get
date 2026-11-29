@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { narrow, type ConversationsApi, type SbgError } from '../../lib/sbg';
 import { useT } from '../i18n';
 import { onLaunch, type SharedIn } from '../launch';
-import { Button, ErrorNote, Icon, Note, Pill, Sheet, refusalSentence } from '../ui';
+import { Button, ErrorNote, Icon, Listing, Note, Pill, Sheet, refusalSentence } from '../ui';
 import type { InstallApp } from '../ui/InstallBar';
 import { ConversationSheet } from './Conversations';
 import { SharedPhotosSheet } from './SharedPhotos';
@@ -324,8 +324,10 @@ export function SharedInView(p: SharedInViewProps) {
       ) : (
         <>
           <p class="hint">{t('sharedIn.chatsLede')}</p>
+          <Listing rows={p.threads} words={(x) => [x.freightCode, who(x), x.freightLabel]}>
+            {(shown) => (
           <div class="rows" role="list">
-            {p.threads.map((x) => {
+            {shown.map((x) => {
               const r = p.results[x.conversationId];
               // A message can never be taken back, so a chat it went into is not offered twice.
               const went = r?.state === 'sent' || r?.state === 'queued';
@@ -367,6 +369,8 @@ export function SharedInView(p: SharedInViewProps) {
               );
             })}
           </div>
+            )}
+          </Listing>
         </>
       )}
     </div>

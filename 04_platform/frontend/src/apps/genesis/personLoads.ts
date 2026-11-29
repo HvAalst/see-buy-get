@@ -144,7 +144,7 @@ export interface LoadPaymentView {
 export function personLoadApi(sbg: SbgClient) {
   return {
     post: (body: ReturnType<typeof personLoadBody>) => sbg.request((c) => c.POST('/v1/sbg/dispatch/freight', { body: body as never })),
-    mine: () => sbg.request((c) => c.GET('/v1/sbg/dispatch/posted', {})),
+    mine: (older?: boolean) => sbg.request((c) => c.GET('/v1/sbg/dispatch/posted', older ? { params: { query: { older: '1' as const } } } : {})),
     /** 2026-11-23 — a new UIT or UTN for a load, or the word that none is needed. */
     fiscalCodes: (freightId: string, body: { ro?: FiscalCodeBody; bg?: FiscalCodeBody; indemnity?: true }) => sbg.request((c) => c.POST('/v1/sbg/dispatch/freight/{id}/fiscal-codes', { params: { path: { id: freightId } }, body: body as never })),
     offers: (freightId: string) => sbg.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/proposals', { params: { path: { id: freightId } } })),

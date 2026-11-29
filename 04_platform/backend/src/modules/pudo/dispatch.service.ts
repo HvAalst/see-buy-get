@@ -25,7 +25,7 @@ import { incotermEntry, riskBearerOf } from '../../foundation/incoterms/catalogu
 import { randomBytes } from 'crypto';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
-import { PersistentMap } from '../../foundation/store/persistent-map';
+import { PersistentMap, reachesIntoArchive } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
 import { MdpService } from './mdp.service';
 import { ToteService } from './tote.service';
@@ -94,7 +94,7 @@ import { railRefusal, railRefusalSaid, type FreightRailGate } from './rail-leg.t
 import { releaseRefusal, releaseRefusalSaid, type FreightReleaseGate } from './air-release.types';
 import { animalVehicleRefusal, animalVehicleRefusalSaid, type FreightLiveAnimals } from './live-animals.types';
 import { palletVehicleRefusal, palletVehicleRefusalSaid, truckFlightOf, truckFlightWords, volumeRefusal, volumeRefusalSaid } from './air-terminal.types';
-import { expiresAtOf, fiscalCardOf, fiscalCodesDue, fiscalCodesFor, fiscalComplianceOf, fiscalIndemnityFor, fiscalKey, fiscalNoteLines, fiscalPickupRefusal, fiscalPickupRefusalSaid, type FiscalCode, type FiscalCodesInput, type FiscalIndemnity } from './fiscal-codes';
+import { expiresAtOf, fiscalCardOf, fiscalCodesDue, fiscalCodesFor, fiscalComplianceOf, fiscalIndemnityFor, fiscalKey, fiscalNoteLines, fiscalPickupRefusalSaid, type FiscalCode, type FiscalCodesInput, type FiscalIndemnity } from './fiscal-codes';
 
 /**
  * FB0c — how a load may be taken, defaulted ON READ.
@@ -455,6 +455,21 @@ const UNLOCKED_CLASSES: string[] = ['bike', 'motorcycle', 'tuktuk'];
  */
 const bandOf: (f: Pick<Freight, 'natureCode' | 'tempRange'>) => { minC: number; maxC: number } | null = freightBand;
 
+/**
+ * 2026-11-29 — WHEN A LOAD IS DONE, for the archive (05_engineering/scaling_plan.md, step 3): delivered or withdrawn, and
+ * nothing about it still open. Never one with a problem ever reported on it, a refusal, a hold, pay held or taken back,
+ * a billing that failed, or a payment between the parties said not to have come — those stay where every reader has them.
+ */
+export function freightDoneAt(f: Freight): number | undefined {
+  if (f.status !== 'delivered' && f.status !== 'cancelled') return undefined;
+  if (f.claim || f.refusal || f.held || f.clawback) return undefined;
+  if (f.heldPay && !f.heldPay.releasedAt && !f.heldPay.decision) return undefined;
+  if (f.notPaidDirect && !f.paidDirect) return undefined;
+  if (f.paidStatus === 'billing_failed') return undefined;
+  const at = Date.parse(f.deliveredAt ?? f.cancelledAt ?? f.createdAt);
+  return Number.isFinite(at) ? at : undefined;
+}
+
 @Injectable()
 export class DispatchService {
   // Durable: a freight job is a real transport obligation (a diverted P4+ order is a paid commitment),
@@ -462,6 +477,29 @@ export class DispatchService {
   private readonly freights = new PersistentMap<string, Freight>('pudo-freights');
   // 2026-11-29 — a driver's loads by index (05_engineering/scaling_plan.md, step 1).
   private readonly freightsOfClaimer = this.freights.indexBy('claimedBy', (f) => f.claimedBy);
+  // 2026-11-29 — the other ways a load is asked for, each kept beside the map — and what the archive files a load under.
+  private readonly freightsOfPoster = this.freights.indexBy('poster', (f) => [f.postedByDid, f.shipperDid]);
+  private readonly freightsOfCode = this.freights.indexBy('code', (f) => f.code);
+  private readonly freightsOfTrackingKey = this.freights.indexBy('trackingKey', (f) => f.trackingKey);
+  private readonly freightsOfBuyer = this.freights.indexBy('buyer', (f) => f.buyerPhoneHash);
+  private readonly freightsOfRoot = this.freights.indexBy('root', (f) => f.partOf?.rootId);
+  private readonly freightsOfOrderRef = this.freights.indexBy('orderRef', (f) => (f.contract && f.orderRef ? `${f.contract.contractId}:${f.orderRef.toLowerCase()}` : undefined));
+  private readonly freightsOfVehicle = this.freights.indexBy('vehicle', (f) => vehicleNow(f)?.vehicleId);
+  private readonly freightsOfCarriage = this.freights.indexBy('carriage', (f) => f.carriage?.vehicleId);
+  /**
+   * Every fleet a load was taken for, given back by, ordered from or handed on to. Who a driver drives for can change
+   * without the load being written, so this one is read for the ARCHIVED loads only (carriedFor): what is not archived is
+   * gone through as before.
+   */
+  private readonly freightsOfCarrier = this.freights.indexBy('carrier', (f) => [
+    f.carrierDid ?? (f.claimedBy ? this.carrierDidOf(f.claimedBy) : undefined),
+    ...(f.handBacks ?? []).map((h) => h.carrierDid ?? this.carrierDidOf(h.driverDid)),
+    f.contract?.fleetDid,
+    f.handOn?.partner?.fleetDid,
+    f.handOn?.via?.fleetDid,
+  ]);
+  /** 2026-11-29 — a load done for 60 days is archived: in the database, out of memory (freightDoneAt). */
+  private readonly archiving = this.freights.archiveWhen(freightDoneAt);
   /** How many of each shipper's matched loads are said unpaid after a week — read at most once a minute (unpaidByShipper). */
   private unpaid?: { at: number; counts: Map<string, { unpaid: number; disputed: number }> };
 
@@ -571,7 +609,7 @@ export class DispatchService {
       const f = this.freights.get(freightId);
       return f ? { freight: f, facts: this.manifestFacts(f) } : undefined;
     });
-    this.freightSeq = [...this.freights.values()].length; // continue the human FRT-NNN sequence after a restart
+    this.freightSeq = this.freights.size + this.freights.archivedSize; // continue the human FRT-NNN sequence after a restart — the archived loads counted too
     // An account moving off a number takes the orders addressed to that number with it.
     this.persons?.onNumberLeft((personDid, fromHash) => this.keepWith(personDid, fromHash));
     // The hub weighs a bag against what is aboard: the kilos left, when the driver has a vehicle to leave them on.
@@ -585,11 +623,12 @@ export class DispatchService {
     this.parcels?.registerRiderLoads((did) => {
       let carrying = 0;
       let delivered = 0;
-      for (const f of this.freights.values()) {
+      for (const f of this.freightsOfClaimer.of(did)) {
         if (f.claimedBy !== did) continue;
         if (f.status === 'in_transit') carrying += 1;
         if (f.status === 'delivered') delivered += 1;
       }
+      delivered += this.freightsOfClaimer.archivedFold('delivered', did, (old) => old.filter((f) => f.status === 'delivered').length);
       return { carrying, delivered };
     });
   }
@@ -597,7 +636,7 @@ export class DispatchService {
   /** An account is moving off a number: every order still addressed to that number and to no account is theirs. */
   keepWith(personDid: string, fromHash: string): number {
     let kept = 0;
-    for (const f of this.freights.values()) {
+    for (const f of this.freightsOfBuyer.all(fromHash)) {
       if (!waitsAt(this.buyerOf(f), fromHash)) continue;
       this.buyerAccounts.set(f.freightId, personDid);
       kept += 1;
@@ -960,11 +999,36 @@ export class DispatchService {
   freightsFor(reader: Reader | string): FreightShipmentView[] {
     const who = readerOf(reader);
     if (!who.phoneHash) return [];
-    return [...this.freights.values()]
+    return this.addressedTo(who)
       .filter((f) => isFor(this.buyerOf(f), who))
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
       // 2026-11-15 — to its receiver: the code to give the driver while it is on its way, and who has it now (R1, R2).
       .map((f) => ({ ...DispatchService.toShipmentView(f), ...(f.deliveryCode && (f.status === 'claimed' || f.status === 'in_transit') ? { deliveryCode: f.deliveryCode } : {}), ...this.nowWithOf(f) }));
+  }
+
+  /** The loads that may be this reader's, the archived ones too: those addressed to the number, and those the account owns. */
+  private addressedTo(who: Reader): Freight[] {
+    const found = new Map<string, Freight>();
+    for (const f of this.freightsOfBuyer.all(who.phoneHash)) found.set(f.freightId, f);
+    if (who.personDid) {
+      for (const [freightId, owner] of this.buyerAccounts.entries()) {
+        if (owner !== who.personDid || found.has(freightId)) continue;
+        const f = this.freights.get(freightId);
+        if (f) found.set(freightId, f);
+      }
+    }
+    return [...found.values()];
+  }
+
+  /** Every load, with the archived ones when the period asked about reaches back to them (a report over a period). */
+  private freightsSince(sinceMs: number): Freight[] {
+    const live = [...this.freights.values()];
+    return reachesIntoArchive(sinceMs) ? [...this.freights.archivedCopies(), ...live] : live;
+  }
+
+  /** Every load that can be a carrier's, for what reads its whole record: its archived loads, and all that are not archived. */
+  private carriedFor(carrierDid: string): Freight[] {
+    return [...this.freightsOfCarrier.archived(carrierDid), ...this.freights.values()];
   }
 
   /** The buyer-facing, PII-free projection of a freight job + its status timeline (built from the stamped
@@ -1934,7 +1998,7 @@ export class DispatchService {
     const near = (f: Freight) => !input.from || radius == null || this.router.roadKm(input.from, f.pickupLocation) <= radius;
     // P1 — an order under a contract was never offered to anybody: counting it would invent demand the market did not
     // have, and publish whose lanes a fleet works.
-    const scoped = [...this.freights.values()].filter((f) => !this.isPrivateOrder(f) && near(f));
+    const scoped = this.freightsSince(input.since).filter((f) => !this.isPrivateOrder(f) && near(f));
     return buildSeries(scoped, { from: input.since, to: input.until }, (a, b) => this.router.roadKm(a, b));
   }
 
@@ -1955,7 +2019,7 @@ export class DispatchService {
         return undefined;
       }
     };
-    return carriersOn([...this.freights.values()].filter((f) => !this.isPrivateOrder(f)), input.from, input.to, { from: input.since, to: input.until }, fleetOf);
+    return carriersOn(this.freightsSince(input.since).filter((f) => !this.isPrivateOrder(f)), input.from, input.to, { from: input.since, to: input.until }, fleetOf);
   }
 
   /* ------------------------------------------------- FB0c: negotiate before commit -- */
@@ -2084,16 +2148,56 @@ export class DispatchService {
    * Matches on postedByDid OR shipperDid — usually the same party, but a counter booking has a shop that
    * posted it and no shipper at all, and a diverted vendor order has a shipper who never touched a counter.
    */
-  postedBy(did: string, now: number = Date.now()): PostedFreightRow[] {
+  postedBy(did: string, now: number = Date.now(), which: 'all' | 'recent' = 'all'): PostedFreightRow[] {
     if (!did) return [];
+    const open = this.openProposalCounts();
+    // 2026-11-29 — 'recent' leaves out the loads in the archive (done for 60 days): what a list shows first.
+    return (which === 'all' ? this.freightsOfPoster.all(did) : this.freightsOfPoster.of(did))
+      .filter((f) => !f.rejoinedInto && (f.postedByDid === did || f.shipperDid === did))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((f) => this.postedRowOf(f, open.get(f.freightId) ?? 0, now));
+  }
+
+  /** One load by its id, archived or not — nothing where there is none. (`listFreight` gives only what is not archived.) */
+  findFreight(freightId: string | undefined): Freight | undefined {
+    return freightId ? this.freights.get(freightId) : undefined;
+  }
+
+  /** Archive now what is done for the age — the timer does this by itself; a test and a start-up call it with a clock. */
+  archiveNow(now?: number, ageMs?: number): number {
+    return this.freights.archiveNow(now, ageMs);
+  }
+
+  /** How many of this party's loads are in the archive, and so not among the recent ones. */
+  postedOlderCount(did: string): number {
+    if (!did) return 0;
+    return this.freightsOfPoster.archivedFold('count', did, (old) => old.filter((f) => !f.rejoinedInto).length);
+  }
+
+  /** One load this party posted, by its id — archived or not — as its list shows it. Nothing when it is not theirs. */
+  postedOne(did: string, freightId: string, now: number = Date.now()): PostedFreightRow | undefined {
+    const f = this.freights.get(freightId);
+    if (!did || !f || f.rejoinedInto || !(f.postedByDid === did || f.shipperDid === did)) return undefined;
+    return this.postedRowOf(f, this.openProposalCounts().get(freightId) ?? 0, now);
+  }
+
+  /** How many of the loads this party posted were delivered, whenever that was. */
+  postedDeliveredCount(did: string): number {
+    if (!did) return 0;
+    const done = (f: Freight) => !f.rejoinedInto && f.status === 'delivered';
+    return this.freightsOfPoster.of(did).filter(done).length + this.freightsOfPoster.archivedFold('delivered', did, (old) => old.filter(done).length);
+  }
+
+  private openProposalCounts(): Map<string, number> {
     const open = new Map<string, number>();
     for (const p of this.proposals.values()) {
       if (p.status === 'open') open.set(p.freightId, (open.get(p.freightId) ?? 0) + 1);
     }
-    return [...this.freights.values()]
-      .filter((f) => !f.rejoinedInto && (f.postedByDid === did || f.shipperDid === did))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .map((f) => ({
+    return open;
+  }
+
+  private postedRowOf(f: Freight, openProposals: number, now: number): PostedFreightRow {
+    return {
         freightId: f.freightId,
         code: f.code,
         ...(f.held ? { held: f.held } : {}),
@@ -2107,7 +2211,7 @@ export class DispatchService {
         maxSpend: f.maxSpend,
         scheduledPickupAt: f.scheduledPickupAt,
         createdAt: f.createdAt,
-        openProposals: open.get(f.freightId) ?? 0,
+        openProposals,
         ...(f.onBehalfOf ? { onBehalfOf: f.onBehalfOf } : {}),
         ...(f.partOf ? { partOf: f.partOf } : {}),
         ...(this.outsideWindowOf(f) ? { outsideWindow: this.outsideWindowOf(f) } : {}),
@@ -2166,7 +2270,7 @@ export class DispatchService {
         ...(coldChainBreachOf(f) ? { coldChainBroken: coldChainBreachOf(f) } : {}),
         // 2026-11-03 — kept cold: the range it is kept in, the business's own or the usual 2–8 °C, and whether it gave it.
         ...(bandOf(f) ? { keptBetween: { ...bandOf(f)!, own: Boolean(f.tempRange) } } : {}),
-      }));
+    };
   }
 
   /**
@@ -2271,7 +2375,9 @@ export class DispatchService {
   ordersForFleet(fleetDid: string, q: { from?: string; to?: string } = {}, now: number = Date.now()): FleetOrderRow[] {
     const today = this.fleetDay(fleetDid, now);
     const rows: FleetOrderRow[] = [];
-    for (const f of this.freights.values()) {
+    // 2026-11-29 — the archived orders too, where the days asked about reach back to them.
+    const archived = !q.from || reachesIntoArchive(Date.parse(q.from), now) ? this.freightsOfCarrier.archived(fleetDid) : [];
+    for (const f of [...archived, ...this.freights.values()]) {
       if (!f.contract || !f.deliverOn || f.rejoinedInto) continue;
       const h = f.handOn;
       // own: ordered from this fleet · partner: this fleet took it and carries it · passed: this fleet took it and
@@ -2363,7 +2469,7 @@ export class DispatchService {
   contractOrderByRef(contractId: string, orderRef: string): Freight | undefined {
     const wanted = orderRef.trim().toLowerCase();
     if (!wanted) return undefined;
-    for (const f of this.freights.values()) {
+    for (const f of this.freightsOfOrderRef.all(`${contractId}:${wanted}`)) {
       if (f.contract?.contractId === contractId && f.status !== 'cancelled' && f.orderRef?.toLowerCase() === wanted) return f;
     }
     return undefined;
@@ -2717,7 +2823,8 @@ export class DispatchService {
 
   /** The loads delivered from a vehicle — the one they were in when handed over — with their weight and the kilometres loaded and empty. */
   deliveriesOf(vehicleId: string): Array<{ deliveredAt: string; weightKg: number; loadedKm?: number; emptyKm?: number }> {
-    return [...this.freights.values()]
+    return this.freightsOfVehicle
+      .all(vehicleId)
       .filter((f) => f.status === 'delivered' && f.deliveredAt && vehicleNow(f)?.vehicleId === vehicleId)
       .map((f) => {
         const split = distanceSplit(f.priceBreakdown);
@@ -2764,7 +2871,10 @@ export class DispatchService {
     const f = this.freights.get(freightId);
     if (!f) return [];
     const root = f.partOf?.rootId ?? f.freightId;
-    return [...this.freights.values()].filter((x) => !x.rejoinedInto && (x.freightId === root || x.partOf?.rootId === root)).sort((a, b) => (a.partOf?.no ?? 1) - (b.partOf?.no ?? 1));
+    const first = this.freights.get(root);
+    return [...(first ? [first] : []), ...this.freightsOfRoot.all(root).filter((x) => x.freightId !== root)]
+      .filter((x) => !x.rejoinedInto && (x.freightId === root || x.partOf?.rootId === root))
+      .sort((a, b) => (a.partOf?.no ?? 1) - (b.partOf?.no ?? 1));
   }
 
   /** May this fleet split this order: its own, still without a truck, in nobody else's hands, and not one piece. */
@@ -3074,12 +3184,12 @@ export class DispatchService {
 
   /** FP6 — the load behind a tracking key, or nothing. The key is the credential: no other lookup is offered. */
   freightByTrackingKey(trackingKey: string): Freight | undefined {
-    return [...this.freights.values()].find((f) => f.trackingKey === trackingKey);
+    return this.freightsOfTrackingKey.of(trackingKey)[0] ?? this.freightsOfTrackingKey.older(trackingKey, 1).records[0];
   }
 
   /** Round 19 — a load by the code printed on its label (`FRT-12`), as a person types it. */
   freightByCode(code: string): Freight | undefined {
-    return [...this.freights.values()].find((f) => f.code === code);
+    return this.freightsOfCode.of(code)[0] ?? this.freightsOfCode.older(code, 1).records[0];
   }
 
   /**
@@ -5173,12 +5283,18 @@ export class DispatchService {
    * ninety days, else the standard for its kind of vehicle. Read fresh: a load delivered a minute ago counts at once.
    */
   laneDriveFor(f: Freight, now: number = Date.now()): LaneDrive {
-    const trips: LaneTrip[] = [];
-    for (const g of this.freights.values()) {
-      if (g.status !== 'delivered' || !g.deliveredAt || !g.destLocation) continue;
-      const kmh = tripKmh(g, this.passages?.waitedMinOf(g.freightId) ?? 0, this.router.roadKm(g.pickupLocation, g.destLocation));
-      if (kmh !== undefined) trips.push({ group: groupOf(g), ...lanesOf(g), kmh, deliveredAt: g.deliveredAt });
-    }
+    const tripsOf = (loads: Iterable<Freight>): LaneTrip[] => {
+      const found: LaneTrip[] = [];
+      for (const g of loads) {
+        if (g.status !== 'delivered' || !g.deliveredAt || !g.destLocation) continue;
+        const kmh = tripKmh(g, this.passages?.waitedMinOf(g.freightId) ?? 0, this.router.roadKm(g.pickupLocation, g.destLocation));
+        if (kmh !== undefined) found.push({ group: groupOf(g), ...lanesOf(g), kmh, deliveredAt: g.deliveredAt });
+      }
+      return found;
+    };
+    // 2026-11-29 — ninety days reach past the sixty a finished load stays in memory: the archived trips are worked out
+    // once and kept until more are archived.
+    const trips: LaneTrip[] = [...this.freights.archivedFold('lane-trips', (old) => tripsOf(old)), ...tripsOf(this.freights.values())];
     return laneDrive(f, trips, VEHICLE_SPEED_KMH[groupOf(f) === 'truck' ? 'truck' : 'bus'], now);
   }
 
@@ -5189,18 +5305,18 @@ export class DispatchService {
   // --- driver jobs + earnings register (R5): the driver's OWN freight hauls, owner-scoped by the caller ---
 
   driverJobsPage(driverDid: string, q: DriverJobsQuery): Page<DriverJobRow> {
-    const filtered = filterDriverJobs([...this.freights.values()], driverDid, q);
+    const filtered = filterDriverJobs(this.freightsOfClaimer.all(driverDid), driverDid, q);
     const { items, total } = paginate(filtered, q.limit, q.offset);
     return { items: items.map(driverJobRowOf), total };
   }
 
   /** Running totals (earned / paid / unpaid / delivered / count) for the CURRENT filtered view. */
   driverJobsSummary(driverDid: string, q: DriverJobsQuery): DriverJobsSummary {
-    return driverJobsSummaryOf(filterDriverJobs([...this.freights.values()], driverDid, q));
+    return driverJobsSummaryOf(filterDriverJobs(this.freightsOfClaimer.all(driverDid), driverDid, q));
   }
 
   driverJobsCsv(driverDid: string, q: DriverJobsQuery): string {
-    return driverJobsToCsv(filterDriverJobs([...this.freights.values()], driverDid, q));
+    return driverJobsToCsv(filterDriverJobs(this.freightsOfClaimer.all(driverDid), driverDid, q));
   }
 
   /* --- FP1: the fleet's register over every haul taken for it --- */
@@ -5243,13 +5359,13 @@ export class DispatchService {
 
   /** CL4 — a carrier's mobilisation record: the loads taken for it (optionally by one driver), and given back by it. */
   mobilisationFor(carrierDid: string, driverDid?: string): Mobilisation {
-    return mobilisationForCarrier([...this.freights.values()], carrierDid, (f) => this.carrierOf(f), this.handBackCarrierOf, driverDid);
+    return mobilisationForCarrier(this.carriedFor(carrierDid), carrierDid, (f) => this.carrierOf(f), this.handBackCarrierOf, driverDid);
   }
 
   /** Every driver who has taken or given back a load FOR this carrier — current drivers and those who have moved on. */
   driversWhoCarriedFor(carrierDid: string): string[] {
     const dids = new Set<string>();
-    for (const f of this.freights.values()) {
+    for (const f of this.carriedFor(carrierDid)) {
       if (f.claimedBy && this.carrierOf(f) === carrierDid) dids.add(f.claimedBy);
       for (const h of f.handBacks ?? []) if (this.handBackCarrierOf(h) === carrierDid) dids.add(h.driverDid);
     }
@@ -5258,23 +5374,23 @@ export class DispatchService {
 
   /** The loads given back for this carrier, newest first. */
   handBacksFor(carrierDid: string): Array<{ code: string; driverDid: string; reason: string; at: string }> {
-    return [...this.freights.values()]
+    return this.carriedFor(carrierDid)
       .flatMap((f) => (f.handBacks ?? []).filter((h) => this.handBackCarrierOf(h) === carrierDid).map((h) => ({ code: f.code, driverDid: h.driverDid, reason: h.reason, at: h.at })))
       .sort((a, b) => b.at.localeCompare(a.at));
   }
 
   fleetJobsPage(fleetDid: string, nameOf: (did: string) => string, q: FleetJobsQuery): Page<FleetJobRow> {
-    const filtered = filterFleetJobs([...this.freights.values()], this.takenFor(fleetDid), q);
+    const filtered = filterFleetJobs(this.carriedFor(fleetDid), this.takenFor(fleetDid), q);
     const { items, total } = paginate(filtered, q.limit, q.offset);
     return { items: items.map((f) => fleetJobRowOf(f, nameOf)), total };
   }
 
   fleetEarningsSummary(fleetDid: string, nameOf: (did: string) => string, q: FleetJobsQuery): FleetEarningsSummary {
-    return fleetEarningsSummaryOf(filterFleetJobs([...this.freights.values()], this.takenFor(fleetDid), q), nameOf);
+    return fleetEarningsSummaryOf(filterFleetJobs(this.carriedFor(fleetDid), this.takenFor(fleetDid), q), nameOf);
   }
 
   fleetJobsCsv(fleetDid: string, nameOf: (did: string) => string, q: FleetJobsQuery): string {
-    return fleetJobsToCsv(filterFleetJobs([...this.freights.values()], this.takenFor(fleetDid), q), nameOf);
+    return fleetJobsToCsv(filterFleetJobs(this.carriedFor(fleetDid), this.takenFor(fleetDid), q), nameOf);
   }
 
   /** All cargo currently claimed or moving (optionally scoped to one fleet's drivers) for the dashboard. */
@@ -5711,10 +5827,14 @@ export class DispatchService {
     if (!this.borders || load.kind !== 'freight') return [];
     // 2026-11-22 — under the EU count (BG-4) the rule reads this vehicle's own loads: taken over in it, or claimed by its driver
     // and not yet taken over. Read only when the rule asks, never for the whole board's every offer.
-    const vehicleLoads = () =>
-      [...this.freights.values()]
+    const tripOf = (f: Freight) => ({ pickupCountry: f.pickupCountry, destCountry: f.destCountry, status: f.status, startedAt: f.claimedAt ?? f.pickedUpAt, deliveredAt: f.deliveredAt });
+    // 2026-11-29 — with the vehicle's archived loads, as a kept summary: the rule decides how far back it counts, not the archive.
+    const vehicleLoads = () => [
+      ...this.freightsOfCarriage.archivedFold('trips', vehicle.vehicleId, (old) => old.map((f) => ({ ref: f.freightId, ...tripOf(f) }))).filter((x) => x.ref !== load.ref).map(({ ref: _ref, ...trip }) => trip),
+      ...[...this.freights.values()]
         .filter((f) => f.freightId !== load.ref && (f.carriage?.vehicleId === vehicle.vehicleId || (f.status === 'claimed' && f.claimedBy === driverDid)))
-        .map((f) => ({ pickupCountry: f.pickupCountry, destCountry: f.destCountry, status: f.status, startedAt: f.claimedAt ?? f.pickedUpAt, deliveredAt: f.deliveredAt }));
+        .map(tripOf),
+    ];
     return this.borders.refusalsFor(load, this.drivers.homeCountryOf(driverDid, vehicle.managerDid), vehicleLoads);
   }
 

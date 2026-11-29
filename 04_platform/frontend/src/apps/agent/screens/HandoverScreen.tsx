@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { OffPlanSheet } from './OffPlanSheet';
-import { Button, Card, ErrorNote, Icon, Note, Pill, ReadAloud, ScanField, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Icon, Listing, Note, Pill, ReadAloud, ScanField, Sheet } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { handoverSummary } from '../logic';
 import type { AgentActions, AgentState } from '../useAgentApp';
@@ -105,8 +105,10 @@ export function HandoverScreen({ state, actions }: HandoverScreenProps) {
               {t('agent.handover.addCta')}
             </Button>
           </form>
+          <Listing rows={list.parcels} pageSize={500} words={(p) => [p.parcelId, p.size, p.binSlot, p.destZone]}>
+           {(shownParcels) => (
           <div class="picklist" role="group" aria-label={t('agent.handover.pickAria')} style="margin-top:12px">
-            {list.parcels.map((p) => {
+            {shownParcels.map((p) => {
               const on = scanned.has(p.parcelId);
               const waiting = f.missed.includes(p.parcelId);
               const where = [p.binSlot ? t('agent.handover.shelf', { slot: p.binSlot }) : '', p.fragile ? t('agent.handover.fragile') : '', p.leftBehindBefore ? t('agent.handover.leftBefore') : ''].filter(Boolean).join(' · ');
@@ -130,6 +132,8 @@ export function HandoverScreen({ state, actions }: HandoverScreenProps) {
               );
             })}
           </div>
+           )}
+          </Listing>
         </Card>
       )}
 

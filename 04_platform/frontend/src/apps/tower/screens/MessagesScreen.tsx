@@ -1,4 +1,5 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { Listing } from '../../../shared/ui/Listing';
 import { useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { ConsoleDetail } from '../ConsoleDetail';
@@ -62,8 +63,10 @@ export function MessagesScreen({ state, actions }: { state: TowerState; actions:
         ) : rows.length === 0 ? (
           <p class="cons__empty">{t(status === 'open' ? 'tower.messages.noneOpen' : 'tower.messages.none')}</p>
         ) : (
+          <Listing rows={rows} words={(m) => [m.reference, m.email, m.category, m.message, m.about, m.from]}>
+            {(shown) => (
           <div class="crows">
-            {rows.map((m) => (
+            {shown.map((m) => (
               <button type="button" class="crow" key={m.reference} onClick={() => setOpen(m.reference)}>
                 <span class="crow__body">
                   <span class="crow__top">
@@ -80,6 +83,8 @@ export function MessagesScreen({ state, actions }: { state: TowerState; actions:
               </button>
             ))}
           </div>
+            )}
+          </Listing>
         )}
         <p class="chint">{t('tower.messages.kept', { days: inbox?.keptDays ?? 180 })}</p>
       </section>

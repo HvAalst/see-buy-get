@@ -1,4 +1,5 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { Listing } from '../../../shared/ui/Listing';
 import { useEffect, useState } from 'preact/hooks';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import type { TowerActions } from '../useTowerApp';
@@ -65,6 +66,8 @@ export function DeclarationsPanel({ actions }: { actions: TowerActions }) {
       ) : shown.length === 0 ? (
         <p class="cons__empty">{t('tower.declarations.allSigned')}</p>
       ) : (
+        <Listing rows={shown} words={(r) => [r.name, r.did, r.kind, r.state, t(KIND[r.kind])]}>
+          {(page) => (
         <table class="ctbl ctbl--stack">
           <thead>
             <tr>
@@ -74,7 +77,7 @@ export function DeclarationsPanel({ actions }: { actions: TowerActions }) {
             </tr>
           </thead>
           <tbody>
-            {shown.map((r) => (
+            {page.map((r) => (
               <tr key={`${r.kind}:${r.did}`}>
                 <td>
                   <div class="ctbl__strong">{r.name}</div>
@@ -92,6 +95,8 @@ export function DeclarationsPanel({ actions }: { actions: TowerActions }) {
             ))}
           </tbody>
         </table>
+          )}
+        </Listing>
       )}
     </section>
   );

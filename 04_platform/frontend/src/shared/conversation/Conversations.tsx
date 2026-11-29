@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { narrow, type ConversationsApi } from '../../lib/sbg';
 import { formatDate, formatMoney, useT } from '../i18n';
 import { discard, onOutboxChange, onOutboxSent, outboxItems } from '../outbox';
-import { Button, Card, Chip, ErrorNote, Icon, Note, Pill, Sheet } from '../ui';
+import { Button, Card, Chip, ErrorNote, Icon, Listing, Note, Pill, Sheet } from '../ui';
 import { FiledPhotoCard, FiledPhotoSheet, PhotoFilingView, PhotoPicker } from './FiledPhoto';
 import { isPhotoIn, waitingPhotosIn, whatKey, type FiledPhotoRef, type FilingChoice, type PhotoSource, type PreparedPhoto, type WaitingPhoto } from './filedPhotoLogic';
 import { fileTo, photoRefusal, preparePhoto } from './photoFiling';
@@ -1029,26 +1029,30 @@ export function ConversationList({
   };
 
   const rows = (
-    <div class="rows" role="list">
-      {threads.map((x) => (
-        <button key={x.conversationId} type="button" class="row" onClick={() => onOpen(x)}>
-          <span class="row__ic">
-            <Icon name="send" size={22} />
-          </span>
-          <span class="row__body">
-            <span class="row__t">
-              {x.freightCode} · {x.counterpartName ?? t(counterpartKey(x))}
-            </span>
-            <span class="row__s">
-              {x.lastMessage ? `${x.lastMessage.mine && x.role !== 'manager' ? `${t('common.chat.you')}: ` : ''}${preview(x.lastMessage, x.currency)}` : x.freightLabel}
-            </span>
-          </span>
-          <span class="row__end">
-            {x.blocked ? <Pill tone="idle">{t('common.chat.closedPill')}</Pill> : x.unread > 0 ? <Pill tone="warn" dot>{t('common.chat.unread', { n: x.unread })}</Pill> : <Icon name="chevronRight" size={22} />}
-          </span>
-        </button>
-      ))}
-    </div>
+    <Listing rows={threads} words={(x) => [x.freightCode, x.counterpartName ?? t(counterpartKey(x)), x.freightLabel, x.lastMessage ? preview(x.lastMessage, x.currency) : null]}>
+      {(shown) => (
+        <div class="rows" role="list">
+          {shown.map((x) => (
+            <button key={x.conversationId} type="button" class="row" onClick={() => onOpen(x)}>
+              <span class="row__ic">
+                <Icon name="send" size={22} />
+              </span>
+              <span class="row__body">
+                <span class="row__t">
+                  {x.freightCode} · {x.counterpartName ?? t(counterpartKey(x))}
+                </span>
+                <span class="row__s">
+                  {x.lastMessage ? `${x.lastMessage.mine && x.role !== 'manager' ? `${t('common.chat.you')}: ` : ''}${preview(x.lastMessage, x.currency)}` : x.freightLabel}
+                </span>
+              </span>
+              <span class="row__end">
+                {x.blocked ? <Pill tone="idle">{t('common.chat.closedPill')}</Pill> : x.unread > 0 ? <Pill tone="warn" dot>{t('common.chat.unread', { n: x.unread })}</Pill> : <Icon name="chevronRight" size={22} />}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </Listing>
   );
 
   return cardTitle ? <Card title={cardTitle}>{rows}</Card> : rows;

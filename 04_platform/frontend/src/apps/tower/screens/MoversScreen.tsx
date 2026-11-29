@@ -1,4 +1,4 @@
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import type { MoverRow } from '../movers';
 import type { TowerActions, TowerState } from '../useTowerApp';
@@ -55,6 +55,8 @@ export function MoversScreen({ state, actions }: { state: TowerState; actions: T
             <p>{t('tower.movers.noneBody')}</p>
           </div>
         ) : (
+          <Listing rows={view.items} words={(row) => [row.name, row.handle, row.jurisdiction, row.did]}>
+            {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
               <tr>
@@ -67,11 +69,13 @@ export function MoversScreen({ state, actions }: { state: TowerState; actions: T
               </tr>
             </thead>
             <tbody>
-              {view.items.map((row) => (
+              {shown.map((row) => (
                 <MoverRowView key={row.did} row={row} state={state} actions={actions} />
               ))}
             </tbody>
           </table>
+            )}
+          </Listing>
         )}
       </section>
     </>

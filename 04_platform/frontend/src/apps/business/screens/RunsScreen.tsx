@@ -12,7 +12,7 @@ import type { BusinessClient, BusinessView } from '../api';
 import { mayAct } from '../logic';
 import { SentFor } from './SentFor';
 import type { BusinessActions } from '../useBusinessApp';
-import { pageGot, PaperSheet, usePaper } from '../../../shared/ui';
+import { Listing, pageGot, PaperSheet, usePaper } from '../../../shared/ui';
 import { ConsolePick } from '../../tower/ConsolePick';
 import type { RunAsked } from '../../../shared/launch';
 import { bookingNamed, openLinked } from '../../../shared/linkedLoad';
@@ -102,8 +102,10 @@ export function RunsScreen({ business, client, asked, onAsked }: { business: Bus
         ) : bookings.length === 0 ? (
           <p class="cons__empty">{t('business.runs.mineNone')}</p>
         ) : (
+          <Listing rows={bookings} words={(b) => [b.company, b.description, b.originZone, b.destZone, b.leavesAt.slice(0, 16), t(`business.runs.status.${b.bookingStatus}` as never), (b as MyBookingRow & { onBehalfOf?: { name: string } }).onBehalfOf?.name]}>
+            {(shown) => (
           <div class="crows">
-            {bookings.map((b) => (
+            {shown.map((b) => (
               <button type="button" class="crow" key={b.bookingId} onClick={() => setBooking(b)}>
                 <span class="crow__body">
                   <span class="crow__top">
@@ -122,6 +124,8 @@ export function RunsScreen({ business, client, asked, onAsked }: { business: Bus
               </button>
             ))}
           </div>
+            )}
+          </Listing>
         )}
       </section>
 
@@ -135,8 +139,10 @@ export function RunsScreen({ business, client, asked, onAsked }: { business: Bus
         ) : offers.length === 0 ? (
           <p class="cons__empty">{t('business.runs.openNone')}</p>
         ) : (
+          <Listing rows={offers} words={(o) => [o.company, o.originZone, o.destZone, o.leavesAt.slice(0, 16)]}>
+            {(shown) => (
           <div class="crows">
-            {offers.map((o) => (
+            {shown.map((o) => (
               <button type="button" class="crow" key={o.departureId} onClick={() => setOffer(o)}>
                 <span class="crow__body">
                   <span class="crow__top">
@@ -152,6 +158,8 @@ export function RunsScreen({ business, client, asked, onAsked }: { business: Bus
               </button>
             ))}
           </div>
+            )}
+          </Listing>
         )}
       </section>
 

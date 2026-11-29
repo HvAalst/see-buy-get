@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { MessageKey } from '../../../shared/i18n';
 import type { StoreActivityRow } from '../useVendorApp';
-import { Button, Card, Checklist, ErrorNote, Note } from '../../../shared/ui';
+import { Button, Card, Checklist, ErrorNote, Listing, Note } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { frontDoorUrl } from '../../../shared/frontDoor';
 import { CopyButton } from '../../../shared/CopyButton';
@@ -96,20 +96,26 @@ function DevelopersCard({ state, actions }: { state: VendorState; actions: Vendo
   return (
     <Card title={t('vendor.dev.title')}>
       <p class="card__note">{t('vendor.dev.note')}</p>
-      {rows.map((d) => (
-        <div key={d.devId} class="kv" style="margin-top:8px">
-          <span>
-            {d.name} · {d.email}
-            <br />
-            <span class="hint">{d.removedAt ? t('vendor.dev.removed', { date: day(d.removedAt) }) : d.lastSignInAt ? t('vendor.dev.lastIn', { date: day(d.lastSignInAt) }) : t('vendor.dev.invited', { date: day(d.invitedAt) })}</span>
-          </span>
-          {d.removedAt ? null : (
-            <Button variant="link" full={false} busy={state.busy === `dev-remove:${d.devId}`} onClick={() => void actions.removeDeveloper(d.devId)}>
-              {t('vendor.dev.remove')}
-            </Button>
-          )}
-        </div>
-      ))}
+      <Listing rows={rows} words={(d) => [d.name, d.email]}>
+        {(shown) => (
+          <>
+            {shown.map((d) => (
+              <div key={d.devId} class="kv" style="margin-top:8px">
+                <span>
+                  {d.name} · {d.email}
+                  <br />
+                  <span class="hint">{d.removedAt ? t('vendor.dev.removed', { date: day(d.removedAt) }) : d.lastSignInAt ? t('vendor.dev.lastIn', { date: day(d.lastSignInAt) }) : t('vendor.dev.invited', { date: day(d.invitedAt) })}</span>
+                </span>
+                {d.removedAt ? null : (
+                  <Button variant="link" full={false} busy={state.busy === `dev-remove:${d.devId}`} onClick={() => void actions.removeDeveloper(d.devId)}>
+                    {t('vendor.dev.remove')}
+                  </Button>
+                )}
+              </div>
+            ))}
+          </>
+        )}
+      </Listing>
       <div class="field" style="margin-top:12px">
         <label class="field__label" for="dev-name">
           {t('vendor.dev.name')}
@@ -179,12 +185,18 @@ function HistoryCard({ state, actions }: { state: VendorState; actions: VendorAc
     <Card title={t('vendor.log.title')}>
       <p class="card__note">{t('vendor.log.note')}</p>
       {rows.length === 0 ? <p class="hint">{t('vendor.log.none')}</p> : null}
-      {rows.map((e, i) => (
-        <div key={`${e.at}-${i}`} class="kv" style="margin-top:6px">
-          <span>{activityLine(e, t)}</span>
-          <b class="hint">{when(e.at)}</b>
-        </div>
-      ))}
+      <Listing rows={rows} words={(e) => [activityLine(e, t), when(e.at)]}>
+        {(shown) => (
+          <>
+            {shown.map((e, i) => (
+              <div key={`${e.at}-${i}`} class="kv" style="margin-top:6px">
+                <span>{activityLine(e, t)}</span>
+                <b class="hint">{when(e.at)}</b>
+              </div>
+            ))}
+          </>
+        )}
+      </Listing>
     </Card>
   );
 }

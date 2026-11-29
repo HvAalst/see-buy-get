@@ -1,7 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
 import { PartnerOwedFold } from './PartnerOwedFold';
@@ -1175,9 +1175,11 @@ function Changes({ view }: { view: CompanyRecordView }) {
   if (!view.changes.length) return null;
   return (
     <ConsoleFold title={t('tower.company.s.changes')} hint={changesHint(view.changes, when, t)}>
+      <Listing rows={view.changes} words={(c) => [c.by, c.what, c.to, when(c.at)]}>
+        {(shown) => (
       <table class="ctbl">
         <tbody>
-          {view.changes.map((c, i) => (
+          {shown.map((c, i) => (
             <tr key={i}>
               <td class="ctbl__sub">{t('tower.company.change.by', { who: c.by, when: when(c.at) })}</td>
               <td>{t('tower.company.change.line', { what: c.what, to: c.to })}</td>
@@ -1185,6 +1187,8 @@ function Changes({ view }: { view: CompanyRecordView }) {
           ))}
         </tbody>
       </table>
+        )}
+      </Listing>
     </ConsoleFold>
   );
 }

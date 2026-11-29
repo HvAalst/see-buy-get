@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, Optional, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Optional, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { ListQueryDto } from './pudo.dto';
 import { ApiHeader } from '@nestjs/swagger';
 import { noticeOf, said } from './notice-words/say';
 import { PartnerMemberService } from './partner-member.service';
@@ -112,7 +113,7 @@ export class NotificationsController {
   @AtTheCounter()
   @ApiHeader(LANG_DOC)
   @ApiHeader(WORDS_COUNTRY_DOC)
-  inbox(@Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
+  inbox(@Actor() actor: IntrospectionResult, @Req() req?: AskedIn, @Query() q: ListQueryDto = {}) {
     this.stillIn(actor);
     const did = actingDid(actor);
     // 2026-11-02 — the first read of a bell in an app — right after the first sign-in there, or a business's people's
@@ -121,7 +122,9 @@ export class NotificationsController {
     if (app) this.notifications.welcomeOnce(did, app);
     // 2026-11-26 — said in the reader's language, the app's own (x-sbg-lang): a shared inbox to each of its people in theirs.
     // 2026-11-27 — with their country's own words for the phrases (the language is kept for emails by ReaderLanguageInterceptor).
-    return { items: this.notifications.inboxFor(did, 50, langOf(req), wordsCountryOf(req)), unread: this.notifications.unreadCount(did) };
+    // 2026-11-29 — by page (the newest 50 unless asked otherwise) and searched: `total` is how many there are, or match.
+    const page = this.notifications.inboxPage(did, { limit: q.limit ?? 50, offset: q.offset, q: q.q }, langOf(req), wordsCountryOf(req));
+    return { items: page.items, total: page.total, unread: this.notifications.unreadCount(did) };
   }
 
   /** Mark one of the caller's notifications read. Ownership-guarded in the service. */

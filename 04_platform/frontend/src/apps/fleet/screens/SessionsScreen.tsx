@@ -1,6 +1,6 @@
 import { ManifestSheet } from '../../../shared/ui/ManifestSheet';
 import { useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Pill, ReadAloud } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Listing, Pill, ReadAloud } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { corridorState, freeDrivers, freeVehicles, overShiftLimit, shortDid, usableCorridors } from '../logic';
 import type { AssignmentRow, CorridorRow } from '../types';
@@ -79,8 +79,17 @@ export function SessionsScreen({ state, actions }: SessionsScreenProps) {
         {state.assignments.length === 0 ? (
           <p class="hint">{t('fleet.sessions.noDrivers')}</p>
         ) : (
+          <Listing
+            rows={state.assignments}
+            words={(a) => {
+              const d = state.drivers.find((x) => x.did === a.driverDid);
+              const v = state.vehicles.find((x) => x.vehicleId === a.vehicleId);
+              return [d?.displayName, v?.plate, v?.vehicleClass];
+            }}
+          >
+            {(shown) => (
           <div class="rows" role="list">
-            {state.assignments.map((a) => {
+            {shown.map((a) => {
               const d = state.drivers.find((x) => x.did === a.driverDid);
               const v = state.vehicles.find((x) => x.vehicleId === a.vehicleId);
               return (
@@ -113,6 +122,8 @@ export function SessionsScreen({ state, actions }: SessionsScreenProps) {
               );
             })}
           </div>
+            )}
+          </Listing>
         )}
         {aboardOf ? <ManifestSheet open onClose={() => setAboardOf(null)} fetchManifest={() => actions.vehicleManifest(aboardOf)} fetchCsv={() => actions.vehicleManifestCsv(aboardOf)} /> : null}
       </Card>

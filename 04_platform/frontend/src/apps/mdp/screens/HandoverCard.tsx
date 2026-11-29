@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Button, Card, ScanField } from '../../../shared/ui';
+import { Button, Card, Listing, ScanField } from '../../../shared/ui';
 import { useT, type Translate } from '../../../shared/i18n';
 import type { HubHandover } from '../types';
 import type { MdpActions, MdpState } from '../useMdpApp';
@@ -25,28 +25,32 @@ export function HandoverCard({ state, actions }: { state: MdpState; actions: Mdp
       <p class={aside ? 't-body' : 'hint'} role={aside ? 'status' : undefined}>
         {aside ? t('mdp.handover.scanned', { parcel: aside.parcelId, code: aside.loadCode }) : t('mdp.handover.lede')}
       </p>
-      <ul class="relabel">
-        {state.handovers.map((h) => {
-          const taken = h.load.status === 'claimed';
-          const pass = passes[h.parcelId] ?? '';
-          return (
-            <li key={h.parcelId}>
-              <span class="mono relabel__ids">{t('mdp.handover.row', { parcel: h.parcelId, code: h.load.code })}</span>
-              <span class="hint relabel__ids">{handoverLine(h, t)}</span>
-              {taken ? (
-                <>
-                  <span class="relabel__ids">
-                    <ScanField id={`hand-${h.parcelId}`} label={t('mdp.handover.passLabel')} value={pass} onValue={(v) => setPasses((p) => ({ ...p, [h.parcelId]: v }))} expect="badge" placeholder={t('mdp.handover.passScan')} upper />
-                  </span>
-                  <Button full={false} chevron={false} busy={state.busy === `hand:${h.parcelId}`} disabled={!pass.trim()} onClick={() => void actions.handToDriver(h.parcelId, pass.trim())}>
-                    {t('mdp.handover.hand')}
-                  </Button>
-                </>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
+      <Listing rows={state.handovers} pageSize={500} words={(h) => [h.parcelId, h.load.code, h.load.driverName, handoverLine(h, t)]}>
+        {(shown) => (
+          <ul class="relabel">
+            {shown.map((h) => {
+              const taken = h.load.status === 'claimed';
+              const pass = passes[h.parcelId] ?? '';
+              return (
+                <li key={h.parcelId}>
+                  <span class="mono relabel__ids">{t('mdp.handover.row', { parcel: h.parcelId, code: h.load.code })}</span>
+                  <span class="hint relabel__ids">{handoverLine(h, t)}</span>
+                  {taken ? (
+                    <>
+                      <span class="relabel__ids">
+                        <ScanField id={`hand-${h.parcelId}`} label={t('mdp.handover.passLabel')} value={pass} onValue={(v) => setPasses((p) => ({ ...p, [h.parcelId]: v }))} expect="badge" placeholder={t('mdp.handover.passScan')} upper />
+                      </span>
+                      <Button full={false} chevron={false} busy={state.busy === `hand:${h.parcelId}`} disabled={!pass.trim()} onClick={() => void actions.handToDriver(h.parcelId, pass.trim())}>
+                        {t('mdp.handover.hand')}
+                      </Button>
+                    </>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Listing>
       {aside ? (
         <Button variant="link" onClick={actions.dismissAside}>
           {t('mdp.relabel.done')}

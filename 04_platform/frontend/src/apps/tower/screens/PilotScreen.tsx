@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { handshakeStanding, lossStanding, pct, retentionStanding, seconds, takeInStanding, type PilotBoardView, type PilotWeekRow, type Standing } from '../pilot';
 import type { TowerActions } from '../useTowerApp';
@@ -56,6 +56,8 @@ export function PilotScreen({ actions }: { actions: TowerActions }) {
         {!board || !tg ? (
           <p class="cons__empty">{t('tower.queues.loading')}</p>
         ) : (
+          <Listing rows={rows} words={(w) => [w.week, day(w.from), day(w.to)]}>
+            {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
               <tr>
@@ -67,7 +69,7 @@ export function PilotScreen({ actions }: { actions: TowerActions }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((w) => (
+              {shown.map((w) => (
                 <tr key={w.week}>
                   <td>
                     <span class="ctbl__mono">{w.week}</span>
@@ -100,6 +102,8 @@ export function PilotScreen({ actions }: { actions: TowerActions }) {
               ))}
             </tbody>
           </table>
+            )}
+          </Listing>
         )}
       </section>
 

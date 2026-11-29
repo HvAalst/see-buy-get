@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Chip, ErrorNote, Note, OpenInMaps, Pill } from '../../../shared/ui';
+import { Button, Card, Chip, ErrorNote, Listing, Note, OpenInMaps, Pill } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
 import type { SbgClient } from '../../../lib/sbg';
 import { useLiveTick } from '../../../shared/useLiveTick';
@@ -60,9 +60,15 @@ export function StandstillCard({ sbg, did }: { sbg: SbgClient | null; did?: stri
   return (
     <Card title={t('fleet.still.title')} aside={toCall ? <Pill tone="warn" dot>{t('fleet.still.toCall', { n: toCall })}</Pill> : undefined}>
       {cases.length === 0 ? <p class="card__note">{anyOn ? t('fleet.still.none') : t('fleet.still.offNone')}</p> : null}
-      {cases.map((c) => (
-        <StandstillRow key={c.caseId} c={c} api={api} when={when} onAnswered={answered} />
-      ))}
+      <Listing rows={cases} words={(c) => [c.plate, c.driverName, c.state]}>
+        {(shown) => (
+          <>
+            {shown.map((c) => (
+              <StandstillRow key={c.caseId} c={c} api={api} when={when} onAnswered={answered} />
+            ))}
+          </>
+        )}
+      </Listing>
       <p class="hint">{watchLine(view.settings, t)}</p>
       <p class="hint">
         {silenceLine(view.settings.silent, t)}{' '}

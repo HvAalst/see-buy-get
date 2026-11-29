@@ -266,13 +266,13 @@ export function parcelsApi(sbg: SbgClient): ParcelsApi {
     topUp: (amount, phone) => call((c) => c.POST('/v1/sbg/business/me/parcels/top-up' as never, { body: { amount, ...(phone?.trim() ? { phone: phone.trim() } : {}) } } as never) as never),
     list: (q = {}) =>
       call((c) =>
-        c.GET('/v1/sbg/business/me/parcels' as never, { params: { query: { ...(q.q?.trim() ? { q: q.q.trim() } : {}), ...(q.status ? { status: q.status } : {}), limit: '50', offset: String(q.offset ?? 0) } } } as never) as never,
+        c.GET('/v1/sbg/business/me/parcels' as never, { params: { query: { ...(q.q?.trim() ? { q: q.q.trim() } : {}), ...(q.status ? { status: q.status } : {}), limit: '200', offset: String(q.offset ?? 0) } } } as never) as never,
       ),
     detail: (parcelId) => call((c) => c.GET(`/v1/sbg/business/me/parcels/${id(parcelId)}` as never, {} as never) as never),
     send: (body) => call((c) => c.POST('/v1/sbg/business/me/parcels' as never, { body } as never) as never),
     pay: (parcelId) => call((c) => c.POST(`/v1/sbg/business/me/parcels/${id(parcelId)}/pay` as never, {} as never) as never),
     label: (parcelId) => call((c) => c.GET(`/v1/sbg/business/me/parcels/${id(parcelId)}/label` as never, {} as never) as never),
-    book: () => call((c) => c.GET('/v1/sbg/business/me/parcels/book' as never, { params: { query: { limit: '50' } } } as never) as never),
+    book: () => call((c) => c.GET('/v1/sbg/business/me/parcels/book' as never, { params: { query: { limit: '200' } } } as never) as never),
     movePreview: (parcelId, to) => call((c) => c.GET(`/v1/sbg/business/me/parcels/${id(parcelId)}/move` as never, { params: { query: { to } } } as never) as never),
     move: (parcelId, to, expectedTotal) => call((c) => c.POST(`/v1/sbg/business/me/parcels/${id(parcelId)}/move` as never, { body: { to, expectedTotal } } as never) as never),
     callOffPreview: (parcelId, backTo) => call((c) => c.GET(`/v1/sbg/business/me/parcels/${id(parcelId)}/call-off` as never, { params: { query: backTo ? { backTo } : {} } } as never) as never),

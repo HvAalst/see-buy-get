@@ -2,6 +2,7 @@ import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import type { LiveState } from '../../../shared/live';
 import { cash } from '../../../shared/money';
 import { workWords, type PartnerOwedRow } from '../../../shared/partnerOwed';
+import { Listing } from '../../../shared/ui/Listing';
 import { InstallBar } from '../../../shared/ui/InstallBar';
 import type { PartnerOwed, PartnerPayouts } from '../api';
 import type { PartnerState } from '../usePartnerApp';
@@ -58,8 +59,10 @@ export function OwedBody({ owed, payouts = null, failed, live, t, install }: { o
           <p class="pa-total">{t('partner.app.owed.total', { amount: cash(owed.owed, owed.currency) })}</p>
           <PayoutsNote owed={owed} payouts={payouts} t={t} />
           <p class="cfield__label">{t('partner.app.owed.latest')}</p>
+          <Listing rows={owed.lines.slice(0, 100)} words={(l) => [t(workWords(l)), t(KIND[l.payeeKind]), owed.names[l.payeeId], l.payeeId, l.reference, l.at.slice(0, 10)]}>
+            {(shown) => (
           <div class="crows">
-            {owed.lines.slice(0, 100).map((l) => (
+            {shown.map((l) => (
               <div class="crow" key={l.lineId}>
                 <span class="crow__body">
                   <span class="crow__top">
@@ -76,6 +79,8 @@ export function OwedBody({ owed, payouts = null, failed, live, t, install }: { o
               </div>
             ))}
           </div>
+            )}
+          </Listing>
         </section>
       )}
       <p class="chint">{t('partner.app.pay.daily')}</p>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { ContactCardPanel, type ContactCardView } from './ContactCardPanel';
 import { ConsoleAction } from '../ConsoleAction';
@@ -261,8 +261,10 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
             {register.inbound.length === 0 ? (
               <p class="chint">{t('tower.depots.inboundNone')}</p>
             ) : (
+              <Listing rows={register.inbound} words={(l) => [l.containerNo, l.legCode, l.state]}>
+                {(shown) => (
               <div class="cons__facts">
-                {register.inbound.map((l) => (
+                {shown.map((l) => (
                   <div key={l.containerNo} class="cons__fact">
                     <span class="cons__factk">{l.containerNo}</span>
                     <span class="cons__factv">
@@ -272,6 +274,8 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
                   </div>
                 ))}
               </div>
+                )}
+              </Listing>
             )}
           </div>
 
@@ -283,8 +287,10 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
             {register.said.length === 0 ? (
               <p class="chint">{t('tower.depots.saidNone')}</p>
             ) : (
+              <Listing rows={register.said} words={(s) => [s.containerNo, s.position, s.by, s.note]}>
+                {(shown) => (
               <div class="cons__facts">
-                {register.said.map((s) => (
+                {shown.map((s) => (
                   <div key={s.containerNo} class="cons__fact">
                     <span class="cons__factk">{s.containerNo}</span>
                     <span class="cons__factv">
@@ -300,6 +306,8 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
                   </div>
                 ))}
               </div>
+                )}
+              </Listing>
             )}
 
             {/* A form behind a click opens in a sheet, like every other on this surface. */}
@@ -355,8 +363,10 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
             {register.derived.length === 0 ? (
               <p class="chint">{t('tower.depots.derivedNone')}</p>
             ) : (
+              <Listing rows={register.derived} words={(l) => [l.containerNo, l.legCode]}>
+                {(shown) => (
               <div class="cons__facts">
-                {register.derived.map((l) => (
+                {shown.map((l) => (
                   <div key={l.containerNo} class="cons__fact">
                     <span class="cons__factk">{l.containerNo}</span>
                     <span class="cons__factv">
@@ -366,6 +376,8 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
                   </div>
                 ))}
               </div>
+                )}
+              </Listing>
             )}
           </div>
 
@@ -413,8 +425,10 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
             * yard with the next. All of it is one tap away and none of it helps you choose which yard
             * to open, which is the only question a list answers.
             */
+          <Listing rows={rows} words={(d) => [d.placeLabel, d.country]}>
+            {(shown) => (
           <div class="crows">
-            {rows.map((d) => (
+            {shown.map((d) => (
               <button key={d.entityId} type="button" class="crow" onClick={() => setOpenYard(d)}>
                 {/* Initials, the same avatar the account menu uses: something to recognise a yard by
                     at a glance, in a list somebody scrolls. */}
@@ -433,6 +447,8 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
               </button>
             ))}
           </div>
+            )}
+          </Listing>
         ) : null}
         {openYard ? <YardSheet yard={openYard} onClose={() => setOpenYard(null)} /> : null}
       </ConsoleFold>

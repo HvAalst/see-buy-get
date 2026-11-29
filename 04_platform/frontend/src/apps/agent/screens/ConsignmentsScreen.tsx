@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Explainer, Note, Pill, PlacePicker, type PlaceNote } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, Listing, Note, Pill, PlacePicker, type PlaceNote } from '../../../shared/ui';
 import { useT, type Translate } from '../../../shared/i18n';
 import { DURABLE_NATURES, consignmentProgress, natureLabel } from '../logic';
 import { pinAfterRename, type GeoPoint, type PinSource } from '../../../shared/geo';
@@ -38,9 +38,15 @@ export function ConsignmentsScreen({ state, actions }: ConsignmentsScreenProps) 
         <p class="hint" style="margin-top:12px">{t('agent.consignments.empty')}</p>
       ) : null}
 
-      {state.consignments.map((lot) => (
-        <LotCard key={lot.consignmentId} lot={lot} state={state} actions={actions} />
-      ))}
+      <Listing rows={state.consignments} words={(lot) => [lot.consignmentId, lot.code, lot.status, lot.natureCode, lot.pickupLabel, lot.destLabel, lot.consignee?.name]}>
+        {(shown) => (
+          <>
+            {shown.map((lot) => (
+              <LotCard key={lot.consignmentId} lot={lot} state={state} actions={actions} />
+            ))}
+          </>
+        )}
+      </Listing>
     </div>
   );
 }

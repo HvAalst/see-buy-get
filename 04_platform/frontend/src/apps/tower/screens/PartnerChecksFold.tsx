@@ -3,6 +3,7 @@ import { narrow, type Result } from '../../../lib/sbg';
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { cash } from '../../../shared/money';
 import { PARTNER_WORK, type PartnerOwedRow, type PartnerWork } from '../../../shared/partnerOwed';
+import { Listing } from '../../../shared/ui/Listing';
 import { ConsoleFold } from '../ConsoleFold';
 
 /**
@@ -158,8 +159,10 @@ export function PartnerChecksBody({ view, t, busy, onLooked, onReview }: { view:
       {view.looked.length ? (
         <>
           <p class="cfield__label">{t('tower.partner.checks.lookedTitle')}</p>
+          <Listing rows={view.looked} words={(f) => [t(RULE[f.rule]), f.payeeId, f.payeeKind, flagWhy(f, t), f.looked?.by, f.looked?.note]}>
+            {(shown) => (
           <div class="crows">
-            {view.looked.map((f) => (
+            {shown.map((f) => (
               <div class="crow" key={f.flagId}>
                 <span class="crow__body">
                   <span class="crow__top">
@@ -177,6 +180,8 @@ export function PartnerChecksBody({ view, t, busy, onLooked, onReview }: { view:
               </div>
             ))}
           </div>
+            )}
+          </Listing>
         </>
       ) : null}
     </>

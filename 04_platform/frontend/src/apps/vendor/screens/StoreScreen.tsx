@@ -1,7 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { CredentialAge } from '../../../shared/account/CredentialAge';
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Choice, ErrorNote, Info, Note, PlaceMap, PlaceWords, ReadAloud, Sheet, ShopDetailSheet } from '../../../shared/ui';
+import { Button, Card, Choice, ErrorNote, Info, Listing, Note, PlaceMap, PlaceWords, ReadAloud, Sheet, ShopDetailSheet } from '../../../shared/ui';
 import { CopyButton } from '../../../shared/CopyButton';
 import { useT } from '../../../shared/i18n';
 import type { GeoPoint } from '../../../shared/geo';
@@ -76,12 +76,18 @@ export function StoreScreen({ state, actions }: StoreScreenProps) {
       <Card title={t('vendor.store.settlementTitle')}>
         {state.storeState === 'loading' ? <p class="hint">{t('vendor.store.gettingBooks')}</p> : null}
         {state.settlement.length === 0 && state.storeState === 'ready' ? <p class="hint">{t('vendor.noEntriesYet')}</p> : null}
-        {state.settlement.slice(0, 10).map((s) => (
-          <div key={s.id} class="kv">
-            <span>{`${ledgerTypeWord(s.type, t, s.parcelId)}${s.parcelId ? ` · ${s.parcelId}` : ''}`}</span>
-            <b>{`${s.sign}${money(s.amount, s.currency ?? v?.currency)}`}</b>
-          </div>
-        ))}
+        <Listing rows={state.settlement} pageSize={10} words={(s) => [ledgerTypeWord(s.type, t, s.parcelId), s.parcelId, s.type]}>
+          {(shown) => (
+            <>
+              {shown.map((s) => (
+                <div key={s.id} class="kv">
+                  <span>{`${ledgerTypeWord(s.type, t, s.parcelId)}${s.parcelId ? ` · ${s.parcelId}` : ''}`}</span>
+                  <b>{`${s.sign}${money(s.amount, s.currency ?? v?.currency)}`}</b>
+                </div>
+              ))}
+            </>
+          )}
+        </Listing>
       </Card>
 
       <div class="scr__foot">
@@ -218,23 +224,29 @@ export function KeysCard({ state, actions }: { state: VendorState; actions: Vend
       >
         <p class="card__note"><Abbreviated text={t('vendor.keys.note')} /></p>
         {state.storeState === 'ready' && live.length === 0 ? <p class="hint" style="margin-top:8px">{t('vendor.keys.none')}</p> : null}
-        {live.map((k) => (
-          <div key={k.keyId}>
-            <div class="kv">
-              <span>
-                {k.label ? `${k.label} · ` : ''}
-                {t(k.kind === 'secret' ? 'vendor.keys.kindSecret' : 'vendor.keys.kindPublishable')}
-                {' · '}
-                {t(k.mode === 'live' ? 'vendor.keys.modeLive' : 'vendor.keys.modeTest')}
-              </span>
-              <b class="mono-t">{k.value ?? `…${k.hint}`}</b>
-            </div>
-            {/* A publishable key is shown whole and can be copied again; a secret one never comes back. */}
-            {k.value ? <CopyButton text={k.value} label={t('vendor.connect.copy')} copied={t('vendor.connect.copied')} variant="link" /> : null}
-            {/* A publishable key is public by design; only a secret one has an age worth watching. */}
-            {k.kind === 'secret' ? <CredentialAge iso={k.createdAt} machine class="hint" /> : null}
-          </div>
-        ))}
+        <Listing rows={live} words={(k) => [k.label, k.kind, k.mode, k.hint, t(k.kind === 'secret' ? 'vendor.keys.kindSecret' : 'vendor.keys.kindPublishable'), t(k.mode === 'live' ? 'vendor.keys.modeLive' : 'vendor.keys.modeTest')]}>
+          {(shown) => (
+            <>
+              {shown.map((k) => (
+                <div key={k.keyId}>
+                  <div class="kv">
+                    <span>
+                      {k.label ? `${k.label} · ` : ''}
+                      {t(k.kind === 'secret' ? 'vendor.keys.kindSecret' : 'vendor.keys.kindPublishable')}
+                      {' · '}
+                      {t(k.mode === 'live' ? 'vendor.keys.modeLive' : 'vendor.keys.modeTest')}
+                    </span>
+                    <b class="mono-t">{k.value ?? `…${k.hint}`}</b>
+                  </div>
+                  {/* A publishable key is shown whole and can be copied again; a secret one never comes back. */}
+                  {k.value ? <CopyButton text={k.value} label={t('vendor.connect.copy')} copied={t('vendor.connect.copied')} variant="link" /> : null}
+                  {/* A publishable key is public by design; only a secret one has an age worth watching. */}
+                  {k.kind === 'secret' ? <CredentialAge iso={k.createdAt} machine class="hint" /> : null}
+                </div>
+              ))}
+            </>
+          )}
+        </Listing>
         {live.length ? (
           <div class="chips" style="margin-top:10px">
             {live.map((k) => (

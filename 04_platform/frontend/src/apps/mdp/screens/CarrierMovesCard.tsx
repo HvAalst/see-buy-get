@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, narrow, type SbgClient, type SbgError } from '../../../lib/sbg';
 import { useT } from '../../../shared/i18n';
-import { Button, Card, ErrorNote, Note, refusalSentence, ScanField, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Listing, Note, refusalSentence, ScanField, Sheet } from '../../../shared/ui';
 import { CARRIER_WAYS_BACK, moveLine, sendBody, type CarrierMovesView, type CarrierMoveView, type CarrierWayBack, type HubCarrierView } from '../carriers';
 import type { MdpView } from '../types';
 
@@ -53,53 +53,61 @@ export function CarrierMovesCard({ sbg, mdpId, staff, kinds }: { sbg: SbgClient 
         {view.here.length ? (
           <>
             <h2 class="scr__section">{t('mdp.moves.hereTitle')}</h2>
-            <div class="rows" role="list">
-              {view.here.map((m) => (
-                <div key={m.moveId} class="row row--static" role="listitem">
-                  <span class="row__body">
-                    <span class="row__t">{t('mdp.moves.what', { count: m.count, name: m.carrierName })}</span>
-                    <span class="row__s">{moveLine(m, 'here', t)}</span>
-                    {m.state === 'on_the_way' ? (
-                      <span class="row__end">
-                        <Button
-                          variant="outline"
-                          full={false}
-                          chevron={false}
-                          onClick={() => (m.wayBack === 'with_driver' ? setSheet({ kind: 'countOut', move: m }) : void doneNow(m))}
-                        >
-                          {t(`mdp.moves.do.${m.wayBack}` as never)}
-                        </Button>
+            <Listing rows={view.here} words={(m) => [m.carrierName, m.state, moveLine(m, 'here', t)]}>
+              {(shown) => (
+                <div class="rows" role="list">
+                  {shown.map((m) => (
+                    <div key={m.moveId} class="row row--static" role="listitem">
+                      <span class="row__body">
+                        <span class="row__t">{t('mdp.moves.what', { count: m.count, name: m.carrierName })}</span>
+                        <span class="row__s">{moveLine(m, 'here', t)}</span>
+                        {m.state === 'on_the_way' ? (
+                          <span class="row__end">
+                            <Button
+                              variant="outline"
+                              full={false}
+                              chevron={false}
+                              onClick={() => (m.wayBack === 'with_driver' ? setSheet({ kind: 'countOut', move: m }) : void doneNow(m))}
+                            >
+                              {t(`mdp.moves.do.${m.wayBack}` as never)}
+                            </Button>
+                          </span>
+                        ) : null}
                       </span>
-                    ) : null}
-                  </span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              )}
+            </Listing>
           </>
         ) : null}
         <h2 class="scr__section">{t('mdp.moves.awayTitle')}</h2>
         {view.away.length ? (
-          <div class="rows" role="list">
-            {view.away.map((m) => (
-              <div key={m.moveId} class="row row--static" role="listitem">
-                <span class="row__body">
-                  <span class="row__t">{t('mdp.moves.what', { count: m.count, name: m.carrierName })}</span>
-                  <span class="row__s">{moveLine(m, 'away', t)}</span>
-                  {m.state === 'kept' ? (
-                    staff ? (
-                      <span class="row__s">{t('mdp.moves.ownerPosts')}</span>
-                    ) : (
-                      <span class="row__end">
-                        <Button variant="outline" full={false} chevron={false} onClick={() => setSheet({ kind: 'job', move: m })}>
-                          {t('mdp.moves.postJob')}
-                        </Button>
-                      </span>
-                    )
-                  ) : null}
-                </span>
+          <Listing rows={view.away} words={(m) => [m.carrierName, m.state, moveLine(m, 'away', t)]}>
+            {(shown) => (
+              <div class="rows" role="list">
+                {shown.map((m) => (
+                  <div key={m.moveId} class="row row--static" role="listitem">
+                    <span class="row__body">
+                      <span class="row__t">{t('mdp.moves.what', { count: m.count, name: m.carrierName })}</span>
+                      <span class="row__s">{moveLine(m, 'away', t)}</span>
+                      {m.state === 'kept' ? (
+                        staff ? (
+                          <span class="row__s">{t('mdp.moves.ownerPosts')}</span>
+                        ) : (
+                          <span class="row__end">
+                            <Button variant="outline" full={false} chevron={false} onClick={() => setSheet({ kind: 'job', move: m })}>
+                              {t('mdp.moves.postJob')}
+                            </Button>
+                          </span>
+                        )
+                      ) : null}
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </Listing>
         ) : (
           <p class="card__note">{t('mdp.moves.none')}</p>
         )}

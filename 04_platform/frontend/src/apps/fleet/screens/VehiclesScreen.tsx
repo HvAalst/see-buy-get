@@ -1,6 +1,6 @@
 import { PlateClaimsCard, PlateTakenAsk } from '../../../shared/plates/PlateClaims';
 import { useRef, useState } from 'preact/hooks';
-import { AuthImage, Button, Card, ErrorNote, Icon, Note, OptionInfo, OptionPicker, Pill, QrBlock, ReadAloud, Sheet } from '../../../shared/ui';
+import { AuthImage, Button, Card, ErrorNote, Icon, Listing, Note, OptionInfo, OptionPicker, Pill, QrBlock, ReadAloud, Sheet } from '../../../shared/ui';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { MOYALE_COUNTRIES } from '../../../shared/manifestGaps';
 import { useT } from '../../../shared/i18n';
@@ -404,8 +404,10 @@ export function VehiclesScreen({ state, actions, sbg = null }: VehiclesScreenPro
         {state.vehicles.length === 0 ? (
           <p class="hint">{t('fleet.vehicles.empty')}</p>
         ) : (
+          <Listing rows={state.vehicles} words={(v) => [v.plate, v.vehicleClass, v.truckSubtype, v.qr, v.status, v.energy]}>
+            {(shown) => (
           <div class="rows" role="list">
-            {state.vehicles.map((v) => {
+            {shown.map((v) => {
               const photos = [...(v.vehiclePhotoRefs ?? []), ...(v.trailerPhotoRefs ?? [])];
               return (
               <div key={v.vehicleId} class="row row--static" role="listitem">
@@ -488,6 +490,8 @@ export function VehiclesScreen({ state, actions, sbg = null }: VehiclesScreenPro
               );
             })}
           </div>
+            )}
+          </Listing>
         )}
       </Card>
 

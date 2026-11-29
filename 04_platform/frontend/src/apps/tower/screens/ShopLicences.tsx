@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { formatDate, useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { paperDay, renewalBlocker } from '../../../shared/papers';
 import { ConsoleDetail } from '../ConsoleDetail';
@@ -52,8 +52,10 @@ export function ShopLicencesPanel({ rows, state, actions }: { rows: ShopLicenceR
           <p class="cons__empty">{t('tower.shopLicences.allInDate', { n: inDate })}</p>
         ) : (
           <>
+            <Listing rows={shown} words={(row) => [row.shopName, row.zone, row.country, row.did, shopLicenceLine(row, t)]}>
+              {(page) => (
             <div class="crows">
-              {shown.map((row) => {
+              {page.map((row) => {
                 const tag = row.renewal ? { key: 'tower.shopLicences.state.sent' as MessageKey, cls: 'ctag--warn' } : STATE[row.standing.state];
                 const on = state.openId === row.did;
                 return (
@@ -73,6 +75,8 @@ export function ShopLicencesPanel({ rows, state, actions }: { rows: ShopLicenceR
                 );
               })}
             </div>
+              )}
+            </Listing>
             {inDate ? <p class="chint">{t('tower.shopLicences.inDateCount', { n: inDate })}</p> : null}
           </>
         )}

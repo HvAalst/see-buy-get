@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { Listing } from '../../../shared/ui/Listing';
 import { useT } from '../../../shared/i18n';
 import { ConsoleFold } from '../ConsoleFold';
 import { ConsolePick } from '../ConsolePick';
@@ -54,7 +55,9 @@ export function BusinessRatesFold({ entityId, actions }: { entityId: string; act
           </p>
         ) : null}
         {view.rows.length === 0 ? <p class="cons__empty">{t('tower.rates.big.none')}</p> : null}
-        {view.rows.map((row) => (
+        <Listing rows={view.rows} words={(row) => [row.name]}>
+          {(shown) =>
+        shown.map((row) => (
           <section key={row.vendorId} class="twr-knob">
             <p class="twr-clear__t">{row.name}</p>
             {row.approved ? <p class="chint">{t('tower.rates.big.inForce', { terms: termsLine(row.approved, view.currency, t), who: row.approved.approvedBy ?? '' })}</p> : null}
@@ -72,6 +75,7 @@ export function BusinessRatesFold({ entityId, actions }: { entityId: string; act
             </div>
           </section>
         ))}
+        </Listing>
         <p class="twr-clear__t">{t('tower.rates.big.new')}</p>
         <div class="twr-zonechosen__row">
           <ConsolePick label={t('tower.rates.big.sender')} value={draft.vendorId} onChange={(v) => setDraft({ ...draft, vendorId: v })} small options={view.senders.map((s) => ({ value: s.vendorId, label: s.name }))} />

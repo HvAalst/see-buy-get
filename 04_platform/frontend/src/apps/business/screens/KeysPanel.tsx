@@ -1,6 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
+import { Listing } from '../../../shared/ui/Listing';
 import { keyLine, keysInOrder, keyTitle, type CompanyKey } from '../../../shared/companyKeys';
 import { businessConfig, type BusinessClient } from '../api';
 import { apiChangeLines, useApiChanges } from '../../../shared/apiChanges';
@@ -93,9 +94,11 @@ export function KeysPanel({ client, owner }: { client: BusinessClient | null; ow
       {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
 
       {keys.length ? (
+        <Listing rows={keysInOrder(keys)} words={(k) => [k.keyId, keyTitle(k, t), keyLine(k, t)]}>
+          {(shown) => (
         <table class="ctbl ctbl--stack">
           <tbody>
-            {keysInOrder(keys).map((k) => (
+            {shown.map((k) => (
               <tr key={k.keyId}>
                 <td>
                   <span class={k.revokedAt ? 'ctbl__sub' : 'ctbl__strong'}>{keyTitle(k, t)}</span>
@@ -126,6 +129,8 @@ export function KeysPanel({ client, owner }: { client: BusinessClient | null; ow
             ))}
           </tbody>
         </table>
+          )}
+        </Listing>
       ) : (
         <p class="cons__empty">{t('business.keys.none')}</p>
       )}

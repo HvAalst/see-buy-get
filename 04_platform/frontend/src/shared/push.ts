@@ -64,11 +64,14 @@ export async function giveLanguageAgain(api: NotificationsApi, lang: string): Pr
 }
 
 /** Load the caller's notification inbox. Returns null on failure (the centre shows a retry, not a crash). */
-export async function loadInbox(api: NotificationsApi): Promise<{ items: InboxItem[]; unread: number } | null> {
-  const res = await api.inbox();
+export async function loadInbox(api: NotificationsApi, asked: { q?: string; offset?: number } = {}): Promise<{ items: InboxItem[]; unread: number; total: number } | null> {
+  const q = asked.q?.trim();
+  const res = await api.inbox({ ...(q ? { q } : {}), ...(asked.offset ? { offset: String(asked.offset) } : {}) });
   if (res.error) return null;
-  const data = narrow<{ items?: InboxItem[]; unread?: number }>(res.data ?? {});
-  return { items: data.items ?? [], unread: data.unread ?? 0 };
+  const data = narrow<{ items?: InboxItem[]; unread?: number; total?: number }>(res.data ?? {});
+  const items = data.items ?? [];
+  // `total`: how many there are in all (or match what was searched) — a server from before pages says only what it sent.
+  return { items, unread: data.unread ?? 0, total: data.total ?? (asked.offset ?? 0) + items.length };
 }
 
 /**

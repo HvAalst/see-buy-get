@@ -86,7 +86,7 @@ import { ContactCardService } from './contact-card.service';
 import { VehicleService } from './vehicle.service';
 import { DriverService } from './driver.service';
 import { FleetService } from './fleet.service';
-import { custodyAnchorOf, DispatchService, driverJobRowOf, driverJobsToCsv, fleetJobsToCsv, lockedCurrencyOf } from './dispatch.service';
+import { custodyAnchorOf, DispatchService, freightDoneAt, driverJobRowOf, driverJobsToCsv, fleetJobsToCsv, lockedCurrencyOf } from './dispatch.service';
 import { RouteConstraintService } from './route-constraint.service';
 import { MarketPulseStore } from './market-pulse.store';
 import { MarketPulseService } from './market-pulse.service';
@@ -922,6 +922,12 @@ describe('PUDO Light', () => {
    */
   describe('a parcel delivered more than 60 days ago is archived', () => {
     const DAY = 86_400_000;
+    // About what is in memory and when: the suite-wide mode that archives at once (GLOS_ARCHIVE_EAGER) is off here.
+    const eagerWas = process.env.GLOS_ARCHIVE_EAGER;
+    beforeAll(() => delete process.env.GLOS_ARCHIVE_EAGER);
+    afterAll(() => {
+      if (eagerWas !== undefined) process.env.GLOS_ARCHIVE_EAGER = eagerWas;
+    });
     beforeAll(() => archiveShelvesForTests((name) => (name === 'pudo-parcels' ? new MemoryShelf() : undefined)));
     afterAll(() => archiveShelvesForTests(undefined));
 
@@ -7499,7 +7505,7 @@ describe('PUDO Light', () => {
       const f = dispatch.registerFreight({ description: 'Shoes', pickupLocation: kampala, pickupLabel: 'Depot', destLabel: 'Shop', destLocation: { lat: 0.33, lng: 32.6 }, weightKg: 5, packaging: 'bagged' });
       const [offer] = dispatch.suggest(ug.driver.did, { from: kampala, to: { lat: 0.33, lng: 32.6 } }).filter((o) => o.ref === f.freightId);
       dispatch.claim(offer.offerId);
-      const locked = dispatch.listFreight().find((x) => x.freightId === f.freightId)!;
+      const locked = dispatch.findFreight(f.freightId)!;
       expect(locked.lockedCurrency).toBe('UGX');
       expect(driverJobRowOf(locked)).toMatchObject({ earning: locked.lockedPrice, currency: 'UGX' });
       expect(driverJobsToCsv([locked]).split('\n')[1]).toContain(',UGX,');
@@ -9031,7 +9037,7 @@ describe('PUDO Light', () => {
 
     const before = vendors.balanceOf(vendor.vendorId);
     dispatch.claim(offer.offerId, noon);
-    const claimed = dispatch.listFreight().find((x) => x.freightId === f.freightId)!;
+    const claimed = dispatch.findFreight(f.freightId)!;
     expect(claimed.lockedPrice).toBe(10);
     expect(claimed.priceBreakdown?.total).toBe(10);
     expect(claimed.paidStatus).toBe('billed');
@@ -9043,7 +9049,7 @@ describe('PUDO Light', () => {
     const payouts = gate.entries({ type: 'DRIVER_PAYOUT' }).filter((e) => e.reference === d.did);
     expect(payouts).toHaveLength(1);
     expect(payouts[0].amount).toBe(10);
-    expect(dispatch.listFreight().find((x) => x.freightId === f.freightId)!.driverPaid).toBe(true);
+    expect(dispatch.findFreight(f.freightId)!.driverPaid).toBe(true);
   });
 
   it('FP5: the fleet office puts a load on a driver on shift — the same gates as a claim, the office on the record, the shipper billed', () => {
@@ -9323,7 +9329,7 @@ describe('PUDO Light', () => {
     dispatch.assign(f.freightId, d.did, { managerDid: 'did:fleet:office' }, noon);
     pickupOk(f, d.did);
     deliverOk(f, d.did);
-    expect(dispatch.listFreight().find((x) => x.freightId === f.freightId)!.lockedPrice).toBe(10);
+    expect(dispatch.findFreight(f.freightId)!.lockedPrice).toBe(10);
     dispatch.openFreightClaim(f.freightId, vendor.vendorId, { kind: 'damaged', description: 'Crushed' }, noon + 3_600_000);
     // Awarded 40 on a haul that paid 10: the carrier bears 10, the rest is the sister's provision.
     const decided = dispatch.resolveFreightClaim(f.freightId, { decision: 'upheld', award: 40, note: 'Photo shows crush damage' }, noon + 7_200_000);
@@ -9411,6 +9417,108 @@ describe('PUDO Light', () => {
     expect(dispatch.freightByTrackingKey('T-NOPE')).toBeUndefined();
   });
 
+  describe('a load delivered more than 60 days ago is archived', () => {
+    const DAY = 86_400_000;
+    // About what is in memory and when: the suite-wide mode that archives at once (GLOS_ARCHIVE_EAGER) is off here.
+    const eagerWas = process.env.GLOS_ARCHIVE_EAGER;
+    beforeAll(() => delete process.env.GLOS_ARCHIVE_EAGER);
+    afterAll(() => {
+      if (eagerWas !== undefined) process.env.GLOS_ARCHIVE_EAGER = eagerWas;
+    });
+    beforeAll(() => archiveShelvesForTests((name) => (name === 'pudo-freights' ? new MemoryShelf() : undefined)));
+    afterAll(() => archiveShelvesForTests(undefined));
+
+    function carried(tag: string, n: number) {
+      const d = drivers.register({ displayName: tag, fullName: tag, nationalId: `ID-${tag}`, mobile: `+25477090${n}`, licenceClasses: ['truck'], licenceNumber: `L-${tag}`, licenceExpiresAt: new Date(Date.now() + 365 * DAY).toISOString(), criminalRecordClear: true } as never);
+      drivers.submitKyc(d.did, { idCopyRef: 'i', licenceCopyRef: 'l' });
+      drivers.decideKyc(d.did, true);
+      const truck = vehicles.register({ plate: `AR-${n}`, vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg: 10_000, ownerName: 'X', equipment: ['TLT'], baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5 });
+      fleet.couple(d.did, truck.vehicleId);
+      const pickup = { lat: -1.2, lng: 36.8 };
+      const noon = new Date('2026-07-22T11:00:00').getTime();
+      const post = (poster: string) => dispatch.registerFreight({ description: `Machinery ${tag}`, pickupLocation: pickup, pickupLabel: 'Depot', destLabel: 'Site', destLocation: pickup, weightKg: 200, packaging: 'palletised', postedByDid: poster });
+      const deliver = (poster: string) => {
+        const f = post(poster);
+        const offer = dispatch.suggest(d.did, { from: pickup, to: pickup }, noon).find((o) => o.ref === f.freightId)!;
+        dispatch.claim(offer.offerId, noon);
+        pickupOk(f, d.did);
+        deliverOk(f, d.did);
+        return f;
+      };
+      return { d, truck, post, deliver };
+    }
+    const later = () => Date.now() + 61 * DAY;
+
+    it('leaves memory after 60 days, not before — and is found by its id, its code and its tracking key as it was', () => {
+      const { deliver } = carried('LA1', 1);
+      const f = deliver('did:shop:arch1');
+      const before = JSON.stringify(dispatch.requireFreightPublic(f.freightId));
+      const key = dispatch.requireFreightPublic(f.freightId).trackingKey as string;
+      expect(dispatch.archiveNow(Date.now() + 59 * DAY)).toBe(0);
+      expect(dispatch.archiveNow(later())).toBe(1);
+      expect(dispatch.listFreight().some((x) => x.freightId === f.freightId)).toBe(false);
+      expect(JSON.stringify(dispatch.requireFreightPublic(f.freightId))).toBe(before);
+      expect(dispatch.freightByCode(f.code)?.freightId).toBe(f.freightId);
+      expect(dispatch.freightByTrackingKey(key)?.freightId).toBe(f.freightId);
+    });
+
+    it('its sender’s list shows the recent ones, says how many older there are, and gives them all when asked', () => {
+      const { deliver, post } = carried('LA2', 2);
+      const old = deliver('did:shop:arch2');
+      expect(dispatch.archiveNow(later())).toBe(1);
+      const open = post('did:shop:arch2');
+      expect(dispatch.postedBy('did:shop:arch2', undefined, 'recent').map((r) => r.freightId)).toEqual([open.freightId]);
+      expect(dispatch.postedOlderCount('did:shop:arch2')).toBe(1);
+      expect(dispatch.postedBy('did:shop:arch2').map((r) => r.freightId).sort()).toEqual([old.freightId, open.freightId].sort());
+      expect(dispatch.postedOne('did:shop:arch2', old.freightId)?.status).toBe('delivered');
+      expect(dispatch.postedOne('did:shop:somebody-else', old.freightId)).toBeUndefined();
+      expect(dispatch.postedDeliveredCount('did:shop:arch2')).toBe(1);
+      // The next load's code counts the archived ones: no code is given out twice.
+      expect(open.code).not.toBe(old.code);
+      expect(dispatch.freightByCode(open.code)?.freightId).toBe(open.freightId);
+    });
+
+    it('the driver’s and the fleet’s registers, the vehicle’s deliveries and the order’s loads still count it', () => {
+      const { d, truck, deliver } = carried('LA3', 3);
+      const f = deliver('did:shop:arch3');
+      const jobs = dispatch.driverJobsPage(d.did, {} as never).total;
+      const summary = JSON.stringify(dispatch.driverJobsSummary(d.did, {} as never));
+      const fleetJobs = dispatch.fleetJobsPage(d.did, () => 'x', {} as never).total;
+      const from = dispatch.deliveriesOf(truck.vehicleId).length;
+      expect(jobs).toBeGreaterThan(0);
+      expect(fleetJobs).toBeGreaterThan(0);
+      expect(from).toBeGreaterThan(0);
+      expect(dispatch.archiveNow(later())).toBe(1);
+      expect(dispatch.driverJobsPage(d.did, {} as never).total).toBe(jobs);
+      expect(JSON.stringify(dispatch.driverJobsSummary(d.did, {} as never))).toBe(summary);
+      expect(dispatch.fleetJobsPage(d.did, () => 'x', {} as never).total).toBe(fleetJobs);
+      expect(dispatch.deliveriesOf(truck.vehicleId)).toHaveLength(from);
+      expect(dispatch.driversWhoCarriedFor(d.did)).toContain(d.did);
+      expect(dispatch.loadsOf(f.freightId).map((x) => x.freightId)).toEqual([f.freightId]);
+    });
+
+    it('never archives one with a problem reported, a refusal, a hold, pay held, or a payment said not to have come', () => {
+      const { deliver, post } = carried('LA4', 4);
+      const done = dispatch.requireFreightPublic(deliver('did:shop:arch4').freightId);
+      expect(freightDoneAt(done)).toBeDefined();
+      expect(freightDoneAt(dispatch.requireFreightPublic(post('did:shop:arch4').freightId))).toBeUndefined();
+      for (const more of [{ claim: { state: 'closed' } }, { refusal: {} }, { held: {} }, { clawback: {} }, { heldPay: { until: 'x' } }, { notPaidDirect: { at: 'x' } }, { paidStatus: 'billing_failed' }, { status: 'in_transit' }, { status: 'refused' }]) {
+        expect(freightDoneAt({ ...done, ...more } as never)).toBeUndefined();
+      }
+      expect(freightDoneAt({ ...done, heldPay: { until: 'x', releasedAt: 'y' } } as never)).toBeDefined();
+      expect(freightDoneAt({ ...done, notPaidDirect: { at: 'x' }, paidDirect: { at: 'y' } } as never)).toBeDefined();
+    });
+
+    it('a change to an archived load brings it back among the recent ones', () => {
+      const { deliver } = carried('LA5', 5);
+      const f = deliver('did:shop:arch5');
+      expect(dispatch.archiveNow(later())).toBe(1);
+      dispatch.rateFreight(f.freightId, 'did:shop:arch5', { stars: 4 });
+      expect(dispatch.postedBy('did:shop:arch5', undefined, 'recent').map((r) => r.freightId)).toEqual([f.freightId]);
+      expect(dispatch.postedOlderCount('did:shop:arch5')).toBe(0);
+    });
+  });
+
   it('FB0a: the locked price keeps the deadhead/loaded split — a claimed haul is not recorded as all-empty running', () => {
     const d = drivers.register({ displayName: 'SP', fullName: 'S', nationalId: 'ID-SP', mobile: '+254770123', licenceClasses: ['truck'], licenceNumber: 'L-SP', licenceExpiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString(), criminalRecordClear: true });
     drivers.submitKyc(d.did, { idCopyRef: 'i', licenceCopyRef: 'l' });
@@ -9435,7 +9543,7 @@ describe('PUDO Light', () => {
     expect(offer.price!.deadheadKm! + offer.price!.loadedKm!).toBe(offer.price!.distanceKm);
 
     dispatch.claim(offer.offerId, noon);
-    const claimed = dispatch.listFreight().find((x) => x.freightId === f.freightId)!;
+    const claimed = dispatch.findFreight(f.freightId)!;
     // The DURABLE breakdown — what any later market series reads off this haul. It must carry the same split
     // the offer showed, not the sum re-labelled as deadhead (the shape the pre-FB0a lock produced, which would
     // have booked every kilometre of a real haul as empty running).
@@ -9761,7 +9869,7 @@ describe('PUDO Light', () => {
     const [offer] = dispatch.suggest(d.did, { from: pickup, to: pickup }).filter((o) => o.ref === f.freightId);
     dispatch.claim(offer.offerId);
 
-    const claimed = dispatch.listFreight().find((x) => x.freightId === f.freightId)!;
+    const claimed = dispatch.findFreight(f.freightId)!;
     expect(claimed.carriedBy).toEqual({ vehicleClass: 'truck', truckSubtype: 'flatbed' });
     expect(dispatch.marketSeries({ since: 0, until: Date.now() + 1000 }).bodies.find((b) => b.body === 'flatbed')!.movedLoads).toBeGreaterThan(0);
   });
@@ -9795,7 +9903,7 @@ describe('PUDO Light', () => {
     expect(offer).toBeDefined(); // still OFFERED — the exclusion is a preference, not a capability
     expect(() => dispatch.claim(offer.offerId)).toThrow(/ruled out your body type/);
     // Refused before any mutation: the load stays open for a body the shipper does accept.
-    expect(dispatch.listFreight().find((x) => x.freightId === f.freightId)!.status).toBe('available');
+    expect(dispatch.findFreight(f.freightId)!.status).toBe('available');
   });
 
   it('FB2c: the counter’s indivisible answer is what makes a heavy load a low-loader job', () => {
@@ -9829,7 +9937,7 @@ describe('PUDO Light', () => {
     // It exists to answer prices, so it holds none of the joins a tracking view would need.
     const f = negotiable({ postedByDid: 'did:agent:mine', buyerMobile: '+254700111222' });
     const [row] = dispatch.postedBy('did:agent:mine');
-    expect(dispatch.listFreight().find((x) => x.freightId === f.freightId)!.buyerPhoneHash).toBeTruthy();
+    expect(dispatch.findFreight(f.freightId)!.buyerPhoneHash).toBeTruthy();
     expect(row).not.toHaveProperty('buyerPhoneHash');
     expect(row).not.toHaveProperty('claimedBy');
     // FP6 — the tracking key IS on the row now, deliberately: it names the load, not a person, and the poster is
@@ -9860,7 +9968,7 @@ describe('PUDO Light', () => {
     expect(p.status).toBe('open');
     // A proposal reserves NOTHING — the shipper is shopping, and a bid that quietly held the load would be a
     // claim by another name.
-    expect(dispatch.listFreight().find((x) => x.freightId === f.freightId)!.status).toBe('available');
+    expect(dispatch.findFreight(f.freightId)!.status).toBe('available');
 
     const { freight } = dispatch.acceptProposal(p.proposalId);
     expect(freight.status).toBe('claimed');
@@ -9892,7 +10000,7 @@ describe('PUDO Light', () => {
     const [offer] = dispatch.suggest(d.did, { from: pickupPt, to: pickupPt }).filter((o) => o.ref === f.freightId);
     expect(offer).toBeDefined();
     dispatch.claim(offer.offerId);
-    const claimed = dispatch.listFreight().find((x) => x.freightId === f.freightId)!;
+    const claimed = dispatch.findFreight(f.freightId)!;
     expect(claimed.status).toBe('claimed');
     expect(claimed.priceOrigin).toBe('computed');
     expect(claimed.lockedPrice).toBe(claimed.priceBreakdown!.total);
@@ -9930,9 +10038,9 @@ describe('PUDO Light', () => {
     const pb = dispatch.propose({ freightId: f.freightId, driverDid: b.did, from: pickupPt, price: 80 });
     dispatch.declineProposal(pa.proposalId);
     expect(dispatch.proposalsFor(f.freightId).find((p) => p.proposalId === pb.proposalId)!.status).toBe('open');
-    expect(dispatch.listFreight().find((x) => x.freightId === f.freightId)!.status).toBe('available');
+    expect(dispatch.findFreight(f.freightId)!.status).toBe('available');
     dispatch.acceptProposal(pb.proposalId); // …and the negotiation can still conclude
-    expect(dispatch.listFreight().find((x) => x.freightId === f.freightId)!.lockedPrice).toBe(80);
+    expect(dispatch.findFreight(f.freightId)!.lockedPrice).toBe(80);
   });
 
   it('FB0c: a driver can withdraw their own price, and only their own', () => {
@@ -9953,7 +10061,7 @@ describe('PUDO Light', () => {
     expect(() => dispatch.acceptProposal(p.proposalId)).toThrow(/budget/i);
     // Nothing was mutated: the load is still open and the price is still on the table, so the shipper can
     // raise the cap and take it. A refused acceptance must not destroy the negotiation.
-    expect(dispatch.listFreight().find((x) => x.freightId === f.freightId)!.status).toBe('available');
+    expect(dispatch.findFreight(f.freightId)!.status).toBe('available');
     expect(dispatch.proposalsFor(f.freightId)[0].status).toBe('open');
   });
 
@@ -9980,7 +10088,7 @@ describe('PUDO Light', () => {
     const p = dispatch.propose({ freightId: f.freightId, driverDid: d.did, from: pickupPt, price: 85 });
     fleet.uncouple(d.did);
     expect(() => dispatch.acceptProposal(p.proposalId)).toThrow(/coupled/i);
-    expect(dispatch.listFreight().find((x) => x.freightId === f.freightId)!.status).toBe('available');
+    expect(dispatch.findFreight(f.freightId)!.status).toBe('available');
   });
 
   it('FB0c: a driver with no vehicle cannot propose at all — a shipper never reads a bid they cannot take', () => {
@@ -10023,7 +10131,7 @@ describe('PUDO Light', () => {
     expect(offer.price!.total).toBe(10); // truck class default base fee (fleet.config) + 0 km
 
     dispatch.claim(offer.offerId, noon);
-    const claimed = dispatch.listFreight().find((x) => x.freightId === f.freightId)!;
+    const claimed = dispatch.findFreight(f.freightId)!;
     expect(Number.isFinite(claimed.lockedPrice!)).toBe(true);
     expect(claimed.lockedPrice).toBe(10);
     expect(claimed.paidStatus).toBe('billed');
@@ -10051,7 +10159,7 @@ describe('PUDO Light', () => {
     const noon = new Date('2026-07-22T11:00:00').getTime();
     const [offer] = dispatch.suggest(d.did, { from: pickup, to: pickup }, noon);
     dispatch.claim(offer.offerId, noon);
-    const claimed = dispatch.listFreight().find((x) => x.freightId === f.freightId)!;
+    const claimed = dispatch.findFreight(f.freightId)!;
     expect(claimed.paidStatus).toBe('billing_failed'); // a real debt to collect — NOT the same as a bulletin 'unpaid'
     expect(vendors.balanceOf(vendor.vendorId)).toBe(0); // billShipment rejected → balance untouched (no NaN, no negative)
     pickupOk(f, d.did);
@@ -10073,13 +10181,13 @@ describe('PUDO Light', () => {
     const noon = new Date('2026-07-22T11:00:00').getTime();
     const [offer] = dispatch.suggest(d.did, { from: pickup, to: pickup }, noon);
     dispatch.claim(offer.offerId, noon);
-    const claimed = dispatch.listFreight().find((x) => x.freightId === f.freightId)!;
+    const claimed = dispatch.findFreight(f.freightId)!;
     expect(claimed.paidStatus).toBe('unpaid'); // not 'billing_failed': there is no debt to us, there is no till
     expect(claimed.billed).toBeUndefined();
     expect(vendors.balanceOrNone(vendor.vendorId)).toBeNull();
     pickupOk(f, d.did);
     deliverOk(f, d.did);
-    expect(dispatch.listFreight().find((x) => x.freightId === f.freightId)!.status).toBe('delivered');
+    expect(dispatch.findFreight(f.freightId)!.status).toBe('delivered');
   });
 
   it('CA6: a foreign truck is never offered a load inside another country unless a rule allows it — and a crossing says what to carry', () => {
@@ -11150,7 +11258,7 @@ describe('PUDO Light', () => {
     const noon = new Date('2026-07-22T11:00:00').getTime();
     const [offer] = dispatch.suggest(d.did, { from: pickup, to: pickup }, noon);
     dispatch.claim(offer.offerId, noon);
-    const claimed = dispatch.listFreight().find((x) => x.freightId === f.freightId)!;
+    const claimed = dispatch.findFreight(f.freightId)!;
     expect(claimed.lockedPrice).toBe(8);
     expect(claimed).toMatchObject({ paidStatus: 'unpaid', settlement: 'between_parties' }); // nobody billed: a match
     pickupOk(f, d.did);
@@ -11179,7 +11287,7 @@ describe('PUDO Light', () => {
     const offerB = dispatch.suggest(billedD.did, { from: pickup, to: pickup }, noon).find((o) => o.ref === billed.freightId)!;
     expect(offerB.paidByShipper).toBeUndefined(); // SeeBuyGet pays this driver
     dispatch.claim(offerB.offerId, noon);
-    expect(dispatch.listFreight().find((x) => x.freightId === billed.freightId)!.paidStatus).toBe('billed');
+    expect(dispatch.findFreight(billed.freightId)!.paidStatus).toBe('billed');
     pickupOk(billed, billedD.did);
     expect(deliverOk(billed, billedD.did).driverPaid).toBe(true);
     expect(gate.entries({ type: 'DRIVER_PAYOUT' }).filter((e) => e.reference === billedD.did)).toHaveLength(1);
@@ -11275,7 +11383,7 @@ describe('PUDO Light', () => {
     const [offer] = dispatch.suggest(driver.did, { from: pickup, to: dest }, noon).filter((o) => o.ref === f.freightId);
     expect(offer).toBeDefined();
     dispatch.claim(offer.offerId, noon);
-    expect(dispatch.listFreight().find((x) => x.freightId === f.freightId)!.status).toBe('claimed');
+    expect(dispatch.findFreight(f.freightId)!.status).toBe('claimed');
     // But it can't be PICKED UP before its date (the cargo isn't ready) …
     expect(() => dispatch.pickupFreight(f.freightId, driver.did, { securementPhotoId: photoBy(driver.did) }, noon)).toThrow(/before then/);
     // … and on/after the date the date-gate is open (it now fails on the safety checklist, not the date).
@@ -11309,7 +11417,7 @@ describe('PUDO Light', () => {
     expect(vendors.balanceOf(vendor.vendorId)).toBeLessThan(before);
     // The driver never shows: past the pickup date + grace, still not picked up → released + rebated.
     dispatch.publishReadyFreight(due + 13 * 3_600_000);
-    const rel = dispatch.listFreight().find((x) => x.freightId === f.freightId)!;
+    const rel = dispatch.findFreight(f.freightId)!;
     expect(rel.status).toBe('available');
     expect(rel.claimedBy).toBeUndefined();
     expect(vendors.balanceOf(vendor.vendorId)).toBeCloseTo(before, 2); // charge undone
@@ -11328,7 +11436,7 @@ describe('PUDO Light', () => {
     const [o1] = dispatch.suggest(d1.did, { from: pickup, to: pickup }, t0).filter((o) => o.ref === f.freightId);
     dispatch.claim(o1.offerId, t0);
     dispatch.publishReadyFreight(due + 13 * 3_600_000);
-    const freed = dispatch.listFreight().find((x) => x.freightId === f.freightId)!;
+    const freed = dispatch.findFreight(f.freightId)!;
     expect(freed.status).toBe('available');
     expect(freed.scheduledPickupAt).toBeUndefined(); // stale date gone → a plain ship-now load
 
@@ -11345,7 +11453,7 @@ describe('PUDO Light', () => {
 
     dispatch.publishReadyFreight(reclaimAt + 1); // the exact thrash trigger — the pass right after re-claim
     dispatch.publishReadyFreight(reclaimAt + 6 * 3_600_000); // still within the fresh 12h grace
-    const settled = dispatch.listFreight().find((x) => x.freightId === f.freightId)!;
+    const settled = dispatch.findFreight(f.freightId)!;
     expect(settled.status).toBe('claimed'); // held by the re-claimer, not churned back to the market
     expect(settled.claimedBy).toBe(d2.did);
     expect(billings()).toBe(b0); // no phantom re-bill
@@ -11372,7 +11480,7 @@ describe('PUDO Light', () => {
     expect(o).toBeDefined();
     dispatch.claim(o.offerId, claimAt);
     dispatch.publishReadyFreight(claimAt + 1); // must NOT no-show it: its grace anchors to the claim, not the old date
-    const held = dispatch.listFreight().find((x) => x.freightId === f.freightId)!;
+    const held = dispatch.findFreight(f.freightId)!;
     expect(held.status).toBe('claimed');
     expect(held.claimedBy).toBe(d.did);
   });
@@ -11719,7 +11827,7 @@ describe('PUDO Light', () => {
     const f = dispatch.registerFreight({ description: 'Cement', pickupLocation: pickup, pickupLabel: 'D', destLabel: 'S', destLocation: pickup, weightKg: 200, packaging: 'loose' });
     claimFreight(d.did, pickup, f.freightId);
     dispatch.pickupFreight(f.freightId, d.did, { confirmed: requiredLoadKeys(f), securementPhotoId: photoBy(d.did), reservations: '  Two sacks torn at the corner  ' });
-    expect(dispatch.listFreight().find((x) => x.freightId === f.freightId)?.reservations).toMatchObject({ note: 'Two sacks torn at the corner', by: d.did });
+    expect(dispatch.findFreight(f.freightId)?.reservations).toMatchObject({ note: 'Two sacks torn at the corner', by: d.did });
     // CMR Art. 8(2): the sender agrees, or disputes in its own words — once.
     expect(() => dispatch.answerReservations(f.freightId, 'did:sender', { agreed: false }, 'Hans')).toThrow(/Say why you dispute them/);
     expect(dispatch.answerReservations(f.freightId, 'did:sender', { agreed: false, note: 'Whole at loading: see the photo' }, 'Hans').reservations?.answer).toMatchObject({ agreed: false, note: 'Whole at loading: see the photo', by: 'Hans' });
@@ -12719,7 +12827,7 @@ describe('PUDO Light', () => {
     const g = dispatch.registerFreight({ description: 'Sand', pickupLocation: pickup, pickupLabel: 'D', destLabel: 'S', destLocation: pickup, weightKg: 300, packaging: 'loose', shipperDid: vendor.vendorId });
     const d2 = coupleTipper('CL2', { min: 0.8, max: 1.5 });
     claimFreight(d2.did, pickup, g.freightId);
-    const billed = dispatch.listFreight().find((x) => x.freightId === g.freightId)!;
+    const billed = dispatch.findFreight(g.freightId)!;
     expect(billed.paidStatus).toBe('billed');
     expect(billed.billed).toMatchObject({ coverLimit: 0 });
     dispatch.pickupFreight(g.freightId, d2.did, { confirmed: requiredLoadKeys(g), securementPhotoId: photoBy(d2.did) });
@@ -12747,7 +12855,7 @@ describe('PUDO Light', () => {
       const h = dispatch.registerFreight({ description: 'Tiles', pickupLocation: pickup, pickupLabel: 'D', destLabel: 'S', destLocation: pickup, weightKg: 300, packaging: 'loose', shipperDid: vendor.vendorId });
       const d3 = coupleTipper('CL3', { min: 0.8, max: 1.5 });
       claimFreight(d3.did, pickup, h.freightId);
-      expect(dispatch.listFreight().find((x) => x.freightId === h.freightId)!.billed).toMatchObject({ coverLimit: 5000 });
+      expect(dispatch.findFreight(h.freightId)!.billed).toMatchObject({ coverLimit: 5000 });
       const [sec, pod, claimed] = [photoBy(d3.did), photoBy(d3.did), photoBy(vendor.vendorId)];
       dispatch.pickupFreight(h.freightId, d3.did, { confirmed: requiredLoadKeys(h), securementPhotoId: sec });
       dispatch.deliverFreight(h.freightId, d3.did, { confirmed: requiredUnloadKeys(), receiverName: 'Anne', podPhotoId: pod });
@@ -12807,7 +12915,7 @@ describe('PUDO Light', () => {
 
     // The operator watchtower flags the in-transit breach; the buyer sees only the boolean.
     expect(monitor.flags().some((fl) => fl.type === 'Temp_Breach' && fl.subject === f.code)).toBe(true);
-    expect(DispatchService.toShipmentView(dispatch.listFreight().find((x) => x.freightId === f.freightId)!).tempBreached).toBe(true);
+    expect(DispatchService.toShipmentView(dispatch.findFreight(f.freightId)!).tempBreached).toBe(true);
   });
 
   it('S33b: recordTemp is refused off in_transit, for a non-cold-chain freight, and by another driver', () => {
@@ -12914,7 +13022,7 @@ describe('PUDO Light', () => {
     expect(res.maxSpend).toBe(40); // the cash cap became the ceiling
     expect(res.currency).toBe('KES'); // …in the shop's company's money, which the receipt names
 
-    const f = dispatch.listFreight().find((x) => x.freightId === res.freightId)!;
+    const f = dispatch.findFreight(res.freightId)!;
     expect(f.shipperDid).toBeUndefined(); // no on-platform shipper → it settles as cash off-platform
     expect(f.pickupLabel).toBe(origin.shopName); // the booking shop is the origin
     expect(f.buyerPhoneHash).toBeTruthy();
@@ -12929,7 +13037,7 @@ describe('PUDO Light', () => {
     const [offer] = dispatch.suggest(d.did, { from: origin.location, to: dest.location }).filter((o) => o.ref === res.freightId);
     expect(offer).toBeDefined();
     dispatch.claim(offer.offerId);
-    const claimed = dispatch.listFreight().find((x) => x.freightId === res.freightId)!;
+    const claimed = dispatch.findFreight(res.freightId)!;
     expect(claimed.paidStatus).toBe('unpaid'); // no wallet billed — cash settles off-platform
     expect(agents.balance(origin.did)!).toBeCloseTo(balBefore, 2); // the agent's parcel-sized wallet was NOT charged a truck haul
   });
@@ -12944,7 +13052,7 @@ describe('PUDO Light', () => {
       { dimensionsCm: { l: 120, w: 100, h: 100 }, weightKg: 200, destPudoDid: dest.did, budgetCap: 40, excludedBodies: ['flatbed'] } as never,
       { role: 'pudo', did: origin.did } as never,
     );
-    expect(dispatch.listFreight().find((x) => x.freightId === res.freightId)!.excludedBodies).toEqual(['flatbed']);
+    expect(dispatch.findFreight(res.freightId)!.excludedBodies).toEqual(['flatbed']);
 
     const d = drivers.register({ displayName: 'FB2D', fullName: 'FB2D', nationalId: 'ID-FB2D', mobile: '+2547FB2D', licenceClasses: ['truck'], licenceNumber: 'L-FB2D', licenceExpiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString(), criminalRecordClear: true });
     drivers.submitKyc(d.did, { idCopyRef: 'i', licenceCopyRef: 'l' });
@@ -12954,7 +13062,7 @@ describe('PUDO Light', () => {
     const [offer] = dispatch.suggest(d.did, { from: origin.location, to: dest.location }).filter((o) => o.ref === res.freightId);
     expect(offer).toBeDefined(); // still OFFERED — a preference is shown and argued with, never hidden
     expect(() => dispatch.claim(offer.offerId)).toThrow(/ruled out your body type/);
-    expect(dispatch.listFreight().find((x) => x.freightId === res.freightId)!.status).toBe('available');
+    expect(dispatch.findFreight(res.freightId)!.status).toBe('available');
   });
 
   it('the gaps check: dangerous goods at the counter come with their UN number; who receives them is on the note', () => {
@@ -12967,7 +13075,7 @@ describe('PUDO Light', () => {
     expect(() => controller.bookFreight(base as never, { role: 'pudo', did: origin.did } as never)).toThrow(/declared dangerous: give their UN number/);
     expect(dispatch.listFreight()).toHaveLength(before);
     const res: any = controller.bookFreight({ ...base, consignee: { name: 'Juma Otieno' }, dangerousGoods: { unNumber: 'UN1075', properShippingName: 'Petroleum gases, liquefied', hazardClass: '2.1' } } as never, { role: 'pudo', did: origin.did } as never);
-    const f = dispatch.listFreight().find((x) => x.freightId === res.freightId)!;
+    const f = dispatch.findFreight(res.freightId)!;
     expect(f.consignee).toEqual({ name: 'Juma Otieno' });
     expect(f.dangerousGoods).toMatchObject({ unNumber: 'UN1075', hazardClass: '2.1' });
     // Hazardous dust (cement) contaminates but has no UN number: it is not asked for one.
@@ -12997,7 +13105,7 @@ describe('PUDO Light', () => {
     // 2026-11-24 — and the sender's certification of it.
     expect(() => controller.bookFreight({ ...base, noGoodsWithOwnRules: true, fiscalCodes: { bg: { exempt: 'not-listed' } } } as never, { role: 'pudo', did: origin.did } as never)).toThrow(/Certify that the codes/);
     const res: any = controller.bookFreight({ ...base, noGoodsWithOwnRules: true, fiscalCodes: { bg: { exempt: 'not-listed' }, indemnity: true } } as never, { role: 'pudo', did: origin.did } as never);
-    const f = dispatch.listFreight().find((x) => x.freightId === res.freightId)!;
+    const f = dispatch.findFreight(res.freightId)!;
     expect(f.withinUnion).toMatchObject({ union: 'EU', fromCountry: 'NL', toCountry: 'BG' });
     expect(f.fiscalCodes).toEqual([expect.objectContaining({ country: 'BG', exempt: 'not-listed' })]);
   });
@@ -13007,7 +13115,7 @@ describe('PUDO Light', () => {
     const sent = Date.parse('2026-11-23T08:00:00Z');
     const f = dispatch.registerFreight({ description: 'Tiles', pickupLocation: here, pickupLabel: 'Bucharest yard', destLabel: 'Venlo depot', destLocation: here, weightKg: 800, packaging: 'pallet', pickupCountry: 'RO', destCountry: 'NL', postedByDid: 'did:glos:biz-ro', fiscalCodes: fiscalCodesFor({ ro: { code: 'RO1234567890', from: '2026-11-23' } }, { pickupCountry: 'RO', destCountry: 'NL', weightKg: 800 }, { now: sent }) } as never, sent);
     expect(dispatch.postedBy('did:glos:biz-ro', sent)[0].fiscalCodes).toEqual([{ country: 'RO', kind: 'UIT', code: 'RO1234567890', validThrough: '2026-11-27', expiresAt: '2026-11-27T21:59:59.999Z', status: 'valid' }]);
-    const stored = dispatch.listFreight().find((x) => x.freightId === f.freightId)!;
+    const stored = dispatch.findFreight(f.freightId)!;
     stored.status = 'claimed';
     stored.claimedBy = 'did:glos:drv-ro';
     // Changed by hand here, so saved by hand: the driver's loads are read by index (2026-11-29).
@@ -13045,7 +13153,7 @@ describe('PUDO Light', () => {
     const origin = onboardAgent('No-Exclusion Shop', 'NorthTown', 50);
     const dest = onboardAgent('No-Exclusion Dest', 'NorthTown', 0);
     const res: any = controller.bookFreight({ dimensionsCm: { l: 120, w: 100, h: 100 }, weightKg: 200, destPudoDid: dest.did, budgetCap: 40, excludedBodies: [] } as never, { role: 'pudo', did: origin.did } as never);
-    expect(dispatch.listFreight().find((x) => x.freightId === res.freightId)!.excludedBodies).toBeUndefined();
+    expect(dispatch.findFreight(res.freightId)!.excludedBodies).toBeUndefined();
   });
 
   it('F2: a bus-sized load is refused as freight — take it in as a normal parcel', () => {
@@ -13081,10 +13189,10 @@ describe('PUDO Light', () => {
     const dest = onboardAgent('Dest Shop', 'NorthTown', 0);
     // A books but names B — the token pin ignores the override: the origin is A (the caller), not B.
     const asA: any = controller.bookFreight({ agentDid: shopB.did, dimensionsCm: { l: 120, w: 100, h: 100 }, weightKg: 200, destPudoDid: dest.did, budgetCap: 40 } as never, { role: 'pudo', did: shopA.did } as never);
-    expect(dispatch.listFreight().find((x) => x.freightId === asA.freightId)!.pickupLabel).toBe(shopA.shopName);
+    expect(dispatch.findFreight(asA.freightId)!.pickupLabel).toBe(shopA.shopName);
     // An operator override books from the named shop.
     const asOp: any = controller.bookFreight({ agentDid: shopB.did, dimensionsCm: { l: 120, w: 100, h: 100 }, weightKg: 200, destPudoDid: dest.did, budgetCap: 40 } as never, { role: 'operator' } as never);
-    expect(dispatch.listFreight().find((x) => x.freightId === asOp.freightId)!.pickupLabel).toBe(shopB.shopName);
+    expect(dispatch.findFreight(asOp.freightId)!.pickupLabel).toBe(shopB.shopName);
   });
 
   // --- F3: consolidation consignments (durable dry commodities) — the bulk analogue of totes ---
@@ -13106,7 +13214,7 @@ describe('PUDO Light', () => {
     expect(() => consignments.open(base)).toThrow(/UN number, proper shipping name and class/);
     const lot = consignments.open({ ...base, dangerousGoods: { unNumber: 'UN2588', properShippingName: 'Pesticide, solid, toxic, n.o.s.', hazardClass: '6.1', packingGroup: 'III' } });
     const full = consignments.deposit(lot.code, 'member-1', 1000);
-    const f = dispatch.listFreight().find((x) => x.freightId === full.freightId)!;
+    const f = dispatch.findFreight(full.freightId)!;
     expect(f.dangerousGoods).toMatchObject({ unNumber: 'UN2588', hazardClass: '6.1', packingGroup: 'III' });
     // A lot that is not dangerous keeps none.
     const maize = consignments.open({ ...base, natureCode: 'FOD', dangerousGoods: { unNumber: 'UN2588', properShippingName: 'x', hazardClass: '6.1' } });
@@ -13126,7 +13234,7 @@ describe('PUDO Light', () => {
     expect(full.weightKg).toBe(1100);
     expect(full.deposits.length).toBe(3);
 
-    const f = dispatch.listFreight().find((x) => x.freightId === full.freightId)!;
+    const f = dispatch.findFreight(full.freightId)!;
     // FB5 — the correction this slice exists for. A co-op lot is deposited in SACKS, and it was posted
     // `bulk: true` on the reasoning that a durable commodity self-loads. It does not: sacks are lifted. The
     // old stamp told every member's lot it needed NO handling equipment, which is the "you would need a
@@ -13234,7 +13342,7 @@ describe('PUDO Light', () => {
     consignments.deposit(lot.code, 'farmer-A', 1200); // full → auto-posts
     const posted = consignments.requireByCode(lot.code);
     expect(posted.status).toBe('posted');
-    expect(dispatch.listFreight().find((f) => f.freightId === posted.freightId)?.pickupLocation).toEqual(shed);
+    expect(dispatch.findFreight(posted.freightId)?.pickupLocation).toEqual(shed);
   });
 
   // --- the DECLARED LEG: where the driver says this shift is going ---

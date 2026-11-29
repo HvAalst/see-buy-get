@@ -1,6 +1,6 @@
 import { WeightFoundCard } from '../../../shared/WeightFoundCard';
 import { useEffect, useState } from 'preact/hooks';
-import { AuthImage, Button, Card, Checkbox, Chip, Choice, CodeCard, ErrorNote, GlanceNumber, Icon, Note, OlderRecords, Pager, Pill, ReadAloud, PushPrompt, SearchInput, ExplainerReset, SelectionBar, Sheet, TopUpCostNote, PhoneField } from '../../../shared/ui';
+import { AuthImage, Button, Card, Checkbox, Chip, Choice, CodeCard, ErrorNote, GlanceNumber, Icon, Listing, Note, OlderRecords, Pager, Pill, ReadAloud, PushPrompt, SearchInput, ExplainerReset, SelectionBar, Sheet, TopUpCostNote, PhoneField } from '../../../shared/ui';
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { triggerDownload } from '../../../shared/download';
 import { toggleAll, toggleId } from '../../../shared/register';
@@ -194,8 +194,10 @@ export function OrdersScreen({ state, actions, client = null }: OrdersScreenProp
       {state.returns.length ? (
         <Card title={t('vendor.returns.title')} aside={<span class="row__count">{state.returns.length}</span>}>
           <p class="card__note">{t('vendor.returns.lede')}</p>
+          <Listing rows={state.returns} words={(r) => [r.parcelId, r.offerId]}>
+           {(shownReturns) => (
           <div class="rows" role="list">
-            {state.returns.map((r) => (
+            {shownReturns.map((r) => (
               <div key={r.offerId} class="row row--static" role="listitem">
                 <span class="row__body">
                   <span class="row__t">{r.parcelId}</span>
@@ -226,6 +228,8 @@ export function OrdersScreen({ state, actions, client = null }: OrdersScreenProp
               </div>
             ))}
           </div>
+           )}
+          </Listing>
           {/* Said rather than implied: declining does not make the parcel go away, and a store that
               believes it has should not find out from a phone call. */}
           <p class="card__note">{t('vendor.returns.declineNote')}</p>
@@ -257,8 +261,10 @@ export function OrdersScreen({ state, actions, client = null }: OrdersScreenProp
       {state.checkouts.length ? (
         <Card title={t('vendor.waitingToShip')} aside={<span class="row__count">{state.checkouts.length}</span>}>
           <p class="card__note">{t('vendor.orders.waitingNote')}</p>
+          <Listing rows={state.checkouts} words={(c) => [handoffLine(c, t), c.buyerEmail, c.externalOrderId]}>
+           {(shownCheckouts) => (
           <div class="rows" role="list" style="margin-top:12px">
-            {state.checkouts.map((c) => (
+            {shownCheckouts.map((c) => (
               <button key={c.id} type="button" class="row" onClick={() => actions.startMint(c)}>
                 <span class="row__ic">
                   <Icon name="send" size={24} />
@@ -273,6 +279,8 @@ export function OrdersScreen({ state, actions, client = null }: OrdersScreenProp
               </button>
             ))}
           </div>
+           )}
+          </Listing>
         </Card>
       ) : null}
 
@@ -281,8 +289,10 @@ export function OrdersScreen({ state, actions, client = null }: OrdersScreenProp
       {state.damageReports.length ? (
         <Card title={t('vendor.reports.title')} aside={<span class="row__count">{state.damageReports.length}</span>}>
           <p class="hint">{t('vendor.reports.lede')}</p>
+          <Listing rows={state.damageReports} words={(r) => [r.number, r.parcelId, r.reason, reportRowLine(r, t)]}>
+           {(shownReports) => (
           <div class="rows" role="list">
-            {state.damageReports.map((r) => (
+            {shownReports.map((r) => (
               <button key={r.parcelId} type="button" class="row" onClick={() => void actions.openOrder(r.parcelId)}>
                 <span class="row__ic">
                   <Icon name="info" size={24} />
@@ -298,6 +308,8 @@ export function OrdersScreen({ state, actions, client = null }: OrdersScreenProp
               </button>
             ))}
           </div>
+           )}
+          </Listing>
         </Card>
       ) : null}
 

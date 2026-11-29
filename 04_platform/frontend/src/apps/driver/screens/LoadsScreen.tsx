@@ -1,6 +1,6 @@
 import { FiscalCodeLines } from '../../../shared/ui/FiscalCodes';
 import { useEffect, useState } from 'preact/hooks';
-import { DocumentButton, Button, Card, CheckGate, Checklist, ErrorNote, GlanceNumber, HubReach, Icon, Note, OpenInMaps, PaidDirectSheet, PhotoField, Pill, ReadAloud, ScanField, Sheet } from '../../../shared/ui';
+import { DocumentButton, Button, Card, CheckGate, Checklist, ErrorNote, GlanceNumber, HubReach, Icon, Listing, Note, OpenInMaps, PaidDirectSheet, PhotoField, Pill, ReadAloud, ScanField, Sheet } from '../../../shared/ui';
 import { paidDirectLine } from '../../../shared/paidDirect';
 import { capLine } from '../../../shared/custodyCap';
 import { LoadFinderContext, useLoadFinder, type LoadFinder } from '../../../shared/loadFinder';
@@ -104,8 +104,10 @@ export function LoadsScreen({ state, actions }: LoadsScreenProps) {
           <Checklist items={[t('driver.loads.empty1'), t('driver.loads.empty2'), t('driver.loads.empty3')]} />
         </Card>
       ) : (
+        <Listing rows={state.claims} words={(c) => [c.code, c.ref, c.pickupLabel, c.destLabel, c.kind, c.assignedBy?.name, c.destShop?.name]}>
+          {(shown) => (
         <ul class="rows">
-          {state.claims.map((c) => {
+          {shown.map((c) => {
             const control = claimControl(c);
             const busy = state.busy === `load:${c.ref}`;
             const body = (
@@ -303,6 +305,8 @@ export function LoadsScreen({ state, actions }: LoadsScreenProps) {
             );
           })}
         </ul>
+          )}
+        </Listing>
       )}
 
       {/* 2026-11-06 — the parcels handed to this driver loose over a counter: each one's shop; closed, another found for it. */}

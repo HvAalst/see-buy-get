@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { BagCloseFields } from '../../../shared/BagSealFields';
 import { closeReady, closureBody, EMPTY_BAG_CLOSE, type BagCloseForm } from '../../../shared/bagSeal';
-import { Button, Card, ErrorNote, Explainer, GlanceNumber, Note, PlaceMap, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, GlanceNumber, Listing, Note, PlaceMap, Sheet } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { dockBlockers, stagingTone } from '../logic';
 import type { VendorActions, VendorState } from '../useVendorApp';
@@ -201,7 +201,10 @@ function DockWork({ state, actions }: { state: VendorState; actions: VendorActio
         {plan.groups.length === 0 ? (
           <p class="card__note">{t('vendor.dock.nothingWaiting')}</p>
         ) : (
-          plan.groups.map((g) => (
+          <Listing rows={plan.groups} words={(g) => [g.label, g.openBagCode]}>
+           {(shownGroups) => (
+            <>
+          {shownGroups.map((g) => (
             <div key={g.key} class="dockrow">
               <div class="dockrow__text">
                 <span class="dockrow__label">{g.label}</span>
@@ -235,7 +238,10 @@ function DockWork({ state, actions }: { state: VendorState; actions: VendorActio
                 </Button>
               )}
             </div>
-          ))
+          ))}
+            </>
+           )}
+          </Listing>
         )}
       </Card>
 
@@ -243,7 +249,10 @@ function DockWork({ state, actions }: { state: VendorState; actions: VendorActio
         {plan.bags.length === 0 ? (
           <p class="card__note">{t('vendor.dock.noBags')}</p>
         ) : (
-          plan.bags.map((b) => (
+          <Listing rows={plan.bags} words={(b) => [b.code, b.destinationLabel]}>
+           {(shownBags) => (
+            <>
+          {shownBags.map((b) => (
             <div key={b.code} class="dockrow">
               <div class="dockrow__text">
                 <span class="dockrow__label">{b.destinationLabel || b.code}</span>
@@ -255,7 +264,10 @@ function DockWork({ state, actions }: { state: VendorState; actions: VendorActio
                 {t('vendor.dock.seal')}
               </Button>
             </div>
-          ))
+          ))}
+            </>
+           )}
+          </Listing>
         )}
         {/* Sealing is the store's own act and the only thing that publishes a bag. Said here because a
             store waiting on a driver who was never told is the failure this sentence prevents. */}

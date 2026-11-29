@@ -1,6 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useEffect, useState } from 'preact/hooks';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
 import { copyReady, daysNotMatching, shortTx, type AnchorsView, type CopyCheckView } from '../trailAnchor';
 import type { TowerActions } from '../useTowerApp';
@@ -129,6 +129,8 @@ export function TrailAnchorPanel({ actions }: { actions: TowerActions }) {
           {view.heads.length === 0 ? (
             <p class="cons__empty"><Abbreviated text={t('tower.anchors.noDays')} /></p>
           ) : (
+            <Listing rows={view.heads} words={(h) => [h.date, h.txId, h.to]}>
+              {(shown) => (
             <table class="ctbl ctbl--stack">
               <thead>
                 <tr>
@@ -140,7 +142,7 @@ export function TrailAnchorPanel({ actions }: { actions: TowerActions }) {
                 </tr>
               </thead>
               <tbody>
-                {view.heads.map((h) => (
+                {shown.map((h) => (
                   <tr key={h.date}>
                     <td class="ctbl__strong">{h.date}</td>
                     <td class="ctbl__num"><span class="ctbl__lbl">{t('tower.anchors.col.links')}</span>{h.height}</td>
@@ -151,6 +153,8 @@ export function TrailAnchorPanel({ actions }: { actions: TowerActions }) {
                 ))}
               </tbody>
             </table>
+              )}
+            </Listing>
           )}
 
           <h3 class="cons__panelt" style="margin-top:18px">{t('tower.anchors.checkTitle')}</h3>

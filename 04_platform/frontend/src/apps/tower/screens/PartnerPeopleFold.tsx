@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { narrow, type Result } from '../../../lib/sbg';
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
+import { Listing } from '../../../shared/ui/Listing';
 import { ConsoleFold } from '../ConsoleFold';
 
 /**
@@ -56,8 +57,10 @@ export function PartnerPeopleBody({ rows, t, busy, onAdd, onRemove }: { rows: Pa
       {rows.length === 0 ? (
         <p class="cons__empty">{t('tower.partner.people.none')}</p>
       ) : (
+        <Listing rows={rows} words={(m) => [m.name, m.phoneEnds, m.state, t(STATE[m.state].key), m.invitedBy, m.removedBy]}>
+          {(shown) => (
         <div class="crows">
-          {rows.map((m) => (
+          {shown.map((m) => (
             <div class="crow" key={m.memberId}>
               <span class="crow__body">
                 <span class="crow__top">
@@ -80,6 +83,8 @@ export function PartnerPeopleBody({ rows, t, busy, onAdd, onRemove }: { rows: Pa
             </div>
           ))}
         </div>
+          )}
+        </Listing>
       )}
     </>
   );

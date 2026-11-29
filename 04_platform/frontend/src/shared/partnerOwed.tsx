@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { narrow, type Result } from '../lib/sbg';
 import { useT, type MessageKey, type Translate } from './i18n';
 import { cash } from './money';
-import { Card } from './ui';
+import { Card, Listing } from './ui';
 
 /**
  * 2026-11-20 — WHAT THE PARTNER OWES YOU, NAMED (the payments plan, 3a; the owner: the hands see it, "Yes, named"). In a country
@@ -83,21 +83,25 @@ export function PartnerOwedList({ owed, t }: { owed: MyPartnerOwed | null; t: Tr
       ))}
       <p class="hint">{t('partner.owed.note')}</p>
       <p class="hint">{t('partner.owed.daily')}</p>
-      <div class="rows" role="list">
-        {owed.lines.slice(0, 20).map((l) => (
-          <div class="row" role="listitem" key={l.lineId}>
-            <span class="row__body">
-              <span class="row__title">
-                {t(workWords(l))} · {l.reference}
-                {l.takenBack ? ` · ${t('partner.owed.takenBack')}` : null}
-                {l.paid ? ` · ${t('partner.owed.paid')}` : null}
-              </span>
-              <span class="row__meta">{when(l.at)}</span>
-            </span>
-            <span class="row__end">{cash(l.amount, l.currency)}</span>
+      <Listing rows={owed.lines} pageSize={20} words={(l) => [t(workWords(l)), l.reference, l.partnerName, when(l.at), cash(l.amount, l.currency)]}>
+        {(shown) => (
+          <div class="rows" role="list">
+            {shown.map((l) => (
+              <div class="row" role="listitem" key={l.lineId}>
+                <span class="row__body">
+                  <span class="row__title">
+                    {t(workWords(l))} · {l.reference}
+                    {l.takenBack ? ` · ${t('partner.owed.takenBack')}` : null}
+                    {l.paid ? ` · ${t('partner.owed.paid')}` : null}
+                  </span>
+                  <span class="row__meta">{when(l.at)}</span>
+                </span>
+                <span class="row__end">{cash(l.amount, l.currency)}</span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        )}
+      </Listing>
     </Card>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { formatDate, useT } from '../../../shared/i18n';
-import { Button, Card, ErrorNote, Explainer, Icon, Note, Pill, refusalSentence, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, Icon, Listing, Note, Pill, refusalSentence, Sheet } from '../../../shared/ui';
 import { hoursLine, weekForm, type WeekForm } from '../../fleet/sites';
 import { arrivalGroups, bulkBody, feesLine, hubArrivalWord, loadLine, onIt, UNIT_KINDS, WORD_TONE, type HubArrival, type HubArrivalsView, type HubBulk, type HubUnitKind } from '../arrivals';
 import type { MdpActions, MdpState } from '../useMdpApp';
@@ -44,15 +44,20 @@ export function ArrivalsScreen({ state, actions }: { state: MdpState; actions: M
 }
 
 function Pile({ title, list, onOpen }: { title: string; list: HubArrival[]; onOpen: (arrivalId: string) => void }) {
+  const t = useT();
   if (!list.length) return null;
   return (
     <>
       <h2 class="scr__section">{title}</h2>
-      <div class="rows" role="list">
-        {list.map((a) => (
-          <ArrivalRow key={a.arrivalId} a={a} onOpen={() => onOpen(a.arrivalId)} />
-        ))}
-      </div>
+      <Listing rows={list} words={(a) => [a.storeName, a.reference, a.bringer, a.state, a.expectedOn, loadLine(a, t), t(`mdp.arrivals.word.${hubArrivalWord(a)}` as never)]}>
+        {(shown) => (
+          <div class="rows" role="list">
+            {shown.map((a) => (
+              <ArrivalRow key={a.arrivalId} a={a} onOpen={() => onOpen(a.arrivalId)} />
+            ))}
+          </div>
+        )}
+      </Listing>
     </>
   );
 }

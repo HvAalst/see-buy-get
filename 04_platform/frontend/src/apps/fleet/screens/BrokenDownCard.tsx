@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, PlaceMap } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Listing, PlaceMap } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
 import type { SbgClient } from '../../../lib/sbg';
 import { CAUSE_WORD, careApi, whereWords, type VehicleBreakdown } from '../../../shared/upkeep/care';
@@ -29,26 +29,30 @@ export function BrokenDownCard({ sbg, fleetDid, reload, onOpen }: { sbg: SbgClie
   return (
     <Card title={t('fleet.brk.cardTitle', { n: list.length })}>
       {pins.length ? <PlaceMap pins={pins} onPick={onOpen} label={t('fleet.brk.cardMapAria', { n: pins.length })} /> : null}
-      <ul class="rows">
-        {list.map((b) => (
-          <li key={b.breakdownId} class="row row--static">
-            <span class="row__body">
-              <span class="row__t">{b.plate}</span>
-              <span class="row__s">
-                {t(CAUSE_WORD[b.cause])}: “{b.note}”
-              </span>
-              <span class="row__s">{t('fleet.brk.reported', { who: b.driverName ?? b.reportedBy, when: formatDate(b.reportedAt, { dateStyle: 'medium', timeStyle: 'short' }) })}</span>
-              <span class="row__s">{whereWords(b, t)}</span>
-              {b.aboard.length ? <span class="row__s">{t('fleet.brk.aboard', { n: b.aboard.length, list: b.aboard.map((l) => l.label).join(', ') })}</span> : null}
-            </span>
-            <span class="row__end">
-              <Button variant="link" full={false} onClick={() => onOpen(b.vehicleId)}>
-                {t('fleet.vehicles.careBtn')}
-              </Button>
-            </span>
-          </li>
-        ))}
-      </ul>
+      <Listing rows={list} words={(b) => [b.plate, t(CAUSE_WORD[b.cause]), b.note, b.driverName, b.reportedBy]}>
+        {(shown) => (
+          <ul class="rows">
+            {shown.map((b) => (
+              <li key={b.breakdownId} class="row row--static">
+                <span class="row__body">
+                  <span class="row__t">{b.plate}</span>
+                  <span class="row__s">
+                    {t(CAUSE_WORD[b.cause])}: “{b.note}”
+                  </span>
+                  <span class="row__s">{t('fleet.brk.reported', { who: b.driverName ?? b.reportedBy, when: formatDate(b.reportedAt, { dateStyle: 'medium', timeStyle: 'short' }) })}</span>
+                  <span class="row__s">{whereWords(b, t)}</span>
+                  {b.aboard.length ? <span class="row__s">{t('fleet.brk.aboard', { n: b.aboard.length, list: b.aboard.map((l) => l.label).join(', ') })}</span> : null}
+                </span>
+                <span class="row__end">
+                  <Button variant="link" full={false} onClick={() => onOpen(b.vehicleId)}>
+                    {t('fleet.vehicles.careBtn')}
+                  </Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Listing>
     </Card>
   );
 }

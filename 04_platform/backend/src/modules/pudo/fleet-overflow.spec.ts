@@ -340,9 +340,9 @@ describe('handing orders on', () => {
       const { a, b } = threeFleets();
       const f = anOrder(a);
       overflow.offer(a, [f.freightId], 'Amina');
-      expect(notes.trackView(dispatch.listFreight().find((x) => x.freightId === f.freightId)!).carrier).toEqual({ name: 'Kilima Logistics' });
+      expect(notes.trackView(dispatch.findFreight(f.freightId)!).carrier).toEqual({ name: 'Kilima Logistics' });
       overflow.answer(b, f.freightId, true, 'Baraka');
-      expect(notes.trackView(dispatch.listFreight().find((x) => x.freightId === f.freightId)!).carrier).toEqual({ name: 'Pwani Haulage' });
+      expect(notes.trackView(dispatch.findFreight(f.freightId)!).carrier).toEqual({ name: 'Pwani Haulage' });
     });
 
     it('is back with its own fleet when the last partner leaves it — and only then is that news', async () => {
@@ -405,7 +405,7 @@ describe('handing orders on', () => {
       expect(dispatch.isPrivateOrder(f)).toBe(true);
       const out = overflow.release(a, [f.freightId], 'Amina');
       expect(out).toMatchObject({ done: [f.code], refused: [], to: [] });
-      const released = dispatch.listFreight().find((x) => x.freightId === f.freightId)!;
+      const released = dispatch.findFreight(f.freightId)!;
       expect(released).toMatchObject({ status: 'available', handOn: { state: 'board', by: 'Amina' }, settlement: 'between_parties' });
       expect(dispatch.isPrivateOrder(released)).toBe(false);
       expect(posted.mock.calls.filter(([name]) => name === GlosEvent.Pudo.FreightPosted)).toHaveLength(1);
@@ -417,7 +417,7 @@ describe('handing orders on', () => {
       expect(overflow.release(a, [f.freightId], 'Amina').refused[0].why).toMatch(/already on the open board/);
 
       overflow.takeBack(a, f.freightId);
-      expect(dispatch.listFreight().find((x) => x.freightId === f.freightId)).toMatchObject({ status: 'ordered' });
+      expect(dispatch.findFreight(f.freightId)).toMatchObject({ status: 'ordered' });
       expect(dispatch.board({ driverDid: outsider.did, from: yard }).map((r) => r.freightId)).not.toContain(f.freightId);
       expect(() => overflow.takeBack(a, f.freightId)).toThrow(/No such order on the board/);
     });
@@ -432,13 +432,13 @@ describe('handing orders on', () => {
       expect(inbox().map((n) => n.title)).toEqual(['Kilima Logistics will bring ' + theirs.code + ' in 2 loads']);
       expect(inbox()[0].body).toMatch(/12 t for .* It is more than one vehicle carries, so it comes in 2 deliveries; each is signed for on its own/);
       // Whoever holds the link of either load sees both, and which one this is.
-      const seen = notes.trackView(dispatch.listFreight().find((x) => x.freightId === second.freightId)!);
+      const seen = notes.trackView(dispatch.findFreight(second.freightId)!);
       expect(seen.partOf).toMatchObject({ no: 2, of: 2, rootCode: theirs.code, orderKg: 12000 });
       expect(seen.loads).toEqual([
         { no: 1, code: first.code, weightKg: 8000, status: 'ordered' },
         { no: 2, code: second.code, weightKg: 4000, status: 'ordered' },
       ]);
-      expect(notes.trackView(dispatch.listFreight().find((x) => x.freightId === first.freightId)!).loads).toHaveLength(2);
+      expect(notes.trackView(dispatch.findFreight(first.freightId)!).loads).toHaveLength(2);
       // The shipper's own list of what it ordered shows both loads as loads.
       expect(dispatch.postedBy('did:glos:jenga-bricks').map((r) => [r.code, r.partOf?.no, r.partOf?.of]).sort()).toEqual([[first.code, 1, 2], [second.code, 2, 2]].sort());
 
@@ -446,11 +446,11 @@ describe('handing orders on', () => {
       dispatch.rejoinOrder(a.did, theirs.freightId, 'Amina');
       await settle();
       expect(inbox().map((n) => n.title)).toContain('Kilima Logistics will bring ' + theirs.code + ' in one load after all');
-      const gone = notes.trackView(dispatch.listFreight().find((x) => x.freightId === second.freightId)!);
+      const gone = notes.trackView(dispatch.findFreight(second.freightId)!);
       expect(gone).toMatchObject({ rejoined: true, status: 'cancelled' });
       expect([gone.partOf, gone.loads]).toEqual([undefined, undefined]);
       expect(dispatch.postedBy('did:glos:jenga-bricks').map((r) => [r.code, r.weightKg, r.partOf])).toEqual([[theirs.code, 12000, undefined]]);
-      const whole = notes.trackView(dispatch.listFreight().find((x) => x.freightId === theirs.freightId)!);
+      const whole = notes.trackView(dispatch.findFreight(theirs.freightId)!);
       expect([whole.partOf, whole.loads, whole.rejoined]).toEqual([undefined, undefined, undefined]);
 
       // An order the fleet's own office typed in has nobody here to tell: nobody is told, least of all the fleet itself.
@@ -530,7 +530,7 @@ describe('handing orders on', () => {
 
       // Withdrawn: a plan that no longer matters is not shown against it.
       dispatch.cancelFreight(theirs.freightId, { did: shipper, role: 'shipper' }, 'Not needed any more');
-      expect(dispatch.listFreight().find((x) => x.freightId === theirs.freightId)!.planned).toMatchObject({ lateMin: 5 });
+      expect(dispatch.findFreight(theirs.freightId)!.planned).toMatchObject({ lateMin: 5 });
       expect(row().outsideWindow).toBeUndefined();
     });
 
@@ -703,7 +703,7 @@ describe('handing orders on', () => {
         const own = onShift(a.did);
         dispatch.assign(theirs.freightId, own.did, { managerDid: a.did, name: 'Amina' });
         expect(mine().plannedAbout).toMatchObject({ arrive: '10:10' });
-        const f = dispatch.listFreight().find((x) => x.freightId === theirs.freightId)!;
+        const f = dispatch.findFreight(theirs.freightId)!;
         dispatch.pickupFreight(theirs.freightId, own.did, { confirmed: requiredLoadKeys(f), securementPhotoId: photoBy(own.did) });
         expect(mine().plannedAbout).toMatchObject({ arrive: '10:10' });
         dispatch.deliverFreight(theirs.freightId, own.did, { confirmed: requiredUnloadKeys(), receiverName: 'Wanjiru at the gate', podPhotoId: photoBy(own.did) });
@@ -722,7 +722,7 @@ describe('handing orders on', () => {
       const placed = (postedByDid: string, ref: string, description: string) => dispatch.registerFreight({ description, pickupLocation: yard, pickupLabel: 'Jenga yard', destLabel: 'Machakos junction', destLocation: site, weightKg: 2000, packaging: 'palletised', postedByDid, postedByName: 'Wanjiru', contract: { contractId: 'ctr_ov', fleetDid: a.did, fleetName: a.name, shipperName: 'Jenga Bricks' }, deliverOn: tomorrow(), orderRef: ref });
       const carry = (freightId: string) => {
         dispatch.assign(freightId, own.did, { managerDid: a.did, name: 'Amina' });
-        const f = dispatch.listFreight().find((x) => x.freightId === freightId)!;
+        const f = dispatch.findFreight(freightId)!;
         dispatch.pickupFreight(freightId, own.did, { confirmed: requiredLoadKeys(f), securementPhotoId: photoBy(own.did) });
         dispatch.deliverFreight(freightId, own.did, { confirmed: requiredUnloadKeys(), receiverName: 'Wanjiru at the gate', podPhotoId: photoBy(own.did) });
       };
@@ -732,7 +732,7 @@ describe('handing orders on', () => {
       dispatch.assign(theirs.freightId, own.did, { managerDid: a.did, name: 'Amina' });
       await settle();
       expect(delivered(shipper)).toEqual([]);
-      const f = dispatch.listFreight().find((x) => x.freightId === theirs.freightId)!;
+      const f = dispatch.findFreight(theirs.freightId)!;
       dispatch.pickupFreight(theirs.freightId, own.did, { confirmed: requiredLoadKeys(f), securementPhotoId: photoBy(own.did) });
       dispatch.deliverFreight(theirs.freightId, own.did, { confirmed: requiredUnloadKeys(), receiverName: 'Wanjiru at the gate', podPhotoId: photoBy(own.did) }, Date.parse(tomorrow() + 'T10:30:00+03:00'));
       await settle();
@@ -757,13 +757,13 @@ describe('handing orders on', () => {
       const own = onShift(a.did);
       const day = tomorrow();
       const placed = (ref: string) => dispatch.registerFreight({ description: 'Blocks', pickupLocation: yard, pickupLabel: 'Jenga yard', destLabel: 'Machakos junction', destLocation: site, weightKg: 2000, packaging: 'palletised', postedByDid: 'did:glos:jenga-bricks', postedByName: 'Wanjiru', contract: { contractId: 'ctr_ov', fleetDid: a.did, fleetName: a.name, shipperName: 'Jenga Bricks' }, deliverOn: day, orderRef: ref, deliveryWindow: '8-12' });
-      const seen = (id: string) => notes.trackView(dispatch.listFreight().find((x) => x.freightId === id)!);
+      const seen = (id: string) => notes.trackView(dispatch.findFreight(id)!);
       const when = (id: string) => [seen(id).expectedOn, seen(id).expectedAbout];
       const stamp = (arrive: string, on = day) => ({ day: on, vehicleId: 'veh_1', plate: 'KPL 008T', tripNo: 1, seq: 1, arrive, window: '08:00 to 12:00', at: new Date().toISOString() });
       const plan = (id: string, arrive: string, on = day) => dispatch.stampPlan(a.did, day, new Map([[id, stamp(arrive, on)]]));
       const collect = (id: string) => {
         dispatch.assign(id, own.did, { managerDid: a.did, name: 'Amina' });
-        const f = dispatch.listFreight().find((x) => x.freightId === id)!;
+        const f = dispatch.findFreight(id)!;
         dispatch.pickupFreight(id, own.did, { confirmed: requiredLoadKeys(f), securementPhotoId: photoBy(own.did) });
       };
       const hand = (id: string) => dispatch.deliverFreight(id, own.did, { confirmed: requiredUnloadKeys(), receiverName: 'Wanjiru at the gate', podPhotoId: photoBy(own.did) });
@@ -777,7 +777,7 @@ describe('handing orders on', () => {
       dispatch.assign(theirs.freightId, own.did, { managerDid: a.did, name: 'Amina' });
       expect(when(theirs.freightId)).toEqual([day, undefined]);
       // On the road: about when, from the plan it went out on.
-      const f = dispatch.listFreight().find((x) => x.freightId === theirs.freightId)!;
+      const f = dispatch.findFreight(theirs.freightId)!;
       dispatch.pickupFreight(theirs.freightId, own.did, { confirmed: requiredLoadKeys(f), securementPhotoId: photoBy(own.did) });
       expect(when(theirs.freightId)).toEqual([day, '10:10']);
       // A door nobody answered: the plan's hour has passed, and is not shown as if it were still to come.
@@ -833,7 +833,7 @@ describe('handing orders on', () => {
         const placed = (postedByDid: string, ref: string, window?: string) => dispatch.registerFreight({ description: 'Blocks', pickupLocation: yard, pickupLabel: 'Jenga yard', destLabel: 'Machakos junction', destLocation: site, weightKg: 2000, packaging: 'palletised', postedByDid, postedByName: 'Wanjiru', contract: { contractId: 'ctr_ov', fleetDid: a.did, fleetName: a.name, shipperName: 'Jenga Bricks' }, deliverOn: day, orderRef: ref, ...(window ? { deliveryWindow: window } : {}) });
         const handOver = (id: string, at: number) => {
           dispatch.assign(id, own.did, { managerDid: a.did, name: 'Amina' });
-          const f = dispatch.listFreight().find((x) => x.freightId === id)!;
+          const f = dispatch.findFreight(id)!;
           // Taken over before it is handed over, at whatever hour the suite runs: a handover is never dated before its
           // pickup (round 22), so a pickup at the real time and a handover at 10:30 today read 10:30 only before 10:30.
           f.claimedAt = new Date(at - 2 * 3_600_000).toISOString();
@@ -919,7 +919,7 @@ describe('handing orders on', () => {
       it('calls a load late once the hour its plan had it at the door is half an hour gone — or its whole day', () => {
         const { a, own, day, placed, row, stamp } = aCarrier();
         const o = placed(shipper, 'WS-CLK-14');
-        const f = () => dispatch.listFreight().find((x) => x.freightId === o.freightId)!;
+        const f = () => dispatch.findFreight(o.freightId)!;
         const late = (hhmm: string, on = day) => dispatch.lateOf(f(), nairobi(on, hhmm));
         // In no plan: nothing is late by the hour. On its day it is on no vehicle, and then its day goes.
         expect([late('23:59'), late('00:00', dayAfter(day))]).toEqual(['unplanned', 'day']);
@@ -943,16 +943,16 @@ describe('handing orders on', () => {
         expect([late('13:00'), late('06:00', dayAfter(day))]).toEqual([undefined, undefined]);
         const gone = placed(shipper, 'WS-CLK-15');
         dispatch.cancelFreight(gone.freightId, { did: shipper, role: 'shipper' }, 'Not needed any more');
-        expect(dispatch.lateOf(dispatch.listFreight().find((x) => x.freightId === gone.freightId)!, nairobi(dayAfter(day), '06:00'))).toBeUndefined();
+        expect(dispatch.lateOf(dispatch.findFreight(gone.freightId)!, nairobi(dayAfter(day), '06:00'))).toBeUndefined();
         // A carrier with no clock is not judged on somebody else's.
         const other = placed(shipper, 'WS-CLK-16');
         managers.get(a.did).jurisdiction = 'CD';
-        expect(dispatch.lateOf(dispatch.listFreight().find((x) => x.freightId === other.freightId)!, nairobi(dayAfter(day), '06:00'))).toBeUndefined();
+        expect(dispatch.lateOf(dispatch.findFreight(other.freightId)!, nairobi(dayAfter(day), '06:00'))).toBeUndefined();
       });
 
       it('tells the shipper when the day’s work has begun and its order is on no vehicle — the day nobody planned, the order placed after the plan', async () => {
         const { a, own, day, placed, row, told, stamp } = aCarrier();
-        const f = (id: string) => dispatch.listFreight().find((x) => x.freightId === id)!;
+        const f = (id: string) => dispatch.findFreight(id)!;
         // Placed at noon the day before, on the carrier's clock: well over an hour before any of the moments below.
         const aged = (ref: string, postedByDid = shipper, at = nairobi(dayBefore(day), '12:00')) => {
           const o = placed(postedByDid, ref);
@@ -1074,7 +1074,7 @@ describe('handing orders on', () => {
         const onDriver = placed(shipper, 'WS-CLK-21');
         dispatch.stampPlan(a.did, day, new Map([[onRoad.freightId, stamp('10:40')], [onDriver.freightId, stamp('10:50')]]));
         dispatch.assign(onRoad.freightId, own.did, { managerDid: a.did, name: 'Amina' });
-        dispatch.pickupFreight(onRoad.freightId, own.did, { confirmed: requiredLoadKeys(dispatch.listFreight().find((x) => x.freightId === onRoad.freightId)!), securementPhotoId: photoBy(own.did) });
+        dispatch.pickupFreight(onRoad.freightId, own.did, { confirmed: requiredLoadKeys(dispatch.findFreight(onRoad.freightId)!), securementPhotoId: photoBy(own.did) });
         dispatch.assign(onDriver.freightId, own.did, { managerDid: a.did, name: 'Amina' });
         expect(await dispatcher.sweepLate(nairobi(day, '12:00'))).toBe(2);
         const body = (code: string) => told('order_late').find((n) => n.title.startsWith(code))!.body;
@@ -1091,7 +1091,7 @@ describe('handing orders on', () => {
         const { a, own, day, placed, stamp } = aCarrier();
         const o = placed(shipper, 'WS-CLK-23');
         const seen = (hhmm: string, on = day) => {
-          const v = notes.trackView(dispatch.listFreight().find((x) => x.freightId === o.freightId)!, nairobi(on, hhmm));
+          const v = notes.trackView(dispatch.findFreight(o.freightId)!, nairobi(on, hhmm));
           return [v.expectedOn, v.expectedAbout, v.late];
         };
         dispatch.stampPlan(a.did, day, new Map([[o.freightId, stamp('10:40')]]));
@@ -1099,7 +1099,7 @@ describe('handing orders on', () => {
         expect(seen('12:00')).toEqual([day, undefined, undefined]);
         expect(seen('06:00', dayAfter(day))).toEqual([day, undefined, 'day']);
         dispatch.assign(o.freightId, own.did, { managerDid: a.did, name: 'Amina' });
-        dispatch.pickupFreight(o.freightId, own.did, { confirmed: requiredLoadKeys(dispatch.listFreight().find((x) => x.freightId === o.freightId)!), securementPhotoId: photoBy(own.did) });
+        dispatch.pickupFreight(o.freightId, own.did, { confirmed: requiredLoadKeys(dispatch.findFreight(o.freightId)!), securementPhotoId: photoBy(own.did) });
         expect(seen('10:50')).toEqual([day, '10:40', undefined]);
         expect(seen('11:30')).toEqual([day, '10:40', 'hour']);
         expect(seen('06:00', dayAfter(day))).toEqual([day, '10:40', 'day']);
@@ -1220,7 +1220,7 @@ describe('handing orders on', () => {
         // Whose queue, plan and tracking link it is.
         expect(dispatch.contractOrdersForDay(d.did, tomorrow()).map((x) => x.freightId)).toEqual([f.freightId]);
         expect(dispatch.contractOrdersForDay(b.did, tomorrow())).toEqual([]);
-        expect(notes.trackView(dispatch.listFreight().find((x) => x.freightId === f.freightId)!).carrier).toEqual({ name: 'Delta Freight' });
+        expect(notes.trackView(dispatch.findFreight(f.freightId)!).carrier).toEqual({ name: 'Delta Freight' });
         await settle();
         expect(titles(b)).toContain('Delta Freight took ' + f.code);
         expect(titles(a)).toContain('Pwani Haulage passed ' + f.code + ' on to Delta Freight');

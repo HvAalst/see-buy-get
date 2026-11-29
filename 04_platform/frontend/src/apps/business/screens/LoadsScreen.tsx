@@ -4,7 +4,7 @@ import { arrivedWho, nowWithLine, nowWithSince } from '../../../shared/nowWith';
 import { ArrivedConfirm } from '../../../shared/ArrivedConfirm';
 import { CodeMailBounced } from '../../../shared/CodeMailBounced';
 import { LoadWorkSummary } from '../../../shared/load-work/LoadWorkSummary';
-import { pageGot, PaperSheet, Sections, usePaper } from '../../../shared/ui';
+import { Listing, OlderRecords, pageGot, PaperSheet, Sections, usePaper } from '../../../shared/ui';
 import { useNoteLinks } from '../../../shared/archive/useNoteLinks';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT, type MessageKey } from '../../../shared/i18n';
@@ -78,16 +78,20 @@ export function LoadsScreen({ business, client, asked, onAsked }: { business: Bu
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
+  // 2026-11-29 — the loads done for 60 days are in the archive: counted under the list, and shown when asked.
+  const [olderShown, setOlderShown] = useState(false);
+  const [olderCount, setOlderCount] = useState(0);
   const readLoads = useCallback(async (): Promise<PostedLoad[] | null> => {
     if (!client) return null;
-    const r = await client.shipping.postedFreight();
+    const r = await client.shipping.postedFreight(olderShown);
     if (r.error) {
       setError(r.error.detail || r.error.title);
       return null;
     }
     const items = ((r.data as unknown as { items?: PostedLoad[] })?.items ?? []) as PostedLoad[];
+    setOlderCount((r.data as unknown as { older?: number })?.older ?? 0);
     return items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [client]);
+  }, [client, olderShown]);
   const load = useCallback(async () => {
     const items = await readLoads();
     if (items) setRows(items);
@@ -212,8 +216,10 @@ export function LoadsScreen({ business, client, asked, onAsked }: { business: Bu
         ) : rows.length === 0 ? (
           <p class="cons__empty">{t('business.loads.none')}</p>
         ) : (
+          <Listing rows={rows} words={(r) => [r.code, r.description, r.destLabel, r.createdAt.slice(0, 10), t(STAGE[loadStage(r)].label), r.carrier?.driverName, r.onBehalfOf?.name, r.contract?.fleetName, r.partOf?.rootCode]}>
+            {(shown) => (
           <div class="crows">
-            {rows.map((r) => {
+            {shown.map((r) => {
               const stage = loadStage(r);
               const says = planSays(r, t);
               const handed = deliverySays(r, t);
@@ -271,7 +277,10 @@ export function LoadsScreen({ business, client, asked, onAsked }: { business: Bu
               );
             })}
           </div>
+            )}
+          </Listing>
         )}
+        <OlderRecords older={olderCount} shown={olderShown} onShow={setOlderShown} />
       </section>
 
       {open ? (

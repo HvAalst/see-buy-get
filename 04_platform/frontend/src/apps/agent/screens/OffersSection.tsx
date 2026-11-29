@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Icon, Note, Pill, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Icon, Listing, Note, Pill, Sheet } from '../../../shared/ui';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import { OptionPicker } from '../../../shared/ui/OptionPicker';
 import { NATURES } from '../logic';
@@ -44,11 +44,15 @@ export function OffersSection({ state, actions }: { state: AgentState; actions: 
           <p class="card__note">{t('agent.offers.none')}</p>
         </Card>
       ) : (
-        <div class="rows" role="list">
-          {state.offers.map((o) => (
-            <Offer key={o.departureId} offer={o} onTake={() => actions.openOffer(o)} />
-          ))}
-        </div>
+        <Listing rows={state.offers} words={(o) => [o.company, o.lineName, o.originZone, o.destZone, o.vehicleClass, o.note]}>
+          {(shown) => (
+            <div class="rows" role="list">
+              {shown.map((o) => (
+                <Offer key={o.departureId} offer={o} onTake={() => actions.openOffer(o)} />
+              ))}
+            </div>
+          )}
+        </Listing>
       )}
 
       <TakeSpace state={state} actions={actions} />

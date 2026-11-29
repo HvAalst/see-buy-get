@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { formatDate, useT } from '../../../shared/i18n';
+import { Listing } from '../../../shared/ui/Listing';
 import { ConsoleFold } from '../ConsoleFold';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import type { components } from '../../../lib/sbg';
@@ -100,7 +101,9 @@ export function HubFeesFold({ pricing, state, actions }: { pricing: EntityPricin
         {said ? <p class="chint" role="status">{said}</p> : null}
         {problem ? <p class="cerr" role="alert">{problem}</p> : null}
         {asks.length === 0 ? <p class="chint">{t('tower.hubFees.none')}</p> : null}
-        {asks.map((a) => (
+        <Listing rows={asks} words={(a) => [a.name, a.mdpId]}>
+          {(shown) =>
+        shown.map((a) => (
           <section key={a.mdpId} class="twr-knob">
             <p class="twr-clear__t">
               {a.name} <span class="ctbl__sub">{t('tower.hubFees.askedOn', { date: formatDate(a.asked.at) })}</span>
@@ -129,6 +132,7 @@ export function HubFeesFold({ pricing, state, actions }: { pricing: EntityPricin
             )}
           </section>
         ))}
+        </Listing>
       </div>
     </ConsoleFold>
   );

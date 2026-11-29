@@ -1,4 +1,5 @@
 import { useT } from '../../../shared/i18n';
+import { Listing } from '../../../shared/ui/Listing';
 import { expiryTone, INSURANCE_LABEL, LICENCE_LABEL, toldWords, type ExpiringItem } from '../company';
 import { CAPABILITY_LABEL } from '../presence';
 
@@ -16,9 +17,11 @@ export function LapsingPapers({ items, onOpen }: { items: ExpiringItem[]; onOpen
     source === 'licence' ? t(LICENCE_LABEL[kind as keyof typeof LICENCE_LABEL] ?? 'tower.company.licence.other') : t(INSURANCE_LABEL[kind as keyof typeof INSURANCE_LABEL] ?? 'tower.company.insurance.other');
 
   return (
+    <Listing rows={items} words={(item) => [item.name, item.reference, item.kind, item.source, item.expiresAt]}>
+      {(shown) => (
     <table class="ctbl">
       <tbody>
-        {items.map((item) => {
+        {shown.map((item) => {
           const tone = expiryTone(item);
           const caps = item.supports.map((c) => t(CAPABILITY_LABEL[c])).join(', ');
           const told = toldWords(item, t, when);
@@ -51,5 +54,7 @@ export function LapsingPapers({ items, onOpen }: { items: ExpiringItem[]; onOpen
         })}
       </tbody>
     </table>
+      )}
+    </Listing>
   );
 }

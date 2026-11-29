@@ -1,7 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Fragment } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { EntityPicker } from './EntityPicker';
 import { ConsoleFold } from '../ConsoleFold';
@@ -611,6 +611,8 @@ function RecentChanges({ pricing }: { pricing: EntityPricing }) {
   return (
     <ConsoleFold title={t('tower.changes.title')} hint={changesHint(pricing.recentChanges, (iso) => new Date(iso).toLocaleString(), t)}>
       <p class="chint">{t('tower.changes.hint')}</p>
+      <Listing rows={pricing.recentChanges} words={(c) => [c.by, c.what, t(`tower.changes.what.${c.what}` as never), c.lane ? laneLabel(c.lane, t) : '', c.from, c.to, new Date(c.at).toLocaleDateString()]}>
+        {(shown) => (
       <table class="ctbl ctbl--stack">
         <thead>
           <tr>
@@ -622,7 +624,7 @@ function RecentChanges({ pricing }: { pricing: EntityPricing }) {
           </tr>
         </thead>
         <tbody>
-          {pricing.recentChanges.map((c, i) => (
+          {shown.map((c, i) => (
             <tr key={`${c.at}-${i}`}>
               <td class="ctbl__sub">{new Date(c.at).toLocaleString()}</td>
               <td class="ctbl__strong"><span class="ctbl__lbl">{t('tower.changes.col.who')}</span>{c.by}</td>
@@ -636,6 +638,8 @@ function RecentChanges({ pricing }: { pricing: EntityPricing }) {
           ))}
         </tbody>
       </table>
+        )}
+      </Listing>
     </ConsoleFold>
   );
 }
@@ -714,6 +718,8 @@ function Administrators({ pricing, state, actions }: { pricing: EntityPricing; s
           <p>{t('tower.admins.emptyBody')}</p>
         </div>
       ) : (
+        <Listing rows={rows} words={(a) => [a.name, a.email]}>
+          {(shown) => (
         <table class="ctbl ctbl--stack">
           <thead>
             <tr>
@@ -724,7 +730,7 @@ function Administrators({ pricing, state, actions }: { pricing: EntityPricing; s
             </tr>
           </thead>
           <tbody>
-            {rows.map((a) => (
+            {shown.map((a) => (
               <tr key={a.adminId}>
                 <td class="ctbl__strong">{a.name}</td>
                 <td class="ctbl__mono"><span class="ctbl__lbl">{t('tower.admins.col.email')}</span>{a.email}</td>
@@ -743,6 +749,8 @@ function Administrators({ pricing, state, actions }: { pricing: EntityPricing; s
             ))}
           </tbody>
         </table>
+          )}
+        </Listing>
       )}
     </ConsoleFold>
   );

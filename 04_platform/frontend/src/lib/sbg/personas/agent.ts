@@ -233,7 +233,8 @@ export function createAgentApi(sbg: SbgClient) {
 
     /** FB2b — the loads THIS shop posted, each with how many prices are waiting for an answer. Owner-scoped
      *  server-side; the shop is pinned to its own token. */
-    postedFreight: () => sbg.request((c) => c.GET('/v1/sbg/dispatch/posted', {})),
+    /** 2026-11-29 — `older`: with the loads in the archive (done for 60 days), which the answer otherwise only counts. */
+    postedFreight: (older?: boolean) => sbg.request((c) => c.GET('/v1/sbg/dispatch/posted', older ? { params: { query: { older: '1' as const } } } : {})),
 
     /** FB2b — the prices offered on one of my loads, newest first. */
     /** FP2 — the load's consignment note (CMR), as a printable page. */

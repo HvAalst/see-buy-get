@@ -10,6 +10,7 @@ import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
 import { Note } from './ErrorNote';
 import { Sheet } from './Sheet';
+import { SearchInput } from './SearchInput';
 
 export interface NotificationBellProps {
   /** The signed-in app's notifications API. Null while signed out — the bell then stays inert. */
@@ -274,6 +275,8 @@ export function NotificationBell({ api, shared, act }: NotificationBellProps & {
           {/* Prefer showing what we HAVE. A failed refresh-on-open keeps the cached items in state, so
               render them (and stay consistent with the badge) rather than replacing a real list with an
               error. The error Note appears only when there is genuinely nothing cached to show. */}
+          {/* 2026-11-29 — searched on the server, in the words the reader sees; shown once there is something to search. */}
+          {push.total > 5 || push.search ? <SearchInput value={push.search} onInput={push.setSearch} placeholder={t('notify.search')} label={t('notify.search')} /> : null}
           {push.items.length > 0 ? (
             <ul class="nlist__items">
               {push.items.map((it) => (
@@ -293,8 +296,14 @@ export function NotificationBell({ api, shared, act }: NotificationBellProps & {
           ) : push.inboxState === 'error' ? (
             <Note tone="warn" icon="warning" title={t('notify.loadFailed')} detail={t('notify.loadFailedDetail')} />
           ) : (
-            <p class="hint">{t('notify.empty')}</p>
+            <p class="hint">{push.search.trim() ? t('common.noMatches') : t('notify.empty')}</p>
           )}
+          {/* …and the older ones a page at a time: the bell opens on the newest 50. */}
+          {push.items.length > 0 && push.total > push.items.length ? (
+            <button type="button" class="linkbtn" disabled={push.inboxState === 'loading'} onClick={() => void push.loadOlder()}>
+              {t('notify.older')}
+            </button>
+          ) : null}
         </div>
       </Sheet>
     </>

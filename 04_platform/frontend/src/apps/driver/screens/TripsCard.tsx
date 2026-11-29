@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Pill, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Listing, Pill, Sheet } from '../../../shared/ui';
 import type { SbgError } from '../../../lib/sbg';
 import { useT } from '../../../shared/i18n';
 import { nextWords, phoneZone, tripBodies, tripDaysWords, type SavedTrip, type TripEndInput } from '../trips';
@@ -29,9 +29,15 @@ export function TripsCard({ state, actions, onShift }: { state: DriverState; act
     <Card title={t('driver.trips.title')}>
       <p class="card__note">{t('driver.trips.lede')}</p>
       {trips.length === 0 ? <p class="card__note">{t(fleetDriver ? 'driver.trips.noneFleet' : 'driver.trips.none')}</p> : null}
-      {trips.map((trip) => (
-        <TripRow key={trip.tripId} trip={trip} actions={actions} onShift={onShift} today={today} busy={state.busy !== null} />
-      ))}
+      <Listing rows={trips} words={(trip) => [trip.name, trip.from.label, trip.to.label, trip.startTime]}>
+        {(shown) => (
+          <>
+            {shown.map((trip) => (
+              <TripRow key={trip.tripId} trip={trip} actions={actions} onShift={onShift} today={today} busy={state.busy !== null} />
+            ))}
+          </>
+        )}
+      </Listing>
     </Card>
   );
 }

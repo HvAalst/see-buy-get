@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Icon, Sheet } from '../../../shared/ui';
+import { Icon, Listing, Sheet } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { publicPageUrl } from '../../../lib/sbg/config';
 import { dayTakeUp } from '../market';
@@ -106,8 +106,10 @@ export function LaneSheet({ lane, since, api, onClose }: { lane: LaneSeries; sin
           {who.carriers.length === 0 ? (
             <p class="cons__empty">{t('tower.market.whoNoneTaken')}</p>
           ) : (
+            <Listing rows={who.carriers} words={(c) => [c.name, c.handle, c.kind]}>
+              {(shown) => (
             <div class="cdocs">
-              {who.carriers.map((c) => (
+              {shown.map((c) => (
                 <div class="cdoc" key={c.name}>
                   {/* The kind is on the row, because "Amos" and "Kilima Logistics" are different kinds
                       of answer to "who carries this" and a reader is entitled to know which they are
@@ -135,6 +137,8 @@ export function LaneSheet({ lane, since, api, onClose }: { lane: LaneSeries; sin
                 </div>
               ))}
             </div>
+              )}
+            </Listing>
           )}
           {/* It should be nought. Shown when it is not, because the rows above are meant to add up to
               the loads and a reader who can check that is a reader who can catch us out. */}

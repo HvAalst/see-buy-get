@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, ErrorNote, Icon, Note, Pill, Sheet } from '../../../shared/ui';
+import { Button, ErrorNote, Icon, Listing, Note, Pill, Sheet } from '../../../shared/ui';
 import { formatDate, useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { settleWords } from '../../../shared/settle';
 import { giveBackWords } from '../../../shared/giveBack';
@@ -58,11 +58,15 @@ export function MyBookingsSection({ state, actions }: { state: AgentState; actio
     <>
       <h2 class="scr__section">{t('agent.mine.title')}</h2>
       <p class="hint">{t('agent.mine.lede')}</p>
-      <div class="rows" role="list">
-        {state.myBookings.map((b) => (
-          <Booking key={b.bookingId} row={b} state={state} actions={actions} sought={state.soughtBooking?.id === b.bookingId} />
-        ))}
-      </div>
+      <Listing rows={state.myBookings} words={(b) => [b.bookingId, b.company, b.lineName, b.originZone, b.destZone, b.description, b.nature, b.bookingStatus, b.runStatus]}>
+        {(shown) => (
+          <div class="rows" role="list">
+            {shown.map((b) => (
+              <Booking key={b.bookingId} row={b} state={state} actions={actions} sought={state.soughtBooking?.id === b.bookingId} />
+            ))}
+          </div>
+        )}
+      </Listing>
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { Listing } from '../../../shared/ui/Listing';
 import { useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { ConsoleFold } from '../ConsoleFold';
@@ -40,6 +41,8 @@ export function PlanVsActualFold({ client }: { client: { api: unknown } | null }
       ) : lanes.length === 0 ? (
         <p class="cons__empty">{t('tower.plan.none')}</p>
       ) : (
+        <Listing rows={lanes} words={(lane) => [lane.from, lane.to, laneWords(lane, t).lane, laneWords(lane, t).via]}>
+          {(shown) => (
         <table class="ctbl ctbl--stack">
           <thead>
             <tr>
@@ -51,7 +54,7 @@ export function PlanVsActualFold({ client }: { client: { api: unknown } | null }
             </tr>
           </thead>
           <tbody>
-            {lanes.map((lane) => {
+            {shown.map((lane) => {
               const w = laneWords(lane, t);
               return (
                 <tr key={`${lane.from}>${lane.to}`}>
@@ -94,6 +97,8 @@ export function PlanVsActualFold({ client }: { client: { api: unknown } | null }
             })}
           </tbody>
         </table>
+          )}
+        </Listing>
       )}
     </ConsoleFold>
   );

@@ -3,7 +3,7 @@ import { driverConfig } from '../api';
 import { EnergyChoice } from '../../../shared/ui/EnergyChoice';
 import { energyFits } from '../../../shared/vehicleEnergy';
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Note, PhotoField, RefusalNote, Sheet } from '../../../shared/ui';
+import { Button, Card, Listing, Note, PhotoField, RefusalNote, Sheet } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
 import { PlateTakenAsk } from '../../../shared/plates/PlateClaims';
@@ -166,9 +166,15 @@ export function FleetSheet({ open, onClose, state, actions, sbg = null }: { open
         ) : null
       ) : null}
 
-      {state.fleetOffers.map((offer) => (
-        <OfferCard key={offer.offerId} offer={offer} courier={courier} busy={state.busy === 'fleet-offer'} onYes={() => void answer(() => actions.acceptFleetOffer(offer.offerId), true)} onNo={() => void answer(() => actions.declineFleetOffer(offer.offerId), false)} />
-      ))}
+      <Listing rows={state.fleetOffers} words={(offer) => [offer.companyName]}>
+        {(shown) => (
+          <>
+            {shown.map((offer) => (
+              <OfferCard key={offer.offerId} offer={offer} courier={courier} busy={state.busy === 'fleet-offer'} onYes={() => void answer(() => actions.acceptFleetOffer(offer.offerId), true)} onNo={() => void answer(() => actions.declineFleetOffer(offer.offerId), false)} />
+            ))}
+          </>
+        )}
+      </Listing>
 
       {/* No offer waiting: say how one arrives, because the old answer — "type the fleet's code" — is gone. */}
       {state.fleetOffers.length === 0 ? <Note tone="info" icon="info" title={t('driver.fleet.howTitle')} detail={t('driver.fleet.how')} /> : null}

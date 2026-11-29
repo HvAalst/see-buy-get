@@ -1,7 +1,7 @@
 import { PayOnlineCard } from './PayOnline';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Checklist, ErrorNote, Icon, Note, OsmCredit, PlaceMap, Pill, ReadAloud, ShopDetailSheet, PhoneField, WeightInput } from '../../../shared/ui';
+import { Button, Card, Checklist, ErrorNote, Icon, Listing, Note, OsmCredit, PlaceMap, Pill, ReadAloud, ShopDetailSheet, PhoneField, WeightInput } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { fromPlaceWords } from '../../../shared/placewords';
 import type { GeoPoint } from '../../../shared/geo';
@@ -328,11 +328,15 @@ function PointStep({ state, actions, kind }: SendScreenProps & { kind: 'from' | 
         </p>
       ) : null}
 
+      <Listing rows={points} words={(p) => [p.shopName, p.zone, p.landmark]}>
+        {(shown) => (
       <div class="rows" role="list">
-        {points.map((p) => (
+        {shown.map((p) => (
           <PointRow key={p.did} point={p} picked={picked === p.did} away={pointDistance(p, near)} full={from && p.freeSlots === 0} tooHeavy={tooHeavyFor(p, state.dims.kg)} onPick={() => pick(p.did)} />
         ))}
       </div>
+        )}
+      </Listing>
 
       <div class="scr__foot">
         <Button variant="link" full={false} onClick={() => actions.backTo(from ? 'parcel' : 'from')}>

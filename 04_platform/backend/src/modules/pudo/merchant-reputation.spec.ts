@@ -1,3 +1,4 @@
+import { MemoryShelf, archiveShelvesForTests } from '../../foundation/store/persistent-map';
 import { Test } from '@nestjs/testing';
 import { AgentService } from './agent.service';
 import { MdpService } from './mdp.service';
@@ -166,6 +167,34 @@ describe('what a store earns by shipping', () => {
 
   // ---------------------------------------------------------------------------------------------
   describe('the measured half', () => {
+    describe('with shipments in the archive (2026-11-29)', () => {
+      const eagerWas = process.env.GLOS_ARCHIVE_EAGER;
+      beforeAll(() => {
+        delete process.env.GLOS_ARCHIVE_EAGER;
+        archiveShelvesForTests((name) => (name === 'pudo-parcels' ? new MemoryShelf() : undefined));
+      });
+      afterAll(() => {
+        archiveShelvesForTests(undefined);
+        if (eagerWas !== undefined) process.env.GLOS_ARCHIVE_EAGER = eagerWas;
+      });
+
+      it('counts the archived shipments exactly as it did before they were archived', () => {
+        const s = store('Old Threads');
+        shipment(s, { handoverH: 3 });
+        shipment(s, { handoverH: 20 });
+        shipment(s, { handoverH: 50 });
+        const before = merchants.scorecard(s.vendor.vendorId);
+        expect(before).toMatchObject({ shipments: 3, sold: 3 });
+        // Two of them delivered long ago, the third still at its counter.
+        const mine = parcels.list({ vendorId: s.vendor.vendorId });
+        for (const p of mine.slice(0, 2)) Object.assign(p, { status: 'Delivered', deliveredAt: new Date().toISOString(), paidStatus: 'paid' });
+        expect(parcels.archiveNow(Date.now() + 61 * 86_400_000)).toBe(2);
+        expect(parcels.list({ vendorId: s.vendor.vendorId })).toHaveLength(1);
+        const after = merchants.scorecard(s.vendor.vendorId);
+        expect(after).toMatchObject({ shipments: 3, sold: 3, nextDayCount: before.nextDayCount, medianHoursToHandover: before.medianHoursToHandover, shipsNextDayRate: before.shipsNextDayRate });
+      });
+    });
+
     it('says how often a store gets a parcel to a counter within a day', () => {
       // The claim nobody can fake, because we hold both ends of it.
       const s = store('Fast Threads');

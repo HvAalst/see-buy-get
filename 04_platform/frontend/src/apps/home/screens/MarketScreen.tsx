@@ -1,4 +1,4 @@
-import { Button, Card, ErrorNote, Icon, Note, Pill, ReadAloud } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Icon, Listing, Note, Pill, ReadAloud } from '../../../shared/ui';
 import { formatDate, formatMoney, useT, type Translate } from '../../../shared/i18n';
 import { bodyWords, emptyRunPct, isThin, km, marketShape, marketWhere, marketWork, measuredPct, servedPct } from '../logic';
 import type { MarketRow } from '../api';
@@ -99,11 +99,15 @@ export function MarketScreen({ state, actions }: MarketScreenProps) {
               rate applied to each load — not an offer, and not what any particular operator would earn. */}
           <Note tone="info" icon="wallet" title={t('home.market.basisTitle')} detail={t('home.market.basisDetail')} />
 
-          <div class="rows mkt__list" role="list">
-            {rows.map((row, i) => (
-              <MarketCard key={`${row.pickupAbout.lat},${row.pickupAbout.lng},${i}`} row={row} />
-            ))}
-          </div>
+          <Listing rows={rows} words={(row) => [row.area, row.destArea, row.cargoClass, row.bodyDerived?.body, marketWork(row, t), marketWhere(row, t)]}>
+            {(shown) => (
+              <div class="rows mkt__list" role="list">
+                {shown.map((row, i) => (
+                  <MarketCard key={`${row.pickupAbout.lat},${row.pickupAbout.lng},${i}`} row={row} />
+                ))}
+              </div>
+            )}
+          </Listing>
         </>
       )}
 

@@ -162,6 +162,8 @@ export const words: Record<string, string> = {
   "notify.title": "Meldingen",
   "notify.unread": "Meldingen, {n} ongelezen",
   "notify.recent": "Recent",
+  "notify.older": "Toon oudere meldingen",
+  "notify.search": "Zoek in je meldingen…",
   "notify.markAllRead": "Alles als gelezen markeren",
   "notify.loading": "Laden…",
   "notify.empty": "Nog geen meldingen.",

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, type SbgClient } from '../../../lib/sbg';
 import { useT } from '../../../shared/i18n';
-import { Card } from '../../../shared/ui';
+import { Card, Listing } from '../../../shared/ui';
 
 /** One handover as the server keeps it (backend hub-transfer.types.ts, HubTransfer): what this card shows of it. */
 export interface HubTransferRow {
@@ -51,25 +51,29 @@ export function HubTransfersCard({ sbg, mdpId }: { sbg: SbgClient | null; mdpId?
   return (
     <Card title={t('mdp.transfers.title')}>
       <p class="card__note">{t('mdp.transfers.lede')}</p>
-      <ul class="hubzones">
-        {rows.slice(0, 10).map((r) => {
-          const waiting = waitingOf(r);
-          return (
-            <li key={r.transferId}>
-              <b class="mono">{r.bagCode}</b>{' '}
-              <span class="hint">{t('mdp.transfers.who', { country: r.fromCountry, driver: r.released.driverName ?? t('mdp.transfers.aDriver'), by: r.received.by, when: new Date(r.received.at).toLocaleString() })}</span>
-              {r.received.asClosed === false ? <div class="hint">{t('mdp.transfers.notAsClosed')}</div> : null}
-              {r.exceptions.length ? <div class="hint">{t('mdp.transfers.wrong', { count: r.exceptions.length, first: r.exceptions[0].note })}</div> : null}
-              {r.onward.map((o, i) => (
-                <div key={o.bagCode || `counter-${i}`} class="hint">
-                  {onwardWords(o, t)}
-                </div>
-              ))}
-              {waiting ? <div class="hint">{t('mdp.transfers.waiting', { count: waiting })}</div> : null}
-            </li>
-          );
-        })}
-      </ul>
+      <Listing rows={rows} words={(r) => [r.bagCode, r.transferId, r.fromCountry, r.released.driverName, r.received.by, ...r.parcels]} pageSize={10}>
+        {(shown) => (
+          <ul class="hubzones">
+            {shown.map((r) => {
+              const waiting = waitingOf(r);
+              return (
+                <li key={r.transferId}>
+                  <b class="mono">{r.bagCode}</b>{' '}
+                  <span class="hint">{t('mdp.transfers.who', { country: r.fromCountry, driver: r.released.driverName ?? t('mdp.transfers.aDriver'), by: r.received.by, when: new Date(r.received.at).toLocaleString() })}</span>
+                  {r.received.asClosed === false ? <div class="hint">{t('mdp.transfers.notAsClosed')}</div> : null}
+                  {r.exceptions.length ? <div class="hint">{t('mdp.transfers.wrong', { count: r.exceptions.length, first: r.exceptions[0].note })}</div> : null}
+                  {r.onward.map((o, i) => (
+                    <div key={o.bagCode || `counter-${i}`} class="hint">
+                      {onwardWords(o, t)}
+                    </div>
+                  ))}
+                  {waiting ? <div class="hint">{t('mdp.transfers.waiting', { count: waiting })}</div> : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Listing>
     </Card>
   );
 }

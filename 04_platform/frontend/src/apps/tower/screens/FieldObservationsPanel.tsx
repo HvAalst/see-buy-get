@@ -1,6 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { AuthImage, Sheet } from '../../../shared/ui';
+import { AuthImage, Listing, Sheet } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { ConsolePick } from '../ConsolePick';
 import { countryNameOf, type CatalogueCountry } from '../presence';
@@ -117,8 +117,10 @@ export function FieldObservationsPanel({ actions, isOperator, catalogue }: { act
       {rows !== null && shown.length === 0 ? (
         <p class="cons__empty">{t('tower.observations.none')}</p>
       ) : (
+        <Listing rows={shown} words={(o) => [o.subject, o.place, o.happenedOn, o.byName, o.note, o.country, countryNameOf(o.country, catalogue)]}>
+          {(page) => (
         <div class="crows">
-          {shown.map((o) => (
+          {page.map((o) => (
             <div key={o.observationId} class="crow">
               <span class="crow__body">
                 <span class="crow__top">
@@ -161,6 +163,8 @@ export function FieldObservationsPanel({ actions, isOperator, catalogue }: { act
             </div>
           ))}
         </div>
+          )}
+        </Listing>
       )}
 
       {/* A reason, in a sheet — never a browser dialog, and never skippable: it is kept on the observation. */}

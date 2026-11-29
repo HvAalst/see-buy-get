@@ -162,6 +162,8 @@ export const words: Record<string, string> = {
   "notify.title": "Известия",
   "notify.unread": "Известия, {n} непрочетени",
   "notify.recent": "Последни",
+  "notify.older": "Покажи по-стари известия",
+  "notify.search": "Търсете в известията си…",
   "notify.markAllRead": "Отбележи всички като прочетени",
   "notify.loading": "Зарежда се…",
   "notify.empty": "Все още няма известия.",

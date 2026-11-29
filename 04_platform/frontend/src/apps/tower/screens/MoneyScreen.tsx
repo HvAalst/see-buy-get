@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { EntityPicker } from './EntityPicker';
 import { amount } from '../queues';
@@ -106,6 +106,8 @@ export function MoneyScreen({ state, actions }: { state: TowerState; actions: To
             <p>{t('tower.money.emptyBody')}</p>
           </div>
         ) : (
+          <Listing rows={state.payouts} words={(row) => [row.payeeDid, row.day, row.providerRef, row.status, t(`tower.money.state.${row.status}` as never), row.amount, row.railNote]}>
+            {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
               <tr>
@@ -118,7 +120,7 @@ export function MoneyScreen({ state, actions }: { state: TowerState; actions: To
               </tr>
             </thead>
             <tbody>
-              {state.payouts.map((row) => (
+              {shown.map((row) => (
                 <tr key={row.payoutId}>
                   <td>
                     <span class="ctbl__mono">{row.payeeDid?.slice(0, 22) ?? '—'}…</span>
@@ -202,6 +204,8 @@ export function MoneyScreen({ state, actions }: { state: TowerState; actions: To
               ))}
             </tbody>
           </table>
+            )}
+          </Listing>
         )}
       </section>
 
@@ -258,6 +262,8 @@ function MoneyIn({ state, actions }: { state: TowerState; actions: TowerActions 
             <p>{t('tower.money.in.emptyBody')}</p>
           </div>
         ) : (
+          <Listing rows={rows} words={(row) => [row.payerName, row.payerDid, row.providerRef, row.reference, row.status, t(`tower.money.in.state.${row.status}` as never), fundingLine(row, t)]}>
+            {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
               <tr>
@@ -269,7 +275,7 @@ function MoneyIn({ state, actions }: { state: TowerState; actions: TowerActions 
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {shown.map((row) => (
                 <tr key={row.fundingId}>
                   <td class="ctbl__strong">{row.payerName ?? `${row.payerDid?.slice(0, 22) ?? "—"}…`}</td>
                   <td class="ctbl__strong">
@@ -309,6 +315,8 @@ function MoneyIn({ state, actions }: { state: TowerState; actions: TowerActions 
               ))}
             </tbody>
           </table>
+            )}
+          </Listing>
         )}
       </section>
 
@@ -324,6 +332,8 @@ function MoneyIn({ state, actions }: { state: TowerState; actions: TowerActions 
             <Icon name="warning" size={18} />
             <span>{t('tower.money.in.unmatchedLede')}</span>
           </p>
+          <Listing rows={state.unmatched} words={(u) => [u.payerLabel, u.provider, u.providerRef, u.reason, u.amount]}>
+            {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
               <tr>
@@ -335,7 +345,7 @@ function MoneyIn({ state, actions }: { state: TowerState; actions: TowerActions 
               </tr>
             </thead>
             <tbody>
-              {state.unmatched.map((u) => (
+              {shown.map((u) => (
                 <tr key={u.id}>
                   <td>{u.payerLabel || u.provider || '—'}</td>
                   <td class="ctbl__num ctbl__strong">
@@ -360,6 +370,8 @@ function MoneyIn({ state, actions }: { state: TowerState; actions: TowerActions 
               ))}
             </tbody>
           </table>
+            )}
+          </Listing>
         </section>
       ) : null}
 
@@ -374,6 +386,8 @@ function MoneyIn({ state, actions }: { state: TowerState; actions: TowerActions 
             <Icon name="warning" size={18} />
             <span>{t('tower.money.in.held.lede')}</span>
           </p>
+          <Listing rows={state.held} words={(h) => [h.payment.payerLabel, h.payment.reference, h.payment.providerRef, h.payment.amount, heldLine(h, t)]}>
+            {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
               <tr>
@@ -385,7 +399,7 @@ function MoneyIn({ state, actions }: { state: TowerState; actions: TowerActions 
               </tr>
             </thead>
             <tbody>
-              {state.held.map((h) => (
+              {shown.map((h) => (
                 <tr key={h.id}>
                   <td>{h.payment.payerLabel || h.payment.reference || '—'}</td>
                   <td class="ctbl__num ctbl__strong">
@@ -414,6 +428,8 @@ function MoneyIn({ state, actions }: { state: TowerState; actions: TowerActions 
               ))}
             </tbody>
           </table>
+            )}
+          </Listing>
         </section>
       ) : null}
 

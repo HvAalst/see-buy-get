@@ -1,6 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { EMPTY_BORDER_FORM, borderFormBlocker, crossingLine, formFromRule, toBorderBody, waitsInOrder, type BorderForm, type BorderRuleRow, type BorderWaitRow } from '../borders';
 import { hoursWords } from '../../../shared/passages';
@@ -91,6 +91,8 @@ export function BordersScreen({ state, actions }: { state: TowerState; actions: 
         ) : rules.length === 0 ? (
           <p class="cons__empty">{t('tower.borders.none')}</p>
         ) : (
+          <Listing rows={rules} words={(rule) => [name(rule.from), name(rule.to), rule.setBy, rule.note, ...rule.crossings.map((c) => crossingLine(c))]}>
+            {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
               <tr>
@@ -103,7 +105,7 @@ export function BordersScreen({ state, actions }: { state: TowerState; actions: 
               </tr>
             </thead>
             <tbody>
-              {rules.map((rule) => (
+              {shown.map((rule) => (
                 <tr key={`${rule.from}>${rule.to}`}>
                   <td>
                     <div class="ctbl__strong">
@@ -127,6 +129,8 @@ export function BordersScreen({ state, actions }: { state: TowerState; actions: 
               ))}
             </tbody>
           </table>
+            )}
+          </Listing>
         )}
       </section>
 
@@ -142,6 +146,8 @@ export function BordersScreen({ state, actions }: { state: TowerState; actions: 
         ) : waits.length === 0 ? (
           <p class="cons__empty">{t('tower.borders.waits.none')}</p>
         ) : (
+          <Listing rows={waits} words={(w) => [name(w.from), name(w.to), w.post]}>
+            {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
               <tr>
@@ -152,7 +158,7 @@ export function BordersScreen({ state, actions }: { state: TowerState; actions: 
               </tr>
             </thead>
             <tbody>
-              {waits.map((w) => (
+              {shown.map((w) => (
                 <tr key={`${w.from}>${w.to}>${w.post}`}>
                   <td class="ctbl__strong">
                     {name(w.from)} → {name(w.to)}
@@ -173,6 +179,8 @@ export function BordersScreen({ state, actions }: { state: TowerState; actions: 
               ))}
             </tbody>
           </table>
+            )}
+          </Listing>
         )}
       </section>
 

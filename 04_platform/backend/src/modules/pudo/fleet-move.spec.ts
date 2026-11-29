@@ -246,7 +246,7 @@ describe('a driver changing fleet', () => {
     dispatch.pickupFreight(f.freightId, driverDid, { confirmed: requiredLoadKeys(f), securementPhotoId: photoBy(driverDid) });
     dispatch.deliverFreight(f.freightId, driverDid, { confirmed: requiredUnloadKeys(), receiverName: 'Wanjiru at the gate', podPhotoId: photoBy(driverDid) });
     fleet.uncouple(driverDid);
-    return { freight: dispatch.listFreight().find((x) => x.freightId === f.freightId)!, vendor };
+    return { freight: dispatch.findFreight(f.freightId)!, vendor };
   }
 
   const owedTo = (counterparty: string) => -books.balance(entities.requireForJurisdiction('KE').entityId, ACCOUNT_CODES.PAYABLE_PROVIDER, undefined, counterparty) || 0;
@@ -1406,7 +1406,7 @@ describe('a driver changing fleet', () => {
       dispatch.deliverFreight(f.freightId, d.driver.did, { confirmed: requiredUnloadKeys(), receiverName: 'Wanjiru at the gate', podPhotoId: photoBy(d.driver.did) });
       fleet.uncouple(d.driver.did);
 
-      const done = dispatch.listFreight().find((x) => x.freightId === f.freightId)!;
+      const done = dispatch.findFreight(f.freightId)!;
       expect(done.lockedPrice).toBeGreaterThan(0);
       expect(owedTo(kilima.did)).toBe(before);
       const row = driverJobRowOf(done);
@@ -1454,7 +1454,7 @@ describe('a driver changing fleet', () => {
         expect(done.status).toBe('delivered');
         expect(done.deliveredAt).toBe(handed);
         expect(done.paidDirect).toEqual({ at: handed, amount: done.lockedPrice, currency: expect.any(String), by: 'driver' });
-        expect(dispatch.listFreight().find((x) => x.freightId === f.freightId)!.paidDirect).toEqual(done.paidDirect);
+        expect(dispatch.findFreight(f.freightId)!.paidDirect).toEqual(done.paidDirect);
         expect(told).toHaveBeenCalledWith(GlosEvent.Pudo.FreightPaidDirect, expect.objectContaining({ freightId: f.freightId, by: 'driver', amount: done.lockedPrice }), expect.anything());
         told.mockRestore();
       });
@@ -1470,7 +1470,7 @@ describe('a driver changing fleet', () => {
       it('a delivery refused writes nothing — the payment included', () => {
         const { f, d } = aBusinessLoadOnTheRoad('Kilima Refused');
         expect(() => dispatch.deliverFreight(f.freightId, d.driver.did, { ...handover(d.driver.did), receiverName: '', paidSeen: true })).toThrow(/Record who received the goods/);
-        const still = dispatch.listFreight().find((x) => x.freightId === f.freightId)!;
+        const still = dispatch.findFreight(f.freightId)!;
         expect(still.status).toBe('in_transit');
         expect(still.paidDirect).toBeUndefined();
         fleet.uncouple(d.driver.did);
@@ -1496,7 +1496,7 @@ describe('a driver changing fleet', () => {
       // 2026-11-19 — CONFIRMED BY MOLLIE (part 2b): not anybody's word; Mollie's id for the payment kept, and both told.
       it('confirmed by Mollie: said so on the load with Mollie’s id, and the shipper and the driver are both told', async () => {
         const { f, d } = aBusinessLoadOnTheRoad('Kilima Mollie');
-        const poster = String(dispatch.listFreight().find((x) => x.freightId === f.freightId)!.postedByDid);
+        const poster = String(dispatch.findFreight(f.freightId)!.postedByDid);
         const paidAt = Date.parse('2026-11-20T10:03:00Z');
         const done = dispatch.confirmPaidDirect(f.freightId, 'mollie', paidAt, 'tr_WDqYK6vllg');
         fleet.uncouple(d.driver.did);

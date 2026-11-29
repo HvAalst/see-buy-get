@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Explainer, Icon, Note, ReadAloud, ScanField } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, Icon, Listing, Note, ReadAloud, ScanField } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { BagCloseFields } from '../../../shared/BagSealFields';
 import { closeReady, closureBody, EMPTY_BAG_CLOSE, type BagCloseForm } from '../../../shared/bagSeal';
@@ -41,30 +41,34 @@ export function LoadScreen({ state, actions }: LoadScreenProps) {
       ) : (
         <>
           <Card label={t('mdp.load.pickBag')}>
-            <div class="bags" role="group" aria-label={t('mdp.load.bagsGroup')}>
-              {bags.map((bag) => {
-                const on = f.loadCode === bag.code;
-                return (
-                  <button key={bag.code} type="button" class={`bagrow${on ? ' bagrow--on' : ''}`} aria-pressed={on} onClick={() => actions.pickLoadCode(bag.code)}>
-                    <span class={`swatch swatch--${swatchIndex(bag.destinationNodeId)}`} aria-hidden="true" />
-                    <span class="bagrow__body">
-                      <span class="bagrow__code">{bag.code}</span>
-                      <span class="bagrow__dest">{bagLine(bag, t)}</span>
-                      {bag.closedWith ? <span class="bagrow__dest">{t(bag.closedWith === 'seal' ? 'mdp.bag.closedLine' : 'mdp.bag.closedPhotoLine')}</span> : null}
-                      {bag.waitsForRoom ? <span class="bagrow__dest">{t('mdp.bag.waitsLine', { hub: bag.waitsForRoom.hubName })}</span> : null}
-                      <span class="fillbar" role="progressbar" aria-valuenow={fillPercent(bag.unitsUsed)} aria-valuemin={0} aria-valuemax={100} aria-label={t('mdp.bagFillAria', { code: bag.code })}>
-                        <span style={`width:${fillPercent(bag.unitsUsed)}%`} />
-                      </span>
-                    </span>
-                    {on ? (
-                      <span class="bagrow__tick" aria-hidden="true">
-                        <Icon name="check" size={22} />
-                      </span>
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
+            <Listing rows={bags} words={(bag) => [bag.code, bagLine(bag, t), bag.waitsForRoom?.hubName]}>
+              {(shown) => (
+                <div class="bags" role="group" aria-label={t('mdp.load.bagsGroup')}>
+                  {shown.map((bag) => {
+                    const on = f.loadCode === bag.code;
+                    return (
+                      <button key={bag.code} type="button" class={`bagrow${on ? ' bagrow--on' : ''}`} aria-pressed={on} onClick={() => actions.pickLoadCode(bag.code)}>
+                        <span class={`swatch swatch--${swatchIndex(bag.destinationNodeId)}`} aria-hidden="true" />
+                        <span class="bagrow__body">
+                          <span class="bagrow__code">{bag.code}</span>
+                          <span class="bagrow__dest">{bagLine(bag, t)}</span>
+                          {bag.closedWith ? <span class="bagrow__dest">{t(bag.closedWith === 'seal' ? 'mdp.bag.closedLine' : 'mdp.bag.closedPhotoLine')}</span> : null}
+                          {bag.waitsForRoom ? <span class="bagrow__dest">{t('mdp.bag.waitsLine', { hub: bag.waitsForRoom.hubName })}</span> : null}
+                          <span class="fillbar" role="progressbar" aria-valuenow={fillPercent(bag.unitsUsed)} aria-valuemin={0} aria-valuemax={100} aria-label={t('mdp.bagFillAria', { code: bag.code })}>
+                            <span style={`width:${fillPercent(bag.unitsUsed)}%`} />
+                          </span>
+                        </span>
+                        {on ? (
+                          <span class="bagrow__tick" aria-hidden="true">
+                            <Icon name="check" size={22} />
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </Listing>
           </Card>
 
           {picked?.held ? <Note tone="warn" icon="warning" title={t('mdp.bag.heldTitle')} detail={`${heldLine(picked.held, t)} ${t('common.bag.heldNote')}`} /> : null}

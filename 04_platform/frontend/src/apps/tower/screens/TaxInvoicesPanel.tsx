@@ -1,6 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { FISCAL_STATES, fiscalTitle, fiscalTone, mayResend, printable, type FiscalInvoiceList, type FiscalState } from '../../../shared/fiscal';
 import { tabAtTheTap } from '../../../shared/openPage';
@@ -82,6 +82,8 @@ export function TaxInvoicesPanel({ state, actions }: { state: TowerState; action
       {list.items.length === 0 ? (
         <p class="cons__empty">{t('tower.money.tax.empty')}</p>
       ) : (
+        <Listing rows={list.items} words={(row) => [row.number, row.invoiceId, row.buyer.name, row.line.description, row.etims.state, row.currency, row.line.gross]}>
+          {(shown) => (
         <table class="ctbl ctbl--stack">
           <thead>
             <tr>
@@ -93,7 +95,7 @@ export function TaxInvoicesPanel({ state, actions }: { state: TowerState; action
             </tr>
           </thead>
           <tbody>
-            {list.items.map((row) => (
+            {shown.map((row) => (
               <tr key={row.invoiceId}>
                 <td>
                   {row.number ? fiscalTitle(row, t) : t(row.kind === 'credit' ? 'tower.money.tax.creditNoNumber' : 'tower.money.tax.noNumber')}
@@ -141,6 +143,8 @@ export function TaxInvoicesPanel({ state, actions }: { state: TowerState; action
             ))}
           </tbody>
         </table>
+          )}
+        </Listing>
       )}
       {list.total > list.items.length ? <p class="chint">{t('tower.money.tax.cut', { shown: list.items.length, total: list.total })}</p> : null}
     </section>

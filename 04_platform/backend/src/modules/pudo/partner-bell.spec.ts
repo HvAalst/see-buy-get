@@ -42,7 +42,7 @@ describe('the partner’s own inbox', () => {
     expect(first.items).toEqual([expect.objectContaining({ kind: 'welcome', title: WELCOME.partner.title, ownerDid: P.did })]);
     expect(controller.inbox({ ...elena, personDid: 'did:person:georgi', actorName: 'Georgi Ivanov' } as IntrospectionResult).items).toHaveLength(1);
     controller.markRead(first.items[0].id, elena);
-    expect(notifications.inboxFor(P.did)[0]).toMatchObject({ readBy: 'Elena Petrova' });
+    expect(notifications.inboxPage(P.did, { limit: 50 }).items[0]).toMatchObject({ readBy: 'Elena Petrova' });
     expect(() => controller.subscribe({ endpoint: 'https://push.example/1', keys: { p256dh: 'k', auth: 'a' } } as never, elena)).toThrow('A partner’s notices are read in the Partner app');
   });
 

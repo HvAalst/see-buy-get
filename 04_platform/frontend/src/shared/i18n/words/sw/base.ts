@@ -162,6 +162,8 @@ export const words: Record<string, string> = {
   "notify.title": "Taarifa",
   "notify.unread": "Taarifa, {n} hazijasomwa",
   "notify.recent": "Za karibuni",
+  "notify.older": "Onyesha arifa za zamani",
+  "notify.search": "Tafuta kwenye arifa zako…",
   "notify.markAllRead": "Weka zote kuwa zimesomwa",
   "notify.loading": "Inapakia…",
   "notify.empty": "Bado hakuna taarifa.",

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import type { NotificationsApi } from '../lib/sbg';
 import { disablePush, enablePush, getPushState, giveLanguageAgain, loadInbox, sendTestPush, type InboxItem, type PushFailure, type PushState } from './push';
 import { t, useLocale } from './i18n';
+import { useDebounced } from './useDebounced';
 
 export interface PushFlash {
   tone: 'ok' | 'warn' | 'danger';
@@ -25,6 +26,13 @@ export interface PushControls {
   unread: number;
   inboxState: 'idle' | 'loading' | 'ready' | 'error';
   loadInbox: () => Promise<void>;
+  /** 2026-11-29 — how many notices there are in all (or match the search): more than `items` while older ones are not loaded. */
+  total: number;
+  /** The words the bell is searched by — on the server, in the language the reader sees. */
+  search: string;
+  setSearch: (q: string) => void;
+  /** The next page of older notices, added under the ones shown. */
+  loadOlder: () => Promise<void>;
   markRead: (id: string) => Promise<void>;
   markAllRead: () => Promise<void>;
 }
@@ -62,6 +70,9 @@ export function usePush(api: NotificationsApi | null): PushControls {
   const [flash, setFlash] = useState<PushFlash | null>(null);
   const [items, setItems] = useState<InboxItem[]>([]);
   const [inboxState, setInboxState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [total, setTotal] = useState(0);
+  const [search, setSearch] = useState('');
+  const asked = useDebounced(search, 300);
 
   // Unread is DERIVED from the loaded items, so an optimistic markRead updates the badge with no
   // separate counter to keep in sync (the badge caps at the loaded page — accepted at prototype scale).
@@ -80,14 +91,29 @@ export function usePush(api: NotificationsApi | null): PushControls {
   const loadInboxCb = useCallback(async () => {
     if (!api) return;
     setInboxState('loading');
-    const r = await loadInbox(api);
+    const r = await loadInbox(api, { q: asked });
     if (r) {
       setItems(r.items);
+      setTotal(r.total);
       setInboxState('ready');
     } else {
       setInboxState('error');
     }
-  }, [api]);
+  }, [api, asked]);
+
+  const loadOlder = useCallback(async () => {
+    if (!api) return;
+    setInboxState('loading');
+    const r = await loadInbox(api, { q: asked, offset: items.length });
+    if (r) {
+      // A notice that arrived meanwhile moved the pages by one: never the same notice twice.
+      setItems((xs) => [...xs, ...r.items.filter((n) => !xs.some((x) => x.id === n.id))]);
+      setTotal(r.total);
+      setInboxState('ready');
+    } else {
+      setInboxState('error');
+    }
+  }, [api, asked, items.length]);
 
   // Load once when a signed-in client arrives, so the bell badge is right before the sheet is opened — and again when the
   // app's language changes (2026-11-26): the server says each notice in the language the app asks in.
@@ -155,5 +181,5 @@ export function usePush(api: NotificationsApi | null): PushControls {
 
   const clearFlash = useCallback(() => setFlash(null), []);
 
-  return { state, busy, flash, enable, disable, test, clearFlash, items, unread, inboxState, loadInbox: loadInboxCb, markRead, markAllRead };
+  return { state, busy, flash, enable, disable, test, clearFlash, items, unread, inboxState, loadInbox: loadInboxCb, markRead, markAllRead, total, search, setSearch, loadOlder };
 }

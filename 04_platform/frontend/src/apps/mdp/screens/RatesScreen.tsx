@@ -1,4 +1,4 @@
-import { BandScale, Button, Card, ErrorNote, Explainer, ReadAloud } from '../../../shared/ui';
+import { BandScale, Button, Card, ErrorNote, Explainer, Listing, ReadAloud } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { money, priceBand } from '../logic';
 import type { MdpActions, MdpState } from '../useMdpApp';
@@ -17,7 +17,7 @@ export function RatesScreen({ state, actions }: RatesScreenProps) {
   // in its company's.
   const currency = state.rates?.currency;
   const band = priceBand(mine, b ?? null, t, currency);
-  const pins = (state.rates?.pins ?? []).filter((p) => p.id !== state.hub?.mdpId).slice(0, 8);
+  const pins = (state.rates?.pins ?? []).filter((p) => p.id !== state.hub?.mdpId);
 
   return (
     <div class="scr">
@@ -66,12 +66,18 @@ export function RatesScreen({ state, actions }: RatesScreenProps) {
 
       {pins.length ? (
         <Card label={t('mdp.rates.hubByHub')}>
-          {pins.map((p) => (
-            <div key={p.id} class="kv">
-              <span>{`${p.label}${p.km != null ? t('mdp.rates.kmSuffix', { km: p.km }) : ''}`}</span>
-              <b>{money(p.price, currency)}</b>
-            </div>
-          ))}
+          <Listing rows={pins} words={(p) => [p.label, p.id]} pageSize={8}>
+            {(shown) => (
+              <>
+                {shown.map((p) => (
+                  <div key={p.id} class="kv">
+                    <span>{`${p.label}${p.km != null ? t('mdp.rates.kmSuffix', { km: p.km }) : ''}`}</span>
+                    <b>{money(p.price, currency)}</b>
+                  </div>
+                ))}
+              </>
+            )}
+          </Listing>
         </Card>
       ) : null}
 

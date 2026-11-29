@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import type { SbgError } from '../../../lib/sbg';
 import { formatDate, useT } from '../../../shared/i18n';
-import { Button, Card, Choice, HubReach, Note, Pill, RefusalNote, type PillTone } from '../../../shared/ui';
+import { Button, Card, Choice, HubReach, Listing, Note, Pill, RefusalNote, type PillTone } from '../../../shared/ui';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { arrivalWord, bookableDays, bookingReady, HUB_UNIT_KINDS, hoursLine, minutesAt, receivingCost, receivingHours, receivingPaid, receivingWords, todayAt, type ArrivalWord, type HubArrivalView, type HubsApi, type HubUnitKind, type HubWaiting, type StoreHubArrivals } from '../hubs';
 import { money } from '../logic';
@@ -213,7 +213,10 @@ export function HubHandIn({ api, vendorId, onWork, onMoney, lead = false }: { ap
 
       {data.arrivals.length ? (
         <Card title={t('vendor.hub.arrivalsTitle')}>
-          {data.arrivals.map((a) => {
+          <Listing rows={data.arrivals} words={(a) => [a.hubName, a.reference, a.expectedOn, a.unitKind, a.state, a.arrivalId]}>
+           {(shownArrivals) => (
+            <>
+          {shownArrivals.map((a) => {
             const word = arrivalWord(a);
             return (
               <div key={a.arrivalId} class="dockrow">
@@ -252,6 +255,9 @@ export function HubHandIn({ api, vendorId, onWork, onMoney, lead = false }: { ap
               </div>
             );
           })}
+            </>
+           )}
+          </Listing>
         </Card>
       ) : null}
     </>

@@ -114,7 +114,7 @@ describe('loadInbox', () => {
   it('narrows items + unread', async () => {
     const item = { id: '1', kind: 'parcel_ready', title: 't', body: 'b', createdAt: '2026-08-02T12:00:00Z' };
     const api = fakeApi({ inbox: (() => Promise.resolve(ok({ items: [item], unread: 1 }))) as unknown as NotificationsApi['inbox'] });
-    expect(await loadInbox(api)).toEqual({ items: [item], unread: 1 });
+    expect(await loadInbox(api)).toEqual({ items: [item], unread: 1, total: 1 }); // a server from before pages: the total is what it sent
   });
 
   it('returns null when the fetch fails (centre shows a retry, not a crash)', async () => {
@@ -126,7 +126,7 @@ describe('loadInbox', () => {
 
   it('defaults missing fields to an empty inbox', async () => {
     const api = fakeApi({ inbox: (() => Promise.resolve(ok({}))) as unknown as NotificationsApi['inbox'] });
-    expect(await loadInbox(api)).toEqual({ items: [], unread: 0 });
+    expect(await loadInbox(api)).toEqual({ items: [], unread: 0, total: 0 });
   });
 });
 
@@ -237,5 +237,19 @@ describe('the app’s own worker (2026-11-02)', () => {
     expect(ownsScope('https://x.test/driver/', '/business/')).toBe(false);
     expect(ownsScope('https://x.test/', '/')).toBe(true);
     expect(ownsScope('not a url', '/')).toBe(false);
+  });
+});
+
+describe('loadInbox — by page and searched (2026-11-29)', () => {
+  it('asks for the words searched and the notices after those it has, and takes the server’s total', async () => {
+    const asked: unknown[] = [];
+    const inbox = ((q: unknown) => {
+      asked.push(q);
+      return Promise.resolve({ data: { items: [], unread: 2, total: 73 }, error: null, status: 200 });
+    }) as unknown as NotificationsApi['inbox'];
+    const api = { inbox } as unknown as NotificationsApi;
+    expect(await loadInbox(api, { q: '  FRT-012 ', offset: 50 })).toEqual({ items: [], unread: 2, total: 73 });
+    expect(await loadInbox(api)).toMatchObject({ total: 73 });
+    expect(asked).toEqual([{ q: 'FRT-012', offset: '50' }, {}]);
   });
 });

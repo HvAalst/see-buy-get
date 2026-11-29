@@ -162,6 +162,8 @@ export const words: Record<string, string> = {
   "notify.title": "ማሳወቂያዎች",
   "notify.unread": "ማሳወቂያዎች፣ {n} ያልተነበቡ",
   "notify.recent": "የቅርብ ጊዜ",
+  "notify.older": "የቆዩ ማሳወቂያዎችን አሳይ",
+  "notify.search": "በማሳወቂያዎችዎ ውስጥ ይፈልጉ…",
   "notify.markAllRead": "ሁሉንም እንደተነበበ ምልክት አድርግ",
   "notify.loading": "በመጫን ላይ…",
   "notify.empty": "እስካሁን ምንም ማሳወቂያ የለም።",

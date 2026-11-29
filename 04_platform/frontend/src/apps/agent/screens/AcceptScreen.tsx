@@ -2,7 +2,7 @@ import { AskToOpen } from '../../../shared/opening/AskToOpen';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { GoodsWord } from '../../../shared/ui/GoodsWord';
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, CheckGate, ErrorNote, Explainer, GlanceNumber, Icon, NeedsSignalNote, Note, OptionPicker, OsmCredit, Pill, PlaceMap, ReadAloud, ScanField, Sheet, PhoneField, WeightInput } from '../../../shared/ui';
+import { Button, Card, CheckGate, ErrorNote, Listing, Explainer, GlanceNumber, Icon, NeedsSignalNote, Note, OptionPicker, OsmCredit, Pill, PlaceMap, ReadAloud, ScanField, Sheet, PhoneField, WeightInput } from '../../../shared/ui';
 import { useConnectivity } from '../../../shared/connectivity';
 import { agentConfig } from '../api';
 import { useT, type Translate } from '../../../shared/i18n';
@@ -559,11 +559,15 @@ function OtherShops({ state, actions }: { state: AgentState; actions: AgentActio
       ) : null}
 
       {points.length ? (
-        <div class="rows" role="list" style="margin-top:10px">
-          {points.map((p) => (
-            <DestRow key={p.did} point={p} picked={f.destPudoDid === p.did} away={pointDistance(p, near)} abroad={abroadName(p)} onPick={() => pick(p)} />
-          ))}
-        </div>
+        <Listing rows={points} words={(p) => [p.shopName, p.zone, p.landmark, p.country]}>
+          {(shown) => (
+            <div class="rows" role="list" style="margin-top:10px">
+              {shown.map((p) => (
+                <DestRow key={p.did} point={p} picked={f.destPudoDid === p.did} away={pointDistance(p, near)} abroad={abroadName(p)} onPick={() => pick(p)} />
+              ))}
+            </div>
+          )}
+        </Listing>
       ) : state.acceptPointsState === 'ready' ? (
         <p class="hint" style="margin-top:10px">{t('agent.accept.noShops')}</p>
       ) : null}

@@ -8,7 +8,7 @@ import { CodeCard } from '../../../shared/ui/CodeCard';
 import { downscaleImage } from '../../../shared/media';
 import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
 import { failedWords, mediaIdOf, type Uploaded } from '../../../shared/upload';
-import { PaperSheet, usePaper, WeightInput } from '../../../shared/ui';
+import { Listing, PaperSheet, usePaper, WeightInput } from '../../../shared/ui';
 import { pageOfSvg } from '../../../shared/ui/paperPreview';
 import { ConsolePick } from '../../tower/ConsolePick';
 import { SitePicker } from '../../tower/screens/SitePicker';
@@ -282,8 +282,10 @@ export function ParcelsScreen({ business, client, onGo }: { business: BusinessVi
         ) : rows.length === 0 ? (
           <p class="cons__empty">{t('business.parcels.none')}</p>
         ) : (
+          <Listing rows={rows} words={(r) => [r.parcelId, r.reference, r.to.name, r.toOwnPlace?.label, r.receiver, r.sentBy, t(STAGE_WORD[parcelStage(r)])]}>
+            {(shown) => (
           <div class="crows">
-            {rows.map((r) => {
+            {shown.map((r) => {
               const stage = parcelStage(r);
               return (
                 <button key={r.parcelId} type="button" class={`crow${openId === r.parcelId ? ' crow--on' : ''}`} onClick={() => setOpenId(openId === r.parcelId ? null : r.parcelId)}>
@@ -299,6 +301,8 @@ export function ParcelsScreen({ business, client, onGo }: { business: BusinessVi
               );
             })}
           </div>
+            )}
+          </Listing>
         )}
       </section>
 
@@ -477,8 +481,10 @@ function CollectPanel({ api, siteApi, business, works, collection, onChanged }: 
             onClose={() => setAnother(null)}
           />
           {dock?.groups.length ? (
+            <Listing rows={dock.groups} words={(g) => [g.label, ...g.parcels.map((p) => p.parcelId)]}>
+              {(shown) => (
             <div class="crows">
-              {dock.groups.map((g) => (
+              {shown.map((g) => (
                 <div class="crow" key={g.key}>
                   <span class="crow__body">
                     <span class="crow__top">
@@ -508,10 +514,14 @@ function CollectPanel({ api, siteApi, business, works, collection, onChanged }: 
                 </div>
               ))}
             </div>
+              )}
+            </Listing>
           ) : null}
           {dock?.bags.length ? (
+            <Listing rows={dock.bags} words={(b) => [b.code, b.destination, b.status]}>
+              {(shown) => (
             <div class="crows">
-              {dock.bags.map((b) => (
+              {shown.map((b) => (
                 <div class="crow" key={b.code}>
                   <span class="crow__body">
                     <span class="crow__top">
@@ -530,6 +540,8 @@ function CollectPanel({ api, siteApi, business, works, collection, onChanged }: 
                 </div>
               ))}
             </div>
+              )}
+            </Listing>
           ) : null}
           {closing ? (
             <div class="cnote">
@@ -610,8 +622,10 @@ function Book({ api, currency }: { api: ReturnType<typeof parcelsApi>; currency:
   if (lines === null) return <p class="cons__empty">{t('business.loading')}</p>;
   if (!lines.length) return <p class="cons__empty">{t('business.parcels.bookEmpty')}</p>;
   return (
+    <Listing rows={lines} words={(l) => [l.parcelId, t(bookWord(l.type)), l.at.slice(0, 10)]}>
+      {(shown) => (
     <div class="crows">
-      {lines.map((l) => (
+      {shown.map((l) => (
         <div class="crow" key={l.id}>
           <span class="crow__body">
             <span class="crow__top">
@@ -626,6 +640,8 @@ function Book({ api, currency }: { api: ReturnType<typeof parcelsApi>; currency:
         </div>
       ))}
     </div>
+      )}
+    </Listing>
   );
 }
 

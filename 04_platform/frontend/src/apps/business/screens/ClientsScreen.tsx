@@ -1,5 +1,5 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { PhoneField } from '../../../shared/ui';
+import { Listing, PhoneField } from '../../../shared/ui';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { publicRequest } from '../../../lib/sbg';
@@ -146,8 +146,10 @@ export function ClientsScreen({ business, client }: { business: BusinessView; ac
         ) : rows.length === 0 ? (
           <p class="cons__empty">{t('business.clients.none')}</p>
         ) : (
+          <Listing rows={rows} words={(c) => [c.name, c.country, c.address, c.contactName, c.contactPhone, c.contactEmail]}>
+            {(shown) => (
           <div class="crows">
-            {rows.map((c) => (
+            {shown.map((c) => (
               <button type="button" class="crow" key={c.clientId} onClick={() => setOpen(c)}>
                 <span class="crow__body">
                   <span class="crow__top">
@@ -159,6 +161,8 @@ export function ClientsScreen({ business, client }: { business: BusinessView; ac
               </button>
             ))}
           </div>
+            )}
+          </Listing>
         )}
       </section>
 
@@ -257,8 +261,12 @@ function ClientDetail({ row, client, act, owner, onRow, onClose, onChanged }: { 
         ) : loads.length + bookings.length === 0 ? (
           <p class="cons__empty">{t('business.clients.sentNone')}</p>
         ) : (
+          <>
+          {loads.length ? (
+          <Listing rows={loads} words={(l) => [l.code, l.description, l.destLabel, l.createdAt.slice(0, 10), t(`business.loads.stage.${loadStage(l)}` as never)]}>
+            {(shown) => (
           <div class="crows">
-            {loads.map((l) => (
+            {shown.map((l) => (
               <div class="crow" key={l.freightId}>
                 <span class="crow__body">
                   <span class="crow__top">
@@ -281,7 +289,15 @@ function ClientDetail({ row, client, act, owner, onRow, onClose, onChanged }: { 
                 </span>
               </div>
             ))}
-            {bookings.map((b) => (
+          </div>
+            )}
+          </Listing>
+          ) : null}
+          {bookings.length ? (
+          <Listing rows={bookings} words={(b) => [b.company, b.description, b.originZone, b.destZone, b.leavesAt.slice(0, 16), t(`business.runs.status.${b.bookingStatus}` as never)]}>
+            {(shown) => (
+          <div class="crows">
+            {shown.map((b) => (
               <div class="crow" key={b.bookingId}>
                 <span class="crow__body">
                   <span class="crow__top">
@@ -305,6 +321,10 @@ function ClientDetail({ row, client, act, owner, onRow, onClose, onChanged }: { 
               </div>
             ))}
           </div>
+            )}
+          </Listing>
+          ) : null}
+          </>
         )}
         <p class="chint">{t('business.clients.trackHint')}</p>
       </section>

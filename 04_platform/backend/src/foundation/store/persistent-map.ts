@@ -428,6 +428,15 @@ export class StoreIndex<K extends string, V> {
   /** Everything filed under this value, archived or not, the oldest first — for what reads history as a whole. */
   all(value: string | undefined): V[] {
     if (!value) return [];
+    return [...this.archived(value), ...this.of(value)];
+  }
+
+  /**
+   * Only the ARCHIVED records filed under this value, the oldest first. For a reader that finds what is not archived its
+   * own way — where what a record is filed under can change without the record being written (who a driver drives for).
+   */
+  archived(value: string | undefined): V[] {
+    if (!value) return [];
     const archived: V[] = [];
     let before: string | undefined;
     do {
@@ -435,7 +444,7 @@ export class StoreIndex<K extends string, V> {
       archived.push(...page.records);
       before = page.next;
     } while (before !== undefined);
-    return [...archived.reverse(), ...this.of(value)];
+    return archived.reverse();
   }
 
   private under(record: V): string[] {

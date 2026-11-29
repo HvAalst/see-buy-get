@@ -3,7 +3,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { AgreementBlock } from '../../../shared/documents/Agreement';
 import type { Agreement } from '../../../shared/documents/documents';
 import { countryOfNumber } from '../../../shared/phone/dial';
-import { Button, Card, CodeBoxes, ErrorNote, Icon, NeedsSignalNote, Note, PhoneField } from '../../../shared/ui';
+import { Button, Card, CodeBoxes, ErrorNote, Icon, Listing, NeedsSignalNote, Note, PhoneField } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgConfig, SbgError } from '../../../lib/sbg';
 import { EmailStep } from '../../../shared/account/EmailStep';
@@ -204,8 +204,10 @@ export function StaffSignIn({
         {list.length === 0 ? (
           <Note tone="info" icon="info" title={t('agent.staff.noPlaces')} detail={t('agent.staff.noPlacesDetail', { phone: phone.trim() })} />
         ) : (
+          <Listing rows={list} words={(p) => [p.shopName, p.name, p.state]}>
+           {(shown) => (
           <div class="rows" role="list">
-            {list.map((p) => (
+            {shown.map((p) => (
               <div class="row row--static" role="listitem" key={p.memberId}>
                 <span class="row__ic">
                   <Icon name="home" size={24} />
@@ -233,6 +235,8 @@ export function StaffSignIn({
               </div>
             ))}
           </div>
+           )}
+          </Listing>
         )}
         <Button variant="link" onClick={leave}>
           {t('agent.staff.notMe')}

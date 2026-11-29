@@ -1,7 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import type { SbgClient } from '../../../lib/sbg';
-import { Button, Card, Chip, Choice, ErrorNote, Note } from '../../../shared/ui';
+import { Button, Card, Chip, Choice, ErrorNote, Listing, Note } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { POSITION_EVERY, eventWords, messageLine, positionsLines, subjectOf, systemApi, type SystemView } from '../system';
 import { keyLine, keysInOrder, keyTitle, type CompanyKey } from '../../../shared/companyKeys';
@@ -352,7 +352,10 @@ function KeysCard({ api }: { api: ReturnType<typeof systemApi> }) {
       </div>
       {error ? <ErrorNote error={error as never} showDetail /> : null}
       {keys.length === 0 ? <p class="hint">{t('fleet.keys.none')}</p> : null}
-      {keysInOrder(keys).map((k) => (
+      <Listing rows={keysInOrder(keys)} words={(k) => [keyTitle(k, t), keyLine(k, t)]}>
+        {(shown) => (
+          <>
+      {shown.map((k) => (
         <div key={k.keyId} style="margin-top:10px">
           <p class={k.revokedAt ? 'hint' : 'card__note'} style="margin-bottom:0">
             <b>{keyTitle(k, t)}</b>
@@ -379,6 +382,9 @@ function KeysCard({ api }: { api: ReturnType<typeof systemApi> }) {
           ) : null}
         </div>
       ))}
+          </>
+        )}
+      </Listing>
       <p class="hint">{t('fleet.keys.anyManager')}</p>
       <ApiChangesList />
     </Card>

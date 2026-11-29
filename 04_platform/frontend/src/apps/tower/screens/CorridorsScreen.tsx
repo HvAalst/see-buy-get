@@ -1,4 +1,4 @@
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
 import { useT } from '../../../shared/i18n';
 import { corridorBlocker, corridorViews, zoneOptions } from '../corridors';
@@ -70,6 +70,8 @@ export function CorridorsScreen({ state, actions }: { state: TowerState; actions
             <p>{t('tower.corridors.emptyBody')}</p>
           </div>
         ) : (
+          <Listing rows={rows} words={(row) => [row.name, row.corridorId, row.originZone, row.destZone, row.owner?.company, row.status, row.note]}>
+            {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
               <tr>
@@ -82,7 +84,7 @@ export function CorridorsScreen({ state, actions }: { state: TowerState; actions
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => {
+              {shown.map((row) => {
                 const blocked = row.status === 'blocked';
                 const proposed = row.status === 'proposed';
                 return (
@@ -136,6 +138,8 @@ export function CorridorsScreen({ state, actions }: { state: TowerState; actions
               })}
             </tbody>
           </table>
+            )}
+          </Listing>
         )}
       </section>
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { narrow, type Result } from '../../../lib/sbg';
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { cash } from '../../../shared/money';
-import { Abbreviated } from '../../../shared/ui';
+import { Abbreviated, Listing } from '../../../shared/ui';
 import { ConsoleFold } from '../ConsoleFold';
 
 /**
@@ -74,8 +74,10 @@ export function PayoutsBody({ payouts, t, busy, onPayNow }: { payouts: PartnerPa
         </button>
       ) : null}
       {payouts.rows.length ? (
+        <Listing rows={payouts.rows} words={(r) => [r.payeeId, r.payeeKind, t(PAYEE[r.payeeKind]), r.state, r.day, r.askedBy, r.amount]}>
+          {(shown) => (
         <div class="crows">
-          {payouts.rows.slice(0, 20).map((r) => (
+          {shown.map((r) => (
             <div class="crow" key={r.payoutId}>
               <span class="crow__body">
                 <span class="crow__top">
@@ -92,6 +94,8 @@ export function PayoutsBody({ payouts, t, busy, onPayNow }: { payouts: PartnerPa
             </div>
           ))}
         </div>
+          )}
+        </Listing>
       ) : null}
     </>
   );
@@ -317,8 +321,10 @@ export function PaymentAccountBody({ read, t, busy, onTry, onFee, onKey, onLive 
       {read.payments.length === 0 ? (
         <p class="cons__empty">{t('tower.partner.pay.none')}</p>
       ) : (
+        <Listing rows={read.payments} words={(p) => [p.reference, p.askedBy, p.kind, t(KIND[p.kind]), paymentState(p, t), p.phoneEnds, p.usedFor, p.amount]}>
+          {(shown) => (
         <div class="crows">
-          {read.payments.map((p) => (
+          {shown.map((p) => (
             <div class="crow" key={p.paymentId}>
               <span class="crow__body">
                 <span class="crow__top">
@@ -341,6 +347,8 @@ export function PaymentAccountBody({ read, t, busy, onTry, onFee, onKey, onLive 
             </div>
           ))}
         </div>
+          )}
+        </Listing>
       )}
     </>
   );

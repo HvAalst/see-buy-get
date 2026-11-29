@@ -214,7 +214,7 @@ export class DirectoryService {
     const listing = this.listings.get(e.entityId);
     const offer = kinds.includes('clearing_agent') ? this.imports.offerOf(e.entityId) : undefined;
     const record = kinds.includes('clearing_agent') && this.imports.isAgent(e.entityId) ? this.imports.agentRecord(e.entityId) : undefined;
-    const arranged = kinds.includes('forwarder') ? this.dispatch.postedBy(e.did).filter((r) => r.status === 'delivered').length : 0;
+    const arranged = kinds.includes('forwarder') ? this.dispatch.postedDeliveredCount(e.did) : 0;
     const card = this.contacts.of(e.entityId);
     const contact: DirectoryContact = {
       ...(card?.phone ? { phone: card.phone } : {}),

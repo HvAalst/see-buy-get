@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { components } from '../../../lib/sbg';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import { ConsoleFold } from '../ConsoleFold';
 import { ConsolePick } from '../ConsolePick';
@@ -89,8 +89,10 @@ export function HubListFold({ entityId, writer, actions, list, onList }: { entit
       {!list ? (
         <p class="cons__empty">{t('tower.queues.loading')}</p>
       ) : (
+        <Listing rows={list.rows} words={(row) => [row.name, row.hubName, row.address, row.phone, row.email, row.status, row.towns.join(' ')]}>
+          {(shown) => (
         <ul class="twr-suggests">
-          {list.rows.map((row) => (
+          {shown.map((row) => (
             <li key={row.rowId} class="twr-suggest">
               <p class="twr-clear__t">
                 {row.name ?? t('tower.hubList.unnamed')} <span class={`ctag ${row.status === 'joined' ? 'ctag--quiet' : row.status === 'rejected' ? 'ctag--warn' : ''}`}>{t(`tower.hubList.status.${row.status}` as MessageKey)}</span>
@@ -160,6 +162,8 @@ export function HubListFold({ entityId, writer, actions, list, onList }: { entit
             </li>
           ))}
         </ul>
+          )}
+        </Listing>
       )}
       {writer && client ? (
         adding ? (

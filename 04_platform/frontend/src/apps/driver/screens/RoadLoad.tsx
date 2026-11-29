@@ -1,5 +1,5 @@
 import { useEffect } from 'preact/hooks';
-import { Button, Card, Icon, Note, OpenInMaps } from '../../../shared/ui';
+import { Button, Card, Icon, Listing, Note, OpenInMaps } from '../../../shared/ui';
 import { useLocale, useT } from '../../../shared/i18n';
 import { countryNameIn } from '../../../shared/documents/documents';
 import type { DriverActions, DriverState } from '../useDriverApp';
@@ -61,8 +61,10 @@ export function RoadLoadCard({ state, actions, onShift }: { state: DriverState; 
         return (
           <Card key={`${r.from}-${r.to}`} title={t('driver.roadLoad.title', { to: countryNameIn(r.to, locale) })}>
             <p class="card__note">{t('driver.roadLoad.lede', { from: countryNameIn(r.from, locale), hub: r.hubName })}</p>
+            <Listing rows={r.bags} words={(b) => [b.code, b.at]}>
+              {(shown) => (
             <div class="rows" role="list">
-              {r.bags.map((b) => (
+              {shown.map((b) => (
                 <div key={b.code} class="row row--static" role="listitem">
                   <span class="row__ic">
                     <Icon name="box" size={24} />
@@ -75,6 +77,8 @@ export function RoadLoadCard({ state, actions, onShift }: { state: DriverState; 
                 </div>
               ))}
             </div>
+              )}
+            </Listing>
             <p class="card__note">{t('driver.roadLoad.total', { count: r.bags.length, kg: r.weightKg })}</p>
             {!onShift || !load.vehicle ? (
               <p class="card__note">{t('driver.roadLoad.onShift')}</p>

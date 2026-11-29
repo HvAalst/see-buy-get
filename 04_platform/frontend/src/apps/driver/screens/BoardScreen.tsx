@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Explainer, ExplainerReset, Icon, Note, OpenInMaps, PlacePicker, Pill, ReadAloud, Sheet, type PlaceNote } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, ExplainerReset, Icon, Listing, Note, OpenInMaps, PlacePicker, Pill, ReadAloud, Sheet, type PlaceNote } from '../../../shared/ui';
 import { formatDate, useT, type Translate } from '../../../shared/i18n';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { narrow } from '../../../lib/sbg';
@@ -91,11 +91,15 @@ export function BoardScreen({ state, actions }: BoardScreenProps) {
 
           <Unlocks items={opportunities} currency={state.session.currency} />
 
-          <div class="rows board__list" role="list">
-            {rows.map((row) => (
-              <BoardCard key={row.freightId} row={row} currency={state.session.currency} onPropose={() => setProposing(row)} onAsk={() => void ask(row)} onTakeCounter={() => void actions.takeCounter(row)} taking={state.busy === `take-counter:${row.freightId}`} />
-            ))}
-          </div>
+          <Listing rows={rows} words={(row) => [row.code, row.description, row.pickupLabel, row.destLabel, row.cargoClass, row.containerNo]}>
+            {(shown) => (
+              <div class="rows board__list" role="list">
+                {shown.map((row) => (
+                  <BoardCard key={row.freightId} row={row} currency={state.session.currency} onPropose={() => setProposing(row)} onAsk={() => void ask(row)} onTakeCounter={() => void actions.takeCounter(row)} taking={state.busy === `take-counter:${row.freightId}`} />
+                ))}
+              </div>
+            )}
+          </Listing>
         </>
       )}
 

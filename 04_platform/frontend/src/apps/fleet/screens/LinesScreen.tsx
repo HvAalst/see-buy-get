@@ -1,4 +1,4 @@
-import { Button, Card, ErrorNote, Explainer, Pill, ReadAloud } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, Listing, Pill, ReadAloud } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { lineBlocker, lineZones, ownLines } from '../logic';
 import type { FleetActions, FleetState } from '../useFleetApp';
@@ -33,25 +33,29 @@ export function LinesScreen({ state, actions }: { state: FleetState; actions: Fl
         {mine.length === 0 ? (
           <p class="hint">{t('fleet.lines.none')}</p>
         ) : (
-          <div class="rows" role="list">
-            {mine.map((c) => (
-              <div key={c.corridorId} class="row row--static" role="listitem">
-                <span class="row__body">
-                  <span class="row__t">{c.name}</span>
-                  <span class="row__s">{`${c.originZone} → ${c.destZone}${c.schedule ? ` · ${c.schedule}` : ''}`}</span>
-                </span>
-                <span class="row__end">
-                  {c.status === 'proposed' ? (
-                    <Pill tone="info">{t('fleet.lines.proposed')}</Pill>
-                  ) : c.status === 'blocked' ? (
-                    <Pill tone="warn">{t('fleet.lines.blocked')}</Pill>
-                  ) : (
-                    <Pill tone="ok">{t('fleet.lines.active')}</Pill>
-                  )}
-                </span>
+          <Listing rows={mine} words={(c) => [c.name, c.originZone, c.destZone, c.schedule, c.status]}>
+            {(shown) => (
+              <div class="rows" role="list">
+                {shown.map((c) => (
+                  <div key={c.corridorId} class="row row--static" role="listitem">
+                    <span class="row__body">
+                      <span class="row__t">{c.name}</span>
+                      <span class="row__s">{`${c.originZone} → ${c.destZone}${c.schedule ? ` · ${c.schedule}` : ''}`}</span>
+                    </span>
+                    <span class="row__end">
+                      {c.status === 'proposed' ? (
+                        <Pill tone="info">{t('fleet.lines.proposed')}</Pill>
+                      ) : c.status === 'blocked' ? (
+                        <Pill tone="warn">{t('fleet.lines.blocked')}</Pill>
+                      ) : (
+                        <Pill tone="ok">{t('fleet.lines.active')}</Pill>
+                      )}
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </Listing>
         )}
       </Card>
 

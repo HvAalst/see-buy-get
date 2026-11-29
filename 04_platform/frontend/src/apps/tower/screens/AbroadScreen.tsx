@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { countryNameIn } from '../../../shared/documents/documents';
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { Listing } from '../../../shared/ui/Listing';
 import { formatMoney, useLocale, useT } from '../../../shared/i18n';
 import { abroadChangeLine, clearerLine, conditionLine, endsBody, endsLines, routeActs, routeStateTag, type BorderArrival, type BorderRoute, type BorderRoutes } from '../abroad';
 import { ConsolePick } from '../ConsolePick';
@@ -127,11 +128,15 @@ export function AbroadScreen({ state, actions }: { state: TowerState; actions: T
               <span class="cons__panelt">{t('tower.abroad.changes')}</span>
             </div>
             {view.changes.length === 0 ? <p class="cons__empty">{t('tower.abroad.noChanges')}</p> : null}
-            {view.changes.map((c, i) => (
-              <p key={`${c.at}-${i}`} class="chint">
-                {abroadChangeLine(c, nameOf, t)} · {momentWords(c.at)}
-              </p>
-            ))}
+            <Listing rows={view.changes} words={(c) => [abroadChangeLine(c, nameOf, t), momentWords(c.at)]}>
+              {(shown) =>
+                shown.map((c, i) => (
+                  <p key={`${c.at}-${i}`} class="chint">
+                    {abroadChangeLine(c, nameOf, t)} · {momentWords(c.at)}
+                  </p>
+                ))
+              }
+            </Listing>
           </section>
         </>
       )}

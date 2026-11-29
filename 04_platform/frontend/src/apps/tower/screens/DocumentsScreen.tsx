@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { formatDate, useLocale, useT } from '../../../shared/i18n';
-import { ErrorNote } from '../../../shared/ui';
+import { ErrorNote, Listing } from '../../../shared/ui';
 import { Markdown } from '../../../shared/documents/markdown';
 import { countryNameIn } from '../../../shared/documents/documents';
 import { narrow, type SbgError } from '../../../lib/sbg';
@@ -368,8 +368,10 @@ function DocumentPanel({ entry, state, actions, onChanged }: { entry: DocEntry; 
         {t(showHistory ? 'tower.docs.hideHistory' : 'tower.docs.history', { n: entry.versions.length })}
       </button>
       {showHistory ? (
+        <Listing rows={entry.versions} words={(v) => [v.number, v.status, v.writtenBy, v.decidedBy, v.changeNote, v.reason]}>
+          {(shown) => (
         <div class="crows docs__history">
-          {entry.versions.map((v) => {
+          {shown.map((v) => {
             const before = previousOf(v);
             const counts = before ? diffCounts(textDiff(before.body, v.body)) : null;
             return (
@@ -403,6 +405,8 @@ function DocumentPanel({ entry, state, actions, onChanged }: { entry: DocEntry; 
             );
           })}
         </div>
+          )}
+        </Listing>
       ) : null}
 
       {opened ? (

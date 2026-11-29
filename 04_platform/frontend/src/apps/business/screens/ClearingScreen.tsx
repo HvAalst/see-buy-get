@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { Listing } from '../../../shared/ui/Listing';
 import type { BusinessClient, BusinessView } from '../api';
 import { clearingGroups, type ClearingRow, type ClearingView } from '../clearing';
 
@@ -162,8 +163,10 @@ export function ClearingPanel(p: {
           <div class="cons__panelhead">
             <span class="cons__panelt">{t('business.clearing.heldTitle', { count: g.held.length })}</span>
           </div>
+          <Listing rows={g.held} words={(r) => [r.parcelId, r.toName, r.arrival, r.seal, r.held?.reference]}>
+            {(shown) => (
           <div class="crows">
-            {g.held.map((r) => (
+            {shown.map((r) => (
               <div class="crow" key={r.parcelId}>
                 <span class="crow__body">
                   <span class="crow__top">
@@ -185,6 +188,8 @@ export function ClearingPanel(p: {
               </div>
             ))}
           </div>
+            )}
+          </Listing>
         </section>
       ) : null}
 
@@ -193,8 +198,10 @@ export function ClearingPanel(p: {
           <div class="cons__panelhead">
             <span class="cons__panelt">{t('business.clearing.givenUp')}</span>
           </div>
+          <Listing rows={g.givenUp} words={(r) => [r.parcelId, r.toName, r.arrival, r.seal]}>
+            {(shown) => (
           <div class="crows">
-            {g.givenUp.map((r) => (
+            {shown.map((r) => (
               <div class="crow" key={r.parcelId}>
                 <span class="crow__body">
                   <span class="crow__top">
@@ -205,6 +212,8 @@ export function ClearingPanel(p: {
               </div>
             ))}
           </div>
+            )}
+          </Listing>
         </section>
       ) : null}
 
@@ -213,8 +222,10 @@ export function ClearingPanel(p: {
           <div class="cons__panelhead">
             <span class="cons__panelt">{t('business.clearing.coming')}</span>
           </div>
+          <Listing rows={g.coming} words={(r) => [r.parcelId, r.toName, r.arrival, r.seal, r.carrier, r.reference]}>
+            {(shown) => (
           <div class="crows">
-            {g.coming.map((r) => (
+            {shown.map((r) => (
               <div class="crow" key={r.parcelId}>
                 <span class="crow__body">
                   <span class="crow__top">
@@ -225,6 +236,8 @@ export function ClearingPanel(p: {
               </div>
             ))}
           </div>
+            )}
+          </Listing>
         </section>
       ) : null}
 

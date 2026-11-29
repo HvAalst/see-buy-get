@@ -3,7 +3,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import type { SbgError } from '../../../lib/sbg';
 import { formatDate, useT } from '../../../shared/i18n';
 import { PREFIX_TAKEN, cleanPrefix, maySendLicence, mayTakeBack, stillWorthShowing, type Gs1DisputeView } from '../../../shared/gs1';
-import { Button, Card, Choice, Note, Pill, RefusalNote, Sheet } from '../../../shared/ui';
+import { Button, Card, Choice, Listing, Note, Pill, RefusalNote, Sheet } from '../../../shared/ui';
 import { storeDisputeLine, storeGs1Line, type StoreGs1Api } from '../gs1';
 import { failedWords, mediaIdOf } from '../../../shared/upload';
 import type { VendorState } from '../useVendorApp';
@@ -95,9 +95,15 @@ export function Gs1Card({ state, api }: { state: VendorState; api: StoreGs1Api |
           </Button>
         ) : null}
         {refused && !open ? <RefusalNote error={refused} /> : null}
-        {disputes.map((d) => (
-          <DisputeLine key={d.disputeId} d={d} api={api} onChanged={() => void load()} />
-        ))}
+        <Listing rows={disputes} words={(d) => [d.disputeId, d.companyPrefix, d.state, d.claimantName, d.forClient, ...d.holderNames]}>
+          {(shown) => (
+            <>
+              {shown.map((d) => (
+                <DisputeLine key={d.disputeId} d={d} api={api} onChanged={() => void load()} />
+              ))}
+            </>
+          )}
+        </Listing>
       </Card>
 
       <Sheet open={open} onClose={() => setOpen(false)} title={t('vendor.gs1.sheetTitle')}>

@@ -1,4 +1,4 @@
-import { Button, Card } from '../../../shared/ui';
+import { Button, Card, Listing } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import type { ParcelRow } from '../types';
 import type { MdpActions, MdpState } from '../useMdpApp';
@@ -26,19 +26,23 @@ export function RelabelCard({ state, actions }: { state: MdpState; actions: MdpA
       <p class={scanned ? 't-body' : 'hint'} role={scanned ? 'status' : undefined}>
         {scanned ? t('mdp.relabel.body', { old: scanned.oldId, new: scanned.newId }) : t('mdp.relabel.lede')}
       </p>
-      <ul class="relabel">
-        {rows.map((r) => (
-          <li key={r.newId}>
-            <span class="mono relabel__ids">{t('mdp.relabel.row', { old: r.oldId, new: r.newId })}</span>
-            <Button variant="outline" full={false} chevron={false} onClick={() => void actions.printNewLabel(r.newId)}>
-              {t('mdp.relabel.print')}
-            </Button>
-            <Button variant="link" full={false} busy={state.busy === `thermal:${r.newId}`} onClick={() => void actions.thermalNewLabel(r.newId)}>
-              {t('mdp.relabel.thermal')}
-            </Button>
-          </li>
-        ))}
-      </ul>
+      <Listing rows={rows} words={(r) => [r.oldId, r.newId]}>
+        {(shown) => (
+          <ul class="relabel">
+            {shown.map((r) => (
+              <li key={r.newId}>
+                <span class="mono relabel__ids">{t('mdp.relabel.row', { old: r.oldId, new: r.newId })}</span>
+                <Button variant="outline" full={false} chevron={false} onClick={() => void actions.printNewLabel(r.newId)}>
+                  {t('mdp.relabel.print')}
+                </Button>
+                <Button variant="link" full={false} busy={state.busy === `thermal:${r.newId}`} onClick={() => void actions.thermalNewLabel(r.newId)}>
+                  {t('mdp.relabel.thermal')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Listing>
       {scanned ? (
         <Button variant="link" onClick={actions.dismissRelabel}>
           {t('mdp.relabel.done')}

@@ -171,7 +171,7 @@ export class BusinessHookService implements OnModuleInit, OnModuleDestroy {
       const entity = this.entities.byDid(did);
       if (!entity?.business) continue;
       // Exactly what its own Loads screen reads about this load.
-      const load = this.dispatch.postedBy(did).find((r) => r.freightId === freightId);
+      const load = this.dispatch.postedOne(did, freightId);
       if (load) this.enqueue(entity.entityId, event, { load, ...also });
     }
     this.relayInbound(`inbound.${event.slice('load.'.length)}`, freightId, also);

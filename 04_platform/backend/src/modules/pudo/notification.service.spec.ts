@@ -262,7 +262,7 @@ describe('NotificationService — the push spine (N1)', () => {
       const one = await svc.notify(owner, { ...payload, title: 'one' });
       const two = await svc.notify(owner, { ...payload, title: 'two' });
       const three = await svc.notify(owner, { ...payload, title: 'three' });
-      const of = (id: string) => svc.inboxFor(owner).find((n) => n.id === id)!;
+      const of = (id: string) => svc.inboxPage(owner, { limit: 50 }).items.find((n) => n.id === id)!; // by page: a read notice may be in the archive
       svc.markRead(owner, one.id, 'Selam Owner');
       expect(of(one.id).readBy).toBe('Selam Owner');
       // Read is read: somebody opening it afterwards does not become the one who read it.

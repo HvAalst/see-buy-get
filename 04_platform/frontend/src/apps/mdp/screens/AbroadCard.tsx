@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, type SbgClient, type SbgError } from '../../../lib/sbg';
 import { useT } from '../../../shared/i18n';
-import { Button, Card, ErrorNote } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Listing } from '../../../shared/ui';
 import { abroadGroups, abroadLine, heldAbroadLine, type AbroadRow } from '../abroad';
 
 /**
@@ -87,17 +87,21 @@ export function AbroadCard({ sbg, mdpId, onChanged }: { sbg: SbgClient | null; m
           <p class="t-body">
             <b>{t('mdp.abroad.coming')}</b>
           </p>
-          <ul class="relabel">
-            {g.coming.map((r) => (
-              <li key={r.parcelId}>
-                <span class="mono relabel__ids">{abroadLine(r, t)}</span>
-                <span class="hint relabel__ids">{t('mdp.abroad.comingWith', { carrier: r.carrier, reference: r.reference ?? '' })}</span>
-                <Button full={false} chevron={false} busy={busy === `receive:${r.parcelId}`} onClick={() => void act(`receive:${r.parcelId}`, () => api.receiveAbroad(mdpId, r.parcelId) as Promise<{ error?: SbgError | null }>)}>
-                  {t('mdp.abroad.receive')}
-                </Button>
-              </li>
-            ))}
-          </ul>
+          <Listing rows={g.coming} words={(r) => [r.parcelId, abroadLine(r, t), r.carrier, r.reference]}>
+            {(shown) => (
+              <ul class="relabel">
+                {shown.map((r) => (
+                  <li key={r.parcelId}>
+                    <span class="mono relabel__ids">{abroadLine(r, t)}</span>
+                    <span class="hint relabel__ids">{t('mdp.abroad.comingWith', { carrier: r.carrier, reference: r.reference ?? '' })}</span>
+                    <Button full={false} chevron={false} busy={busy === `receive:${r.parcelId}`} onClick={() => void act(`receive:${r.parcelId}`, () => api.receiveAbroad(mdpId, r.parcelId) as Promise<{ error?: SbgError | null }>)}>
+                      {t('mdp.abroad.receive')}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Listing>
         </section>
       ) : null}
 
@@ -161,16 +165,20 @@ export function AbroadCard({ sbg, mdpId, onChanged }: { sbg: SbgClient | null; m
             <b>{t('mdp.abroad.givenUpTitle')}</b>
           </p>
           <p class="hint">{t('mdp.abroad.givenUpLede')}</p>
-          <ul class="relabel">
-            {g.givenUp.map((r) => (
-              <li key={r.parcelId}>
-                <span class="mono relabel__ids">{abroadLine(r, t)}</span>
-                <Button full={false} chevron={false} busy={busy === `dispose:${r.parcelId}`} onClick={() => void act(`dispose:${r.parcelId}`, () => api.disposeAbroad(mdpId, r.parcelId) as Promise<{ error?: SbgError | null }>)}>
-                  {t('mdp.abroad.dispose')}
-                </Button>
-              </li>
-            ))}
-          </ul>
+          <Listing rows={g.givenUp} words={(r) => [r.parcelId, abroadLine(r, t)]}>
+            {(shown) => (
+              <ul class="relabel">
+                {shown.map((r) => (
+                  <li key={r.parcelId}>
+                    <span class="mono relabel__ids">{abroadLine(r, t)}</span>
+                    <Button full={false} chevron={false} busy={busy === `dispose:${r.parcelId}`} onClick={() => void act(`dispose:${r.parcelId}`, () => api.disposeAbroad(mdpId, r.parcelId) as Promise<{ error?: SbgError | null }>)}>
+                      {t('mdp.abroad.dispose')}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Listing>
         </section>
       ) : null}
 
@@ -180,17 +188,21 @@ export function AbroadCard({ sbg, mdpId, onChanged }: { sbg: SbgClient | null; m
             <b>{t('mdp.abroad.heldTitle', { count: g.held.length })}</b>
           </p>
           <p class="hint">{t('mdp.abroad.heldLede')}</p>
-          <ul class="relabel">
-            {g.held.map((r) => (
-              <li key={r.parcelId}>
-                <span class="mono relabel__ids">{abroadLine(r, t)}</span>
-                <span class="hint relabel__ids">{heldAbroadLine(r, t)}</span>
-                <Button full={false} chevron={false} busy={busy === `paid:${r.parcelId}`} onClick={() => void act(`paid:${r.parcelId}`, () => api.paidAbroad(mdpId, r.parcelId) as Promise<{ error?: SbgError | null }>)}>
-                  {t('mdp.abroad.paid')}
-                </Button>
-              </li>
-            ))}
-          </ul>
+          <Listing rows={g.held} words={(r) => [r.parcelId, abroadLine(r, t), heldAbroadLine(r, t)]}>
+            {(shown) => (
+              <ul class="relabel">
+                {shown.map((r) => (
+                  <li key={r.parcelId}>
+                    <span class="mono relabel__ids">{abroadLine(r, t)}</span>
+                    <span class="hint relabel__ids">{heldAbroadLine(r, t)}</span>
+                    <Button full={false} chevron={false} busy={busy === `paid:${r.parcelId}`} onClick={() => void act(`paid:${r.parcelId}`, () => api.paidAbroad(mdpId, r.parcelId) as Promise<{ error?: SbgError | null }>)}>
+                      {t('mdp.abroad.paid')}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Listing>
         </section>
       ) : null}
     </Card>

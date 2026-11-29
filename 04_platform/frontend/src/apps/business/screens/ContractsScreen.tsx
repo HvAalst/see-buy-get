@@ -1,6 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
+import { Listing } from '../../../shared/ui/Listing';
 import type { BusinessClient, BusinessView, CarriageContract } from '../api';
 import { contractPeriod } from '../logic';
 import type { BusinessActions } from '../useBusinessApp';
@@ -91,8 +92,10 @@ export function ContractsScreen({ business, client }: { business: BusinessView; 
             <span class="cons__panelt">{t('business.contracts.offersTitle')}</span>
           </div>
           <p class="cons__lede">{t('business.contracts.offersLede')}</p>
+          <Listing rows={offers} words={(c) => [c.fleetName, c.reference]}>
+            {(shown) => (
           <div class="crows">
-            {offers.map((c) => (
+            {shown.map((c) => (
               <div class="crow" key={c.contractId}>
                 <span class="crow__body">
                   <span class="crow__top">
@@ -114,7 +117,9 @@ export function ContractsScreen({ business, client }: { business: BusinessView; 
               </div>
             ))}
           </div>
-          {!owner ? <p class="chint">{t('business.contracts.offerOwner')}</p> : null}
+            )}
+          </Listing>
+          {!owner ?<p class="chint">{t('business.contracts.offerOwner')}</p> : null}
         </section>
       ) : null}
 
@@ -149,8 +154,10 @@ export function ContractsScreen({ business, client }: { business: BusinessView; 
         ) : rows.length === 0 ? (
           <p class="cons__empty">{t('business.contracts.none')}</p>
         ) : (
+          <Listing rows={rows} words={(c) => [c.fleetName, c.reference, c.status, t(c.status === 'active' ? 'business.contracts.active' : 'business.contracts.ended')]}>
+            {(shown) => (
           <div class="crows">
-            {rows.map((c) => (
+            {shown.map((c) => (
               <div class="crow" key={c.contractId}>
                 <span class="crow__body">
                   <span class="crow__top">
@@ -192,6 +199,8 @@ export function ContractsScreen({ business, client }: { business: BusinessView; 
               </div>
             ))}
           </div>
+            )}
+          </Listing>
         )}
         <p class="chint">{t('business.contracts.howTo')}</p>
       </section>

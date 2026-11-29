@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { useContractAsk, type ContractAsk } from '../contractAsk';
 import type { SbgClient } from '../../../lib/sbg';
-import { Button, Card, CodeCard, ErrorNote, Explainer, Note, Pill, PlacePicker, ReadAloud, Sheet } from '../../../shared/ui';
+import { Button, Card, CodeCard, ErrorNote, Explainer, Listing, Note, Pill, PlacePicker, ReadAloud, Sheet } from '../../../shared/ui';
 import type { GeoPoint } from '../../../shared/geo';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import { PACKAGING_OPTIONS } from '../../agent/logic';
@@ -198,8 +198,10 @@ export function OrdersScreen({ sbg, managerDid, who, onWide }: { sbg: SbgClient 
 function OrderRows({ orders, onOpen, showDay }: { orders: FleetOrder[]; onOpen: (o: FleetOrder) => void; showDay?: boolean }) {
   const t = useT();
   return (
+    <Listing rows={orders} words={(o) => [o.code, o.description, o.pickupLabel, o.destLabel, o.orderRef, o.contract.shipperName, o.onBehalfOf?.name, o.driverName, o.plate, t(TAG_WORD[orderTag(o)])]}>
+      {(shown) => (
     <div class="rows" role="list">
-      {orders.map((o) => {
+      {shown.map((o) => {
         const tag = orderTag(o);
         const handed = deliveredLine(o, t);
         return (
@@ -239,6 +241,8 @@ function OrderRows({ orders, onOpen, showDay }: { orders: FleetOrder[]; onOpen: 
         );
       })}
     </div>
+      )}
+    </Listing>
   );
 }
 
@@ -495,8 +499,10 @@ function ContractsCard({ api, contracts, onChanged }: { api: ReturnType<typeof o
       <span id="fleet-contracts" />
       <p class="hint">{t('fleet.contracts.lede')}</p>
       {contracts.length ? (
+        <Listing rows={contracts} words={(c) => [c.shipper.name, c.reference, c.status]}>
+          {(shown) => (
         <div class="rows" role="list">
-          {contracts.map((c) => (
+          {shown.map((c) => (
             <div key={c.contractId} class="row row--static" role="listitem">
               <span class="row__body">
                 <span class="row__t">
@@ -538,6 +544,8 @@ function ContractsCard({ api, contracts, onChanged }: { api: ReturnType<typeof o
             </div>
           ))}
         </div>
+          )}
+        </Listing>
       ) : (
         <p class="hint">{t('fleet.contracts.none')}</p>
       )}

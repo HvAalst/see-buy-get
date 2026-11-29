@@ -3,6 +3,7 @@ import { narrow, type Result } from '../../../lib/sbg';
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { cash } from '../../../shared/money';
 import { workWords, type PartnerOwedRow } from '../../../shared/partnerOwed';
+import { Listing } from '../../../shared/ui/Listing';
 import { ConsoleFold } from '../ConsoleFold';
 
 /**
@@ -30,8 +31,10 @@ export function PartnerOwedBody({ view, t }: { view: PartnerLedgerView; t: Trans
         <b>{t('tower.partner.owedTotal', { amount: cash(view.owed, view.currency) })}</b>
       </p>
       <p class="cfield__label">{t('tower.partner.byPayee')}</p>
+      <Listing rows={view.byPayee} words={(p) => [p.payeeId, p.payeeKind, t(KIND[p.payeeKind])]}>
+        {(shown) => (
       <div class="crows">
-        {view.byPayee.map((p) => (
+        {shown.map((p) => (
           <div class="crow" key={p.payeeId}>
             <span class="crow__body">
               <span class="crow__top">
@@ -44,9 +47,13 @@ export function PartnerOwedBody({ view, t }: { view: PartnerLedgerView; t: Trans
           </div>
         ))}
       </div>
+        )}
+      </Listing>
       <p class="cfield__label">{t('tower.partner.lines')}</p>
+      <Listing rows={view.lines} words={(l) => [l.reference, l.payeeId, l.payeeKind, t(KIND[l.payeeKind]), t(workWords(l)), l.at.slice(0, 10)]}>
+        {(shown) => (
       <div class="crows">
-        {view.lines.slice(0, 50).map((l) => (
+        {shown.map((l) => (
           <div class="crow" key={l.lineId}>
             <span class="crow__body">
               <span class="crow__top">
@@ -62,6 +69,8 @@ export function PartnerOwedBody({ view, t }: { view: PartnerLedgerView; t: Trans
           </div>
         ))}
       </div>
+        )}
+      </Listing>
     </>
   );
 }

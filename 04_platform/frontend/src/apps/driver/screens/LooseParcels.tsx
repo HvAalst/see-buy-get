@@ -1,4 +1,4 @@
-import { Button, Card, Note } from '../../../shared/ui';
+import { Button, Card, Listing, Note } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import type { LooseParcel } from '../types';
 import { shopChoiceLine } from './ShopClosedSheet';
@@ -12,8 +12,10 @@ export function LooseParcels({ loose, onFind }: { loose: LooseParcel[]; onFind: 
   if (!loose.length) return null;
   return (
     <Card title={t('driver.loose.title', { count: loose.length })}>
+      <Listing rows={loose} words={(p) => [p.parcelId, p.destShop?.name]}>
+        {(shown) => (
       <ul class="rows">
-        {loose.map((p) => (
+        {shown.map((p) => (
           <li key={p.parcelId}>
             <div class="row row--static">
               <span class="row__body">
@@ -42,6 +44,8 @@ export function LooseParcels({ loose, onFind }: { loose: LooseParcel[]; onFind: 
           </li>
         ))}
       </ul>
+        )}
+      </Listing>
     </Card>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, PlacePicker, type PlaceNote } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Listing, PlacePicker, type PlaceNote } from '../../../shared/ui';
 import type { SbgError } from '../../../lib/sbg';
 import { useT } from '../../../shared/i18n';
 import { nextWords, tripDaysWords, type SavedTrip } from '../../driver/trips';
@@ -50,9 +50,15 @@ export function FleetTripsCard({ state, actions }: { state: FleetState; actions:
     <Card title={t('fleet.trips.title')}>
       <p class="card__note">{t('fleet.trips.lede')}</p>
       {trips.length === 0 ? <p class="card__note">{t('fleet.trips.none')}</p> : null}
-      {trips.map((trip) => (
-        <FleetTripRow key={trip.tripId} trip={trip} actions={actions} today={today} busy={state.busy !== null} />
-      ))}
+      <Listing rows={trips} words={(trip) => [trip.from.label, trip.to.label, trip.driverName, trip.plate, trip.startTime]}>
+        {(shown) => (
+          <>
+            {shown.map((trip) => (
+              <FleetTripRow key={trip.tripId} trip={trip} actions={actions} today={today} busy={state.busy !== null} />
+            ))}
+          </>
+        )}
+      </Listing>
       {adding ? <AddTrip state={state} actions={actions} onDone={() => setAdding(false)} /> : (
         <Button variant="outline" chevron={false} onClick={() => setAdding(true)}>
           {t('fleet.trips.add')}

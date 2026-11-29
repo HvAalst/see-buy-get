@@ -4275,6 +4275,11 @@ export class ParcelService implements OnApplicationBootstrap {
     return 'agentDid' in of ? this.parcelsOfAgent.archivedFold('count', of.agentDid, (r) => r.length) : this.parcelsOfVendor.archivedFold('count', of.vendorId, (r) => r.length);
   }
 
+  /** A summary of ONE shop's or store's archived parcels, worked out once and kept until more of theirs are archived. */
+  archivedSummaryOf<T>(of: { agentDid: string } | { vendorId: string }, what: string, fold: (parcels: Parcel[]) => T): T {
+    return 'agentDid' in of ? this.parcelsOfAgent.archivedFold(what, of.agentDid, fold) : this.parcelsOfVendor.archivedFold(what, of.vendorId, fold);
+  }
+
   /** A summary over EVERY archived parcel, kept until the archive changes — for a report (see PersistentMap.archivedFold). */
   archivedSummary<T>(what: string, fold: (parcels: Parcel[]) => T): T {
     return this.parcels.archivedFold(what, fold);

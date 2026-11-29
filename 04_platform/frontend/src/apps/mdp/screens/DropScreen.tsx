@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Checklist, ErrorNote, Explainer, Note, ReadAloud, ScanField } from '../../../shared/ui';
+import { Button, Card, Checklist, ErrorNote, Explainer, Listing, Note, ReadAloud, ScanField } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { BagReceiptFields, BagReportSheet } from '../../../shared/BagSealFields';
 import { EMPTY_BAG_RECEIPT, receiptBody, receiptReady, type BagReceiptForm } from '../../../shared/bagSeal';
@@ -116,14 +116,18 @@ export function DropScreen({ state, actions }: DropScreenProps) {
 
       {state.queue.length ? (
         <Card title={state.queue.length === 1 ? t('mdp.drop.readyOne', { count: state.queue.length }) : t('mdp.drop.readyMany', { count: state.queue.length })}>
-          <div class="chips">
-            {state.queue.slice(0, 12).map((id) => (
-              <span key={id} class="chip">
-                <span class="mono">{id}</span>
-                <DueTag due={due.get(id)} />
-              </span>
-            ))}
-          </div>
+          <Listing rows={state.queue} words={(id) => [id]} pageSize={12}>
+            {(shown) => (
+              <div class="chips">
+                {shown.map((id) => (
+                  <span key={id} class="chip">
+                    <span class="mono">{id}</span>
+                    <DueTag due={due.get(id)} />
+                  </span>
+                ))}
+              </div>
+            )}
+          </Listing>
           <div style="margin-top:12px">
             <Button chevron onClick={() => actions.go('sort')}>
               {t('mdp.drop.startSorting')}

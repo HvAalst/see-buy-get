@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { AuthImage, Button, PhotoField, Pill } from '../ui';
+import { AuthImage, Button, Listing, PhotoField, Pill } from '../ui';
 import { useT } from '../i18n';
 import type { Uploaded } from '../upload';
 import type { Result } from '../../lib/sbg';
@@ -182,8 +182,10 @@ export function ServiceSection({ care, api, act, busy, uploadPhoto }: { care: Ve
       ) : null}
 
       {care.services.length ? (
+        <Listing rows={care.services} words={(s) => [t(SERVICE_WORD[s.what]), dayLabel(s.day, today, t), s.workshop, s.note, s.by]}>
+          {(shown) => (
         <ul class="rows">
-          {care.services.map((s) => (
+          {shown.map((s) => (
             <li key={s.recordId} class="row row--static">
               <span class="row__body">
                 <span class="row__t">
@@ -197,6 +199,8 @@ export function ServiceSection({ care, api, act, busy, uploadPhoto }: { care: Ve
             </li>
           ))}
         </ul>
+          )}
+        </Listing>
       ) : (
         <p class="hint">{t('fleet.svc.none')}</p>
       )}

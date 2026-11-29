@@ -1,6 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { DocumentStrip } from './DocumentStrip';
 import { renewalBlocker } from '../../../shared/papers';
 import { FleetsPanel } from './FleetsPanel';
@@ -96,6 +96,8 @@ export function ClaimsScreen({ state, actions }: { state: TowerState; actions: T
         emptyBody={t('tower.claims.emptyBody')}
       >
         {rows?.length ? (
+          <Listing rows={rows} words={(row) => [row.parcelId, row.vendorId, row.reason, row.origin]}>
+            {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
               <tr>
@@ -107,16 +109,20 @@ export function ClaimsScreen({ state, actions }: { state: TowerState; actions: T
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {shown.map((row) => (
                 <ClaimRowView key={row.parcelId} row={row} now={now} state={state} actions={actions} />
               ))}
             </tbody>
           </table>
+            )}
+          </Listing>
         ) : null}
         {/* FP3b — the freight claims, under the parcel ones: same decision, a different answer to "covered for what". */}
         {state.freightClaims?.length ? (
           <>
             <h2 class="cons__panelt" style="margin-top:20px">{t('tower.claims.freightTitle')}</h2>
+            <Listing rows={state.freightClaims} words={(row) => [row.code, row.description, row.destLabel, row.kind, row.reason, row.senderName, row.carrierName, row.raisedBy]}>
+              {(shown) => (
             <table class="ctbl ctbl--stack">
               <thead>
                 <tr>
@@ -128,11 +134,13 @@ export function ClaimsScreen({ state, actions }: { state: TowerState; actions: T
                 </tr>
               </thead>
               <tbody>
-                {state.freightClaims.map((row) => (
+                {shown.map((row) => (
                   <FreightClaimRowView key={row.freightId} row={row} now={now} state={state} actions={actions} />
                 ))}
               </tbody>
             </table>
+              )}
+            </Listing>
           </>
         ) : null}
       </QueuePanel>
@@ -167,6 +175,8 @@ function DamageReports({ rows, actions }: { rows: DamageReportRow[] | null; acti
           <p>{t('tower.reports.emptyBody')}</p>
         </div>
       ) : (
+        <Listing rows={rows} words={(row) => [row.number, row.parcelId, row.store, row.reason, row.from, row.to, row.heldBy]}>
+          {(shown) => (
         <table class="ctbl ctbl--stack">
           <thead>
             <tr>
@@ -178,7 +188,7 @@ function DamageReports({ rows, actions }: { rows: DamageReportRow[] | null; acti
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => {
+            {shown.map((row) => {
               const says = reportRowWords(row, t);
               return (
                 <tr key={row.parcelId}>
@@ -207,6 +217,8 @@ function DamageReports({ rows, actions }: { rows: DamageReportRow[] | null; acti
             })}
           </tbody>
         </table>
+          )}
+        </Listing>
       )}
     </section>
   );
@@ -435,6 +447,8 @@ export function DisposalScreen({ state, actions }: { state: TowerState; actions:
         emptyBody={t('tower.disposal.emptyBody')}
       >
         {rows?.length ? (
+          <Listing rows={rows} words={(row) => [row.parcelId, row.shopName, row.agentDid]}>
+            {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
               <tr>
@@ -447,11 +461,13 @@ export function DisposalScreen({ state, actions }: { state: TowerState; actions:
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {shown.map((row) => (
                 <DisposalRowView key={row.parcelId} row={row} state={state} actions={actions} />
               ))}
             </tbody>
           </table>
+            )}
+          </Listing>
         ) : null}
       </QueuePanel>
     </>
@@ -946,6 +962,8 @@ function StalledPanel({ rows }: { rows: StalledRow[] | null }) {
           <p>{t('tower.stalled.emptyBody')}</p>
         </div>
       ) : (
+        <Listing rows={rows} words={(row) => [row.shopName, row.did, row.zone, row.status, row.reason, t(STALLED_REASON[row.reason] ?? 'tower.stalled.reason.documents'), row.rejectedWhy]}>
+          {(shown) => (
         <table class="ctbl ctbl--stack">
           <thead>
             <tr>
@@ -956,7 +974,7 @@ function StalledPanel({ rows }: { rows: StalledRow[] | null }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {shown.map((row) => (
               <tr key={row.did}>
                 <td>
                   <div class="ctbl__strong">{row.shopName || row.did}</div>
@@ -980,6 +998,8 @@ function StalledPanel({ rows }: { rows: StalledRow[] | null }) {
             ))}
           </tbody>
         </table>
+          )}
+        </Listing>
       )}
     </section>
   );

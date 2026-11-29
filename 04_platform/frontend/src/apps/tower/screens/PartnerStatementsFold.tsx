@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { narrow, type Result } from '../../../lib/sbg';
 import { useT, type Translate } from '../../../shared/i18n';
 import { cash } from '../../../shared/money';
+import { Listing } from '../../../shared/ui/Listing';
 import { ConsoleFold } from '../ConsoleFold';
 
 /** One week's statement, as the server says it (backend partner-statement.service.ts, PartnerStatementView). */
@@ -49,8 +50,10 @@ export function PartnerStatementsBody({ view, t, onPaid, busy }: { view: Partner
       <p class="chint">
         <b>{unpaidLine(view, t)}</b>
       </p>
+      <Listing rows={view.statements} words={(s) => [s.sellerName, s.weekStart, s.weekEnd, s.statementId, statementState(s, t), s.amount]}>
+        {(shown) => (
       <div class="crows">
-        {view.statements.map((s) => (
+        {shown.map((s) => (
           <div class="crow" key={s.statementId}>
             <span class="crow__body">
               <span class="crow__top">
@@ -71,6 +74,8 @@ export function PartnerStatementsBody({ view, t, onPaid, busy }: { view: Partner
           </div>
         ))}
       </div>
+        )}
+      </Listing>
     </>
   );
 }

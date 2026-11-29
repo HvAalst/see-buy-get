@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { countryNameIn } from '../../../shared/documents/documents';
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { Listing } from '../../../shared/ui/Listing';
 import { useLocale, useT } from '../../../shared/i18n';
 import { APP_ROUTES, ROUTE_NAME, changeLine, countLine, goesByLine, moved, routeTag, type AppRoute, type CodeRoutes, type CountryRoutes, type RouteId, type RouteStatus } from '../codeRoutes';
 import { momentWords } from '../connections';
@@ -130,7 +131,9 @@ export function CodeRoutesBody({
           <span class="cons__panelt">{t('tower.codes.countries')}</span>
         </div>
         {view.countries.length === 0 ? <p class="cons__empty">{t('tower.codes.noCountries')}</p> : null}
-        {view.countries.map((c) => {
+        <Listing rows={view.countries} words={(c) => [c.country, nameOf(c.country)]}>
+          {(shown) =>
+        shown.map((c) => {
           const goes = goesByLine(c, view.routes, t);
           return (
             <div key={c.country} class="cnote" style="margin-top:12px">
@@ -189,6 +192,7 @@ export function CodeRoutesBody({
             </div>
           );
         })}
+        </Listing>
         <p class="chint">{t('tower.codes.countsSince', { when: momentWords(view.since) })}</p>
       </section>
 
@@ -197,11 +201,15 @@ export function CodeRoutesBody({
           <span class="cons__panelt">{t('tower.codes.changes')}</span>
         </div>
         {view.changes.length === 0 ? <p class="cons__empty">{t('tower.codes.noChanges')}</p> : null}
-        {view.changes.map((ch, i) => (
-          <p key={`${ch.at}-${i}`} class="chint">
-            {momentWords(ch.at)} · {changeLine(ch, nameOf, t)}
-          </p>
-        ))}
+        <Listing rows={view.changes} words={(ch) => [momentWords(ch.at), changeLine(ch, nameOf, t)]}>
+          {(shown) =>
+            shown.map((ch, i) => (
+              <p key={`${ch.at}-${i}`} class="chint">
+                {momentWords(ch.at)} · {changeLine(ch, nameOf, t)}
+              </p>
+            ))
+          }
+        </Listing>
       </section>
     </>
   );

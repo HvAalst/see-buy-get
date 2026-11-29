@@ -396,7 +396,29 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     notes: [
       "A parcel that was ever lost, damaged, held or in dispute, and one not paid, is never archived, whatever its age.",
       "A parcel somebody changes again — a report on it, a return — is back among the recent ones from that moment.",
-      "Loads are not archived."
+      "A load delivered or withdrawn more than 60 days ago is archived the same way (see “Lists: search, pages and older records”)."
+    ]
+  },
+  {
+    id: "staff-lists-search-pages",
+    apps: [
+      "console"
+    ],
+    title: "Lists: search, pages and older records",
+    summary: "Every list of records, in every app and in this console, reads the same way. A list longer than a handful has a search box above it; a list longer than one page shows 20 rows with arrows under it to go on. Loads delivered or withdrawn more than 60 days ago, and notifications read more than 60 days ago, are kept in the archive like parcels: nothing is deleted.",
+    steps: [
+      "To find a row: type any words the row shows — a code, a name, a plate, a place, a state. Several words narrow it: every word must be in the row, in any order.",
+      "To go on: the arrows under the list. The line between them says which rows are shown and how many there are, for example “21–40 of 143”.",
+      "If a business, a shop or a person cannot find an older load: under their list of loads a line says how many were finished more than 60 days ago. Tapping “Show them too” adds them.",
+      "To open an older load here: type its code (FRT-…) as for any load. It opens with every step.",
+      "If somebody cannot find an old notification: the bell opens on the newest 50. “Show older notifications” under the list brings the next ones, and the search box searches all of them, the archived ones too."
+    ],
+    notes: [
+      "A search box appears from six rows, the arrows from twenty-one: a short list reads as it always did.",
+      "The search looks at the list as it was loaded. A list that says it shows only the recent ones is searched in full after “Show them too”.",
+      "A load with a problem ever reported on it, a refusal, a hold, pay held or taken back, a billing that failed, or a payment said not to have come is never archived, whatever its age. A notification nobody has read is never archived.",
+      "A list where every row must be acted on now — what a driver must scan at this stop, the parcels to put away from a bag — is shown whole, without pages.",
+      "For a company’s own system: any list of the API may be asked with q (words), limit and offset (a page). The answer says how many there are in all: total beside items, or the X-Total-Count header beside a bare list."
     ]
   }
 ];

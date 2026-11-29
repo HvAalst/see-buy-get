@@ -1,7 +1,7 @@
 import { PARTNER_OWED_PATH, PartnerOwedCard } from '../../../shared/partnerOwed';
 import { mdpConfig } from '../api';
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Note, PhotoField, ReadAloud, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Listing, Note, PhotoField, ReadAloud, Sheet } from '../../../shared/ui';
 import { OpensSoonNote } from '../../../shared/opening/OpensSoonNote';
 import { formatDate, useT } from '../../../shared/i18n';
 import { PlaceView } from '../../../shared/ui/PlaceView';
@@ -156,15 +156,18 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
         {unsorted.length === 0 ? (
           <p class="hint">{t('mdp.home.nothingToSort')}</p>
         ) : (
-          <div>
-            {unsorted.slice(0, 8).map((p) => (
-              <div key={p.parcelId} class="kv">
-                <span class="mono">{p.parcelId}</span>
-                <b>{`→ ${p.destZone}`}</b>
+          <Listing rows={unsorted} words={(p) => [p.parcelId, p.destZone]} pageSize={8}>
+            {(shown) => (
+              <div>
+                {shown.map((p) => (
+                  <div key={p.parcelId} class="kv">
+                    <span class="mono">{p.parcelId}</span>
+                    <b>{`→ ${p.destZone}`}</b>
+                  </div>
+                ))}
               </div>
-            ))}
-            {unsorted.length > 8 ? <p class="hint">{t('mdp.home.andMore', { count: unsorted.length - 8 })}</p> : null}
-          </div>
+            )}
+          </Listing>
         )}
         <div class="btnrow">
           <Button variant="outline" full={false} onClick={() => actions.go('drop')}>
@@ -180,20 +183,24 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
         {filling.length === 0 ? (
           <p class="hint">{t('mdp.home.noBagsYet')}</p>
         ) : (
-          <div class="bags">
-            {filling.map((bag) => (
-              <div key={bag.code} class="bagrow bagrow--static">
-                <span class={`swatch swatch--${swatchIndex(bag.destinationNodeId)}`} aria-hidden="true" />
-                <span class="bagrow__body">
-                  <span class="bagrow__code">{bag.code}</span>
-                  <span class="bagrow__dest">{bagLine(bag, t)}</span>
-                  <span class="fillbar" role="progressbar" aria-valuenow={fillPercent(bag.unitsUsed)} aria-valuemin={0} aria-valuemax={100} aria-label={t('mdp.bagFillAria', { code: bag.code })}>
-                    <span style={`width:${fillPercent(bag.unitsUsed)}%`} />
-                  </span>
-                </span>
+          <Listing rows={filling} words={(bag) => [bag.code, bagLine(bag, t)]}>
+            {(shown) => (
+              <div class="bags">
+                {shown.map((bag) => (
+                  <div key={bag.code} class="bagrow bagrow--static">
+                    <span class={`swatch swatch--${swatchIndex(bag.destinationNodeId)}`} aria-hidden="true" />
+                    <span class="bagrow__body">
+                      <span class="bagrow__code">{bag.code}</span>
+                      <span class="bagrow__dest">{bagLine(bag, t)}</span>
+                      <span class="fillbar" role="progressbar" aria-valuenow={fillPercent(bag.unitsUsed)} aria-valuemin={0} aria-valuemax={100} aria-label={t('mdp.bagFillAria', { code: bag.code })}>
+                        <span style={`width:${fillPercent(bag.unitsUsed)}%`} />
+                      </span>
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </Listing>
         )}
         <div class="btnrow">
           <Button full={false} chevron={false} disabled={filling.length === 0} onClick={() => actions.go('load')}>

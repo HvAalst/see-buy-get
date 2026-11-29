@@ -1,6 +1,7 @@
 import { AuthImage } from './AuthImage';
 import { Button } from './Button';
 import { Card } from './Card';
+import { Listing } from './Listing';
 import { Pill } from './Pill';
 import type { MediaView } from '../media';
 import { groupByBin, retentionLabel } from '../media-logic';
@@ -33,8 +34,10 @@ export function MediaLibrary({ media, load, onRemove, removingId, emptyText = 'N
       {groups.map((g) => (
         <Card key={g.bin} title={g.meta.title}>
           <p class="hint">{g.meta.blurb}</p>
+          <Listing rows={g.items} words={(it) => [g.meta.title, retentionLabel(it, now).text]}>
+            {(shown) => (
           <div class="medgrid" role="list">
-            {g.items.map((it) => {
+            {shown.map((it) => {
               const r = retentionLabel(it, now);
               return (
                 <figure key={it.mediaId} class="medcell" role="listitem">
@@ -57,6 +60,8 @@ export function MediaLibrary({ media, load, onRemove, removingId, emptyText = 'N
               );
             })}
           </div>
+            )}
+          </Listing>
         </Card>
       ))}
     </div>

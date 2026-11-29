@@ -45,7 +45,24 @@ parcel.destAgentDid])`, then `index.of(shopDid)` gives that shop's parcels witho
   parcel by its tracking key (`ParcelService.list`, `track`); a driver's loads (`DispatchService`, four lookups). The check
   found two tests that changed a record by hand without saving it, and no production code that does.
 
-### 2. Lists by page — MOSTLY THERE ALREADY; the rest waits
+### 2. Lists by page, and searched — BUILT 2026-11-29 (the owner: "apply pagination for every list. Every listing should also have a search functionality")
+- **On the server, every list** (`ListPageInterceptor`): any GET that answers with a list — the bare list or
+  `{ items }` — may be asked with `q` (words), `limit` and `offset` (20 a page unless asked, 200 at most). The count is
+  `total` in a `{ items }` answer and the `X-Total-Count` header beside a bare list. Asked with none of the three, a
+  list comes as it always did. A route that reads one of the three itself (the registers, the bell, posted loads, a
+  directory search) keeps that one: found from the route's own parameters, nothing to remember. A row is found by the
+  words and numbers it carries two levels deep, never by a field that is a secret. **This saves what travels to a
+  phone; the list is still made whole on the server** — a list that costs the server is given an index or the archive.
+- **In the apps, every list of records** (`shared/ui/Listing.tsx`, about 150 lists): a search box from six rows, pages
+  of 20 from twenty-one, over the list the screen holds. Not paged on purpose: what must all be acted on now (a stop's
+  scans, a bag's put-away), rows holding typed input, options to choose from, the parts of one record.
+- **Posted loads** (`GET dispatch/posted`): searched (`q`), by page when asked, the archived ones counted (`older`)
+  and read with `older=1`; one load by its id is `postedOne`, no longer a search of the whole list.
+- **The bell**: by page (`limit`, `offset`, `total`), searched by the words the reader sees (`q`), read by index.
+
+What was written before this was built:
+
+#### (2026-11-29, earlier) Lists by page — mostly there already
 Read 2026-11-29: the lists that grow without end already come a page at a time, with a count (`limit`, `offset`,
 `{ items, total }`, 20 a page): a shop's parcel register, a store's shipments, a business's parcels, the ledgers. The
 counter's own pile is only what is on the shelf, and the bell shows the newest 50. So this step became smaller than planned:
@@ -84,11 +101,17 @@ ever deleted by this. `GLOS_ARCHIVE_DAYS` sets the age (`off` archives nothing).
 - **If the archive's columns cannot be made, or Postgres is on files (a laptop)**: nothing is archived; everything else
   works as before.
 
-**Loads are NOT archived yet.** About twenty reports read a load's whole history, most by the party (a driver's and a
-fleet's earnings, a poster's loads, a carrier's record, contract orders, a duplicate order number) and three across
-everyone over a year (the market series, who carried a lane, lane times over 90 days), and the next load code
-(`FRT-NNN`) is counted from the loads in memory — that must be kept as a number of its own first. Loads are a hundredth
-of the parcels; they follow with the same tools, reader by reader.
+**Loads are archived too (BUILT 2026-11-29, later the same day)** — `freightDoneAt`: delivered or withdrawn, and never
+one with a problem ever reported, a refusal, a hold, pay held or taken back, a billing that failed, or a payment between
+the parties said not to have come. Readers moved: a driver's and a fleet's registers and the rider's delivered count
+(index `claimedBy`), a poster's loads and how many were delivered (index `poster`), a receiver's shipments and a number
+moving to another account (index `buyer`), a load by its code or tracking key, an order's loads (`root`), a duplicate
+order number (`orderRef`), a vehicle's deliveries (`vehicle`), a carrier's whole record and a fleet's orders (index
+`carrier`, read for the ARCHIVED loads only — who a driver drives for can change without the load being written — the
+rest gone through as before: `index.archived`), the market series and who carried a lane (the archive read when the
+period reaches back), lane times over ninety days (a kept summary of the archived trips). The next load code counts the
+archived loads (`size + archivedSize`). **Notices** are archived once read for 60 days (`noticeDoneAt`); one nobody
+has read never is. **A store's scorecard** reads a kept summary of its archive, not the archive at every open.
 ### 4. The backstop only where something changed — FIRST PART BUILT 2026-11-29
 **Built:** on Postgres the backstop goes through a map in slices inside a time budget (40 ms a turn, `GLOS_BACKSTOP_BUDGET_MS`),
 taking up where it left off (`SliceRound`), so it never holds the server for the size of the whole map. A small map is still

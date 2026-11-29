@@ -1,4 +1,4 @@
-import { Button, Card, Icon, Pill } from '../../../shared/ui';
+import { Button, Card, Icon, Listing, Pill } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import type { AheadView } from '../types';
 
@@ -13,8 +13,10 @@ export function ParcelsComing({ ahead, busy, onTake, onLetGo }: { ahead: AheadVi
   return (
     <Card title={t('driver.ahead.title')}>
       <p class="card__note">{t('driver.ahead.lede')}</p>
+      <Listing rows={ahead} words={(a) => [a.hopLabel, a.shopName, a.takenBy?.name]}>
+        {(shown) => (
       <div class="rows" role="list">
-        {ahead.map((a) => {
+        {shown.map((a) => {
           const key = `${a.agentDid}:${a.hopKey}`;
           const theirs = a.takenBy && !a.mine;
           return (
@@ -48,6 +50,8 @@ export function ParcelsComing({ ahead, busy, onTake, onLetGo }: { ahead: AheadVi
           );
         })}
       </div>
+        )}
+      </Listing>
     </Card>
   );
 }

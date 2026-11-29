@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { UPLOAD_LIMITS, limitWords, sizeWords, uploadHint } from '../../../shared/upload';
 import { ConsolePick } from '../ConsolePick';
@@ -408,6 +408,8 @@ function ZoneTable({
           </div>
         </section>
       ) : null}
+      <Listing rows={zones} words={(z) => [z.name, z.code, groupName(setup.groups, z.group), ...(z.evidence ?? [])]}>
+        {(shown) => (
       <table class="ctbl ctbl--stack">
         <thead>
           <tr>
@@ -419,7 +421,7 @@ function ZoneTable({
           </tr>
         </thead>
         <tbody>
-          {zones.map((z) => (
+          {shown.map((z) => (
             <tr key={z.code} class={focus === z.code ? 'twr-zonerow--on' : undefined}>
               <td class="ctbl__strong">
                 <span class="ctbl__lbl">{t('tower.zones.col.zone')}</span>
@@ -490,6 +492,8 @@ function ZoneTable({
           ))}
         </tbody>
       </table>
+        )}
+      </Listing>
     </>
   );
 }
@@ -622,6 +626,8 @@ function CatchmentsFold({ entityId, writer, actions }: { entityId: string; write
         </div>
       ) : null}
       {view && view.zones.length ? (
+        <Listing rows={view.zones} words={(z) => [z.name, z.code, ...z.hubs.map((h) => h.hubName)]}>
+          {(shown) => (
         <table class="ctbl ctbl--stack">
           <thead>
             <tr>
@@ -630,7 +636,7 @@ function CatchmentsFold({ entityId, writer, actions }: { entityId: string; write
             </tr>
           </thead>
           <tbody>
-            {view.zones.map((z) => {
+            {shown.map((z) => {
               const nameOf = (id: string) => view.hubs.find((h) => h.mdpId === id)?.name ?? id;
               const addable = view.hubs.filter((h) => !z.hubs.some((x) => x.mdpId === h.mdpId));
               return (
@@ -686,6 +692,8 @@ function CatchmentsFold({ entityId, writer, actions }: { entityId: string; write
             })}
           </tbody>
         </table>
+          )}
+        </Listing>
       ) : null}
     </ConsoleFold>
   );
@@ -785,6 +793,8 @@ function RoadMapFold({ entityId, writer, actions }: { entityId: string; writer: 
             <ZoneAreaMap areas={NO_AREAS} setId={`road:${entityId}`} fillOf={() => '#ffffff'} labelOf={() => ''} chosen={NONE_CHOSEN} pins={pins} lines={lines} />
             <p class="chint">{t('tower.roadMap.key')}</p>
           </div>
+          <Listing rows={plan.stops} words={(s) => [s.name, s.mdpId, ...s.neighbours.map((n) => n.name)]}>
+            {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
               <tr>
@@ -793,7 +803,7 @@ function RoadMapFold({ entityId, writer, actions }: { entityId: string; writer: 
               </tr>
             </thead>
             <tbody>
-              {plan.stops.map((s) => (
+              {shown.map((s) => (
                 <tr key={s.mdpId}>
                   <td class="ctbl__strong">
                     <span class="ctbl__lbl">{t('tower.roadMap.col.stop')}</span>
@@ -826,11 +836,15 @@ function RoadMapFold({ entityId, writer, actions }: { entityId: string; writer: 
               ))}
             </tbody>
           </table>
+            )}
+          </Listing>
           {plan.local.length ? (
             <>
               <p class="twr-clear__t">{t('tower.roadMap.localTitle')}</p>
+              <Listing rows={plan.local} words={(l) => [l.name, l.viaName, l.mdpId]}>
+                {(shownLocal) => (
               <ul class="twr-zonehubs">
-                {plan.local.map((l) => (
+                {shownLocal.map((l) => (
                   <li key={l.mdpId}>
                     <span class="ctbl__strong">{l.name}</span> <span class="ctbl__sub">{t('tower.roadMap.via', { hub: l.viaName, km: Math.round(l.km).toLocaleString() })}</span>
                     {writer && client ? (
@@ -841,6 +855,8 @@ function RoadMapFold({ entityId, writer, actions }: { entityId: string; writer: 
                   </li>
                 ))}
               </ul>
+                )}
+              </Listing>
             </>
           ) : null}
           {writer && client ? (
@@ -888,6 +904,8 @@ function VersionsFold({ setup }: { setup: ZoneSetup }) {
   return (
     <ConsoleFold title={t('tower.zones.versions.title')} hint={t('tower.zones.versions.hint', { n: setup.versions.length })}>
       {setup.versions.length ? (
+        <Listing rows={setup.versions} words={(v) => [`v${v.version}`, v.version, v.status, t(`tower.zones.st.${v.status}` as never), v.publishedBy]}>
+          {(shown) => (
         <table class="ctbl ctbl--stack">
           <thead>
             <tr>
@@ -899,7 +917,7 @@ function VersionsFold({ setup }: { setup: ZoneSetup }) {
             </tr>
           </thead>
           <tbody>
-            {setup.versions.map((v) => (
+            {shown.map((v) => (
               <tr key={v.version}>
                 <td class="ctbl__strong">{v.version}</td>
                 <td>
@@ -922,6 +940,8 @@ function VersionsFold({ setup }: { setup: ZoneSetup }) {
             ))}
           </tbody>
         </table>
+          )}
+        </Listing>
       ) : (
         <p class="cons__empty">{t('tower.zones.versions.none')}</p>
       )}

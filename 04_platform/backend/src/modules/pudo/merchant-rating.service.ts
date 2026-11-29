@@ -229,17 +229,25 @@ export class MerchantRatingService {
   scorecard(vendorId: string): MerchantScorecard {
     const vendor = this.vendors.get(vendorId);
     // Of any age (2026-11-29): a store's record is its whole history, the archived shipments too.
-    const all = this.parcels.history({ vendorId });
+    // …read as a kept summary of the archived ones beside those that are not (the archive is not read at every open).
+    const countOf = (ps: Parcel[]) => ({
+      sold: ps.length,
+      hours: ps.map((p) => this.handoverHours(p)).filter((h): h is number => h != null),
+      neverDropped: ps.filter((p) => p.status === 'Created' || (p.status === 'Voided' && this.handoverHours(p) == null)).length,
+      upheld: ps.filter((p) => p.dispute?.state === 'resolved' && (p.dispute.decision === 'upheld' || p.dispute.decision === 'partly_upheld')).length,
+    });
+    const old = this.parcels.archivedSummaryOf({ vendorId }, 'scorecard', countOf);
+    const recent = countOf(this.parcels.list({ vendorId }));
     // Shipments the merchant actually handed over. A parcel still sitting in Created has not been
     // shipped by anybody and cannot be counted for or against them here — it is counted below, on its own.
-    const handed = all.filter((p) => this.handoverHours(p) != null);
-    const hours = handed.map((p) => this.handoverHours(p)!).sort((a, b) => a - b);
+    const hours = [...old.hours, ...recent.hours].sort((a, b) => a - b);
+    const handed = hours;
 
-    const sold = all.length;
-    const neverDropped = all.filter((p) => p.status === 'Created' || (p.status === 'Voided' && this.handoverHours(p) == null)).length;
+    const sold = old.sold + recent.sold;
+    const neverDropped = old.neverDropped + recent.neverDropped;
     // A claim DECIDED upheld, in whole or in part. A report that closed itself (report_only) was judged by nobody: counting
     // it as upheld put a verdict on the store that no company ever reached (damage is reported, not judged).
-    const upheld = all.filter((p) => p.dispute?.state === 'resolved' && (p.dispute.decision === 'upheld' || p.dispute.decision === 'partly_upheld')).length;
+    const upheld = old.upheld + recent.upheld;
 
     const mine = [...this.ratings.values()].filter((r) => r.vendorId === vendorId);
     const counts = new Map<MerchantTag, number>();

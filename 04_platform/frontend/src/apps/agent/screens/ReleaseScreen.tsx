@@ -2,7 +2,7 @@ import type { ChatThread } from '../../../shared/conversation/logic';
 import { ConversationList, ConversationSheet } from '../../../shared/conversation/Conversations';
 import { narrow } from '../../../lib/sbg';
 import { useState } from 'preact/hooks';
-import { errorSentence, Button, Card, Checklist, CodeBoxes, ErrorNote, Note, ReadAloud, ScanField } from '../../../shared/ui';
+import { errorSentence, Button, Card, Checklist, CodeBoxes, ErrorNote, Listing, Note, ReadAloud, ScanField } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { useConnectivity } from '../../../shared/connectivity';
 import { handoverRoute, money, otpValid, releaseBlockedDetail, releaseStage } from '../logic';
@@ -248,8 +248,10 @@ function WaitingCustomers({ state, actions }: ReleaseScreenProps) {
         {waiting.length === 0 ? (
           <p class="hint">{t('agent.counter.waitingNone')}</p>
         ) : (
+          <Listing rows={waiting} words={(x) => [x.parcelId, x.binSlot, x.destZone, x.status]}>
+           {(shownWaiting) => (
           <div class="rows" role="list">
-            {waiting.map((x) => (
+            {shownWaiting.map((x) => (
               <div key={x.parcelId} class="row row--static">
                 <span class="row__body">
                   <span class="row__t">{x.parcelId}</span>
@@ -268,6 +270,8 @@ function WaitingCustomers({ state, actions }: ReleaseScreenProps) {
               </div>
             ))}
           </div>
+           )}
+          </Listing>
         )}
       </Card>
 

@@ -1,6 +1,6 @@
 import { useWakeLock } from '../../../shared/wakeLock';
 import { useState } from 'preact/hooks';
-import { Button, Card, Icon, Pill, Sheet } from '../../../shared/ui';
+import { Button, Card, Icon, Listing, Pill, Sheet } from '../../../shared/ui';
 import { Explainer } from '../../../shared/ui/Explainer';
 import { formatDate, useT } from '../../../shared/i18n';
 import type { DepartureBookingView, DepartureView, SafetyItem, WaitingRecordView } from '../types';
@@ -37,9 +37,15 @@ export function RunSection({ state, actions }: { state: DriverState; actions: Dr
     <>
       <h2 class="scr__section">{t('driver.run.title')}</h2>
       <Explainer who={state.driver?.did} id="driver.run.what" text={t('driver.run.teach')} />
-      {runs.map((run) => (
-        <Run key={run.departureId} run={run} state={state} actions={actions} />
-      ))}
+      <Listing rows={runs} words={(run) => [run.lineName, run.originZone, run.destZone, run.status]}>
+        {(shown) => (
+          <>
+            {shown.map((run) => (
+              <Run key={run.departureId} run={run} state={state} actions={actions} />
+            ))}
+          </>
+        )}
+      </Listing>
     </>
   );
 }
@@ -64,11 +70,15 @@ function Run({ run, state, actions }: { run: DepartureView; state: DriverState; 
       {aboard.length === 0 ? (
         <p class="card__note">{t('driver.run.empty')}</p>
       ) : (
-        <div class="rows" role="list">
-          {aboard.map((booking) => (
-            <Gate key={booking.bookingId} run={run} booking={booking} state={state} actions={actions} />
-          ))}
-        </div>
+        <Listing rows={aboard} words={(booking) => [booking.description]}>
+          {(shown) => (
+            <div class="rows" role="list">
+              {shown.map((booking) => (
+                <Gate key={booking.bookingId} run={run} booking={booking} state={state} actions={actions} />
+              ))}
+            </div>
+          )}
+        </Listing>
       )}
     </Card>
   );

@@ -2,7 +2,7 @@ import { fleetConfig } from '../api';
 import { CredentialAge } from '../../../shared/account/CredentialAge';
 import { pinChangeBlocker } from '../../../shared/account/password';
 import { useState, useEffect, useMemo } from 'preact/hooks';
-import { Button, Card, ErrorNote, ExplainerReset, Icon, Note, PhotoField, PlaceMap, Pill, ReadAloud, Sheet, PhoneField } from '../../../shared/ui';
+import { Button, Card, ErrorNote, ExplainerReset, Icon, Listing, Note, PhotoField, PlaceMap, Pill, ReadAloud, Sheet, PhoneField } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
@@ -249,34 +249,38 @@ export function DashboardScreen({ state, actions, sbg }: DashboardScreenProps) {
         {sessions.length === 0 ? (
           <p class="hint">{t('fleet.dash.noDrivers')}</p>
         ) : (
-          <div class="rows" role="list">
-            {sessions.map((s) => (
-              <div key={`${s.plate}:${s.driverName}`} class="row row--static" role="listitem">
-                <span class="row__ic">
-                  <Icon name="person" size={24} />
-                </span>
-                <span class="row__body">
-                  <span class="row__t">{s.driverName}</span>
-                  <span class="row__s">{t('fleet.dash.onDutyRow', { plate: s.plate, cls: s.vehicleClass, hours: hoursLabel(s.hoursOnDuty) })}</span>
-                  {/* FP8 — over the limit: they finish what is aboard; the office puts nothing more on them. */}
-                  {s.overLimit ? <span class="row__s row__s--danger">{t('fleet.dash.overLimit', { limit: d?.hours?.limit ?? 13 })}</span> : null}
-                </span>
-                <span class="row__end">
-                  {/* Located means heard from lately. A vehicle silent for ten minutes is said to be dark, with how long:
-                      a manager phoning a driver who is in a valley is not helped by a green dot. */}
-                  {(() => {
-                    const signal = signalState(s.lastLocatedAt);
-                    const kind = s.location ? signal.kind : 'never';
-                    return (
-                      <Pill tone={kind === 'live' ? 'ok' : kind === 'dark' ? 'warn' : 'idle'} dot>
-                        {kind === 'live' ? t('fleet.dash.seenAgo', { age: ageWords(signal.minutes) }) : kind === 'dark' ? t('fleet.dash.darkFor', { age: ageWords(signal.minutes) }) : t('fleet.dash.noSignal')}
-                      </Pill>
-                    );
-                  })()}
-                </span>
+          <Listing rows={sessions} words={(s) => [s.driverName, s.plate, s.vehicleClass]}>
+            {(shown) => (
+              <div class="rows" role="list">
+                {shown.map((s) => (
+                  <div key={`${s.plate}:${s.driverName}`} class="row row--static" role="listitem">
+                    <span class="row__ic">
+                      <Icon name="person" size={24} />
+                    </span>
+                    <span class="row__body">
+                      <span class="row__t">{s.driverName}</span>
+                      <span class="row__s">{t('fleet.dash.onDutyRow', { plate: s.plate, cls: s.vehicleClass, hours: hoursLabel(s.hoursOnDuty) })}</span>
+                      {/* FP8 — over the limit: they finish what is aboard; the office puts nothing more on them. */}
+                      {s.overLimit ? <span class="row__s row__s--danger">{t('fleet.dash.overLimit', { limit: d?.hours?.limit ?? 13 })}</span> : null}
+                    </span>
+                    <span class="row__end">
+                      {/* Located means heard from lately. A vehicle silent for ten minutes is said to be dark, with how long:
+                          a manager phoning a driver who is in a valley is not helped by a green dot. */}
+                      {(() => {
+                        const signal = signalState(s.lastLocatedAt);
+                        const kind = s.location ? signal.kind : 'never';
+                        return (
+                          <Pill tone={kind === 'live' ? 'ok' : kind === 'dark' ? 'warn' : 'idle'} dot>
+                            {kind === 'live' ? t('fleet.dash.seenAgo', { age: ageWords(signal.minutes) }) : kind === 'dark' ? t('fleet.dash.darkFor', { age: ageWords(signal.minutes) }) : t('fleet.dash.noSignal')}
+                          </Pill>
+                        );
+                      })()}
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </Listing>
         )}
       </Card>
 
@@ -284,17 +288,21 @@ export function DashboardScreen({ state, actions, sbg }: DashboardScreenProps) {
         {cargo.length === 0 ? (
           <p class="hint">{t('fleet.dash.noCargo')}</p>
         ) : (
-          <div>
-            {cargo.map((c) => (
-              <div key={c.ref} class="kv">
-                <span>
-                  <span class="mono">{c.ref}</span>
-                  {` · ${c.weightKg} kg → ${c.destLabel}`}
-                </span>
-                <b>{c.driver}</b>
+          <Listing rows={cargo} words={(c) => [c.ref, c.destLabel, c.driver]}>
+            {(shown) => (
+              <div>
+                {shown.map((c) => (
+                  <div key={c.ref} class="kv">
+                    <span>
+                      <span class="mono">{c.ref}</span>
+                      {` · ${c.weightKg} kg → ${c.destLabel}`}
+                    </span>
+                    <b>{c.driver}</b>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </Listing>
         )}
       </Card>
 
@@ -319,28 +327,32 @@ function PapersCard({ report }: { report: PapersReport }) {
       {rows.length === 0 ? (
         <p class="hint">{t('fleet.papers.clear')}</p>
       ) : (
-        <div class="rows" role="list">
-          {rows.map((r) => (
-            <div key={r.subject + ':' + r.id + ':' + r.kind} class="row row--static" role="listitem">
-              <span class="row__ic">
-                <Icon name={r.subject === 'vehicle' ? 'truck' : 'person'} size={24} />
-              </span>
-              <span class="row__body">
-                <span class="row__t">{r.label}</span>
-                <span class={paperLineClass(r.state)}>{paperLine(r, t)}</span>
-                {/* Still driving on it: for a lapsed paper that is the shift the next check ends. */}
-                {r.onShift ? <span class="row__s">{t(r.state === 'lapsed' ? 'fleet.papers.onShiftEnds' : 'fleet.papers.onShift')}</span> : null}
-                {/* The driver has done their part: this row now waits on the office, and says where. */}
-                {r.cardSent ? <span class="row__s row__s--warn">{t('fleet.papers.cardSentRow')}</span> : null}
-              </span>
-              <span class="row__end">
-                <Pill tone={r.state === 'lapsed' ? 'danger' : 'warn'} dot>
-                  {r.state === 'lapsed' ? t('fleet.papers.offRoad') : t('fleet.papers.runningOut')}
-                </Pill>
-              </span>
+        <Listing rows={rows} words={(r) => [r.label, r.kind, r.state, paperLine(r, t)]}>
+          {(shown) => (
+            <div class="rows" role="list">
+              {shown.map((r) => (
+                <div key={r.subject + ':' + r.id + ':' + r.kind} class="row row--static" role="listitem">
+                  <span class="row__ic">
+                    <Icon name={r.subject === 'vehicle' ? 'truck' : 'person'} size={24} />
+                  </span>
+                  <span class="row__body">
+                    <span class="row__t">{r.label}</span>
+                    <span class={paperLineClass(r.state)}>{paperLine(r, t)}</span>
+                    {/* Still driving on it: for a lapsed paper that is the shift the next check ends. */}
+                    {r.onShift ? <span class="row__s">{t(r.state === 'lapsed' ? 'fleet.papers.onShiftEnds' : 'fleet.papers.onShift')}</span> : null}
+                    {/* The driver has done their part: this row now waits on the office, and says where. */}
+                    {r.cardSent ? <span class="row__s row__s--warn">{t('fleet.papers.cardSentRow')}</span> : null}
+                  </span>
+                  <span class="row__end">
+                    <Pill tone={r.state === 'lapsed' ? 'danger' : 'warn'} dot>
+                      {r.state === 'lapsed' ? t('fleet.papers.offRoad') : t('fleet.papers.runningOut')}
+                    </Pill>
+                  </span>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+        </Listing>
       )}
       <p class="hint" style="margin-top:8px">{t('fleet.papers.counts', { inDate: report.inDate, unrecorded: report.unrecorded })}</p>
     </Card>

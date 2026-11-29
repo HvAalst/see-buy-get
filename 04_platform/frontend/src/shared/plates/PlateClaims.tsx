@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { SbgClient, SbgError } from '../../lib/sbg';
 import { formatDate, useT, type MessageKey } from '../i18n';
-import { Button, Card, ErrorNote, Note } from '../ui';
+import { Button, Card, ErrorNote, Listing, Note } from '../ui';
 import { ANSWER_DAYS, plateClaimApi, plateTakenOf, type PlateClaimState, type PlateClaimView, type PlateClaimsView } from '../plates';
 
 const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
@@ -104,19 +104,23 @@ export function PlateClaimsBody({ view, busy, error, onAnswer }: { view: PlateCl
       ))}
       {view.asked.length ? (
         <Card title={t('plate.claim.askedListTitle')}>
-          <ul class="rows">
-            {view.asked.map((c) => (
-              <li key={c.claimId} class="row row--static">
-                <span class="row__body">
-                  <span class="row__t">{c.plate}</span>
-                  <span class="row__s">
-                    {t(ASKED_STATE[c.state], { day: formatDate(new Date(Date.parse(c.askedAt) + ANSWER_DAYS * 86_400_000).toISOString(), DAY) })}
-                    {c.reason ? ` ${c.reason}` : ''}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <Listing rows={view.asked} words={(c) => [c.plate, c.state, t(ASKED_STATE[c.state], { day: '' }), c.reason]}>
+            {(shown) => (
+              <ul class="rows">
+                {shown.map((c) => (
+                  <li key={c.claimId} class="row row--static">
+                    <span class="row__body">
+                      <span class="row__t">{c.plate}</span>
+                      <span class="row__s">
+                        {t(ASKED_STATE[c.state], { day: formatDate(new Date(Date.parse(c.askedAt) + ANSWER_DAYS * 86_400_000).toISOString(), DAY) })}
+                        {c.reason ? ` ${c.reason}` : ''}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Listing>
         </Card>
       ) : null}
     </>

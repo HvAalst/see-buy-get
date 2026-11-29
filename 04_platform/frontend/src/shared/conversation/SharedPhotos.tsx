@@ -3,7 +3,7 @@ import { narrow, type ConversationsApi, type SbgError } from '../../lib/sbg';
 import { useT } from '../i18n';
 import { SHARE_LOST } from '../launch';
 import { forgetSharedFiles, takeSharedFiles } from '../sharedFiles';
-import { Button, ErrorNote, Icon, Note, Pill, Sheet } from '../ui';
+import { Button, ErrorNote, Icon, Listing, Note, Pill, Sheet } from '../ui';
 import { uploadFailureSentence } from '../ui/ErrorNote';
 import { WhatIsThis } from './FiledPhoto';
 import { fitsSubject, sourceLabel, type FilingChoice, type PreparedPhoto } from './filedPhotoLogic';
@@ -205,8 +205,10 @@ export function SharedPhotosView(p: SharedPhotosViewProps) {
           ) : (
             <>
               {!p.choice ? <p class="hint">{t('sharedIn.photos.chooseFirst')}</p> : null}
+              <Listing rows={p.threads} words={(x) => [x.freightCode, who(x), x.freightLabel]}>
+                {(shown) => (
               <div class="rows" role="list">
-                {p.threads.map((x) => {
+                {shown.map((x) => {
                   const r = p.results[x.conversationId];
                   const fits = fitsSubject(p.choice, x.subject ?? 'freight');
                   return (
@@ -240,6 +242,8 @@ export function SharedPhotosView(p: SharedPhotosViewProps) {
                   );
                 })}
               </div>
+                )}
+              </Listing>
             </>
           )}
         </>

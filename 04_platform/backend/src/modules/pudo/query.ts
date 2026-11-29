@@ -59,6 +59,25 @@ export function paginate<T>(rows: T[], limit?: number | string, offset?: number 
   return { items: rows.slice(o, o + l), total: rows.length };
 }
 
+/** 2026-11-29 — what any list may be asked with: words to search for, and a page. */
+export interface ListQuery {
+  q?: string;
+  limit?: number | string;
+  offset?: number | string;
+  older?: string;
+}
+
+/**
+ * SEARCH AND PAGE A LIST that is already in its order. `wordsOf` gives what a row is found by. A list asked for with
+ * neither `limit` nor `offset` comes whole, as it did before lists came by page — an app already in somebody's pocket,
+ * or a program, still asks that way — and `total` says how many there are (with words searched for: how many match).
+ */
+export function listPage<T>(rows: T[], q: ListQuery | undefined, wordsOf: (row: T) => Array<string | number | null | undefined>): Page<T> {
+  const found = q?.q?.trim() ? rows.filter((r) => textMatch(wordsOf(r), q.q)) : rows;
+  if (q?.limit === undefined && q?.offset === undefined) return { items: found, total: found.length };
+  return paginate(found, q.limit, q.offset);
+}
+
 /** Render rows to RFC-4180 CSV (CRLF line ends, quote+escape only when needed) — with a formula-injection
  *  guard: a STRING cell a spreadsheet would evaluate as a formula (leading = + - @ or tab/CR — including a
  *  buyer phone like "+254…") is prefixed with an apostrophe so it stays literal text. NUMBER cells are our

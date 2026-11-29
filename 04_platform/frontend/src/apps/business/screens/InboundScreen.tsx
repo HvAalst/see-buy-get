@@ -5,10 +5,12 @@ import { formatDate, useT } from '../../../shared/i18n';
 import type { SiteView } from '../../tower/screens/SitePicker';
 import type { BusinessClient, BusinessView } from '../api';
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { Listing } from '../../../shared/ui/Listing';
 import { abroadLine, carrierLine, dueLine, inboundState, inboundTitle, isStillExpected, sameClockAs, trackingPathOf, type InboundClosingHow, type InboundRow, type InboundState, type InboundView, type ReceivingPoint } from '../inbound';
 import { mayAct } from '../logic';
 import { InboundDetail } from './InboundDetail';
 
+const inboundWords = (r: InboundRow) => [r.ref, r.reference, r.trackingKey, r.site.name, r.from, r.description, r.status, r.receiverName, r.carrier?.name, r.carrier?.driverName, r.carrier?.plate];
 const STATE_TAG: Record<InboundState, string> = { booked: 'quiet', carrier: 'info', on_its_way: 'info', delivered: 'ok', refused: 'warn', withdrawn: 'quiet' };
 
 /**
@@ -111,8 +113,10 @@ export function InboundScreen({ business, client }: { business: BusinessView; cl
         ) : places.length === 0 ? (
           <p class="cons__empty">{t('business.inbound.noPlaces')}</p>
         ) : (
+          <Listing rows={places} words={(s) => [s.name, pointOf(s.siteId)?.code]}>
+            {(shown) => (
           <div class="crows">
-            {places.map((s) => {
+            {shown.map((s) => {
               const p = pointOf(s.siteId);
               return (
                 <div class="crow" key={s.siteId}>
@@ -155,6 +159,8 @@ export function InboundScreen({ business, client }: { business: BusinessView; cl
               );
             })}
           </div>
+            )}
+          </Listing>
         )}
       </section>
 
@@ -168,11 +174,15 @@ export function InboundScreen({ business, client }: { business: BusinessView; cl
         ) : coming.length === 0 ? (
           <p class="cons__empty">{t(view.points.length ? 'business.inbound.noneComing' : 'business.inbound.noneYet')}</p>
         ) : (
+          <Listing rows={coming} words={inboundWords}>
+            {(shown) => (
           <div class="crows">
-            {coming.map((r) => (
+            {shown.map((r) => (
               <InboundLine key={r.freightId} row={r} />
             ))}
           </div>
+            )}
+          </Listing>
         )}
       </section>
 
@@ -234,11 +244,15 @@ export function InboundScreen({ business, client }: { business: BusinessView; cl
           <div class="cons__panelhead">
             <span class="cons__panelt">{t('business.inbound.pastTitle')}</span>
           </div>
+          <Listing rows={past} words={inboundWords}>
+            {(shown) => (
           <div class="crows">
-            {past.map((r) => (
+            {shown.map((r) => (
               <InboundLine key={r.freightId} row={r} onOpen={openOf(r)} />
             ))}
           </div>
+            )}
+          </Listing>
         </section>
       ) : null}
 

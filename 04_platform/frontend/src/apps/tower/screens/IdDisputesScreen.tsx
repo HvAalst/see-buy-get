@@ -1,4 +1,5 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { Listing } from '../../../shared/ui/Listing';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { ConsoleDetail } from '../ConsoleDetail';
@@ -88,8 +89,10 @@ export function IdDisputesScreen({ state, actions }: { state: TowerState; action
 function Rows({ rows, onOpen }: { rows: DisputeRow[]; onOpen: (disputeId: string) => void }) {
   const t = useT();
   return (
+    <Listing rows={rows} words={(r) => [r.reference, r.holderReference, r.state, t(DISPUTE_LABEL[r.state]), disputeSub(r, t)]}>
+      {(shown) => (
     <div class="crows">
-      {rows.map((r) => (
+      {shown.map((r) => (
         <button type="button" class="crow" key={r.disputeId} onClick={() => onOpen(r.disputeId)}>
           <span class="crow__body">
             <span class="crow__top">
@@ -101,6 +104,8 @@ function Rows({ rows, onOpen }: { rows: DisputeRow[]; onOpen: (disputeId: string
         </button>
       ))}
     </div>
+      )}
+    </Listing>
   );
 }
 

@@ -1,7 +1,7 @@
 import { BackStep } from '../../../shared/ui/BackStep';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { BrandMark, Icon, StepList } from '../../../shared/ui';
+import { BrandMark, Icon, Listing, StepList } from '../../../shared/ui';
 import { AgreementCheck } from '../../../shared/documents/Agreement';
 import type { AgreementHere } from '../../../shared/documents/documents';
 import { useT, type MessageKey } from '../../../shared/i18n';
@@ -92,46 +92,54 @@ function ChooseList({ state, actions, error, onNew }: { state: BusinessState; ac
       {invited.length ? (
         <section>
           <h2 class="cons__panelt">{t('business.choose.invitedTitle')}</h2>
-          <div class="crows">
-            {invited.map((m) => (
-              <div class="crow" key={m.memberId}>
-                <span class="crow__body">
-                  <span class="crow__top">
-                    <span class="crow__name">{m.name}</span>
-                    <span class="ctag ctag--info">{t(ROLE_LABEL[m.role])}</span>
-                  </span>
-                  <span class="crow__sub">{t('business.choose.invitedBy', { who: m.invitedBy, country: m.country })}</span>
-                </span>
-                <span class="crow__tail biz-choose__acts">
-                  <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={state.busy} onClick={() => void actions.accept(m.memberId)}>
-                    {t('business.choose.join')}
-                  </button>
-                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={state.busy} onClick={() => void actions.decline(m.memberId)}>
-                    {t('business.choose.decline')}
-                  </button>
-                </span>
+          <Listing rows={invited} words={(m) => [m.name, m.invitedBy, m.country, t(ROLE_LABEL[m.role])]}>
+            {(shown) => (
+              <div class="crows">
+                {shown.map((m) => (
+                  <div class="crow" key={m.memberId}>
+                    <span class="crow__body">
+                      <span class="crow__top">
+                        <span class="crow__name">{m.name}</span>
+                        <span class="ctag ctag--info">{t(ROLE_LABEL[m.role])}</span>
+                      </span>
+                      <span class="crow__sub">{t('business.choose.invitedBy', { who: m.invitedBy, country: m.country })}</span>
+                    </span>
+                    <span class="crow__tail biz-choose__acts">
+                      <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={state.busy} onClick={() => void actions.accept(m.memberId)}>
+                        {t('business.choose.join')}
+                      </button>
+                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={state.busy} onClick={() => void actions.decline(m.memberId)}>
+                        {t('business.choose.decline')}
+                      </button>
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </Listing>
         </section>
       ) : null}
 
       {joined.length ? (
         <section>
           <h2 class="cons__panelt">{t('business.choose.yoursTitle')}</h2>
-          <div class="cdos">
-            {joined.map((m) => (
-              <button type="button" class="cdo" key={m.memberId} disabled={state.busy} onClick={() => void actions.open(m.entityId)}>
-                <span class="cdo__body">
-                  <span class="cdo__t">{m.name}</span>
-                  <span class="cdo__sub">
-                    {t(ROLE_LABEL[m.role])} · {m.country} · <span class={`ctag ctag--${checkTone(m.checked)}`}>{t(CHECK_LABEL[m.checked])}</span>
-                  </span>
-                </span>
-                <Icon name="chevronRight" size={16} class="cdo__go" />
-              </button>
-            ))}
-          </div>
+          <Listing rows={joined} words={(m) => [m.name, m.country, t(ROLE_LABEL[m.role]), t(CHECK_LABEL[m.checked])]}>
+            {(shown) => (
+              <div class="cdos">
+                {shown.map((m) => (
+                  <button type="button" class="cdo" key={m.memberId} disabled={state.busy} onClick={() => void actions.open(m.entityId)}>
+                    <span class="cdo__body">
+                      <span class="cdo__t">{m.name}</span>
+                      <span class="cdo__sub">
+                        {t(ROLE_LABEL[m.role])} · {m.country} · <span class={`ctag ctag--${checkTone(m.checked)}`}>{t(CHECK_LABEL[m.checked])}</span>
+                      </span>
+                    </span>
+                    <Icon name="chevronRight" size={16} class="cdo__go" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </Listing>
         </section>
       ) : null}
 

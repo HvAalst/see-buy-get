@@ -1,4 +1,4 @@
-import { AuthImage, Button, Card, ErrorNote, Note, PhotoField, Pill, ReadAloud, RefusalNote, Sheet, PhoneField } from '../../../shared/ui';
+import { AuthImage, Button, Card, ErrorNote, Listing, Note, PhotoField, Pill, ReadAloud, RefusalNote, Sheet, PhoneField } from '../../../shared/ui';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import type { DuplicateField } from '../../../shared/duplicate';
@@ -66,28 +66,30 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
       {waiting ? (
         <Card title={waiting === 1 ? t('fleet.card.waitingOne') : t('fleet.card.waitingMany', { count: waiting })}>
           <p class="card__note">{t('fleet.card.waitingDetail')}</p>
-          <div class="rows" role="list">
-            {state.drivers
-              .filter((d) => d.licenceRenewal)
-              .map((d) => (
-                <div key={d.did} class="row row--static" role="listitem">
-                  <span class="row__body">
-                    <span class="row__t">{d.displayName}</span>
-                    {papersToShow(d.papers).map((p) => (
-                      <span key={p.kind} class={paperLineClass(p.state)}>
-                        {paperLine(p, t)}
-                      </span>
-                    ))}
-                    <span class="row__s">{t('fleet.card.read', { date: formatDate(d.licenceRenewal!.sentAt), expires: paperDay(d.licenceRenewal!.expiresAt) })}</span>
-                  </span>
-                  <span class="row__end">
-                    <Button variant="link" full={false} onClick={() => setLicenceDid(d.did)}>
-                      {t('fleet.card.readBtn')}
-                    </Button>
-                  </span>
-                </div>
-              ))}
-          </div>
+          <Listing rows={state.drivers.filter((d) => d.licenceRenewal)} words={(d) => [d.displayName, d.badgeId, d.did]}>
+            {(shown) => (
+              <div class="rows" role="list">
+                {shown.map((d) => (
+                  <div key={d.did} class="row row--static" role="listitem">
+                    <span class="row__body">
+                      <span class="row__t">{d.displayName}</span>
+                      {papersToShow(d.papers).map((p) => (
+                        <span key={p.kind} class={paperLineClass(p.state)}>
+                          {paperLine(p, t)}
+                        </span>
+                      ))}
+                      <span class="row__s">{t('fleet.card.read', { date: formatDate(d.licenceRenewal!.sentAt), expires: paperDay(d.licenceRenewal!.expiresAt) })}</span>
+                    </span>
+                    <span class="row__end">
+                      <Button variant="link" full={false} onClick={() => setLicenceDid(d.did)}>
+                        {t('fleet.card.readBtn')}
+                      </Button>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Listing>
         </Card>
       ) : null}
 
@@ -219,26 +221,30 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
           </Button>
         </div>
         {state.fleetOffers.length ? (
-          <div class="rows" role="list" style="margin-top:14px">
-            {state.fleetOffers.map((o) => (
-              <div key={o.offerId} class="row row--static" role="listitem">
-                <span class="row__body">
-                  <span class="row__t">{o.driverName ?? t('fleet.offers.ending', { ending: o.phoneEnding })}</span>
-                  <span class="row__s">{offerLine(o, t)}</span>
-                </span>
-                <span class="row__end">
-                  <Pill tone={o.status === 'accepted' ? 'ok' : o.status === 'open' ? 'warn' : 'idle'} dot>
-                    {t(`fleet.offers.pill.${o.status}` as MessageKey)}
-                  </Pill>
-                  {o.status === 'open' ? (
-                    <Button variant="link" full={false} busy={state.busy === 'offer:' + o.offerId} onClick={() => void actions.withdrawOffer(o.offerId)}>
-                      {t('fleet.offers.withdraw')}
-                    </Button>
-                  ) : null}
-                </span>
+          <Listing rows={state.fleetOffers} words={(o) => [o.driverName, o.phoneEnding, o.status, t(`fleet.offers.pill.${o.status}` as MessageKey)]}>
+            {(shown) => (
+              <div class="rows" role="list" style="margin-top:14px">
+                {shown.map((o) => (
+                  <div key={o.offerId} class="row row--static" role="listitem">
+                    <span class="row__body">
+                      <span class="row__t">{o.driverName ?? t('fleet.offers.ending', { ending: o.phoneEnding })}</span>
+                      <span class="row__s">{offerLine(o, t)}</span>
+                    </span>
+                    <span class="row__end">
+                      <Pill tone={o.status === 'accepted' ? 'ok' : o.status === 'open' ? 'warn' : 'idle'} dot>
+                        {t(`fleet.offers.pill.${o.status}` as MessageKey)}
+                      </Pill>
+                      {o.status === 'open' ? (
+                        <Button variant="link" full={false} busy={state.busy === 'offer:' + o.offerId} onClick={() => void actions.withdrawOffer(o.offerId)}>
+                          {t('fleet.offers.withdraw')}
+                        </Button>
+                      ) : null}
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </Listing>
         ) : null}
       </Card>
 
@@ -246,8 +252,10 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
         {state.drivers.length === 0 ? (
           <p class="hint">{t('fleet.drivers.empty')}</p>
         ) : (
+          <Listing rows={cardsFirst(state.drivers)} words={(d) => [d.displayName, d.badgeId, shortDid(d.did), d.registry, d.status, ...(d.licence?.classes ?? [])]}>
+            {(shown) => (
           <div class="rows" role="list">
-            {cardsFirst(state.drivers).map((d) => {
+            {shown.map((d) => {
               const action = driverAction(d);
               return (
                 <div key={d.did} class="row row--static" role="listitem">
@@ -299,6 +307,8 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
               );
             })}
           </div>
+            )}
+          </Listing>
         )}
       </Card>
 

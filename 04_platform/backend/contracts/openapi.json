@@ -27127,7 +27127,44 @@
     "/v1/sbg/dispatch/posted": {
       "get": {
         "operationId": "Sbg.postedFreight",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "older",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "1"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -33505,6 +33542,42 @@
         "summary": "",
         "description": "The caller's notification inbox (newest first) + the unread count — the in-app notification centre (N2).",
         "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "older",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "1"
+              ],
+              "type": "string"
+            }
+          },
           {
             "name": "x-sbg-words-country",
             "in": "header",
@@ -82797,6 +82870,14 @@
             "items": {
               "$ref": "#/components/schemas/PostedFreightRow"
             }
+          },
+          "total": {
+            "type": "number",
+            "description": "2026-11-29 — how many there are in all (with words searched for: how many match), whatever page `items` is."
+          },
+          "older": {
+            "type": "number",
+            "description": "How many more are in the archive (done for 60 days), not among these: asked for with `older=1`."
           }
         },
         "required": [

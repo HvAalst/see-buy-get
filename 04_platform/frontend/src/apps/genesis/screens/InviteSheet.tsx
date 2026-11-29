@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Button, Note, Pill, Sheet } from '../../../shared/ui';
+import { Button, Listing, Note, Pill, Sheet } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { canPickContact, type PickedContact, type ShareChannel } from '../../../shared/device';
 import type { SendActions, SendState } from '../useSendApp';
@@ -118,8 +118,10 @@ export function InviteSheet({ open, onClose, state, actions }: InviteSheetProps)
       {state.inviteMap.length ? (
         <div style="margin-top:18px">
           <h3 class="scr__section">{t('send.invite.yourInvites')}</h3>
+          <Listing rows={state.inviteMap} words={(e) => [e.name, e.tel, joinedTokens.has(e.token) ? t('send.invite.joined') : t('send.pending')]}>
+            {(shown) => (
           <div class="rows" role="list">
-            {state.inviteMap.map((e) => (
+            {shown.map((e) => (
               <div key={e.token} class="row row--static" role="listitem">
                 <span class="row__body"><span class="row__t">{e.name}</span></span>
                 <span class="row__end">
@@ -128,6 +130,8 @@ export function InviteSheet({ open, onClose, state, actions }: InviteSheetProps)
               </div>
             ))}
           </div>
+            )}
+          </Listing>
           <p class="hint" style="margin-top:6px">{joinedCount === 1 ? t('send.invite.joinedOne', { count: joinedCount }) : t('send.invite.joinedMany', { count: joinedCount })}</p>
         </div>
       ) : null}

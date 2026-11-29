@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Button, Card, Icon, Note } from '../../../shared/ui';
+import { Button, Card, Icon, Listing, Note } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { CLEARANCE_SPECIALISMS } from '../api';
 import type { HomeActions, HomeState } from '../useHomeApp';
@@ -89,8 +89,10 @@ export function AgentsScreen({ state, actions }: { state: HomeState; actions: Ho
           {rows.length === 0 ? (
             <Note tone="info" icon="search" title={t('home.agents.noneTitle')} detail={t('home.agents.noneBody')} />
           ) : (
+            <Listing rows={rows} words={(a) => [a.name, a.country, a.handle, ...(a.offer?.places ?? []), ...(a.offer?.specialisms ?? []).map((s) => t(`home.agents.spec.${s}` as never))]}>
+              {(shown) => (
             <ul class="list">
-              {rows.map((a) => (
+              {shown.map((a) => (
                 <li key={a.entityId}>
                   <div>
                     <b>{a.name}</b>
@@ -125,6 +127,8 @@ export function AgentsScreen({ state, actions }: { state: HomeState; actions: Ho
                 </li>
               ))}
             </ul>
+              )}
+            </Listing>
           )}
 
           {/* Said once, under the list, because it applies to every row on it. */}

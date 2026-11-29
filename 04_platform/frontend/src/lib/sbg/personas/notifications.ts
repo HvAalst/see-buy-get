@@ -26,7 +26,8 @@ export function createNotificationsApi(sbg: SbgClient) {
     test: () => sbg.request((c) => c.POST('/v1/sbg/notifications/test', {})),
 
     /** The caller's own notification inbox (newest first) + unread count — the in-app centre (N2). */
-    inbox: () => sbg.request((c) => c.GET('/v1/sbg/notifications/inbox', {})),
+    /** 2026-11-29 — by page (the newest 50 unless asked) and searched by the words the reader sees: `total` says how many there are. */
+    inbox: (query: { q?: string; limit?: string; offset?: string } = {}) => sbg.request((c) => c.GET('/v1/sbg/notifications/inbox', { params: { query } })),
 
     /** Mark one notification read. */
     markRead: (id: string) => sbg.request((c) => c.POST('/v1/sbg/notifications/inbox/{id}/read', { params: { path: { id } } })),

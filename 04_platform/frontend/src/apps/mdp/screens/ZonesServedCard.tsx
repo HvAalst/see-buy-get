@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, type SbgClient } from '../../../lib/sbg';
 import { useT, type MessageKey } from '../../../shared/i18n';
-import { Button, Card, Note, refusalSentence } from '../../../shared/ui';
+import { Button, Card, Listing, Note, refusalSentence } from '../../../shared/ui';
 import type { HubZoneLine, HubZonesView } from '../types';
 
 /**
@@ -51,20 +51,24 @@ export function ZonesServedCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; 
       {problem ? <Note tone="danger" icon="warning" title={problem} /> : null}
       {view.standsIn ? <p class="t-body">{t(view.standsIn.how ? 'mdp.zones.standsIn' : 'mdp.zones.standsTaken', { zone: view.standsIn.name })}</p> : null}
       {others.length ? (
-        <ul class="hubzones">
-          {others.map((z) => (
-            <li key={z.code}>
-              <span>
-                <b>{z.name}</b> <span class="hint">{[km(z), z.how ? t(`mdp.zones.how.${z.how}` as MessageKey) : ''].filter(Boolean).join(' · ')}</span>
-              </span>
-              {!staff ? (
-                <Button variant="link" full={false} busy={busy === z.code} onClick={() => void change(z, false)}>
-                  {t('mdp.zones.stop')}
-                </Button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <Listing rows={others} words={(z) => [z.name, z.code]}>
+          {(shown) => (
+            <ul class="hubzones">
+              {shown.map((z) => (
+                <li key={z.code}>
+                  <span>
+                    <b>{z.name}</b> <span class="hint">{[km(z), z.how ? t(`mdp.zones.how.${z.how}` as MessageKey) : ''].filter(Boolean).join(' · ')}</span>
+                  </span>
+                  {!staff ? (
+                    <Button variant="link" full={false} busy={busy === z.code} onClick={() => void change(z, false)}>
+                      {t('mdp.zones.stop')}
+                    </Button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Listing>
       ) : null}
       {view.taken.length ? <p class="hint">{t('mdp.zones.taken', { zones: view.taken.map((z) => z.name).join(', ') })}</p> : null}
       {staff ? (
@@ -74,18 +78,22 @@ export function ZonesServedCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; 
           <p class="t-body">
             <b>{t('mdp.zones.nearTitle')}</b>
           </p>
-          <ul class="hubzones">
-            {view.nearby.map((z) => (
-              <li key={z.code}>
-                <span>
-                  {z.name} <span class="hint">{km(z)}</span>
-                </span>
-                <Button variant="link" full={false} busy={busy === z.code} onClick={() => void change(z, true)}>
-                  {t('mdp.zones.serve')}
-                </Button>
-              </li>
-            ))}
-          </ul>
+          <Listing rows={view.nearby} words={(z) => [z.name, z.code]}>
+            {(shown) => (
+              <ul class="hubzones">
+                {shown.map((z) => (
+                  <li key={z.code}>
+                    <span>
+                      {z.name} <span class="hint">{km(z)}</span>
+                    </span>
+                    <Button variant="link" full={false} busy={busy === z.code} onClick={() => void change(z, true)}>
+                      {t('mdp.zones.serve')}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Listing>
         </>
       ) : null}
     </Card>

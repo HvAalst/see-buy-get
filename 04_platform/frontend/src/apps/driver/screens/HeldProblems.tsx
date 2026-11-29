@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Icon, Note, PhotoField, Pill, Sheet } from '../../../shared/ui';
+import { Button, Card, Icon, Listing, Note, PhotoField, Pill, Sheet } from '../../../shared/ui';
 import { frontDoorUrl } from '../../../shared/frontDoor';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import type { DriverActions, DriverState } from '../useDriverApp';
@@ -37,8 +37,10 @@ export function HeldProblemsCard({ state, actions }: { state: DriverState; actio
   return (
     <Card title={t('driver.hold.title')}>
       <p class="card__note">{t('driver.hold.lede')}</p>
+      <Listing rows={items} words={(p) => [p.code, p.description, p.problem.kind, p.problem.description, t(KIND_WORDS[p.problem.kind] ?? 'driver.hold.kindDamaged')]}>
+        {(shown) => (
       <div class="rows" role="list">
-        {items.map((p) => (
+        {shown.map((p) => (
           <div key={p.freightId} class="row row--static" role="listitem">
             <span class="row__ic">
               <Icon name="warning" size={24} />
@@ -63,6 +65,8 @@ export function HeldProblemsCard({ state, actions }: { state: DriverState; actio
           </div>
         ))}
       </div>
+        )}
+      </Listing>
       <p class="hint">
         <a href={`${frontDoorUrl()}help/when-something-goes-wrong/`} target="_blank" rel="noopener">
           {t('driver.hold.how')}

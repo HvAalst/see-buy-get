@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
@@ -202,13 +202,17 @@ export function ZonePricesScreen({ state, actions }: { state: TowerState; action
 
           <ConsoleFold title={t('tower.prices.history')} hint={t('tower.prices.historyHint', { n: view.history.length })}>
             {view.history.length ? (
+              <Listing rows={view.history} words={(c) => [`v${c.version}`, c.version, t(statusKey(c.status)), c.withdrawnBy, c.approvedBy, c.createdBy]}>
+                {(shown) => (
               <ul class="twr-zonestatus">
-                {view.history.map((c) => (
+                {shown.map((c) => (
                   <li key={c.version}>
                     {t('tower.prices.historyRow', { version: c.version, status: t(statusKey(c.status)), who: c.withdrawnBy ?? c.approvedBy ?? c.createdBy })}
                   </li>
                 ))}
               </ul>
+                )}
+              </Listing>
             ) : (
               <p class="cons__empty">{t('tower.prices.historyNone')}</p>
             )}
@@ -262,6 +266,8 @@ function PriceReport({ entityId, actions }: { entityId: string; actions: TowerAc
       ) : null}
       {report && !report.rows.length ? <p class="cons__empty">{t('tower.prices.report.none')}</p> : null}
       {report && report.rows.length ? (
+        <Listing rows={report.rows} words={(r) => [r.fromName, r.toName, r.from, r.to, r.band]}>
+          {(shown) => (
         <table class="ctbl ctbl--stack">
           <thead>
             <tr>
@@ -274,7 +280,7 @@ function PriceReport({ entityId, actions }: { entityId: string; actions: TowerAc
             </tr>
           </thead>
           <tbody>
-            {report.rows.map((r) => {
+            {shown.map((r) => {
               const left = marginOf(r);
               return (
                 <tr key={`${r.from}>${r.to}`} class={left < 0 ? 'twr-below' : undefined}>
@@ -325,6 +331,8 @@ function PriceReport({ entityId, actions }: { entityId: string; actions: TowerAc
             </tr>
           </tbody>
         </table>
+          )}
+        </Listing>
       ) : null}
       {report?.unplanned ? <p class="chint">{t('tower.prices.report.unplanned', { n: report.unplanned })}</p> : null}
     </ConsoleFold>

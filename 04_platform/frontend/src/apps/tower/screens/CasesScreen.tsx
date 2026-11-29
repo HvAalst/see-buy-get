@@ -1,6 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { ConsolePick } from '../ConsolePick';
@@ -106,8 +106,10 @@ export function CasesScreen({ state, actions }: { state: TowerState; actions: To
             <p>{t(closed ? 'tower.cases.closedEmptyBody' : 'tower.cases.emptyBody')}</p>
           </div>
         ) : (
+          <Listing rows={rows} words={(c) => [c.caseId, c.kind, kindWords(c.kind, t), c.subject, c.detail, c.severity, c.state]}>
+            {(shown) => (
           <div class="crows">
-            {rows.map((c) => (
+            {shown.map((c) => (
               <button type="button" class="crow" key={c.caseId} aria-pressed={held?.caseId === c.caseId} onClick={() => setHeld(c)}>
                 <span class="crow__body">
                   <span class="crow__top">
@@ -129,6 +131,8 @@ export function CasesScreen({ state, actions }: { state: TowerState; actions: To
               </button>
             ))}
           </div>
+            )}
+          </Listing>
         )}
       </section>
 
@@ -154,8 +158,10 @@ function LostPanel({ rows, state, actions }: { rows: LostParcelRow[]; state: Tow
         <span class="cons__panelt">{t('tower.lost.title', { n: rows.filter((r) => r.status === 'Lost').length })}</span>
       </div>
       <p class="chint">{t('tower.lost.lede')}</p>
+      <Listing rows={rows} words={(r) => [r.parcelId, r.from, r.to, r.status, r.reason, r.foundNote]}>
+        {(shown) => (
       <div class="crows">
-        {rows.map((r) => (
+        {shown.map((r) => (
           <div class="crow" key={r.parcelId}>
             <span class="crow__body">
               <span class="crow__top">
@@ -200,6 +206,8 @@ function LostPanel({ rows, state, actions }: { rows: LostParcelRow[]; state: Tow
           </div>
         ))}
       </div>
+        )}
+      </Listing>
     </section>
   );
 }

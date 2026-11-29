@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Button, Card, CodeCard, ErrorNote, Note, Pill, Sheet } from '../../../shared/ui';
+import { Button, Card, CodeCard, ErrorNote, Listing, Note, Pill, Sheet } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
 import { mayHandOn, passOnState, type FleetOrder, type PartnerInvite, type PartnerLists, type ordersApi } from '../orders';
 
@@ -211,44 +211,48 @@ export function PartnersCard({ api, lists, onChanged }: { api: Api | null; lists
     <Card title={t('fleet.partners.title')}>
       <p class="hint">{t('fleet.partners.lede')}</p>
       {mine.length ? (
-        <div class="rows" role="list">
-          {mine.map((p) => (
-            <div key={p.partnershipId} class="row row--static" role="listitem">
-              <span class="row__body">
-                <span class="row__t">{p.partnerName}</span>
-                <span class="row__s">
-                  {p.status === 'active'
-                    ? t('fleet.partners.linked', { when: day(p.linkedAt) })
-                    : p.status === 'invited'
-                      ? t('fleet.partners.codeOut', { until: day(p.inviteExpiresAt) })
-                      : t('fleet.partners.endedOn', { when: day(p.ended?.at) })}
-                </span>
-                {/* THE LEAVE TO PASS ON: this fleet's alone to give, off until it does. */}
-                {p.status === 'active' ? (
-                  <label class="checkline partners__pass">
-                    <input type="checkbox" checked={p.mayPassOn === true} disabled={busy} onChange={(e) => void run(() => api!.setPassOn(p.partnershipId, e.currentTarget.checked))} />
-                    <span>{t('fleet.partners.mayPassOn')}</span>
-                  </label>
-                ) : null}
-                {p.status !== 'ended' ? (
-                  <span class="orders__acts">
-                    {p.status === 'invited' ? (
-                      <Button variant="outline" chevron={false} disabled={busy} onClick={() => void run(() => api!.reissuePartner(p.partnershipId), setIssued)}>
-                        {t('fleet.partners.newCode')}
-                      </Button>
+        <Listing rows={mine} words={(p) => [p.partnerName, p.status, t(`fleet.partners.${p.status}`)]}>
+          {(shown) => (
+            <div class="rows" role="list">
+              {shown.map((p) => (
+                <div key={p.partnershipId} class="row row--static" role="listitem">
+                  <span class="row__body">
+                    <span class="row__t">{p.partnerName}</span>
+                    <span class="row__s">
+                      {p.status === 'active'
+                        ? t('fleet.partners.linked', { when: day(p.linkedAt) })
+                        : p.status === 'invited'
+                          ? t('fleet.partners.codeOut', { until: day(p.inviteExpiresAt) })
+                          : t('fleet.partners.endedOn', { when: day(p.ended?.at) })}
+                    </span>
+                    {/* THE LEAVE TO PASS ON: this fleet's alone to give, off until it does. */}
+                    {p.status === 'active' ? (
+                      <label class="checkline partners__pass">
+                        <input type="checkbox" checked={p.mayPassOn === true} disabled={busy} onChange={(e) => void run(() => api!.setPassOn(p.partnershipId, e.currentTarget.checked))} />
+                        <span>{t('fleet.partners.mayPassOn')}</span>
+                      </label>
                     ) : null}
-                    <Button variant="link" chevron={false} disabled={busy} onClick={() => void run(() => api!.endPartner(p.partnershipId))}>
-                      {t('fleet.partners.end')}
-                    </Button>
+                    {p.status !== 'ended' ? (
+                      <span class="orders__acts">
+                        {p.status === 'invited' ? (
+                          <Button variant="outline" chevron={false} disabled={busy} onClick={() => void run(() => api!.reissuePartner(p.partnershipId), setIssued)}>
+                            {t('fleet.partners.newCode')}
+                          </Button>
+                        ) : null}
+                        <Button variant="link" chevron={false} disabled={busy} onClick={() => void run(() => api!.endPartner(p.partnershipId))}>
+                          {t('fleet.partners.end')}
+                        </Button>
+                      </span>
+                    ) : null}
                   </span>
-                ) : null}
-              </span>
-              <span class="row__end">
-                <Pill tone={p.status === 'active' ? 'ok' : p.status === 'invited' ? 'info' : 'idle'}>{t(`fleet.partners.${p.status}`)}</Pill>
-              </span>
+                  <span class="row__end">
+                    <Pill tone={p.status === 'active' ? 'ok' : p.status === 'invited' ? 'info' : 'idle'}>{t(`fleet.partners.${p.status}`)}</Pill>
+                  </span>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+        </Listing>
       ) : (
         <p class="hint">{t('fleet.partners.none')}</p>
       )}
@@ -310,21 +314,25 @@ export function PartnersCard({ api, lists, onChanged }: { api: Api | null; lists
           <p class="field__label" style="margin-top:16px">
             {t('fleet.partners.offeredBy')}
           </p>
-          <div class="rows" role="list">
-            {theirs.map((p) => (
-              <div key={p.partnershipId} class="row row--static" role="listitem">
-                <span class="row__body">
-                  <span class="row__t">{t('fleet.partners.offeredByRow', { fleet: p.fromFleetName, when: day(p.linkedAt) })}</span>
-                  <span class="row__s">{t(p.mayPassOn ? 'fleet.partners.theyAllow' : 'fleet.partners.theyDoNotAllow')}</span>
-                </span>
-                <span class="row__end">
-                  <Button variant="link" chevron={false} disabled={busy} onClick={() => void run(() => api!.endPartner(p.partnershipId))}>
-                    {t('fleet.partners.end')}
-                  </Button>
-                </span>
+          <Listing rows={theirs} words={(p) => [p.fromFleetName]}>
+            {(shown) => (
+              <div class="rows" role="list">
+                {shown.map((p) => (
+                  <div key={p.partnershipId} class="row row--static" role="listitem">
+                    <span class="row__body">
+                      <span class="row__t">{t('fleet.partners.offeredByRow', { fleet: p.fromFleetName, when: day(p.linkedAt) })}</span>
+                      <span class="row__s">{t(p.mayPassOn ? 'fleet.partners.theyAllow' : 'fleet.partners.theyDoNotAllow')}</span>
+                    </span>
+                    <span class="row__end">
+                      <Button variant="link" chevron={false} disabled={busy} onClick={() => void run(() => api!.endPartner(p.partnershipId))}>
+                        {t('fleet.partners.end')}
+                      </Button>
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </Listing>
         </>
       ) : null}
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Checklist, ErrorNote, Icon, Note, Pill, ReadAloud, Sheet } from '../../../shared/ui';
+import { Button, Card, Checklist, ErrorNote, Icon, Listing, Note, Pill, ReadAloud, Sheet } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { voidCountdownLabel, voidRemainingMs, voidableParcels } from '../logic';
 import type { AgentActions, AgentState } from '../useAgentApp';
@@ -46,8 +46,10 @@ export function VoidScreen({ state, actions }: VoidScreenProps) {
         ) : rows.length === 0 ? (
           <p class="hint">{t('agent.void.nothingCard')}</p>
         ) : (
+          <Listing rows={rows} words={(p) => [p.parcelId, p.size, p.destZone]}>
+           {(shown) => (
           <div class="rows" role="list">
-            {rows.map((p) => (
+            {shown.map((p) => (
               <button key={p.parcelId} type="button" class="row" onClick={() => actions.openVoid(p.parcelId)}>
                 <span class="row__ic">
                   <Icon name="box" size={24} />
@@ -64,6 +66,8 @@ export function VoidScreen({ state, actions }: VoidScreenProps) {
               </button>
             ))}
           </div>
+           )}
+          </Listing>
         )}
       </Card>
 

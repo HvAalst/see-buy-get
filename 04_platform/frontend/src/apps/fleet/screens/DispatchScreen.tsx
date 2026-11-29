@@ -1,4 +1,4 @@
-import { Button, Card, ErrorNote, Explainer, Icon, Pill, ReadAloud } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, Icon, Listing, Pill, ReadAloud } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { cash } from '../../../shared/money';
@@ -47,16 +47,20 @@ export function DispatchScreen({ state, actions }: { state: FleetState; actions:
         {v && drivers.length === 0 ? (
           <p class="hint">{t('fleet.dispatch.nobody')}</p>
         ) : (
-          <div class="chips">
-            {drivers.map((d) => {
-              const on = d.did === (v?.driver ?? state.dispatchDriver);
-              return (
-                <button key={d.did} type="button" class={'chip chip--tap' + (on ? ' chip--on' : '')} aria-pressed={on} onClick={() => actions.setDispatchDriver(d.did)}>
-                  {t('fleet.dispatch.driverChip', { name: d.name, plate: d.plate, kg: d.remainingKg })}
-                </button>
-              );
-            })}
-          </div>
+          <Listing rows={drivers} words={(d) => [d.name, d.plate]}>
+            {(shown) => (
+              <div class="chips">
+                {shown.map((d) => {
+                  const on = d.did === (v?.driver ?? state.dispatchDriver);
+                  return (
+                    <button key={d.did} type="button" class={'chip chip--tap' + (on ? ' chip--on' : '')} aria-pressed={on} onClick={() => actions.setDispatchDriver(d.did)}>
+                      {t('fleet.dispatch.driverChip', { name: d.name, plate: d.plate, kg: d.remainingKg })}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </Listing>
         )}
       </Card>
 
@@ -83,11 +87,15 @@ export function DispatchScreen({ state, actions }: { state: FleetState; actions:
           {!loading && rows.length === 0 ? (
             <p class="hint">{t('fleet.dispatch.empty')}</p>
           ) : (
-            <div class="rows" role="list">
-              {rows.map((row) => (
-                <LoadRow key={row.freightId} row={row} driver={me} state={state} actions={actions} />
-              ))}
-            </div>
+            <Listing rows={rows} words={(row) => [row.code, row.description, row.pickupLabel, row.destLabel]}>
+              {(shown) => (
+                <div class="rows" role="list">
+                  {shown.map((row) => (
+                    <LoadRow key={row.freightId} row={row} driver={me} state={state} actions={actions} />
+                  ))}
+                </div>
+              )}
+            </Listing>
           )}
         </Card>
       ) : null}

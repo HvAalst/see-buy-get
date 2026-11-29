@@ -265,7 +265,7 @@ describe('a standing contract of carriage', () => {
       const rival = onShift(pwani.did);
       const f = order(refFor(kilima.did, kilima.companyName));
       expect(() => dispatch.assign(f.freightId, rival.did, { managerDid: pwani.did })).toThrow(/only the fleet carrying it/);
-      expect(dispatch.listFreight().find((x) => x.freightId === f.freightId)!.status).toBe('ordered');
+      expect(dispatch.findFreight(f.freightId)!.status).toBe('ordered');
       const taken = dispatch.assign(f.freightId, own.did, { managerDid: kilima.did, name: 'Amina' });
       expect(taken).toMatchObject({ status: 'claimed', claimedBy: own.did, assignedBy: { managerDid: kilima.did, name: 'Amina' } });
       // And the queue says who has it and in which truck — before pickup, the one its driver is out in now.
@@ -375,7 +375,7 @@ describe('a standing contract of carriage', () => {
         expect(queue[1].weightKg).toBe(1500);
         expect(contract.pickup).toEqual({ label: 'Jenga yard', location: yard });
         // On the consignment note the SHIPPER is the sender — never the fleet that typed its customer's order in.
-        const freight = dispatch.listFreight().find((x) => x.freightId === queue[0].freightId)!;
+        const freight = dispatch.findFreight(queue[0].freightId)!;
         expect(notes.build(freight).sender.name).toBe('Jenga Bricks');
       });
 

@@ -1,5 +1,5 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { PhoneField } from '../../../shared/ui';
+import { Listing, PhoneField } from '../../../shared/ui';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import type { BusinessClient, BusinessView, MemberRole, MemberRow } from '../api';
@@ -92,8 +92,10 @@ export function PeopleScreen({ business, actions, client }: { business: Business
         {rows === null ? (
           <p class="cons__empty">{t('business.loading')}</p>
         ) : (
+          <Listing rows={rows} words={(m) => [m.name, m.state, t(ROLE_LABEL[m.role]), m.invitedBy, m.phoneEnds]}>
+            {(shown) => (
           <div class="crows">
-            {rows.map((m) => {
+            {shown.map((m) => {
               const last = isLastOwner(rows, m.memberId);
               return (
                 <div class="crow" key={m.memberId}>
@@ -144,6 +146,8 @@ export function PeopleScreen({ business, actions, client }: { business: Business
               );
             })}
           </div>
+            )}
+          </Listing>
         )}
         {/* Said once, under the list, rather than as a refusal after somebody tries. */}
         {rows && owner && rows.some((m) => m.you && isLastOwner(rows, m.memberId)) ? <p class="chint">{t('business.people.lastOwner')}</p> : null}

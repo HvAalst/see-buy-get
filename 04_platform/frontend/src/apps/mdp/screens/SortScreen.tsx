@@ -1,4 +1,4 @@
-import { Button, Card, ErrorNote, Explainer, ReadAloud, ScanField } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, Listing, ReadAloud, ScanField } from '../../../shared/ui';
 import { heldLine } from '../../../shared/tamper';
 import { useT } from '../../../shared/i18n';
 import { bagLine, fillPercent, fillingBags, placeLine, sortSummary, swatchIndex } from '../logic';
@@ -89,14 +89,18 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
           {t('mdp.tamper.open')}
         </Button>
         {sortable.length ? (
-          <div class="chips" style="margin-top:12px">
-            {sortable.slice(0, 12).map((id) => (
-              <button key={id} type="button" class={`chip chip--tap${state.form.sortId === id ? ' chip--on' : ''}`} onClick={() => actions.pickSortId(id)}>
-                <span class="mono">{id}</span>
-                <DueTag due={due.get(id)} />
-              </button>
-            ))}
-          </div>
+          <Listing rows={sortable} words={(id) => [id]} pageSize={12}>
+            {(shown) => (
+              <div class="chips" style="margin-top:12px">
+                {shown.map((id) => (
+                  <button key={id} type="button" class={`chip chip--tap${state.form.sortId === id ? ' chip--on' : ''}`} onClick={() => actions.pickSortId(id)}>
+                    <span class="mono">{id}</span>
+                    <DueTag due={due.get(id)} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </Listing>
         ) : (
           <p class="hint" style="margin-top:12px">
             {t('mdp.sort.queueEmpty')}
@@ -106,32 +110,40 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
 
       {held.length ? (
         <Card title={t('mdp.tamper.heldHere', { count: held.length })} tone="soft">
-          <ul class="hint" style="padding-left:18px;margin:0">
-            {held.map((p) => (
-              <li key={p.parcelId}>
-                <b class="mono">{p.parcelId}</b> — {p.held ? heldLine(p.held, t) : ''}
-              </li>
-            ))}
-          </ul>
+          <Listing rows={held} words={(p) => [p.parcelId, p.held ? heldLine(p.held, t) : '']}>
+            {(shown) => (
+              <ul class="hint" style="padding-left:18px;margin:0">
+                {shown.map((p) => (
+                  <li key={p.parcelId}>
+                    <b class="mono">{p.parcelId}</b> — {p.held ? heldLine(p.held, t) : ''}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Listing>
         </Card>
       ) : null}
 
       {filling.length ? (
         <Card title={t('mdp.sort.openBags')} tone="soft">
-          <div class="bags">
-            {filling.map((bag) => (
-              <div key={bag.code} class="bagrow bagrow--static">
-                <span class={`swatch swatch--${swatchIndex(bag.destinationNodeId)}`} aria-hidden="true" />
-                <span class="bagrow__body">
-                  <span class="bagrow__code">{bag.code}</span>
-                  <span class="bagrow__dest">{bagLine(bag, t)}</span>
-                  <span class="fillbar" role="progressbar" aria-valuenow={fillPercent(bag.unitsUsed)} aria-valuemin={0} aria-valuemax={100} aria-label={t('mdp.bagFillAria', { code: bag.code })}>
-                    <span style={`width:${fillPercent(bag.unitsUsed)}%`} />
-                  </span>
-                </span>
+          <Listing rows={filling} words={(bag) => [bag.code, bagLine(bag, t)]}>
+            {(shown) => (
+              <div class="bags">
+                {shown.map((bag) => (
+                  <div key={bag.code} class="bagrow bagrow--static">
+                    <span class={`swatch swatch--${swatchIndex(bag.destinationNodeId)}`} aria-hidden="true" />
+                    <span class="bagrow__body">
+                      <span class="bagrow__code">{bag.code}</span>
+                      <span class="bagrow__dest">{bagLine(bag, t)}</span>
+                      <span class="fillbar" role="progressbar" aria-valuenow={fillPercent(bag.unitsUsed)} aria-valuemin={0} aria-valuemax={100} aria-label={t('mdp.bagFillAria', { code: bag.code })}>
+                        <span style={`width:${fillPercent(bag.unitsUsed)}%`} />
+                      </span>
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </Listing>
         </Card>
       ) : null}
 

@@ -1,4 +1,4 @@
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
 import { REASON_KEY, disputeLine, reportedText, reportsAgainst, reportsInOrder, shortHash, shortId } from '../reports';
 import type { TowerActions, TowerState } from '../useTowerApp';
@@ -54,6 +54,8 @@ export function ReportsScreen({ state, actions }: { state: TowerState; actions: 
             <p>{t('tower.reports.emptyBody')}</p>
           </div>
         ) : (
+          <Listing rows={rows} words={(r) => [r.reason, t(REASON_KEY[r.reason]), reportedText(r), r.conversationId, shortId(r.reportedDid), r.reportedDid, r.reportId]}>
+            {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
               <tr>
@@ -65,7 +67,7 @@ export function ReportsScreen({ state, actions }: { state: TowerState; actions: 
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => {
+              {shown.map((r) => {
                 const against = reportsAgainst(state.reports ?? [], r.reportedDid);
                 return (
                   <tr key={r.reportId}>
@@ -89,6 +91,8 @@ export function ReportsScreen({ state, actions }: { state: TowerState; actions: 
               })}
             </tbody>
           </table>
+            )}
+          </Listing>
         )}
       </section>
 
@@ -105,6 +109,8 @@ export function ReportsScreen({ state, actions }: { state: TowerState; actions: 
         {state.disputeReports === null ? null : state.disputeReports.length === 0 ? (
           <p class="cons__empty">{t('tower.reports.disputeEmpty')}</p>
         ) : (
+          <Listing rows={state.disputeReports} words={(d) => [d.freightCode, d.reportId, d.conversationId, d.posterDid, d.askerDid, d.sharedBy, d.note]}>
+            {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
               <tr>
@@ -115,7 +121,7 @@ export function ReportsScreen({ state, actions }: { state: TowerState; actions: 
               </tr>
             </thead>
             <tbody>
-              {state.disputeReports.map((d) => (
+              {shown.map((d) => (
                 <tr key={d.reportId}>
                   <td>
                     <div class="ctbl__strong">{d.freightCode}</div>
@@ -156,6 +162,8 @@ export function ReportsScreen({ state, actions }: { state: TowerState; actions: 
               ))}
             </tbody>
           </table>
+            )}
+          </Listing>
         )}
       </section>
     </>

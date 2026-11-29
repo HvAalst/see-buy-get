@@ -908,7 +908,7 @@ describe('a fleet’s plan for a day', () => {
       return { fleet, truck, driver, orders, statusOf, tripOrder };
     }
     const carry = (freightId: string, driverDid: string) => {
-      const f = dispatch.listFreight().find((x) => x.freightId === freightId)!;
+      const f = dispatch.findFreight(freightId)!;
       dispatch.pickupFreight(freightId, driverDid, { confirmed: requiredLoadKeys(f), securementPhotoId: photoBy(driverDid) });
       dispatch.deliverFreight(freightId, driverDid, { confirmed: requiredUnloadKeys(), receiverName: 'Wanjiru at the gate', podPhotoId: photoBy(driverDid) });
     };
@@ -921,7 +921,7 @@ describe('a fleet’s plan for a day', () => {
       await settle();
       const now1 = tripOrder.map((id) => dispatch.freightStatusOf(id));
       expect(now1).toEqual(['claimed', 'ordered', 'ordered']);
-      const first = dispatch.listFreight().find((x) => x.freightId === tripOrder[0])!;
+      const first = dispatch.findFreight(tripOrder[0])!;
       expect(first).toMatchObject({ claimedBy: driver.did, assignedBy: { managerDid: fleet.did, name: 'Amina (the day’s plan)' } });
       // One trip at a time: three tonnes aboard a five-tonne truck, and the next three wait.
       carry(tripOrder[0], driver.did);
@@ -943,7 +943,7 @@ describe('a fleet’s plan for a day', () => {
       const plan = plans.accept(fleet.did, { day: today(), ...quick }, 'Amina');
       const firstId = plan.routes[0].trips[0].stops[0].freightId;
       const sent = plans.send(fleet.did, today());
-      expect(sent.trucks).toEqual([{ vehicleId: truck.vehicleId, plate: 'KPL 005T', state: 'sent', driverName: driver.displayName, tripNo: 1, sent: [dispatch.listFreight().find((x) => x.freightId === firstId)!.code], held: [] }]);
+      expect(sent.trucks).toEqual([{ vehicleId: truck.vehicleId, plate: 'KPL 005T', state: 'sent', driverName: driver.displayName, tripNo: 1, sent: [dispatch.findFreight(firstId)!.code], held: [] }]);
       expect(plans.send(fleet.did, today()).trucks[0]).toMatchObject({ state: 'carrying', sent: [] });
       expect(a.freightId).toBeTruthy();
     });

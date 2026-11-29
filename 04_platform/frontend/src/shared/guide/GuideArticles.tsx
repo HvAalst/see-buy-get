@@ -1,6 +1,7 @@
 import type { GuideArticle } from './articles';
 import { HelpText } from './HelpText';
 import { Abbreviated } from '../ui/Abbr';
+import { Listing } from '../ui/Listing';
 
 /** The apps' help says the trade's short forms in full when they are hovered or tapped. */
 const words = (s: string) => <Abbreviated text={s} />;
@@ -14,8 +15,10 @@ import './guide.css';
  */
 export function GuideArticles({ articles }: { articles: GuideArticle[] }) {
   return (
+    <Listing rows={articles} words={(a) => [a.title, a.summary]}>
+      {(shown) => (
     <div class="guide">
-      {articles.map((a) => (
+      {shown.map((a) => (
         <details key={a.id} class="guide__item">
           <summary class="guide__t">
             <span>{a.title}</span>
@@ -46,5 +49,7 @@ export function GuideArticles({ articles }: { articles: GuideArticle[] }) {
         </details>
       ))}
     </div>
+      )}
+    </Listing>
   );
 }

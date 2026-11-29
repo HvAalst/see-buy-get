@@ -2,7 +2,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { credentialAge } from '../../../shared/account/password';
 import { resetTwoStep, sendStaffLink, stopStaffRemoval, type StaffInvited, type StaffRow } from '../api';
 import { useState, useCallback, useEffect } from 'preact/hooks';
-import { Icon, PlaceMap } from '../../../shared/ui';
+import { Icon, Listing, PlaceMap } from '../../../shared/ui';
 import { ConsoleFold } from '../ConsoleFold';
 import { ConsolePick } from '../ConsolePick';
 import { HUB_DOWN_REASONS, HUB_DOWN_WORDS, isDownNow, unconfirmedPast, type HubDownReason } from '../../../shared/hubDown';
@@ -279,6 +279,8 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
             <p>{t('tower.network.noShopsBody')}</p>
           </div>
         ) : (
+          <Listing rows={state.agents} words={(row) => [row.shopName, row.gln, row.zone, row.did, t(agentState(row, now).labelKey)]}>
+            {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
               <tr>
@@ -291,7 +293,7 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
               </tr>
             </thead>
             <tbody>
-              {state.agents.map((row) => {
+              {shown.map((row) => {
                 const s = agentState(row, now);
                 return (
                   // Orange marks the row a pin is pointing at — a STATE, the same as everywhere else here.
@@ -328,6 +330,8 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
               })}
             </tbody>
           </table>
+            )}
+          </Listing>
         )}
       </ConsoleFold>
 
@@ -347,8 +351,10 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
             <p>{t('tower.network.noHubsBody')}</p>
           </div>
         ) : (
+          <Listing rows={hubSummaries(state.hubs, state.totes ?? [])} words={({ hub }) => [hub.name, hub.mdpId, hub.gln, ...(hub.zones ?? [])]}>
+            {(shown) => (
           <div class="twr-hubs">
-            {hubSummaries(state.hubs, state.totes ?? []).map(({ hub, filling, free }) => (
+            {shown.map(({ hub, filling, free }) => (
               <div key={hub.mdpId} class="twr-hub">
                 <div class="twr-hub__head">
                   <span class="ctbl__strong">{hub.name ?? hub.mdpId}</span>
@@ -401,6 +407,8 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
               </div>
             ))}
           </div>
+            )}
+          </Listing>
         )}
       </ConsoleFold>
 
@@ -525,6 +533,8 @@ function FleetsPanel({ actions, rotates }: { actions: TowerActions; /** Round 38
       ) : rows.length === 0 ? (
         <p class="cons__empty">{t('tower.network.fleetsNone')}</p>
       ) : (
+        <Listing rows={rows} words={(f) => [f.companyName, f.status, f.loginCode, f.did]}>
+          {(shown) => (
         <table class="ctbl ctbl--stack">
           <thead>
             <tr>
@@ -535,7 +545,7 @@ function FleetsPanel({ actions, rotates }: { actions: TowerActions; /** Round 38
             </tr>
           </thead>
           <tbody>
-            {rows.map((f) => (
+            {shown.map((f) => (
               <tr key={f.did}>
                 <td class="ctbl__strong">
                   {f.companyName}
@@ -583,6 +593,8 @@ function FleetsPanel({ actions, rotates }: { actions: TowerActions; /** Round 38
             ))}
           </tbody>
         </table>
+          )}
+        </Listing>
       )}
     </ConsoleFold>
   );
@@ -1045,6 +1057,8 @@ function StaffPanel({
       ) : rows.length === 0 ? (
         <p class="cons__empty">{t('tower.staff.none')}</p>
       ) : (
+        <Listing rows={rows} words={(a) => [a.name, a.email, ...rolesOf(a.roles), ...(a.countries ?? [])]}>
+          {(shown) => (
         <table class="ctbl ctbl--stack">
           <thead>
             <tr>
@@ -1059,7 +1073,7 @@ function StaffPanel({
             </tr>
           </thead>
           <tbody>
-            {rows.map((a) => (
+            {shown.map((a) => (
               <tr key={a.operatorId}>
                 <td>
                   <div class="ctbl__strong">{a.name}</div>
@@ -1224,6 +1238,8 @@ function StaffPanel({
             ))}
           </tbody>
         </table>
+          )}
+        </Listing>
       )}
     </ConsoleFold>
   );

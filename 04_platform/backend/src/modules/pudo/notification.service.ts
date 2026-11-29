@@ -20,6 +20,7 @@ import { GUIDE_LINK, welcomeNotice, type WelcomeApp } from './welcome';
 import { noticeIn, said, type NoticeLang } from './notice-words/say';
 import { WordReviewService } from './word-review.service';
 import { refused } from './notice-words/refuse';
+import { pageBounds, textMatch } from './query';
 
 // The key this server is known to a push service by — where it comes from, and why it is one value: vapid.ts.
 
@@ -50,6 +51,12 @@ export function vapidKeysOf(publicKey: string, privateKey: string): PushKeys {
  * an owner has enrolled. Delivery itself goes through the injected `PushSender` seam, so the sandbox
  * records to an outbox while production encrypts and POSTs — the service does not know which.
  */
+/** 2026-11-29 — when a notice is done, for the archive: once it was read. One nobody has read stays in the bell. */
+export function noticeDoneAt(n: Pick<NotificationRecord, 'readAt'>): number | undefined {
+  const at = n.readAt ? Date.parse(n.readAt) : NaN;
+  return Number.isFinite(at) ? at : undefined;
+}
+
 @Injectable()
 export class NotificationService {
   private readonly logger = new Logger(NotificationService.name);
@@ -64,6 +71,10 @@ export class NotificationService {
   // notification centre shows history + an unread count even for a device that never enabled push or
   // was offline when the live message fired. Keyed by record id.
   private readonly inbox = new PersistentMap<string, NotificationRecord>('sbg-notifications');
+  // 2026-11-29 — a bell is read by its owner, by index; and a notice read 60 days ago is archived: in the database, out of
+  // memory, and still there for whoever pages back to it. One not read is never archived, so the badge counts as before.
+  private readonly inboxOfOwner = this.inbox.indexBy('owner', (n) => n.ownerDid);
+  private readonly archiving = this.inbox.archiveWhen(noticeDoneAt);
 
   // 2026-11-02 — which inboxes were welcomed, by app and owner, and when: the mark that it is said once (welcome.ts).
   private readonly welcomed = new PersistentMap<string, string>('sbg-welcomed');
@@ -246,17 +257,43 @@ export class NotificationService {
   inboxFor(ownerDid: string, limit = 50, lang?: NoticeLang, wordsCountry?: string): NotificationRecord[] {
     // 2026-11-27 — with the reader's country's own words for the phrases, where it has reviewed them.
     const words = this.reviews?.noticeWordsOf(lang, wordsCountry);
-    return [...this.inbox.values()]
+    return this.inboxOfOwner
+      .of(ownerDid)
       .filter((n) => n.ownerDid === ownerDid)
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
       .slice(0, limit)
       .map((n) => noticeIn(lang, n, words));
   }
 
+  /**
+   * 2026-11-29 — A BELL BY PAGE, AND SEARCHED: the newest first, `total` how many there are in all (with those searched
+   * for, how many match). The words searched are the ones the reader sees — the notice in their language. The archive is
+   * read only when the page asked for reaches past what is in memory, or when something is searched for.
+   */
+  inboxPage(ownerDid: string, q: { limit?: number | string; offset?: number | string; q?: string }, lang?: NoticeLang, wordsCountry?: string): { items: NotificationRecord[]; total: number } {
+    const words = this.reviews?.noticeWordsOf(lang, wordsCountry);
+    const { limit, offset } = pageBounds(q.limit, q.offset);
+    const newestFirst = (a: NotificationRecord, b: NotificationRecord) => (a.createdAt < b.createdAt ? 1 : -1);
+    const recent = this.inboxOfOwner.of(ownerDid).filter((n) => n.ownerDid === ownerDid);
+    const needle = (q.q ?? '').trim();
+    if (!needle) {
+      const older = this.inboxOfOwner.archivedFold('count', ownerDid, (old) => old.length);
+      const rows = offset + limit <= recent.length || !older ? recent : this.inboxOfOwner.all(ownerDid);
+      return { items: [...rows].sort(newestFirst).slice(offset, offset + limit).map((n) => noticeIn(lang, n, words) as NotificationRecord), total: recent.length + older };
+    }
+    const said = this.inboxOfOwner.all(ownerDid).sort(newestFirst).map((n) => noticeIn(lang, n, words) as NotificationRecord).filter((n) => textMatch([n.title, n.body], needle));
+    return { items: said.slice(offset, offset + limit), total: said.length };
+  }
+
+  /** Archive now the notices read for the age — the timer does this by itself; a test calls it with a clock. */
+  archiveNow(now?: number, ageMs?: number): number {
+    return this.inbox.archiveNow(now, ageMs);
+  }
+
   /** How many of an owner's notifications are unread — the bell badge count. */
   unreadCount(ownerDid: string): number {
     let count = 0;
-    for (const n of this.inbox.values()) if (n.ownerDid === ownerDid && !n.readAt) count += 1;
+    for (const n of this.inboxOfOwner.of(ownerDid)) if (n.ownerDid === ownerDid && !n.readAt) count += 1;
     return count;
   }
 
@@ -276,7 +313,7 @@ export class NotificationService {
   markAllRead(ownerDid: string, by?: string): void {
     const now = new Date().toISOString();
     let read = 0;
-    for (const n of this.inbox.values()) {
+    for (const n of this.inboxOfOwner.of(ownerDid)) {
       if (n.ownerDid === ownerDid && !n.readAt) {
         n.readAt = now;
         if (by) n.readBy = by;

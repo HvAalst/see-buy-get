@@ -1,4 +1,4 @@
-import { Button, Card, ErrorNote, Explainer, Icon, Note, Pill, ReadAloud, ScanField } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, Icon, Listing, Note, Pill, ReadAloud, ScanField } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { heldLine } from '../../../shared/tamper';
 import type { AgentActions, AgentState } from '../useAgentApp';
@@ -69,8 +69,10 @@ export function TamperScreen({ state, actions }: TamperScreenProps) {
 
       {heldHere.length ? (
         <Card label={t('agent.tamper.heldHere', { count: heldHere.length })}>
+          <Listing rows={heldHere} words={(p) => [p.parcelId, p.held ? heldLine(p.held, t) : '']}>
+           {(shown) => (
           <div class="rows" role="list">
-            {heldHere.map((p) => (
+            {shown.map((p) => (
               <div key={p.parcelId} class="row row--static" role="listitem">
                 <span class="row__ic">
                   <Icon name="warning" size={24} />
@@ -87,6 +89,8 @@ export function TamperScreen({ state, actions }: TamperScreenProps) {
               </div>
             ))}
           </div>
+           )}
+          </Listing>
         </Card>
       ) : null}
 

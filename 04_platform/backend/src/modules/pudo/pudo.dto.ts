@@ -1291,6 +1291,17 @@ export class SetFxRateDto {
 }
 
 /** R0 — the vendor shipment register query. All optional; params arrive as strings on the query string. */
+/**
+ * 2026-11-29 — WHAT ANY LIST MAY BE ASKED WITH: words to search for, and a page (`limit` rows from `offset`; 20 unless
+ * asked, 200 at most). `older=1` adds what is in the archive (finished more than 60 days ago) where a list has one.
+ */
+export class ListQueryDto {
+  @IsOptional() @IsString() @MaxLength(120) q?: string;
+  @IsOptional() @IsString() limit?: string;
+  @IsOptional() @IsString() offset?: string;
+  @IsOptional() @IsIn(['1']) older?: string;
+}
+
 export class VendorOrdersQueryDto {
   @IsOptional() @IsString() q?: string; // smart search: order-ref / DID / parcelId / tracking / buyer / product / zone
   @IsOptional() @IsString() status?: string;

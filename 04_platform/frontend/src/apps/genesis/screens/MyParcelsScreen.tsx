@@ -10,7 +10,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createFiscalApi } from '../../../lib/sbg/personas/fiscal';
 import { TaxInvoicesCard } from '../../../shared/TaxInvoicesCard';
-import { errorSentence, Button, Card, Checklist, CodeCard, ErrorNote, Icon, Note, Pill, PushPrompt, ReadAloud, Sheet } from '../../../shared/ui';
+import { errorSentence, Button, Card, Checklist, CodeCard, ErrorNote, Icon, Listing, Note, Pill, PushPrompt, ReadAloud, Sheet } from '../../../shared/ui';
 import { frontDoorUrl } from '../../../shared/frontDoor';
 import { formatMoney, useT } from '../../../shared/i18n';
 import { PhotoField } from './PhotoField';
@@ -111,8 +111,10 @@ function ParcelGroup({ title, items, actions }: { title: string; items: Consumer
   const t = useT();
   return (
     <Card title={title}>
+      <Listing rows={items} words={(p) => [p.parcelId, parcelRowLine(p, t), statusPresentation(p.status, t).word]}>
+        {(shown) => (
       <div class="rows">
-        {items.map((p) => {
+        {shown.map((p) => {
           const pres = statusPresentation(p.status, t);
           return (
             <button key={p.parcelId} type="button" class="row" onClick={() => void actions.openParcel(p.parcelId)}>
@@ -131,6 +133,8 @@ function ParcelGroup({ title, items, actions }: { title: string; items: Consumer
           );
         })}
       </div>
+        )}
+      </Listing>
     </Card>
   );
 }
@@ -150,8 +154,10 @@ function FreightGroup({ items }: { items: FreightShipmentView[] }) {
   return (
     <Card title={t('send.parcels.freightTitle')}>
       <p class="card__note">{t('send.parcels.freightNote')}</p>
+      <Listing rows={items} words={(fr) => [fr.code, fr.destLabel, fr.cargoClass, fr.deliveryCode, fr.status]}>
+        {(shown) => (
       <div class="rows">
-        {items.map((fr) => {
+        {shown.map((fr) => {
           const s = FREIGHT_STATUS[fr.status];
           return (
             <div key={fr.freightId} class="row row--static">
@@ -170,6 +176,8 @@ function FreightGroup({ items }: { items: FreightShipmentView[] }) {
           );
         })}
       </div>
+        )}
+      </Listing>
     </Card>
   );
 }

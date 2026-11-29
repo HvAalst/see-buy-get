@@ -1,4 +1,5 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { Listing } from '../../../shared/ui/Listing';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { ConsoleDetail } from '../ConsoleDetail';
@@ -79,8 +80,10 @@ export function BusinessesScreen({ state, actions }: { state: TowerState; action
 function Rows({ rows, onOpen }: { rows: BusinessRow[]; onOpen: (r: BusinessRow) => void }) {
   const t = useT();
   return (
+    <Listing rows={rows} words={(r) => [r.name, r.country, r.registrationNo, r.createdBy, r.state, t(STATE_LABEL[r.state])]}>
+      {(shown) => (
     <div class="crows">
-      {rows.map((r) => (
+      {shown.map((r) => (
         <button type="button" class="crow" key={r.entityId} onClick={() => onOpen(r)}>
           <span class="crow__body">
             <span class="crow__top">
@@ -95,6 +98,8 @@ function Rows({ rows, onOpen }: { rows: BusinessRow[]; onOpen: (r: BusinessRow) 
         </button>
       ))}
     </div>
+      )}
+    </Listing>
   );
 }
 

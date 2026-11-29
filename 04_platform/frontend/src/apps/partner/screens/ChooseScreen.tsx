@@ -1,5 +1,5 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { BrandMark, Icon } from '../../../shared/ui';
+import { BrandMark, Icon, Listing } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import type { PartnerActions, PartnerState } from '../usePartnerApp';
 
@@ -33,8 +33,10 @@ export function ChooseScreen({ state, actions }: { state: PartnerState; actions:
         {invited.length ? (
           <section>
             <h2 class="cons__panelt">{t('partner.app.choose.invitedTitle')}</h2>
+            <Listing rows={invited} words={(m) => [m.name, m.invitedBy, m.country]}>
+              {(shown) => (
             <div class="crows">
-              {invited.map((m) => (
+              {shown.map((m) => (
                 <div class="crow" key={m.memberId}>
                   <span class="crow__body">
                     <span class="crow__top">
@@ -53,14 +55,18 @@ export function ChooseScreen({ state, actions }: { state: PartnerState; actions:
                 </div>
               ))}
             </div>
+              )}
+            </Listing>
           </section>
         ) : null}
 
         {joined.length ? (
           <section>
             <h2 class="cons__panelt">{t('partner.app.choose.yoursTitle')}</h2>
+            <Listing rows={joined} words={(m) => [m.name, m.country]}>
+              {(shown) => (
             <div class="cdos">
-              {joined.map((m) => (
+              {shown.map((m) => (
                 <button type="button" class="cdo" key={m.memberId} disabled={state.busy} onClick={() => void actions.open(m.entityId)} aria-label={`${t('partner.app.choose.open')} ${m.name}`}>
                   <span class="cdo__body">
                     <span class="cdo__t">{m.name}</span>
@@ -70,6 +76,8 @@ export function ChooseScreen({ state, actions }: { state: PartnerState; actions:
                 </button>
               ))}
             </div>
+              )}
+            </Listing>
           </section>
         ) : null}
 

@@ -225,6 +225,8 @@ export const en = {
   'notify.title': 'Notifications',
   'notify.unread': 'Notifications, {n} unread',
   'notify.recent': 'Recent',
+  'notify.older': 'Show older notifications',
+  'notify.search': 'Search your notifications…',
   'notify.markAllRead': 'Mark all read',
   'notify.loading': 'Loading…',
   'notify.empty': 'No notifications yet.',

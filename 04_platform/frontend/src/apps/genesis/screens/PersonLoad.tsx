@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
-import { Button, Card, Note, PhoneField, PlacePicker, Pill, refusalSentence, type PlaceNote } from '../../../shared/ui';
+import { Button, Card, Listing, Note, OlderRecords, PhoneField, PlacePicker, Pill, refusalSentence, type PlaceNote } from '../../../shared/ui';
 import { formatMoney, useT } from '../../../shared/i18n';
 import { LoadWorkFields } from '../../../shared/load-work/LoadWorkFields';
 import { LoadWorkSummary } from '../../../shared/load-work/LoadWorkSummary';
@@ -351,14 +351,18 @@ function LoadCard({ load, api, onChanged, phone, client, upload }: { load: Perso
         offers === null ? null : offers.length === 0 ? (
           <p class="hint">{t('send.load.noOffers')}</p>
         ) : (
+          <Listing rows={offers} words={(o) => [o.price, o.note, o.status]}>
+            {(shown) => (
           <div class="rows" role="list">
-            {offers.map((o) => (
+            {shown.map((o) => (
               <OfferRow key={o.proposalId} offer={o} currency={load.currency} api={api} escrow={Boolean(load.escrow)} freightId={load.freightId} phone={phone} needsPhone={load.payNeedsPhone !== false} onChanged={() => {
                 void read();
                 onChanged();
               }} />
             ))}
           </div>
+            )}
+          </Listing>
         )
       ) : null}
       {/* 2026-11-13 — a load paid first (part 3b): the payment waiting, the delivery code, money back. */}
@@ -417,21 +421,30 @@ export function PersonLoadsGroup({ client, phone, upload }: { client: SbgClient 
   const t = useT();
   const api = useMemo(() => (client ? personLoadApi(client) : null), [client]);
   const [loads, setLoads] = useState<PersonLoadRow[] | null>(null);
+  // 2026-11-29 — the loads done for 60 days are in the archive: counted under the list, and shown when asked.
+  const [olderShown, setOlderShown] = useState(false);
+  const [olderCount, setOlderCount] = useState(0);
   const read = async () => {
     if (!api) return;
-    const r = await api.mine();
-    if (!r.error) setLoads(((r.data as { items?: PersonLoadRow[] } | undefined)?.items ?? []) as PersonLoadRow[]);
+    const r = await api.mine(olderShown);
+    if (r.error) return;
+    const got = r.data as { items?: PersonLoadRow[]; older?: number } | undefined;
+    setLoads((got?.items ?? []) as PersonLoadRow[]);
+    setOlderCount(got?.older ?? 0);
   };
   useEffect(() => {
     void read();
-  }, [api]);
-  if (!api || !loads?.length) return null;
+  }, [api, olderShown]);
+  if (!api || (!loads?.length && !olderCount && !olderShown)) return null;
   return (
     <section>
       <h2 class="scr__section">{t('send.load.mine')}</h2>
-      {loads.map((l) => (
-        <LoadCard key={l.freightId} load={l} api={api} phone={phone} client={client} upload={upload} onChanged={() => void read()} />
-      ))}
+      <Listing rows={loads ?? []} words={(l) => [l.code, l.description, l.destLabel, l.status, l.deliveryCode]}>
+        {(shown) => shown.map((l) => (
+          <LoadCard key={l.freightId} load={l} api={api} phone={phone} client={client} upload={upload} onChanged={() => void read()} />
+        ))}
+      </Listing>
+      <OlderRecords older={olderCount} shown={olderShown} onShow={setOlderShown} />
     </section>
   );
 }

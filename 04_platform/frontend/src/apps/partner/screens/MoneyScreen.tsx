@@ -1,6 +1,7 @@
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import type { LiveState } from '../../../shared/live';
 import { cash } from '../../../shared/money';
+import { Listing } from '../../../shared/ui/Listing';
 import type { PartnerMollie, PartnerMoney, PartnerStatements } from '../api';
 import type { PartnerActions, PartnerState } from '../usePartnerApp';
 import { mollieBackSays, type MollieBack } from '../../../shared/account/mollie';
@@ -77,8 +78,10 @@ export function MoneyBody({ money, failed, live, t }: { money: PartnerMoney | nu
             {money.ins.length === 0 ? (
               <p class="cons__empty">{t('partner.app.money.insNone')}</p>
             ) : (
+              <Listing rows={money.ins.slice(0, 50)} words={(p) => [p.reference, t(IN_STATE[p.state]), p.at.slice(0, 10)]}>
+                {(shown) => (
               <div class="crows">
-                {money.ins.slice(0, 50).map((p, i) => (
+                {shown.map((p, i) => (
                   <div class="crow" key={`${p.reference}-${i}`}>
                     <span class="crow__body">
                       <span class="crow__top">
@@ -92,6 +95,8 @@ export function MoneyBody({ money, failed, live, t }: { money: PartnerMoney | nu
                   </div>
                 ))}
               </div>
+                )}
+              </Listing>
             )}
           </section>
 
@@ -100,8 +105,10 @@ export function MoneyBody({ money, failed, live, t }: { money: PartnerMoney | nu
             {money.payouts.length === 0 ? (
               <p class="cons__empty">{t('partner.app.money.outNone')}</p>
             ) : (
+              <Listing rows={money.payouts.slice(0, 50)} words={(o) => [money.names[o.payeeId], o.payeeId, t(KIND[o.payeeKind]), o.state, o.day]}>
+                {(shown) => (
               <div class="crows">
-                {money.payouts.slice(0, 50).map((o) => (
+                {shown.map((o) => (
                   <div class="crow" key={o.payoutId}>
                     <span class="crow__body">
                       <span class="crow__top">
@@ -117,6 +124,8 @@ export function MoneyBody({ money, failed, live, t }: { money: PartnerMoney | nu
                   </div>
                 ))}
               </div>
+                )}
+              </Listing>
             )}
           </section>
         </>
@@ -136,8 +145,10 @@ export function StatementsSection({ view, t }: { view: PartnerStatements | null;
     <section class="cons__panel">
       <p class="cfield__label">{t('partner.app.statements.title')}</p>
       <p class="chint">{unpaid.length ? t('partner.app.statements.unpaid', { amount: unpaid.join(' + ') }) : t('partner.app.statements.allPaid')}</p>
+      <Listing rows={view.statements.slice(0, 26)} words={(s) => [s.weekStart, s.weekEnd, s.sellerName, s.paidAt?.slice(0, 10), s.paidReference]}>
+        {(shown) => (
       <div class="crows">
-        {view.statements.slice(0, 26).map((s) => (
+        {shown.map((s) => (
           <div class="crow" key={s.statementId}>
             <span class="crow__body">
               <span class="crow__top">
@@ -150,6 +161,8 @@ export function StatementsSection({ view, t }: { view: PartnerStatements | null;
           </div>
         ))}
       </div>
+        )}
+      </Listing>
     </section>
   );
 }

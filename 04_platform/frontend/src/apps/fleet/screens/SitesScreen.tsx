@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Pill, PlaceMap } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Listing, Pill, PlaceMap } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import type { Result, SbgClient } from '../../../lib/sbg';
 import type { FleetState } from '../useFleetApp';
@@ -188,8 +188,10 @@ export function SitesScreen({ state, sbg }: { state: FleetState; sbg: SbgClient 
             </div>
           </div>
         ) : null}
+        <Listing rows={view.sites} words={(s) => [s.name, s.address]}>
+          {(shown) => (
         <ul class="rows">
-          {view.sites.map((s) => (
+          {shown.map((s) => (
             <li key={s.siteId} class="row row--static">
               <span class="row__body">
                 <span class="row__t">{s.name}</span>
@@ -216,6 +218,8 @@ export function SitesScreen({ state, sbg }: { state: FleetState; sbg: SbgClient 
             </li>
           ))}
         </ul>
+          )}
+        </Listing>
         {editing ? null : (
           <Button variant="outline" chevron={false} onClick={() => open(null)}>
             {t('fleet.sites.addCta')}
@@ -237,8 +241,10 @@ export function SitesScreen({ state, sbg }: { state: FleetState; sbg: SbgClient 
             <div key={group.kind} style="margin-top:12px">
               <p class="field__label">{group.title}</p>
               {group.list.length === 0 ? <p class="hint">{t('fleet.sites.none')}</p> : null}
+              <Listing rows={group.list} words={(h) => [h.name]}>
+                {(shown) => (
               <ul class="rows">
-                {group.list.map((h) => (
+                {shown.map((h) => (
                   <li key={h.id} class="row row--static">
                     <span class="row__body">
                       <span class="row__t">{h.name}</span>
@@ -255,6 +261,8 @@ export function SitesScreen({ state, sbg }: { state: FleetState; sbg: SbgClient 
                   </li>
                 ))}
               </ul>
+                )}
+              </Listing>
             </div>
           ))}
         </Card>

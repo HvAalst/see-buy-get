@@ -115,7 +115,7 @@ export class CompanyApiController {
   @RateLimit(120, 60)
   @Get('business/loads/:freightId')
   load(@Param('freightId') freightId: string, @CompanyKey() caller: CompanyCaller) {
-    const row = this.dispatch.postedBy(this.business(caller).did).find((r) => r.freightId === freightId);
+    const row = this.dispatch.postedOne(this.business(caller).did, freightId);
     if (!row) throw refused('NOT_FOUND', said('refuse.companyApi.noSuchLoadOfYours'));
     return row;
   }
@@ -134,7 +134,7 @@ export class CompanyApiController {
     const { result, replayed } = await this.idempotency.run(`api:business/loads:${caller.keyId}`, idempotencyKey, dto, () => {
       if (caller.mode === 'test') return { test: true, load: checkedLoad(this.posting.post(dto, actor, true)) };
       const posted = this.posting.post(dto, actor);
-      return { test: false, load: this.dispatch.postedBy(entity.did).find((r) => r.freightId === posted.freightId) };
+      return { test: false, load: this.dispatch.postedOne(entity.did, posted.freightId) };
     });
     return { ...result, replayed };
   }
@@ -146,7 +146,7 @@ export class CompanyApiController {
   @Post('business/loads/:freightId/withdraw')
   async withdrawLoad(@Param('freightId') freightId: string, @Body() dto: WithdrawLoadDto, @CompanyKey() caller: CompanyCaller, @Headers('idempotency-key') idempotencyKey?: string) {
     const entity = this.business(caller);
-    const row = this.dispatch.postedBy(entity.did).find((r) => r.freightId === freightId);
+    const row = this.dispatch.postedOne(entity.did, freightId);
     if (!row) throw refused('NOT_FOUND', said('refuse.companyApi.noSuchLoadOfYours'));
     if (!['available', 'scheduled', 'ordered'].includes(row.status)) {
       throw refused('INVALID_STATE', row.status === 'cancelled' ? said('refuse.companyApi.thisLoadIsAlreadyWithdrawn') : said('refuse.companyApi.aCarrierHasThisLoad', { status: codeSaid('freight', row.status) }));

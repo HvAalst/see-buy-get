@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { narrow } from '../../../lib/sbg';
+import { Listing } from '../../../shared/ui/Listing';
 import type { TowerActions, TowerState } from '../useTowerApp';
 
 interface ChainStep {
@@ -131,8 +132,10 @@ export function BagsWaitingPanel({ caseId, state, actions }: { caseId: string; s
       ) : bags.length === 0 ? (
         <p class="cons__empty">{t('tower.bags.none')}</p>
       ) : (
+        <Listing rows={bags} words={(b) => [b.code, b.destination]}>
+          {(shown) => (
         <div class="crows">
-          {bags.map((b) => (
+          {shown.map((b) => (
             <div class="crow crow--static" key={b.code}>
               <span class="crow__body">
                 <span class="crow__top">
@@ -170,6 +173,8 @@ export function BagsWaitingPanel({ caseId, state, actions }: { caseId: string; s
             </div>
           ))}
         </div>
+          )}
+        </Listing>
       )}
     </section>
   );

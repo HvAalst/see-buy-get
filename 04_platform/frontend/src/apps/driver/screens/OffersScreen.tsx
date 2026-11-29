@@ -1,6 +1,6 @@
 import { borderLines } from '../border';
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Checklist, ErrorNote, Icon, Note, OpenInMaps, Pill, ReadAloud, Sheet, SwipeDeck } from '../../../shared/ui';
+import { Button, Card, Checklist, ErrorNote, Icon, Listing, Note, OpenInMaps, Pill, ReadAloud, Sheet, SwipeDeck } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
 import { cash, countdownLabel, offerSpoken, offersSummary, priceBreakdownLines, secondsLeft } from '../logic';
 import type { ExpectedLoadView, OfferView } from '../types';
@@ -171,8 +171,10 @@ function ComingSoon({ expected }: { expected: ExpectedLoadView[] }) {
   return (
     <Card title={t('driver.coming.title')} tone="soft">
       <p class="card__note">{t('driver.coming.lede')}</p>
+      <Listing rows={expected} words={(e) => [e.code, e.destLabel, e.pickupLabel]}>
+        {(shown) => (
       <div class="rows" role="list">
-        {expected.map((e) => (
+        {shown.map((e) => (
           <div key={e.code} class="row row--static" role="listitem">
             <span class="row__ic">
               <Icon name="bag" size={24} />
@@ -185,6 +187,8 @@ function ComingSoon({ expected }: { expected: ExpectedLoadView[] }) {
           </div>
         ))}
       </div>
+        )}
+      </Listing>
     </Card>
   );
 }

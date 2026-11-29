@@ -1881,6 +1881,10 @@ export class FreightCancelledResponse {
 export class PostedFreightResponse {
   @ApiProperty({ type: [PostedFreightRow] })
   items: PostedFreightRow[];
+  /** 2026-11-29 — how many there are in all (with words searched for: how many match), whatever page `items` is. */
+  @ApiPropertyOptional() total?: number;
+  /** How many more are in the archive (done for 60 days), not among these: asked for with `older=1`. */
+  @ApiPropertyOptional() older?: number;
 }
 
 /** The buyer-facing, PII-free projection of a diverted freight job — the freight analogue of a

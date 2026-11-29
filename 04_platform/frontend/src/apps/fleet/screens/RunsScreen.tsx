@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Explainer, Note, Pill, PlaceMap, ReadAloud, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, Listing, Note, Pill, PlaceMap, ReadAloud, Sheet } from '../../../shared/ui';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import { EMPTY_OWN_LOAD, RUN_BASES, ownLines, ownLoadBlocker, runBlocker, runManifest, runMoney, runRemaining, runWaits, type OwnLoadForm, type RunBasis } from '../logic';
 import { settleWords } from '../../../shared/settle';
@@ -54,7 +54,15 @@ export function RunsScreen({ state, actions }: { state: FleetState; actions: Fle
           <p class="hint">{t('fleet.runs.none')}</p>
         </Card>
       ) : (
-        runs.map((run) => <Run key={run.departureId} run={run} state={state} actions={actions} />)
+        <Listing rows={runs} words={(run) => [run.lineName, run.originZone, run.destZone, run.plate, run.status, t(STATUS[run.status].key)]} pageSize={10}>
+          {(shown) => (
+            <>
+              {shown.map((run) => (
+                <Run key={run.departureId} run={run} state={state} actions={actions} />
+              ))}
+            </>
+          )}
+        </Listing>
       )}
 
       {/* No published line, no form. Offering one would be a form whose only possible outcome is a refusal,

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Listing } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { shiftDay, useLines, weekEnding, type FleetUse, type SitesApi } from '../sites';
 import { localDay } from '../../../shared/upkeep/care';
@@ -73,24 +73,26 @@ export function UseCard({ api }: { api: SitesApi }) {
                     ))}
                   </>
                 ) : null}
-                <ul class="rows">
-                  {use.vehicles
-                    .filter((v) => v.siteId === s.siteId)
-                    .map((v) => (
-                      <li key={v.vehicleId} class="row row--static">
-                        <span class="row__body">
-                          <span class="row__t">
-                            {v.plate} · {v.vehicleClass}
-                          </span>
-                          {useLines(v, use.days, t).map((line) => (
-                            <span key={line} class="row__s">
-                              {line}
+                <Listing rows={use.vehicles.filter((v) => v.siteId === s.siteId)} words={(v) => [v.plate, v.vehicleClass]}>
+                  {(shown) => (
+                    <ul class="rows">
+                      {shown.map((v) => (
+                        <li key={v.vehicleId} class="row row--static">
+                          <span class="row__body">
+                            <span class="row__t">
+                              {v.plate} · {v.vehicleClass}
                             </span>
-                          ))}
-                        </span>
-                      </li>
-                    ))}
-                </ul>
+                            {useLines(v, use.days, t).map((line) => (
+                              <span key={line} class="row__s">
+                                {line}
+                              </span>
+                            ))}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Listing>
               </div>
             ))}
         </>

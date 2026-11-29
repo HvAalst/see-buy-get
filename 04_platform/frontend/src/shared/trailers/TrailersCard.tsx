@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote } from '../ui';
+import { Button, Card, ErrorNote, Listing } from '../ui';
 import { useT } from '../i18n';
 import type { SbgClient, SbgError } from '../../lib/sbg';
 import type { Uploaded } from '../upload';
@@ -34,16 +34,20 @@ export function TrailersCard({ sbg, upload, canAdd = true }: { sbg: SbgClient | 
     <Card title={t('trailer.title')}>
       {list.length ? null : <p class="card__note">{t('trailer.none')}</p>}
       {error ? <ErrorNote error={error} showDetail /> : null}
-      {list.map((tr) => (
-        <div key={tr.trailerId} class="kv">
-          <span>{trailerLine(tr, t)}</span>
-          {canAdd ? (
-            <Button variant="link" full={false} onClick={() => void remove(tr.trailerId)}>
-              {t('trailer.remove')}
-            </Button>
-          ) : null}
-        </div>
-      ))}
+      <Listing rows={list} words={(tr) => [trailerLine(tr, t)]}>
+        {(shown) =>
+          shown.map((tr) => (
+            <div key={tr.trailerId} class="kv">
+              <span>{trailerLine(tr, t)}</span>
+              {canAdd ? (
+                <Button variant="link" full={false} onClick={() => void remove(tr.trailerId)}>
+                  {t('trailer.remove')}
+                </Button>
+              ) : null}
+            </div>
+          ))
+        }
+      </Listing>
       {canAdd ? (
         <Button variant="outline" onClick={() => setAdding(true)}>
           {t('trailer.add')}

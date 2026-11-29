@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Button, ErrorNote, Sheet } from '../../../shared/ui';
+import { Button, ErrorNote, Listing, Sheet } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
 import { TOWING_KINDS, trailerApi, trailerLine, type TrailerView } from '../../../shared/trailers';
@@ -48,8 +48,10 @@ export function HitchSheet({ open, onClose, sbg, driverDid, towing, onDone }: { 
     <Sheet open onClose={onClose} title={t('trailer.hitchTitle')}>
       <p class="t-body">{t('trailer.hitchBody')}</p>
       {error ? <ErrorNote error={error} showDetail /> : null}
+      <Listing rows={list} words={(tr) => [tr.plate, trailerLine(tr, t)]}>
+        {(shown) => (
       <div class="rows" role="list">
-        {list.map((tr) => (
+        {shown.map((tr) => (
           <button key={tr.trailerId} type="button" class="row" role="listitem" disabled={busy !== null} onClick={() => void hitch({ trailerId: tr.trailerId })}>
             <span class="row__body">
               <span class="row__t">{tr.plate}</span>
@@ -58,6 +60,8 @@ export function HitchSheet({ open, onClose, sbg, driverDid, towing, onDone }: { 
           </button>
         ))}
       </div>
+        )}
+      </Listing>
       <Button variant="outline" onClick={() => setHiring(true)}>
         {t('trailer.hire')}
       </Button>

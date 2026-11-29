@@ -245,6 +245,9 @@ export interface AgentState {
   bagPlanState: 'idle' | 'loading' | 'ready' | 'error';
   /** FB2b — the loads this shop posted, and the prices waiting on the one being looked at. */
   posted: PostedFreight[];
+  /** 2026-11-29 — how many of its loads are in the archive (done for 60 days), and whether the list shows them too. */
+  postedOlder: number;
+  postedOlderShown: boolean;
   postedState: 'idle' | 'loading' | 'ready' | 'error';
   /** F3 — runs with space on them, soonest first. Loaded on demand, like the posted loads. */
   offers: OfferRow[];
@@ -402,6 +405,8 @@ const INITIAL: AgentState = {
   bagPlan: { groups: [], bags: [] },
   bagPlanState: 'idle',
   posted: [],
+  postedOlder: 0,
+  postedOlderShown: false,
   postedState: 'idle',
   offers: [],
   offersState: 'idle',
@@ -1132,17 +1137,27 @@ export function useAgentApp() {
   // Declared above go() because go() opens the screen that needs them — a loader referenced before it is
   // defined is a TDZ crash the moment that tab is tapped, not a type-only complaint.
 
+  const olderPosted = useRef(false);
   const loadPosted = useCallback(async () => {
     if (!client) return;
     setState((s) => ({ ...s, postedState: s.postedState === 'ready' ? s.postedState : 'loading' }));
-    const r = await client.api.postedFreight();
+    const r = await client.api.postedFreight(olderPosted.current);
     if (r.error) {
       setState((s) => ({ ...s, postedState: 'error' }));
       return fail(r.error);
     }
-    const page = narrow<{ items?: PostedFreight[] }>(r.data);
-    setState((s) => ({ ...s, posted: page.items ?? [], postedState: 'ready' }));
+    const page = narrow<{ items?: PostedFreight[]; older?: number }>(r.data);
+    setState((s) => ({ ...s, posted: page.items ?? [], postedOlder: page.older ?? 0, postedOlderShown: olderPosted.current, postedState: 'ready' }));
   }, [client, fail]);
+
+  /** 2026-11-29 — show the loads in the archive too (done for 60 days), or only the recent ones again. */
+  const showOlderPosted = useCallback(
+    (shown: boolean) => {
+      olderPosted.current = shown;
+      void loadPosted();
+    },
+    [loadPosted],
+  );
 
   const openPrices = useCallback(
     async (freightId: string | null) => {
@@ -3098,6 +3113,7 @@ export function useAgentApp() {
       submitBookFreight,
       dismissBookedFreight,
       loadPosted,
+      showOlderPosted,
       loadOffers,
       loadMyBookings,
       cancelMyBooking,

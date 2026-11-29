@@ -1,6 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
-import { Icon } from '../../../shared/ui';
+import { Icon, Listing } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
 import { useT } from '../../../shared/i18n';
 import { companyTags, laneLabel, pctLabel } from '../money';
@@ -66,11 +66,15 @@ export function CompaniesScreen({ state, actions }: { state: TowerState; actions
       {rows === null ? (
         <p class="cons__empty">{t('tower.companies.loading')}</p>
       ) : (
+        <Listing rows={rows} words={(row) => [row.entity.name, row.entity.entityId, row.entity.jurisdiction, row.entity.kind]}>
+          {(shown) => (
         <div class="twr-cards">
-          {rows.map((row) => (
+          {shown.map((row) => (
             <CompanyCard key={row.entity.entityId} row={row} state={state} actions={actions} />
           ))}
         </div>
+          )}
+        </Listing>
       )}
 
     </>

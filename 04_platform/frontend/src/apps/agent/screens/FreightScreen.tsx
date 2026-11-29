@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { arrivedWho, nowWithLine, nowWithSince } from '../../../shared/nowWith';
 import { ArrivedConfirm } from '../../../shared/ArrivedConfirm';
 import { CodeMailBounced } from '../../../shared/CodeMailBounced';
-import { Button, Card, Checklist, DocumentButton, ErrorNote, Explainer, Icon, PhotoField, Pill, QrBlock, Sheet, PhoneField } from '../../../shared/ui';
+import { Button, Card, Checklist, DocumentButton, ErrorNote, Explainer, Icon, Listing, OlderRecords, PhotoField, Pill, QrBlock, Sheet, PhoneField } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
 import { foundWords } from '../../../shared/found';
 import { InstructionsBlock } from '../../../shared/InstructionsBlock';
@@ -82,17 +82,22 @@ function PostedList({ state, actions }: FreightScreenProps) {
         <p class="scr__lede" aria-live="polite">
           {t('common.loading')}
         </p>
-      ) : state.posted.length === 0 ? (
+      ) : state.posted.length === 0 && !state.postedOlder && !state.postedOlderShown ? (
         <Card title={t('agent.freight.emptyTitle')} tone="soft">
           <p class="card__note">{t('agent.freight.emptyLede')}</p>
         </Card>
       ) : (
-        <div class="rows" role="list">
-          {state.posted.map((f) => (
-            <PostedRow key={f.freightId} f={f} onOpen={() => void actions.openPrices(f.freightId)} />
-          ))}
-        </div>
+        <Listing rows={state.posted} words={(f) => [f.code, f.freightId, f.description, f.destLabel, f.status, f.receiverName]}>
+          {(shown) => (
+            <div class="rows" role="list">
+              {shown.map((f) => (
+                <PostedRow key={f.freightId} f={f} onOpen={() => void actions.openPrices(f.freightId)} />
+              ))}
+            </div>
+          )}
+        </Listing>
       )}
+      <OlderRecords older={state.postedOlder} shown={state.postedOlderShown} busy={loading} onShow={actions.showOlderPosted} />
 
       {/* F3 — the same decision the other way round. Posting a load and waiting for a bid is right when the
           load is the scarce thing; when it is not, a truck that is leaving anyway is cheaper for everybody.
@@ -317,19 +322,27 @@ function Prices({ load, state, actions, sbg }: { load: PostedFreight } & Freight
         </Card>
       ) : (
         <>
-          <div class="rows" role="list">
-            {open.map((p) => (
-              <PriceRow key={p.proposalId} p={p} load={load} state={state} actions={actions} onTake={() => setConfirm(p)} />
-            ))}
-          </div>
+          <Listing rows={open} words={(p) => [p.price, p.note, p.status]}>
+            {(shown) => (
+              <div class="rows" role="list">
+                {shown.map((p) => (
+                  <PriceRow key={p.proposalId} p={p} load={load} state={state} actions={actions} onTake={() => setConfirm(p)} />
+                ))}
+              </div>
+            )}
+          </Listing>
           {/* Decided prices stay visible. A shop deciding whether to hold out for a better number needs to
               see what it has already turned down, and what was withdrawn from under it. */}
           {decided.length > 0 ? (
-            <div class="rows" role="list" style="margin-top:16px">
-              {decided.map((p) => (
-                <PriceRow key={p.proposalId} p={p} load={load} state={state} actions={actions} onTake={() => undefined} />
-              ))}
-            </div>
+            <Listing rows={decided} words={(p) => [p.price, p.note, p.status]}>
+              {(shown) => (
+                <div class="rows" role="list" style="margin-top:16px">
+                  {shown.map((p) => (
+                    <PriceRow key={p.proposalId} p={p} load={load} state={state} actions={actions} onTake={() => undefined} />
+                  ))}
+                </div>
+              )}
+            </Listing>
           ) : null}
         </>
       )}

@@ -2,7 +2,7 @@ import { CodeWayChoice, OtherWays, rememberedWay, type CodeWay } from '../../../
 import { TruecallerOffer } from '../../../shared/account/Truecaller';
 import { EnergyChoice } from '../../../shared/ui/EnergyChoice';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { Button, Card, Checklist, CodeBoxes, ErrorNote, Icon, Note, PhotoField, PlaceMap, PlaceWords, Sheet, ShopDetailSheet, PhoneField, StepList } from '../../../shared/ui';
+import { Button, Card, Checklist, CodeBoxes, ErrorNote, Icon, Listing, Note, PhotoField, PlaceMap, PlaceWords, Sheet, ShopDetailSheet, PhoneField, StepList } from '../../../shared/ui';
 import { AddressFields } from '../../../shared/account/AddressFields';
 import { addressFormatOf } from '../api';
 import { EmailStep } from '../../../shared/account/EmailStep';
@@ -474,7 +474,10 @@ function FleetSignups({ state, actions }: JoinScreenProps) {
     <>
       <h1 class="scr__title">{t('home.fleet.mine.title')}</h1>
       <p class="scr__lede">{t('home.fleet.mine.lede')}</p>
-      {items.map((s) => (
+      <Listing rows={items} words={(s) => [s.companyName, s.status]}>
+        {(shown) => (
+          <>
+      {shown.map((s) => (
         <Card key={s.did} title={s.companyName}>
           <p class="card__note">{t(fleetSignupWords(s.status, Boolean(s.refused)))}</p>
           {s.refused ? <Note tone="warn" icon="warning" title={t('home.fleet.mine.whyTitle')} detail={s.refused.reason} /> : null}
@@ -493,6 +496,9 @@ function FleetSignups({ state, actions }: JoinScreenProps) {
           ) : null}
         </Card>
       ))}
+          </>
+        )}
+      </Listing>
       <Button variant="link" onClick={actions.signUpAnother}>
         {t('home.fleet.mine.another')}
       </Button>

@@ -1,5 +1,6 @@
 import { useT, type Translate } from '../../../shared/i18n';
 import { cash } from '../../../shared/money';
+import { Listing } from '../../../shared/ui/Listing';
 import type { PartnerOwed } from '../api';
 import type { PartnerState } from '../usePartnerApp';
 import { KIND, LiveTag } from './HomeScreen';
@@ -27,8 +28,10 @@ export function HandsBody({ owed, live, t }: { owed: PartnerOwed | null; live: L
       ) : (
         <section class="cons__panel">
           <p class="pa-total">{t('partner.app.owed.total', { amount: cash(owed.owed, owed.currency) })}</p>
+          <Listing rows={owed.byPayee} words={(h) => [owed.names[h.payeeId], h.payeeId, t(KIND[h.payeeKind])]}>
+            {(shown) => (
           <div class="crows">
-            {owed.byPayee.map((h) => (
+            {shown.map((h) => (
               <div class="crow" key={h.payeeId}>
                 <span class="crow__body">
                   <span class="crow__top">
@@ -41,6 +44,8 @@ export function HandsBody({ owed, live, t }: { owed: PartnerOwed | null; live: L
               </div>
             ))}
           </div>
+            )}
+          </Listing>
         </section>
       )}
     </>
