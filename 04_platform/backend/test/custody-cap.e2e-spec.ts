@@ -111,8 +111,13 @@ describe('the custody cap for the new and the informal, over the wire', () => {
     };
     const carrying = load();
     const next = load();
-    Object.assign(dispatch.requireFreightPublic(carrying.freightId), { status: 'in_transit', claimedBy: rider.did, pickedUpAt: new Date().toISOString() });
-    Object.assign(dispatch.requireFreightPublic(next.freightId), { status: 'claimed', claimedBy: rider.did });
+    // Changed by hand and then SAVED: a driver's loads are read by index (2026-11-29), which is kept on every save.
+    const save = (freightId: string, change: object) => {
+      const f = Object.assign(dispatch.requireFreightPublic(freightId), change);
+      (dispatch as unknown as { freights: { set(id: string, f: unknown): void } }).freights.set(freightId, f);
+    };
+    save(carrying.freightId, { status: 'in_transit', claimedBy: rider.did, pickedUpAt: new Date().toISOString() });
+    save(next.freightId, { status: 'claimed', claimedBy: rider.did });
     expect((await http().get('/v1/sbg/custody-cap').set(riderToken).expect(200)).body).toMatchObject({ holds: 1, cap: 1 });
     expect(takeOver(next.freightId, rider.did)).toBe('CUSTODY_CAP_REACHED');
     // Delivered: off them, and the limit one higher. The next thing asked is the safety check.

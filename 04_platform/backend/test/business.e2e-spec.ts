@@ -130,7 +130,7 @@ describe('a customer’s business, over the wire', () => {
     await http().post('/v1/sbg/imports').set(bearer(viewerBiz)).send({ goodsDescription: 'x', originCountry: 'NL', destCountry: 'ET', destPort: 'Modjo' }).expect(403);
     // The business's inbox is its people's: a viewer reads it and marks nothing read for the others.
     // Its bell holds its welcome alone (2026-11-02), unread: a viewer reads it and marks nothing.
-    expect((await http().get('/v1/sbg/notifications/inbox').set(bearer(viewerBiz)).expect(200)).body).toEqual({ items: [expect.objectContaining({ kind: 'welcome', link: '/?guide=1' })], unread: 1 });
+    expect((await http().get('/v1/sbg/notifications/inbox').set(bearer(viewerBiz)).expect(200)).body).toEqual({ items: [expect.objectContaining({ kind: 'welcome', link: '/?guide=1' })], total: 1, unread: 1 });
     await http().post('/v1/sbg/notifications/inbox/read-all').set(bearer(viewerBiz)).expect(403);
     await http().post('/v1/sbg/notifications/inbox/ntf_none/read').set(bearer(viewerBiz)).expect(403);
     // A link to a consignment note is a way in to it. Making one, or cancelling one, is a change: a viewer is refused
