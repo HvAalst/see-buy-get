@@ -1,7 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { PersistentMap } from '../../foundation/store/persistent-map';
-import { GlosError } from '../../foundation/http/glos-error';
 import { DriverService } from './driver.service';
 import { DispatchService } from './dispatch.service';
 import { VehicleService } from './vehicle.service';

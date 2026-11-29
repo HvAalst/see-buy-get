@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { unionBetween } from '../../foundation/countries/customs-union';

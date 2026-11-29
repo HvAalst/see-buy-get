@@ -1,6 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { GlosError } from '../http/glos-error';
 import { hashEmail } from '../identity/phone';
 import { PersistentMap } from '../store/persistent-map';
 import { EVENT_REFUSALS, EventRefusal, readBounces, readProducerSignature, readSignedEvent } from './mail-bounces';

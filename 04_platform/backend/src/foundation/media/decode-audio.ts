@@ -4,7 +4,6 @@
 // image" means, and teaching it that audio is also acceptable would widen what every image upload accepts.
 // The same discipline, applied to a different allowlist: trust the bytes, never the label.
 
-import { GlosError } from '../http/glos-error';
 import { refused } from '../../modules/pudo/notice-words/refuse';
 import { said } from '../../modules/pudo/notice-words/say';
 

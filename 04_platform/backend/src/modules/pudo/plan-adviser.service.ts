@@ -1,6 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
 import Anthropic from '@anthropic-ai/sdk';
-import { GlosError } from '../../foundation/http/glos-error';
 import { ClaudeGateway, type ClaudeReply, type ClaudeRequest } from './claude.gateway';
 import { FleetPlanService, type PlanAsk } from './fleet-plan.service';
 import { DayPlanView } from './fleet-plan.types';

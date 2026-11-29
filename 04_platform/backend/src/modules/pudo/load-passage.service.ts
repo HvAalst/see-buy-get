@@ -1,7 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { customsBorderBetween, unionBetween } from '../../foundation/countries/customs-union';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { BorderRuleService } from './border-rules.service';
 import type { Freight } from './dispatch.types';

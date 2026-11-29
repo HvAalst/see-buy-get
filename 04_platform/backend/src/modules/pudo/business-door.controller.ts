@@ -5,7 +5,6 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { actingDid } from '../../foundation/auth/acting';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
-import { GlosError } from '../../foundation/http/glos-error';
 import { AgentService } from './agent.service';
 import { BusinessDoorService, type ShopDoorHandover } from './business-door.service';
 import { HandToDriverDto } from './call-off.types';

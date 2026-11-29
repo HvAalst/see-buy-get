@@ -4,7 +4,6 @@ import { auditActor } from '../../foundation/auth/acting';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Public } from '../../foundation/auth/public.decorator';
 import { Roles } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { HelpMediaService } from './help-media.service';
 import { HelpTopic, HelpTopicView, isHelpTopic } from './help.types';
 import { PutHelpImageDto } from './pudo.dto';

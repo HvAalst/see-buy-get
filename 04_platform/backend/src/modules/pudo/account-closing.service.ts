@@ -1,5 +1,4 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { MailService } from '../../foundation/mail/mail.service';
 import { PersonService } from './person.service';
 import { Person } from './person.types';

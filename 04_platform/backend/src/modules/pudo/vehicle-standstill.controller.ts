@@ -3,7 +3,6 @@ import { actingTenant } from '../../foundation/auth/acting';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { FleetManagerService } from './fleet-manager.service';
 import { VehicleStandstillService } from './vehicle-standstill.service';
 import { AnswerStandstillDto, StandstillCaseView, StandstillSettingsDto, StandstillSettingsView, StandstillView } from './vehicle-standstill.types';

@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { GlosError } from '../../foundation/http/glos-error';
 import { AccountService } from './account.service';
 import { AgentService } from './agent.service';
 import { HubContactService } from './hub-contact.service';

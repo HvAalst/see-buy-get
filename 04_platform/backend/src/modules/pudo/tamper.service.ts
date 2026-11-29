@@ -4,7 +4,6 @@ import { createHash, randomBytes } from 'crypto';
 import type { Signer } from '../../foundation/entity/same-person';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { LedgerService } from '../../foundation/ledger/ledger.service';
 import { AgentService } from './agent.service';

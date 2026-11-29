@@ -3,7 +3,6 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { HubCarrierMoveService } from './hub-carrier-move.service';
 import { HubCarrierService } from './hub-carrier.service';
 import { CarrierMovesView, CarrierMoveView, CarrierReturnJobDto, CarriersDoneDto, HubCarriersView, SendCarriersDto, SetHubCarriersDto } from './hub-carrier.types';

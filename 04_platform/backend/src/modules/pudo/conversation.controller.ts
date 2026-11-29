@@ -2,7 +2,6 @@ import { Body, Controller, Get, Header, Param, Post, Query, StreamableFile } fro
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles, SignedIn } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { ConversationService } from './conversation.service';
 // In a *.dto.ts file on purpose: the swagger plugin only introspects those, and a DTO declared here publishes
 // an empty request body to the contract (the gate caught exactly that).

@@ -1,5 +1,4 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { MdpService } from './mdp.service';
 import { NotificationService } from './notification.service';
 import { ParcelService } from './parcel.service';

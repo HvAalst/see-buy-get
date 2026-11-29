@@ -4,7 +4,6 @@ import { ForTheDeveloper } from '../../foundation/auth/for-the-developer';
 import { StoreActivityService } from './store-activity.service';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Scopes } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { VendorCallbackService } from './vendor-callback.service';
 import { VendorService, type VendorCallback } from './vendor.service';
 import { refused } from './notice-words/refuse';

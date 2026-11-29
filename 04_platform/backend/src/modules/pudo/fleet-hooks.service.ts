@@ -2,7 +2,6 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@ne
 import { createHash, createHmac, randomBytes } from 'crypto';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
-import { GlosError } from '../../foundation/http/glos-error';
 import { MailService } from '../../foundation/mail/mail.service';
 import { tryDelivery, type HookMessage } from '../../foundation/outbound/hook-delivery';
 import { PersistentMap } from '../../foundation/store/persistent-map';

@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { createHash, randomBytes, timingSafeEqual } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import type { CompanyCaller, CompanyKey, CompanyKeyView, CompanyKind } from './company-key.types';
 import type { ApiKeyMode } from './pudo.types';

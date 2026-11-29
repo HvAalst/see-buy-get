@@ -2,7 +2,6 @@ import { Inject, Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { FleetService } from './fleet.service';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { isDay } from './carriage-contract.service';
 import { DEFAULT_PLAN_PARAMS, clockOf, planDay, type PlanDock, type PlanOrder, type PlanPoint, type PlanTruck } from './day-plan';

@@ -6,7 +6,6 @@ import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
-import { GlosError } from '../../foundation/http/glos-error';
 import { positionWords } from './handover-position';
 import { gsinHumanReadable } from '../../foundation/gs1/gs1';
 import { qrSvgGroup } from '../../foundation/label/qr';

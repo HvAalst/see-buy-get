@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { CarriageContractService } from './carriage-contract.service';
 import { CarriageContract } from './carriage-contract.types';
 import { DispatchService } from './dispatch.service';

@@ -2,7 +2,6 @@ import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { DispatchService } from './dispatch.service';
 import { LoadPassageService } from './load-passage.service';
 import { BorderWaitRow, PassageRecorded, RecordPassageDto } from './load-passage.types';

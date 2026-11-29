@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { PersistentMap } from '../../foundation/store/persistent-map';

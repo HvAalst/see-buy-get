@@ -5,7 +5,6 @@ import { actingDid } from '../../foundation/auth/acting';
 import { IdentityVault } from '../../foundation/data-firewall/identity-vault.service';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
-import { GlosError } from '../../foundation/http/glos-error';
 import { assertReachable } from '../../foundation/outbound/guard';
 import { PutResult, postToWebhook, putToS3, putToWebdav } from '../../foundation/outbound/send';
 import { PersistentMap } from '../../foundation/store/persistent-map';

@@ -3,7 +3,6 @@ import { createHmac, randomBytes } from 'crypto';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
-import { GlosError } from '../../foundation/http/glos-error';
 import { MailService } from '../../foundation/mail/mail.service';
 import { tryDelivery, type HookMessage } from '../../foundation/outbound/hook-delivery';
 import { PersistentMap } from '../../foundation/store/persistent-map';

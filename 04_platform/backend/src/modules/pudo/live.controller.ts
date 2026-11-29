@@ -3,7 +3,6 @@ import { Observable } from 'rxjs';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { LIVE_BEAT_MS, LiveListener, LiveService } from './live.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';

@@ -1,7 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { AnchorBook } from './anchor-book.service';
 import { createHash, randomBytes } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import type { Freight } from './dispatch.types';
 import {

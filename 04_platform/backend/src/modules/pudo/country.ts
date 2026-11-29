@@ -1,5 +1,4 @@
 import { customsBorderBetween, CustomsUnion, unionBetween } from '../../foundation/countries/customs-union';
-import { GlosError } from '../../foundation/http/glos-error';
 import { NETWORK_JURISDICTION } from './pudo.config';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';

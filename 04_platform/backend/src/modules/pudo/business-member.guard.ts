@@ -2,7 +2,6 @@ import { CanActivate, ExecutionContext, Injectable, SetMetadata } from '@nestjs/
 import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
-import { GlosError } from '../../foundation/http/glos-error';
 import { BusinessService } from './business.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';

@@ -1,4 +1,3 @@
-import { GlosError } from '../../foundation/http/glos-error';
 import { checkFbl, FBL_BOXES } from '../../foundation/carriage-law/fbl';
 import { normaliseContainerNo, parseContainerNo } from './container-box';
 import type { FblDto, FblMatch, FblVerification, FblView, HeldFbl } from './fbl-note.types';

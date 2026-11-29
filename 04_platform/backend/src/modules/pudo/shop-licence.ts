@@ -1,4 +1,3 @@
-import { GlosError } from '../../foundation/http/glos-error';
 import { paperDay, paperLapsesAt, PAPER_DUE_DAYS } from './papers';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';

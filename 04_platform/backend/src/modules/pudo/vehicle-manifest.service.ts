@@ -1,6 +1,5 @@
 import { TelemetryService } from './telemetry.service';
 import { Injectable, Optional } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { FxService } from '../../foundation/money/fx.service';
 import { DepartureService } from './departure.service';
 import { DispatchService } from './dispatch.service';

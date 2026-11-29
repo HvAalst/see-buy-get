@@ -1,6 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { MediaService } from './media.service';
 import { ownPlateRequired, payloadOf, TRAILER_MAX_KG, type TrailerSpec } from './trailer-rules';

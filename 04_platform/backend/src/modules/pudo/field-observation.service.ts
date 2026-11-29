@@ -1,5 +1,4 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'node:crypto';
 import { PresenceService } from '../../foundation/presence/presence.service';

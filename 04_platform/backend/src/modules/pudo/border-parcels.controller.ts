@@ -7,7 +7,6 @@ import { AtTheCounter } from '../../foundation/auth/at-the-counter';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
-import { GlosError } from '../../foundation/http/glos-error';
 import { MdpService } from './mdp.service';
 import { RoutingService } from './routing.service';
 import { BorderRouteService } from './border-route.service';

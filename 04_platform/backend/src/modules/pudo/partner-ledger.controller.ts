@@ -5,7 +5,6 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { EntityService } from '../../foundation/entity/entity.service';
-import { GlosError } from '../../foundation/http/glos-error';
 import { HubPaymentView, PartnerFeeDto, PaymentAccountRead, PaymentAccountView, PayoutKeyDto, TryPaymentDto } from '../../foundation/payment-hub/hub.types';
 import { PaymentHubService } from '../../foundation/payment-hub/payment-hub.service';
 import { staffOf } from './staff-of';

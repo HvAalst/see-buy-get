@@ -1,4 +1,3 @@
-import { GlosError } from '../../foundation/http/glos-error';
 import { checkRailNote, RAIL_PARTICULARS, RAILWAYS, railwayOf } from '../../foundation/carriage-law/rail';
 import { normaliseContainerNo, parseContainerNo } from './container-box';
 import type { HeldRailNote, RailNoteDto, RailNoteMatch, RailNoteView, RailwayRow } from './rail-note.types';

@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'crypto';
 import { BUS_MAX_KG } from './pudo.config';

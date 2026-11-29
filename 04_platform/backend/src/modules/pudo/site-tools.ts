@@ -1,4 +1,3 @@
-import { GlosError } from '../../foundation/http/glos-error';
 import type { Equipment } from './cargo.types';
 import { MAX_PARCEL_KG } from './pudo.config';
 import { PAPER_DUE_DAYS, paperDay, paperLapsesAt } from './papers';

@@ -1,5 +1,4 @@
 import { unionBetween } from '../../foundation/countries/customs-union';
-import { GlosError } from '../../foundation/http/glos-error';
 import { countryName, day as dayShown, listOf, number, orList, said, sayEnglish, type Said, type SayValue } from './notice-words/say';
 import { refused } from './notice-words/refuse';
 

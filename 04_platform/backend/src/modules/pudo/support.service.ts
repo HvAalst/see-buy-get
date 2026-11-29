@@ -1,6 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { randomInt } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { MailService } from '../../foundation/mail/mail.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { isPlausibleEmail, normalizeEmail } from './email-code.service';

@@ -4,7 +4,6 @@ import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles, SignedIn } from '../../foundation/auth/scopes.decorator';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { fiscalWayOf } from '../../foundation/fiscal/fiscal-ways';
-import { GlosError } from '../../foundation/http/glos-error';
 import { BuyerTaxNumberDto, FiscalInvoiceQueryDto } from './fiscal-invoice.dto';
 import { FiscalInvoiceService } from './fiscal-invoice.service';
 import { BuyerTaxNumberView, FiscalInvoice, FiscalInvoiceList } from './fiscal-invoice.types';

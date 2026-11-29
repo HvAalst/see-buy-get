@@ -1,6 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { ParcelService, parcelCurrency } from './parcel.service';
 import { AgentService } from './agent.service';
 import { ShelfService } from './shelf.service';

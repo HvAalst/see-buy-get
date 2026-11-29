@@ -3,7 +3,6 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { actingDid, auditActor } from '../../foundation/auth/acting';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { SignedIn } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { MediaService } from './media.service';
 import { UploadMediaDto, UploadPaperDto } from './pudo.dto';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';

@@ -4,7 +4,6 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { auditActor } from '../../foundation/auth/acting';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { staffIdOf } from '../../foundation/entity/operator-account.service';
-import { GlosError } from '../../foundation/http/glos-error';
 import { TrailService } from './trail.service';
 import { TrailView } from './trail.types';
 import { TrailAnchorService, type AnchorsView, type CopyCheck, type StaffWho } from './trail-anchor.service';

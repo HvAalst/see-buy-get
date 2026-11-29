@@ -1,6 +1,5 @@
 import { EntityService } from '../../foundation/entity/entity.service';
 import { Injectable, Optional } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { ConsignmentNoteService, NOTE_TITLE, agentConfirmation, reloadLine } from './consignment-note.service';
 import { MdpService } from './mdp.service';
 import { roadRegimeOf } from '../../foundation/carriage-law/catalogue';

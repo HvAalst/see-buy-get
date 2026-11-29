@@ -1,4 +1,3 @@
-import { GlosError } from '../../foundation/http/glos-error';
 import { crossesBorder } from './commercial-invoice.service';
 import type { TruckSubtype } from './fleet.config';
 import { refused } from './notice-words/refuse';

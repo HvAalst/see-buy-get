@@ -1,5 +1,4 @@
 ﻿import { Inject, Injectable, Optional } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { AgentService } from './agent.service';
 import { ShelfService } from './shelf.service';
 import { CorridorService } from './corridor.service';

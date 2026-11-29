@@ -9,7 +9,6 @@ import { CompanyPaperReportService, PaperCaseView, type Reporter } from '../../f
 import { lapsesAt } from '../../foundation/entity/company-record.types';
 import { EntityService } from '../../foundation/entity/entity.service';
 import type { Entity } from '../../foundation/entity/entity.types';
-import { GlosError } from '../../foundation/http/glos-error';
 import { AgentService } from './agent.service';
 import { DriverService } from './driver.service';
 import { FleetManagerService } from './fleet-manager.service';

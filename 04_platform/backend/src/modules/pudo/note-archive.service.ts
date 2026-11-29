@@ -4,7 +4,6 @@ import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { actingDid } from '../../foundation/auth/acting';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { BorderManifestService } from './border-manifest.service';
 import { ConsignmentNoteService } from './consignment-note.service';

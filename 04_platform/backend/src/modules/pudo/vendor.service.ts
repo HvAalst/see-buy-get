@@ -1,6 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { RestingAccounts } from '../../foundation/auth/resting-accounts';
-import { GlosError } from '../../foundation/http/glos-error';
 import type { HookMessage } from '../../foundation/outbound/hook-delivery';
 import { PasswordTries, keptLocks } from '../../foundation/auth/password-tries';
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';

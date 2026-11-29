@@ -2,7 +2,6 @@ import { Injectable, Optional } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
 import { AuthService } from '../../foundation/auth/auth.service';
 import { STORE_DEVELOPER_KEY_PREFIX } from '../../foundation/auth/for-the-developer';
-import { GlosError } from '../../foundation/http/glos-error';
 import { MailService } from '../../foundation/mail/mail.service';
 import { appUrl } from '../../foundation/mail/mail.templates';
 import { PersistentMap } from '../../foundation/store/persistent-map';

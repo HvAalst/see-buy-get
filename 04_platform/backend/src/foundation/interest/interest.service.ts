@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { GlosError } from '../http/glos-error';
 import { PersistentMap } from '../store/persistent-map';
 import { catalogueEntry } from '../countries/catalogue';
 import { refused } from '../../modules/pudo/notice-words/refuse';

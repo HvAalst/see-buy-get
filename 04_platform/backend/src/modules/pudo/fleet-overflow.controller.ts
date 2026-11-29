@@ -3,7 +3,6 @@ import { Roles } from '../../foundation/auth/scopes.decorator';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { actingTenant, auditActor } from '../../foundation/auth/acting';
-import { GlosError } from '../../foundation/http/glos-error';
 import { HandBackOrderDto, HandOnOrdersDto, InvitePartnerDto, LinkContractDto, SetPassOnDto } from './carriage-contract.dto';
 import { FleetManagerService } from './fleet-manager.service';
 import { FleetOverflowService } from './fleet-overflow.service';

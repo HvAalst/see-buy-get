@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'node:crypto';
 import { borderRefusalOf, type BorderRefusal } from './border-rules.types';

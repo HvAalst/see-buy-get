@@ -1,4 +1,3 @@
-import { GlosError } from '../../foundation/http/glos-error';
 import type { DepartureService } from './departure.service';
 import type { FleetService } from './fleet.service';
 import type { Vehicle } from './fleet.types';

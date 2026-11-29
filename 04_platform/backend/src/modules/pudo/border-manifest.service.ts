@@ -1,7 +1,6 @@
 import { createHash } from 'crypto';
 import { Injectable, Optional } from '@nestjs/common';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
-import { GlosError } from '../../foundation/http/glos-error';
 import { qrSvgGroup } from '../../foundation/label/qr';
 import { LedgerService } from '../../foundation/ledger/ledger.service';
 import { appUrl } from '../../foundation/mail/mail.templates';

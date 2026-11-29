@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
 import { isKnownCurrency } from '../../foundation/countries/catalogue';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { country, invoiceLine, invoicePage, invoiceParty, round, text } from './commercial-invoice.service';
 import { INVOICE_COPIES, INVOICE_DECLARATION, type ExportReason } from './commercial-invoice.types';

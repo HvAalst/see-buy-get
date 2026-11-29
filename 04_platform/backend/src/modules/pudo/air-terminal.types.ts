@@ -1,7 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { airlineOfPrefix, awbDigits, awbProblem, formatAwb } from '../../foundation/carriage-law/air';
-import { GlosError } from '../../foundation/http/glos-error';
 import { said, sayEnglish, type Said } from './notice-words/say';
 import { refused } from './notice-words/refuse';
 

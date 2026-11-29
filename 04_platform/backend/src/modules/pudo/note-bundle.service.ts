@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
-import { GlosError } from '../../foundation/http/glos-error';
 import { appUrl } from '../../foundation/mail/mail.templates';
 import { ZipEntry, zip } from '../../foundation/archive/zip';
 import { ConsignmentNoteService } from './consignment-note.service';

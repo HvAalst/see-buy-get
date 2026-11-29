@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersonService } from './person.service';
 import { ConversationService } from './conversation.service';
 import { carKeyFromHeader, carKeyHashOf, isFcmToken, newCarKey, type DeviceCarKey } from './car-keys';

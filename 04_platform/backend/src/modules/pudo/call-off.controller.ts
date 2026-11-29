@@ -5,7 +5,6 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles, Scopes } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { zplOut } from '../../foundation/label/zpl';
 import { CallOffService } from './call-off.service';
 import { CallOffDto, CallOffView, CalledOffView, HandToDriverDto, HubHandoverView, MaxSpendView, RaiseMaxSpendDto, SwitchToShopDto, WithdrawDto, WithdrawnView, WithdrawView } from './call-off.types';

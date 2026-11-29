@@ -4,7 +4,6 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Public } from '../../foundation/auth/public.decorator';
 import { actingTenant, auditActor } from '../../foundation/auth/acting';
-import { GlosError } from '../../foundation/http/glos-error';
 import { BusinessService } from './business.service';
 import { DirectoryService } from './directory.service';
 import { FleetManagerService } from './fleet-manager.service';

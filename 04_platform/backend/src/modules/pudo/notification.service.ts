@@ -5,7 +5,6 @@ import { BUILT_IN_PUBLIC, vapidIdentity } from './vapid';
 import { PushGone, isDeviceKeys, pushServiceOf } from './web-push';
 import { isSandbox } from '../../foundation/runtime/sandbox';
 import { PersistentMap } from '../../foundation/store/persistent-map';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PushConnection, PushKeys, PushLast } from './connections.types';
 import { OutboxPushSender } from './push-sender';
 import { LiveService } from './live.service';

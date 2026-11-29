@@ -3,7 +3,6 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { MdpService } from './mdp.service';
 import { SetHubSpaceDto, SiteToolsDto } from './pudo.dto';
 import { HubSpaceView, SiteToolsView } from './pudo.types';

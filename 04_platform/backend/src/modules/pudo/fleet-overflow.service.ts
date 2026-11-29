@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
-import { GlosError } from '../../foundation/http/glos-error';
 import { DispatchService } from './dispatch.service';
 import { Freight } from './dispatch.types';
 import { FleetPartnerService } from './fleet-partner.service';

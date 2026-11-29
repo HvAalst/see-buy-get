@@ -2,7 +2,6 @@ import { Injectable, Optional } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { gsinFromScan, ssccFromScan } from '../../foundation/gs1/gs1';
-import { GlosError } from '../../foundation/http/glos-error';
 import { ConsignmentNoteService } from './consignment-note.service';
 import { DispatchService } from './dispatch.service';
 import { ShipperCodesService } from './shipper-codes.service';

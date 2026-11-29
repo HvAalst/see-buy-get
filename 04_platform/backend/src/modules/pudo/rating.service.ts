@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { randomBytes } from 'crypto';
 import { OperationalStore } from '../../foundation/data-firewall/operational-store.service';
 import { EventBus } from '../../foundation/events/event-bus.service';

@@ -4,7 +4,6 @@ import { AtTheCounter } from '../../foundation/auth/at-the-counter';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { auditActor } from '../../foundation/auth/acting';
 import { Roles } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { CatchmentService, HubZonesView } from './catchment.service';
 import { HubCounterService, HubCounterView } from './hub-counter.service';
 import { MdpService } from './mdp.service';

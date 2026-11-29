@@ -1,7 +1,6 @@
 import { Body, Controller, HttpCode, Inject, Ip, Optional, Param, Post } from '@nestjs/common';
 import { ApiExcludeEndpoint } from '@nestjs/swagger';
 import { Public } from '../auth/public.decorator';
-import { GlosError } from '../http/glos-error';
 import { MPESA_PAYOUT_RAIL, type B2cResult, type MpesaPayoutRail } from './mpesa-payout-rail.adapter';
 import { PayoutService } from './payout.service';
 import { refused } from '../../modules/pudo/notice-words/refuse';

@@ -2,7 +2,6 @@ import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, Optional }
 import { ApiProperty } from '@nestjs/swagger';
 import { randomBytes } from 'crypto';
 import { EntityService } from '../../foundation/entity/entity.service';
-import { GlosError } from '../../foundation/http/glos-error';
 import { escapeHtml } from '../../foundation/mail/mail.blocks';
 import { MollieConnectService } from '../../foundation/mollie/mollie-connect.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';

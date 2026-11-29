@@ -3,7 +3,6 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { actingTenant } from '../../foundation/auth/acting';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { FleetManagerService } from './fleet-manager.service';
 import { FleetHookMessageView, FleetSystemView } from './fleet-hook.types';
 import { FleetHookService, type ActingManager } from './fleet-hooks.service';

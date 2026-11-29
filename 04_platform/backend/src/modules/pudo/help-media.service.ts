@@ -1,6 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { BlobStore, FsBlobStore } from '../../foundation/media/blob-store';
 import { decodeImage } from '../../foundation/media/decode-image';
 import { PersistentMap } from '../../foundation/store/persistent-map';

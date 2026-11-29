@@ -6,7 +6,6 @@ import { StoreActivityService } from './store-activity.service';
 import { StoreActivityResponse } from './store-activity.types';
 import { Public } from '../../foundation/auth/public.decorator';
 import { Scopes } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
 import { StoreDeveloperService } from './store-developer.service';
 import { InviteStoreDeveloperDto, StoreDeveloperLinkDto, StoreDeveloperLinkSent, StoreDeveloperSession, StoreDeveloperSessionDto, StoreDevelopersResponse, StoreDeveloperView } from './store-developer.types';

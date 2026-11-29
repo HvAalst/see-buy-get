@@ -8,7 +8,6 @@ import { Roles } from '../../foundation/auth/scopes.decorator';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { staffOf } from './staff-of';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
-import { GlosError } from '../../foundation/http/glos-error';
 import { BusinessService } from './business.service';
 import { AgreementService } from '../../foundation/documents/agreement.service';
 import { AnyMember, BusinessMemberGuard } from './business-member.guard';

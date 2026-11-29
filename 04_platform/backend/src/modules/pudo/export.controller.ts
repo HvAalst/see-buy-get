@@ -6,7 +6,6 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { EntityService } from '../../foundation/entity/entity.service';
-import { GlosError } from '../../foundation/http/glos-error';
 import { BusinessMemberGuard } from './business-member.guard';
 import { RailNoteDto } from './rail-note.types';
 import { ExportByRailDto } from './rail-leg.types';

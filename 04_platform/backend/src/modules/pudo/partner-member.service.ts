@@ -10,7 +10,6 @@ import { AuthService } from '../../foundation/auth/auth.service';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { EntityService } from '../../foundation/entity/entity.service';
 import type { Entity } from '../../foundation/entity/entity.types';
-import { GlosError } from '../../foundation/http/glos-error';
 import { hashPhone, isPlausiblePhone, normalizePhone } from '../../foundation/identity/phone';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { isFor, waitsAt, type Addressed } from './addressed-to';

@@ -3,7 +3,6 @@ import { AgreementService } from '../../foundation/documents/agreement.service';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { hashPhone } from '../../foundation/identity/phone';
 import { MailService } from '../../foundation/mail/mail.service';
 import { FleetManagerService } from './fleet-manager.service';

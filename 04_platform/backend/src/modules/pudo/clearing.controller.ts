@@ -4,7 +4,6 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { EntityService } from '../../foundation/entity/entity.service';
-import { GlosError } from '../../foundation/http/glos-error';
 import { AbroadParcelRow, CustomsOutcomeDto, abroadRow, dueOf } from './border-parcels.controller';
 import { BorderRouteService } from './border-route.service';
 import { BusinessMemberGuard } from './business-member.guard';

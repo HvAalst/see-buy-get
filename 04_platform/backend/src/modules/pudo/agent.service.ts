@@ -3,7 +3,6 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { buildSiteTools, siteToolsView, type SiteToolsInput } from './site-tools';
 import { currencyForJurisdiction } from '../../foundation/money/currency';
 import { RestingAccounts } from '../../foundation/auth/resting-accounts';
-import { GlosError } from '../../foundation/http/glos-error';
 import { refused } from './notice-words/refuse';
 import { day as dayFigure, listOf, said, sayEnglish, type Said } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';

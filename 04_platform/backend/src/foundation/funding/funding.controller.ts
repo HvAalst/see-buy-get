@@ -5,7 +5,6 @@ import { Roles } from '../auth/scopes.decorator';
 import { Actor } from '../auth/actor.decorator';
 import { actingTenant, auditActor } from '../auth/acting';
 import type { IntrospectionResult } from '../auth/auth.types';
-import { GlosError } from '../http/glos-error';
 import { isSandbox } from '../runtime/sandbox';
 import { FundingService } from './funding.service';
 import { FUNDING_RAIL, FundingRail, isPayment } from './funding.types';

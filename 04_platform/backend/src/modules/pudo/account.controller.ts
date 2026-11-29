@@ -4,7 +4,6 @@ import { actingPerson } from '../../foundation/auth/acting';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles, SignedIn } from '../../foundation/auth/scopes.decorator';
 import { Public } from '../../foundation/auth/public.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { addressFormatFor } from '../../foundation/countries/address-format';
 import { AddressFormatView } from './pudo.types';
 import { PersonService } from './person.service';

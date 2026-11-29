@@ -1,6 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { said, sayEnglish, type Said } from './notice-words/say';
 import { refused } from './notice-words/refuse';
 

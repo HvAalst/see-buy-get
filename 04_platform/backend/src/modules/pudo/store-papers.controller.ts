@@ -2,7 +2,6 @@ import { Controller, Get, Header, Param } from '@nestjs/common';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Scopes } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { ParcelInvoiceService } from './parcel-invoice.service';
 import { ParcelInvoiceView } from './parcel-invoice.types';
 import { ParcelService } from './parcel.service';

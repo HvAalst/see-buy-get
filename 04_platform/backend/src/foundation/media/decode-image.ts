@@ -5,7 +5,6 @@
 // allowlist are two things that drift: the day one of them learns about a new format, the other becomes the
 // way in. There is exactly one place that decides what "an image" means.
 
-import { GlosError } from '../http/glos-error';
 import { refused } from '../../modules/pudo/notice-words/refuse';
 import { said } from '../../modules/pudo/notice-words/say';
 

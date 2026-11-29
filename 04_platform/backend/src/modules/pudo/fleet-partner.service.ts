@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { createHash, randomBytes, randomInt } from 'crypto';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { FleetPartnerLists, FleetPartnership, FleetPartnershipView, HandOnFleet, PartnerInviteIssued } from './fleet-partner.types';
 import { refused } from './notice-words/refuse';

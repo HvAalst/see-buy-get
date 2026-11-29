@@ -9,7 +9,6 @@ import { Observable, tap } from 'rxjs';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { COUNTER_ACTS, ShopStaffService } from './shop-staff.service';
 import { CounterAct, ShopInvitationView, ShopStaffSession, ShopStaffView } from './shop-staff.types';
 import { refused } from './notice-words/refuse';

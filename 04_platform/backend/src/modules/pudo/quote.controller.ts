@@ -4,7 +4,6 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { auditActor } from '../../foundation/auth/acting';
 import { SignedIn } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { NETWORK_CURRENCY } from './pudo.config';
 import { DispatchService } from './dispatch.service';
 import { DepartureService } from './departure.service';

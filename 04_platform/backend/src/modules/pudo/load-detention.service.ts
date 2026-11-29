@@ -2,7 +2,6 @@ import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
-import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { DispatchService } from './dispatch.service';
 import type { Freight } from './dispatch.types';

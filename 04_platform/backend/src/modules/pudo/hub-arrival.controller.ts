@@ -3,7 +3,6 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles, Scopes } from '../../foundation/auth/scopes.decorator';
-import { GlosError } from '../../foundation/http/glos-error';
 import { HubArrivalService } from './hub-arrival.service';
 import { BookHubArrivalDto, EmptiesBackDto, HubArrivalScan, HubArrivalView, HubArrivals, HubBulkView, HubOptions, ReceiveHubArrivalDto, ScanHubArrivalDto, SetHubBulkDto, StoreHubArrivals } from './hub-arrival.types';
 import { MdpService } from './mdp.service';

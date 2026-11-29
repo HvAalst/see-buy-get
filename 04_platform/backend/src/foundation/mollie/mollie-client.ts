@@ -1,4 +1,3 @@
-import { GlosError } from '../http/glos-error';
 import { MOLLIE_SCOPES, type MollieConfig, type MollieOnboarding, type MollieOrganization, type MollieTokens } from './mollie.types';
 import { refused } from '../../modules/pudo/notice-words/refuse';
 import { said } from '../../modules/pudo/notice-words/say';

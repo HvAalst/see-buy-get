@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { GlosError } from '../../foundation/http/glos-error';
 import { ssccFromScan } from '../../foundation/gs1/gs1';
 import { LedgerService } from '../../foundation/ledger/ledger.service';
 import { createHash } from 'crypto';
