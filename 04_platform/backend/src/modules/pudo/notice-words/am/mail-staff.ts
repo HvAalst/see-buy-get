@@ -178,4 +178,13 @@ export const AM_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.national-rule-news.lapsed.next': 'አሁንም መተግበር የሌለበት ከሆነ እንደገና ያስቀምጡት፦ ማዋቀር፣ ከዚያ ደንቦች።',
   'mail.national-rule-news.number.what': '{by} የደንቡን “{rule}” ({country}) ቁጥር ቀይሯል፦ {key} ከ{from} ወደ {to}። ምክንያት፦ “{reason}” ምንጭ፦ {source}',
   'mail.national-rule-news.number.next': 'ከአሁን ጀምሮ ለሚቀበሉት ከአሁን ጀምሮ ይቆጠራል። ሕጉ ካልተለወጠ ይመልሱት፦ ማዋቀር፣ ከዚያ ደንቦች።',
+  'mail.national-rule-news.rule.ke-border-manifest': 'የኬንያ የድንበር ማኒፌስት በሞያሌ (ወደ ኢትዮጵያ የሚሄዱ ጭነቶች)',
+  'mail.national-rule-news.rule.et-border-manifest': 'የኢትዮጵያ የድንበር ማኒፌስት በሞያሌ (ወደ ኬንያ የሚሄዱ ጭነቶች)',
+  'mail.national-rule-news.rule.ke-scale-stamp': 'ለንግድ በሚያገለግል ሚዛን ላይ የኬንያ ተቆጣጣሪ ማኅተም',
+  'mail.national-rule-news.rule.ke-trailer-plate': 'የኬንያ የተጎታች የምዝገባ ካርድ',
+  'mail.national-rule-news.rule.nl-trailer-plate': 'ከ750 ኪ.ግ በላይ ለሆነ ተጎታች የኔዘርላንድ የምዝገባ ካርድ',
+  'mail.national-rule-news.rule.nl-trailer-licence': 'ተጎታች ለመጎተት የኔዘርላንድ የመንጃ ፈቃድ',
+  'mail.national-rule-news.rule.ug-trailer-licence': 'ተጎታች ለመጎተት የኡጋንዳ የመንጃ ፈቃድ',
+  'mail.national-rule-news.reviewSoon.what': 'ደንቡ “{rule}” ({country}) ከመገምገሚያ ቀኑ {review} በኋላ እንደገና ይተገበራል። ያቆየው {by} ነው።',
+  'mail.national-rule-news.reviewSoon.next': 'ሕጉ አሁንም እንደገነባነው ካልሆነ ከዚያ ቀን በፊት ደንቡን እንደገና ያቆዩት፣ ሁለተኛ አስተዳዳሪም ያረጋግጠው፦ ማዋቀር፣ ከዚያ ደንቦች። ምንም ካልተደረገ ከሚቀጥለው ቀን ጀምሮ ጭነቶች ደንቡ እንደሚለው ይጠየቃሉ፣ ይከለከላሉም።',
 };

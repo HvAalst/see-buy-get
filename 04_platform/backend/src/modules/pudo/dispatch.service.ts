@@ -94,7 +94,8 @@ import { railRefusal, railRefusalSaid, type FreightRailGate } from './rail-leg.t
 import { releaseRefusal, releaseRefusalSaid, type FreightReleaseGate } from './air-release.types';
 import { animalVehicleRefusal, animalVehicleRefusalSaid, type FreightLiveAnimals } from './live-animals.types';
 import { palletVehicleRefusal, palletVehicleRefusalSaid, truckFlightOf, truckFlightWords, volumeRefusal, volumeRefusalSaid } from './air-terminal.types';
-import { expiresAtOf, fiscalCardOf, fiscalCodesDue, fiscalCodesFor, fiscalRuleMarks, fiscalComplianceOf, fiscalIndemnityFor, fiscalKey, fiscalNoteLines, fiscalPickupRefusalSaid, type FiscalCode, type FiscalCodesInput, type FiscalIndemnity } from './fiscal-codes';
+import { loadRuleMarks } from './load-rule-marks';
+import { expiresAtOf, fiscalCardOf, fiscalCodesDue, fiscalCodesFor, fiscalComplianceOf, fiscalIndemnityFor, fiscalKey, fiscalNoteLines, fiscalPickupRefusalSaid, type FiscalCode, type FiscalCodesInput, type FiscalIndemnity } from './fiscal-codes';
 
 /**
  * FB0c — how a load may be taken, defaulted ON READ.
@@ -855,7 +856,7 @@ export class DispatchService {
       ...(input.fiscalCodes?.length ? { fiscalCodes: input.fiscalCodes.map((c) => ({ ...c })) } : {}),
       ...(input.fiscalIndemnity ? { fiscalIndemnity: { ...input.fiscalIndemnity } } : {}),
       // 2026-11-30 — a code's rule that staff had set aside when this load was accepted: marked on it (national-rules.ts).
-      ...(fiscalRuleMarks(input.pickupCountry, input.destCountry, now).length ? { ruleMarks: fiscalRuleMarks(input.pickupCountry, input.destCountry, now) } : {}),
+      ...(loadRuleMarks(input.pickupCountry, input.destCountry, now).length ? { ruleMarks: loadRuleMarks(input.pickupCountry, input.destCountry, now) } : {}),
       // S32d — keep the buyer joined to their diverted order by phone HASH only (never the cleartext number:
       // the raw Freight goes to drivers/operators). Plus a public tracking key + the order ref. Only when a
       // buyer is known (a diverted order; not a bulletin freight).

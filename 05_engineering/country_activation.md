@@ -125,12 +125,20 @@ is general … When regulations change we should be able to ‘On Hold’ the re
 - **Marks**: a load accepted while its codes’ rule was not enforced keeps `ruleMarks`, printed in box 13 of its note.
 - **Numbers** a regulator changes (days a code lasts, minutes of silence) are settings of the rule, within bounds.
 - **In the register today**: `bg-utn`, `ro-uit` (warn, hold), `ro-gps-watch`, `ke-etims` (hold: invoices wait,
-  nothing is lost), `nl-fee-vat` (never held).
+  nothing is lost), `ke-border-manifest`, `et-border-manifest` (warn, hold: the Moyale manifest, by the country the
+  load leaves), `ke-scale-stamp`, `ke-trailer-plate`, `nl-trailer-plate` (hold), and never held: `nl-fee-vat`,
+  `nl-trailer-licence`, `ug-trailer-licence` (road safety).
+- **Numbers of `ro-uit`** now include `weightKg` (500) and `valueRon` (10,000): refusals, box 13, the manifest’s
+  flags and the apps’ words (`{kg}`, `{ron}`) all read them. The flags keep the names `over_500kg`, `over_ron_10000`.
+- **A review day is announced** three days ahead by email (`REVIEW_NOTICE_DAYS`), once per hold.
+- **`GET sbg/national-rules/asked` is public**: every app’s form and card reads it by itself
+  (`frontend/src/shared/fiscalAsked.ts`, at most once in five minutes; offline, the law as written in the words).
+- **A load’s marks** come from `load-rule-marks.ts`: each rule that asks something of a load adds its own there.
 - **A new national rule**: one entry in `NATIONAL_RULES`, the ask at one point in the rule’s own file, its name in
   `mail.national-rule-news.rule.<id>` (five languages) and `tower.rules.name.<id>` / `tower.rules.asks.<id>`.
 - **A screen never keeps a list of countries**: `GET sbg/national-rules/asked` says which codes a load is asked now.
-- **Not in it yet**: Romania’s 500 kg and RON 10,000 thresholds (their figures are in phrases and flag names),
-  trailer and scale rules, the obligations that block switching a country on (those are lowered by presence).
+- **Not in it yet**: the obligations that block switching a country on (those are lowered by presence), the
+  Kenya–Ethiopia border trade list, Kenya’s buyer tax number on invoices, air release at Kenyan customs.
 
 ## 9. Winding a country down
 

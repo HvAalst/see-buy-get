@@ -1,3 +1,4 @@
+import { fiscalFigures } from './fiscal-codes';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
 import { t } from './i18n';
@@ -38,9 +39,9 @@ describe('the master manifest, read', () => {
 
   it('puts what wants a look first, each flag in words, then every thing aboard with its codes', () => {
     const html = renderToString(<ManifestBody m={m} />);
-    expect(html).toContain(t('common.aboard.flag.over500kg'));
+    expect(html).toContain(t('common.aboard.flag.over500kg', fiscalFigures()));
     expect(html).toContain(t('common.aboard.flag.codeExpiring'));
-    expect(html.indexOf(t('common.aboard.flag.over500kg'))).toBeLessThan(html.indexOf('Grachten Winkel'));
+    expect(html.indexOf(t('common.aboard.flag.over500kg', fiscalFigures()))).toBeLessThan(html.indexOf('Grachten Winkel'));
     expect(html).toContain('RO1234567890');
     expect(html).toContain(t('common.aboard.toCollect'));
   });

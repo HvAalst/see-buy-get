@@ -5,6 +5,8 @@ import { qrSvgGroup } from '../../foundation/label/qr';
 import { LedgerService } from '../../foundation/ledger/ledger.service';
 import { appUrl } from '../../foundation/mail/mail.templates';
 import { PersistentMap } from '../../foundation/store/persistent-map';
+import { ruleAsked, ruleState } from '../../foundation/national-rules/national-rules';
+import { MANIFEST_RULE_OF, manifestPairBetween } from './border-manifest.types';
 import {
   MANIFEST_HS_DIGITS,
   MANIFEST_PAIRS,
@@ -76,8 +78,9 @@ export class BorderManifestService {
 
   /** Kenya → Ethiopia or Ethiopia → Kenya; nothing for any other load. */
   pairOf(f: Pick<Freight, 'pickupCountry' | 'destCountry'>): ManifestPair | undefined {
-    const key = `${(f.pickupCountry ?? '').toUpperCase()}>${(f.destCountry ?? '').toUpperCase()}`;
-    return (MANIFEST_PAIRS as readonly string[]).includes(key) ? (key as ManifestPair) : undefined;
+    const pair = manifestPairBetween(f.pickupCountry, f.destCountry);
+    // 2026-11-30 — on hold, that direction asks no manifest at all.
+    return pair && ruleAsked(MANIFEST_RULE_OF[pair]) ? pair : undefined;
   }
 
   referencesOf(freightId: string): ManifestReferences {
@@ -142,6 +145,9 @@ export class BorderManifestService {
 
   /** 2026-11-29 — the same, as a phrase: countries by their own names (the gaps' words, written above, pass on as they are). */
   pickupRefusalSaid(f: Freight, carrier: ManifestCarrier, now: number = Date.now()): Said | undefined {
+    // 2026-11-30 — warn only: what it lacks is still listed for the shipper and the carrier, and stops nobody at pickup.
+    const pair = this.pairOf(f);
+    if (pair && ruleState(MANIFEST_RULE_OF[pair], now) !== 'enforced') return undefined;
     const holding = this.gaps(f, carrier, now).filter((g) => g.blocking);
     if (!holding.length) return undefined;
     return said('refuse.load.manifestIncomplete', { from: countryShown(countryName(f.pickupCountry), f.pickupCountry ?? ''), to: countryShown(countryName(f.destCountry), f.destCountry ?? ''), gaps: listOf(holding.map((g) => (g as ManifestGap & { said?: Said }).said ?? g.words), '; ') });

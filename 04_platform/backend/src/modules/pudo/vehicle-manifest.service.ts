@@ -4,7 +4,7 @@ import { FxService } from '../../foundation/money/fx.service';
 import { DepartureService } from './departure.service';
 import { DispatchService } from './dispatch.service';
 import { DriverService } from './driver.service';
-import { fiscalCardOf, fiscalCountriesOf, RO_THRESHOLD_KG, RO_THRESHOLD_RON } from './fiscal-codes';
+import { fiscalCardOf, fiscalCountriesOf, roThresholdKg, roThresholdRon } from './fiscal-codes';
 import { FleetService } from './fleet.service';
 import type { Vehicle } from './fleet.types';
 import { LoadPassageService } from './load-passage.service';
@@ -159,8 +159,9 @@ export class VehicleManifestService {
       const roEnd = asked.includes('RO');
       const flags: ManifestFlag[] = [];
       if (asked.some((c) => !cards.some((k) => k.country === c))) flags.push('missing_code');
-      if (roEnd && f.weightKg > RO_THRESHOLD_KG) flags.push('over_500kg');
-      if (roEnd && valueRon !== undefined && valueRon > RO_THRESHOLD_RON) flags.push('over_ron_10000');
+      // The flags keep their names; what they measure against is the rule's number now (500 kg and RON 10,000 as written).
+      if (roEnd && f.weightKg > roThresholdKg()) flags.push('over_500kg');
+      if (roEnd && valueRon !== undefined && valueRon > roThresholdRon()) flags.push('over_ron_10000');
       if (cards.some((c) => c.status === 'expiring_soon')) flags.push('code_expiring');
       if (cards.some((c) => c.status === 'expired')) flags.push('code_expired');
       return {

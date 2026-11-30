@@ -331,7 +331,7 @@ function RuleCard({
             <span class="cfield__label">
               {numberName(numberOpen.key, t)} ({t('tower.rules.number.bounds', { min: numberOpen.min, max: numberOpen.max })})
             </span>
-            <input class="cinput" inputMode="numeric" maxLength={4} value={value} onInput={(e) => setValue(e.currentTarget.value)} />
+            <input class="cinput" inputMode="numeric" maxLength={8} value={value} onInput={(e) => setValue(e.currentTarget.value)} />
           </label>
           {whyFields(true)}
           <div class="twr-panelend">

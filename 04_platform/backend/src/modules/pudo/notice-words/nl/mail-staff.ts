@@ -178,4 +178,13 @@ export const NL_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.national-rule-news.lapsed.next': 'Moet hij nog steeds niet worden gehandhaafd, zet hem dan opnieuw: Instellingen, dan Regelgeving.',
   'mail.national-rule-news.number.what': '{by} heeft een getal van de regel “{rule}” ({country}) gewijzigd: {key} van {from} naar {to}. Reden: “{reason}” Bron: {source}',
   'mail.national-rule-news.number.next': 'Het telt vanaf nu, voor wat vanaf nu wordt aangenomen. Is de wet niet veranderd, zet het dan terug: Instellingen, dan Regelgeving.',
+  'mail.national-rule-news.rule.ke-border-manifest': 'Het Keniaanse grensmanifest bij Moyale (ladingen naar Ethiopië)',
+  'mail.national-rule-news.rule.et-border-manifest': 'Het Ethiopische grensmanifest bij Moyale (ladingen naar Kenia)',
+  'mail.national-rule-news.rule.ke-scale-stamp': 'Het Keniaanse keurmerk van de inspecteur op een weegschaal voor handel',
+  'mail.national-rule-news.rule.ke-trailer-plate': 'Het Keniaanse kentekenbewijs van een aanhanger',
+  'mail.national-rule-news.rule.nl-trailer-plate': 'Het Nederlandse kentekenbewijs van een aanhanger boven 750 kg',
+  'mail.national-rule-news.rule.nl-trailer-licence': 'Het Nederlandse rijbewijs voor het trekken van een aanhanger',
+  'mail.national-rule-news.rule.ug-trailer-licence': 'Het Oegandese rijbewijs voor het trekken van een aanhanger',
+  'mail.national-rule-news.reviewSoon.what': 'De regel “{rule}” ({country}) wordt na zijn herzieningsdag, {review}, weer gehandhaafd. {by} heeft hem opzijgezet.',
+  'mail.national-rule-news.reviewSoon.next': 'Is de wet nog steeds niet zoals wij hem hebben gebouwd, zet de regel dan vóór die dag opnieuw opzij en laat een tweede beheerder hem bevestigen: Instellingen, dan Regelgeving. Gebeurt er niets, dan wordt er vanaf de dag erna gevraagd en geweigerd zoals de regel zegt.',
 };

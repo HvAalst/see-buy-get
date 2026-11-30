@@ -341,7 +341,7 @@ export const AM_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fiscalCodes.askedCode': '{country} የ{kind} ኮድ ({system})',
   'refuse.fiscalCodes.aLoadTakenOverOrDelivered': 'በ{countries} የተረከበ ወይም የደረሰ ጭነት {codes} ይይዛል፣ ወይም አያስፈልግም የሚል ቃልዎን ከምክንያቱ ጋር',
   'refuse.fiscalCodes.whyNoCodeIsNeededIs': '{country}፦ የ{kind} ኮድ የማያስፈልግበት ምክንያት ከእነዚህ አንዱ ነው፦ {exemptions}',
-  'refuse.fiscalCodes.thisLoadIsWorthAboutRon': 'የዚህ ጭነት ዋጋ ወደ RON {ron} ነው፦ ከRON 10,000 በላይ ስለሆነ ሮማኒያ ለእሱ የUIT ኮድ ትጠይቃለች',
+  'refuse.fiscalCodes.thisLoadIsWorthAboutRon': 'የዚህ ጭነት ዋጋ ወደ RON {ron} ነው፦ ከRON {limit} በላይ ስለሆነ ሮማኒያ ለእሱ የUIT ኮድ ትጠይቃለች',
   'refuse.fiscalCodes.giveTheDayTheTransportWas': 'ትራንስፖርቱ በRO e-Transport ውስጥ እንዲጀምር የተገለጸበትን ቀን ይስጡ',
   'refuse.fiscalCodes.giveTheDayTheUtnWas': 'UTN የወጣበትን ቀን ይስጡ',
   'refuse.fleetHooks.everyMinutesOrFor': 'በየ{every} ደቂቃው፣ ወይም ለማጥፋት 0',

@@ -341,7 +341,7 @@ export const NL_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fiscalCodes.askedCode': '{country} de {kind}-code ({system})',
   'refuse.fiscalCodes.aLoadTakenOverOrDelivered': 'Een lading die in {countries} wordt overgenomen of afgeleverd, heeft {codes}, of je woord dat er geen nodig is en waarom',
   'refuse.fiscalCodes.whyNoCodeIsNeededIs': '{country}: waarom er geen {kind}-code nodig is, is een van {exemptions}',
-  'refuse.fiscalCodes.thisLoadIsWorthAboutRon': 'Deze lading is ongeveer RON {ron} waard: boven RON 10.000 vraagt Roemenië er een UIT-code voor',
+  'refuse.fiscalCodes.thisLoadIsWorthAboutRon': 'Deze lading is ongeveer RON {ron} waard: boven RON {limit} vraagt Roemenië er een UIT-code voor',
   'refuse.fiscalCodes.giveTheDayTheTransportWas': 'Geef de dag waarop het transport werd aangemeld te beginnen in RO e-Transport',
   'refuse.fiscalCodes.giveTheDayTheUtnWas': 'Geef de dag waarop de UTN is uitgegeven',
   'refuse.fleetHooks.everyMinutesOrFor': 'Elke {every} minuten, of 0 voor uit',

@@ -178,4 +178,13 @@ export const BG_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.national-rule-news.lapsed.next': 'Ако все още не трябва да се прилага, задайте го отново: Настройки, след това Регулации.',
   'mail.national-rule-news.number.what': '{by} промени число на правилото „{rule}“ ({country}): {key} от {from} на {to}. Причина: „{reason}“ Източник: {source}',
   'mail.national-rule-news.number.next': 'Важи отсега, за приетото отсега нататък. Ако законът не се е променил, върнете го: Настройки, след това Регулации.',
+  'mail.national-rule-news.rule.ke-border-manifest': 'Кенийският граничен манифест в Мояле (товари за Етиопия)',
+  'mail.national-rule-news.rule.et-border-manifest': 'Етиопският граничен манифест в Мояле (товари за Кения)',
+  'mail.national-rule-news.rule.ke-scale-stamp': 'Кенийският печат на инспектора върху везна за търговия',
+  'mail.national-rule-news.rule.ke-trailer-plate': 'Кенийският регистрационен талон на ремарке',
+  'mail.national-rule-news.rule.nl-trailer-plate': 'Нидерландският регистрационен талон на ремарке над 750 kg',
+  'mail.national-rule-news.rule.nl-trailer-licence': 'Нидерландската шофьорска книжка за теглене на ремарке',
+  'mail.national-rule-news.rule.ug-trailer-licence': 'Угандийската шофьорска книжка за теглене на ремарке',
+  'mail.national-rule-news.reviewSoon.what': 'Правилото „{rule}“ ({country}) ще се прилага отново след деня за преглед, {review}. Отменено е временно от {by}.',
+  'mail.national-rule-news.reviewSoon.next': 'Ако законът все още не е такъв, какъвто сме го изградили, отменете правилото временно отново преди този ден и нека втори администратор го потвърди: Настройки, след това Регулации. Ако не се направи нищо, от следващия ден товарите се изискват и отказват според правилото.',
 };

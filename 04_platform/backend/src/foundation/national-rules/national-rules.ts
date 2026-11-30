@@ -29,7 +29,7 @@ export interface RuleNumber {
   value: number;
   min: number;
   max: number;
-  unit: 'days' | 'minutes';
+  unit: 'days' | 'minutes' | 'kg' | 'RON';
 }
 
 export interface NationalRule {
@@ -60,7 +60,13 @@ export const NATIONAL_RULES = [
     authority: 'ANAF',
     law: 'OUG 41/2022 (RO e-Transport)',
     can: ['warn', 'hold'],
-    numbers: { days: { value: 5, min: 1, max: 60, unit: 'days' }, acquisitionDays: { value: 15, min: 1, max: 60, unit: 'days' } },
+    numbers: {
+      days: { value: 5, min: 1, max: 60, unit: 'days' },
+      acquisitionDays: { value: 15, min: 1, max: 60, unit: 'days' },
+      // A consignment heavier than this (gross), or worth more than that, is declared whatever the other says.
+      weightKg: { value: 500, min: 1, max: 100_000, unit: 'kg' },
+      valueRon: { value: 10_000, min: 1, max: 10_000_000, unit: 'RON' },
+    },
   },
   {
     id: 'ro-gps-watch',
@@ -77,6 +83,17 @@ export const NATIONAL_RULES = [
     law: 'Tax Procedures Act (eTIMS)',
     can: ['hold'],
   },
+  // The manifest at Moyale, by the country the load leaves: each direction is asked by its own rule.
+  { id: 'ke-border-manifest', country: 'KE', authority: 'Kenya Revenue Authority', law: 'Customs at the Moyale One-Stop Border Post, loads from Kenya to Ethiopia', can: ['warn', 'hold'] },
+  { id: 'et-border-manifest', country: 'ET', authority: 'Ethiopian Customs Commission', law: 'Customs at the Moyale One-Stop Border Post, loads from Ethiopia to Kenya', can: ['warn', 'hold'] },
+  // A scale used for trade carries the inspector's stamp with a date.
+  { id: 'ke-scale-stamp', country: 'KE', authority: 'Department of Weights and Measures', law: 'Weights and Measures Act (Cap 513)', can: ['hold'] },
+  // A trailer with a plate of its own shows its registration card.
+  { id: 'ke-trailer-plate', country: 'KE', authority: 'National Transport and Safety Authority', law: 'A trailer carries its own registration', can: ['hold'] },
+  { id: 'nl-trailer-plate', country: 'NL', authority: 'RDW', law: 'A trailer over 750 kg carries its own registration', can: ['hold'] },
+  // Which driving licence covers a van and its trailer: road safety, never set aside.
+  { id: 'nl-trailer-licence', country: 'NL', authority: 'RDW', law: 'Driving licence B, B with code 96, or BE for a trailer over 750 kg', can: [] },
+  { id: 'ug-trailer-licence', country: 'UG', authority: 'Ministry of Works and Transport', law: 'Driving licence BE for a trailer over 750 kg', can: [] },
   {
     id: 'nl-fee-vat',
     country: 'NL',

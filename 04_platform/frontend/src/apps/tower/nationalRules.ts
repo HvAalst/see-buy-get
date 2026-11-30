@@ -68,7 +68,8 @@ export interface NationalRules {
 type T = (key: MessageKey, params?: Record<string, string | number>) => string;
 
 /** A rule's name and what it asks, in the reader's words; a rule this app does not know yet is shown by its id. */
-const KNOWN = ['bg-utn', 'ro-uit', 'ro-gps-watch', 'ke-etims', 'nl-fee-vat'];
+export const KNOWN_RULES = ['bg-utn', 'ro-uit', 'ro-gps-watch', 'ke-etims', 'ke-border-manifest', 'et-border-manifest', 'ke-scale-stamp', 'ke-trailer-plate', 'nl-trailer-plate', 'nl-trailer-licence', 'ug-trailer-licence', 'nl-fee-vat'];
+const KNOWN = KNOWN_RULES;
 export function ruleName(id: string, t: T): string {
   return KNOWN.includes(id) ? t(`tower.rules.name.${id}` as MessageKey) : id;
 }
@@ -86,6 +87,8 @@ const NUMBER_WORDS: Record<string, MessageKey> = {
   days: 'tower.rules.number.days',
   acquisitionDays: 'tower.rules.number.acquisitionDays',
   silenceMinutes: 'tower.rules.number.silenceMinutes',
+  weightKg: 'tower.rules.number.weightKg',
+  valueRon: 'tower.rules.number.valueRon',
 };
 export function numberName(key: string, t: T): string {
   return NUMBER_WORDS[key] ? t(NUMBER_WORDS[key]) : key;

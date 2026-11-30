@@ -1,5 +1,5 @@
 import type { SbgError } from '../lib/sbg/errors';
-import type { MessageKey } from './i18n';
+import { getLocale, type MessageKey } from './i18n';
 
 /**
  * 2026-11-23 — THE CODES ROMANIA AND BULGARIA FOLLOW GOODS BY, as a form asks them (backend fiscal-codes.ts; the owner: "dedicated
@@ -42,7 +42,16 @@ export const fiscalFromWords = (c: FiscalCountry): MessageKey => (c === 'RO' ? '
  * holds the rule either way.
  */
 let askedNow: Map<FiscalCountry, 'enforced' | 'warn'> | null = null;
-export function setFiscalAsked(list: ReadonlyArray<{ country: string; state: string }> | null): void {
+/** Romania's two figures, as its rule has them today: 500 kg and RON 10,000 as the law is written in these apps. */
+const WRITTEN = { kg: 500, ron: 10_000 };
+let figures = { ...WRITTEN };
+/** …said in the reader's way of writing a number, for the phrases that name them ({kg}, {ron}). */
+export function fiscalFigures(): { kg: string; ron: string } {
+  return { kg: figures.kg.toLocaleString(getLocale()), ron: figures.ron.toLocaleString(getLocale()) };
+}
+export function setFiscalAsked(list: ReadonlyArray<{ country: string; state: string; weightKg?: number; valueRon?: number }> | null): void {
+  const ro = list?.find((x) => x.country === 'RO');
+  figures = { kg: ro && Number(ro.weightKg) > 0 ? Number(ro.weightKg) : WRITTEN.kg, ron: ro && Number(ro.valueRon) > 0 ? Number(ro.valueRon) : WRITTEN.ron };
   askedNow = list === null ? null : new Map(FISCAL_COUNTRIES.flatMap((c) => list.filter((x) => x.country === c).map((x) => [c, x.state === 'warn' ? 'warn' : 'enforced'] as const)));
 }
 /** Asked, and nothing refused for it: a form lets a load through without it. */
@@ -122,7 +131,7 @@ export const FISCAL_COMPLIANCE_WORDS: Record<FiscalCompliance, MessageKey> = {
 export function fiscalCardWords(c: FiscalCard, t: (key: MessageKey, params?: Record<string, string | number>) => string, country: string, day: (iso: string) => string, moment: (iso: string) => string = day): { line: string; warn?: string; tone: 'ok' | 'warn' | 'danger' } {
   const line = c.code
     ? t('common.fiscal.cardCode', { country, kind: c.kind, code: c.code, date: day(c.validThrough ?? '') })
-    : t(c.exempt === 'thresholds' ? 'common.fiscal.cardThresholds' : c.exempt === 'excise' ? 'common.fiscal.cardExcise' : 'common.fiscal.cardNotListed', { country });
+    : t(c.exempt === 'thresholds' ? 'common.fiscal.cardThresholds' : c.exempt === 'excise' ? 'common.fiscal.cardExcise' : 'common.fiscal.cardNotListed', { country, ...fiscalFigures() });
   if (c.status === 'expired') return { line, warn: t('common.fiscal.cardExpired', { date: day(c.validThrough ?? '') }), tone: 'danger' };
   if (c.status === 'expiring_soon') return { line, warn: t('common.fiscal.cardEndsSoon', { date: c.expiresAt ? moment(c.expiresAt) : day(c.validThrough ?? '') }), tone: 'warn' };
   return { line, tone: 'ok' };

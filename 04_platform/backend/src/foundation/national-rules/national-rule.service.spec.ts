@@ -112,6 +112,39 @@ describe('the register of national rules', () => {
     expect(again.hold).not.toHaveProperty('confirmedBy');
   });
 
+  it('three days before its review day the country’s administrators are told, once — never of a hold that ends sooner because nobody confirmed it', () => {
+    rules.hold('BG', 'bg-utn', hold, amina, NOW);
+    rules.confirm('BG', 'bg-utn', boris, NOW + DAY);
+    told = [];
+    // The review day is 20 December: it ends at the start of the 21st. Four days before, nothing; three days before, told.
+    expect(rules.sweep(Date.parse('2026-12-16T23:00:00Z'))).toBe(0);
+    expect(told).toHaveLength(0);
+    expect(rules.sweep(Date.parse('2026-12-18T00:00:00Z'))).toBe(0);
+    expect(told).toHaveLength(1);
+    expect(JSON.stringify(told[0].what)).toContain('mail.national-rule-news.reviewSoon.what');
+    rules.sweep(Date.parse('2026-12-19T00:00:00Z'));
+    expect(told).toHaveLength(1);
+    // It still holds, and is still confirmed: the notice changed nothing of it.
+    expect(rules.view(undefined, Date.parse('2026-12-19T00:00:00Z')).rules.find((r) => r.id === 'bg-utn')!.hold).toMatchObject({ confirmedBy: 'Boris Petrov', reviewOn: '2026-12-20' });
+    // Set again, it is told again before its new review day.
+    rules.hold('BG', 'bg-utn', { ...hold, reviewOn: '2026-12-30' }, amina, Date.parse('2026-12-19T08:00:00Z'));
+    rules.confirm('BG', 'bg-utn', boris, Date.parse('2026-12-19T09:00:00Z'));
+    told = [];
+    rules.sweep(Date.parse('2026-12-28T12:00:00Z'));
+    expect(told).toHaveLength(1);
+    // An unconfirmed hold of Romania's rule, review day far off: it goes back after three days, and no review notice is sent for it.
+    rules.hold('RO', 'ro-uit', { ...hold, reviewOn: '2026-12-04' }, amina, NOW);
+    told = [];
+    // 2 December, noon: its review day ends within three days, but it goes back on 3 December, 10:00, unconfirmed.
+    rules.sweep(Date.parse('2026-12-02T12:00:00Z'));
+    expect(told.filter((x) => x.country === 'RO')).toHaveLength(0);
+    // Unconfirmed, with a review day that comes BEFORE the three days are up: it lasts to that day, and is told.
+    rules.hold('RO', 'ro-gps-watch', { ...hold, reviewOn: '2026-12-02' }, amina, NOW);
+    told = [];
+    rules.sweep(NOW + 3_600_000);
+    expect(told.filter((x) => x.country === 'RO')).toHaveLength(1);
+  });
+
   it('one administrator enforces it again at once, with a reason; nothing to enforce is said so', () => {
     expect(() => rules.enforce('BG', 'bg-utn', { reason: 'The list is back in force.' }, amina, NOW)).toThrow(/enforced already/);
     rules.hold('BG', 'bg-utn', { ...hold, state: 'warn' }, amina, NOW);

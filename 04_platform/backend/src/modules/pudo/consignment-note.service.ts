@@ -1,4 +1,5 @@
-import { fiscalNoteLines, ruleMarkLines } from './fiscal-codes';
+import { fiscalNoteLines } from './fiscal-codes';
+import { loadRuleMarkLines } from './load-rule-marks';
 import { truckFlightWords } from './air-terminal.types';
 import { workLines } from './load-work';
 import { EntityService } from '../../foundation/entity/entity.service';
@@ -199,7 +200,7 @@ export class ConsignmentNoteService implements OnModuleInit {
     // 2026-11-23 — Romania's UIT and Bulgaria's UTN, where the goods are taken over or delivered there, or why none is needed.
     instructions.push(...fiscalNoteLines(f.fiscalCodes, when, f.fiscalIndemnity));
     // 2026-11-30 — and where SeeBuyGet had that country's rule set aside when the load was accepted, said so.
-    instructions.push(...ruleMarkLines(f.ruleMarks, when));
+    instructions.push(...loadRuleMarkLines(f.ruleMarks, when));
     if (f.coverRequired) instructions.push('Insurance: the sender requires a carrier whose insurance cover SeeBuyGet has checked');
     // CMR Art. 6(2)(a): said where the carrier reads its instructions, and held against any reload below.
     if (f.noTranshipment) instructions.push('Transhipment is not allowed: the goods stay on the vehicle that took them over');

@@ -194,7 +194,6 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/companies/expiring': 'vetting',
   'GET sbg/connections': 'admin',
   'GET sbg/national-rules': 'admin',
-  'GET sbg/national-rules/asked': 'any',
   'POST sbg/national-rules/:country/:rule/hold': 'admin',
   'POST sbg/national-rules/:country/:rule/confirm': 'admin',
   'POST sbg/national-rules/:country/:rule/enforce': 'admin',

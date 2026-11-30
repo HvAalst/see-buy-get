@@ -14,6 +14,7 @@
  */
 import { countryName as countryShown, said, sayEnglish, type Said } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
+import { ruleAsked } from '../../foundation/national-rules/national-rules';
 
 /** The kinds of vehicle that have a phrase (the vehicle service reads this file, so it cannot be read from there). */
 const SAID_CLASSES: ReadonlySet<string> = new Set(['bike', 'motorcycle', 'tuktuk', 'car', 'van', 'bus', 'truck']);
@@ -48,9 +49,10 @@ export function payloadOf(t: Pick<TrailerSpec, 'maxKg' | 'emptyKg'>): number {
 }
 
 /** Whether the trailer carries a plate of its own, and so shows its registration card. */
-export function ownPlateRequired(country: string | undefined, maxKg: number): boolean {
-  if (country === 'KE') return true;
-  if (country === 'NL') return maxKg > UNBRAKED_MAX_KG;
+export function ownPlateRequired(country: string | undefined, maxKg: number, now: number = Date.now()): boolean {
+  // 2026-11-30 — each country's own rule of the register (foundation/national-rules): on hold, no registration card is asked there.
+  if (country === 'KE') return ruleAsked('ke-trailer-plate', now);
+  if (country === 'NL') return maxKg > UNBRAKED_MAX_KG && ruleAsked('nl-trailer-plate', now);
   return false;
 }
 

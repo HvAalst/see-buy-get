@@ -28,7 +28,12 @@ export interface RuleHold {
   reviewOn: string;
   confirmedBy?: string;
   confirmedAt?: string;
+  /** The country's administrators were told its review day is near: once. */
+  reviewTold?: boolean;
 }
+
+/** How many days before a review day the country's administrators are told it is coming. */
+export const REVIEW_NOTICE_DAYS = 3;
 
 export type RuleChangeKind = 'held' | 'warned' | 'confirmed' | 'enforced' | 'lapsed_unconfirmed' | 'lapsed_review' | 'number';
 export interface RuleChange {
@@ -270,7 +275,17 @@ export class NationalRuleService implements RuleBook, OnApplicationBootstrap, On
     let ended = 0;
     for (const h of [...this.holds.values()]) {
       const why = this.over(h, now);
-      if (!why) continue;
+      if (!why) {
+        // 2026-11-30 — a rule that goes back by itself says so beforehand: three days before its review day, once, and only
+        // of a hold that will last until then (an unconfirmed one ends sooner, and its own email said when).
+        const known = (NATIONAL_RULES as readonly NationalRule[]).find((r) => r.id === h.id);
+        const lastsToReview = Boolean(h.confirmedAt) || this.lapsesAt(h) >= this.reviewEnds(h);
+        if (known && !h.reviewTold && lastsToReview && this.reviewEnds(h) - now <= REVIEW_NOTICE_DAYS * DAY) {
+          this.holds.set(h.id, { ...h, reviewTold: true });
+          this.tell(known, said('mail.national-rule-news.reviewSoon.what', { ...this.named(known), review: day(h.reviewOn, h.reviewOn), by: h.by }), said('mail.national-rule-news.reviewSoon.next'), now);
+        }
+        continue;
+      }
       const rule = (NATIONAL_RULES as readonly NationalRule[]).find((r) => r.id === h.id);
       this.holds.delete(h.id);
       ended += 1;

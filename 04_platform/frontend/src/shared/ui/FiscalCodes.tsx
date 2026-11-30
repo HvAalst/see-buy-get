@@ -1,3 +1,5 @@
+import { fiscalFigures, fiscalWarnOnly } from '../fiscal-codes';
+import { useFiscalAsked } from '../fiscalAsked';
 import { useState } from 'preact/hooks';
 import { Abbreviated } from './Abbr';
 import { Button } from './Button';
@@ -32,9 +34,10 @@ export function FiscalCodes({ countries, value, onChange, idPrefix, bare = false
               <b>{t(fiscalHeadWords(c))}</b>
             </p>
             <p class="hint">
-              <Abbreviated text={t(fiscalBodyWords(c))} />
+              <Abbreviated text={t(fiscalBodyWords(c), fiscalFigures())} />
             </p>
-            <Choice id={`${idPrefix}-${c}`} label={t('common.fiscal.choice')} as="sheet" options={FISCAL_CHOICES[c].map((v) => ({ value: v, label: t(FISCAL_CHOICE_WORDS[v]) }))} value={e.choice} onChange={(v) => set(c, { choice: v as FiscalChoice })} />
+            {fiscalWarnOnly(c) ? <p class="hint">{t('common.fiscal.warnOnly')}</p> : null}
+            <Choice id={`${idPrefix}-${c}`} label={t('common.fiscal.choice')} as="sheet" options={FISCAL_CHOICES[c].map((v) => ({ value: v, label: t(FISCAL_CHOICE_WORDS[v], fiscalFigures()) }))} value={e.choice} onChange={(v) => set(c, { choice: v as FiscalChoice })} />
             {e.choice === 'code' ? (
               <>
                 <label class="field__label" for={`${idPrefix}-${c}-code`}>
@@ -67,6 +70,7 @@ export function FiscalCodes({ countries, value, onChange, idPrefix, bare = false
 /** Each code on a load, said: the code and its last day, or why none is needed; one that ran out or is about to, warned. */
 export function FiscalCodeLines({ cards, title, compliance }: { cards?: readonly FiscalCard[]; title?: string; compliance?: FiscalCompliance }) {
   const t = useT();
+  useFiscalAsked();
   const locale = useLocale();
   if (!cards?.length) return null;
   return (

@@ -1,8 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
 import { t } from '../../shared/i18n';
-import { fiscalCountriesOf, fiscalReady, fiscalWarnOnly, setFiscalAsked } from '../../shared/fiscal-codes';
-import { STATE_WORDS, holdReady, numberName, numberReady, reviewBounds, ruleAsks, ruleChangeLine, ruleName, type NationalRuleRow, type NationalRules } from './nationalRules';
+import { fiscalCardWords, fiscalCountriesOf, fiscalFigures, fiscalReady, fiscalWarnOnly, setFiscalAsked } from '../../shared/fiscal-codes';
+import { readFiscalAsked } from '../../shared/fiscalAsked';
+import { FiscalCodes } from '../../shared/ui/FiscalCodes';
+import { KNOWN_RULES, STATE_WORDS, holdReady, numberName, numberReady, reviewBounds, ruleAsks, ruleChangeLine, ruleName, type NationalRuleRow, type NationalRules } from './nationalRules';
 import { RegulationsBody, RegulationsScreen } from './screens/RegulationsScreen';
 import { offered } from './staffRoles';
 import type { TowerActions, TowerState } from './useTowerApp';
@@ -48,6 +50,21 @@ describe('national rules, as the console reads them', () => {
     expect(numberName('days', t)).toBe(t('tower.rules.number.days'));
     expect(numberName('unknownNumber', t)).toBe('unknownNumber');
     expect(Object.keys(STATE_WORDS)).toEqual(['enforced', 'warn', 'hold']);
+  });
+
+  it('every rule this app knows has its name and what it asks, in words — and the two new numbers of Romania’s rule', () => {
+    expect(KNOWN_RULES).toHaveLength(12);
+    for (const id of KNOWN_RULES) {
+      expect(ruleName(id, t)).not.toBe(`tower.rules.name.${id}`);
+      expect(ruleName(id, t).length).toBeGreaterThan(8);
+      expect(ruleAsks(id, t)).not.toBe(`tower.rules.asks.${id}`);
+      expect(ruleAsks(id, t).length).toBeGreaterThan(20);
+    }
+    expect(numberName('weightKg', t)).toBe(t('tower.rules.number.weightKg'));
+    expect(numberName('valueRon', t)).toBe(t('tower.rules.number.valueRon'));
+    // A figure of five or six digits can be typed and sent.
+    const ron = { key: 'valueRon', value: 10_000, written: 10_000, min: 1, max: 10_000_000, unit: 'RON' };
+    expect(numberReady(ron, { value: '25000', reason: 'The ordinance raised the value.', source: 'Monitorul Oficial 1/2027' })).toBe(true);
   });
 
   it('a review day runs from tomorrow to the furthest the server allows; a set-aside needs a reason, a source and a day in between', () => {
@@ -173,5 +190,67 @@ describe('which codes a form asks follows the server (2026-11-30)', () => {
     expect(fiscalReady({ BG: { ...code, code: '!!' }, indemnity: true }, ['BG'])).toBe(false);
     // Romania is enforced: unanswered, the form waits.
     expect(fiscalReady({}, ['RO', 'BG'])).toBe(false);
+  });
+});
+
+describe('Romania’s figures and “warn only”, on every app’s forms (2026-11-30)', () => {
+  afterEach(() => {
+    setFiscalAsked(null);
+    vi.unstubAllGlobals();
+  });
+  const card = { country: 'RO' as const, kind: 'UIT' as const, exempt: 'thresholds' as const };
+  const words = () => fiscalCardWords(card, t, 'Romania', String).line;
+
+  it('the law as written in the apps until the server says otherwise: 500 kg and RON 10,000', () => {
+    expect(fiscalFigures()).toEqual({ kg: '500', ron: '10,000' });
+    expect(words()).toBe(t('common.fiscal.cardThresholds', { country: 'Romania', kg: '500', ron: '10,000' }));
+    expect(words()).toContain('500 kg');
+    expect(words()).toContain('RON 10,000');
+    expect(t('common.fiscal.roBody', fiscalFigures())).not.toMatch(/[{}]/);
+    expect(t('common.fiscal.roThresholds', fiscalFigures())).not.toMatch(/[{}]/);
+    expect(t('common.aboard.flag.overRon', fiscalFigures())).toContain('RON 10,000');
+  });
+
+  it('the figures of the rule as staff set them, once the server has answered; back to the written ones when Romania is not in its answer', () => {
+    setFiscalAsked([{ country: 'RO', state: 'enforced', weightKg: 1000, valueRon: 25_000 }]);
+    expect(fiscalFigures()).toEqual({ kg: '1,000', ron: '25,000' });
+    expect(words()).toContain('1,000 kg');
+    expect(words()).toContain('RON 25,000');
+    setFiscalAsked([{ country: 'BG', state: 'enforced' }]);
+    expect(fiscalFigures()).toEqual({ kg: '500', ron: '10,000' });
+    setFiscalAsked([{ country: 'RO', state: 'enforced', weightKg: 0, valueRon: Number.NaN }]);
+    expect(fiscalFigures()).toEqual({ kg: '500', ron: '10,000' });
+  });
+
+  it('a form says so where a country only warns, and nowhere else', () => {
+    const form = () => renderToString(<FiscalCodes countries={['RO', 'BG']} value={{}} onChange={() => undefined} idPrefix="x" />);
+    expect(form()).not.toContain(t('common.fiscal.warnOnly'));
+    setFiscalAsked([
+      { country: 'RO', state: 'enforced' },
+      { country: 'BG', state: 'warn' },
+    ]);
+    expect(form().split(t('common.fiscal.warnOnly')).length - 1).toBe(1);
+  });
+
+  it('reads what is asked from the server once for the page, with no sign-in; a failed read changes nothing and is asked again', async () => {
+    const calls: string[] = [];
+    let answer: () => Response = () => new Response('nope', { status: 503 });
+    vi.stubGlobal('fetch', async (url: string) => {
+      calls.push(String(url));
+      return answer();
+    });
+    const t0 = 1_000_000_000_000;
+    expect(await readFiscalAsked(t0)).toBe(false);
+    expect(fiscalCountriesOf('RO', 'BG')).toEqual(['RO', 'BG']);
+    answer = () => new Response(JSON.stringify({ fiscalCodes: [{ country: 'RO', kind: 'UIT', state: 'enforced', days: 5, weightKg: 800, valueRon: 10_000 }] }), { status: 200, headers: { 'content-type': 'application/json' } });
+    expect(await readFiscalAsked(t0 + 1000)).toBe(true);
+    expect(calls[1]).toMatch(/\/v1\/sbg\/national-rules\/asked$/);
+    expect(fiscalCountriesOf('RO', 'BG')).toEqual(['RO']);
+    expect(fiscalFigures().kg).toBe('800');
+    // Within five minutes the page does not ask again; after, it does.
+    await readFiscalAsked(t0 + 60_000);
+    expect(calls).toHaveLength(2);
+    await readFiscalAsked(t0 + 1000 + 300_001);
+    expect(calls).toHaveLength(3);
   });
 });

@@ -339,7 +339,7 @@ export const BG_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fiscalCodes.askedCode': '{country}: кодът {kind} ({system})',
   'refuse.fiscalCodes.aLoadTakenOverOrDelivered': 'Товар, поет или доставен в {countries}, носи {codes} или Вашата дума, че такъв не е нужен, и защо',
   'refuse.fiscalCodes.whyNoCodeIsNeededIs': '{country}: защо не е нужен код {kind} е едно от: {exemptions}',
-  'refuse.fiscalCodes.thisLoadIsWorthAboutRon': 'Този товар струва около RON {ron}: над RON 10 000 Румъния изисква UIT код за него',
+  'refuse.fiscalCodes.thisLoadIsWorthAboutRon': 'Този товар струва около RON {ron}: над RON {limit} Румъния изисква UIT код за него',
   'refuse.fiscalCodes.giveTheDayTheTransportWas': 'Посочете деня, в който превозът е обявен за започнал в RO e-Transport',
   'refuse.fiscalCodes.giveTheDayTheUtnWas': 'Посочете деня, в който е издаден UTN',
   'refuse.fleetHooks.everyMinutesOrFor': 'На всеки {every} минути или 0 за изключено',

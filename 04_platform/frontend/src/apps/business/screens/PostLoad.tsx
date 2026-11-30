@@ -1,4 +1,5 @@
-import { fiscalCountriesOf, setFiscalAsked } from '../../../shared/fiscal-codes';
+import { fiscalCountriesOf } from '../../../shared/fiscal-codes';
+import { useFiscalAsked } from '../../../shared/fiscalAsked';
 import { FiscalFields } from './FiscalFields';
 import type { JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -177,14 +178,7 @@ export function PostLoad({
   const dangerous = isDangerousNature(form.natureCode);
   const cold = isColdNature(form.natureCode);
   // 2026-11-30 — which of those codes the server asks NOW: asked of it once, when the form opens (a country's rule may be on hold).
-  const [, setAskedRead] = useState(0);
-  useEffect(() => {
-    void client?.fiscalAsked().then((r) => {
-      if (r.error || !r.data) return;
-      setFiscalAsked(r.data.fiscalCodes);
-      setAskedRead((n) => n + 1);
-    });
-  }, [client]);
+  useFiscalAsked();
   // 2026-11-23 — taken over or delivered in Romania or Bulgaria: the UIT or UTN, or the business's word that none is needed.
   const fiscalAsked = fiscalCountriesOf(business.country, form.destCountry || business.country);
   const ctx = { crossing, withinUnion: Boolean(passage), fiscal: fiscalAsked, contract: Boolean(contract), today: todayIn(start?.now) };

@@ -20,6 +20,15 @@ import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
  */
 export const MANIFEST_PAIRS = ['KE>ET', 'ET>KE'] as const;
 export type ManifestPair = (typeof MANIFEST_PAIRS)[number];
+/**
+ * 2026-11-30 — each direction is a national rule of the register, the leaving country's own (foundation/national-rules):
+ * on hold no manifest is asked that way; warn only, it is asked and a load is not stopped at pickup for what it lacks.
+ */
+export const MANIFEST_RULE_OF = { 'KE>ET': 'ke-border-manifest', 'ET>KE': 'et-border-manifest' } as const;
+export function manifestPairBetween(pickupCountry: string | undefined, destCountry: string | undefined): ManifestPair | undefined {
+  const key = `${(pickupCountry ?? '').toUpperCase()}>${(destCountry ?? '').toUpperCase()}`;
+  return (MANIFEST_PAIRS as readonly string[]).includes(key) ? (key as ManifestPair) : undefined;
+}
 
 /** The post the two countries share: a One-Stop Border Post since 2021. */
 export const MANIFEST_POST = 'Moyale One-Stop Border Post';

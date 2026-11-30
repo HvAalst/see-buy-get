@@ -1,3 +1,5 @@
+import { fiscalFigures } from '../fiscal-codes';
+import { useFiscalAsked } from '../fiscalAsked';
 import { useEffect, useState } from 'preact/hooks';
 import { Button } from './Button';
 import { Sheet } from './Sheet';
@@ -72,6 +74,8 @@ type Fetched = { data?: unknown; error?: unknown };
  */
 export function ManifestSheet({ open, onClose, fetchManifest, fetchCsv }: { open: boolean; onClose: () => void; fetchManifest: () => Promise<Fetched>; fetchCsv: () => Promise<Fetched> }) {
   const t = useT();
+  // Romania's figures in the flags' words: as its rule has them today.
+  useFiscalAsked();
   const [m, setM] = useState<ManifestView | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -124,7 +128,7 @@ export function ManifestBody({ m }: { m: ManifestView }) {
       <p class="card__note">{t('common.aboard.totals', { count: m.items.length, kg: m.totalWeightKg })}</p>
       {m.totalValue.length ? <p class="card__note">{t('common.aboard.value', { list: m.totalValue.map((v) => `${v.currency} ${v.amount.toLocaleString(locale)}`).join(' + ') })}{m.totalValueRon !== undefined ? ` ${t('common.aboard.valueRon', { ron: m.totalValueRon.toLocaleString(locale) })}` : ''}</p> : null}
       {looks.map((i) => (
-        <Note key={`look-${i.ref}`} tone={i.flags.includes('code_expired') || i.flags.includes('missing_code') ? 'danger' : 'warn'} icon="warning" title={i.label} detail={i.flags.map((f) => t(MANIFEST_FLAG_WORDS[f])).join(' · ')} />
+        <Note key={`look-${i.ref}`} tone={i.flags.includes('code_expired') || i.flags.includes('missing_code') ? 'danger' : 'warn'} icon="warning" title={i.label} detail={i.flags.map((f) => t(MANIFEST_FLAG_WORDS[f], fiscalFigures())).join(' · ')} />
       ))}
       {m.items.length === 0 ? <p class="card__note">{t('common.aboard.none')}</p> : null}
       <div class="rows" role="list">

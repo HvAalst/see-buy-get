@@ -451,7 +451,11 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "You cannot confirm what you set aside yourself.",
       "eTIMS on hold: invoices are still made and numbered, and wait. They go to the Kenya Revenue Authority in order when the rule is enforced again.",
       "The Romania watch on hold: no vehicle is watched and nobody is told of a silence.",
-      "A rule marked “cannot be set aside” is changed in a release, never held (a tax rate).",
+      "A rule marked “cannot be set aside” is changed in a release, never held: a tax rate, and which driving licence covers a van with a trailer.",
+      "Three days before a review day every administrator of the country gets an email. Set the rule aside again before that day if the law is still not as we built it.",
+      "Romania’s two thresholds, 500 kg and RON 10,000, are numbers of its UIT rule. Changed here, the forms, the driver’s card, the vehicle’s list and the consignment note all say the new figure.",
+      "Also on this screen: the border manifest at Moyale (Kenya’s rule for loads to Ethiopia, Ethiopia’s for loads to Kenya), Kenya’s stamp on a scale, and a trailer’s registration card in Kenya and the Netherlands.",
+      "Warn only, on a sender’s form: the code is still asked, with the line “Not refused for now”, and the load goes through without it.",
       "Rules that hold in every country, such as dangerous goods, prohibited goods and EU cabotage, are not national and are not on this screen.",
       "A hold is a bridge, not the fix. Tell the people who build the system what changed, so the rule itself is brought up to date.",
       "Every change is listed under the rule with who made it, when and why."

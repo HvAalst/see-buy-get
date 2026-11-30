@@ -339,7 +339,7 @@ export const SW_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fiscalCodes.askedCode': '{country}: msimbo wa {kind} ({system})',
   'refuse.fiscalCodes.aLoadTakenOverOrDelivered': 'Mzigo unaochukuliwa au kukabidhiwa katika nchi hizi: {countries} unahitaji {codes}, au neno lako kwamba hakuna unaohitajika na kwa nini',
   'refuse.fiscalCodes.whyNoCodeIsNeededIs': '{country}: sababu ya kutohitaji msimbo wa {kind} ni moja ya hizi: {exemptions}',
-  'refuse.fiscalCodes.thisLoadIsWorthAboutRon': 'Mzigo huu una thamani ya karibu RON {ron}: ukizidi RON 10,000, Romania inauliza msimbo wa UIT kwa ajili yake',
+  'refuse.fiscalCodes.thisLoadIsWorthAboutRon': 'Mzigo huu una thamani ya karibu RON {ron}: ukizidi RON {limit}, Romania inauliza msimbo wa UIT kwa ajili yake',
   'refuse.fiscalCodes.giveTheDayTheTransportWas': 'Weka siku usafirishaji ulipotangazwa kuanza katika RO e-Transport',
   'refuse.fiscalCodes.giveTheDayTheUtnWas': 'Weka siku UTN ilipotolewa',
   'refuse.fleetHooks.everyMinutesOrFor': 'Kila dakika {every}, au 0 kuzima',

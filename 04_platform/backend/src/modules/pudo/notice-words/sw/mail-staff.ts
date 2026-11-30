@@ -178,4 +178,13 @@ export const SW_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.national-rule-news.lapsed.next': 'Ikiwa bado haipaswi kutekelezwa, iweke tena: Mipangilio, kisha Kanuni.',
   'mail.national-rule-news.number.what': '{by} amebadilisha nambari ya kanuni “{rule}” ({country}): {key} kutoka {from} hadi {to}. Sababu: “{reason}” Chanzo: {source}',
   'mail.national-rule-news.number.next': 'Inahesabiwa kuanzia sasa, kwa kinachokubaliwa kuanzia sasa. Ikiwa sheria haikubadilika, irudishe: Mipangilio, kisha Kanuni.',
+  'mail.national-rule-news.rule.ke-border-manifest': 'Orodha ya mizigo ya mpakani ya Kenya huko Moyale (mizigo kwenda Ethiopia)',
+  'mail.national-rule-news.rule.et-border-manifest': 'Orodha ya mizigo ya mpakani ya Ethiopia huko Moyale (mizigo kwenda Kenya)',
+  'mail.national-rule-news.rule.ke-scale-stamp': 'Muhuri wa mkaguzi wa Kenya kwenye mizani inayotumika kwa biashara',
+  'mail.national-rule-news.rule.ke-trailer-plate': 'Kadi ya usajili ya trela ya Kenya',
+  'mail.national-rule-news.rule.nl-trailer-plate': 'Kadi ya usajili ya Uholanzi ya trela inayozidi kg 750',
+  'mail.national-rule-news.rule.nl-trailer-licence': 'Leseni ya udereva ya Uholanzi ya kuvuta trela',
+  'mail.national-rule-news.rule.ug-trailer-licence': 'Leseni ya udereva ya Uganda ya kuvuta trela',
+  'mail.national-rule-news.reviewSoon.what': 'Kanuni “{rule}” ({country}) itatekelezwa tena baada ya siku yake ya mapitio, {review}. {by} ndiye aliyeiweka kando.',
+  'mail.national-rule-news.reviewSoon.next': 'Ikiwa sheria bado si kama tulivyoijenga, weka kanuni kando tena kabla ya siku hiyo, na msimamizi wa pili aithibitishe: Mipangilio, kisha Kanuni. Lisipofanyika lolote, mizigo itaulizwa na kukataliwa kama kanuni inavyosema kuanzia siku inayofuata.',
 };

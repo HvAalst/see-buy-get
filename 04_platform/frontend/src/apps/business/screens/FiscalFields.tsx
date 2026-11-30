@@ -1,3 +1,4 @@
+import { fiscalFigures, fiscalWarnOnly } from '../../../shared/fiscal-codes';
 import { useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useLocale, useT } from '../../../shared/i18n';
@@ -26,12 +27,13 @@ export function FiscalFields({ countries, value, onChange, idPrefix = 'fiscal' }
           <fieldset key={c} class="cfield">
             <legend class="cfield__label">{t(fiscalHeadWords(c))}</legend>
             <span class="chint">
-              <Abbreviated text={t(fiscalBodyWords(c))} />
+              <Abbreviated text={t(fiscalBodyWords(c), fiscalFigures())} />
             </span>
+            {fiscalWarnOnly(c) ? <span class="chint">{t('common.fiscal.warnOnly')}</span> : null}
             {FISCAL_CHOICES[c].map((v) => (
               <label key={v} class="cfield--check">
                 <input type="radio" name={`${idPrefix}-${c}`} checked={e.choice === v} onChange={() => set(c, { choice: v as FiscalChoice })} />
-                <span>{t(FISCAL_CHOICE_WORDS[v])}</span>
+                <span>{t(FISCAL_CHOICE_WORDS[v], fiscalFigures())}</span>
               </label>
             ))}
             {e.choice === 'code' ? (

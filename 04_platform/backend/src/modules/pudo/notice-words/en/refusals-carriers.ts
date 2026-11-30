@@ -343,7 +343,7 @@ export const EN_REFUSALS_CARRIERS = {
   'refuse.fiscalCodes.askedCode': '{country} the {kind} code ({system})',
   'refuse.fiscalCodes.aLoadTakenOverOrDelivered': 'A load taken over or delivered in {countries} carries {codes}, or your word that none is needed and why',
   'refuse.fiscalCodes.whyNoCodeIsNeededIs': '{country}: why no {kind} code is needed is one of {exemptions}',
-  'refuse.fiscalCodes.thisLoadIsWorthAboutRon': 'This load is worth about RON {ron}: over RON 10,000, Romania asks a UIT code for it',
+  'refuse.fiscalCodes.thisLoadIsWorthAboutRon': 'This load is worth about RON {ron}: over RON {limit}, Romania asks a UIT code for it',
   'refuse.fiscalCodes.giveTheDayTheTransportWas': 'Give the day the transport was declared to start in RO e-Transport',
   'refuse.fiscalCodes.giveTheDayTheUtnWas': 'Give the day the UTN was issued',
   'refuse.fleetHooks.everyMinutesOrFor': 'Every {every} minutes, or 0 for off',

@@ -3,6 +3,7 @@ import { MAX_PARCEL_KG } from './pudo.config';
 import { PAPER_DUE_DAYS, paperDay, paperLapsesAt } from './papers';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
+import { ruleAsked, type NationalRuleId } from '../../foundation/national-rules/national-rules';
 
 /**
  * 2026-11-13 — THE TOOLS A SHOP OR A HUB HAS (the owner: "shop and hub tools … a good one too"; plan T1–T5, "build as
@@ -26,6 +27,11 @@ export const BY_HAND_KG = 23;
 export const SCALE_MAX_KG = 3000;
 /** The countries where a scale used for trade carries an inspector's stamp with a date (Kenya, Weights and Measures Act, Cap 513). */
 export const STAMPED_SCALE_COUNTRIES: ReadonlySet<string> = new Set(['KE']);
+/** 2026-11-30 — each country's stamp is a national rule of the register: on hold, no stamp is asked there. */
+const STAMP_RULE: Readonly<Record<string, NationalRuleId>> = { KE: 'ke-scale-stamp' };
+export function stampAsked(country: string | undefined, now: number = Date.now()): boolean {
+  return Boolean(country && STAMPED_SCALE_COUNTRIES.has(country) && (!STAMP_RULE[country] || ruleAsked(STAMP_RULE[country], now)));
+}
 /** How many changes a site's tools keep in their history. */
 const HISTORY = 50;
 
@@ -80,7 +86,7 @@ export function buildSiteTools(
     const maxKg = Math.round(Number(input.scale.maxKg) * 10) / 10;
     if (!Number.isFinite(maxKg) || maxKg <= 0 || maxKg > SCALE_MAX_KG) throw refused('INVALID_INPUT', said('refuse.siteTools.theMostTheScaleWeighs', { SCALE_MAX_KG }), { field: 'scale.maxKg' });
     scale = { maxKg, approved: Boolean(input.scale.approved) };
-    if (scale.approved && ctx.country && STAMPED_SCALE_COUNTRIES.has(ctx.country)) {
+    if (scale.approved && stampAsked(ctx.country, ctx.now)) {
       const until = input.scale.stampedUntil?.trim() ?? '';
       if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || Number.isNaN(Date.parse(`${until}T00:00:00Z`))) throw refused('FIELD_REQUIRED', said('refuse.siteTools.sayTheDayTheInspector'), { field: 'scale.stampedUntil' });
       if (paperLapsesAt(until) <= ctx.now) throw refused('INVALID_INPUT', said('refuse.siteTools.thatStampHasRunOut'), { field: 'scale.stampedUntil' });
@@ -124,7 +130,7 @@ export function scaleStanding(tools: SiteTools | undefined, country: string | un
   const scale = tools?.scale;
   if (!scale) return { state: 'none' };
   if (!scale.approved) return { state: 'not_approved' };
-  if (!country || !STAMPED_SCALE_COUNTRIES.has(country)) return { state: 'ok' };
+  if (!stampAsked(country, now)) return { state: 'ok' };
   if (!scale.stampedUntil || !scale.certificateRef) return { state: 'not_approved' };
   const lapses = paperLapsesAt(scale.stampedUntil);
   if (lapses <= now) return { state: 'lapsed', stampedUntil: scale.stampedUntil };
@@ -164,7 +170,7 @@ export function siteToolsView(equipment: readonly Equipment[] | undefined, tools
     ...(tools ? { tools } : {}),
     limits: siteLimits(equipment, tools, country, now),
     stamp: scaleStanding(tools, country, now),
-    stampCountry: Boolean(country && STAMPED_SCALE_COUNTRIES.has(country)),
+    stampCountry: stampAsked(country, now),
   };
 }
 

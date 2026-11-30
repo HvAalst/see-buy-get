@@ -69,10 +69,10 @@ export function ruleMarkLines(marks: readonly RuleMark[] | undefined, when: (iso
   });
 }
 
-/** Romania's weight above which a consignment is declared (gross), whatever it is worth. */
-export const RO_THRESHOLD_KG = 500;
+/** Romania's weight above which a consignment is declared (gross), whatever it is worth: a number of the rule (2026-11-30). */
+export const roThresholdKg = (): number => ruleNumber('ro-uit', 'weightKg');
 /** …and its value, in lei, above which it is declared whatever it weighs (2026-11-24). */
-export const RO_THRESHOLD_RON = 10_000;
+export const roThresholdRon = (): number => ruleNumber('ro-uit', 'valueRon');
 
 /** What a sender gives for one country: the code and the day it counts from, or why none is needed. */
 export interface FiscalCodeInput {
@@ -197,11 +197,11 @@ function oneCode(country: FiscalCountry, v: FiscalCodeInput, load: FiscalLoad, s
   if (code && exempt) throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.giveTheCodeOrSay', { country: countryOf(country), kind: rule.kind }), { field });
   if (exempt) {
     if (!(rule.exemptions as readonly string[]).includes(exempt)) throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.whyNoCodeIsNeededIs', { country: countryOf(country), kind: rule.kind, exemptions: listOf(rule.exemptions) }), { field });
-    if (exempt === 'thresholds' && load.weightKg > RO_THRESHOLD_KG) {
-      throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.thisLoadWeighsKgOver', { weightKg: load.weightKg, RO_THRESHOLD_KG }), { field });
+    if (exempt === 'thresholds' && load.weightKg > roThresholdKg()) {
+      throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.thisLoadWeighsKgOver', { weightKg: load.weightKg, RO_THRESHOLD_KG: roThresholdKg() }), { field });
     }
-    if (exempt === 'thresholds' && load.valueRon !== undefined && load.valueRon > RO_THRESHOLD_RON) {
-      throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.thisLoadIsWorthAboutRon', { ron: number(Math.round(load.valueRon).toLocaleString('en-GB'), Math.round(load.valueRon)) }), { field });
+    if (exempt === 'thresholds' && load.valueRon !== undefined && load.valueRon > roThresholdRon()) {
+      throw refused('VALIDATION_FAILED', said('refuse.fiscalCodes.thisLoadIsWorthAboutRon', { ron: number(Math.round(load.valueRon).toLocaleString('en-GB'), Math.round(load.valueRon)), limit: number(roThresholdRon().toLocaleString('en-GB'), roThresholdRon()) }), { field });
     }
     return { ...base, exempt: exempt as FiscalExemption };
   }
@@ -287,7 +287,7 @@ export function fiscalNoteLines(codes: readonly FiscalCode[] | undefined, when: 
     const head = `${rule.country}, ${rule.system}`;
     if (c.code) return `${head}: ${rule.kind} ${c.code}, valid through ${c.validThrough}`;
     const why =
-      c.exempt === 'thresholds' ? `no consignment weighs over ${RO_THRESHOLD_KG} kg gross or is worth over RON 10,000`
+      c.exempt === 'thresholds' ? `no consignment weighs over ${roThresholdKg()} kg gross or is worth over RON ${roThresholdRon().toLocaleString('en-GB')}`
       : c.exempt === 'excise' ? 'the goods are excise goods moving under an electronic administrative document (e-AD)'
       : 'none of the goods is on the Minister of Finance’s list of goods with high fiscal risk';
     return `${head}: no ${rule.kind} code; the sender says ${why} (${when(c.saidAt)})`;

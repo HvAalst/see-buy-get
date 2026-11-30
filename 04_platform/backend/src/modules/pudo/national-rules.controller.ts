@@ -3,9 +3,10 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsInt, IsOptional, IsString, MaxLength } from 'class-validator';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
-import { Roles, SignedIn } from '../../foundation/auth/scopes.decorator';
+import { Public } from '../../foundation/auth/public.decorator';
+import { Roles } from '../../foundation/auth/scopes.decorator';
 import { NationalRuleService, type NationalRuleView } from '../../foundation/national-rules/national-rule.service';
-import { ruleState } from '../../foundation/national-rules/national-rules';
+import { ruleNumber, ruleState } from '../../foundation/national-rules/national-rules';
 import { FISCAL_COUNTRIES, FISCAL_RULE_OF, FISCAL_RULES } from './fiscal-codes';
 import { staffOf } from './staff-of';
 
@@ -60,14 +61,18 @@ export class NationalRulesController {
    * What a screen needs before it asks: the codes a load is asked now, by country — a country whose rule is on hold is
    * not here, and one that only warns says so. A screen keeps no list of its own (a nation's rules stay national).
    */
-  @SignedIn()
+  // 2026-11-30 — public: it says what a country's law asks and its figures, nothing of anybody; every app's form reads it
+  // before sign-in decides anything (shared/fiscal-codes.ts).
+  @Public()
   @Get('asked')
-  asked(): { fiscalCodes: Array<{ country: string; kind: string; state: 'enforced' | 'warn' }> } {
+  asked(): { fiscalCodes: Array<{ country: string; kind: string; state: 'enforced' | 'warn'; days: number; weightKg?: number; valueRon?: number }> } {
     const now = Date.now();
     return {
       fiscalCodes: FISCAL_COUNTRIES.flatMap((c) => {
         const state = ruleState(FISCAL_RULE_OF[c], now);
-        return state === 'hold' ? [] : [{ country: c, kind: FISCAL_RULES[c].kind, state }];
+        if (state === 'hold') return [];
+        const rule = FISCAL_RULE_OF[c];
+        return [{ country: c, kind: FISCAL_RULES[c].kind, state, days: ruleNumber(rule, 'days'), ...(c === 'RO' ? { weightKg: ruleNumber('ro-uit', 'weightKg'), valueRon: ruleNumber('ro-uit', 'valueRon') } : {}) }];
       }),
     };
   }
