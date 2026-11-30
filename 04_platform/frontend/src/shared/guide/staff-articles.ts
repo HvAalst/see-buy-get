@@ -16,7 +16,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "console"
     ],
     title: "Staff roles: what each member of staff can open",
-    summary: "Every member of staff holds one or more of four roles, and the console shows each person only the screens of theirs: support for parcels, loads and cases; vetting for joining and papers; money for payouts and books; administration for staff and settings.",
+    summary: "Every member of staff holds one or more of four working roles, and the console shows each person only the screens of theirs: support for parcels, loads and cases; vetting for joining and papers; money for payouts and books; administration for staff and settings. A fifth role, Languages, is a proofreader’s: it opens the Languages screen for their country and nothing else.",
     steps: [
       "To see who holds what: At a glance, then Network staff. The Roles column lists what each person holds. Only staff who hold administration see this panel.",
       "To ask for a new account: press Add a person, type their name and email, and tick the roles they will hold, at least one. A second member of staff approves the account and its roles together.",
@@ -61,15 +61,15 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Open the console at the address staff were given — it is not linked from the public site. Choose Network staff and type your email and password.",
       "Then the 6-digit code from your authenticator app. The first time, the console shows a QR code to scan with the app; the first code turns two-step sign-in on.",
       "New here? You were emailed a link: open it and choose your password. Nobody on staff was shown one for you. Then sign in as above. (Only the very first account on a new installation is given a password; change that one straight away: your name at the top, then Settings.)",
-      "Add a colleague: Overview, then Network staff, then Add a person, and ask for the account. Nothing is made yet. A second member of staff approves it in the same place. Your colleague is then emailed a link to choose their own password; nobody on staff is shown one.",
+      "Add a colleague: At a glance (under Overview), then Network staff, then Add a person, and ask for the account. Nothing is made yet. A second member of staff approves it in the same place. Your colleague is then emailed a link to choose their own password; nobody on staff is shown one.",
       "Somebody leaving: Take away. Their open sessions end at once; their decisions keep their name. An account they asked for that nobody approved yet is dropped with it."
     ],
     notes: [
-      "Lost your phone? Two other members of staff reset your two-step sign-in: Overview, then Network staff, then Reset two-step. One asks, a second approves; you are signed out and set it up again at your next sign-in.",
+      "Lost your phone? Two other members of staff reset your two-step sign-in: At a glance (under Overview), then Network staff, then Reset two-step. One asks, a second approves; you are signed out and set it up again at your next sign-in.",
       "The console may only open from the networks SeeBuyGet staff work on.",
       "Five wrong passwords lock your sign-in for 15 minutes, and for longer each time it happens again: an hour, six hours, then a day. While it is locked nobody gets in, not even with the right password. You get an email saying so. A new password you choose cannot be one that is easy to guess: a common word with a number on the end, your own name or email address, only digits, or a run like 12345678.",
       "Why a new sign-in takes two of you: if one sign-in could make another alone, whoever held it could become a second person and approve their own decisions. Approve an account only if you know the person and the address is theirs. Everybody else on staff gets an email when one is asked for. If the colleague named in it did not ask, decline it and take their sign-in away. A request waits 7 days; you can take back your own, and decline somebody else’s with a reason they are told.",
-      "The link to choose a password works once, for 48 hours, and only the newest one works. If it did not arrive or has lapsed, anybody on staff sends a new one: Overview, then Network staff, then Send a new link. It always goes to the colleague’s own address.",
+      "The link to choose a password works once, for 48 hours, and only the newest one works. If it did not arrive or has lapsed, a member of staff who holds administration sends a new one: At a glance (under Overview), then Network staff, then Send a new link. It always goes to the colleague’s own address.",
       "If you are the only one who can sign in, there is no colleague to approve what you ask for: the setup key approves it. Whoever holds the key signs in with it and finds your request under Network staff."
     ]
   },
@@ -84,7 +84,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "In a sandbox it has full operator rights but cannot say who is holding it, so the console marks your name “name not verified”.",
       "Outside a sandbox it sets network staff up and does nothing else. The console shows that one screen; the key opens no other, decides nothing and acts for nobody. Nothing signs in as a shop, a driver or a company but they themselves.",
       "Outside a sandbox it makes a staff account alone only while nobody can sign in. When one person can sign in, that person asks for the next account and the setup key approves it. With two or more, a second member of staff approves, and the setup key adds nobody.",
-      "Outside a sandbox it takes no sign-in away at once. Asking with the setup key tells everybody on staff by email and waits 24 hours, and any member of staff can stop it: Overview, then Network staff, then Stop it. That is the way back for somebody alone on staff who lost their phone, and it is no quiet way in for whoever finds the key."
+      "Outside a sandbox it takes no sign-in away at once. Asking with the setup key tells everybody on staff by email and waits 24 hours, and a member of staff who holds administration can stop it: At a glance (under Overview), then Network staff, then Stop it. That is the way back for somebody alone on staff who lost their phone, and it is no quiet way in for whoever finds the key."
     ]
   },
   {
@@ -114,7 +114,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "console"
     ],
     title: "Setting up a fleet",
-    summary: "A fleet does not sign itself up. Network staff register it, put its four papers on record, a second member of staff approves them, and its bond is recorded. Then its office has a code to sign in with.",
+    summary: "A fleet signs itself up on the front page with its four papers, and one member of staff looks at them. Or network staff register it here and put its four papers on record, and a second member of staff approves them. Either way its bond is then recorded, and its people sign in with their own phone number and PIN.",
     steps: [
       "Waiting on you, then Joining the network, then Fleets. Open “Register a fleet” and fill in the company, its country, its depot, its owner, its three numbers (business registration, transport operator’s licence, tax) and the phone number of its first manager. Press Register the fleet.",
       "On the fleet’s row, choose a photograph or scan of each of the four papers: the certificate of registration, the transport operator’s licence, the owner’s ID and a proof of address. Press Put on record.",
@@ -125,7 +125,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     notes: [
       "Papers that are not right are sent back with the reason, by either of you. The row then asks for the four pictures again, and shows who sent them back and why.",
       "Why it takes two: one person entering a company’s papers and approving them is one person letting a carrier onto the network alone. The number beside Joining the network counts a fleet whose papers are waiting for you, and not one that is waiting for a colleague.",
-      "A fleet can be registered only in a country that is switched on. Once it is active, the fleet keeps its own papers and people in the Fleet app; staff issue a new code under Overview, then The fleets, then New code."
+      "A fleet can be registered only in a country that is switched on. Once it is active, the fleet keeps its own papers and people in the Fleet app; staff who hold vetting issue a new code under At a glance (under Overview), then The fleets, then New code."
     ]
   },
   {
@@ -139,13 +139,13 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Operator console, Stores, in the first group beside At a glance. Type any of: the store’s name, its store number, its street, its country, or the company of ours it pays. Every word typed has to be found, in any order.",
       "A row gives the country, the company that settles the store and its float. A tag is shown only where something differs from the ordinary: “Float empty”; “No float held here”, where no company of ours runs a till in that country; or “Signs in by its secret”, where it has not set up an email and password yet.",
       "Open a store. The top says what is likely wrong, a sentence each, with where it is put right: labels waiting on float, a payment started and not arrived, messages to its systems given up on, returns it has not answered. “Nothing stands out” means none of those.",
-      "Its money: the float, any payment it has started that has not arrived, with the reference to confirm it by under Money in, and its last five entries.",
+      "Its money: the float, any payment it has started that has not arrived, with the reference to confirm it by under “Money coming in” on the Money screen, and its last five entries.",
       "Its shipments: how many in all, how many on the way and how many not paid for, and its newest five by parcel number. To see where one is, look it up by that number under Find a parcel.",
       "Its systems: the address they are told at, how many messages arrived, are still owed or were given up on, and why the last ones failed, in our words. A store with no address set has no software of its own to tell, which is ordinary and not a fault. Under that, the keys it has made: in use, never used, or revoked."
     ],
     notes: [
       "Staff are shown no buyer, no collection code, no signing secret and no key. The number on file for a store is shown by its last three digits only. Nor can a staff sign-in read them anywhere else: a store’s orders, its checkouts and the messages to its systems are read by the store, signed in as itself.",
-      "Nothing is changed from this screen, and a staff sign-in cannot change a store anywhere else either: its address, its keys, its dock, its orders and the payments it starts are the store’s own to make, signed in as itself in the Store app. What staff do about a store they do under their own names: a payment is confirmed under Money in."
+      "Nothing is changed from this screen, and a staff sign-in cannot change a store anywhere else either: its address, its keys, its dock, its orders and the payments it starts are the store’s own to make, signed in as itself in the Store app. What staff do about a store they do under their own names: a payment is confirmed under “Money coming in”, on the Money screen."
     ]
   },
   {
@@ -156,7 +156,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "What a parcel costs and what each step pays",
     summary: "Each country’s company keeps its own list of amounts, in its own money: what a parcel costs a shop’s float, and what a shop, a hub or a driver is paid for each step. Network staff and that company’s own administrators set it.",
     steps: [
-      "Setup, then Rates & tax. Choose the company. Below the table of rates: “What a parcel costs, what each step pays, and what the road starts from”.",
+      "Setup, then Rates & tax. Choose the company. Below the table of rates: “What a parcel costs, what each step pays, and what the road starts from”. Its boxes are what a parcel costs a shop’s float and what each step pays; under “What the road starts from.”, a vehicle’s rate per kilometre and a truck’s loading fee, where a vehicle’s owner names none; and in the Netherlands, under “Paid straight to the carrier, by Mollie.”, our fee on a payment by Mollie.",
       "Type a figure in the box of the amount you want to set, in that company’s currency. An empty box stands at the figure shown greyed in it, which is what every company starts from. Type 0 for a step the company pays nothing for.",
       "Read the line under the boxes before you save: what one parcel taken in at a counter brings in, and what sorting, shelving and handing it over pay out. It turns red when the second is more than the first, which nearly always means a figure is in the wrong box.",
       "Press Save. The change is listed under “What changed, and who changed it”, with your name and what the figure was before."
@@ -234,10 +234,10 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     summary: "The Connections screen says whether the services this server leans on are set up and answering: the routing server and the adviser behind the fleets’ planning, and email, push and the text that carries a code for everybody.",
     steps: [
       "Open Connections, under Setup. Only SeeBuyGet staff see it.",
-      "Read the word beside each service: Not set up, Set up and not asked yet, Answering, or Not answering. The line under it says what the last plan, or the last office to ask, met.",
+      "Read the word beside each service: Not set up, Set up, not asked yet, Answering, or Not answering. The line under it says what the last plan, or the last office to ask, met.",
       "For the routing server, tap Check it now. It asks for the road distance between a fleet’s depot and a place a little way off it, and says what came back.",
       "For Email and for Push to a phone, read whether anything leaves this server at all. Kept, not sent means each one is written and kept on the server, and reaches nobody.",
-      "For Text messages, read the same. On a sandbox, Kept, not sent is as it should be: a code is shown on the screen that asked for it. Anywhere else the word is No code can be sent, in red: a text is the only way a code reaches a phone, so nobody can sign up, confirm a new phone or replace a PIN until Twilio is set up."
+      "For Text messages, read the same: this panel reads Twilio alone. On a sandbox, Kept, not sent is as it should be: a code is shown on the screen that asked for it. Anywhere else, with Twilio not set up, the word is No code can be sent, in red. Press “See and steer each route on Sign-in codes” to see every route a code can go by in each country — Africa’s Talking, Twilio, WhatsApp, Telegram, Truecaller — and the one codes go by now."
     ],
     notes: [
       "A routing server that is not set up, or not answering, stops nothing. Each day’s plan is made on estimated distances instead, and says so to the office that made it.",
@@ -259,7 +259,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Bounce notices says whether this server hears of email that comes back. It listens only when ZEPTOMAIL_WEBHOOK_KEY is set to the authentication key of a webhook you add at the provider, for hard and soft bounces, pointed at /v1/mail/provider/events on this server’s public address. A notice is taken only when it is signed with that key.",
       "An address email came back from for good is not written to again, and its owner is told in Settings in their own app. It is written to again once they confirm it with a code, and a code is always sent. After a soft bounce, such as a full mailbox, the address is left alone for a day. The screen counts the addresses not being written to. It never shows an address.",
       "If signed bounce notices are being refused, the screen says how many and why, until one is taken again. Refused because the signature does not match means the key set here is not the one on the provider’s webhook. Requests with no signature are only counted: the address is public, and anything can find it. If the provider’s own notices are counted there, its webhook has no authentication key. No notice has yet come from the real provider, so watch the first one here.",
-      "A text that carries a code is sent once. When Twilio does not take it, the person is told it could not be sent and asks again; that try is not counted against their number. The screen says whose the failure was: Refused by the provider is the account’s to put right, One number turned down is a number that cannot receive a text. Handed to Twilio is not delivered: whether a text reached the phone is not heard of here.",
+      "A code goes by a country’s routes in the order set on Sign-in codes. A route that will not take it hands it to the next at once; where a route sends delivery reports, a code still not delivered after a minute goes the next way too. With no route left, the person is told it could not be sent and asks again; that try is not counted against their number. For Twilio, this screen says whose a failure was: Refused by the provider is the account’s to put right, One number turned down is a number that cannot receive a text.",
       "Countries a code is texted to shows the countries that are switched on: a code is texted to a number in one of those and to no other, and there is no separate list to keep. When you switch a country on, also switch it on under SMS Geo Permissions in the Twilio console. Twilio does not let that be done for you, and refuses texts to a country that is off there.",
       "A push that a phone’s push service no longer knows (the browser was wiped, or notifications were turned off there) is not tried again: that phone is forgotten, and the count of phones on the screen falls by one. A push is only ever sent to a browser maker’s own push service; an address that is not one is refused when a phone enrols."
     ]
@@ -270,7 +270,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "console"
     ],
     title: "Decisions that need two people",
-    summary: "Switching a country on, verifying a company’s documents, and a new staff account or a change of a colleague’s roles or countries each need a second, different person.",
+    summary: "Many decisions need a second, different person: switching a country on or changing its standing; verifying a company’s documents, a fleet’s papers or a business; a new staff account, or a change of a colleague’s roles or countries; publishing a new version of the terms and notices; approving a price card or a large sender’s own rate; switching a route abroad on; switching a partner’s live payment key on; approving a payout to its rail; moving an account; deciding an ID dispute or a GS1 prefix dispute; striking a reported paper; going against the protocol on a held payment; and confirming a national rule set aside.",
     notes: [
       "The console compares the names your sign-ins carry, so both people must sign in as themselves."
     ]
@@ -357,7 +357,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Loads inside a country after a load into it: between two EU countries, choose “counted the EU way” on the rule. The network then lets a vehicle carry up to three loads inside the country within seven days of unloading a load into it, then none for four days after its last one. The last of the three must also be delivered within the seven days, which the driver plans.",
       "Dangerous goods follow the road rules for dangerous goods between EU countries, as they do inside one.",
       "Places inside an EU country that are outside its tax area, such as the Canary Islands or Åland, look like the rest of their country to the network. Open no route to them.",
-      "A price card of its own for a pair of countries is not built yet."
+      "A pair of countries has no price card of its own: a road route keeps its price per size, and under “At the ends” on Parcels abroad a charge added by the price group of the zone a parcel starts in and of the zone it goes to, on each country’s zone map."
     ]
   },
   // 2026-11-22 — opening a route across a border, step by step (the owner: "there are no extensive help pages for staff and step by step
@@ -376,7 +376,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Watch the first week on Parcels abroad and on Cases. A driver held by police or customs, or goods standing still, shows on Cases."
     ],
     notes: [
-      "Once a road route is on, parcels to the other country are booked only on it, at its price per size, which the sender pays the whole way: in the Send app, in the Business app, at a shop’s counter (in cash) and by stores. Each asks the sender’s word on what the parcel does not hold. With no route on, every one of them refuses, by name.",
+      "Once a road route is on, parcels to the other country are booked only on it, at its price per size, which the sender pays the whole way: in the Send app, in the Business app, at a shop’s counter (in cash at a counter of ours; at a partner’s counter from the sender’s own phone, never in cash) and by stores. Each asks the sender’s word on what the parcel does not hold. With no route on, every one of them refuses, by name.",
       "On a road route, each parcel goes in a bag from its first shop to the route’s central hub, and on from there inside the arrival country. Those bags are offered only to the drivers of the route’s fleet. In the Driver app they see every bag waiting for the route across the sending country, the way to each, and how full their vehicle would be, and take the ones that fit in one tap. They hand them in at the central hub as any bag is handed in.",
       "One member of staff switches a route off. Parcels already on the way finish their journey."
     ]
@@ -462,6 +462,425 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "A hold is a bridge, not the fix. Tell the people who build the system what changed, so the rule itself is brought up to date.",
       "Every change is listed under the rule with who made it, when and why."
     ]
+  },
+  {
+    id: "console-pilot",
+    apps: [
+      "console"
+    ],
+    title: "The pilot: four numbers, week by week",
+    summary: "The pilot shows the four numbers the pilot is judged on, each week against its target. A week that has ended is frozen and never counted again; the week still running is counted so far.",
+    steps: [
+      "Open The pilot, under Overview. Only staff who hold administration see it.",
+      "Read each week’s row: “Handshake”, “Lost or damaged”, “Take-in time” and “Original shops working”. Under each number are the counts it comes from.",
+      "Open “How each is counted” for what each counts, its target, and the level that needs a look.",
+      "Weeks run Sunday to Saturday, UTC."
+    ],
+    notes: [
+      "Handovers and take-in times are counted from 18 October 2026, when they began to be kept; weeks before show no number for them.",
+      "A number off target opens a case, “A pilot number off target”, under Cases."
+    ]
+  },
+  {
+    id: "console-market",
+    apps: [
+      "console"
+    ],
+    title: "The market: what freight is doing",
+    summary: "The market reads what loads already say — posted, taken, how long they waited, what agreed prices cleared at — lane by lane. Nobody reports anything for it.",
+    steps: [
+      "Open The market, under Overview.",
+      "Choose “How far back to read”, and under “Near” a place and how far from it counts, or “Anywhere”.",
+      "Read “The shape of it”: loads posted against taken, how long a load waits to be taken, and “What agreed prices cleared at” against the rate card.",
+      "Under “Lanes”, find a lane by its two ends with “Find a lane”. The map draws the page’s lanes between their two ends, not along the road."
+    ],
+    notes: [
+      "Where too few loads were posted, the counts are shown and no verdict is drawn from them: the screen says the window is thin.",
+      "“Moved” is a different count: loads taken in the window, whenever they were posted.",
+      "“Empty running” is shown beside the moved figure, never inside it."
+    ]
+  },
+  {
+    id: "console-movers",
+    apps: [
+      "console"
+    ],
+    title: "Movers: who moves loads",
+    summary: "Movers shows each fleet’s record as its public page carries it, with two things that page does not show: why each load was handed back, and which driver handed it back.",
+    steps: [
+      "Open Movers, under Overview. Only staff who hold support see it.",
+      "Rows are ordered by how busy a fleet is, never by how well it did.",
+      "Open a fleet for “Why loads were handed back” and “By driver”."
+    ],
+    notes: [
+      "Every number here is the number on the fleet’s public page.",
+      "Why the reasons and names stay off the public page: a driver whose rest was due did right to hand a load back, and a driver named for it stops taking the difficult ones.",
+      "Too few loads, and no rate is given: the row says how many it needs."
+    ]
+  },
+  {
+    id: "console-yards",
+    apps: [
+      "console"
+    ],
+    title: "Empty yards: finding a yard",
+    summary: "Empty yards lists the yards that hold empty containers, and what each says it is holding, in its own words. Nobody verifies it.",
+    steps: [
+      "Open Empty yards, under Overview.",
+      "Under “Find a yard”, look a yard up. The list is alphabetical, never ranked.",
+      "Open a yard for what it says it holds, how to reach it, and where it is on the map."
+    ],
+    notes: [
+      "A yard keeps its own list from its own sign-in: “Say you hold empties”, then each box with “It is here” and “It left”. Staff do not change it.",
+      "A yard’s place on the map is a pin it dropped on its gate; with none, the middle of the place its name gives — ring them for the gate."
+    ]
+  },
+  {
+    id: "console-messages",
+    apps: [
+      "console"
+    ],
+    title: "Messages: answering what people wrote",
+    summary: "Messages holds what people wrote from the help’s “Write to us”, sorted by what it is about. Safety comes first, then whoever has waited longest. You answer by email, under your name.",
+    steps: [
+      "Open Messages, under Waiting on you. Only staff who hold support see it.",
+      "Choose “Which messages” — “Waiting for an answer”, “Answered” or “Closed” — and what it is about.",
+      "Open one: “What they wrote”, the address to answer to, when, from which app and help article, and in which language.",
+      "Write “Your answer, by email to …” in plain words, and press “Send the answer”.",
+      "When nothing more is needed, press “Close it”."
+    ],
+    notes: [
+      "Never ask for a PIN, a code or a password.",
+      "Where no mail provider is connected, the answer is kept in the outbox and no email leaves the server: the message says so.",
+      "Somebody who wrote more than once: the message says how many more from them are open.",
+      "A closed message, and the address with it, is deleted after the number of days the screen says."
+    ]
+  },
+  {
+    id: "console-hazards",
+    apps: [
+      "console"
+    ],
+    title: "Road hazards: clearing a disputed hazard",
+    summary: "Drivers report what is on the road. A driver saying a hazard is gone does not remove it: it keeps warning every driver until a member of staff clears it here, with a reason.",
+    steps: [
+      "Open Road hazards, under Waiting on you. Only staff who hold support see it.",
+      "Each row: the hazard, what it measures, where, how many drivers saw it and how many say it is gone, and how long it has waited. “Open in a map” shows the place.",
+      "Read “Say it is there” and “Say it is gone”: who said what, and their notes.",
+      "Sure it is gone? Press “Clear this”, write under “Why is it being cleared?”, and press “Clear it”. It stops warning at once, everywhere.",
+      "Not sure? Press “Keep it”: it goes on warning."
+    ],
+    notes: [
+      "Everything in this list is still warning every driver. A dispute changes nothing on its own.",
+      "Clearing is not deleting: the record keeps your name and reason, and a driver who meets the hazard again reports it afresh.",
+      "A border reported closed is a country decision: the row says “Switch it off under Presence” — the Where we operate screen, for staff who hold administration.",
+      "Reported before accounts were kept, only the note and the counts are there: ring the fleet before clearing it."
+    ]
+  },
+  {
+    id: "console-disposal",
+    apps: [
+      "console"
+    ],
+    title: "Awaiting disposal: parcels nobody wants",
+    summary: "Parcels the receiver gave up and the sender is not paying to recover, still on a shop’s shelf. What happens to them is local law: the screen shows the list and what closing one costs, and you apply the rule.",
+    steps: [
+      "Open Awaiting disposal, under Waiting on you. Only staff who hold support see it. Oldest first.",
+      "Each row: the parcel, the shop it is at, its declared worth, what is owed to the shop, and how long it has been held.",
+      "Press “Close it”. Closing pays the shop for the slot it has been holding, and hands the slot back.",
+      "Write under “Under what rule?” the local rule you are applying, and press “Close it” again. Or press “Leave it”."
+    ],
+    notes: [
+      "The reason is kept for ever: somebody may have to answer for the parcel years from now.",
+      "The network pays the shop for the slot."
+    ]
+  },
+  {
+    id: "console-containers",
+    apps: [
+      "console"
+    ],
+    title: "Containers: reading an import",
+    summary: "Containers shows goods on their way in, by sea or by air, the papers they need, and the agent appointed to clear them. Staff read over the network’s shoulder: these are somebody else’s papers, and nothing here is staff’s to act on.",
+    steps: [
+      "Open Containers, under Waiting on you. Only staff who hold support see it.",
+      "Find one with “Search”: its code, container number, goods, port or agent.",
+      "Open it: the route, the agent, and how many of the papers asked for are accepted."
+    ],
+    notes: [
+      "The importer records it, puts its papers on record and appoints an agent; the agent says what it needs and accepts papers. Both do so from their own sign-in.",
+      "No tariff classification and no duty figure are shown: what a border asks for is the agent’s knowledge. Arrival dates are typed by hand."
+    ]
+  },
+  {
+    id: "console-reported-messages",
+    apps: [
+      "console"
+    ],
+    title: "Reported messages",
+    summary: "Messages a driver, a shop or a store reported in a conversation about a load, and the dispute reports a party shared. The console never reads a conversation: a party chose to show these.",
+    steps: [
+      "Open Reported messages, under Waiting on you. Only staff who hold support see it.",
+      "Each row: the reason, what was said, who said it, who reported it, and when.",
+      "Below, the dispute reports: the messages a party chose and shared, with the load, who shared them and their fingerprint. A voice message has “Play”.",
+      "Act on the person, not the message: a pattern across several reporters is what matters."
+    ],
+    notes: [
+      "Nothing here removes anything. Conversations are never edited or deleted, so they can be shown if two people disagree.",
+      "A shared copy is fixed and fingerprinted, so it cannot change after it was shared. The other side was told in the conversation."
+    ]
+  },
+  {
+    id: "console-pictures",
+    apps: [
+      "console"
+    ],
+    title: "Pictures for the pickers",
+    summary: "The network ships a drawing for every option a person chooses between. Upload your own where the drawing does not match what arrives at your counters.",
+    steps: [
+      "Open Pictures, under Setup. Only staff who hold administration see it.",
+      "Choose “Which vocabulary”: “Packaging”, “Truck bodies”, “Handling kit” or “Cargo nature”. The count says how many options are illustrated, and how many of them are yours.",
+      "On an option, press “Upload”, “Use your own” or “Replace”, and choose a picture. It is scaled down before it is uploaded.",
+      "To go back to the network’s drawing, press “Revert”."
+    ],
+    notes: [
+      "Every picker that asks about that option shows it at once.",
+      "An option with no picture is normal: its picker shows the words. The words themselves are not changed here."
+    ]
+  },
+  {
+    id: "console-hubs-needed",
+    apps: [
+      "console"
+    ],
+    title: "Where hubs are needed",
+    summary: "A country’s zones on a map, coloured by how far their shops are from a hub or by their parcels; its hubs and how full they run; what the map suggests, each with its reason; and the hub list staff work through. It suggests; you decide. It never approves, moves or closes a hub.",
+    steps: [
+      "Open Where hubs are needed, under Setup, and choose the country. Only staff who hold administration see it. It needs the country’s zones in force.",
+      "Switch between “Coverage” and “Demand”. Coverage: green within reach of a hub, amber within twice that, red farther. Demand: deeper blue for more parcels in the last 30 days.",
+      "Read the suggestions — “A hub is needed”, “An extra hub is needed”, “Too close”, “A gap on the road”, “A hub is a bottleneck” — each with its reason in figures.",
+      "Under “How the hubs run”: the days full of the last 14, what each sorts a day, and the bags waiting for room.",
+      "Under “The hub list”: every hub place — the hubs, the places the map suggests, and those you add with “Add a hub place”. Press “Fill in” to write its name, address, phone, email and status: open, negotiating or rejected, with why.",
+      "Press “Copy an invitation link” and send it to a business you know there: it opens the hub sign-up with the place filled in. A hub that signs up through it turns the row to joined by itself."
+    ],
+    notes: [
+      "Under “How far is within reach”, set how far by road a zone’s shops may be from a hub, for urban, rural and remote zones.",
+      "Nothing is sent by itself."
+    ]
+  },
+  {
+    id: "console-sign-in-codes",
+    apps: [
+      "console"
+    ],
+    title: "Sign-in codes: the routes a code goes by",
+    summary: "Every way a sign-in code reaches a phone and whether each is set up; and for each country the order the text routes are tried in, which are off, where codes go now, and the apps offered as the person’s own choice.",
+    steps: [
+      "Open Sign-in codes, under Setup, or from Connections with “See and steer each route on Sign-in codes”. Only staff who hold administration see it.",
+      "Read each route — Africa’s Talking, Twilio, WhatsApp, Telegram, Truecaller — and its state: “Sending”, “Partly set up”, “Set up, held back on this test server” or “Not set up”, and whether “Delivery reports” are coming in.",
+      "Under “By country”, each switched-on country: its routes in order, and the line saying which route codes go by now, and why if not the first.",
+      "Press “Up” or “Down” to change the order, and “Switch off” or “Switch on” to take a route out or put it back. The last route on stays on.",
+      "Under “Offered as the person’s choice on the code screen:”, press “Offer” or “Withdraw” for WhatsApp, Telegram and Truecaller in that country.",
+      "Read each route’s last 7 days: tried, delivered, typed in, not delivered. Every change is listed under “Changes”, with who made it."
+    ],
+    notes: [
+      "A route that will not take a code hands it to the next at once. Where a route sends delivery reports, a code still not delivered after a minute goes the next way too. The route that got a code typed in goes first for that number next time.",
+      "WhatsApp and Telegram are never chosen for a person: they choose on the code screen. Truecaller confirms a number without a code, on Android phones.",
+      "A route is set up in the server’s settings, not here: the screen says what each needs. One offered but not set up shows “Offered, not set up yet: nobody sees it”."
+    ]
+  },
+  {
+    id: "console-zones",
+    apps: [
+      "console"
+    ],
+    title: "Zones: a country’s map of zones",
+    summary: "A country’s company brings in its official areas once, groups them into zones in a draft, puts each zone in one of its price groups, and publishes the map from a date. Shops and hubs take the zone their pin lies in.",
+    steps: [
+      "Open Zones, under Setup, and choose the “Country”. Only staff who hold administration see it.",
+      "No zones yet? Under “Bring in your country’s areas”, choose the “Boundary file”, say “Where it comes from”, “Its licence” and the credit it asks for, and press “Bring them in”. Each area becomes a zone of its own in a draft. Where a first map is proposed, “Start from the proposed map” opens it as a draft instead.",
+      "Under “Price groups”, name up to 8 groups in your own words and press “Save the groups”.",
+      "On the map, tap areas to choose them, then “Move them” to a zone or “Make them a new zone”. Merge chosen zones into one, rename a zone, and put each in a group.",
+      "Mark a zone under “What it is marked as”: “Island”, “No door delivery” or “Not served”.",
+      "Press “Publish” with a date under “From”. Today means now; on a later date the map in force stays until then."
+    ],
+    notes: [
+      "Not served: no new parcel to or from it. No door delivery: parcels there are collected at its shops. Island: said beside its name. Each takes effect when the map is published.",
+      "With a map in force, “Which hubs serve each zone” lists each zone’s hubs: every approved hub serves the zone it stands in, a hub may add neighbouring zones from its own app, and you add a hub to a zone or take one away.",
+      "“Road map of hubs”: which hubs are stops on the road, which are local only, and which stops are neighbours. Press “Make the proposal”, change it, then “Confirm the road map”. Until it is confirmed, parcels go as they always have.",
+      "A shop or hub in no zone is listed: check its pin."
+    ]
+  },
+  {
+    id: "console-prices",
+    apps: [
+      "console"
+    ],
+    title: "Prices: a country’s price card",
+    summary: "Each country chooses how parcels are priced: a fixed card, one price for each size anywhere, or by factors, a zones card. A card is drafted, made ready, and approved by a second person from a date at least the country’s notice ahead.",
+    steps: [
+      "Open Prices, under Setup, and choose the country. Only staff who hold administration see it.",
+      "Under “How parcels are priced here”, choose “A fixed card” or “By factors”, and press “Save”.",
+      "Press “Start a fixed card” or “Start a zones card”. A zones card needs the country’s zones published first.",
+      "Fill in the prices: for a fixed card, a price for each size; for a zones card, the bands, the prices by band and weight, “Charges for each end”, and “Weight, surcharges and rounding”. Press “Save the card”. “Try a price” shows what a parcel would cost on it.",
+      "Press “Make it ready”: it is no longer changed. Where your regulator must clear it first, record that it was filed and that it was cleared.",
+      "A different member of staff sets “In force from” and presses “Approve”."
+    ],
+    notes: [
+      "With no card in force, parcels are priced by distance on the direct route until one is approved.",
+      "Under each price, about what it may cost us at your own starting figures; one below that says so.",
+      "“How a card goes live”: whether your regulator must clear every card first, and how many days’ notice a new card needs.",
+      "“Price and cost per pair of zones”, week by week: what the card priced each pair at, against what carrying it was planned to cost. A card in force is withdrawn with “Withdraw it”."
+    ]
+  },
+  {
+    id: "console-languages",
+    apps: [
+      "console"
+    ],
+    title: "Languages: reviewing the apps’ words for a country",
+    summary: "Every phrase of the apps in English, in version 1 as written into the apps, and in your country’s version 2. You write your country’s own words where version 1 reads wrong, or keep version 1 as it is. Version 1 is never changed, and every step is kept with who made it and when.",
+    steps: [
+      "Open Languages. Only staff who hold the Languages role see it; a proofreader holds that role and sees nothing else.",
+      "Choose the “Language”, and the “Country” you review: one you work in.",
+      "Under “Which words”, choose “The apps’ words” or “Notices and emails”.",
+      "Under “Which phrases”, choose all, not reviewed, reviewed, or in your own words — or search a word in either language, or a phrase’s key.",
+      "On a phrase, press “Keep version 1”; or press “Write our own words”, write them under “Your country’s words (version 2)”, and press “Save as version 2”.",
+      "Read every phrase shown with not reviewed chosen, and found nothing wrong? The button under them keeps them all as written, each with your name and the time."
+    ],
+    notes: [
+      "Keep every placeholder in curly brackets exactly as the English has it; without it the screen shows a gap, and the phrase is not saved.",
+      "Keeping in one go never replaces your country’s own words.",
+      "Notices, emails and refusals reach their readers in your country’s words from the next one they get.",
+      "Each phrase’s history lists every step, with who and when."
+    ]
+  },
+  {
+    id: "console-terms",
+    apps: [
+      "console"
+    ],
+    title: "Terms and notices: a new version, published by two",
+    summary: "What everybody agrees to when they sign up — the terms of use, their data, and cookies — the general texts, and what a country’s law adds. A change is a new version: one member of staff writes it, a different one publishes it.",
+    steps: [
+      "Open Terms and notices, under Setup. Only staff who hold administration see it.",
+      "On a document, press “Write a new version”. Under “Write”, change the “Title” and the “Text”; “How it reads” shows it as published, and “What changed” shows the lines changed.",
+      "Write “What changed, and why”: readers see it beside the version, and everybody it concerns is told it in their app.",
+      "Tick “Everybody must agree to this version” when the change asks something new of people or takes something from them. Press “Propose it”.",
+      "A different member of staff reads it and presses “Publish as version …”, or “Decline” with a reason.",
+      "For a country’s own text, press “Write a country’s own”, and choose the “Country” and “Which document”."
+    ],
+    notes: [
+      "You cannot publish a version you wrote.",
+      "Every version is kept: “Compare with the one before” shows what changed, word by word.",
+      "A country’s own text adds to the general one, never replaces it: everybody in that country agrees to both.",
+      "A text that names a company not switched on yet is published by the approval that switches the country on."
+    ]
+  },
+  {
+    id: "console-money",
+    apps: [
+      "console"
+    ],
+    title: "Money: payouts, money coming in, and the ledger",
+    summary: "What a company holds, what it owes, and paying the people it owes it to. Nothing on this screen moves money by itself: a run raises payouts, a second member of staff approves each to its rail, and only the rail’s answer changes the books.",
+    steps: [
+      "Open Money and choose the company. Only staff who hold the money role see it.",
+      "Read the top first: “Cash held”, “Owed to everybody”, “Cover (held − owed)” and “Credit out with shops”.",
+      "Payouts: the system raises a run every morning on the company’s own clock, and emails the money staff when it has payouts in it; or press “Run today’s payouts”. A run skips anybody the cover cannot carry, and says who and why.",
+      "Each payout raised by one member of staff, or by the morning run, is approved by another with “Approve and send”. By M-Pesa its answer marks it paid or failed by itself; paid by hand, record it with “The rail paid it” or “The rail refused it”.",
+      "Under “Money coming in”: each top-up a shop or a store asked for, with the reference it quotes. Press “Confirm from a statement” and give the “Provider reference” and “What actually arrived”; or “Nobody paid it”, or “It came back”.",
+      "Under “Money we cannot put a name to”: a payment with no reference, or one nobody waits on. Press “Say whose this is” and choose the shop.",
+      "Under “Paybill payments M-Pesa has not confirmed”: look for each on the M-Pesa statement, and press “On the statement — credit it”, or “Not on the statement — refuse” with why."
+    ],
+    notes: [
+      "A shop asking to top up moves nothing: its balance changes only when the provider confirms the payment, at the amount it confirms.",
+      "Money that cannot be matched is recorded and deliberately not posted: a guess in the books is worse than a hole in them.",
+      "“The network’s own ledger” lists every fee, top-up and payout recorded; “Show all …” shows them all.",
+      "Kenya: “Tax invoices (KRA eTIMS)” lists every sale and every sale given back, as KRA knows it. “Send again” resends one KRA refused; the invoices after it wait until it goes."
+    ]
+  },
+  {
+    id: "console-cases",
+    apps: [
+      "console"
+    ],
+    title: "Cases: what is on fire",
+    summary: "Every automatic flag is a case: take it, note what you did, close it with a reason. One nobody takes in time is escalated; one whose flag goes away closes itself.",
+    steps: [
+      "Open Cases, under Waiting on you. Only staff who hold support see it. The most pressing come first: escalated, then nobody’s, then the most severe.",
+      "Choose “Live”, “Taken” or “Closed”, and under “Which kind of case” one kind to work through, or “Every kind”.",
+      "Open a case and press “Take it”: it is yours. “Let it go” hands it back.",
+      "Write under “What you did or found” and press “Add the note”.",
+      "To close it, press “Close with a reason”, write “What was done”, choose when to “Look again”, within a week, and press “Close the case”. If the flag is still there then, a following case opens.",
+      "Closed bags waiting long for a driver: the case lists its bags. Press “Choose a driver”, then “Offer it” beside a driver near with room. “Not now”, or no answer in 20 minutes, passes it to the next nearest."
+    ],
+    notes: [
+      "The list shows the most pressing only: pick a kind to see all of it.",
+      "A case that closed by itself, with nothing anybody did on it, is kept for 30 days; one somebody worked on is kept.",
+      "Every step on a case is listed with who did it."
+    ]
+  },
+  {
+    id: "console-joining",
+    apps: [
+      "console"
+    ],
+    title: "Joining the network: shops, drivers and hubs",
+    summary: "Shops, drivers and hubs waiting to be let onto the network, riders’ ID photos, and fleets being set up. Until somebody decides, they wait.",
+    steps: [
+      "Open Joining the network, under Waiting on you. Only staff who hold vetting see it. The number beside it counts what waits for you.",
+      "Shops: each row gives the shop, its shelf, its kit and the documents attached. Read them. Press “Let them in”, type under “Trading licence valid until, as you read it” the last day written on the licence, and press “Let them in” again.",
+      "To refuse, press “Refuse”, say under “Why are you refusing this application?” what was wrong and what to send instead, and press “Refuse and tell them”. The shop is shown your words.",
+      "Driver applications: new couriers, and drivers in no fleet asking to ride for themselves. Read the licence and papers. Where it is asked, tick “I have cleared the criminal-record check”; then let them in, or refuse with a reason.",
+      "Hub applications: hubs that signed themselves up and sent their papers. Let one in, or refuse it with a reason. Until it is approved, it sorts nothing and nothing is routed to it."
+    ],
+    notes: [
+      "Riders’ ID photos and fleets are on this screen too; their own help says how to decide them.",
+      "The queues are searched and paged: a reason or a date you started typing stays while you search or turn the page.",
+      "A shop is told 30 days before its licence runs out; 14 days after it lapses, no new parcel can start there until a renewed one is recorded."
+    ]
+  },
+  {
+    id: "console-papers-plates-licences",
+    apps: [
+      "console"
+    ],
+    title: "Papers: plates nobody answered about, and shops’ trading licences",
+    summary: "Two lists on Papers: a vehicle somebody says they bought whose owner did not answer, and the dates shops’ trading licences run to.",
+    steps: [
+      "Open Papers, under Waiting on you. Only staff who hold vetting see it.",
+      "Under “Plates nobody answered about”, each row: who says they bought it, the owner, when they asked, and when it last went out on a shift.",
+      "Press “Decide”. See whether it went out since it was asked. Press “Take it off the owner’s vehicles”, or “Leave it”, with a reason: both are told.",
+      "Under “Shops’ trading licences”: a renewed licence a shop sent comes first; then shops whose new parcels have stopped, those in their grace, those running out, and those approved before a date was asked.",
+      "Open one: the licence is shown beside the date field. Type the last day under “Valid until”, as written on it, and press “Record the date”. Or press “Send it back”, write why, and press “Send it back and tell them”."
+    ],
+    notes: [
+      "Two readings of one licence that disagree — the shop’s and yours — are pointed out before you save.",
+      "Each plate is decided in the country of the vehicle."
+    ]
+  },
+  {
+    id: "console-partner-money",
+    apps: [
+      "console"
+    ],
+    title: "A partner company’s money, on its Company record",
+    summary: "On a partner company’s Company record, staff read what it owes its shops, hubs and drivers, keep its payment account, look at checks on its figures, add its people to the Partner app, and pay what we owe it week by week.",
+    steps: [
+      "Open Company record, under Setup, and choose the partner company.",
+      "“What the partner owes”: what it owes in all, what it owes each shop, hub, courier and fleet, and every step, newest first. Read only: the partner pays.",
+      "“Payment account”: enter the partner’s key under “The partner’s key at …” and press “Keep the key”. It is tried first, then kept sealed and never shown again. A live key pays real money only once a second member of staff presses “Switch it live”.",
+      "“Checks on the figures”: findings of the fixed rules, every hour, and of the daily AI review, each with why in figures. Press “Looked at”, with what you found. “Review now” runs the AI review at once.",
+      "“People in the Partner app”: add a person by the number they sign in with and a name, and press “Add”. “Take out” removes one.",
+      "“What we owe the partner, week by week”: once a week is over, pay it by bank transfer and press “Paid” with the transfer’s reference."
+    ],
+    notes: [
+      "Nothing in the checks stops a step or holds a payout: they tell staff where to look.",
+      "“Payments at its counters”: the partner connects its own Mollie account from the Partner app. The page says what Mollie gives as its registration number; check it against the partner’s record or contract.",
+      "“Our fee”: a percentage of every parcel’s payment into the partner’s account. Press “Set the fee” to set it.",
+      "“Try a payment” sends a payment prompt to a phone, or shows a code to scan on Mollie’s test page."
+    ]
   }
 ];
 
@@ -473,7 +892,7 @@ export const STAFF_LINES: Record<string, { steps?: string[]; notes?: string[] }>
   },
   "parcel-problem": {
     steps: [
-      "Operator console, Damage claims, lists every report made, and staff can download one; they decide nothing there."
+      "Operator console, Damage claims: every damage claim report made is listed there, and staff can download one; they decide nothing on a report. A claim waits there to be decided only where the company that carried the parcel has stated cover. Above them, “Payment held: a problem reported” lists loads a person paid first with a problem reported within 24 hours of delivery: apply the protocol with one tap, or say “The record is wrong here” with a reason and ask a second member of staff."
     ]
   },
   "risk-register": {
@@ -488,7 +907,7 @@ export const STAFF_LINES: Record<string, { steps?: string[]; notes?: string[] }>
   },
   "fleet-code": {
     notes: [
-      "Network staff can issue a new code from the operator console: Overview, then The fleets, then New code."
+      "Network staff who hold vetting can issue a new code from the operator console: At a glance (under Overview), then The fleets, then New code."
     ]
   },
   "business-check": {
