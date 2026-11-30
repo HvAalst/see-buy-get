@@ -225,6 +225,7 @@ import { AtTheCounter } from '../../foundation/auth/at-the-counter';
 import { PilotService } from './pilot.service';
 import { CustodyCapView, HandoverManifest, Parcel, SiteToolsView } from './pudo.types';
 import { scaleCounts, shopCardTools, type SiteToolsInput } from './site-tools';
+import { isShopState, shopStateOf } from './shop-state';
 import { offPlanSaid } from './route-plan.types';
 import { ShopChoiceService } from './shop-choice.service';
 import { ZoneMapService } from './zone-map.service';
@@ -3778,7 +3779,8 @@ export class SbgController {
   @Get('agents')
   @AtTheCounter()
   @ApiQuery({ name: 'view', required: false, description: 'Staff: `light` gives each shop’s name, place, state and last sign of life only — for a map and a count.' })
-  listAgents(@Actor() actor: IntrospectionResult, @Query('view') view?: string): object[] {
+  @ApiQuery({ name: 'state', required: false, description: 'Staff: only the shops whose row says this state (locked, kyc, draft, unfunded, offline, nofloat, low, active).' })
+  listAgents(@Actor() actor: IntrospectionResult, @Query('view') view?: string, @Query('state') state?: string): object[] {
     // THE WHOLE RECORD IS THE NETWORK'S: a shop's float, its papers and what was said about them, the tablet it is
     // bound to. This answered ANY sign-in with all of it — the driver's app asks here for the places it can route
     // toward, and was handed every shop's balance with them.
@@ -3790,7 +3792,14 @@ export class SbgController {
     // Beside each float, what one parcel costs at that shop's own company and the money both are in: a float is thin
     // or not against THAT, and a console that measured every shop against one figure of its own could not say.
     // 2026-11-13 — and what its tools let it take, read by staff and changed by nobody but the shop (site-tools.ts).
-    return this.agents.list().map((a) => ({ ...a, balance: this.agents.balance(a.did), ...this.shopMoney(a.did), rating: this.ratings.agentRating(a.did), freeSlots: this.shelf.available(a.did), capacity: this.shelf.capacity(a.did), ...this.glnOf('shop', a.did), toolsView: this.agents.toolsOf(a) }));
+    // 2026-11-30 — and the ONE word the row says of the shop (shop-state.ts), so the console can ask for the shops in one
+    // state: its list is searched here, where the word the screen prints is not a field. A state nobody knows asks nothing.
+    const now = Date.now();
+    const rows = this.agents.list().map((a) => {
+      const money = { balance: this.agents.balance(a.did), ...this.shopMoney(a.did) };
+      return { ...a, ...money, state: shopStateOf({ status: a.status, lastPingAt: a.lastPingAt, ...money }, now), rating: this.ratings.agentRating(a.did), freeSlots: this.shelf.available(a.did), capacity: this.shelf.capacity(a.did), ...this.glnOf('shop', a.did), toolsView: this.agents.toolsOf(a) };
+    });
+    return isShopState(state) ? rows.filter((r) => r.state === state) : rows;
   }
 
   @Roles('agent', 'operator')

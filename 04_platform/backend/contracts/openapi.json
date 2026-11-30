@@ -10243,6 +10243,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "description": "Staff: only the shops whose row says this state (locked, kyc, draft, unfunded, offline, nofloat, low, active).",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {

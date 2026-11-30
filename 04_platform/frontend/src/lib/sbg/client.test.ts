@@ -147,6 +147,20 @@ describe('the console’s shops, light and by page', () => {
     expect(r.data).toMatchObject({ total: 143, items: [{ did: 'did:shop:21' }, { did: 'did:shop:22' }] });
   });
 
+  it('one state is asked of the server (2026-11-30), and none when none is picked', async () => {
+    const seen: string[] = [];
+    const { sbg } = setup(async (input) => {
+      seen.push(String((input as Request).url ?? input));
+      return new Response(JSON.stringify([{ did: 'did:shop:9', state: 'offline' }]), { status: 200, headers: { 'content-type': 'application/json', 'X-Total-Count': '1' } });
+    });
+    const r = await createOperatorApi(sbg).agentsPage({ limit: 20, offset: 0, state: 'offline' });
+    expect(seen[0]).toContain('state=offline');
+    expect(seen[0]).toContain('limit=20');
+    expect(r.data).toMatchObject({ total: 1, items: [{ state: 'offline' }] });
+    await createOperatorApi(sbg).agentsPage({ limit: 20, offset: 0 });
+    expect(seen[1]).not.toContain('state=');
+  });
+
   it('a refusal stays a refusal — never an empty page', async () => {
     const { sbg } = setup(async () => jsonResponse({ code: 'FORBIDDEN', detail: 'Not yours', retryable: false }, 403));
     const r = await createOperatorApi(sbg).agentsPage({ limit: 20, offset: 0 });

@@ -24,6 +24,8 @@ export interface AgentRow {
   shopName?: string;
   zone?: string;
   status?: string;
+  /** 2026-11-30 — the one word the server's row says of the shop: the list is asked by it, so the tag follows it. */
+  state?: string;
   /** Null where the network holds no money in that country — which is NOT a zero float. */
   balance?: number | null;
   /** The money its float and its prices are in: its company's. */
@@ -54,7 +56,21 @@ export const AGENT_OFFLINE_H = 1;
  * decision somebody made. The registration states come first for the same reason — a shop that has not
  * been approved yet is not "offline", it has never been on.
  */
+/** Every state a shop's row can say, in the order they are offered as a pick. */
+export const AGENT_STATES: Record<string, { tone: AgentTone; labelKey: MessageKey }> = {
+  active: { tone: 'ok', labelKey: 'tower.network.agent.active' },
+  offline: { tone: 'bad', labelKey: 'tower.network.agent.offline' },
+  low: { tone: 'warn', labelKey: 'tower.network.agent.lowBalance' },
+  nofloat: { tone: 'info', labelKey: 'tower.network.agent.noFloat' },
+  locked: { tone: 'bad', labelKey: 'tower.network.agent.locked' },
+  unfunded: { tone: 'warn', labelKey: 'tower.network.agent.unfunded' },
+  kyc: { tone: 'info', labelKey: 'tower.network.agent.kyc' },
+  draft: { tone: 'info', labelKey: 'tower.network.agent.draft' },
+};
+
 export function agentState(row: AgentRow, now: number): { key: string; tone: AgentTone; labelKey: MessageKey } {
+  // The server's word first: the list was asked by it, and a tag that disagreed with the pick above it would be a lie.
+  if (row.state && AGENT_STATES[row.state]) return { key: row.state, ...AGENT_STATES[row.state] };
   if (row.status === 'LOCKED') return { key: 'locked', tone: 'bad', labelKey: 'tower.network.agent.locked' };
   if (row.status === 'KYC_PENDING') return { key: 'kyc', tone: 'info', labelKey: 'tower.network.agent.kyc' };
   if (row.status === 'DRAFT') return { key: 'draft', tone: 'info', labelKey: 'tower.network.agent.draft' };

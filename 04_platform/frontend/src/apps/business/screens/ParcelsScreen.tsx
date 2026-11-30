@@ -634,14 +634,26 @@ function TopUpForm({ currency, busy, onAsk, onCancel }: { currency: string; busy
 
 function Book({ api, currency }: { api: ReturnType<typeof parcelsApi>; currency: string }) {
   const t = useT();
-  const [lines, setLines] = useState<ParcelBookLine[] | null>(null);
-  useEffect(() => {
-    void api.book().then((r) => setLines(r.error ? [] : (r.data?.items ?? [])));
+  // 2026-11-30 — by page from the server, searched there (a parcel's number, a note): every line can be reached, where
+  // the newest 200 were — and a book that could not be read says so, where it said “nothing yet”.
+  const book = useServerListing<ParcelBookLine>(async (ask) => {
+    const r = await api.book(ask);
+    return r.error || !r.data ? null : { items: r.data.items, total: r.data.total };
   }, [api]);
-  if (lines === null) return <p class="cons__empty">{t('business.loading')}</p>;
-  if (!lines.length) return <p class="cons__empty">{t('business.parcels.bookEmpty')}</p>;
   return (
-    <Listing rows={lines} words={(l) => [l.parcelId, t(bookWord(l.type)), l.at.slice(0, 10)]}>
+    <ServerListing
+      list={book}
+      loading={<p class="cons__empty">{t('business.loading')}</p>}
+      empty={<p class="cons__empty">{t('business.parcels.bookEmpty')}</p>}
+      failed={
+        <p class="cons__empty">
+          {t('common.listFailed')}{' '}
+          <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={book.reload}>
+            {t('common.retry')}
+          </button>
+        </p>
+      }
+    >
       {(shown) => (
     <div class="crows">
       {shown.map((l) => (
@@ -660,7 +672,7 @@ function Book({ api, currency }: { api: ReturnType<typeof parcelsApi>; currency:
       ))}
     </div>
       )}
-    </Listing>
+    </ServerListing>
   );
 }
 

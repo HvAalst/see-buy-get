@@ -10859,6 +10859,33 @@ describe('PUDO Light', () => {
       expect(card).not.toHaveProperty('lastPingAt');
     });
 
+    it('shops by state (2026-11-30): staff’s row says one word of the shop, and the list can be asked for the shops in one state — staff’s alone', () => {
+      const quiet = onboardAgent('Quiet State Shop', 'StateZone', 50);
+      const seen = onboardAgent('Seen State Shop', 'StateZone', 50);
+      agents.get(quiet.did).lastPingAt = new Date(Date.now() - 3 * 3_600_000).toISOString();
+      agents.get(seen.did).lastPingAt = new Date().toISOString();
+      const rows = (state?: string) => controller.listAgents(staff, undefined, state) as Row[];
+      const said = (did: string) => rows().find((a) => a.did === did)!.state;
+      expect(said(quiet.did)).toBe('offline');
+      expect(said(seen.did)).toBe('active');
+      const offline = rows('offline');
+      expect(offline.map((a) => a.did)).toContain(quiet.did);
+      expect(offline.map((a) => a.did)).not.toContain(seen.did);
+      expect(offline.every((a) => a.state === 'offline')).toBe(true);
+      expect(rows('active').map((a) => a.did)).toContain(seen.did);
+      expect(rows('active').map((a) => a.did)).not.toContain(quiet.did);
+      // The whole row still: a page of one state is drawn like any other.
+      expect(offline.find((a) => a.did === quiet.did)).toMatchObject({ shopName: 'Quiet State Shop', balance: 50 });
+      // A state nobody knows asks nothing: the whole list, never an empty one read as “no shops”.
+      expect(rows('nonsense').length).toBe(rows().length);
+      // Anybody else is answered as always: the public card, every shop, no word about its state.
+      const driver = as('driver', 'did:glos:a-driver');
+      const cards = controller.listAgents(driver, undefined, 'offline') as Row[];
+      expect(cards).toEqual(controller.listAgents(driver) as Row[]);
+      expect(cards.find((a) => a.did === seen.did)).toBeDefined();
+      for (const card of cards) expect(card).not.toHaveProperty('state');
+    });
+
     it('every hub: where it is and what it charges for anybody; its number and its bags for the hub itself and for staff', () => {
       const hub = mdps.register({ name: 'Read Hub', zones: ['ReadZone'], location: at, contactPhone: '+254700999001', address: 'Depot Road 1' }, { approvedBy: 'staff' });
       const other = mdps.register({ name: 'Other Read Hub', zones: ['ReadElse'], location: at, contactPhone: '+254700999002' }, { approvedBy: 'staff' });

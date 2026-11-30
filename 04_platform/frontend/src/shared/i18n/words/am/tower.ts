@@ -2397,6 +2397,8 @@ export const words: Record<string, string> = {
   "tower.network.col.shop": "ሱቅ",
   "tower.network.col.zone": "ዞን",
   "tower.network.col.state": "ሁኔታ",
+  "tower.network.stateAll": "ሁሉም ሁኔታዎች",
+  "tower.network.stateNone": "አሁን በዚያ ሁኔታ ላይ ያለ ሱቅ የለም።",
   "tower.network.col.wallet": "የሂሳብ ክምችት (float)",
   "tower.network.col.slots": "ባዶ መደርደሪያ",
   "tower.network.col.rating": "ደረጃ",

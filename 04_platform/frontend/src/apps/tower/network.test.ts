@@ -42,6 +42,9 @@ describe('what a shop’s row says', () => {
     // phone when the real answer is a decision somebody made.
     const stale = { lastPingAt: new Date(NOW - 5 * 3_600_000).toISOString() };
     expect(agentState({ ...agent({ status: 'LOCKED' }), ...stale }, NOW).key).toBe('locked');
+    // 2026-11-30 — the server's word first: the list was asked by it, so the tag never disagrees with the pick.
+    expect(agentState({ ...agent({ status: 'ACTIVE' }), state: 'offline' }, NOW)).toEqual({ key: 'offline', tone: 'bad', labelKey: 'tower.network.agent.offline' });
+    expect(agentState({ ...agent({ status: 'LOCKED' }), ...stale, state: 'a-word-nobody-knows' }, NOW).key).toBe('locked');
     expect(agentState({ ...agent({ status: 'KYC_PENDING' }), ...stale }, NOW).key).toBe('kyc');
     expect(agentState({ ...agent({ status: 'DRAFT' }), ...stale }, NOW).key).toBe('draft');
     // A shop that has never been approved is not "offline" — it has never been on.

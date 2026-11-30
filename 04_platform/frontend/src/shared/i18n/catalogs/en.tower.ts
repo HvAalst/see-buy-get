@@ -2646,6 +2646,8 @@ export const enTowerNetwork = {
   'tower.network.col.shop': 'Shop',
   'tower.network.col.zone': 'Zone',
   'tower.network.col.state': 'State',
+  'tower.network.stateAll': 'Every state',
+  'tower.network.stateNone': 'No shop is in that state now.',
   'tower.network.col.wallet': 'Float',
   'tower.network.col.slots': 'Shelf free',
   'tower.network.col.rating': 'Rating',

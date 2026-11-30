@@ -2397,6 +2397,8 @@ export const words: Record<string, string> = {
   "tower.network.col.shop": "Магазин",
   "tower.network.col.zone": "Зона",
   "tower.network.col.state": "Състояние",
+  "tower.network.stateAll": "Всяко състояние",
+  "tower.network.stateNone": "В момента няма магазин в това състояние.",
   "tower.network.col.wallet": "Салдо",
   "tower.network.col.slots": "Свободен рафт",
   "tower.network.col.rating": "Оценка",

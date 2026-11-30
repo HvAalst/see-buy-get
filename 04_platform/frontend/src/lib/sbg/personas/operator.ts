@@ -397,8 +397,9 @@ export function createOperatorApi(sbg: SbgClient) {
     /** Every shop on the network, light: its name, its place, its state and when it last checked in — for the map, the count and a pick by name. */
     agents: () => sbg.request((c) => c.GET('/v1/sbg/agents', { params: { query: { view: 'light' } } } as never)),
     /** A page of the shops with their float, shelf, rating and tools, searched by the server (2026-11-30): the total comes in a header beside the bare list. */
-    agentsPage: (ask: { q?: string; limit: number; offset: number }) =>
-      sbg.request((c) => paged(c.GET('/v1/sbg/agents', { params: { query: pageQuery(ask) } } as never))),
+    /** `state`: only the shops whose row says that state — worked out by the server, which is where the list is searched. */
+    agentsPage: (ask: { q?: string; limit: number; offset: number; state?: string }) =>
+      sbg.request((c) => paged(c.GET('/v1/sbg/agents', { params: { query: { ...pageQuery(ask), ...(ask.state ? { state: ask.state } : {}) } } } as never))),
 
     /** Every store, as a row made for staff: who it is, which company settles it, its float, how it signs in. */
     stores: () => sbg.request((c) => c.GET('/v1/sbg/vendors', {})),

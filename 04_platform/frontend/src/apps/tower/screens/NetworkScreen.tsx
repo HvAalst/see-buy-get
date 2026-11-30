@@ -13,6 +13,7 @@ import { toolsSummary } from '../../../shared/siteTools';
 import { paperDay } from '../../../shared/papers';
 import {
   AGENT_OFFLINE_H,
+  AGENT_STATES,
   agentState,
   checkedIn,
   ageLabel,
@@ -131,13 +132,15 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
   const [pinned, setPinned] = useState<string | null>(null);
   // 2026-11-30 — THE ROWS COME FROM THE SERVER A PAGE AT A TIME, searched there: the float, the shelf, the rating and the
   // tools are worked out for the twenty shown. `state.agents` is the light list of every shop, for the map and the count.
+  // 2026-11-30 — a pick of ONE state: asked of the server, since a word the screen prints is not found by its search.
+  const [inState, setInState] = useState('');
   const shops = useServerListing<AgentRow>(
     async (ask) => {
-      const r = await actions.client()?.api.agentsPage(ask);
+      const r = await actions.client()?.api.agentsPage({ ...ask, ...(inState ? { state: inState } : {}) });
       const page = r && !r.error ? (r.data as { items: AgentRow[]; total: number } | undefined) : undefined;
       return page ?? null;
     },
-    [state.readAt],
+    [state.readAt, inState],
   );
   // The hubs the same way (2026-11-30): a page from the server, each hub's row saying the bags that stand there.
   const hubs = useServerListing<HubRow>(
@@ -160,6 +163,8 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
   const pick = (id: string) => {
     const next = id === pinned ? null : id;
     setPinned(next);
+    // The shop a pin points at is shown whatever its state.
+    if (next) setInState('');
     const shop = next ? (state.agents ?? []).find((a) => a.did === next) : undefined;
     shops.setTyped(shop ? (shop.shopName ?? shop.did) : '');
   };
@@ -304,17 +309,28 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
             <p class="chint">{pinned ? t('tower.network.pinned', { name: pins.find((p) => p.id === pinned)?.label ?? '' }) : t('tower.network.mapHint')}</p>
           </div>
         ) : null}
+        <ConsolePick
+          label={t('tower.network.col.state')}
+          value={inState}
+          onChange={(v) => {
+            setInState(v);
+            shops.setOffset(0);
+          }}
+          options={[{ value: '', label: t('tower.network.stateAll') }, ...Object.entries(AGENT_STATES).map(([key, s]) => ({ value: key, label: t(s.labelKey) }))]}
+        />
         {
           <ServerListing
             list={shops}
             loading={<p class="cons__empty">{t('tower.queues.loading')}</p>}
             failed={couldNotRead(shops.reload)}
-            empty={
+            empty={inState ? (
+              <p class="hint" role="status">{t('tower.network.stateNone')}</p>
+            ) : (
               <div class="cons__empty">
                 <p class="cons__emptyt">{t('tower.network.noShopsTitle')}</p>
                 <p>{t('tower.network.noShopsBody')}</p>
               </div>
-            }
+            )}
           >
             {(shown) => (
           <table class="ctbl ctbl--stack">

@@ -79,6 +79,11 @@ parcel.destAgentDid])`, then `index.of(shopDid)` gives that shop's parcels witho
     (`bags: { filling, free }`, staff only), so the console no longer reads EVERY bag of the network to draw the
     hubs it shows; the number of bags on the road is the total of a page of one (`totes?status=in_transit&limit=1`).
   - A list that could not be read says so (`common.listFailed`, five languages) with a way to ask again.
+  - The console’s shops can be asked by state (`GET agents?state=offline`, staff only): the server says one word of
+    each shop on its row (`state`, `shop-state.ts`) and the console’s tag follows it. A search on the server reads
+    the row’s fields, not the word the screen prints, so typing “offline” had stopped finding anything.
+  - A business’s account book (top-ups, parcels paid, money back) comes by page and is searched on the server
+    (the route already took `q`, `limit`, `offset`): every line is reachable, where the newest 200 were.
 - **2026-11-30 — rows holding typed input can be paged** (`useKept`): what is typed in a row is kept by its list
   while the row is off the page. The console’s four approval queues (shops, drivers, riders’ IDs, hubs) are
   searched and paged with it. The Store app’s “sent as freight” list is searched and paged, and opens on the page
