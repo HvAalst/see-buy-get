@@ -13,7 +13,7 @@ import { newTotpSecret, otpauthUri, verifyTotp } from '../auth/totp';
 import { rolesOf, STAFF_ROLES, type StaffRole } from '../auth/staff-roles';
 import { catalogueEntry } from '../countries/catalogue';
 import { countryName, said, type SayValue } from '../../modules/pudo/notice-words/say';
-import { EVERY_COUNTRY, countriesLine, countriesOf, holdsEvery, mayGrant, onlyNarrows } from '../auth/staff-countries';
+import { EVERY_COUNTRY, countriesLine, countriesOf, holdsEvery, mayGrant, onlyNarrows, reaches } from '../auth/staff-countries';
 import { FieldEncryption } from '../data-firewall/field-encryption.service';
 import { isSandbox } from '../runtime/sandbox';
 import { OperatorAccount, OperatorAccountView, StaffInvited, StaffProposal, StaffProposalView } from './entity.types';
@@ -809,6 +809,17 @@ export class OperatorAccountService {
   private close(proposal: StaffProposal, by: string, reason: string | undefined, now: number): void {
     Object.assign(proposal, { state: 'declined', decidedBy: by, decidedAt: new Date(now).toISOString(), ...(reason ? { reason } : {}) });
     this.proposals.set(proposal.proposalId, proposal);
+  }
+
+  /**
+   * 2026-11-30 — a national rule of a country was set aside, confirmed, enforced again or had a number changed
+   * (national-rule.service.ts): said by email to every administrator who works in that country, the one who did it too.
+   * How many were told.
+   */
+  tellAdministratorsOf(country: string, what: SayValue, next: SayValue, now: number): number {
+    const to = [...this.accounts.values()].filter((a) => !a.revokedAt && a.hash && heldRoles(a).includes('admin') && reaches(heldCountries(a), [country.toUpperCase()]));
+    for (const a of to) void this.mail?.send('national-rule-news', { address: a.email, name: a.name }, { what, next, when: new Date(now).toISOString() });
+    return to.length;
   }
 
   /** Said to members of staff by email, each in their own: who is on staff decides who can approve what. */

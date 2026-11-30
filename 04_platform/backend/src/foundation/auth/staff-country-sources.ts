@@ -170,6 +170,13 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'POST sbg/border-rules': every(SETTING),
   'GET sbg/connections': every('the server’s connections — email, texts, storage — serve every country'),
   // 2026-11-16 — the routes a sign-in code goes by: the providers serve every country; each country's order is its own.
+  // 2026-11-30 — national rules: each is one country's own; a list by the country on each row, a change by the country in the path.
+  'GET sbg/national-rules': list({ at: 'rules', row: { field: 'country' } }),
+  'GET sbg/national-rules/asked': network('which codes a load is asked now is the same answer for anybody signed in'),
+  'POST sbg/national-rules/:country/:rule/hold': { country: 'param', name: 'country' },
+  'POST sbg/national-rules/:country/:rule/confirm': { country: 'param', name: 'country' },
+  'POST sbg/national-rules/:country/:rule/enforce': { country: 'param', name: 'country' },
+  'POST sbg/national-rules/:country/:rule/number': { country: 'param', name: 'country' },
   'GET sbg/code-routes': list({ at: 'countries', row: { field: 'country' } }),
   'POST sbg/code-routes/:country/order': { country: 'param', name: 'country' },
   'POST sbg/code-routes/:country/routes/:route': { country: 'param', name: 'country' },

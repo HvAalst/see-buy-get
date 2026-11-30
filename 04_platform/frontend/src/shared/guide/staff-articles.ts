@@ -427,6 +427,35 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "A list where every row must be acted on now — what a driver must scan at this stop, the parcels to put away from a bag — is shown whole, without pages.",
       "For a company’s own system: any list of the API may be asked with q (words), limit and offset (a page). The answer says how many there are in all: total beside items, or the X-Total-Count header beside a bare list."
     ]
+  },
+  {
+    id: "staff-regulations",
+    apps: [
+      "console"
+    ],
+    title: "Regulations: a country’s own rule, enforced, warn only or on hold",
+    summary: "Some rules are one country’s law: Bulgaria’s UTN number, Romania’s UIT code and its watch on vehicle positions, Kenya’s eTIMS invoices. Under Setup, Regulations shows each with the state it is in. When a regulator changes a rule, an administrator of that country can set it aside at once, so loads are not refused for a rule that no longer reads as we built it.",
+    steps: [
+      "Open Setup, then Regulations. You see the rules of the countries you work in.",
+      "To stop a rule being asked: press “Put on hold”. To keep asking but refuse nothing: press “Set to warn only”.",
+      "Write why in a sentence, say where the change of the law can be read (a link, or the gazette and its number), and choose a review day at most 30 days on. Press the button again to set it.",
+      "It counts at once. Every administrator who works in that country gets an email.",
+      "Ask a second administrator to open the rule and press “Confirm” within 3 days. Without it the rule is enforced again by itself.",
+      "When the law is clear again: press “Enforce again” and write why. One administrator is enough.",
+      "When the law changes a number, such as how many days a code lasts: press “Change” beside the number, give the new number, why, and the source."
+    ],
+    notes: [
+      "Enforced: asked, and refused without it. Warn only: asked, and nothing is refused for it. On hold: not asked.",
+      "A load accepted while a rule was on hold or warn only keeps a mark, and its consignment note says so. Nobody later reads a missing code as a mistake.",
+      "On its review day a rule still stands as set; the day after, it is enforced again unless somebody set it again.",
+      "You cannot confirm what you set aside yourself.",
+      "eTIMS on hold: invoices are still made and numbered, and wait. They go to the Kenya Revenue Authority in order when the rule is enforced again.",
+      "The Romania watch on hold: no vehicle is watched and nobody is told of a silence.",
+      "A rule marked “cannot be set aside” is changed in a release, never held (a tax rate).",
+      "Rules that hold in every country, such as dangerous goods, prohibited goods and EU cabotage, are not national and are not on this screen.",
+      "A hold is a bridge, not the fix. Tell the people who build the system what changed, so the rule itself is brought up to date.",
+      "Every change is listed under the rule with who made it, when and why."
+    ]
   }
 ];
 

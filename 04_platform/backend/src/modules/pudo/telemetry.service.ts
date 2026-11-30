@@ -26,6 +26,7 @@ import {
 import { VehicleService } from './vehicle.service';
 import { refused } from './notice-words/refuse';
 import { listOf, said } from './notice-words/say';
+import { ruleAsked, ruleNumber } from '../../foundation/national-rules/national-rules';
 
 const MIN = 60_000;
 const DAY = 86_400_000;
@@ -97,7 +98,8 @@ export class TelemetryService {
       return undefined;
     }
     const cargo = this.cargoOf(driverDid, v.vehicleId);
-    const watched = cargo.uitCodes.length > 0 || cargo.crossesCountries;
+    // 2026-11-30 — the watch is Romania's rule (RO e-Transport): on hold, nothing is watched and a watch that was open closes.
+    const watched = (cargo.uitCodes.length > 0 || cargo.crossesCountries) && ruleAsked('ro-gps-watch', now);
     if (!watched) {
       if (open) this.close(open, open.enteredRoAt ? 'delivered' : 'never_entered', now);
       return undefined;
@@ -205,7 +207,7 @@ export class TelemetryService {
         closed += 1;
         continue;
       }
-      if (still.roStatus === 'ACTIVE_IN_RO' && still.lastPingAt && now - Date.parse(still.lastPingAt) >= RO_SIGNAL_LOST_MIN * MIN) {
+      if (still.roStatus === 'ACTIVE_IN_RO' && still.lastPingAt && now - Date.parse(still.lastPingAt) >= ruleNumber('ro-gps-watch', 'silenceMinutes') * MIN && ruleAsked('ro-gps-watch', now)) {
         const next: TransportTelemetrySession = { ...still, roStatus: 'SIGNAL_LOST', gaps: [...still.gaps, { from: still.lastPingAt }] };
         this.sessions.set(next.sessionId, next);
         this.publish(GlosEvent.Pudo.TelematicsSignalLost, next, { minutes: Math.round((now - Date.parse(still.lastPingAt)) / MIN), lastPoint: this.lastPoint(next.sessionId) });

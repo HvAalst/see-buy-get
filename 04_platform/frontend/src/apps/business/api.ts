@@ -416,6 +416,8 @@ export interface BusinessClient {
   exports: ExportsApi;
   client: SeededAppClient;
   postLoad(load: NewLoad): Promise<Result<PostedLoad & { settlement?: string }>>;
+  /** 2026-11-30 — which countries' codes a load is asked now (a rule on hold is not among them; one that only warns says so). */
+  fiscalAsked(): Promise<Result<{ fiscalCodes: Array<{ country: string; kind: string; state: string }> }>>;
   freightQuote(freightId: string): Promise<Result<{ quote: QuoteView | null }>>;
   recordFreightQuote(freightId: string, body: { amount?: number; currency?: string; reference?: string; note?: string }): Promise<Result<QuoteView>>;
   /** The run's consignment note, as the page the shipper prints. */
@@ -512,6 +514,7 @@ export function createBusinessClient(): BusinessClient {
     exports: exportsApi(client.sbg),
     client,
     postLoad: (load) => call((c) => c.POST('/v1/sbg/dispatch/freight' as never, { body: load } as never) as never),
+    fiscalAsked: () => call((c) => c.GET('/v1/sbg/national-rules/asked' as never, {} as never) as never),
     freightQuote: (freightId) => call((c) => c.GET(`/v1/sbg/dispatch/freight/${encodeURIComponent(freightId)}/quote` as never, {} as never) as never),
     recordFreightQuote: (freightId, body) => call((c) => c.POST(`/v1/sbg/dispatch/freight/${encodeURIComponent(freightId)}/quote` as never, { body } as never) as never),
     bookingNote: (departureId, bookingId) =>

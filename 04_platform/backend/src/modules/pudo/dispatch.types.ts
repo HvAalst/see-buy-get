@@ -639,6 +639,14 @@ export class FreightFiscalIndemnity {
   @ApiPropertyOptional() by?: string;
 }
 
+/** 2026-11-30 — a national rule that was not enforced when this load was accepted: which, how, and when (national-rules.ts). */
+export class FreightRuleMark {
+  @ApiProperty() rule: string;
+  @ApiProperty() country: string;
+  @ApiProperty({ enum: ['warn', 'hold'] }) state: 'warn' | 'hold';
+  @ApiProperty() at: string;
+}
+
 /** …as a driver or the sender reads it: the code, its last day and the moment it stops, or why none is needed; its state now. */
 export class FiscalCodeCard {
   @ApiProperty({ enum: ['RO', 'BG'] }) country: 'RO' | 'BG';
@@ -762,6 +770,8 @@ export class Freight {
   /** 2026-11-24 — the sender's certification of them, and which codes' end its people were already told of. */
   @ApiPropertyOptional({ type: FreightFiscalIndemnity }) fiscalIndemnity?: FreightFiscalIndemnity;
   @ApiPropertyOptional({ type: [String] }) fiscalTold?: string[];
+  /** 2026-11-30 — the national rules that were set aside when it was accepted: kept, and printed on its note. */
+  @ApiPropertyOptional({ type: [FreightRuleMark] }) ruleMarks?: FreightRuleMark[];
   /**
    * FP2 — WHO took the goods over and IN WHAT, fixed at pickup for the consignment note. Read live it would follow
    * the driver's later shifts; a note must name the vehicle that carried this load.

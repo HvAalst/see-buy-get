@@ -107,6 +107,31 @@ insurance → cover zero — and the drop is recorded with the document that cau
   These sit beside the crowd-sourced road constraints, and follow the same rule: absence of a rule is not
   permission.
 
+## 8a. National rules: a register, and three states (2026-11-30)
+
+The owner: “all additional regulations that are country specific should not interfere with the rest of the code that
+is general … When regulations change we should be able to ‘On Hold’ the regulation via the country staff console.”
+
+- **The register** (`backend/src/foundation/national-rules/`): each rule one country’s law asks for is named in
+  `national-rules.ts` (id, country, authority, law, the states it can be in, its numbers). The code that follows a
+  rule asks `ruleState(id)` / `ruleAsked(id)` / `ruleNumber(id, key)` at one point; the general flow never names a
+  regulation. With no service (a rule’s own unit test) every rule is enforced with its numbers as written.
+- **Three states**: `enforced` (asked, refused without), `warn` (asked, nothing refused), `hold` (not asked).
+  A rule says which it can be in; `can: []` = changed in a release, never held (a tax rate).
+- **Setting aside** (`national-rule.service.ts`, `sbg/national-rules/:country/:rule/…`, administration of that
+  country): one person at once with a reason, a source and a review day ≤ 30 days on; a second, different person
+  confirms within 3 days or it is enforced again by itself; it ends the day after its review day unless set again;
+  one person enforces again at once. Every act is in the changes and emailed to the country’s administrators.
+- **Marks**: a load accepted while its codes’ rule was not enforced keeps `ruleMarks`, printed in box 13 of its note.
+- **Numbers** a regulator changes (days a code lasts, minutes of silence) are settings of the rule, within bounds.
+- **In the register today**: `bg-utn`, `ro-uit` (warn, hold), `ro-gps-watch`, `ke-etims` (hold: invoices wait,
+  nothing is lost), `nl-fee-vat` (never held).
+- **A new national rule**: one entry in `NATIONAL_RULES`, the ask at one point in the rule’s own file, its name in
+  `mail.national-rule-news.rule.<id>` (five languages) and `tower.rules.name.<id>` / `tower.rules.asks.<id>`.
+- **A screen never keeps a list of countries**: `GET sbg/national-rules/asked` says which codes a load is asked now.
+- **Not in it yet**: Romania’s 500 kg and RON 10,000 thresholds (their figures are in phrases and flag names),
+  trailer and scale rules, the obligations that block switching a country on (those are lowered by presence).
+
 ## 9. Winding a country down
 
 Lowering or closing a country needs an answer before anyone presses it — shown as the cost of the change, as the

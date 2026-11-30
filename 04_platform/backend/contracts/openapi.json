@@ -4075,6 +4075,210 @@
         }
       }
     },
+    "/v1/sbg/national-rules": {
+      "get": {
+        "operationId": "NationalRules.view",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/sbg/national-rules/asked": {
+      "get": {
+        "operationId": "NationalRules.asked",
+        "summary": "",
+        "description": "What a screen needs before it asks: the codes a load is asked now, by country — a country whose rule is on hold is\nnot here, and one that only warns says so. A screen keeps no list of its own (a nation's rules stay national).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/sbg/national-rules/{country}/{rule}/hold": {
+      "post": {
+        "operationId": "NationalRules.hold",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rule",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleHoldDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sbg/national-rules/{country}/{rule}/confirm": {
+      "post": {
+        "operationId": "NationalRules.confirm",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rule",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sbg/national-rules/{country}/{rule}/enforce": {
+      "post": {
+        "operationId": "NationalRules.enforce",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rule",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleEnforceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sbg/national-rules/{country}/{rule}/number": {
+      "post": {
+        "operationId": "NationalRules.number",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rule",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleNumberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/sbg/business/me/parcels/account": {
       "get": {
         "operationId": "BusinessParcel.account",
@@ -47864,6 +48068,48 @@
           "action"
         ]
       },
+      "RuleHoldDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "warn",
+              "hold"
+            ]
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "RuleConfirmDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          }
+        }
+      },
+      "RuleEnforceDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          }
+        }
+      },
+      "RuleNumberDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          }
+        }
+      },
       "ParcelAccountCompany": {
         "type": "object",
         "properties": {
@@ -75125,6 +75371,33 @@
           "at"
         ]
       },
+      "FreightRuleMark": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "warn",
+              "hold"
+            ]
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule",
+          "country",
+          "state",
+          "at"
+        ]
+      },
       "FreightReload": {
         "type": "object",
         "properties": {
@@ -76612,6 +76885,13 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "ruleMarks": {
+            "description": "2026-11-30 — the national rules that were set aside when it was accepted: kept, and printed on its note.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FreightRuleMark"
             }
           },
           "carriage": {

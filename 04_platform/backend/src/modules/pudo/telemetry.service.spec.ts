@@ -1,3 +1,4 @@
+import { useRuleBook } from '../../foundation/national-rules/national-rules';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { insideRomania, kmFromRomania } from './romania-border';
 import { TelemetryService } from './telemetry.service';
@@ -111,6 +112,34 @@ describe('the GPS watch of a run', () => {
     h.svc.ping('did:drv', SZEGED, 'DRIVER_APP_GPS', T0);
     expect(h.svc.sweep(T0 + 40 * MIN).silent).toBe(0);
     expect(h.topics()).not.toContain(GlosEvent.Pudo.TelematicsSignalLost);
+  });
+
+  it('the watch is Romania’s rule (2026-11-30): its silence is the rule’s number; on hold nothing is watched and an open watch closes; the UIT’s own rule on hold changes nothing here', () => {
+    const w = world();
+    w.loads.push(uitLoad({ pickupCountry: 'NL', destCountry: 'RO' }));
+    const states: Record<string, string> = {};
+    let minutes: number | undefined = 30;
+    useRuleBook({ stateOf: (id) => (states[id] ?? 'enforced') as never, numberOf: (id, key) => (id === 'ro-gps-watch' && key === 'silenceMinutes' ? minutes : undefined) });
+    try {
+      w.svc.ping('did:drv', ARAD, 'DRIVER_APP_GPS', T0);
+      expect(w.svc.sweep(T0 + 16 * MIN).silent).toBe(0);
+      expect(w.svc.sweep(T0 + 31 * MIN).silent).toBe(1);
+      // A number outside the rule's bounds is not followed: the law's 15 minutes.
+      minutes = 100_000;
+      w.svc.ping('did:drv', ARAD, 'DRIVER_APP_GPS', T0 + 40 * MIN);
+      expect(w.svc.sweep(T0 + 56 * MIN).silent).toBe(1);
+      states['ro-uit'] = 'hold';
+      expect(w.svc.ensure('did:drv', T0 + 57 * MIN)).toBeDefined();
+      states['ro-gps-watch'] = 'hold';
+      expect(w.svc.ensure('did:drv', T0 + 58 * MIN)).toBeUndefined();
+      expect(w.svc.openFor('did:drv')).toBeUndefined();
+      expect(w.svc.ping('did:drv', ARAD, 'DRIVER_APP_GPS', T0 + 59 * MIN)).toBeUndefined();
+      // Enforced again, the next position opens a watch as ever.
+      delete states['ro-gps-watch'];
+      expect(w.svc.ping('did:drv', ARAD, 'DRIVER_APP_GPS', T0 + 60 * MIN)).toBeDefined();
+    } finally {
+      useRuleBook(undefined);
+    }
   });
 
   it('keeps a silence over ANAF’s 2 minutes as a gap, even one too short to alert', () => {

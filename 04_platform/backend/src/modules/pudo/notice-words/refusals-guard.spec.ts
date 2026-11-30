@@ -106,6 +106,7 @@ const STAYS_ENGLISH: Record<string, string> = {
   'foundation/entity/entity-admin.service.ts': 'running the companies: staff’s own',
   'modules/pudo/hub-vetting.controller.ts': 'vetting a hub: staff’s own',
   'foundation/sms/code-route.service.ts': 'how codes are sent: staff’s own',
+  'foundation/national-rules/national-rule.service.ts': 'setting a national rule aside: staff’s own',
   'foundation/auth/staff-country.interceptor.ts': 'staff’s countries: staff’s own',
   'modules/pudo/staff-of.ts': 'staff’s own',
   'modules/pudo/flag-case.service.ts': 'cases: staff’s own',

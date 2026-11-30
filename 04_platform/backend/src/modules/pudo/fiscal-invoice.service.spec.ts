@@ -1,3 +1,4 @@
+import { useRuleBook } from '../../foundation/national-rules/national-rules';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { BooksService } from '../../foundation/books/books.service';
 import { ACCOUNT_CODES } from '../../foundation/books/books.types';
@@ -204,6 +205,28 @@ describe('tax invoices — KRA eTIMS, Kenya only', () => {
     expect(rail!.sent.map((s) => s.body.invcNo)).toEqual([1, 1, 2]);
     expect(invoices.forRef('PUD-1')[0].etims).toMatchObject({ state: 'recorded', tries: 2 });
     expect(invoices.forRef('PUD-2')[0].etims.state).toBe('recorded');
+  });
+
+  it('eTIMS on hold (2026-11-30): invoices are still made and numbered, and wait; nothing goes to KRA until the rule is enforced again — then in their order', async () => {
+    await boot();
+    let state = 'hold';
+    useRuleBook({ stateOf: (id) => (id === 'ke-etims' ? state : 'enforced') as never, numberOf: () => undefined });
+    try {
+      shopSale('PUD-1');
+      shopSale('PUD-2');
+      await invoices.settled();
+      await invoices.sendAll();
+      await invoices.settled();
+      expect(rail!.sent).toEqual([]);
+      expect([invoices.forRef('PUD-1')[0], invoices.forRef('PUD-2')[0]].map((i) => [i.number, i.etims.state])).toEqual([[1, 'waiting'], [2, 'waiting']]);
+      state = 'enforced';
+      await invoices.sendAll();
+      await invoices.settled();
+      expect(rail!.sent.map((s) => s.body.invcNo)).toEqual([1, 2]);
+      expect(invoices.forRef('PUD-2')[0].etims.state).toBe('recorded');
+    } finally {
+      useRuleBook(undefined);
+    }
   });
 
   it('an answer lost on the way is asked again with the very same request', async () => {

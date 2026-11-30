@@ -1140,6 +1140,14 @@ export function createOperatorApi(sbg: SbgClient) {
      */
     connections: () => sbg.request((c) => c.GET('/v1/sbg/connections', {})),
     /** 2026-11-16 — sign-in codes: every route a code goes by, and per country the order staff set (the plan's D1). */
+    /** 2026-11-30 — each country's own regulations: the state each is in, who set it aside and until when, its numbers, its changes. */
+    nationalRules: () => sbg.request((c) => c.GET('/v1/sbg/national-rules', {})),
+    holdNationalRule: (country: string, rule: string, body: { state: 'warn' | 'hold'; reason: string; source: string; reviewOn: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/national-rules/{country}/{rule}/hold', { params: { path: { country, rule } }, body })),
+    confirmNationalRule: (country: string, rule: string, body: { by?: string }) => sbg.request((c) => c.POST('/v1/sbg/national-rules/{country}/{rule}/confirm', { params: { path: { country, rule } }, body })),
+    enforceNationalRule: (country: string, rule: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/national-rules/{country}/{rule}/enforce', { params: { path: { country, rule } }, body })),
+    setNationalRuleNumber: (country: string, rule: string, body: { key: string; value: number; reason: string; source: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/national-rules/{country}/{rule}/number', { params: { path: { country, rule } }, body })),
     codeRoutes: () => sbg.request((c) => c.GET('/v1/sbg/code-routes', {})),
     setCodeRouteOrder: (country: string, body: { order: Array<'africastalking' | 'twilio'>; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/code-routes/{country}/order', { params: { path: { country } }, body })),
     setCodeRoute: (country: string, route: string, body: { on: boolean; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/code-routes/{country}/routes/{route}', { params: { path: { country, route } }, body })),

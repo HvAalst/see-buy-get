@@ -13,6 +13,8 @@ export interface StaffMailParams {
   'staff-two-step': { name: string; what: SayValue; next: SayValue; when: string };
   /** Who is on staff changed, or somebody asked for it to: said to members of staff. */
   'staff-account-news': { what: SayValue; next: SayValue; when: string };
+  /** 2026-11-30 — a national rule of a country changed state, or one of its numbers did: said to that country's administrators. */
+  'national-rule-news': { what: SayValue; next: SayValue; when: string };
   /** The system raised a company's payout run this morning: one member of staff with the money role checks it and approves sending (2026-10-27). */
   'payout-run-waiting': { company: string; day: string; count: number; total: SayValue; skipped: number };
   'access-removed': { email: string; what: SayValue; removedBy: string; when: string };
@@ -137,6 +139,31 @@ export const STAFF_MAILS: MailTemplates<keyof StaffMailParams> = {
         { kind: 'button', label: w.say('mail.staff-account-news.button'), href: appUrl('console') },
       ],
       reason: w.say('mail.staff-account-news.reason'),
+    }),
+  },
+  'national-rule-news': {
+    title: 'A national rule set aside, confirmed, enforced again, or a number of it changed',
+    sentWhen: 'An administrator sets a country’s national rule to warn only or on hold, a second confirms it, somebody enforces it again, a hold ends by itself, or one of the rule’s numbers is changed: to every administrator who works in that country.',
+    wired: true,
+    // An alarm.
+    sendLater: 48,
+    sample: {
+      what: 'Amina Otieno put the rule “Bulgaria’s UTN number for goods with high fiscal risk” (Bulgaria) on hold: it is not asked. Reason: “The Minister’s list was withdrawn this morning.” Source: State Gazette 99/2026.',
+      next: 'It is enforced again on 3 December 2026, 09:12, unless a second administrator confirms it: Setup, then Regulations. Confirmed, it stays until its review day, 20 December 2026. If the law did not change, enforce it again there.',
+      when: '2026-11-30T09:12:00Z',
+    },
+    phrased: true,
+    build: (p, w) => ({
+      subject: w.say('mail.national-rule-news.subject'),
+      preheader: w.text(p.what),
+      blocks: [
+        { kind: 'heading', text: w.say('mail.national-rule-news.heading') },
+        { kind: 'paragraph', text: w.text(p.what) },
+        { kind: 'facts', rows: [[w.say('mail.staff-account-news.factWhen'), w.when(p.when)]] },
+        { kind: 'warning', title: w.say('mail.national-rule-news.warnTitle'), text: w.text(p.next) },
+        { kind: 'button', label: w.say('mail.national-rule-news.button'), href: appUrl('console') },
+      ],
+      reason: w.say('mail.national-rule-news.reason'),
     }),
   },
   'payout-run-waiting': {

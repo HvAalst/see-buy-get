@@ -13,6 +13,7 @@ import { OutboxMailSender } from '../mail/outbox-mail.sender';
 import { MAIL_SENDER, type OutgoingMail } from '../mail/mail.types';
 import { TOTP_STEP_SECONDS, totpCode, totpStep } from '../auth/totp';
 import { staffNetworkAllows } from '../auth/staff-network';
+import { said } from '../../modules/pudo/notice-words/say';
 
 /** Round 38 — every account is asked for with the roles it is to hold. */
 const ALL_ROLES = ['support', 'vetting', 'money', 'admin'];
@@ -384,6 +385,29 @@ describe('network staff accounts', () => {
 
     /* 2026-11-01 — staff separated by country (the owner): the countries an account works in, in its token. */
     describe('the countries a member of staff works in', () => {
+      it('a change to a country’s national rule (2026-11-30) is emailed to the administrators who work there — not to one of another country, nor to one without the role', async () => {
+        const { amina, brian } = two();
+        const join = async (name: string, countries: string[], roles: string[]) => {
+          const made = await staff.approve(staff.propose({ email: email(name.toLowerCase()), name, roles, countries }, amina, t0).proposalId, brian, t0);
+          staff.choosePassword(tokenIn(made.link), `${name}-chose-this-one`, t0);
+          return made;
+        };
+        const dan = await join('Dan', ['KE', 'NL'], ALL_ROLES);
+        const eve = await join('Eve', ['BG'], ['support']);
+        const fay = await join('Fay', ['BG'], ALL_ROLES);
+        // Asked for and approved, and no password chosen yet: nobody can sign in as them, so nobody is told.
+        const gus = await staff.approve(staff.propose({ email: email('gus'), name: 'Gus', roles: ALL_ROLES, countries: ['BG'] }, amina, t0).proposalId, brian, t0);
+        const told = (to: string) => outbox.recent(to).filter((m) => m.template === 'national-rule-news');
+        const n = staff.tellAdministratorsOf('bg', said('mail.national-rule-news.lapsedReview.what', { rule: said('mail.national-rule-news.rule.bg-utn'), country: 'Bulgaria' }), said('mail.national-rule-news.lapsed.next'), t0);
+        await settled();
+        expect(n).toBeGreaterThanOrEqual(3);
+        for (const who of [amina, brian, fay]) expect(told(who.email)).toHaveLength(1);
+        for (const who of [dan, eve, gus]) expect(told(who.email)).toHaveLength(0);
+        expect(told(fay.email)[0].text).toContain('The rule “Bulgaria’s UTN number for goods with high fiscal risk” (Bulgaria) is enforced again: its review day passed and nobody set it again.');
+        expect(told(fay.email)[0].text).toContain('Setup, then Regulations');
+        expect(told(fay.email)[0].subject).toBe('SeeBuyGet: a national rule');
+      });
+
       it('carries them in the token; the setup key’s own first account works in every country, and a new one where it was asked for', async () => {
         const { amina, brian } = two();
         expect(amina.countries).toEqual(['*']);

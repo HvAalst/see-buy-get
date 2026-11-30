@@ -67,6 +67,30 @@ describe('staff separated by country, over the wire', () => {
     expect(paged.total).toBe(hers);
     expect((await http().get('/v1/sbg/interest').query({ limit: 1 }).set(bearer(firstToken)).expect(200)).body.total).toBeGreaterThan(hers);
 
+    // 2026-11-30 — NATIONAL RULES: each is one country's own. She is shown none of another country's and cannot set one
+    // aside; a colleague of every country sets Bulgaria's aside at once, cannot confirm it alone, and a second does.
+    const rulesOf = async (token: string) => (await http().get('/v1/sbg/national-rules').set(bearer(token)).expect(200)).body.rules as Array<{ id: string; country: string; state: string }>;
+    const askedOf = async () => ((await http().get('/v1/sbg/national-rules/asked').set(bearer(zara.token)).expect(200)).body.fiscalCodes as Array<{ country: string }>).map((c) => c.country);
+    expect(await rulesOf(zara.token)).toEqual([]);
+    expect((await rulesOf(firstToken)).map((r) => r.id)).toEqual(expect.arrayContaining(['bg-utn', 'ro-uit', 'ro-gps-watch', 'ke-etims', 'nl-fee-vat']));
+    const aside = { state: 'hold', reason: 'The Minister withdrew the list this morning.', source: 'State Gazette 99/2026', reviewOn: new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10) };
+    const refusedHer = await http().post('/v1/sbg/national-rules/BG/bg-utn/hold').set(bearer(zara.token)).send(aside);
+    expect([403, 404]).toContain(refusedHer.status);
+    expect(await askedOf()).toEqual(['RO', 'BG']);
+    // A rule that is changed in a release is never held, by anybody.
+    expect(JSON.stringify((await http().post('/v1/sbg/national-rules/NL/nl-fee-vat/hold').set(bearer(firstToken)).send(aside).expect(400)).body)).toMatch(/cannot be set aside/);
+    const held = (await http().post('/v1/sbg/national-rules/BG/bg-utn/hold').set(bearer(firstToken)).send(aside).expect(201)).body;
+    expect(held).toMatchObject({ state: 'hold', hold: { mine: true, reason: aside.reason } });
+    // What a screen asks before it asks a sender: Bulgaria's code is no longer among them.
+    expect(await askedOf()).toEqual(['RO']);
+    await http().post('/v1/sbg/national-rules/BG/bg-utn/confirm').set(bearer(firstToken)).send({}).expect(403);
+    const confirmed = (await http().post('/v1/sbg/national-rules/BG/bg-utn/confirm').set(bearer(second.token)).send({}).expect(201)).body;
+    expect(confirmed.hold.confirmedBy).toBe(`second ${tag}`);
+    // Going back to the law waits for nobody: one administrator, a reason.
+    await http().post('/v1/sbg/national-rules/BG/bg-utn/enforce').set(bearer(second.token)).send({ reason: 'no' }).expect(400);
+    expect((await http().post('/v1/sbg/national-rules/BG/bg-utn/enforce').set(bearer(second.token)).send({ reason: 'The list is back in force today.' }).expect(201)).body.state).toBe('enforced');
+    expect(await askedOf()).toEqual(['RO', 'BG']);
+
     // Companies: Zambia's is hers to read; Malawi's answers as one that does not exist.
     const zm = (await http().post('/v1/sbg/entities').set(bearer(firstToken)).send({ kind: 'sister', jurisdiction: 'ZM', name: `SeeBuyGet Zambia ${tag}` }).expect(201)).body;
     const mw = (await http().post('/v1/sbg/entities').set(bearer(firstToken)).send({ kind: 'sister', jurisdiction: 'MW', name: `SeeBuyGet Malawi ${tag}` }).expect(201)).body;

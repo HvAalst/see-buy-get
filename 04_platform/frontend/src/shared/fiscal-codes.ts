@@ -35,10 +35,25 @@ export const fiscalHeadWords = (c: FiscalCountry): MessageKey => (c === 'RO' ? '
 export const fiscalBodyWords = (c: FiscalCountry): MessageKey => (c === 'RO' ? 'common.fiscal.roBody' : 'common.fiscal.bgBody');
 export const fiscalFromWords = (c: FiscalCountry): MessageKey => (c === 'RO' ? 'common.fiscal.roFrom' : 'common.fiscal.bgFrom');
 
-/** The countries a load is asked for: where it is taken over or delivered. */
+/**
+ * 2026-11-30 — WHICH OF THEM THE SERVER ASKS NOW (GET national-rules/asked): each is its country's own rule, and staff of
+ * that country may put it on hold (not asked) or set it to warn only (asked, never refused). A form that knows the
+ * countries asks the server once and follows its answer; until it has answered, both are asked as ever — the server
+ * holds the rule either way.
+ */
+let askedNow: Map<FiscalCountry, 'enforced' | 'warn'> | null = null;
+export function setFiscalAsked(list: ReadonlyArray<{ country: string; state: string }> | null): void {
+  askedNow = list === null ? null : new Map(FISCAL_COUNTRIES.flatMap((c) => list.filter((x) => x.country === c).map((x) => [c, x.state === 'warn' ? 'warn' : 'enforced'] as const)));
+}
+/** Asked, and nothing refused for it: a form lets a load through without it. */
+export function fiscalWarnOnly(c: FiscalCountry): boolean {
+  return askedNow?.get(c) === 'warn';
+}
+
+/** The countries a load is asked for: where it is taken over or delivered — and not one whose rule is on hold. */
 export function fiscalCountriesOf(pickup?: string, dest?: string): FiscalCountry[] {
   const ends = new Set([pickup?.trim().toUpperCase(), dest?.trim().toUpperCase()]);
-  return FISCAL_COUNTRIES.filter((c) => ends.has(c));
+  return FISCAL_COUNTRIES.filter((c) => ends.has(c) && (askedNow === null || askedNow.has(c)));
 }
 
 /** The countries the server asked for in a refusal, or nothing for any other refusal. */
@@ -59,7 +74,10 @@ export function fiscalEntryReady(e: FiscalEntry | undefined): boolean {
 }
 
 export function fiscalReady(form: FiscalForm, countries: readonly FiscalCountry[]): boolean {
-  return countries.every((c) => fiscalEntryReady(form[c])) && (countries.length === 0 || form.indemnity === true);
+  // A country that only warns may be left unanswered; what IS answered still reads, and is certified.
+  const left = (c: FiscalCountry) => fiscalWarnOnly(c) && !form[c]?.choice;
+  const answered = countries.filter((c) => !left(c));
+  return answered.every((c) => fiscalEntryReady(form[c])) && (answered.length === 0 || form.indemnity === true);
 }
 
 export interface FiscalCodeBody {

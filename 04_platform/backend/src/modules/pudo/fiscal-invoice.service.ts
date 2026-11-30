@@ -4,6 +4,7 @@ import { BooksService } from '../../foundation/books/books.service';
 import { ACCOUNT_CODES, type AccountCode, type JournalEntry } from '../../foundation/books/books.types';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { buyerTaxNumberOf, fiscalWayOf } from '../../foundation/fiscal/fiscal-ways';
+import { ruleAsked } from '../../foundation/national-rules/national-rules';
 import { escapeHtml } from '../../foundation/mail/mail.blocks';
 import { qrSvgGroup } from '../../foundation/label/qr';
 import { PersistentMap } from '../../foundation/store/persistent-map';
@@ -308,6 +309,9 @@ export class FiscalInvoiceService implements OnModuleInit, OnApplicationBootstra
     if (!rail) return;
     const entity = this.entities.find(entityId);
     if (!entity || fiscalWayOf(entity.jurisdiction) !== 'etims') return;
+    // 2026-11-30 — eTIMS is a national rule of the register: on hold, invoices are still made and numbered, and WAIT —
+    // nothing goes to KRA until the rule is enforced again, when they go in their order. Nothing is lost by a hold.
+    if (!ruleAsked('ke-etims')) return;
     const queue = [...this.invoices.values()]
       .filter((i) => i.entityId === entityId && i.number > 0 && (i.etims.state === 'waiting' || i.etims.state === 'refused'))
       .sort((a, b) => a.number - b.number);

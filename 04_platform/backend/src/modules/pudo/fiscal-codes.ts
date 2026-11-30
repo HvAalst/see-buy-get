@@ -1,4 +1,5 @@
 import { unionBetween } from '../../foundation/countries/customs-union';
+import { ruleMarksOf, ruleNumber, ruleState, type NationalRuleId, type RuleMark } from '../../foundation/national-rules/national-rules';
 import { countryName, day as dayShown, listOf, number, orList, said, sayEnglish, type Said, type SayValue } from './notice-words/say';
 import { refused } from './notice-words/refuse';
 
@@ -36,6 +37,37 @@ export const FISCAL_RULES: Record<FiscalCountry, { kind: 'UIT' | 'UTN'; country:
   RO: { kind: 'UIT', country: 'Romania', system: 'RO e-Transport', days: 5, acquisitionDays: 15, timeZone: 'Europe/Bucharest', exemptions: RO_EXEMPTIONS },
   BG: { kind: 'UTN', country: 'Bulgaria', system: 'goods with high fiscal risk', days: 14, timeZone: 'Europe/Sofia', exemptions: BG_EXEMPTIONS },
 };
+
+/**
+ * 2026-11-30 — each country's code is a NATIONAL RULE of the register (foundation/national-rules): staff of that country
+ * may set it to warn only (asked, never refused) or on hold (not asked), and its days follow the law without a release.
+ * Everything below asks the register at these three points and nowhere else.
+ */
+export const FISCAL_RULE_OF: Record<FiscalCountry, NationalRuleId> = { RO: 'ro-uit', BG: 'bg-utn' };
+/** Refused without it: the rule is enforced. */
+const strict = (c: FiscalCountry, now: number): boolean => ruleState(FISCAL_RULE_OF[c], now) === 'enforced';
+/** Asked at all: enforced, or asked without refusing. */
+const askedNow = (c: FiscalCountry, now: number): boolean => ruleState(FISCAL_RULE_OF[c], now) !== 'hold';
+
+/** The marks a load keeps of the codes' rules that were not enforced when it was accepted — on its note, so nobody reads a slip into a missing code. */
+export function fiscalRuleMarks(pickupCountry: string | undefined, destCountry: string | undefined, now: number): RuleMark[] {
+  const ends = new Set([pickupCountry?.trim().toUpperCase(), destCountry?.trim().toUpperCase()]);
+  return ruleMarksOf(FISCAL_COUNTRIES.filter((c) => ends.has(c)).map((c) => FISCAL_RULE_OF[c]), now);
+}
+
+/** A mark as box 13 of the consignment note says it. */
+export function ruleMarkLines(marks: readonly RuleMark[] | undefined, when: (iso: string) => string): string[] {
+  return (marks ?? []).flatMap((m) => {
+    const country = FISCAL_COUNTRIES.find((c) => FISCAL_RULE_OF[c] === m.rule);
+    if (!country) return [];
+    const rule = FISCAL_RULES[country];
+    return [
+      m.state === 'hold'
+        ? `${rule.country}, ${rule.system}: SeeBuyGet had this rule on hold when the load was accepted (${when(m.at)}); no ${rule.kind} code was asked`
+        : `${rule.country}, ${rule.system}: SeeBuyGet only warned for this rule when the load was accepted (${when(m.at)}); a missing or unreadable ${rule.kind} code was let through`,
+    ];
+  });
+}
 
 /** Romania's weight above which a consignment is declared (gross), whatever it is worth. */
 export const RO_THRESHOLD_KG = 500;
@@ -78,10 +110,13 @@ const keyOf = (c: FiscalCountry): 'ro' | 'bg' => (c === 'RO' ? 'ro' : 'bg');
 const DAY = 86_400_000;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** The countries whose code a load is asked: where it is taken over or delivered, never where it only passes. */
-export function fiscalCountriesOf(pickupCountry?: string, destCountry?: string): FiscalCountry[] {
+/**
+ * The countries whose code a load is asked NOW: where it is taken over or delivered, never where it only passes — and not a
+ * country whose rule staff put on hold (2026-11-30).
+ */
+export function fiscalCountriesOf(pickupCountry?: string, destCountry?: string, now: number = Date.now()): FiscalCountry[] {
   const ends = new Set([pickupCountry?.trim().toUpperCase(), destCountry?.trim().toUpperCase()]);
-  return FISCAL_COUNTRIES.filter((c) => ends.has(c));
+  return FISCAL_COUNTRIES.filter((c) => ends.has(c) && askedNow(c, now));
 }
 
 /** The calendar day it is now in a time zone, YYYY-MM-DD. */
@@ -98,7 +133,8 @@ export function lastDayOf(from: string, days: number): string {
 function daysFor(country: FiscalCountry, load: { pickupCountry?: string; destCountry?: string }): number {
   const rule = FISCAL_RULES[country];
   const acquisition = country === 'RO' && load.destCountry?.toUpperCase() === 'RO' && unionBetween(load.pickupCountry, 'RO') === 'EU';
-  return acquisition && rule.acquisitionDays ? rule.acquisitionDays : rule.days;
+  // The days as staff set them where the law changed them, else as written (national-rules.ts).
+  return acquisition && rule.acquisitionDays ? ruleNumber('ro-uit', 'acquisitionDays') : ruleNumber(FISCAL_RULE_OF[country], 'days');
 }
 
 /** A country's name, said in the reader's language. */
@@ -123,15 +159,25 @@ function asked(countries: FiscalCountry[]): Said {
  * the sender says it is not.
  */
 export function fiscalCodesFor(input: FiscalCodesInput | undefined, load: FiscalLoad, stated: { now: number; by?: string }, requireAll: boolean | (() => boolean) = true): FiscalCode[] {
-  const countries = fiscalCountriesOf(load.pickupCountry, load.destCountry);
+  const countries = fiscalCountriesOf(load.pickupCountry, load.destCountry, stated.now);
   const given = (c: FiscalCountry) => {
     const v = input?.[keyOf(c)];
     return v && (v.code?.trim() || v.exempt?.trim()) ? v : undefined;
   };
-  const missing = countries.filter((c) => !given(c));
+  // A rule that only warns asks, and refuses nothing: a missing code is let through, and so is one that does not read.
+  const missing = countries.filter((c) => !given(c) && strict(c, stated.now));
   // Asked only when something is missing, so a company's system is warned of a rule only where it would refuse this call.
   if (missing.length && (typeof requireAll === 'function' ? requireAll() : requireAll)) throw refused('FIELD_REQUIRED', asked(missing), { field: 'fiscalCodes', countries: missing.join(',') });
-  return countries.filter((c) => given(c)).map((c) => oneCode(c, given(c)!, load, stated));
+  return countries
+    .filter((c) => given(c))
+    .flatMap((c) => {
+      if (strict(c, stated.now)) return [oneCode(c, given(c)!, load, stated)];
+      try {
+        return [oneCode(c, given(c)!, load, stated)];
+      } catch {
+        return [];
+      }
+    });
 }
 
 /** The load a code is asked of: its two countries, its weight, and its declared value in lei where it has one. */
@@ -180,7 +226,8 @@ export function fiscalPickupRefusal(codes: readonly FiscalCode[] | undefined, no
 /** 2026-11-29 — the same, as a phrase: the app is told it in its language, the day written its way. */
 export function fiscalPickupRefusalSaid(codes: readonly FiscalCode[] | undefined, now: number): Said | undefined {
   for (const c of codes ?? []) {
-    if (!c.validThrough) continue;
+    // A code past its day stops the taking over only while its rule is enforced.
+    if (!c.validThrough || !strict(c.country, now)) continue;
     const rule = FISCAL_RULES[c.country];
     if (dayIn(rule.timeZone, now) > c.validThrough) return said('refuse.load.fiscalCodeRanOut', { kind: rule.kind, code: c.code, country: countryOf(c.country), system: systemOf(c.country), validThrough: dayShown(c.validThrough, c.validThrough) });
   }
@@ -264,6 +311,7 @@ export function fiscalKey(c: Pick<FiscalCode, 'country' | 'code'>): string {
 export function fiscalCodesDue(codes: readonly FiscalCode[] | undefined, told: readonly string[] | undefined, now: number): FiscalCode[] {
   return (codes ?? []).filter((c) => {
     const end = expiresAtOf(c);
-    return end !== undefined && Date.parse(end) - now < DAY && !(told ?? []).includes(fiscalKey(c));
+    // Nobody is told a code is running out while its rule is on hold.
+    return askedNow(c.country, now) && end !== undefined && Date.parse(end) - now < DAY && !(told ?? []).includes(fiscalKey(c));
   });
 }
