@@ -156,7 +156,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "What a parcel costs and what each step pays",
     summary: "Each country’s company keeps its own list of amounts, in its own money: what a parcel costs a shop’s float, and what a shop, a hub or a driver is paid for each step. Network staff and that company’s own administrators set it.",
     steps: [
-      "Setup, then Rates & tax. Choose the company. Below the table of rates: “What a parcel costs and what each step pays”.",
+      "Setup, then Rates & tax. Choose the company. Below the table of rates: “What a parcel costs, what each step pays, and what the road starts from”.",
       "Type a figure in the box of the amount you want to set, in that company’s currency. An empty box stands at the figure shown greyed in it, which is what every company starts from. Type 0 for a step the company pays nothing for.",
       "Read the line under the boxes before you save: what one parcel taken in at a counter brings in, and what sorting, shelving and handing it over pay out. It turns red when the second is more than the first, which nearly always means a figure is in the wrong box.",
       "Press Save. The change is listed under “What changed, and who changed it”, with your name and what the figure was before."

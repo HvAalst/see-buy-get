@@ -5,6 +5,7 @@ import { enTowerAll } from '../i18n/catalogs/en.tower';
 import { enHelp } from '../i18n/catalogs/en.help';
 import { enHelpApp } from '../i18n/catalogs/en.help-app';
 import { articles } from './articles';
+import { consoleArticles } from './staff-articles';
 
 /**
  * A NAME THE HELP QUOTES IS A NAME ON A SCREEN. Help puts a button, a heading or a menu path in curly quotes, “Domestic ›
@@ -64,13 +65,29 @@ const NOT_A_SCREEN_NAME: Record<string, string> = {
   // Quoted as words, not as a name to look for.
   'quotations: who said this was paid': 'the question the record answers',
   'papers-that-expire: grounded': 'a word no record carries, quoted to say so',
+  // The staff's own help (held to this test since 2026-11-30).
+  'console-connections: Name (Items, number 1)': 'an example of how the server names a field inside a list, not a name to look for',
+  'staff-reads: the shared key': 'how the record itself names a sign-in that is nobody’s: it comes from the server, not from a catalog',
+  'staff-older-parcels: Lists: search, pages and older records': 'the title of another help article, not a screen',
+  'staff-lists-search-pages: 21–40 of 143': 'an example of the line between the arrows, with its numbers filled in',
 };
+
+/**
+ * 2026-11-30 — THE STAFF’S OWN HELP IS HELD TO IT TOO (the audit of that day: the console’s articles were never read by
+ * this test, and a name had already drifted). Every article an app shows, and every one the console shows — its own, and
+ * the shared ones with the staff’s lines back in place.
+ */
+function everyArticle() {
+  const byId = new Map(articles().map((a) => [a.id, a]));
+  for (const a of consoleArticles()) byId.set(a.id, a);
+  return [...byId.values()];
+}
 
 describe('the names help quotes', () => {
   it('are on a screen: every piece of every quoted name and path is one of the screens’ own words', () => {
     let checked = 0;
     const missing: string[] = [];
-    for (const a of articles()) {
+    for (const a of everyArticle()) {
       for (const text of [a.title, a.summary, ...(a.steps ?? []), ...(a.notes ?? [])]) {
         for (const m of text.matchAll(/“([^”]+)”/g)) {
           const quoted = m[1];
@@ -90,7 +107,7 @@ describe('the names help quotes', () => {
 
   it('allows nothing it does not need: every exception is still quoted somewhere, and still on no screen', () => {
     const quoted = new Set<string>();
-    for (const a of articles()) for (const text of [a.title, a.summary, ...(a.steps ?? []), ...(a.notes ?? [])]) for (const m of text.matchAll(/“([^”]+)”/g)) quoted.add(`${a.id}: ${m[1]}`);
+    for (const a of everyArticle()) for (const text of [a.title, a.summary, ...(a.steps ?? []), ...(a.notes ?? [])]) for (const m of text.matchAll(/“([^”]+)”/g)) quoted.add(`${a.id}: ${m[1]}`);
     for (const key of Object.keys(NOT_A_SCREEN_NAME)) {
       expect(quoted.has(key), `${key} is no longer quoted`).toBe(true);
       const words = key.slice(key.indexOf(': ') + 2);
