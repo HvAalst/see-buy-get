@@ -4,8 +4,8 @@ import { t } from '../../shared/i18n';
 import { fiscalCardWords, fiscalCountriesOf, fiscalFigures, fiscalReady, fiscalWarnOnly, setFiscalAsked } from '../../shared/fiscal-codes';
 import { readFiscalAsked } from '../../shared/fiscalAsked';
 import { FiscalCodes } from '../../shared/ui/FiscalCodes';
-import { KNOWN_RULES, STATE_WORDS, holdReady, numberName, numberReady, reviewBounds, ruleAsks, ruleChangeLine, ruleName, type NationalRuleRow, type NationalRules } from './nationalRules';
-import { RegulationsBody, RegulationsScreen } from './screens/RegulationsScreen';
+import { KNOWN_RULES, STATE_WORDS, rulesAside, holdReady, numberName, numberReady, reviewBounds, ruleAsks, ruleChangeLine, ruleName, type NationalRuleRow, type NationalRules } from './nationalRules';
+import { RegulationsBody, RegulationsScreen, RulesAsideNote } from './screens/RegulationsScreen';
 import { offered } from './staffRoles';
 import type { TowerActions, TowerState } from './useTowerApp';
 
@@ -53,7 +53,7 @@ describe('national rules, as the console reads them', () => {
   });
 
   it('every rule this app knows has its name and what it asks, in words — and the two new numbers of Romania’s rule', () => {
-    expect(KNOWN_RULES).toHaveLength(12);
+    expect(KNOWN_RULES).toHaveLength(13);
     for (const id of KNOWN_RULES) {
       expect(ruleName(id, t)).not.toBe(`tower.rules.name.${id}`);
       expect(ruleName(id, t).length).toBeGreaterThan(8);
@@ -159,6 +159,29 @@ describe('the Regulations screen', () => {
     expect(reader).toContain(t('tower.rules.readOnly'));
     for (const key of ['tower.rules.setHold', 'tower.rules.setWarn', 'tower.rules.confirm', 'tower.rules.enforce', 'tower.rules.number.change'] as const) expect(reader).not.toContain(`>${t(key)}<`);
     expect(body(viewOf())).toContain(t('tower.rules.none'));
+  });
+});
+
+describe('the overview says when a national rule is not enforced (2026-11-30)', () => {
+  it('nothing while every rule is enforced, or while the rules could not be read', () => {
+    expect(rulesAside(null)).toEqual([]);
+    expect(rulesAside(viewOf(utn, vat))).toEqual([]);
+    expect(renderToString(<RulesAsideNote aside={[]} onOpen={nothing} />)).toBe('');
+  });
+
+  it('each rule set aside by its name and its state, counted; the way to Regulations for administration only', () => {
+    const warned: NationalRuleRow = { ...utn, id: 'ro-uit', country: 'RO', state: 'warn' };
+    const aside = rulesAside(viewOf(utn, held, warned, vat));
+    expect(aside.map((r) => r.id)).toEqual(['bg-utn', 'ro-uit']);
+    const html = renderToString(<RulesAsideNote aside={aside} onOpen={nothing} />);
+    expect(html).toContain(t('tower.rules.asideLine', { n: 2 }));
+    expect(html).toContain(`${t('tower.rules.name.bg-utn')} (${t('tower.rules.state.hold')})`);
+    expect(html).toContain(`${t('tower.rules.name.ro-uit')} (${t('tower.rules.state.warn')})`);
+    expect(html).toContain(`>${t('tower.rules.open')}<`);
+    expect(t('tower.rules.asideLine', { n: 1 })).toMatch(/^1 national rule is /);
+    const reader = renderToString(<RulesAsideNote aside={aside} />);
+    expect(reader).toContain(t('tower.rules.name.bg-utn'));
+    expect(reader).not.toContain(`>${t('tower.rules.open')}<`);
   });
 });
 

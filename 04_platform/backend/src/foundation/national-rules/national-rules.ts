@@ -83,6 +83,8 @@ export const NATIONAL_RULES = [
     law: 'Tax Procedures Act (eTIMS)',
     can: ['hold'],
   },
+  // The number a business gives so its tax invoices carry it: asked in that country's shape.
+  { id: 'ke-buyer-tax-number', country: 'KE', authority: 'Kenya Revenue Authority', law: 'The KRA PIN of a buyer on its tax invoices', can: ['warn', 'hold'] },
   // The manifest at Moyale, by the country the load leaves: each direction is asked by its own rule.
   { id: 'ke-border-manifest', country: 'KE', authority: 'Kenya Revenue Authority', law: 'Customs at the Moyale One-Stop Border Post, loads from Kenya to Ethiopia', can: ['warn', 'hold'] },
   { id: 'et-border-manifest', country: 'ET', authority: 'Ethiopian Customs Commission', law: 'Customs at the Moyale One-Stop Border Post, loads from Ethiopia to Kenya', can: ['warn', 'hold'] },

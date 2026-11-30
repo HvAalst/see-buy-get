@@ -4,8 +4,8 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Listing } from '../../../shared/ui/Listing';
 import { useLocale, useT } from '../../../shared/i18n';
 import { momentWords } from '../connections';
-import { STATE_WORDS, holdReady, numberName, numberReady, reviewBounds, ruleAsks, ruleChangeLine, ruleName, type HeldState, type NationalRuleRow, type NationalRules, type RuleNumberRow } from '../nationalRules';
-import { holds } from '../staffRoles';
+import { STATE_WORDS, rulesAside, holdReady, numberName, numberReady, reviewBounds, ruleAsks, ruleChangeLine, ruleName, type HeldState, type NationalRuleRow, type NationalRules, type RuleNumberRow } from '../nationalRules';
+import { holds, offered } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
 
 /**
@@ -79,6 +79,40 @@ export function RegulationsScreen({ state, actions }: { state: TowerState; actio
         />
       )}
     </>
+  );
+}
+
+/**
+ * The overview's line: which national rules are not enforced now, for every member of staff of those countries — a hold
+ * is otherwise seen only on this screen and in an email. Nothing while every rule is enforced, or while it cannot be read.
+ */
+export function RulesAsideLine({ state, actions }: { state: TowerState; actions: TowerActions }) {
+  const client = actions.client();
+  const [view, setView] = useState<NationalRules | null>(null);
+  useEffect(() => {
+    let live = true;
+    void (client?.api.nationalRules() as unknown as Promise<{ data?: NationalRules; error?: unknown }> | undefined)?.then((r) => {
+      if (live && !r.error && r.data) setView(r.data);
+    });
+    return () => {
+      live = false;
+    };
+  }, [client, state.readAt]);
+  return <RulesAsideNote aside={rulesAside(view)} onOpen={offered('rules', state.who?.mode === 'operator' ? state.who.roles : undefined) ? () => actions.go('rules') : undefined} />;
+}
+
+export function RulesAsideNote({ aside, onOpen }: { aside: NationalRuleRow[]; onOpen?: () => void }) {
+  const t = useT();
+  if (aside.length === 0) return null;
+  return (
+    <p class="cerr" role="status" style="max-width:96ch">
+      <b>{t('tower.rules.asideLine', { n: aside.length })}</b> {aside.map((r) => `${ruleName(r.id, t)} (${t(STATE_WORDS[r.state].labelKey)})`).join('; ')}.{' '}
+      {onOpen ? (
+        <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={onOpen}>
+          {t('tower.rules.open')}
+        </button>
+      ) : null}
+    </p>
   );
 }
 

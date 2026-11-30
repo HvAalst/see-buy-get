@@ -165,6 +165,7 @@ export const AM_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.national-rule-news.rule.ro-uit': 'የሮማኒያ UIT ኮድ (RO e-Transport)',
   'mail.national-rule-news.rule.ro-gps-watch': 'በሮማኒያ ውስጥ የተሽከርካሪ ቦታ ክትትል (RO e-Transport)',
   'mail.national-rule-news.rule.ke-etims': 'የኬንያ eTIMS የግብር ደረሰኞች',
+  'mail.national-rule-news.rule.ke-buyer-tax-number': 'በግብር ደረሰኞቹ ላይ የገዢ የኬንያ KRA PIN',
   'mail.national-rule-news.rule.nl-fee-vat': 'በክፍያ ደረሰኞቻችን ላይ የኔዘርላንድ ተ.እ.ታ',
   'mail.national-rule-news.held.what': '{by} ደንቡን “{rule}” ({country}) አቆይቷል፦ አይጠየቅም። ምክንያት፦ “{reason}” ምንጭ፦ {source}',
   'mail.national-rule-news.warned.what': '{by} ደንቡን “{rule}” ({country}) ወደ ማስጠንቀቂያ ብቻ ቀይሯል፦ ይጠየቃል፣ በእሱ ምክንያት ምንም አይከለከልም። ምክንያት፦ “{reason}” ምንጭ፦ {source}',

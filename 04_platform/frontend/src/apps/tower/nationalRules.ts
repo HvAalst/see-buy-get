@@ -68,7 +68,7 @@ export interface NationalRules {
 type T = (key: MessageKey, params?: Record<string, string | number>) => string;
 
 /** A rule's name and what it asks, in the reader's words; a rule this app does not know yet is shown by its id. */
-export const KNOWN_RULES = ['bg-utn', 'ro-uit', 'ro-gps-watch', 'ke-etims', 'ke-border-manifest', 'et-border-manifest', 'ke-scale-stamp', 'ke-trailer-plate', 'nl-trailer-plate', 'nl-trailer-licence', 'ug-trailer-licence', 'nl-fee-vat'];
+export const KNOWN_RULES = ['bg-utn', 'ro-uit', 'ro-gps-watch', 'ke-etims', 'ke-buyer-tax-number', 'ke-border-manifest', 'et-border-manifest', 'ke-scale-stamp', 'ke-trailer-plate', 'nl-trailer-plate', 'nl-trailer-licence', 'ug-trailer-licence', 'nl-fee-vat'];
 const KNOWN = KNOWN_RULES;
 export function ruleName(id: string, t: T): string {
   return KNOWN.includes(id) ? t(`tower.rules.name.${id}` as MessageKey) : id;
@@ -92,6 +92,11 @@ const NUMBER_WORDS: Record<string, MessageKey> = {
 };
 export function numberName(key: string, t: T): string {
   return NUMBER_WORDS[key] ? t(NUMBER_WORDS[key]) : key;
+}
+
+/** The rules that are not enforced now: what the overview says, so nobody forgets one. */
+export function rulesAside(view: NationalRules | null): NationalRuleRow[] {
+  return (view?.rules ?? []).filter((r) => r.state !== 'enforced');
 }
 
 /** The days a review day may be: from tomorrow to the furthest the server allows. YYYY-MM-DD, both. */

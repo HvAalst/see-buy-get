@@ -168,6 +168,7 @@ export const EN_MAIL_STAFF = {
   'mail.national-rule-news.rule.ro-uit': 'Romania’s UIT code (RO e-Transport)',
   'mail.national-rule-news.rule.ro-gps-watch': 'The watch on vehicle positions in Romania (RO e-Transport)',
   'mail.national-rule-news.rule.ke-etims': 'Kenya’s eTIMS tax invoices',
+  'mail.national-rule-news.rule.ke-buyer-tax-number': 'Kenya’s KRA PIN of a buyer on its tax invoices',
   'mail.national-rule-news.rule.nl-fee-vat': 'Dutch VAT on our fee invoices',
   'mail.national-rule-news.held.what': '{by} put the rule “{rule}” ({country}) on hold: it is not asked. Reason: “{reason}” Source: {source}',
   'mail.national-rule-news.warned.what': '{by} set the rule “{rule}” ({country}) to warn only: it is asked, and nothing is refused for it. Reason: “{reason}” Source: {source}',

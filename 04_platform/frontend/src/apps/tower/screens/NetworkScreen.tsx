@@ -1,3 +1,4 @@
+import { RulesAsideLine } from './RegulationsScreen';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { credentialAge } from '../../../shared/account/password';
 import { resetTwoStep, sendStaffLink, stopStaffRemoval, type StaffInvited, type StaffRow } from '../api';
@@ -194,6 +195,9 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
           <b>{t('tower.queues.failedTitle')}</b> — {state.error.detail || state.error.title}
         </p>
       ) : null}
+
+      {/* 2026-11-30 — a national rule that is not enforced now is said here, so nobody forgets one. */}
+      <RulesAsideLine state={state} actions={actions} />
 
       {/* The five numbers. Each carries what it is OF: "1 online" says nothing until you know it is one
           of six, and a float with no currency is a number pretending to be money. */}

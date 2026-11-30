@@ -165,6 +165,7 @@ export const BG_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.national-rule-news.rule.ro-uit': 'Румънският UIT код (RO e-Transport)',
   'mail.national-rule-news.rule.ro-gps-watch': 'Следенето на местоположението на превозните средства в Румъния (RO e-Transport)',
   'mail.national-rule-news.rule.ke-etims': 'Кенийските данъчни фактури eTIMS',
+  'mail.national-rule-news.rule.ke-buyer-tax-number': 'Кенийският KRA PIN на купувач върху данъчните му фактури',
   'mail.national-rule-news.rule.nl-fee-vat': 'Нидерландски ДДС върху нашите фактури за такси',
   'mail.national-rule-news.held.what': '{by} постави правилото „{rule}“ ({country}) на изчакване: не се изисква. Причина: „{reason}“ Източник: {source}',
   'mail.national-rule-news.warned.what': '{by} зададе правилото „{rule}“ ({country}) само да предупреждава: изисква се, но нищо не се отказва заради него. Причина: „{reason}“ Източник: {source}',

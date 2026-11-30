@@ -325,6 +325,41 @@ describe('tax invoices — KRA eTIMS, Kenya only', () => {
     expect(() => invoices.setTaxNumber(invoices.signedInBuyer({ role: 'consumer', did: 'did:glos:person' }), 'P000111222Q')).toThrow(/Only a shop or a store/);
   });
 
+  it('the KRA PIN is Kenya’s rule of the register (2026-11-30): warn only keeps a number of another shape; on hold it is not asked, cannot be given, and invoices carry none', async () => {
+    await boot();
+    const kenyan = invoices.signedInBuyer({ role: 'agent', did: SHOP });
+    const states: Record<string, string> = {};
+    useRuleBook({ stateOf: (id) => (states[id] ?? 'enforced') as never, numberOf: () => undefined });
+    try {
+      // Another rule of Kenya set aside changes nothing here.
+      states['ke-scale-stamp'] = 'hold';
+      expect(() => invoices.setTaxNumber(kenyan, 'KE-2027-000123')).toThrow(/A KRA PIN is a letter, nine digits and a letter/);
+      states['ke-buyer-tax-number'] = 'warn';
+      expect(invoices.taxNumberOf(kenyan)).toMatchObject({ applies: true, name: 'KRA PIN' });
+      expect(invoices.setTaxNumber(kenyan, 'ke-2027-000123')).toMatchObject({ applies: true, number: 'KE-2027-000123' });
+      // Still a number, not a sentence.
+      expect(() => invoices.setTaxNumber(kenyan, 'x')).toThrow(/KRA PIN/);
+      expect(() => invoices.setTaxNumber(kenyan, 'my pin is unknown!')).toThrow(/KRA PIN/);
+      shopSale('PUD-1');
+      await invoices.settled();
+      expect(invoices.forRef('PUD-1')[0].buyer.pin).toBe('KE-2027-000123');
+      states['ke-buyer-tax-number'] = 'hold';
+      expect(invoices.taxNumberOf(kenyan)).toEqual({ applies: false });
+      expect(() => invoices.setTaxNumber(kenyan, 'P051234567X')).toThrow(/No tax number is asked/i);
+      shopSale('PUD-2');
+      await invoices.settled();
+      expect(invoices.forRef('PUD-2')[0].buyer.pin).toBeUndefined();
+      // Enforced again: the number it gave is still there, and the next invoice carries it.
+      delete states['ke-buyer-tax-number'];
+      expect(invoices.taxNumberOf(kenyan)).toMatchObject({ applies: true, number: 'KE-2027-000123' });
+      shopSale('PUD-3');
+      await invoices.settled();
+      expect(invoices.forRef('PUD-3')[0].buyer.pin).toBe('KE-2027-000123');
+    } finally {
+      useRuleBook(undefined);
+    }
+  });
+
   it('a top-up fee charged with the company’s VAT is invoiced in the VAT band', async () => {
     await boot();
     books.post({

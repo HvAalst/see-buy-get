@@ -165,6 +165,7 @@ export const SW_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.national-rule-news.rule.ro-uit': 'Msimbo wa UIT wa Romania (RO e-Transport)',
   'mail.national-rule-news.rule.ro-gps-watch': 'Ufuatiliaji wa mahali pa magari nchini Romania (RO e-Transport)',
   'mail.national-rule-news.rule.ke-etims': 'Ankara za kodi za eTIMS za Kenya',
+  'mail.national-rule-news.rule.ke-buyer-tax-number': 'KRA PIN ya Kenya ya mnunuzi kwenye ankara zake za kodi',
   'mail.national-rule-news.rule.nl-fee-vat': 'VAT ya Uholanzi kwenye ankara zetu za ada',
   'mail.national-rule-news.held.what': '{by} amesimamisha kanuni “{rule}” ({country}): haiulizwi. Sababu: “{reason}” Chanzo: {source}',
   'mail.national-rule-news.warned.what': '{by} ameweka kanuni “{rule}” ({country}) kuwa onyo tu: inaulizwa, na hakuna kinachokataliwa kwa ajili yake. Sababu: “{reason}” Chanzo: {source}',

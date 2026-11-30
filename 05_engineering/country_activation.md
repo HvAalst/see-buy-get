@@ -137,8 +137,12 @@ is general … When regulations change we should be able to ‘On Hold’ the re
 - **A new national rule**: one entry in `NATIONAL_RULES`, the ask at one point in the rule’s own file, its name in
   `mail.national-rule-news.rule.<id>` (five languages) and `tower.rules.name.<id>` / `tower.rules.asks.<id>`.
 - **A screen never keeps a list of countries**: `GET sbg/national-rules/asked` says which codes a load is asked now.
-- **Not in it yet**: the obligations that block switching a country on (those are lowered by presence), the
-  Kenya–Ethiopia border trade list, Kenya’s buyer tax number on invoices, air release at Kenyan customs.
+- **Also in it** (2026-11-30, third part): `ke-buyer-tax-number` (warn: the shape is not checked; hold: not asked,
+  not on invoices, what was given is kept). `GET sbg/national-rules` is read by any member of staff (the overview’s
+  line “… not enforced now”); changing a rule stays administration’s.
+- **Not in it, on purpose**: the obligations that block switching a country on (lowered by presence); the
+  Kenya–Ethiopia border trade list (nothing reads it yet: it goes in with border traders, L41); air release (a
+  general flow with each country’s agencies as data, and Kenya’s weekday hours are office hours, not a rule).
 
 ## 9. Winding a country down
 

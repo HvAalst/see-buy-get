@@ -4,7 +4,7 @@ import { BooksService } from '../../foundation/books/books.service';
 import { ACCOUNT_CODES, type AccountCode, type JournalEntry } from '../../foundation/books/books.types';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { buyerTaxNumberOf, fiscalWayOf } from '../../foundation/fiscal/fiscal-ways';
-import { ruleAsked } from '../../foundation/national-rules/national-rules';
+import { ruleAsked, ruleState, type NationalRuleId } from '../../foundation/national-rules/national-rules';
 import { escapeHtml } from '../../foundation/mail/mail.blocks';
 import { qrSvgGroup } from '../../foundation/label/qr';
 import { PersistentMap } from '../../foundation/store/persistent-map';
@@ -54,6 +54,9 @@ const SEND_EVERY_MS = 60_000;
 const SENDS_PER_GO = 200;
 /** What a person who sent their own parcel is called on the invoice: we keep no name for them, and KRA asks none. */
 const PERSON = 'Cash customer';
+
+/** Which national rule each country's buyer number is (foundation/national-rules). */
+const BUYER_NUMBER_RULE: Readonly<Record<string, NationalRuleId>> = { KE: 'ke-buyer-tax-number' };
 
 @Injectable()
 export class FiscalInvoiceService implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy {
@@ -166,7 +169,7 @@ export class FiscalInvoiceService implements OnModuleInit, OnApplicationBootstra
     const parcel = entry.kind !== 'top-up' && entry.ref ? this.parcelOrNone(entry.ref) : undefined;
     const { buyer, paidBy } = this.buyerOf(payer, parcel);
     // Its tax number, where it gave one in this company's own country: what lets it claim the tax back.
-    const given = buyer.id && buyer.kind !== 'person' ? this.buyerNumbers.get(`${buyer.kind}:${buyer.id}`) : undefined;
+    const given = buyer.id && buyer.kind !== 'person' && this.buyerNumberOf(entity.jurisdiction) ? this.buyerNumbers.get(`${buyer.kind}:${buyer.id}`) : undefined;
     if (given && given.country === entity.jurisdiction?.toUpperCase()) buyer.pin = given.number;
     const original = kind === 'credit' ? this.saleFor(entity.entityId, entry.ref, buyer) : undefined;
     const band = bandFor(net, tax);
@@ -413,9 +416,22 @@ export class FiscalInvoiceService implements OnModuleInit, OnApplicationBootstra
     return store ? { kind: 'store', id: store.vendorId, country: store.country.toUpperCase() } : undefined;
   }
 
+  /**
+   * 2026-11-30 — a country's buyer number is a national rule of the register: on hold it is not asked, shown or put on
+   * an invoice; warn only, it is asked and its shape is not checked (the day a tax authority changes the shape of its
+   * number, businesses are not refused for the new one).
+   */
+  private buyerNumberOf(country: string | undefined): (NonNullable<ReturnType<typeof buyerTaxNumberOf>> & { shapeChecked: boolean }) | undefined {
+    const spec = buyerTaxNumberOf(country);
+    if (!spec) return undefined;
+    const rule = BUYER_NUMBER_RULE[(country ?? '').toUpperCase()];
+    if (rule && !ruleAsked(rule)) return undefined;
+    return { ...spec, shapeChecked: !rule || ruleState(rule) === 'enforced' };
+  }
+
   /** Its tax number, where its country asks for one — and `applies: false`, with nothing else, where it does not. */
   taxNumberOf(buyer: { kind: 'shop' | 'store'; id: string; country: string } | undefined): BuyerTaxNumberView {
-    const spec = buyerTaxNumberOf(buyer?.country);
+    const spec = this.buyerNumberOf(buyer?.country);
     if (!buyer || !spec) return { applies: false };
     const given = this.buyerNumbers.get(`${buyer.kind}:${buyer.id}`);
     return { applies: true, name: spec.name, example: spec.example, ...(given && given.country === buyer.country ? { number: given.number } : {}) };
@@ -428,7 +444,7 @@ export class FiscalInvoiceService implements OnModuleInit, OnApplicationBootstra
    */
   setTaxNumber(buyer: { kind: 'shop' | 'store'; id: string; country: string } | undefined, raw: string): BuyerTaxNumberView {
     if (!buyer) throw refused('FORBIDDEN', said('refuse.fiscalInvoice.onlyAShopOrA'));
-    const spec = buyerTaxNumberOf(buyer.country);
+    const spec = this.buyerNumberOf(buyer.country);
     if (!spec) throw refused('NOT_IN_THIS_COUNTRY', said('refuse.fiscalInvoice.noTaxNumberIsAsked'));
     const number = String(raw ?? '').replace(/\s+/g, '').toUpperCase();
     const key = `${buyer.kind}:${buyer.id}`;
@@ -436,7 +452,8 @@ export class FiscalInvoiceService implements OnModuleInit, OnApplicationBootstra
       this.buyerNumbers.delete(key);
       return this.taxNumberOf(buyer);
     }
-    if (!spec.pattern.test(number)) throw refused('INVALID_INPUT', said('refuse.fiscalInvoice.aIsALetterNine', { name: spec.name, example: spec.example }), { field: 'number' });
+    // Warn only: any number of letters and digits a tax office could write is kept as given.
+    if (spec.shapeChecked ? !spec.pattern.test(number) : !/^[A-Z0-9/-]{5,20}$/.test(number)) throw refused('INVALID_INPUT', said('refuse.fiscalInvoice.aIsALetterNine', { name: spec.name, example: spec.example }), { field: 'number' });
     this.buyerNumbers.set(key, { number, country: buyer.country, at: new Date().toISOString() });
     return this.taxNumberOf(buyer);
   }

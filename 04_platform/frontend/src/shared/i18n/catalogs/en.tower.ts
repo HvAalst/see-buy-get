@@ -3722,6 +3722,10 @@ export const enTowerPrices = {
   // 2026-11-16 — Sign-in codes: the routes a code goes by, steered per country (the plan’s D1 and D4).
   'tower.nav.codes': "Sign-in codes",
   'tower.nav.rules': 'Regulations',
+  'tower.rules.name.ke-buyer-tax-number': 'Kenya: a buyer’s KRA PIN on its tax invoices',
+  'tower.rules.asks.ke-buyer-tax-number': 'A Kenyan shop or store may give its KRA PIN so its tax invoices carry it; it is checked against the shape of a PIN. Warn only: any number is kept as given. On hold: it is not asked, and invoices carry none.',
+  'tower.rules.asideLine': '{n, plural, one {# national rule is} other {# national rules are}} not enforced now:',
+  'tower.rules.open': 'Open Regulations',
   'tower.rules.name.ke-border-manifest': 'Kenya: border manifest at Moyale (loads to Ethiopia)',
   'tower.rules.name.et-border-manifest': 'Ethiopia: border manifest at Moyale (loads to Kenya)',
   'tower.rules.name.ke-scale-stamp': 'Kenya: inspector’s stamp on a scale used for trade',

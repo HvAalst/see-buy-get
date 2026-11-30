@@ -165,6 +165,7 @@ export const NL_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.national-rule-news.rule.ro-uit': 'De Roemeense UIT-code (RO e-Transport)',
   'mail.national-rule-news.rule.ro-gps-watch': 'Het volgen van voertuigposities in Roemenië (RO e-Transport)',
   'mail.national-rule-news.rule.ke-etims': 'De Keniaanse eTIMS-belastingfacturen',
+  'mail.national-rule-news.rule.ke-buyer-tax-number': 'De Keniaanse KRA PIN van een koper op zijn belastingfacturen',
   'mail.national-rule-news.rule.nl-fee-vat': 'Nederlandse btw op onze facturen voor vergoedingen',
   'mail.national-rule-news.held.what': '{by} heeft de regel “{rule}” ({country}) in de wacht gezet: er wordt niet om gevraagd. Reden: “{reason}” Bron: {source}',
   'mail.national-rule-news.warned.what': '{by} heeft de regel “{rule}” ({country}) op alleen waarschuwen gezet: er wordt om gevraagd, en er wordt niets voor geweigerd. Reden: “{reason}” Bron: {source}',
