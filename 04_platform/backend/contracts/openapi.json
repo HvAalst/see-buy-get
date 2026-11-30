@@ -22087,17 +22087,24 @@
         "operationId": "Sbg.listMdps",
         "summary": "",
         "description": "Every hub: where it is and what it charges. The hub itself and network staff also read its number and its bag count.",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "view",
+            "required": false,
+            "in": "query",
+            "description": "Staff: `light` gives each hub’s name, country and zones only.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object"
-                  }
+                  "type": "object"
                 }
               }
             }

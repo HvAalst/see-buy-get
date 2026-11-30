@@ -74,6 +74,11 @@ parcel.destAgentDid])`, then `index.of(shopDid)` gives that shop's parcels witho
     route of its own, after the country filter, is the next step if a country passes a few thousand shops.
   - A business’s parcels: by page from the server (it already took `q`, `limit`, `offset`); the newest 200 were
     all the screen could reach.
+  - The console’s hubs (Network), the same way: `GET mdps?view=light` gives staff every hub’s name, country and
+    zones (for the pick of zones); the cards come a page at a time. Each hub’s row says the bags standing there
+    (`bags: { filling, free }`, staff only), so the console no longer reads EVERY bag of the network to draw the
+    hubs it shows; the number of bags on the road is the total of a page of one (`totes?status=in_transit&limit=1`).
+  - A list that could not be read says so (`common.listFailed`, five languages) with a way to ask again.
 - **2026-11-30 — rows holding typed input can be paged** (`useKept`): what is typed in a row is kept by its list
   while the row is off the page. The console’s four approval queues (shops, drivers, riders’ IDs, hubs) are
   searched and paged with it. The Store app’s “sent as freight” list is searched and paged, and opens on the page

@@ -16,13 +16,11 @@ import {
   agentState,
   checkedIn,
   ageLabel,
-  bagsInTransit,
   coverageLine,
   fillPct,
   flagLabel,
   groupFlags,
   hubSpaceLine,
-  hubSummaries,
   ratingLabel,
   slotsLabel,
   statusMixRows,
@@ -140,6 +138,23 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
       return page ?? null;
     },
     [state.readAt],
+  );
+  // The hubs the same way (2026-11-30): a page from the server, each hub's row saying the bags that stand there.
+  const hubs = useServerListing<HubRow>(
+    async (ask) => {
+      const r = await actions.client()?.api.hubsPage(ask);
+      const page = r && !r.error ? (r.data as { items: HubRow[]; total: number } | undefined) : undefined;
+      return page ?? null;
+    },
+    [state.readAt],
+  );
+  const couldNotRead = (again: () => void) => (
+    <p class="cons__empty">
+      {t('common.listFailed')}{' '}
+      <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={again}>
+        {t('common.retry')}
+      </button>
+    </p>
   );
   // A pin points at its row: the list is searched for that shop, so the row is on the page whichever page it was on.
   const pick = (id: string) => {
@@ -293,7 +308,7 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
           <ServerListing
             list={shops}
             loading={<p class="cons__empty">{t('tower.queues.loading')}</p>}
-            failed={<p class="cons__empty">{t('tower.queues.failedTitle')}</p>}
+            failed={couldNotRead(shops.reload)}
             empty={
               <div class="cons__empty">
                 <p class="cons__emptyt">{t('tower.network.noShopsTitle')}</p>
@@ -362,20 +377,23 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
 
       <ConsoleFold
         title={t('tower.network.hubsTitle')}
-        hint={t('tower.network.bagsOnRoad', { n: bagsInTransit(state.totes ?? []) })}
+        hint={state.bagsOnRoad == null ? undefined : t('tower.network.bagsOnRoad', { n: state.bagsOnRoad })}
       >
-        {state.hubs === null ? (
-          <p class="cons__empty">{t('tower.queues.loading')}</p>
-        ) : state.hubs.length === 0 ? (
-          <div class="cons__empty">
-            <p class="cons__emptyt">{t('tower.network.noHubsTitle')}</p>
-            <p>{t('tower.network.noHubsBody')}</p>
-          </div>
-        ) : (
-          <Listing rows={hubSummaries(state.hubs, state.totes ?? [])} words={({ hub }) => [hub.name, hub.mdpId, hub.gln, ...(hub.zones ?? [])]}>
+        {
+          <ServerListing
+            list={hubs}
+            loading={<p class="cons__empty">{t('tower.queues.loading')}</p>}
+            failed={couldNotRead(hubs.reload)}
+            empty={
+              <div class="cons__empty">
+                <p class="cons__emptyt">{t('tower.network.noHubsTitle')}</p>
+                <p>{t('tower.network.noHubsBody')}</p>
+              </div>
+            }
+          >
             {(shown) => (
           <div class="twr-hubs">
-            {shown.map(({ hub, filling, free }) => (
+            {shown.map((hub) => ({ hub, filling: hub.bags?.filling ?? [], free: hub.bags?.free ?? 0 })).map(({ hub, filling, free }) => (
               <div key={hub.mdpId} class="twr-hub">
                 <div class="twr-hub__head">
                   <span class="ctbl__strong">{hub.name ?? hub.mdpId}</span>
@@ -429,8 +447,8 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
             ))}
           </div>
             )}
-          </Listing>
-        )}
+          </ServerListing>
+        }
       </ConsoleFold>
 
       <RecordPanel actions={actions} />

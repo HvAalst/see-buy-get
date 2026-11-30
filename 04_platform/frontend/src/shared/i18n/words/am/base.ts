@@ -119,6 +119,7 @@ export const words: Record<string, string> = {
   "common.searchOptions": "ዝርዝሩን ይፈልጉ…",
   "common.choose": "ይምረጡ…",
   "common.noMatches": "በዚህ ዝርዝር ውስጥ የሚዛመድ ምንም የለም።",
+  "common.listFailed": "ይህ ዝርዝር አሁን ሊነበብ አልቻለም።",
   "common.stop": "ያቁሙ",
   "agreement.lede": "መመዝገብ በእነዚህ መስማማት ማለት ነው። እዚህ ለማንበብ አንዱን ይንኩ።",
   "agreement.about.terms": "SeeBuyGet የሚሠራውና የማይሠራው፣ እንዲሁም እያንዳንዱ ወገን ሊጠብቀው የሚችለው",

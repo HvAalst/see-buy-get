@@ -174,6 +174,7 @@ export const en = {
   'common.searchOptions': 'Search the list…',
   'common.choose': 'Choose…',
   'common.noMatches': 'Nothing in this list matches that.',
+  'common.listFailed': 'This list could not be read just now.',
   'common.stop': 'Stop',
   // 2026-10-25 — what every sign-up agrees to, and the sheet that asks again after signing in (shared/documents).
   'agreement.lede': 'Signing up means agreeing to these. Tap one to read it here.',

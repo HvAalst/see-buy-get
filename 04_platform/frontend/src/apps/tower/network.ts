@@ -179,6 +179,8 @@ export function statusMixRows(mix: Record<string, number> | undefined): Array<{ 
 
 export interface HubRow {
   mdpId: string;
+  /** 2026-11-30 — the bags standing here, said on the hub's own row for staff: those being filled, and how many are free. */
+  bags?: { filling: ToteRow[]; free: number };
   /** 2026-11-13 — what its tools let it take (site tools), read by staff. */
   toolsView?: import('../../shared/siteTools').SiteToolsView;
   name?: string;

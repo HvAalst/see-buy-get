@@ -119,6 +119,7 @@ export const words: Record<string, string> = {
   "common.searchOptions": "Zoek in de lijst…",
   "common.choose": "Kies…",
   "common.noMatches": "Niets in deze lijst komt daarmee overeen.",
+  "common.listFailed": "Deze lijst kon nu niet worden gelezen.",
   "common.stop": "Stop",
   "agreement.lede": "Je aanmelden betekent dat je hiermee akkoord gaat. Tik op een document om het hier te lezen.",
   "agreement.about.terms": "Wat SeeBuyGet wel en niet doet, en wat elke kant kan verwachten",

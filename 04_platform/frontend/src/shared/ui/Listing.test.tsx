@@ -137,3 +137,16 @@ describe('what a row holds typed is kept while the row is off the page', () => {
     expect(renderToString(<Row id="b" />)).toBe('<i>nothing</i>');
   });
 });
+
+describe('a list that could not be read', () => {
+  it('says so in the reader’s words when the screen gives none of its own — never nothing, never “none yet”', () => {
+    const html = renderToString(
+      <ServerListing list={served({ failed: true })} empty={<p>none yet</p>}>
+        {() => <ul />}
+      </ServerListing>,
+    );
+    expect(html).toContain(t('common.listFailed'));
+    expect(html).toContain('role="alert"');
+    expect(html).not.toContain('none yet');
+  });
+});

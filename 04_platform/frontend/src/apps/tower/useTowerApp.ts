@@ -31,7 +31,7 @@ import { EMPTY_CORRIDOR_FORM, corridorName, type CorridorForm, type CorridorRow,
 import type { DisputeReportRow, ReportRow } from './reports';
 import { EMPTY_COUNTRY_FORM, newCountryCode, overridesOf, takesGoods, testersOnlyToSend, type CatalogueCountry, type InterestCountry, type NewCountryForm, type PresenceLevel, type PresenceProposalRow, type PresenceRow } from './presence';
 import type { ExpiringItem } from './company';
-import type { AgentRow, CoverageCounts, FlagRow, HubRow, ToteRow } from './network';
+import type { AgentRow, CoverageCounts, FlagRow, HubRow } from './network';
 import { setPickedCountry } from '../../lib/sbg/pickedCountry';
 import { keepPick, restoredPick } from './staffCountries';
 import { runSummary, type FundingAction, type FundingRow, type HeldRow, type MorningRun, type PayoutAction, type PayoutRow, type RunResult, type UnmatchedRow } from './settlement';
@@ -115,7 +115,8 @@ export interface TowerState {
   dashboard: DashboardView | null;
   agents: AgentRow[] | null;
   hubs: HubRow[] | null;
-  totes: ToteRow[] | null;
+  /** 2026-11-30 — how many bags are on the road; the bags standing at a hub come on that hub's own row. */
+  bagsOnRoad: number | null;
   coverage: CoverageCounts | null;
 
   /* ---- the operator's decision queues (migrated from the vanilla tower) ---- */
@@ -544,7 +545,7 @@ const INITIAL: TowerState = {
   dashboard: null,
   agents: null,
   hubs: null,
-  totes: null,
+  bagsOnRoad: null,
   coverage: null,
   movers: null,
   papers: null,
@@ -798,11 +799,11 @@ export function useTowerApp(): { state: TowerState; actions: TowerActions } {
    */
   const loadNetwork = useCallback(async (client: TowerClient) => {
     setState((s) => ({ ...s, loading: true }));
-    const [dashboard, agents, hubs, totes, heatmap] = await Promise.all([
+    const [dashboard, agents, hubs, onRoad, heatmap] = await Promise.all([
       client.api.dashboard(),
       client.api.agents(),
       client.api.hubs(),
-      client.api.totes(),
+      client.api.bagsOnRoad(),
       client.api.heatmap(),
     ]);
     // The version handshake, here too: the hazard queue that used to be the first read is support's, and this one is everybody's.
@@ -816,7 +817,7 @@ export function useTowerApp(): { state: TowerState; actions: TowerActions } {
       dashboard: dashboard.error ? null : narrow<DashboardView>(dashboard.data),
       agents: agents.error ? null : (narrow<AgentRow[]>(agents.data) ?? []),
       hubs: hubs.error ? null : (narrow<HubRow[]>(hubs.data) ?? []),
-      totes: totes.error ? null : (narrow<ToteRow[]>(totes.data) ?? []),
+      bagsOnRoad: onRoad.error ? null : (narrow<{ total: number }>(onRoad.data)?.total ?? 0),
       coverage: heatmap.error ? null : (narrow<{ counts?: CoverageCounts }>(heatmap.data)?.counts ?? null),
       readAt: Date.now(),
     }));

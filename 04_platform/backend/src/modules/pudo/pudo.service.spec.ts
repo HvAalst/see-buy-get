@@ -10872,6 +10872,26 @@ describe('PUDO Light', () => {
       }
     });
 
+    it('hubs for the console (2026-11-30): staff’s row says the bags standing there; the light list is name, country and zones — and staff’s alone', () => {
+      const hub = mdps.register({ name: 'Paged Hub', zones: ['PagedZone'], location: at, contactPhone: '+254700999003' }, { approvedBy: 'staff' });
+      mdps.registerTote(hub.mdpId);
+      mdps.registerTote(hub.mdpId);
+      const row = (who: never, view?: string) => (controller.listMdps(who, view) as Row[]).find((m) => m.mdpId === hub.mdpId)!;
+      // One of the two is being filled for a shop; the other stands free.
+      totes.assign(totes.list({ locationId: hub.mdpId })[0].code, onboardAgent('Paged Hub Dest', 'PagedZone', 50).did, 'Paged Hub Dest');
+      const here = totes.list({ locationId: hub.mdpId });
+      expect(row(staff).bags).toMatchObject({ free: 1, filling: [{ status: 'filling', destinationLabel: 'Paged Hub Dest' }] });
+      expect(row(staff).bags).toEqual({ filling: here.filter((b) => b.status === 'filling'), free: here.filter((b) => b.status === 'free').length });
+      expect((row(staff).bags as { free: number; filling: unknown[] }).free + (row(staff).bags as { filling: unknown[] }).filling.length).toBe(2);
+      // The hub itself reads its bags at its own door (`totes?location=`): its row is as it was.
+      expect(row(as('mdp', hub.did))).not.toHaveProperty('bags');
+      expect(row(staff, 'light')).toEqual({ mdpId: hub.mdpId, did: hub.did, name: 'Paged Hub', country: mdps.countryOf(hub), zones: ['PagedZone'] });
+      expect((controller.listMdps(staff, 'light') as Row[]).map((m) => m.mdpId)).toEqual((controller.listMdps(staff) as Row[]).map((m) => m.mdpId));
+      // Anybody else asking for the light list is answered as always: the public row, or its own.
+      expect(row(as('driver', 'did:glos:a-driver'), 'light')).toEqual(row(as('driver', 'did:glos:a-driver')));
+      expect(row(as('mdp', hub.did), 'light')).toMatchObject({ contactPhone: '+254700999003', totes: 2 });
+    });
+
     it('a hub’s sort fee is said in its company’s money, and set beside the hubs in that money only', () => {
       // A circle drawn near a border reaches a hub of another company: a median of shillings and birr is a number about
       // nothing. The fee is public, and so is the money it is in — without it the figure says nothing.

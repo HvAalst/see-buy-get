@@ -290,8 +290,9 @@ export function ParcelsScreen({ business, client, onGo }: { business: BusinessVi
         </div>
         {
           <ServerListing list={list} loading={<p class="cons__empty">{t('business.loading')}</p>} failed={
-              // Could not be read: never said as “none yet” — the way to ask again, and nothing else.
+              // Could not be read: said so, with the way to ask again — never as “none yet”.
               <p class="cons__empty">
+                {t('common.listFailed')}{' '}
                 <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={list.reload}>
                   {t('common.retry')}
                 </button>

@@ -154,3 +154,34 @@ describe('the console’s shops, light and by page', () => {
     expect(r.error?.code).toBe('FORBIDDEN');
   });
 });
+
+/* 2026-11-30 — the hubs the same way, and the bags on the road as a count read off a page of one. */
+describe('the console’s hubs by page, and the bags on the road as a count', () => {
+  const answering = (rows: unknown[], total: string) => {
+    const seen: string[] = [];
+    const { sbg } = setup(async (input) => {
+      seen.push(String((input as Request).url ?? input));
+      return new Response(JSON.stringify(rows), { status: 200, headers: { 'content-type': 'application/json', 'X-Total-Count': total } });
+    });
+    return { seen, api: createOperatorApi(sbg) };
+  };
+
+  it('the light list of every hub, and a page of them with the total', async () => {
+    const { seen, api } = answering([{ mdpId: 'HUB-1' }], '37');
+    await api.hubs();
+    expect(seen[0]).toContain('/v1/sbg/mdps?view=light');
+    const r = await api.hubsPage({ q: 'ruiru', limit: 20, offset: 0 });
+    expect(seen[1]).toContain('q=ruiru');
+    expect(seen[1]).toContain('limit=20');
+    expect(seen[1]).not.toContain('view=');
+    expect(r.data).toMatchObject({ total: 37, items: [{ mdpId: 'HUB-1' }] });
+  });
+
+  it('bags on the road: one row asked, the count read from the header', async () => {
+    const { seen, api } = answering([{ toteId: 't1' }], '12');
+    const r = await api.bagsOnRoad();
+    expect(seen[0]).toContain('status=in_transit');
+    expect(seen[0]).toContain('limit=1');
+    expect(r.data).toMatchObject({ total: 12 });
+  });
+});

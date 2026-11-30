@@ -11,6 +11,12 @@ import type { SbgClient } from '../client';
  * Which is why it stays short and grows one screen at a time. A facade listing every operator route in
  * the contract would say the console does things nobody can do.
  */
+/** A bare list asked by page: the rows, and the total the server says in a header beside them. */
+type BareList = Promise<{ data?: unknown[]; error?: unknown; response: Response }>;
+const paged = (asked: unknown) =>
+  (asked as BareList).then((r) => ({ ...r, data: Array.isArray(r.data) ? { items: r.data, total: Number(r.response.headers.get('X-Total-Count') ?? r.data.length) || r.data.length } : undefined }));
+const pageQuery = (ask: { q?: string; limit: number; offset: number }) => ({ ...(ask.q?.trim() ? { q: ask.q.trim() } : {}), limit: String(ask.limit), offset: String(ask.offset) });
+
 export function createOperatorApi(sbg: SbgClient) {
   return {
     /**
@@ -392,12 +398,7 @@ export function createOperatorApi(sbg: SbgClient) {
     agents: () => sbg.request((c) => c.GET('/v1/sbg/agents', { params: { query: { view: 'light' } } } as never)),
     /** A page of the shops with their float, shelf, rating and tools, searched by the server (2026-11-30): the total comes in a header beside the bare list. */
     agentsPage: (ask: { q?: string; limit: number; offset: number }) =>
-      sbg.request((c) =>
-        (c.GET('/v1/sbg/agents', { params: { query: { ...(ask.q?.trim() ? { q: ask.q.trim() } : {}), limit: String(ask.limit), offset: String(ask.offset) } } } as never) as unknown as Promise<{ data?: unknown[]; error?: unknown; response: Response }>).then((r) => ({
-          ...r,
-          data: Array.isArray(r.data) ? { items: r.data, total: Number(r.response.headers.get('X-Total-Count') ?? r.data.length) || r.data.length } : undefined,
-        })),
-      ),
+      sbg.request((c) => paged(c.GET('/v1/sbg/agents', { params: { query: pageQuery(ask) } } as never))),
 
     /** Every store, as a row made for staff: who it is, which company settles it, its float, how it signs in. */
     stores: () => sbg.request((c) => c.GET('/v1/sbg/vendors', {})),
@@ -409,8 +410,12 @@ export function createOperatorApi(sbg: SbgClient) {
      */
     storeDesk: (vendorId: string) => sbg.request((c) => c.GET('/v1/sbg/vendors/{id}/desk', { params: { path: { id: vendorId } } })),
 
-    /** The sort hubs. */
-    hubs: () => sbg.request((c) => c.GET('/v1/sbg/mdps', {})),
+    /** The sort hubs, light: each one's name, country and zones — for a pick of zones. */
+    hubs: () => sbg.request((c) => c.GET('/v1/sbg/mdps', { params: { query: { view: 'light' } } } as never)),
+    /** A page of the hubs with their floor, fees, tools and the bags standing there, searched by the server (2026-11-30). */
+    hubsPage: (ask: { q?: string; limit: number; offset: number }) => sbg.request((c) => paged(c.GET('/v1/sbg/mdps', { params: { query: pageQuery(ask) } } as never))),
+    /** How many bags are on the road now: a count, read off a page of one. */
+    bagsOnRoad: () => sbg.request((c) => paged(c.GET('/v1/sbg/totes', { params: { query: { location: '', status: 'in_transit', limit: '1' } } } as never))),
 
     /** The bag pool — which hub each is at, what is in it, and which are on the road. */
     // The two filters are typed REQUIRED by the generated client and are optional at runtime — the S5a

@@ -231,7 +231,19 @@ export interface ServerListingProps<T> {
 /** The search box above, the rows of the page, the pages below — as `Listing`, for a list the server pages. */
 export function ServerListing<T>({ list, children, loading, empty, failed, placeholder }: ServerListingProps<T>) {
   const t = useT();
-  if (list.rows === null) return <>{list.failed ? (failed ?? null) : (loading ?? null)}</>;
+  // Could not be read: said so, never as an empty list. A screen gives its own words with its way to ask again.
+  if (list.rows === null)
+    return (
+      <>
+        {list.failed
+          ? (failed ?? (
+              <p class="hint" role="alert">
+                {t('common.listFailed')}
+              </p>
+            ))
+          : (loading ?? null)}
+      </>
+    );
   const searching = Boolean(list.typed.trim());
   if (!searching && list.total === 0 && list.whole === 0) return <>{empty ?? null}</>;
   const searchable = searching || (list.whole ?? list.total) >= LISTING_SEARCH_FROM;

@@ -6382,7 +6382,11 @@ export class SbgController {
   @SignedIn()
   @Get('mdps')
   @AtTheCounter()
-  listMdps(@Actor() actor: IntrospectionResult) {
+  @ApiQuery({ name: 'view', required: false, description: 'Staff: `light` gives each hub’s name, country and zones only.' })
+  listMdps(@Actor() actor: IntrospectionResult, @Query('view') view?: string) {
+    // 2026-11-30 — THE LIGHT LIST, for staff: what a pick of zones needs of EVERY hub. The floor, the bags, the fees and
+    // the tools are for the rows of a page (asked with q, limit and offset).
+    if (actor?.role === 'operator' && view === 'light') return this.mdps.list().map((m) => ({ mdpId: m.mdpId, did: m.did, name: m.name, country: this.mdps.countryOf(m), zones: m.zones }));
     // The number to ring, the company a hub contracts with and how many bags stand there went to any sign-in that asked.
     // A hub not yet approved is shown to itself and to staff, and to nobody else: it works for nobody yet.
     return this.mdps.list().filter((m) => actor?.role === 'operator' || (actor?.did && actor.did === m.did) || this.mdps.isApproved(m)).map((m) => {
@@ -6393,7 +6397,11 @@ export class SbgController {
         // 2026-11-08 — the zone it stands in, on its country's map in force.
         const priceZone = this.zones?.zoneOfHub(m);
         // 2026-11-13 — and what its tools let it take (site-tools.ts): staff read it on the hub's card.
-        return { ...m, currency, totes: this.totes.list({ locationId: m.mdpId }).length, space: this.mdps.spaceOf(m), ...(priceZone ? { priceZone } : {}), ...this.glnOf('hub', m.mdpId), passOnFee: this.mdps.passOnFeeOf(m), feeCeiling: this.mdps.feeCeilingOf(m), toolsView: this.mdps.toolsOf(m) };
+        // 2026-11-30 — for staff, the bags standing here said on the hub's own row (those being filled, and how many are
+        // free): the console read EVERY bag of the network to say this of the hubs it showed.
+        const here = this.totes.list({ locationId: m.mdpId });
+        const bags = actor?.role === 'operator' ? { bags: { filling: here.filter((b) => b.status === 'filling'), free: here.filter((b) => b.status === 'free').length } } : {};
+        return { ...m, currency, totes: here.length, ...bags, space: this.mdps.spaceOf(m), ...(priceZone ? { priceZone } : {}), ...this.glnOf('hub', m.mdpId), passOnFee: this.mdps.passOnFeeOf(m), feeCeiling: this.mdps.feeCeilingOf(m), toolsView: this.mdps.toolsOf(m) };
       }
       return { mdpId: m.mdpId, did: m.did, name: m.name, country: m.country, zones: m.zones, location: m.location, address: m.address, pricePerParcel: m.pricePerParcel, currency, ...this.glnOf('hub', m.mdpId) };
     });

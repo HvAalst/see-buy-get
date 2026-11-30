@@ -415,6 +415,8 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     ],
     notes: [
       "A search box appears from six rows, the arrows from twenty-one: a short list reads as it always did.",
+      "The hubs under Network are read the same way, twenty at a time; each hub’s card shows the bags being filled there and how many stand free.",
+      "If a list says it could not be read just now, press “Try again”. It never means the list is empty.",
       "The shops under Network are read from the server twenty at a time, and searched there by name, zone or location number. Tapping a pin on the map searches the list for that shop, so its row is shown whichever page it was on.",
       "The approval queues (shops, drivers, riders’ IDs, hubs) are searched and paged too. A reason or a date you have started typing in a row stays in it while you search or turn the page; leaving the screen forgets it, as before.",
       "If you work in one country, a page and its count are of your country’s rows only.",

@@ -119,6 +119,7 @@ export const words: Record<string, string> = {
   "common.searchOptions": "Търсене в списъка…",
   "common.choose": "Изберете…",
   "common.noMatches": "Нищо в този списък не отговаря на това.",
+  "common.listFailed": "Този списък не можа да бъде прочетен в момента.",
   "common.stop": "Спиране",
   "agreement.lede": "Регистрацията означава, че сте съгласни с тях. Натиснете някой, за да го прочетете тук.",
   "agreement.about.terms": "Какво прави и какво не прави SeeBuyGet и какво може да очаква всяка страна",

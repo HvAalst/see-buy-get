@@ -119,6 +119,7 @@ export const words: Record<string, string> = {
   "common.searchOptions": "Tafuta kwenye orodha…",
   "common.choose": "Chagua…",
   "common.noMatches": "Hakuna kitu kwenye orodha hii kinacholingana na hicho.",
+  "common.listFailed": "Orodha hii haikuweza kusomwa sasa hivi.",
   "common.stop": "Simamisha",
   "agreement.lede": "Kujisajili kunamaanisha kukubali haya. Gusa mojawapo uisome hapa.",
   "agreement.about.terms": "Kile ambacho SeeBuyGet hufanya na haifanyi, na kile ambacho kila upande unaweza kutarajia",
