@@ -183,6 +183,14 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // 2026-11-01/02 — the apps feel native (the owner: "If needed, update the help pages too"). All inside the apps: none is
   // about getting in or getting started on the public site, which keeps its own list (help.test).
   // The call to install, pinned until the app is installed, and its guide to notifications; the shortcuts on its icon.
+  // 2026-11-30 — THE PARTNER APP'S OWN HELP (the owner asked whether its help was up to date: it had only the five articles every
+  // app shares). Joining a company, what is owed to its hands, its money, payments at its counters, and what we owe it by the week.
+  // Each says what the screens do today and promises nothing more (the fee and whose money it is are legal.html L62, L75, L76).
+  { id: 'partner-join', apps: ['partner'], group: 'start', steps: 4, notes: ['note', 'note', 'careful'] },
+  { id: 'partner-counter-payments', apps: ['partner'], group: 'start', steps: 4, notes: ['note', 'careful', 'note', 'note', 'rare', 'rare'] },
+  { id: 'partner-what-we-owe', apps: ['partner'], group: 'daily', steps: 3, notes: ['note', 'note', 'note', 'why'] },
+  { id: 'partner-money', apps: ['partner'], group: 'daily', steps: 4, notes: ['note', 'note', 'note', 'note', 'rare'] },
+  { id: 'partner-weekly-statement', apps: ['partner'], group: 'daily', steps: 3, notes: ['note', 'note', 'note'] },
   { id: 'install-app', apps: ['agent', 'mdp', 'driver', 'fleet', 'vendor', 'send', 'business', 'partner'], group: 'start', steps: 6, notes: ['note', 'careful', 'note', 'note', 'why', 'note'] },
   // Back, a sheet swiped down, pulling down to refresh, and a business load's record in sections.
   { id: 'get-around', apps: ['agent', 'mdp', 'driver', 'fleet', 'vendor', 'send', 'business', 'partner'], group: 'start', steps: 5, notes: ['note', 'note', 'rare', 'note'] },
