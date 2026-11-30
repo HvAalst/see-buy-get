@@ -10919,6 +10919,34 @@ describe('PUDO Light', () => {
       expect(row(as('mdp', hub.did), 'light')).toMatchObject({ contactPhone: '+254700999003', totes: 2 });
     });
 
+    it('hubs by state (2026-11-30): staff’s row says working, down or full, and the list can be asked for one of them — staff’s alone', () => {
+      const up = mdps.register({ name: 'State Hub Up', zones: ['StateHubA'], location: at }, { approvedBy: 'staff' });
+      const off = mdps.register({ name: 'State Hub Down', zones: ['StateHubB'], location: at }, { approvedBy: 'staff' });
+      mdps.markDown(off.mdpId, { reason: 'power', until: new Date(Date.now() + 3_600_000).toISOString() }, { name: 'Amina', role: 'staff' });
+      const rows = (state?: string) => controller.listMdps(staff, undefined, state) as Row[];
+      const ids = (state?: string) => rows(state).map((m) => m.mdpId);
+      expect(rows().find((m) => m.mdpId === up.mdpId)!.state).toBe('working');
+      expect(rows().find((m) => m.mdpId === off.mdpId)!.state).toBe('down');
+      expect(ids('down')).toContain(off.mdpId);
+      expect(ids('down')).not.toContain(up.mdpId);
+      expect(ids('working')).toContain(up.mdpId);
+      expect(ids('working')).not.toContain(off.mdpId);
+      expect(rows('down').every((m) => m.state === 'down')).toBe(true);
+      // A state nobody knows asks nothing — never an empty list read as “no hubs”.
+      expect(ids('nonsense')).toEqual(ids());
+      // Anybody else is answered as always: every approved hub, and no word about its state.
+      const driver = as('driver', 'did:glos:a-driver');
+      const publicRows = controller.listMdps(driver, undefined, 'down') as Row[];
+      expect(publicRows).toEqual(controller.listMdps(driver) as Row[]);
+      expect(publicRows.map((m) => m.mdpId)).toContain(up.mdpId);
+      for (const m of publicRows) expect(m).not.toHaveProperty('state');
+      // The hub reading its own row: its own, whatever it asks, and no staff word on it.
+      const own = controller.listMdps(as('mdp', up.did), undefined, 'down') as Row[];
+      expect(own.find((m) => m.mdpId === up.mdpId)).toBeDefined();
+      expect(own.find((m) => m.mdpId === up.mdpId)).not.toHaveProperty('state');
+      mdps.markUp(off.mdpId, 'Amina');
+    });
+
     it('a hub’s sort fee is said in its company’s money, and set beside the hubs in that money only', () => {
       // A circle drawn near a border reaches a hub of another company: a median of shillings and birr is a number about
       // nothing. The fee is public, and so is the money it is in — without it the figure says nothing.

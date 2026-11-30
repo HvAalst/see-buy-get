@@ -231,7 +231,7 @@ export interface ParcelsApi {
   send: (body: SendParcel) => Promise<Result<ParcelSent>>;
   pay: (parcelId: string) => Promise<Result<ParcelSent>>;
   label: (parcelId: string) => Promise<Result<{ parcelId: string; svg: string; qrPayload: string }>>;
-  book: (q?: { q?: string; limit?: number; offset?: number }) => Promise<Result<{ items: ParcelBookLine[]; total: number; balance?: number | null }>>;
+  book: (q?: { q?: string; limit?: number; offset?: number; type?: string }) => Promise<Result<{ items: ParcelBookLine[]; total: number; balance?: number | null }>>;
   callOffPreview: (parcelId: string, backTo?: 'door') => Promise<Result<ParcelCallOff>>;
   movePreview: (parcelId: string, to: string) => Promise<Result<ParcelMove>>;
   move: (parcelId: string, to: string, expectedTotal: number) => Promise<Result<{ parcelId: string; moved: true; now: number; currency?: string }>>;
@@ -272,8 +272,8 @@ export function parcelsApi(sbg: SbgClient): ParcelsApi {
     send: (body) => call((c) => c.POST('/v1/sbg/business/me/parcels' as never, { body } as never) as never),
     pay: (parcelId) => call((c) => c.POST(`/v1/sbg/business/me/parcels/${id(parcelId)}/pay` as never, {} as never) as never),
     label: (parcelId) => call((c) => c.GET(`/v1/sbg/business/me/parcels/${id(parcelId)}/label` as never, {} as never) as never),
-    book: (q: { q?: string; limit?: number; offset?: number } = {}) =>
-      call((c) => c.GET('/v1/sbg/business/me/parcels/book' as never, { params: { query: { ...(q.q?.trim() ? { q: q.q.trim() } : {}), limit: String(q.limit ?? 20), offset: String(q.offset ?? 0) } } } as never) as never),
+    book: (q: { q?: string; limit?: number; offset?: number; type?: string } = {}) =>
+      call((c) => c.GET('/v1/sbg/business/me/parcels/book' as never, { params: { query: { ...(q.q?.trim() ? { q: q.q.trim() } : {}), ...(q.type ? { type: q.type } : {}), limit: String(q.limit ?? 20), offset: String(q.offset ?? 0) } } } as never) as never),
     movePreview: (parcelId, to) => call((c) => c.GET(`/v1/sbg/business/me/parcels/${id(parcelId)}/move` as never, { params: { query: { to } } } as never) as never),
     move: (parcelId, to, expectedTotal) => call((c) => c.POST(`/v1/sbg/business/me/parcels/${id(parcelId)}/move` as never, { body: { to, expectedTotal } } as never) as never),
     callOffPreview: (parcelId, backTo) => call((c) => c.GET(`/v1/sbg/business/me/parcels/${id(parcelId)}/call-off` as never, { params: { query: backTo ? { backTo } : {} } } as never) as never),

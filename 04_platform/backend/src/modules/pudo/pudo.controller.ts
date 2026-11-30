@@ -226,6 +226,7 @@ import { PilotService } from './pilot.service';
 import { CustodyCapView, HandoverManifest, Parcel, SiteToolsView } from './pudo.types';
 import { scaleCounts, shopCardTools, type SiteToolsInput } from './site-tools';
 import { isShopState, shopStateOf } from './shop-state';
+import { hubStateOf, isHubState } from './hub-state';
 import { offPlanSaid } from './route-plan.types';
 import { ShopChoiceService } from './shop-choice.service';
 import { ZoneMapService } from './zone-map.service';
@@ -6392,13 +6393,18 @@ export class SbgController {
   @Get('mdps')
   @AtTheCounter()
   @ApiQuery({ name: 'view', required: false, description: 'Staff: `light` gives each hub’s name, country and zones only.' })
-  listMdps(@Actor() actor: IntrospectionResult, @Query('view') view?: string) {
+  @ApiQuery({ name: 'state', required: false, description: 'Staff: only the hubs in this state (working, down, full).' })
+  listMdps(@Actor() actor: IntrospectionResult, @Query('view') view?: string, @Query('state') state?: string) {
     // 2026-11-30 — THE LIGHT LIST, for staff: what a pick of zones needs of EVERY hub. The floor, the bags, the fees and
     // the tools are for the rows of a page (asked with q, limit and offset).
     if (actor?.role === 'operator' && view === 'light') return this.mdps.list().map((m) => ({ mdpId: m.mdpId, did: m.did, name: m.name, country: this.mdps.countryOf(m), zones: m.zones }));
     // The number to ring, the company a hub contracts with and how many bags stand there went to any sign-in that asked.
     // A hub not yet approved is shown to itself and to staff, and to nobody else: it works for nobody yet.
-    return this.mdps.list().filter((m) => actor?.role === 'operator' || (actor?.did && actor.did === m.did) || this.mdps.isApproved(m)).map((m) => {
+    // 2026-11-30 — staff may ask for the hubs in ONE state (hub-state.ts); a state nobody knows asks nothing, and anybody
+    // else is answered as always.
+    const inState = actor?.role === 'operator' && isHubState(state) ? state : undefined;
+    const now = Date.now();
+    const rows = this.mdps.list().filter((m) => actor?.role === 'operator' || (actor?.did && actor.did === m.did) || this.mdps.isApproved(m)).map((m) => {
       // What it charges is said with the money it charges in: the company's that contracts the hub.
       const currency = this.mdps.currencyOf(m);
       // 2026-11-02 — and what its floor holds against its space: its start screen, and staff's list of hubs ("full — bags wait").
@@ -6409,11 +6415,13 @@ export class SbgController {
         // 2026-11-30 — for staff, the bags standing here said on the hub's own row (those being filled, and how many are
         // free): the console read EVERY bag of the network to say this of the hubs it showed.
         const here = this.totes.list({ locationId: m.mdpId });
-        const bags = actor?.role === 'operator' ? { bags: { filling: here.filter((b) => b.status === 'filling'), free: here.filter((b) => b.status === 'free').length } } : {};
-        return { ...m, currency, totes: here.length, ...bags, space: this.mdps.spaceOf(m), ...(priceZone ? { priceZone } : {}), ...this.glnOf('hub', m.mdpId), passOnFee: this.mdps.passOnFeeOf(m), feeCeiling: this.mdps.feeCeilingOf(m), toolsView: this.mdps.toolsOf(m) };
+        const space = this.mdps.spaceOf(m, now);
+        const bags = actor?.role === 'operator' ? { bags: { filling: here.filter((b) => b.status === 'filling'), free: here.filter((b) => b.status === 'free').length }, state: hubStateOf(this.mdps.isDown(m, now), space) } : {};
+        return { ...m, currency, totes: here.length, ...bags, space, ...(priceZone ? { priceZone } : {}), ...this.glnOf('hub', m.mdpId), passOnFee: this.mdps.passOnFeeOf(m), feeCeiling: this.mdps.feeCeilingOf(m), toolsView: this.mdps.toolsOf(m) };
       }
       return { mdpId: m.mdpId, did: m.did, name: m.name, country: m.country, zones: m.zones, location: m.location, address: m.address, pricePerParcel: m.pricePerParcel, currency, ...this.glnOf('hub', m.mdpId) };
     });
+    return inState ? rows.filter((r) => (r as { state?: string }).state === inState) : rows;
   }
 
   /** Register a fresh laminated tote (QR + human code) into the pool at this MDP. */

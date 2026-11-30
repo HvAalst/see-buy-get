@@ -189,6 +189,10 @@ describe('the console’s hubs by page, and the bags on the road as a count', ()
     expect(seen[1]).toContain('limit=20');
     expect(seen[1]).not.toContain('view=');
     expect(r.data).toMatchObject({ total: 37, items: [{ mdpId: 'HUB-1' }] });
+    // 2026-11-30 — one state is asked of the server, and none when none is picked.
+    expect(seen[1]).not.toContain('state=');
+    await api.hubsPage({ limit: 20, offset: 0, state: 'down' });
+    expect(seen[2]).toContain('state=down');
   });
 
   it('bags on the road: one row asked, the count read from the header', async () => {

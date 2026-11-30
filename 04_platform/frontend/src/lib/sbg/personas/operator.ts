@@ -414,7 +414,8 @@ export function createOperatorApi(sbg: SbgClient) {
     /** The sort hubs, light: each one's name, country and zones — for a pick of zones. */
     hubs: () => sbg.request((c) => c.GET('/v1/sbg/mdps', { params: { query: { view: 'light' } } } as never)),
     /** A page of the hubs with their floor, fees, tools and the bags standing there, searched by the server (2026-11-30). */
-    hubsPage: (ask: { q?: string; limit: number; offset: number }) => sbg.request((c) => paged(c.GET('/v1/sbg/mdps', { params: { query: pageQuery(ask) } } as never))),
+    hubsPage: (ask: { q?: string; limit: number; offset: number; state?: string }) =>
+      sbg.request((c) => paged(c.GET('/v1/sbg/mdps', { params: { query: { ...pageQuery(ask), ...(ask.state ? { state: ask.state } : {}) } } } as never))),
     /** How many bags are on the road now: a count, read off a page of one. */
     bagsOnRoad: () => sbg.request((c) => paged(c.GET('/v1/sbg/totes', { params: { query: { location: '', status: 'in_transit', limit: '1' } } } as never))),
 

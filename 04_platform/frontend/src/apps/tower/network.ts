@@ -56,6 +56,13 @@ export const AGENT_OFFLINE_H = 1;
  * decision somebody made. The registration states come first for the same reason — a shop that has not
  * been approved yet is not "offline", it has never been on.
  */
+/** The states a hub can be asked by, in the order they are offered as a pick. */
+export const HUB_STATE_WORDS: Record<string, MessageKey> = {
+  working: 'tower.network.hubState.working',
+  down: 'tower.network.hubState.down',
+  full: 'tower.network.hubState.full',
+};
+
 /** Every state a shop's row can say, in the order they are offered as a pick. */
 export const AGENT_STATES: Record<string, { tone: AgentTone; labelKey: MessageKey }> = {
   active: { tone: 'ok', labelKey: 'tower.network.agent.active' },
@@ -197,6 +204,8 @@ export interface HubRow {
   mdpId: string;
   /** 2026-11-30 — the bags standing here, said on the hub's own row for staff: those being filled, and how many are free. */
   bags?: { filling: ToteRow[]; free: number };
+  /** 2026-11-30 — the one word the server says of the hub (working, down, full): the list is asked by it. */
+  state?: string;
   /** 2026-11-13 — what its tools let it take (site tools), read by staff. */
   toolsView?: import('../../shared/siteTools').SiteToolsView;
   name?: string;

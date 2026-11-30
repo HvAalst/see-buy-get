@@ -22105,6 +22105,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "description": "Staff: only the hubs in this state (working, down, full).",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {

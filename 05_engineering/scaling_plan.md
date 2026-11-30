@@ -82,6 +82,10 @@ parcel.destAgentDid])`, then `index.of(shopDid)` gives that shop's parcels witho
   - The console’s shops can be asked by state (`GET agents?state=offline`, staff only): the server says one word of
     each shop on its row (`state`, `shop-state.ts`) and the console’s tag follows it. A search on the server reads
     the row’s fields, not the word the screen prints, so typing “offline” had stopped finding anything.
+  - The hubs the same way (`GET mdps?state=working|down|full`, staff only; `hub-state.ts`): down before full.
+    A business’s account book is asked by kind (`type=TOP_UP|BILLING|REBATE`, which the route already took).
+    The rule for any list searched on the server: a word the SCREEN prints is not found — give the row a field
+    and the list a pick.
   - A business’s account book (top-ups, parcels paid, money back) comes by page and is searched on the server
     (the route already took `q`, `limit`, `offset`): every line is reachable, where the newest 200 were.
 - **2026-11-30 — rows holding typed input can be paged** (`useKept`): what is typed in a row is kept by its list

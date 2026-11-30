@@ -14,6 +14,7 @@ import { paperDay } from '../../../shared/papers';
 import {
   AGENT_OFFLINE_H,
   AGENT_STATES,
+  HUB_STATE_WORDS,
   agentState,
   checkedIn,
   ageLabel,
@@ -143,13 +144,14 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
     [state.readAt, inState],
   );
   // The hubs the same way (2026-11-30): a page from the server, each hub's row saying the bags that stand there.
+  const [hubsIn, setHubsIn] = useState('');
   const hubs = useServerListing<HubRow>(
     async (ask) => {
-      const r = await actions.client()?.api.hubsPage(ask);
+      const r = await actions.client()?.api.hubsPage({ ...ask, ...(hubsIn ? { state: hubsIn } : {}) });
       const page = r && !r.error ? (r.data as { items: HubRow[]; total: number } | undefined) : undefined;
       return page ?? null;
     },
-    [state.readAt],
+    [state.readAt, hubsIn],
   );
   const couldNotRead = (again: () => void) => (
     <p class="cons__empty">
@@ -395,17 +397,28 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
         title={t('tower.network.hubsTitle')}
         hint={state.bagsOnRoad == null ? undefined : t('tower.network.bagsOnRoad', { n: state.bagsOnRoad })}
       >
+        <ConsolePick
+          label={t('tower.network.col.state')}
+          value={hubsIn}
+          onChange={(v) => {
+            setHubsIn(v);
+            hubs.setOffset(0);
+          }}
+          options={[{ value: '', label: t('tower.network.stateAll') }, ...Object.entries(HUB_STATE_WORDS).map(([key, word]) => ({ value: key, label: t(word) }))]}
+        />
         {
           <ServerListing
             list={hubs}
             loading={<p class="cons__empty">{t('tower.queues.loading')}</p>}
             failed={couldNotRead(hubs.reload)}
-            empty={
+            empty={hubsIn ? (
+              <p class="hint" role="status">{t('tower.network.hubStateNone')}</p>
+            ) : (
               <div class="cons__empty">
                 <p class="cons__emptyt">{t('tower.network.noHubsTitle')}</p>
                 <p>{t('tower.network.noHubsBody')}</p>
               </div>
-            }
+            )}
           >
             {(shown) => (
           <div class="twr-hubs">

@@ -636,15 +636,27 @@ function Book({ api, currency }: { api: ReturnType<typeof parcelsApi>; currency:
   const t = useT();
   // 2026-11-30 — by page from the server, searched there (a parcel's number, a note): every line can be reached, where
   // the newest 200 were — and a book that could not be read says so, where it said “nothing yet”.
+  // A pick of ONE kind, asked of the server: its search finds a parcel's number or a note, not the word printed here.
+  const [kind, setKind] = useState('');
   const book = useServerListing<ParcelBookLine>(async (ask) => {
-    const r = await api.book(ask);
+    const r = await api.book({ ...ask, ...(kind ? { type: kind } : {}) });
     return r.error || !r.data ? null : { items: r.data.items, total: r.data.total };
-  }, [api]);
+  }, [api, kind]);
   return (
+    <>
+    <ConsolePick
+      label={t('business.parcels.book.kind')}
+      value={kind}
+      onChange={(v) => {
+        setKind(v);
+        book.setOffset(0);
+      }}
+      options={[{ value: '', label: t('business.parcels.book.everyKind') }, ...['TOP_UP', 'BILLING', 'REBATE'].map((k) => ({ value: k, label: t(bookWord(k)) }))]}
+    />
     <ServerListing
       list={book}
       loading={<p class="cons__empty">{t('business.loading')}</p>}
-      empty={<p class="cons__empty">{t('business.parcels.bookEmpty')}</p>}
+      empty={<p class="cons__empty">{t(kind ? 'business.parcels.book.noneOfKind' : 'business.parcels.bookEmpty')}</p>}
       failed={
         <p class="cons__empty">
           {t('common.listFailed')}{' '}
@@ -673,6 +685,7 @@ function Book({ api, currency }: { api: ReturnType<typeof parcelsApi>; currency:
     </div>
       )}
     </ServerListing>
+    </>
   );
 }
 

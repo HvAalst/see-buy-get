@@ -417,6 +417,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "A search box appears from six rows, the arrows from twenty-one: a short list reads as it always did.",
       "The hubs under Network are read the same way, twenty at a time; each hub’s card shows the bags being filled there and how many stand free.",
       "If a list says it could not be read just now, press “Try again”. It never means the list is empty.",
+      "Above the hubs under Network, “State” shows the hubs that are working, down or full. A hub that is down and full is shown as down.",
       "Above the shops under Network, “State” shows the shops in one state only: offline, low float, locked and so on. Choose “Every state” to see all again. Tapping a pin on the map shows that shop whatever its state.",
       "The shops under Network are read from the server twenty at a time, and searched there by name, zone or location number. Tapping a pin on the map searches the list for that shop, so its row is shown whichever page it was on.",
       "The approval queues (shops, drivers, riders’ IDs, hubs) are searched and paged too. A reason or a date you have started typing in a row stays in it while you search or turn the page; leaving the screen forgets it, as before.",
