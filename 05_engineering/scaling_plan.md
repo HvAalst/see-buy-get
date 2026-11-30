@@ -59,6 +59,25 @@ parcel.destAgentDid])`, then `index.of(shopDid)` gives that shop's parcels witho
 - **Posted loads** (`GET dispatch/posted`): searched (`q`), by page when asked, the archived ones counted (`older`)
   and read with `older=1`; one load by its id is `postedOne`, no longer a search of the whole list.
 - **The bell**: by page (`limit`, `offset`, `total`), searched by the words the reader sees (`q`), read by index.
+- **2026-11-30 — a page is cut AFTER the country filter.** `ListPageInterceptor` is named first among the module’s
+  interceptors, so it is the last to touch an answer. Named last it cut the page first: a member of staff who works
+  in one country, asking for a page, got a page of every country’s rows with the others taken out, and a total that
+  counted them. Nothing of another country was shown; the pages and the count were wrong. Checked over the wire
+  (`test/staff-countries.e2e-spec.ts`).
+- **2026-11-30 — lists the server pages** (`useServerListing`, `ServerListing` in `shared/ui/Listing.tsx`): the
+  screen holds the twenty rows it shows; the search is asked of the server 300 ms after the last letter.
+  - The console’s shops (Network): `GET agents?view=light` gives staff every shop’s name, place, state and last
+    sign of life, from the record alone — for the map, the count of shops heard from, the zones, and a pick by
+    name. The rows with float, shelf, rating and tools come a page at a time (`q`, `limit`, `offset`, the total in
+    `X-Total-Count`). The whole heavy list is no longer read by any screen; asked without a page it still answers
+    as before, and for a page the server still works the heavy fields out for every shop before cutting — a paged
+    route of its own, after the country filter, is the next step if a country passes a few thousand shops.
+  - A business’s parcels: by page from the server (it already took `q`, `limit`, `offset`); the newest 200 were
+    all the screen could reach.
+- **2026-11-30 — rows holding typed input can be paged** (`useKept`): what is typed in a row is kept by its list
+  while the row is off the page. The console’s four approval queues (shops, drivers, riders’ IDs, hubs) are
+  searched and paged with it. The Store app’s “sent as freight” list is searched and paged, and opens on the page
+  of the load a notice named.
 
 What was written before this was built:
 

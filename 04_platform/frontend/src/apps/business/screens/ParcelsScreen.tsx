@@ -8,7 +8,7 @@ import { CodeCard } from '../../../shared/ui/CodeCard';
 import { downscaleImage } from '../../../shared/media';
 import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
 import { failedWords, mediaIdOf, type Uploaded } from '../../../shared/upload';
-import { Listing, PaperSheet, usePaper, WeightInput } from '../../../shared/ui';
+import { Listing, PaperSheet, ServerListing, usePaper, useServerListing, WeightInput } from '../../../shared/ui';
 import { pageOfSvg } from '../../../shared/ui/paperPreview';
 import { ConsolePick } from '../../tower/ConsolePick';
 import { SitePicker } from '../../tower/screens/SitePicker';
@@ -61,7 +61,10 @@ export function ParcelsScreen({ business, client, onGo }: { business: BusinessVi
   const works = mayAct(business.you.role);
   const api = client ? parcelsApi(client.client.sbg) : null;
   const [account, setAccount] = useState<ParcelAccount | null>(null);
-  const [rows, setRows] = useState<BusinessParcel[] | null>(null);
+  // 2026-11-30 — the list comes from the server a page at a time, searched there: every parcel the business ever sent
+  // can be reached, where the newest 200 were. `read` says when it is read again: after anything on this screen changed.
+  const [read, setRead] = useState(0);
+  const [openRow, setOpenRow] = useState<BusinessParcel | null>(null);
   const [shops, setShops] = useState<NetworkShop[]>([]);
   // 2026-11-23 — where a parcel may be collected: the business's own country, and other EU countries (step 3b).
   const [toShops, setToShops] = useState<NetworkShop[]>([]);
@@ -80,16 +83,23 @@ export function ParcelsScreen({ business, client, onGo }: { business: BusinessVi
     const a = await api.account();
     if (a.error) return setError(words(a.error));
     setAccount(a.data ?? null);
-    if (a.data?.open) {
-      const l = await api.list();
-      setRows(l.error ? [] : (l.data?.items ?? []));
-    } else setRows([]);
+    setRead((n) => n + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  const accountOpen = Boolean(account?.open);
+  const list = useServerListing<BusinessParcel>(
+    async (ask) => {
+      if (!api || !accountOpen) return { items: [], total: 0 };
+      const l = await api.list(ask);
+      return l.error ? null : { items: l.data?.items ?? [], total: l.data?.total ?? 0 };
+    },
+    [client, accountOpen, read],
+  );
 
   useEffect(() => {
     if (!api || !sending || shops.length) return;
@@ -174,7 +184,8 @@ export function ParcelsScreen({ business, client, onGo }: { business: BusinessVi
   }
 
   const currency = account.company?.currency ?? '';
-  const opened = openId && rows ? rows.find((r) => r.parcelId === openId) : undefined;
+  // The row opened stays open when the list is searched or paged past it.
+  const opened = openId ? (list.rows?.find((r) => r.parcelId === openId) ?? (openRow?.parcelId === openId ? openRow : undefined)) : undefined;
 
   return (
     <>
@@ -277,18 +288,25 @@ export function ParcelsScreen({ business, client, onGo }: { business: BusinessVi
         <div class="cons__panelhead">
           <span class="cons__panelt">{t('business.parcels.listTitle', { n: account.sent })}</span>
         </div>
-        {rows === null ? (
-          <p class="cons__empty">{t('business.loading')}</p>
-        ) : rows.length === 0 ? (
-          <p class="cons__empty">{t('business.parcels.none')}</p>
-        ) : (
-          <Listing rows={rows} words={(r) => [r.parcelId, r.reference, r.to.name, r.toOwnPlace?.label, r.receiver, r.sentBy, t(STAGE_WORD[parcelStage(r)])]}>
+        {
+          <ServerListing list={list} loading={<p class="cons__empty">{t('business.loading')}</p>} failed={
+              // Could not be read: never said as “none yet” — the way to ask again, and nothing else.
+              <p class="cons__empty">
+                <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={list.reload}>
+                  {t('common.retry')}
+                </button>
+              </p>
+            }
+            empty={<p class="cons__empty">{t('business.parcels.none')}</p>}>
             {(shown) => (
           <div class="crows">
             {shown.map((r) => {
               const stage = parcelStage(r);
               return (
-                <button key={r.parcelId} type="button" class={`crow${openId === r.parcelId ? ' crow--on' : ''}`} onClick={() => setOpenId(openId === r.parcelId ? null : r.parcelId)}>
+                <button key={r.parcelId} type="button" class={`crow${openId === r.parcelId ? ' crow--on' : ''}`} onClick={() => {
+                  setOpenRow(r);
+                  setOpenId(openId === r.parcelId ? null : r.parcelId);
+                }}>
                   <span class="crow__body">
                     <span class="crow__top">
                       <span class="crow__name">{r.reference ? `${r.reference} · ` : ''}{r.toOwnPlace ? t('business.parcels.toPlace', { place: r.toOwnPlace.label }) : t('business.parcels.toShop', { shop: r.to.name })}</span>
@@ -302,8 +320,8 @@ export function ParcelsScreen({ business, client, onGo }: { business: BusinessVi
             })}
           </div>
             )}
-          </Listing>
-        )}
+          </ServerListing>
+        }
       </section>
 
       {opened && api ? <ParcelOpened key={opened.parcelId} api={api} row={opened} works={works} busy={busy} act={act} /> : null}

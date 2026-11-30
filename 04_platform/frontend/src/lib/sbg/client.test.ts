@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createSbgClient } from './client';
 import { createDriverApi } from './personas/driver';
+import { createOperatorApi } from './personas/operator';
 import { Session } from './session';
 import { makeConfig } from './config';
 import { setLocale } from '../../shared/i18n';
@@ -113,5 +114,43 @@ describe('when the phone itself says it is offline', () => {
     } finally {
       Object.defineProperty(globalThis, 'navigator', { configurable: true, value: before });
     }
+  });
+});
+
+/*
+ * 2026-11-30 — the console's shops: the light list of all of them for the map and the count, and the rows a page at a
+ * time with the total the server says in a header beside the bare list.
+ */
+describe('the console’s shops, light and by page', () => {
+  it('asks for the light list of every shop', async () => {
+    const seen: string[] = [];
+    const { sbg } = setup(async (input) => {
+      seen.push(String((input as Request).url ?? input));
+      return jsonResponse([{ did: 'did:shop:1', shopName: 'Mama Njeri' }]);
+    });
+    const r = await createOperatorApi(sbg).agents();
+    expect(r.error).toBeNull();
+    expect(seen[0]).toContain('/v1/sbg/agents?view=light');
+  });
+
+  it('asks for a page with the words typed, and reads the total from the header', async () => {
+    const seen: string[] = [];
+    const { sbg } = setup(async (input) => {
+      seen.push(String((input as Request).url ?? input));
+      return new Response(JSON.stringify([{ did: 'did:shop:21' }, { did: 'did:shop:22' }]), { status: 200, headers: { 'content-type': 'application/json', 'X-Total-Count': '143' } });
+    });
+    const r = await createOperatorApi(sbg).agentsPage({ q: ' njeri ', limit: 20, offset: 20 });
+    expect(seen[0]).toContain('q=njeri');
+    expect(seen[0]).toContain('limit=20');
+    expect(seen[0]).toContain('offset=20');
+    expect(seen[0]).not.toContain('view=');
+    expect(r.data).toMatchObject({ total: 143, items: [{ did: 'did:shop:21' }, { did: 'did:shop:22' }] });
+  });
+
+  it('a refusal stays a refusal — never an empty page', async () => {
+    const { sbg } = setup(async () => jsonResponse({ code: 'FORBIDDEN', detail: 'Not yours', retryable: false }, 403));
+    const r = await createOperatorApi(sbg).agentsPage({ limit: 20, offset: 0 });
+    expect(r.data).toBeNull();
+    expect(r.error?.code).toBe('FORBIDDEN');
   });
 });

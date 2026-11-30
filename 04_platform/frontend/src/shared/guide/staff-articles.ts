@@ -415,6 +415,9 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     ],
     notes: [
       "A search box appears from six rows, the arrows from twenty-one: a short list reads as it always did.",
+      "The shops under Network are read from the server twenty at a time, and searched there by name, zone or location number. Tapping a pin on the map searches the list for that shop, so its row is shown whichever page it was on.",
+      "The approval queues (shops, drivers, riders’ IDs, hubs) are searched and paged too. A reason or a date you have started typing in a row stays in it while you search or turn the page; leaving the screen forgets it, as before.",
+      "If you work in one country, a page and its count are of your country’s rows only.",
       "The search looks at the list as it was loaded. A list that says it shows only the recent ones is searched in full after “Show them too”.",
       "A load with a problem ever reported on it, a refusal, a hold, pay held or taken back, a billing that failed, or a payment said not to have come is never archived, whatever its age. A notification nobody has read is never archived.",
       "A list where every row must be acted on now — what a driver must scan at this stop, the parcels to put away from a bag — is shown whole, without pages.",

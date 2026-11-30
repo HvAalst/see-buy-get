@@ -1,6 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
-import { Icon, Listing } from '../../../shared/ui';
+import { Icon, Listing, useKept, useKeptStore, type Kept } from '../../../shared/ui';
 import { DocumentStrip } from './DocumentStrip';
 import { renewalBlocker } from '../../../shared/papers';
 import { FleetsPanel } from './FleetsPanel';
@@ -551,6 +551,8 @@ function DisposalForm({ row, state, actions }: { row: DisposalRow; state: TowerS
 export function ApprovalsScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
   const t = useT();
   const rows = state.approvals;
+  // 2026-11-30 — what is typed in a row (a reason, a date) is kept while the row is off the page, so the queue can be searched and paged.
+  const kept = useKeptStore();
 
   return (
     <>
@@ -568,6 +570,8 @@ export function ApprovalsScreen({ state, actions }: { state: TowerState; actions
         emptyBody={t('tower.approvals.emptyBody')}
       >
         {rows?.length ? (
+          <Listing rows={rows} words={(row) => [row.shopName, row.zone, row.did]}>
+            {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
               <tr>
@@ -579,11 +583,13 @@ export function ApprovalsScreen({ state, actions }: { state: TowerState; actions
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
-                <ApprovalRowView key={row.did} row={row} state={state} actions={actions} />
+              {shown.map((row) => (
+                <ApprovalRowView key={row.did} row={row} state={state} actions={actions} kept={kept} />
               ))}
             </tbody>
           </table>
+            )}
+          </Listing>
         ) : null}
       </QueuePanel>
 
@@ -617,6 +623,7 @@ export function ApprovalsScreen({ state, actions }: { state: TowerState; actions
 function DriverApplicationsPanel({ state, actions }: { state: TowerState; actions: TowerActions }) {
   const t = useT();
   const rows = state.driverApplications;
+  const kept = useKeptStore();
 
   return (
     <section class="cons__panel">
@@ -631,6 +638,8 @@ function DriverApplicationsPanel({ state, actions }: { state: TowerState; action
       ) : rows.length === 0 ? (
         <p class="cons__empty">{t('tower.drivers.none')}</p>
       ) : (
+        <Listing rows={rows} words={(row) => [row.displayName, row.registry, row.jurisdiction, row.licence?.number, row.courierAsk?.plate, row.did]}>
+          {(shown) => (
         <table class="ctbl ctbl--stack">
           <thead>
             <tr>
@@ -641,20 +650,22 @@ function DriverApplicationsPanel({ state, actions }: { state: TowerState; action
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
-              <DriverApplicationRow key={row.did} row={row} state={state} actions={actions} />
+            {shown.map((row) => (
+              <DriverApplicationRow key={row.did} row={row} state={state} actions={actions} kept={kept} />
             ))}
           </tbody>
         </table>
+          )}
+        </Listing>
       )}
     </section>
   );
 }
 
-function DriverApplicationRow({ row, state, actions }: { row: DriverApplication; state: TowerState; actions: TowerActions }) {
+function DriverApplicationRow({ row, state, actions, kept }: { row: DriverApplication; state: TowerState; actions: TowerActions; kept: Kept }) {
   const t = useT();
   const busy = state.busyId === row.did;
-  const [why, setWhy] = useState<string | null>(null);
+  const [why, setWhy] = useKept<string | null>(kept, `why:${row.did}`, null);
   /*
    * THE RECORD CHECK, TICKED BY THE PERSON WHO DID IT.
    *
@@ -663,7 +674,7 @@ function DriverApplicationRow({ row, state, actions }: { row: DriverApplication;
    * which left the independent path permanently closed with no control anywhere to open it. It is not
    * something the applicant may tick: a self-declared clear record is not a check.
    */
-  const [cleared, setCleared] = useState(false);
+  const [cleared, setCleared] = useKept(kept, `cleared:${row.did}`, false);
   const needsRecord = needsRecordTick(row);
   const refs = applicationPapers(row);
   const ask = row.courierAsk;
@@ -755,6 +766,7 @@ function DriverApplicationRow({ row, state, actions }: { row: DriverApplication;
 function RiderIdsPanel({ state, actions }: { state: TowerState; actions: TowerActions }) {
   const t = useT();
   const rows = state.riderIds;
+  const kept = useKeptStore();
   return (
     <section class="cons__panel">
       <div class="cons__panelhead">
@@ -767,6 +779,8 @@ function RiderIdsPanel({ state, actions }: { state: TowerState; actions: TowerAc
       ) : rows.length === 0 ? (
         <p class="cons__empty">{t('tower.riderIds.none')}</p>
       ) : (
+        <Listing rows={rows} words={(row) => [row.displayName, row.country, row.did]}>
+          {(shown) => (
         <table class="ctbl ctbl--stack">
           <thead>
             <tr>
@@ -776,20 +790,22 @@ function RiderIdsPanel({ state, actions }: { state: TowerState; actions: TowerAc
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
-              <RiderIdRowView key={row.did} row={row} state={state} actions={actions} />
+            {shown.map((row) => (
+              <RiderIdRowView key={row.did} row={row} state={state} actions={actions} kept={kept} />
             ))}
           </tbody>
         </table>
+          )}
+        </Listing>
       )}
     </section>
   );
 }
 
-function RiderIdRowView({ row, state, actions }: { row: RiderIdRow; state: TowerState; actions: TowerActions }) {
+function RiderIdRowView({ row, state, actions, kept }: { row: RiderIdRow; state: TowerState; actions: TowerActions; kept: Kept }) {
   const t = useT();
   const busy = state.busyId === row.did;
-  const [why, setWhy] = useState<string | null>(null);
+  const [why, setWhy] = useKept<string | null>(kept, `why:${row.did}`, null);
   return (
     <>
       <tr>
@@ -834,6 +850,7 @@ function RiderIdRowView({ row, state, actions }: { row: RiderIdRow; state: Tower
 function HubApplicationsPanel({ state, actions }: { state: TowerState; actions: TowerActions }) {
   const t = useT();
   const rows = state.hubApplications;
+  const kept = useKeptStore();
 
   return (
     <section class="cons__panel">
@@ -848,6 +865,8 @@ function HubApplicationsPanel({ state, actions }: { state: TowerState; actions: 
       ) : rows.length === 0 ? (
         <p class="cons__empty">{t('tower.hubs.none')}</p>
       ) : (
+        <Listing rows={rows} words={(row) => [row.name, row.country, row.address, row.mdpId, ...row.zones]}>
+          {(shown) => (
         <table class="ctbl ctbl--stack">
           <thead>
             <tr>
@@ -858,20 +877,22 @@ function HubApplicationsPanel({ state, actions }: { state: TowerState; actions: 
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
-              <HubApplicationRow key={row.mdpId} row={row} state={state} actions={actions} />
+            {shown.map((row) => (
+              <HubApplicationRow key={row.mdpId} row={row} state={state} actions={actions} kept={kept} />
             ))}
           </tbody>
         </table>
+          )}
+        </Listing>
       )}
     </section>
   );
 }
 
-function HubApplicationRow({ row, state, actions }: { row: HubApplication; state: TowerState; actions: TowerActions }) {
+function HubApplicationRow({ row, state, actions, kept }: { row: HubApplication; state: TowerState; actions: TowerActions; kept: Kept }) {
   const t = useT();
   const busy = state.busyId === row.mdpId;
-  const [why, setWhy] = useState<string | null>(null);
+  const [why, setWhy] = useKept<string | null>(kept, `why:${row.mdpId}`, null);
 
   return (
     <>
@@ -1005,15 +1026,15 @@ function StalledPanel({ rows }: { rows: StalledRow[] | null }) {
   );
 }
 
-function ApprovalRowView({ row, state, actions }: { row: ApprovalRow; state: TowerState; actions: TowerActions }) {
+function ApprovalRowView({ row, state, actions, kept }: { row: ApprovalRow; state: TowerState; actions: TowerActions; kept: Kept }) {
   const t = useT();
   const busy = state.busyId === row.did;
   const docs = documentsOf(row);
   // Refusing asks WHY before it will go through — the applicant is shown this sentence, and it is the only
   // thing that tells them what to fix. Approving asks one thing (round 40): the date the trading licence runs to,
   // read off the licence they sent — without it the licence could never lapse.
-  const [why, setWhy] = useState<string | null>(null);
-  const [until, setUntil] = useState<string | null>(null);
+  const [why, setWhy] = useKept<string | null>(kept, `why:${row.did}`, null);
+  const [until, setUntil] = useKept<string | null>(kept, `until:${row.did}`, null);
   const blocker = until == null ? null : renewalBlocker(until);
 
   return (

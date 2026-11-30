@@ -45,7 +45,7 @@ import { ParcelInvoiceService } from './parcel-invoice.service';
 import { VehicleStandstillService } from './vehicle-standstill.service';
 import { boardDocId } from './note-archive.types';
 import { isSandbox } from '../../foundation/runtime/sandbox';
-import { REVIEW_CODE_HELD, reviewCodeOn } from '../../foundation/runtime/review-code';
+import { reviewCodeOn } from '../../foundation/runtime/review-code';
 import { Body, Controller, Delete, Get, Header, Headers, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res, StreamableFile, Optional, UseGuards, UseInterceptors } from '@nestjs/common';
 import { staffNetworkAllows } from '../../foundation/auth/staff-network';
 import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
@@ -3777,11 +3777,16 @@ export class SbgController {
   @SignedIn()
   @Get('agents')
   @AtTheCounter()
-  listAgents(@Actor() actor: IntrospectionResult): object[] {
+  @ApiQuery({ name: 'view', required: false, description: 'Staff: `light` gives each shop’s name, place, state and last sign of life only — for a map and a count.' })
+  listAgents(@Actor() actor: IntrospectionResult, @Query('view') view?: string): object[] {
     // THE WHOLE RECORD IS THE NETWORK'S: a shop's float, its papers and what was said about them, the tablet it is
     // bound to. This answered ANY sign-in with all of it — the driver's app asks here for the places it can route
     // toward, and was handed every shop's balance with them.
     if (actor?.role !== 'operator') return this.agents.list().map((a) => this.shopCard(a));
+    // 2026-11-30 — THE LIGHT LIST: what the console's map, its count of shops heard from, and a pick by name need of
+    // EVERY shop. The float, the rating, the shelf and the tools are worked out for the rows of a page only (asked with
+    // q, limit and offset), not for every shop of a country at each read.
+    if (view === 'light') return this.agents.list().map((a) => ({ did: a.did, shopName: a.shopName, zone: a.zone, country: this.agents.countryOf(a), location: a.location, status: a.status, lastPingAt: a.lastPingAt }));
     // Beside each float, what one parcel costs at that shop's own company and the money both are in: a float is thin
     // or not against THAT, and a console that measured every shop against one figure of its own could not say.
     // 2026-11-13 — and what its tools let it take, read by staff and changed by nobody but the shop (site-tools.ts).

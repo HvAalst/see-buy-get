@@ -60,6 +60,12 @@ describe('staff separated by country, over the wire', () => {
     // The picker narrows the lists of somebody who works in every country — and picks nothing outside a colleague's own.
     expect(countriesIn((await http().get('/v1/sbg/interest').set(bearer(firstToken)).set('x-sbg-country', 'mw').expect(200)).body)).toEqual(['MW']);
     expect(countriesIn((await http().get('/v1/sbg/interest').set(bearer(zara.token)).set('x-sbg-country', 'MW').expect(200)).body)).toEqual(['ZM']);
+    // 2026-11-30 — by page: the page and its total are of HER countries (the page is cut after the others are taken out).
+    const hers = (await http().get('/v1/sbg/interest').set(bearer(zara.token)).expect(200)).body.items.length as number;
+    const paged = (await http().get('/v1/sbg/interest').query({ limit: 1 }).set(bearer(zara.token)).expect(200)).body as { items: Array<{ country: string }>; total: number };
+    expect(paged.items.map((g) => g.country)).toEqual(['ZM']);
+    expect(paged.total).toBe(hers);
+    expect((await http().get('/v1/sbg/interest').query({ limit: 1 }).set(bearer(firstToken)).expect(200)).body.total).toBeGreaterThan(hers);
 
     // Companies: Zambia's is hers to read; Malawi's answers as one that does not exist.
     const zm = (await http().post('/v1/sbg/entities').set(bearer(firstToken)).send({ kind: 'sister', jurisdiction: 'ZM', name: `SeeBuyGet Zambia ${tag}` }).expect(201)).body;

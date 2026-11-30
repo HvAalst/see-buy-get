@@ -10842,6 +10842,23 @@ describe('PUDO Light', () => {
       }
     });
 
+    it('the light list (2026-11-30): staff get each shop’s name, place, state and last sign of life — no float, no papers; anybody else the public card, whatever they ask', () => {
+      const shop = onboardAgent('Light Shop', 'NorthTown', 50);
+      const light = (controller.listAgents(staff, 'light') as Row[]).find((a) => a.did === shop.did)!;
+      expect(light).toMatchObject({ did: shop.did, shopName: 'Light Shop', zone: 'NorthTown', location: shop.location, status: 'ACTIVE', lastPingAt: shop.lastPingAt });
+      for (const heavy of ['balance', 'parcelPrice', 'deviceImei', 'vaultRef', 'kyc', 'requirements', 'rating', 'freeSlots', 'capacity', 'toolsView']) expect(light).not.toHaveProperty(heavy);
+      // One row a shop, the same shops as the whole record.
+      expect((controller.listAgents(staff, 'light') as Row[]).map((a) => a.did)).toEqual((controller.listAgents(staff) as Row[]).map((a) => a.did));
+      // A member of staff of one country is shown a list by the country on each row: a light row says it as the whole record does.
+      const whole = (controller.listAgents(staff) as Row[]).find((a) => a.did === shop.did)!;
+      expect(light.country).toEqual(whole.country ?? light.country);
+      expect(Object.keys(light).sort()).toEqual(['country', 'did', 'lastPingAt', 'location', 'shopName', 'status', 'zone']);
+      const card = (controller.listAgents(as('driver', 'did:glos:a-driver'), 'light') as Row[]).find((a) => a.did === shop.did)!;
+      expect(card).toEqual((controller.networkPoints() as Row[]).find((p) => p.did === shop.did));
+      expect(card).not.toHaveProperty('status');
+      expect(card).not.toHaveProperty('lastPingAt');
+    });
+
     it('every hub: where it is and what it charges for anybody; its number and its bags for the hub itself and for staff', () => {
       const hub = mdps.register({ name: 'Read Hub', zones: ['ReadZone'], location: at, contactPhone: '+254700999001', address: 'Depot Road 1' }, { approvedBy: 'staff' });
       const other = mdps.register({ name: 'Other Read Hub', zones: ['ReadElse'], location: at, contactPhone: '+254700999002' }, { approvedBy: 'staff' });

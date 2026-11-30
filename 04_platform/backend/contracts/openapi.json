@@ -10234,7 +10234,17 @@
       },
       "get": {
         "operationId": "Sbg.listAgents",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "view",
+            "required": false,
+            "in": "query",
+            "description": "Staff: `light` gives each shop’s name, place, state and last sign of life only — for a map and a count.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",

@@ -388,8 +388,16 @@ export function createOperatorApi(sbg: SbgClient) {
     /** Each lane against the plans kept when its parcels were taken in: on time, how late, which way they went. */
     planVsActual: (days?: number) => sbg.request((c) => c.GET('/v1/sbg/network/plan-vs-actual', { params: { query: days ? { days: String(days) } : {} } })),
 
-    /** Every shop on the network, with its float, its shelf and when it last checked in. */
-    agents: () => sbg.request((c) => c.GET('/v1/sbg/agents', {})),
+    /** Every shop on the network, light: its name, its place, its state and when it last checked in — for the map, the count and a pick by name. */
+    agents: () => sbg.request((c) => c.GET('/v1/sbg/agents', { params: { query: { view: 'light' } } } as never)),
+    /** A page of the shops with their float, shelf, rating and tools, searched by the server (2026-11-30): the total comes in a header beside the bare list. */
+    agentsPage: (ask: { q?: string; limit: number; offset: number }) =>
+      sbg.request((c) =>
+        (c.GET('/v1/sbg/agents', { params: { query: { ...(ask.q?.trim() ? { q: ask.q.trim() } : {}), limit: String(ask.limit), offset: String(ask.offset) } } } as never) as unknown as Promise<{ data?: unknown[]; error?: unknown; response: Response }>).then((r) => ({
+          ...r,
+          data: Array.isArray(r.data) ? { items: r.data, total: Number(r.response.headers.get('X-Total-Count') ?? r.data.length) || r.data.length } : undefined,
+        })),
+      ),
 
     /** Every store, as a row made for staff: who it is, which company settles it, its float, how it signs in. */
     stores: () => sbg.request((c) => c.GET('/v1/sbg/vendors', {})),

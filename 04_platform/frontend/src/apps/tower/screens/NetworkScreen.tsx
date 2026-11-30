@@ -2,7 +2,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { credentialAge } from '../../../shared/account/password';
 import { resetTwoStep, sendStaffLink, stopStaffRemoval, type StaffInvited, type StaffRow } from '../api';
 import { useState, useCallback, useEffect } from 'preact/hooks';
-import { Icon, Listing, PlaceMap } from '../../../shared/ui';
+import { Icon, Listing, PlaceMap, ServerListing, useServerListing } from '../../../shared/ui';
 import { ConsoleFold } from '../ConsoleFold';
 import { ConsolePick } from '../ConsolePick';
 import { HUB_DOWN_REASONS, HUB_DOWN_WORDS, isDownNow, unconfirmedPast, type HubDownReason } from '../../../shared/hubDown';
@@ -26,6 +26,7 @@ import {
   ratingLabel,
   slotsLabel,
   statusMixRows,
+  type AgentRow,
   type HubRow,
 } from '../network';
 import { amount, floatsLine } from '../queues';
@@ -130,6 +131,23 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
    * there. So no pin is a dead tap, and everything the row says stays readable.
    */
   const [pinned, setPinned] = useState<string | null>(null);
+  // 2026-11-30 — THE ROWS COME FROM THE SERVER A PAGE AT A TIME, searched there: the float, the shelf, the rating and the
+  // tools are worked out for the twenty shown. `state.agents` is the light list of every shop, for the map and the count.
+  const shops = useServerListing<AgentRow>(
+    async (ask) => {
+      const r = await actions.client()?.api.agentsPage(ask);
+      const page = r && !r.error ? (r.data as { items: AgentRow[]; total: number } | undefined) : undefined;
+      return page ?? null;
+    },
+    [state.readAt],
+  );
+  // A pin points at its row: the list is searched for that shop, so the row is on the page whichever page it was on.
+  const pick = (id: string) => {
+    const next = id === pinned ? null : id;
+    setPinned(next);
+    const shop = next ? (state.agents ?? []).find((a) => a.did === next) : undefined;
+    shops.setTyped(shop ? (shop.shopName ?? shop.did) : '');
+  };
   const pins = (state.agents ?? [])
     .filter((a): a is typeof a & { location: { lat: number; lng: number } } => Boolean(a.location))
     .map((a) => ({ id: a.did, label: a.shopName ?? t('tower.network.unnamedShop'), point: a.location }));
@@ -267,19 +285,22 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
             simply never dropped one, so it stays in the table below and out of here. */}
         {pins.length ? (
           <div class="twr-map">
-            <PlaceMap pins={pins} selectedId={pinned} onPick={(id) => setPinned(id === pinned ? null : id)} label={t('tower.network.mapLabel')} />
+            <PlaceMap pins={pins} selectedId={pinned} onPick={pick} label={t('tower.network.mapLabel')} />
             <p class="chint">{pinned ? t('tower.network.pinned', { name: pins.find((p) => p.id === pinned)?.label ?? '' }) : t('tower.network.mapHint')}</p>
           </div>
         ) : null}
-        {state.agents === null ? (
-          <p class="cons__empty">{t('tower.queues.loading')}</p>
-        ) : state.agents.length === 0 ? (
-          <div class="cons__empty">
-            <p class="cons__emptyt">{t('tower.network.noShopsTitle')}</p>
-            <p>{t('tower.network.noShopsBody')}</p>
-          </div>
-        ) : (
-          <Listing rows={state.agents} words={(row) => [row.shopName, row.gln, row.zone, row.did, t(agentState(row, now).labelKey)]}>
+        {
+          <ServerListing
+            list={shops}
+            loading={<p class="cons__empty">{t('tower.queues.loading')}</p>}
+            failed={<p class="cons__empty">{t('tower.queues.failedTitle')}</p>}
+            empty={
+              <div class="cons__empty">
+                <p class="cons__emptyt">{t('tower.network.noShopsTitle')}</p>
+                <p>{t('tower.network.noShopsBody')}</p>
+              </div>
+            }
+          >
             {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
@@ -331,8 +352,8 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
             </tbody>
           </table>
             )}
-          </Listing>
-        )}
+          </ServerListing>
+        }
       </ConsoleFold>
 
       {state.who?.mode === 'operator' ? <FleetsPanel actions={actions} rotates={holds(state.who.roles, 'vetting')} /> : null}

@@ -226,7 +226,7 @@ export interface ParcelsApi {
   account: () => Promise<Result<ParcelAccount>>;
   open: () => Promise<Result<ParcelAccount>>;
   topUp: (amount: number, phone?: string) => Promise<Result<ParcelAccount>>;
-  list: (q?: { q?: string; status?: string; offset?: number }) => Promise<Result<{ items: BusinessParcel[]; total: number }>>;
+  list: (q?: { q?: string; status?: string; offset?: number; limit?: number }) => Promise<Result<{ items: BusinessParcel[]; total: number }>>;
   detail: (parcelId: string) => Promise<Result<BusinessParcelDetail>>;
   send: (body: SendParcel) => Promise<Result<ParcelSent>>;
   pay: (parcelId: string) => Promise<Result<ParcelSent>>;
@@ -266,7 +266,7 @@ export function parcelsApi(sbg: SbgClient): ParcelsApi {
     topUp: (amount, phone) => call((c) => c.POST('/v1/sbg/business/me/parcels/top-up' as never, { body: { amount, ...(phone?.trim() ? { phone: phone.trim() } : {}) } } as never) as never),
     list: (q = {}) =>
       call((c) =>
-        c.GET('/v1/sbg/business/me/parcels' as never, { params: { query: { ...(q.q?.trim() ? { q: q.q.trim() } : {}), ...(q.status ? { status: q.status } : {}), limit: '200', offset: String(q.offset ?? 0) } } } as never) as never,
+        c.GET('/v1/sbg/business/me/parcels' as never, { params: { query: { ...(q.q?.trim() ? { q: q.q.trim() } : {}), ...(q.status ? { status: q.status } : {}), limit: String(q.limit ?? 200), offset: String(q.offset ?? 0) } } } as never) as never,
       ),
     detail: (parcelId) => call((c) => c.GET(`/v1/sbg/business/me/parcels/${id(parcelId)}` as never, {} as never) as never),
     send: (body) => call((c) => c.POST('/v1/sbg/business/me/parcels' as never, { body } as never) as never),

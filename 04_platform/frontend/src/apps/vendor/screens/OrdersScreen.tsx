@@ -1,6 +1,6 @@
 import { WeightFoundCard } from '../../../shared/WeightFoundCard';
 import { useEffect, useState } from 'preact/hooks';
-import { AuthImage, Button, Card, Checkbox, Chip, Choice, CodeCard, ErrorNote, GlanceNumber, Icon, Listing, Note, OlderRecords, Pager, Pill, ReadAloud, PushPrompt, SearchInput, ExplainerReset, SelectionBar, Sheet, TopUpCostNote, PhoneField } from '../../../shared/ui';
+import { AuthImage, Button, Card, Checkbox, Chip, Choice, CodeCard, ErrorNote, GlanceNumber, Icon, Listing, Note, useListing, OlderRecords, Pager, Pill, ReadAloud, PushPrompt, SearchInput, ExplainerReset, SelectionBar, Sheet, TopUpCostNote, PhoneField } from '../../../shared/ui';
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { triggerDownload } from '../../../shared/download';
 import { toggleAll, toggleId } from '../../../shared/register';
@@ -48,12 +48,36 @@ const SORT_OPTIONS: Array<{ value: OrderQuery['sort']; labelKey: MessageKey }> =
  */
 export function SentAsFreight({ state, actions }: Pick<OrdersScreenProps, 'state' | 'actions'>) {
   const t = useT();
+  // 2026-11-30 — searched and by page. The load a notice named is on whichever page it is: the list opens there, with
+  // nothing searched for, and the row is brought into the middle of the screen once it is drawn.
+  const list = useListing(state.loads, (l) => [l.code, l.description, l.destLabel, t(`vendor.loads.status.${l.status}` as never)]);
+  const soughtAt = state.soughtLoad ? state.loads.findIndex((l) => l.freightId === state.soughtLoad!.id) : -1;
+  useEffect(() => {
+    if (soughtAt < 0) return;
+    list.setTyped('');
+    list.setOffset(Math.floor(soughtAt / list.pageSize) * list.pageSize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.soughtLoad?.seq, soughtAt]);
+  const soughtShown = Boolean(state.soughtLoad && list.shown.some((l) => l.freightId === state.soughtLoad!.id));
+  useEffect(() => {
+    if (!state.soughtLoad || !soughtShown || typeof document === 'undefined') return;
+    const row = document.getElementById(`load-${state.soughtLoad.id}`);
+    row?.scrollIntoView?.({ block: 'center' });
+    row?.focus?.({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.soughtLoad?.seq, soughtShown]);
   if (!state.loads.length) return null;
   return (
     <Card title={t('vendor.loads.title')} aside={<span class="row__count">{state.loads.length}</span>}>
       <p class="card__note">{t('vendor.loads.lede')}</p>
+      {list.searchable ? <SearchInput value={list.typed} onInput={list.setTyped} placeholder={t('common.searchOptions')} label={t('common.searchOptions')} /> : null}
+      {list.typed.trim() && !list.found ? (
+        <p class="hint" role="status">
+          {t('common.noMatches')}
+        </p>
+      ) : null}
       <div class="rows" role="list">
-        {state.loads.map((l) => {
+        {list.shown.map((l) => {
           const sought = state.soughtLoad?.id === l.freightId;
           return (
             <div key={l.freightId} id={`load-${l.freightId}`} tabIndex={-1} class={`row row--static${sought ? ' row--sought' : ''}`} role="listitem" aria-current={sought ? 'true' : undefined}>
@@ -71,6 +95,7 @@ export function SentAsFreight({ state, actions }: Pick<OrdersScreenProps, 'state
           );
         })}
       </div>
+      <Pager offset={list.offset} limit={list.pageSize} total={list.found} onOffset={list.setOffset} />
     </Card>
   );
 }
@@ -94,13 +119,8 @@ export function OrdersScreen({ state, actions, client = null }: OrdersScreenProp
   const unpaid = state.orderStats?.unpaid ?? 0;
   const moving = state.orderStats?.active ?? 0;
 
-  // 2026-11-02 — the load a notice named: brought into the middle of the screen, and the reader's place moved to it.
-  useEffect(() => {
-    if (!state.soughtLoad || typeof document === 'undefined') return;
-    const row = document.getElementById(`load-${state.soughtLoad.id}`);
-    row?.scrollIntoView?.({ block: 'center' });
-    row?.focus?.({ preventScroll: true });
-  }, [state.soughtLoad?.seq]);
+  // 2026-11-02 — the load a notice named is brought into the middle of the screen by its own list (SentAsFreight), which
+  // first turns to the page it is on (2026-11-30).
 
   // Load the PUDO directory once so the per-PUDO filter has shop names to offer.
   useEffect(() => {

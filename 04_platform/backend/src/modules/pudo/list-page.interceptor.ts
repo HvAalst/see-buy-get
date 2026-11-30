@@ -6,6 +6,12 @@ import type { Request, Response } from 'express';
 import { Observable, map } from 'rxjs';
 import { pageBounds } from './query';
 
+/**
+ * 2026-11-30 — WHERE THIS STANDS AMONG THE OTHERS: it is named FIRST among the interceptors of the module (pudo.module.ts),
+ * so it is the last to touch an answer — after a member of staff’s countries have been taken out of the list, and after
+ * the words were put in the reader’s language. Named after them it cut the page first: somebody who works in one country
+ * got a page of every country’s rows with the others taken out, and a total that counted them.
+ */
 /** The header that says how many rows a list has in all, when the answer itself is the bare list. */
 export const TOTAL_HEADER = 'X-Total-Count';
 
@@ -17,7 +23,7 @@ const ASKED: Asked[] = ['q', 'limit', 'offset'];
  * deep (a row's own fields, and those of what it holds — a place's name, a driver's plate). Never a field whose name
  * says it is a secret: a search must not become a way to guess one a letter at a time.
  */
-const SECRET = /[sS]ecret|[pP]assword|[tT]oken|[hH]ash|[oO]tp|^pin$|Pin$|deliveryCode|releaseCode|codeForReceiver|[kK]ey$/;
+const SECRET = /[sS]ecret|[sS]alt|[pP]assword|[tT]oken|[hH]ash|[oO]tp|^pin$|Pin$|deliveryCode|releaseCode|codeForReceiver|[kK]ey$/;
 export function wordsOfRow(row: unknown, depth = 2): string[] {
   if (row == null) return [];
   if (typeof row === 'string' || typeof row === 'number') return [String(row)];
