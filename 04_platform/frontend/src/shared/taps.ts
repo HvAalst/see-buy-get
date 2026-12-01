@@ -1,0 +1,30 @@
+import { act } from 'preact/test-utils';
+
+/**
+ * A TAP, AS A PAGE GETS ONE — for the tests that tap through a real page (2026-12-01 — the owner: "ADD THE PAGE
+ * SIMULATOR").
+ *
+ * The apps' tests drew a screen to text and read it; none of them ever pressed anything. So Help that closed the moment
+ * an article was tapped passed every test for a month. A test that begins with `// @vitest-environment happy-dom` has a
+ * page, and this is how it presses on it: the whole run of events a finger makes, in order and bubbling, because the
+ * fault lived in a `pointerdown` listener on the document and a bare `click()` would never have reached it.
+ *
+ * Only tests import this. It is not part of any app.
+ */
+export async function tap(el: Element | null | undefined): Promise<void> {
+  if (!el) throw new Error('nothing to tap: the element is not on the page');
+  await act(async () => {
+    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+      el.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
+    }
+  });
+  // Effects that follow the tap (a sheet taking the focus, a list asking for its rows) have run before the test reads.
+  await act(async () => {
+    await new Promise((done) => setTimeout(done, 0));
+  });
+}
+
+/** The first element of these that shows exactly this text. */
+export function withText(root: ParentNode, selector: string, text: string): Element | undefined {
+  return [...root.querySelectorAll(selector)].find((el) => (el.textContent ?? '').trim() === text);
+}
