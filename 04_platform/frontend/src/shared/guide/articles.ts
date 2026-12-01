@@ -1,4 +1,5 @@
 import { t as translate, type MessageKey, type Translate } from '../i18n';
+import type { HelpPictureKind } from './HelpPicture';
 
 /**
  * HELP — the articles every app shows behind its Help link; those about getting in and getting started (`site`) the
@@ -38,6 +39,8 @@ export interface GuideArticle {
   notes?: string[];
   /** What each note is, in order: as many as there are notes. */
   noteKinds?: NoteKind[];
+  /** A drawing under the summary, and what it shows, said in the reader's language. */
+  picture?: { kind: HelpPictureKind; caption: string };
 }
 
 /** An article's shape: its words are help.<id>.* in the catalog; `notes` says what each of its notes is, in order. */
@@ -54,6 +57,8 @@ interface ArticleSpec {
   site?: true;
   steps?: number;
   notes?: NoteKind[];
+  /** A drawing shown under the summary (HelpPicture.tsx): it carries no words, its caption is the article's own word help.<id>.picture. */
+  picture?: HelpPictureKind;
 }
 
 /** What readers call each app — the help's own names for them. */
@@ -129,7 +134,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'business-contracts', apps: ['business'], group: 'freight', steps: 3, notes: ['why', 'note', 'rare', 'note', 'note', 'why', 'note', 'note', 'rare'] },
   { id: 'business-clients', apps: ['business'], group: 'freight', steps: 4, notes: ['note'] },
   { id: 'quotations', apps: ['business', 'console'], group: 'freight', steps: 4, notes: ['why'] },
-  { id: 'shop-shelves', apps: ['agent'], group: 'start', steps: 5, notes: ['note', 'note', 'why', 'note', 'note', 'note'] },
+  // 2026-12-01 — the first article with a drawing: a shelf with its letters, colours and row numbers (HelpPicture).
+  { id: 'shop-shelves', apps: ['agent'], group: 'start', steps: 5, notes: ['note', 'note', 'why', 'note', 'note', 'note'], picture: 'shelf' },
   { id: 'message-shop', apps: ['send', 'agent'], group: 'daily', steps: 3, notes: ['careful', 'note'] },
   { id: 'parcel-problem', apps: ['send', 'agent', 'vendor', 'console'], group: 'wrong', site: true, steps: 5, notes: ['why', 'why', 'why', 'note', 'note', 'note', 'why', 'note'] },
   { id: 'thermal-labels', apps: ['agent', 'vendor', 'business'], group: 'daily', steps: 4, notes: ['note', 'why'] },
@@ -315,7 +321,7 @@ const count = (n: number | undefined, id: string, part: 'step' | 'note', t: Tran
 export function articleOf(spec: ArticleSpec, t: Translate = translate): GuideArticle {
   const steps = count(spec.steps, spec.id, 'step', t);
   const notes = count(spec.notes?.length, spec.id, 'note', t);
-  return { id: spec.id, apps: spec.apps, group: spec.group, title: t(key(spec.id, 'title')), summary: t(key(spec.id, 'summary')), ...(steps ? { steps } : {}), ...(notes ? { notes, noteKinds: spec.notes } : {}) };
+  return { id: spec.id, apps: spec.apps, group: spec.group, title: t(key(spec.id, 'title')), summary: t(key(spec.id, 'summary')), ...(steps ? { steps } : {}), ...(notes ? { notes, noteKinds: spec.notes } : {}), ...(spec.picture ? { picture: { kind: spec.picture, caption: t(key(spec.id, 'picture')) } } : {}) };
 }
 
 /** Every article an app shows, in the reader's language. */

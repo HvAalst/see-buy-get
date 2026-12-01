@@ -99,6 +99,22 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 2026-12-01 — a drawing in an article, and what it shows under it. */
+.guide__fig {
+  margin: 4px 0 12px;
+}
+.guide__pic {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+}
+.guide__cap {
+  margin-top: 6px;
+  font-size: 0.9em;
+  color: var(--tx2);
+}
+
 .guide__p {
   margin: 8px 0 0;
   font-size: 0.95em;

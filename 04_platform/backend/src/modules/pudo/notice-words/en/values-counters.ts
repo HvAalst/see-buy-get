@@ -4,6 +4,18 @@
  * (../<lang>/values-counters.ts).
  */
 export const EN_VALUES_COUNTERS = {
+  // A place on a shop’s shelf: its colour and row, and beside them the column’s letter with the row (shelf-slot.ts).
+  'shelf.slot': '{colour}-{row} · {place}',
+  'shelf.colour.red': 'Red',
+  'shelf.colour.orange': 'Orange',
+  'shelf.colour.amber': 'Amber',
+  'shelf.colour.green': 'Green',
+  'shelf.colour.teal': 'Teal',
+  'shelf.colour.blue': 'Blue',
+  'shelf.colour.indigo': 'Indigo',
+  'shelf.colour.violet': 'Violet',
+  'shelf.colour.pink': 'Pink',
+  'shelf.colour.brown': 'Brown',
   'refuse.mdp.capability.hazmat': 'hazmat',
   'refuse.mdp.capability.coldChain': 'coldChain',
   'refuse.mdp.capability.carriesBulk': 'carriesBulk',

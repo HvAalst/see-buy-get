@@ -1,6 +1,17 @@
 import type { EN_VALUES_COUNTERS } from '../en/values-counters';
 
 export const AM_VALUES_COUNTERS: Record<keyof typeof EN_VALUES_COUNTERS, string> = {
+  'shelf.slot': '{colour}-{row} · {place}',
+  'shelf.colour.red': 'ቀይ',
+  'shelf.colour.orange': 'ብርቱካናማ',
+  'shelf.colour.amber': 'ወርቃማ',
+  'shelf.colour.green': 'አረንጓዴ',
+  'shelf.colour.teal': 'አረንጓዴ-ሰማያዊ',
+  'shelf.colour.blue': 'ሰማያዊ',
+  'shelf.colour.indigo': 'ኢንዲጎ',
+  'shelf.colour.violet': 'ሐምራዊ',
+  'shelf.colour.pink': 'ሮዝ',
+  'shelf.colour.brown': 'ቡናማ',
   'refuse.mdp.capability.hazmat': 'አደገኛ ዕቃ የመጫን ብቃት',
   'refuse.mdp.capability.coldChain': 'የቅዝቃዜ ሰንሰለት መሣሪያ',
   'refuse.mdp.capability.carriesBulk': 'የጅምላ ጭነት አካል',

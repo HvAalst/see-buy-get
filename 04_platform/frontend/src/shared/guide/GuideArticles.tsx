@@ -1,5 +1,6 @@
 import type { GuideArticle } from './articles';
 import { HelpText } from './HelpText';
+import { HelpPicture } from './HelpPicture';
 import { Abbreviated } from '../ui/Abbr';
 import { Listing } from '../ui/Listing';
 
@@ -28,6 +29,7 @@ export function GuideArticles({ articles }: { articles: GuideArticle[] }) {
             <p class="guide__s">
               <HelpText text={a.summary} renderText={words} />
             </p>
+            {a.picture ? <HelpPicture kind={a.picture.kind} caption={a.picture.caption} /> : null}
             {a.steps?.length ? (
               <ol class="guide__steps">
                 {a.steps.map((step) => (

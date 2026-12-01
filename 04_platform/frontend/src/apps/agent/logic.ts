@@ -11,6 +11,7 @@
  */
 
 import type { FiscalCountry, FiscalForm } from '../../shared/fiscal-codes';
+import { SHELF_COLORS, slotName } from '../../shared/shelfSlot';
 import { EMPTY_WORK, workBlocker, type LoadWorkForm } from '../../shared/loadWork';
 import { dangerousGoodsValue, isDangerousNature } from '../../shared/dangerousGoods';
 import { distanceLabel, haversineKm, type GeoPoint } from '../../shared/geo';
@@ -217,9 +218,9 @@ export function money(v: number | null | undefined, currency: string | undefined
 
 /* ------------------------------------------------------------------ shelf -- */
 
-/** Mirror of the backend SHELF_COLORS (pudo.config.ts) — the colour a column gets, so the client draws the
- *  same "Green-3" grid the server labels. Presentation only; the server stays authoritative on real slots. */
-export const SHELF_COLORS = ['Red', 'Orange', 'Amber', 'Green', 'Teal', 'Blue', 'Indigo', 'Violet', 'Pink', 'Brown'];
+/** The colour each column has (shared/shelfSlot.ts, a mirror of the backend's): the client draws the same grid the
+ *  server labels. Presentation only; the server stays authoritative on real slots. */
+export { SHELF_COLORS };
 
 /**
  * WHERE EACH PARCEL OUT OF A BAG GOES — one line per slot, in the order somebody walks a shelf: column by
@@ -241,7 +242,7 @@ export function putAwayList(shelved: Array<{ parcelId: string; slot: string }>):
 
 /** The put-away list, read out: "Red 2: parcel …. Amber 1: parcels … and …." */
 export function putAwayAloud(list: Array<{ slot: string; parcelIds: string[] }>, t: Translate): string {
-  return [t('agent.receivebag.putAwayTitle') + '.', ...list.map((row) => `${row.slot.replace('-', ' ')}: ${row.parcelIds.join(', ')}.`)].join(' ');
+  return [t('agent.receivebag.putAwayTitle') + '.', ...list.map((row) => `${slotName(row.slot, t)}: ${row.parcelIds.join(', ')}.`)].join(' ');
 }
 
 /** A shelf must hold at least this many slots (mirrors the backend MIN_SLOTS). */

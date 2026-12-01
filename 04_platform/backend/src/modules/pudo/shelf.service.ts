@@ -6,6 +6,7 @@ import { CONSOLIDATION_MAX_ITEMS, MIN_SLOTS, SHELF_COLORS } from './pudo.config'
 import { Agent, ParcelSize, ShelfConfig, ShelfSlot } from './pudo.types';
 import { refused } from './notice-words/refuse';
 import { listOf, said } from './notice-words/say';
+import { slotSaid } from './shelf-slot';
 
 /**
  * ShelfService (chaos shelving as a grid). Each agent's shelf is rows × columns; columns are
@@ -177,17 +178,17 @@ export class ShelfService {
     const labels = new Set(ShelfService.labels({ rows, cols }));
     const bundles = [...new Set((shelf.consolidationSlots ?? []).map((l) => l.trim()).filter(Boolean))];
     const unknown = bundles.filter((l) => !labels.has(l));
-    if (unknown.length) throw refused('INVALID_INPUT', said(unknown.length === 1 ? 'refuse.shelf.isNotASlotOfA' : 'refuse.shelf.areNotSlotsOfA', { slots: listOf(unknown), rows, cols }));
+    if (unknown.length) throw refused('INVALID_INPUT', said(unknown.length === 1 ? 'refuse.shelf.isNotASlotOfA' : 'refuse.shelf.areNotSlotsOfA', { slots: listOf(unknown.map(slotSaid)), rows, cols }));
 
     const held = Object.entries(this.occ(agentDid)).filter(([, items]) => items.length > 0);
     const gone = held.filter(([label]) => !labels.has(label));
     if (gone.length) {
-      const holds = listOf(gone.map(([label, items]) => said('refuse.shelf.holds', { label, items: listOf(items) })), '; ');
+      const holds = listOf(gone.map(([label, items]) => said('refuse.shelf.holds', { label: slotSaid(label), items: listOf(items) })), '; ');
       throw refused('INVALID_STATE', said(gone.length === 1 ? (gone[0][1].length === 1 ? 'refuse.shelf.handItOverFirstOr' : 'refuse.shelf.handThoseOverFirstOrOne') : 'refuse.shelf.handThoseOverFirstOrMany', { holds }), { slots: gone.map(([label]) => label) });
     }
     const crowded = held.filter(([label, items]) => items.length > 1 && !bundles.includes(label));
     if (crowded.length) {
-      const holds = listOf(crowded.map(([label, items]) => said('refuse.shelf.holdsParcels', { label, n: items.length })), '; ');
+      const holds = listOf(crowded.map(([label, items]) => said('refuse.shelf.holdsParcels', { label: slotSaid(label), n: items.length })), '; ');
       throw refused('INVALID_STATE', said('refuse.shelf.itStaysASlotFor', { holds }), { slots: crowded.map(([label]) => label) });
     }
     return this.agents.setShelf(agentDid, { rows, cols, ...(bundles.length ? { consolidationSlots: bundles } : {}) });

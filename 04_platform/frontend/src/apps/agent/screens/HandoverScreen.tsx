@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { slotName } from '../../../shared/shelfSlot';
 import { OffPlanSheet } from './OffPlanSheet';
 import { Button, Card, ErrorNote, Icon, Listing, Note, Pill, ReadAloud, ScanField, Sheet } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
@@ -111,7 +112,7 @@ export function HandoverScreen({ state, actions }: HandoverScreenProps) {
             {shownParcels.map((p) => {
               const on = scanned.has(p.parcelId);
               const waiting = f.missed.includes(p.parcelId);
-              const where = [p.binSlot ? t('agent.handover.shelf', { slot: p.binSlot }) : '', p.fragile ? t('agent.handover.fragile') : '', p.leftBehindBefore ? t('agent.handover.leftBefore') : ''].filter(Boolean).join(' · ');
+              const where = [p.binSlot ? t('agent.handover.shelf', { slot: slotName(p.binSlot, t) }) : '', p.fragile ? t('agent.handover.fragile') : '', p.leftBehindBefore ? t('agent.handover.leftBefore') : ''].filter(Boolean).join(' · ');
               return (
                 <button
                   key={p.parcelId}

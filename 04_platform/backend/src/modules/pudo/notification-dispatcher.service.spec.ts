@@ -886,7 +886,7 @@ describe('NotificationDispatcher — a dispute is decided, and the people it con
     await events.publish(GlosEvent.Pudo.ParcelDisputeDecided, decided({ decision: 'rejected', award: 0, currency: undefined, note: 'The wrap is torn, the contents are whole.', origin: 'counter', raisedBy: 'did:agent:9' }));
     const told = notifications.inboxFor('did:agent:9');
     expect(told).toHaveLength(1);
-    expect(told[0]).toMatchObject({ kind: 'claim_decided', title: 'The dispute on parcel P1 was decided', body: 'It was not upheld. The wrap is torn, the contents are whole. It is on your shelf at Amber-2, to be handed over as any parcel.' });
+    expect(told[0]).toMatchObject({ kind: 'claim_decided', title: 'The dispute on parcel P1 was decided', body: 'It was not upheld. The wrap is torn, the contents are whole. It is on your shelf at Amber-2 · C2, to be handed over as any parcel.' });
     // The two people on the parcel hear of it as well — and the receiver is not told it was THEIR report: the shop
     // raised it, perhaps before they had ever come for the parcel.
     expect(notifications.inboxFor('did:person:rx').map((n) => n.title)).toEqual(['The report on parcel P1 was not upheld']);
@@ -926,7 +926,7 @@ describe('NotificationDispatcher — a dispute is decided, and the people it con
     const counter = harness({ parcel: walkUp, personByHash: people });
     await counter.events.publish(GlosEvent.Pudo.ParcelDisputeDecided, made({ origin: 'counter', raisedBy: 'did:agent:9' }));
     expect(counter.notifications.inboxFor('did:person:rx')).toEqual([expect.objectContaining({ title: 'The shop reported a problem with parcel P1', body: 'A damage claim report was made, and it is on the parcel in your app. The parcel can still be collected.' })]);
-    expect(counter.notifications.inboxFor('did:agent:9')).toEqual([expect.objectContaining({ kind: 'claim_decided', title: 'The damage claim report for parcel P1 is made', body: 'The receiver has it in their app. It is on your shelf at Amber-2, and can be handed over as any parcel.' })]);
+    expect(counter.notifications.inboxFor('did:agent:9')).toEqual([expect.objectContaining({ kind: 'claim_decided', title: 'The damage claim report for parcel P1 is made', body: 'The receiver has it in their app. It is on your shelf at Amber-2 · C2, and can be handed over as any parcel.' })]);
     // A report somebody filed from their app is not answered to a shop, and one person on both ends is told once.
     const self = harness({ parcel: { receiverPhoneHash: 'hash-rx', senderPhoneHash: 'hash-rx' }, personByHash: people });
     await self.events.publish(GlosEvent.Pudo.ParcelDisputeDecided, made({}));

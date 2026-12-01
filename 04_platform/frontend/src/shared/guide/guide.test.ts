@@ -27,7 +27,7 @@ describe('help, in the apps and at /help/', () => {
     // key → whether it is a public site article's
     const wanted = new Map<string, boolean>();
     for (const s of ARTICLE_SPECS) {
-      for (const part of ['title', 'summary', ...Array.from({ length: s.steps ?? 0 }, (_, i) => `step${i + 1}`), ...Array.from({ length: s.notes?.length ?? 0 }, (_, i) => `note${i + 1}`)]) wanted.set(`help.${s.id}.${part}`, Boolean(s.site));
+      for (const part of ['title', 'summary', ...Array.from({ length: s.steps ?? 0 }, (_, i) => `step${i + 1}`), ...Array.from({ length: s.notes?.length ?? 0 }, (_, i) => `note${i + 1}`), ...(s.picture ? ['picture'] : [])]) wanted.set(`help.${s.id}.${part}`, Boolean(s.site));
     }
     expect([...wanted.values()].filter(Boolean).length).toBeGreaterThan(50);
     expect([...wanted.values()].filter((site) => !site).length).toBeGreaterThan(300);

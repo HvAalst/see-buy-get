@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
+import { slotName } from '../../../shared/shelfSlot';
 import type { Result, SbgClient } from '../../../lib/sbg';
 import { Button, Card, ScanField } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
@@ -75,7 +76,7 @@ export function DoorHandoverCard({ sbg, shopDid }: { sbg: SbgClient | null; shop
           const pass = passes[h.parcelId] ?? '';
           return (
             <li key={h.parcelId}>
-              <span class="mono doorhand__line">{t('agent.door.row', { parcel: h.parcelId, slot: h.binSlot ?? '—', business: h.business })}</span>
+              <span class="mono doorhand__line">{t('agent.door.row', { parcel: h.parcelId, slot: h.binSlot ? slotName(h.binSlot, t) : '—', business: h.business })}</span>
               <span class="hint doorhand__line">{doorHandoverLine(h, t)}</span>
               {taken ? (
                 <>

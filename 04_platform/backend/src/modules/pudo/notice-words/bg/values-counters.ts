@@ -1,6 +1,17 @@
 import type { EN_VALUES_COUNTERS } from '../en/values-counters';
 
 export const BG_VALUES_COUNTERS: Record<keyof typeof EN_VALUES_COUNTERS, string> = {
+  'shelf.slot': '{colour}-{row} · {place}',
+  'shelf.colour.red': 'Червено',
+  'shelf.colour.orange': 'Оранжево',
+  'shelf.colour.amber': 'Кехлибарено',
+  'shelf.colour.green': 'Зелено',
+  'shelf.colour.teal': 'Синьозелено',
+  'shelf.colour.blue': 'Синьо',
+  'shelf.colour.indigo': 'Индиго',
+  'shelf.colour.violet': 'Виолетово',
+  'shelf.colour.pink': 'Розово',
+  'shelf.colour.brown': 'Кафяво',
   'refuse.mdp.capability.hazmat': 'оборудване за опасни товари',
   'refuse.mdp.capability.coldChain': 'хладилно оборудване',
   'refuse.mdp.capability.carriesBulk': 'оборудване за насипни товари',

@@ -125,6 +125,17 @@ export const en = {
   // the map one tap away (the owner, 2026-11-02: "I prefer the map if the connection is good").
   'common.place.showMap': 'Show the map',
   'common.place.openInMaps': 'Open in maps',
+  'common.shelf.slot': '{colour}-{row} · {place}',
+  'common.shelf.colour.red': 'Red',
+  'common.shelf.colour.orange': 'Orange',
+  'common.shelf.colour.amber': 'Amber',
+  'common.shelf.colour.green': 'Green',
+  'common.shelf.colour.teal': 'Teal',
+  'common.shelf.colour.blue': 'Blue',
+  'common.shelf.colour.indigo': 'Indigo',
+  'common.shelf.colour.violet': 'Violet',
+  'common.shelf.colour.pink': 'Pink',
+  'common.shelf.colour.brown': 'Brown',
   // A load the shipper pays its carrier for directly: the carrier says it was paid (the user, 2026-10-27: "Driver ticks 'paid'").
   // What set a measured parcel's price: its size or its weight, whichever is more (the user, 2026-10-27: "build the say").
   'common.sizePrice.bySize': 'Priced by its size: it counts as {counts} kg — it weighs {weighs} kg.',

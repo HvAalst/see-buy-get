@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Note, ReadAloud } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { Button, Card, ErrorNote, Note, ReadAloud, Sheet } from '../../../shared/ui';
+import { colourName, columnLetter, slotName } from '../../../shared/shelfSlot';
+import { useT, type Translate } from '../../../shared/i18n';
 import { DEFAULT_BAG_BAYS, MAX_BAG_BAYS, MAX_CLOSED_BAG_ROOM, MIN_SHELF_SLOTS, SHELF_COLORS, gridDims } from '../logic';
 import type { AgentActions, AgentState } from '../useAgentApp';
+import type { ShelfSlotView } from '../types';
 
 export interface ShelfScreenProps {
   state: AgentState;
@@ -18,6 +20,11 @@ const MAX_COLS = SHELF_COLORS.length; // one distinct colour per column — beyo
  * current shelf with what's on it, size it, and mark BUNDLE slots — slots that pool small parcels (letters,
  * envelopes) instead of each burning a whole slot. Shrinking is blocked while it would strand a parcel;
  * a slot's type can only change while it is empty (so pooled parcels are never orphaned).
+ *
+ * 2026-12-01 (the owner: "They can set rows and columns but in their screen they are not named. Also i wonder if they
+ * could click the grid and see which parcels are in their storage shelf"): every column is headed by its letter, the
+ * colours are named under the grid in the reader's language, a cell reads as its place ("D3"), and a TAKEN place opens
+ * to list what stands in it. An empty place still switches bundle on and off, so the two taps never meet.
  */
 export function ShelfScreen({ state, actions }: ShelfScreenProps) {
   const t = useT();
@@ -33,6 +40,8 @@ export function ShelfScreen({ state, actions }: ShelfScreenProps) {
   const [rows, setRows] = useState<number | null>(null);
   const [cols, setCols] = useState<number | null>(null);
   const [bundles, setBundles] = useState<Set<string>>(new Set());
+  /** The taken place whose contents are shown, by its label as the server keeps it ("Green-3"). */
+  const [seen, setSeen] = useState<string | null>(null);
   // Adopt the server's current dimensions + bundle slots once the grid lands (never clobber a live edit).
   useEffect(() => {
     if (cur && rows === null) {
@@ -72,6 +81,9 @@ export function ShelfScreen({ state, actions }: ShelfScreenProps) {
   const bundlesChanged = bundlePayload.length !== loadedBundles.length || bundlePayload.some((l) => !loadedBundles.includes(l));
   const canSave = (dimsChanged || bundlesChanged) && !belowMin && orphan.length === 0;
 
+  // What stands in the place that was tapped: the grid knows which parcels, the shop's list knows since when.
+  const seenParcels = slotContents(grid.grid, seen, state.shopParcels);
+
   const toggleBundle = (label: string) =>
     setBundles((prev) => {
       const next = new Set(prev);
@@ -96,6 +108,12 @@ export function ShelfScreen({ state, actions }: ShelfScreenProps) {
       </Card>
 
       <div class="shelfgrid" role="group" aria-label={t('agent.shelf.gridAria')}>
+        {/* Each column's letter over it, on its colour: what the shop writes on the shelf itself. */}
+        <div class="shelfgrid__row shelfgrid__row--head" aria-hidden="true">
+          {Array.from({ length: c }, (_, ci) => (
+            <span key={ci} class={`shelfhead shelfcell--${SHELF_COLORS[ci % SHELF_COLORS.length].toLowerCase()}`}>{columnLetter(ci)}</span>
+          ))}
+        </div>
         {Array.from({ length: r }, (_, ri) => (
           <div class="shelfgrid__row" key={ri}>
             {Array.from({ length: c }, (_, ci) => {
@@ -103,23 +121,24 @@ export function ShelfScreen({ state, actions }: ShelfScreenProps) {
               const label = `${color}-${ri + 1}`;
               const isBundle = bundles.has(label);
               const n = itemCount(occAt(ri + 1, ci + 1));
-              const locked = n > 0; // a slot's type can only change while it is empty
+              const taken = n > 0; // a slot's type can only change while it is empty: a taken one opens instead
+              const name = slotName(label, t);
               const aria = isBundle
-                ? (n === 1 ? t('agent.shelf.slotBundleAriaOne', { label }) : t('agent.shelf.slotBundleAriaMany', { label, count: n }))
+                ? (n === 1 ? t('agent.shelf.slotBundleAriaOne', { label: name }) : t('agent.shelf.slotBundleAriaMany', { label: name, count: n }))
                 : n > 0
-                  ? t('agent.shelf.slotTakenAria', { label })
-                  : t('agent.shelf.slotFreeAria', { label });
+                  ? t('agent.shelf.slotTakenAria', { label: name })
+                  : t('agent.shelf.slotFreeAria', { label: name });
               return (
                 <button
                   key={ci}
                   type="button"
                   class={`shelfcell shelfcell--${color.toLowerCase()}${isBundle ? ' shelfcell--bundle' : ''}${n > 0 ? ' shelfcell--taken' : ''}`}
-                  aria-pressed={isBundle}
-                  disabled={locked}
+                  aria-pressed={taken ? undefined : isBundle}
+                  aria-haspopup={taken ? 'dialog' : undefined}
                   aria-label={aria}
-                  onClick={() => toggleBundle(label)}
+                  onClick={() => (taken ? setSeen(label) : toggleBundle(label))}
                 >
-                  {ri + 1}
+                  {columnLetter(ci)}{ri + 1}
                 </button>
               );
             })}
@@ -127,6 +146,20 @@ export function ShelfScreen({ state, actions }: ShelfScreenProps) {
         ))}
       </div>
 
+      {/* The colours by name, in the reader's language: a tint alone does not say "teal". */}
+      <ul class="shelfcols" aria-label={t('agent.shelf.colsAria')}>
+        {Array.from({ length: c }, (_, ci) => {
+          const color = SHELF_COLORS[ci % SHELF_COLORS.length];
+          return (
+            <li key={ci} class="shelfcols__item">
+              <span class={`shelfhead shelfcell--${color.toLowerCase()}`}>{columnLetter(ci)}</span> {colourName(color, t)}
+            </li>
+          );
+        })}
+      </ul>
+
+      <p class="card__note" style="margin-top:8px">{t('agent.shelf.markHint', { example: slotName('Green-3', t) })}</p>
+      <p class="card__note" style="margin-top:8px">{t('agent.shelf.seeHint')}</p>
       <p class="card__note" style="margin-top:8px">{t('agent.shelf.bundleHint')}</p>
 
       <div class="shelflegend" aria-hidden="true">
@@ -153,8 +186,44 @@ export function ShelfScreen({ state, actions }: ShelfScreenProps) {
       <div class="scr__foot">
         <ReadAloud text={() => t('agent.shelf.aloud', { total, free })} label={t('agent.readAloud')} />
       </div>
+
+      <Sheet open={seenParcels.length > 0} onClose={() => setSeen(null)} title={seen ? t('agent.shelf.inSlotTitle', { slot: slotName(seen, t) }) : ''}>
+        <p class="card__note">{t('agent.shelf.inSlotCount', { count: seenParcels.length })}</p>
+        <div class="rows" role="list">
+          {seenParcels.map(({ id, parcel }) => (
+            <div key={id} class="row row--static" role="listitem">
+              <span class="row__body">
+                <span class="row__t mono">{id}</span>
+                <span class="row__s">{slotParcelLine(parcel, t)}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+        <div class="scr__cta">
+          <Button onClick={() => actions.go('release')}>{t('agent.shelf.inSlotHandOut')}</Button>
+        </div>
+      </Sheet>
     </div>
   );
+}
+
+/**
+ * The parcels standing in one place of the shelf: every one the grid has there (several in a bundle slot), each with what
+ * the shop's own list knows of it. Nothing for a place that is empty, or that this shelf does not have.
+ */
+export function slotContents<P extends { parcelId: string }>(grid: ShelfSlotView[], label: string | null, parcels: P[]): Array<{ id: string; parcel?: P }> {
+  const slot = label ? grid.find((s) => s.label === label) : undefined;
+  const ids = slot ? (slot.consolidation ? (slot.items ?? []) : slot.occupiedBy ? [slot.occupiedBy] : []) : [];
+  return ids.map((id) => ({ id, parcel: parcels.find((p) => p.parcelId === id) }));
+}
+
+/**
+ * What is known of a parcel standing in a place: since when it waits, and whether its free days are over. A parcel the
+ * shop's list does not carry (it was read a moment before the parcel came) is still named by its code, with no line.
+ */
+export function slotParcelLine(parcel: { readyAt?: string; status?: string } | undefined, t: Translate): string {
+  if (!parcel) return '';
+  return [parcel.readyAt ? t('agent.shelf.inSlotSince', { when: new Date(parcel.readyAt).toLocaleDateString() }) : '', parcel.status === 'Unclaimed' ? t('agent.counter.unclaimed') : ''].filter(Boolean).join(' · ');
 }
 
 /**

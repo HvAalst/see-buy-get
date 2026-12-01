@@ -1,6 +1,17 @@
 import type { EN_VALUES_COUNTERS } from '../en/values-counters';
 
 export const SW_VALUES_COUNTERS: Record<keyof typeof EN_VALUES_COUNTERS, string> = {
+  'shelf.slot': '{colour}-{row} · {place}',
+  'shelf.colour.red': 'Nyekundu',
+  'shelf.colour.orange': 'Machungwa',
+  'shelf.colour.amber': 'Kaharabu',
+  'shelf.colour.green': 'Kijani',
+  'shelf.colour.teal': 'Kijani-bluu',
+  'shelf.colour.blue': 'Bluu',
+  'shelf.colour.indigo': 'Nili',
+  'shelf.colour.violet': 'Zambarau',
+  'shelf.colour.pink': 'Waridi',
+  'shelf.colour.brown': 'Kahawia',
   'refuse.mdp.capability.hazmat': 'vifaa vya kubeba vitu hatari',
   'refuse.mdp.capability.coldChain': 'ubaridi wa kubeba mizigo ya baridi',
   'refuse.mdp.capability.carriesBulk': 'bodi ya kubeba mizigo ya wingi',

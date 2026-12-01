@@ -1,4 +1,5 @@
 import { AskToOpen } from '../../../shared/opening/AskToOpen';
+import { slotName } from '../../../shared/shelfSlot';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { GoodsWord } from '../../../shared/ui/GoodsWord';
 import { useEffect, useState } from 'preact/hooks';
@@ -395,7 +396,7 @@ export function AcceptScreen({ state, actions }: AcceptScreenProps) {
               <Note
                 tone="info"
                 icon="home"
-                title={state.acceptedLabel.here.binSlot ? t('agent.accept.hereShelved', { slot: state.acceptedLabel.here.binSlot }) : t('agent.accept.hereShelvedNoSlot')}
+                title={state.acceptedLabel.here.binSlot ? t('agent.accept.hereShelved', { slot: slotName(state.acceptedLabel.here.binSlot, t) }) : t('agent.accept.hereShelvedNoSlot')}
                 detail={
                   state.acceptedLabel.here.cashDue
                     ? t('agent.accept.hereCash', { amount: money(state.acceptedLabel.here.cashDue, state.acceptedLabel.here.currency) })
@@ -584,7 +585,7 @@ export function PlaceNote({ place }: { place?: TakenInPlace }) {
   return place.bag ? (
     <Note tone="info" icon="bag" title={t('agent.accept.placeBag', { code: place.bag.code })} detail={t('agent.accept.placeBagDetail', { place: place.bag.label })} />
   ) : place.slot ? (
-    <Note tone="info" icon="box" title={t('agent.accept.placeSlot', { slot: place.slot })} detail={t('agent.accept.placeSlotDetail')} />
+    <Note tone="info" icon="box" title={t('agent.accept.placeSlot', { slot: slotName(place.slot, t) })} detail={t('agent.accept.placeSlotDetail')} />
   ) : null;
 }
 

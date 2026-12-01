@@ -1,4 +1,5 @@
 import type { ChatThread } from '../../../shared/conversation/logic';
+import { slotName } from '../../../shared/shelfSlot';
 import { ConversationList, ConversationSheet } from '../../../shared/conversation/Conversations';
 import { narrow } from '../../../lib/sbg';
 import { useState } from 'preact/hooks';
@@ -121,7 +122,7 @@ export function ReleaseScreen({ state, actions, sbg = null }: ReleaseScreenProps
 
       {p && stage === 'otp' ? (
         <Card title={t('agent.release.confirmHandover')} label={p.parcelId}>
-          {p.binSlot ? <p class="t-body">{t('agent.release.fetchShelf', { slot: p.binSlot })}</p> : null}
+          {p.binSlot ? <p class="t-body">{t('agent.release.fetchShelf', { slot: slotName(p.binSlot, t) })}</p> : null}
           {/* Money owed BEFORE the code and the hand-over button, never after them — as for an order collected by its code. */}
           {p.payAtCollection ? (
             <Note
@@ -256,7 +257,7 @@ function WaitingCustomers({ state, actions }: ReleaseScreenProps) {
                 <span class="row__body">
                   <span class="row__t">{x.parcelId}</span>
                   <span class="row__s">
-                    {x.binSlot ? t('agent.counter.onShelf', { slot: x.binSlot }) : x.destZone}
+                    {x.binSlot ? t('agent.counter.onShelf', { slot: slotName(x.binSlot, t) }) : x.destZone}
                     {x.readyAt ? ` · ${t('agent.counter.since', { when: new Date(x.readyAt).toLocaleDateString() })}` : ''}
                     {x.status === 'Unclaimed' ? ` · ${t('agent.counter.unclaimed')}` : ''}
                   </span>

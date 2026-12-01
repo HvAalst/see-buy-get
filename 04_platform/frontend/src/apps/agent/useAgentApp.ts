@@ -1,4 +1,5 @@
 import { unsentPapersOf } from '../../shared/papers';
+import { slotName } from '../../shared/shelfSlot';
 import { workBody } from '../../shared/loadWork';
 import type { OffPlanReason } from './screens/OffPlanSheet';
 import type { InstructionsView } from '../../shared/instructions';
@@ -1190,7 +1191,7 @@ export function useAgentApp() {
         tamper: screen === 'tamper' ? { parcelId: '', photoRef: '', note: '', done: null } : s.tamper,
       }));
       // The counter lists what is waiting to be collected (CV5), so it needs the shelf too; the tamper job lists what is held here.
-      if (screen === 'handover' || screen === 'void' || screen === 'bag' || screen === 'release' || screen === 'tamper') void loadShopParcels();
+      if (screen === 'handover' || screen === 'void' || screen === 'bag' || screen === 'release' || screen === 'tamper' || screen === 'shelf') void loadShopParcels();
       if (screen === 'bag') void loadBagPlan();
       if (screen === 'rates') void loadRates();
       if (screen === 'accept') {
@@ -2793,7 +2794,7 @@ export function useAgentApp() {
       const again = await client.api.parcel(f.parcel!.parcelId);
       setRelease({ parcel: again.error ? f.parcel : narrow<ParcelView>(again.data) });
       const slot = narrow<{ binSlot?: string }>(r.data)?.binSlot;
-      pushToast({ tone: 'ok', icon: 'box', title: t('agent.toast.arrived'), detail: slot ? t('agent.toast.arrivedAt', { slot }) : t('agent.toast.arrivedDetail') });
+      pushToast({ tone: 'ok', icon: 'box', title: t('agent.toast.arrived'), detail: slot ? t('agent.toast.arrivedAt', { slot: slotName(slot, t) }) : t('agent.toast.arrivedDetail') });
     });
   }, [client, did, run, fail, pushToast, setRelease]);
 

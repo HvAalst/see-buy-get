@@ -1,6 +1,17 @@
 import type { EN_VALUES_COUNTERS } from '../en/values-counters';
 
 export const NL_VALUES_COUNTERS: Record<keyof typeof EN_VALUES_COUNTERS, string> = {
+  'shelf.slot': '{colour}-{row} · {place}',
+  'shelf.colour.red': 'Rood',
+  'shelf.colour.orange': 'Oranje',
+  'shelf.colour.amber': 'Amber',
+  'shelf.colour.green': 'Groen',
+  'shelf.colour.teal': 'Blauwgroen',
+  'shelf.colour.blue': 'Blauw',
+  'shelf.colour.indigo': 'Indigo',
+  'shelf.colour.violet': 'Violet',
+  'shelf.colour.pink': 'Roze',
+  'shelf.colour.brown': 'Bruin',
   'refuse.mdp.capability.hazmat': 'gevaarlijke stoffen',
   'refuse.mdp.capability.coldChain': 'koudeketen',
   'refuse.mdp.capability.carriesBulk': 'bulk',

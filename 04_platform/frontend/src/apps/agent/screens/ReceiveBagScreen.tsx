@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { slotName } from '../../../shared/shelfSlot';
 import { Button, Card, Checklist, ErrorNote, Icon, Note, ReadAloud, ScanField } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { BagReceiptFields, BagReportSheet } from '../../../shared/BagSealFields';
@@ -46,7 +47,7 @@ export function ReceiveBagScreen({ state, actions }: ReceiveBagScreenProps) {
               <div key={row.slot} class="row row--static" role="listitem">
                 <span class="row__ic"><Icon name="grid" size={24} /></span>
                 <span class="row__body">
-                  <span class="row__t">{row.slot}</span>
+                  <span class="row__t">{slotName(row.slot, t)}</span>
                   <span class="row__s">{row.parcelIds.join(' · ')}</span>
                 </span>
               </div>

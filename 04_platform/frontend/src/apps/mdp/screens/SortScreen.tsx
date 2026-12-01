@@ -1,4 +1,5 @@
 import { Button, Card, ErrorNote, Explainer, Listing, ReadAloud, ScanField } from '../../../shared/ui';
+import { slotName } from '../../../shared/shelfSlot';
 import { heldLine } from '../../../shared/tamper';
 import { useT } from '../../../shared/i18n';
 import { bagLine, fillPercent, fillingBags, placeLine, sortSummary, swatchIndex } from '../logic';
@@ -56,7 +57,7 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
         // 2026-11-09 — for this hub's own counter: onto its shelf by hand, no bag.
         <section class={`place place--${swatchIndex(last.nextDestination.id)}`} aria-live="polite">
           <p class="place__k">{t('mdp.sort.toCounter')}</p>
-          <p class="place__bag">{last.counterSlot}</p>
+          <p class="place__bag">{slotName(last.counterSlot, t)}</p>
           <p class="place__meta">{t('mdp.sort.toCounterMeta', { id: last.parcelId })}</p>
         </section>
       ) : last ? (

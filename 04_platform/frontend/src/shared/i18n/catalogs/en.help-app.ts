@@ -325,11 +325,11 @@ export const enHelpApp = {
   'help.quotations.note1': 'Every change is kept with the name of whoever made it, so “who said this was paid” can always be answered.',
   // shop-shelves
   'help.shop-shelves.title': 'Set up your pickup shelves',
-  'help.shop-shelves.summary': 'Every parcel that arrives for collection is given a slot of its own, named by a colour and a number, such as Red-2. The shop says how many rows and colour columns it has.',
-  'help.shop-shelves.step1': 'Shop app, My shop, “Set up shelves”. Rows are numbered and each column is a colour. Choose how many of each you have, then “Save shelf”.',
+  'help.shop-shelves.summary': 'Every parcel that arrives for collection is given a slot of its own, named by its column’s colour and its row, with the column’s letter beside it, such as Green-3 · D3. The shop says how many rows and colour columns it has.',
+  'help.shop-shelves.step1': 'Shop app, My shop, “Set up shelves”. Rows are numbered, and each column has a letter and a colour: A is red, B is orange, and so on, named under the grid. Choose how many of each you have, then “Save shelf”. Write the same letters, colours and numbers on the shelf itself.',
   'help.shop-shelves.step2': 'One parcel off the bus: when you mark it arrived, the app names its slot. Put it there.',
   'help.shop-shelves.step3': 'A bag: after “Receive and shelve” the app lists every slot and the parcels that go in it, under “Put each parcel in its slot”. Press “All on the shelf” when they are in.',
-  'help.shop-shelves.step4': 'When the customer comes, the app shows the same slot. A slot can be found again under Hand out, beside each parcel that is waiting.',
+  'help.shop-shelves.step4': 'When the customer comes, the app shows the same slot. A slot can be found again under Hand out, beside each parcel that is waiting. Under “Set up shelves”, tap a taken slot to see which parcels are in it.',
   'help.shop-shelves.step5': 'Tap an empty slot to make it a bundle slot. Letters and small parcels then share it, up to twelve, instead of each taking a whole slot.',
   'help.shop-shelves.note1': 'A bag goes onto the shelf whole or not at all. If there is no room for every parcel in it, the bag is refused and nothing is shelved: hand over parcels that are waiting, or add a row, then scan the bag again. One parcel that finds no slot stays with the driver in the same way.',
   'help.shop-shelves.note2': 'A slot that holds a parcel cannot be taken away. Hand the parcel over first, or keep the shelf large enough for that slot. The app says which slot and which parcel.',
@@ -337,6 +337,7 @@ export const enHelpApp = {
   'help.shop-shelves.note4': 'A slot is free again the moment its parcel is collected. A parcel with a problem reported at your counter keeps its slot, and can still be handed over.',
   'help.shop-shelves.note5': 'Before you take a parcel in, the app says what covers it. “Carried by …, and not insured by it” means the company pays no claim itself: tell the customer, and tick the box that says you did. If something goes wrong they get a damage claim report to take to their own insurer.',
   'help.shop-shelves.note6': 'A business’s parcel on its way to one of the business’s own places is shelved as usual, and listed under Hand out, in “For a business’s own door”. Keep it on the shelf until a driver has taken its load, then hand it only to that driver: “Scan their pass”, then “Hand it over”.',
+  'help.shop-shelves.picture': 'A shelf of four columns and three rows. Each column has a letter and a colour, each row a number, counted from the top. The ringed slot is in column D, the green one, on row 3: the app calls it Green-3 · D3.',
   // message-shop
   'help.message-shop.title': 'Message a shop or a customer',
   'help.message-shop.summary': 'Somebody collecting a parcel and the shop holding it can message each other about it, inside SeeBuyGet.',

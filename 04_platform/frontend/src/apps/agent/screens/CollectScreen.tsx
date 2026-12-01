@@ -1,4 +1,5 @@
 import { Button, Card, Checklist, Note, QrBlock, Sheet } from '../../../shared/ui';
+import { slotName } from '../../../shared/shelfSlot';
 import { useT } from '../../../shared/i18n';
 import { qrPayload } from '../../../shared/qr';
 import { money } from '../logic';
@@ -31,7 +32,7 @@ export function CollectBody({ state, actions }: CollectScreenProps) {
         <>
           <section class="slot" aria-label={t('agent.collect.shelfAria')}>
             <p class="slot__label">{t('agent.collect.fetchFromShelf')}</p>
-            <p class="slot__value">{slot ?? '—'}</p>
+            <p class="slot__value">{slot ? slotName(slot, t) : '—'}</p>
             <p class="slot__sub">{found.parcel.parcelId}</p>
           </section>
 

@@ -31,6 +31,7 @@ import { GeoPoint } from './pudo.types';
 import { loadLink, runLink, type NotificationKind } from './notification.types';
 import { at, day, money, noticeOf, number, said } from './notice-words/say';
 import type { Said, SayValue } from './notice-words/say';
+import { slotSaid } from './shelf-slot';
 /** 2026-11-24 — a UIT or UTN running out, as FiscalCodeSweeper publishes it (DispatchService.fiscalCodesToTell). */
 type FiscalCodeExpiring = ReturnType<DispatchService['fiscalCodesToTell']>[number];
 import type { TamperFinding } from './tamper.types';
@@ -893,7 +894,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       await this.tell(sender.personDid, { kind: 'claim_decided', ...noticeOf(said('dispatch.dispute.report.title', { parcelId: p.parcelId, outcome }), said('dispatch.dispute.sender.body', { note: p.note, owed })), tag, data: { parcelId: p.parcelId }, link });
     }
     if (p.origin === 'counter' && p.raisedBy.startsWith('did:')) {
-      const slot = parcel.binSlot ? said('dispatch.dispute.slot', { slot: parcel.binSlot }) : '';
+      const slot = parcel.binSlot ? said('dispatch.dispute.slot', { slot: slotSaid(parcel.binSlot) }) : '';
       await this.tell(p.raisedBy, { kind: 'claim_decided', ...noticeOf(said('dispatch.dispute.counter.title', { parcelId: p.parcelId }), said('dispatch.dispute.counter.body', { outcome, note: p.note, slot })), tag, data: { parcelId: p.parcelId } });
     }
   }
@@ -1017,7 +1018,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       await this.tell(sender.personDid, { kind: 'claim_decided', ...noticeOf(said('dispatch.reportMade.sender.title', { parcelId: p.parcelId }), said('dispatch.reportMade.sender.body')), tag, data, link });
     }
     if (p.origin === 'counter' && p.raisedBy.startsWith('did:')) {
-      const slot = parcel.binSlot ? said('dispatch.reportMade.slot', { slot: parcel.binSlot }) : '';
+      const slot = parcel.binSlot ? said('dispatch.reportMade.slot', { slot: slotSaid(parcel.binSlot) }) : '';
       await this.tell(p.raisedBy, { kind: 'claim_decided', ...noticeOf(said('dispatch.reportMade.counter.title', { parcelId: p.parcelId }), said('dispatch.reportMade.counter.body', { slot })), tag, data });
     }
   }

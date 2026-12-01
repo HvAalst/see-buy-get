@@ -100,8 +100,8 @@ describe('the chaos shelf', () => {
       const shop = shopWith({ rows: 3, cols: 3 });
       const shelf = new ShelfService(shop.agents);
       for (let i = 1; i <= 7; i += 1) shelf.assign(SHOP, `P-${i}`, 'M'); // Red-1..3, Orange-1..3, Amber-1
-      expect(() => shelf.reconfigure(SHOP, { rows: 3, cols: 2 })).toThrow('Amber-1 holds P-7. Hand it over first, or keep the shelf large enough for that slot');
-      expect(() => shelf.reconfigure(SHOP, { rows: 2, cols: 3 })).toThrow('Red-3 holds P-3; Orange-3 holds P-6. Hand those over first, or keep the shelf large enough for those slots');
+      expect(() => shelf.reconfigure(SHOP, { rows: 3, cols: 2 })).toThrow('Amber-1 · C1 holds P-7. Hand it over first, or keep the shelf large enough for that slot');
+      expect(() => shelf.reconfigure(SHOP, { rows: 2, cols: 3 })).toThrow('Red-3 · A3 holds P-3; Orange-3 · B3 holds P-6. Hand those over first, or keep the shelf large enough for those slots');
       // Refused, so nothing moved: the shelf is the shape it was and every parcel is where it was.
       expect(shop.shelfNow()).toEqual({ rows: 3, cols: 3 });
       expect(shelf.grid(SHOP).filter((s) => s.occupiedBy)).toHaveLength(7);
@@ -120,7 +120,7 @@ describe('the chaos shelf', () => {
       const shelf = new ShelfService(shop.agents);
       shelf.assign(SHOP, 'L-1', 'S');
       shelf.assign(SHOP, 'L-2', 'S');
-      expect(() => shelf.reconfigure(SHOP, { rows: 3, cols: 2 })).toThrow('Red-1 holds 2 parcels. It stays a slot for several small parcels until they are collected');
+      expect(() => shelf.reconfigure(SHOP, { rows: 3, cols: 2 })).toThrow('Red-1 · A1 holds 2 parcels. It stays a slot for several small parcels until they are collected');
       expect(shop.shelfNow().consolidationSlots).toEqual(['Red-1']);
       // With one left in it, it is an ordinary slot holding an ordinary parcel.
       shelf.release(SHOP, 'L-2');
@@ -136,7 +136,7 @@ describe('the chaos shelf', () => {
       expect(() => shelf.reconfigure(SHOP, { rows: 1, cols: 5 })).toThrow('A shop keeps at least 6 slots (rows × columns)');
       // A column is a colour; an eleventh would be a second "Red", and two slots would answer to one name.
       expect(() => shelf.reconfigure(SHOP, { rows: 2, cols: 11 })).toThrow('A shelf has at most 10 columns: each column is a colour, and there are 10');
-      expect(() => shelf.reconfigure(SHOP, { rows: 3, cols: 2, consolidationSlots: ['Blue-9'] })).toThrow('Blue-9 is not a slot of a 3 × 2 shelf');
+      expect(() => shelf.reconfigure(SHOP, { rows: 3, cols: 2, consolidationSlots: ['Blue-9'] })).toThrow('Blue-9 · F9 is not a slot of a 3 × 2 shelf');
       expect(shop.shelfNow()).toEqual({ rows: 3, cols: 3 });
       // What is kept is what was meant: whole numbers, and each bundle slot once.
       expect(shelf.reconfigure(SHOP, { rows: 3.9, cols: 2, consolidationSlots: [' Red-1 ', 'Red-1', ''] }).shelf).toEqual({ rows: 3, cols: 2, consolidationSlots: ['Red-1'] });
