@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { tapIsAway } from '../../shared/account/menuAway';
 import { Icon, type IconName } from '../../shared/ui';
 
 export interface MenuEntry {
@@ -39,7 +40,7 @@ export function ConsoleMenu({ name, under, warn, entries }: { name: string; unde
   useEffect(() => {
     if (!open) return undefined;
     const away = (e: Event) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
+      if (tapIsAway(root.current, e.target)) setOpen(false);
     };
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;

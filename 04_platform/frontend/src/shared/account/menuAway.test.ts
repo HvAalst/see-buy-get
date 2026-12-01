@@ -27,6 +27,23 @@ describe('a tap away from an open menu', () => {
     expect(SHEET_PARTS).toBe('.sheet, .sheet__backdrop');
   });
 
+  it('but a menu that stands inside a sheet closes on a tap elsewhere in that same sheet', () => {
+    const sheetA = {};
+    const sheetB = {};
+    const select = { contains: () => false, closest: (sel: string) => (sel === '.sheet' ? sheetA : null) };
+    expect(tapIsAway(select, { closest: () => sheetA })).toBe(true);
+    // A second sheet opened over it is not its screen.
+    expect(tapIsAway(select, { closest: () => sheetB })).toBe(false);
+  });
+
+  it('every menu that closes on an outside tap asks this one question', () => {
+    for (const file of ['src/shared/account/AccountMenu.tsx', 'src/apps/tower/ConsoleMenu.tsx', 'src/apps/tower/ConsoleSelect.tsx']) {
+      const src = readFileSync(file, 'utf8');
+      expect(src, file).toContain('tapIsAway(');
+      expect(src, file).not.toMatch(/!\w+\.current\?\.contains\(e\.target/);
+    }
+  });
+
   it('the sheet’s own class names are the ones the menu looks for', () => {
     const sheet = readFileSync('src/shared/ui/Sheet.tsx', 'utf8');
     expect(sheet).toContain('class="sheet__backdrop"');

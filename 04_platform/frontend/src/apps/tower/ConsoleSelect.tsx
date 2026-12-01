@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { tapIsAway } from '../../shared/account/menuAway';
 import { Icon } from '../../shared/ui';
 
 export interface ConsoleSelectOption {
@@ -51,7 +52,7 @@ export function ConsoleSelect({ label, options, chosen, onChange, placeholder, s
   useEffect(() => {
     if (!open) return undefined;
     const away = (e: Event) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
+      if (tapIsAway(root.current, e.target)) setOpen(false);
     };
     document.addEventListener('mousedown', away);
     return () => document.removeEventListener('mousedown', away);
