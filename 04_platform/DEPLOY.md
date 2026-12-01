@@ -374,6 +374,8 @@ spare beside the platform. Since 2026-12-01 it can run on a Droplet of its own, 
 5. In the console, **Connections → Check now**.
 
 While that Droplet is down or being rebuilt, the platform estimates distances as it did before; nothing else stops.
+The map's image (`roads`) may be fetched by anybody, without signing in: it holds OpenStreetMap's roads and nothing of
+ours, which is why that Droplet needs no key to the image store.
 A bigger map (more countries in `.github/workflows/roads.yml`) means resizing that Droplet only, and running the
 script again with `ROADS_MEMORY=6g` before `bash`.
 
