@@ -75,6 +75,7 @@ export const words: Record<string, string> = {
   "common.place.showMap": "Покажи картата",
   "common.place.openInMaps": "Отвори в карти",
   "common.shelf.slot": "{colour}-{row} · {place}",
+  "common.shelf.slotAloud": "{colour} {row}, {letter} {row}",
   "common.shelf.colour.red": "Червено",
   "common.shelf.colour.orange": "Оранжево",
   "common.shelf.colour.amber": "Кехлибарено",

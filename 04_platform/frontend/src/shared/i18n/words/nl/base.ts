@@ -75,6 +75,7 @@ export const words: Record<string, string> = {
   "common.place.showMap": "Toon de kaart",
   "common.place.openInMaps": "Open in kaarten",
   "common.shelf.slot": "{colour}-{row} · {place}",
+  "common.shelf.slotAloud": "{colour} {row}, {letter} {row}",
   "common.shelf.colour.red": "Rood",
   "common.shelf.colour.orange": "Oranje",
   "common.shelf.colour.amber": "Amber",

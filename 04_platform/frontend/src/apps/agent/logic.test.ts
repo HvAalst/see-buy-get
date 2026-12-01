@@ -608,7 +608,7 @@ describe('where each parcel out of a bag goes', () => {
 
   it('reads out every slot and every parcel in it', () => {
     const aloud = putAwayAloud(putAwayList([{ parcelId: 'L-1', slot: 'Red-1' }, { parcelId: 'L-2', slot: 'Red-1' }, { parcelId: 'P-9', slot: 'Orange-1' }]), t);
-    expect(aloud).toBe('Put each parcel in its slot. Red-1 · A1: L-1, L-2. Orange-1 · B1: P-9.');
+    expect(aloud).toBe('Put each parcel in its slot. Red 1, A 1: L-1, L-2. Orange 1, B 1: P-9.');
   });
 });
 

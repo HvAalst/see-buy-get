@@ -3,7 +3,7 @@ import { renderToString } from 'preact-render-to-string';
 import { t } from '../../shared/i18n';
 import { articles } from '../../shared/guide/articles';
 import { GuideArticles } from '../../shared/guide/GuideArticles';
-import { ShelfScreen, slotContents, slotParcelLine } from './screens/ShelfScreen';
+import { ShelfScreen, openInHandOut, slotContents, slotParcelLine } from './screens/ShelfScreen';
 import type { ShelfSlotView } from './types';
 
 /*
@@ -59,6 +59,10 @@ describe('the shelf screen', () => {
     expect(cells.some((c) => /\sdisabled/.test(c))).toBe(false);
     expect(cells.filter((c) => c.includes('aria-haspopup="dialog"'))).toHaveLength(2);
     expect(html).toContain(t('agent.shelf.seeHint'));
+    // And the labels for the shelf on the wall: to print here, or to save and print elsewhere.
+    const buttons = [...html.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').trim());
+    expect(buttons).toContain(t('agent.shelf.labelsPrint'));
+    expect(buttons).toContain(t('agent.shelf.labelsSave'));
   });
 
   it('what stands in a place: one parcel in a slot, every small one in a bundle slot, each with what the shop knows of it', () => {
@@ -67,6 +71,12 @@ describe('the shelf screen', () => {
     expect(slotContents(grid, 'Red-2', parcels)).toEqual([]);
     expect(slotContents(grid, 'Blue-9', parcels)).toEqual([]);
     expect(slotContents(grid, null, parcels)).toEqual([]);
+  });
+
+  it('a parcel tapped in its place opens in Hand out, found by its code: the screen first, then the parcel', () => {
+    const did: string[] = [];
+    openInHandOut({ go: (s) => void did.push(`go:${s}`), findRelease: async (id) => void did.push(`find:${id}`) }, 'P-1');
+    expect(did).toEqual(['go:release', 'find:P-1']);
   });
 
   it('says since when a parcel waits, and when its free days are over; a parcel not on the list has only its code', () => {

@@ -23,6 +23,17 @@ export function colourName(colour: string, t: Translate): string {
   return SHELF_COLORS.includes(colour) ? t(`common.shelf.colour.${colour.toLowerCase()}` as MessageKey) : colour;
 }
 
+/**
+ * The place as it is SPOKEN: "Green 3, D 3". A voice reads "Green-3 · D3" as "green minus three" in some languages and
+ * skips the dot in others; said with a pause and the letter apart from its number, every voice gets it right.
+ */
+export function slotAloud(label: string | undefined, t: Translate): string {
+  const m = /^([A-Za-z]+)-(\d+)$/.exec(label ?? '');
+  const column = m ? SHELF_COLORS.indexOf(m[1]) : -1;
+  if (!m || column < 0) return (label ?? '').replace('-', ' ');
+  return t('common.shelf.slotAloud', { colour: colourName(m[1], t), row: m[2], letter: columnLetter(column) });
+}
+
 /** "Green-3" → "Green-3 · D3" in the reader's language; a label that is no place of a shelf is shown as it is. */
 export function slotName(label: string | undefined, t: Translate): string {
   const m = /^([A-Za-z]+)-(\d+)$/.exec(label ?? '');

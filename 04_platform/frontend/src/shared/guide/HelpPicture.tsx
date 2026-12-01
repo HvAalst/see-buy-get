@@ -1,12 +1,19 @@
+import type { ComponentChildren } from 'preact';
+
 /**
  * A DRAWING IN A HELP ARTICLE (2026-12-01 — the owner, of the shelves: "in the help page we may want to put an
  * explanatory 3d image as well").
  *
  * Drawn here, as lines, and not a photograph or a file: it weighs a few hundred bytes, is sharp on any screen, and is
- * there with no signal. It carries NO WORDS — only the letters and numbers a shop writes on its own shelf — so one
- * drawing serves every language; what it shows is said in the caption under it, one of its article's own words (help.<id>.picture), translated like any.
+ * there with no signal. It carries NO WORDS — only letters and numbers as they stand on the thing itself (a shelf's
+ * columns and rows, a seal's number, a container's) — so one drawing serves every language; what it shows is said in the
+ * caption under it, one of its article's own words (help.<id>.picture), translated like any.
+ *
+ * THE STANDARD FOR A NEW ONE (the owner, 2026-12-01: "If that means setting a new standard, then so it is"): one drawing
+ * an article at most, of the thing a hand touches; the same ground, navy line and yellow for what is read; what is to be
+ * photographed marked by the camera's four corners (PhotoCorners), what is to be read shown close up in a ring (CloseUp).
  */
-export type HelpPictureKind = 'shelf';
+export type HelpPictureKind = 'shelf' | 'bag-seal' | 'load-seal';
 
 /** The first four columns' colours: the rail a letter stands on, and the tint of the places under it. */
 const COLUMNS = [
@@ -99,11 +106,124 @@ function Shelf() {
   );
 }
 
+/** The four corners of a photograph: what the camera is to hold in view. */
+function PhotoCorners({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+  const arm = 16;
+  const corner = (cx: number, cy: number, dx: number, dy: number) => `M${cx + dx * arm},${cy} L${cx},${cy} L${cx},${cy + dy * arm}`;
+  return (
+    <path
+      d={[corner(x, y, 1, 1), corner(x + w, y, -1, 1), corner(x, y + h, 1, -1), corner(x + w, y + h, -1, -1)].join(' ')}
+      fill="none"
+      stroke={NAVY}
+      stroke-width="3"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  );
+}
+
+/** A thing seen close up: a ring, joined by a line to where it is on the drawing. */
+function CloseUp({ from, cx, cy, r, children }: { from: [number, number]; cx: number; cy: number; r: number; children: ComponentChildren }) {
+  return (
+    <g>
+      <line x1={from[0]} y1={from[1]} x2={cx - r * 0.82} y2={cy + r * 0.3} stroke={NAVY} stroke-width="1.5" stroke-dasharray="4 3" />
+      <circle cx={from[0]} cy={from[1]} r="9" fill="none" stroke={NAVY} stroke-width="2" />
+      <circle cx={cx} cy={cy} r={r} fill="#ffffff" stroke={NAVY} stroke-width="3" />
+      {children}
+    </g>
+  );
+}
+
+/** A seal's tag with its number, as it is printed on the seal: the digits a person types. */
+function SealTag({ x, y, number }: { x: number; y: number; number: string }) {
+  return (
+    <g>
+      <rect x={x} y={y} width="92" height="30" rx="5" fill="#f2c230" stroke={NAVY} stroke-width="2" />
+      <text x={x + 46} y={y + 21} text-anchor="middle" font-size="17" font-weight="800" fill={NAVY} font-family="ui-monospace, Menlo, Consolas, monospace" letter-spacing="1.5">
+        {number}
+      </text>
+    </g>
+  );
+}
+
+/** A bag closed with a coded seal through both zip pulls; the seal close up; the photograph's corners round the bag. */
+function BagSeal() {
+  return (
+    <svg class="guide__pic" viewBox="0 0 352 232" role="presentation" focusable="false">
+      <rect x="0" y="0" width="352" height="232" rx="12" fill="#f6f4ef" />
+      <ellipse cx="108" cy="204" rx="74" ry="9" fill="#ddd6c6" />
+      {/* The bag: its front, its side in shade, and the fold of its top. */}
+      <path d="M44,86 Q40,150 52,200 L160,200 Q174,150 168,86 Z" fill="#c9a876" stroke={NAVY} stroke-width="2" stroke-linejoin="round" />
+      <path d="M168,86 L186,74 Q192,140 178,190 L160,200 Q174,150 168,86 Z" fill="#a98858" stroke={NAVY} stroke-width="2" stroke-linejoin="round" />
+      <path d="M44,86 L62,74 L186,74 L168,86 Z" fill="#dcc096" stroke={NAVY} stroke-width="2" stroke-linejoin="round" />
+      {/* The zip along the top, closed: its two pulls meet in the middle. */}
+      <line x1="56" y1="80" x2="174" y2="80" stroke={NAVY} stroke-width="2" stroke-dasharray="3 2" />
+      <rect x="100" y="75" width="12" height="10" rx="2" fill="#ffffff" stroke={NAVY} stroke-width="1.5" />
+      <rect x="116" y="75" width="12" height="10" rx="2" fill="#ffffff" stroke={NAVY} stroke-width="1.5" />
+      {/* The seal: one loop through both pulls, pulled tight, its tag hanging down the front. */}
+      <path d="M106,84 Q114,98 122,84" fill="none" stroke="#d93a3f" stroke-width="3" stroke-linecap="round" />
+      <rect x="107" y="93" width="14" height="9" rx="2" fill="#f2c230" stroke={NAVY} stroke-width="1.2" />
+      <path d="M70,120 Q104,134 142,120 M66,150 Q104,166 148,150" fill="none" stroke={NAVY} stroke-width="1" opacity="0.35" />
+      <PhotoCorners x={26} y={56} w={176} h={160} />
+      <CloseUp from={[114, 92]} cx={272} cy={112} r={66}>
+        {/* Close up: both pulls, the loop through them, and the number on its tag. */}
+        <rect x="236" y="62" width="26" height="20" rx="4" fill="#ffffff" stroke={NAVY} stroke-width="2" />
+        <rect x="282" y="62" width="26" height="20" rx="4" fill="#ffffff" stroke={NAVY} stroke-width="2" />
+        <circle cx="249" cy="72" r="4" fill="none" stroke={NAVY} stroke-width="1.5" />
+        <circle cx="295" cy="72" r="4" fill="none" stroke={NAVY} stroke-width="1.5" />
+        <path d="M249,72 Q272,122 295,72" fill="none" stroke="#d93a3f" stroke-width="5" stroke-linecap="round" />
+        <SealTag x={226} y={112} number="482615" />
+      </CloseUp>
+    </svg>
+  );
+}
+
+/** A container's doors closed and sealed, its number over them; the seal close up; the photograph's corners round the doors. */
+function LoadSeal() {
+  const ribs = [0, 1, 2, 3, 4, 5];
+  return (
+    <svg class="guide__pic" viewBox="0 0 352 232" role="presentation" focusable="false">
+      <rect x="0" y="0" width="352" height="232" rx="12" fill="#f6f4ef" />
+      {/* The container from behind: its side running away to the left, its top, and the two doors. */}
+      <polygon points="52,64 16,48 16,176 52,204" fill="#3f6fa8" stroke={NAVY} stroke-width="2" stroke-linejoin="round" />
+      {ribs.map((i) => (
+        <line key={i} x1={22 + i * 5} y1={51 + i * 2.2} x2={22 + i * 5} y2={180 + i * 3.9} stroke={NAVY} stroke-width="1" opacity="0.4" />
+      ))}
+      <polygon points="52,64 16,48 160,48 196,64" fill="#6f97c8" stroke={NAVY} stroke-width="2" stroke-linejoin="round" />
+      <rect x="52" y="64" width="144" height="140" fill="#4f81bd" stroke={NAVY} stroke-width="2" />
+      <line x1="124" y1="64" x2="124" y2="204" stroke={NAVY} stroke-width="2" />
+      {/* The locking bars, two a door, each with its handle. */}
+      {[72, 104, 144, 176].map((x) => (
+        <g key={x}>
+          <line x1={x} y1="68" x2={x} y2="200" stroke="#dfe6ee" stroke-width="4" />
+          <line x1={x} y1="68" x2={x} y2="200" stroke={NAVY} stroke-width="0.8" />
+          <rect x={x > 124 ? x - 3 : x - 19} y="138" width="22" height="6" fill="#dfe6ee" stroke={NAVY} stroke-width="0.8" />
+        </g>
+      ))}
+      {/* The container's own number, over the right door. */}
+      <rect x="130" y="72" width="60" height="16" rx="2" fill="#ffffff" stroke={NAVY} stroke-width="1" />
+      <text x="160" y="84" text-anchor="middle" font-size="9.5" font-weight="800" fill={NAVY} font-family="ui-monospace, Menlo, Consolas, monospace">
+        ABCU 123456
+      </text>
+      {/* The seal, on the handle of the right door. */}
+      <rect x="158" y="146" width="7" height="14" rx="2" fill="#f2c230" stroke={NAVY} stroke-width="1.2" />
+      <PhotoCorners x={40} y={34} w={168} h={184} />
+      <CloseUp from={[161, 153]} cx={284} cy={120} r={58}>
+        {/* Close up: the bolt through the handle, its barrel, and the number on it. */}
+        <rect x="246" y="76" width="76" height="12" rx="3" fill="#dfe6ee" stroke={NAVY} stroke-width="2" />
+        <line x1="284" y1="68" x2="284" y2="104" stroke={NAVY} stroke-width="6" stroke-linecap="round" />
+        <circle cx="284" cy="66" r="7" fill="#f2c230" stroke={NAVY} stroke-width="2" />
+        <SealTag x={238} y={104} number="H 048261" />
+      </CloseUp>
+    </svg>
+  );
+}
+
 /** A help article's drawing, with what it shows said under it. */
 export function HelpPicture({ kind, caption }: { kind: HelpPictureKind; caption: string }) {
   return (
     <figure class="guide__fig">
-      {kind === 'shelf' ? <Shelf /> : null}
+      {kind === 'shelf' ? <Shelf /> : kind === 'bag-seal' ? <BagSeal /> : <LoadSeal />}
       <figcaption class="guide__cap">{caption}</figcaption>
     </figure>
   );

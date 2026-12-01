@@ -126,6 +126,7 @@ export const en = {
   'common.place.showMap': 'Show the map',
   'common.place.openInMaps': 'Open in maps',
   'common.shelf.slot': '{colour}-{row} · {place}',
+  'common.shelf.slotAloud': '{colour} {row}, {letter} {row}',
   'common.shelf.colour.red': 'Red',
   'common.shelf.colour.orange': 'Orange',
   'common.shelf.colour.amber': 'Amber',

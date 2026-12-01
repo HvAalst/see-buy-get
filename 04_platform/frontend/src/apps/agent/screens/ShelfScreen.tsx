@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Button, Card, ErrorNote, Note, ReadAloud, Sheet } from '../../../shared/ui';
 import { colourName, columnLetter, slotName } from '../../../shared/shelfSlot';
-import { useT, type Translate } from '../../../shared/i18n';
+import { getLocale, useT, type Translate } from '../../../shared/i18n';
+import { printShelfLabels, saveShelfLabels, shelfLabelsHtml } from '../shelf-labels';
 import { DEFAULT_BAG_BAYS, MAX_BAG_BAYS, MAX_CLOSED_BAG_ROOM, MIN_SHELF_SLOTS, SHELF_COLORS, gridDims } from '../logic';
 import type { AgentActions, AgentState } from '../useAgentApp';
 import type { ShelfSlotView } from '../types';
@@ -42,6 +43,8 @@ export function ShelfScreen({ state, actions }: ShelfScreenProps) {
   const [bundles, setBundles] = useState<Set<string>>(new Set());
   /** The taken place whose contents are shown, by its label as the server keeps it ("Green-3"). */
   const [seen, setSeen] = useState<string | null>(null);
+  /** The print page could not be opened (a phone that blocks new windows): said, with the file as the way out. */
+  const [labelsBlocked, setLabelsBlocked] = useState(false);
   // Adopt the server's current dimensions + bundle slots once the grid lands (never clobber a live edit).
   useEffect(() => {
     if (cur && rows === null) {
@@ -84,6 +87,16 @@ export function ShelfScreen({ state, actions }: ShelfScreenProps) {
   // What stands in the place that was tapped: the grid knows which parcels, the shop's list knows since when.
   const seenParcels = slotContents(grid.grid, seen, state.shopParcels);
 
+  /** From a place straight to its parcel in Hand out, found by its code. */
+  const handOut = (parcelId: string) => {
+    setSeen(null);
+    openInHandOut(actions, parcelId);
+  };
+
+  // The labels for the shelf as it is shown here, in the language the app is read in.
+  const labels = () => shelfLabelsHtml(r, c, t, getLocale());
+  const printLabels = () => setLabelsBlocked(!printShelfLabels(labels()));
+
   const toggleBundle = (label: string) =>
     setBundles((prev) => {
       const next = new Set(prev);
@@ -107,7 +120,7 @@ export function ShelfScreen({ state, actions }: ShelfScreenProps) {
         <p class="card__note">{t('agent.shelf.freeOf', { free, total })}</p>
       </Card>
 
-      <div class="shelfgrid" role="group" aria-label={t('agent.shelf.gridAria')}>
+      <div class={`shelfgrid${c > 7 ? ' shelfgrid--dense' : ''}`} role="group" aria-label={t('agent.shelf.gridAria')}>
         {/* Each column's letter over it, on its colour: what the shop writes on the shelf itself. */}
         <div class="shelfgrid__row shelfgrid__row--head" aria-hidden="true">
           {Array.from({ length: c }, (_, ci) => (
@@ -170,6 +183,16 @@ export function ShelfScreen({ state, actions }: ShelfScreenProps) {
 
       {/* The other pile in the room. The shelf holds parcels waiting for a customer; these are the bags
           waiting for a bus, and until now nothing asked how many the shop could actually stand on its floor. */}
+      {/* The same letters, colours and numbers for the shelf on the wall: printed here, or saved to print elsewhere. */}
+      <Card label={t('agent.shelf.labelsTitle')}>
+        <p class="card__note">{t('agent.shelf.labelsBody')}</p>
+        <div class="shelflabels">
+          <Button variant="outline" chevron={false} disabled={belowMin} onClick={printLabels}>{t('agent.shelf.labelsPrint')}</Button>
+          <Button variant="outline" chevron={false} disabled={belowMin} onClick={() => saveShelfLabels(labels())}>{t('agent.shelf.labelsSave')}</Button>
+        </div>
+        {labelsBlocked ? <Note tone="warn" icon="warning" title={t('agent.shelf.labelsBlocked')} /> : null}
+      </Card>
+
       <BagBays state={state} actions={actions} />
 
       {belowMin ? <Note tone="warn" icon="warning" title={t('agent.shelf.minSlots', { min: MIN_SHELF_SLOTS })} /> : null}
@@ -191,20 +214,28 @@ export function ShelfScreen({ state, actions }: ShelfScreenProps) {
         <p class="card__note">{t('agent.shelf.inSlotCount', { count: seenParcels.length })}</p>
         <div class="rows" role="list">
           {seenParcels.map(({ id, parcel }) => (
-            <div key={id} class="row row--static" role="listitem">
+            // One tap from the place to the parcel's own hand-over: the code is carried, nothing is typed.
+            <button key={id} type="button" class="row" role="listitem" aria-label={t('agent.shelf.inSlotHandOutAria', { parcel: id })} onClick={() => handOut(id)}>
               <span class="row__body">
                 <span class="row__t mono">{id}</span>
-                <span class="row__s">{slotParcelLine(parcel, t)}</span>
+                <span class="row__s">{[slotParcelLine(parcel, t), t('agent.shelf.inSlotHandOut')].filter(Boolean).join(' · ')}</span>
               </span>
-            </div>
+              <span class="row__chev" aria-hidden="true" />
+            </button>
           ))}
-        </div>
-        <div class="scr__cta">
-          <Button onClick={() => actions.go('release')}>{t('agent.shelf.inSlotHandOut')}</Button>
         </div>
       </Sheet>
     </div>
   );
+}
+
+/**
+ * From a place on the shelf to its parcel's own hand-over: the Hand out screen, with the parcel already found by its
+ * code. The screen first (it clears what was there), then the parcel — the other way round and the screen would open empty.
+ */
+export function openInHandOut(actions: Pick<AgentActions, 'go' | 'findRelease'>, parcelId: string): void {
+  actions.go('release');
+  void actions.findRelease(parcelId);
 }
 
 /**

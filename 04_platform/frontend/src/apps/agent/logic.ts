@@ -11,7 +11,7 @@
  */
 
 import type { FiscalCountry, FiscalForm } from '../../shared/fiscal-codes';
-import { SHELF_COLORS, slotName } from '../../shared/shelfSlot';
+import { SHELF_COLORS, slotAloud } from '../../shared/shelfSlot';
 import { EMPTY_WORK, workBlocker, type LoadWorkForm } from '../../shared/loadWork';
 import { dangerousGoodsValue, isDangerousNature } from '../../shared/dangerousGoods';
 import { distanceLabel, haversineKm, type GeoPoint } from '../../shared/geo';
@@ -242,7 +242,7 @@ export function putAwayList(shelved: Array<{ parcelId: string; slot: string }>):
 
 /** The put-away list, read out: "Red 2: parcel …. Amber 1: parcels … and …." */
 export function putAwayAloud(list: Array<{ slot: string; parcelIds: string[] }>, t: Translate): string {
-  return [t('agent.receivebag.putAwayTitle') + '.', ...list.map((row) => `${slotName(row.slot, t)}: ${row.parcelIds.join(', ')}.`)].join(' ');
+  return [t('agent.receivebag.putAwayTitle') + '.', ...list.map((row) => `${slotAloud(row.slot, t)}: ${row.parcelIds.join(', ')}.`)].join(' ');
 }
 
 /** A shelf must hold at least this many slots (mirrors the backend MIN_SLOTS). */

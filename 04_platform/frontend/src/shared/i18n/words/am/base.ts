@@ -75,6 +75,7 @@ export const words: Record<string, string> = {
   "common.place.showMap": "ካርታውን ይመልከቱ",
   "common.place.openInMaps": "በካርታ መተግበሪያ ይክፈቱ",
   "common.shelf.slot": "{colour}-{row} · {place}",
+  "common.shelf.slotAloud": "{colour} {row}, {letter} {row}",
   "common.shelf.colour.red": "ቀይ",
   "common.shelf.colour.orange": "ብርቱካናማ",
   "common.shelf.colour.amber": "ወርቃማ",

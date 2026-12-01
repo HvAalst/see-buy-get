@@ -75,6 +75,7 @@ export const words: Record<string, string> = {
   "common.place.showMap": "Onyesha ramani",
   "common.place.openInMaps": "Fungua kwenye ramani",
   "common.shelf.slot": "{colour}-{row} · {place}",
+  "common.shelf.slotAloud": "{colour} {row}, {letter} {row}",
   "common.shelf.colour.red": "Nyekundu",
   "common.shelf.colour.orange": "Machungwa",
   "common.shelf.colour.amber": "Kaharabu",

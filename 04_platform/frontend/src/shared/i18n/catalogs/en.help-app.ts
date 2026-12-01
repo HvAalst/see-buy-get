@@ -329,7 +329,7 @@ export const enHelpApp = {
   'help.shop-shelves.step1': 'Shop app, My shop, “Set up shelves”. Rows are numbered, and each column has a letter and a colour: A is red, B is orange, and so on, named under the grid. Choose how many of each you have, then “Save shelf”. Write the same letters, colours and numbers on the shelf itself.',
   'help.shop-shelves.step2': 'One parcel off the bus: when you mark it arrived, the app names its slot. Put it there.',
   'help.shop-shelves.step3': 'A bag: after “Receive and shelve” the app lists every slot and the parcels that go in it, under “Put each parcel in its slot”. Press “All on the shelf” when they are in.',
-  'help.shop-shelves.step4': 'When the customer comes, the app shows the same slot. A slot can be found again under Hand out, beside each parcel that is waiting. Under “Set up shelves”, tap a taken slot to see which parcels are in it.',
+  'help.shop-shelves.step4': 'When the customer comes, the app shows the same slot. A slot can be found again under Hand out, beside each parcel that is waiting. Under “Set up shelves”, tap a taken slot to see which parcels are in it, and tap a parcel there to open it in Hand out.',
   'help.shop-shelves.step5': 'Tap an empty slot to make it a bundle slot. Letters and small parcels then share it, up to twelve, instead of each taking a whole slot.',
   'help.shop-shelves.note1': 'A bag goes onto the shelf whole or not at all. If there is no room for every parcel in it, the bag is refused and nothing is shelved: hand over parcels that are waiting, or add a row, then scan the bag again. One parcel that finds no slot stays with the driver in the same way.',
   'help.shop-shelves.note2': 'A slot that holds a parcel cannot be taken away. Hand the parcel over first, or keep the shelf large enough for that slot. The app says which slot and which parcel.',
@@ -337,6 +337,7 @@ export const enHelpApp = {
   'help.shop-shelves.note4': 'A slot is free again the moment its parcel is collected. A parcel with a problem reported at your counter keeps its slot, and can still be handed over.',
   'help.shop-shelves.note5': 'Before you take a parcel in, the app says what covers it. “Carried by …, and not insured by it” means the company pays no claim itself: tell the customer, and tick the box that says you did. If something goes wrong they get a damage claim report to take to their own insurer.',
   'help.shop-shelves.note6': 'A business’s parcel on its way to one of the business’s own places is shelved as usual, and listed under Hand out, in “For a business’s own door”. Keep it on the shelf until a driver has taken its load, then hand it only to that driver: “Scan their pass”, then “Hand it over”.',
+  'help.shop-shelves.note7': 'Labels for the shelf itself: under “Set up shelves”, “Print the labels” makes a label for each column and each row, to cut out. Each column label says its colour in words too, so black and white is enough. With no printer, “Save the labels as a file” and send the file to someone who prints.',
   'help.shop-shelves.picture': 'A shelf of four columns and three rows. Each column has a letter and a colour, each row a number, counted from the top. The ringed slot is in column D, the green one, on row 3: the app calls it Green-3 · D3.',
   // message-shop
   'help.message-shop.title': 'Message a shop or a customer',
@@ -368,6 +369,7 @@ export const enHelpApp = {
   'help.bag-seals.step7': 'A number that is not the one it was closed with: read it again; still not the same, “Still not the same? Report it”. A broken seal or a cut bag: “Cut, opened or the seal broken”, then report it. The bag is held and SeeBuyGet operations told; it is received once operations releases it.',
   'help.bag-seals.step8': 'A bag you take or carry that is not right: “Something is not right with this bag”. It is held where it is and SeeBuyGet operations told.',
   'help.bag-seals.note1': 'One coded seal closes one bag: a number already on a bag still travelling is refused. Seals and label printers are not sold in SeeBuyGet.',
+  'help.bag-seals.picture': 'A bag closed with a coded seal, pulled tight through both zip pulls. The ring shows the seal close up: its number, as printed on it, is what you type. The four corners mark the photograph: the whole bag, with the seal in view.',
   // held-on-the-road
   'help.held-on-the-road.title': 'Report being held by police or customs',
   'help.held-on-the-road.summary': 'Say it from the load in the Driver app: SeeBuyGet operations, the shipper and your fleet’s office are told at once, and again when you are let go.',
@@ -386,6 +388,7 @@ export const enHelpApp = {
   'help.load-seals.step5': 'After pickup the seals stay on the record: one customs replaced at a post, one found broken on the road, and the look at the door at delivery are all said on the seal’s line.',
   'help.load-seals.note1': 'The driver is never shown a seal’s number before pickup: they read it off the door, so a number looked up cannot stand in for one read.',
   'help.load-seals.note2': 'Whether a seal is required is the rule of the company of the country your goods are taken over in: on loads that cross a border, on container legs, or not at all. Where it is required, Seals says so and names the company, and the goods are not taken over until a seal is written. Where it is not, a seal is your choice; where you seal a load, write every seal on it.',
+  'help.load-seals.picture': 'The doors closed and sealed. The four corners mark the second photograph: the doors, with the container’s number and the seal in view. The ring is the third: the seal close up, its whole number readable.',
   // tampering
   'help.tampering.title': 'Hold and report goods that look opened',
   'help.tampering.summary': 'Whatever looks opened is held where it is: photographed, reported, and changing hands with nobody until SeeBuyGet operations has looked and released it.',

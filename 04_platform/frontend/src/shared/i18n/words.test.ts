@@ -43,6 +43,30 @@ describe('the word files', () => {
     expect(problems.slice(0, 20)).toEqual([]);
   });
 
+  /*
+   * 2026-12-01 — AND THE OTHER WAY ROUND (the owner: "keep robustness and UX for a global community in mind. If that means
+   * setting a new standard, then so it is"). The test above holds a translation to its English; nothing held the English
+   * to its translations. A phrase written in English alone was shown in English inside a Swahili or Amharic screen, and
+   * no test, build or reader of the code saw it. Every language was complete on the day this was written, so the
+   * standard is the plain one: a new English phrase has its word in every language, in the same commit.
+   */
+  it('every English phrase has its word in every language: none is left to fall back to English unseen', () => {
+    const byLocale = new Map<string, Record<string, string>>();
+    for (const [path, file] of Object.entries(files)) {
+      const locale = path.split('/')[2];
+      byLocale.set(locale, Object.assign(byLocale.get(locale) ?? {}, file.words));
+    }
+    expect([...byLocale.keys()].sort()).toEqual(['am', 'bg', 'nl', 'sw']);
+    const problems: string[] = [];
+    for (const [locale, words] of byLocale) {
+      for (const key of Object.keys(english)) {
+        if (!(key in words)) problems.push(`${locale}: ${key} has no word`);
+        else if (english[key].trim() && !words[key].trim()) problems.push(`${locale}: ${key} is empty`);
+      }
+    }
+    expect(problems.slice(0, 20)).toEqual([]);
+  });
+
   it('every app names the catalogues it speaks, so its words are fetched in the chosen language', () => {
     for (const app of ['agent', 'business', 'driver', 'fleet', 'genesis', 'home', 'mdp', 'partner', 'tower', 'vendor']) {
       expect({ app, wired: /\nwordsOf\('/.test(readFileSync(`src/apps/${app}/english.ts`, 'utf8')) }).toEqual({ app, wired: true });
