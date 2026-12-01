@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import type { NotificationsApi } from '../lib/sbg';
-import { disablePush, enablePush, getPushState, giveLanguageAgain, loadInbox, sendTestPush, type InboxItem, type PushFailure, type PushState } from './push';
+import { disablePush, enablePush, finishQuietly, getPushState, giveLanguageAgain, loadInbox, permissionGranted, sendTestPush, type InboxItem, type PushFailure, type PushState } from './push';
 import { t, useLocale } from './i18n';
 import { useDebounced } from './useDebounced';
 
@@ -14,6 +14,8 @@ export type PushBusy = null | 'enable' | 'disable' | 'test';
 export interface PushControls {
   /** 'loading' until the first state read resolves, then the live device state. */
   state: PushState | 'loading';
+  /** The phone's permission is already given: what is left is ours to finish, and the big ask is not shown again. */
+  allowed: boolean;
   busy: PushBusy;
   flash: PushFlash | null;
   enable: () => Promise<void>;
@@ -64,8 +66,35 @@ function failText(reason: PushFailure | undefined): string {
  *
  * `api` is null while the app is signed out (no client); every action no-ops until it arrives.
  */
+/*
+ * 2026-12-01 — ONE ANSWER FOR THE WHOLE APP. The bell and the card that asks each kept their own copy of "are
+ * notifications on?": turned on in the bell, the card went on asking until the app was opened again. The answer is kept
+ * here once, and every place that shows it is told when it changes.
+ */
+let known: PushState | 'loading' = 'loading';
+const watchers = new Set<(s: PushState | 'loading') => void>();
+const tell = (s: PushState | 'loading'): void => {
+  known = s;
+  for (const w of watchers) w(s);
+};
+/** Finishing quietly is tried once an open, not on every screen that draws a bell. */
+let finishing: Promise<void> | null = null;
+
+/** For tests: as a freshly opened app. */
+export function forgetPushState(): void {
+  known = 'loading';
+  finishing = null;
+  watchers.clear();
+}
+
 export function usePush(api: NotificationsApi | null): PushControls {
-  const [state, setState] = useState<PushState | 'loading'>('loading');
+  const [state, setLocal] = useState<PushState | 'loading'>(known);
+  const setState = tell;
+  useEffect(() => {
+    watchers.add(setLocal);
+    setLocal(known);
+    return () => void watchers.delete(setLocal);
+  }, []);
   const [busy, setBusy] = useState<PushBusy>(null);
   const [flash, setFlash] = useState<PushFlash | null>(null);
   const [items, setItems] = useState<InboxItem[]>([]);
@@ -79,14 +108,21 @@ export function usePush(api: NotificationsApi | null): PushControls {
   const unread = items.reduce((n, it) => (it.readAt ? n : n + 1), 0);
 
   useEffect(() => {
-    let live = true;
+    // Read once an open; a second place that shows it takes the answer already known.
+    if (known !== 'loading') return;
     void getPushState().then((s) => {
-      if (live) setState(s);
+      if (known === 'loading') setState(s);
     });
-    return () => {
-      live = false;
-    };
   }, []);
+
+  // ALLOWED ALREADY, AND NOT ON HERE: finished without asking. The person said yes on this phone — in another of the
+  // apps, or before the phone dropped the subscription — and did not turn it off here.
+  useEffect(() => {
+    if (!api || state !== 'prompt' || !permissionGranted() || finishing) return;
+    finishing = finishQuietly(api).then((r) => {
+      if (r?.ok) setState('on');
+    });
+  }, [api, state]);
 
   const loadInboxCb = useCallback(async () => {
     if (!api) return;
@@ -181,5 +217,8 @@ export function usePush(api: NotificationsApi | null): PushControls {
 
   const clearFlash = useCallback(() => setFlash(null), []);
 
-  return { state, busy, flash, enable, disable, test, clearFlash, items, unread, inboxState, loadInbox: loadInboxCb, markRead, markAllRead, total, search, setSearch, loadOlder };
+  // Read when drawn: the permission can be given in the phone's own settings while the app is open.
+  const allowed = state === 'on' || permissionGranted();
+
+  return { state, allowed, busy, flash, enable, disable, test, clearFlash, items, unread, inboxState, loadInbox: loadInboxCb, markRead, markAllRead, total, search, setSearch, loadOlder };
 }

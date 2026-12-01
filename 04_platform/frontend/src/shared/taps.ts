@@ -13,6 +13,10 @@ import { act } from 'preact/test-utils';
  */
 export async function tap(el: Element | null | undefined): Promise<void> {
   if (!el) throw new Error('nothing to tap: the element is not on the page');
+  // A control that is switched off answers no tap in a browser; an event handed to it by a test would reach its
+  // handler all the same, and a test would then "prove" that a disabled button acts.
+  const control = el.closest('button, input, select, textarea') as { disabled?: boolean } | null;
+  if (control?.disabled) return;
   await act(async () => {
     for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
       el.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));

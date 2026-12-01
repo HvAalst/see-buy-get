@@ -56,7 +56,10 @@ export function PushPrompt({ api, reason, title, turnOn, notNow, storageKey }: P
    * already on, and never when it is blocked or unsupported — in those two the ask is not ours to make
    * and the bell's sheet says what to do instead.
    */
-  if (hidden || !api || push.state !== 'prompt') return null;
+  // 2026-12-01 — nor once the phone's permission is given (the owner: "it seems like that turning it on hasn't happened
+  // yet"): the yes was said, what is left is finished without asking (usePush), and where that did not work the bell says
+  // so and offers to finish. This card asking again read as "you never turned it on".
+  if (hidden || !api || push.state !== 'prompt' || push.allowed) return null;
 
   const dismiss = () => {
     try {

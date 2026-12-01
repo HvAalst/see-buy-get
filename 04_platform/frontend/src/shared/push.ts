@@ -114,12 +114,46 @@ export function isPushSupported(): boolean {
   );
 }
 
+/**
+ * 2026-12-01 — HAS THIS PERSON ALREADY SAID YES ON THIS PHONE? (the owner: "the 'turn on notifications' btn keeps returning
+ * after the notifications are turned on … it seems like that turning it on hasn't happened yet").
+ *
+ * The phone's permission is given ONCE, for the whole site; a subscription is held by EACH APP's own worker. So a person
+ * who turned notifications on in one app was asked again in the next, and again after the phone dropped a subscription,
+ * and again on any open where the app's worker was not yet found when the state was read — each time as if nothing had
+ * happened. Once the permission is there, the rest is ours to finish, quietly (`finishQuietly`), and the big ask is never
+ * shown again (PushPrompt).
+ */
+export function permissionGranted(): boolean {
+  return isPushSupported() && Notification.permission === 'granted';
+}
+
+/** "Turn off" on this phone, in this app: remembered, so finishing quietly never undoes what the person chose. */
+const offKey = (): string => `glos-push-off:${appBase()}`;
+export function turnedOffHere(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(offKey()) === '1';
+  } catch {
+    return false;
+  }
+}
+function rememberOff(off: boolean): void {
+  try {
+    if (off) globalThis.localStorage?.setItem(offKey(), '1');
+    else globalThis.localStorage?.removeItem(offKey());
+  } catch {
+    /* a phone that keeps nothing is asked by the bell, which still holds the control */
+  }
+}
+
 /** Where this device stands right now, WITHOUT prompting: on / prompt / denied / unsupported. */
 export async function getPushState(): Promise<PushState> {
   if (!isPushSupported()) return 'unsupported';
   if (Notification.permission === 'denied') return 'denied';
   try {
-    const reg = await ownRegistration();
+    // Allowed already: this app's worker may simply not be up yet on this open. Waited for, a few seconds, before the
+    // answer is "not on" — read once and too early, it said "not on" for the whole visit.
+    const reg = Notification.permission === 'granted' ? await withTimeout(ownRegistrationReady(), 5000).catch(() => ownRegistration()) : await ownRegistration();
     const sub = reg ? await reg.pushManager.getSubscription() : null;
     if (sub && Notification.permission === 'granted') return 'on';
   } catch {
@@ -144,6 +178,22 @@ export async function enablePush(api: NotificationsApi): Promise<PushOutcome> {
     return { ok: false, state: denied ? 'denied' : 'prompt', reason: denied ? 'denied' : 'dismissed' };
   }
 
+  // Asked for, so wanted: an earlier "turn off" on this phone no longer stands.
+  rememberOff(false);
+  return subscribeHere(api);
+}
+
+/**
+ * The permission is there and the person did not turn notifications off on this phone: finish what is left — this app's
+ * own subscription, kept on the server — with no question asked. Null where there is nothing to finish.
+ */
+export async function finishQuietly(api: NotificationsApi): Promise<PushOutcome | null> {
+  if (!permissionGranted() || turnedOffHere()) return null;
+  return subscribeHere(api);
+}
+
+/** The half after the permission: this app's worker, the server's key, the subscription, and the server told. */
+async function subscribeHere(api: NotificationsApi): Promise<PushOutcome> {
   // The SW is registered by useRegisterSW (prompt mode) in each app's shell; wait for it to be active.
   // Race a timeout: with no SW ever activating (dev has none; a failed registration never resolves),
   // `.ready` hangs forever — which would strand the opt-in with `busy` stuck. Fail cleanly instead.
@@ -184,6 +234,7 @@ export async function enablePush(api: NotificationsApi): Promise<PushOutcome> {
 /** Turn it off on THIS device: unsubscribe the browser, then tell the server to drop the record. */
 export async function disablePush(api: NotificationsApi): Promise<void> {
   if (!isPushSupported()) return;
+  rememberOff(true);
   let sub: PushSubscription | null = null;
   try {
     const reg = await ownRegistration();

@@ -4,6 +4,7 @@ import type { NotificationsApi } from '../../lib/sbg';
 import { useT, type Translate } from '../i18n';
 import { followLink, linkLeadsTo } from '../launch';
 import { usePush } from '../usePush';
+import { turnedOffHere } from '../push';
 import { useLiveTick } from '../useLiveTick';
 import { whenLine, type InboxItem } from '../push';
 import { Button } from './Button';
@@ -342,9 +343,11 @@ function PushControls({ push }: { push: ReturnType<typeof usePush> }) {
     <div class="npush npush--off">
       {/* One line: the sheet was opened to READ what is waiting, and three lines of why pushed it under
           the fold on a phone. */}
-      <p class="npush__lede">{t('notify.push.lede')}</p>
+      {/* 2026-12-01 — a phone that has already said yes is not asked as if it never had: it is told what is so — turned
+          off here by the person, or allowed and not finished — and the button says what it will do. */}
+      <p class="npush__lede">{t(!push.allowed ? 'notify.push.lede' : turnedOffHere() ? 'notify.push.offLede' : 'notify.push.unfinishedLede')}</p>
       <Button chevron={false} busy={push.busy === 'enable'} disabled={push.busy !== null} onClick={() => void push.enable()}>
-        {t('notify.push.turnOn')}
+        {t(push.allowed && !turnedOffHere() ? 'notify.push.finish' : 'notify.push.turnOn')}
       </Button>
     </div>
   );
