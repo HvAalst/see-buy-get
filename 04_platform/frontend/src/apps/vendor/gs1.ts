@@ -2,6 +2,7 @@ import type { SbgError } from '../../lib/sbg';
 import type { Translate } from '../../shared/i18n';
 import type { Uploaded } from '../../shared/upload';
 import { ssccSpaced, type DisputeTone, type Gs1DisputeView, type Gs1View } from '../../shared/gs1';
+import { readerLocale } from '../../shared/i18n';
 
 /**
  * ROUND 29 — A STORE'S LABELS CARRY A GS1 CODE ("A store's labels carry a GS1 code"; "In the Store app, as a business
@@ -24,7 +25,7 @@ export interface StoreGs1Api {
 
 /** "Prefix 6161234, extension digit 3 · 999,999,997 codes left". */
 export function storeGs1Line(g: Gs1View, t: Translate): string {
-  return t('vendor.gs1.line', { prefix: g.companyPrefix, digit: g.extensionDigit, left: g.left.toLocaleString() });
+  return t('vendor.gs1.line', { prefix: g.companyPrefix, digit: g.extensionDigit, left: g.left.toLocaleString(readerLocale()) });
 }
 
 /** Where a dispute stands for this store, in a sentence — and how loudly to say it. Its parcels, never loads. */

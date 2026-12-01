@@ -4,6 +4,7 @@ import { CAPABILITY_LABEL, countryNameOf, type CatalogueCountry, type PresencePr
 import { amountsFormOf, amountsInForce, counterParcelMath, type EntityPricing, type EntityRow } from './money';
 import type { MarketDay, PriceVsStack, TimeToClaim } from './market';
 import type { EntityAdminRow, RateImpactView } from './useTowerApp';
+import { readerLocale } from '../../shared/i18n';
 
 /**
  * WHAT EACH FOLDED SECTION SAYS WHILE IT IS SHUT, AND WHETHER IT OPENS ITSELF.
@@ -195,7 +196,7 @@ export function amountsFold(pricing: Pick<EntityPricing, 'amounts'>, t: Translat
 export function topUpFeeHint(pricing: Pick<EntityPricing, 'topUpFee' | 'currency'>, t: Translate): string {
   const fee = pricing.topUpFee;
   if (!fee) return t('tower.topupfee.fold.none');
-  const money = (n: number) => `${n.toLocaleString()} ${pricing.currency ?? ''}`.trim();
+  const money = (n: number) => `${n.toLocaleString(readerLocale())} ${pricing.currency ?? ''}`.trim();
   return t('tower.topupfee.fold.on', { charge: money(fee.amount), freeAbove: money(fee.freeAbove) });
 }
 

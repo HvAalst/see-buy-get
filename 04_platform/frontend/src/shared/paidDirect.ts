@@ -1,5 +1,6 @@
 import type { Translate } from './i18n';
 import { cash } from './money';
+import { readerLocale } from './i18n';
 
 /**
  * A LOAD SETTLED BETWEEN THE PARTIES, PAID (the user, 2026-10-27: "Driver ticks 'paid'"). The shipper pays its carrier
@@ -40,7 +41,7 @@ export function shipperAnswerLine(a: { at: string; reference: string }, t: Trans
 
 /** When it was said, short: "27 Oct, 14:05". */
 export function paidWhen(at: string): string {
-  return new Date(at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return new Date(at).toLocaleString(readerLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 /** The carrier's side: paid, how much, and who said so when. */

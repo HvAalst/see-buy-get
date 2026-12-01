@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Button, Note } from '../../../shared/ui';
 import { useConnectivity } from '../../../shared/connectivity';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 
 /** Shorter than this and nobody noticed; the note would be noise. */
 export const DARK_SPELL_MIN = 3;
@@ -21,7 +21,7 @@ export function DarkSpellNote() {
   if (!spell || dismissed === spell.to) return null;
   const minutes = Math.round((Date.parse(spell.to) - Date.parse(spell.from)) / 60_000);
   if (minutes < DARK_SPELL_MIN) return null;
-  const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const clock = (iso: string) => new Date(iso).toLocaleTimeString(readerLocale(), { hour: '2-digit', minute: '2-digit' });
   return (
     <div style="margin-bottom:12px">
       <Note tone="info" icon="offline" title={t('driver.home.darkTitle')} detail={t('driver.home.darkBody', { from: clock(spell.from), to: clock(spell.to) })} />

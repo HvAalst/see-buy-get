@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { Button, Card, ErrorNote, Explainer, ExplainerReset, Icon, Listing, Note, OpenInMaps, PlacePicker, Pill, ReadAloud, Sheet, type PlaceNote } from '../../../shared/ui';
-import { formatDate, useT, type Translate } from '../../../shared/i18n';
+import { formatDate, useT, type Translate, readerLocale } from '../../../shared/i18n';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { narrow } from '../../../lib/sbg';
 import { ConversationList, ConversationSheet } from '../../../shared/conversation/Conversations';
@@ -293,7 +293,7 @@ export function BoardCard({ row, currency, onPropose, onAsk, onTakeCounter, taki
         <div class="board__mine">
           <p class="meta">{t('driver.board.yourPrice', { amount: cash(row.mine.price, currency) })}</p>
           {/* 2026-11-13 — a load paid first: accepted and being paid, or the sender's price taken back (part 3b). */}
-          {row.mine.awaitingPayment ? <p class="t-body">{t('driver.board.awaitingPayment', { time: new Date(row.mine.awaitingPayment).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) })}</p> : null}
+          {row.mine.awaitingPayment ? <p class="t-body">{t('driver.board.awaitingPayment', { time: new Date(row.mine.awaitingPayment).toLocaleTimeString(readerLocale(), { hour: '2-digit', minute: '2-digit' }) })}</p> : null}
           {row.mine.counterTaken && !row.mine.awaitingPayment ? <p class="t-body">{t('driver.board.counterTakenPaying')}</p> : null}
           {row.mine.counter ? (
             <>

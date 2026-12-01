@@ -1,5 +1,6 @@
 import type { Result } from '../../lib/sbg';
 import { visitSpans } from '../visitHours';
+import { readerLocale } from '../i18n';
 
 /*
  * TWO PEOPLE SAY ONE NATIONAL ID IS THEIRS — what each of them is told, at each point.
@@ -109,7 +110,7 @@ export function settingsIdSays(d: DisputeAgainstMe, t: (key: never, vars?: Recor
   const say = t as (key: string, vars?: Record<string, string | number>) => string;
   if (d.held) return { title: say('account.settings.id.heldTitle'), detail: say('account.settings.id.heldDetail'), cta: say('account.settings.id.openHeld') };
   if (['decided', 'appointment', 'rechecked', 'final'].includes(d.state)) return { title: say('account.settings.id.decidedTitle'), detail: say('account.settings.id.decidedDetail'), cta: say('account.settings.id.openDecided') };
-  const by = d.answerBy ? new Date(d.answerBy).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '';
+  const by = d.answerBy ? new Date(d.answerBy).toLocaleDateString(readerLocale(), { dateStyle: 'medium' }) : '';
   return { title: say('account.settings.id.title'), detail: by ? say('account.settings.id.detailBy', { date: by }) : say('account.settings.id.detail'), cta: say('account.settings.id.open') };
 }
 
@@ -136,7 +137,7 @@ export function idDisputeApi(post: <T>(path: string, body: unknown) => Promise<R
 
 type Say = (key: string, vars?: Record<string, string | number>) => string;
 type T = (key: never, vars?: Record<string, string | number>) => string;
-const day = (iso?: string) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '');
+const day = (iso?: string) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString(readerLocale(), { dateStyle: 'medium' }) : '');
 
 /** Is this an ID-dispute reference — `ID-XXXX-XXXX`, however it was typed? The letters in front are what tell it from an account move's. */
 export function looksLikeIdReference(typed: string): boolean {
@@ -242,7 +243,7 @@ export function readyToAppoint(status: Pick<DisputeStatus, 'choices'>, date: str
 
 /** A day as a button says it: "Mon 12 Oct". */
 export function dayLabel(date: string): string {
-  return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  return new Date(`${date}T12:00:00`).toLocaleDateString(readerLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
 /** When the company receives visitors, in a line: its days in the week's order, each group with the hours it keeps —
@@ -263,7 +264,7 @@ export function ticketLines(ticket: DisputeTicket, t: T): { when: string; where:
     // The day — and the hour, where the office gave one: somebody told "Friday" and somebody told "Friday, ten to
     // eleven" plan a different morning.
     when:
-      new Date(`${ticket.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) +
+      new Date(`${ticket.date}T12:00:00`).toLocaleDateString(readerLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) +
       (ticket.at && ticket.until ? `, ${say('account.id.ticket.hour', { from: ticket.at, until: ticket.until })}` : ''),
     where: p
       ? [
@@ -286,7 +287,7 @@ export function ticketLines(ticket: DisputeTicket, t: T): { when: string; where:
  */
 export function reminderLine(ticket: Pick<DisputeTicket, 'willRemind' | 'remindedAt'>, t: T): string {
   const say = t as Say;
-  if (ticket.remindedAt) return say('account.id.ticket.reminded', { when: new Date(ticket.remindedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) });
+  if (ticket.remindedAt) return say('account.id.ticket.reminded', { when: new Date(ticket.remindedAt).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' }) });
   return say(ticket.willRemind ? 'account.id.ticket.willRemind' : 'account.id.ticket.cannotRemind');
 }
 

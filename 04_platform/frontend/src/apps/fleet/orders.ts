@@ -2,6 +2,7 @@ import type { Result, SbgClient } from '../../lib/sbg';
 import type { components } from '../../lib/sbg/schema';
 import type { MessageKey, Translate } from '../../shared/i18n';
 import { UPLOAD_LIMITS } from '../../shared/upload';
+import { readerLocale } from '../../shared/i18n';
 
 export type FleetOrder = components['schemas']['FleetOrderRow'];
 export type Contract = components['schemas']['CarriageContractView'];
@@ -620,5 +621,5 @@ export function sendLine(truck: PlanSendTruck, t: Translate): string {
 
 /** Tonnes for a day's total, kilos for one order. */
 export function weightWords(kg: number): string {
-  return kg >= 1000 ? `${(Math.round(kg / 100) / 10).toLocaleString()} t` : `${kg.toLocaleString()} kg`;
+  return kg >= 1000 ? `${(Math.round(kg / 100) / 10).toLocaleString(readerLocale())} t` : `${kg.toLocaleString(readerLocale())} kg`;
 }

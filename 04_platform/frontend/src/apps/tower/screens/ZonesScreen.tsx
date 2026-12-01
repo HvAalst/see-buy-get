@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Icon, Listing } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { UPLOAD_LIMITS, limitWords, sizeWords, uploadHint } from '../../../shared/upload';
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
@@ -168,9 +168,9 @@ export function ZonesScreen({ state, actions }: { state: TowerState; actions: To
 
           <ConsoleFold title={t('tower.zones.map.title')} hint={zonesHint(setup, t)} defaultOpen>
             <div class="twr-zonestatus">
-              {setup.inForce?.effectiveFrom ? <p>{t('tower.zones.status.inForce', { version: setup.inForce.version, date: new Date(setup.inForce.effectiveFrom).toLocaleString() })}</p> : null}
+              {setup.inForce?.effectiveFrom ? <p>{t('tower.zones.status.inForce', { version: setup.inForce.version, date: new Date(setup.inForce.effectiveFrom).toLocaleString(readerLocale()) })}</p> : null}
               {setup.scheduled.map((m) => (
-                <p key={m.version}>{t('tower.zones.status.scheduled', { version: m.version, date: new Date(m.effectiveFrom ?? '').toLocaleString() })}</p>
+                <p key={m.version}>{t('tower.zones.status.scheduled', { version: m.version, date: new Date(m.effectiveFrom ?? '').toLocaleString(readerLocale()) })}</p>
               ))}
               {setup.draft ? <p>{t('tower.zones.status.draft', { version: setup.draft.version, who: setup.draft.createdBy })}</p> : null}
               {!setup.draft && !setup.inForce && !setup.scheduled.length ? <p>{t('tower.zones.status.none')}</p> : null}
@@ -480,7 +480,7 @@ function ZoneTable({
               </td>
               <td class="ctbl__num">
                 <span class="ctbl__lbl">{t('tower.zones.col.size')}</span>
-                {t('tower.zones.km2', { n: Math.round(z.areaKm2).toLocaleString() })}
+                {t('tower.zones.km2', { n: Math.round(z.areaKm2).toLocaleString(readerLocale()) })}
               </td>
               {counted ? (
                 <td class="ctbl__sub">
@@ -525,7 +525,7 @@ function ImportFold({ setup, busy, onSend }: { setup: ZoneSetup; busy: boolean; 
           <span class="cfield__label">{t('tower.zones.import.file')}</span>
           <input id="zone-areas-file" class="cinput" type="file" data-upload="sheet" accept=".geojson,.json,application/geo+json,application/json" onChange={(e) => void readFile(e)} />
           <span class="chint">{uploadHint('boundary', UPLOAD_LIMITS.zoneAreasText)}</span>
-          {form.fileName ? <span class="chint">{t('tower.zones.import.size', { name: form.fileName, kb: Math.ceil(form.text.length / 1024).toLocaleString() })}</span> : null}
+          {form.fileName ? <span class="chint">{t('tower.zones.import.size', { name: form.fileName, kb: Math.ceil(form.text.length / 1024).toLocaleString(readerLocale()) })}</span> : null}
           {tooBig ? <span class="cerr">{tooBig}</span> : null}
         </label>
         <label class="cfield">
@@ -653,7 +653,7 @@ function CatchmentsFold({ entityId, writer, actions }: { entityId: string; write
                           <li key={h.mdpId}>
                             <span class="ctbl__strong">{h.hubName}</span>{' '}
                             <span class="ctbl__sub">
-                              {h.km != null ? `${t('tower.catchments.km', { km: h.km.toLocaleString() })} · ` : ''}
+                              {h.km != null ? `${t('tower.catchments.km', { km: h.km.toLocaleString(readerLocale()) })} · ` : ''}
                               {t(`tower.catchments.how.${h.how}` as never)}
                             </span>
                             {writer && client ? (
@@ -822,7 +822,7 @@ function RoadMapFold({ entityId, writer, actions }: { entityId: string; writer: 
                     <ul class="twr-zonehubs">
                       {s.neighbours.map((n) => (
                         <li key={n.mdpId}>
-                          <span class="ctbl__strong">{n.name}</span> <span class="ctbl__sub">{t('tower.catchments.km', { km: Math.round(n.km).toLocaleString() })}</span>
+                          <span class="ctbl__strong">{n.name}</span> <span class="ctbl__sub">{t('tower.catchments.km', { km: Math.round(n.km).toLocaleString(readerLocale()) })}</span>
                           {writer && client ? (
                             <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} aria-label={t('tower.roadMap.unlinkLabel', { a: s.name, b: n.name })} onClick={() => void act(() => client.api.setRoadMapLink(entityId, s.mdpId, n.mdpId, false), t('tower.roadMap.unlinked', { a: s.name, b: n.name }))}>
                               {t('tower.roadMap.unlink')}
@@ -846,7 +846,7 @@ function RoadMapFold({ entityId, writer, actions }: { entityId: string; writer: 
               <ul class="twr-zonehubs">
                 {shownLocal.map((l) => (
                   <li key={l.mdpId}>
-                    <span class="ctbl__strong">{l.name}</span> <span class="ctbl__sub">{t('tower.roadMap.via', { hub: l.viaName, km: Math.round(l.km).toLocaleString() })}</span>
+                    <span class="ctbl__strong">{l.name}</span> <span class="ctbl__sub">{t('tower.roadMap.via', { hub: l.viaName, km: Math.round(l.km).toLocaleString(readerLocale()) })}</span>
                     {writer && client ? (
                       <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => void act(() => client.api.setRoadMapRole(entityId, l.mdpId, 'stop'), t('tower.roadMap.madeStop', { hub: l.name }))}>
                         {t('tower.roadMap.makeStop')}
@@ -926,7 +926,7 @@ function VersionsFold({ setup }: { setup: ZoneSetup }) {
                 </td>
                 <td class="ctbl__sub">
                   <span class="ctbl__lbl">{t('tower.zones.versions.col.from')}</span>
-                  {new Date(v.effectiveFrom).toLocaleString()}
+                  {new Date(v.effectiveFrom).toLocaleString(readerLocale())}
                 </td>
                 <td>
                   <span class="ctbl__lbl">{t('tower.zones.versions.col.by')}</span>

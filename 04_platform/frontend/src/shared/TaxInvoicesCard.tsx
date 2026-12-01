@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Abbreviated } from './ui/Abbr';
 import { Button, Card, Icon } from './ui';
-import { formatMoney, useT } from './i18n';
+import { formatMoney, useT, readerLocale } from './i18n';
 import { fiscalStanding, fiscalTitle, printable, type FiscalInvoiceRow } from './fiscal';
 import { pageGot, PaperSheet, usePaper } from './ui/PaperSheet';
 
@@ -111,7 +111,7 @@ export function TaxInvoicesCard({ load, page, title, taxNumber }: { load: () => 
             <span class="row__t">{fiscalTitle(row, t)}</span>
             <span class="row__s">{row.line.description}</span>
             <span class="row__meta">
-              {new Date(row.at).toLocaleDateString()} · {fiscalStanding(row, t)}
+              {new Date(row.at).toLocaleDateString(readerLocale())} · {fiscalStanding(row, t)}
             </span>
           </span>
           <span class="row__end">

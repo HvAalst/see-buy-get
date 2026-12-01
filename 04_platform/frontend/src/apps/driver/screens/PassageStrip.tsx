@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Sheet } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { passageWords, waitWords, type PassageKind } from '../../../shared/passages';
 import { nextSteps, passageNow, placeOk } from '../passage';
 import { atPostBody, atPostReady, ClearedSeals, EMPTY_AT_POST, type SealsAtPost } from './SealSteps';
 import type { Claimable } from '../types';
 import type { DriverActions, DriverState } from '../useDriverApp';
 
-const clock = (iso: string) => new Date(iso).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+const clock = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
 const SAY: Record<PassageKind, 'driver.passage.say.at_border' | 'driver.passage.say.cleared_border' | 'driver.passage.say.at_hub'> = {
   at_border: 'driver.passage.say.at_border',

@@ -2,7 +2,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Fragment } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
-import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
+import { useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
 import { EntityPicker } from './EntityPicker';
 import { ConsoleFold } from '../ConsoleFold';
 import { HubFeesFold } from './HubFeesFold';
@@ -173,7 +173,7 @@ function LaneRow({ row, pricing, state, actions }: { row: LanePricing; pricing: 
   const t = useT();
   const key = row.lane ?? 'default';
   const open = state.openId === key;
-  const money = (n: number) => (n ? `${n.toLocaleString()} ${pricing.currency ?? ''}`.trim() : '—');
+  const money = (n: number) => (n ? `${n.toLocaleString(readerLocale())} ${pricing.currency ?? ''}`.trim() : '—');
 
   return (
     <>
@@ -263,7 +263,7 @@ function Amounts({ pricing, state, actions, partner }: { pricing: EntityPricing;
   const err = tried ? amountsFormError(form, pricing, t) : null;
   const busy = state.busyId === 'amounts';
   const currency = pricing.currency ?? '';
-  const money = (n: number) => `${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`.trim();
+  const money = (n: number) => `${n.toLocaleString(readerLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`.trim();
   const body = amountsPayload(form, pricing);
   const changed = Object.keys(body).length > 0;
   const math = counterParcelMath(amountsInForce(form, pricing));
@@ -365,8 +365,8 @@ function TopUpFee({ pricing, state, actions }: { pricing: EntityPricing; state: 
         <p class="chint">
           {pricing.topUpFee
             ? t('tower.topupfee.current', {
-                charge: `${pricing.topUpFee.amount.toLocaleString()} ${currency}`.trim(),
-                freeAbove: `${pricing.topUpFee.freeAbove.toLocaleString()} ${currency}`.trim(),
+                charge: `${pricing.topUpFee.amount.toLocaleString(readerLocale())} ${currency}`.trim(),
+                freeAbove: `${pricing.topUpFee.freeAbove.toLocaleString(readerLocale())} ${currency}`.trim(),
               })
             : t('tower.topupfee.none')}
         </p>
@@ -609,9 +609,9 @@ function RecentChanges({ pricing }: { pricing: EntityPricing }) {
   const t = useT();
   if (!pricing.recentChanges.length) return null;
   return (
-    <ConsoleFold title={t('tower.changes.title')} hint={changesHint(pricing.recentChanges, (iso) => new Date(iso).toLocaleString(), t)}>
+    <ConsoleFold title={t('tower.changes.title')} hint={changesHint(pricing.recentChanges, (iso) => new Date(iso).toLocaleString(readerLocale()), t)}>
       <p class="chint">{t('tower.changes.hint')}</p>
-      <Listing rows={pricing.recentChanges} words={(c) => [c.by, c.what, t(`tower.changes.what.${c.what}` as never), c.lane ? laneLabel(c.lane, t) : '', c.from, c.to, new Date(c.at).toLocaleDateString()]}>
+      <Listing rows={pricing.recentChanges} words={(c) => [c.by, c.what, t(`tower.changes.what.${c.what}` as never), c.lane ? laneLabel(c.lane, t) : '', c.from, c.to, new Date(c.at).toLocaleDateString(readerLocale())]}>
         {(shown) => (
       <table class="ctbl ctbl--stack">
         <thead>
@@ -626,7 +626,7 @@ function RecentChanges({ pricing }: { pricing: EntityPricing }) {
         <tbody>
           {shown.map((c, i) => (
             <tr key={`${c.at}-${i}`}>
-              <td class="ctbl__sub">{new Date(c.at).toLocaleString()}</td>
+              <td class="ctbl__sub">{new Date(c.at).toLocaleString(readerLocale())}</td>
               <td class="ctbl__strong"><span class="ctbl__lbl">{t('tower.changes.col.who')}</span>{c.by}</td>
               <td><span class="ctbl__lbl">{t('tower.changes.col.what')}</span>
                 {t(`tower.changes.what.${c.what}` as never)}
@@ -734,7 +734,7 @@ function Administrators({ pricing, state, actions }: { pricing: EntityPricing; s
               <tr key={a.adminId}>
                 <td class="ctbl__strong">{a.name}</td>
                 <td class="ctbl__mono"><span class="ctbl__lbl">{t('tower.admins.col.email')}</span>{a.email}</td>
-                <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.admins.col.lastSeen')}</span>{a.lastSeenAt ? new Date(a.lastSeenAt).toLocaleString() : t('tower.admins.never')}</td>
+                <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.admins.col.lastSeen')}</span>{a.lastSeenAt ? new Date(a.lastSeenAt).toLocaleString(readerLocale()) : t('tower.admins.never')}</td>
                 <td>
                   <button
                     type="button"
@@ -925,12 +925,12 @@ function RateImpact({ state }: { state: TowerState }) {
               <tr key={`${s.from}-${i}`}>
                 <td class="ctbl__strong">{pctLabel(s.feePct)}</td>
                 <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.impact.col.period')}</span>
-                  {new Date(s.from).toLocaleDateString()} → {new Date(s.to).toLocaleDateString()}
+                  {new Date(s.from).toLocaleDateString(readerLocale())} → {new Date(s.to).toLocaleDateString(readerLocale())}
                 </td>
                 <td class="ctbl__num"><span class="ctbl__lbl">{t('tower.impact.col.shipments')}</span>{s.shipments}</td>
-                <td class="ctbl__num"><span class="ctbl__lbl">{t('tower.impact.col.gross')}</span>{s.gross.toLocaleString()}</td>
-                <td class="ctbl__num"><span class="ctbl__lbl">{t('tower.impact.col.margin')}</span>{s.margin.toLocaleString()}</td>
-                <td class="ctbl__num"><span class="ctbl__lbl">{t('tower.impact.col.avg')}</span>{s.avgMargin.toLocaleString()}</td>
+                <td class="ctbl__num"><span class="ctbl__lbl">{t('tower.impact.col.gross')}</span>{s.gross.toLocaleString(readerLocale())}</td>
+                <td class="ctbl__num"><span class="ctbl__lbl">{t('tower.impact.col.margin')}</span>{s.margin.toLocaleString(readerLocale())}</td>
+                <td class="ctbl__num"><span class="ctbl__lbl">{t('tower.impact.col.avg')}</span>{s.avgMargin.toLocaleString(readerLocale())}</td>
               </tr>
             ))}
           </tbody>

@@ -1,7 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
 import { Button, Card, Checklist, Choice, CodeCard, ErrorNote, Icon, Info, Listing, Note, OsmCredit, PlaceMap, Pill, ReadAloud, ShopDetailSheet, PhoneField, WeightInput } from '../../../shared/ui';
-import { useT, type Translate } from '../../../shared/i18n';
+import { useT, type Translate, readerLocale } from '../../../shared/i18n';
 import { fromPlaceWords } from '../../../shared/placewords';
 import { distanceLabel, haversineKm, type GeoPoint } from '../../../shared/geo';
 import { PhotoField } from './PhotoField';
@@ -768,7 +768,7 @@ function LabelStep({ state, actions }: MintScreenProps) {
           <p class="t-body">{state.mintedJourney.hops.join(' → ')}</p>
           <p class="card__note">
             {state.mintedJourney.mdpRouted ? t('vendor.mint.routedHub') : t('vendor.mint.directHop')}
-            {state.mintedJourney.pickupReadyAt ? t('vendor.mint.readyAround', { time: new Date(state.mintedJourney.pickupReadyAt).toLocaleString() }) : ''}
+            {state.mintedJourney.pickupReadyAt ? t('vendor.mint.readyAround', { time: new Date(state.mintedJourney.pickupReadyAt).toLocaleString(readerLocale()) }) : ''}
           </p>
         </Card>
       ) : null}

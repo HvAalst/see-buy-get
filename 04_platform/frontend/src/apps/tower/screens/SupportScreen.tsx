@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { Icon } from '../../../shared/ui';
-import { formatMoney, useT } from '../../../shared/i18n';
+import { formatMoney, useT, readerLocale } from '../../../shared/i18n';
 import type { LoadFound } from '../../../shared/loadFinder';
 import { isLoadLabel, ssccOfScan } from '../../../shared/scan';
 import { ConsignmentNoteCard } from './ConsignmentNoteCard';
@@ -114,7 +114,7 @@ export function SupportScreen({ state, actions }: { state: TowerState; actions: 
                     when the shop took it in. */}
                 {p.crossesBorder ? (
                   <span class={p.papersSeen ? 'ctag ctag--ok' : 'ctag ctag--warn'}>
-                    {p.papersSeen ? t('tower.support.papersSeen', { at: new Date(p.papersSeen.at).toLocaleString() }) : t('tower.support.papersNotSeen')}
+                    {p.papersSeen ? t('tower.support.papersSeen', { at: new Date(p.papersSeen.at).toLocaleString(readerLocale()) }) : t('tower.support.papersNotSeen')}
                   </span>
                 ) : null}
               </span>
@@ -175,9 +175,9 @@ export function SupportScreen({ state, actions }: { state: TowerState; actions: 
                       <td class="ctbl__strong">{String(s.status).replace(/_/g, ' ')}</td>
                       <td class="ctbl__sub">{s.note || '—'}</td>
                       <td class="ctbl__sub">
-                        {new Date(s.at).toLocaleString()}
+                        {new Date(s.at).toLocaleString(readerLocale())}
                         {/* Round 23 — done with no signal: dated by the phone that did it, and when it reached us beside it. */}
-                        {s.receivedAt ? <div>{t('tower.support.heardLate', { at: new Date(s.receivedAt).toLocaleString() })}</div> : null}
+                        {s.receivedAt ? <div>{t('tower.support.heardLate', { at: new Date(s.receivedAt).toLocaleString(readerLocale()) })}</div> : null}
                       </td>
                     </tr>
                   ))}

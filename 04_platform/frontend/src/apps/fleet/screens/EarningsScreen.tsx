@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Chip, DocumentButton, ErrorNote, Explainer, GlanceNumber, Icon, PaidDirectSheet, Pager, Pill, ReadAloud, SearchInput, Sheet } from '../../../shared/ui';
 import { maySayNotPaid, maySayPaid, paidWhen, shipperAnswerLine } from '../../../shared/paidDirect';
 import { useDebounced } from '../../../shared/useDebounced';
-import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
+import { useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
 import { EARN_LIMIT, type EarningsQuery, type FleetActions, type FleetState } from '../useFleetApp';
 import type { FleetJobRow } from '../types';
 import { cash } from '../../../shared/money';
@@ -257,7 +257,7 @@ function JobRow({ j, currency, actions, onSayPaid, onSayNotPaid }: { j: FleetJob
         <span class="row__s">{t('fleet.earn.rowDesc', { description: j.description, dest: j.destLabel })}</span>
         <span class="row__meta">
           {t('fleet.earn.rowMeta', { status: statusWord(j.status, t), kg: j.weightKg })}
-          {when ? ` · ${new Date(when).toLocaleDateString()}` : ''}
+          {when ? ` · ${new Date(when).toLocaleDateString(readerLocale())}` : ''}
         </span>
         {/* FP8 — an upheld claim took part of this haul's pay back. */}
         {j.clawback ? <span class="row__meta row__s--danger">{t('fleet.earn.clawbackLine', { amount: money(j.clawback, j.currency ?? currency) })}</span> : null}
@@ -296,7 +296,7 @@ function JobRow({ j, currency, actions, onSayPaid, onSayNotPaid }: { j: FleetJob
 function monthWords(month: string): string {
   const [y, m] = month.split('-').map(Number);
   if (!y || !m) return month;
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString([], { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(readerLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
 function earnChips(q: EarningsQuery, t: Translate, nameOf: (did: string) => string): Array<{ key: string; label: string; clear: Partial<EarningsQuery> }> {

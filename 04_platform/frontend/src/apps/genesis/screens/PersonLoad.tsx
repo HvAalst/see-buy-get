@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
 import { Button, Card, Listing, Note, OlderRecords, PhoneField, PlacePicker, Pill, refusalSentence, type PlaceNote } from '../../../shared/ui';
-import { formatMoney, useT } from '../../../shared/i18n';
+import { formatMoney, useT, readerLocale } from '../../../shared/i18n';
 import { LoadWorkFields } from '../../../shared/load-work/LoadWorkFields';
 import { LoadWorkSummary } from '../../../shared/load-work/LoadWorkSummary';
 import { EMPTY_PERSON_LOAD, choosesPayWay, personLoadApi, personLoadBlocker, personLoadBody, type LoadOffer, type LoadPaymentView, type LoadPayWays, type PersonLoadForm, type PersonLoadRow } from '../personLoads';
@@ -317,7 +317,7 @@ function LoadCard({ load, api, onChanged, phone, client, upload }: { load: Perso
   useEffect(() => {
     void readPayment();
   }, [load.freightId, load.status, load.awaitingPayment]);
-  const when = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  const when = (iso: string) => new Date(iso).toLocaleTimeString(readerLocale(), { hour: '2-digit', minute: '2-digit' });
   const read = async () => {
     const r = await api.offers(load.freightId);
     if (!r.error) setOffers(((r.data as { items?: LoadOffer[] } | undefined)?.items ?? []).filter((o) => o.status === 'open'));

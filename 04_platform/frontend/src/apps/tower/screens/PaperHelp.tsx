@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { Icon, Sheet } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import type { RequiredPaperView } from '../imports';
 
 /**
@@ -39,7 +39,7 @@ export function PaperHelp({ paper, hasPapers, onPutOnRecord }: { paper: Required
             <div class="cons__panelhead">
               <span class="cons__panelt">{t('tower.imports.helpWhat')}</span>
             </div>
-            <p class="cons__lede">{t('tower.imports.helpAsked', { who: paper.addedBy, when: new Date(paper.addedAt).toLocaleDateString() })}</p>
+            <p class="cons__lede">{t('tower.imports.helpAsked', { who: paper.addedBy, when: new Date(paper.addedAt).toLocaleDateString(readerLocale()) })}</p>
             {paper.copies ? <p class="cons__lede">{t('tower.imports.helpCopies', { n: paper.copies })}</p> : null}
             {/* Their words where they wrote any; ours saying they wrote none, never ours pretending to be
                 theirs. */}

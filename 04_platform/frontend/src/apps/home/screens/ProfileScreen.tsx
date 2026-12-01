@@ -2,7 +2,7 @@ import { CallButton, Card, Note, OpenInMaps, Pill, ReadAloud } from '../../../sh
 import { dayName, HUB_WEEK, openNowLine } from '../../../shared/hubReach';
 import { visitSpans } from '../../../shared/visitHours';
 import type { ProfileView } from '../api';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import type { HomeActions, HomeState } from '../useHomeApp';
 
 export interface ProfileScreenProps {
@@ -70,7 +70,7 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
             owed both rather than left wondering which is current. */}
         {p.formerly ? <p class="card__note">{t('home.profile.formerly', { name: p.formerly })}</p> : null}
         <p>{p.does}</p>
-        <p class="card__note">{t('home.profile.since', { date: new Date(p.since).toLocaleDateString() })}</p>
+        <p class="card__note">{t('home.profile.since', { date: new Date(p.since).toLocaleDateString(readerLocale()) })}</p>
         {/* A getter, not a string: the component speaks state at the moment of the tap. */}
         <ReadAloud text={() => [p.name + '.', p.does, p.presence?.says].filter(Boolean).join(' ')} />
       </Card>
@@ -157,7 +157,7 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
           </ul>
           {p.offer.places.length ? <p>{t('home.profile.offerPlaces', { places: p.offer.places.join(', ') })}</p> : null}
           {p.offer.words ? <p>“{p.offer.words}”</p> : null}
-          <p class="card__note">{t('home.profile.offerSaid', { on: new Date(p.offer.saidAt).toLocaleDateString(), who: p.offer.saidBy })}</p>
+          <p class="card__note">{t('home.profile.offerSaid', { on: new Date(p.offer.saidAt).toLocaleDateString(readerLocale()), who: p.offer.saidBy })}</p>
 
           {/* WHAT WE HAVE SEEN, beside the claim, and the two are allowed to disagree: an agent may
               advertise air freight and have no air consignment on our record. That is information. */}
@@ -257,7 +257,7 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
           <ul class="list">
             {p.verified.map((v) => (
               <li key={`${v.what}-${v.at}`}>
-                {v.what} · <span class="card__note">{new Date(v.at).toLocaleDateString()}</span>
+                {v.what} · <span class="card__note">{new Date(v.at).toLocaleDateString(readerLocale())}</span>
               </li>
             ))}
           </ul>
@@ -275,7 +275,7 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
           <ul class="list">
             {p.onRecord.map((v) => (
               <li key={`${v.what}-${v.at}`}>
-                {v.what} · <span class="card__note">{new Date(v.at).toLocaleDateString()}</span>
+                {v.what} · <span class="card__note">{new Date(v.at).toLocaleDateString(readerLocale())}</span>
               </li>
             ))}
           </ul>

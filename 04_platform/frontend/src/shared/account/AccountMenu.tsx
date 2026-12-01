@@ -14,6 +14,7 @@ import { Icon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
 import { ExplainerReset } from '../ui/Explainer';
 import { HelpLink } from '../guide/HelpLink';
+import { tapIsAway } from './menuAway';
 import { AppsSheet } from '../ui/AppLauncher';
 import type { GuideApp } from '../guide/articles';
 import { SettingsSheet, hasSettings } from './SettingsSheet';
@@ -81,7 +82,7 @@ export interface AccountMenuProps {
 export function AccountMenu({ api, app, onSignOut, onOpenHandle, onInvite, onChangePassword, extra, rows, devices, myApps }: AccountMenuProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const [sheet, setSheet] = useState<'profile' | 'settings' | 'address' | 'share' | 'install' | 'apps' | null>(null);
+  const [sheet, setSheet] = useState<'profile' | 'settings' | 'address' | 'share' | 'install' | 'apps' | 'help' | null>(null);
   // 2026-11-02 — an app that installs keeps its guide here once the call to install has gone.
   const installs: InstallApp | null = app === 'agent' || app === 'mdp' || app === 'driver' || app === 'fleet' || app === 'vendor' ? app : null;
   const wrap = useRef<HTMLDivElement>(null);
@@ -112,7 +113,7 @@ export function AccountMenu({ api, app, onSignOut, onOpenHandle, onInvite, onCha
   useEffect(() => {
     if (!open) return;
     const away = (e: Event) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+      if (tapIsAway(wrap.current, e.target)) setOpen(false);
     };
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
@@ -212,7 +213,12 @@ export function AccountMenu({ api, app, onSignOut, onOpenHandle, onInvite, onCha
           {myApps ? <MyAppsRows api={myApps} /> : null}
 
           <div class="acct__foot">
-            <HelpLink app={app} />
+            {/* 2026-12-01 — HELP IS A SHEET OF ITS OWN, like every other row's (the owner: "the help page closes immediately
+                after I try to open a btn"). It was drawn from inside this menu while its sheet stood in the page: a tap on an
+                article was a tap outside the menu, the menu closed, and the help went with it. */}
+            <Button variant="link" full={false} onClick={() => { setOpen(false); setSheet('help'); }}>
+              {t('guide.link')}
+            </Button>
             {/* An installed app has no address bar: this is its way to the other apps — their icons, the front page first. */}
             <Button variant="link" full={false} onClick={() => { setOpen(false); setSheet('apps'); }}>
               {t('common.allApps')}
@@ -228,6 +234,7 @@ export function AccountMenu({ api, app, onSignOut, onOpenHandle, onInvite, onCha
         </div>
       ) : null}
 
+      <HelpLink app={app} open={sheet === 'help'} onOpenChange={(next) => setSheet(next ? 'help' : null)} />
       <ProfileSheet open={sheet === 'profile'} onClose={() => setSheet(null)} api={api} />
       {/* 2026-11-04 — an app opened from here carries this sign-in's details to its sign-up: the Driver's and the Fleet's as the person. */}
       <AppsSheet open={sheet === 'apps'} onClose={() => setSheet(null)} myApps={myApps} carry={() => api.carry()} />

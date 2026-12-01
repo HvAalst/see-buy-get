@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { narrow } from '../../../lib/sbg';
 import type { TowerActions } from '../useTowerApp';
 
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
 type StepKind = 'picked_up' | 'delivered' | 'note' | 'exception' | 'seal_written' | 'seal_read' | 'seal_broken' | 'seal_replaced' | 'bag_closed' | 'bag_taken' | 'bag_received' | 'scan' | 'damage_report' | 'damage_note';
 type StepState = 'intact' | 'altered' | 'not_anchored';

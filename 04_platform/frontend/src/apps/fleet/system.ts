@@ -1,6 +1,7 @@
 import type { Result, SbgClient } from '../../lib/sbg';
 import type { MessageKey, Translate } from '../../shared/i18n';
 import type { CompanyKey, CompanyKeyIssued } from '../../shared/companyKeys';
+import { readerLocale } from '../../shared/i18n';
 
 /*
  * A FLEET'S OWN SYSTEM, TOLD OF ITS WORK (backend fleet-hook.types.ts; the user, round 11: the events recommended; the
@@ -125,7 +126,7 @@ export function subjectOf(m: SystemMessage): string | undefined {
 
 /** What became of it, in words: arrived; being sent; tried again by itself, how often and when; given up — and why. */
 export function messageLine(m: SystemMessage, t: Translate): { text: string; warn: boolean } {
-  const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
+  const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : '');
   const why = m.lastError ? ` ${t('fleet.system.msg.why', { why: m.lastError.replace(/\.+$/, '') })}` : '';
   if (m.state === 'delivered') return { text: t('fleet.system.msg.arrived', { when: when(m.deliveredAt) }), warn: false };
   if (m.state === 'failed') return { text: t('fleet.system.msg.gaveUp', { count: m.attempts }) + why, warn: true };
@@ -136,7 +137,7 @@ export function messageLine(m: SystemMessage, t: Translate): { text: string; war
 /** Where its vehicles are, as the office reads it: off, or how often, who turned it on, and how the sending goes. */
 export function positionsLines(p: PositionsView | undefined, t: Translate): Array<{ text: string; warn: boolean }> {
   if (!p) return [{ text: t('fleet.system.pos.off'), warn: false }];
-  const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
   const lines = [
     { text: t('fleet.system.pos.on', { n: p.everyMin, name: p.setBy, when: when(p.setAt) }), warn: false },
     { text: t('fleet.system.pos.counts', { delivered: p.delivered, notDelivered: p.notDelivered }) + (p.lastDeliveredAt ? ` ${t('fleet.system.pos.last', { when: when(p.lastDeliveredAt) })}` : ''), warn: false },

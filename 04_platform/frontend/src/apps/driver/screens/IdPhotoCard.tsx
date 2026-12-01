@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Button, Card, Note, PhotoField, RefusalNote } from '../../../shared/ui';
 import type { SbgError } from '../../../lib/sbg';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import type { DriverActions, DriverState } from '../useDriverApp';
 
 /**
@@ -16,7 +16,7 @@ export function IdPhotoCard({ state, actions }: { state: DriverState; actions: D
   const sent = state.driver?.idCheck;
   const sentBack = state.driver?.idCheckRefusal;
   if (sent && !sent.seenAt) {
-    return <Note tone="info" icon="clock" title={t('driver.idPhoto.waitingTitle')} detail={t('driver.idPhoto.waiting', { day: new Date(sent.sentAt).toLocaleDateString() })} />;
+    return <Note tone="info" icon="clock" title={t('driver.idPhoto.waitingTitle')} detail={t('driver.idPhoto.waiting', { day: new Date(sent.sentAt).toLocaleDateString(readerLocale()) })} />;
   }
   return (
     <Card title={t('driver.idPhoto.title')}>

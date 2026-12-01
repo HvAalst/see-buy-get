@@ -1,7 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Listing } from '../../../shared/ui/Listing';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { ConsoleDetail } from '../ConsoleDetail';
 import {
   DISPUTE_LABEL,
@@ -25,8 +25,8 @@ import {
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { DocumentStrip } from './DocumentStrip';
 
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-const dayOf = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
+const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+const dayOf = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString(readerLocale(), { dateStyle: 'medium' });
 
 /**
  * ID DISPUTES — two people say one national ID is theirs, and it takes two of us to say whose.

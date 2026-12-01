@@ -1,13 +1,13 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { SEAL_CLASSES, sealOver, sealStory, sealWhat, type SealClass } from '../../../shared/seals';
 import type { BusinessClient, PostedLoad } from '../api';
 import { failedWords, mediaIdOf } from '../../../shared/upload';
 import { EMPTY_SEAL, SEAL_PHOTOS, sealBody, sealGaps, type SealForm, type SealPhoto, type SealsView } from '../seals';
 import { ConsolePick } from '../../tower/ConsolePick';
 
-const onRoad = (iso: string) => new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const onRoad = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 const PHOTO_LABEL: Record<SealPhoto, MessageKey> = {
   loadedOpen: 'business.seals.photo.loadedOpen',

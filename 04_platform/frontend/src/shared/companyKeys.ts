@@ -1,4 +1,5 @@
 import type { Translate } from './i18n';
+import { readerLocale } from './i18n';
 
 /*
  * A COMPANY'S KEYS FOR ITS OWN SYSTEMS (backend company-key.types.ts; the user, round 12: an API for businesses and fleets;
@@ -24,7 +25,7 @@ export interface CompanyKeyIssued {
   secret: string;
 }
 
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
 /** "Live key · ERP · …a3f9": which world, what it is called, and how to tell it from the others. */
 export function keyTitle(k: CompanyKey, t: Translate): string {

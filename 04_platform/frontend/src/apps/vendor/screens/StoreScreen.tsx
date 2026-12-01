@@ -3,7 +3,7 @@ import { CredentialAge } from '../../../shared/account/CredentialAge';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Choice, ErrorNote, Info, Listing, Note, PlaceMap, PlaceWords, ReadAloud, Sheet, ShopDetailSheet } from '../../../shared/ui';
 import { CopyButton } from '../../../shared/CopyButton';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import type { GeoPoint } from '../../../shared/geo';
 import type { SbgError } from '../../../lib/sbg';
 import { callbackLine, insurerLine, ledgerTypeWord, money, policyLine } from '../logic';
@@ -169,7 +169,7 @@ export function CallbacksCard({ state, actions }: { state: VendorState; actions:
                 <div key={c.id} style="margin-top:10px">
                   <div class="kv">
                     <span>{c.event}</span>
-                    <b>{new Date(c.at).toLocaleString()}</b>
+                    <b>{new Date(c.at).toLocaleString(readerLocale())}</b>
                   </div>
                   {line.warn ? <Note tone="warn" icon="warning" title={line.text} /> : <p class="hint">{line.text}</p>}
                   {v?.callbackUrl ? (

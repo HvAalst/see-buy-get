@@ -356,6 +356,28 @@ export function useLocale(): Locale {
   return current;
 }
 
+/**
+ * THE LOCALE A DATE, A TIME OR A NUMBER IS WRITTEN IN (2026-12-01 — the owner: "keep robustness and UX for a global
+ * community in mind. If that means setting a new standard, then so it is").
+ *
+ * More than two hundred places wrote one with `toLocaleDateString()` and nothing in it, which is the PHONE's setting: a
+ * shop reading the app in Swahili on a phone set to English saw Swahili sentences with English months in them. So every
+ * such place passes this (words.test refuses one that does not):
+ *  - the app read in English: the phone's own setting, as before — its region decides day-before-month, and "en" alone
+ *    would write a Kenyan's date the American way;
+ *  - read in another language: that language, with the phone's region where it has one ("sw-KE"), so the month is in
+ *    the language and the order is the region's.
+ */
+export function readerLocale(): string | undefined {
+  if (current === 'en') return undefined;
+  try {
+    const region = typeof navigator === 'undefined' ? undefined : new Intl.Locale(navigator.language).region;
+    return region ? `${current}-${region}` : current;
+  } catch {
+    return current;
+  }
+}
+
 /* ---- locale-aware formatting (Intl) — the honest replacement for ad-hoc toFixed / toLocaleString ---- */
 
 export function formatNumber(n: number, opts?: Intl.NumberFormatOptions): string {

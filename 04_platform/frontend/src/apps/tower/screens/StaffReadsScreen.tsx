@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { narrow, type SbgError } from '../../../lib/sbg';
 import { ErrorNote } from '../../../shared/ui';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { TrailAnchorPanel } from './TrailAnchorPanel';
 
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
 interface StaffRead {
   readId: string;

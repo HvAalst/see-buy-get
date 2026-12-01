@@ -1,5 +1,6 @@
 import type { Translate } from '../../shared/i18n';
 import type { Gs1View } from '../../shared/gs1';
+import { readerLocale } from '../../shared/i18n';
 
 /*
  * A LOAD'S PAPERS IN THE BUSINESS APP — the package labels (our code, and the shipper's GS1 code beside it) and the
@@ -78,7 +79,7 @@ export type ExportReason = (typeof EXPORT_REASONS)[number];
 
 /** "Prefix 6161234, extension digit 3 · 999,999,997 codes left". */
 export function gs1Line(g: Gs1View, t: Translate): string {
-  return t('business.gs1.line', { prefix: g.companyPrefix, digit: g.extensionDigit, left: g.left.toLocaleString() });
+  return t('business.gs1.line', { prefix: g.companyPrefix, digit: g.extensionDigit, left: g.left.toLocaleString(readerLocale()) });
 }
 
 /** What the labels will be, in a sentence: how many, and whether each carries its SSCC. */

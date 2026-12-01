@@ -1,6 +1,6 @@
 import { Icon, Listing } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { corridorBlocker, corridorViews, zoneOptions } from '../corridors';
 import type { TowerActions, TowerState } from '../useTowerApp';
 
@@ -41,7 +41,7 @@ export function CorridorsScreen({ state, actions }: { state: TowerState; actions
         <div class="cons__panelhead">
           <span class="cons__panelt">{rows === null ? t('tower.queues.loading') : t('tower.corridors.count', { n: rows.length })}</span>
           <span class="twr-panelend">
-            {state.readAt ? <span class="ctbl__sub">{t('tower.hazards.updatedAt', { time: new Date(state.readAt).toLocaleTimeString() })}</span> : null}
+            {state.readAt ? <span class="ctbl__sub">{t('tower.hazards.updatedAt', { time: new Date(state.readAt).toLocaleTimeString(readerLocale()) })}</span> : null}
             <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void actions.refresh()} disabled={state.loading}>
               <Icon name="refresh" size={16} />
               {t('tower.hazards.refresh')}

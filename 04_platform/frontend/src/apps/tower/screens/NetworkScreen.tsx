@@ -9,7 +9,7 @@ import { ConsolePick } from '../ConsolePick';
 import { HUB_DOWN_REASONS, HUB_DOWN_WORDS, isDownNow, unconfirmedPast, type HubDownReason } from '../../../shared/hubDown';
 import { PlanVsActualFold } from './PlanVsActualFold';
 import { OurGs1Line } from './OurGs1Line';
-import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
+import { formatDate, useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { toolsSummary } from '../../../shared/siteTools';
 import { paperDay } from '../../../shared/papers';
 import {
@@ -183,7 +183,7 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
       </header>
 
       <div class="cons__panelhead" style="padding:0 0 12px">
-        <span class="ctbl__sub">{state.readAt ? t('tower.hazards.updatedAt', { time: new Date(state.readAt).toLocaleTimeString() }) : ''}</span>
+        <span class="ctbl__sub">{state.readAt ? t('tower.hazards.updatedAt', { time: new Date(state.readAt).toLocaleTimeString(readerLocale()) }) : ''}</span>
         <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void actions.refresh()} disabled={state.loading}>
           <Icon name="refresh" size={16} />
           {t('tower.hazards.refresh')}
@@ -518,7 +518,7 @@ function RecordPanel({ actions }: { actions: TowerActions }) {
   }, [load]);
 
   const l = view?.ledger;
-  const day = (iso?: string) => (iso ? new Date(iso).toLocaleString() : '—');
+  const day = (iso?: string) => (iso ? new Date(iso).toLocaleString(readerLocale()) : '—');
   return (
     <ConsoleFold
       title={t('tower.record.title')}
@@ -629,7 +629,7 @@ function FleetsPanel({ actions, rotates }: { actions: TowerActions; /** Round 38
                 </td>
                 <td><span class="ctbl__lbl">{t('tower.network.fleets.code')}</span>
                   <span class="ctbl__mono">{f.loginCode ?? '—'}</span>
-                  {f.codeRotatedAt ? <div class="ctbl__sub">{t('tower.network.fleets.rotatedAt', { when: new Date(f.codeRotatedAt).toLocaleString() })}</div> : null}
+                  {f.codeRotatedAt ? <div class="ctbl__sub">{t('tower.network.fleets.rotatedAt', { when: new Date(f.codeRotatedAt).toLocaleString(readerLocale()) })}</div> : null}
                   {credentialAge(f.codeRotatedAt ?? f.createdAt)?.due ? <span class="ctag ctag--warn">{t('tower.network.fleets.due')}</span> : null}
                 </td>
                 <td>
@@ -949,7 +949,7 @@ function StaffPanel({
     if (r.error) setError(r.error.detail || r.error.title);
     await load();
   };
-  const day = (iso: string) => new Date(iso).toLocaleDateString();
+  const day = (iso: string) => new Date(iso).toLocaleDateString(readerLocale());
 
   return (
     <ConsoleFold
@@ -1152,7 +1152,7 @@ function StaffPanel({
                   {/* The setup key asked to take this sign-in away. Said to everybody; stopped by any member of staff. */}
                   {a.removalFrom ? (
                     <div class="chint">
-                      {t('tower.staff.removalAsked', { when: new Date(a.removalFrom).toLocaleString() })}
+                      {t('tower.staff.removalAsked', { when: new Date(a.removalFrom).toLocaleString(readerLocale()) })}
                       {named ? (
                         <button type="button" class="cbtn cbtn--ghost cbtn--sm" style="margin:6px 0 0;display:block" disabled={busy === `stop:${a.operatorId}`} onClick={() => void stopRemoval(a)}>
                           {t('tower.staff.removalStop')}
@@ -1234,20 +1234,20 @@ function StaffPanel({
                   {a.passwordLinkUntil ? (
                     <>
                       <span class="ctag ctag--warn">{t('tower.staff.noPassword')}</span>
-                      <span class="chint">{linkWords(a.passwordLinkUntil, Date.now(), t, (iso) => new Date(iso).toLocaleString())}</span>
+                      <span class="chint">{linkWords(a.passwordLinkUntil, Date.now(), t, (iso) => new Date(iso).toLocaleString(readerLocale()))}</span>
                       <button type="button" class="cbtn cbtn--ghost cbtn--sm" style="margin-top:6px" disabled={busy === `link:${a.operatorId}`} onClick={() => void sendLink(a)}>
                         {t('tower.staff.sendLink')}
                       </button>
                     </>
                   ) : a.lastSeenAt ? (
-                    new Date(a.lastSeenAt).toLocaleString()
+                    new Date(a.lastSeenAt).toLocaleString(readerLocale())
                   ) : (
                     t('tower.staff.never')
                   )}
                 </td>
                 <td class="ctbl__sub">
                   <span class="ctbl__lbl">{t('tower.staff.col.password')}</span>
-                  {a.passwordChangedAt ? new Date(a.passwordChangedAt).toLocaleDateString() : t('tower.staff.never')}
+                  {a.passwordChangedAt ? new Date(a.passwordChangedAt).toLocaleDateString(readerLocale()) : t('tower.staff.never')}
                 </td>
                 {/* Two-step sign-in, and the reset two OTHER people make when somebody loses their phone: the first
                     asks, a second completes. The server refuses the person themselves and a single pair of hands. */}

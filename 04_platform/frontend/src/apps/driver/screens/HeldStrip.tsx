@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Sheet } from '../../../shared/ui';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { EMPTY_HELD, HELD_BY, deskLine, heldBody, heldByLine, heldReady, telHref, type HeldBy, type HeldByAuthorityView, type HeldForm } from '../../../shared/heldByAuthority';
 import type { Claimable } from '../types';
 import type { DriverActions, DriverState } from '../useDriverApp';
@@ -11,7 +11,7 @@ import type { DriverActions, DriverState } from '../useDriverApp';
  * fleet's office are told; another says it was let go. Each waits on the phone with no signal, dated when it was said.
  */
 
-const clock = (iso: string) => new Date(iso).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+const clock = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
 const BY_CHIP: Record<HeldBy, MessageKey> = {
   police: 'driver.held.by.police',

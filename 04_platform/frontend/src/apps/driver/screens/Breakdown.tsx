@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button, ErrorNote, Note, PhotoField, ScanField, Sheet } from '../../../shared/ui';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import type { components } from '../../../lib/sbg/schema';
 import type { DriverActions } from '../useDriverApp';
@@ -236,7 +236,7 @@ function TakeOverSheet({ open, list, actions, onClose, courier }: { open: boolea
             <>
               <p class="t-body">
                 {chosen.km !== undefined
-                  ? t('driver.tko.whatNear', { who: chosen.driverName ?? chosen.plate, km: chosen.km.toLocaleString() })
+                  ? t('driver.tko.whatNear', { who: chosen.driverName ?? chosen.plate, km: chosen.km.toLocaleString(readerLocale()) })
                   : t('driver.tko.what', { plate: chosen.plate })}
               </p>
               <ul class="rows">
@@ -244,7 +244,7 @@ function TakeOverSheet({ open, list, actions, onClose, courier }: { open: boolea
                   <li key={l.label} class="row row--static">
                     <span class="row__body">
                       <span class="row__t">{l.label}</span>
-                      <span class="row__s">{t(l.state === 'aboard' ? 'driver.tko.aboard' : 'driver.tko.toCollect', { kg: l.weightKg.toLocaleString() })}</span>
+                      <span class="row__s">{t(l.state === 'aboard' ? 'driver.tko.aboard' : 'driver.tko.toCollect', { kg: l.weightKg.toLocaleString(readerLocale()) })}</span>
                     </span>
                   </li>
                 ))}
@@ -253,7 +253,7 @@ function TakeOverSheet({ open, list, actions, onClose, courier }: { open: boolea
               <p class="hint">{t('driver.tko.passHint')}</p>
               {chosen.loads.some((l) => l.kind === 'bag') ? <p class="hint">{t('driver.tko.payRoad')}</p> : null}
               <Button chevron={false} busy={busy} disabled={busy || pass.replace(/\s/g, '').length < 6} onClick={() => void send()}>
-                {t('driver.tko.send', { kg: chosen.totalKg.toLocaleString() })}
+                {t('driver.tko.send', { kg: chosen.totalKg.toLocaleString(readerLocale()) })}
               </Button>
             </>
           ) : null}

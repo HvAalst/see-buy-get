@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { narrow, type ConversationsApi } from '../../lib/sbg';
-import { formatDate, formatMoney, useT } from '../i18n';
+import { formatDate, formatMoney, useT, readerLocale } from '../i18n';
 import { discard, onOutboxChange, onOutboxSent, outboxItems } from '../outbox';
 import { Button, Card, Chip, ErrorNote, Icon, Listing, Note, Pill, Sheet } from '../ui';
 import { FiledPhotoCard, FiledPhotoSheet, PhotoFilingView, PhotoPicker } from './FiledPhoto';
@@ -59,7 +59,7 @@ export function ViaCar({ m }: { m: Pick<ChatMessage, 'via'> }) {
 function whenSent(at: string): string {
   const d = new Date(at);
   if (Number.isNaN(d.getTime())) return '';
-  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const time = d.toLocaleTimeString(readerLocale(), { hour: '2-digit', minute: '2-digit' });
   return d.toDateString() === new Date().toDateString() ? time : `${formatDate(at)} ${time}`;
 }
 

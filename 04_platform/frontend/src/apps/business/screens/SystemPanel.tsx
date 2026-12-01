@@ -1,6 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import type { BusinessClient } from '../api';
 import { eventWords, loadCodeOf, systemLine, type SystemView } from '../system';
 import type { BusinessActions } from '../useBusinessApp';
@@ -107,7 +107,7 @@ export function SystemPanel({ actions, client, owner, works }: { actions: Busine
       ) : (
         <>
           <p class="crow__sub">{view.url ? t('business.system.sendsTo', { url: view.url }) : t('business.system.none')}</p>
-          {view.hasSecret ? <p class="chint">{t('business.system.signed', { when: view.secretTurnedAt ? new Date(view.secretTurnedAt).toLocaleDateString() : '' })}</p> : null}
+          {view.hasSecret ? <p class="chint">{t('business.system.signed', { when: view.secretTurnedAt ? new Date(view.secretTurnedAt).toLocaleDateString(readerLocale()) : '' })}</p> : null}
           <div class="twr-panelend">
             {owner && view.hasSecret ? (
               <button type="button" class="cbtn cbtn--ghost" disabled={busy !== null} onClick={() => void turn()}>
@@ -158,7 +158,7 @@ export function SystemPanel({ actions, client, owner, works }: { actions: Busine
                     {eventWords(m.event, t)}
                     {code ? <span class="ctbl__mono"> · {code}</span> : null}
                     <span class="ctbl__sub" style="display:block">
-                      {new Date(m.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
+                      {new Date(m.at).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' })}
                     </span>
                   </td>
                   <td>

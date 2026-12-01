@@ -14,6 +14,7 @@ import type { MessageKey, Translate } from '../../shared/i18n';
 import { THIN_MARKET_LOADS } from '../../shared/market';
 import { pinGuessable } from '../../shared/account/pin';
 import { energyFits, energyMissing } from '../../shared/vehicleEnergy';
+import { readerLocale } from '../../shared/i18n';
 
 /* ------------------------------------------------------------------ roles -- */
 
@@ -770,7 +771,7 @@ export function marketWhere(row: { area?: string; destArea?: string }, t: Transl
 /** A whole number of kilometres with thousands separated. The series deals in tens of thousands; a raw
  *  `48213.7` is not a figure anybody reads off a screen and repeats correctly. */
 export function km(n: number | undefined): string {
-  return Math.round(n ?? 0).toLocaleString();
+  return Math.round(n ?? 0).toLocaleString(readerLocale());
 }
 
 /**

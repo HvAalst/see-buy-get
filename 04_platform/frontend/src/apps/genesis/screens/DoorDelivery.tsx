@@ -1,11 +1,11 @@
 import { useState } from 'preact/hooks';
 import { Button, Note, PhoneField, PlacePicker, Sheet, type PlaceNote } from '../../../shared/ui';
-import { formatMoney, useT, type Translate } from '../../../shared/i18n';
+import { formatMoney, useT, type Translate, readerLocale } from '../../../shared/i18n';
 import type { ConsumerParcelView, DoorPreview, DoorView } from '../types';
 import type { SendActions, SendState } from '../useSendApp';
 
 /** A time of day on this phone's clock — when the payment window closes. */
-const clock = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
+const clock = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString(readerLocale(), { hour: '2-digit', minute: '2-digit' }) : '');
 
 /** The last digits of the number money goes back to: enough to know it is yours. */
 const last = (masked: string) => masked.replace(/\D/g, '').slice(-3);

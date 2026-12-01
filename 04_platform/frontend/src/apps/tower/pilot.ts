@@ -1,4 +1,5 @@
 import type { Translate } from '../../shared/i18n';
+import { readerLocale } from '../../shared/i18n';
 
 /*
  * THE PILOT, WEEK BY WEEK (backend pilot.types.ts; the user, 2026-10-18). The compendium's four numbers per week, each
@@ -62,7 +63,7 @@ export function retentionStanding(r: PilotWeekRow['retention'], tg: PilotTargets
 
 /** A share, as people say it: "96.4%". */
 export function pct(rate: number | undefined): string {
-  return rate === undefined ? '—' : `${(Math.round(rate * 1000) / 10).toLocaleString()}%`;
+  return rate === undefined ? '—' : `${(Math.round(rate * 1000) / 10).toLocaleString(readerLocale())}%`;
 }
 
 export function seconds(s: number | undefined, t: Translate): string {

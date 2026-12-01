@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
 import type { Uploaded } from '../../../shared/upload';
 import { Button, Choice, ErrorNote, Note, Sheet } from '../../../shared/ui';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { frontDoorUrl } from '../../../shared/frontDoor';
 import { PhotoField } from './PhotoField';
 
@@ -43,7 +43,7 @@ export function HoldBlock({ freightId, hold, client, upload, onChanged }: { frei
   if (!hold.heldUntil && !hold.holdWords && !hold.reported) return null;
   const reported = Boolean(hold.reported) || sent;
   const needsPhoto = kind !== 'not_received';
-  const when = (iso: string) => new Date(iso).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' });
   const send = async () => {
     if (!client || !kind) return;
     setBusy(true);

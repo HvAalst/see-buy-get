@@ -4,7 +4,7 @@ import { ConversationList, ConversationSheet } from '../../../shared/conversatio
 import { narrow } from '../../../lib/sbg';
 import { useState } from 'preact/hooks';
 import { errorSentence, Button, Card, Checklist, CodeBoxes, ErrorNote, Listing, Note, ReadAloud, ScanField } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { useConnectivity } from '../../../shared/connectivity';
 import { handoverRoute, money, otpValid, releaseBlockedDetail, releaseStage } from '../logic';
 import type { AgentActions, AgentState } from '../useAgentApp';
@@ -258,7 +258,7 @@ function WaitingCustomers({ state, actions }: ReleaseScreenProps) {
                   <span class="row__t">{x.parcelId}</span>
                   <span class="row__s">
                     {x.binSlot ? t('agent.counter.onShelf', { slot: slotName(x.binSlot, t) }) : x.destZone}
-                    {x.readyAt ? ` · ${t('agent.counter.since', { when: new Date(x.readyAt).toLocaleDateString() })}` : ''}
+                    {x.readyAt ? ` · ${t('agent.counter.since', { when: new Date(x.readyAt).toLocaleDateString(readerLocale()) })}` : ''}
                     {x.status === 'Unclaimed' ? ` · ${t('agent.counter.unclaimed')}` : ''}
                   </span>
                   {failed?.parcelId === x.parcelId ? <span class="row__s">{failed.text}</span> : null}

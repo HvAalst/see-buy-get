@@ -1,5 +1,5 @@
 import { Icon, Listing } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import type { MoverRow } from '../movers';
 import type { TowerActions, TowerState } from '../useTowerApp';
 
@@ -125,7 +125,7 @@ function MoverRowView({ row, state, actions }: { row: MoverRow; state: TowerStat
               <ul class="twr-checklist">
                 {row.handBacks.map((h) => (
                   <li key={`${h.code}-${h.at}`}>
-                    <b>{h.code}</b> · {h.driver} · <span class="ctbl__sub">{new Date(h.at).toLocaleDateString()}</span>
+                    <b>{h.code}</b> · {h.driver} · <span class="ctbl__sub">{new Date(h.at).toLocaleDateString(readerLocale())}</span>
                     <div>“{h.reason}”</div>
                   </li>
                 ))}

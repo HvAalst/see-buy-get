@@ -1,4 +1,5 @@
 import type { MessageKey, Translate } from './i18n';
+import { readerLocale } from './i18n';
 
 /** Who has a parcel or a load now, as the server says it (NowWithView, plan R1). */
 export interface NowWith {
@@ -55,6 +56,6 @@ export function nowWithSince(n: NowWith, t: Translate, now: Date = new Date()): 
   const at = new Date(n.since);
   if (Number.isNaN(at.getTime())) return '';
   const sameDay = at.toDateString() === now.toDateString();
-  const time = sameDay ? at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : at.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const time = sameDay ? at.toLocaleTimeString(readerLocale(), { hour: '2-digit', minute: '2-digit' }) : at.toLocaleString(readerLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return t('nowWith.since', { time });
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { MessageKey } from '../../../shared/i18n';
 import type { StoreActivityRow } from '../useVendorApp';
 import { Button, Card, Checklist, ErrorNote, Listing, Note } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { frontDoorUrl } from '../../../shared/frontDoor';
 import { CopyButton } from '../../../shared/CopyButton';
 import type { VendorActions, VendorState } from '../useVendorApp';
@@ -91,7 +91,7 @@ function DevelopersCard({ state, actions }: { state: VendorState; actions: Vendo
   const t = useT();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const day = (iso: string) => new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short' });
+  const day = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short' });
   const rows = state.developers ?? [];
   return (
     <Card title={t('vendor.dev.title')}>
@@ -180,7 +180,7 @@ function HistoryCard({ state, actions }: { state: VendorState; actions: VendorAc
     void actions.loadActivity();
   }, [state.apiKeys.length, state.apiKeys.filter((k) => k.revokedAt).length, state.vendor?.callbackUrl, state.vendor?.callbackCarriesCode, state.vendor?.secretRotatedAt, state.callbacks.length, state.developers?.length]);
   const rows = state.activity ?? [];
-  const when = (iso: string) => new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return (
     <Card title={t('vendor.log.title')}>
       <p class="card__note">{t('vendor.log.note')}</p>

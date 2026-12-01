@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button, ErrorNote, Icon, Listing, Note, Sheet, PhoneField } from '../../../shared/ui';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import { actLine, canRemove, staffLine, type CounterActRow, type PeopleApi, type StaffRow } from '../people';
 
@@ -63,7 +63,7 @@ export function PeopleSheet({ open, onClose, api, words, statePrefix }: { open: 
     if (r.error) return setError(r.error);
     setActs(r.data ?? []);
   };
-  const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
   return (
     <Sheet open={open} onClose={onClose} title={t(view === 'log' ? 'agent.people.logTitle' : 'agent.people.title')}>

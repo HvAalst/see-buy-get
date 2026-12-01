@@ -4,7 +4,7 @@ import { Icon, Listing } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
 import { decidedHint, newCountryFold } from '../folds';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import {
   CAPABILITY_LABEL,
   LEVEL_LABEL,
@@ -144,7 +144,7 @@ function WhoIsWaiting({ state }: { state: TowerState }) {
                             <b>{t(`tower.interest.kind.${n.kind}` as 'tower.interest.kind.carrier')}</b>
                             <span class="ctbl__sub">
                               {' '}
-                              · {n.email} · {new Date(n.at).toLocaleDateString()}
+                              · {n.email} · {new Date(n.at).toLocaleDateString(readerLocale())}
                               {n.toldAt ? ` · ${t('tower.interest.told', { level: n.toldLevel ?? '' })}` : ''}
                             </span>
                             <br />
@@ -206,7 +206,7 @@ export function PresenceScreen({ state, actions }: { state: TowerState; actions:
         <div class="cons__panelhead">
           <span class="cons__panelt">{rows === null ? t('tower.queues.loading') : t('tower.presence.count', { n: rows.length })}</span>
           <span class="twr-panelend">
-            {state.readAt ? <span class="ctbl__sub">{t('tower.hazards.updatedAt', { time: new Date(state.readAt).toLocaleTimeString() })}</span> : null}
+            {state.readAt ? <span class="ctbl__sub">{t('tower.hazards.updatedAt', { time: new Date(state.readAt).toLocaleTimeString(readerLocale()) })}</span> : null}
             <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void actions.refresh()} disabled={state.loading}>
               <Icon name="refresh" size={16} />
               {t('tower.hazards.refresh')}
@@ -273,7 +273,7 @@ export function PresenceScreen({ state, actions }: { state: TowerState; actions:
   );
 }
 
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
 /**
  * CA2 — the changes a second person has to decide.
@@ -808,7 +808,7 @@ function Impact({ jurisdiction, level, actions }: { jurisdiction: string; level:
           ) : null}
           {impact.owed.map((o) => (
             <li key={o.entityId} class="is-missing">
-              <Icon name="wallet" size={14} /> {t('tower.presence.impact.owed', { amount: o.amount.toLocaleString(), currency: o.currency, company: o.name, n: o.suppliers })}
+              <Icon name="wallet" size={14} /> {t('tower.presence.impact.owed', { amount: o.amount.toLocaleString(readerLocale()), currency: o.currency, company: o.name, n: o.suppliers })}
             </li>
           ))}
           {Object.values(impact.registered).some((n) => n > 0) ? (

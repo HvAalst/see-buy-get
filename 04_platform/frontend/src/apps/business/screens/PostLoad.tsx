@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { BackStep } from '../../../shared/ui/BackStep';
 import { PhoneField, StepList } from '../../../shared/ui';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { countryNameIn } from '../../../shared/documents/documents';
 import { euPassage } from '../../../shared/eu';
 import { quoteFigure } from '../../../shared/quote';
@@ -860,7 +860,7 @@ function CheckStep({
         const hi = form.tempMaxC.trim();
         out.push([t('business.post.k.temp'), kept ? t('business.post.v.temp', { min: String(kept.minC), max: String(kept.maxC) }) : lo || hi ? t('business.post.v.temp', { min: lo || '—', max: hi || '—' }) : t('business.post.v.tempUsual')]);
       }
-      out.push([t('business.post.k.weight'), Number(form.weightKg) >= 1 ? `${Number(form.weightKg).toLocaleString()} kg` : '']);
+      out.push([t('business.post.k.weight'), Number(form.weightKg) >= 1 ? `${Number(form.weightKg).toLocaleString(readerLocale())} kg` : '']);
       out.push([t('business.loads.f.packaging'), form.packaging ? t((PACKAGING_HELP.find((p) => p.value === form.packaging)?.labelKey ?? 'agent.accept.packagingChoose') as MessageKey) : '']);
       out.push([t('business.loads.f.packages'), Number.isInteger(packages) && packages >= 1 && packages <= 500 ? String(packages) : '']);
       out.push([t('business.post.k.volume'), Number(form.volumeM3) > 0 ? `${form.volumeM3.trim()} m³` : '']);

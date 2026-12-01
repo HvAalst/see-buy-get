@@ -3,6 +3,7 @@ import { renderToString } from 'preact-render-to-string';
 import { t } from '../../shared/i18n';
 import { ARTICLE_SPECS, articles } from '../../shared/guide/articles';
 import { GuideArticles } from '../../shared/guide/GuideArticles';
+import { consoleArticles } from '../../shared/guide/staff-articles';
 import { SHELF_COLORS, slotAloud } from '../../shared/shelfSlot';
 import { SHELF_INK, shelfLabelsHtml } from './shelf-labels';
 
@@ -57,6 +58,10 @@ describe('a drawing in the help', () => {
 
   it('is in the articles on the shelf and on the two kinds of seal', () => {
     expect(drawn.map((s) => `${s.id}:${s.picture}`).sort()).toEqual(['bag-seals:bag-seal', 'load-seals:load-seal', 'shop-shelves:shelf']);
+  });
+
+  it('is in the staff console’s help too, where the console shows the same article', () => {
+    expect(consoleArticles().find((a) => a.id === 'bag-seals')?.picture?.kind).toBe('bag-seal');
   });
 
   it('carries no words of its own — letters and numbers as they stand on the thing — and says what it shows under it', () => {

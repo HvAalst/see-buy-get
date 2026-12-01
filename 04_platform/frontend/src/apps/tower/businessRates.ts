@@ -1,5 +1,6 @@
 import type { components } from '../../lib/sbg';
 import type { MessageKey, Translate } from '../../shared/i18n';
+import { readerLocale } from '../../shared/i18n';
 
 export type BusinessRatesView = components['schemas']['BusinessRatesView'];
 export type BusinessRateRow = components['schemas']['BusinessRateRow'];
@@ -8,7 +9,7 @@ export type BusinessRateTerms = components['schemas']['BusinessRateTerms'];
 /** A rate's terms in a line: a contract card's price for each weight, or the discount in per cent. */
 export function termsLine(terms: Pick<BusinessRateTerms, 'kind' | 'steps' | 'prices' | 'discountPct'>, currency: string, t: Translate): string {
   if (terms.kind === 'card') {
-    const prices = (terms.steps ?? []).map((kg, i) => `${kg} kg ${currency} ${(terms.prices?.[i] ?? 0).toLocaleString()}`).join(' · ');
+    const prices = (terms.steps ?? []).map((kg, i) => `${kg} kg ${currency} ${(terms.prices?.[i] ?? 0).toLocaleString(readerLocale())}`).join(' · ');
     return t('tower.rates.big.card' as MessageKey, { prices });
   }
   return t('tower.rates.big.discount' as MessageKey, { pct: Math.round((terms.discountPct ?? 0) * 1000) / 10 });

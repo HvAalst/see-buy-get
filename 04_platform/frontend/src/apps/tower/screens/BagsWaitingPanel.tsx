@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { narrow } from '../../../lib/sbg';
 import { Listing } from '../../../shared/ui/Listing';
 import type { TowerActions, TowerState } from '../useTowerApp';
@@ -57,7 +57,7 @@ export function chainWords(chain: OfferChain, t: (key: MessageKey, values?: Reco
   const steps = chain.steps.filter((st) => (st.round ?? 0) === round).map((st) => stepWords(st, t, now));
   if (steps.length) parts.push(steps.join(' · '));
   if (chain.state === 'nobody') parts.push(t('tower.bags.chain.nobody'));
-  if (chain.state === 'waiting' && chain.nextTryAt) parts.push(t('tower.bags.chain.waiting', { time: new Date(chain.nextTryAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }));
+  if (chain.state === 'waiting' && chain.nextTryAt) parts.push(t('tower.bags.chain.waiting', { time: new Date(chain.nextTryAt).toLocaleTimeString(readerLocale(), { hour: '2-digit', minute: '2-digit' }) }));
   if (chain.tries) parts.push(t('tower.bags.chain.tries', { count: chain.tries }));
   if (chain.onRoadToldAt) parts.push(t('tower.bags.chain.onRoadTold'));
   else if (chain.heldUpToldAt) parts.push(t('tower.bags.chain.heldUpTold'));

@@ -1,4 +1,5 @@
 import type { MessageKey } from '../../shared/i18n';
+import { readerLocale } from '../../shared/i18n';
 
 /**
  * The illustration library, as the console reasons about it.
@@ -58,7 +59,7 @@ export function pictureState(option: HelpOption): {
     return {
       owned: true,
       provenanceKey: 'tower.pictures.yours',
-      params: { when: option.updatedAt ? new Date(option.updatedAt).toLocaleDateString() : '—' },
+      params: { when: option.updatedAt ? new Date(option.updatedAt).toLocaleDateString(readerLocale()) : '—' },
       uploadKey: 'tower.pictures.replace',
     };
   }

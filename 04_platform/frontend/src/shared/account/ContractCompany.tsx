@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { Button, ErrorNote, Note } from '../ui';
-import { useT } from '../i18n';
+import { useT, readerLocale } from '../i18n';
 import type { SbgError } from '../../lib/sbg';
 import { downscaleImage } from '../media';
 import { uploadFailureSentence } from '../ui/ErrorNote';
@@ -33,7 +33,7 @@ export function ContractCompany({ api }: { api: AccountApi }) {
   const view = api.contract;
   const [reporting, setReporting] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const day = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
   if (!view?.company) return <Note tone="info" icon="info" title={t('account.contract.none')} />;
   const company = view.company.name;

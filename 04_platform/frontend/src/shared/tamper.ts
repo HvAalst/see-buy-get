@@ -1,4 +1,5 @@
 import type { MessageKey, Translate } from './i18n';
+import { readerLocale } from './i18n';
 
 /*
  * ROUND 35 — THE TAMPER PROTOCOL, as every app says it (backend tamper.types.ts). A seal not as written, the seals not
@@ -69,7 +70,7 @@ export function findingWords(f: string, t: Translate): string {
 /** "20 Oct, 14:03" in the reader's own time: when it was found. */
 export function heldWhen(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(readerLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 /** "Held at pickup, 20 Oct 14:03: a seal on the door is not the one written." */

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { Button, Card, Icon, Listing, Note } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { CLEARANCE_SPECIALISMS } from '../api';
 import type { HomeActions, HomeState } from '../useHomeApp';
 
@@ -106,7 +106,7 @@ export function AgentsScreen({ state, actions }: { state: HomeState; actions: Ho
                       {t('home.agents.says', { what: a.offer.specialisms.map((s) => t(`home.agents.spec.${s}` as never)).join(', ') })}
                       {a.offer.places.length ? ` · ${a.offer.places.join(', ')}` : ''}
                       {a.offer.words ? <div>“{a.offer.words}”</div> : null}
-                      <div>{t('home.agents.saidOn', { on: new Date(a.offer.saidAt).toLocaleDateString() })}</div>
+                      <div>{t('home.agents.saidOn', { on: new Date(a.offer.saidAt).toLocaleDateString(readerLocale()) })}</div>
                     </div>
                   ) : (
                     <div class="card__note">{t('home.agents.saysNothing')}</div>

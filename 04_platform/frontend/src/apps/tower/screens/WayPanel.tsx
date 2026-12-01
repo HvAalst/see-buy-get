@@ -1,8 +1,8 @@
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { offPlanStepWords, stepsOffPlan, type ParcelWay } from '../parcelWay';
 import { reasonWords } from '../planVsActual';
 
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
 /**
  * ITS WAY (2026-11-06, movement unification) — on the Support screen, under a parcel's history: the stops its plan names, the

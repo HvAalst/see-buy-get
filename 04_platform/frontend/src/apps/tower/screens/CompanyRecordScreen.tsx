@@ -9,7 +9,7 @@ import { PartnerStatementsFold } from './PartnerStatementsFold';
 import { PartnerChecksFold } from './PartnerChecksFold';
 import { PartnerPeopleFold } from './PartnerPeopleFold';
 import { PartnerPaymentFold } from './PartnerPaymentFold';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { paperForUpload } from '../../../shared/media';
 import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
 import { UPLOAD_LIMITS, refusalWords, uploadHint } from '../../../shared/upload';
@@ -242,7 +242,7 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
   );
 }
 
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
 /**
  * CA5 — this company's licences and policies that are running out, and what its administrators were told. At the top
@@ -954,7 +954,7 @@ function DocumentRow({
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const [panel, setPanel] = useState<'report' | 'answer' | null>(null);
-  const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const day = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
   const blocker = documentBlocker(d, who, named);
   const status =
     d.status === 'verified'

@@ -1,4 +1,5 @@
 import type { MessageKey, Translate } from '../../shared/i18n';
+import { readerLocale } from '../../shared/i18n';
 
 /**
  * The operator's DECISION queues — claims, disposal, shop approvals.
@@ -208,7 +209,7 @@ export function documentsOf(row: ApprovalRow): string[] {
 /* --------------------------------------------------------------------- money -- */
 
 export function money(n: number | undefined): string {
-  return (n ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (n ?? 0).toLocaleString(readerLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 /**

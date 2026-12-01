@@ -1,7 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useEffect, useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
-import { formatDate, useT } from '../../../shared/i18n';
+import { formatDate, useT, readerLocale } from '../../../shared/i18n';
 import { copyReady, daysNotMatching, shortTx, type AnchorsView, type CopyCheckView } from '../trailAnchor';
 import type { TowerActions } from '../useTowerApp';
 
@@ -72,7 +72,7 @@ export function TrailAnchorPanel({ actions }: { actions: TowerActions }) {
             </div>
             <div>
               <span class="cfield__label">{t('tower.anchors.next')}</span>
-              <p class="ctbl__strong">{new Date(view.nextAt).toLocaleString()}</p>
+              <p class="ctbl__strong">{new Date(view.nextAt).toLocaleString(readerLocale())}</p>
             </div>
           </div>
 

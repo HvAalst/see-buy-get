@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, type SbgClient } from '../../../lib/sbg';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { Button, Card, Listing, Note, refusalSentence } from '../../../shared/ui';
 import type { HubZoneLine, HubZonesView } from '../types';
 
@@ -42,7 +42,7 @@ export function ZonesServedCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; 
     setSaid(t(serve ? 'mdp.zones.added' : 'mdp.zones.stopped', { zone: zone.name }));
   };
   const others = view.serves.filter((z) => z.code !== view.standsIn?.code);
-  const km = (z: HubZoneLine) => (z.km != null ? t('mdp.zones.km', { km: z.km.toLocaleString() }) : '');
+  const km = (z: HubZoneLine) => (z.km != null ? t('mdp.zones.km', { km: z.km.toLocaleString(readerLocale()) }) : '');
 
   return (
     <Card title={t('mdp.zones.title')}>

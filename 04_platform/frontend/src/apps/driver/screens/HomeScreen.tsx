@@ -7,7 +7,7 @@ import { useState } from 'preact/hooks';
 import { Button, Card, Checklist, CodeBoxes, ErrorNote, Explainer, ExplainerBlock, GlanceNumber, Icon, Note, PhotoField, Pill, PushPrompt, QrBlock, ReadAloud, RefusalNote, ScanField, Sheet } from '../../../shared/ui';
 import type { SbgError } from '../../../lib/sbg';
 import { PIN_LENGTH } from '../../../shared/account/pin';
-import { formatDate, useT } from '../../../shared/i18n';
+import { formatDate, useT, readerLocale } from '../../../shared/i18n';
 import { paperDay } from '../../../shared/papers';
 import { qrPayload } from '../../../shared/qr';
 import { printQrSheet } from '../../../shared/print-qr';
@@ -174,7 +174,7 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
    */
   const namedClass = namedVehicleClass(state.vehicle, state.vehicles);
   const vehicle = vehicleWord(namedClass, t);
-  const rest = restSays(state.session.hours, t, (iso) => new Date(iso).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' }));
+  const rest = restSays(state.session.hours, t, (iso) => new Date(iso).toLocaleString(readerLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' }));
   const [sticker, setSticker] = useState<RecentVehicleView | null>(null);
   // 2026-11-13 — one of their own, opened to say what it takes and carries.
   const [loadFor, setLoadFor] = useState<RecentVehicleView | null>(null);

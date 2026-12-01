@@ -1,7 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { EMPTY_BORDER_FORM, borderFormBlocker, crossingLine, formFromRule, toBorderBody, waitsInOrder, type BorderForm, type BorderRuleRow, type BorderWaitRow } from '../borders';
 import { hoursWords } from '../../../shared/passages';
 import { countryNameOf, type CatalogueCountry } from '../presence';
@@ -116,7 +116,7 @@ export function BordersScreen({ state, actions }: { state: TowerState; actions: 
                   </td>
                   <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.borders.col.crossings')}</span>{rule.crossings.length ? rule.crossings.map((c) => <div key={c.name}>{crossingLine(c)}</div>) : t('tower.borders.nothing')}</td>
                   <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.borders.col.carry')}</span>{[...rule.permits, ...rule.regionalInsurance].join(', ') || t('tower.borders.nothing')}</td>
-                  <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.borders.col.limits')}</span>{rule.maxWeightKg ? t('tower.borders.maxKg', { kg: rule.maxWeightKg.toLocaleString() }) : t('tower.borders.nothing')}</td>
+                  <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.borders.col.limits')}</span>{rule.maxWeightKg ? t('tower.borders.maxKg', { kg: rule.maxWeightKg.toLocaleString(readerLocale()) }) : t('tower.borders.nothing')}</td>
                   <td><span class="ctbl__lbl">{t('tower.borders.col.cabotage')}</span>
                     <span class={`ctag ${rule.cabotage === 'forbidden' ? 'ctag--quiet' : 'ctag--ok'}`}>{t(rule.cabotage === 'allowed' ? 'tower.borders.cabotage.allowed' : rule.cabotage === 'eu' ? 'tower.borders.cabotage.eu' : 'tower.borders.cabotage.forbidden')}</span>
                   </td>

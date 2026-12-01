@@ -1,7 +1,7 @@
 import { PartnerOwedCard } from '../../../shared/partnerOwed';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Chip, GlanceNumber, Icon, OlderRecords, Pager, ReadAloud, SearchInput, Sheet } from '../../../shared/ui';
-import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
+import { useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
 import { useDebounced } from '../../../shared/useDebounced';
 import { agentLedgerTypeWord, money, parcelRoleWord, parcelStatusWord } from '../logic';
 import { EARN_LIMIT, HIST_LIMIT, type AgentActions, type AgentState, type EarnQuery, type HistQuery } from '../useAgentApp';
@@ -155,7 +155,7 @@ function HistRow({ p }: { p: AgentParcelRow }) {
       <span class="row__body">
         <span class="row__t mono-t">{p.parcelId}</span>
         <span class="row__s">{`${parcelRoleWord(p.role, t)} · ${p.originZone} → ${p.destZone} · ${p.size}`}</span>
-        <span class="row__meta">{`${parcelStatusWord(p.status, t)} · ${new Date(p.createdAt).toLocaleDateString()}`}</span>
+        <span class="row__meta">{`${parcelStatusWord(p.status, t)} · ${new Date(p.createdAt).toLocaleDateString(readerLocale())}`}</span>
       </span>
     </div>
   );
@@ -335,7 +335,7 @@ function EarnRow({ e, currency }: { e: AgentLedgerRow; currency?: string }) {
       <span class="row__body">
         <span class="row__t">{agentLedgerTypeWord(e.type, t)}</span>
         {e.reference ? <span class="row__s mono-t">{e.reference}</span> : null}
-        <span class="row__meta">{new Date(e.at).toLocaleDateString()}</span>
+        <span class="row__meta">{new Date(e.at).toLocaleDateString(readerLocale())}</span>
       </span>
       <span class="row__end">
         <b class={`amt amt--${e.sign === '+' ? 'in' : 'out'}`}>{`${e.sign}${money(e.amount, e.currency ?? currency)}`}</b>

@@ -1,5 +1,6 @@
 import type { MessageKey, Translate } from '../i18n';
 import type { ArchivedNoteRow, NotePath, NoteStage, RetentionStatement } from '../../lib/sbg/personas/archive';
+import { readerLocale } from '../i18n';
 
 /** What a copy was stamped for, in words. */
 export function stageWord(stage: NoteStage, t: Translate): string {
@@ -26,7 +27,7 @@ export function pathWord(path: NotePath, t: Translate): string {
 export function day(iso?: string): string {
   if (!iso) return '';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString();
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(readerLocale());
 }
 
 /** The first eight characters of a fingerprint — enough to compare two printouts across a table. */

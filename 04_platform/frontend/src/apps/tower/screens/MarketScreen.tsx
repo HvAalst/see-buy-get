@@ -2,7 +2,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { Icon, PlaceMap, type PlaceMapLine } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import {
   MOOD_LABEL,
   boardVsMarket,
@@ -159,7 +159,7 @@ export function MarketScreen({ actions }: { actions: TowerActions }) {
               <tbody>
                 <tr>
                   <td class="ctbl__strong">{t('tower.market.asked')}</td>
-                  <td>{t('tower.market.loadsKm', { loads: series.totals.offeredLoads, km: Math.round(series.totals.offeredKm).toLocaleString() })}</td>
+                  <td>{t('tower.market.loadsKm', { loads: series.totals.offeredLoads, km: Math.round(series.totals.offeredKm).toLocaleString(readerLocale()) })}</td>
                 </tr>
                 {/* THE THREE OUTCOMES OF WHAT WAS ASKED FOR, and they add up to it exactly. `movedLoads`
                     used to sit in this block and cannot: it counts loads claimed in the window whenever they
@@ -174,7 +174,7 @@ export function MarketScreen({ actions }: { actions: TowerActions }) {
                 </tr>
                 <tr>
                   <td class="ctbl__strong">{t('tower.market.unmet')}</td>
-                  <td>{t('tower.market.loadsKm', { loads: series.totals.unmetLoads, km: Math.round(series.totals.unmetKm).toLocaleString() })}</td>
+                  <td>{t('tower.market.loadsKm', { loads: series.totals.unmetLoads, km: Math.round(series.totals.unmetKm).toLocaleString(readerLocale()) })}</td>
                 </tr>
                 <tr>
                   <td class="ctbl__strong">{t('tower.market.withdrawn')}</td>
@@ -184,13 +184,13 @@ export function MarketScreen({ actions }: { actions: TowerActions }) {
                 <tr>
                   <td class="ctbl__strong">{t('tower.market.moved')}</td>
                   <td>
-                    {t('tower.market.loadsKm', { loads: series.totals.movedLoads, km: Math.round(series.totals.movedKm).toLocaleString() })}
+                    {t('tower.market.loadsKm', { loads: series.totals.movedLoads, km: Math.round(series.totals.movedKm).toLocaleString(readerLocale()) })}
                     <div class="ctbl__sub">{t('tower.market.movedHint')}</div>
                   </td>
                 </tr>
                 <tr>
                   <td class="ctbl__strong">{t('tower.market.deadhead')}</td>
-                  <td class="ctbl__sub">{t('tower.market.deadheadBody', { km: Math.round(series.totals.deadheadKm).toLocaleString() })}</td>
+                  <td class="ctbl__sub">{t('tower.market.deadheadBody', { km: Math.round(series.totals.deadheadKm).toLocaleString(readerLocale()) })}</td>
                 </tr>
               </tbody>
             </table>

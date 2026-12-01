@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Chip, ErrorNote, GlanceNumber, Icon, PaidDirectSheet, Pager, Pill, ReadAloud, SearchInput, Sheet } from '../../../shared/ui';
 import { maySayNotPaid, maySayPaid, paidWhen, shipperAnswerLine } from '../../../shared/paidDirect';
 import { useDebounced } from '../../../shared/useDebounced';
-import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
+import { useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
 import { cash, settlementLines } from '../logic';
 import { JOBS_LIMIT, type DriverActions, type DriverState, type JobsQuery } from '../useDriverApp';
 import type { DriverJobRow } from '../types';
@@ -194,7 +194,7 @@ function JobRow({ j, currency, onSayPaid, onSayNotPaid }: { j: DriverJobRow; cur
         <span class="row__s">{t('driver.earn.rowDesc', { description: j.description, dest: j.destLabel })}</span>
         <span class="row__meta">
           {t('driver.earn.rowMeta', { status: statusWord(j.status, t), kg: j.weightKg, payment: j.paid ? t('driver.earn.paid') : j.direct ? t('driver.earn.direct') : t('driver.earn.owed') })}
-          {when ? t('driver.earn.rowDate', { date: new Date(when).toLocaleDateString() }) : ''}
+          {when ? t('driver.earn.rowDate', { date: new Date(when).toLocaleDateString(readerLocale()) }) : ''}
         </span>
         {/* FP8 — an upheld claim took part of this pay back. The agreed figure stays; the line says what left. */}
         {j.clawback ? <span class="row__meta row__s--danger">{t('driver.earn.clawbackLine', { amount: cash(j.clawback, j.currency ?? currency) })}</span> : null}

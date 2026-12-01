@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { publicRequest, type SbgConfig } from '../lib/sbg';
 import type { Translate } from './i18n';
+import { readerLocale } from './i18n';
 
 /*
  * 2026-11-03 — THE API'S OWN LIST OF CHANGES, beside a company's keys (the user: "Notice first, build now"; backend
@@ -21,7 +22,7 @@ export interface ApiChangeLine {
   coming: boolean;
 }
 
-const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'long', timeZone: 'UTC' });
+const day = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), { dateStyle: 'long', timeZone: 'UTC' });
 
 /** The list, in the order a reader needs it: rules still to come first, then the versions, then the rules in force. */
 export function apiChangeLines(c: ApiChanges, now: number, t: Translate): ApiChangeLine[] {

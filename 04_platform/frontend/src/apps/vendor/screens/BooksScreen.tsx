@@ -3,7 +3,7 @@ import type { SbgClient } from '../../../lib/sbg';
 import { createFiscalApi } from '../../../lib/sbg/personas/fiscal';
 import { TaxInvoicesCard } from '../../../shared/TaxInvoicesCard';
 import { Button, Card, Checkbox, Chip, Choice, ErrorNote, GlanceNumber, Icon, Pager, ReadAloud, SearchInput, SelectionBar, Sheet } from '../../../shared/ui';
-import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
+import { useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
 import { triggerDownload } from '../../../shared/download';
 import { toggleAll, toggleId } from '../../../shared/register';
 import { useDebounced } from '../../../shared/useDebounced';
@@ -210,7 +210,7 @@ function LedgerRowItem({ s, currency, selected, onToggle }: { s: SettlementRow; 
         <span class="row__body">
           <span class="row__t">{word}</span>
           {sub ? <span class="row__s">{sub}</span> : null}
-          <span class="row__meta">{new Date(s.at).toLocaleDateString()}</span>
+          <span class="row__meta">{new Date(s.at).toLocaleDateString(readerLocale())}</span>
         </span>
         <span class="row__end">
           <b class={`amt amt--${s.sign === '+' ? 'in' : 'out'}`}>{`${s.sign}${money(s.amount, s.currency ?? currency)}`}</b>

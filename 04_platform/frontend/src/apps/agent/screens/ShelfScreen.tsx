@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Button, Card, ErrorNote, Note, ReadAloud, Sheet } from '../../../shared/ui';
 import { colourName, columnLetter, slotName } from '../../../shared/shelfSlot';
-import { getLocale, useT, type Translate } from '../../../shared/i18n';
+import { getLocale, useT, type Translate, readerLocale } from '../../../shared/i18n';
 import { printShelfLabels, saveShelfLabels, shelfLabelsHtml } from '../shelf-labels';
 import { DEFAULT_BAG_BAYS, MAX_BAG_BAYS, MAX_CLOSED_BAG_ROOM, MIN_SHELF_SLOTS, SHELF_COLORS, gridDims } from '../logic';
 import type { AgentActions, AgentState } from '../useAgentApp';
@@ -254,7 +254,7 @@ export function slotContents<P extends { parcelId: string }>(grid: ShelfSlotView
  */
 export function slotParcelLine(parcel: { readyAt?: string; status?: string } | undefined, t: Translate): string {
   if (!parcel) return '';
-  return [parcel.readyAt ? t('agent.shelf.inSlotSince', { when: new Date(parcel.readyAt).toLocaleDateString() }) : '', parcel.status === 'Unclaimed' ? t('agent.counter.unclaimed') : ''].filter(Boolean).join(' · ');
+  return [parcel.readyAt ? t('agent.shelf.inSlotSince', { when: new Date(parcel.readyAt).toLocaleDateString(readerLocale()) }) : '', parcel.status === 'Unclaimed' ? t('agent.counter.unclaimed') : ''].filter(Boolean).join(' · ');
 }
 
 /**

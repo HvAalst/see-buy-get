@@ -1,4 +1,4 @@
-import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
+import { useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
 import type { LiveState } from '../../../shared/live';
 import { cash } from '../../../shared/money';
 import { workWords, type PartnerOwedRow } from '../../../shared/partnerOwed';
@@ -14,7 +14,7 @@ import type { PartnerState } from '../usePartnerApp';
  */
 export const KIND: Record<PartnerOwedRow['payeeKind'], MessageKey> = { shop: 'partner.app.kind.shop', hub: 'partner.app.kind.hub', driver: 'partner.app.kind.driver', fleet: 'partner.app.kind.fleet' };
 
-export const when = (at: string) => new Date(at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+export const when = (at: string) => new Date(at).toLocaleString(readerLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /** Live, or not live and why the figures may be behind. */
 export function LiveTag({ live, t }: { live: LiveState; t: Translate }) {

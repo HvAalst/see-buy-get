@@ -1,4 +1,5 @@
 import type { MessageKey, Translate } from '../../shared/i18n';
+import { readerLocale } from '../../shared/i18n';
 
 /*
  * A BUSINESS'S OWN SYSTEM, TOLD OF ITS LOADS (backend business-hook.types.ts; the user, round 10: "Businesses first";
@@ -79,7 +80,7 @@ export function loadCodeOf(m: SystemMessage): string | undefined {
 
 /** What became of it, in words: arrived; being sent; tried again by itself, how often and when; given up — and why. */
 export function systemLine(m: SystemMessage, t: Translate): { text: string; warn: boolean } {
-  const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
+  const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : '');
   const why = m.lastError ? ` ${t('business.system.msg.why', { why: m.lastError.replace(/\.+$/, '') })}` : '';
   if (m.state === 'delivered') return { text: t('business.system.msg.arrived', { when: when(m.deliveredAt) }), warn: false };
   if (m.state === 'failed') return { text: t('business.system.msg.gaveUp', { count: m.attempts }) + why, warn: true };

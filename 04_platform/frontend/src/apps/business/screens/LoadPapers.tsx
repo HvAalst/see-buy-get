@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { publicRequest } from '../../../lib/sbg';
 import { downloadZpl } from '../../../shared/download';
 import { pageGot, PaperSheet, usePaper } from '../../../shared/ui';
@@ -405,7 +405,7 @@ function InvoiceEditor({ client, row, view, origin, onCancel, onSigned }: { clie
         {gap('lines')}
       </fieldset>
 
-      <p class="chint">{t('business.invoice.totals', { value: form.currency.trim().length === 3 ? money(form.currency.trim().toUpperCase(), totals.value) : totals.value.toLocaleString(), kg: totals.netKg.toLocaleString(), gross: row.weightKg.toLocaleString() })}</p>
+      <p class="chint">{t('business.invoice.totals', { value: form.currency.trim().length === 3 ? money(form.currency.trim().toUpperCase(), totals.value) : totals.value.toLocaleString(readerLocale()), kg: totals.netKg.toLocaleString(readerLocale()), gross: row.weightKg.toLocaleString(readerLocale()) })}</p>
       {gap('overweight')}
       <label class="cfield cfield--check">
         <input id="inv-declare" type="checkbox" checked={form.declare} onChange={(e) => set({ declare: (e.target as HTMLInputElement).checked })} />

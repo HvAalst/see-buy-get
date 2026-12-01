@@ -1,6 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { settleWords } from '../../../shared/settle';
 import { coverWords } from '../../../shared/cover';
 import { quoteFigure, quoteTone, type QuoteView } from '../../../shared/quote';
@@ -117,7 +117,7 @@ export function RunsScreen({ business, client, asked, onAsked }: { business: Bus
                     </span>
                   </span>
                   <span class="crow__sub">
-                    {t('business.runs.bookingSub', { from: b.originZone, to: b.destZone, when: b.leavesAt.slice(0, 16).replace('T', ' '), price: `${b.price.toLocaleString()} ${b.currency}` })}
+                    {t('business.runs.bookingSub', { from: b.originZone, to: b.destZone, when: b.leavesAt.slice(0, 16).replace('T', ' '), price: `${b.price.toLocaleString(readerLocale())} ${b.currency}` })}
                     {(b as MyBookingRow & { onBehalfOf?: { name: string } }).onBehalfOf ? ` · ${t('business.sentFor.forClient', { name: (b as MyBookingRow & { onBehalfOf?: { name: string } }).onBehalfOf!.name })}` : ''}
                   </span>
                 </span>
@@ -149,10 +149,10 @@ export function RunsScreen({ business, client, asked, onAsked }: { business: Bus
                     <span class="crow__name">
                       {o.company} · {t('business.runs.route', { from: o.originZone, to: o.destZone })}
                     </span>
-                    <span class="ctag ctag--quiet">{t('business.runs.left', { kg: o.remainingKg.toLocaleString() })}</span>
+                    <span class="ctag ctag--quiet">{t('business.runs.left', { kg: o.remainingKg.toLocaleString(readerLocale()) })}</span>
                   </span>
                   <span class="crow__sub">
-                    {t('business.runs.offerSub', { when: o.leavesAt.slice(0, 16).replace('T', ' '), amount: o.rate.amount.toLocaleString(), currency: o.rate.currency })} · {settleWords(o.settle, t)}
+                    {t('business.runs.offerSub', { when: o.leavesAt.slice(0, 16).replace('T', ' '), amount: o.rate.amount.toLocaleString(readerLocale()), currency: o.rate.currency })} · {settleWords(o.settle, t)}
                   </span>
                 </span>
               </button>
@@ -247,12 +247,12 @@ function BookPanel({ offer, business, client, act, onClose, onBooked }: { offer:
           <div class="cons__fact">
             <dt class="cons__factk">{t('business.runs.fact.rate')}</dt>
             <dd class="cons__factv">
-              {offer.rate.amount.toLocaleString()} {offer.rate.currency} · {t(`business.runs.basis.${offer.rate.basis}` as never)}
+              {offer.rate.amount.toLocaleString(readerLocale())} {offer.rate.currency} · {t(`business.runs.basis.${offer.rate.basis}` as never)}
             </dd>
           </div>
           <div class="cons__fact">
             <dt class="cons__factk">{t('business.runs.fact.room')}</dt>
-            <dd class="cons__factv">{offer.remainingM3 != null ? t('business.runs.roomBoth', { kg: offer.remainingKg.toLocaleString(), m3: offer.remainingM3 }) : t('business.runs.left', { kg: offer.remainingKg.toLocaleString() })}</dd>
+            <dd class="cons__factv">{offer.remainingM3 != null ? t('business.runs.roomBoth', { kg: offer.remainingKg.toLocaleString(readerLocale()), m3: offer.remainingM3 }) : t('business.runs.left', { kg: offer.remainingKg.toLocaleString(readerLocale()) })}</dd>
           </div>
           <div class="cons__fact">
             <dt class="cons__factk">{t('business.runs.fact.pay')}</dt>
@@ -310,14 +310,14 @@ function BookPanel({ offer, business, client, act, onClose, onBooked }: { offer:
               <span class="chint">{coverWords(offer.cover, offer.rate.currency, t)}</span>
             </label>
           </div>
-          {quote ? <p class="cnote">{t('business.runs.quoteLine', { price: `${quote.price.toLocaleString()} ${quote.currency}`, binds: t(quote.binds === 'space' ? 'business.runs.bindsSpace' : 'business.runs.bindsWeight') })}</p> : null}
+          {quote ? <p class="cnote">{t('business.runs.quoteLine', { price: `${quote.price.toLocaleString(readerLocale())} ${quote.currency}`, binds: t(quote.binds === 'space' ? 'business.runs.bindsSpace' : 'business.runs.bindsWeight') })}</p> : null}
           {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
           <div class="twr-panelend">
             <button type="button" class="cbtn cbtn--ghost" disabled={busy || !ready} onClick={() => void price()}>
               {t('business.runs.priceCta')}
             </button>
             <button type="button" class="cbtn cbtn--primary" disabled={busy || !ready || !quote} onClick={() => void book()}>
-              {quote ? t('business.runs.bookCta', { price: `${quote.price.toLocaleString()} ${quote.currency}` }) : t('business.runs.bookFirst')}
+              {quote ? t('business.runs.bookCta', { price: `${quote.price.toLocaleString(readerLocale())} ${quote.currency}` }) : t('business.runs.bookFirst')}
             </button>
           </div>
           <p class="chint">{t('business.runs.payNote')}</p>
@@ -378,7 +378,7 @@ function BookingDetail({ row, client, act, onClose, onChanged }: { row: MyBookin
           <div class="cons__fact">
             <dt class="cons__factk">{t('business.runs.fact.price')}</dt>
             <dd class="cons__factv">
-              {row.price.toLocaleString()} {row.currency}
+              {row.price.toLocaleString(readerLocale())} {row.currency}
             </dd>
           </div>
           <div class="cons__fact">
@@ -431,7 +431,7 @@ function BookingDetail({ row, client, act, onClose, onChanged }: { row: MyBookin
             <QuotePanel quote={quote} api={client ? (client.api as never) : null} canChange={act} onChanged={() => read()} />
           ) : quote === null ? (
             <>
-              <p class="cons__lede">{t('business.pay.ledeRun', { price: `${row.price.toLocaleString()} ${row.currency}` })}</p>
+              <p class="cons__lede">{t('business.pay.ledeRun', { price: `${row.price.toLocaleString(readerLocale())} ${row.currency}` })}</p>
               {act ? (
                 <div class="twr-panelend">
                   <button type="button" class="cbtn cbtn--primary" disabled={busy} onClick={() => void run(() => client!.recordBookingQuote(row.departureId, row.bookingId, {}), t('business.pay.recorded'))}>

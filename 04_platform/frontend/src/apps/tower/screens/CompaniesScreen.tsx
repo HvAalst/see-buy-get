@@ -2,7 +2,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { companyTags, laneLabel, pctLabel } from '../money';
 import { companyCreateBlocker } from '../company';
 import { ConsoleFold } from '../ConsoleFold';
@@ -164,7 +164,7 @@ function CreateCompany({ state, actions, first }: { state: TowerState; actions: 
 function CompanyCard({ row, state, actions }: { row: CompanyRow; state: TowerState; actions: TowerActions }) {
   const t = useT();
   const { entity, pricing, books } = row;
-  const money = (n: number, ccy?: string) => `${n.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${ccy ?? ''}`.trim();
+  const money = (n: number, ccy?: string) => `${n.toLocaleString(readerLocale(), { maximumFractionDigits: 2 })} ${ccy ?? ''}`.trim();
   const isGroup = entity.kind === 'group';
   const isDraft = entity.status === 'draft';
 

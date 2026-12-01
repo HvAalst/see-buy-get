@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { formatDate, useT } from '../../../shared/i18n';
+import { formatDate, useT, readerLocale } from '../../../shared/i18n';
 import { Listing } from '../../../shared/ui/Listing';
 import { ConsoleFold } from '../ConsoleFold';
 import type { TowerActions, TowerState } from '../useTowerApp';
@@ -72,7 +72,7 @@ export function HubFeesFold({ pricing, state, actions }: { pricing: EntityPricin
     await load();
   };
   const value = Number(draft);
-  const money = (n: number | undefined, currency?: string) => (n == null ? '—' : `${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency ?? pricing.currency ?? ''}`.trim());
+  const money = (n: number | undefined, currency?: string) => (n == null ? '—' : `${n.toLocaleString(readerLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency ?? pricing.currency ?? ''}`.trim());
   const knobBusy = state.busyId === 'hubFeeCeiling';
   return (
     <ConsoleFold title={t('tower.hubFees.title')} hint={asks.length ? t('tower.hubFees.waitingCount', { n: asks.length }) : t('tower.hubFees.current', { multiple: stored })}>

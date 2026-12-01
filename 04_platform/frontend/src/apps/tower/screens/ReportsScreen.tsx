@@ -1,5 +1,5 @@
 import { Icon, Listing } from '../../../shared/ui';
-import { formatDate, useT } from '../../../shared/i18n';
+import { formatDate, useT, readerLocale } from '../../../shared/i18n';
 import { REASON_KEY, disputeLine, reportedText, reportsAgainst, reportsInOrder, shortHash, shortId } from '../reports';
 import type { TowerActions, TowerState } from '../useTowerApp';
 
@@ -32,7 +32,7 @@ export function ReportsScreen({ state, actions }: { state: TowerState; actions: 
         <div class="cons__panelhead">
           <span class="cons__panelt">{rows === null ? t('tower.queues.loading') : t('tower.reports.count', { n: rows.length })}</span>
           <span class="twr-panelend">
-            {state.readAt ? <span class="ctbl__sub">{t('tower.hazards.updatedAt', { time: new Date(state.readAt).toLocaleTimeString() })}</span> : null}
+            {state.readAt ? <span class="ctbl__sub">{t('tower.hazards.updatedAt', { time: new Date(state.readAt).toLocaleTimeString(readerLocale()) })}</span> : null}
             <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void actions.refresh()} disabled={state.loading}>
               <Icon name="refresh" size={16} />
               {t('tower.hazards.refresh')}

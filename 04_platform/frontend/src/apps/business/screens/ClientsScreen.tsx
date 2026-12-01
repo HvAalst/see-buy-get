@@ -1,7 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Listing, PhoneField } from '../../../shared/ui';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { publicRequest } from '../../../lib/sbg';
 import { ConsoleDetail } from '../../tower/ConsoleDetail';
 import { CountrySelect, useCountryAtlas } from '../../tower/screens/CountrySelect';
@@ -276,7 +276,7 @@ function ClientDetail({ row, client, act, owner, onRow, onClose, onChanged }: { 
                     <span class="ctag ctag--quiet">{t(`business.loads.stage.${loadStage(l)}` as never)}</span>
                   </span>
                   <span class="crow__sub">
-                    {t('business.loads.rowSub', { dest: l.destLabel, kg: l.weightKg.toLocaleString(), when: l.createdAt.slice(0, 10) })}
+                    {t('business.loads.rowSub', { dest: l.destLabel, kg: l.weightKg.toLocaleString(readerLocale()), when: l.createdAt.slice(0, 10) })}
                     {l.trackingUrl ? (
                       <>
                         {' · '}
@@ -307,7 +307,7 @@ function ClientDetail({ row, client, act, owner, onRow, onClose, onChanged }: { 
                     <span class="ctag ctag--quiet">{t(`business.runs.status.${b.bookingStatus}` as never)}</span>
                   </span>
                   <span class="crow__sub">
-                    {t('business.runs.bookingSub', { from: b.originZone, to: b.destZone, when: b.leavesAt.slice(0, 16).replace('T', ' '), price: `${b.price.toLocaleString()} ${b.currency}` })}
+                    {t('business.runs.bookingSub', { from: b.originZone, to: b.destZone, when: b.leavesAt.slice(0, 16).replace('T', ' '), price: `${b.price.toLocaleString(readerLocale())} ${b.currency}` })}
                     {b.trackingUrl ? (
                       <>
                         {' · '}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, type SbgClient } from '../../../lib/sbg';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { Card, Listing } from '../../../shared/ui';
 
 /** One handover as the server keeps it (backend hub-transfer.types.ts, HubTransfer): what this card shows of it. */
@@ -59,7 +59,7 @@ export function HubTransfersCard({ sbg, mdpId }: { sbg: SbgClient | null; mdpId?
               return (
                 <li key={r.transferId}>
                   <b class="mono">{r.bagCode}</b>{' '}
-                  <span class="hint">{t('mdp.transfers.who', { country: r.fromCountry, driver: r.released.driverName ?? t('mdp.transfers.aDriver'), by: r.received.by, when: new Date(r.received.at).toLocaleString() })}</span>
+                  <span class="hint">{t('mdp.transfers.who', { country: r.fromCountry, driver: r.released.driverName ?? t('mdp.transfers.aDriver'), by: r.received.by, when: new Date(r.received.at).toLocaleString(readerLocale()) })}</span>
                   {r.received.asClosed === false ? <div class="hint">{t('mdp.transfers.notAsClosed')}</div> : null}
                   {r.exceptions.length ? <div class="hint">{t('mdp.transfers.wrong', { count: r.exceptions.length, first: r.exceptions[0].note })}</div> : null}
                   {r.onward.map((o, i) => (

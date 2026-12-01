@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { foundPhotos, foundWords } from '../../../shared/found';
-import { formatDate, useT } from '../../../shared/i18n';
+import { formatDate, useT, readerLocale } from '../../../shared/i18n';
 import type { SiteView } from '../../tower/screens/SitePicker';
 import type { BusinessClient, BusinessView } from '../api';
 import { Abbreviated } from '../../../shared/ui/Abbr';
@@ -285,7 +285,7 @@ function InboundLine({ row, children, onOpen }: { row: InboundRow; children?: Co
   const what = [
     t('business.inbound.from', { from: row.from }),
     row.packages ? t('business.inbound.packages', { n: row.packages }) : null,
-    `${row.weightKg.toLocaleString()} kg`,
+    `${row.weightKg.toLocaleString(readerLocale())} kg`,
     t('business.inbound.to', { place: row.site.name }),
   ].filter(Boolean);
   const delivered = row.steps.find((s) => s.status === 'delivered')?.at;

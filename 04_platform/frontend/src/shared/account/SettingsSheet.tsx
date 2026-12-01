@@ -4,7 +4,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { Abbreviated, Button, CodeBoxes, ErrorNote, Icon, LanguageSwitcher, Note, RefusalNote, Sheet, PhoneField } from '../ui';
 import type { IconName } from '../ui/Icon';
-import { useT } from '../i18n';
+import { useT, readerLocale } from '../i18n';
 import type { SbgError } from '../../lib/sbg';
 import { ContractCompany } from './ContractCompany';
 import { hasContract } from './contract';
@@ -129,7 +129,7 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
   // Once the number has moved the token is dead: every way out of the sheet is the sign-in screen.
   const close = view === 'phone-done' || view === 'closed' ? () => { onClose(); onSignOut(); } : onClose;
   const title = view === 'close' || view === 'closed' ? t('account.close.title') : view === 'mute' ? t('account.mute.title') : view === 'payout' ? t(payoutTitleKey(api.payout)) : view === 'mollie' ? t('account.mollie.title') : view === 'devices' ? t('account.devices.title') : view === 'passkey' ? t('account.passkey.title') : view === 'car' ? t('account.car.title') : view === 'contract' ? t('account.contract.title') : view === 'old-number' ? t('account.settings.oldNumber.title') : view === 'id' ? t('account.settings.id.viewTitle') : view === 'pin' ? t('account.menu.pin') : view === 'email' ? t('account.settings.email') : view === 'phone' || view === 'phone-done' ? t('account.settings.phone') : t('account.settings.title');
-  const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
   const old = oldNumberSays(me, t as never, when);
 
   return (
@@ -366,7 +366,7 @@ function DevicesForm({ devices, onSignedOut }: { devices: PinDevicesApi; onSigne
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
+  const day = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), { dateStyle: 'medium' });
   const done = async (doing: Promise<{ error?: SbgError | null }>) => {
     setBusy(true);
     setError(null);

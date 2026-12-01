@@ -6,7 +6,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, CheckGate, ErrorNote, Listing, Explainer, GlanceNumber, Icon, NeedsSignalNote, Note, OptionPicker, OsmCredit, Pill, PlaceMap, ReadAloud, ScanField, Sheet, PhoneField, WeightInput } from '../../../shared/ui';
 import { useConnectivity } from '../../../shared/connectivity';
 import { agentConfig } from '../api';
-import { useT, type Translate } from '../../../shared/i18n';
+import { useT, type Translate, readerLocale } from '../../../shared/i18n';
 import { BODY_HINTS, NATURES, abroadBlock, abroadRouteFor, acceptMissing, freightStepMissing, money, parcelStatusWord, pointDistance, selectablePoints, sizeMeta, takeInTermsNotice, phonePayBlock, termsBlock, termsNeedTelling, weighedFor } from '../logic';
 import { FreightBooking } from './FreightBooking';
 import type { AbroadRoute, NetworkPoint, TakeInTerms } from '../types';
@@ -24,7 +24,7 @@ export interface AcceptScreenProps {
 function whenText(iso?: string): string {
   if (!iso) return '';
   const ms = Date.parse(iso);
-  return Number.isNaN(ms) ? '' : new Date(ms).toLocaleString();
+  return Number.isNaN(ms) ? '' : new Date(ms).toLocaleString(readerLocale());
 }
 
 /** F2 — the plain-words site-equipment advisory shown on the freight receipt (which end can't lift the load). */

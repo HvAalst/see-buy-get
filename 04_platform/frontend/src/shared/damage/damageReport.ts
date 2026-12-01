@@ -1,6 +1,7 @@
 import type { MessageKey, Translate } from '../i18n';
 import { looksLikeAKey } from '../archive/documentLink';
 import { day } from '../archive/words';
+import { readerLocale } from '../i18n';
 
 /*
  * THE DAMAGE CLAIM REPORT, as the people who meet one read it: whoever it is for, in their own app; staff, in the
@@ -80,7 +81,7 @@ export function moment(iso?: string): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return `${day(iso)}, ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+  return `${day(iso)}, ${d.toLocaleTimeString(readerLocale(), { hour: '2-digit', minute: '2-digit' })}`;
 }
 
 /**

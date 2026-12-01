@@ -2,7 +2,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import type { SbgClient } from '../../../lib/sbg';
 import { Button, Card, Chip, Choice, ErrorNote, Listing, Note } from '../../../shared/ui';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { POSITION_EVERY, eventWords, messageLine, positionsLines, subjectOf, systemApi, type SystemView } from '../system';
 import { keyLine, keysInOrder, keyTitle, type CompanyKey } from '../../../shared/companyKeys';
 import { apiChangeLines, useApiChanges } from '../../../shared/apiChanges';
@@ -53,7 +53,7 @@ export function SystemScreen({ sbg, managerDid }: { sbg: SbgClient | null; manag
     if (r.error || !r.data) return setError(r.error);
     then?.(r.data);
   };
-  const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
+  const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : '');
   const shown = all ? view.messages : view.messages.slice(0, 10);
   const positions = positionsLines(view.positions, t);
 

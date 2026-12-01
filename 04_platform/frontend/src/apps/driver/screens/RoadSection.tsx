@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { AuthImage, Button, Icon, Listing, Note, PhotoField, Pill, Sheet, type IconName } from '../../../shared/ui';
-import { useT, type Translate } from '../../../shared/i18n';
+import { useT, type Translate, readerLocale } from '../../../shared/i18n';
 import { haversineKm } from '../../../shared/geo';
 import { ROAD_KINDS, roadBlocks, roadMeasure, roadSummary, roadTone, roadValue, roadValueLabel, type RoadKind } from '../logic';
 import type { DriverActions, DriverState } from '../useDriverApp';
@@ -229,7 +229,7 @@ function RoadPhotos({ accounts, actions, t }: { accounts: RoadAccount[]; actions
                   />
                 </button>
                 <figcaption class={`road__shotcap${a.stance === 'gone' ? ' road__shotcap--gone' : ''}`}>
-                  {a.stance === 'gone' ? t('driver.road.photoGone') : t('driver.road.photoThere')} · {new Date(a.at).toLocaleDateString()}
+                  {a.stance === 'gone' ? t('driver.road.photoGone') : t('driver.road.photoThere')} · {new Date(a.at).toLocaleDateString(readerLocale())}
                 </figcaption>
               </figure>
             );

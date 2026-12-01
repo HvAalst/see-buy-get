@@ -1,7 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { ConsolePick } from '../ConsolePick';
 import { closedLine, doneBlocker, eventLine, HOLD_KIND, kindCountLine, kindWords, openFor, ownerLine, RECHECK_CHOICES, severityTone, type CaseListName, type FlagCaseRow } from '../cases';
@@ -120,7 +120,7 @@ export function CasesScreen({ state, actions }: { state: TowerState; actions: To
                   <span class="crow__sub">{c.detail}</span>
                   {closed ? (
                     <span class="crow__sub">
-                      {c.closedAt ? new Date(c.closedAt).toLocaleString() : ''} · {closedLine(c, t)}
+                      {c.closedAt ? new Date(c.closedAt).toLocaleString(readerLocale()) : ''} · {closedLine(c, t)}
                     </span>
                   ) : (
                     <span class={c.escalatedAt && c.state === 'open' ? 'crow__sub cerr' : 'crow__sub'}>
@@ -151,7 +151,7 @@ function LostPanel({ rows, state, actions }: { rows: LostParcelRow[]; state: Tow
   const t = useT();
   const [finding, setFinding] = useState<string | null>(null);
   const [note, setNote] = useState('');
-  const day = (iso: string) => new Date(iso).toLocaleDateString();
+  const day = (iso: string) => new Date(iso).toLocaleDateString(readerLocale());
   return (
     <section class="cons__panel">
       <div class="cons__panelhead">
@@ -247,7 +247,7 @@ function CaseDetail({ row, state, actions, onActed, onClose }: { row: FlagCaseRo
         <ol class="chint" style="padding-left:18px;margin:10px 0">
           {row.history.map((e, i) => (
             <li key={i}>
-              <span class="ctbl__sub">{new Date(e.at).toLocaleString()}</span> {eventLine(e, t)}
+              <span class="ctbl__sub">{new Date(e.at).toLocaleString(readerLocale())}</span> {eventLine(e, t)}
             </li>
           ))}
         </ol>

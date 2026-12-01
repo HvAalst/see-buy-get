@@ -1,6 +1,6 @@
 import { Button, CodeCard, labelGot, Note, PaperSheet, ReadAloud, Sheet, usePaper } from '../../../shared/ui';
 import { money } from '../logic';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import type { AgentActions, AgentState, TakenIn } from '../useAgentApp';
 
 /**
@@ -66,7 +66,7 @@ export function LateTakeInSheet({ state, actions }: { state: AgentState; actions
     <Sheet open={Boolean(late)} onClose={actions.dismissLateTakeIn} title={t('agent.accept.lateTitle')}>
       {late ? (
         <>
-          <p class="t-body">{t('agent.accept.lateBody', { parcel: late.parcelId, time: new Date(late.queuedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}</p>
+          <p class="t-body">{t('agent.accept.lateBody', { parcel: late.parcelId, time: new Date(late.queuedAt).toLocaleTimeString(readerLocale(), { hour: '2-digit', minute: '2-digit' }) })}</p>
           {/* 2026-11-08 — priced from the card at the moment it was taken in: the cash it was charged, and the price told where they differ. */}
           {late.cash ? (
             <Note

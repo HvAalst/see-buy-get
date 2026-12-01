@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { AuthImage, Icon, Listing } from '../../../shared/ui';
-import { formatDate, useT, type MessageKey, type Translate } from '../../../shared/i18n';
+import { formatDate, useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
 import type { components } from '../../../lib/sbg/schema';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { initials } from '../ConsoleMenu';
@@ -100,7 +100,7 @@ export function PapersScreen({ state, actions }: { state: TowerState; actions: T
           {r === null
             ? t('tower.papers.loading')
             : r.sweep
-              ? t('tower.papers.sweepLast', { time: new Date(r.sweep.at).toLocaleString(), shifts: r.sweep.shiftsEnded, told: r.sweep.notified, mails: r.sweep.mails, hours: r.sweepEveryHours })
+              ? t('tower.papers.sweepLast', { time: new Date(r.sweep.at).toLocaleString(readerLocale()), shifts: r.sweep.shiftsEnded, told: r.sweep.notified, mails: r.sweep.mails, hours: r.sweepEveryHours })
               : t('tower.papers.sweepNever', { hours: r.sweepEveryHours })}
         </p>
         {r ? (

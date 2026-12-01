@@ -12,7 +12,7 @@ import { createFiscalApi } from '../../../lib/sbg/personas/fiscal';
 import { TaxInvoicesCard } from '../../../shared/TaxInvoicesCard';
 import { errorSentence, Button, Card, Checklist, CodeCard, ErrorNote, Icon, Listing, Note, Pill, PushPrompt, ReadAloud, Sheet } from '../../../shared/ui';
 import { frontDoorUrl } from '../../../shared/frontDoor';
-import { formatMoney, useT } from '../../../shared/i18n';
+import { formatMoney, useT, readerLocale } from '../../../shared/i18n';
 import { PhotoField } from './PhotoField';
 import { DoorBlock, doorUnderWay } from './DoorDelivery';
 import { PersonLoadsGroup } from './PersonLoad';
@@ -26,7 +26,7 @@ import type { ConsumerParcelView, FreightShipmentView, ParcelStatus } from '../t
 import type { SendActions, SendState } from '../useSendApp';
 
 /** The day and the hour a hidden code shows again, as somebody would say it: "Fri, 14:05". */
-const codeShowsAt = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+const codeShowsAt = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
 export interface MyParcelsScreenProps {
   state: SendState;
@@ -491,9 +491,9 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
       {/* LOST (the user, 2026-10-18): declared by SeeBuyGet's staff after a search, in the words they wrote. The damage
           claim report below is the person's to pass on; nobody here judges what the parcel was worth. Found again: said. */}
       {parcel.lost && parcel.status === 'Lost' ? (
-        <Note tone="danger" icon="warning" title={t('send.parcels.lostTitle')} detail={t('send.parcels.lostDetail', { reason: parcel.lost.reason, when: new Date(parcel.lost.declaredAt).toLocaleDateString() })} />
+        <Note tone="danger" icon="warning" title={t('send.parcels.lostTitle')} detail={t('send.parcels.lostDetail', { reason: parcel.lost.reason, when: new Date(parcel.lost.declaredAt).toLocaleDateString(readerLocale()) })} />
       ) : parcel.lost?.foundAt ? (
-        <Note tone="info" icon="check" title={t('send.parcels.foundTitle')} detail={t('send.parcels.foundDetail', { note: parcel.lost.foundNote ?? '', when: new Date(parcel.lost.foundAt).toLocaleDateString() })} />
+        <Note tone="info" icon="check" title={t('send.parcels.foundTitle')} detail={t('send.parcels.foundDetail', { note: parcel.lost.foundNote ?? '', when: new Date(parcel.lost.foundAt).toLocaleDateString(readerLocale()) })} />
       ) : null}
 
       {/* What the sender paid, as KRA has it: the tax invoice for their own send (Kenya only — none anywhere else, and

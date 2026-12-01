@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Icon, Listing } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
 import { BusinessRatesFold } from './BusinessRatesFold';
@@ -134,7 +134,7 @@ export function ZonePricesScreen({ state, actions }: { state: TowerState; action
           <ModeFold view={view} writer={writer} busy={busy === 'mode'} onSave={(mode) => client && run('mode', () => client.api.setPricingMode(entityId, mode), t(mode === 'fixed' ? 'tower.prices.mode.savedFixed' : 'tower.prices.mode.savedFactors'))} />
           <section class="cons__panel twr-zonestatus">
             {view.inForce ? (
-              <p>{t('tower.prices.inForce', { version: view.inForce.version, date: new Date(view.inForce.effectiveFrom ?? '').toLocaleString(), who: view.inForce.approvedBy ?? '' })}</p>
+              <p>{t('tower.prices.inForce', { version: view.inForce.version, date: new Date(view.inForce.effectiveFrom ?? '').toLocaleString(readerLocale()), who: view.inForce.approvedBy ?? '' })}</p>
             ) : (
               <p>{t(view.mode === 'factors' ? 'tower.prices.noneInForceFactors' : 'tower.prices.noneInForceFixed')}</p>
             )}
@@ -143,7 +143,7 @@ export function ZonePricesScreen({ state, actions }: { state: TowerState; action
               .filter((c) => c.status === 'scheduled')
               .map((c) => (
                 <p key={c.version}>
-                  {t('tower.prices.scheduled', { version: c.version, date: new Date(c.effectiveFrom ?? '').toLocaleString(), who: c.approvedBy ?? '' })}{' '}
+                  {t('tower.prices.scheduled', { version: c.version, date: new Date(c.effectiveFrom ?? '').toLocaleString(readerLocale()), who: c.approvedBy ?? '' })}{' '}
                   {writer ? (
                     <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy !== null} onClick={() => client && run('withdraw', () => client.api.withdrawPriceCard(entityId, c.version), t('tower.prices.withdrawn'))}>
                       {t('tower.prices.withdraw')}
@@ -247,7 +247,7 @@ function PriceReport({ entityId, actions }: { entityId: string; actions: TowerAc
       live = false;
     };
   }, [client, entityId, week]);
-  const money = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const money = (n: number) => n.toLocaleString(readerLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (
     <ConsoleFold title={t('tower.prices.report.title')} hint={report ? t('tower.prices.report.hint', { from: report.week, to: report.weekEnds }) : ''}>
       <p class="chint">{t('tower.prices.report.lede')}</p>
@@ -438,7 +438,7 @@ function ModeFold({ view, writer, busy, onSave }: { view: PriceCardsView; writer
 }
 
 function Money({ id, value, editable, onChange, label }: { id: string; value: number; editable: boolean; onChange: (n: number) => void; label: string }) {
-  return editable ? <input id={id} class="cinput twr-pricein" inputMode="decimal" aria-label={label} value={String(value)} onInput={(e) => onChange(figure((e.target as HTMLInputElement).value))} /> : <span class="ctbl__num">{value.toLocaleString()}</span>;
+  return editable ? <input id={id} class="cinput twr-pricein" inputMode="decimal" aria-label={label} value={String(value)} onInput={(e) => onChange(figure((e.target as HTMLInputElement).value))} /> : <span class="ctbl__num">{value.toLocaleString(readerLocale())}</span>;
 }
 
 function CardTerms({
@@ -541,7 +541,7 @@ function CardTerms({
                     <td key={b.key}>
                       <span class="ctbl__lbl">{b.name}</span>
                       <Money id={`cell-${b.key}-${kg}`} value={price} editable={editable} label={`${b.name} ${kg}`} onChange={(n) => onChange(setCell(terms, b.key, i, n))} />
-                      {cost ? <span class={belowCost(price, cost.cost) ? 'cerr twr-pricecost' : 'chint twr-pricecost'}>{t(belowCost(price, cost.cost) ? 'tower.prices.belowCost' : 'tower.prices.cost', { cost: cost.cost.toLocaleString() })}</span> : null}
+                      {cost ? <span class={belowCost(price, cost.cost) ? 'cerr twr-pricecost' : 'chint twr-pricecost'}>{t(belowCost(price, cost.cost) ? 'tower.prices.belowCost' : 'tower.prices.cost', { cost: cost.cost.toLocaleString(readerLocale()) })}</span> : null}
                     </td>
                   );
                 })}
@@ -884,15 +884,15 @@ function TryPrice({ entityId, actions, zoneList, fixed }: { entityId: string; ac
         ) : null}
         {answer ? (
           <div class="cons__panel">
-            <p class="twr-clear__t">{fixed ? t('tower.prices.tryAnswerFixed', { kg: answer.billableKg }) : t('tower.prices.tryAnswer', { from: answer.fromName, to: answer.toName, band: answer.bandName, zones: answer.zonesCrossed, km: Math.round(answer.km).toLocaleString(), kg: answer.billableKg })}</p>
+            <p class="twr-clear__t">{fixed ? t('tower.prices.tryAnswerFixed', { kg: answer.billableKg }) : t('tower.prices.tryAnswer', { from: answer.fromName, to: answer.toName, band: answer.bandName, zones: answer.zonesCrossed, km: Math.round(answer.km).toLocaleString(readerLocale()), kg: answer.billableKg })}</p>
             <ul class="twr-zonestatus">
               {answer.lines.map((l) => (
                 <li key={l.key}>
-                  {l.label}: {answer.currency} {l.amount.toLocaleString()}
+                  {l.label}: {answer.currency} {l.amount.toLocaleString(readerLocale())}
                 </li>
               ))}
             </ul>
-            <p class="ctbl__strong">{t('tower.prices.tryTotal', { amount: `${answer.currency} ${answer.amount.toLocaleString()}` })}</p>
+            <p class="ctbl__strong">{t('tower.prices.tryTotal', { amount: `${answer.currency} ${answer.amount.toLocaleString(readerLocale())}` })}</p>
             <p class="chint">{t('tower.prices.tryNote')}</p>
           </div>
         ) : null}

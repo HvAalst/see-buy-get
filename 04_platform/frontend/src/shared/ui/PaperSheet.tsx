@@ -1,7 +1,7 @@
 import type { ComponentChildren, JSX, RefObject } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Result, SbgError } from '../../lib/sbg';
-import { useT } from '../i18n';
+import { useT, readerLocale } from '../i18n';
 import { tabAtTheTap } from '../openPage';
 import { passOnLink, waysToPassOn, type PassedOn } from '../archive/handOver';
 import type { NoteLinksState } from '../archive/useNoteLinks';
@@ -275,7 +275,7 @@ function PaperView({ paper, keptAt, title, look, share, onClose, startsAs }: { p
     if (!printFrame(frame.current)) setFailed(true);
   };
 
-  const keptLine = keptAt ? t('common.doc.keptDetail', { when: new Date(keptAt).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }) : '';
+  const keptLine = keptAt ? t('common.doc.keptDetail', { when: new Date(keptAt).toLocaleString(readerLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }) : '';
 
   return (
     <>

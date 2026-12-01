@@ -1,3 +1,4 @@
+import { readerLocale } from '../../shared/i18n';
 /*
  * A COMPANY'S CLOSED DATES, as its own Settings keeps them while they are being edited.
  *
@@ -52,7 +53,7 @@ export function removeClosedDate(list: ClosedDate[], date: string): ClosedDate[]
 
 /** A date as somebody says it — "Tuesday 20 October 2026" — read the same whatever clock the browser is on. */
 export function closedDateWords(date: string): string {
-  return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return new Date(`${date}T12:00:00`).toLocaleDateString(readerLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 /** What is typed for "visitors an hour", as the number the server is sent: nothing and nonsense are zero, which clears it. */

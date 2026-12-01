@@ -1,6 +1,7 @@
 import type { Result, SbgClient } from '../../lib/sbg';
 import type { components } from '../../lib/sbg/schema';
 import type { MessageKey, Translate } from '../../shared/i18n';
+import { readerLocale } from '../../shared/i18n';
 
 export type FleetSites = components['schemas']['FleetSitesView'];
 export type FleetSite = components['schemas']['FleetSiteView'];
@@ -92,10 +93,10 @@ export function useLines(u: UseTotals, days: number, t: Translate): string[] {
   const lines = [t(u.vehicles > 1 ? 'fleet.use.outMany' : 'fleet.use.out', { out: u.daysOut, of: possible, hours: Math.round(u.hoursOnShift), shifts: u.shifts })];
   const run = u.loadedKm + u.emptyKm;
   const carried = [
-    u.km !== undefined ? t('fleet.use.km', { km: Math.round(u.km).toLocaleString() }) : '',
-    u.loads ? t('fleet.use.loads', { n: u.loads, kg: Math.round(u.kgDelivered).toLocaleString() }) : '',
+    u.km !== undefined ? t('fleet.use.km', { km: Math.round(u.km).toLocaleString(readerLocale()) }) : '',
+    u.loads ? t('fleet.use.loads', { n: u.loads, kg: Math.round(u.kgDelivered).toLocaleString(readerLocale()) }) : '',
     run > 0 ? t('fleet.use.loaded', { pct: Math.round((u.loadedKm / run) * 100) }) : '',
-    u.runs ? t('fleet.use.runs', { n: u.runs, kg: Math.round(u.runKg).toLocaleString() }) : '',
+    u.runs ? t('fleet.use.runs', { n: u.runs, kg: Math.round(u.runKg).toLocaleString(readerLocale()) }) : '',
   ].filter(Boolean);
   lines.push(carried.length ? carried.join(' · ') : t('fleet.use.nothing'));
   if (u.daysOffRoad || u.daysIdle) lines.push([u.daysOffRoad ? t('fleet.use.offRoad', { n: u.daysOffRoad }) : '', u.daysIdle ? t('fleet.use.idle', { n: u.daysIdle }) : ''].filter(Boolean).join(' · '));

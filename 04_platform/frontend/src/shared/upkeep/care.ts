@@ -1,6 +1,7 @@
 import type { Result, SbgClient } from '../../lib/sbg';
 import type { components } from '../../lib/sbg/schema';
 import type { MessageKey, Translate } from '../i18n';
+import { readerLocale } from '../i18n';
 
 export type VehicleCare = components['schemas']['VehicleCareView'];
 export type OffRoadSpell = components['schemas']['OffRoadSpell'];
@@ -140,7 +141,7 @@ export const SOURCE_WORD: Record<OdometerReading['source'], MessageKey> = {
 
 /** "120,400 km" — in the reader's own way of grouping digits. */
 export function kmWords(km: number): string {
-  return `${km.toLocaleString()} km`;
+  return `${km.toLocaleString(readerLocale())} km`;
 }
 
 /**
@@ -161,7 +162,7 @@ export function dayLabel(day: string, today: string, t: Translate): string {
   if (day === today) return t('fleet.care.today');
   if (day === addDays(today, 1)) return t('fleet.care.tomorrow');
   const d = new Date(`${day}T12:00:00Z`);
-  return Number.isNaN(d.getTime()) ? day : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return Number.isNaN(d.getTime()) ? day : d.toLocaleDateString(readerLocale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
 /** A spell's days in words: "today to Sat 18 Oct", "from Mon 20 Oct, until put back". */

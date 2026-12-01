@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { Button, CodeBoxes, RefusalNote } from '../ui';
-import { useT } from '../i18n';
+import { useT, readerLocale } from '../i18n';
 import type { Result, SbgError } from '../../lib/sbg';
 import { looksLikeEmail } from './recovery';
 import { rememberSent, sentEarlier } from './sentCode';
@@ -87,7 +87,7 @@ export function EmailStep({ id, email, code, onEmail, onCode, send, disabled, la
             {testCode
               ? t('account.safety.testCode', { code: testCode })
               : earlier !== null
-                ? t('account.safety.codeSentEarlier', { time: new Date(earlier).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })
+                ? t('account.safety.codeSentEarlier', { time: new Date(earlier).toLocaleTimeString(readerLocale(), { hour: '2-digit', minute: '2-digit' }) })
                 : t('account.safety.codeSent')}
           </p>
         </div>

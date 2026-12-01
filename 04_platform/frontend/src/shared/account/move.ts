@@ -1,3 +1,4 @@
+import { readerLocale } from '../i18n';
 /*
  * ASKING STAFF TO MOVE AN ACCOUNT — what somebody who is locked out is told, at each point.
  *
@@ -33,7 +34,7 @@ export interface MoveStatus {
 }
 
 type Say = (key: string, vars?: Record<string, string | number>) => string;
-const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '');
+const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString(readerLocale(), { dateStyle: 'medium' }) : '');
 
 export interface MoveSays {
   tone: 'info' | 'ok' | 'warn';

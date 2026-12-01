@@ -12,6 +12,7 @@ import { cash } from '../../shared/money';
 import type { IconName } from '../../shared/ui/Icon';
 import type { Measure } from '../../lib/sbg/personas/vendor';
 import type { CallbackRow, CheckoutRow, NetworkPoint, OrderRow, OriginOption, ParcelStatus, QuoteLegPrice, QuoteView, SettlementRow, ShippingPolicy } from './types';
+import { readerLocale } from '../../shared/i18n';
 
 /* ------------------------------------------------------------------ money -- */
 
@@ -71,7 +72,7 @@ export function insurerLine(p: Pick<ShippingPolicy, 'insurer'>, t: Translate): s
 /** One damage claim report in the store's list: who reported it, and whether it went to the insurer. */
 export function reportRowLine(row: { origin: 'buyer' | 'counter'; madeAt: string; insurer?: { insurer: string } }, t: Translate): string {
   const by = t(row.origin === 'counter' ? 'vendor.reports.byShop' : 'vendor.reports.byReceiver');
-  const when = new Date(row.madeAt).toLocaleDateString();
+  const when = new Date(row.madeAt).toLocaleDateString(readerLocale());
   return row.insurer ? t('vendor.reports.lineSent', { by, when, insurer: row.insurer.insurer }) : t('vendor.reports.lineKept', { by, when });
 }
 
@@ -419,7 +420,7 @@ export function needsAccount(vendor: { hasAccount?: boolean } | null | undefined
  * wrong, never the store's own answer.
  */
 export function callbackLine(c: CallbackRow, t: Translate): { text: string; warn: boolean } {
-  const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
+  const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : '');
   const why = c.lastError ? ` ${t('vendor.store.msg.why', { why: c.lastError.replace(/\.+$/, '') })}` : '';
   if (c.state === 'delivered') return { text: t('vendor.store.msg.arrived', { when: when(c.deliveredAt) }), warn: false };
   if (c.state === 'failed') return { text: t('vendor.store.msg.gaveUp', { count: c.attempts ?? 0 }) + why, warn: true };

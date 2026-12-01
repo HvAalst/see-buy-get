@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { narrow, type Result } from '../lib/sbg';
-import { useT, type MessageKey, type Translate } from './i18n';
+import { useT, type MessageKey, type Translate, readerLocale } from './i18n';
 import { cash } from './money';
 import { Card, Listing } from './ui';
 
@@ -61,7 +61,7 @@ export const PARTNER_WORK: Record<PartnerWork, MessageKey> = {
 /** The words for a line's work: the very work where it is said, the kind of step where it is not. */
 export const workWords = (l: Pick<PartnerOwedRow, 'work' | 'step'>): MessageKey => (l.work ? PARTNER_WORK[l.work] : PARTNER_STEP[l.step]);
 
-const when = (at: string) => new Date(at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const when = (at: string) => new Date(at).toLocaleString(readerLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /** What a partner owes the hand in all — and, once it has paid some, what it paid and what it still owes (4c). */
 export function totalWords(total: NonNullable<MyPartnerOwed['totals']>[number], t: Translate): string {

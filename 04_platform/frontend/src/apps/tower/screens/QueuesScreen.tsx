@@ -5,7 +5,7 @@ import { DocumentStrip } from './DocumentStrip';
 import { renewalBlocker } from '../../../shared/papers';
 import { FleetsPanel } from './FleetsPanel';
 import { HeldPayPanel } from './HeldPayPanel';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import {
   CLAIM_SLOW_DAYS,
   DISPOSAL_LONG_DAYS,
@@ -194,7 +194,7 @@ function DamageReports({ rows, actions }: { rows: DamageReportRow[] | null; acti
                 <tr key={row.parcelId}>
                   <td>
                     <div class="ctbl__strong">{row.number}</div>
-                    <div class="ctbl__sub">{[row.store, new Date(row.madeAt).toLocaleString()].filter(Boolean).join(' · ')}</div>
+                    <div class="ctbl__sub">{[row.store, new Date(row.madeAt).toLocaleString(readerLocale())].filter(Boolean).join(' · ')}</div>
                   </td>
                   <td>
                     <span class="ctbl__lbl">{t('tower.reports.col.problem')}</span>
@@ -1151,7 +1151,7 @@ function QueuePanel({
       <div class="cons__panelhead">
         <span class="cons__panelt">{countLabel}</span>
         <span class="twr-panelend">
-          {state.readAt ? <span class="ctbl__sub">{t('tower.hazards.updatedAt', { time: new Date(state.readAt).toLocaleTimeString() })}</span> : null}
+          {state.readAt ? <span class="ctbl__sub">{t('tower.hazards.updatedAt', { time: new Date(state.readAt).toLocaleTimeString(readerLocale()) })}</span> : null}
           <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void actions.refresh()} disabled={state.loading}>
             <Icon name="refresh" size={16} />
             {t('tower.hazards.refresh')}

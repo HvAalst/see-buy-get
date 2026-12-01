@@ -3,7 +3,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { BackStep } from '../../../shared/ui/BackStep';
 import { Button, Card, Chip, Icon, OptionPicker, PhoneField, ReadAloud, StepList } from '../../../shared/ui';
 import { agentConfig } from '../api';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { BODY_HINTS, EXCLUDABLE_BODIES, FREIGHT_STEPS, PACKAGING_HELP, chooseBodyHint, dangerousGoodsValue, freightStepMissing, isDangerousNature, money, natureLabel, parseBudget, parseDims, plannedPickupIso, toggleExcludedBody, type BodyHint, type FreightStep, type PackagingChoice } from '../logic';
 import type { AgentActions, AgentState } from '../useAgentApp';
 import { LoadWorkFields } from '../../../shared/load-work/LoadWorkFields';
@@ -393,7 +393,7 @@ function FreightCheck({ state, onChange }: { state: AgentState; onChange: (step:
     );
   };
   const who = planned
-    ? `${t('agent.freightSteps.seePlanned', { when: new Date(planned).toLocaleString() })} ${t(f.allowEarlyClaim ? 'agent.freightSteps.seeEarly' : 'agent.freightSteps.seeNotEarly')}`
+    ? `${t('agent.freightSteps.seePlanned', { when: new Date(planned).toLocaleString(readerLocale()) })} ${t(f.allowEarlyClaim ? 'agent.freightSteps.seeEarly' : 'agent.freightSteps.seeNotEarly')}`
     : t(f.negotiate ? 'agent.freightSteps.seeNowNegotiate' : 'agent.freightSteps.seeNowInstant');
 
   return (
@@ -407,7 +407,7 @@ function FreightCheck({ state, onChange }: { state: AgentState; onChange: (step:
       {part('price', t(STEP_NAME.price), [
         [t('agent.freightSteps.k.budget'), budget != null ? money(budget, state.agent?.currency) : ''],
         [t('agent.freightSteps.k.taken'), t(f.negotiate ? 'agent.accept.negotiate' : 'agent.freightSteps.v.instant')],
-        [t('agent.freightSteps.k.when'), planned ? new Date(planned).toLocaleString() : t('agent.accept.shipNow')],
+        [t('agent.freightSteps.k.when'), planned ? new Date(planned).toLocaleString(readerLocale()) : t('agent.accept.shipNow')],
       ])}
       {part('load', t(STEP_NAME.load), [
         [t('agent.freightSteps.k.packed'), label(PACKAGING_HELP, f.packaging)],

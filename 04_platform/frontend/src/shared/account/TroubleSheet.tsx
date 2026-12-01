@@ -3,7 +3,7 @@ import { TruecallerOffer } from './Truecaller';
 import { useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import { Button, CodeBoxes, CodeCard, Note, RefusalNote, Sheet, PhoneField } from '../ui';
-import { useHelpWords, useT } from '../i18n';
+import { useHelpWords, useT, readerLocale } from '../i18n';
 import type { SbgError } from '../../lib/sbg';
 import { EmailStep } from './EmailStep';
 import { IdDisputeCase } from './IdDisputeCase';
@@ -335,7 +335,7 @@ function AskStaff({ api }: { api: RecoveryApi }) {
   if (asked) {
     return (
       <>
-        <Note tone="ok" icon="check" title={t('account.move.askedTitle')} detail={t('account.move.askedDetail', { date: new Date(asked.lapsesAt).toLocaleDateString(undefined, { dateStyle: 'medium' }) })} />
+        <Note tone="ok" icon="check" title={t('account.move.askedTitle')} detail={t('account.move.askedDetail', { date: new Date(asked.lapsesAt).toLocaleDateString(readerLocale(), { dateStyle: 'medium' }) })} />
         {/* The card every code somebody has to carry is shown in: large, and it can be heard — it is read down a
             telephone, and it is all they have. */}
         <CodeCard label={t('account.move.reference')} code={asked.reference} sayLabel={t('account.move.hear')} long />

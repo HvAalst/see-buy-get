@@ -1,3 +1,4 @@
+import { readerLocale } from '../i18n';
 /**
  * 2026-11-19 — A CARRIER'S OWN MOLLIE ACCOUNT, in its Settings (the payments plan, part 2; the owner: "Netherlands: Mollie").
  * A shipper who pays the carrier directly can then pay at the handover, from a QR code; the money goes into the carrier's
@@ -44,7 +45,7 @@ export interface MollieInvoiceRow {
 /** The month invoiced, in the reader's own words: "October 2026". */
 export function invoiceMonthWords(month: string): string {
   const [y, m] = month.split('-').map(Number);
-  return new Date(Date.UTC(y, (m || 1) - 1, 1)).toLocaleString([], { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return new Date(Date.UTC(y, (m || 1) - 1, 1)).toLocaleString(readerLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
 type T = (key: string, vars?: Record<string, string | number>) => string;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { narrow, type ConversationsApi } from '../../lib/sbg';
-import { formatDate, useT } from '../i18n';
+import { formatDate, useT, readerLocale } from '../i18n';
 import { AuthImage, Button, Chip, ErrorNote, Icon, Note, Sheet } from '../ui';
 import { CameraCapture, canCaptureLive } from '../ui/CameraCapture';
 import {
@@ -23,7 +23,7 @@ import {
 export function whenSaid(at: string): string {
   const d = new Date(at);
   if (Number.isNaN(d.getTime())) return '';
-  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const time = d.toLocaleTimeString(readerLocale(), { hour: '2-digit', minute: '2-digit' });
   return d.toDateString() === new Date().toDateString() ? time : `${formatDate(at)} ${time}`;
 }
 

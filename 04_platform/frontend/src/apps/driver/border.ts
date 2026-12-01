@@ -1,4 +1,5 @@
 import type { Translate } from '../../shared/i18n';
+import { readerLocale } from '../../shared/i18n';
 
 /**
  * CA6 — what a driver taking a load across a border needs to know, BEFORE they claim it: where they may cross and
@@ -38,6 +39,6 @@ export function borderLines(border: BorderAdviceView | undefined, t: Translate):
   if (border.crossings.length) lines.push(t('driver.offers.borderAt', { crossings: border.crossings.map((c) => [c.name, c.hours].filter(Boolean).join(' ')).join(', ') }));
   const carry = [...border.permits, ...border.regionalInsurance];
   if (carry.length) lines.push(t('driver.offers.borderCarry', { items: carry.join(', ') }));
-  if (border.maxWeightKg) lines.push(t('driver.offers.borderMax', { kg: border.maxWeightKg.toLocaleString() }));
+  if (border.maxWeightKg) lines.push(t('driver.offers.borderMax', { kg: border.maxWeightKg.toLocaleString(readerLocale()) }));
   return lines;
 }

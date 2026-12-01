@@ -7,7 +7,7 @@ import { LoadWorkSummary } from '../../../shared/load-work/LoadWorkSummary';
 import { Listing, OlderRecords, pageGot, PaperSheet, Sections, usePaper } from '../../../shared/ui';
 import { useNoteLinks } from '../../../shared/archive/useNoteLinks';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { foundWords } from '../../../shared/found';
 import { quoteFigure, quoteTone, type QuoteView } from '../../../shared/quote';
 import { ConsoleDetail } from '../../tower/ConsoleDetail';
@@ -24,7 +24,7 @@ import { heldLine } from '../../../shared/tamper';
 import { heldByLine } from '../../../shared/heldByAuthority';
 
 /** A time on the road, as the shipper reads it: its day and hour. */
-const onRoad = (iso: string) => new Date(iso).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const onRoad = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 import { NoteFile, NoteLinksPanel } from './LoadNote';
 import { LoadClaimPanel } from './LoadClaim';
 import { LoadPapers } from './LoadPapers';
@@ -34,7 +34,7 @@ import { LoadPaidAnswer } from './LoadPaidAnswer';
 import { LoadDoor } from './LoadDoor';
 
 /** A price on a load, in the money the load was posted in — the figure alone only where no company of ours names one. */
-const priced = (amount: number, currency?: string): string => (currency ? quoteFigure({ amount, currency }) : amount.toLocaleString());
+const priced = (amount: number, currency?: string): string => (currency ? quoteFigure({ amount, currency }) : amount.toLocaleString(readerLocale()));
 import type { BusinessActions } from '../useBusinessApp';
 import { shipperPaidLine } from '../../../shared/paidDirect';
 
@@ -242,7 +242,7 @@ export function LoadsScreen({ business, client, asked, onAsked }: { business: Bu
                       <span class={`ctag ctag--${STAGE[stage].tone}`}>{stage === 'offers' ? t('business.loads.stage.offersN', { n: r.openProposals }) : t(STAGE[stage].label)}</span>
                     </span>
                     <span class="crow__sub">
-                      {t('business.loads.rowSub', { dest: r.destLabel, kg: r.weightKg.toLocaleString(), when: r.createdAt.slice(0, 10) })}
+                      {t('business.loads.rowSub', { dest: r.destLabel, kg: r.weightKg.toLocaleString(readerLocale()), when: r.createdAt.slice(0, 10) })}
                       {r.nowWith ? ` · ${nowWithLine(r.nowWith, t)}` : r.carrier?.driverName ? ` · ${t('business.loads.carriedBy', { who: r.carrier.driverName })}` : ''}
                       {r.onBehalfOf ? ` · ${t('business.sentFor.forClient', { name: r.onBehalfOf.name })}` : ''}
                       {r.contract ? ` · ${t('business.loads.withCarrier', { fleet: r.contract.fleetName, day: r.deliverOn ?? '' })}` : ''}
@@ -385,7 +385,7 @@ export function LoadDetail({ row, start, business, client, act, onClose, onChang
                     </div>
                     <div class="cons__fact">
                       <dt class="cons__factk">{t('business.loads.fact.weight')}</dt>
-                      <dd class="cons__factv">{row.weightKg.toLocaleString()} kg</dd>
+                      <dd class="cons__factv">{row.weightKg.toLocaleString(readerLocale())} kg</dd>
                     </div>
                     {/* 2026-11-03 — kept cold: the range it is kept in, and whether it is the one the business gave. */}
                     {row.keptBetween ? (
@@ -417,7 +417,7 @@ export function LoadDetail({ row, start, business, client, act, onClose, onChang
                     {row.partOf ? (
                       <div class="cons__fact">
                         <dt class="cons__factk">{t('business.loads.fact.order')}</dt>
-                        <dd class="cons__factv">{t('business.loads.loadOfFull', { no: row.partOf.no, of: row.partOf.of, order: row.partOf.rootCode, kg: row.partOf.orderKg.toLocaleString() })}</dd>
+                        <dd class="cons__factv">{t('business.loads.loadOfFull', { no: row.partOf.no, of: row.partOf.of, order: row.partOf.rootCode, kg: row.partOf.orderKg.toLocaleString(readerLocale()) })}</dd>
                       </div>
                     ) : null}
                     {says ? (

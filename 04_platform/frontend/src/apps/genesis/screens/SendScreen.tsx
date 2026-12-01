@@ -2,7 +2,7 @@ import { PayOnlineCard } from './PayOnline';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Checklist, ErrorNote, Icon, Listing, Note, OsmCredit, PlaceMap, Pill, ReadAloud, ShopDetailSheet, PhoneField, WeightInput } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { fromPlaceWords } from '../../../shared/placewords';
 import type { GeoPoint } from '../../../shared/geo';
 import { carriersLine, cleanPhone, coverLine, dimsBlocker, journeyLine, lockedPrice, mintChecklist, mintTaxLine, money, phoneReady, pointDistance, pointLine, quoteSummary, goodsWordMissing, reputationLine, selectablePoints, servingSince, sizeMeta, taxLine, type Translate } from '../logic';
@@ -653,7 +653,7 @@ function DoneStep({ state, actions }: SendScreenProps) {
           <p class="t-body">{m.journey.hops.join(' → ')}</p>
           <p class="card__note">
             {m.journey.mdpRouted ? t('send.done.routedHub') : t('send.done.directHop')}
-            {m.journey.pickupReadyAt ? t('send.done.readyAround', { time: new Date(m.journey.pickupReadyAt).toLocaleString() }) : ''}
+            {m.journey.pickupReadyAt ? t('send.done.readyAround', { time: new Date(m.journey.pickupReadyAt).toLocaleString(readerLocale()) }) : ''}
           </p>
         </Card>
       ) : null}

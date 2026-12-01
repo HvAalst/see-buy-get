@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, type components, type SbgClient } from '../../../lib/sbg';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { Card } from '../../../shared/ui';
 
 type HubRoadView = components['schemas']['HubRoadView'];
@@ -25,7 +25,7 @@ export function HubRoadCard({ sbg, mdpId }: { sbg: SbgClient | null; mdpId?: str
     };
   }, [api, mdpId]);
   if (!view?.inForce) return null;
-  const km = (n: number) => t('mdp.road.km', { km: Math.round(n).toLocaleString() });
+  const km = (n: number) => t('mdp.road.km', { km: Math.round(n).toLocaleString(readerLocale()) });
   return (
     <Card title={t('mdp.road.title')}>
       {view.role === 'stop' ? (

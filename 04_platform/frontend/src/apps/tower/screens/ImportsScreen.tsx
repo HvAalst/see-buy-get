@@ -1,7 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { AuthImage, Icon } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { openLinked } from '../../../shared/linkedLoad';
 import { downscaleImage, paperForUpload } from '../../../shared/media';
 import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
@@ -1189,12 +1189,12 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
           {detail.youAre === 'agent' && detail.dischargePort ? (
             <ConsoleFold
               title={t('tower.imports.releaseTitle')}
-              hint={detail.releasedAt ? t('tower.imports.releaseOn', { when: new Date(detail.releasedAt).toLocaleDateString(), who: detail.releasedBy ?? '' }) : t('tower.imports.releaseNot')}
+              hint={detail.releasedAt ? t('tower.imports.releaseOn', { when: new Date(detail.releasedAt).toLocaleDateString(readerLocale()), who: detail.releasedBy ?? '' }) : t('tower.imports.releaseNot')}
               defaultOpen={!detail.releasedAt}
             >
               <p class="cons__lede">{t('tower.imports.releaseWhy')}</p>
               {detail.releasedAt ? (
-                <p class="chint">{t('tower.imports.releaseOn', { when: new Date(detail.releasedAt).toLocaleDateString(), who: detail.releasedBy ?? '' })}</p>
+                <p class="chint">{t('tower.imports.releaseOn', { when: new Date(detail.releasedAt).toLocaleDateString(readerLocale()), who: detail.releasedBy ?? '' })}</p>
               ) : (
                 <div class="twr-panelend">
                   <button
@@ -1999,8 +1999,8 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
               <ul class="twr-checklist">
                 {detail.customsHolds.map((h) => (
                   <li key={h.holdId}>
-                    <b>{t(`tower.imports.holdKind.${h.kind}` as never)}</b> · <span class="chint">{new Date(h.at).toLocaleDateString()}</span>
-                    {h.releasedAt ? <span class="ctag ctag--ok">{t('tower.imports.holdReleased', { on: new Date(h.releasedAt).toLocaleDateString() })}</span> : null}
+                    <b>{t(`tower.imports.holdKind.${h.kind}` as never)}</b> · <span class="chint">{new Date(h.at).toLocaleDateString(readerLocale())}</span>
+                    {h.releasedAt ? <span class="ctag ctag--ok">{t('tower.imports.holdReleased', { on: new Date(h.releasedAt).toLocaleDateString(readerLocale()) })}</span> : null}
                     {/* A disputed hold is still SHOWN, and marked. Nothing here is ever deleted: the two
                         accounts stand side by side and a reader weighs them, which is not our job. */}
                     {holdDisputed(h) ? <span class="ctag ctag--warn">{t('tower.imports.holdDisputed')}</span> : null}

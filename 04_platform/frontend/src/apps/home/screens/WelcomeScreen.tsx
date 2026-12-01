@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { loadSignFontWhenLoaded } from '../signFont';
 import type { JSX } from 'preact';
 import { Icon } from '../../../shared/ui';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { fetchPulse, type NetworkPulse } from '../api';
 import { appsOnThisDevice, formatDuration, roleMeta, ROLES, type DeviceApp, type RoleSpec } from '../logic';
 import type { HomeActions } from '../useHomeApp';
@@ -455,7 +455,7 @@ export const FAQ: ReadonlyArray<readonly [MessageKey, MessageKey]> = FAQ_GROUPS.
 function Proof({ pulse }: { pulse: NetworkPulse }) {
   const t = useT();
   const countries = countryList(pulse.countries).join(', ');
-  const when = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+  const when = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'long' });
   const j = pulse.journey;
   return (
     <section class="fr__sec fr__proof" aria-labelledby="land-proof">
@@ -467,7 +467,7 @@ function Proof({ pulse }: { pulse: NetworkPulse }) {
         <dl class="fr__stats">
           <Stat value={String(pulse.shops)} label={t('home.landing.stat.shops')} sub={t('home.landing.stat.shopsOpen', { n: pulse.shopsOpen })} />
           <Stat value={String(pulse.towns)} label={t('home.landing.stat.towns')} sub={countries ? t('home.landing.stat.countries', { list: countries }) : undefined} />
-          {pulse.collected30d > 0 ? <Stat value={pulse.collected30d.toLocaleString()} label={t('home.landing.stat.collected')} /> : null}
+          {pulse.collected30d > 0 ? <Stat value={pulse.collected30d.toLocaleString(readerLocale())} label={t('home.landing.stat.collected')} /> : null}
           {pulse.medianHoursToReady !== undefined ? <Stat value={formatDuration(pulse.medianHoursToReady * 60, t)} label={t('home.landing.stat.hours')} /> : null}
           {pulse.shopRating ? <Stat value={`${pulse.shopRating.average}★`} label={t('home.landing.stat.rating', { n: pulse.shopRating.count })} /> : null}
         </dl>
@@ -486,7 +486,7 @@ function Proof({ pulse }: { pulse: NetworkPulse }) {
             <p class="fr__fine">{t('home.landing.journeyWhen', { date: when(j.collectedAt) })}</p>
           </figure>
         ) : null}
-        <p class="fr__fine">{t('home.landing.proofAsOf', { time: new Date(pulse.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) })}</p>
+        <p class="fr__fine">{t('home.landing.proofAsOf', { time: new Date(pulse.at).toLocaleTimeString(readerLocale(), { hour: '2-digit', minute: '2-digit' }) })}</p>
       </div>
     </section>
   );

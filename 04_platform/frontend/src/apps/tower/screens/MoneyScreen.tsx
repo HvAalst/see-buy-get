@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { EntityPicker } from './EntityPicker';
 import { amount } from '../queues';
 import { FUNDING_ACTIONS, PAYOUT_ACTIONS, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, waitsForRail, type FundingAction, type FundingRow, type HeldRow, type UnmatchedRow } from '../settlement';
@@ -552,7 +552,7 @@ function NetworkLedger({ state }: { state: TowerState }) {
                   </td>
                   <td class="ctbl__sub">
                     <span class="ctbl__lbl">{t('tower.money.col.when')}</span>
-                    {new Date(e.at).toLocaleString()}
+                    {new Date(e.at).toLocaleString(readerLocale())}
                   </td>
                 </tr>
               ))}

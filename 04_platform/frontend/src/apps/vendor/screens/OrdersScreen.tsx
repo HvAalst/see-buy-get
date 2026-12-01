@@ -1,7 +1,7 @@
 import { WeightFoundCard } from '../../../shared/WeightFoundCard';
 import { useEffect, useState } from 'preact/hooks';
 import { AuthImage, Button, Card, Checkbox, Chip, Choice, CodeCard, ErrorNote, GlanceNumber, Icon, Listing, Note, useListing, OlderRecords, Pager, Pill, ReadAloud, PushPrompt, SearchInput, ExplainerReset, SelectionBar, Sheet, TopUpCostNote, PhoneField } from '../../../shared/ui';
-import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
+import { useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
 import { triggerDownload } from '../../../shared/download';
 import { toggleAll, toggleId } from '../../../shared/register';
 import { useDebounced } from '../../../shared/useDebounced';
@@ -751,9 +751,9 @@ function OrderSheet({ state, actions, client }: { state: VendorState; actions: V
                 <div key={`${s.at}:${s.status}`} class="kv">
                   <span>{s.status.replace(/_/g, ' ')}</span>
                   <b>
-                    {new Date(s.at).toLocaleString()}
+                    {new Date(s.at).toLocaleString(readerLocale())}
                     {/* Round 23 — a step done with no signal is dated by the phone that did it; when it reached us, beside it. */}
-                    {s.receivedAt ? <small> · {t('vendor.scanHeardLate', { at: new Date(s.receivedAt).toLocaleString() })}</small> : null}
+                    {s.receivedAt ? <small> · {t('vendor.scanHeardLate', { at: new Date(s.receivedAt).toLocaleString(readerLocale()) })}</small> : null}
                   </b>
                 </div>
               ))}

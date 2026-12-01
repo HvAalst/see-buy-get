@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { AuthImage, Button, ErrorNote, Pill, PlaceMap } from '../ui';
-import { formatDate, useT } from '../i18n';
+import { formatDate, useT, readerLocale } from '../i18n';
 import type { Result } from '../../lib/sbg';
 import { BREAKDOWN_CAUSES, CAUSE_WORD, whereWords, type BreakdownCause, type BreakdownTaker, type CareApi, type VehicleCare } from './care';
 
@@ -88,7 +88,7 @@ export function OpenBreakdown({ care, api, act, busy, office = true }: { care: V
                     <span class="row__t">
                       {k.plate} · {k.driverName}
                     </span>
-                    <span class="row__s">{t('fleet.brk.room', { kg: k.roomKg.toLocaleString() })}</span>
+                    <span class="row__s">{t('fleet.brk.room', { kg: k.roomKg.toLocaleString(readerLocale()) })}</span>
                   </span>
                   <span class="row__end">
                     <Button variant="link" full={false} disabled={busy} onClick={() => void moveTo(k.driverDid)}>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button, CodeBoxes, ErrorNote, Note, RefusalNote } from '../ui';
-import { useT } from '../i18n';
+import { useT, readerLocale } from '../i18n';
 import type { SbgError } from '../../lib/sbg';
 import { PIN_LENGTH } from './pin';
 import { passkeySupported, type PasskeyApi, type PasskeyHere } from './passkey';
@@ -99,7 +99,7 @@ export function PasskeyForm({ api, state, initialStep = 'pin' }: { api: PasskeyA
   useEffect(() => api.warm(), [api]);
 
   const here = state.here;
-  const when = (iso?: string) => (iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '');
+  const when = (iso?: string) => (iso ? new Date(iso).toLocaleDateString(readerLocale(), { dateStyle: 'medium' }) : '');
 
   const next = async () => {
     setBusy(true);

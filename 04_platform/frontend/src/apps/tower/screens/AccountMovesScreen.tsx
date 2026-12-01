@@ -1,12 +1,12 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Listing } from '../../../shared/ui/Listing';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { MOVE_LABEL, MOVE_TONE, endedWords, idWords, isOpen, moveStep, moveSub, moveWarnings, roleLines, type MoveRow } from '../accountMoves';
 import type { TowerActions, TowerState } from '../useTowerApp';
 
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
 /**
  * ACCOUNT MOVES — somebody with no number, no PIN and no inbox they can read has asked for their account to be moved

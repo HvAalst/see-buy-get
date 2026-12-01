@@ -1,5 +1,5 @@
 import { Card, Icon } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { carrierLine, expectedLine, freightLadder, freightLadderIndex, freightStatusPresentation, freightWithdrawnLine, stepTime } from '../logic';
 import type { FreightTrackView } from '../types';
 import { utcMoment } from '../../../shared/refusal';
@@ -114,11 +114,11 @@ export function FreightTrack({ view }: { view: FreightTrackView }) {
       {/* AN ORDER IN SEVERAL LOADS: which one this link is for, and where every one of them has got to. */}
       {view.partOf && view.loads?.length ? (
         <Card label={t('send.freight.loadsTitle', { n: view.loads.length })}>
-          <p class="card__note">{t('send.freight.loadsLede', { no: view.partOf.no, of: view.partOf.of, kg: view.partOf.orderKg.toLocaleString() })}</p>
+          <p class="card__note">{t('send.freight.loadsLede', { no: view.partOf.no, of: view.partOf.of, kg: view.partOf.orderKg.toLocaleString(readerLocale()) })}</p>
           <ul class="loads">
             {view.loads.map((l) => (
               <li key={l.code} class={l.no === view.partOf!.no ? 'loads__this' : undefined}>
-                {t(l.no === view.partOf!.no ? 'send.freight.loadLineThis' : 'send.freight.loadLine', { no: l.no, kg: l.weightKg.toLocaleString(), status: freightStatusPresentation(l.status, t, view.on).word })}
+                {t(l.no === view.partOf!.no ? 'send.freight.loadLineThis' : 'send.freight.loadLine', { no: l.no, kg: l.weightKg.toLocaleString(readerLocale()), status: freightStatusPresentation(l.status, t, view.on).word })}
               </li>
             ))}
           </ul>

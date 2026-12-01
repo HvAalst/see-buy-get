@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Icon, Listing } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import { handshakeStanding, lossStanding, pct, retentionStanding, seconds, takeInStanding, type PilotBoardView, type PilotWeekRow, type Standing } from '../pilot';
 import type { TowerActions } from '../useTowerApp';
 
@@ -32,7 +32,7 @@ export function PilotScreen({ actions }: { actions: TowerActions }) {
 
   const tg = board?.targets;
   // In UTC, as the weeks are counted: a week that ends Sunday midnight UTC must not be read as ending on Monday.
-  const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const day = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const rows: PilotWeekRow[] = board ? [board.thisWeek, ...board.weeks] : [];
 
   return (

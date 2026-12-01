@@ -1,5 +1,5 @@
 import { useConnectivity } from '../connectivity';
-import { useT } from '../i18n';
+import { useT, readerLocale } from '../i18n';
 import { Icon } from './Icon';
 
 /**
@@ -17,7 +17,7 @@ export function ConnectivityNote({ stale = false }: { stale?: boolean }) {
   const t = useT();
   const c = useConnectivity();
   if (c.online && !stale) return null;
-  const since = c.lastAnswerAt ? new Date(c.lastAnswerAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
+  const since = c.lastAnswerAt ? new Date(c.lastAnswerAt).toLocaleTimeString(readerLocale(), { hour: '2-digit', minute: '2-digit' }) : null;
   return (
     <p class="stale" role="status">
       <Icon name="offline" size={20} />
