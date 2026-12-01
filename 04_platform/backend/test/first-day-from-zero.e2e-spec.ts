@@ -623,7 +623,9 @@ describe('the first day of a new installation, as it would be live', () => {
     const reshape = (rows: number, cols: number) => http().post(`/v1/sbg/agents/${encodeURIComponent(riverside.did)}/shelf`).set(bearer(riverside.token)).send({ rows, cols });
     const refused = await reshape(1, 6);
     expect(refused.status).toBeGreaterThanOrEqual(400);
-    expect(refused.body.detail).toBe(`${second.slot} holds QR-SHELF-0002. Hand it over first, or keep the shelf large enough for that slot`);
+    // Said as a person reads the place (2026-12-01): its colour and row, and the column's letter with the row beside it.
+    expect(second.slot).toBe('Red-2');
+    expect(refused.body.detail).toBe('Red-2 · A2 holds QR-SHELF-0002. Hand it over first, or keep the shelf large enough for that slot');
     expect((await reshape(1, 5)).body.detail).toBe('A shop keeps at least 6 slots (rows × columns)');
     expect((await reshape(2, 11)).body.detail).toMatch(/at most 10 columns/);
     expect(standing((await shelfOf(riverside)).grid)).toEqual({ [first.slot]: 'QR-SHELF-0001', [second.slot]: 'QR-SHELF-0002' });
@@ -673,7 +675,7 @@ describe('the first day of a new installation, as it would be live', () => {
 
     // THE SHOP IS TOLD, with the slot; and the parcel is handed over like any other.
     const told = (await inboxOf(riverside.token)).find((n) => n.kind === 'claim_decided');
-    expect(told).toMatchObject({ title: 'The damage claim report for parcel QR-SHELF-0002 is made', body: `The receiver has it in their app. It is on your shelf at ${second.slot}, and can be handed over as any parcel.` });
+    expect(told).toMatchObject({ title: 'The damage claim report for parcel QR-SHELF-0002 is made', body: `The receiver has it in their app. It is on your shelf at ${second.slot} · A2, and can be handed over as any parcel.` });
     await must(http().post('/v1/sbg/parcels/QR-SHELF-0002/pickup').set(bearer(riverside.token)).send({ agentDid: riverside.did, otp: second.code, deliveredPhotoRef: await photoOver(app.getHttpServer(), bearer(riverside.token)) }));
     expect(standing((await shelfOf(riverside)).grid)).toEqual({ [first.slot]: 'QR-SHELF-0003' });
     // What happened afterwards is not in the report: it is as it was made.
