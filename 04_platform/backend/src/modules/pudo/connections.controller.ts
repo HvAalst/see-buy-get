@@ -9,7 +9,7 @@ import { ConnectionsView, RouterCheck } from './connections.types';
 import { FleetManagerService } from './fleet-manager.service';
 import { NotificationService } from './notification.service';
 import { PlanAdviserService } from './plan-adviser.service';
-import { OsrmRoadMatrix } from './road-matrix';
+import { gaveNoAnswer, OsrmRoadMatrix } from './road-matrix';
 import { RoadRouter } from './road-router';
 import { haversineKm } from './geo';
 import { AgentService } from './agent.service';
@@ -76,6 +76,9 @@ export class ConnectionsController {
       const got = await this.roads.check(a, b);
       last = { ...got, near: place.name, apartKm: Math.round(haversineKm(a, b) * 10) / 10 };
       if (got.ok && !got.noRoad) return last;
+      // 2026-12-01 — a server that gave no answer is not asked about the next place: seven waits of four seconds outlasted
+      // the console's own patience, and the owner read "signal is aborted without reason" instead of what is wrong.
+      if (!got.ok && gaveNoAnswer(got.why)) return last;
     }
     return last ?? { at, ok: false, why: 'there is no place on the map to ask about yet' };
   }

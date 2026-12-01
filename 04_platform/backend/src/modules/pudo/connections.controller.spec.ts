@@ -95,4 +95,16 @@ describe('checking the route server', () => {
     const { c } = make({ answer: () => ({ ok: false, why: 'connection refused' }) });
     expect(await c.checkRouter()).toMatchObject({ ok: false, why: 'connection refused' });
   });
+
+  it('a server that gives no answer is asked once, not about every place in turn (2026-12-01: seven waits outlasted the console)', async () => {
+    for (const why of ['the routing server did not answer in time', 'the routing server could not be reached']) {
+      const { c, asked } = make({ shops: [{ shopName: 'Duka', location: { lat: -1.28, lng: 36.82 } }], answer: () => ({ ok: false, why }) });
+      expect(await c.checkRouter()).toMatchObject({ ok: false, why, near: 'Duka' });
+      expect(asked).toHaveLength(1);
+    }
+    // A refusal about one place (its answer, not its silence) still lets the next place be asked.
+    const { asked } = make({ answer: () => ({ ok: false, why: 'the routing server answered 400' }) });
+    await make({ answer: (a) => (asked.push(a as never), { ok: false, why: 'the routing server answered 400' }) }).c.checkRouter();
+    expect(asked.length).toBeGreaterThan(1);
+  });
 });

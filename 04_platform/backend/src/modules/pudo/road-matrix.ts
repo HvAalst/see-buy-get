@@ -41,6 +41,11 @@ export const ROAD_MATRIX = Symbol('ROAD_MATRIX');
 
 /** How long the routing server is given. A dispatcher is waiting at a screen; the estimate is always there. */
 export const ROAD_TIMEOUT_MS = 4000;
+
+/** What is said of a server that gave no answer at all: asking it again about another place would only wait again. */
+export const ROAD_SILENT = 'the routing server did not answer in time';
+export const ROAD_UNREACHED = 'the routing server could not be reached';
+export const gaveNoAnswer = (why?: string): boolean => why === ROAD_SILENT || why === ROAD_UNREACHED;
 /** The places one table request carries where the operator has not said otherwise — the protocol's usual limit. */
 export const ROAD_MAX_POINTS = 100;
 /** A table is kept this long: the same day is planned again and again while the office tunes it. */
@@ -244,7 +249,7 @@ export class OsrmRoadMatrix implements RoadMatrix {
     } catch (e) {
       const name = (e as { name?: string } | null)?.name;
       if (name === 'SyntaxError') return { why: NOT_A_TABLE };
-      return { why: name === 'TimeoutError' || name === 'AbortError' ? 'the routing server did not answer in time' : 'the routing server could not be reached' };
+      return { why: name === 'TimeoutError' || name === 'AbortError' ? ROAD_SILENT : ROAD_UNREACHED };
     }
   }
 
@@ -258,7 +263,7 @@ export class OsrmRoadMatrix implements RoadMatrix {
     } catch (e) {
       const name = (e as { name?: string } | null)?.name;
       if (name === 'SyntaxError') return { why: NOT_A_TABLE };
-      return { why: name === 'TimeoutError' || name === 'AbortError' ? 'the routing server did not answer in time' : 'the routing server could not be reached' };
+      return { why: name === 'TimeoutError' || name === 'AbortError' ? ROAD_SILENT : ROAD_UNREACHED };
     }
   }
 
