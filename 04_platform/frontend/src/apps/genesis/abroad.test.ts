@@ -36,8 +36,13 @@ describe('a parcel abroad, read by its sender and its receiver', () => {
     expect(abroadNote({ ...a, held: { ...held, payee: undefined } }, 'received', t)?.detail).toContain(t('send.parcels.abroad.theAgent'));
   });
 
-  it('not paid in time: the receiver that it goes back, the sender that they are asked', () => {
+  it('not paid in time: the receiver that its sender decides, the sender what they choose between — never that it goes back (2026-12-01)', () => {
     const a: AbroadView = { to: 'ET', stage: 'held', held: { ...held, lapsed: true } };
+    // The only two choices there are (someone else takes it, or it is given up): no word of the four promises a way back.
+    for (const key of ['heldReceiver', 'heldSender', 'lapsedSender', 'lapsedReceiver'] as const) {
+      expect(t(`send.parcels.abroad.${key}`, { payee: 'x', date: 'y', reference: 'z', amount: '1' })).not.toMatch(/back to|at your cost/);
+    }
+    expect(t('send.parcels.abroad.lapsedSender')).toContain('someone else in that country takes it, or you give it up');
     expect(abroadNote(a, 'received', t)?.detail).toBe(t('send.parcels.abroad.lapsedReceiver'));
     expect(abroadNote(a, 'sent', t)?.detail).toBe(t('send.parcels.abroad.lapsedSender'));
   });

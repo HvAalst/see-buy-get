@@ -14975,6 +14975,9 @@ describe('PUDO Light', () => {
       expect(q.flexible).toEqual(q.locked);
       // Its measurements count by the card's divisor: 40 × 30 × 20 cm is 4 kg shop to shop, so the 5 kg price.
       expect(routing.quoteShipment(west.did, east.did, 'M', undefined, { kg: 2, dims: { l: 40, w: 30, h: 20 } }).zone).toMatchObject({ billableKg: 4, amount: 100 });
+      // 2026-12-01 — and the line under the price says the list's figures (4 kg by 6,000), not the network's 7,875 (3 kg).
+      expect(routing.quoteShipment(west.did, east.did, 'M', 0.61, { kg: 2, dims: { l: 40, w: 30, h: 20 } }).chargedBy).toEqual({ by: 'size', countsAsKg: 4, weighsKg: 2, divisor: 6000 });
+      expect(routing.quoteShipment(west.did, east.did, 'M', 1, { kg: 5, dims: { l: 40, w: 30, h: 20 } }).chargedBy).toEqual({ by: 'weight', countsAsKg: 4, weighsKg: 5, divisor: 6000 });
     });
 
     it('a fixed card prices every journey inside the country alike, near or far, no zones asked; the country’s mode says which card prices (the owner’s D3, 2026-11-12)', () => {

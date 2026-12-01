@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n'; // English is the base catalog, so the real `t` yields the English literals
 import {
+  claimSentWords,
   unsentPapersOf,
   takeInTermsNotice,
   termsBlock,
@@ -667,5 +668,18 @@ describe('the papers uploaded and not sent', () => {
     );
     expect(found).toEqual({ idCopy: 'med_new_id', until: until(46) });
     expect(unsentPapersOf([], now)).toEqual({});
+  });
+});
+
+describe('what the shop is told the moment its claim is sent (2026-12-01)', () => {
+  it('the report was made and nobody decides it, where the claim closed itself; a member of staff decides, where cover was stated', () => {
+    expect(claimSentWords({ decision: 'report_only' })).toBe('agent.freight.claimToastReport');
+    expect(claimSentWords({})).toBe('agent.freight.claimToastDetail');
+    expect(claimSentWords(undefined)).toBe('agent.freight.claimToastDetail');
+    // The words: never "an operator", and the report's are the line's own under the load.
+    expect(t('agent.freight.claimToastDetail')).toMatch(/^A member of staff decides it, up to the cover stated/);
+    expect(t('agent.freight.claimToastReport')).toMatch(/^The damage claim report was made/);
+    expect(t('agent.freight.claimToastReport')).toContain('Nobody of the network decides it');
+    expect(t('agent.freight.claimReportLine', { kind: 'x', when: 'y' })).toContain(t('agent.freight.claimToastReport').slice(4));
   });
 });

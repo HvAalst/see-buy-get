@@ -163,16 +163,16 @@ function DamageReports({ rows, actions }: { rows: DamageReportRow[] | null; acti
   return (
     <section class="cons__panel">
       <div class="cons__panelhead">
-        <span class="cons__panelt">{t('tower.reports.title')}</span>
-        {rows ? <span class="ctbl__sub">{t('tower.reports.count', { n: rows.length })}</span> : null}
+        <span class="cons__panelt">{t('tower.claimReports.title')}</span>
+        {rows ? <span class="ctbl__sub">{t('tower.claimReports.count', { n: rows.length })}</span> : null}
       </div>
-      <p class="cons__lede">{t('tower.reports.lede')}</p>
+      <p class="cons__lede">{t('tower.claimReports.lede')}</p>
       {rows === null ? (
         <p class="cons__empty">{t('tower.queues.loading')}</p>
       ) : rows.length === 0 ? (
         <div class="cons__empty">
-          <p class="cons__emptyt">{t('tower.reports.emptyTitle')}</p>
-          <p>{t('tower.reports.emptyBody')}</p>
+          <p class="cons__emptyt">{t('tower.claimReports.emptyTitle')}</p>
+          <p>{t('tower.claimReports.emptyBody')}</p>
         </div>
       ) : (
         <Listing rows={rows} words={(row) => [row.number, row.parcelId, row.store, row.reason, row.from, row.to, row.heldBy]}>

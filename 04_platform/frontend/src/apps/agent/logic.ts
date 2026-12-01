@@ -1085,3 +1085,12 @@ export function weighedFor(pm: { kind: string; weighs?: boolean; weighedKg?: num
   if (!(kg > 0)) return pm.weighedKg == null ? undefined : null;
   return pm.weighedKg === kg ? kg : null;
 }
+
+/**
+ * 2026-12-01 — WHAT THE SHOP IS TOLD THE MOMENT ITS CLAIM IS SENT. Where the company that billed the load stated no cover, the
+ * claim closes itself at once as the damage claim report and nobody decides it; only where cover is stated does a member of
+ * staff. The toast said "An operator decides it" either way — the opposite of the line the screen then showed.
+ */
+export function claimSentWords(claim: { decision?: string } | undefined): 'agent.freight.claimToastReport' | 'agent.freight.claimToastDetail' {
+  return claim?.decision === 'report_only' ? 'agent.freight.claimToastReport' : 'agent.freight.claimToastDetail';
+}

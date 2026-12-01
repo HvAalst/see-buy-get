@@ -283,3 +283,16 @@ describe('hubPapersOf — what a member of staff looks at before letting a hub w
     expect(hubPapersOf({ papers: { idCopyRef: 'id', licenceRef: 'licence', photoRefs: ['front', 'yard'], submittedAt: '2026-10-21T08:00:00.000Z' } })).toEqual(['licence', 'id', 'front', 'yard']);
   });
 });
+
+describe('two lists, two names (2026-12-01)', () => {
+  it('Reported messages and Damage claim reports each say their own title and text: the second had overwritten the first', async () => {
+    const { t: said } = await import('../../shared/i18n');
+    expect(said('tower.reports.title')).toBe('Reported messages');
+    expect(said('tower.reports.lede')).toMatch(/^Messages somebody reported in a conversation/);
+    expect(said('tower.reports.emptyTitle')).toBe('No reported messages');
+    expect(said('tower.reports.count', { n: 2 })).toBe('2 reports');
+    expect(said('tower.claimReports.title')).toBe('Damage claim reports');
+    expect(said('tower.claimReports.lede')).toMatch(/^Every problem reported, newest first/);
+    expect(said('tower.claimReports.count', { n: 2 })).toBe('2 made');
+  });
+});

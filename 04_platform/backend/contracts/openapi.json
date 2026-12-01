@@ -69247,6 +69247,13 @@
               "size"
             ]
           },
+          "sizeKg": {
+            "type": "number",
+            "description": "2026-12-01 — a measured parcel: what it counts as by its size on THIS card (its volume by the service's divisor, before\nthe step), and that divisor — so the line under a price names the list's own figures, never the network's 7,875."
+          },
+          "divisor": {
+            "type": "number"
+          },
           "lines": {
             "type": "array",
             "items": {

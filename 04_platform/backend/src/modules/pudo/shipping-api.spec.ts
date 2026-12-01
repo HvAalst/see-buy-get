@@ -164,7 +164,7 @@ describe('the public shipping quote', () => {
     expect(q.eta.readyAt).toMatch(/^\d{4}-/);
     expect(q.route.hops[0]).toBe('Nairobi CBD');
     // Size or weight, whichever is more (2026-10-27): which one set the price, so a store can tell its buyer why.
-    expect(q.parcel.chargedBy).toEqual({ by: 'weight', countsAsKg: 2, weighsKg: 2 });
+    expect(q.parcel.chargedBy).toEqual({ by: 'weight', countsAsKg: 0.8, weighsKg: 2 });
     const bigLight = shipping.quote({ from: { country: 'KE', area: 'Nairobi' }, to: { country: 'KE', area: 'Kisumu' }, dimensionsCm: { l: 50, w: 40, h: 30 }, weightKg: 6 });
     expect(bigLight.parcel.chargedBy).toEqual({ by: 'size', countsAsKg: 7.6, weighsKg: 6 });
     // Only a tier, no tape measure: nothing of the kind is said.

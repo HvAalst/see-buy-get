@@ -259,6 +259,12 @@ export class ZonePrice {
   /** What set the billable weight: what it weighs, or how big it is. */
   @ApiProperty({ enum: ['weight', 'size'] })
   by: 'weight' | 'size';
+  /**
+   * 2026-12-01 — a measured parcel: what it counts as by its size on THIS card (its volume by the service's divisor, before
+   * the step), and that divisor — so the line under a price names the list's own figures, never the network's 7,875.
+   */
+  @ApiPropertyOptional() sizeKg?: number;
+  @ApiPropertyOptional() divisor?: number;
   @ApiProperty({ type: [ZonePriceLine] })
   lines: ZonePriceLine[];
   /** The card's price for the journey: the table, the ends, the surcharges — at least the minimum. Before shop fees, our fee and tax. */

@@ -10,7 +10,7 @@ import type { Vehicle } from './fleet.types';
 import { Router, ROUTER } from './router';
 import { isOpenAt, nextOpenAt } from './hours';
 import { PresenceService } from '../../foundation/presence/presence.service';
-import { BAG_CAPACITY_UNITS, BORDER_DWELL_H, BORDER_ROUTE_LEG_H, chargedByOf, DISPATCH_BUFFER_H, HANDOVER_BUFFER_H, NEAR_CARRIER_KM, NETWORK_JURISDICTION, SIZE_LANE, SIZE_TRANSPORT_FACTOR, SIZE_WEIGHT_KG, taxOn, VEHICLE_SPEED_KMH, withPlatformFee } from './pudo.config';
+import { BAG_CAPACITY_UNITS, BORDER_DWELL_H, BORDER_ROUTE_LEG_H, chargedByOf, chargedByOnList, type ChargedBy, DISPATCH_BUFFER_H, HANDOVER_BUFFER_H, NEAR_CARRIER_KM, NETWORK_JURISDICTION, SIZE_LANE, SIZE_TRANSPORT_FACTOR, SIZE_WEIGHT_KG, taxOn, VEHICLE_SPEED_KMH, withPlatformFee } from './pudo.config';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { ResolvedInsurance, ResolvedRates, ResolvedTax } from '../../foundation/entity/entity.types';
 import { currencyForJurisdiction, requireCurrencyFor } from '../../foundation/money/currency';
@@ -186,7 +186,7 @@ export interface ShipmentQuote {
    * whichever is more — what it counts as in kg, what it weighs, and whether it was charged as a whole bag, the most one
    * parcel is. Absent on a parcel priced by its size band, or where the weight was not given.
    */
-  chargedBy?: { by: 'size' | 'weight'; countsAsKg: number; weighsKg: number; wholeBag?: true };
+  chargedBy?: ChargedBy;
   /**
    * The per-km rates the two prices were taken from, and WHOSE (the user, 2026-10-25: "a quote price should be taken
    * only from vehicles that can carry that load, within the unified currency range and the asker should be able to
@@ -744,10 +744,12 @@ export class RoutingService {
       const provision = Math.round(base * stack.costOfRiskPct * 100) / 100;
       return { transport: t, base, fee: Math.round((total - base) * 100) / 100, total, tax, gross, provision };
     };
+    // 2026-12-01 — under a price list the line is said in the list's figures; else by the network's own density.
+    const chargedBy = zoned ? chargedByOnList(zoned.price, carriers.kg) : measured != null ? chargedByOf(measured, carriers.kg, carriers.dims) : undefined;
     return {
       hops: plan.hops, nodes, legs, entityIds, sellerEntityId: sellerId, currency, fx, crossesBorder: crossings.length > 0, crossings,
       ...(unionPassageOn(plan.hops) ? { withinUnion: unionPassageOn(plan.hops) } : {}),
-      totalKm, nodeFees, size, transportFactor: factor, factorBasis: measured != null ? 'measured' : 'band', ...(measured != null && chargedByOf(measured, carriers.kg) ? { chargedBy: chargedByOf(measured, carriers.kg) } : {}), perKm, platformFeePct: feePct, rates: stack, tax: taxRule, insurance,
+      totalKm, nodeFees, size, transportFactor: factor, factorBasis: measured != null ? 'measured' : 'band', ...(chargedBy ? { chargedBy } : {}), perKm, platformFeePct: feePct, rates: stack, tax: taxRule, insurance,
       flexible: leg(max), locked: leg(min),
       ...(zoned ? { zone: { ...zoned.price, plannedCost: plannedCostOf() } } : {}),
       ...(contract && zoned?.contract ? { businessRate: { kind: 'card' as const } } : discount > 0 ? { businessRate: { kind: 'discount' as const, discountPct: discount } } : {}),

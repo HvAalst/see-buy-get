@@ -248,6 +248,7 @@ export class PriceCardService {
       km,
       billableKg: r2(billableKg),
       by: counted > (weighed ?? 0) ? 'size' : 'weight',
+      ...(ask.dims ? { sizeKg: Math.round(volume * 10) / 10, divisor: ask.door ? w.divisorDoor : w.divisorShop } : {}),
       lines,
       amount: r2(Math.max(subtotal, card.minimum)),
     };

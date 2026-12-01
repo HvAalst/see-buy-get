@@ -64,7 +64,7 @@ import { AuthService } from '../../foundation/auth/auth.service';
 import { ShopStaffService } from './shop-staff.service';
 import {
   BAG_CAPACITY_UNITS, DIM_DIVISOR, MEDIUM_CM3, MEDIUM_KG, SIZE_LIMITS, SIZE_TRANSPORT_FACTOR, SIZE_UNITS,
-  chargedByOf, classifySize, measuredFactor,
+  chargedByOf, chargedByOnList, classifySize, measuredFactor,
 } from './pudo.config';
 import { DigitalTwinService } from '../m7/digital-twin.service';
 import { TrackingService } from '../m4/tracking.service';
@@ -348,13 +348,32 @@ describe('dimensional weight', () => {
       // an airline's 6,000), so its size sets the price.
       expect((controller.quote(from.did, to.did, undefined, '50', '40', '30', '6') as unknown as Said).chargedBy).toEqual({ by: 'size', countsAsKg: 7.6, weighsKg: 6 });
       // The same box at 9 kg: its weight sets it.
-      expect((controller.quote(from.did, to.did, undefined, '50', '40', '30', '9') as unknown as Said).chargedBy).toEqual({ by: 'weight', countsAsKg: 9, weighsKg: 9 });
+      expect((controller.quote(from.did, to.did, undefined, '50', '40', '30', '9') as unknown as Said).chargedBy).toEqual({ by: 'weight', countsAsKg: 7.6, weighsKg: 9 });
       // A parcel priced by its size band says nothing of the kind: nobody measured it.
       expect((controller.quote(from.did, to.did, 'M') as unknown as Said).chargedBy).toBeUndefined();
       // The most one parcel is charged is a whole bag, and that is said; without a weight there is nothing to compare.
       expect(chargedByOf(BAG_CAPACITY_UNITS, 3)).toEqual({ by: 'size', countsAsKg: 50, weighsKg: 3, wholeBag: true });
       expect(chargedByOf(1.2, undefined)).toBeUndefined();
       expect(chargedByOf(Number.NaN, 2)).toBeUndefined();
+    });
+
+    it('by its weight: what the box counts as by its size is the box’s own figure, never the weight said twice (2026-12-01)', () => {
+      // 50 × 40 × 30 cm is 7.6 kg by its size; at 9 kg its weight sets the price, and the line says 7.6, not 9.
+      expect(chargedByOf(9 / 5, 9, { l: 50, w: 40, h: 30 })).toEqual({ by: 'weight', countsAsKg: 7.6, weighsKg: 9 });
+      // Without the measures there is no figure of its size to say: the weight, which the line reads as "not more".
+      expect(chargedByOf(9 / 5, 9)).toEqual({ by: 'weight', countsAsKg: 9, weighsKg: 9 });
+    });
+
+    it('under a price list the line is said in the list’s own figures: its divisor, and the weight it billed (2026-12-01)', () => {
+      // By its size: the weight the list billed (rounded up to its step), beside what it weighs, and the list's divisor.
+      expect(chargedByOnList({ by: 'size', billableKg: 10.5, sizeKg: 10, divisor: 6000 }, 6)).toEqual({ by: 'size', countsAsKg: 10.5, weighsKg: 6, divisor: 6000 });
+      // By its weight: what the box counts as by the list's divisor.
+      expect(chargedByOnList({ by: 'weight', billableKg: 12, sizeKg: 10, divisor: 6000 }, 12)).toEqual({ by: 'weight', countsAsKg: 10, weighsKg: 12, divisor: 6000 });
+      // A list that does not count size under a weight: the box is bigger than it weighs, so "counts as less" would be false. Nothing is said.
+      expect(chargedByOnList({ by: 'weight', billableKg: 1, sizeKg: 4, divisor: 6000 }, 0.8)).toBeUndefined();
+      // Not measured, or not weighed: nothing to compare.
+      expect(chargedByOnList({ by: 'weight', billableKg: 5 }, 5)).toBeUndefined();
+      expect(chargedByOnList({ by: 'size', billableKg: 5, sizeKg: 4.2, divisor: 6000 }, undefined)).toBeUndefined();
     });
 
     it('believes the tape measure over a contradicting declared size', () => {

@@ -330,6 +330,9 @@ describe('what this server is connected to', () => {
       expect(s.line).toContain('It never signs in to an account that exists');
       // Off (null), and on a sandbox, it is not said at all.
       expect(smsSays(sms(noSms), false, since, t, null).tag).toBe('No code can be sent');
+      // 2026-12-01 — and the remedy is not Twilio alone: another text route set up on Sign-in codes does as well.
+      expect(smsSays(sms(noSms), false, since, t, null).line).toContain('Another text route set up on Sign-in codes — Africa’s Talking — does as well.');
+      expect(smsSays(sms(noSms), true, since, t, null).line).not.toContain('Another text route');
       expect(smsSays(sms(noSms), true, since, t, { until: '2026-11-30' }).tag).not.toBe('Review code 000000');
     });
 
@@ -340,7 +343,7 @@ describe('what this server is connected to', () => {
       // With part of an account set, which part is missing is said after it.
       const half = smsSays(sms({ ...noSms, accountSet: true, problem: 'no_credential' }), false, since, t);
       expect(half.tone).toBe('danger');
-      expect(half.line).toMatch(/before this server is relied on\. Twilio’s account is set and there is nothing to sign with\. Set TWILIO_API_KEY_SID with TWILIO_API_KEY_SECRET, or TWILIO_AUTH_TOKEN, and restart the server\.$/);
+      expect(half.line).toMatch(/before this server is relied on\. Another text route set up on Sign-in codes — Africa’s Talking — does as well\. Twilio’s account is set and there is nothing to sign with\. Set TWILIO_API_KEY_SID with TWILIO_API_KEY_SECRET, or TWILIO_AUTH_TOKEN, and restart the server\.$/);
     });
 
     it('says which part of a half-made set-up is missing — and that a sandbox with a whole account still does not text', () => {

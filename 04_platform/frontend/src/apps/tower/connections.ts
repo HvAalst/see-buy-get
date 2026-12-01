@@ -320,7 +320,8 @@ export function smsSays(c: SmsConnection, sandbox: boolean, since: string, t: Tr
     // The review code: new accounts get in with 000000 until the day it names — said in amber, with the day, and why it is not live.
     if (!sandbox && reviewCode) return { tone: 'warn', tag: t('tower.conn.tag.reviewCode'), line: [t('tower.conn.sms.reviewLive', { until: reviewCode.until }), owner, why].filter(Boolean).join(' ') };
     if (owner) return { tone: 'warn', tag: t('tower.conn.tag.ownerCodes'), line: [owner, t('tower.conn.sms.keptLive'), why].filter(Boolean).join(' ') };
-    if (!sandbox) return { tone: 'danger', tag: t('tower.conn.tag.noCodes'), line: [t('tower.conn.sms.keptLive'), why].filter(Boolean).join(' ') };
+    // 2026-12-01 — the remedy named Twilio alone; any text route set up on Sign-in codes carries a code as well.
+    if (!sandbox) return { tone: 'danger', tag: t('tower.conn.tag.noCodes'), line: [t('tower.conn.sms.keptLive'), t('tower.conn.sms.keptLiveOther'), why].filter(Boolean).join(' ') };
     // On a sandbox, kept is how it should be — with a whole account set too, which a sandbox does not use. Half an
     // account is somebody's unfinished set-up, and is said as that.
     return { tone: c.problem && c.problem !== 'sandbox' ? 'warn' : 'info', tag: t('tower.conn.tag.kept'), line: [t('tower.conn.sms.kept', { n: c.written }), why].filter(Boolean).join(' ') };

@@ -36,7 +36,7 @@ import { signal } from '../../shared/feedback';
 import { downloadZpl, triggerDownload } from '../../shared/download';
 import { topUpTermsOf, type TopUpTerms } from '../../shared/topup-fee';
 import type { CustodyCapView } from '../../shared/custodyCap';
-import { bodyHintValue, bookFreightMissing, dangerousGoodsValue, isDangerousNature, busScan, EMPTY_ACCEPT, type BusList, excludedBodiesValue, handoverRoute, incotermValue, money, otpValid, packagingValue, parseBudget, parseDims, plannedPickupIso, putAwayList, termsBlock, weighedFor, type AcceptForm, type DimsForm, abroadRouteFor, abroadBlock, abroadExtras, type AbroadForm } from './logic';
+import { bodyHintValue, bookFreightMissing, claimSentWords, dangerousGoodsValue, isDangerousNature, busScan, EMPTY_ACCEPT, type BusList, excludedBodiesValue, handoverRoute, incotermValue, money, otpValid, packagingValue, parseBudget, parseDims, plannedPickupIso, putAwayList, termsBlock, weighedFor, type AcceptForm, type DimsForm, abroadRouteFor, abroadBlock, abroadExtras, type AbroadForm } from './logic';
 import type { GeoPoint } from '../../shared/geo';
 import { peopleApi } from './people';
 import { clearStaff, ownerOnlyScreen, readStaff, saveStaff, type StaffAtCounter, type StaffSession } from './staff';
@@ -2142,14 +2142,18 @@ export function useAgentApp() {
     [client, run, fail, pushToast, t, loadPosted],
   );
 
-  /** FP3b — the shop says the delivered goods were damaged, short, or never arrived. An operator decides it. */
+  /**
+   * FP3b — the shop says the delivered goods were damaged, short, or never arrived. Where the company that billed the load
+   * stated cover, a member of staff decides it; where it stated none the claim closes itself as the damage claim report —
+   * and the toast says which happened (2026-12-01: it said "An operator decides it" either way).
+   */
   const openFreightClaim = useCallback(
     async (freightId: string, body: { kind: 'damaged' | 'short' | 'not_received'; description: string; photoRef?: string }) => {
       if (!client) return;
       await run(`claim-freight:${freightId}`, async () => {
         const r = await client.api.openFreightClaim(freightId, body);
         if (r.error) return fail(r.error);
-        pushToast({ tone: 'ok', icon: 'check', title: t('agent.freight.claimToast'), detail: t('agent.freight.claimToastDetail') });
+        pushToast({ tone: 'ok', icon: 'check', title: t('agent.freight.claimToast'), detail: t(claimSentWords((r.data as { claim?: { decision?: string } } | undefined)?.claim)) });
         await loadPosted();
       });
     },

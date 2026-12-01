@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
 import { t } from './i18n';
-import { sizePriceLine } from './sizePrice';
+import { sizePriceLine, sizePriceRule } from './sizePrice';
 import { SizePriceNote } from './SizePriceNote';
 
 /*
@@ -14,7 +14,17 @@ describe('what set a measured parcel’s price', () => {
   });
 
   it('says weight set it, when the box weighs more than its size counts as', () => {
-    expect(sizePriceLine({ by: 'weight', countsAsKg: 9, weighsKg: 9 }, t)).toBe('Priced by its weight, 9 kg — by its size it counts as less (9 kg).');
+    expect(sizePriceLine({ by: 'weight', countsAsKg: 7.6, weighsKg: 9 }, t)).toBe('Priced by its weight, 9 kg — by its size it counts as less (7.6 kg).');
+    // 2026-12-01 — never the weight said twice as "less": with no smaller figure of its size, no figure.
+    expect(sizePriceLine({ by: 'weight', countsAsKg: 9, weighsKg: 9 }, t)).toBe('Priced by its weight, 9 kg — by its size it does not count as more.');
+  });
+
+  it('under a price list, the rule a tap away names the list’s own number, never 7,875 (2026-12-01)', () => {
+    const listed = { by: 'size' as const, countsAsKg: 4, weighsKg: 2, divisor: 6000 };
+    expect(sizePriceLine(listed, t)).toBe('Priced by its size: it counts as 4 kg — it weighs 2 kg.');
+    expect(sizePriceRule(listed, t)).toContain('divided by 6,000');
+    expect(sizePriceRule(listed, t)).not.toContain('7,875');
+    expect(sizePriceRule({ by: 'size', countsAsKg: 7.6, weighsKg: 6 }, t)).toBe(t('common.sizePrice.whyRule'));
   });
 
   it('says a whole bag, the most one parcel is charged', () => {

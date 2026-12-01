@@ -281,6 +281,10 @@ describe('a country’s price card (zone pricing, step 2)', () => {
     // 40 × 30 × 20 cm: 4 kg by size shop to shop (÷ 6,000), 4.8 kg to a door (÷ 5,000) — both up to the 5 kg step.
     const shop = cards.price('sbg-ke', { from: code.A, to: code.A, kg: 2.4, dims: { l: 40, w: 30, h: 20 } });
     expect(shop).toMatchObject({ billableKg: 4, by: 'size', amount: 100 });
+    // 2026-12-01 — and says what it counted by size and by which number, for the line under the price; nothing unmeasured.
+    expect(shop).toMatchObject({ sizeKg: 4, divisor: 6000 });
+    expect(cards.price('sbg-ke', { from: code.A, to: code.A, kg: 2.4, dims: { l: 40, w: 30, h: 20 }, door: true })).toMatchObject({ sizeKg: 4.8, divisor: 5000 });
+    expect(cards.price('sbg-ke', { from: code.A, to: code.A, kg: 2.4 })).not.toHaveProperty('sizeKg');
     const door = cards.price('sbg-ke', { from: code.A, to: code.A, kg: 2.4, dims: { l: 40, w: 30, h: 20 }, door: true, fragile: true });
     expect(door.billableKg).toBe(5);
     expect(door.lines.map((l) => l.key)).toEqual(['table', 'door', 'fragile']);

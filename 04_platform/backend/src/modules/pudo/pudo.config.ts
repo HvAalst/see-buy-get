@@ -407,11 +407,39 @@ export const DIM_DIVISOR = Math.round(MEDIUM_CM3 / MEDIUM_KG);
  * factor priced back into kg (a medium is MEDIUM_KG), and whether its SIZE or its weight set it — the box counts as more by
  * its size than it weighs. `wholeBag`: capped at the most one parcel is charged. Nothing to say without the weight.
  */
-export function chargedByOf(factor: number, weighsKg?: number): { by: 'size' | 'weight'; countsAsKg: number; weighsKg: number; wholeBag?: true } | undefined {
+export function chargedByOf(factor: number, weighsKg?: number, dims?: { l: number; w: number; h: number }): ChargedBy | undefined {
   if (!(Number.isFinite(factor) && factor > 0) || !(typeof weighsKg === 'number' && Number.isFinite(weighsKg) && weighsKg > 0)) return undefined;
   const countsAsKg = Math.round(factor * MEDIUM_KG * 10) / 10;
   const weighs = Math.round(weighsKg * 10) / 10;
-  return { by: countsAsKg > weighs ? 'size' : 'weight', countsAsKg, weighsKg: weighs, ...(factor >= BAG_CAPACITY_UNITS ? { wholeBag: true as const } : {}) };
+  if (countsAsKg > weighs) return { by: 'size', countsAsKg, weighsKg: weighs, ...(factor >= BAG_CAPACITY_UNITS ? { wholeBag: true as const } : {}) };
+  // 2026-12-01 — its weight set it: what it counts as BY ITS SIZE is the box's own figure, not the weight said twice
+  // ("by its size it counts as less (9 kg)" under a 9 kg box). Unknown without the measures: then the weight, and the line says no figure.
+  const bySize = dims && [dims.l, dims.w, dims.h].every((n) => Number.isFinite(n) && n > 0) ? Math.round(((dims.l * dims.w * dims.h) / DIM_DIVISOR) * 10) / 10 : weighs;
+  return { by: 'weight', countsAsKg: Math.min(bySize, weighs), weighsKg: weighs, ...(factor >= BAG_CAPACITY_UNITS ? { wholeBag: true as const } : {}) };
+}
+
+/** What set a measured parcel's price, as the line under it says it. `divisor`: a price list's own, where a list priced it. */
+export interface ChargedBy {
+  by: 'size' | 'weight';
+  countsAsKg: number;
+  weighsKg: number;
+  wholeBag?: true;
+  divisor?: number;
+}
+
+/**
+ * 2026-12-01 — THE SAME LINE UNDER A PRICE LIST, in the list's own figures (found while the help was brought up to date: the
+ * line said the network's 7,875 where a country's list divides by its own number and rounds up to its step). By its size:
+ * the weight the list billed. By its weight: what the box counts as by the list's divisor. Nothing without the measures and
+ * the weight — and nothing where the list does not count size for so light a parcel though its box is bigger: there is no
+ * true "counts as less" to say.
+ */
+export function chargedByOnList(price: { by: 'size' | 'weight'; billableKg: number; sizeKg?: number; divisor?: number }, weighsKg?: number): ChargedBy | undefined {
+  if (price.sizeKg == null || !price.divisor || !(typeof weighsKg === 'number' && Number.isFinite(weighsKg) && weighsKg > 0)) return undefined;
+  const weighs = Math.round(weighsKg * 10) / 10;
+  if (price.by === 'size') return { by: 'size', countsAsKg: price.billableKg, weighsKg: weighs, divisor: price.divisor };
+  if (price.sizeKg > weighs) return undefined;
+  return { by: 'weight', countsAsKg: price.sizeKg, weighsKg: weighs, divisor: price.divisor };
 }
 
 /**
