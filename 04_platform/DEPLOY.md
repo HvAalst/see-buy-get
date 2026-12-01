@@ -351,6 +351,32 @@ the road distances between its zones, frozen with the card; a card already appro
 with. To switch it off, take the two lines out and `docker compose up -d --remove-orphans api`: everything goes back to
 the estimate.
 
+#### The road engine on a server of its own
+
+The engine holds its whole map in memory (about 3 GB for Kenya and the Netherlands), which a 4 GB server cannot
+spare beside the platform. Since 2026-12-01 it can run on a Droplet of its own, and the platform is pointed at it:
+
+1. On DigitalOcean, create a Droplet: Ubuntu, 4 GB of memory, in the **same region and the same VPC network** as the
+   platform’s. No volume, no backups needed: it holds nothing that cannot be fetched again.
+2. Open its **Console** and run, as root:
+
+   ```
+   curl -fsSL https://raw.githubusercontent.com/HvAalst/see-buy-get/main/04_platform/scripts/setup-roads-droplet.sh | bash
+   ```
+
+   It installs Docker, starts the engine with the newest map, waits until it answers, and prints the address to set.
+   It refuses a Droplet with no private address: the engine has no password, so it listens on the private (VPC)
+   address only, never on the internet. It fetches the new map by itself every Sunday at 05:00 UTC.
+3. On the platform’s server, in `/opt/seebuyget/.env`: take out `COMPOSE_PROFILES=roads`, and set
+   `GLOS_ROUTER_URL=http://<the private address it printed>:5000`.
+4. On GitHub: **Actions → Deploy → Run workflow**, the field left empty. The release stops the engine that ran
+   beside the platform, and the API asks the new one.
+5. In the console, **Connections → Check now**.
+
+While that Droplet is down or being rebuilt, the platform estimates distances as it did before; nothing else stops.
+A bigger map (more countries in `.github/workflows/roads.yml`) means resizing that Droplet only, and running the
+script again with `ROADS_MEMORY=6g` before `bash`.
+
 ### Backups
 
 The two volumes are the business. Turn on Droplet backups (or volume snapshots), and keep a copy off the server too —

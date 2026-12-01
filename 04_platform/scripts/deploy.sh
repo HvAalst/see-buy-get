@@ -90,7 +90,13 @@ snapshot() { # label
 
 # Never builds and never pulls: ours are the ones this script fetched and named `current`, the database's the one
 # step 4b fetched.
-up() { docker compose up --detach --remove-orphans --no-build --pull never --wait --wait-timeout "$WAIT_SECONDS"; }
+# 2026-12-01 — the road engine may live on a server of its own (setup-roads-droplet.sh): with `roads` taken out of
+# COMPOSE_PROFILES its container here is no orphan (the service is still written in the file), so it is stopped by name,
+# or it would keep its 3 GB for a map nobody asks.
+up() {
+  docker compose config --services 2>/dev/null | grep -qx osrm || docker compose --profile roads rm --stop --force osrm >/dev/null 2>&1 || true
+  docker compose up --detach --remove-orphans --no-build --pull never --wait --wait-timeout "$WAIT_SECONDS"
+}
 
 show_failure() {
   docker compose ps --all || true
