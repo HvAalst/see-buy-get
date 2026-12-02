@@ -357,6 +357,10 @@ rather than confirming it.
   that rings the yard and the same "I was there" form — a fleet's account goes under the fleet's own name. Whoever gave an
   account is told when the yard answers (`yard_answered`). **An unanswered account stops counting after 20 days**
   (the owner, 2026-12-02: "20 days and stop counting is fine"; `VISIT_COUNTS_DAYS`): still shown, marked old, worked
-  out on each read and never stored. The yard is rung by a button; its number is not printed.
+  out on each read and never stored. The yard is rung by a button; its number is not printed. **How often a yard answered is shown as a count**
+  (the owner, 2026-12-02: "fix as recommended"): the accounts it answered in the last 90 days (`ANSWERS_SHOWN_DAYS`,
+  `answered90`), on its register and on the finder, with no judgement beside it. The times are kept in their own list
+  (`empty-depot-answers`), because a company's newer account replaces its older one and the count must not shrink.
+  The saved contact card still carries the number: saving a contact is the person's own act.
 - **Whether a barge leg needs a schedule concept** at all for a first version, or whether a sailing is
   simply a load with a fixed departure that the market cannot bid on.

@@ -67,6 +67,7 @@ export const words: Record<string, string> = {
   "tower.depots.visit.closed": "{by} alikuta yadi imefungwa tarehe {d}",
   "tower.depots.visitAnswered": "Yadi ilijibu tarehe {d}",
   "tower.depots.visitOld": "Ni ya zaidi ya siku 20: haihesabiwi tena",
+  "tower.depots.answered90": "Maelezo ambayo yadi hii ilijibu katika siku 90 zilizopita: {n}",
   "tower.depots.call": "Piga simu yadi",
   "tower.depots.status.questioned": "Mgeni alikuta tofauti",
   "tower.depots.status.confirmed": "Yadi ilisema tena tarehe {d}",

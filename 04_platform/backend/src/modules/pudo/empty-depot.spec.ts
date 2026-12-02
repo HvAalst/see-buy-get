@@ -300,6 +300,26 @@ describe('a yard that says it holds empties', () => {
       expect(answered.status).toBe('confirmed');
     });
 
+    it('how many accounts the yard answered in the last ninety days is counted, and a replaced account does not shrink it', () => {
+      const DAY = 86_400_000;
+      const third = entities.createCompany({ kind: 'partner', jurisdiction: 'ke', name: 'Kilindini Hauliers' }, 'Amina').entityId;
+      expect(depots.registerOf(yardId, T0).answered90).toBe(0);
+      depots.visit(yardId, haulier(), { found: 'nothing' }, T0);
+      depots.visit(yardId, { id: third, name: 'Kilindini Hauliers' }, { found: 'closed' }, T0 + 1000);
+      // Two accounts answered at once count as two; answering with nothing to answer counts as none.
+      expect(depots.confirm(yardId, 'Gate', T0 + DAY).answered90).toBe(2);
+      expect(depots.confirm(yardId, 'Gate', T0 + 2 * DAY).answered90).toBe(2);
+      // The same company comes again: its newer account replaces its older one, and the count still grows.
+      depots.visit(yardId, haulier(), { found: 'closed' }, T0 + 30 * DAY);
+      expect(depots.registerOf(yardId, T0 + 30 * DAY).answered90).toBe(2);
+      expect(depots.confirm(yardId, 'Gate', T0 + 31 * DAY).answered90).toBe(3);
+      expect(depots.list({}, T0 + 31 * DAY)[0].answered90).toBe(3);
+      // Ninety days after an answer it still shows; the moment after, it does not. Worked out on the read.
+      expect(depots.registerOf(yardId, T0 + 91 * DAY).answered90).toBe(3);
+      expect(depots.registerOf(yardId, T0 + 91 * DAY + 1).answered90).toBe(1);
+      expect(depots.registerOf(yardId, T0 + 122 * DAY).answered90).toBe(0);
+    });
+
     it('one account per company: saying it again replaces your own words and nobody else’s', () => {
       const third = entities.createCompany({ kind: 'partner', jurisdiction: 'ke', name: 'Kilindini Hauliers' }, 'Amina').entityId;
       depots.visit(yardId, haulier(), { found: 'nothing' }, T0 + 1000);

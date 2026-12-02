@@ -87,6 +87,8 @@ export class DepotVisitView {
 export class DepotRegisterView {
   @ApiProperty({ enum: ['stated', 'questioned', 'confirmed'] }) status: string;
   @ApiProperty({ type: [DepotVisitView] }) visits: DepotVisitView[];
+  /** Accounts the yard answered in the last 90 days. A count, never a verdict. */
+  @ApiProperty() answered90: number;
   @ApiPropertyOptional() confirmedAt?: string;
   @ApiPropertyOptional() confirmedBy?: string;
   @ApiProperty() entityId: string;
@@ -111,6 +113,8 @@ export class DepotRegisterView {
 export class DepotRow {
   @ApiProperty({ enum: ['stated', 'questioned', 'confirmed'] }) status: string;
   @ApiProperty({ type: [DepotVisitView] }) visits: DepotVisitView[];
+  /** Accounts the yard answered in the last 90 days. A count, never a verdict. */
+  @ApiProperty() answered90: number;
   @ApiProperty() entityId: string;
   @ApiProperty() placeLabel: string;
   @ApiProperty() country: string;

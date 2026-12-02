@@ -108,12 +108,14 @@ describe('yards with empty containers, in the Fleet app', () => {
   });
 
   it('an answered account is shown as answered, and no yard at all is said in words', async () => {
-    await mount({ list: async () => ({ data: [yard({ status: 'confirmed', visits: [{ byId: 'x', byName: 'Kilindini Hauliers', found: 'closed', at: '2026-12-01T09:00:00.000Z', answeredAt: '2026-12-02T07:00:00.000Z' }] })] }) as never, visit: vi.fn() as never });
+    await mount({ list: async () => ({ data: [yard({ status: 'confirmed', answered90: 2, visits: [{ byId: 'x', byName: 'Kilindini Hauliers', found: 'closed', at: '2026-12-01T09:00:00.000Z', answeredAt: '2026-12-02T07:00:00.000Z' }] })] }) as never, visit: vi.fn() as never });
     await tap(document.querySelector('[data-yard="ent_yard"]'));
     const visits = document.querySelector('.sheet [data-yard-visits]')!;
     expect(visits.textContent).toContain(t('fleet.yards.visit.closed', { by: 'Kilindini Hauliers', d: '2026-12-01' }));
     expect(visits.textContent).toContain(t('fleet.yards.visitAnswered', { d: '2026-12-02' }));
     expect(visits.textContent).not.toContain(t('fleet.yards.visitOld'));
+    // How often the yard answered, as a count.
+    expect(document.querySelector('.sheet [data-yard-answered]')?.textContent).toBe(t('fleet.yards.answered90', { n: 2 }));
     await act(async () => {
       render(null, host);
     });
@@ -124,6 +126,8 @@ describe('yards with empty containers, in the Fleet app', () => {
     expect(document.querySelector('[data-yard="ent_yard"]')?.textContent).not.toContain(t('fleet.yards.questioned'));
     await tap(document.querySelector('[data-yard="ent_yard"]'));
     expect(document.querySelector('.sheet [data-yard-visits]')?.textContent).toContain(t('fleet.yards.visitOld'));
+    // A yard that answered nothing shows no count at all.
+    expect(document.querySelector('.sheet [data-yard-answered]')).toBeNull();
     await act(async () => {
       render(null, host);
     });

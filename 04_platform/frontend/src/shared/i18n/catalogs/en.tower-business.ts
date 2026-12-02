@@ -84,6 +84,7 @@ export const enTowerBusiness = {
   'tower.depots.visit.closed': '{by} found the yard closed on {d}',
   'tower.depots.visitAnswered': 'Answered by the yard on {d}',
   'tower.depots.visitOld': 'Older than 20 days: no longer counted',
+  'tower.depots.answered90': 'Accounts this yard answered in the last 90 days: {n}',
   'tower.depots.call': 'Call the yard',
   'tower.depots.status.questioned': 'A visitor found otherwise',
   'tower.depots.status.confirmed': 'Said again by the yard on {d}',

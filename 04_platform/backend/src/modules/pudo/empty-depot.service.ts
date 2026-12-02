@@ -88,6 +88,13 @@ export interface DepotVisit {
  * good. After this many days an unanswered account is still shown, as old, and the entry is the yard's word again.
  */
 export const VISIT_COUNTS_DAYS = 20;
+/**
+ * HOW OFTEN A YARD ANSWERED (2026-12-02 — the owner: "fix as recommended"). A yard may say again that it holds empties
+ * every time somebody finds none, and each answer clears the mark. Nobody judges that — but whoever is deciding where
+ * to drive may see it: the number of accounts the yard answered in this many days, as a count and nothing more. Kept
+ * as its own list of times, because a company's newer account replaces its older one and the count must not shrink.
+ */
+export const ANSWERS_SHOWN_DAYS = 90;
 /** `stated`: the yard's word alone. `questioned`: a visitor found otherwise since. `confirmed`: the yard said so again after one did. */
 export type DepotStatus = 'stated' | 'questioned' | 'confirmed';
 
@@ -126,6 +133,8 @@ export interface DepotRegister {
   basis: string;
   status: DepotStatus;
   visits: DepotVisit[];
+  /** Accounts the yard answered in the last ANSWERS_SHOWN_DAYS days. A count, never a verdict. */
+  answered90: number;
   confirmedAt?: string;
   confirmedBy?: string;
 }
@@ -140,6 +149,8 @@ export class EmptyDepotService {
   /** What each yard says is standing there, keyed by company. One entry per box. */
   private readonly said = new PersistentMap<string, DepotBoxSaid[]>('empty-depot-said');
   private readonly visits = new PersistentMap<string, DepotVisit[]>('empty-depot-visits');
+  /** When the yard answered an account — one time per account answered, the last ANSWERS_SHOWN_DAYS days of them. */
+  private readonly answers = new PersistentMap<string, string[]>('empty-depot-answers');
 
   constructor(
     private readonly entities: EntityService,
@@ -207,6 +218,7 @@ export class EmptyDepotService {
       basis: string;
       status: DepotStatus;
       visits: DepotVisit[];
+      answered90: number;
     }
   > {
     const country = q.country?.trim().toUpperCase();
@@ -237,6 +249,7 @@ export class EmptyDepotService {
           inboundCount: register.inbound.length,
           status: register.status,
           visits: register.visits,
+          answered90: register.answered90,
           ...(where ? { location: where, locationFrom: d.location ? ('pin' as const) : ('name' as const) } : {}),
           // A finder that says "ring them" and prints no number is the defect this closes.
           ...(card ? { contact: { ...card, basis: CONTACT_BASIS } } : {}),
@@ -338,7 +351,9 @@ export class EmptyDepotService {
       entityId,
       before.map((v) => (v.answeredAt ? v : { ...v, answeredAt: at, answeredBy: by })),
     );
-    for (const v of before.filter((x) => !x.answeredAt)) this.tellTheVisitor(depot, v);
+    const fresh = before.filter((x) => !x.answeredAt);
+    if (fresh.length) this.answers.set(entityId, [...this.answersWithin(entityId, now), ...fresh.map(() => at)]);
+    for (const v of fresh) this.tellTheVisitor(depot, v);
     return this.registerOf(entityId, now);
   }
 
@@ -360,12 +375,17 @@ export class EmptyDepotService {
       ?.catch(() => undefined);
   }
 
+  /** The times this yard answered an account, no older than ANSWERS_SHOWN_DAYS at `now`. */
+  private answersWithin(entityId: string, now: number): string[] {
+    return (this.answers.get(entityId) ?? []).filter((at) => now - Date.parse(at) <= ANSWERS_SHOWN_DAYS * 86_400_000);
+  }
+
   /** The accounts on a yard's entry, newest first, and what they make of its status. */
-  private standingOf(depot: EmptyDepot, now: number): { status: DepotStatus; visits: DepotVisit[] } {
+  private standingOf(depot: EmptyDepot, now: number): { status: DepotStatus; visits: DepotVisit[]; answered90: number } {
     const counts = (v: DepotVisit) => now - Date.parse(v.at) <= VISIT_COUNTS_DAYS * 86_400_000;
     const visits = [...(this.visits.get(depot.entityId) ?? [])].sort((a, b) => (a.at < b.at ? 1 : -1)).map((v) => (!v.answeredAt && !counts(v) ? { ...v, old: true } : v));
     const status: DepotStatus = visits.some((v) => !v.answeredAt && !v.old) ? 'questioned' : depot.confirmedAt ? 'confirmed' : 'stated';
-    return { status, visits };
+    return { status, visits, answered90: this.answersWithin(depot.entityId, now).length };
   }
 
   registerOf(entityId: string, now = Date.now()): DepotRegister {

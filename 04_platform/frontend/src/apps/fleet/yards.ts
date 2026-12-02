@@ -29,6 +29,8 @@ export interface Yard {
   inboundCount: number;
   status?: 'stated' | 'questioned' | 'confirmed';
   visits?: YardVisit[];
+  /** Accounts the yard answered in the last 90 days: a count, never a verdict. */
+  answered90?: number;
   contact?: { phone?: string; hours?: string; address?: string };
 }
 

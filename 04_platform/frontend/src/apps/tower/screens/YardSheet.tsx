@@ -123,7 +123,7 @@ export function YardSheet({ yard, onClose, onVisit }: { yard: DepotRow; onClose:
           <span class="cons__gatet">{t('tower.depots.visits')}</span>
           {yard.status === 'questioned' ? <span class="ctag ctag--warn">{t('tower.depots.status.questioned')}</span> : null}
         </div>
-        <YardVisits visits={yard.visits ?? []} />
+        <YardVisits visits={yard.visits ?? []} answered={yard.answered90} />
         {onVisit ? (
           <div data-yard-visit>
             <p class="cfield__label">{t('tower.depots.wasThere')}</p>

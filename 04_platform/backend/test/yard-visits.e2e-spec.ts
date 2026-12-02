@@ -82,15 +82,17 @@ describe('a yard’s entry, questioned and answered, over the wire', () => {
 
     // The finder shows it to everybody who looks for a yard.
     const found = (await http().get('/v1/sbg/depots').query({ q: 'Athi River empty yard' }).set(operator).expect(200)).body.items.find((d: { entityId: string }) => d.entityId === yard);
-    expect(found).toMatchObject({ status: 'questioned' });
+    expect(found).toMatchObject({ status: 'questioned', answered90: 0 });
 
     // The yard's last word.
     const after = (await http().post(`/v1/sbg/depots/${yard}/confirm`).set(operator).send({ by: 'Gate' }).expect(201)).body;
     expect(after.status).toBe('confirmed');
     expect(after.visits).toEqual([expect.objectContaining({ byName: 'Kilindini Hauliers', found: 'nothing', answeredBy: 'Gate' })]);
     expect(after.said).toHaveLength(1);
+    // How often the yard answered travels as a count, on its register and on the finder.
+    expect(after.answered90).toBe(1);
     const again = (await http().get('/v1/sbg/depots').query({ q: 'Athi River empty yard' }).set(operator).expect(200)).body.items.find((d: { entityId: string }) => d.entityId === yard);
-    expect(again.status).toBe('confirmed');
+    expect(again).toMatchObject({ status: 'confirmed', answered90: 1 });
 
     // A yard that took itself off the list has no entry left to question, and cannot "confirm" its way back.
     await http().post(`/v1/sbg/depots/${yard}/close`).set(operator).send({ by: 'Gate' }).expect(201);

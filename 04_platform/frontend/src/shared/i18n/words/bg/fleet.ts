@@ -232,6 +232,7 @@ export const words: Record<string, string> = {
   "fleet.yards.visit.closed": "{by} намери депото затворено на {d}",
   "fleet.yards.visitAnswered": "Депото отговори на {d}",
   "fleet.yards.visitOld": "По-старо от 20 дни: вече не се брои",
+  "fleet.yards.answered90": "Сведения, на които това депо е отговорило през последните 90 дни: {n}",
   "fleet.yards.wasThere": "Бях там: кажете какво намерихте",
   "fleet.yards.wasThereHint": "Показва се до собствените думи на депото, с името на Вашата фирма и датата. Депото може да отговори.",
   "fleet.yards.found.nothing": "Няма празни контейнери там",

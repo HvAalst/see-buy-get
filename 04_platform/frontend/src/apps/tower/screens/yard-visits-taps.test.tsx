@@ -108,7 +108,7 @@ describe('a yard’s entry, questioned by a visitor and answered by the yard', (
 
   it('the yard is rung by a button that never prints its number, and an old account says it is no longer counted', async () => {
     const old: DepotVisit = { ...NOTHING, old: true };
-    const api = standIn({ findDepots: async () => ({ data: { items: [{ ...row([old]), status: 'stated', contact: { phone: '+254 712 345 678', saidAt: '', saidBy: '', basis: '' } }] } }) });
+    const api = standIn({ findDepots: async () => ({ data: { items: [{ ...row([old]), status: 'stated', answered90: 3, contact: { phone: '+254 712 345 678', saidAt: '', saidBy: '', basis: '' } }] } }) });
     await mount({ name: 'Juma', entityId: 'ent_haulier' }, api);
     // Not counted: the list does not mark the entry as questioned.
     expect(document.querySelector('.crow')?.textContent).not.toContain(t('tower.depots.status.questioned'));
@@ -119,6 +119,8 @@ describe('a yard’s entry, questioned by a visitor and answered by the yard', (
     expect(ring.textContent).toContain(t('tower.depots.call'));
     expect(sheet.textContent).not.toContain('712');
     expect(sheet.textContent).toContain(t('tower.depots.visitOld'));
+    // How often the yard answered, as a count: three in the last ninety days.
+    expect(sheet.querySelector('[data-yard-answered]')?.textContent).toBe(t('tower.depots.answered90', { n: 3 }));
   });
 
   it('a refusal is shown in the sheet, and nothing is claimed as recorded', async () => {

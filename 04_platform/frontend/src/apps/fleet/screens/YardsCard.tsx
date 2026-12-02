@@ -106,6 +106,11 @@ function YardSheet({ yard, onClose, onVisit }: { yard: Yard; onClose: () => void
       )}
 
       <p class="field__label">{t('fleet.yards.visits')}</p>
+      {(yard.answered90 ?? 0) > 0 ? (
+        <p class="hint" data-yard-answered>
+          {t('fleet.yards.answered90', { n: yard.answered90 ?? 0 })}
+        </p>
+      ) : null}
       {visits.length === 0 ? (
         <p class="hint">{t('fleet.yards.visitNone')}</p>
       ) : (

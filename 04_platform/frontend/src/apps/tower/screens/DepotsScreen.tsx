@@ -29,6 +29,8 @@ export interface DepotRow {
   inboundCount: number;
   status?: 'stated' | 'questioned' | 'confirmed';
   visits?: DepotVisit[];
+  /** Accounts the yard answered in the last 90 days: a count, never a verdict. */
+  answered90?: number;
   /** How to reach them — their own entry. A finder without it tells you to ring nobody. */
   contact?: ContactCardView;
 }
@@ -49,11 +51,17 @@ export interface DepotVisit {
  * 2026-12-02 — WHAT VISITORS FOUND, beside the yard's own words (the owner: "Both can correct it. However the status can be
  * overriden by the Yard"). One line per company that said so: who, what, when, and whether the yard has answered since.
  */
-export function YardVisits({ visits }: { visits: DepotVisit[] }) {
+export function YardVisits({ visits, answered = 0 }: { visits: DepotVisit[]; answered?: number }) {
   const t = useT();
   if (!visits.length) return <p class="chint">{t('tower.depots.visitNone')}</p>;
   return (
     <div class="cons__facts" data-yard-visits>
+      {/* How often the yard answered: a count for whoever is deciding where to drive, and no opinion with it. */}
+      {answered > 0 ? (
+        <p class="chint" data-yard-answered>
+          {t('tower.depots.answered90', { n: answered })}
+        </p>
+      ) : null}
       {visits.map((v) => (
         <div key={v.byId} class="cons__fact">
           <span class="cons__factk">{v.byName}</span>
@@ -91,6 +99,7 @@ export interface DepotRegister {
   basis: string;
   status?: 'stated' | 'questioned' | 'confirmed';
   visits?: DepotVisit[];
+  answered90?: number;
   confirmedAt?: string;
 }
 
@@ -302,7 +311,7 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
               <span class="cons__gatet">{t('tower.depots.visits')}</span>
               {(register.visits ?? []).length ? <span class="ctag ctag--quiet">{(register.visits ?? []).length}</span> : null}
             </div>
-            <YardVisits visits={register.visits ?? []} />
+            <YardVisits visits={register.visits ?? []} answered={register.answered90} />
             {register.status === 'questioned' && !register.closed ? (
               <>
                 <p class="chint">{t('tower.depots.confirmHint')}</p>

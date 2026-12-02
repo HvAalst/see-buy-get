@@ -232,6 +232,7 @@ export const words: Record<string, string> = {
   "fleet.yards.visit.closed": "{by} alikuta yadi imefungwa tarehe {d}",
   "fleet.yards.visitAnswered": "Yadi ilijibu tarehe {d}",
   "fleet.yards.visitOld": "Ni ya zaidi ya siku 20: haihesabiwi tena",
+  "fleet.yards.answered90": "Maelezo ambayo yadi hii ilijibu katika siku 90 zilizopita: {n}",
   "fleet.yards.wasThere": "Nilikuwa huko: sema ulichokuta",
   "fleet.yards.wasThereHint": "Huonyeshwa kando ya maneno ya yadi yenyewe, pamoja na jina la kampuni yako na tarehe. Yadi inaweza kujibu.",
   "fleet.yards.found.nothing": "Hakuna makontena matupu huko",

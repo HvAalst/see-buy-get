@@ -67,6 +67,7 @@ export const words: Record<string, string> = {
   "tower.depots.visit.closed": "{by} በ{d} ማቆያው ተዘግቶ አገኘው",
   "tower.depots.visitAnswered": "ማቆያው በ{d} መልስ ሰጥቷል",
   "tower.depots.visitOld": "ከ20 ቀን በላይ የቆየ፦ ከእንግዲህ አይቆጠርም",
+  "tower.depots.answered90": "ይህ ማቆያ ባለፉት 90 ቀናት የመለሳቸው መግለጫዎች፦ {n}",
   "tower.depots.call": "ለማቆያው ይደውሉ",
   "tower.depots.status.questioned": "አንድ ጎብኚ የተለየ ነገር አግኝቷል",
   "tower.depots.status.confirmed": "ማቆያው በ{d} እንደገና ተናግሯል",

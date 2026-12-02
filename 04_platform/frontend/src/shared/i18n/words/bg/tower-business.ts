@@ -67,6 +67,7 @@ export const words: Record<string, string> = {
   "tower.depots.visit.closed": "{by} намери депото затворено на {d}",
   "tower.depots.visitAnswered": "Депото отговори на {d}",
   "tower.depots.visitOld": "По-старо от 20 дни: вече не се брои",
+  "tower.depots.answered90": "Сведения, на които това депо е отговорило през последните 90 дни: {n}",
   "tower.depots.call": "Обадете се на депото",
   "tower.depots.status.questioned": "Посетител е намерил друго",
   "tower.depots.status.confirmed": "Заявено отново от депото на {d}",

@@ -68856,6 +68856,10 @@
               "$ref": "#/components/schemas/DepotVisitView"
             }
           },
+          "answered90": {
+            "type": "number",
+            "description": "Accounts the yard answered in the last 90 days. A count, never a verdict."
+          },
           "entityId": {
             "type": "string"
           },
@@ -68904,6 +68908,7 @@
         "required": [
           "status",
           "visits",
+          "answered90",
           "entityId",
           "placeLabel",
           "country",
@@ -69009,6 +69014,10 @@
               "$ref": "#/components/schemas/DepotVisitView"
             }
           },
+          "answered90": {
+            "type": "number",
+            "description": "Accounts the yard answered in the last 90 days. A count, never a verdict."
+          },
           "confirmedAt": {
             "type": "string"
           },
@@ -69070,6 +69079,7 @@
         "required": [
           "status",
           "visits",
+          "answered90",
           "entityId",
           "placeLabel",
           "country",
