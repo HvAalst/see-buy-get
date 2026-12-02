@@ -125,7 +125,7 @@ describe('yards with empty containers, in the Fleet app', () => {
 
   it('a yard shows what it holds by type and state — counts, never a container number', async () => {
     const stock = [{ typeCode: '45G1', typeLabel: '40ft high cube', line: 'Maersk', sound: 2, damaged: 1, repair: 0, unstated: 0 }];
-    await mount({ list: async () => ({ data: [yard({ stock })] }) as never, visit: vi.fn() as never });
+    await mount({ list: async () => ({ data: [yard({ stock, profile: { lines: ['Maersk'], services: ['repair'], lifting: ['forklift'], trade: [] } })] }) as never, visit: vi.fn() as never });
     await tap(document.querySelector('[data-yard="ent_yard"]'));
     const lines = document.querySelector('.sheet [data-yard-stock]')!;
     expect(lines.textContent).toContain('45G1 · 40ft high cube');
@@ -134,6 +134,11 @@ describe('yards with empty containers, in the Fleet app', () => {
     expect(lines.textContent).not.toContain(t('fleet.yards.stock.repair', { n: 0 }));
     expect(lines.textContent).toContain('Maersk');
     expect(document.querySelector('.sheet')?.textContent).not.toMatch(/[A-Z]{4}\d{7}/);
+    // What the yard says it offers; a kind it said nothing about has no line.
+    const offers = document.querySelector('.sheet [data-yard-offers]')!;
+    expect(offers.textContent).toContain(t('fleet.yards.svc.repair'));
+    expect(offers.textContent).toContain(t('fleet.yards.lift.forklift'));
+    expect(offers.textContent).not.toContain(t('fleet.yards.o.trade'));
   });
 
   it('an answered account is shown as answered, and no yard at all is said in words', async () => {

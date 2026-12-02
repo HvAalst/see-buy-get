@@ -98,6 +98,16 @@ export class StockLineView {
   @ApiProperty() unstated: number;
 }
 
+/** What a yard says it offers (2026-12-02). Its own claims, selected from short lists and never checked. */
+export class YardProfileView {
+  @ApiProperty({ type: [String] }) lines: string[];
+  @ApiProperty({ type: [String] }) services: string[];
+  @ApiProperty({ type: [String] }) lifting: string[];
+  @ApiProperty({ type: [String] }) trade: string[];
+  @ApiProperty() saidAt: string;
+  @ApiProperty() saidBy: string;
+}
+
 /** One month of a yard's gate book. */
 export class GateBookView {
   @ApiProperty() month: string;
@@ -150,6 +160,7 @@ export class DepotRegisterView {
   @ApiProperty({ type: [StockLineView] }) stock: StockLineView[];
   /** The latest moves through the gate, newest first. */
   @ApiProperty({ type: [GateMoveView] }) gate: GateMoveView[];
+  @ApiPropertyOptional({ type: YardProfileView }) profile?: YardProfileView;
   /** How to reach the yard, written by the yard. Their own entry, on their own screen. */
   @ApiPropertyOptional({ type: ContactCardView }) contact?: ContactCardView;
   @ApiProperty() basis: string;
@@ -172,6 +183,7 @@ export class DepotRow {
   @ApiProperty() derivedCount: number;
   @ApiProperty() inboundCount: number;
   @ApiProperty({ type: [StockLineView] }) stock: StockLineView[];
+  @ApiPropertyOptional({ type: YardProfileView }) profile?: YardProfileView;
   /** HOW TO REACH THEM — the whole point of a finder, and the thing this one first shipped without. */
   @ApiPropertyOptional({ type: ContactCardView }) contact?: ContactCardView;
   @ApiProperty() basis: string;

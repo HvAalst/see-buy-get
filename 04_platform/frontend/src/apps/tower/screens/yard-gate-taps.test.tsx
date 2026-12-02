@@ -184,11 +184,14 @@ describe('a yard’s gate and its stock by type', () => {
   });
 
   it('a visitor sees what the yard holds by type and state — counts, and never a container number — and can ask for a type', async () => {
-    const findDepots = vi.fn(async () => ({ data: { items: [row({ stock: STOCK })] } }));
+    const findDepots = vi.fn(async () => ({ data: { items: [row({ stock: STOCK, profile: { lines: ['Maersk', 'MSC'], services: ['repair'], lifting: [], trade: ['sells'] } })] } }));
     await mount({ name: 'Juma', entityId: 'ent_haulier' }, standIn({ depotRegister: async () => ({ error: { title: 'Not found' } }), findDepots }));
     await type(document.querySelector('[data-find-type]'), '45G1', 'change');
     await settle();
-    expect(findDepots).toHaveBeenLastCalledWith(undefined, undefined, '45G1');
+    expect(findDepots).toHaveBeenLastCalledWith(undefined, undefined, '45G1', undefined, undefined);
+    await type(document.querySelector('[data-find-service]'), 'repair', 'change');
+    await settle();
+    expect(findDepots).toHaveBeenLastCalledWith(undefined, undefined, '45G1', undefined, 'repair');
 
     await tap(withText(document, '.crow__name', 'Athi River empty yard')?.closest('button'));
     await settle();
@@ -197,8 +200,44 @@ describe('a yard’s gate and its stock by type', () => {
     expect(stock.textContent).toContain('Maersk');
     expect(stock.textContent).toContain(t('tower.depots.stock.sound', { n: 2 }));
     expect(document.querySelector('.sheet')?.textContent).not.toMatch(/[A-Z]{4}\d{7}/);
+    // What the yard says it offers, and nothing for a kind it said nothing about.
+    const offers = document.querySelector('.sheet [data-yard-offers]')!;
+    expect(offers.textContent).toContain('Maersk, MSC');
+    expect(offers.textContent).toContain(t('tower.depots.svc.repair'));
+    expect(offers.textContent).toContain(t('tower.depots.trade.sells'));
+    expect(offers.textContent).not.toContain(t('tower.depots.o.lifting'));
     // The gate and its book are the yard's own: a visitor is shown neither.
     expect(document.querySelector('[data-gate-book]')).toBeNull();
     expect(document.querySelector('[data-box-out]')).toBeNull();
+  });
+
+  it('the yard says what it offers: choices turn on and off, the lines are split at the commas, and the whole profile is sent', async () => {
+    let held = register({ profile: { lines: ['Maersk'], services: ['repair'], lifting: [], trade: [] } });
+    const depotProfile = vi.fn(async (_id: string, body: { lines: string[]; services: string[]; lifting: string[]; trade: string[] }) => {
+      held = register({ profile: body });
+      return { data: held };
+    });
+    await mount({ name: 'Amina', entityId: YARD }, standIn({ depotRegister: async () => ({ data: held }), depotProfile }));
+    expect(document.querySelector('[data-yard-offers]')?.textContent).toContain(t('tower.depots.svc.repair'));
+
+    await tap(withText(document, 'button.cdo .cdo__t', t('tower.depots.offersEdit'))?.closest('button'));
+    const form = document.querySelector('.sheet [data-yard-profile]')!;
+    // What it already offers is shown as chosen.
+    expect(form.querySelector('[data-offer="services:repair"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect((form.querySelector('[data-offer-lines]') as HTMLInputElement).value).toBe('Maersk');
+    await tap(form.querySelector('[data-offer="services:repair"]'));
+    await tap(form.querySelector('[data-offer="services:cleaning"]'));
+    await tap(form.querySelector('[data-offer="lifting:reach_stacker"]'));
+    await tap(form.querySelector('[data-offer="trade:buys"]'));
+    await type(form.querySelector('[data-offer-lines]'), 'Maersk, CMA CGM ,, MSC');
+    await tap(form.querySelector('[data-offer-save]'));
+    await settle();
+    expect(depotProfile).toHaveBeenCalledTimes(1);
+    expect(depotProfile).toHaveBeenCalledWith(YARD, { lines: ['Maersk', 'CMA CGM', 'MSC'], services: ['cleaning'], lifting: ['reach_stacker'], trade: ['buys'], by: 'Amina' });
+    expect(document.querySelector('.sheet [data-yard-profile]')).toBeNull();
+    const offers = document.querySelector('[data-yard-offers]')!;
+    expect(offers.textContent).toContain(t('tower.depots.svc.cleaning'));
+    expect(offers.textContent).not.toContain(t('tower.depots.svc.repair'));
+    expect(offers.textContent).toContain(t('tower.depots.lift.reach_stacker'));
   });
 });

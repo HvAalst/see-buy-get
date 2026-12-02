@@ -503,4 +503,43 @@ describe('a yard that says it holds empties', () => {
       expect(depots.gateBook(yardId, '2026-12', now + DAY).moves).toHaveLength(25);
     });
   });
+
+  describe('what a yard offers', () => {
+    const T0 = Date.parse('2026-12-01T08:00:00Z');
+    beforeEach(() => {
+      depots.declare(yardId, { placeLabel: 'Athi River empty yard', country: 'KE' }, 'Amina');
+    });
+
+    it('the yard says what it offers: lines in its own words, the rest from the lists, in the lists’ order', () => {
+      expect(depots.registerOf(yardId).profile).toBeUndefined();
+      const after = depots.setProfile(yardId, { lines: [' Maersk ', 'maersk', 'CMA CGM', ''], services: ['repair', 'storage', 'repair'], lifting: ['reach_stacker'], trade: ['sells'] }, 'Amina', T0);
+      expect(after.profile).toEqual({ lines: ['Maersk', 'CMA CGM'], services: ['storage', 'repair'], lifting: ['reach_stacker'], trade: ['sells'], saidAt: '2026-12-01T08:00:00.000Z', saidBy: 'Amina' });
+      // The whole profile each time: what is left out is no longer offered.
+      expect(depots.setProfile(yardId, { services: ['cleaning'] }, 'Amina', T0 + 1000).profile).toMatchObject({ lines: [], services: ['cleaning'], lifting: [], trade: [] });
+    });
+
+    it('a word that is on no list is refused and nothing is kept', () => {
+      depots.setProfile(yardId, { services: ['repair'] }, 'Amina', T0);
+      expect(() => depots.setProfile(yardId, { services: ['repair', 'welding'] }, 'Amina')).toThrow(/do not know welding/);
+      expect(() => depots.setProfile(yardId, { lifting: ['helicopter'] }, 'Amina')).toThrow(/do not know helicopter/);
+      expect(() => depots.setProfile(yardId, { trade: ['rents'] }, 'Amina')).toThrow(/do not know rents/);
+      expect(depots.registerOf(yardId).profile).toMatchObject({ services: ['repair'] });
+      expect(() => depots.setProfile(otherYardId, { services: ['repair'] }, 'Amina')).toThrow(/has not said it holds empties/);
+      // Refused before anything was written: when that company does list itself, it has offered nothing yet.
+      depots.declare(otherYardId, { placeLabel: 'Mombasa Road Yard', country: 'KE' }, 'Amina');
+      expect(depots.registerOf(otherYardId).profile).toBeUndefined();
+    });
+
+    it('the finder carries the profile and answers who offers a service; listing again keeps what was offered', () => {
+      depots.declare(otherYardId, { placeLabel: 'Mombasa Road Yard', country: 'KE' }, 'Amina');
+      depots.setProfile(yardId, { lines: ['Maersk'], services: ['repair'] }, 'Amina', T0);
+      expect(depots.list({ service: 'repair' }).map((d) => d.placeLabel)).toEqual(['Athi River empty yard']);
+      expect(depots.list({ service: 'REPAIR' })[0].profile).toMatchObject({ lines: ['Maersk'], services: ['repair'] });
+      expect(depots.list({ service: 'cleaning' })).toEqual([]);
+      expect(depots.list().find((d) => d.entityId === otherYardId)).not.toHaveProperty('profile');
+      depots.close(yardId, 'Amina');
+      depots.declare(yardId, { placeLabel: 'Athi River empty yard', country: 'KE' }, 'Amina');
+      expect(depots.registerOf(yardId).profile).toMatchObject({ lines: ['Maersk'], services: ['repair'] });
+    });
+  });
 });

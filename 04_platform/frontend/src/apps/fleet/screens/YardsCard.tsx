@@ -40,7 +40,7 @@ export function YardsCard({ sbg, api: given }: { sbg: SbgClient | null; api?: Ya
       {error ? <ErrorNote error={error as never} /> : null}
       {yards && yards.length === 0 ? <p class="hint">{t('fleet.yards.none')}</p> : null}
       {yards && yards.length > 0 ? (
-        <Listing rows={yards} words={(y) => [y.placeLabel, y.country, y.note, ...(y.stock ?? []).flatMap((s) => [s.typeCode, s.typeLabel, s.line])]} searchFrom={1} placeholder={t('fleet.yards.search')}>
+        <Listing rows={yards} words={(y) => [y.placeLabel, y.country, y.note, ...(y.stock ?? []).flatMap((s) => [s.typeCode, s.typeLabel, s.line]), ...(y.profile?.lines ?? []), ...(y.profile?.services ?? []).map((s) => t(`fleet.yards.svc.${s}` as MessageKey))]} searchFrom={1} placeholder={t('fleet.yards.search')}>
           {(shown) => (
             <ul class="rows" data-yards>
               {shown.map((y) => (
@@ -111,6 +111,27 @@ function YardSheet({ yard, onClose, onVisit }: { yard: Yard; onClose: () => void
               </span>
             </li>
           ))}
+        </ul>
+      ) : null}
+      {yard.profile ? (
+        <ul class="rows" data-yard-offers>
+          {(
+            [
+              ['lines', yard.profile.lines.join(', ')],
+              ['services', yard.profile.services.map((s) => t(`fleet.yards.svc.${s}` as MessageKey)).join(', ')],
+              ['lifting', yard.profile.lifting.map((s) => t(`fleet.yards.lift.${s}` as MessageKey)).join(', ')],
+              ['trade', yard.profile.trade.map((s) => t(`fleet.yards.trade.${s}` as MessageKey)).join(', ')],
+            ] as const
+          )
+            .filter(([, v]) => v)
+            .map(([k, v]) => (
+              <li key={k} class="row row--static">
+                <span class="row__body">
+                  <span class="row__t">{t(`fleet.yards.o.${k}` as MessageKey)}</span>
+                  <span class="row__s">{v}</span>
+                </span>
+              </li>
+            ))}
         </ul>
       ) : null}
       {yard.contact?.hours ? <p class="hint">{yard.contact.hours}</p> : null}

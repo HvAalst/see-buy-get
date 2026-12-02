@@ -145,6 +145,23 @@ export interface DepotBoxSaid {
 export const YARD_CONDITIONS = ['sound', 'damaged', 'repair'] as const;
 export type YardCondition = (typeof YARD_CONDITIONS)[number];
 
+/**
+ * PART 2: WHAT A YARD OFFERS. Which lines' containers it takes, its services, its lifting equipment, and whether it
+ * buys or sells containers. Its own claims — selected from short lists so they can be searched, and never checked.
+ * Kept apart from the entry itself, so a yard that lists itself again keeps what it said it offers.
+ */
+export const YARD_SERVICES = ['storage', 'repair', 'cleaning', 'reefer_check', 'survey'] as const;
+export const YARD_LIFTING = ['reach_stacker', 'forklift', 'crane', 'side_loader'] as const;
+export const YARD_TRADE = ['buys', 'sells'] as const;
+export interface YardProfile {
+  lines: string[];
+  services: string[];
+  lifting: string[];
+  trade: string[];
+  saidAt: string;
+  saidBy: string;
+}
+
 /** One move through the yard's gate. Written once, never changed. */
 export interface GateMove {
   id: string;
@@ -214,6 +231,8 @@ export interface DepotRegister {
   stock: StockLine[];
   /** The latest moves through the gate, newest first. */
   gate: GateMove[];
+  /** What the yard says it offers. Absent where it has said nothing. */
+  profile?: YardProfile;
   /** How to reach them, written by them. The finder's whole purpose, and it first shipped without it. */
   contact?: ContactCard & { basis: string };
   /** One sentence saying where each number came from. Screens print it verbatim. */
@@ -240,6 +259,7 @@ export class EmptyDepotService {
   private readonly answers = new PersistentMap<string, string[]>('empty-depot-answers');
   /** The gate book: one list of moves per yard per month, so no list grows for ever. Keyed `yard|YYYY-MM`. */
   private readonly gate = new PersistentMap<string, GateMove[]>('empty-depot-gate');
+  private readonly profiles = new PersistentMap<string, YardProfile>('empty-depot-profiles');
 
   constructor(
     private readonly entities: EntityService,
@@ -294,7 +314,7 @@ export class EmptyDepotService {
    * else's assets, and publishing it to every participant serves nobody who is deciding where to drive.
    */
   list(
-    q: { country?: string; text?: string; type?: string; line?: string } = {},
+    q: { country?: string; text?: string; type?: string; line?: string; service?: string } = {},
     now = Date.now(),
   ): Array<
     EmptyDepot & {
@@ -309,6 +329,7 @@ export class EmptyDepotService {
       visits: DepotVisit[];
       answered90: number;
       stock: StockLine[];
+      profile?: YardProfile;
     }
   > {
     const country = q.country?.trim().toUpperCase();
@@ -316,6 +337,7 @@ export class EmptyDepotService {
     // The finder's sharper question: who has this kind of box, of this line. Counts answer it; the numbers never travel.
     const type = q.type?.trim().toUpperCase();
     const line = q.line?.trim().toLowerCase();
+    const service = q.service?.trim().toLowerCase();
     return [...this.depots.values()]
       .filter((d) => !d.closedAt)
       .filter((d) => (country ? d.country === country : true))
@@ -344,6 +366,7 @@ export class EmptyDepotService {
           visits: register.visits,
           answered90: register.answered90,
           stock: register.stock,
+          ...(register.profile ? { profile: register.profile } : {}),
           ...(where ? { location: where, locationFrom: d.location ? ('pin' as const) : ('name' as const) } : {}),
           // A finder that says "ring them" and prints no number is the defect this closes.
           ...(card ? { contact: { ...card, basis: CONTACT_BASIS } } : {}),
@@ -351,7 +374,33 @@ export class EmptyDepotService {
         };
       })
       .filter((d) => (type || line ? d.stock.some((s) => (!type || s.typeCode === type) && (!line || (s.line ?? '').toLowerCase().includes(line))) : true))
+      .filter((d) => (service ? Boolean(d.profile?.services.includes(service)) : true))
       .sort((a, b) => a.placeLabel.localeCompare(b.placeLabel));
+  }
+
+  /**
+   * THE YARD SAYS WHAT IT OFFERS. The whole profile each time: what is left out is no longer offered. A word that is
+   * not on a list is refused, and nothing is kept — a profile that silently dropped a word would say less than the yard did.
+   */
+  setProfile(entityId: string, input: { lines?: string[]; services?: string[]; lifting?: string[]; trade?: string[] }, by: string, now = Date.now()): DepotRegister {
+    this.require(entityId);
+    const chosen = (given: string[] | undefined, known: readonly string[]): string[] => {
+      const list = [...new Set((given ?? []).map((w) => w.trim()).filter(Boolean))];
+      const stranger = list.find((w) => !known.includes(w));
+      if (stranger) throw refused('VALIDATION_FAILED', said('refuse.emptyDepot.unknownOffer', { word: stranger.slice(0, 40) }));
+      return known.filter((w) => list.includes(w));
+    };
+    const services = chosen(input.services, YARD_SERVICES);
+    const lifting = chosen(input.lifting, YARD_LIFTING);
+    const trade = chosen(input.trade, YARD_TRADE);
+    // The lines are the yard's own words: one of each, however it was capitalised, and no more than twenty.
+    const lines: string[] = [];
+    for (const raw of input.lines ?? []) {
+      const line = raw.trim().slice(0, 40);
+      if (line && !lines.some((l) => l.toLowerCase() === line.toLowerCase())) lines.push(line);
+    }
+    this.profiles.set(entityId, { lines: lines.slice(0, 20), services, lifting, trade, saidAt: new Date(now).toISOString(), saidBy: by });
+    return this.registerOf(entityId, now);
   }
 
   /** The yard says a box is standing there — one entry per box, so saying it twice is a correction. */
@@ -655,6 +704,7 @@ export class EmptyDepotService {
       inBoth: derived.filter((d) => saidNos.has(d.containerNo)).length,
       stock: this.stockOf(said),
       gate,
+      ...(this.profiles.get(entityId) ? { profile: this.profiles.get(entityId)! } : {}),
       ...(this.contacts.of(entityId) ? { contact: { ...this.contacts.of(entityId)!, basis: CONTACT_BASIS } } : {}),
       basis: DEPOT_BASIS,
       ...this.standingOf(depot, now),

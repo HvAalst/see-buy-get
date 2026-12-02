@@ -53,6 +53,7 @@ export const BG_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.emptyDepot.sayTheCondition': 'Кажете в какво състояние е контейнерът: изправен, повреден или в ремонт',
   'refuse.emptyDepot.alreadyStanding': '{containerNo} вече е записан като намиращ се в това депо',
   'refuse.emptyDepot.notStanding': '{containerNo} не е записан като намиращ се в това депо. Първо го заведете на входа',
+  'refuse.emptyDepot.unknownOffer': 'Не познаваме {word}. Изберете от списъка',
   'refuse.emptyDepot.closedYardConfirms': 'Това депо не е в списъка: първо заявете отново, че държи празни контейнери',
   'refuse.fblNote.giveTheBillSNumber': 'Посочете номера на коносамента, както е отпечатан',
   'refuse.fblNote.giveTheForwarderThatIssued': 'Посочете спедитора, който го е издал, както е отпечатан',

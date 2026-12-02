@@ -53,6 +53,7 @@ export const NL_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.emptyDepot.sayTheCondition': 'Zeg in welke staat de container is: goed, beschadigd, of in reparatie',
   'refuse.emptyDepot.alreadyStanding': '{containerNo} staat al als aanwezig in dit depot',
   'refuse.emptyDepot.notStanding': '{containerNo} staat niet als aanwezig in dit depot. Boek hem eerst in bij de poort',
+  'refuse.emptyDepot.unknownOffer': 'We kennen {word} niet. Kies uit de lijst',
   'refuse.emptyDepot.closedYardConfirms': 'Dit depot staat niet meer op de lijst: meld eerst opnieuw dat het lege containers heeft',
   'refuse.fblNote.giveTheBillSNumber': 'Geef het nummer van het cognossement, zoals gedrukt',
   'refuse.fblNote.giveTheForwarderThatIssued': 'Geef de expediteur die het uitgaf, zoals gedrukt',

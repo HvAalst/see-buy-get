@@ -182,6 +182,7 @@ import { AcceptParcelDto, BookFreightDto, OpenConsignmentDto, ConsignmentDeposit
   DepotBoxDto,
   DepotVisitDto,
   DepotGateDto,
+  DepotProfileDto,
   ByDto,
   ContactCardDto,
   MintRoadLegDto,
@@ -2380,9 +2381,9 @@ export class SbgController {
   // 2026-12-02 — and a fleet: hauliers are the ones who drive to a yard, and their app had no way to find one.
   @Roles('operator', 'entity_admin', 'business', 'fleet_manager')
   @Get('depots')
-  findDepots(@Query('country') country?: string, @Query('q') q?: string, @Query('type') type?: string, @Query('line') line?: string): DepotListResponse {
+  findDepots(@Query('country') country?: string, @Query('q') q?: string, @Query('type') type?: string, @Query('line') line?: string, @Query('service') service?: string): DepotListResponse {
     return {
-      items: this.depots.list({ country, text: q, type, line }) as never,
+      items: this.depots.list({ country, text: q, type, line, service }) as never,
       basis: 'Alphabetical by name, never ranked. Each yard’s counts are its own claim and our own derivation, kept apart.',
     };
   }
@@ -2444,6 +2445,13 @@ export class SbgController {
     for (const id of ids) this.media.requireHeld(id, actor?.did ?? '', link, 'photoIds');
     for (const id of ids) this.media.adopt(id, actor?.did ?? '', link, 'interchange');
     return ids;
+  }
+
+  /** 2026-12-02 — WHAT THE YARD OFFERS: the lines it takes, its services, its lifting equipment, whether it buys or sells. Its own claim. */
+  @Roles('operator', 'entity_admin', 'business')
+  @Post('depots/:entityId/profile')
+  depotProfile(@Param('entityId') entityId: string, @Body() dto: DepotProfileDto, @Actor() actor: IntrospectionResult): DepotRegisterView {
+    return this.depots.setProfile(this.requireDepotKeeper(actor, entityId), dto, this.namedActor(actor, dto.by)) as never;
   }
 
   /** ONE MONTH OF THE GATE BOOK — the yard's own, and an operator's. */

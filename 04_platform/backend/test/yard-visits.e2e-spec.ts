@@ -156,6 +156,15 @@ describe('a yard’s entry, questioned and answered, over the wire', () => {
     await http().get(`/v1/sbg/depots/${second}/gate/photos/${mediaId}`).set(operator).expect(404);
     await gate('out', { containerNo: 'TGHU7654320', condition: 'sound' }).expect(201);
 
+    // What the yard offers: its own to say, refused for a word on no list, and searched on the finder.
+    await http().post(`/v1/sbg/depots/${yard}/profile`).set(theirs).send({ services: ['repair'] }).expect(403);
+    expect((await http().post(`/v1/sbg/depots/${yard}/profile`).set(own).send({ services: ['welding'] }).expect(400)).body.detail).toMatch(/do not know welding/);
+    const offered = (await http().post(`/v1/sbg/depots/${yard}/profile`).set(own).send({ lines: ['Maersk', 'maersk'], services: ['repair'], lifting: ['forklift'], trade: ['sells'] }).expect(201)).body;
+    expect(offered.profile).toMatchObject({ lines: ['Maersk'], services: ['repair'], lifting: ['forklift'], trade: ['sells'], saidBy: 'Gate' });
+    const repairers = (await http().get('/v1/sbg/depots').query({ service: 'repair' }).set(theirs).expect(200)).body.items;
+    expect(repairers.find((d: { entityId: string }) => d.entityId === yard).profile).toMatchObject({ services: ['repair'] });
+    expect(repairers.find((d: { entityId: string }) => d.entityId === second)).toBeUndefined();
+
     // Out: only a box standing there, with its state at the gate.
     expect((await gate('out', { containerNo: 'TGHU7654320', condition: 'sound' }).expect(404)).body.detail).toMatch(/not listed as standing/);
     const out = (await gate('out', { containerNo: 'CSQU3054383', condition: 'damaged', party: 'Thika Road Hauliers', note: 'Dent, left door' }).expect(201)).body;

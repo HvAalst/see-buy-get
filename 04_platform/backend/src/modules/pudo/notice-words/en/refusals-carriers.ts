@@ -55,6 +55,7 @@ export const EN_REFUSALS_CARRIERS = {
   'refuse.emptyDepot.sayTheCondition': 'Say what state the container is in: sound, damaged, or under repair',
   'refuse.emptyDepot.alreadyStanding': '{containerNo} is already listed as standing in this yard',
   'refuse.emptyDepot.notStanding': '{containerNo} is not listed as standing in this yard. Gate it in first',
+  'refuse.emptyDepot.unknownOffer': 'We do not know {word}. Choose from the list',
   'refuse.emptyDepot.closedYardConfirms': 'This yard is off the list: say that it holds empties again first',
   'refuse.fblNote.giveTheBillSNumber': 'Give the bill’s number, as printed',
   'refuse.fblNote.giveTheForwarderThatIssued': 'Give the forwarder that issued it, as printed',

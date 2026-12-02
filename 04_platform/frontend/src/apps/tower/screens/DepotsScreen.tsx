@@ -6,6 +6,7 @@ import { ConsoleAction } from '../ConsoleAction';
 import { ConsoleFold } from '../ConsoleFold';
 import { CountrySelect, useCountryAtlas } from './CountrySelect';
 import { YardSheet } from './YardSheet';
+import { ProfileForm, YardOffers, YARD_SERVICES, type YardProfile } from './YardProfile';
 import { GateBook, GateForm, YardStock, YARD_CONDITIONS, typeSaid, type BoxType, type GateMove, type StockLine, type YardCondition } from './YardGate';
 import { initials } from '../ConsoleMenu';
 import { PlaceMap } from '../../../shared/ui';
@@ -34,6 +35,8 @@ export interface DepotRow {
   answered90?: number;
   /** What it says stands there, counted by type, line and state. */
   stock?: StockLine[];
+  /** What it says it offers. */
+  profile?: YardProfile;
   /** How to reach them — their own entry. A finder without it tells you to ring nobody. */
   contact?: ContactCardView;
 }
@@ -97,6 +100,7 @@ export interface DepotRegister {
   said: Array<{ containerNo: string; position?: string; note?: string; at: string; by: string; typeCode?: string; typeLabel?: string; line?: string; condition?: YardCondition; gatedInAt?: string }>;
   stock?: StockLine[];
   gate?: GateMove[];
+  profile?: YardProfile;
   derived: DepotLeg[];
   inbound: DepotLeg[];
   inBoth: number;
@@ -155,7 +159,7 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
     hours: '',
     pin: null,
   });
-  const [find, setFind] = useState({ country: '', q: '', type: '' });
+  const [find, setFind] = useState({ country: '', q: '', type: '', service: '' });
   /** The catalogue of container types, once: it is a catalogue and not data. */
   const [types, setTypes] = useState<BoxType[]>([]);
   /** The box being gated out, and the box being corrected. */
@@ -167,7 +171,7 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
 
   const load = useCallback(async () => {
     if (!client) return;
-    const list = await client.api.findDepots(find.country || undefined, find.q || undefined, find.type || undefined);
+    const list = await client.api.findDepots(find.country || undefined, find.q || undefined, find.type || undefined, undefined, find.service || undefined);
     setRows(list.error ? [] : (((list.data as unknown as { items?: DepotRow[] })?.items ?? []) as DepotRow[]));
     // A company that has never said it holds empties has no register, and that is a 404 rather than a
     // failure — the screen then offers the form instead of an error.
@@ -176,7 +180,7 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
       setRegister(own.error ? null : (own.data as unknown as DepotRegister));
     }
     setRead(true);
-  }, [client, mine, find.country, find.q, find.type]);
+  }, [client, mine, find.country, find.q, find.type, find.service]);
 
   useEffect(() => {
     void load();
@@ -321,6 +325,24 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
           <p class="chint">{register.basis}</p>
           {/* 2026-12-02 — WHAT STANDS HERE, BY TYPE: counted by the state the yard says each is in. */}
           <YardStock stock={register.stock ?? []} />
+          {/* 2026-12-02 — WHAT THE YARD OFFERS, in its own words and its own choices. */}
+          <YardOffers profile={register.profile} />
+          <div class="cdos">
+            <ConsoleAction title={t('tower.depots.offersEdit')} hint={t('tower.depots.offersHint')}>
+              {(close) => (
+                <ProfileForm
+                  profile={register.profile}
+                  who={who}
+                  save={(body) => client!.api.depotProfile(register.entityId, body)}
+                  onDone={() => {
+                    close();
+                    setDone(t('tower.depots.offersSaved'));
+                    void load();
+                  }}
+                />
+              )}
+            </ConsoleAction>
+          </div>
 
           {/* 2026-12-02 — WHAT VISITORS FOUND, and the yard's last word. Drawn first among the lists while an account stands
               unanswered: it is the one thing here waiting for the yard. */}
@@ -503,6 +525,17 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
               {types.map((b) => (
                 <option key={b.code} value={b.code}>
                   {b.code} · {b.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label class="twr-knob cfield">
+            <span class="cfield__label">{t('tower.depots.o.services')}</span>
+            <select class="cinput" data-find-service value={find.service} onChange={(e) => setFind({ ...find, service: (e.target as HTMLSelectElement).value })}>
+              <option value="">{t('tower.depots.anyService')}</option>
+              {YARD_SERVICES.map((s) => (
+                <option key={s} value={s}>
+                  {t(`tower.depots.svc.${s}` as never)}
                 </option>
               ))}
             </select>

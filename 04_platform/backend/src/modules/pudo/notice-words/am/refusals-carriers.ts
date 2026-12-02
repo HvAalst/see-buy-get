@@ -53,6 +53,7 @@ export const AM_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.emptyDepot.sayTheCondition': 'ኮንቴይነሩ ያለበትን ሁኔታ ይናገሩ፦ ደህና፣ የተጎዳ፣ ወይም በጥገና ላይ',
   'refuse.emptyDepot.alreadyStanding': '{containerNo} በዚህ ማቆያ እንዳለ አስቀድሞ ተመዝግቧል',
   'refuse.emptyDepot.notStanding': '{containerNo} በዚህ ማቆያ እንዳለ አልተመዘገበም። መጀመሪያ በበሩ ያስገቡት',
+  'refuse.emptyDepot.unknownOffer': '{word}ን አናውቀውም። ከዝርዝሩ ይምረጡ',
   'refuse.emptyDepot.closedYardConfirms': 'ይህ ማቆያ ከዝርዝሩ ወጥቷል፦ መጀመሪያ ባዶ ኮንቴይነሮችን እንደገና እንደሚይዝ ይናገሩ',
   'refuse.fblNote.giveTheBillSNumber': 'የደረሰኙን ቁጥር እንደታተመው ይስጡ',
   'refuse.fblNote.giveTheForwarderThatIssued': 'ያወጣውን ላኪ ወኪል (forwarder) እንደታተመው ይስጡ',

@@ -33,6 +33,8 @@ export interface Yard {
   answered90?: number;
   /** What it says stands there, counted by type, line and state. Counts, never container numbers. */
   stock?: Array<{ typeCode?: string; typeLabel?: string; line?: string; sound: number; damaged: number; repair: number; unstated: number }>;
+  /** What it says it offers: the lines it takes, its services, its lifting equipment, whether it buys or sells. */
+  profile?: { lines: string[]; services: string[]; lifting: string[]; trade: string[] };
   contact?: { phone?: string; hours?: string; address?: string };
 }
 

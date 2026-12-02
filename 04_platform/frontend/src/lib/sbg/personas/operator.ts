@@ -917,8 +917,14 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/depots/{entityId}/close', { params: { path: { entityId } }, body: { ...(by ? { by } : {}) } as never })),
 
     /** Which yards exist, alphabetical and never ranked. Counts travel; the numbers do not. */
-    findDepots: (country?: string, q?: string, type?: string, line?: string) =>
-      sbg.request((c) => c.GET('/v1/sbg/depots', { params: { query: { ...(country ? { country } : {}), ...(q ? { q } : {}), ...(type ? { type } : {}), ...(line ? { line } : {}) } } } as never)),
+    findDepots: (country?: string, q?: string, type?: string, line?: string, service?: string) =>
+      sbg.request((c) =>
+        c.GET('/v1/sbg/depots', { params: { query: { ...(country ? { country } : {}), ...(q ? { q } : {}), ...(type ? { type } : {}), ...(line ? { line } : {}), ...(service ? { service } : {}) } } } as never),
+      ),
+
+    /** 2026-12-02 — what the yard offers: the whole profile each time. */
+    depotProfile: (entityId: string, body: { lines: string[]; services: string[]; lifting: string[]; trade: string[]; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/depots/{entityId}/profile', { params: { path: { entityId } }, body: body as never })),
 
     /** One yard's own register: what it says, what we derived, and what is on its way. */
     depotRegister: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/depots/{entityId}/register', { params: { path: { entityId } } })),

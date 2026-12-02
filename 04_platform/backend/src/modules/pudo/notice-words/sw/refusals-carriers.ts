@@ -53,6 +53,7 @@ export const SW_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.emptyDepot.sayTheCondition': 'Sema hali ya kontena: nzima, imeharibika, au inatengenezwa',
   'refuse.emptyDepot.alreadyStanding': '{containerNo} tayari imeorodheshwa kuwa iko kwenye yadi hii',
   'refuse.emptyDepot.notStanding': '{containerNo} haijaorodheshwa kuwa iko kwenye yadi hii. Iingize langoni kwanza',
+  'refuse.emptyDepot.unknownOffer': 'Hatujui {word}. Chagua kwenye orodha',
   'refuse.emptyDepot.closedYardConfirms': 'Yadi hii haiko kwenye orodha: sema kwanza kwamba inapokea tena makontena matupu',
   'refuse.fblNote.giveTheBillSNumber': 'Weka namba ya bili, kama ilivyochapishwa',
   'refuse.fblNote.giveTheForwarderThatIssued': 'Weka wakala wa usafirishaji aliyeitoa, kama ilivyochapishwa',

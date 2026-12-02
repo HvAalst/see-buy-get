@@ -361,8 +361,14 @@ where a box stands stays the yard's own words.
   numbers still never leave the yard's own register. Screens: the Yard screen of the Business app and the console
   (`YardGate.tsx`: "Gate in", "Gate out", "Correct", "Gate book", the stock lines, a type filter on the finder), the
   yard's sheet, and the Fleet app's yard sheet and search.
-- **Part 2 — the yard profile.** Not built yet: which lines' boxes it takes, its services, its lifting equipment,
-  whether it buys or sells boxes.
+- **Part 2 — the yard profile. BUILT 2026-12-02.** The yard says what it offers (`EmptyDepotService.setProfile`,
+  `POST sbg/depots/:entityId/profile`): the lines whose boxes it takes (its own words, up to twenty), its services
+  (`storage`, `repair`, `cleaning`, `reefer_check`, `survey`), its lifting equipment (`reach_stacker`, `forklift`,
+  `crane`, `side_loader`) and whether it `buys` or `sells` boxes. The whole profile each time; a word on no list is
+  refused and nothing is kept. Its own claim, never checked. Kept apart from the entry (`empty-depot-profiles`), so a
+  yard that lists itself again keeps it. On the register and on the finder's row; the finder answers `?service=`.
+  Screens: "Say what your yard offers" on the Yard screen, the yard's sheet, the Fleet app's sheet and search
+  (`YardProfile.tsx`).
 - **Part 3 — release and visit.** Not built yet: a haulier announces a visit (box type or release reference, truck,
   driver, time); the yard accepts or declines; the gate ticks it off.
 

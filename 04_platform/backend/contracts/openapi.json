@@ -14239,6 +14239,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "service",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -14449,6 +14457,47 @@
           }
         },
         "summary": "…and goes out: only a box standing here, with its state at the gate and who took it.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/depots/{entityId}/profile": {
+      "post": {
+        "operationId": "Sbg.depotProfile",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepotProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepotRegisterView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-02 — WHAT THE YARD OFFERS: the lines it takes, its services, its lifting equipment, whether it buys or sells. Its own claim.",
         "tags": [
           "Sbg"
         ]
@@ -69049,6 +69098,49 @@
           "unstated"
         ]
       },
+      "YardProfileView": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lifting": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "trade": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "saidAt": {
+            "type": "string"
+          },
+          "saidBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lines",
+          "services",
+          "lifting",
+          "trade",
+          "saidAt",
+          "saidBy"
+        ]
+      },
       "DepotRow": {
         "type": "object",
         "properties": {
@@ -69108,6 +69200,9 @@
             "items": {
               "$ref": "#/components/schemas/StockLineView"
             }
+          },
+          "profile": {
+            "$ref": "#/components/schemas/YardProfileView"
           },
           "contact": {
             "description": "HOW TO REACH THEM — the whole point of a finder, and the thing this one first shipped without.",
@@ -69384,6 +69479,9 @@
               "$ref": "#/components/schemas/GateMoveView"
             }
           },
+          "profile": {
+            "$ref": "#/components/schemas/YardProfileView"
+          },
           "contact": {
             "description": "How to reach the yard, written by the yard. Their own entry, on their own screen.",
             "allOf": [
@@ -69511,6 +69609,49 @@
           "containerNo",
           "condition"
         ]
+      },
+      "DepotProfileDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 60
+            }
+          },
+          "services": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          "lifting": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          "trade": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        }
       },
       "GateBookView": {
         "type": "object",

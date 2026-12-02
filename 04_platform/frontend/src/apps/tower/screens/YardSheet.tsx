@@ -4,6 +4,7 @@ import { triggerDownload } from '../../../shared/download';
 import { useState } from 'preact/hooks';
 import { YardVisits, type DepotRow } from './DepotsScreen';
 import { YardStock } from './YardGate';
+import { YardOffers, offersAnything } from './YardProfile';
 
 /** A vCard for one yard. Plain text, built here, so the file is exactly what the screen showed. */
 export function vcardFor(d: DepotRow): string {
@@ -92,6 +93,15 @@ export function YardSheet({ yard, onClose, onVisit }: { yard: DepotRow; onClose:
             <span class="cons__gatet">{t('tower.depots.stockTitle')}</span>
           </div>
           <YardStock stock={yard.stock ?? []} />
+        </div>
+      ) : null}
+
+      {offersAnything(yard.profile) ? (
+        <div class="cons__gate">
+          <div class="cons__gatehead">
+            <span class="cons__gatet">{t('tower.depots.offers')}</span>
+          </div>
+          <YardOffers profile={yard.profile} />
         </div>
       ) : null}
 

@@ -797,6 +797,16 @@ export class DepotBoxDto {
   @IsOptional() @IsString() by?: string;
 }
 
+/** What a yard says it offers (2026-12-02): the whole profile each time. The service says which words are known. */
+export class DepotProfileDto {
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(60, { each: true }) lines?: string[];
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(40, { each: true }) services?: string[];
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(40, { each: true }) lifting?: string[];
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(40, { each: true }) trade?: string[];
+  @IsOptional() @IsString() entityId?: string;
+  @IsOptional() @IsString() by?: string;
+}
+
 /** A box through a yard's gate (2026-12-02). The service says which states and types are known, in its own words. */
 export class DepotGateDto {
   @IsString() @MaxLength(20) containerNo!: string;
