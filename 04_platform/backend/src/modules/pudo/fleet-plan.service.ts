@@ -6,7 +6,7 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { isDay } from './carriage-contract.service';
 import { DEFAULT_PLAN_PARAMS, clockOf, planDay, type PlanDock, type PlanOrder, type PlanPoint, type PlanTruck } from './day-plan';
 import { freightBand } from './heavy-cargo';
-import { windowOf, windowWords, type DayWindow } from './delivery-window';
+import { windowWords, type DayWindow } from './delivery-window';
 import { DispatchService } from './dispatch.service';
 import { Freight } from './dispatch.types';
 import { DriverService } from './driver.service';
@@ -228,7 +228,8 @@ export class FleetPlanService implements OnModuleInit {
     const unread = new Set<string>();
     for (const f of pinned) {
       const words = this.dispatch.deliveryWindowOf(f);
-      const w = windowOf(words);
+      // 2026-12-02 — the door's hours, moved onto this office's clock where the door keeps another.
+      const w = this.dispatch.windowForCarrier(f, now);
       if (w) windows.set(f.freightId, w);
       else if (words?.trim()) unread.add(f.freightId);
     }

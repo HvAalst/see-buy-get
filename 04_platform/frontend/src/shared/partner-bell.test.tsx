@@ -10,7 +10,7 @@ import { PaymentAccountBody, type PaymentAccountRead } from '../apps/tower/scree
 /*
  * 2026-11-26 — THE PARTNER APP'S BELL (the owner: "wire in the notification bell as well"). Held to here: the bell is in the Partner
  * app's mast, reading the partner company's own inbox through the session that reads for it — a shared inbox, said as the company's,
- * with no device controls; its notices open Money on one tap (?go=money, the app's own screens); Money says who connected the
+ * with the person’s own phone offered beneath (2026-12-02); its notices open Money on one tap (?go=money, the app's own screens); Money says who connected the
  * counters' Mollie account; and both Money and the console say that real money waits for the company's registration number.
  */
 const tt = t as never;
@@ -27,9 +27,12 @@ describe('the bell in the Partner app', () => {
     expect(read('apps/partner/app.tsx')).toContain('money: true');
   });
 
-  it('says it is the company’s inbox, in the reader’s language, and offers no device controls', () => {
-    const bell = read('shared/ui/NotificationBell.tsx');
-    expect(bell).toContain("shared?.whose === 'partner' ? (\n          <p class=\"hint nlist__shared\">{t('notify.sharedPartner')}</p>");
+  it('says it is the company’s inbox, in the reader’s language, and offers the person their own phone (2026-12-02)', () => {
+    const bell = read('shared/ui/NotificationBell.tsx').replace(/\r\n/g, '\n');
+    expect(bell).toContain("shared?.whose === 'partner' ? (\n          <>\n            <p class=\"hint nlist__shared\">{t('notify.sharedPartner')}</p>");
+    // Signed out, or back at the list of companies, this phone is taken off the company it was reading for.
+    const app = read('apps/partner/usePartnerApp.ts');
+    expect(app.split('void leaveDevice(createNotificationsApi(partner.current.client.sbg));').length).toBe(3);
     expect(bell).toContain("partner_money: 'wallet',");
     expect(t('notify.sharedPartner')).toMatch(/your company’s inbox/);
   });

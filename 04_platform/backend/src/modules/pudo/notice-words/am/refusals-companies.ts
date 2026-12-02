@@ -119,7 +119,6 @@ export const AM_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.notification.aPushSubscriptionNeedsAn': 'የግፋ ማሳወቂያ ምዝገባ endpoint እና ሁለቱንም ቁልፎች (p256dh, auth) ይፈልጋል።',
   'refuse.notification.thatAddressIsNotA': 'ያ አድራሻ ይህ አገልጋይ የሚልክለት የግፋ አገልግሎት አይደለም። ማሳወቂያዎች አሁንም በመተግበሪያው ውስጥ ይደርሱዎታል።',
   'refuse.notification.thoseAreNotAPush': 'እነዚህ የግፋ ማሳወቂያ ምዝገባ ቁልፎች አይደሉም። በዚህ ብሮውዘር ውስጥ ማሳወቂያዎችን አጥፍተው እንደገና ያብሩ።',
-  'refuse.notificationsDoor.aPartnerSNoticesAre': 'የአጋር ማሳወቂያዎች በPartner መተግበሪያ በራሱ ሰዎች ይነበባሉ። ወደ መሣሪያ አይላኩም።',
   'refuse.notificationsDoor.thisNeedsAPartnerApp': 'ይህ በPartner መተግበሪያ መግባት ይፈልጋል',
   'refuse.partnerAppDoor.mollieIsNotSetUp': 'Mollie በዚህ አገልጋይ ላይ ገና አልተዘጋጀም',
   'refuse.partnerAppDoor.signInFirst': 'መጀመሪያ ይግቡ',

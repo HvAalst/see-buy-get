@@ -120,6 +120,15 @@ export function zoneName(zone: string, now: number): string {
  * THE MOMENT a zone's clock shows `minutes` into `day` — clockAt the other way round. Read twice, so that on a day the
  * clocks change it still lands on the hour it says.
  */
+/**
+ * A TIME ON ONE CLOCK, AS MINUTES OF THE SAME DAY ON ANOTHER (2026-12-02). A door in Kigali that opens at 15:00 opens at
+ * 16:00 on a Nairobi carrier's clock. May fall before 0 or past 1440: the door's hour can be the carrier's day before
+ * or after, and a plan measures minutes from its day's start, so that is kept, not wrapped.
+ */
+export function minutesOnClock(day: string, minutes: number, from: string, onto: string): number {
+  return from === onto ? minutes : Math.round((momentAt(day, minutes, from) - momentAt(day, 0, onto)) / 60_000);
+}
+
 export function momentAt(day: string, minutes: number, zone: string): number {
   const wall = Date.parse(`${day}T00:00:00Z`) + minutes * 60_000;
   const first = wall - offsetAt(wall, zone) * 60_000;

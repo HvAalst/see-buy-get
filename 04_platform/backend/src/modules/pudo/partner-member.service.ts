@@ -133,6 +133,15 @@ export class PartnerMemberService {
   ) {
     this.persons.onNumberLeft((personDid, fromHash) => this.keepWith(personDid, fromHash));
     this.mollie?.onPartnerChange((c) => this.tellMollieChange(c));
+    // 2026-12-02 — a person's phone, enrolled with the partner's sign-in, is the partner's to reach only while they are
+    // in it: asked as every push leaves, as a business's is.
+    this.notices?.onDeviceAsked?.((sub) => !sub.personDid || sub.role !== 'partner' || this.stillIn(sub.ownerDid, sub.personDid));
+  }
+
+  /** Is this person a joined member of the partner with this DID, now? Never throws. */
+  stillIn(partnerDid: string, personDid: string): boolean {
+    const entity = this.entities.byDid(partnerDid);
+    return Boolean(entity?.kind === 'partner' && this.joined(entity.entityId, personDid));
   }
 
   /**
@@ -206,12 +215,14 @@ export class PartnerMemberService {
 
   /** Take somebody out, by name: from their next tap they read nothing more. Kept on the record. */
   remove(entityId: string, memberId: string, by: string, now: number = Date.now()): PartnerMemberView {
-    this.partner(entityId);
+    const partner = this.partner(entityId);
     const member = this.live(entityId).find((m) => m.memberId === memberId);
     if (!member) throw refused('NOT_FOUND', said('refuse.partnerMember.thereIsNoSuchPerson'));
     member.removedAt = new Date(now).toISOString();
     member.removedBy = by;
     this.members.set(member.memberId, member);
+    // Their phone goes with their place: nothing more of the partner's is posted to it.
+    if (member.personDid) this.notices?.dropDevicesOf?.(partner.did, member.personDid);
     return viewOf(member);
   }
 

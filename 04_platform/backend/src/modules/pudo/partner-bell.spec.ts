@@ -13,7 +13,7 @@ import { PartnerAppController } from './partner-app.controller';
 /*
  * 2026-11-26 — THE PARTNER APP'S BELL (the owner: "wire in the notification bell as well"). The partner company's own inbox, read by
  * its people — like a business's: whoever is still in it reads the same one, a notice one of them read is read and says by whom, and
- * nothing is sent to a device. Its first read finds its welcome. It hears: its counters' Mollie account connected or disconnected; a
+ * (2026-12-02) each of them may have it reach their own phone while they are in it. Its first read finds its welcome. It hears: its counters' Mollie account connected or disconnected; a
  * week's statement standing (what a company of ours owes it) and paid; payouts waiting because its account is short (the payout spec).
  * Each opens its Money section, on one tap.
  */
@@ -36,14 +36,30 @@ describe('the partner’s own inbox', () => {
     expect(ROLE_SCOPES.partner).toEqual(['partner:read:own', 'notification:manage:self']);
   });
 
-  it('read by its people: welcomed once, the same inbox for each, read by name; nothing sent to a device', () => {
+  it('read by its people: welcomed once, the same inbox for each, read by name', () => {
     const { notifications, controller } = build();
     const first = controller.inbox(elena);
     expect(first.items).toEqual([expect.objectContaining({ kind: 'welcome', title: WELCOME.partner.title, ownerDid: P.did })]);
     expect(controller.inbox({ ...elena, personDid: 'did:person:georgi', actorName: 'Georgi Ivanov' } as IntrospectionResult).items).toHaveLength(1);
     controller.markRead(first.items[0].id, elena);
     expect(notifications.inboxPage(P.did, { limit: 50 }).items[0]).toMatchObject({ readBy: 'Elena Petrova' });
-    expect(() => controller.subscribe({ endpoint: 'https://push.example/1', keys: { p256dh: 'k', auth: 'a' } } as never, elena)).toThrow('A partner’s notices are read in the Partner app');
+  });
+
+  it('reaches its people’s own phones (2026-12-02): each device is its person’s, and a test rings only the asker’s', async () => {
+    const { notifications, controller } = build();
+    const georgi = { ...elena, personDid: 'did:person:georgi', actorName: 'Georgi Ivanov' } as IntrospectionResult;
+    const phone = (n: string) => ({ endpoint: 'https://push.example/' + n, keys: { p256dh: 'k', auth: 'a' } }) as never;
+    controller.subscribe(phone('elena'), elena);
+    controller.subscribe(phone('georgi'), georgi);
+    expect(notifications.subscriptionsFor(P.did).map((s) => [s.endpoint.split('/').pop(), s.personDid, s.role])).toEqual([['elena', 'did:person:elena', 'partner'], ['georgi', 'did:person:georgi', 'partner']]);
+    expect(await controller.test(georgi)).toEqual({ sent: 1 });
+    expect(await notifications.pushToOwner(P.did, { kind: 'partner_money', title: 'Paid', body: 'To both', link: '/?go=money' })).toBe(2);
+  });
+
+  it('a person taken out of the partner cannot enrol a phone or ring one', async () => {
+    const { controller } = build(false);
+    expect(() => controller.subscribe({ endpoint: 'https://push.example/1', keys: { p256dh: 'k', auth: 'a' } } as never, elena)).toThrow('This needs a Partner app sign-in');
+    await expect(controller.test(elena)).rejects.toThrow('This needs a Partner app sign-in');
   });
 
   it('a person taken out of the partner reads none of it, on their next click', () => {

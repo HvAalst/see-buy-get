@@ -8,6 +8,8 @@ import { mollieBackOf, withoutMollieBack, type MollieBack } from '../../shared/a
 import type { Agreement } from '../../shared/documents/documents';
 import { LIVE_READ_GAP_MS, openLive, throttleReads, type LiveState } from '../../shared/live';
 import type { SbgError } from '../../lib/sbg';
+import { createNotificationsApi } from '../../lib/sbg/personas/notifications';
+import { leaveDevice } from '../../shared/push';
 import {
   clearPartnerSession,
   clearSessions,
@@ -229,6 +231,8 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
   }, [open]);
 
   const backToList = useCallback(async () => {
+    // 2026-12-02 — this phone is taken off the company being left: its notices are for whoever has it open.
+    void leaveDevice(createNotificationsApi(partner.current.client.sbg));
     clearPartnerSession();
     rememberLast(null);
     partner.current = createPartnerClient();
@@ -368,6 +372,8 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
     refresh,
 
     signOut: () => {
+      // 2026-12-02 — and at sign-out: on a desk an office shares, the next person does not hear the last one's.
+      void leaveDevice(createNotificationsApi(partner.current.client.sbg));
       clearSessions();
       signedOutHere();
       person.current = createPersonClient();

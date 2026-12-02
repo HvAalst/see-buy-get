@@ -85,8 +85,8 @@ export class BusinessService {
     this.persons.onNumberLeft((personDid, fromHash) => this.keepWith(personDid, fromHash));
     // 2026-12-02 — a person's phone, enrolled with the business's sign-in, is the business's to reach only while they
     // are in it: dropped when they are taken out or leave, and asked again as every push leaves.
-    this.onMemberGone((businessDid, personDid) => void this.notifications?.dropDevicesOf(businessDid, personDid));
-    this.notifications?.onDeviceAsked((sub) => !sub.personDid || sub.role !== 'business' || this.stillIn(sub.ownerDid, sub.personDid));
+    this.onMemberGone((businessDid, personDid) => void this.notifications?.dropDevicesOf?.(businessDid, personDid));
+    this.notifications?.onDeviceAsked?.((sub) => !sub.personDid || sub.role !== 'business' || this.stillIn(sub.ownerDid, sub.personDid));
   }
 
   /** Is this person a joined member of the business with this DID, now? Never throws. */

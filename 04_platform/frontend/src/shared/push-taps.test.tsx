@@ -200,12 +200,14 @@ describe('a business’s bell: the inbox is shared, the phone is the person’s 
     expect(document.body.textContent).toContain(t('notify.push.on'));
   });
 
-  it('a partner company’s bell still offers none', async () => {
+  it('a partner company’s bell offers it too, under the line that says the inbox is the company’s', async () => {
     phone({ permission: 'default' });
-    const { notifications } = api();
+    const { notifications, calls } = api();
     await open({ canMark: true, whose: 'partner' }, notifications);
     expect(document.body.textContent).toContain(t('notify.sharedPartner'));
-    expect(withText(document, 'button', t('notify.push.turnOn'))).toBeFalsy();
+    await tap(withText(document, 'button', t('notify.push.turnOn')));
+    await settle();
+    expect(calls.subscribe).toBe(1);
   });
 
   it('signed out, the phone is taken off the business on the server — and nothing is turned off: the next sign-in finishes quietly', async () => {

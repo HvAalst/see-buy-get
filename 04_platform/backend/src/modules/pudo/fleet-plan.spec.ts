@@ -161,13 +161,14 @@ describe('a fleet’s plan for a day', () => {
     return vehicles.register({ plate, vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg, ownerName: 'X', equipment, baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5, managerDid } as never);
   }
   const contractOf = (fleet: { did: string; companyName: string }): ContractRef => ({ contractId: 'ctr_plan', fleetDid: fleet.did, fleetName: fleet.companyName, shipperName: 'Jenga Bricks' });
-  function anOrder(fleet: { did: string; companyName: string }, over: { kg?: number; n?: number; day?: string; pinned?: boolean; ref?: string; window?: string; indivisible?: boolean } = {}) {
+  function anOrder(fleet: { did: string; companyName: string }, over: { kg?: number; n?: number; day?: string; pinned?: boolean; ref?: string; window?: string; indivisible?: boolean; destCountry?: string } = {}) {
     seq += 1;
     return dispatch.registerFreight({
       description: `Bricks ${seq}`, pickupLocation: yard, pickupLabel: 'Jenga yard', destLabel: `Site ${over.n ?? seq}`,
       ...(over.pinned === false ? {} : { destLocation: site(over.n ?? 1) }),
       weightKg: over.kg ?? 2000, packaging: 'palletised', postedByDid: fleet.did, postedByName: 'Amina', contract: contractOf(fleet), deliverOn: over.day ?? tomorrow(), orderRef: over.ref ?? `WS-${seq}`,
       ...(over.window ? { deliveryWindow: over.window } : {}),
+      ...(over.destCountry ? { destCountry: over.destCountry } : {}),
       ...(over.indivisible ? { indivisible: true } : {}),
     });
   }
@@ -395,6 +396,27 @@ describe('a fleet’s plan for a day', () => {
   describe('delivery windows', () => {
     type Stop = { freightId: string; arrive: string; deliveryWindow?: string; window?: string; windowUnread?: boolean; lateMin?: number; earlyMin?: number; waitMin?: number };
     const stopOf = (plan: { routes: Array<{ trips: Array<{ stops: Stop[] }> }> }, freightId: string) => plan.routes.flatMap((r) => r.trips.flatMap((t) => t.stops)).find((s) => s.freightId === freightId)!;
+
+    it('reads a window on the door’s own clock where the door is in another time zone, and says it on the office’s (2026-12-02)', () => {
+      const { fleet } = setUp();
+      // Kigali is an hour behind Nairobi: three in the afternoon at the door is four on the office's clock.
+      const abroad = anOrder(fleet, { kg: 1000, n: 1, window: 'after 15:00', destCountry: 'RW' });
+      // The same words for a door at home, and for one in a country that keeps the office's clock: read as written.
+      const home = anOrder(fleet, { kg: 1000, n: 2, window: 'after 15:00', destCountry: 'KE' });
+      const sameClock = anOrder(fleet, { kg: 1000, n: 3, window: 'after 15:00', destCountry: 'UG' });
+      // A country with several clocks is not guessed at: read on the office's, as before.
+      const several = anOrder(fleet, { kg: 1000, n: 4, window: 'after 15:00', destCountry: 'US' });
+      const plan = plans.propose(fleet.did, { day: tomorrow() });
+      expect(stopOf(plan, abroad.freightId)).toMatchObject({ deliveryWindow: 'after 15:00', window: 'from 16:00', arrive: '16:00' });
+      for (const o of [home, sameClock, several]) expect(stopOf(plan, o.freightId)).toMatchObject({ deliveryWindow: 'after 15:00', window: 'from 15:00' });
+      const read = (id: string) => dispatch.windowForCarrier(dispatch.findFreight(id)!);
+      expect(read(abroad.freightId)).toEqual({ fromMin: 16 * 60 });
+      expect(read(home.freightId)).toEqual({ fromMin: 15 * 60 });
+      // Both ends are moved, and words that are no window are still none.
+      const both = anOrder(fleet, { kg: 500, n: 5, window: '09:00-11:30', destCountry: 'RW' });
+      expect(read(both.freightId)).toEqual({ fromMin: 10 * 60, toMin: 12 * 60 + 30 });
+      expect(read(anOrder(fleet, { kg: 500, n: 6, window: 'morning, call first', destCountry: 'RW' }).freightId)).toBeUndefined();
+    });
 
     it('plans to the window on the office’s own clock: waits for a door, is late at one it cannot make, and says what it read', () => {
       const { fleet } = setUp();

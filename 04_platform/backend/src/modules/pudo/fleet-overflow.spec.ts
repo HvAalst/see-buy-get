@@ -869,6 +869,21 @@ describe('handing orders on', () => {
         expect((await said('WS-CLK-6', '08:00')).timing).toEqual({ timeZone: 'Africa/Nairobi', day, at: '08:00', window: '08:00–12:00' });
       });
 
+      it('reads the window on the door’s own clock where the door is in another time zone (2026-12-02)', async () => {
+        const { day, placed, handOver, row } = aCarrier();
+        // A door in Kigali, an hour behind Nairobi: "8-12" there is 09:00–13:00 on the carrier's clock.
+        const at = async (ref: string, hhmm: string) => {
+          const o = placed(shipper, ref, '8-12');
+          dispatch.findFreight(o.freightId)!.destCountry = 'RW';
+          handOver(o.freightId, nairobi(day, hhmm));
+          await settle();
+          return row(o.freightId).deliveryTiming;
+        };
+        expect(await at('WS-DOOR-1', '12:30')).toEqual({ timeZone: 'Africa/Nairobi', day, at: '12:30', window: '09:00–13:00' });
+        expect(await at('WS-DOOR-2', '13:10')).toEqual({ timeZone: 'Africa/Nairobi', day, at: '13:10', window: '09:00–13:00', lateMin: 10 });
+        expect(await at('WS-DOOR-3', '08:30')).toEqual({ timeZone: 'Africa/Nairobi', day, at: '08:30', window: '09:00–13:00', earlyMin: 30 });
+      });
+
       it('reads the day before the window: on another day than it was ordered for, the hour is beside the point', async () => {
         const { day, placed, handOver, row, told } = aCarrier();
         const nextDay = placed(shipper, 'WS-CLK-7', '8-12');

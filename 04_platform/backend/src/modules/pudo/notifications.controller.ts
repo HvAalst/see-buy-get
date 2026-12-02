@@ -44,7 +44,8 @@ const WORDS_COUNTRY_DOC = { name: WORDS_COUNTRY_HEADER, required: false, descrip
  * 2026-12-02 — A BUSINESS'S NOTICES REACH A PHONE: THE PERSON'S. The device is enrolled under the business with the
  * person it belongs to on it; it is pushed to only while they are in the business (asked as each push leaves) and
  * dropped when they are taken out or leave. Turning it on or off changes only their own place, so a viewer may.
- * A partner is still given no device: see `noDeviceFor`.
+ * A partner company’s people the same, from the same day: whether they are still in it is asked here on the act
+ * (`stillIn`), since the business’s guard has no opinion about them.
  */
 @Controller('sbg/notifications')
 @UseGuards(BusinessMemberGuard)
@@ -70,7 +71,7 @@ export class NotificationsController {
   @ApiHeader(LANG_DOC)
   @ApiHeader(WORDS_COUNTRY_DOC)
   subscribe(@Body() dto: SubscribeDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
-    this.noDeviceFor(actor);
+    this.stillIn(actor);
     // 2026-11-26 — the app's language, which this device is pushed in; the app gives it again when its language changes.
     const record = this.notifications.subscribe(
       actingDid(actor),
@@ -102,7 +103,7 @@ export class NotificationsController {
   @AtTheCounter()
   @AnyMember()
   async test(@Actor() actor: IntrospectionResult) {
-    this.noDeviceFor(actor);
+    this.stillIn(actor);
     const person = personOf(actor);
     const devices = await this.notifications.pushToOwner(
       actingDid(actor),
@@ -161,15 +162,6 @@ export class NotificationsController {
     return { ok: true };
   }
 
-  /**
-   * A PARTNER'S NOTICES ARE READ IN THE APP, never sent to a device: a device enrolled under the partner would go on
-   * receiving them after its owner was taken out, and nothing asks its member guard when a push leaves. A business's
-   * were refused the same way until 2026-12-02, when its devices were given to its people one by one.
-   */
-  private noDeviceFor(actor: IntrospectionResult): void {
-    if (actor?.role === 'partner') throw refused('FORBIDDEN', said('refuse.notificationsDoor.aPartnerSNoticesAre'));
-  }
-
   /** 2026-11-26 — a partner's inbox is read only by a person still in it: taken out, refused on the next click. */
   private stillIn(actor: IntrospectionResult): void {
     if (actor?.role !== 'partner') return;
@@ -178,9 +170,9 @@ export class NotificationsController {
   }
 }
 
-/** Whose device it is, for a business's sign-in: the person the token says is acting. Nobody for any other sign-in. */
+/** Whose device it is, for a sign-in several people share (a business, a partner company): the person the token says is acting. Nobody for any other sign-in. */
 function personOf(actor: IntrospectionResult): string | undefined {
-  return actor?.role === 'business' ? actor.personDid : undefined;
+  return actor?.role === 'business' || actor?.role === 'partner' ? actor.personDid : undefined;
 }
 
 /** An inbox several people share says who read a notice. A person's own inbox has nobody else to name. */

@@ -254,7 +254,11 @@ export function NotificationBell({ api, shared, act }: NotificationBellProps & {
         {push.flash ? <Note tone={push.flash.tone} title={push.flash.text} /> : null}
 
         {shared?.whose === 'partner' ? (
-          <p class="hint nlist__shared">{t('notify.sharedPartner')}</p>
+          <>
+            <p class="hint nlist__shared">{t('notify.sharedPartner')}</p>
+            {/* 2026-12-02 — a partner company's people too: the inbox is the company's, the phone their own. */}
+            <PushControls push={push} />
+          </>
         ) : shared ? (
           <>
             <p class="hint nlist__shared">

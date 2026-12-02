@@ -17,6 +17,8 @@ import { LEDGER_ADAPTER } from '../../foundation/ledger/ledger.types';
 import { PersonService } from './person.service';
 import { MediaService } from './media.service';
 import { PartnerMemberService } from './partner-member.service';
+import { NotificationService } from './notification.service';
+import { OutboxPushSender } from './push-sender';
 import { PartnerAppController } from './partner-app.controller';
 import { LiveService } from './live.service';
 import { listenerOf } from './live.controller';
@@ -162,6 +164,40 @@ describe('a partner’s own people', () => {
     expect(money).toMatchObject({ currency: 'ETB', balance: 935, test: true, paidIn: 250, givenBack: 250, paidOut: 65, waiting: 1, waitingAmount: 300, shortAmount: 300, feeOwed: 7.5, names: { 'did:glos:shop-k': 'Duka la Kampala' } });
     expect(money.ins).toEqual([{ reference: 'PUD-1', amount: 250, currency: 'ETB', state: 'paid', at, givenBack: true }]);
     expect(JSON.stringify(money)).not.toMatch(/123|secret-hash|Staff Ann/);
+  });
+
+  it('a person’s phone is the partner’s to reach only while they are in it (2026-12-02)', async () => {
+    const sender = new OutboxPushSender();
+    const notices = new NotificationService(sender);
+    const withBell = new PartnerMemberService(entities, persons, auth, undefined, undefined, notices);
+    const partnerDid = entities.find(partnerId)!.did;
+    const join = (name: string) => {
+      const p = aPerson();
+      const invited = withBell.invite(partnerId, { phone: p.phone, name }, 'Amina Otieno');
+      withBell.accept(p.personDid, invited.memberId);
+      notices.subscribe(partnerDid, 'partner', { endpoint: 'https://push.example/' + name, keys: { p256dh: 'k', auth: 'a' } }, undefined, undefined, p.personDid);
+      return { ...p, memberId: invited.memberId };
+    };
+    const selam = join('selam');
+    const dawit = join('dawit');
+    const reached = async (kind: string) => {
+      await notices.pushToOwner(partnerDid, { kind: kind as never, title: 'T', body: 'B', link: '/' });
+      return sender.outboxFor(partnerDid).filter((d) => d.payload.kind === kind).map((d) => d.endpoint.split('/').pop()).sort();
+    };
+    expect(await reached('partner_money')).toEqual(['dawit', 'selam']);
+    expect(withBell.stillIn(partnerDid, selam.personDid)).toBe(true);
+    // Taken out: their phone is dropped at once, the other's is kept.
+    withBell.remove(partnerId, selam.memberId, 'Amina Otieno');
+    expect(notices.subscriptionsFor(partnerDid).map((d) => d.endpoint.split('/').pop())).toEqual(['dawit']);
+    expect(withBell.stillIn(partnerDid, selam.personDid)).toBe(false);
+    // A place that ends by another road — the account is closed — is found out as the push leaves.
+    withBell.forgetPerson(dawit.personDid, 'no-hash');
+    expect(notices.subscriptionsFor(partnerDid)).toHaveLength(1);
+    expect(await reached('test')).toEqual([]);
+    expect(notices.subscriptionsFor(partnerDid)).toEqual([]);
+    // Somebody never in it, or a DID that is no partner: not reached.
+    expect(withBell.stillIn(partnerDid, 'did:person:stranger')).toBe(false);
+    expect(withBell.stillIn('did:glos:sbg-ke', dawit.personDid)).toBe(false);
   });
 });
 

@@ -2,8 +2,8 @@
 import { DEFAULT_DAY_START } from './fleet-plan.types';
 import { FleetManagerService } from './fleet-manager.service';
 import { isKnownCurrency } from '../../foundation/countries/catalogue';
-import { clockAt, minutesOf, momentAt, utcDay } from './fleet-clock';
-import { windowOf, windowWords } from './delivery-window';
+import { clockAt, clocksOfCountry, minutesOf, minutesOnClock, momentAt, utcDay } from './fleet-clock';
+import { windowOf, windowWords, type DayWindow } from './delivery-window';
 import type { ContractRef } from './carriage-contract.types';
 import type { ClientRef } from './business-client.types';
 import { PresenceService } from '../../foundation/presence/presence.service';
@@ -2646,7 +2646,7 @@ export class DispatchService {
     if (!zone || !f.deliverOn) return undefined;
     const t = clockAt(now, zone);
     const otherDay = t.day < f.deliverOn ? ('early' as const) : t.day > f.deliverOn ? ('late' as const) : undefined;
-    const w = windowOf(this.deliveryWindowOf(f));
+    const w = this.windowForCarrier(f);
     const lateMin = !otherDay && w?.toMin !== undefined && t.minutes > w.toMin ? t.minutes - w.toMin : 0;
     const earlyMin = !otherDay && w?.fromMin !== undefined && t.minutes < w.fromMin ? w.fromMin - t.minutes : 0;
     return { timeZone: zone, day: t.day, at: t.clock, ...(otherDay ? { otherDay } : {}), ...(w ? { window: windowWords(w) } : {}), ...(lateMin ? { lateMin } : {}), ...(earlyMin ? { earlyMin } : {}) };
@@ -2862,6 +2862,23 @@ export class DispatchService {
 
   freightStatusOf(freightId: string): Freight['status'] | undefined {
     return this.freights.get(freightId)?.status;
+  }
+
+  /**
+   * THE WINDOW AS THE CARRIER'S CLOCK READS IT (2026-12-02). A window is the door's — "after 15:00" is three in the
+   * afternoon where the goods are received — and it was read on the carrier's clock even where the door is in another
+   * time zone, so a Nairobi fleet delivering in Kigali was an hour out. The door's clock is its country's, where the
+   * country keeps exactly one; a country with several is not guessed at, and the window is then read as before, on the
+   * carrier's. Moved onto the carrier's clock for the day the order is for, because the plan, the driver's times and
+   * "late" are all on that clock. Undefined where the words are no window.
+   */
+  windowForCarrier(f: Freight, now: number = Date.now()): DayWindow | undefined {
+    const w = windowOf(this.deliveryWindowOf(f));
+    const carrier = this.zoneOfCarrier(f);
+    const doors = f.destCountry ? clocksOfCountry(f.destCountry, now) : [];
+    if (!w || !carrier || !f.deliverOn || doors.length !== 1 || doors[0] === carrier) return w;
+    const onto = (min: number) => minutesOnClock(f.deliverOn!, min, doors[0], carrier);
+    return { ...(w.fromMin !== undefined ? { fromMin: onto(w.fromMin) } : {}), ...(w.toMin !== undefined ? { toMin: onto(w.toMin) } : {}) };
   }
 
   /** The window the sender gave for delivery, if any — read through the one place that knows where it is kept. */
