@@ -231,6 +231,7 @@ export const words: Record<string, string> = {
   "fleet.yards.visit.nothing": "{by} በ{d} እዚህ ባዶ ኮንቴይነር አላገኘም",
   "fleet.yards.visit.closed": "{by} በ{d} ማቆያው ተዘግቶ አገኘው",
   "fleet.yards.visitAnswered": "ማቆያው በ{d} መልስ ሰጥቷል",
+  "fleet.yards.visitOld": "ከ20 ቀን በላይ የቆየ፦ ከእንግዲህ አይቆጠርም",
   "fleet.yards.wasThere": "እዚያ ነበርኩ፦ ያገኙትን ይናገሩ",
   "fleet.yards.wasThereHint": "ከማቆያው የራሱ ቃል ጎን፣ ከድርጅትዎ ስምና ከቀኑ ጋር ይታያል። ማቆያው መልስ መስጠት ይችላል።",
   "fleet.yards.found.nothing": "እዚያ ባዶ ኮንቴይነር የለም",

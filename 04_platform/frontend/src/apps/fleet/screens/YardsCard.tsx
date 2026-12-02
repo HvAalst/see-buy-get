@@ -116,6 +116,7 @@ function YardSheet({ yard, onClose, onVisit }: { yard: Yard; onClose: () => void
                 <span class="row__t">{t(`fleet.yards.visit.${v.found}` as MessageKey, { by: v.byName, d: v.at.slice(0, 10) })}</span>
                 {v.note ? <span class="row__s">{v.note}</span> : null}
                 {v.answeredAt ? <span class="row__s">{t('fleet.yards.visitAnswered', { d: v.answeredAt.slice(0, 10) })}</span> : null}
+                {v.old ? <span class="row__s">{t('fleet.yards.visitOld')}</span> : null}
               </span>
             </li>
           ))}

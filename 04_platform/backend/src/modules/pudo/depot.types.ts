@@ -81,6 +81,7 @@ export class DepotVisitView {
   @ApiProperty() at: string;
   @ApiPropertyOptional() answeredAt?: string;
   @ApiPropertyOptional() answeredBy?: string;
+  @ApiPropertyOptional() old?: boolean;
 }
 
 export class DepotRegisterView {

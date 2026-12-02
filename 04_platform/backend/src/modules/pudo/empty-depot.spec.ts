@@ -255,10 +255,49 @@ describe('a yard that says it holds empties', () => {
       });
       depots.visit(yardId, haulier(), { found: 'closed' }, T0 + 2000);
       expect(told[1].notice.body).toBe('Mombasa Road Yard went to Athi River empty yard and found it closed. It is shown beside your entry. Open your yard to answer.');
-      // A refused account tells nobody anything; nor does the yard answering.
+      // A refused account tells nobody anything.
       expect(() => depots.visit(yardId, haulier(), { found: 'plenty' })).toThrow();
-      depots.confirm(yardId, 'Gate', T0 + 3000);
       expect(told).toHaveLength(2);
+    });
+
+    it('whoever gave the account is told when the yard answers — a company in its bell, a fleet in the Fleet app’s — once', () => {
+      depots.visit(yardId, haulier(), { found: 'nothing' }, T0 + 1000);
+      depots.visit(yardId, { id: 'did:glos:fleet:rift', name: 'Rift Valley Hauliers' }, { found: 'closed' }, T0 + 2000);
+      told.length = 0;
+      depots.confirm(yardId, 'Gate', T0 + 3000);
+      expect(told.map((x) => [x.to, x.notice.kind, x.notice.link])).toEqual([
+        [entities.get(otherYardId).did, 'yard_answered', '/?go=yard'],
+        ['did:glos:fleet:rift', 'yard_answered', '/?go=sites'],
+      ]);
+      expect(told[0].notice).toMatchObject({
+        title: 'Athi River empty yard answers what you found',
+        body: 'Athi River empty yard says again that it holds empty containers. Your words stay on its entry, marked as answered.',
+      });
+      // Answering again tells nobody twice: there is nothing left unanswered.
+      depots.confirm(yardId, 'Gate', T0 + 4000);
+      expect(told).toHaveLength(2);
+    });
+
+    it('an account stops counting after twenty days: still shown, as old, and the entry is the yard’s word again', () => {
+      const DAY = 86_400_000;
+      depots.visit(yardId, haulier(), { found: 'nothing' }, T0);
+      // On the twentieth day it still counts; the day after, it does not.
+      expect(depots.registerOf(yardId, T0 + 20 * DAY).status).toBe('questioned');
+      const later = depots.registerOf(yardId, T0 + 20 * DAY + 1);
+      expect(later.status).toBe('stated');
+      expect(later.visits).toEqual([expect.objectContaining({ byName: 'Mombasa Road Yard', found: 'nothing', old: true })]);
+      expect(depots.list({}, T0 + 21 * DAY)[0]).toMatchObject({ status: 'stated' });
+      // Nothing was written by the passing of time: read earlier, it is as it was.
+      expect(depots.registerOf(yardId, T0 + DAY).visits[0].old).toBeUndefined();
+      // A fresh account beside an old one questions the entry again; the old one stays old.
+      const third = entities.createCompany({ kind: 'partner', jurisdiction: 'ke', name: 'Kilindini Hauliers' }, 'Amina').entityId;
+      const fresh = depots.visit(yardId, { id: third, name: 'Kilindini Hauliers' }, { found: 'closed' }, T0 + 25 * DAY);
+      expect(fresh.status).toBe('questioned');
+      expect(fresh.visits.map((v) => Boolean(v.old))).toEqual([false, true]);
+      // An answered account is never "old": it was answered, which is the stronger fact.
+      const answered = depots.confirm(yardId, 'Gate', T0 + 26 * DAY);
+      expect(depots.registerOf(yardId, T0 + 90 * DAY).visits.every((v) => v.answeredAt && !v.old)).toBe(true);
+      expect(answered.status).toBe('confirmed');
     });
 
     it('one account per company: saying it again replaces your own words and nobody else’s', () => {

@@ -85,6 +85,8 @@ export const NOTIFICATION_KINDS = [
   'contract_offered',
   /** Somebody who drove to a container yard said what they found there: the yard reads it and may answer (2026-12-02). */
   'yard_account',
+  /** …and the yard said again that it holds empties: whoever gave the account is told (2026-12-02). */
+  'yard_answered',
   /** The business accepted or declined the contract its haulier offered. */
   'contract_answered',
   /** A renewed licence the driver sent was recorded, or refused with a reason they can act on. */

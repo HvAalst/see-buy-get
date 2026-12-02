@@ -113,6 +113,17 @@ describe('yards with empty containers, in the Fleet app', () => {
     const visits = document.querySelector('.sheet [data-yard-visits]')!;
     expect(visits.textContent).toContain(t('fleet.yards.visit.closed', { by: 'Kilindini Hauliers', d: '2026-12-01' }));
     expect(visits.textContent).toContain(t('fleet.yards.visitAnswered', { d: '2026-12-02' }));
+    expect(visits.textContent).not.toContain(t('fleet.yards.visitOld'));
+    await act(async () => {
+      render(null, host);
+    });
+    document.body.innerHTML = '';
+
+    // An account older than twenty days is shown as no longer counted.
+    await mount({ list: async () => ({ data: [yard({ visits: [{ byId: 'x', byName: 'Kilindini Hauliers', found: 'nothing', at: '2026-11-01T09:00:00.000Z', old: true }] })] }) as never, visit: vi.fn() as never });
+    expect(document.querySelector('[data-yard="ent_yard"]')?.textContent).not.toContain(t('fleet.yards.questioned'));
+    await tap(document.querySelector('[data-yard="ent_yard"]'));
+    expect(document.querySelector('.sheet [data-yard-visits]')?.textContent).toContain(t('fleet.yards.visitOld'));
     await act(async () => {
       render(null, host);
     });

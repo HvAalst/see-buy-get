@@ -66,6 +66,8 @@ export const words: Record<string, string> = {
   "tower.depots.visit.nothing": "{by} trof hier op {d} geen lege containers aan",
   "tower.depots.visit.closed": "{by} trof het depot op {d} gesloten aan",
   "tower.depots.visitAnswered": "Beantwoord door het depot op {d}",
+  "tower.depots.visitOld": "Ouder dan 20 dagen: telt niet meer mee",
+  "tower.depots.call": "Bel het depot",
   "tower.depots.status.questioned": "Een bezoeker trof iets anders aan",
   "tower.depots.status.confirmed": "Opnieuw gezegd door het depot op {d}",
   "tower.depots.confirm": "We hebben lege containers: zeg het opnieuw",

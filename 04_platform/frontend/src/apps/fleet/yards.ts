@@ -14,6 +14,8 @@ export interface YardVisit {
   note?: string;
   at: string;
   answeredAt?: string;
+  /** Older than twenty days and unanswered: shown, no longer counted. */
+  old?: boolean;
 }
 
 export interface Yard {

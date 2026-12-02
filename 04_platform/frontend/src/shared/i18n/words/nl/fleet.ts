@@ -231,6 +231,7 @@ export const words: Record<string, string> = {
   "fleet.yards.visit.nothing": "{by} trof hier op {d} geen lege containers aan",
   "fleet.yards.visit.closed": "{by} trof het depot op {d} gesloten aan",
   "fleet.yards.visitAnswered": "Beantwoord door het depot op {d}",
+  "fleet.yards.visitOld": "Ouder dan 20 dagen: telt niet meer mee",
   "fleet.yards.wasThere": "Ik was er: zeg wat je aantrof",
   "fleet.yards.wasThereHint": "Wordt getoond naast de eigen woorden van het depot, met de naam van je bedrijf en de datum. Het depot kan antwoorden.",
   "fleet.yards.found.nothing": "Geen lege containers daar",

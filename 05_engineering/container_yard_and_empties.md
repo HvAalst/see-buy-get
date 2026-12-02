@@ -354,6 +354,9 @@ rather than confirming it.
   again that it holds empties, which marks every account answered and keeps it (`EmptyDepotService.visit` / `confirm`,
   `POST sbg/depots/:entityId/visits` and `/confirm`; the Yard screen of the Business app and the console). **Also built 2026-12-02:** the yard is told in its bell
   (notice kind `yard_account`, opening its Yard screen), and the Fleet app lists the yards under Sites, with a button
-  that rings the yard and the same "I was there" form — a fleet's account goes under the fleet's own name.
+  that rings the yard and the same "I was there" form — a fleet's account goes under the fleet's own name. Whoever gave an
+  account is told when the yard answers (`yard_answered`). **An unanswered account stops counting after 20 days**
+  (the owner, 2026-12-02: "20 days and stop counting is fine"; `VISIT_COUNTS_DAYS`): still shown, marked old, worked
+  out on each read and never stored. The yard is rung by a button; its number is not printed.
 - **Whether a barge leg needs a schedule concept** at all for a first version, or whether a sailing is
   simply a load with a fixed departure that the market cannot bid on.

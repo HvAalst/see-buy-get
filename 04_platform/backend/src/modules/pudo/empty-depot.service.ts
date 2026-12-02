@@ -79,7 +79,15 @@ export interface DepotVisit {
   /** Set when the yard said again that it holds empties: this account no longer questions the entry. */
   answeredAt?: string;
   answeredBy?: string;
+  /** Worked out on each read, never stored: older than VISIT_COUNTS_DAYS and unanswered, so it no longer questions the entry. */
+  old?: boolean;
 }
+/**
+ * AN ACCOUNT DOES NOT QUESTION AN ENTRY FOR EVER (2026-12-02 — the owner: "20 days and stop counting is fine"). What a
+ * haulier found three weeks ago says little about a yard today, and a yard that never answers would stay marked for
+ * good. After this many days an unanswered account is still shown, as old, and the entry is the yard's word again.
+ */
+export const VISIT_COUNTS_DAYS = 20;
 /** `stated`: the yard's word alone. `questioned`: a visitor found otherwise since. `confirmed`: the yard said so again after one did. */
 export type DepotStatus = 'stated' | 'questioned' | 'confirmed';
 
@@ -325,17 +333,38 @@ export class EmptyDepotService {
     depot.confirmedAt = at;
     depot.confirmedBy = by;
     this.depots.set(entityId, depot);
+    const before = this.visits.get(entityId) ?? [];
     this.visits.set(
       entityId,
-      (this.visits.get(entityId) ?? []).map((v) => (v.answeredAt ? v : { ...v, answeredAt: at, answeredBy: by })),
+      before.map((v) => (v.answeredAt ? v : { ...v, answeredAt: at, answeredBy: by })),
     );
+    for (const v of before.filter((x) => !x.answeredAt)) this.tellTheVisitor(depot, v);
     return this.registerOf(entityId, now);
   }
 
+  /**
+   * …AND WHOEVER SAID IT IS TOLD THE YARD ANSWERED (2026-12-02): a fleet in the Fleet app's bell, a company in its
+   * own. Best effort, like the yard's own notice.
+   */
+  private tellTheVisitor(depot: EmptyDepot, visit: DepotVisit): void {
+    const fleet = visit.byId.startsWith('did:');
+    const did = fleet ? visit.byId : this.entities.find(visit.byId)?.did;
+    if (!did) return;
+    void this.notifications
+      ?.notify(did, {
+        kind: 'yard_answered',
+        ...noticeOf(said('emptyDepot.answered.title', { yard: depot.placeLabel }), said('emptyDepot.answered.body', { yard: depot.placeLabel })),
+        link: fleet ? '/?go=sites' : '/?go=yard',
+        data: { entityId: depot.entityId },
+      })
+      ?.catch(() => undefined);
+  }
+
   /** The accounts on a yard's entry, newest first, and what they make of its status. */
-  private standingOf(depot: EmptyDepot): { status: DepotStatus; visits: DepotVisit[] } {
-    const visits = [...(this.visits.get(depot.entityId) ?? [])].sort((a, b) => (a.at < b.at ? 1 : -1));
-    const status: DepotStatus = visits.some((v) => !v.answeredAt) ? 'questioned' : depot.confirmedAt ? 'confirmed' : 'stated';
+  private standingOf(depot: EmptyDepot, now: number): { status: DepotStatus; visits: DepotVisit[] } {
+    const counts = (v: DepotVisit) => now - Date.parse(v.at) <= VISIT_COUNTS_DAYS * 86_400_000;
+    const visits = [...(this.visits.get(depot.entityId) ?? [])].sort((a, b) => (a.at < b.at ? 1 : -1)).map((v) => (!v.answeredAt && !counts(v) ? { ...v, old: true } : v));
+    const status: DepotStatus = visits.some((v) => !v.answeredAt && !v.old) ? 'questioned' : depot.confirmedAt ? 'confirmed' : 'stated';
     return { status, visits };
   }
 
@@ -358,7 +387,7 @@ export class EmptyDepotService {
       inBoth: derived.filter((d) => saidNos.has(d.containerNo)).length,
       ...(this.contacts.of(entityId) ? { contact: { ...this.contacts.of(entityId)!, basis: CONTACT_BASIS } } : {}),
       basis: DEPOT_BASIS,
-      ...this.standingOf(depot),
+      ...this.standingOf(depot, now),
       ...(depot.confirmedAt ? { confirmedAt: depot.confirmedAt, confirmedBy: depot.confirmedBy } : {}),
     };
   }

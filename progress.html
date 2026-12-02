@@ -490,7 +490,13 @@ const DATA = {
             '(3) Under “I was there: say what you found”, tap “The yard was closed”, then “Put it on the entry”. Your fleet’s name and today’s date appear under “What visitors found”. ' +
             '(4) Close the sheet. That yard’s row shows “A visitor found otherwise”. ' +
             '(5) Sign in to the Business app as that yard. The bell has a notice naming your fleet. Tap it: the Yard screen opens, with the account and “We hold empties: say so again”. ' +
-            'Not checked on a phone by Claude. Not built: the fleet is not told when the yard answers.' },
+            'Not checked on a phone by Claude.' },
+          { state: 'shipped', t: 'A yard’s answer reaches the visitor; an account stops counting after 20 days; the yard is rung by a button', d: 'Built 2026-12-02 (“fix the weaknesses as recommended, 20 days and stop counting is fine”). One: when a yard says again that it holds empties, whoever gave the account gets a notice in their bell (a fleet in the Fleet app, opening Sites; a business in the Business app, opening Yard). Two: an account nobody answered stops counting after 20 days. It is still shown, with the line “Older than 20 days: no longer counted”, and the yard’s entry no longer reads “A visitor found otherwise”. On the twentieth day it still counts. Three: in the Business app and the console, the yard’s sheet shows a button “Call the yard” where it printed the phone number. The two help articles say the 20 days, in five languages. ' +
+            'Your steps to check: ' +
+            '(1) After the steps above (a fleet gave an account, the yard tapped “We hold empties: say so again”), open the Fleet app. The bell has a notice that the yard answered. Tap it: Sites opens. ' +
+            '(2) In the Business app, open “Yard” and tap a yard. The button says “Call the yard”; no number is printed. ' +
+            '(3) The 20 days cannot be checked by hand today: an account given now stops counting on the twenty-first day. It is held by a test on the server. ' +
+            'Not checked on a phone by Claude.' },
           { state: 'ask', t: 'Does a barge sailing need a schedule at all', d: 'For a first version, a sailing might simply be a load with a fixed departure that the market cannot bid on. A real schedule concept is a much larger thing, and this is the choice that decides how big Y5 is.', ref: 'container_yard_and_empties.md §8' },
         ],
       },

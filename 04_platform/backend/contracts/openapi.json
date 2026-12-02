@@ -68827,6 +68827,9 @@
           },
           "answeredBy": {
             "type": "string"
+          },
+          "old": {
+            "type": "boolean"
           }
         },
         "required": [

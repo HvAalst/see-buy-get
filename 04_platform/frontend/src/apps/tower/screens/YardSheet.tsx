@@ -101,7 +101,8 @@ export function YardSheet({ yard, onClose, onVisit }: { yard: DepotRow; onClose:
         {ring ? (
           <a class="cbtn cbtn--primary" href={ring}>
             <Icon name="keypad" size={14} />
-            {yard.contact?.phone}
+            {/* 2026-12-02 — a button that rings them, never a printed number (the owner's rule for a hub's contact, held here too). */}
+            {t('tower.depots.call')}
           </a>
         ) : (
           <span class="chint">{t('tower.depots.noContact')}</span>

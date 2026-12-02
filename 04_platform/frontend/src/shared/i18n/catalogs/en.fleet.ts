@@ -244,6 +244,7 @@ export const enFleet = {
   'fleet.yards.visit.nothing': '{by} found no empties here on {d}',
   'fleet.yards.visit.closed': '{by} found the yard closed on {d}',
   'fleet.yards.visitAnswered': 'Answered by the yard on {d}',
+  'fleet.yards.visitOld': 'Older than 20 days: no longer counted',
   'fleet.yards.wasThere': 'I was there: say what you found',
   'fleet.yards.wasThereHint': 'Shown beside the yard’s own words, with your company’s name and the date. The yard can answer.',
   'fleet.yards.found.nothing': 'No empties there',

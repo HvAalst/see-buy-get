@@ -41,6 +41,8 @@ export interface DepotVisit {
   at: string;
   answeredAt?: string;
   answeredBy?: string;
+  /** Older than twenty days and unanswered: shown, no longer counted. */
+  old?: boolean;
 }
 
 /**
@@ -59,6 +61,7 @@ export function YardVisits({ visits }: { visits: DepotVisit[] }) {
             {t(`tower.depots.visit.${v.found}` as never, { by: v.byName, d: v.at.slice(0, 10) })}
             {v.note ? <span class="chint">{v.note}</span> : null}
             {v.answeredAt ? <span class="chint">{t('tower.depots.visitAnswered', { d: v.answeredAt.slice(0, 10) })}</span> : null}
+            {v.old ? <span class="chint">{t('tower.depots.visitOld')}</span> : null}
           </span>
         </div>
       ))}
