@@ -182,7 +182,7 @@ export function PapersScreen({ state, actions }: { state: TowerState; actions: T
 
 /* ------------------------------------------------------------ vocabulary -- */
 
-type VehicleClass = components['schemas']['RegisterDriverDto']['licenceClasses'];
+type VehicleClass = components['schemas']['RegisterDriverDto']['licenceClasses'][number];
 
 /**
  * What somebody rides, in words. Keyed by the CONTRACT's own list of classes, so a class added on the

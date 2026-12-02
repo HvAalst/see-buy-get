@@ -138,7 +138,7 @@ export class DoorView {
   @ApiPropertyOptional() holdWords?: string;
 }
 
-export class DoorRaiseDto {
+export class PersonDoorRaiseDto {
   /** The new most they allow a driver: more than what they paid; the difference is asked for by mobile money now. */
   @IsNumber() @Min(1) maxSpend!: number;
 }

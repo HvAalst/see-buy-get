@@ -60,7 +60,9 @@ export class StaffCountryInterceptor implements NestInterceptor {
     if ('record' in source) {
       // Read for everybody on a reading door: "What staff opened" records the country of what was opened.
       if (every && request.method !== 'GET') return next.handle();
-      const touched = this.registry.countriesOf(source.record, request.params?.[source.param]);
+      // A named part of the address is one word; the web layer's types also allow a list (a wildcard's), never asked for here.
+      const named = request.params?.[source.param];
+      const touched = this.registry.countriesOf(source.record, Array.isArray(named) ? named[0] : named);
       // No such record: the door says so in its own words.
       if (touched === null) return next.handle();
       if (!every && !reaches(held, touched)) throw new GlosError('NOT_FOUND', NO_SUCH_RECORD);

@@ -345,9 +345,10 @@ rather than confirming it.
 - ~~**What a yard is, in the entity model.**~~ **ANSWERED BY Y4:** a depot is a COMPANY that says it holds
   empties. No fifth participant type — the same shape as a clearing agent, who is a company that has been
   appointed rather than one that applied.
-- **Who may correct a register entry** a yard got wrong — the yard alone, or a haulier who drove there and
-  found nothing? Y4 shipped with the yard alone, which is the narrow answer and leaves this open: the road
-  map's shape (both, attributed, nothing adjudicated) probably transfers, and would need the haulier's
-  account to sit beside the yard's rather than over it.
+- ~~**Who may correct a register entry** a yard got wrong.~~ **DECIDED BY THE OWNER, 2026-12-02:** *"Both can
+  correct it. However the status can be overriden by the Yard."* So a haulier who drove there and found nothing
+  may correct the entry, under their own name, beside the yard's; and the yard has the last word on the status:
+  its own statement, made after a haulier's correction, stands over it. Both stay on the record, attributed.
+  Y4 shipped with the yard alone; the haulier's correction and the yard's override are NOT BUILT yet.
 - **Whether a barge leg needs a schedule concept** at all for a first version, or whether a sailing is
   simply a load with a fixed departure that the market cannot bid on.

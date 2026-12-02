@@ -1,11 +1,14 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t, type MessageKey } from '../i18n';
 import { tap, withText } from '../taps';
 import { AccountMenu } from './AccountMenu';
 import { InviteRow } from './InviteRow';
+import { ShareSheet } from './ShareSheet';
 import { INVITES_BY_APP, askInvite, inviteUrlFor, type InviteWho, type InvitingApp } from './invites';
 
 /*
@@ -42,6 +45,45 @@ describe('where an invitation lands', () => {
       expect(whos.length).toBeGreaterThanOrEqual(2);
       expect(new Set(whos).size).toBe(whos.length);
     }
+  });
+});
+
+describe('the Business app’s invitation (its own menu opens the sheet)', () => {
+  it('asks who — a carrier first — and the link is theirs', async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    await act(async () => {
+      render(<ShareSheet open onClose={() => undefined} api={api} app="business" />, host);
+    });
+    await settle();
+    const link = () => document.querySelector('.sheet .share__link')?.textContent ?? '';
+    expect([...document.querySelectorAll('.sheet .share__whos [data-who]')].map((b) => b.getAttribute('data-who'))).toEqual(['fleet', 'driver', 'business']);
+    expect(link()).toContain('/?join=fleet&invite=TOK1');
+    await tap(document.querySelector('.sheet .share__whos [data-who="business"]'));
+    expect(link()).toContain('/business/?invite=TOK1');
+    await act(async () => {
+      render(null, host);
+    });
+    document.body.innerHTML = '';
+  });
+
+  it('and the Business app’s own screen opens it as the Business app', () => {
+    expect(readFileSync(join('src', 'apps', 'business', 'app.tsx'), 'utf8')).toMatch(/<ShareSheet .*app="business"/);
+  });
+
+  it('an app that names nobody (Partner) keeps the one general link and asks nothing', async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    await act(async () => {
+      render(<ShareSheet open onClose={() => undefined} api={api} />, host);
+    });
+    await settle();
+    expect(document.querySelector('.sheet .share__whos')).toBeNull();
+    expect(document.querySelector('.sheet .share__link')?.textContent).toContain('/?invite=TOK1');
+    await act(async () => {
+      render(null, host);
+    });
+    document.body.innerHTML = '';
   });
 });
 

@@ -4,7 +4,7 @@ import { Body, Controller, Get, Optional, Param, Patch, Post, Query, Req, UseGua
 import { screenOf, type AskedIn } from './reader-language.service';
 import { ApiQuery } from '@nestjs/swagger';
 import { PersonDoorService } from './person-door.service';
-import { DoorPreview, DoorRaiseDto, DoorRequestDto, DoorView } from './person-door.types';
+import { DoorPreview, PersonDoorRaiseDto, DoorRequestDto, DoorView } from './person-door.types';
 import { AgreementService } from '../../foundation/documents/agreement.service';
 import { countryOfPhone } from '../../foundation/countries/catalogue';
 import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
@@ -493,7 +493,7 @@ export class IdentityController {
   @UseGuards(RateLimitGuard)
   @RateLimit(10, 15 * 60)
   @Post('parcels/:id/door/raise')
-  doorRaise(@Param('id') id: string, @Body() dto: DoorRaiseDto, @Actor() actor: IntrospectionResult): Promise<DoorView> {
+  doorRaise(@Param('id') id: string, @Body() dto: PersonDoorRaiseDto, @Actor() actor: IntrospectionResult): Promise<DoorView> {
     return this.doorsOrRefuse(actor).raise(actor.did!, id, { maxSpend: dto.maxSpend });
   }
 

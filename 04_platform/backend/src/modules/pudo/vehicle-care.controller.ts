@@ -7,7 +7,7 @@ import { DriverService } from './driver.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { VehicleService } from './vehicle.service';
 import { VehicleCareService } from './vehicle-care.service';
-import { CareSettingsDto, CheckSheetQueryDto, DecideDefectDto, HandOverDto, RecordReadingDto, VehicleEnergyDto, ReportBreakdownDto, ReportDefectDto, ResolveBreakdownDto, ServicePlanDto, ServiceRecordDto, TakeOffRoadDto, TakeOverDto, VehicleCheckDto } from './vehicle-care.dto';
+import { CareSettingsDto, CheckSheetQueryDto, DecideDefectDto, VehicleHandOverDto, RecordReadingDto, VehicleEnergyDto, ReportBreakdownDto, ReportDefectDto, ResolveBreakdownDto, ServicePlanDto, ServiceRecordDto, TakeOffRoadDto, TakeOverDto, VehicleCheckDto } from './vehicle-care.dto';
 import { BreakdownTaker, BreakdownToTakeOver, CareSettings, CheckResult, CheckSheet, TakeOverResult, VehicleBreakdown, VehicleCareView, VehicleDefect } from './vehicle-care.types';
 import { VehicleBreakdownService } from './vehicle-breakdown.service';
 import { FleetService } from './fleet.service';
@@ -177,7 +177,7 @@ export class VehicleCareController {
   /** The office moves a breakdown's loads to a driver of the fleet out in another vehicle. */
   @Roles('fleet_manager')
   @Post('vehicles/:id/breakdowns/:breakdownId/hand-over')
-  handOver(@Param('id') id: string, @Param('breakdownId') breakdownId: string, @Body() dto: HandOverDto, @Actor() actor: IntrospectionResult): VehicleCareView {
+  handOver(@Param('id') id: string, @Param('breakdownId') breakdownId: string, @Body() dto: VehicleHandOverDto, @Actor() actor: IntrospectionResult): VehicleCareView {
     this.breakdowns.handOverByOffice(id, breakdownId, dto.toDriverDid, this.ownerOf(id, actor));
     return this.care.view(id);
   }

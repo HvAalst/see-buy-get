@@ -288,7 +288,7 @@ export function App() {
 
       <SettingsSheet open={settings} onClose={() => setSettings(false)} api={account} onSignOut={actions.signOut} />
       <AppsSheet open={apps} onClose={() => setApps(false)} carry={() => account.carry(readPhone() ?? undefined)} />
-      <ShareSheet open={sharing} onClose={() => setSharing(false)} api={account} />
+      <ShareSheet open={sharing} onClose={() => setSharing(false)} api={account} app="business" />
       <InstallGuideSheet open={guide} onClose={() => setGuide(false)} app="business" />
       {/* What they agreed to, asked again when a version since asks it (2026-10-25). */}
       <AgreementGate sbg={client?.client.sbg ?? null} onSignOut={actions.signOut} />

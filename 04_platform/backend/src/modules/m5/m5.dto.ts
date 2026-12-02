@@ -26,7 +26,7 @@ export class SubmitRatingDto {
   @IsOptional() @IsBoolean() forceMajeure?: boolean;
 }
 
-export class DisputeDto {
+export class RatingDisputeDto {
   @IsIn(DISPUTE_TAGS)
   tag!: DisputeTag;
 

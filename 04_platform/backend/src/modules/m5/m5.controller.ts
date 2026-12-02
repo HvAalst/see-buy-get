@@ -3,7 +3,7 @@ import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { RatingService, SubmitRatingInput } from './rating.service';
 import { ReputationStore } from './reputation-store.service';
 import { BadgeService } from './badge.service';
-import { ChallengeDto, DisputeDto, ExportDto, SubmitRatingDto } from './m5.dto';
+import { ChallengeDto, RatingDisputeDto, ExportDto, SubmitRatingDto } from './m5.dto';
 
 interface ModuleInfo {
   module: string;
@@ -46,7 +46,7 @@ export class M5Controller {
 
   /** Ops/SSE dispute outcome → reputation adjustment (M5-050/051). */
   @Post(':did/dispute')
-  dispute(@Param('did') did: string, @Body() dto: DisputeDto) {
+  dispute(@Param('did') did: string, @Body() dto: RatingDisputeDto) {
     this.store.applyDispute(did, dto.tag, dto.atFault, dto.note);
     return this.store.view(did);
   }

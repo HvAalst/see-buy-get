@@ -74,7 +74,7 @@ export class TakeOverDto {
 }
 
 /** The office moving a broken-down vehicle's loads to a driver of the fleet out in another vehicle. */
-export class HandOverDto {
+export class VehicleHandOverDto {
   @IsString() @MaxLength(80) toDriverDid!: string;
 }
 

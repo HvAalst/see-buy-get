@@ -5,7 +5,7 @@ import { InvoiceService } from './invoice.service';
 import { DisputeService } from './dispute.service';
 import { TripleEntryLedger } from './triple-entry-ledger.service';
 import { FxService } from './fx.service';
-import { CreateEscrowDto, FileDisputeDto, FundDto, ResolveDisputeDto } from './sse.dto';
+import { CreateEscrowDto, FileDisputeDto, FundDto, EscrowResolveDisputeDto } from './sse.dto';
 
 interface ModuleInfo {
   module: string;
@@ -87,7 +87,7 @@ export class SseController {
   }
 
   @Post('disputes/:disputeId/resolve')
-  resolveDispute(@Param('disputeId') disputeId: string, @Body() dto: ResolveDisputeDto) {
+  resolveDispute(@Param('disputeId') disputeId: string, @Body() dto: EscrowResolveDisputeDto) {
     return this.disputes.resolve(disputeId, dto);
   }
 }

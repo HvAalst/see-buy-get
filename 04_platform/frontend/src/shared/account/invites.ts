@@ -13,12 +13,13 @@ import { useEffect, useState } from 'preact/hooks';
  *  3. it has one name everywhere: "Invite", and who.
  */
 export type InviteWho = 'customer' | 'shop' | 'driver' | 'fleet' | 'hub' | 'store' | 'business';
-export type InvitingApp = 'agent' | 'mdp' | 'driver' | 'fleet' | 'vendor';
+export type InvitingApp = 'agent' | 'mdp' | 'driver' | 'fleet' | 'vendor' | 'business';
 
 /**
  * Who each app's person meets in their work, the likeliest first — the first is what its home screen's row offers.
  * A shop's counter faces customers; a hub faces shops; a driver knows drivers; a fleet needs drivers and the
- * businesses whose loads it carries; a store's buyers collect at shops.
+ * businesses whose loads it carries; a store's buyers collect at shops; a business with loads needs carriers first
+ * (2026-12-02: the Business app asks who, too).
  */
 export const INVITES_BY_APP: Record<InvitingApp, InviteWho[]> = {
   agent: ['customer', 'shop', 'driver'],
@@ -26,6 +27,7 @@ export const INVITES_BY_APP: Record<InvitingApp, InviteWho[]> = {
   driver: ['driver', 'fleet', 'shop'],
   fleet: ['driver', 'business', 'fleet'],
   vendor: ['customer', 'store', 'shop'],
+  business: ['fleet', 'driver', 'business'],
 };
 
 export function isInvitingApp(app: string): app is InvitingApp {

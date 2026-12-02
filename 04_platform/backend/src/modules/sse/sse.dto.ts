@@ -40,7 +40,7 @@ export class FileDisputeDto {
   @IsOptional() @IsArray() @IsString({ each: true }) evidenceRefs?: string[];
 }
 
-export class ResolveDisputeDto {
+export class EscrowResolveDisputeDto {
   @IsInt() @Min(1) @Max(3) level!: 1 | 2 | 3;
   @IsOptional() @IsNumber() @Min(0) @Max(100) payeeSplitPct?: number;
   @IsOptional() @IsString() atFaultDid?: string;
