@@ -108,7 +108,7 @@ export class NotificationService {
   }
 
   /** Enrol (or refresh) a device for an owner. Idempotent per endpoint — a re-subscribe updates in place. */
-  subscribe(ownerDid: string, role: string, sub: WebPushSubscription, lang?: NoticeLang, wordsCountry?: string): PushSubscriptionRecord {
+  subscribe(ownerDid: string, role: string, sub: WebPushSubscription, lang?: NoticeLang, wordsCountry?: string, personDid?: string): PushSubscriptionRecord {
     if (!sub?.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) {
       throw refused('INVALID_INPUT', said('refuse.notification.aPushSubscriptionNeedsAn'));
     }
@@ -130,6 +130,8 @@ export class NotificationService {
       ...(lang ? { lang } : {}),
       // 2026-11-27 — and whose review of it: that country's own words for a notice's phrases.
       ...(lang && wordsCountry ? { wordsCountry } : {}),
+      // 2026-12-02 — a business's sign-in: the device is the person's. The same phone signed in by the next person is theirs.
+      ...(personDid ? { personDid } : {}),
     };
     this.subs.set(this.key(ownerDid, sub.endpoint), record);
     return record;
@@ -139,6 +141,26 @@ export class NotificationService {
   unsubscribe(ownerDid: string, endpoint: string): void {
     this.subs.delete(this.key(ownerDid, endpoint));
   }
+
+  /**
+   * 2026-12-02 — A PERSON'S DEVICES UNDER AN OWNER THEY SHARE GO WITH THEIR PLACE IN IT: taken out of the business, or
+   * gone from it, nothing more is posted to their phone. How many went.
+   */
+  dropDevicesOf(ownerDid: string, personDid: string): number {
+    const theirs = this.subscriptionsFor(ownerDid).filter((s) => s.personDid === personDid);
+    for (const s of theirs) this.subs.delete(this.key(ownerDid, s.endpoint));
+    return theirs.length;
+  }
+
+  /**
+   * WHO SAYS WHETHER A PERSON'S DEVICE IS STILL THE OWNER'S TO REACH. Registered, not injected: the one who knows
+   * (the business's own service) depends on this one. Asked as each push leaves — nothing else asks the member guard
+   * then — so a place that ended by a road nobody told us of (a closed account) still ends the pushes.
+   */
+  onDeviceAsked(holds: (sub: PushSubscriptionRecord) => boolean): void {
+    this.deviceHolds.push(holds);
+  }
+  private readonly deviceHolds: Array<(sub: PushSubscriptionRecord) => boolean> = [];
 
   /** Every device an owner has enrolled. */
   subscriptionsFor(ownerDid: string): PushSubscriptionRecord[] {
@@ -151,8 +173,19 @@ export class NotificationService {
    * single stale endpoint cannot swallow a notification the owner's other devices would have received.
    * Returns the number of devices targeted (0 if the owner has none — a silent no-op by design).
    */
-  async pushToOwner(ownerDid: string, payload: NotificationPayload): Promise<number> {
-    const targets = this.subscriptionsFor(ownerDid);
+  async pushToOwner(ownerDid: string, payload: NotificationPayload, only?: { personDid: string }): Promise<number> {
+    const targets: PushSubscriptionRecord[] = [];
+    for (const sub of this.subscriptionsFor(ownerDid)) {
+      // A person's device under a shared owner: reached only while every keeper says they are still in it. One that
+      // is not is forgotten here, before anything is posted to it.
+      if (sub.personDid && !this.deviceHolds.every((holds) => holds(sub))) {
+        this.subs.delete(this.key(ownerDid, sub.endpoint));
+        continue;
+      }
+      // `only` — a person trying their own phone: not everybody else's in the business.
+      if (only && sub.personDid !== only.personDid) continue;
+      targets.push(sub);
+    }
     await Promise.all(
       targets.map((sub) =>
         // 2026-11-26 — each device in its own language, where the notice is written in it; never the phrases themselves.

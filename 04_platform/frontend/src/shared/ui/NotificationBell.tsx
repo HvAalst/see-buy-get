@@ -256,9 +256,14 @@ export function NotificationBell({ api, shared, act }: NotificationBellProps & {
         {shared?.whose === 'partner' ? (
           <p class="hint nlist__shared">{t('notify.sharedPartner')}</p>
         ) : shared ? (
-          <p class="hint nlist__shared">
-            {canMark ? t('notify.sharedBusiness') : t('notify.sharedBusinessViewer')}
-          </p>
+          <>
+            <p class="hint nlist__shared">
+              {canMark ? t('notify.sharedBusiness') : t('notify.sharedBusinessViewer')}
+            </p>
+            {/* 2026-12-02 — the inbox is the business's; the phone is the person's own. The server reaches it only
+                while they are in the business, so the control is offered — to a viewer too. */}
+            <PushControls push={push} />
+          </>
         ) : (
           <PushControls push={push} />
         )}

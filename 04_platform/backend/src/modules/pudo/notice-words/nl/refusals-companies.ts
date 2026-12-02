@@ -119,7 +119,6 @@ export const NL_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.notification.aPushSubscriptionNeedsAn': 'Een pushabonnement heeft een endpoint en beide sleutels nodig (p256dh, auth).',
   'refuse.notification.thatAddressIsNotA': 'Dat adres is geen pushdienst waar deze server naartoe stuurt. Meldingen bereiken je nog steeds in de app.',
   'refuse.notification.thoseAreNotAPush': 'Dat zijn niet de sleutels van een pushabonnement. Zet meldingen in deze browser uit en weer aan.',
-  'refuse.notificationsDoor.aBusinessSNoticesAre': 'De meldingen van een bedrijf worden gelezen in de Business-app, door zijn eigen mensen. Ze worden niet naar een apparaat gestuurd.',
   'refuse.notificationsDoor.aPartnerSNoticesAre': 'De meldingen van een partner worden gelezen in de Partner-app, door zijn eigen mensen. Ze worden niet naar een apparaat gestuurd.',
   'refuse.notificationsDoor.thisNeedsAPartnerApp': 'Hiervoor moet je ingelogd zijn in de Partner-app',
   'refuse.partnerAppDoor.mollieIsNotSetUp': 'Mollie is op deze server nog niet ingesteld',

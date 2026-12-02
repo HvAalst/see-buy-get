@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
@@ -7,7 +8,8 @@ import { t } from './i18n';
 import { tap, withText } from './taps';
 import { PushPrompt } from './ui/PushPrompt';
 import { forgetPushState, usePush } from './usePush';
-import { disablePush, finishQuietly, getPushState, turnedOffHere } from './push';
+import { disablePush, finishQuietly, getPushState, leaveDevice, turnedOffHere } from './push';
+import { NotificationBell } from './ui';
 
 /*
  * 2026-12-01 — "TURN ON NOTIFICATIONS" KEPT COMING BACK (the owner: "check why the 'turn on notifications' btn keeps
@@ -162,6 +164,76 @@ describe('the card that asks for notifications', () => {
     await mount(notifications);
     expect(card()).toBeNull();
     expect(bell()).toBe('denied');
+  });
+});
+
+describe('a business’s bell: the inbox is shared, the phone is the person’s own (2026-12-02)', () => {
+  let host: HTMLElement;
+  beforeEach(() => {
+    forgetPushState();
+    localStorage.clear();
+    host = document.createElement('div');
+    document.body.appendChild(host);
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    document.body.innerHTML = '';
+    vi.unstubAllGlobals();
+  });
+  const open = async (shared: { canMark: boolean; whose?: 'business' | 'partner' }, notifications: NotificationsApi) => {
+    await act(async () => render(<NotificationBell api={notifications} shared={shared} />, host));
+    await settle();
+    await tap(host.querySelector('.nbell button'));
+    await settle();
+  };
+
+  it('offers “Turn on notifications” under the business’s inbox, to a viewer too, and turning it on tells the server', async () => {
+    phone({ permission: 'default' });
+    const { notifications, calls } = api();
+    await open({ canMark: false }, notifications);
+    expect(document.body.textContent).toContain(t('notify.sharedBusinessViewer'));
+    const button = withText(document, 'button', t('notify.push.turnOn'));
+    expect(button).toBeTruthy();
+    await tap(button);
+    await settle();
+    expect(calls.subscribe).toBe(1);
+    expect(document.body.textContent).toContain(t('notify.push.on'));
+  });
+
+  it('a partner company’s bell still offers none', async () => {
+    phone({ permission: 'default' });
+    const { notifications } = api();
+    await open({ canMark: true, whose: 'partner' }, notifications);
+    expect(document.body.textContent).toContain(t('notify.sharedPartner'));
+    expect(withText(document, 'button', t('notify.push.turnOn'))).toBeFalsy();
+  });
+
+  it('signed out, the phone is taken off the business on the server — and nothing is turned off: the next sign-in finishes quietly', async () => {
+    phone({ permission: 'granted', subscribed: true });
+    const { notifications, calls } = api();
+    await leaveDevice(notifications);
+    expect(calls.unsubscribe).toBe(1);
+    expect(turnedOffHere()).toBe(false);
+    expect(await getPushState()).toBe('on');
+    expect((await finishQuietly(notifications))?.ok).toBe(true);
+    expect(calls.subscribe).toBe(1);
+  });
+
+  it('a phone with nothing enrolled, or a server that cannot be reached, is left quietly', async () => {
+    phone({ permission: 'granted' });
+    const none = api();
+    await leaveDevice(none.notifications);
+    expect(none.calls.unsubscribe).toBe(0);
+    phone({ permission: 'granted', subscribed: true });
+    const down = { ...api().notifications, unsubscribe: () => Promise.reject(new Error('offline')) } as unknown as NotificationsApi;
+    await expect(leaveDevice(down)).resolves.toBeUndefined();
+  });
+
+  it('the Business app hands the phone back when its person signs out or goes back to their list', () => {
+    const app = readFileSync('src/apps/business/useBusinessApp.ts', 'utf8').replace(/\r\n/g, '\n');
+    expect(app.split('if (businessOpen) void leaveDevice(biz.current.notifications);').length).toBe(3);
+    expect(app.indexOf('void leaveDevice(biz.current.notifications);\n      clearSessions();')).toBeGreaterThan(0);
+    expect(app.indexOf('void leaveDevice(biz.current.notifications);\n      clearBusinessSession();')).toBeGreaterThan(0);
   });
 });
 

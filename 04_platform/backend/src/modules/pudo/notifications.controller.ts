@@ -9,7 +9,7 @@ import { Scopes } from '../../foundation/auth/scopes.decorator';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { actingDid } from '../../foundation/auth/acting';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
-import { BusinessMemberGuard } from './business-member.guard';
+import { AnyMember, BusinessMemberGuard } from './business-member.guard';
 import { NotificationService } from './notification.service';
 import { welcomeAppOf } from './welcome';
 import { SubscribeDto, UnsubscribeDto } from './notification.dto';
@@ -39,8 +39,12 @@ const WORDS_COUNTRY_DOC = { name: WORDS_COUNTRY_HEADER, required: false, descrip
  * A BUSINESS SIGN-IN READS ITS BUSINESS'S INBOX. The token acts as the business, so the inbox is the business's and
  * its people share it: what one of them has read is read. Two things follow, and both are decided here rather than on
  * a screen. Whether the person is still in the business is asked on every request (the member guard), so somebody
- * taken out reads nothing more; and a viewer, who changes nothing, cannot mark a notice read for the others. And a
- * business is given NO DEVICE: see `noDeviceFor`.
+ * taken out reads nothing more; and a viewer, who changes nothing, cannot mark a notice read for the others.
+ *
+ * 2026-12-02 — A BUSINESS'S NOTICES REACH A PHONE: THE PERSON'S. The device is enrolled under the business with the
+ * person it belongs to on it; it is pushed to only while they are in the business (asked as each push leaves) and
+ * dropped when they are taken out or leave. Turning it on or off changes only their own place, so a viewer may.
+ * A partner is still given no device: see `noDeviceFor`.
  */
 @Controller('sbg/notifications')
 @UseGuards(BusinessMemberGuard)
@@ -62,6 +66,7 @@ export class NotificationsController {
   @Scopes('notification:manage:self')
   @Post('subscribe')
   @AtTheCounter()
+  @AnyMember()
   @ApiHeader(LANG_DOC)
   @ApiHeader(WORDS_COUNTRY_DOC)
   subscribe(@Body() dto: SubscribeDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
@@ -76,6 +81,7 @@ export class NotificationsController {
       },
       langOf(req),
       wordsCountryOf(req),
+      personOf(actor),
     );
     return { subscribed: true, createdAt: record.createdAt };
   }
@@ -84,6 +90,7 @@ export class NotificationsController {
   @Scopes('notification:manage:self')
   @Delete('subscribe')
   @AtTheCounter()
+  @AnyMember()
   unsubscribe(@Body() dto: UnsubscribeDto, @Actor() actor: IntrospectionResult) {
     this.notifications.unsubscribe(actingDid(actor), dto.endpoint);
     return { unsubscribed: true };
@@ -93,9 +100,13 @@ export class NotificationsController {
   @Scopes('notification:manage:self')
   @Post('test')
   @AtTheCounter()
+  @AnyMember()
   async test(@Actor() actor: IntrospectionResult) {
     this.noDeviceFor(actor);
-    const devices = await this.notifications.pushToOwner(actingDid(actor), {
+    const person = personOf(actor);
+    const devices = await this.notifications.pushToOwner(
+      actingDid(actor),
+      {
       kind: 'test',
       // Every app shares this route — a courier hears about loads and a fleet office about its runs, so the
       // test names no particular thing it will be about. It used to promise "your parcels" to all of them.
@@ -103,7 +114,10 @@ export class NotificationsController {
       ...noticeOf(said('bell.test.title'), said('bell.test.body')),
       link: '/',
       tag: 'sbg-test',
-    });
+      },
+      // A business's person tries their own phone, not the phones of everybody in the business.
+      person ? { personDid: person } : undefined,
+    );
     return { sent: devices };
   }
 
@@ -148,12 +162,11 @@ export class NotificationsController {
   }
 
   /**
-   * A BUSINESS'S NOTICES ARE READ IN THE APP, never sent to a device. A device enrolled under the business would go on
-   * receiving them after its owner was taken out of the business, and — on a desk an office shares — after they had
-   * signed out: nothing asks the member guard when a push leaves. Refused on the act, with the reason.
+   * A PARTNER'S NOTICES ARE READ IN THE APP, never sent to a device: a device enrolled under the partner would go on
+   * receiving them after its owner was taken out, and nothing asks its member guard when a push leaves. A business's
+   * were refused the same way until 2026-12-02, when its devices were given to its people one by one.
    */
   private noDeviceFor(actor: IntrospectionResult): void {
-    if (actor?.role === 'business') throw refused('FORBIDDEN', said('refuse.notificationsDoor.aBusinessSNoticesAre'));
     if (actor?.role === 'partner') throw refused('FORBIDDEN', said('refuse.notificationsDoor.aPartnerSNoticesAre'));
   }
 
@@ -163,6 +176,11 @@ export class NotificationsController {
     if (!this.partnerMembers) throw refused('FORBIDDEN', said('refuse.notificationsDoor.thisNeedsAPartnerApp'));
     this.partnerMembers.requireMember(actor);
   }
+}
+
+/** Whose device it is, for a business's sign-in: the person the token says is acting. Nobody for any other sign-in. */
+function personOf(actor: IntrospectionResult): string | undefined {
+  return actor?.role === 'business' ? actor.personDid : undefined;
 }
 
 /** An inbox several people share says who read a notice. A person's own inbox has nobody else to name. */

@@ -32,6 +32,7 @@ import {
 } from './api';
 import { openOnArrival, sectionsFor, type Section } from './logic';
 import { dropLoadDrafts } from './postLoad';
+import { leaveDevice } from '../../shared/push';
 
 /**
  * `login` phone + PIN · `phone` → `code` → `pin` (→ `email` the first time a PIN is chosen): a new device, a new
@@ -314,6 +315,8 @@ export function useBusinessApp(): { state: BusinessState; actions: BusinessActio
     readAgreement: (country) => person.current.myAgreement(country),
 
     backToList: async () => {
+      // 2026-12-02 — this phone is taken off the business being left: its notices are for whoever has it open.
+      if (businessOpen) void leaveDevice(biz.current.notifications);
       clearBusinessSession();
       rememberLast(null);
       biz.current = createBusinessClient();
@@ -338,6 +341,8 @@ export function useBusinessApp(): { state: BusinessState; actions: BusinessActio
     say: (note) => patch({ note }),
 
     signOut: () => {
+      // 2026-12-02 — and off it at sign-out: on a desk an office shares, the next person does not hear the last one's.
+      if (businessOpen) void leaveDevice(biz.current.notifications);
       clearSessions();
       signedOutHere();
       // 2026-11-03 — a load half posted names its goods, its receiver and a phone number: not left for whoever signs in next.

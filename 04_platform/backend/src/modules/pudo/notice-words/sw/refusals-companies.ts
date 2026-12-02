@@ -119,7 +119,6 @@ export const SW_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.notification.aPushSubscriptionNeedsAn': 'Usajili wa arifa za push unahitaji endpoint na funguo zote mbili (p256dh, auth).',
   'refuse.notification.thatAddressIsNotA': 'Anwani hiyo si huduma ya push ambayo seva hii inatumia. Arifa bado zinakufikia ndani ya programu.',
   'refuse.notification.thoseAreNotAPush': 'Hizo si funguo za usajili wa push. Zima arifa kisha uziwashe tena kwenye kivinjari hiki.',
-  'refuse.notificationsDoor.aBusinessSNoticesAre': 'Taarifa za biashara husomwa kwenye programu ya Business, na watu wake wenyewe. Hazitumwi kwenye kifaa.',
   'refuse.notificationsDoor.aPartnerSNoticesAre': 'Taarifa za mshirika husomwa kwenye programu ya Partner, na watu wake wenyewe. Hazitumwi kwenye kifaa.',
   'refuse.notificationsDoor.thisNeedsAPartnerApp': 'Hii inahitaji kuingia kwenye programu ya Partner',
   'refuse.partnerAppDoor.mollieIsNotSetUp': 'Mollie bado haijawekwa kwenye seva hii',

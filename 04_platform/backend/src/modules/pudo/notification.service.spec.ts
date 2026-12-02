@@ -84,6 +84,62 @@ describe('NotificationService — the push spine (N1)', () => {
    * 2026-11-02 — NOT RUNG TWICE ("Messages in the car"): a caller that reaches the owner another way keeps the notice in
    * the inbox and pushes nothing — except a notice about the account's own safety, which reaches it wherever it is.
    */
+  describe('a person’s device under an owner they share (a business, 2026-12-02)', () => {
+    const BIZ = 'did:business:selam';
+    const set = () => {
+      const sender = new OutboxPushSender();
+      const svc = new NotificationService(sender);
+      svc.subscribe(BIZ, 'business', sub('https://push/abebe'), undefined, undefined, 'did:person:abebe');
+      svc.subscribe(BIZ, 'business', sub('https://push/sara'), undefined, undefined, 'did:person:sara');
+      return { sender, svc, reached: () => sender.outboxFor(BIZ).map((d) => d.endpoint).sort() };
+    };
+
+    it('says whose it is, and the same phone signed in by the next person becomes theirs', () => {
+      const { svc } = set();
+      expect(svc.subscriptionsFor(BIZ).map((s) => [s.endpoint, s.personDid])).toEqual([['https://push/abebe', 'did:person:abebe'], ['https://push/sara', 'did:person:sara']]);
+      svc.subscribe(BIZ, 'business', sub('https://push/abebe'), undefined, undefined, 'did:person:sara');
+      expect(svc.subscriptionsFor(BIZ).map((s) => s.personDid)).toEqual(['did:person:sara', 'did:person:sara']);
+      // A person's own sign-in names nobody: the owner is them.
+      expect(svc.subscribe('did:person:a', 'consumer', sub('https://push/1')).personDid).toBeUndefined();
+    });
+
+    it('goes with the person’s place: theirs are dropped, the others’ and other owners’ are kept', async () => {
+      const { svc, reached } = set();
+      svc.subscribe('did:business:other', 'business', sub('https://push/abebe-elsewhere'), undefined, undefined, 'did:person:abebe');
+      expect(svc.dropDevicesOf(BIZ, 'did:person:abebe')).toBe(1);
+      expect(svc.dropDevicesOf(BIZ, 'did:person:abebe')).toBe(0);
+      expect(await svc.pushToOwner(BIZ, payload)).toBe(1);
+      expect(reached()).toEqual(['https://push/sara']);
+      expect(svc.subscriptionsFor('did:business:other')).toHaveLength(1);
+    });
+
+    it('is asked as each push leaves: a device whose person is no longer in it is forgotten, and nothing is posted to it', async () => {
+      const { svc, reached } = set();
+      const asked: string[] = [];
+      svc.onDeviceAsked((s) => (asked.push(s.personDid ?? ''), s.personDid !== 'did:person:abebe'));
+      // A person's own device is nobody's to ask about.
+      svc.subscribe('did:person:a', 'consumer', sub('https://push/1'));
+      expect(await svc.pushToOwner('did:person:a', payload)).toBe(1);
+      expect(asked).toEqual([]);
+      expect(await svc.pushToOwner(BIZ, payload)).toBe(1);
+      expect(reached()).toEqual(['https://push/sara']);
+      expect(svc.subscriptionsFor(BIZ).map((s) => s.personDid)).toEqual(['did:person:sara']);
+      // Every keeper must agree: a second one that says no ends it too.
+      svc.onDeviceAsked(() => false);
+      expect(await svc.pushToOwner(BIZ, payload)).toBe(0);
+      expect(svc.subscriptionsFor(BIZ)).toEqual([]);
+    });
+
+    it('lets one person try their own phone, and not everybody’s in the business', async () => {
+      const { svc, reached } = set();
+      expect(await svc.pushToOwner(BIZ, payload, { personDid: 'did:person:sara' })).toBe(1);
+      expect(reached()).toEqual(['https://push/sara']);
+      expect(await svc.pushToOwner(BIZ, payload, { personDid: 'did:person:nobody' })).toBe(0);
+      // A notice to the business reaches both.
+      expect(await svc.pushToOwner(BIZ, payload)).toBe(2);
+    });
+  });
+
   describe('kept, not pushed', () => {
     it('`push: false` records the notice in the inbox and pushes to no device; a safety notice is pushed all the same', async () => {
       const outbox = new OutboxPushSender();

@@ -121,7 +121,6 @@ export const EN_REFUSALS_COMPANIES = {
   'refuse.notification.aPushSubscriptionNeedsAn': 'A push subscription needs an endpoint and both keys (p256dh, auth).',
   'refuse.notification.thatAddressIsNotA': 'That address is not a push service this server sends to. Notifications still reach you in the app.',
   'refuse.notification.thoseAreNotAPush': 'Those are not a push subscription’s keys. Turn notifications off and on again in this browser.',
-  'refuse.notificationsDoor.aBusinessSNoticesAre': 'A business’s notices are read in the Business app, by its own people. They are not sent to a device.',
   'refuse.notificationsDoor.aPartnerSNoticesAre': 'A partner’s notices are read in the Partner app, by its own people. They are not sent to a device.',
   'refuse.notificationsDoor.thisNeedsAPartnerApp': 'This needs a Partner app sign-in',
   'refuse.partnerAppDoor.mollieIsNotSetUp': 'Mollie is not set up on this server yet',

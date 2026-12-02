@@ -119,7 +119,6 @@ export const BG_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.notification.aPushSubscriptionNeedsAn': 'Абонаментът за известия изисква адрес (endpoint) и двата ключа (p256dh, auth).',
   'refuse.notification.thatAddressIsNotA': 'Този адрес не е услуга за известия, към която този сървър изпраща. Известията пак стигат до Вас в приложението.',
   'refuse.notification.thoseAreNotAPush': 'Това не са ключове на абонамент за известия. Изключете и включете отново известията в този браузър.',
-  'refuse.notificationsDoor.aBusinessSNoticesAre': 'Известията на бизнеса се четат в приложението Business, от неговите собствени хора. Не се изпращат на устройство.',
   'refuse.notificationsDoor.aPartnerSNoticesAre': 'Известията на партньора се четат в приложението Partner, от неговите собствени хора. Не се изпращат на устройство.',
   'refuse.notificationsDoor.thisNeedsAPartnerApp': 'Това изисква влизане в приложението Partner',
   'refuse.partnerAppDoor.mollieIsNotSetUp': 'Mollie още не е настроен на този сървър',

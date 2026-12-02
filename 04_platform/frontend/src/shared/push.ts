@@ -252,6 +252,23 @@ export async function disablePush(api: NotificationsApi): Promise<void> {
   await api.unsubscribe(endpoint);
 }
 
+/**
+ * SIGNED OUT OF AN ACCOUNT OTHER PEOPLE SHARE (a business), OR GONE BACK FROM IT (2026-12-02): this device is taken
+ * off that account on the server, so the next person at a shared desk does not hear what was meant for the last.
+ * The browser keeps its subscription — the permission is the site's and the next sign-in finishes quietly on it — and
+ * nothing is remembered as "turned off": nobody turned anything off. Never throws, and waits for nothing it need not.
+ */
+export async function leaveDevice(api: NotificationsApi): Promise<void> {
+  if (!isPushSupported()) return;
+  try {
+    const reg = await ownRegistration();
+    const sub = reg ? await reg.pushManager.getSubscription() : null;
+    if (sub) await api.unsubscribe(sub.endpoint);
+  } catch {
+    /* offline, or no worker: the server stops reaching it when the person's place in the business ends */
+  }
+}
+
 /** Fire the server-side test push to every enrolled device. Returns how many were targeted. */
 export async function sendTestPush(api: NotificationsApi): Promise<{ ok: boolean; sent: number; error?: SbgError }> {
   const res = await api.test();

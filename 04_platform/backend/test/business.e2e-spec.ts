@@ -5,6 +5,8 @@ import { AppModule } from '../src/app.module';
 import { EventBus } from '../src/foundation/events/event-bus.service';
 import { GlosEvent } from '../src/foundation/events/glos-events';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
+import { NotificationService } from '../src/modules/pudo/notification.service';
+import { OutboxPushSender } from '../src/modules/pudo/push-sender';
 import { AGREED } from './agreed';
 
 /**
@@ -145,16 +147,54 @@ describe('a customer’s business, over the wire', () => {
     // Only an owner manages people.
     await http().post('/v1/sbg/business/me/members').set(bearer(bookerBiz)).send({ phone: '+251911000999', name: 'X', role: 'owner' }).expect(403);
 
+    // 2026-12-02 — A BUSINESS'S NOTICES REACH A PHONE: each person's own. A viewer may turn theirs on — it changes
+    // only their own place — and "send a test" reaches the phone of the one who asked, not everybody's.
+    const pushes = app.get(OutboxPushSender);
+    const phone = (name: string) => ({ endpoint: `https://push.example/${tag}/${name}`, keys: { p256dh: 'p', auth: 'a' } });
+    for (const [token, name] of [[ownerBiz, 'owner'], [viewerBiz, 'viewer'], [bookerBiz, 'booker']]) await http().post('/v1/sbg/notifications/subscribe').set(bearer(token)).send(phone(name)).expect(201);
+    expect((await http().post('/v1/sbg/notifications/test').set(bearer(bookerBiz)).expect(201)).body).toEqual({ sent: 1 });
+    const reachedBy = (kind: string) => pushes.outboxFor().filter((d) => d.endpoint.startsWith(`https://push.example/${tag}/`) && d.payload.kind === kind).map((d) => d.endpoint.split('/').pop()).sort();
+    expect(reachedBy('test')).toEqual(['booker']);
+    const businessDid = pushes.outboxFor().find((d) => d.endpoint === phone('booker').endpoint)!.ownerDid;
+    const notices = app.get(NotificationService);
+    await notices.notify(businessDid, { kind: 'order_split', title: 'First', body: 'To all three', link: '/' });
+    expect(reachedBy('order_split')).toEqual(['booker', 'owner', 'viewer']);
+    // A device whose person is not in the business, however it came to be kept, is asked about as the push leaves:
+    // nothing is posted to it, and it is forgotten.
+    notices.subscribe(businessDid, 'business', phone('stranger'), undefined, undefined, 'did:person:stranger');
+    await notices.notify(businessDid, { kind: 'order_left_out', title: 'Asked', body: 'As it leaves', link: '/' });
+    expect(reachedBy('order_left_out')).toEqual(['booker', 'owner', 'viewer']);
+    // The person's own sign-in is another owner: nothing of the business's reaches a device enrolled there.
+    await http().post('/v1/sbg/notifications/subscribe').set(bearer(booker.token)).send(phone('booker-own')).expect(201);
+    expect(notices.subscriptionsFor(businessDid).map((s) => s.endpoint.split('/').pop()).sort()).toEqual(['booker', 'owner', 'viewer']);
+
     // Taken out: the same session, refused on the next request.
     await http().post('/v1/sbg/imports').set(bearer(bookerBiz)).send({ goodsDescription: 'Spare parts', originCountry: 'CN', destCountry: 'ET', destPort: 'Modjo' }).expect(201);
     await http().delete(`/v1/sbg/business/me/members/${bookerRow.body.memberId}`).set(bearer(ownerBiz)).expect(200);
     await http().get('/v1/sbg/imports').set(bearer(bookerBiz)).expect(403);
     await http().get('/v1/sbg/notifications/inbox').set(bearer(bookerBiz)).expect(403);
+    // And their phone with it: gone from the business's devices at once, and the next notice does not reach it. They
+    // cannot turn it on again, and what they enrolled under their own sign-in is still theirs.
+    expect(notices.subscriptionsFor(businessDid).map((s) => s.endpoint.split('/').pop()).sort()).toEqual(['owner', 'viewer']);
+    await notices.notify(businessDid, { kind: 'order_late', title: 'Second', body: 'To the two still in it', link: '/' });
+    expect(reachedBy('order_late')).toEqual(['owner', 'viewer']);
+    await http().post('/v1/sbg/notifications/subscribe').set(bearer(bookerBiz)).send(phone('booker')).expect(403);
+    await http().post('/v1/sbg/notifications/test').set(bearer(bookerBiz)).expect(403);
+    expect(notices.subscriptionsFor(booker.personDid)).toHaveLength(1);
+    // A viewer turns their own phone off, and on again: it is theirs to do.
+    await http().delete('/v1/sbg/notifications/subscribe').set(bearer(viewerBiz)).send({ endpoint: phone('viewer').endpoint }).expect(200);
+    expect(notices.subscriptionsFor(businessDid).map((s) => s.endpoint.split('/').pop())).toEqual(['owner']);
+    await http().post('/v1/sbg/notifications/subscribe').set(bearer(viewerBiz)).send(phone('viewer')).expect(201);
 
     // A viewer may leave: that changes only their own place.
     const me = await http().get('/v1/sbg/business/me').set(bearer(viewerBiz)).expect(200);
     await http().delete(`/v1/sbg/business/me/members/${me.body.you.memberId}`).set(bearer(viewerBiz)).expect(200);
     await http().get('/v1/sbg/business/me').set(bearer(viewerBiz)).expect(403);
+    // Leaving takes their phone too. And a phone turned off by its person is no longer reached.
+    expect(notices.subscriptionsFor(businessDid).map((s) => s.endpoint.split('/').pop())).toEqual(['owner']);
+    await http().delete('/v1/sbg/notifications/subscribe').set(bearer(ownerBiz)).send({ endpoint: phone('owner').endpoint }).expect(200);
+    await notices.notify(businessDid, { kind: 'order_window', title: 'Third', body: 'To nobody’s phone', link: '/' });
+    expect(reachedBy('order_window')).toEqual([]);
   });
 
   it('posts its own load, settled between the parties, and keeps an agent’s fee as a quotation it confirms itself', async () => {
@@ -549,7 +589,7 @@ describe('a customer’s business, over the wire', () => {
     expect(seenLoads).toMatchObject({ partOf: { no: 1, of: 2, orderKg: 4000 }, weightKg: 2500 });
     expect(seenLoads.loads.map((l: { no: number; weightKg: number; status: string }) => [l.no, l.weightKg, l.status])).toEqual([[1, 2500, 'ordered'], [2, 1500, 'ordered']]);
     // The shipper is told — and has somewhere to read it: the business's own inbox, which its sign-in opens. Nobody
-    // else's does: not another business, not the person's own sign-in, and no device is enrolled for a business.
+    // else's does: not another business, not the person's own sign-in, and another business's phones hear nothing of it (the devices are tested with the people, above).
     const inboxAt = '/v1/sbg/notifications/inbox';
     const told = (await http().get(inboxAt).set(bearer(shop)).expect(200)).body;
     const notice = told.items.find((n: { kind: string }) => n.kind === 'order_split');
@@ -561,8 +601,6 @@ describe('a customer’s business, over the wire', () => {
     expect((await http().get(inboxAt).set(bearer(owner.token)).expect(200)).body.items.map((n: { kind: string }) => n.kind)).not.toContain('order_split');
     await http().post(`${inboxAt}/${notice.id}/read`).set(bearer(otherBiz)).expect(201);
     expect((await http().get(inboxAt).set(bearer(shop)).expect(200)).body.items.find((n: { id: string }) => n.id === notice.id).readAt).toBeUndefined();
-    await http().post('/v1/sbg/notifications/subscribe').set(bearer(shop)).send({ endpoint: 'https://push.example/abc', keys: { p256dh: 'p', auth: 'a' } }).expect(403);
-    await http().post('/v1/sbg/notifications/test').set(bearer(shop)).expect(403);
     // Read by one of its people, it is read — and says by whom, because the inbox is one they share.
     await http().post(`${inboxAt}/${notice.id}/read`).set(bearer(shop)).expect(201);
     const read = (await http().get(inboxAt).set(bearer(shop)).expect(200)).body;

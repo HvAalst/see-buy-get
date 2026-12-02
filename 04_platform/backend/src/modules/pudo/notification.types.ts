@@ -37,6 +37,12 @@ export interface PushSubscriptionRecord {
    * country's own words for a notice's phrases are laid over version 1 when it is pushed.
    */
   wordsCountry?: string;
+  /**
+   * 2026-12-02 — WHOSE DEVICE IT IS, where the owner is a business: the person who turned notifications on with the
+   * business's sign-in. The inbox is the business's; the phone is theirs. It is pushed to only while they are in the
+   * business, and it goes when they are taken out or leave. Absent for a person's own sign-in, whose owner is them.
+   */
+  personDid?: string;
 }
 
 /** The closed vocabulary of what we push. The spine (N1) fires `test`; N2/N3 add the rest;
