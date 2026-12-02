@@ -28,7 +28,8 @@ const settle = () => act(async () => void (await new Promise((r) => setTimeout(r
 
 describe('yards with empty containers, in the Fleet app', () => {
   let host: HTMLElement;
-  const mount = async (api: YardsApi) => {
+  const mount = async (given: Pick<YardsApi, 'list' | 'visit'> & Partial<YardsApi>) => {
+    const api = given as YardsApi;
     host = document.createElement('div');
     document.body.appendChild(host);
     await act(async () => {
@@ -79,7 +80,7 @@ describe('yards with empty containers, in the Fleet app', () => {
     expect(visit).not.toHaveBeenCalled();
 
     await tap(document.querySelector('.sheet [data-found="nothing"]'));
-    const note = document.querySelector('.sheet input') as HTMLInputElement;
+    const note = document.querySelector('.sheet [data-visit-note]') as HTMLInputElement;
     await act(async () => {
       note.value = '  Gate man said none since Friday ';
       note.dispatchEvent(new Event('input', { bubbles: true }));
@@ -170,5 +171,90 @@ describe('yards with empty containers, in the Fleet app', () => {
     await mount({ list: async () => ({ data: [] }) as never, visit: vi.fn() as never });
     expect(host.textContent).toContain(t('fleet.yards.none'));
     expect(document.querySelector('[data-yard]')).toBeNull();
+  });
+
+  it('a fleet announces a visit: nothing is sent before a purpose, a truck and a time are given; then the yard’s answer shows', async () => {
+    let mine: Array<Record<string, unknown>> = [];
+    const announce = vi.fn(async (_id: string, body: Record<string, unknown>) => {
+      mine = [{ id: 'arr_1', yardId: 'ent_yard', yardLabel: 'Athi River empty yard', state: 'asked', ...body }];
+      return { data: mine[0] };
+    });
+    const cancel = vi.fn(async () => {
+      mine = [{ ...mine[0], state: 'cancelled' }];
+      return { data: mine[0] };
+    });
+    const stock = [{ typeCode: '45G1', typeLabel: '40ft high cube', sound: 2, damaged: 0, repair: 0, unstated: 0 }];
+    await mount({ list: async () => ({ data: [yard({ stock })] }) as never, visit: vi.fn() as never, mine: (async () => ({ data: mine })) as never, announce: announce as never, cancel: cancel as never });
+    await tap(document.querySelector('[data-yard="ent_yard"]'));
+    const form = () => document.querySelector('.sheet [data-yard-announce]')!;
+    const send = () => form().querySelector('[data-arr-send] button') as HTMLButtonElement;
+    const type = async (name: string, value: string, event = 'input') => {
+      await act(async () => {
+        const el = form().querySelector(`[data-arr="${name}"]`) as HTMLInputElement;
+        el.value = value;
+        el.dispatchEvent(new Event(event, { bubbles: true }));
+      });
+    };
+    expect(send().disabled).toBe(true);
+    await tap(form().querySelector('[data-purpose="collect"]'));
+    await type('truckPlate', ' kca 123x ');
+    expect(send().disabled).toBe(true);
+    await tap(send());
+    expect(announce).not.toHaveBeenCalled();
+    // The kinds offered are the ones this yard says it holds.
+    expect([...form().querySelectorAll('[data-arr="typeCode"] option')].map((o) => (o as HTMLOptionElement).value)).toEqual(['', '45G1']);
+    await type('typeCode', '45G1', 'change');
+    await type('releaseRef', 'REL-7781');
+    await type('at', '2026-12-05T09:30');
+    await tap(send());
+    await settle();
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(announce).toHaveBeenCalledWith('ent_yard', { purpose: 'collect', typeCode: '45G1', releaseRef: 'REL-7781', truckPlate: 'kca 123x', at: new Date('2026-12-05T09:30').toISOString() });
+    expect(form().textContent).toContain(t('fleet.yards.arr.sent'));
+    const row = form().querySelector('[data-my-arrivals] [data-arrival="arr_1"]')!;
+    expect(row.textContent).toContain(t('fleet.yards.arr.state.asked'));
+    expect(row.textContent).toContain(t('fleet.yards.arr.purpose.collect'));
+
+    // Its own visit, called off while it is ahead; after that there is nothing left to call off.
+    await tap(row.querySelector('[data-arrival-cancel]'));
+    await settle();
+    expect(cancel).toHaveBeenCalledWith('arr_1');
+    const after = form().querySelector('[data-my-arrivals] [data-arrival="arr_1"]')!;
+    expect(after.textContent).toContain(t('fleet.yards.arr.state.cancelled'));
+    expect(after.querySelector('[data-arrival-cancel]')).toBeNull();
+  });
+
+  it('a declined visit shows the yard’s reason, a visit at another yard is not shown here, and a refusal is said in the server’s words', async () => {
+    const mine = [
+      { id: 'arr_no', yardId: 'ent_yard', yardLabel: 'Athi River empty yard', purpose: 'collect', truckPlate: 'KCA 1', at: '2026-12-05T09:30:00.000Z', state: 'declined', reason: 'No 45G1 left this week' },
+      { id: 'arr_else', yardId: 'ent_other', yardLabel: 'Mombasa Road Yard', purpose: 'return', truckPlate: 'KCA 2', at: '2026-12-06T09:30:00.000Z', state: 'accepted' },
+      { id: 'arr_late', yardId: 'ent_yard', yardLabel: 'Athi River empty yard', purpose: 'return', truckPlate: 'KCA 3', at: '2026-11-20T09:30:00.000Z', state: 'accepted', missed: true },
+    ];
+    const announce = vi.fn(async () => ({ error: { code: 'VALIDATION_FAILED', title: 'Not now', detail: 'That time has already passed', status: 400 } }));
+    await mount({ list: async () => ({ data: [yard()] }) as never, visit: vi.fn() as never, mine: (async () => ({ data: mine })) as never, announce: announce as never, cancel: vi.fn() as never });
+    await tap(document.querySelector('[data-yard="ent_yard"]'));
+    const list = document.querySelector('.sheet [data-my-arrivals]')!;
+    expect(list.querySelectorAll('[data-arrival]')).toHaveLength(2);
+    expect(list.querySelector('[data-arrival="arr_no"]')?.textContent).toContain(t('fleet.yards.arr.reason', { reason: 'No 45G1 left this week' }));
+    expect(list.querySelector('[data-arrival="arr_no"] [data-arrival-cancel]')).toBeNull();
+    // Accepted, its time long past and never ticked off: said as missed, with nothing left to call off.
+    expect(list.querySelector('[data-arrival="arr_late"]')?.textContent).toContain(t('fleet.yards.arr.state.missed'));
+    expect(list.querySelector('[data-arrival="arr_late"] [data-arrival-cancel]')).toBeNull();
+    // A yard that lists no kinds offers no kind to choose.
+    expect(document.querySelector('.sheet [data-arr="typeCode"]')).toBeNull();
+
+    const form = document.querySelector('.sheet [data-yard-announce]')!;
+    await tap(form.querySelector('[data-purpose="return"]'));
+    for (const [name, value] of [['truckPlate', 'KCA 9'], ['at', '2026-11-01T09:30']]) {
+      await act(async () => {
+        const el = form.querySelector(`[data-arr="${name}"]`) as HTMLInputElement;
+        el.value = value;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+    await tap(form.querySelector('[data-arr-send] button'));
+    await settle();
+    expect(document.querySelector('.sheet [data-yard-announce]')?.textContent).toContain('That time has already passed');
+    expect(document.querySelector('.sheet [data-yard-announce]')?.textContent).not.toContain(t('fleet.yards.arr.sent'));
   });
 });

@@ -6,6 +6,7 @@ import { t } from '../../../shared/i18n';
 import { tap, withText } from '../../../shared/taps';
 import { DepotsScreen, type DepotRegister, type DepotRow } from './DepotsScreen';
 import type { GateMove, StockLine } from './YardGate';
+import type { Arrival } from './YardArrivals';
 
 /*
  * 2026-12-02 — A PROFESSIONAL YARD, part 1, TAPPED THROUGH (the owner: "professionalise the yard"). The yard gates a box
@@ -72,6 +73,8 @@ function standIn(over: Record<string, unknown>) {
     depotRegister: async () => ({ data: register() }),
     contactCard: async () => ({ error: { title: 'Not found' } }),
     containerTypes: async () => ({ data: { items: [{ code: '45G1', label: '40ft high cube' }, { code: '22G1', label: '20ft' }] } }),
+    yardArrivals: async () => ({ data: { items: [] } }),
+    myArrivals: async () => ({ data: { items: [] } }),
     depotGateBook: async () => ({ data: { month: '2026-12', months: ['2026-12'], moves: [] } }),
     uploadMedia: vi.fn(),
     ...over,
@@ -239,5 +242,96 @@ describe('a yard’s gate and its stock by type', () => {
     expect(offers.textContent).toContain(t('tower.depots.svc.cleaning'));
     expect(offers.textContent).not.toContain(t('tower.depots.svc.repair'));
     expect(offers.textContent).toContain(t('tower.depots.lift.reach_stacker'));
+  });
+
+  const ARRIVAL: Arrival = { id: 'arr_1', yardId: YARD, yardLabel: 'Athi River empty yard', byId: 'ent_haulier', byName: 'Kilindini Hauliers', purpose: 'collect', typeCode: '45G1', releaseRef: 'REL-7781', truckPlate: 'KCA 123X', at: '2026-12-05T06:30:00.000Z', state: 'asked' };
+
+  it('the yard sees who is coming and answers: yes in one tap; no asks for its reason first; an accepted visit is ticked off', async () => {
+    let items: Arrival[] = [ARRIVAL, { ...ARRIVAL, id: 'arr_2', byName: 'Rift Valley Hauliers', truckPlate: 'KDA 7' }];
+    const answerArrival = vi.fn(async (_y: string, id: string, body: { accept: boolean; reason?: string }) => {
+      items = items.map((a) => (a.id === id ? { ...a, state: body.accept ? 'accepted' : 'declined', ...(body.reason ? { reason: body.reason } : {}) } : a));
+      return { data: items.find((a) => a.id === id) };
+    });
+    const arrivalDone = vi.fn(async (_y: string, id: string) => {
+      items = items.map((a) => (a.id === id ? { ...a, state: 'done' } : a));
+      return { data: items.find((a) => a.id === id) };
+    });
+    await mount({ name: 'Amina', entityId: YARD }, standIn({ yardArrivals: async () => ({ data: { items } }), answerArrival, arrivalDone }));
+    const row = (id: string) => document.querySelector(`[data-yard-arrivals] [data-arrival="${id}"]`)!;
+    expect(row('arr_1').textContent).toContain('Kilindini Hauliers');
+    expect(row('arr_1').textContent).toContain(t('tower.depots.arr.ref', { ref: 'REL-7781' }));
+    expect(row('arr_1').textContent).toContain(t('tower.depots.arr.state.asked'));
+    // Not yet answered: nothing to tick off.
+    expect(row('arr_1').querySelector('[data-arrival-done]')).toBeNull();
+
+    await tap(row('arr_1').querySelector('[data-arrival-accept]'));
+    await settle();
+    expect(answerArrival).toHaveBeenCalledWith(YARD, 'arr_1', { accept: true, by: 'Amina' });
+    expect(row('arr_1').textContent).toContain(t('tower.depots.arr.state.accepted'));
+    expect(row('arr_1').querySelector('[data-arrival-accept]')).toBeNull();
+
+    // A no is two taps: the first opens the reason and sends nothing.
+    await tap(row('arr_2').querySelector('[data-arrival-decline]'));
+    expect(answerArrival).toHaveBeenCalledTimes(1);
+    await type(row('arr_2').querySelector('[data-arrival-reason]'), ' No 45G1 left this week ');
+    await tap(row('arr_2').querySelector('[data-arrival-decline-save]'));
+    await settle();
+    expect(answerArrival).toHaveBeenLastCalledWith(YARD, 'arr_2', { accept: false, reason: 'No 45G1 left this week', by: 'Amina' });
+    expect(row('arr_2').textContent).toContain(t('tower.depots.arr.reason', { reason: 'No 45G1 left this week' }));
+    expect(row('arr_2').querySelector('[data-arrival-done]')).toBeNull();
+
+    await tap(row('arr_1').querySelector('[data-arrival-done]'));
+    await settle();
+    expect(arrivalDone).toHaveBeenCalledWith(YARD, 'arr_1');
+    expect(row('arr_1').textContent).toContain(t('tower.depots.arr.state.done'));
+    expect(row('arr_1').querySelector('[data-arrival-done]')).toBeNull();
+  });
+
+  it('a company announces a visit from the yard’s sheet and reads the answer there; the yard’s own sheet offers no such form', async () => {
+    let mine: Arrival[] = [{ ...ARRIVAL, id: 'arr_else', yardId: 'ent_far', yardLabel: 'Mombasa Road Yard' }];
+    const announceArrival = vi.fn(async (_y: string, body: Record<string, unknown>) => {
+      mine = [...mine, { ...ARRIVAL, ...(body as Partial<Arrival>), id: 'arr_new', state: 'asked' }];
+      return { data: mine[1] };
+    });
+    const cancelArrival = vi.fn(async () => {
+      mine = mine.map((a) => (a.id === 'arr_new' ? { ...a, state: 'cancelled' } : a));
+      return { data: {} };
+    });
+    const api = standIn({ depotRegister: async () => ({ error: { title: 'Not found' } }), myArrivals: async () => ({ data: { items: mine } }), announceArrival, cancelArrival });
+    await mount({ name: 'Juma', entityId: 'ent_haulier' }, api);
+    // A company that keeps no yard is shown no list of visits to answer.
+    expect(document.querySelector('[data-yard-arrivals]')).toBeNull();
+    await tap(withText(document, '.crow__name', 'Athi River empty yard')?.closest('button'));
+    await settle();
+    const form = () => document.querySelector('.sheet [data-yard-announce]')!;
+    // What it announced at another yard is not shown on this one.
+    expect(form().querySelector('[data-my-arrivals]')).toBeNull();
+    const send = () => form().querySelector('[data-arr-send]') as HTMLButtonElement;
+    expect(send().disabled).toBe(true);
+    await tap(form().querySelector('[data-purpose="return"]'));
+    await type(form().querySelector('[data-arr="truckPlate"]'), 'KBZ 9');
+    expect(send().disabled).toBe(true);
+    await type(form().querySelector('[data-arr="at"]'), '2026-12-05T09:30');
+    await type(form().querySelector('[data-arr="typeCode"]'), '22G1', 'change');
+    await tap(send());
+    await settle();
+    expect(announceArrival).toHaveBeenCalledWith(YARD, { purpose: 'return', typeCode: '22G1', truckPlate: 'KBZ 9', at: new Date('2026-12-05T09:30').toISOString() });
+    expect(form().textContent).toContain(t('tower.depots.arr.sent'));
+    const row = form().querySelector('[data-my-arrivals] [data-arrival="arr_new"]')!;
+    expect(row.textContent).toContain(t('tower.depots.arr.state.asked'));
+    await tap(row.querySelector('[data-arrival-cancel]'));
+    await settle();
+    expect(cancelArrival).toHaveBeenCalledWith('arr_new');
+    expect(form().querySelector('[data-arrival="arr_new"] [data-arrival-cancel]')).toBeNull();
+  });
+
+  it('the yard, opening its own entry in the finder, is offered no form to announce a visit to itself', async () => {
+    await mount({ name: 'Amina', entityId: YARD }, standIn({}));
+    await tap(withText(document, 'button.cfold .cons__panelt', t('tower.depots.findTitle'))?.closest('button'));
+    await settle();
+    await tap(withText(document, '.crow__name', 'Athi River empty yard')?.closest('button'));
+    await settle();
+    expect(document.querySelector('.sheet')).not.toBeNull();
+    expect(document.querySelector('.sheet [data-yard-announce]')).toBeNull();
   });
 });

@@ -2,6 +2,7 @@ import { Icon, PlaceMap, Sheet } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { triggerDownload } from '../../../shared/download';
 import { useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
 import { YardVisits, type DepotRow } from './DepotsScreen';
 import { YardStock } from './YardGate';
 import { YardOffers, offersAnything } from './YardProfile';
@@ -42,7 +43,18 @@ export function vcardFor(d: DepotRow): string {
  * contacts" that hands over a vCard, because the next act after finding a yard is ringing them, and
  * the act after that is ringing them again next month.
  */
-export function YardSheet({ yard, onClose, onVisit }: { yard: DepotRow; onClose: () => void; onVisit?: (found: 'nothing' | 'closed' | 'empties', note: string) => Promise<string | null> }) {
+export function YardSheet({
+  yard,
+  onClose,
+  onVisit,
+  children,
+}: {
+  yard: DepotRow;
+  onClose: () => void;
+  onVisit?: (found: 'nothing' | 'closed' | 'empties', note: string) => Promise<string | null>;
+  /** What the opener may do at this yard beyond reading it: announce a visit (2026-12-02). */
+  children?: ComponentChildren;
+}) {
   const t = useT();
   // 2026-12-02 — "I was there": what a visitor found, given from the yard's own sheet (the owner: "Both can correct it").
   const [found, setFound] = useState<'nothing' | 'closed' | 'empties' | null>(null);
@@ -198,6 +210,7 @@ export function YardSheet({ yard, onClose, onVisit }: { yard: DepotRow; onClose:
 
       {/* Verbatim: two sources kept apart, and neither is an inventory. */}
       <p class="chint">{yard.basis}</p>
+      {children}
     </Sheet>
   );
 }

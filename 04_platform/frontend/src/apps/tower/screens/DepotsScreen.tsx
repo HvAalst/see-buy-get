@@ -6,6 +6,7 @@ import { ConsoleAction } from '../ConsoleAction';
 import { ConsoleFold } from '../ConsoleFold';
 import { CountrySelect, useCountryAtlas } from './CountrySelect';
 import { YardSheet } from './YardSheet';
+import { VisitorArrivals, YardArrivalsPanel, type Arrival } from './YardArrivals';
 import { ProfileForm, YardOffers, YARD_SERVICES, type YardProfile } from './YardProfile';
 import { GateBook, GateForm, YardStock, YARD_CONDITIONS, typeSaid, type BoxType, type GateMove, type StockLine, type YardCondition } from './YardGate';
 import { initials } from '../ConsoleMenu';
@@ -164,6 +165,9 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
   const [types, setTypes] = useState<BoxType[]>([]);
   /** The box being gated out, and the box being corrected. */
   const [outFor, setOutFor] = useState<string | null>(null);
+  /** The visits announced to this yard, and the visits this company announced anywhere. */
+  const [arrivals, setArrivals] = useState<Arrival[]>([]);
+  const [myArrivals, setMyArrivals] = useState<Arrival[]>([]);
   const [fixFor, setFixFor] = useState<{ containerNo: string; position: string; condition: YardCondition | '' } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -178,6 +182,10 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
     if (mine) {
       const own = await client.api.depotRegister(mine);
       setRegister(own.error ? null : (own.data as unknown as DepotRegister));
+      const items = (r: { data?: unknown; error?: unknown }) => (r.error ? [] : (((r.data as { items?: Arrival[] } | null)?.items ?? []) as Arrival[]));
+      // A yard reads who is coming; any company reads what it announced itself.
+      setArrivals(own.error ? [] : items(await client.api.yardArrivals(mine)));
+      setMyArrivals(items(await client.api.myArrivals()));
     }
     setRead(true);
   }, [client, mine, find.country, find.q, find.type, find.service]);
@@ -362,6 +370,29 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
                 </div>
               </>
             ) : null}
+          </div>
+
+          {/* 2026-12-02 — WHO IS COMING: visits hauliers announced. A yes or a no, then a tick at the gate. */}
+          <div class="cons__gate">
+            <div class="cons__gatehead">
+              <span class="cons__gatet">{t('tower.depots.arr.title')}</span>
+              {arrivals.filter((a) => a.state === 'asked' && !a.missed).length ? <span class="ctag ctag--warn">{arrivals.filter((a) => a.state === 'asked' && !a.missed).length}</span> : null}
+            </div>
+            <YardArrivalsPanel
+              items={arrivals}
+              onAnswer={async (id, accept, reason) => {
+                const r = await client!.api.answerArrival(register.entityId, id, { accept, ...(reason ? { reason } : {}), ...(who ? { by: who } : {}) });
+                if (r.error) return r.error.detail || r.error.title || t('tower.depots.gateFailed');
+                await load();
+                return null;
+              }}
+              onDone={async (id) => {
+                const r = await client!.api.arrivalDone(register.entityId, id);
+                if (r.error) return r.error.detail || r.error.title || t('tower.depots.gateFailed');
+                await load();
+                return null;
+              }}
+            />
           </div>
 
           {/* WHAT IS ON ITS WAY — the half a notebook cannot have, and the only planning help we offer. */}
@@ -596,7 +627,27 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
                   }
                 : undefined
             }
-          />
+          >
+            {/* A company that is not the yard announces a visit to it; staff, who hold no company, do not. */}
+            {mine && mine !== openYard.entityId ? (
+              <VisitorArrivals
+                types={types}
+                mine={myArrivals.filter((a) => a.yardId === openYard.entityId)}
+                onAnnounce={async (body) => {
+                  const r = await client!.api.announceArrival(openYard.entityId, body as never);
+                  if (r.error) return r.error.detail || r.error.title || t('tower.depots.gateFailed');
+                  await load();
+                  return null;
+                }}
+                onCancel={async (id) => {
+                  const r = await client!.api.cancelArrival(id);
+                  if (r.error) return r.error.detail || r.error.title || t('tower.depots.gateFailed');
+                  await load();
+                  return null;
+                }}
+              />
+            ) : null}
+          </YardSheet>
         ) : null}
       </ConsoleFold>
 

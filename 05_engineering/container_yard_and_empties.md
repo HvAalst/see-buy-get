@@ -369,8 +369,21 @@ where a box stands stays the yard's own words.
   yard that lists itself again keeps it. On the register and on the finder's row; the finder answers `?service=`.
   Screens: "Say what your yard offers" on the Yard screen, the yard's sheet, the Fleet app's sheet and search
   (`YardProfile.tsx`).
-- **Part 3 — release and visit.** Not built yet: a haulier announces a visit (box type or release reference, truck,
-  driver, time); the yard accepts or declines; the gate ticks it off.
+- **Part 3 — release and visit. BUILT 2026-12-02.** A haulier — a company or a fleet, under its own name taken from
+  the sign-in — announces a visit before driving (`DepotArrivalService.announce`, `POST sbg/depots/:entityId/arrivals`):
+  to `collect` or to `return`, the box type, the line's release reference (typed, never checked by us), the truck plate,
+  the driver and the time. Refused before anything is written: a yard off the list, the yard to itself, an unknown
+  purpose or type, no truck, a time that is no time, is past, or is more than 30 days ahead (`ARRIVAL_AHEAD_DAYS`).
+  The yard answers once (`…/arrivals/:id/answer`): yes, or no with its reason; its gate ticks an accepted visit off
+  (`…/done`); the haulier may call its own visit off while it is ahead (`POST sbg/depot-arrivals/:id/cancel`) — somebody
+  else's is not found. A visit nobody ticked off reads as `missed` a day after its time (`ARRIVAL_MISSED_HOURS`),
+  worked out on the read and never stored. Notices: the yard is told of a visit and of one called off (`yard_arrival`),
+  the haulier of the answer (`yard_arrival_answered`; a fleet's opens Sites, a company's opens Yard). **What it is not:**
+  a slot booking (we assign no time and no place — the yard says yes or no to the time the haulier named), a release
+  order (the reference is the line's), or custody (a visit ticked off moves no box; the gate book does). Screens:
+  "Announced visits" on the yard's own screen (`YardArrivals.tsx`), "Announce a visit" on a yard's sheet in the
+  Business app and the console, and in the Fleet app's yard sheet (`YardVisitPlan.tsx`), where the kinds offered are
+  the ones that yard says it holds.
 
 ## 8. Still open
 

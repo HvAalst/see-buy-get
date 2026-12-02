@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Button, Card, ErrorNote, Icon, Listing, Note, Pill, Sheet } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgClient } from '../../../lib/sbg';
-import { yardCall, yardsApi, type Yard, type YardsApi } from '../yards';
+import { yardCall, yardsApi, type Yard, type YardArrival, type YardArrivalBody, type YardsApi } from '../yards';
+import { YardVisitPlan } from './YardVisitPlan';
 
 /**
  * YARDS WITH EMPTY CONTAINERS, in the Fleet app (2026-12-02 — the owner: "fix the weaknesses as recommended").
@@ -18,6 +19,12 @@ export function YardsCard({ sbg, api: given }: { sbg: SbgClient | null; api?: Ya
   const [yards, setYards] = useState<Yard[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  /** What this fleet announced, at any yard: read with the list, and again after each announcement. */
+  const [mine, setMine] = useState<YardArrival[]>([]);
+  const readMine = async () => {
+    const r = await api?.mine?.();
+    if (r && !r.error) setMine(r.data ?? []);
+  };
 
   useEffect(() => {
     if (!api) return;
@@ -27,6 +34,7 @@ export function YardsCard({ sbg, api: given }: { sbg: SbgClient | null; api?: Ya
       if (r.error) setError(r.error);
       else setYards(r.data ?? []);
     });
+    void readMine();
     return () => {
       live = false;
     };
@@ -75,13 +83,40 @@ export function YardsCard({ sbg, api: given }: { sbg: SbgClient | null; api?: Ya
             if (now) setYards((list) => (list ?? []).map((y) => (y.entityId === now.entityId ? { ...y, ...now } : y)));
             return null;
           }}
+          mine={mine.filter((a) => a.yardId === open.entityId)}
+          onAnnounce={async (body) => {
+            const r = await api.announce(open.entityId, body);
+            if (r.error) return r.error;
+            await readMine();
+            return null;
+          }}
+          onCancel={async (id) => {
+            const r = await api.cancel(id);
+            if (r.error) return r.error;
+            await readMine();
+            return null;
+          }}
         />
       ) : null}
     </Card>
   );
 }
 
-function YardSheet({ yard, onClose, onVisit }: { yard: Yard; onClose: () => void; onVisit: (found: 'nothing' | 'closed' | 'empties', note: string) => Promise<unknown> }) {
+function YardSheet({
+  yard,
+  onClose,
+  onVisit,
+  mine,
+  onAnnounce,
+  onCancel,
+}: {
+  yard: Yard;
+  onClose: () => void;
+  onVisit: (found: 'nothing' | 'closed' | 'empties', note: string) => Promise<unknown>;
+  mine: YardArrival[];
+  onAnnounce: (body: YardArrivalBody) => Promise<unknown>;
+  onCancel: (id: string) => Promise<unknown>;
+}) {
   const t = useT();
   const [found, setFound] = useState<'nothing' | 'closed' | 'empties' | null>(null);
   const [note, setNote] = useState('');
@@ -144,6 +179,9 @@ function YardSheet({ yard, onClose, onVisit }: { yard: Yard; onClose: () => void
         <p class="hint">{t('fleet.yards.noContact')}</p>
       )}
 
+      {/* 2026-12-02 — before the truck leaves: announce the visit, and read the yard's answer. */}
+      <YardVisitPlan yard={yard} mine={mine} onAnnounce={onAnnounce} onCancel={onCancel} />
+
       <p class="field__label">{t('fleet.yards.visits')}</p>
       {(yard.answered90 ?? 0) > 0 ? (
         <p class="hint" data-yard-answered>
@@ -179,7 +217,7 @@ function YardSheet({ yard, onClose, onVisit }: { yard: Yard; onClose: () => void
       </div>
       <label class="field">
         <span class="field__label">{t('fleet.yards.note')}</span>
-        <input class="input" maxLength={300} value={note} onInput={(e) => setNote((e.target as HTMLInputElement).value)} />
+        <input class="input" data-visit-note maxLength={300} value={note} onInput={(e) => setNote((e.target as HTMLInputElement).value)} />
       </label>
       <p class="hint">{t('fleet.yards.wasThereHint')}</p>
       {/* The server says why in the reader’s own language: shown, not replaced by a general sentence. */}

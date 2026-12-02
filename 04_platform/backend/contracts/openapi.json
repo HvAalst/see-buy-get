@@ -14503,6 +14503,236 @@
         ]
       }
     },
+    "/v1/sbg/depots/{entityId}/arrivals": {
+      "post": {
+        "operationId": "Sbg.announceArrival",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepotArrivalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepotArrivalView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-02 — A HAULIER ANNOUNCES A VISIT (the owner: \"professionalise the yard\"): to collect or to return, the kind\nof box or the line's release reference, the truck, the driver and the time. Under the company's or fleet's own\nname, taken from the sign-in. The yard is told.",
+        "tags": [
+          "Sbg"
+        ]
+      },
+      "get": {
+        "operationId": "Sbg.yardArrivals",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepotArrivalList"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The visits announced to this yard — the yard's own, and an operator's.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/depots/{entityId}/arrivals/{arrivalId}/answer": {
+      "post": {
+        "operationId": "Sbg.answerArrival",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "arrivalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepotArrivalAnswerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepotArrivalView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The yard accepts or declines, once. The haulier is told.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/depots/{entityId}/arrivals/{arrivalId}/done": {
+      "post": {
+        "operationId": "Sbg.arrivalDone",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "arrivalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepotArrivalView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The gate ticks a visit off: the truck has been. It moves no box — the gate book does that.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/depot-arrivals/mine": {
+      "get": {
+        "operationId": "Sbg.myArrivals",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepotArrivalList"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What the caller's own company or fleet has announced, at any yard.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/depot-arrivals/{arrivalId}/cancel": {
+      "post": {
+        "operationId": "Sbg.cancelArrival",
+        "parameters": [
+          {
+            "name": "arrivalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ByDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepotArrivalView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The haulier calls its own visit off. Somebody else's is not found. The yard is told.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/depots/{entityId}/gate": {
       "get": {
         "operationId": "Sbg.depotGate",
@@ -69652,6 +69882,172 @@
             "type": "string"
           }
         }
+      },
+      "DepotArrivalDto": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "typeCode": {
+            "type": "string",
+            "maxLength": 4
+          },
+          "releaseRef": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "truckPlate": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "driverName": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "at": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "entityId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "purpose",
+          "truckPlate",
+          "at"
+        ]
+      },
+      "DepotArrivalView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "yardId": {
+            "type": "string"
+          },
+          "yardLabel": {
+            "type": "string"
+          },
+          "byId": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "collect",
+              "return"
+            ]
+          },
+          "typeCode": {
+            "type": "string"
+          },
+          "typeLabel": {
+            "type": "string"
+          },
+          "releaseRef": {
+            "type": "string",
+            "description": "The line's own reference, as the haulier typed it. Never checked."
+          },
+          "truckPlate": {
+            "type": "string"
+          },
+          "driverName": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "asked",
+              "accepted",
+              "declined",
+              "done",
+              "cancelled"
+            ]
+          },
+          "askedAt": {
+            "type": "string"
+          },
+          "answeredAt": {
+            "type": "string"
+          },
+          "answeredBy": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "closedAt": {
+            "type": "string"
+          },
+          "missed": {
+            "type": "boolean",
+            "description": "Asked or accepted, and its time more than a day behind. Worked out on the read."
+          }
+        },
+        "required": [
+          "id",
+          "yardId",
+          "yardLabel",
+          "byId",
+          "byName",
+          "purpose",
+          "truckPlate",
+          "at",
+          "state",
+          "askedAt"
+        ]
+      },
+      "DepotArrivalList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DepotArrivalView"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "DepotArrivalAnswerDto": {
+        "type": "object",
+        "properties": {
+          "accept": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accept"
+        ]
       },
       "GateBookView": {
         "type": "object",

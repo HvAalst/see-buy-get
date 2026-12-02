@@ -38,8 +38,42 @@ export interface Yard {
   contact?: { phone?: string; hours?: string; address?: string };
 }
 
+/** A visit this fleet announced to a yard (2026-12-02), with the yard's answer. */
+export interface YardArrival {
+  id: string;
+  yardId: string;
+  yardLabel: string;
+  purpose: 'collect' | 'return';
+  typeCode?: string;
+  releaseRef?: string;
+  truckPlate: string;
+  driverName?: string;
+  at: string;
+  state: 'asked' | 'accepted' | 'declined' | 'done' | 'cancelled';
+  reason?: string;
+  missed?: boolean;
+}
+
+export interface YardArrivalBody {
+  purpose: 'collect' | 'return';
+  typeCode?: string;
+  releaseRef?: string;
+  truckPlate: string;
+  driverName?: string;
+  at: string;
+}
+
 export function yardsApi(sbg: SbgClient) {
   return {
+    /** What this fleet announced, at any yard. */
+    mine: async (): Promise<Result<YardArrival[]>> => {
+      const r = (await sbg.request((c) => c.GET('/v1/sbg/depot-arrivals/mine', {} as never))) as Result<{ items?: YardArrival[] }>;
+      return (r.error ? r : { ...r, data: r.data?.items ?? [] }) as Result<YardArrival[]>;
+    },
+    announce: (entityId: string, body: YardArrivalBody): Promise<Result<YardArrival>> =>
+      sbg.request((c) => c.POST('/v1/sbg/depots/{entityId}/arrivals', { params: { path: { entityId } }, body: body as never })) as never,
+    cancel: (arrivalId: string): Promise<Result<YardArrival>> =>
+      sbg.request((c) => c.POST('/v1/sbg/depot-arrivals/{arrivalId}/cancel', { params: { path: { arrivalId } }, body: {} as never })) as never,
     list: async (): Promise<Result<Yard[]>> => {
       const r = (await sbg.request((c) => c.GET('/v1/sbg/depots', {} as never))) as Result<{ items?: Yard[] }>;
       return (r.error ? r : { ...r, data: r.data?.items ?? [] }) as Result<Yard[]>;

@@ -950,6 +950,19 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/depots/{entityId}/visits', { params: { path: { entityId } }, body: body as never })),
 
     /** …and the yard's last word: it holds empties, said again. */
+    /** 2026-12-02 — a visit announced to a yard: who is coming, what for, with which truck and when. */
+    announceArrival: (entityId: string, body: Record<string, unknown>) =>
+      sbg.request((c) => c.POST('/v1/sbg/depots/{entityId}/arrivals', { params: { path: { entityId } }, body: body as never })),
+    /** The visits announced to this yard: the yard's own list. */
+    yardArrivals: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/depots/{entityId}/arrivals', { params: { path: { entityId } } })),
+    answerArrival: (entityId: string, arrivalId: string, body: { accept: boolean; reason?: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/depots/{entityId}/arrivals/{arrivalId}/answer', { params: { path: { entityId, arrivalId } }, body: body as never })),
+    arrivalDone: (entityId: string, arrivalId: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/depots/{entityId}/arrivals/{arrivalId}/done', { params: { path: { entityId, arrivalId } } })),
+    /** What the caller's own company announced, at any yard. */
+    myArrivals: () => sbg.request((c) => c.GET('/v1/sbg/depot-arrivals/mine', {} as never)),
+    cancelArrival: (arrivalId: string) => sbg.request((c) => c.POST('/v1/sbg/depot-arrivals/{arrivalId}/cancel', { params: { path: { arrivalId } }, body: {} as never })),
+
     depotConfirm: (entityId: string, by?: string) =>
       sbg.request((c) => c.POST('/v1/sbg/depots/{entityId}/confirm', { params: { path: { entityId } }, body: { ...(by ? { by } : {}) } as never })),
 

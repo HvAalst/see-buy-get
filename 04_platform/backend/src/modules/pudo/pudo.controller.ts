@@ -131,6 +131,7 @@ import { MarketPulseService } from './market-pulse.service';
 import { CargoService } from './cargo.service';
 import { MediaService } from './media.service';
 import { EmptyDepot, EmptyDepotService } from './empty-depot.service';
+import { DepotArrivalService } from './depot-arrival.service';
 import { CONTACT_BASIS, ContactCardService } from './contact-card.service';
 import { CountryNoticeService } from './country-notice.service';
 import { JourneyPlanService } from './journey-plan.service';
@@ -142,7 +143,7 @@ import { Gs1DisputeService, type Gs1Business } from './gs1-dispute.service';
 import { OpenGs1DisputeDto, SendGs1LicenceDto, type Gs1DisputeView } from './gs1-dispute.types';
 import { BusinessGs1Dto } from './business.dto';
 import type { BusinessGs1View } from './business.types';
-import { ContactCardView, DepotListResponse, DepotRegisterView, DepotRow, GateBookView } from './depot.types';
+import { ContactCardView, DepotArrivalList, DepotArrivalView, DepotListResponse, DepotRegisterView, DepotRow, GateBookView } from './depot.types';
 import { FleetManagerService } from './fleet-manager.service';
 import { AccountService } from './account.service';
 import { PasskeyService } from './passkey.service';
@@ -183,6 +184,8 @@ import { AcceptParcelDto, BookFreightDto, OpenConsignmentDto, ConsignmentDeposit
   DepotVisitDto,
   DepotGateDto,
   DepotProfileDto,
+  DepotArrivalDto,
+  DepotArrivalAnswerDto,
   ByDto,
   ContactCardDto,
   MintRoadLegDto,
@@ -363,6 +366,7 @@ export class SbgController {
     private readonly media: MediaService,
     // Y4 — a yard that says it holds empties, and what is on its way to it.
     private readonly depots: EmptyDepotService,
+    private readonly depotArrivals: DepotArrivalService,
     // A company's own entry: how to reach them. One card, read by every directory.
     private readonly contacts: ContactCardService,
     @Inject(GEOCODER) private readonly geocoder: Geocoder,
@@ -2452,6 +2456,52 @@ export class SbgController {
   @Post('depots/:entityId/profile')
   depotProfile(@Param('entityId') entityId: string, @Body() dto: DepotProfileDto, @Actor() actor: IntrospectionResult): DepotRegisterView {
     return this.depots.setProfile(this.requireDepotKeeper(actor, entityId), dto, this.namedActor(actor, dto.by)) as never;
+  }
+
+  /**
+   * 2026-12-02 — A HAULIER ANNOUNCES A VISIT (the owner: "professionalise the yard"): to collect or to return, the kind
+   * of box or the line's release reference, the truck, the driver and the time. Under the company's or fleet's own
+   * name, taken from the sign-in. The yard is told.
+   */
+  @Roles('operator', 'entity_admin', 'business', 'fleet_manager')
+  @Post('depots/:entityId/arrivals')
+  announceArrival(@Param('entityId') entityId: string, @Body() dto: DepotArrivalDto, @Actor() actor: IntrospectionResult): DepotArrivalView {
+    return this.depotArrivals.announce(entityId, this.visitorOf(actor, dto.entityId), dto) as never;
+  }
+
+  /** The visits announced to this yard — the yard's own, and an operator's. */
+  @Roles('operator', 'entity_admin', 'business')
+  @Get('depots/:entityId/arrivals')
+  yardArrivals(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult): DepotArrivalList {
+    return { items: this.depotArrivals.forYard(this.requireDepotKeeper(actor, entityId)) as never };
+  }
+
+  /** The yard accepts or declines, once. The haulier is told. */
+  @Roles('operator', 'entity_admin', 'business')
+  @Post('depots/:entityId/arrivals/:arrivalId/answer')
+  answerArrival(@Param('entityId') entityId: string, @Param('arrivalId') arrivalId: string, @Body() dto: DepotArrivalAnswerDto, @Actor() actor: IntrospectionResult): DepotArrivalView {
+    return this.depotArrivals.answer(this.requireDepotKeeper(actor, entityId), arrivalId, { accept: dto.accept, reason: dto.reason }, this.namedActor(actor, dto.by)) as never;
+  }
+
+  /** The gate ticks a visit off: the truck has been. It moves no box — the gate book does that. */
+  @Roles('operator', 'entity_admin', 'business')
+  @Post('depots/:entityId/arrivals/:arrivalId/done')
+  arrivalDone(@Param('entityId') entityId: string, @Param('arrivalId') arrivalId: string, @Actor() actor: IntrospectionResult): DepotArrivalView {
+    return this.depotArrivals.done(this.requireDepotKeeper(actor, entityId), arrivalId) as never;
+  }
+
+  /** What the caller's own company or fleet has announced, at any yard. */
+  @Roles('operator', 'entity_admin', 'business', 'fleet_manager')
+  @Get('depot-arrivals/mine')
+  myArrivals(@Actor() actor: IntrospectionResult, @Query('entityId') entityId?: string): DepotArrivalList {
+    return { items: this.depotArrivals.forWho(this.visitorOf(actor, entityId).id) as never };
+  }
+
+  /** The haulier calls its own visit off. Somebody else's is not found. The yard is told. */
+  @Roles('operator', 'entity_admin', 'business', 'fleet_manager')
+  @Post('depot-arrivals/:arrivalId/cancel')
+  cancelArrival(@Param('arrivalId') arrivalId: string, @Body() dto: ByDto, @Actor() actor: IntrospectionResult): DepotArrivalView {
+    return this.depotArrivals.cancel(arrivalId, this.visitorOf(actor, dto.entityId).id) as never;
   }
 
   /** ONE MONTH OF THE GATE BOOK — the yard's own, and an operator's. */

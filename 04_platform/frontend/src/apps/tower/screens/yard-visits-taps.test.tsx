@@ -49,6 +49,8 @@ function standIn(over: Record<string, unknown>) {
     depotRegister: async () => ({ error: { title: 'Not found' } }),
     contactCard: async () => ({ error: { title: 'Not found' } }),
     containerTypes: async () => ({ data: { items: [] } }),
+    yardArrivals: async () => ({ data: { items: [] } }),
+    myArrivals: async () => ({ data: { items: [] } }),
     depotGateBook: async () => ({ data: { month: '2026-12', months: [], moves: [] } }),
     ...over,
   };

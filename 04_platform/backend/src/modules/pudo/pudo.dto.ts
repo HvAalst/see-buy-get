@@ -807,6 +807,26 @@ export class DepotProfileDto {
   @IsOptional() @IsString() by?: string;
 }
 
+/** A haulier announces a visit to a yard (2026-12-02). The service says which purposes and types are known. */
+export class DepotArrivalDto {
+  @IsString() @MaxLength(20) purpose!: string;
+  @IsOptional() @IsString() @MaxLength(4) typeCode?: string;
+  @IsOptional() @IsString() @MaxLength(40) releaseRef?: string;
+  @IsString() @MaxLength(20) truckPlate!: string;
+  @IsOptional() @IsString() @MaxLength(80) driverName?: string;
+  @IsString() @MaxLength(40) at!: string;
+  @IsOptional() @IsString() @MaxLength(300) note?: string;
+  @IsOptional() @IsString() entityId?: string;
+}
+
+/** The yard's answer to an announced visit: yes, or no with its reason if it gives one. */
+export class DepotArrivalAnswerDto {
+  @IsBoolean() accept!: boolean;
+  @IsOptional() @IsString() @MaxLength(200) reason?: string;
+  @IsOptional() @IsString() entityId?: string;
+  @IsOptional() @IsString() by?: string;
+}
+
 /** A box through a yard's gate (2026-12-02). The service says which states and types are known, in its own words. */
 export class DepotGateDto {
   @IsString() @MaxLength(20) containerNo!: string;

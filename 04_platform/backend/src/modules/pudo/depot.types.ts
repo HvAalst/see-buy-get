@@ -108,6 +108,36 @@ export class YardProfileView {
   @ApiProperty() saidBy: string;
 }
 
+/** A visit a haulier announced to a yard (2026-12-02): to collect or to return, with the truck and the time. */
+export class DepotArrivalView {
+  @ApiProperty() id: string;
+  @ApiProperty() yardId: string;
+  @ApiProperty() yardLabel: string;
+  @ApiProperty() byId: string;
+  @ApiProperty() byName: string;
+  @ApiProperty({ enum: ['collect', 'return'] }) purpose: string;
+  @ApiPropertyOptional() typeCode?: string;
+  @ApiPropertyOptional() typeLabel?: string;
+  /** The line's own reference, as the haulier typed it. Never checked. */
+  @ApiPropertyOptional() releaseRef?: string;
+  @ApiProperty() truckPlate: string;
+  @ApiPropertyOptional() driverName?: string;
+  @ApiProperty() at: string;
+  @ApiPropertyOptional() note?: string;
+  @ApiProperty({ enum: ['asked', 'accepted', 'declined', 'done', 'cancelled'] }) state: string;
+  @ApiProperty() askedAt: string;
+  @ApiPropertyOptional() answeredAt?: string;
+  @ApiPropertyOptional() answeredBy?: string;
+  @ApiPropertyOptional() reason?: string;
+  @ApiPropertyOptional() closedAt?: string;
+  /** Asked or accepted, and its time more than a day behind. Worked out on the read. */
+  @ApiPropertyOptional() missed?: boolean;
+}
+
+export class DepotArrivalList {
+  @ApiProperty({ type: [DepotArrivalView] }) items: DepotArrivalView[];
+}
+
 /** One month of a yard's gate book. */
 export class GateBookView {
   @ApiProperty() month: string;

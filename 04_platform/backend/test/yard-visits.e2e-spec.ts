@@ -179,4 +179,51 @@ describe('a yard’s entry, questioned and answered, over the wire', () => {
     ]);
     expect(book.months).toEqual([book.month]);
   });
+
+  it('a haulier announces a visit, the yard answers and ticks it off; each side reads only its own list', async () => {
+    const yard = await company('Limuru Empties');
+    const haulier = await company('Naivasha Hauliers');
+    const stranger = await company('Kisumu Hauliers');
+    await http().post('/v1/sbg/depots').set(operator).send({ entityId: yard, placeLabel: 'Limuru empty yard', country: 'KE', by: 'Amina Otieno' }).expect(201);
+    const as = (id: string, name: string) => ({ authorization: `Bearer ${app.get(AuthService).mintActorToken({ role: 'entity_admin', did: app.get(EntityService).get(id).did, tenant: id, actorName: name }).access_token}` });
+    const [gate, office, other] = [as(yard, 'Gate'), as(haulier, 'Wanjiru'), as(stranger, 'Otieno')];
+    const at = new Date(Date.now() + 2 * 86_400_000).toISOString();
+    const visit = { purpose: 'collect', typeCode: '45G1', releaseRef: 'REL-7781', truckPlate: 'kca 123x', driverName: 'Juma', at };
+
+    // Refused whole: no sign-in, the yard to itself, an unknown purpose, a time that has passed.
+    await http().post(`/v1/sbg/depots/${yard}/arrivals`).send(visit).expect(401);
+    await http().post(`/v1/sbg/depots/${yard}/arrivals`).set(gate).send(visit).expect(403);
+    expect((await http().post(`/v1/sbg/depots/${yard}/arrivals`).set(office).send({ ...visit, purpose: 'look' }).expect(400)).body.detail).toMatch(/why the truck is coming/);
+    expect((await http().post(`/v1/sbg/depots/${yard}/arrivals`).set(office).send({ ...visit, at: '2020-01-01T00:00:00.000Z' }).expect(400)).body.detail).toMatch(/already passed/);
+    expect((await http().get(`/v1/sbg/depots/${yard}/arrivals`).set(gate).expect(200)).body.items).toEqual([]);
+
+    const asked = (await http().post(`/v1/sbg/depots/${yard}/arrivals`).set(office).send(visit).expect(201)).body;
+    expect(asked).toMatchObject({ yardId: yard, byId: haulier, byName: 'Naivasha Hauliers', purpose: 'collect', typeCode: '45G1', releaseRef: 'REL-7781', truckPlate: 'KCA 123X', state: 'asked' });
+
+    // The yard reads who is coming; the haulier reads what it announced; nobody else reads either, or answers, or cancels.
+    expect((await http().get(`/v1/sbg/depots/${yard}/arrivals`).set(gate).expect(200)).body.items.map((a: { id: string }) => a.id)).toEqual([asked.id]);
+    expect((await http().get('/v1/sbg/depot-arrivals/mine').set(office).expect(200)).body.items.map((a: { id: string }) => a.id)).toEqual([asked.id]);
+    expect((await http().get('/v1/sbg/depot-arrivals/mine').set(other).expect(200)).body.items).toEqual([]);
+    await http().get(`/v1/sbg/depots/${yard}/arrivals`).set(office).expect(403);
+    await http().post(`/v1/sbg/depots/${yard}/arrivals/${asked.id}/answer`).set(office).send({ accept: true }).expect(403);
+    await http().post(`/v1/sbg/depot-arrivals/${asked.id}/cancel`).set(other).send({}).expect(404);
+    await http().post(`/v1/sbg/depots/${yard}/arrivals/${asked.id}/done`).set(gate).expect(400);
+
+    // The yard says yes, once; its gate ticks the visit off; after that it cannot be called off.
+    const yes = (await http().post(`/v1/sbg/depots/${yard}/arrivals/${asked.id}/answer`).set(gate).send({ accept: true }).expect(201)).body;
+    expect(yes).toMatchObject({ state: 'accepted', answeredBy: 'Gate' });
+    expect((await http().post(`/v1/sbg/depots/${yard}/arrivals/${asked.id}/answer`).set(gate).send({ accept: false }).expect(400)).body.detail).toMatch(/already answered/);
+    expect((await http().post(`/v1/sbg/depots/${yard}/arrivals/${asked.id}/done`).set(gate).expect(201)).body.state).toBe('done');
+    expect((await http().post(`/v1/sbg/depot-arrivals/${asked.id}/cancel`).set(office).send({}).expect(400)).body.detail).toMatch(/already over/);
+    // Ticking a visit off moved no box: the gate book is where boxes move.
+    expect((await http().get(`/v1/sbg/depots/${yard}/register`).set(gate).expect(200)).body).toMatchObject({ said: [], gate: [] });
+
+    // A second visit, declined with the yard's reason, then nothing left for the haulier to call off.
+    const second = (await http().post(`/v1/sbg/depots/${yard}/arrivals`).set(office).send({ ...visit, purpose: 'return', truckPlate: 'KBZ 9' }).expect(201)).body;
+    const no = (await http().post(`/v1/sbg/depots/${yard}/arrivals/${second.id}/answer`).set(gate).send({ accept: false, reason: 'Gate shut that day' }).expect(201)).body;
+    expect(no).toMatchObject({ state: 'declined', reason: 'Gate shut that day' });
+    // A third, called off by the haulier while it is ahead.
+    const third = (await http().post(`/v1/sbg/depots/${yard}/arrivals`).set(office).send({ ...visit, truckPlate: 'KCC 3' }).expect(201)).body;
+    expect((await http().post(`/v1/sbg/depot-arrivals/${third.id}/cancel`).set(office).send({}).expect(201)).body.state).toBe('cancelled');
+  });
 });
