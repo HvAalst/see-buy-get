@@ -164,7 +164,7 @@ export class FleetPlanService implements OnModuleInit {
 
   /** What a plan is asked with, checked: its settings within their limits, its day a day that has not gone — on the fleet's own clock. */
   private checked(fleetDid: string, ask: PlanAsk, now: number): PlanSettings {
-    const settings = this.settingsOf(ask);
+    const settings = this.settingsOf(ask, fleetDid);
     const today = this.managers.todayOf(fleetDid, now);
     if (!isDay(ask.day)) throw refused('INVALID_INPUT', said('refuse.fleetPlan.aDayIsYyyyMm'), { field: 'day' });
     if (ask.day < today) throw refused('INVALID_INPUT', said('refuse.fleetPlan.thatDayHasGoneA'), { field: 'day' });
@@ -506,6 +506,9 @@ export class FleetPlanService implements OnModuleInit {
     this.dispatch.stampPlan(fleetDid, plan.day, stamps, now, new Map(plan.unplanned.map((u) => [u.freightId, u.reason])));
     const kept: DayPlanView = { ...plan, accepted: { at, by } };
     this.accepted.set(keyOf(fleetDid, plan.day), kept);
+    // The hour this office starts its day at, said by accepting: the next plan opens on it, and an order on no vehicle
+    // is not called so before it.
+    this.managers.dayStartSaid(fleetDid, plan.settings.dayStart);
     // For the fleet's own system: the day's plan, as accepted.
     void this.events.publish(GlosEvent.Pudo.DayPlanAccepted, { fleetDid, day: plan.day, by }, { source: 'pudo' }).catch(() => undefined);
     return kept;
@@ -612,8 +615,9 @@ export class FleetPlanService implements OnModuleInit {
     return { freightId: f.freightId, code: f.code, ...(f.orderRef ? { orderRef: f.orderRef } : {}), description: f.description, shipperName: f.contract?.shipperName ?? '', destLabel: f.destLabel, weightKg: f.weightKg };
   }
 
-  private settingsOf(ask: PlanAsk): PlanSettings {
-    const dayStart = ask.dayStart ?? DEFAULT_DAY_START;
+  private settingsOf(ask: PlanAsk, fleetDid: string): PlanSettings {
+    // Asked with no hour, a plan starts when this office's last accepted plan did: nobody types nine every morning.
+    const dayStart = ask.dayStart ?? this.managers.dayStartOf(fleetDid) ?? DEFAULT_DAY_START;
     if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(dayStart)) throw refused('INVALID_INPUT', said('refuse.fleetPlan.aStartTimeIsHh'), { field: 'dayStart' });
     const within = (value: number | undefined, fallback: number, min: number, max: number, field: string, what: SayValue) => {
       if (value == null) return fallback;

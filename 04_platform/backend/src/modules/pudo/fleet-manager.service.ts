@@ -46,6 +46,9 @@ const fp = (value: string): string => createHash('sha256').update(value.trim().t
  * a refundable operating bond. Only an ACTIVE manager may register vehicles + onboard drivers. Reuses
  * the GLOS backbone: a DID, the Golden Record in the vault, a tier-2 'fleet-manager' core entry.
  */
+/** An hour as a plan is asked with it: 7:00 or 07:00. */
+const DAY_START = /^([01]?\d|2[0-3]):[0-5]\d$/;
+
 @Injectable()
 export class FleetManagerService {
   // Durable: onboarded fleet managers (KYC state, bond, the tenant boundary S3 authorizes against).
@@ -729,6 +732,25 @@ export class FleetManagerService {
     m.timeZone = z;
     this.managers.set(did, m);
     return m;
+  }
+
+  /**
+   * THE HOUR A FLEET'S DAY STARTS (2026-12-02 — the owner: "we can tackle this bit by bit"). Seven in the morning was
+   * every fleet's, so a fleet that starts at nine had its shippers told at seven that nothing was on a vehicle. It is
+   * the start time of the plan its office last accepted: said by doing, never a setting of its own. Nothing where it
+   * has accepted no plan — the caller keeps its default. Never throws: it is asked about fleets that only hold a DID.
+   */
+  dayStartOf(did: string | undefined): string | undefined {
+    const kept = did ? this.managers.get(did)?.dayStart : undefined;
+    return kept && DAY_START.test(kept) ? kept : undefined;
+  }
+
+  /** Kept when a plan is accepted. An hour that is none, or a fleet that is none, keeps nothing. */
+  dayStartSaid(did: string, hhmm: string): void {
+    const m = this.managers.get(did);
+    if (!m || !DAY_START.test(hhmm) || m.dayStart === hhmm) return;
+    m.dayStart = hhmm;
+    this.managers.set(did, m);
   }
 
   private require(did: string): FleetManager {

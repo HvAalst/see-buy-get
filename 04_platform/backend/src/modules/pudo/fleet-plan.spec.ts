@@ -584,6 +584,34 @@ describe('a fleet’s plan for a day', () => {
       expect(row(utc(day, '21:00')).late).toBe(true);
     });
 
+    it('keeps the hour its office starts the day at: the next plan opens on it, and an order on no vehicle is not called so before it', () => {
+      const { fleet } = setUp();
+      const day = dayPlus(3);
+      anOrder(fleet, { kg: 1000, n: 1, day });
+      // Before its first plan: seven, as for every fleet that has said nothing.
+      expect(plans.propose(fleet.did, { day }).settings.dayStart).toBe('07:00');
+      expect(managers.dayStartOf(fleet.did)).toBeUndefined();
+      // Proposing says nothing: only an accepted plan is the office's word.
+      plans.propose(fleet.did, { day, dayStart: '10:00' });
+      expect(managers.dayStartOf(fleet.did)).toBeUndefined();
+      plans.accept(fleet.did, { day, dayStart: '09:00' }, 'Amina', utc(dayBefore(day), '10:00'));
+      expect(managers.dayStartOf(fleet.did)).toBe('09:00');
+      // The next day's plan, asked with no hour, opens on nine; an hour asked for is still the one used.
+      expect(plans.propose(fleet.did, { day: dayAfter(day) }).settings.dayStart).toBe('09:00');
+      expect(plans.propose(fleet.did, { day: dayAfter(day), dayStart: '06:30' }).settings.dayStart).toBe('06:30');
+      // An order for that day in no plan: at seven and at 08:59 in Nairobi nobody is told; at nine it is on no vehicle.
+      const after = anOrder(fleet, { kg: 500, n: 2, day });
+      const late = (hhmm: string) => dispatch.lateOf(dispatch.findFreight(after.freightId)!, utc(day, hhmm));
+      expect([late('04:00'), late('05:59'), late('06:00')]).toEqual([undefined, undefined, 'unplanned']);
+      // Another fleet keeps its own hour: seven still.
+      const other = aFleet('Pwani Haulage');
+      expect(managers.dayStartOf(other.did)).toBeUndefined();
+      // An hour that is none keeps nothing, and neither does a fleet that is none.
+      managers.dayStartSaid(fleet.did, 'nine');
+      managers.dayStartSaid('did:none', '08:00');
+      expect(managers.dayStartOf(fleet.did)).toBe('09:00');
+    });
+
     it('gives a shift that starts at half past midnight in Nairobi that day’s trips, not the day before’s', async () => {
       const fleet = aFleet('Kilima Logistics');
       const truck = aTruck(fleet.did, 'KPL 005T', 5000);

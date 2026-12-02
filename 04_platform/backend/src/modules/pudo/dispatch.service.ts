@@ -2664,7 +2664,7 @@ export class DispatchService {
    * and on no driver. That is the day a plan put nothing on a vehicle and so could not be accepted, the day nobody
    * planned, and the order placed after the plan was accepted — all of which told the shipper nothing.
    *
-   * FROM THE HOUR A PLANNED DAY STARTS, not from midnight: an office that plans its day at seven has not failed to
+   * FROM THE HOUR A PLANNED DAY STARTS — this carrier's own, kept from the plan it last accepted (2026-12-02) — not from midnight: an office that plans its day at seven has not failed to
    * plan it at five past twelve, and a shipper woken to be told so has been told nothing true. And not in an
    * order's first hour: one placed for today is given time to be planned before anybody is told it has not been.
    */
@@ -2679,7 +2679,9 @@ export class DispatchService {
     const due = f.planned && !f.planned.held && f.planned.day === f.deliverOn ? minutesOf(f.planned.arrive) : undefined;
     if (due !== undefined && t.minutes > due + LATE_GRACE_MIN) return 'hour';
     const onNoVehicle = (f.status === 'ordered' || f.status === 'available') && due === undefined;
-    if (!onNoVehicle || t.minutes < (minutesOf(DEFAULT_DAY_START) ?? 0)) return undefined;
+    // The hour THIS carrier's day starts, where its office has accepted a plan; seven for one that never has.
+    const begins = this.managers?.dayStartOf(this.carrierOfOrder(f) ?? f.contract.fleetDid) ?? DEFAULT_DAY_START;
+    if (!onNoVehicle || t.minutes < (minutesOf(begins) ?? 0)) return undefined;
     return now - Date.parse(f.createdAt) >= UNPLANNED_GRACE_MIN * 60_000 ? 'unplanned' : undefined;
   }
 

@@ -175,6 +175,11 @@ export class FleetManager {
    * zone is on that zone's clock without anybody typing it. Read it through FleetManagerService.clockOf().
    */
   timeZone?: string;
+  /**
+   * The hour its office starts the day at ("09:00"), on its own clock: the start time of the plan it last accepted.
+   * Nobody types it apart from that. Absent until its first plan. Read it through FleetManagerService.dayStartOf().
+   */
+  dayStart?: string;
   status: FleetManagerStatus;
   createdAt: string;
   /**
