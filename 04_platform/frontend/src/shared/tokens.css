@@ -75,6 +75,12 @@
   --ok-light: #e8f5e9;
   --dang: #dc2626;
 
+  /* --- a number plate, drawn as one ----------------------------------
+     2026-12-02, the owner's own choice for the Driver app: "a numberplate lookalike button (bright yellow, large black
+     font type)". A picture of a thing, like an illustration — NOT an interface colour: nothing else may be yellow. */
+  --plate: #ffd400;
+  --plate-ink: #111111;
+
   /* --- elevation ------------------------------------------------------ */
   /* Tinted with the brand navy (0 9 99), so a shadow reads as this palette's own shade rather than
      a generic grey drop. Kept in sync with --navy by hand — rgba() cannot take a hex custom property. */

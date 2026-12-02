@@ -834,3 +834,74 @@
 .app--sections .card > .plate + .veh__class {
   margin-top: 2px;
 }
+
+/* 2026-12-02 — THE VEHICLE, BEHIND ITS NUMBER PLATE (the owner): one button drawn as a plate, which opens the vehicle's
+   own sheet. Yellow and black are the plate's, from tokens.css; the chevron says it opens. */
+.platebtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  box-sizing: border-box;
+  padding: 10px 14px 10px 18px;
+  border: 3px solid var(--plate-ink);
+  border-radius: 10px;
+  background: var(--plate);
+  color: var(--plate-ink);
+  cursor: pointer;
+  box-shadow: var(--sh-sm);
+}
+
+.platebtn:active {
+  transform: translateY(1px);
+}
+
+.platebtn__no {
+  font-family: var(--font-mono);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+/* The status in the bar, as something to tap: the pill is unchanged, the button around it is bare and thumb-sized. */
+.pillbtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* "Your route is set": said where the driver lands, with the way there. */
+.routeset {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--r-card);
+  background: var(--ok-light);
+}
+
+.routeset__t {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 700;
+  color: var(--ok);
+}
+
+.routeset__line {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--navy);
+}

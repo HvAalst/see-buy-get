@@ -14,6 +14,7 @@ import { OffersScreen } from './screens/OffersScreen';
 import { RouteScreen } from './screens/RouteScreen';
 import { SignInScreen } from './screens/SignInScreen';
 import { FleetSheet } from './screens/FleetSheet';
+import { EndShiftSheet } from './screens/EndShiftSheet';
 import { CoverSheet, coverRowSub, keepsOwnCover } from './screens/DriverCoverCard';
 import { driverNoticeAct } from './notices';
 import { useDriverApp, type DriverActions, type DriverState, type Screen } from './useDriverApp';
@@ -48,6 +49,9 @@ export function App() {
   const [fleetOpen, setFleetOpen] = useState(false);
   // 2026-11-13 — their own insurance cover, reachable on every screen (the owner could not find it after skipping the papers).
   const [coverOpen, setCoverOpen] = useState(false);
+  // 2026-12-02 — "End your shift?" is the frame's: the status in the bar opens it on every screen (the owner), and so does
+  // the link on the vehicle's sheet.
+  const [endOpen, setEndOpen] = useState(false);
   // Round 19 — a load's package scanned into any box finds its load: one of theirs opens on My loads.
   const loadFinder = useMemo(() => (sbg ? loadFinderFor(sbg, () => actions.go('loads')) : null), [sbg]);
   const nav = useScreenNav<Screen>({
@@ -128,9 +132,17 @@ export function App() {
                 <Icon name="refresh" size={24} />
               </button>
             ) : null}
-            <Pill tone={onShift ? 'ok' : 'idle'} dot>
-              {onShift ? t('driver.onShift') : t('driver.offDuty')}
-            </Pill>
+            {onShift ? (
+              <button type="button" class="pillbtn" data-end-shift aria-label={t('driver.shift.endAria')} onClick={() => setEndOpen(true)}>
+                <Pill tone="ok" dot>
+                  {t('driver.onShift')}
+                </Pill>
+              </button>
+            ) : (
+              <Pill tone="idle" dot>
+                {t('driver.offDuty')}
+              </Pill>
+            )}
             {/* Last in the bar on purpose: the pill is live state a driver checks constantly, the menu
                 is a place they visit. Reading order ends on the thing tapped least. */}
             <AccountMenu
@@ -154,7 +166,7 @@ export function App() {
         {/* 2026-11-16 — right after a sign-in that took a code: the fingerprint, offered once (the plan's D5). */}
         <PasskeyOffer api={account.passkey} />
         <NavScreen nav={nav}>
-          <ScreenRouter screen={state.screen} state={state} actions={actions} onOpenFleet={() => setFleetOpen(true)} sbg={sbg} />
+          <ScreenRouter screen={state.screen} state={state} actions={actions} onOpenFleet={() => setFleetOpen(true)} sbg={sbg} onEndShift={() => setEndOpen(true)} />
         </NavScreen>
       </main>
 
@@ -166,6 +178,7 @@ export function App() {
       />
 
       <FleetSheet open={fleetOpen} onClose={() => setFleetOpen(false)} state={state} actions={actions} sbg={sbg} />
+      {onShift && state.vehicle ? <EndShiftSheet open={endOpen} onClose={() => setEndOpen(false)} state={state} actions={actions} /> : null}
       {coverOpen ? <CoverSheet state={state} actions={actions} sbg={sbg} onClose={() => setCoverOpen(false)} withStatus /> : null}
       <Toasts state={state} actions={actions} />
       {/* What they agreed to, asked again when a version since asks it, or first when somebody else signed them up (2026-10-25). */}
@@ -176,12 +189,12 @@ export function App() {
   );
 }
 
-function ScreenRouter({ screen, state, actions, onOpenFleet, sbg }: { screen: Screen; state: DriverState; actions: DriverActions; onOpenFleet: () => void; sbg: SbgClient | null }) {
+function ScreenRouter({ screen, state, actions, onOpenFleet, sbg, onEndShift }: { screen: Screen; state: DriverState; actions: DriverActions; onOpenFleet: () => void; sbg: SbgClient | null; onEndShift: () => void }) {
   // A stale tab (or a restored PWA) can be pointing at an on-shift screen after the shift
   // ended — the legacy page rendered those against a null vehicle. Re-check every time.
   // Earnings is exempt: a driver reviews their jobs + pay whether or not they're on shift. So is the market
   // board — shopping for work, and deciding what to buy next, is exactly what happens off shift.
-  if (!state.session.active && screen !== 'home' && screen !== 'earnings' && screen !== 'board') return <HomeScreen state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} />;
+  if (!state.session.active && screen !== 'home' && screen !== 'earnings' && screen !== 'board') return <HomeScreen state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} />;
 
   switch (screen) {
     case 'route':
@@ -195,7 +208,7 @@ function ScreenRouter({ screen, state, actions, onOpenFleet, sbg }: { screen: Sc
     case 'earnings':
       return <EarningsScreen state={state} actions={actions} />;
     default:
-      return <HomeScreen state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} />;
+      return <HomeScreen state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} />;
   }
 }
 

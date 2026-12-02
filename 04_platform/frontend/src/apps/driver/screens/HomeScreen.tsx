@@ -5,7 +5,7 @@ import { createDriverApi } from '../../../lib/sbg/personas/driver';
 import { EnergyChoice } from '../../../shared/ui/EnergyChoice';
 import { DarkSpellNote } from './DarkSpellNote';
 import { useState } from 'preact/hooks';
-import { Button, Card, Checklist, CodeBoxes, ErrorNote, Explainer, ExplainerBlock, GlanceNumber, Icon, Note, PhotoField, Pill, PushPrompt, QrBlock, ReadAloud, RefusalNote, ScanField, Sheet } from '../../../shared/ui';
+import { Button, Card, Checklist, CodeBoxes, ErrorNote, Explainer, ExplainerBlock, GlanceNumber, Icon, Note, OpenInMaps, PhotoField, Pill, PushPrompt, QrBlock, ReadAloud, RefusalNote, ScanField, Sheet } from '../../../shared/ui';
 import type { SbgError } from '../../../lib/sbg';
 import { PIN_LENGTH } from '../../../shared/account/pin';
 import { formatDate, useT, readerLocale } from '../../../shared/i18n';
@@ -20,7 +20,6 @@ import {
   cardWords,
   type CardReader,
   driverStatusNotice,
-  afterShiftLine,
   odometerOf,
   badgeToShow,
   hoursWords,
@@ -48,6 +47,7 @@ import { TrailersCard } from '../../../shared/trailers/TrailersCard';
 import { HitchSheet } from './HitchSheet';
 import { TripsCard } from './TripsCard';
 import { RoadLoadCard } from './RoadLoad';
+import { saidRoute } from './RouteSet';
 import { IdPhotoCard } from './IdPhotoCard';
 import { CarrierPlaceCard } from './CarrierPlaceCard';
 import { DriverCoverCard } from './DriverCoverCard';
@@ -62,10 +62,12 @@ export interface HomeScreenProps {
   onOpenFleet?: () => void;
   /** Round 39 — for the security declaration: a rider in no fleet signs their own; a fleet's driver is covered by the fleet. */
   sbg?: SbgClient | null;
+  /** 2026-12-02 — ask "End your shift?": the sheet is the frame's, opened from the status in the bar too. */
+  onEndShift?: () => void;
 }
 
-export function HomeScreen({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
-  return state.session.active && state.vehicle ? <OnShift state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} /> : <OffShift state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} />;
+export function HomeScreen({ state, actions, onOpenFleet, sbg, onEndShift }: HomeScreenProps) {
+  return state.session.active && state.vehicle ? <OnShift state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} /> : <OffShift state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} />;
 }
 
 /**
@@ -756,6 +758,8 @@ function WorkCard({ state, actions }: HomeScreenProps) {
           {t('driver.home.headingDerivedOn')}
         </Button>
       ) : null}
+      {/* 2026-12-02 — the way there, in the phone's own maps app, the destination already in it (the owner). */}
+      {saidRoute(state) ? <OpenInMaps point={saidRoute(state)!.to} label={t('driver.navigateTo', { label: saidRoute(state)!.toLabel })} /> : null}
       <Button variant="link" full={false} onClick={() => actions.go('route')}>
         {work ? t('driver.home.headingChange') : t('driver.home.headingSet')}
       </Button>
@@ -873,11 +877,16 @@ function WorkCard({ state, actions }: HomeScreenProps) {
 
 /* =============================================================== on shift == */
 
-function OnShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
+function OnShift({ state, actions, onOpenFleet, sbg, onEndShift }: HomeScreenProps) {
   const t = useT();
-  const [confirm, setConfirm] = useState<'end' | 'rate' | null>(null);
+  const [confirm, setConfirm] = useState<'rate' | null>(null);
   const [aboardOpen, setAboardOpen] = useState(false);
-  const [endOdo, setEndOdo] = useState('');
+  // 2026-12-02 — the vehicle's own sheet, behind its number plate; what it offers opens in its place.
+  const [vehicleOpen, setVehicleOpen] = useState(false);
+  const fromVehicle = (open: () => void) => {
+    setVehicleOpen(false);
+    open();
+  };
   const [defectOpen, setDefectOpen] = useState(false);
   const [loadOpen, setLoadOpen] = useState(false);
   // 2026-11-13 — a trailer to hitch on this shift (trailer plan D2).
@@ -919,56 +928,66 @@ function OnShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
       {/* 2026-11-23 — the road route's load (step 3c): every bag waiting for the fleet's route, and taking the ones that fit. */}
       <RoadLoadCard state={state} actions={actions} onShift />
 
-      <Card
-        title={t('driver.home.yourVehicle')}
-        aside={v.verified ? <Pill tone="ok">{t('driver.home.checked')}</Pill> : <Pill tone="idle">{t('driver.home.notChecked')}</Pill>}
-      >
-        <p class="plate">{v.plate}</p>
-        <p class="veh__class">
-          {v.vehicleClass}
-          {v.truckSubtype ? ` · ${v.truckSubtype.replace(/_/g, ' ')}` : ''}
-          {t('driver.home.carriesUpTo', { kg: v.capacityKg })}
-        </p>
-        {/* 2026-11-12 — what it takes, as the driver says (the owner: "the driver should be able to adjust the weight and volume"). */}
-        <p class="card__note">{v.volumeM3 != null ? t('driver.home.loadSpace', { litres: litresOf(v.volumeM3)! }) : t('driver.home.loadSpaceUnknown')}</p>
-        {/* 2026-11-13 — towing (trailer plan D2): what the pair carries, and the trailer off; or one to hitch, behind a car or a van. */}
-        {towed ? <p class="card__note">{t('trailer.towing', { line: trailerLine(towed, t) })}</p> : null}
-        {/* 2026-11-13 — what it carries for loading (the owner: "build loading equipment"); nothing said where by hand only. */}
-        {equipmentWords(v.equipment, t) ? <p class="card__note">{t('equipment.line', { list: equipmentWords(v.equipment, t) })}</p> : null}
-        <div class="linkcol">
-        <Button variant="link" full={false} onClick={() => setLoadOpen(true)}>
-          {t('driver.load.open')}
-        </Button>
-        {towed ? (
-          <Button variant="link" full={false} onClick={() => void (sbg ? trailerApi(sbg).unhitch(state.driver!.did).then(() => actions.refresh()) : undefined)}>
-            {t('trailer.unhitch', { plate: towed.plate })}
-          </Button>
-        ) : v.vehicleClass === 'van' || v.vehicleClass === 'car' ? (
-          <Button variant="link" full={false} onClick={() => setHitchOpen(true)}>
-            {t('trailer.hitch')}
-          </Button>
-        ) : null}
-        {/* 2026-11-24 — everything aboard, with its codes and totals (corridor compliance, slice 2). */}
-        <Button variant="link" full={false} onClick={() => setAboardOpen(true)}>
-          {t('common.aboard.open')}
-        </Button>
-        <Button variant="link" full={false} onClick={() => setDefectOpen(true)}>
-          {t('driver.defect.open')}
-        </Button>
-        <Button variant="link" full={false} onClick={() => setBreakdownOpen(true)}>
-          {t('driver.brk.open')}
-        </Button>
-        <TakeOverLink actions={actions} courier={!state.driver?.managerDid} />
-        <Button variant="link" full={false} danger onClick={() => setConfirm('end')}>
-          {t('driver.home.endMyShift')}
-        </Button>
+      {/* 2026-12-02 — THE VEHICLE BEHIND ITS NUMBER PLATE (the owner: "I prefer if the list is hidden behind a numberplate
+          lookalike button (bright yellow, large black font type) with a right arrow which opens a slideup sheet with the
+          list regarding the particular vehicle. That will save up space"). The card stood open on every visit — nine
+          lines and seven links — between the driver and the work. Now one button, drawn as what it is. */}
+      <button type="button" class="platebtn" data-vehicle-open aria-label={t('driver.home.vehicleOpen', { plate: v.plate })} onClick={() => setVehicleOpen(true)}>
+        <span class="platebtn__no">{v.plate}</span>
+        <Icon name="chevronRight" size={28} />
+      </button>
+      {/* Shown only when somebody's load waits for this driver: not put behind the plate, where nobody would look. */}
+      <TakeOverLink actions={actions} courier={!state.driver?.managerDid} />
+      <Sheet open={vehicleOpen} onClose={() => setVehicleOpen(false)} title={t('driver.home.yourVehicle')}>
+        <div data-vehicle-sheet>
+          <p class="plate">{v.plate}</p>
+          <p class="veh__class">
+            {v.vehicleClass}
+            {v.truckSubtype ? ` · ${v.truckSubtype.replace(/_/g, ' ')}` : ''}
+            {t('driver.home.carriesUpTo', { kg: v.capacityKg })}
+          </p>
+          <p>{v.verified ? <Pill tone="ok">{t('driver.home.checked')}</Pill> : <Pill tone="idle">{t('driver.home.notChecked')}</Pill>}</p>
+          {/* 2026-11-12 — what it takes, as the driver says (the owner: "the driver should be able to adjust the weight and volume"). */}
+          <p class="card__note">{v.volumeM3 != null ? t('driver.home.loadSpace', { litres: litresOf(v.volumeM3)! }) : t('driver.home.loadSpaceUnknown')}</p>
+          {/* 2026-11-13 — towing (trailer plan D2): what the pair carries, and the trailer off; or one to hitch, behind a car or a van. */}
+          {towed ? <p class="card__note">{t('trailer.towing', { line: trailerLine(towed, t) })}</p> : null}
+          {/* 2026-11-13 — what it carries for loading (the owner: "build loading equipment"); nothing said where by hand only. */}
+          {equipmentWords(v.equipment, t) ? <p class="card__note">{t('equipment.line', { list: equipmentWords(v.equipment, t) })}</p> : null}
+          {/* Each opens its own sheet in this one's place: one sheet at a time on a phone. */}
+          <div class="linkcol">
+            <Button variant="link" full={false} onClick={() => fromVehicle(() => setLoadOpen(true))}>
+              {t('driver.load.open')}
+            </Button>
+            {towed ? (
+              <Button variant="link" full={false} onClick={() => fromVehicle(() => void (sbg ? trailerApi(sbg).unhitch(state.driver!.did).then(() => actions.refresh()) : undefined))}>
+                {t('trailer.unhitch', { plate: towed.plate })}
+              </Button>
+            ) : v.vehicleClass === 'van' || v.vehicleClass === 'car' ? (
+              <Button variant="link" full={false} onClick={() => fromVehicle(() => setHitchOpen(true))}>
+                {t('trailer.hitch')}
+              </Button>
+            ) : null}
+            {/* 2026-11-24 — everything aboard, with its codes and totals (corridor compliance, slice 2). */}
+            <Button variant="link" full={false} onClick={() => fromVehicle(() => setAboardOpen(true))}>
+              {t('common.aboard.open')}
+            </Button>
+            <Button variant="link" full={false} onClick={() => fromVehicle(() => setDefectOpen(true))}>
+              {t('driver.defect.open')}
+            </Button>
+            <Button variant="link" full={false} onClick={() => fromVehicle(() => setBreakdownOpen(true))}>
+              {t('driver.brk.open')}
+            </Button>
+            <Button variant="link" full={false} danger onClick={() => fromVehicle(() => onEndShift?.())}>
+              {t('driver.home.endMyShift')}
+            </Button>
+          </div>
         </div>
-        <ReportDefectSheet open={defectOpen} actions={actions} onClose={() => setDefectOpen(false)} />
-        {loadOpen ? <LoadSpaceSheet open={loadOpen} actions={actions} onClose={() => setLoadOpen(false)} vehicle={v} word={vehicleWord(v.vehicleClass, t)} own={!v.managerDid && Boolean(state.driver?.did) && v.ownerDriverDid === state.driver?.did} sbg={sbg ?? null} onShift helpers={state.session.helpers} /> : null}
-        {hitchOpen && state.driver ? <HitchSheet open onClose={() => setHitchOpen(false)} sbg={sbg ?? null} driverDid={state.driver.did} towing={state.driver.licence?.towing ?? []} onDone={() => void actions.refresh()} /> : null}
-        <BreakdownSheet open={breakdownOpen} actions={actions} onClose={() => setBreakdownOpen(false)} courier={!state.driver?.managerDid} />
-        {aboardOpen && sbg && state.driver ? <ManifestSheet open onClose={() => setAboardOpen(false)} fetchManifest={() => createDriverApi(sbg).manifest(state.driver!.did)} fetchCsv={() => createDriverApi(sbg).manifestCsv(state.driver!.did)} /> : null}
-      </Card>
+      </Sheet>
+      <ReportDefectSheet open={defectOpen} actions={actions} onClose={() => setDefectOpen(false)} />
+      {loadOpen ? <LoadSpaceSheet open={loadOpen} actions={actions} onClose={() => setLoadOpen(false)} vehicle={v} word={vehicleWord(v.vehicleClass, t)} own={!v.managerDid && Boolean(state.driver?.did) && v.ownerDriverDid === state.driver?.did} sbg={sbg ?? null} onShift helpers={state.session.helpers} /> : null}
+      {hitchOpen && state.driver ? <HitchSheet open onClose={() => setHitchOpen(false)} sbg={sbg ?? null} driverDid={state.driver.did} towing={state.driver.licence?.towing ?? []} onDone={() => void actions.refresh()} /> : null}
+      <BreakdownSheet open={breakdownOpen} actions={actions} onClose={() => setBreakdownOpen(false)} courier={!state.driver?.managerDid} />
+      {aboardOpen && sbg && state.driver ? <ManifestSheet open onClose={() => setAboardOpen(false)} fetchManifest={() => createDriverApi(sbg).manifest(state.driver!.did)} fetchCsv={() => createDriverApi(sbg).manifestCsv(state.driver!.did)} /> : null}
 
       {band ? (
         <Card title={t('driver.home.priceTitle')} label={t('driver.home.priceLabel')}>
@@ -1051,32 +1070,6 @@ function OnShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
         <Checklist items={[t('driver.home.badgeShift'), t('driver.home.badge1'), t('driver.home.badge2')]} />
         <Button variant="link" onClick={() => setBadgeOpen(false)}>
           {t('driver.close')}
-        </Button>
-      </Sheet>
-
-      <Sheet open={confirm === 'end'} onClose={() => setConfirm(null)} title={t('driver.home.endSheetTitle')}>
-        <p class="t-body">{t('driver.home.endBody', { plate: v.plate })}</p>
-        <Checklist items={[t('driver.home.end1'), afterShiftLine(state.session.hours, t)]} />
-        <div class="field">
-          <label class="field__label" for="end-odo">
-            {t('driver.home.odoEndLabel')}
-          </label>
-          <input id="end-odo" class="input input--mono" inputMode="numeric" autoComplete="off" value={endOdo} placeholder={t('driver.home.odoPh')} onInput={(e) => setEndOdo(e.currentTarget.value)} />
-          <span class="hint">{t('driver.home.odoEndHint')}</span>
-        </div>
-        <Button
-          chevron={false}
-          busy={state.busy === 'end'}
-          onClick={() => {
-            setConfirm(null);
-            void actions.endShift(odometerOf(endOdo));
-            setEndOdo('');
-          }}
-        >
-          {t('driver.home.endConfirm')}
-        </Button>
-        <Button variant="link" onClick={() => setConfirm(null)}>
-          {t('driver.home.keepDriving')}
         </Button>
       </Sheet>
 

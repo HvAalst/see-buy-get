@@ -6,6 +6,7 @@ import { cash, countdownLabel, offerSpoken, offersSummary, priceBreakdownLines, 
 import type { ExpectedLoadView, OfferView } from '../types';
 import type { DriverActions, DriverState } from '../useDriverApp';
 import { ParcelsComing } from './ParcelsComing';
+import { RouteSetNote } from './RouteSet';
 
 export interface OffersScreenProps {
   state: DriverState;
@@ -41,6 +42,8 @@ export function OffersScreen({ state, actions }: OffersScreenProps) {
   if (offers.length === 0) {
     return (
       <div class="scr">
+        {/* 2026-12-02 — the route itself was taken, said before what is (not) on it; and the way there in one tap. */}
+        <RouteSetNote state={state} actions={actions} />
         <h1 class="scr__title">{t('driver.offers.emptyTitle')}</h1>
         <p class="scr__lede">{t('driver.offers.emptyLede')}</p>
 
@@ -78,6 +81,7 @@ export function OffersScreen({ state, actions }: OffersScreenProps) {
 
   return (
     <div class="scr">
+      <RouteSetNote state={state} actions={actions} />
       <h1 class="scr__title">{t('driver.offers.title')}</h1>
       <p class="scr__lede">{offersSummary(offers.length, t)}</p>
 

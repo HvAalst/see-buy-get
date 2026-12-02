@@ -1894,6 +1894,16 @@ export function useDriverApp() {
   );
 
   /**
+   * 2026-12-02 — THE ROAD SAID, SHOWN AS SAID AT ONCE. Telling the server is best-effort and not waited for, so the
+   * screen the driver lands on did not know the road had been set until its next refresh — and could not confirm it, or
+   * give the way there. What they said is put on the shift here, as the server will have it; the next refresh replaces it
+   * with the server's own. Nothing off shift: there is no shift to put it on.
+   */
+  const sayLeg = useCallback((route: SavedRoute) => {
+    setState((s) => (s.session.active && s.session.assignment ? { ...s, session: { ...s.session, assignment: { ...s.session.assignment, work: { kind: 'leg' as const, fromLabel: route.fromLabel, from: route.from, toLabel: route.toLabel, to: route.to, declaredAt: new Date().toISOString(), source: 'declared' as const } } } } : s));
+  }, []);
+
+  /**
    * A TRIP, GONE ON NOW (the owner: "much like an alarm"): its two ends put on the route and its loads asked for — the bell's
    * one tap. Off shift there is nothing to put them on: held, and run the moment the shift starts.
    */
@@ -1908,9 +1918,10 @@ export function useDriverApp() {
       if (did) saveRoute(did, route);
       setState((s) => ({ ...s, pendingTrip: null, route, form: { ...s.form, fromId: CUSTOM_PLACE, toId: CUSTOM_PLACE, fromPlace: end(trip.from), toPlace: end(trip.to), ...(trip.minEarn ? { minEarn: String(trip.minEarn) } : {}) } }));
       if (client && did) void client.api.declareLeg(did, { fromLabel: trip.from.label, from: route.from, toLabel: trip.to.label, to: route.to });
+      sayLeg(route);
       await runSuggest(route.from, route.to, trip.minEarn);
     },
-    [client, did, runSuggest],
+    [client, did, runSuggest, sayLeg],
   );
 
   // The bell's tap (?trip=): the trip read and gone on — held until the driver is signed in and the app has loaded.
@@ -1972,9 +1983,10 @@ export function useDriverApp() {
       // heading filter (they fall back to proximity, as before), never the work they came here to look for.
       // Off shift there is no coupling to hang it on, which the server says plainly; the offers still stand.
       if (client) void client.api.declareLeg(did, { fromLabel: from.label, from: { lat: from.lat, lng: from.lng }, toLabel: to.label, to: { lat: to.lat, lng: to.lng } });
+      sayLeg(route);
     }
     await runSuggest({ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }, minEarnFilter(state.form.minEarn));
-  }, [state.nodes, state.form.fromId, state.form.toId, state.form.fromPlace, state.form.toPlace, state.form.minEarn, did, client, pushToast, runSuggest]);
+  }, [state.nodes, state.form.fromId, state.form.toId, state.form.fromPlace, state.form.toPlace, state.form.minEarn, did, client, pushToast, runSuggest, sayLeg]);
 
   /** Edit one end of a hand-named road. A pin the geocoder found dies with the name it came from. */
   const setPlace = useCallback((end: 'fromPlace' | 'toPlace', patch: Partial<CustomPlace>) => {
@@ -2037,8 +2049,11 @@ export function useDriverApp() {
   const repeatRoute = useCallback(async () => {
     const r = did ? savedRoute(did) : null;
     if (!r) return go('route');
+    // 2026-12-02 — repeating a road is saying it again: the server is told, as it is when the road is typed.
+    if (client && did) void client.api.declareLeg(did, { fromLabel: r.fromLabel, from: r.from, toLabel: r.toLabel, to: r.to });
+    sayLeg(r);
     await runSuggest(r.from, r.to, minEarnFilter(stateRef.current.form.minEarn));
-  }, [did, go, runSuggest]);
+  }, [did, go, runSuggest, client, sayLeg]);
 
   const setOfferIndex = useCallback((offerIndex: number) => setState((s) => ({ ...s, offerIndex })), []);
 
