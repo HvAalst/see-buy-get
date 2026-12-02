@@ -1,4 +1,5 @@
 import { TelemetryStrip } from './TelemetryStrip';
+import { InviteRow } from '../../../shared/account/InviteRow';
 import { ManifestSheet } from '../../../shared/ui/ManifestSheet';
 import { createDriverApi } from '../../../lib/sbg/personas/driver';
 import { EnergyChoice } from '../../../shared/ui/EnergyChoice';
@@ -544,6 +545,8 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
           driver had to scroll to — and again on the other face of it, arranged differently. They belong
           to the person rather than to the shift, so they are in the account menu in the bar now.
           READ ALOUD STAYS: it reads out what is on THIS screen, so it is a control of the screen. */}
+      <InviteRow app="driver" />
+
       <div class="scr__foot">
         <ReadAloud text={() => offShiftSummary(t)} label={t('driver.readAloud')} />
       </div>

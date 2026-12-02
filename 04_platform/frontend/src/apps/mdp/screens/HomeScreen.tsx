@@ -1,4 +1,5 @@
 import { PARTNER_OWED_PATH, PartnerOwedCard } from '../../../shared/partnerOwed';
+import { InviteRow } from '../../../shared/account/InviteRow';
 import { mdpConfig } from '../api';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, ErrorNote, Listing, Note, PhotoField, ReadAloud, Sheet } from '../../../shared/ui';
@@ -283,6 +284,8 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
 
       {/* Signing out lives in the account menu, with the account's other actions (the owner, 2026-11-02: "that could
           live in the settings only"): a start screen is the hub's work, not a door out of it. */}
+      <InviteRow app="mdp" />
+
       <div class="scr__foot">
         <ReadAloud text={() => homeSummary(unsorted.length, filling.length, t)} label={t('mdp.readAloud')} />
       </div>

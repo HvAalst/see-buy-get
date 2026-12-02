@@ -1,4 +1,5 @@
 import { fleetConfig } from '../api';
+import { InviteRow } from '../../../shared/account/InviteRow';
 import { CredentialAge } from '../../../shared/account/CredentialAge';
 import { pinChangeBlocker } from '../../../shared/account/password';
 import { useState, useEffect, useMemo } from 'preact/hooks';
@@ -305,6 +306,8 @@ export function DashboardScreen({ state, actions, sbg }: DashboardScreenProps) {
           </Listing>
         )}
       </Card>
+
+      <InviteRow app="fleet" />
 
       <div class="scr__foot">
         <ReadAloud

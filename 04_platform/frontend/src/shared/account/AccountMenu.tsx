@@ -15,6 +15,7 @@ import { Sheet } from '../ui/Sheet';
 import { ExplainerReset } from '../ui/Explainer';
 import { HelpLink } from '../guide/HelpLink';
 import { tapIsAway } from './menuAway';
+import { isInvitingApp, onInviteAsked, type InviteWho } from './invites';
 import { AppsSheet } from '../ui/AppLauncher';
 import type { GuideApp } from '../guide/articles';
 import { SettingsSheet, hasSettings } from './SettingsSheet';
@@ -86,6 +87,19 @@ export function AccountMenu({ api, app, onSignOut, onOpenHandle, onInvite, onCha
   // 2026-11-02 — an app that installs keeps its guide here once the call to install has gone.
   const installs: InstallApp | null = app === 'agent' || app === 'mdp' || app === 'driver' || app === 'fleet' || app === 'vendor' ? app : null;
   const wrap = useRef<HTMLDivElement>(null);
+  // 2026-12-01 — THE INVITATION, ASKED FOR FROM A HOME SCREEN (the owner's "1"): a row there names who; this menu, which
+  // holds the person's account, opens the sheet with that person chosen. From the menu's own row nobody is named.
+  const [inviting, setInviting] = useState<InviteWho | undefined>(undefined);
+  useEffect(
+    () =>
+      onInviteAsked((who) => {
+        setOpen(false);
+        setInviting(who);
+        if (onInvite) onInvite();
+        else setSheet('share');
+      }),
+    [onInvite],
+  );
   // 2026-11-02 — and the phone's Back closes it, as it closes a sheet, rather than leaving the screen under it.
   useBackLayer(open, () => setOpen(false));
   // 2026-11-02 — the bell's first notice opens the guide here, on one tap (`?guide=1`, shared/launch.ts; the owner: "a
@@ -205,7 +219,7 @@ export function AccountMenu({ api, app, onSignOut, onOpenHandle, onInvite, onCha
           {handleHref ? <MenuRow icon="person" label={t('account.menu.page')} sub={`@${me!.handle}`} onClick={() => { setOpen(false); openPage(); }} /> : null}
           {/* 2026-11-01 — SHARE SEEBUYGET in every app (the owner): an app with its own invite flow passes it; every other
               opens the shared sheet — a link of the person's own, sent to contacts in the apps their country uses. */}
-          <MenuRow icon="send" label={t('account.share.title')} sub={t('account.share.sub')} onClick={() => { setOpen(false); if (onInvite) onInvite(); else setSheet('share'); }} />
+          <MenuRow icon="send" label={t('account.share.title')} sub={t('account.share.sub')} onClick={() => { setOpen(false); setInviting(undefined); if (onInvite) onInvite(); else setSheet('share'); }} />
           {installs ? <MenuRow icon="bell" label={t('install.menu')} sub={t('install.menuSub')} onClick={() => { setOpen(false); setSheet('install'); }} /> : null}
           {(rows ?? []).map((r) => (
             <MenuRow key={r.key} icon={r.icon} label={r.label} sub={r.sub} onClick={() => { setOpen(false); r.onClick(); }} />
@@ -238,7 +252,7 @@ export function AccountMenu({ api, app, onSignOut, onOpenHandle, onInvite, onCha
       <ProfileSheet open={sheet === 'profile'} onClose={() => setSheet(null)} api={api} />
       {/* 2026-11-04 — an app opened from here carries this sign-in's details to its sign-up: the Driver's and the Fleet's as the person. */}
       <AppsSheet open={sheet === 'apps'} onClose={() => setSheet(null)} myApps={myApps} carry={() => api.carry()} />
-      <ShareSheet open={sheet === 'share'} onClose={() => setSheet(null)} api={api} />
+      <ShareSheet open={sheet === 'share'} onClose={() => setSheet(null)} api={api} app={isInvitingApp(app) ? app : undefined} who={inviting} />
       {installs ? <InstallGuideSheet open={sheet === 'install'} onClose={() => setSheet(null)} app={installs} /> : null}
       <AddressSheet open={sheet === 'address'} onClose={() => setSheet(null)} api={api} />
       {/* 2026-11-02 — messages in the car are the Driver app's alone (shown there only inside the Play app). */}

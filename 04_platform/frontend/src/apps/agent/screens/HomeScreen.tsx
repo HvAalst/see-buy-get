@@ -1,4 +1,5 @@
 import { AskToOpen } from '../../../shared/opening/AskToOpen';
+import { InviteRow } from '../../../shared/account/InviteRow';
 import { agentConfig } from '../api';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AuthImage, Button, Card, ErrorNote, GlanceNumber, Icon, NeedsSignalNote, Note, Pill, PlaceMap, PlaceWords, PushPrompt, ReadAloud, Sheet, TopUpCostNote, type IconName, PhoneField } from '../../../shared/ui';
@@ -246,6 +247,8 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
 
       {/* Help, "stop showing me this" and sign out moved to the account menu in the bar — they belong
           to the person, not to this screen. Read aloud stays: it reads out what is on THIS screen. */}
+      <InviteRow app="agent" />
+
       <div class="scr__foot">
         <ReadAloud text={() => homeSummary(state.agent, state.gate, t)} label={t('agent.readAloud')} />
       </div>

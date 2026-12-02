@@ -687,10 +687,10 @@ export const enHelpApp = {
   'help.get-around.note3': 'A swipe that starts at the very edge of the screen is the phone’s own Back gesture, not a swipe between parts.',
   'help.get-around.note4': 'Shop, Hub, Driver, Fleet and Store app: before you sign in, a bar at the bottom of the screen holds Back, Help, Read aloud and All apps; once you are signed in, the app’s own tabs take its place. Send app: the same links sit at the foot of the sign-in screen, above the app’s tabs, which show all the time.',
   // share-seebuyget (2026-11-01): one link of the person's own, from every app's menu, counted to them.
-  'help.share-seebuyget.title': 'Share SeeBuyGet with the people you work with',
+  'help.share-seebuyget.title': 'Invite the people you work with to SeeBuyGet',
   'help.share-seebuyget.summary': 'Every app has a link to SeeBuyGet that is your own, to send to whoever you like. It opens as a card with a picture and a line about SeeBuyGet, and whoever signs up through it is counted to you.',
-  'help.share-seebuyget.step1': 'Shop, Hub, Driver, Fleet and Store app: tap your picture, then “Share SeeBuyGet”. Business app: the menu under your name, then “Share SeeBuyGet”.',
-  'help.share-seebuyget.step2': 'Tap “Share”: your phone’s own share list opens, with your contacts and the apps on the phone. Choose who to send it to.',
+  'help.share-seebuyget.step1': 'Shop, Hub, Driver, Fleet and Store app: tap the invitation row at the foot of the start screen, or tap your picture, then “Invite to SeeBuyGet”. Business app: the menu under your name, then “Invite to SeeBuyGet”.',
+  'help.share-seebuyget.step2': 'In the Shop, Hub, Driver, Fleet and Store app, choose under “Who are you inviting?”: the link then opens the right sign-up for that person. Then tap “Share”: your phone’s own share list opens, with your contacts and the apps on the phone. Choose who to send it to.',
   'help.share-seebuyget.step3': 'Or tap an app under “Or send it with” — WhatsApp, Telegram, a text message, email — listed in the order people share where you live. “Copy the link” copies it, to paste in any chat.',
   'help.share-seebuyget.step4': 'Where the phone lets the app read your contacts, “Pick from your contacts” adds people, each with a button that messages them straight.',
   'help.share-seebuyget.note1': 'Your link is made once and stays the same, however often you send it. The sheet says how many people joined through it.',

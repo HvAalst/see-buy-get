@@ -3086,6 +3086,49 @@ a.nitem {
   font-weight: 700;
   color: var(--tx2);
 }
+/* 2026-12-01 — the invitation on an app's home screen: one quiet row above the foot, opening the sheet. */
+.inviterow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--bd);
+  border-radius: 14px;
+  background: var(--bg);
+  text-align: start;
+  cursor: pointer;
+}
+.inviterow__ic,
+.inviterow__end {
+  display: flex;
+  flex: none;
+  color: var(--blue);
+}
+.inviterow__end {
+  color: var(--tx2);
+}
+[dir='rtl'] .inviterow__end {
+  transform: scaleX(-1);
+}
+.inviterow__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.inviterow__t {
+  font-size: 16px;
+  font-weight: 700;
+}
+.inviterow__s {
+  font-size: 13px;
+  color: var(--tx2);
+}
+.share__whos {
+  margin-bottom: 14px;
+}
 .share__chips {
   display: flex;
   flex-wrap: wrap;

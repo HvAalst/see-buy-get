@@ -1,4 +1,5 @@
 import { offerPasskeyAfterCode } from '../../shared/account/PasskeyOffer';
+import { captureInvite } from '../../shared/invite';
 import { rememberWay, type CodeWay } from '../../shared/account/CodeWays';
 import { carriedEntry, takeCarryFromAddress, type Carried } from '../../shared/account/carry';
 import { businessConfig } from './api';
@@ -199,6 +200,8 @@ export function useBusinessApp(): { state: BusinessState; actions: BusinessActio
 
   // Coming back: an open business first, then the person's list, then the door.
   useEffect(() => {
+    // 2026-12-01 — an invitation that opens here (/business/?invite=…): its token is kept, as the front page keeps one.
+    captureInvite();
     const carried = takeCarryFromAddress(businessConfig());
     void carried?.then((r) => {
       if (!r.data) return;

@@ -1,4 +1,5 @@
 import { WeightFoundCard } from '../../../shared/WeightFoundCard';
+import { InviteRow } from '../../../shared/account/InviteRow';
 import { useEffect, useState } from 'preact/hooks';
 import { AuthImage, Button, Card, Checkbox, Chip, Choice, CodeCard, ErrorNote, GlanceNumber, Icon, Listing, Note, useListing, OlderRecords, Pager, Pill, ReadAloud, PushPrompt, SearchInput, ExplainerReset, SelectionBar, Sheet, TopUpCostNote, PhoneField } from '../../../shared/ui';
 import { useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
@@ -395,6 +396,8 @@ export function OrdersScreen({ state, actions, client = null }: OrdersScreenProp
           </div>
         ) : null}
       </Card>
+
+      <InviteRow app="vendor" />
 
       <div class="scr__foot">
         <ReadAloud text={() => (statsKnown ? ordersSummary(state.vendor?.balance ?? 0, moving, unpaid, t, state.vendor?.currency) : t('vendor.orders.countsUpdating', { balance: money(state.vendor?.balance ?? 0, state.vendor?.currency) }))} label={t('vendor.readAloud')} />

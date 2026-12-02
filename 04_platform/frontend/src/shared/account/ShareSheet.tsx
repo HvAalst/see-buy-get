@@ -4,6 +4,7 @@ import { useT, type MessageKey } from '../i18n';
 import { Button, Note, Sheet } from '../ui';
 import { canPickContact, channelsFor, countryOfLocale, openChannel, pickContacts, type PickedContact, type ShareChannel } from '../device';
 import type { AccountApi } from './useAccount';
+import { INVITES_BY_APP, inviteUrlFor, type InviteWho, type InvitingApp } from './invites';
 
 /** The link a shared invite carries: the front page, where every kind of sign-up starts — with the inviter's token. */
 export function inviteUrl(origin: string, token: string | null): string {
@@ -32,13 +33,25 @@ export function directChannel(channels: ShareChannel[]): 'whatsapp' | 'sms' {
  * which holds the contacts and every app on the phone; the buttons below come in the order people share where the
  * person lives (Telegram first in Ethiopia, WeChat in China…), and where the phone lets a site read the address book,
  * contacts can be picked and messaged straight. The numbers never leave the phone.
+ *
+ * 2026-12-01 — AND IT FITS THE PERSON INVITED (the owner's "2"): in an app that knows who its person meets (`app`), the
+ * sheet asks who — a customer, a shop, a driver — and the link opens that person's own app or sign-up, with a line
+ * written for them. `who` is the one a home screen's row asked for. An app that names none (Business, Partner) keeps
+ * the one general link.
  */
-export function ShareSheet({ open, onClose, api }: { open: boolean; onClose: () => void; api: AccountApi }) {
+export function ShareSheet({ open, onClose, api, app, who: asked }: { open: boolean; onClose: () => void; api: AccountApi; app?: InvitingApp; who?: InviteWho }) {
   const t = useT();
   const [token, setToken] = useState<string | null>(null);
   const [joined, setJoined] = useState(0);
   const [note, setNote] = useState<string | null>(null);
   const [picked, setPicked] = useState<PickedContact[]>([]);
+  const whos = app ? INVITES_BY_APP[app] : [];
+  const [who, setWho] = useState<InviteWho | undefined>(asked ?? whos[0]);
+  // Opened again: the person the row asked for, else the app's likeliest — never the last sheet's choice.
+  useEffect(() => {
+    if (open) setWho(asked && whos.includes(asked) ? asked : whos[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, asked, app]);
 
   useEffect(() => {
     if (!open) return;
@@ -61,9 +74,10 @@ export function ShareSheet({ open, onClose, api }: { open: boolean; onClose: () 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const url = inviteUrl(globalThis.location?.origin ?? '', token);
+  const origin = globalThis.location?.origin ?? '';
+  const url = who ? inviteUrlFor(origin, token, who) : inviteUrl(origin, token);
   const name = api.account?.displayName?.trim();
-  const text = name ? t('account.share.textNamed', { name }) : t('account.share.text');
+  const text = who ? t(`account.invite.text.${who}` as MessageKey) : name ? t('account.share.textNamed', { name }) : t('account.share.text');
   const channels = channelsFor(api.account?.addressParts?.country ?? countryOfLocale(globalThis.navigator?.language));
   const direct = directChannel(channels);
   const send = async (channel: ShareChannel, to?: PickedContact) => {
@@ -74,6 +88,20 @@ export function ShareSheet({ open, onClose, api }: { open: boolean; onClose: () 
   return (
     <Sheet open={open} onClose={onClose} title={t('account.share.title')}>
       <p class="share__lede">{t('account.share.lede')}</p>
+      {whos.length ? (
+        <>
+          <p class="share__label" id="share-who">
+            {t('account.invite.who')}
+          </p>
+          <div class="share__chips share__whos" role="group" aria-labelledby="share-who">
+            {whos.map((w) => (
+              <button key={w} type="button" class={`chip chip--tap${w === who ? ' chip--on' : ''}`} aria-pressed={w === who} data-who={w} onClick={() => setWho(w)}>
+                {t(`account.invite.who.${w}` as MessageKey)}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : null}
       <div class="share__acts">
         <Button chevron={false} onClick={() => void send('system')}>
           {t('account.share.share')}

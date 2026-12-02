@@ -33,6 +33,37 @@ export const sheetStack = {
   },
 };
 
+/**
+ * 2026-12-01 — THE PAGE BEHIND IS HELD STILL ONCE, AND LET GO ONCE (the owner: "the scroll of the truck icon page in the
+ * store app is not working").
+ *
+ * Each sheet remembered what the page's scrolling was when IT opened and put that back when it closed. With two open —
+ * a sheet opened from a sheet — the second remembered "held"; if the first then closed first, the page was let go under
+ * the second, and when the second closed it put "held" back for good: a page that would not scroll until the app was
+ * opened again. So the hold is counted: taken when the first sheet opens, given back when the last one closes, in
+ * whatever order they go.
+ */
+let pageHolds = 0;
+let pageWas = '';
+export const pageScroll = {
+  hold(): void {
+    if (pageHolds === 0) {
+      pageWas = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
+    pageHolds += 1;
+  },
+  release(): void {
+    if (pageHolds === 0) return;
+    pageHolds -= 1;
+    if (pageHolds === 0) document.body.style.overflow = pageWas;
+  },
+  /** How many sheets hold the page now. */
+  held(): number {
+    return pageHolds;
+  },
+};
+
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
@@ -77,8 +108,7 @@ export function Sheet({ open, onClose, title, children, dismissible = true, full
 
     // Scroll-lock the page behind: a sheet that lets the body scroll under it reads as
     // a broken overlay on a phone.
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    pageScroll.hold();
 
     const panel = panelRef.current;
     // Its first control — not an underlined term in its sentences (shared/ui/Abbr.tsx), which a reader would hear first.
@@ -116,7 +146,7 @@ export function Sheet({ open, onClose, title, children, dismissible = true, full
     return () => {
       document.removeEventListener('keydown', onKey, true);
       sheetStack.close(me);
-      document.body.style.overflow = prevOverflow;
+      pageScroll.release();
       restoreTo.current?.focus?.();
     };
   }, [open, dismissible]);
