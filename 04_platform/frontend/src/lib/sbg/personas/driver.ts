@@ -252,6 +252,7 @@ export function createDriverApi(sbg: SbgClient) {
     /** 2026-11-12 — a driver's saved trips (the owner: "much like an alarm"): their own and their fleet's. */
     trips: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/trips', { params: { path: { did } } })),
     saveTrip: (did: string, body: Record<string, unknown>) => sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/trips', { params: { path: { did } }, body: body as never })),
+    updateTrip: (did: string, tripId: string, body: Record<string, unknown>) => sbg.request((c) => c.PATCH('/v1/sbg/fleet/drivers/{did}/trips/{tripId}', { params: { path: { did, tripId } }, body: body as never })),
     removeTrip: (did: string, tripId: string) => sbg.request((c) => c.DELETE('/v1/sbg/fleet/drivers/{did}/trips/{tripId}', { params: { path: { did, tripId } } })),
     skipTrip: (did: string, tripId: string, day: string, skip: boolean) => sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/trips/{tripId}/skip', { params: { path: { did, tripId } }, body: { day, skip } })),
     pauseTrip: (did: string, tripId: string, paused: boolean) => sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/trips/{tripId}/pause', { params: { path: { did, tripId } }, body: { paused } })),

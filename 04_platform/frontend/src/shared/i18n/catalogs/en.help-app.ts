@@ -1382,7 +1382,7 @@ export const enHelpApp = {
   'help.saved-trips.summary': 'A trip is saved like an alarm: from A to B on chosen days at a set time. Before each one the driver is told how many loads are on the way.',
   'help.saved-trips.step1': 'Driver app: under “Find work”, choose where you start and where you are heading, then tap “Save this trip”.',
   'help.saved-trips.step2': 'Driver app: choose the days and the time it “Leaves at”. If you drive back, give the time under “And back at (leave empty if not)”. Tap “Save”.',
-  'help.saved-trips.step3': 'Driver app: your trips are under “My trips”, on the start screen and under Find work. On a shift, “Go now” opens the loads on that trip. “Skip the next one”, “Pause” and “Delete” change your own.',
+  'help.saved-trips.step3': 'Driver app: your trips are under “My trips”, on the start screen and under Find work. On a shift, “Go now” opens the loads on that trip. “Skip the next one”, “Pause” and “Delete” change your own. “Change” opens its days, time and name to change them; “Add the way back” saves the trip back on the same days.',
   'help.saved-trips.step4': 'Fleet app: “Runs”, then under “Trips every week”, “Set a trip”: the driver, the vehicle, from, to, the days and the time. Tap “Save the trip”.',
   'help.saved-trips.step5': 'Fleet app: tick “Sell the free space on each run” to put each run on sale on one of your lines a week ahead. “Take the next run back” takes one off sale.',
   'help.saved-trips.note1': 'A trip your fleet set shows “Set by your fleet” in the Driver app: you read it, and your fleet changes it. A fleet’s driver saves no trips of their own.',

@@ -254,6 +254,8 @@ export class SavedTripService {
   update(driverDid: string, tripId: string, dto: SavedTripDto, now: number = Date.now()): SavedTripView {
     const trip = this.mine(driverDid, tripId);
     Object.assign(trip, this.fields(dto), { ...(dto.zone && isTimeZone(dto.zone) ? { zone: dto.zone } : {}), updatedAt: new Date(now).toISOString() });
+    // 2026-12-02 — a name given back empty is a name taken off; one not sent is kept.
+    if (dto.name !== undefined && !dto.name.trim()) delete trip.name;
     this.store.set(tripId, trip);
     return this.view(trip, now);
   }

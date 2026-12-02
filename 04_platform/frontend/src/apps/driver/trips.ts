@@ -47,6 +47,27 @@ export function tripBodies(from: TripEndInput | undefined, to: TripEndInput | un
   return [leg(from, to, startTime, name), ...(backAt ? [leg(to, from, backAt)] : [])];
 }
 
+/** The list as the server orders it: the next to run first, then by the time it leaves. */
+export function tripsInOrder(trips: readonly SavedTrip[]): SavedTrip[] {
+  return [...trips].sort((a, b) => (a.next?.at ?? '9').localeCompare(b.next?.at ?? '9') || a.startTime.localeCompare(b.startTime));
+}
+
+/**
+ * 2026-12-02 — ONE TRIP CHANGED, PUT IN THE LIST WE HOLD: the server answered with the trip as it is now, so the whole
+ * list is not asked for again — on thin data that second request was half the wait.
+ */
+export function withTrip(trips: readonly SavedTrip[] | null, changed: SavedTrip): SavedTrip[] {
+  const kept = (trips ?? []).filter((x) => x.tripId !== changed.tripId);
+  return tripsInOrder([...kept, changed]);
+}
+
+const near = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => Math.abs(a.lat - b.lat) < 1e-4 && Math.abs(a.lng - b.lng) < 1e-4;
+
+/** Whether a trip already has its way back saved: another of the driver's trips from its end to its start. */
+export function hasWayBack(trip: SavedTrip, all: readonly SavedTrip[]): boolean {
+  return all.some((x) => x.tripId !== trip.tripId && near(x.from, trip.to) && near(x.to, trip.from));
+}
+
 /** The phone's own clock, said as a zone (Europe/Amsterdam) — the server's country clock where it cannot say. */
 export function phoneZone(): string | undefined {
   try {

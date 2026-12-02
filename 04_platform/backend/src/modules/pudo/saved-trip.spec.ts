@@ -117,6 +117,11 @@ describe('a driver’s saved trips', () => {
     expect(trips.sweep(Date.parse('2026-11-13T02:10:00Z'))).toBe(0);
     trips.setPaused('did:own', t.tripId, false, THU_1300_EAT);
     expect(() => trips.update('did:other', t.tripId, dto())).toThrow(/No such trip/);
+    // 2026-12-02 — changed where it stands: its days and time follow; a name not sent is kept, one sent empty is taken off.
+    trips.update('did:own', t.tripId, dto({ name: 'Morning run' }), THU_1300_EAT);
+    expect(trips.update('did:own', t.tripId, dto({ startTime: '06:15', days: [2, 4] }), THU_1300_EAT)).toMatchObject({ name: 'Morning run', startTime: '06:15', days: [2, 4] });
+    expect(trips.update('did:own', t.tripId, dto({ name: '  ' }), THU_1300_EAT).name).toBeUndefined();
+    expect(trips.listForDriver('did:own', THU_1300_EAT)).toHaveLength(1);
     // One the fleet set: the driver sees it, never changes it.
     const fleetTrip: StoredTrip = { tripId: 'trip_fleet', driverDid: 'did:fleet', setBy: 'fleet', managerDid: 'did:mgr', from: { label: 'A', lat: 0, lng: 37 }, to: { label: 'B', lat: 1, lng: 37 }, days: [1], startTime: '06:00', zone: 'Africa/Nairobi', skips: [], createdAt: '', updatedAt: '' };
     (trips as unknown as { store: Map<string, StoredTrip> }).store.set(fleetTrip.tripId, fleetTrip);

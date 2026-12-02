@@ -41,7 +41,7 @@ import type {
   VehicleView,
 } from './types';
 import type { DepartureView } from './types';
-import type { SavedTrip } from './trips';
+import { withTrip, type SavedTrip } from './trips';
 import type { SaidPassage } from './passage';
 import { boardOriginPin, cardReader, cardWords, DEFAULT_WORK_RADIUS_KM, defaultWorkMode, lastReadingBreached, leftDetail, minEarnFilter, nodeOptions, originReady } from './logic';
 import { pinAfterRename, type GeoPoint, type PinSource } from '../../shared/geo';
@@ -1819,6 +1819,12 @@ export function useDriverApp() {
     if (!r.error) setState((s) => ({ ...s, trips: narrow<SavedTrip[]>(r.data) ?? [] }));
   }, [client, did]);
 
+  /** 2026-12-02 — the server's answer to an act on one trip, put in the list held: no second read of the whole list. */
+  const putTrip = useCallback((data: unknown) => {
+    const changed = narrow<SavedTrip | null>(data);
+    if (changed?.tripId) setState((s) => ({ ...s, trips: withTrip(s.trips, changed) }));
+  }, []);
+
   /** Save a trip — and, where the sheet gave a time back, the trip back. Returns why it did not go, or nothing. */
   const saveTrips = useCallback(
     async (bodies: Array<Record<string, unknown>>): Promise<SbgError | null> => {
@@ -1844,10 +1850,10 @@ export function useDriverApp() {
       await run('trip', async () => {
         const r = await client.api.skipTrip(did, trip.tripId, day, skip);
         if (r.error) return fail(r.error);
-        await loadTrips();
+        putTrip(r.data);
       });
     },
-    [client, did, run, fail, loadTrips],
+    [client, did, run, fail, putTrip],
   );
 
   const pauseTrip = useCallback(
@@ -1856,10 +1862,10 @@ export function useDriverApp() {
       await run('trip', async () => {
         const r = await client.api.pauseTrip(did, trip.tripId, paused);
         if (r.error) return fail(r.error);
-        await loadTrips();
+        putTrip(r.data);
       });
     },
-    [client, did, run, fail, loadTrips],
+    [client, did, run, fail, putTrip],
   );
 
   const removeTrip = useCallback(
@@ -1868,10 +1874,23 @@ export function useDriverApp() {
       await run('trip', async () => {
         const r = await client.api.removeTrip(did, trip.tripId);
         if (r.error) return fail(r.error);
-        await loadTrips();
+        setState((s) => ({ ...s, trips: (s.trips ?? []).filter((x) => x.tripId !== trip.tripId) }));
       });
     },
-    [client, did, run, fail, loadTrips],
+    [client, did, run, fail],
+  );
+
+  /** 2026-12-02 — a trip changed where it stands: its days, its time, its name. Returns why it did not go, or nothing. */
+  const changeTrip = useCallback(
+    async (trip: SavedTrip, body: Record<string, unknown>): Promise<SbgError | null> => {
+      if (!client || !did) return null;
+      const r = await client.api.updateTrip(did, trip.tripId, body);
+      if (r.error) return r.error;
+      buzz();
+      putTrip(r.data);
+      return null;
+    },
+    [client, did, putTrip],
   );
 
   /**
@@ -2678,6 +2697,7 @@ export function useDriverApp() {
       skipTrip,
       pauseTrip,
       removeTrip,
+      changeTrip,
       goTrip,
       submitRoute,
       repeatRoute,
