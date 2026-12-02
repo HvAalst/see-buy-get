@@ -1,0 +1,125 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'preact';
+import { act } from 'preact/test-utils';
+import { t } from '../../../shared/i18n';
+import { tap } from '../../../shared/taps';
+import { yardCall, type Yard, type YardsApi } from '../yards';
+import { YardsCard } from './YardsCard';
+
+/*
+ * 2026-12-02 — YARDS IN THE FLEET APP, TAPPED THROUGH (the owner: "fix the weaknesses as recommended"). A haulier finds
+ * a yard, rings it by a button, and — having driven there and found nothing — says so, beside the yard's own words.
+ */
+const yard = (over: Partial<Yard> = {}): Yard => ({
+  entityId: 'ent_yard',
+  placeLabel: 'Athi River empty yard',
+  country: 'KE',
+  saidAt: '2026-11-20T08:00:00.000Z',
+  saidBy: 'Amina',
+  saidCount: 4,
+  inboundCount: 1,
+  status: 'stated',
+  visits: [],
+  contact: { phone: '+254 712 345 678' },
+  ...over,
+});
+const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+
+describe('yards with empty containers, in the Fleet app', () => {
+  let host: HTMLElement;
+  const mount = async (api: YardsApi) => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    await act(async () => {
+      render(<YardsCard sbg={null} api={api} />, host);
+    });
+    await settle();
+  };
+  afterEach(async () => {
+    if (!host) return;
+    await act(async () => {
+      render(null, host);
+    });
+    document.body.innerHTML = '';
+  });
+
+  it('the number to ring is a link a phone dials, and nothing where the yard gave none', () => {
+    expect(yardCall(yard())).toBe('tel:+254712345678');
+    expect(yardCall(yard({ contact: {} }))).toBeNull();
+    expect(yardCall(yard({ contact: { phone: 'ask' } }))).toBeNull();
+  });
+
+  it('lists the yards, opens one with a button that rings it, and never prints the number', async () => {
+    await mount({ list: async () => ({ data: [yard(), yard({ entityId: 'ent_other', placeLabel: 'Mombasa Road Yard', status: 'questioned' })] }) as never, visit: vi.fn() as never });
+    const rows = [...document.querySelectorAll('[data-yard]')];
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain(t('fleet.yards.counts', { said: 4, inbound: 1 }));
+    // A yard a visitor has questioned says so in the list, before anybody drives there.
+    expect(rows[0].textContent).not.toContain(t('fleet.yards.questioned'));
+    expect(rows[1].textContent).toContain(t('fleet.yards.questioned'));
+
+    await tap(rows[0]);
+    const sheet = document.querySelector('.sheet')!;
+    expect(sheet.querySelector('[data-yard-call]')?.getAttribute('href')).toBe('tel:+254712345678');
+    expect(sheet.textContent).toContain(t('fleet.yards.call'));
+    expect(sheet.textContent).not.toContain('712');
+    expect(sheet.textContent).toContain(t('fleet.yards.visitNone'));
+  });
+
+  it('a fleet that found nothing says so: once, with its note, and sees it beside the yard’s words', async () => {
+    const visit = vi.fn(async (_id: string, body: { found: 'nothing' | 'closed'; note?: string }) => ({
+      data: yard({ status: 'questioned', visits: [{ byId: 'did:fleet', byName: 'Rift Valley Hauliers', found: body.found, note: body.note, at: '2026-12-02T09:00:00.000Z' }] }),
+    }));
+    await mount({ list: async () => ({ data: [yard()] }) as never, visit: visit as never });
+    await tap(document.querySelector('[data-yard="ent_yard"]'));
+    const save = () => [...document.querySelectorAll('.sheet button')].find((b) => b.textContent?.trim() === t('fleet.yards.save')) as HTMLButtonElement;
+    // Nothing goes on an entry before the fleet has said what it found.
+    await tap(save());
+    expect(visit).not.toHaveBeenCalled();
+
+    await tap(document.querySelector('.sheet [data-found="nothing"]'));
+    const note = document.querySelector('.sheet input') as HTMLInputElement;
+    await act(async () => {
+      note.value = '  Gate man said none since Friday ';
+      note.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await tap(save());
+    await settle();
+    expect(visit).toHaveBeenCalledTimes(1);
+    expect(visit).toHaveBeenCalledWith('ent_yard', { found: 'nothing', note: 'Gate man said none since Friday' });
+
+    const sheet = document.querySelector('.sheet')!;
+    expect(sheet.querySelector('[data-yard-visits]')?.textContent).toContain(t('fleet.yards.visit.nothing', { by: 'Rift Valley Hauliers', d: '2026-12-02' }));
+    expect(sheet.textContent).toContain(t('fleet.yards.saved'));
+    // And the list behind it now says the entry is questioned.
+    expect(document.querySelector('[data-yard="ent_yard"]')?.textContent).toContain(t('fleet.yards.questioned'));
+  });
+
+  it('a refusal is shown, and nothing is claimed as recorded', async () => {
+    await mount({ list: async () => ({ data: [yard()] }) as never, visit: (async () => ({ error: { code: 'INVALID_STATE', title: 'Not now', detail: 'That yard has said it no longer holds empties', status: 400 } })) as never });
+    await tap(document.querySelector('[data-yard="ent_yard"]'));
+    await tap(document.querySelector('.sheet [data-found="closed"]'));
+    await tap([...document.querySelectorAll('.sheet button')].find((b) => b.textContent?.trim() === t('fleet.yards.save')));
+    await settle();
+    const sheet = document.querySelector('.sheet')!;
+    expect(sheet.textContent).toContain('That yard has said it no longer holds empties');
+    expect(sheet.textContent).not.toContain(t('fleet.yards.saved'));
+  });
+
+  it('an answered account is shown as answered, and no yard at all is said in words', async () => {
+    await mount({ list: async () => ({ data: [yard({ status: 'confirmed', visits: [{ byId: 'x', byName: 'Kilindini Hauliers', found: 'closed', at: '2026-12-01T09:00:00.000Z', answeredAt: '2026-12-02T07:00:00.000Z' }] })] }) as never, visit: vi.fn() as never });
+    await tap(document.querySelector('[data-yard="ent_yard"]'));
+    const visits = document.querySelector('.sheet [data-yard-visits]')!;
+    expect(visits.textContent).toContain(t('fleet.yards.visit.closed', { by: 'Kilindini Hauliers', d: '2026-12-01' }));
+    expect(visits.textContent).toContain(t('fleet.yards.visitAnswered', { d: '2026-12-02' }));
+    await act(async () => {
+      render(null, host);
+    });
+    document.body.innerHTML = '';
+
+    await mount({ list: async () => ({ data: [] }) as never, visit: vi.fn() as never });
+    expect(host.textContent).toContain(t('fleet.yards.none'));
+    expect(document.querySelector('[data-yard]')).toBeNull();
+  });
+});

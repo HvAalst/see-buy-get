@@ -352,7 +352,8 @@ rather than confirming it.
   **BUILT 2026-12-02:** a company that is not the yard gives one account per yard (found nothing, or found it closed),
   shown on the finder and on the yard's register; the entry then reads "a visitor found otherwise" until the yard says
   again that it holds empties, which marks every account answered and keeps it (`EmptyDepotService.visit` / `confirm`,
-  `POST sbg/depots/:entityId/visits` and `/confirm`; the Yard screen of the Business app and the console). Left: the
-  yard is not told by a notice, and a haulier signed in to the Fleet app has no yard finder.
+  `POST sbg/depots/:entityId/visits` and `/confirm`; the Yard screen of the Business app and the console). **Also built 2026-12-02:** the yard is told in its bell
+  (notice kind `yard_account`, opening its Yard screen), and the Fleet app lists the yards under Sites, with a button
+  that rings the yard and the same "I was there" form — a fleet's account goes under the fleet's own name.
 - **Whether a barge leg needs a schedule concept** at all for a first version, or whether a sailing is
   simply a load with a fixed departure that the market cannot bid on.

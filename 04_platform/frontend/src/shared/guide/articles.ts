@@ -225,6 +225,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'fleet-runs', apps: ['fleet'], group: 'freight', steps: 6, notes: ['note', 'note', 'why'] },
   { id: 'fleet-lines', apps: ['fleet'], group: 'freight', steps: 3, notes: ['note'] },
   { id: 'fleet-sites', apps: ['fleet'], group: 'start', steps: 5, notes: ['note', 'note'] },
+  // Yards that hold empty containers, found from the Fleet app; what a visitor found, said beside the yard's own words (2026-12-02).
+  { id: 'fleet-yards', apps: ['fleet'], group: 'start', steps: 3, notes: ['note'] },
   { id: 'who-drives', apps: ['fleet', 'driver'], group: 'freight', steps: 4, notes: ['note'] },
   { id: 'fleet-earnings', apps: ['fleet'], group: 'daily', steps: 5, notes: ['note', 'note'] },
   { id: 'fleet-own-system', apps: ['fleet'], group: 'account', steps: 6, notes: ['careful', 'note', 'note'] },

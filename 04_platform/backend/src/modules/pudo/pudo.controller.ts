@@ -2376,7 +2376,8 @@ export class SbgController {
    * assets, and it serves nobody who is deciding where to drive — what they need is which yards exist,
    * near where, and whether there is anything in them. The next step is a telephone call.
    */
-  @Roles('operator', 'entity_admin', 'business')
+  // 2026-12-02 — and a fleet: hauliers are the ones who drive to a yard, and their app had no way to find one.
+  @Roles('operator', 'entity_admin', 'business', 'fleet_manager')
   @Get('depots')
   findDepots(@Query('country') country?: string, @Query('q') q?: string): DepotListResponse {
     return {
@@ -2421,13 +2422,23 @@ export class SbgController {
    * 2026-12-02 — A VISITOR SAYS WHAT THEY FOUND (the owner: "Both can correct it"). Any company but the yard: its name
    * goes on the account, taken from the sign-in and never typed. Staff name the company they act for.
    */
-  @Roles('operator', 'entity_admin', 'business')
+  @Roles('operator', 'entity_admin', 'business', 'fleet_manager')
   @Post('depots/:entityId/visits')
   depotVisit(@Param('entityId') entityId: string, @Body() dto: DepotVisitDto, @Actor() actor: IntrospectionResult): DepotRow {
-    const own = this.actingCompany(actor, dto.entityId);
-    const register = this.depots.visit(entityId, { id: own, name: this.entities.get(own).name }, { found: dto.found, note: dto.note });
+    const register = this.depots.visit(entityId, this.visitorOf(actor, dto.entityId), { found: dto.found, note: dto.note });
     // The visitor is answered with the finder's row, never the yard's register: that list of boxes is the yard's own.
     return this.depots.list().find((d) => d.entityId === register.entityId) as never;
+  }
+
+  /** Who is saying what they found: a fleet under its own name, a company under its own, staff for the company they name. */
+  private visitorOf(actor: IntrospectionResult, typed?: string): { id: string; name: string } {
+    if (actor?.role === 'fleet_manager') {
+      const did = actingTenant(actor);
+      if (!did) throw refused('FORBIDDEN', said('refuse.controller.thisSignInCarriesNoCompany'));
+      return { id: did, name: this.managers.get(did).companyName };
+    }
+    const own = this.actingCompany(actor, typed);
+    return { id: own, name: this.entities.get(own).name };
   }
 
   /** …AND THE YARD HAS THE LAST WORD ("the status can be overriden by the Yard"): it holds empties, said again. */

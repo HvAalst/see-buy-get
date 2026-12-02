@@ -132,6 +132,9 @@ export const SW_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'carriageContract.period.from': ', kuanzia {start}',
   'carriageContract.period.until': ', hadi {end}',
   'carriageContract.offeredRef': ', nambari ya kumbukumbu {reference}',
+  'emptyDepot.account.title': '{name} amesema alichokuta kwenye yadi yako',
+  'emptyDepot.account.bodyNothing': '{name} alienda {yard} na hakukuta makontena matupu. Inaonyeshwa kando ya ingizo lako. Fungua yadi yako ili kujibu.',
+  'emptyDepot.account.bodyClosed': '{name} alienda {yard} na akakuta imefungwa. Inaonyeshwa kando ya ingizo lako. Fungua yadi yako ili kujibu.',
   'carriageContract.offered.title': '{fleet} anakupa mkataba wa usafirishaji',
   'carriageContract.offered.body': 'Uliomba {fleet} mkataba kupitia orodha ya usafirishaji, naye ameurekodi nawe{ref}{period}. Ukubali chini ya Wasafirishaji ili uanze kumtumia mizigo mara moja, au ukatae. Hakuna kinachounganishwa hadi mmiliki akubali.',
 

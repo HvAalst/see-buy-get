@@ -132,6 +132,9 @@ export const NL_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'carriageContract.period.from': ', vanaf {start}',
   'carriageContract.period.until': ', tot {end}',
   'carriageContract.offeredRef': ', referentie {reference}',
+  'emptyDepot.account.title': '{name} zegt wat er bij jullie depot werd aangetroffen',
+  'emptyDepot.account.bodyNothing': '{name} ging naar {yard} en trof daar geen lege containers aan. Het staat naast jullie vermelding. Open je depot om te antwoorden.',
+  'emptyDepot.account.bodyClosed': '{name} ging naar {yard} en trof het gesloten aan. Het staat naast jullie vermelding. Open je depot om te antwoorden.',
   'carriageContract.offered.title': '{fleet} biedt je een vervoerscontract aan',
   'carriageContract.offered.body': 'Je vroeg {fleet} via de logistiekgids om een contract, en het heeft er een met je vastgelegd{ref}{period}. Accepteer het onder Vervoerders om direct ladingen te sturen, of wijs het af. Er wordt niets gekoppeld totdat een eigenaar accepteert.',
 

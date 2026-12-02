@@ -5,6 +5,7 @@ import type { Result, SbgClient } from '../../../lib/sbg';
 import type { FleetState } from '../useFleetApp';
 import { baysOf, DAY_NAME, loadsLine, pointOf, sitesApi, WEEK, weekForm, type FleetSite, type FleetSites, type WeekForm } from '../sites';
 import { UseCard } from './UseCard';
+import { YardsCard } from './YardsCard';
 
 /**
  * A FLEET'S SITES: the depots and yards its trucks and drivers work from, on a map; adding one, changing one, closing
@@ -267,6 +268,9 @@ export function SitesScreen({ state, sbg }: { state: FleetState; sbg: SbgClient 
           ))}
         </Card>
       ) : null}
+
+      {/* 2026-12-02 — yards that hold empty containers: found from here, and what a visitor found said beside their words. */}
+      <YardsCard sbg={sbg} />
     </div>
   );
 }

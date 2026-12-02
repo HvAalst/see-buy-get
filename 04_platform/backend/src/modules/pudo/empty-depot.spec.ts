@@ -1,5 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { EmptyDepotService } from './empty-depot.service';
+import { NotificationService } from './notification.service';
 import { ContainerBoxService } from './container-box.service';
 import { ContactCardService } from './contact-card.service';
 import { DispatchService } from './dispatch.service';
@@ -20,6 +21,8 @@ import { EventBus } from '../../foundation/events/event-bus.service';
  */
 describe('a yard that says it holds empties', () => {
   let depots: EmptyDepotService;
+  /** What the yard's bell was sent: who to, and the notice. */
+  let told: Array<{ to: string; notice: { kind: string; title: string; body: string; link?: string } }>;
   let boxes: ContainerBoxService;
   let entities: EntityService;
   let yardId: string;
@@ -29,9 +32,11 @@ describe('a yard that says it holds empties', () => {
 
   beforeEach(async () => {
     legs = {};
+    told = [];
     const moduleRef = await Test.createTestingModule({
       providers: [
         EmptyDepotService,
+        { provide: NotificationService, useValue: { notify: async (to: string, notice: never) => void told.push({ to, notice }) } },
         ContactCardService,
         ContainerBoxService,
         EntityService,
@@ -236,6 +241,24 @@ describe('a yard that says it holds empties', () => {
       const row = depots.list().find((d) => d.entityId === yardId)!;
       expect(row).toMatchObject({ status: 'questioned', saidBy: 'Amina' });
       expect(row.visits).toHaveLength(1);
+    });
+
+    it('the yard is told, in its own bell, with a link that opens its Yard screen', () => {
+      depots.visit(yardId, haulier(), { found: 'nothing' }, T0 + 1000);
+      expect(told).toHaveLength(1);
+      expect(told[0].to).toBe(entities.get(yardId).did);
+      expect(told[0].notice).toMatchObject({
+        kind: 'yard_account',
+        title: 'Mombasa Road Yard says what they found at your yard',
+        body: 'Mombasa Road Yard went to Athi River empty yard and found no empty containers there. It is shown beside your entry. Open your yard to answer.',
+        link: '/?go=yard',
+      });
+      depots.visit(yardId, haulier(), { found: 'closed' }, T0 + 2000);
+      expect(told[1].notice.body).toBe('Mombasa Road Yard went to Athi River empty yard and found it closed. It is shown beside your entry. Open your yard to answer.');
+      // A refused account tells nobody anything; nor does the yard answering.
+      expect(() => depots.visit(yardId, haulier(), { found: 'plenty' })).toThrow();
+      depots.confirm(yardId, 'Gate', T0 + 3000);
+      expect(told).toHaveLength(2);
     });
 
     it('one account per company: saying it again replaces your own words and nobody else’s', () => {

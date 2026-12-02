@@ -132,6 +132,9 @@ export const AM_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'carriageContract.period.from': '፣ ከ{start} ጀምሮ',
   'carriageContract.period.until': '፣ እስከ {end}',
   'carriageContract.offeredRef': '፣ ማጣቀሻ {reference}',
+  'emptyDepot.account.title': '{name} በማቆያዎ ያገኘውን ተናግሯል',
+  'emptyDepot.account.bodyNothing': '{name} ወደ {yard} ሄዶ ባዶ ኮንቴይነር አላገኘም። ከመግቢያዎ ጎን ይታያል። መልስ ለመስጠት ማቆያዎን ይክፈቱ።',
+  'emptyDepot.account.bodyClosed': '{name} ወደ {yard} ሄዶ ተዘግቶ አገኘው። ከመግቢያዎ ጎን ይታያል። መልስ ለመስጠት ማቆያዎን ይክፈቱ።',
   'carriageContract.offered.title': '{fleet} የጭነት ማጓጓዣ ውል ያቀርብልዎታል',
   'carriageContract.offered.body': 'በሎጂስቲክስ ማውጫው በኩል ከ{fleet} ውል ጠይቀዋል፤ እርሱም ከእርስዎ ጋር አንድ መዝግቧል{ref}{period}። ወዲያውኑ ጭነት ለመላክ በአጓጓዦች ስር ይቀበሉት፣ ወይም አይቀበሉት። ባለቤት እስኪቀበል ድረስ ምንም አይያያዝም።',
 

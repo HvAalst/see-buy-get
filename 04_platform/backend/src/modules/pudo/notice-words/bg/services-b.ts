@@ -132,6 +132,9 @@ export const BG_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'carriageContract.period.from': ', от {start}',
   'carriageContract.period.until': ', до {end}',
   'carriageContract.offeredRef': ', номер {reference}',
+  'emptyDepot.account.title': '{name} казва какво е намерил във Вашето депо',
+  'emptyDepot.account.bodyNothing': '{name} отиде до {yard} и не намери празни контейнери там. Показва се до Вашия запис. Отворете депото си, за да отговорите.',
+  'emptyDepot.account.bodyClosed': '{name} отиде до {yard} и го намери затворено. Показва се до Вашия запис. Отворете депото си, за да отговорите.',
   'carriageContract.offered.title': '{fleet} ви предлага договор за превоз',
   'carriageContract.offered.body': 'Поискахте договор от {fleet} чрез логистичния указател и той записа такъв с вас{ref}{period}. Приемете го в Превозвачи, за да му изпращате товари веднага, или го откажете. Нищо не се свързва, докато собственик не го приеме.',
 

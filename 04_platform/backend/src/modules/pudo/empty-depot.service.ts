@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { lookupPlace } from './geo-gazetteer';
 import { EntityService } from '../../foundation/entity/entity.service';
@@ -7,7 +7,8 @@ import { CONTACT_BASIS, ContactCard, ContactCardService } from './contact-card.s
 import { normaliseContainerNo, parseContainerNo, containerNoWhySaid } from './container-box';
 import type { GeoPoint } from './pudo.types';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { noticeOf, said } from './notice-words/say';
+import { NotificationService } from './notification.service';
 
 /**
  * A YARD THAT WANTS TO BE FINDABLE — Y4, and the user's own shape for it:
@@ -137,6 +138,7 @@ export class EmptyDepotService {
     private readonly boxes: ContainerBoxService,
     // The yard's own entry — how to reach them, written by them. One card per company, never a second copy.
     private readonly contacts: ContactCardService,
+    @Optional() private readonly notifications?: NotificationService,
   ) {}
 
   /**
@@ -290,7 +292,26 @@ export class EmptyDepotService {
       at: new Date(now).toISOString(),
     });
     this.visits.set(entityId, rows);
+    this.tellTheYard(depot, who.name, input.found as VisitFound);
     return this.registerOf(entityId, now);
+  }
+
+  /**
+   * THE YARD IS TOLD (2026-12-02 — the owner: "fix the weaknesses as recommended"): an account it only finds by opening
+   * its register is an account it answers a week late. One notice in the yard's bell, opening its Yard screen, where
+   * the account stands with the button that answers it. Best effort: the account is on the entry either way.
+   */
+  private tellTheYard(depot: EmptyDepot, name: string, found: VisitFound): void {
+    const yard = this.entities.find(depot.entityId);
+    if (!yard?.did) return;
+    void this.notifications
+      ?.notify(yard.did, {
+        kind: 'yard_account',
+        ...noticeOf(said('emptyDepot.account.title', { name }), said(found === 'closed' ? 'emptyDepot.account.bodyClosed' : 'emptyDepot.account.bodyNothing', { name, yard: depot.placeLabel })),
+        link: '/?go=yard',
+        data: { entityId: depot.entityId, found },
+      })
+      ?.catch(() => undefined);
   }
 
   /**

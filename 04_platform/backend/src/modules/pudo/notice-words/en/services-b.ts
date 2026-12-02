@@ -131,6 +131,9 @@ export const EN_SERVICES_B = {
   'carriageContract.period.from': ', from {start}',
   'carriageContract.period.until': ', until {end}',
   'carriageContract.offeredRef': ', reference {reference}',
+  'emptyDepot.account.title': '{name} says what they found at your yard',
+  'emptyDepot.account.bodyNothing': '{name} went to {yard} and found no empty containers there. It is shown beside your entry. Open your yard to answer.',
+  'emptyDepot.account.bodyClosed': '{name} went to {yard} and found it closed. It is shown beside your entry. Open your yard to answer.',
   'carriageContract.offered.title': '{fleet} offers you a carriage contract',
   'carriageContract.offered.body': 'You asked {fleet} for a contract through the logistics directory, and it recorded one with you{ref}{period}. Accept it under Carriers to send it loads straight away, or decline it. Nothing is linked until an owner accepts.',
 
