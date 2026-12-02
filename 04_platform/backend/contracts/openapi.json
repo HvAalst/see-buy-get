@@ -80188,6 +80188,10 @@
             "type": "string",
             "description": "The time zone the office keeps, where it has said so. Most fleets never do: a fleet in a country with one time\nzone is on that zone's clock without anybody typing it. Read it through FleetManagerService.clockOf()."
           },
+          "dayStart": {
+            "type": "string",
+            "description": "The hour its office starts the day at (\"09:00\"), on its own clock: the start time of the plan it last accepted.\nNobody types it apart from that. Absent until its first plan. Read it through FleetManagerService.dayStartOf()."
+          },
           "status": {
             "enum": [
               "DRAFT",
