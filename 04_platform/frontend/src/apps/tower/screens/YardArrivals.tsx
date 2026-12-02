@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { useT, readerLocale } from '../../../shared/i18n';
 import type { BoxType } from './YardGate';
 import { ConsolePick } from '../ConsolePick';
+import { outsideVisitHours, type VisitDates } from '../../../shared/visitHours';
 
 /**
  * 2026-12-02 — A PROFESSIONAL YARD, part 3 (the owner: "professionalise the yard"): RELEASE AND VISIT.
@@ -76,10 +77,13 @@ export function YardArrivalsPanel({
   items,
   onAnswer,
   onDone,
+  onGate,
 }: {
   items: Arrival[];
   onAnswer: (id: string, accept: boolean, reason?: string) => Promise<string | null>;
   onDone: (id: string) => Promise<string | null>;
+  /** Gate the container in or out for this visit: the truck and driver travel into the gate form, and the move ticks the visit off. */
+  onGate?: (a: Arrival) => void;
 }) {
   const t = useT();
   const [declining, setDeclining] = useState<string | null>(null);
@@ -133,6 +137,11 @@ export function YardArrivalsPanel({
                 </button>
               </>
             ) : null}
+            {a.state === 'accepted' && onGate ? (
+              <button type="button" class="cbtn cbtn--primary" data-arrival-gate disabled={busy === a.id} onClick={() => onGate(a)}>
+                {t(a.purpose === 'return' ? 'tower.depots.arr.gateIn' : 'tower.depots.arr.gateOut')}
+              </button>
+            ) : null}
             {a.state === 'accepted' ? (
               <button type="button" class="cbtn cbtn--ghost" data-arrival-done disabled={busy === a.id} onClick={() => void act(a.id, () => onDone(a.id))}>
                 {t('tower.depots.arr.done')}
@@ -149,10 +158,13 @@ export function YardArrivalsPanel({
 export function VisitorArrivals({
   types,
   mine,
+  hours,
   onAnnounce,
   onCancel,
 }: {
   types: BoxType[];
+  /** The days and hours the yard gave, to say so where the time typed falls outside them. Never a refusal. */
+  hours?: VisitDates | null;
   mine: Arrival[];
   onAnnounce: (body: ArrivalBody) => Promise<string | null>;
   onCancel: (id: string) => Promise<string | null>;
@@ -166,6 +178,7 @@ export function VisitorArrivals({
   const set = (k: keyof typeof f) => (e: Event) => setF({ ...f, [k]: (e.target as HTMLInputElement).value });
   const when = f.at ? new Date(f.at) : null;
   const ready = Boolean(purpose && f.truckPlate.trim() && when && !Number.isNaN(when.getTime()));
+  const outside = outsideVisitHours(hours, f.at);
 
   const go = async () => {
     if (!ready || busy) return;
@@ -255,6 +268,12 @@ export function VisitorArrivals({
         <span class="cfield__label">{t('tower.depots.arr.f.when')}</span>
         <input class="cinput" type="datetime-local" data-arr="at" value={f.at} onInput={set('at')} />
       </label>
+      {/* The yard’s own hours, said before the visit is sent. It may still be announced: the yard answers. */}
+      {outside ? (
+        <p class="chint" role="status" data-arr-outside>
+          {'closed' in outside ? t('tower.depots.arr.outside.closed') : t('tower.depots.arr.outside.hours', { from: outside.from, to: outside.to })}
+        </p>
+      ) : null}
       <label class="cfield">
         <span class="cfield__label">{t('tower.depots.f.visitNote')}</span>
         <input class="cinput" data-arr="note" maxLength={300} value={f.note} onInput={set('note')} />

@@ -385,6 +385,19 @@ where a box stands stays the yard's own words.
   Business app and the console, and in the Fleet app's yard sheet (`YardVisitPlan.tsx`), where the kinds offered are
   the ones that yard says it holds.
 
+- **A visit and the gate, linked. BUILT 2026-12-02** (the owner: "fix them all as recommended"). On an accepted visit the
+  yard taps "Gate in for this visit" (a return) or "Gate out for this visit" (a collection): the gate form opens with the
+  truck, the driver, who is coming and the type already filled in, and for a collection the yard first says which
+  container leaves — of the type asked for, where it holds one. The move carries the visit (`GateMove.arrivalId`,
+  `DepotGateDto.arrivalId`), and the server asks whether the visit may be ticked off BEFORE the move is written
+  (`DepotArrivalService.requireAccepted`), then ticks it off. So no move stands in the book for a visit that was not
+  accepted, and one visit carries one move.
+- **A time outside the yard's hours is said, never refused. BUILT 2026-12-02.** Where a yard gave visiting days, hours
+  or closed dates on its entry, a haulier typing a time outside them is told before announcing (`outsideVisitHours` in
+  `shared/visitHours.ts`, the same rules as the server's `visitWindowOn`): the hours are the yard's own claim, the
+  yard still answers, and a yard that gave nothing to judge by says nothing. The time typed is read on the yard's own
+  clock: a haulier names a time at the yard.
+
 ## 8. Still open
 
 - ~~**What a yard is, in the entity model.**~~ **ANSWERED BY Y4:** a depot is a COMPANY that says it holds

@@ -340,4 +340,97 @@ describe('a yard’s gate and its stock by type', () => {
     expect(document.querySelector('.sheet')).not.toBeNull();
     expect(document.querySelector('.sheet [data-yard-announce]')).toBeNull();
   });
+
+  it('an accepted visit is gated straight from the list: the truck and driver are filled in, the kind asked for is offered, and the move carries the visit', async () => {
+    const said = [
+      { containerNo: 'CSQU3054383', typeCode: '45G1', condition: 'sound' as const, at: '2026-12-01T08:15:00.000Z', by: 'Amina' },
+      { containerNo: 'TGHU7654320', typeCode: '22G1', condition: 'sound' as const, at: '2026-12-01T08:15:00.000Z', by: 'Amina' },
+    ];
+    const items: Arrival[] = [
+      { ...ARRIVAL, state: 'accepted', driverName: 'Juma' },
+      { ...ARRIVAL, id: 'arr_back', purpose: 'return', state: 'accepted', truckPlate: 'KDA 7', typeCode: '22G1' },
+      { ...ARRIVAL, id: 'arr_wait' },
+    ];
+    const depotGate = vi.fn(async () => ({ data: register({ said }) }));
+    await mount({ name: 'Amina', entityId: YARD }, standIn({ depotRegister: async () => ({ data: register({ said }) }), yardArrivals: async () => ({ data: { items } }), depotGate }));
+    const row = (id: string) => document.querySelector(`[data-yard-arrivals] [data-arrival="${id}"]`)!;
+    // A visit the yard has not accepted cannot be gated for.
+    expect(row('arr_wait').querySelector('[data-arrival-gate]')).toBeNull();
+    expect(row('arr_1').querySelector('[data-arrival-gate]')?.textContent).toContain(t('tower.depots.arr.gateOut'));
+    expect(row('arr_back').querySelector('[data-arrival-gate]')?.textContent).toContain(t('tower.depots.arr.gateIn'));
+
+    // To collect: first which container leaves — of the kind asked for — and only then the gate's own facts.
+    await tap(row('arr_1').querySelector('[data-arrival-gate]'));
+    const sheet = () => document.querySelector('.sheet [data-gate-for="arr_1"]')!;
+    expect(sheet().querySelector('[data-gate-form]')).toBeNull();
+    await tap(sheet().querySelector('[data-gate-box] .cselect__btn'));
+    const offered = [...document.querySelectorAll('button.crow .crow__name')].map((n) => n.textContent);
+    expect(offered).toContain('CSQU3054383');
+    expect(offered).not.toContain('TGHU7654320');
+    await tap([...document.querySelectorAll('button.crow')].find((b) => b.querySelector('.crow__name')?.textContent === 'CSQU3054383'));
+    const out = sheet().querySelector('[data-gate-form="out"]')!;
+    expect((out.querySelector('[data-gate="truckPlate"]') as HTMLInputElement).value).toBe('KCA 123X');
+    expect((out.querySelector('[data-gate="driverName"]') as HTMLInputElement).value).toBe('Juma');
+    expect((out.querySelector('[data-gate="party"]') as HTMLInputElement).value).toBe('Kilindini Hauliers');
+    await tap(out.querySelector('[data-condition="sound"]'));
+    await tap(out.querySelector('[data-gate-save]'));
+    await settle();
+    expect(depotGate).toHaveBeenCalledWith(YARD, 'out', { containerNo: 'CSQU3054383', condition: 'sound', truckPlate: 'KCA 123X', driverName: 'Juma', party: 'Kilindini Hauliers', arrivalId: 'arr_1', by: 'Amina' });
+    expect(document.querySelector('.sheet [data-gate-for]')).toBeNull();
+
+    // To return: the gate-in form at once, with the kind and the truck the haulier named.
+    await tap(row('arr_back').querySelector('[data-arrival-gate]'));
+    const inn = document.querySelector('.sheet [data-gate-for="arr_back"] [data-gate-form="in"]')!;
+    expect(document.querySelector('.sheet [data-gate-for="arr_back"] [data-gate-box]')).toBeNull();
+    await type(inn.querySelector('[data-gate="containerNo"]'), 'MSCU1234566');
+    await tap(inn.querySelector('[data-condition="damaged"]'));
+    await tap(inn.querySelector('[data-gate-save]'));
+    await settle();
+    expect(depotGate).toHaveBeenLastCalledWith(YARD, 'in', { containerNo: 'MSCU1234566', typeCode: '22G1', condition: 'damaged', truckPlate: 'KDA 7', party: 'Kilindini Hauliers', arrivalId: 'arr_back', by: 'Amina' });
+  });
+
+  it('a visit that collects from a yard with nothing standing says so and offers no gate form; a kind the yard does not hold offers every container', async () => {
+    const accepted: Arrival[] = [{ ...ARRIVAL, state: 'accepted', typeCode: '42G1' }];
+    await mount({ name: 'Amina', entityId: YARD }, standIn({ yardArrivals: async () => ({ data: { items: accepted } }) }));
+    await tap(document.querySelector('[data-arrival="arr_1"] [data-arrival-gate]'));
+    const empty = document.querySelector('.sheet [data-gate-for="arr_1"]')!;
+    expect(empty.textContent).toContain(t('tower.depots.arr.pickBoxNone'));
+    expect(empty.querySelector('[data-gate-form]')).toBeNull();
+    await act(async () => {
+      render(null, host);
+    });
+    document.body.innerHTML = '';
+
+    const said = [{ containerNo: 'TGHU7654320', typeCode: '22G1', condition: 'sound' as const, at: '2026-12-01T08:15:00.000Z', by: 'Amina' }];
+    await mount({ name: 'Amina', entityId: YARD }, standIn({ depotRegister: async () => ({ data: register({ said }) }), yardArrivals: async () => ({ data: { items: accepted } }) }));
+    await tap(document.querySelector('[data-arrival="arr_1"] [data-arrival-gate]'));
+    await tap(document.querySelector('.sheet [data-gate-box] .cselect__btn'));
+    expect([...document.querySelectorAll('button.crow .crow__name')].map((n) => n.textContent)).toContain('TGHU7654320');
+  });
+
+  it('a time outside the hours the yard gave is said before the visit is announced, and it can still be announced', async () => {
+    const contact = { phone: '+254 712 345 678', visitDays: ['mon', 'tue', 'wed', 'thu', 'fri'], visitFrom: '08:00', visitTo: '17:00', saidAt: '', saidBy: '', basis: '' };
+    const announceArrival = vi.fn(async () => ({ data: {} }));
+    const api = standIn({ depotRegister: async () => ({ error: { title: 'Not found' } }), findDepots: async () => ({ data: { items: [row({ contact: contact as never })] } }), announceArrival });
+    await mount({ name: 'Juma', entityId: 'ent_haulier' }, api);
+    await tap(withText(document, '.crow__name', 'Athi River empty yard')?.closest('button'));
+    await settle();
+    const form = () => document.querySelector('.sheet [data-yard-announce]')!;
+    expect(form().querySelector('[data-arr-outside]')).toBeNull();
+    // A Friday inside the hours: nothing is said.
+    await type(form().querySelector('[data-arr="at"]'), '2026-12-04T09:30');
+    expect(form().querySelector('[data-arr-outside]')).toBeNull();
+    // The same Friday, after closing: the hours are said.
+    await type(form().querySelector('[data-arr="at"]'), '2026-12-04T19:00');
+    expect(form().querySelector('[data-arr-outside]')?.textContent).toBe(t('tower.depots.arr.outside.hours', { from: '08:00', to: '17:00' }));
+    // A Saturday: the yard receives nobody.
+    await type(form().querySelector('[data-arr="at"]'), '2026-12-05T10:00');
+    expect(form().querySelector('[data-arr-outside]')?.textContent).toBe(t('tower.depots.arr.outside.closed'));
+    // Said, never refused: the visit still goes.
+    await tap(form().querySelector('[data-purpose="collect"]'));
+    await type(form().querySelector('[data-arr="truckPlate"]'), 'KBZ 9');
+    await tap(form().querySelector('[data-arr-send]'));
+    await settle();
+    expect(announceArrival).toHaveBeenCalledTimes(1);
+  });
 });

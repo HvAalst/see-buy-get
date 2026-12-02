@@ -271,6 +271,8 @@ export const enFleet = {
   'fleet.yards.arr.state.cancelled': 'Called off',
   'fleet.yards.arr.state.missed': 'Time passed, not ticked off',
   'fleet.yards.arr.cancel': 'Call it off',
+  'fleet.yards.arr.outside.closed': 'The yard says it receives no visitors that day. You can still announce the visit.',
+  'fleet.yards.arr.outside.hours': 'The yard says it receives visitors from {from} to {to} that day. You can still announce the visit.',
   'fleet.yards.arr.f.type': 'Container type',
   'fleet.yards.arr.f.truck': 'Truck plate',
   'fleet.yards.arr.f.driver': 'Driver',

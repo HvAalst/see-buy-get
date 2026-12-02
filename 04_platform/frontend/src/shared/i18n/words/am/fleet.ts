@@ -258,6 +258,8 @@ export const words: Record<string, string> = {
   "fleet.yards.arr.state.cancelled": "ተሰርዟል",
   "fleet.yards.arr.state.missed": "ጊዜው አልፏል፣ ምልክት አልተደረገበትም",
   "fleet.yards.arr.cancel": "ሰርዝ",
+  "fleet.yards.arr.outside.closed": "ማቆያው በዚያ ቀን ጎብኚ እንደማይቀበል ይናገራል። ጉብኝቱን አሁንም ማሳወቅ ይችላሉ።",
+  "fleet.yards.arr.outside.hours": "ማቆያው በዚያ ቀን ከ{from} እስከ {to} ጎብኚ እንደሚቀበል ይናገራል። ጉብኝቱን አሁንም ማሳወቅ ይችላሉ።",
   "fleet.yards.arr.f.type": "የኮንቴይነር ዓይነት",
   "fleet.yards.arr.f.truck": "የጭነት መኪና ሰሌዳ",
   "fleet.yards.arr.f.driver": "አሽከርካሪ",

@@ -69617,6 +69617,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "arrivalId": {
+            "type": "string",
+            "description": "The announced visit this move was made for, where it was made for one."
           }
         },
         "required": [
@@ -69827,6 +69831,11 @@
             "items": {
               "type": "string"
             }
+          },
+          "arrivalId": {
+            "type": "string",
+            "description": "The accepted visit this move is made for: the move then ticks it off.",
+            "maxLength": 60
           },
           "entityId": {
             "type": "string"

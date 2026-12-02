@@ -146,6 +146,15 @@ export class DepotArrivalService {
     return this.read(next, now);
   }
 
+  /**
+   * BEFORE A GATE MOVE IS MADE FOR A VISIT (2026-12-02 — the owner: "fix them all as recommended"): it is this yard's,
+   * and the yard accepted it. Asked before the move is written, so a move never stands in the book for a visit that
+   * could not be ticked off.
+   */
+  requireAccepted(yardId: string, id: string): void {
+    if (this.ofThisYard(yardId, id).state !== 'accepted') throw refused('INVALID_STATE', said('refuse.depotArrival.notAccepted'));
+  }
+
   /** THE HAULIER CALLS IT OFF: its own visit, while it is still ahead. The yard is told. */
   cancel(id: string, byId: string, now = Date.now()): DepotArrival {
     const arrival = this.arrivals.get(id);

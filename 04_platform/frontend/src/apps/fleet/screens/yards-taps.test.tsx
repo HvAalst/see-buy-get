@@ -257,4 +257,32 @@ describe('yards with empty containers, in the Fleet app', () => {
     expect(document.querySelector('.sheet [data-yard-announce]')?.textContent).toContain('That time has already passed');
     expect(document.querySelector('.sheet [data-yard-announce]')?.textContent).not.toContain(t('fleet.yards.arr.sent'));
   });
+
+  it('a time outside the hours the yard gave is said before the visit is announced; a yard that gave no hours says nothing', async () => {
+    const hours = { phone: '+254 712 345 678', visitDays: ['mon', 'tue', 'wed', 'thu', 'fri'], visitFrom: '08:00', visitTo: '17:00' };
+    await mount({ list: async () => ({ data: [yard({ contact: hours }), yard({ entityId: 'ent_plain', placeLabel: 'Mombasa Road Yard' })] }) as never, visit: vi.fn() as never });
+    const typeAt = async (value: string) => {
+      await act(async () => {
+        const el = document.querySelector('.sheet [data-arr="at"]') as HTMLInputElement;
+        el.value = value;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    };
+    await tap(document.querySelector('[data-yard="ent_yard"]'));
+    await typeAt('2026-12-04T09:30');
+    expect(document.querySelector('.sheet [data-arr-outside]')).toBeNull();
+    await typeAt('2026-12-04T07:00');
+    expect(document.querySelector('.sheet [data-arr-outside]')?.textContent).toBe(t('fleet.yards.arr.outside.hours', { from: '08:00', to: '17:00' }));
+    await typeAt('2026-12-06T10:00');
+    expect(document.querySelector('.sheet [data-arr-outside]')?.textContent).toBe(t('fleet.yards.arr.outside.closed'));
+    await act(async () => {
+      render(null, host);
+    });
+    document.body.innerHTML = '';
+
+    await mount({ list: async () => ({ data: [yard()] }) as never, visit: vi.fn() as never });
+    await tap(document.querySelector('[data-yard="ent_yard"]'));
+    await typeAt('2026-12-06T03:00');
+    expect(document.querySelector('.sheet [data-arr-outside]')).toBeNull();
+  });
 });

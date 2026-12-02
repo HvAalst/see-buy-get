@@ -840,6 +840,8 @@ export class DepotGateDto {
   @IsOptional() @IsString() @MaxLength(120) party?: string;
   @IsOptional() @IsString() @MaxLength(300) note?: string;
   @IsOptional() @IsArray() @ArrayMaxSize(4) @IsString({ each: true }) photoIds?: string[];
+  /** The accepted visit this move is made for: the move then ticks it off. */
+  @IsOptional() @IsString() @MaxLength(60) arrivalId?: string;
   @IsOptional() @IsString() entityId?: string;
   @IsOptional() @IsString() by?: string;
 }

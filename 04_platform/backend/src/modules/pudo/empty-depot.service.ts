@@ -180,6 +180,8 @@ export interface GateMove {
   note?: string;
   /** Media ids. Read only through the yard's own gate book. */
   photoRefs: string[];
+  /** The announced visit this move was made for, where it was made for one. */
+  arrivalId?: string;
 }
 
 /** How many boxes of one type, of one line, the yard says are standing there — by the state it says they are in. */
@@ -208,6 +210,7 @@ export interface GateInInput {
   party?: string;
   note?: string;
   photoRefs?: string[];
+  arrivalId?: string;
 }
 export type GateOutInput = Omit<GateInInput, 'containerNo' | 'typeCode' | 'line' | 'position'>;
 
@@ -533,11 +536,11 @@ export class EmptyDepotService {
     return this.registerOf(entityId, now);
   }
 
-  private atTheGate(input: { truckPlate?: string; driverName?: string; party?: string }): Pick<GateMove, 'truckPlate' | 'driverName' | 'party'> {
+  private atTheGate(input: { truckPlate?: string; driverName?: string; party?: string; arrivalId?: string }): Pick<GateMove, 'truckPlate' | 'driverName' | 'party' | 'arrivalId'> {
     const truckPlate = words(input.truckPlate, 20)?.toUpperCase();
     const driverName = words(input.driverName, 80);
     const party = words(input.party, 120);
-    return { ...(truckPlate ? { truckPlate } : {}), ...(driverName ? { driverName } : {}), ...(party ? { party } : {}) };
+    return { ...(truckPlate ? { truckPlate } : {}), ...(driverName ? { driverName } : {}), ...(party ? { party } : {}), ...(input.arrivalId ? { arrivalId: input.arrivalId } : {}) };
   }
 
   private labelled<T extends { typeCode?: string }>(row: T): T & { typeLabel?: string } {

@@ -258,6 +258,8 @@ export const words: Record<string, string> = {
   "fleet.yards.arr.state.cancelled": "Afgezegd",
   "fleet.yards.arr.state.missed": "Tijd voorbij, niet afgevinkt",
   "fleet.yards.arr.cancel": "Zeg af",
+  "fleet.yards.arr.outside.closed": "Het depot zegt die dag geen bezoekers te ontvangen. Je kunt het bezoek toch aankondigen.",
+  "fleet.yards.arr.outside.hours": "Het depot zegt die dag bezoekers te ontvangen van {from} tot {to}. Je kunt het bezoek toch aankondigen.",
   "fleet.yards.arr.f.type": "Containertype",
   "fleet.yards.arr.f.truck": "Kenteken vrachtwagen",
   "fleet.yards.arr.f.driver": "Chauffeur",

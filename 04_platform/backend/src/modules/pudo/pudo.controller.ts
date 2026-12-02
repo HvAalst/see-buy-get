@@ -2431,7 +2431,11 @@ export class SbgController {
   @Post('depots/:entityId/gate/in')
   depotGateIn(@Param('entityId') entityId: string, @Body() dto: DepotGateDto, @Actor() actor: IntrospectionResult): DepotRegisterView {
     const yard = this.requireDepotKeeper(actor, entityId);
-    return this.depots.gateIn(yard, { ...dto, photoRefs: this.gatePhotos(dto, actor) }, this.namedActor(actor, dto.by)) as never;
+    // Made for an announced visit: asked first whether that visit may be ticked off, and ticked off once the box is in.
+    if (dto.arrivalId) this.depotArrivals.requireAccepted(yard, dto.arrivalId);
+    const register = this.depots.gateIn(yard, { ...dto, photoRefs: this.gatePhotos(dto, actor) }, this.namedActor(actor, dto.by));
+    if (dto.arrivalId) this.depotArrivals.done(yard, dto.arrivalId);
+    return register as never;
   }
 
   /** …and goes out: only a box standing here, with its state at the gate and who took it. */
@@ -2439,7 +2443,10 @@ export class SbgController {
   @Post('depots/:entityId/gate/out')
   depotGateOut(@Param('entityId') entityId: string, @Body() dto: DepotGateDto, @Actor() actor: IntrospectionResult): DepotRegisterView {
     const yard = this.requireDepotKeeper(actor, entityId);
-    return this.depots.gateOut(yard, dto.containerNo, { ...dto, photoRefs: this.gatePhotos(dto, actor) }, this.namedActor(actor, dto.by)) as never;
+    if (dto.arrivalId) this.depotArrivals.requireAccepted(yard, dto.arrivalId);
+    const register = this.depots.gateOut(yard, dto.containerNo, { ...dto, photoRefs: this.gatePhotos(dto, actor) }, this.namedActor(actor, dto.by));
+    if (dto.arrivalId) this.depotArrivals.done(yard, dto.arrivalId);
+    return register as never;
   }
 
   /** The photographs a gate move may cite: ones the caller sent and we hold, tied to the box. Refused before the move is written. */

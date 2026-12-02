@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { Button, ErrorNote, Note, Pill } from '../../../shared/ui';
 import { useT, readerLocale, type MessageKey } from '../../../shared/i18n';
 import type { Yard, YardArrival, YardArrivalBody } from '../yards';
+import { outsideVisitHours } from '../../../shared/visitHours';
 
 /**
  * 2026-12-02 — A FLEET ANNOUNCES A VISIT TO A YARD (the owner: "professionalise the yard", part 3).
@@ -36,6 +37,7 @@ export function YardVisitPlan({
   const set = (k: keyof typeof f) => (e: Event) => setF({ ...f, [k]: (e.target as HTMLInputElement).value });
   const when = f.at ? new Date(f.at) : null;
   const ready = Boolean(purpose && f.truckPlate.trim() && when && !Number.isNaN(when.getTime()));
+  const outside = outsideVisitHours(yard.contact, f.at);
   const kinds = [...new Map((yard.stock ?? []).filter((s) => s.typeCode).map((s) => [s.typeCode!, s.typeLabel ?? ''])).entries()];
   const text = (v: string) => (v.trim() ? v.trim() : undefined);
 
@@ -114,6 +116,12 @@ export function YardVisitPlan({
         <span class="field__label">{t('fleet.yards.arr.f.when')}</span>
         <input class="input" type="datetime-local" data-arr="at" value={f.at} onInput={set('at')} />
       </label>
+      {/* The yard’s own hours, said before the visit is sent. It may still be announced: the yard answers. */}
+      {outside ? (
+        <p class="hint" role="status" data-arr-outside>
+          {'closed' in outside ? t('fleet.yards.arr.outside.closed') : t('fleet.yards.arr.outside.hours', { from: outside.from, to: outside.to })}
+        </p>
+      ) : null}
       {/* The server says why in the reader's own language: shown, not replaced by a general sentence. */}
       {failed ? <ErrorNote error={failed as never} showDetail /> : null}
       {sent ? <Note tone="ok" icon="check" title={t('fleet.yards.arr.sent')} /> : null}

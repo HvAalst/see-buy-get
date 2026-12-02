@@ -35,7 +35,17 @@ export interface Yard {
   stock?: Array<{ typeCode?: string; typeLabel?: string; line?: string; sound: number; damaged: number; repair: number; unstated: number }>;
   /** What it says it offers: the lines it takes, its services, its lifting equipment, whether it buys or sells. */
   profile?: { lines: string[]; services: string[]; lifting: string[]; trade: string[] };
-  contact?: { phone?: string; hours?: string; address?: string };
+  contact?: {
+    phone?: string;
+    hours?: string;
+    address?: string;
+    /** The days and hours the yard receives visitors, where it gave them: a visit outside them is said before it is announced. */
+    visitDays?: string[];
+    visitFrom?: string;
+    visitTo?: string;
+    visitHoursByDay?: Partial<Record<string, { from: string; to: string }>>;
+    closedDates?: Array<{ date: string; from?: string; to?: string }>;
+  };
 }
 
 /** A visit this fleet announced to a yard (2026-12-02), with the yard's answer. */

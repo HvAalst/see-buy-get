@@ -225,5 +225,20 @@ describe('a yard’s entry, questioned and answered, over the wire', () => {
     // A third, called off by the haulier while it is ahead.
     const third = (await http().post(`/v1/sbg/depots/${yard}/arrivals`).set(office).send({ ...visit, truckPlate: 'KCC 3' }).expect(201)).body;
     expect((await http().post(`/v1/sbg/depot-arrivals/${third.id}/cancel`).set(office).send({}).expect(201)).body.state).toBe('cancelled');
+
+    // A fourth, to return a box: the gate move made for it ticks it off — refused whole while the yard has not accepted it.
+    const fourth = (await http().post(`/v1/sbg/depots/${yard}/arrivals`).set(office).send({ ...visit, purpose: 'return', truckPlate: 'KDD 4' }).expect(201)).body;
+    const gateIn = (body: Record<string, unknown>) => http().post(`/v1/sbg/depots/${yard}/gate/in`).set(gate).send({ containerNo: 'MSCU1234566', condition: 'sound', ...body });
+    expect((await gateIn({ arrivalId: fourth.id }).expect(400)).body.detail).toMatch(/accepted can be ticked off/);
+    await gateIn({ arrivalId: 'arr_nothing' }).expect(404);
+    expect((await http().get(`/v1/sbg/depots/${yard}/register`).set(gate).expect(200)).body).toMatchObject({ said: [], gate: [] });
+    await http().post(`/v1/sbg/depots/${yard}/arrivals/${fourth.id}/answer`).set(gate).send({ accept: true }).expect(201);
+    const moved = (await gateIn({ arrivalId: fourth.id, truckPlate: 'KDD 4' }).expect(201)).body;
+    expect(moved.gate[0]).toMatchObject({ dir: 'in', containerNo: 'MSCU1234566', truckPlate: 'KDD 4', arrivalId: fourth.id });
+    const mineNow = (await http().get('/v1/sbg/depot-arrivals/mine').set(office).expect(200)).body.items;
+    expect(mineNow.find((a: { id: string }) => a.id === fourth.id).state).toBe('done');
+    // Ticked off once: the same visit cannot carry a second move.
+    expect((await http().post(`/v1/sbg/depots/${yard}/gate/out`).set(gate).send({ containerNo: 'MSCU1234566', condition: 'sound', arrivalId: fourth.id }).expect(400)).body.detail).toMatch(/accepted can be ticked off/);
+    expect((await http().get(`/v1/sbg/depots/${yard}/register`).set(gate).expect(200)).body.said).toHaveLength(1);
   });
 });

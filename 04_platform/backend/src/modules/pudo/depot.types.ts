@@ -85,6 +85,8 @@ export class GateMoveView {
   @ApiPropertyOptional() party?: string;
   @ApiPropertyOptional() note?: string;
   @ApiProperty({ type: [String] }) photoRefs: string[];
+  /** The announced visit this move was made for, where it was made for one. */
+  @ApiPropertyOptional() arrivalId?: string;
 }
 
 /** How many boxes of one type and line a yard says it holds, by the state it says they are in. Counts, never numbers. */

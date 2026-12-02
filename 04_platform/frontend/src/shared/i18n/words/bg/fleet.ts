@@ -258,6 +258,8 @@ export const words: Record<string, string> = {
   "fleet.yards.arr.state.cancelled": "Отменено",
   "fleet.yards.arr.state.missed": "Времето мина, не е отметнато",
   "fleet.yards.arr.cancel": "Отмени",
+  "fleet.yards.arr.outside.closed": "Депото казва, че не приема посетители в този ден. Все пак можете да обявите посещението.",
+  "fleet.yards.arr.outside.hours": "Депото казва, че в този ден приема посетители от {from} до {to}. Все пак можете да обявите посещението.",
   "fleet.yards.arr.f.type": "Тип контейнер",
   "fleet.yards.arr.f.truck": "Номер на камиона",
   "fleet.yards.arr.f.driver": "Шофьор",

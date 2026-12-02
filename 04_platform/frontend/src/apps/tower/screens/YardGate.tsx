@@ -42,6 +42,7 @@ export interface GateMove {
   party?: string;
   note?: string;
   photoRefs: string[];
+  arrivalId?: string;
 }
 
 export interface BoxType {
@@ -60,6 +61,8 @@ export interface GateBody {
   party?: string;
   note?: string;
   photoIds?: string[];
+  /** The accepted visit this move is made for: the server then ticks it off. */
+  arrivalId?: string;
   by?: string;
 }
 
@@ -101,6 +104,8 @@ export function GateForm({
   containerNo,
   types,
   who,
+  preset,
+  arrivalId,
   upload,
   save,
   onDone,
@@ -110,12 +115,24 @@ export function GateForm({
   containerNo?: string;
   types: BoxType[];
   who?: string;
+  /** What an announced visit already said: the truck, the driver, who is coming, the type. Shown filled in, and still the gate’s to correct. */
+  preset?: { typeCode?: string; truckPlate?: string; driverName?: string; party?: string };
+  arrivalId?: string;
   upload: (dataUrl: string, thumbDataUrl?: string) => Promise<{ data?: unknown; error?: unknown }>;
   save: (body: GateBody) => Promise<Failed>;
   onDone: () => void;
 }) {
   const t = useT();
-  const [f, setF] = useState({ containerNo: containerNo ?? '', typeCode: '', line: '', position: '', truckPlate: '', driverName: '', party: '', note: '' });
+  const [f, setF] = useState({
+    containerNo: containerNo ?? '',
+    typeCode: preset?.typeCode ?? '',
+    line: '',
+    position: '',
+    truckPlate: preset?.truckPlate ?? '',
+    driverName: preset?.driverName ?? '',
+    party: preset?.party ?? '',
+    note: '',
+  });
   const [condition, setCondition] = useState<YardCondition | null>(null);
   const [shot, setShot] = useState<{ dataUrl: string; thumbDataUrl?: string } | null>(null);
   const [shotSaid, setShotSaid] = useState<string | null>(null);
@@ -162,6 +179,7 @@ export function GateForm({
       ...(text(f.party) ? { party: text(f.party) } : {}),
       ...(text(f.note) ? { note: text(f.note) } : {}),
       ...(photoIds.length ? { photoIds } : {}),
+      ...(arrivalId ? { arrivalId } : {}),
       ...(who ? { by: who } : {}),
     });
     setBusy(false);

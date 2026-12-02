@@ -92,6 +92,16 @@ describe('a visit announced to a yard', () => {
     expect(() => arrivals.done('ent_yard', a.id, T0 + DAY)).toThrow(/accepted can be ticked off/);
   });
 
+  it('a gate move may be made only for a visit this yard accepted', () => {
+    const a = arrivals.announce('ent_yard', haulier, coming(), T0);
+    expect(() => arrivals.requireAccepted('ent_yard', a.id)).toThrow(/accepted can be ticked off/);
+    arrivals.answer('ent_yard', a.id, { accept: true }, 'Gate', T0);
+    expect(() => arrivals.requireAccepted('ent_other', a.id)).toThrow(/no such visit/);
+    expect(() => arrivals.requireAccepted('ent_yard', a.id)).not.toThrow();
+    arrivals.done('ent_yard', a.id, T0);
+    expect(() => arrivals.requireAccepted('ent_yard', a.id)).toThrow(/accepted can be ticked off/);
+  });
+
   it('the announcer calls its own visit off while it is ahead; nobody else’s, and never one that is over', () => {
     const a = arrivals.announce('ent_yard', haulier, coming(), T0);
     told.length = 0;

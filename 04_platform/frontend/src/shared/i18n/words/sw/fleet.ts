@@ -258,6 +258,8 @@ export const words: Record<string, string> = {
   "fleet.yards.arr.state.cancelled": "Imesitishwa",
   "fleet.yards.arr.state.missed": "Muda umepita, haijawekewa alama",
   "fleet.yards.arr.cancel": "Sitisha",
+  "fleet.yards.arr.outside.closed": "Yadi inasema haipokei wageni siku hiyo. Bado unaweza kutangaza ziara.",
+  "fleet.yards.arr.outside.hours": "Yadi inasema inapokea wageni kuanzia {from} hadi {to} siku hiyo. Bado unaweza kutangaza ziara.",
   "fleet.yards.arr.f.type": "Aina ya kontena",
   "fleet.yards.arr.f.truck": "Namba ya lori",
   "fleet.yards.arr.f.driver": "Dereva",

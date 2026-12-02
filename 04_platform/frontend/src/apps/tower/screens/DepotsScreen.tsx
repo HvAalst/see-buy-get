@@ -169,6 +169,9 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
   /** The visits announced to this yard, and the visits this company announced anywhere. */
   const [arrivals, setArrivals] = useState<Arrival[]>([]);
   const [myArrivals, setMyArrivals] = useState<Arrival[]>([]);
+  /** The accepted visit a container is being gated for, and — for one that collects — the container chosen to leave. */
+  const [gateFor, setGateFor] = useState<Arrival | null>(null);
+  const [gateBox, setGateBox] = useState('');
   const [fixFor, setFixFor] = useState<{ containerNo: string; position: string; condition: YardCondition | '' } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -386,6 +389,10 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
                 if (r.error) return r.error.detail || r.error.title || t('tower.depots.gateFailed');
                 await load();
                 return null;
+              }}
+              onGate={(a) => {
+                setGateBox('');
+                setGateFor(a);
               }}
               onDone={async (id) => {
                 const r = await client!.api.arrivalDone(register.entityId, id);
@@ -627,6 +634,7 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
             {mine && mine !== openYard.entityId ? (
               <VisitorArrivals
                 types={types}
+                hours={openYard.contact as never}
                 mine={myArrivals.filter((a) => a.yardId === openYard.entityId)}
                 onAnnounce={async (body) => {
                   const r = await client!.api.announceArrival(openYard.entityId, body as never);
@@ -662,6 +670,49 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
               void load();
             }}
           />
+        </Sheet>
+      ) : null}
+
+      {/* 2026-12-02 — THE GATE, FOR AN ACCEPTED VISIT: the truck, the driver and who is coming are already known, and the
+          move ticks the visit off. A visit that collects first says which container leaves — of the kind asked for, where
+          the yard has one. */}
+      {register && gateFor ? (
+        <Sheet open onClose={() => setGateFor(null)} title={t(gateFor.purpose === 'return' ? 'tower.depots.arr.gateIn' : 'tower.depots.arr.gateOut')}>
+          <div data-gate-for={gateFor.id}>
+            {gateFor.purpose === 'collect' && register.said.length === 0 ? <p class="chint">{t('tower.depots.arr.pickBoxNone')}</p> : null}
+            {gateFor.purpose === 'collect' && register.said.length > 0 ? (
+              <div data-gate-box>
+                <ConsolePick
+                  label={t('tower.depots.arr.pickBox')}
+                  value={gateBox}
+                  onChange={setGateBox}
+                  options={(register.said.some((s) => gateFor.typeCode && s.typeCode === gateFor.typeCode) ? register.said.filter((s) => s.typeCode === gateFor.typeCode) : register.said).map((s) => ({
+                    value: s.containerNo,
+                    label: s.containerNo,
+                    sub: [typeSaid(s, ''), s.line, s.position].filter(Boolean).join(' · '),
+                  }))}
+                />
+              </div>
+            ) : null}
+            {gateFor.purpose === 'return' || gateBox ? (
+              <GateForm
+                key={gateBox}
+                dir={gateFor.purpose === 'return' ? 'in' : 'out'}
+                containerNo={gateFor.purpose === 'return' ? undefined : gateBox}
+                types={types}
+                who={who}
+                arrivalId={gateFor.id}
+                preset={{ typeCode: gateFor.typeCode, truckPlate: gateFor.truckPlate, driverName: gateFor.driverName, party: gateFor.byName }}
+                upload={(dataUrl, thumb) => client!.api.uploadMedia('interchange', dataUrl, thumb)}
+                save={(body) => client!.api.depotGate(register.entityId, gateFor.purpose === 'return' ? 'in' : 'out', body as never)}
+                onDone={() => {
+                  setDone(t(gateFor.purpose === 'return' ? 'tower.depots.gateInSaved' : 'tower.depots.gateOutSaved'));
+                  setGateFor(null);
+                  void load();
+                }}
+              />
+            ) : null}
+          </div>
         </Sheet>
       ) : null}
 
