@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import type { BoxType } from './YardGate';
+import { ConsolePick } from '../ConsolePick';
 
 /**
  * 2026-12-02 — A PROFESSIONAL YARD, part 3 (the owner: "professionalise the yard"): RELEASE AND VISIT.
@@ -230,17 +231,14 @@ export function VisitorArrivals({
           </button>
         ))}
       </div>
-      <label class="cfield">
-        <span class="cfield__label">{t('tower.depots.f.type')}</span>
-        <select class="cinput" data-arr="typeCode" value={f.typeCode} onChange={set('typeCode')}>
-          <option value="">{t('tower.depots.anyType')}</option>
-          {types.map((b) => (
-            <option key={b.code} value={b.code}>
-              {b.code} · {b.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div data-arr="typeCode">
+        <ConsolePick
+          label={t('tower.depots.f.type')}
+          value={f.typeCode}
+          onChange={(typeCode) => setF({ ...f, typeCode })}
+          options={[{ value: '', label: t('tower.depots.anyType') }, ...types.map((b) => ({ value: b.code, label: b.code, sub: b.label }))]}
+        />
+      </div>
       <label class="cfield">
         <span class="cfield__label">{t('tower.depots.arr.f.release')}</span>
         <input class="cinput" data-arr="releaseRef" maxLength={40} value={f.releaseRef} onInput={set('releaseRef')} />

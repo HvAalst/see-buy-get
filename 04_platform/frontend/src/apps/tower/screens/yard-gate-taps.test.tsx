@@ -66,6 +66,12 @@ const type = async (el: Element | null, value: string, event = 'input') => {
   });
 };
 
+/** Choose from one of the console's pickers: open it, tap the row with this name. */
+const pick = async (holder: Element | null, name: string) => {
+  await tap(holder!.querySelector('.cselect__btn'));
+  await tap([...document.querySelectorAll('button.crow')].find((b) => b.querySelector('.crow__name')?.textContent === name));
+};
+
 function standIn(over: Record<string, unknown>) {
   const api = {
     countryCatalogue: async () => ({ data: { items: [{ code: 'KE', name: 'Kenya' }] } }),
@@ -118,7 +124,7 @@ describe('a yard’s gate and its stock by type', () => {
     await tap(save);
     expect(depotGate).not.toHaveBeenCalled();
 
-    await type(form.querySelector('[data-gate="typeCode"]'), '45G1', 'change');
+    await pick(form.querySelector('[data-gate="typeCode"]'), '45G1');
     await type(form.querySelector('[data-gate="line"]'), ' Maersk ');
     await type(form.querySelector('[data-gate="truckPlate"]'), 'KCA 123X');
     await type(form.querySelector('[data-gate="party"]'), 'Kilindini Hauliers');
@@ -189,10 +195,10 @@ describe('a yard’s gate and its stock by type', () => {
   it('a visitor sees what the yard holds by type and state — counts, and never a container number — and can ask for a type', async () => {
     const findDepots = vi.fn(async () => ({ data: { items: [row({ stock: STOCK, profile: { lines: ['Maersk', 'MSC'], services: ['repair'], lifting: [], trade: ['sells'] } })] } }));
     await mount({ name: 'Juma', entityId: 'ent_haulier' }, standIn({ depotRegister: async () => ({ error: { title: 'Not found' } }), findDepots }));
-    await type(document.querySelector('[data-find-type]'), '45G1', 'change');
+    await pick(document.querySelector('[data-find-type]'), '45G1');
     await settle();
     expect(findDepots).toHaveBeenLastCalledWith(undefined, undefined, '45G1', undefined, undefined);
-    await type(document.querySelector('[data-find-service]'), 'repair', 'change');
+    await pick(document.querySelector('[data-find-service]'), t('tower.depots.svc.repair'));
     await settle();
     expect(findDepots).toHaveBeenLastCalledWith(undefined, undefined, '45G1', undefined, 'repair');
 
@@ -312,7 +318,7 @@ describe('a yard’s gate and its stock by type', () => {
     await type(form().querySelector('[data-arr="truckPlate"]'), 'KBZ 9');
     expect(send().disabled).toBe(true);
     await type(form().querySelector('[data-arr="at"]'), '2026-12-05T09:30');
-    await type(form().querySelector('[data-arr="typeCode"]'), '22G1', 'change');
+    await pick(form().querySelector('[data-arr="typeCode"]'), '22G1');
     await tap(send());
     await settle();
     expect(announceArrival).toHaveBeenCalledWith(YARD, { purpose: 'return', typeCode: '22G1', truckPlate: 'KBZ 9', at: new Date('2026-12-05T09:30').toISOString() });

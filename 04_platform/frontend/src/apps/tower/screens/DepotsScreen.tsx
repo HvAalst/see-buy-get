@@ -4,6 +4,7 @@ import { useT } from '../../../shared/i18n';
 import { ContactCardPanel, type ContactCardView } from './ContactCardPanel';
 import { ConsoleAction } from '../ConsoleAction';
 import { ConsoleFold } from '../ConsoleFold';
+import { ConsolePick } from '../ConsolePick';
 import { CountrySelect, useCountryAtlas } from './CountrySelect';
 import { YardSheet } from './YardSheet';
 import { VisitorArrivals, YardArrivalsPanel, type Arrival } from './YardArrivals';
@@ -549,28 +550,22 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
             <span class="cfield__label">{t('tower.depots.f.search')}</span>
             <input class="cinput" value={find.q} onChange={(e) => setFind({ ...find, q: (e.target as HTMLInputElement).value })} placeholder={t('tower.depots.f.searchPh')} />
           </label>
-          <label class="twr-knob cfield">
-            <span class="cfield__label">{t('tower.depots.f.type')}</span>
-            <select class="cinput" data-find-type value={find.type} onChange={(e) => setFind({ ...find, type: (e.target as HTMLSelectElement).value })}>
-              <option value="">{t('tower.depots.anyType')}</option>
-              {types.map((b) => (
-                <option key={b.code} value={b.code}>
-                  {b.code} · {b.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label class="twr-knob cfield">
-            <span class="cfield__label">{t('tower.depots.o.services')}</span>
-            <select class="cinput" data-find-service value={find.service} onChange={(e) => setFind({ ...find, service: (e.target as HTMLSelectElement).value })}>
-              <option value="">{t('tower.depots.anyService')}</option>
-              {YARD_SERVICES.map((s) => (
-                <option key={s} value={s}>
-                  {t(`tower.depots.svc.${s}` as never)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div class="twr-knob" data-find-type>
+            <ConsolePick
+              label={t('tower.depots.f.type')}
+              value={find.type}
+              onChange={(type) => setFind({ ...find, type })}
+              options={[{ value: '', label: t('tower.depots.anyType') }, ...types.map((b) => ({ value: b.code, label: b.code, sub: b.label }))]}
+            />
+          </div>
+          <div class="twr-knob" data-find-service>
+            <ConsolePick
+              label={t('tower.depots.o.services')}
+              value={find.service}
+              onChange={(service) => setFind({ ...find, service })}
+              options={[{ value: '', label: t('tower.depots.anyService') }, ...YARD_SERVICES.map((s) => ({ value: s as string, label: t(`tower.depots.svc.${s}` as never) as string }))]}
+            />
+          </div>
           <div class="twr-knob">
             <CountrySelect value={find.country} onChange={(country) => setFind({ ...find, country })} label={t('tower.depots.f.country')} options={withYards} anyLabel={t('tower.depots.anywhere')} />
           </div>

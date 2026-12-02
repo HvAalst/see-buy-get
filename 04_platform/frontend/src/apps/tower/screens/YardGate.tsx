@@ -3,6 +3,7 @@ import { AuthImage } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { downscaleImage } from '../../../shared/media';
 import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
+import { ConsolePick } from '../ConsolePick';
 
 /**
  * 2026-12-02 — A PROFESSIONAL YARD, part 1 (the owner: "professionalise the yard"): stock by type, and a gate book.
@@ -179,17 +180,15 @@ export function GateForm({
             <span class="cfield__label">{t('tower.depots.f.containerNo')}</span>
             <input class="cinput" data-gate="containerNo" maxLength={13} value={f.containerNo} onInput={(e) => setF({ ...f, containerNo: (e.target as HTMLInputElement).value.toUpperCase() })} placeholder="MSCU1234566" />
           </label>
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.depots.f.type')}</span>
-            <select class="cinput" data-gate="typeCode" value={f.typeCode} onChange={set('typeCode')}>
-              <option value="">{t('tower.depots.typeUnsaid')}</option>
-              {types.map((b) => (
-                <option key={b.code} value={b.code}>
-                  {b.code} · {b.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          {/* A sheet of the console's own rows: no popup the page does not own. */}
+          <div data-gate="typeCode">
+            <ConsolePick
+              label={t('tower.depots.f.type')}
+              value={f.typeCode}
+              onChange={(typeCode) => setF({ ...f, typeCode })}
+              options={[{ value: '', label: t('tower.depots.typeUnsaid') }, ...types.map((b) => ({ value: b.code, label: b.code, sub: b.label }))]}
+            />
+          </div>
           <label class="cfield">
             <span class="cfield__label">{t('tower.depots.f.line')}</span>
             <input class="cinput" data-gate="line" maxLength={60} value={f.line} onInput={set('line')} />
@@ -297,17 +296,9 @@ export function GateBook({
   return (
     <div data-gate-book>
       {months.length > 1 ? (
-        <label class="cfield">
-          <span class="cfield__label">{t('tower.depots.f.month')}</span>
-          <select class="cinput" data-gate-month value={month} onChange={(e) => void choose((e.target as HTMLSelectElement).value)}>
-            <option value="">{t('tower.depots.gateLatest')}</option>
-            {months.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div data-gate-month>
+          <ConsolePick label={t('tower.depots.f.month')} value={month} onChange={(m) => void choose(m)} options={[{ value: '', label: t('tower.depots.gateLatest') }, ...months.map((m) => ({ value: m, label: m }))]} />
+        </div>
       ) : null}
       {moves.length === 0 ? (
         <p class="chint">{t('tower.depots.gateBookNone')}</p>
