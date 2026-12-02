@@ -301,6 +301,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/departures/:departureId/bookings/:bookingId/quote': 'none',
   'GET sbg/departures/mine': 'none',
   'GET sbg/depots': 'any',
+  'GET sbg/depots/:entityId/gate': 'any',
+  'GET sbg/depots/:entityId/gate/photos/:mediaId': 'any',
   'GET sbg/depots/:entityId/register': 'any',
   'GET sbg/dispatch/board': 'support',
   'GET sbg/dispatch/find-load': 'support',
@@ -881,6 +883,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/depots/:entityId/boxes': 'support',
   'POST sbg/depots/:entityId/close': 'vetting',
   'POST sbg/depots/:entityId/confirm': 'support',
+  'POST sbg/depots/:entityId/gate/in': 'support',
+  'POST sbg/depots/:entityId/gate/out': 'support',
   'POST sbg/depots/:entityId/visits': 'support',
   'POST sbg/dispatch/freight': 'support',
   // 2026-11-24 — when a person may pay for a load at a pin (route plan part 9).

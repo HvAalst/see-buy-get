@@ -1,0 +1,352 @@
+import { useEffect, useState } from 'preact/hooks';
+import { AuthImage } from '../../../shared/ui';
+import { useT } from '../../../shared/i18n';
+import { downscaleImage } from '../../../shared/media';
+import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
+
+/**
+ * 2026-12-02 — A PROFESSIONAL YARD, part 1 (the owner: "professionalise the yard"): stock by type, and a gate book.
+ *
+ * A depot's two questions all day are "what do you have" and "who took it". So a box carries its size and type, whose
+ * it is and its state, and it comes and goes through a gate: every move dated, with the truck, the driver, who it came
+ * from or went to, the state at the gate and a photograph. The book is only ever added to.
+ *
+ * Still not here, and not coming: a yard map, a slot allocation, a stacking plan. Where a box stands is the yard's own words.
+ */
+export type YardCondition = 'sound' | 'damaged' | 'repair';
+export const YARD_CONDITIONS: YardCondition[] = ['sound', 'damaged', 'repair'];
+
+export interface StockLine {
+  typeCode?: string;
+  typeLabel?: string;
+  line?: string;
+  sound: number;
+  damaged: number;
+  repair: number;
+  unstated: number;
+}
+
+export interface GateMove {
+  id: string;
+  dir: 'in' | 'out';
+  containerNo: string;
+  at: string;
+  by: string;
+  typeCode?: string;
+  typeLabel?: string;
+  line?: string;
+  condition: YardCondition;
+  truckPlate?: string;
+  driverName?: string;
+  party?: string;
+  note?: string;
+  photoRefs: string[];
+}
+
+export interface BoxType {
+  code: string;
+  label: string;
+}
+
+export interface GateBody {
+  containerNo: string;
+  typeCode?: string;
+  line?: string;
+  position?: string;
+  condition: YardCondition;
+  truckPlate?: string;
+  driverName?: string;
+  party?: string;
+  note?: string;
+  photoIds?: string[];
+  by?: string;
+}
+
+type Failed = { error?: { detail?: string; title?: string } | null };
+
+/** What a box is, as a person reads it: the code painted on it and how the standard's tables read that code. */
+export function typeSaid(row: { typeCode?: string; typeLabel?: string }, unsaid: string): string {
+  return row.typeCode ? `${row.typeCode}${row.typeLabel ? ` · ${row.typeLabel}` : ''}` : unsaid;
+}
+
+/** WHAT STANDS THERE, BY TYPE — counts by the state the yard says each is in, and never one total across states. */
+export function YardStock({ stock }: { stock: StockLine[] }) {
+  const t = useT();
+  if (!stock.length) return null;
+  return (
+    <div class="cons__facts" data-yard-stock>
+      {stock.map((s) => (
+        <div key={`${s.typeCode ?? ''}|${s.line ?? ''}`} class="cons__fact">
+          <span class="cons__factk">{typeSaid(s, t('tower.depots.typeUnsaid'))}</span>
+          <span class="cons__factv">
+            {(['sound', 'damaged', 'repair', 'unstated'] as const)
+              .filter((k) => s[k] > 0)
+              .map((k) => t(`tower.depots.stock.${k}` as never, { n: s[k] }))
+              .join(' · ')}
+            {s.line ? <span class="chint">{s.line}</span> : null}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * THE GATE FORM. In: what it is, whose it is, where it is put. Out: only the state at the gate and who takes it —
+ * what the box is travels from its entry, so nobody types it twice.
+ */
+export function GateForm({
+  dir,
+  containerNo,
+  types,
+  who,
+  upload,
+  save,
+  onDone,
+}: {
+  dir: 'in' | 'out';
+  /** Fixed for a box going out; typed for one coming in. */
+  containerNo?: string;
+  types: BoxType[];
+  who?: string;
+  upload: (dataUrl: string, thumbDataUrl?: string) => Promise<{ data?: unknown; error?: unknown }>;
+  save: (body: GateBody) => Promise<Failed>;
+  onDone: () => void;
+}) {
+  const t = useT();
+  const [f, setF] = useState({ containerNo: containerNo ?? '', typeCode: '', line: '', position: '', truckPlate: '', driverName: '', party: '', note: '' });
+  const [condition, setCondition] = useState<YardCondition | null>(null);
+  const [shot, setShot] = useState<{ dataUrl: string; thumbDataUrl?: string } | null>(null);
+  const [shotSaid, setShotSaid] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const set = (k: keyof typeof f) => (e: Event) => setF({ ...f, [k]: (e.target as HTMLInputElement).value });
+
+  const readShot = async (file: File | null) => {
+    setShotSaid(null);
+    if (!file) return;
+    try {
+      setShot(await downscaleImage(file));
+    } catch (e) {
+      setShot(null);
+      setShotSaid(uploadFailureSentence(e, 'photo'));
+    }
+  };
+
+  const go = async () => {
+    if (!condition || busy) return;
+    setBusy(true);
+    setError(null);
+    let photoIds: string[] = [];
+    if (shot) {
+      const up = await upload(shot.dataUrl, shot.thumbDataUrl || undefined);
+      const id = (up.data as { mediaId?: string } | null)?.mediaId;
+      // A photograph that did not go stops the move and says why: a book that says "saved" without it is worse.
+      if (!id) {
+        setBusy(false);
+        setError(uploadFailureSentence(up.error, 'photo'));
+        return;
+      }
+      photoIds = [id];
+    }
+    const text = (v: string) => (v.trim() ? v.trim() : undefined);
+    const r = await save({
+      containerNo: f.containerNo.trim(),
+      ...(dir === 'in' && f.typeCode ? { typeCode: f.typeCode } : {}),
+      ...(dir === 'in' && text(f.line) ? { line: text(f.line) } : {}),
+      ...(dir === 'in' && text(f.position) ? { position: text(f.position) } : {}),
+      condition,
+      ...(text(f.truckPlate) ? { truckPlate: text(f.truckPlate) } : {}),
+      ...(text(f.driverName) ? { driverName: text(f.driverName) } : {}),
+      ...(text(f.party) ? { party: text(f.party) } : {}),
+      ...(text(f.note) ? { note: text(f.note) } : {}),
+      ...(photoIds.length ? { photoIds } : {}),
+      ...(who ? { by: who } : {}),
+    });
+    setBusy(false);
+    if (r.error) {
+      setError(r.error.detail || r.error.title || t('tower.depots.gateFailed'));
+      return;
+    }
+    onDone();
+  };
+
+  return (
+    <div data-gate-form={dir}>
+      {dir === 'in' ? (
+        <>
+          <label class="cfield">
+            <span class="cfield__label">{t('tower.depots.f.containerNo')}</span>
+            <input class="cinput" data-gate="containerNo" maxLength={13} value={f.containerNo} onInput={(e) => setF({ ...f, containerNo: (e.target as HTMLInputElement).value.toUpperCase() })} placeholder="MSCU1234566" />
+          </label>
+          <label class="cfield">
+            <span class="cfield__label">{t('tower.depots.f.type')}</span>
+            <select class="cinput" data-gate="typeCode" value={f.typeCode} onChange={set('typeCode')}>
+              <option value="">{t('tower.depots.typeUnsaid')}</option>
+              {types.map((b) => (
+                <option key={b.code} value={b.code}>
+                  {b.code} · {b.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label class="cfield">
+            <span class="cfield__label">{t('tower.depots.f.line')}</span>
+            <input class="cinput" data-gate="line" maxLength={60} value={f.line} onInput={set('line')} />
+          </label>
+          {/* THEIR words. We record a position; we never assign one. */}
+          <label class="cfield">
+            <span class="cfield__label">{t('tower.depots.f.position')}</span>
+            <input class="cinput" data-gate="position" maxLength={60} value={f.position} onInput={set('position')} placeholder={t('tower.depots.f.positionPh')} />
+          </label>
+        </>
+      ) : (
+        <p class="cons__lede">{f.containerNo}</p>
+      )}
+
+      <p class="cfield__label" id={`gate-cond-${dir}`}>
+        {t('tower.depots.f.condition')}
+      </p>
+      <div class="twr-panelend" role="group" aria-labelledby={`gate-cond-${dir}`}>
+        {YARD_CONDITIONS.map((c) => (
+          <button key={c} type="button" class={`cbtn ${condition === c ? 'cbtn--primary' : 'cbtn--ghost'}`} aria-pressed={condition === c} data-condition={c} onClick={() => setCondition(c)}>
+            {t(`tower.depots.cond.${c}` as never)}
+          </button>
+        ))}
+      </div>
+
+      <label class="cfield">
+        <span class="cfield__label">{t('tower.depots.f.truck')}</span>
+        <input class="cinput" data-gate="truckPlate" maxLength={20} value={f.truckPlate} onInput={set('truckPlate')} />
+      </label>
+      <label class="cfield">
+        <span class="cfield__label">{t('tower.depots.f.driver')}</span>
+        <input class="cinput" data-gate="driverName" maxLength={80} value={f.driverName} onInput={set('driverName')} />
+      </label>
+      <label class="cfield">
+        <span class="cfield__label">{t(dir === 'in' ? 'tower.depots.f.partyIn' : 'tower.depots.f.partyOut')}</span>
+        <input class="cinput" data-gate="party" maxLength={120} value={f.party} onInput={set('party')} />
+      </label>
+      <label class="cfield">
+        <span class="cfield__label">{t('tower.depots.f.visitNote')}</span>
+        <input class="cinput" data-gate="note" maxLength={300} value={f.note} onInput={set('note')} />
+      </label>
+      <label class="cfield">
+        <span class="cfield__label">{t('tower.depots.f.gatePhoto')}</span>
+        <input class="cinput" type="file" data-upload="photo" accept="image/*" onChange={(e) => void readShot((e.target as HTMLInputElement).files?.[0] ?? null)} />
+        {shotSaid ? <span class="cerr">{shotSaid}</span> : null}
+      </label>
+
+      {error ? (
+        <p class="cerr" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div class="twr-panelend">
+        <button type="button" class="cbtn cbtn--primary" data-gate-save disabled={busy || !condition || f.containerNo.trim().length < 11} onClick={() => void go()}>
+          {t(dir === 'in' ? 'tower.depots.gateInSave' : 'tower.depots.gateOutSave')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * THE GATE BOOK — the latest moves, or one month of them, newest first. Read-only: a move is never edited, and a
+ * mistake is put right by the move that undoes it.
+ */
+export function GateBook({
+  latest,
+  readMonth,
+  photo,
+}: {
+  latest: GateMove[];
+  readMonth: (month: string) => Promise<{ data?: unknown; error?: unknown }>;
+  photo: (mediaId: string, variant: 'full' | 'thumb') => Promise<unknown>;
+}) {
+  const t = useT();
+  const [month, setMonth] = useState('');
+  const [months, setMonths] = useState<string[]>([]);
+  const [asked, setAsked] = useState<GateMove[] | null>(null);
+  const [big, setBig] = useState<string | null>(null);
+
+  // The months there are, learned once from this month's own read; the list on the register is the latest across months.
+  useEffect(() => {
+    let live = true;
+    void readMonth('').then((r) => {
+      const book = r.data as { months?: string[] } | null;
+      if (live && book?.months) setMonths(book.months);
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [latest.length]);
+
+  const choose = async (m: string) => {
+    setMonth(m);
+    if (!m) {
+      setAsked(null);
+      return;
+    }
+    const r = await readMonth(m);
+    setAsked(((r.data as { moves?: GateMove[] } | null)?.moves ?? []) as GateMove[]);
+  };
+
+  const moves = month ? (asked ?? []) : latest;
+  return (
+    <div data-gate-book>
+      {months.length > 1 ? (
+        <label class="cfield">
+          <span class="cfield__label">{t('tower.depots.f.month')}</span>
+          <select class="cinput" data-gate-month value={month} onChange={(e) => void choose((e.target as HTMLSelectElement).value)}>
+            <option value="">{t('tower.depots.gateLatest')}</option>
+            {months.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {moves.length === 0 ? (
+        <p class="chint">{t('tower.depots.gateBookNone')}</p>
+      ) : (
+        <div class="cons__facts">
+          {moves.map((m) => (
+            <div key={m.id} class="cons__fact" data-gate-move={m.dir}>
+              <span class="cons__factk">
+                {m.containerNo}
+                <span class={`ctag ${m.dir === 'in' ? 'ctag--quiet' : 'ctag--warn'}`}>{t(`tower.depots.gate.${m.dir}` as never)}</span>
+              </span>
+              <span class="cons__factv">
+                {t('tower.depots.gateLine', { d: m.at.slice(0, 16).replace('T', ' '), by: m.by })} · {t(`tower.depots.cond.${m.condition}` as never)}
+                <span class="chint">
+                  {[
+                    typeSaid(m, ''),
+                    m.line,
+                    m.truckPlate ? t('tower.depots.gateTruck', { plate: m.truckPlate }) : '',
+                    m.driverName,
+                    m.party ? t(m.dir === 'in' ? 'tower.depots.gateFrom' : 'tower.depots.gateTo', { party: m.party }) : '',
+                    m.note ? `“${m.note}”` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+                {m.photoRefs.length ? (
+                  <div class="cons__shots">
+                    {m.photoRefs.map((ref) => (
+                      <button key={`${ref}-${big === ref ? 'full' : 'thumb'}`} type="button" class={`cons__shot${big === ref ? ' cons__shot--big' : ''}`} onClick={() => setBig(big === ref ? null : ref)} title={t('tower.depots.gatePhotoOpen')}>
+                        <AuthImage key={`${ref}-${big === ref ? 'full' : 'thumb'}`} mediaId={ref} alt={t('tower.depots.gatePhotoAlt')} load={(id) => photo(id, big === ref ? 'full' : 'thumb') as never} />
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

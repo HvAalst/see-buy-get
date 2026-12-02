@@ -14223,6 +14223,22 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "line",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -14351,6 +14367,167 @@
           }
         },
         "summary": "The yard says a box is standing there — with the position IN THEIR OWN WORDS, if they keep one.\n\n\"C-12, third row\" is their handwriting, kept so a haulier can be told where to drive and a gate man\ncan find the box. Recording a position and assigning one are different jobs and only the first is\nhonestly ours, which is the whole of the layout argument in one field.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/depots/{entityId}/gate/in": {
+      "post": {
+        "operationId": "Sbg.depotGateIn",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepotGateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepotRegisterView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-02 — THE GATE (the owner: \"professionalise the yard\"). A box comes in: what it is, whose it is, its state,\nthe truck and driver that brought it, who it came from, and photographs taken there. Refused whole where the box\nis already standing in this yard.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/depots/{entityId}/gate/out": {
+      "post": {
+        "operationId": "Sbg.depotGateOut",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepotGateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepotRegisterView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "…and goes out: only a box standing here, with its state at the gate and who took it.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/depots/{entityId}/gate": {
+      "get": {
+        "operationId": "Sbg.depotGate",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateBookView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "ONE MONTH OF THE GATE BOOK — the yard's own, and an operator's.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/depots/{entityId}/gate/photos/{mediaId}": {
+      "get": {
+        "operationId": "Sbg.depotGatePhoto",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "One photograph the gate book cites. Not found, rather than forbidden, where this yard's book does not cite it.",
         "tags": [
           "Sbg"
         ]
@@ -68840,6 +69017,38 @@
           "at"
         ]
       },
+      "StockLineView": {
+        "type": "object",
+        "properties": {
+          "typeCode": {
+            "type": "string"
+          },
+          "typeLabel": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          },
+          "sound": {
+            "type": "number"
+          },
+          "damaged": {
+            "type": "number"
+          },
+          "repair": {
+            "type": "number"
+          },
+          "unstated": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "sound",
+          "damaged",
+          "repair",
+          "unstated"
+        ]
+      },
       "DepotRow": {
         "type": "object",
         "properties": {
@@ -68894,6 +69103,12 @@
           "inboundCount": {
             "type": "number"
           },
+          "stock": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockLineView"
+            }
+          },
           "contact": {
             "description": "HOW TO REACH THEM — the whole point of a finder, and the thing this one first shipped without.",
             "allOf": [
@@ -68918,6 +69133,7 @@
           "saidCount",
           "derivedCount",
           "inboundCount",
+          "stock",
           "basis"
         ]
       },
@@ -68958,6 +69174,28 @@
           },
           "by": {
             "type": "string"
+          },
+          "typeCode": {
+            "type": "string",
+            "description": "The ISO 6346 size and type code, and how the standard's tables read it."
+          },
+          "typeLabel": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string",
+            "description": "Whose box it is, in the yard's words."
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "sound",
+              "damaged",
+              "repair"
+            ]
+          },
+          "gatedInAt": {
+            "type": "string"
           }
         },
         "required": [
@@ -68996,6 +69234,74 @@
           "legCode",
           "state",
           "empty"
+        ]
+      },
+      "GateMoveView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "dir": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out"
+            ]
+          },
+          "containerNo": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "typeCode": {
+            "type": "string"
+          },
+          "typeLabel": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "sound",
+              "damaged",
+              "repair"
+            ]
+          },
+          "truckPlate": {
+            "type": "string"
+          },
+          "driverName": {
+            "type": "string"
+          },
+          "party": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "photoRefs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "dir",
+          "containerNo",
+          "at",
+          "by",
+          "condition",
+          "photoRefs"
         ]
       },
       "DepotRegisterView": {
@@ -69065,6 +69371,19 @@
             "type": "number",
             "description": "How many appear in both lists. A fact about two sources, never a merge of them."
           },
+          "stock": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockLineView"
+            }
+          },
+          "gate": {
+            "description": "The latest moves through the gate, newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateMoveView"
+            }
+          },
           "contact": {
             "description": "How to reach the yard, written by the yard. Their own entry, on their own screen.",
             "allOf": [
@@ -69089,6 +69408,8 @@
           "derived",
           "inbound",
           "inBoth",
+          "stock",
+          "gate",
           "basis"
         ]
       },
@@ -69108,6 +69429,19 @@
             "type": "string",
             "maxLength": 300
           },
+          "typeCode": {
+            "type": "string",
+            "description": "The size and type code, whose box it is and its state — a correction keeps what it does not mention.",
+            "maxLength": 4
+          },
+          "line": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "condition": {
+            "type": "string",
+            "maxLength": 20
+          },
           "entityId": {
             "type": "string"
           },
@@ -69117,6 +69451,90 @@
         },
         "required": [
           "containerNo"
+        ]
+      },
+      "DepotGateDto": {
+        "type": "object",
+        "properties": {
+          "containerNo": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "typeCode": {
+            "type": "string",
+            "description": "`in` only: what it is, whose it is, where it is put. A box going out carries these from its entry.",
+            "maxLength": 4
+          },
+          "line": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "position": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "condition": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "truckPlate": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "driverName": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "party": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "photoIds": {
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "containerNo",
+          "condition"
+        ]
+      },
+      "GateBookView": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "moves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateMoveView"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "months",
+          "moves"
         ]
       },
       "DepotVisitDto": {

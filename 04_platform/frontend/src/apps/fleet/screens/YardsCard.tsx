@@ -40,7 +40,7 @@ export function YardsCard({ sbg, api: given }: { sbg: SbgClient | null; api?: Ya
       {error ? <ErrorNote error={error as never} /> : null}
       {yards && yards.length === 0 ? <p class="hint">{t('fleet.yards.none')}</p> : null}
       {yards && yards.length > 0 ? (
-        <Listing rows={yards} words={(y) => [y.placeLabel, y.country, y.note]} searchFrom={1} placeholder={t('fleet.yards.search')}>
+        <Listing rows={yards} words={(y) => [y.placeLabel, y.country, y.note, ...(y.stock ?? []).flatMap((s) => [s.typeCode, s.typeLabel, s.line])]} searchFrom={1} placeholder={t('fleet.yards.search')}>
           {(shown) => (
             <ul class="rows" data-yards>
               {shown.map((y) => (
@@ -95,6 +95,24 @@ function YardSheet({ yard, onClose, onVisit }: { yard: Yard; onClose: () => void
     <Sheet open onClose={onClose} title={yard.placeLabel}>
       <p>{t('fleet.yards.counts', { said: yard.saidCount, inbound: yard.inboundCount })}</p>
       <p class="hint">{t('fleet.yards.saidBy', { by: yard.saidBy, d: yard.saidAt.slice(0, 10) })}</p>
+      {(yard.stock ?? []).length ? (
+        <ul class="rows" data-yard-stock>
+          {(yard.stock ?? []).map((s) => (
+            <li key={`${s.typeCode ?? ''}|${s.line ?? ''}`} class="row row--static">
+              <span class="row__body">
+                <span class="row__t">{s.typeCode ? `${s.typeCode}${s.typeLabel ? ` · ${s.typeLabel}` : ''}` : t('fleet.yards.typeUnsaid')}</span>
+                <span class="row__s">
+                  {(['sound', 'damaged', 'repair', 'unstated'] as const)
+                    .filter((k) => s[k] > 0)
+                    .map((k) => t(`fleet.yards.stock.${k}` as MessageKey, { n: s[k] }))
+                    .join(' · ')}
+                  {s.line ? ` · ${s.line}` : ''}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {yard.contact?.hours ? <p class="hint">{yard.contact.hours}</p> : null}
       {/* A button that rings them, never a printed number. */}
       {call ? (

@@ -60,6 +60,49 @@ export class DepotBoxSaidView {
   @ApiPropertyOptional() note?: string;
   @ApiProperty() at: string;
   @ApiProperty() by: string;
+  /** The ISO 6346 size and type code, and how the standard's tables read it. */
+  @ApiPropertyOptional() typeCode?: string;
+  @ApiPropertyOptional() typeLabel?: string;
+  /** Whose box it is, in the yard's words. */
+  @ApiPropertyOptional() line?: string;
+  @ApiPropertyOptional({ enum: ['sound', 'damaged', 'repair'] }) condition?: string;
+  @ApiPropertyOptional() gatedInAt?: string;
+}
+
+/** One move through a yard's gate (2026-12-02). Written once, never changed. */
+export class GateMoveView {
+  @ApiProperty() id: string;
+  @ApiProperty({ enum: ['in', 'out'] }) dir: string;
+  @ApiProperty() containerNo: string;
+  @ApiProperty() at: string;
+  @ApiProperty() by: string;
+  @ApiPropertyOptional() typeCode?: string;
+  @ApiPropertyOptional() typeLabel?: string;
+  @ApiPropertyOptional() line?: string;
+  @ApiProperty({ enum: ['sound', 'damaged', 'repair'] }) condition: string;
+  @ApiPropertyOptional() truckPlate?: string;
+  @ApiPropertyOptional() driverName?: string;
+  @ApiPropertyOptional() party?: string;
+  @ApiPropertyOptional() note?: string;
+  @ApiProperty({ type: [String] }) photoRefs: string[];
+}
+
+/** How many boxes of one type and line a yard says it holds, by the state it says they are in. Counts, never numbers. */
+export class StockLineView {
+  @ApiPropertyOptional() typeCode?: string;
+  @ApiPropertyOptional() typeLabel?: string;
+  @ApiPropertyOptional() line?: string;
+  @ApiProperty() sound: number;
+  @ApiProperty() damaged: number;
+  @ApiProperty() repair: number;
+  @ApiProperty() unstated: number;
+}
+
+/** One month of a yard's gate book. */
+export class GateBookView {
+  @ApiProperty() month: string;
+  @ApiProperty({ type: [String] }) months: string[];
+  @ApiProperty({ type: [GateMoveView] }) moves: GateMoveView[];
 }
 
 /** One leg that names this yard: arrived (so we derived a box here) or still on its way. */
@@ -104,6 +147,9 @@ export class DepotRegisterView {
   @ApiProperty({ type: [DepotLegView] }) inbound: DepotLegView[];
   /** How many appear in both lists. A fact about two sources, never a merge of them. */
   @ApiProperty() inBoth: number;
+  @ApiProperty({ type: [StockLineView] }) stock: StockLineView[];
+  /** The latest moves through the gate, newest first. */
+  @ApiProperty({ type: [GateMoveView] }) gate: GateMoveView[];
   /** How to reach the yard, written by the yard. Their own entry, on their own screen. */
   @ApiPropertyOptional({ type: ContactCardView }) contact?: ContactCardView;
   @ApiProperty() basis: string;
@@ -125,6 +171,7 @@ export class DepotRow {
   @ApiProperty() saidCount: number;
   @ApiProperty() derivedCount: number;
   @ApiProperty() inboundCount: number;
+  @ApiProperty({ type: [StockLineView] }) stock: StockLineView[];
   /** HOW TO REACH THEM — the whole point of a finder, and the thing this one first shipped without. */
   @ApiPropertyOptional({ type: ContactCardView }) contact?: ContactCardView;
   @ApiProperty() basis: string;

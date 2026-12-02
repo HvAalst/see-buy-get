@@ -3,6 +3,7 @@ import { useT } from '../../../shared/i18n';
 import { triggerDownload } from '../../../shared/download';
 import { useState } from 'preact/hooks';
 import { YardVisits, type DepotRow } from './DepotsScreen';
+import { YardStock } from './YardGate';
 
 /** A vCard for one yard. Plain text, built here, so the file is exactly what the screen showed. */
 export function vcardFor(d: DepotRow): string {
@@ -83,6 +84,16 @@ export function YardSheet({ yard, onClose, onVisit }: { yard: DepotRow; onClose:
           </div>
         ) : null}
       </div>
+
+      {/* 2026-12-02 — what it says it holds, by type and state: the question a haulier actually has. Counts, never numbers. */}
+      {(yard.stock ?? []).length ? (
+        <div class="cons__gate">
+          <div class="cons__gatehead">
+            <span class="cons__gatet">{t('tower.depots.stockTitle')}</span>
+          </div>
+          <YardStock stock={yard.stock ?? []} />
+        </div>
+      ) : null}
 
       {/* A yard is a place somebody drives to, and a town name is not directions. */}
       {yard.location ? (

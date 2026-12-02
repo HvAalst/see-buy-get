@@ -142,7 +142,7 @@ import { Gs1DisputeService, type Gs1Business } from './gs1-dispute.service';
 import { OpenGs1DisputeDto, SendGs1LicenceDto, type Gs1DisputeView } from './gs1-dispute.types';
 import { BusinessGs1Dto } from './business.dto';
 import type { BusinessGs1View } from './business.types';
-import { ContactCardView, DepotListResponse, DepotRegisterView, DepotRow } from './depot.types';
+import { ContactCardView, DepotListResponse, DepotRegisterView, DepotRow, GateBookView } from './depot.types';
 import { FleetManagerService } from './fleet-manager.service';
 import { AccountService } from './account.service';
 import { PasskeyService } from './passkey.service';
@@ -181,6 +181,7 @@ import { AcceptParcelDto, BookFreightDto, OpenConsignmentDto, ConsignmentDeposit
   DeclareDepotDto,
   DepotBoxDto,
   DepotVisitDto,
+  DepotGateDto,
   ByDto,
   ContactCardDto,
   MintRoadLegDto,
@@ -2379,9 +2380,9 @@ export class SbgController {
   // 2026-12-02 — and a fleet: hauliers are the ones who drive to a yard, and their app had no way to find one.
   @Roles('operator', 'entity_admin', 'business', 'fleet_manager')
   @Get('depots')
-  findDepots(@Query('country') country?: string, @Query('q') q?: string): DepotListResponse {
+  findDepots(@Query('country') country?: string, @Query('q') q?: string, @Query('type') type?: string, @Query('line') line?: string): DepotListResponse {
     return {
-      items: this.depots.list({ country, text: q }) as never,
+      items: this.depots.list({ country, text: q, type, line }) as never,
       basis: 'Alphabetical by name, never ranked. Each yard’s counts are its own claim and our own derivation, kept apart.',
     };
   }
@@ -2408,7 +2409,60 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('depots/:entityId/boxes')
   depotSays(@Param('entityId') entityId: string, @Body() dto: DepotBoxDto, @Actor() actor: IntrospectionResult): DepotRegisterView {
-    return this.depots.say(this.requireDepotKeeper(actor, entityId), dto.containerNo, { position: dto.position, note: dto.note }, this.namedActor(actor, dto.by)) as never;
+    return this.depots.say(
+      this.requireDepotKeeper(actor, entityId),
+      dto.containerNo,
+      { position: dto.position, note: dto.note, typeCode: dto.typeCode, line: dto.line, condition: dto.condition },
+      this.namedActor(actor, dto.by),
+    ) as never;
+  }
+
+  /**
+   * 2026-12-02 — THE GATE (the owner: "professionalise the yard"). A box comes in: what it is, whose it is, its state,
+   * the truck and driver that brought it, who it came from, and photographs taken there. Refused whole where the box
+   * is already standing in this yard.
+   */
+  @Roles('operator', 'entity_admin', 'business')
+  @Post('depots/:entityId/gate/in')
+  depotGateIn(@Param('entityId') entityId: string, @Body() dto: DepotGateDto, @Actor() actor: IntrospectionResult): DepotRegisterView {
+    const yard = this.requireDepotKeeper(actor, entityId);
+    return this.depots.gateIn(yard, { ...dto, photoRefs: this.gatePhotos(dto, actor) }, this.namedActor(actor, dto.by)) as never;
+  }
+
+  /** …and goes out: only a box standing here, with its state at the gate and who took it. */
+  @Roles('operator', 'entity_admin', 'business')
+  @Post('depots/:entityId/gate/out')
+  depotGateOut(@Param('entityId') entityId: string, @Body() dto: DepotGateDto, @Actor() actor: IntrospectionResult): DepotRegisterView {
+    const yard = this.requireDepotKeeper(actor, entityId);
+    return this.depots.gateOut(yard, dto.containerNo, { ...dto, photoRefs: this.gatePhotos(dto, actor) }, this.namedActor(actor, dto.by)) as never;
+  }
+
+  /** The photographs a gate move may cite: ones the caller sent and we hold, tied to the box. Refused before the move is written. */
+  private gatePhotos(dto: DepotGateDto, actor: IntrospectionResult): string[] {
+    const ids = (dto.photoIds ?? []).slice(0, 4);
+    const link = { type: 'box' as const, id: dto.containerNo.trim().toUpperCase() };
+    for (const id of ids) this.media.requireHeld(id, actor?.did ?? '', link, 'photoIds');
+    for (const id of ids) this.media.adopt(id, actor?.did ?? '', link, 'interchange');
+    return ids;
+  }
+
+  /** ONE MONTH OF THE GATE BOOK — the yard's own, and an operator's. */
+  @Roles('operator', 'entity_admin', 'business')
+  @Get('depots/:entityId/gate')
+  depotGate(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult, @Query('month') month?: string): GateBookView {
+    return this.depots.gateBook(this.requireDepotKeeper(actor, entityId), month) as never;
+  }
+
+  /** One photograph the gate book cites. Not found, rather than forbidden, where this yard's book does not cite it. */
+  @Roles('operator', 'entity_admin', 'business')
+  @Get('depots/:entityId/gate/photos/:mediaId')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  depotGatePhoto(@Param('entityId') entityId: string, @Param('mediaId') mediaId: string, @Actor() actor: IntrospectionResult, @Query('variant') variant?: string): StreamableFile {
+    const yard = this.requireDepotKeeper(actor, entityId);
+    if (!this.depots.citesPhoto(yard, mediaId)) throw refused('NOT_FOUND', said('refuse.import.noSuchPhotograph'));
+    const { bytes, contentType } = this.media.blob(mediaId, variant === 'thumb' ? 'thumb' : 'full');
+    return new StreamableFile(bytes, { type: contentType });
   }
 
   /** It left. Removed from what the yard SAYS — never from what we derived, which is a movement record. */

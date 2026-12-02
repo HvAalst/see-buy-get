@@ -1,4 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { containerType } from './container-type';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { lookupPlace } from './geo-gazetteer';
 import { EntityService } from '../../foundation/entity/entity.service';
@@ -118,7 +120,81 @@ export interface DepotBoxSaid {
   note?: string;
   at: string;
   by: string;
+  /** The ISO 6346 size and type painted on the box (45G1). Selected from the standard's tables, never invented. */
+  typeCode?: string;
+  /** Read out of the tables on each read, never stored. */
+  typeLabel?: string;
+  /** Whose box it is — the shipping line or owner, in the yard's words. */
+  line?: string;
+  /** What state the yard says it is in. */
+  condition?: YardCondition;
+  /** When it came through the gate, where the yard gated it in. */
+  gatedInAt?: string;
 }
+
+/**
+ * 2026-12-02 — A PROFESSIONAL YARD (the owner: "professionalise the yard"; all four parts chosen).
+ *
+ * PART 1: STOCK BY TYPE, AND A GATE BOOK. A depot's two questions all day are "what do you have" and "who took it".
+ * So a box in the yard carries its size and type, whose it is and what state it is in, and it comes and goes through
+ * a gate: every move dated, with the truck, the driver, who it came from or went to, the condition at the gate and
+ * photographs. The gate book is the yard's own record and is only ever added to.
+ *
+ * What it still is not: a yard map, a slot allocation or a stacking plan. The position stays the yard's own words.
+ */
+export const YARD_CONDITIONS = ['sound', 'damaged', 'repair'] as const;
+export type YardCondition = (typeof YARD_CONDITIONS)[number];
+
+/** One move through the yard's gate. Written once, never changed. */
+export interface GateMove {
+  id: string;
+  dir: 'in' | 'out';
+  containerNo: string;
+  at: string;
+  by: string;
+  typeCode?: string;
+  typeLabel?: string;
+  line?: string;
+  condition: YardCondition;
+  truckPlate?: string;
+  driverName?: string;
+  /** Who it came from, or who it went to — the yard's words. */
+  party?: string;
+  note?: string;
+  /** Media ids. Read only through the yard's own gate book. */
+  photoRefs: string[];
+}
+
+/** How many boxes of one type, of one line, the yard says are standing there — by the state it says they are in. */
+export interface StockLine {
+  typeCode?: string;
+  typeLabel?: string;
+  line?: string;
+  sound: number;
+  damaged: number;
+  repair: number;
+  /** Listed with no state said. */
+  unstated: number;
+}
+
+/** How many of the latest gate moves ride on the register. The rest are read a month at a time. */
+export const GATE_SHOWN = 20;
+
+export interface GateInInput {
+  containerNo: string;
+  typeCode?: string;
+  line?: string;
+  condition: string;
+  position?: string;
+  truckPlate?: string;
+  driverName?: string;
+  party?: string;
+  note?: string;
+  photoRefs?: string[];
+}
+export type GateOutInput = Omit<GateInInput, 'containerNo' | 'typeCode' | 'line' | 'position'>;
+
+const words = (raw: string | undefined, max: number): string | undefined => raw?.trim().slice(0, max) || undefined;
 
 export interface DepotRegister {
   entityId: string;
@@ -134,6 +210,10 @@ export interface DepotRegister {
   inbound: Array<{ containerNo: string; legCode: string; state: string; empty: boolean }>;
   /** In BOTH lists — a fact, not a merge. The two sources are never added into one number. */
   inBoth: number;
+  /** What the yard says is standing there, counted by type, line and state. */
+  stock: StockLine[];
+  /** The latest moves through the gate, newest first. */
+  gate: GateMove[];
   /** How to reach them, written by them. The finder's whole purpose, and it first shipped without it. */
   contact?: ContactCard & { basis: string };
   /** One sentence saying where each number came from. Screens print it verbatim. */
@@ -158,6 +238,8 @@ export class EmptyDepotService {
   private readonly visits = new PersistentMap<string, DepotVisit[]>('empty-depot-visits');
   /** When the yard answered an account — one time per account answered, the last ANSWERS_SHOWN_DAYS days of them. */
   private readonly answers = new PersistentMap<string, string[]>('empty-depot-answers');
+  /** The gate book: one list of moves per yard per month, so no list grows for ever. Keyed `yard|YYYY-MM`. */
+  private readonly gate = new PersistentMap<string, GateMove[]>('empty-depot-gate');
 
   constructor(
     private readonly entities: EntityService,
@@ -212,7 +294,7 @@ export class EmptyDepotService {
    * else's assets, and publishing it to every participant serves nobody who is deciding where to drive.
    */
   list(
-    q: { country?: string; text?: string } = {},
+    q: { country?: string; text?: string; type?: string; line?: string } = {},
     now = Date.now(),
   ): Array<
     EmptyDepot & {
@@ -226,10 +308,14 @@ export class EmptyDepotService {
       status: DepotStatus;
       visits: DepotVisit[];
       answered90: number;
+      stock: StockLine[];
     }
   > {
     const country = q.country?.trim().toUpperCase();
     const text = q.text?.trim().toLowerCase();
+    // The finder's sharper question: who has this kind of box, of this line. Counts answer it; the numbers never travel.
+    const type = q.type?.trim().toUpperCase();
+    const line = q.line?.trim().toLowerCase();
     return [...this.depots.values()]
       .filter((d) => !d.closedAt)
       .filter((d) => (country ? d.country === country : true))
@@ -257,23 +343,34 @@ export class EmptyDepotService {
           status: register.status,
           visits: register.visits,
           answered90: register.answered90,
+          stock: register.stock,
           ...(where ? { location: where, locationFrom: d.location ? ('pin' as const) : ('name' as const) } : {}),
           // A finder that says "ring them" and prints no number is the defect this closes.
           ...(card ? { contact: { ...card, basis: CONTACT_BASIS } } : {}),
           basis: DEPOT_BASIS,
         };
       })
+      .filter((d) => (type || line ? d.stock.some((s) => (!type || s.typeCode === type) && (!line || (s.line ?? '').toLowerCase().includes(line))) : true))
       .sort((a, b) => a.placeLabel.localeCompare(b.placeLabel));
   }
 
   /** The yard says a box is standing there — one entry per box, so saying it twice is a correction. */
-  say(entityId: string, rawNo: string, input: { position?: string; note?: string }, by: string, now = Date.now()): DepotRegister {
+  say(entityId: string, rawNo: string, input: { position?: string; note?: string; typeCode?: string; line?: string; condition?: string }, by: string, now = Date.now()): DepotRegister {
     this.require(entityId);
     const parsed = parseContainerNo(rawNo);
     if (!parsed.ok) throw refused('VALIDATION_FAILED', containerNoWhySaid(parsed));
+    // A correction keeps what it does not mention: the type, whose it is, its state and when it was gated in.
+    const before = (this.said.get(entityId) ?? []).find((r) => r.containerNo === parsed.containerNo);
+    const typeCode = input.typeCode !== undefined ? this.typeOf(input.typeCode) : before?.typeCode;
+    const condition = input.condition !== undefined ? this.conditionOf(input.condition) : before?.condition;
+    const line = input.line !== undefined ? words(input.line, 60) : before?.line;
     const rows = [...(this.said.get(entityId) ?? [])].filter((r) => r.containerNo !== parsed.containerNo);
     rows.push({
       containerNo: parsed.containerNo,
+      ...(typeCode ? { typeCode } : {}),
+      ...(line ? { line } : {}),
+      ...(condition ? { condition } : {}),
+      ...(before?.gatedInAt ? { gatedInAt: before.gatedInAt } : {}),
       // THEIR words. A position we generated would be a slot we assigned, which is the thing we do not do.
       ...(input.position?.trim() ? { position: input.position.trim().slice(0, 60) } : {}),
       ...(input.note?.trim() ? { note: input.note.trim().slice(0, 300) } : {}),
@@ -293,6 +390,145 @@ export class EmptyDepotService {
       [...(this.said.get(entityId) ?? [])].filter((r) => r.containerNo !== containerNo),
     );
     return this.registerOf(entityId, now);
+  }
+
+  /** A size and type code, checked against the standard's tables. Nothing given is nothing kept. */
+  private typeOf(raw: string | undefined): string | undefined {
+    const code = raw?.trim().toUpperCase();
+    if (!code) return undefined;
+    if (!containerType(code)) throw refused('VALIDATION_FAILED', said('refuse.emptyDepot.unknownBoxType', { code }));
+    return code;
+  }
+
+  private conditionOf(raw: string | undefined): YardCondition {
+    if (!(YARD_CONDITIONS as readonly string[]).includes(raw ?? '')) throw refused('FIELD_REQUIRED', said('refuse.emptyDepot.sayTheCondition'));
+    return raw as YardCondition;
+  }
+
+  private gateKey(entityId: string, month: string): string {
+    return `${entityId}|${month}`;
+  }
+
+  /** One line in the gate book. Added, never changed. */
+  private record(entityId: string, move: Omit<GateMove, 'id' | 'at'>, now: number): void {
+    const at = new Date(now).toISOString();
+    const key = this.gateKey(entityId, at.slice(0, 7));
+    this.gate.set(key, [...(this.gate.get(key) ?? []), { id: `gm_${randomUUID()}`, at, ...move }]);
+  }
+
+  /**
+   * GATE IN. Refused before anything is written: a number that fails its check digit, a type the standard does not
+   * hold, no state said, or a box already standing here (it cannot come in twice without going out).
+   */
+  gateIn(entityId: string, input: GateInInput, by: string, now = Date.now()): DepotRegister {
+    const depot = this.require(entityId);
+    if (depot.closedAt) throw refused('INVALID_STATE', said('refuse.emptyDepot.yardIsClosed'));
+    const parsed = parseContainerNo(input.containerNo);
+    if (!parsed.ok) throw refused('VALIDATION_FAILED', containerNoWhySaid(parsed));
+    const typeCode = this.typeOf(input.typeCode);
+    const condition = this.conditionOf(input.condition);
+    const rows = [...(this.said.get(entityId) ?? [])];
+    if (rows.some((r) => r.containerNo === parsed.containerNo)) throw refused('INVALID_STATE', said('refuse.emptyDepot.alreadyStanding', { containerNo: parsed.containerNo }));
+    const line = words(input.line, 60);
+    const note = words(input.note, 300);
+    const position = words(input.position, 60);
+    const at = new Date(now).toISOString();
+    this.record(
+      entityId,
+      {
+        dir: 'in',
+        containerNo: parsed.containerNo,
+        by,
+        ...(typeCode ? { typeCode } : {}),
+        ...(line ? { line } : {}),
+        condition,
+        ...this.atTheGate(input),
+        ...(note ? { note } : {}),
+        photoRefs: (input.photoRefs ?? []).slice(0, 4),
+      },
+      now,
+    );
+    rows.push({ containerNo: parsed.containerNo, ...(typeCode ? { typeCode } : {}), ...(line ? { line } : {}), condition, ...(position ? { position } : {}), at, by, gatedInAt: at });
+    this.said.set(entityId, rows);
+    return this.registerOf(entityId, now);
+  }
+
+  /** GATE OUT. Only a box standing here can leave; what it is and whose it is are carried from its entry. */
+  gateOut(entityId: string, rawNo: string, input: GateOutInput, by: string, now = Date.now()): DepotRegister {
+    this.require(entityId);
+    const containerNo = normaliseContainerNo(rawNo);
+    const rows = [...(this.said.get(entityId) ?? [])];
+    const standing = rows.find((r) => r.containerNo === containerNo);
+    if (!standing) throw refused('NOT_FOUND', said('refuse.emptyDepot.notStanding', { containerNo }));
+    const condition = this.conditionOf(input.condition);
+    const note = words(input.note, 300);
+    this.record(
+      entityId,
+      {
+        dir: 'out',
+        containerNo,
+        by,
+        ...(standing.typeCode ? { typeCode: standing.typeCode } : {}),
+        ...(standing.line ? { line: standing.line } : {}),
+        condition,
+        ...this.atTheGate(input),
+        ...(note ? { note } : {}),
+        photoRefs: (input.photoRefs ?? []).slice(0, 4),
+      },
+      now,
+    );
+    this.said.set(
+      entityId,
+      rows.filter((r) => r.containerNo !== containerNo),
+    );
+    return this.registerOf(entityId, now);
+  }
+
+  private atTheGate(input: { truckPlate?: string; driverName?: string; party?: string }): Pick<GateMove, 'truckPlate' | 'driverName' | 'party'> {
+    const truckPlate = words(input.truckPlate, 20)?.toUpperCase();
+    const driverName = words(input.driverName, 80);
+    const party = words(input.party, 120);
+    return { ...(truckPlate ? { truckPlate } : {}), ...(driverName ? { driverName } : {}), ...(party ? { party } : {}) };
+  }
+
+  private labelled<T extends { typeCode?: string }>(row: T): T & { typeLabel?: string } {
+    const label = row.typeCode ? containerType(row.typeCode)?.label : undefined;
+    return label ? { ...row, typeLabel: label } : row;
+  }
+
+  /** The months this yard has gate moves in, newest first. */
+  private gateMonths(entityId: string): string[] {
+    const prefix = `${entityId}|`;
+    return [...this.gate.keys()]
+      .filter((k) => k.startsWith(prefix))
+      .map((k) => k.slice(prefix.length))
+      .sort()
+      .reverse();
+  }
+
+  /** ONE MONTH OF THE GATE BOOK, newest first — this month where none is asked for — and the months there are. */
+  gateBook(entityId: string, month?: string, now = Date.now()): { month: string; months: string[]; moves: GateMove[] } {
+    this.require(entityId);
+    const want = month && /^\d{4}-\d{2}$/.test(month) ? month : new Date(now).toISOString().slice(0, 7);
+    const moves = [...(this.gate.get(this.gateKey(entityId, want)) ?? [])].reverse().map((m) => this.labelled(m));
+    return { month: want, months: this.gateMonths(entityId), moves };
+  }
+
+  /** Whether this yard's gate book cites a photograph: the citation is the permission to read it. */
+  citesPhoto(entityId: string, mediaId: string): boolean {
+    return this.gateMonths(entityId).some((m) => (this.gate.get(this.gateKey(entityId, m)) ?? []).some((move) => move.photoRefs.includes(mediaId)));
+  }
+
+  /** What is standing here, counted by type, line and state. Never one total across states. */
+  private stockOf(rows: DepotBoxSaid[]): StockLine[] {
+    const lines = new Map<string, StockLine>();
+    for (const r of rows) {
+      const key = `${r.typeCode ?? ''}|${(r.line ?? '').toLowerCase()}`;
+      const line = lines.get(key) ?? this.labelled({ ...(r.typeCode ? { typeCode: r.typeCode } : {}), ...(r.line ? { line: r.line } : {}), sound: 0, damaged: 0, repair: 0, unstated: 0 });
+      line[r.condition ?? 'unstated'] += 1;
+      lines.set(key, line);
+    }
+    return [...lines.values()].sort((a, b) => `${a.typeCode ?? '~'} ${a.line ?? ''}`.localeCompare(`${b.typeCode ?? '~'} ${b.line ?? ''}`));
   }
 
   /**
@@ -397,7 +633,12 @@ export class EmptyDepotService {
 
   registerOf(entityId: string, now = Date.now()): DepotRegister {
     const depot = this.require(entityId);
-    const said = [...(this.said.get(entityId) ?? [])].sort((a, b) => (a.containerNo < b.containerNo ? -1 : 1));
+    const said = [...(this.said.get(entityId) ?? [])].sort((a, b) => (a.containerNo < b.containerNo ? -1 : 1)).map((r) => this.labelled(r));
+    const months = this.gateMonths(entityId).slice(0, 2);
+    const gate = months
+      .flatMap((m) => [...(this.gate.get(this.gateKey(entityId, m)) ?? [])].reverse())
+      .slice(0, GATE_SHOWN)
+      .map((m) => this.labelled(m));
     const legs = this.boxes.atDepot(entityId);
     const derived = legs.filter((l) => l.state === 'arrived').map(({ containerNo, legCode, at, empty }) => ({ containerNo, legCode, ...(at ? { at } : {}), empty }));
     const inbound = legs.filter((l) => l.state !== 'arrived').map(({ containerNo, legCode, state, empty }) => ({ containerNo, legCode, state, empty }));
@@ -412,6 +653,8 @@ export class EmptyDepotService {
       derived,
       inbound,
       inBoth: derived.filter((d) => saidNos.has(d.containerNo)).length,
+      stock: this.stockOf(said),
+      gate,
       ...(this.contacts.of(entityId) ? { contact: { ...this.contacts.of(entityId)!, basis: CONTACT_BASIS } } : {}),
       basis: DEPOT_BASIS,
       ...this.standingOf(depot, now),

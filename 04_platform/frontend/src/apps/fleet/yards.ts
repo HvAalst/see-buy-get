@@ -31,6 +31,8 @@ export interface Yard {
   visits?: YardVisit[];
   /** Accounts the yard answered in the last 90 days: a count, never a verdict. */
   answered90?: number;
+  /** What it says stands there, counted by type, line and state. Counts, never container numbers. */
+  stock?: Array<{ typeCode?: string; typeLabel?: string; line?: string; sound: number; damaged: number; repair: number; unstated: number }>;
   contact?: { phone?: string; hours?: string; address?: string };
 }
 

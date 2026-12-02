@@ -917,15 +917,27 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/depots/{entityId}/close', { params: { path: { entityId } }, body: { ...(by ? { by } : {}) } as never })),
 
     /** Which yards exist, alphabetical and never ranked. Counts travel; the numbers do not. */
-    findDepots: (country?: string, q?: string) =>
-      sbg.request((c) => c.GET('/v1/sbg/depots', { params: { query: { ...(country ? { country } : {}), ...(q ? { q } : {}) } } } as never)),
+    findDepots: (country?: string, q?: string, type?: string, line?: string) =>
+      sbg.request((c) => c.GET('/v1/sbg/depots', { params: { query: { ...(country ? { country } : {}), ...(q ? { q } : {}), ...(type ? { type } : {}), ...(line ? { line } : {}) } } } as never)),
 
     /** One yard's own register: what it says, what we derived, and what is on its way. */
     depotRegister: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/depots/{entityId}/register', { params: { path: { entityId } } })),
 
     /** The yard says a box is standing there — with the position in THEIR words, if they keep one. */
-    depotBoxHere: (entityId: string, body: { containerNo: string; position?: string; note?: string; by?: string }) =>
+    depotBoxHere: (entityId: string, body: { containerNo: string; position?: string; note?: string; typeCode?: string; line?: string; condition?: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/depots/{entityId}/boxes', { params: { path: { entityId } }, body: body as never })),
+
+    /** 2026-12-02 — a box through the yard's gate, in or out: its state there, the truck, the driver, who it came from or went to. */
+    depotGate: (entityId: string, dir: 'in' | 'out', body: Record<string, unknown>) =>
+      sbg.request((c) => c.POST(dir === 'in' ? '/v1/sbg/depots/{entityId}/gate/in' : '/v1/sbg/depots/{entityId}/gate/out', { params: { path: { entityId } }, body: body as never })),
+
+    /** One month of the yard's gate book, newest first; this month where none is named. */
+    depotGateBook: (entityId: string, month?: string) =>
+      sbg.request((c) => c.GET('/v1/sbg/depots/{entityId}/gate', { params: { path: { entityId }, query: { ...(month ? { month } : {}) } } } as never)),
+
+    /** One photograph the gate book cites. */
+    depotGatePhoto: (entityId: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/depots/{entityId}/gate/photos/{mediaId}', { params: { path: { entityId, mediaId }, query: { ...(variant ? { variant } : {}) } }, parseAs: 'blob' } as never)),
 
     /** 2026-12-02 — what somebody who drove to a yard found: shown beside the yard's own words, under their company's name. */
     depotVisit: (entityId: string, body: { found: 'nothing' | 'closed' | 'empties'; note?: string }) =>

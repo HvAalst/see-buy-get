@@ -385,4 +385,122 @@ describe('a yard that says it holds empties', () => {
       expect(() => depots.confirm(yardId, 'Gate')).toThrow(/off the list/);
     });
   });
+
+  /**
+   * 2026-12-02 — a professional yard, part 1: what stands there is counted by type, line and state, and every box
+   * comes and goes through a gate that keeps a book. Still no slot, row or tier anywhere.
+   */
+  describe('stock by type, and the gate book', () => {
+    const T0 = Date.parse('2026-12-01T08:00:00Z');
+    const DAY = 86_400_000;
+    beforeEach(() => {
+      depots.declare(yardId, { placeLabel: 'Athi River empty yard', country: 'KE' }, 'Amina');
+    });
+
+    it('a box gated in is standing there with its type, line and state, and the gate book has the move', () => {
+      const after = depots.gateIn(
+        yardId,
+        { containerNo: 'csqu3054383', typeCode: '45g1', line: ' Maersk ', condition: 'sound', position: 'C-12', truckPlate: 'kca 123x', driverName: 'Juma', party: 'Kilindini Hauliers', photoRefs: ['med_1'] },
+        'Gate',
+        T0,
+      );
+      expect(after.said).toEqual([
+        expect.objectContaining({ containerNo: 'CSQU3054383', typeCode: '45G1', line: 'Maersk', condition: 'sound', position: 'C-12', gatedInAt: '2026-12-01T08:00:00.000Z', by: 'Gate' }),
+      ]);
+      // The label is read out of the standard's tables, never typed.
+      expect(after.said[0].typeLabel).toMatch(/^40ft/);
+      expect(after.gate).toEqual([
+        expect.objectContaining({ dir: 'in', containerNo: 'CSQU3054383', typeCode: '45G1', line: 'Maersk', condition: 'sound', truckPlate: 'KCA 123X', driverName: 'Juma', party: 'Kilindini Hauliers', photoRefs: ['med_1'], by: 'Gate', at: '2026-12-01T08:00:00.000Z' }),
+      ]);
+      expect(after.gate[0].id).toMatch(/^gm_/);
+    });
+
+    it('gate in is refused whole — nothing listed, nothing in the book — for a bad number, an unknown type, no state, or a box already here', () => {
+      expect(() => depots.gateIn(yardId, { containerNo: 'CSQU3054384', condition: 'sound' }, 'Gate')).toThrow(/check digit/);
+      expect(() => depots.gateIn(yardId, { containerNo: 'CSQU3054383', typeCode: '45GI', condition: 'sound' }, 'Gate')).toThrow(/container type 45GI/);
+      expect(() => depots.gateIn(yardId, { containerNo: 'CSQU3054383', condition: '' }, 'Gate')).toThrow(/what state/);
+      expect(() => depots.gateIn(yardId, { containerNo: 'CSQU3054383', condition: 'fine' }, 'Gate')).toThrow(/what state/);
+      expect(depots.registerOf(yardId)).toMatchObject({ said: [], gate: [], stock: [] });
+      depots.gateIn(yardId, { containerNo: 'CSQU3054383', condition: 'sound' }, 'Gate', T0);
+      expect(() => depots.gateIn(yardId, { containerNo: 'CSQU3054383', condition: 'sound' }, 'Gate', T0 + 1000)).toThrow(/already listed as standing/);
+      expect(depots.registerOf(yardId).gate).toHaveLength(1);
+      // A yard off the list gates nothing in.
+      depots.close(yardId, 'Amina');
+      expect(() => depots.gateIn(yardId, { containerNo: 'TGHU7654320', condition: 'sound' }, 'Gate')).toThrow(/no longer holds empties/);
+    });
+
+    it('gate out takes the box off the list, carries what it was into the book, and is refused for a box not standing here', () => {
+      depots.gateIn(yardId, { containerNo: 'CSQU3054383', typeCode: '22G1', line: 'CMA CGM', condition: 'sound' }, 'Gate', T0);
+      expect(() => depots.gateOut(yardId, 'TGHU7654320', { condition: 'sound' }, 'Gate')).toThrow(/not listed as standing/);
+      expect(() => depots.gateOut(yardId, 'CSQU3054383', { condition: 'gone' }, 'Gate')).toThrow(/what state/);
+      expect(depots.registerOf(yardId).said).toHaveLength(1);
+      const after = depots.gateOut(yardId, 'csqu3054383', { condition: 'damaged', truckPlate: 'KBZ 9', party: 'Rift Valley Hauliers', note: 'Dent, left door' }, 'Gate', T0 + DAY);
+      expect(after.said).toEqual([]);
+      // Newest first, and the move out knows the type and line though nobody typed them again.
+      expect(after.gate.map((m) => [m.dir, m.typeCode, m.line, m.condition])).toEqual([
+        ['out', '22G1', 'CMA CGM', 'damaged'],
+        ['in', '22G1', 'CMA CGM', 'sound'],
+      ]);
+      expect(after.gate[0]).toMatchObject({ truckPlate: 'KBZ 9', party: 'Rift Valley Hauliers', note: 'Dent, left door', photoRefs: [] });
+      // Out and back in is two more lines, never an edit of the first.
+      expect(depots.gateIn(yardId, { containerNo: 'CSQU3054383', condition: 'repair' }, 'Gate', T0 + 2 * DAY).gate).toHaveLength(3);
+    });
+
+    it('stock is counted by type, line and state — never one total — and the finder answers who has which', () => {
+      depots.gateIn(yardId, { containerNo: 'CSQU3054383', typeCode: '45G1', line: 'Maersk', condition: 'sound' }, 'Gate', T0);
+      depots.gateIn(yardId, { containerNo: 'TGHU7654320', typeCode: '45G1', line: 'maersk', condition: 'damaged' }, 'Gate', T0);
+      depots.gateIn(yardId, { containerNo: 'MSCU1234566', typeCode: '22G1', condition: 'repair' }, 'Gate', T0);
+      const stock = depots.registerOf(yardId).stock;
+      expect(stock.map((s) => [s.typeCode, s.line, s.sound, s.damaged, s.repair, s.unstated])).toEqual([
+        ['22G1', undefined, 0, 0, 1, 0],
+        ['45G1', 'Maersk', 1, 1, 0, 0],
+      ]);
+      expect(stock[1].typeLabel).toMatch(/^40ft/);
+      // The finder carries the counts and never the container numbers.
+      const row = depots.list({ type: '45g1' })[0];
+      expect(row.stock).toEqual(stock);
+      expect(JSON.stringify(row)).not.toContain('CSQU3054383');
+      expect(depots.list({ type: '45G1', line: 'MAERSK' })).toHaveLength(1);
+      expect(depots.list({ type: '22G1', line: 'maersk' })).toHaveLength(0);
+      expect(depots.list({ type: '42G1' })).toHaveLength(0);
+      expect(depots.list({ line: 'cma' })).toHaveLength(0);
+      // A box listed the old way, with nothing said about it, is counted as unstated and not as sound.
+      depots.declare(otherYardId, { placeLabel: 'Mombasa Road Yard', country: 'KE' }, 'Amina');
+      expect(depots.say(otherYardId, 'CSQU3054383', {}, 'Gate').stock).toEqual([{ sound: 0, damaged: 0, repair: 0, unstated: 1 }]);
+    });
+
+    it('a correction keeps what it does not mention, and refuses a type or a state it does not know', () => {
+      depots.gateIn(yardId, { containerNo: 'CSQU3054383', typeCode: '45G1', line: 'Maersk', condition: 'sound', position: 'C-12' }, 'Gate', T0);
+      const moved = depots.say(yardId, 'CSQU3054383', { position: 'A-01' }, 'Gate', T0 + 1000);
+      expect(moved.said[0]).toMatchObject({ position: 'A-01', typeCode: '45G1', line: 'Maersk', condition: 'sound', gatedInAt: '2026-12-01T08:00:00.000Z' });
+      const worse = depots.say(yardId, 'CSQU3054383', { position: 'A-01', condition: 'repair' }, 'Gate', T0 + 2000);
+      expect(worse.said[0]).toMatchObject({ condition: 'repair', typeCode: '45G1' });
+      expect(() => depots.say(yardId, 'CSQU3054383', { typeCode: 'ZZZZ' }, 'Gate')).toThrow(/container type ZZZZ/);
+      expect(() => depots.say(yardId, 'CSQU3054383', { condition: 'ok' }, 'Gate')).toThrow(/what state/);
+      // A correction is not a move through the gate.
+      expect(worse.gate).toHaveLength(1);
+    });
+
+    it('the gate book is read a month at a time, the register carries only the latest twenty, and a photograph is read only where the book cites it', () => {
+      depots.gateIn(yardId, { containerNo: 'CSQU3054383', condition: 'sound', photoRefs: ['med_nov'] }, 'Gate', Date.parse('2026-11-28T10:00:00Z'));
+      depots.gateOut(yardId, 'CSQU3054383', { condition: 'sound' }, 'Gate', Date.parse('2026-12-01T09:00:00Z'));
+      const now = Date.parse('2026-12-02T08:00:00Z');
+      expect(depots.gateBook(yardId, undefined, now)).toMatchObject({ month: '2026-12', months: ['2026-12', '2026-11'], moves: [expect.objectContaining({ dir: 'out' })] });
+      expect(depots.gateBook(yardId, '2026-11', now).moves).toEqual([expect.objectContaining({ dir: 'in', photoRefs: ['med_nov'] })]);
+      expect(depots.gateBook(yardId, 'last month', now).month).toBe('2026-12');
+      expect(depots.gateBook(yardId, '2026-10', now).moves).toEqual([]);
+      expect(depots.citesPhoto(yardId, 'med_nov')).toBe(true);
+      expect(depots.citesPhoto(yardId, 'med_other')).toBe(false);
+      expect(depots.citesPhoto(otherYardId, 'med_nov')).toBe(false);
+      // Twenty-four more moves this month: the register shows the newest twenty.
+      for (let i = 0; i < 12; i++) {
+        depots.gateIn(yardId, { containerNo: 'TGHU7654320', condition: 'sound' }, 'Gate', now + i * 2000);
+        depots.gateOut(yardId, 'TGHU7654320', { condition: 'sound' }, 'Gate', now + i * 2000 + 1000);
+      }
+      const register = depots.registerOf(yardId, now + DAY);
+      expect(register.gate).toHaveLength(20);
+      expect(register.gate[0]).toMatchObject({ dir: 'out', containerNo: 'TGHU7654320' });
+      expect(depots.gateBook(yardId, '2026-12', now + DAY).moves).toHaveLength(25);
+    });
+  });
 });

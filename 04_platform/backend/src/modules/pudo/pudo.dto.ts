@@ -789,6 +789,27 @@ export class DepotBoxDto {
   /** "C-12, third row" — their handwriting. We record a position; we never assign one. */
   @IsOptional() @IsString() @MaxLength(60) position?: string;
   @IsOptional() @IsString() @MaxLength(300) note?: string;
+  /** The size and type code, whose box it is and its state — a correction keeps what it does not mention. */
+  @IsOptional() @IsString() @MaxLength(4) typeCode?: string;
+  @IsOptional() @IsString() @MaxLength(60) line?: string;
+  @IsOptional() @IsString() @MaxLength(20) condition?: string;
+  @IsOptional() @IsString() entityId?: string;
+  @IsOptional() @IsString() by?: string;
+}
+
+/** A box through a yard's gate (2026-12-02). The service says which states and types are known, in its own words. */
+export class DepotGateDto {
+  @IsString() @MaxLength(20) containerNo!: string;
+  /** `in` only: what it is, whose it is, where it is put. A box going out carries these from its entry. */
+  @IsOptional() @IsString() @MaxLength(4) typeCode?: string;
+  @IsOptional() @IsString() @MaxLength(60) line?: string;
+  @IsOptional() @IsString() @MaxLength(60) position?: string;
+  @IsString() @MaxLength(20) condition!: string;
+  @IsOptional() @IsString() @MaxLength(20) truckPlate?: string;
+  @IsOptional() @IsString() @MaxLength(80) driverName?: string;
+  @IsOptional() @IsString() @MaxLength(120) party?: string;
+  @IsOptional() @IsString() @MaxLength(300) note?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(4) @IsString({ each: true }) photoIds?: string[];
   @IsOptional() @IsString() entityId?: string;
   @IsOptional() @IsString() by?: string;
 }

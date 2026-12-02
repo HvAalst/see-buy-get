@@ -123,6 +123,19 @@ describe('yards with empty containers, in the Fleet app', () => {
     expect(document.querySelector('[data-yard="ent_yard"]')?.textContent).not.toContain(t('fleet.yards.questioned'));
   });
 
+  it('a yard shows what it holds by type and state — counts, never a container number', async () => {
+    const stock = [{ typeCode: '45G1', typeLabel: '40ft high cube', line: 'Maersk', sound: 2, damaged: 1, repair: 0, unstated: 0 }];
+    await mount({ list: async () => ({ data: [yard({ stock })] }) as never, visit: vi.fn() as never });
+    await tap(document.querySelector('[data-yard="ent_yard"]'));
+    const lines = document.querySelector('.sheet [data-yard-stock]')!;
+    expect(lines.textContent).toContain('45G1 · 40ft high cube');
+    expect(lines.textContent).toContain(t('fleet.yards.stock.sound', { n: 2 }));
+    expect(lines.textContent).toContain(t('fleet.yards.stock.damaged', { n: 1 }));
+    expect(lines.textContent).not.toContain(t('fleet.yards.stock.repair', { n: 0 }));
+    expect(lines.textContent).toContain('Maersk');
+    expect(document.querySelector('.sheet')?.textContent).not.toMatch(/[A-Z]{4}\d{7}/);
+  });
+
   it('an answered account is shown as answered, and no yard at all is said in words', async () => {
     await mount({ list: async () => ({ data: [yard({ status: 'confirmed', answered90: 2, visits: [{ byId: 'x', byName: 'Kilindini Hauliers', found: 'closed', at: '2026-12-01T09:00:00.000Z', answeredAt: '2026-12-02T07:00:00.000Z' }] })] }) as never, visit: vi.fn() as never });
     await tap(document.querySelector('[data-yard="ent_yard"]'));

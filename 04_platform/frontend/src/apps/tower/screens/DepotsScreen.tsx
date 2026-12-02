@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { Icon, Listing } from '../../../shared/ui';
+import { Icon, Listing, Sheet } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { ContactCardPanel, type ContactCardView } from './ContactCardPanel';
 import { ConsoleAction } from '../ConsoleAction';
 import { ConsoleFold } from '../ConsoleFold';
 import { CountrySelect, useCountryAtlas } from './CountrySelect';
 import { YardSheet } from './YardSheet';
+import { GateBook, GateForm, YardStock, YARD_CONDITIONS, typeSaid, type BoxType, type GateMove, type StockLine, type YardCondition } from './YardGate';
 import { initials } from '../ConsoleMenu';
 import { PlaceMap } from '../../../shared/ui';
 import type { GeoPoint } from '../../../shared/geo';
@@ -31,6 +32,8 @@ export interface DepotRow {
   visits?: DepotVisit[];
   /** Accounts the yard answered in the last 90 days: a count, never a verdict. */
   answered90?: number;
+  /** What it says stands there, counted by type, line and state. */
+  stock?: StockLine[];
   /** How to reach them — their own entry. A finder without it tells you to ring nobody. */
   contact?: ContactCardView;
 }
@@ -91,7 +94,9 @@ export interface DepotRegister {
   country: string;
   note?: string;
   closed: boolean;
-  said: Array<{ containerNo: string; position?: string; note?: string; at: string; by: string }>;
+  said: Array<{ containerNo: string; position?: string; note?: string; at: string; by: string; typeCode?: string; typeLabel?: string; line?: string; condition?: YardCondition; gatedInAt?: string }>;
+  stock?: StockLine[];
+  gate?: GateMove[];
   derived: DepotLeg[];
   inbound: DepotLeg[];
   inBoth: number;
@@ -150,15 +155,19 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
     hours: '',
     pin: null,
   });
-  const [boxForm, setBoxForm] = useState({ containerNo: '', position: '', note: '' });
-  const [find, setFind] = useState({ country: '', q: '' });
+  const [find, setFind] = useState({ country: '', q: '', type: '' });
+  /** The catalogue of container types, once: it is a catalogue and not data. */
+  const [types, setTypes] = useState<BoxType[]>([]);
+  /** The box being gated out, and the box being corrected. */
+  const [outFor, setOutFor] = useState<string | null>(null);
+  const [fixFor, setFixFor] = useState<{ containerNo: string; position: string; condition: YardCondition | '' } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!client) return;
-    const list = await client.api.findDepots(find.country || undefined, find.q || undefined);
+    const list = await client.api.findDepots(find.country || undefined, find.q || undefined, find.type || undefined);
     setRows(list.error ? [] : (((list.data as unknown as { items?: DepotRow[] })?.items ?? []) as DepotRow[]));
     // A company that has never said it holds empties has no register, and that is a 404 rather than a
     // failure — the screen then offers the form instead of an error.
@@ -167,11 +176,18 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
       setRegister(own.error ? null : (own.data as unknown as DepotRegister));
     }
     setRead(true);
-  }, [client, mine, find.country, find.q]);
+  }, [client, mine, find.country, find.q, find.type]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!client) return;
+    void (client.api as never as { containerTypes: () => Promise<{ data?: unknown; error?: unknown }> }).containerTypes().then((r) => {
+      if (!r.error) setTypes(((r.data as { items?: BoxType[] } | null)?.items ?? []).map((b) => ({ code: b.code, label: b.label })));
+    });
+  }, [client]);
 
   const run = async (key: string, write: () => Promise<{ error?: { detail?: string; title?: string } | null }>, message: string, after?: () => void) => {
     setBusy(key);
@@ -303,6 +319,8 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
           <p class="cons__lede">{t('tower.depots.counts', { said: register.said.length, derived: register.derived.length, both: register.inBoth })}</p>
           {/* The basis sits UNDER the numbers as a hint rather than as a second paragraph of argument. */}
           <p class="chint">{register.basis}</p>
+          {/* 2026-12-02 — WHAT STANDS HERE, BY TYPE: counted by the state the yard says each is in. */}
+          <YardStock stock={register.stock ?? []} />
 
           {/* 2026-12-02 — WHAT VISITORS FOUND, and the yard's last word. Drawn first among the lists while an account stands
               unanswered: it is the one thing here waiting for the yard. */}
@@ -359,21 +377,28 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
             {register.said.length === 0 ? (
               <p class="chint">{t('tower.depots.saidNone')}</p>
             ) : (
-              <Listing rows={register.said} words={(s) => [s.containerNo, s.position, s.by, s.note]}>
+              <Listing rows={register.said} words={(s) => [s.containerNo, s.position, s.by, s.note, s.typeCode, s.typeLabel, s.line]}>
                 {(shown) => (
               <div class="cons__facts">
                 {shown.map((s) => (
-                  <div key={s.containerNo} class="cons__fact">
-                    <span class="cons__factk">{s.containerNo}</span>
+                  <div key={s.containerNo} class="cons__fact" data-yard-box={s.containerNo}>
+                    <span class="cons__factk">
+                      {s.containerNo}
+                      {s.condition ? <span class={`ctag ${s.condition === 'sound' ? 'ctag--quiet' : 'ctag--warn'}`}>{t(`tower.depots.cond.${s.condition}` as never)}</span> : null}
+                    </span>
                     <span class="cons__factv">
-                      {s.position || t('tower.depots.noPosition')}
+                      {typeSaid(s, t('tower.depots.typeUnsaid'))}
+                      {s.line ? ` · ${s.line}` : ''}
                       <span class="chint">
-                        {t('tower.depots.saidBy', { by: s.by, d: s.at.slice(0, 10) })}
+                        {s.position || t('tower.depots.noPosition')} · {t('tower.depots.saidBy', { by: s.by, d: s.at.slice(0, 10) })}
                         {s.note ? ` · ${s.note}` : ''}
                       </span>
                     </span>
-                    <button type="button" class="cbtn cbtn--ghost" disabled={busy === `gone-${s.containerNo}`} onClick={() => run(`gone-${s.containerNo}`, () => client!.api.depotBoxGone(register.entityId, s.containerNo), t('tower.depots.goneSaved'))}>
-                      {t('tower.depots.gone')}
+                    <button type="button" class="cbtn cbtn--ghost" data-box-fix onClick={() => setFixFor({ containerNo: s.containerNo, position: s.position ?? '', condition: s.condition ?? '' })}>
+                      {t('tower.depots.correct')}
+                    </button>
+                    <button type="button" class="cbtn cbtn--ghost" data-box-out onClick={() => setOutFor(s.containerNo)}>
+                      {t('tower.depots.gateOut')}
                     </button>
                   </div>
                 ))}
@@ -384,47 +409,35 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
 
             {/* A form behind a click opens in a sheet, like every other on this surface. */}
             <div class="cdos">
-              <ConsoleAction title={t('tower.depots.say')} hint={t('tower.depots.positionHint')}>
+              <ConsoleAction title={t('tower.depots.gateIn')} hint={t('tower.depots.gateInHint')}>
                 {(close) => (
-                  <>
-                    <label class="cfield">
-                      <span class="cfield__label">{t('tower.depots.f.containerNo')}</span>
-                      <input class="cinput" maxLength={13} value={boxForm.containerNo} onChange={(e) => setBoxForm({ ...boxForm, containerNo: (e.target as HTMLInputElement).value.toUpperCase() })} placeholder="MSCU1234566" />
-                    </label>
-                    {/* THEIR words. We record a position; we never assign one — see the screen's own comment. */}
-                    <label class="cfield">
-                      <span class="cfield__label">{t('tower.depots.f.position')}</span>
-                      <input class="cinput" maxLength={60} value={boxForm.position} onChange={(e) => setBoxForm({ ...boxForm, position: (e.target as HTMLInputElement).value })} placeholder={t('tower.depots.f.positionPh')} />
-                    </label>
-                    <div class="twr-panelend">
-                      <button
-                        type="button"
-                        class="cbtn cbtn--primary"
-                        disabled={busy === 'say' || boxForm.containerNo.trim().length < 11}
-                        onClick={() =>
-                          run(
-                            'say',
-                            () =>
-                              client!.api.depotBoxHere(register.entityId, {
-                                containerNo: boxForm.containerNo.trim(),
-                                ...(boxForm.position.trim() ? { position: boxForm.position.trim() } : {}),
-                                ...(who ? { by: who } : {}),
-                              }),
-                            t('tower.depots.saidSaved'),
-                            () => {
-                              setBoxForm({ containerNo: '', position: '', note: '' });
-                              close();
-                            },
-                          )
-                        }
-                      >
-                        {t('tower.depots.say')}
-                      </button>
-                    </div>
-                  </>
+                  <GateForm
+                    dir="in"
+                    types={types}
+                    who={who}
+                    upload={(dataUrl, thumb) => client!.api.uploadMedia('interchange', dataUrl, thumb)}
+                    save={(body) => client!.api.depotGate(register.entityId, 'in', body as never)}
+                    onDone={() => {
+                      close();
+                      setDone(t('tower.depots.gateInSaved'));
+                      void load();
+                    }}
+                  />
                 )}
               </ConsoleAction>
             </div>
+          </div>
+
+          {/* THE GATE BOOK — every move in and out, newest first. Added to, never edited. */}
+          <div class="cons__gate">
+            <div class="cons__gatehead">
+              <span class="cons__gatet">{t('tower.depots.gateBook')}</span>
+            </div>
+            <GateBook
+              latest={register.gate ?? []}
+              readMonth={(month) => client!.api.depotGateBook(register.entityId, month || undefined)}
+              photo={(id, variant) => client!.api.depotGatePhoto(register.entityId, id, variant)}
+            />
           </div>
 
           {/* WHAT WE DERIVED — legs that ended here. Incomplete by construction, and it says so. */}
@@ -482,6 +495,17 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
           <label class="twr-knob cfield">
             <span class="cfield__label">{t('tower.depots.f.search')}</span>
             <input class="cinput" value={find.q} onChange={(e) => setFind({ ...find, q: (e.target as HTMLInputElement).value })} placeholder={t('tower.depots.f.searchPh')} />
+          </label>
+          <label class="twr-knob cfield">
+            <span class="cfield__label">{t('tower.depots.f.type')}</span>
+            <select class="cinput" data-find-type value={find.type} onChange={(e) => setFind({ ...find, type: (e.target as HTMLSelectElement).value })}>
+              <option value="">{t('tower.depots.anyType')}</option>
+              {types.map((b) => (
+                <option key={b.code} value={b.code}>
+                  {b.code} · {b.label}
+                </option>
+              ))}
+            </select>
           </label>
           <div class="twr-knob">
             <CountrySelect value={find.country} onChange={(country) => setFind({ ...find, country })} label={t('tower.depots.f.country')} options={withYards} anyLabel={t('tower.depots.anywhere')} />
@@ -542,6 +566,85 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
           />
         ) : null}
       </ConsoleFold>
+
+      {/* GATE OUT, for the one box tapped: what it is travels from its entry, so only the gate's own facts are asked. */}
+      {register && outFor ? (
+        <Sheet open onClose={() => setOutFor(null)} title={t('tower.depots.gateOut')}>
+          <GateForm
+            dir="out"
+            containerNo={outFor}
+            types={types}
+            who={who}
+            upload={(dataUrl, thumb) => client!.api.uploadMedia('interchange', dataUrl, thumb)}
+            save={(body) => client!.api.depotGate(register.entityId, 'out', body as never)}
+            onDone={() => {
+              setOutFor(null);
+              setDone(t('tower.depots.gateOutSaved'));
+              void load();
+            }}
+          />
+        </Sheet>
+      ) : null}
+
+      {/* A CORRECTION: where it stands now, or its state. Never a move through the gate. */}
+      {register && fixFor ? (
+        <Sheet open onClose={() => setFixFor(null)} title={t('tower.depots.correct')}>
+          <div data-yard-fix>
+            <p class="cons__lede">{fixFor.containerNo}</p>
+            <label class="cfield">
+              <span class="cfield__label">{t('tower.depots.f.position')}</span>
+              <input class="cinput" maxLength={60} value={fixFor.position} onInput={(e) => setFixFor({ ...fixFor, position: (e.target as HTMLInputElement).value })} placeholder={t('tower.depots.f.positionPh')} />
+            </label>
+            <p class="cfield__label" id="yard-fix-cond">
+              {t('tower.depots.f.conditionNow')}
+            </p>
+            <div class="twr-panelend" role="group" aria-labelledby="yard-fix-cond">
+              {YARD_CONDITIONS.map((c) => (
+                <button key={c} type="button" class={`cbtn ${fixFor.condition === c ? 'cbtn--primary' : 'cbtn--ghost'}`} aria-pressed={fixFor.condition === c} data-condition={c} onClick={() => setFixFor({ ...fixFor, condition: c })}>
+                  {t(`tower.depots.cond.${c}` as never)}
+                </button>
+              ))}
+            </div>
+            <div class="twr-panelend">
+              <button
+                type="button"
+                class="cbtn cbtn--primary"
+                data-fix-save
+                disabled={busy === 'fix'}
+                onClick={() =>
+                  run(
+                    'fix',
+                    () =>
+                      client!.api.depotBoxHere(register.entityId, {
+                        containerNo: fixFor.containerNo,
+                        ...(fixFor.position.trim() ? { position: fixFor.position.trim() } : {}),
+                        ...(fixFor.condition ? { condition: fixFor.condition } : {}),
+                        ...(who ? { by: who } : {}),
+                      }),
+                    t('tower.depots.corrected'),
+                    () => setFixFor(null),
+                  )
+                }
+              >
+                {t('tower.depots.correctSave')}
+              </button>
+            </div>
+            {/* A number typed wrongly never came through the gate, so it is taken off, not gated out. */}
+            <p class="chint">{t('tower.depots.mistakeHint')}</p>
+            <div class="twr-panelend">
+              <button
+                type="button"
+                class="cbtn cbtn--ghost"
+                data-fix-mistake
+                disabled={busy === 'mistake'}
+                onClick={() => run('mistake', () => client!.api.depotBoxGone(register.entityId, fixFor.containerNo), t('tower.depots.goneSaved'), () => setFixFor(null))}
+              >
+                {t('tower.depots.mistake')}
+              </button>
+            </div>
+          </div>
+        </Sheet>
+      ) : null}
     </>
   );
 }

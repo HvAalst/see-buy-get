@@ -1,6 +1,8 @@
 import { Test } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
+import { EntityService } from '../src/foundation/entity/entity.service';
+import { AuthService } from '../src/foundation/auth/auth.service';
 import { AppModule } from '../src/app.module';
 import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
 
@@ -100,5 +102,72 @@ describe('a yard’s entry, questioned and answered, over the wire', () => {
     expect(noEntry.body).toMatchObject({ code: 'INVALID_STATE', detail: 'That yard has said it no longer holds empties' });
     const noWayBack = await http().post(`/v1/sbg/depots/${yard}/confirm`).set(operator).send({ by: 'Gate' });
     expect(noWayBack.body).toMatchObject({ code: 'INVALID_STATE' });
+  });
+
+  it('a yard gates a box in and out; its book is its own; the finder carries counts by type and never a number', async () => {
+    const yard = await company('Ruiru Empties');
+    const other = await company('Thika Road Hauliers');
+    await http().post('/v1/sbg/depots').set(operator).send({ entityId: yard, placeLabel: 'Ruiru empty yard', country: 'KE', by: 'Amina Otieno' }).expect(201);
+    const gate = (dir: string, body: Record<string, unknown>) => http().post(`/v1/sbg/depots/${yard}/gate/${dir}`).set(operator).send({ by: 'Gate', ...body });
+
+    // Refused whole: no state, an unknown type, a bad number, a photograph we do not hold.
+    expect((await gate('in', { containerNo: 'CSQU3054383' }).expect(400)).body).toBeDefined();
+    expect((await gate('in', { containerNo: 'CSQU3054383', condition: 'fine' })).body.detail).toMatch(/what state/);
+    expect((await gate('in', { containerNo: 'CSQU3054383', condition: 'sound', typeCode: '45GI' })).body.detail).toMatch(/container type 45GI/);
+    expect((await gate('in', { containerNo: 'CSQU3054384', condition: 'sound' })).body.detail).toMatch(/check digit/);
+    expect((await gate('in', { containerNo: 'CSQU3054383', condition: 'sound', photoIds: ['med_nobody_sent'] })).status).toBeGreaterThanOrEqual(400);
+    expect((await http().get(`/v1/sbg/depots/${yard}/register`).set(operator).expect(200)).body).toMatchObject({ said: [], gate: [], stock: [] });
+
+    const inn = (await gate('in', { containerNo: 'CSQU3054383', typeCode: '45G1', line: 'Maersk', condition: 'sound', position: 'C-12', truckPlate: 'kca 123x', party: 'Thika Road Hauliers' }).expect(201)).body;
+    expect(inn.said).toEqual([expect.objectContaining({ containerNo: 'CSQU3054383', typeCode: '45G1', line: 'Maersk', condition: 'sound', position: 'C-12', by: 'Gate' })]);
+    expect(inn.stock).toEqual([expect.objectContaining({ typeCode: '45G1', line: 'Maersk', sound: 1, damaged: 0, repair: 0, unstated: 0 })]);
+    expect(inn.gate).toEqual([expect.objectContaining({ dir: 'in', truckPlate: 'KCA 123X', party: 'Thika Road Hauliers' })]);
+    expect((await gate('in', { containerNo: 'CSQU3054383', condition: 'sound' })).body.detail).toMatch(/already listed as standing/);
+
+    // The finder: who has a 45G1 — counts, and never the container number.
+    const found = (await http().get('/v1/sbg/depots').query({ type: '45G1', line: 'maersk' }).set(operator).expect(200)).body.items;
+    const mine = found.find((d: { entityId: string }) => d.entityId === yard);
+    expect(mine.stock).toEqual(inn.stock);
+    expect(JSON.stringify(found)).not.toContain('CSQU3054383');
+    const none = (await http().get('/v1/sbg/depots').query({ type: '22G1' }).set(operator).expect(200)).body.items;
+    expect(none.find((d: { entityId: string }) => d.entityId === yard)).toBeUndefined();
+
+    // The gate book is the yard's own: no caller without a sign-in, and no photograph it does not cite.
+    await http().get(`/v1/sbg/depots/${yard}/gate`).expect(401);
+    await http().get(`/v1/sbg/depots/${yard}/gate/photos/med_nobody_sent`).set(operator).expect(404);
+    await http().get(`/v1/sbg/depots/${other}/gate`).set(operator).expect(404);
+
+    // Another company, signed in as itself, reads neither this yard's gate book nor gates anything through it.
+    const theirs = { authorization: `Bearer ${app.get(AuthService).mintActorToken({ role: 'entity_admin', did: app.get(EntityService).get(other).did, tenant: other, actorName: 'Wanjiru' }).access_token}` };
+    await http().get(`/v1/sbg/depots/${yard}/gate`).set(theirs).expect(403);
+    await http().post(`/v1/sbg/depots/${yard}/gate/out`).set(theirs).send({ containerNo: 'CSQU3054383', condition: 'sound' }).expect(403);
+
+    // A real photograph, cited by THIS yard's book, is read through this yard's book and through no other yard's.
+    const png = `data:image/png;base64,${Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('a box at the gate')]).toString('base64')}`;
+    // Taken by the yard's own person, signed in as the yard: a photograph belongs to whoever sent it.
+    const own = { authorization: `Bearer ${app.get(AuthService).mintActorToken({ role: 'entity_admin', did: app.get(EntityService).get(yard).did, tenant: yard, actorName: 'Gate' }).access_token}` };
+    const mediaId = (await http().post('/v1/sbg/media').set(own).send({ kind: 'interchange', dataUrl: png }).expect(201)).body.mediaId as string;
+    const second = await company('Juja Empties');
+    await http().post('/v1/sbg/depots').set(operator).send({ entityId: second, placeLabel: 'Juja empty yard', country: 'KE', by: 'Amina Otieno' }).expect(201);
+    const shot = (await http().post(`/v1/sbg/depots/${yard}/gate/in`).set(own).send({ containerNo: 'TGHU7654320', condition: 'sound', photoIds: [mediaId] }).expect(201)).body;
+    expect(shot.gate[0].photoRefs).toEqual([mediaId]);
+    await http().get(`/v1/sbg/depots/${yard}/gate/photos/${mediaId}`).set(own).expect(200);
+    await http().get(`/v1/sbg/depots/${yard}/gate/photos/${mediaId}`).set(theirs).expect(403);
+    await http().get(`/v1/sbg/depots/${second}/gate/photos/${mediaId}`).set(operator).expect(404);
+    await gate('out', { containerNo: 'TGHU7654320', condition: 'sound' }).expect(201);
+
+    // Out: only a box standing there, with its state at the gate.
+    expect((await gate('out', { containerNo: 'TGHU7654320', condition: 'sound' }).expect(404)).body.detail).toMatch(/not listed as standing/);
+    const out = (await gate('out', { containerNo: 'CSQU3054383', condition: 'damaged', party: 'Thika Road Hauliers', note: 'Dent, left door' }).expect(201)).body;
+    expect(out.said).toEqual([]);
+    expect(out.stock).toEqual([]);
+    const book = (await http().get(`/v1/sbg/depots/${yard}/gate`).set(operator).expect(200)).body;
+    expect(book.moves.map((m: { dir: string; typeCode?: string; condition: string }) => [m.dir, m.typeCode, m.condition])).toEqual([
+      ['out', '45G1', 'damaged'],
+      ['out', undefined, 'sound'],
+      ['in', undefined, 'sound'],
+      ['in', '45G1', 'sound'],
+    ]);
+    expect(book.months).toEqual([book.month]);
   });
 });

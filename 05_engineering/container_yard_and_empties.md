@@ -340,6 +340,32 @@ rather than confirming it.
    taking custody of anything (§4e).
 4. **The CSC plate date:** carried, with nothing stated about it (§4a).
 
+## 7a. A professional yard — decided by the owner, 2026-12-02
+
+The owner: *"professionalise the yard"*, and of the four parts offered, all four: **the gate book, stock by type,
+release and visit, the yard profile.** §3 and §e1 do not move: still no yard map, no slot allocation, no stacking plan;
+where a box stands stays the yard's own words.
+
+- **Part 1 — stock by type, and the gate book. BUILT 2026-12-02.** A box in a yard carries its ISO size and type
+  (selected from the standard's tables, `container-type.ts`), whose it is (the line or owner, the yard's words) and
+  its state (`sound`, `damaged`, `repair`). It comes in and goes out through a gate (`EmptyDepotService.gateIn` /
+  `gateOut`; `POST sbg/depots/:entityId/gate/in` and `/gate/out`): each move dated, with the truck plate, the
+  driver, who it came from or went to, the state at the gate, a note and up to four photographs. Refused before
+  anything is written: a bad number, an unknown type, no state said, a box already standing there, a box not standing
+  there, a photograph we do not hold. The gate book is added to and never edited; it is kept a month to a list
+  (`empty-depot-gate`, keyed `yard|YYYY-MM`), the register carries the latest twenty, and one month is read at
+  `GET sbg/depots/:entityId/gate?month=`. A photograph is read only where that yard's book cites it
+  (`GET …/gate/photos/:mediaId`, not found otherwise). A correction (`say`) keeps what it does not mention and is
+  not a move through the gate. **Stock is counted by type, line and state and never added into one total**
+  (`stock` on the register and on the finder's row); the finder answers `?type=45G1&line=…`. Counts travel; container
+  numbers still never leave the yard's own register. Screens: the Yard screen of the Business app and the console
+  (`YardGate.tsx`: "Gate in", "Gate out", "Correct", "Gate book", the stock lines, a type filter on the finder), the
+  yard's sheet, and the Fleet app's yard sheet and search.
+- **Part 2 — the yard profile.** Not built yet: which lines' boxes it takes, its services, its lifting equipment,
+  whether it buys or sells boxes.
+- **Part 3 — release and visit.** Not built yet: a haulier announces a visit (box type or release reference, truck,
+  driver, time); the yard accepts or declines; the gate ticks it off.
+
 ## 8. Still open
 
 - ~~**What a yard is, in the entity model.**~~ **ANSWERED BY Y4:** a depot is a COMPANY that says it holds
