@@ -4,6 +4,8 @@ import { useT } from '../../../shared/i18n';
 import { downscaleImage } from '../../../shared/media';
 import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
 import { ConsolePick } from '../ConsolePick';
+import { toCsv } from '../../../shared/csv';
+import { triggerDownload } from '../../../shared/download';
 
 /**
  * 2026-12-02 — A PROFESSIONAL YARD, part 1 (the owner: "professionalise the yard"): stock by type, and a gate book.
@@ -116,7 +118,7 @@ export function GateForm({
   types: BoxType[];
   who?: string;
   /** What an announced visit already said: the truck, the driver, who is coming, the type. Shown filled in, and still the gate’s to correct. */
-  preset?: { typeCode?: string; truckPlate?: string; driverName?: string; party?: string };
+  preset?: { typeCode?: string; truckPlate?: string; driverName?: string; party?: string; note?: string };
   arrivalId?: string;
   upload: (dataUrl: string, thumbDataUrl?: string) => Promise<{ data?: unknown; error?: unknown }>;
   save: (body: GateBody) => Promise<Failed>;
@@ -131,7 +133,7 @@ export function GateForm({
     truckPlate: preset?.truckPlate ?? '',
     driverName: preset?.driverName ?? '',
     party: preset?.party ?? '',
-    note: '',
+    note: preset?.note ?? '',
   });
   const [condition, setCondition] = useState<YardCondition | null>(null);
   const [shot, setShot] = useState<{ dataUrl: string; thumbDataUrl?: string } | null>(null);
@@ -286,6 +288,7 @@ export function GateBook({
   const [months, setMonths] = useState<string[]>([]);
   const [asked, setAsked] = useState<GateMove[] | null>(null);
   const [big, setBig] = useState<string | null>(null);
+  const [fetching, setFetching] = useState(false);
 
   // The months there are, learned once from this month's own read; the list on the register is the latest across months.
   useEffect(() => {
@@ -311,6 +314,38 @@ export function GateBook({
   };
 
   const moves = month ? (asked ?? []) : latest;
+  // One month of the book as a file for a spreadsheet: the month chosen, or the newest there is. Read again, whole —
+  // the list on the page is only the latest few.
+  const fileMonth = month || months[0] || '';
+  const download = async () => {
+    if (!fileMonth || fetching) return;
+    setFetching(true);
+    const r = await readMonth(fileMonth);
+    setFetching(false);
+    const all = ((r.data as { moves?: GateMove[] } | null)?.moves ?? []) as GateMove[];
+    triggerDownload(
+      `gate-book-${fileMonth}.csv`,
+      // The mark at the start tells a spreadsheet the letters are UTF-8, so an Amharic or Bulgarian name stays readable.
+      '\uFEFF' +
+        toCsv(
+          [
+            t('tower.depots.csv.when'),
+            t('tower.depots.csv.dir'),
+            t('tower.depots.f.containerNo'),
+            t('tower.depots.f.type'),
+            t('tower.depots.f.line'),
+            t('tower.depots.f.condition'),
+            t('tower.depots.f.truck'),
+            t('tower.depots.f.driver'),
+            t('tower.depots.csv.party'),
+            t('tower.depots.csv.note'),
+            t('tower.depots.csv.by'),
+            t('tower.depots.csv.photos'),
+          ],
+          all.map((m) => [m.at, t(`tower.depots.gate.${m.dir}` as never), m.containerNo, typeSaid(m, ''), m.line, t(`tower.depots.cond.${m.condition}` as never), m.truckPlate, m.driverName, m.party, m.note, m.by, m.photoRefs.length]),
+        ),
+    );
+  };
   return (
     <div data-gate-book>
       {months.length > 1 ? (
@@ -356,6 +391,13 @@ export function GateBook({
           ))}
         </div>
       )}
+      {fileMonth ? (
+        <div class="twr-panelend">
+          <button type="button" class="cbtn cbtn--ghost" data-gate-download disabled={fetching} onClick={() => void download()}>
+            {t('tower.depots.gateDownload', { month: fileMonth })}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -384,6 +384,7 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
             </div>
             <YardArrivalsPanel
               items={arrivals}
+              hours={register.contact as never}
               onAnswer={async (id, accept, reason) => {
                 const r = await client!.api.answerArrival(register.entityId, id, { accept, ...(reason ? { reason } : {}), ...(who ? { by: who } : {}) });
                 if (r.error) return r.error.detail || r.error.title || t('tower.depots.gateFailed');
@@ -702,7 +703,7 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
                 types={types}
                 who={who}
                 arrivalId={gateFor.id}
-                preset={{ typeCode: gateFor.typeCode, truckPlate: gateFor.truckPlate, driverName: gateFor.driverName, party: gateFor.byName }}
+                preset={{ typeCode: gateFor.typeCode, truckPlate: gateFor.truckPlate, driverName: gateFor.driverName, party: gateFor.byName, ...(gateFor.releaseRef ? { note: t('tower.depots.arr.refNote', { ref: gateFor.releaseRef }) } : {}) }}
                 upload={(dataUrl, thumb) => client!.api.uploadMedia('interchange', dataUrl, thumb)}
                 save={(body) => client!.api.depotGate(register.entityId, gateFor.purpose === 'return' ? 'in' : 'out', body as never)}
                 onDone={() => {

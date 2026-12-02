@@ -348,7 +348,7 @@ describe('a yard’s gate and its stock by type', () => {
     ];
     const items: Arrival[] = [
       { ...ARRIVAL, state: 'accepted', driverName: 'Juma' },
-      { ...ARRIVAL, id: 'arr_back', purpose: 'return', state: 'accepted', truckPlate: 'KDA 7', typeCode: '22G1' },
+      { ...ARRIVAL, id: 'arr_back', purpose: 'return', state: 'accepted', truckPlate: 'KDA 7', typeCode: '22G1', releaseRef: undefined },
       { ...ARRIVAL, id: 'arr_wait' },
     ];
     const depotGate = vi.fn(async () => ({ data: register({ said }) }));
@@ -372,10 +372,12 @@ describe('a yard’s gate and its stock by type', () => {
     expect((out.querySelector('[data-gate="truckPlate"]') as HTMLInputElement).value).toBe('KCA 123X');
     expect((out.querySelector('[data-gate="driverName"]') as HTMLInputElement).value).toBe('Juma');
     expect((out.querySelector('[data-gate="party"]') as HTMLInputElement).value).toBe('Kilindini Hauliers');
+    // The release reference the haulier gave is already in the note: nobody types it twice.
+    expect((out.querySelector('[data-gate="note"]') as HTMLInputElement).value).toBe(t('tower.depots.arr.refNote', { ref: 'REL-7781' }));
     await tap(out.querySelector('[data-condition="sound"]'));
     await tap(out.querySelector('[data-gate-save]'));
     await settle();
-    expect(depotGate).toHaveBeenCalledWith(YARD, 'out', { containerNo: 'CSQU3054383', condition: 'sound', truckPlate: 'KCA 123X', driverName: 'Juma', party: 'Kilindini Hauliers', arrivalId: 'arr_1', by: 'Amina' });
+    expect(depotGate).toHaveBeenCalledWith(YARD, 'out', { containerNo: 'CSQU3054383', condition: 'sound', truckPlate: 'KCA 123X', driverName: 'Juma', party: 'Kilindini Hauliers', note: t('tower.depots.arr.refNote', { ref: 'REL-7781' }), arrivalId: 'arr_1', by: 'Amina' });
     expect(document.querySelector('.sheet [data-gate-for]')).toBeNull();
 
     // To return: the gate-in form at once, with the kind and the truck the haulier named.
@@ -432,5 +434,90 @@ describe('a yard’s gate and its stock by type', () => {
     await tap(form().querySelector('[data-arr-send]'));
     await settle();
     expect(announceArrival).toHaveBeenCalledTimes(1);
+  });
+
+  it('the yard’s own list marks a visit still ahead whose time is outside its hours, and no other', async () => {
+    const contact = { phone: '+254 712 345 678', visitDays: ['mon', 'tue', 'wed', 'thu', 'fri'], visitFrom: '08:00', visitTo: '17:00', saidAt: '', saidBy: '', basis: '' };
+    // Times as the yard's own clock reads them, whatever clock the test runs on.
+    const at = (local: string) => new Date(local).toISOString();
+    const items: Arrival[] = [
+      { ...ARRIVAL, id: 'arr_sat', at: at('2026-12-05T10:00') },
+      { ...ARRIVAL, id: 'arr_late', state: 'accepted', at: at('2026-12-04T19:00') },
+      { ...ARRIVAL, id: 'arr_ok', at: at('2026-12-04T10:00') },
+      // Half an hour after closing on the yard's clock — which a clock an hour behind would read as open.
+      { ...ARRIVAL, id: 'arr_edge', at: at('2026-12-04T17:30') },
+      { ...ARRIVAL, id: 'arr_been', state: 'done', at: at('2026-12-05T10:00') },
+      { ...ARRIVAL, id: 'arr_missed', missed: true, at: at('2026-12-05T10:00') },
+    ];
+    await mount({ name: 'Amina', entityId: YARD }, standIn({ depotRegister: async () => ({ data: register({ contact: contact as never }) }), yardArrivals: async () => ({ data: { items } }) }));
+    const mark = (id: string) => document.querySelector(`[data-yard-arrivals] [data-arrival="${id}"] [data-arrival-outside]`);
+    expect(mark('arr_sat')?.textContent).toBe(t('tower.depots.arr.outsideYours'));
+    expect(mark('arr_late')?.textContent).toBe(t('tower.depots.arr.outsideYours'));
+    expect(mark('arr_ok')).toBeNull();
+    expect(mark('arr_edge')?.textContent).toBe(t('tower.depots.arr.outsideYours'));
+    expect(mark('arr_been')).toBeNull();
+    expect(mark('arr_missed')).toBeNull();
+    // Said, and the answer is still the yard's: the visit outside the hours can be accepted.
+    expect(document.querySelector('[data-arrival="arr_sat"] [data-arrival-accept]')).not.toBeNull();
+    await act(async () => {
+      render(null, host);
+    });
+    document.body.innerHTML = '';
+
+    // A yard that gave no hours has nothing to judge by, and marks nothing.
+    await mount({ name: 'Amina', entityId: YARD }, standIn({ yardArrivals: async () => ({ data: { items } }) }));
+    expect(document.querySelector('[data-arrival="arr_sat"]')).not.toBeNull();
+    expect(document.querySelector('[data-arrival-outside]')).toBeNull();
+  });
+
+  it('the gate book goes out as a file: the whole month read again, one row a move, and a cell that begins like a formula kept as text', async () => {
+    const whole: GateMove[] = [MOVE, { ...MOVE, id: 'gm_2', dir: 'out', containerNo: 'TGHU7654320', condition: 'damaged', party: '=Rift, Valley', note: 'Dented "left" door', photoRefs: ['med_1'] }];
+    const depotGateBook = vi.fn(async (_y: string, month?: string) => ({ data: { month: month ?? '2026-12', months: ['2026-12', '2026-11'], moves: month === '2026-11' ? [] : whole } }));
+    const made: Blob[] = [];
+    const before = URL.createObjectURL;
+    URL.createObjectURL = ((b: Blob) => (made.push(b), 'blob:gate')) as never;
+    try {
+      // The page shows only the latest move; the file carries the month.
+      await mount({ name: 'Amina', entityId: YARD }, standIn({ depotRegister: async () => ({ data: register({ gate: [MOVE] }) }), depotGateBook }));
+      const button = () => document.querySelector('[data-gate-book] [data-gate-download]')!;
+      expect(button().textContent).toBe(t('tower.depots.gateDownload', { month: '2026-12' }));
+      await tap(button());
+      await settle();
+      expect(depotGateBook).toHaveBeenLastCalledWith(YARD, '2026-12');
+      expect(made).toHaveLength(1);
+      const text = await made[0].text();
+      const lines = text.replace(/^\uFEFF/, '').split('\r\n');
+      expect(lines).toHaveLength(3);
+      // Every column under its own heading, in the order the book is read.
+      expect(lines[0]).toBe(
+        ['tower.depots.csv.when', 'tower.depots.csv.dir', 'tower.depots.f.containerNo', 'tower.depots.f.type', 'tower.depots.f.line', 'tower.depots.f.condition', 'tower.depots.f.truck', 'tower.depots.f.driver', 'tower.depots.csv.party', 'tower.depots.csv.note', 'tower.depots.csv.by', 'tower.depots.csv.photos']
+          .map((k) => t(k as never))
+          .join(','),
+      );
+      expect(lines[1]).toBe(['2026-12-01T08:15:00.000Z', t('tower.depots.gate.in'), 'CSQU3054383', '45G1', 'Maersk', t('tower.depots.cond.sound'), 'KCA 123X', '', 'Kilindini Hauliers', '', 'Gate', '0'].join(','));
+      expect(lines[2].endsWith(`"'=Rift, Valley","Dented ""left"" door",Gate,1`)).toBe(true);
+      expect(lines[1]).toContain('CSQU3054383');
+      expect(lines[1]).toContain(t('tower.depots.gate.in'));
+      expect(lines[1]).toContain(t('tower.depots.cond.sound'));
+      expect(lines[2]).toContain('TGHU7654320');
+      expect(lines[2]).toContain(`"'=Rift, Valley"`);
+      expect(lines[2]).toContain('"Dented ""left"" door"');
+      // The month chosen is the month downloaded.
+      await pick(document.querySelector('[data-gate-month]'), '2026-11');
+      await settle();
+      expect(button().textContent).toBe(t('tower.depots.gateDownload', { month: '2026-11' }));
+      await tap(button());
+      await settle();
+      expect(depotGateBook).toHaveBeenLastCalledWith(YARD, '2026-11');
+      expect((await made[1].text()).replace(/^\uFEFF/, '').split('\r\n')).toHaveLength(1);
+    } finally {
+      URL.createObjectURL = before;
+    }
+  });
+
+  it('a yard with no move through its gate is offered no file', async () => {
+    await mount({ name: 'Amina', entityId: YARD }, standIn({ depotGateBook: async () => ({ data: { month: '2026-12', months: [], moves: [] } }) }));
+    expect(document.querySelector('[data-gate-book]')).not.toBeNull();
+    expect(document.querySelector('[data-gate-download]')).toBeNull();
   });
 });

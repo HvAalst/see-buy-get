@@ -71,6 +71,17 @@ export function outsideVisitHours(place: VisitDates | undefined | null, local: s
   return clock >= window.from && clock < window.to ? null : window;
 }
 
+/**
+ * A MOMENT AS THE READER'S OWN CLOCK SHOWS IT, in the shape `outsideVisitHours` reads. For the yard reading its own
+ * list: its people sit at the yard, so their clock is the yard's. Empty for a moment that is none.
+ */
+export function clockStamp(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
 const minutes = (clock: string): number => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
 
 /** An hour to choose, as a button says it: "10:00" for a whole hour, "16:00–16:30" for the last part of one. */

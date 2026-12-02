@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { useT, readerLocale } from '../../../shared/i18n';
 import type { BoxType } from './YardGate';
 import { ConsolePick } from '../ConsolePick';
-import { outsideVisitHours, type VisitDates } from '../../../shared/visitHours';
+import { clockStamp, outsideVisitHours, type VisitDates } from '../../../shared/visitHours';
 
 /**
  * 2026-12-02 — A PROFESSIONAL YARD, part 3 (the owner: "professionalise the yard"): RELEASE AND VISIT.
@@ -75,11 +75,14 @@ function StateTag({ a }: { a: Arrival }) {
 /** THE YARD'S LIST: who is coming. A visit still asked gets a yes or a no; an accepted one is ticked off at the gate. */
 export function YardArrivalsPanel({
   items,
+  hours,
   onAnswer,
   onDone,
   onGate,
 }: {
   items: Arrival[];
+  /** The yard's own days and hours: a visit still ahead whose time falls outside them is marked, so the answer is a knowing one. */
+  hours?: VisitDates | null;
   onAnswer: (id: string, accept: boolean, reason?: string) => Promise<string | null>;
   onDone: (id: string) => Promise<string | null>;
   /** Gate the container in or out for this visit: the truck and driver travel into the gate form, and the move ticks the visit off. */
@@ -114,6 +117,11 @@ export function YardArrivalsPanel({
             <span class="cons__factk">
               {a.byName}
               <StateTag a={a} />
+              {(a.state === 'asked' || a.state === 'accepted') && !a.missed && outsideVisitHours(hours, clockStamp(a.at)) ? (
+                <span class="ctag ctag--warn" data-arrival-outside>
+                  {t('tower.depots.arr.outsideYours')}
+                </span>
+              ) : null}
             </span>
             <Facts a={a} who={false} />
             {a.state === 'asked' && declining !== a.id ? (

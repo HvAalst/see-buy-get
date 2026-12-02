@@ -397,6 +397,13 @@ where a box stands stays the yard's own words.
   `shared/visitHours.ts`, the same rules as the server's `visitWindowOn`): the hours are the yard's own claim, the
   yard still answers, and a yard that gave nothing to judge by says nothing. The time typed is read on the yard's own
   clock: a haulier names a time at the yard.
+- **The yard sees it too, the reference travels, and the book goes out as a file. BUILT 2026-12-02** (the owner: "fix them
+  as recommended"). On the yard's own list a visit still ahead (asked or accepted, not missed) whose time is outside the
+  yard's hours carries the mark "Outside your hours" (`clockStamp` + `outsideVisitHours`, the moment read on the reader's
+  clock: the yard's people sit at the yard). The release reference a haulier gave is put in the gate form's note when the
+  form opens from the visit, and stays the gate's to correct. Under the gate book a button downloads one month — the
+  month chosen, else the newest — read again whole from the server and written by the shared `toCsv`, so a cell that
+  begins like a formula stays text. No new route.
 
 ## 8. Still open
 

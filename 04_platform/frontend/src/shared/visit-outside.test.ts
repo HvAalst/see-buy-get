@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { outsideVisitHours } from './visitHours';
+import { clockStamp, outsideVisitHours } from './visitHours';
 
 /*
  * 2026-12-02 — a visit announced for a time the yard is shut is said before it is sent, and never refused: the hours
@@ -38,5 +38,11 @@ describe('a time judged against the hours a place gave', () => {
     expect(outsideVisitHours({ visitDays: ['mon'] }, '2026-12-08T03:00')).toEqual({ closed: true });
     expect(outsideVisitHours(yard, '')).toBeNull();
     expect(outsideVisitHours(yard, 'tomorrow')).toBeNull();
+  });
+
+  it('a moment is read on the reader’s own clock, and a moment that is none reads as nothing', () => {
+    expect(clockStamp(new Date(2026, 11, 4, 23, 30).toISOString())).toBe('2026-12-04T23:30');
+    expect(clockStamp(new Date(2026, 0, 5, 0, 5).toISOString())).toBe('2026-01-05T00:05');
+    expect(clockStamp('soon')).toBe('');
   });
 });
