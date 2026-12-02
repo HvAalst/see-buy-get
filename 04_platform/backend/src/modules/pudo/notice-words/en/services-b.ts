@@ -134,6 +134,7 @@ export const EN_SERVICES_B = {
   'emptyDepot.account.title': '{name} says what they found at your yard',
   'emptyDepot.account.bodyNothing': '{name} went to {yard} and found no empty containers there. It is shown beside your entry. Open your yard to answer.',
   'emptyDepot.account.bodyClosed': '{name} went to {yard} and found it closed. It is shown beside your entry. Open your yard to answer.',
+  'emptyDepot.account.bodyEmpties': '{name} went to {yard} and found empty containers there. It is shown beside your entry.',
   'emptyDepot.answered.title': '{yard} answers what you found',
   'emptyDepot.answered.body': '{yard} says again that it holds empty containers. Your words stay on its entry, marked as answered.',
   'carriageContract.offered.title': '{fleet} offers you a carriage contract',

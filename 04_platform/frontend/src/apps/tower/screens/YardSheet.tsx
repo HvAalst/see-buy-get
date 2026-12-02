@@ -40,10 +40,10 @@ export function vcardFor(d: DepotRow): string {
  * contacts" that hands over a vCard, because the next act after finding a yard is ringing them, and
  * the act after that is ringing them again next month.
  */
-export function YardSheet({ yard, onClose, onVisit }: { yard: DepotRow; onClose: () => void; onVisit?: (found: 'nothing' | 'closed', note: string) => Promise<string | null> }) {
+export function YardSheet({ yard, onClose, onVisit }: { yard: DepotRow; onClose: () => void; onVisit?: (found: 'nothing' | 'closed' | 'empties', note: string) => Promise<string | null> }) {
   const t = useT();
   // 2026-12-02 — "I was there": what a visitor found, given from the yard's own sheet (the owner: "Both can correct it").
-  const [found, setFound] = useState<'nothing' | 'closed' | null>(null);
+  const [found, setFound] = useState<'nothing' | 'closed' | 'empties' | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
@@ -128,7 +128,7 @@ export function YardSheet({ yard, onClose, onVisit }: { yard: DepotRow; onClose:
           <div data-yard-visit>
             <p class="cfield__label">{t('tower.depots.wasThere')}</p>
             <div class="twr-panelend">
-              {(['nothing', 'closed'] as const).map((x) => (
+              {(['nothing', 'closed', 'empties'] as const).map((x) => (
                 <button key={x} type="button" class={`cbtn ${found === x ? 'cbtn--primary' : 'cbtn--ghost'}`} aria-pressed={found === x} data-found={x} onClick={() => setFound(x)}>
                   {t(`tower.depots.found.${x}` as never)}
                 </button>

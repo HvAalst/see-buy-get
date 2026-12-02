@@ -38,7 +38,7 @@ export interface DepotRow {
 export interface DepotVisit {
   byId: string;
   byName: string;
-  found: 'nothing' | 'closed';
+  found: 'nothing' | 'closed' | 'empties';
   note?: string;
   at: string;
   answeredAt?: string;

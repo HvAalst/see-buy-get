@@ -10,7 +10,7 @@ import type { Result, SbgClient } from '../../lib/sbg';
 export interface YardVisit {
   byId: string;
   byName: string;
-  found: 'nothing' | 'closed';
+  found: 'nothing' | 'closed' | 'empties';
   note?: string;
   at: string;
   answeredAt?: string;
@@ -41,7 +41,7 @@ export function yardsApi(sbg: SbgClient) {
       return (r.error ? r : { ...r, data: r.data?.items ?? [] }) as Result<Yard[]>;
     },
     /** What this fleet found there. Answered with the yard's row as it now stands. */
-    visit: (entityId: string, body: { found: 'nothing' | 'closed'; note?: string }): Promise<Result<Yard>> =>
+    visit: (entityId: string, body: { found: 'nothing' | 'closed' | 'empties'; note?: string }): Promise<Result<Yard>> =>
       sbg.request((c) => c.POST('/v1/sbg/depots/{entityId}/visits', { params: { path: { entityId } }, body: body as never })) as never,
   };
 }

@@ -48,7 +48,7 @@ export const NL_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.emptyDepot.thatCompanyHasNotSaid': 'Dat bedrijf heeft niet gezegd dat het lege containers heeft',
   'refuse.emptyDepot.yardIsClosed': 'Dat depot heeft gezegd dat het geen lege containers meer heeft',
   'refuse.emptyDepot.yourOwnYard': 'Dit is je eigen depot: zeg in het eigen register wat er staat',
-  'refuse.emptyDepot.sayWhatYouFound': 'Zeg wat je daar aantrof: niets, of het depot was gesloten',
+  'refuse.emptyDepot.sayWhatYouFound': 'Zeg wat je daar aantrof: niets, het depot gesloten, of lege containers',
   'refuse.emptyDepot.closedYardConfirms': 'Dit depot staat niet meer op de lijst: meld eerst opnieuw dat het lege containers heeft',
   'refuse.fblNote.giveTheBillSNumber': 'Geef het nummer van het cognossement, zoals gedrukt',
   'refuse.fblNote.giveTheForwarderThatIssued': 'Geef de expediteur die het uitgaf, zoals gedrukt',

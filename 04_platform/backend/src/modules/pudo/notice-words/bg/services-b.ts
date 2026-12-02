@@ -135,6 +135,7 @@ export const BG_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'emptyDepot.account.title': '{name} казва какво е намерил във Вашето депо',
   'emptyDepot.account.bodyNothing': '{name} отиде до {yard} и не намери празни контейнери там. Показва се до Вашия запис. Отворете депото си, за да отговорите.',
   'emptyDepot.account.bodyClosed': '{name} отиде до {yard} и го намери затворено. Показва се до Вашия запис. Отворете депото си, за да отговорите.',
+  'emptyDepot.account.bodyEmpties': '{name} отиде до {yard} и намери празни контейнери там. Показва се до Вашия запис.',
   'emptyDepot.answered.title': '{yard} отговаря на това, което сте намерили',
   'emptyDepot.answered.body': '{yard} заявява отново, че държи празни контейнери. Вашите думи остават в записа му, отбелязани като отговорени.',
   'carriageContract.offered.title': '{fleet} ви предлага договор за превоз',

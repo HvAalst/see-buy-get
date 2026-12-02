@@ -48,7 +48,7 @@ export const AM_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.emptyDepot.thatCompanyHasNotSaid': 'ያ ኩባንያ ባዶ ኮንቴይነሮችን እንደሚይዝ አልተናገረም',
   'refuse.emptyDepot.yardIsClosed': 'ያ ማቆያ ባዶ ኮንቴይነሮችን ከእንግዲህ እንደማይይዝ ተናግሯል',
   'refuse.emptyDepot.yourOwnYard': 'ይህ የራስዎ ማቆያ ነው፦ የያዘውን በራሱ መዝገብ ላይ ይናገሩ',
-  'refuse.emptyDepot.sayWhatYouFound': 'እዚያ ያገኙትን ይናገሩ፦ ምንም የለም፣ ወይም ማቆያው ተዘግቷል',
+  'refuse.emptyDepot.sayWhatYouFound': 'እዚያ ያገኙትን ይናገሩ፦ ምንም የለም፣ ማቆያው ተዘግቷል፣ ወይም ባዶ ኮንቴይነር አለ',
   'refuse.emptyDepot.closedYardConfirms': 'ይህ ማቆያ ከዝርዝሩ ወጥቷል፦ መጀመሪያ ባዶ ኮንቴይነሮችን እንደገና እንደሚይዝ ይናገሩ',
   'refuse.fblNote.giveTheBillSNumber': 'የደረሰኙን ቁጥር እንደታተመው ይስጡ',
   'refuse.fblNote.giveTheForwarderThatIssued': 'ያወጣውን ላኪ ወኪል (forwarder) እንደታተመው ይስጡ',

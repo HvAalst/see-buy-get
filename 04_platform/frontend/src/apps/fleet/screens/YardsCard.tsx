@@ -81,9 +81,9 @@ export function YardsCard({ sbg, api: given }: { sbg: SbgClient | null; api?: Ya
   );
 }
 
-function YardSheet({ yard, onClose, onVisit }: { yard: Yard; onClose: () => void; onVisit: (found: 'nothing' | 'closed', note: string) => Promise<unknown> }) {
+function YardSheet({ yard, onClose, onVisit }: { yard: Yard; onClose: () => void; onVisit: (found: 'nothing' | 'closed' | 'empties', note: string) => Promise<unknown> }) {
   const t = useT();
-  const [found, setFound] = useState<'nothing' | 'closed' | null>(null);
+  const [found, setFound] = useState<'nothing' | 'closed' | 'empties' | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -132,7 +132,7 @@ function YardSheet({ yard, onClose, onVisit }: { yard: Yard; onClose: () => void
         {t('fleet.yards.wasThere')}
       </p>
       <div class="chips" role="group" aria-labelledby="yard-was-there">
-        {(['nothing', 'closed'] as const).map((x) => (
+        {(['nothing', 'closed', 'empties'] as const).map((x) => (
           <button key={x} type="button" class={`chip chip--tap${found === x ? ' chip--on' : ''}`} aria-pressed={found === x} data-found={x} onClick={() => setFound(x)}>
             {t(`fleet.yards.found.${x}` as MessageKey)}
           </button>

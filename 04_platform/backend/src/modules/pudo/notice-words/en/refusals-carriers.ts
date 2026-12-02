@@ -50,7 +50,7 @@ export const EN_REFUSALS_CARRIERS = {
   'refuse.emptyDepot.thatCompanyHasNotSaid': 'That company has not said it holds empties',
   'refuse.emptyDepot.yardIsClosed': 'That yard has said it no longer holds empties',
   'refuse.emptyDepot.yourOwnYard': 'This is your own yard: say what it holds on its own register',
-  'refuse.emptyDepot.sayWhatYouFound': 'Say what you found there: nothing, or the yard closed',
+  'refuse.emptyDepot.sayWhatYouFound': 'Say what you found there: nothing, the yard closed, or empties',
   'refuse.emptyDepot.closedYardConfirms': 'This yard is off the list: say that it holds empties again first',
   'refuse.fblNote.giveTheBillSNumber': 'Give the bill’s number, as printed',
   'refuse.fblNote.giveTheForwarderThatIssued': 'Give the forwarder that issued it, as printed',

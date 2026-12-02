@@ -361,6 +361,9 @@ rather than confirming it.
   (the owner, 2026-12-02: "fix as recommended"): the accounts it answered in the last 90 days (`ANSWERS_SHOWN_DAYS`,
   `answered90`), on its register and on the finder, with no judgement beside it. The times are kept in their own list
   (`empty-depot-answers`), because a company's newer account replaces its older one and the count must not shrink.
-  The saved contact card still carries the number: saving a contact is the person's own act.
+  The saved contact card still carries the number: saving a contact is the person's own act. **A visitor who found
+  empties may say so** (the owner, 2026-12-02: "fix what you can"): a third finding, `empties`, beside `nothing` and
+  `closed`. It stands beside the yard's words, questions nothing (`questions()`), is never marked answered and is not
+  counted among the accounts the yard answered. The yard is told of it like any account.
 - **Whether a barge leg needs a schedule concept** at all for a first version, or whether a sailing is
   simply a load with a fixed departure that the market cannot bid on.

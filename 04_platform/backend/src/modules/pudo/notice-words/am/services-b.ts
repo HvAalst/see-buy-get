@@ -135,6 +135,7 @@ export const AM_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'emptyDepot.account.title': '{name} በማቆያዎ ያገኘውን ተናግሯል',
   'emptyDepot.account.bodyNothing': '{name} ወደ {yard} ሄዶ ባዶ ኮንቴይነር አላገኘም። ከመግቢያዎ ጎን ይታያል። መልስ ለመስጠት ማቆያዎን ይክፈቱ።',
   'emptyDepot.account.bodyClosed': '{name} ወደ {yard} ሄዶ ተዘግቶ አገኘው። ከመግቢያዎ ጎን ይታያል። መልስ ለመስጠት ማቆያዎን ይክፈቱ።',
+  'emptyDepot.account.bodyEmpties': '{name} ወደ {yard} ሄዶ ባዶ ኮንቴይነር አግኝቷል። ከመግቢያዎ ጎን ይታያል።',
   'emptyDepot.answered.title': '{yard} ላገኙት ነገር መልስ ሰጥቷል',
   'emptyDepot.answered.body': '{yard} ባዶ ኮንቴይነሮች እንዳሉት እንደገና ተናግሯል። ቃልዎ መልስ እንደተሰጠበት ተመልክቶ በመግቢያው ላይ ይቆያል።',
   'carriageContract.offered.title': '{fleet} የጭነት ማጓጓዣ ውል ያቀርብልዎታል',

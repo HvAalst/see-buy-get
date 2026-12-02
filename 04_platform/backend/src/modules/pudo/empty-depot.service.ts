@@ -68,7 +68,14 @@ export interface EmptyDepot {
  * answered and the entry stands as the yard's. Nothing is deleted and nothing is judged: both stay on the record.
  * One account per company per yard — correcting yourself replaces your own words and touches nobody else's.
  */
-export const VISIT_FOUND = ['nothing', 'closed'] as const;
+/**
+ * `empties` (2026-12-02 — the owner: "fix what you can"): a haulier who FOUND empties may say that too, or an entry only
+ * ever collects bad news. It stands beside the yard's words like the others, and questions nothing: there is nothing
+ * for the yard to answer, so it is never marked answered and never counted among the accounts the yard answered.
+ */
+export const VISIT_FOUND = ['nothing', 'closed', 'empties'] as const;
+/** Whether an account says otherwise than the yard does. */
+export const questions = (v: { found: string }): boolean => v.found !== 'empties';
 export type VisitFound = (typeof VISIT_FOUND)[number];
 export interface DepotVisit {
   byId: string;
@@ -328,7 +335,7 @@ export class EmptyDepotService {
     void this.notifications
       ?.notify(yard.did, {
         kind: 'yard_account',
-        ...noticeOf(said('emptyDepot.account.title', { name }), said(found === 'closed' ? 'emptyDepot.account.bodyClosed' : 'emptyDepot.account.bodyNothing', { name, yard: depot.placeLabel })),
+        ...noticeOf(said('emptyDepot.account.title', { name }), said(found === 'closed' ? 'emptyDepot.account.bodyClosed' : found === 'empties' ? 'emptyDepot.account.bodyEmpties' : 'emptyDepot.account.bodyNothing', { name, yard: depot.placeLabel })),
         link: '/?go=yard',
         data: { entityId: depot.entityId, found },
       })
@@ -349,9 +356,9 @@ export class EmptyDepotService {
     const before = this.visits.get(entityId) ?? [];
     this.visits.set(
       entityId,
-      before.map((v) => (v.answeredAt ? v : { ...v, answeredAt: at, answeredBy: by })),
+      before.map((v) => (v.answeredAt || !questions(v) ? v : { ...v, answeredAt: at, answeredBy: by })),
     );
-    const fresh = before.filter((x) => !x.answeredAt);
+    const fresh = before.filter((x) => !x.answeredAt && questions(x));
     if (fresh.length) this.answers.set(entityId, [...this.answersWithin(entityId, now), ...fresh.map(() => at)]);
     for (const v of fresh) this.tellTheVisitor(depot, v);
     return this.registerOf(entityId, now);
@@ -384,7 +391,7 @@ export class EmptyDepotService {
   private standingOf(depot: EmptyDepot, now: number): { status: DepotStatus; visits: DepotVisit[]; answered90: number } {
     const counts = (v: DepotVisit) => now - Date.parse(v.at) <= VISIT_COUNTS_DAYS * 86_400_000;
     const visits = [...(this.visits.get(depot.entityId) ?? [])].sort((a, b) => (a.at < b.at ? 1 : -1)).map((v) => (!v.answeredAt && !counts(v) ? { ...v, old: true } : v));
-    const status: DepotStatus = visits.some((v) => !v.answeredAt && !v.old) ? 'questioned' : depot.confirmedAt ? 'confirmed' : 'stated';
+    const status: DepotStatus = visits.some((v) => questions(v) && !v.answeredAt && !v.old) ? 'questioned' : depot.confirmedAt ? 'confirmed' : 'stated';
     return { status, visits, answered90: this.answersWithin(depot.entityId, now).length };
   }
 

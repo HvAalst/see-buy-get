@@ -48,7 +48,7 @@ export const BG_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.emptyDepot.thatCompanyHasNotSaid': 'Тази фирма не е казала, че държи празни контейнери',
   'refuse.emptyDepot.yardIsClosed': 'Това депо е казало, че вече не държи празни контейнери',
   'refuse.emptyDepot.yourOwnYard': 'Това е Вашето собствено депо: кажете какво има в него в неговия регистър',
-  'refuse.emptyDepot.sayWhatYouFound': 'Кажете какво намерихте там: нищо, или депото беше затворено',
+  'refuse.emptyDepot.sayWhatYouFound': 'Кажете какво намерихте там: нищо, депото беше затворено, или празни контейнери',
   'refuse.emptyDepot.closedYardConfirms': 'Това депо не е в списъка: първо заявете отново, че държи празни контейнери',
   'refuse.fblNote.giveTheBillSNumber': 'Посочете номера на коносамента, както е отпечатан',
   'refuse.fblNote.giveTheForwarderThatIssued': 'Посочете спедитора, който го е издал, както е отпечатан',

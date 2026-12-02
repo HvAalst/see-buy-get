@@ -106,6 +106,26 @@ describe('a yard’s entry, questioned by a visitor and answered by the yard', (
     expect(after.textContent).toContain(t('tower.depots.visitSaved'));
   });
 
+  it('a visitor who found empties says so: it stands beside the yard’s words and the entry is not questioned', async () => {
+    let visits: DepotVisit[] = [];
+    const depotVisit = vi.fn(async (_id: string, body: { found: DepotVisit['found']; note?: string }) => {
+      visits = [{ ...NOTHING, found: body.found }];
+      return { data: { ...row(visits), status: 'stated' } };
+    });
+    const api = standIn({ findDepots: async () => ({ data: { items: [{ ...row(visits), status: 'stated' }] } }), depotVisit });
+    await mount({ name: 'Juma', entityId: 'ent_haulier' }, api);
+    await openYard();
+    const choice = document.querySelector('.sheet [data-found="empties"]')!;
+    expect(choice.textContent).toContain(t('tower.depots.found.empties'));
+    await tap(choice);
+    await tap(document.querySelector('.sheet [data-visit-save]'));
+    await settle();
+    expect(depotVisit).toHaveBeenCalledWith(YARD, { found: 'empties' });
+    const after = document.querySelector('.sheet')!;
+    expect(after.textContent).toContain(t('tower.depots.visit.empties', { by: 'Kilindini Hauliers', d: '2026-12-01' }));
+    expect(after.textContent).not.toContain(t('tower.depots.status.questioned'));
+  });
+
   it('the yard is rung by a button that never prints its number, and an old account says it is no longer counted', async () => {
     const old: DepotVisit = { ...NOTHING, old: true };
     const api = standIn({ findDepots: async () => ({ data: { items: [{ ...row([old]), status: 'stated', answered90: 3, contact: { phone: '+254 712 345 678', saidAt: '', saidBy: '', basis: '' } }] } }) });

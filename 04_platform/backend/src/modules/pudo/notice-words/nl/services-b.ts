@@ -135,6 +135,7 @@ export const NL_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'emptyDepot.account.title': '{name} zegt wat er bij jullie depot werd aangetroffen',
   'emptyDepot.account.bodyNothing': '{name} ging naar {yard} en trof daar geen lege containers aan. Het staat naast jullie vermelding. Open je depot om te antwoorden.',
   'emptyDepot.account.bodyClosed': '{name} ging naar {yard} en trof het gesloten aan. Het staat naast jullie vermelding. Open je depot om te antwoorden.',
+  'emptyDepot.account.bodyEmpties': '{name} ging naar {yard} en trof daar lege containers aan. Het staat naast jullie vermelding.',
   'emptyDepot.answered.title': '{yard} antwoordt op wat je aantrof',
   'emptyDepot.answered.body': '{yard} zegt opnieuw dat het lege containers heeft. Je woorden blijven bij de vermelding staan, gemarkeerd als beantwoord.',
   'carriageContract.offered.title': '{fleet} biedt je een vervoerscontract aan',

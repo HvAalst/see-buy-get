@@ -76,7 +76,7 @@ export class DepotLegView {
 export class DepotVisitView {
   @ApiProperty() byId: string;
   @ApiProperty() byName: string;
-  @ApiProperty({ enum: ['nothing', 'closed'] }) found: string;
+  @ApiProperty({ enum: ['nothing', 'closed', 'empties'] }) found: string;
   @ApiPropertyOptional() note?: string;
   @ApiProperty() at: string;
   @ApiPropertyOptional() answeredAt?: string;

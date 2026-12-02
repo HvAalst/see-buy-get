@@ -135,6 +135,7 @@ export const SW_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'emptyDepot.account.title': '{name} amesema alichokuta kwenye yadi yako',
   'emptyDepot.account.bodyNothing': '{name} alienda {yard} na hakukuta makontena matupu. Inaonyeshwa kando ya ingizo lako. Fungua yadi yako ili kujibu.',
   'emptyDepot.account.bodyClosed': '{name} alienda {yard} na akakuta imefungwa. Inaonyeshwa kando ya ingizo lako. Fungua yadi yako ili kujibu.',
+  'emptyDepot.account.bodyEmpties': '{name} alienda {yard} na akakuta makontena matupu. Inaonyeshwa kando ya ingizo lako.',
   'emptyDepot.answered.title': '{yard} imejibu ulichokuta',
   'emptyDepot.answered.body': '{yard} imesema tena kwamba ina makontena matupu. Maneno yako yanabaki kwenye ingizo lake, yakiwa yamewekwa alama ya kujibiwa.',
   'carriageContract.offered.title': '{fleet} anakupa mkataba wa usafirishaji',

@@ -68813,7 +68813,8 @@
             "type": "string",
             "enum": [
               "nothing",
-              "closed"
+              "closed",
+              "empties"
             ]
           },
           "note": {

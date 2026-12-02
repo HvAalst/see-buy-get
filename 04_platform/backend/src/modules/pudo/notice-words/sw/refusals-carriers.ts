@@ -48,7 +48,7 @@ export const SW_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.emptyDepot.thatCompanyHasNotSaid': 'Kampuni hiyo haijasema inapokea makontena matupu',
   'refuse.emptyDepot.yardIsClosed': 'Yadi hiyo imesema haipokei tena makontena matupu',
   'refuse.emptyDepot.yourOwnYard': 'Hii ni yadi yako mwenyewe: sema inachoshikilia kwenye rejista yake',
-  'refuse.emptyDepot.sayWhatYouFound': 'Sema ulichokuta huko: hakuna kitu, au yadi imefungwa',
+  'refuse.emptyDepot.sayWhatYouFound': 'Sema ulichokuta huko: hakuna kitu, yadi imefungwa, au makontena matupu',
   'refuse.emptyDepot.closedYardConfirms': 'Yadi hii haiko kwenye orodha: sema kwanza kwamba inapokea tena makontena matupu',
   'refuse.fblNote.giveTheBillSNumber': 'Weka namba ya bili, kama ilivyochapishwa',
   'refuse.fblNote.giveTheForwarderThatIssued': 'Weka wakala wa usafirishaji aliyeitoa, kama ilivyochapishwa',

@@ -107,6 +107,22 @@ describe('yards with empty containers, in the Fleet app', () => {
     expect(sheet.textContent).not.toContain(t('fleet.yards.saved'));
   });
 
+  it('a fleet that found empties says so, and the entry is not marked as questioned', async () => {
+    const visit = vi.fn(async (_id: string, body: { found: string; note?: string }) => ({
+      data: yard({ status: 'stated', visits: [{ byId: 'did:fleet', byName: 'Rift Valley Hauliers', found: body.found as 'empties', at: '2026-12-02T09:00:00.000Z' }] }),
+    }));
+    await mount({ list: async () => ({ data: [yard()] }) as never, visit: visit as never });
+    await tap(document.querySelector('[data-yard="ent_yard"]'));
+    const choice = document.querySelector('.sheet [data-found="empties"]')!;
+    expect(choice.textContent).toContain(t('fleet.yards.found.empties'));
+    await tap(choice);
+    await tap([...document.querySelectorAll('.sheet button')].find((b) => b.textContent?.trim() === t('fleet.yards.save')));
+    await settle();
+    expect(visit).toHaveBeenCalledWith('ent_yard', { found: 'empties' });
+    expect(document.querySelector('.sheet [data-yard-visits]')?.textContent).toContain(t('fleet.yards.visit.empties', { by: 'Rift Valley Hauliers', d: '2026-12-02' }));
+    expect(document.querySelector('[data-yard="ent_yard"]')?.textContent).not.toContain(t('fleet.yards.questioned'));
+  });
+
   it('an answered account is shown as answered, and no yard at all is said in words', async () => {
     await mount({ list: async () => ({ data: [yard({ status: 'confirmed', answered90: 2, visits: [{ byId: 'x', byName: 'Kilindini Hauliers', found: 'closed', at: '2026-12-01T09:00:00.000Z', answeredAt: '2026-12-02T07:00:00.000Z' }] })] }) as never, visit: vi.fn() as never });
     await tap(document.querySelector('[data-yard="ent_yard"]'));

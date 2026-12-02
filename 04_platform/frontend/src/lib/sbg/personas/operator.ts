@@ -928,7 +928,7 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/depots/{entityId}/boxes', { params: { path: { entityId } }, body: body as never })),
 
     /** 2026-12-02 — what somebody who drove to a yard found: shown beside the yard's own words, under their company's name. */
-    depotVisit: (entityId: string, body: { found: 'nothing' | 'closed'; note?: string }) =>
+    depotVisit: (entityId: string, body: { found: 'nothing' | 'closed' | 'empties'; note?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/depots/{entityId}/visits', { params: { path: { entityId } }, body: body as never })),
 
     /** …and the yard's last word: it holds empties, said again. */

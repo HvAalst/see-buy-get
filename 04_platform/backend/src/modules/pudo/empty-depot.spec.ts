@@ -320,6 +320,28 @@ describe('a yard that says it holds empties', () => {
       expect(depots.registerOf(yardId, T0 + 122 * DAY).answered90).toBe(0);
     });
 
+    it('a visitor who found empties says so: beside the entry, questioning nothing, and nothing for the yard to answer', () => {
+      const third = entities.createCompany({ kind: 'partner', jurisdiction: 'ke', name: 'Kilindini Hauliers' }, 'Amina').entityId;
+      const good = depots.visit(yardId, haulier(), { found: 'empties' }, T0 + 1000);
+      expect(good.status).toBe('stated');
+      expect(good.visits).toEqual([expect.objectContaining({ byName: 'Mombasa Road Yard', found: 'empties' })]);
+      expect(told[told.length - 1].notice).toMatchObject({ kind: 'yard_account', body: 'Mombasa Road Yard went to Athi River empty yard and found empty containers there. It is shown beside your entry.' });
+      // Beside an account that does question it, the entry is questioned by that one alone.
+      expect(depots.visit(yardId, { id: third, name: 'Kilindini Hauliers' }, { found: 'nothing' }, T0 + 2000).status).toBe('questioned');
+      told.length = 0;
+      const after = depots.confirm(yardId, 'Gate', T0 + 3000);
+      // The yard answers the one that said otherwise: one notice, one counted, and the good word left as it was.
+      expect(told.map((x) => x.notice.kind)).toEqual(['yard_answered']);
+      expect(after.answered90).toBe(1);
+      expect(after.visits.map((v) => [v.found, Boolean(v.answeredAt)])).toEqual([
+        ['nothing', true],
+        ['empties', false],
+      ]);
+      // A company that first found none and then found empties replaces its own words: the entry is questioned no more.
+      depots.visit(yardId, { id: third, name: 'Kilindini Hauliers' }, { found: 'nothing' }, T0 + 4000);
+      expect(depots.visit(yardId, { id: third, name: 'Kilindini Hauliers' }, { found: 'empties' }, T0 + 5000).status).toBe('confirmed');
+    });
+
     it('one account per company: saying it again replaces your own words and nobody else’s', () => {
       const third = entities.createCompany({ kind: 'partner', jurisdiction: 'ke', name: 'Kilindini Hauliers' }, 'Amina').entityId;
       depots.visit(yardId, haulier(), { found: 'nothing' }, T0 + 1000);
