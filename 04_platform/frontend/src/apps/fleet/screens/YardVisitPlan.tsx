@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { Button, ErrorNote, Note, Pill } from '../../../shared/ui';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { useT, readerLocale, type MessageKey } from '../../../shared/i18n';
 import type { Yard, YardArrival, YardArrivalBody } from '../yards';
 
 /**
@@ -12,7 +12,7 @@ import type { Yard, YardArrival, YardArrivalBody } from '../yards';
  */
 export function whenSaid(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 export function YardVisitPlan({

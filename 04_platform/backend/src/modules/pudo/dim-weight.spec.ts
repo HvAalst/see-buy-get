@@ -43,6 +43,7 @@ import { TransitAuthorityService } from './transit-authority.service';
 import { FieldObservationService } from './field-observation.service';
 import { ContainerBoxService } from './container-box.service';
 import { EmptyDepotService } from './empty-depot.service';
+import { DepotArrivalService } from './depot-arrival.service';
 import { ContactCardService } from './contact-card.service';
 import { BagPlanService } from './bag-plan.service';
 import { ForthcomingService } from './forthcoming.service';
@@ -133,7 +134,7 @@ describe('dimensional weight', () => {
       providers: [
         AgentService, WalletGateService, CorridorService, ParcelService, MonitorService, RatingService,
         GraduationService, VendorService, VendorCallbackService, ShelfService, DamageReportService, RoutingService, MdpService, BagClosureService,
-        BagPlanService, ForthcomingService, DockService, ToteService, ConsignmentService, ImportService, SiteService, TransitAuthorityService, FieldObservationService, ContainerBoxService, EmptyDepotService, ContactCardService, VehicleService,
+        BagPlanService, ForthcomingService, DockService, ToteService, ConsignmentService, ImportService, SiteService, TransitAuthorityService, FieldObservationService, ContainerBoxService, EmptyDepotService, DepotArrivalService, ContactCardService, VehicleService,
         DriverService, FleetService, DispatchService, RouteConstraintService, MarketPulseStore, MarketPulseService, FleetManagerService,
         MediaService, CargoService, DigitalTwinService, TrackingService, TrackingContextService, NormalizationService,
         ConnectorRegistry, RestCarrierConnector, MobileSdkConnector,

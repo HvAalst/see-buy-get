@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { useT } from '../../../shared/i18n';
+import { useT, readerLocale } from '../../../shared/i18n';
 import type { BoxType } from './YardGate';
 import { ConsolePick } from '../ConsolePick';
 
@@ -42,7 +42,7 @@ export interface ArrivalBody {
 /** The time as the reader's own clock shows it: the haulier typed it on theirs. */
 export function whenSaid(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 /** Where a visit stands, in words: a missed one says so before its state. */
