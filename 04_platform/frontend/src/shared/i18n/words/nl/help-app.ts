@@ -1457,6 +1457,7 @@ export const words: Record<string, string> = {
   "help.run-a-yard.step3": "“Wat we zagen aankomen” toont de containers die via SeeBuyGet bij je kwamen. “Onderweg hierheen” toont de ritten die nog komen, leeg of geladen.",
   "help.run-a-yard.step4": "“We hebben geen lege containers meer” haalt je van de lijst. Wat je hebt opgegeven, blijft bewaard.",
   "help.run-a-yard.note1": "De telling zegt hoeveel containers volgens jou hier staan, hoeveel we zagen aankomen en hoeveel in beide staan.",
+  "help.run-a-yard.note2": "Een bedrijf dat naar jullie depot reed en geen lege containers aantrof, of het gesloten vond, kan dat onder eigen naam bij jullie vermelding zeggen. Je ziet het onder “Wat bezoekers aantroffen”. Tik op “We hebben lege containers: zeg het opnieuw” en jullie woord staat; dat van hen blijft bewaard, gemarkeerd als beantwoord.",
   "help.your-system-and-keys.title": "Koppel je eigen systeem: berichten en sleutels",
   "help.your-system-and-keys.summary": "Je eigen systeem, zoals een ERP of magazijnsysteem, kan elke stap van je ladingen horen. Met een sleutel kan het ook ladingen lezen en plaatsen en pakketten versturen.",
   "help.your-system-and-keys.step1": "Tik in “Bedrijfsgegevens”, onder “Jouw systeem”, als eigenaar op “Geef het adres van je systeem”, typ het adres beginnend met https:// en tik op “Opslaan”.",

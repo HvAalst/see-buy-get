@@ -27,8 +27,43 @@ export interface DepotRow {
   saidCount: number;
   derivedCount: number;
   inboundCount: number;
+  status?: 'stated' | 'questioned' | 'confirmed';
+  visits?: DepotVisit[];
   /** How to reach them — their own entry. A finder without it tells you to ring nobody. */
   contact?: ContactCardView;
+}
+
+export interface DepotVisit {
+  byId: string;
+  byName: string;
+  found: 'nothing' | 'closed';
+  note?: string;
+  at: string;
+  answeredAt?: string;
+  answeredBy?: string;
+}
+
+/**
+ * 2026-12-02 — WHAT VISITORS FOUND, beside the yard's own words (the owner: "Both can correct it. However the status can be
+ * overriden by the Yard"). One line per company that said so: who, what, when, and whether the yard has answered since.
+ */
+export function YardVisits({ visits }: { visits: DepotVisit[] }) {
+  const t = useT();
+  if (!visits.length) return <p class="chint">{t('tower.depots.visitNone')}</p>;
+  return (
+    <div class="cons__facts" data-yard-visits>
+      {visits.map((v) => (
+        <div key={v.byId} class="cons__fact">
+          <span class="cons__factk">{v.byName}</span>
+          <span class="cons__factv">
+            {t(`tower.depots.visit.${v.found}` as never, { by: v.byName, d: v.at.slice(0, 10) })}
+            {v.note ? <span class="chint">{v.note}</span> : null}
+            {v.answeredAt ? <span class="chint">{t('tower.depots.visitAnswered', { d: v.answeredAt.slice(0, 10) })}</span> : null}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export interface DepotLeg {
@@ -51,6 +86,9 @@ export interface DepotRegister {
   inBoth: number;
   contact?: ContactCardView;
   basis: string;
+  status?: 'stated' | 'questioned' | 'confirmed';
+  visits?: DepotVisit[];
+  confirmedAt?: string;
 }
 
 /**
@@ -244,6 +282,8 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
             <span class="cons__panelt">{register.placeLabel}</span>
             <span class="ctag ctag--quiet">{register.country}</span>
             {register.closed ? <span class="ctag ctag--warn">{t('tower.depots.closed')}</span> : null}
+            {register.status === 'questioned' ? <span class="ctag ctag--warn">{t('tower.depots.status.questioned')}</span> : null}
+            {register.status === 'confirmed' && register.confirmedAt ? <span class="ctag ctag--quiet">{t('tower.depots.status.confirmed', { d: register.confirmedAt.slice(0, 10) })}</span> : null}
           </div>
 
           {/* THE THREE NUMBERS, AND NEVER A TOTAL. The yard's claim can be stale and our derivation is
@@ -251,6 +291,26 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
           <p class="cons__lede">{t('tower.depots.counts', { said: register.said.length, derived: register.derived.length, both: register.inBoth })}</p>
           {/* The basis sits UNDER the numbers as a hint rather than as a second paragraph of argument. */}
           <p class="chint">{register.basis}</p>
+
+          {/* 2026-12-02 — WHAT VISITORS FOUND, and the yard's last word. Drawn first among the lists while an account stands
+              unanswered: it is the one thing here waiting for the yard. */}
+          <div class="cons__gate" data-yard-accounts>
+            <div class="cons__gatehead">
+              <span class="cons__gatet">{t('tower.depots.visits')}</span>
+              {(register.visits ?? []).length ? <span class="ctag ctag--quiet">{(register.visits ?? []).length}</span> : null}
+            </div>
+            <YardVisits visits={register.visits ?? []} />
+            {register.status === 'questioned' && !register.closed ? (
+              <>
+                <p class="chint">{t('tower.depots.confirmHint')}</p>
+                <div class="twr-panelend">
+                  <button type="button" class="cbtn cbtn--primary" data-yard-confirm disabled={busy === 'confirm'} onClick={() => run('confirm', () => client!.api.depotConfirm(register.entityId, who), t('tower.depots.confirmSaved'))}>
+                    {t('tower.depots.confirm')}
+                  </button>
+                </div>
+              </>
+            ) : null}
+          </div>
 
           {/* WHAT IS ON ITS WAY — the half a notebook cannot have, and the only planning help we offer. */}
           <div class="cons__gate">
@@ -439,6 +499,7 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
                   <span class="crow__top">
                     <span class="crow__name">{d.placeLabel}</span>
                     <span class="ctag ctag--quiet">{d.country}</span>
+                    {d.status === 'questioned' ? <span class="ctag ctag--warn">{t('tower.depots.status.questioned')}</span> : null}
                   </span>
                 </span>
                 <span class="crow__tail">
@@ -450,7 +511,24 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
             )}
           </Listing>
         ) : null}
-        {openYard ? <YardSheet yard={openYard} onClose={() => setOpenYard(null)} /> : null}
+        {openYard ? (
+          <YardSheet
+            // The row as last read: an account just given shows in the sheet it was given from.
+            yard={(rows ?? []).find((d) => d.entityId === openYard.entityId) ?? openYard}
+            onClose={() => setOpenYard(null)}
+            // A company says what it found at ANOTHER company's yard; staff, who hold no company, are not visitors.
+            onVisit={
+              mine && mine !== openYard.entityId
+                ? async (found, note) => {
+                    const r = await client!.api.depotVisit(openYard.entityId, { found, ...(note ? { note } : {}) });
+                    if (r.error) return r.error.detail || r.error.title || 'That did not work';
+                    await load();
+                    return null;
+                  }
+                : undefined
+            }
+          />
+        ) : null}
       </ConsoleFold>
     </>
   );

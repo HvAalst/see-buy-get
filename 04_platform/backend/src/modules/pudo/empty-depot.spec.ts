@@ -208,4 +208,77 @@ describe('a yard that says it holds empties', () => {
     expect(row.location).toBeUndefined();
     expect(row.locationFrom).toBeUndefined();
   });
+
+  /*
+   * 2026-12-02 — WHO MAY CORRECT A YARD'S ENTRY (the owner: "Both can correct it. However the status can be overriden by
+   * the Yard"). A haulier who drove there says what they found, beside the yard's words; the yard says again that it
+   * holds empties, and that stands. Both stay on the record.
+   */
+  describe('a visitor says what they found, and the yard has the last word', () => {
+    const T0 = Date.parse('2026-12-01T08:00:00Z');
+    const haulier = () => ({ id: otherYardId, name: 'Mombasa Road Yard' });
+
+    beforeEach(() => {
+      depots.declare(yardId, { placeLabel: 'Athi River empty yard', country: 'KE' }, 'Amina', T0);
+    });
+
+    it('an entry nobody has questioned is the yard’s word alone', () => {
+      expect(depots.registerOf(yardId)).toMatchObject({ status: 'stated', visits: [] });
+      expect(depots.list()[0]).toMatchObject({ status: 'stated', visits: [] });
+    });
+
+    it('a visitor’s account stands beside the yard’s entry, named and dated, and questions it', () => {
+      const after = depots.visit(yardId, haulier(), { found: 'nothing', note: '  Gate man said none since Friday  ' }, T0 + 3_600_000);
+      expect(after.status).toBe('questioned');
+      expect(after.visits).toEqual([{ byId: otherYardId, byName: 'Mombasa Road Yard', found: 'nothing', note: 'Gate man said none since Friday', at: '2026-12-01T09:00:00.000Z' }]);
+      // Beside, never over: what the yard said is untouched, and the finder carries both.
+      expect(after.said).toEqual([]);
+      const row = depots.list().find((d) => d.entityId === yardId)!;
+      expect(row).toMatchObject({ status: 'questioned', saidBy: 'Amina' });
+      expect(row.visits).toHaveLength(1);
+    });
+
+    it('one account per company: saying it again replaces your own words and nobody else’s', () => {
+      const third = entities.createCompany({ kind: 'partner', jurisdiction: 'ke', name: 'Kilindini Hauliers' }, 'Amina').entityId;
+      depots.visit(yardId, haulier(), { found: 'nothing' }, T0 + 1000);
+      depots.visit(yardId, { id: third, name: 'Kilindini Hauliers' }, { found: 'closed' }, T0 + 2000);
+      const after = depots.visit(yardId, haulier(), { found: 'closed' }, T0 + 3000);
+      expect(after.visits.map((v) => [v.byName, v.found])).toEqual([
+        ['Mombasa Road Yard', 'closed'],
+        ['Kilindini Hauliers', 'closed'],
+      ]);
+    });
+
+    it('the yard says again that it holds empties: the accounts are answered, kept, and the status is the yard’s', () => {
+      depots.visit(yardId, haulier(), { found: 'nothing' }, T0 + 1000);
+      const after = depots.confirm(yardId, 'Gate', T0 + 5000);
+      expect(after.status).toBe('confirmed');
+      expect(after).toMatchObject({ confirmedBy: 'Gate', confirmedAt: '2026-12-01T08:00:05.000Z' });
+      // Nothing deleted: the visitor's words are still there, with who answered and when.
+      expect(after.visits).toEqual([expect.objectContaining({ byName: 'Mombasa Road Yard', found: 'nothing', answeredBy: 'Gate', answeredAt: '2026-12-01T08:00:05.000Z' })]);
+      expect(depots.list()[0].status).toBe('confirmed');
+    });
+
+    it('and a visitor who comes after that questions it again — the yard’s word is the last one said, not the last one ever', () => {
+      depots.visit(yardId, haulier(), { found: 'nothing' }, T0 + 1000);
+      depots.confirm(yardId, 'Gate', T0 + 5000);
+      const third = entities.createCompany({ kind: 'partner', jurisdiction: 'ke', name: 'Kilindini Hauliers' }, 'Amina').entityId;
+      const after = depots.visit(yardId, { id: third, name: 'Kilindini Hauliers' }, { found: 'nothing' }, T0 + 9000);
+      expect(after.status).toBe('questioned');
+      expect(after.visits.map((v) => Boolean(v.answeredAt))).toEqual([false, true]);
+      // The earlier answer is not undone by the yard answering once more.
+      const again = depots.confirm(yardId, 'Gate', T0 + 12_000);
+      expect(again.visits.map((v) => v.answeredAt)).toEqual(['2026-12-01T08:00:12.000Z', '2026-12-01T08:00:05.000Z']);
+    });
+
+    it('the yard does not question itself, an unknown finding is refused, and a yard off the list has no entry to question', () => {
+      expect(() => depots.visit(yardId, { id: yardId, name: 'Athi River Empties' }, { found: 'nothing' })).toThrow(/your own yard/);
+      expect(() => depots.visit(yardId, haulier(), { found: 'plenty' })).toThrow(/what you found/);
+      expect(depots.registerOf(yardId).visits).toEqual([]);
+      expect(() => depots.visit(otherYardId, { id: yardId, name: 'Athi River Empties' }, { found: 'nothing' })).toThrow(/has not said it holds empties/);
+      depots.close(yardId, 'Amina');
+      expect(() => depots.visit(yardId, haulier(), { found: 'nothing' })).toThrow(/no longer holds empties/);
+      expect(() => depots.confirm(yardId, 'Gate')).toThrow(/off the list/);
+    });
+  });
 });

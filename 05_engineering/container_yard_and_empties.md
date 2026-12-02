@@ -349,6 +349,10 @@ rather than confirming it.
   correct it. However the status can be overriden by the Yard."* So a haulier who drove there and found nothing
   may correct the entry, under their own name, beside the yard's; and the yard has the last word on the status:
   its own statement, made after a haulier's correction, stands over it. Both stay on the record, attributed.
-  Y4 shipped with the yard alone; the haulier's correction and the yard's override are NOT BUILT yet.
+  **BUILT 2026-12-02:** a company that is not the yard gives one account per yard (found nothing, or found it closed),
+  shown on the finder and on the yard's register; the entry then reads "a visitor found otherwise" until the yard says
+  again that it holds empties, which marks every account answered and keeps it (`EmptyDepotService.visit` / `confirm`,
+  `POST sbg/depots/:entityId/visits` and `/confirm`; the Yard screen of the Business app and the console). Left: the
+  yard is not told by a notice, and a haulier signed in to the Fleet app has no yard finder.
 - **Whether a barge leg needs a schedule concept** at all for a first version, or whether a sailing is
   simply a load with a fixed departure that the market cannot bid on.

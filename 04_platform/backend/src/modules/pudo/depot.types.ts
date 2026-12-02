@@ -72,7 +72,22 @@ export class DepotLegView {
   @ApiProperty() empty: boolean;
 }
 
+/** What somebody who drove to a yard found, beside the yard's own words (2026-12-02). */
+export class DepotVisitView {
+  @ApiProperty() byId: string;
+  @ApiProperty() byName: string;
+  @ApiProperty({ enum: ['nothing', 'closed'] }) found: string;
+  @ApiPropertyOptional() note?: string;
+  @ApiProperty() at: string;
+  @ApiPropertyOptional() answeredAt?: string;
+  @ApiPropertyOptional() answeredBy?: string;
+}
+
 export class DepotRegisterView {
+  @ApiProperty({ enum: ['stated', 'questioned', 'confirmed'] }) status: string;
+  @ApiProperty({ type: [DepotVisitView] }) visits: DepotVisitView[];
+  @ApiPropertyOptional() confirmedAt?: string;
+  @ApiPropertyOptional() confirmedBy?: string;
   @ApiProperty() entityId: string;
   @ApiProperty() placeLabel: string;
   @ApiProperty() country: string;
@@ -93,6 +108,8 @@ export class DepotRegisterView {
 
 /** One yard in the finder. Counts travel; the numbers do not — see the service. */
 export class DepotRow {
+  @ApiProperty({ enum: ['stated', 'questioned', 'confirmed'] }) status: string;
+  @ApiProperty({ type: [DepotVisitView] }) visits: DepotVisitView[];
   @ApiProperty() entityId: string;
   @ApiProperty() placeLabel: string;
   @ApiProperty() country: string;

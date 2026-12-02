@@ -927,6 +927,14 @@ export function createOperatorApi(sbg: SbgClient) {
     depotBoxHere: (entityId: string, body: { containerNo: string; position?: string; note?: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/depots/{entityId}/boxes', { params: { path: { entityId } }, body: body as never })),
 
+    /** 2026-12-02 — what somebody who drove to a yard found: shown beside the yard's own words, under their company's name. */
+    depotVisit: (entityId: string, body: { found: 'nothing' | 'closed'; note?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/depots/{entityId}/visits', { params: { path: { entityId } }, body: body as never })),
+
+    /** …and the yard's last word: it holds empties, said again. */
+    depotConfirm: (entityId: string, by?: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/depots/{entityId}/confirm', { params: { path: { entityId } }, body: { ...(by ? { by } : {}) } as never })),
+
     /** It left. Removed from what the yard SAYS — never from what we derived, which is a movement record. */
     depotBoxGone: (entityId: string, containerNo: string) =>
       sbg.request((c) => c.DELETE('/v1/sbg/depots/{entityId}/boxes/{containerNo}', { params: { path: { entityId, containerNo } } })),

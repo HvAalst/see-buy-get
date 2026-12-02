@@ -142,7 +142,7 @@ import { Gs1DisputeService, type Gs1Business } from './gs1-dispute.service';
 import { OpenGs1DisputeDto, SendGs1LicenceDto, type Gs1DisputeView } from './gs1-dispute.types';
 import { BusinessGs1Dto } from './business.dto';
 import type { BusinessGs1View } from './business.types';
-import { ContactCardView, DepotListResponse, DepotRegisterView } from './depot.types';
+import { ContactCardView, DepotListResponse, DepotRegisterView, DepotRow } from './depot.types';
 import { FleetManagerService } from './fleet-manager.service';
 import { AccountService } from './account.service';
 import { PasskeyService } from './passkey.service';
@@ -180,6 +180,7 @@ import { AcceptParcelDto, BookFreightDto, OpenConsignmentDto, ConsignmentDeposit
   BoxInterchangeDto,
   DeclareDepotDto,
   DepotBoxDto,
+  DepotVisitDto,
   ByDto,
   ContactCardDto,
   MintRoadLegDto,
@@ -2414,6 +2415,26 @@ export class SbgController {
   @Delete('depots/:entityId/boxes/:containerNo')
   depotGone(@Param('entityId') entityId: string, @Param('containerNo') containerNo: string, @Actor() actor: IntrospectionResult): DepotRegisterView {
     return this.depots.gone(this.requireDepotKeeper(actor, entityId), containerNo) as never;
+  }
+
+  /**
+   * 2026-12-02 — A VISITOR SAYS WHAT THEY FOUND (the owner: "Both can correct it"). Any company but the yard: its name
+   * goes on the account, taken from the sign-in and never typed. Staff name the company they act for.
+   */
+  @Roles('operator', 'entity_admin', 'business')
+  @Post('depots/:entityId/visits')
+  depotVisit(@Param('entityId') entityId: string, @Body() dto: DepotVisitDto, @Actor() actor: IntrospectionResult): DepotRow {
+    const own = this.actingCompany(actor, dto.entityId);
+    const register = this.depots.visit(entityId, { id: own, name: this.entities.get(own).name }, { found: dto.found, note: dto.note });
+    // The visitor is answered with the finder's row, never the yard's register: that list of boxes is the yard's own.
+    return this.depots.list().find((d) => d.entityId === register.entityId) as never;
+  }
+
+  /** …AND THE YARD HAS THE LAST WORD ("the status can be overriden by the Yard"): it holds empties, said again. */
+  @Roles('operator', 'entity_admin', 'business')
+  @Post('depots/:entityId/confirm')
+  depotConfirm(@Param('entityId') entityId: string, @Body() dto: ByDto, @Actor() actor: IntrospectionResult): DepotRegisterView {
+    return this.depots.confirm(this.requireDepotKeeper(actor, entityId), this.namedActor(actor, dto.by)) as never;
   }
 
   /** A yard's own register is the yard's, and network staff may act on it by naming which yard. */

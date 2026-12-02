@@ -793,6 +793,13 @@ export class DepotBoxDto {
   @IsOptional() @IsString() by?: string;
 }
 
+/** What a visitor found at a yard: nothing there, or the yard closed (2026-12-02). The service says which words are known. */
+export class DepotVisitDto {
+  @IsString() @MaxLength(20) found!: string;
+  @IsOptional() @IsString() @MaxLength(300) note?: string;
+  @IsOptional() @IsString() entityId?: string;
+}
+
 /** Nothing but who is acting — for the acts that need no other word. */
 export class ByDto {
   @IsOptional() @IsString() entityId?: string;

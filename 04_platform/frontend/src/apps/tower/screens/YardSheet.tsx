@@ -1,7 +1,8 @@
 import { Icon, PlaceMap, Sheet } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { triggerDownload } from '../../../shared/download';
-import type { DepotRow } from './DepotsScreen';
+import { useState } from 'preact/hooks';
+import { YardVisits, type DepotRow } from './DepotsScreen';
 
 /** A vCard for one yard. Plain text, built here, so the file is exactly what the screen showed. */
 export function vcardFor(d: DepotRow): string {
@@ -39,8 +40,14 @@ export function vcardFor(d: DepotRow): string {
  * contacts" that hands over a vCard, because the next act after finding a yard is ringing them, and
  * the act after that is ringing them again next month.
  */
-export function YardSheet({ yard, onClose }: { yard: DepotRow; onClose: () => void }) {
+export function YardSheet({ yard, onClose, onVisit }: { yard: DepotRow; onClose: () => void; onVisit?: (found: 'nothing' | 'closed', note: string) => Promise<string | null> }) {
   const t = useT();
+  // 2026-12-02 — "I was there": what a visitor found, given from the yard's own sheet (the owner: "Both can correct it").
+  const [found, setFound] = useState<'nothing' | 'closed' | null>(null);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   const ring = yard.contact?.phone ? `tel:${yard.contact.phone.replace(/[^+\d]/g, '')}` : null;
 
   return (
@@ -106,6 +113,64 @@ export function YardSheet({ yard, onClose }: { yard: DepotRow; onClose: () => vo
             <Icon name="person" size={14} />
             {t('tower.depots.addContact')}
           </button>
+        ) : null}
+      </div>
+
+      {/* What visitors found, beside the yard's own claim above — and the way to add one's own. */}
+      <div class="cons__gate">
+        <div class="cons__gatehead">
+          <span class="cons__gatet">{t('tower.depots.visits')}</span>
+          {yard.status === 'questioned' ? <span class="ctag ctag--warn">{t('tower.depots.status.questioned')}</span> : null}
+        </div>
+        <YardVisits visits={yard.visits ?? []} />
+        {onVisit ? (
+          <div data-yard-visit>
+            <p class="cfield__label">{t('tower.depots.wasThere')}</p>
+            <div class="twr-panelend">
+              {(['nothing', 'closed'] as const).map((x) => (
+                <button key={x} type="button" class={`cbtn ${found === x ? 'cbtn--primary' : 'cbtn--ghost'}`} aria-pressed={found === x} data-found={x} onClick={() => setFound(x)}>
+                  {t(`tower.depots.found.${x}` as never)}
+                </button>
+              ))}
+            </div>
+            <label class="cfield">
+              <span class="cfield__label">{t('tower.depots.f.visitNote')}</span>
+              <input class="cinput" maxLength={300} value={note} onInput={(e) => setNote((e.target as HTMLInputElement).value)} />
+            </label>
+            <p class="chint">{t('tower.depots.wasThereHint')}</p>
+            {failed ? (
+              <p class="cons__caveat">
+                <Icon name="warning" size={18} /> <span>{failed}</span>
+              </p>
+            ) : null}
+            {said ? (
+              <p class="cons__lede" role="status">
+                {said}
+              </p>
+            ) : null}
+            <div class="twr-panelend">
+              <button
+                type="button"
+                class="cbtn cbtn--primary"
+                data-visit-save
+                disabled={busy || !found}
+                onClick={async () => {
+                  if (!found) return;
+                  setBusy(true);
+                  setFailed(null);
+                  setSaid(null);
+                  const why = await onVisit(found, note.trim());
+                  setBusy(false);
+                  if (why) return setFailed(why);
+                  setSaid(t('tower.depots.visitSaved'));
+                  setFound(null);
+                  setNote('');
+                }}
+              >
+                {t('tower.depots.visitSave')}
+              </button>
+            </div>
+          </div>
         ) : null}
       </div>
 

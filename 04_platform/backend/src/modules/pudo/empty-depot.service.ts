@@ -52,7 +52,35 @@ export interface EmptyDepot {
   /** Kept rather than deleted: a yard that stopped holding empties still held them last month. */
   closedAt?: string;
   closedBy?: string;
+  /** The yard said again that it holds empties, over what a visitor found (2026-12-02). */
+  confirmedAt?: string;
+  confirmedBy?: string;
 }
+
+/**
+ * 2026-12-02 — WHAT SOMEBODY WHO DROVE THERE FOUND (the owner: "Both can correct it. However the status can be overriden
+ * by the Yard").
+ *
+ * A yard's entry is its own claim, and a claim goes stale: a haulier drives there and finds nothing, or a locked gate.
+ * That haulier may say so — under their company's name, dated, BESIDE the yard's words and never over them. The yard
+ * has the last word on its status: when it says again that it holds empties, every account before that is marked
+ * answered and the entry stands as the yard's. Nothing is deleted and nothing is judged: both stay on the record.
+ * One account per company per yard — correcting yourself replaces your own words and touches nobody else's.
+ */
+export const VISIT_FOUND = ['nothing', 'closed'] as const;
+export type VisitFound = (typeof VISIT_FOUND)[number];
+export interface DepotVisit {
+  byId: string;
+  byName: string;
+  found: VisitFound;
+  note?: string;
+  at: string;
+  /** Set when the yard said again that it holds empties: this account no longer questions the entry. */
+  answeredAt?: string;
+  answeredBy?: string;
+}
+/** `stated`: the yard's word alone. `questioned`: a visitor found otherwise since. `confirmed`: the yard said so again after one did. */
+export type DepotStatus = 'stated' | 'questioned' | 'confirmed';
 
 /**
  * ONE BOX THE YARD SAYS IS STANDING THERE — a claim, attributed and dated.
@@ -87,6 +115,10 @@ export interface DepotRegister {
   contact?: ContactCard & { basis: string };
   /** One sentence saying where each number came from. Screens print it verbatim. */
   basis: string;
+  status: DepotStatus;
+  visits: DepotVisit[];
+  confirmedAt?: string;
+  confirmedBy?: string;
 }
 
 export const DEPOT_BASIS =
@@ -98,6 +130,7 @@ export class EmptyDepotService {
   private readonly depots = new PersistentMap<string, EmptyDepot>('empty-depots');
   /** What each yard says is standing there, keyed by company. One entry per box. */
   private readonly said = new PersistentMap<string, DepotBoxSaid[]>('empty-depot-said');
+  private readonly visits = new PersistentMap<string, DepotVisit[]>('empty-depot-visits');
 
   constructor(
     private readonly entities: EntityService,
@@ -162,6 +195,8 @@ export class EmptyDepotService {
       /** How the point below was arrived at. Absent where there is no point at all. */
       locationFrom?: 'pin' | 'name';
       basis: string;
+      status: DepotStatus;
+      visits: DepotVisit[];
     }
   > {
     const country = q.country?.trim().toUpperCase();
@@ -190,6 +225,8 @@ export class EmptyDepotService {
           saidCount: register.said.length,
           derivedCount: register.derived.length,
           inboundCount: register.inbound.length,
+          status: register.status,
+          visits: register.visits,
           ...(where ? { location: where, locationFrom: d.location ? ('pin' as const) : ('name' as const) } : {}),
           // A finder that says "ring them" and prints no number is the defect this closes.
           ...(card ? { contact: { ...card, basis: CONTACT_BASIS } } : {}),
@@ -235,6 +272,52 @@ export class EmptyDepotService {
    * that came through us. `inbound` is the planning input: what is on its way here, whether a driver has
    * it yet, and whether there is anything in it.
    */
+  /**
+   * A VISITOR'S ACCOUNT. Any company but the yard itself; one per company, the newest replacing its own earlier one.
+   * Refused for a yard that has taken itself off the list — there is no entry left to question.
+   */
+  visit(entityId: string, who: { id: string; name: string }, input: { found: string; note?: string }, now = Date.now()): DepotRegister {
+    const depot = this.require(entityId);
+    if (depot.closedAt) throw refused('INVALID_STATE', said('refuse.emptyDepot.yardIsClosed'));
+    if (who.id === entityId) throw refused('FORBIDDEN', said('refuse.emptyDepot.yourOwnYard'));
+    if (!(VISIT_FOUND as readonly string[]).includes(input.found)) throw refused('VALIDATION_FAILED', said('refuse.emptyDepot.sayWhatYouFound'));
+    const rows = [...(this.visits.get(entityId) ?? [])].filter((v) => v.byId !== who.id);
+    rows.push({
+      byId: who.id,
+      byName: who.name.slice(0, 120),
+      found: input.found as VisitFound,
+      ...(input.note?.trim() ? { note: input.note.trim().slice(0, 300) } : {}),
+      at: new Date(now).toISOString(),
+    });
+    this.visits.set(entityId, rows);
+    return this.registerOf(entityId, now);
+  }
+
+  /**
+   * THE YARD'S LAST WORD: it holds empties, said again. Every account not yet answered is marked answered — kept, with
+   * who answered and when — and the entry's status is the yard's own again.
+   */
+  confirm(entityId: string, by: string, now = Date.now()): DepotRegister {
+    const depot = this.require(entityId);
+    if (depot.closedAt) throw refused('INVALID_STATE', said('refuse.emptyDepot.closedYardConfirms'));
+    const at = new Date(now).toISOString();
+    depot.confirmedAt = at;
+    depot.confirmedBy = by;
+    this.depots.set(entityId, depot);
+    this.visits.set(
+      entityId,
+      (this.visits.get(entityId) ?? []).map((v) => (v.answeredAt ? v : { ...v, answeredAt: at, answeredBy: by })),
+    );
+    return this.registerOf(entityId, now);
+  }
+
+  /** The accounts on a yard's entry, newest first, and what they make of its status. */
+  private standingOf(depot: EmptyDepot): { status: DepotStatus; visits: DepotVisit[] } {
+    const visits = [...(this.visits.get(depot.entityId) ?? [])].sort((a, b) => (a.at < b.at ? 1 : -1));
+    const status: DepotStatus = visits.some((v) => !v.answeredAt) ? 'questioned' : depot.confirmedAt ? 'confirmed' : 'stated';
+    return { status, visits };
+  }
+
   registerOf(entityId: string, now = Date.now()): DepotRegister {
     const depot = this.require(entityId);
     const said = [...(this.said.get(entityId) ?? [])].sort((a, b) => (a.containerNo < b.containerNo ? -1 : 1));
@@ -254,6 +337,8 @@ export class EmptyDepotService {
       inBoth: derived.filter((d) => saidNos.has(d.containerNo)).length,
       ...(this.contacts.of(entityId) ? { contact: { ...this.contacts.of(entityId)!, basis: CONTACT_BASIS } } : {}),
       basis: DEPOT_BASIS,
+      ...this.standingOf(depot),
+      ...(depot.confirmedAt ? { confirmedAt: depot.confirmedAt, confirmedBy: depot.confirmedBy } : {}),
     };
   }
 

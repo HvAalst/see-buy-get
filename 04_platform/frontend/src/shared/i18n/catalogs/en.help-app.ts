@@ -1530,6 +1530,7 @@ export const enHelpApp = {
   'help.run-a-yard.step3': '“What we saw arrive” lists the boxes that came to you through SeeBuyGet. “On its way here” lists the runs still coming, empty or loaded.',
   'help.run-a-yard.step4': '“We have stopped holding empties” takes you off the list. What you listed is kept.',
   'help.run-a-yard.note1': 'The count says how many boxes you say are here, how many we saw arrive, and how many are in both.',
+  'help.run-a-yard.note2': 'A company that drove to your yard and found no empties, or found it closed, can say so on your entry under its own name. You see it under “What visitors found”. Tap “We hold empties: say so again” and your word stands; theirs stays on the record, marked as answered.',
   'help.your-system-and-keys.title': 'Connect your own system: messages and keys',
   'help.your-system-and-keys.summary': 'Your own system, such as an ERP or warehouse system, can be told each step of your loads. With a key, it can also read and post loads and send parcels.',
   'help.your-system-and-keys.step1': 'In “Business details”, under “Your system”, an owner taps “Give your system’s address”, types it starting with https:// and taps “Save”.',

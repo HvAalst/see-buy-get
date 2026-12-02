@@ -14395,6 +14395,88 @@
         ]
       }
     },
+    "/v1/sbg/depots/{entityId}/visits": {
+      "post": {
+        "operationId": "Sbg.depotVisit",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepotVisitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepotRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-02 — A VISITOR SAYS WHAT THEY FOUND (the owner: \"Both can correct it\"). Any company but the yard: its name\ngoes on the account, taken from the sign-in and never typed. Staff name the company they act for.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/depots/{entityId}/confirm": {
+      "post": {
+        "operationId": "Sbg.depotConfirm",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ByDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepotRegisterView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "…AND THE YARD HAS THE LAST WORD (\"the status can be overriden by the Yard\"): it holds empties, said again.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/entities/{entityId}/clearance-offer": {
       "post": {
         "operationId": "Sbg.setClearanceOffer",
@@ -68718,9 +68800,59 @@
           }
         }
       },
+      "DepotVisitView": {
+        "type": "object",
+        "properties": {
+          "byId": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "found": {
+            "type": "string",
+            "enum": [
+              "nothing",
+              "closed"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "answeredAt": {
+            "type": "string"
+          },
+          "answeredBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "byId",
+          "byName",
+          "found",
+          "at"
+        ]
+      },
       "DepotRow": {
         "type": "object",
         "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "stated",
+              "questioned",
+              "confirmed"
+            ]
+          },
+          "visits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DepotVisitView"
+            }
+          },
           "entityId": {
             "type": "string"
           },
@@ -68767,6 +68899,8 @@
           }
         },
         "required": [
+          "status",
+          "visits",
           "entityId",
           "placeLabel",
           "country",
@@ -68858,6 +68992,26 @@
       "DepotRegisterView": {
         "type": "object",
         "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "stated",
+              "questioned",
+              "confirmed"
+            ]
+          },
+          "visits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DepotVisitView"
+            }
+          },
+          "confirmedAt": {
+            "type": "string"
+          },
+          "confirmedBy": {
+            "type": "string"
+          },
           "entityId": {
             "type": "string"
           },
@@ -68911,6 +69065,8 @@
           }
         },
         "required": [
+          "status",
+          "visits",
           "entityId",
           "placeLabel",
           "country",
@@ -68947,6 +69103,25 @@
         },
         "required": [
           "containerNo"
+        ]
+      },
+      "DepotVisitDto": {
+        "type": "object",
+        "properties": {
+          "found": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "entityId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "found"
         ]
       },
       "ClearanceOfferDto": {

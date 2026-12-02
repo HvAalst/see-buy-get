@@ -277,7 +277,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'parcel-account-book', apps: ['business'], group: 'daily', steps: 5, notes: ['note'] },
   { id: 'customs-clearing', apps: ['business'], group: 'daily', steps: 5, notes: ['note', 'note'] },
   { id: 'import-by-sea-or-road', apps: ['business'], group: 'freight', steps: 6, notes: ['note', 'why'] },
-  { id: 'run-a-yard', apps: ['business'], group: 'start', steps: 4, notes: ['note'] },
+  { id: 'run-a-yard', apps: ['business'], group: 'start', steps: 4, notes: ['note', 'note'] },
   { id: 'your-system-and-keys', apps: ['business'], group: 'account', steps: 6, notes: ['note', 'note'] },
   { id: 'gln-and-gsin', apps: ['business'], group: 'start', steps: 4, notes: ['note'] },
   { id: 'eu-goods-tick', apps: ['business', 'vendor', 'agent', 'send'], group: 'daily', steps: 3, notes: ['why'] },

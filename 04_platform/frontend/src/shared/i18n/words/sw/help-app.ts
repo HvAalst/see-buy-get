@@ -1457,6 +1457,7 @@ export const words: Record<string, string> = {
   "help.run-a-yard.step3": "“Tulichoona kikifika” huorodhesha makontena yaliyokuja kwako kupitia SeeBuyGet. “Yaliyo njiani kuja hapa” huorodhesha safari zinazokuja bado, tupu au zilizojaa.",
   "help.run-a-yard.step4": "“Tumeacha kuhifadhi makontena matupu” hukutoa kwenye orodha. Ulichoorodhesha kinabaki.",
   "help.run-a-yard.note1": "Hesabu inasema ni masanduku mangapi unasema yako hapa, mangapi tuliona yakifika, na mangapi yako kwenye yote mawili.",
+  "help.run-a-yard.note2": "Kampuni iliyoendesha hadi kwenye yadi yako na haikukuta makontena matupu, au ilikuta imefungwa, inaweza kusema hivyo kwenye ingizo lako kwa jina lake. Utaliona chini ya “Walichokuta wageni”. Gusa “Tuna makontena matupu: sema tena” na neno lako ndilo linalosimama; lao linabaki kwenye kumbukumbu, likiwa limewekwa alama ya kujibiwa.",
   "help.your-system-and-keys.title": "Unganisha mfumo wako mwenyewe: ujumbe na funguo",
   "help.your-system-and-keys.summary": "Mfumo wako mwenyewe, kama ERP au mfumo wa ghala, unaweza kuambiwa kila hatua ya mizigo yako. Kwa ufunguo, unaweza pia kusoma na kutuma mizigo na kutuma vifurushi.",
   "help.your-system-and-keys.step1": "Kwenye “Maelezo ya biashara”, chini ya “Mfumo wako”, mmiliki anabonyeza “Toa anwani ya mfumo wako”, anaiandika ikianza na https:// na kubonyeza “Hifadhi”.",

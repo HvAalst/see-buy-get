@@ -880,6 +880,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/depots': 'vetting',
   'POST sbg/depots/:entityId/boxes': 'support',
   'POST sbg/depots/:entityId/close': 'vetting',
+  'POST sbg/depots/:entityId/confirm': 'support',
+  'POST sbg/depots/:entityId/visits': 'support',
   'POST sbg/dispatch/freight': 'support',
   // 2026-11-24 — when a person may pay for a load at a pin (route plan part 9).
   'GET sbg/dispatch/freight/pay-ways': 'support',
