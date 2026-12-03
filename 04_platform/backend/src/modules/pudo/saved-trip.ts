@@ -26,14 +26,16 @@ export interface TripRun {
 /** The next `count` runs from `now` (a run that has started is past), looking at most `days` days ahead. */
 export function nextRuns(trip: Pick<StoredTrip, 'days' | 'startTime' | 'zone' | 'skips' | 'paused'>, now: number, count = 1, days = 8): TripRun[] {
   if (trip.paused) return [];
+  // A route with no days has no time and never runs: it is only there to be chosen.
   const minutes = minutesOf(trip.startTime);
-  if (minutes == null || !trip.days.length) return [];
+  const clock = trip.startTime;
+  if (minutes == null || !clock || !trip.days.length) return [];
   const out: TripRun[] = [];
   let day = clockAt(now, trip.zone).day;
   for (let i = 0; i <= days && out.length < count; i++, day = dayAfter(day)) {
     if (!trip.days.includes(weekdayOf(day)) || trip.skips.includes(day)) continue;
     const at = momentAt(day, minutes, trip.zone);
-    if (at > now) out.push({ day, minutes, clock: trip.startTime, at });
+    if (at > now) out.push({ day, minutes, clock, at });
   }
   return out;
 }

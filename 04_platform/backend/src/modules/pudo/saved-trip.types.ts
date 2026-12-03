@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 
 /*
  * 2026-11-12 — A SAVED TRIP, LIKE AN ALARM (the owner: "much like an alarm driving route a to b monday to saturday from 5:30 AM
@@ -8,6 +8,13 @@ import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, 
  * option, also for a fleet"). One direction, on chosen days of the week, at a start time on its own clock. Before each run a
  * bell notice says how many loads are on the way and opens them in one tap; the evening before a morning run, too, when there
  * are loads already. It never starts a shift or takes a load by itself. A fleet sets its drivers' trips; they see them.
+ *
+ * 2026-12-03 — ONE LIST OF ROUTES (the owner, of the Driver app: "it should (like a contact page) open a list with routes
+ * and a clear + Add new route … starting point … by default the actual current location … Next time they can just choose
+ * that route from their current location to a saved destination"). A route is a trip that may have no days: then it has no
+ * time, rings no bell, and is only there to be chosen. It may start where the phone is (`fromHere`): its saved start is then
+ * where it was saved, kept for the bell's count and for a phone that cannot say where it is. A fleet's driver saves routes
+ * of their own without days; the days and times are their fleet's to set. A fleet's own trip always has days and a time.
  */
 
 /** Days of the week as the platform counts them: Sunday 0 to Saturday 6 (a week runs Sunday to Saturday). */
@@ -44,9 +51,12 @@ export interface StoredTrip {
   name?: string;
   from: TripEnd;
   to: TripEnd;
+  /** The days it runs; none — a route only chosen, never rung. */
   days: number[];
-  /** HH:MM on the trip's own clock. */
-  startTime: string;
+  /** HH:MM on the trip's own clock; absent where it has no days. */
+  startTime?: string;
+  /** It starts where the phone is when it is gone on; `from` is where it was saved. */
+  fromHere?: boolean;
   /** The clock it keeps (Africa/Nairobi, Europe/Amsterdam). */
   zone: string;
   minEarn?: number;
@@ -80,7 +90,10 @@ export class SavedTripView {
   @ApiProperty({ type: TripEnd }) from!: TripEnd;
   @ApiProperty({ type: TripEnd }) to!: TripEnd;
   @ApiProperty({ type: [Number] }) days!: number[];
-  startTime!: string;
+  /** Absent where it has no days: a route chosen, never rung. */
+  @ApiPropertyOptional() startTime?: string;
+  /** It starts where the phone is when it is gone on. */
+  @ApiPropertyOptional() fromHere?: boolean;
   zone!: string;
   @ApiPropertyOptional() minEarn?: number;
   paused!: boolean;
@@ -99,7 +112,7 @@ export class SavedTripView {
   @ApiPropertyOptional() postError?: string;
 }
 
-/** A trip as the driver (or their fleet) saves it: two named, pinned ends; days; a start time on a clock. */
+/** A trip as the driver (or their fleet) saves it: two named, pinned ends; days; a start time on a clock. A driver's own may have no days, and then no time. */
 export class SavedTripDto {
   @IsOptional() @IsString() @MaxLength(60) name?: string;
   @IsString() @MinLength(1) @MaxLength(120) fromLabel!: string;
@@ -108,8 +121,10 @@ export class SavedTripDto {
   @IsString() @MinLength(1) @MaxLength(120) toLabel!: string;
   @IsNumber() @Min(-90) @Max(90) toLat!: number;
   @IsNumber() @Min(-180) @Max(180) toLng!: number;
-  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(7) @IsInt({ each: true }) @Min(0, { each: true }) @Max(6, { each: true }) days!: number[];
-  @IsString() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) startTime!: string;
+  @IsArray() @ArrayMaxSize(7) @IsInt({ each: true }) @Min(0, { each: true }) @Max(6, { each: true }) days!: number[];
+  @IsOptional() @IsString() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) startTime?: string;
+  /** The start is where the phone is when the route is gone on; the start sent is where it was saved. */
+  @IsOptional() @IsBoolean() fromHere?: boolean;
   /** The phone's own clock (Intl), where it says one; else the driver's country's. */
   @IsOptional() @IsString() @MaxLength(64) zone?: string;
   @IsOptional() @IsNumber() @Min(0) minEarn?: number;

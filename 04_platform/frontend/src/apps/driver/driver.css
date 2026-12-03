@@ -905,3 +905,70 @@
   font-weight: 700;
   color: var(--navy);
 }
+
+/*
+ * 2026-12-03 — MY ROUTES, LIKE CONTACTS (the owner: "it should (like a contact page) open a list with routes and a clear
+ * + Add new route"). A row is the route; on a shift the pencil beside it opens what can be done to it, in a sheet.
+ */
+.routes__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.routes__rows {
+  margin-top: 12px;
+}
+
+.routerow {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.routerow__main {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.routerow__more {
+  flex: none;
+  width: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card);
+  border: 1px solid var(--bd-soft);
+  border-radius: var(--r-card);
+  box-shadow: var(--sh-sm);
+  color: var(--blue-dark);
+}
+
+.routerow__more:active {
+  background: var(--blue-soft);
+}
+
+.routerow__more:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.routes__start {
+  margin-top: 16px;
+}
+
+.routes__here {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.routes__days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

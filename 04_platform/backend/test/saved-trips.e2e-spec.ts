@@ -45,10 +45,20 @@ describe('a driver’s saved trips', () => {
     expect(a.next).toMatchObject({ clock: '05:30' });
     await http().post(trips).set(asOwn).send({ ...there, fromLabel: 'Nakuru', fromLat: -0.303, fromLng: 36.08, toLabel: 'Nairobi', toLat: -1.286, toLng: 36.817, startTime: '16:00' }).expect(201);
     expect((await http().get(trips).set(asOwn).expect(200)).body).toHaveLength(2);
-    // Refused at the door: a time that is not one, a day that is not one, no day at all.
+    // Refused at the door: a time that is not one, a day that is not one, days with no time.
     await http().post(trips).set(asOwn).send({ ...there, startTime: '5:30pm' }).expect(400);
     await http().post(trips).set(asOwn).send({ ...there, days: [7] }).expect(400);
-    await http().post(trips).set(asOwn).send({ ...there, days: [] }).expect(400);
+    await http().post(trips).set(asOwn).send({ ...there, startTime: undefined }).expect(400);
+    await http().post(trips).set(asOwn).send({ ...there, fromHere: 'yes' }).expect(400);
+    // 2026-12-03 — no day at all is a route, there to be chosen: no time, no next run. It may start where the phone is.
+    const route = (await http().post(trips).set(asOwn).send({ ...there, days: [], startTime: undefined, toLabel: 'Naivasha', toLat: -0.717, toLng: 36.431, fromHere: true, name: 'Lake run' }).expect(201)).body;
+    expect(route).toMatchObject({ name: 'Lake run', days: [], fromHere: true, paused: false, mine: true, to: { label: 'Naivasha' } });
+    expect([route.startTime, route.next]).toEqual([undefined, undefined]);
+    // Days put on it make it a trip; the start made its own takes the flag off.
+    const timed = (await http().patch(`${trips}/${route.tripId}`).set(asOwn).send({ ...there, toLabel: 'Naivasha', toLat: -0.717, toLng: 36.431, days: [1], startTime: '07:00' }).expect(200)).body;
+    expect(timed).toMatchObject({ days: [1], startTime: '07:00', next: { clock: '07:00' } });
+    expect(timed.fromHere).toBeUndefined();
+    await http().delete(`${trips}/${route.tripId}`).set(asOwn).expect(200);
 
     // Changed, a day skipped and driven after all, paused and resumed.
     expect((await http().patch(`${trips}/${a.tripId}`).set(asOwn).send({ ...there, startTime: '06:00' }).expect(200)).body.startTime).toBe('06:00');
@@ -98,6 +108,14 @@ describe('a driver’s saved trips', () => {
     expect(theirs).toEqual([expect.objectContaining({ tripId: made.tripId, setBy: 'fleet', mine: false })]);
     expect((await http().post(`/v1/sbg/fleet/drivers/${amos.did}/trips/${made.tripId}/pause`).set(asAmos).send({ paused: true }).expect(403)).body.detail).toMatch(/Your fleet set this trip/);
     expect((await http().post(`/v1/sbg/fleet/drivers/${amos.did}/trips`).set(asAmos).send({ ...trip, driverDid: undefined }).expect(403)).body.detail).toMatch(/Your fleet sets your trips/);
+    // 2026-12-03 — a route of their own without days is theirs to save: it schedules nothing, and their fleet's list does not
+    // show it. Days on it are refused, as a trip of their own is. A fleet's own trip always has days.
+    const own = (await http().post(`/v1/sbg/fleet/drivers/${amos.did}/trips`).set(asAmos).send({ ...trip, driverDid: undefined, days: [], startTime: undefined }).expect(201)).body;
+    expect(own).toMatchObject({ setBy: 'driver', mine: true, days: [] });
+    expect((await http().patch(`/v1/sbg/fleet/drivers/${amos.did}/trips/${own.tripId}`).set(asAmos).send({ ...trip, driverDid: undefined }).expect(403)).body.detail).toMatch(/Your fleet sets your trips/);
+    expect((await http().get('/v1/sbg/fleet/trips').set(fleet.token).expect(200)).body.map((x: { tripId: string }) => x.tripId)).toEqual([made.tripId]);
+    expect((await http().post('/v1/sbg/fleet/trips').set(fleet.token).send({ ...trip, days: [] }).expect(400)).body.detail).toMatch(/at least one day/);
+    await http().delete(`/v1/sbg/fleet/drivers/${amos.did}/trips/${own.tripId}`).set(asAmos).expect(200);
     await http().get('/v1/sbg/fleet/trips').set(asAmos).expect(403);
     // The fleet pauses, skips a day and deletes it.
     expect((await http().post(`/v1/sbg/fleet/trips/${made.tripId}/pause`).set(fleet.token).send({ paused: true }).expect(201)).body.paused).toBe(true);

@@ -206,8 +206,10 @@ export const EN_SERVICES_C = {
 
   // saved-trip.service.ts
   'savedTrip.before.title': 'Your {clock} trip: {from} → {to}',
+  'savedTrip.before.titleTo': 'Your {clock} trip to {to}',
   'savedTrip.before.loads': '{n, plural, one {# load} other {# loads}} on your way. Tap to see them.',
   'savedTrip.before.none': 'No loads on your way yet. Tap to look when you set off.',
   'savedTrip.evening.title': 'Tomorrow {clock}: {from} → {to}',
+  'savedTrip.evening.titleTo': 'Tomorrow {clock}: to {to}',
   'savedTrip.evening.body': '{n, plural, one {# load} other {# loads}} on your way already — take them on ahead tonight.',
 } as const;

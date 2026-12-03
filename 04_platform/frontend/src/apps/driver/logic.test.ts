@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { t } from '../../shared/i18n'; // English is the base catalog, so the real `t` yields the English literals
-import { startFromHere, litresOf, loadSpaceBody,
+import { litresOf, loadSpaceBody,
   afterShiftLine,
   hoursWords,
   restSays,
@@ -38,7 +38,6 @@ import { startFromHere, litresOf, loadSpaceBody,
   minEarnFilter,
   cash,
   perKmText,
-  nodeOptions,
   offerSpoken,
   offersSummary,
   originReady,
@@ -236,27 +235,6 @@ describe('claim rows', () => {
     // A pass that is not this driver's badge is not shown as theirs.
     expect(badgeToShow(on, 'DRV-00000000')).toBeNull();
     expect(badgeToShow(on, undefined)).toBeNull();
-  });
-});
-
-describe('route node list', () => {
-  it('merges hubs and shops, and drops shops with no location', () => {
-    const nodes = nodeOptions(
-      [{ mdpId: 'm1', name: 'North', location: { lat: 1, lng: 2 } }],
-      [
-        { did: 'a1', shopName: 'Mama Shop', location: { lat: 3, lng: 4 } },
-        { did: 'a2', shopName: 'Nowhere Shop' },
-      ],
-      t,
-    );
-    expect(nodes).toEqual([
-      { id: 'm1', label: 'North (hub)', lat: 1, lng: 2 },
-      { id: 'a1', label: 'Mama Shop', lat: 3, lng: 4 },
-    ]);
-  });
-
-  it('survives both lists being absent', () => {
-    expect(nodeOptions(null, null, t)).toEqual([]);
   });
 });
 
@@ -804,11 +782,3 @@ describe('what the vehicle takes, as the driver types it (the owner, 2026-11-12:
   });
 });
 
-describe('the route starts where the phone is (the owner, 2026-11-12: "geo aware")', () => {
-  it('pins the start where the phone is while none is chosen; never over one chosen meanwhile', () => {
-    const here = { lat: 52.37, lng: 4.9 };
-    expect(startFromHere({ fromId: '' }, here, 'Where I am now')).toEqual({ fromId: '__custom', fromPlace: { label: 'Where I am now', pin: here, from: 'map' } });
-    expect(startFromHere({ fromId: 'agent-1' }, here, 'Where I am now')).toBeNull();
-    expect(startFromHere({ fromId: '__custom' }, here, 'Where I am now')).toBeNull();
-  });
-});

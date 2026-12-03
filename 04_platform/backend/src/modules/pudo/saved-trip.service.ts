@@ -46,7 +46,7 @@ export class SavedTripService {
     return [...this.store.values()]
       .filter((t) => t.setBy === 'fleet' && t.managerDid === managerDid)
       .map((t) => this.fleetView(t, now))
-      .sort((a, b) => (a.next?.at ?? '9').localeCompare(b.next?.at ?? '9') || a.startTime.localeCompare(b.startTime));
+      .sort((a, b) => (a.next?.at ?? '9').localeCompare(b.next?.at ?? '9') || (a.startTime ?? '').localeCompare(b.startTime ?? ''));
   }
 
   /** A fleet sets a trip for one of its drivers, in one of its vehicles; selling space on one of its lines, each run is posted a week ahead. */
@@ -54,7 +54,7 @@ export class SavedTripService {
     const own = this.fleetFields(managerDid, dto);
     if ([...this.store.values()].filter((t) => t.managerDid === managerDid).length >= MAX_TRIPS * 20) throw refused('INVALID_STATE', said('refuse.savedTrip.tooManyTripsDeleteOnes'));
     const zone = dto.zone && isTimeZone(dto.zone) ? dto.zone : (this.managers?.clockOf(managerDid, now).timeZone ?? 'UTC');
-    const trip: StoredTrip = { tripId: `trip_${randomBytes(6).toString('hex')}`, setBy: 'fleet', managerDid, ...this.fields(dto), ...own, zone, skips: [], createdAt: new Date(now).toISOString(), updatedAt: new Date(now).toISOString() };
+    const trip: StoredTrip = { tripId: `trip_${randomBytes(6).toString('hex')}`, setBy: 'fleet', managerDid, ...this.fields(dto, 'runs'), ...own, zone, skips: [], createdAt: new Date(now).toISOString(), updatedAt: new Date(now).toISOString() };
     this.store.set(trip.tripId, trip);
     this.post(trip, now);
     return this.fleetView(this.get(trip.tripId), now);
@@ -64,7 +64,7 @@ export class SavedTripService {
     const trip = this.fleets(managerDid, tripId);
     const own = this.fleetFields(managerDid, dto);
     // A run already posted keeps its departure; what is posted from now follows the trip as changed.
-    Object.assign(trip, this.fields(dto), own, { ...(dto.zone && isTimeZone(dto.zone) ? { zone: dto.zone } : {}), updatedAt: new Date(now).toISOString() });
+    Object.assign(trip, this.fields(dto, 'runs'), own, { ...(dto.zone && isTimeZone(dto.zone) ? { zone: dto.zone } : {}), updatedAt: new Date(now).toISOString() });
     if (!own.sale) delete trip.sale;
     if (!own.vehicleId) delete trip.vehicleId;
     this.store.set(tripId, trip);
@@ -202,7 +202,7 @@ export class SavedTripService {
     const posted = Object.entries(trip.posted ?? {})
       .filter(([day]) => day >= today)
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([day]) => ({ day, clock: trip.startTime, at: new Date(momentAt(day, minutesOf(trip.startTime) ?? 0, trip.zone)).toISOString() }));
+      .map(([day]) => ({ day, clock: trip.startTime ?? '', at: new Date(momentAt(day, minutesOf(trip.startTime) ?? 0, trip.zone)).toISOString() }));
     return {
       ...this.view(trip, now),
       driverDid: trip.driverDid,
@@ -221,7 +221,7 @@ export class SavedTripService {
     return [...this.store.values()]
       .filter((t) => t.driverDid === driverDid)
       .map((t) => this.view(t, now))
-      .sort((a, b) => (a.next?.at ?? '9').localeCompare(b.next?.at ?? '9') || a.startTime.localeCompare(b.startTime));
+      .sort((a, b) => (a.next?.at ?? '9').localeCompare(b.next?.at ?? '9') || (a.startTime ?? '').localeCompare(b.startTime ?? ''));
   }
 
   get(tripId: string): StoredTrip {
@@ -230,17 +230,22 @@ export class SavedTripService {
     return t;
   }
 
-  /** The driver saves a trip of their own. A fleet's driver is refused: their fleet sets their trips. */
+  /**
+   * The driver saves a route of their own: with days and a time it is a trip, rung like an alarm; with none it is only there
+   * to be chosen. A fleet's driver saves routes without days — the days and times are their fleet's to set (2026-12-03).
+   */
   saveForDriver(driverDid: string, dto: SavedTripDto, now: number = Date.now()): SavedTripView {
     const driver = this.drivers.get(driverDid);
-    if (driver.managerDid) throw refused('FORBIDDEN', said('refuse.savedTrip.yourFleetSetsYourTrips'));
-    if ([...this.store.values()].filter((t) => t.driverDid === driverDid).length >= MAX_TRIPS) throw refused('INVALID_STATE', said('refuse.savedTrip.atMostTripsDeleteOne', { MAX_TRIPS }));
+    const own = this.fields(dto, 'route');
+    if (driver.managerDid && own.days.length) throw refused('FORBIDDEN', said('refuse.savedTrip.yourFleetSetsYourTrips'));
+    // Their own only: the trips a fleet set for them are not theirs to delete, so they do not count against them.
+    if ([...this.store.values()].filter((t) => t.driverDid === driverDid && t.setBy === 'driver').length >= MAX_TRIPS) throw refused('INVALID_STATE', said('refuse.savedTrip.atMostTripsDeleteOne', { MAX_TRIPS }));
     const zone = dto.zone && isTimeZone(dto.zone) ? dto.zone : (clocksOfCountry(driver.jurisdiction, now)[0] ?? 'UTC');
     const trip: StoredTrip = {
       tripId: `trip_${randomBytes(6).toString('hex')}`,
       driverDid,
       setBy: 'driver',
-      ...this.fields(dto),
+      ...own,
       zone,
       skips: [],
       createdAt: new Date(now).toISOString(),
@@ -253,7 +258,17 @@ export class SavedTripService {
   /** The driver changes their own trip — never one their fleet set. */
   update(driverDid: string, tripId: string, dto: SavedTripDto, now: number = Date.now()): SavedTripView {
     const trip = this.mine(driverDid, tripId);
-    Object.assign(trip, this.fields(dto), { ...(dto.zone && isTimeZone(dto.zone) ? { zone: dto.zone } : {}), updatedAt: new Date(now).toISOString() });
+    const next = this.fields(dto, 'route');
+    if (next.days.length && this.drivers.get(driverDid).managerDid) throw refused('FORBIDDEN', said('refuse.savedTrip.yourFleetSetsYourTrips'));
+    Object.assign(trip, next, { ...(dto.zone && isTimeZone(dto.zone) ? { zone: dto.zone } : {}), updatedAt: new Date(now).toISOString() });
+    // 2026-12-03 — its days taken off: no time, nothing paused or skipped, no bell owed. It is a route to choose.
+    if (!next.days.length) {
+      delete trip.startTime;
+      delete trip.paused;
+      delete trip.noticed;
+      trip.skips = [];
+    }
+    if (!next.fromHere) delete trip.fromHere;
     // 2026-12-02 — a name given back empty is a name taken off; one not sent is kept.
     if (dto.name !== undefined && !dto.name.trim()) delete trip.name;
     this.store.set(tripId, trip);
@@ -305,7 +320,7 @@ export class SavedTripService {
         const minutesTo = (run.at - now) / 60_000;
         if (!said.before && minutesTo <= TRIP_NOTICE_MIN) {
           const n = this.loadsAlong(trip);
-          this.bell(trip, run.day, 'before', noticeOf(phrase('savedTrip.before.title', { clock: run.clock, from: trip.from.label, to: trip.to.label }), n > 0 ? phrase('savedTrip.before.loads', { n }) : phrase('savedTrip.before.none')));
+          this.bell(trip, run.day, 'before', noticeOf(trip.fromHere ? phrase('savedTrip.before.titleTo', { clock: run.clock, to: trip.to.label }) : phrase('savedTrip.before.title', { clock: run.clock, from: trip.from.label, to: trip.to.label }), n > 0 ? phrase('savedTrip.before.loads', { n }) : phrase('savedTrip.before.none')));
           trip.noticed = { ...(trip.noticed ?? {}), [run.day]: { ...said, before: new Date(now).toISOString() } };
           changed = true;
           sent++;
@@ -316,7 +331,7 @@ export class SavedTripService {
           if (local.day === dayAfter(run.day, -1) && local.minutes >= EVENING_FROM_MIN) {
             const n = this.loadsAlong(trip);
             if (n > 0) {
-              this.bell(trip, run.day, 'evening', noticeOf(phrase('savedTrip.evening.title', { clock: run.clock, from: trip.from.label, to: trip.to.label }), phrase('savedTrip.evening.body', { n })));
+              this.bell(trip, run.day, 'evening', noticeOf(trip.fromHere ? phrase('savedTrip.evening.titleTo', { clock: run.clock, to: trip.to.label }) : phrase('savedTrip.evening.title', { clock: run.clock, from: trip.from.label, to: trip.to.label }), phrase('savedTrip.evening.body', { n })));
               sent++;
             }
             trip.noticed = { ...(trip.noticed ?? {}), [run.day]: { ...said, evening: new Date(now).toISOString() } };
@@ -354,7 +369,8 @@ export class SavedTripService {
       from: trip.from,
       to: trip.to,
       days: [...trip.days],
-      startTime: trip.startTime,
+      ...(trip.startTime ? { startTime: trip.startTime } : {}),
+      ...(trip.fromHere ? { fromHere: true } : {}),
       zone: trip.zone,
       ...(trip.minEarn != null ? { minEarn: trip.minEarn } : {}),
       paused: Boolean(trip.paused),
@@ -366,18 +382,24 @@ export class SavedTripService {
 
   /** "Mon–Sat 05:30, Nairobi → Nakuru": a trip in a line. */
   line(trip: Pick<StoredTrip, 'days' | 'startTime' | 'from' | 'to'>): string {
-    return `${daysWords(trip.days)} ${trip.startTime}, ${trip.from.label} → ${trip.to.label}`;
+    return `${daysWords(trip.days)} ${trip.startTime ?? ''}, ${trip.from.label} → ${trip.to.label}`;
   }
 
-  private fields(dto: SavedTripDto): Pick<StoredTrip, 'from' | 'to' | 'days' | 'startTime'> & Partial<Pick<StoredTrip, 'name' | 'minEarn'>> {
+  /**
+   * What is kept of what was sent. `runs`: a fleet's trip, which always has days and a time. `route`: a driver's own, which
+   * may have no days — then no time is kept, whatever was sent — and may start where the phone is.
+   */
+  private fields(dto: SavedTripDto, kind: 'runs' | 'route'): Pick<StoredTrip, 'from' | 'to' | 'days'> & Partial<Pick<StoredTrip, 'name' | 'minEarn' | 'startTime' | 'fromHere'>> {
     const days = [...new Set(dto.days)].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6).sort((a, b) => a - b);
-    if (!days.length) throw refused('INVALID_INPUT', said('refuse.savedTrip.chooseAtLeastOneDay'), { field: 'days' });
-    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(dto.startTime)) throw refused('INVALID_INPUT', said('refuse.savedTrip.sayTheTimeItStarts'), { field: 'startTime' });
+    if (!days.length && (kind === 'runs' || dto.days.length)) throw refused('INVALID_INPUT', said('refuse.savedTrip.chooseAtLeastOneDay'), { field: 'days' });
+    if (days.length && !/^([01]\d|2[0-3]):[0-5]\d$/.test(dto.startTime ?? '')) throw refused('INVALID_INPUT', said('refuse.savedTrip.sayTheTimeItStarts'), { field: 'startTime' });
+    const fromHere = kind === 'route' && dto.fromHere === true;
     const from = { label: dto.fromLabel.trim(), lat: dto.fromLat, lng: dto.fromLng };
     const to = { label: dto.toLabel.trim(), lat: dto.toLat, lng: dto.toLng };
     if (!from.label || !to.label) throw refused('INVALID_INPUT', said('refuse.savedTrip.nameWhereItStartsAnd'));
-    if (Math.abs(from.lat - to.lat) < 1e-6 && Math.abs(from.lng - to.lng) < 1e-6) throw refused('INVALID_INPUT', said('refuse.savedTrip.aTripGoesSomewhereIts'));
-    return { from, to, days, startTime: dto.startTime, ...(dto.name?.trim() ? { name: dto.name.trim() } : {}), ...(dto.minEarn != null && dto.minEarn > 0 ? { minEarn: dto.minEarn } : {}) };
+    // Starting where the phone is, it may be saved while standing at its end: the start is wherever it is gone on from.
+    if (!fromHere && Math.abs(from.lat - to.lat) < 1e-6 && Math.abs(from.lng - to.lng) < 1e-6) throw refused('INVALID_INPUT', said('refuse.savedTrip.aTripGoesSomewhereIts'));
+    return { from, to, days, ...(days.length ? { startTime: dto.startTime } : {}), ...(fromHere ? { fromHere: true } : {}), ...(dto.name?.trim() ? { name: dto.name.trim() } : {}), ...(dto.minEarn != null && dto.minEarn > 0 ? { minEarn: dto.minEarn } : {}) };
   }
 
   private mine(driverDid: string, tripId: string): StoredTrip {

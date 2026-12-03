@@ -10,7 +10,7 @@ import { energyFits } from '../../shared/vehicleEnergy';
 import { formatDate, type Translate } from '../../shared/i18n';
 import { cash, perKmText } from '../../shared/money';
 import type { GeoPoint } from '../../shared/geo';
-import type { AgentRow, Benchmark, BlockerKind, BoardRow, Claimable, DriverStatus, MdpRow, NodeOption, PriceBreakdown } from './types';
+import type { Benchmark, BlockerKind, BoardRow, Claimable, DriverStatus, PriceBreakdown } from './types';
 
 /* -------------------------------------------------------------- capacity -- */
 
@@ -31,15 +31,6 @@ import type { AgentRow, Benchmark, BlockerKind, BoardRow, Claimable, DriverStatu
  * 2026-11-12 — WHAT A DRIVER TYPES FOR WHAT THE VEHICLE TAKES (the owner: "Can I set it up to 600 Kg and 1000 liter volume?"):
  * whole kg above nothing; litres above nothing, or empty for not known — sent as m³ (1,000 litres = 1 m³).
  */
-/**
- * 2026-11-12 — THE ROUTE'S START WHERE THE PHONE IS (the owner: "geo aware"): "Where I am now", pinned there — only while no
- * start is chosen; one chosen meanwhile is never overwritten.
- */
-export function startFromHere(form: { fromId: string }, point: { lat: number; lng: number }, hereLabel: string): { fromId: string; fromPlace: { label: string; pin: { lat: number; lng: number }; from: 'map' } } | null {
-  if (form.fromId) return null;
-  return { fromId: '__custom', fromPlace: { label: hereLabel, pin: point, from: 'map' } };
-}
-
 export function loadSpaceBody(kgText: string, litresText: string): { body: { capacityKg: number; volumeM3: number | null } } | { error: 'driver.load.errKg' | 'driver.load.errLitres' } {
   const kg = Number(kgText.trim().replace(',', '.'));
   if (!kgText.trim() || !Number.isInteger(kg) || kg <= 0) return { error: 'driver.load.errKg' };
@@ -612,19 +603,6 @@ export function badgeToShow(session: { active: boolean; handoverPass?: string } 
   const pass = session?.active ? session.handoverPass : undefined;
   if (!pass || !badgeId || !pass.startsWith(`${badgeId}-`)) return null;
   return { pass, code: pass.slice(badgeId.length + 1) };
-}
-
-/* ----------------------------------------------------------------- nodes -- */
-
-/** Hubs and shops flattened into one pick-list. Agents with no location cannot be routed to. */
-export function nodeOptions(mdps: MdpRow[] | null, agents: AgentRow[] | null, t: Translate): NodeOption[] {
-  const hubs = (mdps ?? [])
-    .filter((m) => m?.location)
-    .map((m) => ({ id: m.mdpId, label: t('driver.logic.hubLabel', { name: m.name }), lat: m.location.lat, lng: m.location.lng }));
-  const shops = (agents ?? [])
-    .filter((a) => a?.location)
-    .map((a) => ({ id: a.did, label: a.shopName, lat: a.location!.lat, lng: a.location!.lng }));
-  return [...hubs, ...shops];
 }
 
 /**

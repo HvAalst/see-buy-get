@@ -207,8 +207,10 @@ export const NL_SERVICES_C: Record<keyof typeof EN_SERVICES_C, string> = {
 
   // saved-trip.service.ts
   'savedTrip.before.title': 'Je rit van {clock}: {from} → {to}',
+  'savedTrip.before.titleTo': 'Je rit van {clock} naar {to}',
   'savedTrip.before.loads': '{n, plural, one {# lading} other {# ladingen}} op je route. Tik om te kijken.',
   'savedTrip.before.none': 'Nog geen ladingen op je route. Tik om te kijken als je vertrekt.',
   'savedTrip.evening.title': 'Morgen {clock}: {from} → {to}',
+  'savedTrip.evening.titleTo': 'Morgen {clock}: naar {to}',
   'savedTrip.evening.body': '{n, plural, one {# lading} other {# ladingen}} al op je route — neem ze vanavond alvast aan.',
 };

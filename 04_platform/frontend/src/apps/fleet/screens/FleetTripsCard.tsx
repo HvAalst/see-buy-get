@@ -77,7 +77,7 @@ function FleetTripRow({ trip, actions, today, busy }: { trip: SavedTrip; actions
         {trip.from.label} → {trip.to.label}
       </p>
       <p class="card__note">
-        {t('fleet.trips.line', { driver: trip.driverName ?? '', plate: trip.plate ?? t('fleet.trips.noVehicle'), time: trip.startTime, days: tripDaysWords(trip.days, t, 'fleet.trips') })}
+        {t('fleet.trips.line', { driver: trip.driverName ?? '', plate: trip.plate ?? t('fleet.trips.noVehicle'), time: trip.startTime ?? '', days: tripDaysWords(trip.days, t, 'fleet.trips') })}
         {trip.paused ? ` · ${t('fleet.trips.paused')}` : next ? ` · ${t('fleet.trips.next', { when: next })}` : ''}
       </p>
       {trip.sale ? <p class="card__note">{t('fleet.trips.selling', { n: trip.posted?.length ?? 0 })}</p> : null}

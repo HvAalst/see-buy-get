@@ -207,8 +207,10 @@ export const AM_SERVICES_C: Record<keyof typeof EN_SERVICES_C, string> = {
 
   // saved-trip.service.ts
   'savedTrip.before.title': 'የ{clock} ጉዞዎ፦ {from} → {to}',
+  'savedTrip.before.titleTo': 'የ{clock} ጉዞዎ ወደ {to}',
   'savedTrip.before.loads': '{n, plural, one {# ጭነት} other {# ጭነቶች}} በመንገድዎ ላይ። ለማየት ይንኩ።',
   'savedTrip.before.none': 'በመንገድዎ ላይ ገና ጭነት የለም። ሲነሱ ለማየት ይንኩ።',
   'savedTrip.evening.title': 'ነገ {clock}፦ {from} → {to}',
+  'savedTrip.evening.titleTo': 'ነገ {clock}፦ ወደ {to}',
   'savedTrip.evening.body': '{n, plural, one {# ጭነት} other {# ጭነቶች}} በመንገድዎ ላይ አሁኑኑ አለ — ዛሬ ማታ አስቀድመው ይረከቧቸው።',
 };

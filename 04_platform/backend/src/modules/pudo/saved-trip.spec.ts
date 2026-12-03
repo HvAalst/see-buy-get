@@ -131,6 +131,87 @@ describe('a driver’s saved trips', () => {
     trips.remove('did:own', t.tripId);
     expect(trips.listForDriver('did:own', THU_1300_EAT)).toEqual([]);
   });
+
+  /*
+   * 2026-12-03 — ONE LIST OF ROUTES (the owner: "it should (like a contact page) open a list with routes and a clear + Add
+   * new route … Next time they can just choose that route from their current location to a saved destination"). A route is
+   * a trip that may have no days: nothing rings, it is only there to be chosen.
+   */
+  it('a route with no days: no time, no next run, no bell — saved by a fleet’s driver too, who may give it no days', () => {
+    const trips = make();
+    const route = trips.saveForDriver('did:own', dto({ days: [], startTime: undefined, name: 'Market' }), THU_1300_EAT);
+    expect(route).toMatchObject({ name: 'Market', days: [], paused: false, mine: true, setBy: 'driver' });
+    expect(route.startTime).toBeUndefined();
+    expect(route.next).toBeUndefined();
+    // A time sent with no days is not kept: there is nothing for it to be the time of.
+    expect(trips.saveForDriver('did:own', dto({ days: [], startTime: '05:30' }), THU_1300_EAT).startTime).toBeUndefined();
+    // Friday 05:05 in Nairobi, 25 minutes before a 05:30 that nobody set: nothing rings.
+    expect(trips.sweep(Date.parse('2026-11-13T02:05:00Z'))).toBe(0);
+    expect(bells).toEqual([]);
+    // Days given, a time is owed.
+    expect(() => trips.saveForDriver('did:own', dto({ startTime: undefined }), THU_1300_EAT)).toThrow(/Say the time it starts/);
+    // In the list, the ones that run come first; a route never running is after them.
+    const runs = trips.saveForDriver('did:own', dto({ name: 'Morning run' }), THU_1300_EAT);
+    expect(trips.listForDriver('did:own', THU_1300_EAT).map((x) => x.tripId)[0]).toBe(runs.tripId);
+    // A fleet's driver: a route of their own, never days — those are their fleet's to set, when saving and when changing.
+    const theirs = trips.saveForDriver('did:fleet', dto({ days: [] }), THU_1300_EAT);
+    expect(theirs).toMatchObject({ setBy: 'driver', mine: true, days: [] });
+    expect(() => trips.update('did:fleet', theirs.tripId, dto(), THU_1300_EAT)).toThrow(/Your fleet sets your trips/);
+    expect(trips.get(theirs.tripId).days).toEqual([]);
+    expect(trips.update('did:fleet', theirs.tripId, dto({ days: [], name: 'Depot' }), THU_1300_EAT).name).toBe('Depot');
+  });
+
+  it('counts a driver’s own against the most they may keep, never the trips their fleet set', () => {
+    const trips = make();
+    const store = (trips as unknown as { store: Map<string, StoredTrip> }).store;
+    for (let i = 0; i < 25; i++) store.set(`trip_f${i}`, { tripId: `trip_f${i}`, driverDid: 'did:fleet', setBy: 'fleet', managerDid: 'did:mgr', from: { label: 'A', lat: 0, lng: 37 }, to: { label: 'B', lat: 1, lng: 37 }, days: [1], startTime: '06:00', zone: 'Africa/Nairobi', skips: [], createdAt: '', updatedAt: '' });
+    for (let i = 0; i < 20; i++) trips.saveForDriver('did:fleet', dto({ days: [], toLat: -0.3 - i / 100 }), THU_1300_EAT);
+    expect(() => trips.saveForDriver('did:fleet', dto({ days: [] }), THU_1300_EAT)).toThrow(/At most 20 trips/);
+  });
+
+  it('days put on a route make it a trip; taken off again, nothing of the alarm is left', () => {
+    const trips = make();
+    const route = trips.saveForDriver('did:own', dto({ days: [] }), THU_1300_EAT);
+    const trip = trips.update('did:own', route.tripId, dto(), THU_1300_EAT);
+    expect(trip).toMatchObject({ days: [1, 2, 3, 4, 5, 6], startTime: '05:30', next: { day: '2026-11-13', clock: '05:30' } });
+    expect(trips.sweep(Date.parse(trip.next!.at) - 25 * 60_000)).toBe(1);
+    trips.skip('did:own', route.tripId, '2026-11-14', true, THU_1300_EAT);
+    trips.setPaused('did:own', route.tripId, true, THU_1300_EAT);
+    expect(trips.get(route.tripId)).toMatchObject({ paused: true, skips: ['2026-11-14'], noticed: { '2026-11-13': {} } });
+    const back = trips.update('did:own', route.tripId, dto({ days: [] }), THU_1300_EAT);
+    expect(back).toMatchObject({ days: [], paused: false, skips: [] });
+    expect(back.startTime).toBeUndefined();
+    const kept = trips.get(route.tripId);
+    expect([kept.startTime, kept.paused, kept.noticed]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('a route that starts where the phone is: saved standing at its end, and its bells name only where it goes', () => {
+    const trips = make();
+    // Saved in Nakuru, to Nakuru: the start is wherever it is gone on from.
+    const here = dto({ fromLabel: 'Where I am now', fromLat: -0.303, fromLng: 36.08, fromHere: true });
+    expect(() => trips.saveForDriver('did:own', { ...here, fromHere: false }, THU_1300_EAT)).toThrow(/two ends are the same place/);
+    const t = trips.saveForDriver('did:own', here, THU_1300_EAT);
+    expect(t.fromHere).toBe(true);
+    trips.sweep(Date.parse(t.next!.at) - 25 * 60_000);
+    expect(bells[0].title).toBe('Your 05:30 trip to Nakuru');
+    const eve = make();
+    eve.saveForDriver('did:own', here, THU_1300_EAT);
+    bells.length = 0;
+    eve.sweep(Date.parse('2026-11-12T16:30:00Z'));
+    expect(bells[0].title).toBe('Tomorrow 05:30: to Nakuru');
+    // Changed to a start of its own, the flag is gone — and then its two ends may not be one place.
+    expect(() => trips.update('did:own', t.tripId, dto({ fromLat: -0.303, fromLng: 36.08 }), THU_1300_EAT)).toThrow(/two ends are the same place/);
+    expect(trips.get(t.tripId).fromHere).toBe(true);
+    const fixed = trips.update('did:own', t.tripId, dto(), THU_1300_EAT);
+    expect(fixed.fromHere).toBeUndefined();
+    expect(trips.get(t.tripId).fromHere).toBeUndefined();
+    // One with a start of its own says both ends, as before.
+    bells.length = 0;
+    const plain = make();
+    const p = plain.saveForDriver('did:own', dto(), THU_1300_EAT);
+    plain.sweep(Date.parse(p.next!.at) - 25 * 60_000);
+    expect(bells[0].title).toBe('Your 05:30 trip: Nairobi → Nakuru');
+  });
 });
 
 describe('a fleet’s trips (part 2): set for its drivers, each run posted a week ahead, any single run taken back', () => {
@@ -178,6 +259,11 @@ describe('a fleet’s trips (part 2): set for its drivers, each run posted a wee
     expect(() => trips.saveForFleet('did:fleet', fleetDto({ driverDid: 'did:else' }) as never, THU_1300_EAT)).toThrow(/does not drive for your fleet/);
     expect(() => trips.saveForFleet('did:fleet', fleetDto({ vehicleId: 'veh_x' }) as never, THU_1300_EAT)).toThrow(/not one of your fleet’s/);
     expect(() => trips.saveForFleet('did:fleet', fleetDto({ vehicleId: undefined }) as never, THU_1300_EAT)).toThrow(/Space is sold in a vehicle/);
+    // 2026-12-03 — a fleet's trip always runs: days and a time, and a start of its own. Only a driver's own route may have none.
+    expect(() => trips.saveForFleet('did:fleet', fleetDto({ days: [] }) as never, THU_1300_EAT)).toThrow(/at least one day/);
+    expect(() => trips.saveForFleet('did:fleet', fleetDto({ startTime: undefined }) as never, THU_1300_EAT)).toThrow(/Say the time it starts/);
+    expect(() => trips.updateForFleet('did:fleet', t.tripId, fleetDto({ days: [] }) as never, THU_1300_EAT)).toThrow(/at least one day/);
+    expect(trips.updateForFleet('did:fleet', t.tripId, fleetDto({ fromHere: true }) as never, THU_1300_EAT).fromHere).toBeUndefined();
     // The driver sees it, and cannot change it.
     expect(trips.listForDriver('did:amos', THU_1300_EAT)[0]).toMatchObject({ setBy: 'fleet', mine: false });
     expect(() => trips.setPaused('did:amos', t.tripId, true)).toThrow(/Your fleet set this trip/);

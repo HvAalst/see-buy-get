@@ -209,9 +209,9 @@ describe('“Your route is set”', () => {
   it('is shown where a driver lands after setting a road, loads or none; and the road is said at once, however it was set', () => {
     expect(read('screens/OffersScreen.tsx').split('<RouteSetNote state={state} actions={actions} />').length).toBe(3);
     const hook = read('useDriverApp.ts');
-    // Typed, repeated, or a saved trip gone on: each puts the road on the shift, and each tells the server.
-    expect(hook.split('sayLeg(route);').length).toBe(3);
+    // A route chosen from the list, or the last one repeated: each puts the road on the shift, and each tells the server.
+    expect(hook.split('sayLeg(route);').length).toBe(2);
     expect(hook).toContain('sayLeg(r);');
-    expect(hook.split('client.api.declareLeg(did,').length).toBe(4);
+    expect(hook.split('client.api.declareLeg(did,').length).toBe(3);
   });
 });

@@ -45,7 +45,7 @@ import { equipmentWords } from '../../../shared/equipment';
 import { trailerApi, trailerLine } from '../../../shared/trailers';
 import { TrailersCard } from '../../../shared/trailers/TrailersCard';
 import { HitchSheet } from './HitchSheet';
-import { TripsCard } from './TripsCard';
+import { RoutesList } from './Routes';
 import { RoadLoadCard } from './RoadLoad';
 import { saidRoute } from './RouteSet';
 import { IdPhotoCard } from './IdPhotoCard';
@@ -219,7 +219,7 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
 
       <FleetOfferNote state={state} onOpenFleet={onOpenFleet} />
       {/* 2026-11-12 — a trip's bell tapped off shift: its loads open the moment the shift starts. */}
-      {state.pendingTrip ? <Note tone="info" icon="truck" title={t('driver.trips.pendingTitle', { clock: state.pendingTrip.startTime, from: state.pendingTrip.from.label, to: state.pendingTrip.to.label })} detail={t('driver.trips.pendingBody')} /> : null}
+      {state.pendingTrip ? <Note tone="info" icon="truck" title={t('driver.trips.pendingTitle', { clock: state.pendingTrip.startTime ?? '', from: state.pendingTrip.from.label, to: state.pendingTrip.to.label })} detail={t('driver.trips.pendingBody')} /> : null}
       {removed ? (
         <Note tone="warn" icon="truck" title={t('driver.home.betweenTitle')} detail={`${removedLine(removed, formatDate(removed.at, { day: 'numeric', month: 'short' }), t)} ${removalWords(removed, t, Boolean(state.rideAlone?.offered))}`} />
       ) : null}
@@ -246,8 +246,8 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
       <CarrierPlaceCard state={state} actions={actions} sbg={sbg ?? null} />
       {/* Their own insurance cover: what opens loads whose sender asks for cover (2026-10-28). */}
       <DriverCoverCard state={state} actions={actions} sbg={sbg ?? null} />
-      {/* 2026-11-12 — their saved trips, like an alarm (the owner: "much like an alarm"). */}
-      <TripsCard state={state} actions={actions} onShift={false} />
+      {/* 2026-11-12 — their saved trips, like an alarm (the owner: "much like an alarm"); 2026-12-03 — one list with their routes. */}
+      <RoutesList state={state} actions={actions} onShift={false} />
       {/* 2026-11-23 — the road route's load, for a driver of the fleet that runs it: seen here, taken on shift (step 3c). */}
       <RoadLoadCard state={state} actions={actions} onShift={false} />
       {/* 2026-11-13 — their own trailers, riding for themselves (trailer plan D1); a fleet's driver uses the fleet's, hitched on shift. */}

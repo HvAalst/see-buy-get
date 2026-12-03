@@ -59,10 +59,13 @@ export type IconName =
   // A firm's website, in the logistics directory (2026-10-30).
   | 'globe'
   // Help, in the bar a person sees before they are signed in (2026-11-02, SignedOutBar.tsx).
-  | 'help';
+  | 'help'
+  // "Add new route" (2026-12-03): the sign for adding one more to a list.
+  | 'plus';
 
 const PATHS: Record<IconName, JSX.Element> = {
   chevronRight: <path d="m9 5 7 7-7 7" />,
+  plus: <path d="M12 5v14M5 12h14" />,
   chevronLeft: <path d="m15 5-7 7 7 7" />,
   // The account drop-down's own arrow, and the same stroke turned through a right angle.
   chevronDown: <path d="m5 9 7 7 7-7" />,

@@ -15,17 +15,14 @@ import type { HeldByAuthorityView } from '../../shared/heldByAuthority';
 import { forgetPapers, invoicePaperRef, keepPaper, keptPaper, manifestPaperRef, needsKeeping } from '../../shared/keptPapers';
 import type { CustodyCapView } from '../../shared/custodyCap';
 import { choosePin, createDriverClient, driverConfig, driverSession, isMintSourced, isSignInRequired, narrow, purgeDriverTokens, requestPhoneCode, verifyPhoneCode } from './api';
-import { adoptDidFromUrl, clearDid, saveDid, saveRadius, saveRoute, savedRadius, savedRoute } from './storage';
+import { adoptDidFromUrl, clearDid, forgetTrips, keepTrips, keptTrips, saveDid, saveRadius, saveRoute, savedRadius, savedRoute } from './storage';
 import type {
-  AgentRow,
   BoardRow,
   ClaimsView,
   DriverJobRow,
   DriverJobsSummary,
   DriverRecord,
   LoadBagView,
-  MdpRow,
-  NodeOption,
   DeclaredLegView,
   GeocodeResult,
   RecentVehicleView,
@@ -41,9 +38,9 @@ import type {
   VehicleView,
 } from './types';
 import type { DepartureView } from './types';
-import { withTrip, type SavedTrip } from './trips';
+import { startOf, tripsInOrder, withTrip, type SavedTrip } from './trips';
 import type { SaidPassage } from './passage';
-import { boardOriginPin, cardReader, cardWords, DEFAULT_WORK_RADIUS_KM, defaultWorkMode, lastReadingBreached, leftDetail, minEarnFilter, nodeOptions, originReady } from './logic';
+import { boardOriginPin, cardReader, cardWords, DEFAULT_WORK_RADIUS_KM, defaultWorkMode, lastReadingBreached, leftDetail, minEarnFilter, originReady } from './logic';
 import { pinAfterRename, type GeoPoint, type PinSource } from '../../shared/geo';
 import { askEvery, currentPosition, handoverFix, watchPosition } from '../../shared/position';
 import { t } from '../../shared/i18n';
@@ -110,8 +107,6 @@ export interface DriverState {
   rates: RatesView | null;
   /** Round 38 — where this rider stands under their company's custody cap. Null until read; `capped` false when none applies. */
   custodyCap: CustodyCapView | null;
-  nodes: NodeOption[];
-  nodesState: 'idle' | 'loading' | 'ready' | 'error';
   offers: OfferView[];
   /** F3 — lots still filling along the declared route. Advisory: nothing here can be claimed. */
   expected: ExpectedLoadView[];
@@ -159,8 +154,13 @@ export interface DriverState {
   boardPlace: CustomPlace;
   /** The crowd-sourced road map around the driver: what other drivers have reported, never a survey. */
   road: RoadConstraint[];
-  /** 2026-11-12 — the driver's saved trips (the owner: "much like an alarm"); null until read. */
+  /**
+   * 2026-11-12 — the driver's saved trips (the owner: "much like an alarm"); null until read. 2026-12-03 — and their routes
+   * with no days: one list, the way a driver says where they are going. What the phone kept is shown until the server answers.
+   */
   trips: SavedTrip[] | null;
+  /** Why the list could not be read, while it could not: said on the list with a way to ask again, never an empty screen. */
+  tripsError: SbgError | null;
   /** 2026-11-15 — loads delivered whose pay is held for a problem the sender reported; null until read (the hold). */
   heldProblems: HeldProblem[] | null;
   /** 2026-11-23 — the road route's load, for a driver of the fleet that runs one; null until read (step 3c). */
@@ -191,18 +191,10 @@ export interface DriverState {
   refreshing: boolean;
   /** A refresh failed for want of network; what is on screen is the last known truth. */
   stale: boolean;
-  /**
-   * `fromId`/`toId` name a place on the network. `CUSTOM_PLACE` means "somewhere else" — a market, a
-   * junction, a depot gate — and then the matching `fromPlace`/`toPlace` carries the name and the pin,
-   * because the roads this network runs have ends that are not PUDOs.
-   */
+  /** What is typed before a shift and for a search: the vehicle's code, the least a load must pay, a road or a patch. */
   form: {
     vehicleQr: string;
-    fromId: string;
-    toId: string;
     minEarn: string;
-    fromPlace: CustomPlace;
-    toPlace: CustomPlace;
     /** How work is searched for: along a declared road, or within a radius of the rider. */
     mode: 'route' | 'near';
     /** The patch, in km. Only meaningful in 'near' mode. */
@@ -210,15 +202,12 @@ export interface DriverState {
   };
 }
 
-/** A road end the driver named and pinned themselves. `from` records whether the pin outlives a rename. */
+/** A place the driver named and pinned themselves. `from` records whether the pin outlives a rename. */
 export interface CustomPlace {
   label: string;
   pin: GeoPoint | null;
   from: PinSource;
 }
-
-/** The sentinel `fromId`/`toId` take when the end is not a network place. */
-export const CUSTOM_PLACE = '__custom';
 
 /** Round 16 — how often a phone on a shift is asked where it is, moving or not. */
 const ASK_EVERY_MS = 4 * 60_000;
@@ -226,11 +215,7 @@ const ASK_EVERY_MS = 4 * 60_000;
 const EMPTY_PLACE: CustomPlace = { label: '', pin: null, from: null };
 const EMPTY_FORM = {
   vehicleQr: '',
-  fromId: '',
-  toId: '',
   minEarn: '',
-  fromPlace: { ...EMPTY_PLACE },
-  toPlace: { ...EMPTY_PLACE },
   mode: 'route' as 'route' | 'near',
   radiusKm: DEFAULT_WORK_RADIUS_KM,
 };
@@ -247,8 +232,6 @@ const INITIAL: DriverState = {
   loose: [],
   rates: null,
   custodyCap: null,
-  nodes: [],
-  nodesState: 'idle',
   offers: [],
   expected: [],
   ahead: [],
@@ -273,6 +256,7 @@ const INITIAL: DriverState = {
   boardPlace: { ...EMPTY_PLACE },
   road: [],
   trips: null,
+  tripsError: null,
   heldProblems: null,
   roadLoad: null,
   telemetry: null,
@@ -829,6 +813,8 @@ export function useDriverApp() {
   const signOut = useCallback(() => {
     // The papers kept on this phone are the driver's: they go with them.
     if (did) forgetPapers(did);
+    // …and so do their routes: a list of the places somebody drives to is not left on a phone they signed out of.
+    if (did) forgetTrips(did);
     client?.client.session.clear();
     purgeDriverTokens(null);
     clearDid();
@@ -837,26 +823,6 @@ export function useDriverApp() {
   }, [client, did]);
 
   /* ------------------------------------------------------------ navigation */
-
-  const loadNodes = useCallback(async () => {
-    if (!client) return;
-    setState((s) => ({ ...s, nodesState: 'loading' }));
-    const [mdpR, agentR] = await Promise.all([client.api.mdps(), client.api.agents()]);
-    if (mdpR.error && agentR.error) {
-      // Two empty selects and a button that always fails is not an empty state — say so.
-      setState((s) => ({ ...s, nodes: [], nodesState: 'error' }));
-      fail(mdpR.error);
-      return;
-    }
-    const nodes = nodeOptions(narrow<MdpRow[]>(mdpR.data), narrow<AgentRow[]>(agentR.data), t);
-    setState((s) => ({ ...s, nodes, nodesState: nodes.length ? 'ready' : 'error' }));
-
-    // Half a list is not a list. If only /mdps failed, the pick-list silently loses every hub —
-    // a driver standing IN one would scroll past shops looking for it and conclude the app is
-    // broken. Keep what arrived, and say what is missing (RouteScreen's note retries this).
-    const partial = mdpR.error ?? agentR.error;
-    if (partial) fail(partial);
-  }, [client, fail]);
 
   /* ------------------------------------------------- jobs + earnings register (R5) */
 
@@ -1291,12 +1257,11 @@ export function useDriverApp() {
 
   const go = useCallback(
     (screen: Screen) => {
-      setState((s) => ({ ...s, screen, error: null, form: screen === 'route' ? { ...s.form } : s.form }));
-      if (screen === 'route') void loadNodes();
+      setState((s) => ({ ...s, screen, error: null }));
       if (screen === 'earnings') void fetchJobsWith(stateRef.current.jobsQuery);
       if (screen === 'board') void fetchBoard(stateRef.current.boardReach);
     },
-    [loadNodes, fetchJobsWith, fetchBoard],
+    [fetchJobsWith, fetchBoard],
   );
 
   const setForm = useCallback(
@@ -1813,11 +1778,27 @@ export function useDriverApp() {
 
   /* ------------------------------------------------------------ saved trips (2026-11-12) */
 
+  /**
+   * 2026-12-03 — THE LIST IS THERE AT ONCE, AND SAYS SO WHEN IT CANNOT BE READ. It is the way a driver says where they are
+   * going, so what the phone kept is shown while the server is asked, and a read that fails is said on the list with a
+   * way to ask again — where it used to leave the card off the screen for good.
+   */
   const loadTrips = useCallback(async () => {
     if (!client || !did) return;
+    const kept = stateRef.current.trips === null ? keptTrips<SavedTrip>(did) : null;
+    if (kept) setState((s) => (s.trips === null ? { ...s, trips: tripsInOrder(kept) } : s));
     const r = await client.api.trips(did);
-    if (!r.error) setState((s) => ({ ...s, trips: narrow<SavedTrip[]>(r.data) ?? [] }));
+    if (r.error) {
+      const tripsError = r.error;
+      setState((s) => ({ ...s, tripsError }));
+      return;
+    }
+    setState((s) => ({ ...s, trips: tripsInOrder(narrow<SavedTrip[]>(r.data) ?? []), tripsError: null }));
   }, [client, did]);
+  // The list as it stands, kept on the phone after every change to it.
+  useEffect(() => {
+    if (did && state.trips) keepTrips(did, state.trips);
+  }, [did, state.trips]);
 
   /** 2026-12-02 — the server's answer to an act on one trip, put in the list held: no second read of the whole list. */
   const putTrip = useCallback((data: unknown) => {
@@ -1825,23 +1806,23 @@ export function useDriverApp() {
     if (changed?.tripId) setState((s) => ({ ...s, trips: withTrip(s.trips, changed) }));
   }, []);
 
-  /** Save a trip — and, where the sheet gave a time back, the trip back. Returns why it did not go, or nothing. */
-  const saveTrips = useCallback(
-    async (bodies: Array<Record<string, unknown>>): Promise<SbgError | null> => {
-      if (!client || !did) return null;
-      for (const body of bodies) {
-        const r = await client.api.saveTrip(did, body);
-        if (r.error) {
-          await loadTrips();
-          return r.error;
-        }
-      }
+  /**
+   * 2026-12-03 — A ROUTE SAVED: the server's answer is put in the list held, and given back so the screen can go on it
+   * at once. Returns the route, or why it did not go.
+   */
+  const saveTrip = useCallback(
+    async (body: Record<string, unknown>): Promise<{ trip?: SavedTrip; failed?: SbgError }> => {
+      if (!client || !did) return {};
+      const r = await client.api.saveTrip(did, body);
+      if (r.error) return { failed: r.error };
+      const trip = narrow<SavedTrip | null>(r.data) ?? undefined;
       buzz();
-      pushToast({ tone: 'ok', icon: 'check', title: t('driver.toast.tripSaved'), detail: t('driver.toast.tripSavedDetail') });
-      await loadTrips();
-      return null;
+      putTrip(r.data);
+      // With days it is a trip, rung like an alarm: said once, here. Without, it is simply saved.
+      pushToast({ tone: 'ok', icon: 'check', title: t('driver.toast.routeSaved'), ...(trip?.days.length ? { detail: t('driver.toast.tripSavedDetail') } : {}) });
+      return { trip };
     },
-    [client, did, pushToast, loadTrips],
+    [client, did, pushToast, putTrip],
   );
 
   const skipTrip = useCallback(
@@ -1906,6 +1887,10 @@ export function useDriverApp() {
   /**
    * A TRIP, GONE ON NOW (the owner: "much like an alarm"): its two ends put on the route and its loads asked for — the bell's
    * one tap. Off shift there is nothing to put them on: held, and run the moment the shift starts.
+   *
+   * 2026-12-03 — a route that starts where the phone is (the owner: "from their current location to a saved destination")
+   * asks the phone now. A phone that cannot say starts it where it was saved, and says so. Standing at its end already,
+   * nothing is set: a road from here to here matches no load, and "Your route is set" would be a lie.
    */
   const goTrip = useCallback(
     async (trip: SavedTrip) => {
@@ -1913,15 +1898,21 @@ export function useDriverApp() {
         setState((s) => ({ ...s, pendingTrip: trip, screen: 'home' }));
         return;
       }
-      const end = (e: { label: string; lat: number; lng: number }) => ({ label: e.label, pin: { lat: e.lat, lng: e.lng }, from: 'map' as const });
-      const route: SavedRoute = { from: { lat: trip.from.lat, lng: trip.from.lng }, to: { lat: trip.to.lat, lng: trip.to.lng }, fromLabel: trip.from.label, toLabel: trip.to.label };
+      const start = startOf(trip, trip.fromHere ? await currentPosition(8_000) : null, t('driver.route.hereLabel'));
+      if ('there' in start) return pushToast({ tone: 'info', icon: 'pin', title: t('driver.toast.routeThere', { place: trip.to.label }) });
+      // Saved standing at its end, with no position to go from: there is no road to set until the phone can say.
+      if ('noHere' in start) return pushToast({ tone: 'warn', icon: 'pin', title: t('driver.toast.noLocation'), detail: t('driver.toast.noLocationDetail') });
+      if (start.saved) pushToast({ tone: 'warn', icon: 'pin', title: t('driver.toast.noLocation'), detail: t('driver.toast.routeFromSaved') });
+      const from = start.from;
+      const route: SavedRoute = { from: { lat: from.lat, lng: from.lng }, to: { lat: trip.to.lat, lng: trip.to.lng }, fromLabel: from.label, toLabel: trip.to.label };
       if (did) saveRoute(did, route);
-      setState((s) => ({ ...s, pendingTrip: null, route, form: { ...s.form, fromId: CUSTOM_PLACE, toId: CUSTOM_PLACE, fromPlace: end(trip.from), toPlace: end(trip.to), ...(trip.minEarn ? { minEarn: String(trip.minEarn) } : {}) } }));
-      if (client && did) void client.api.declareLeg(did, { fromLabel: trip.from.label, from: route.from, toLabel: trip.to.label, to: route.to });
+      setState((s) => ({ ...s, pendingTrip: null, route }));
+      if (client && did) void client.api.declareLeg(did, { fromLabel: route.fromLabel, from: route.from, toLabel: route.toLabel, to: route.to });
       sayLeg(route);
-      await runSuggest(route.from, route.to, trip.minEarn);
+      // What the trip asks a load to pay, where its fleet set that; else what the driver typed on the screen.
+      await runSuggest(route.from, route.to, trip.minEarn ?? minEarnFilter(stateRef.current.form.minEarn));
     },
-    [client, did, runSuggest, sayLeg],
+    [client, did, runSuggest, sayLeg, pushToast],
   );
 
   // The bell's tap (?trip=): the trip read and gone on — held until the driver is signed in and the app has loaded.
@@ -1955,48 +1946,6 @@ export function useDriverApp() {
     const held = state.pendingTrip;
     if (state.session.active && held) void goTrip(held);
   }, [state.session.active]);
-
-  const submitRoute = useCallback(async () => {
-    // Either end may be a place on the network OR one the driver named and pinned. Both arrive here as the
-    // same thing — a label and a point — because that is all a road end has ever been to the matcher.
-    const endOf = (id: string, place: CustomPlace) => {
-      if (id === CUSTOM_PLACE) return place.pin && place.label.trim() ? { label: place.label.trim(), lat: place.pin.lat, lng: place.pin.lng } : undefined;
-      return state.nodes.find((n) => n.id === id);
-    };
-    const from = endOf(state.form.fromId, state.form.fromPlace);
-    const to = endOf(state.form.toId, state.form.toPlace);
-    if (!from || !to) {
-      pushToast({ tone: 'warn', icon: 'pin', title: t('driver.toast.pickRoute') });
-      return;
-    }
-    if (did) {
-      const route: SavedRoute = {
-        from: { lat: from.lat, lng: from.lng },
-        to: { lat: to.lat, lng: to.lng },
-        fromLabel: from.label,
-        toLabel: to.label,
-      };
-      saveRoute(did, route);
-      setState((s) => ({ ...s, route }));
-      // Naming a route to find work IS declaring where you are going — so tell the server, and the loads it
-      // pushes at this driver from now on are the ones on THIS road. Best-effort: a failure costs them the
-      // heading filter (they fall back to proximity, as before), never the work they came here to look for.
-      // Off shift there is no coupling to hang it on, which the server says plainly; the offers still stand.
-      if (client) void client.api.declareLeg(did, { fromLabel: from.label, from: { lat: from.lat, lng: from.lng }, toLabel: to.label, to: { lat: to.lat, lng: to.lng } });
-      sayLeg(route);
-    }
-    await runSuggest({ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }, minEarnFilter(state.form.minEarn));
-  }, [state.nodes, state.form.fromId, state.form.toId, state.form.fromPlace, state.form.toPlace, state.form.minEarn, did, client, pushToast, runSuggest, sayLeg]);
-
-  /** Edit one end of a hand-named road. A pin the geocoder found dies with the name it came from. */
-  const setPlace = useCallback((end: 'fromPlace' | 'toPlace', patch: Partial<CustomPlace>) => {
-    setState((s) => {
-      const cur = s.form[end];
-      const next: CustomPlace = { ...cur, ...patch };
-      if (patch.label !== undefined && patch.pin === undefined) next.pin = pinAfterRename(cur.pin, cur.from);
-      return { ...s, form: { ...s.form, [end]: next } };
-    });
-  }, []);
 
   /** Resolve a typed place to a point + how sure we are — the driver's half of the shared place picker. */
   const geocodePlace = useCallback(
@@ -2644,7 +2593,6 @@ export function useDriverApp() {
       signOut,
       go,
       setForm,
-      setPlace,
       geocodePlace,
       findNearby,
       snoozeWork,
@@ -2676,7 +2624,6 @@ export function useDriverApp() {
       /** CV1 — the conversations API for the signed-in driver (null until signed in). */
       chatApi: client?.conversations ?? null,
       exportJobs,
-      loadNodes,
       startShift,
       endShift,
       loadCheck,
@@ -2708,13 +2655,12 @@ export function useDriverApp() {
       loadRoadLoad,
       takeRoadLoad,
       answerHeldProblem,
-      saveTrips,
+      saveTrip,
       skipTrip,
       pauseTrip,
       removeTrip,
       changeTrip,
       goTrip,
-      submitRoute,
       repeatRoute,
       setOfferIndex,
       answerOffer,

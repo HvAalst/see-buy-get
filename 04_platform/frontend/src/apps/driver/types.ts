@@ -559,27 +559,7 @@ export interface LoadBagView {
   moved: string[];
 }
 
-export interface MdpRow {
-  mdpId: string;
-  name: string;
-  location: { lat: number; lng: number };
-}
-
-export interface AgentRow {
-  did: string;
-  shopName: string;
-  location?: { lat: number; lng: number };
-}
-
-/** A place the driver can name as the start or the end of a route. */
-export interface NodeOption {
-  id: string;
-  label: string;
-  lat: number;
-  lng: number;
-}
-
-/** Persisted per-DID so "repeat my route" never needs the node list back. */
+/** The road last said, kept on the phone per driver: "repeat my route" asks nobody for it. */
 export interface SavedRoute {
   from: { lat: number; lng: number };
   to: { lat: number; lng: number };

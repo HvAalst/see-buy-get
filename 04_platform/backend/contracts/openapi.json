@@ -89592,6 +89592,14 @@
               "type": "number"
             }
           },
+          "startTime": {
+            "type": "string",
+            "description": "Absent where it has no days: a route chosen, never rung."
+          },
+          "fromHere": {
+            "type": "boolean",
+            "description": "It starts where the phone is when it is gone on."
+          },
           "minEarn": {
             "type": "number"
           },
@@ -89637,9 +89645,6 @@
           "tripId": {
             "type": "string"
           },
-          "startTime": {
-            "type": "string"
-          },
           "zone": {
             "type": "string"
           },
@@ -89658,7 +89663,6 @@
           "days",
           "skips",
           "tripId",
-          "startTime",
           "zone",
           "paused",
           "mine"
@@ -89747,7 +89751,6 @@
             "maximum": 180
           },
           "days": {
-            "minItems": 1,
             "maxItems": 7,
             "type": "array",
             "items": {
@@ -89759,6 +89762,10 @@
           "startTime": {
             "type": "string",
             "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "fromHere": {
+            "type": "boolean",
+            "description": "The start is where the phone is when the route is gone on; the start sent is where it was saved."
           },
           "zone": {
             "type": "string",
@@ -89778,8 +89785,7 @@
           "toLabel",
           "toLat",
           "toLng",
-          "days",
-          "startTime"
+          "days"
         ]
       },
       "TripSkipDto": {
@@ -89847,7 +89853,6 @@
             "maximum": 180
           },
           "days": {
-            "minItems": 1,
             "maxItems": 7,
             "type": "array",
             "items": {
@@ -89859,6 +89864,10 @@
           "startTime": {
             "type": "string",
             "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "fromHere": {
+            "type": "boolean",
+            "description": "The start is where the phone is when the route is gone on; the start sent is where it was saved."
           },
           "zone": {
             "type": "string",
@@ -89877,8 +89886,7 @@
           "toLabel",
           "toLat",
           "toLng",
-          "days",
-          "startTime"
+          "days"
         ]
       },
       "SuggestRouteDto": {

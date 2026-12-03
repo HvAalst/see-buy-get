@@ -207,8 +207,10 @@ export const BG_SERVICES_C: Record<keyof typeof EN_SERVICES_C, string> = {
 
   // saved-trip.service.ts
   'savedTrip.before.title': 'Вашето пътуване в {clock}: {from} → {to}',
+  'savedTrip.before.titleTo': 'Вашето пътуване в {clock} до {to}',
   'savedTrip.before.loads': '{n, plural, one {# товар} other {# товара}} по пътя Ви. Докоснете, за да ги видите.',
   'savedTrip.before.none': 'Още няма товари по пътя Ви. Докоснете, за да погледнете, когато тръгнете.',
   'savedTrip.evening.title': 'Утре в {clock}: {from} → {to}',
+  'savedTrip.evening.titleTo': 'Утре в {clock}: до {to}',
   'savedTrip.evening.body': '{n, plural, one {# товар} other {# товара}} вече по пътя Ви — поемете ги предварително тази вечер.',
 };

@@ -95,6 +95,38 @@ export function saveRoute(did: string, route: SavedRoute): void {
   }
 }
 
+/* ----------------------------------------------------------------- routes -- */
+
+/**
+ * 2026-12-03 — THE DRIVER'S ROUTES, KEPT ON THE PHONE. The list is now the way a driver says where they are going, so it
+ * must be there the moment the screen opens — on thin data too, and with no signal at all, where a route chosen still
+ * gives the way there in the phone's maps. What the server last said is kept per driver, shown at once, and replaced
+ * by its next answer. Kept as read, never trusted for more than showing: every act on a route asks the server.
+ */
+const tripsKey = (did: string) => `glos-driver-trips:${did}`;
+
+export function keptTrips<T>(did: string): T[] | null {
+  try {
+    const list = JSON.parse(get(tripsKey(did)) || 'null') as unknown;
+    return Array.isArray(list) ? (list as T[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Signed out: the list goes with the driver. */
+export function forgetTrips(did: string): void {
+  drop(tripsKey(did));
+}
+
+export function keepTrips(did: string, trips: readonly unknown[]): void {
+  try {
+    set(tripsKey(did), JSON.stringify(trips));
+  } catch {
+    /* no-op */
+  }
+}
+
 /* ---------------------------------------------------------------- radius -- */
 
 /** The patch a rider works, remembered per driver: how far they will ride is a habit, not a setting. */

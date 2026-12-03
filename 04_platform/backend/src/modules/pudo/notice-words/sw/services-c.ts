@@ -207,8 +207,10 @@ export const SW_SERVICES_C: Record<keyof typeof EN_SERVICES_C, string> = {
 
   // saved-trip.service.ts
   'savedTrip.before.title': 'Safari yako ya {clock}: {from} → {to}',
+  'savedTrip.before.titleTo': 'Safari yako ya {clock} kwenda {to}',
   'savedTrip.before.loads': '{n, plural, one {Mzigo # uko} other {Mizigo # iko}} njiani kwako. Gusa uione.',
   'savedTrip.before.none': 'Bado hakuna mizigo njiani kwako. Gusa uangalie unapoanza safari.',
   'savedTrip.evening.title': 'Kesho {clock}: {from} → {to}',
+  'savedTrip.evening.titleTo': 'Kesho {clock}: kwenda {to}',
   'savedTrip.evening.body': '{n, plural, one {Mzigo # uko} other {Mizigo # iko}} njiani kwako tayari — uchukue mapema usiku huu.',
 };

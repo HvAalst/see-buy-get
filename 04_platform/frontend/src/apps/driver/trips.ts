@@ -1,10 +1,16 @@
 import type { components } from '../../lib/sbg';
-import type { MessageKey, Translate } from '../../shared/i18n';
+import { readerLocale, type MessageKey, type Translate } from '../../shared/i18n';
+import { haversineKm, type GeoPoint } from '../../shared/geo';
 
 /*
  * 2026-11-12 — SAVED TRIPS, LIKE AN ALARM (the owner: "driving route a to b monday to saturday from 5:30 AM and from b to a
  * monday to saturday from 16:00 PM"). What the Driver app says of a trip, and what it sends to save one. A week runs Sunday
  * (0) to Saturday (6).
+ *
+ * 2026-12-03 — ONE LIST OF ROUTES (the owner: "it should (like a contact page) open a list with routes and a clear + Add
+ * new route … Next time they can just choose that route from their current location to a saved destination"). A route is
+ * a saved trip that may have no days: then it has no time and no reminder, and is only there to be chosen. It is called
+ * by where it goes, and may start where the phone is.
  */
 export type SavedTrip = components['schemas']['SavedTripView'];
 
@@ -38,18 +44,59 @@ export interface TripEndInput {
   lng: number;
 }
 
-/** What is sent to save a trip — and, given a time to come back, the trip back on the same days. Nothing until complete. */
-export function tripBodies(from: TripEndInput | undefined, to: TripEndInput | undefined, days: readonly number[], startTime: string, backAt: string, zone: string | undefined, name?: string): Array<Record<string, unknown>> | null {
-  const time = /^([01]\d|2[0-3]):[0-5]\d$/;
-  if (!from || !to || !days.length || !time.test(startTime) || (backAt && !time.test(backAt))) return null;
-  const base = { days: [...new Set(days)].sort((a, b) => a - b), ...(zone ? { zone } : {}) };
-  const leg = (a: TripEndInput, b: TripEndInput, at: string, label?: string) => ({ ...base, fromLabel: a.label, fromLat: a.lat, fromLng: a.lng, toLabel: b.label, toLat: b.lat, toLng: b.lng, startTime: at, ...(label?.trim() ? { name: label.trim() } : {}) });
-  return [leg(from, to, startTime, name), ...(backAt ? [leg(to, from, backAt)] : [])];
+/** What a route is called: its name where it was given one, else where it goes. */
+export function routeTitle(trip: Pick<SavedTrip, 'name' | 'to'>): string {
+  return trip.name?.trim() || trip.to.label;
 }
 
-/** The list as the server orders it: the next to run first, then by the time it leaves. */
+/** A route as it is saved or changed: where it goes, where it starts (or that it starts where the phone is), its days and time. */
+export interface RouteDraft {
+  name?: string;
+  from: TripEndInput;
+  /** It starts where the phone is when it is gone on; `from` is then where it was saved. */
+  fromHere: boolean;
+  to: TripEndInput;
+  days: readonly number[];
+  startTime?: string;
+  zone?: string;
+}
+
+/**
+ * What is sent to save or change a route: ALL of it, each time — the server keeps what it is sent, so a field left out
+ * is a field taken off (the days, the start where the phone is). The name goes empty too: an empty name is a name taken
+ * off. No days: no time is sent. Nothing until complete: both ends named, and a time where there are days.
+ */
+export function routeBody(d: RouteDraft): Record<string, unknown> | null {
+  const days = [...new Set(d.days)].filter((x) => x >= 0 && x <= 6).sort((a, b) => a - b);
+  if (!d.from.label.trim() || !d.to.label.trim()) return null;
+  if (days.length && !/^([01]\d|2[0-3]):[0-5]\d$/.test(d.startTime ?? '')) return null;
+  return {
+    name: d.name?.trim() ?? '',
+    fromLabel: d.from.label.trim(),
+    fromLat: d.from.lat,
+    fromLng: d.from.lng,
+    toLabel: d.to.label.trim(),
+    toLat: d.to.lat,
+    toLng: d.to.lng,
+    days,
+    ...(days.length ? { startTime: d.startTime } : {}),
+    ...(d.fromHere ? { fromHere: true } : {}),
+    ...(d.zone ? { zone: d.zone } : {}),
+  };
+}
+
+/** A saved route as a draft, to change one thing about it and send the rest as it stands. */
+export function draftOf(trip: SavedTrip): RouteDraft {
+  return { name: trip.name, from: trip.from, fromHere: Boolean(trip.fromHere), to: trip.to, days: trip.days, startTime: trip.startTime, zone: trip.zone };
+}
+
+/**
+ * The list as a driver reads it, like contacts: by what each route is called, so a route is where it was yesterday.
+ * (It was the next to run first: a list that changed its order between the morning and the afternoon.)
+ */
 export function tripsInOrder(trips: readonly SavedTrip[]): SavedTrip[] {
-  return [...trips].sort((a, b) => (a.next?.at ?? '9').localeCompare(b.next?.at ?? '9') || a.startTime.localeCompare(b.startTime));
+  const by = (a: string, b: string) => a.localeCompare(b, readerLocale(), { sensitivity: 'base', numeric: true });
+  return [...trips].sort((a, b) => by(routeTitle(a), routeTitle(b)) || (a.startTime ?? '').localeCompare(b.startTime ?? '') || a.tripId.localeCompare(b.tripId));
 }
 
 /**
@@ -63,9 +110,31 @@ export function withTrip(trips: readonly SavedTrip[] | null, changed: SavedTrip)
 
 const near = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => Math.abs(a.lat - b.lat) < 1e-4 && Math.abs(a.lng - b.lng) < 1e-4;
 
-/** Whether a trip already has its way back saved: another of the driver's trips from its end to its start. */
+/**
+ * Whether a trip already has its way back saved: another of the driver's trips from its end to its start — or one that
+ * goes to its start from wherever the phone is, which is a way back from anywhere.
+ */
 export function hasWayBack(trip: SavedTrip, all: readonly SavedTrip[]): boolean {
-  return all.some((x) => x.tripId !== trip.tripId && near(x.from, trip.to) && near(x.to, trip.from));
+  return all.some((x) => x.tripId !== trip.tripId && near(x.to, trip.from) && (x.fromHere || near(x.from, trip.to)));
+}
+
+/** A route tapped this close to where it goes (km): the driver is there already. */
+export const ALREADY_THERE_KM = 0.2;
+
+/**
+ * Where a route is gone on from. One with a start of its own: there. One that starts where the phone is: where the phone
+ * is (`here`) — or, standing at its end already, nowhere (`there`); with no position, where it was saved (`saved`), unless
+ * it was saved at its end, when there is no road to set until the phone can say (`noHere`).
+ */
+export function startOf(trip: Pick<SavedTrip, 'from' | 'to' | 'fromHere'>, here: GeoPoint | null, hereLabel: string): { from: TripEndInput; saved: boolean } | { there: true } | { noHere: true } {
+  if (!trip.fromHere) return { from: trip.from, saved: false };
+  if (here) return haversineKm(here, trip.to) < ALREADY_THERE_KM ? { there: true } : { from: { label: hereLabel, lat: here.lat, lng: here.lng }, saved: false };
+  return haversineKm(trip.from, trip.to) < ALREADY_THERE_KM ? { noHere: true } : { from: trip.from, saved: true };
+}
+
+/** The way back of a route with a start of its own: its ends turned round, on the same days at the time given. */
+export function wayBackOf(trip: SavedTrip, startTime?: string): RouteDraft {
+  return { from: trip.to, fromHere: false, to: trip.from, days: startTime ? trip.days : [], startTime, zone: trip.zone };
 }
 
 /** The phone's own clock, said as a zone (Europe/Amsterdam) — the server's country clock where it cannot say. */

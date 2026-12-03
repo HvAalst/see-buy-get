@@ -37,6 +37,12 @@ export interface PlacePickerProps {
    * the map only opens there, for the person to tap the place (a road's end).
    */
   startHere?: boolean;
+  /**
+   * 2026-12-03 — false: no field of its own; the place is looked for by the `label` given, typed elsewhere on the screen (a
+   * driver's route: its name is where it goes — the owner: "Heading to … Just the 'Find it on the map' btn is enough").
+   * `fieldLabel` then heads the button.
+   */
+  field?: boolean;
 }
 
 /**
@@ -65,6 +71,7 @@ export function PlacePicker({
   geocode,
   noteText,
   startHere,
+  field = true,
 }: PlacePickerProps) {
   const t = useT();
   const [busy, setBusy] = useState(false);
@@ -107,20 +114,28 @@ export function PlacePicker({
   return (
     <>
       <div class="field" style="margin-top:12px">
-        <label class="field__label" for={id}>
-          {fieldLabel}
-        </label>
-        <input
-          id={id}
-          class="input"
-          value={label}
-          onInput={(e) => {
-            onLabel(e.currentTarget.value);
-            setNote(null);
-          }}
-          placeholder={placeholder}
-          autocapitalize="words"
-        />
+        {field ? (
+          <>
+            <label class="field__label" for={id}>
+              {fieldLabel}
+            </label>
+            <input
+              id={id}
+              class="input"
+              value={label}
+              onInput={(e) => {
+                onLabel(e.currentTarget.value);
+                setNote(null);
+              }}
+              placeholder={placeholder}
+              autocapitalize="words"
+            />
+          </>
+        ) : (
+          <span class="field__label" id={id}>
+            {fieldLabel}
+          </span>
+        )}
         <Button variant="outline" chevron={false} busy={busy} onClick={() => void find()}>
           {findLabel}
         </Button>
