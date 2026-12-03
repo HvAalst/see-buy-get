@@ -13,6 +13,8 @@ import { StickerField } from './StickerField';
  * closed for it.
  */
 const SECRET = 'K7M2QXABCDEFGHJK23456789';
+/** The last of what was handed on (the apps build for es2020: no Array.prototype.at). */
+const last = <T,>(xs: T[]): T | undefined => xs[xs.length - 1];
 
 describe('a sticker’s box, typed into', () => {
   let host: HTMLElement;
@@ -64,13 +66,13 @@ describe('a sticker’s box, typed into', () => {
   it('takes a number typed as a number, with no QR code’s text', async () => {
     await mount({ code: '' });
     await type(host.querySelector('#bag'), 'bag-1');
-    expect(shownCalls.at(-1)).toEqual({ code: 'BAG-1' });
+    expect(last(shownCalls)).toEqual({ code: 'BAG-1' });
   });
 
   it('takes what a scanner types — the app’s prefix, the number and the secret — as a scan', async () => {
     await mount({ code: '' });
     await type(host.querySelector('#bag'), `sbg:tote:BAG-1:${SECRET}`);
-    expect(shownCalls.at(-1)).toEqual({ code: 'BAG-1', qr: `BAG-1:${SECRET}` });
+    expect(last(shownCalls)).toEqual({ code: 'BAG-1', qr: `BAG-1:${SECRET}` });
   });
 
   it('shows the number of a scan, never its secret, and asks no check code', async () => {
@@ -84,7 +86,7 @@ describe('a sticker’s box, typed into', () => {
   it('drops the scan once the number is typed over', async () => {
     await mount({ code: 'BAG-1', qr: `BAG-1:${SECRET}` });
     await type(host.querySelector('#bag'), 'BAG-12');
-    expect(shownCalls.at(-1)).toEqual({ code: 'BAG-12' });
+    expect(last(shownCalls)).toEqual({ code: 'BAG-12' });
   });
 
   it('asks a number typed for its check code, with the hint given, and hands it on in capitals', async () => {
@@ -93,7 +95,7 @@ describe('a sticker’s box, typed into', () => {
     expect(host.textContent).toContain(t('common.sticker.checkLabel'));
     expect(host.textContent).toContain('The six under the bag’s QR code');
     await type(checkBox(), 'k7m 2qx');
-    expect(checkCalls.at(-1)).toBe('K7M 2QX');
+    expect(last(checkCalls)).toBe('K7M 2QX');
   });
 
   it('says to scan, and asks no check code, where five wrong ones closed typing', async () => {
