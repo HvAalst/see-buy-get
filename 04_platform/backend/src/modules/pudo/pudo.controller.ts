@@ -201,7 +201,7 @@ import { AcceptParcelDto, BookFreightDto, OpenConsignmentDto, ConsignmentDeposit
   CompanyDeclarationDto,
   CompanyDocumentDto,
   DocumentDecisionDto,
-  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, DriverPayoutDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubFeeCeilingDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, SetFxRateDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto } from './pudo.dto';
+  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, DriverPayoutDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubFeeCeilingDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, SetFxRateDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto } from './pudo.dto';
 import { UnclaimedService } from './unclaimed.service';
 import { MerchantRatingService } from './merchant-rating.service';
 import { classifySize, measuredFactor, NETWORK_CURRENCY, NETWORK_JURISDICTION, SIZE_WEIGHT_KG } from './pudo.config';
@@ -231,7 +231,8 @@ import { AddressSearchService, GEOCODER, Geocoder } from './geocoder';
 import { CounterLogInterceptor } from './shop-staff.controller';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
 import { PilotService } from './pilot.service';
-import { CustodyCapView, HandoverManifest, Parcel, SiteToolsView } from './pudo.types';
+import { CustodyCapView, HandoverManifest, Parcel, SiteToolsView, type Tote } from './pudo.types';
+import { stickerParts, type StickerProofInput } from './sticker-proof';
 import { scaleCounts, shopCardTools, type SiteToolsInput } from './site-tools';
 import { isShopState, shopStateOf } from './shop-state';
 import { hubStateOf, isHubState } from './hub-state';
@@ -4598,7 +4599,10 @@ export class SbgController {
   @AtTheCounter()
   receiveBag(@Param('did') did: string, @Body() dto: ReceiveBagDto, @Actor() actor: IntrospectionResult) {
     this.assertAgentActs(did, actor);
-    return this.mdps.deliverBag(did, dto.code, dto.receipt, actor?.actorName);
+    // 2026-12-03 — the bag's tag in front of the counter: its QR code scanned, or its number typed with the check code.
+    const tote = this.totes.requireByCode(dto.code);
+    this.totes.proveHeld(tote, this.bagProofOf(dto.code, dto.bagQr, dto.bagCheck));
+    return this.mdps.deliverBag(did, tote.code, dto.receipt, actor?.actorName);
   }
 
   // --- e-commerce vendors + inbound pickup-at-PUDO ---
@@ -5497,6 +5501,37 @@ export class SbgController {
     const done = this.vehicles.correctPlate(id, dto.plate, { name: auditActor(actor), role: fleet ? 'fleet' : 'driver' });
     this.departures.plateCorrected(id, done.plate);
     return { vehicleId: done.vehicleId, plate: done.plate, plateHistory: done.plateHistory ?? [] };
+  }
+
+  /**
+   * 2026-12-03 — A VEHICLE'S DASHBOARD STICKER (the owner: "I actually prefer a QR and a code that needs to match because
+   * someone on a sofa can just try writing codes to get someone's vehicle"): the QR code's text, with the secret that shows
+   * the sticker is in front of the phone, and the check code printed under it. For the fleet that owns the vehicle, or the
+   * courier who owns one of their own — not a fleet's driver and not staff: a sticker shown is a shift anybody holding it
+   * can start.
+   */
+  @Roles('fleet_manager', 'driver')
+  @Get('vehicles/:id/sticker')
+  vehicleSticker(@Param('id') id: string, @Actor() actor: IntrospectionResult): VehicleStickerView {
+    const v = this.stickerOwner(id, actor);
+    return { vehicleId: v.vehicleId, plate: v.plate, code: v.qr, ...this.vehicles.sticker(v), typingClosed: this.vehicles.typingClosed(v) };
+  }
+
+  /** A new sticker: the one printed before stops working — lost, photographed, or a driver gone from the fleet. The owner, as above. */
+  @Roles('fleet_manager', 'driver')
+  @Post('vehicles/:id/sticker/renew')
+  renewVehicleSticker(@Param('id') id: string, @Actor() actor: IntrospectionResult): VehicleStickerView {
+    const v = this.stickerOwner(id, actor);
+    return { vehicleId: v.vehicleId, plate: v.plate, code: v.qr, ...this.vehicles.renewSticker(v), typingClosed: false };
+  }
+
+  /** The fleet whose vehicle it is, or the courier who owns it with no fleet: who prints its sticker. */
+  private stickerOwner(id: string, actor: IntrospectionResult) {
+    const v = this.vehicles.get(id); // 404 if unknown
+    const fleet = this.isFleetOffice(actor, v.managerDid);
+    const courier = actor?.role === 'driver' && Boolean(actor?.did) && !v.managerDid && v.ownerDriverDid === actor.did;
+    if (!fleet && !courier) throw refused('FORBIDDEN', said('refuse.sticker.onlyTheOwnerPrints', { plate: v.plate }));
+    return v;
   }
 
   /**
@@ -6616,15 +6651,54 @@ export class SbgController {
    * barcode once SeeBuyGet's prefix is on the server — given here if the bag has none yet, and kept. For the page and for
    * a thermal printer. The trades that handle bags, and staff, as the bag itself is read.
    */
-  @Roles('agent', 'mdp', 'operator')
+  @Roles('agent', 'mdp')
   @Get('totes/:code/tag')
   @AtTheCounter()
-  bagTag(@Param('code') code: string): BagTagView {
-    let tote = this.totes.requireByCode(code);
+  bagTag(@Param('code') code: string, @Actor() actor: IntrospectionResult): BagTagView {
+    // 2026-12-03 — its QR code carries the bag's secret and the check code is printed under it: printed where it stands, by
+    // the hub or shop holding it — not by staff, and not by a shop the bag is not at (the owner: "build a to e").
+    let tote = this.bagHeldBy(code, actor);
     const grai = tote.grai ?? this.ourGlns?.graiForBag(tote.code);
     if (grai && !tote.grai) tote = this.totes.giveGrai(tote.toteId, grai);
-    const input = { code: tote.code, ...(tote.grai ? { grai: tote.grai } : {}) };
+    const input = { code: tote.code, ...(tote.grai ? { grai: tote.grai } : {}), ...this.totes.sticker(tote) };
     return { ...input, svg: bagTagSvg(input), zpl: bagTagZpl(input) };
+  }
+
+  /**
+   * 2026-12-03 — A BAG'S QR CODE AND CHECK CODE, for the screen of the shop or hub it stands at (a shop shows its bag on the
+   * screen for the driver to scan): who holds the bag holds its tag. A store's or a business's dock has them in its own bag
+   * list. Drivers and staff are not given them: a driver shows the bag is in front of them by scanning it.
+   */
+  @Roles('agent', 'mdp')
+  @Get('totes/:code/sticker')
+  @AtTheCounter()
+  bagSticker(@Param('code') code: string, @Actor() actor: IntrospectionResult): BagStickerView {
+    const tote = this.bagHeldBy(code, actor);
+    return { code: tote.code, ...this.totes.sticker(tote), typingClosed: this.totes.typingClosed(tote) };
+  }
+
+  /** A new tag for a bag at a hub: the one printed before stops working (lost, worn or photographed). The hub prints it. */
+  @Roles('mdp')
+  @Post('totes/:code/sticker/renew')
+  @AtTheCounter()
+  renewBagSticker(@Param('code') code: string, @Actor() actor: IntrospectionResult): BagStickerView {
+    const tote = this.bagHeldBy(code, actor);
+    return { code: tote.code, ...this.totes.renewSticker(tote), typingClosed: false };
+  }
+
+  /** 2026-12-03 — the bag, where the one asking holds it: the shop it stands at, or the hub (by the hub's sign-in). */
+  private bagHeldBy(code: string, actor: IntrospectionResult): Tote {
+    const tote = this.totes.requireByCode(code);
+    const did = actor?.did;
+    const here = Boolean(did) && (actor?.role === 'agent' ? tote.locationId === did : actor?.role === 'mdp' ? this.mdps.find(tote.locationId)?.did === did : false);
+    if (!here) throw refused('FORBIDDEN', said('refuse.sticker.notWhereTheBagIs', { code: tote.code }));
+    return tote;
+  }
+
+  /** 2026-12-03 — what came with a bag's number to show it is in front of the phone: its QR code as scanned (or in the number itself), or the check code. */
+  private bagProofOf(code: string, qr: string | undefined, check: string | undefined): StickerProofInput {
+    const inCode = stickerParts(code).secret ? code : undefined;
+    return { ...(qr?.trim() || inCode ? { qr: qr?.trim() || inCode } : {}), ...(check?.trim() ? { check } : {}) };
   }
 
   /**
@@ -6664,7 +6738,8 @@ export class SbgController {
       const own = actor.did ? this.drivers.get(actor.did).badgeId : undefined;
       if (!own) throw refused('FORBIDDEN', said('refuse.controller.onlyADriverWithABadge'));
       if (dto.driverBadgeId && dto.driverBadgeId.trim().toUpperCase() !== own) throw refused('FORBIDDEN', said('refuse.controller.aDriverTakesABagOnto'));
-      return this.mdps.loadBag(code, own, dto.observedAt, { driverDid: actor.did!, name: actor.actorName || this.drivers.get(actor.did!).displayName, reading: dto.take, ...phoneAtHandover(actor, dto.position) });
+      // 2026-12-03 — and the bag's tag in front of their phone: its QR code scanned, or its number typed with the check code.
+      return this.mdps.loadBag(stickerParts(code).code, own, dto.observedAt, { driverDid: actor.did!, name: actor.actorName || this.drivers.get(actor.did!).displayName, reading: dto.take, ...phoneAtHandover(actor, dto.position), proof: this.bagProofOf(code, dto.bagQr, dto.bagCheck) });
     }
     if (!dto.driverBadgeId?.trim()) throw refused('FIELD_REQUIRED', said('refuse.controller.scanTheBadgeOnTheDriver'));
     return this.mdps.loadBag(code, this.fleet.badgeShown(dto.driverBadgeId), dto.observedAt);
@@ -6721,7 +6796,12 @@ export class SbgController {
   @AtTheCounter()
   dropBag(@Param('id') id: string, @Body() dto: DropBagDto, @Actor() actor: IntrospectionResult) {
     this.assertMdpActs(id, actor);
-    return this.mdps.dropBag(id, dto.code, dto.receipt, actor?.actorName, Date.now(), { driverBadgeId: dto.driverBadgeId, exceptions: dto.exceptions });
+    // 2026-12-03 — the bag's tag in front of the hub: its QR code scanned, or its number typed with the check code — asked
+    // once the hub may work at all, so a hub not approved yet is told that first.
+    this.mdps.working(id);
+    const tote = this.totes.requireByCode(dto.code);
+    this.totes.proveHeld(tote, this.bagProofOf(dto.code, dto.bagQr, dto.bagCheck));
+    return this.mdps.dropBag(id, tote.code, dto.receipt, actor?.actorName, Date.now(), { driverBadgeId: dto.driverBadgeId, exceptions: dto.exceptions });
   }
 
   /**
@@ -8219,8 +8299,10 @@ export class SbgController {
       this.persons.confirmPin(actor.personDid, dto.pin.trim());
     }
     // Naming a vehicle they have driven before is the same act as scanning it — the coupling rules (licence,
-    // usable vehicle, nobody else on it) are what actually protect this, and they run either way.
+    // usable vehicle, nobody else on it) run either way. 2026-12-03 — but only one on their own list (driven before,
+    // their own, or put there by their fleet for today): any other is scanned, or its plate typed with its check code.
     if (!dto.vehicleId?.trim() && !dto.vehicleQr?.trim()) throw refused('FIELD_REQUIRED', said('refuse.controller.scanTheVehicleQrOrPick'));
+    if (dto.vehicleId?.trim() && actor?.role === 'driver') this.fleet.assertOnOwnList(did, dto.vehicleId.trim());
     // The odometer, read as the shift starts: a reading that cannot be kept is refused BEFORE the shift starts.
     const vehicleId = dto.vehicleId?.trim() || this.vehicles.byQr(dto.vehicleQr!)?.vehicleId;
     // The daily check a fleet asks for comes first: no check today, no shift — with its own code, so the app opens it.
@@ -8229,7 +8311,7 @@ export class SbgController {
     // A reading is the driver's word about the vehicle: staff standing in give none (the user, 2026-10-16).
     if (dto.odometerKm !== undefined && actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.staffStandingInGiveNoOdometer'), { field: 'odometerKm' });
     if (dto.odometerKm !== undefined && vehicleId && this.care) this.care.checkReading(vehicleId, dto.odometerKm);
-    const shift = dto.vehicleId?.trim() ? this.fleet.couple(did, dto.vehicleId.trim(), undefined, dto.leg) : this.fleet.startSession(did, dto.vehicleQr!, dto.leg);
+    const shift = dto.vehicleId?.trim() ? this.fleet.couple(did, dto.vehicleId.trim(), undefined, dto.leg) : this.fleet.startSession(did, dto.vehicleQr!, dto.leg, dto.check);
     if (dto.odometerKm !== undefined && this.care) this.care.recordReading(shift.vehicleId, dto.odometerKm, { by: this.drivers.get(did).displayName, byDid: did, source: 'shift_start' });
     return shift;
   }
@@ -8450,6 +8532,8 @@ export class SbgController {
     // The pass a counter scans goes to the driver's own sign-in only — never to their office or to staff, who read
     // this same session: what only the driver can do needs something only the driver holds.
     const handoverPass = actor?.role === 'driver' && actor.did === did ? this.fleet.handoverPassFor(did) : undefined;
+    // 2026-12-03 — and what its QR code holds: the pass with this shift's secret, which the six digits read out do not carry.
+    const handoverQr = handoverPass ? this.fleet.handoverQrFor(did) : undefined;
     // FP8 — the shift clock rides with the session: the home screen reads it without a second call.
     // Round 11 — and whether their fleet's own system is told where they are: the fleet's choice, and the driver knows it.
     const positionsTo = this.fleetHooks?.positionsTo(did);
@@ -8462,7 +8546,7 @@ export class SbgController {
     const helpers = me?.helpers;
     // 2026-12-03 — and "Loads near me" as they set it: a new phone has it at once.
     const near = me?.near;
-    return { ...this.fleet.sessionFor(did), ...(helpers ? { helpers } : {}), ...(near ? { near } : {}), quiet: this.dispatch.quietReport(did), hours: this.fleet.hoursFor(did), ...(currency ? { currency } : {}), ...(handoverPass ? { handoverPass } : {}), ...(positionsTo ? { positionsToFleetSystem: positionsTo } : {}), ...(standstillMin ? { standstillWatchMin: standstillMin } : {}), ...(silentMin ? { silentWatchMin: silentMin } : {}) };
+    return { ...this.fleet.sessionFor(did), ...(helpers ? { helpers } : {}), ...(near ? { near } : {}), quiet: this.dispatch.quietReport(did), hours: this.fleet.hoursFor(did), ...(currency ? { currency } : {}), ...(handoverPass ? { handoverPass } : {}), ...(handoverQr ? { handoverQr } : {}), ...(positionsTo ? { positionsToFleetSystem: positionsTo } : {}), ...(standstillMin ? { standstillWatchMin: standstillMin } : {}), ...(silentMin ? { silentWatchMin: silentMin } : {}) };
   }
 
   @Roles('driver', 'fleet_manager', 'operator')

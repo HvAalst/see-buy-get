@@ -48,6 +48,8 @@ const SAY: Record<string, string> = {
   'error.wrong_code': 'That code is not right. Try again.',
   'error.wrong_destination': 'That parcel is going somewhere else. It belongs in another bag.',
   'error.code_locked': 'That code is locked. Ask for a new one.',
+  // 2026-12-03 — the server's own sentence says how far, or to scan instead (SERVER_SAYS); this is for when it sent none.
+  'error.not_near': 'You are not where it is. Go to it and scan its QR code.',
   // A SIGN-IN THAT WAS REFUSED. One code answers every door — a phone and PIN, an email and password, a store's
   // ID and secret, an authenticator code — so the sentence names none of them: it used to say "That PIN is not
   // right" to somebody who had typed a password. The server's detail says which, where a screen shows it.
@@ -119,7 +121,8 @@ const OVERRIDE: Record<string, string> = {
  */
 // NEW_LABEL (2026-10-27): which new label goes over the old one is the server's to say — a parcel called off at a hub.
 // SET_ASIDE: which load's driver the box waits for, and where — a store's parcel called off at a hub, going to its door.
-const SERVER_SAYS = new Set<string>(['PASSWORD_LOCKED', 'LINK_PENDING', 'LINK_EXPIRED','PARCEL_LOST', 'COUNTRY_NOT_OPEN', 'AGREEMENT_REQUIRED', 'NEW_LABEL', 'SET_ASIDE']);
+// NOT_NEAR and CHECK_CODE_WRONG (2026-12-03): how far from the bag or vehicle, and whose sticker — the server's to say.
+const SERVER_SAYS = new Set<string>(['PASSWORD_LOCKED', 'LINK_PENDING', 'LINK_EXPIRED','PARCEL_LOST', 'COUNTRY_NOT_OPEN', 'AGREEMENT_REQUIRED', 'NEW_LABEL', 'SET_ASIDE', 'NOT_NEAR', 'CHECK_CODE_WRONG']);
 
 export function errorSentence(error: SbgError): string {
   // A FILE refused for its size or its kind: said with the size and the most where the server gave them (2026-11-02).

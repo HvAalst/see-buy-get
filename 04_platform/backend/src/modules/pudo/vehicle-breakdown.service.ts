@@ -21,6 +21,7 @@ import { ParcelService } from './parcel.service';
 import { WalletGateService } from './wallet-gate.service';
 import { roadPartAt } from './pricing';
 import { haversineKm } from './geo';
+import { kmSaid, nearProblem, positionAtAct, type HandoverPositionDto } from './handover-position';
 import { THE_COURIER } from './notice-words/system-words';
 import { refused } from './notice-words/refuse';
 import { at as momentShown, listOf, said, type Said } from './notice-words/say';
@@ -330,14 +331,26 @@ export class VehicleBreakdownService {
    * TAKEN OVER AT THE VEHICLE: the driver who came for the loads, with the pass of the driver handing them over — the six
    * digits under "Show my badge", which only the two of them together have. Every load still with that driver moves, or
    * none does.
+   *
+   * 2026-12-03 — AT THE VEHICLE (the owner: "build a to e as with your recommendations"): a sure reading of the taker's phone
+   * farther than 300 m from where it broke down refuses it; the six digits typed need a sure reading near it, and without
+   * one the pass's QR code is scanned off the other driver's phone (handover-position.ts nearProblem). Asked before the pass
+   * is, so a phone away from the vehicle gets no try at its code.
    */
-  takeOverByPass(breakdownId: string, takerDid: string, input: { pass: string; lat?: number; lng?: number }, now: number = Date.now()): TakeOverResult {
+  takeOverByPass(breakdownId: string, takerDid: string, input: { pass: string; lat?: number; lng?: number; position?: HandoverPositionDto }, now: number = Date.now()): TakeOverResult {
     const b = this.breakdowns.get(breakdownId);
     if (!b) throw refused('NOT_FOUND', said('refuse.breakdown.noSuchBreakdown'));
     if ((input.lat === undefined) !== (input.lng === undefined)) throw refused('INVALID_INPUT', said('refuse.breakdown.aPositionIsALatitude'), { field: 'lat' });
     const plan = this.planHandover(b, takerDid, said('refuse.breakdown.youAreNotOnAShift'));
+    const actAt = new Date(now).toISOString();
+    const given = input.position ?? (input.lat !== undefined && input.lng !== undefined ? { lat: input.lat, lng: input.lng } : undefined);
+    const at = positionAtAct(given, b.location, actAt);
+    const scanned = this.fleet.passScanned(input.pass, b.driverDid!);
+    const problem = nearProblem(at, scanned ? 'scanned' : 'typed', actAt);
+    if (problem === 'far') throw refused('NOT_NEAR', said('refuse.near.takeOverFar', { plate: plan.v.plate, km: kmSaid(at.metresFromPlace ?? 0) }), { metres: at.metresFromPlace });
+    if (problem === 'unsure') throw refused('NOT_NEAR', said('refuse.near.takeOverUnsure', { plate: plan.v.plate, name: b.driverName ?? this.drivers.get(b.driverDid!).displayName }), { field: 'pass' });
     this.assertPass(b, input.pass);
-    const location = input.lat !== undefined && input.lng !== undefined ? { lat: input.lat, lng: input.lng } : b.location;
+    const location = at.lat !== undefined && at.lng !== undefined ? { lat: at.lat, lng: at.lng } : b.location;
     return this.carryOut(b, plan, { proof: 'pass', by: plan.taker.displayName, ...(location ? { location } : {}) }, now);
   }
 

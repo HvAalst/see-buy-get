@@ -589,7 +589,10 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/totes': 'any',
   'GET sbg/totes/:code': 'support',
   // 2026-11-09 — a bag's tag to print, with its GRAI.
-  'GET sbg/totes/:code/tag': 'support',
+  // 2026-12-03 — a bag's tag and its QR code's secret: printed where the bag stands, never by staff (the owner: "build a to e").
+  'GET sbg/totes/:code/tag': 'none',
+  'GET sbg/totes/:code/sticker': 'none',
+  'POST sbg/totes/:code/sticker/renew': 'none',
   'GET sbg/vehicles': 'any',
   'GET sbg/vehicles/:id': 'any',
   'GET sbg/vehicles/:id/breakdowns/:breakdownId/photo': 'support',
@@ -667,6 +670,9 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'PATCH sbg/vehicles/:id/equipment': 'support',
   // 2026-11-21 — a plate is corrected by the vehicle's owner, its fleet or its driver: staff write nothing in its name.
   'PATCH sbg/vehicles/:id/plate': 'none',
+  // 2026-12-03 — a vehicle's dashboard sticker: its owner's to print, never staff's.
+  'GET sbg/vehicles/:id/sticker': 'none',
+  'POST sbg/vehicles/:id/sticker/renew': 'none',
   // 2026-11-21 — "I bought it": asked and answered by a driver or a fleet's office; staff decide only what nobody answered.
   'POST sbg/plate-claims': 'none',
   'GET sbg/plate-claims': 'none',

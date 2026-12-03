@@ -28,6 +28,9 @@ import { manifestGapWords } from '../../../shared/manifestGaps';
 import { BagReportSheet } from '../../../shared/BagSealFields';
 import { receiptBody } from '../../../shared/bagSeal';
 import { BagTakeFields, BagTakeSheet, useBagTake } from './BagTake';
+import { StickerField } from '../../../shared/ui/StickerField';
+import { stickerProof, type StickerShown } from '../../../shared/sticker';
+import type { SbgError } from '../../../lib/sbg';
 import type { PassageKind } from '../../../shared/passages';
 import type { SealsAtDelivery } from '../../../shared/seals';
 import type { Claimable } from '../types';
@@ -53,6 +56,16 @@ export function LoadsScreen({ state, actions }: LoadsScreenProps) {
   const [bagReport, setBagReport] = useState<{ claim: Claimable; numberRead?: string } | null>(null); // round 37 — a bag not as closed
   const [shopFor, setShopFor] = useState<ShopClosedTarget | null>(null); // 2026-11-06 — its shop closed, or found shut
   const pickTake = useBagTake(pick); // round 37 — the bag taken on its seal
+  // 2026-12-03 — and its tag in front of the phone: scanned, or its number typed with the check code under its QR code.
+  const [pickTag, setPickTag] = useState<StickerShown>({ code: '' });
+  const [pickCheck, setPickCheck] = useState('');
+  const [pickRefused, setPickRefused] = useState<SbgError | null>(null);
+  useEffect(() => {
+    setPickTag({ code: '' });
+    setPickCheck('');
+    setPickRefused(null);
+  }, [pick?.ref]);
+  const pickProof = stickerProof(pickTag, pickCheck);
   const v = state.vehicle;
   const hasBadge = canLoadBag(state.driver?.badgeId);
 
@@ -337,12 +350,29 @@ export function LoadsScreen({ state, actions }: LoadsScreenProps) {
           <>
             <p class="t-body">{t('driver.loads.pickBody', { ref: pick.ref, kg: pick.weightKg, dest: pick.destLabel })}</p>
             <Checklist items={[t('driver.loads.pick1', { vehicle: vehicleWord(v?.vehicleClass, t) }), t('driver.loads.pick2'), t('driver.loads.pick3')]} />
+            {/* 2026-12-03 — the bag's tag, in front of the phone (the owner: "a QR and a code that needs to match"): its QR
+                code scanned, or its number typed with the check code — typed, the phone must surely say it is at the bag. */}
+            <StickerField
+              id={`tag-${pick.ref}`}
+              label={t('driver.bag.tagLabel')}
+              expect="tote"
+              shown={pickTag}
+              onShown={(v) => {
+                setPickTag(v);
+                setPickRefused(null);
+              }}
+              check={pickCheck}
+              onCheck={setPickCheck}
+              checkHint={t('driver.bag.tagCheckHint')}
+            />
+            {pickTag.code && pickTag.code.toUpperCase() !== (pick.code ?? pick.ref).toUpperCase() ? <Note tone="warn" icon="warning" title={t('driver.bag.otherTag', { code: pick.code ?? pick.ref })} /> : null}
             {/* Round 37 — taken on its seal: read off it, photographed as taken, as it was closed. */}
             <BagTakeFields
               claim={pick}
               take={pickTake}
               actions={actions}
               busy={state.busy === `load:${pick.ref}`}
+              refused={pickRefused}
               onReport={(numberRead) => {
                 setBagReport({ claim: pick, numberRead });
                 setPick(null);
@@ -351,12 +381,13 @@ export function LoadsScreen({ state, actions }: LoadsScreenProps) {
             <Button
               chevron={false}
               busy={state.busy === `load:${pick.ref}`}
-              disabled={!pickTake.ready}
-              onClick={() => {
+              disabled={!pickTake.ready || !pickProof || pickTag.code.toUpperCase() !== (pick.code ?? pick.ref).toUpperCase()}
+              onClick={async () => {
                 const ref = pick.ref;
                 const take = receiptBody(pickTake.form);
+                const refused = await actions.loadBag(ref, take, pickProof);
+                if (refused) return setPickRefused(refused);
                 setPick(null);
-                void actions.loadBag(ref, take);
               }}
             >
               {t('driver.loads.pickConfirm')}

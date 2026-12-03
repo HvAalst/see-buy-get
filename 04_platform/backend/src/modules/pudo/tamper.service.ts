@@ -21,6 +21,7 @@ import { ParcelService } from './parcel.service';
 import type { Parcel } from './pudo.types';
 import { ShipperCodesService } from './shipper-codes.service';
 import { BagClosureService } from './bag-closure.service';
+import type { BagParty } from './bag-closure.types';
 import type { Tote } from './pudo.types';
 import { ToteService } from './tote.service';
 import { refused } from './notice-words/refuse';
@@ -110,7 +111,10 @@ export class TamperService implements OnModuleInit {
       noteLines: (freightId) => this.noteLines(freightId),
     });
     // Round 36 — a bag reported since it was closed is received as found, once operations has released it.
-    this.closures.registerTamper({ reportedSince: (toteId, since) => this.forUnit('bag', toteId).some((e) => e.at >= since) });
+    this.closures.registerTamper({
+      reportedSince: (toteId, since) => this.forUnit('bag', toteId).some((e) => e.at >= since),
+      sealReadWrong: (tote, reading, now) => this.fromSealReadWrong(tote, reading, now),
+    });
   }
 
   /* ------------------------------------------------------------------ a load -- */
@@ -279,6 +283,40 @@ export class TamperService implements OnModuleInit {
     // Round 39 — proposed, for a person to decide: the hub where it was found, the corridor of whoever carried it.
     this.risk?.proposeFromTamper({ ...(reporter.as === 'hub' ? { hubMdpId: reporter.mdpId } : {}), carrierDid: reporter.as === 'driver' ? reporter.driverDid : tote.carriedBy, because: `Bag ${tote.code}: ${FINDING_WORDS[e.finding]}, found ${where}`, ref: tote.code }, now);
     return this.unitView('bag', tote.toteId, 'party');
+  }
+
+  /**
+   * 2026-12-03 — A SEAL READ WRONG THREE TIMES IN A ROW (BagClosureService, SEAL_WRONG_TO_HOLD): held as a seal not as
+   * written, by whoever read it the third time, with their photograph of the bag and the numbers they read. Nobody away from
+   * the bag gets this far: a driver loading it showed its tag first, and only the place it reached reads it at a receipt.
+   */
+  private fromSealReadWrong(tote: Tote, reading: { by: BagParty; ownerDid: string; photoRef: string; numbersRead: string[]; taking: boolean }, now: number): void {
+    const shop = reading.taking ? undefined : this.agents.find(reading.ownerDid);
+    const as = reading.taking ? ('driver' as const) : shop ? ('shop' as const) : ('hub' as const);
+    const onTheWay = tote.status === 'in_transit' ? ('road' as const) : ('pickup' as const);
+    const stage: TamperStage = as === 'driver' ? onTheWay : as === 'shop' ? 'counter' : 'hub';
+    const where = as === 'driver' ? STAGE_WORDS[onTheWay] : `at ${shop?.shopName ?? reading.by.place}`;
+    const sealId = tote.closureId ?? tote.toteId;
+    if (this.sameHeld('bag', tote.toteId, 'seal_not_as_written', reading.ownerDid, sealId)) return;
+    const link = { type: 'bag' as const, id: sealId };
+    const e = this.keep(
+      {
+        unit: { type: 'bag', id: tote.toteId, ref: tote.code },
+        ssccs: this.ssccsOf(tote.parcels),
+        finding: 'seal_not_as_written',
+        stage,
+        by: { did: reading.ownerDid, name: reading.by.name, as },
+        where,
+        photoRefs: [reading.photoRef],
+        seal: { sealId, no: 1, numberRead: reading.numbersRead.join(' · ') },
+      },
+      undefined,
+      now,
+    );
+    this.media.adopt(reading.photoRef, reading.ownerDid, link, 'tamper');
+    this.totes.hold(tote.toteId, holdOf(e));
+    this.told(e, undefined, now);
+    this.risk?.proposeFromTamper({ carrierDid: as === 'driver' ? reading.ownerDid : tote.carriedBy, because: `Bag ${tote.code}: ${FINDING_WORDS[e.finding]}, found ${where}`, ref: tote.code }, now);
   }
 
   /** The SSCCs of what is in a bag: the store parcels' own codes. */

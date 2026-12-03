@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { VEHICLE_ENERGIES, type VehicleEnergy } from './fleet.config';
+import { HandoverPositionDto } from './handover-position';
 import { BREAKDOWN_CAUSES, CHECK_ITEMS, DEFECT_ITEMS, OFF_ROAD_REASONS, SERVICE_KINDS, type BreakdownCause, type CheckItem, type DefectItem, type OffRoadReason, type ServiceKind } from './vehicle-care.types';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -67,10 +68,15 @@ export class ReportBreakdownDto {
 /** Taking over a broken-down vehicle's loads: which breakdown, and the pass of the driver handing them over. */
 export class TakeOverDto {
   @IsString() @MaxLength(40) breakdownId!: string;
-  /** The six digits under "Show my badge" on the other driver's phone — or the whole pass. */
-  @IsString() @MaxLength(60) pass!: string;
+  /** The six digits under "Show my badge" on the other driver's phone — or the whole pass, as its QR code is scanned. */
+  @IsString() @MaxLength(90) pass!: string;
   @IsOptional() @IsNumber() @Min(-90) @Max(90) lat?: number;
   @IsOptional() @IsNumber() @Min(-180) @Max(180) lng?: number;
+  /**
+   * 2026-12-03 — where the phone was, how sure, and when it read it — or that it gave none. A sure reading far from the
+   * vehicle refuses the take-over; the six digits typed need a sure reading near it.
+   */
+  @IsOptional() @ValidateNested() @Type(() => HandoverPositionDto) position?: HandoverPositionDto;
 }
 
 /** The office moving a broken-down vehicle's loads to a driver of the fleet out in another vehicle. */

@@ -16,6 +16,11 @@ export interface CodeCardProps {
    * faster path. Give the payload kind; omit to render digits only.
    */
   scanAs?: 'collect' | 'parcel' | 'track';
+  /** 2026-12-03 — the QR code's whole text, where the server made it (a bag's tag, its secret in it): drawn instead of
+   *  one made from the code. */
+  qr?: string;
+  /** …and the check code printed under it, said under the code: typed with the number when a camera cannot read the QR. */
+  checkLine?: string;
   /**
    * A longer code — a reference somebody reads to another person, not four digits. It is kept on ONE line at any
    * width, giving up size to do it: a code broken across two lines reads as two codes.
@@ -29,20 +34,21 @@ export interface CodeCardProps {
  * action. Spoken digit-by-digit ("4, 7, 2, 9"): a synthesiser reading "4729" as
  * four-thousand-something is useless to the person at the counter.
  */
-export function CodeCard({ label, code, sayLabel = 'Hear the code', scanAs, long }: CodeCardProps) {
+export function CodeCard({ label, code, sayLabel = 'Hear the code', scanAs, long, qr, checkLine }: CodeCardProps) {
   // 2026-11-02 — a code somebody reads off this screen keeps it on while it shows (shared/wakeLock.ts).
   useWakeLock();
   const spoken = () => code.split('').join(', ');
   return (
     <section class={`codecard${long ? ' codecard--long' : ''}`} aria-label={`${label}: ${code.split('').join(' ')}`}>
-      <div class={scanAs ? 'codecard__row' : undefined}>
+      <div class={scanAs || qr ? 'codecard__row' : undefined}>
         <div>
           <p class="codecard__label">{label}</p>
           <p class="codecard__code">{code}</p>
+          {checkLine ? <p class="codecard__label">{checkLine}</p> : null}
           <ReadAloud text={spoken} label={sayLabel} />
         </div>
-        {scanAs ? (
-          <QrBlock value={qrPayload(scanAs, code)} size={116} label={`${label} as a scannable code`} />
+        {qr || scanAs ? (
+          <QrBlock value={qr ?? qrPayload(scanAs!, code)} size={116} label={`${label} as a scannable code`} />
         ) : null}
       </div>
     </section>

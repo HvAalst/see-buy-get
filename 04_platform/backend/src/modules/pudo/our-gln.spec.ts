@@ -163,20 +163,25 @@ describe('our places’ GLNs, under SeeBuyGet’s own prefix', () => {
 
   it('prints the bag’s tag: our QR and its code — and its GRAI in words and as a GS1-128 barcode once it has one', () => {
     const grai = graiOf(PREFIX, 99_999, 'BAG-007');
-    const plain = bagTagSvg({ code: 'BAG-007' });
+    // 2026-12-03 — its QR code carries the bag's secret, and the check code is printed under it in two groups of three.
+    const sticker = { qr: 'sbg:tote:BAG-007:23456789ABCDEFGHJKMNPQRS', check: 'K7M2QX' };
+    const plain = bagTagSvg({ code: 'BAG-007', ...sticker });
     expect(plain).toContain('>BAG-007<');
+    expect(plain).toContain('>K7M 2QX<');
+    expect(plain).toContain('Scan the QR code, or type the number');
     expect(plain).not.toContain('GRAI');
     expect(plain).toContain('height="52mm"');
-    const tagged = bagTagSvg({ code: 'BAG-007', grai });
+    const tagged = bagTagSvg({ code: 'BAG-007', grai, ...sticker });
     expect(tagged).toContain('RETURNABLE ASSET (GRAI)');
     expect(tagged).toContain(`>(8003) ${grai}<`);
     expect(tagged).toContain('height="80mm"');
     expect((tagged.match(/<rect x=/g) ?? []).length).toBeGreaterThan(40); // the barcode's bars
-    const zpl = bagTagZpl({ code: 'BAG-007', grai });
-    expect(zpl).toContain('^FDQA,sbg:tote:BAG-007^FS');
+    const zpl = bagTagZpl({ code: 'BAG-007', grai, ...sticker });
+    expect(zpl).toContain('^FDQA,sbg:tote:BAG-007:23456789ABCDEFGHJKMNPQRS^FS');
+    expect(zpl).toContain('^FDK7M 2QX^FS');
     expect(zpl).toContain(`>;>88003${grai.slice(0, 14)}>6BAG-007^FS`);
     expect(zpl).toContain(`^FD(8003) ${grai}^FS`);
-    expect(bagTagZpl({ code: 'BAG-007' })).not.toContain('8003');
+    expect(bagTagZpl({ code: 'BAG-007', ...sticker })).not.toContain('8003');
   });
 
   it('stops when the prefix holds no more, and says so', () => {

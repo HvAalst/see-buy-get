@@ -162,8 +162,8 @@ export class VehicleCareController {
   @Post('fleet/drivers/:did/take-over')
   takeOver(@Param('did') did: string, @Body() dto: TakeOverDto, @Actor() actor: IntrospectionResult): TakeOverResult {
     this.driverActs(did, actor);
-    const { pass, lat, lng } = dto;
-    return this.breakdowns.takeOverByPass(dto.breakdownId, did, { pass, lat, lng });
+    const { pass, lat, lng, position } = dto;
+    return this.breakdowns.takeOverByPass(dto.breakdownId, did, { pass, lat, lng, ...(position ? { position } : {}) });
   }
 
   /** Who of the fleet could take a breakdown's loads: out in another vehicle on the road now, and the room each has. */

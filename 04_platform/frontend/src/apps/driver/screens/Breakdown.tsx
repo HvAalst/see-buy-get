@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, ErrorNote, Note, PhotoField, ScanField, Sheet } from '../../../shared/ui';
+import { Button, ErrorNote, Icon, Note, PhotoField, ScanField, Sheet } from '../../../shared/ui';
+import { stickerScanned } from '../../../shared/sticker';
 import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import type { components } from '../../../lib/sbg/schema';
@@ -190,6 +191,7 @@ function TakeOverSheet({ open, list, actions, onClose, courier }: { open: boolea
   const [error, setError] = useState<SbgError | null>(null);
   const [done, setDone] = useState<TakenOverView | null>(null);
   const chosen = list.find((b) => b.breakdownId === pick) ?? (list.length === 1 ? list[0] : undefined);
+  const passShown = stickerScanned(pass);
   const close = () => {
     setPick(null);
     setPass('');
@@ -201,11 +203,8 @@ function TakeOverSheet({ open, list, actions, onClose, courier }: { open: boolea
     if (!chosen) return;
     setBusy(true);
     setError(null);
-    const where = await new Promise<{ lat: number; lng: number } | null>((resolve) => {
-      if (typeof navigator === 'undefined' || !navigator.geolocation) return resolve(null);
-      navigator.geolocation.getCurrentPosition((p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }), () => resolve(null), { timeout: 8_000, maximumAge: 60_000 });
-    });
-    const r = await actions.sendTakeOver({ breakdownId: chosen.breakdownId, pass: pass.trim(), ...(where ? { lat: where.lat, lng: where.lng } : {}) });
+    // 2026-12-03 — where this phone is, how sure and when, goes with it (sendTakeOver): typed digits need it near the vehicle.
+    const r = await actions.sendTakeOver({ breakdownId: chosen.breakdownId, pass: pass.trim() });
     setBusy(false);
     if (r.error) return setError(r.error);
     setDone(r.data ?? null);
@@ -249,8 +248,15 @@ function TakeOverSheet({ open, list, actions, onClose, courier }: { open: boolea
                   </li>
                 ))}
               </ul>
-              <ScanField id="tko-pass" expect="badge" label={t('driver.tko.passLabel', { who: chosen.driverName ?? '' })} value={pass} onValue={setPass} placeholder="123456" />
-              <p class="hint">{t('driver.tko.passHint')}</p>
+              {/* 2026-12-03 — the pass's QR code carries this shift's secret: scanned, the box shows the pass only. */}
+              <ScanField id="tko-pass" expect="badge" label={t('driver.tko.passLabel', { who: chosen.driverName ?? '' })} value={passShown.code} onValue={(v) => setPass(stickerScanned(v).qr ?? v)} placeholder="123456" />
+              {passShown.qr ? (
+                <p class="hint">
+                  <Icon name="check" size={16} /> {t('common.sticker.scanned')}
+                </p>
+              ) : (
+                <p class="hint">{t('driver.tko.passHint')}</p>
+              )}
               {chosen.loads.some((l) => l.kind === 'bag') ? <p class="hint">{t('driver.tko.payRoad')}</p> : null}
               <Button chevron={false} busy={busy} disabled={busy || pass.replace(/\s/g, '').length < 6} onClick={() => void send()}>
                 {t('driver.tko.send', { kg: chosen.totalKg.toLocaleString(readerLocale()) })}

@@ -314,4 +314,13 @@ export const NL_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.zoneMap.weDoNotDeliverInChooseShop': 'We bezorgen nog niet in {name}: kies een winkel in een andere zone',
   'refuse.zoneMap.weDoNotCollectInHandItIn': 'We halen nog niet op in {name}: lever het in bij een winkel in een andere zone',
   'refuse.zoneMap.thoseAreasAreInAlready': 'Die gebieden zitten al in {name}',
+  'refuse.sticker.otherBag': 'Die QR-code hoort bij zak {scanned}, niet bij zak {code}. Scan het label op zak {code}.',
+  'refuse.sticker.bagProofNeeded': 'Scan de QR-code op zak {code}, of typ het nummer met de controlecode die onder de QR-code staat.',
+  'refuse.sticker.bagCheckWrong': 'Dat is niet de controlecode van zak {code}. Kijk nog eens onder de QR-code. Na vijf verkeerde wordt typen voor deze zak gesloten tot de QR-code is gescand.',
+  'refuse.sticker.bagTypingClosed': 'Typen is gesloten voor zak {code} na vijf verkeerde controlecodes. Scan de QR-code op de zak: dan gaat het weer open.',
+  'refuse.sticker.bagOtherQr': 'Die QR-code is niet meer die op zak {code}: er is een nieuw label voor gedrukt. Scan het label op de zak.',
+  'refuse.sticker.notWhereTheBagIs': 'Zak {code} staat niet bij jouw winkel of hub: het label wordt getoond waar hij staat.',
+  'refuse.near.bagFar': 'Je telefoon is ongeveer {km} km van de plek waar zak {code} staat. Laad hem daar — of, als je er bent, vraag wie hem heeft je badge te scannen.',
+  'refuse.near.bagUnsure': 'De positie van je telefoon is niet zeker genoeg om te laten zien dat je bij zak {code} bent. Scan de QR-code op de zak in plaats van het nummer te typen.',
+  'refuse.bagClosure.sealWrongThrice': 'Het nummer dat van het zegel op zak {code} is gelezen, was {times} keer achter elkaar niet het nummer waarmee hij is gesloten. De zak is vastgehouden als een zegel dat mogelijk is verwisseld: zet hem apart, zoals hij is. SeeBuyGet operations is ingelicht.',
 };

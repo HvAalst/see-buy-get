@@ -315,4 +315,13 @@ export const SW_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.zoneMap.weDoNotDeliverInChooseShop': 'Bado hatupeleki {name}: chagua duka katika kanda nyingine',
   'refuse.zoneMap.weDoNotCollectInHandItIn': 'Bado hatuchukui {name}: kikabidhi kwenye duka katika kanda nyingine',
   'refuse.zoneMap.thoseAreasAreInAlready': 'Maeneo hayo tayari yako katika {name}',
+  'refuse.sticker.otherBag': 'Msimbo huo wa QR ni wa mfuko {scanned}, si mfuko {code}. Skani lebo iliyo kwenye mfuko {code}.',
+  'refuse.sticker.bagProofNeeded': 'Skani msimbo wa QR ulio kwenye mfuko {code}, au andika namba yake pamoja na msimbo wa uthibitisho uliochapishwa chini ya msimbo wa QR.',
+  'refuse.sticker.bagCheckWrong': 'Huo si msimbo wa uthibitisho wa mfuko {code}. Angalia tena chini ya msimbo wake wa QR. Baada ya mara tano zisizo sahihi, kuandika kunafungwa kwa mfuko huu hadi msimbo wake wa QR uskaniwe.',
+  'refuse.sticker.bagTypingClosed': 'Kuandika kumefungwa kwa mfuko {code} baada ya misimbo mitano ya uthibitisho isiyo sahihi. Skani msimbo wa QR ulio kwenye mfuko: hilo linakufungua tena.',
+  'refuse.sticker.bagOtherQr': 'Msimbo huo wa QR si ule ulio kwenye mfuko {code} sasa: lebo mpya ilichapishwa kwa ajili yake. Skani lebo iliyo kwenye mfuko.',
+  'refuse.sticker.notWhereTheBagIs': 'Mfuko {code} hauko kwenye duka au hub yako: lebo yake huonyeshwa mahali ulipo.',
+  'refuse.near.bagFar': 'Simu yako iko takriban km {km} kutoka mahali mfuko {code} ulipo. Upakie hapo — au, ikiwa uko hapo, mwombe anayeushikilia askani beji yako.',
+  'refuse.near.bagUnsure': 'Mahali pa simu yako hapajulikani kwa uhakika wa kutosha kuonyesha uko kwenye mfuko {code}. Skani msimbo wa QR ulio kwenye mfuko badala ya kuandika namba yake.',
+  'refuse.bagClosure.sealWrongThrice': 'Namba iliyosomwa kwenye muhuri wa mfuko {code} haikuwa ile uliyofungwa nayo, mara {times} mfululizo. Mfuko umezuiliwa kama muhuri ambao huenda umebadilishwa: uweke kando, kama ulivyo. Operesheni za SeeBuyGet zimearifiwa.',
 };

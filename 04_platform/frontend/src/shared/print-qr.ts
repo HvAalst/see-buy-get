@@ -21,6 +21,8 @@ export interface PrintableQr {
   title: string;
   /** The code in words, under it. A scanner failing is exactly when this is needed. */
   caption?: string;
+  /** 2026-12-03 — the check code printed under the QR code, in its words ("Check code: K7M 2QX"): typed with the number when the camera cannot read the QR code. */
+  checkLine?: string;
   /** One line of instruction — where it goes, and what it does. */
   note?: string;
   /** The live `<svg>` on screen. Serialised as-is. */
@@ -30,7 +32,7 @@ export interface PrintableQr {
 /** How big the code prints. 62mm survives a phone camera across a cab in poor light. */
 const PRINT_MM = 62;
 
-export function printQrSheet({ title, caption, note, svg }: PrintableQr): boolean {
+export function printQrSheet({ title, caption, checkLine, note, svg }: PrintableQr): boolean {
   if (!svg) return false;
 
   // A fixed physical size, not the on-screen pixels: what matters on paper is millimetres.
@@ -48,6 +50,7 @@ export function printQrSheet({ title, caption, note, svg }: PrintableQr): boolea
     body { font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: ${PALETTE.tx}; text-align: center; margin: 0; }
     h1 { font-size: 26px; margin: 0 0 4mm; letter-spacing: -0.01em; }
     .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 18px; letter-spacing: 0.06em; margin: 4mm 0 0; }
+    .check { font-weight: 700; font-size: 20px; margin-top: 2mm; }
     .note { font-size: 14px; color: ${PALETTE.tx2}; max-width: 90mm; margin: 6mm auto 0; }
     /* A cut line, because this is going on a dashboard and somebody will reach for scissors. */
     .sheet { display: inline-block; padding: 8mm; border: 1px dashed ${PALETTE.bd}; border-radius: 4mm; margin-top: 6mm; }
@@ -56,6 +59,7 @@ export function printQrSheet({ title, caption, note, svg }: PrintableQr): boolea
       <h1>${esc(title)}</h1>
       ${markup}
       ${caption ? `<p class="code">${esc(caption)}</p>` : ''}
+      ${checkLine ? `<p class="code check">${esc(checkLine)}</p>` : ''}
       ${note ? `<p class="note">${esc(note)}</p>` : ''}
     </div>
   </body></html>`);

@@ -6,6 +6,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { formatDate, useT } from '../../../shared/i18n';
 import { CodeCard } from '../../../shared/ui/CodeCard';
+import { checkPrinted } from '../../../shared/sticker';
 import { downscaleImage } from '../../../shared/media';
 import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
 import { failedWords, mediaIdOf, type Uploaded } from '../../../shared/upload';
@@ -393,6 +394,8 @@ function CollectPanel({ api, siteApi, business, works, collection, onChanged }: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [closing, setClosing] = useState<string | null>(null);
+  // 2026-12-03 — a bag's tag shown on the screen: its QR code (with the bag's secret) and check code, for the driver.
+  const [tagOf, setTagOf] = useState<string | null>(null);
   const [seal, setSeal] = useState('');
   const [photoRef, setPhotoRef] = useState('');
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -556,9 +559,24 @@ function CollectPanel({ api, siteApi, business, works, collection, onChanged }: 
                         {t('business.parcels.bagClose')}
                       </button>
                     </span>
+                  ) : b.qr ? (
+                    <span class="crow__tail">
+                      <button type="button" class="cbtn cbtn--sm" aria-expanded={tagOf === b.code} onClick={() => setTagOf(tagOf === b.code ? null : b.code)}>
+                        {t('common.sticker.showTag')}
+                      </button>
+                    </span>
                   ) : null}
                 </div>
               ))}
+              {(() => {
+                const shownTag = shown.find((b) => b.code === tagOf && b.qr);
+                return shownTag ? (
+                  <div class="cnote">
+                    <p>{t('common.sticker.tagLede')}</p>
+                    <CodeCard label={t('common.sticker.tagFor', { code: shownTag.code })} code={shownTag.code} qr={shownTag.qr} {...(shownTag.check ? { checkLine: t('common.sticker.checkLine', { check: checkPrinted(shownTag.check) }) } : {})} />
+                  </div>
+                ) : null;
+              })()}
             </div>
               )}
             </Listing>

@@ -167,7 +167,7 @@ describe('a company’s own system, with its key, over the wire', () => {
     const session = await http().post('/v1/sbg/drivers/session').send({ phone, pin: PIN, device: enrolled.body.device }).expect(201);
     const driverToken = session.body.token.access_token as string;
     const truck = app.get(VehicleService).register({ plate: `API ${n.slice(-3)}T`, vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg: 8000, ownerName: m.companyName, equipment: ['TLT', 'FLT'], baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5, managerDid: m.did } as never);
-    await http().post(`/v1/sbg/fleet/drivers/${driverDid}/start-session`).set(bearer(driverToken)).send({ vehicleId: truck.vehicleId, pin: PIN }).expect(201);
+    await http().post(`/v1/sbg/fleet/drivers/${driverDid}/start-session`).set(bearer(driverToken)).send({ vehicleQr: app.get(VehicleService).sticker(truck).qr, pin: PIN }).expect(201);
     return { did: m.did, name: m.companyName, office, driverDid, driverToken, plate: truck.plate, vehicleId: truck.vehicleId };
   }
 

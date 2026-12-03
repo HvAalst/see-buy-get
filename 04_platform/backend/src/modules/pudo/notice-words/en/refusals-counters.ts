@@ -317,4 +317,13 @@ export const EN_REFUSALS_COUNTERS = {
   'refuse.zoneMap.weDoNotDeliverInChooseShop': 'We do not deliver in {name} yet: choose a shop in another zone',
   'refuse.zoneMap.weDoNotCollectInHandItIn': 'We do not collect in {name} yet: hand it in at a shop in another zone',
   'refuse.zoneMap.thoseAreasAreInAlready': 'Those areas are in {name} already',
+  'refuse.sticker.otherBag': 'That QR code is on bag {scanned}, not bag {code}. Scan the tag on bag {code}.',
+  'refuse.sticker.bagProofNeeded': 'Scan the QR code on bag {code}, or type its number with the check code printed under the QR code.',
+  'refuse.sticker.bagCheckWrong': 'That is not the check code of bag {code}. Look again under its QR code. After five wrong ones, typing is closed for this bag until its QR code is scanned.',
+  'refuse.sticker.bagTypingClosed': 'Typing is closed for bag {code} after five wrong check codes. Scan the QR code on the bag: that opens it again.',
+  'refuse.sticker.bagOtherQr': 'That QR code is not the one on bag {code} now: a new tag was printed for it. Scan the tag on the bag.',
+  'refuse.sticker.notWhereTheBagIs': 'Bag {code} is not at your shop or hub: its tag is shown where it stands.',
+  'refuse.near.bagFar': 'Your phone is about {km} km from where bag {code} stands. Load it there — or, if you are there, ask whoever holds it to scan your badge.',
+  'refuse.near.bagUnsure': 'Your phone’s position is not sure enough to show you are at bag {code}. Scan the QR code on the bag instead of typing its number.',
+  'refuse.bagClosure.sealWrongThrice': 'The number read off the seal on bag {code} was not the one it was closed with, {times} times in a row. The bag is held as a seal that may have been changed: keep it apart, as it is. SeeBuyGet operations has been told.',
 } as const;

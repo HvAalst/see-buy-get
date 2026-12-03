@@ -47,6 +47,7 @@ import { haversineKm } from './geo';
 import type { GeoPoint } from './pudo.types';
 import { refused } from './notice-words/refuse';
 import { day as dayShown, said, type Said, type SayValue, listOf } from './notice-words/say';
+import { ShownBy, stickerParts, StickerLabel, StickerProofInput, StickerProofs } from './sticker-proof';
 import type { NoticeKey } from './notice-words/catalog';
 
 /** A reason a vehicle is off the road, in words — for now, or for `day` (YYYY-MM-DD, on the owner's clock) when asked. */
@@ -102,6 +103,8 @@ interface RegisterVehicleInput {
 export class VehicleService {
   // Durable: registered fleet vehicles (documents, verification, pricing, manager ownership).
   private readonly vehicles = new PersistentMap<string, Vehicle>('pudo-vehicles');
+  /** 2026-12-03 — each dashboard sticker's secret (in its QR code) and check code (under it), never in the vehicle's record. */
+  private readonly stickers = new StickerProofs('pudo-vehicle-stickers');
   private readonly offRoadSources: OffRoadSource[] = [];
   private readonly offRoadSaidSources = new Map<OffRoadSource, OffRoadSaidSource>();
   private readonly noteSources: Array<(vehicle: Vehicle, now: number) => string[]> = [];
@@ -447,10 +450,46 @@ export class VehicleService {
     return v;
   }
 
-  /** Resolve a scanned dashboard sticker (the QR, or the plate / id typed as a fallback). */
+  /**
+   * Resolve a scanned dashboard sticker (the QR, or the plate / id typed as a fallback) — WHICH vehicle, only. That the
+   * sticker is in front of the phone is proveHeld's (2026-12-03): a plate is on the road for anybody to read.
+   */
   byQr(scan: string): Vehicle | undefined {
-    const s = (scan || '').trim().toUpperCase();
-    return [...this.vehicles.values()].find((v) => v.qr === s || v.plate === s || v.vehicleId === scan);
+    const s = stickerParts(scan).code.trim().toUpperCase();
+    if (!s) return undefined;
+    const flat = s.replace(/\s+/g, '');
+    return [...this.vehicles.values()].find((v) => v.qr === s || v.plate.replace(/\s+/g, '').toUpperCase() === flat || v.vehicleId.toUpperCase() === s);
+  }
+
+  /** 2026-12-03 — what its dashboard sticker shows beside its code: the QR code's text and the check code under it. */
+  sticker(v: Vehicle): StickerLabel {
+    return this.stickers.label('vehicle', v.vehicleId, v.qr);
+  }
+
+  /** A new sticker: the one printed before stops working (photographed, lost, or a driver gone from the fleet). */
+  renewSticker(v: Vehicle): StickerLabel {
+    this.stickers.renew(v.vehicleId);
+    return this.sticker(v);
+  }
+
+  /** Whether typing its plate is closed until its sticker's QR code is scanned. */
+  typingClosed(v: Vehicle): boolean {
+    return this.stickers.typingClosed(v.vehicleId);
+  }
+
+  /**
+   * 2026-12-03 — THE STICKER IS IN FRONT OF THE PHONE (the owner: "someone on a sofa can just try writing codes to get
+   * someone's vehicle"): its QR code scanned, or its plate (or code) typed with the check code printed under the QR code.
+   * Wrong check codes are counted; the fifth closes typing until the sticker's QR code is scanned (sticker-proof.ts).
+   */
+  proveHeld(v: Vehicle, given: StickerProofInput | undefined): ShownBy {
+    const plate = v.plate;
+    return this.stickers.prove(v.vehicleId, given, {
+      needed: said('refuse.sticker.vehicleProofNeeded', { plate }),
+      wrongCheck: said('refuse.sticker.vehicleCheckWrong', { plate }),
+      closed: said('refuse.sticker.vehicleTypingClosed', { plate }),
+      otherQr: said('refuse.sticker.vehicleOtherQr', { plate }),
+    });
   }
 
   get(vehicleId: string): Vehicle {

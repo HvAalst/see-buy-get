@@ -1924,13 +1924,12 @@ export class FreightShipmentView {
 /** A unit a driver can claim, normalised across totes and freight. */
 /**
  * Round 37 — A BAG TAKEN ON ITS SEAL: what the driver who holds it is told of how it was closed. Never the number: they
- * read it off the seal. On a sealed bag, what the app checks a reading against with no signal — the bag in their hands
- * carries the number anyway, so the check tells them nothing the seal does not.
+ * read it off the seal. 2026-12-03 — and no check of it either (it was sent for the app to check a reading against with no
+ * signal): a short number could be tried against it until it fit, by anybody shown the card. The server reads it, and three
+ * wrong in a row hold the bag (BagClosureService, SEAL_WRONG_TO_HOLD).
  */
 export class BagSealForDriver {
   @ApiProperty({ enum: ['seal', 'photo'] }) closedWith!: 'seal' | 'photo';
-  /** sha256 of `<bag code>|<number folded>` (load-seal.service sealCheck). */
-  check?: string;
   /** This driver has read it and photographed it already. */
   taken!: boolean;
 }

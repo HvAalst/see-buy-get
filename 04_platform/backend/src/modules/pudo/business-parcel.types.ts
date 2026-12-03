@@ -223,6 +223,10 @@ export class DockBagView {
   @ApiProperty() fillPct!: number;
   /** `filling` open, `available` closed and waiting for a driver, `claimed` a driver is coming. */
   @ApiProperty() status!: string;
+  /** 2026-12-03 — its QR code's text (its secret in it), shown on the screen for the driver loading it to scan. */
+  @ApiProperty() qr!: string;
+  /** The check code a driver types with its number when the camera cannot read the QR code. */
+  @ApiProperty() check!: string;
 }
 
 /** Parcels waiting at its place for one next stop, and the bag open for it. */

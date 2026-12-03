@@ -5,6 +5,7 @@ import type { AgentActions, AgentState } from '../useAgentApp';
 import { OffPlanSheet } from './OffPlanSheet';
 import { BagCloseFields } from '../../../shared/BagSealFields';
 import { closeReady, closureBody, EMPTY_BAG_CLOSE, type BagCloseForm } from '../../../shared/bagSeal';
+import { checkPrinted } from '../../../shared/sticker';
 
 export interface BagScreenProps {
   state: AgentState;
@@ -37,6 +38,17 @@ export function BagScreen({ state, actions }: BagScreenProps) {
   // Round 36 — how it is closed for the road: a coded seal and its number, or a photograph alone.
   const [closing, setClosing] = useState<BagCloseForm>(EMPTY_BAG_CLOSE);
   useEffect(() => setClosing(EMPTY_BAG_CLOSE), [bag?.code]);
+  // 2026-12-03 — the bag's tag as the server made it: its QR code with the secret in it, and the check code under it — what a
+  // driver scans off this screen, or types with the number (the owner: "a QR and a code that needs to match").
+  const [tag, setTag] = useState<{ qr: string; check: string } | null>(null);
+  useEffect(() => {
+    let current = true;
+    setTag(null);
+    if (bag?.code) void actions.bagSticker(bag.code).then((s) => current && setTag(s));
+    return () => {
+      current = false;
+    };
+  }, [bag?.code]);
 
   // What to bag is the SERVER's answer, grouped by next hop — several bags at once is the normal case,
   // and a shopkeeper never has to work out whether a parcel goes direct or via the hub.
@@ -116,7 +128,12 @@ export function BagScreen({ state, actions }: BagScreenProps) {
       ) : (
         <>
           {/* The bag's own code is the thing the driver scans — it IS the hand-over. */}
-          <CodeCard label={t('agent.bag.bagCode', { zone: bag.label })} code={bag.code} scanAs="parcel" sayLabel={t('agent.bag.hearCode')} />
+          <CodeCard
+            label={t('agent.bag.bagCode', { zone: bag.label })}
+            code={bag.code}
+            {...(tag ? { qr: tag.qr, checkLine: t('common.sticker.checkLine', { check: checkPrinted(tag.check) }) } : {})}
+            sayLabel={t('agent.bag.hearCode')}
+          />
           <Button variant="link" full={false} onClick={() => actions.clearBag()}>{t('agent.bag.backToPlan')}</Button>
 
           {bag.sealed ? (

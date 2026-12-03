@@ -315,4 +315,13 @@ export const AM_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.zoneMap.weDoNotDeliverInChooseShop': 'በ{name} ገና አናደርስም፦ በሌላ ዞን ያለ ሱቅ ይምረጡ',
   'refuse.zoneMap.weDoNotCollectInHandItIn': 'በ{name} ገና አንሰበስብም፦ በሌላ ዞን ባለ ሱቅ ያስረክቡት',
   'refuse.zoneMap.thoseAreasAreInAlready': 'እነዚያ አካባቢዎች ቀድሞውኑ በ{name} ውስጥ ናቸው',
+  'refuse.sticker.otherBag': 'ያ የQR ኮድ የከረጢት {scanned} ነው እንጂ የከረጢት {code} አይደለም። በከረጢት {code} ላይ ያለውን መለያ ስካን ያድርጉ።',
+  'refuse.sticker.bagProofNeeded': 'በከረጢት {code} ላይ ያለውን የQR ኮድ ስካን ያድርጉ፣ ወይም ቁጥሩን ከQR ኮዱ በታች ከታተመው የማረጋገጫ ኮድ ጋር ይተይቡ።',
+  'refuse.sticker.bagCheckWrong': 'ያ የከረጢት {code} የማረጋገጫ ኮድ አይደለም። ከQR ኮዱ በታች እንደገና ይመልከቱ። ከአምስት ስህተቶች በኋላ፣ የQR ኮዱ እስኪቃኝ ድረስ ለዚህ ከረጢት መተየብ ይዘጋል።',
+  'refuse.sticker.bagTypingClosed': 'ከአምስት የተሳሳቱ የማረጋገጫ ኮዶች በኋላ ለከረጢት {code} መተየብ ተዘግቷል። በከረጢቱ ላይ ያለውን የQR ኮድ ስካን ያድርጉ፦ ያ እንደገና ይከፍተዋል።',
+  'refuse.sticker.bagOtherQr': 'ያ የQR ኮድ አሁን በከረጢት {code} ላይ ያለው አይደለም፦ አዲስ መለያ ታትሞለታል። በከረጢቱ ላይ ያለውን መለያ ስካን ያድርጉ።',
+  'refuse.sticker.notWhereTheBagIs': 'ከረጢት {code} በሱቅዎ ወይም በ Hub ዎ የለም፦ መለያው የሚታየው ባለበት ቦታ ነው።',
+  'refuse.near.bagFar': 'ስልክዎ ከረጢት {code} ካለበት ቦታ ወደ {km} ኪ.ሜ ያህል ይርቃል። እዚያ ይጫኑት — ወይም፣ እዚያ ከሆኑ፣ የያዘው ሰው ባጅዎን እንዲቃኝ ይጠይቁ።',
+  'refuse.near.bagUnsure': 'የስልክዎ አቀማመጥ ከረጢት {code} አጠገብ መሆንዎን ለማሳየት በቂ እርግጠኛ አይደለም። ቁጥሩን ከመተየብ ይልቅ በከረጢቱ ላይ ያለውን የQR ኮድ ስካን ያድርጉ።',
+  'refuse.bagClosure.sealWrongThrice': 'ከከረጢት {code} ማኅተም ላይ የተነበበው ቁጥር በተከታታይ {times} ጊዜ ከረጢቱ የተዘጋበት ቁጥር አልነበረም። ማኅተሙ ተቀይሮ ሊሆን ስለሚችል ከረጢቱ ተይዟል፦ እንዳለ ለብቻው ያስቀምጡት። የSeeBuyGet ኦፕሬሽንስ ተነግሯቸዋል።',
 } as const;

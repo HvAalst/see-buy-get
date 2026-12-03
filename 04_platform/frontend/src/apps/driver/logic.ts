@@ -652,10 +652,13 @@ export function canLoadBag(badgeId: string | undefined): boolean {
  * drivers can do what drivers can do"). Null off shift, or where the server gave no pass — then there is nothing to
  * show, rather than a badge that would be refused at the counter.
  */
-export function badgeToShow(session: { active: boolean; handoverPass?: string } | undefined, badgeId: string | undefined): { pass: string; code: string } | null {
+export function badgeToShow(session: { active: boolean; handoverPass?: string; handoverQr?: string } | undefined, badgeId: string | undefined): { pass: string; code: string; qr: string } | null {
   const pass = session?.active ? session.handoverPass : undefined;
   if (!pass || !badgeId || !pass.startsWith(`${badgeId}-`)) return null;
-  return { pass, code: pass.slice(badgeId.length + 1) };
+  // 2026-12-03 — the QR code carries this shift's secret after the pass: a scan of it shows the phone is in front of the
+  // counter or the other driver; the pass's six digits, typed, are judged by where that phone is. Words show the pass only.
+  const qr = session?.handoverQr?.startsWith(`${pass}:`) ? session.handoverQr : pass;
+  return { pass, code: pass.slice(badgeId.length + 1), qr };
 }
 
 /**

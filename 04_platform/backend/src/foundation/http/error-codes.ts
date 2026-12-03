@@ -73,6 +73,10 @@ export const ERROR_CODES = {
   CODE_MISMATCH: { status: 400, title: 'The code does not match' },
   WRONG_DESTINATION: { status: 400, title: 'That is going somewhere else' },
   CODE_LOCKED: { status: 400, title: 'Too many wrong codes' },
+  // 2026-12-03 — a sticker's check code (the code under its QR code) typed wrong (sticker-proof.ts).
+  CHECK_CODE_WRONG: { status: 400, title: 'The check code does not match' },
+  // 2026-12-03 — a bag loaded or loads taken over away from where they are, by a sure position (handover-position.ts).
+  NOT_NEAR: { status: 409, title: 'You are not where this happens' },
 
   // --- 400 Bad Request: fleet coupling ---------------------------------------------------------
   NOT_COUPLED: { status: 400, title: 'Driver is not coupled to a vehicle' },

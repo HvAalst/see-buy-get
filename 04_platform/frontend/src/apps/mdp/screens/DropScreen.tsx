@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Checklist, ErrorNote, Explainer, Listing, Note, ReadAloud, ScanField } from '../../../shared/ui';
+import { Button, Card, Checklist, ErrorNote, Explainer, Listing, Note, ReadAloud } from '../../../shared/ui';
+import { StickerField } from '../../../shared/ui/StickerField';
+import { stickerProof, stickerScanned } from '../../../shared/sticker';
 import { useT } from '../../../shared/i18n';
 import { BagReceiptFields, BagReportSheet } from '../../../shared/BagSealFields';
 import { EMPTY_BAG_RECEIPT, receiptBody, receiptReady, type BagReceiptForm } from '../../../shared/bagSeal';
@@ -21,7 +23,10 @@ export interface DropScreenProps {
  */
 export function DropScreen({ state, actions }: DropScreenProps) {
   const t = useT();
-  const code = state.form.dropCode;
+  // 2026-12-03 — the tag as scanned (its secret kept aside) or its number typed with the check code under its QR code.
+  const shown = stickerScanned(state.form.dropCode);
+  const code = shown.code.toUpperCase();
+  const proof = stickerProof(shown, state.form.dropCheck);
   const bag = state.drop.bag;
   const looked = bag !== undefined && bag !== null;
   const busy = state.busy === 'drop';
@@ -47,16 +52,17 @@ export function DropScreen({ state, actions }: DropScreenProps) {
       {state.error ? <ErrorNote error={state.error} /> : null}
 
       <Card>
-        <ScanField
+        <StickerField
           id="drop-code"
           label={t('mdp.drop.bagCode')}
-          value={code}
-          onValue={(v) => actions.setForm({ dropCode: v })}
           expect="tote"
+          shown={shown}
+          onShown={(v) => actions.setForm({ dropCode: v.qr ?? v.code })}
+          check={state.form.dropCheck}
+          onCheck={(c) => actions.setForm({ dropCheck: c })}
           placeholder="BAG-000"
-          upper
-          enterKeyHint="go"
-          onScan={(v) => void actions.lookDropBag(v)}
+          checkHint={t('common.sticker.bagCheckHint')}
+          onScan={(v) => void actions.lookDropBag(v.qr ?? v.code)}
         />
         {!looked ? (
           <div style="margin-top:12px">
@@ -94,7 +100,7 @@ export function DropScreen({ state, actions }: DropScreenProps) {
                 const refused = await actions.submitDrop(receiptBody(receipt), handover && 'body' in handover ? handover.body : undefined);
                 if (refused === 'TAMPER_REPORT_FIRST') setReporting(true);
               }}
-              disabled={!receiptReady(receipt, bag.closedWith) || Boolean(handover && 'error' in handover)}
+              disabled={!receiptReady(receipt, bag.closedWith) || Boolean(handover && 'error' in handover) || !proof}
               busy={busy}
             >
               {t('mdp.drop.empty')}
@@ -152,13 +158,13 @@ export function DropScreen({ state, actions }: DropScreenProps) {
       </div>
 
       <BagReportSheet
-        code={reporting ? code.trim().toUpperCase() : null}
+        code={reporting ? code : null}
         closedWith={bag?.closedWith}
         numberRead={state.drop.mismatch}
         upload={(f) => actions.uploadPhoto(f, 'tamper')}
         busy={state.busy === 'bag-report'}
         onSend={async (body) => {
-          if (await actions.reportBag(code.trim().toUpperCase(), body)) setReporting(false);
+          if (await actions.reportBag(code, body)) setReporting(false);
         }}
         onClose={() => setReporting(false)}
       />

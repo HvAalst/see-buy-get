@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { slotName } from '../../../shared/shelfSlot';
-import { Button, Card, Checklist, ErrorNote, Icon, Note, ReadAloud, ScanField } from '../../../shared/ui';
+import { Button, Card, Checklist, ErrorNote, Icon, Note, ReadAloud } from '../../../shared/ui';
+import { StickerField } from '../../../shared/ui/StickerField';
+import { stickerProof, stickerScanned } from '../../../shared/sticker';
 import { useT } from '../../../shared/i18n';
 import { BagReceiptFields, BagReportSheet } from '../../../shared/BagSealFields';
 import { EMPTY_BAG_RECEIPT, receiptBody, receiptReady, type BagReceiptForm } from '../../../shared/bagSeal';
@@ -22,7 +24,10 @@ export interface ReceiveBagScreenProps {
  */
 export function ReceiveBagScreen({ state, actions }: ReceiveBagScreenProps) {
   const t = useT();
-  const code = state.receivebag.code;
+  // 2026-12-03 — the tag as scanned (its secret kept aside) or its number typed with the check code under its QR code.
+  const shown = stickerScanned(state.receivebag.code);
+  const code = shown.code.toUpperCase();
+  const proof = stickerProof(shown, state.receivebag.check ?? '');
   const putAway = state.receivebag.putAway;
   // Round 36 — the bag looked at before it is received: how it was closed, and whether it is held.
   const bag = state.receivebag.bag;
@@ -75,20 +80,21 @@ export function ReceiveBagScreen({ state, actions }: ReceiveBagScreenProps) {
       {state.error ? <ErrorNote error={state.error} showDetail={state.error.code === 'SHELF_FULL'} /> : null}
 
       <Card>
-        <ScanField
+        <StickerField
           id="bag-code"
           label={t('agent.receivebag.codeLabel')}
-          value={code}
-          onValue={(v) => actions.setReceiveBag(v)}
           expect="tote"
+          shown={shown}
+          onShown={(v) => actions.setReceiveBag(v.qr ?? v.code)}
+          check={state.receivebag.check ?? ''}
+          onCheck={actions.setReceiveCheck}
           placeholder="BAG-000"
-          upper
-          enterKeyHint="go"
-          onScan={(v) => void actions.lookBag(v)}
+          checkHint={t('common.sticker.bagCheckHint')}
+          onScan={(v) => void actions.lookBag(v.qr ?? v.code)}
         />
         {!looked ? (
           <div style="margin-top:12px">
-            <Button variant="outline" onClick={() => void actions.lookBag()} disabled={!code.trim()}>
+            <Button variant="outline" onClick={() => void actions.lookBag()} disabled={!code}>
               {t('agent.receivebag.look')}
             </Button>
           </div>
@@ -118,7 +124,7 @@ export function ReceiveBagScreen({ state, actions }: ReceiveBagScreenProps) {
                 const refused = await actions.submitReceiveBag(receiptBody(receipt));
                 if (refused === 'TAMPER_REPORT_FIRST') setReporting(true);
               }}
-              disabled={!receiptReady(receipt, bag.closedWith)}
+              disabled={!receiptReady(receipt, bag.closedWith) || !proof}
               busy={busy}
             >
               {t('agent.receivebag.receiveShelve')}

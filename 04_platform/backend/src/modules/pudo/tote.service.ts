@@ -9,13 +9,18 @@ import type { UnitHold } from './tamper.types';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 import { codeSaid } from './notice-words/codes';
+import { freshStickerCode, ShownBy, stickerParts, StickerLabel, StickerProofInput, StickerProofs } from './sticker-proof';
+
+/** The letters and digits after BAG-: 31^6, near 900 million, and short enough to read out. */
+const BAG_NUMBER_LENGTH = 6;
 
 /** A bag step heard of as it happens: dated now. */
 const stepNow = (): Step => ({ at: new Date().toISOString() });
 
 /**
  * ToteService — the reusable tote-bag pool used at MDP hubs (and for the PUDO→MDP leg). A tote is a
- * laminated QR (`toteId`) slotted into a bag pocket plus a human-readable `code` (BAG-007). Lifecycle:
+ * laminated QR slotted into a bag pocket plus a human-readable `code` (BAG-7K3Q9M; its QR code adds a secret, and the
+ * tag a check code under it — sticker-proof.ts). Lifecycle:
  *   free  → assign(code, destination) → filling → add(parcel) … → load(driver) → in_transit
  *   in_transit → empty() (the receiving MDP unpacks it) → free   (the bag is reused)
  * Capacity is "fill units" (Ch 17): letters barely count, a >20 kg heavy parcel fills a bag alone.
@@ -29,6 +34,8 @@ export class ToteService {
    * Map, which was survivable only while nothing outlived a single session.
    */
   private readonly totes = new PersistentMap<string, Tote>('pudo-totes'); // toteId → tote
+  /** 2026-12-03 — each bag's tag: the secret in its QR code and the check code under it, never in the bag's record. */
+  private readonly stickers = new StickerProofs('pudo-tote-stickers');
 
   /** Re-store an in-place-mutated tote so the snapshot store flushes it. */
   private save(tote: Tote): Tote {
@@ -76,12 +83,16 @@ export class ToteService {
 
   /** Register a fresh (laminated) tote into the pool at a location. */
   register(locationId: string): Tote {
-    // The sequence is derived from what already exists rather than kept in a field: a counter reset by a
-    // restart would hand a second bag the code of one still sitting full on a shop floor.
-    const seq = [...this.totes.values()].reduce((max, t) => Math.max(max, Number(t.code.split('-')[1]) || 0), 0) + 1;
+    // 2026-12-03 — a number nobody can work out from the last one (the owner: "build a to e as with your
+    // recommendations"): BAG- and six letters and digits, where it counted up (BAG-001, BAG-002…) and yesterday's numbers
+    // told today's. Never one a bag already has: checked against every bag, as a restart keeps no counter either.
+    const taken = new Set([...this.totes.values()].map((t) => t.code));
+    let code: string;
+    do code = `${TOTE_CODE_PREFIX}-${freshStickerCode(BAG_NUMBER_LENGTH)}`;
+    while (taken.has(code));
     const tote: Tote = {
       toteId: `tote_${randomBytes(6).toString('hex')}`,
-      code: `${TOTE_CODE_PREFIX}-${String(seq).padStart(3, '0')}`,
+      code,
       status: 'free',
       locationId,
       parcels: [],
@@ -392,10 +403,47 @@ export class ToteService {
   }
 
   /** Looked up by scan rather than kept as a second index — one source of truth cannot drift from itself. */
-  byCodeMaybe(code: string): Tote | undefined {
+  byCodeMaybe(scanned: string): Tote | undefined {
+    // 2026-12-03 — its tag's QR code carries a secret after the number (sticker-proof.ts): looked up by the number.
+    const { code } = stickerParts(scanned);
     // 2026-11-09 — or by its GRAI, as any GS1 scanner hands it over: the same bag.
     const grai = graiFromScan(code);
     return [...this.totes.values()].find((t) => t.code === code || (grai !== undefined && t.grai === grai));
+  }
+
+  /** 2026-12-03 — what its tag (or the screen of the place holding it) shows beside its number: the QR code's text and the check code. */
+  sticker(tote: Tote): StickerLabel {
+    return this.stickers.label('tote', tote.toteId, tote.code);
+  }
+
+  /** A new tag: the one printed before stops working (a tag photographed, lost or worn). */
+  renewSticker(tote: Tote): StickerLabel {
+    this.stickers.renew(tote.toteId);
+    return this.sticker(tote);
+  }
+
+  /** Whether typing its number is closed until its QR code is scanned. */
+  typingClosed(tote: Tote): boolean {
+    return this.stickers.typingClosed(tote.toteId);
+  }
+
+  /**
+   * 2026-12-03 — THE BAG IS IN FRONT OF THE PHONE (the owner: "a QR and a code that needs to match"): its QR code scanned,
+   * or its number typed with the check code under the QR code. A QR code of another bag is said as such; wrong check
+   * codes are counted, and the fifth closes typing until its QR code is scanned (sticker-proof.ts).
+   */
+  proveHeld(tote: Tote, given: StickerProofInput | undefined): ShownBy {
+    const scanned = given?.qr?.trim() ? stickerParts(given.qr).code.toUpperCase() : undefined;
+    if (scanned && scanned !== tote.code && !(tote.grai && graiFromScan(scanned) === tote.grai)) {
+      throw refused('INVALID_INPUT', said('refuse.sticker.otherBag', { scanned, code: tote.code }), { field: 'qr' });
+    }
+    const code = tote.code;
+    return this.stickers.prove(tote.toteId, given, {
+      needed: said('refuse.sticker.bagProofNeeded', { code }),
+      wrongCheck: said('refuse.sticker.bagCheckWrong', { code }),
+      closed: said('refuse.sticker.bagTypingClosed', { code }),
+      otherQr: said('refuse.sticker.bagOtherQr', { code }),
+    });
   }
 
   /** 2026-11-09 — its GRAI, given once and kept: a bag that has one keeps it. */

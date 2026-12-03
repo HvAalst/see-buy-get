@@ -207,7 +207,7 @@ describe('the yearly security declaration — over the wire', () => {
     const enrolled = await http().post('/v1/sbg/identity/enroll').send({ ...AGREED, phone, pin: '48261', email, emailCode: mailed.body.code }).expect(201);
     const session = await http().post('/v1/sbg/drivers/session').send({ phone, pin: '48261', device: enrolled.body.device }).expect(201);
     const truck = app.get(VehicleService).register({ plate: `DCL ${n.slice(-3)}T`, vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg: 8000, ownerName: 'Decl Haulage', equipment: ['TLT', 'FLT'], baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5, managerDid: m.did } as never);
-    await http().post(`/v1/sbg/fleet/drivers/${driver.did}/start-session`).set(bearer(session.body.token.access_token)).send({ vehicleId: truck.vehicleId, pin: '48261' }).expect(201);
+    await http().post(`/v1/sbg/fleet/drivers/${driver.did}/start-session`).set(bearer(session.body.token.access_token)).send({ vehicleQr: app.get(VehicleService).sticker(truck).qr, pin: '48261' }).expect(201);
     // A fleet's driver carries for the fleet: its depot is the carrier's address, and the driver is never asked for one.
     expect((await http().post(`/v1/sbg/fleet/drivers/${driver.did}/carrier-place`).set(bearer(session.body.token.access_token)).send({ address: 'Home' }).expect(403)).body.detail).toMatch(/the fleet’s depot is the carrier’s address/);
     // …and is covered by the fleet's insurance, never by a policy of their own.

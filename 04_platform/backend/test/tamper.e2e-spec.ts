@@ -7,6 +7,7 @@ import { ParcelService } from '../src/modules/pudo/parcel.service';
 import { contentPhotoOver, CONTENTS_PNG } from './content-photo';
 import { declared } from './declared';
 import { AGREED } from './agreed';
+import { ToteService } from '../src/modules/pudo/tote.service';
 
 /**
  * THE TAMPER PROTOCOL, over the wire (round 35; the user, answering the ISO 28000/28001 check: "The tamper protocol" — a
@@ -16,6 +17,11 @@ import { AGREED } from './agreed';
  */
 describe('the tamper protocol, over the wire', () => {
   let app: INestApplication;
+  /** 2026-12-03 — what a scan of a bag's tag hands over: its QR code, with the bag's secret in it. */
+  const qrOf = (code: string) => {
+    const totes = app.get(ToteService);
+    return totes.sticker(totes.requireByCode(code)).qr;
+  };
   let http: () => ReturnType<typeof request>;
   let operator: { authorization: string };
   const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
@@ -267,7 +273,7 @@ describe('the tamper protocol, over the wire', () => {
     await http().post(`/v1/sbg/totes/${bag}/close`).set(hubToken).send({ photoRef: await photo(hubToken, 'seal') }).expect(201);
     for (const code of [bag, shopBag]) {
       await http().post(`/v1/sbg/totes/${code}/load`).set(operator).send({ driverBadgeId: 'BUS-9' }).expect(201);
-      await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(operator).send({ code, receipt: { photoRef: await photo(hubToken, 'seal'), asClosed: true } }).expect(201);
+      await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(operator).send({ code, bagQr: qrOf(code), receipt: { photoRef: await photo(hubToken, 'seal'), asClosed: true } }).expect(201);
     }
 
     // AT THE HUB: one sorted into the bag onward, then found cut — taken back out of that bag; the other found cut before

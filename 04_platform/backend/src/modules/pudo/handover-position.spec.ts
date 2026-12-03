@@ -1,4 +1,4 @@
-import { distanceWords, phoneAtHandover, positionAnchor, positionAtAct, positionWords } from './handover-position';
+import { distanceWords, kmSaid, NEAR_M, nearProblem, phoneAtHandover, positionAnchor, positionAtAct, positionWords, sureReading } from './handover-position';
 
 describe('the phone’s position at a handover (2026-11-10)', () => {
   const place = { lat: -1.28, lng: 36.82 };
@@ -46,5 +46,27 @@ describe('the phone’s position at a handover (2026-11-10)', () => {
     expect(phoneAtHandover({ role: 'driver' }, undefined)).toEqual({ position: { none: true } });
     expect(phoneAtHandover({ role: 'driver' }, { lat: 1, lng: 2 })).toEqual({ position: { lat: 1, lng: 2 } });
     expect(phoneAtHandover({ role: 'operator' }, { lat: 1, lng: 2 })).toEqual({});
+  });
+  it('2026-12-03 — refuses a sure reading far away, and a typed code without a sure reading near (nearProblem)', () => {
+    const near = positionAtAct({ lat: -1.2809, lng: 36.82, accuracyM: 20, fixAt: '2026-11-10T08:59:00.000Z' }, place, act); // 100 m
+    const far = positionAtAct({ lat: -1.2830, lng: 36.82, accuracyM: 20, fixAt: '2026-11-10T08:59:00.000Z' }, place, act); // 300 m+
+    const rough = positionAtAct({ lat: -1.2809, lng: 36.82, accuracyM: 150, fixAt: '2026-11-10T08:59:00.000Z' }, place, act);
+    const old = positionAtAct({ lat: -1.2809, lng: 36.82, accuracyM: 20, fixAt: '2026-11-10T08:57:59.000Z' }, place, act);
+    const unsaid = positionAtAct({ lat: -1.2809, lng: 36.82 }, place, act);
+    const none = positionAtAct(undefined, place, act);
+    const noPin = positionAtAct({ lat: -1.2809, lng: 36.82, accuracyM: 20, fixAt: '2026-11-10T08:59:00.000Z' }, undefined, act);
+    expect(sureReading(near, act)).toBe(true);
+    expect([rough, old, unsaid, none].map((p) => sureReading(p, act))).toEqual([false, false, false, false]);
+    expect(far.metresFromPlace).toBeGreaterThan(NEAR_M);
+    // Scanned: only a sure reading far away stops it; with GPS off or poor the scan goes on.
+    expect(nearProblem(near, 'scanned', act)).toBeUndefined();
+    expect(nearProblem(far, 'scanned', act)).toBe('far');
+    expect([rough, old, unsaid, none, noPin].map((p) => nearProblem(p, 'scanned', act))).toEqual([undefined, undefined, undefined, undefined, undefined]);
+    // Typed: a sure reading near a place we know, or not at all.
+    expect(nearProblem(near, 'typed', act)).toBeUndefined();
+    expect(nearProblem(far, 'typed', act)).toBe('far');
+    expect([rough, old, unsaid, none, noPin].map((p) => nearProblem(p, 'typed', act))).toEqual(['unsure', 'unsure', 'unsure', 'unsure', 'unsure']);
+    expect(kmSaid(5_560)).toEqual({ en: '5.6', number: 5.6, decimals: 1 });
+    expect(kmSaid(23_400)).toEqual({ en: '23', number: 23, decimals: 0 });
   });
 });

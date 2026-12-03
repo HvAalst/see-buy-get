@@ -22728,6 +22728,68 @@
         ]
       }
     },
+    "/v1/sbg/vehicles/{id}/sticker": {
+      "get": {
+        "operationId": "Sbg.vehicleSticker",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleStickerView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-03 — A VEHICLE'S DASHBOARD STICKER (the owner: \"I actually prefer a QR and a code that needs to match because\nsomeone on a sofa can just try writing codes to get someone's vehicle\"): the QR code's text, with the secret that shows\nthe sticker is in front of the phone, and the check code printed under it. For the fleet that owns the vehicle, or the\ncourier who owns one of their own — not a fleet's driver and not staff: a sticker shown is a shift anybody holding it\ncan start.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/vehicles/{id}/sticker/renew": {
+      "post": {
+        "operationId": "Sbg.renewVehicleSticker",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleStickerView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A new sticker: the one printed before stops working — lost, photographed, or a driver gone from the fleet. The owner, as above.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/vehicles/{id}/pricing": {
       "patch": {
         "operationId": "Sbg.setVehiclePrice",
@@ -24454,6 +24516,68 @@
           }
         },
         "summary": "2026-11-09 — A BAG'S TAG, to print and laminate: our QR and its code, and its GRAI as GS1 writes it and as a GS1-128\nbarcode once SeeBuyGet's prefix is on the server — given here if the bag has none yet, and kept. For the page and for\na thermal printer. The trades that handle bags, and staff, as the bag itself is read.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/totes/{code}/sticker": {
+      "get": {
+        "operationId": "Sbg.bagSticker",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BagStickerView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-03 — A BAG'S QR CODE AND CHECK CODE, for the screen of the shop or hub it stands at (a shop shows its bag on the\nscreen for the driver to scan): who holds the bag holds its tag. A store's or a business's dock has them in its own bag\nlist. Drivers and staff are not given them: a driver shows the bag is in front of them by scanning it.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/totes/{code}/sticker/renew": {
+      "post": {
+        "operationId": "Sbg.renewBagSticker",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BagStickerView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A new tag for a bag at a hub: the one printed before stops working (lost, worn or photographed). The hub prints it.",
         "tags": [
           "Sbg"
         ]
@@ -52603,13 +52727,23 @@
           "status": {
             "type": "string",
             "description": "`filling` open, `available` closed and waiting for a driver, `claimed` a driver is coming."
+          },
+          "qr": {
+            "type": "string",
+            "description": "2026-12-03 — its QR code's text (its secret in it), shown on the screen for the driver loading it to scan."
+          },
+          "check": {
+            "type": "string",
+            "description": "The check code a driver types with its number when the camera cannot read the QR code."
           }
         },
         "required": [
           "code",
           "parcelIds",
           "fillPct",
-          "status"
+          "status",
+          "qr",
+          "check"
         ]
       },
       "DockWayView": {
@@ -77601,6 +77735,16 @@
                 "$ref": "#/components/schemas/BagReceiptDto"
               }
             ]
+          },
+          "bagQr": {
+            "type": "string",
+            "description": "2026-12-03 — the bag's tag in front of the shop: its QR code as scanned (its secret in it)…",
+            "maxLength": 80
+          },
+          "bagCheck": {
+            "type": "string",
+            "description": "…or the check code printed under it, typed with its number.",
+            "maxLength": 12
           }
         },
         "required": [
@@ -78767,6 +78911,41 @@
           "plateHistory"
         ]
       },
+      "VehicleStickerView": {
+        "type": "object",
+        "properties": {
+          "vehicleId": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "The code under the QR code (the vehicle’s own, VEH-…)"
+          },
+          "qr": {
+            "type": "string",
+            "description": "The QR code’s text: sbg:vehicle:<code>:<secret>"
+          },
+          "check": {
+            "type": "string",
+            "description": "The check code printed under the QR code"
+          },
+          "typingClosed": {
+            "type": "boolean",
+            "description": "Typing its plate is closed after five wrong check codes, until the QR code is scanned"
+          }
+        },
+        "required": [
+          "vehicleId",
+          "plate",
+          "code",
+          "qr",
+          "check",
+          "typingClosed"
+        ]
+      },
       "ParcelInvoiceImporterDto": {
         "type": "object",
         "properties": {
@@ -79754,6 +79933,14 @@
           "code": {
             "type": "string"
           },
+          "qr": {
+            "type": "string",
+            "description": "The QR code’s text, the bag’s secret in it (2026-12-03)"
+          },
+          "check": {
+            "type": "string",
+            "description": "The check code printed under the QR code"
+          },
           "grai": {
             "type": "string",
             "description": "Its GRAI (GS1 AI 8003) under SeeBuyGet’s prefix; absent while the server has none"
@@ -79769,8 +79956,36 @@
         },
         "required": [
           "code",
+          "qr",
+          "check",
           "svg",
           "zpl"
+        ]
+      },
+      "BagStickerView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "qr": {
+            "type": "string",
+            "description": "The QR code’s text: sbg:tote:<code>:<secret>"
+          },
+          "check": {
+            "type": "string",
+            "description": "The check code printed under the QR code"
+          },
+          "typingClosed": {
+            "type": "boolean",
+            "description": "Typing its number is closed after five wrong check codes, until the QR code is scanned"
+          }
+        },
+        "required": [
+          "code",
+          "qr",
+          "check",
+          "typingClosed"
         ]
       },
       "AssignToteDto": {
@@ -79831,12 +80046,22 @@
             ]
           },
           "position": {
-            "description": "2026-11-10 — where the driver's phone was at this handover, and how sure it was — or that it gave none. Never refused for.",
+            "description": "2026-11-10 — where the driver's phone was at this handover, and how sure it was — or that it gave none. 2026-12-03 — a\nsure reading far from the bag refuses a driver's own load; a number typed needs a sure reading near it.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/HandoverPositionDto"
               }
             ]
+          },
+          "bagQr": {
+            "type": "string",
+            "description": "2026-12-03 — a driver loading it themselves: the bag's QR code as scanned (its secret in it)…",
+            "maxLength": 80
+          },
+          "bagCheck": {
+            "type": "string",
+            "description": "…or the check code printed under it, typed with its number.",
+            "maxLength": 12
           }
         }
       },
@@ -79951,6 +80176,16 @@
             "items": {
               "$ref": "#/components/schemas/TransferExceptionDto"
             }
+          },
+          "bagQr": {
+            "type": "string",
+            "description": "2026-12-03 — the bag's tag in front of the hub: its QR code as scanned (its secret in it)…",
+            "maxLength": 80
+          },
+          "bagCheck": {
+            "type": "string",
+            "description": "…or the check code printed under it, typed with its number.",
+            "maxLength": 12
           }
         },
         "required": [
@@ -85631,10 +85866,17 @@
         "type": "object",
         "properties": {
           "vehicleQr": {
-            "type": "string"
+            "type": "string",
+            "description": "The sticker's QR code as scanned (with its secret), or the plate or sticker code as typed — then with `check`.",
+            "maxLength": 80
           },
           "vehicleId": {
             "type": "string"
+          },
+          "check": {
+            "type": "string",
+            "description": "2026-12-03 — the check code printed under the sticker's QR code, when its plate is typed (sticker-proof.ts).",
+            "maxLength": 12
           },
           "pin": {
             "type": "string",
@@ -104212,8 +104454,8 @@
           },
           "pass": {
             "type": "string",
-            "description": "The six digits under \"Show my badge\" on the other driver's phone — or the whole pass.",
-            "maxLength": 60
+            "description": "The six digits under \"Show my badge\" on the other driver's phone — or the whole pass, as its QR code is scanned.",
+            "maxLength": 90
           },
           "lat": {
             "type": "number",
@@ -104224,6 +104466,14 @@
             "type": "number",
             "minimum": -180,
             "maximum": 180
+          },
+          "position": {
+            "description": "2026-12-03 — where the phone was, how sure, and when it read it — or that it gave none. A sure reading far from the\nvehicle refuses the take-over; the six digits typed need a sure reading near it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HandoverPositionDto"
+              }
+            ]
           }
         },
         "required": [

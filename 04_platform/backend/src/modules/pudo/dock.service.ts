@@ -52,7 +52,10 @@ export class DockService {
     // Optional only for the tests that build the parcel module without the plans: without it, no plan is kept here.
     @Optional() private readonly journeys?: JourneyPlanService,
     @Optional() private readonly notifications?: NotificationService,
-  ) {}
+  ) {
+    // 2026-12-03 — a store's loading door, for the hub service to measure a driver's phone from as it does a shop's pin.
+    this.mdps?.registerDockPin?.((did) => this.vendors?.byDid(did)?.collection?.location);
+  }
 
   /** Open a bag on the vendor's dock for one destination. Refused once the dock's floor is full. */
   openBag(vendorId: string, destination: string): Tote {
@@ -187,7 +190,7 @@ export class DockService {
   /** What to bag, and what is already open — the dock's answer to the shop's bag plan: by next stop (2026-11-06). */
   plan(vendorId: string): {
     groups: Array<{ key: string; label: string; parcelIds: string[]; openBagCode?: string }>;
-    bags: Array<{ code: string; destinationLabel?: string; parcelIds: string[]; parcels: number; fillPct: number; status: string; waitsFor?: string }>;
+    bags: Array<{ code: string; destinationLabel?: string; parcelIds: string[]; parcels: number; fillPct: number; status: string; waitsFor?: string; qr: string; check: string }>;
     staging: { capacity: number; used: number; free: number; closed: { waiting: number; corner: number } };
     /** 2026-11-06 — the hubs its parcels could be sent through instead: working, nearest first. */
     ways: Array<{ id: string; label: string; km: number }>;
@@ -211,7 +214,9 @@ export class DockService {
         .sort((a, b) => b[1].parcelIds.length - a[1].parcelIds.length || a[1].label.localeCompare(b[1].label))
         .map(([key, g]) => ({ key, label: g.label, parcelIds: g.parcelIds, openBagCode: open.find((t) => t.destinationNodeId === key && t.status === 'filling')?.code })),
       // 2026-11-02 — a closed bag held on the dock for room at its hub says which hub: it goes on by itself.
-      bags: open.map((t) => ({ code: t.code, destinationLabel: t.destinationLabel, parcelIds: [...t.parcels], parcels: t.parcels.length, fillPct: this.totes.fillPct(t), status: t.status, ...(t.waitsForRoom ? { waitsFor: t.waitsForRoom.hubName } : {}) })),
+      // 2026-12-03 — with each its QR code and check code, for the dock's screen: a driver loading it scans it there (the owner:
+      // "a QR and a code that needs to match"). A bag a driver is coming for stays listed until it is loaded, so it can be shown.
+      bags: this.stagedBags(vendor.did).map((t) => ({ code: t.code, destinationLabel: t.destinationLabel, parcelIds: [...t.parcels], parcels: t.parcels.length, fillPct: this.totes.fillPct(t), status: t.status, ...(t.waitsForRoom ? { waitsFor: t.waitsForRoom.hubName } : {}), ...this.totes.sticker(t) })),
       staging: { capacity: room.places, used: room.open + room.onFloor, free: room.free, closed: { waiting: room.closed, corner: room.corner } },
       ways: this.waysFrom(vendor, dock),
     };

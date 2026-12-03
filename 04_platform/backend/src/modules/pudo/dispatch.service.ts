@@ -80,7 +80,7 @@ import { inspectionAsked, INSPECTION_POINTS, requireInspection, type CarryingBod
 import { ParcelService } from './parcel.service';
 import { LoadPassageService, viewOf as passageView } from './load-passage.service';
 import type { LoadArrival, LoadCrossing, LoadPassageView, PassageKind, PassageRecorded } from './load-passage.types';
-import { LoadSealService, sealCheck } from './load-seal.service';
+import { LoadSealService } from './load-seal.service';
 import { ContactCardService } from './contact-card.service';
 import { HubContactService } from './hub-contact.service';
 import { SecurityDeclarationService } from './security-declaration.service';
@@ -5502,7 +5502,9 @@ export class DispatchService {
       ref: t.code,
       code: t.code,
       ...(t.held ? { held: t.held } : {}),
-      ...(closure ? { bagSeal: { closedWith: closure.kind, ...(closure.key ? { check: sealCheck(t.code, closure.key) } : {}), taken: closure.taken?.by.did === holder } } : {}),
+      // 2026-12-03 — no check of the seal's number goes to the phone any more: a short number could be tried against it until
+      // it fit. The server reads it, and three wrong in a row hold the bag (BagClosureService, SEAL_WRONG_TO_HOLD).
+      ...(closure ? { bagSeal: { closedWith: closure.kind, taken: closure.taken?.by.did === holder } } : {}),
       pickupLocation: place.loc,
       pickupLabel: place.label,
       ...this.hubStop('pickupHub', t.locationId),

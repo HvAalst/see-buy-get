@@ -212,7 +212,7 @@ export class BusinessParcelService {
       groups: plan.groups
         .map((g) => ({ key: g.key, label: g.label, parcels: g.parcelIds.map((id) => this.parcels.get(id)).filter((p) => !p.toteId).map((p) => this.rowOf(p)), ...(g.openBagCode ? { openBagCode: g.openBagCode } : {}) }))
         .filter((g) => g.parcels.length > 0),
-      bags: plan.bags.map((b) => ({ code: b.code, ...(b.destinationLabel ? { destination: b.destinationLabel } : {}), parcelIds: b.parcelIds, fillPct: b.fillPct, status: b.status })),
+      bags: plan.bags.map((b) => ({ code: b.code, ...(b.destinationLabel ? { destination: b.destinationLabel } : {}), parcelIds: b.parcelIds, fillPct: b.fillPct, status: b.status, qr: b.qr, check: b.check })),
       capacity: plan.staging.capacity,
       used: plan.staging.used,
       free: plan.staging.free,

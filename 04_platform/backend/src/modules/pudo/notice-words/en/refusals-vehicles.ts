@@ -165,4 +165,12 @@ export const EN_REFUSALS_VEHICLES = {
   'refuse.breakdown.causeLower.accident': 'an accident',
   'refuse.breakdown.causeLower.other': 'something else',
   'refuse.breakdown.offRoadLine': 'Broken down ({cause}), reported by {by} on {when}: {note}',
+  'refuse.sticker.vehicleProofNeeded': 'Scan the QR code on the sticker in {plate}, or type its plate with the check code printed under the QR code.',
+  'refuse.sticker.vehicleCheckWrong': 'That is not the check code on the sticker of {plate}. Look again under its QR code. After five wrong ones, typing is closed for this vehicle until its QR code is scanned.',
+  'refuse.sticker.vehicleTypingClosed': 'Typing is closed for {plate} after five wrong check codes. Scan the QR code on its sticker: that opens it again.',
+  'refuse.sticker.vehicleOtherQr': 'That QR code is not the one on the sticker of {plate} now: a new sticker was printed for it. Scan the sticker in the vehicle.',
+  'refuse.sticker.vehicleNotOnList': '{plate} is not on your list of vehicles. Scan the QR code on its sticker to start a shift with it.',
+  'refuse.sticker.onlyTheOwnerPrints': 'The sticker of {plate} is printed by whoever owns it: its fleet, or the courier whose own vehicle it is.',
+  'refuse.near.takeOverFar': 'Your phone is about {km} km from {plate}, where it broke down. Take the loads over at the vehicle.',
+  'refuse.near.takeOverUnsure': 'Your phone’s position is not sure enough to show you are at {plate}. Scan the QR code on {name}’s badge instead of typing its six digits.',
 } as const;

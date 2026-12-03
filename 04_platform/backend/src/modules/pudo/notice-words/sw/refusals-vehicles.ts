@@ -163,4 +163,12 @@ export const SW_REFUSALS_VEHICLES: Record<keyof typeof EN_REFUSALS_VEHICLES, str
   'refuse.breakdown.causeLower.accident': 'ajali',
   'refuse.breakdown.causeLower.other': 'kitu kingine',
   'refuse.breakdown.offRoadLine': 'Limeharibika ({cause}), liliripotiwa na {by} tarehe {when}: {note}',
+  'refuse.sticker.vehicleProofNeeded': 'Skani msimbo wa QR ulio kwenye stika ndani ya {plate}, au andika namba yake ya usajili pamoja na msimbo wa uthibitisho uliochapishwa chini ya msimbo wa QR.',
+  'refuse.sticker.vehicleCheckWrong': 'Huo si msimbo wa uthibitisho ulio kwenye stika ya {plate}. Angalia tena chini ya msimbo wake wa QR. Baada ya mara tano zisizo sahihi, kuandika kunafungwa kwa gari hili hadi msimbo wake wa QR uskaniwe.',
+  'refuse.sticker.vehicleTypingClosed': 'Kuandika kumefungwa kwa {plate} baada ya misimbo mitano ya uthibitisho isiyo sahihi. Skani msimbo wa QR ulio kwenye stika yake: hilo linakufungua tena.',
+  'refuse.sticker.vehicleOtherQr': 'Msimbo huo wa QR si ule ulio kwenye stika ya {plate} sasa: stika mpya ilichapishwa kwa ajili yake. Skani stika iliyo ndani ya gari.',
+  'refuse.sticker.vehicleNotOnList': '{plate} haiko kwenye orodha yako ya magari. Skani msimbo wa QR ulio kwenye stika yake ili uanze zamu nalo.',
+  'refuse.sticker.onlyTheOwnerPrints': 'Stika ya {plate} huchapishwa na mmiliki wake: kampuni yake ya magari, au msafirishaji ambaye ni gari lake mwenyewe.',
+  'refuse.near.takeOverFar': 'Simu yako iko takriban km {km} kutoka {plate}, mahali lilipoharibika. Chukua mizigo kwenye gari lenyewe.',
+  'refuse.near.takeOverUnsure': 'Mahali pa simu yako hapajulikani kwa uhakika wa kutosha kuonyesha uko kwenye {plate}. Skani msimbo wa QR ulio kwenye beji ya {name} badala ya kuandika tarakimu zake sita.',
 };

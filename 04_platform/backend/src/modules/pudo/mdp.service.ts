@@ -33,7 +33,8 @@ import { BagClosureService } from './bag-closure.service';
 import type { BagClosureKind } from './bag-closure.types';
 import { HubTransferService } from './hub-transfer.service';
 import type { HubTransferInput } from './hub-transfer.types';
-import type { HandoverPositionDto } from './handover-position';
+import { kmSaid, nearProblem, positionAtAct, type HandoverPositionDto } from './handover-position';
+import { stickerParts, type StickerProofInput } from './sticker-proof';
 import { haversineKm } from './geo';
 import { confirmedInTime, confirmOpen, hubIsDown, HUB_DOWN_CONFIRM_WINDOW_H, HUB_DOWN_MAX_DAYS, HUB_DOWN_REASONS, unconfirmedPast, type HubDownReason } from './hub-down.types';
 import { ROUTER, type Router } from './router';
@@ -1293,11 +1294,21 @@ export class MdpService {
    * Round 37 — A DRIVER READS THE BAG THEY CARRY, after a hub or shop scanned their pass to load it: the number off the
    * seal, a photograph, as it was closed. Until they have, nobody receives it (BagClosureService.checkReceipt).
    */
-  /** 2026-11-10 — the pin of the hub or shop a bag stands at, to measure a driver's phone from. A store's dock: none. */
+  /**
+   * 2026-11-10 — the pin of the hub or shop a bag stands at, to measure a driver's phone from. 2026-12-03 — and a store's
+   * loading door (DockService registers it): a bag typed in at a dock is checked as one at a counter.
+   */
   private pinOfPlace(locationId: string): { lat: number; lng: number } | undefined {
     const hub = this.mdps.get(locationId);
     if (hub?.location) return hub.location;
-    return this.agents.find(locationId)?.location ?? undefined;
+    return this.agents.find(locationId)?.location ?? this.dockPinOf?.(locationId) ?? undefined;
+  }
+
+  /** 2026-12-03 — a store's loading door by its DID (DockService, which sits above this service). */
+  private dockPinOf?: (did: string) => { lat: number; lng: number } | undefined;
+
+  registerDockPin(fn: (did: string) => { lat: number; lng: number } | undefined): void {
+    this.dockPinOf = fn;
   }
 
   takeBag(code: string, driverDid: string, name: string | undefined, reading: { sealNumber?: string; photoRef?: string; asClosed?: boolean } | undefined, observedAt?: string, position?: HandoverPositionDto): { code: string; taken: true } {
@@ -1309,6 +1320,21 @@ export class MdpService {
     const keep = this.closures.checkTake(bag, { did: driverDid, name: name?.trim() || 'the driver', place: 'the driver' }, driverDid, reading, position ? { position } : undefined);
     keep(handedAt(observedAt, Date.now(), [bag.availableAt, bag.sealedAt]));
     return { code, taken: true };
+  }
+
+  /** 2026-12-03 — the driver's phone at the bag, and the bag's tag in front of it (loadBag, above). */
+  private assertAtBag(bag: Tote, position: HandoverPositionDto | undefined, proof: StickerProofInput | undefined, observedAt?: string): void {
+    const now = Date.now();
+    const told = Date.parse(observedAt ?? '');
+    const actAt = new Date(Number.isFinite(told) && told <= now ? told : now).toISOString();
+    const at = positionAtAct(position, this.pinOfPlace(bag.locationId), actAt);
+    // Typed: no secret of the tag's QR code came with it. Judged before the check code is, so a phone that cannot say where
+    // it is learns nothing of a check code it guesses.
+    const typed = stickerParts(proof?.qr).secret === undefined;
+    const problem = nearProblem(at, typed ? 'typed' : 'scanned', actAt);
+    if (problem === 'far') throw refused('NOT_NEAR', said('refuse.near.bagFar', { code: bag.code, km: kmSaid(at.metresFromPlace ?? 0) }), { metres: at.metresFromPlace });
+    if (problem === 'unsure') throw refused('NOT_NEAR', said('refuse.near.bagUnsure', { code: bag.code }));
+    this.totes.proveHeld(bag, proof);
   }
 
   // --- bag flow ---
@@ -1343,7 +1369,7 @@ export class MdpService {
   /** Scan a bag onto a bus — one scan moves the whole tote and every parcel in it to On_Bus.
    * When the badge resolves to a registered fleet vehicle, the bag must fit that vehicle's limits
    * (a bike/motorcycle feeder takes ≤ its capacity and no fragile items). Unknown badges pass through. */
-  loadBag(code: string, driverBadgeId: string, observedAt?: string, take?: { driverDid: string; name?: string; reading: { sealNumber?: string; photoRef?: string; asClosed?: boolean } | undefined; position?: HandoverPositionDto }): { tote: Tote; moved: string[] } {
+  loadBag(code: string, driverBadgeId: string, observedAt?: string, take?: { driverDid: string; name?: string; reading: { sealNumber?: string; photoRef?: string; asClosed?: boolean } | undefined; position?: HandoverPositionDto; proof?: StickerProofInput }): { tote: Tote; moved: string[] } {
     const pending = this.totes.requireByCode(code);
     this.workingWhereBagIs(pending.locationId);
     // Round 35 — a bag moves whole: one held parcel in it and it does not move, refused before anything is written.
@@ -1433,6 +1459,14 @@ export class MdpService {
         throw refused('CAPACITY_EXCEEDED', said('refuse.mdp.holdFull', { vehicle: vehicleClassSaid(fleet.vehicle.vehicleClass), capacity, code }));
       }
     }
+    // 2026-12-03 — A DRIVER LOADING IT THEMSELVES IS AT THE BAG (the owner: "someone on a sofa can just try writing codes to
+    // get someone's vehicle or hand over batch"; then "build a to e as with your recommendations"). A sure reading of the phone
+    // farther than 300 m from where the bag stands refuses it; the bag's QR code scanned, or its number typed with the check
+    // code under the QR code — typed only with a sure reading near the place (handover-position.ts nearProblem). Wrong check
+    // codes are counted and kept, and the fifth closes typing for this bag until its QR code is scanned (sticker-proof.ts).
+    // Asked after every other refusal, so a wrong code is counted only for a load that would otherwise have gone — and before
+    // the seal is read, so nobody away from the bag can run up wrong seal numbers on it (three hold it: BagClosureService).
+    if (take) this.assertAtBag(pending, take.position, take.proof, observedAt);
     // Round 37 — a driver loading it themselves takes it on its seal: read, photographed, as it was closed. Checked last,
     // after every other refusal and before anything is written; kept once it is on the vehicle.
     // 2026-11-10 — and where the driver's phone was, measured from the hub or shop the bag stands at.

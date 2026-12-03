@@ -183,6 +183,9 @@ export interface HubZonesView {
 export interface NewToteView {
   toteId: string;
   code: string;
+  /** 2026-12-03 — its tag: the QR code with the bag's secret in it, and the check code printed under it (read from its tag). */
+  qr?: string;
+  check?: string;
 }
 
 export interface Benchmark {

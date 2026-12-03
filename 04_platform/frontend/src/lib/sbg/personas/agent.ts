@@ -434,8 +434,16 @@ export function createAgentApi(sbg: SbgClient) {
       ),
 
     /** Round 36 — received on its seal: the number read off it, a photograph as it arrived, whether it is as it was closed. */
-    receiveBag: (did: string, code: string, receipt?: { sealNumber?: string; photoRef: string; asClosed: boolean }) =>
-      sbg.request((c) => c.POST('/v1/sbg/agents/{did}/receive-bag', { params: { path: { did } }, body: { code, ...(receipt ? { receipt } : {}) } })),
+    /** 2026-12-03 — its tag in front of the counter: its QR code as scanned, or its number with the check code. */
+    receiveBag: (did: string, code: string, receipt?: { sealNumber?: string; photoRef: string; asClosed: boolean }, proof?: { qr: string } | { check: string } | null) =>
+      sbg.request((c) =>
+        c.POST('/v1/sbg/agents/{did}/receive-bag', {
+          params: { path: { did } },
+          body: { code, ...(receipt ? { receipt } : {}), ...(proof && 'qr' in proof ? { bagQr: proof.qr } : {}), ...(proof && 'check' in proof ? { bagCheck: proof.check } : {}) },
+        }),
+      ),
+    /** 2026-12-03 — a bag standing at this shop: its QR code (with its secret) and check code, for the driver to scan off the screen. */
+    bagSticker: (code: string) => sbg.request((c) => c.GET('/v1/sbg/totes/{code}/sticker', { params: { path: { code } } })),
 
     /** Round 36 — a bag as the counter may read it before receiving it: how it was closed — never its seal's number. */
     bag: (code: string) => sbg.request((c) => c.GET('/v1/sbg/totes/{code}', { params: { path: { code } } })),

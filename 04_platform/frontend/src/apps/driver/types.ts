@@ -224,6 +224,8 @@ export interface SessionView {
   /** What a counter scans to hand this driver parcels: their badge and this shift's code. Sent to the driver's own
    *  sign-in only, and only on shift — see `badgeToShow`. */
   handoverPass?: string;
+  /** 2026-12-03 — what the pass's QR code carries: the pass and this shift's secret (`<pass>:<secret>`). */
+  handoverQr?: string;
   /** Round 11 — their fleet's own system is told where they are while on this shift, at most this often. Absent otherwise. */
   positionsToFleetSystem?: { fleetName: string; everyMin: number };
   /** Round 16 — their fleet's office is told if the vehicle stands in one place longer than this, away from any reason to. Absent when the fleet has it off. */
@@ -328,7 +330,7 @@ export interface Claimable {
   /** A return: refused goods carried on as this new load — the load they were refused on. */
   returnOf?: { freightId: string; code: string };
   /** Round 37 — a bag, to the driver holding it: how it was closed (never the number), what a reading is checked against, read yet. */
-  bagSeal?: { closedWith: 'seal' | 'photo'; check?: string; taken: boolean };
+  bagSeal?: { closedWith: 'seal' | 'photo'; taken: boolean };
   /** Held by the police, customs or another authority on the road, as this driver said: until they say it was let go. */
   heldByAuthority?: HeldByAuthorityView;
   /** Round 39 — the desks to ring if it is held: the pickup country's company's, and the destination's when it is another. */

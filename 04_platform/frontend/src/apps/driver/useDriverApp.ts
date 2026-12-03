@@ -8,6 +8,7 @@ import { holdPhoto, mayHold } from '../../shared/heldPhotos';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { asksForEmail, isPinReset } from '../../shared/account/recovery';
 import type { SbgError } from '../../lib/sbg';
+import { stickerProof, stickerScanned } from '../../shared/sticker';
 import type { CheckResultView, CheckSheetView } from './screens/VehicleCheck';
 import type { BreakdownView, TakeOverView, TakenOverView } from './screens/Breakdown';
 import type { IconName } from '../../shared/ui/Icon';
@@ -193,7 +194,10 @@ export interface DriverState {
   stale: boolean;
   /** What is typed before a shift and for a search: the vehicle's code, and for "Loads near me" how far and the least a load must pay. */
   form: {
+    /** The sticker as scanned (`<number>:<secret>`, the secret never shown), or its number typed. */
     vehicleQr: string;
+    /** 2026-12-03 — the check code under the sticker's QR code, typed with its number when the camera cannot read it. */
+    vehicleCheck: string;
     /** The least a load near me must pay, as typed; kept on the phone. A route keeps its own. */
     minEarn: string;
     /** The patch, in km; kept on the phone. */
@@ -217,6 +221,7 @@ const NEAR_SEND_AFTER_MS = 1_200;
 const EMPTY_PLACE: CustomPlace = { label: '', pin: null, from: null };
 const EMPTY_FORM = {
   vehicleQr: '',
+  vehicleCheck: '',
   minEarn: '',
   radiusKm: DEFAULT_WORK_RADIUS_KM,
 };
@@ -1415,7 +1420,9 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
     await run('start', async () => {
       // An end still in the pocket goes first: the server must hear "ended" before "started" or it refuses the second.
       if (endQueued()) await drain({ baseUrl: driverConfig().baseUrl, token: () => client.client.session.getToken() });
-      const r = await client.api.startSession(did, vehicleId ? { vehicleId } : { vehicleQr: qr }, pin.trim(), leg, odometerKm);
+      // 2026-12-03 — a vehicle not on their list: its sticker's QR code as scanned, or its number with the check code.
+      const proof = stickerProof(stickerScanned(qr), state.form.vehicleCheck);
+      const r = await client.api.startSession(did, vehicleId ? { vehicleId } : { vehicleQr: qr, ...(proof && 'check' in proof ? { check: proof.check } : {}) }, pin.trim(), leg, odometerKm);
       if (r.error) {
         // A dead sign-in is the shell's to handle; anything else is said in the sheet that asked for the PIN.
         if (isSignInRequired(r.error)) fail(r.error);
@@ -1428,7 +1435,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       await refresh();
     });
     return refused;
-  }, [client, did, state.form.vehicleQr, run, fail, pushToast, refresh, endQueued]);
+  }, [client, did, state.form.vehicleQr, state.form.vehicleCheck, run, fail, pushToast, refresh, endQueued]);
 
   /**
    * Hold new offers for a while — chosen with the duration in the same breath, because the only moment
@@ -1579,11 +1586,15 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
     return r.error ? [] : (narrow<TakeOverView[]>(r.data) ?? []);
   }, [client, did]);
 
-  /** The loads taken over, with the other driver's code: they are this driver's from now. */
+  /**
+   * The loads taken over, with the other driver's code: they are this driver's from now. 2026-12-03 — where this phone is
+   * goes with it (handoverFix: how sure, and when): their pass's QR code scanned off their phone is enough; its six
+   * digits typed are taken only where this phone surely says it is at the vehicle.
+   */
   const sendTakeOver = useCallback(
-    async (body: { breakdownId: string; pass: string; lat?: number; lng?: number }): Promise<{ data?: TakenOverView; error?: SbgError }> => {
+    async (body: { breakdownId: string; pass: string }): Promise<{ data?: TakenOverView; error?: SbgError }> => {
       if (!client || !did) return {};
-      const r = await client.api.takeOver(did, body);
+      const r = await client.api.takeOver(did, { ...body, position: await handoverFix() });
       if (r.error) return { error: r.error };
       buzz();
       await refresh();
@@ -2197,14 +2208,26 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
     [client, run, fail, pushToast, refresh],
   );
 
-  /** Round 37 — taken on its seal: what the driver read off it, photographed, as it was closed. */
+  /**
+   * Round 37 — taken on its seal: what the driver read off it, photographed, as it was closed. 2026-12-03 — and the bag's
+   * tag in front of the phone: its QR code as scanned, or its number with the check code (where the phone surely says it
+   * is at the bag). Resolves to the refusal, so the sheet that asked says it where the driver is looking — a seal number
+   * not the one it was closed with says how many wrong ones hold the bag; null means it is on board.
+   */
   const loadBag = useCallback(
-    async (ref: string, take?: { sealNumber?: string; photoRef: string; asClosed: boolean }) => {
-      if (!client || !state.driver?.badgeId) return;
+    async (ref: string, take?: { sealNumber?: string; photoRef: string; asClosed: boolean }, proof?: { qr: string } | { check: string } | null): Promise<SbgError | null> => {
+      if (!client || !state.driver?.badgeId) return null;
+      let refused: SbgError | null = null;
       await run(`load:${ref}`, async () => {
-        // 2026-11-10 — where the phone is as the bag is taken: kept with its photo; never refused for.
-        const r = await client.api.loadBag(ref, state.driver!.badgeId!, take, take ? await handoverFix() : undefined);
-        if (r.error) return fail(r.error);
+        // 2026-11-10 — where the phone is as the bag is taken: kept with its photo, and (2026-12-03) asked of a number typed.
+        const r = await client.api.loadBag(ref, state.driver!.badgeId!, take, take ? await handoverFix() : undefined, proof);
+        if (r.error) {
+          if (isSignInRequired(r.error) || isOffline(r.error)) return fail(r.error);
+          refused = r.error;
+          // Held on the third wrong seal number: the list shows it held.
+          if (r.error.code === 'UNIT_HELD') await refresh();
+          return;
+        }
         buzz();
         const moved = narrow<LoadBagView>(r.data)?.moved?.length ?? 0;
         pushToast({
@@ -2215,6 +2238,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
         });
         await refresh();
       });
+      return refused;
     },
     [client, state.driver, run, fail, pushToast, refresh],
   );
@@ -2224,14 +2248,17 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
    * a photograph, as it was closed. It is received nowhere until they have. With no signal it waits on this phone.
    */
   const takeBag = useCallback(
-    async (ref: string, body: { sealNumber?: string; photoRef: string; asClosed: boolean }): Promise<boolean> => {
-      if (!client) return false;
-      let ok = false;
+    async (ref: string, body: { sealNumber?: string; photoRef: string; asClosed: boolean }): Promise<true | SbgError | null> => {
+      if (!client) return null;
+      let ok: true | SbgError | null = null;
       await run(`take:${ref}`, async () => {
         const r = await client.api.takeBag(ref, { ...body, position: await handoverFix() });
         if (r.error) {
           if (!isOffline(r.error)) await refresh();
-          return fail(r.error);
+          // 2026-12-03 — a refusal is said in the sheet that asked (a wrong seal number: how many wrong ones hold the bag).
+          if (isSignInRequired(r.error) || isOffline(r.error)) return fail(r.error);
+          ok = r.error;
+          return;
         }
         buzz();
         ok = true;

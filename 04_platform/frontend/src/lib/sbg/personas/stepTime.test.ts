@@ -66,4 +66,12 @@ describe('a custody step carries the moment it was done', () => {
       expect(body).toEqual({ driverBadgeId: 'DRV-1', observedAt: at.toISOString() });
     }
   });
+
+  it('sends the bag’s tag as scanned, or its check code typed — one of them, never both (2026-12-03)', async () => {
+    const driver = createDriverApi(sbg);
+    expect((await stampOf(() => driver.loadBag('BAG-1', 'DRV-1', undefined, undefined, { qr: 'BAG-1:K7M2QXABCDEFGHJK23456789' }))).body).toEqual({ driverBadgeId: 'DRV-1', observedAt: at.toISOString(), bagQr: 'BAG-1:K7M2QXABCDEFGHJK23456789' });
+    expect((await stampOf(() => driver.loadBag('BAG-1', 'DRV-1', undefined, undefined, { check: 'K7M2QX' }))).body).toEqual({ driverBadgeId: 'DRV-1', observedAt: at.toISOString(), bagCheck: 'K7M2QX' });
+    expect((await stampOf(() => createAgentApi(sbg).receiveBag('did:a', 'BAG-1', undefined, { check: 'K7M2QX' }))).body).toEqual({ code: 'BAG-1', bagCheck: 'K7M2QX' });
+    expect((await stampOf(() => createMdpApi(sbg).dropBag('MDP-1', 'BAG-1', undefined, undefined, { qr: 'BAG-1:K7M2QXABCDEFGHJK23456789' }))).body).toMatchObject({ bagQr: 'BAG-1:K7M2QXABCDEFGHJK23456789' });
+  });
 });

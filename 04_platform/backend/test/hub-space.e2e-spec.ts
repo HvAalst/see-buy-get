@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { contentPhotoOver, CONTENTS_PNG } from './content-photo';
 import { declared } from './declared';
 import { AGREED } from './agreed';
+import { ToteService } from '../src/modules/pudo/tote.service';
 
 type Auth = Record<string, string>;
 interface Hub {
@@ -29,6 +30,11 @@ interface Shop {
  */
 describe('a hub declares its space, and a full hub is routed around, over the wire', () => {
   let app: INestApplication;
+  /** 2026-12-03 — what a scan of a bag's tag hands over: its QR code, with the bag's secret in it. */
+  const qrOf = (code: string) => {
+    const totes = app.get(ToteService);
+    return totes.sticker(totes.requireByCode(code)).qr;
+  };
   let http: () => ReturnType<typeof request>;
   let operator: Auth;
   const bearer = (token: string): Auth => ({ authorization: `Bearer ${token}` });
@@ -117,7 +123,7 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     ((await http().get('/v1/sbg/notifications/inbox').set(who).expect(200)).body.items as Array<{ kind: string; title: string; body: string; link?: string }>).filter((n) => n.kind === 'hub_space' && title.test(n.title));
   const load = (code: string, badge = 'BUS-7') => http().post(`/v1/sbg/totes/${code}/load`).set(operator).send({ driverBadgeId: badge });
   /** A bag dropped at a hub: taken, whatever its floor holds. */
-  const drop = async (hub: Hub, code: string) => (await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hub.token).send({ code, receipt: { photoRef: await photo(hub.token, 'seal'), asClosed: true } }).expect(201)).body;
+  const drop = async (hub: Hub, code: string) => (await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hub.token).send({ code, bagQr: qrOf(code), receipt: { photoRef: await photo(hub.token, 'seal'), asClosed: true } }).expect(201)).body;
 
   /** A motorcycle courier on shift at the shops, and what they are offered around them. */
   async function aRider(): Promise<() => Promise<string[]>> {

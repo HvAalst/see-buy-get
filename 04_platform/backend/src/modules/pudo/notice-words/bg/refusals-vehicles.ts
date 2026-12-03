@@ -163,4 +163,12 @@ export const BG_REFUSALS_VEHICLES: Record<keyof typeof EN_REFUSALS_VEHICLES, str
   'refuse.breakdown.causeLower.accident': 'злополука',
   'refuse.breakdown.causeLower.other': 'друго',
   'refuse.breakdown.offRoadLine': 'Авария ({cause}), съобщена от {by} на {when}: {note}',
+  'refuse.sticker.vehicleProofNeeded': 'Сканирайте QR кода на стикера в {plate} или въведете регистрационния номер с контролния код, отпечатан под QR кода.',
+  'refuse.sticker.vehicleCheckWrong': 'Това не е контролният код на стикера на {plate}. Погледнете отново под QR кода му. След пет грешни въвеждането се затваря за това превозно средство, докато QR кодът му не бъде сканиран.',
+  'refuse.sticker.vehicleTypingClosed': 'Въвеждането е затворено за {plate} след пет грешни контролни кода. Сканирайте QR кода на стикера му: това го отваря отново.',
+  'refuse.sticker.vehicleOtherQr': 'Този QR код вече не е този на стикера на {plate}: за него е отпечатан нов стикер. Сканирайте стикера в превозното средство.',
+  'refuse.sticker.vehicleNotOnList': '{plate} не е в списъка ви с превозни средства. Сканирайте QR кода на стикера му, за да започнете смяна с него.',
+  'refuse.sticker.onlyTheOwnerPrints': 'Стикерът на {plate} се отпечатва от собственика му: автопаркът му или куриерът, чието собствено превозно средство е.',
+  'refuse.near.takeOverFar': 'Телефонът ви е на около {km} км от {plate}, където е аварирало. Поемете товарите при превозното средство.',
+  'refuse.near.takeOverUnsure': 'Позицията на телефона ви не е достатъчно сигурна, за да покаже, че сте при {plate}. Сканирайте QR кода на значката на {name}, вместо да въвеждате шестте цифри.',
 };

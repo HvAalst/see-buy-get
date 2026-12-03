@@ -4215,9 +4215,9 @@ describe('PUDO Light', () => {
       return m;
     };
     /** One of the fleet's drivers, on shift in `vehicle`, their phone saying they are at `at`. */
-    const onShiftAt = (managerDid: string, vehicle: { qr: string }, tag: string, at: { lat: number; lng: number }) => {
+    const onShiftAt = (managerDid: string, vehicle: Parameters<VehicleService['sticker']>[0], tag: string, at: { lat: number; lng: number }) => {
       const d = drivers.register({ displayName: tag, fullName: `${tag} D`, nationalId: `DRV-QC-${tag}`, mobile: `+25470096${String(++seq).padStart(4, '0')}`, licenceClasses: ['bike'], managerDid });
-      fleet.startSession(d.did, vehicle.qr);
+      fleet.startSession(d.did, vehicles.sticker(vehicle).qr);
       fleet.reportLocation(d.did, at);
       return d;
     };
@@ -7260,9 +7260,9 @@ describe('PUDO Light', () => {
         expect(breakdowns.toTakeOver(beside.did)).toEqual([]);
 
         // Their own code is not the other courier's.
-        expect(() => breakdowns.takeOverByPass(b.breakdownId, near.did, { pass: fleet.handoverPassFor(near.did)! })).toThrow(/That is not HBK1's code/);
+        expect(() => breakdowns.takeOverByPass(b.breakdownId, near.did, { pass: fleet.handoverPassFor(near.did)!, position: { ...where, accuracyM: 10, fixAt: new Date().toISOString() } })).toThrow(/That is not HBK1's code/);
         const firstBefore = payouts(d.did).length;
-        const result = breakdowns.takeOverByPass(b.breakdownId, near.did, { pass: fleet.handoverPassFor(d.did)!, lat: where.lat, lng: where.lng });
+        const result = breakdowns.takeOverByPass(b.breakdownId, near.did, { pass: fleet.handoverPassFor(d.did)!, lat: where.lat, lng: where.lng, position: { ...where, accuracyM: 10, fixAt: new Date().toISOString() } });
         expect(result.moved).toEqual([bag.code]);
 
         const t = totes.requireByCode(bag.code);
@@ -7294,7 +7294,9 @@ describe('PUDO Light', () => {
         // Nobody knows where it is: nobody near can be told.
         expect(b.couriersTold).toBe(0);
         const before = payouts(d.did);
-        breakdowns.takeOverByPass(b.breakdownId, rescuer.did, { pass: fleet.handoverPassFor(d.did)! });
+        // 2026-12-03 — nobody knows where it broke down: the six digits typed are not enough, the pass's QR code is scanned.
+        expect(() => breakdowns.takeOverByPass(b.breakdownId, rescuer.did, { pass: fleet.handoverPassFor(d.did)! })).toThrow(/not sure enough to show you are at HV-BK2/);
+        breakdowns.takeOverByPass(b.breakdownId, rescuer.did, { pass: fleet.handoverQrFor(d.did)! });
         expect(totes.requireByCode(bag.code).haul!.parts).toEqual([expect.objectContaining({ driverDid: d.did, amount: 0, basis: 'unmeasured' })]);
         expect(payouts(d.did)).toEqual(before);
         mdps.deliverBag(dest.did, bag.code, receivedAt(dest.did));
@@ -7313,7 +7315,7 @@ describe('PUDO Light', () => {
         const breakdowns = breakdownsOf();
         const b = breakdowns.report(bikeId, { by: 'H BK3', byDid: d.did }, { cause: 'brakes', note: 'The front brake went', lat: where.lat, lng: where.lng });
         expect(b.aboard.map((l) => `${l.kind}:${l.label}`).sort()).toEqual([`bag:${bag.code}`, 'parcel:LOOSE-BK3']);
-        breakdowns.takeOverByPass(b.breakdownId, rescuer.did, { pass: fleet.handoverPassFor(d.did)!, lat: where.lat, lng: where.lng });
+        breakdowns.takeOverByPass(b.breakdownId, rescuer.did, { pass: fleet.handoverPassFor(d.did)!, lat: where.lat, lng: where.lng, position: { ...where, accuracyM: 10, fixAt: new Date().toISOString() } });
         const loose = parcels.get('LOOSE-BK3');
         expect(loose.driverBadgeId).toBe(drivers.get(rescuer.did).badgeId);
         expect(loose.custody![loose.custody!.length - 1]).toMatchObject({ holderKind: 'driver', holderId: rescuer.did });
@@ -7394,7 +7396,7 @@ describe('PUDO Light', () => {
         expect(told[0].toTakeOver).toBeUndefined();
         expect(breakdowns.toTakeOver(passing.did)).toEqual([]);
         expect(breakdowns.toTakeOver(second.t.did)).toEqual([expect.objectContaining({ loads: [expect.objectContaining({ kind: 'bag', label: bag.code })] })]);
-        breakdowns.takeOverByPass(b.breakdownId, second.t.did, { pass: fleet.handoverPassFor(first.t.did)!, lat: where.lat, lng: where.lng });
+        breakdowns.takeOverByPass(b.breakdownId, second.t.did, { pass: fleet.handoverPassFor(first.t.did)!, lat: where.lat, lng: where.lng, position: { ...where, accuracyM: 10, fixAt: new Date().toISOString() } });
         const t = totes.requireByCode(bag.code);
         expect(t.carriedBy).toBe(second.t.did);
         expect(t.haul!.parts).toEqual([expect.objectContaining({ driverDid: first.t.did, basis: 'measured' })]);
@@ -7719,7 +7721,7 @@ describe('PUDO Light', () => {
     const vA = vehicles.register({ plate: 'AV-1', vehicleClass: 'motorcycle', ownerName: 'OA', managerDid: a.did });
     const dA = clearedRider({ displayName: 'DA', fullName: 'Da', nationalId: 'DRV-MA', mobile: '+254ma', licenceClasses: ['motorcycle'], managerDid: a.did });
     vehicles.register({ plate: 'BV-1', vehicleClass: 'van', ownerName: 'OB', managerDid: b.did });
-    fleet.startSession(dA.did, vA.qr);
+    fleet.startSession(dA.did, vehicles.sticker(vA).qr);
 
     const dashA = fleet.overview(a.did);
     expect(dashA.vehicles.total).toBe(1); // only A's vehicle
@@ -7747,7 +7749,7 @@ describe('PUDO Light', () => {
     const mdp = mdps.register({ name: 'Hub', zones: ['SouthTown'], location: { lat: -1.25, lng: 36.85 } }, { approvedBy: 'staff' });
     const d = clearedRider({ displayName: 'Dora', fullName: 'Do', nationalId: 'FD-1', mobile: '+254fd1', licenceClasses: ['motorcycle'] });
     const moto = vehicles.register({ plate: 'FD-1', vehicleClass: 'motorcycle', ownerName: 'Do' });
-    fleet.startSession(d.did, moto.qr);
+    fleet.startSession(d.did, vehicles.sticker(moto).qr);
     fleet.reportLocation(d.did, { lat: -1.2, lng: 36.8 });
 
     const bag = totes.register(origin.did);
@@ -7788,7 +7790,7 @@ describe('PUDO Light', () => {
     const mdp = mdps.register({ name: 'Counter Hub', zones: ['SouthTown'], location: { lat: -1.25, lng: 36.85 } }, { approvedBy: 'staff' });
     const d = clearedRider({ displayName: 'Hana', fullName: 'Ha', nationalId: 'FD-2', mobile: '+254fd2', licenceClasses: ['motorcycle'] });
     const moto = vehicles.register({ plate: 'FD-2', vehicleClass: 'motorcycle', ownerName: 'Ha' });
-    fleet.startSession(d.did, moto.qr);
+    fleet.startSession(d.did, vehicles.sticker(moto).qr);
     const badge = drivers.get(d.did).badgeId!;
 
     const bag = totes.register(origin.did);
@@ -7856,7 +7858,19 @@ describe('PUDO Light', () => {
     expect(fleet.sessionFor(d.did).active).toBe(false);
     expect(() => fleet.startSession(d.did, 'VEH-NOPE')).toThrow(/Unknown vehicle QR/);
 
-    const s = fleet.startSession(d.did, moto.qr); // scan the dashboard sticker
+    // 2026-12-03 — its code or plate alone starts nothing: anybody reads a plate off the road. The sticker's QR code, or the
+    // plate with the check code printed under it; five wrong check codes close typing until the QR code is scanned.
+    expect(() => fleet.startSession(d.did, moto.qr)).toThrow(/Scan the QR code on the sticker in SS-1/);
+    expect(() => fleet.startSession(d.did, 'SS-1')).toThrow(/Scan the QR code on the sticker in SS-1/);
+    const sticker = vehicles.sticker(moto);
+    expect(sticker.qr).toMatch(new RegExp(`^sbg:vehicle:${moto.qr}:[2-9A-HJKMNP-Z]{24}$`));
+    expect(sticker.check).toMatch(/^[2-9A-HJKMNP-Z]{6}$/);
+    for (let n = 1; n <= 4; n += 1) expect(() => fleet.startSession(d.did, 'ss-1', undefined, 'ZZZZZZ')).toThrow(/not the check code on the sticker of SS-1/);
+    expect(() => fleet.startSession(d.did, 'SS-1', undefined, 'ZZZZZZ')).toThrow(/Typing is closed for SS-1/);
+    expect(() => fleet.startSession(d.did, 'SS-1', undefined, sticker.check)).toThrow(/Typing is closed for SS-1/);
+    // A made-up QR code of the right shape is counted too, and says so; the real one opens typing again.
+    expect(() => fleet.startSession(d.did, `sbg:vehicle:${moto.qr}:${'Z'.repeat(24)}`)).toThrow(/not the one on the sticker of SS-1 now/);
+    const s = fleet.startSession(d.did, sticker.qr); // scan the dashboard sticker
     expect(s.vehicleId).toBe(moto.vehicleId);
     const sess = fleet.sessionFor(d.did);
     expect(sess.active).toBe(true);
@@ -8174,12 +8188,20 @@ describe('PUDO Light', () => {
       expect(() => controller.loadBag(two, { driverBadgeId: badge } as never, asDriver(other.d.did))).toThrow(/their own badge/);
       expect(totes.byCodeMaybe(two)!.status).not.toBe('in_transit');
       closeForTest(two);
+      // 2026-12-03 — at the bag: its number typed with nothing to say where the phone is goes no further — scan it instead.
+      const tag = totes.sticker(totes.byCodeMaybe(two)!);
+      expect(() => controller.loadBag(two, {} as never, asDriver(other.d.did))).toThrow(/not sure enough to show you are at bag/);
       // Round 37 — taken on its seal: the driver photographs it as they take it, as it was closed.
-      expect(() => controller.loadBag(two, {} as never, asDriver(other.d.did))).toThrow(/Photograph the bag as you take it/);
+      expect(() => controller.loadBag(two, { bagQr: tag.qr } as never, asDriver(other.d.did))).toThrow(/Photograph the bag as you take it/);
       expect(totes.byCodeMaybe(two)!.status).not.toBe('in_transit');
       // 2026-11-10 — and where the driver's phone was, measured from the shop the bag stood at.
       const at = { lat: origin.location!.lat + 0.0009, lng: origin.location!.lng };
-      controller.loadBag(two, { take: { photoRef: photoBy(other.d.did), asClosed: true }, position: { ...at, accuracyM: 8 } } as never, asDriver(other.d.did));
+      const take = { photoRef: photoBy(other.d.did), asClosed: true };
+      const sure = (p: { lat: number; lng: number }) => ({ ...p, accuracyM: 8, fixAt: new Date().toISOString() });
+      // 2026-12-03 — a sure reading 5.6 km away refuses it, scanned or not; a wrong check code is refused near it.
+      expect(() => controller.loadBag(two, { bagQr: tag.qr, take, position: sure({ lat: origin.location!.lat + 0.05, lng: origin.location!.lng }) } as never, asDriver(other.d.did))).toThrow(/about 5.6 km from where bag/);
+      expect(() => controller.loadBag(two, { bagCheck: 'ZZZZZZ', take, position: sure(at) } as never, asDriver(other.d.did))).toThrow(/not the check code of bag/);
+      controller.loadBag(two, { bagCheck: tag.check, take, position: sure(at) } as never, asDriver(other.d.did));
       expect(totes.byCodeMaybe(two)!.carriedBy).toBe(other.d.did);
       const taken = bagClosures.current(totes.byCodeMaybe(two)!)!.taken!;
       expect(taken.position).toMatchObject({ accuracyM: 8, metresFromPlace: 100 });
@@ -10456,6 +10478,11 @@ describe('PUDO Light', () => {
       expect(fleet.activeForDriver(x.did)).toBeUndefined();
 
       const y = aRider(kilima.did, kilima.office, '24689');
+      // 2026-12-03 — a vehicle named, not scanned, only from the driver's own list: one never driven, nor put there by the
+      // fleet for today, is scanned at the vehicle (a driver who learned its id could start a shift on it from home).
+      expect(() => controller.startSession(y.did, { vehicleId: y.bike.vehicleId, pin: '24689' } as never, y.actor)).toThrow(new RegExp(`^${y.bike.plate} is not on your list of vehicles\\. Scan the QR code on its sticker`));
+      expect(fleet.activeForDriver(y.did)).toBeUndefined();
+      fleet.suggestVehicle(y.did, y.bike.vehicleId);
       expect((controller.startSession(y.did, { vehicleId: y.bike.vehicleId, pin: '24689' } as never, y.actor) as { status: string }).status).toBe('active');
       // Staff standing in name no PIN — they are not the driver, and are audited as staff.
       const z = aRider(kilima.did, kilima.office, '35792');

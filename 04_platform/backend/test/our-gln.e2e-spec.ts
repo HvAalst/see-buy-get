@@ -131,6 +131,10 @@ describe('our own GS1 prefix, over the wire', () => {
     expect(before.grai).toBeUndefined();
     expect(before.svg).toContain(`>${bag.code}<`);
     expect(before.svg).not.toContain('GRAI');
+    // 2026-12-03 — its QR code carries the bag's secret, and the check code is printed under it.
+    expect(before.qr).toMatch(new RegExp(`^sbg:tote:${bag.code}:[2-9A-HJKMNP-Z]{24}$`));
+    expect(before.check).toMatch(/^[2-9A-HJKMNP-Z]{6}$/);
+    expect(before.zpl).toContain(`^FDQA,${before.qr}^FS`);
 
     process.env.SBG_GS1_PREFIX = PREFIX;
     const after = (await http().get(`/v1/sbg/totes/${bag.code}/tag`).set(hubToken).expect(200)).body;
@@ -140,9 +144,17 @@ describe('our own GS1 prefix, over the wire', () => {
     // Kept on the bag: read with it, and the bag found by a scan of it.
     expect((await http().get(`/v1/sbg/totes/${bag.code}`).set(hubToken).expect(200)).body.grai).toBe(after.grai);
     expect((await http().get(`/v1/sbg/totes/${encodeURIComponent(`(8003)${after.grai}`)}`).set(hubToken).expect(200)).body.code).toBe(bag.code);
-    // A sender, a store, a business never holds a bag: not theirs to print.
+    // A sender, a store, a business never holds a bag: not theirs to print. 2026-12-03 — nor a shop or staff, where the bag
+    // does not stand: its tag carries its secret.
     const shop = await aShop(`GRAI Shop ${tag}`, `GraiA${tag}`, -1.2);
-    expect((await http().get(`/v1/sbg/totes/${bag.code}/tag`).set(shop.token).expect(200)).body.grai).toBe(after.grai);
+    expect((await http().get(`/v1/sbg/totes/${bag.code}/tag`).set(shop.token).expect(403)).body.detail).toMatch(/is not at your shop or hub/);
+    await http().get(`/v1/sbg/totes/${bag.code}/tag`).set(operator).expect(403);
     await http().get(`/v1/sbg/totes/${bag.code}/tag`).expect(401);
+    // The hub shows it on its screen too, and prints a new one: the old QR code stops working.
+    const shown = (await http().get(`/v1/sbg/totes/${bag.code}/sticker`).set(hubToken).expect(200)).body;
+    expect(shown).toEqual({ code: bag.code, qr: after.qr, check: after.check, typingClosed: false });
+    const renewed = (await http().post(`/v1/sbg/totes/${bag.code}/sticker/renew`).set(hubToken).expect(201)).body;
+    expect(renewed.qr).not.toBe(after.qr);
+    await http().post(`/v1/sbg/totes/${bag.code}/sticker/renew`).set(shop.token).expect(403);
   });
 });

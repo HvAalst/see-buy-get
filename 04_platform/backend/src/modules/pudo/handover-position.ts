@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsDateString, IsIn, IsNumber, IsOptional, Max, Min } from 'class-validator';
 import { haversineKm } from './geo';
+import { number, type Shown } from './notice-words/say';
 
 /**
  * 2026-11-10 — WHERE THE PHONE WAS AT A HANDOVER (the owner asked whether the app ties the GPS position and the time to
@@ -10,7 +11,10 @@ import { haversineKm } from './geo';
  * far that was from the place on the note.
  *
  * Never refused for it: GPS is often poor, switched off or refused, above all where this network starts — so a missing
- * reading is written down as missing, and a distant one is said with its distance. Noted, not judged.
+ * reading is written down as missing, and a distant one is said with its distance. Noted, not judged — with two
+ * exceptions since 2026-12-03 (nearProblem, below): a driver loading a bag themselves, and a driver taking over the loads
+ * of a vehicle broken down, where a sure reading far from the place refuses the act and a typed code needs a sure
+ * reading near it.
  *
  * Read from the phone at the moment of the act, never out of the picture: a photo is sent stripped of its hidden data
  * (the EXIF, a GPS position in it too), for privacy and size.
@@ -59,6 +63,41 @@ export function positionAtAct(given: HandoverPositionDto | undefined, place: { l
   const fixAt = Number.isFinite(fixMs) && !(Number.isFinite(actMs) && fixMs > actMs + AHEAD_MS) ? new Date(fixMs).toISOString() : undefined;
   const metresFromPlace = place && Number.isFinite(place.lat) && Number.isFinite(place.lng) ? Math.round(haversineKm(place, { lat, lng }) * 1000) : undefined;
   return { lat, lng, ...(accuracyM !== undefined ? { accuracyM } : {}), ...(fixAt ? { fixAt } : {}), ...(metresFromPlace !== undefined ? { metresFromPlace } : {}) };
+}
+
+/**
+ * 2026-12-03 — NEAR ENOUGH, where it is asked (the owner, on a bag loaded or loads taken over from a sofa: "build a to e
+ * as with your recommendations" — 300 m, a QR code alone without a sure reading). A reading is SURE when the phone said
+ * how sure it was, no rougher than SURE_M, and took it no longer than SURE_AGE_MS before the act. Then:
+ *  - a sure reading farther than NEAR_M from the place refuses the act, scanned or typed ('far');
+ *  - a code TYPED needs a sure reading within NEAR_M of a place we know ('unsure'): a QR code scanned is the paper in
+ *    front of the phone, a typed one could come from anywhere;
+ *  - a scan with no sure reading goes on: GPS is off or poor in many places this network works.
+ */
+export const NEAR_M = 300;
+export const SURE_M = 100;
+export const SURE_AGE_MS = 2 * 60_000;
+
+/** Whether a reading kept with an act is sure enough to judge where the phone was. */
+export function sureReading(p: HandoverPosition, actAt: string): boolean {
+  if (p.none || p.lat === undefined || p.lng === undefined || p.accuracyM === undefined || p.accuracyM > SURE_M || !p.fixAt) return false;
+  const age = Date.parse(actAt) - Date.parse(p.fixAt);
+  return Number.isFinite(age) && age <= SURE_AGE_MS;
+}
+
+/** Why the act may not go on where the phone was — or undefined when it may. */
+export function nearProblem(p: HandoverPosition, shownBy: 'scanned' | 'typed', actAt: string): 'far' | 'unsure' | undefined {
+  const sure = sureReading(p, actAt);
+  if (sure && p.metresFromPlace !== undefined && p.metresFromPlace > NEAR_M) return 'far';
+  if (shownBy === 'typed' && !(sure && p.metresFromPlace !== undefined)) return 'unsure';
+  return undefined;
+}
+
+/** A distance in km, to one decimal under 10 km, as a refusal says it — each language writing the number its own way. */
+export function kmSaid(metres: number): Shown {
+  const km = metres / 1000;
+  const shown = km < 10 ? Math.round(km * 10) / 10 : Math.round(km);
+  return number(String(shown), shown, km < 10 ? 1 : 0);
 }
 
 /** A distance as people read it: to 10 m under a kilometre, then in km. */

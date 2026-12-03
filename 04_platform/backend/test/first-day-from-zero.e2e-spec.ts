@@ -497,6 +497,8 @@ describe('the first day of a new installation, as it would be live', () => {
     const own = `/v1/sbg/fleet/drivers/${encodeURIComponent(amos.did)}`;
     // The office says which vehicle; it cannot start the shift. The driver does, with their PIN.
     await must(http().post(`${own}/start-session`).set(bearer(office)).send({ vehicleId }), 403);
+    // 2026-12-03 — the office puts it on his list for today: a vehicle not on it is scanned at the vehicle, not named from home.
+    await must(http().post(`${own}/vehicle-for-today`).set(bearer(office)).send({ vehicleId }));
     expect(await must(http().post(`${own}/start-session`).set(bearer(amos.token)).send({ vehicleId, pin: '13570' }))).toMatchObject({ status: 'active', driverDid: amos.did, vehicleId });
 
     const corridor = await must(http().post('/v1/sbg/corridors').set(bearer(amina)).send({ name: 'Nairobi CBD → Westlands', originZone: 'Nairobi CBD', destZone: 'Westlands' }));

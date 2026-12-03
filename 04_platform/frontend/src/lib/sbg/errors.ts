@@ -15,7 +15,7 @@ export type SbgErrorCode =
   | 'ADDRESS_REQUIRED' | 'FIELD_REQUIRED' | 'INVALID_RATING' | 'ZONES_REQUIRED' | 'LICENCE_REQUIRED'
   | 'LICENCE_EXPIRED' | 'INVALID_VEHICLE_CLASS' | 'INVALID_TRUCK_SUBTYPE' | 'UNKNOWN_ROLE' | 'DISPUTE_INCOMPLETE'
   | 'REQUIREMENTS_NOT_MET' | 'KYC_INCOMPLETE' | 'APPROVAL_BLOCKED' | 'INVALID_STATE' | 'WINDOW_EXPIRED'
-  | 'NOT_INBOUND' | 'PARCEL_EXISTS' | 'PARCEL_LOST' | 'NEW_LABEL' | 'SET_ASIDE' | 'SHIPMENT_NOT_PAID' | 'CODE_MISMATCH' | 'CODE_LOCKED' | 'WRONG_DESTINATION' | 'NOT_COUPLED' | 'ALREADY_COUPLED'
+  | 'NOT_INBOUND' | 'PARCEL_EXISTS' | 'PARCEL_LOST' | 'NEW_LABEL' | 'SET_ASIDE' | 'SHIPMENT_NOT_PAID' | 'CODE_MISMATCH' | 'CODE_LOCKED' | 'CHECK_CODE_WRONG' | 'NOT_NEAR' | 'WRONG_DESTINATION' | 'NOT_COUPLED' | 'ALREADY_COUPLED'
   | 'CANNOT_COUPLE' | 'HOURS_EXCEEDED' | 'CAPACITY_EXCEEDED' | 'NO_ROOM' | 'CARRIER_NOT_TRADING' | 'REASON_REQUIRED' | 'SAFETY_CHECK_INCOMPLETE' | 'RECEIVER_REQUIRED' | 'DELIVERY_PHOTO_REQUIRED' | 'FRAGILE_NOT_ALLOWED' | 'BAG_FULL' | 'BAG_EMPTY' | 'BAG_RESERVED'
   | 'BAG_MISADDRESSED' | 'ALREADY_IN_BAG' | 'STAGING_FULL' | 'BAG_WAITS_FOR_ROOM' | 'SHELF_FULL' | 'NO_CAPACITY_AVAILABLE' | 'OTP_INVALID' | 'OTP_LOCKED' | 'PIN_INVALID' | 'UNAUTHORIZED'
   | 'AUTH_FAILED' | 'AUTH_CODE_INVALID' | 'AUTH_NOT_ACTIVE' | 'PAYMENT_REQUIRED' | 'WALLET_INSUFFICIENT'
@@ -84,6 +84,11 @@ const PRESENTATION: Partial<Record<SbgErrorCode, ErrorPresentation>> = {
   OTP_LOCKED: { icon: 'lock', tone: 'danger', say: 'error.code_locked' },
   // The collection code's own lockout — the inbound half of the same custody check.
   CODE_LOCKED: { icon: 'lock', tone: 'danger', say: 'error.code_locked' },
+  // 2026-12-03 — a sticker's check code typed wrong (a vehicle's, a bag's); the server says whose and how many are left.
+  CHECK_CODE_WRONG: { icon: 'keypad', tone: 'warn', say: 'error.wrong_code' },
+  // 2026-12-03 — the phone is not at the bag or the vehicle (or cannot say so surely, for a code typed): the server says
+  // how far, or to scan the QR code instead.
+  NOT_NEAR: { icon: 'pin', tone: 'warn', say: 'error.not_near' },
   // Identity (S20/S21): a phone-first consumer signs in with a 4-digit PIN over their verified phone.
   AUTH_FAILED: { icon: 'lock', tone: 'warn', say: 'error.wrong_sign_in' },
   PIN_INVALID: { icon: 'keypad', tone: 'warn', say: 'error.pin_digits' },

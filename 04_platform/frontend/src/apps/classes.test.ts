@@ -50,7 +50,6 @@ const SHARED_SHEETS = ['src/shared/tokens.css', 'src/shared/screens.css', 'src/s
 /** Classes that are hooks, not looks: read by a test or by code, never drawn. Each with who reads it. */
 const HOOKS: Record<string, string> = {
   board__mine: 'Driver: counter.test reads it — the card of a load the driver posted themselves',
-  stickerqr: 'Driver: HomeScreen reads the drawn code out of it to print the vehicle sticker',
   'dest-card': 'shared: ArchiveSection scrolls the page to it (querySelector)',
 };
 

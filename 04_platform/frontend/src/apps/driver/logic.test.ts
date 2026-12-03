@@ -232,7 +232,13 @@ describe('claim rows', () => {
 
   it('shows a counter this shift’s pass — never the badge number alone, and nothing off shift', () => {
     const on = { active: true, handoverPass: 'DRV-7CFC59B2-482913' };
-    expect(badgeToShow(on, 'DRV-7CFC59B2')).toEqual({ pass: 'DRV-7CFC59B2-482913', code: '482913' });
+    // Without the shift's secret from the server, the QR code is the pass alone (typed and scanned are then the same).
+    expect(badgeToShow(on, 'DRV-7CFC59B2')).toEqual({ pass: 'DRV-7CFC59B2-482913', code: '482913', qr: 'DRV-7CFC59B2-482913' });
+    // 2026-12-03 — with it, the QR code carries the secret after the pass; the words still show the pass only.
+    const secret = 'K7M2QXABCDEFGHJK23456789';
+    expect(badgeToShow({ ...on, handoverQr: `DRV-7CFC59B2-482913:${secret}` }, 'DRV-7CFC59B2')).toEqual({ pass: 'DRV-7CFC59B2-482913', code: '482913', qr: `DRV-7CFC59B2-482913:${secret}` });
+    // A secret that belongs to another pass (a shift since replaced) is never drawn: the QR code falls back to the pass.
+    expect(badgeToShow({ ...on, handoverQr: `DRV-7CFC59B2-111111:${secret}` }, 'DRV-7CFC59B2')?.qr).toBe('DRV-7CFC59B2-482913');
     // Off shift: a counter hands nothing to a driver whose shift has not started, so there is nothing to show.
     expect(badgeToShow({ ...on, active: false }, 'DRV-7CFC59B2')).toBeNull();
     // An answer with no pass (an older server, or a reader who is not the driver) shows nothing, not the bare badge.

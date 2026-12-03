@@ -96,7 +96,7 @@ describe('a fleet’s own system, told of its work, over the wire', () => {
     const token = session.body.token.access_token as string;
     const plate = `SYS ${n.slice(-3)}T`;
     const truck = app.get(VehicleService).register({ plate, vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg: 8000, ownerName: fleetName, equipment: ['TLT', 'FLT'], baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5, managerDid: fleetDid } as never);
-    await http().post(`/v1/sbg/fleet/drivers/${did}/start-session`).set(bearer(token)).send({ vehicleId: truck.vehicleId, pin: PIN }).expect(201);
+    await http().post(`/v1/sbg/fleet/drivers/${did}/start-session`).set(bearer(token)).send({ vehicleQr: app.get(VehicleService).sticker(truck).qr, pin: PIN }).expect(201);
     return { did, token, truckId: truck.vehicleId, plate };
   }
 

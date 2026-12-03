@@ -5,6 +5,7 @@ import { RiskRegisterService } from './risk-register.service';
 import { refused } from './notice-words/refuse';
 import { listOf, number as numberShown, said } from './notice-words/say';
 import { randomBytes, randomInt, timingSafeEqual } from 'crypto';
+import { freshStickerCode, SECRET_LENGTH, stickerParts } from './sticker-proof';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { CorridorService } from './corridor.service';
@@ -178,8 +179,17 @@ export class FleetService {
    * people's goods. The user, 2026-10-15: "only drivers can do what drivers can do".
    */
   private readonly handoverCodes = new PersistentMap<string, string>('pudo-fleet-handover-codes');
-  /** Wrong codes said against a shift, by assignment id. Not kept over a restart: it only has to outlast a guesser. */
-  private readonly wrongCodes = new Map<string, number>();
+  /**
+   * Wrong codes said against a shift, by assignment id. Kept over a restart since 2026-12-03: a server updated while
+   * somebody guessed gave them five more tries.
+   */
+  private readonly wrongCodes = new PersistentMap<string, number>('pudo-fleet-handover-wrong');
+  /**
+   * 2026-12-03 — the secret in the pass's QR code, by assignment id: what a scan of the driver's phone carries and the six
+   * digits read out do not. Where a code typed is not enough (a breakdown's loads taken over with no sure position), the
+   * pass is scanned. Replaced with the code.
+   */
+  private readonly passSecrets = new PersistentMap<string, string>('pudo-fleet-pass-secrets');
 
   constructor(
     private readonly drivers: DriverService,
@@ -219,12 +229,7 @@ export class FleetService {
      * its insurance, under somebody else's name. Taking a driver off a fleet meant nothing while they could still
      * scan its stickers. A fleet's vehicle is for that fleet's drivers; a courier's own van is for that courier.
      */
-    if (vehicle.managerDid && vehicle.managerDid !== driver.managerDid) {
-      throw refused('CANNOT_COUPLE', said('refuse.fleet.notYourFleetVehicle', { plate: vehicle.plate }));
-    }
-    if (vehicle.ownerDriverDid && vehicle.ownerDriverDid !== driverDid) {
-      throw refused('CANNOT_COUPLE', said('refuse.fleet.anotherCouriersVehicle', { plate: vehicle.plate }));
-    }
+    this.assertWhoseVehicle(driver, vehicle);
     if (this.activeForDriver(driverDid)) throw refused('ALREADY_COUPLED', said('refuse.fleet.driverAlreadyCoupled'));
     if (this.activeForVehicle(vehicleId)) throw refused('ALREADY_COUPLED', said('refuse.fleet.vehicleAlreadyCoupled'));
     if (corridorId) this.corridors.requireUsableBy(corridorId, driver.managerDid);
@@ -280,10 +285,37 @@ export class FleetService {
    * Start a work shift: the driver scans the vehicle's dashboard QR → couples to it. This is how both
    * the driver and the vehicle are "activated" for the day; closing the session decouples them.
    */
-  startSession(driverDid: string, vehicleScan: string, leg?: LegInput): Assignment {
+  startSession(driverDid: string, vehicleScan: string, leg?: LegInput, check?: string): Assignment {
     const vehicle = this.vehicles.byQr(vehicleScan);
     if (!vehicle) throw refused('NOT_FOUND', said('refuse.fleet.unknownQr'));
+    // 2026-12-03 — whose it is first, so a driver it is not for is told so without a try counted against its sticker…
+    this.assertWhoseVehicle(this.drivers.get(driverDid), vehicle);
+    // …then the sticker in front of the phone: its QR code, or its plate with the check code (the owner: "a QR and a code
+    // that needs to match"). A plate alone, which anybody reads off the road, no longer starts a shift.
+    this.vehicles.proveHeld(vehicle, { qr: vehicleScan, check });
     return this.couple(driverDid, vehicle.vehicleId, undefined, leg);
+  }
+
+  /** WHOSE VEHICLE IT IS decides who may drive it: a fleet's for its drivers, a courier's own for that courier. */
+  private assertWhoseVehicle(driver: { did: string; managerDid?: string }, vehicle: { plate: string; managerDid?: string; ownerDriverDid?: string }): void {
+    if (vehicle.managerDid && vehicle.managerDid !== driver.managerDid) {
+      throw refused('CANNOT_COUPLE', said('refuse.fleet.notYourFleetVehicle', { plate: vehicle.plate }));
+    }
+    if (vehicle.ownerDriverDid && vehicle.ownerDriverDid !== driver.did) {
+      throw refused('CANNOT_COUPLE', said('refuse.fleet.anotherCouriersVehicle', { plate: vehicle.plate }));
+    }
+  }
+
+  /**
+   * 2026-12-03 — A SHIFT STARTED FROM THE DRIVER'S OWN LIST, without the sticker: only a vehicle on it — one they drove
+   * before (after scanning it), one of their own, or the one their fleet put there for today (suggestVehicle). Any other
+   * vehicle id was taken as if scanned, so a driver who learned one could start a shift on any vehicle of the fleet from
+   * home; that one is scanned, or its plate typed with its check code.
+   */
+  assertOnOwnList(driverDid: string, vehicleId: string): void {
+    if (this.recentVehicles(driverDid).some((v) => v.vehicleId === vehicleId)) return;
+    const vehicle = this.vehicles.get(vehicleId);
+    throw refused('CANNOT_COUPLE', said('refuse.sticker.vehicleNotOnList', { plate: vehicle.plate }));
   }
 
   /**
@@ -734,6 +766,34 @@ export class FleetService {
     return `${badge}-${this.handoverCodeOf(active.assignmentId)}`;
   }
 
+  /** 2026-12-03 — what the pass's QR code holds: the pass, and this shift's secret after it. Only for the driver's own sign-in. */
+  handoverQrFor(driverDid: string): string | undefined {
+    const pass = this.handoverPassFor(driverDid);
+    const active = this.activeForDriver(driverDid);
+    if (!pass || !active) return undefined;
+    return `${pass}:${this.passSecretOf(active.assignmentId)}`;
+  }
+
+  /**
+   * 2026-12-03 — WHETHER THE PASS WAS SCANNED off the driver's phone: what was shown carries this shift's secret. Asked
+   * after badgeShown has taken the pass, never in its place.
+   */
+  passScanned(shown: string, driverDid: string): boolean {
+    const { secret } = stickerParts(shown);
+    const active = this.activeForDriver(driverDid);
+    const kept = active ? this.passSecrets.get(active.assignmentId) : undefined;
+    return Boolean(secret && kept && secret.length === kept.length && timingSafeEqual(Buffer.from(secret), Buffer.from(kept)));
+  }
+
+  /** This shift's pass secret, made the first time it is asked for. */
+  private passSecretOf(assignmentId: string): string {
+    const kept = this.passSecrets.get(assignmentId);
+    if (kept) return kept;
+    const secret = freshStickerCode(SECRET_LENGTH);
+    this.passSecrets.set(assignmentId, secret);
+    return secret;
+  }
+
   /**
    * WHAT A COUNTER WAS SHOWN → THE BADGE IT PROVES. Asked at every door that hands parcels or a bag to a driver.
    *
@@ -744,7 +804,8 @@ export class FleetService {
    * the new one when the badge is opened again.
    */
   badgeShown(shown: string): string {
-    const typed = (shown ?? '').trim().toUpperCase();
+    // 2026-12-03 — the pass's QR code has this shift's secret after it (handoverQrFor): read the pass without it.
+    const typed = stickerParts(shown ?? '').code.trim().toUpperCase();
     if (this.drivers.byBadge(typed)) {
       throw refused('DRIVER_PASS_NEEDED', said('refuse.fleet.passNeeded'));
     }
@@ -763,6 +824,7 @@ export class FleetService {
       const wrong = (this.wrongCodes.get(active.assignmentId) ?? 0) + 1;
       if (wrong >= WRONG_HANDOVER_CODES) {
         this.handoverCodes.set(active.assignmentId, freshHandoverCode());
+        this.passSecrets.delete(active.assignmentId); // a new pass: a new QR code with it
         this.wrongCodes.delete(active.assignmentId);
       } else this.wrongCodes.set(active.assignmentId, wrong);
     }

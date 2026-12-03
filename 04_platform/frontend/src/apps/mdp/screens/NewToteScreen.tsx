@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
-import { Button, Card, Checklist, ErrorNote, Explainer, QrBlock, ReadAloud, ScanField } from '../../../shared/ui';
+import { Button, Card, Checklist, ErrorNote, Explainer, Note, QrBlock, ReadAloud, ScanField } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { qrPayload } from '../../../shared/qr';
+import { checkPrinted, stickerScanned } from '../../../shared/sticker';
 import type { MdpActions, MdpState } from '../useMdpApp';
 
 export interface NewToteScreenProps {
@@ -15,6 +16,9 @@ export function NewToteScreen({ state, actions }: NewToteScreenProps) {
   const tote = state.lastTote;
   // 2026-11-09 — a bag this hub already has, its tag printed again: with its GRAI once SeeBuyGet's prefix is set.
   const [again, setAgain] = useState('');
+  // 2026-12-03 — scanned, its tag's secret is no part of the number asked for.
+  const againCode = stickerScanned(again).code.toUpperCase();
+  const [renewing, setRenewing] = useState(false);
 
   return (
     <div class="scr">
@@ -42,13 +46,20 @@ export function NewToteScreen({ state, actions }: NewToteScreenProps) {
               code, not the toteId; the printed code under it is the same value for when a
               scan fails. (S18 encoded the toteId here, which no endpoint could resolve.) */}
           <div style="margin-top:12px">
+            {/* 2026-12-03 — the QR code with the bag's secret in it, and the check code under it (the owner: "a QR and a
+                code that needs to match"): what is scanned, or typed with the number, to hand the bag on. */}
             <QrBlock
-              value={qrPayload('tote', tote.code)}
+              value={tote.qr ?? qrPayload('tote', tote.code)}
               size={200}
               caption={tote.code}
               label={t('mdp.newtote.qrLabel', { code: tote.code })}
             />
           </div>
+          {tote.check ? (
+            <p class="t-body">
+              <strong>{t('common.sticker.checkLine', { check: checkPrinted(tote.check) })}</strong>
+            </p>
+          ) : null}
           <div style="margin-top:12px">
             <Button variant="outline" chevron={false} onClick={() => void actions.printBagTag(tote.code)}>
               {t('mdp.newtote.printTag')}
@@ -66,17 +77,41 @@ export function NewToteScreen({ state, actions }: NewToteScreenProps) {
           GRAI — print it again and put it in the bag's pocket. */}
       <Card title={t('mdp.newtote.againTitle')}>
         <p class="hint">{t('mdp.newtote.againLede')}</p>
-        <ScanField id="tag-again" label={t('mdp.drop.bagCode')} value={again} onValue={setAgain} expect="tote" placeholder="BAG-000" upper />
+        <ScanField id="tag-again" label={t('mdp.drop.bagCode')} value={againCode} onValue={setAgain} expect="tote" placeholder="BAG-000" upper />
         <div style="margin-top:12px">
-          <Button variant="outline" chevron={false} disabled={!again.trim()} onClick={() => void actions.printBagTag(again)}>
+          <Button variant="outline" chevron={false} disabled={!againCode} onClick={() => void actions.printBagTag(againCode)}>
             {t('mdp.newtote.printTag')}
           </Button>
         </div>
         <div style="margin-top:8px">
-          <Button variant="link" full={false} disabled={!again.trim()} busy={state.busy === `tag:${again.trim()}`} onClick={() => void actions.thermalBagTag(again)}>
+          <Button variant="link" full={false} disabled={!againCode} busy={state.busy === `tag:${againCode}`} onClick={() => void actions.thermalBagTag(againCode)}>
             {t('mdp.newtote.thermalTag')}
           </Button>
         </div>
+        {/* 2026-12-03 — a tag lost, worn, or photographed: a new one, and the one printed before stops working. */}
+        {renewing ? (
+          <>
+            <Note tone="warn" icon="warning" title={t('mdp.newtote.renewTitle', { code: againCode })} detail={t('mdp.newtote.renewBody')} />
+            <Button
+              chevron={false}
+              busy={state.busy === `renew:${againCode}`}
+              onClick={async () => {
+                if (await actions.renewBagTag(againCode)) setRenewing(false);
+              }}
+            >
+              {t('mdp.newtote.renewYes')}
+            </Button>
+            <Button variant="link" onClick={() => setRenewing(false)}>
+              {t('common.cancel')}
+            </Button>
+          </>
+        ) : (
+          <div style="margin-top:8px">
+            <Button variant="link" full={false} disabled={!againCode} onClick={() => setRenewing(true)}>
+              {t('mdp.newtote.renew')}
+            </Button>
+          </div>
+        )}
       </Card>
 
       <div class="scr__foot">

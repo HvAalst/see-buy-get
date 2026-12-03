@@ -222,6 +222,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         'POST sbg/agents/:did/ping', 'POST sbg/agents/:did/availability',
         // bags
         'POST sbg/totes/:code/assign', 'POST sbg/totes/:code/fill', 'POST sbg/totes/:code/load', 'POST sbg/totes/:code/release', 'GET sbg/totes/:code', 'GET sbg/totes/:code/tag',
+        // 2026-12-03 — a bag's QR code and check code, shown on the screen of the place it stands at; a hub prints a new tag
+        'GET sbg/totes/:code/sticker', 'POST sbg/totes/:code/sticker/renew',
         'POST sbg/agents/:did/totes', 'POST sbg/agents/:did/totes/:code/fill', 'POST sbg/agents/:did/totes/:code/seal', 'POST sbg/agents/:did/receive-bag',
         'POST sbg/consignments', 'POST sbg/consignments/:code/deposit', 'POST sbg/consignments/:code/send', 'GET sbg/consignments',
         // the papers of a load booked at the counter, printed there

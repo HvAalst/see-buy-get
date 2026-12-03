@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
 import { BagCloseFields } from '../../../shared/BagSealFields';
 import { closeReady, closureBody, EMPTY_BAG_CLOSE, type BagCloseForm } from '../../../shared/bagSeal';
-import { Button, Card, ErrorNote, Explainer, GlanceNumber, Listing, Note, PlaceMap, Sheet } from '../../../shared/ui';
+import { Button, Card, CodeCard, ErrorNote, Explainer, GlanceNumber, Listing, Note, PlaceMap, Sheet } from '../../../shared/ui';
+import { checkPrinted } from '../../../shared/sticker';
 import { useT } from '../../../shared/i18n';
 import { dockBlockers, stagingTone } from '../logic';
 import type { VendorActions, VendorState } from '../useVendorApp';
@@ -151,6 +152,9 @@ function DockWork({ state, actions }: { state: VendorState; actions: VendorActio
   const plan = state.dock;
   // Round 36 — the bag being closed for the road, and how.
   const [closingBag, setClosingBag] = useState<string | null>(null);
+  // 2026-12-03 — a bag's tag shown on the screen: its QR code (with the bag's secret) and check code, for the driver.
+  const [tagOf, setTagOf] = useState<string | null>(null);
+  const tagBag = plan?.bags.find((b) => b.code === tagOf && b.qr);
   // 2026-11-06 — the group being sent another way (its key and its parcels).
   const [another, setAnother] = useState<{ key: string; parcelIds: string[] } | null>(null);
   const [closing, setClosing] = useState<BagCloseForm>(EMPTY_BAG_CLOSE);
@@ -263,6 +267,11 @@ function DockWork({ state, actions }: { state: VendorState; actions: VendorActio
               <Button variant="outline" disabled={b.parcels === 0} busy={state.busy === `dock-seal-${b.code}`} onClick={() => setClosingBag(b.code)}>
                 {t('vendor.dock.seal')}
               </Button>
+              {b.qr ? (
+                <Button variant="link" full={false} onClick={() => setTagOf(b.code)}>
+                  {t('common.sticker.showTag')}
+                </Button>
+              ) : null}
             </div>
           ))}
             </>
@@ -273,6 +282,19 @@ function DockWork({ state, actions }: { state: VendorState; actions: VendorActio
             store waiting on a driver who was never told is the failure this sentence prevents. */}
         <p class="card__note">{t('vendor.dock.sealNote')}</p>
       </Card>
+
+      {/* 2026-12-03 — the bag's tag on the screen, for the driver to scan as they take it, or type with its check code. */}
+      <Sheet open={Boolean(tagBag)} onClose={() => setTagOf(null)} title={tagBag ? t('common.sticker.tagFor', { code: tagBag.code }) : ''}>
+        {tagBag ? (
+          <>
+            <p class="t-body">{t('common.sticker.tagLede')}</p>
+            <CodeCard label={t('common.sticker.tagFor', { code: tagBag.code })} code={tagBag.code} qr={tagBag.qr} {...(tagBag.check ? { checkLine: t('common.sticker.checkLine', { check: checkPrinted(tagBag.check) }) } : {})} />
+            <Button variant="link" onClick={() => setTagOf(null)}>
+              {t('common.close')}
+            </Button>
+          </>
+        ) : null}
+      </Sheet>
 
       {/* Round 36 — closed for the road: a coded seal (suggested) with its number and a photograph, or a photograph alone. */}
       <Sheet open={closingBag !== null} onClose={() => setClosingBag(null)} title={t('vendor.dock.closeTitle', { code: closingBag ?? '' })}>

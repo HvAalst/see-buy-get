@@ -1,5 +1,6 @@
 import type { CodeWay } from '../../shared/account/CodeWays';
 import { unsentPapersOf } from '../../shared/papers';
+import { stickerProof, stickerScanned } from '../../shared/sticker';
 import { paperForUpload } from '../../shared/media';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isSignInRequired, narrow, sbgConfirmDevice, sbgDevicePhone, sbgForgot, sbgLogin, sbgReset, type SbgError } from '../../lib/sbg';
@@ -60,7 +61,9 @@ export interface MdpState {
   deviceAsk: (DeviceAsk & { email: string }) | null;
   refreshing: boolean;
   stale: boolean;
-  form: { dropCode: string; sortId: string; loadCode: string; badge: string; arrivalCode: string };
+  /** dropCode: the bag's tag as scanned (`<number>:<secret>`, the secret never shown) or its number typed; dropCheck: the
+   *  check code under its QR code, typed with the number (2026-12-03). */
+  form: { dropCode: string; dropCheck: string; sortId: string; loadCode: string; badge: string; arrivalCode: string };
   /** Reading B — whether this hub takes stores' parcels in bulk, and what is coming to it. Null until read. */
   arrivals: HubArrivalsView | null;
   /** The arrival open on the floor. */
@@ -81,7 +84,10 @@ export interface MdpState {
   aside: { parcelId: string; loadCode: string } | null;
 }
 
-const EMPTY_FORM = { dropCode: '', sortId: '', loadCode: '', badge: '', arrivalCode: '' };
+const EMPTY_FORM = { dropCode: '', dropCheck: '', sortId: '', loadCode: '', badge: '', arrivalCode: '' };
+
+/** 2026-12-03 — the bag's number out of what is in the drop box (scanned with its secret, or typed). */
+const dropNumber = (box: string): string => stickerScanned(box).code.toUpperCase();
 
 const INITIAL: MdpState = {
   phase: 'boot',
@@ -504,9 +510,11 @@ export function useMdpApp() {
   /** Round 36 — the bag scanned to drop: how it was closed (never its seal's number), and whether it is held. */
   const lookDropBag = useCallback(async (override?: string) => {
     if (!client) return;
-    const code = (override ?? stateRef.current.form.dropCode).trim().toUpperCase();
+    // 2026-12-03 — the number looked up; the box keeps what was scanned, its secret sent with the drop.
+    const shown = stickerScanned((override ?? stateRef.current.form.dropCode).trim());
+    const code = shown.code.toUpperCase();
     if (!code) return;
-    setState((s) => ({ ...s, error: null, form: { ...s.form, dropCode: code }, drop: {} }));
+    setState((s) => ({ ...s, error: null, form: { ...s.form, dropCode: shown.qr ? shown.qr.toUpperCase() : code }, drop: {} }));
     const r = await client.api.bag(code);
     if (r.error) {
       signal('error');
@@ -514,7 +522,7 @@ export function useMdpApp() {
       return fail(r.error);
     }
     const v = narrow<{ closedWith?: 'seal' | 'photo'; held?: UnitHold; fromCountry?: string }>(r.data);
-    setState((s) => (s.form.dropCode === code ? { ...s, drop: { bag: { ...(v?.closedWith ? { closedWith: v.closedWith } : {}), ...(v?.held ? { held: v.held } : {}), ...(v?.fromCountry ? { fromCountry: v.fromCountry } : {}) } } } : s));
+    setState((s) => (dropNumber(s.form.dropCode) === code ? { ...s, drop: { bag: { ...(v?.closedWith ? { closedWith: v.closedWith } : {}), ...(v?.held ? { held: v.held } : {}), ...(v?.fromCountry ? { fromCountry: v.fromCountry } : {}) } } } : s));
   }, [client, fail]);
 
   /**
@@ -524,11 +532,14 @@ export function useMdpApp() {
   const submitDrop = useCallback(async (receipt: { sealNumber?: string; photoRef: string; asClosed: boolean }, transfer?: { driverBadgeId?: string; exceptions?: Array<{ note: string; photoRef?: string }> }): Promise<string | null> => {
     if (!client) return null;
     const hub = stateRef.current.hub;
-    const code = stateRef.current.form.dropCode.trim().toUpperCase();
+    const box = stateRef.current.form.dropCode.trim();
+    const code = dropNumber(box);
     if (!hub || !code) return null;
+    // 2026-12-03 — its tag in front of the hub: the QR code's text as scanned, or the check code typed with the number.
+    const proof = stickerProof(stickerScanned(box), stateRef.current.form.dropCheck);
     let refused: string | null = null;
     await run('drop', async () => {
-      const r = await client.api.dropBag(hub.mdpId, code, receipt, transfer);
+      const r = await client.api.dropBag(hub.mdpId, code, receipt, transfer, proof);
       if (r.error) {
         signal('error');
         refused = r.error.code;
@@ -544,7 +555,7 @@ export function useMdpApp() {
       setState((s) => ({
         ...s,
         queue: addToQueue(s.queue, emptied),
-        form: { ...s.form, dropCode: '' },
+        form: { ...s.form, dropCode: '', dropCheck: '' },
         drop: offPlan.length ? { offPlan } : {},
       }));
       // 2026-11-12 — a whole bag for a hub further on: not opened here, on its way again (Hubs on the Road, step 5).
@@ -580,7 +591,7 @@ export function useMdpApp() {
       if (r.status === 202) return pushToast({ tone: 'warn', icon: 'offline', title: t('mdp.tamper.queued'), detail: t('mdp.tamper.queuedDetail') });
       pushToast({ tone: 'warn', icon: 'warning', title: t('mdp.bag.held', { code }), detail: t('mdp.bag.heldDetail') });
       const v = narrow<{ held?: UnitHold }>(r.data);
-      setState((s) => (s.form.dropCode === code ? { ...s, drop: { bag: { ...(s.drop.bag ?? {}), ...(v?.held ? { held: v.held } : {}) } } } : s));
+      setState((s) => (dropNumber(s.form.dropCode) === code ? { ...s, drop: { bag: { ...(s.drop.bag ?? {}), ...(v?.held ? { held: v.held } : {}) } } } : s));
       await refresh();
     });
     return ok;
@@ -686,6 +697,26 @@ export function useMdpApp() {
       });
     },
     [client, showPaper],
+  );
+
+  /**
+   * 2026-12-03 — A NEW TAG for a bag at this hub: the one printed before stops working (lost, worn, or photographed) —
+   * the new one is printed at once, to go over the old.
+   */
+  const renewBagTag = useCallback(
+    async (code: string): Promise<boolean> => {
+      if (!client || !code.trim()) return false;
+      let ok = false;
+      await run(`renew:${code.trim()}`, async () => {
+        const r = await client.api.renewBagTag(code.trim());
+        if (r.error) return fail(r.error);
+        ok = true;
+        pushToast({ tone: 'ok', icon: 'bag', title: t('mdp.newtote.renewed', { code: code.trim() }), detail: t('mdp.newtote.renewedDetail') });
+      });
+      if (ok) await printBagTag(code);
+      return ok;
+    },
+    [client, run, fail, pushToast, printBagTag],
   );
 
   /** …and for a thermal label printer. */
@@ -846,7 +877,11 @@ export function useMdpApp() {
       const r = await client.api.newTote(hub.mdpId);
       if (r.error) return fail(r.error);
       buzz();
-      setState((s) => ({ ...s, lastTote: narrow<NewToteView>(r.data) }));
+      const made = narrow<NewToteView>(r.data);
+      // 2026-12-03 — its QR code (with the bag's secret) and check code come with its tag: shown here to print.
+      const tag = made?.code ? await client.api.bagTag(made.code) : null;
+      const label = tag && !tag.error ? narrow<{ qr?: string; check?: string }>(tag.data) : null;
+      setState((s) => ({ ...s, lastTote: made ? { ...made, ...(label?.qr ? { qr: label.qr } : {}), ...(label?.check ? { check: label.check } : {}) } : null }));
       await refresh();
     });
   }, [client, run, fail, refresh]);
@@ -1108,6 +1143,7 @@ export function useMdpApp() {
       submitLoad,
       submitNewTote,
       printBagTag,
+      renewBagTag,
       thermalBagTag,
       sendPapers,
       setPrice,

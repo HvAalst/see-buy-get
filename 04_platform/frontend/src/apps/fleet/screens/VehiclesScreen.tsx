@@ -1,10 +1,10 @@
 import { PlateClaimsCard, PlateTakenAsk } from '../../../shared/plates/PlateClaims';
 import { useRef, useState } from 'preact/hooks';
-import { AuthImage, Button, Card, ErrorNote, Icon, Listing, Note, OptionInfo, OptionPicker, Pill, QrBlock, ReadAloud, Sheet } from '../../../shared/ui';
+import { AuthImage, Button, Card, ErrorNote, Icon, Listing, Note, OptionInfo, OptionPicker, Pill, ReadAloud, Sheet } from '../../../shared/ui';
+import { VehicleSticker } from '../../../shared/ui/VehicleSticker';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { MOYALE_COUNTRIES } from '../../../shared/manifestGaps';
 import { useT } from '../../../shared/i18n';
-import { qrPayload } from '../../../shared/qr';
 import { cash, perKmText } from '../../../shared/money';
 import type { MediaKind } from '../../../lib/sbg/personas/media';
 import { failedWords, mediaIdOf } from '../../../shared/upload';
@@ -505,15 +505,17 @@ export function VehiclesScreen({ state, actions, sbg = null }: VehiclesScreenPro
         {qrFor ? (
           <>
             <p class="t-body">{t('fleet.vehicles.qrBody')}</p>
-            <QrBlock
-              value={qrPayload('vehicle', qrFor.qr)}
-              size={200}
-              caption={qrFor.qr}
-              label={t('fleet.vehicles.qrBlockLabel', { plate: qrFor.plate })}
+            {/* 2026-12-03 — the QR code with the vehicle's secret in it and the check code under it, read from the server;
+                a new one stops the sticker printed before (the owner: "a QR and a code that needs to match"). */}
+            <VehicleSticker
+              sbg={sbg}
+              vehicleId={qrFor.vehicleId}
+              plate={qrFor.plate}
+              printNote={t('fleet.vehicles.qrBody')}
+              qrLabel={t('fleet.vehicles.qrBlockLabel', { plate: qrFor.plate })}
+              printLabel={t('fleet.vehicles.printSticker')}
+              printBlocked={t('common.sticker.printBlocked')}
             />
-            <Button chevron={false} onClick={() => window.print()}>
-              {t('fleet.vehicles.printSticker')}
-            </Button>
             <Button variant="link" onClick={() => setQrFor(null)}>
               {t('fleet.vehicles.close')}
             </Button>

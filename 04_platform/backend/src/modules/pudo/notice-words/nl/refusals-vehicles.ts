@@ -163,4 +163,12 @@ export const NL_REFUSALS_VEHICLES: Record<keyof typeof EN_REFUSALS_VEHICLES, str
   'refuse.breakdown.causeLower.accident': 'een ongeluk',
   'refuse.breakdown.causeLower.other': 'iets anders',
   'refuse.breakdown.offRoadLine': 'Pech gehad ({cause}), gemeld door {by} op {when}: {note}',
+  'refuse.sticker.vehicleProofNeeded': 'Scan de QR-code op de sticker in {plate}, of typ het kenteken met de controlecode die onder de QR-code staat.',
+  'refuse.sticker.vehicleCheckWrong': 'Dat is niet de controlecode op de sticker van {plate}. Kijk nog eens onder de QR-code. Na vijf verkeerde wordt typen voor dit voertuig gesloten tot de QR-code is gescand.',
+  'refuse.sticker.vehicleTypingClosed': 'Typen is gesloten voor {plate} na vijf verkeerde controlecodes. Scan de QR-code op de sticker: dan gaat het weer open.',
+  'refuse.sticker.vehicleOtherQr': 'Die QR-code is niet meer die op de sticker van {plate}: er is een nieuwe sticker voor gedrukt. Scan de sticker in het voertuig.',
+  'refuse.sticker.vehicleNotOnList': '{plate} staat niet op je lijst met voertuigen. Scan de QR-code op de sticker om er een dienst mee te beginnen.',
+  'refuse.sticker.onlyTheOwnerPrints': 'De sticker van {plate} wordt gedrukt door wie het voertuig bezit: de vloot, of de koerier van wie het eigen voertuig het is.',
+  'refuse.near.takeOverFar': 'Je telefoon is ongeveer {km} km van {plate}, waar het voertuig met pech staat. Neem de ladingen over bij het voertuig.',
+  'refuse.near.takeOverUnsure': 'De positie van je telefoon is niet zeker genoeg om te laten zien dat je bij {plate} bent. Scan de QR-code op de badge van {name} in plaats van de zes cijfers te typen.',
 };

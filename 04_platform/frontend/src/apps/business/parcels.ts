@@ -53,7 +53,8 @@ export interface DockView {
   collection: ParcelCollection;
   /** 2026-11-06 — by the stop they go to next: a hub, or the shop a direct route runs to. A bag for it is opened with its key. */
   groups: Array<{ key: string; label: string; parcels: BusinessParcel[]; openBagCode?: string }>;
-  bags: Array<{ code: string; destination?: string; parcelIds: string[]; fillPct: number; status: string }>;
+  /** 2026-12-03 — qr: its tag's QR code with the bag's secret in it; check: the check code under it — shown for the driver. */
+  bags: Array<{ code: string; destination?: string; parcelIds: string[]; fillPct: number; status: string; qr?: string; check?: string }>;
   capacity: number;
   used: number;
   /** 2026-11-06 — the bags it may open now; closed bags waiting, and the corner it keeps them in. */

@@ -153,14 +153,19 @@ export function createDriverApi(sbg: SbgClient) {
     setHelpers: (did: string, helpers: number) => sbg.request((c) => c.PUT('/v1/sbg/fleet/drivers/{did}/helpers', { params: { path: { did } }, body: { helpers } })),
     /** 2026-12-03 — "Loads near me" kept on the account: how far, and the least a load must pay (0: every load). */
     setNear: (did: string, radiusKm: number, minEarn: number) => sbg.request((c) => c.PUT('/v1/sbg/fleet/drivers/{did}/near', { params: { path: { did } }, body: { radiusKm, minEarn } })),
+    /** 2026-12-03 — the sticker of a vehicle of their own: its QR code and the check code printed under it, to print. */
+    vehicleSticker: (vehicleId: string) => sbg.request((c) => c.GET('/v1/sbg/vehicles/{id}/sticker', { params: { path: { id: vehicleId } } })),
+    /** A new sticker: the one printed before stops working (lost, worn, or photographed). */
+    renewVehicleSticker: (vehicleId: string) => sbg.request((c) => c.POST('/v1/sbg/vehicles/{id}/sticker/renew', { params: { path: { id: vehicleId } } })),
     setVehiclePrice: (vehicleId: string, price: number) =>
       sbg.request((c) => c.PATCH('/v1/sbg/vehicles/{id}/pricing', { params: { path: { id: vehicleId } }, body: { price } })),
 
     /**
      * Start a shift: scan the vehicle QR, or name one already driven before — optionally saying where it goes.
-     * With the driver's PIN: a phone left signed in is not proof of who is holding it.
+     * With the driver's PIN: a phone left signed in is not proof of who is holding it. 2026-12-03 — a vehicle not on their
+     * list: its sticker's QR code as scanned, or its plate typed with the check code printed under the QR code.
      */
-    startSession: (did: string, vehicle: { vehicleQr?: string; vehicleId?: string }, pin: string, leg?: DeclaredLegBody, odometerKm?: number) =>
+    startSession: (did: string, vehicle: { vehicleQr?: string; vehicleId?: string; check?: string }, pin: string, leg?: DeclaredLegBody, odometerKm?: number) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/start-session', { params: { path: { did } }, body: { ...vehicle, pin, leg, ...(odometerKm !== undefined ? { odometerKm } : {}) } })),
 
     /** The daily check: what this vehicle is asked about (as picked, or by its QR), and the answers. */
@@ -173,8 +178,9 @@ export function createDriverApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/defects', { params: { path: { did } }, body: body as never })),
     /** The broken-down vehicles of the driver's own fleet with loads still to take over. */
     breakdownsToTakeOver: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/breakdowns', { params: { path: { did } } })),
-    /** Taking a broken-down vehicle's loads over, with the code of the driver handing them over. */
-    takeOver: (did: string, body: { breakdownId: string; pass: string; lat?: number; lng?: number }) =>
+    /** Taking a broken-down vehicle's loads over, with the code of the driver handing them over. 2026-12-03 — the pass's
+     *  QR code scanned off their phone, or its six digits typed where this phone surely says it is at the vehicle. */
+    takeOver: (did: string, body: { breakdownId: string; pass: string; lat?: number; lng?: number; position?: HandoverFix }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/take-over', { params: { path: { did } }, body })),
     /** Broken down on the road: what happened, a photo, and where the phone is now when it can say. */
     reportBreakdown: (did: string, body: { cause: string; note: string; photoRef?: string; lat?: number; lng?: number; observedAt?: string }) =>
@@ -410,8 +416,14 @@ export function createDriverApi(sbg: SbgClient) {
 
     /** Scan a released bag onto the vehicle. */
     /** Round 37 — taken on its seal: the number read off it, a photograph as taken, as it was closed. */
-    loadBag: (code: string, driverBadgeId: string, take?: { sealNumber?: string; photoRef: string; asClosed: boolean }, position?: HandoverFix) =>
-      sbg.request((c) => c.POST('/v1/sbg/totes/{code}/load', { params: { path: { code } }, body: { driverBadgeId, observedAt: new Date().toISOString(), ...(take ? { take } : {}), ...(position ? { position } : {}) } })),
+    /** 2026-12-03 — and its tag in front of the phone: its QR code as scanned, or its number with the check code. */
+    loadBag: (code: string, driverBadgeId: string, take?: { sealNumber?: string; photoRef: string; asClosed: boolean }, position?: HandoverFix, proof?: { qr: string } | { check: string } | null) =>
+      sbg.request((c) =>
+        c.POST('/v1/sbg/totes/{code}/load', {
+          params: { path: { code } },
+          body: { driverBadgeId, observedAt: new Date().toISOString(), ...(take ? { take } : {}), ...(position ? { position } : {}), ...(proof && 'qr' in proof ? { bagQr: proof.qr } : {}), ...(proof && 'check' in proof ? { bagCheck: proof.check } : {}) },
+        }),
+      ),
 
     /** Round 37 — a bag a counter loaded onto this driver by their pass: read and photographed afterwards, dated now. */
     takeBag: (code: string, body: { sealNumber?: string; photoRef: string; asClosed: boolean; position?: HandoverFix }) =>

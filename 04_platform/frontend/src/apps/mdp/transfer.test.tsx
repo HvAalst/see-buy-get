@@ -42,7 +42,8 @@ describe('a bag from another country at the hub', () => {
     const src = readFileSync(join('src/apps/mdp/screens', 'DropScreen.tsx'), 'utf8');
     expect(src).toMatch(/const crossing = looked && crossesBorder\(bag\.fromCountry, state\.hub\?\.country\);/);
     expect(src).toMatch(/actions\.submitDrop\(receiptBody\(receipt\), handover && 'body' in handover \? handover\.body : undefined\)/);
-    expect(src).toMatch(/disabled=\{!receiptReady\(receipt, bag\.closedWith\) \|\| Boolean\(handover && 'error' in handover\)\}/);
+    // 2026-12-03 — and not without the bag's tag scanned, or its number typed with the check code (`proof`).
+    expect(src).toMatch(/disabled=\{!receiptReady\(receipt, bag\.closedWith\) \|\| Boolean\(handover && 'error' in handover\) \|\| !proof\}/);
   });
 
   it('counts the parcels of a handover still waiting for a bag on a coded seal', () => {

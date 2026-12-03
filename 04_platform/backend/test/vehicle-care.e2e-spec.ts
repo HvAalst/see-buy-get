@@ -20,6 +20,12 @@ import { AGREED } from './agreed';
  */
 describe('a vehicle’s upkeep, over the wire', () => {
   let app: INestApplication;
+  /** 2026-12-03 — what a scan of a vehicle's sticker hands over: its QR code, with the vehicle's secret in it. A vehicle not on
+   *  the driver's own list is scanned, not named. */
+  const stickerOf = (vehicleId: string) => {
+    const vehicles = app.get(VehicleService);
+    return vehicles.sticker(vehicles.get(vehicleId)).qr;
+  };
   let http: () => ReturnType<typeof request>;
   const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
   const digits = () => String(Math.floor(Math.random() * 9_000_000) + 1_000_000);
@@ -76,7 +82,7 @@ describe('a vehicle’s upkeep, over the wire', () => {
     // Her own bike, in the workshop: her next shift does not start, and says why.
     const off = await http().post(`/v1/sbg/vehicles/${njeri.vehicleId}/off-road`).set(bearer(njeri.token)).send({ reason: 'repair', note: 'chain' }).expect(201);
     expect(off.body).toMatchObject({ usable: false, offRoad: ['In the workshop: chain'] });
-    const refused = await http().post(`/v1/sbg/fleet/drivers/${njeri.did}/start-session`).set(bearer(njeri.token)).send({ vehicleId: njeri.vehicleId, pin: PIN });
+    const refused = await http().post(`/v1/sbg/fleet/drivers/${njeri.did}/start-session`).set(bearer(njeri.token)).send({ vehicleQr: stickerOf(njeri.vehicleId), pin: PIN });
     expect(refused.status).toBeGreaterThanOrEqual(400);
     expect(refused.body.message).toMatch(/off the road: In the workshop: chain/);
     await http().post(`/v1/sbg/vehicles/${njeri.vehicleId}/back-on-road`).set(bearer(njeri.token)).expect(201);
@@ -84,7 +90,7 @@ describe('a vehicle’s upkeep, over the wire', () => {
 
   it('reads the odometer as a shift starts — refusing a low one before the shift starts — and as it ends, never in the way', async () => {
     const njeri = await aCourier();
-    const start = (km: number) => http().post(`/v1/sbg/fleet/drivers/${njeri.did}/start-session`).set(bearer(njeri.token)).send({ vehicleId: njeri.vehicleId, pin: PIN, odometerKm: km });
+    const start = (km: number) => http().post(`/v1/sbg/fleet/drivers/${njeri.did}/start-session`).set(bearer(njeri.token)).send({ vehicleQr: stickerOf(njeri.vehicleId), pin: PIN, odometerKm: km });
     await start(4_200).expect(201);
     const ended = await http().post(`/v1/sbg/fleet/drivers/${njeri.did}/end-session`).set(bearer(njeri.token)).send({ odometerKm: 4_260 }).expect(201);
     expect(ended.body.odometer).toEqual({ kept: true });
@@ -100,7 +106,7 @@ describe('a vehicle’s upkeep, over the wire', () => {
     expect(slip.body.odometer).toMatchObject({ kept: false, why: expect.stringMatching(/last reading was 4,300 km/) });
     expect((await http().get(`/v1/sbg/vehicles/${njeri.vehicleId}/care`).set(bearer(njeri.token))).body).toMatchObject({ inUse: false, odometer: { km: 4_300 } });
     // With no reading at all, nothing changes for anybody.
-    await http().post(`/v1/sbg/fleet/drivers/${njeri.did}/start-session`).set(bearer(njeri.token)).send({ vehicleId: njeri.vehicleId, pin: PIN }).expect(201);
+    await http().post(`/v1/sbg/fleet/drivers/${njeri.did}/start-session`).set(bearer(njeri.token)).send({ vehicleQr: stickerOf(njeri.vehicleId), pin: PIN }).expect(201);
     expect((await http().post(`/v1/sbg/fleet/drivers/${njeri.did}/end-session`).set(bearer(njeri.token)).expect(201)).body).not.toHaveProperty('odometer');
   });
 
@@ -155,7 +161,7 @@ describe('a vehicle’s upkeep, over the wire', () => {
   it('asks for the daily check where the fleet does, takes the vehicle off the road for an unsafe defect, and tells the office and then the driver', async () => {
     const x = await aFleetDriver();
     const other = await aFleetDriver();
-    const start = () => http().post(`/v1/sbg/fleet/drivers/${x.did}/start-session`).set(bearer(x.token)).send({ vehicleId: x.truckId, pin: PIN });
+    const start = () => http().post(`/v1/sbg/fleet/drivers/${x.did}/start-session`).set(bearer(x.token)).send({ vehicleQr: stickerOf(x.truckId), pin: PIN });
     // The fleet asks for a check: a shift without one is refused with its own code, and nothing starts.
     await http().post(`/v1/sbg/fleet/managers/${x.fleetDid}/care-settings`).set(bearer(other.office)).send({ requireDailyCheck: true }).expect(403);
     await http().post(`/v1/sbg/fleet/managers/${x.fleetDid}/care-settings`).set(bearer(x.office)).send({ requireDailyCheck: true }).expect(201);
@@ -232,7 +238,7 @@ describe('a vehicle’s upkeep, over the wire', () => {
     const report = (did: string, token: string, body: Record<string, unknown>) => http().post(`/v1/sbg/fleet/drivers/${did}/breakdown`).set(bearer(token)).send(body);
     // Not out in a vehicle: nothing to report from.
     expect((await report(x.did, x.token, { cause: 'engine', note: 'Steam' })).body.message).toMatch(/^You are not on a shift/);
-    await http().post(`/v1/sbg/fleet/drivers/${x.did}/start-session`).set(bearer(x.token)).send({ vehicleId: x.truckId, pin: PIN }).expect(201);
+    await http().post(`/v1/sbg/fleet/drivers/${x.did}/start-session`).set(bearer(x.token)).send({ vehicleQr: stickerOf(x.truckId), pin: PIN }).expect(201);
     // A load aboard, placed by somebody else under this fleet's contract: the other office stands in for that shipper.
     const dispatch = app.get(DispatchService);
     const load = dispatch.registerFreight({
@@ -282,7 +288,7 @@ describe('a vehicle’s upkeep, over the wire', () => {
   it('moves a broken-down truck’s loads to another of the fleet’s trucks over the wire: by the other driver’s code, or by the office', async () => {
     const x = await aFleetDriver();
     const other = await aFleetDriver();
-    await http().post(`/v1/sbg/fleet/drivers/${x.did}/start-session`).set(bearer(x.token)).send({ vehicleId: x.truckId, pin: PIN }).expect(201);
+    await http().post(`/v1/sbg/fleet/drivers/${x.did}/start-session`).set(bearer(x.token)).send({ vehicleQr: stickerOf(x.truckId), pin: PIN }).expect(201);
     const dispatch = app.get(DispatchService);
     const load = dispatch.registerFreight({
       description: 'Cement, 40 bags', pickupLocation: { lat: -1.3, lng: 36.85 }, pickupLabel: 'Bamburi depot', destLabel: 'Site 9', destLocation: { lat: -1.25, lng: 36.9 },
@@ -298,7 +304,7 @@ describe('a vehicle’s upkeep, over the wire', () => {
     const id = broke.body.breakdownId as string;
     // A second driver of the same fleet, out in a second truck.
     const rescuer = await aDriverIn(x.fleetDid);
-    await http().post(`/v1/sbg/fleet/drivers/${rescuer.did}/start-session`).set(bearer(rescuer.token)).send({ vehicleId: rescuer.truckId, pin: PIN }).expect(201);
+    await http().post(`/v1/sbg/fleet/drivers/${rescuer.did}/start-session`).set(bearer(rescuer.token)).send({ vehicleQr: stickerOf(rescuer.truckId), pin: PIN }).expect(201);
     const list = await http().get(`/v1/sbg/fleet/drivers/${rescuer.did}/breakdowns`).set(bearer(rescuer.token)).expect(200);
     expect(list.body).toEqual([expect.objectContaining({ breakdownId: id, plate: x.plate, driverName: 'Baraka', totalKg: 2000 })]);
     await http().get(`/v1/sbg/fleet/drivers/${rescuer.did}/breakdowns`).set(bearer(x.token)).expect(403);
@@ -308,12 +314,17 @@ describe('a vehicle’s upkeep, over the wire', () => {
     await http().get(`/v1/sbg/vehicles/${x.truckId}/breakdowns/${id}/takers`).set(bearer(other.office)).expect(403);
     await http().get(`/v1/sbg/vehicles/${x.truckId}/breakdowns/${id}/takers`).set(bearer(rescuer.token)).expect(403);
     // The code on the broken-down driver's phone: only their own sign-in gets it.
-    const pass = (await http().get(`/v1/sbg/fleet/drivers/${x.did}/session`).set(bearer(x.token)).expect(200)).body.handoverPass as string;
+    const session = (await http().get(`/v1/sbg/fleet/drivers/${x.did}/session`).set(bearer(x.token)).expect(200)).body as { handoverPass: string; handoverQr: string };
+    const pass = session.handoverPass;
     const code = pass.split('-').pop()!;
     const takeOver = (body: Record<string, unknown>) => http().post(`/v1/sbg/fleet/drivers/${rescuer.did}/take-over`).set(bearer(rescuer.token)).send({ breakdownId: id, ...body });
-    expect((await takeOver({ pass: code === '000000' ? '111111' : '000000' })).body.code).toBe('DRIVER_PASS_WRONG');
-    await http().post(`/v1/sbg/fleet/drivers/${rescuer.did}/take-over`).set(bearer(x.token)).send({ breakdownId: id, pass: code }).expect(403);
-    const taken = await takeOver({ pass: code, lat: -1.33, lng: 36.87 }).expect(201);
+    // 2026-12-03 — six digits typed, where nobody knows the truck stands, are not taken: the pass's QR code is scanned.
+    expect((await takeOver({ pass: code }).expect(409)).body.code).toBe('NOT_NEAR');
+    expect(session.handoverQr.startsWith(`${pass}:`)).toBe(true);
+    const wrong = `${pass.slice(0, -6)}${code === '000000' ? '111111' : '000000'}${session.handoverQr.slice(pass.length)}`;
+    expect((await takeOver({ pass: wrong })).body.code).toBe('DRIVER_PASS_WRONG');
+    await http().post(`/v1/sbg/fleet/drivers/${rescuer.did}/take-over`).set(bearer(x.token)).send({ breakdownId: id, pass: session.handoverQr }).expect(403);
+    const taken = await takeOver({ pass: session.handoverQr, lat: -1.33, lng: 36.87 }).expect(201);
     expect(taken.body).toEqual({ breakdownId: id, fromPlate: x.plate, toPlate: rescuer.plate, moved: [load.code] });
     await new Promise((r) => setTimeout(r, 50));
     const inboxOf = async (token: string) => {

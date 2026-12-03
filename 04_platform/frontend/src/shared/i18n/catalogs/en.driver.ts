@@ -1181,6 +1181,9 @@ export const enDriver = {
   // Round 37 — a driver takes a bag on its seal.
   'driver.bag.notClosed': 'Not closed yet: the shop or hub closes it — a coded seal or a photograph — before you take it.',
   'driver.bag.notRead': 'Seal not read yet: it is received nowhere until you read it',
+  'driver.bag.tagLabel': 'The bag’s tag',
+  'driver.bag.tagCheckHint': 'The six letters and digits under its QR code. Typed, the number needs your phone’s position to show you are at the bag; without a good position, scan the QR code.',
+  'driver.bag.otherTag': 'That is another bag’s tag. Scan the tag on bag {code}.',
   'driver.bag.read': 'Read its seal',
   'driver.bag.readTitle': 'Read bag {ref}’s seal',
   'driver.bag.readBody': 'It was loaded onto you by your pass. Read its seal and photograph it now: it is received nowhere until you have.',
@@ -1396,7 +1399,7 @@ export const enDriver = {
   'driver.tko.aboard': 'Aboard · {kg} kg',
   'driver.tko.toCollect': 'Still to collect · {kg} kg',
   'driver.tko.passLabel': 'The code on {who}’s phone',
-  'driver.tko.passHint': 'Ask them to open “Show my badge” and read you the six digits under it, or scan their badge.',
+  'driver.tko.passHint': 'Scan the badge on their phone (“Show my badge”). Its six digits, typed, are taken only where your phone shows you are at the vehicle.',
   'driver.tko.send': 'Take them over · {kg} kg',
   'driver.tko.doneTitle': 'They are on {plate} now',
   'driver.tko.doneDetail': '{list}: yours to deliver, or to collect, from now. {from}’s office has been told.',

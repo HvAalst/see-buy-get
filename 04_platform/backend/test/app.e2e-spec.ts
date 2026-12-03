@@ -6,9 +6,16 @@ import { contentPhotoOver, hubPhotoOver, photoOver, shopPhotoOver } from './cont
 import { declared } from './declared';
 import { OutboxMailSender } from '../src/foundation/mail/outbox-mail.sender';
 import { AGREED } from './agreed';
+import { ToteService } from '../src/modules/pudo/tote.service';
+import { VehicleService } from '../src/modules/pudo/vehicle.service';
 
 describe('GLOS backend (e2e)', () => {
   let app: INestApplication;
+  /** 2026-12-03 — what a scan of a bag's tag hands over: its QR code, with the bag's secret in it. */
+  const qrOf = (code: string) => {
+    const totes = app.get(ToteService);
+    return totes.sticker(totes.requireByCode(code)).qr;
+  };
 
   /**
    * A fleet's papers, put on record the way staff do it: four pictures the sender uploaded. (A file name with no file
@@ -933,7 +940,7 @@ describe('GLOS backend (e2e)', () => {
 
     // Bus drops the bag at the hub → empty it.
     // Received on its seal: the number read off it, a photograph as it arrived.
-    const dropped = await request(http).post(`/v1/sbg/mdps/${hubId}/drop-bag`).set(auth).send({ code, receipt: { sealNumber: sealNo, photoRef: await hubPhotoOver(http, hub.body.did), asClosed: true } }).expect(201);
+    const dropped = await request(http).post(`/v1/sbg/mdps/${hubId}/drop-bag`).set(auth).send({ code, bagQr: qrOf(code), receipt: { sealNumber: sealNo, photoRef: await hubPhotoOver(http, hub.body.did), asClosed: true } }).expect(201);
     expect(dropped.body.emptied).toHaveLength(2);
 
     // Worker sorts each parcel → next destination + a destination bag code.
@@ -1058,8 +1065,10 @@ describe('GLOS backend (e2e)', () => {
     const asOrigin = { Authorization: `Bearer ${(await request(http).post('/v1/auth/token').send({ role: 'agent', did: origin }).expect(201)).body.access_token}` };
     await request(http).post(`/v1/sbg/totes/${bag.body.code}/close`).set(asOrigin).send({ photoRef: await shopPhotoOver(app.getHttpServer(), origin) }).expect(201);
     // Round 37 — and the driver takes it on its closing: photographed as taken, as it was closed.
-    expect((await request(http).post(`/v1/sbg/totes/${bag.body.code}/load`).set(asMoto).send({}).expect(400)).body.detail).toMatch(/Photograph the bag as you take it/);
-    const loaded = await request(http).post(`/v1/sbg/totes/${bag.body.code}/load`).set(asMoto).send({ take: { photoRef: await photoOver(app.getHttpServer(), asMoto, 'seal'), asClosed: true } }).expect(201);
+    // 2026-12-03 — at the bag: its tag's QR code scanned (its number typed needs a sure position near it).
+    expect((await request(http).post(`/v1/sbg/totes/${bag.body.code}/load`).set(asMoto).send({}).expect(409)).body.code).toBe('NOT_NEAR');
+    expect((await request(http).post(`/v1/sbg/totes/${bag.body.code}/load`).set(asMoto).send({ bagQr: qrOf(bag.body.code) }).expect(400)).body.detail).toMatch(/Photograph the bag as you take it/);
+    const loaded = await request(http).post(`/v1/sbg/totes/${bag.body.code}/load`).set(asMoto).send({ bagQr: qrOf(bag.body.code), take: { photoRef: await photoOver(app.getHttpServer(), asMoto, 'seal'), asClosed: true } }).expect(201);
     expect(loaded.body.moved).toHaveLength(2);
 
     // Fleet-manager dashboard reflects the on-shift driver (located by the phone) + active cargo.
@@ -1090,7 +1099,10 @@ describe('GLOS backend (e2e)', () => {
     const driver = await request(http).post('/v1/sbg/drivers/onboard').set(auth).send({ displayName: 'Shift', fullName: 'Sh', nationalId: `SES-${u}`, mobile: `+254s${u}`, licenceClasses: ['bike'] }).expect(201);
 
     await request(http).post(`/v1/sbg/fleet/drivers/${driver.body.did}/start-session`).set(auth).send({ vehicleQr: 'VEH-NOPE' }).expect(404);
-    await request(http).post(`/v1/sbg/fleet/drivers/${driver.body.did}/start-session`).set(auth).send({ vehicleQr: veh.body.qr }).expect(201);
+    // 2026-12-03 — its code alone starts nothing: the sticker's QR code, with the secret in it.
+    await request(http).post(`/v1/sbg/fleet/drivers/${driver.body.did}/start-session`).set(auth).send({ vehicleQr: veh.body.qr }).expect(400);
+    const sticker = app.get(VehicleService).sticker(app.get(VehicleService).get(veh.body.vehicleId));
+    await request(http).post(`/v1/sbg/fleet/drivers/${driver.body.did}/start-session`).set(auth).send({ vehicleQr: sticker.qr }).expect(201);
 
     const on = await request(http).get(`/v1/sbg/fleet/drivers/${driver.body.did}/session`).set(auth).expect(200);
     expect(on.body.active).toBe(true);

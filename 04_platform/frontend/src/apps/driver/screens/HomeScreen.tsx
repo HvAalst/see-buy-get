@@ -5,13 +5,15 @@ import { createDriverApi } from '../../../lib/sbg/personas/driver';
 import { EnergyChoice } from '../../../shared/ui/EnergyChoice';
 import { DarkSpellNote } from './DarkSpellNote';
 import { useState } from 'preact/hooks';
-import { Button, Card, Checklist, CodeBoxes, ErrorNote, Explainer, ExplainerBlock, GlanceNumber, Icon, Note, OpenInMaps, PhotoField, Pill, PushPrompt, QrBlock, ReadAloud, RefusalNote, ScanField, Sheet } from '../../../shared/ui';
+import { Button, Card, Checklist, CodeBoxes, ErrorNote, Explainer, ExplainerBlock, GlanceNumber, Icon, Note, OpenInMaps, PhotoField, Pill, PushPrompt, QrBlock, ReadAloud, RefusalNote, Sheet } from '../../../shared/ui';
 import type { SbgError } from '../../../lib/sbg';
 import { PIN_LENGTH } from '../../../shared/account/pin';
 import { formatDate, useT, readerLocale } from '../../../shared/i18n';
 import { paperDay } from '../../../shared/papers';
 import { qrPayload } from '../../../shared/qr';
-import { printQrSheet } from '../../../shared/print-qr';
+import { VehicleSticker } from '../../../shared/ui/VehicleSticker';
+import { StickerField } from '../../../shared/ui/StickerField';
+import { stickerProof, stickerScanned } from '../../../shared/sticker';
 import { isRidden, namedVehicleClass, stickerPlace, vehicleWord } from '../vehicle-words';
 import {
   canStartShift,
@@ -209,8 +211,10 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
       },
       () => setCareFor(null), // no signal and not yet saved on the phone: the button simply waits for one
     );
-  const [printBlocked, setPrintBlocked] = useState(false);
   const stickerRidden = isRidden(sticker?.vehicleClass);
+  // 2026-12-03 — the dashboard sticker as scanned or typed: its number shown, its QR code's text kept aside to send.
+  const vehicleShown = stickerScanned(state.form.vehicleQr);
+  const vehicleProof = stickerProof(vehicleShown, state.form.vehicleCheck);
 
   return (
     <div class="scr">
@@ -377,32 +381,18 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
       {sticker ? (
         <Sheet open onClose={() => setSticker(null)} title={t('driver.home.stickerTitle', { plate: sticker.plate })}>
           <p class="t-body">{t(stickerRidden ? 'driver.home.stickerBodyRidden' : 'driver.home.stickerBody')}</p>
-          <div class="stickerqr">
-            <QrBlock value={qrPayload('vehicle', sticker.qr!)} size={196} caption={sticker.qr} label={t('driver.home.stickerQrLabel', { plate: sticker.plate })} />
-          </div>
-          {/* A code meant to live on a dashboard is not finished until it is on paper. Prints ONE clean
-              sheet — the code at a fixed 62mm, the plate above it, the instruction below — rather than
-              the app around it. A blocked pop-up says so rather than looking like a dead button. */}
-          <Button
-            variant="outline"
-            chevron={false}
-            onClick={() => {
-              const svg = document.querySelector('.stickerqr svg');
-              const ok = printQrSheet({
-                title: sticker.plate,
-                caption: sticker.qr,
-                note: t(stickerRidden ? 'driver.home.stickerPrintNoteRidden' : 'driver.home.stickerPrintNote'),
-                svg: svg as SVGElement | null,
-              });
-              setPrintBlocked(!ok);
-            }}
-          >
-            <span class="btn__row">
-              <Icon name="printer" size={20} />
-              {t('driver.home.stickerPrint')}
-            </span>
-          </Button>
-          {printBlocked ? <p class="hint">{t('driver.home.stickerPrintBlocked')}</p> : null}
+          {/* A code meant to live on a dashboard is not finished until it is on paper: ONE clean sheet, the code at a
+              fixed 62mm. 2026-12-03 — its QR code with the vehicle's secret and the check code under it, read from the
+              server each time; a new one stops the sticker printed before. */}
+          <VehicleSticker
+            sbg={sbg ?? null}
+            vehicleId={sticker.vehicleId}
+            plate={sticker.plate}
+            printNote={t(stickerRidden ? 'driver.home.stickerPrintNoteRidden' : 'driver.home.stickerPrintNote')}
+            qrLabel={t('driver.home.stickerQrLabel', { plate: sticker.plate })}
+            printLabel={t('driver.home.stickerPrint')}
+            printBlocked={t('driver.home.stickerPrintBlocked')}
+          />
           {mine.length > 1 ? (
             <div class="rows" role="list">
               {mine.map((v) => (
@@ -424,17 +414,20 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
       ) : null}
 
       <Card label={state.vehicles.length ? t('driver.home.orScan') : undefined}>
-        <ScanField
+        {/* 2026-12-03 — scanned, or its number typed with the check code printed under its QR code (the owner: "a QR and
+            a code that needs to match"): a plate alone, read off the road, starts nothing. */}
+        <StickerField
           id="qr"
           label={t('driver.home.qrLabel')}
-          value={state.form.vehicleQr}
-          onValue={(v) => {
-            actions.setForm({ vehicleQr: v.trim() });
-            if (v.trim()) setVehicleId(null); // a scanned dashboard wins over a remembered plate
-          }}
           expect="vehicle"
+          shown={vehicleShown}
+          onShown={(v) => {
+            actions.setForm({ vehicleQr: v.qr ?? v.code });
+            if (v.code) setVehicleId(null); // a scanned dashboard wins over a remembered plate
+          }}
+          check={state.form.vehicleCheck}
+          onCheck={(c) => actions.setForm({ vehicleCheck: c })}
           placeholder={t('driver.home.qrPlaceholder', { place: stickerPlace(namedClass, t) })}
-          enterKeyHint="go"
         />
         <p class="card__note">{t('driver.home.qrNote')}</p>
       </Card>
@@ -468,7 +461,7 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
 
       <div class="scr__cta">
         {/* THE DAILY CHECK: any time before the shift, and on its own where the fleet asks for one. */}
-        <Button variant="outline" chevron={false} disabled={!vehicleId && !state.form.vehicleQr.trim()} onClick={() => setCheckOpen(true)}>
+        <Button variant="outline" chevron={false} disabled={!vehicleId && !vehicleShown.code} onClick={() => setCheckOpen(true)}>
           {t('driver.check.open')}
         </Button>
         <Button
@@ -477,7 +470,7 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
             setRefused(null);
             setPinOpen(true);
           }}
-          disabled={!ready || (!vehicleId && !state.form.vehicleQr.trim())}
+          disabled={!ready || (!vehicleId && !vehicleProof)}
           busy={state.busy === 'start'}
         >
           {t('driver.home.startShift')}
@@ -529,7 +522,7 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
         </Button>
       </Sheet>
 
-      <VehicleCheckSheet open={checkOpen} pick={vehicleId ? { vehicleId } : { vehicleQr: state.form.vehicleQr.trim() }} actions={actions} onClose={() => setCheckOpen(false)} />
+      <VehicleCheckSheet open={checkOpen} pick={vehicleId ? { vehicleId } : { vehicleQr: vehicleShown.qr ?? vehicleShown.code }} actions={actions} onClose={() => setCheckOpen(false)} />
 
       <ExplainerBlock who={state.driver?.did} id="driver.shift.what">
         <Card title={t('driver.home.whatHappens')} tone="soft">
@@ -1065,7 +1058,7 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift }: HomeScreenPro
       <Sheet open={badgeOpen && Boolean(shown)} onClose={() => setBadgeOpen(false)} title={t('driver.home.badgeSheetTitle')}>
         <p class="t-body">{t('driver.home.badgeBody')}</p>
         {shown ? (
-          <QrBlock value={qrPayload('badge', shown.pass)} size={188} caption={shown.pass} label={t('driver.home.badgeQrLabel', { id: shown.pass })} />
+          <QrBlock value={qrPayload('badge', shown.qr)} size={188} caption={shown.pass} label={t('driver.home.badgeQrLabel', { id: shown.pass })} />
         ) : null}
         <Checklist items={[t('driver.home.badgeShift'), t('driver.home.badge1'), t('driver.home.badge2')]} />
         <Button variant="link" onClick={() => setBadgeOpen(false)}>

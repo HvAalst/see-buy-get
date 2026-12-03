@@ -1896,8 +1896,15 @@ export class LoadBagDto {
   @IsOptional() @IsDateString() observedAt?: string;
   /** Round 37 — a driver loading it themselves: the number read off its seal, a photograph, as it was closed. */
   @IsOptional() @ValidateNested() @Type(() => BagReceiptDto) take?: BagReceiptDto;
-  /** 2026-11-10 — where the driver's phone was at this handover, and how sure it was — or that it gave none. Never refused for. */
+  /**
+   * 2026-11-10 — where the driver's phone was at this handover, and how sure it was — or that it gave none. 2026-12-03 — a
+   * sure reading far from the bag refuses a driver's own load; a number typed needs a sure reading near it.
+   */
   @IsOptional() @ValidateNested() @Type(() => HandoverPositionDto) position?: HandoverPositionDto;
+  /** 2026-12-03 — a driver loading it themselves: the bag's QR code as scanned (its secret in it)… */
+  @IsOptional() @IsString() @MaxLength(80) bagQr?: string;
+  /** …or the check code printed under it, typed with its number. */
+  @IsOptional() @IsString() @MaxLength(12) bagCheck?: string;
 }
 
 /** 2026-11-24 — something wrong with a bag handed over from another country: in words, with a photograph where one was taken. */
@@ -1914,12 +1921,20 @@ export class DropBagDto {
   @IsOptional() @IsString() @MaxLength(80) driverBadgeId?: string;
   /** …and what is wrong with it, said there and then. */
   @IsOptional() @IsArray() @ArrayMaxSize(5) @ValidateNested({ each: true }) @Type(() => TransferExceptionDto) exceptions?: TransferExceptionDto[];
+  /** 2026-12-03 — the bag's tag in front of the hub: its QR code as scanned (its secret in it)… */
+  @IsOptional() @IsString() @MaxLength(80) bagQr?: string;
+  /** …or the check code printed under it, typed with its number. */
+  @IsOptional() @IsString() @MaxLength(12) bagCheck?: string;
 }
 
 export class ReceiveBagDto {
   @IsString() code!: string;
   /** Round 36 — the bag as it arrived: its photograph, the number read off its seal, whether it is as it was closed. */
   @IsOptional() @ValidateNested() @Type(() => BagReceiptDto) receipt?: BagReceiptDto;
+  /** 2026-12-03 — the bag's tag in front of the shop: its QR code as scanned (its secret in it)… */
+  @IsOptional() @IsString() @MaxLength(80) bagQr?: string;
+  /** …or the check code printed under it, typed with its number. */
+  @IsOptional() @IsString() @MaxLength(12) bagCheck?: string;
 }
 
 export class CancelParcelDto {
@@ -2358,6 +2373,27 @@ export class PlateWasView {
   @ApiProperty() until!: string;
   @ApiProperty() by!: string;
   @ApiProperty({ enum: ['fleet', 'driver'] }) role!: 'fleet' | 'driver';
+}
+
+/**
+ * 2026-12-03 — a vehicle's dashboard sticker as it is printed: its code, the QR code's text (with the secret that shows the
+ * sticker is in front of the phone) and the check code under it, typed with the plate when the camera cannot read it.
+ */
+export class VehicleStickerView {
+  @ApiProperty() vehicleId!: string;
+  @ApiProperty() plate!: string;
+  @ApiProperty({ description: 'The code under the QR code (the vehicle’s own, VEH-…)' }) code!: string;
+  @ApiProperty({ description: 'The QR code’s text: sbg:vehicle:<code>:<secret>' }) qr!: string;
+  @ApiProperty({ description: 'The check code printed under the QR code' }) check!: string;
+  @ApiProperty({ description: 'Typing its plate is closed after five wrong check codes, until the QR code is scanned' }) typingClosed!: boolean;
+}
+
+/** 2026-12-03 — a bag's tag as the place holding it shows it: its number, the QR code's text and the check code under it. */
+export class BagStickerView {
+  @ApiProperty() code!: string;
+  @ApiProperty({ description: 'The QR code’s text: sbg:tote:<code>:<secret>' }) qr!: string;
+  @ApiProperty({ description: 'The check code printed under the QR code' }) check!: string;
+  @ApiProperty({ description: 'Typing its number is closed after five wrong check codes, until the QR code is scanned' }) typingClosed!: boolean;
 }
 
 /** A vehicle's plate as corrected, and the plates it carried before, oldest first. */
@@ -3169,8 +3205,11 @@ export class AssignCorridorDto {
  * you have driven before — a driver opens the app over a coffee, not at the bus. One of the two is required.
  */
 export class StartSessionDto {
-  @IsOptional() @IsString() vehicleQr?: string;
+  /** The sticker's QR code as scanned (with its secret), or the plate or sticker code as typed — then with `check`. */
+  @IsOptional() @IsString() @MaxLength(80) vehicleQr?: string;
   @IsOptional() @IsString() vehicleId?: string;
+  /** 2026-12-03 — the check code printed under the sticker's QR code, when its plate is typed (sticker-proof.ts). */
+  @IsOptional() @IsString() @MaxLength(12) check?: string;
   /**
    * The driver's PIN — required when they start their OWN shift. A phone left signed in is not proof of who is
    * holding it, and the start of a shift is where the network records who is driving which vehicle.
@@ -3517,6 +3556,8 @@ export class SiteLoadingDto {
 /** 2026-11-09 — a bag's tag: its code, its GRAI once SeeBuyGet's prefix is set, and the tag to print and for a thermal printer. */
 export class BagTagView {
   @ApiProperty() code!: string;
+  @ApiProperty({ description: 'The QR code’s text, the bag’s secret in it (2026-12-03)' }) qr!: string;
+  @ApiProperty({ description: 'The check code printed under the QR code' }) check!: string;
   @ApiPropertyOptional({ description: 'Its GRAI (GS1 AI 8003) under SeeBuyGet’s prefix; absent while the server has none' }) grai?: string;
   @ApiProperty({ description: 'The tag as SVG, 100 mm wide' }) svg!: string;
   @ApiProperty({ description: 'The tag for a thermal label printer (ZPL)' }) zpl!: string;

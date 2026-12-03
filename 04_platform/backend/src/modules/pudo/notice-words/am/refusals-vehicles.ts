@@ -163,4 +163,12 @@ export const AM_REFUSALS_VEHICLES: Record<keyof typeof EN_REFUSALS_VEHICLES, str
   'refuse.breakdown.causeLower.accident': 'አደጋ',
   'refuse.breakdown.causeLower.other': 'ሌላ ነገር',
   'refuse.breakdown.offRoadLine': 'ተበላሽቷል ({cause})፣ በ{by} በ{when} ተነግሯል፦ {note}',
+  'refuse.sticker.vehicleProofNeeded': 'በ{plate} ውስጥ ባለው ተለጣፊ ላይ ያለውን የQR ኮድ ስካን ያድርጉ፣ ወይም ታርጋውን ከQR ኮዱ በታች ከታተመው የማረጋገጫ ኮድ ጋር ይተይቡ።',
+  'refuse.sticker.vehicleCheckWrong': 'ያ በ{plate} ተለጣፊ ላይ ያለው የማረጋገጫ ኮድ አይደለም። ከQR ኮዱ በታች እንደገና ይመልከቱ። ከአምስት ስህተቶች በኋላ፣ የQR ኮዱ እስኪቃኝ ድረስ ለዚህ ተሽከርካሪ መተየብ ይዘጋል።',
+  'refuse.sticker.vehicleTypingClosed': 'ከአምስት የተሳሳቱ የማረጋገጫ ኮዶች በኋላ ለ{plate} መተየብ ተዘግቷል። በተለጣፊው ላይ ያለውን የQR ኮድ ስካን ያድርጉ፦ ያ እንደገና ይከፍተዋል።',
+  'refuse.sticker.vehicleOtherQr': 'ያ የQR ኮድ አሁን በ{plate} ተለጣፊ ላይ ያለው አይደለም፦ አዲስ ተለጣፊ ታትሞለታል። በተሽከርካሪው ውስጥ ያለውን ተለጣፊ ስካን ያድርጉ።',
+  'refuse.sticker.vehicleNotOnList': '{plate} በተሽከርካሪዎችዎ ዝርዝር ውስጥ የለም። በእሱ ፈረቃ ለመጀመር በተለጣፊው ላይ ያለውን የQR ኮድ ስካን ያድርጉ።',
+  'refuse.sticker.onlyTheOwnerPrints': 'የ{plate} ተለጣፊ የሚታተመው በባለቤቱ ነው፦ በፍሊቱ፣ ወይም የራሱ ተሽከርካሪ በሆነው ተላላኪ።',
+  'refuse.near.takeOverFar': 'ስልክዎ {plate} ከተበላሸበት ቦታ ወደ {km} ኪ.ሜ ያህል ይርቃል። ጭነቶቹን በተሽከርካሪው አጠገብ ይረከቡ።',
+  'refuse.near.takeOverUnsure': 'የስልክዎ አቀማመጥ {plate} አጠገብ መሆንዎን ለማሳየት በቂ እርግጠኛ አይደለም። ስድስቱን አኃዞች ከመተየብ ይልቅ በ{name} ባጅ ላይ ያለውን የQR ኮድ ስካን ያድርጉ።',
 };

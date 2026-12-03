@@ -38,8 +38,21 @@ export function createMdpApi(sbg: SbgClient) {
     parcelsAtMdp: () => sbg.request((c) => c.GET('/v1/sbg/parcels', { params: { query: { status: 'At_MDP', agent: '' } } })),
 
     /** A bus dropped a bag: empty it — its parcels join the sort queue, the tote frees up. */
-    dropBag: (mdpId: string, code: string, receipt?: { sealNumber?: string; photoRef: string; asClosed: boolean }, transfer?: { driverBadgeId?: string; exceptions?: Array<{ note: string; photoRef?: string }> }) =>
-      sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/drop-bag', { params: { path: { id: mdpId } }, body: { code, ...(receipt ? { receipt } : {}), ...(transfer?.driverBadgeId ? { driverBadgeId: transfer.driverBadgeId } : {}), ...(transfer?.exceptions?.length ? { exceptions: transfer.exceptions } : {}) } })),
+    /** 2026-12-03 — its tag in front of the hub: its QR code as scanned, or its number with the check code. */
+    dropBag: (mdpId: string, code: string, receipt?: { sealNumber?: string; photoRef: string; asClosed: boolean }, transfer?: { driverBadgeId?: string; exceptions?: Array<{ note: string; photoRef?: string }> }, proof?: { qr: string } | { check: string } | null) =>
+      sbg.request((c) =>
+        c.POST('/v1/sbg/mdps/{id}/drop-bag', {
+          params: { path: { id: mdpId } },
+          body: {
+            code,
+            ...(receipt ? { receipt } : {}),
+            ...(transfer?.driverBadgeId ? { driverBadgeId: transfer.driverBadgeId } : {}),
+            ...(transfer?.exceptions?.length ? { exceptions: transfer.exceptions } : {}),
+            ...(proof && 'qr' in proof ? { bagQr: proof.qr } : {}),
+            ...(proof && 'check' in proof ? { bagCheck: proof.check } : {}),
+          },
+        }),
+      ),
 
     /** 2026-11-24 — the bags handed over here from another country: both parties, the seal, what was wrong, what went on. */
     transfers: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/transfers', { params: { path: { id: mdpId } } })),
@@ -178,6 +191,8 @@ export function createMdpApi(sbg: SbgClient) {
 
     /** 2026-11-09 — a bag's tag to print: our QR, its code, and its GRAI once SeeBuyGet's GS1 prefix is set. */
     bagTag: (code: string) => sbg.request((c) => c.GET('/v1/sbg/totes/{code}/tag', { params: { path: { code } } })),
+    /** 2026-12-03 — a new tag for a bag at this hub: the one printed before stops working. */
+    renewBagTag: (code: string) => sbg.request((c) => c.POST('/v1/sbg/totes/{code}/sticker/renew', { params: { path: { code } } })),
 
     /** Publish this hub's per-parcel sort fee (open data). */
     setPrice: (mdpId: string, price: number, passOnFee?: number) =>

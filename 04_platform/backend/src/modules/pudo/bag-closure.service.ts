@@ -16,7 +16,19 @@ import { said } from './notice-words/say';
 /** What the tamper protocol answers for a bag's receipt: whether it was reported since the bag was closed. */
 export interface BagTamperHooks {
   reportedSince(toteId: string, since: string): boolean;
+  /**
+   * 2026-12-03 — its seal read wrong SEAL_WRONG_TO_HOLD times in a row: held as a seal that may have been changed, the last
+   * reader's photograph kept with it. `taking`: a driver taking it; otherwise the hub or shop receiving it.
+   */
+  sealReadWrong?(tote: Tote, reading: { by: BagParty; ownerDid: string; photoRef: string; numbersRead: string[]; taking: boolean }, now: number): void;
 }
+
+/**
+ * 2026-12-03 — THREE WRONG SEAL NUMBERS HOLD THE BAG (the owner: "build a to e as with your recommendations"): a reader
+ * who could not see the seal and tries numbers is stopped, and a seal changed on the way is not read past by luck. Counted
+ * per closing, by whoever reads it, since its last right reading.
+ */
+export const SEAL_WRONG_TO_HOLD = 3;
 
 /**
  * A BAG CLOSED ON OUR OWN SEAL, AND RECEIVED BY IT (bag-closure.types.ts). Each act is checked whole before anything is
@@ -25,6 +37,8 @@ export interface BagTamperHooks {
 @Injectable()
 export class BagClosureService {
   private readonly closures = new PersistentMap<string, BagClosure>('pudo-bag-closures');
+  /** 2026-12-03 — the numbers read wrong off each closing's seal since its last right reading, kept apart from the fingerprinted closing. */
+  private readonly wrongReadings = new PersistentMap<string, string[]>('pudo-bag-seal-wrong');
   private tamper?: BagTamperHooks;
 
   constructor(
@@ -99,7 +113,7 @@ export class BagClosureService {
     if (tote.carriedBy && !closure.taken && !reportedSoFar) {
       throw refused('BAG_NOT_TAKEN', said('refuse.bagClosure.theDriverHasNotRead', { code: tote.code }));
     }
-    const { photoRef, numberRead, reported, link } = this.read(tote, closure, ownerDid, input, 'receipt');
+    const { photoRef, numberRead, reported, link } = this.read(tote, closure, ownerDid, input, 'receipt', by);
     return (step) => {
       const receipt = { at: step.at, ...(step.receivedAt ? { receivedAt: step.receivedAt } : {}), by, photoRef, ...(numberRead ? { numberRead } : {}), asClosed: !reported, ...(reported ? { asFound: true } : {}) };
       const receiptTxId = this.ledger?.anchor({ c: closure.closureId, receipt }).txId;
@@ -120,7 +134,7 @@ export class BagClosureService {
     const closure = this.current(tote);
     if (!closure) throw refused('BAG_NOT_CLOSED', said('refuse.bagClosure.bagIsNotClosedThe', { code: tote.code }));
     if (closure.taken?.by.did === driverDid) return () => undefined;
-    const { photoRef, numberRead, reported, link } = this.read(tote, closure, driverDid, input, 'take');
+    const { photoRef, numberRead, reported, link } = this.read(tote, closure, driverDid, input, 'take', by);
     return (step) => {
       // 2026-11-10 — where the driver's phone was as they took it, and how far from the shop or hub it stood at: in the anchor too.
       const position = where ? positionAtAct(where.position, where.place, step.at) : undefined;
@@ -136,7 +150,7 @@ export class BagClosureService {
    * own; on a sealed bag the number off the seal, which must be the one it was closed with; and as it was closed. Unless
    * a report was made since it was closed, which operations has released: then it changes hands as found.
    */
-  private read(tote: Tote, closure: BagClosure, ownerDid: string, input: BagReadingInput | undefined, field: 'receipt' | 'take') {
+  private read(tote: Tote, closure: BagClosure, ownerDid: string, input: BagReadingInput | undefined, field: 'receipt' | 'take', by: BagParty) {
     const link = { type: 'bag' as const, id: closure.closureId };
     const words = WORDS[field];
     if (!input?.photoRef) throw refused('FIELD_REQUIRED', said(words.photo), { field: `${field}.photoRef` });
@@ -146,8 +160,17 @@ export class BagClosureService {
     if (closure.kind === 'seal' && !reported) {
       if (!numberRead) throw refused('FIELD_REQUIRED', said('refuse.bagClosure.readTheNumberOnBag', { code: tote.code }), { field: `${field}.sealNumber` });
       if (keyOf(numberRead) !== closure.key) {
-        throw refused('SEAL_MISMATCH', said('refuse.bagClosure.theSealOnBagIs', { code: tote.code, mismatch: said(words.mismatch) }), { field: `${field}.sealNumber` });
+        // 2026-12-03 — counted and kept before the refusal; the third in a row holds the bag (SEAL_WRONG_TO_HOLD).
+        const numbersRead = [...(this.wrongReadings.get(closure.closureId) ?? []), numberRead];
+        if (numbersRead.length >= SEAL_WRONG_TO_HOLD && this.tamper?.sealReadWrong) {
+          this.wrongReadings.delete(closure.closureId);
+          this.tamper.sealReadWrong(tote, { by, ownerDid, photoRef: input.photoRef, numbersRead, taking: field === 'take' }, Date.now());
+          throw refused('UNIT_HELD', said('refuse.bagClosure.sealWrongThrice', { code: tote.code, times: numbersRead.length }), { field: `${field}.sealNumber` });
+        }
+        this.wrongReadings.set(closure.closureId, numbersRead);
+        throw refused('SEAL_MISMATCH', said('refuse.bagClosure.theSealOnBagIs', { code: tote.code, mismatch: said(words.mismatch) }), { field: `${field}.sealNumber`, wrong: numbersRead.length, holdsAt: SEAL_WRONG_TO_HOLD });
       }
+      if (this.wrongReadings.has(closure.closureId)) this.wrongReadings.delete(closure.closureId);
     }
     if (input.asClosed === undefined && !reported) throw refused('FIELD_REQUIRED', said('refuse.bagClosure.sayWhetherTheBagIs'), { field: `${field}.asClosed` });
     if (input.asClosed === false && !reported) {
