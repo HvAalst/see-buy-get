@@ -285,6 +285,60 @@ describe('a vehicle’s upkeep, over the wire', () => {
     await http().post(`/v1/sbg/vehicles/${x.truckId}/breakdowns`).set(bearer(other.office)).send({ cause: 'tyre', note: 'x' }).expect(403);
   });
 
+  it('tells the office of a shift started by the sticker on a vehicle not on that driver’s list, and of typing closed by five wrong check codes', async () => {
+    const x = await aFleetDriver();
+    const other = await aFleetDriver();
+    const inboxOf = async (token: string) => {
+      const body = (await http().get('/v1/sbg/notifications/inbox').set(bearer(token)).expect(200)).body;
+      return ((body.items ?? body) as Array<{ kind: string; title: string; body: string; link?: string }>).filter((n) => n.kind === 'vehicle_sticker');
+    };
+    const settle = () => new Promise((r) => setTimeout(r, 50));
+    const start = (who: { did: string; token: string }, body: Record<string, unknown>) => http().post(`/v1/sbg/fleet/drivers/${who.did}/start-session`).set(bearer(who.token)).send({ pin: PIN, ...body });
+    const end = (who: { did: string; token: string }) => http().post(`/v1/sbg/fleet/drivers/${who.did}/end-session`).set(bearer(who.token)).send({}).expect(201);
+
+    // Scanned, on a truck Baraka never drove and the office did not give him: the office hears who, which and how.
+    await start(x, { vehicleQr: stickerOf(x.truckId) }).expect(201);
+    await settle();
+    const started = await inboxOf(x.office);
+    expect(started).toHaveLength(1);
+    expect(started[0]).toMatchObject({ title: `Baraka started a shift on ${x.plate} by its sticker`, link: '/?go=vehicles' });
+    expect(started[0].body).toMatch(new RegExp(`^They scanned the QR code on its sticker\\. ${x.plate} was not on their list: .* make a new sticker for ${x.plate} under Vehicles`));
+    // Nobody else's office, and never the driver.
+    expect(await inboxOf(other.office)).toHaveLength(0);
+    expect(await inboxOf(x.token)).toHaveLength(0);
+    // Driven now, it is on his list: the next shift on it by the sticker tells nobody.
+    await end(x);
+    await start(x, { vehicleQr: stickerOf(x.truckId) }).expect(201);
+    await end(x);
+    await settle();
+    expect(await inboxOf(x.office)).toHaveLength(1);
+
+    // Put on a driver's list by the office: started on by its sticker, nobody is told — the office chose it.
+    const wanjiru = await aDriverIn(x.fleetDid);
+    await http().post(`/v1/sbg/fleet/drivers/${wanjiru.did}/vehicle-for-today`).set(bearer(x.office)).send({ vehicleId: wanjiru.truckId }).expect(201);
+    await start(wanjiru, { vehicleQr: stickerOf(wanjiru.truckId) }).expect(201);
+    await end(wanjiru);
+    await settle();
+    expect((await inboxOf(x.office)).filter((n) => n.title.includes(wanjiru.plate))).toHaveLength(0);
+
+    // FIVE WRONG CHECK CODES for Baraka's truck, typed by Wanjiru: the fifth closes typing, and the office is told who typed it.
+    const wrong = () => start(wanjiru, { vehicleQr: x.plate, check: '222222' });
+    for (let i = 0; i < 4; i++) expect((await wrong().expect(400)).body.code).toBe('CHECK_CODE_WRONG');
+    await settle();
+    expect((await inboxOf(x.office)).filter((n) => n.title.startsWith('Typing'))).toHaveLength(0);
+    expect((await wrong()).body.code).toBe('CODE_LOCKED');
+    await settle();
+    const closed = (await inboxOf(x.office)).filter((n) => n.title.startsWith('Typing'));
+    expect(closed).toHaveLength(1);
+    expect(closed[0]).toMatchObject({ title: `Typing ${x.plate} closed after five wrong check codes`, link: '/?go=vehicles' });
+    expect(closed[0].body).toMatch(new RegExp(`^The fifth wrong check code for ${x.plate} was typed by Wanjiru\\.`));
+    // Closed already: more tries are refused and tell nobody again.
+    expect((await wrong()).body.code).toBe('CODE_LOCKED');
+    await settle();
+    expect((await inboxOf(x.office)).filter((n) => n.title.startsWith('Typing'))).toHaveLength(1);
+    expect(await inboxOf(other.office)).toHaveLength(0);
+  });
+
   it('moves a broken-down truck’s loads to another of the fleet’s trucks over the wire: by the other driver’s code, or by the office', async () => {
     const x = await aFleetDriver();
     const other = await aFleetDriver();

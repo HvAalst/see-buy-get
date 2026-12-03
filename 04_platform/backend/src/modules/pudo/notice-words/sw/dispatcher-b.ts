@@ -127,6 +127,12 @@ export const SW_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
 
   'dispatch2.vehicleToday.title': 'Gari lako leo: {plate}',
   'dispatch2.vehicleToday.body': 'Ofisi ya kampuni yako ya magari imeweka {plate} ({vehicleClass}) juu ya orodha yako. Zamu yako huanza unapoianza, kwa PIN yako.',
+  'dispatch2.stickerStart.title': '{driver} ameanza zamu kwenye {plate} kwa kibandiko chake',
+  'dispatch2.stickerStart.body': '{how} {plate} haikuwa kwenye orodha yake: hajaiendesha hivi karibuni, wala ofisi yako haikuiweka hapo. Ulitarajia hivyo? Hakuna la kufanya. Kama sivyo, mpigie {driver}, na utengeneze kibandiko kipya cha {plate} chini ya Magari: kilichopo sasa kinaacha kufanya kazi mara moja.',
+  'dispatch2.stickerStart.howScanned': 'Alichanganua msimbo wa QR kwenye kibandiko chake.',
+  'dispatch2.stickerStart.howTyped': 'Aliandika nambari yake ya usajili pamoja na msimbo wa uthibitisho ulio chini ya msimbo wa QR.',
+  'dispatch2.stickerClosed.title': 'Kuandika {plate} kumefungwa baada ya misimbo mitano ya uthibitisho isiyo sahihi',
+  'dispatch2.stickerClosed.body': 'Msimbo wa tano wa uthibitisho usio sahihi wa {plate} uliandikwa na {driver}. Kuandika nambari yake ya usajili kumefungwa hadi msimbo wa QR kwenye kibandiko chake uchanganuliwe tena. Ni dereva wako aliyekosea kuandika? Hakuna la kufanya. Kama sivyo, tengeneza kibandiko kipya cha {plate} chini ya Magari.',
 
   'dispatch2.pinLocked.title': 'PIN yako imefungwa',
   'dispatch2.pinLocked.body': 'Mtu aliandika PIN isiyo sahihi mara tano kwa nambari yako, kwa hiyo hakuna anayeweza kuingia nayo sasa. Ili uingie tena, thibitisha simu yako kwa msimbo na uchague PIN mpya. Kama si wewe, kuna anayejua nambari yako: chagua PIN asiyoweza kuikisia.',

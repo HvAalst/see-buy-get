@@ -127,6 +127,12 @@ export const NL_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
 
   'dispatch2.vehicleToday.title': 'Je voertuig vandaag: {plate}',
   'dispatch2.vehicleToday.body': 'Het kantoor van je wagenpark heeft {plate} ({vehicleClass}) bovenaan je lijst gezet. Je dienst begint als je hem start, met je pincode.',
+  'dispatch2.stickerStart.title': '{driver} is een dienst begonnen op {plate} met de sticker',
+  'dispatch2.stickerStart.body': '{how} {plate} stond niet op de lijst van deze chauffeur: niet onlangs door hem of haar gereden, en niet door je kantoor daar gezet. Verwacht? Dan hoef je niets te doen. Zo niet, bel {driver} en maak onder Voertuigen een nieuwe sticker voor {plate}: de sticker die erop zit werkt dan meteen niet meer.',
+  'dispatch2.stickerStart.howScanned': 'De QR-code op de sticker werd gescand.',
+  'dispatch2.stickerStart.howTyped': 'Het kenteken werd getypt met de controlecode onder de QR-code.',
+  'dispatch2.stickerClosed.title': 'Typen van {plate} gesloten na vijf verkeerde controlecodes',
+  'dispatch2.stickerClosed.body': 'De vijfde verkeerde controlecode voor {plate} werd getypt door {driver}. Typen van het kenteken is gesloten tot de QR-code op de sticker weer gescand wordt. Een chauffeur van je die zich vertypte? Dan hoef je niets te doen. Zo niet, maak onder Voertuigen een nieuwe sticker voor {plate}.',
 
   'dispatch2.pinLocked.title': 'Je pincode is geblokkeerd',
   'dispatch2.pinLocked.body': 'Iemand heeft vijf keer een verkeerde pincode ingetypt voor je nummer, dus niemand kan er nu mee inloggen. Om weer in te loggen, bevestig je je telefoon met een code en kies je een nieuwe pincode. Als jij het niet was, kent iemand je nummer: kies een pincode die ze niet kunnen raden.',

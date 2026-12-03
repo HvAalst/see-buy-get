@@ -94,6 +94,19 @@ export interface HoursNotice {
   onDuty?: number;
 }
 
+/**
+ * 2026-12-03 — what a fleet's office is told of its vehicle's dashboard sticker: a shift started on it by the sticker by a
+ * driver it was not on the list of (`shownBy` how), or typing its plate closed by five wrong check codes (by `driverName`'s).
+ */
+export interface VehicleStickerNotice {
+  fleetDid: string;
+  vehicleId: string;
+  plate: string;
+  driverDid: string;
+  driverName: string;
+  shownBy?: 'scanned' | 'typed';
+}
+
 /** One vehicle a driver could start today on — projected for the picker, with whether it is free right now. */
 export interface RecentVehicle {
   vehicleId: string;
@@ -289,11 +302,34 @@ export class FleetService {
     const vehicle = this.vehicles.byQr(vehicleScan);
     if (!vehicle) throw refused('NOT_FOUND', said('refuse.fleet.unknownQr'));
     // 2026-12-03 — whose it is first, so a driver it is not for is told so without a try counted against its sticker…
-    this.assertWhoseVehicle(this.drivers.get(driverDid), vehicle);
+    const driver = this.drivers.get(driverDid);
+    this.assertWhoseVehicle(driver, vehicle);
+    // 2026-12-03 — not on the driver's own list (not driven lately, not put there by the office): its office hears of the
+    // shift once it starts (below) — a photograph of the sticker scans like the sticker (the owner: "improve as recommended").
+    const onList = this.recentVehicles(driverDid).some((v) => v.vehicleId === vehicle.vehicleId);
     // …then the sticker in front of the phone: its QR code, or its plate with the check code (the owner: "a QR and a code
     // that needs to match"). A plate alone, which anybody reads off the road, no longer starts a shift.
-    this.vehicles.proveHeld(vehicle, { qr: vehicleScan, check });
-    return this.couple(driverDid, vehicle.vehicleId, undefined, leg);
+    const typingWasClosed = this.vehicles.typingClosed(vehicle);
+    let shownBy: 'scanned' | 'typed';
+    try {
+      shownBy = this.vehicles.proveHeld(vehicle, { qr: vehicleScan, check });
+    } catch (e) {
+      // The try that closed typing (the fifth wrong one): the office is told, by whom — a mistyping driver of its own, or not.
+      if (vehicle.managerDid && !typingWasClosed && this.vehicles.typingClosed(vehicle)) {
+        this.tellOffice(GlosEvent.Pudo.StickerTypingClosed, { fleetDid: vehicle.managerDid, vehicleId: vehicle.vehicleId, plate: vehicle.plate, driverDid, driverName: driver.displayName });
+      }
+      throw e;
+    }
+    const assignment = this.couple(driverDid, vehicle.vehicleId, undefined, leg);
+    if (vehicle.managerDid && !onList) {
+      this.tellOffice(GlosEvent.Pudo.VehicleStartedBySticker, { fleetDid: vehicle.managerDid, vehicleId: vehicle.vehicleId, plate: vehicle.plate, driverDid, driverName: driver.displayName, shownBy });
+    }
+    return assignment;
+  }
+
+  /** 2026-12-03 — a fleet's office told of its vehicle's sticker (NotificationDispatcher, kind vehicle_sticker). Never in the way. */
+  private tellOffice(event: string, payload: VehicleStickerNotice): void {
+    void this.events.publish(event, payload, { source: 'pudo' }).catch(() => undefined);
   }
 
   /** WHOSE VEHICLE IT IS decides who may drive it: a fleet's for its drivers, a courier's own for that courier. */

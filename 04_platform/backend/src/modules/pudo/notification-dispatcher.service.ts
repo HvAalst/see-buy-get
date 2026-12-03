@@ -18,7 +18,7 @@ import { ParcelService } from './parcel.service';
 import { accountFor } from './addressed-to';
 import { PersonService } from './person.service';
 import { AgentService, signupGapOf } from './agent.service';
-import { FleetService, MAX_ON_DUTY_HOURS, MIN_REST_HOURS } from './fleet.service';
+import { FleetService, MAX_ON_DUTY_HOURS, MIN_REST_HOURS, type VehicleStickerNotice } from './fleet.service';
 import { ToteService } from './tote.service';
 import { MdpService } from './mdp.service';
 import { DispatchService } from './dispatch.service';
@@ -625,6 +625,9 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     this.events.subscribe<DriverLeftFleet>(GlosEvent.Pudo.DriverLeftFleet, (e) => this.onDriverLeftFleet(e.payload));
     // The office chose a vehicle for a driver. It started nothing, so the driver has to hear of it to start.
     this.events.subscribe<{ driverDid: string; plate: string; vehicleClass: string }>(GlosEvent.Pudo.DriverVehicleSuggested, (e) => this.onVehicleSuggested(e.payload));
+    // 2026-12-03 — a fleet vehicle's sticker: a shift started by it on a vehicle not on the driver's list, or typing its plate closed.
+    this.events.subscribe<VehicleStickerNotice>(GlosEvent.Pudo.VehicleStartedBySticker, (e) => this.onVehicleSticker(e.payload, 'started'));
+    this.events.subscribe<VehicleStickerNotice>(GlosEvent.Pudo.StickerTypingClosed, (e) => this.onVehicleSticker(e.payload, 'closed'));
     // Five wrong PINs for one number: whoever typed them may know it. The owner is the only one who can act.
     this.events.subscribe<{ personDid: string; driverDids: string[] }>(GlosEvent.Pudo.PersonPinLocked, (e) => this.onPinLocked(e.payload));
     // A PIN replaced by a code, or working on a device it never had: said in the app as well as to the inbox.
@@ -1931,6 +1934,34 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       // Its shift starts on the home screen, with that vehicle.
       link: '/?go=home',
     });
+  }
+
+  /**
+   * 2026-12-03 — A FLEET VEHICLE'S STICKER, to its office (the owner: "improve as recommended"). A shift started by the
+   * sticker on a vehicle not on that driver's list — a clear photograph of a sticker scans like the sticker, so the office
+   * that knows who should be in which vehicle hears of it; or the fifth wrong check code for its plate, which closed typing
+   * it. Either way the way out is said: a new sticker under Vehicles, and the one on it stops working at once.
+   */
+  private async onVehicleSticker(p: VehicleStickerNotice, what: 'started' | 'closed'): Promise<void> {
+    if (!p?.fleetDid) return;
+    const vars = { plate: p.plate, driver: p.driverName };
+    try {
+      await this.notifications.notify(p.fleetDid, {
+        kind: 'vehicle_sticker',
+        ...(what === 'started'
+          ? noticeOf(
+              said('dispatch2.stickerStart.title', vars),
+              said('dispatch2.stickerStart.body', { ...vars, how: said(p.shownBy === 'typed' ? 'dispatch2.stickerStart.howTyped' : 'dispatch2.stickerStart.howScanned') }),
+            )
+          : noticeOf(said('dispatch2.stickerClosed.title', vars), said('dispatch2.stickerClosed.body', vars))),
+        // Where a new sticker is made: the Fleet app's Vehicles.
+        link: '/?go=vehicles',
+        tag: what === 'started' ? `sticker-start:${p.vehicleId}:${p.driverDid}` : `sticker-closed:${p.vehicleId}`,
+        data: { vehicleId: p.vehicleId, driverDid: p.driverDid },
+      });
+    } catch (err) {
+      this.logger.warn(`sticker notice failed for ${p.vehicleId}: ${(err as Error).message}`);
+    }
   }
 
   /**

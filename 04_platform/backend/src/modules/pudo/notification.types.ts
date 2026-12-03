@@ -285,6 +285,12 @@ export const NOTIFICATION_KINDS = [
   /** A fleet's vehicle due for a service soon, or overdue: to its office, once each — never to a driver. */
   'vehicle_service',
   /**
+   * 2026-12-03 — a fleet vehicle's dashboard sticker: a driver started a shift on it by the sticker though it was not on
+   * their list, or five wrong check codes closed typing its plate. To its office, with what to do if it was not expected:
+   * make a new sticker (a photograph of the old one scans like the old one).
+   */
+  'vehicle_sticker',
+  /**
    * A vehicle broken down on the road: to its fleet's office at once, with where; how it ended, to the driver who was
    * out in it. The shippers of what was aboard are told as a freight problem, never by the plate.
    */

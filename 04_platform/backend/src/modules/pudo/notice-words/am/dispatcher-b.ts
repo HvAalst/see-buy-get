@@ -127,6 +127,12 @@ export const AM_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
 
   'dispatch2.vehicleToday.title': 'ዛሬ የእርስዎ ተሽከርካሪ፦ {plate}',
   'dispatch2.vehicleToday.body': 'የመኪና ኩባንያዎ ቢሮ {plate} ({vehicleClass}) ን በዝርዝርዎ አናት ላይ አስቀመጠ። ፈረቃዎ የሚጀምረው በፒን ቁጥርዎ ሲያስጀምሩት ነው።',
+  'dispatch2.stickerStart.title': '{driver} በተለጣፊው {plate} ላይ ፈረቃ ጀመሩ',
+  'dispatch2.stickerStart.body': '{how} {plate} በዝርዝራቸው ላይ አልነበረም፦ በቅርቡ አላሽከረከሩትም፣ ቢሮዎም እዚያ አላስቀመጠውም። ይጠበቅ ነበር? ምንም ማድረግ አያስፈልግም። ካልሆነ {driver}ን ይደውሉ፣ እና በተሽከርካሪዎች ሥር ለ{plate} አዲስ ተለጣፊ ይሥሩ፦ አሁን ያለው ወዲያውኑ መሥራት ያቆማል።',
+  'dispatch2.stickerStart.howScanned': 'በተለጣፊው ላይ ያለውን የQR ኮድ ቃኙ።',
+  'dispatch2.stickerStart.howTyped': 'ታርጋውን ከQR ኮዱ ሥር ካለው የማረጋገጫ ኮድ ጋር ተየቡ።',
+  'dispatch2.stickerClosed.title': 'ከአምስት የተሳሳቱ የማረጋገጫ ኮዶች በኋላ {plate}ን መተየብ ተዘግቷል',
+  'dispatch2.stickerClosed.body': 'ለ{plate} አምስተኛው የተሳሳተ የማረጋገጫ ኮድ በ{driver} ተተየበ። በተለጣፊው ላይ ያለው የQR ኮድ እንደገና እስኪቃኝ ድረስ ታርጋውን መተየብ ተዘግቷል። የእርስዎ አሽከርካሪ በስህተት ተየበ? ምንም ማድረግ አያስፈልግም። ካልሆነ በተሽከርካሪዎች ሥር ለ{plate} አዲስ ተለጣፊ ይሥሩ።',
 
   'dispatch2.pinLocked.title': 'ፒን ቁጥርዎ ተቆልፏል',
   'dispatch2.pinLocked.body': 'አንድ ሰው ለቁጥርዎ አምስት ጊዜ የተሳሳተ ፒን ጻፈ፣ ስለዚህ አሁን ማንም በእሱ መግባት አይችልም። እንደገና ለመግባት ስልክዎን በኮድ ያረጋግጡና አዲስ ፒን ይምረጡ። እርስዎ ካልሆኑ ቁጥርዎን የሚያውቅ ሰው አለ፦ ሊገምቱት የማይችሉትን ፒን ይምረጡ።',

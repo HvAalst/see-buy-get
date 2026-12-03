@@ -223,6 +223,13 @@ export const GlosEvent = {
     DriverLeftFleet: 'pudo.driver_left_fleet',
     /** The fleet office put a vehicle on a driver's list for today. It starts nothing — the driver does, with their PIN. */
     DriverVehicleSuggested: 'pudo.driver_vehicle_suggested',
+    /**
+     * 2026-12-03 — a driver started a shift on a fleet's vehicle by its sticker, a vehicle not on their own list (not driven
+     * lately, not put there by the office): its office is told, since a photograph of a sticker scans like the sticker.
+     */
+    VehicleStartedBySticker: 'pudo.vehicle_started_by_sticker',
+    /** 2026-12-03 — five wrong check codes for a fleet vehicle's sticker closed typing its plate: its office is told. */
+    StickerTypingClosed: 'pudo.sticker_typing_closed',
     /** Five wrong PINs for one phone: the PIN is locked until the phone is verified by code, and its owner is told. */
     PersonPinLocked: 'pudo.person_pin_locked',
     /** A PIN was REPLACED by a code — forgotten, or locked. Its holder is told, because a code to a phone is something somebody else may have read. */

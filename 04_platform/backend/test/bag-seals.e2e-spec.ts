@@ -274,6 +274,13 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     // read it themselves. What they are shown is how it was closed and what their phone checks a reading against — never
     // the number.
     const pass = (await http().get(`/v1/sbg/fleet/drivers/${baraka.did}/session`).set(baraka.token).expect(200)).body.handoverPass as string;
+    // 2026-12-03 — only the counter the bag stands at loads it: another shop, or a hub, by the same pass, is refused.
+    for (const elsewhere of [south.token, hubToken]) {
+      const away = (await http().post(`/v1/sbg/totes/${two}/load`).set(elsewhere).send({ driverBadgeId: pass }).expect(403)).body;
+      expect(away).toMatchObject({ code: 'WRONG_PUDO' });
+      expect(away.detail).toBe(`Bag ${two} is not at your counter. A shop or hub loads onto a driver only the bags standing at its own counter.`);
+    }
+    expect((await http().get(`/v1/sbg/totes/${two}`).set(operator).expect(200)).body.status).not.toBe('in_transit');
     await http().post(`/v1/sbg/totes/${two}/load`).set(north.token).send({ driverBadgeId: pass }).expect(201);
     expect((await drop(two, { sealNumber: SEAL_TWO, photoRef: await photo(hubToken, 'seal'), asClosed: true }).expect(409)).body.detail).toMatch(/The driver has not read bag .*’s seal yet/);
     expect((await http().get(`/v1/sbg/totes/${two}`).set(operator).expect(200)).body).toMatchObject({ status: 'in_transit' });

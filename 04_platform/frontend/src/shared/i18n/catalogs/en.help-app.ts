@@ -996,6 +996,7 @@ export const enHelpApp = {
   'help.fleet-vehicles.note1': 'Full papers plus a factory number mark it verified, which gives it priority in dispatch.',
   'help.fleet-vehicles.note2': 'A plate is on one vehicle in use only. If the plate is on somebody else’s vehicle, ask its owner with “I bought …: ask its owner”. If somebody asks about yours, Vehicles asks “Did you sell …?”.',
   'help.fleet-vehicles.note3': 'A sticker lost, worn, or perhaps photographed by someone: under “QR”, tap “Make a new sticker”. The old one stops working at once; print the new one and stick it over it. Five wrong check codes typed for a sticker close typing until its QR code is scanned again.',
+  'help.fleet-vehicles.note4': 'Your bell tells you when a driver of yours starts a shift by a vehicle’s sticker though it was not on their list (not driven by them lately, and not put there by you under Shifts, “Which vehicle today”), and when five wrong check codes close typing a plate, with who typed the fifth. Expected? Nothing to do. If not, make a new sticker.',
   'help.fleet-upkeep.title': 'Keep up your vehicles, and handle a breakdown',
   'help.fleet-upkeep.summary': 'Each vehicle’s upkeep is one sheet: off the road and back, daily checks and defects, services, odometer readings and breakdowns. Your upkeep rules say whether a check or a service is a must.',
   'help.fleet-upkeep.step1': '“Vehicles”, then “Upkeep” under the vehicle.',

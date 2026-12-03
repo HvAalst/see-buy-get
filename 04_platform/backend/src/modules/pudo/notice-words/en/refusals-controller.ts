@@ -140,6 +140,7 @@ export const EN_REFUSALS_CONTROLLER = {
   'refuse.controller.onlyADriverWithABadge': 'Only a driver with a badge can take a bag',
   'refuse.controller.aDriverTakesABagOnto': 'A driver takes a bag onto their own badge',
   'refuse.controller.scanTheBadgeOnTheDriver': 'Scan the badge on the driver’s phone',
+  'refuse.controller.bagNotAtYourCounter': 'Bag {code} is not at your counter. A shop or hub loads onto a driver only the bags standing at its own counter.',
   'refuse.controller.thatAccountCannotManageThisFleet': 'That account cannot manage this fleet',
   'refuse.controller.thisFleetIsNotYours': 'This fleet is not yours',
   'refuse.controller.movingBetweenFleetsIsNotRunning': 'Moving between fleets is not running in this deployment',

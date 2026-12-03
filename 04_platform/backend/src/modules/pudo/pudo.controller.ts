@@ -6742,7 +6742,20 @@ export class SbgController {
       return this.mdps.loadBag(stickerParts(code).code, own, dto.observedAt, { driverDid: actor.did!, name: actor.actorName || this.drivers.get(actor.did!).displayName, reading: dto.take, ...phoneAtHandover(actor, dto.position), proof: this.bagProofOf(code, dto.bagQr, dto.bagCheck) });
     }
     if (!dto.driverBadgeId?.trim()) throw refused('FIELD_REQUIRED', said('refuse.controller.scanTheBadgeOnTheDriver'));
+    this.assertBagAtCounter(code, actor);
     return this.mdps.loadBag(code, this.fleet.badgeShown(dto.driverBadgeId), dto.observedAt);
+  }
+
+  /**
+   * 2026-12-03 — A SHOP OR HUB LOADS ONLY A BAG STANDING AT ITS OWN COUNTER (the owner: "improve as recommended"). Any bag's
+   * number went: a counter could put a bag standing at another shop onto a driver whose pass it scanned, and the bag's record
+   * said it left from there. Staff may load any (their console acts for a counter that cannot).
+   */
+  private assertBagAtCounter(code: string, actor: IntrospectionResult): void {
+    if (actor?.role === 'operator') return;
+    const bag = this.totes.requireByCode(code);
+    const here = actor?.role === 'mdp' ? this.mdps.find(bag.locationId)?.did === actor.did : Boolean(actor?.did) && bag.locationId === actor.did;
+    if (!here) throw refused('WRONG_PUDO', said('refuse.controller.bagNotAtYourCounter', { code: bag.code }), { field: 'code' });
   }
 
   /**

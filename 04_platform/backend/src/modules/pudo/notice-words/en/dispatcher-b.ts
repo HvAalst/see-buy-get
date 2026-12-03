@@ -136,6 +136,12 @@ export const EN_DISPATCHER_B = {
   // The office picked a vehicle (onVehicleSuggested)
   'dispatch2.vehicleToday.title': 'Your vehicle today: {plate}',
   'dispatch2.vehicleToday.body': 'Your fleet office put {plate} ({vehicleClass}) at the top of your list. Your shift starts when you start it, with your PIN.',
+  'dispatch2.stickerStart.title': '{driver} started a shift on {plate} by its sticker',
+  'dispatch2.stickerStart.body': '{how} {plate} was not on their list: not driven by them lately, and not put there by your office. Expected? Nothing to do. If not, call {driver}, and make a new sticker for {plate} under Vehicles: the one on it now stops working at once.',
+  'dispatch2.stickerStart.howScanned': 'They scanned the QR code on its sticker.',
+  'dispatch2.stickerStart.howTyped': 'They typed its plate with the check code under the QR code.',
+  'dispatch2.stickerClosed.title': 'Typing {plate} closed after five wrong check codes',
+  'dispatch2.stickerClosed.body': 'The fifth wrong check code for {plate} was typed by {driver}. Typing its plate is closed until the QR code on its sticker is scanned again. A driver of yours mistyping? Nothing to do. If not, make a new sticker for {plate} under Vehicles.',
 
   // A PIN locked (onPinLocked)
   'dispatch2.pinLocked.title': 'Your PIN was locked',
