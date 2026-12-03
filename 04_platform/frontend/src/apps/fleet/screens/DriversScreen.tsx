@@ -420,7 +420,7 @@ function RemoveSheet({ driver, onClose, state, actions }: { driver: DriverRow | 
         <span class="field__label">{t('fleet.remove.why')}</span>
         <div class="rows" role="list">
           {REMOVAL_REASONS.map((r) => (
-            <button key={r} type="button" class={`row${reason === r ? ' row--on' : ''}`} role="listitem" aria-pressed={reason === r} onClick={() => setReason(r)}>
+            <button key={r} type="button" class="row" role="listitem" aria-pressed={reason === r} onClick={() => setReason(r)}>
               <span class="row__body">
                 <span class="row__t">{t(`fleet.remove.reason.${r}` as MessageKey)}</span>
               </span>

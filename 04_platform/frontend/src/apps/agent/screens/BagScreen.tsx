@@ -167,7 +167,7 @@ export function BagScreen({ state, actions }: BagScreenProps) {
                         <button
                           key={p.parcelId}
                           type="button"
-                          class={`row${added ? ' row--on' : ''}`}
+                          class="row"
                           role="listitem"
                           aria-pressed={added}
                           disabled={added || state.busy === 'bag-fill'}

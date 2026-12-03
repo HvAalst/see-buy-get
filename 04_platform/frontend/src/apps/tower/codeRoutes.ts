@@ -33,11 +33,11 @@ export function moved(order: RouteId[], route: RouteId, by: -1 | 1): RouteId[] {
 }
 
 /** A route as a tag: sending, partly set up, not set up, or set up and held back on a test server. */
-export function routeTag(r: RouteStatus, t: T): { tone: 'ok' | 'warn' | 'muted'; tag: string } {
+export function routeTag(r: RouteStatus, t: T): { tone: 'ok' | 'warn' | 'quiet'; tag: string } {
   if (r.state === 'ready') return { tone: 'ok', tag: t('tower.codes.state.ready') };
   if (r.state === 'half_set_up') return { tone: 'warn', tag: t('tower.codes.state.half') };
-  if (r.state === 'sandbox') return { tone: 'muted', tag: t('tower.codes.state.sandbox') };
-  return { tone: 'muted', tag: t('tower.codes.state.none') };
+  if (r.state === 'sandbox') return { tone: 'quiet', tag: t('tower.codes.state.sandbox') };
+  return { tone: 'quiet', tag: t('tower.codes.state.none') };
 }
 
 /** Where a country's codes go now — and, when it is not its first route on, why that one is passed over. */

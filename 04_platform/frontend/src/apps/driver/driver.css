@@ -554,7 +554,7 @@
 }
 
 .road__row--danger {
-  border-left-color: var(--danger);
+  border-left-color: var(--dang);
 }
 
 .road__row--info {
@@ -568,7 +568,7 @@
 }
 
 .road__row--danger .road__ic {
-  color: var(--danger);
+  color: var(--dang);
 }
 
 .road__body {
@@ -601,7 +601,7 @@
   gap: 6px;
   margin: 8px 0 0;
   font-size: 14px;
-  color: var(--warn);
+  color: var(--navy); /* warn, as the phone apps say it; --warn was set by no sheet (2026-12-04) */
 }
 
 .road__acts {
@@ -654,7 +654,7 @@
 /* The side of the argument this photograph is on, said in words. A picture of an open road under a "low
    bridge" heading is the one thing here that could be read exactly backwards. */
 .road__shotcap--gone {
-  color: var(--warn);
+  color: var(--navy); /* warn, as the phone apps say it; --warn was set by no sheet (2026-12-04) */
 }
 
 .road__img {
@@ -734,7 +734,7 @@
 }
 
 .road__pick--stop {
-  border-left: 4px solid var(--danger);
+  border-left: 4px solid var(--dang);
 }
 
 .road__pick:disabled {
@@ -759,13 +759,13 @@
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: var(--tx-soft);
+  color: var(--tx2);
 }
 /* The outcome sits on its own line under the pill — it is a sentence, not a label. */
 .run__owed {
   flex-basis: 100%;
   font-size: 14px;
-  color: var(--tx-soft);
+  color: var(--tx2);
 }
 
 /* A row of choices to tap — a problem's item, a breakdown's cause. The shared .chip is a filter chip with a label

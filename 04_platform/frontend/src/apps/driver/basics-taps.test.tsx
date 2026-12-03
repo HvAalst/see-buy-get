@@ -107,6 +107,16 @@ describe('on shift, the start screen', () => {
     expect(link.textContent).toContain(t('driver.navigateTo', { label: 'Nakuru market' }));
     expect(decodeURIComponent(link.href)).toContain('-0.303,36.08');
   });
+
+  it('says which row is chosen by aria-pressed, the look the app draws — never by a name no sheet draws (2026-12-04)', () => {
+    // A chosen row is drawn by its aria-pressed (screens.css, the sections look). `row--on` was written beside it and
+    // drew nothing; the sticker's vehicles had only that, so the one chosen looked like the others.
+    const home = read('screens/HomeScreen.tsx');
+    expect(home).not.toContain('row--on');
+    expect(home).toContain('class="row" role="listitem" aria-pressed={v.vehicleId === sticker.vehicleId}');
+    expect(home).toContain('aria-pressed={vehicleId === v.vehicleId}');
+    expect(home).toContain('aria-pressed={legIndex === i}');
+  });
 });
 
 describe('“End your shift?”, the frame’s', () => {

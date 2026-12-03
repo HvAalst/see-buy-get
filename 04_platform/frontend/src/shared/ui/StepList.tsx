@@ -68,7 +68,7 @@ export function StepList({ title, steps, at, pinned = false }: StepListProps) {
 
   const next = steps[now + 1];
   return (
-    <nav class={`steps steps--pinned${open ? ' steps--open' : ''}`} aria-label={title}>
+    <nav class="steps steps--pinned" aria-label={title}>
       <button type="button" class="steps__bar" aria-expanded={open} aria-controls="steps-all" onClick={() => setOpen((o) => !o)}>
         <span class="steps__head">{head}</span>
         <span class="steps__meter" aria-hidden="true">

@@ -40,7 +40,7 @@ import type {
 import type { DepartureView } from './types';
 import { startOf, tripsInOrder, withTrip, type SavedTrip } from './trips';
 import type { SaidPassage } from './passage';
-import { boardOriginPin, cardReader, cardWords, DEFAULT_WORK_RADIUS_KM, lastReadingBreached, leftDetail, minEarnFilter, nearOnOpen, originReady, workRadius } from './logic';
+import { boardOriginPin, cardReader, cardWords, DEFAULT_WORK_RADIUS_KM, lastReadingBreached, leftDetail, minEarnFilter, nearOnOpen, originReady, secondLook, workRadius } from './logic';
 import { pinAfterRename, type GeoPoint, type PinSource } from '../../shared/geo';
 import { askEvery, currentPosition, handoverFix, herePosition, watchPosition } from '../../shared/position';
 import { t } from '../../shared/i18n';
@@ -301,6 +301,23 @@ function buzz(): void {
   } catch {
     /* unsupported */
   }
+}
+
+/** The offers a search for work found, on screen from the first (a route's, near the driver, or a second look). */
+function withOffers(s: DriverState, v: SuggestView | undefined): DriverState {
+  return {
+    ...s,
+    // REP4 — keep the freight-pause flag in lock-step with THESE offers (suggest returns the live verdict),
+    // so the "freight is paused" note never lags the marketplace it explains.
+    driver: s.driver && v?.freightPaused != null ? { ...s.driver, freightPaused: v.freightPaused } : s.driver,
+    remaining: v?.remainingCapacityKg ?? s.remaining,
+    remainingTotes: v?.remainingTotes ?? s.remainingTotes,
+    offers: v?.offers ?? [],
+    expected: v?.expected ?? [],
+    ahead: v?.ahead ?? [],
+    offerIndex: 0,
+    screen: 'offers',
+  };
 }
 
 export function useDriverApp() {
@@ -1762,26 +1779,21 @@ export function useDriverApp() {
     [client, did, run, refresh],
   );
 
+  /**
+   * 2026-12-04 — WHICH SEARCH THE OFFERS ON SCREEN CAME FROM. Every search for work counts one up; a second look near the
+   * driver (below) lands only on the search it belongs to, never on a later one.
+   */
+  const searchSeq = useRef(0);
+
   const runSuggest = useCallback(
     async (from: { lat: number; lng: number }, to: { lat: number; lng: number }, minEarn?: number) => {
       if (!client || !did) return;
+      searchSeq.current += 1;
       await run('suggest', async () => {
         const r = await client.api.suggestWork(did, { from, to, ...(minEarn ? { minEarn } : {}) });
         if (r.error) return fail(r.error);
         const v = narrow<SuggestView>(r.data);
-        setState((s) => ({
-          ...s,
-          // REP4 — keep the freight-pause flag in lock-step with THESE offers (suggest returns the live verdict),
-          // so the "freight is paused" note never lags the marketplace it explains.
-          driver: s.driver && v?.freightPaused != null ? { ...s.driver, freightPaused: v.freightPaused } : s.driver,
-          remaining: v?.remainingCapacityKg ?? s.remaining,
-          remainingTotes: v?.remainingTotes ?? s.remainingTotes,
-          offers: v?.offers ?? [],
-          expected: v?.expected ?? [],
-          ahead: v?.ahead ?? [],
-          offerIndex: 0,
-          screen: 'offers',
-        }));
+        setState((s) => withOffers(s, v));
       });
     },
     [client, did, run, fail],
@@ -2040,12 +2052,33 @@ export function useDriverApp() {
    * place to name: there is here, and how far they will ride. The radius is also DECLARED, so the pop-ups
    * that reach them for the rest of the shift use the same number they just chose — one decision, not two.
    */
+  /**
+   * 2026-12-04 — THE SECOND LOOK NEAR THE DRIVER, from where the phone says it is now. Quiet: a failed one leaves the first
+   * list standing, one overtaken by another search is dropped, and it never swaps a list the driver has started through.
+   */
+  const lookAgainNear = useCallback(
+    async (mine: number, at: GeoPoint, radiusKm: number) => {
+      if (!client || !did) return;
+      const minEarn = minEarnFilter(stateRef.current.form.minEarn);
+      const r = await client.api.suggestNearby(did, { at, radiusKm, ...(minEarn ? { minEarn } : {}) });
+      if (r.error || mine !== searchSeq.current) return;
+      const v = narrow<SuggestView>(r.data);
+      setState((s) => (s.screen !== 'offers' || s.offerIndex !== 0 ? s : withOffers(s, v)));
+    },
+    [client, did],
+  );
+
   const findNearby = useCallback(async () => {
     if (!client || !did) return;
     const radiusKm = stateRef.current.form.radiusKm;
+    const mine = (searchSeq.current += 1);
+    // 2026-12-04 — where the first search looked and the phone's newer reading, in either order: moved further than a
+    // quarter of how far they look, the loads are looked for again from where the phone is now (secondLook).
+    const second = secondLook(radiusKm, () => mine === searchSeq.current, (at) => void lookAgainNear(mine, at, radiusKm));
     await run('suggest', async () => {
       // 2026-12-03 — a reading from the last two minutes at once; the phone is asked only where there is none.
-      const at = await herePosition();
+      // 2026-12-04 — one whose speed nobody knows, older than half a minute, is checked while the search goes on.
+      const at = await herePosition(10_000, second.moved);
       if (!at) {
         // No permission, or no signal: say so once, and leave them the route search that needs no GPS.
         pushToast({ tone: 'warn', icon: 'pin', title: t('driver.toast.noLocation'), detail: t('driver.toast.noLocationDetail') });
@@ -2057,19 +2090,10 @@ export function useDriverApp() {
       const r = await client.api.suggestNearby(did, { at, radiusKm, ...(minEarnFilter(stateRef.current.form.minEarn) ? { minEarn: minEarnFilter(stateRef.current.form.minEarn) } : {}) });
       if (r.error) return fail(r.error);
       const v = narrow<SuggestView>(r.data);
-      setState((s) => ({
-        ...s,
-        driver: s.driver && v?.freightPaused != null ? { ...s.driver, freightPaused: v.freightPaused } : s.driver,
-        remaining: v?.remainingCapacityKg ?? s.remaining,
-        remainingTotes: v?.remainingTotes ?? s.remainingTotes,
-        offers: v?.offers ?? [],
-        expected: v?.expected ?? [],
-        ahead: v?.ahead ?? [],
-        offerIndex: 0,
-        screen: 'offers',
-      }));
+      setState((s) => withOffers(s, v));
+      second.looked(at);
     });
-  }, [client, did, run, fail, pushToast, sayArea]);
+  }, [client, did, run, fail, pushToast, sayArea, lookAgainNear]);
 
   const repeatRoute = useCallback(async () => {
     const r = did ? savedRoute(did) : null;

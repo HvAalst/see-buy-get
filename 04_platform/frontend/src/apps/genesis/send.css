@@ -143,6 +143,16 @@
   color: var(--ok);
 }
 
+/* A parcel in trouble — refused, lost, held — said by the card as by the pill beside it (2026-12-04: the card asked for
+   this look and no sheet drew it, so a parcel in trouble looked like one on its way). Moving ("info") is the plain card. */
+.now--danger {
+  border-color: var(--dang);
+}
+
+.now--danger .now__ic {
+  color: var(--dang);
+}
+
 .now__body {
   min-width: 0;
 }
@@ -308,9 +318,9 @@
 /* A complaint tag reads differently from a compliment when it is CHOSEN, and identically when it is not
    — an unpicked "wrong item" that already looked like an accusation would push people toward it. */
 .chip--neg.chip--on {
-  border-color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 12%, transparent);
-  color: var(--danger);
+  border-color: var(--dang);
+  background: color-mix(in srgb, var(--dang) 12%, transparent);
+  color: var(--dang);
 }
 
 .chips {

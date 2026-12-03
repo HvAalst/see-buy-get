@@ -546,7 +546,23 @@ describe('the list kept on the phone, and the two drop-down lists gone', () => {
     expect(again.indexOf('if (trip) return goTrip(trip);')).toBeLessThan(again.indexOf('client.api.declareLeg('));
     // Near me asks the phone the same way, and is said on the shift at once.
     const near = hook.slice(hook.indexOf('const findNearby = useCallback('), hook.indexOf('const repeatRoute = useCallback('));
-    expect(near).toContain('const at = await herePosition();');
+    // 2026-12-04 — and checks a reading of no known speed as it goes: the newer one to secondLook, with where it looked.
+    expect(near).toContain('const at = await herePosition(10_000, second.moved);');
+    expect(near).toContain('const second = secondLook(radiusKm, () => mine === searchSeq.current, (at) => void lookAgainNear(mine, at, radiusKm));');
+    expect(near.indexOf('setState((s) => withOffers(s, v));')).toBeLessThan(near.indexOf('second.looked(at);'));
+    expect(near.indexOf('second.looked(at);')).toBeGreaterThan(0);
+  });
+
+  it('looks again near the driver quietly: never over another search, a failed look, or a list the driver has started through (2026-12-04)', () => {
+    const hook = readFileSync('src/apps/driver/useDriverApp.ts', 'utf8').replace(/\r\n/g, '\n');
+    const again = hook.slice(hook.indexOf('const lookAgainNear = useCallback('), hook.indexOf('const findNearby = useCallback('));
+    expect(again).toContain('if (r.error || mine !== searchSeq.current) return;');
+    expect(again).toContain("setState((s) => (s.screen !== 'offers' || s.offerIndex !== 0 ? s : withOffers(s, v)));");
+    // Every search for work counts one up, so a second look never lands on a road's offers.
+    const route = hook.slice(hook.indexOf('const runSuggest = useCallback('), hook.indexOf('/* ------------------------------------------------- the hold on'));
+    expect(route).toContain('searchSeq.current += 1;');
+    const near = hook.slice(hook.indexOf('const findNearby = useCallback('), hook.indexOf('const repeatRoute = useCallback('));
+    expect(near).toContain('const mine = (searchSeq.current += 1);');
   });
   it('asks nobody for a list of shops and hubs, and shows no drop-down list for a route', () => {
     const hook = readFileSync('src/apps/driver/useDriverApp.ts', 'utf8');

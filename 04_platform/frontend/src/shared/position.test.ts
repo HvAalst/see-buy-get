@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { afterEach, beforeEach } from 'vitest';
-import { askEvery, currentPosition, forgetFix, handoverFix, HANDOVER_FIX_FRESH_MS, HERE_FRESH_MOVING_MS, HERE_FRESH_MS, herePosition, recentPosition, shouldReport } from './position';
+import { askEvery, currentPosition, forgetFix, handoverFix, HANDOVER_FIX_FRESH_MS, HERE_FRESH_MOVING_MS, HERE_FRESH_MS, herePosition, readingUnsure, recentPosition, shouldReport } from './position';
 
 const at = (lat: number, lng: number) => ({ lat, lng });
 
@@ -178,5 +178,58 @@ describe('herePosition — where the phone is, without the wait (2026-12-03)', (
     answer = (ok) => ok(moving(-1.01, 36.82, t0 + 660_000, null));
     await currentPosition(100);
     expect(recentPosition(t0 + 660_000 + HERE_FRESH_MOVING_MS + 1)).toEqual({ lat: -1.01, lng: 36.82 });
+  });
+
+  // 2026-12-04 — a reading whose speed nobody knows, older than half a minute: used at once, and the phone asked again.
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+
+  it('a reading of no known speed, older than half a minute: given at once, then the newer one handed over', async () => {
+    const t0 = Date.now() - HERE_FRESH_MOVING_MS - 5_000;
+    answer = (ok) => ok(moving(-1.28, 36.82, t0, null));
+    await currentPosition(100);
+    expect(readingUnsure()).toBe(true);
+    const newer = vi.fn();
+    answer = (ok) => ok(moving(-1.26, 36.82, Date.now(), null));
+    // The old reading at once: the search does not wait for the phone.
+    expect(await herePosition(100, newer)).toEqual({ lat: -1.28, lng: 36.82 });
+    expect(asked).toHaveBeenCalledTimes(2);
+    await settle();
+    expect(newer).toHaveBeenCalledWith({ lat: -1.26, lng: 36.82 });
+    // The phone's answer is the reading now; nothing more to check.
+    expect(readingUnsure()).toBe(false);
+  });
+
+  it('asks nothing more of a reading younger than half a minute, of one whose speed is known, or of a caller that wants no check', async () => {
+    const newer = vi.fn();
+    // Twenty seconds old, speed unknown.
+    answer = (ok) => ok(moving(-1.28, 36.82, Date.now() - 20_000, null));
+    await currentPosition(100);
+    expect(readingUnsure()).toBe(false);
+    await herePosition(100, newer);
+    // A minute old, the phone standing by its own word.
+    forgetFix();
+    answer = (ok) => ok(moving(-1.28, 36.82, Date.now() - 60_000, 0));
+    await currentPosition(100);
+    expect(readingUnsure()).toBe(false);
+    await herePosition(100, newer);
+    // A minute old and unsure, but the caller asked for no check.
+    forgetFix();
+    answer = (ok) => ok(moving(-1.28, 36.82, Date.now() - 60_000, null));
+    await currentPosition(100);
+    expect(readingUnsure()).toBe(true);
+    await herePosition(100);
+    await settle();
+    expect(asked).toHaveBeenCalledTimes(3);
+    expect(newer).not.toHaveBeenCalled();
+  });
+
+  it('a phone that cannot say a second time leaves the first reading standing', async () => {
+    answer = (ok) => ok(moving(-1.28, 36.82, Date.now() - 60_000, null));
+    await currentPosition(100);
+    const newer = vi.fn();
+    answer = (_ok, no) => no();
+    expect(await herePosition(100, newer)).toEqual({ lat: -1.28, lng: 36.82 });
+    await settle();
+    expect(newer).not.toHaveBeenCalled();
   });
 });

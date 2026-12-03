@@ -9,7 +9,7 @@
 import { energyFits } from '../../shared/vehicleEnergy';
 import { formatDate, type Translate } from '../../shared/i18n';
 import { cash, perKmText } from '../../shared/money';
-import type { GeoPoint } from '../../shared/geo';
+import { haversineKm, type GeoPoint } from '../../shared/geo';
 import type { Benchmark, BlockerKind, BoardRow, Claimable, DriverStatus, PriceBreakdown } from './types';
 
 /* -------------------------------------------------------------- capacity -- */
@@ -88,6 +88,40 @@ export function nearOnOpen(account: NearSet | undefined, phone: { radiusKm: numb
   return { radiusKm: workRadius(phone.radiusKm ?? Number.NaN), ...(phone.minEarn && phone.minEarn > 0 ? { minEarn: phone.minEarn } : {}), push: pending || (!account && onPhone) };
 }
 
+/**
+ * 2026-12-04 — MOVED FAR ENOUGH THAT THE LOADS FOUND ARE NOT THE LOADS NEAR THEM: further than a quarter of how far they
+ * look. Within 2 km, half a kilometre on; within 15, nearly four. Less than that, the list found still stands.
+ */
+export function movedFar(from: GeoPoint, to: GeoPoint, radiusKm: number): boolean {
+  return haversineKm(from, to) > radiusKm / 4;
+}
+
+/**
+ * 2026-12-04 — WHEN TO LOOK AGAIN NEAR THE DRIVER. A search near the driver may start from a reading of no known speed;
+ * the phone is asked again as it goes (`herePosition` with `onNewer`). Two things come back, in either order: the first
+ * search's loads on screen, with where it looked (`looked`), and the phone's newer position (`moved`). Once both are in
+ * and the phone moved far (`movedFar`), look once more from there — never for a search another has overtaken.
+ */
+export function secondLook(radiusKm: number, stillMine: () => boolean, again: (at: GeoPoint) => void): { looked: (at: GeoPoint) => void; moved: (p: GeoPoint) => void } {
+  let first: GeoPoint | null = null;
+  let newer: GeoPoint | null = null;
+  const decide = () => {
+    if (!first || !newer || !stillMine() || !movedFar(first, newer, radiusKm)) return;
+    const at = newer;
+    newer = null;
+    again(at);
+  };
+  return {
+    looked: (at) => {
+      first = at;
+      decide();
+    },
+    moved: (p) => {
+      newer = p;
+      decide();
+    },
+  };
+}
 
 /** True once there is no usable space left — turns the capacity bar red. */
 export function isFull(remainingKg: number): boolean {

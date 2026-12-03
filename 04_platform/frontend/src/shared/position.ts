@@ -129,10 +129,34 @@ export function recentPosition(now: number = Date.now()): GeoPoint | null {
   return { lat: lastFix.lat, lng: lastFix.lng };
 }
 
-/** Where the phone is: a fresh reading at once, else asked now, waiting no longer than `timeoutMs`. */
-export function herePosition(timeoutMs = 10_000): Promise<GeoPoint | null> {
+/**
+ * 2026-12-04 — A READING WHOSE SPEED NOBODY KNOWS. Some phones give no speed, and one reading gives nothing to work it out
+ * from: two minutes old, such a phone may be 2 km down the road. Older than a moving phone's half minute, it is a reading
+ * to check — used at once all the same, so nobody waits for the phone.
+ */
+export function readingUnsure(now: number = Date.now()): boolean {
+  return Boolean(lastFix) && lastFix!.speedMps === undefined && now - lastFix!.ms > HERE_FRESH_MOVING_MS;
+}
+
+/**
+ * Where the phone is: a fresh reading at once, else asked now, waiting no longer than `timeoutMs`. With `onNewer`, a
+ * reading given at once that is unsure (`readingUnsure`) is checked: the phone is asked again, and the newer position
+ * handed over — for the caller to say whether it moved far enough to matter.
+ */
+export function herePosition(timeoutMs = 10_000, onNewer?: (p: GeoPoint) => void): Promise<GeoPoint | null> {
   const recent = recentPosition();
-  return recent ? Promise.resolve(recent) : currentPosition(timeoutMs);
+  if (!recent) return currentPosition(timeoutMs);
+  if (onNewer && readingUnsure()) {
+    void currentPosition(timeoutMs).then((p) => {
+      if (!p) return;
+      try {
+        onNewer(p);
+      } catch {
+        /* a bad handler must not take the reading down with it */
+      }
+    });
+  }
+  return Promise.resolve(recent);
 }
 
 /**

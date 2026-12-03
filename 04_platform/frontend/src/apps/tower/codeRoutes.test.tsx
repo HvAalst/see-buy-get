@@ -44,7 +44,7 @@ describe('the words of the Sign-in codes screen', () => {
 
   it('a route as a tag, a week as a line, a change as who did what where', () => {
     expect(routeTag(routes[1], t)).toEqual({ tone: 'ok', tag: t('tower.codes.state.ready') });
-    expect(routeTag(routes[0], t).tone).toBe('muted');
+    expect(routeTag(routes[0], t).tone).toBe('quiet');
     expect(countLine(ke.counts[1], t)).toBe(t('tower.codes.count', { asked: 40, delivered: 37, entered: 35, failed: 3 }));
     expect(countLine(ke.counts[0], t)).toBe(t('tower.codes.count.none'));
     const name = (c: string) => (c === 'KE' ? 'Kenya' : c);

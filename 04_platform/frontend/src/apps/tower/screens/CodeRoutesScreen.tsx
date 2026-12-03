@@ -138,7 +138,7 @@ export function CodeRoutesBody({
           return (
             <div key={c.country} class="cnote" style="margin-top:12px">
               <p>
-                <b>{nameOf(c.country)}</b> <span class="chint">({c.country})</span> <span class={`ctag ctag--${c.switchedOn ? 'ok' : 'muted'}`}>{t(c.switchedOn ? 'tower.codes.switchedOn' : 'tower.codes.notSwitchedOn')}</span>
+                <b>{nameOf(c.country)}</b> <span class="chint">({c.country})</span> <span class={`ctag ctag--${c.switchedOn ? 'ok' : 'quiet'}`}>{t(c.switchedOn ? 'tower.codes.switchedOn' : 'tower.codes.notSwitchedOn')}</span>
                 {c.changed ? <span class="chint"> · {t('tower.codes.changed')}</span> : null}
               </p>
               <p class={goes.tone === 'ok' ? 'chint' : 'cerr'}>{goes.line}</p>
@@ -147,7 +147,7 @@ export function CodeRoutesBody({
                   const off = c.off.includes(route);
                   return (
                     <li key={route} style="margin-top:6px">
-                      <b>{ROUTE_NAME[route]}</b> <span class={`ctag ctag--${off ? 'muted' : 'ok'}`}>{t(off ? 'tower.codes.off' : 'tower.codes.on')}</span>
+                      <b>{ROUTE_NAME[route]}</b> <span class={`ctag ctag--${off ? 'quiet' : 'ok'}`}>{t(off ? 'tower.codes.off' : 'tower.codes.on')}</span>
                       <span class="chint"> · {countLine(c.counts.find((n) => n.route === route), t)}</span>
                       {writer ? (
                         <span style="margin-left:8px">
@@ -176,7 +176,7 @@ export function CodeRoutesBody({
                   const setUp = view.routes.find((r) => r.id === route)?.state === 'ready';
                   return (
                     <li key={route} style="margin-top:6px">
-                      <b>{ROUTE_NAME[route]}</b> <span class={`ctag ctag--${offered ? (setUp ? 'ok' : 'warn') : 'muted'}`}>{t(offered ? (setUp ? 'tower.codes.offered' : 'tower.codes.offeredNotSetUp') : 'tower.codes.notOffered')}</span>
+                      <b>{ROUTE_NAME[route]}</b> <span class={`ctag ctag--${offered ? (setUp ? 'ok' : 'warn') : 'quiet'}`}>{t(offered ? (setUp ? 'tower.codes.offered' : 'tower.codes.offeredNotSetUp') : 'tower.codes.notOffered')}</span>
                       <span class="chint"> · {countLine(c.counts.find((n) => n.route === route), t)}</span>
                       {writer ? (
                         <span style="margin-left:8px">

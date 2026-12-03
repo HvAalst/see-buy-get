@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { t } from '../../shared/i18n'; // English is the base catalog, so the real `t` yields the English literals
 import { litresOf, loadSpaceBody,
@@ -38,6 +38,8 @@ import { litresOf, loadSpaceBody,
   minEarnFilter,
   workRadius,
   nearOnOpen,
+  movedFar,
+  secondLook,
   cash,
   perKmText,
   offerSpoken,
@@ -356,6 +358,53 @@ describe('freight pricing (S34)', () => {
     expect(nearOnOpen(undefined, none, false)).toEqual({ radiusKm: 5, push: false });
     // Out of range from either side is brought within it.
     expect(nearOnOpen({ radiusKm: 40, minEarn: 0 }, none, false)).toEqual({ radiusKm: 15, push: false });
+  });
+
+  // 2026-12-04 — a search near the driver from a reading of no known speed: looked at again where the phone has moved far.
+  const at = { lat: -1.28, lng: 36.82 };
+  // About 0.56 km north for every 0.005 degrees of latitude.
+  const north = (deg: number) => ({ lat: -1.28 + deg, lng: 36.82 });
+
+  it('movedFar: further than a quarter of how far the driver looks', () => {
+    expect(movedFar(at, north(0.005), 2)).toBe(true); // 0.56 km of 0.5
+    expect(movedFar(at, north(0.004), 2)).toBe(false); // 0.44 km
+    expect(movedFar(at, north(0.03), 15)).toBe(false); // 3.3 km of 3.75
+    expect(movedFar(at, north(0.035), 15)).toBe(true); // 3.9 km
+    expect(movedFar(at, at, 1)).toBe(false);
+  });
+
+  it('secondLook: once the first loads are on screen and the phone has answered, in either order, looks once more from there', () => {
+    const again: Array<{ lat: number; lng: number }> = [];
+    // The phone answers first, the loads land after.
+    const a = secondLook(2, () => true, (p) => again.push(p));
+    a.moved(north(0.01));
+    expect(again).toEqual([]);
+    a.looked(at);
+    expect(again).toEqual([north(0.01)]);
+    // The loads first, then the phone.
+    const b = secondLook(2, () => true, (p) => again.push(p));
+    b.looked(at);
+    b.moved(north(0.02));
+    expect(again).toEqual([north(0.01), north(0.02)]);
+    // Once only: the same answer does not look twice.
+    b.looked(at);
+    expect(again).toHaveLength(2);
+  });
+
+  it('secondLook: never where the phone has hardly moved, nor for a search another has overtaken', () => {
+    const again = vi.fn();
+    const near = secondLook(2, () => true, again);
+    near.looked(at);
+    near.moved(north(0.004));
+    const overtaken = secondLook(2, () => false, again);
+    overtaken.looked(at);
+    overtaken.moved(north(0.05));
+    // Nor where the first search found nothing to show, or the phone never answered.
+    const unanswered = secondLook(2, () => true, again);
+    unanswered.looked(at);
+    const unlooked = secondLook(2, () => true, again);
+    unlooked.moved(north(0.05));
+    expect(again).not.toHaveBeenCalled();
   });
 
   it('workRadius keeps how far near me looks within its ends: whole kilometres, 1 to 15 (2026-12-03)', () => {

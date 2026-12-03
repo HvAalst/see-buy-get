@@ -296,7 +296,7 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
               <button
                 key={v.vehicleId}
                 type="button"
-                class={`row${vehicleId === v.vehicleId ? ' row--on' : ''}`}
+                class="row"
                 role="listitem"
                 aria-pressed={vehicleId === v.vehicleId}
                 disabled={v.busy || Boolean(v.offRoad?.length)}
@@ -406,7 +406,7 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
           {mine.length > 1 ? (
             <div class="rows" role="list">
               {mine.map((v) => (
-                <button key={v.vehicleId} type="button" class={`row${v.vehicleId === sticker.vehicleId ? ' row--on' : ''}`} onClick={() => setSticker(v)}>
+                <button key={v.vehicleId} type="button" class="row" role="listitem" aria-pressed={v.vehicleId === sticker.vehicleId} onClick={() => setSticker(v)}>
                   <span class="row__ic">
                     <Icon name={isRidden(v.vehicleClass) ? 'bike' : 'truck'} size={24} />
                   </span>
@@ -448,7 +448,7 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
               <button
                 key={`${l.fromLabel}-${l.toLabel}`}
                 type="button"
-                class={`row${legIndex === i ? ' row--on' : ''}`}
+                class="row"
                 role="listitem"
                 aria-pressed={legIndex === i}
                 onClick={() => setLegIndex(legIndex === i ? null : i)}

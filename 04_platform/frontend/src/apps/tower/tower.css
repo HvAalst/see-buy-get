@@ -362,7 +362,7 @@
   gap: 6px;
   margin: 0 0 8px;
   font-size: var(--c-fs-sm);
-  color: var(--warn);
+  color: #8a3b00; /* the console’s warning ink, as .ctag--warn; --warn was set by no sheet (2026-12-04) */
 }
 
 .twr-evidence__shot:disabled .twr-evidence__img,
@@ -377,7 +377,7 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--warn);
+  color: #8a3b00; /* the console’s warning ink, as .ctag--warn; --warn was set by no sheet (2026-12-04) */
 }
 
 /*

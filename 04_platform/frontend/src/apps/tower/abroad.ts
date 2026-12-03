@@ -13,10 +13,11 @@ export type BorderChange = components['schemas']['BorderChange'];
 type T = (key: MessageKey, params?: Record<string, string | number>) => string;
 
 /** A route's state as a tag: on, waiting for a second person, or off. */
-export function routeStateTag(r: BorderRoute, t: T): { tone: 'ok' | 'warn' | 'muted'; tag: string } {
+export function routeStateTag(r: BorderRoute, t: T): { tone: 'ok' | 'warn' | 'quiet'; tag: string } {
   if (r.state === 'on') return { tone: 'ok', tag: t('tower.abroad.state.on') };
   if (r.state === 'waiting') return { tone: 'warn', tag: t('tower.abroad.state.waiting') };
-  return { tone: 'muted', tag: t('tower.abroad.state.off') };
+  // 'quiet', the console's drawn tone for "not on" (2026-12-04: 'muted' was asked for here and drawn nowhere).
+  return { tone: 'quiet', tag: t('tower.abroad.state.off') };
 }
 
 /** One thing a route needs, said with its countries' names. */

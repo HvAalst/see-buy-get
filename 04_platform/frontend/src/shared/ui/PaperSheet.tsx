@@ -165,7 +165,7 @@ export function PaperSheet({ state, look = 'app', share, startsAs }: { state: Pa
   const got = state.got;
   return (
     <Sheet open={state.open} onClose={state.close} title={state.title}>
-      <div class={`paper paper--${look}`}>
+      <div class="paper">
         {state.loading ? (
           <p class={look === 'console' ? 'chint' : 'paper__wait'} role="status">
             {t('common.doc.loading')}
