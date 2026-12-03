@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { PALETTE, SHELF } from '../palette';
 
 /**
  * A DRAWING IN A HELP ARTICLE (2026-12-01 — the owner, of the shelves: "in the help page we may want to put an
@@ -17,10 +18,10 @@ export type HelpPictureKind = 'shelf' | 'bag-seal' | 'load-seal';
 
 /** The first four columns' colours: the rail a letter stands on, and the tint of the places under it. */
 const COLUMNS = [
-  { letter: 'A', rail: '#e5484d', tint: '#fde2e1', back: '#f6c9c7' },
-  { letter: 'B', rail: '#f08c3a', tint: '#fde6d2', back: '#f6d2b4' },
-  { letter: 'C', rail: '#f2c230', tint: '#fdf1cc', back: '#f5e3a6' },
-  { letter: 'D', rail: '#3fae6a', tint: '#d9f2e0', back: '#bfe6cb' },
+  { letter: 'A', rail: SHELF.Red.ink, tint: SHELF.Red.tint, back: '#f6c9c7' },
+  { letter: 'B', rail: SHELF.Orange.ink, tint: SHELF.Orange.tint, back: '#f6d2b4' },
+  { letter: 'C', rail: SHELF.Amber.ink, tint: SHELF.Amber.tint, back: '#f5e3a6' },
+  { letter: 'D', rail: SHELF.Green.ink, tint: SHELF.Green.tint, back: '#bfe6cb' },
 ];
 const ROWS = 3;
 const LEFT = 52; // where the first column starts, after the post that carries the row numbers
@@ -28,7 +29,7 @@ const TOP = 66; // where the first row starts, under the rail that carries the l
 const W = 62;
 const H = 50;
 const DEPTH = { x: 34, y: -22 };
-const NAVY = '#1c2a4a';
+const NAVY = PALETTE.navy;
 
 /** Where a parcel stands in the drawing: column and row from 0. The last one is the place the caption names. */
 const PARCELS: Array<[number, number]> = [[0, 0], [1, 1], [2, 0], [3, 2]];
@@ -161,7 +162,7 @@ function BagSeal() {
       <rect x="100" y="75" width="12" height="10" rx="2" fill="#ffffff" stroke={NAVY} stroke-width="1.5" />
       <rect x="116" y="75" width="12" height="10" rx="2" fill="#ffffff" stroke={NAVY} stroke-width="1.5" />
       {/* The seal: one loop through both pulls, pulled tight, its tag hanging down the front. */}
-      <path d="M106,84 Q114,98 122,84" fill="none" stroke="#d93a3f" stroke-width="3" stroke-linecap="round" />
+      <path d="M106,84 Q114,98 122,84" fill="none" stroke={PALETTE.dang} stroke-width="3" stroke-linecap="round" />
       <rect x="107" y="93" width="14" height="9" rx="2" fill="#f2c230" stroke={NAVY} stroke-width="1.2" />
       <path d="M70,120 Q104,134 142,120 M66,150 Q104,166 148,150" fill="none" stroke={NAVY} stroke-width="1" opacity="0.35" />
       <PhotoCorners x={26} y={56} w={176} h={160} />
@@ -171,7 +172,7 @@ function BagSeal() {
         <rect x="282" y="62" width="26" height="20" rx="4" fill="#ffffff" stroke={NAVY} stroke-width="2" />
         <circle cx="249" cy="72" r="4" fill="none" stroke={NAVY} stroke-width="1.5" />
         <circle cx="295" cy="72" r="4" fill="none" stroke={NAVY} stroke-width="1.5" />
-        <path d="M249,72 Q272,122 295,72" fill="none" stroke="#d93a3f" stroke-width="5" stroke-linecap="round" />
+        <path d="M249,72 Q272,122 295,72" fill="none" stroke={PALETTE.dang} stroke-width="5" stroke-linecap="round" />
         <SealTag x={226} y={112} number="482615" />
       </CloseUp>
     </svg>

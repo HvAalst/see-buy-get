@@ -48,11 +48,8 @@ describe('the Shop app’s counter, paid from a QR code', () => {
     expect(paid).not.toContain(t('agent.accept.pay.askQr'));
   });
 
-  it('the counter asks no phone, and reads a page for as long as Mollie keeps it open', () => {
-    const app = readFileSync(join('src', 'apps/agent/useAgentApp.ts'), 'utf8');
-    expect(app).toContain('client.api.askPhonePayment(did, parcelId, byQr ? undefined : phone.trim())');
-    expect(app).toContain('(pay.byQr ? 16 : 3) * 60_000');
-  });
+  // The counter asks no phone, and reads a page for as long as Mollie keeps it open: run in apps/agent/hook-runs.test.ts
+  // (2026-12-03).
 });
 
 describe('the Partner app connects its own Mollie account', () => {

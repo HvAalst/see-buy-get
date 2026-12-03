@@ -319,7 +319,7 @@
    — an unpicked "wrong item" that already looked like an accusation would push people toward it. */
 .chip--neg.chip--on {
   border-color: var(--dang);
-  background: color-mix(in srgb, var(--dang) 12%, transparent);
+  background: var(--dang-light);
   color: var(--dang);
 }
 

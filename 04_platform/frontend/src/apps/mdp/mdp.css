@@ -191,6 +191,18 @@
 /* A stable colour per DESTINATION so a worker matches bag ↔ instruction at a glance.
    Functional colour-coding (data), not chrome: it appears only as this key square and
    the placement panel's edge. All eight read against white and never carry text. */
+/* The eight place colours, first to eighth: written once, read by the key square and the panel's edge. */
+:root {
+  --place-0: #0e7c5a;
+  --place-1: #2563eb;
+  --place-2: #d97706;
+  --place-3: #7c3aed;
+  --place-4: #db2777;
+  --place-5: #0891b2;
+  --place-6: #65a30d;
+  --place-7: var(--dang);
+}
+
 .swatch {
   flex: none;
   width: 16px;
@@ -198,14 +210,14 @@
   border-radius: 5px;
 }
 
-.swatch--0 { background: #0e7c5a; }
-.swatch--1 { background: #2563eb; }
-.swatch--2 { background: #d97706; }
-.swatch--3 { background: #7c3aed; }
-.swatch--4 { background: #db2777; }
-.swatch--5 { background: #0891b2; }
-.swatch--6 { background: #65a30d; }
-.swatch--7 { background: #dc2626; }
+.swatch--0 { background: var(--place-0); }
+.swatch--1 { background: var(--place-1); }
+.swatch--2 { background: var(--place-2); }
+.swatch--3 { background: var(--place-3); }
+.swatch--4 { background: var(--place-4); }
+.swatch--5 { background: var(--place-5); }
+.swatch--6 { background: var(--place-6); }
+.swatch--7 { background: var(--place-7); }
 
 /* ------------------------------------------------------- placement panel -- */
 
@@ -219,14 +231,14 @@
   padding: 18px;
 }
 
-.place--0 { border-left-color: #0e7c5a; }
-.place--1 { border-left-color: #2563eb; }
-.place--2 { border-left-color: #d97706; }
-.place--3 { border-left-color: #7c3aed; }
-.place--4 { border-left-color: #db2777; }
-.place--5 { border-left-color: #0891b2; }
-.place--6 { border-left-color: #65a30d; }
-.place--7 { border-left-color: #dc2626; }
+.place--0 { border-left-color: var(--place-0); }
+.place--1 { border-left-color: var(--place-1); }
+.place--2 { border-left-color: var(--place-2); }
+.place--3 { border-left-color: var(--place-3); }
+.place--4 { border-left-color: var(--place-4); }
+.place--5 { border-left-color: var(--place-5); }
+.place--6 { border-left-color: var(--place-6); }
+.place--7 { border-left-color: var(--place-7); }
 
 .place__k {
   font-size: 14px;

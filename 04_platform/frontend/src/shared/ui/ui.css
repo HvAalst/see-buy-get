@@ -443,7 +443,7 @@
 .sheet__backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 9, 99, 0.34); /* the brand navy (0 9 99), matching --navy */
+  background: var(--scrim);
   z-index: 60;
   animation: sbg-fade 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
@@ -603,7 +603,7 @@
   margin-inline: -12px;
   padding: 12px;
   border-radius: var(--r-card);
-  background: #d9dde3;
+  background: var(--bd-soft);
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }
@@ -623,7 +623,7 @@
   box-sizing: border-box;
   overflow: hidden;
   background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 9, 99, 0.18), 0 6px 18px rgba(0, 9, 99, 0.1);
+  box-shadow: var(--sh-paper);
   transform-origin: 0 0;
 }
 
@@ -3165,7 +3165,7 @@ a.nitem {
   background: var(--card);
   border: 1px solid var(--bd-soft);
   border-radius: 16px;
-  box-shadow: 0 18px 40px rgba(16, 20, 50, 0.16);
+  box-shadow: var(--sh-lg);
 }
 
 .acct__head {
@@ -3427,7 +3427,7 @@ a.nitem {
   letter-spacing: normal;
   text-align: left;
   white-space: normal;
-  box-shadow: 0 8px 24px rgba(16, 24, 64, 0.25);
+  box-shadow: var(--sh-lg);
 }
 /* Above the word where below it would run off the screen. */
 .abbr__tip--up {

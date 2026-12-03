@@ -182,7 +182,7 @@
 }
 
 .temp-strip--breach {
-  background: rgba(220, 38, 38, 0.08);
+  background: var(--dang-light);
   border-color: var(--dang);
   color: var(--dang);
 }

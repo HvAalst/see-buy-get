@@ -78,6 +78,53 @@
      The phone apps say a warning in navy, never in this. 2026-12-03: three sheets asked for a --warn or --warn-ink
      that nothing set. */
   --warn-ink: #8a3b00;
+  /* A stop on a desk screen: its ground, its edge and its words (.cerr, .ctag--danger), and the ground of a phone's alarm
+     strip. 2026-12-03: written as raw codes in three sheets. */
+  --dang-light: #fdecec;
+  --dang-line: #f5c2c2;
+  --dang-ink: #7f1d1d;
+
+  /* --- a shelf's columns ----------------------------------------------
+     The ten colours a shop's shelf columns carry (SHELF_COLORS in shared/shelfSlot.ts), first to tenth: the ink of the
+     band on the printed label and of the rail in the help's drawing, and the light tint of the places under it on the
+     screen. A picture of the shelf on the wall, like the plate: no other part of the interface takes these. */
+  --shelf-red: #d93a3f;
+  --shelf-red-tint: #fde2e1;
+  --shelf-orange: #ee8130;
+  --shelf-orange-tint: #fde6d2;
+  --shelf-amber: #f0bd1f;
+  --shelf-amber-tint: #fdf1cc;
+  --shelf-green: #2f9e5b;
+  --shelf-green-tint: #d9f2e0;
+  --shelf-teal: #1d9a94;
+  --shelf-teal-tint: #d2f0ee;
+  --shelf-blue: #2f6fdc;
+  --shelf-blue-tint: #dbe8fd;
+  --shelf-indigo: #4b46c8;
+  --shelf-indigo-tint: #e4e2fb;
+  --shelf-violet: #8a45cf;
+  --shelf-violet-tint: #eddcfb;
+  --shelf-pink: #d9488f;
+  --shelf-pink-tint: #fbdcec;
+  --shelf-brown: #8a5a33;
+  --shelf-brown-tint: #ece0d6;
+
+  /* --- the paper pages ------------------------------------------------
+     The public site and the help (public.css, help.css) are paper, not the apps' grey: the paper, its rule, its quiet
+     ink, and the orange as words a reader must read (deeper than --org: above 4.5:1 on the paper). Then the help's
+     dark — the one dark there is, a switch on the help pages for a driver at night (the owner, 2026-10-22), never the
+     apps': the night ground, its paper, rule, ink and quiet ink, and the dark ink that stays on orange. Both sheets read
+     these; 2026-12-03 each wrote its own copy of the same ten. */
+  --paper: #fbfaf7;
+  --paper-rule: #d9d5ca;
+  --paper-muted: #4b5170;
+  --paper-link: #b54600;
+  --night: #141821;
+  --night-paper: #1c2130;
+  --night-rule: #2c3344;
+  --night-ink: #e8e9ee;
+  --night-muted: #a3a9b6;
+  --night-on-org: #1a1206;
 
   /* --- a number plate, drawn as one ----------------------------------
      2026-12-02, the owner's own choice for the Driver app: "a numberplate lookalike button (bright yellow, large black
@@ -90,6 +137,10 @@
      a generic grey drop. Kept in sync with --navy by hand — rgba() cannot take a hex custom property. */
   --sh-sm: 0 2px 8px rgba(0, 9, 99, 0.06);
   --sh-lg: 0 14px 36px rgba(0, 9, 99, 0.18);
+  /* A sheet of paper lying on its grey ground (the paper preview). */
+  --sh-paper: 0 1px 3px rgba(0, 9, 99, 0.18), 0 6px 18px rgba(0, 9, 99, 0.1);
+  /* What dims the screen behind a sheet: the navy, see-through. */
+  --scrim: rgba(0, 9, 99, 0.34);
 
   /* --- geometry ------------------------------------------------------- */
   --r-ctl: 9px;             /* controls */

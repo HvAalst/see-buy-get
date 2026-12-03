@@ -908,7 +908,7 @@
   margin-top: 4px;
 }
 .twr-zonerow--on td {
-  background: rgba(251, 98, 0, 0.06);
+  background: var(--org-light);
 }
 /* 2026-11-08 — a country's price card: the table of prices, an estimated cost under each. */
 .twr-card {
@@ -1211,7 +1211,7 @@
 }
 
 .twr-checklist li.is-met {
-  color: var(--ok, #1f7a3a);
+  color: var(--ok);
 }
 
 .twr-checklist li.is-missing {

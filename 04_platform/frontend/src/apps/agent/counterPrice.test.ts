@@ -120,8 +120,5 @@ describe('a walk-up to another EU country priced on the phone', () => {
     expect(priceFromRow({ ...road.row, abroad: undefined }, ask, Date.parse(road.row.at))).toBeUndefined();
   });
 
-  it('the take-in says the price of a walk-up on a road route, as it does a card’s', () => {
-    const src = readFileSync(join('src/apps/agent', 'useAgentApp.ts'), 'utf8');
-    expect(src).toMatch(/q\?\.locked && \(here \|\| q\.zone \|\| q\.border \|\| q\.byRoad\)/);
-  });
+  // The take-in says the price of a walk-up on a road route, as it does a card's: run in hook-runs.test.ts (2026-12-03).
 });

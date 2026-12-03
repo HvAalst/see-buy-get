@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { PALETTE } from '../palette';
 
 /**
  * The pictures for "Install the app": how to put SeeBuyGet on the home screen, then how to turn its
@@ -16,9 +17,9 @@ import type { ComponentChildren } from 'preact';
  * Decorative: the caption carries the meaning, so each picture is hidden from screen readers.
  */
 
-const NAVY = '#000963';
-const ORANGE = '#FB6200';
-const GREY = '#AFAFB0';
+const NAVY = PALETTE.navy;
+const ORANGE = PALETTE.org;
+const GREY = PALETTE.signal;
 const WHITE = '#FFFFFF';
 
 /* ---------- the pieces every picture shares ---------- */

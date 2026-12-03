@@ -1041,9 +1041,9 @@
   margin-top: 8px;
   padding: 8px 12px;
   border-radius: var(--r-ctl);
-  background: #fdecec;
-  border: 1px solid #f5c2c2;
-  color: #7f1d1d;
+  background: var(--dang-light);
+  border: 1px solid var(--dang-line);
+  color: var(--dang-ink);
   font-size: var(--c-fs-sm);
 }
 
@@ -1065,7 +1065,7 @@
 
 /* A stop, not a warning: the thing this tags cannot work until somebody acts. */
 .ctag--danger {
-  background: #fdecec;
+  background: var(--dang-light);
   color: var(--dang);
 }
 
@@ -1858,7 +1858,7 @@
 
 .tdiff__line--removed {
   border-left-color: var(--dang);
-  background: color-mix(in srgb, var(--dang) 8%, transparent);
+  background: var(--dang-light);
 }
 
 .tdiff__line--changed {
@@ -1874,7 +1874,7 @@
 
 .tdiff del {
   color: var(--dang);
-  background: color-mix(in srgb, var(--dang) 8%, transparent);
+  background: var(--dang-light);
 }
 
 /* The text staff write (shared/documents/markdown.tsx), as the console previews it. */

@@ -14,8 +14,8 @@
 }
 
 .guide__item {
-  background: var(--bg, #fff);
-  border: 1px solid var(--bd, #c9cfd7);
+  background: var(--bg);
+  border: 1px solid var(--bd);
   border-radius: var(--r-card, 12px);
 }
 
@@ -92,8 +92,8 @@
   width: 24px;
   height: 24px;
   border-radius: 5px;
-  background: var(--org, #fb6200);
-  color: var(--navy, #000963);
+  background: var(--org);
+  color: var(--navy);
   font-weight: 800;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
@@ -125,9 +125,9 @@
   font-family: inherit;
   font-weight: 600;
   font-size: 0.9em;
-  background: var(--blue-soft, #f5f5fe);
+  background: var(--blue-soft);
   color: var(--navy, inherit);
-  border: 1px solid var(--bd, #c9cfd7);
+  border: 1px solid var(--bd);
   border-bottom-width: 2px;
   border-radius: 6px;
   padding: 0.05em 0.45em;

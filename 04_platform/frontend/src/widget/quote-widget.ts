@@ -18,6 +18,7 @@ import {
   type WidgetAttrs,
   siteBase,
 } from './logic';
+import { PALETTE } from '../shared/palette';
 
 /**
  * `<sbg-shipping-quote>` — the drop-in "calculate your shipping fee" button.
@@ -50,11 +51,11 @@ button { font: inherit; cursor: pointer; }
 .cta {
   display: inline-flex; align-items: center; gap: 8px;
   padding: 10px 16px; border-radius: var(--sbg-radius, 8px);
-  border: 1px solid var(--sbg-accent, #4c46e0); background: transparent;
-  color: var(--sbg-accent, #4c46e0); font-weight: 600;
+  border: 1px solid var(--sbg-accent, ${PALETTE.blue}); background: transparent;
+  color: var(--sbg-accent, ${PALETTE.blue}); font-weight: 600;
 }
-.cta:hover { background: color-mix(in srgb, var(--sbg-accent, #4c46e0) 8%, transparent); }
-.cta:focus-visible, select:focus-visible, .where:focus-visible, .go:focus-visible, .link:focus-visible, .follow a:focus-visible { outline: 2px solid var(--sbg-accent, #4c46e0); outline-offset: 2px; }
+.cta:hover { background: color-mix(in srgb, var(--sbg-accent, ${PALETTE.blue}) 8%, transparent); }
+.cta:focus-visible, select:focus-visible, .where:focus-visible, .go:focus-visible, .link:focus-visible, .follow a:focus-visible { outline: 2px solid var(--sbg-accent, ${PALETTE.blue}); outline-offset: 2px; }
 .panel {
   margin-top: 10px; padding: 16px; min-width: 260px; max-width: 340px;
   border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
@@ -84,7 +85,7 @@ select, .where {
 
 .go {
   margin-top: 14px; width: 100%; padding: 10px 14px; border: 0;
-  border-radius: var(--sbg-radius, 8px); background: var(--sbg-accent, #4c46e0);
+  border-radius: var(--sbg-radius, 8px); background: var(--sbg-accent, ${PALETTE.blue});
   color: #fff; font-weight: 600;
 }
 .go[disabled] { opacity: .5; cursor: default; }
@@ -95,8 +96,8 @@ select, .where {
 .row b { font-weight: 600; }
 .hint { margin: 6px 0 0; font-size: 12px; opacity: .6; }
 .flag { margin-top: 10px; font-size: 12px; opacity: .75; }
-.err { margin-top: 12px; font-size: 13px; color: #a33a3a; }
-.link { background: none; border: 0; padding: 0; color: var(--sbg-accent, #4c46e0); text-decoration: underline; font-size: 13px; }
+.err { margin-top: 12px; font-size: 13px; color: ${PALETTE.dang}; }
+.link { background: none; border: 0; padding: 0; color: var(--sbg-accent, ${PALETTE.blue}); text-decoration: underline; font-size: 13px; }
 /* The invitation under a price. Outlined, not filled: the filled button on this panel is the price, and this is what
    comes after it — asked for once the buyer has their answer, never before. */
 .follow { margin-top: 14px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
@@ -104,10 +105,10 @@ select, .where {
 .follow p { margin: 4px 0 10px; font-size: 13px; opacity: .75; }
 .follow a {
   display: block; text-align: center; padding: 9px 14px; border-radius: var(--sbg-radius, 8px);
-  border: 1px solid var(--sbg-accent, #4c46e0); color: var(--sbg-accent, #4c46e0);
+  border: 1px solid var(--sbg-accent, ${PALETTE.blue}); color: var(--sbg-accent, ${PALETTE.blue});
   font-weight: 600; font-size: 14px; text-decoration: none;
 }
-.follow a:hover { background: color-mix(in srgb, var(--sbg-accent, #4c46e0) 8%, transparent); }
+.follow a:hover { background: color-mix(in srgb, var(--sbg-accent, ${PALETTE.blue}) 8%, transparent); }
 `;
 
 const ATTRS = ['api', 'key', 'from-point', 'from-country', 'from-area', 'weight-kg', 'length-cm', 'width-cm', 'height-cm', 'size', 'label', 'locale', 'site', 'store'];

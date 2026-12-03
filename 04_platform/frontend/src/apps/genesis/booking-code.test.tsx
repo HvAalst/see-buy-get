@@ -31,8 +31,7 @@ describe('a Send-app booking, at booking', () => {
 
 describe('the same booking, at the counter', () => {
   it('paid: its label, made only now, printed from the take-in sheet — on screen or on the thermal printer', () => {
-    const app = read('apps/agent/useAgentApp.ts');
-    expect(app).toMatch(/pm\.kind === 'peer_send' && narrow<\{ label\?: \{ svg\?: string \} \}>\(r\.data\)\?\.label\?\.svg/);
+    // The label kept from the take-in, a person's booking's only: run in agent/hook-runs.test.ts (2026-12-03).
     const screen = read('apps/agent/screens/AcceptScreen.tsx');
     expect(screen).toMatch(/\{state\.intakeDone\.label \? \(\s*<>\s*<p class="t-body">\{t\('agent\.accept\.donePrintLabel', \{ parcel: state\.intakeDone\.parcelId \}\)\}<\/p>\s*<TakenInLabel label=\{state\.intakeDone\.label\} onThermal=/);
     expect(t('agent.accept.donePrintLabel' as never, { parcel: 'PUD-1' } as never)).toBe('Paid: print the label of PUD-1 now and stick it on.');

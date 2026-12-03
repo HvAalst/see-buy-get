@@ -1,5 +1,6 @@
 import type { components } from '../../lib/sbg';
 import type { MessageKey, Translate } from '../../shared/i18n';
+import { CHART, PALETTE } from '../../shared/palette';
 
 /** 2026-11-12 — where hubs are needed (the plan "Hubs on the Road", step 3): the words and colours of the console's map. */
 export type HubDensity = components['schemas']['HubDensityView'];
@@ -8,11 +9,11 @@ export type HubRow = components['schemas']['HubRow'];
 type DensityZone = components['schemas']['DensityZone'];
 
 /** Coverage in the colours of a state (good, to watch, wrong); demand in one hue, deeper with more parcels. */
-const COVERAGE_FILL = { near: '#2e7d32', far: '#f9a825', too_far: '#c62828' } as const;
-const DEMAND_STEPS = ['#e3e7f7', '#b8c2ec', '#8796db', '#5566c4', '#2d3c9e'];
+const COVERAGE_FILL = { near: PALETTE.ok, far: CHART.amber, too_far: PALETTE.dang } as const;
+const DEMAND_STEPS = CHART.demand;
 
 export function densityFill(zone: DensityZone | undefined, layer: 'coverage' | 'demand', maxParcels: number): string {
-  if (!zone) return '#cccccc';
+  if (!zone) return PALETTE.signal;
   if (layer === 'coverage') return COVERAGE_FILL[zone.coverage];
   const share = (zone.sent30 + zone.received30) / Math.max(1, maxParcels);
   return DEMAND_STEPS[Math.min(DEMAND_STEPS.length - 1, Math.floor(share * DEMAND_STEPS.length))];

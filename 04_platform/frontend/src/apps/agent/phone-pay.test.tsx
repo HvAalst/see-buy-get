@@ -71,8 +71,7 @@ describe('the card at the counter', () => {
     const screen = readFileSync(join('src', 'apps/agent/screens/AcceptScreen.tsx'), 'utf8');
     expect(screen).toMatch(/terms\?\.payByPhone \? \(\s*<PhonePayCard /);
     expect(screen).toContain('phonePayBlock(');
-    const app = readFileSync(join('src', 'apps/agent/useAgentApp.ts'), 'utf8');
-    expect(app).toContain("paymentId: stateRef.current.phonePay.paymentId");
+    // The take-in carrying the paid payment, and only a paid one: run in hook-runs.test.ts (2026-12-03).
     for (const locale of ['sw', 'nl', 'am']) expect(readFileSync(join('src', `shared/i18n/words/${locale}/agent.ts`), 'utf8')).toContain('"agent.accept.pay.first"');
   });
 });

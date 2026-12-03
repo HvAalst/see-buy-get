@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { decodePolygon, type ZoneAreaShape } from '../zones';
+import { PALETTE } from '../../../shared/palette';
 
 export interface ZoneAreaMapProps {
   areas: ZoneAreaShape[];
@@ -37,12 +38,13 @@ export interface MapLine {
   kind: 'road' | 'via';
 }
 
-const NAVY = '#1d2a6b';
-const RED = '#c62828';
-const GREY = '#6b7085';
+// The design system's own (tokens.css, through the palette): a map is no place for a second navy or a second red.
+const NAVY = PALETTE.navy;
+const RED = PALETTE.dang;
+const GREY = PALETTE.tx3;
 
-const ORANGE = '#fb6200';
-const EDGE = '#3d4258';
+const ORANGE = PALETTE.org;
+const EDGE = PALETTE.tx2;
 
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);

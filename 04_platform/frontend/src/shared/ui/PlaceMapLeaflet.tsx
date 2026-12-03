@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { framedPoints, WORLD_VIEW, type PlaceMapProps } from './PlaceMap';
+import { PALETTE } from '../palette';
 
 /**
  * The real OpenStreetMap tile map — the online half of PlaceMap (G3a). Loaded LAZILY (PlaceMap imports
@@ -79,7 +80,7 @@ export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, ref
           [lane.to.lat, lane.to.lng],
         ],
         {
-          color: on ? '#fb6200' : lane.tone === 'warn' ? '#8a3b00' : '#4c46e0',
+          color: on ? PALETTE.org : lane.tone === 'warn' ? PALETTE['warn-ink'] : PALETTE.blue,
           weight: on ? 4 : 1.5 + (lane.weight ?? 0) * 3,
           opacity: on ? 1 : 0.65,
         },

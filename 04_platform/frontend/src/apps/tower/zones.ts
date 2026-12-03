@@ -1,5 +1,6 @@
 import type { MessageKey } from '../../shared/i18n';
 import { UPLOAD_LIMITS } from '../../shared/upload';
+import { CHART } from '../../shared/palette';
 
 /**
  * A COUNTRY'S ZONES, the console's half (2026-11-08 — zone pricing, step 1). The views mirror the server's
@@ -137,7 +138,7 @@ export function workingMap(setup: ZoneSetup | null): ZoneMap | undefined {
  * The colour of each group on the map, by its place in the country's list — never the only way it is said: the legend
  * names every group in words, and each zone's row says its group. Fills are kept light so the street map shows through.
  */
-const GROUP_FILLS = ['#2f6fb0', '#3f8f5a', '#b5651d', '#7b4fa0', '#a8323e', '#2a8c8c', '#8a7a1e', '#5a5f7a'];
+const GROUP_FILLS = CHART.groups;
 export function groupColour(groups: ZoneGroup[], key: string): string {
   const i = groups.findIndex((g) => g.key === key);
   return GROUP_FILLS[(i < 0 ? groups.length : i) % GROUP_FILLS.length];

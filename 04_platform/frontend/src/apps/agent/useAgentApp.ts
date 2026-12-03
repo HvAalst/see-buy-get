@@ -32,7 +32,7 @@ import { goodsWordAsked } from '../../shared/ui/GoodsWord';
 import { fiscalBody, fiscalCodesAsked, type FiscalCard, type FiscalCodeBody } from '../../shared/fiscal-codes';
 import type { RefusalBody } from '../../shared/RefusalCard';
 import type { IconName } from '../../shared/ui/Icon';
-import { agentConfig, clearDid, createAgentClient, purgeAgentTokens, readDid, readEmail, saveDid, saveEmail } from './api';
+import { agentConfig, clearDid, createAgentClient, purgeAgentTokens, readDid, readEmail, saveDid, saveEmail, type AgentClient } from './api';
 import { signal } from '../../shared/feedback';
 import { downloadZpl, triggerDownload } from '../../shared/download';
 import { topUpTermsOf, type TopUpTerms } from '../../shared/topup-fee';
@@ -526,10 +526,14 @@ function buzz(): void {
   }
 }
 
-export function useAgentApp() {
+/**
+ * `makeClient` is how the hook reaches the server: the real client in the app, a stand-in in the tests that run the hook
+ * whole (agent/hookHarness.ts, 2026-12-03). The only seam; nothing else about the app changes for a test.
+ */
+export function useAgentApp(makeClient: (did: string) => AgentClient = createAgentClient) {
   const [state, setState] = useState<AgentState>(INITIAL);
   const [did, setDid] = useState<string | null>(null);
-  const client = useMemo(() => (did ? createAgentClient(did) : null), [did]);
+  const client = useMemo(() => (did ? makeClient(did) : null), [did, makeClient]);
   const toastSeq = useRef(0);
   const toastTimers = useRef(new Set<number>());
 

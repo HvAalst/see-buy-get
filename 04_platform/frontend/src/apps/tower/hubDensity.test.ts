@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { densityFill, invitationLink, rowReason, suggestionLine, type HubRow, type HubSuggestion } from './hubDensity';
+import { CHART, PALETTE } from '../../shared/palette';
 
 const base: HubSuggestion = { id: 'need:KE-MRS', kind: 'hub_needed', score: 30, place: { name: 'Marsabit', lat: 2.3284, lng: 37.9899 }, zones: ['KE-MRS'], zoneNames: ['Marsabit'], hubs: ['mdp_isiolo'], hubNames: ['Isiolo'], numbers: { shops: 2, parcels: 10, km: 340, reach: 150 }, towns: [] };
 const t = (key: string, p?: Record<string, string | number>) => `${key}${p ? ' ' + JSON.stringify(p) : ''}`;
@@ -16,10 +17,13 @@ describe('where hubs are needed, on the console (2026-11-12)', () => {
   });
   it('colours coverage by state and demand by depth', () => {
     const zone = { code: 'Z', name: 'Z', group: 'remote', centre: { lat: 0, lng: 0 }, shops: 1, sent30: 5, received30: 5, served: false, coverage: 'too_far' as const };
-    expect(densityFill(zone, 'coverage', 10)).toBe('#c62828');
-    expect(densityFill({ ...zone, coverage: 'near' }, 'coverage', 10)).toBe('#2e7d32');
-    expect(densityFill(zone, 'demand', 10)).toBe('#2d3c9e');
-    expect(densityFill({ ...zone, sent30: 0, received30: 0 }, 'demand', 10)).toBe('#e3e7f7');
+    // In the design system's own red and green (2026-12-03: a red and a green of the map's own until then).
+    expect(densityFill(zone, 'coverage', 10)).toBe(PALETTE.dang);
+    expect(densityFill({ ...zone, coverage: 'near' }, 'coverage', 10)).toBe(PALETTE.ok);
+    expect(densityFill({ ...zone, coverage: 'far' }, 'coverage', 10)).toBe(CHART.amber);
+    expect(densityFill(undefined, 'coverage', 10)).toBe(PALETTE.signal);
+    expect(densityFill(zone, 'demand', 10)).toBe(CHART.demand[4]);
+    expect(densityFill({ ...zone, sent30: 0, received30: 0 }, 'demand', 10)).toBe(CHART.demand[0]);
   });
   it('says each kind with its numbers', () => {
     expect(suggestionLine(base, t as never)).toContain('tower.density.line.hub_needed');

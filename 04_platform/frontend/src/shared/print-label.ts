@@ -1,3 +1,5 @@
+import { PALETTE } from './palette';
+
 /**
  * 2026-11-21 — A PARCEL LABEL PRINTED AT HOME (the payments plan, 5a; the owner: "with the print option comes the instruction on
  * how to paste it on the parcel"). One clean page: the label at 100 mm wide — the size a counter's printer makes — and, under it,
@@ -25,11 +27,11 @@ export function printParcelLabel({ title, svg, steps, note }: PrintableLabel): b
   const sized = svg.replace(/<svg([^>]*?)\swidth="[^"]*"/, '<svg$1').replace(/<svg([^>]*?)\sheight="[^"]*"/, '<svg$1').replace('<svg', `<svg width="${LABEL_MM}mm"`);
   win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
     @page { margin: 12mm; }
-    body { font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #14181f; margin: 0; }
-    .label { display: inline-block; padding: 4mm; border: 1px dashed #c9cfd7; border-radius: 3mm; }
+    body { font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: ${PALETTE.tx}; margin: 0; }
+    .label { display: inline-block; padding: 4mm; border: 1px dashed ${PALETTE.bd}; border-radius: 3mm; }
     ol { max-width: 150mm; margin: 8mm 0 0; padding-left: 6mm; }
     li { margin: 0 0 2mm; }
-    .note { color: #4a5261; max-width: 150mm; margin: 4mm 0 0; }
+    .note { color: ${PALETTE.tx2}; max-width: 150mm; margin: 4mm 0 0; }
   </style></head><body>
     <div class="label">${sized}</div>
     <ol>${steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>

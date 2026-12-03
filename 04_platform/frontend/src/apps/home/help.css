@@ -14,17 +14,17 @@
 @import '@fontsource/source-sans-3/latin-400-italic.css';
 
 .hc {
-  --hc-bg: #fbfaf7;
+  --hc-bg: var(--paper);
   --hc-surface: #ffffff;
-  --hc-line: #d9d5ca;
+  --hc-line: var(--paper-rule);
   --hc-fg: #1c2230;
-  --hc-muted: #4b5170;
+  --hc-muted: var(--paper-muted);
   --hc-navy: var(--navy);
   /* Brand orange on the numbers and marks; a deeper one for link TEXT, which must be read (contrast above 4.5:1). */
   --hc-orange: var(--org);
   --hc-orange-ink: var(--navy);
-  --hc-link: #b54600;
-  --hc-orange-soft: #fff1e8;
+  --hc-link: var(--paper-link);
+  --hc-orange-soft: var(--org-light);
   --hc-warn: #c0392b;
   --hc-warn-soft: #fbecea;
   --hc-chip: #eceae4;
@@ -43,14 +43,14 @@
 
 .hc[data-theme='dark'],
 html[data-help-theme='dark'] .hc {
-  --hc-bg: #141821;
-  --hc-surface: #1c2130;
-  --hc-line: #2c3344;
-  --hc-fg: #e8e9ee;
-  --hc-muted: #a3a9b6;
+  --hc-bg: var(--night);
+  --hc-surface: var(--night-paper);
+  --hc-line: var(--night-rule);
+  --hc-fg: var(--night-ink);
+  --hc-muted: var(--night-muted);
   --hc-navy: #dbe4f5;
   --hc-orange: #ff8a3d;
-  --hc-orange-ink: #1a1206;
+  --hc-orange-ink: var(--night-on-org);
   --hc-link: #ff9a57;
   --hc-orange-soft: #33251a;
   --hc-warn: #ff7b6b;
@@ -61,7 +61,7 @@ html[data-help-theme='dark'] .hc {
 
 html:has(.hc[data-theme='dark']),
 html[data-help-theme='dark']:has(.hc) {
-  background: #141821;
+  background: var(--night);
 }
 
 @media (min-width: 900px) {
@@ -193,7 +193,7 @@ html[data-help-theme='dark']:has(.hc) {
   background: var(--hc-bg);
   border: 1px solid var(--hc-line);
   border-radius: 12px;
-  box-shadow: 0 12px 30px rgba(0, 9, 99, 0.12);
+  box-shadow: var(--sh-lg);
 }
 
 .hc__found a {
@@ -567,9 +567,9 @@ html[data-help-theme='dark']:has(.hc) {
 /* What the reader must find on screen: a button as a key-cap chip, a route as a path. */
 .hc-ui {
   font: 600 0.88em var(--hc-body, inherit);
-  background: var(--hc-chip, #eceae4);
+  background: var(--hc-chip, var(--panel));
   color: var(--hc-fg, inherit);
-  border: 1px solid var(--hc-line, #e3e0d9);
+  border: 1px solid var(--hc-line, var(--bd-soft));
   border-bottom-width: 2px;
   border-radius: 6px;
   padding: 0.05em 0.45em;

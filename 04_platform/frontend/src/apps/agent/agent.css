@@ -353,17 +353,17 @@
   background: var(--navy);
 }
 
-/* The ten column colours (mirror of backend SHELF_COLORS) as light, readable tints. */
-.shelfcell--red { background: #fde2e1; }
-.shelfcell--orange { background: #fde6d2; }
-.shelfcell--amber { background: #fdf1cc; }
-.shelfcell--green { background: #d9f2e0; }
-.shelfcell--teal { background: #d2f0ee; }
-.shelfcell--blue { background: #dbe8fd; }
-.shelfcell--indigo { background: #e4e2fb; }
-.shelfcell--violet { background: #eddcfb; }
-.shelfcell--pink { background: #fbdcec; }
-.shelfcell--brown { background: #ece0d6; }
+/* The ten column colours (mirror of backend SHELF_COLORS) as light, readable tints: the design system's (tokens.css). */
+.shelfcell--red { background: var(--shelf-red-tint); }
+.shelfcell--orange { background: var(--shelf-orange-tint); }
+.shelfcell--amber { background: var(--shelf-amber-tint); }
+.shelfcell--green { background: var(--shelf-green-tint); }
+.shelfcell--teal { background: var(--shelf-teal-tint); }
+.shelfcell--blue { background: var(--shelf-blue-tint); }
+.shelfcell--indigo { background: var(--shelf-indigo-tint); }
+.shelfcell--violet { background: var(--shelf-violet-tint); }
+.shelfcell--pink { background: var(--shelf-pink-tint); }
+.shelfcell--brown { background: var(--shelf-brown-tint); }
 
 .shelflegend {
   display: flex;

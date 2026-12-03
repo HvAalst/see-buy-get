@@ -1,0 +1,280 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act } from 'preact/test-utils';
+import { SHOP, later, openShop, runShopApp, settle, standInServer } from './hookHarness';
+
+/*
+ * 2026-12-03 — THE SHOP APP RUN BY ITS TESTS (the owner: "make the changes as recommended"): what the counter does over
+ * time and in order — a payment by phone read again until it is paid, a walk-up's price said as the form fills, a freight
+ * booking sent from the form as it stands, a person's booking labelled once taken in — was checked by reading lines of
+ * the app's source. Here the app's own hook runs whole, against a stand-in server that writes down every call.
+ */
+
+const OTHER = 'did:sbg:pudo:mama';
+const NOT_FOUND = { error: { code: 'NOT_FOUND', status: 404, title: 'Not found', retryable: false } as never };
+
+/** What the counter says before a take-in: our promise, our cover, cash taken — and here, paid by phone first. */
+function terms(payByPhone?: { qr?: boolean }) {
+  return { promise: 'ours', jurisdiction: 'KE', level: 'full', coverLimit: 5000, coverBasis: 'declared', currency: 'KES', cashAccepted: true, paidOut: true, ...(payByPhone ? { payByPhone: { to: 'Partner Ltd', price: 250, currency: 'KES', ...payByPhone } } : {}) };
+}
+
+/** A payment as the server tells it: asked `agoMs` ago, in the state given. */
+function payment(state: 'asked' | 'paid', askedAt: string, byQr = false) {
+  return { paymentId: 'pay_1', state, phoneEnds: byQr ? '' : '123', amount: 250, currency: 'KES', test: true, askedAt, ...(byQr ? { byQr: true } : {}) };
+}
+
+/** The pretend clock moved on, and what it set going landed. */
+async function wait(ms: number) {
+  await act(async () => void vi.advanceTimersByTime(ms));
+  await settle();
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+  localStorage.clear();
+});
+
+describe('a payment by phone at the counter, as the app runs it', () => {
+  it('asks the sender’s phone for the parcel on the sticker, then reads it every three seconds until it is paid', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const askedAt = new Date().toISOString();
+    let reads = 0;
+    const server = standInServer(
+      openShop({
+        takeInTerms: { data: terms({}) },
+        intakePreview: NOT_FOUND,
+        askPhonePayment: { data: payment('asked', askedAt) },
+        phonePayment: () => ({ data: payment(++reads >= 2 ? 'paid' : 'asked', askedAt) }),
+      }),
+    );
+    const app = await runShopApp(server);
+    await app.act((a) => a.go('accept'));
+    await app.act((a) => a.setAccept({ parcelId: ' pud-ab12cd ' }));
+    await app.act((a) => a.askPhonePayment(' 0700 000 123 '));
+    expect(server.called('askPhonePayment')).toEqual([[SHOP, 'PUD-AB12CD', '0700 000 123']]);
+    expect(app.state.phonePay).toMatchObject({ paymentId: 'pay_1', state: 'asked', parcelId: 'PUD-AB12CD' });
+
+    await wait(2_999);
+    expect(server.called('phonePayment')).toHaveLength(0);
+    await wait(1);
+    expect(server.called('phonePayment')).toEqual([['pay_1']]);
+    expect(app.state.phonePay?.state).toBe('asked');
+    await wait(3_000);
+    expect(server.called('phonePayment')).toHaveLength(2);
+    expect(app.state.phonePay).toMatchObject({ state: 'paid', parcelId: 'PUD-AB12CD' });
+    // Paid: never read again.
+    await wait(60_000);
+    expect(server.called('phonePayment')).toHaveLength(2);
+    await app.stop();
+  });
+
+  /** A counter that has asked for a payment the server says was asked `msAgo` before — kept at that one moment. */
+  async function asking(byQr: boolean, msAgo: number) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const askedAt = new Date(Date.now() - msAgo).toISOString();
+    const server = standInServer(
+      openShop({ takeInTerms: { data: terms(byQr ? { qr: true } : {}) }, intakePreview: NOT_FOUND, askPhonePayment: { data: payment('asked', askedAt, byQr) }, phonePayment: () => ({ data: payment('asked', askedAt, byQr) }) }),
+    );
+    const app = await runShopApp(server);
+    await app.act((a) => a.go('accept'));
+    await app.act((a) => a.setAccept({ parcelId: 'PUD-AB12CD' }));
+    await app.act((a) => a.askPhonePayment(byQr ? '' : '0700000123'));
+    return { server, app };
+  }
+
+  it('gives up a phone’s prompt three minutes after it was asked', async () => {
+    // Asked 2 min 50 s ago: read at 2:53, 2:56, 2:59 and 3:02 — and not after.
+    const { server, app } = await asking(false, 170_000);
+    for (let i = 0; i < 5; i++) await wait(3_000);
+    expect(server.called('phonePayment')).toHaveLength(4);
+    await wait(60_000);
+    expect(server.called('phonePayment')).toHaveLength(4);
+    await app.stop();
+  });
+
+  it('asks no phone for a page from a QR code, and reads it past three minutes', async () => {
+    const { server, app } = await asking(true, 170_000);
+    expect(server.called('askPhonePayment')).toEqual([[SHOP, 'PUD-AB12CD', undefined]]);
+    for (let i = 0; i < 5; i++) await wait(3_000);
+    expect(server.called('phonePayment')).toHaveLength(5);
+    await app.stop();
+  });
+
+  it('gives up a page from a QR code sixteen minutes after it was asked', async () => {
+    // Asked 15 min 50 s ago: read four times, the last at 16:02 — and not after.
+    const { server, app } = await asking(true, 950_000);
+    for (let i = 0; i < 5; i++) await wait(3_000);
+    expect(server.called('phonePayment')).toHaveLength(4);
+    await wait(60_000);
+    expect(server.called('phonePayment')).toHaveLength(4);
+    await app.stop();
+  });
+
+  it('asks nothing without a sticker, nor of a phone with no number', async () => {
+    const server = standInServer(openShop({ takeInTerms: { data: terms({}) } }));
+    const app = await runShopApp(server);
+    await app.act((a) => a.go('accept'));
+    await app.act((a) => a.askPhonePayment('0700000123'));
+    await app.act((a) => a.setAccept({ parcelId: 'PUD-AB12CD' }));
+    await app.act((a) => a.askPhonePayment('   '));
+    expect(server.called('askPhonePayment')).toEqual([]);
+    await app.stop();
+  });
+
+  it('sends the paid payment with the take-in, and none while it is only asked', async () => {
+    const askedAt = new Date().toISOString();
+    const server = standInServer(
+      openShop({
+        takeInTerms: { data: terms({}) },
+        intakePreview: NOT_FOUND,
+        askPhonePayment: { data: payment('asked', askedAt) },
+        accept: { data: { parcelId: 'PUD-AB12CD' } },
+      }),
+    );
+    const app = await runShopApp(server);
+    await app.act((a) => a.go('accept'));
+    await app.act((a) => a.setDims({ l: '30', w: '20', h: '10', kg: '2' }));
+    await app.act((a) => a.setAccept({ parcelId: 'PUD-AB12CD', destPudoDid: OTHER }));
+    await app.act((a) => a.askPhonePayment('0700000123'));
+    await app.act((a) => a.submitAccept());
+    expect(server.called('accept')).toHaveLength(1);
+    expect(server.called('accept')[0][0]).not.toHaveProperty('paymentId');
+
+    server.answers.askPhonePayment = { data: payment('paid', askedAt) };
+    await app.act((a) => a.setDims({ l: '30', w: '20', h: '10', kg: '2' }));
+    await app.act((a) => a.setAccept({ parcelId: 'PUD-AB12CD', destPudoDid: OTHER }));
+    await app.act((a) => a.askPhonePayment('0700000123'));
+    await app.act((a) => a.submitAccept());
+    expect(server.called('accept')).toHaveLength(2);
+    expect(server.called('accept')[1][0]).toMatchObject({ parcelId: 'PUD-AB12CD', paymentId: 'pay_1' });
+    // Taken in: the payment is the parcel's now, and the next take-in starts with none.
+    expect(app.state.phonePay).toBeNull();
+    await app.stop();
+  });
+});
+
+describe('a walk-up’s price, said as the take-in fills', () => {
+  it('says the price of a walk-up on a road route, as it does a card’s; none where the route sets no price; always for one collected here', async () => {
+    const server = standInServer(openShop({ classify: { data: { size: 'S', dedicated: false } }, walkUpQuote: { data: { byRoad: { route: 'NL-BG' }, locked: { gross: 41.5 }, currency: 'EUR' } } }));
+    const app = await runShopApp(server);
+    await app.act((a) => a.setDims({ l: '30', w: '20', h: '10', kg: '2' }));
+    await app.act((a) => a.deriveSize());
+    expect(server.called('walkUpQuote')).toEqual([]);
+    await app.act((a) => a.setAccept({ destPudoDid: OTHER }));
+    expect(server.called('walkUpQuote')).toEqual([[SHOP, OTHER, { l: 30, w: 20, h: 10, kg: 2 }, undefined]]);
+    expect(app.state.acceptPrice).toEqual({ gross: 41.5, currency: 'EUR' });
+
+    // A price worked out, but by none of the country's card, a border or a road: the shop's own, which nobody here says.
+    server.answers.walkUpQuote = { data: { locked: { gross: 9 }, currency: 'EUR' } };
+    await app.act((a) => a.setAccept({ fragile: true }));
+    expect(server.called('walkUpQuote').slice(-1)[0]).toEqual([SHOP, OTHER, { l: 30, w: 20, h: 10, kg: 2 }, true]);
+    expect(app.state.acceptPrice).toBeNull();
+
+    // Collected at this very shop: its price is always said.
+    await app.act((a) => a.setAccept({ destPudoDid: SHOP }));
+    expect(app.state.acceptPrice).toEqual({ gross: 9, currency: 'EUR' });
+    await app.stop();
+  });
+
+  it('keeps the latest answer when an older one comes after it', async () => {
+    const first = later();
+    const server = standInServer(
+      openShop({
+        classify: { data: { size: 'S', dedicated: false } },
+        walkUpQuote: (...args: unknown[]) => (args[1] === OTHER ? first.promise : { data: { zone: 'KE-NBO', locked: { gross: 300 }, currency: 'KES' } }),
+      }),
+    );
+    const app = await runShopApp(server);
+    await app.act((a) => a.setDims({ l: '30', w: '20', h: '10', kg: '2' }));
+    await app.act((a) => a.deriveSize());
+    await app.act((a) => a.setAccept({ destPudoDid: OTHER }));
+    await app.act((a) => a.setAccept({ destPudoDid: 'did:sbg:pudo:third' }));
+    expect(app.state.acceptPrice).toEqual({ gross: 300, currency: 'KES' });
+    await act(async () => first.resolve({ data: { zone: 'KE-NBO', locked: { gross: 999 }, currency: 'KES' } }));
+    await settle();
+    expect(app.state.acceptPrice).toEqual({ gross: 300, currency: 'KES' });
+    await app.stop();
+  });
+});
+
+describe('freight booked at the counter', () => {
+  const freight = () => standInServer(openShop({ classify: { data: { size: 'P4', dedicated: true } }, bookFreight: { data: { freightId: 'frt_1', code: 'FRT-1' } } }));
+
+  it('books it from the take-in’s answers as they stand when the button is pressed', async () => {
+    const server = freight();
+    const app = await runShopApp(server);
+    await app.act((a) => a.setDims({ l: '120', w: '100', h: '100', kg: '300' }));
+    await app.act((a) => a.deriveSize());
+    await app.act((a) => a.setAccept({ destPudoDid: OTHER, budgetCap: '5000', packaging: 'palletised' }));
+    await app.act((a) => a.setAccept({ budgetCap: '6500,50', contactName: ' Wanjiru ' }));
+    await app.act((a) => a.submitBookFreight());
+    expect(server.called('bookFreight')).toHaveLength(1);
+    expect(server.called('bookFreight')[0][0]).toMatchObject({ agentDid: SHOP, destPudoDid: OTHER, budgetCap: 6500.5, packaging: 'palletised', contactName: 'Wanjiru', dimensionsCm: { l: 120, w: 100, h: 100 }, weightKg: 300 });
+    expect(app.state.bookedFreight).toMatchObject({ code: 'FRT-1' });
+    await app.stop();
+  });
+
+  it('books nothing for a load that fits the bus, nor while a question is unanswered', async () => {
+    const server = freight();
+    const app = await runShopApp(server);
+    await app.act((a) => a.setDims({ l: '120', w: '100', h: '100', kg: '300' }));
+    await app.act((a) => a.deriveSize());
+    await app.act((a) => a.setAccept({ destPudoDid: OTHER, budgetCap: '5000' }));
+    await app.act((a) => a.submitBookFreight()); // how it is packed: not said
+    server.answers.classify = { data: { size: 'S', dedicated: false } };
+    await app.act((a) => a.setAccept({ packaging: 'palletised' }));
+    await app.act((a) => a.deriveSize());
+    await app.act((a) => a.submitBookFreight()); // it fits the bus
+    expect(server.called('bookFreight')).toEqual([]);
+    await app.stop();
+  });
+});
+
+describe('a booking made in the Send app, taken in at the counter', () => {
+  async function takeIn(kind: 'peer_send' | 'store_order') {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const server = standInServer(
+      openShop({
+        intakePreview: { data: { parcelId: 'PUD-AB12CD', kind, cashDue: 300, currency: 'KES', destShopName: 'Mama Shop' } },
+        intake: { data: { label: { svg: '<svg>label</svg>' }, trackingKey: 'TK-1' } },
+      }),
+    );
+    const app = await runShopApp(server);
+    await app.act((a) => a.setAccept({ parcelId: 'PUD-AB12CD' }));
+    await wait(350);
+    expect(app.state.preMintState).toBe('ready');
+    await app.act((a) => a.setIntakePhoto('photo_1'));
+    await app.act((a) => a.submitIntake());
+    return { server, app };
+  }
+
+  it('paid at the counter: its label, made only now, kept to print', async () => {
+    const { server, app } = await takeIn('peer_send');
+    expect(server.called('intake')).toHaveLength(1);
+    expect(server.called('intake')[0].slice(0, 2)).toEqual(['PUD-AB12CD', 'photo_1']);
+    expect(app.state.intakeDone).toMatchObject({ parcelId: 'PUD-AB12CD', kind: 'peer_send', label: { parcelId: 'PUD-AB12CD', svg: '<svg>label</svg>', trackingKey: 'TK-1' } });
+    await app.stop();
+  });
+
+  it('a store’s order, paid already, came with its label: none is made here', async () => {
+    const { server, app } = await takeIn('store_order');
+    expect(server.called('intake')[0].slice(0, 2)).toEqual(['PUD-AB12CD', undefined]);
+    expect(app.state.intakeDone).toMatchObject({ parcelId: 'PUD-AB12CD', kind: 'store_order' });
+    expect(app.state.intakeDone).not.toHaveProperty('label');
+    await app.stop();
+  });
+
+  it('takes in nothing before the booking is read, nor a person’s booking with no photo', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const server = standInServer(openShop({ intakePreview: { data: { parcelId: 'PUD-AB12CD', kind: 'peer_send', cashDue: 300, currency: 'KES' } } }));
+    const app = await runShopApp(server);
+    await app.act((a) => a.setAccept({ parcelId: 'PUD-AB12CD' }));
+    await app.act((a) => a.setIntakePhoto('photo_1'));
+    await app.act((a) => a.submitIntake()); // still being read
+    await wait(350);
+    await app.act((a) => a.setIntakePhoto(''));
+    await app.act((a) => a.submitIntake()); // no photo
+    expect(server.called('intake')).toEqual([]);
+    await app.stop();
+  });
+});

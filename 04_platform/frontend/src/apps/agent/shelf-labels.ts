@@ -1,6 +1,7 @@
 import type { Translate } from '../../shared/i18n';
 import { triggerDownload } from '../../shared/download';
 import { SHELF_COLORS, colourName, columnLetter } from '../../shared/shelfSlot';
+import { PALETTE, SHELF } from '../../shared/palette';
 
 /**
  * LABELS FOR THE SHELF ITSELF (2026-12-01 — the owner: "fix as recommended … keep robustness and UX for a global
@@ -18,19 +19,8 @@ import { SHELF_COLORS, colourName, columnLetter } from '../../shared/shelfSlot';
  *  - Sizes are in millimetres, so a label is the same on any paper; nothing is cut by a page edge (`break-inside`).
  */
 
-/** Each column's colour as ink: strong enough to tell apart on paper and across a room. */
-export const SHELF_INK: Record<string, string> = {
-  Red: '#d93a3f',
-  Orange: '#ee8130',
-  Amber: '#f0bd1f',
-  Green: '#2f9e5b',
-  Teal: '#1d9a94',
-  Blue: '#2f6fdc',
-  Indigo: '#4b46c8',
-  Violet: '#8a45cf',
-  Pink: '#d9488f',
-  Brown: '#8a5a33',
-};
+/** Each column's colour as ink: strong enough to tell apart on paper and across a room (the design system's, tokens.css). */
+export const SHELF_INK: Record<string, string> = Object.fromEntries(Object.entries(SHELF).map(([colour, { ink }]) => [colour, ink]));
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
 
@@ -44,18 +34,18 @@ export function shelfLabelsHtml(rows: number, cols: number, t: Translate, lang =
   return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(t('agent.shelf.labelsTitle'))}</title><style>
     @page { margin: 10mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    body { font: 12pt/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Ethiopic', sans-serif; color: #14181f; margin: 0; padding: 4mm; }
+    body { font: 12pt/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Ethiopic', sans-serif; color: ${PALETTE.tx}; margin: 0; padding: 4mm; }
     h1 { font-size: 16pt; margin: 0 0 2mm; }
     h2 { font-size: 12pt; margin: 6mm 0 2mm; }
     p { margin: 0 0 2mm; max-width: 170mm; }
     .set { display: flex; flex-wrap: wrap; gap: 3mm; }
-    .col, .row { border: 0.3mm dashed #7c8594; border-radius: 2mm; text-align: center; break-inside: avoid; page-break-inside: avoid; overflow: hidden; background: #fff; }
+    .col, .row { border: 0.3mm dashed ${PALETTE.tx3}; border-radius: 2mm; text-align: center; break-inside: avoid; page-break-inside: avoid; overflow: hidden; background: #fff; }
     .col { width: 58mm; height: 42mm; }
-    .band { height: 11mm; border-bottom: 0.3mm solid #14181f; }
+    .band { height: 11mm; border-bottom: 0.3mm solid ${PALETTE.tx}; }
     .letter { font-size: 44pt; font-weight: 800; line-height: 19mm; }
     .name { font-size: 15pt; font-weight: 700; line-height: 9mm; }
     .row { width: 30mm; height: 30mm; }
-    .word { font-size: 9pt; line-height: 7mm; color: #4a5261; }
+    .word { font-size: 9pt; line-height: 7mm; color: ${PALETTE.tx2}; }
     .num { font-size: 40pt; font-weight: 800; line-height: 18mm; }
   </style></head><body>
     <h1>${esc(t('agent.shelf.labelsTitle'))}</h1>

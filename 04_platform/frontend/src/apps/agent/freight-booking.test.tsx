@@ -103,8 +103,8 @@ describe('booking a walk-up as freight, one part per screen', () => {
     const now = [...src.matchAll(/actions\.setAccept\((?:\{[^}]*\}|\w+\([^)]*\))\)/g)].map((m) => m[0]);
     expect(now.length).toBeGreaterThan(20);
     expect([...new Set(now)].sort()).toEqual([...OLD].sort());
-    // And the booking is sent as it was: from the take-in's answers, by the one action — from the check only.
-    expect(readFileSync(join(HERE, 'useAgentApp.ts'), 'utf8')).toMatch(/const submitBookFreight = useCallback\(async \(\) => \{\s*if \(!client \|\| !did\) return;\s*const f = stateRef\.current\.accept;/);
+    // And the booking is sent as it was: by the one action, from the check only. That the action books from the take-in's
+    // answers as they stand is run in hook-runs.test.ts (2026-12-03).
     expect(src.match(/actions\.submitBookFreight\(\)/g)).toHaveLength(1);
     expect(src).toMatch(/\{step === 'check' \? \(\s*<Button onClick=\{\(\) => void actions\.submitBookFreight\(\)\}/);
     expect(readFileSync(join(HERE, 'screens/AcceptScreen.tsx'), 'utf8')).not.toContain('submitBookFreight');

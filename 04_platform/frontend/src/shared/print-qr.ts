@@ -1,3 +1,5 @@
+import { PALETTE } from './palette';
+
 /**
  * PRINTING A CODE THAT IS MEANT TO LIVE ON A SURFACE.
  *
@@ -43,12 +45,12 @@ export function printQrSheet({ title, caption, note, svg }: PrintableQr): boolea
 
   win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
     @page { margin: 14mm; }
-    body { font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #14181f; text-align: center; margin: 0; }
+    body { font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: ${PALETTE.tx}; text-align: center; margin: 0; }
     h1 { font-size: 26px; margin: 0 0 4mm; letter-spacing: -0.01em; }
     .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 18px; letter-spacing: 0.06em; margin: 4mm 0 0; }
-    .note { font-size: 14px; color: #4a5261; max-width: 90mm; margin: 6mm auto 0; }
+    .note { font-size: 14px; color: ${PALETTE.tx2}; max-width: 90mm; margin: 6mm auto 0; }
     /* A cut line, because this is going on a dashboard and somebody will reach for scissors. */
-    .sheet { display: inline-block; padding: 8mm; border: 1px dashed #c9cfd7; border-radius: 4mm; margin-top: 6mm; }
+    .sheet { display: inline-block; padding: 8mm; border: 1px dashed ${PALETTE.bd}; border-radius: 4mm; margin-top: 6mm; }
   </style></head><body>
     <div class="sheet">
       <h1>${esc(title)}</h1>
