@@ -476,7 +476,7 @@ export function PlanBoard({ day, api, accepted, newSince, hasPartners, onClose, 
               {plan.shifts.map((s) => {
                 const line = shiftLine(s, t);
                 return (
-                  <li key={`${s.siteId}|${s.shiftId ?? ''}`} class={line.tone === 'warn' ? 'plan__win plan__win--warn' : undefined}>
+                  <li key={`${s.siteId}|${s.shiftId ?? ''}`} class={line.tone === 'warn' ? 'plan__win--warn' : undefined}>
                     {line.text}
                   </li>
                 );
@@ -489,7 +489,7 @@ export function PlanBoard({ day, api, accepted, newSince, hasPartners, onClose, 
               {plan.sites!.map((s) => {
                 const line = siteLine(s, t);
                 return (
-                  <li key={s.siteId} class={line.tone === 'warn' ? 'plan__win plan__win--warn' : undefined}>
+                  <li key={s.siteId} class={line.tone === 'warn' ? 'plan__win--warn' : undefined}>
                     {line.text}
                   </li>
                 );
@@ -501,7 +501,7 @@ export function PlanBoard({ day, api, accepted, newSince, hasPartners, onClose, 
           {plan.lend?.length ? (
             <ul class="plan__sites">
               {plan.lend.map((l) => (
-                <li key={`lend:${l.siteId}`} class="plan__win plan__win--warn">
+                <li key={`lend:${l.siteId}`} class="plan__win--warn">
                   {lendLine(l, t)}
                 </li>
               ))}
@@ -513,7 +513,7 @@ export function PlanBoard({ day, api, accepted, newSince, hasPartners, onClose, 
             <ul class="plan__sites">
               {[...(plan.sites ?? []).map((s) => ({ key: `load:${s.siteId}`, line: loadingLine(s, t) })), ...(plan.docks ?? []).map((d) => ({ key: `dock:${d.siteId}`, line: dockLine(d, t) }))].map(({ key, line }) =>
                 line ? (
-                  <li key={key} class={line.tone === 'warn' ? 'plan__win plan__win--warn' : undefined}>
+                  <li key={key} class={line.tone === 'warn' ? 'plan__win--warn' : undefined}>
                     {line.text}
                   </li>
                 ) : null,
@@ -534,7 +534,7 @@ export function PlanBoard({ day, api, accepted, newSince, hasPartners, onClose, 
                   ) : null}
                   <span class="plan__trucksub">{t('fleet.plan.truckSub', { size: weightWords(r.capacityKg), full: r.fullestPct })}</span>
                   <span class="plan__trucksub">{t('fleet.plan.truckDay', { hours: hoursWords(r.minutes), home: r.home, km: Math.round(r.km), empty: Math.round(r.emptyKm) })}</span>
-                  {r.overMin ? <span class="plan__trucksub plan__win plan__win--warn">{t('fleet.plan.overShift', { by: hoursWords(r.overMin) })}</span> : null}
+                  {r.overMin ? <span class="plan__trucksub plan__win--warn">{t('fleet.plan.overShift', { by: hoursWords(r.overMin) })}</span> : null}
                 </header>
                 {r.trips.map((trip) => (
                   <div key={trip.no} class="plan__trip">
@@ -542,7 +542,7 @@ export function PlanBoard({ day, api, accepted, newSince, hasPartners, onClose, 
                       <strong>{t('fleet.plan.trip', { no: trip.no, start: trip.start })}</strong>
                       <span>{t('fleet.plan.tripSub', { from: trip.pickupLabel, weight: weightWords(trip.weightKg), empty: Math.round(trip.emptyKm) })}</span>
                       {tripLoadingLines(trip, t).map((l) => (
-                        <span key={l.text} class={`plan__win plan__win--${l.tone}`}>
+                        <span key={l.text} class={`plan__win--${l.tone}`}>
                           {l.text}
                         </span>
                       ))}
@@ -559,7 +559,7 @@ export function PlanBoard({ day, api, accepted, newSince, hasPartners, onClose, 
                             </span>
                             {(() => {
                               const w = windowLine(stop, t);
-                              return w ? <span class={`plan__stops-s plan__win plan__win--${w.tone}`}>{w.text}</span> : null;
+                              return w ? <span class={`plan__stops-s plan__win--${w.tone}`}>{w.text}</span> : null;
                             })()}
                             {/* A RULE BY HAND, while the office is changing its day: this order, not on this vehicle. */}
                             {tune && !plan.accepted ? (

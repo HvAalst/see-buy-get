@@ -40,7 +40,7 @@ export function HandsBody({ owed, live, t }: { owed: PartnerOwed | null; live: L
                   </span>
                   <span class="crow__sub">{t('partner.app.hands.steps', { n: h.steps })}</span>
                 </span>
-                <span class="crow__end">{cash(h.amount, owed.currency)}</span>
+                <span class="crow__tail">{cash(h.amount, owed.currency)}</span>
               </div>
             ))}
           </div>

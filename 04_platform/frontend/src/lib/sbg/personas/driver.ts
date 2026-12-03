@@ -151,6 +151,8 @@ export function createDriverApi(sbg: SbgClient) {
     takeCounter: (proposalId: string) => sbg.request((c) => c.POST('/v1/sbg/dispatch/proposals/{id}/take-counter', { params: { path: { id: proposalId } } })),
     /** 2026-11-13 — who works with the driver on a job: none, one or two helpers (unusual loads, U1). */
     setHelpers: (did: string, helpers: number) => sbg.request((c) => c.PUT('/v1/sbg/fleet/drivers/{did}/helpers', { params: { path: { did } }, body: { helpers } })),
+    /** 2026-12-03 — "Loads near me" kept on the account: how far, and the least a load must pay (0: every load). */
+    setNear: (did: string, radiusKm: number, minEarn: number) => sbg.request((c) => c.PUT('/v1/sbg/fleet/drivers/{did}/near', { params: { path: { did } }, body: { radiusKm, minEarn } })),
     setVehiclePrice: (vehicleId: string, price: number) =>
       sbg.request((c) => c.PATCH('/v1/sbg/vehicles/{id}/pricing', { params: { path: { id: vehicleId } }, body: { price } })),
 

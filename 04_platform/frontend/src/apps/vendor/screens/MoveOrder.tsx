@@ -46,7 +46,7 @@ export function MoveBlock({ d, state, actions }: { d: OrderDetail; state: Vendor
   );
   if (!asked.view) {
     return (
-      <div class="calloff">
+      <div>
         <Note tone="info" icon="repeat" title={t('vendor.move.pickTitle')} detail={t('vendor.move.pickBody')} />
         <ShopPicker id="move-shop" label={t('vendor.move.findShop')} state={state} exclude={d.originAgentDid} onPick={(did) => void actions.askMove(d.parcelId, did)} />
         {keep}
@@ -55,7 +55,7 @@ export function MoveBlock({ d, state, actions }: { d: OrderDetail; state: Vendor
   }
   const view = asked.view;
   return (
-    <div class="calloff">
+    <div>
       <Note tone={view.canMove ? 'info' : 'warn'} icon={view.canMove ? 'repeat' : 'block'} title={view.canMove ? t('vendor.move.title', { shop: view.to.shopName }) : t('vendor.move.noTitle', { shop: view.to.shopName })} detail={moveSays(view, t)} />
       {view.canMove ? (
         <Button chevron={false} busy={state.busy === `move:${d.parcelId}`} onClick={() => void actions.confirmMove(d.parcelId)}>

@@ -4061,3 +4061,197 @@ a.btn {
   color: var(--tx2);
   text-align: center;
 }
+
+/*
+ * 2026-12-03 — LOOKS EVERY APP NEEDS, DRAWN ONCE (the owner, of a distance control that did not look like one: the
+ * Driver app wrote a class whose rules lived in the Agent app's stylesheet). These were each drawn in one or a few apps'
+ * own sheets while shared parts and other apps used them too: the photo field's button had no look in the Fleet and
+ * Business apps or the console, the vehicle-care photos had no size in the Driver app. Drawn here, they have a look in
+ * every app; src/apps/classes.test.ts fails a class that the sheets an app loads do not draw.
+ */
+
+/* A row of buttons side by side, wrapping on a narrow phone. */
+.btnrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* A row of chips: the choices of one question. */
+.chiprow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Two fields side by side; one above the other on a narrow phone. */
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 420px) {
+  .grid2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Codes read out at a counter, a job's or a parcel's: letters of one width. `mono` is the code itself, set heavier. */
+.mono,
+.mono-t {
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.mono {
+  font-weight: 700;
+}
+
+/* A key or a pairing code to copy exactly: large, of one width, chosen whole with one tap. */
+.cred {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--navy);
+  word-break: break-all;
+  user-select: all;
+}
+
+/* A short list of points, with its dots. */
+.bullets {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  color: var(--tx2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.bullets li + li {
+  margin-top: 4px;
+}
+
+/* The photo field (PhotoField): the camera's input hidden, a large dashed button in its place, the picture above it. */
+.photo__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.photo__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--bd);
+  border-radius: var(--r-ctl);
+  background: var(--bg);
+  color: var(--tx2);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.photo__btn--done {
+  border-style: solid;
+  border-color: var(--ok);
+  background: var(--ok-light);
+  color: var(--ok);
+}
+
+.photo__preview {
+  display: block;
+  width: 100%;
+  max-height: 200px;
+  object-fit: cover;
+  border-radius: var(--r-ctl);
+  margin-bottom: 8px;
+}
+
+/* Vehicle care (shared/upkeep), in the Fleet and the Driver app alike: its photos as thumbnails, its fields in a grid. */
+.photos__thumb {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--r-ctl);
+  object-fit: cover;
+}
+
+.photos__thumb--sm {
+  width: 48px;
+  height: 48px;
+}
+
+.plan__tune {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+/* What came of a delivery window: not kept, loudest; a wait, quietly. */
+.plan__win--danger {
+  color: var(--dang);
+  font-weight: 600;
+}
+
+.plan__win--warn {
+  color: var(--navy);
+  font-weight: 600;
+}
+
+/*
+ * A number set with two buttons (Stepper): how far a driver looks for loads, how many bags a shop works on. Two round
+ * buttons a gloved thumb finds, the number large between them. Was two looks — the Agent app's small square buttons,
+ * and the Driver app's, which it had to draw for itself — now one.
+ */
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0 4px;
+  padding: 8px;
+  border: 1.5px solid var(--bd);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+
+.stepper__btn {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--blue);
+  border-radius: 50%;
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+  cursor: pointer;
+}
+
+.stepper__btn:active {
+  background: var(--blue);
+  color: var(--card);
+}
+
+.stepper__btn:disabled {
+  border-color: var(--bd);
+  background: var(--bg);
+  color: var(--tx3);
+  cursor: not-allowed;
+}
+
+.stepper__val {
+  flex: 1 1 auto;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--navy);
+}

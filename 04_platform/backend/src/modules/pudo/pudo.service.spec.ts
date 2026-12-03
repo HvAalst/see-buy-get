@@ -7497,6 +7497,16 @@ describe('PUDO Light', () => {
       expect(session(idle.did)).toMatchObject({ active: false, currency: 'KES' });
     });
 
+    it('carries “Loads near me” as the driver set it on their session, so a new phone has it; only the driver sets it (2026-12-03)', () => {
+      const d = drivers.register({ displayName: 'Near', fullName: 'N E', nationalId: 'DRV-NEAR-1', mobile: '+254700800911', licenceClasses: ['bike'], jurisdiction: 'KE' });
+      const session = () => controller.driverSession(d.did, asDriver(d.did)) as { near?: unknown; active: boolean };
+      expect(session().near).toBeUndefined();
+      expect(controller.setDriverNear(d.did, { radiusKm: 7, minEarn: 300 }, asDriver(d.did))).toEqual({ radiusKm: 7, minEarn: 300 });
+      expect(session()).toMatchObject({ active: false, near: { radiusKm: 7, minEarn: 300 } });
+      expect(() => controller.setDriverNear(d.did, { radiusKm: 3 }, asDriver('did:glos:somebody-else'))).toThrow();
+      expect(session().near).toEqual({ radiusKm: 7, minEarn: 300 });
+    });
+
     it('freezes a job’s money with its price at the claim — the register row and the exports say it, whatever the carrier does next', () => {
       // A job's export said the network's money; and a driver who later moved to a fleet in another country would have
       // read an old job in today's money. The money is now kept with the price, when the price is locked.

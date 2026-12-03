@@ -89,7 +89,7 @@ export function PartnerOwedList({ owed, t }: { owed: MyPartnerOwed | null; t: Tr
             {shown.map((l) => (
               <div class="row" role="listitem" key={l.lineId}>
                 <span class="row__body">
-                  <span class="row__title">
+                  <span class="row__t">
                     {t(workWords(l))} · {l.reference}
                     {l.takenBack ? ` · ${t('partner.owed.takenBack')}` : null}
                     {l.paid ? ` · ${t('partner.owed.paid')}` : null}

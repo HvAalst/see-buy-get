@@ -138,7 +138,7 @@ function NoticePage({ which }: { which: Notice }) {
       ) : null}
 
       {doc ? (
-        <section class="land__sec pg__history">
+        <section class="land__sec">
           {history === null ? (
             <button type="button" class="land__link pg__btn" onClick={showHistory}>
               {t('pages.notice.earlier')}

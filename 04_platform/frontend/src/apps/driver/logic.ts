@@ -71,6 +71,23 @@ export function workRadius(km: number): number {
   return Number.isFinite(km) ? Math.max(1, Math.min(MAX_WORK_RADIUS_KM, Math.round(km))) : DEFAULT_WORK_RADIUS_KM;
 }
 
+/** "Loads near me" as it is set: how far, and the least a load must pay (none: every load). */
+export interface NearSet {
+  radiusKm: number;
+  minEarn?: number;
+}
+
+/**
+ * 2026-12-03 — WHICH "LOADS NEAR ME" HOLDS when the app opens: the account's, kept on the server so a new phone has it —
+ * unless this phone holds a change the account has not had yet (`pending`: made without signal), which is the newer and
+ * goes up (`push`). A phone that set it before the account kept it sends its own up once, where the account has none.
+ */
+export function nearOnOpen(account: NearSet | undefined, phone: { radiusKm: number | null; minEarn: number | null }, pending: boolean): NearSet & { push: boolean } {
+  if (account && !pending) return { radiusKm: workRadius(account.radiusKm), ...(account.minEarn && account.minEarn > 0 ? { minEarn: account.minEarn } : {}), push: false };
+  const onPhone = phone.radiusKm !== null || phone.minEarn !== null;
+  return { radiusKm: workRadius(phone.radiusKm ?? Number.NaN), ...(phone.minEarn && phone.minEarn > 0 ? { minEarn: phone.minEarn } : {}), push: pending || (!account && onPhone) };
+}
+
 
 /** True once there is no usable space left — turns the capacity bar red. */
 export function isFull(remainingKg: number): boolean {

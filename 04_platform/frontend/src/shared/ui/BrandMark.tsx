@@ -19,7 +19,6 @@ export interface BrandMarkProps {
 export function BrandMark({ size = 30, title }: BrandMarkProps) {
   return (
     <svg
-      class="brandmark"
       viewBox="0 0 100 100"
       width={size}
       height={size}

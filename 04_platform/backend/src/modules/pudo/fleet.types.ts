@@ -601,6 +601,12 @@ export class FleetDriver {
    * Absent: they work alone.
    */
   helpers?: number;
+  /**
+   * 2026-12-03 — "LOADS NEAR ME" AS THE DRIVER SET IT: how far it looks, and the least a load must pay to be shown. Kept on
+   * the account, as their floor is: it lived on one phone, and a new phone — or the same phone after a sign-out — asked
+   * for it again. Absent: 5 km, every load. Read back with their session.
+   */
+  near?: NearSetting;
   assignedVehicleId?: string; // convenience mirror of the active coupling
   createdAt: string;
   lastSeenAt: string;
@@ -651,6 +657,12 @@ export class DeclaredLeg {
  * The patch travels WITH them: it is a radius around wherever they are now, not a circle pinned where they
  * declared it — which is what "near me" means to someone drifting across a city all day.
  */
+/** How far "Loads near me" looks (1 to MAX_WORK_RADIUS_KM) and, where set, the least a load must pay to be shown. */
+export class NearSetting {
+  radiusKm: number;
+  minEarn?: number;
+}
+
 export class DeclaredArea {
   kind: 'area';
   radiusKm: number;

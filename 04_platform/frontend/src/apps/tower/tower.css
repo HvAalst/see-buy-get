@@ -87,17 +87,6 @@
   margin: 14px 0 6px;
 }
 
-/* Something to know that is not a refusal — the session ended, the password changed. */
-.cnote {
-  margin: 0 0 14px;
-  padding: 8px 12px;
-  border-radius: var(--r-ctl);
-  background: var(--blue-soft);
-  border: 1px solid var(--blue-light);
-  color: var(--navy);
-  font-size: var(--c-fs-sm);
-}
-
 /* -------------------------------------------------------- two-step sign-in -- */
 
 .twr-2fa {
@@ -145,27 +134,6 @@
 }
 
 /* --------------------------------------------------------------- the queue -- */
-
-/*
- * IT WRAPS. A select, a text box and a button in one unwrapping flex row is a row that runs off the
- * right of a phone — which is what it did, with the select clipped mid-word and the button past the
- * edge. Nothing in here has a useful half, so they go onto the next line rather than off the screen.
- */
-.twr-panelend {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  min-width: 0;
-}
-
-/* A control in one of these takes the width it is given rather than its content's idea of it. */
-.twr-panelend > .cinput,
-.twr-panelend > .cselect__btn {
-  flex: 1 1 160px;
-  min-width: 0;
-  max-width: 100%;
-}
 
 /* What this session has just done. Not a toast: a toast takes the record of a decision away on a timer,
    and this line is the only confirmation an operator gets that the clearance actually landed. It stays
@@ -1362,4 +1330,27 @@
   flex-wrap: wrap;
   font-size: var(--c-fs-sm);
   color: var(--tx2);
+}
+
+/*
+ * 2026-12-03 — LOOKS THE SCREENS ASKED FOR AND NO SHEET DREW (src/apps/classes.test.ts): a company's paper that a newer
+ * one replaced read as loud as the one in force, and the terms a country trades on ran as one line of words and chips.
+ */
+
+/* A row that is history — a paper replaced by a newer one: there, and quieter than what is in force. */
+.ctbl tr.is-quiet td {
+  color: var(--tx3);
+}
+
+/* The terms a country trades on, as a buyer's end and as a seller's: each its own line, its words before its chips. */
+.twr-presedit__terms {
+  margin-top: 14px;
+}
+
+.twr-presedit__termrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 8px;
 }

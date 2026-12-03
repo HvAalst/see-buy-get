@@ -156,7 +156,7 @@ export function ExportPacking({ d, client, mine, signatory, onDetail }: { d: Exp
             </p>
           ))}
           <div class="biz-packtable">
-            <table class="ctable">
+            <table>
               <thead>
                 <tr>
                   <th>{t('business.exports.packing.use.marks')}</th>

@@ -400,7 +400,7 @@ export function Preview({ html, title, frameRef, look, startsAs }: { html: strin
   };
 
   return (
-    <section class="paper__preview" aria-label={t('common.doc.preview')}>
+    <section aria-label={t('common.doc.preview')}>
       {fit < 0.9 || pages > 1 || tall ? (
         <div class="paper__bar">
           <span class={look === 'console' ? 'chint' : 'paper__count'}>{tall ? t('common.doc.noBreaks') : pages > 1 ? t('common.doc.pages', { n: pages }) : ''}</span>

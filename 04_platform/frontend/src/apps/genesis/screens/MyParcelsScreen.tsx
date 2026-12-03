@@ -364,7 +364,7 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
                 <>
                   <label class="field">
                     <span class="field__label">{t('send.notice.proxyLabel')}</span>
-                    <input class="field__in" value={proxyName} onInput={(e) => setProxyName((e.target as HTMLInputElement).value)} placeholder={t('send.notice.proxyPlaceholder')} />
+                    <input class="input" value={proxyName} onInput={(e) => setProxyName((e.target as HTMLInputElement).value)} placeholder={t('send.notice.proxyPlaceholder')} />
                   </label>
                   <Button variant="outline" busy={state.noticeBusy === 'nominate'} disabled={!proxyName.trim()} onClick={() => void actions.nominateCollector(proxyName)}>
                     {t('send.notice.proxy')}

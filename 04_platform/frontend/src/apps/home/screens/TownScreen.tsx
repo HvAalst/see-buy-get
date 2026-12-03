@@ -102,7 +102,7 @@ export function TownScreen({ slug }: { slug: string }) {
         </a>
       </div>
 
-      <ul class="rows town__shops" aria-label={t('home.town.shopsLabel', { town: page.town })}>
+      <ul class="rows" aria-label={t('home.town.shopsLabel', { town: page.town })}>
         {page.shops.map((s) => {
           const body = (
             <>

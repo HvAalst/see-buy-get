@@ -56,7 +56,7 @@ export function YardVisitPlan({
                   </span>
                   {a.reason ? <span class="row__s">{t('fleet.yards.arr.reason', { reason: a.reason })}</span> : null}
                 </span>
-                <span class="row__tail">
+                <span class="row__end">
                   <Pill tone={state === 'accepted' || state === 'done' ? 'ok' : 'warn'}>{t(`fleet.yards.arr.state.${state}` as MessageKey)}</Pill>
                   {(a.state === 'asked' || a.state === 'accepted') && !a.missed ? (
                     <button

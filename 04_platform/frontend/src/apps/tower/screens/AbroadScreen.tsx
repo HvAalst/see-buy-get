@@ -94,7 +94,7 @@ export function AbroadScreen({ state, actions }: { state: TowerState; actions: T
                 <p>
                   <b>{t('tower.abroad.new')}</b>
                 </p>
-                <div class="cgrid2">
+                <div class="grid2">
                   <CountrySelect value={from} onChange={setFrom} label={t('tower.abroad.from')} options={atlas} />
                   <CountrySelect value={to} onChange={setTo} label={t('tower.abroad.to')} options={atlas} />
                 </div>
@@ -275,7 +275,7 @@ export function RouteRow({ r, nameOf, writer, busy, onAct, setUp }: { r: BorderR
           )}
           {r.currency ? (
             <>
-              <div class="cgrid2">
+              <div class="grid2">
                 {(['S', 'M', 'L'] as const).map((size) => (
                   <label key={size} class="cfield">
                     <span class="cfield__label">{t(size === 'S' ? 'tower.abroad.prices.small' : size === 'M' ? 'tower.abroad.prices.medium' : 'tower.abroad.prices.large')} ({r.currency})</span>
@@ -295,7 +295,7 @@ export function RouteRow({ r, nameOf, writer, busy, onAct, setUp }: { r: BorderR
                 <>
                   <p class="chint" style="margin-top:8px">{t('tower.abroad.ends.lede')}</p>
                   {([['from', r.from, r.fromGroups], ['to', r.to, r.toGroups]] as const).map(([end, country, groups]) => (
-                    <div key={end} class="cgrid2">
+                    <div key={end} class="grid2">
                       {(groups ?? []).map((g) => (
                         <label key={g.key} class="cfield">
                           <span class="cfield__label">
@@ -501,7 +501,7 @@ function ArrivalPanel({
       </p>
       {writer && api && a.currency ? (
         <div style="margin-top:6px">
-          <div class="cgrid2">
+          <div class="grid2">
             <label class="cfield">
               <span class="cfield__label">{t('tower.abroad.readdress.storage', { currency: a.currency })}</span>
               <input class="cinput" inputMode="decimal" value={storage} onInput={(e) => setStorage(e.currentTarget.value)} />

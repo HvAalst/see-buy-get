@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Note, ReadAloud, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Icon, Note, ReadAloud, Sheet, Stepper } from '../../../shared/ui';
 import { colourName, columnLetter, slotName } from '../../../shared/shelfSlot';
 import { getLocale, useT, type Translate, readerLocale } from '../../../shared/i18n';
 import { printShelfLabels, saveShelfLabels, shelfLabelsHtml } from '../shelf-labels';
@@ -115,8 +115,8 @@ export function ShelfScreen({ state, actions }: ShelfScreenProps) {
       {state.error ? <ErrorNote error={state.error} showDetail={state.error.code === 'INVALID_STATE' || state.error.code === 'INVALID_INPUT'} /> : null}
 
       <Card>
-        <Stepper id="shelf-rows" label={t('agent.shelf.rows')} value={r} min={1} max={MAX_ROWS} onChange={setRows} />
-        <Stepper id="shelf-cols" label={t('agent.shelf.cols')} value={c} min={1} max={MAX_COLS} onChange={setCols} />
+        <Count id="shelf-rows" label={t('agent.shelf.rows')} value={r} min={1} max={MAX_ROWS} onChange={setRows} />
+        <Count id="shelf-cols" label={t('agent.shelf.cols')} value={c} min={1} max={MAX_COLS} onChange={setCols} />
         <p class="card__note">{t('agent.shelf.freeOf', { free, total })}</p>
       </Card>
 
@@ -220,7 +220,9 @@ export function ShelfScreen({ state, actions }: ShelfScreenProps) {
                 <span class="row__t mono">{id}</span>
                 <span class="row__s">{[slotParcelLine(parcel, t), t('agent.shelf.inSlotHandOut')].filter(Boolean).join(' · ')}</span>
               </span>
-              <span class="row__chev" aria-hidden="true" />
+              <span class="row__end" aria-hidden="true">
+                <Icon name="chevronRight" size={20} />
+              </span>
             </button>
           ))}
         </div>
@@ -280,8 +282,8 @@ function BagBays({ state, actions }: ShelfScreenProps) {
   const c = corner ?? currentCorner;
   return (
     <Card label={t('agent.shelf.baysTitle')}>
-      <Stepper id="bag-bays" label={t('agent.shelf.baysLabel')} value={n} min={1} max={MAX_BAG_BAYS} onChange={setBays} />
-      <Stepper id="bag-corner" label={t('agent.shelf.cornerLabel')} value={c} min={0} max={MAX_CLOSED_BAG_ROOM} onChange={setCorner} />
+      <Count id="bag-bays" label={t('agent.shelf.baysLabel')} value={n} min={1} max={MAX_BAG_BAYS} onChange={setBays} />
+      <Count id="bag-corner" label={t('agent.shelf.cornerLabel')} value={c} min={0} max={MAX_CLOSED_BAG_ROOM} onChange={setCorner} />
       <p class="card__note">{t('agent.shelf.baysNote')}</p>
       <Button variant="outline" chevron={false} busy={state.busy === 'bag-bays'} disabled={n === current && c === currentCorner} onClick={() => void actions.saveBagBays(n, c)}>
         {t('agent.shelf.baysSave')}
@@ -290,16 +292,8 @@ function BagBays({ state, actions }: ShelfScreenProps) {
   );
 }
 
-function Stepper({ id, label, value, min, max, onChange }: { id: string; label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
+/** A count of the shop's room — rows, columns, bags — set with the shared two-button control (2026-12-03: one look with the Driver app's). */
+function Count({ id, label, value, min, max, onChange }: { id: string; label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
   const t = useT();
-  return (
-    <div class="stepper">
-      <span class="stepper__label" id={`${id}-l`}>{label}</span>
-      <div class="stepper__ctrl" role="group" aria-labelledby={`${id}-l`}>
-        <button type="button" class="stepper__btn" aria-label={t('agent.shelf.decrease')} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))}>−</button>
-        <span class="stepper__val" aria-live="polite">{value}</span>
-        <button type="button" class="stepper__btn" aria-label={t('agent.shelf.increase')} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}>+</button>
-      </div>
-    </div>
-  );
+  return <Stepper id={id} label={label} value={value} min={min} max={max} onChange={onChange} lessLabel={t('agent.shelf.decrease')} moreLabel={t('agent.shelf.increase')} />;
 }

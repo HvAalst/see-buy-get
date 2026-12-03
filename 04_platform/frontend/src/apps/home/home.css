@@ -72,17 +72,6 @@
 
 /* ----------------------------------------------------------- credentials -- */
 
-/* Shown exactly once, so it must be selectable and unmissable. */
-.cred {
-  font-family: var(--font-mono);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--navy);
-  word-break: break-all;
-  user-select: all;
-}
-
 /* ---------------------------------------- FB3b: the public freight market -- */
 
 /* The find row. On a phone the field and the button stack; on a laptop — where this page is most likely to
@@ -345,48 +334,6 @@
 }
 
 /* ------------------------------------------------------------ photo field -- */
-
-/* A fleet's four papers are photographed on the front page (the user, 2026-10-23): the shared PhotoField, styled as the
-   other apps style it. Without this the file input showed raw, and each preview at its full size. */
-.photo__input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.photo__btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 56px;
-  padding: 14px 16px;
-  border: 1.5px dashed var(--bd);
-  border-radius: var(--r-ctl);
-  background: var(--bg);
-  color: var(--tx2);
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.photo__btn--done {
-  border-style: solid;
-  border-color: var(--ok);
-  background: var(--ok-light);
-  color: var(--ok);
-}
-
-.photo__preview {
-  display: block;
-  width: 100%;
-  max-height: 200px;
-  object-fit: cover;
-  border-radius: var(--r-ctl);
-  margin-bottom: 8px;
-}
 
 /* 2026-11-18 — what it costs from a town: a real table (a machine reads it as one), figures right-aligned and tabular so a
    column compares at a glance; on a narrow phone it scrolls inside its own box, never the page. */

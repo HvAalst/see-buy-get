@@ -165,47 +165,6 @@
   margin-top: 2px;
 }
 
-/* The securement photo capture (shared/ui PhotoField). */
-.photo__input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.photo__btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 56px;
-  padding: 14px 16px;
-  border: 1.5px dashed var(--bd);
-  border-radius: var(--r-ctl);
-  background: var(--bg);
-  color: var(--tx2);
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.photo__btn--done {
-  border-style: solid;
-  border-color: var(--ok);
-  background: var(--ok-light);
-  color: var(--ok);
-}
-
-.photo__preview {
-  display: block;
-  width: 100%;
-  max-height: 200px;
-  object-fit: cover;
-  border-radius: var(--r-ctl);
-  margin-bottom: 8px;
-}
-
 /* S33b — the cold-chain strip under an in-transit freight: the safe band + last reading + a log control.
    Neutral while the chain holds; danger-tinted once it has been broken. */
 .temp-strip {
@@ -973,66 +932,12 @@
   gap: 6px;
 }
 
-/*
- * 2026-12-03 — HOW FAR "LOADS NEAR ME" LOOKS (the owner: "It doesn't look like an actionable km in/decreaser"). The old
- * stepper's look lived in the Agent app's stylesheet only: here its "−" and "+" were bare signs. Two round buttons a
- * gloved thumb finds, the distance large between them.
- */
-.kmstep {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 6px 0 4px;
-  padding: 8px;
-  border: 1.5px solid var(--bd);
-  border-radius: var(--r-card);
-  background: var(--card);
-}
-
-.kmstep__btn {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid var(--blue);
-  border-radius: 50%;
-  background: var(--blue-soft);
-  color: var(--blue-dark);
-  cursor: pointer;
-}
-
-.kmstep__btn:active {
-  background: var(--blue);
-  color: var(--card);
-}
-
-.kmstep__btn:disabled {
-  border-color: var(--bd);
-  background: var(--bg);
-  color: var(--tx3);
-  cursor: not-allowed;
-}
-
-.kmstep__val {
-  flex: 1 1 auto;
-  text-align: center;
-  font-size: 28px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  color: var(--navy);
-}
-
 /* A row that is a label round a tick box: the whole row is the tap. */
 .row--tap {
   cursor: pointer;
 }
 
-/* Codes read out at a counter — a job's, a parcel's — in letters of one width, as in the other apps. */
-.mono,
-.mono-t {
-  font-family: var(--font-mono);
-  letter-spacing: 0.04em;
+/* 2026-12-03 — a crossing held: the strip said so in words only, its own look never drawn (src/apps/classes.test.ts). */
+.passage-strip--held {
+  border-left: 4px solid var(--dang);
 }

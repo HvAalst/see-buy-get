@@ -99,7 +99,7 @@ export function HeldRow({ row, state, actions, onChanged }: { row: HoldRow; stat
   return (
     <div class="cnote" style="margin-top:12px">
       <div class="cons__panelhead">
-        <span class="crow__t">
+        <span class="crow__name">
           <span class="mono-t">{row.code}</span> · {row.description}
         </span>
         <span class="chint">

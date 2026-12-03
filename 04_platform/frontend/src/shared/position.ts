@@ -35,13 +35,32 @@ export type HandoverFix = { lat: number; lng: number; accuracyM?: number; fixAt?
 /** A reading this fresh is the phone's position at the act: the shift's own watch usually has one. */
 export const HANDOVER_FIX_FRESH_MS = 30_000;
 
-/** The latest reading the phone gave anywhere in this app, with how sure it was and when. */
-let lastFix: { lat: number; lng: number; accuracyM?: number; ms: number } | null = null;
+/** The latest reading the phone gave anywhere in this app, with how sure it was, when, and how fast it was going. */
+let lastFix: { lat: number; lng: number; accuracyM?: number; ms: number; speedMps?: number } | null = null;
+
+/** Two readings further apart than this say nothing about the speed between them. */
+const SPEED_FROM_TWO_MS = 5 * 60_000;
+
+/**
+ * How fast the phone was going: the phone's own figure where it gives one; else worked out from the reading before, when
+ * that was a few minutes ago at most. Moved less than the two readings are sure of: standing. Else unknown.
+ */
+function speedOf(pos: GeolocationPosition, ms: number, accuracyM: number | undefined): number | undefined {
+  const own = pos.coords.speed;
+  if (typeof own === 'number' && Number.isFinite(own) && own >= 0) return own;
+  if (!lastFix || ms <= lastFix.ms || ms - lastFix.ms > SPEED_FROM_TWO_MS) return undefined;
+  const metres = haversineKm(lastFix, { lat: pos.coords.latitude, lng: pos.coords.longitude }) * 1000;
+  if (metres <= (accuracyM ?? 0) + (lastFix.accuracyM ?? 0)) return 0;
+  return metres / ((ms - lastFix.ms) / 1000);
+}
 
 function remember(pos: GeolocationPosition): void {
   const { latitude: lat, longitude: lng, accuracy } = pos.coords;
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-  lastFix = { lat, lng, ...(Number.isFinite(accuracy) ? { accuracyM: Math.round(accuracy) } : {}), ms: Number.isFinite(pos.timestamp) ? pos.timestamp : Date.now() };
+  const ms = Number.isFinite(pos.timestamp) ? pos.timestamp : Date.now();
+  const accuracyM = Number.isFinite(accuracy) ? Math.round(accuracy) : undefined;
+  const speedMps = speedOf(pos, ms, accuracyM);
+  lastFix = { lat, lng, ...(accuracyM !== undefined ? { accuracyM } : {}), ms, ...(speedMps !== undefined ? { speedMps } : {}) };
 }
 
 /** As sent: rounded to about a metre, the reading's own time. */
@@ -94,9 +113,18 @@ export function forgetFix(): void {
 export const HERE_FRESH_MS = 120_000;
 export const HERE_ROUGH_M = 1_000;
 
+/**
+ * 2026-12-03 — ON THE MOVE, FRESHER. At 80 km/h two minutes is nearly 3 km: on a search for loads within 1 or 2 km, a
+ * reading that old is somewhere else. A phone going faster than a walk (`MOVING_MPS`, about 11 km/h) is where its reading
+ * says for `HERE_FRESH_MOVING_MS` only; standing, or its speed unknown, the two minutes hold.
+ */
+export const MOVING_MPS = 3;
+export const HERE_FRESH_MOVING_MS = 30_000;
+
 /** The phone's latest reading, if it is fresh and sure enough to stand for where it is now; else nothing. */
 export function recentPosition(now: number = Date.now()): GeoPoint | null {
-  if (!lastFix || now - lastFix.ms > HERE_FRESH_MS) return null;
+  const fresh = lastFix?.speedMps !== undefined && lastFix.speedMps >= MOVING_MPS ? HERE_FRESH_MOVING_MS : HERE_FRESH_MS;
+  if (!lastFix || now - lastFix.ms > fresh) return null;
   if (lastFix.accuracyM !== undefined && lastFix.accuracyM > HERE_ROUGH_M) return null;
   return { lat: lastFix.lat, lng: lastFix.lng };
 }

@@ -136,7 +136,7 @@ export function ExportsScreen({ business, client, asked, onAsked }: { business: 
   }, [asked?.seq, client]);
 
   return (
-    <div class="cons__page">
+    <div>
       <header class="cons__head">
         <h1 class="cons__title">{t('business.exports.title')}</h1>
         <p class="cons__lede">{t('business.exports.lede')}</p>

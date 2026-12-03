@@ -56,7 +56,6 @@ export function StaffReadsScreen({ actions }: { state: TowerState; actions: Towe
       <TrailAnchorPanel actions={actions} />
       <section class="cons__panel">
         <form
-          class="cons__filters"
           style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end"
           onSubmit={(e) => {
             e.preventDefault();

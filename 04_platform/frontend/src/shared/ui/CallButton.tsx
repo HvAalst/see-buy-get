@@ -8,7 +8,7 @@ import { Icon } from './Icon';
  */
 export function CallButton({ phone, label, variant = 'outline', full = false }: { phone: string; label: string; variant?: 'outline' | 'link' | 'primary'; full?: boolean }) {
   return (
-    <a class={`btn btn--${variant} btn--call${full ? ' btn--full' : ''}`} href={telOf(phone)}>
+    <a class={`btn btn--${variant}${full ? ' btn--full' : ''}`} href={telOf(phone)}>
       <Icon name="phone" size={20} />
       <span>{label}</span>
     </a>

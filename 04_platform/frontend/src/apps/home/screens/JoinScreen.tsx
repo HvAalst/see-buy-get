@@ -121,9 +121,9 @@ function AlreadyRegistered({ state, actions }: JoinScreenProps) {
   const [disputing, setDisputing] = useState(false);
   const disputable = field === 'nationalId' && (role.id === 'driver' || role.id === 'pudo');
   return (
-    <div class="dup">
+    <div>
       <Note tone="warn" icon="lock" title={t(DUP_TITLE[field])} detail={t(dupDetail(role.id, field))} />
-      <div class="crow" style="margin-top:10px">
+      <div class="btnrow" style="margin-top:10px">
         {/* Every role has an app to open: "sign in with that account" with no way there was a dead end for a hub and a store. */}
         <Button full={false} chevron={false} onClick={() => window.location.assign(role.app)}>
           {t('home.join.done.openApp', { name: roleMeta(role, t).appNoun })}
@@ -482,13 +482,13 @@ function FleetSignups({ state, actions }: JoinScreenProps) {
           <p class="card__note">{t(fleetSignupWords(s.status, Boolean(s.refused)))}</p>
           {s.refused ? <Note tone="warn" icon="warning" title={t('home.fleet.mine.whyTitle')} detail={s.refused.reason} /> : null}
           {s.status === 'DRAFT' ? (
-            <div class="crow" style="margin-top:10px">
+            <div class="btnrow" style="margin-top:10px">
               <Button full={false} onClick={() => actions.resendPapers(s.did)}>
                 {t('home.fleet.mine.sendAgain')}
               </Button>
             </div>
           ) : s.status === 'ACTIVE' ? (
-            <div class="crow" style="margin-top:10px">
+            <div class="btnrow" style="margin-top:10px">
               <a class="btn btn--primary" href="/fleet/">
                 {t('home.fleet.mine.open')}
               </a>

@@ -75,7 +75,7 @@ export function OwedBody({ owed, payouts = null, failed, live, t, install }: { o
                     {owed.names[l.payeeId] ?? l.payeeId} · {l.reference} · {when(l.at)}
                   </span>
                 </span>
-                <span class="crow__end">{cash(l.amount, l.currency)}</span>
+                <span class="crow__tail">{cash(l.amount, l.currency)}</span>
               </div>
             ))}
           </div>

@@ -56,7 +56,7 @@ function Dispute({ row, state, actions, onChanged }: { row: Gs1DisputeRow; state
   };
   const party = (p: Gs1PartyRow, side: 'claimant' | 'holder') => (
     <div key={p.entityId} style="margin-top:8px">
-      <p class="crow__t">
+      <p class="crow__name">
         {p.name}
         <span class="chint">
           {' · '}
@@ -73,7 +73,7 @@ function Dispute({ row, state, actions, onChanged }: { row: Gs1DisputeRow; state
   return (
     <div class="cnote" style="margin-top:12px">
       <div class="cons__panelhead">
-        <span class="crow__t mono-t">{t('tower.gs1.prefix', { prefix: row.companyPrefix, digit: row.extensionDigit })}</span>
+        <span class="crow__name mono-t">{t('tower.gs1.prefix', { prefix: row.companyPrefix, digit: row.extensionDigit })}</span>
         <span class={`ctag ctag--${tag.tone}`}>{t(tag.key)}</span>
       </div>
       <p class="crow__sub">{gs1Step(row, t, day)}</p>

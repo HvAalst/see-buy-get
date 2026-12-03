@@ -75,7 +75,7 @@ function HubDownStaff({ hub, actions }: { hub: HubRow; actions: TowerActions }) 
   if (isDownNow(hub.down)) {
     const down = hub.down!;
     return (
-      <div class="twr-hub__acts" style="margin-top:6px">
+      <div style="margin-top:6px">
         {down.until ? <p class="chint">{t(unconfirmedPast(down) ? 'tower.network.downUnconfirmed' : 'tower.network.downUntil', { until: formatDate(down.until, { dateStyle: 'medium', timeStyle: 'short' }) })}</p> : null}
         {down.collectable ? <p class="chint">{t('tower.network.downCollecting')}</p> : null}
         <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => void run(() => client.api.hubUp(hub.mdpId) as never)}>
@@ -89,7 +89,7 @@ function HubDownStaff({ hub, actions }: { hub: HubRow; actions: TowerActions }) 
     );
   }
   return (
-    <div class="twr-hub__acts" style="margin-top:6px">
+    <div style="margin-top:6px">
       {!open ? (
         <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setOpen(true)}>
           {t('tower.network.markDown')}
@@ -330,7 +330,7 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
             loading={<p class="cons__empty">{t('tower.queues.loading')}</p>}
             failed={couldNotRead(shops.reload)}
             empty={inState ? (
-              <p class="hint" role="status">{t('tower.network.stateNone')}</p>
+              <p class="chint" role="status">{t('tower.network.stateNone')}</p>
             ) : (
               <div class="cons__empty">
                 <p class="cons__emptyt">{t('tower.network.noShopsTitle')}</p>
@@ -416,7 +416,7 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
             loading={<p class="cons__empty">{t('tower.queues.loading')}</p>}
             failed={couldNotRead(hubs.reload)}
             empty={hubsIn ? (
-              <p class="hint" role="status">{t('tower.network.hubStateNone')}</p>
+              <p class="chint" role="status">{t('tower.network.hubStateNone')}</p>
             ) : (
               <div class="cons__empty">
                 <p class="cons__emptyt">{t('tower.network.noHubsTitle')}</p>

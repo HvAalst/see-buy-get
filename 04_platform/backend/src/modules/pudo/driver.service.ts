@@ -9,7 +9,7 @@ import { GlosError } from '../../foundation/http/glos-error';
 import { refused } from './notice-words/refuse';
 import { countryName, day as dayShown, said, type Said } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
-import { MAX_NUDGE_MIN_EARN } from './pudo.config';
+import { MAX_NUDGE_MIN_EARN, MAX_WORK_RADIUS_KM } from './pudo.config';
 import { PartnerLedgerService } from './partner-ledger.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'crypto';
@@ -1142,6 +1142,24 @@ export class DriverService {
     if (!Number.isInteger(helpers) || helpers < 0 || helpers > MAX_HELPERS) throw refused('INVALID_INPUT', said('refuse.driver.helpersSay'), { field: 'helpers' });
     if (helpers) driver.helpers = helpers;
     else delete driver.helpers;
+    this.drivers.set(did, driver);
+    return driver;
+  }
+
+  /**
+   * 2026-12-03 — "Loads near me" as the driver sets it, kept on their account: how far, 1 to MAX_WORK_RADIUS_KM, and the
+   * least a load must pay. A least of 0, or none sent, is every load — one state, as their floor's is. Refused, it keeps
+   * what it had.
+   */
+  setNear(did: string, radiusKm: number, minEarn?: number): FleetDriver {
+    const driver = this.require(did);
+    if (!Number.isInteger(radiusKm) || radiusKm < 1 || radiusKm > MAX_WORK_RADIUS_KM) {
+      throw refused('INVALID_INPUT', said('refuse.fleet.pickDistance', { max: MAX_WORK_RADIUS_KM }), { field: 'radiusKm' });
+    }
+    if (minEarn != null && (!Number.isFinite(minEarn) || minEarn < 0 || minEarn > MAX_NUDGE_MIN_EARN)) {
+      throw refused('INVALID_INPUT', said('refuse.driver.minimumRange', { max: MAX_NUDGE_MIN_EARN }), { field: 'minEarn' });
+    }
+    driver.near = { radiusKm, ...(minEarn != null && minEarn > 0 ? { minEarn: Math.round(minEarn * 100) / 100 } : {}) };
     this.drivers.set(did, driver);
     return driver;
   }

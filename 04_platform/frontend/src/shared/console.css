@@ -280,7 +280,6 @@
   min-width: 0;
 }
 
-
 /*
  * THE RHYTHM, taken from the BondBridge settings page the user pointed at — and rewritten when the
  * panels stopped being cards, because what stood here argued the opposite of what the code now does.
@@ -1091,7 +1090,6 @@
   color: var(--tx2);
 }
 
-
 /* --------------------------------------------------------------- the sheet -- */
 
 /* Below 1100px the groups move into a slide-up sheet (the shared `Sheet`, the same one the seven field
@@ -1609,8 +1607,6 @@
   color: var(--tx3);
 }
 
-
-
 @media (max-width: 640px) {
 }
 
@@ -1974,4 +1970,78 @@
   display: grid;
   gap: 2px;
   margin: 4px 0;
+}
+
+/*
+ * 2026-12-03 — DRAWN FOR EVERY CONSOLE: the operator console, the Business app and the partner app
+ * (src/apps/classes.test.ts). A note, a row of controls and a tick box were drawn in the operator console's own sheet
+ * while shared parts — a paper being read, a mail that bounced, a parcel arrived — used them in all three; a row that is
+ * only read lit up blue under the pointer as if it opened something; a sub-heading in a panel had no look at all.
+ */
+
+/* Something to know that is not a refusal — the session ended, the password changed. */
+.cnote {
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border-radius: var(--r-ctl);
+  background: var(--blue-soft);
+  border: 1px solid var(--blue-light);
+  color: var(--navy);
+  font-size: var(--c-fs-sm);
+}
+
+/*
+ * IT WRAPS. A select, a text box and a button in one unwrapping flex row is a row that runs off the right of a phone —
+ * which is what it did, with the select clipped mid-word and the button past the edge. Nothing in here has a useful
+ * half, so they go onto the next line rather than off the screen.
+ */
+.twr-panelend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* A control in one of these takes the width it is given rather than its content's idea of it. */
+.twr-panelend > .cinput,
+.twr-panelend > .cselect__btn {
+  flex: 1 1 160px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* A tick box and its words on one line, the whole line the target. */
+.checkline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--c-fs);
+  color: var(--tx2);
+  min-height: 32px;
+}
+
+.checkline input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--blue);
+}
+
+/* A row that is read, not opened: no pointer, and no colour under it. */
+.crow--static {
+  cursor: default;
+}
+
+.crow--static:hover {
+  background: var(--bg);
+}
+
+/* A heading inside a panel, under its title: one step down. */
+.cons__sub {
+  margin: 18px 0 6px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: var(--navy);
 }

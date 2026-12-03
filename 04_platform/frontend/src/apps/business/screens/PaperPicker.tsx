@@ -84,7 +84,7 @@ export function PaperPicker({ paper, onReady, disabled, working, primary, small,
         </span>
       ) : null}
       {refused ? (
-        <span class="cerr biz-pick__why" role="alert">
+        <span class="cerr" role="alert">
           {refused}
         </span>
       ) : null}

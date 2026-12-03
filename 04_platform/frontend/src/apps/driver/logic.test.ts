@@ -37,6 +37,7 @@ import { litresOf, loadSpaceBody,
   lastReadingBreached,
   minEarnFilter,
   workRadius,
+  nearOnOpen,
   cash,
   perKmText,
   offerSpoken,
@@ -340,6 +341,21 @@ describe('freight pricing (S34)', () => {
     // A destination we could not place says less rather than guessing at the second figure.
     expect(offerSpoken({ ...base, collectMin: 4 }, t)).toContain('4 extra minutes to collect it.');
     expect(offerSpoken({ ...base, collectMin: 4 }, t)).not.toContain('more to drop');
+  });
+
+  it('nearOnOpen: the account’s near me holds, unless the phone has a change it has not sent (2026-12-03)', () => {
+    const none = { radiusKm: null, minEarn: null };
+    // The account's, on a new phone or an old one.
+    expect(nearOnOpen({ radiusKm: 8, minEarn: 500 }, none, false)).toEqual({ radiusKm: 8, minEarn: 500, push: false });
+    expect(nearOnOpen({ radiusKm: 8 }, { radiusKm: 3, minEarn: 200 }, false)).toEqual({ radiusKm: 8, push: false });
+    // A change made without signal is the newer: it holds, and goes up.
+    expect(nearOnOpen({ radiusKm: 8, minEarn: 500 }, { radiusKm: 3, minEarn: null }, true)).toEqual({ radiusKm: 3, push: true });
+    // Set on this phone before the account kept it: it holds, and goes up once.
+    expect(nearOnOpen(undefined, { radiusKm: 6, minEarn: 300 }, false)).toEqual({ radiusKm: 6, minEarn: 300, push: true });
+    // Nothing anywhere: 5 km, every load, nothing to send.
+    expect(nearOnOpen(undefined, none, false)).toEqual({ radiusKm: 5, push: false });
+    // Out of range from either side is brought within it.
+    expect(nearOnOpen({ radiusKm: 40, minEarn: 0 }, none, false)).toEqual({ radiusKm: 15, push: false });
   });
 
   it('workRadius keeps how far near me looks within its ends: whole kilometres, 1 to 15 (2026-12-03)', () => {

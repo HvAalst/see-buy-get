@@ -39,7 +39,7 @@ export function AgentsScreen({ state, actions }: { state: HomeState; actions: Ho
   return (
     <>
       <Card>
-        <h1 class="h1">{t('home.agents.title')}</h1>
+        <h1 class="t-screen">{t('home.agents.title')}</h1>
         <p class="card__note">{t('home.agents.lede')}</p>
 
         <div class="field">
@@ -91,7 +91,7 @@ export function AgentsScreen({ state, actions }: { state: HomeState; actions: Ho
           ) : (
             <Listing rows={rows} words={(a) => [a.name, a.country, a.handle, ...(a.offer?.places ?? []), ...(a.offer?.specialisms ?? []).map((s) => t(`home.agents.spec.${s}` as never))]}>
               {(shown) => (
-            <ul class="list">
+            <ul class="bullets">
               {shown.map((a) => (
                 <li key={a.entityId}>
                   <div>

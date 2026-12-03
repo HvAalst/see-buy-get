@@ -10,7 +10,7 @@ export function HelpCrumbs({ steps }: { steps: Array<{ label: string; href?: str
   return (
     <nav class="hc__crumbs" aria-label={t('help.ui.crumbsLabel')}>
       {steps.map((s, i) => (
-        <span key={`${i}-${s.label}`} class="hc__crumb">
+        <span key={`${i}-${s.label}`}>
           {i > 0 ? (
             <span class="hc__crumbsep" aria-hidden="true">
               ›

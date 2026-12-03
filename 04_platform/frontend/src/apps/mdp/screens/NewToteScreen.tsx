@@ -65,7 +65,7 @@ export function NewToteScreen({ state, actions }: NewToteScreenProps) {
       {/* 2026-11-09 — the tag of a bag the hub already has: once SeeBuyGet's GS1 prefix is set, every bag's tag carries its
           GRAI — print it again and put it in the bag's pocket. */}
       <Card title={t('mdp.newtote.againTitle')}>
-        <p class="chint">{t('mdp.newtote.againLede')}</p>
+        <p class="hint">{t('mdp.newtote.againLede')}</p>
         <ScanField id="tag-again" label={t('mdp.drop.bagCode')} value={again} onValue={setAgain} expect="tote" placeholder="BAG-000" upper />
         <div style="margin-top:12px">
           <Button variant="outline" chevron={false} disabled={!again.trim()} onClick={() => void actions.printBagTag(again)}>

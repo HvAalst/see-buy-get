@@ -860,6 +860,37 @@
   font-weight: 600;
 }
 
+/*
+ * 2026-12-03 — DRAWN FOR EVERY PHONE APP, not for the one that wrote them first (src/apps/classes.test.ts): a back link
+ * the Fleet app used and only the Send app drew, the buttons under a freight offer the Send app used and only the Shop
+ * app drew, and the inline answer to an offer — a price or a phone number — that no app drew at all.
+ */
+
+/* "Back" above a screen's title. */
+.scr__back {
+  margin: -4px 0 4px;
+}
+
+/* The answers under a freight offer: accept, counter, decline. */
+.freight__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* The answer typed under an offer — the price asked back, the phone that pays — its label, box and button one above the other. */
+.freight__answer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.freight__answer > .btn {
+  align-self: flex-start;
+}
+
 /* ==========================================================================
    THE SECTIONS LOOK — the field apps, one app per round (2026-11-04; round 1: the Shop).
 

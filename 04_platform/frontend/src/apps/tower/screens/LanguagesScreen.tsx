@@ -110,7 +110,7 @@ export function LanguagesScreen({ state, actions }: { state: TowerState; actions
   };
 
   return (
-    <div class="cons__page">
+    <div>
       <header class="cons__head">
         <h1 class="cons__title">{t('tower.langs.title')}</h1>
         <p class="cons__lede">{t('tower.langs.lede')}</p>

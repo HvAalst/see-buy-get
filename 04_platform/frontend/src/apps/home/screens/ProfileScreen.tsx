@@ -60,7 +60,7 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
   return (
     <>
       <Card>
-        <h1 class="h1">{p.name}</h1>
+        <h1 class="t-screen">{p.name}</h1>
         <p class="card__note">
           @{p.handle}
           {p.country ? ` · ${p.country}` : ''}
@@ -84,7 +84,7 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
           render as a confident claim about a country nobody named. */}
       {p.presence ? (
       <Card>
-        <h2 class="h2">{t('home.profile.standingTitle')}</h2>
+        <h2 class="t-card">{t('home.profile.standingTitle')}</h2>
         <p>
           <Pill tone={p.presence.level === 'established' ? 'ok' : p.presence.level === 'observed' ? 'idle' : 'warn'}>{p.presence.level}</Pill>
         </p>
@@ -96,12 +96,12 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
           influence over who gets appointed, it conceals it, and the party sees these exact fields. */}
       {p.moves && p.movesMeasured ? (
         <Card>
-          <h2 class="h2">{t('home.profile.movesTitle')}</h2>
+          <h2 class="t-card">{t('home.profile.movesTitle')}</h2>
           {/* THE SENTENCE COMES FIRST, not in a footnote. This measure's failure mode is being read as a
               general endorsement, and the only defence is saying what it is not before the numbers. */}
           <p class="card__note">{p.movesMeasured}</p>
 
-          <ul class="list">
+          <ul class="bullets">
             <li>{t('home.profile.movesTaken', { n: p.moves.claimed })}</li>
             {/* What happened, including the bad — a record that can only flatter protects nobody. */}
             <li>{t('home.profile.movesGaveBack', { n: p.moves.handedBack })}</li>
@@ -131,8 +131,8 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
           {/* Per lane, because moving dry goods on one corridor is not the same job as three corridors. */}
           {p.moves.lanes.length > 0 ? (
             <>
-              <h3 class="h3">{t('home.profile.movesLanes')}</h3>
-              <ul class="list">
+              <h3 class="t-label">{t('home.profile.movesLanes')}</h3>
+              <ul class="bullets">
                 {p.moves.lanes.slice(0, 8).map((l) => (
                   <li key={l.key}>{t('home.profile.movesLane', { lane: l.key, taken: l.claimed, delivered: l.delivered })}</li>
                 ))}
@@ -148,9 +148,9 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
           time, because everything else here is derived and a reader must not mistake this for a finding. */}
       {p.offer ? (
         <Card>
-          <h2 class="h2">{t('home.profile.offerTitle')}</h2>
+          <h2 class="t-card">{t('home.profile.offerTitle')}</h2>
           <p class="card__note">{t('home.profile.offerNote')}</p>
-          <ul class="list">
+          <ul class="bullets">
             {p.offer.specialisms.map((s) => (
               <li key={s}>{t(`home.agents.spec.${s}` as never)}</li>
             ))}
@@ -163,8 +163,8 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
               advertise air freight and have no air consignment on our record. That is information. */}
           {p.clears && p.clears.modes.length > 0 ? (
             <>
-              <h3 class="h3">{t('home.profile.offerModes')}</h3>
-              <ul class="list">
+              <h3 class="t-label">{t('home.profile.offerModes')}</h3>
+              <ul class="bullets">
                 {p.clears.modes.map((m) => (
                   <li key={m.key}>
                     {t('home.profile.offerMode', { mode: t(`home.profile.mode.${m.key}` as never), appointed: m.appointed, cleared: m.cleared })}
@@ -182,10 +182,10 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
           front of them, and separately what the state did. Never one number, and never a border time. */}
       {p.clears && p.clearsMeasured ? (
         <Card>
-          <h2 class="h2">{t('home.profile.clearsTitle')}</h2>
+          <h2 class="t-card">{t('home.profile.clearsTitle')}</h2>
           <p class="card__note">{p.clearsMeasured}</p>
 
-          <ul class="list">
+          <ul class="bullets">
             <li>{t('home.profile.clearsAppointed', { n: p.clears.appointed })}</li>
             <li>{t('home.profile.clearsListed', { n: p.clears.listed })}</li>
             <li>{t('home.profile.clearsCleared', { n: p.clears.cleared })}</li>
@@ -209,7 +209,7 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
           {p.clears.thin ? (
             <Note tone="info" icon="info" title={t('home.profile.clearsThinTitle')} detail={t('home.profile.clearsThinBody', { n: p.clears.ratesNeed })} />
           ) : (
-            <ul class="list">
+            <ul class="bullets">
               {p.clears.listHours != null ? <li>{t('home.profile.clearsListHours', { h: p.clears.listHours })}</li> : null}
               {p.clears.checkHours != null ? <li>{t('home.profile.clearsCheckHours', { h: p.clears.checkHours })}</li> : null}
               {p.clears.quoteHours != null ? <li>{t('home.profile.clearsQuoteHours', { h: p.clears.quoteHours })}</li> : null}
@@ -219,8 +219,8 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
           {/* Per port, because the papers a border asks for are that border's rather than the country's. */}
           {p.clears.ports.length > 0 ? (
             <>
-              <h3 class="h3">{t('home.profile.clearsPorts')}</h3>
-              <ul class="list">
+              <h3 class="t-label">{t('home.profile.clearsPorts')}</h3>
+              <ul class="bullets">
                 {p.clears.ports.slice(0, 8).map((s) => (
                   <li key={s.key}>{t('home.profile.clearsPort', { port: s.key, appointed: s.appointed, cleared: s.cleared })}</li>
                 ))}
@@ -233,9 +233,9 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
               a page that could render the excuse without the contest would be an excuse box we published. */}
           {p.clears.holds.recorded > 0 ? (
             <>
-              <h3 class="h3">{t('home.profile.holdsTitle')}</h3>
+              <h3 class="t-label">{t('home.profile.holdsTitle')}</h3>
               <p class="card__note">{t('home.profile.holdsNote')}</p>
-              <ul class="list">
+              <ul class="bullets">
                 <li>{t('home.profile.holdsCount', { holds: p.clears.holds.recorded, containers: p.clears.holds.containers })}</li>
                 {p.clears.holds.disputed > 0 ? <li>{t('home.profile.holdsDisputed', { n: p.clears.holds.disputed })}</li> : null}
                 {p.clears.holds.kinds.map((k) => (
@@ -250,11 +250,11 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
       ) : null}
 
       <Card>
-        <h2 class="h2">{t('home.profile.checkedTitle')}</h2>
+        <h2 class="t-card">{t('home.profile.checkedTitle')}</h2>
         {p.verified.length === 0 ? (
           <Note tone="info" icon="info" title={t('home.profile.nothingCheckedTitle')} detail={t('home.profile.nothingCheckedBody')} />
         ) : (
-          <ul class="list">
+          <ul class="bullets">
             {p.verified.map((v) => (
               <li key={`${v.what}-${v.at}`}>
                 {v.what} · <span class="card__note">{new Date(v.at).toLocaleDateString(readerLocale())}</span>
@@ -271,8 +271,8 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
           here has looked at. */}
       {p.onRecord?.length ? (
         <Card>
-          <h2 class="h2">{t('home.profile.onRecordTitle')}</h2>
-          <ul class="list">
+          <h2 class="t-card">{t('home.profile.onRecordTitle')}</h2>
+          <ul class="bullets">
             {p.onRecord.map((v) => (
               <li key={`${v.what}-${v.at}`}>
                 {v.what} · <span class="card__note">{new Date(v.at).toLocaleDateString(readerLocale())}</span>
@@ -300,14 +300,14 @@ function HubOnPage({ hub, name, at }: { hub: NonNullable<ProfileView['hub']>; na
   const buttons = Boolean(hub.phone || hub.phoneAlt || at);
   return (
     <Card>
-      <h2 class="h2">{t('home.profile.hoursTitle')}</h2>
+      <h2 class="t-card">{t('home.profile.hoursTitle')}</h2>
       {now ? (
         <p>
           <Pill tone={hub.openNow?.open ? 'ok' : 'idle'}>{now}</Pill>
         </p>
       ) : null}
       {hub.openingHours ? (
-        <ul class="list">
+        <ul class="bullets">
           {HUB_WEEK.map((d) => {
             const h = hub.openingHours?.[d];
             return (
@@ -348,7 +348,7 @@ function ContactOnPage({ contact, name }: { contact: NonNullable<ProfileView['co
     .join('; ');
   return (
     <Card>
-      <h2 class="h2">{t('home.profile.reachTitle')}</h2>
+      <h2 class="t-card">{t('home.profile.reachTitle')}</h2>
       {contact.contactName ? <p>{t('common.hub.askFor', { who: contact.contactName })}</p> : null}
       {contact.address ? <p>{t('common.hub.gate', { gate: contact.address })}</p> : null}
       {contact.hours ? <p>{t('home.profile.whenThere', { hours: contact.hours })}</p> : null}

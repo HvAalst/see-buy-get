@@ -362,4 +362,37 @@ describe('the nudge floor', () => {
       expect(offerFor(d.did)).toBeNull();
     });
   });
+
+  // 2026-12-03 — "Loads near me" as the driver set it, kept on the account beside the floor: a new phone has it at once.
+  describe('"Loads near me" kept on the account', () => {
+    it('keeps how far and the least a load must pay; a least of 0, or none, is every load', () => {
+      const d = rider();
+      expect(drivers.get(d.did).near).toBeUndefined();
+      expect(drivers.setNear(d.did, 8, 500).near).toEqual({ radiusKm: 8, minEarn: 500 });
+      expect(drivers.setNear(d.did, 8, 0).near).toEqual({ radiusKm: 8 });
+      drivers.setNear(d.did, 3, 250.555);
+      expect(drivers.get(d.did).near).toEqual({ radiusKm: 3, minEarn: 250.56 });
+      expect(drivers.setNear(d.did, 3).near).toEqual({ radiusKm: 3 });
+    });
+
+    it('refuses a distance outside 1 to 15 km, or a least out of range, and keeps what it had', () => {
+      const d = rider();
+      drivers.setNear(d.did, 6, 300);
+      expect(() => drivers.setNear(d.did, 0)).toThrow();
+      expect(() => drivers.setNear(d.did, 16)).toThrow();
+      expect(() => drivers.setNear(d.did, 2.5)).toThrow();
+      expect(() => drivers.setNear(d.did, 5, -1)).toThrow(/between 0 and/);
+      expect(() => drivers.setNear(d.did, 5, MAX_NUDGE_MIN_EARN + 1)).toThrow(/between 0 and/);
+      expect(drivers.get(d.did).near).toEqual({ radiusKm: 6, minEarn: 300 });
+    });
+
+    it('is a setting, not the floor: neither touches the other', () => {
+      const d = rider();
+      drivers.setNudgeMinEarn(d.did, 700);
+      drivers.setNear(d.did, 4, 100);
+      expect(drivers.get(d.did).nudgeMinEarn).toBe(700);
+      drivers.setNudgeMinEarn(d.did, 0);
+      expect(drivers.get(d.did).near).toEqual({ radiusKm: 4, minEarn: 100 });
+    });
+  });
 });

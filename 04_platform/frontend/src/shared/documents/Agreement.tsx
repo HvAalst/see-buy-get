@@ -103,7 +103,7 @@ export function AgreementBlock({
       {lede ? <p class="agree__lede">{t('agreement.lede')}</p> : null}
       <div class="agree__docs">
         {set.map((doc) => (
-          <div key={doc.key} class="agree__item">
+          <div key={doc.key}>
             <button type="button" class="row agree__row" aria-expanded={open === doc.key} onClick={() => setOpen(open === doc.key ? null : doc.key)}>
               <span class="row__body">
                 <span class="row__t">

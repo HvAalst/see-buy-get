@@ -28780,6 +28780,47 @@
         ]
       }
     },
+    "/v1/sbg/fleet/drivers/{did}/near": {
+      "put": {
+        "operationId": "Sbg.setDriverNear",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NearSettingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NearSetting"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-03 — \"LOADS NEAR ME\" AS THE DRIVER SET IT, kept on their account: how far it looks, and the least a load must pay.\nTheir own, as who works with them is — never staff's to set. Read back with their session (`near`).",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/fleet/drivers/{did}/min-earn": {
       "post": {
         "operationId": "Sbg.setNudgeMinEarn",
@@ -83615,6 +83656,20 @@
           "submittedAt"
         ]
       },
+      "NearSetting": {
+        "type": "object",
+        "properties": {
+          "radiusKm": {
+            "type": "number"
+          },
+          "minEarn": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "radiusKm"
+        ]
+      },
       "FleetDriver": {
         "type": "object",
         "properties": {
@@ -83843,6 +83898,14 @@
           "helpers": {
             "type": "number",
             "description": "2026-11-13 — WHO WORKS WITH THEM (unusual loads, U1: \"a driver's profile says which of these they can bring\"): the helpers\nwho come along on a job, 0 to 2. A load whose end leaves people to bring is offered only to a driver who brings them.\nAbsent: they work alone."
+          },
+          "near": {
+            "description": "2026-12-03 — \"LOADS NEAR ME\" AS THE DRIVER SET IT: how far it looks, and the least a load must pay to be shown. Kept on\nthe account, as their floor is: it lived on one phone, and a new phone — or the same phone after a sign-out — asked\nfor it again. Absent: 5 km, every load. Read back with their session.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NearSetting"
+              }
+            ]
           },
           "assignedVehicleId": {
             "type": "string"
@@ -85777,6 +85840,24 @@
         },
         "required": [
           "helpers"
+        ]
+      },
+      "NearSettingDto": {
+        "type": "object",
+        "properties": {
+          "radiusKm": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 15
+          },
+          "minEarn": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "radiusKm"
         ]
       },
       "NudgeMinEarnDto": {

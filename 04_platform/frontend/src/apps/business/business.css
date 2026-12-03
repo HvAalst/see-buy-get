@@ -568,6 +568,47 @@
   margin: 0;
 }
 
+/*
+ * 2026-12-03 — LOOKS THE SCREENS ASKED FOR AND NO SHEET DREW (src/apps/classes.test.ts): the price typed back under a
+ * carrier's offer, a paper's line with its button, the goods lines of an export's instruction, and the check read off a
+ * packing list. Each stood as bare boxes one under the other.
+ */
+
+/* The price asked back under an offer: the box and its button on one line, wrapping on a phone. */
+.biz-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* A paper's line: what it says, and the one thing to do with it beside it. */
+.biz-paperline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.biz-paperline > :first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+/* The goods lines of a shipper's letter of instruction: each set apart from the next. */
+.biz-sliline + .biz-sliline {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bd-soft);
+}
+
+/* What was read off a packing list, under the list itself. */
+.biz-packcheck {
+  margin-top: 18px;
+}
+
 /* ------------------------------------------------ posting a load, one step per screen (2026-11-03) -- */
 
 /* screens/PostLoad.tsx (the owner: "chunk it up similar to the sign up process … That would enable us to use a slightly

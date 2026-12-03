@@ -186,7 +186,7 @@ function SearchAll() {
 
   const clear = !q.trim() && kind === 'all';
   return (
-    <section class="land__sec dir__search">
+    <section class="land__sec">
       <h2 class="land__h2">{t('directory.searchTitle')}</h2>
       <label class="dir__find">
         <span class="dir__findl">{t('directory.searchLabel')}</span>

@@ -114,7 +114,7 @@ function Run({ run, state, actions }: { run: DepartureRow; state: FleetState; ac
 
   return (
     <Card title={run.lineName}>
-      <div class="crow">
+      <div class="btnrow">
         <Pill tone={status.tone} dot>
           {t(status.key)}
         </Pill>
@@ -278,7 +278,7 @@ function Run({ run, state, actions }: { run: DepartureRow; state: FleetState; ac
         </>
       ) : null}
 
-      <div class="crow" style="margin-top:14px">
+      <div class="btnrow" style="margin-top:14px">
         {run.status === 'open' ? (
           <Button variant="outline" full={false} chevron={false} busy={state.busy === `run-status:${run.departureId}`} onClick={() => void actions.setRunStatus(run.departureId, 'closed')}>
             {t('fleet.runs.close')}

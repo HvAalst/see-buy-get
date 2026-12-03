@@ -56,7 +56,7 @@ export function WhatIsThis({ subject, choice, onChoose }: { subject: FilingSubje
   const proofs = proofChoices(subject);
   const [proofOpen, setProofOpen] = useState(choice?.as === 'proof');
   return (
-    <div class="filedphoto__what">
+    <div>
       <p class="field__label">{t('common.chat.photo.what')}</p>
       <div class="chiprow" role="group" aria-label={t('common.chat.photo.what')}>
         {FILED_AS.map((as) => (

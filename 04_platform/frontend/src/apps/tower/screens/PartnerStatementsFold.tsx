@@ -70,7 +70,7 @@ export function PartnerStatementsBody({ view, t, onPaid, busy }: { view: Partner
                 </span>
               ) : null}
             </span>
-            <span class="crow__end">{cash(s.amount, s.currency)}</span>
+            <span class="crow__tail">{cash(s.amount, s.currency)}</span>
           </div>
         ))}
       </div>

@@ -37,7 +37,7 @@ export function DeclarationCard({ sbg }: { sbg: SbgClient | null }) {
   const left = declarationLeft(view.lines, ticked);
 
   return (
-    <Card title={view.title} class="declaration">
+    <Card title={view.title}>
       <Note tone={why.tone} icon="info" title={why.title} />
       <p class="hint">{t('common.declaration.tickEach')}</p>
       <CheckGate items={view.lines!.map((line, i) => ({ key: String(i), label: line }))} checked={ticked} onChange={setTicked} disabled={busy} />

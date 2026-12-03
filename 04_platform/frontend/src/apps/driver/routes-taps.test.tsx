@@ -7,7 +7,7 @@ import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { phoneZone, type SavedTrip } from './trips';
 import { RoutesList, routeLine, timesLine } from './screens/Routes';
-import { forgetTrips, keepTrips, keptTrips, saveNearEarn, savedNearEarn } from './storage';
+import { forgetTrips, keepTrips, keptTrips, markNearPending, nearPending, saveNearEarn, savedNearEarn } from './storage';
 import { forgetFix } from '../../shared/position';
 import { cash } from '../../shared/money';
 
@@ -315,10 +315,10 @@ describe('“My routes”, tapped through', () => {
     await tap(near().querySelector('[data-near-main]'));
     expect(actions.findNearby).not.toHaveBeenCalled();
     expect(nearSheet().textContent).toContain(t('driver.route.radiusLabel'));
-    expect(nearSheet().querySelector('.kmstep__val')!.textContent).toBe(t('driver.route.radiusValue', { km: 5 }));
+    expect(nearSheet().querySelector('.stepper__val')!.textContent).toBe(t('driver.route.radiusValue', { km: 5 }));
     // Two real buttons, said in words to a screen reader, each a step of one kilometre.
-    const less = nearSheet().querySelector('[data-km-less]') as HTMLButtonElement;
-    const more = nearSheet().querySelector('[data-km-more]') as HTMLButtonElement;
+    const less = nearSheet().querySelector('[data-step-less]') as HTMLButtonElement;
+    const more = nearSheet().querySelector('[data-step-more]') as HTMLButtonElement;
     expect([less.tagName, less.getAttribute('aria-label'), more.getAttribute('aria-label')]).toEqual(['BUTTON', t('driver.route.radiusLess'), t('driver.route.radiusMore')]);
     expect(less.querySelector('svg')).not.toBeNull();
     await tap(more);
@@ -336,13 +336,13 @@ describe('“My routes”, tapped through', () => {
   it('stops at its ends: never under 1 km, never over the most it may look', async () => {
     const actions = await mount([], { state: { form: { vehicleQr: '', radiusKm: 1, minEarn: '' } } });
     await tap(near().querySelector('[data-near-main]'));
-    expect((nearSheet().querySelector('[data-km-less]') as HTMLButtonElement).disabled).toBe(true);
-    expect((nearSheet().querySelector('[data-km-more]') as HTMLButtonElement).disabled).toBe(false);
+    expect((nearSheet().querySelector('[data-step-less]') as HTMLButtonElement).disabled).toBe(true);
+    expect((nearSheet().querySelector('[data-step-more]') as HTMLButtonElement).disabled).toBe(false);
     await act(async () => render(null, host));
     document.body.innerHTML = '';
     await mount([], { state: { form: { vehicleQr: '', radiusKm: 15, minEarn: '' } } });
     await tap(near().querySelector('[data-near-main]'));
-    expect((nearSheet().querySelector('[data-km-more]') as HTMLButtonElement).disabled).toBe(true);
+    expect((nearSheet().querySelector('[data-step-more]') as HTMLButtonElement).disabled).toBe(true);
     expect(nearSheet().textContent).toContain(t('driver.routes.kmRange', { max: 15 }));
     expect(actions.setRadius).not.toHaveBeenCalled();
   });
@@ -465,11 +465,41 @@ describe('the list kept on the phone, and the two drop-down lists gone', () => {
     localStorage.setItem('glos-driver-near-earn:did:c', 'lots');
     expect(savedNearEarn('did:c')).toBeNull();
   });
-  it('kept as it changes in the hook, and read back at the next start without writing over what is typed', () => {
+  it('marks near me as not yet sent to the account, per driver, until it is (2026-12-03)', () => {
+    expect(nearPending('did:a')).toBe(false);
+    markNearPending('did:a', true);
+    expect(nearPending('did:a')).toBe(true);
+    expect(nearPending('did:b')).toBe(false);
+    markNearPending('did:a', false);
+    expect(nearPending('did:a')).toBe(false);
+    expect(localStorage.getItem('glos-driver-near-pending:did:a')).toBeNull();
+  });
+  it('kept as it changes in the hook, on the phone and the account, and read back at the next start without writing over what is typed', () => {
     const hook = readFileSync('src/apps/driver/useDriverApp.ts', 'utf8').replace(/\r\n/g, '\n');
-    expect(hook).toContain('if (did) saveNearEarn(did, minEarnFilter(minEarn));');
-    expect(hook).toContain('if (did) saveRadius(did, radiusKm);');
-    expect(hook).toContain("minEarn: s.form.minEarn !== '' ? s.form.minEarn : String(savedNearEarn(did) ?? ''),");
+    const part = (from: string, to: string) => hook.slice(hook.indexOf(from), hook.indexOf(to));
+    const radius = part('const setRadius = useCallback(', 'const setNearEarn = useCallback(');
+    const earn = part('const setNearEarn = useCallback(', '/* -------------------------------------------------------------- mutations */');
+    expect(radius).toContain('if (did) saveRadius(did, radiusKm);');
+    expect(earn).toContain('if (did) saveNearEarn(did, minEarnFilter(minEarn));');
+    // 2026-12-03 — and to the account, a moment after the last change: marked unsent first, sent once.
+    for (const set of [radius, earn]) expect(set).toContain('keepNear();');
+    const keep = part('const keepNear = useCallback(', 'const setRadius = useCallback(');
+    expect(keep).toContain('markNearPending(did, true);');
+    expect(keep).toContain('clearTimeout(nearTimer.current)');
+    expect(keep).toContain('void sendNear(f.radiusKm, minEarnFilter(f.minEarn));');
+    expect(keep.indexOf('nearSeq.current += 1;')).toBeGreaterThan(-1);
+    const send = part('const sendNear = useCallback(', 'const refresh = useCallback(');
+    expect(send).toContain('client.api.setNear(did, radiusKm, minEarn ?? 0)');
+    // Cleared only by a send that was not overtaken by a later change.
+    expect(send).toContain('if (!r.error && mine === nearSeq.current) markNearPending(did, false);');
+    expect(send.indexOf('markNearPending(did, true);')).toBeLessThan(send.indexOf('client.api.setNear('));
+    // At the next start: the account's, unless the phone holds a change not yet sent — then the phone's goes up.
+    const open = part('const refresh = useCallback(', 'Follow the phone while the shift lasts.');
+    expect(open).toContain('const near = nearOnOpen(session.near, { radiusKm: savedRadius(did), minEarn: savedNearEarn(did) }, nearPending(did));');
+    expect(open).toContain('radiusKm: near.radiusKm,');
+    expect(open).toContain("minEarn: s.form.minEarn !== '' ? s.form.minEarn : String(near.minEarn ?? ''),");
+    expect(open).toContain('if (near.push) void sendNear(near.radiusKm, near.minEarn);');
+    expect(open).toContain('if (session.near && !near.push) {');
     // A held trip that starts where the phone is says so, never where it was saved.
     expect(readFileSync('src/apps/driver/screens/HomeScreen.tsx', 'utf8')).toContain("from: state.pendingTrip.fromHere ? t('driver.routes.here') : state.pendingTrip.from.label");
   });

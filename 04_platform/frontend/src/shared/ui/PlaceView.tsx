@@ -76,7 +76,7 @@ export function PlaceView({ point, country, mapLabel, openInMaps = true, ...word
   const showMap = online && (first === 'map' || asked);
 
   return (
-    <div class="placeview">
+    <div>
       {showMap ? <StaticMap point={point} label={mapLabel} /> : null}
       <PlaceWords {...words} point={point} under={showMap}>
         {showMap && openInMaps ? <OpenInMaps point={point} label={t('common.place.openInMaps')} show /> : null}

@@ -682,7 +682,7 @@ function Testers({ jurisdiction, state, actions }: { jurisdiction: string; state
   };
 
   return (
-    <div class="twr-presedit__effect twr-testers">
+    <div class="twr-presedit__effect">
       <span class="cfield__label">{t('tower.presence.testers.title', { n: list?.testers.length ?? 0 })}</span>
       <p class="chint">{t('tower.presence.testers.hint')}</p>
       {list === null ? (

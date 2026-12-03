@@ -127,7 +127,7 @@ export function CallOffBlock({ d, state, actions }: { d: OrderDetail; state: Ven
 
   if (view.outcome === 'pick') {
     return (
-      <div class="calloff">
+      <div>
         <Note tone="info" icon="repeat" title={t('vendor.callOff.pickTitle')} detail={callOffSays(view, t)} />
         {view.door ? (
           <button type="button" class="row" onClick={() => ask('door')} disabled={state.busy !== null}>
@@ -152,7 +152,7 @@ export function CallOffBlock({ d, state, actions }: { d: OrderDetail; state: Ven
   if (view.outcome === 'to_door') {
     const amount = Number(most || view.suggestedMax || 0);
     return (
-      <div class="calloff">
+      <div>
         <Note tone="info" icon="truck" title={t('vendor.callOff.title')} detail={callOffSays(view, t)} />
         <div class="field">
           <label class="field__label" for="calloff-most">
@@ -172,7 +172,7 @@ export function CallOffBlock({ d, state, actions }: { d: OrderDetail; state: Ven
 
   const no = view.outcome === 'no';
   return (
-    <div class="calloff">
+    <div>
       <Note tone={no ? 'warn' : 'info'} icon={no ? 'block' : view.outcome === 'bring_back' ? 'repeat' : 'wallet'} title={t(no ? 'vendor.callOff.noTitle' : 'vendor.callOff.title')} detail={callOffSays(view, t, Boolean(asked.backTo))} />
       {no ? null : (
         <>

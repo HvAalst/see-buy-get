@@ -173,7 +173,7 @@ function CountryLines({ items, state, actions, onChanged }: { items: DocEntry[];
       <h2 class="docs__group">{t('tower.docs.countriesTitle')}</h2>
       <p class="docs__grouplede">{t('tower.docs.countriesLede')}</p>
       {countries.map((code) => (
-        <div key={code} class="docs__country">
+        <div key={code}>
           <h3 class="docs__countryname">{nameOf(code)}</h3>
           {own
             .filter((entry) => entry.country === code)
@@ -370,7 +370,7 @@ function DocumentPanel({ entry, state, actions, onChanged }: { entry: DocEntry; 
       {showHistory ? (
         <Listing rows={entry.versions} words={(v) => [v.number, v.status, v.writtenBy, v.decidedBy, v.changeNote, v.reason]}>
           {(shown) => (
-        <div class="crows docs__history">
+        <div class="crows">
           {shown.map((v) => {
             const before = previousOf(v);
             const counts = before ? diffCounts(textDiff(before.body, v.body)) : null;

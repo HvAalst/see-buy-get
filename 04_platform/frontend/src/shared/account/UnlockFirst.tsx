@@ -139,7 +139,7 @@ export function UnlockFirst({ state, phone, config, onTicket, busy, look = 'app'
   }
 
   return (
-    <div class="field unlock-first">
+    <div class="field">
       {consoleLook ? (
         <button type="button" class="cbtn cbtn--primary" disabled={working || busy} onClick={() => void go()} style="margin-top:8px">
           {t('account.unlock.button')}

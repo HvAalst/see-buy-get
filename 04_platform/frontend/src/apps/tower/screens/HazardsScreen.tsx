@@ -218,7 +218,7 @@ function Accounts({ row, state, actions }: { row: ConstraintView; state: TowerSt
         const rows = side(stance);
         if (!rows.length) return null;
         return (
-          <section key={stance} class="twr-accounts__side">
+          <section key={stance}>
             <h3 class="twr-accounts__h">
               {stance === 'there' ? t('tower.hazards.sideThere', { n: rows.length }) : t('tower.hazards.sideGone', { n: rows.length })}
             </h3>

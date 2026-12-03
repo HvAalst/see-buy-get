@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Icon, Listing, Note, OpenInMaps, Pill, PlacePicker, Sheet, type PlaceNote } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Icon, Listing, Note, OpenInMaps, Pill, PlacePicker, Sheet, Stepper, type PlaceNote } from '../../../shared/ui';
 import type { SbgError } from '../../../lib/sbg';
 import { useT, type Translate } from '../../../shared/i18n';
 import { pinAfterRename, type GeoPoint, type PinSource } from '../../../shared/geo';
@@ -231,29 +231,24 @@ function NearRow({ state, onShift, busy, going, onGo, onOpen }: { state: DriverS
 }
 
 /**
- * How far: two large buttons and the distance between them, said as it changes. Kept the moment it changes — there is
- * nothing to save, and nothing lost by closing the sheet.
+ * How far: the shared two-button control (shared/ui/Stepper), the distance said as it changes. Kept the moment it
+ * changes — there is nothing to save, and nothing lost by closing the sheet.
  */
 export function KmStepper({ km, onChange }: { km: number; onChange: (km: number) => void }) {
   const t = useT();
   return (
-    <div class="field">
-      <span class="field__label" id="near-km-l">
-        {t('driver.route.radiusLabel')}
-      </span>
-      <div class="kmstep" role="group" aria-labelledby="near-km-l">
-        <button type="button" class="kmstep__btn" data-km-less aria-label={t('driver.route.radiusLess')} disabled={km <= 1} onClick={() => onChange(km - 1)}>
-          <Icon name="minus" size={28} />
-        </button>
-        <span class="kmstep__val" aria-live="polite">
-          {t('driver.route.radiusValue', { km })}
-        </span>
-        <button type="button" class="kmstep__btn" data-km-more aria-label={t('driver.route.radiusMore')} disabled={km >= MAX_WORK_RADIUS_KM} onClick={() => onChange(km + 1)}>
-          <Icon name="plus" size={28} />
-        </button>
-      </div>
-      <span class="hint">{t('driver.routes.kmRange', { max: MAX_WORK_RADIUS_KM })}</span>
-    </div>
+    <Stepper
+      id="near-km"
+      label={t('driver.route.radiusLabel')}
+      value={km}
+      min={1}
+      max={MAX_WORK_RADIUS_KM}
+      onChange={onChange}
+      lessLabel={t('driver.route.radiusLess')}
+      moreLabel={t('driver.route.radiusMore')}
+      said={(n) => t('driver.route.radiusValue', { km: n })}
+      hint={t('driver.routes.kmRange', { max: MAX_WORK_RADIUS_KM })}
+    />
   );
 }
 

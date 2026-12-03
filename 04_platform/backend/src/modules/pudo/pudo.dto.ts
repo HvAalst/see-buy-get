@@ -18,6 +18,7 @@ import { PRESENCE_LEVELS, TESTER_ROLES, type PresenceLevel, type TesterRole } fr
 import { LoadWork } from './load-work.types';
 import { Type } from 'class-transformer';
 import { FISCAL_EXEMPTIONS } from './fiscal-codes';
+import { MAX_NUDGE_MIN_EARN, MAX_WORK_RADIUS_KM } from './pudo.config';
 import { HandoverPositionDto } from './handover-position';
 import { AgreementDto } from '../../foundation/documents/documents.types';
 import { ApiPropertyOptional, ApiProperty } from '@nestjs/swagger';
@@ -1226,6 +1227,12 @@ export class CounterProposalDto {
 /** 2026-11-13 — the helpers who work with a driver on a job: none, one or two (unusual loads, U1). */
 export class DriverHelpersDto {
   @IsInt() @Min(0) @Max(2) helpers!: number;
+}
+
+/** 2026-12-03 — "Loads near me" as the driver sets it: how far, and the least a load must pay (0 or none sent: every load). */
+export class NearSettingDto {
+  @IsInt() @Min(1) @Max(MAX_WORK_RADIUS_KM) radiusKm!: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(MAX_NUDGE_MIN_EARN) minEarn?: number;
 }
 
 /** 2026-11-12 — the owner's D3: how many times the list figure a hub may set its fees to before staff approve. */

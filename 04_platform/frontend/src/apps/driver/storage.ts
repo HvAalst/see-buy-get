@@ -156,3 +156,19 @@ export function saveNearEarn(did: string, amount: number | undefined): void {
   if (amount && amount > 0) set(nearEarnKey(did), String(amount));
   else drop(nearEarnKey(did));
 }
+
+/**
+ * 2026-12-03 — near me's setting is kept on the account too, and this phone holds a change the account has not had yet
+ * (no signal, or the app closed first). While it stands, the phone's is the newer: it goes up at the next open instead
+ * of being written over by the account's.
+ */
+const nearPendingKey = (did: string) => `glos-driver-near-pending:${did}`;
+
+export function nearPending(did: string): boolean {
+  return get(nearPendingKey(did)) === '1';
+}
+
+export function markNearPending(did: string, pending: boolean): void {
+  if (pending) set(nearPendingKey(did), '1');
+  else drop(nearPendingKey(did));
+}

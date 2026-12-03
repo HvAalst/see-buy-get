@@ -82,7 +82,7 @@ export function MoveDropOff({
   if (!view) {
     const shops = shopsToMoveTo(points, from.did, filter);
     return (
-      <div class="calloff">
+      <div>
         <Note tone="info" icon="repeat" title={t('send.move.pickTitle')} detail={t('send.move.pickBody', { price: money(from.price, from.currency) })} />
         <div class="field">
           <label class="field__label" for="move-shop">
@@ -122,7 +122,7 @@ export function MoveDropOff({
     );
   }
   return (
-    <div class="calloff">
+    <div>
       <Note tone={view.canMove ? 'info' : 'warn'} icon={view.canMove ? 'repeat' : 'block'} title={view.canMove ? t('send.move.title', { shop: view.to.shopName }) : t('send.move.noTitle', { shop: view.to.shopName })} detail={moveSaysSend(view, t)} />
       {refused ? <p class="hint hint--danger">{refused}</p> : null}
       {view.canMove ? (

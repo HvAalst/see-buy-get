@@ -637,7 +637,7 @@ function AttributePaymentPanel({
       {suggestions.length ? (
         <>
           <p class="cfield__label" style="margin-top:6px">{t('tower.money.in.applySuggest')}</p>
-          <div class="rows" role="list">
+          <div class="crows" role="list">
             {suggestions.map((f) => (
               <button
                 key={f.fundingId}
@@ -647,10 +647,10 @@ function AttributePaymentPanel({
                 onClick={() => void apply((f.payerKind as 'agent' | 'vendor') ?? 'agent', f.payerDid ?? '')}
               >
                 <span class="crow__body">
-                  <span class="crow__t">{f.payerName ?? f.payerDid?.slice(0, 22)}</span>
-                  <span class="crow__s">{t('tower.money.in.applyAsked', { amount: amount(f.amount ?? 0, f.currency), ref: f.reference ?? '' })}</span>
+                  <span class="crow__name">{f.payerName ?? f.payerDid?.slice(0, 22)}</span>
+                  <span class="crow__sub">{t('tower.money.in.applyAsked', { amount: amount(f.amount ?? 0, f.currency), ref: f.reference ?? '' })}</span>
                 </span>
-                <span class="crow__end">
+                <span class="crow__tail">
                   <Icon name="chevronRight" size={20} />
                 </span>
               </button>
@@ -665,17 +665,17 @@ function AttributePaymentPanel({
       ) : (
         <>
           <input class="cinput" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder={t('tower.money.in.applySearch')} aria-label={t('tower.money.in.applySearch')} />
-          <div class="rows" role="list">
+          <div class="crows" role="list">
             {shops.map((a) => (
               <button key={a.did} type="button" class="crow" disabled={state.busyId === payment.id} onClick={() => void apply('agent', a.did)}>
                 <span class="crow__body">
-                  <span class="crow__t">{a.shopName ?? a.did.slice(0, 22)}</span>
+                  <span class="crow__name">{a.shopName ?? a.did.slice(0, 22)}</span>
                   {/* The zone, and — where it applies — the one fact that decides whether this shop can be
                       credited at all. Its BALANCE is deliberately not shown: the row does not carry a
                       currency, and a figure without one is not a figure. */}
-                  <span class="crow__s">{[a.zone, a.balance === null ? t('tower.money.in.applyNoFloat') : ''].filter(Boolean).join(' · ')}</span>
+                  <span class="crow__sub">{[a.zone, a.balance === null ? t('tower.money.in.applyNoFloat') : ''].filter(Boolean).join(' · ')}</span>
                 </span>
-                <span class="crow__end">
+                <span class="crow__tail">
                   <Icon name="chevronRight" size={20} />
                 </span>
               </button>

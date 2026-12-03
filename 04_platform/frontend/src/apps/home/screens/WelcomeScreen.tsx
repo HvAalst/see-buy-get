@@ -201,7 +201,7 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
         </div>
       </section>
 
-      <section class="fr__sec fr__grow" aria-labelledby="fr-grow">
+      <section class="fr__sec" aria-labelledby="fr-grow">
         <div class="pub__in">
           <h2 class="fr__h2" id="fr-grow">
             {t('front.grow.title')}
@@ -317,7 +317,7 @@ function Ladder() {
     ['collected', '', ''],
   ] as const;
   return (
-    <section class="fr__sec fr__ladder" aria-labelledby="fr-ladder">
+    <section class="fr__sec" aria-labelledby="fr-ladder">
       <div class="pub__in">
         <h2 class="fr__h2" id="fr-ladder">
           {t('front.ladder.title')}
@@ -458,7 +458,7 @@ function Proof({ pulse }: { pulse: NetworkPulse }) {
   const when = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'long' });
   const j = pulse.journey;
   return (
-    <section class="fr__sec fr__proof" aria-labelledby="land-proof">
+    <section class="fr__sec" aria-labelledby="land-proof">
       <div class="pub__in">
         <h2 class="fr__h2" id="land-proof">
           {t('home.landing.proofTitle')}

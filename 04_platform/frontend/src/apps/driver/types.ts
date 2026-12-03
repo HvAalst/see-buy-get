@@ -209,6 +209,8 @@ export interface SessionView {
   active: boolean;
   /** 2026-11-13 — the helpers who work with this driver on a job (unusual loads). Absent: they work alone. */
   helpers?: number;
+  /** 2026-12-03 — "Loads near me" as they set it, kept on the account: how far, and the least a load must pay. Absent: never set. */
+  near?: { radiusKm: number; minEarn?: number };
   /** The money everything priced for this driver is in — board, offers, their loads, earnings: that of the company
    *  that pays them. Absent where no company of ours does (their price is then what they agree). Write money with
    *  `cash(…, session.currency)`. */

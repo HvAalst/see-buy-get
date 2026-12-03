@@ -1029,6 +1029,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/fleet/drivers/:did/locate': 'support',
   'POST sbg/fleet/drivers/:did/min-earn': 'support',
   'PUT sbg/fleet/drivers/:did/helpers': 'none',
+  // 2026-12-03 — "Loads near me" as a driver set it: their own, as who works with them is.
+  'PUT sbg/fleet/drivers/:did/near': 'none',
   // Where a carrier riding for itself works from, for its notes: its own to give, never staff's.
   'POST sbg/fleet/drivers/:did/carrier-place': 'none',
   // A driver's own policy, sent by them; read and recorded, or refused, by staff who vet papers.

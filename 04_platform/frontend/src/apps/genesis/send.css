@@ -3,11 +3,6 @@
    shared/screens.css; component looks in shared/ui. Light only, no dark block.
    ========================================================================== */
 
-.mono-t {
-  font-family: var(--font-mono);
-  letter-spacing: 0.05em;
-}
-
 /* ------------------------------------------------------------- step dots -- */
 
 .dots {
@@ -254,11 +249,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Back link above a parcel detail (S21). */
-.scr__back {
-  margin: -4px 0 4px;
-}
-
 /* The remembered number on the PIN-only sign-in (S22). */
 .signedas {
   font-size: 20px;
@@ -268,46 +258,7 @@
   letter-spacing: 0.02em;
 }
 
-/* Delivered-state photo capture (S23). */
-.photo__input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-.photo__btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 56px;
-  padding: 14px 16px;
-  border: 1.5px dashed var(--bd);
-  border-radius: var(--r-ctl);
-  background: var(--bg);
-  color: var(--tx2);
-  font-size: 16px;
-  font-weight: 600;
-}
-.photo__btn--done {
-  border-style: solid;
-  border-color: var(--ok);
-  background: var(--ok-light);
-  color: var(--ok);
-}
-
 /* S27: a section heading between cards (e.g. "Your photos" above the media library). */
-/* S26: instant local preview of the just-captured photo, above the button while it uploads. */
-.photo__preview {
-  display: block;
-  width: 100%;
-  max-height: 200px;
-  object-fit: cover;
-  border-radius: var(--r-ctl);
-  margin-bottom: 8px;
-}
 
 /* ------------------------------------------------------------- profile (S29) --
    A real name + avatar in place of the impersonal "You / mobile". The avatar rides the
@@ -325,7 +276,6 @@
   border-radius: 50%;
   object-fit: cover;
 }
-
 
 /* ------------------------------------------------------------- invite chips (S28) --
    The "send with" channel selector: pill chips, the chosen one outlined in blue. */
@@ -396,3 +346,20 @@
   align-self: flex-start;
 }
 
+/* 2026-12-03 — the loads one order was split into, with this one marked: no sheet drew either (src/apps/classes.test.ts). */
+.loads {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: var(--tx2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.loads li + li {
+  margin-top: 4px;
+}
+
+.loads__this {
+  color: var(--navy);
+  font-weight: 700;
+}

@@ -53,20 +53,20 @@ export function MoneyBody({ money, failed, live, t }: { money: PartnerMoney | nu
                   <span class="crow__name">{t('partner.app.money.paidIn')}</span>
                   {money.givenBack > 0 ? <span class="crow__sub">{t('partner.app.money.givenBack', { amount: cash(money.givenBack, money.currency) })}</span> : null}
                 </span>
-                <span class="crow__end">{cash(money.paidIn, money.currency)}</span>
+                <span class="crow__tail">{cash(money.paidIn, money.currency)}</span>
               </div>
               <div class="crow">
                 <span class="crow__body">
                   <span class="crow__name">{t('partner.app.money.paidOut')}</span>
                 </span>
-                <span class="crow__end">{cash(money.paidOut, money.currency)}</span>
+                <span class="crow__tail">{cash(money.paidOut, money.currency)}</span>
               </div>
               <div class="crow">
                 <span class="crow__body">
                   <span class="crow__name">{t('partner.app.money.waiting')}</span>
                   {money.waiting > 0 ? <span class="crow__sub">{t('partner.app.pay.waiting', { n: money.waiting, amount: cash(money.waitingAmount, money.currency) })}</span> : null}
                 </span>
-                <span class="crow__end">{cash(money.waitingAmount, money.currency)}</span>
+                <span class="crow__tail">{cash(money.waitingAmount, money.currency)}</span>
               </div>
             </div>
             {money.shortAmount > 0 ? <p class="cerr">{t('partner.app.pay.short', { amount: cash(money.shortAmount, money.currency) })}</p> : null}
@@ -91,7 +91,7 @@ export function MoneyBody({ money, failed, live, t }: { money: PartnerMoney | nu
                       </span>
                       <span class="crow__sub">{when(p.at)}</span>
                     </span>
-                    <span class="crow__end">{cash(p.amount, p.currency)}</span>
+                    <span class="crow__tail">{cash(p.amount, p.currency)}</span>
                   </div>
                 ))}
               </div>
@@ -120,7 +120,7 @@ export function MoneyBody({ money, failed, live, t }: { money: PartnerMoney | nu
                         {t('partner.app.hands.steps', { n: o.steps })} · {o.day}
                       </span>
                     </span>
-                    <span class="crow__end">{cash(o.amount, o.currency)}</span>
+                    <span class="crow__tail">{cash(o.amount, o.currency)}</span>
                   </div>
                 ))}
               </div>
@@ -157,7 +157,7 @@ export function StatementsSection({ view, t }: { view: PartnerStatements | null;
               </span>
               <span class="crow__sub">{t('partner.app.statements.who', { company: s.sellerName, n: s.steps })}</span>
             </span>
-            <span class="crow__end">{cash(s.amount, s.currency)}</span>
+            <span class="crow__tail">{cash(s.amount, s.currency)}</span>
           </div>
         ))}
       </div>

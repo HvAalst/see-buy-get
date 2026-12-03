@@ -43,7 +43,7 @@ export function PartnerOwedBody({ view, t }: { view: PartnerLedgerView; t: Trans
               </span>
               <span class="crow__sub">{t('tower.partner.steps', { n: p.steps })}</span>
             </span>
-            <span class="crow__end">{cash(p.amount, view.currency)}</span>
+            <span class="crow__tail">{cash(p.amount, view.currency)}</span>
           </div>
         ))}
       </div>
@@ -65,7 +65,7 @@ export function PartnerOwedBody({ view, t }: { view: PartnerLedgerView; t: Trans
                 {l.reference} · {l.payeeId} · {l.at.slice(0, 16).replace('T', ' ')}
               </span>
             </span>
-            <span class="crow__end">{cash(l.amount, l.currency)}</span>
+            <span class="crow__tail">{cash(l.amount, l.currency)}</span>
           </div>
         ))}
       </div>

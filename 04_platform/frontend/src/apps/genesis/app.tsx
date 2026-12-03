@@ -123,8 +123,8 @@ function Boot() {
   const t = useT();
   return (
     <div class="boot" role="status" aria-live="polite">
-      <span class="boot__spinner" aria-hidden="true" />
-      <p class="boot__word">{t('send.boot')}</p>
+      <span class="boot__spin" aria-hidden="true" />
+      <p>{t('send.boot')}</p>
     </div>
   );
 }

@@ -15,7 +15,7 @@ import type { HeldByAuthorityView } from '../../shared/heldByAuthority';
 import { forgetPapers, invoicePaperRef, keepPaper, keptPaper, manifestPaperRef, needsKeeping } from '../../shared/keptPapers';
 import type { CustodyCapView } from '../../shared/custodyCap';
 import { choosePin, createDriverClient, driverConfig, driverSession, isMintSourced, isSignInRequired, narrow, purgeDriverTokens, requestPhoneCode, verifyPhoneCode } from './api';
-import { adoptDidFromUrl, clearDid, forgetTrips, keepTrips, keptTrips, saveDid, saveNearEarn, saveRadius, saveRoute, savedNearEarn, savedRadius, savedRoute } from './storage';
+import { adoptDidFromUrl, clearDid, forgetTrips, keepTrips, keptTrips, markNearPending, nearPending, saveDid, saveNearEarn, saveRadius, saveRoute, savedNearEarn, savedRadius, savedRoute } from './storage';
 import type {
   BoardRow,
   ClaimsView,
@@ -40,7 +40,7 @@ import type {
 import type { DepartureView } from './types';
 import { startOf, tripsInOrder, withTrip, type SavedTrip } from './trips';
 import type { SaidPassage } from './passage';
-import { boardOriginPin, cardReader, cardWords, DEFAULT_WORK_RADIUS_KM, lastReadingBreached, leftDetail, minEarnFilter, originReady, workRadius } from './logic';
+import { boardOriginPin, cardReader, cardWords, DEFAULT_WORK_RADIUS_KM, lastReadingBreached, leftDetail, minEarnFilter, nearOnOpen, originReady, workRadius } from './logic';
 import { pinAfterRename, type GeoPoint, type PinSource } from '../../shared/geo';
 import { askEvery, currentPosition, handoverFix, herePosition, watchPosition } from '../../shared/position';
 import { t } from '../../shared/i18n';
@@ -210,6 +210,9 @@ export interface CustomPlace {
 
 /** Round 16 — how often a phone on a shift is asked where it is, moving or not. */
 const ASK_EVERY_MS = 4 * 60_000;
+
+/** 2026-12-03 — "Loads near me" goes to the account this long after the last change: one send for five taps of "+". */
+const NEAR_SEND_AFTER_MS = 1_200;
 
 const EMPTY_PLACE: CustomPlace = { label: '', pin: null, from: null };
 const EMPTY_FORM = {
@@ -429,6 +432,24 @@ export function useDriverApp() {
     [client, did],
   );
 
+  /**
+   * 2026-12-03 — "LOADS NEAR ME" SENT TO THE ACCOUNT, so a new phone has it. Marked as not yet sent first: should the send
+   * fail, or the app close before it lands, the phone's is the newer and goes up at the next open (`nearOnOpen`). A send
+   * overtaken by a later change leaves the mark for the later one to clear.
+   */
+  const nearSeq = useRef(0);
+  const nearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sendNear = useCallback(
+    async (radiusKm: number, minEarn: number | undefined) => {
+      if (!client || !did) return;
+      const mine = nearSeq.current;
+      markNearPending(did, true);
+      const r = await client.api.setNear(did, radiusKm, minEarn ?? 0);
+      if (!r.error && mine === nearSeq.current) markNearPending(did, false);
+    },
+    [client, did],
+  );
+
   const refresh = useCallback(async () => {
     if (!client || !did) return;
     const epoch = ++refreshEpoch.current;
@@ -545,6 +566,13 @@ export function useDriverApp() {
         rideAlone = aloneR.error ? null : narrow<RideAloneTerms>(aloneR.data) ?? null;
       }
 
+      // 2026-12-03 — "Loads near me": the account's, unless this phone holds a change the account has not had yet.
+      const near = nearOnOpen(session.near, { radiusKm: savedRadius(did), minEarn: savedNearEarn(did) }, nearPending(did));
+      if (session.near && !near.push) {
+        saveRadius(did, near.radiusKm);
+        saveNearEarn(did, near.minEarn);
+      }
+
       setState((s) => ({
         ...s,
         phase: 'ready',
@@ -565,11 +593,11 @@ export function useDriverApp() {
         legs,
         vehicles,
         // The patch they used last, and the least they asked of it — a rider should find their own screen already set up
-        // rather than configuring it every morning. What is being typed is never written over.
+        // rather than configuring it every morning, on this phone or a new one. What is being typed is never written over.
         form: {
           ...s.form,
-          radiusKm: workRadius(savedRadius(did) ?? s.form.radiusKm),
-          minEarn: s.form.minEarn !== '' ? s.form.minEarn : String(savedNearEarn(did) ?? ''),
+          radiusKm: near.radiusKm,
+          minEarn: s.form.minEarn !== '' ? s.form.minEarn : String(near.minEarn ?? ''),
         },
         error: null,
         stale: false,
@@ -583,11 +611,12 @@ export function useDriverApp() {
         ahead: session.active ? s.ahead : [],
       }));
 
+      if (near.push) void sendNear(near.radiusKm, near.minEarn);
       void client.api.ping(did);
     } finally {
       refreshesRunning.current -= 1;
     }
-  }, [client, did, fail, endQueued, keepNotes]);
+  }, [client, did, fail, endQueued, keepNotes, sendNear]);
 
   /**
    * Follow the phone while the shift lasts.
@@ -1267,14 +1296,35 @@ export function useDriverApp() {
     [],
   );
 
-  /** 2026-12-03 — how far "Loads near me" looks, kept the moment it is changed: 1 to 15 km. */
+  /** A change to "Loads near me" goes to the account a moment after the last tap (`sendNear`); marked unsent meanwhile. */
+  const keepNear = useCallback(() => {
+    if (!did) return;
+    nearSeq.current += 1;
+    markNearPending(did, true);
+    if (nearTimer.current) clearTimeout(nearTimer.current);
+    nearTimer.current = setTimeout(() => {
+      nearTimer.current = null;
+      const f = stateRef.current.form;
+      void sendNear(f.radiusKm, minEarnFilter(f.minEarn));
+    }, NEAR_SEND_AFTER_MS);
+  }, [did, sendNear]);
+  // Closed before it went: the mark stays, and the next open sends it.
+  useEffect(
+    () => () => {
+      if (nearTimer.current) clearTimeout(nearTimer.current);
+    },
+    [],
+  );
+
+  /** 2026-12-03 — how far "Loads near me" looks, kept the moment it is changed: 1 to 15 km, on the phone and the account. */
   const setRadius = useCallback(
     (km: number) => {
       const radiusKm = workRadius(km);
       if (did) saveRadius(did, radiusKm);
       setState((s) => ({ ...s, form: { ...s.form, radiusKm } }));
+      keepNear();
     },
-    [did],
+    [did, keepNear],
   );
 
   /** 2026-12-03 — the least a load near me must pay, kept as it is typed; blank or nothing: every load. */
@@ -1282,8 +1332,9 @@ export function useDriverApp() {
     (minEarn: string) => {
       if (did) saveNearEarn(did, minEarnFilter(minEarn));
       setState((s) => ({ ...s, form: { ...s.form, minEarn } }));
+      keepNear();
     },
-    [did],
+    [did, keepNear],
   );
 
   /* -------------------------------------------------------------- mutations */

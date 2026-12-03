@@ -173,7 +173,7 @@ export function LoadsScreen({ business, client, asked, onAsked }: { business: Bu
       {act ? (
         kept ? (
           // A load started on this phone and not posted — a phone call, or "Leave it for now": carried on, or begun afresh.
-          <section class="cons__panel biz-loads__kept" aria-labelledby="biz-loads-kept">
+          <section class="cons__panel" aria-labelledby="biz-loads-kept">
             <div class="cons__panelhead">
               <span class="cons__panelt" id="biz-loads-kept">
                 {t('business.post.keptTitle')}

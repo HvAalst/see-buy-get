@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { afterEach, beforeEach } from 'vitest';
-import { askEvery, forgetFix, handoverFix, HANDOVER_FIX_FRESH_MS, HERE_FRESH_MS, herePosition, recentPosition, shouldReport } from './position';
+import { askEvery, currentPosition, forgetFix, handoverFix, HANDOVER_FIX_FRESH_MS, HERE_FRESH_MOVING_MS, HERE_FRESH_MS, herePosition, recentPosition, shouldReport } from './position';
 
 const at = (lat: number, lng: number) => ({ lat, lng });
 
@@ -136,5 +136,47 @@ describe('herePosition — where the phone is, without the wait (2026-12-03)', (
   it('says nothing where the phone cannot', async () => {
     answer = (_ok, no) => no();
     expect(await herePosition(100)).toBeNull();
+  });
+
+  // 2026-12-03 — on the move, a reading stands for where the phone is for half a minute, not two.
+  const moving = (lat: number, lng: number, timestamp: number, speed: number | null) => ({ coords: { latitude: lat, longitude: lng, accuracy: 20, speed }, timestamp }) as unknown as GeolocationPosition;
+
+  it('on the move, by the phone’s own speed: a reading holds for half a minute only', async () => {
+    const t0 = Date.now();
+    answer = (ok) => ok(moving(-1.28, 36.82, t0, 22));
+    await herePosition(100);
+    expect(recentPosition(t0 + HERE_FRESH_MOVING_MS)).toEqual({ lat: -1.28, lng: 36.82 });
+    expect(recentPosition(t0 + HERE_FRESH_MOVING_MS + 1)).toBeNull();
+    // Standing, by the phone's own word: the two minutes hold.
+    forgetFix();
+    answer = (ok) => ok(moving(-1.28, 36.82, t0, 0));
+    await herePosition(100);
+    expect(recentPosition(t0 + HERE_FRESH_MOVING_MS + 1)).toEqual({ lat: -1.28, lng: 36.82 });
+    expect(recentPosition(t0 + HERE_FRESH_MS)).toEqual({ lat: -1.28, lng: 36.82 });
+  });
+
+  it('on the move, worked out from two readings where the phone gives no speed', async () => {
+    const t0 = Date.now() - 60_000;
+    answer = (ok) => ok(moving(-1.28, 36.82, t0, null));
+    await currentPosition(100);
+    // About 1.1 km a minute later — some 18 m a second: a vehicle on its way.
+    answer = (ok) => ok(moving(-1.27, 36.82, t0 + 60_000, null));
+    await currentPosition(100);
+    expect(recentPosition(t0 + 60_000 + HERE_FRESH_MOVING_MS)).toEqual({ lat: -1.27, lng: 36.82 });
+    expect(recentPosition(t0 + 60_000 + HERE_FRESH_MOVING_MS + 1)).toBeNull();
+  });
+
+  it('a reading that moved less than the two are sure of is standing; one long after says nothing of speed', async () => {
+    const t0 = Date.now() - 60_000;
+    answer = (ok) => ok(moving(-1.28, 36.82, t0, null));
+    await currentPosition(100);
+    // 11 m in 3 seconds — nearly 4 m a second, worked out bare — but each reading is sure to 20 m only: drift, not driving.
+    answer = (ok) => ok(moving(-1.2801, 36.82, t0 + 3_000, null));
+    await currentPosition(100);
+    expect(recentPosition(t0 + 3_000 + HERE_FRESH_MOVING_MS + 1)).toEqual({ lat: -1.2801, lng: 36.82 });
+    // Ten minutes after the last, 30 km on: no speed to be had from the two, so the two minutes hold.
+    answer = (ok) => ok(moving(-1.01, 36.82, t0 + 660_000, null));
+    await currentPosition(100);
+    expect(recentPosition(t0 + 660_000 + HERE_FRESH_MOVING_MS + 1)).toEqual({ lat: -1.01, lng: 36.82 });
   });
 });

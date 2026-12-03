@@ -198,47 +198,6 @@
 
 /* ----------------------------------------------------------- photo field -- */
 
-.photo__input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.photo__btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 56px;
-  padding: 14px 16px;
-  border: 1.5px dashed var(--bd);
-  border-radius: var(--r-ctl);
-  background: var(--bg);
-  color: var(--tx2);
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.photo__btn--done {
-  border-style: solid;
-  border-color: var(--ok);
-  background: var(--ok-light);
-  color: var(--ok);
-}
-
-/* S26: instant local preview of the just-captured photo, shown above the button while it uploads. */
-.photo__preview {
-  display: block;
-  width: 100%;
-  max-height: 200px;
-  object-fit: cover;
-  border-radius: var(--r-ctl);
-  margin-bottom: 8px;
-}
-
 /* ----------------------------------------------------------------- rates -- */
 
 .rates__median {
@@ -291,47 +250,6 @@
 }
 
 /* ------------------------------------------------------- shelf setup (grid) -- */
-
-.stepper {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 0;
-}
-.stepper + .stepper {
-  border-top: 1px solid var(--bd-soft);
-}
-.stepper__label {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--tx);
-}
-.stepper__ctrl {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.stepper__btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  border: 1px solid var(--bd);
-  background: var(--card);
-  color: var(--navy);
-  font-size: 22px;
-  line-height: 1;
-}
-.stepper__btn:disabled {
-  opacity: 0.4;
-}
-.stepper__val {
-  min-width: 2ch;
-  text-align: center;
-  font-size: 20px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--navy);
-}
 
 .shelfgrid {
   display: flex;
@@ -652,15 +570,6 @@
   margin-top: 6px;
 }
 
-/* Take-it / no-thanks sit side by side: they are one decision with two answers, and stacking them makes
-   the refusal look like an afterthought. Both keep the 48px floor — this is tapped across a counter. */
-.freight__acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
-}
-
 /* A decided price stays readable — a shop holding out for a better number needs to see what it already
    turned down. Dimmed, never hidden, and never so faint it cannot be read across a counter. */
 .row--muted {
@@ -668,14 +577,6 @@
 }
 
 /* ------------------------------------------------- FB2d: the bodies the customer rules out -- */
-
-/* A wrapping row of toggle chips. Every chip is a full 34px tap target on its own line if it has to be —
-   this is answered by a clerk with a customer waiting, not by someone aiming a mouse. */
-.chiprow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 
 /* Round 36 — tappable choices (the bag's closing: a coded seal, or a photograph), as the driver and hub apps style them. */
 .chips {

@@ -15,6 +15,7 @@ import { AIR_AGENCIES_SOURCE, airAgenciesOf, ImportAirAnywayDto, ImportAirDto, I
 import { FblDto, FblVerifiedDto } from './fbl-note.types';
 import { checkRailNote } from '../../foundation/carriage-law/rail';
 import type { FleetDriver, FleetManager, FleetSetupRow } from './fleet.types';
+import { NearSetting } from './fleet.types';
 import { ConsignmentNoteService } from './consignment-note.service';
 import { DepartureNoteService } from './departure-note.service';
 import { NoteArchiveService } from './note-archive.service';
@@ -192,6 +193,7 @@ import { AcceptParcelDto, BookFreightDto, OpenConsignmentDto, ConsignmentDeposit
   PresenceDto,
   PresenceTesterDto,
   DriverHelpersDto,
+  NearSettingDto,
   CounterProposalDto,
   PresenceDecisionDto,
   CreateCompanyDto,
@@ -8412,6 +8414,17 @@ export class SbgController {
     return { helpers: this.drivers.setHelpers(did, dto.helpers).helpers ?? 0 };
   }
 
+  /**
+   * 2026-12-03 — "LOADS NEAR ME" AS THE DRIVER SET IT, kept on their account: how far it looks, and the least a load must pay.
+   * Their own, as who works with them is — never staff's to set. Read back with their session (`near`).
+   */
+  @Roles('driver')
+  @Put('fleet/drivers/:did/near')
+  setDriverNear(@Param('did') did: string, @Body() dto: NearSettingDto, @Actor() actor: IntrospectionResult): NearSetting {
+    this.assertDriverActs(did, actor);
+    return this.drivers.setNear(did, dto.radiusKm, dto.minEarn).near!;
+  }
+
   @Roles('driver', 'operator')
   @Post('fleet/drivers/:did/min-earn')
   setNudgeMinEarn(@Param('did') did: string, @Body() dto: NudgeMinEarnDto, @Actor() actor: IntrospectionResult) {
@@ -8445,8 +8458,11 @@ export class SbgController {
     // Round 17 — and how long their phone may say nothing on a shift before their fleet is told.
     const silentMin = this.standstill?.silenceFor(did);
     // 2026-11-13 — and who works with them on a job: loads whose ends leave people to bring are offered by it (unusual loads).
-    const helpers = this.drivers.list().find((d) => d.did === did)?.helpers;
-    return { ...this.fleet.sessionFor(did), ...(helpers ? { helpers } : {}), quiet: this.dispatch.quietReport(did), hours: this.fleet.hoursFor(did), ...(currency ? { currency } : {}), ...(handoverPass ? { handoverPass } : {}), ...(positionsTo ? { positionsToFleetSystem: positionsTo } : {}), ...(standstillMin ? { standstillWatchMin: standstillMin } : {}), ...(silentMin ? { silentWatchMin: silentMin } : {}) };
+    const me = this.drivers.list().find((d) => d.did === did);
+    const helpers = me?.helpers;
+    // 2026-12-03 — and "Loads near me" as they set it: a new phone has it at once.
+    const near = me?.near;
+    return { ...this.fleet.sessionFor(did), ...(helpers ? { helpers } : {}), ...(near ? { near } : {}), quiet: this.dispatch.quietReport(did), hours: this.fleet.hoursFor(did), ...(currency ? { currency } : {}), ...(handoverPass ? { handoverPass } : {}), ...(positionsTo ? { positionsToFleetSystem: positionsTo } : {}), ...(standstillMin ? { standstillWatchMin: standstillMin } : {}), ...(silentMin ? { silentWatchMin: silentMin } : {}) };
   }
 
   @Roles('driver', 'fleet_manager', 'operator')

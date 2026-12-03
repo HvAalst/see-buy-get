@@ -81,7 +81,7 @@ function FleetTripRow({ trip, actions, today, busy }: { trip: SavedTrip; actions
         {trip.paused ? ` · ${t('fleet.trips.paused')}` : next ? ` · ${t('fleet.trips.next', { when: next })}` : ''}
       </p>
       {trip.sale ? <p class="card__note">{t('fleet.trips.selling', { n: trip.posted?.length ?? 0 })}</p> : null}
-      {trip.postError ? <p class="cerr">{t('fleet.trips.postError', { why: trip.postError })}</p> : null}
+      {trip.postError ? <p class="hint hint--danger" role="alert">{t('fleet.trips.postError', { why: trip.postError })}</p> : null}
       <div class="linkcol">
         {trip.next && !trip.paused ? (
           <Button variant="link" full={false} disabled={busy} onClick={() => void actions.skipTrip(trip.tripId, trip.next!.day, true)}>
