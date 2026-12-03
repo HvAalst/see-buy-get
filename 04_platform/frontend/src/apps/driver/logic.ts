@@ -89,7 +89,7 @@ export function nearOnOpen(account: NearSet | undefined, phone: { radiusKm: numb
 }
 
 /**
- * 2026-12-04 — MOVED FAR ENOUGH THAT THE LOADS FOUND ARE NOT THE LOADS NEAR THEM: further than a quarter of how far they
+ * 2026-12-03 — MOVED FAR ENOUGH THAT THE LOADS FOUND ARE NOT THE LOADS NEAR THEM: further than a quarter of how far they
  * look. Within 2 km, half a kilometre on; within 15, nearly four. Less than that, the list found still stands.
  */
 export function movedFar(from: GeoPoint, to: GeoPoint, radiusKm: number): boolean {
@@ -97,7 +97,7 @@ export function movedFar(from: GeoPoint, to: GeoPoint, radiusKm: number): boolea
 }
 
 /**
- * 2026-12-04 — WHEN TO LOOK AGAIN NEAR THE DRIVER. A search near the driver may start from a reading of no known speed;
+ * 2026-12-03 — WHEN TO LOOK AGAIN NEAR THE DRIVER. A search near the driver may start from a reading of no known speed;
  * the phone is asked again as it goes (`herePosition` with `onNewer`). Two things come back, in either order: the first
  * search's loads on screen, with where it looked (`looked`), and the phone's newer position (`moved`). Once both are in
  * and the phone moved far (`movedFar`), look once more from there — never for a search another has overtaken.

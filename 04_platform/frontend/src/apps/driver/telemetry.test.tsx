@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { t } from '../../shared/i18n';
 import { TelemetryStrip, telemetryAskMs, type TelemetryView } from './screens/TelemetryStrip';
 
@@ -27,10 +25,5 @@ describe('the GPS watch, as the driver sees it', () => {
     expect(renderToString(<TelemetryStrip telemetry={null} />)).toBe('');
   });
 
-  it('sends with the pace the last answer gave, and keeps what each answer says', () => {
-    const src = readFileSync(join('src/apps/driver', 'useDriverApp.ts'), 'utf8');
-    expect(src).toMatch(/askEvery\(send, everyMinute \? 60_000 : ASK_EVERY_MS\)/);
-    expect(src).toMatch(/narrow<\{ telemetry\?: TelemetryView \}>\(r\.data\)\?\.telemetry \?\? null/);
-    expect(src).toMatch(/\}, \[client, did, state\.session\.active, everyMinute\]\);/);
-  });
+  // Sent with the pace the last answer gave, and what each answer says kept: run in hook-runs.test.ts (2026-12-03).
 });

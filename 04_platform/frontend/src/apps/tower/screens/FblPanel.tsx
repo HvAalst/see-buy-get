@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { useState } from 'preact/hooks';
 import type { components } from '../../../lib/sbg/schema';
 import { useT, type MessageKey } from '../../../shared/i18n';
@@ -121,7 +122,7 @@ export function FblPanel({ code, fbl, canKeep, canVerify, documents, upload, def
             {fbl.electronic ? t('tower.fbl.electronic') : fbl.documentTitle ? t('tower.fbl.copy', { title: fbl.documentTitle }) : ''}
           </p>
           <p class="chint">
-            <span class={`ctag ctag--${c.complete ? 'ok' : 'warn'}`}>{t(c.complete ? 'tower.fbl.complete' : 'tower.fbl.incomplete')}</span>{' '}
+            <span class={ctag(c.complete ? 'ok' : 'warn')}>{t(c.complete ? 'tower.fbl.complete' : 'tower.fbl.incomplete')}</span>{' '}
             <Abbreviated text={t('tower.fbl.against', { conditions: c.conditions })} />
           </p>
           {missing.map((f) => (
@@ -145,7 +146,7 @@ export function FblPanel({ code, fbl, canKeep, canVerify, documents, upload, def
               <span class="crow__body">
                 <span class="crow__top">
                   <span class="crow__name">{t(MATCH_WORD[m.field])}</span>
-                  <span class={`ctag ctag--${m.agrees ? 'ok' : 'warn'}`}>{t(m.agrees ? 'tower.fbl.match.agrees' : 'tower.fbl.match.differs')}</span>
+                  <span class={ctag(m.agrees ? 'ok' : 'warn')}>{t(m.agrees ? 'tower.fbl.match.agrees' : 'tower.fbl.match.differs')}</span>
                 </span>
                 <span class="crow__sub">{t('tower.fbl.match.line', { printed: m.printed, ours: m.ours || t('tower.fbl.match.oursNone') })}</span>
                 {m.why ? <span class="crow__sub">{m.why}</span> : null}
@@ -161,7 +162,7 @@ export function FblPanel({ code, fbl, canKeep, canVerify, documents, upload, def
           </p>
           {fbl.verification ? (
             <p class="chint">
-              <span class={`ctag ctag--${fbl.verification.registered ? 'ok' : 'warn'}`}>{t(fbl.verification.registered ? 'tower.fbl.registered' : 'tower.fbl.notRegistered')}</span>{' '}
+              <span class={ctag(fbl.verification.registered ? 'ok' : 'warn')}>{t(fbl.verification.registered ? 'tower.fbl.registered' : 'tower.fbl.notRegistered')}</span>{' '}
               <Abbreviated text={t('tower.fbl.checkedBy', { by: fbl.verification.by, day: fbl.verification.at.slice(0, 10), proof: fbl.verification.proofTitle })} />
               {fbl.verification.fiataId ? ` ${t('tower.fbl.fiataId', { id: fbl.verification.fiataId })}` : ''}
               {fbl.verification.issuerShown ? ` ${t('tower.fbl.issuerShown', { issuer: fbl.verification.issuerShown })}` : ''}

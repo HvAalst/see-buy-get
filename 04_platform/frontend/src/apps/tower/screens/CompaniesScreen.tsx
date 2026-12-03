@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
@@ -180,7 +181,7 @@ function CompanyCard({ row, state, actions }: { row: CompanyRow; state: TowerSta
         {companyTags(entity).length ? (
           <p class="twr-caps">
             {companyTags(entity).map((tag) => (
-              <span key={tag.key} class={`ctag ctag--${tag.tone}`}>
+              <span key={tag.key} class={ctag(tag.tone)}>
                 {tag.n != null ? t(tag.key, { n: tag.n }) : t(tag.key)}
               </span>
             ))}

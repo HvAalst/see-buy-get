@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
@@ -69,7 +70,7 @@ export function ConnectionsScreen({ actions }: { state: TowerState; actions: Tow
           <section class="cons__panel">
             <div class="cons__panelhead">
               <span class="cons__panelt">{t('tower.conn.router.title')}</span>
-              <span class={`ctag ctag--${router!.tone}`}>{router!.tag}</span>
+              <span class={ctag(router!.tone)}>{router!.tag}</span>
             </div>
             <p class="cons__lede">{router!.line}</p>
             <dl class="cons__facts">
@@ -114,7 +115,7 @@ export function ConnectionsScreen({ actions }: { state: TowerState; actions: Tow
           <section class="cons__panel">
             <div class="cons__panelhead">
               <span class="cons__panelt">{t('tower.conn.adviser.title')}</span>
-              <span class={`ctag ctag--${adviser!.tone}`}>{adviser!.tag}</span>
+              <span class={ctag(adviser!.tone)}>{adviser!.tag}</span>
             </div>
             <p class="cons__lede">{adviser!.line}</p>
             <dl class="cons__facts">
@@ -133,7 +134,7 @@ export function ConnectionsScreen({ actions }: { state: TowerState; actions: Tow
           <section class="cons__panel">
             <div class="cons__panelhead">
               <span class="cons__panelt">{t('tower.conn.mail.title')}</span>
-              <span class={`ctag ctag--${mail!.tone}`}>{mail!.tag}</span>
+              <span class={ctag(mail!.tone)}>{mail!.tag}</span>
             </div>
             <p class="cons__lede">{mail!.line}</p>
             <dl class="cons__facts">
@@ -200,7 +201,7 @@ export function ConnectionsScreen({ actions }: { state: TowerState; actions: Tow
           <section class="cons__panel">
             <div class="cons__panelhead">
               <span class="cons__panelt">{t('tower.conn.push.title')}</span>
-              <span class={`ctag ctag--${push!.tone}`}>{push!.tag}</span>
+              <span class={ctag(push!.tone)}>{push!.tag}</span>
             </div>
             <p class="cons__lede">{push!.line}</p>
             <dl class="cons__facts">
@@ -231,7 +232,7 @@ export function ConnectionsScreen({ actions }: { state: TowerState; actions: Tow
           <section class="cons__panel">
             <div class="cons__panelhead">
               <span class="cons__panelt">{t('tower.conn.sms.title')}</span>
-              <span class={`ctag ctag--${sms!.tone}`}>{sms!.tag}</span>
+              <span class={ctag(sms!.tone)}>{sms!.tag}</span>
             </div>
             <p class="cons__lede">{sms!.line}</p>
             <dl class="cons__facts">

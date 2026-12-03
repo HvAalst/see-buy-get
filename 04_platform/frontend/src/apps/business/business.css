@@ -522,7 +522,7 @@
 .cnote.cnote--warn {
   background: var(--org-light);
   border-color: var(--org-light);
-  color: #8a3b00;
+  color: var(--warn-ink);
 }
 
 /* 2026-11-02 — THE CALL TO INSTALL on the business home (shared/ui/InstallBar.tsx): pinned under the console's mast, where

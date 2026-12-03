@@ -363,7 +363,7 @@
 .plan__truck {
   background: var(--bg);
   border: 1px solid var(--bd);
-  border-radius: var(--r-lg, 16px);
+  border-radius: var(--r-card);
   padding: 14px 16px;
 }
 .plan__truckhead {
@@ -525,7 +525,7 @@
 .adviser__turn {
   padding: 10px 12px;
   border: 1px solid var(--bd);
-  border-radius: var(--r-md, 12px);
+  border-radius: var(--r-card);
   background: var(--bg);
 }
 .adviser__turn--user {
@@ -569,7 +569,7 @@
   margin-top: 8px;
   padding: 12px;
   border: 1px solid var(--bd);
-  border-radius: var(--r-md, 12px);
+  border-radius: var(--r-card);
   background: var(--bg);
 }
 .split__n {

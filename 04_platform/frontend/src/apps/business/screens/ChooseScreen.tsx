@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { BackStep } from '../../../shared/ui/BackStep';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -131,7 +132,7 @@ function ChooseList({ state, actions, error, onNew }: { state: BusinessState; ac
                     <span class="cdo__body">
                       <span class="cdo__t">{m.name}</span>
                       <span class="cdo__sub">
-                        {t(ROLE_LABEL[m.role])} · {m.country} · <span class={`ctag ctag--${checkTone(m.checked)}`}>{t(CHECK_LABEL[m.checked])}</span>
+                        {t(ROLE_LABEL[m.role])} · {m.country} · <span class={ctag(checkTone(m.checked))}>{t(CHECK_LABEL[m.checked])}</span>
                       </span>
                     </span>
                     <Icon name="chevronRight" size={16} class="cdo__go" />

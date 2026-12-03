@@ -108,7 +108,7 @@ describe('on shift, the start screen', () => {
     expect(decodeURIComponent(link.href)).toContain('-0.303,36.08');
   });
 
-  it('says which row is chosen by aria-pressed, the look the app draws — never by a name no sheet draws (2026-12-04)', () => {
+  it('says which row is chosen by aria-pressed, the look the app draws — never by a name no sheet draws (2026-12-03)', () => {
     // A chosen row is drawn by its aria-pressed (screens.css, the sections look). `row--on` was written beside it and
     // drew nothing; the sticker's vehicles had only that, so the one chosen looked like the others.
     const home = read('screens/HomeScreen.tsx');
@@ -228,19 +228,12 @@ describe('“Your route is set”', () => {
     expect(note.querySelector('a.openmaps')).toBeNull();
     await tap(withText(note, 'button', t('driver.routes.nearChange')));
     expect(go).toHaveBeenCalledWith('route');
-    // Said on the shift the moment it is asked for, as a road is.
-    const hook = read('useDriverApp.ts');
-    const near = hook.slice(hook.indexOf('const findNearby = useCallback('), hook.indexOf('const repeatRoute = useCallback('));
-    expect(near).toContain('sayArea(radiusKm);');
-    expect(near.indexOf('sayArea(radiusKm);')).toBeLessThan(near.indexOf('client.api.suggestNearby('));
+    // Said on the shift the moment it is asked for, as a road is: run in hook-runs.test.ts (2026-12-03).
   });
 
   it('is shown where a driver lands after setting a road, loads or none; and the road is said at once, however it was set', () => {
     expect(read('screens/OffersScreen.tsx').split('<RouteSetNote state={state} actions={actions} />').length).toBe(3);
-    const hook = read('useDriverApp.ts');
-    // A route chosen from the list, or the last one repeated: each puts the road on the shift, and each tells the server.
-    expect(hook.split('sayLeg(route);').length).toBe(2);
-    expect(hook).toContain('sayLeg(r);');
-    expect(hook.split('client.api.declareLeg(did,').length).toBe(3);
+    // A route chosen from the list, or the last one repeated: each puts the road on the shift, and each tells the server —
+    // run in hook-runs.test.ts (2026-12-03).
   });
 });

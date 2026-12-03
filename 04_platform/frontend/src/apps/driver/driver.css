@@ -601,7 +601,7 @@
   gap: 6px;
   margin: 8px 0 0;
   font-size: 14px;
-  color: var(--navy); /* warn, as the phone apps say it; --warn was set by no sheet (2026-12-04) */
+  color: var(--navy); /* warn, as the phone apps say it; --warn was set by no sheet (2026-12-03) */
 }
 
 .road__acts {
@@ -654,7 +654,7 @@
 /* The side of the argument this photograph is on, said in words. A picture of an open road under a "low
    bridge" heading is the one thing here that could be read exactly backwards. */
 .road__shotcap--gone {
-  color: var(--navy); /* warn, as the phone apps say it; --warn was set by no sheet (2026-12-04) */
+  color: var(--navy); /* warn, as the phone apps say it; --warn was set by no sheet (2026-12-03) */
 }
 
 .road__img {

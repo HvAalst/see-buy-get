@@ -446,7 +446,7 @@ function ListEditor({
       <Locked locked={locked}>
         {rows.length === 0 ? <p class="cons__empty">{t('tower.company.none')}</p> : null}
         {rows.map((row, i) => (
-          <div key={i} class="twr-corridorform" style="border-bottom:1px solid var(--line, #eee);padding-bottom:8px">
+          <div key={i} class="twr-corridorform" style="border-bottom:1px solid var(--bd-soft);padding-bottom:8px">
             {fields.map((f) =>
               f.type === 'select' ? (
                 <ConsolePick

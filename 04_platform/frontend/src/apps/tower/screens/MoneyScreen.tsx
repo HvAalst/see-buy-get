@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
@@ -137,7 +138,7 @@ export function MoneyScreen({ state, actions }: { state: TowerState; actions: To
                   </td>
                   <td>
                     <span class="ctbl__lbl">{t('tower.money.col.state')}</span>
-                    <span class={`ctag ctag--${payoutTone(row.status)}`}>{t(`tower.money.state.${row.status}` as never)}</span>
+                    <span class={ctag(payoutTone(row.status))}>{t(`tower.money.state.${row.status}` as never)}</span>
                     {payoutWho(row, t) ? <span class="ctbl__sub" style="display:block">{payoutWho(row, t)}</span> : null}
                     {row.railNote ? <span class="ctbl__sub ctbl__sub--warn" style="display:block">{row.railNote}</span> : null}
                   </td>
@@ -290,7 +291,7 @@ function MoneyIn({ state, actions }: { state: TowerState; actions: TowerActions 
                   </td>
                   <td>
                     <span class="ctbl__lbl">{t('tower.money.col.state')}</span>
-                    <span class={`ctag ctag--${fundingTone(row.status)}`}>{t(`tower.money.in.state.${row.status}` as never)}</span>
+                    <span class={ctag(fundingTone(row.status))}>{t(`tower.money.in.state.${row.status}` as never)}</span>
                   </td>
                   <td class="ctbl__num">
                     <span class="twr-clear__act">
@@ -539,7 +540,7 @@ function NetworkLedger({ state }: { state: TowerState }) {
               {shown.map((e) => (
                 <tr key={e.id}>
                   <td>
-                    <span class={`ctag ctag--${e.sign === '+' ? 'ok' : 'quiet'}`}>{e.type.replace(/_/g, ' ')}</span>
+                    <span class={ctag(e.sign === '+' ? 'ok' : 'quiet')}>{e.type.replace(/_/g, ' ')}</span>
                   </td>
                   <td class="ctbl__num ctbl__strong">
                     <span class="ctbl__lbl">{t('tower.money.col.amount')}</span>

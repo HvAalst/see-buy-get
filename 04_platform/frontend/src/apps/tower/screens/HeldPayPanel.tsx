@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { formatDate, formatMoney, useT, type MessageKey } from '../../../shared/i18n';
@@ -91,7 +92,7 @@ export function HeldRow({ row, state, actions, onChanged }: { row: HoldRow; stat
   const yes = (v: boolean) => t(v ? 'tower.hold.yes' : 'tower.hold.no');
   const question = (key: MessageKey, v: boolean, decides: boolean) => (
     <li style={decides ? 'font-weight:600' : undefined}>
-      {t(key)} <span class={`ctag ctag--${v ? 'ok' : 'warn'}`}>{yes(v)}</span>
+      {t(key)} <span class={ctag(v ? 'ok' : 'warn')}>{yes(v)}</span>
     </li>
   );
   const f = row.reading.facts;

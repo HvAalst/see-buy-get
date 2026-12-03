@@ -100,7 +100,7 @@
 /* What is owed in all: the one figure the screen is for, first and large. */
 .pa-total {
   margin: 0 0 12px;
-  font-size: var(--c-fs-xl, 22px);
+  font-size: 22px;
   font-weight: 700;
   color: var(--navy);
 }

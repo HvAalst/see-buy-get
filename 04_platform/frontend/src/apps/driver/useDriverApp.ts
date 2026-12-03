@@ -14,7 +14,7 @@ import type { IconName } from '../../shared/ui/Icon';
 import type { HeldByAuthorityView } from '../../shared/heldByAuthority';
 import { forgetPapers, invoicePaperRef, keepPaper, keptPaper, manifestPaperRef, needsKeeping } from '../../shared/keptPapers';
 import type { CustodyCapView } from '../../shared/custodyCap';
-import { choosePin, createDriverClient, driverConfig, driverSession, isMintSourced, isSignInRequired, narrow, purgeDriverTokens, requestPhoneCode, verifyPhoneCode } from './api';
+import { choosePin, createDriverClient, driverConfig, driverSession, isMintSourced, isSignInRequired, narrow, purgeDriverTokens, requestPhoneCode, verifyPhoneCode, type DriverClient } from './api';
 import { adoptDidFromUrl, clearDid, forgetTrips, keepTrips, keptTrips, markNearPending, nearPending, saveDid, saveNearEarn, saveRadius, saveRoute, savedNearEarn, savedRadius, savedRoute } from './storage';
 import type {
   BoardRow,
@@ -320,11 +320,15 @@ function withOffers(s: DriverState, v: SuggestView | undefined): DriverState {
   };
 }
 
-export function useDriverApp() {
+/**
+ * `makeClient`: how the app reaches the server for a driver — the real client, or (2026-12-03) the stand-in server a test
+ * runs the whole app against (driver/hookHarness.ts), so what it does over time is run, not read from its source.
+ */
+export function useDriverApp(makeClient: (did: string) => DriverClient = createDriverClient) {
   const [state, setState] = useState<DriverState>(INITIAL);
 
   const [did, setDid] = useState<string | null>(null);
-  const client = useMemo(() => (did ? createDriverClient(did) : null), [did]);
+  const client = useMemo(() => (did ? makeClient(did) : null), [did, makeClient]);
   const toastSeq = useRef(0);
   const toastTimers = useRef(new Set<number>());
 
@@ -1780,7 +1784,7 @@ export function useDriverApp() {
   );
 
   /**
-   * 2026-12-04 — WHICH SEARCH THE OFFERS ON SCREEN CAME FROM. Every search for work counts one up; a second look near the
+   * 2026-12-03 — WHICH SEARCH THE OFFERS ON SCREEN CAME FROM. Every search for work counts one up; a second look near the
    * driver (below) lands only on the search it belongs to, never on a later one.
    */
   const searchSeq = useRef(0);
@@ -2053,7 +2057,7 @@ export function useDriverApp() {
    * that reach them for the rest of the shift use the same number they just chose — one decision, not two.
    */
   /**
-   * 2026-12-04 — THE SECOND LOOK NEAR THE DRIVER, from where the phone says it is now. Quiet: a failed one leaves the first
+   * 2026-12-03 — THE SECOND LOOK NEAR THE DRIVER, from where the phone says it is now. Quiet: a failed one leaves the first
    * list standing, one overtaken by another search is dropped, and it never swaps a list the driver has started through.
    */
   const lookAgainNear = useCallback(
@@ -2072,12 +2076,12 @@ export function useDriverApp() {
     if (!client || !did) return;
     const radiusKm = stateRef.current.form.radiusKm;
     const mine = (searchSeq.current += 1);
-    // 2026-12-04 — where the first search looked and the phone's newer reading, in either order: moved further than a
+    // 2026-12-03 — where the first search looked and the phone's newer reading, in either order: moved further than a
     // quarter of how far they look, the loads are looked for again from where the phone is now (secondLook).
     const second = secondLook(radiusKm, () => mine === searchSeq.current, (at) => void lookAgainNear(mine, at, radiusKm));
     await run('suggest', async () => {
       // 2026-12-03 — a reading from the last two minutes at once; the phone is asked only where there is none.
-      // 2026-12-04 — one whose speed nobody knows, older than half a minute, is checked while the search goes on.
+      // 2026-12-03 — one whose speed nobody knows, older than half a minute, is checked while the search goes on.
       const at = await herePosition(10_000, second.moved);
       if (!at) {
         // No permission, or no signal: say so once, and leave them the route search that needs no GPS.

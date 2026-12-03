@@ -1,3 +1,4 @@
+import { ctag, type CtagTone } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Icon } from '../../../shared/ui';
@@ -26,7 +27,7 @@ const STEP_TEXT: Record<ReturnType<typeof checkStep>, MessageKey> = {
 
 // `declared` is a paper one of OUR companies put on its own record; a customer's business never has one, and the
 // tables still name it so that no status a paper can have is drawn as nothing.
-const STATUS_TONE: Record<CompanyDocument['status'], string> = { awaiting_verification: 'info', verified: 'ok', rejected: 'warn', superseded: 'quiet', declared: 'ok', struck: 'warn' };
+const STATUS_TONE: Record<CompanyDocument['status'], CtagTone> = { awaiting_verification: 'info', verified: 'ok', rejected: 'warn', superseded: 'quiet', declared: 'ok', struck: 'warn' };
 const STATUS_LABEL: Record<CompanyDocument['status'], MessageKey> = {
   awaiting_verification: 'business.paper.awaiting',
   verified: 'business.paper.verified',
@@ -113,7 +114,7 @@ export function HomeScreen({ business, actions, client }: { business: BusinessVi
       <section class={`cons__panel biz-check biz-check--${step}`}>
         <div class="cons__panelhead">
           <span class="cons__panelt">{t('business.home.checkTitle')}</span>
-          <span class={`ctag ctag--${step === 'done' ? 'ok' : step === 'refused' ? 'warn' : step === 'waiting' ? 'info' : 'quiet'}`}>{t(CHECK_LABEL[business.check.state])}</span>
+          <span class={ctag(step === 'done' ? 'ok' : step === 'refused' ? 'warn' : step === 'waiting' ? 'info' : 'quiet')}>{t(CHECK_LABEL[business.check.state])}</span>
         </div>
         <p class="cons__lede">{t(STEP_TEXT[step])}</p>
         {step === 'refused' && business.check.reason ? (
@@ -142,7 +143,7 @@ export function HomeScreen({ business, actions, client }: { business: BusinessVi
                     <span class="cdoc__meta">
                       {doc ? (
                         <>
-                          <span class={`ctag ctag--${STATUS_TONE[doc.status]}`}>{t(STATUS_LABEL[doc.status])}</span>{' '}
+                          <span class={ctag(STATUS_TONE[doc.status])}>{t(STATUS_LABEL[doc.status])}</span>{' '}
                           {doc.status === 'rejected' && doc.rejectionReason ? doc.rejectionReason : t('business.paper.added', { who: doc.uploadedBy, when: doc.uploadedAt.slice(0, 10) })}
                         </>
                       ) : (

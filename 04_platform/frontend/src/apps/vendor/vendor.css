@@ -151,7 +151,7 @@
 
 /* Round 13 — a crossing shipment's papers: one item of its commercial invoice, set apart from the next. */
 .papers__line {
-  border-top: 1px solid var(--line, rgba(0, 0, 0, 0.1));
+  border-top: 1px solid var(--bd-soft);
   padding-top: 10px;
   margin-top: 10px;
 }

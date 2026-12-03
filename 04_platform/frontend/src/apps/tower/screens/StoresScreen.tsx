@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
@@ -381,7 +382,7 @@ function StoreDetail({ row, state, actions, onClose }: { row: StoreRow; state: T
                         </div>
                       </td>
                       <td>
-                        <span class={`ctag ctag--${callbackTone(c.state)}`}>{t(CALLBACK[c.state])}</span>
+                        <span class={ctag(callbackTone(c.state))}>{t(CALLBACK[c.state])}</span>
                       </td>
                       <td class="ctbl__sub">
                         <div class="ctbl__lines">
@@ -416,7 +417,7 @@ function StoreDetail({ row, state, actions, onClose }: { row: StoreRow; state: T
                           </div>
                         </td>
                         <td>
-                          <span class={`ctag ctag--${ks === 'used' ? 'ok' : 'quiet'}`}>{t(KEY[ks])}</span>
+                          <span class={ctag(ks === 'used' ? 'ok' : 'quiet')}>{t(KEY[ks])}</span>
                         </td>
                         <td class="ctbl__sub">
                           <div class="ctbl__lines">

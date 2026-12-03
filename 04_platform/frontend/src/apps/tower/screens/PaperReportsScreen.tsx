@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Listing } from '../../../shared/ui/Listing';
 import { useCallback, useEffect, useState } from 'preact/hooks';
@@ -69,7 +70,7 @@ function Rows({ rows, onOpen }: { rows: PaperCase[]; onOpen: (caseId: string) =>
           <span class="crow__body">
             <span class="crow__top">
               <span class="crow__name">{r.paper.title}</span>
-              <span class={`ctag ctag--${CASE_TONE[r.state]}`}>{t(CASE_LABEL[r.state])}</span>
+              <span class={ctag(CASE_TONE[r.state])}>{t(CASE_LABEL[r.state])}</span>
             </span>
             <span class="crow__sub">{caseSub(r, t, day)}</span>
           </span>
@@ -142,7 +143,7 @@ function CaseDetail({ caseId, state, actions, onClose }: { caseId: string; state
       <section class="cons__panel">
         <div class="cons__panelhead">
           <span class="cons__panelt">{t('tower.paperReport.paperTitle')}</span>
-          <span class={`ctag ctag--${CASE_TONE[row.state]}`}>{t(CASE_LABEL[row.state])}</span>
+          <span class={ctag(CASE_TONE[row.state])}>{t(CASE_LABEL[row.state])}</span>
         </div>
         <dl class="cons__facts">
           <Fact k={t('tower.paperReport.fact.company')} v={row.company} />

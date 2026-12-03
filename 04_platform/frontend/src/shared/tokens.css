@@ -74,6 +74,10 @@
   --ok: #2e7d32;
   --ok-light: #e8f5e9;
   --dang: #dc2626;
+  /* The console’s warning ink, on its orange-light ground (.ctag--warn) and wherever a desk screen warns in words.
+     The phone apps say a warning in navy, never in this. 2026-12-03: three sheets asked for a --warn or --warn-ink
+     that nothing set. */
+  --warn-ink: #8a3b00;
 
   /* --- a number plate, drawn as one ----------------------------------
      2026-12-02, the owner's own choice for the Driver app: "a numberplate lookalike button (bright yellow, large black

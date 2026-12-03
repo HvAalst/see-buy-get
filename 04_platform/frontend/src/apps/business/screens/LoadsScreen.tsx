@@ -1,3 +1,4 @@
+import { ctag, type CtagTone } from '../../../shared/ui/ctag';
 import { LoadFiscal } from './FiscalFields';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { arrivedWho, nowWithLine, nowWithSince } from '../../../shared/nowWith';
@@ -38,7 +39,7 @@ const priced = (amount: number, currency?: string): string => (currency ? quoteF
 import type { BusinessActions } from '../useBusinessApp';
 import { shipperPaidLine } from '../../../shared/paidDirect';
 
-const STAGE: Record<LoadStage, { label: MessageKey; tone: string }> = {
+const STAGE: Record<LoadStage, { label: MessageKey; tone: CtagTone }> = {
   ordered: { label: 'business.loads.stage.ordered', tone: 'info' },
   posted: { label: 'business.loads.stage.posted', tone: 'quiet' },
   offers: { label: 'business.loads.stage.offers', tone: 'info' },
@@ -239,7 +240,7 @@ export function LoadsScreen({ business, client, asked, onAsked }: { business: Bu
                       <span class="crow__name">
                         {r.code} · {r.description}
                       </span>
-                      <span class={`ctag ctag--${STAGE[stage].tone}`}>{stage === 'offers' ? t('business.loads.stage.offersN', { n: r.openProposals }) : t(STAGE[stage].label)}</span>
+                      <span class={ctag(STAGE[stage].tone)}>{stage === 'offers' ? t('business.loads.stage.offersN', { n: r.openProposals }) : t(STAGE[stage].label)}</span>
                     </span>
                     <span class="crow__sub">
                       {t('business.loads.rowSub', { dest: r.destLabel, kg: r.weightKg.toLocaleString(readerLocale()), when: r.createdAt.slice(0, 10) })}
@@ -374,7 +375,7 @@ export function LoadDetail({ row, start, business, client, act, onClose, onChang
                     <span class="cons__panelt">
                       {row.code} · {row.description}
                     </span>
-                    <span class={`ctag ctag--${STAGE[stage].tone}`}>{t(STAGE[stage].label)}</span>
+                    <span class={ctag(STAGE[stage].tone)}>{t(STAGE[stage].label)}</span>
                   </div>
                   {/* 2026-11-13 — what it takes to move it, as the business said, and what the driver brings (unusual loads). */}
                   <LoadWorkSummary work={row.work} look="console" forDriver={false} />
@@ -712,7 +713,7 @@ export function LoadDetail({ row, start, business, client, act, onClose, onChang
                   <section class="cons__panel">
                     <div class="cons__panelhead">
                       <span class="cons__panelt">{t('business.pay.title')}</span>
-                      {quote ? <span class={`ctag ctag--${quoteTone(quote)}`}>{quote.status === 'paid' ? t('business.pay.paid') : t('business.pay.open', { figure: quoteFigure(quote) })}</span> : null}
+                      {quote ? <span class={ctag(quoteTone(quote))}>{quote.status === 'paid' ? t('business.pay.paid') : t('business.pay.open', { figure: quoteFigure(quote) })}</span> : null}
                     </div>
                     {quote ? (
                       <QuotePanel quote={quote} api={client ? (client.api as never) : null} canChange={act} onChanged={() => read()} />

@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { Abbreviated } from '../../../shared/ui/Abbr';
@@ -87,7 +88,7 @@ export function ClearingPanel(p: {
               <span class="crow__body">
                 <span class="crow__top">
                   <span class="crow__name">{c.name}</span>
-                  <span class={`ctag ctag--${c.accepted ? 'ok' : 'warn'}`}>{t(c.accepted ? 'business.clearing.accepted' : 'business.clearing.named')}</span>
+                  <span class={ctag(c.accepted ? 'ok' : 'warn')}>{t(c.accepted ? 'business.clearing.accepted' : 'business.clearing.named')}</span>
                 </span>
               </span>
               {!c.accepted && p.owner ? (

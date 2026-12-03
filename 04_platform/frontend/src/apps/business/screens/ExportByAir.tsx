@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { CountrySelect, useCountryAtlas } from '../../tower/screens/CountrySelect';
 import { publicRequest } from '../../../lib/sbg';
 import { businessConfig } from '../api';
@@ -373,7 +374,7 @@ export function AirWaybillPanel({ d, client, mine, onDetail }: { d: ExportDetail
     <section class="cons__panel">
       <div class="cons__panelhead">
         <span class="cons__panelt">{t('business.exports.air.panelTitle')}</span>
-        <span class={`ctag ctag--${a.bookingStatus === 'queued' ? 'warn' : 'ok'}`}>{t(a.bookingStatus === 'queued' ? 'business.exports.air.tagQueued' : 'business.exports.air.tagConfirmed')}</span>
+        <span class={ctag(a.bookingStatus === 'queued' ? 'warn' : 'ok')}>{t(a.bookingStatus === 'queued' ? 'business.exports.air.tagQueued' : 'business.exports.air.tagConfirmed')}</span>
       </div>
       <dl class="cons__facts">
         {fact('business.exports.air.d.awb', `${a.awb} — ${a.airline}${check.airline ? '' : ` (${t('business.exports.air.d.asGiven')})`}`)}

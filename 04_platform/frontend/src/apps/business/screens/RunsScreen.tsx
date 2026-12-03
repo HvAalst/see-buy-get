@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT, readerLocale } from '../../../shared/i18n';
@@ -112,7 +113,7 @@ export function RunsScreen({ business, client, asked, onAsked }: { business: Bus
                     <span class="crow__name">
                       {b.company} · {b.description}
                     </span>
-                    <span class={`ctag ctag--${b.bookingStatus === 'delivered' ? 'ok' : b.bookingStatus === 'cancelled' || b.runStatus === 'cancelled' ? 'warn' : 'info'}`}>
+                    <span class={ctag(b.bookingStatus === 'delivered' ? 'ok' : b.bookingStatus === 'cancelled' || b.runStatus === 'cancelled' ? 'warn' : 'info')}>
                       {t(b.runStatus === 'cancelled' && b.bookingStatus === 'booked' ? 'business.runs.status.runOff' : `business.runs.status.${b.bookingStatus}`)}
                     </span>
                   </span>
@@ -425,7 +426,7 @@ function BookingDetail({ row, client, act, onClose, onChanged }: { row: MyBookin
         <section class="cons__panel">
           <div class="cons__panelhead">
             <span class="cons__panelt">{t('business.pay.title')}</span>
-            {quote ? <span class={`ctag ctag--${quoteTone(quote)}`}>{quote.status === 'paid' ? t('business.pay.paid') : t('business.pay.open', { figure: quoteFigure(quote) })}</span> : null}
+            {quote ? <span class={ctag(quoteTone(quote))}>{quote.status === 'paid' ? t('business.pay.paid') : t('business.pay.open', { figure: quoteFigure(quote) })}</span> : null}
           </div>
           {quote ? (
             <QuotePanel quote={quote} api={client ? (client.api as never) : null} canChange={act} onChanged={() => read()} />

@@ -1,3 +1,4 @@
+import { ctag, type CtagTone } from '../../../shared/ui/ctag';
 import { useEffect, useState } from 'preact/hooks';
 import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { narrow } from '../../../lib/sbg';
@@ -31,7 +32,7 @@ const KIND: Record<StepKind, MessageKey> = {
   bag_taken: 'tower.trail.kind.bag_taken',
   bag_received: 'tower.trail.kind.bag_received',
 };
-const STATE: Record<StepState, { key: MessageKey; tone: string }> = {
+const STATE: Record<StepState, { key: MessageKey; tone: CtagTone }> = {
   intact: { key: 'tower.trail.state.intact', tone: 'ok' },
   altered: { key: 'tower.trail.state.altered', tone: 'danger' },
   not_anchored: { key: 'tower.trail.state.not_anchored', tone: 'quiet' },
@@ -88,7 +89,7 @@ export function TrailPanel({ unitRef, actions }: { unitRef: string; actions: Tow
                     {t(KIND[s.kind])}
                     {s.detail ? ` · ${s.detail.replace(/_/g, ' ')}` : ''}
                   </span>
-                  <span class={`ctag ctag--${STATE[s.state].tone}`}>{t(STATE[s.state].key)}</span>
+                  <span class={ctag(STATE[s.state].tone)}>{t(STATE[s.state].key)}</span>
                 </span>
                 <span class="crow__sub">
                   {when(s.at)}

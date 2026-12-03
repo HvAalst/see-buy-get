@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { countryNameIn } from '../../../shared/documents/documents';
 import { Abbreviated } from '../../../shared/ui/Abbr';
@@ -174,7 +175,7 @@ export function RouteRow({ r, nameOf, writer, busy, onAct, setUp }: { r: BorderR
   return (
     <div class="cnote" style="margin-top:12px">
       <p>
-        <b>{t('tower.abroad.route', { from, to })}</b> <span class={`ctag ctag--${tag.tone}`}>{tag.tag}</span>
+        <b>{t('tower.abroad.route', { from, to })}</b> <span class={ctag(tag.tone)}>{tag.tag}</span>
       </p>
       {r.proposedBy && r.proposedAt ? <p class="chint">{t('tower.abroad.proposedBy', { who: r.proposedBy, when: momentWords(r.proposedAt) })}</p> : null}
       {r.approvedBy && r.approvedAt && r.state === 'on' ? <p class="chint">{t('tower.abroad.approvedBy', { who: r.approvedBy, when: momentWords(r.approvedAt) })}</p> : null}
@@ -380,7 +381,7 @@ function ArrivalPanel({
       <ul style="margin:4px 0 0;padding-left:20px">
         {a.airports.map((ap) => (
           <li key={ap.code} style="margin-top:8px">
-            <b>{ap.code}</b> <span class={`ctag ctag--${ap.open ? 'ok' : 'quiet'}`}>{t(ap.open ? 'tower.abroad.airportOpen' : 'tower.abroad.airportBlocked')}</span>
+            <b>{ap.code}</b> <span class={ctag(ap.open ? 'ok' : 'quiet')}>{t(ap.open ? 'tower.abroad.airportOpen' : 'tower.abroad.airportBlocked')}</span>
             {ap.warehouse ? (
               <>
                 <span class="chint"> · {t('tower.abroad.warehouseLine', { hub: ap.warehouse.name, licence: ap.warehouse.tstLicence, agreement: ap.warehouse.agreement })}</span>

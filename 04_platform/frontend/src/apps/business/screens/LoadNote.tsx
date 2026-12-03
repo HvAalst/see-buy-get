@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { narrow, type Result } from '../../../lib/sbg';
@@ -97,7 +98,7 @@ export function NoteLinksPanel({ client, noteId, title, act, links: given }: { c
     <section class="cons__panel">
       <div class="cons__panelhead">
         <span class="cons__panelt">{t('archive.links.title')}</span>
-        {links.phase === 'ready' ? <span class={`ctag ctag--${tag.tone}`}>{tag.label}</span> : null}
+        {links.phase === 'ready' ? <span class={ctag(tag.tone)}>{tag.label}</span> : null}
       </div>
       <p class="cons__lede">{t('archive.links.lede')}</p>
 

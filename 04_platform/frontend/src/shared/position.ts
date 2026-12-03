@@ -130,7 +130,7 @@ export function recentPosition(now: number = Date.now()): GeoPoint | null {
 }
 
 /**
- * 2026-12-04 — A READING WHOSE SPEED NOBODY KNOWS. Some phones give no speed, and one reading gives nothing to work it out
+ * 2026-12-03 — A READING WHOSE SPEED NOBODY KNOWS. Some phones give no speed, and one reading gives nothing to work it out
  * from: two minutes old, such a phone may be 2 km down the road. Older than a moving phone's half minute, it is a reading
  * to check — used at once all the same, so nobody waits for the phone.
  */

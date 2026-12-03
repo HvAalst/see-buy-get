@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { formatDate, useT } from '../../../shared/i18n';
@@ -251,7 +252,7 @@ function DisputeLine({ d, client, owner, onChanged }: { d: Gs1DisputeView; clien
   };
   return (
     <div class="cnote" style="margin-top:10px">
-      <span class={`ctag ctag--${line.tone === 'idle' ? 'quiet' : line.tone}`}>{d.forClient ? t('business.gs1.d.tagClient', { prefix: d.companyPrefix, name: d.forClient }) : t('business.gs1.d.tag', { prefix: d.companyPrefix })}</span>
+      <span class={ctag(line.tone === 'idle' ? 'quiet' : line.tone)}>{d.forClient ? t('business.gs1.d.tagClient', { prefix: d.companyPrefix, name: d.forClient }) : t('business.gs1.d.tag', { prefix: d.companyPrefix })}</span>
       <p class="crow__sub">
         <Abbreviated text={line.text} />
       </p>

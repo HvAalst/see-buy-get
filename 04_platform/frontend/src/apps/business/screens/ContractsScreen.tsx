@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
@@ -165,7 +166,7 @@ export function ContractsScreen({ business, client }: { business: BusinessView; 
                       {c.fleetName}
                       {c.reference ? ` · ${c.reference}` : ''}
                     </span>
-                    <span class={`ctag ctag--${c.status === 'active' ? 'ok' : 'quiet'}`}>{t(c.status === 'active' ? 'business.contracts.active' : 'business.contracts.ended')}</span>
+                    <span class={ctag(c.status === 'active' ? 'ok' : 'quiet')}>{t(c.status === 'active' ? 'business.contracts.active' : 'business.contracts.ended')}</span>
                   </span>
                   <span class="crow__sub">
                     {contractPeriod(c, t)}

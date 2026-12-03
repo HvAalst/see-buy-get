@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { AskToOpen } from '../../../shared/opening/AskToOpen';
 import { businessConfig } from '../api';
 import { countryNameIn } from '../../../shared/documents/documents';
@@ -311,7 +312,7 @@ export function ParcelsScreen({ business, client, onGo }: { business: BusinessVi
                   <span class="crow__body">
                     <span class="crow__top">
                       <span class="crow__name">{r.reference ? `${r.reference} · ` : ''}{r.toOwnPlace ? t('business.parcels.toPlace', { place: r.toOwnPlace.label }) : t('business.parcels.toShop', { shop: r.to.name })}</span>
-                      <span class={`ctag ctag--${STAGE_TONE[stage]}`}>{t(STAGE_WORD[stage])}</span>
+                      <span class={ctag(STAGE_TONE[stage])}>{t(STAGE_WORD[stage])}</span>
                     </span>
                     <span class="crow__sub">{[r.receiver, money(r.cost, r.currency), r.sentBy, when(r.createdAt)].filter(Boolean).join(' · ')}</span>
                     <span class="crow__sub ctbl__mono">{r.parcelId}</span>
@@ -545,7 +546,7 @@ function CollectPanel({ api, siteApi, business, works, collection, onChanged }: 
                   <span class="crow__body">
                     <span class="crow__top">
                       <span class="crow__name ctbl__mono">{b.code}</span>
-                      <span class={`ctag ctag--${b.status === 'filling' ? 'info' : 'ok'}`}>{t(b.status === 'filling' ? 'business.parcels.bagOpen' : 'business.parcels.bagClosed')}</span>
+                      <span class={ctag(b.status === 'filling' ? 'info' : 'ok')}>{t(b.status === 'filling' ? 'business.parcels.bagOpen' : 'business.parcels.bagClosed')}</span>
                     </span>
                     <span class="crow__sub">{[b.destination, t('business.parcels.bagCount', { n: b.parcelIds.length })].filter(Boolean).join(' · ')}</span>
                   </span>
@@ -673,7 +674,7 @@ function Book({ api, currency }: { api: ReturnType<typeof parcelsApi>; currency:
           <span class="crow__body">
             <span class="crow__top">
               <span class="crow__name">{t(bookWord(l.type))}</span>
-              <span class={`ctag ctag--${l.sign === '+' ? 'ok' : 'quiet'}`}>
+              <span class={ctag(l.sign === '+' ? 'ok' : 'quiet')}>
                 {l.sign === '+' ? '+' : '−'}
                 {money(l.amount, l.currency || currency)}
               </span>
@@ -953,7 +954,7 @@ function ParcelOpened({ api, row, works, busy, act }: { api: ReturnType<typeof p
           {row.reference ? `${row.reference} · ` : ''}
           {row.parcelId}
         </span>
-        <span class={`ctag ctag--${STAGE_TONE[stage]}`}>{t(STAGE_WORD[stage])}</span>
+        <span class={ctag(STAGE_TONE[stage])}>{t(STAGE_WORD[stage])}</span>
       </div>
       <dl class="cons__facts">
         <div class="cons__fact">

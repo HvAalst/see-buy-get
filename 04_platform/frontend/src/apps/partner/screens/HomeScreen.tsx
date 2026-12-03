@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
 import type { LiveState } from '../../../shared/live';
 import { cash } from '../../../shared/money';
@@ -18,7 +19,7 @@ export const when = (at: string) => new Date(at).toLocaleString(readerLocale(), 
 
 /** Live, or not live and why the figures may be behind. */
 export function LiveTag({ live, t }: { live: LiveState; t: Translate }) {
-  return <span class={`ctag ctag--${live === 'live' ? 'ok' : 'quiet'}`}>{t(live === 'live' ? 'partner.app.owed.live' : 'partner.app.owed.notLive')}</span>;
+  return <span class={ctag(live === 'live' ? 'ok' : 'quiet')}>{t(live === 'live' ? 'partner.app.owed.live' : 'partner.app.owed.notLive')}</span>;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { useState } from 'preact/hooks';
 import { DocumentButton } from '../../../shared/ui';
 import { abbrName } from '../../../shared/abbr';
@@ -140,7 +141,7 @@ export function ExportPacking({ d, client, mine, signatory, onDetail }: { d: Exp
     <section class="cons__panel">
       <div class="cons__panelhead">
         <span class="cons__panelt">{t('business.exports.packing.title')}</span>
-        <span class={`ctag ctag--${!p ? 'warn' : p.unsigned ? 'warn' : 'ok'}`}>{t(!p ? 'business.exports.packing.tagNone' : p.unsigned ? 'business.exports.packing.tagUnsigned' : 'business.exports.packing.tagSigned')}</span>
+        <span class={ctag(!p ? 'warn' : p.unsigned ? 'warn' : 'ok')}>{t(!p ? 'business.exports.packing.tagNone' : p.unsigned ? 'business.exports.packing.tagUnsigned' : 'business.exports.packing.tagSigned')}</span>
       </div>
       <p class="chint">{t(mine ? 'business.exports.packing.lede' : 'business.exports.packing.ledeRead')}</p>
       {done ? <p class="cnote">{done}</p> : null}

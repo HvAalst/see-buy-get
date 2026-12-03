@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
 import { abbrName } from '../../../shared/abbr';
@@ -99,7 +100,7 @@ export function ExportInvoice({ d, client, mine, signatory, onDetail }: { d: Exp
     <section class="cons__panel">
       <div class="cons__panelhead">
         <span class="cons__panelt">{t('business.exports.invoice.title')}</span>
-        <span class={`ctag ctag--${last ? (inv.stale ? 'warn' : 'ok') : 'warn'}`}>{t(last ? (inv.stale ? 'business.exports.sli.tagStale' : 'business.exports.sli.tagSigned') : 'business.exports.sli.tagNone')}</span>
+        <span class={ctag(last ? (inv.stale ? 'warn' : 'ok') : 'warn')}>{t(last ? (inv.stale ? 'business.exports.sli.tagStale' : 'business.exports.sli.tagSigned') : 'business.exports.sli.tagNone')}</span>
       </div>
       <p class="chint">{t(mine ? 'business.exports.invoice.lede' : 'business.exports.invoice.ledeRead')}</p>
       {done ? <p class="cnote">{done}</p> : null}

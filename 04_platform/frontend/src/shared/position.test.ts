@@ -180,7 +180,7 @@ describe('herePosition — where the phone is, without the wait (2026-12-03)', (
     expect(recentPosition(t0 + 660_000 + HERE_FRESH_MOVING_MS + 1)).toEqual({ lat: -1.01, lng: 36.82 });
   });
 
-  // 2026-12-04 — a reading whose speed nobody knows, older than half a minute: used at once, and the phone asked again.
+  // 2026-12-03 — a reading whose speed nobody knows, older than half a minute: used at once, and the phone asked again.
   const settle = () => new Promise((r) => setTimeout(r, 0));
 
   it('a reading of no known speed, older than half a minute: given at once, then the newer one handed over', async () => {

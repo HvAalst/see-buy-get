@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
@@ -119,7 +120,7 @@ export function TaxInvoicesPanel({ state, actions }: { state: TowerState; action
                   {row.etims.receipt?.sandbox ? (
                     <span class="ctag ctag--info">{t('fiscal.standIn')}</span>
                   ) : (
-                    <span class={`ctag ctag--${fiscalTone(row.etims.state)}`}>{t(`fiscal.state.${row.etims.state}` as never)}</span>
+                    <span class={ctag(fiscalTone(row.etims.state))}>{t(`fiscal.state.${row.etims.state}` as never)}</span>
                   )}
                   {row.etims.note ? <span class="ctbl__sub ctbl__sub--warn" style="display:block">{row.etims.note}</span> : null}
                   {row.etims.state === 'refused' ? <span class="ctbl__sub" style="display:block">{t('tower.money.tax.heldBehind')}</span> : null}

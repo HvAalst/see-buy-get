@@ -71,7 +71,7 @@
 }
 
 /* What buyers said of a store: a complaint reads as one, as it does in the Send app once chosen — every tag on the
-   store's page is one buyers chose (2026-12-04: the page asked for this look and the sheet never drew it). */
+   store's page is one buyers chose (2026-12-03: the page asked for this look and the sheet never drew it). */
 .chip--neg {
   border-color: var(--dang);
   background: color-mix(in srgb, var(--dang) 12%, transparent);
@@ -278,7 +278,7 @@
 }
 
 .mkt__tr--head {
-  background: var(--bg-soft, transparent);
+  background: transparent;
 }
 
 .mkt__th,

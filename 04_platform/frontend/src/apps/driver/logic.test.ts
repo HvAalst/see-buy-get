@@ -360,7 +360,7 @@ describe('freight pricing (S34)', () => {
     expect(nearOnOpen({ radiusKm: 40, minEarn: 0 }, none, false)).toEqual({ radiusKm: 15, push: false });
   });
 
-  // 2026-12-04 — a search near the driver from a reading of no known speed: looked at again where the phone has moved far.
+  // 2026-12-03 — a search near the driver from a reading of no known speed: looked at again where the phone has moved far.
   const at = { lat: -1.28, lng: 36.82 };
   // About 0.56 km north for every 0.005 degrees of latitude.
   const north = (deg: number) => ({ lat: -1.28 + deg, lng: 36.82 });

@@ -6,6 +6,7 @@ import type { presentationFor } from '../lib/sbg';
 import type { blockerTone } from '../shared/board';
 import type { Signal } from '../shared/feedback';
 import type { CallButton } from '../shared/ui/CallButton';
+import type { CtagTone } from '../shared/ui/ctag';
 import type { NoteProps } from '../shared/ui/ErrorNote';
 import type { PillTone } from '../shared/ui/Pill';
 import type { PushFlash } from '../shared/usePush';
@@ -31,7 +32,7 @@ import type { ParcelWay } from './tower/parcelWay';
  * A name counts as drawn when a rule names it, or one of its parts (`name__x`, `name--x`): the block a drawn part sits in.
  * A rule that names a class only in a state (`.x:active`, `.x:disabled`) gives it no look the rest of the time.
  *
- * 2026-12-04 — and the names it could not read (the owner: "fix as recommended"):
+ * 2026-12-03 — and the names it could not read (the owner: "fix as recommended"):
  *  C. a name finished at run time (`pill--${tone}`) belongs to a FAMILY below, which says every value it takes and, for
  *     each, whether a sheet draws it or it is the plain one on purpose — tied to the code's own type where there is one,
  *     so a new value with no line here fails the type check. Its first run found the console's `ctag--muted` (four tags
@@ -70,7 +71,7 @@ const FAMILIES: Record<string, { from: string; values: Record<string, Look> }> =
   'board__blocker--': { from: 'what keeps a driver off a load (blockerTone)', values: { danger: 'around', warn: 'around', info: 'around', idle: 'plain' } satisfies Record<ReturnType<typeof blockerTone>, Look> },
   'btn--': { from: 'the call button’s dress', values: { outline: 'look', link: 'look', primary: 'look' } satisfies Record<NonNullable<Parameters<typeof CallButton>[0]['variant']>, Look> },
   // The console's tag: every function that picks a tag's tone returns one of these (a tone not here is a bare word).
-  'ctag--': { from: 'the console’s tag tones', values: { ok: 'look', warn: 'look', danger: 'look', info: 'look', quiet: 'look' } },
+  'ctag--': { from: 'the console’s tag tones, made by ctag()', values: { ok: 'look', warn: 'look', danger: 'look', info: 'look', quiet: 'look' } satisfies Record<CtagTone, Look> },
   'flash--': { from: 'the screen’s flash after a scan or a tap', values: { ok: 'look', warn: 'look', error: 'look' } satisfies Record<Signal, Look> },
   'hc__call--': { from: 'a callout in a help article', values: { careful: 'look', note: 'plain' } },
   'note--': { from: 'a note, and an error said as one', values: { info: 'look', warn: 'look', danger: 'look', ok: 'look' } satisfies Record<NonNullable<NoteProps['tone']> | ReturnType<typeof presentationFor>['tone'], Look> },
@@ -253,12 +254,17 @@ function usedClasses(src: string): string[] {
     for (const x of m[1].matchAll(/(^|[^-])\$\{([^}]*)\}/g)) for (const l of x[2].matchAll(ANSWER)) names.push(...l[2].split(/\s+/));
   }
   // `class={x ? 'a b' : 'c'}`: the words after ? and :, never the one a value is compared against.
-  for (const m of src.matchAll(/class(?:Name)?=\{([^{}`]*)\}/g)) {
+  for (const m of src.matchAll(/class(?:Name)?=\{(?!ctag\()([^{}`]*)\}/g)) {
     for (const l of m[1].matchAll(ANSWER)) names.push(...l[2].split(/\s+/));
   }
+  // A console tag made by `ctag(tone)` (shared/ui/ctag.ts) is a `ctag`, its tone a value of the `ctag--` family.
+  for (const _ of src.matchAll(CTAG_CALL)) names.push('ctag');
   // A name cut off by a template (`board__blocker--${tone}`) is finished at run time: its family says its values (C).
   return names.filter((n) => /^[a-z]/.test(n) && !/-$/.test(n));
 }
+
+/** `class={ctag(…)}`: a console tag, its tone checked by the type (`CtagTone`). */
+const CTAG_CALL = /class(?:Name)?=\{ctag\(/g;
 
 /** C — every name a screen finishes at run time: the family, and the values written into the choice, if any. */
 function familiesIn(src: string): Array<{ prefix: string; values: string[] }> {
@@ -266,6 +272,7 @@ function familiesIn(src: string): Array<{ prefix: string; values: string[] }> {
   for (const m of src.matchAll(/class(?:Name)?=\{`([^`]+)`\}/g)) {
     for (const x of m[1].matchAll(/([a-z][a-z0-9_-]*-)\$\{([^}]*)\}/g)) out.push({ prefix: x[1], values: [...x[2].matchAll(ANSWER)].map((l) => l[2]) });
   }
+  for (const _ of src.matchAll(CTAG_CALL)) out.push({ prefix: 'ctag--', values: [] });
   return out;
 }
 
@@ -288,18 +295,58 @@ function onlyAround(files: string[], drawn: Drawn): string[] {
   return [...out].sort();
 }
 
+/** Every source file under a folder that is not a test: what code sets is read from these. */
+function sources(dir: string, out: string[] = []): string[] {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) sources(p, out);
+    else if (/\.tsx?$/.test(e.name) && !e.name.includes('.test.')) out.push(p);
+  }
+  return out;
+}
+
+/**
+ * The names code sets on an element as it draws it — `style={`--glance-chars:${n}`}`, `style.setProperty('--kb', …)` — so
+ * a sheet that asks for one, with its fallback for the moment before, asks for something that is there.
+ */
+const SET_BY_CODE = new Set(
+  sources('src').flatMap((f) =>
+    [...readFileSync(f, 'utf8').matchAll(/setProperty\(\s*['"](--[a-z][\w-]*)|(?<![\w-])['"]?(--[a-z][\w-]*)['"]?\s*:/g)].map((m) => m[1] ?? m[2]),
+  ),
+);
+
 /**
  * E — A COLOUR NO SHEET SETS. `var(--danger)` with no fallback, where the token is `--dang`: the rule is dropped when the
- * page is drawn, and a road blocker meant to be red down its side was not (2026-12-04). Every name a sheet asks for with
- * no fallback is set by a sheet the same app loads. One asked with a fallback (`var(--kb, 0px)`) is set by code, or not.
+ * page is drawn, and a road blocker meant to be red down its side was not (2026-12-03). Every name a sheet — or a screen's
+ * own style — asks for is set by a sheet the same app loads, or by code as it draws.
+ *
+ * 2026-12-03, later — WITH A FALLBACK TOO. `var(--line, #e4e6ef)` drew, so nothing said that no sheet sets `--line`:
+ * seventeen names (`--line`, `--r-md`, `--c-muted`, `--white` …) were each the fallback written beside them, in shades of
+ * their own beside the system's. Each is the system's token now, or its value written in.
  */
-function unsetTokens(sheets: string[]): string[] {
-  const read = (f: string) => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const set = new Set(sheets.flatMap((f) => [...read(f).matchAll(/(--[a-zA-Z0-9-]+)\s*:/g)].map((m) => m[1])));
+function unsetTokens(sheets: string[], files: string[] = []): string[] {
+  const set = new Set([...sheets.flatMap(declaredIn), ...SET_BY_CODE]);
   const out = new Set<string>();
-  for (const f of sheets) for (const m of read(f).matchAll(/var\(\s*(--[a-zA-Z0-9-]+)\s*\)/g)) if (!set.has(m[1])) out.add(`${m[1]} (${f})`);
+  for (const f of [...sheets, ...files]) {
+    for (const { name, fallback } of askedIn(uncommented(f))) {
+      // A fallback stands in where the name is not set: in an app that does not load the sheet that sets it
+      // (`var(--c-fs, 14px)`, the console's scale, on a phone). Set by no sheet any app loads, it is not a setting at all.
+      if (!set.has(name) && !(fallback && SET_IN_SOME_APP.has(name))) out.add(`${name} (${where(f)})`);
+    }
+  }
   return [...out].sort();
 }
+
+const uncommented = (f: string) => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const declaredIn = (f: string) => [...uncommented(f).matchAll(/(--[a-zA-Z0-9-]+)\s*:/g)].map((m) => m[1]);
+
+/** Every name a sheet or a screen asks for, and whether a fallback is written beside it. */
+function askedIn(text: string): Array<{ name: string; fallback: boolean }> {
+  return [...text.matchAll(/var\(\s*(--[a-zA-Z0-9-]+)\s*(,)?/g)].map((m) => ({ name: m[1], fallback: m[2] === ',' }));
+}
+
+/** The names set by a sheet some app loads — never by one no app loads (src/styles.css sets a `--danger` nobody sees). */
+const SET_IN_SOME_APP = new Set([...new Set(APPS.flatMap((a) => loadedSheets(`src/apps/${a}/main.tsx`)))].flatMap(declaredIn));
 
 /** C — a family with no line, a value written that the family does not have, a look no sheet draws, a plain one drawn. */
 function familyFaults(files: string[], drawn: Drawn): string[] {
@@ -346,7 +393,7 @@ describe('every class on a screen has a look in the app that shows it', () => {
       const sheets = loadedSheets(`src/apps/${app}/main.tsx`);
       const drawn = drawnBy(sheets);
       // The app's name in the object: a failure is said per app, never folded into another app's that reads the same.
-      expect({ app, undrawn: missing(files, drawn), families: familyFaults(files, drawn), around: onlyAround(files, drawn), unsetColours: unsetTokens(sheets) }).toEqual({
+      expect({ app, undrawn: missing(files, drawn), families: familyFaults(files, drawn), around: onlyAround(files, drawn), unsetColours: unsetTokens(sheets, files) }).toEqual({
         app,
         undrawn: [],
         families: [],
@@ -360,7 +407,12 @@ describe('every class on a screen has a look in the app that shows it', () => {
     const files = screens('src/shared');
     expect(files.length).toBeGreaterThan(100);
     const drawn = drawnBy(SHARED_SHEETS);
-    expect({ undrawn: missing(files, drawn), families: familyFaults(files, drawn), around: onlyAround(files, drawn) }).toEqual({ undrawn: [], families: [], around: [] });
+    expect({ undrawn: missing(files, drawn), families: familyFaults(files, drawn), around: onlyAround(files, drawn), unsetColours: unsetTokens(SHARED_SHEETS, files) }).toEqual({
+      undrawn: [],
+      families: [],
+      around: [],
+      unsetColours: [],
+    });
   });
 
   it('C — keeps the families’ values as the code has them, and no family nothing finishes any more', () => {
@@ -404,7 +456,7 @@ describe('every class on a screen has a look in the app that shows it', () => {
 
   it('catches a value no sheet draws, a value its family does not have, and a base rule renamed beside one around another', () => {
     const tower = drawnBy(loadedSheets('src/apps/tower/main.tsx'));
-    // The console's `ctag--muted`, as it was written before 2026-12-04.
+    // The console's `ctag--muted`, as it was written before 2026-12-03.
     expect(familiesIn('<span class={`ctag ctag--${off ? \'muted\' : \'ok\'}`} />')).toEqual([{ prefix: 'ctag--', values: ['muted', 'ok'] }]);
     expect('muted' in FAMILIES['ctag--'].values).toBe(false);
     expect(tower.names.has('ctag--muted')).toBe(false);
@@ -416,6 +468,26 @@ describe('every class on a screen has a look in the app that shows it', () => {
     // A colour asked for by a sheet whose app does not load the sheet that sets it.
     expect(unsetTokens(['src/apps/driver/driver.css']).some((x) => x.startsWith('--dang '))).toBe(true);
     expect(unsetTokens(['src/shared/tokens.css', 'src/apps/driver/driver.css']).some((x) => x.startsWith('--dang '))).toBe(false);
+    // 2026-12-03, later — one asked with a fallback, and one asked in a screen's own style, are read too.
+    expect(unsetTokens([], ['src/shared/ui/sheetKeyboard.ts'])).toEqual([]);
+    expect(SET_BY_CODE.has('--kb') && SET_BY_CODE.has('--glance-chars')).toBe(true);
+    expect(askedIn('a { border: 1px solid var(--line, #eee); } b { color: var( --kb ); }')).toEqual([
+      { name: '--line', fallback: true },
+      { name: '--kb', fallback: false },
+    ]);
+    expect(askedIn('<div style="border-bottom:1px solid var(--bd-soft)" />')).toEqual([{ name: '--bd-soft', fallback: false }]);
+    // The console's scale, with a fallback for a phone that does not load it; a sheet no app loads sets nothing.
+    expect(SET_IN_SOME_APP.has('--c-fs')).toBe(true);
+    expect(SET_IN_SOME_APP.has('--danger') || SET_IN_SOME_APP.has('--muted')).toBe(false);
+  });
+
+  it('makes every console tag’s class by ctag(), so a tone no sheet draws fails the type check wherever it was worked out', () => {
+    const everyScreen = [...APPS.flatMap((a) => screens(`src/apps/${a}`)), ...screens('src/shared')];
+    expect(everyScreen.filter((f) => /ctag--\$\{/.test(readFileSync(f, 'utf8'))).map(where)).toEqual([]);
+    expect(everyScreen.filter((f) => readFileSync(f, 'utf8').search(CTAG_CALL) >= 0).length).toBeGreaterThan(30);
+    expect(usedClasses('<span class={ctag(x.tone)} />')).toEqual(['ctag']);
+    expect(usedClasses("<span class={ctag(on ? 'ok' : 'quiet')} />")).toEqual(['ctag']);
+    expect(familiesIn("<span class={ctag(on ? 'ok' : 'quiet')} />")).toEqual([{ prefix: 'ctag--', values: [] }]);
   });
 
   it('keeps no hook that is drawn after all, or that nothing uses any more; and no class around another that has a look of its own now', () => {

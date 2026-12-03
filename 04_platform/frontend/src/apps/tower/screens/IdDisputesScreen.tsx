@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Listing } from '../../../shared/ui/Listing';
 import { useCallback, useEffect, useState } from 'preact/hooks';
@@ -97,7 +98,7 @@ function Rows({ rows, onOpen }: { rows: DisputeRow[]; onOpen: (disputeId: string
           <span class="crow__body">
             <span class="crow__top">
               <span class="crow__name">{r.reference}</span>
-              <span class={`ctag ctag--${DISPUTE_TONE[r.state]}`}>{t(DISPUTE_LABEL[r.state])}</span>
+              <span class={ctag(DISPUTE_TONE[r.state])}>{t(DISPUTE_LABEL[r.state])}</span>
             </span>
             <span class="crow__sub">{disputeSub(r, t)}</span>
           </span>
@@ -168,7 +169,7 @@ function Detail({ disputeId, state, actions, onClose }: { disputeId: string; sta
       <section class="cons__panel">
         <div class="cons__panelhead">
           <span class="cons__panelt">{row.reference}</span>
-          <span class={`ctag ctag--${DISPUTE_TONE[row.state]}`}>{t(DISPUTE_LABEL[row.state])}</span>
+          <span class={ctag(DISPUTE_TONE[row.state])}>{t(DISPUTE_LABEL[row.state])}</span>
         </div>
         <dl class="cons__facts">
           <Fact k={t('tower.ids.fact.what')} v={t(row.register === 'driver' ? 'tower.ids.reg.driver' : 'tower.ids.reg.shop')} />

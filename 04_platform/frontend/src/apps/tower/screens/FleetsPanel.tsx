@@ -1,3 +1,4 @@
+import { ctag, type CtagTone } from '../../../shared/ui/ctag';
 import { useState } from 'preact/hooks';
 import { Icon } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
@@ -146,7 +147,7 @@ function RegisterFleet({ state, actions }: { state: TowerState; actions: TowerAc
   );
 }
 
-const STEP_TAG: Record<FleetStep, { tone: string; key: MessageKey }> = {
+const STEP_TAG: Record<FleetStep, { tone: CtagTone; key: MessageKey }> = {
   papers: { tone: 'warn', key: 'tower.fleets.step.papers' },
   theirs: { tone: 'info', key: 'tower.fleets.step.theirs' },
   approve: { tone: 'warn', key: 'tower.fleets.step.approve' },
@@ -209,7 +210,7 @@ function FleetRow({ row, state, actions }: { row: FleetSetupRow; state: TowerSta
         </td>
         <td>
           <span class="ctbl__lbl">{t('tower.fleets.col.stands')}</span>
-          <span class={`ctag ctag--${STEP_TAG[step].tone}`}>{t(STEP_TAG[step].key)}</span>
+          <span class={ctag(STEP_TAG[step].tone)}>{t(STEP_TAG[step].key)}</span>
         </td>
       </tr>
       <tr class="ctbl__editor">

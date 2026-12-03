@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { useEffect, useState } from 'preact/hooks';
 import type { components } from '../../../lib/sbg/schema';
 import { useT, type MessageKey } from '../../../shared/i18n';
@@ -172,7 +173,7 @@ export function RailNotePanel({ code, rail, canKeep, documents, defaults, calls,
             <p class="chint"><Abbreviated text={check.notChecked} /></p>
           ) : (
             <p class="chint">
-              <span class={`ctag ctag--${check.complete ? 'ok' : 'warn'}`}>{t(check.complete ? 'tower.rail.complete' : 'tower.rail.incomplete')}</span>{' '}
+              <span class={ctag(check.complete ? 'ok' : 'warn')}>{t(check.complete ? 'tower.rail.complete' : 'tower.rail.incomplete')}</span>{' '}
               <Abbreviated text={t('tower.rail.against', { rules: check.rules.join('; '), day: check.checkedOn })} />
             </p>
           )}
@@ -200,7 +201,7 @@ export function RailNotePanel({ code, rail, canKeep, documents, defaults, calls,
               <span class="crow__body">
                 <span class="crow__top">
                   <span class="crow__name">{t(m.field === 'containerNo' ? 'tower.rail.match.box' : m.field === 'grossMass' ? 'tower.rail.match.grossMass' : 'tower.rail.match.seals')}</span>
-                  <span class={`ctag ctag--${m.agrees ? 'ok' : 'warn'}`}>{t(m.agrees ? 'tower.rail.match.agrees' : 'tower.rail.match.differs')}</span>
+                  <span class={ctag(m.agrees ? 'ok' : 'warn')}>{t(m.agrees ? 'tower.rail.match.agrees' : 'tower.rail.match.differs')}</span>
                 </span>
                 <span class="crow__sub">{t('tower.rail.match.line', { printed: m.printed, ours: m.ours ?? t('tower.rail.match.oursNone') })}</span>
                 {m.why ? <span class="crow__sub">{m.why}</span> : null}

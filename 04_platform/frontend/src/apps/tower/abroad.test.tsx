@@ -74,7 +74,7 @@ describe('a route on the console', () => {
     expect(mine).toContain(`>${t('tower.abroad.withdraw')}<`);
     expect(mine).not.toContain(`>${t('tower.abroad.approve')}<`);
     expect(routeStateTag(route({ state: 'waiting' }), t).tag).toBe(t('tower.abroad.state.waiting'));
-    // Off is said in the console's quiet tag: a tone no sheet draws is a bare word (2026-12-04).
+    // Off is said in the console's quiet tag: a tone no sheet draws is a bare word (2026-12-03).
     expect(routeStateTag(route({ state: 'off' }), t).tone).toBe('quiet');
   });
 

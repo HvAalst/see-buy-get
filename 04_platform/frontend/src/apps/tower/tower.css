@@ -362,7 +362,7 @@
   gap: 6px;
   margin: 0 0 8px;
   font-size: var(--c-fs-sm);
-  color: #8a3b00; /* the console’s warning ink, as .ctag--warn; --warn was set by no sheet (2026-12-04) */
+  color: var(--warn-ink); /* --warn was set by no sheet (2026-12-03) */
 }
 
 .twr-evidence__shot:disabled .twr-evidence__img,
@@ -377,7 +377,7 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #8a3b00; /* the console’s warning ink, as .ctag--warn; --warn was set by no sheet (2026-12-04) */
+  color: var(--warn-ink); /* --warn was set by no sheet (2026-12-03) */
 }
 
 /*
@@ -459,8 +459,8 @@
 .twr-spark { display: flex; align-items: flex-end; gap: 2px; height: 96px; margin: 8px 0; }
 .twr-spark__day { position: relative; flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; gap: 1px; }
 .twr-spark__posted, .twr-spark__claimed { flex: 1 1 0; border-radius: 2px 2px 0 0; min-height: 1px; }
-.twr-spark__posted { background: var(--next, #3f6ea8); }
-.twr-spark__claimed { background: var(--ship, #1c7c54); }
+.twr-spark__posted { background: var(--blue); }
+.twr-spark__claimed { background: var(--ok); }
 
 .twr-done {
   display: flex;
@@ -1215,7 +1215,7 @@
 }
 
 .twr-checklist li.is-missing {
-  color: var(--warn-ink, #9a4a00);
+  color: var(--warn-ink);
 }
 
 /* What "Open" scrolls to at a desk. The masthead is sticky, so without this the top of the detail
@@ -1278,9 +1278,8 @@
   flex-direction: column;
   gap: 4px;
   padding: 10px 12px;
-  border: 1px solid var(--c-line, #e3e3df);
+  border: 1px solid var(--bd-soft);
   border-radius: 10px;
-  background: var(--c-panel, transparent);
   min-width: 0;
 }
 .journey__mode {
@@ -1295,7 +1294,7 @@
   overflow-wrap: anywhere;
 }
 .journey__doc {
-  color: var(--c-muted, #6b6f76);
+  color: var(--tx3);
 }
 .journey__leg .ctag {
   align-self: flex-start;

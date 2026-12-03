@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { Icon } from '../../../shared/ui';
 import type { IconName } from '../../../shared/ui/Icon';
@@ -38,7 +39,7 @@ export function JourneyStrip({ legs }: { legs: JourneyLeg[] }) {
           </span>
           <span class="journey__way">{t('tower.journey.way', { from: leg.from, to: leg.to })}</span>
           {leg.doc ? <span class="journey__doc">{leg.doc}</span> : null}
-          {leg.state ? <span class={`ctag ctag--${leg.tone ?? 'quiet'}`}>{leg.state}</span> : null}
+          {leg.state ? <span class={ctag(leg.tone ?? 'quiet')}>{leg.state}</span> : null}
         </li>
       ))}
     </ol>

@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Listing } from '../../../shared/ui/Listing';
 import { useCallback, useEffect, useState } from 'preact/hooks';
@@ -88,7 +89,7 @@ function Rows({ rows, onOpen }: { rows: BusinessRow[]; onOpen: (r: BusinessRow) 
           <span class="crow__body">
             <span class="crow__top">
               <span class="crow__name">{r.name}</span>
-              <span class={`ctag ctag--${stateTone(r.state)}`}>{t(STATE_LABEL[r.state])}</span>
+              <span class={ctag(stateTone(r.state))}>{t(STATE_LABEL[r.state])}</span>
             </span>
             <span class="crow__sub">
               {t('tower.biz.rowSub', { country: r.country, reg: r.registrationNo, who: r.createdBy, when: r.createdAt.slice(0, 10) })}
@@ -159,7 +160,7 @@ function BusinessDetail({ row, state, actions, onClose }: { row: BusinessRow; st
       <section class="cons__panel">
         <div class="cons__panelhead">
           <span class="cons__panelt">{row.name}</span>
-          <span class={`ctag ctag--${stateTone(row.state)}`}>{t(STATE_LABEL[row.state])}</span>
+          <span class={ctag(stateTone(row.state))}>{t(STATE_LABEL[row.state])}</span>
         </div>
         <dl class="cons__facts">
           <div class="cons__fact">

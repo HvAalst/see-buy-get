@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Listing } from '../../../shared/ui/Listing';
 import { useCallback, useEffect, useState } from 'preact/hooks';
@@ -68,7 +69,7 @@ function Rows({ rows, onOpen }: { rows: MoveRow[]; onOpen: (moveId: string) => v
           <span class="crow__body">
             <span class="crow__top">
               <span class="crow__name">{r.reference}</span>
-              <span class={`ctag ctag--${MOVE_TONE[r.state]}`}>{t(MOVE_LABEL[r.state])}</span>
+              <span class={ctag(MOVE_TONE[r.state])}>{t(MOVE_LABEL[r.state])}</span>
             </span>
             <span class="crow__sub">{moveSub(r, t)}</span>
           </span>
@@ -134,7 +135,7 @@ function MoveDetail({ moveId, state, actions, onClose }: { moveId: string; state
       <section class="cons__panel">
         <div class="cons__panelhead">
           <span class="cons__panelt">{row.reference}</span>
-          <span class={`ctag ctag--${MOVE_TONE[row.state]}`}>{t(MOVE_LABEL[row.state])}</span>
+          <span class={ctag(MOVE_TONE[row.state])}>{t(MOVE_LABEL[row.state])}</span>
         </div>
         <dl class="cons__facts">
           <Fact k={t('tower.moves.fact.asked')} v={when(row.askedAt)} />

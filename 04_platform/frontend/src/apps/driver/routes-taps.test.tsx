@@ -474,95 +474,10 @@ describe('the list kept on the phone, and the two drop-down lists gone', () => {
     expect(nearPending('did:a')).toBe(false);
     expect(localStorage.getItem('glos-driver-near-pending:did:a')).toBeNull();
   });
-  it('kept as it changes in the hook, on the phone and the account, and read back at the next start without writing over what is typed', () => {
-    const hook = readFileSync('src/apps/driver/useDriverApp.ts', 'utf8').replace(/\r\n/g, '\n');
-    const part = (from: string, to: string) => hook.slice(hook.indexOf(from), hook.indexOf(to));
-    const radius = part('const setRadius = useCallback(', 'const setNearEarn = useCallback(');
-    const earn = part('const setNearEarn = useCallback(', '/* -------------------------------------------------------------- mutations */');
-    expect(radius).toContain('if (did) saveRadius(did, radiusKm);');
-    expect(earn).toContain('if (did) saveNearEarn(did, minEarnFilter(minEarn));');
-    // 2026-12-03 — and to the account, a moment after the last change: marked unsent first, sent once.
-    for (const set of [radius, earn]) expect(set).toContain('keepNear();');
-    const keep = part('const keepNear = useCallback(', 'const setRadius = useCallback(');
-    expect(keep).toContain('markNearPending(did, true);');
-    expect(keep).toContain('clearTimeout(nearTimer.current)');
-    expect(keep).toContain('void sendNear(f.radiusKm, minEarnFilter(f.minEarn));');
-    expect(keep.indexOf('nearSeq.current += 1;')).toBeGreaterThan(-1);
-    const send = part('const sendNear = useCallback(', 'const refresh = useCallback(');
-    expect(send).toContain('client.api.setNear(did, radiusKm, minEarn ?? 0)');
-    // Cleared only by a send that was not overtaken by a later change.
-    expect(send).toContain('if (!r.error && mine === nearSeq.current) markNearPending(did, false);');
-    expect(send.indexOf('markNearPending(did, true);')).toBeLessThan(send.indexOf('client.api.setNear('));
-    // At the next start: the account's, unless the phone holds a change not yet sent — then the phone's goes up.
-    const open = part('const refresh = useCallback(', 'Follow the phone while the shift lasts.');
-    expect(open).toContain('const near = nearOnOpen(session.near, { radiusKm: savedRadius(did), minEarn: savedNearEarn(did) }, nearPending(did));');
-    expect(open).toContain('radiusKm: near.radiusKm,');
-    expect(open).toContain("minEarn: s.form.minEarn !== '' ? s.form.minEarn : String(near.minEarn ?? ''),");
-    expect(open).toContain('if (near.push) void sendNear(near.radiusKm, near.minEarn);');
-    expect(open).toContain('if (session.near && !near.push) {');
-    // A held trip that starts where the phone is says so, never where it was saved.
+  // 2026-12-03 — what the hook does with the list, near me, a route gone on and a road repeated is run, not read:
+  // hook-runs.test.ts runs the app with a stand-in server and phone.
+  it('says a held trip that starts where the phone is as starting there, never where it was saved', () => {
     expect(readFileSync('src/apps/driver/screens/HomeScreen.tsx', 'utf8')).toContain("from: state.pendingTrip.fromHere ? t('driver.routes.here') : state.pendingTrip.from.label");
-  });
-  it('shows what the phone kept while the server is asked, says a failed read, and forgets it at sign-out', () => {
-    const hook = readFileSync('src/apps/driver/useDriverApp.ts', 'utf8').replace(/\r\n/g, '\n');
-    const load = hook.slice(hook.indexOf('const loadTrips = useCallback('), hook.indexOf('const putTrip = useCallback('));
-    expect(load).toContain('keptTrips<SavedTrip>(did)');
-    expect(load).toContain('setState((s) => ({ ...s, tripsError }))');
-    expect(load).toContain('keepTrips(did, state.trips)');
-    expect(hook.slice(hook.indexOf('const signOut = useCallback('), hook.indexOf('/* ------------------------------------------------------------ navigation */'))).toContain('forgetTrips(did)');
-  });
-  it('goes on a route from where the phone is only where it starts there; at its end, or with no start at all, sets nothing', () => {
-    const hook = readFileSync('src/apps/driver/useDriverApp.ts', 'utf8').replace(/\r\n/g, '\n');
-    const go = hook.slice(hook.indexOf('const goTrip = useCallback('), hook.indexOf('const linkedTrip = useRef'));
-    // 2026-12-03 — a reading from the last two minutes at once; the phone is asked only where there is none.
-    expect(go).toContain("startOf(trip, trip.fromHere ? await herePosition(8_000) : null, t('driver.route.hereLabel'))");
-    // What this route asks a load to pay — never a box typed for something else.
-    expect(go).toContain('await runSuggest(route.from, route.to, trip.minEarn);');
-    expect(go).toContain('tripId: trip.tripId };');
-    expect(go).toContain("if ('there' in start) return pushToast(");
-    expect(go).toContain("if ('noHere' in start) return pushToast(");
-    expect(go).toContain("if (start.saved) pushToast({ tone: 'warn', icon: 'pin', title: t('driver.toast.noLocation'), detail: t('driver.toast.routeFromSaved') });");
-    expect(go.indexOf("'noHere' in start")).toBeLessThan(go.indexOf('saveRoute(did, route)'));
-  });
-  it('puts the server’s answer to every act in the list held: no second read of the whole list', () => {
-    const hook = readFileSync('src/apps/driver/useDriverApp.ts', 'utf8').replace(/\r\n/g, '\n');
-    const part = (from: string, to: string) => hook.slice(hook.indexOf(from), hook.indexOf(to));
-    for (const [from, to] of [
-      ['const saveTrip = useCallback(', 'const skipTrip = useCallback('],
-      ['const skipTrip = useCallback(', 'const pauseTrip = useCallback('],
-      ['const pauseTrip = useCallback(', 'const removeTrip = useCallback('],
-      ['const changeTrip = useCallback(', 'const sayLeg = useCallback('],
-    ]) {
-      expect(part(from, to)).toContain('putTrip(r.data);');
-      expect(part(from, to)).not.toContain('loadTrips(');
-    }
-    expect(part('const putTrip = useCallback(', 'const saveTrip = useCallback(')).toContain('withTrip(s.trips, changed)');
-  });
-  it('repeats a road gone on from a saved route by going on the route again, from where the phone is now', () => {
-    const hook = readFileSync('src/apps/driver/useDriverApp.ts', 'utf8').replace(/\r\n/g, '\n');
-    const again = hook.slice(hook.indexOf('const repeatRoute = useCallback('), hook.indexOf('const setOfferIndex = useCallback('));
-    expect(again).toContain('const trip = r.tripId ? stateRef.current.trips?.find((x) => x.tripId === r.tripId) : undefined;');
-    expect(again).toContain('if (trip) return goTrip(trip);');
-    expect(again.indexOf('if (trip) return goTrip(trip);')).toBeLessThan(again.indexOf('client.api.declareLeg('));
-    // Near me asks the phone the same way, and is said on the shift at once.
-    const near = hook.slice(hook.indexOf('const findNearby = useCallback('), hook.indexOf('const repeatRoute = useCallback('));
-    // 2026-12-04 — and checks a reading of no known speed as it goes: the newer one to secondLook, with where it looked.
-    expect(near).toContain('const at = await herePosition(10_000, second.moved);');
-    expect(near).toContain('const second = secondLook(radiusKm, () => mine === searchSeq.current, (at) => void lookAgainNear(mine, at, radiusKm));');
-    expect(near.indexOf('setState((s) => withOffers(s, v));')).toBeLessThan(near.indexOf('second.looked(at);'));
-    expect(near.indexOf('second.looked(at);')).toBeGreaterThan(0);
-  });
-
-  it('looks again near the driver quietly: never over another search, a failed look, or a list the driver has started through (2026-12-04)', () => {
-    const hook = readFileSync('src/apps/driver/useDriverApp.ts', 'utf8').replace(/\r\n/g, '\n');
-    const again = hook.slice(hook.indexOf('const lookAgainNear = useCallback('), hook.indexOf('const findNearby = useCallback('));
-    expect(again).toContain('if (r.error || mine !== searchSeq.current) return;');
-    expect(again).toContain("setState((s) => (s.screen !== 'offers' || s.offerIndex !== 0 ? s : withOffers(s, v)));");
-    // Every search for work counts one up, so a second look never lands on a road's offers.
-    const route = hook.slice(hook.indexOf('const runSuggest = useCallback('), hook.indexOf('/* ------------------------------------------------- the hold on'));
-    expect(route).toContain('searchSeq.current += 1;');
-    const near = hook.slice(hook.indexOf('const findNearby = useCallback('), hook.indexOf('const repeatRoute = useCallback('));
-    expect(near).toContain('const mine = (searchSeq.current += 1);');
   });
   it('asks nobody for a list of shops and hubs, and shows no drop-down list for a route', () => {
     const hook = readFileSync('src/apps/driver/useDriverApp.ts', 'utf8');

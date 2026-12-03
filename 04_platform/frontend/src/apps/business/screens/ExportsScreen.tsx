@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { CountrySelect, useCountryAtlas } from '../../tower/screens/CountrySelect';
 import { publicRequest } from '../../../lib/sbg';
 import { businessConfig } from '../api';
@@ -233,8 +234,8 @@ export function ExportsScreen({ business, client, asked, onAsked }: { business: 
                       <span class="crow__name">
                         {r.code} — {r.goodsDescription}
                       </span>
-                      <span class={`ctag ctag--${tag.tone}`}>{tag.word}</span>
-                      {clock ? <span class={`ctag ctag--${clock.tone}`}>{clock.word}</span> : null}
+                      <span class={ctag(tag.tone)}>{tag.word}</span>
+                      {clock ? <span class={ctag(clock.tone)}>{clock.word}</span> : null}
                     </span>
                     {r.you === 'agent' ? <span class="crow__sub">{t('business.exports.rowFor', { exporter: r.exporterName })}</span> : null}
                     <span class="crow__sub">{r.mode === 'air' ? t('business.exports.rowLineAir', { airport: r.loadingPort, awb: r.bookingReference, cutoff: utcWords(r.gateCutoffAt) }) : t('business.exports.rowLine', { port: r.loadingPort, booking: r.bookingReference, cutoff: utcWords(r.gateCutoffAt) })}</span>
@@ -505,7 +506,7 @@ export function ExportPanel({ exportId, business, client, works, onChanged, init
         <span class="crow__body">
           <span class="crow__top">
             <span class="crow__name">{paperName(p)}</span>
-            <span class={`ctag ctag--${paperTone}`}>{t(paperWord)}</span>
+            <span class={ctag(paperTone)}>{t(paperWord)}</span>
           </span>
           {p.addedBy ? <span class="crow__sub">{t('business.exports.papers.askedBy', { who: p.addedBy, when: dayWords(p.addedAt ?? '') })}</span> : null}
           {given ? <span class="crow__sub">{[p.documentTitle, p.reference].filter(Boolean).join(' — ')}</span> : null}
@@ -619,7 +620,7 @@ export function ExportPanel({ exportId, business, client, works, onChanged, init
           <span class="cons__panelt">
             {c.code} — {c.goodsDescription}
           </span>
-          <span class={`ctag ctag--${tag.tone}`}>{tag.word}</span>
+          <span class={ctag(tag.tone)}>{tag.word}</span>
         </div>
         <p class="cons__lede">
           <Abbreviated text={timingLine(d, t)} />
@@ -697,7 +698,7 @@ export function ExportPanel({ exportId, business, client, works, onChanged, init
       <section class="cons__panel">
         <div class="cons__panelhead">
           <span class="cons__panelt">{t('business.exports.clock.title')}</span>
-          {clockTag ? <span class={`ctag ctag--${clockTag.tone}`}>{clockTag.word}</span> : null}
+          {clockTag ? <span class={ctag(clockTag.tone)}>{clockTag.word}</span> : null}
         </div>
         <p class="cons__lede">{clock.text}</p>
         <dl class="cons__facts">

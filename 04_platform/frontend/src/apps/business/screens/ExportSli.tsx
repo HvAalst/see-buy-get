@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
 import { abbrName } from '../../../shared/abbr';
@@ -70,7 +71,7 @@ export function ExportSli({ d, client, mine, signatory, onDetail }: { d: ExportD
     <section class="cons__panel">
       <div class="cons__panelhead">
         <span class="cons__panelt">{t('business.exports.sli.title')}</span>
-        <span class={`ctag ctag--${last ? (sli.stale ? 'warn' : 'ok') : 'warn'}`}>{t(last ? (sli.stale ? 'business.exports.sli.tagStale' : 'business.exports.sli.tagSigned') : 'business.exports.sli.tagNone')}</span>
+        <span class={ctag(last ? (sli.stale ? 'warn' : 'ok') : 'warn')}>{t(last ? (sli.stale ? 'business.exports.sli.tagStale' : 'business.exports.sli.tagSigned') : 'business.exports.sli.tagNone')}</span>
       </div>
       <p class="chint">{t(mine ? 'business.exports.sli.lede' : 'business.exports.sli.ledeRead')}</p>
       {done ? <p class="cnote">{done}</p> : null}

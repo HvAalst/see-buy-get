@@ -535,7 +535,7 @@ export function ConversationSheet({
             {messages.map((m) => (
               <div
                 key={m.seq}
-                style={`align-self:${m.mine ? 'flex-end' : 'flex-start'}; max-width:85%; padding:8px 12px; border-radius:14px; background:${m.mine ? 'var(--brand-50, #eef0ff)' : 'var(--surface-2, #f2f2f5)'}${m.kind !== 'text' && m.kind !== 'quick' ? '; border:1px solid var(--line, #dcdce4)' : ''}`}
+                style={`align-self:${m.mine ? 'flex-end' : 'flex-start'}; max-width:85%; padding:8px 12px; border-radius:14px; background:${m.mine ? 'var(--blue-light)' : 'var(--panel)'}${m.kind !== 'text' && m.kind !== 'quick' ? '; border:1px solid var(--bd-soft)' : ''}`}
               >
                 {selecting ? (
                   <label class="checkline">
@@ -609,7 +609,7 @@ export function ConversationSheet({
             {waiting.map((w) => (
               <div
                 key={w.id}
-                style="align-self:flex-end; max-width:85%; padding:8px 12px; border-radius:14px; background:var(--brand-50, #eef0ff); border:1px dashed var(--line, #dcdce4)"
+                style="align-self:flex-end; max-width:85%; padding:8px 12px; border-radius:14px; background:var(--blue-light); border:1px dashed var(--bd-soft)"
               >
                 <div class="t-body" style="white-space:pre-wrap; overflow-wrap:anywhere">
                   {w.quick ? <b>{t(`common.chat.quick.${w.quick}` as 'common.chat.quick.loaded')}</b> : w.body}
@@ -634,7 +634,7 @@ export function ConversationSheet({
             {waitingPhotos.map((w) => (
               <div
                 key={w.id}
-                style="align-self:flex-end; max-width:85%; padding:8px 12px; border-radius:14px; background:var(--brand-50, #eef0ff); border:1px dashed var(--line, #dcdce4)"
+                style="align-self:flex-end; max-width:85%; padding:8px 12px; border-radius:14px; background:var(--blue-light); border:1px dashed var(--bd-soft)"
               >
                 <div class="t-body">
                   <Icon name="camera" size={18} /> <b>{t('common.chat.photo.waitingTitle', { code: current?.freightCode ?? '', what: t(whatKey({ as: w.as, proofOf: w.proofOf })) })}</b>

@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { useEffect, useState } from 'preact/hooks';
 import type { components } from '../../../lib/sbg/schema';
 import { useT, type MessageKey } from '../../../shared/i18n';
@@ -171,7 +172,7 @@ export function ImportByAir({ code, air, youAre, natureCode, destCountry, calls,
         <span class="crow__body">
           <span class="crow__top">
             <span class="crow__name"><Abbreviated text={label} /></span>
-            <span class={`ctag ctag--${done ? 'ok' : 'warn'}`}>{t(done ? 'tower.byAir.done' : 'tower.byAir.notYet')}</span>
+            <span class={ctag(done ? 'ok' : 'warn')}>{t(done ? 'tower.byAir.done' : 'tower.byAir.notYet')}</span>
           </span>
           {done ? <span class="crow__sub">{t('tower.byAir.doneLine', { when: utc(done.at), by: done.by, reference: done.reference ?? '—' })}</span> : null}
           {canAct ? (

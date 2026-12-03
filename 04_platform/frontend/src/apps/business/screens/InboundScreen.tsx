@@ -1,3 +1,4 @@
+import { ctag, type CtagTone } from '../../../shared/ui/ctag';
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { foundPhotos, foundWords } from '../../../shared/found';
@@ -11,7 +12,7 @@ import { mayAct } from '../logic';
 import { InboundDetail } from './InboundDetail';
 
 const inboundWords = (r: InboundRow) => [r.ref, r.reference, r.trackingKey, r.site.name, r.from, r.description, r.status, r.receiverName, r.carrier?.name, r.carrier?.driverName, r.carrier?.plate];
-const STATE_TAG: Record<InboundState, string> = { booked: 'quiet', carrier: 'info', on_its_way: 'info', delivered: 'ok', refused: 'warn', withdrawn: 'quiet' };
+const STATE_TAG: Record<InboundState, CtagTone> = { booked: 'quiet', carrier: 'info', on_its_way: 'info', delivered: 'ok', refused: 'warn', withdrawn: 'quiet' };
 
 /**
  * COMING IN (inbound, reading A; the user, 2026-10-25: "Yes, A then B"). Which of the business's own places receive
@@ -320,7 +321,7 @@ function InboundLine({ row, children, onOpen }: { row: InboundRow; children?: Co
       <span class="crow__body">
         <span class="crow__top">
           <span class="crow__name">{title.kind === 'order' ? t('business.inbound.order', { ref: title.text }) : title.text}</span>
-          <span class={`ctag ctag--${late || still ? 'warn' : STATE_TAG[state]}`}>{still ? t('business.inbound.stillLine', { n: row.stillExpected ?? 0 }) : t(`business.inbound.state.${state}` as never)}</span>
+          <span class={ctag(late || still ? 'warn' : STATE_TAG[state])}>{still ? t('business.inbound.stillLine', { n: row.stillExpected ?? 0 }) : t(`business.inbound.state.${state}` as never)}</span>
         </span>
         <span class="crow__sub">{what.join(' · ')}</span>
         {title.kind === 'order' ? <span class="crow__sub">{row.description}</span> : null}

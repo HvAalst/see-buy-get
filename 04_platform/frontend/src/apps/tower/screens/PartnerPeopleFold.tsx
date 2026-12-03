@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { useEffect, useState } from 'preact/hooks';
 import { narrow, type Result } from '../../../lib/sbg';
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
@@ -65,7 +66,7 @@ export function PartnerPeopleBody({ rows, t, busy, onAdd, onRemove }: { rows: Pa
               <span class="crow__body">
                 <span class="crow__top">
                   <span class="crow__name">{m.name}</span>
-                  <span class={`ctag ctag--${STATE[m.state].tone}`}>{t(STATE[m.state].key)}</span>
+                  <span class={ctag(STATE[m.state].tone)}>{t(STATE[m.state].key)}</span>
                 </span>
                 <span class="crow__sub">
                   {m.phoneEnds ? `${t('tower.partner.people.ends', { ends: m.phoneEnds })} · ` : ''}

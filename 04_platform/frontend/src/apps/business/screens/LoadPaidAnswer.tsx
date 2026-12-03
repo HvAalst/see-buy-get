@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
@@ -33,7 +34,7 @@ export function LoadPaidAnswer({ row, client, act, onChanged }: { row: PostedLoa
     <section class="cons__panel">
       <div class="cons__panelhead">
         <span class="cons__panelt">{t('business.paid.head')}</span>
-        <span class={`ctag ctag--${row.paidDirectAnswer ? 'info' : 'warn'}`}>{t(row.paidDirectAnswer ? 'business.paid.answered' : 'business.paid.saidNotPaid')}</span>
+        <span class={ctag(row.paidDirectAnswer ? 'info' : 'warn')}>{t(row.paidDirectAnswer ? 'business.paid.answered' : 'business.paid.saidNotPaid')}</span>
       </div>
       {said ? <p class="cons__lede">{said}</p> : null}
       {row.paidDirectAnswer ? <p class="cons__lede">{ownAnswerLine(row.paidDirectAnswer, t)}</p> : null}

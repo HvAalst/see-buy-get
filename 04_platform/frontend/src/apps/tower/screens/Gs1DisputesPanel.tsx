@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { formatDate, useT } from '../../../shared/i18n';
@@ -74,7 +75,7 @@ function Dispute({ row, state, actions, onChanged }: { row: Gs1DisputeRow; state
     <div class="cnote" style="margin-top:12px">
       <div class="cons__panelhead">
         <span class="crow__name mono-t">{t('tower.gs1.prefix', { prefix: row.companyPrefix, digit: row.extensionDigit })}</span>
-        <span class={`ctag ctag--${tag.tone}`}>{t(tag.key)}</span>
+        <span class={ctag(tag.tone)}>{t(tag.key)}</span>
       </div>
       <p class="crow__sub">{gs1Step(row, t, day)}</p>
       {row.decided ? <p class="chint">{t('tower.gs1.reason', { reason: row.decided.reason })}</p> : null}

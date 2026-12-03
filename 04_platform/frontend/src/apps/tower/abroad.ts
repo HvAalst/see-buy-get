@@ -16,7 +16,7 @@ type T = (key: MessageKey, params?: Record<string, string | number>) => string;
 export function routeStateTag(r: BorderRoute, t: T): { tone: 'ok' | 'warn' | 'quiet'; tag: string } {
   if (r.state === 'on') return { tone: 'ok', tag: t('tower.abroad.state.on') };
   if (r.state === 'waiting') return { tone: 'warn', tag: t('tower.abroad.state.waiting') };
-  // 'quiet', the console's drawn tone for "not on" (2026-12-04: 'muted' was asked for here and drawn nowhere).
+  // 'quiet', the console's drawn tone for "not on" (2026-12-03: 'muted' was asked for here and drawn nowhere).
   return { tone: 'quiet', tag: t('tower.abroad.state.off') };
 }
 

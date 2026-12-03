@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
@@ -113,7 +114,7 @@ export function CasesScreen({ state, actions }: { state: TowerState; actions: To
               <button type="button" class="crow" key={c.caseId} aria-pressed={held?.caseId === c.caseId} onClick={() => setHeld(c)}>
                 <span class="crow__body">
                   <span class="crow__top">
-                    <span class={`ctag ctag--${severityTone(c.severity)}`}>{t(`tower.cases.severity.${c.severity}` as never)}</span>
+                    <span class={ctag(severityTone(c.severity))}>{t(`tower.cases.severity.${c.severity}` as never)}</span>
                     <span class="crow__name">{kindWords(c.kind, t)}</span>
                     <span class="ctbl__mono">{c.subject}</span>
                   </span>
@@ -165,7 +166,7 @@ function LostPanel({ rows, state, actions }: { rows: LostParcelRow[]; state: Tow
           <div class="crow" key={r.parcelId}>
             <span class="crow__body">
               <span class="crow__top">
-                <span class={`ctag ctag--${r.status === 'Lost' ? 'danger' : 'ok'}`}>{t(r.status === 'Lost' ? 'tower.lost.isLost' : 'tower.lost.isFound')}</span>
+                <span class={ctag(r.status === 'Lost' ? 'danger' : 'ok')}>{t(r.status === 'Lost' ? 'tower.lost.isLost' : 'tower.lost.isFound')}</span>
                 <span class="ctbl__mono">{r.parcelId}</span>
                 {r.from || r.to ? <span class="ctbl__sub">{[r.from, r.to].filter(Boolean).join(' → ')}</span> : null}
               </span>
@@ -239,7 +240,7 @@ function CaseDetail({ row, state, actions, onActed, onClose }: { row: FlagCaseRo
     <ConsoleDetail openKey={row.caseId} title={`${kindWords(row.kind, t)} · ${row.subject}`} onClose={onClose}>
       <section class="cons__panel">
         <div class="cons__panelhead">
-          <span class={`ctag ctag--${severityTone(row.severity)}`}>{t(`tower.cases.severity.${row.severity}` as never)}</span>
+          <span class={ctag(severityTone(row.severity))}>{t(`tower.cases.severity.${row.severity}` as never)}</span>
           <span class="ctbl__sub">{live ? ownerLine(row, t) : closedLine(row, t)}</span>
         </div>
         <p>{row.detail}</p>

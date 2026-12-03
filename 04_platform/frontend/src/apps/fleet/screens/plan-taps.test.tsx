@@ -8,7 +8,7 @@ import { hoursWords, ruleLine, weightWords, type DayPlan, type FleetClock, type 
 import { PlanBoard } from './PlanBoard';
 
 /*
- * 2026-12-04 — THE FLEET'S PLAN FOR A DAY, TAPPED THROUGH (the owner: "fix as recommended"). One of the largest screens,
+ * 2026-12-03 — THE FLEET'S PLAN FOR A DAY, TAPPED THROUGH (the owner: "fix as recommended"). One of the largest screens,
  * and nothing tapped through it: the board asks for the day's plan on opening, says first how much of the day is on a
  * truck, then each truck's day stop by stop; a window it could not keep is said in its warning look; an order kept off a
  * truck by hand asks for the plan again with that rule, and the rule is taken off the same way; accepting says

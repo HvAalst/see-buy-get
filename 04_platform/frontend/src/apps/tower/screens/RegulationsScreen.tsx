@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { countryNameIn } from '../../../shared/documents/documents';
 import { Abbreviated } from '../../../shared/ui/Abbr';
@@ -211,7 +212,7 @@ function RuleCard({
     <section class="cons__panel">
       <div class="cons__panelhead">
         <span class="cons__panelt">{ruleName(rule.id, t)}</span>
-        <span class={`ctag ctag--${words.tone}`}>{t(words.labelKey)}</span>
+        <span class={ctag(words.tone)}>{t(words.labelKey)}</span>
       </div>
       {ruleAsks(rule.id, t) ? <p class="chint">{ruleAsks(rule.id, t)}</p> : null}
       <dl class="cons__facts">

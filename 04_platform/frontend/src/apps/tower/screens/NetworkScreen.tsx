@@ -1,3 +1,4 @@
+import { ctag } from '../../../shared/ui/ctag';
 import { RulesAsideLine } from './RegulationsScreen';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { credentialAge } from '../../../shared/account/password';
@@ -368,7 +369,7 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
                     </td>
                     <td>
                       <span class="ctbl__lbl">{t('tower.network.col.state')}</span>
-                      <span class={`ctag ctag--${s.tone === 'bad' ? 'warn' : s.tone}`}>{t(s.labelKey)}</span>
+                      <span class={ctag(s.tone === 'bad' ? 'warn' : s.tone)}>{t(s.labelKey)}</span>
                     </td>
                     {/* A dash, never 0.00: no float rail is a different fact from an empty till. */}
                     <td class="ctbl__num">
@@ -532,7 +533,7 @@ function RecordPanel({ actions }: { actions: TowerActions }) {
             <div class="crow">
               <span class="crow__body">
                 <span class="crow__top">
-                  <span class={`ctag ctag--${l.whole ? 'ok' : 'danger'}`}>{t(l.whole ? 'tower.record.wholeTag' : 'tower.record.brokenTag')}</span>
+                  <span class={ctag(l.whole ? 'ok' : 'danger')}>{t(l.whole ? 'tower.record.wholeTag' : 'tower.record.brokenTag')}</span>
                   <span class="crow__name">{t('tower.record.fingerprints', { n: l.anchors })}</span>
                 </span>
                 <span class="crow__sub">{l.whole ? t('tower.record.wholeSub', { first: day(l.first), last: day(l.last) }) : t('tower.record.brokenSub', { block: l.brokenAt ?? 0, reason: l.reason ?? '' })}</span>
@@ -542,7 +543,7 @@ function RecordPanel({ actions }: { actions: TowerActions }) {
           <div class="crow">
             <span class="crow__body">
               <span class="crow__top">
-                <span class={`ctag ctag--${view.store.claimed ? 'ok' : 'warn'}`}>{t(view.store.engine === 'postgres' ? 'tower.record.postgres' : 'tower.record.files')}</span>
+                <span class={ctag(view.store.claimed ? 'ok' : 'warn')}>{t(view.store.engine === 'postgres' ? 'tower.record.postgres' : 'tower.record.files')}</span>
                 <span class="crow__name">{view.store.claimed ? t('tower.record.oneWriter', { pid: view.store.pid ?? 0 }) : t('tower.record.notKept')}</span>
               </span>
               <span class="crow__sub">{view.store.claimed ? t('tower.record.oneWriterSub', { since: day(view.store.since) }) : t('tower.record.notKeptSub')}</span>
