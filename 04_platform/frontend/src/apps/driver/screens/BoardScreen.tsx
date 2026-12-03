@@ -5,7 +5,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { narrow } from '../../../lib/sbg';
 import { ConversationList, ConversationSheet } from '../../../shared/conversation/Conversations';
 import type { ChatThread } from '../../../shared/conversation/logic';
-import { blockerTone, boardDistanceLine, boardSummary, cash, originReady, unlocks } from '../logic';
+import { blockerIcon, blockerTone, boardDistanceLine, boardSummary, cash, originReady, unlocks } from '../logic';
 import type { BoardRow } from '../types';
 import { LoadWorkSummary } from '../../../shared/load-work/LoadWorkSummary';
 import { followLink } from '../../../shared/launch';
@@ -390,7 +390,9 @@ export function BoardCard({ row, currency, onPropose, onAsk, onTakeCounter, taki
         <ul class="board__blockers">
           {row.blockers.map((b) => (
             <li key={b.code} class={`board__blocker board__blocker--${blockerTone(b.kind)}`}>
-              <span class="board__blocker-dot" aria-hidden="true" />
+              <span class="board__blocker-mark" aria-hidden="true">
+                <Icon name={blockerIcon(b.kind)} size={16} />
+              </span>
               <span>{b.message}</span>
             </li>
           ))}

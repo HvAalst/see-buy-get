@@ -944,6 +944,7 @@ export const enDriver = {
   'driver.road.agreeCount': '{count, plural, one {# driver agrees} other {# drivers agree}}',
   'driver.road.agreeOne': '1 other driver agrees',
   'driver.road.advisory': 'Costs you time, not the load',
+  'driver.road.canStop': 'Can stop a vehicle',
   'driver.road.disputed': 'Someone says it is gone — still treat it as there',
   'driver.road.stillThere': 'Still there',
   'driver.road.itsGone': 'It is gone',

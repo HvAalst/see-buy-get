@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'preact/hooks';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { decodePolygon, type ZoneAreaShape } from '../zones';
-import { PALETTE } from '../../../shared/palette';
+import { MAP_FILL, PALETTE } from '../../../shared/palette';
+import { CROSS, LINE_LOOK, PIN_LOOK, crossPicture, type PinKind } from '../mapMarks';
 
 export interface ZoneAreaMapProps {
   areas: ZoneAreaShape[];
@@ -23,13 +24,13 @@ export interface ZoneAreaMapProps {
   lines?: MapLine[];
 }
 
-/** A hub on the map: a stop (solid), local only (hollow), down (red), or a place a hub is suggested (an orange ring). */
+/** A hub on the map: a stop (a solid dot), local only (a hollow dot), down (a cross), or a place a hub is suggested (a large broken ring). */
 export interface MapPin {
   id: string;
   lat: number;
   lng: number;
   label: string;
-  kind: 'stop' | 'local' | 'down' | 'suggested';
+  kind: PinKind;
 }
 
 export interface MapLine {
@@ -38,13 +39,11 @@ export interface MapLine {
   kind: 'road' | 'via';
 }
 
-// The design system's own (tokens.css, through the palette): a map is no place for a second navy or a second red.
-const NAVY = PALETTE.navy;
-const RED = PALETTE.dang;
-const GREY = PALETTE.tx3;
-
+// The design system's own (tokens.css, through the palette): a map is no place for a second orange or a second grey.
+// Hubs and roads are drawn as mapMarks.ts says, which the map's key draws too.
 const ORANGE = PALETTE.org;
 const EDGE = PALETTE.tx2;
+const DOWN = L.divIcon({ className: '', html: crossPicture(), iconSize: [CROSS.size, CROSS.size], iconAnchor: [CROSS.size / 2, CROSS.size / 2] });
 
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -94,7 +93,7 @@ export function ZoneAreaMapLeaflet({ areas, setId, fillOf, labelOf, chosen, focu
     const bounds = L.latLngBounds([]);
     for (const area of areas) {
       const rings = area.polygons.map(decodePolygon);
-      const shape = L.polygon(rings as L.LatLngExpression[][][], { color: EDGE, weight: 0.6, fillColor: fillOf(area), fillOpacity: 0.35 });
+      const shape = L.polygon(rings as L.LatLngExpression[][][], { color: EDGE, weight: 0.6, fillColor: fillOf(area), fillOpacity: MAP_FILL.rest });
       shape.bindTooltip(escapeHtml(labelOf(area)), { sticky: true });
       shape.on('click', (e: L.LeafletMouseEvent) => {
         L.DomEvent.stop(e);
@@ -118,19 +117,12 @@ export function ZoneAreaMapLeaflet({ areas, setId, fillOf, labelOf, chosen, focu
     if (!map || !over) return;
     over.clearLayers();
     for (const l of lines ?? []) {
-      L.polyline([l.from, l.to], l.kind === 'road' ? { color: NAVY, weight: 3, opacity: 0.8 } : { color: GREY, weight: 1.5, dashArray: '4 4', opacity: 0.9 }).addTo(over);
+      L.polyline([l.from, l.to], { ...LINE_LOOK[l.kind] }).addTo(over);
     }
     const bounds = L.latLngBounds([]);
     for (const p of pins ?? []) {
-      const style =
-        p.kind === 'stop'
-          ? { radius: 7, color: '#ffffff', weight: 2, fillColor: NAVY, fillOpacity: 1 }
-          : p.kind === 'local'
-            ? { radius: 5, color: NAVY, weight: 2, fillColor: '#ffffff', fillOpacity: 1, dashArray: '2 2' }
-            : p.kind === 'down'
-              ? { radius: 6, color: '#ffffff', weight: 2, fillColor: RED, fillOpacity: 1 }
-              : { radius: 12, color: ORANGE, weight: 2.5, fillColor: ORANGE, fillOpacity: 0.12, dashArray: '5 4' };
-      L.circleMarker([p.lat, p.lng], style).bindTooltip(escapeHtml(p.label)).addTo(over);
+      const pin = p.kind === 'down' ? L.marker([p.lat, p.lng], { icon: DOWN, keyboard: false }) : L.circleMarker([p.lat, p.lng], { ...PIN_LOOK[p.kind] });
+      pin.bindTooltip(escapeHtml(p.label)).addTo(over);
       bounds.extend([p.lat, p.lng]);
     }
     const sig = `${setId}:pins:${(pins ?? []).length}`;
@@ -146,7 +138,7 @@ export function ZoneAreaMapLeaflet({ areas, setId, fillOf, labelOf, chosen, focu
       const shape = shapesRef.current.get(area.id);
       if (!shape) continue;
       const on = chosen.has(area.id) || (!!focusZone && area.zone === focusZone);
-      shape.setStyle(on ? { color: ORANGE, weight: 2.4, fillOpacity: 0.5 } : { color: EDGE, weight: 0.6, fillOpacity: 0.35 });
+      shape.setStyle(on ? { color: ORANGE, weight: 2.4, fillOpacity: MAP_FILL.chosen } : { color: EDGE, weight: 0.6, fillOpacity: MAP_FILL.rest });
       if (on) shape.bringToFront();
     }
   }, [areas, chosen, focusZone]);

@@ -605,9 +605,10 @@ describe('the fleet map', () => {
     ];
     const { pins, lines } = fleetMap(withIds, cargo, [], t, NOW, broken);
     const amos = pins.find((p) => p.id === 'v:did:a')!;
-    expect(amos).toMatchObject({ tone: 'down', label: 'KLM 002B · Amos K. · broken down' });
+    // The words first: a short label on the simple map is cut at its end, never at its start (2026-12-03).
+    expect(amos).toMatchObject({ tone: 'down', label: 'broken down · KLM 002B · Amos K.' });
     expect(pins.find((p) => p.id === 'v:did:b')).not.toHaveProperty('tone');
-    expect(pins.find((p) => p.id === 'b:veh_9')).toEqual({ id: 'b:veh_9', label: 'KBZ 900X · broken down', point: { lat: -1.25, lng: 36.7 }, tone: 'down' });
+    expect(pins.find((p) => p.id === 'b:veh_9')).toEqual({ id: 'b:veh_9', label: 'broken down · KBZ 900X', point: { lat: -1.25, lng: 36.7 }, tone: 'down' });
     expect(pins.some((p) => p.id === 'b:veh_1')).toBe(false);
     // Its line to the next stop is gone: until somebody takes its loads over, it is not heading anywhere.
     expect(lines.some((l) => l.id === 'n:did:a')).toBe(false);

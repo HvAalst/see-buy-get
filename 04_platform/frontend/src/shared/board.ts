@@ -35,3 +35,13 @@ export function blockerTone(kind: BlockerKind): 'danger' | 'warn' | 'info' | 'id
       return 'idle';
   }
 }
+
+/**
+ * …and the mark it carries, of a shape of its own, so the kind is seen without telling colours apart (2026-12-03 — the
+ * owner is colour blind): what the law or the vehicle forbids a stop sign, what can be put right a warning, a
+ * preference an (i), anything else a question.
+ */
+export function blockerIcon(kind: BlockerKind): 'block' | 'warning' | 'info' | 'help' {
+  const tone = blockerTone(kind);
+  return tone === 'danger' ? 'block' : tone === 'warn' ? 'warning' : tone === 'info' ? 'info' : 'help';
+}

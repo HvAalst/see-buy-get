@@ -573,6 +573,7 @@ export const enFleet = {
   /* A CLAIM. Ours to carry and nobody’s to weigh: we never held this payment and we hold no cover, so
      the answer is the carrier’s own and the settlement is between the two of them. */
   'fleet.runs.claimPill': 'Claim',
+  'fleet.runs.claimAnsweredPill': 'Claim answered',
   'fleet.runs.claimRaised': 'The shipper raised a claim {when}: {what}',
   'fleet.runs.claimAmount': 'they say it cost {amount} {currency}',
   'fleet.runs.claimAnswer': 'Answer it',
@@ -1125,12 +1126,12 @@ export const enFleet = {
   'fleet.map.stopNote': '{count, plural, one {# vehicle on the map has} other {# vehicles on the map have}} this as the next stop. Tap one for its load and hours.',
   'fleet.map.stopCollects': 'collects {ref} · {kg} kg here',
   'fleet.map.stopDelivers': 'delivers {ref} · {kg} kg here',
-  'fleet.map.keyHazards': 'Red diamonds: {count, plural, one {# thing} other {# things}} drivers reported on the roads around your vehicles.',
+  'fleet.map.keyHazards': 'Diamonds: {count, plural, one {# thing} other {# things}} drivers reported on the roads around your vehicles.',
   'fleet.map.keyNoHazards': 'Nothing reported on the roads around your vehicles — which is not the same as the roads being clear.',
   'fleet.map.readAt': 'Read at {time}; it reads itself again every 45 seconds while this screen is open.',
   'fleet.map.onDuty': '{hours} on duty',
   'fleet.map.brokenDown': 'broken down',
-  'fleet.map.keyBrokenDown': 'A red dot: {count, plural, one {# vehicle} other {# vehicles}} broken down — tap one for what happened.',
+  'fleet.map.keyBrokenDown': 'A square: {count, plural, one {# vehicle} other {# vehicles}} broken down — tap one for what happened.',
   'fleet.map.downSheetOpen': 'Its upkeep, on Vehicles',
   'fleet.map.hoursLeft': '{hours} left today',
   'fleet.map.dark': 'No position for {age}: the last place the phone reported is not where the vehicle is now.',

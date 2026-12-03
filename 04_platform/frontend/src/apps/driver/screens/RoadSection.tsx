@@ -421,6 +421,7 @@ function ReportSheet({
               <button type="button" key={k} class={`road__pick${roadBlocks(k) ? ' road__pick--stop' : ''}`} disabled={busy} onClick={() => choose(k)}>
                 <Icon name={KIND_ICON[k]} size={28} />
                 <span>{kindName(k, t)}</span>
+                {roadBlocks(k) ? <span class="road__pick-stops">{t('driver.road.canStop')}</span> : null}
               </button>
             ))}
           </div>

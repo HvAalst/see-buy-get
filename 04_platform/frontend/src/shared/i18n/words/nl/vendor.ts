@@ -565,7 +565,7 @@ export const words: Record<string, string> = {
   "vendor.mint.collectHere": "Hier ophalen",
   "vendor.mint.noRoute": "Geen route",
   "vendor.mint.originTitle": "Waar lever je het in?",
-  "vendor.mint.originLede": "Elke winkel wordt geprijsd ten opzichte van de afhaalwinkel van de koper — goedkoopste eerst. De pin van je webwinkel is de oranje stip.",
+  "vendor.mint.originLede": "Elke winkel wordt geprijsd ten opzichte van de afhaalwinkel van de koper — goedkoopste eerst. De pin van je webwinkel is de stip met “hier” erbij.",
   "vendor.mint.pricingDropoffs": "Elke inlevermogelijkheid prijzen…",
   "vendor.mint.mapDropoff": "Kaart met {count} inleverwinkels ten opzichte van je webwinkel",
   "vendor.mint.dropoffShop": "Inleverwinkel",

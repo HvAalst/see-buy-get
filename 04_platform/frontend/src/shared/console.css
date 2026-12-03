@@ -528,9 +528,14 @@
   background: var(--blue-soft);
 }
 
-/* The row whose detail is open. Orange again, for the same reason: it is a state, not an action. */
+/* The row whose detail is open. Orange again, for the same reason: it is a state, not an action. A thick edge down
+   its left side says the same to an eye that cannot tell the tint from the ground (2026-12-03). */
 .ctbl tbody tr.is-open td {
   background: var(--org-light);
+}
+
+.ctbl tbody tr.is-open:not(.ctbl__editor) > td:first-child {
+  box-shadow: inset 4px 0 0 var(--org);
 }
 
 /* The panel that opens UNDER that row is not itself a choice, so it does not wear the chosen colour —
@@ -909,7 +914,7 @@
 .cselect__opt--on .cselect__tick {
   background: var(--org-light);
   border-color: var(--org);
-  color: var(--org);
+  color: var(--org-ink);
 }
 
 /* What was chosen, spelled out under the closed control: a summary reading "3 chosen" and nothing else
@@ -1285,6 +1290,12 @@
   .ctbl--stack tbody tr.is-open {
     background: var(--org-light);
     border-color: var(--org);
+    box-shadow: inset 4px 0 0 var(--org);
+  }
+
+  /* The card has the edge; its first cell does not draw a second. */
+  .ctbl--stack tbody tr.is-open:not(.ctbl__editor) > td:first-child {
+    box-shadow: none;
   }
 
   .ctbl--stack td {
@@ -1368,6 +1379,7 @@
 /* Orange, because it is the row you have OPEN — a state, never an action. The same signal as the rail. */
 .crow--on {
   background: var(--org-light);
+  box-shadow: inset 4px 0 0 var(--org);
 }
 
 /* A choice that is on the list but cannot be made now — it stays where it would be, greyed, with the reason as its
@@ -1867,7 +1879,9 @@
 }
 
 .tdiff ins {
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
   background: var(--ok-light);
   color: var(--ok);
 }

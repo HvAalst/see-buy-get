@@ -338,7 +338,9 @@ function unsetTokens(sheets: string[], files: string[] = []): string[] {
 }
 
 const uncommented = (f: string) => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const declaredIn = (f: string) => [...uncommented(f).matchAll(/(--[a-zA-Z0-9-]+)\s*:/g)].map((m) => m[1]);
+// Only where a declaration starts (after `{` or `;`): a class's modifier before a pseudo-element (.hint--danger::before)
+// sets nothing (2026-12-03 — it read as a setting named --danger).
+const declaredIn = (f: string) => [...uncommented(f).matchAll(/(?<=[{;]\s*)(--[a-zA-Z0-9-]+)\s*:/g)].map((m) => m[1]);
 
 /** Every name a sheet or a screen asks for, and whether a fallback is written beside it. */
 function askedIn(text: string): Array<{ name: string; fallback: boolean }> {

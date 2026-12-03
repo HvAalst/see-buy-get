@@ -5,6 +5,7 @@ import { BagCloseFields } from '../../../shared/BagSealFields';
 import { closeReady, closureBody, EMPTY_BAG_CLOSE, type BagCloseForm } from '../../../shared/bagSeal';
 import { heldLine } from '../../../shared/tamper';
 import { bagLine, fillPercent, loadableBags, swatchIndex } from '../logic';
+import { PlaceMark } from '../PlaceMark';
 import type { MdpActions, MdpState } from '../useMdpApp';
 
 export interface LoadScreenProps {
@@ -48,7 +49,7 @@ export function LoadScreen({ state, actions }: LoadScreenProps) {
                     const on = f.loadCode === bag.code;
                     return (
                       <button key={bag.code} type="button" class={`bagrow${on ? ' bagrow--on' : ''}`} aria-pressed={on} onClick={() => actions.pickLoadCode(bag.code)}>
-                        <span class={`swatch swatch--${swatchIndex(bag.destinationNodeId)}`} aria-hidden="true" />
+                        <PlaceMark index={swatchIndex(bag.destinationNodeId)} />
                         <span class="bagrow__body">
                           <span class="bagrow__code">{bag.code}</span>
                           <span class="bagrow__dest">{bagLine(bag, t)}</span>

@@ -2,7 +2,7 @@ import { Button, Card, ErrorNote, Explainer, Icon, Listing, Pill, ReadAloud } fr
 import { formatDate, useT } from '../../../shared/i18n';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { cash } from '../../../shared/money';
-import { blockerTone } from '../../../shared/board';
+import { blockerIcon, blockerTone } from '../../../shared/board';
 import { boardVsMarket } from '../../../shared/market';
 import { dispatchDistanceLine, dispatchRowState, dispatchSummary } from '../logic';
 import type { DispatchRow } from '../types';
@@ -132,7 +132,8 @@ function LoadRow({ row, driver, state, actions }: { row: DispatchRow; driver: { 
         {row.blockers.length ? (
           <span class="chips" style="margin-top:4px">
             {row.blockers.map((b) => (
-              <Pill key={b.code} tone={blockerTone(b.kind)} dot>
+              <Pill key={b.code} tone={blockerTone(b.kind)}>
+                <Icon name={blockerIcon(b.kind)} size={14} />
                 {b.message}
               </Pill>
             ))}

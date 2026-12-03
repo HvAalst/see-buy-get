@@ -130,7 +130,7 @@
 
 .mkt__reach-btn[aria-pressed='true'] {
   border-color: var(--org);
-  color: var(--org);
+  color: var(--org-ink);
   background: var(--org-light);
 }
 
@@ -202,7 +202,7 @@
 
 .mkt__view-btn[aria-pressed='true'] {
   border-color: var(--org);
-  color: var(--org);
+  color: var(--org-ink);
   background: var(--org-light);
 }
 

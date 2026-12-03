@@ -565,7 +565,7 @@ export const words: Record<string, string> = {
   "vendor.mint.collectHere": "እዚህ ይወስዳል",
   "vendor.mint.noRoute": "መስመር የለም",
   "vendor.mint.originTitle": "የት ያስረክባሉ?",
-  "vendor.mint.originLede": "እያንዳንዱ ሱቅ ከገዢው የመውሰጃ ሱቅ አንጻር ዋጋ ተሰጥቶታል — ርካሹ መጀመሪያ። የመደብርዎ ምልክት ብርቱካናማው ነጥብ ነው።",
+  "vendor.mint.originLede": "እያንዳንዱ ሱቅ ከገዢው የመውሰጃ ሱቅ አንጻር ዋጋ ተሰጥቶታል — ርካሹ መጀመሪያ። የመደብርዎ ምልክት “እዚህ” የሚል ጽሑፍ ያለበት ነጥብ ነው።",
   "vendor.mint.pricingDropoffs": "እያንዳንዱን የማስረከቢያ ሱቅ ዋጋ በመስጠት ላይ…",
   "vendor.mint.mapDropoff": "ከመደብርዎ አንጻር የ{count} የማስረከቢያ ሱቆች ካርታ",
   "vendor.mint.dropoffShop": "የማስረከቢያ ሱቅ",

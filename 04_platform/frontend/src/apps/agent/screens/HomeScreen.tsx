@@ -156,7 +156,7 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
           <div class="occbar" role="img" aria-label={t('agent.home.occupancyAria', { pct: usedPct })}>
             <span class={`occbar__fill occbar__fill--${occTone}`} style={`width:${usedPct}%`} />
           </div>
-          <span class="health__sub">{shelf ? `${t('agent.home.occupancyLabel', { free: shelf.available, total: shelf.capacity })}${shelf.held ? ` · ${t('agent.home.occupancyHeld', { count: shelf.held })}` : ''}` : state.shelfState === 'error' ? t('agent.home.occupancyUnavailable') : t('agent.records.loadingShort')}</span>
+          <span class="health__sub">{shelf ? `${t('agent.home.occupancyLabel', { free: shelf.available, total: shelf.capacity })}${shelf.held ? ` · ${t('agent.home.occupancyHeld', { count: shelf.held })}` : ''}${occTone === 'danger' ? ` · ${t('agent.home.occupancyNearlyFull')}` : ''}` : state.shelfState === 'error' ? t('agent.home.occupancyUnavailable') : t('agent.records.loadingShort')}</span>
         </div>
         <div class="health">
           <span class="health__label">{t('agent.home.ratingLabel')}</span>

@@ -222,7 +222,7 @@ export function fleetMap(
 ): { pins: Array<{ id: string; label: string; point: { lat: number; lng: number }; tone?: 'warn' | 'stop' | 'down' }>; lines: Array<{ id: string; label: string; from: { lat: number; lng: number }; to: { lat: number; lng: number } }> } {
   const placed = sessions.filter((s): s is SessionRow & { driverDid: string; location: { lat: number; lng: number } } => Boolean(s.driverDid && s.location));
   // BROKEN DOWN, ON THE LIVE MAP (2026-10-25: the office's vehicles screen said so; the map it watches all day did not).
-  // A vehicle on shift that broke down is a red dot labelled so, and draws no line: it is going nowhere until somebody
+  // A vehicle on shift that broke down is a square labelled so — the words first, where a short label is never cut — and draws no line: it is going nowhere until somebody
   // takes its loads over. One with nobody on shift in it stands where it was reported.
   const down = new Map(broken.filter((b) => b.status === 'open').map((b) => [b.vehicleId, b] as const));
   const isDown = (s: SessionRow) => Boolean(s.vehicleId && down.has(s.vehicleId));
@@ -231,14 +231,14 @@ export function fleetMap(
     const broke = isDown(s);
     return {
       id: `v:${s.driverDid}`,
-      label: `${s.plate} · ${s.driverName}${broke ? ` · ${t('fleet.map.brokenDown')}` : ''}${signal.kind === 'dark' ? ` · no signal ${ageWords(signal.minutes)}` : ''}`,
+      label: `${broke ? `${t('fleet.map.brokenDown')} · ` : ''}${s.plate} · ${s.driverName}${signal.kind === 'dark' ? ` · no signal ${ageWords(signal.minutes)}` : ''}`,
       point: s.location,
       ...(broke ? { tone: 'down' as const } : {}),
     };
   });
   const onShift = new Set(placed.map((s) => s.vehicleId).filter(Boolean));
   for (const b of down.values()) {
-    if (!onShift.has(b.vehicleId) && b.location) pins.push({ id: `b:${b.vehicleId}`, label: `${b.plate} · ${t('fleet.map.brokenDown')}`, point: b.location, tone: 'down' });
+    if (!onShift.has(b.vehicleId) && b.location) pins.push({ id: `b:${b.vehicleId}`, label: `${t('fleet.map.brokenDown')} · ${b.plate}`, point: b.location, tone: 'down' });
   }
   // Two vehicles heading for the same place share one ring.
   const ends = new Map<string, { label: string; point: { lat: number; lng: number } }>();

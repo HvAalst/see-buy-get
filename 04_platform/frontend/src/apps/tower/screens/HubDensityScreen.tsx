@@ -10,7 +10,8 @@ import type { TowerActions, TowerState } from '../useTowerApp';
 import type { ZoneAreaShape, ZoneShapes } from '../zones';
 import { ZoneAreaMap } from './ZoneAreaMap';
 import type { MapLine, MapPin } from './ZoneAreaMapLeaflet';
-import { densityFill, suggestionLine, type HubDensity } from '../hubDensity';
+import { COVERAGE_FILL, DEMAND_STEPS, NO_FILL, densityFill, suggestionLine, type HubDensity } from '../hubDensity';
+import { MapKey } from './MapKey';
 import { HubListFold } from './HubListFold';
 
 type Reach = components['schemas']['DensityReach'];
@@ -91,7 +92,8 @@ export function HubDensityScreen({ state, actions }: { state: TowerState; action
   );
   const pins: MapPin[] = useMemo(() => {
     if (!view) return [];
-    const hubs: MapPin[] = view.hubs.map((h) => ({ id: h.mdpId, lat: h.location.lat, lng: h.location.lng, label: t('tower.density.hubLabel', { hub: h.name, full: h.fullDays }), kind: h.down ? 'down' : h.role === 'local' ? 'local' : 'stop' }));
+    // A hub that is down says so when hovered too, not only by its mark.
+    const hubs: MapPin[] = view.hubs.map((h) => ({ id: h.mdpId, lat: h.location.lat, lng: h.location.lng, label: [t('tower.density.hubLabel', { hub: h.name, full: h.fullDays }), ...(h.down ? [t('tower.roadMap.kind.down')] : [])].join(' · '), kind: h.down ? 'down' : h.role === 'local' ? 'local' : 'stop' }));
     const marks: MapPin[] = view.suggestions.filter((s) => s.kind === 'hub_needed' || s.kind === 'extra_hub' || s.kind === 'road_gap' || s.kind === 'bottleneck').map((s) => ({ id: s.id, lat: s.place.lat, lng: s.place.lng, label: suggestionLine(s, t), kind: 'suggested' }));
     return [...hubs, ...marks];
   }, [view, t]);
@@ -143,6 +145,19 @@ export function HubDensityScreen({ state, actions }: { state: TowerState; action
             </div>
             <div class="twr-zonemap">
               <ZoneAreaMap areas={shapes?.areas ?? []} setId={shapes?.setId ?? `density:${view.entityId}`} fillOf={fillOf} labelOf={labelOf} chosen={new Set<string>()} pins={pins} lines={lines} />
+              {/* 2026-12-03 — the key drawn, each colour and mark with its word beside it: none named by its colour. */}
+              <MapKey
+                items={[
+                  ...(layer === 'coverage'
+                    ? (['near', 'far', 'too_far'] as const).map((c) => ({ kind: 'fill' as const, colour: COVERAGE_FILL[c], label: t(`tower.density.coverage.${c}`) }))
+                    : [{ kind: 'scale' as const, colours: DEMAND_STEPS, from: t('tower.mapKey.fewer'), to: t('tower.mapKey.more') }]),
+                  { kind: 'fill', colour: NO_FILL, label: t('tower.mapKey.none') },
+                  { kind: 'pin', pin: 'stop', label: t('tower.roadMap.kind.stop') },
+                  { kind: 'pin', pin: 'local', label: t('tower.roadMap.kind.local') },
+                  { kind: 'pin', pin: 'down', label: t('tower.roadMap.kind.down') },
+                  { kind: 'pin', pin: 'suggested', label: t('tower.mapKey.suggested') },
+                ]}
+              />
               <p class="chint">{t(layer === 'coverage' ? 'tower.density.keyCoverage' : 'tower.density.keyDemand', view.reach)}</p>
             </div>
           </section>

@@ -802,6 +802,7 @@ export const words: Record<string, string> = {
   "driver.road.agreeCount": "{count, plural, one {# አሽከርካሪ ይስማማል} other {# አሽከርካሪዎች ይስማማሉ}}",
   "driver.road.agreeOne": "1 ሌላ አሽከርካሪ ይስማማል",
   "driver.road.advisory": "ጊዜዎን ያስከፍላል፣ ጭነቱን አይደለም",
+  "driver.road.canStop": "ተሽከርካሪን ሊያቆም ይችላል",
   "driver.road.disputed": "አንድ ሰው ሄዷል ይላል — አሁንም እዚያ እንዳለ አድርገው ይያዙት",
   "driver.road.stillThere": "አሁንም አለ",
   "driver.road.itsGone": "ሄዷል",

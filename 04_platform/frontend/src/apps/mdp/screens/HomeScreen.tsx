@@ -7,6 +7,7 @@ import { OpensSoonNote } from '../../../shared/opening/OpensSoonNote';
 import { formatDate, useT } from '../../../shared/i18n';
 import { PlaceView } from '../../../shared/ui/PlaceView';
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { PlaceMark } from '../PlaceMark';
 import { bagLine, feeAskLines, fillPercent, fillingBags, floorOpen, freeBags, homeSummary, hubPapersStep, money, swatchIndex, unsortedAt } from '../logic';
 import type { MdpActions, MdpState } from '../useMdpApp';
 import { PeopleSheet } from '../../agent/screens/PeopleSheet';
@@ -189,7 +190,7 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
               <div class="bags">
                 {shown.map((bag) => (
                   <div key={bag.code} class="bagrow bagrow--static">
-                    <span class={`swatch swatch--${swatchIndex(bag.destinationNodeId)}`} aria-hidden="true" />
+                    <PlaceMark index={swatchIndex(bag.destinationNodeId)} />
                     <span class="bagrow__body">
                       <span class="bagrow__code">{bag.code}</span>
                       <span class="bagrow__dest">{bagLine(bag, t)}</span>

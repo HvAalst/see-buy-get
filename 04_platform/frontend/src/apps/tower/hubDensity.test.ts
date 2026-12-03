@@ -17,10 +17,10 @@ describe('where hubs are needed, on the console (2026-11-12)', () => {
   });
   it('colours coverage by state and demand by depth', () => {
     const zone = { code: 'Z', name: 'Z', group: 'remote', centre: { lat: 0, lng: 0 }, shops: 1, sent30: 5, received30: 5, served: false, coverage: 'too_far' as const };
-    // In the design system's own red and green (2026-12-03: a red and a green of the map's own until then).
-    expect(densityFill(zone, 'coverage', 10)).toBe(PALETTE.dang);
-    expect(densityFill({ ...zone, coverage: 'near' }, 'coverage', 10)).toBe(PALETTE.ok);
-    expect(densityFill({ ...zone, coverage: 'far' }, 'coverage', 10)).toBe(CHART.amber);
+    // In the chart's three that stay apart for colour-blind eyes (2026-12-03: a green and a red that did not).
+    expect(densityFill(zone, 'coverage', 10)).toBe(CHART.coverage.too_far);
+    expect(densityFill({ ...zone, coverage: 'near' }, 'coverage', 10)).toBe(CHART.coverage.near);
+    expect(densityFill({ ...zone, coverage: 'far' }, 'coverage', 10)).toBe(CHART.coverage.far);
     expect(densityFill(undefined, 'coverage', 10)).toBe(PALETTE.signal);
     expect(densityFill(zone, 'demand', 10)).toBe(CHART.demand[4]);
     expect(densityFill({ ...zone, sent30: 0, received30: 0 }, 'demand', 10)).toBe(CHART.demand[0]);

@@ -157,6 +157,10 @@
   background: var(--blue-light);
   color: var(--blue-dark);
 }
+/* Filled when on, an outline when off: told apart by more than a tint. */
+.starbtn--on svg {
+  fill: currentColor;
+}
 
 /* ------------------------------------------------------------ shelf slot -- */
 

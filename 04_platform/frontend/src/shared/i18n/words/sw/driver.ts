@@ -802,6 +802,7 @@ export const words: Record<string, string> = {
   "driver.road.agreeCount": "{count, plural, one {Dereva # anakubali} other {Madereva # wanakubali}}",
   "driver.road.agreeOne": "Dereva 1 mwingine anakubali",
   "driver.road.advisory": "Inakugharimu muda, si mzigo",
+  "driver.road.canStop": "Linaweza kusimamisha gari",
   "driver.road.disputed": "Mtu anasema haipo tena — bado ichukulie kuwa ipo",
   "driver.road.stillThere": "Bado ipo",
   "driver.road.itsGone": "Haipo tena",

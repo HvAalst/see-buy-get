@@ -42,20 +42,26 @@
   padding-top: 2px;
 }
 
+/* A step to come is a ring, a step done a filled dot, and the step you are on a long bar: told apart by shape, not by
+   colour alone (2026-12-03). */
 .dots__dot {
   width: 10px;
   height: 10px;
   border-radius: 999px;
-  background: var(--bd-soft);
+  background: var(--bg);
+  border: 2px solid var(--bd);
 }
 
 .dots__dot--done {
-  background: var(--blue-light);
+  background: var(--blue);
+  border-color: var(--blue);
 }
 
 /* The active step marker — the nav-indicator use of the accent. */
 .dots__dot--on {
+  width: 26px;
   background: var(--org);
+  border-color: var(--org);
 }
 
 /* ---------------------------------------------------------- measurements -- */

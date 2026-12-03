@@ -1,5 +1,6 @@
 import { fitBounds, project, unproject, type GeoPoint } from '../geo';
 import type { PlaceMapProps } from './PlaceMap';
+import { useT } from '../i18n';
 
 /**
  * The dependency-free relative plot — the offline-first half of PlaceMap (formerly PlaceMap itself). A
@@ -83,11 +84,12 @@ export function PlaceMapPlot({ pins = [], lines = [], selectedId, onPick, refere
 }
 
 function Marker({ point, bounds, kind }: { point: GeoPoint; bounds: ReturnType<typeof fitBounds>; kind: 'ref' | 'dropped' }) {
+  const t = useT();
   const { x, y } = project(point, bounds);
   return (
     <span class={`pmap__mark pmap__mark--${kind}`} style={`left:${x}%;top:${y}%`} aria-hidden="true">
       <span class="pmap__mark-dot" />
-      <span class="pmap__mark-lbl">{kind === 'ref' ? 'here' : 'your pin'}</span>
+      <span class="pmap__mark-lbl">{t(kind === 'ref' ? 'common.map.here' : 'common.map.yourPin')}</span>
     </span>
   );
 }

@@ -250,7 +250,7 @@
 .checklist__tick {
   flex: none;
   margin-top: 2px;
-  color: var(--org);
+  color: var(--org-ink);
 }
 
 /* ---------------------------------------------------------- GlanceNumber -- */
@@ -1244,6 +1244,30 @@ a.nitem {
 .chip--on .chip__label {
   color: var(--blue);
 }
+
+/* 2026-12-03 — A CHOICE THAT IS ON CARRIES A TICK, not its colour alone (the owner is colour blind, as is about one man
+   in twelve): every chip, tap set, toggle and console button that is on — drawn with two strokes, so it needs no font. */
+button.chip--on::before,
+.chip--on > .chip__label::before,
+.tapset__btn--on::before,
+.pmap-toggle__btn.is-on::before,
+.cbtn--on::before,
+.twr-mode--on::before,
+.board__reach-btn[aria-pressed='true']::before,
+.mkt__reach-btn[aria-pressed='true']::before,
+.mkt__view-btn[aria-pressed='true']::before,
+.dir__kind[aria-pressed='true']::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: 0.6em;
+  height: 0.32em;
+  margin: 0 0.5em 0.2em 0;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  vertical-align: middle;
+}
 .chip__x {
   display: flex;
   align-items: center;
@@ -1933,6 +1957,7 @@ a.nitem {
 
 .pmap__line--warn {
   stroke: var(--warn-ink);
+  stroke-dasharray: 6 5;
 }
 
 .pmap__pin--warn .pmap__dot,
@@ -1942,9 +1967,11 @@ a.nitem {
   transform: rotate(45deg);
 }
 
-/* A vehicle that broke down: a vehicle's dot, in the danger red (a hazard is a diamond). */
+/* A vehicle that broke down: a square in the danger red, where a vehicle is a round dot and a hazard a diamond — told
+   apart by its shape, not its colour alone (2026-12-03). */
 .pmap__pin--down .pmap__dot {
   background: var(--dang);
+  border-radius: 2px;
 }
 
 /* Where a line ends: a ring, as on the tiled map. */
@@ -2142,10 +2169,12 @@ a.nitem {
   height: 18px;
   margin: -2px 0 0 -2px;
 }
-/* A vehicle that broke down: a vehicle's dot, in the danger red — a hazard is a diamond, a moving vehicle blue. */
+/* A vehicle that broke down: a square in the danger red — a moving vehicle is a round dot, a hazard a diamond: told
+   apart by shape, not colour alone (2026-12-03). */
 .pmap-marker__dot--down,
 .pmap-marker__dot--down-on {
   background: var(--dang);
+  border-radius: 2px;
 }
 .pmap-marker__dot--down-on {
   width: 18px;
@@ -2782,7 +2811,7 @@ a.nitem {
   background: var(--org-light);
 }
 .optpick__tick {
-  color: var(--org);
+  color: var(--org-ink);
   flex: none;
 }
 /* Keeps a not-yet-illustrated row the same shape as an illustrated one. */
@@ -3535,7 +3564,7 @@ a.btn {
 
 /* The step now — the nav-indicator use of the accent, as the dots had it. */
 .steps__item--now .steps__mark {
-  color: var(--org);
+  color: var(--org-ink);
 }
 
 /* 2026-11-02 — PINNED (the owner: the list "scrolls under the moment you actually start the process"): one slim bar under
@@ -3761,7 +3790,7 @@ a.btn {
 }
 .ptr--armed,
 .ptr--busy {
-  color: var(--org);
+  color: var(--org-ink);
 }
 .ptr--busy {
   transform: translate(-50%, 56px);

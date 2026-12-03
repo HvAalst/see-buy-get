@@ -23,7 +23,7 @@
   /* Brand orange on the numbers and marks; a deeper one for link TEXT, which must be read (contrast above 4.5:1). */
   --hc-orange: var(--org);
   --hc-orange-ink: var(--navy);
-  --hc-link: var(--paper-link);
+  --hc-link: var(--org-ink);
   --hc-orange-soft: var(--org-light);
   --hc-warn: #c0392b;
   --hc-warn-soft: #fbecea;

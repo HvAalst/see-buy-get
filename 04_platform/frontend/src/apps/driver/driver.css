@@ -308,7 +308,7 @@
 
 .board__origin-ic {
   flex: none;
-  color: var(--org);
+  color: var(--org-ink);
 }
 
 .board__origin-txt {
@@ -333,7 +333,7 @@
   padding: 0 4px;
   border: 0;
   background: none;
-  color: var(--org);
+  color: var(--org-ink);
   font-size: 15px;
   font-weight: 700;
   text-decoration: underline;
@@ -375,7 +375,7 @@
 /* Orange marks the active choice, per the contract — it is a tick, never a call to action. */
 .board__reach-btn[aria-pressed='true'] {
   border-color: var(--org);
-  color: var(--org);
+  color: var(--org-ink);
   background: var(--org-light);
 }
 
@@ -460,25 +460,25 @@
   color: var(--tx2);
 }
 
-.board__blocker-dot {
+/* Each kind of reason has a mark of its own shape (shared/board.ts blockerIcon): a stop sign for what the law or the
+   vehicle forbids, a warning for what can be put right, an (i) for a preference — not a dot told apart by colour. */
+.board__blocker-mark {
   flex: none;
-  width: 9px;
-  height: 9px;
-  margin-top: 7px;
-  border-radius: 50%;
-  background: var(--signal);
+  display: inline-flex;
+  margin-top: 2px;
+  color: var(--tx3);
 }
 
-.board__blocker--danger .board__blocker-dot {
-  background: var(--dang);
+.board__blocker--danger .board__blocker-mark {
+  color: var(--dang);
 }
 
-.board__blocker--warn .board__blocker-dot {
-  background: var(--org);
+.board__blocker--warn .board__blocker-mark {
+  color: var(--org-ink);
 }
 
-.board__blocker--info .board__blocker-dot {
-  background: var(--blue);
+.board__blocker--info .board__blocker-mark {
+  color: var(--blue);
 }
 
 .board__can {
@@ -735,6 +735,12 @@
 
 .road__pick--stop {
   border-left: 4px solid var(--dang);
+}
+
+.road__pick-stops {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dang);
 }
 
 .road__pick:disabled {

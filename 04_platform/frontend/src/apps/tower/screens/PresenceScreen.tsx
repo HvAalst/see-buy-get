@@ -793,7 +793,7 @@ function Impact({ jurisdiction, level, actions }: { jurisdiction: string; level:
           ) : null}
           {impact.shelves.total ? (
             <li class={impact.shelves.ours ? 'is-missing' : undefined}>
-              <Icon name="box" size={14} /> {t('tower.presence.impact.shelves', { total: impact.shelves.total, ours: impact.shelves.ours, theirs: impact.shelves.theirs })}
+              <Icon name={impact.shelves.ours ? 'warning' : 'box'} size={14} /> {t('tower.presence.impact.shelves', { total: impact.shelves.total, ours: impact.shelves.ours, theirs: impact.shelves.theirs })}
             </li>
           ) : null}
           {impact.inTransit ? (

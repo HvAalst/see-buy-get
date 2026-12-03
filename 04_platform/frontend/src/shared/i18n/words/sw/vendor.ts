@@ -565,7 +565,7 @@ export const words: Record<string, string> = {
   "vendor.mint.collectHere": "Chukulia hapa",
   "vendor.mint.noRoute": "Hakuna njia",
   "vendor.mint.originTitle": "Utakikabidhi wapi?",
-  "vendor.mint.originLede": "Kila duka limewekewa bei kulingana na duka la mnunuzi la kuchukulia — la bei nafuu zaidi kwanza. Pini ya duka lako la mtandaoni ni kitone cha rangi ya chungwa.",
+  "vendor.mint.originLede": "Kila duka limewekewa bei kulingana na duka la mnunuzi la kuchukulia — la bei nafuu zaidi kwanza. Pini ya duka lako la mtandaoni ni kitone chenye neno “hapa”.",
   "vendor.mint.pricingDropoffs": "Tunaweka bei kwa kila duka la kukabidhi…",
   "vendor.mint.mapDropoff": "Ramani ya maduka {count} ya kukabidhi kulingana na mahali duka lako la mtandaoni lilipo",
   "vendor.mint.dropoffShop": "Duka la kukabidhi",

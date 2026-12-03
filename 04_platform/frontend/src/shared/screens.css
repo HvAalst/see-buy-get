@@ -859,6 +859,22 @@
   color: var(--dang);
   font-weight: 600;
 }
+/* …and a mark before it, so it reads as a warning by more than its colour (2026-12-03). */
+.hint--danger::before {
+  content: '!';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25em;
+  height: 1.25em;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--dang);
+  color: var(--bg);
+  font-size: 0.85em;
+  font-weight: 800;
+  vertical-align: 0.08em;
+}
 
 /*
  * 2026-12-03 — DRAWN FOR EVERY PHONE APP, not for the one that wrote them first (src/apps/classes.test.ts): a back link

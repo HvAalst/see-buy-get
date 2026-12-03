@@ -102,7 +102,7 @@ export function MarketScreen({ actions }: { actions: TowerActions }) {
   const weightOf = laneWeights(shownLanes);
   const drawn: PlaceMapLine[] = shownLanes.filter(lanePlottable).map((l) => ({
     id: l.lane,
-    label: t('tower.market.laneTip', { lane: l.lane, posted: l.postedLoads, claimed: l.claimedLoads }),
+    label: [t('tower.market.laneTip', { lane: l.lane, posted: l.postedLoads, claimed: l.claimedLoads }), ...(l.quiet ? [t('tower.market.quiet')] : [])].join(' · '),
     from: l.fromPoint!,
     to: l.toPoint!,
     weight: weightOf(l),

@@ -86,6 +86,8 @@ export const words: Record<string, string> = {
   "common.shelf.colour.violet": "Виолетово",
   "common.shelf.colour.pink": "Розово",
   "common.shelf.colour.brown": "Кафяво",
+  "common.map.here": "тук",
+  "common.map.yourPin": "Вашият маркер",
   "common.sizePrice.bySize": "Цената е по размера: смята се за {counts} kg — тежи {weighs} kg.",
   "common.sizePrice.byWeight": "Цената е по теглото, {weighs} kg — по размера се смята за по-малко ({counts} kg).",
   "common.sizePrice.byWeightSame": "Цената е по теглото, {weighs} kg — по размера не се смята за повече.",

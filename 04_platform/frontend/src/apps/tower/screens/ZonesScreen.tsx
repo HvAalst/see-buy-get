@@ -5,9 +5,11 @@ import { useT, readerLocale } from '../../../shared/i18n';
 import { UPLOAD_LIMITS, limitWords, sizeWords, uploadHint } from '../../../shared/upload';
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
+import { MAP_FILL } from '../../../shared/palette';
 import { holds } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { ZoneAreaMap } from './ZoneAreaMap';
+import { MapKey } from './MapKey';
 import type { MapLine, MapPin } from './ZoneAreaMapLeaflet';
 import type { components } from '../../../lib/sbg';
 import {
@@ -199,7 +201,7 @@ export function ZonesScreen({ state, actions }: { state: TowerState; actions: To
                   {t('tower.zones.map.legend')}{' '}
                   {groups.map((g) => (
                     <span key={g.key} class="twr-zonekey">
-                      <span class="twr-zonekey__swatch" style={{ background: groupColour(groups, g.key) }} aria-hidden="true" />
+                      <span class="twr-zonekey__swatch" style={{ background: groupColour(groups, g.key), opacity: MAP_FILL.rest }} aria-hidden="true" />
                       {g.name}
                     </span>
                   ))}
@@ -791,6 +793,7 @@ function RoadMapFold({ entityId, writer, actions }: { entityId: string; writer: 
           {plan.tooClose.length ? <p class="chint">{t('tower.roadMap.tooClose', { pairs: plan.tooClose.map((p) => `${p.aName} – ${p.bName} (${Math.round(p.km)} km)`).join(', '), min: plan.minKm })}</p> : null}
           <div class="twr-zonemap">
             <ZoneAreaMap areas={NO_AREAS} setId={`road:${entityId}`} fillOf={() => '#ffffff'} labelOf={() => ''} chosen={NONE_CHOSEN} pins={pins} lines={lines} />
+            <MapKey items={(['stop', 'local', 'down'] as const).map((pin) => ({ kind: 'pin' as const, pin, label: t(`tower.roadMap.kind.${pin}`) }))} />
             <p class="chint">{t('tower.roadMap.key')}</p>
           </div>
           <Listing rows={plan.stops} words={(s) => [s.name, s.mdpId, ...s.neighbours.map((n) => n.name)]}>
@@ -808,6 +811,7 @@ function RoadMapFold({ entityId, writer, actions }: { entityId: string; writer: 
                   <td class="ctbl__strong">
                     <span class="ctbl__lbl">{t('tower.roadMap.col.stop')}</span>
                     {s.name}
+                    {at.get(s.mdpId)?.down ? <span class="ctbl__sub"> {t('tower.roadMap.kind.down')}</span> : null}
                     {writer && client ? (
                       <>
                         {' '}

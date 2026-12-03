@@ -59,10 +59,11 @@ export function dropFromQueue(queue: string[], id: string): string[] {
 /* --------------------------------------------------------------- swatches -- */
 
 /**
- * A stable colour per destination so the worker matches bag ↔ destination at a glance —
+ * A stable colour and shape per destination so the worker matches bag ↔ destination at a glance —
  * the same 31-hash the legacy page used, so a destination keeps its colour across the
- * migration. Returns an INDEX into the 8 css swatch classes, not a hex value: the palette
- * lives in mdp.css where contrast against white text is guaranteed.
+ * migration. Returns an INDEX into the 8 css swatch classes and PlaceMark's 8 shapes, not a hex
+ * value: the colours live in mdp.css, measured by src/shared/colours.test.ts against white and
+ * for colour-blind eyes, and the shape tells two apart where a colour cannot (2026-12-03).
  */
 export const SWATCH_COUNT = 8;
 

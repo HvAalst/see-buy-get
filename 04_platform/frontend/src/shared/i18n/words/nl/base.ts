@@ -86,6 +86,8 @@ export const words: Record<string, string> = {
   "common.shelf.colour.violet": "Violet",
   "common.shelf.colour.pink": "Roze",
   "common.shelf.colour.brown": "Bruin",
+  "common.map.here": "hier",
+  "common.map.yourPin": "jouw pin",
   "common.sizePrice.bySize": "Prijs naar formaat: het telt als {counts} kg — het weegt {weighs} kg.",
   "common.sizePrice.byWeight": "Prijs naar gewicht, {weighs} kg — naar formaat telt het als minder ({counts} kg).",
   "common.sizePrice.byWeightSame": "Prijs naar gewicht, {weighs} kg — naar formaat telt het niet als meer.",

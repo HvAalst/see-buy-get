@@ -802,6 +802,7 @@ export const words: Record<string, string> = {
   "driver.road.agreeCount": "{count, plural, one {# шофьор е съгласен} other {# шофьори са съгласни}}",
   "driver.road.agreeOne": "1 друг шофьор е съгласен",
   "driver.road.advisory": "Губите време, не товара",
+  "driver.road.canStop": "Може да спре превозно средство",
   "driver.road.disputed": "Някой казва, че го няма — все пак смятайте, че е там",
   "driver.road.stillThere": "Още е там",
   "driver.road.itsGone": "Няма го",

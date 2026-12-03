@@ -802,6 +802,7 @@ export const words: Record<string, string> = {
   "driver.road.agreeCount": "{count, plural, one {# chauffeur is het eens} other {# chauffeurs zijn het eens}}",
   "driver.road.agreeOne": "1 andere chauffeur is het eens",
   "driver.road.advisory": "Kost je tijd, niet de lading",
+  "driver.road.canStop": "Kan een voertuig stoppen",
   "driver.road.disputed": "Iemand zegt dat het weg is — behandel het toch alsof het er is",
   "driver.road.stillThere": "Nog steeds daar",
   "driver.road.itsGone": "Het is weg",

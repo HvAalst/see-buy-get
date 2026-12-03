@@ -3,6 +3,7 @@ import { slotName } from '../../../shared/shelfSlot';
 import { heldLine } from '../../../shared/tamper';
 import { useT } from '../../../shared/i18n';
 import { bagLine, fillPercent, fillingBags, placeLine, sortSummary, swatchIndex } from '../logic';
+import { PlaceMark } from '../PlaceMark';
 import type { MdpActions, MdpState } from '../useMdpApp';
 import { TamperSheet } from './TamperSheet';
 import { WeighSheet } from './WeighSheet';
@@ -63,7 +64,11 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
       ) : last ? (
         <section class={`place place--${swatchIndex(last.nextDestination.id)}`} aria-live="polite">
           <p class="place__k">{t('mdp.sort.placeInBag')}</p>
-          <p class="place__bag">{last.toteCode}</p>
+          {/* The bag's code, and the mark that stands by that bag in the list below: matched by shape as well as colour. */}
+          <p class="place__bag">
+            <PlaceMark index={swatchIndex(last.nextDestination.id)} large />
+            {last.toteCode}
+          </p>
           <p class="place__dest">{placeLine(last, t)}</p>
           <p class="place__meta">{t('mdp.sort.placeMeta', { id: last.parcelId, pct: last.fillPct })}</p>
         </section>
@@ -132,7 +137,7 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
               <div class="bags">
                 {shown.map((bag) => (
                   <div key={bag.code} class="bagrow bagrow--static">
-                    <span class={`swatch swatch--${swatchIndex(bag.destinationNodeId)}`} aria-hidden="true" />
+                    <PlaceMark index={swatchIndex(bag.destinationNodeId)} />
                     <span class="bagrow__body">
                       <span class="bagrow__code">{bag.code}</span>
                       <span class="bagrow__dest">{bagLine(bag, t)}</span>

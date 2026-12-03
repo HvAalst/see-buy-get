@@ -86,6 +86,8 @@ export const words: Record<string, string> = {
   "common.shelf.colour.violet": "Zambarau",
   "common.shelf.colour.pink": "Waridi",
   "common.shelf.colour.brown": "Kahawia",
+  "common.map.here": "hapa",
+  "common.map.yourPin": "pini yako",
   "common.sizePrice.bySize": "Bei kwa ukubwa wake: kinahesabiwa kama {counts} kg — uzito wake ni {weighs} kg.",
   "common.sizePrice.byWeight": "Bei kwa uzito wake, {weighs} kg — kwa ukubwa wake kinahesabiwa pungufu ({counts} kg).",
   "common.sizePrice.byWeightSame": "Bei kwa uzito wake, {weighs} kg — kwa ukubwa wake hakihesabiwi kuwa zaidi.",

@@ -8,12 +8,17 @@ export type HubSuggestion = components['schemas']['HubSuggestion'];
 export type HubRow = components['schemas']['HubRow'];
 type DensityZone = components['schemas']['DensityZone'];
 
-/** Coverage in the colours of a state (good, to watch, wrong); demand in one hue, deeper with more parcels. */
-const COVERAGE_FILL = { near: PALETTE.ok, far: CHART.amber, too_far: PALETTE.dang } as const;
-const DEMAND_STEPS = CHART.demand;
+/**
+ * Coverage in three colours that stay apart for colour-blind eyes too (2026-12-03: its green and red were one colour to
+ * them, laid over the map); demand in one hue, darker with more parcels. The key says each in words beside its colour.
+ */
+export const COVERAGE_FILL = CHART.coverage;
+export const DEMAND_STEPS = CHART.demand;
+/** A zone the map knows no numbers for. */
+export const NO_FILL = PALETTE.signal;
 
 export function densityFill(zone: DensityZone | undefined, layer: 'coverage' | 'demand', maxParcels: number): string {
-  if (!zone) return PALETTE.signal;
+  if (!zone) return NO_FILL;
   if (layer === 'coverage') return COVERAGE_FILL[zone.coverage];
   const share = (zone.sent30 + zone.received30) / Math.max(1, maxParcels);
   return DEMAND_STEPS[Math.min(DEMAND_STEPS.length - 1, Math.floor(share * DEMAND_STEPS.length))];

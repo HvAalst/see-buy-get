@@ -714,7 +714,7 @@ export const enVendor = {
   'vendor.mint.collectHere': 'Collect here',
   'vendor.mint.noRoute': 'No route',
   'vendor.mint.originTitle': 'Where will you drop it off?',
-  'vendor.mint.originLede': 'Every shop is priced against the buyer\'s collection shop — cheapest first. Your store pin is the orange dot.',
+  'vendor.mint.originLede': 'Every shop is priced against the buyer’s collection shop — cheapest first. Your store’s pin is the dot marked “here”.',
   'vendor.mint.pricingDropoffs': 'Pricing every drop-off…',
   'vendor.mint.mapDropoff': 'Map of {count} drop-off shops relative to your store',
   'vendor.mint.dropoffShop': 'Drop-off shop',

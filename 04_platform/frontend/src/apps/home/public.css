@@ -37,7 +37,7 @@
   --p-board-quiet: #d4d8c4;
   /* The orange as words, a link the reader must read; and the small print of the label drawn on the front page, which is
      black on white in any theme, as a printed label is. */
-  --p-link: var(--paper-link);
+  --p-link: var(--org-ink);
   --p-label-quiet: #555555;
   --p-body: 'Source Sans 3', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --p-display: var(--font-display);
@@ -1051,7 +1051,7 @@ html:has(.pub__top) {
 
 .fr__qs summary::after {
   content: '+';
-  color: var(--p-orange);
+  color: var(--p-orange-ink);
   font: 600 1.3rem var(--p-mono);
   flex: none;
 }

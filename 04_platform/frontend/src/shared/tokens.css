@@ -51,6 +51,11 @@
   --blue-soft: #f5f5fe;
   --org: #fb6200;           /* Bright Orange — ONLY the ✓ tick / active indicator */
   --org-light: #fff1e8;
+  /* The orange as words or as a small mark (a tick, the chosen button's words): Bright Orange reads 3.1:1 on white and
+     2.8:1 on the app ground, too faint to read; this is above 4.5:1 on white, the app ground, --org-light and the paper.
+     Bright Orange stays for
+     edges, bars and grounds. 2026-12-03: eleven rules wrote words and ticks in Bright Orange. */
+  --org-ink: #b54600;
   --sand: #ffb98c;          /* 45% tint of Bright Orange. Illustration + chart tint; not a UI colour. */
   --signal: #afafb0;        /* Signal Grey. Context and disabled; not a text colour. */
 
@@ -67,13 +72,16 @@
   /* --- text ----------------------------------------------------------- */
   --tx: #14181f;
   --tx2: #4a5261;
-  /* 4.6:1 on the app ground and 5:1 on white — WCAG AA for body text (it was 4.2 on the ground). */
-  --tx3: #69707d;
+  /* 4.8:1 on the panel grey, 4.9 on the app ground and 5.4 on white — WCAG AA for body text (it was 4.2 on the ground;
+     2026-12-03 4.49 on the panel grey, where a picture still loading says so in it). */
+  --tx3: #646b78;
 
   /* --- semantic ------------------------------------------------------- */
   --ok: #2e7d32;
   --ok-light: #e8f5e9;
-  --dang: #dc2626;
+  /* Above 4.5:1 on white, the app ground, the panel grey and its own light ground (--dang-light), as words or a mark.
+     2026-12-03: it was 4.2 on its light ground and 4.46 on the app ground, where 21 rules write words in it. */
+  --dang: #d01f1f;
   /* The console’s warning ink, on its orange-light ground (.ctag--warn) and wherever a desk screen warns in words.
      The phone apps say a warning in navy, never in this. 2026-12-03: three sheets asked for a --warn or --warn-ink
      that nothing set. */
@@ -111,14 +119,13 @@
 
   /* --- the paper pages ------------------------------------------------
      The public site and the help (public.css, help.css) are paper, not the apps' grey: the paper, its rule, its quiet
-     ink, and the orange as words a reader must read (deeper than --org: above 4.5:1 on the paper). Then the help's
+     ink (a link is --org-ink, the orange as words, as in the apps). Then the help's
      dark — the one dark there is, a switch on the help pages for a driver at night (the owner, 2026-10-22), never the
      apps': the night ground, its paper, rule, ink and quiet ink, and the dark ink that stays on orange. Both sheets read
      these; 2026-12-03 each wrote its own copy of the same ten. */
   --paper: #fbfaf7;
   --paper-rule: #d9d5ca;
   --paper-muted: #4b5170;
-  --paper-link: #b54600;
   --night: #141821;
   --night-paper: #1c2130;
   --night-rule: #2c3344;

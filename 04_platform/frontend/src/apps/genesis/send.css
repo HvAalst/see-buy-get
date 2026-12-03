@@ -11,20 +11,26 @@
   padding-top: 2px;
 }
 
+/* A step to come is a ring, a step done a filled dot, and the step you are on a long bar: told apart by shape, not by
+   colour alone (2026-12-03). */
 .dots__dot {
   width: 10px;
   height: 10px;
   border-radius: 999px;
-  background: var(--bd-soft);
+  background: var(--bg);
+  border: 2px solid var(--bd);
 }
 
 .dots__dot--done {
-  background: var(--blue-light);
+  background: var(--blue);
+  border-color: var(--blue);
 }
 
 /* The active step marker — the nav-indicator use of the accent. */
 .dots__dot--on {
+  width: 26px;
   background: var(--org);
+  border-color: var(--org);
 }
 
 /* ------------------------------------------------- measurements (PG3) -- */
@@ -222,7 +228,7 @@
 /* The completed rung's tick is the checklist's orange mark — same meaning, same colour. */
 .ladder__rung--done .ladder__ic {
   border-color: var(--org);
-  color: var(--org);
+  color: var(--org-ink);
 }
 
 .ladder__rung--now {
@@ -313,6 +319,10 @@
   border-color: var(--blue);
   background: var(--blue-light);
   color: var(--blue-dark);
+}
+/* Filled when on, an outline when off: told apart by more than a tint. */
+.starbtn--on svg {
+  fill: currentColor;
 }
 
 /* A complaint tag reads differently from a compliment when it is CHOSEN, and identically when it is not

@@ -3,6 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { framedPoints, WORLD_VIEW, type PlaceMapProps } from './PlaceMap';
 import { PALETTE } from '../palette';
+import { useT } from '../i18n';
 
 /**
  * The real OpenStreetMap tile map — the online half of PlaceMap (G3a). Loaded LAZILY (PlaceMap imports
@@ -17,6 +18,7 @@ import { PALETTE } from '../palette';
  */
 
 export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, reference, onDrop, dropped, label, nearest, maxZoom, start }: PlaceMapProps) {
+  const t = useT();
   const hostRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
@@ -83,6 +85,8 @@ export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, ref
           color: on ? PALETTE.org : lane.tone === 'warn' ? PALETTE['warn-ink'] : PALETTE.blue,
           weight: on ? 4 : 1.5 + (lane.weight ?? 0) * 3,
           opacity: on ? 1 : 0.65,
+          // A lane that went quiet is a broken line, not only another colour (2026-12-03).
+          ...(lane.tone === 'warn' && !on ? { dashArray: '6 5' } : {}),
         },
       );
       line.bindTooltip(lane.label, { sticky: true });
@@ -110,11 +114,11 @@ export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, ref
       points.push([pin.point.lat, pin.point.lng]);
     }
     if (reference) {
-      L.marker([reference.lat, reference.lng], { icon: dotIcon('ref', 'here') }).addTo(layer);
+      L.marker([reference.lat, reference.lng], { icon: dotIcon('ref', t('common.map.here')) }).addTo(layer);
       points.push([reference.lat, reference.lng]);
     }
     if (dropped) {
-      L.marker([dropped.lat, dropped.lng], { icon: dotIcon('dropped', 'your pin') }).addTo(layer);
+      L.marker([dropped.lat, dropped.lng], { icon: dotIcon('dropped', t('common.map.yourPin')) }).addTo(layer);
       points.push([dropped.lat, dropped.lng]);
     }
 
@@ -137,7 +141,7 @@ export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, ref
       else if (framed.length > 1) map.fitBounds(L.latLngBounds(framed), { padding: [36, 36], maxZoom: Math.min(16, maxZoom ?? 16) });
       else if (start) map.setView([start.point.lat, start.point.lng], start.zoom);
     }
-  }, [pins, lines, selectedId, reference, dropped, nearest, maxZoom, start?.point.lat, start?.point.lng, start?.zoom]);
+  }, [pins, lines, selectedId, reference, dropped, nearest, maxZoom, start?.point.lat, start?.point.lng, start?.zoom, t]);
 
   return <div ref={hostRef} class="pmap-leaflet" role={onDrop ? 'button' : 'img'} aria-label={label} />;
 }

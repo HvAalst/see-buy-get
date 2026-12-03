@@ -22,6 +22,7 @@ import {
   unsortedAt,
 } from './logic';
 import type { Benchmark, MdpView, ParcelRow, SortView, ToteView } from './types';
+import { MARK_SHAPES } from './PlaceMark';
 
 const hub = (over: Partial<MdpView> = {}): MdpView => ({
   mdpId: 'mdp_1',
@@ -90,6 +91,9 @@ describe('swatchIndex', () => {
       expect(swatchIndex(id)).toBeGreaterThanOrEqual(0);
       expect(swatchIndex(id)).toBeLessThan(SWATCH_COUNT);
     }
+  });
+  it('has a shape of its own for every place colour (2026-12-03: matched by shape where a colour cannot be)', () => {
+    expect(MARK_SHAPES).toBe(SWATCH_COUNT);
   });
 });
 

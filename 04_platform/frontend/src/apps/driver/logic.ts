@@ -529,7 +529,7 @@ export function priceBreakdownLines(price: PriceBreakdown | undefined, t: Transl
 /* ------------------------------------------------------------- the board -- */
 
 // The colour table lives in shared/board.ts — the fleet's dispatch view (FP5) reads the same board.
-export { blockerTone } from '../../shared/board';
+export { blockerIcon, blockerTone } from '../../shared/board';
 
 /** One change, and what taking it would open up. */
 export interface Unlock {

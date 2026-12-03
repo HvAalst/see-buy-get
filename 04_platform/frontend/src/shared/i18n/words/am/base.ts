@@ -86,6 +86,8 @@ export const words: Record<string, string> = {
   "common.shelf.colour.violet": "ሐምራዊ",
   "common.shelf.colour.pink": "ሮዝ",
   "common.shelf.colour.brown": "ቡናማ",
+  "common.map.here": "እዚህ",
+  "common.map.yourPin": "ምልክትዎ",
   "common.sizePrice.bySize": "ዋጋው በመጠኑ ተወስኗል: እንደ {counts} kg ይቆጠራል — ክብደቱ {weighs} kg ነው።",
   "common.sizePrice.byWeight": "ዋጋው በክብደቱ፣ {weighs} kg፣ ተወስኗል — በመጠኑ ያነሰ ይቆጠራል ({counts} kg)።",
   "common.sizePrice.byWeightSame": "ዋጋው በክብደቱ፣ {weighs} kg፣ ተወስኗል — በመጠኑ ከዚህ በላይ አይቆጠርም።",

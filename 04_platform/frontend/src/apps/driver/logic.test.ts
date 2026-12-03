@@ -6,6 +6,7 @@ import { litresOf, loadSpaceBody,
   hoursWords,
   restSays,
   blockerTone,
+  blockerIcon,
   roadBlocks,
   roadMeasure,
   roadValue,
@@ -313,6 +314,17 @@ describe('freight pricing (S34)', () => {
     // Not danger: 'unknown' is us admitting we could not check a bridge, and painting that red would train
     // an operator to ignore the one warning that could actually hurt them.
     expect(blockerTone('unknown')).toBe('idle');
+  });
+
+  it('gives each kind of blocker a mark of its own shape, so it is seen without telling colours apart', () => {
+    expect(blockerIcon('legal')).toBe('block');
+    expect(blockerIcon('physical')).toBe('block');
+    expect(blockerIcon('resolvable')).toBe('warning');
+    expect(blockerIcon('preference')).toBe('info');
+    expect(blockerIcon('unknown')).toBe('help');
+    // Four tones, four shapes: no two kinds that differ in tone share a mark.
+    const kinds = ['legal', 'resolvable', 'preference', 'unknown'] as const;
+    expect(new Set(kinds.map(blockerIcon)).size).toBe(kinds.length);
   });
 
   it('speaks the earning for EITHER kind of load, and stays quiet when there is no figure', () => {

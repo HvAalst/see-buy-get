@@ -247,7 +247,7 @@ function Run({ run, state, actions }: { run: DepartureRow; state: FleetState; ac
                   ) : null}
                 <span class="row__end">
                   {b.kind === 'own' ? <Pill tone="idle">{t('fleet.runs.ownPill')}</Pill> : null}
-                  {b.claim ? <Pill tone={b.claim.answeredAt ? 'idle' : 'warn'}>{t('fleet.runs.claimPill')}</Pill> : null}
+                  {b.claim ? <Pill tone={b.claim.answeredAt ? 'idle' : 'warn'}>{t(b.claim.answeredAt ? 'fleet.runs.claimAnsweredPill' : 'fleet.runs.claimPill')}</Pill> : null}
                   {b.status === 'delivered' ? (
                     <Pill tone="ok">{t('fleet.runs.deliveredPill')}</Pill>
                   ) : run.status !== 'cancelled' ? (
