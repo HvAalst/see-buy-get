@@ -18,7 +18,11 @@ import { ZeptoMailSender } from './zeptomail.sender';
 
 const TAKEN = { data: [{ code: 'EM_104', additional_info: [], message: 'Email request received' }], message: 'OK', request_id: 'req-1', object: 'email' };
 const BAD_TOKEN = { error: { code: 'TM_4001', details: [{ code: 'SERR_157', message: 'Invalid API Token found', target: 'Authorization' }], message: 'Access Denied', request_id: 'req-2' } };
-const QUICK = { timeoutMs: 250, retryAfterMs: 2 };
+// The provider here answers at once, but a busy test machine may take a while to carry the answer (2026-12-03: a refusal
+// took longer than 250 ms on the pipeline, and read as no answer at all). What it answers is waited for; only where a test
+// plants a provider that never answers is the wait short, so the test does not sit out a long one.
+const ANSWERED = { timeoutMs: 5_000, retryAfterMs: 2 };
+const QUICK = { timeoutMs: 800, retryAfterMs: 2 };
 const MIN = 60_000;
 const HOUR = 3_600_000;
 const T0 = Date.parse('2026-10-07T09:00:00Z');
@@ -53,7 +57,7 @@ describe('an email that could not be handed over', () => {
   });
 
   /** A server where the provider stands. It answers with `now()` — a test changes what the provider says by swapping it. */
-  async function provider(first: Answer) {
+  async function provider(first: Answer, timing = ANSWERED) {
     const seen: Array<{ reference: string; to: string; subject: string }> = [];
     const state = { answer: first };
     const server = createServer((req: IncomingMessage, res) => {
@@ -68,7 +72,7 @@ describe('an email that could not be handed over', () => {
     servers.push(server);
     await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
     const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-    const mail = new MailService(new ZeptoMailSender(zeptoMailConfig({ ZEPTOMAIL_TOKEN: 'not-a-real-token', ZEPTOMAIL_URL: url }, true), QUICK));
+    const mail = new MailService(new ZeptoMailSender(zeptoMailConfig({ ZEPTOMAIL_TOKEN: 'not-a-real-token', ZEPTOMAIL_URL: url }, true), timing));
     services.push(mail);
     return { seen, mail, says: (a: Answer) => (state.answer = a) };
   }
@@ -145,7 +149,7 @@ describe('an email that could not be handed over', () => {
 
     it('when the provider may have taken it — no answer in time, or a plain fault — or turned this one email down', async () => {
       for (const no of [silence, fault, turnedDown]) {
-        const p = await provider(no);
+        const p = await provider(no, no === silence ? QUICK : ANSWERED);
         expect(await notice(p.mail)).toBe(false);
         expect(p.mail.connection()).toMatchObject({ failed: 1, waiting: 0 });
         const before = p.seen.length;
@@ -195,7 +199,7 @@ describe('an email that could not be handed over', () => {
 
     it('when a later try is turned down, or may have gone: it is not asked a third way', async () => {
       for (const then of [turnedDown, silence, fault]) {
-        const p = await provider(refused);
+        const p = await provider(refused, then === silence ? QUICK : ANSWERED);
         await notice(p.mail);
         p.says(then);
         await p.mail.tryWaiting(T0 + MIN);
@@ -307,7 +311,7 @@ describe('an email that could not be handed over', () => {
 
   it('tells a refusal from a line that dropped, on the error itself: both may be tried later, a turned-down email may not', async () => {
     const send = async (answer: Answer) => {
-      const p = await provider(answer);
+      const p = await provider(answer, answer === silence ? QUICK : ANSWERED);
       const sender = (p.mail as unknown as { sender: ZeptoMailSender }).sender;
       return sender.send({ template: 'welcome', to: AMINA, reference: 'welcome:x', tracking: false, subject: 's', html: '<p>h</p>', text: 't', images: [] } as unknown as OutgoingMail).then(
         () => 'sent',
