@@ -7,7 +7,7 @@ import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { HomeScreen } from './screens/HomeScreen';
 import { EndShiftSheet } from './screens/EndShiftSheet';
-import { RouteSetNote, saidRoute } from './screens/RouteSet';
+import { RouteSetNote, saidArea, saidRoute } from './screens/RouteSet';
 
 /*
  * 2026-12-02 — THE DRIVER'S BASICS (the owner, after signing in as a driver: the status in the bar should open "End your
@@ -204,6 +204,25 @@ describe('“Your route is set”', () => {
     expect(saidRoute(on(leg) as never)).toEqual({ fromLabel: 'Where I am now', toLabel: 'Nakuru market', to: leg.to });
     await show(on({ kind: 'area', radiusKm: 5, declaredAt: '' }));
     expect(host.querySelector('[data-route-set]')).toBeNull();
+  });
+
+  it('“Loads near me” is confirmed too: how far, and the way to change it — no maps, there is no place', async () => {
+    expect(saidArea(on({ kind: 'area', radiusKm: 7, declaredAt: '' }) as never)).toBe(7);
+    expect(saidArea(on(leg) as never)).toBeNull();
+    expect(saidArea(shift({ session: { active: false, assignment: { work: { kind: 'area', radiusKm: 7, declaredAt: '' } } } }) as never)).toBeNull();
+    const go = await show(on({ kind: 'area', radiusKm: 7, declaredAt: '' }));
+    const note = host.querySelector('[data-near-set]')!;
+    expect(note.getAttribute('role')).toBe('status');
+    expect(note.textContent).toContain(t('driver.routes.nearSetTitle'));
+    expect(note.textContent).toContain(t('driver.home.workArea', { km: 7 }));
+    expect(note.querySelector('a.openmaps')).toBeNull();
+    await tap(withText(note, 'button', t('driver.routes.nearChange')));
+    expect(go).toHaveBeenCalledWith('route');
+    // Said on the shift the moment it is asked for, as a road is.
+    const hook = read('useDriverApp.ts');
+    const near = hook.slice(hook.indexOf('const findNearby = useCallback('), hook.indexOf('const repeatRoute = useCallback('));
+    expect(near).toContain('sayArea(radiusKm);');
+    expect(near.indexOf('sayArea(radiusKm);')).toBeLessThan(near.indexOf('client.api.suggestNearby('));
   });
 
   it('is shown where a driver lands after setting a road, loads or none; and the road is said at once, however it was set', () => {

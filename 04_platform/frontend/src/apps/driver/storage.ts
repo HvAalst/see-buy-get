@@ -140,3 +140,19 @@ export function savedRadius(did: string): number | null {
 export function saveRadius(did: string, km: number): void {
   set(radiusKey(did), String(Math.round(km)));
 }
+
+/**
+ * 2026-12-03 — and the least a load near them must pay, kept beside it: typed once, where it was typed again at every
+ * start of the app. A route keeps its own on the server; this is the one for "Loads near me".
+ */
+const nearEarnKey = (did: string) => `glos-driver-near-earn:${did}`;
+
+export function savedNearEarn(did: string): number | null {
+  const raw = Number(get(nearEarnKey(did)));
+  return Number.isFinite(raw) && raw > 0 ? raw : null;
+}
+
+export function saveNearEarn(did: string, amount: number | undefined): void {
+  if (amount && amount > 0) set(nearEarnKey(did), String(amount));
+  else drop(nearEarnKey(did));
+}

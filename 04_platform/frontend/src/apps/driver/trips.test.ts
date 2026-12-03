@@ -46,6 +46,7 @@ describe('a route, sent', () => {
       days: [1, 3, 5],
       startTime: '05:30',
       zone: 'Africa/Nairobi',
+      minEarn: 0,
     });
     // No name given goes as empty: the server takes an empty name as one taken off.
     expect(routeBody({ from: A, fromHere: false, to: B, days: [1], startTime: '05:30' })).toMatchObject({ name: '' });
@@ -63,9 +64,15 @@ describe('a route, sent', () => {
     expect(routeBody({ from: A, fromHere: false, to: B, days: [1], startTime: '5:30' })).toBeNull();
     expect(routeBody({ from: A, fromHere: false, to: B, days: [9] })).not.toBeNull();
   });
+  it('sends the least a load must pay on the route, and nothing as 0: a field left out would be one kept', () => {
+    expect(routeBody({ from: A, fromHere: false, to: B, days: [], minEarn: 2500 })).toMatchObject({ minEarn: 2500 });
+    expect(routeBody({ from: A, fromHere: false, to: B, days: [] })).toMatchObject({ minEarn: 0 });
+    expect(routeBody({ from: A, fromHere: false, to: B, days: [], minEarn: -5 })).toMatchObject({ minEarn: 0 });
+    expect(routeBody({ ...draftOf(trip({ minEarn: 900 })), days: [] })).toMatchObject({ minEarn: 900 });
+  });
   it('changes one thing about a route and sends the rest as it stands', () => {
     const it2 = trip({ name: 'Morning run', fromHere: true });
-    expect(routeBody({ ...draftOf(it2), days: [] })).toEqual({ name: 'Morning run', fromLabel: 'Nairobi', fromLat: A.lat, fromLng: A.lng, toLabel: 'Nakuru', toLat: B.lat, toLng: B.lng, days: [], fromHere: true, zone: 'Africa/Nairobi' });
+    expect(routeBody({ ...draftOf(it2), days: [] })).toEqual({ name: 'Morning run', fromLabel: 'Nairobi', fromLat: A.lat, fromLng: A.lng, toLabel: 'Nakuru', toLat: B.lat, toLng: B.lng, days: [], fromHere: true, zone: 'Africa/Nairobi', minEarn: 0 });
   });
   it('turns a route round for its way back: on the same days at the time given, or with none', () => {
     expect(wayBackOf(trip(), '16:00')).toEqual({ from: B, fromHere: false, to: A, days: [1, 3, 5], startTime: '16:00', zone: 'Africa/Nairobi' });

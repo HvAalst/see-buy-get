@@ -15,7 +15,7 @@ import type { HeldByAuthorityView } from '../../shared/heldByAuthority';
 import { forgetPapers, invoicePaperRef, keepPaper, keptPaper, manifestPaperRef, needsKeeping } from '../../shared/keptPapers';
 import type { CustodyCapView } from '../../shared/custodyCap';
 import { choosePin, createDriverClient, driverConfig, driverSession, isMintSourced, isSignInRequired, narrow, purgeDriverTokens, requestPhoneCode, verifyPhoneCode } from './api';
-import { adoptDidFromUrl, clearDid, forgetTrips, keepTrips, keptTrips, saveDid, saveRadius, saveRoute, savedRadius, savedRoute } from './storage';
+import { adoptDidFromUrl, clearDid, forgetTrips, keepTrips, keptTrips, saveDid, saveNearEarn, saveRadius, saveRoute, savedNearEarn, savedRadius, savedRoute } from './storage';
 import type {
   BoardRow,
   ClaimsView,
@@ -40,9 +40,9 @@ import type {
 import type { DepartureView } from './types';
 import { startOf, tripsInOrder, withTrip, type SavedTrip } from './trips';
 import type { SaidPassage } from './passage';
-import { boardOriginPin, cardReader, cardWords, DEFAULT_WORK_RADIUS_KM, defaultWorkMode, lastReadingBreached, leftDetail, minEarnFilter, originReady } from './logic';
+import { boardOriginPin, cardReader, cardWords, DEFAULT_WORK_RADIUS_KM, lastReadingBreached, leftDetail, minEarnFilter, originReady, workRadius } from './logic';
 import { pinAfterRename, type GeoPoint, type PinSource } from '../../shared/geo';
-import { askEvery, currentPosition, handoverFix, watchPosition } from '../../shared/position';
+import { askEvery, currentPosition, handoverFix, herePosition, watchPosition } from '../../shared/position';
 import { t } from '../../shared/i18n';
 import { downscaleImage } from '../../shared/media';
 import { uploadFailureSentence } from '../../shared/ui/ErrorNote';
@@ -191,13 +191,12 @@ export interface DriverState {
   refreshing: boolean;
   /** A refresh failed for want of network; what is on screen is the last known truth. */
   stale: boolean;
-  /** What is typed before a shift and for a search: the vehicle's code, the least a load must pay, a road or a patch. */
+  /** What is typed before a shift and for a search: the vehicle's code, and for "Loads near me" how far and the least a load must pay. */
   form: {
     vehicleQr: string;
+    /** The least a load near me must pay, as typed; kept on the phone. A route keeps its own. */
     minEarn: string;
-    /** How work is searched for: along a declared road, or within a radius of the rider. */
-    mode: 'route' | 'near';
-    /** The patch, in km. Only meaningful in 'near' mode. */
+    /** The patch, in km; kept on the phone. */
     radiusKm: number;
   };
 }
@@ -216,7 +215,6 @@ const EMPTY_PLACE: CustomPlace = { label: '', pin: null, from: null };
 const EMPTY_FORM = {
   vehicleQr: '',
   minEarn: '',
-  mode: 'route' as 'route' | 'near',
   radiusKm: DEFAULT_WORK_RADIUS_KM,
 };
 
@@ -566,12 +564,12 @@ export function useDriverApp() {
         route: savedRoute(did),
         legs,
         vehicles,
-        // The right search for what they are driving, and the patch they used last — a rider should find
-        // their own screen already set up rather than configuring it every morning.
+        // The patch they used last, and the least they asked of it — a rider should find their own screen already set up
+        // rather than configuring it every morning. What is being typed is never written over.
         form: {
           ...s.form,
-          mode: s.form.mode === 'route' && vehicle ? defaultWorkMode(vehicle.vehicleClass) : s.form.mode,
-          radiusKm: savedRadius(did) ?? s.form.radiusKm,
+          radiusKm: workRadius(savedRadius(did) ?? s.form.radiusKm),
+          minEarn: s.form.minEarn !== '' ? s.form.minEarn : String(savedNearEarn(did) ?? ''),
         },
         error: null,
         stale: false,
@@ -885,7 +883,7 @@ export function useDriverApp() {
       // order to answer a question about somewhere else would fail the browse for the one operator most
       // likely to be indoors, at a desk, deciding where to work next.
       const chosen = stateRef.current.boardOrigin;
-      const at = boardOriginPin(chosen, chosen?.pin ? null : await currentPosition());
+      const at = boardOriginPin(chosen, chosen?.pin ? null : await herePosition());
       if (epoch !== boardEpoch.current) return;
       if (!at) {
         setState((s) => ({ ...s, boardState: 'error', boardFrom: null }));
@@ -1146,7 +1144,7 @@ export function useDriverApp() {
   const loadRoad = useCallback(async () => {
     if (!client) return;
     setState((s) => ({ ...s, roadState: s.roadState === 'ready' ? s.roadState : 'loading' }));
-    const at = await currentPosition();
+    const at = await herePosition();
     if (!at) {
       setState((s) => ({ ...s, roadState: 'error', roadAt: null }));
       return;
@@ -1234,7 +1232,7 @@ export function useDriverApp() {
   const proposePrice = useCallback(
     async (row: BoardRow, price: number, note?: string) => {
       if (!client) return false;
-      const from = await currentPosition();
+      const from = await herePosition();
       if (!from) {
         const err: SbgError = { code: 'FIELD_REQUIRED', status: 0, title: t('driver.board.proposeNeedsPosition'), detail: t('driver.board.proposeNeedsPositionWhy'), retryable: true };
         fail(err);
@@ -1267,6 +1265,25 @@ export function useDriverApp() {
   const setForm = useCallback(
     (p: Partial<DriverState['form']>) => setState((s) => ({ ...s, form: { ...s.form, ...p } })),
     [],
+  );
+
+  /** 2026-12-03 — how far "Loads near me" looks, kept the moment it is changed: 1 to 15 km. */
+  const setRadius = useCallback(
+    (km: number) => {
+      const radiusKm = workRadius(km);
+      if (did) saveRadius(did, radiusKm);
+      setState((s) => ({ ...s, form: { ...s.form, radiusKm } }));
+    },
+    [did],
+  );
+
+  /** 2026-12-03 — the least a load near me must pay, kept as it is typed; blank or nothing: every load. */
+  const setNearEarn = useCallback(
+    (minEarn: string) => {
+      if (did) saveNearEarn(did, minEarnFilter(minEarn));
+      setState((s) => ({ ...s, form: { ...s.form, minEarn } }));
+    },
+    [did],
   );
 
   /* -------------------------------------------------------------- mutations */
@@ -1880,6 +1897,11 @@ export function useDriverApp() {
    * give the way there. What they said is put on the shift here, as the server will have it; the next refresh replaces it
    * with the server's own. Nothing off shift: there is no shift to put it on.
    */
+  /** 2026-12-03 — the same for a patch: "Loads near me" is said on the shift at once, so the screen can confirm it. */
+  const sayArea = useCallback((radiusKm: number) => {
+    setState((s) => (s.session.active && s.session.assignment ? { ...s, session: { ...s.session, assignment: { ...s.session.assignment, work: { kind: 'area' as const, radiusKm, declaredAt: new Date().toISOString() } } } } : s));
+  }, []);
+
   const sayLeg = useCallback((route: SavedRoute) => {
     setState((s) => (s.session.active && s.session.assignment ? { ...s, session: { ...s.session, assignment: { ...s.session.assignment, work: { kind: 'leg' as const, fromLabel: route.fromLabel, from: route.from, toLabel: route.toLabel, to: route.to, declaredAt: new Date().toISOString(), source: 'declared' as const } } } } : s));
   }, []);
@@ -1898,19 +1920,20 @@ export function useDriverApp() {
         setState((s) => ({ ...s, pendingTrip: trip, screen: 'home' }));
         return;
       }
-      const start = startOf(trip, trip.fromHere ? await currentPosition(8_000) : null, t('driver.route.hereLabel'));
+      // 2026-12-03 — a reading from the last two minutes at once; the phone is asked only where there is none.
+      const start = startOf(trip, trip.fromHere ? await herePosition(8_000) : null, t('driver.route.hereLabel'));
       if ('there' in start) return pushToast({ tone: 'info', icon: 'pin', title: t('driver.toast.routeThere', { place: trip.to.label }) });
       // Saved standing at its end, with no position to go from: there is no road to set until the phone can say.
       if ('noHere' in start) return pushToast({ tone: 'warn', icon: 'pin', title: t('driver.toast.noLocation'), detail: t('driver.toast.noLocationDetail') });
       if (start.saved) pushToast({ tone: 'warn', icon: 'pin', title: t('driver.toast.noLocation'), detail: t('driver.toast.routeFromSaved') });
       const from = start.from;
-      const route: SavedRoute = { from: { lat: from.lat, lng: from.lng }, to: { lat: trip.to.lat, lng: trip.to.lng }, fromLabel: from.label, toLabel: trip.to.label };
+      const route: SavedRoute = { from: { lat: from.lat, lng: from.lng }, to: { lat: trip.to.lat, lng: trip.to.lng }, fromLabel: from.label, toLabel: trip.to.label, tripId: trip.tripId };
       if (did) saveRoute(did, route);
       setState((s) => ({ ...s, pendingTrip: null, route }));
       if (client && did) void client.api.declareLeg(did, { fromLabel: route.fromLabel, from: route.from, toLabel: route.toLabel, to: route.to });
       sayLeg(route);
-      // What the trip asks a load to pay, where its fleet set that; else what the driver typed on the screen.
-      await runSuggest(route.from, route.to, trip.minEarn ?? minEarnFilter(stateRef.current.form.minEarn));
+      // 2026-12-03 — what this route asks a load to pay, set by the driver or by their fleet; none, every load.
+      await runSuggest(route.from, route.to, trip.minEarn);
     },
     [client, did, runSuggest, sayLeg, pushToast],
   );
@@ -1970,7 +1993,8 @@ export function useDriverApp() {
     if (!client || !did) return;
     const radiusKm = stateRef.current.form.radiusKm;
     await run('suggest', async () => {
-      const at = await currentPosition();
+      // 2026-12-03 — a reading from the last two minutes at once; the phone is asked only where there is none.
+      const at = await herePosition();
       if (!at) {
         // No permission, or no signal: say so once, and leave them the route search that needs no GPS.
         pushToast({ tone: 'warn', icon: 'pin', title: t('driver.toast.noLocation'), detail: t('driver.toast.noLocationDetail') });
@@ -1978,6 +2002,7 @@ export function useDriverApp() {
       }
       saveRadius(did, radiusKm);
       void client.api.declareArea(did, radiusKm); // best-effort: the search still stands if this fails
+      sayArea(radiusKm);
       const r = await client.api.suggestNearby(did, { at, radiusKm, ...(minEarnFilter(stateRef.current.form.minEarn) ? { minEarn: minEarnFilter(stateRef.current.form.minEarn) } : {}) });
       if (r.error) return fail(r.error);
       const v = narrow<SuggestView>(r.data);
@@ -1993,16 +2018,20 @@ export function useDriverApp() {
         screen: 'offers',
       }));
     });
-  }, [client, did, run, fail, pushToast]);
+  }, [client, did, run, fail, pushToast, sayArea]);
 
   const repeatRoute = useCallback(async () => {
     const r = did ? savedRoute(did) : null;
     if (!r) return go('route');
+    // 2026-12-03 — a road gone on from a saved route is that route gone on again: from where the phone is NOW, with what
+    // it asks a load to pay. Repeating the road as stored set off from where the phone was the last time.
+    const trip = r.tripId ? stateRef.current.trips?.find((x) => x.tripId === r.tripId) : undefined;
+    if (trip) return goTrip(trip);
     // 2026-12-02 — repeating a road is saying it again: the server is told, as it is when the road is typed.
     if (client && did) void client.api.declareLeg(did, { fromLabel: r.fromLabel, from: r.from, toLabel: r.toLabel, to: r.to });
     sayLeg(r);
-    await runSuggest(r.from, r.to, minEarnFilter(stateRef.current.form.minEarn));
-  }, [did, go, runSuggest, client, sayLeg]);
+    await runSuggest(r.from, r.to);
+  }, [did, go, runSuggest, client, sayLeg, goTrip]);
 
   const setOfferIndex = useCallback((offerIndex: number) => setState((s) => ({ ...s, offerIndex })), []);
 
@@ -2593,6 +2622,8 @@ export function useDriverApp() {
       signOut,
       go,
       setForm,
+      setRadius,
+      setNearEarn,
       geocodePlace,
       findNearby,
       snoozeWork,

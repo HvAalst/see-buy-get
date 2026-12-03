@@ -7,7 +7,9 @@ import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { phoneZone, type SavedTrip } from './trips';
 import { RoutesList, routeLine, timesLine } from './screens/Routes';
-import { forgetTrips, keepTrips, keptTrips } from './storage';
+import { forgetTrips, keepTrips, keptTrips, saveNearEarn, savedNearEarn } from './storage';
+import { forgetFix } from '../../shared/position';
+import { cash } from '../../shared/money';
 
 // The map's own library is not what is tested here: the sheet it sits in is.
 vi.mock('../../shared/ui/PlaceMapLeaflet', () => ({ PlaceMapLeaflet: () => null }));
@@ -32,10 +34,12 @@ const type = async (el: Element | null, value: string) => {
     el!.dispatchEvent(new Event('input', { bubbles: true }));
   });
 };
+/** Each time the phone is asked where it is. */
+const asked = vi.fn();
 /** The phone says where it is — or cannot. */
 function phoneAt(point: { lat: number; lng: number } | null) {
   const geo = point
-    ? { getCurrentPosition: (ok: (p: unknown) => void) => ok({ coords: { latitude: point.lat, longitude: point.lng, accuracy: 10 }, timestamp: Date.now() }) }
+    ? { getCurrentPosition: (ok: (p: unknown) => void) => (asked(), ok({ coords: { latitude: point.lat, longitude: point.lng, accuracy: 10 }, timestamp: Date.now() })) }
     : undefined;
   Object.defineProperty(globalThis.navigator, 'geolocation', { value: geo, configurable: true });
   if (!point) delete (globalThis.navigator as { geolocation?: unknown }).geolocation;
@@ -52,18 +56,26 @@ describe('“My routes”, tapped through', () => {
       skipTrip: vi.fn(async () => undefined),
       pauseTrip: vi.fn(async () => undefined),
       removeTrip: vi.fn(async () => undefined),
+      findNearby: vi.fn(async () => undefined),
+      setRadius: vi.fn(),
+      setNearEarn: vi.fn(),
       geocodePlace: vi.fn(async (q: string) => ({ location: q.startsWith('Depot') ? { lat: A.lat, lng: A.lng } : { lat: B.lat, lng: B.lng }, confidence: 'exact' as const, matched: q })),
       ...over,
     };
     host = document.createElement('div');
     document.body.appendChild(host);
     await act(async () => {
-      render(<RoutesList state={{ trips, tripsError: null, driver: {}, busy: null, ...state } as never} actions={actions as never} onShift={onShift} />, host);
+      render(<RoutesList state={{ trips, tripsError: null, driver: {}, busy: null, form: { vehicleQr: '', radiusKm: 5, minEarn: '' }, session: { active: onShift, currency: 'KES' }, ...state } as never} actions={actions as never} onShift={onShift} />, host);
     });
     await settle();
     return actions;
   };
-  beforeEach(() => phoneAt(HERE));
+  beforeEach(() => {
+    // Each test starts with a phone that has said nothing yet: a reading from the test before is no reading of this one.
+    forgetFix();
+    asked.mockReset();
+    phoneAt(HERE);
+  });
   afterEach(async () => {
     await act(async () => {
       render(null, host);
@@ -146,7 +158,7 @@ describe('“My routes”, tapped through', () => {
     await tap(save());
     await settle();
     expect(actions.saveTrip).toHaveBeenCalledTimes(1);
-    expect(actions.saveTrip).toHaveBeenCalledWith({ name: '', fromLabel: t('driver.routes.savedStart'), fromLat: HERE.lat, fromLng: HERE.lng, toLabel: 'Nakuru market', toLat: B.lat, toLng: B.lng, days: [], fromHere: true, ...(phoneZone() ? { zone: phoneZone() } : {}) });
+    expect(actions.saveTrip).toHaveBeenCalledWith({ name: '', fromLabel: t('driver.routes.savedStart'), fromLat: HERE.lat, fromLng: HERE.lng, toLabel: 'Nakuru market', toLat: B.lat, toLng: B.lng, days: [], fromHere: true, minEarn: 0, ...(phoneZone() ? { zone: phoneZone() } : {}) });
     expect(document.querySelector('[data-route-form]')).toBeNull();
     expect(actions.goTrip).toHaveBeenCalledWith(expect.objectContaining({ tripId: 'route_new' }));
   });
@@ -213,7 +225,7 @@ describe('“My routes”, tapped through', () => {
     expect(form().querySelector('[data-route-start]')!.getAttribute('data-route-start')).toBe('named');
     await tap(button(form(), 'driver.routes.save'));
     await settle();
-    expect(actions.changeTrip).toHaveBeenLastCalledWith(expect.objectContaining({ tripId: 'trip_out' }), { name: 'Morning run', fromLabel: 'Nairobi', fromLat: A.lat, fromLng: A.lng, toLabel: 'Nakuru', toLat: B.lat, toLng: B.lng, days: [1, 3, 5], startTime: '05:30', zone: 'Africa/Nairobi' });
+    expect(actions.changeTrip).toHaveBeenLastCalledWith(expect.objectContaining({ tripId: 'trip_out' }), { name: 'Morning run', fromLabel: 'Nairobi', fromLat: A.lat, fromLng: A.lng, toLabel: 'Nakuru', toLat: B.lat, toLng: B.lng, days: [1, 3, 5], startTime: '05:30', zone: 'Africa/Nairobi', minEarn: 0 });
     // Renamed: the new name is where it goes, and the old name is taken off.
     await tap(row('trip_out').querySelector('[data-route-more]'));
     await tap(button(card()!, 'driver.routes.change'));
@@ -278,6 +290,132 @@ describe('“My routes”, tapped through', () => {
     for (const key of ['driver.routes.change', 'driver.routes.times', 'driver.trips.delete', 'driver.trips.pause'] as const) expect(button(card()!, key)).toBeFalsy();
   });
 
+  /*
+   * 2026-12-03, later — "LOADS NEAR ME" IS THE FIRST ROW (the owner: "Nr 2 check also the radius of near me. It doesn't look
+   * like an actionable km in/decreaser").
+   */
+  const near = () => host.querySelector('[data-near]')!;
+  const nearSheet = () => document.querySelector('[data-near-sheet]')!;
+
+  it('“Loads near me” is the first row, before every route, and says how far it looks and the least it asks', async () => {
+    await mount([route(), trip()], { state: { form: { vehicleQr: '', radiusKm: 7, minEarn: '500' } } });
+    const rows = [...host.querySelectorAll('[data-near], [data-route]')];
+    expect(rows[0].hasAttribute('data-near')).toBe(true);
+    expect(rows).toHaveLength(3);
+    expect(near().textContent).toContain(t('driver.routes.nearTitle'));
+    expect(near().textContent).toContain(t('driver.routes.nearLine', { km: 7 }));
+    expect(near().textContent).toContain(t('driver.routes.earnLine', { amount: cash(500, 'KES') }));
+    // No switch between two halves of the screen any more.
+    expect(document.querySelector('.pmap-toggle')).toBeNull();
+  });
+
+  it('off a shift: the row opens how far and the least pay, each kept as it changes; nothing is looked for', async () => {
+    const actions = await mount([], { state: { form: { vehicleQr: '', radiusKm: 5, minEarn: '' } } });
+    expect(near().querySelector('[data-near-more]')).toBeNull();
+    await tap(near().querySelector('[data-near-main]'));
+    expect(actions.findNearby).not.toHaveBeenCalled();
+    expect(nearSheet().textContent).toContain(t('driver.route.radiusLabel'));
+    expect(nearSheet().querySelector('.kmstep__val')!.textContent).toBe(t('driver.route.radiusValue', { km: 5 }));
+    // Two real buttons, said in words to a screen reader, each a step of one kilometre.
+    const less = nearSheet().querySelector('[data-km-less]') as HTMLButtonElement;
+    const more = nearSheet().querySelector('[data-km-more]') as HTMLButtonElement;
+    expect([less.tagName, less.getAttribute('aria-label'), more.getAttribute('aria-label')]).toEqual(['BUTTON', t('driver.route.radiusLess'), t('driver.route.radiusMore')]);
+    expect(less.querySelector('svg')).not.toBeNull();
+    await tap(more);
+    expect(actions.setRadius).toHaveBeenLastCalledWith(6);
+    await tap(less);
+    expect(actions.setRadius).toHaveBeenLastCalledWith(4);
+    await type(nearSheet().querySelector('#near-earn'), '750');
+    expect(actions.setNearEarn).toHaveBeenLastCalledWith('750');
+    expect(nearSheet().textContent).toContain(t('driver.routes.nearOffShift'));
+    expect(button(nearSheet(), 'driver.route.findNear')).toBeFalsy();
+    await tap(button(nearSheet(), 'common.done'));
+    expect(document.querySelector('[data-near-sheet]')).toBeNull();
+  });
+
+  it('stops at its ends: never under 1 km, never over the most it may look', async () => {
+    const actions = await mount([], { state: { form: { vehicleQr: '', radiusKm: 1, minEarn: '' } } });
+    await tap(near().querySelector('[data-near-main]'));
+    expect((nearSheet().querySelector('[data-km-less]') as HTMLButtonElement).disabled).toBe(true);
+    expect((nearSheet().querySelector('[data-km-more]') as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => render(null, host));
+    document.body.innerHTML = '';
+    await mount([], { state: { form: { vehicleQr: '', radiusKm: 15, minEarn: '' } } });
+    await tap(near().querySelector('[data-near-main]'));
+    expect((nearSheet().querySelector('[data-km-more]') as HTMLButtonElement).disabled).toBe(true);
+    expect(nearSheet().textContent).toContain(t('driver.routes.kmRange', { max: 15 }));
+    expect(actions.setRadius).not.toHaveBeenCalled();
+  });
+
+  it('on a shift: one tap looks near the driver; the pencil opens the sheet, which looks too', async () => {
+    const actions = await mount([trip()], { onShift: true });
+    await tap(near().querySelector('[data-near-main]'));
+    expect(actions.findNearby).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('[data-near-sheet]')).toBeNull();
+    expect(near().querySelector('[data-near-more]')!.getAttribute('aria-label')).toBe(t('driver.routes.nearMoreAria'));
+    await tap(near().querySelector('[data-near-more]'));
+    expect(nearSheet().textContent).not.toContain(t('driver.routes.nearOffShift'));
+    await tap(button(nearSheet(), 'driver.route.findNear'));
+    await settle();
+    expect(actions.findNearby).toHaveBeenCalledTimes(2);
+    expect(document.querySelector('[data-near-sheet]')).toBeNull();
+    expect(actions.goTrip).not.toHaveBeenCalled();
+  });
+
+  it('a route keeps its own least pay: set, shown on its row and in its sheet, and taken off again', async () => {
+    const actions = await mount([trip({ minEarn: 2500 }), route()]);
+    expect(row('trip_out').textContent).toContain(t('driver.routes.earnLine', { amount: cash(2500, 'KES') }));
+    expect(row('route_market').querySelector('.row__meta')).toBeNull(); // none set: nothing said
+    await tap(row('route_market').querySelector('[data-route-main]'));
+    await tap(button(card()!, 'driver.routes.earnSet'));
+    const earn = () => document.querySelector('[data-route-earn]')!;
+    expect(earn().textContent).toContain(routeLine(route(), t));
+    expect(button(earn(), 'driver.routes.earnAny')).toBeTruthy(); // blank: every load
+    await type(earn().querySelector('#route-earn'), '1200');
+    await tap(button(earn(), 'driver.trips.saveGo'));
+    await settle();
+    expect(actions.changeTrip).toHaveBeenLastCalledWith(expect.objectContaining({ tripId: 'route_market' }), expect.objectContaining({ minEarn: 1200, fromHere: true, toLabel: 'Market', days: [] }));
+    expect(document.querySelector('[data-route-earn]')).toBeNull();
+    // One with an amount: said in its sheet; emptied, it is sent as nothing — taken off.
+    await tap(row('trip_out').querySelector('[data-route-main]'));
+    expect(card()!.textContent).toContain(t('driver.routes.earnLine', { amount: cash(2500, 'KES') }));
+    await tap(button(card()!, 'driver.routes.earnChange'));
+    expect((earn().querySelector('#route-earn') as HTMLInputElement).value).toBe('2500');
+    await type(earn().querySelector('#route-earn'), '');
+    await tap(button(earn(), 'driver.routes.earnAny'));
+    await settle();
+    expect(actions.changeTrip).toHaveBeenLastCalledWith(expect.objectContaining({ tripId: 'trip_out' }), expect.objectContaining({ minEarn: 0, days: [1, 3, 5], startTime: '05:30', name: 'Morning run' }));
+  });
+
+  it('a least pay that did not save says so in its sheet; one the fleet set is only read', async () => {
+    const refusal = { code: 'INVALID_INPUT', status: 400, title: 'Refused', detail: 'No', retryable: false };
+    const fleets = trip({ tripId: 'trip_fleet', setBy: 'fleet', mine: false, minEarn: 3000 });
+    await mount([route(), fleets], { over: { changeTrip: vi.fn(async () => refusal) } });
+    await tap(row('route_market').querySelector('[data-route-main]'));
+    await tap(button(card()!, 'driver.routes.earnSet'));
+    await type(document.querySelector('#route-earn'), '900');
+    await tap(button(document.querySelector('[data-route-earn]')!, 'driver.trips.saveGo'));
+    await settle();
+    expect(document.querySelector('[data-route-earn]')!.textContent).toContain('No');
+    await tap(button(document.querySelector('[data-route-earn]')!, 'driver.trips.keep'));
+    await tap(row('trip_fleet').querySelector('[data-route-main]'));
+    expect(card()!.textContent).toContain(t('driver.routes.earnLine', { amount: cash(3000, 'KES') }));
+    expect(button(card()!, 'driver.routes.earnChange')).toBeFalsy();
+  });
+
+  it('a new route opens knowing where the phone is, from a reading of the last two minutes, without asking again', async () => {
+    // The shift's own watch read the phone a moment ago.
+    const { currentPosition } = await import('../../shared/position');
+    await currentPosition(100);
+    expect(asked).toHaveBeenCalledTimes(1);
+    await mount([]);
+    await tap(withText(host, 'button', t('driver.routes.add')));
+    await settle();
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(form().textContent).not.toContain(t('driver.route.locating'));
+    expect(form().textContent).not.toContain(t('driver.routes.locOff'));
+  });
+
   it('says it is being read, and says when it cannot be — with a way to ask again', async () => {
     await mount(null);
     expect(host.textContent).toContain(t('common.loading'));
@@ -315,6 +453,26 @@ describe('the list kept on the phone, and the two drop-down lists gone', () => {
     localStorage.setItem('glos-driver-trips:did:d', '{"tripId":"trip_out"}');
     expect(keptTrips('did:d')).toBeNull();
   });
+  it('keeps the least a load near me must pay, per driver, until it is taken off (2026-12-03)', () => {
+    saveNearEarn('did:a', 750);
+    expect(savedNearEarn('did:a')).toBe(750);
+    expect(savedNearEarn('did:b')).toBeNull();
+    saveNearEarn('did:a', undefined);
+    expect(savedNearEarn('did:a')).toBeNull();
+    expect(localStorage.getItem('glos-driver-near-earn:did:a')).toBeNull();
+    localStorage.setItem('glos-driver-near-earn:did:c', '0');
+    expect(savedNearEarn('did:c')).toBeNull();
+    localStorage.setItem('glos-driver-near-earn:did:c', 'lots');
+    expect(savedNearEarn('did:c')).toBeNull();
+  });
+  it('kept as it changes in the hook, and read back at the next start without writing over what is typed', () => {
+    const hook = readFileSync('src/apps/driver/useDriverApp.ts', 'utf8').replace(/\r\n/g, '\n');
+    expect(hook).toContain('if (did) saveNearEarn(did, minEarnFilter(minEarn));');
+    expect(hook).toContain('if (did) saveRadius(did, radiusKm);');
+    expect(hook).toContain("minEarn: s.form.minEarn !== '' ? s.form.minEarn : String(savedNearEarn(did) ?? ''),");
+    // A held trip that starts where the phone is says so, never where it was saved.
+    expect(readFileSync('src/apps/driver/screens/HomeScreen.tsx', 'utf8')).toContain("from: state.pendingTrip.fromHere ? t('driver.routes.here') : state.pendingTrip.from.label");
+  });
   it('shows what the phone kept while the server is asked, says a failed read, and forgets it at sign-out', () => {
     const hook = readFileSync('src/apps/driver/useDriverApp.ts', 'utf8').replace(/\r\n/g, '\n');
     const load = hook.slice(hook.indexOf('const loadTrips = useCallback('), hook.indexOf('const putTrip = useCallback('));
@@ -326,7 +484,11 @@ describe('the list kept on the phone, and the two drop-down lists gone', () => {
   it('goes on a route from where the phone is only where it starts there; at its end, or with no start at all, sets nothing', () => {
     const hook = readFileSync('src/apps/driver/useDriverApp.ts', 'utf8').replace(/\r\n/g, '\n');
     const go = hook.slice(hook.indexOf('const goTrip = useCallback('), hook.indexOf('const linkedTrip = useRef'));
-    expect(go).toContain("startOf(trip, trip.fromHere ? await currentPosition(8_000) : null, t('driver.route.hereLabel'))");
+    // 2026-12-03 — a reading from the last two minutes at once; the phone is asked only where there is none.
+    expect(go).toContain("startOf(trip, trip.fromHere ? await herePosition(8_000) : null, t('driver.route.hereLabel'))");
+    // What this route asks a load to pay — never a box typed for something else.
+    expect(go).toContain('await runSuggest(route.from, route.to, trip.minEarn);');
+    expect(go).toContain('tripId: trip.tripId };');
     expect(go).toContain("if ('there' in start) return pushToast(");
     expect(go).toContain("if ('noHere' in start) return pushToast(");
     expect(go).toContain("if (start.saved) pushToast({ tone: 'warn', icon: 'pin', title: t('driver.toast.noLocation'), detail: t('driver.toast.routeFromSaved') });");
@@ -346,11 +508,24 @@ describe('the list kept on the phone, and the two drop-down lists gone', () => {
     }
     expect(part('const putTrip = useCallback(', 'const saveTrip = useCallback(')).toContain('withTrip(s.trips, changed)');
   });
+  it('repeats a road gone on from a saved route by going on the route again, from where the phone is now', () => {
+    const hook = readFileSync('src/apps/driver/useDriverApp.ts', 'utf8').replace(/\r\n/g, '\n');
+    const again = hook.slice(hook.indexOf('const repeatRoute = useCallback('), hook.indexOf('const setOfferIndex = useCallback('));
+    expect(again).toContain('const trip = r.tripId ? stateRef.current.trips?.find((x) => x.tripId === r.tripId) : undefined;');
+    expect(again).toContain('if (trip) return goTrip(trip);');
+    expect(again.indexOf('if (trip) return goTrip(trip);')).toBeLessThan(again.indexOf('client.api.declareLeg('));
+    // Near me asks the phone the same way, and is said on the shift at once.
+    const near = hook.slice(hook.indexOf('const findNearby = useCallback('), hook.indexOf('const repeatRoute = useCallback('));
+    expect(near).toContain('const at = await herePosition();');
+  });
   it('asks nobody for a list of shops and hubs, and shows no drop-down list for a route', () => {
     const hook = readFileSync('src/apps/driver/useDriverApp.ts', 'utf8');
     for (const gone of ['loadNodes', 'submitRoute', 'CUSTOM_PLACE', 'client.api.mdps()']) expect(hook).not.toContain(gone);
     const screen = readFileSync('src/apps/driver/screens/RouteScreen.tsx', 'utf8') + readFileSync('src/apps/driver/screens/Routes.tsx', 'utf8');
     expect(screen).not.toContain('<select');
+    // Nor the switch between two halves, a box for every route's least pay, or a "Repeat" of a road the list holds.
+    const find = readFileSync('src/apps/driver/screens/RouteScreen.tsx', 'utf8');
+    for (const gone of ['pmap-toggle', 'min-earn', 'driver.repeat', 'repeatRoute']) expect(find).not.toContain(gone);
     expect(screen).toContain('<RoutesList state={state} actions={actions} onShift />');
     expect(readFileSync('src/apps/driver/screens/HomeScreen.tsx', 'utf8')).toContain('<RoutesList state={state} actions={actions} onShift={false} />');
   });

@@ -121,6 +121,11 @@ describe('a driver’s saved trips', () => {
     trips.update('did:own', t.tripId, dto({ name: 'Morning run' }), THU_1300_EAT);
     expect(trips.update('did:own', t.tripId, dto({ startTime: '06:15', days: [2, 4] }), THU_1300_EAT)).toMatchObject({ name: 'Morning run', startTime: '06:15', days: [2, 4] });
     expect(trips.update('did:own', t.tripId, dto({ name: '  ' }), THU_1300_EAT).name).toBeUndefined();
+    // 2026-12-03 — the least a load must pay on it: kept while not sent, taken off when sent as nothing.
+    expect(trips.update('did:own', t.tripId, dto({ minEarn: 2500 }), THU_1300_EAT).minEarn).toBe(2500);
+    expect(trips.update('did:own', t.tripId, dto({ startTime: '06:30' }), THU_1300_EAT).minEarn).toBe(2500);
+    expect(trips.update('did:own', t.tripId, dto({ minEarn: 0 }), THU_1300_EAT).minEarn).toBeUndefined();
+    expect(trips.get(t.tripId).minEarn).toBeUndefined();
     expect(trips.listForDriver('did:own', THU_1300_EAT)).toHaveLength(1);
     // One the fleet set: the driver sees it, never changes it.
     const fleetTrip: StoredTrip = { tripId: 'trip_fleet', driverDid: 'did:fleet', setBy: 'fleet', managerDid: 'did:mgr', from: { label: 'A', lat: 0, lng: 37 }, to: { label: 'B', lat: 1, lng: 37 }, days: [1], startTime: '06:00', zone: 'Africa/Nairobi', skips: [], createdAt: '', updatedAt: '' };

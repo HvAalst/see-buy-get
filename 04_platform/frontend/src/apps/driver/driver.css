@@ -972,3 +972,67 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/*
+ * 2026-12-03 — HOW FAR "LOADS NEAR ME" LOOKS (the owner: "It doesn't look like an actionable km in/decreaser"). The old
+ * stepper's look lived in the Agent app's stylesheet only: here its "−" and "+" were bare signs. Two round buttons a
+ * gloved thumb finds, the distance large between them.
+ */
+.kmstep {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0 4px;
+  padding: 8px;
+  border: 1.5px solid var(--bd);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+
+.kmstep__btn {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--blue);
+  border-radius: 50%;
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+  cursor: pointer;
+}
+
+.kmstep__btn:active {
+  background: var(--blue);
+  color: var(--card);
+}
+
+.kmstep__btn:disabled {
+  border-color: var(--bd);
+  background: var(--bg);
+  color: var(--tx3);
+  cursor: not-allowed;
+}
+
+.kmstep__val {
+  flex: 1 1 auto;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--navy);
+}
+
+/* A row that is a label round a tick box: the whole row is the tap. */
+.row--tap {
+  cursor: pointer;
+}
+
+/* Codes read out at a counter — a job's, a parcel's — in letters of one width, as in the other apps. */
+.mono,
+.mono-t {
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}

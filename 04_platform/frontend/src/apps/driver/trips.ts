@@ -59,12 +59,14 @@ export interface RouteDraft {
   days: readonly number[];
   startTime?: string;
   zone?: string;
+  /** The least a load must pay to be shown on this route; none: every load. */
+  minEarn?: number;
 }
 
 /**
  * What is sent to save or change a route: ALL of it, each time — the server keeps what it is sent, so a field left out
  * is a field taken off (the days, the start where the phone is). The name goes empty too: an empty name is a name taken
- * off. No days: no time is sent. Nothing until complete: both ends named, and a time where there are days.
+ * off, and so does the least a load must pay (0: none). No days: no time is sent. Nothing until complete: both ends named, and a time where there are days.
  */
 export function routeBody(d: RouteDraft): Record<string, unknown> | null {
   const days = [...new Set(d.days)].filter((x) => x >= 0 && x <= 6).sort((a, b) => a - b);
@@ -82,12 +84,13 @@ export function routeBody(d: RouteDraft): Record<string, unknown> | null {
     ...(days.length ? { startTime: d.startTime } : {}),
     ...(d.fromHere ? { fromHere: true } : {}),
     ...(d.zone ? { zone: d.zone } : {}),
+    minEarn: d.minEarn && d.minEarn > 0 ? d.minEarn : 0,
   };
 }
 
 /** A saved route as a draft, to change one thing about it and send the rest as it stands. */
 export function draftOf(trip: SavedTrip): RouteDraft {
-  return { name: trip.name, from: trip.from, fromHere: Boolean(trip.fromHere), to: trip.to, days: trip.days, startTime: trip.startTime, zone: trip.zone };
+  return { name: trip.name, from: trip.from, fromHere: Boolean(trip.fromHere), to: trip.to, days: trip.days, startTime: trip.startTime, zone: trip.zone, minEarn: trip.minEarn };
 }
 
 /**

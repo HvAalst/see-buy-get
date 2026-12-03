@@ -3,7 +3,9 @@ import { Button, Card, ErrorNote, Icon, Listing, Note, OpenInMaps, Pill, PlacePi
 import type { SbgError } from '../../../lib/sbg';
 import { useT, type Translate } from '../../../shared/i18n';
 import { pinAfterRename, type GeoPoint, type PinSource } from '../../../shared/geo';
-import { canLocate, currentPosition } from '../../../shared/position';
+import { canLocate, herePosition } from '../../../shared/position';
+import { cash } from '../../../shared/money';
+import { MAX_WORK_RADIUS_KM, minEarnFilter } from '../logic';
 import { draftOf, hasWayBack, nextWords, phoneZone, routeBody, routeTitle, tripDaysWords, wayBackOf, type SavedTrip } from '../trips';
 import type { DriverActions, DriverState } from '../useDriverApp';
 
@@ -19,6 +21,12 @@ import type { DriverActions, DriverState } from '../useDriverApp';
  * is unless the driver says otherwise — and on a shift one tap on it sets the road. It is the same list as the saved trips:
  * a route with days and a time is a trip, rung like an alarm; one without is only there to be chosen. What can be done to a
  * route sits behind one button on its row, in a sheet of its own, where it was seven links under every row.
+ *
+ * 2026-12-03, later — "LOADS NEAR ME" IS THE FIRST ROW (the owner: "Nr 2 check also the radius of near me. It doesn't look
+ * like an actionable km in/decreaser"). The screen had a switch, "On my route" / "Near me", that changed everything under
+ * it; near me is now one more way to go, first in the list, and how far it looks sits in its own sheet with two large
+ * buttons — the old ones were styled only in another app's stylesheet, and in this one were bare "−" and "+" signs. The
+ * least a load must pay is a route's own, as it is near me, where it was one box under the list for every route.
  */
 
 /** The phone's own date (YYYY-MM-DD). */
@@ -54,7 +62,15 @@ function roadNote(t: Translate, note: PlaceNote): string {
   }
 }
 
-type Open = null | { kind: 'add' } | { kind: 'card' | 'change' | 'times' | 'back'; tripId: string };
+/** "Only loads paying at least KES 2,000": the least a load must pay, where one was set. */
+export function earnLine(amount: number | undefined, currency: string | undefined, t: Translate): string | null {
+  return amount && amount > 0 ? t('driver.routes.earnLine', { amount: cash(amount, currency) }) : null;
+}
+
+type Open = null | { kind: 'add' | 'near' } | { kind: 'card' | 'change' | 'times' | 'back' | 'earn'; tripId: string };
+
+/** What "going" is held as while "Loads near me" asks the phone and the server. */
+const NEAR = 'near';
 
 /**
  * The list, on the start screen and under "Find work". On a shift a tap on a route goes on it; off shift there is no shift
@@ -71,12 +87,18 @@ export function RoutesList({ state, actions, onShift }: { state: DriverState; ac
   const [going, setGoing] = useState<string | null>(null);
   const today = todayHere();
   const busy = state.busy !== null || going !== null;
-  const shown = open && open.kind !== 'add' ? (trips.find((x) => x.tripId === open.tripId) ?? null) : null;
+  const shown = open && 'tripId' in open ? (trips.find((x) => x.tripId === open.tripId) ?? null) : null;
   const close = () => setOpen(null);
   const go = async (trip: SavedTrip) => {
     setOpen(null);
     setGoing(trip.tripId);
     await actions.goTrip(trip);
+    setGoing(null);
+  };
+  const goNear = async () => {
+    setOpen(null);
+    setGoing(NEAR);
+    await actions.findNearby();
     setGoing(null);
   };
   /** The way back of a route with days asks its time; of one without, it is saved as it stands. */
@@ -96,6 +118,10 @@ export function RoutesList({ state, actions, onShift }: { state: DriverState; ac
             <Icon name="plus" size={20} /> {t('driver.routes.add')}
           </span>
         </Button>
+        {/* Always first, and never searched for: a rider's whole day, and a driver's wait in town. */}
+        <div class="rows routes__rows" role="list">
+          <NearRow state={state} onShift={onShift} busy={busy} going={going === NEAR} onGo={() => void goNear()} onOpen={() => setOpen({ kind: 'near' })} />
+        </div>
         {state.trips === null && !state.tripsError ? (
           <p class="hint" role="status">
             {t('common.loading')}
@@ -106,12 +132,13 @@ export function RoutesList({ state, actions, onShift }: { state: DriverState; ac
           {(rows) => (
             <div class="rows routes__rows" role="list">
               {rows.map((trip) => (
-                <RouteRow key={trip.tripId} trip={trip} onShift={onShift} today={today} busy={busy} going={going === trip.tripId} onGo={() => void go(trip)} onOpen={() => setOpen({ kind: 'card', tripId: trip.tripId })} />
+                <RouteRow key={trip.tripId} trip={trip} currency={state.session.currency} onShift={onShift} today={today} busy={busy} going={going === trip.tripId} onGo={() => void go(trip)} onOpen={() => setOpen({ kind: 'card', tripId: trip.tripId })} />
               ))}
             </div>
           )}
         </Listing>
       </div>
+      {open?.kind === 'near' ? <NearSheet state={state} actions={actions} onShift={onShift} onClose={close} onGo={() => void goNear()} /> : null}
       {open?.kind === 'add' ? <RouteSheet onClose={close} actions={actions} goes={onShift} onSaved={(trip) => (onShift ? void go(trip) : undefined)} /> : null}
       {shown && open?.kind === 'card' ? (
         <RouteCard
@@ -126,7 +153,18 @@ export function RoutesList({ state, actions, onShift }: { state: DriverState; ac
           onGo={() => void go(shown)}
           onChange={() => setOpen({ kind: 'change', tripId: shown.tripId })}
           onTimes={() => setOpen({ kind: 'times', tripId: shown.tripId })}
+          onEarn={() => setOpen({ kind: 'earn', tripId: shown.tripId })}
           onBack={() => void back(shown)}
+        />
+      ) : null}
+      {shown && open?.kind === 'earn' ? (
+        <EarnSheet
+          trip={shown}
+          onClose={close}
+          onSave={(minEarn) => {
+            const body = routeBody({ ...draftOf(shown), minEarn });
+            return body ? actions.changeTrip(shown, body) : Promise.resolve(null);
+          }}
         />
       ) : null}
       {shown && open?.kind === 'change' ? <RouteSheet onClose={close} actions={actions} trip={shown} goes={false} /> : null}
@@ -161,10 +199,138 @@ export function RoutesList({ state, actions, onShift }: { state: DriverState; ac
   );
 }
 
-function RouteRow({ trip, onShift, today, busy, going, onGo, onOpen }: { trip: SavedTrip; onShift: boolean; today: string; busy: boolean; going: boolean; onGo: () => void; onOpen: () => void }) {
+/**
+ * "Loads near me": no place to name — here, and how far. On a shift one tap looks; the pencil opens how far it looks and
+ * the least a load must pay. Off a shift the row opens them, to be set before the shift.
+ */
+function NearRow({ state, onShift, busy, going, onGo, onOpen }: { state: DriverState; onShift: boolean; busy: boolean; going: boolean; onGo: () => void; onOpen: () => void }) {
+  const t = useT();
+  const earn = earnLine(minEarnFilter(state.form.minEarn), state.session.currency, t);
+  return (
+    <div class="routerow" role="listitem" data-near>
+      <button type="button" class="row routerow__main" data-near-main disabled={busy} aria-busy={going ? 'true' : undefined} onClick={onShift ? onGo : onOpen}>
+        <span class="row__ic">
+          <Icon name="pin" size={24} />
+        </span>
+        <span class="row__body">
+          <span class="row__t">{t('driver.routes.nearTitle')}</span>
+          <span class="row__s">{going ? t('driver.route.locating') : t('driver.routes.nearLine', { km: state.form.radiusKm })}</span>
+          {earn ? <span class="row__meta">{earn}</span> : null}
+        </span>
+        <span class="row__end">
+          <Icon name={onShift ? 'chevronRight' : 'edit'} size={20} />
+        </span>
+      </button>
+      {onShift ? (
+        <button type="button" class="routerow__more" data-near-more disabled={busy} aria-label={t('driver.routes.nearMoreAria')} onClick={onOpen}>
+          <Icon name="edit" size={22} />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * How far: two large buttons and the distance between them, said as it changes. Kept the moment it changes — there is
+ * nothing to save, and nothing lost by closing the sheet.
+ */
+export function KmStepper({ km, onChange }: { km: number; onChange: (km: number) => void }) {
+  const t = useT();
+  return (
+    <div class="field">
+      <span class="field__label" id="near-km-l">
+        {t('driver.route.radiusLabel')}
+      </span>
+      <div class="kmstep" role="group" aria-labelledby="near-km-l">
+        <button type="button" class="kmstep__btn" data-km-less aria-label={t('driver.route.radiusLess')} disabled={km <= 1} onClick={() => onChange(km - 1)}>
+          <Icon name="minus" size={28} />
+        </button>
+        <span class="kmstep__val" aria-live="polite">
+          {t('driver.route.radiusValue', { km })}
+        </span>
+        <button type="button" class="kmstep__btn" data-km-more aria-label={t('driver.route.radiusMore')} disabled={km >= MAX_WORK_RADIUS_KM} onClick={() => onChange(km + 1)}>
+          <Icon name="plus" size={28} />
+        </button>
+      </div>
+      <span class="hint">{t('driver.routes.kmRange', { max: MAX_WORK_RADIUS_KM })}</span>
+    </div>
+  );
+}
+
+/** "Only freight paying at least": one box, near me and on a route alike. Blank: every load. */
+function EarnField({ id, value, hint, onInput }: { id: string; value: string; hint: string; onInput: (raw: string) => void }) {
+  const t = useT();
+  return (
+    <div class="field">
+      <label class="field__label" for={id}>
+        {t('driver.route.minEarnLabel')}
+      </label>
+      <input id={id} class="input" type="number" inputMode="decimal" min="0" step="1" placeholder={t('driver.route.minEarnPlaceholder')} value={value} onInput={(e) => onInput(e.currentTarget.value)} />
+      <span class="hint">{hint}</span>
+    </div>
+  );
+}
+
+/** "Loads near me", opened: how far it looks and the least a load must pay — both kept as they change. */
+function NearSheet({ state, actions, onShift, onClose, onGo }: { state: DriverState; actions: DriverActions; onShift: boolean; onClose: () => void; onGo: () => void }) {
+  const t = useT();
+  return (
+    <Sheet open onClose={onClose} title={t('driver.routes.nearTitle')}>
+      <div data-near-sheet>
+        <KmStepper km={state.form.radiusKm} onChange={actions.setRadius} />
+        <p class="card__note">{t('driver.route.radiusNote')}</p>
+        <EarnField id="near-earn" value={state.form.minEarn} hint={t('driver.routes.nearEarnHint')} onInput={actions.setNearEarn} />
+        {onShift ? (
+          <Button chevron={false} busy={state.busy === 'suggest'} onClick={onGo}>
+            {t('driver.route.findNear')}
+          </Button>
+        ) : (
+          <p class="card__note">{t('driver.routes.nearOffShift')}</p>
+        )}
+        <Button variant="link" onClick={onClose}>
+          {t('common.done')}
+        </Button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** The least a load must pay on one route: saved on the route, so the market run and the long haul each keep their own. */
+function EarnSheet({ trip, onClose, onSave }: { trip: SavedTrip; onClose: () => void; onSave: (minEarn: number | undefined) => Promise<SbgError | null> }) {
+  const t = useT();
+  const [raw, setRaw] = useState(trip.minEarn ? String(trip.minEarn) : '');
+  const [error, setError] = useState<SbgError | null>(null);
+  const [busy, setBusy] = useState(false);
+  const amount = minEarnFilter(raw);
+  const save = async () => {
+    setBusy(true);
+    const failed = await onSave(amount);
+    setBusy(false);
+    if (failed) return setError(failed);
+    onClose();
+  };
+  return (
+    <Sheet open onClose={onClose} title={t('driver.routes.earnTitle')}>
+      <div data-route-earn>
+        <p class="t-body">{routeLine(trip, t)}</p>
+        {error ? <ErrorNote error={error} /> : null}
+        <EarnField id="route-earn" value={raw} hint={t('driver.routes.earnHint')} onInput={setRaw} />
+        <Button chevron={false} busy={busy} onClick={() => void save()}>
+          {amount ? t('driver.trips.saveGo') : t('driver.routes.earnAny')}
+        </Button>
+        <Button variant="link" onClick={onClose}>
+          {t('driver.trips.keep')}
+        </Button>
+      </div>
+    </Sheet>
+  );
+}
+
+function RouteRow({ trip, currency, onShift, today, busy, going, onGo, onOpen }: { trip: SavedTrip; currency?: string; onShift: boolean; today: string; busy: boolean; going: boolean; onGo: () => void; onOpen: () => void }) {
   const t = useT();
   const title = routeTitle(trip);
   const times = timesLine(trip, today, t);
+  const earn = earnLine(trip.minEarn, currency, t);
   return (
     <div class="routerow" role="listitem" data-route={trip.tripId}>
       <button type="button" class="row routerow__main" data-route-main disabled={busy} aria-busy={going ? 'true' : undefined} onClick={onShift ? onGo : onOpen}>
@@ -176,6 +342,7 @@ function RouteRow({ trip, onShift, today, busy, going, onGo, onOpen }: { trip: S
           {/* While the phone is asked where it is, the row says so: the tap was taken, and the wait is the phone's. */}
           <span class="row__s">{going && trip.fromHere ? t('driver.route.locating') : routeLine(trip, t)}</span>
           {times ? <span class="row__meta">{times}</span> : null}
+          {earn ? <span class="row__meta">{earn}</span> : null}
           {trip.mine ? null : <span class="row__meta">{t('driver.trips.byFleet')}</span>}
         </span>
         <span class="row__end">
@@ -204,6 +371,7 @@ function RouteCard({
   onGo,
   onChange,
   onTimes,
+  onEarn,
   onBack,
 }: {
   trip: SavedTrip;
@@ -217,17 +385,20 @@ function RouteCard({
   onGo: () => void;
   onChange: () => void;
   onTimes: () => void;
+  onEarn: () => void;
   onBack: () => void;
 }) {
   const t = useT();
   // The days and times of a fleet's driver are their fleet's to set: a route of their own has none to give.
   const fleetDriver = Boolean(state.driver?.managerDid);
   const times = timesLine(trip, today, t);
+  const earn = earnLine(trip.minEarn, state.session.currency, t);
   return (
     <Sheet open onClose={onClose} title={routeTitle(trip)}>
       <div data-route-card={trip.tripId}>
         <p class="t-body">{routeLine(trip, t)}</p>
         {times ? <p class="card__note">{times}</p> : null}
+        {earn ? <p class="card__note">{earn}</p> : null}
         {trip.skips.length ? <p class="card__note">{t('driver.trips.skipped', { days: trip.skips.map((d) => String(Number(d.slice(8, 10)))).join(', ') })}</p> : null}
         {trip.mine ? null : <Pill tone="idle">{t('driver.trips.byFleet')}</Pill>}
         {onShift ? (
@@ -249,6 +420,9 @@ function RouteCard({
                 {t(trip.days.length ? 'driver.routes.times' : 'driver.routes.timesAdd')}
               </Button>
             )}
+            <Button variant="link" full={false} disabled={busy} onClick={onEarn}>
+              {t(trip.minEarn ? 'driver.routes.earnChange' : 'driver.routes.earnSet')}
+            </Button>
             {!trip.fromHere && !hasWayBack(trip, all) ? (
               <Button variant="link" full={false} disabled={busy} onClick={onBack}>
                 {t('driver.trips.addBack')}
@@ -316,8 +490,9 @@ export function RouteSheet({ onClose, actions, trip, goes, onSaved }: { onClose:
   const ask = () => {
     if (!canLocate()) return setHere({ state: 'off', point: null });
     setHere((h) => ({ ...h, state: 'asking' }));
-    void currentPosition(10_000).then((point) => setHere((h) => (point ? { state: 'idle', point } : { state: 'off', point: h.point })));
+    void herePosition(10_000).then((point) => setHere((h) => (point ? { state: 'idle', point } : { state: 'off', point: h.point })));
   };
+  // A reading from the last two minutes is where the phone is: the phone is asked only where there is none (2026-12-03).
   useEffect(() => {
     if (!trip) ask();
   }, []);

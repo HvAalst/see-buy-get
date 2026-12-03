@@ -66,9 +66,11 @@ export function usedPercent(capacityKg: number | null | undefined, remainingKg: 
 export const DEFAULT_WORK_RADIUS_KM = 5;
 export const MAX_WORK_RADIUS_KM = 15;
 
-export function defaultWorkMode(vehicleClass: string | undefined): 'route' | 'near' {
-  return vehicleClass === 'bike' || vehicleClass === 'motorcycle' || vehicleClass === 'tuktuk' ? 'near' : 'route';
+/** How far "Loads near me" looks, kept within its ends: whole kilometres, 1 to 15. */
+export function workRadius(km: number): number {
+  return Number.isFinite(km) ? Math.max(1, Math.min(MAX_WORK_RADIUS_KM, Math.round(km))) : DEFAULT_WORK_RADIUS_KM;
 }
+
 
 /** True once there is no usable space left — turns the capacity bar red. */
 export function isFull(remainingKg: number): boolean {

@@ -271,6 +271,8 @@ export class SavedTripService {
     if (!next.fromHere) delete trip.fromHere;
     // 2026-12-02 — a name given back empty is a name taken off; one not sent is kept.
     if (dto.name !== undefined && !dto.name.trim()) delete trip.name;
+    // 2026-12-03 — and the least a load must pay on this route: sent as nothing (0), taken off; not sent, kept.
+    if (dto.minEarn !== undefined && !(dto.minEarn > 0)) delete trip.minEarn;
     this.store.set(tripId, trip);
     return this.view(trip, now);
   }

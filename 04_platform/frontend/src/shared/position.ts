@@ -87,6 +87,27 @@ export function forgetFix(): void {
 }
 
 /**
+ * 2026-12-03 — WHERE THE PHONE IS, WITHOUT THE WAIT. A route tapped or a search near me asked the phone every time — up to
+ * eight seconds on a phone whose position had gone to sleep — while the shift's own watch had a reading from moments ago.
+ * A reading this fresh stands for where the phone is now; a vaguer one than `HERE_ROUGH_M` is a mast's guess, not a place.
+ */
+export const HERE_FRESH_MS = 120_000;
+export const HERE_ROUGH_M = 1_000;
+
+/** The phone's latest reading, if it is fresh and sure enough to stand for where it is now; else nothing. */
+export function recentPosition(now: number = Date.now()): GeoPoint | null {
+  if (!lastFix || now - lastFix.ms > HERE_FRESH_MS) return null;
+  if (lastFix.accuracyM !== undefined && lastFix.accuracyM > HERE_ROUGH_M) return null;
+  return { lat: lastFix.lat, lng: lastFix.lng };
+}
+
+/** Where the phone is: a fresh reading at once, else asked now, waiting no longer than `timeoutMs`. */
+export function herePosition(timeoutMs = 10_000): Promise<GeoPoint | null> {
+  const recent = recentPosition();
+  return recent ? Promise.resolve(recent) : currentPosition(timeoutMs);
+}
+
+/**
  * Decide whether a new fix is worth reporting. Pure, so the throttle is testable without a browser: the
  * expensive half of this feature is the judgement, not the plumbing.
  */

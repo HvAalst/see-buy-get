@@ -565,6 +565,8 @@ export interface SavedRoute {
   to: { lat: number; lng: number };
   fromLabel: string;
   toLabel: string;
+  /** 2026-12-03 — the saved route it was gone on from: repeated, it is gone on again — from where the phone is now. */
+  tripId?: string;
 }
 
 /**

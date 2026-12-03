@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { afterEach, beforeEach } from 'vitest';
-import { askEvery, forgetFix, handoverFix, HANDOVER_FIX_FRESH_MS, shouldReport } from './position';
+import { askEvery, forgetFix, handoverFix, HANDOVER_FIX_FRESH_MS, HERE_FRESH_MS, herePosition, recentPosition, shouldReport } from './position';
 
 const at = (lat: number, lng: number) => ({ lat, lng });
 
@@ -88,5 +88,53 @@ describe('handoverFix — where the phone was at a handover (2026-11-10)', () =>
     answer = null; // never answers: the browser's own timeout would fire; here the refusal path stands for it
     answer = (_ok, no) => setTimeout(no, 5);
     expect(await handoverFix(100)).toEqual({ none: true });
+  });
+});
+
+describe('herePosition — where the phone is, without the wait (2026-12-03)', () => {
+  let answer: ((ok: (p: GeolocationPosition) => void, no: () => void) => void) | null = null;
+  const asked = vi.fn();
+  const reading = (lat: number, lng: number, accuracy: number, timestamp: number) => ({ coords: { latitude: lat, longitude: lng, accuracy }, timestamp }) as unknown as GeolocationPosition;
+  beforeEach(() => {
+    forgetFix();
+    asked.mockReset();
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition: (ok: (p: GeolocationPosition) => void, no: () => void) => { asked(); answer?.(ok, no); } },
+    });
+  });
+  afterEach(() => {
+    answer = null;
+  });
+
+  it('gives a reading from the last two minutes at once, without asking the phone again', async () => {
+    const t0 = Date.now();
+    answer = (ok) => ok(reading(-1.28, 36.82, 20, t0));
+    expect(await herePosition(100)).toEqual({ lat: -1.28, lng: 36.82 });
+    expect(asked).toHaveBeenCalledTimes(1);
+    answer = (ok) => ok(reading(-1.3, 36.9, 20, Date.now()));
+    expect(await herePosition(100)).toEqual({ lat: -1.28, lng: 36.82 });
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(recentPosition(t0 + HERE_FRESH_MS)).toEqual({ lat: -1.28, lng: 36.82 });
+  });
+
+  it('asks again once the reading is older than that, or only a mast’s guess', async () => {
+    const t0 = Date.now();
+    answer = (ok) => ok(reading(-1.28, 36.82, 20, t0 - HERE_FRESH_MS - 1));
+    await herePosition(100);
+    expect(recentPosition()).toBeNull();
+    answer = (ok) => ok(reading(-1.3, 36.9, 20, Date.now()));
+    expect(await herePosition(100)).toEqual({ lat: -1.3, lng: 36.9 });
+    expect(asked).toHaveBeenCalledTimes(2);
+    answer = (ok) => ok(reading(-1.4, 36.7, 3_000, Date.now()));
+    forgetFix();
+    await herePosition(100);
+    expect(recentPosition()).toBeNull();
+    expect(asked).toHaveBeenCalledTimes(3);
+  });
+
+  it('says nothing where the phone cannot', async () => {
+    answer = (_ok, no) => no();
+    expect(await herePosition(100)).toBeNull();
   });
 });

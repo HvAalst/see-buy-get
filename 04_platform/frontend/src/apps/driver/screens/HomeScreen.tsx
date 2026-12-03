@@ -219,7 +219,7 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
 
       <FleetOfferNote state={state} onOpenFleet={onOpenFleet} />
       {/* 2026-11-12 — a trip's bell tapped off shift: its loads open the moment the shift starts. */}
-      {state.pendingTrip ? <Note tone="info" icon="truck" title={t('driver.trips.pendingTitle', { clock: state.pendingTrip.startTime ?? '', from: state.pendingTrip.from.label, to: state.pendingTrip.to.label })} detail={t('driver.trips.pendingBody')} /> : null}
+      {state.pendingTrip ? <Note tone="info" icon="truck" title={t('driver.trips.pendingTitle', { clock: state.pendingTrip.startTime ?? '', from: state.pendingTrip.fromHere ? t('driver.routes.here') : state.pendingTrip.from.label, to: state.pendingTrip.to.label })} detail={t('driver.trips.pendingBody')} /> : null}
       {removed ? (
         <Note tone="warn" icon="truck" title={t('driver.home.betweenTitle')} detail={`${removedLine(removed, formatDate(removed.at, { day: 'numeric', month: 'short' }), t)} ${removalWords(removed, t, Boolean(state.rideAlone?.offered))}`} />
       ) : null}

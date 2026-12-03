@@ -36,6 +36,7 @@ import { litresOf, loadSpaceBody,
   isFull,
   lastReadingBreached,
   minEarnFilter,
+  workRadius,
   cash,
   perKmText,
   offerSpoken,
@@ -339,6 +340,16 @@ describe('freight pricing (S34)', () => {
     // A destination we could not place says less rather than guessing at the second figure.
     expect(offerSpoken({ ...base, collectMin: 4 }, t)).toContain('4 extra minutes to collect it.');
     expect(offerSpoken({ ...base, collectMin: 4 }, t)).not.toContain('more to drop');
+  });
+
+  it('workRadius keeps how far near me looks within its ends: whole kilometres, 1 to 15 (2026-12-03)', () => {
+    expect(workRadius(6)).toBe(6);
+    expect(workRadius(0)).toBe(1);
+    expect(workRadius(-3)).toBe(1);
+    expect(workRadius(16)).toBe(15);
+    expect(workRadius(40)).toBe(15);
+    expect(workRadius(4.6)).toBe(5);
+    expect(workRadius(Number.NaN)).toBe(5);
   });
 
   it('minEarnFilter keeps only a finite POSITIVE floor — everything else means "show all"', () => {
