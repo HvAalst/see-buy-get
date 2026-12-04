@@ -3,7 +3,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import { RestingAccounts } from '../../foundation/auth/resting-accounts';
 import { RiskRegisterService } from './risk-register.service';
 import { refused } from './notice-words/refuse';
-import { listOf, number as numberShown, said } from './notice-words/say';
+import { listOf, number as numberShown, said, type Said } from './notice-words/say';
 import { randomBytes, randomInt, timingSafeEqual } from 'crypto';
 import { freshStickerCode, SECRET_LENGTH, stickerParts } from './sticker-proof';
 import { EventBus } from '../../foundation/events/event-bus.service';
@@ -54,6 +54,15 @@ const LEG_HISTORY = 5;
 const VEHICLE_HISTORY = 5;
 /** Wrong handover codes said against one shift before its code is replaced. A clerk mistypes; a guesser keeps going. */
 export const WRONG_HANDOVER_CODES = 5;
+/**
+ * 2026-12-04 — wrong pass codes one counter (or one driver taking over loads) may type in a day; past them it takes only a
+ * scanned pass until the day is out (the review of 12-04). Five wrong codes give a shift a new code, so a counter could
+ * otherwise go on trying new codes for ever, about one chance in a million each.
+ */
+export const COUNTER_WRONG_PASSES = 10;
+const COUNTER_WRONG_DAY_MS = 24 * 3_600_000;
+/** 2026-12-04 — how far back a pass of an earlier shift is still recognised as one (a step kept on a counter's phone without signal). */
+const EARLIER_SHIFT_MS = 7 * 24 * 3_600_000;
 /** Six digits: short enough to read out at a counter whose scanner is broken. */
 const freshHandoverCode = (): string => String(randomInt(0, 1_000_000)).padStart(6, '0');
 
@@ -115,6 +124,18 @@ export interface DriverPassNotice {
   /** The shop or hub where the fifth was typed — or, with `atDriver`, the driver taking over loads after a breakdown. */
   atName?: string;
   atDriver?: boolean;
+  /** 2026-12-04 — typed by SeeBuyGet staff in the console, acting for a counter (the review of 12-04). */
+  atStaff?: boolean;
+  /** 2026-12-04 — whose door it was, by its id: a second place within the hour is told at once (the second review of 12-04). */
+  atDid?: string;
+}
+
+/** 2026-12-04 — who typed or scanned a pass at a door: a counter, a driver taking over loads, or staff acting for a counter. */
+export interface PassTypedAt {
+  did?: string;
+  name?: string;
+  driver?: boolean;
+  staff?: boolean;
 }
 
 /** One vehicle a driver could start today on — projected for the picker, with whether it is free right now. */
@@ -203,10 +224,28 @@ export class FleetService {
    */
   private readonly handoverCodes = new PersistentMap<string, string>('pudo-fleet-handover-codes');
   /**
+   * 2026-12-04 — the codes a shift had before five wrong ones replaced them, by assignment id: a step kept on a counter's
+   * phone with one of them and sent after the driver began another shift is said as an earlier shift's, as one with that
+   * shift's last code is (earlierShiftHad; the second review of 12-04).
+   */
+  private readonly replacedCodes = new PersistentMap<string, string[]>('pudo-fleet-handover-codes-replaced');
+  /**
    * Wrong codes said against a shift, by assignment id. Kept over a restart since 2026-12-03: a server updated while
    * somebody guessed gave them five more tries.
    */
   private readonly wrongCodes = new PersistentMap<string, number>('pudo-fleet-handover-wrong');
+  /**
+   * 2026-12-04 — wrong pass codes typed by one counter (or one driver taking over loads) in its day, by its account: past
+   * COUNTER_WRONG_PASSES it takes only a scanned pass until the day is out (the review of 12-04).
+   */
+  private readonly wrongPassesAt = new PersistentMap<string, { count: number; since: string }>('pudo-fleet-pass-wrong-at');
+  /**
+   * 2026-12-04 — the drivers who put a vehicle on their own list by starting a shift with its sticker though it was not on
+   * it, by vehicle id. A new sticker for the vehicle takes it off their lists again: the office told of such a start makes
+   * one, and the driver it was about could otherwise start the vehicle from their list the next day, with no sticker and
+   * nobody told (the review of 12-04).
+   */
+  private readonly stickerReached = new PersistentMap<string, string[]>('pudo-fleet-sticker-reached');
   /**
    * 2026-12-03 — the secret in the pass's QR code, by assignment id: what a scan of the driver's phone carries and the six
    * digits read out do not. Where a code typed is not enough (a breakdown's loads taken over with no sure position), the
@@ -300,6 +339,9 @@ export class FleetService {
     }
     if (!this.drivers.clearedFor(driverDid, vehicle.vehicleClass)) throw refused('CANNOT_COUPLE', said('refuse.fleet.nameNotCleared', { driver: driver.displayName, kind: vehicleClassSaid(vehicle.vehicleClass) }));
     this.rememberVehicle(driverDid, vehicleId);
+    // 2026-12-04 — the office's own word: no longer a vehicle this driver reached by a sticker start off the list.
+    const reached = this.stickerReached.get(vehicleId);
+    if (reached?.includes(driverDid)) this.stickerReached.set(vehicleId, reached.filter((d) => d !== driverDid));
     void this.events.publish(GlosEvent.Pudo.DriverVehicleSuggested, { driverDid, vehicleId, plate: vehicle.plate, vehicleClass: vehicle.vehicleClass }, { source: 'pudo' }).catch(() => undefined);
     return { driverDid, vehicleId, plate: vehicle.plate };
   }
@@ -325,21 +367,49 @@ export class FleetService {
       shownBy = this.vehicles.proveHeld(vehicle, { qr: vehicleScan, check });
     } catch (e) {
       // The try that closed typing (the fifth wrong one): the office is told, by whom — a mistyping driver of its own, or not.
+      // 2026-12-04 — and how: a check code typed, or a QR code with another secret scanned — an old sticker still on it, or a
+      // copy (the review of 12-04: the notice said a check code was typed when the old sticker had been scanned).
       if (vehicle.managerDid && !typingWasClosed && this.vehicles.typingClosed(vehicle)) {
-        this.tellOffice(GlosEvent.Pudo.StickerTypingClosed, { fleetDid: vehicle.managerDid, vehicleId: vehicle.vehicleId, plate: vehicle.plate, driverDid, driverName: driver.displayName });
+        this.tellOffice(GlosEvent.Pudo.StickerTypingClosed, { fleetDid: vehicle.managerDid, vehicleId: vehicle.vehicleId, plate: vehicle.plate, driverDid, driverName: driver.displayName, shownBy: stickerParts(vehicleScan).secret ? 'scanned' : 'typed' });
       }
       throw e;
     }
     const assignment = this.couple(driverDid, vehicle.vehicleId, undefined, leg);
     if (vehicle.managerDid && !onList) {
+      // 2026-12-04 — kept, so a new sticker for it takes it off this driver's list again (stickerRenewed).
+      this.stickerReached.set(vehicle.vehicleId, [...new Set([...(this.stickerReached.get(vehicle.vehicleId) ?? []), driverDid])]);
       this.tellOffice(GlosEvent.Pudo.VehicleStartedBySticker, { fleetDid: vehicle.managerDid, vehicleId: vehicle.vehicleId, plate: vehicle.plate, driverDid, driverName: driver.displayName, shownBy });
     }
     return assignment;
   }
 
+  /**
+   * 2026-12-04 — A NEW STICKER FOR A VEHICLE TAKES IT OFF THE LISTS IT REACHED BY A STICKER START OFF THE LIST (the review of
+   * 12-04): the office told "{driver} started a shift on {plate} by its sticker" makes a new sticker, and that driver could
+   * still start it from their own list the next day, with no sticker and nobody told. A shift running now runs on: the
+   * office ends it if it should not. Says whose lists it left.
+   */
+  stickerRenewed(vehicleId: string): string[] {
+    const reached = this.stickerReached.get(vehicleId) ?? [];
+    for (const did of reached) {
+      const history = this.vehicleHistory.get(did);
+      if (history?.includes(vehicleId)) this.vehicleHistory.set(did, history.filter((id) => id !== vehicleId));
+    }
+    this.stickerReached.delete(vehicleId);
+    return reached;
+  }
+
   /** 2026-12-03 — a fleet's office told of its vehicle's sticker (NotificationDispatcher, kind vehicle_sticker). Never in the way. */
   private tellOffice(event: string, payload: VehicleStickerNotice): void {
     void this.events.publish(event, payload, { source: 'pudo' }).catch(() => undefined);
+  }
+
+  /**
+   * 2026-12-04 — whose vehicle it is, asked before anything about it is said to a driver starting a shift: its last reading,
+   * or the company asking for its daily check (the review of 12-04).
+   */
+  assertMayDrive(driverDid: string, vehicleId: string): void {
+    this.assertWhoseVehicle(this.drivers.get(driverDid), this.vehicles.get(vehicleId));
   }
 
   /** WHOSE VEHICLE IT IS decides who may drive it: a fleet's for its drivers, a courier's own for that courier. */
@@ -852,7 +922,7 @@ export class FleetService {
    * 2026-12-03 — and the driver and their office are told, with `at`, the counter or driver where the fifth was typed (the
    * owner: "I agree on all the weaknesses").
    */
-  badgeShown(shown: string, at?: { did?: string; name?: string; driver?: boolean }): string {
+  badgeShown(shown: string, at?: PassTypedAt, now: number = Date.now()): string {
     // 2026-12-03 — the pass's QR code has this shift's secret after it (handoverQrFor): read the pass without it.
     const typed = stickerParts(shown ?? '').code.trim().toUpperCase();
     if (this.drivers.byBadge(typed)) {
@@ -862,24 +932,105 @@ export class FleetService {
     const badge = cut > 0 ? typed.slice(0, cut) : '';
     const code = typed.slice(cut + 1);
     const driver = badge ? this.drivers.byBadge(badge) : undefined;
-    if (!driver || !/^\d{6}$/.test(code)) return typed;
+    if (!driver) return typed;
+    // 2026-12-04 — a driver's badge with something other than six digits after it is their pass mistyped: refused as a
+    // wrong code, never taken on as a badge nobody has (the review of 12-04: a bag was loaded onto it), and not counted —
+    // no code of theirs was tried.
+    if (!/^\d{6}$/.test(code)) throw refused('DRIVER_PASS_WRONG', said(this.activeForDriver(driver.did) ? 'refuse.fleet.passWrong' : 'refuse.fleet.driverNotOnShift'));
     const active = this.activeForDriver(driver.did);
+    // 2026-12-04 — A COUNTER THAT TYPED TOO MANY WRONG PASS CODES TODAY TAKES ONLY A SCANNED ONE until the day is out (the
+    // review of 12-04). The badge still never locks for the driver: the QR code on their phone works there as anywhere.
+    if (active && at?.did && this.typedTooMany(at.did, now) && !this.passScanned(shown, driver.did)) {
+      // 2026-12-04 — said to whoever tried: a counter, or a driver taking over loads at the roadside (the second review of 12-04).
+      throw refused('CODE_LOCKED', said(at.driver ? 'refuse.fleet.passScanOnlyTaker' : 'refuse.fleet.passScanOnly'), { field: 'driverBadgeId' });
+    }
     const kept = active ? this.handoverCodes.get(active.assignmentId) : undefined;
     if (active && kept && timingSafeEqual(Buffer.from(kept), Buffer.from(code))) {
       this.wrongCodes.delete(active.assignmentId);
       return badge;
     }
+    // 2026-12-04 — A PASS OF AN EARLIER SHIFT of this driver — a step kept on a counter's phone without signal and sent after
+    // the driver began another shift — is said as such and counted nowhere: nobody guessed it, and five of them gave the
+    // driver a new code in the middle of their day, with a notice naming the counter (the review of 12-04). With no shift
+    // running, "not on shift" says more: there is no badge to open again.
+    if (active && this.earlierShiftHad(driver.did, code, active.assignmentId, now)) {
+      throw refused('DRIVER_PASS_WRONG', said('refuse.fleet.passOfEarlierShift'));
+    }
     if (active) {
+      if (at?.did) this.countTypedWrong(at.did, now);
       const wrong = (this.wrongCodes.get(active.assignmentId) ?? 0) + 1;
       if (wrong >= WRONG_HANDOVER_CODES) {
+        const was = this.handoverCodes.get(active.assignmentId);
+        if (was) this.replacedCodes.set(active.assignmentId, [...(this.replacedCodes.get(active.assignmentId) ?? []), was]);
         this.handoverCodes.set(active.assignmentId, freshHandoverCode());
         this.passSecrets.delete(active.assignmentId); // a new pass: a new QR code with it
         this.wrongCodes.delete(active.assignmentId);
-        const notice: DriverPassNotice = { driverDid: driver.did, driverName: driver.displayName, ...(driver.managerDid ? { fleetDid: driver.managerDid } : {}), ...(at?.name?.trim() ? { atName: at.name.trim(), ...(at.driver ? { atDriver: true } : {}) } : {}) };
+        const where = at?.staff ? { atStaff: true as const } : at?.name?.trim() ? { atName: at.name.trim(), ...(at.driver ? { atDriver: true as const } : {}) } : {};
+        const notice: DriverPassNotice = {
+          driverDid: driver.did,
+          driverName: driver.displayName,
+          ...(driver.managerDid ? { fleetDid: driver.managerDid } : {}),
+          ...where,
+          ...(at?.did && !at.staff ? { atDid: at.did } : {}),
+        };
         void this.events.publish(GlosEvent.Pudo.DriverPassReplaced, notice, { source: 'pudo' }).catch(() => undefined);
       } else this.wrongCodes.set(active.assignmentId, wrong);
     }
     throw refused('DRIVER_PASS_WRONG', said(active ? 'refuse.fleet.passWrong' : 'refuse.fleet.driverNotOnShift'));
+  }
+
+  /** 2026-12-04 — whether this counter (or driver) has typed COUNTER_WRONG_PASSES wrong pass codes in the day begun at its first. */
+  private typedTooMany(atDid: string, now: number): boolean {
+    const day = this.wrongPassesAt.get(atDid);
+    return Boolean(day && now - Date.parse(day.since) < COUNTER_WRONG_DAY_MS && day.count >= COUNTER_WRONG_PASSES);
+  }
+
+  /** …one more, kept: a day begins at the first wrong code after the last day ran out. */
+  private countTypedWrong(atDid: string, now: number): void {
+    const day = this.wrongPassesAt.get(atDid);
+    const running = day && now - Date.parse(day.since) < COUNTER_WRONG_DAY_MS;
+    this.wrongPassesAt.set(atDid, running ? { count: day.count + 1, since: day.since } : { count: 1, since: new Date(now).toISOString() });
+  }
+
+  /**
+   * 2026-12-04 — whether `code` was the pass of one of this driver's shifts that ended in the last week (not `currentId`):
+   * its last code, or one five wrong codes replaced during it (the second review of 12-04).
+   */
+  private earlierShiftHad(driverDid: string, code: string, currentId: string | undefined, now: number): boolean {
+    const same = (was: string | undefined) => Boolean(was && was.length === code.length && timingSafeEqual(Buffer.from(was), Buffer.from(code)));
+    for (const a of this.assignments.values()) {
+      if (a.driverDid !== driverDid || a.assignmentId === currentId || a.status !== 'ended' || !a.endedAt) continue;
+      if (now - Date.parse(a.endedAt) > EARLIER_SHIFT_MS) continue;
+      if (same(this.handoverCodes.get(a.assignmentId)) || (this.replacedCodes.get(a.assignmentId) ?? []).some(same)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * 2026-12-04 — WHY A DRIVER WHOSE BADGE WE KNOW CANNOT TAKE A LOAD NOW (the second review of 12-04: one on shift but kept off
+   * the road was told "You are not on shift", and a counter "Unknown driver badge"). To the driver: not on shift, or what
+   * keeps them off the road. To a counter: not on shift, or only that they cannot now — never why: a suspension or a lapsed
+   * paper is not said across a counter.
+   */
+  cannotLoadSaid(driverDid: string, to: 'driver' | 'counter'): Said {
+    if (!this.activeForDriver(driverDid)) return said(to === 'driver' ? 'refuse.fleet.notOnShift' : 'refuse.fleet.driverNotOnShift');
+    if (to === 'counter') return said('refuse.fleet.driverCannotLoadNow');
+    const why = this.drivers.offRoadReasonsSaid?.(driverDid) ?? this.drivers.offRoadReasons(driverDid);
+    return why.length ? said('refuse.fleet.cannotLoadNow', { why: listOf(why, '; ') }) : said('refuse.fleet.cannotLoadStatus', { status: codeSaid('driver', this.drivers.get(driverDid).status) });
+  }
+
+  /**
+   * 2026-12-04 — WHOSE PASS IT IS, read without trying it: the driver whose badge it is, or starts with. For a door that
+   * hands to one driver only — the driver of a load, the driver carrying a bag, the driver whose vehicle broke down — asked
+   * before badgeShown, so somebody else's pass is refused with no wrong code counted against them (the review of 12-04: a
+   * driver taking over loads could run up wrong codes on any driver's pass, and a right guess was told as such).
+   */
+  passHolder(shown: string): string | undefined {
+    const typed = stickerParts(shown ?? '').code.trim().toUpperCase();
+    const whole = this.drivers.byBadge(typed);
+    if (whole) return whole.did;
+    const cut = typed.lastIndexOf('-');
+    return cut > 0 ? this.drivers.byBadge(typed.slice(0, cut))?.did : undefined;
   }
 
   /** This shift's code, made the first time it is asked for. */

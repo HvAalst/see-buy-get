@@ -45,7 +45,8 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
       <h1 class="scr__title">{t('mdp.sort.title')}</h1>
       <Explainer who={state.hub?.did} id="mdp.sort.how" text={t('mdp.sort.lede')} />
 
-      {state.error ? <ErrorNote error={state.error} /> : null}
+      {/* 2026-12-04 — a parcel held, or its bag held after wrong seal numbers, refused in the server's words (the review). */}
+      {state.error ? <ErrorNote error={state.error} asSaid /> : null}
 
       {/* 2026-10-27 — a parcel its store called off here: its new label, printed and put over the old one, then sorted. */}
       <RelabelCard state={state} actions={actions} />

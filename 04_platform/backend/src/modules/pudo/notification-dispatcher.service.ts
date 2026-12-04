@@ -351,6 +351,42 @@ const HOURS_SWEEP_MS = 5 * 60 * 1000;
 const BAG_CLOSED_OPENS: Record<BagHolderAt, string> = { hub: '/?go=newtote', driver: '/?go=loads', shop: '/?go=bag', business: '/?go=parcels', store: '/?go=dock' };
 
 /**
+ * 2026-12-04 — what its holder can do about a tag it fears was photographed (the review of 12-04: every holder but a hub was
+ * told to ask the hub it goes to, which may renew only a bag standing at it): a hub or a shop makes it a new tag where it
+ * stands; a driver hands it over on a scan of its QR code, shown on their phone; a dock's bag is given one where it is
+ * received.
+ */
+const BAG_RENEW_SAID: Record<BagHolderAt, NoticeKey> = {
+  hub: 'dispatch2.bagClosed.renewHere',
+  shop: 'dispatch2.bagClosed.renewShop',
+  driver: 'dispatch2.bagClosed.renewDriver',
+  business: 'dispatch2.bagClosed.renewDock',
+  store: 'dispatch2.bagClosed.renewDock',
+};
+
+/** 2026-12-04 — a driver and their office hear of their badge's new code at most once an hour; the rest are counted (the review of 12-04). */
+const PASS_TOLD_EVERY_MS = 60 * 60 * 1000;
+
+/**
+ * 2026-12-04 — what a driver and their office were told of their badge's new codes in the hour begun `at`: the places named,
+ * and the new codes held back since (`untold`, the last of them `held`). `at` 0 is an hour already run out: what is held is
+ * said by the next sweep (the second review of 12-04).
+ */
+interface PassTold {
+  at: number;
+  places: string[];
+  untold: number;
+  held?: DriverPassNotice;
+}
+
+/** Where the fifth wrong code was typed, as one key: another place within the hour is news, told at once. */
+function passPlaceOf(p: DriverPassNotice): string {
+  if (p.atStaff) return 'staff';
+  if (p.atDid) return `did:${p.atDid}`;
+  return p.atName ? `${p.atDriver ? 'driver' : 'at'}:${p.atName}` : 'counter';
+}
+
+/**
  * The missing documents as a sentence, NAMED rather than counted.
  *
  * "2 missing" is a number the applicant has to ring somebody to decode, which is the opposite of the
@@ -380,6 +416,9 @@ function wordsFor(missing: string[]): string {
 @Injectable()
 export class NotificationDispatcher implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(NotificationDispatcher.name);
+
+  /** 2026-12-04 — what each driver was told of their badge's new codes this hour, and what was held back. In memory: one server. */
+  private readonly passToldAt = new Map<string, PassTold>();
 
   /** "Near you" radius + a fan-out cap so one tote never pings a whole city of drivers. */
   private static readonly NEARBY_DRIVER_KM = 8;
@@ -460,7 +499,11 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     this.lateTimer.unref?.();
     // And a shift that has run long: nothing HAPPENS when thirteen hours pass, so nothing ever said so.
     void this.sweepHours().catch(() => undefined);
-    this.hoursTimer = setInterval(() => void this.sweepHours().catch(() => undefined), HOURS_SWEEP_MS);
+    // …and, on the same clock, a badge's new codes held back within the hour, said once the hour has run out.
+    this.hoursTimer = setInterval(() => {
+      void this.sweepHours().catch(() => undefined);
+      void this.sweepPassNotices().catch(() => undefined);
+    }, HOURS_SWEEP_MS);
     this.hoursTimer.unref?.();
     // And a closed bag nobody near has taken: nothing happens when no driver comes, so it is offered further away.
     this.wideTimer = setInterval(() => void this.sweepBagsWaiting().catch(() => undefined), WIDE_OFFER_SWEEP_MS);
@@ -1964,7 +2007,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
               said('dispatch2.stickerStart.title', vars),
               said('dispatch2.stickerStart.body', { ...vars, how: said(p.shownBy === 'typed' ? 'dispatch2.stickerStart.howTyped' : 'dispatch2.stickerStart.howScanned') }),
             )
-          : noticeOf(said('dispatch2.stickerClosed.title', vars), said('dispatch2.stickerClosed.body', vars))),
+          : // 2026-12-04 — the fifth wrong one as it came: a check code typed, or an old sticker (or a copy) scanned (the review of 12-04).
+            noticeOf(said('dispatch2.stickerClosed.title', vars), said(p.shownBy === 'scanned' ? 'dispatch2.stickerClosed.bodyScanned' : 'dispatch2.stickerClosed.body', vars))),
         // Where a new sticker is made: the Fleet app's Vehicles.
         link: '/?go=vehicles',
         tag: what === 'started' ? `sticker-start:${p.vehicleId}:${p.driverDid}` : `sticker-closed:${p.vehicleId}`,
@@ -1978,7 +2022,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
   /**
    * 2026-12-03 — A BAG'S TAG WITH TYPING CLOSED, to whoever holds the bag (the owner: "I agree on all the weaknesses"): the
    * hub, the shop, the store or business at whose dock it stands, or the driver carrying it — with who typed the fifth
-   * wrong check code. The bag goes on as it was: one scan of its QR code opens typing again; a hub can make it a new tag.
+   * wrong check code. The bag goes on as it was: one scan of its QR code opens typing again; a hub or a shop can make it a
+   * new tag where it stands (2026-12-04).
    */
   private async onBagTypingClosed(p: BagTypingClosedNotice): Promise<void> {
     if (!p?.code || !p.locationId) return;
@@ -1991,12 +2036,14 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     // Where its holder sees the bag: a hub where a new tag is made, a driver's loads, a shop's bags, a business's parcels,
     // a store's dock.
     const link = BAG_CLOSED_OPENS[holder.at];
-    const by = p.byName ?? said('dispatch2.bagClosed.someone');
-    const renew = said(holder.at === 'hub' ? 'dispatch2.bagClosed.renewHere' : 'dispatch2.bagClosed.renewAtHub');
+    // 2026-12-04 — staff in the console said as such; the fifth wrong one as it came, a check code typed or an old tag (or a
+    // copy) scanned (the review of 12-04).
+    const by = p.byStaff ? said('dispatch2.bagClosed.staff') : (p.byName ?? said('dispatch2.bagClosed.someone'));
+    const renew = said(BAG_RENEW_SAID[holder.at]);
     try {
       await this.notifications.notify(holder.did, {
         kind: 'bag_sticker',
-        ...noticeOf(said('dispatch2.bagClosed.title', { code: p.code }), said('dispatch2.bagClosed.body', { code: p.code, by, renew })),
+        ...noticeOf(said('dispatch2.bagClosed.title', { code: p.code }), said(p.shownBy === 'scanned' ? 'dispatch2.bagClosed.bodyScanned' : 'dispatch2.bagClosed.body', { code: p.code, by, renew })),
         link,
         tag: `bag-closed:${p.code}`,
         data: { code: p.code },
@@ -2011,20 +2058,79 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
    * driver, whose screen at the counter now shows an old code until the badge is opened again, and their office, who
    * knows whether that counter or that driver had any business with them. Where the fifth was typed is said.
    */
-  private async onPassReplaced(p: DriverPassNotice): Promise<void> {
+  private async onPassReplaced(p: DriverPassNotice, now: number = Date.now()): Promise<void> {
     if (!p?.driverDid) return;
-    const where = p.atName ? said(p.atDriver ? 'dispatch2.passNew.byDriver' : 'dispatch2.passNew.at', { place: p.atName }) : said('dispatch2.passNew.atUnknown');
+    // 2026-12-04 — AT MOST ONE AN HOUR FROM ONE PLACE (the reviews of 12-04): a counter typing codes in a loop gave the badge
+    // a new code every five, and each sent two notices and two pushes. A repeat from a place already named this hour is
+    // counted, and said with the next notice — or, when none comes, once the hour has run out (sweepPassNotices). Another
+    // place, or staff, is news, told at once: held back, the driver and their office would hear only of the first.
+    const place = passPlaceOf(p);
+    const last = this.passToldAt.get(p.driverDid);
+    const inHour = last !== undefined && now - last.at < PASS_TOLD_EVERY_MS;
+    if (inHour && last.places.includes(place)) {
+      this.passToldAt.set(p.driverDid, { ...last, untold: last.untold + 1, held: p });
+      return;
+    }
+    const more = last?.untold ?? 0;
+    // Marked before the notices go, so a new code arriving meanwhile is counted rather than told twice…
+    this.passToldAt.set(p.driverDid, inHour ? { at: last.at, places: [...last.places, place], untold: 0 } : { at: now, places: [place], untold: 0 });
+    // …and kept, to be said by the next new code or the next sweep, when the driver's notice could not be stored.
+    if (!(await this.tellPassNew(p, more))) this.passHeldBack(p.driverDid, more + 1, p);
+  }
+
+  /**
+   * 2026-12-04 — NEW BADGE CODES HELD BACK, SAID WHEN THE HOUR RUNS OUT (the second review of 12-04): a repeat within the hour
+   * waited for a next new code that may never come, and the driver and their office never heard of it. The last one held is
+   * said, with how many more there were. An hour run out with nothing held is forgotten. Returns how many drivers were told.
+   */
+  async sweepPassNotices(now: number = Date.now()): Promise<number> {
+    let told = 0;
+    for (const [driverDid, entry] of [...this.passToldAt]) {
+      if (now - entry.at < PASS_TOLD_EVERY_MS) continue;
+      const held = entry.held;
+      if (!held || entry.untold < 1) {
+        this.passToldAt.delete(driverDid);
+        continue;
+      }
+      this.passToldAt.set(driverDid, { at: now, places: [passPlaceOf(held)], untold: 0 });
+      if (await this.tellPassNew(held, entry.untold - 1)) told += 1;
+      else this.passHeldBack(driverDid, entry.untold, held);
+    }
+    return told;
+  }
+
+  /** Notices that could not be stored: held, with any counted meanwhile, for the next new code or the next sweep to say. */
+  private passHeldBack(driverDid: string, untold: number, held: DriverPassNotice): void {
+    const meanwhile = this.passToldAt.get(driverDid);
+    this.passToldAt.set(driverDid, { at: 0, places: [], untold: untold + (meanwhile?.untold ?? 0), held: meanwhile?.held ?? held });
+  }
+
+  /**
+   * The badge's new code, said to the driver and their office, with `more` new codes nobody was told of. True once the
+   * driver's notice is stored: the office's alone failing is not a reason to tell the driver again.
+   */
+  private async tellPassNew(p: DriverPassNotice, more: number): Promise<boolean> {
+    const where = p.atStaff ? said('dispatch2.passNew.byStaff') : p.atName ? said(p.atDriver ? 'dispatch2.passNew.byDriver' : 'dispatch2.passNew.at', { place: p.atName }) : said('dispatch2.passNew.atUnknown');
     const tag = `pass-new:${p.driverDid}`;
     const data = { driverDid: p.driverDid };
     try {
-      await this.notifications.notify(p.driverDid, { kind: 'driver_pass', ...noticeOf(said('dispatch2.passNew.driver.title'), said('dispatch2.passNew.driver.body', { where })), link: '/?go=home', tag, data });
-      if (p.fleetDid) {
-        const vars = { driver: p.driverName, where };
-        await this.notifications.notify(p.fleetDid, { kind: 'driver_pass', ...noticeOf(said('dispatch2.passNew.office.title', vars), said('dispatch2.passNew.office.body', vars)), link: '/?go=drivers', tag, data });
-      }
+      // 2026-12-04 — it opens "Show my badge" itself, where the new code is (one tap; the review of 12-04).
+      const driverBody = more ? said('dispatch2.passNew.driver.bodyMore', { where, count: more }) : said('dispatch2.passNew.driver.body', { where });
+      await this.notifications.notify(p.driverDid, { kind: 'driver_pass', ...noticeOf(said('dispatch2.passNew.driver.title'), driverBody), link: '/?go=badge', tag, data });
     } catch (err) {
       this.logger.warn(`badge notice failed for ${p.driverDid}: ${(err as Error).message}`);
+      return false;
     }
+    if (p.fleetDid) {
+      try {
+        const vars = { driver: p.driverName, where };
+        const officeBody = more ? said('dispatch2.passNew.office.bodyMore', { ...vars, count: more }) : said('dispatch2.passNew.office.body', vars);
+        await this.notifications.notify(p.fleetDid, { kind: 'driver_pass', ...noticeOf(said('dispatch2.passNew.office.title', vars), officeBody), link: '/?go=drivers', tag, data });
+      } catch (err) {
+        this.logger.warn(`badge notice to the office failed for ${p.driverDid}: ${(err as Error).message}`);
+      }
+    }
+    return true;
   }
 
   /**

@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
@@ -55,6 +56,9 @@ export class HubCarrierController {
   @Roles('mdp', 'operator')
   @Post('mdps/:id/carrier-moves')
   @AtTheCounter()
+  // 2026-12-04 — a door that checks a driver's pass: a limit on how often one account knocks (the second review of 12-04).
+  @UseGuards(RateLimitGuard)
+  @RateLimit(60, 15 * 60)
   send(@Param('id') id: string, @Body() dto: SendCarriersDto, @Actor() actor: IntrospectionResult): CarrierMoveView {
     const hub = this.assertHub(id, actor, false);
     return this.moves.send(id, dto, actor?.actorName?.trim() || hub.name);

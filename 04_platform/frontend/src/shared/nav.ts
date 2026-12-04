@@ -370,6 +370,11 @@ export interface ScreenNavOptions<S extends string> {
    * data, the route's offers while they wait), or not at all where the tab bar would not (off shift). Defaults to `go`.
    */
   open?: (to: S) => void;
+  /**
+   * 2026-12-04 — a `?go=` that is no screen but a sheet on one (the Driver app's `badge`: "Show my badge", where a badge's
+   * new code is), handed to the app to open itself. Anything it does not know it ignores, as before.
+   */
+  other?: (key: string) => void;
 }
 
 export interface ScreenNav<S extends string> {
@@ -488,7 +493,7 @@ export function useScreenNav<S extends string>(o: ScreenNavOptions<S>): ScreenNa
     () =>
       onLaunch('go', (key) => {
         const to = launchScreen(key, opts.current.launch);
-        if (!to) return;
+        if (!to) return void opts.current.other?.(key);
         wanted.current = to;
         fns.current.openWanted();
       }),

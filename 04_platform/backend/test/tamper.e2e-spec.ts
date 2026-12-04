@@ -272,7 +272,7 @@ describe('the tamper protocol, over the wire', () => {
     await http().post(`/v1/sbg/totes/${bag}/fill`).set(operator).send({ parcelId: one.parcelId }).expect(201);
     await http().post(`/v1/sbg/totes/${bag}/close`).set(hubToken).send({ photoRef: await photo(hubToken, 'seal') }).expect(201);
     for (const code of [bag, shopBag]) {
-      await http().post(`/v1/sbg/totes/${code}/load`).set(operator).send({ driverBadgeId: 'BUS-9' }).expect(201);
+      await http().post(`/v1/sbg/totes/${code}/load`).set(operator).send({ driverBadgeId: bus.badgeId }).expect(201);
       await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(operator).send({ code, bagQr: qrOf(code), receipt: { photoRef: await photo(hubToken, 'seal'), asClosed: true } }).expect(201);
     }
 
@@ -299,7 +299,7 @@ describe('the tamper protocol, over the wire', () => {
     const sortedTwo = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(operator).send({ parcelId: two.parcelId }).expect(201)).body;
     // A bag moves whole: a held parcel inside it — held here without the take-out a report makes — and it does not move.
     app.get(ParcelService).hold(two.parcelId, { since: new Date().toISOString(), finding: 'wrap_cut', stage: 'hub', exceptionId: 'tmp_direct', where: 'at the hub' }, 'test');
-    expect((await http().post(`/v1/sbg/totes/${sortedTwo.toteCode}/load`).set(operator).send({ driverBadgeId: 'BUS-9' }).expect(409)).body.code).toBe('UNIT_HELD');
+    expect((await http().post(`/v1/sbg/totes/${sortedTwo.toteCode}/load`).set(operator).send({ driverBadgeId: bus.badgeId }).expect(409)).body.code).toBe('UNIT_HELD');
     // Refused before anything is written: the bag is where it was, still filling, with the parcel in it.
     expect((await http().get(`/v1/sbg/totes/${sortedTwo.toteCode}`).set(operator).expect(200)).body).toMatchObject({ status: 'filling', parcels: expect.arrayContaining([two.parcelId]) });
   });

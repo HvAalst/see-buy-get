@@ -33,7 +33,7 @@ export function LoadScreen({ state, actions }: LoadScreenProps) {
       <h1 class="scr__title">{t('mdp.load.title')}</h1>
       <Explainer who={state.hub?.did} id="mdp.load.how" text={t('mdp.load.lede')} />
 
-      {state.error ? <ErrorNote error={state.error} /> : null}
+      {state.error ? <ErrorNote error={state.error} asSaid /> : null}
 
       {bags.length === 0 ? (
         <Card>

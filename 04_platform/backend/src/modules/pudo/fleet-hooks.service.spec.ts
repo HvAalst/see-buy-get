@@ -178,13 +178,14 @@ describe('a vehicle’s sticker, told to the fleet’s own system', () => {
     hooks.setAddress({ fleetDid: 'did:glos:kilima', name: 'Office' }, 'https://tms.example.com/hooks');
     const notice = { fleetDid: 'did:glos:kilima', vehicleId: 'veh_7', plate: 'KDT 100T', driverDid: 'did:glos:amos', driverName: 'Amos', shownBy: 'typed' };
     handlers.get(GlosEvent.Pudo.VehicleStartedBySticker)!({ payload: notice });
-    handlers.get(GlosEvent.Pudo.StickerTypingClosed)!({ payload: { ...notice, shownBy: undefined } });
+    // 2026-12-04 — the fifth wrong one as it came: here an old sticker (or a copy) scanned.
+    handlers.get(GlosEvent.Pudo.StickerTypingClosed)!({ payload: { ...notice, shownBy: 'scanned' } });
     handlers.get(GlosEvent.Pudo.VehicleStartedBySticker)!({ payload: { ...notice, fleetDid: 'did:glos:other' } });
     const messages = hooks.view('did:glos:kilima').messages;
     expect(messages.map((m) => m.event).sort()).toEqual(['vehicle.started_off_list', 'vehicle.sticker_typing_closed']);
     const of = (event: string) => JSON.parse(messages.find((m) => m.event === event)!.body).data;
     expect(of('vehicle.started_off_list')).toEqual({ sticker: { vehicleId: 'veh_7', plate: 'KDT 100T', driverDid: 'did:glos:amos', driverName: 'Amos', shownBy: 'typed' } });
-    expect(of('vehicle.sticker_typing_closed')).toEqual({ sticker: { vehicleId: 'veh_7', plate: 'KDT 100T', driverDid: 'did:glos:amos', driverName: 'Amos' } });
+    expect(of('vehicle.sticker_typing_closed')).toEqual({ sticker: { vehicleId: 'veh_7', plate: 'KDT 100T', driverDid: 'did:glos:amos', driverName: 'Amos', shownBy: 'scanned' } });
     expect(hooks.view('did:glos:other').messages).toEqual([]);
   });
 });

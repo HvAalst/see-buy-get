@@ -1436,7 +1436,7 @@ describe('PUDO Light', () => {
       controller.sealDockBag(store.vendorId, first.code, { closure: closedBy(store.did) } as never, asStore);
       // Closed, into the corner: the place is free again — and the corner full, the store told.
       expect((controller.dockPlan(store.vendorId, asStore) as any).staging).toEqual({ capacity: 1, used: 0, free: 1, closed: { waiting: 1, corner: 1 } });
-      expect(told).toEqual([expect.objectContaining({ kind: 'bag_room' })]);
+      expect(told).toEqual([expect.objectContaining({ kind: 'bag_room', link: '/?go=dock' })]);
       const b = mint();
       const second: any = controller.openDockBag(store.vendorId, { destZone: dest.did } as never, asStore);
       controller.fillDockBag(store.vendorId, second.code, { parcelId: b } as never, asStore);
@@ -1445,9 +1445,37 @@ describe('PUDO Light', () => {
       expect((controller.dockPlan(store.vendorId, asStore) as any).staging).toEqual({ capacity: 1, used: 1, free: 0, closed: { waiting: 2, corner: 1 } });
       expect(() => controller.openDockBag(store.vendorId, { destZone: dest.did } as never, asStore)).toThrow(/corner for closed bags is full \(1\)/);
       expect(told).toHaveLength(1);
+      // 2026-12-04 — a bag whose typing five wrong check codes closed says so on the dock's list (the review of 12-04).
+      for (let i = 0; i < 5; i += 1) expect(() => totes.proveHeld(totes.requireByCode(first.code), { check: 'ZZZZZZ' })).toThrow(/bag/);
+      const listed = (controller.dockPlan(store.vendorId, asStore) as any).bags as Array<{ code: string; typingClosed?: boolean }>;
+      expect(listed.find((x) => x.code === first.code)).toMatchObject({ typingClosed: true });
+      expect(listed.find((x) => x.code === second.code)).not.toHaveProperty('typingClosed');
       // Its place said again without a corner keeps the corner it said.
       controller.setCollectionPoint(store.vendorId, { ...place, bays: 2 } as never, asStore);
       expect(vendors.get(store.vendorId).collection!.closedRoom).toBe(1);
+    } finally {
+      dockSvc.notifications = was;
+    }
+  });
+
+  it('tells a business — not the store record behind its parcel account — that the corner at its own place is full, opened on its parcels (2026-12-04)', () => {
+    const dest = onboardAgent('Biz Corner Dest', 'SouthTown', 50);
+    if (!corridors.forZones('NorthTown', 'SouthTown')) corridors.addCorridor({ name: 'biz-corner', originZone: 'NorthTown', destZone: 'SouthTown' });
+    const BUSINESS = 'did:glos:corner-business';
+    const store = vendors.openForBusiness({ entityId: 'ent_corner_business', did: BUSINESS, name: 'Corner Business', country: 'KE' });
+    vendors.topUp(store.vendorId, 500);
+    vendors.setCollectionPoint(store.vendorId, { label: 'Business yard', zone: 'NorthTown', location: { lat: -1.21, lng: 36.81 }, bays: 1, closedRoom: 1 });
+    // A business's parcel: its content photo is the business's own.
+    const parcelId = (controller.createInbound({ vendorId: store.vendorId, destPudoDid: dest.did, buyerMobile: '+254700556', size: 'S', contentPhotoRef: photoBy(BUSINESS) } as never, { role: 'genesis', did: store.did } as never) as any).parcel.parcelId as string;
+    const told: Array<{ did: string; kind: string; link?: string }> = [];
+    const dockSvc = (controller as any).dock;
+    const was = dockSvc.notifications;
+    dockSvc.notifications = { notify: async (did: string, n: { kind: string; link?: string }) => void told.push({ did, ...n }) };
+    try {
+      const bag = dockSvc.openBag(store.vendorId, dest.did);
+      dockSvc.fillBag(bag.code, store.vendorId, parcelId);
+      dockSvc.sealBag(bag.code, store.vendorId, { closure: closedBy(BUSINESS) });
+      expect(told).toEqual([expect.objectContaining({ did: BUSINESS, kind: 'bag_room', link: '/?go=parcels' })]);
     } finally {
       dockSvc.notifications = was;
     }
@@ -1903,6 +1931,18 @@ describe('PUDO Light', () => {
     expect(() => controller.sealDockBag(store.vendorId, bag.code, {} as never, asStore)).toThrow(/photograph the bag closed/); // round 36 — closed for the road
     const sealed: any = controller.sealDockBag(store.vendorId, bag.code, { closure: closedBy(store.did) } as never, asStore);
     expect(sealed.tote.status).toBe('available'); // sealing is what publishes it, exactly as at a counter
+    // 2026-12-04 — its tag on the store's screen (the owner: "point 1 and 2"): the code that changes every 30 seconds, asked
+    // for when it is shown; the dock's list keeps only its check code. Not another store's to show.
+    const printed = totes.sticker(totes.byCodeMaybe(bag.code)!);
+    const shown = controller.dockBagSticker(store.vendorId, bag.code, asStore);
+    expect(shown).toMatchObject({ code: bag.code, check: printed.check, typingClosed: false });
+    expect(shown.qr).toMatch(new RegExp(`^sbg:tote:${bag.code}:[2-9A-HJKMNP-Z]{24}$`));
+    expect(shown.qr).not.toBe(printed.qr);
+    const listed = (controller.dockPlan(store.vendorId, asStore) as { bags: Array<{ code: string; check?: string; qr?: string }> }).bags.find((b) => b.code === bag.code)!;
+    expect(listed.check).toBe(printed.check);
+    expect(listed).not.toHaveProperty('qr');
+    const rival = vendors.register({ name: 'Rival dock' });
+    expect(() => controller.dockBagSticker(rival.vendorId, bag.code, { role: 'genesis', did: rival.did } as never)).toThrow();
 
     // A driver is told where to come — the dock resolves as a pickup place like a shop or a hub does.
     await Promise.resolve();
@@ -1913,6 +1953,21 @@ describe('PUDO Light', () => {
     // Custody moves when the BAG does, not before: until the driver scans it, the goods are the store's.
     expect(parcels.get(p1).status).toBe('Created');
     dispatch.claim(offer.offerId);
+    closeForTest(bag.code);
+    // 2026-12-04 — the driver taking it themselves by its number and check code is measured from the door's pin, and told
+    // so when far; a door saved by its address has no pin to measure from, and takes the QR code only (the review of 12-04).
+    const asItsDriver = { active: true, role: 'driver', did: d.did } as never;
+    const tag = totes.sticker(totes.byCodeMaybe(bag.code)!);
+    const sure = (p: { lat: number; lng: number }) => ({ ...p, accuracyM: 8, fixAt: new Date().toISOString() });
+    const typedAt = (p: { lat: number; lng: number }) => ({ bagCheck: tag.check, take: { photoRef: photoBy(d.did), asClosed: true }, position: sure(p) }) as never;
+    expect(() => controller.loadBag(bag.code, typedAt({ lat: dock.lat + 0.05, lng: dock.lng }), asItsDriver)).toThrow(new RegExp(`^Your phone is about 5.6 km from the pin of the loading door where bag ${bag.code} stands, and its number or the tag printed on it counts only there\\.`));
+    // 2026-12-04 — the code on the store's screen, which changes every 30 seconds, is not judged by where the phone is (the
+    // owner: "point 1 and 2"; here still no photograph, so nothing is written).
+    expect(() => controller.loadBag(bag.code, { bagQr: totes.liveSticker(totes.byCodeMaybe(bag.code)!).qr, position: sure({ lat: dock.lat + 0.05, lng: dock.lng }) } as never, asItsDriver)).toThrow(/Photograph the bag as you take it/);
+    vendors.setCollectionPoint(store.vendorId, { label: 'Njiro warehouse, gate 2', zone: 'NorthTown', location: dock, locationFrom: 'address' });
+    expect(() => controller.loadBag(bag.code, typedAt(dock), asItsDriver)).toThrow(new RegExp(`^Where bag ${bag.code} stands has no pin of its own on the map`));
+    vendors.setCollectionPoint(store.vendorId, { label: 'Njiro warehouse, gate 2', zone: 'NorthTown', location: dock });
+    expect(totes.byCodeMaybe(bag.code)!.status).not.toBe('in_transit');
     closeForTest(bag.code);
     mdps.loadBag(bag.code, drivers.get(d.did).badgeId!);
     expect(parcels.get(p1).status).toBe('On_Bus');
@@ -8108,11 +8163,15 @@ describe('PUDO Light', () => {
       const { d } = onShift();
       const office = managers.register({ companyName: 'Pass Haulage', contactPhone: '+254800977', ownerFullName: 'P H', ownerNationalId: 'MGR-PASS', location: { lat: -1.2, lng: 36.8 }, requirements: { businessRegistrationNo: 'BRN-PASS', transportOperatorLicence: 'TOL-PASS', taxId: 'TAX-PASS' } });
       drivers.get(d.did).managerDid = office.did;
-      const read = (actor: never) => controller.driverSession(d.did, actor) as { handoverPass?: string; active: boolean };
+      const read = (actor: never) => controller.driverSession(d.did, actor) as { handoverPass?: string; handoverQr?: string; active: boolean };
       expect(read(asDriver(d.did)).handoverPass).toBeDefined();
       expect(read(asOffice(office.did)).active).toBe(true);
       expect(read(asOffice(office.did))).not.toHaveProperty('handoverPass');
       expect(read(staff)).not.toHaveProperty('handoverPass');
+      // 2026-12-04 — nor the pass's QR code, which carries this shift's secret (the review of 12-04).
+      expect(read(asDriver(d.did)).handoverQr).toMatch(new RegExp(`^${read(asDriver(d.did)).handoverPass}:[2-9A-HJKMNP-Z]{24}$`));
+      expect(read(asOffice(office.did))).not.toHaveProperty('handoverQr');
+      expect(read(staff)).not.toHaveProperty('handoverQr');
       // Nor is it anywhere on the shift itself, which the office and staff read.
       expect(JSON.stringify(fleet.activeForDriver(d.did))).not.toContain(read(asDriver(d.did)).handoverPass!.slice(-6));
     });
@@ -8125,8 +8184,54 @@ describe('PUDO Light', () => {
       fleet.couple(d.did, vehicles.list({}).find((v) => v.plate === `PS-${seq}`)!.vehicleId, corridors.forZones('NorthTown', 'SouthTown')!.corridorId);
       const next = (controller.driverSession(d.did, asDriver(d.did)) as { handoverPass?: string }).handoverPass!;
       expect(next).not.toBe(pass);
-      expect(() => handTo(origin, pass, parcelId)).toThrow(/not the code on the driver’s phone/);
+      // 2026-12-04 — said as a pass of an earlier shift (a step kept on a counter's phone without signal, sent after the next
+      // shift began), and counted nowhere: five of them do not give the new shift a new code (the review of 12-04).
+      const replaced: unknown[] = [];
+      events.subscribe(GlosEvent.Pudo.DriverPassReplaced, (e) => void replaced.push(e.payload));
+      for (let n = 0; n < 5; n += 1) expect(() => handTo(origin, pass, parcelId)).toThrow(/That code is from an earlier shift of this driver/);
+      expect(replaced).toEqual([]);
       expect(handTo(origin, next, parcelId).handed).toEqual([parcelId]);
+    });
+
+    it('takes only a scanned pass at a counter that typed ten wrong codes in a day — the driver’s badge never locks', () => {
+      const first = onShift();
+      const second = onShift();
+      const third = onShift();
+      const counter = first.origin;
+      const replaced: unknown[] = [];
+      events.subscribe(GlosEvent.Pudo.DriverPassReplaced, (e) => void replaced.push(e.payload));
+      const wrongOf = (s: { badge: string; pass: string }, n: number) => `${s.badge}-${String((Number(s.pass.slice(-6)) + n) % 1_000_000).padStart(6, '0')}`;
+      // Four wrong on each of two drivers' passes and two on a third's: ten at one counter, and no driver's code replaced.
+      const tries: Array<[typeof first, number]> = [[first, 4], [second, 4], [third, 2]];
+      for (const [s, times] of tries) for (let n = 1; n <= times; n += 1) expect(() => handTo(counter, wrongOf(s, n), first.parcelId)).toThrow(/not the code on the driver’s phone/);
+      expect(replaced).toEqual([]);
+      // Typed there now, even the right pass is not taken; nor a wrong one, which counts against nobody's shift.
+      expect(() => handTo(counter, first.pass, first.parcelId)).toThrow(/Too many wrong badge codes were tried at this counter in the last day/);
+      for (let n = 5; n <= 7; n += 1) expect(() => handTo(counter, wrongOf(second, n), first.parcelId)).toThrow(/Too many wrong badge codes/);
+      expect(replaced).toEqual([]);
+      expect(parcels.get(first.parcelId).status).toBe('At_PUDO');
+      // The QR code on the driver's phone works there as anywhere.
+      expect(handTo(counter, fleet.handoverQrFor(first.d.did)!, first.parcelId).handed).toEqual([first.parcelId]);
+      // Another counter types as before.
+      expect(handTo(second.origin, second.pass, second.parcelId).handed).toEqual([second.parcelId]);
+      // A day on, a typed pass is taken at the first counter again.
+      expect(fleet.badgeShown(third.pass, { did: counter.did, name: counter.shopName }, Date.now() + 25 * 3_600_000)).toBe(third.badge);
+    });
+
+    it('says SeeBuyGet staff typed it when the fifth wrong code came from the console', () => {
+      const { origin, d, badge, pass, parcelId } = onShift();
+      const replaced: unknown[] = [];
+      events.subscribe(GlosEvent.Pudo.DriverPassReplaced, (e) => void replaced.push(e.payload));
+      const wrong = (n: number) => `${badge}-${String((Number(pass.slice(-6)) + n) % 1_000_000).padStart(6, '0')}`;
+      for (let n = 1; n <= 5; n += 1) expect(() => controller.handover({ agentDid: origin.did, driverBadgeId: wrong(n), parcelIds: [parcelId] } as never, staff)).toThrow(/not the code on the driver’s phone/);
+      expect(replaced).toEqual([{ driverDid: d.did, driverName: d.displayName, atStaff: true }]);
+    });
+
+    it('refuses a driver’s badge with anything but six digits after it as a wrong code — never a badge nobody has — counted nowhere', () => {
+      const { origin, badge, pass, parcelId } = onShift();
+      for (let n = 0; n < 6; n += 1) expect(() => handTo(origin, `${badge}-12345`, parcelId)).toThrow(/not the code on the driver’s phone/);
+      expect(parcels.get(parcelId).status).toBe('At_PUDO');
+      expect(handTo(origin, pass, parcelId).handed).toEqual([parcelId]);
     });
 
     it('replaces the code after five wrong ones — a clerk mistypes, a guesser keeps going', () => {
@@ -8150,16 +8255,19 @@ describe('PUDO Light', () => {
       const second = another(2);
       for (let n = 1; n <= 4; n += 1) expect(() => handTo(origin, wrong(n), second)).toThrow(/not the code on the driver’s phone/);
       expect(handTo(origin, pass, second).handed).toEqual([second]);
-      // Five wrong in a row replace it: the old code hands over nothing, the phone's new one does.
-      const third = another(3);
-      for (let n = 1; n <= 5; n += 1) expect(() => handTo(origin, wrong(n), third)).toThrow(/not the code on the driver’s phone/);
+      // Five wrong in a row replace it: the old code hands over nothing, the phone's new one does. (2026-12-04 — at another
+      // counter: this one typed eight wrong today, and a counter past ten takes only a scanned pass until the day is out.)
+      const elsewhere = onboardAgent(`Pass Counter ${seq} B`, 'NorthTown', 50);
+      const third = `${parcelId}-3`;
+      parcels.accept({ agentDid: elsewhere.did, parcelId: third, size: 'S', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(elsewhere.did) });
+      for (let n = 1; n <= 5; n += 1) expect(() => handTo(elsewhere, wrong(n), third)).toThrow(/not the code on the driver’s phone/);
       // Said once, naming the driver and the counter where the fifth was typed.
-      expect(replaced).toEqual([{ driverDid: d.did, driverName: d.displayName, atName: origin.shopName }]);
-      expect(() => handTo(origin, pass, third)).toThrow(/not the code on the driver’s phone/);
+      expect(replaced).toEqual([{ driverDid: d.did, driverName: d.displayName, atName: elsewhere.shopName, atDid: elsewhere.did }]);
+      expect(() => handTo(elsewhere, pass, third)).toThrow(/not the code on the driver’s phone/);
       expect(replaced).toHaveLength(1);
       const fresh = (controller.driverSession(d.did, asDriver(d.did)) as { handoverPass?: string }).handoverPass!;
       expect(fresh).not.toBe(pass);
-      expect(handTo(origin, fresh, third).handed).toEqual([third]);
+      expect(handTo(elsewhere, fresh, third).handed).toEqual([third]);
     });
 
     it('still takes a bus driver on staff’s corridor list as shown — and that list is staff’s to read', () => {
@@ -8200,15 +8308,24 @@ describe('PUDO Light', () => {
       // 2026-12-03 — at the bag: its number typed with nothing to say where the phone is goes no further — scan it instead.
       const tag = totes.sticker(totes.byCodeMaybe(two)!);
       expect(() => controller.loadBag(two, {} as never, asDriver(other.d.did))).toThrow(/not sure enough to show you are at bag/);
+      // 2026-12-04 — the tag printed on it, from a phone that cannot say where it is: a photo of it scans anywhere (the owner:
+      // "point 1 and 2"); the code on the shop's screen, which changes every 30 seconds, counts; one shown two minutes ago
+      // reached us too late, and is said as such.
+      expect(() => controller.loadBag(two, { bagQr: tag.qr } as never, asDriver(other.d.did))).toThrow(/the tag printed on it counts only there: a photo of a tag scans anywhere/);
+      const live = () => totes.liveSticker(totes.byCodeMaybe(two)!).qr;
+      expect(() => controller.loadBag(two, { bagQr: totes.liveSticker(totes.byCodeMaybe(two)!, Date.now() - 120_000).qr } as never, asDriver(other.d.did))).toThrow(/had changed by the time it reached SeeBuyGet/);
       // Round 37 — taken on its seal: the driver photographs it as they take it, as it was closed.
-      expect(() => controller.loadBag(two, { bagQr: tag.qr } as never, asDriver(other.d.did))).toThrow(/Photograph the bag as you take it/);
+      expect(() => controller.loadBag(two, { bagQr: live() } as never, asDriver(other.d.did))).toThrow(/Photograph the bag as you take it/);
       expect(totes.byCodeMaybe(two)!.status).not.toBe('in_transit');
       // 2026-11-10 — and where the driver's phone was, measured from the shop the bag stood at.
       const at = { lat: origin.location!.lat + 0.0009, lng: origin.location!.lng };
       const take = { photoRef: photoBy(other.d.did), asClosed: true };
       const sure = (p: { lat: number; lng: number }) => ({ ...p, accuracyM: 8, fixAt: new Date().toISOString() });
-      // 2026-12-03 — a sure reading 5.6 km away refuses it, scanned or not; a wrong check code is refused near it.
-      expect(() => controller.loadBag(two, { bagQr: tag.qr, take, position: sure({ lat: origin.location!.lat + 0.05, lng: origin.location!.lng }) } as never, asDriver(other.d.did))).toThrow(/about 5.6 km from where bag/);
+      // 2026-12-03 — a sure reading 5.6 km away refuses its printed tag or its number; a wrong check code is refused near it.
+      const far = sure({ lat: origin.location!.lat + 0.05, lng: origin.location!.lng });
+      expect(() => controller.loadBag(two, { bagQr: tag.qr, take, position: far } as never, asDriver(other.d.did))).toThrow(/about 5.6 km from where bag/);
+      // …and the live code is not judged by where the phone is (here: still no photograph, so nothing written).
+      expect(() => controller.loadBag(two, { bagQr: live(), position: far } as never, asDriver(other.d.did))).toThrow(/Photograph the bag as you take it/);
       expect(() => controller.loadBag(two, { bagCheck: 'ZZZZZZ', take, position: sure(at) } as never, asDriver(other.d.did))).toThrow(/not the check code of bag/);
       controller.loadBag(two, { bagCheck: tag.check, take, position: sure(at) } as never, asDriver(other.d.did));
       expect(totes.byCodeMaybe(two)!.carriedBy).toBe(other.d.did);
@@ -8218,6 +8335,35 @@ describe('PUDO Light', () => {
       expect(bagClosures.current(totes.byCodeMaybe(one)!)!.taken).toBeUndefined();
       mdps.takeBag(one, d.did, 'Test', { photoRef: photoBy(d.did), asClosed: true }, undefined, { none: true });
       expect(bagClosures.current(totes.byCodeMaybe(one)!)!.taken!.position).toEqual({ none: true });
+    });
+
+    it('takes a bag scanned off the shop’s screen with no signal when the step reaches us, only where the phone surely stood by it (2026-12-04)', () => {
+      // The owner: "I love the idea of point 1 and 2", and "a counter should wait for signal": a driver's own load scanned
+      // off the screen of whoever holds the bag is kept on their phone (frontend shared/outbox.ts ownLoadKeepable) and
+      // reaches us after the code has changed. Late, it counts as the printed tag does: where the phone surely stood by the
+      // bag when it was scanned — never from 5.6 km away.
+      const { origin, d: stranger } = onShift();
+      const rider = onShift();
+      const mdp = mdps.register({ name: `Late Hub ${seq}`, zones: ['SouthTown'], location: { lat: -1.25, lng: 36.85 } }, { approvedBy: 'staff' });
+      const bag = totes.register(origin.did);
+      totes.assign(bag.code, mdp.mdpId, mdp.name);
+      parcels.accept({ agentDid: origin.did, parcelId: `LATE-BAG-${seq}`, size: 'S', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(origin.did) });
+      mdps.fillTote(bag.code, `LATE-BAG-${seq}`);
+      closeForTest(bag.code);
+      const scannedAt = Date.now() - 3 * 60_000;
+      const late = totes.liveSticker(totes.byCodeMaybe(bag.code)!, scannedAt).qr;
+      const take = { photoRef: photoBy(rider.d.did), asClosed: true };
+      const fixed = (p: { lat: number; lng: number }) => ({ ...p, accuracyM: 8, fixAt: new Date(scannedAt).toISOString() });
+      const observedAt = new Date(scannedAt + 5_000).toISOString();
+      const near = { lat: origin.location!.lat + 0.0009, lng: origin.location!.lng };
+      const far = { lat: origin.location!.lat + 0.05, lng: origin.location!.lng };
+      expect(() => controller.loadBag(bag.code, { bagQr: late, take, position: fixed(far), observedAt } as never, asDriver(rider.d.did))).toThrow(/about 5.6 km from where bag/);
+      expect(totes.byCodeMaybe(bag.code)!.status).not.toBe('in_transit');
+      controller.loadBag(bag.code, { bagQr: late, take, position: fixed(near), observedAt } as never, asDriver(rider.d.did));
+      expect(totes.byCodeMaybe(bag.code)!.carriedBy).toBe(rider.d.did);
+      // The code on the screen is then the carrying driver's to show at the next counter — and no other driver's.
+      expect((controller.bagSticker(bag.code, asDriver(rider.d.did)) as { code: string }).code).toBe(bag.code);
+      expect(() => controller.bagSticker(bag.code, asDriver(stranger.did))).toThrow(/is not at your shop or hub/);
     });
 
     it('lets only a driver say what is on the road — staff pass the door and are refused inside', () => {
@@ -14610,10 +14756,13 @@ describe('PUDO Light', () => {
         // Its driver cannot take it over until the hub hands it over; the hub hands it only to its driver.
         expect(() => dispatch.pickupFreight(load.freightId, rider.did, { confirmed: requiredLoadKeys(taken), securementPhotoId: photoBy(rider.did) })).toThrow(/show your pass at its counter/);
         const other = coupleTipper('CPLX', { min: 0.8, max: 1.5 });
-        expect(() => withLoads.handToDriver(hub.mdpId, id, drivers.get(other.did).badgeId!, 'Floor')).toThrow(/That pass is not the driver of load/);
-        expect(withLoads.handToDriver(hub.mdpId, id, drivers.get(rider.did).badgeId!, 'Floor')).toEqual([]);
+        expect(() => withLoads.handToDriver(hub.mdpId, id, fleet.handoverQrFor(other.did)!, 'Floor')).toThrow(/That pass is not the driver of load/);
+        // 2026-12-04 — by the pass on the driver's phone, as at every counter: the badge number on its own hands over nothing,
+        // and the pass's QR code, its secret and all, is taken (the review of 12-04: the door took the bare badge and refused the pass).
+        expect(() => withLoads.handToDriver(hub.mdpId, id, drivers.get(rider.did).badgeId!, 'Floor')).toThrow(/on its own hands over nothing/);
+        expect(withLoads.handToDriver(hub.mdpId, id, fleet.handoverQrFor(rider.did)!, 'Floor')).toEqual([]);
         expect(parcels.get(id).custody?.at(-1)).toMatchObject({ holderKind: 'driver', holderId: rider.did });
-        expect(() => withLoads.handToDriver(hub.mdpId, id, drivers.get(rider.did).badgeId!, 'Floor')).toThrow(/No box called off here|handed to its driver already/);
+        expect(() => withLoads.handToDriver(hub.mdpId, id, fleet.handoverPassFor(rider.did)!, 'Floor')).toThrow(/No box called off here|handed to its driver already/);
         // Taken over, delivered at the store's door: the store holds its goods again.
         dispatch.pickupFreight(load.freightId, rider.did, { confirmed: requiredLoadKeys(taken), securementPhotoId: photoBy(rider.did) });
         dispatch.deliverFreight(load.freightId, rider.did, { confirmed: requiredUnloadKeys(), receiverName: 'Wanjiku at the gate', podPhotoId: photoBy(rider.did) });

@@ -66,6 +66,12 @@ describe('the phone’s position at a handover (2026-11-10)', () => {
     expect(nearProblem(near, 'typed', act)).toBeUndefined();
     expect(nearProblem(far, 'typed', act)).toBe('far');
     expect([rough, old, unsaid, none, noPin].map((p) => nearProblem(p, 'typed', act))).toEqual(['unsure', 'unsure', 'unsure', 'unsure', 'unsure']);
+    // 2026-12-04 — a bag's printed tag, which a photo carries anywhere, as a typed number (the owner: "point 1 and 2")…
+    expect(nearProblem(near, 'printed', act)).toBeUndefined();
+    expect(nearProblem(far, 'printed', act)).toBe('far');
+    expect([rough, old, unsaid, none, noPin].map((p) => nearProblem(p, 'printed', act))).toEqual(['unsure', 'unsure', 'unsure', 'unsure', 'unsure']);
+    // …and the code on the holder's screen, which changes every 30 seconds, wherever the phone is.
+    expect([near, far, rough, old, unsaid, none, noPin].map((p) => nearProblem(p, 'live', act))).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, undefined]);
     expect(kmSaid(5_560)).toEqual({ en: '5.6', number: 5.6, decimals: 1 });
     expect(kmSaid(23_400)).toEqual({ en: '23', number: 23, decimals: 0 });
   });

@@ -1992,6 +1992,8 @@ export class Claimable {
   @ApiPropertyOptional({ type: [SealToFind] }) seals?: SealToFind[];
   /** Round 37 — a bag, to the driver holding it: how it was closed, and whether they have read its seal. */
   @ApiPropertyOptional({ type: BagSealForDriver }) bagSeal?: BagSealForDriver;
+  /** 2026-12-04 — a bag's GS1 returnable-asset code (GRAI), as on its barcode: the app tells its own barcode from another's. */
+  @ApiPropertyOptional() grai?: string;
   /** Round 35 — held under the tamper protocol: it does not change hands until operations releases it. */
   @ApiPropertyOptional({ type: UnitHold }) held?: UnitHold;
   /** Round 35 — tampering was reported at the receiver's door: the seals may be said not as the note says once released. */

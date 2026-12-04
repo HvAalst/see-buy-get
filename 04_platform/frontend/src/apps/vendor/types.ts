@@ -85,8 +85,9 @@ export interface VendorView {
 export interface DockPlan {
   groups: Array<{ key: string; label: string; parcelIds: string[]; openBagCode?: string }>;
   /** `waitsFor` (2026-11-02): closed, and held on the dock for room at the hub it goes to — that hub's name. */
-  /** 2026-12-03 — qr: its tag's QR code with the bag's secret in it; check: the check code under it — shown for the driver. */
-  bags: Array<{ code: string; destinationLabel?: string; parcelIds: string[]; parcels: number; fillPct: number; status: string; waitsFor?: string; qr?: string; check?: string }>;
+  /** 2026-12-03 — check: the check code under its tag's QR code. 2026-12-04 — typingClosed: five wrong check codes closed
+   *  typing its number, until its QR code is scanned. Its QR code is asked for when it is shown: it changes every 30 seconds. */
+  bags: Array<{ code: string; destinationLabel?: string; parcelIds: string[]; parcels: number; fillPct: number; status: string; waitsFor?: string; check?: string; typingClosed?: boolean }>;
   staging: { capacity: number; used: number; free: number; closed?: { waiting: number; corner: number } };
   /** 2026-11-06 — the hubs its parcels could be sent through instead, nearest first. */
   ways?: Array<{ id: string; label: string; km: number }>;

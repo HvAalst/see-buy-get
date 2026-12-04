@@ -178,7 +178,7 @@ export class BusinessParcelService {
     if (!OWN_PLACES.includes(site.kind)) throw refused('INVALID_INPUT', said('refuse.businessParcel.isAPortOrA', { name: site.name }), { field: 'siteId' });
     const near = this.nearestShop(site.location);
     if (!near) throw refused('INVALID_STATE', said('refuse.businessParcel.noShopOfOursIs', { COLLECT_NEAR_KM, name: site.name }), { field: 'siteId' });
-    this.vendors.setCollectionPoint(v.vendorId, { label: site.name, zone: near.zone, country: this.agents.countryOf(near), location: site.location, ...(bays ? { bays } : {}), ...(closedRoom !== undefined ? { closedRoom } : {}), siteId: site.siteId });
+    this.vendors.setCollectionPoint(v.vendorId, { label: site.name, zone: near.zone, country: this.agents.countryOf(near), location: site.location, ...(bays ? { bays } : {}), ...(closedRoom !== undefined ? { closedRoom } : {}), siteId: site.siteId, locationFrom: site.from });
     return this.account(who);
   }
 
@@ -190,7 +190,7 @@ export class BusinessParcelService {
   collectRoom(who: ParcelActor, bays: number, closedRoom: number): BusinessParcelAccountView {
     const v = this.requireCollecting(who);
     const c = v.collection!;
-    this.vendors.setCollectionPoint(v.vendorId, { label: c.label, zone: c.zone, ...(c.country ? { country: c.country } : {}), location: c.location, bays, closedRoom, ...(c.siteId ? { siteId: c.siteId } : {}) });
+    this.vendors.setCollectionPoint(v.vendorId, { label: c.label, zone: c.zone, ...(c.country ? { country: c.country } : {}), location: c.location, bays, closedRoom, ...(c.siteId ? { siteId: c.siteId } : {}), ...(c.locationFrom ? { locationFrom: c.locationFrom } : {}) });
     return this.account(who);
   }
 
@@ -212,7 +212,7 @@ export class BusinessParcelService {
       groups: plan.groups
         .map((g) => ({ key: g.key, label: g.label, parcels: g.parcelIds.map((id) => this.parcels.get(id)).filter((p) => !p.toteId).map((p) => this.rowOf(p)), ...(g.openBagCode ? { openBagCode: g.openBagCode } : {}) }))
         .filter((g) => g.parcels.length > 0),
-      bags: plan.bags.map((b) => ({ code: b.code, ...(b.destinationLabel ? { destination: b.destinationLabel } : {}), parcelIds: b.parcelIds, fillPct: b.fillPct, status: b.status, qr: b.qr, check: b.check })),
+      bags: plan.bags.map((b) => ({ code: b.code, ...(b.destinationLabel ? { destination: b.destinationLabel } : {}), parcelIds: b.parcelIds, fillPct: b.fillPct, status: b.status, check: b.check, ...(b.typingClosed ? { typingClosed: true } : {}) })),
       capacity: plan.staging.capacity,
       used: plan.staging.used,
       free: plan.staging.free,
@@ -220,6 +220,14 @@ export class BusinessParcelService {
       corner: plan.staging.closed.corner,
       ways: plan.ways,
     };
+  }
+
+  /**
+   * 2026-12-04 — a bag at its own place, its code for the screen: it changes every 30 seconds, so a driver scans it there
+   * (the owner: "I love the idea of point 1 and 2"). Only a bag standing there.
+   */
+  dockBagSticker(who: ParcelActor, code: string): { code: string; qr: string; check: string; changesAt: string; typingClosed: boolean } {
+    return this.dock.liveTag(this.requireCollecting(who).vendorId, code);
   }
 
   /**

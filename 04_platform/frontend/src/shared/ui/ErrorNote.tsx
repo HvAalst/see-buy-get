@@ -50,6 +50,9 @@ const SAY: Record<string, string> = {
   'error.code_locked': 'That code is locked. Ask for a new one.',
   // 2026-12-03 — the server's own sentence says how far, or to scan instead (SERVER_SAYS); this is for when it sent none.
   'error.not_near': 'You are not where it is. Go to it and scan its QR code.',
+  // 2026-12-04 — the tamper protocol's hold; the server's own sentence names what was found and where (SERVER_SAYS). This
+  // line names nobody who holds it: a bag held by a third wrong seal number is released by whoever the server says.
+  'error.held': 'This is held and cannot change hands until it is released. Keep it apart, as it is.',
   // A SIGN-IN THAT WAS REFUSED. One code answers every door — a phone and PIN, an email and password, a store's
   // ID and secret, an authenticator code — so the sentence names none of them: it used to say "That PIN is not
   // right" to somebody who had typed a password. The server's detail says which, where a screen shows it.
@@ -122,7 +125,8 @@ const OVERRIDE: Record<string, string> = {
 // NEW_LABEL (2026-10-27): which new label goes over the old one is the server's to say — a parcel called off at a hub.
 // SET_ASIDE: which load's driver the box waits for, and where — a store's parcel called off at a hub, going to its door.
 // NOT_NEAR and CHECK_CODE_WRONG (2026-12-03): how far from the bag or vehicle, and whose sticker — the server's to say.
-const SERVER_SAYS = new Set<string>(['PASSWORD_LOCKED', 'LINK_PENDING', 'LINK_EXPIRED','PARCEL_LOST', 'COUNTRY_NOT_OPEN', 'AGREEMENT_REQUIRED', 'NEW_LABEL', 'SET_ASIDE', 'NOT_NEAR', 'CHECK_CODE_WRONG']);
+// UNIT_HELD (2026-12-04): what was found, where, and that it is held — on every screen, not only those that ask (asSaid).
+const SERVER_SAYS = new Set<string>(['PASSWORD_LOCKED', 'LINK_PENDING', 'LINK_EXPIRED','PARCEL_LOST', 'COUNTRY_NOT_OPEN', 'AGREEMENT_REQUIRED', 'NEW_LABEL', 'SET_ASIDE', 'NOT_NEAR', 'CHECK_CODE_WRONG', 'UNIT_HELD']);
 
 export function errorSentence(error: SbgError): string {
   // A FILE refused for its size or its kind: said with the size and the most where the server gave them (2026-11-02).
@@ -139,19 +143,26 @@ export interface ErrorNoteProps {
   retryLabel?: string;
   /** Reveals the server's own wording. Off by default. */
   showDetail?: boolean;
+  /**
+   * 2026-12-04 — the server's own sentence for a refusal, as RefusalNote says it (`refusalSentence`): for counter screens,
+   * where a refusal's one useful fact is the server's — typing closed until the QR code is scanned, an old tag, a pass
+   * replaced, a bag held after a third wrong seal number. The shared line only where the server wrote none.
+   */
+  asSaid?: boolean;
 }
 
-export function ErrorNote({ error, onRetry, retryLabel = 'Try again', showDetail = false }: ErrorNoteProps) {
+export function ErrorNote({ error, onRetry, retryLabel = 'Try again', showDetail = false, asSaid = false }: ErrorNoteProps) {
   const p = presentationFor(error.code);
+  const sentence = asSaid ? refusalSentence(error) : errorSentence(error);
   return (
     <div class={`note note--${p.tone}`} role="alert">
       {/* The presentation carries an icon NAME, never a glyph — the symbol is drawn from the
           monoline set so it inherits the note's colour and renders on every device. */}
       <Icon name={p.icon} size={22} class="note__ic" />
       <div class="note__body">
-        <p class="note__t">{errorSentence(error)}</p>
+        <p class="note__t">{asSaid ? <Abbreviated text={sentence} /> : sentence}</p>
         {/* Never the same sentence twice: where the server's words are the headline, they are not also the detail. */}
-        {showDetail && error.detail && error.detail.trim() !== errorSentence(error) ? <p class="note__d">{error.detail}</p> : null}
+        {showDetail && error.detail && error.detail.trim() !== sentence ? <p class="note__d">{error.detail}</p> : null}
         {onRetry && error.retryable ? (
           <div class="note__retry">
             <Button variant="link" full={false} onClick={onRetry}>

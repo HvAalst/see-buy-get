@@ -18,6 +18,7 @@ describe('a hub’s carriers between hubs', () => {
     mdp_a: { mdpId: 'mdp_a', did: 'did:hub:a', name: 'Ghala A', location: { lat: -1.3, lng: 36.8 } },
     mdp_b: { mdpId: 'mdp_b', did: 'did:hub:b', name: 'Ghala B', location: { lat: -0.1, lng: 34.75 } },
   };
+  const shownAt: unknown[] = [];
   const make = () => {
     const mdps = {
       require: (id: string) => {
@@ -29,7 +30,15 @@ describe('a hub’s carriers between hubs', () => {
     const carriers = new HubCarrierService(mdps);
     carriers.set('mdp_a', [{ kind: 'cage', name: 'Blue roll cage', lengthCm: 80, widthCm: 70, heightCm: 170, maxKg: 500, emptyKg: 35 }], 'Grace');
     const cageId = carriers.of('mdp_a')[0].carrierId;
-    const fleet = { resolveBadge: (b: string) => (b === 'PASS-1' ? { driverDid: 'did:drv:kamau' } : undefined) } as unknown as FleetService;
+    // 2026-12-04 — the pass proved as at every counter (badgeShown): the pass on the phone gives the badge, the badge alone nothing.
+    const fleet = {
+      badgeShown: (shown: string, at: unknown) => {
+        shownAt.push(at);
+        if (shown === 'DRV-K') throw new Error('A driver’s badge number on its own hands over nothing.');
+        return shown === 'DRV-K-123456' ? 'DRV-K' : shown;
+      },
+      resolveBadge: (b: string) => (b === 'DRV-K' ? { driverDid: 'did:drv:kamau' } : undefined),
+    } as unknown as FleetService;
     const posted: Array<Record<string, unknown>> = [];
     const dispatch = {
       registerFreight: (input: Record<string, unknown>) => {
@@ -51,15 +60,20 @@ describe('a hub’s carriers between hubs', () => {
 
   it('sends them with a driver to another hub, with the way back said — every check before anything is written', () => {
     const { service, cageId, told } = make();
-    const go = (over: Record<string, unknown>) => service.send('mdp_a', { carrierId: cageId, count: 2, toMdpId: 'mdp_b', driverBadgeId: 'PASS-1', wayBack: 'with_driver', ...over } as never, 'Grace', T0);
+    const go = (over: Record<string, unknown>) => service.send('mdp_a', { carrierId: cageId, count: 2, toMdpId: 'mdp_b', driverBadgeId: 'DRV-K-123456', wayBack: 'with_driver', ...over } as never, 'Grace', T0);
     expect(() => go({ carrierId: 'hc_none' })).toThrow(/not on your list/);
     expect(() => go({ count: 0 })).toThrow(/from 1 to 50/);
     expect(() => go({ toMdpId: 'mdp_a' })).toThrow(/another hub/);
     expect(() => go({ toMdpId: 'mdp_x' })).toThrow(/That hub is not known/);
     expect(() => go({ driverBadgeId: 'PASS-9' })).toThrow(/a driver on shift/);
+    // 2026-12-04 — the driver's badge number on its own sends nothing: the pass on their phone does (the review of 12-04).
+    expect(() => go({ driverBadgeId: 'DRV-K' })).toThrow(/on its own hands over nothing/);
     expect(() => go({ wayBack: 'swap' })).toThrow(/how they come back/);
     expect(service.viewOf('mdp_a').away).toEqual([]);
+    shownAt.length = 0;
     const m = go({});
+    // Proved at the hub sending them, should a fifth wrong code give the driver a new one.
+    expect(shownAt).toEqual([{ did: 'did:hub:a', name: 'Ghala A' }]);
     expect(m).toMatchObject({ ownerName: 'Ghala A', toName: 'Ghala B', carrierName: 'Blue roll cage', count: 2, driverName: 'Kamau', wayBack: 'with_driver', state: 'on_the_way' });
     // The other hub is told what comes and what it is to do with it.
     expect(told).toEqual([expect.objectContaining({ did: 'did:hub:b', body: 'Ghala A sends 2 × Blue roll cage with Kamau: they go back with the driver who brings them.' })]);
@@ -68,7 +82,7 @@ describe('a hub’s carriers between hubs', () => {
 
   it('back with the driver: the other hub counts them out — never more than came, once — and the owner hears of any short', () => {
     const { service, cageId, told } = make();
-    const m = service.send('mdp_a', { carrierId: cageId, count: 2, toMdpId: 'mdp_b', driverBadgeId: 'PASS-1', wayBack: 'with_driver' }, 'Grace', T0);
+    const m = service.send('mdp_a', { carrierId: cageId, count: 2, toMdpId: 'mdp_b', driverBadgeId: 'DRV-K-123456', wayBack: 'with_driver' }, 'Grace', T0);
     expect(() => service.done('mdp_a', m.moveId, 2, 'Amos', T0)).toThrow(/did not come to this hub/);
     expect(() => service.done('mdp_b', m.moveId, 3, 'Amos', T0)).toThrow(/from none to the 2 that came/);
     const done = service.done('mdp_b', m.moveId, 1, 'Amos', T0 + 3_600_000);
@@ -80,14 +94,14 @@ describe('a hub’s carriers between hubs', () => {
 
   it('left: the other hub takes them in, and nothing comes back', () => {
     const { service, cageId } = make();
-    const m = service.send('mdp_a', { carrierId: cageId, count: 3, toMdpId: 'mdp_b', driverBadgeId: 'PASS-1', wayBack: 'left' }, 'Grace', T0);
+    const m = service.send('mdp_a', { carrierId: cageId, count: 3, toMdpId: 'mdp_b', driverBadgeId: 'DRV-K-123456', wayBack: 'left' }, 'Grace', T0);
     expect(service.done('mdp_b', m.moveId, undefined, 'Amos', T0)).toMatchObject({ state: 'left', doneCount: 3 });
     expect(() => service.postReturnJob('mdp_a', m.moveId, 100, 'Grace', T0)).toThrow(/do not come back on a return job/);
   });
 
   it('a return job: kept aside there, posted by the owner as a load back to itself — between the two of them — and home when delivered', () => {
     const { service, cageId, posted, handlers, told } = make();
-    const m = service.send('mdp_a', { carrierId: cageId, count: 4, toMdpId: 'mdp_b', driverBadgeId: 'PASS-1', wayBack: 'return_job' }, 'Grace', T0);
+    const m = service.send('mdp_a', { carrierId: cageId, count: 4, toMdpId: 'mdp_b', driverBadgeId: 'DRV-K-123456', wayBack: 'return_job' }, 'Grace', T0);
     expect(() => service.postReturnJob('mdp_a', m.moveId, 140, 'Grace', T0)).toThrow(/has not said yet/);
     const kept = service.done('mdp_b', m.moveId, undefined, 'Amos', T0);
     expect(kept).toMatchObject({ state: 'kept', emptyKg: 35 });

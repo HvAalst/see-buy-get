@@ -53,8 +53,9 @@ export interface DockView {
   collection: ParcelCollection;
   /** 2026-11-06 — by the stop they go to next: a hub, or the shop a direct route runs to. A bag for it is opened with its key. */
   groups: Array<{ key: string; label: string; parcels: BusinessParcel[]; openBagCode?: string }>;
-  /** 2026-12-03 — qr: its tag's QR code with the bag's secret in it; check: the check code under it — shown for the driver. */
-  bags: Array<{ code: string; destination?: string; parcelIds: string[]; fillPct: number; status: string; qr?: string; check?: string }>;
+  /** 2026-12-03 — check: the check code under its tag's QR code. 2026-12-04 — typingClosed: five wrong check codes closed
+   *  typing its number, until its QR code is scanned. Its QR code is asked for when it is shown: it changes every 30 seconds. */
+  bags: Array<{ code: string; destination?: string; parcelIds: string[]; fillPct: number; status: string; check?: string; typingClosed?: boolean }>;
   capacity: number;
   used: number;
   /** 2026-11-06 — the bags it may open now; closed bags waiting, and the corner it keeps them in. */
@@ -252,6 +253,8 @@ export interface ParcelsApi {
   /** 2026-11-06 — its waiting parcels sent through another hub than their plans', the reason said. */
   anotherWay: (parcelIds: string[], toHubId: string, reason: 'no_transport' | 'hub_full' | 'faster' | 'other', note?: string) => Promise<Result<DockView>>;
   sealBag: (code: string, closure: { seal?: string; photoRef: string }) => Promise<Result<DockView>>;
+  /** 2026-12-04 — a bag at its own place, its tag for the screen: the QR code changes every 30 seconds (shared/ui/LiveBagTag.tsx). */
+  bagSticker: (code: string) => Promise<Result<{ code: string; qr: string; check: string; changesAt: string; typingClosed: boolean }>>;
   shops: () => Promise<Result<NetworkShop[]>>;
   quote: (originDid: string, destDid: string, size: { l: number; w: number; h: number; kg: number }, fragile: boolean) => Promise<Result<ParcelQuote>>;
   /** A photograph of what is inside, kept with us as the business's own. */
@@ -293,6 +296,7 @@ export function parcelsApi(sbg: SbgClient): ParcelsApi {
     fillBag: (code, parcelId) => call((c) => c.POST(`/v1/sbg/business/me/parcels/dock/bags/${encodeURIComponent(code)}/parcels` as never, { body: { parcelId } } as never) as never),
     anotherWay: (parcelIds, toHubId, reason, note) => call((c) => c.POST('/v1/sbg/business/me/parcels/dock/another-way' as never, { body: { parcelIds, toHubId, offPlanReason: reason, ...(note ? { offPlanNote: note } : {}) } } as never) as never),
     sealBag: (code, closure) => call((c) => c.POST(`/v1/sbg/business/me/parcels/dock/bags/${encodeURIComponent(code)}/seal` as never, { body: { closure } } as never) as never),
+    bagSticker: (code) => call((c) => c.GET(`/v1/sbg/business/me/parcels/dock/bags/${encodeURIComponent(code)}/sticker` as never, {} as never) as never),
     // 2026-11-13 — TEST MODE: the account's own view of the map — a tester sees the shops of a country being tested.
     shops: () => call((c) => c.GET('/v1/sbg/network/points/mine' as never, {} as never) as never),
     upload: (dataUrl, thumbDataUrl) => call((c) => c.POST('/v1/sbg/media' as never, { body: { kind: 'content', dataUrl, ...(thumbDataUrl ? { thumbDataUrl } : {}) } } as never) as never),

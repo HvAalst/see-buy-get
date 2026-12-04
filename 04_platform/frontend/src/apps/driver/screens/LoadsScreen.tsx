@@ -1,6 +1,6 @@
 import { FiscalCodeLines } from '../../../shared/ui/FiscalCodes';
 import { useEffect, useState } from 'preact/hooks';
-import { DocumentButton, Button, Card, CheckGate, Checklist, ErrorNote, GlanceNumber, HubReach, Icon, Listing, Note, OpenInMaps, PaidDirectSheet, PhotoField, Pill, ReadAloud, ScanField, Sheet } from '../../../shared/ui';
+import { DocumentButton, Button, Card, CheckGate, Checklist, ErrorNote, GlanceNumber, HubReach, Icon, Listing, LiveBagTag, Note, OpenInMaps, PaidDirectSheet, PhotoField, Pill, ReadAloud, ScanField, Sheet } from '../../../shared/ui';
 import { paidDirectLine } from '../../../shared/paidDirect';
 import { capLine } from '../../../shared/custodyCap';
 import { LoadFinderContext, useLoadFinder, type LoadFinder } from '../../../shared/loadFinder';
@@ -8,7 +8,7 @@ import { InstructionsBlock } from '../../../shared/InstructionsBlock';
 import { LoadWorkSummary } from '../../../shared/load-work/LoadWorkSummary';
 import { hasInstructions } from '../../../shared/instructions';
 import { useT } from '../../../shared/i18n';
-import { canLoadBag, capacitySubLine, cash, claimControl, isFull, loadsSummary, usedPercent } from '../logic';
+import { canLoadBag, capacitySubLine, cash, claimControl, isFull, loadSignalSaid, loadsSummary, usedPercent } from '../logic';
 import { vehicleWord } from '../vehicle-words';
 import { RunSection } from './RunSection';
 import { HeldProblemsCard } from './HeldProblems';
@@ -29,7 +29,8 @@ import { BagReportSheet } from '../../../shared/BagSealFields';
 import { receiptBody } from '../../../shared/bagSeal';
 import { BagTakeFields, BagTakeSheet, useBagTake } from './BagTake';
 import { StickerField } from '../../../shared/ui/StickerField';
-import { stickerProof, type StickerShown } from '../../../shared/sticker';
+import { bagTagRead, stickerProof, type StickerShown } from '../../../shared/sticker';
+import type { LiveTagRead } from '../../../shared/ui/LiveBagTag';
 import type { SbgError } from '../../../lib/sbg';
 import type { PassageKind } from '../../../shared/passages';
 import type { SealsAtDelivery } from '../../../shared/seals';
@@ -55,6 +56,7 @@ export function LoadsScreen({ state, actions }: LoadsScreenProps) {
   const [readFor, setReadFor] = useState<Claimable | null>(null); // round 37 — a bag loaded onto them by their pass, to read
   const [bagReport, setBagReport] = useState<{ claim: Claimable; numberRead?: string } | null>(null); // round 37 — a bag not as closed
   const [shopFor, setShopFor] = useState<ShopClosedTarget | null>(null); // 2026-11-06 — its shop closed, or found shut
+  const [tagOf, setTagOf] = useState<string | null>(null); // 2026-12-04 — a bag aboard whose tag is shown on this phone
   const pickTake = useBagTake(pick); // round 37 — the bag taken on its seal
   // 2026-12-03 — and its tag in front of the phone: scanned, or its number typed with the check code under its QR code.
   const [pickTag, setPickTag] = useState<StickerShown>({ code: '' });
@@ -66,6 +68,19 @@ export function LoadsScreen({ state, actions }: LoadsScreenProps) {
     setPickRefused(null);
   }, [pick?.ref]);
   const pickProof = stickerProof(pickTag, pickCheck);
+  // 2026-12-04 — no signal, said by how the bag was shown; no answer in time said apart (logic.ts loadSignalSaid).
+  const pickSignalSaid = loadSignalSaid(pickRefused, pickProof);
+  const pickSignalWords = pickSignalSaid ? t(pickSignalSaid) : null;
+  // The bag on board after all (an answer that came too late, read again): the sheet has done its work.
+  const pickOnBoard = Boolean(pick && state.claims.some((c) => c.ref === pick.ref && claimControl(c) === 'onboard'));
+  useEffect(() => {
+    if (pickOnBoard) setPick(null);
+  }, [pickOnBoard]);
+  // 2026-12-04 — the barcode under the tag's QR code read instead of it: the right bag only by its whole GRAI, which the
+  // claim carries (the review of 12-04: its serial alone was compared, which another company's GRAI can share).
+  const pickRead = pick ? bagTagRead(pickTag.code, { code: pick.code ?? pick.ref, grai: pick.grai }) : 'none';
+  const pickByBarcode = pickRead === 'barcode';
+  const pickOtherTag = pickRead === 'other';
   const v = state.vehicle;
   const hasBadge = canLoadBag(state.driver?.badgeId);
 
@@ -282,17 +297,26 @@ export function LoadsScreen({ state, actions }: LoadsScreenProps) {
                 </div>
                 {/* A bag on board going to a hub: whether it is open when the driver gets there, and how to reach it. */}
                 {control === 'onboard' && c.destHub ? <HubReach hub={c.destHub} /> : null}
-                {/* Round 37 — a bag on board: its seal read here when a counter loaded it, and reported when it is not as closed. */}
-                {c.kind === 'tote' && c.bagSeal && !c.held ? (
+                {/* Round 37 — a bag on board: its seal read here when a counter loaded it, and reported when it is not as closed.
+                    2026-12-04 — and its tag shown on this phone, for the shop or hub it is handed to when the one on the bag is
+                    lost or will not scan. */}
+                {c.kind === 'tote' && !c.held && (c.bagSeal || control === 'onboard') ? (
                   <div class="load__nav">
-                    {!c.bagSeal.taken ? (
+                    {c.bagSeal && !c.bagSeal.taken ? (
                       <Button full={false} onClick={() => setReadFor(c)}>
                         {t('driver.bag.read')}
                       </Button>
                     ) : null}
-                    <Button variant="link" full={false} onClick={() => setBagReport({ claim: c })}>
-                      {t('driver.bag.report')}
-                    </Button>
+                    {control === 'onboard' ? (
+                      <Button variant="link" full={false} onClick={() => setTagOf(c.code ?? c.ref)}>
+                        {t('common.sticker.showTag')}
+                      </Button>
+                    ) : null}
+                    {c.bagSeal ? (
+                      <Button variant="link" full={false} onClick={() => setBagReport({ claim: c })}>
+                        {t('driver.bag.report')}
+                      </Button>
+                    ) : null}
                   </div>
                 ) : null}
                 {/* 2026-11-06 — its shop closed, or found shut: another shop near it, its buyers choosing from the driver's pick. */}
@@ -365,14 +389,18 @@ export function LoadsScreen({ state, actions }: LoadsScreenProps) {
               onCheck={setPickCheck}
               checkHint={t('driver.bag.tagCheckHint')}
             />
-            {pickTag.code && pickTag.code.toUpperCase() !== (pick.code ?? pick.ref).toUpperCase() ? <Note tone="warn" icon="warning" title={t('driver.bag.otherTag', { code: pick.code ?? pick.ref })} /> : null}
+            {pickOtherTag ? <Note tone="warn" icon="warning" title={t('driver.bag.otherTag', { code: pick.code ?? pick.ref })} /> : null}
+            {pickByBarcode && !pickOtherTag && !pickProof ? <Note tone="info" icon="scan" title={t('driver.bag.barcodeRead')} /> : null}
+            {/* 2026-12-04 — a number typed with its check code is checked by SeeBuyGet, so with no signal it is not kept. */}
+            {pickSignalWords ? <Note tone="warn" icon="offline" title={pickSignalWords} /> : null}
             {/* Round 37 — taken on its seal: read off it, photographed as taken, as it was closed. */}
             <BagTakeFields
               claim={pick}
               take={pickTake}
               actions={actions}
               busy={state.busy === `load:${pick.ref}`}
-              refused={pickRefused}
+              refused={pickSignalWords ? null : pickRefused}
+              selfLoad
               onReport={(numberRead) => {
                 setBagReport({ claim: pick, numberRead });
                 setPick(null);
@@ -381,7 +409,7 @@ export function LoadsScreen({ state, actions }: LoadsScreenProps) {
             <Button
               chevron={false}
               busy={state.busy === `load:${pick.ref}`}
-              disabled={!pickTake.ready || !pickProof || pickTag.code.toUpperCase() !== (pick.code ?? pick.ref).toUpperCase()}
+              disabled={!pickTake.ready || !pickProof || !pickTag.code || pickOtherTag}
               onClick={async () => {
                 const ref = pick.ref;
                 const take = receiptBody(pickTake.form);
@@ -438,7 +466,31 @@ export function LoadsScreen({ state, actions }: LoadsScreenProps) {
         }}
         onClose={() => setBagReport(null)}
       />
+      <BagTagSheet code={tagOf} ask={actions.bagTag} onClose={() => setTagOf(null)} />
     </div>
+  );
+}
+
+/**
+ * 2026-12-04 — A BAG ABOARD, ITS TAG ON THIS PHONE: when the tag on the bag is lost or will not scan, the shop or hub it is
+ * handed to scans this QR code, or types the bag's number with the check code. The server answers only the driver carrying
+ * the bag; its QR code changes every 30 seconds and is asked again while the sheet is open (a tag made new at a counter
+ * shows the new one). A counter takes a code that ran out too, so with no signal the last one stays.
+ */
+function BagTagSheet({ code, ask, onClose }: { code: string | null; ask: LiveTagRead; onClose: () => void }) {
+  const t = useT();
+  return (
+    <Sheet open={!!code} onClose={onClose} title={t('common.sticker.tagFor', { code: code ?? '' })}>
+      {code ? (
+        <>
+          <p class="t-body">{t('driver.bag.tagShowLede')}</p>
+          <LiveBagTag key={code} code={code} read={ask} label={t('common.sticker.tagFor', { code })} carried />
+        </>
+      ) : null}
+      <Button variant="link" onClick={onClose}>
+        {t('driver.close')}
+      </Button>
+    </Sheet>
   );
 }
 

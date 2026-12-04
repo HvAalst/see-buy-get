@@ -614,6 +614,22 @@ export function claimControl(claim: Claimable): ClaimControl {
   return 'none';
 }
 
+/** What the bag sheet says when “Yes, it is on board” found no signal, or no answer. */
+export type LoadSignalSaid = 'driver.bag.loadNoAnswer' | 'driver.bag.scanNeedsSignal' | 'driver.bag.typedNeedsSignal';
+
+/**
+ * 2026-12-04 — said by how the bag was shown (the owner: "a counter should wait for signal", and "I love the idea of point 1
+ * and 2"): a number typed with its check code needs signal, as only the server can check it; a QR code scanned waits on this
+ * phone only from where it surely stood by the bag (shared/outbox.ts ownLoadKeepable), so one that reaches here was not kept;
+ * no answer in time is said apart, as it may have gone through. Null: a refusal of the server's own, said in its words.
+ */
+export function loadSignalSaid(refused: { code: string } | null | undefined, proof: { qr: string } | { check: string } | null | undefined): LoadSignalSaid | null {
+  if (!refused) return null;
+  if (refused.code === 'TIMEOUT') return 'driver.bag.loadNoAnswer';
+  if (refused.code !== 'NETWORK' && refused.code !== 'OFFLINE') return null;
+  return proof && 'qr' in proof ? 'driver.bag.scanNeedsSignal' : 'driver.bag.typedNeedsSignal';
+}
+
 /** FP8 — the shift clock in one line: how long on duty against the limit, and the plain word once it is passed. */
 export function hoursWords(h: { onDuty: number; limit: number; over: boolean; near?: boolean } | undefined, t: Translate): string | null {
   if (!h) return null;

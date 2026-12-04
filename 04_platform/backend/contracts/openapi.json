@@ -5072,6 +5072,37 @@
         ]
       }
     },
+    "/v1/sbg/business/me/parcels/dock/bags/{code}/sticker": {
+      "get": {
+        "operationId": "BusinessParcel.dockBagSticker",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BagStickerView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-04 — a bag at its own place, its code for the screen: it changes every 30 seconds, and the driver loading the bag\nscans it there (the owner: \"I love the idea of point 1 and 2\"). Never kept on a device.",
+        "tags": [
+          "BusinessParcel"
+        ]
+      }
+    },
     "/v1/sbg/business/me/parcels/dock/bags": {
       "post": {
         "operationId": "BusinessParcel.openBag",
@@ -21429,6 +21460,45 @@
         ]
       }
     },
+    "/v1/sbg/vendors/{id}/dock/bags/{code}/sticker": {
+      "get": {
+        "operationId": "Sbg.dockBagSticker",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BagStickerView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-04 — A BAG ON THIS DOCK, ITS CODE FOR THE SCREEN (the owner: \"I love the idea of point 1 and 2\"): the code that\nchanges every 30 seconds, which the driver loading the bag scans off the store's screen, wherever their phone says it is.\nOnly a bag standing on this store's dock; never kept on a device.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/vendors/{id}/dock/another-way": {
       "post": {
         "operationId": "Sbg.dockAnotherWay",
@@ -24546,7 +24616,7 @@
             }
           }
         },
-        "summary": "2026-12-03 — A BAG'S QR CODE AND CHECK CODE, for the screen of the shop or hub it stands at (a shop shows its bag on the\nscreen for the driver to scan): who holds the bag holds its tag. A store's or a business's dock has them in its own bag\nlist. Drivers and staff are not given them: a driver shows the bag is in front of them by scanning it.",
+        "summary": "2026-12-03 — A BAG'S QR CODE AND CHECK CODE, for the screen of the shop or hub it stands at (a shop shows its bag on the\nscreen for the driver to scan): who holds the bag holds its tag. A store's or a business's dock has them in its own bag\nlist. Staff are not given them, nor a driver who has not taken the bag: a driver shows the bag is in front of them by\nscanning it.\n\n2026-12-04 — and THE DRIVER CARRYING IT (the review of 12-04): a bag a shop or a dock made has no printed tag unless the\nshop printed it or wrote it on the bag, and once on the vehicle nobody could show its QR code — the hub it was dropped at\nand the shop it was for could not receive it. The driver shows it on their phone at the hand-over, as they show their\nbadge; the counter still reads the seal and photographs the bag.",
         "tags": [
           "Sbg"
         ]
@@ -24577,7 +24647,7 @@
             }
           }
         },
-        "summary": "A new tag for a bag at a hub: the one printed before stops working (lost, worn or photographed). The hub prints it.",
+        "summary": "A new tag for a bag at a hub or a shop: the one printed before stops working (lost, worn or photographed), and the new\none is printed there to go over it. 2026-12-04 — the shop too (the review of 12-04): its notice said to ask the hub, and\na hub may renew only a bag standing at it.",
         "tags": [
           "Sbg"
         ]
@@ -52728,13 +52798,13 @@
             "type": "string",
             "description": "`filling` open, `available` closed and waiting for a driver, `claimed` a driver is coming."
           },
-          "qr": {
-            "type": "string",
-            "description": "2026-12-03 — its QR code's text (its secret in it), shown on the screen for the driver loading it to scan."
-          },
           "check": {
             "type": "string",
-            "description": "The check code a driver types with its number when the camera cannot read the QR code."
+            "description": "The check code a driver types with its number when the camera cannot read the QR code. 2026-12-04 — its QR code is no\nlonger in this list: the screen asks for the code that changes every 30 seconds (GET business/me/parcels/dock/bags/\n{code}/sticker), and the printed tag's stays on the tag."
+          },
+          "typingClosed": {
+            "type": "boolean",
+            "description": "2026-12-04 — typing its number is closed after five wrong check codes, until its QR code is scanned or it gets a new tag."
           }
         },
         "required": [
@@ -52742,7 +52812,6 @@
           "parcelIds",
           "fillPct",
           "status",
-          "qr",
           "check"
         ]
       },
@@ -52818,6 +52887,37 @@
           "closedWaiting",
           "corner",
           "ways"
+        ]
+      },
+      "BagStickerView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "qr": {
+            "type": "string",
+            "description": "The QR code’s text for a screen: sbg:tote:<code>:<live code>. 2026-12-04 — it changes every 30 seconds; the printed tag’s is under totes/{code}/tag"
+          },
+          "check": {
+            "type": "string",
+            "description": "The check code printed under the QR code"
+          },
+          "typingClosed": {
+            "type": "boolean",
+            "description": "Typing its number is closed after five wrong check codes, until the QR code is scanned"
+          },
+          "changesAt": {
+            "type": "string",
+            "description": "2026-12-04 — when the code shown changes: ask again then"
+          }
+        },
+        "required": [
+          "code",
+          "qr",
+          "check",
+          "typingClosed",
+          "changesAt"
         ]
       },
       "BusinessOpenBagDto": {
@@ -79962,32 +80062,6 @@
           "zpl"
         ]
       },
-      "BagStickerView": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "qr": {
-            "type": "string",
-            "description": "The QR code’s text: sbg:tote:<code>:<secret>"
-          },
-          "check": {
-            "type": "string",
-            "description": "The check code printed under the QR code"
-          },
-          "typingClosed": {
-            "type": "boolean",
-            "description": "Typing its number is closed after five wrong check codes, until the QR code is scanned"
-          }
-        },
-        "required": [
-          "code",
-          "qr",
-          "check",
-          "typingClosed"
-        ]
-      },
       "AssignToteDto": {
         "type": "object",
         "properties": {
@@ -104474,6 +104548,10 @@
                 "$ref": "#/components/schemas/HandoverPositionDto"
               }
             ]
+          },
+          "observedAt": {
+            "type": "string",
+            "description": "2026-12-04 — when the driver took it over, by their phone's clock: the reading's age is judged on the same clock, as a\nbag loaded is. Never later than the server's now."
           }
         },
         "required": [

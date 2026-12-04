@@ -1,8 +1,7 @@
 import { useState } from 'preact/hooks';
 import { BagCloseFields } from '../../../shared/BagSealFields';
 import { closeReady, closureBody, EMPTY_BAG_CLOSE, type BagCloseForm } from '../../../shared/bagSeal';
-import { Button, Card, CodeCard, ErrorNote, Explainer, GlanceNumber, Listing, Note, PlaceMap, Sheet } from '../../../shared/ui';
-import { checkPrinted } from '../../../shared/sticker';
+import { Button, Card, ErrorNote, Explainer, GlanceNumber, Listing, LiveBagTag, Note, PlaceMap, Sheet } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { dockBlockers, stagingTone } from '../logic';
 import type { VendorActions, VendorState } from '../useVendorApp';
@@ -152,9 +151,10 @@ function DockWork({ state, actions }: { state: VendorState; actions: VendorActio
   const plan = state.dock;
   // Round 36 — the bag being closed for the road, and how.
   const [closingBag, setClosingBag] = useState<string | null>(null);
-  // 2026-12-03 — a bag's tag shown on the screen: its QR code (with the bag's secret) and check code, for the driver.
+  // 2026-12-03 — a bag's tag shown on the screen: its QR code and check code, for the driver. 2026-12-04 — the QR code
+  // changes every 30 seconds, asked for while it is shown (the owner: "I love the idea of point 1 and 2").
   const [tagOf, setTagOf] = useState<string | null>(null);
-  const tagBag = plan?.bags.find((b) => b.code === tagOf && b.qr);
+  const tagBag = plan?.bags.find((b) => b.code === tagOf);
   // 2026-11-06 — the group being sent another way (its key and its parcels).
   const [another, setAnother] = useState<{ key: string; parcelIds: string[] } | null>(null);
   const [closing, setClosing] = useState<BagCloseForm>(EMPTY_BAG_CLOSE);
@@ -267,7 +267,7 @@ function DockWork({ state, actions }: { state: VendorState; actions: VendorActio
               <Button variant="outline" disabled={b.parcels === 0} busy={state.busy === `dock-seal-${b.code}`} onClick={() => setClosingBag(b.code)}>
                 {t('vendor.dock.seal')}
               </Button>
-              {b.qr ? (
+              {b.status !== 'filling' ? (
                 <Button variant="link" full={false} onClick={() => setTagOf(b.code)}>
                   {t('common.sticker.showTag')}
                 </Button>
@@ -288,7 +288,8 @@ function DockWork({ state, actions }: { state: VendorState; actions: VendorActio
         {tagBag ? (
           <>
             <p class="t-body">{t('common.sticker.tagLede')}</p>
-            <CodeCard label={t('common.sticker.tagFor', { code: tagBag.code })} code={tagBag.code} qr={tagBag.qr} {...(tagBag.check ? { checkLine: t('common.sticker.checkLine', { check: checkPrinted(tagBag.check) }) } : {})} />
+            {/* 2026-12-04 — typing closed (five wrong check codes) is said under it; a bag gone from the dock closes this. */}
+            <LiveBagTag key={tagBag.code} code={tagBag.code} read={actions.dockBagSticker} label={t('common.sticker.tagFor', { code: tagBag.code })} onRefused={() => void actions.loadDock()} />
             <Button variant="link" onClick={() => setTagOf(null)}>
               {t('common.close')}
             </Button>

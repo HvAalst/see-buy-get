@@ -39,6 +39,7 @@ import type {
   VehicleView,
 } from './types';
 import type { DepartureView } from './types';
+import type { LiveTagRead } from '../../shared/ui/LiveBagTag';
 import { startOf, tripsInOrder, withTrip, type SavedTrip } from './trips';
 import type { SaidPassage } from './passage';
 import { boardOriginPin, cardReader, cardWords, DEFAULT_WORK_RADIUS_KM, lastReadingBreached, leftDetail, minEarnFilter, nearOnOpen, originReady, secondLook, workRadius } from './logic';
@@ -2222,6 +2223,15 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
         // 2026-11-10 — where the phone is as the bag is taken: kept with its photo, and (2026-12-03) asked of a number typed.
         const r = await client.api.loadBag(ref, state.driver!.badgeId!, take, take ? await handoverFix() : undefined, proof);
         if (r.error) {
+          // 2026-12-04 — no answer in time may still have loaded it, and a bag already taken is told by the loads: they are
+          // asked again, and the sheet closes when the bag shows on board (the review of 12-04).
+          if (r.error.code === 'TIMEOUT' || r.error.code === 'INVALID_STATE') await refresh();
+          // 2026-12-04 — a number typed with its check code waits for signal, and a QR code scanned waits on this phone only
+          // from where it surely stood by the bag (shared/outbox.ts): said in the sheet, where the driver still stands at it.
+          if (isOffline(r.error) && proof) {
+            refused = r.error;
+            return;
+          }
           if (isSignInRequired(r.error) || isOffline(r.error)) return fail(r.error);
           refused = r.error;
           // Held on the third wrong seal number: the list shows it held.
@@ -2229,6 +2239,10 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
           return;
         }
         buzz();
+        // 2026-12-04 — with no signal it waits on this phone and is checked when it goes (its seal number, the QR code): said
+        // as that, not "on board" (the review of 12-04). A number typed with its check code is not kept at all: it waits for
+        // signal (shared/outbox.ts).
+        if (r.status === 202) return pushToast({ tone: 'info', icon: 'offline', title: t('driver.toast.bagLoadQueued', { ref }), detail: t('driver.toast.bagLoadQueuedDetail') });
         const moved = narrow<LoadBagView>(r.data)?.moved?.length ?? 0;
         pushToast({
           tone: 'ok',
@@ -2270,6 +2284,32 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
     },
     [client, run, fail, pushToast, refresh],
   );
+
+  /**
+   * 2026-12-04 — A BAG ABOARD, ITS TAG SHOWN: its QR code (the secret in it) and the check code, for the hub or shop it is
+   * handed to when the tag on the bag is lost or will not scan. Only the driver carrying it is answered; asked fresh each
+   * time the sheet opens, so a tag made new at a counter shows the new one. 2026-12-04 — the answer as it came: its QR code
+   * changes every 30 seconds and is asked again while the sheet is open (shared/ui/LiveBagTag.tsx).
+   */
+  const bagTag = useCallback<LiveTagRead>(async (code) => (client && code ? client.api.bagSticker(code) : null), [client]);
+
+  /**
+   * 2026-12-04 — WHILE "SHOW MY BADGE" IS OPEN, THE PASS IN FORCE (the review of 12-04): five wrong codes at a counter give the
+   * badge a new code while it is on the screen. Only the shift is asked again — not the loads, the rates and the rest a full
+   * refresh asks — and nothing changes on the screen unless the pass did.
+   */
+  const refreshBadge = useCallback(async () => {
+    if (!client || !did) return;
+    const r = await client.api.session(did);
+    if (r.error) return;
+    const fresh = narrow<SessionView>(r.data);
+    if (!fresh?.active) return;
+    setState((s) =>
+      s.session.active && (s.session.handoverPass !== fresh.handoverPass || s.session.handoverQr !== fresh.handoverQr)
+        ? { ...s, session: { ...s.session, handoverPass: fresh.handoverPass, handoverQr: fresh.handoverQr } }
+        : s,
+    );
+  }, [client, did]);
 
   /** 2026-11-06 — the open shops near a closed one this bag goes to (the owner, point 6). */
   const shopsNear = useCallback(
@@ -2805,6 +2845,8 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       letGoAhead,
       loadBag,
       takeBag,
+      bagTag,
+      refreshBadge,
       reportBagTamper,
       shopsNear,
       askBuyers,

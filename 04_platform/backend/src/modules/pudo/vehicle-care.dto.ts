@@ -77,6 +77,11 @@ export class TakeOverDto {
    * vehicle refuses the take-over; the six digits typed need a sure reading near it.
    */
   @IsOptional() @ValidateNested() @Type(() => HandoverPositionDto) position?: HandoverPositionDto;
+  /**
+   * 2026-12-04 — when the driver took it over, by their phone's clock: the reading's age is judged on the same clock, as a
+   * bag loaded is. Never later than the server's now.
+   */
+  @IsOptional() @IsDateString() observedAt?: string;
 }
 
 /** The office moving a broken-down vehicle's loads to a driver of the fleet out in another vehicle. */

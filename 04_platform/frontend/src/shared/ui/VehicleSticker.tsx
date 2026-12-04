@@ -43,16 +43,24 @@ export function VehicleSticker({ sbg, vehicleId, plate, printNote, qrLabel, prin
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [renewed, setRenewed] = useState(false);
+  // 2026-12-04 — a renewal that failed is said under its button, with the sticker still shown (the review of 12-04).
+  const [renewError, setRenewError] = useState<SbgError | null>(null);
   const [blocked, setBlocked] = useState(false);
+  // 2026-12-04 — A NEW STICKER ASKED FOR, AND NO ANSWER (the review of 12-04): it may have been made, and the one shown is
+  // then dead — so nothing is shown to print until the sticker in force is read again, by a tap or when there is signal.
+  // Holds the QR code shown before, to tell whether the new one was made.
+  const [doubt, setDoubt] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const read = () => (sbg ? sbg.request((c) => c.GET('/v1/sbg/vehicles/{id}/sticker', { params: { path: { id: vehicleId } } })) : null);
 
   useEffect(() => {
     let current = true;
     setShown(null);
     setError(null);
     setRenewed(false);
-    if (!sbg) return;
-    void sbg.request((c) => c.GET('/v1/sbg/vehicles/{id}/sticker', { params: { path: { id: vehicleId } } })).then((r) => {
+    setRenewError(null);
+    setDoubt(null);
+    void read()?.then((r) => {
       if (!current) return;
       if (r.error) setError(r.error);
       else setShown(r.data as VehicleStickerShown);
@@ -62,19 +70,57 @@ export function VehicleSticker({ sbg, vehicleId, plate, printNote, qrLabel, prin
     };
   }, [sbg, vehicleId]);
 
+  /** The sticker in force, read after a new one went unanswered: shown again, and said new when it changed. */
+  const settle = (before: string) => {
+    void read()?.then((again) => {
+      if (again.error) return;
+      const fresh = again.data as VehicleStickerShown;
+      setShown(fresh);
+      setDoubt(null);
+      setRenewed(Boolean(before) && fresh.qr !== before);
+    });
+  };
+  useEffect(() => {
+    if (doubt === null) return;
+    const again = () => settle(doubt);
+    globalThis.addEventListener?.('online', again);
+    return () => globalThis.removeEventListener?.('online', again);
+  }, [doubt]);
+
   const renew = async () => {
     if (!sbg) return;
+    const before = shown?.qr ?? '';
     setBusy(true);
     const r = await sbg.request((c) => c.POST('/v1/sbg/vehicles/{id}/sticker/renew', { params: { path: { id: vehicleId } } }));
     setBusy(false);
     setAsking(false);
-    if (r.error) return setError(r.error);
+    if (r.error) {
+      // No answer (no signal, or the server did not answer) may still mean it was made: the one in force is read again.
+      if (r.error.status === 0 || r.error.status === 502 || r.error.status === 503 || r.error.status === 504) {
+        setRenewError(null);
+        setDoubt(before);
+        settle(before);
+        return;
+      }
+      setRenewError(r.error);
+      return;
+    }
+    setRenewError(null);
     setShown(r.data as VehicleStickerShown);
     setRenewed(true);
   };
 
   if (error) return <ErrorNote error={error} />;
   if (!shown) return <p class="hint">{t('common.sticker.loading')}</p>;
+  if (doubt !== null)
+    return (
+      <>
+        <Note tone="warn" icon="offline" title={t('common.sticker.renewUnknown')} />
+        <Button variant="outline" chevron={false} onClick={() => settle(doubt)}>
+          {t('common.retry')}
+        </Button>
+      </>
+    );
   const checkLine = t('common.sticker.checkLine', { check: checkPrinted(shown.check) });
   return (
     <>
@@ -113,6 +159,7 @@ export function VehicleSticker({ sbg, vehicleId, plate, printNote, qrLabel, prin
           {t('common.sticker.renew')}
         </Button>
       )}
+      {renewError ? <ErrorNote error={renewError} onRetry={() => void renew()} retryLabel={t('common.retry')} /> : null}
     </>
   );
 }

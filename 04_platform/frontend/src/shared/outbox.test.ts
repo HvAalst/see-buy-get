@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import specRaw from '../../../backend/contracts/openapi.json?raw';
-import { drain, enqueue, offlineFetch, onOutboxSent, outboxCount, outboxItems, queueableLabel, queueablePatterns, retry, sendAsMine, setOutboxActor, waitingForOthers } from './outbox';
+import type { SbgClient } from '../lib/sbg/client';
+import { createDriverApi } from '../lib/sbg/personas/driver';
+import { createMdpApi } from '../lib/sbg/personas/mdp';
+import { drain, enqueue, offlineFetch, onOutboxSent, outboxCount, outboxItems, ownLoadKeepable, queueableLabel, queueablePatterns, retry, sendAsMine, setOutboxActor, waitingForOthers } from './outbox';
 
 /**
  * The outbox — the handover that happens whether or not there is a signal.
@@ -38,8 +41,13 @@ describe('the outbox', () => {
   describe('what may be queued at all', () => {
     it('accepts the custody events — the ones a person can see with their own eyes', () => {
       expect(queueableLabel('POST', '/v1/sbg/parcels/PUD-1/intake')).toBe('Parcel taken in');
-      expect(queueableLabel('POST', '/v1/sbg/parcels/handover')).toBe('Handed to the bus');
       expect(queueableLabel('POST', '/v1/sbg/parcels/PUD-1/shelve')).toBe('Parcel shelved');
+    });
+
+    it('2026-12-04 — refuses parcels handed to a driver at a counter: only the server can say the pass is this shift’s', () => {
+      // The owner: "a counter should wait for signal for handing a bag to a driver", and on parcels: "I agree with your
+      // recommendation".
+      expect(queueableLabel('POST', '/v1/sbg/parcels/handover')).toBeNull();
     });
 
     it('accepts what a driver sees on the road: a breakdown, a road hazard, a word on one (2026-10-18)', () => {
@@ -170,6 +178,86 @@ describe('the outbox', () => {
       expect(outboxCount()).toBe(1);
     });
 
+    it('does NOT queue a bag loaded on its number and check code: only the server can say the code is the tag’s (2026-12-04)', async () => {
+      // The reason a release waits: a code nobody checked, kept on the phone, would say a bag was taken when the code was
+      // wrong or the phone was nowhere near it. Scanned where the phone surely stood by the bag, it is kept — said as not
+      // yet confirmed.
+      const base = (async () => {
+        throw new TypeError('Failed to fetch');
+      }) as unknown as typeof fetch;
+      const take = { photoRef: 'p', asClosed: true };
+      const sure = { lat: -1.28, lng: 36.82, accuracyM: 12, fixAt: new Date().toISOString() };
+      await expect(wrap(base)(`${ORIGIN}/v1/sbg/totes/BAG-7Q4M2K/load`, { method: 'POST', body: JSON.stringify({ bagCheck: 'K7M2QX', take, position: sure }) })).rejects.toThrow('Failed to fetch');
+      expect(outboxCount()).toBe(0);
+      const scanned = await wrap(base)(`${ORIGIN}/v1/sbg/totes/BAG-7Q4M2K/load`, { method: 'POST', body: JSON.stringify({ bagQr: 'BAG-7Q4M2K:K7M2QXABCDEFGHJK23456789', take, position: sure }) });
+      expect(scanned.status).toBe(202);
+      await expect(scanned.json()).resolves.toMatchObject({ queued: true, label: 'Bag moved' });
+      expect(outboxItems()).toEqual([expect.objectContaining({ path: '/v1/sbg/totes/BAG-7Q4M2K/load' })]);
+    });
+
+    it('2026-12-04 — keeps a driver’s own scanned load only from where the phone surely stood; a counter’s load waits for signal', async () => {
+      // The owner: "I love the idea of point 1 and 2" — the code on the holder's screen changes every 30 seconds, so by the
+      // time a kept step reaches the server only a sure position by the bag counts; and "a counter should wait for signal".
+      const base = (async () => {
+        throw new TypeError('Failed to fetch');
+      }) as unknown as typeof fetch;
+      const take = { photoRef: 'p', asClosed: true };
+      const qr = 'sbg:tote:BAG-7Q4M2K:K7M2QXABCDEFGHJK23456789';
+      const load = (body: unknown) => wrap(base)(`${ORIGIN}/v1/sbg/totes/BAG-7Q4M2K/load`, { method: 'POST', body: JSON.stringify(body) });
+      const at = (accuracyM: number, ageMs: number) => ({ lat: -1.28, lng: 36.82, accuracyM, fixAt: new Date(Date.now() - ageMs).toISOString() });
+      // The driver's own badge is in it, as the Driver app sends it.
+      const own = { driverBadgeId: 'DRV-1', bagQr: qr, take };
+      for (const position of [undefined, { none: true }, at(150, 0), at(20, 3 * 60_000), { lat: -1.28, lng: 36.82 }]) {
+        await expect(load({ ...own, ...(position ? { position } : {}) })).rejects.toThrow('Failed to fetch');
+      }
+      // Without the seal photographed the server refuses it, so it is not kept to be refused later.
+      await expect(load({ driverBadgeId: 'DRV-1', bagQr: qr, position: at(20, 0) })).rejects.toThrow('Failed to fetch');
+      // A counter loading onto a driver's pass: never kept.
+      await expect(load({ driverBadgeId: 'DRV-1-123456' })).rejects.toThrow('Failed to fetch');
+      expect(outboxCount()).toBe(0);
+      expect((await load({ ...own, position: at(60, 30_000) })).status).toBe(202);
+      expect(outboxCount()).toBe(1);
+    });
+
+    it('2026-12-04 — judges the bodies the apps really build: the Driver app’s own load is kept, the Hub’s load onto a pass is not', async () => {
+      // The review of 12-04: this rule first refused any body with a badge in it, and the Driver app names the driver's own
+      // badge in every load — so no load was ever kept, while a test with a hand-made body passed. Built here by the apps'
+      // own request makers, and sent as their client sends it: a Request.
+      const bodies: unknown[] = [];
+      const capture = {
+        request: (fn: (raw: unknown) => Promise<unknown>) =>
+          fn({
+            POST: (_path: string, init: { body: unknown }) => {
+              bodies.push(init.body);
+              return Promise.resolve({ data: {}, response: new Response('{}') });
+            },
+          }),
+      } as unknown as SbgClient;
+      const qr = 'sbg:tote:BAG-7Q4M2K:K7M2QXABCDEFGHJK23456789';
+      const sure = { lat: -1.28, lng: 36.82, accuracyM: 12, fixAt: new Date().toISOString() };
+      const take = { photoRef: 'local:seal-1', asClosed: true };
+      await createDriverApi(capture).loadBag('BAG-7Q4M2K', 'DRV-1', take, sure, { qr });
+      await createDriverApi(capture).loadBag('BAG-7Q4M2K', 'DRV-1', take, sure, { check: 'K7M2QX' });
+      await createDriverApi(capture).loadBag('BAG-7Q4M2K', 'DRV-1', take, { none: true }, { qr });
+      await createMdpApi(capture).loadBag('BAG-7Q4M2K', 'DRV-1-123456');
+      expect(bodies.map((b) => ownLoadKeepable(b))).toEqual([true, false, false, false]);
+      const base = (async () => {
+        throw new TypeError('Failed to fetch');
+      }) as unknown as typeof fetch;
+      const send = (body: unknown) => wrap(base)(new Request(`${ORIGIN}/v1/sbg/totes/BAG-7Q4M2K/load`, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }));
+      expect((await send(bodies[0])).status).toBe(202);
+      await expect(send(bodies[3])).rejects.toThrow('Failed to fetch');
+      expect(outboxItems()).toEqual([expect.objectContaining({ path: '/v1/sbg/totes/BAG-7Q4M2K/load', label: 'Bag moved' })]);
+    });
+
+    it('2026-12-04 — does NOT queue parcels handed to a driver: the counter is told it needs signal', async () => {
+      const base = (async () => {
+        throw new TypeError('Failed to fetch');
+      }) as unknown as typeof fetch;
+      await expect(wrap(base)(`${ORIGIN}/v1/sbg/parcels/handover`, { method: 'POST', body: JSON.stringify({ agentDid: 'did:a', driverBadgeId: 'DRV-1-123456', parcelIds: ['PUD-1'] }) })).rejects.toThrow('Failed to fetch');
+      expect(outboxCount()).toBe(0);
+    });
+
     it('does NOT queue a refusal that actually arrived', async () => {
       // An answer — even a bad one — must reach the caller rather than being quietly written to disk.
       const base = (async () => new Response(JSON.stringify({ detail: 'no' }), { status: 409 })) as unknown as typeof fetch;
@@ -227,7 +315,7 @@ describe('the outbox', () => {
     });
 
     it('says it was done without a signal, and when — so what already happened is recorded, not refused (2026-11-06)', async () => {
-      queue('a', '/v1/sbg/parcels/handover', 'Handed to the bus');
+      queue('a', '/v1/sbg/parcels/A/shelve', 'Parcel shelved');
       let queuedAt: string | null = null;
       const ok = (async (_u: RequestInfo | URL, init?: RequestInit) => {
         queuedAt = new Headers(init?.headers).get('sbg-queued-at');
@@ -259,6 +347,16 @@ describe('the outbox', () => {
       await drain(deps(refuse));
       // A 409 will be a 409 forever. It stops asking and waits for a person, with the server's own words.
       expect(outboxItems()[0]).toMatchObject({ state: 'blocked', error: 'That parcel was already collected' });
+    });
+
+    it('2026-12-04 — waits out "too many for now" without counting it: eight of them do not give a kept step up', async () => {
+      // The second review of 12-04: some doors allow so many knocks a quarter of an hour; a wait is not a try.
+      queue('a', '/v1/sbg/parcels/A/intake');
+      const busy = (async () => new Response(JSON.stringify({ detail: 'Too many requests', params: { retryAfterSec: 60 } }), { status: 429 })) as unknown as typeof fetch;
+      for (let i = 0; i < 10; i += 1) await drain(deps(busy));
+      expect(outboxItems()[0]).toMatchObject({ attempts: 0, state: 'pending' });
+      const ok = (async () => new Response('{}', { status: 200 })) as unknown as typeof fetch;
+      expect(await drain(deps(ok))).toEqual({ sent: 1, blocked: 0 });
     });
 
     it('does not punish an item for a network that is still down', async () => {

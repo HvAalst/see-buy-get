@@ -11,7 +11,7 @@ import type { UnitHold } from './tamper.types';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 import { codeSaid } from './notice-words/codes';
-import { freshStickerCode, ShownBy, stickerParts, StickerLabel, StickerProofInput, StickerProofs } from './sticker-proof';
+import { freshStickerCode, LiveLabel, QrSeen, ShownBy, stickerParts, StickerLabel, StickerProofInput, StickerProofs } from './sticker-proof';
 
 /** The letters and digits after BAG-: 31^6, near 900 million, and short enough to read out. */
 const BAG_NUMBER_LENGTH = 6;
@@ -23,6 +23,8 @@ const stepNow = (): Step => ({ at: new Date().toISOString() });
 export interface TagShownBy {
   did?: string;
   name?: string;
+  /** 2026-12-04 — SeeBuyGet staff in the console, acting for a counter. */
+  staff?: boolean;
 }
 
 /** 2026-12-03 — the fifth wrong check code for a bag's tag closed typing its number: where the bag is, and who typed it. */
@@ -32,6 +34,10 @@ export interface BagTypingClosedNotice {
   carriedBy?: string;
   byDid?: string;
   byName?: string;
+  /** 2026-12-04 — typed by SeeBuyGet staff in the console. */
+  byStaff?: boolean;
+  /** 2026-12-04 — how the fifth wrong one came: a check code typed, or a QR code with another secret scanned (an old tag, or a copy). */
+  shownBy?: 'scanned' | 'typed';
 }
 
 /**
@@ -368,8 +374,8 @@ export class ToteService {
     tote.locationId = `bus:${driverBadgeId}`;
     // WHO IS CARRYING IT, as a field. locationId already said so, but as a 'bus:<badge>' string prefix —
     // a fact nothing could query, and so a fact the fleet map and the capacity check both missed.
-    // Optional because a badge that resolves to no coupled driver still loads: the bag is on a bus either
-    // way, and refusing the load would strand real parcels over a bookkeeping gap.
+    // Optional because a bus driver on staff's corridor list has no app and no account: the bag is on that bus all the same.
+    // 2026-12-04 — any other badge that is no driver on shift is refused at the door before this (PudoController.loadBag).
     if (driverDid) tote.carriedBy = driverDid;
     return this.save(tote);
   }
@@ -436,6 +442,23 @@ export class ToteService {
     return this.stickers.label('tote', tote.toteId, tote.code);
   }
 
+  /**
+   * 2026-12-04 — what the screen of whoever holds it shows: a code that changes every 30 seconds, with the check code under
+   * it, and when it changes (the owner: "I love the idea of point 1 and 2"). The printed tag (`sticker`) does not change.
+   */
+  liveSticker(tote: Tote, now: number = Date.now()): LiveLabel {
+    return this.stickers.live('tote', tote.toteId, tote.code, now);
+  }
+
+  /**
+   * 2026-12-04 — how a QR code scanned for it stands, counting nothing: its printed tag, a screen's live code (good or
+   * late), or neither. Undefined when no QR code with a secret came: its number was typed.
+   */
+  qrSeen(tote: Tote, qr: string | undefined, now: number = Date.now()): QrSeen | undefined {
+    const { secret } = stickerParts(qr);
+    return secret === undefined ? undefined : this.stickers.seen(tote.toteId, secret, now);
+  }
+
   /** A new tag: the one printed before stops working (a tag photographed, lost or worn). */
   renewSticker(tote: Tote): StickerLabel {
     this.stickers.renew(tote.toteId);
@@ -471,7 +494,14 @@ export class ToteService {
       });
     } catch (e) {
       if (!wasClosed && this.stickers.typingClosed(tote.toteId)) {
-        const notice: BagTypingClosedNotice = { code, locationId: tote.locationId, ...(tote.carriedBy ? { carriedBy: tote.carriedBy } : {}), ...(by?.did ? { byDid: by.did } : {}), ...(by?.name?.trim() ? { byName: by.name.trim() } : {}) };
+        const notice: BagTypingClosedNotice = {
+          code,
+          locationId: tote.locationId,
+          ...(tote.carriedBy ? { carriedBy: tote.carriedBy } : {}),
+          ...(by?.did ? { byDid: by.did } : {}),
+          ...(by?.staff ? { byStaff: true } : by?.name?.trim() ? { byName: by.name.trim() } : {}),
+          shownBy: stickerParts(given?.qr).secret ? 'scanned' : 'typed',
+        };
         void this.events?.publish(GlosEvent.Pudo.BagTypingClosed, notice, { source: 'pudo' }).catch(() => undefined);
       }
       throw e;

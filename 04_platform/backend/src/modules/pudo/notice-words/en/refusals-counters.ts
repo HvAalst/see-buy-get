@@ -320,10 +320,18 @@ export const EN_REFUSALS_COUNTERS = {
   'refuse.sticker.otherBag': 'That QR code is on bag {scanned}, not bag {code}. Scan the tag on bag {code}.',
   'refuse.sticker.bagProofNeeded': 'Scan the QR code on bag {code}, or type its number with the check code printed under the QR code.',
   'refuse.sticker.bagCheckWrong': 'That is not the check code of bag {code}. Look again under its QR code. After five wrong ones, typing is closed for this bag until its QR code is scanned.',
-  'refuse.sticker.bagTypingClosed': 'Typing is closed for bag {code} after five wrong check codes. Scan the QR code on the bag: that opens it again.',
-  'refuse.sticker.bagOtherQr': 'That QR code is not the one on bag {code} now: a new tag was printed for it. Scan the tag on the bag.',
+  'refuse.sticker.bagTypingClosed': 'Typing is closed for bag {code} after five wrong codes. Scan its QR code, on the bag or on the screen of whoever holds it: that opens it again.',
+  'refuse.sticker.bagOtherQr': 'That QR code is not one of bag {code}’s now: a new tag was made for it. Scan the new tag, or the code on the screen of whoever holds the bag.',
   'refuse.sticker.notWhereTheBagIs': 'Bag {code} is not at your shop or hub: its tag is shown where it stands.',
-  'refuse.near.bagFar': 'Your phone is about {km} km from where bag {code} stands. Load it there — or, if you are there, ask whoever holds it to scan your badge.',
-  'refuse.near.bagUnsure': 'Your phone’s position is not sure enough to show you are at bag {code}. Scan the QR code on the bag instead of typing its number.',
+  // 2026-12-04 — a driver's own load of a bag (the owner: "I love the idea of point 1 and 2"): its number typed, or the tag
+  // printed on it scanned, counts only where the phone surely is at the bag; the code on the holder's screen, which changes
+  // every 30 seconds, counts anywhere.
+  'refuse.near.bagFar': 'Your phone is about {km} km from where bag {code} stands, and its number or the tag printed on it counts only at the bag. At the bag already? Scan the code on the screen of whoever holds it (“Show its tag”), or ask them to scan your badge.',
+  'refuse.near.bagFarDock': 'Your phone is about {km} km from the pin of the loading door where bag {code} stands, and its number or the tag printed on it counts only there. At the door already? Then its pin is in the wrong place: scan the code on their screen (“Show its tag”), and ask them to put the pin on their door in their app.',
+  'refuse.near.bagUnsure': 'Your phone’s position is not sure enough to show you are at bag {code}, and a typed number counts only there. Scan the code on the screen of whoever holds it (“Show its tag”), or at a shop or hub ask them to scan your badge. Or turn on your phone’s location, wait a moment by the bag, and try again.',
+  'refuse.near.bagNoPin': 'Where bag {code} stands has no pin of its own on the map, so its number or the tag printed on it cannot be checked there. Scan the code on the screen of whoever holds it (“Show its tag”).',
+  'refuse.near.bagPrintedUnsure': 'Your phone’s position is not sure enough to show you are at bag {code}, and the tag printed on it counts only there: a photo of a tag scans anywhere. Scan the code on the screen of whoever holds it (“Show its tag”), which changes every 30 seconds, or at a shop or hub ask them to scan your badge. Or turn on your phone’s location, wait a moment by the bag, and scan again.',
+  'refuse.near.bagPrintedNoPin': 'Where bag {code} stands has no pin of its own on the map, so the tag printed on it cannot be checked there. Scan the code on the screen of whoever holds it (“Show its tag”): it changes every 30 seconds.',
+  'refuse.near.bagLiveLate': 'The code you scanned for bag {code} had changed by the time it reached SeeBuyGet (it changes every 30 seconds), and your phone could not show surely that it was at the bag. Scan the code on the screen of whoever holds it again, with signal; at a shop or hub they can scan your badge instead.',
   'refuse.bagClosure.sealWrongThrice': 'The number read off the seal on bag {code} was not the one it was closed with, {times} times in a row. The bag is held as a seal that may have been changed: keep it apart, as it is. SeeBuyGet operations has been told.',
 } as const;

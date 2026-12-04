@@ -2160,7 +2160,12 @@ export class ParcelService implements OnApplicationBootstrap {
       return { fleet, badgeId: fleet.badgeId, corridorId: corridor.corridorId, corridorDestZone: corridor.destZone, vehicleType: fleet.vehicleType };
     }
     const driver = this.corridors.driverByBadge(driverBadgeId);
-    if (!driver) throw refused('INVALID_INPUT', said('refuse.parcel.unknownDriverBadgeNotARegistered'));
+    if (!driver) {
+      // 2026-12-04 — a driver of ours who cannot take a load now is said as such, not as a badge nobody has — and never why
+      // (the second review of 12-04), as a counter's bag load says it.
+      const ours = this.fleet.passHolder(driverBadgeId);
+      throw refused('INVALID_INPUT', ours ? this.fleet.cannotLoadSaid(ours, 'counter') : said('refuse.parcel.unknownDriverBadgeNotARegistered'));
+    }
     const corridor = this.corridors.requireCorridor(driver.corridorId);
     return { fleet, badgeId: driver.badgeId, corridorId: corridor.corridorId, corridorDestZone: corridor.destZone, vehicleType: driver.vehicleType };
   }

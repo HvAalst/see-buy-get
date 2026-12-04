@@ -77,7 +77,7 @@ export function ReceiveBagScreen({ state, actions }: ReceiveBagScreenProps) {
       <p class="scr__lede">{t('agent.receivebag.lede')}</p>
 
       {/* A full shelf says how many the bag holds and what to do about it — the server's own sentence. */}
-      {state.error ? <ErrorNote error={state.error} showDetail={state.error.code === 'SHELF_FULL'} /> : null}
+      {state.error ? <ErrorNote error={state.error} showDetail={state.error.code === 'SHELF_FULL'} asSaid /> : null}
 
       <Card>
         <StickerField
@@ -111,6 +111,8 @@ export function ReceiveBagScreen({ state, actions }: ReceiveBagScreenProps) {
             {state.receivebag.mismatch !== undefined ? (
               <>
                 <Note tone="warn" icon="warning" title={t('common.bag.mismatchTitle')} detail={t('common.bag.mismatchBody')} />
+                {/* 2026-12-04 — as the server counted them: the third holds the bag. */}
+                {state.receivebag.tries ? <p class="hint">{t('common.bag.wrongSoFar', { wrong: state.receivebag.tries.wrong, holdsAt: state.receivebag.tries.holdsAt })}</p> : null}
                 <Button variant="link" full={false} onClick={() => setReporting(true)}>
                   {t('common.bag.mismatchReport')}
                 </Button>

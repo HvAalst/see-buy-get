@@ -151,10 +151,32 @@ describe('our own GS1 prefix, over the wire', () => {
     await http().get(`/v1/sbg/totes/${bag.code}/tag`).set(operator).expect(403);
     await http().get(`/v1/sbg/totes/${bag.code}/tag`).expect(401);
     // The hub shows it on its screen too, and prints a new one: the old QR code stops working.
-    const shown = (await http().get(`/v1/sbg/totes/${bag.code}/sticker`).set(hubToken).expect(200)).body;
-    expect(shown).toEqual({ code: bag.code, qr: after.qr, check: after.check, typingClosed: false });
+    const shownRes = await http().get(`/v1/sbg/totes/${bag.code}/sticker`).set(hubToken).expect(200);
+    const shown = shownRes.body;
+    // 2026-12-04 — on a screen, the code that changes every 30 seconds, not the one printed (the owner: "point 1 and 2").
+    expect(shown).toEqual({ code: bag.code, qr: expect.stringMatching(new RegExp(`^sbg:tote:${bag.code}:[2-9A-HJKMNP-Z]{24}$`)), check: after.check, changesAt: expect.any(String), typingClosed: false });
+    expect(shown.qr).not.toBe(after.qr);
+    // 2026-12-04 — what proves the bag is never kept on a device, nor its printable tag (the review of 12-04).
+    expect(shownRes.headers['cache-control']).toBe('no-store');
+    expect((await http().get(`/v1/sbg/totes/${bag.code}/tag`).set(hubToken).expect(200)).headers['cache-control']).toBe('no-store');
     const renewed = (await http().post(`/v1/sbg/totes/${bag.code}/sticker/renew`).set(hubToken).expect(201)).body;
     expect(renewed.qr).not.toBe(after.qr);
     await http().post(`/v1/sbg/totes/${bag.code}/sticker/renew`).set(shop.token).expect(403);
+    // 2026-12-04 — another hub is refused all three, and the bag's tag is as it was (the review of 12-04).
+    const otherHub = (await http().post('/v1/sbg/mdps').set(operator).send({ name: `GRAI Hub B ${tag}`, zones: [`GraiB${tag}`], location: { lat: -1.3, lng: 36.95 } }).expect(201)).body;
+    const otherToken = bearer((await http().post('/v1/auth/token').send({ role: 'mdp', did: otherHub.did }).expect(201)).body.access_token);
+    declared(app, 'hub', otherHub.did);
+    await http().get(`/v1/sbg/totes/${bag.code}/tag`).set(otherToken).expect(403);
+    await http().get(`/v1/sbg/totes/${bag.code}/sticker`).set(otherToken).expect(403);
+    await http().post(`/v1/sbg/totes/${bag.code}/sticker/renew`).set(otherToken).expect(403);
+    expect((await http().get(`/v1/sbg/totes/${bag.code}/sticker`).set(hubToken).expect(200)).body.check).toBe(renewed.check);
+    // A bag standing at a shop: the shop shows its tag on its screen and makes it a new one; a hub may do neither.
+    const atShop = (await http().post(`/v1/sbg/agents/${shop.did}/totes`).set(shop.token).expect(201)).body as { code: string };
+    const onScreen = (await http().get(`/v1/sbg/totes/${atShop.code}/sticker`).set(shop.token).expect(200)).body;
+    expect(onScreen).toEqual({ code: atShop.code, qr: expect.stringMatching(new RegExp(`^sbg:tote:${atShop.code}:[2-9A-HJKMNP-Z]{24}$`)), check: expect.stringMatching(/^[2-9A-HJKMNP-Z]{6}$/), changesAt: expect.any(String), typingClosed: false });
+    await http().get(`/v1/sbg/totes/${atShop.code}/sticker`).set(hubToken).expect(403);
+    await http().post(`/v1/sbg/totes/${atShop.code}/sticker/renew`).set(hubToken).expect(403);
+    const shopRenewed = (await http().post(`/v1/sbg/totes/${atShop.code}/sticker/renew`).set(shop.token).expect(201)).body;
+    expect(shopRenewed.qr).not.toBe(onScreen.qr);
   });
 });

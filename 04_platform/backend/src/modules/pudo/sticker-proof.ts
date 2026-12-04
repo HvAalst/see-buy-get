@@ -1,4 +1,4 @@
-import { randomInt, timingSafeEqual } from 'crypto';
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'crypto';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { refused } from './notice-words/refuse';
 import type { Said } from './notice-words/say';
@@ -18,11 +18,23 @@ import type { Said } from './notice-words/say';
  *
  * Kept in a store of its own, never in the vehicle's or the bag's record, so no view of either hands them out by being
  * spread into a reply.
+ *
+ * 2026-12-04 — A LIVE CODE ON THE SCREEN OF WHOEVER HOLDS IT (the owner: "I love the idea of point 1 and 2"). A printed
+ * tag can be photographed and the photo scanned anywhere. The screen of the shop, hub, store or business holding a bag (and
+ * of the driver carrying it) shows instead a code that changes every 30 seconds: the window's number, then a MAC of it made
+ * with a key of its own that is never shown or printed — so a photo of the printed tag cannot make one, and a photo of the
+ * screen is dead within a minute or so. The printed tag stays the bag's number and the back-up.
  */
 export const STICKER_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; // no 0 or O, no 1, I or L: read off paper without doubt
 export const CHECK_LENGTH = 6;
 export const SECRET_LENGTH = 24;
 export const WRONG_TO_CLOSE = 5;
+/** A live code changes this often. */
+export const LIVE_WINDOW_MS = 30_000;
+/** …and is good while its own window runs and this long after: time to scan it and send it over a thin connection. */
+export const LIVE_GRACE_MS = 45_000;
+/** The live code: the window's number in this many characters, then the MAC in the rest — as long as a printed secret. */
+const LIVE_HEAD = 6;
 
 export type StickerKind = 'vehicle' | 'tote';
 
@@ -37,6 +49,19 @@ export interface StickerRecord {
   wrong: number;
   /** Typing closed, at the fifth wrong one: a scan of the right QR code opens it again. */
   closedAt?: string;
+  /** 2026-12-04 — the key its live code is made with (hex): never shown, never printed. Made new with the sticker. */
+  liveKey?: string;
+}
+
+/**
+ * 2026-12-04 — how a QR code's secret stands against a sticker, counting nothing: the one printed on it; the live code of
+ * a screen, while it is good ('live') or after ('late'); or neither ('other': an old tag, a made-up one).
+ */
+export type QrSeen = 'printed' | 'live' | 'late' | 'other';
+
+/** A live code as a screen shows it: the QR code's text, the check code under it, and when to ask for the next one. */
+export interface LiveLabel extends StickerLabel {
+  changesAt: string;
 }
 
 /** What the app sends beside the act: the QR code as scanned, or the check code typed under it. */
@@ -101,12 +126,73 @@ function same(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
+const windowOf = (ms: number): number => Math.floor(ms / LIVE_WINDOW_MS);
+
+/** A number written in the sticker alphabet, in `length` characters. */
+function inAlphabet(n: number, length: number): string {
+  let s = '';
+  for (let i = 0; i < length; i++) {
+    s = STICKER_ALPHABET[n % STICKER_ALPHABET.length] + s;
+    n = Math.floor(n / STICKER_ALPHABET.length);
+  }
+  return s;
+}
+
+function fromAlphabet(s: string): number | undefined {
+  let n = 0;
+  for (const c of s) {
+    const d = STICKER_ALPHABET.indexOf(c);
+    if (d < 0) return undefined;
+    n = n * STICKER_ALPHABET.length + d;
+  }
+  return n;
+}
+
 /** One kind of sticker's secrets and check codes, by the id of what it is on. */
 export class StickerProofs {
   private readonly kept: PersistentMap<string, StickerRecord>;
 
-  constructor(storeName: string) {
+  constructor(private readonly storeName: string) {
     this.kept = new PersistentMap<string, StickerRecord>(storeName);
+  }
+
+  /** The MAC part of a live code: the window, under the sticker's own live key. */
+  private liveMac(key: string, id: string, w: number): string {
+    const mac = createHmac('sha256', Buffer.from(key, 'hex')).update(`${this.storeName}:${id}:${w}`).digest();
+    let s = '';
+    for (let i = 0; i < SECRET_LENGTH - LIVE_HEAD; i++) s += STICKER_ALPHABET[mac[i] % STICKER_ALPHABET.length];
+    return s;
+  }
+
+  /** Its record with a live key: a sticker made before live codes were is given one, once. */
+  private withLiveKey(id: string, now: number): StickerRecord & { liveKey: string } {
+    const rec = this.of(id, now);
+    if (rec.liveKey) return rec as StickerRecord & { liveKey: string };
+    const keyed = { ...rec, liveKey: randomBytes(32).toString('hex') };
+    this.kept.set(id, keyed);
+    return keyed;
+  }
+
+  /**
+   * 2026-12-04 — the code a screen shows for it now, and when it changes. It is made from a key nobody is shown, so only
+   * this server makes it, for whoever holds the thing it is on.
+   */
+  live(kind: StickerKind, id: string, code: string, now: number = Date.now()): LiveLabel {
+    const rec = this.withLiveKey(id, now);
+    const w = windowOf(now);
+    return { qr: `sbg:${kind}:${code}:${inAlphabet(w, LIVE_HEAD)}${this.liveMac(rec.liveKey, id, w)}`, check: rec.check, changesAt: new Date((w + 1) * LIVE_WINDOW_MS).toISOString() };
+  }
+
+  /** 2026-12-04 — how a scanned secret stands against this sticker, counting nothing (QrSeen). */
+  seen(id: string, secret: string, now: number = Date.now()): QrSeen {
+    const rec = this.kept.get(id);
+    if (!rec) return 'other';
+    if (same(secret, rec.secret)) return 'printed';
+    if (!rec.liveKey || secret.length !== SECRET_LENGTH) return 'other';
+    const w = fromAlphabet(secret.slice(0, LIVE_HEAD));
+    if (w === undefined || w > windowOf(now)) return 'other';
+    if (!same(secret.slice(LIVE_HEAD), this.liveMac(rec.liveKey, id, w))) return 'other';
+    return now - w * LIVE_WINDOW_MS <= LIVE_WINDOW_MS + LIVE_GRACE_MS ? 'live' : 'late';
   }
 
   /** Its secret and check code, made the first time they are asked for. */
@@ -116,9 +202,9 @@ export class StickerProofs {
     return this.renew(id, now);
   }
 
-  /** A new secret and check code: the sticker printed before stops working, and typing is open. */
+  /** A new secret and check code: the sticker printed before stops working, and typing is open — and its live codes with it. */
   renew(id: string, now: number = Date.now()): StickerRecord {
-    const fresh: StickerRecord = { secret: freshStickerCode(SECRET_LENGTH), check: freshStickerCode(CHECK_LENGTH), issuedAt: new Date(now).toISOString(), wrong: 0 };
+    const fresh: StickerRecord = { secret: freshStickerCode(SECRET_LENGTH), check: freshStickerCode(CHECK_LENGTH), issuedAt: new Date(now).toISOString(), wrong: 0, liveKey: randomBytes(32).toString('hex') };
     this.kept.set(id, fresh);
     return fresh;
   }
@@ -138,12 +224,15 @@ export class StickerProofs {
    * THE STICKER IS IN FRONT OF THE PHONE: its QR code with the right secret, or its check code while typing is open.
    * Says how it was shown; refuses otherwise — and a wrong one is counted and kept BEFORE the refusal is thrown, so a
    * guesser's tries add up across requests and restarts.
+   *
+   * 2026-12-04 — a live code off a screen is a right QR code too, even one that reached us late: whether a late one, or a
+   * printed one, counts where the phone was is the caller's (MdpService.assertAtBag), asked before this.
    */
   prove(id: string, given: StickerProofInput | undefined, words: ProofWords, now: number = Date.now()): ShownBy {
     const rec = this.of(id, now);
     const { secret } = stickerParts(given?.qr);
     if (secret !== undefined) {
-      if (same(secret, rec.secret)) {
+      if (this.seen(id, secret, now) !== 'other') {
         if (rec.wrong || rec.closedAt) this.kept.set(id, { ...rec, wrong: 0, closedAt: undefined });
         return 'scanned';
       }

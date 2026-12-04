@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, CodeCard, ErrorNote, Explainer, Icon, Listing, Note, Pill, ReadAloud, ScanField, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, Icon, Listing, LiveBagTag, Note, PaperSheet, Pill, ReadAloud, ScanField, Sheet, usePaper } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import type { AgentActions, AgentState } from '../useAgentApp';
 import { OffPlanSheet } from './OffPlanSheet';
 import { BagCloseFields } from '../../../shared/BagSealFields';
 import { closeReady, closureBody, EMPTY_BAG_CLOSE, type BagCloseForm } from '../../../shared/bagSeal';
-import { checkPrinted } from '../../../shared/sticker';
+import { bagIsClosed } from '../logic';
 
 export interface BagScreenProps {
   state: AgentState;
@@ -38,17 +38,17 @@ export function BagScreen({ state, actions }: BagScreenProps) {
   // Round 36 — how it is closed for the road: a coded seal and its number, or a photograph alone.
   const [closing, setClosing] = useState<BagCloseForm>(EMPTY_BAG_CLOSE);
   useEffect(() => setClosing(EMPTY_BAG_CLOSE), [bag?.code]);
-  // 2026-12-03 — the bag's tag as the server made it: its QR code with the secret in it, and the check code under it — what a
-  // driver scans off this screen, or types with the number (the owner: "a QR and a code that needs to match").
-  const [tag, setTag] = useState<{ qr: string; check: string; typingClosed?: boolean } | null>(null);
-  useEffect(() => {
-    let current = true;
-    setTag(null);
-    if (bag?.code) void actions.bagSticker(bag.code).then((s) => current && setTag(s));
-    return () => {
-      current = false;
-    };
-  }, [bag?.code]);
+  // 2026-12-03 — the bag's tag as the server made it: its QR code and the check code under it — what a driver scans off this
+  // screen, or types with the number (the owner: "a QR and a code that needs to match"). 2026-12-04 — the QR code on the
+  // screen changes every 30 seconds (the owner: "I love the idea of point 1 and 2"; shared/ui/LiveBagTag.tsx); a new tag
+  // made here is asked for again at once.
+  const [tagRound, setTagRound] = useState(0);
+  // 2026-12-04 — its tag printed to go on the bag, in the slide-up as it will print; and a new one asked for first.
+  const paper = usePaper();
+  const [renewing, setRenewing] = useState(false);
+  useEffect(() => setRenewing(false), [bag?.code]);
+  // 2026-12-04 — the closed bags standing here, a driver's claim and all: each opens on its tag (the review of 12-04).
+  const closedBags = state.bagPlan.bags.filter((b) => bagIsClosed(b.status));
 
   // What to bag is the SERVER's answer, grouped by next hop — several bags at once is the normal case,
   // and a shopkeeper never has to work out whether a parcel goes direct or via the hub.
@@ -67,7 +67,7 @@ export function BagScreen({ state, actions }: BagScreenProps) {
       <h1 class="scr__title">{t('agent.bag.title')}</h1>
       <Explainer who={state.agent?.did} id="agent.bag.how" text={t('agent.bag.lede')} />
 
-      {state.error ? <ErrorNote error={state.error} /> : null}
+      {state.error ? <ErrorNote error={state.error} asSaid /> : null}
 
       {!bag ? (
         <Card label={t('agent.bag.whereTo')}>
@@ -125,17 +125,49 @@ export function BagScreen({ state, actions }: BagScreenProps) {
             </p>
           ) : null}
         </Card>
-      ) : (
+      ) : null}
+
+      {/* 2026-12-04 — THE CLOSED BAGS HERE, each opened on its tag: shown to the driver, printed, or made a new one (the
+          review of 12-04: once it left this screen, a closed bag's tag could not be shown again). */}
+      {!bag && closedBags.length ? (
+        <Card label={t('agent.bag.closedTitle', { count: closedBags.length })}>
+          <Listing rows={closedBags} words={(b) => [b.code, b.destinationLabel]}>
+            {(shownBags) => (
+              <div class="rows" role="list">
+                {shownBags.map((b) => (
+                  <button key={b.code} type="button" class="row" role="listitem" onClick={() => actions.openClosedBag(b.code)}>
+                    <span class="row__ic"><Icon name={b.typingClosed ? 'lock' : 'bag'} size={24} /></span>
+                    <span class="row__body">
+                      <span class="row__t">{b.code}</span>
+                      <span class="row__s">
+                        {[b.destinationLabel, t('agent.bag.closedParcels', { count: b.parcels }), b.status === 'claimed' ? t('agent.bag.closedTaken') : '', b.typingClosed ? t('agent.bag.closedTyping') : ''].filter(Boolean).join(' · ')}
+                      </span>
+                    </span>
+                    <span class="row__end"><Icon name="chevronRight" size={22} /></span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </Listing>
+          <p class="card__note">{t('agent.bag.closedNote')}</p>
+        </Card>
+      ) : null}
+
+      {!bag ? null : (
         <>
-          {/* The bag's own code is the thing the driver scans — it IS the hand-over. */}
-          <CodeCard
-            label={t('agent.bag.bagCode', { zone: bag.label })}
+          {/* The bag's own code is the thing the driver scans — it IS the hand-over. 2026-12-04 — its QR code changing every
+              30 seconds; a tag that did not load said and asked again, and typing closed (five wrong check codes) said. A
+              closed bag no longer here (a driver took it) goes back to the plan (the review of 12-04). */}
+          <LiveBagTag
+            key={`${bag.code}:${tagRound}`}
             code={bag.code}
-            {...(tag ? { qr: tag.qr, checkLine: t('common.sticker.checkLine', { check: checkPrinted(tag.check) }) } : {})}
+            read={actions.bagSticker}
+            label={t('agent.bag.bagCode', { zone: bag.label })}
             sayLabel={t('agent.bag.hearCode')}
+            onRefused={(e) => {
+              if (bag.sealed && (e.code === 'FORBIDDEN' || e.code === 'NOT_FOUND')) actions.clearBag();
+            }}
           />
-          {/* 2026-12-03 — five wrong check codes closed typing its number: a driver scans it, and the bag goes on as it was. */}
-          {tag?.typingClosed ? <Note tone="warn" icon="lock" title={t('common.sticker.bagClosedNow')} /> : null}
           <Button variant="link" full={false} onClick={() => actions.clearBag()}>{t('agent.bag.backToPlan')}</Button>
 
           {bag.sealed ? (
@@ -143,6 +175,34 @@ export function BagScreen({ state, actions }: BagScreenProps) {
               <Note tone="ok" icon="check" title={t('agent.bag.sealedTitle')} detail={t('agent.bag.sealedBody', { count: bag.parcels.length })} />
               {/* 2026-11-02 — the hub it goes to has no room on its floor: kept here, and it goes on by itself. */}
               {bag.waitsFor ? <Note tone="info" icon="clock" title={t('agent.bag.waitsTitle', { hub: bag.waitsFor })} detail={t('agent.bag.waitsBody')} /> : null}
+              {/* 2026-12-04 — THE TAG GOES WITH THE BAG (the review of 12-04): printed, or its number and check code written on
+                  it — the hub or shop it goes to scans it or types the two; the driver carrying it can show it too. */}
+              <Note tone="info" icon="bag" title={t('agent.bag.tagOnBag')} />
+              <Button variant="outline" chevron={false} onClick={() => paper.show(t('agent.bag.tagTitle'), () => actions.bagTagPaper(bag.code, t('agent.bag.tagTitle')))}>
+                {t('agent.bag.printTag')}
+              </Button>
+              {/* A tag lost, worn, or photographed: a new one made here, and the one shown or printed before stops working. */}
+              {renewing ? (
+                <>
+                  <Note tone="warn" icon="warning" title={t('agent.bag.renewTitle', { code: bag.code })} detail={t('agent.bag.renewBody')} />
+                  <Button
+                    chevron={false}
+                    busy={state.busy === `renew:${bag.code}`}
+                    onClick={async () => {
+                      const made = await actions.renewBagTag(bag.code);
+                      if (!made) return;
+                      setTagRound((n) => n + 1);
+                      setRenewing(false);
+                      paper.show(t('agent.bag.tagTitle'), () => actions.bagTagPaper(bag.code, t('agent.bag.tagTitle')));
+                    }}
+                  >
+                    {t('agent.bag.renewYes')}
+                  </Button>
+                  <Button variant="link" onClick={() => setRenewing(false)}>{t('agent.cancel')}</Button>
+                </>
+              ) : (
+                <Button variant="link" full={false} onClick={() => setRenewing(true)}>{t('agent.bag.renew')}</Button>
+              )}
               <div class="scr__cta">
                 <Button chevron={false} onClick={() => actions.clearBag()}>{t('agent.bag.startAnother')}</Button>
               </div>
@@ -242,6 +302,8 @@ export function BagScreen({ state, actions }: BagScreenProps) {
       <div class="scr__foot">
         <ReadAloud text={() => t('agent.bag.aloud')} label={t('agent.readAloud')} />
       </div>
+
+      <PaperSheet state={paper} />
 
       <Sheet open={leaveOpen} onClose={() => setLeaveOpen(false)} title={t('agent.bag.leaveTitle')}>
         <p class="t-body">{t('agent.bag.leaveBody', { count: bag?.missed.length ?? 0 })}</p>

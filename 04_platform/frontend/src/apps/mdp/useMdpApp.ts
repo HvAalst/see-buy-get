@@ -21,7 +21,7 @@ import { downloadZpl } from '../../shared/download';
 import { labelGot, usePaper } from '../../shared/ui/PaperSheet';
 import { holdPhoto } from '../../shared/heldPhotos';
 import { errorSentence } from '../../shared/ui';
-import type { UnitHold } from '../../shared/tamper';
+import { sealTries, type SealTries, type UnitHold } from '../../shared/tamper';
 import type { DropView, HubHandover, LoadView, MdpView, NewToteView, ParcelRow, RatesView, SortView, ToteView } from './types';
 import { clearStaff, readStaff, saveStaff, type StaffAtCounter, type StaffSession } from '../agent/staff';
 import { peopleApi } from '../agent/people';
@@ -73,7 +73,7 @@ export interface MdpState {
   /** Round 35 — a parcel found cut or opened, being reported: which, its photograph, what is seen. `null` when closed. */
   tamper: { parcelId: string; photoRef: string; note: string } | null;
   /** Round 36 — the bag scanned to drop, looked at before it is opened: how it was closed, held; a seal read that did not match. */
-  drop: { bag?: { closedWith?: 'seal' | 'photo'; held?: UnitHold; fromCountry?: string } | null; mismatch?: string; offPlan?: Array<{ parcelId: string; planned: string }> };
+  drop: { bag?: { closedWith?: 'seal' | 'photo'; held?: UnitHold; fromCountry?: string } | null; mismatch?: string; tries?: SealTries; offPlan?: Array<{ parcelId: string; planned: string }> };
   /** One of the hub's people working its floor on this device, under their own name; null for the hub's own sign-in. */
   staff: StaffAtCounter | null;
   /** 2026-10-27 — an old label scanned of a parcel its store called off here: which new label goes over it. */
@@ -543,8 +543,15 @@ export function useMdpApp() {
       if (r.error) {
         signal('error');
         refused = r.error.code;
-        if (r.error.code === 'SEAL_MISMATCH') return setState((s) => ({ ...s, drop: { ...s.drop, mismatch: receipt.sealNumber ?? '' } }));
+        // 2026-12-04 — with how many wrong numbers so far: the third holds the bag (the review of 12-04).
+        if (r.error.code === 'SEAL_MISMATCH') {
+          const tries = sealTries(r.error);
+          return setState((s) => ({ ...s, drop: { ...s.drop, mismatch: receipt.sealNumber ?? '', ...(tries ? { tries } : { tries: undefined }) } }));
+        }
         if (r.error.code === 'TAMPER_REPORT_FIRST') return;
+        // Held now — the third wrong number, or a report elsewhere: the bag looked at again, so its held note shows and
+        // the form goes, and then the server's own words.
+        if (r.error.code === 'UNIT_HELD') await lookDropBag(box);
         return fail(r.error);
       }
       signal('ok');
@@ -574,7 +581,7 @@ export function useMdpApp() {
       await refresh();
     });
     return refused;
-  }, [client, run, fail, pushToast, refresh]);
+  }, [client, run, fail, pushToast, refresh, lookDropBag]);
 
   /** Round 36 — a bag not as it was closed: held, operations told. True when the server took it (or keeps it for a signal). */
   const reportBag = useCallback(async (code: string, body: { finding: 'seal_not_as_written' | 'seal_broken' | 'wrap_cut'; numberRead?: string; photoRefs: string[]; note?: string }): Promise<boolean> => {
@@ -711,6 +718,16 @@ export function useMdpApp() {
         const r = await client.api.renewBagTag(code.trim());
         if (r.error) return fail(r.error);
         ok = true;
+        // 2026-12-04 — the bag just made, on the card above, shows the new tag too: its old QR code and check code no
+        // longer work (the review of 12-04). The card is the tag as printed — read again, since the answer to a new tag is
+        // the code a screen shows, which changes every 30 seconds and is no good on paper.
+        const made = stateRef.current.lastTote;
+        if (made && made.code.toUpperCase() === code.trim().toUpperCase()) {
+          const printed = await client.api.bagTag(made.code);
+          const label = printed.error ? null : narrow<{ qr?: string; check?: string }>(printed.data);
+          // Not read: the old one is not shown either — the card says the tag did not load, and asks again.
+          setState((s) => (s.lastTote?.code === made.code ? { ...s, lastTote: { toteId: s.lastTote.toteId, code: s.lastTote.code, ...(label?.qr && label.check ? { qr: label.qr, check: label.check } : {}) } } : s));
+        }
         pushToast({ tone: 'ok', icon: 'bag', title: t('mdp.newtote.renewed', { code: code.trim() }), detail: t('mdp.newtote.renewedDetail') });
       });
       if (ok) await printBagTag(code);
@@ -866,6 +883,8 @@ export function useMdpApp() {
       const r = await client.api.loadBag(loadCode, badge.trim().toUpperCase());
       if (r.error) return fail(r.error);
       buzz();
+      // 2026-12-04 — never kept on this phone without signal (the owner: "a counter should wait for signal for handing a bag
+      // to a driver"): only SeeBuyGet can say the pass is this shift's, so with no signal the step is refused as needing one.
       const v = narrow<LoadView>(r.data);
       const moved = v?.moved?.length ?? 0;
       const dest = v?.tote?.destinationLabel;
@@ -881,6 +900,16 @@ export function useMdpApp() {
       await refresh();
     });
   }, [client, run, fail, pushToast, refresh]);
+
+  /** 2026-12-04 — the tag of the bag just made, asked again when it did not come with it (the review of 12-04). */
+  const reloadNewToteTag = useCallback(async () => {
+    const made = stateRef.current.lastTote;
+    if (!client || !made?.code) return;
+    const tag = await client.api.bagTag(made.code);
+    if (tag.error) return fail(tag.error);
+    const label = narrow<{ qr?: string; check?: string }>(tag.data);
+    if (label?.qr && label.check) setState((s) => (s.lastTote?.code === made.code ? { ...s, lastTote: { ...s.lastTote, qr: label.qr, check: label.check } } : s));
+  }, [client, fail]);
 
   const submitNewTote = useCallback(async () => {
     if (!client) return;
@@ -1155,6 +1184,7 @@ export function useMdpApp() {
       dismissAside,
       submitLoad,
       submitNewTote,
+      reloadNewToteTag,
       printBagTag,
       renewBagTag,
       bagTypingClosed,

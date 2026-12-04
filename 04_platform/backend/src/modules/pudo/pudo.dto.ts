@@ -2391,9 +2391,10 @@ export class VehicleStickerView {
 /** 2026-12-03 — a bag's tag as the place holding it shows it: its number, the QR code's text and the check code under it. */
 export class BagStickerView {
   @ApiProperty() code!: string;
-  @ApiProperty({ description: 'The QR code’s text: sbg:tote:<code>:<secret>' }) qr!: string;
+  @ApiProperty({ description: 'The QR code’s text for a screen: sbg:tote:<code>:<live code>. 2026-12-04 — it changes every 30 seconds; the printed tag’s is under totes/{code}/tag' }) qr!: string;
   @ApiProperty({ description: 'The check code printed under the QR code' }) check!: string;
   @ApiProperty({ description: 'Typing its number is closed after five wrong check codes, until the QR code is scanned' }) typingClosed!: boolean;
+  @ApiProperty({ description: '2026-12-04 — when the code shown changes: ask again then' }) changesAt!: string;
 }
 
 /** A vehicle's plate as corrected, and the plates it carried before, oldest first. */

@@ -444,6 +444,10 @@ export function createAgentApi(sbg: SbgClient) {
       ),
     /** 2026-12-03 — a bag standing at this shop: its QR code (with its secret) and check code, for the driver to scan off the screen. */
     bagSticker: (code: string) => sbg.request((c) => c.GET('/v1/sbg/totes/{code}/sticker', { params: { path: { code } } })),
+    /** 2026-12-04 — the tag of a bag standing at this shop, to print and put on the bag: its QR code and check code, as a picture. */
+    bagTag: (code: string) => sbg.request((c) => c.GET('/v1/sbg/totes/{code}/tag', { params: { path: { code } } })),
+    /** 2026-12-04 — a new tag for a bag standing at this shop: the old one stops working at once. */
+    renewBagTag: (code: string) => sbg.request((c) => c.POST('/v1/sbg/totes/{code}/sticker/renew', { params: { path: { code } } })),
 
     /** Round 36 — a bag as the counter may read it before receiving it: how it was closed — never its seal's number. */
     bag: (code: string) => sbg.request((c) => c.GET('/v1/sbg/totes/{code}', { params: { path: { code } } })),

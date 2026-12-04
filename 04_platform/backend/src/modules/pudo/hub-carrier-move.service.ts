@@ -75,7 +75,9 @@ export class HubCarrierMoveService implements OnModuleInit {
     } catch {
       throw refused('NOT_FOUND', said('refuse.hubCarrierMove.thatHubIsNotKnown'), { field: 'toMdpId' });
     }
-    const driver = this.fleet.resolveBadge(String(input.driverBadgeId ?? '').trim());
+    // 2026-12-04 — the driver's pass, proved as at every counter (FleetService.badgeShown): looked up whole as a badge, the
+    // real pass was refused and the bare badge taken, with nothing asked (the review of 12-04).
+    const driver = this.fleet.resolveBadge(this.fleet.badgeShown(String(input.driverBadgeId ?? ''), { did: owner.did, name: owner.name }));
     if (!driver) throw refused('INVALID_INPUT', said('refuse.hubCarrierMove.scanThePassOfThe'), { field: 'driverBadgeId' });
     const driverName = this.nameOf(driver.driverDid);
     const move: CarrierMove = {

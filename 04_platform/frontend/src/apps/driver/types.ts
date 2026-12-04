@@ -337,6 +337,8 @@ export interface Claimable {
   desks?: DeskNumber[];
   ref: string; // the API id used for pickup/load/deliver
   code?: string; // S32b — the human reference to show (TOTE-042 / FRT-007); ref for freight is an opaque id
+  /** 2026-12-04 — a bag's GRAI, the barcode under its tag's QR code: a reading of it is this bag only when it is the whole of it. */
+  grai?: string;
   pickupLocation?: { lat: number; lng: number };
   pickupLabel: string;
   /** A bag taken at a hub: whether it is open now, and how to reach somebody there (the user, 2026-10-26). */

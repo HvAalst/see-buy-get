@@ -667,6 +667,11 @@ describe('a vehicle’s upkeep', () => {
         expect(() => breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: amosCode === '000000' ? '111111' : '000000', position: { lat: -1.33, lng: 36.87, accuracyM: 10, fixAt: new Date().toISOString() } })).toThrow(/That is not the code on the driver’s phone/);
         const barakaCode = fleet.handoverPassFor(baraka.did)!;
         expect(() => breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: barakaCode, position: { lat: -1.33, lng: 36.87, accuracyM: 10, fixAt: new Date().toISOString() } })).toThrow(`That is not ${amos.displayName}'s code: ask them to open “Show my badge” and read you the six digits under it`);
+        // 2026-12-04 — a pass that is not the giver's is refused before it is tried: five wrong codes on it count against
+        // nobody, and no right guess is confirmed (the review of 12-04).
+        const wrongOnBaraka = `${barakaCode.slice(0, -6)}${barakaCode.endsWith('000000') ? '111111' : '000000'}`;
+        for (let i = 0; i < 5; i += 1) expect(() => breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: wrongOnBaraka, position: { lat: -1.33, lng: 36.87, accuracyM: 10, fixAt: new Date().toISOString() } })).toThrow(`That is not ${amos.displayName}'s code`);
+        expect(fleet.handoverPassFor(baraka.did)).toBe(barakaCode);
         expect(dispatch.requireFreightPublic(aboard.freightId).claimedBy).toBe(amos.did);
         // The right code, read out at the roadside.
         const result = breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: amosCode, lat: -1.33, lng: 36.87, position: { lat: -1.33, lng: 36.87, accuracyM: 10, fixAt: new Date().toISOString() } });

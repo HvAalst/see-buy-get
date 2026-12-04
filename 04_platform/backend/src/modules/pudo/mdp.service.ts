@@ -37,7 +37,7 @@ import { VendorService } from './vendor.service';
 import { bagHolderOf } from './bag-holder';
 import type { HubTransferInput } from './hub-transfer.types';
 import { kmSaid, nearProblem, positionAtAct, type HandoverPositionDto } from './handover-position';
-import { stickerParts, type StickerProofInput } from './sticker-proof';
+import type { StickerProofInput } from './sticker-proof';
 import { haversineKm } from './geo';
 import { confirmedInTime, confirmOpen, hubIsDown, HUB_DOWN_CONFIRM_WINDOW_H, HUB_DOWN_MAX_DAYS, HUB_DOWN_REASONS, unconfirmedPast, type HubDownReason } from './hub-down.types';
 import { ROUTER, type Router } from './router';
@@ -1353,13 +1353,23 @@ export class MdpService {
     const now = Date.now();
     const told = Date.parse(observedAt ?? '');
     const actAt = new Date(Number.isFinite(told) && told <= now ? told : now).toISOString();
-    const at = positionAtAct(position, this.pinOfPlace(bag.locationId), actAt);
-    // Typed: no secret of the tag's QR code came with it. Judged before the check code is, so a phone that cannot say where
-    // it is learns nothing of a check code it guesses.
-    const typed = stickerParts(proof?.qr).secret === undefined;
-    const problem = nearProblem(at, typed ? 'typed' : 'scanned', actAt);
-    if (problem === 'far') throw refused('NOT_NEAR', said('refuse.near.bagFar', { code: bag.code, km: kmSaid(at.metresFromPlace ?? 0) }), { metres: at.metresFromPlace });
-    if (problem === 'unsure') throw refused('NOT_NEAR', said('refuse.near.bagUnsure', { code: bag.code }));
+    const pin = this.pinOfPlace(bag.locationId);
+    const at = positionAtAct(position, pin, actAt);
+    // How its tag was shown (2026-12-04 — the owner: "I love the idea of point 1 and 2"): its number typed with the check
+    // code; the code on the screen of whoever holds it, which changes every 30 seconds — scanned while it is good ('live'), or
+    // reaching us after ('late'); its printed tag; or a QR code that is none of these. Only a live code counts wherever the
+    // phone is; the rest only where it surely is at the bag (handover-position.ts nearProblem). Judged before any code is
+    // counted, so a phone that cannot say where it is learns nothing of a code it guesses or a photo it scans.
+    const seen = this.totes.qrSeen(bag, proof?.qr, now);
+    const problem = nearProblem(at, seen === undefined ? 'typed' : seen === 'live' ? 'live' : 'printed', actAt);
+    // 2026-12-04 — at a store's or business's loading door nobody can scan the driver's badge, so 'far' there says what can
+    // be done: the code on their screen, and the door's pin moved by whoever holds the bag (the review of 12-04).
+    const atDock = !this.mdps.get(bag.locationId) && !this.agents.find(bag.locationId);
+    if (problem === 'far') throw refused('NOT_NEAR', said(atDock ? 'refuse.near.bagFarDock' : 'refuse.near.bagFar', { code: bag.code, km: kmSaid(at.metresFromPlace ?? 0) }), { metres: at.metresFromPlace });
+    if (problem === 'unsure') {
+      const why = seen === undefined ? (pin ? 'refuse.near.bagUnsure' : 'refuse.near.bagNoPin') : seen === 'late' ? 'refuse.near.bagLiveLate' : pin ? 'refuse.near.bagPrintedUnsure' : 'refuse.near.bagPrintedNoPin';
+      throw refused('NOT_NEAR', said(why, { code: bag.code }));
+    }
     this.totes.proveHeld(bag, proof, by);
   }
 
@@ -1394,10 +1404,15 @@ export class MdpService {
 
   /** Scan a bag onto a bus — one scan moves the whole tote and every parcel in it to On_Bus.
    * When the badge resolves to a registered fleet vehicle, the bag must fit that vehicle's limits
-   * (a bike/motorcycle feeder takes ≤ its capacity and no fragile items). Unknown badges pass through. */
+   * (a bike/motorcycle feeder takes ≤ its capacity and no fragile items). 2026-12-04 — the route refuses a badge that is
+   * neither a driver on shift nor on staff's corridor list before it asks here (PudoController.loadBag). */
   loadBag(code: string, driverBadgeId: string, observedAt?: string, take?: { driverDid: string; name?: string; reading: { sealNumber?: string; photoRef?: string; asClosed?: boolean } | undefined; position?: HandoverPositionDto; proof?: StickerProofInput }): { tote: Tote; moved: string[] } {
     const pending = this.totes.requireByCode(code);
     this.workingWhereBagIs(pending.locationId);
+    // 2026-12-04 — A BAG THAT CANNOT BE LOADED IS REFUSED FIRST (the review of 12-04): one already riding another vehicle had
+    // its tag and seal read before totes.load said so, and three wrong seal numbers held it mid-journey.
+    if (pending.status !== 'filling' && pending.status !== 'available' && pending.status !== 'claimed') throw refused('INVALID_STATE', said('refuse.tote.bagIsNothingToLoad', { code: pending.code, status: codeSaid('bag', pending.status) }));
+    if (!pending.parcels.length) throw refused('BAG_EMPTY', said('refuse.tote.bagIsEmpty', { code: pending.code }));
     // Round 35 — a bag moves whole: one held parcel in it and it does not move, refused before anything is written.
     for (const id of pending.parcels) this.parcels.refuseIfHeld(this.parcels.get(id));
     // Round 36 — a bag leaves closed (its coded seal on, or photographed closed), and never while it is held.
@@ -1529,7 +1544,7 @@ export class MdpService {
    * past its places takes the bag all the same, and says so in red on the hub's start screen (spaceOf.overBy). The bag
    * stands on the floor until its parcels are sorted.
    */
-  dropBag(mdpId: string, code: string, receipt: { sealNumber?: string; photoRef?: string; asClosed?: boolean } | undefined, byName?: string, now: number = Date.now(), transfer?: HubTransferInput): { mdpId: string; emptied: string[]; offPlan?: Array<{ parcelId: string; planned: string }>; passedOn?: { code: string; next: string; final: string }; transferId?: string; reseal?: boolean } {
+  dropBag(mdpId: string, code: string, receipt: { sealNumber?: string; photoRef?: string; asClosed?: boolean } | undefined, byName?: string, now: number = Date.now(), transfer?: HubTransferInput, proveTag?: () => void): { mdpId: string; emptied: string[]; offPlan?: Array<{ parcelId: string; planned: string }>; passedOn?: { code: string; next: string; final: string }; transferId?: string; reseal?: boolean } {
     const mdp = this.working(mdpId);
     const before = this.totes.requireByCode(code);
     if (!before.parcels.length) throw refused('BAG_EMPTY', said('refuse.mdp.bagAlreadyEmpty', { code }));
@@ -1537,13 +1552,22 @@ export class MdpService {
     // Round 36 — received on its seal: a photograph as it arrived, the number read off it, as it was closed. Before it opens.
     const HELD = before.held;
     if (HELD) throw refused('UNIT_HELD', said('refuse.mdp.bagHeld', { code, finding: findingSaid(HELD.finding), where: whereSaid(HELD.where) }), { exceptionId: HELD.exceptionId });
-    const keepReceipt = this.closures.checkReceipt(before, { did: mdp.did, name: byName?.trim() || mdp.name, place: mdp.name }, mdp.did, receipt);
     // 2026-11-24 — A BAG FROM ANOTHER COUNTRY (corridor compliance, slice 4; the owner: "Cross-border only"): handed over by name
     // on both sides, the driver's pass and the person receiving it, and what is wrong with it said there and then. Asked
     // before anything is kept, as its seal is.
     const origin = this.originOf(before);
     const hubCountry = this.countryOf(mdp);
-    const keepTransfer = origin && this.transfers?.crosses(origin.country, hubCountry) ? this.transfers.checkDrop({ mdpId, did: mdp.did, name: mdp.name, country: hubCountry }, before, origin, byName, transfer) : undefined;
+    const crossing = Boolean(origin && this.transfers?.crosses(origin.country, hubCountry));
+    // 2026-12-04 — what refuses the drop without reading anything comes before its tag: a bag not closed, or not yet read by
+    // the driver carrying it, no photograph, and — from another country — nobody named receiving it, or no pass shown. A
+    // hub could run up wrong check codes on a bag it could never have taken in (the second review of 12-04).
+    this.closures.assertReceivable(before, receipt);
+    if (crossing) this.transfers!.assertDropNamed(before, byName, transfer);
+    // 2026-12-04 — its tag in front of the hub, asked once nothing else refuses the drop: a wrong check code is counted only
+    // for a bag that would otherwise have been taken in (the review of 12-04), as a driver's load is.
+    proveTag?.();
+    const keepReceipt = this.closures.checkReceipt(before, { did: mdp.did, name: byName?.trim() || mdp.name, place: mdp.name }, mdp.did, receipt);
+    const keepTransfer = crossing && origin ? this.transfers!.checkDrop({ mdpId, did: mdp.did, name: mdp.name, country: hubCountry }, before, origin, byName, transfer) : undefined;
     const carrier = before.claimedBy; // captured before empty() clears it, as deliverBag does
     const brought = before.carriedBy ?? before.claimedBy;
     const step = { at: new Date().toISOString() };
@@ -1619,7 +1643,7 @@ export class MdpService {
    * shelved" and nothing else — at the one moment it has five parcels in its hands and has to put each in the
    * slot its customer will be sent to.
    */
-  deliverBag(agentDid: string, code: string, receipt: { sealNumber?: string; photoRef?: string; asClosed?: boolean } | undefined, byName?: string): { code: string; agentDid: string; delivered: string[]; shelved: Array<{ parcelId: string; slot: string }>; driverDid?: string } {
+  deliverBag(agentDid: string, code: string, receipt: { sealNumber?: string; photoRef?: string; asClosed?: boolean } | undefined, byName?: string, proveTag?: () => void): { code: string; agentDid: string; delivered: string[]; shelved: Array<{ parcelId: string; slot: string }>; driverDid?: string } {
     const agent = this.agents.get(agentDid);
     const tote = this.totes.requireByCode(code);
     if (!tote.parcels.length) throw refused('BAG_EMPTY', said('refuse.mdp.bagEmpty', { code }));
@@ -1635,6 +1659,11 @@ export class MdpService {
     // Round 36 — received on its seal: a photograph as it arrived, the number read off it, as it was closed. Before it opens.
     const HELD = tote.held;
     if (HELD) throw refused('UNIT_HELD', said('refuse.mdp.bagHeld', { code, finding: findingSaid(HELD.finding), where: whereSaid(HELD.where) }), { exceptionId: HELD.exceptionId });
+    // 2026-12-04 — its tag in front of the shop, asked once nothing else refuses the receipt: a shop anywhere could close
+    // typing for a bag not coming to it with five wrong check codes (the review of 12-04) — and once its closing, its
+    // driver's reading and a photograph are there (the second review of 12-04).
+    this.closures.assertReceivable(tote, receipt);
+    proveTag?.();
     const keepReceipt = this.closures.checkReceipt(tote, { did: agentDid, name: byName?.trim() || agent.shopName, place: agent.shopName }, agentDid, receipt);
     keepReceipt({ at: new Date().toISOString() });
     // Everything that could refuse it has: the bag, and its parcels, this shop's now.

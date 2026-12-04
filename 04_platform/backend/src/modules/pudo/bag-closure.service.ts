@@ -101,18 +101,29 @@ export class BagClosureService {
   }
 
   /**
-   * RECEIVING A BAG, before it is opened: a photograph of it as it arrived and — on a sealed bag — the number read off
-   * the seal, never shown first. Not the number it was closed with, or not as it was closed, and it is reported first
-   * (the tamper protocol); once operations has released a report made since the bag was closed, it is received as found.
-   * Round 37 — a bag a driver carried is received only once that driver has read its seal (checkTake).
+   * 2026-12-04 — WHAT REFUSES A RECEIPT WITHOUT READING ANYTHING (the second review of 12-04): a bag never closed, one its
+   * driver has not read yet, no photograph. Asked by a hub's drop and a shop's receipt before the bag's tag is, so a wrong
+   * check code is counted only for a bag that could be received; asked again by checkReceipt.
    */
-  checkReceipt(tote: Tote, by: BagParty, ownerDid: string, input: BagReadingInput | undefined): (step: Step) => void {
+  assertReceivable(tote: Tote, input: BagReadingInput | undefined): BagClosure {
     const closure = this.current(tote);
     if (!closure) throw refused('INVALID_STATE', said('refuse.bagClosure.bagLeftWithoutBeingClosed', { code: tote.code }));
     const reportedSoFar = this.tamper?.reportedSince(tote.toteId, closure.closedAt) ?? false;
     if (tote.carriedBy && !closure.taken && !reportedSoFar) {
       throw refused('BAG_NOT_TAKEN', said('refuse.bagClosure.theDriverHasNotRead', { code: tote.code }));
     }
+    if (!input?.photoRef) throw refused('FIELD_REQUIRED', said(WORDS.receipt.photo), { field: 'receipt.photoRef' });
+    return closure;
+  }
+
+  /**
+   * RECEIVING A BAG, before it is opened: a photograph of it as it arrived and — on a sealed bag — the number read off
+   * the seal, never shown first. Not the number it was closed with, or not as it was closed, and it is reported first
+   * (the tamper protocol); once operations has released a report made since the bag was closed, it is received as found.
+   * Round 37 — a bag a driver carried is received only once that driver has read its seal (checkTake).
+   */
+  checkReceipt(tote: Tote, by: BagParty, ownerDid: string, input: BagReadingInput | undefined): (step: Step) => void {
+    const closure = this.assertReceivable(tote, input);
     const { photoRef, numberRead, reported, link } = this.read(tote, closure, ownerDid, input, 'receipt', by);
     return (step) => {
       const receipt = { at: step.at, ...(step.receivedAt ? { receivedAt: step.receivedAt } : {}), by, photoRef, ...(numberRead ? { numberRead } : {}), asClosed: !reported, ...(reported ? { asFound: true } : {}) };

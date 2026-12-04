@@ -4179,17 +4179,31 @@ export class DispatchService {
    * A SHOP HANDS A BUSINESS'S PARCEL TO THE DRIVER WHO TOOK ITS LOAD TO ITS DOOR (2026-10-29), by their pass: nobody else's,
    * and not before a driver has taken it. Refused, in words the counter can act on, before anything is written.
    */
-  handDeliversParcel(freightId: string, shopDid: string, badgeId: string, byName: string, now: number = Date.now()): { load: Freight; driverDid: string } {
+  handDeliversParcel(freightId: string, shopDid: string, badgeId: string, byName: string, now: number = Date.now(), at?: { did?: string; name?: string }): { load: Freight; driverDid: string } {
     const f = this.requireFreight(freightId);
     if (!f.deliversParcel || f.deliversParcel.atShopDid !== shopDid) throw refused('NOT_FOUND', said('refuse.dispatch.noParcelWaitsHereFor'));
     if (f.deliversParcel.handedAt) throw refused('INVALID_STATE', said('refuse.dispatch.parcelWasHandedToIts', { parcelId: f.deliversParcel.parcelId }));
     if (f.status === 'available' || f.status === 'scheduled') throw refused('INVALID_STATE', said('refuse.dispatch.noDriverHasTakenLoad', { code: f.code }));
     if (f.status !== 'claimed') throw refused('INVALID_STATE', said('refuse.dispatch.loadIs', { code: f.code, status: codeSaid('freight', f.status) }));
-    const driver = this.fleet.resolveBadge(String(badgeId ?? '').trim());
-    if (!driver || driver.driverDid !== f.claimedBy) throw refused('FORBIDDEN', said('refuse.dispatch.thatPassIsNotThe', { code: f.code }));
+    const driverDid = this.takerByPass(f, badgeId, at);
     f.deliversParcel = { ...f.deliversParcel, handedAt: new Date(now).toISOString(), handedBy: byName.slice(0, 80) };
     this.freights.set(f.freightId, f);
-    return { load: f, driverDid: driver.driverDid };
+    return { load: f, driverDid };
+  }
+
+  /**
+   * 2026-12-04 — THE DRIVER WHO TOOK THE LOAD, BY THEIR PASS, proved as at every counter (FleetService.badgeShown): the pass
+   * from their own phone, its QR code scanned or the badge typed with this shift's six digits, never the badge number on
+   * its own. These doors looked the whole pass up as a badge, so the real pass was refused and the bare badge, which every
+   * counter sees, handed the parcel on with nothing asked (the review of 12-04). Another driver's pass is refused before a
+   * try is counted against them.
+   */
+  private takerByPass(f: Freight, shown: string, at?: { did?: string; name?: string }): string {
+    const pass = String(shown ?? '').trim();
+    if (!f.claimedBy || this.fleet.passHolder(pass) !== f.claimedBy) throw refused('FORBIDDEN', said('refuse.dispatch.thatPassIsNotThe', { code: f.code }));
+    const driver = this.fleet.resolveBadge(this.fleet.badgeShown(pass, at));
+    if (!driver || driver.driverDid !== f.claimedBy) throw refused('FORBIDDEN', said('refuse.dispatch.thatPassIsNotThe', { code: f.code }));
+    return driver.driverDid;
   }
 
   /** A business's load to its door, withdrawn because its parcel was collected at the shop after all — never once on the road. */
@@ -4208,17 +4222,16 @@ export class DispatchService {
    * A HUB HANDS A STORE'S PARCEL TO THE DRIVER WHO TOOK ITS LOAD (2026-10-27), by their pass: nobody else's, and not before a
    * driver has taken the load. Refused, in words the counter can act on, before anything is written. Answers the driver.
    */
-  handBringsBack(freightId: string, mdpId: string, badgeId: string, byName: string, now: number = Date.now()): { load: Freight; driverDid: string } {
+  handBringsBack(freightId: string, mdpId: string, badgeId: string, byName: string, now: number = Date.now(), at?: { did?: string; name?: string }): { load: Freight; driverDid: string } {
     const f = this.requireFreight(freightId);
     if (!f.bringsBack || f.bringsBack.atMdpId !== mdpId) throw refused('NOT_FOUND', said('refuse.dispatch.noParcelWaitsHereFor'));
     if (f.bringsBack.handedAt) throw refused('INVALID_STATE', said('refuse.dispatch.parcelWasHandedToIts', { parcelId: f.bringsBack.parcelId }));
     if (f.status === 'available' || f.status === 'scheduled') throw refused('INVALID_STATE', said('refuse.dispatch.noDriverHasTakenLoad', { code: f.code }));
     if (f.status !== 'claimed') throw refused('INVALID_STATE', said('refuse.dispatch.loadIs', { code: f.code, status: codeSaid('freight', f.status) }));
-    const driver = this.fleet.resolveBadge(String(badgeId ?? '').trim());
-    if (!driver || driver.driverDid !== f.claimedBy) throw refused('FORBIDDEN', said('refuse.dispatch.thatPassIsNotThe', { code: f.code }));
+    const driverDid = this.takerByPass(f, badgeId, at);
     f.bringsBack = { ...f.bringsBack, handedAt: new Date(now).toISOString(), handedBy: byName.slice(0, 80) };
     this.freights.set(f.freightId, f);
-    return { load: f, driverDid: driver.driverDid };
+    return { load: f, driverDid };
   }
 
   /**
@@ -5501,6 +5514,9 @@ export class DispatchService {
       kind: 'tote',
       ref: t.code,
       code: t.code,
+      // 2026-12-04 — its GS1 returnable-asset code, kept from when it was first given: the Driver app tells the bag's own
+      // barcode from another company's with the same serial (the second review of 12-04).
+      ...(t.grai ? { grai: t.grai } : {}),
       ...(t.held ? { held: t.held } : {}),
       // 2026-12-03 — no check of the seal's number goes to the phone any more: a short number could be tried against it until
       // it fit. The server reads it, and three wrong in a row hold the bag (BagClosureService, SEAL_WRONG_TO_HOLD).

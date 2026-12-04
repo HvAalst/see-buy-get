@@ -54,7 +54,11 @@ export class DockService {
     @Optional() private readonly notifications?: NotificationService,
   ) {
     // 2026-12-03 — a store's loading door, for the hub service to measure a driver's phone from as it does a shop's pin.
-    this.mdps?.registerDockPin?.((did) => this.vendors?.byDid(did)?.collection?.location);
+    // 2026-12-04 — only a pin dropped on the door: a place saved by its address is a town's centre (the review of 12-04).
+    this.mdps?.registerDockPin?.((did) => {
+      const at = this.vendors?.byDid(did)?.collection;
+      return at && at.locationFrom !== 'address' ? at.location : undefined;
+    });
   }
 
   /** Open a bag on the vendor's dock for one destination. Refused once the dock's floor is full. */
@@ -87,6 +91,18 @@ export class DockService {
   /** The bags standing on this dock right now (the shop's staging rule, at a vendor's door). */
   stagedBags(vendorDid: string): Tote[] {
     return this.totes.atLocation(vendorDid).filter((t) => t.status === 'filling' || t.status === 'available' || t.status === 'claimed');
+  }
+
+  /**
+   * 2026-12-04 — A BAG ON THIS DOCK, ITS CODE FOR THE DOCK'S SCREEN (the owner: "I love the idea of point 1 and 2"): the code
+   * that changes every 30 seconds, for the driver loading it to scan there — and the check code under it. Only a bag standing
+   * on this dock: a store or business holds its own bags' codes, nobody else's.
+   */
+  liveTag(vendorId: string, code: string): { code: string; qr: string; check: string; changesAt: string; typingClosed: boolean } {
+    const vendor = this.vendors.get(vendorId);
+    const tote = this.totes.requireByCode(code);
+    if (!this.stagedBags(vendor.did).some((t) => t.toteId === tote.toteId)) throw refused('WRONG_PUDO', said('refuse.dock.bagIsNotOnThis', { code: tote.code }));
+    return { code: tote.code, ...this.totes.liveSticker(tote), typingClosed: this.totes.typingClosed(tote) };
   }
 
   /**
@@ -190,7 +206,7 @@ export class DockService {
   /** What to bag, and what is already open — the dock's answer to the shop's bag plan: by next stop (2026-11-06). */
   plan(vendorId: string): {
     groups: Array<{ key: string; label: string; parcelIds: string[]; openBagCode?: string }>;
-    bags: Array<{ code: string; destinationLabel?: string; parcelIds: string[]; parcels: number; fillPct: number; status: string; waitsFor?: string; qr: string; check: string }>;
+    bags: Array<{ code: string; destinationLabel?: string; parcelIds: string[]; parcels: number; fillPct: number; status: string; waitsFor?: string; check: string; typingClosed?: boolean }>;
     staging: { capacity: number; used: number; free: number; closed: { waiting: number; corner: number } };
     /** 2026-11-06 — the hubs its parcels could be sent through instead: working, nearest first. */
     ways: Array<{ id: string; label: string; km: number }>;
@@ -216,7 +232,10 @@ export class DockService {
       // 2026-11-02 — a closed bag held on the dock for room at its hub says which hub: it goes on by itself.
       // 2026-12-03 — with each its QR code and check code, for the dock's screen: a driver loading it scans it there (the owner:
       // "a QR and a code that needs to match"). A bag a driver is coming for stays listed until it is loaded, so it can be shown.
-      bags: this.stagedBags(vendor.did).map((t) => ({ code: t.code, destinationLabel: t.destinationLabel, parcelIds: [...t.parcels], parcels: t.parcels.length, fillPct: this.totes.fillPct(t), status: t.status, ...(t.waitsForRoom ? { waitsFor: t.waitsForRoom.hubName } : {}), ...this.totes.sticker(t) })),
+      // 2026-12-04 — and whether typing its number is closed after five wrong check codes, as a shop's and a hub's screens say.
+      // 2026-12-04 — its check code only: the screen asks for the code that changes every 30 seconds (liveTag), and the printed
+      // tag's QR code is never in this list, which a phone keeps to work without signal (the second review of 12-04).
+      bags: this.stagedBags(vendor.did).map((t) => ({ code: t.code, destinationLabel: t.destinationLabel, parcelIds: [...t.parcels], parcels: t.parcels.length, fillPct: this.totes.fillPct(t), status: t.status, ...(t.waitsForRoom ? { waitsFor: t.waitsForRoom.hubName } : {}), check: this.totes.sticker(t).check, ...(this.totes.typingClosed(t) ? { typingClosed: true } : {}) })),
       staging: { capacity: room.places, used: room.open + room.onFloor, free: room.free, closed: { waiting: room.closed, corner: room.corner } },
       ways: this.waysFrom(vendor, dock),
     };
@@ -283,17 +302,19 @@ export class DockService {
     return { places: dock.bays, open, closed, corner, onFloor, free: Math.max(0, dock.bays - open - onFloor) };
   }
 
-  /** The store told in its bell, once, as its corner for closed bags fills — not where it said it has none. */
+  /** The store told in its bell, once, as its corner for closed bags fills — not where it said it has none. 2026-12-04 — a
+   *  business's own place is a store record nobody signs in to: the business is told in its own bell, opening its Parcels. */
   private tellCornerFull(vendor: Vendor, before: number): void {
     const dock = vendor.collection;
     if (!this.notifications || !dock) return;
     const room = this.roomOf(vendor.did, dock);
     if (room.corner === 0 || before >= room.corner || room.closed < room.corner) return;
+    const business = vendor.business?.did;
     void this.notifications
-      .notify(vendor.did, {
+      .notify(business ?? vendor.did, {
         kind: 'bag_room',
         ...noticeOf(said('dock.cornerFull.title'), said('dock.cornerFull.body', { closed: room.closed, label: dock.label, free: room.free })),
-        link: '/?go=dock',
+        link: business ? '/?go=parcels' : '/?go=dock',
         tag: `bag-room:${vendor.did}:${new Date().toISOString().slice(0, 13)}`,
         data: { closed: room.closed, corner: room.corner },
       })

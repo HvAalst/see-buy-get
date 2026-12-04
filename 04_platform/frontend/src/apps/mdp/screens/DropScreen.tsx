@@ -49,7 +49,7 @@ export function DropScreen({ state, actions }: DropScreenProps) {
       <h1 class="scr__title">{t('mdp.drop.title')}</h1>
       <Explainer who={state.hub?.did} id="mdp.drop.how" text={t('mdp.drop.lede')} />
 
-      {state.error ? <ErrorNote error={state.error} /> : null}
+      {state.error ? <ErrorNote error={state.error} asSaid /> : null}
 
       <Card>
         <StickerField
@@ -57,7 +57,8 @@ export function DropScreen({ state, actions }: DropScreenProps) {
           label={t('mdp.drop.bagCode')}
           expect="tote"
           shown={shown}
-          onShown={(v) => actions.setForm({ dropCode: v.qr ?? v.code })}
+          // 2026-12-04 — another bag's number: the check code typed for the last one goes, never sent against this one.
+          onShown={(v) => actions.setForm(v.code.trim().toUpperCase() !== shown.code.trim().toUpperCase() ? { dropCode: v.qr ?? v.code, dropCheck: '' } : { dropCode: v.qr ?? v.code })}
           check={state.form.dropCheck}
           onCheck={(c) => actions.setForm({ dropCheck: c })}
           placeholder="BAG-000"
@@ -81,6 +82,8 @@ export function DropScreen({ state, actions }: DropScreenProps) {
             {state.drop.mismatch !== undefined ? (
               <>
                 <Note tone="warn" icon="warning" title={t('common.bag.mismatchTitle')} detail={t('common.bag.mismatchBody')} />
+                {/* 2026-12-04 — as the server counted them: the third holds the bag. */}
+                {state.drop.tries ? <p class="hint">{t('common.bag.wrongSoFar', { wrong: state.drop.tries.wrong, holdsAt: state.drop.tries.holdsAt })}</p> : null}
                 <Button variant="link" full={false} onClick={() => setReporting(true)}>
                   {t('common.bag.mismatchReport')}
                 </Button>

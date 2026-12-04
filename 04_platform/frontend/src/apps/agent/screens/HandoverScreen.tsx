@@ -42,7 +42,7 @@ export function HandoverScreen({ state, actions }: HandoverScreenProps) {
       <p class="scr__lede">{t('agent.handover.lede')}</p>
 
       {/* The gate's INCOMPLETE_MANIFEST lands here as a warn note ("load them, or leave them behind"). */}
-      {state.error ? <ErrorNote error={state.error} onRetry={() => actions.go('handover')} /> : null}
+      {state.error ? <ErrorNote error={state.error} onRetry={() => actions.go('handover')} asSaid /> : null}
 
       {/* A form, so a handheld scanner that types the pass and presses Enter reads the list too. */}
       <form

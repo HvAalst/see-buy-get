@@ -4445,6 +4445,9 @@ export class SbgController {
   @Roles('agent', 'operator')
   @Post('parcels/handover/manifest')
   @AtTheCounter()
+  // 2026-12-04 — a door that checks a driver's pass, so a limit on how often one account knocks (the review of 12-04).
+  @UseGuards(RateLimitGuard)
+  @RateLimit(60, 15 * 60)
   handoverManifest(@Body() dto: HandoverManifestDto, @Actor() actor: IntrospectionResult): HandoverManifest {
     const driverBadgeId = this.fleet.badgeShown(dto.driverBadgeId, this.counterSeen(actor));
     return this.parcels.handoverManifest(actingDid(actor, dto.agentDid), driverBadgeId);
@@ -4454,6 +4457,8 @@ export class SbgController {
   @Roles('agent', 'operator')
   @Post('parcels/handover')
   @AtTheCounter()
+  @UseGuards(RateLimitGuard)
+  @RateLimit(60, 15 * 60)
   @ApiHeader({ name: 'sbg-queued-at', required: false, description: 'Sent by the app’s outbox with a step made where there was no signal: when it was made. Done already, it is recorded — never refused for going another way than the parcel’s plan.' })
   handover(@Body() dto: HandoverDto, @Actor() actor: IntrospectionResult, @Req() req?: { headers?: Record<string, unknown> }) {
     const queuedAt = queuedAtOf(req);
@@ -4597,12 +4602,14 @@ export class SbgController {
   @Roles('agent', 'operator')
   @Post('agents/:did/receive-bag')
   @AtTheCounter()
+  @UseGuards(RateLimitGuard)
+  @RateLimit(240, 15 * 60)
   receiveBag(@Param('did') did: string, @Body() dto: ReceiveBagDto, @Actor() actor: IntrospectionResult) {
     this.assertAgentActs(did, actor);
     // 2026-12-03 — the bag's tag in front of the counter: its QR code scanned, or its number typed with the check code.
+    // 2026-12-04 — asked by deliverBag once the bag is known to be this shop's to take in (the review of 12-04).
     const tote = this.totes.requireByCode(dto.code);
-    this.totes.proveHeld(tote, this.bagProofOf(dto.code, dto.bagQr, dto.bagCheck), this.counterSeen(actor));
-    return this.mdps.deliverBag(did, tote.code, dto.receipt, actor?.actorName);
+    return this.mdps.deliverBag(did, tote.code, dto.receipt, actor?.actorName, () => this.totes.proveHeld(tote, this.bagProofOf(dto.code, dto.bagQr, dto.bagCheck), this.counterSeen(actor)));
   }
 
   // --- e-commerce vendors + inbound pickup-at-PUDO ---
@@ -5061,6 +5068,19 @@ export class SbgController {
   }
 
   /**
+   * 2026-12-04 — A BAG ON THIS DOCK, ITS CODE FOR THE SCREEN (the owner: "I love the idea of point 1 and 2"): the code that
+   * changes every 30 seconds, which the driver loading the bag scans off the store's screen, wherever their phone says it is.
+   * Only a bag standing on this store's dock; never kept on a device.
+   */
+  @Scopes('vendor:read:self')
+  @Get('vendors/:id/dock/bags/:code/sticker')
+  @Header('Cache-Control', 'no-store')
+  dockBagSticker(@Param('id') id: string, @Param('code') code: string, @Actor() actor: IntrospectionResult): BagStickerView {
+    this.assertVendorReads(id, actor);
+    return this.dock.liveTag(id, code);
+  }
+
+  /**
    * 2026-11-06 — its waiting parcels sent through another hub than their plans' — no driver going their way, the hub on it
    * full, faster, or another reason in its words (as a shop can): the step kept on each, and from then they are bagged for it.
    */
@@ -5512,6 +5532,9 @@ export class SbgController {
    */
   @Roles('fleet_manager', 'driver')
   @Get('vehicles/:id/sticker')
+  // 2026-12-04 — never kept on a device: a kept copy answered without signal, and after a new sticker it printed the dead
+  // one (the review of 12-04). The apps' read cache neither keeps nor serves an answer marked so.
+  @Header('Cache-Control', 'no-store')
   vehicleSticker(@Param('id') id: string, @Actor() actor: IntrospectionResult): VehicleStickerView {
     const v = this.stickerOwner(id, actor);
     return { vehicleId: v.vehicleId, plate: v.plate, code: v.qr, ...this.vehicles.sticker(v), typingClosed: this.vehicles.typingClosed(v) };
@@ -5522,7 +5545,10 @@ export class SbgController {
   @Post('vehicles/:id/sticker/renew')
   renewVehicleSticker(@Param('id') id: string, @Actor() actor: IntrospectionResult): VehicleStickerView {
     const v = this.stickerOwner(id, actor);
-    return { vehicleId: v.vehicleId, plate: v.plate, code: v.qr, ...this.vehicles.renewSticker(v), typingClosed: false };
+    const label = this.vehicles.renewSticker(v);
+    // 2026-12-04 — and off the lists of drivers who put it there by starting a shift with its sticker off their list.
+    this.fleet.stickerRenewed(v.vehicleId);
+    return { vehicleId: v.vehicleId, plate: v.plate, code: v.qr, ...label, typingClosed: false };
   }
 
   /** The fleet whose vehicle it is, or the courier who owns it with no fleet: who prints its sticker. */
@@ -6654,6 +6680,7 @@ export class SbgController {
   @Roles('agent', 'mdp')
   @Get('totes/:code/tag')
   @AtTheCounter()
+  @Header('Cache-Control', 'no-store') // 2026-12-04 — never kept on a device (the review of 12-04), as the vehicle's sticker
   bagTag(@Param('code') code: string, @Actor() actor: IntrospectionResult): BagTagView {
     // 2026-12-03 — its QR code carries the bag's secret and the check code is printed under it: printed where it stands, by
     // the hub or shop holding it — not by staff, and not by a shop the bag is not at (the owner: "build a to e").
@@ -6667,31 +6694,51 @@ export class SbgController {
   /**
    * 2026-12-03 — A BAG'S QR CODE AND CHECK CODE, for the screen of the shop or hub it stands at (a shop shows its bag on the
    * screen for the driver to scan): who holds the bag holds its tag. A store's or a business's dock has them in its own bag
-   * list. Drivers and staff are not given them: a driver shows the bag is in front of them by scanning it.
+   * list. Staff are not given them, nor a driver who has not taken the bag: a driver shows the bag is in front of them by
+   * scanning it.
+   *
+   * 2026-12-04 — and THE DRIVER CARRYING IT (the review of 12-04): a bag a shop or a dock made has no printed tag unless the
+   * shop printed it or wrote it on the bag, and once on the vehicle nobody could show its QR code — the hub it was dropped at
+   * and the shop it was for could not receive it. The driver shows it on their phone at the hand-over, as they show their
+   * badge; the counter still reads the seal and photographs the bag.
    */
-  @Roles('agent', 'mdp')
+  @Roles('agent', 'mdp', 'driver')
   @Get('totes/:code/sticker')
   @AtTheCounter()
+  @Header('Cache-Control', 'no-store') // 2026-12-04 — never kept on a device (the review of 12-04)
   bagSticker(@Param('code') code: string, @Actor() actor: IntrospectionResult): BagStickerView {
-    const tote = this.bagHeldBy(code, actor);
-    return { code: tote.code, ...this.totes.sticker(tote), typingClosed: this.totes.typingClosed(tote) };
+    const tote = this.bagHeldBy(code, actor, { carried: true });
+    // 2026-12-04 — THE CODE ON A SCREEN CHANGES EVERY 30 SECONDS (the owner: "I love the idea of point 1 and 2"): a photo of
+    // it is dead within a minute, so it counts wherever the driver's phone is; the printed tag (totes/:code/tag) does not
+    // change, and counts for a driver only at the bag. The screen asks again at `changesAt`.
+    return { code: tote.code, ...this.totes.liveSticker(tote), typingClosed: this.totes.typingClosed(tote) };
   }
 
-  /** A new tag for a bag at a hub: the one printed before stops working (lost, worn or photographed). The hub prints it. */
-  @Roles('mdp')
+  /**
+   * A new tag for a bag at a hub or a shop: the one printed before stops working (lost, worn or photographed), and the new
+   * one is printed there to go over it. 2026-12-04 — the shop too (the review of 12-04): its notice said to ask the hub, and
+   * a hub may renew only a bag standing at it.
+   */
+  @Roles('agent', 'mdp')
   @Post('totes/:code/sticker/renew')
   @AtTheCounter()
   renewBagSticker(@Param('code') code: string, @Actor() actor: IntrospectionResult): BagStickerView {
     const tote = this.bagHeldBy(code, actor);
-    return { code: tote.code, ...this.totes.renewSticker(tote), typingClosed: false };
+    this.totes.renewSticker(tote);
+    // 2026-12-04 — answered as the screen shows it: its live code, made from the new tag's key (the old ones die with it).
+    return { code: tote.code, ...this.totes.liveSticker(tote), typingClosed: false };
   }
 
-  /** 2026-12-03 — the bag, where the one asking holds it: the shop it stands at, or the hub (by the hub's sign-in). */
-  private bagHeldBy(code: string, actor: IntrospectionResult): Tote {
+  /**
+   * 2026-12-03 — the bag, where the one asking holds it: the shop it stands at, or the hub (by the hub's sign-in).
+   * 2026-12-04 — `carried`: or the driver whose vehicle it is on (`bus:<badge>`, carried by them), for its QR code alone.
+   */
+  private bagHeldBy(code: string, actor: IntrospectionResult, how: { carried?: boolean } = {}): Tote {
     const tote = this.totes.requireByCode(code);
     const did = actor?.did;
     const here = Boolean(did) && (actor?.role === 'agent' ? tote.locationId === did : actor?.role === 'mdp' ? this.mdps.find(tote.locationId)?.did === did : false);
-    if (!here) throw refused('FORBIDDEN', said('refuse.sticker.notWhereTheBagIs', { code: tote.code }));
+    const carrying = Boolean(how.carried && did) && actor?.role === 'driver' && tote.locationId.startsWith('bus:') && tote.carriedBy === did;
+    if (!here && !carrying) throw refused('FORBIDDEN', said('refuse.sticker.notWhereTheBagIs', { code: tote.code }));
     return tote;
   }
 
@@ -6733,25 +6780,49 @@ export class SbgController {
   @Roles('agent', 'mdp', 'driver', 'operator')
   @Post('totes/:code/load')
   @AtTheCounter()
+  @UseGuards(RateLimitGuard)
+  @RateLimit(240, 15 * 60)
   loadBag(@Param('code') code: string, @Body() dto: LoadBagDto, @Actor() actor: IntrospectionResult) {
     if (actor?.role === 'driver') {
       const own = actor.did ? this.drivers.get(actor.did).badgeId : undefined;
       if (!own) throw refused('FORBIDDEN', said('refuse.controller.onlyADriverWithABadge'));
       if (dto.driverBadgeId && dto.driverBadgeId.trim().toUpperCase() !== own) throw refused('FORBIDDEN', said('refuse.controller.aDriverTakesABagOnto'));
+      // 2026-12-04 — onto a vehicle on a shift: a driver with none loaded it onto nothing, past every check of the vehicle
+      // (the review of 12-04). Said as it is: not on shift, or what keeps them off the road (the second review of 12-04).
+      if (!this.fleet.resolveBadge(own)) throw refused('NOT_COUPLED', this.fleet.cannotLoadSaid(actor.did!, 'driver'));
       // 2026-12-03 — and the bag's tag in front of their phone: its QR code scanned, or its number typed with the check code.
       return this.mdps.loadBag(stickerParts(code).code, own, dto.observedAt, { driverDid: actor.did!, name: actor.actorName || this.drivers.get(actor.did!).displayName, reading: dto.take, ...phoneAtHandover(actor, dto.position), proof: this.bagProofOf(code, dto.bagQr, dto.bagCheck) });
     }
     if (!dto.driverBadgeId?.trim()) throw refused('FIELD_REQUIRED', said('refuse.controller.scanTheBadgeOnTheDriver'));
-    this.assertBagAtCounter(code, actor);
-    return this.mdps.loadBag(code, this.fleet.badgeShown(dto.driverBadgeId, this.counterSeen(actor)), dto.observedAt);
+    const bag = this.assertBagAtCounter(code, actor);
+    // 2026-12-04 — a bag another driver claimed is refused before the pass is tried (the second review of 12-04): read without
+    // trying it, so no wrong code is counted against a driver for a load that could not have gone onto them.
+    if (bag.claimedBy && this.fleet.passHolder(dto.driverBadgeId) !== bag.claimedBy) throw refused('BAG_RESERVED', said('refuse.mdp.bagReserved', { code: bag.code }));
+    const driverBadgeId = this.fleet.badgeShown(dto.driverBadgeId, this.counterSeen(actor));
+    // 2026-12-04 — ONTO A DRIVER WHO IS THERE TO TAKE IT (the review of 12-04): a driver of ours on a shift, by their pass, or
+    // a bus driver on staff's corridor list. A made-up badge, a suspended driver or one not on shift took the bag onto nobody,
+    // past every check of the vehicle, and paid nobody — where the parcel hand-over at the same counter refused it. A driver
+    // of ours is said as not on shift, or as not able to take a load now — never why (the second review of 12-04).
+    if (!this.fleet.resolveBadge(driverBadgeId) && !this.corridors.driverByBadge(driverBadgeId)) {
+      const ours = this.drivers.byBadge(driverBadgeId);
+      throw refused('INVALID_INPUT', ours ? this.fleet.cannotLoadSaid(ours.did, 'counter') : said('refuse.parcel.unknownDriverBadgeNotARegistered'), { field: 'driverBadgeId' });
+    }
+    return this.mdps.loadBag(code, driverBadgeId, dto.observedAt);
   }
 
   /**
    * 2026-12-03 — the shop or hub a request comes from, by account and by name: a notice that five wrong codes were typed
-   * says where (the owner: "I agree on all the weaknesses"). Staff in the console are no counter: nothing.
+   * says where (the owner: "I agree on all the weaknesses"). 2026-12-04 — staff in the console acting for a counter are
+   * said as SeeBuyGet staff, not "a counter" or "someone", which sent a driver's office to question shops that had nothing
+   * to do with it (the review of 12-04); their wrong pass codes count against their own day as a counter's do. A staff
+   * token carries no did: the person is the key that signs them out (the shared key's sub, for the key itself).
    */
-  private counterSeen(actor: IntrospectionResult): { did: string; name?: string } | undefined {
-    if (!actor?.did || actor.role === 'operator') return undefined;
+  private counterSeen(actor: IntrospectionResult): { did: string; name?: string; staff?: boolean } | undefined {
+    if (actor?.role === 'operator') {
+      const person = actor.revocationKey ?? actor.did ?? actor.sub;
+      return person ? { did: person, staff: true } : undefined;
+    }
+    if (!actor?.did) return undefined;
     const name = actor.role === 'mdp' ? this.mdps.list().find((m) => m.did === actor.did)?.name : this.agents.find(actor.did)?.shopName;
     return { did: actor.did, ...(name ? { name } : {}) };
   }
@@ -6761,11 +6832,12 @@ export class SbgController {
    * number went: a counter could put a bag standing at another shop onto a driver whose pass it scanned, and the bag's record
    * said it left from there. Staff may load any (their console acts for a counter that cannot).
    */
-  private assertBagAtCounter(code: string, actor: IntrospectionResult): void {
-    if (actor?.role === 'operator') return;
+  private assertBagAtCounter(code: string, actor: IntrospectionResult): Tote {
     const bag = this.totes.requireByCode(code);
+    if (actor?.role === 'operator') return bag;
     const here = actor?.role === 'mdp' ? this.mdps.find(bag.locationId)?.did === actor.did : Boolean(actor?.did) && bag.locationId === actor.did;
     if (!here) throw refused('WRONG_PUDO', said('refuse.controller.bagNotAtYourCounter', { code: bag.code }), { field: 'code' });
+    return bag;
   }
 
   /**
@@ -6817,14 +6889,16 @@ export class SbgController {
   @Post('mdps/:id/drop-bag')
   // The hub's floor (the ISO 28000 check: "a hub's own people by name"): its people work it, under their own name.
   @AtTheCounter()
+  @UseGuards(RateLimitGuard)
+  @RateLimit(240, 15 * 60)
   dropBag(@Param('id') id: string, @Body() dto: DropBagDto, @Actor() actor: IntrospectionResult) {
     this.assertMdpActs(id, actor);
     // 2026-12-03 — the bag's tag in front of the hub: its QR code scanned, or its number typed with the check code — asked
     // once the hub may work at all, so a hub not approved yet is told that first.
     this.mdps.working(id);
     const tote = this.totes.requireByCode(dto.code);
-    this.totes.proveHeld(tote, this.bagProofOf(dto.code, dto.bagQr, dto.bagCheck), this.counterSeen(actor));
-    return this.mdps.dropBag(id, tote.code, dto.receipt, actor?.actorName, Date.now(), { driverBadgeId: dto.driverBadgeId, exceptions: dto.exceptions });
+    // 2026-12-04 — asked by dropBag once nothing else refuses the drop (the review of 12-04).
+    return this.mdps.dropBag(id, tote.code, dto.receipt, actor?.actorName, Date.now(), { driverBadgeId: dto.driverBadgeId, exceptions: dto.exceptions }, () => this.totes.proveHeld(tote, this.bagProofOf(dto.code, dto.bagQr, dto.bagCheck), this.counterSeen(actor)));
   }
 
   /**
@@ -8328,6 +8402,9 @@ export class SbgController {
     if (dto.vehicleId?.trim() && actor?.role === 'driver') this.fleet.assertOnOwnList(did, dto.vehicleId.trim());
     // The odometer, read as the shift starts: a reading that cannot be kept is refused BEFORE the shift starts.
     const vehicleId = dto.vehicleId?.trim() || this.vehicles.byQr(dto.vehicleQr!)?.vehicleId;
+    // 2026-12-04 — whose vehicle it is, before anything about it is said: another fleet's driver was told its last reading
+    // and the company asking for its daily check (the review of 12-04).
+    if (vehicleId) this.fleet.assertMayDrive(did, vehicleId);
     // The daily check a fleet asks for comes first: no check today, no shift — with its own code, so the app opens it.
     const unchecked = vehicleId ? this.care?.checkBlockerSaid(vehicleId) : undefined;
     if (unchecked) throw refused('VEHICLE_CHECK_NEEDED', unchecked);

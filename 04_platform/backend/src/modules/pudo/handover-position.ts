@@ -73,10 +73,19 @@ export function positionAtAct(given: HandoverPositionDto | undefined, place: { l
  *  - a code TYPED needs a sure reading within NEAR_M of a place we know ('unsure'): a QR code scanned is the paper in
  *    front of the phone, a typed one could come from anywhere;
  *  - a scan with no sure reading goes on: GPS is off or poor in many places this network works.
+ *
+ * 2026-12-04 — A BAG'S PRINTED TAG COUNTS ONLY AT THE BAG; THE CODE ON A SCREEN COUNTS ANYWHERE (the owner: "I love the
+ * idea of point 1 and 2"). A printed tag can be photographed and the photo scanned from a sofa, so for a driver loading a
+ * bag themselves it is judged as a typed code is ('printed'). The code on the screen of whoever holds the bag changes every
+ * 30 seconds, so a photo of it is dead within a minute: scanned while it is good, it is not judged by where the phone is
+ * ('live'). A QR code off another phone's screen that does not change (a driver's badge at a take-over) stays 'scanned'.
  */
 export const NEAR_M = 300;
 export const SURE_M = 100;
 export const SURE_AGE_MS = 2 * 60_000;
+
+/** How the thing was shown, as the rule above asks it. */
+export type ShownAs = 'typed' | 'printed' | 'scanned' | 'live';
 
 /** Whether a reading kept with an act is sure enough to judge where the phone was. */
 export function sureReading(p: HandoverPosition, actAt: string): boolean {
@@ -86,10 +95,11 @@ export function sureReading(p: HandoverPosition, actAt: string): boolean {
 }
 
 /** Why the act may not go on where the phone was — or undefined when it may. */
-export function nearProblem(p: HandoverPosition, shownBy: 'scanned' | 'typed', actAt: string): 'far' | 'unsure' | undefined {
+export function nearProblem(p: HandoverPosition, shownBy: ShownAs, actAt: string): 'far' | 'unsure' | undefined {
+  if (shownBy === 'live') return undefined;
   const sure = sureReading(p, actAt);
   if (sure && p.metresFromPlace !== undefined && p.metresFromPlace > NEAR_M) return 'far';
-  if (shownBy === 'typed' && !(sure && p.metresFromPlace !== undefined)) return 'unsure';
+  if ((shownBy === 'typed' || shownBy === 'printed') && !(sure && p.metresFromPlace !== undefined)) return 'unsure';
   return undefined;
 }
 

@@ -622,7 +622,7 @@ export class VendorService {
    * Deliberately a small, revocable thing on the vendor's own record rather than an agent registration: it
    * grants exactly one power — a driver may be sent here to collect a sealed bag — and no other.
    */
-  setCollectionPoint(vendorId: string, input: { label: string; zone: string; country?: string; location: GeoPoint; bays?: number; closedRoom?: number; siteId?: string }): Vendor {
+  setCollectionPoint(vendorId: string, input: { label: string; zone: string; country?: string; location: GeoPoint; bays?: number; closedRoom?: number; siteId?: string; locationFrom?: 'pin' | 'address' }): Vendor {
     const vendor = this.get(vendorId);
     const label = input.label?.trim();
     const zone = input.zone?.trim();
@@ -653,6 +653,8 @@ export class VendorService {
       ...(closedRoom !== undefined ? { closedRoom: Math.floor(closedRoom) } : {}),
       enabledAt: vendor.collection?.enabledAt ?? new Date().toISOString(),
       ...(input.siteId ? { siteId: input.siteId } : {}),
+      // 2026-12-04 — a town's centre for a pin (a place saved by its address) is no door to measure a driver from.
+      ...(input.locationFrom === 'address' ? { locationFrom: 'address' as const } : {}),
     };
     this.vendors.set(vendorId, vendor);
     return vendor;

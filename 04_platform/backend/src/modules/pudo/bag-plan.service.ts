@@ -69,11 +69,13 @@ export class BagPlanService {
    */
   forShop(agentDid: string): {
     groups: BagGroup[];
-    bags: Array<{ code: string; destinationLabel?: string; parcelIds: string[]; parcels: number; fillPct: number; status: string; waitsFor?: string }>;
+    bags: Array<{ code: string; destinationNodeId?: string; destinationLabel?: string; parcelIds: string[]; parcels: number; fillPct: number; status: string; waitsFor?: string; typingClosed?: boolean }>;
     staging: { capacity: number; used: number; free: number; closed: { waiting: number; corner: number } };
   } {
     this.agents.get(agentDid); // 404 for an unknown shop
-    const open = this.totes.atLocation(agentDid).filter((t) => t.status === 'filling' || t.status === 'available');
+    // 2026-12-04 — a closed bag a driver has taken on stands here too until they load it (the review of 12-04): its tag is
+    // shown from this list until then.
+    const open = this.totes.atLocation(agentDid).filter((t) => t.status === 'filling' || t.status === 'available' || t.status === 'claimed');
     const byKey = new Map<string, BagGroup>();
 
     for (const parcel of this.parcels.list({ status: 'At_PUDO', agentDid })) {
@@ -103,7 +105,18 @@ export class BagPlanService {
       // parcelIds, not just a count: a shop fills a bag across a working day, so re-opening one has to show
       // what is already inside it — otherwise the screen says "0 in the bag" over a bag holding three.
       // 2026-11-02 — a closed bag held at the counter for room at its hub says which hub: it goes on by itself.
-      bags: open.map((t) => ({ code: t.code, destinationLabel: t.destinationLabel, parcelIds: [...t.parcels], parcels: t.parcels.length, fillPct: this.totes.fillPct(t), status: t.status, ...(t.waitsForRoom ? { waitsFor: t.waitsForRoom.hubName } : {}) })),
+      // 2026-12-04 — where each goes, so a closed one opens on its tag; and whether five wrong check codes closed typing it.
+      bags: open.map((t) => ({
+        code: t.code,
+        ...(t.destinationNodeId ? { destinationNodeId: t.destinationNodeId } : {}),
+        destinationLabel: t.destinationLabel,
+        parcelIds: [...t.parcels],
+        parcels: t.parcels.length,
+        fillPct: this.totes.fillPct(t),
+        status: t.status,
+        ...(t.waitsForRoom ? { waitsFor: t.waitsForRoom.hubName } : {}),
+        ...(t.status !== 'filling' && this.totes.typingClosed(t) ? { typingClosed: true } : {}),
+      })),
     };
   }
 

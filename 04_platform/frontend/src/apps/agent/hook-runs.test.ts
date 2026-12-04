@@ -278,3 +278,66 @@ describe('a booking made in the Send app, taken in at the counter', () => {
     await app.stop();
   });
 });
+
+/*
+ * 2026-12-04 — A BAG RECEIVED ON ITS SEAL, a wrong number at a time (the review of 12-04): the third wrong seal number in a
+ * row holds the bag for SeeBuyGet operations. The counter is told how many so far, and at the hold the bag is looked at
+ * again — its held note shows, the form goes — and the server's own sentence is the error.
+ */
+describe('a bag received on its seal, a wrong number at a time', () => {
+  const HELD_WORDS = 'Bag BAG-7Q2 is held for SeeBuyGet operations: keep it apart, as it is.';
+  const hold = { since: '2026-12-04T08:00:00.000Z', finding: 'seal_not_as_written', stage: 'counter', exceptionId: 'tex_1', where: 'at Kilima Shop' };
+  const receipt = { sealNumber: 'KE 1234567', photoRef: 'med_1', asClosed: true };
+
+  it('says how many wrong numbers so far; at the third, the bag looked at again shows it held, with the server’s words', async () => {
+    let tries = 0;
+    const server = standInServer(
+      openShop({
+        bag: () => ({ data: { closedWith: 'seal', ...(tries >= 3 ? { held: hold } : {}) } }),
+        receiveBag: () => {
+          tries += 1;
+          return tries < 3
+            ? { error: { code: 'SEAL_MISMATCH', status: 409, title: '', detail: 'Not the seal it was closed with', retryable: false, params: { wrong: tries, holdsAt: 3 } } as never }
+            : { error: { code: 'UNIT_HELD', status: 409, title: '', detail: HELD_WORDS, retryable: false } as never };
+        },
+      }),
+    );
+    const app = await runShopApp(server);
+    await app.act((a) => a.setReceiveBag('BAG-7Q2'));
+    await app.act((a) => a.setReceiveCheck('ABC234'));
+    await app.act((a) => a.lookBag());
+    expect(app.state.receivebag.bag).toEqual({ closedWith: 'seal' });
+
+    await app.act((a) => a.submitReceiveBag(receipt));
+    expect(app.state.receivebag).toMatchObject({ mismatch: 'KE 1234567', tries: { wrong: 1, holdsAt: 3 } });
+    await app.act((a) => a.submitReceiveBag(receipt));
+    expect(app.state.receivebag.tries).toEqual({ wrong: 2, holdsAt: 3 });
+    expect(app.state.error).toBeNull();
+
+    server.clear();
+    await app.act((a) => a.submitReceiveBag(receipt));
+    expect(server.called('bag')).toEqual([['BAG-7Q2']]);
+    expect(app.state.receivebag.bag).toEqual({ closedWith: 'seal', held: hold });
+    expect(app.state.receivebag.mismatch).toBeUndefined();
+    expect(app.state.receivebag.tries).toBeUndefined();
+    expect(app.state.error).toMatchObject({ code: 'UNIT_HELD', detail: HELD_WORDS });
+    await app.stop();
+  });
+
+  it('a mismatch the server sent no count with says none', async () => {
+    const server = standInServer(
+      openShop({
+        bag: { data: { closedWith: 'seal' } },
+        receiveBag: { error: { code: 'SEAL_MISMATCH', status: 409, title: '', detail: 'Not the seal it was closed with', retryable: false } as never },
+      }),
+    );
+    const app = await runShopApp(server);
+    await app.act((a) => a.setReceiveBag('BAG-7Q2'));
+    await app.act((a) => a.setReceiveCheck('ABC234'));
+    await app.act((a) => a.lookBag());
+    await app.act((a) => a.submitReceiveBag(receipt));
+    expect(app.state.receivebag.mismatch).toBe('KE 1234567');
+    expect(app.state.receivebag.tries).toBeUndefined();
+    await app.stop();
+  });
+});

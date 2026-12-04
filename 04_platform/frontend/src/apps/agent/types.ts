@@ -51,6 +51,8 @@ export interface BagStaging {
 /** A bag already open on the shop's floor. */
 export interface OpenBag {
   code: string;
+  /** 2026-12-04 — the stop it goes to next, so a closed one opens on its tag. */
+  destinationNodeId?: string;
   destinationLabel?: string;
   /** What is actually in it — a bag is filled across a working day, so re-opening one must restore it. */
   parcelIds: string[];
@@ -59,6 +61,8 @@ export interface OpenBag {
   status: string;
   /** 2026-11-02 — closed, and held here for room at the hub it goes to: that hub's name. It goes on by itself. */
   waitsFor?: string;
+  /** 2026-12-04 — closed, and five wrong check codes closed typing its number: a scan of its QR code opens it again. */
+  typingClosed?: boolean;
 }
 
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';

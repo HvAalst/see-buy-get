@@ -4,7 +4,7 @@ import { ManifestSheet } from '../../../shared/ui/ManifestSheet';
 import { createDriverApi } from '../../../lib/sbg/personas/driver';
 import { EnergyChoice } from '../../../shared/ui/EnergyChoice';
 import { DarkSpellNote } from './DarkSpellNote';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Checklist, CodeBoxes, ErrorNote, Explainer, ExplainerBlock, GlanceNumber, Icon, Note, OpenInMaps, PhotoField, Pill, PushPrompt, QrBlock, ReadAloud, RefusalNote, Sheet } from '../../../shared/ui';
 import type { SbgError } from '../../../lib/sbg';
 import { PIN_LENGTH } from '../../../shared/account/pin';
@@ -66,10 +66,18 @@ export interface HomeScreenProps {
   sbg?: SbgClient | null;
   /** 2026-12-02 — ask "End your shift?": the sheet is the frame's, opened from the status in the bar too. */
   onEndShift?: () => void;
+  /** 2026-12-04 — when "Show my badge" was asked for by its notice (`?go=badge`), and how the ask is let go once answered. */
+  badgeAsk?: number | null;
+  onBadgeShown?: () => void;
 }
 
-export function HomeScreen({ state, actions, onOpenFleet, sbg, onEndShift }: HomeScreenProps) {
-  return state.session.active && state.vehicle ? <OnShift state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} /> : <OffShift state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} />;
+/** 2026-12-04 — an ask for the badge older than this (it waited through a sign-in, or came off shift) opens nothing. */
+export const BADGE_ASK_MS = 2 * 60 * 1000;
+/** While "Show my badge" is open, the pass in force is asked again this often: a counter's wrong codes may replace it. */
+export const BADGE_FRESH_MS = 25 * 1000;
+
+export function HomeScreen({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBadgeShown }: HomeScreenProps) {
+  return state.session.active && state.vehicle ? <OnShift state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} badgeAsk={badgeAsk} onBadgeShown={onBadgeShown} /> : <OffShift state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} />;
 }
 
 /**
@@ -422,7 +430,10 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
           expect="vehicle"
           shown={vehicleShown}
           onShown={(v) => {
-            actions.setForm({ vehicleQr: v.qr ?? v.code });
+            // 2026-12-04 — another number: the check code typed for the last one goes with it, so it is never sent (and
+            // counted) against this one (the review of 12-04).
+            const another = v.code.trim().toUpperCase() !== vehicleShown.code.trim().toUpperCase();
+            actions.setForm(another ? { vehicleQr: v.qr ?? v.code, vehicleCheck: '' } : { vehicleQr: v.qr ?? v.code });
             if (v.code) setVehicleId(null); // a scanned dashboard wins over a remembered plate
           }}
           check={state.form.vehicleCheck}
@@ -522,7 +533,9 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
         </Button>
       </Sheet>
 
-      <VehicleCheckSheet open={checkOpen} pick={vehicleId ? { vehicleId } : { vehicleQr: vehicleShown.qr ?? vehicleShown.code }} actions={actions} onClose={() => setCheckOpen(false)} />
+      {/* 2026-12-04 — which vehicle, by its number alone: the sticker's secret proves the start of a shift, in its own POST,
+          and never travels in an address (the review of 12-04). */}
+      <VehicleCheckSheet open={checkOpen} pick={vehicleId ? { vehicleId } : { vehicleQr: vehicleShown.code }} actions={actions} onClose={() => setCheckOpen(false)} />
 
       <ExplainerBlock who={state.driver?.did} id="driver.shift.what">
         <Card title={t('driver.home.whatHappens')} tone="soft">
@@ -870,7 +883,7 @@ function WorkCard({ state, actions }: HomeScreenProps) {
 
 /* =============================================================== on shift == */
 
-function OnShift({ state, actions, onOpenFleet, sbg, onEndShift }: HomeScreenProps) {
+function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBadgeShown }: HomeScreenProps) {
   const t = useT();
   const [confirm, setConfirm] = useState<'rate' | null>(null);
   const [aboardOpen, setAboardOpen] = useState(false);
@@ -888,6 +901,21 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift }: HomeScreenPro
   const [breakdownOpen, setBreakdownOpen] = useState(false);
   const [badgeOpen, setBadgeOpen] = useState(false);
   const shown = badgeToShow(state.session, state.driver?.badgeId);
+  // 2026-12-04 — THE BADGE'S NOTICE OPENS IT (the review of 12-04): its new code is here, one tap from the bell; the ask is
+  // let go either way, so coming back to this screen later does not open it again.
+  useEffect(() => {
+    if (!badgeAsk) return;
+    onBadgeShown?.();
+    if (Date.now() - badgeAsk > BADGE_ASK_MS) return;
+    setBadgeOpen(true);
+    void actions.refreshBadge();
+  }, [badgeAsk]);
+  // While it is open, the pass in force: five wrong codes at the counter in front of the driver replace it on the spot.
+  useEffect(() => {
+    if (!badgeOpen) return;
+    const every = window.setInterval(() => void actions.refreshBadge(), BADGE_FRESH_MS);
+    return () => window.clearInterval(every);
+  }, [badgeOpen]);
   const v = state.vehicle!;
   const band = rateBand(v.pricePerKm, state.rates?.benchmark, t, state.rates?.currency);
   const pct = usedPercent(v.capacityKg, state.remaining);
@@ -1033,8 +1061,8 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift }: HomeScreenPro
           class="row"
           onClick={() => {
             setBadgeOpen(true);
-            // A counter that got the code wrong five times has had it replaced: show the one in force.
-            void actions.refresh();
+            // A counter that got the code wrong five times has had it replaced: show the one in force (the shift alone).
+            void actions.refreshBadge();
           }}
         >
           <span class="row__ic">

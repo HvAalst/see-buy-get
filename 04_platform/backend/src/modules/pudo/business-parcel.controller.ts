@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiQuery } from '@nestjs/swagger';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { Actor } from '../../foundation/auth/actor.decorator';
@@ -6,7 +6,7 @@ import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { BusinessService } from './business.service';
 import { BusinessMemberGuard } from './business-member.guard';
 import { BusinessParcelService, memberActor } from './business-parcel.service';
-import { MoveDropOffDto, VendorLedgerQueryDto, VendorOrdersQueryDto } from './pudo.dto';
+import { BagStickerView, MoveDropOffDto, VendorLedgerQueryDto, VendorOrdersQueryDto } from './pudo.dto';
 import type { MoveView, MovedView } from './drop-off-move.service';
 import {
   BusinessCallOffDto,
@@ -114,6 +114,17 @@ export class BusinessParcelController {
   @Get('business/me/parcels/dock')
   dock(@Actor() actor: IntrospectionResult): DockView {
     return this.parcels.dockView(memberActor(this.businesses.requireMember(actor)));
+  }
+
+  /**
+   * 2026-12-04 — a bag at its own place, its code for the screen: it changes every 30 seconds, and the driver loading the bag
+   * scans it there (the owner: "I love the idea of point 1 and 2"). Never kept on a device.
+   */
+  @Roles('business')
+  @Get('business/me/parcels/dock/bags/:code/sticker')
+  @Header('Cache-Control', 'no-store')
+  dockBagSticker(@Param('code') code: string, @Actor() actor: IntrospectionResult): BagStickerView {
+    return this.parcels.dockBagSticker(memberActor(this.businesses.requireMember(actor)), code);
   }
 
   @Roles('business')

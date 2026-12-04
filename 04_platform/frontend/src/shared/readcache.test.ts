@@ -86,6 +86,38 @@ describe('the read cache', () => {
     await expect(f(`${ORIGIN}/v1/sbg/parcels/x`, { method: 'GET' })).rejects.toThrow();
   });
 
+  // 2026-12-04 — the review of 12-04: a kept tag answered on thin data after “Make a new tag”, and the dead tag was printed.
+  it('never keeps a sticker, a bag’s tag, a check sheet asked by a sticker’s secret or an answer marked no-store — nor hands back one kept before', async () => {
+    let network: typeof fetch = async () => json({ qr: 'sbg:tote:BAG-1:SECRETSECRETSECRETSECRET' });
+    const f = cachedFetch((...a) => network(...a), () => ORIGIN);
+    const headers = { authorization: `Bearer ${tokenFor('did:hub')}` };
+    await f(`${ORIGIN}/v1/sbg/totes/BAG-1/sticker`, { method: 'GET', headers });
+    await f(`${ORIGIN}/v1/sbg/totes/BAG-1/tag`, { method: 'GET', headers });
+    await f(`${ORIGIN}/v1/sbg/vehicles/veh_1/sticker`, { method: 'GET', headers });
+    await f(`${ORIGIN}/v1/sbg/fleet/drivers/did:d/vehicle-check?vehicleQr=sbg%3Avehicle%3AVEH-1%3ASECRET`, { method: 'GET', headers });
+    network = async () => new Response(JSON.stringify({ secret: true }), { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    await f(`${ORIGIN}/v1/sbg/somewhere/else`, { method: 'GET', headers });
+    expect(store.size).toBe(0);
+    // A check sheet asked by the plate alone is a read like any other.
+    network = async () => json({ items: ['Tyres'] });
+    await f(`${ORIGIN}/v1/sbg/fleet/drivers/did:d/vehicle-check?vehicleQr=KDA%20123A`, { method: 'GET', headers });
+    expect(store.size).toBe(1);
+    // A tag kept before the server said so is never handed back without signal, and goes the next time it is read.
+    const old = cacheKey('did:hub', '/v1/sbg/totes/BAG-2/sticker');
+    writeCached(old, { at: '2026-12-03T00:00:00Z', status: 200, body: '{"qr":"old"}' });
+    network = offline;
+    await expect(f(`${ORIGIN}/v1/sbg/totes/BAG-2/sticker`, { method: 'GET', headers })).rejects.toThrow('Failed to fetch');
+    network = async () => json({ qr: 'new' });
+    await f(`${ORIGIN}/v1/sbg/totes/BAG-2/sticker`, { method: 'GET', headers });
+    expect(readCached(old)).toBeNull();
+    // And an answer marked no-store takes away what was kept at its address.
+    const plain = cacheKey('did:hub', '/v1/sbg/somewhere/kept');
+    writeCached(plain, { at: '2026-12-03T00:00:00Z', status: 200, body: '{}' });
+    network = async () => new Response('{}', { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store' } });
+    await f(`${ORIGIN}/v1/sbg/somewhere/kept`, { method: 'GET', headers });
+    expect(readCached(plain)).toBeNull();
+  });
+
   it('makes room by forgetting the oldest half when the phone is full', () => {
     for (let i = 0; i < 6; i++) writeCached(cacheKey('anon', `/v1/old/${i}`), { at: `2026-09-1${i}T00:00:00Z`, status: 200, body: '{}' });
     writeCached(cacheKey('anon', '/v1/new'), { at: '2026-09-20T00:00:00Z', status: 200, body: '{}' });

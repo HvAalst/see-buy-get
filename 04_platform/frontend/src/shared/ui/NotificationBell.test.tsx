@@ -271,6 +271,8 @@ describe('what each kind of notice offers, in the app that reads it', () => {
     ['vehicle_today', '/?go=home', 'driver', 'notify.open'],
     ['takeover_nearby', '/?go=home', 'driver', 'notify.open'],
     ['vehicle_defect', '/?go=home', 'driver', 'notify.open'],
+    // 2026-12-04 — a badge given a new code: "Show my badge" itself, where the new code is (the nav hands `badge` to the app).
+    ['driver_pass', '/?go=badge', 'driver', 'notify.open'],
     ['vehicle_breakdown', '/?go=loads', 'driver', 'notify.open'],
     ['vehicle_breakdown', '/?go=earnings', 'driver', 'notify.open'],
     ['papers_due', '/?go=home', 'driver', 'notify.open'],

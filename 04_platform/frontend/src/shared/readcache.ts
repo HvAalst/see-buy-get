@@ -124,6 +124,23 @@ export function keepsReads(): boolean {
 }
 
 /**
+ * 2026-12-04 — READS NEVER KEPT (the review of 12-04): an answer the server marks `Cache-Control: no-store` — a vehicle's
+ * sticker, a bag's tag, each with the secret of its QR code — is neither written nor handed back without signal: a kept
+ * copy answered on thin data after "Make a new tag", and the dead tag was printed. Their paths are named as well, so a
+ * copy kept before the server said so is never handed back either, and is dropped the first time it is asked for; and a
+ * vehicle's check sheet asked with a scanned sticker's secret in its address (before the app sent the number only).
+ */
+const NEVER_KEPT = /\/sticker(?:\?|$)|\/totes\/[^/?]+\/tag(?:\?|$)|[?&]vehicleQr=[^&]*(?::|%3A)/i;
+
+export function neverKept(pathAndQuery: string): boolean {
+  return NEVER_KEPT.test(pathAndQuery);
+}
+
+function saysNoStore(res: Response): boolean {
+  return /\bno-store\b/i.test(res.headers.get('cache-control') ?? '');
+}
+
+/**
  * Wrap a fetch so that a GET to our own API is remembered when it succeeds and answered from memory when the
  * network cannot be reached. Every outcome also tells the connectivity store what it saw.
  */
@@ -145,18 +162,24 @@ export function cachedFetch(base: typeof fetch, apiOrigin: () => string): typeof
     }
 
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
-    const key = cacheKey(subjectOf(headers.get('authorization')), url.slice(origin.length));
+    const path = url.slice(origin.length);
+    const key = cacheKey(subjectOf(headers.get('authorization')), path);
+    const never = neverKept(path);
 
     let res: Response;
     try {
       res = await base(input, init);
     } catch (err) {
       markOffline();
-      const kept = readCached(key);
+      const kept = never ? null : readCached(key);
       if (!kept) throw err;
       return new Response(kept.body, { status: kept.status, headers: { 'content-type': 'application/json', [CACHED_AT_HEADER]: kept.at } });
     }
     markOnline();
+    if (never || saysNoStore(res)) {
+      storage()?.removeItem(key);
+      return res;
+    }
     if (res.ok && (res.headers.get('content-type') ?? '').includes('json')) {
       // Read from a clone so the caller's stream is untouched; keep it only when it is small enough to be worth it.
       const body = await res.clone().text().catch(() => '');

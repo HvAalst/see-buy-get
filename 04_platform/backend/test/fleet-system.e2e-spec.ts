@@ -158,7 +158,14 @@ describe('a fleet’s own system, told of its work, over the wire', () => {
     for (const key of Object.keys(received)) expect(row).toHaveProperty(key);
 
     // The office puts it on a driver: said once, as put on a driver — and it is priced between the parties, so no money.
+    landed = [];
     const driver = await onShiftIn(fleet.did, fleet.name);
+    // 2026-12-03 — a new driver on a new truck nobody put on their list: its system hears the shift started by the sticker.
+    await settle();
+    await hooks.drain();
+    expect(landed.map((l) => [l.path, l.event])).toEqual([['/a', 'vehicle.started_off_list']]);
+    expect(signedWith(secret, landed[0])).toBe(true);
+    expect(bodyOf(landed[0]).data.sticker).toMatchObject({ vehicleId: driver.truckId, plate: driver.plate, driverDid: driver.did, driverName: 'Kamau' });
     landed = [];
     await http().post(`${own}/dispatch`).set(bearer(fleet.office)).send({ freightId: order.freightId, driverDid: driver.did }).expect(201);
     await settle();

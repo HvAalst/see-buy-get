@@ -78,6 +78,24 @@ export function heldLine(h: Pick<UnitHold, 'finding' | 'where' | 'since'>, t: Tr
   return t('common.tamper.heldLine', { where: h.where, when: heldWhen(h.since), what: findingWords(h.finding, t) });
 }
 
+/** How many wrong seal numbers in a row on one bag, and at how many it is held for SeeBuyGet operations. */
+export interface SealTries {
+  wrong: number;
+  holdsAt: number;
+}
+
+/**
+ * 2026-12-04 — what the server counted with a seal number that is not the one the bag was closed with (SEAL_MISMATCH, its
+ * params): the Driver app's taking sheet, the Shop app's receiving and the Hub app's drop all say it under the mismatch
+ * (common.bag.wrongSoFar), so nobody meets the hold at the third without having been told.
+ */
+export function sealTries(refused: { code?: string; params?: Record<string, unknown> } | null | undefined): SealTries | null {
+  if (refused?.code !== 'SEAL_MISMATCH') return null;
+  const wrong = Number(refused.params?.wrong);
+  const holdsAt = Number(refused.params?.holdsAt);
+  return Number.isFinite(wrong) && Number.isFinite(holdsAt) && wrong > 0 && holdsAt > 0 ? { wrong, holdsAt } : null;
+}
+
 /** Why a release cannot be sent yet, or null when it can. */
 export function releaseBlocker(reason: string, t: Translate): string | null {
   return reason.trim().length < MIN_RELEASE_REASON ? t('common.tamper.releaseTooShort', { n: MIN_RELEASE_REASON }) : null;

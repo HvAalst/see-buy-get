@@ -100,6 +100,12 @@ export const AM_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   // fleet.service.ts — shifts, vehicles, positions
   'refuse.fleet.passNeeded': 'የአሽከርካሪ ባጅ ቁጥር ብቻውን ምንም አያስረክብም። አሽከርካሪው በመተግበሪያው ውስጥ “ባጄን ያሳዩ” ን እንዲከፍት ይጠይቁ፣ እና ያንን ይቃኙ፣ ወይም ከሥሩ ያለውን ኮድ ይጻፉ።',
   'refuse.fleet.passWrong': 'ያ ለዚህ ፈረቃ በአሽከርካሪው ስልክ ላይ ያለው ኮድ አይደለም። “ባጄን ያሳዩ” ን እንደገና እንዲከፍቱ ይጠይቋቸው፣ እና ከዚያ ይቃኙት።',
+  'refuse.fleet.passScanOnly': 'ባለፈው አንድ ቀን በዚህ ቆጣሪ ብዙ የተሳሳቱ የባጅ ኮዶች ተሞክረዋል፤ ስለዚህ ለጊዜው የአሽከርካሪ ኮድ እዚህ በመተየብ አይቀበልም። አሽከርካሪው “ባጄን ያሳዩ” ን እንደገና እንዲከፍቱ ይጠይቁ፣ እና የQR ኮዱን ይቃኙ።',
+  'refuse.fleet.passScanOnlyTaker': 'ባለፈው አንድ ቀን ብዙ የተሳሳቱ የባጅ ኮዶችን ሞክረዋል፤ ስለዚህ ለጊዜው የአሽከርካሪ ኮድ ከስልክዎ በመተየብ አይቀበልም። በስልካቸው ላይ “ባጄን ያሳዩ” ሥር ያለውን የQR ኮድ ይቃኙ።',
+  'refuse.fleet.cannotLoadNow': 'አሁን ጭነት መውሰድ አይችሉም፦ {why}',
+  'refuse.fleet.cannotLoadStatus': 'አሁን ጭነት መውሰድ አይችሉም፦ መለያዎ {status} ላይ ነው።',
+  'refuse.fleet.driverCannotLoadNow': 'ያ አሽከርካሪ አሁን ጭነት መውሰድ አይችልም። ቢሯቸው ወይም SeeBuyGet ምክንያቱን ሊነግሩ ይችላሉ።',
+  'refuse.fleet.passOfEarlierShift': 'ያ ኮድ የዚህ አሽከርካሪ ቀደም ያለ ፈረቃ ነው፣ ከእንግዲህም አይሠራም። “ባጄን ያሳዩ” ን እንደገና እንዲከፍቱ ይጠይቋቸው፣ እና ከዚያ ይቃኙት።',
   'refuse.fleet.driverNotOnShift': 'ያ አሽከርካሪ በፈረቃ ላይ አይደለም። ካውንተር ጥቅሎችን የሚያስረክበው ፈረቃው ለጀመረ አሽከርካሪ ነው።',
   'refuse.fleet.driverCannotStart': 'አሽከርካሪው ፈረቃ መጀመር አይችልም፦ {why}',
   'refuse.fleet.driverStatusNotCoupled': 'አሽከርካሪው {status} ነው — ማያያዝ አይቻልም',

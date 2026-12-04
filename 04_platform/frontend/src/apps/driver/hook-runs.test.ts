@@ -338,3 +338,57 @@ describe('the Romania watch, run', () => {
     expect(phone.waiting).toBe(1);
   });
 });
+
+/*
+ * 2026-12-04 — A BAG TAKEN ON WITHOUT SIGNAL (the review of 12-04): the outbox keeps it on the phone (202) and it is checked
+ * when it goes — its seal number, its QR code — so it is said as that, never as on board; a number typed with its check
+ * code is not kept at all, and its refusal comes back to the sheet that asked, where the driver still stands at the bag.
+ */
+describe('a bag taken on without signal, run', () => {
+  const driverWithBadge = { me: { data: { did: 'did:sbg:driver:amos', displayName: 'Amos', status: 'active', badgeId: 'DRV-1' } } };
+
+  it('says a bag kept on this phone is not yet confirmed — not on board', async () => {
+    standInPhone();
+    const server = standInServer(onShift({ ...driverWithBadge, loadBag: { data: { queued: true }, status: 202 } }));
+    app = await runDriverApp(server);
+    let refusal: unknown = 'unset';
+    await app.act(async (a) => void (refusal = await a.loadBag('BAG-7', undefined, { qr: 'sbg:tote:BAG-7:ABCDEFGHJKMNPQRSTUVWXYZ2' })));
+    expect(server.called('loadBag')).toHaveLength(1);
+    expect(refusal).toBeNull();
+    const last = app.state.toasts[app.state.toasts.length - 1];
+    expect(last).toMatchObject({ title: t('driver.toast.bagLoadQueued', { ref: 'BAG-7' }), detail: t('driver.toast.bagLoadQueuedDetail') });
+  });
+
+  it('hands a number typed with its check code that found no signal back to the sheet, with nothing said as kept', async () => {
+    standInPhone();
+    const server = standInServer(onShift({ ...driverWithBadge, loadBag: OFFLINE }));
+    app = await runDriverApp(server);
+    const before = app.state.toasts.length;
+    let refusal: unknown = null;
+    await app.act(async (a) => void (refusal = await a.loadBag('BAG-7', undefined, { check: 'K7M2QX' })));
+    expect(refusal).toMatchObject({ code: 'NETWORK' });
+    expect(app.state.toasts.slice(before).map((x) => x.title)).not.toContain(t('driver.toast.bagLoadQueued', { ref: 'BAG-7' }));
+  });
+
+  it('hands a QR code scanned that the phone did not keep (its position not sure) back to the sheet, not to the top of the screen', async () => {
+    standInPhone();
+    const server = standInServer(onShift({ ...driverWithBadge, loadBag: OFFLINE }));
+    app = await runDriverApp(server);
+    let refusal: unknown = null;
+    await app.act(async (a) => void (refusal = await a.loadBag('BAG-7', undefined, { qr: 'sbg:tote:BAG-7:ABCDEFGHJKMNPQRSTUVWXYZ2' })));
+    expect(refusal).toMatchObject({ code: 'NETWORK' });
+    expect(app.state.error).toBeNull();
+  });
+
+  it('asks the loads again when no answer came in time — the bag may be on board — and hands it back to the sheet', async () => {
+    standInPhone();
+    const TIMEOUT: Reply = { error: { code: 'TIMEOUT', status: 0, title: 'No answer', detail: 'timeout', retryable: true } as unknown as Reply['error'] };
+    const server = standInServer(onShift({ ...driverWithBadge, loadBag: TIMEOUT }));
+    app = await runDriverApp(server);
+    server.clear();
+    let refusal: unknown = null;
+    await app.act(async (a) => void (refusal = await a.loadBag('BAG-7', undefined, { qr: 'sbg:tote:BAG-7:ABCDEFGHJKMNPQRSTUVWXYZ2' })));
+    expect(refusal).toMatchObject({ code: 'TIMEOUT' });
+    expect(server.called('claims').length).toBeGreaterThan(0);
+  });
+});

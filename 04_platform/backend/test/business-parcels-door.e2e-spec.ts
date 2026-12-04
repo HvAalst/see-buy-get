@@ -125,7 +125,8 @@ describe('a business’s parcel delivered to its own place', () => {
     const offer = dispatch.suggest(rider.did, { from: load.pickupLocation, to: load.pickupLocation }).find((o) => o.ref === freightId);
     expect(offer).toBeDefined();
     dispatch.claim(offer!.offerId);
-    return { did: rider.did, badge: drivers.get(rider.did).badgeId! };
+    // 2026-12-04 — the pass on the rider's phone: its QR code as scanned, its secret and all (the review of 12-04).
+    return { did: rider.did, badge: drivers.get(rider.did).badgeId!, pass: app.get(FleetService).handoverQrFor(rider.did)! };
   };
 
   it('goes to the shop nearest its place, then a driver’s load to its door — handed over by pass, billed when taken, signed for at the door', async () => {
@@ -190,13 +191,17 @@ describe('a business’s parcel delivered to its own place', () => {
     expect(() => dispatch.pickupFreight(load.freightId, rider.did, {})).toThrow(/show your pass at its counter/);
     const other = app.get(DriverService).register({ displayName: 'Stranger', fullName: 'S', nationalId: `ID-BPO-S-${digits()}`, mobile: `+2547${digits()}2`.slice(0, 13), licenceClasses: ['bike'] } as never);
     expect((await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${id}`).set(kisumu.token).send({ badge: app.get(DriverService).get(other.did).badgeId }).expect(403)).body.detail).toMatch(/That pass is not the driver of load/);
-    await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${id}`).set(operator).send({ badge: rider.badge }).expect(403);
+    await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${id}`).set(operator).send({ badge: rider.pass }).expect(403);
     // A box not on the shelf is handed to nobody — and nothing is written for the load.
     Object.assign(app.get(ParcelService).get(id), { status: 'At_MDP' });
-    expect((await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${id}`).set(kisumu.token).send({ badge: rider.badge }).expect(400)).body.detail).toMatch(/is not on this shop's shelf/);
+    expect((await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${id}`).set(kisumu.token).send({ badge: rider.pass }).expect(400)).body.detail).toMatch(/is not on this shop's shelf/);
     expect(dispatch.requireFreightPublic(load.freightId).deliversParcel?.handedAt).toBeUndefined();
     Object.assign(app.get(ParcelService).get(id), { status: 'Ready_For_Pickup' });
-    expect(await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${id}`).set(kisumu.token).send({ badge: rider.badge }).expect(201).then((r) => r.body)).toEqual([]);
+    // 2026-12-04 — the rider's badge number on its own hands nothing over (the door took it, and refused the pass, before the
+    // review of 12-04); the pass on their phone does.
+    expect((await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${id}`).set(kisumu.token).send({ badge: rider.badge }).expect(403)).body.code).toBe('DRIVER_PASS_NEEDED');
+    expect(dispatch.requireFreightPublic(load.freightId).deliversParcel?.handedAt).toBeUndefined();
+    expect(await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${id}`).set(kisumu.token).send({ badge: rider.pass }).expect(201).then((r) => r.body)).toEqual([]);
     const handed = app.get(ParcelService).get(id);
     expect(handed).toMatchObject({ status: 'Delivered', doorLoad: { freightId: load.freightId, code: load.code } });
     expect(handed.custody!.at(-1)).toMatchObject({ holderKind: 'driver', holderId: rider.did });
@@ -321,14 +326,14 @@ describe('a business’s parcel delivered to its own place', () => {
     // Its balance drained: the hand-over waits, the shop is not left unpaid, and the business is told.
     const left = vendors.balanceOf(till.vendorId);
     vendors.billShipment(till.vendorId, 'test-drain', Math.max(0, left - owed / 2));
-    expect((await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${second.parcelId}`).set(kisumu.token).send({ badge: rider.badge }).expect(402)).body.detail).toMatch(/owes this shop .* for keeping it past its free days/);
+    expect((await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${second.parcelId}`).set(kisumu.token).send({ badge: rider.pass }).expect(402)).body.detail).toMatch(/owes this shop .* for keeping it past its free days/);
     expect(app.get(DispatchService).requireFreightPublic(load.freightId).deliversParcel?.handedAt).toBeUndefined();
     expect(await eventually(async () => (await inbox(biz.token)).some((n) => n.title === `Top up so Kisumu BPO ${tag} can hand over ${second.parcelId}`))).toBe(true);
     // Topped up: handed over, the shop paid what it was owed, from the business's balance.
     await http().post('/v1/sbg/business/me/parcels/top-up').set(biz.token).send({ amount: 200 }).expect(201);
     await simulate(app.get(FundingService).openFor(till.vendorId)!.fundingId, 200);
     const before = vendors.balanceOf(till.vendorId);
-    await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${second.parcelId}`).set(kisumu.token).send({ badge: rider.badge }).expect(201);
+    await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${second.parcelId}`).set(kisumu.token).send({ badge: rider.pass }).expect(201);
     expect(before - vendors.balanceOf(till.vendorId)).toBeCloseTo(owed, 1);
     expect(app.get(WalletGateService).entries({ did: kisumu.did }).some((e) => e.reference === second.parcelId && Math.abs(e.amount - owed) < 0.01)).toBe(true);
     expect(parcels.holdingOwed(parcels.get(second.parcelId)).amount).toBe(0);

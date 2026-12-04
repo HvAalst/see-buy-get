@@ -50,19 +50,32 @@ export class HubTransferService {
   }
 
   /**
-   * TAKING OVER A BAG FROM ANOTHER COUNTRY: the pass on the phone of the driver carrying it, the person receiving it by name,
-   * and what is wrong with it, each with words and, where taken, a photograph of the hub's own. Refused before anything is
-   * kept; the record is written with the receipt of its seal.
+   * What checkDrop refuses without reading anything: nobody named receiving it, no pass shown. 2026-12-04 — asked by the
+   * hub's drop before the bag's tag is (the second review of 12-04).
    */
-  checkDrop(hub: TransferHub, tote: Tote, from: { country: string; place?: string }, clerk: string | undefined, input: HubTransferInput | undefined): (step: Step, closure: BagClosure | undefined) => HubTransfer {
+  assertDropNamed(tote: Tote, clerk: string | undefined, input: HubTransferInput | undefined): void {
     // 2026-11-24 — taken over by a person, by name (the owner: "as recommended"): the hub's people sign in under their own name;
     // the hub's own sign-in names nobody.
     if (!clerk?.trim()) {
       throw refused('FORBIDDEN', said('refuse.hubTransfer.bagComesFromAnotherCountry', { code: tote.code }));
     }
-    const shown = input?.driverBadgeId?.trim();
-    if (!shown) {
+    if (!input?.driverBadgeId?.trim()) {
       throw refused('FIELD_REQUIRED', said('refuse.hubTransfer.bagComesFromAnotherCountry2', { code: tote.code }), { field: 'driverBadgeId' });
+    }
+  }
+
+  /**
+   * TAKING OVER A BAG FROM ANOTHER COUNTRY: the pass on the phone of the driver carrying it, the person receiving it by name,
+   * and what is wrong with it, each with words and, where taken, a photograph of the hub's own. Refused before anything is
+   * kept; the record is written with the receipt of its seal.
+   */
+  checkDrop(hub: TransferHub, tote: Tote, from: { country: string; place?: string }, clerk: string | undefined, input: HubTransferInput | undefined): (step: Step, closure: BagClosure | undefined) => HubTransfer {
+    this.assertDropNamed(tote, clerk, input);
+    const shown = input!.driverBadgeId!.trim();
+    // 2026-12-04 — the pass of the driver carrying it, or nobody's tried: another driver's pass is refused before a wrong
+    // code is counted against them (the review of 12-04).
+    if (tote.carriedBy && this.fleet.passHolder(shown) !== tote.carriedBy) {
+      throw refused('FORBIDDEN', said('refuse.hubTransfer.thatPassIsNotThe', { code: tote.code }));
     }
     const badgeId = this.fleet.badgeShown(shown, { did: hub.did, name: hub.name });
     const driver = this.fleet.resolveBadge(badgeId);
@@ -84,7 +97,7 @@ export class HubTransferService {
       if (e.photoRef) this.media.requireHeld(e.photoRef, hub.did, link, `exceptions.${i}.photoRef`);
       return { note, ...(e.photoRef ? { photoRef: e.photoRef } : {}) };
     });
-    const by = clerk.trim().replace(/\s+/g, ' ');
+    const by = clerk!.trim().replace(/\s+/g, ' ');
     const driverRecord = this.driverOf(driver.driverDid);
     return (step, closure) => {
       const receipt = closure?.receipt;

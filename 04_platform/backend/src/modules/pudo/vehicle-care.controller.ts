@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Header, Param, Post, Query, StreamableFile } from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, Post, Query, StreamableFile, UseGuards } from '@nestjs/common';
+import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
@@ -160,10 +161,13 @@ export class VehicleCareController {
   /** Taking a broken-down vehicle's loads over, at the vehicle, with the pass of the driver handing them over. */
   @Roles('driver')
   @Post('fleet/drivers/:did/take-over')
+  // 2026-12-04 — a door that checks another driver's pass: a limit on how often one driver knocks (the review of 12-04).
+  @UseGuards(RateLimitGuard)
+  @RateLimit(20, 15 * 60)
   takeOver(@Param('did') did: string, @Body() dto: TakeOverDto, @Actor() actor: IntrospectionResult): TakeOverResult {
     this.driverActs(did, actor);
-    const { pass, lat, lng, position } = dto;
-    return this.breakdowns.takeOverByPass(dto.breakdownId, did, { pass, lat, lng, ...(position ? { position } : {}) });
+    const { pass, lat, lng, position, observedAt } = dto;
+    return this.breakdowns.takeOverByPass(dto.breakdownId, did, { pass, lat, lng, ...(position ? { position } : {}), ...(observedAt ? { observedAt } : {}) });
   }
 
   /** Who of the fleet could take a breakdown's loads: out in another vehicle on the road now, and the room each has. */

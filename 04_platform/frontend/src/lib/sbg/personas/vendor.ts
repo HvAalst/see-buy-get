@@ -295,6 +295,13 @@ export function createVendorApi(sbg: SbgClient) {
     dockAnotherWay: (vendorId: string, parcelIds: string[], toHubId: string, reason: 'no_transport' | 'hub_full' | 'faster' | 'other', note?: string) =>
       sbg.request((c) => c.POST('/v1/sbg/vendors/{id}/dock/another-way', { params: { path: { id: vendorId } }, body: { parcelIds, toHubId, offPlanReason: reason, ...(note ? { offPlanNote: note } : {}) } })),
 
+    /**
+     * 2026-12-04 — a bag on this dock, its tag for the screen: the QR code that changes every 30 seconds, which the driver
+     * loading it scans there, and the check code under it (the owner: "I love the idea of point 1 and 2"). Never kept.
+     */
+    dockBagSticker: (vendorId: string, code: string) =>
+      sbg.request((c) => c.GET('/v1/sbg/vendors/{id}/dock/bags/{code}/sticker', { params: { path: { id: vendorId, code } } })),
+
     /** Put one parcel in the bag. */
     fillDockBag: (vendorId: string, code: string, parcelId: string) =>
       sbg.request((c) => c.POST('/v1/sbg/vendors/{id}/dock/bags/{code}/fill', { params: { path: { id: vendorId, code } }, body: { parcelId } })),

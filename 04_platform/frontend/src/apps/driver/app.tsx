@@ -52,6 +52,9 @@ export function App() {
   // 2026-12-02 — "End your shift?" is the frame's: the status in the bar opens it on every screen (the owner), and so does
   // the link on the vehicle's sheet.
   const [endOpen, setEndOpen] = useState(false);
+  // 2026-12-04 — "Show my badge" asked for by its notice (`?go=badge`: the badge has a new code), and when: the home screen on
+  // shift opens it, once, and an ask that waited through a whole sign-in or an off-shift spell is let go (BADGE_ASK_MS).
+  const [badgeAsk, setBadgeAsk] = useState<number | null>(null);
   // Round 19 — a load's package scanned into any box finds its load: one of theirs opens on My loads.
   const loadFinder = useMemo(() => (sbg ? loadFinderFor(sbg, () => actions.go('loads')) : null), [sbg]);
   const nav = useScreenNav<Screen>({
@@ -68,6 +71,12 @@ export function App() {
       // nowhere would leave a driver tapping again (the owner: "we must reduce the tapping").
       if ((to === 'route' || to === 'loads') && !state.session.active) return actions.go('home');
       actions.go(to === 'route' && state.offers.length ? 'offers' : to);
+    },
+    // 2026-12-04 — a badge's new code: its notice opens "Show my badge" on the home screen, where the new code is (one tap).
+    other: (key) => {
+      if (key !== 'badge') return;
+      actions.go('home');
+      setBadgeAsk(Date.now());
     },
   });
 
@@ -166,7 +175,7 @@ export function App() {
         {/* 2026-11-16 — right after a sign-in that took a code: the fingerprint, offered once (the plan's D5). */}
         <PasskeyOffer api={account.passkey} />
         <NavScreen nav={nav}>
-          <ScreenRouter screen={state.screen} state={state} actions={actions} onOpenFleet={() => setFleetOpen(true)} sbg={sbg} onEndShift={() => setEndOpen(true)} />
+          <ScreenRouter screen={state.screen} state={state} actions={actions} onOpenFleet={() => setFleetOpen(true)} sbg={sbg} onEndShift={() => setEndOpen(true)} badgeAsk={badgeAsk} onBadgeShown={() => setBadgeAsk(null)} />
         </NavScreen>
       </main>
 
@@ -189,12 +198,12 @@ export function App() {
   );
 }
 
-function ScreenRouter({ screen, state, actions, onOpenFleet, sbg, onEndShift }: { screen: Screen; state: DriverState; actions: DriverActions; onOpenFleet: () => void; sbg: SbgClient | null; onEndShift: () => void }) {
+function ScreenRouter({ screen, state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBadgeShown }: { screen: Screen; state: DriverState; actions: DriverActions; onOpenFleet: () => void; sbg: SbgClient | null; onEndShift: () => void; badgeAsk: number | null; onBadgeShown: () => void }) {
   // A stale tab (or a restored PWA) can be pointing at an on-shift screen after the shift
   // ended — the legacy page rendered those against a null vehicle. Re-check every time.
   // Earnings is exempt: a driver reviews their jobs + pay whether or not they're on shift. So is the market
   // board — shopping for work, and deciding what to buy next, is exactly what happens off shift.
-  if (!state.session.active && screen !== 'home' && screen !== 'earnings' && screen !== 'board') return <HomeScreen state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} />;
+  if (!state.session.active && screen !== 'home' && screen !== 'earnings' && screen !== 'board') return <HomeScreen state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} badgeAsk={badgeAsk} onBadgeShown={onBadgeShown} />;
 
   switch (screen) {
     case 'route':
@@ -208,7 +217,7 @@ function ScreenRouter({ screen, state, actions, onOpenFleet, sbg, onEndShift }: 
     case 'earnings':
       return <EarningsScreen state={state} actions={actions} />;
     default:
-      return <HomeScreen state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} />;
+      return <HomeScreen state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} badgeAsk={badgeAsk} onBadgeShown={onBadgeShown} />;
   }
 }
 

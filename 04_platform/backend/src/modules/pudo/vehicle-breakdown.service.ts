@@ -47,6 +47,20 @@ export const CAUSE_WORDS: Record<BreakdownCause, string> = {
 /** How long a resolved breakdown stays on the vehicle's sheet. */
 const RESOLVED_SHOWN_DAYS = 30;
 
+/**
+ * 2026-12-04 — how fresh the broken-down driver's own phone position must be to measure a taker from: that phone stays
+ * with the vehicle, and is asked every few minutes while the shift runs.
+ */
+export const GIVER_FRESH_MS = 10 * 60_000;
+
+/** Of the places the loads may be, the one nearest the phone's reading — or the first, with no reading. */
+function nearestTo(given: HandoverPositionDto | undefined, places: Array<{ lat: number; lng: number }>): { lat: number; lng: number } | undefined {
+  if (!places.length) return undefined;
+  if (!given || given.none || !Number.isFinite(given.lat) || !Number.isFinite(given.lng)) return places[0];
+  const here = { lat: given.lat!, lng: given.lng! };
+  return places.reduce((best, p) => (haversineKm(here, p) < haversineKm(here, best) ? p : best));
+}
+
 /** One party to tell about a load on a broken-down vehicle — never by the vehicle's plate. */
 export interface BreakdownTell {
   shipperDid: string;
@@ -337,14 +351,17 @@ export class VehicleBreakdownService {
    * one the pass's QR code is scanned off the other driver's phone (handover-position.ts nearProblem). Asked before the pass
    * is, so a phone away from the vehicle gets no try at its code.
    */
-  takeOverByPass(breakdownId: string, takerDid: string, input: { pass: string; lat?: number; lng?: number; position?: HandoverPositionDto }, now: number = Date.now()): TakeOverResult {
+  takeOverByPass(breakdownId: string, takerDid: string, input: { pass: string; lat?: number; lng?: number; position?: HandoverPositionDto; observedAt?: string }, now: number = Date.now()): TakeOverResult {
     const b = this.breakdowns.get(breakdownId);
     if (!b) throw refused('NOT_FOUND', said('refuse.breakdown.noSuchBreakdown'));
     if ((input.lat === undefined) !== (input.lng === undefined)) throw refused('INVALID_INPUT', said('refuse.breakdown.aPositionIsALatitude'), { field: 'lat' });
     const plan = this.planHandover(b, takerDid, said('refuse.breakdown.youAreNotOnAShift'));
-    const actAt = new Date(now).toISOString();
+    // 2026-12-04 — the act timed by the phone's own clock, as its reading is, and never later than now: a phone whose clock ran
+    // a little slow had its fresh reading judged old by ours, as a bag load never did (the review of 12-04).
+    const told = Date.parse(input.observedAt ?? '');
+    const actAt = new Date(Number.isFinite(told) && told <= now ? told : now).toISOString();
     const given = input.position ?? (input.lat !== undefined && input.lng !== undefined ? { lat: input.lat, lng: input.lng } : undefined);
-    const at = positionAtAct(given, b.location, actAt);
+    const at = positionAtAct(given, nearestTo(given, this.loadsAt(b, now)), actAt);
     const scanned = this.fleet.passScanned(input.pass, b.driverDid!);
     const problem = nearProblem(at, scanned ? 'scanned' : 'typed', actAt);
     if (problem === 'far') throw refused('NOT_NEAR', said('refuse.near.takeOverFar', { plate: plan.v.plate, km: kmSaid(at.metresFromPlace ?? 0) }), { metres: at.metresFromPlace });
@@ -352,6 +369,21 @@ export class VehicleBreakdownService {
     this.assertPass(b, input.pass, { did: takerDid, name: plan.taker.displayName, driver: true });
     const location = at.lat !== undefined && at.lng !== undefined ? { lat: at.lat, lng: at.lng } : b.location;
     return this.carryOut(b, plan, { proof: 'pass', by: plan.taker.displayName, ...(location ? { location } : {}) }, now);
+  }
+
+  /**
+   * 2026-12-04 — WHERE THE LOADS ARE NOW, to measure the taker's phone from (the review of 12-04): where the broken-down
+   * driver's own phone was in the last GIVER_FRESH_MS (it stays with the vehicle), and where it broke down when the phone
+   * said so and it has not gone to the workshop since. A breakdown placed by the shift's last ping, or a vehicle towed away
+   * with the bags in it, refused someone standing at it as far from it. Neither known: a scan goes on, digits need a scan.
+   */
+  private loadsAt(b: VehicleBreakdown, now: number): Array<{ lat: number; lng: number }> {
+    const places: Array<{ lat: number; lng: number }> = [];
+    const shift = b.driverDid ? this.fleet.activeForDriver(b.driverDid) : undefined;
+    const pinged = shift?.lastLocatedAt ? Date.parse(shift.lastLocatedAt) : NaN;
+    if (shift?.location && Number.isFinite(pinged) && now - pinged <= GIVER_FRESH_MS) places.push(shift.location);
+    if (b.location && b.locationFrom === 'phone' && b.status === 'open') places.push(b.location);
+    return places;
   }
 
   /**
@@ -474,6 +506,9 @@ export class VehicleBreakdownService {
     if (!this.fleet.activeForDriver(giver.did)) throw refused('INVALID_STATE', said('refuse.breakdown.hasEndedTheirShiftSo', { displayName: giver.displayName }));
     const typed = (pass ?? '').replace(/\s/g, '');
     const shown = /^\d{6}$/.test(typed) && giver.badgeId ? `${giver.badgeId}-${typed}` : typed;
+    // 2026-12-04 — the giver's pass, or nobody's tried: another driver's pass is refused before a wrong code is counted
+    // against them, and a right guess at it is never told as right (the review of 12-04).
+    if (this.fleet.passHolder(shown) !== giver.did) throw refused('INVALID_INPUT', said('refuse.breakdown.thatIsNotSCode', { displayName: giver.displayName }), { field: 'pass' });
     // 2026-12-03 — the driver taking over is where the code was typed, should the fifth wrong one give the pass a new code.
     const badge = this.fleet.badgeShown(shown, taker);
     if (!giver.badgeId || badge !== giver.badgeId.toUpperCase()) throw refused('INVALID_INPUT', said('refuse.breakdown.thatIsNotSCode', { displayName: giver.displayName }), { field: 'pass' });

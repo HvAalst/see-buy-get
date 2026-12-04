@@ -1217,6 +1217,12 @@ describe('crossing a border', () => {
       // A badge number alone hands over nothing; another driver's pass is not the one carrying it.
       expect(() => mdps.dropBag(central.mdpId, code, arrived(), 'Petar', Date.now(), { driverBadgeId: drivers.get(ours.did).badgeId! })).toThrow(/badge number on its own hands over nothing/);
       expect(() => mdps.dropBag(central.mdpId, code, arrived(), 'Petar', Date.now(), { driverBadgeId: fleetSvc.handoverPassFor(local.did)! })).toThrow(/not the driver carrying bag/);
+      // 2026-12-04 — five wrong codes on another driver's badge are refused before they are tried: counted against nobody,
+      // so that driver's code stays as it was (the review of 12-04).
+      const localPass = fleetSvc.handoverPassFor(local.did)!;
+      const wrongOnLocal = `${localPass.slice(0, -6)}${localPass.endsWith('000000') ? '111111' : '000000'}`;
+      for (let i = 0; i < 5; i += 1) expect(() => mdps.dropBag(central.mdpId, code, arrived(), 'Petar', Date.now(), { driverBadgeId: wrongOnLocal })).toThrow(/not the driver carrying bag/);
+      expect(fleetSvc.handoverPassFor(local.did)).toBe(localPass);
       // What is wrong: said in words, at most five things.
       const pass = () => fleetSvc.handoverPassFor(ours.did)!;
       expect(() => mdps.dropBag(central.mdpId, code, arrived(), 'Petar', Date.now(), { driverBadgeId: pass(), exceptions: [{ note: 'x' }] })).toThrow(/Say in words what is wrong/);

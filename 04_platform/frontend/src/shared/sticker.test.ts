@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHECK_LENGTH, STICKER_ALPHABET, checkComplete, checkPrinted, checkTyped, stickerProof, stickerScanned } from './sticker';
+import { CHECK_LENGTH, STICKER_ALPHABET, bagTagRead, checkComplete, checkPrinted, checkTyped, stickerProof, stickerScanned } from './sticker';
 
 /**
  * 2026-12-03 — A QR CODE AND A CHECK CODE THAT MUST MATCH. What a screen does with a scan or a typed number: shows the
@@ -53,5 +53,21 @@ describe('a sticker scanned or typed', () => {
     expect(stickerProof(typed, 'k7m 2qx')).toEqual({ check: 'K7M2QX' });
     expect(stickerProof(typed, 'K7M2Q')).toBeNull();
     expect(stickerProof(typed, '')).toBeNull();
+  });
+
+  it('knows a bag’s tag by its number, or by the barcode under its QR code — its whole GRAI, never its serial alone (2026-12-04)', () => {
+    const bag = { code: 'BAG-007', grai: '08712345999995BAG-007' };
+    // The bag's own GRAI, in every form a scanner hands it over.
+    for (const scan of ['08712345999995BAG-007', '(8003)08712345999995BAG-007', '800308712345999995BAG-007', ']C18003 08712345999995BAG-007']) expect([scan, bagTagRead(scan, bag)]).toEqual([scan, 'barcode']);
+    // Another company's GRAI with the same serial is another bag's tag (the review of 12-04: the serial alone was compared).
+    expect(bagTagRead('09412345000019BAG-007', bag)).toBe('other');
+    // A bag with no GRAI of its own: any GRAI read is another tag.
+    expect(bagTagRead('08712345999995BAG-007', { code: 'BAG-007' })).toBe('other');
+    // A check digit that does not hold is no GRAI: compared as a number, which it is not.
+    expect(bagTagRead('08712345999996BAG-007', bag)).toBe('other');
+    // Its number, as scanned or typed, in any case; nothing read is nothing.
+    expect(bagTagRead('bag-007', bag)).toBe('same');
+    expect(bagTagRead('BAG-008', bag)).toBe('other');
+    expect(bagTagRead('  ', bag)).toBe('none');
   });
 });

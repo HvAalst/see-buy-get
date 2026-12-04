@@ -9,6 +9,7 @@ import { ToteService } from '../src/modules/pudo/tote.service';
 import { MdpService } from '../src/modules/pudo/mdp.service';
 import { VendorService } from '../src/modules/pudo/vendor.service';
 import { NotificationService } from '../src/modules/pudo/notification.service';
+import { aBus } from './a-bus';
 
 type Auth = Record<string, string>;
 interface Hub {
@@ -45,6 +46,9 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
   const tag = digits();
   let seq = 0;
   let store: { vendorId: string; token: Auth };
+  /** Two buses on staff's corridor list, the bags of these tests loaded onto them. */
+  let busOne = '';
+  let busTwo = '';
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
@@ -59,6 +63,8 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     const funded = await http().post(`/v1/sbg/vendors/${made.vendorId}/top-up`).set(token).send({ amount: 20000 }).expect(201);
     await http().post(`/v1/rails/funding/${funded.body.fundingId}/simulate`).set(operator).send({ providerRef: `MPX${digits()}`, amount: 20000 }).expect(201);
     store = { vendorId: made.vendorId, token };
+    busOne = await aBus(app, operator, 'Space bus one');
+    busTwo = await aBus(app, operator, 'Space bus two');
   });
 
   afterAll(async () => {
@@ -124,7 +130,7 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
   const spaceOf = async (hub: Hub) => (await http().get(`/v1/sbg/mdps/${hub.mdpId}/space`).set(hub.token).expect(200)).body;
   const told = async (who: Auth, title: RegExp) =>
     ((await http().get('/v1/sbg/notifications/inbox').set(who).expect(200)).body.items as Array<{ kind: string; title: string; body: string; link?: string }>).filter((n) => n.kind === 'hub_space' && title.test(n.title));
-  const load = (code: string, badge = 'BUS-7') => http().post(`/v1/sbg/totes/${code}/load`).set(operator).send({ driverBadgeId: badge });
+  const load = (code: string, badge = busOne) => http().post(`/v1/sbg/totes/${code}/load`).set(operator).send({ driverBadgeId: badge });
   /** A bag dropped at a hub: taken, whatever its floor holds. */
   const drop = async (hub: Hub, code: string) => (await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hub.token).send({ code, bagQr: qrOf(code), receipt: { photoRef: await photo(hub.token, 'seal'), asClosed: true } }).expect(201)).body;
 
@@ -279,7 +285,7 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
 
     // Its bag closed and collected: its place is free, and the waiting bag goes on by itself — the shop told.
     await http().post(`/v1/sbg/totes/${sorted.toteCode}/close`).set(hub.token).send({ photoRef: await photo(hub.token, 'seal') }).expect(201);
-    await load(sorted.toteCode, 'BUS-8').expect(201);
+    await load(sorted.toteCode, busTwo).expect(201);
     expect(await spaceOf(hub)).toMatchObject({ onFloor: 0, comingIn: 1, free: 1 });
     expect((await bag(three.code)).waitsForRoom).toBeUndefined();
     expect(await told(waitingShop.token, new RegExp(`Bag ${three.code} can go on`))).toHaveLength(1);

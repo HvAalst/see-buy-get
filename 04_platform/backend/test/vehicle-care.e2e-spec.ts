@@ -169,6 +169,11 @@ describe('a vehicle’s upkeep, over the wire', () => {
     expect(unchecked.status).toBe(409);
     expect(unchecked.body.code).toBe('VEHICLE_CHECK_NEEDED');
     expect(unchecked.body.message).toMatch(new RegExp(`^Check ${x.plate} first: Check Fleet \\d+ asks for a daily check before a shift$`));
+    // 2026-12-04 — another fleet's driver with its sticker is told whose vehicle it is, and nothing about its company's rules
+    // or its last reading (the review of 12-04).
+    const notTheirs = await http().post(`/v1/sbg/fleet/drivers/${other.did}/start-session`).set(bearer(other.token)).send({ vehicleQr: stickerOf(x.truckId), pin: PIN, odometerKm: 1 }).expect(400);
+    expect(notTheirs.body.code).toBe('CANNOT_COUPLE');
+    expect(notTheirs.body.message).not.toMatch(/Check Fleet|daily check|reading/);
     // The check: another fleet's driver may not; this one answers every item.
     const sheet = await http().get(`/v1/sbg/fleet/drivers/${x.did}/vehicle-check`).query({ vehicleId: x.truckId }).set(bearer(x.token)).expect(200);
     expect(sheet.body).toMatchObject({ plate: x.plate, required: true });
@@ -312,6 +317,25 @@ describe('a vehicle’s upkeep, over the wire', () => {
     await end(x);
     await settle();
     expect(await inboxOf(x.office)).toHaveLength(1);
+    // 2026-12-04 — A NEW STICKER TAKES IT OFF HIS LIST AGAIN (the review of 12-04): on it, he starts it from his list with
+    // no sticker; the office, told of the start, makes a new sticker, and his list no longer starts it. The new sticker's
+    // QR code does, and the office hears of it as before.
+    await start(x, { vehicleId: x.truckId }).expect(201);
+    await end(x);
+    const old = stickerOf(x.truckId);
+    await http().post(`/v1/sbg/vehicles/${x.truckId}/sticker/renew`).set(bearer(x.office)).expect(201);
+    expect((await start(x, { vehicleId: x.truckId }).expect(400)).body.code).toBe('CANNOT_COUPLE');
+    expect((await start(x, { vehicleQr: old }).expect(400)).body.code).toBe('INVALID_INPUT');
+    await start(x, { vehicleQr: stickerOf(x.truckId) }).expect(201);
+    await end(x);
+    await settle();
+    expect((await inboxOf(x.office)).filter((n) => n.title === `Baraka started a shift on ${x.plate} by its sticker`)).toHaveLength(2);
+    // …but once the office itself puts the truck on his list (“Which vehicle today”), a new sticker leaves it there: the
+    // office chose it (2026-12-04).
+    await http().post(`/v1/sbg/fleet/drivers/${x.did}/vehicle-for-today`).set(bearer(x.office)).send({ vehicleId: x.truckId }).expect(201);
+    await http().post(`/v1/sbg/vehicles/${x.truckId}/sticker/renew`).set(bearer(x.office)).expect(201);
+    await start(x, { vehicleId: x.truckId }).expect(201);
+    await end(x);
 
     // Put on a driver's list by the office: started on by its sticker, nobody is told — the office chose it.
     const wanjiru = await aDriverIn(x.fleetDid);
@@ -337,6 +361,14 @@ describe('a vehicle’s upkeep, over the wire', () => {
     await settle();
     expect((await inboxOf(x.office)).filter((n) => n.title.startsWith('Typing'))).toHaveLength(1);
     expect(await inboxOf(other.office)).toHaveLength(0);
+    // 2026-12-04 — a QR code that is not the sticker's now (an old sticker, or a copy) closing typing is said as scanned,
+    // never as a check code typed (the review of 12-04).
+    const madeUp = stickerOf(wanjiru.truckId).replace(/:[^:]+$/, `:${'Z'.repeat(24)}`);
+    for (let i = 0; i < 5; i++) await start(x, { vehicleQr: madeUp }).expect(400);
+    await settle();
+    const scanned = (await inboxOf(x.office)).filter((n) => n.title === `Typing ${wanjiru.plate} closed after five wrong check codes`);
+    expect(scanned).toHaveLength(1);
+    expect(scanned[0].body).toMatch(new RegExp(`^The fifth wrong code for ${wanjiru.plate} was a QR code scanned by Baraka that is not the one on its sticker now`));
 
     // 2026-12-03 — THE OFFICE'S OWN SWITCH: on unless it turns it off, under its upkeep rules; another office cannot.
     const settings = `/v1/sbg/fleet/managers/${x.fleetDid}/care-settings`;
@@ -404,7 +436,8 @@ describe('a vehicle’s upkeep, over the wire', () => {
     expect((await takeOver({ pass: wrong })).body.code).toBe('DRIVER_PASS_WRONG');
     await new Promise((r) => setTimeout(r, 50));
     const toDriver = await passNotices(x.token);
-    expect(toDriver).toEqual([expect.objectContaining({ title: 'Your badge has a new code', link: '/?go=home' })]);
+    // 2026-12-04 — it opens “Show my badge” itself, where the new code is (one tap; the review of 12-04).
+    expect(toDriver).toEqual([expect.objectContaining({ title: 'Your badge has a new code', link: '/?go=badge' })]);
     expect(toDriver[0].body).toContain('by Wanjiru, taking over loads after a breakdown');
     expect(await passNotices(x.office)).toEqual([expect.objectContaining({ title: 'Baraka’s badge has a new code', link: '/?go=drivers' })]);
     expect(await passNotices(other.office)).toHaveLength(0);

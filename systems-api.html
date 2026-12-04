@@ -404,9 +404,11 @@
       (<code>scanned</code> or <code>typed</code>). Sent once for that driver and vehicle, whether or not the office has
       turned the notice off in its own bell.</li>
     <li><b>A fleet: typing a vehicle's plate closed</b> — <code>vehicle.sticker_typing_closed</code> — when the fifth
-      wrong check code for one of its vehicles closes typing its plate, until the QR code on its sticker is scanned again.
-      The same <code>sticker</code>, with the driver who typed the fifth, and no <code>shownBy</code>. Sent once; tries after
-      it are refused and send nothing.</li>
+      wrong code for one of its vehicles closes typing its plate, until the QR code on its sticker is scanned again.
+      The same <code>sticker</code>, with the driver whose try was the fifth, and <code>shownBy</code>: <code>typed</code>
+      for a check code typed with the plate, <code>scanned</code> for a QR code that is not the one on the sticker now (an
+      old sticker, or a copy of one). Sent once; tries after it are refused and send nothing. A new sticker made for the
+      vehicle also takes it off the list of every driver who reached it by its sticker alone.</li>
   </ul>
   <h3>Checking it came from us</h3>
   <p>HMAC-SHA256 over the exact body, with your secret, hex-encoded, in <code>x-sbg-signature</code>. The event is in

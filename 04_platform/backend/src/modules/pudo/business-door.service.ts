@@ -272,7 +272,8 @@ export class BusinessDoorService implements OnModuleInit {
       this.tellHoldingShort(d, holding);
       throw refused('WALLET_INSUFFICIENT', said('refuse.businessDoor.owesThisShop', { name: this.vendors.get(d.vendorId).name, amount: number(holding.amount.toFixed(2), holding.amount, 2), currency: holding.currency }));
     }
-    const { load, driverDid } = this.dispatch.handDeliversParcel(d.freightId, shopDid, badgeId, byName, now);
+    // 2026-12-04 — the shop is where the pass was shown, should its fifth wrong code give the driver a new one.
+    const { load, driverDid } = this.dispatch.handDeliversParcel(d.freightId, shopDid, badgeId, byName, now, { did: shopDid, name: d.shopName });
     if (holding) {
       this.vendors.billShipment(d.vendorId, parcelId, holding.billed, 0, 0, 0, { kind: 'holding', note: `kept at ${d.shopName} past its free days` });
       this.gate.payLabour(shopDid, holding.amount, parcelId, 'parcel', p.sellerEntityId, 'holding');

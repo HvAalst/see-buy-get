@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { contentPhotoOver, CONTENTS_PNG } from './content-photo';
 import { declared } from './declared';
 import { AGREED } from './agreed';
+import { aBus } from './a-bus';
 
 /**
  * NEED TO KNOW, over the wire (the ISO 28000 check: "Any shop can read any parcel's history"). A parcel's number opened
@@ -89,7 +90,7 @@ describe('a parcel’s history is read by the shops it belongs to', () => {
     seq += 1;
     const sealPhoto = (await http().post('/v1/sbg/media').set(north.token).send({ kind: 'seal', dataUrl: `data:image/png;base64,${Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from(`seal:${tag}:${seq}`)]).toString('base64')}` }).expect(201)).body.mediaId as string;
     await http().post(`/v1/sbg/agents/${north.did}/totes/${bag}/seal`).set(north.token).send({ closure: { photoRef: sealPhoto } }).expect(201);
-    await http().post(`/v1/sbg/totes/${bag}/load`).set(operator).send({ driverBadgeId: 'BUS-3' }).expect(201);
+    await http().post(`/v1/sbg/totes/${bag}/load`).set(operator).send({ driverBadgeId: await aBus(app, operator) }).expect(201);
     const arriving = (await read(east.token).expect(200)).body;
     expect(arriving).toEqual({ parcelId, status: 'On_Bus', size: 'S', origin: `NtkNorth${tag}`, destination: `NtkSouth${tag}` });
     expect((await read(north.token).expect(200)).body).toHaveProperty('scans');

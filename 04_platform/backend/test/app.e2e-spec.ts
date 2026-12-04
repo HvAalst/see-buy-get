@@ -8,6 +8,7 @@ import { OutboxMailSender } from '../src/foundation/mail/outbox-mail.sender';
 import { AGREED } from './agreed';
 import { ToteService } from '../src/modules/pudo/tote.service';
 import { VehicleService } from '../src/modules/pudo/vehicle.service';
+import { aBus } from './a-bus';
 
 describe('GLOS backend (e2e)', () => {
   let app: INestApplication;
@@ -935,7 +936,7 @@ describe('GLOS backend (e2e)', () => {
     const asHub = { Authorization: `Bearer ${(await request(http).post('/v1/auth/token').send({ role: 'mdp', did: hub.body.did }).expect(201)).body.access_token}` };
     const sealNo = `GL ${String(Date.now()).slice(-7)}`;
     await request(http).post(`/v1/sbg/totes/${code}/close`).set(asHub).send({ seal: sealNo, photoRef: await hubPhotoOver(http, hub.body.did) }).expect(201);
-    const loaded = await request(http).post(`/v1/sbg/totes/${code}/load`).set(auth).send({ driverBadgeId: 'BUS-9' }).expect(201);
+    const loaded = await request(http).post(`/v1/sbg/totes/${code}/load`).set(auth).send({ driverBadgeId: await aBus(app, auth) }).expect(201);
     expect(loaded.body.moved).toHaveLength(2);
 
     // Bus drops the bag at the hub → empty it.
@@ -1064,12 +1065,43 @@ describe('GLOS backend (e2e)', () => {
     // Round 36 — the shop closes it for the road before the driver takes it: photographed closed.
     const asOrigin = { Authorization: `Bearer ${(await request(http).post('/v1/auth/token').send({ role: 'agent', did: origin }).expect(201)).body.access_token}` };
     await request(http).post(`/v1/sbg/totes/${bag.body.code}/close`).set(asOrigin).send({ photoRef: await shopPhotoOver(app.getHttpServer(), origin) }).expect(201);
+    // 2026-12-04 — WHO HOLDS A BAG HOLDS ITS TAG (the review of 12-04). The shop lists it among its closed bags, a driver's
+    // claim and all, shows its QR code and check code, and makes it a new tag at its counter: the old QR code dies.
+    const plan = (await request(http).get(`/v1/sbg/agents/${origin}/bag-plan`).set(asOrigin).expect(200)).body as { bags: Array<{ code: string; status: string; destinationNodeId?: string; typingClosed?: boolean }> };
+    expect(plan.bags.find((b) => b.code === bag.body.code)).toMatchObject({ status: 'claimed', destinationNodeId: hub.body.mdpId });
+    expect(plan.bags.find((b) => b.code === bag.body.code)).not.toHaveProperty('typingClosed');
+    // 2026-12-04 — on the holder's screen, a code that changes every 30 seconds (the owner: "point 1 and 2"): not the one
+    // printed on the bag, and said when it changes.
+    const liveCode = new RegExp(`^sbg:tote:${bag.body.code}:[2-9A-HJKMNP-Z]{24}$`);
+    const atShop = (await request(http).get(`/v1/sbg/totes/${bag.body.code}/sticker`).set(asOrigin).expect(200)).body;
+    expect(atShop).toEqual({ code: bag.body.code, qr: expect.stringMatching(liveCode), check: expect.stringMatching(/^[2-9A-HJKMNP-Z]{6}$/), changesAt: expect.any(String), typingClosed: false });
+    expect(atShop.qr).not.toBe(qrOf(bag.body.code));
+    // A driver who has not taken it yet scans it; staff are not given it.
+    await request(http).get(`/v1/sbg/totes/${bag.body.code}/sticker`).set(asMoto).expect(403);
+    await request(http).get(`/v1/sbg/totes/${bag.body.code}/sticker`).set(auth).expect(403);
+    const printedBefore = qrOf(bag.body.code);
+    const renewed = (await request(http).post(`/v1/sbg/totes/${bag.body.code}/sticker/renew`).set(asOrigin).expect(201)).body;
+    expect(renewed).toMatchObject({ code: bag.body.code, typingClosed: false });
+    expect(renewed.qr).toMatch(liveCode);
+    expect(renewed.qr).not.toBe(atShop.qr);
+    expect(qrOf(bag.body.code)).not.toBe(printedBefore);
     // Round 37 — and the driver takes it on its closing: photographed as taken, as it was closed.
-    // 2026-12-03 — at the bag: its tag's QR code scanned (its number typed needs a sure position near it).
+    // 2026-12-03 — at the bag: its number typed needs a sure position near it; 2026-12-04 — so does the tag printed on it,
+    // as a photo of it scans anywhere, and the code shown before its new tag, which is not live. The code on the shop's
+    // screen counts wherever the phone is.
     expect((await request(http).post(`/v1/sbg/totes/${bag.body.code}/load`).set(asMoto).send({}).expect(409)).body.code).toBe('NOT_NEAR');
-    expect((await request(http).post(`/v1/sbg/totes/${bag.body.code}/load`).set(asMoto).send({ bagQr: qrOf(bag.body.code) }).expect(400)).body.detail).toMatch(/Photograph the bag as you take it/);
-    const loaded = await request(http).post(`/v1/sbg/totes/${bag.body.code}/load`).set(asMoto).send({ bagQr: qrOf(bag.body.code), take: { photoRef: await photoOver(app.getHttpServer(), asMoto, 'seal'), asClosed: true } }).expect(201);
+    expect((await request(http).post(`/v1/sbg/totes/${bag.body.code}/load`).set(asMoto).send({ bagQr: qrOf(bag.body.code) }).expect(409)).body.detail).toMatch(/the tag printed on it counts only there/);
+    expect((await request(http).post(`/v1/sbg/totes/${bag.body.code}/load`).set(asMoto).send({ bagQr: atShop.qr, take: { photoRef: await photoOver(app.getHttpServer(), asMoto, 'seal'), asClosed: true } }).expect(409)).body.code).toBe('NOT_NEAR');
+    const onScreen = async () => (await request(http).get(`/v1/sbg/totes/${bag.body.code}/sticker`).set(asOrigin).expect(200)).body.qr as string;
+    expect((await request(http).post(`/v1/sbg/totes/${bag.body.code}/load`).set(asMoto).send({ bagQr: await onScreen() }).expect(400)).body.detail).toMatch(/Photograph the bag as you take it/);
+    const loaded = await request(http).post(`/v1/sbg/totes/${bag.body.code}/load`).set(asMoto).send({ bagQr: await onScreen(), take: { photoRef: await photoOver(app.getHttpServer(), asMoto, 'seal'), asClosed: true } }).expect(201);
     expect(loaded.body.moved).toHaveLength(2);
+    // On the vehicle: the driver carrying it shows its QR code at the hand-over, as their badge; the shop it left no longer
+    // holds it; nobody but where it stands makes it a new tag or prints one.
+    expect((await request(http).get(`/v1/sbg/totes/${bag.body.code}/sticker`).set(asMoto).expect(200)).body).toEqual({ code: bag.body.code, qr: expect.stringMatching(liveCode), check: renewed.check, changesAt: expect.any(String), typingClosed: false });
+    await request(http).get(`/v1/sbg/totes/${bag.body.code}/sticker`).set(asOrigin).expect(403);
+    await request(http).post(`/v1/sbg/totes/${bag.body.code}/sticker/renew`).set(asMoto).expect(403);
+    await request(http).get(`/v1/sbg/totes/${bag.body.code}/tag`).set(asMoto).expect(403);
 
     // Fleet-manager dashboard reflects the on-shift driver (located by the phone) + active cargo.
     const dash = await request(http).get('/v1/sbg/fleet/dashboard').set(auth).expect(200);

@@ -216,6 +216,16 @@ export function money(v: number | null | undefined, currency: string | undefined
   return cash(v, currency);
 }
 
+/* ------------------------------------------------------------------- bags -- */
+
+/**
+ * 2026-12-04 — a bag closed for the road and still standing at the shop: offered to drivers, or taken on by one who has not
+ * loaded it yet. Its tag is shown from the shop's list of closed bags until it leaves (the review of 12-04).
+ */
+export function bagIsClosed(status: string | undefined): boolean {
+  return status === 'available' || status === 'claimed';
+}
+
 /* ------------------------------------------------------------------ shelf -- */
 
 /** The colour each column has (shared/shelfSlot.ts, a mirror of the backend's): the client draws the same grid the

@@ -934,6 +934,12 @@ export class CollectionPoint {
   enabledAt: string;
   /** A business's own place it was made from (2026-10-29): which of its saved places drivers collect its parcels at. */
   siteId?: string;
+  /**
+   * 2026-12-04 — 'address' where that place was saved by its address: its point is the centre of a town or neighbourhood,
+   * not the door, so a driver's phone is not measured from it (the review of 12-04: every driver with a sure reading was
+   * refused as far at the door). Absent: a pin dropped on the door.
+   */
+  locationFrom?: 'pin' | 'address';
 }
 
 /** Where a key is allowed to be: in a page, or only on a server. See ApiKeyService. */

@@ -64,6 +64,7 @@ export { PlacePicker, type PlaceNote, type PlacePickerProps } from './PlacePicke
 export { PlaceView, PlaceWords, type PlaceViewProps, type PlaceWordsProps } from './PlaceView';
 export { StaticMap, type StaticMapProps } from './StaticMap';
 export { QrBlock, type QrBlockProps } from './QrBlock';
+export { LiveBagTag, LIVE_TAG_EVERY_MS, LIVE_TAG_STALE_MS, type LiveBagTagProps, type LiveTag, type LiveTagRead } from './LiveBagTag';
 export { Scanner, type ScannerProps } from './Scanner';
 export { ScanField, type ScanFieldProps } from './ScanField';
 export { FeedbackFlash } from './FeedbackFlash';

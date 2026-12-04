@@ -6,7 +6,7 @@ import { NotificationDispatcher } from './notification-dispatcher.service';
 import { ToteService } from './tote.service';
 import type { AgentService } from './agent.service';
 import type { DispatchService } from './dispatch.service';
-import type { FleetService, VehicleStickerNotice } from './fleet.service';
+import type { DriverPassNotice, FleetService, VehicleStickerNotice } from './fleet.service';
 import type { MdpService } from './mdp.service';
 import type { ParcelService } from './parcel.service';
 import type { PersonService } from './person.service';
@@ -61,7 +61,7 @@ describe('whoever holds a bag hears when five wrong check codes close typing its
       care as VehicleCareService | undefined,
     );
     dispatcher.onModuleInit();
-    return { events, notifications, totes };
+    return { events, notifications, totes, dispatcher };
   };
   const told = (n: NotificationService, did: string, kind = 'bag_sticker') => n.inboxFor(did).filter((x) => x.kind === kind);
   const fiveWrong = (totes: ToteService, bag: Tote, by?: { did?: string; name?: string }) => {
@@ -107,13 +107,18 @@ describe('whoever holds a bag hears when five wrong check codes close typing its
     await settle();
     const shop = told(notifications, SHOP);
     expect(shop).toEqual([expect.objectContaining({ title: `Typing bag ${atShop.code} closed after five wrong check codes`, link: '/?go=bag' })]);
-    expect(shop[0].body).toMatch(/was typed by Told Hub\. .*If not, ask the hub it goes to for a new tag/);
+    // 2026-12-04 — each told what it can do itself (the review of 12-04): a shop makes it a new tag where it stands; a
+    // driver hands it over on a scan, shown under My loads; a dock's bag is given one where it is received. Nobody is
+    // sent to a hub that may renew only a bag standing at it.
+    expect(shop[0].body).toMatch(/was typed by Told Hub\. .*If not, open it under “Bag for the bus” and make it a new tag/);
     const store = told(notifications, STORE);
     expect(store).toEqual([expect.objectContaining({ link: '/?go=dock' })]);
     expect(store[0].body).toMatch(new RegExp(`^The fifth wrong check code for bag ${atDock.code} was typed by someone\\.`));
+    expect(store[0].body).toMatch(/If not, show its tag on your screen when the driver comes \(“Show its tag”\): that code changes every 30 seconds\.$/);
     const driver = told(notifications, DRIVER);
     expect(driver).toEqual([expect.objectContaining({ title: `Typing bag ${aboard.code} closed after five wrong check codes`, link: '/?go=loads' })]);
-    expect(driver[0].body).toMatch(/was typed by Kilima Shop\./);
+    expect(driver[0].body).toMatch(/was typed by Kilima Shop\..*show its QR code under “My loads”/);
+    for (const n of [...shop, ...store, ...driver]) expect(n.body).not.toMatch(/ask the hub/);
     // The hub is no holder of any of them.
     expect(told(notifications, HUB)).toHaveLength(0);
   });
@@ -152,5 +157,165 @@ describe('whoever holds a bag hears when five wrong check codes close typing its
     const all = told(notifications, FLEET, 'vehicle_sticker');
     expect(all).toHaveLength(2);
     expect(all.some((n) => n.title === 'Typing KDT 100T closed after five wrong check codes')).toBe(true);
+  });
+
+  // 2026-12-04 — the review of 12-04: the fifth wrong code as it came, an old sticker or tag scanned or a check code typed.
+  it('says a plate’s typing was closed by a QR code that is not the sticker’s now, when it was', async () => {
+    const { events, notifications } = setUp();
+    const notice: VehicleStickerNotice = { fleetDid: FLEET, vehicleId: 'veh_old', plate: 'KDT 200T', driverDid: DRIVER, driverName: 'Amos', shownBy: 'scanned' };
+    await events.publish(GlosEvent.Pudo.StickerTypingClosed, notice, { source: 'pudo' });
+    await settle();
+    const n = told(notifications, FLEET, 'vehicle_sticker');
+    expect(n).toEqual([expect.objectContaining({ title: 'Typing KDT 200T closed after five wrong check codes', link: '/?go=vehicles' })]);
+    expect(n[0].body).toMatch(/^The fifth wrong code for KDT 200T was a QR code scanned by Amos that is not the one on its sticker now: an old sticker, or a copy of one\./);
+    // Typed: said as typed.
+    await events.publish(GlosEvent.Pudo.StickerTypingClosed, { ...notice, vehicleId: 'veh_typed', plate: 'KDT 201T', shownBy: 'typed' }, { source: 'pudo' });
+    await settle();
+    expect(told(notifications, FLEET, 'vehicle_sticker').find((x) => x.title.includes('KDT 201T'))!.body).toMatch(/^The fifth wrong check code for KDT 201T was typed by Amos\./);
+  });
+
+  it('says a bag’s typing was closed by an old tag scanned — and by SeeBuyGet staff, when staff typed the fifth', async () => {
+    const { notifications, totes } = setUp();
+    const bag = totes.register('mdp_told');
+    const old = totes.sticker(bag).qr;
+    totes.renewSticker(bag);
+    for (let i = 0; i < 5; i++) expect(() => totes.proveHeld(bag, { qr: old }, { did: DRIVER, name: 'Amos' })).toThrow(/bag/);
+    const typedByStaff = totes.register(SHOP);
+    fiveWrong(totes, typedByStaff, { did: 'operator:opr_told', staff: true } as never);
+    await settle();
+    const scanned = told(notifications, HUB);
+    expect(scanned).toHaveLength(1);
+    expect(scanned[0].body).toMatch(new RegExp(`^The fifth wrong code for bag ${bag.code} was a QR code scanned by Amos that is not the one on its tag now: an old tag, or a copy of one\\.`));
+    const byStaff = told(notifications, SHOP);
+    expect(byStaff).toHaveLength(1);
+    expect(byStaff[0].body).toMatch(new RegExp(`^The fifth wrong check code for bag ${typedByStaff.code} was typed by SeeBuyGet staff\\.`));
+  });
+
+  it('tells a driver and their office of a new badge code at most once an hour, and counts the rest in the next notice', async () => {
+    const { events, notifications } = setUp();
+    const notice: DriverPassNotice = { driverDid: DRIVER, driverName: 'Amos', fleetDid: FLEET, atName: 'Kilima Shop' };
+    const t0 = Date.parse('2026-12-04T08:00:00Z');
+    const clock = jest.spyOn(Date, 'now');
+    try {
+      for (const minutes of [0, 10, 20]) {
+        clock.mockReturnValue(t0 + minutes * 60_000);
+        await events.publish(GlosEvent.Pudo.DriverPassReplaced, notice, { source: 'pudo' });
+        await settle();
+      }
+      const driver = told(notifications, DRIVER, 'driver_pass');
+      // One, and it opens “Show my badge” itself.
+      expect(driver).toEqual([expect.objectContaining({ title: 'Your badge has a new code', link: '/?go=badge' })]);
+      expect(driver[0].body).toMatch(/^Five wrong codes were tried with your badge at Kilima Shop\./);
+      expect(driver[0].body).not.toMatch(/more time/);
+      expect(told(notifications, FLEET, 'driver_pass')).toEqual([expect.objectContaining({ title: 'Amos’s badge has a new code', link: '/?go=drivers' })]);
+      // An hour on: told again, with the two new codes nobody was told of.
+      clock.mockReturnValue(t0 + 61 * 60_000);
+      await events.publish(GlosEvent.Pudo.DriverPassReplaced, notice, { source: 'pudo' });
+      await settle();
+      const later = told(notifications, DRIVER, 'driver_pass');
+      expect(later).toHaveLength(2);
+      expect(later.filter((n) => /Since the last notice about it, it was given a new code 2 more times\.$/.test(n.body))).toHaveLength(1);
+      const office = told(notifications, FLEET, 'driver_pass');
+      expect(office).toHaveLength(2);
+      expect(office.filter((n) => /it was given a new code 2 more times\. Not expected\? Call Amos\.$/.test(n.body))).toHaveLength(1);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  // 2026-12-04 — the second review of 12-04: another place is news; a held-back one is said when the hour runs out; a notice
+  // that could not be stored is not lost.
+  const passAt = (notice: DriverPassNotice, events: EventBus, clock: jest.SpyInstance<number, []>, t: number) => {
+    clock.mockReturnValue(t);
+    return events.publish(GlosEvent.Pudo.DriverPassReplaced, notice, { source: 'pudo' }).then(settle);
+  };
+  const ATSHOP: DriverPassNotice = { driverDid: DRIVER, driverName: 'Amos', fleetDid: FLEET, atName: 'Kilima Shop', atDid: SHOP };
+  const ATHUB: DriverPassNotice = { driverDid: DRIVER, driverName: 'Amos', fleetDid: FLEET, atName: 'Told Hub', atDid: HUB };
+  const T0 = Date.parse('2026-12-04T08:00:00Z');
+  const MIN = 60_000;
+
+  it('tells at once of a new badge code typed at a second place within the hour, with the one held back', async () => {
+    const { events, notifications } = setUp();
+    const clock = jest.spyOn(Date, 'now');
+    try {
+      await passAt(ATSHOP, events, clock, T0);
+      await passAt(ATSHOP, events, clock, T0 + 10 * MIN);
+      await passAt(ATHUB, events, clock, T0 + 20 * MIN);
+      const driver = told(notifications, DRIVER, 'driver_pass');
+      expect(driver).toHaveLength(2);
+      expect(driver.filter((n) => /^Five wrong codes were tried with your badge at Kilima Shop\./.test(n.body) && !/more time/.test(n.body))).toHaveLength(1);
+      expect(driver.filter((n) => /^Five wrong codes were tried with your badge at Told Hub\..*given a new code 1 more time\.$/.test(n.body))).toHaveLength(1);
+      const office = told(notifications, FLEET, 'driver_pass');
+      expect(office.filter((n) => /^Five wrong codes were tried with Amos’s badge at Told Hub\..*1 more time\. Not expected\? Call Amos\.$/.test(n.body))).toHaveLength(1);
+      // Both places named this hour: a repeat from either is held.
+      await passAt(ATSHOP, events, clock, T0 + 30 * MIN);
+      await passAt(ATHUB, events, clock, T0 + 40 * MIN);
+      expect(told(notifications, DRIVER, 'driver_pass')).toHaveLength(2);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('says a new badge code held back once the hour has run out, when no later one comes', async () => {
+    const { events, notifications, dispatcher } = setUp();
+    const clock = jest.spyOn(Date, 'now');
+    try {
+      await passAt(ATSHOP, events, clock, T0);
+      await passAt(ATSHOP, events, clock, T0 + 10 * MIN);
+      await passAt(ATSHOP, events, clock, T0 + 20 * MIN);
+      expect(told(notifications, DRIVER, 'driver_pass')).toHaveLength(1);
+      // Within the hour, nothing; once it has run out, the last held, with the one before it.
+      expect(await dispatcher.sweepPassNotices(T0 + 59 * MIN)).toBe(0);
+      expect(await dispatcher.sweepPassNotices(T0 + 61 * MIN)).toBe(1);
+      const driver = told(notifications, DRIVER, 'driver_pass');
+      expect(driver).toHaveLength(2);
+      expect(driver.filter((n) => /^Five wrong codes were tried with your badge at Kilima Shop\..*given a new code 1 more time\.$/.test(n.body))).toHaveLength(1);
+      expect(told(notifications, FLEET, 'driver_pass')).toHaveLength(2);
+      // That notice began a new hour: a repeat in it is held, and said when it runs out — alone.
+      await passAt(ATSHOP, events, clock, T0 + 70 * MIN);
+      expect(told(notifications, DRIVER, 'driver_pass')).toHaveLength(2);
+      expect(await dispatcher.sweepPassNotices(T0 + 122 * MIN)).toBe(1);
+      expect(told(notifications, DRIVER, 'driver_pass').filter((n) => !/more time/.test(n.body))).toHaveLength(2);
+      // An hour run out with nothing held: nothing said.
+      expect(await dispatcher.sweepPassNotices(T0 + 190 * MIN)).toBe(0);
+      expect(told(notifications, DRIVER, 'driver_pass')).toHaveLength(3);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('keeps a badge notice that could not be stored, and says it at the next sweep', async () => {
+    const { events, notifications, dispatcher } = setUp();
+    const real = notifications.notify.bind(notifications);
+    let fail = true;
+    const notify = jest.spyOn(notifications, 'notify').mockImplementation(async (did, payload, opts) => {
+      if (fail && did === DRIVER) {
+        fail = false;
+        throw new Error('the inbox could not be written');
+      }
+      return real(did, payload, opts);
+    });
+    const clock = jest.spyOn(Date, 'now');
+    try {
+      await passAt(ATSHOP, events, clock, T0);
+      // Neither told: the office hears once the driver's notice is stored.
+      expect(told(notifications, DRIVER, 'driver_pass')).toHaveLength(0);
+      expect(told(notifications, FLEET, 'driver_pass')).toHaveLength(0);
+      expect(await dispatcher.sweepPassNotices(T0 + 5 * MIN)).toBe(1);
+      expect(told(notifications, DRIVER, 'driver_pass')).toEqual([expect.objectContaining({ body: expect.stringMatching(/^Five wrong codes were tried with your badge at Kilima Shop\./) })]);
+      expect(told(notifications, FLEET, 'driver_pass')).toHaveLength(1);
+    } finally {
+      clock.mockRestore();
+      notify.mockRestore();
+    }
+  });
+
+  it('says SeeBuyGet staff in the console when the fifth wrong badge code came from there', async () => {
+    const { events, notifications } = setUp();
+    const notice: DriverPassNotice = { driverDid: DRIVER, driverName: 'Amos', fleetDid: FLEET, atStaff: true };
+    await events.publish(GlosEvent.Pudo.DriverPassReplaced, notice, { source: 'pudo' });
+    await settle();
+    expect(told(notifications, DRIVER, 'driver_pass')[0].body).toMatch(/^Five wrong codes were tried with your badge by SeeBuyGet staff in the console\./);
+    expect(told(notifications, FLEET, 'driver_pass')[0].body).toMatch(/^Five wrong codes were tried with Amos’s badge by SeeBuyGet staff in the console\./);
   });
 });

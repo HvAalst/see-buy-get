@@ -20,6 +20,7 @@ import type { StoreGs1Api } from './gs1';
 import type { StoreReplyKind } from '../../shared/storeReply';
 import type { IconName } from '../../shared/ui/Icon';
 import { refusalSentence } from '../../shared/ui/ErrorNote';
+import type { LiveTagRead } from '../../shared/ui/LiveBagTag';
 import type { RefusalBody } from '../../shared/RefusalCard';
 import type { Refusal } from '../../shared/refusal';
 
@@ -862,6 +863,12 @@ export function useVendorApp() {
     }
     setState((s) => ({ ...s, dock: narrow<DockPlan>(r.data) ?? null, dockState: 'ready' }));
   }, [client, creds, fail]);
+
+  /**
+   * 2026-12-04 — A BAG ON THE DOCK, ITS TAG FOR THE SCREEN: the QR code that changes every 30 seconds, for the driver loading
+   * it to scan here, as it came (shared/ui/LiveBagTag.tsx asks again while it is shown).
+   */
+  const dockBagSticker = useCallback<LiveTagRead>(async (code) => (client && creds && code ? client.api.dockBagSticker(creds.vendorId, code) : null), [client, creds]);
 
   const go = useCallback(
     (screen: Screen) => {
@@ -1957,6 +1964,7 @@ export function useVendorApp() {
       removeDeveloper,
       loadPoints,
       loadDock,
+      dockBagSticker,
       enableDock,
       saveDockRoom,
       disableDock,

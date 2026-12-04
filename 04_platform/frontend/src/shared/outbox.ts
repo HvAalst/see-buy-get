@@ -120,11 +120,18 @@ const QUEUEABLE: Array<{ method: string; test: RegExp; label: string; unless?: (
   // 2026-11-18 — …except a parcel abroad (parcels across a border, step 2b): its price, its route and its papers come from
   // SeeBuyGet while the sender stands there, so with no signal it is not taken in at all.
   { method: 'POST', test: /^\/v1\/sbg\/parcels\/accept$/, label: 'Parcel taken in at the counter', unless: (body) => Boolean(body && typeof body === 'object' && 'abroad' in body) },
-  { method: 'POST', test: /^\/v1\/sbg\/parcels\/handover$/, label: 'Handed to the bus' },
+  // 2026-12-04 — PARCELS HANDED TO A DRIVER ARE NOT HERE (the owner: "a counter should wait for signal for handing a bag to a
+  // driver", and on parcels: "I agree with your recommendation"): only the server can say the pass shown is this shift's
+  // and the driver's, so a counter hands over only with signal, as release waits (below).
   { method: 'POST', test: /^\/v1\/sbg\/parcels\/[^/]+\/intake$/, label: 'Parcel taken in' },
   { method: 'POST', test: /^\/v1\/sbg\/parcels\/[^/]+\/arrive$/, label: 'Parcel arrived' },
   { method: 'POST', test: /^\/v1\/sbg\/parcels\/[^/]+\/shelve$/, label: 'Parcel shelved' },
-  { method: 'POST', test: /^\/v1\/sbg\/totes\/[^/]+\/(fill|load|assign|release)$/, label: 'Bag moved' },
+  { method: 'POST', test: /^\/v1\/sbg\/totes\/[^/]+\/(fill|assign|release)$/, label: 'Bag moved' },
+  // 2026-12-04 — A BAG ONTO A DRIVER: a counter loads it by the driver's pass only with signal (above); a driver's own load is
+  // kept only when its QR code was scanned where the phone surely stood by the bag, as only that counts when it reaches the
+  // server after the code on the holder's screen has changed (the owner: "I love the idea of point 1 and 2"). A number typed
+  // with its check code, or a scan from a phone that cannot say where it is, waits for signal: only the server can say.
+  { method: 'POST', test: /^\/v1\/sbg\/totes\/[^/]+\/load$/, label: 'Bag moved', unless: (body) => !ownLoadKeepable(body) },
   { method: 'POST', test: /^\/v1\/sbg\/agents\/[^/]+\/totes\/[^/]+\/(fill|seal)$/, label: 'Bag filled at the shop' },
   { method: 'POST', test: /^\/v1\/sbg\/dispatch\/freight\/[^/]+\/(pickup|deliver)$/, label: 'Freight moved' },
   // A cold-chain reading is taken on the road, which is exactly where the signal is worst — and a gap in
@@ -188,6 +195,27 @@ const QUEUEABLE: Array<{ method: string; test: RegExp; label: string; unless?: (
  * it, putting it on a bus: the person doing it can see that it happened and needs nothing confirmed.
  * Release is the one where the app is checking something on the network's behalf, so it waits for signal.
  */
+
+/** 2026-12-04 — a position the server takes as surely at the bag: within 100 m, fixed within two minutes (handover-position.ts). */
+const SURE_M = 100;
+const SURE_AGE_MS = 2 * 60_000;
+
+/**
+ * Whether a bag's load may wait on this phone for signal: the driver's own, known by what only the driver's phone sends — the
+ * seal read off the bag and photographed (`take`), its QR code scanned (a number typed with its check code carries none, and
+ * waits for signal), and where the phone surely stood by the bag. A counter's load onto a driver's pass carries none of these (the Hub's is the pass and its time), so it
+ * always waits for signal. The driver's own badge is in it too, as the Driver app sends it: the server refuses a load onto
+ * another's, so a load kept on a shared phone never lands on whoever signs in next.
+ */
+export function ownLoadKeepable(body: unknown, now: number = Date.now()): boolean {
+  if (!body || typeof body !== 'object') return false;
+  const b = body as { take?: unknown; bagQr?: unknown; position?: { lat?: unknown; accuracyM?: unknown; fixAt?: unknown } };
+  if (!b.take || typeof b.take !== 'object' || typeof b.bagQr !== 'string' || !b.bagQr) return false;
+  const p = b.position;
+  if (!p || typeof p.lat !== 'number' || typeof p.accuracyM !== 'number' || p.accuracyM > SURE_M || typeof p.fixAt !== 'string') return false;
+  const fixAt = Date.parse(p.fixAt);
+  return Number.isFinite(fixAt) && now - fixAt <= SURE_AGE_MS;
+}
 
  /** Every pattern, for the contract-drift test. Exported so a wrong regex is a failing test rather than
   *  a feature that silently never queues anything — which is how the first version of this list shipped
@@ -370,10 +398,14 @@ async function drainOnce(deps: DrainDeps): Promise<{ sent: number; blocked: numb
       continue;
     }
 
-    // A 5xx or a 429 is the server having a bad moment; keep the item and count the attempt. Anything
+    // 2026-12-04 — "too many for now" is a wait, not a fault (the second review of 12-04): some doors allow so many knocks a
+    // quarter of an hour, and a queue that counted each wait as a try gave up on a kept step within minutes. Not counted;
+    // the next trigger asks again.
+    if (response.status === 429) break;
+    // A 5xx is the server having a bad moment; keep the item and count the attempt. Anything
     // else is a refusal that will be refused again forever — a parcel already collected, a shop that has
     // been locked — so it stops asking and waits for a person, with the server's own words attached.
-    const transient = response.status >= 500 || response.status === 429;
+    const transient = response.status >= 500;
     const detail = await problemDetail(response);
     const attempts = next.attempts + 1;
     const stuck = !transient || attempts >= MAX_ATTEMPTS;
@@ -410,8 +442,10 @@ async function sendHeldPhotos(item: OutboxItem, baseUrl: string, token: string, 
       return 'offline';
     }
     if (!up.ok) {
+      // 2026-12-04 — a wait, not a try (above).
+      if (up.status === 429) return 'offline';
       const attempts = item.attempts + 1;
-      const transient = up.status >= 500 || up.status === 429;
+      const transient = up.status >= 500;
       if (transient && attempts < MAX_ATTEMPTS) {
         write(read().map((i) => (i.id === item.id ? { ...i, attempts } : i)));
         announce();

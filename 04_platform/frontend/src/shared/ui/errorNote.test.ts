@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { h } from 'preact';
+import { renderToString } from 'preact-render-to-string';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { SbgError, SbgErrorCode } from '../../lib/sbg';
-import { errorSentence, refusalSentence } from './ErrorNote';
+import { ErrorNote, errorSentence, refusalSentence } from './ErrorNote';
 
 const mk = (code: SbgErrorCode): SbgError => ({ code, status: 400, title: '', detail: '', retryable: false });
 
@@ -13,7 +17,7 @@ const GENERIC = 'Something went wrong. Try again.';
  * pins the fix so the six can never silently fall back again.
  */
 describe('errorSentence — identity codes resolve to specific guidance (not the generic fallback)', () => {
-  const codes: SbgErrorCode[] = ['AUTH_FAILED', 'DEVICE_NOT_KNOWN', 'PIN_INVALID', 'PIN_LOCKED', 'PIN_WRONG', 'PASSWORD_WRONG', 'SECRET_WRONG', 'PASSWORD_LOCKED', 'PASSWORD_TOO_SHORT', 'PASSWORD_GUESSABLE', 'PIN_GUESSABLE', 'ROLE_NOT_HELD', 'DRIVER_PASS_NEEDED', 'DRIVER_PASS_WRONG', 'VEHICLE_CHECK_NEEDED', 'PHONE_INVALID', 'PHONE_NOT_SERVED', 'SMS_NOT_SENT', 'PHONE_NOT_VERIFIED'];
+  const codes: SbgErrorCode[] = ['AUTH_FAILED', 'DEVICE_NOT_KNOWN', 'PIN_INVALID', 'PIN_LOCKED', 'PIN_WRONG', 'PASSWORD_WRONG', 'SECRET_WRONG', 'PASSWORD_LOCKED', 'PASSWORD_TOO_SHORT', 'PASSWORD_GUESSABLE', 'PIN_GUESSABLE', 'ROLE_NOT_HELD', 'DRIVER_PASS_NEEDED', 'DRIVER_PASS_WRONG', 'VEHICLE_CHECK_NEEDED', 'PHONE_INVALID', 'PHONE_NOT_SERVED', 'SMS_NOT_SENT', 'PHONE_NOT_VERIFIED', 'UNIT_HELD'];
   for (const code of codes) {
     it(`${code} has its own sentence`, () => {
       expect(errorSentence(mk(code))).not.toBe(GENERIC);
@@ -106,5 +110,41 @@ describe('refusalSentence — the server’s own sentence, when it wrote one', (
     expect(refusalSentence(refused('NETWORK', 0, 'Failed to fetch'))).toBe(errorSentence(mk('NETWORK')));
     expect(refusalSentence(refused('UNAUTHORIZED', 401, 'Your sign-in has ended on this phone.'))).toBe(errorSentence(mk('UNAUTHORIZED')));
     expect(refusalSentence(refused('NOT_FOUND', 404, '  '))).toBe(errorSentence(mk('NOT_FOUND')));
+  });
+
+  /*
+   * 2026-12-04 — THE COUNTER SCREENS SAY THE SERVER'S WORDS (the review of 12-04): typing closed for a bag, an old tag scanned,
+   * a pass replaced, a bag held. The shared line said "That code is locked. Ask for a new one." — the wrong remedy, as one
+   * scan of the QR code opens typing again and nobody can give a new tag to a bag on a bus.
+   */
+  it('a counter screen’s note says the server’s sentence; another screen keeps the shared line', () => {
+    const closed = refused('CODE_LOCKED', 400, 'Typing is closed for bag BAG-7Q2 after five wrong check codes. Scan the QR code on the bag: that opens it again.');
+    const counter = renderToString(h(ErrorNote, { error: closed, asSaid: true }));
+    expect(counter).toContain('Scan the QR code on the bag: that opens it again.');
+    expect(counter).not.toContain('Ask for a new one');
+    expect(renderToString(h(ErrorNote, { error: closed }))).toContain('Ask for a new one');
+    const oldTag = refused('INVALID_INPUT', 400, 'That is another QR code: a new tag was made for bag BAG-7Q2. Scan the one on the bag.');
+    expect(renderToString(h(ErrorNote, { error: oldTag, asSaid: true }))).toContain('a new tag was made for bag BAG-7Q2');
+    // No signal, or the server broken: the shared words, on a counter screen too.
+    expect(renderToString(h(ErrorNote, { error: refused('NETWORK', 0, 'Failed to fetch'), asSaid: true }))).toContain(errorSentence(mk('NETWORK')));
+    // And the server's sentence is said once, not again as the detail.
+    const twice = renderToString(h(ErrorNote, { error: { ...refused('SHELF_FULL', 409, 'Shelf B is full.'), detail: 'Shelf B is full.' }, asSaid: true, showDetail: true }));
+    expect(twice.split('Shelf B is full.')).toHaveLength(2);
+  });
+
+  it('a bag or parcel held is said in the server’s words on every screen, not only those that ask (2026-12-04)', () => {
+    // What was found, where, and that it is held: the shared line could only say "this is held".
+    const held = refused('UNIT_HELD', 409, 'Bag BAG-7Q2 is held: three wrong seal numbers were read off it at Riverside Corner. Keep it apart, as it is.');
+    expect(renderToString(h(ErrorNote, { error: held }))).toContain('three wrong seal numbers were read off it at Riverside Corner');
+    // With nothing written by the server, the shared line still says what to do.
+    expect(renderToString(h(ErrorNote, { error: refused('UNIT_HELD', 409, '') }))).toContain('Keep it apart, as it is.');
+  });
+
+  it('the counter screens where a bag or a pass is shown ask for it', () => {
+    // 2026-12-04 — and the Hub's sort screen (a parcel or its bag held) and the Shop's bag screen (its tag, renewed).
+    for (const [dir, screen] of [['mdp', 'DropScreen'], ['agent', 'ReceiveBagScreen'], ['mdp', 'LoadScreen'], ['agent', 'HandoverScreen'], ['mdp', 'NewToteScreen'], ['mdp', 'SortScreen'], ['agent', 'BagScreen']]) {
+      const src = readFileSync(join('src/apps', dir, 'screens', `${screen}.tsx`), 'utf8');
+      expect(src, screen).toMatch(/<ErrorNote error=\{state\.error\}.*\basSaid \/>/);
+    }
   });
 });

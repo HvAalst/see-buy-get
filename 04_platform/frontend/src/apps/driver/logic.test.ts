@@ -27,6 +27,7 @@ import { litresOf, loadSpaceBody,
   cardWords,
   capacitySubLine,
   claimControl,
+  loadSignalSaid,
   countdownLabel,
   driverStatusNotice,
   removalWords,
@@ -55,6 +56,24 @@ import { litresOf, loadSpaceBody,
   usedPercent,
 } from './logic';
 import type { Benchmark, BoardRow, PriceBreakdown } from './types';
+
+describe('the bag sheet with no signal (2026-12-04)', () => {
+  it('says a typed number needs signal, a scanned code that was not kept, and no answer apart; a refusal of the server’s own, nothing', () => {
+    // The owner: "a counter should wait for signal", and "I love the idea of point 1 and 2".
+    const qr = { qr: 'sbg:tote:BAG-7:ABCDEFGHJKMNPQRSTUVWXYZ2' };
+    const check = { check: 'K7M2QX' };
+    expect(loadSignalSaid({ code: 'NETWORK' }, check)).toBe('driver.bag.typedNeedsSignal');
+    expect(loadSignalSaid({ code: 'OFFLINE' }, check)).toBe('driver.bag.typedNeedsSignal');
+    expect(loadSignalSaid({ code: 'NETWORK' }, qr)).toBe('driver.bag.scanNeedsSignal');
+    expect(loadSignalSaid({ code: 'OFFLINE' }, qr)).toBe('driver.bag.scanNeedsSignal');
+    expect(loadSignalSaid({ code: 'TIMEOUT' }, qr)).toBe('driver.bag.loadNoAnswer');
+    expect(loadSignalSaid({ code: 'TIMEOUT' }, check)).toBe('driver.bag.loadNoAnswer');
+    expect(loadSignalSaid({ code: 'NOT_NEAR' }, qr)).toBeNull();
+    expect(loadSignalSaid(null, qr)).toBeNull();
+    // Each in words.
+    for (const key of ['driver.bag.typedNeedsSignal', 'driver.bag.scanNeedsSignal', 'driver.bag.loadNoAnswer'] as const) expect(t(key)).not.toBe(key);
+  });
+});
 
 describe('usedPercent — the capacity bar', () => {
   it('reports the used share of capacity', () => {

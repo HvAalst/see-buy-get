@@ -24,10 +24,10 @@ import { holdPhoto, mayHold } from '../../shared/heldPhotos';
 import { onOutboxSent } from '../../shared/outbox';
 import { isOfflineNow } from '../../shared/connectivity';
 import { priceFromRow, type CounterPriceRow } from './counterPrice';
-import type { TamperUnit, UnitHold } from '../../shared/tamper';
+import { sealTries, type SealTries, type TamperUnit, type UnitHold } from '../../shared/tamper';
 import type { BagClosedWith } from '../../shared/bagSeal';
 import { t } from '../../shared/i18n'; // plain t(): toasts/notes are built at action time in the shop's active locale
-import { errorSentence, refusalSentence } from '../../shared/ui';
+import { errorSentence, refusalSentence, type LiveTagRead } from '../../shared/ui';
 import { stickerProof, stickerScanned } from '../../shared/sticker';
 import { goodsWordAsked } from '../../shared/ui/GoodsWord';
 import { fiscalBody, fiscalCodesAsked, type FiscalCard, type FiscalCodeBody } from '../../shared/fiscal-codes';
@@ -38,7 +38,8 @@ import { signal } from '../../shared/feedback';
 import { downloadZpl, triggerDownload } from '../../shared/download';
 import { topUpTermsOf, type TopUpTerms } from '../../shared/topup-fee';
 import type { CustodyCapView } from '../../shared/custodyCap';
-import { bodyHintValue, bookFreightMissing, claimSentWords, dangerousGoodsValue, isDangerousNature, busScan, EMPTY_ACCEPT, type BusList, excludedBodiesValue, handoverRoute, incotermValue, money, otpValid, packagingValue, parseBudget, parseDims, plannedPickupIso, putAwayList, termsBlock, weighedFor, type AcceptForm, type DimsForm, abroadRouteFor, abroadBlock, abroadExtras, type AbroadForm } from './logic';
+import { bagIsClosed, bodyHintValue, bookFreightMissing, claimSentWords, dangerousGoodsValue, isDangerousNature, busScan, EMPTY_ACCEPT, type BusList, excludedBodiesValue, handoverRoute, incotermValue, money, otpValid, packagingValue, parseBudget, parseDims, plannedPickupIso, putAwayList, termsBlock, weighedFor, type AcceptForm, type DimsForm, abroadRouteFor, abroadBlock, abroadExtras, type AbroadForm } from './logic';
+import { labelGot, type PaperGot } from '../../shared/ui/PaperSheet';
 import type { GeoPoint } from '../../shared/geo';
 import { peopleApi } from './people';
 import { clearStaff, ownerOnlyScreen, readStaff, saveStaff, type StaffAtCounter, type StaffSession } from './staff';
@@ -386,7 +387,7 @@ export interface AgentState {
   /** `putAway`: a bag was just received, and these are the slots its parcels go in — shown until the shop says they are in. */
   /** code: the bag's tag as scanned (`<number>:<secret>`, the secret never shown) or its number typed; check: the check
    *  code under its QR code, typed with the number (2026-12-03). */
-  receivebag: { code: string; check?: string; putAway?: Array<{ slot: string; parcelIds: string[] }>; driverDid?: string; bag?: { closedWith?: BagClosedWith; held?: UnitHold } | null; mismatch?: string };
+  receivebag: { code: string; check?: string; putAway?: Array<{ slot: string; parcelIds: string[] }>; driverDid?: string; bag?: { closedWith?: BagClosedWith; held?: UnitHold } | null; mismatch?: string; tries?: SealTries };
   /** The reverse-logistics window: which recent drop-off is being undone, + its torn-label photo. */
   void: { parcelId: string | null; photoRef: string };
   /** Round 35 — a parcel found cut or opened: which, its photograph, what is seen; the hold as the server answered. */
@@ -1471,13 +1472,22 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
   const setReceiveCheck = useCallback((check: string) => {
     setState((s) => ({ ...s, receivebag: { ...s.receivebag, check } }));
   }, []);
-  /** 2026-12-03 — a bag standing here: its tag's QR code (with its secret) and check code, for the screen. Null on a failure. */
-  const bagSticker = useCallback(
-    // 2026-12-03 — with whether typing its number is closed (five wrong check codes), said under its tag.
-    async (code: string): Promise<{ qr: string; check: string; typingClosed?: boolean } | null> => {
-      if (!client || !code) return null;
-      const r = await client.api.bagSticker(code);
-      return r.error ? null : (narrow<{ qr: string; check: string; typingClosed?: boolean }>(r.data) ?? null);
+  /**
+   * 2026-12-03 — a bag standing here: its tag's QR code and check code, for the screen, with whether typing its number is
+   * closed (five wrong check codes). 2026-12-04 — the answer as it came (shared/ui/LiveBagTag.tsx): the QR code changes
+   * every 30 seconds, and no signal is told apart from a refusal (the bag is not here any more) — the review of 12-04.
+   */
+  const bagSticker = useCallback<LiveTagRead>(async (code) => (client && code ? client.api.bagSticker(code) : null), [client]);
+  /**
+   * 2026-12-04 — A BAG'S TAG TO PRINT, as the paper sheet shows it (the review of 12-04: a bag made here had no tag once it
+   * left this screen): its QR code and check code as a picture, to put on the bag. Its refusal, or no picture, said.
+   */
+  const bagTagPaper = useCallback(
+    async (code: string, title: string): Promise<PaperGot> => {
+      if (!client || !code) return { error: t('common.doc.labelGone') };
+      const r = await client.api.bagTag(code);
+      if (r.error) return { error: r.error };
+      return labelGot(narrow<{ svg?: string }>(r.data)?.svg, `${title} — ${code}`, t('common.doc.labelGone'));
     },
     [client],
   );
@@ -2453,7 +2463,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
             label: group.label,
             parcels: already?.parcelIds ?? [],
             missed: [],
-            sealed: already?.status === 'available',
+            sealed: bagIsClosed(already?.status),
             scan: '',
             lastAdded: null,
             fillPct: already?.fillPct ?? 0,
@@ -2464,6 +2474,44 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       });
     },
     [client, did, run, fail, loadBagPlan],
+  );
+
+  /**
+   * 2026-12-04 — A CLOSED BAG STANDING HERE, opened on its tag (the review of 12-04): its QR code and check code for the
+   * driver to scan, to print and put on the bag, or a new tag made — as long as the bag is here, a driver's claim and all.
+   */
+  const openClosedBag = useCallback((code: string) => {
+    const b = stateRef.current.bagPlan.bags.find((x) => x.code === code);
+    if (!b || !bagIsClosed(b.status)) return;
+    setState((s) => ({
+      ...s,
+      error: null,
+      bag: { code: b.code, destKey: b.destinationNodeId ?? '', label: b.destinationLabel ?? b.code, parcels: [...b.parcelIds], missed: [], sealed: true, scan: '', lastAdded: null, fillPct: b.fillPct, ...(b.waitsFor ? { waitsFor: b.waitsFor } : {}) },
+    }));
+  }, []);
+
+  /**
+   * 2026-12-04 — A NEW TAG for a bag standing here (the review of 12-04: the shop was told to ask a hub, which may renew only
+   * a bag standing at it): the one shown or printed before stops working at once. The new one, or null where refused (said).
+   */
+  const renewBagTag = useCallback(
+    async (code: string): Promise<{ qr: string; check: string; typingClosed?: boolean } | null> => {
+      if (!client || !code) return null;
+      let made: { qr: string; check: string; typingClosed?: boolean } | null = null;
+      await run(`renew:${code}`, async () => {
+        const r = await client.api.renewBagTag(code);
+        if (r.error) {
+          signal('error');
+          return fail(r.error);
+        }
+        signal('ok');
+        made = narrow<{ qr: string; check: string; typingClosed?: boolean }>(r.data) ?? null;
+        pushToast({ tone: 'ok', icon: 'bag', title: t('agent.bag.tagRenewed', { code }), detail: t('agent.bag.tagRenewedDetail') });
+        await loadBagPlan();
+      });
+      return made;
+    },
+    [client, run, fail, pushToast, loadBagPlan],
   );
 
   /** Put the open bag down and go back to the plan (it stays on the floor, durably). */
@@ -2967,8 +3015,15 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       if (r.error) {
         signal('error');
         refused = r.error.code;
-        if (r.error.code === 'SEAL_MISMATCH') return setState((s) => ({ ...s, receivebag: { ...s.receivebag, mismatch: receipt.sealNumber ?? '' } }));
+        // 2026-12-04 — with how many wrong numbers so far: the third holds the bag (the review of 12-04).
+        if (r.error.code === 'SEAL_MISMATCH') {
+          const tries = sealTries(r.error);
+          return setState((s) => ({ ...s, receivebag: { ...s.receivebag, mismatch: receipt.sealNumber ?? '', ...(tries ? { tries } : { tries: undefined }) } }));
+        }
         if (r.error.code === 'TAMPER_REPORT_FIRST') return;
+        // Held now — the third wrong number, or a report elsewhere: the bag looked at again, so its held note shows and
+        // the form goes, and then the server's own words.
+        if (r.error.code === 'UNIT_HELD') await lookBag(box);
         return fail(r.error);
       }
       signal('ok');
@@ -2987,7 +3042,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       if (!putAway.length && v?.driverDid) void openRateDriver(v.driverDid); // REP2 — offer to rate the driver for this arrival
     });
     return refused;
-  }, [client, did, run, fail, pushToast, refresh, openRateDriver]);
+  }, [client, did, run, fail, pushToast, refresh, openRateDriver, lookBag]);
 
   /** Round 36 — a bag not as it was closed: held, operations told. True when the server took it (or keeps it for a signal). */
   const reportBag = useCallback(async (body: { finding: 'seal_not_as_written' | 'seal_broken' | 'wrap_cut'; numberRead?: string; photoRefs: string[]; note?: string }): Promise<boolean> => {
@@ -3122,6 +3177,9 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       setReceiveBag,
       setReceiveCheck,
       bagSticker,
+      bagTagPaper,
+      openClosedBag,
+      renewBagTag,
       lookBag,
       reportBag,
       topUp,

@@ -225,7 +225,8 @@ export class CallOffService implements OnModuleInit {
     }
     if (!p || !p.returnLoad || p.atMdpId !== mdpId || p.status !== 'Returned') throw refused('NOT_FOUND', said('refuse.callOff.noBoxCalledOffHere', { parcelId }));
     if (!this.dispatch) throw refused('INVALID_STATE', said('refuse.callOff.loadsAreNotOpenHere'));
-    const { load, driverDid } = this.dispatch.handBringsBack(p.returnLoad.freightId, mdpId, badgeId, byName, now);
+    // 2026-12-04 — the hub is where the pass was shown, should its fifth wrong code give the driver a new one.
+    const { load, driverDid } = this.dispatch.handBringsBack(p.returnLoad.freightId, mdpId, badgeId, byName, now, { did: hub.did, name: hub.name });
     this.parcels.handOnHome(parcelId, { kind: 'driver', id: driverDid }, `handed to the driver of load ${load.code} at ${hub.name}, by their pass`, new Date(now).toISOString());
     return this.handoversAt(mdpId);
   }

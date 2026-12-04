@@ -1,6 +1,6 @@
 import { GlosError } from '../../foundation/http/glos-error';
 import { said } from './notice-words/say';
-import { checkTyped, stickerParts, StickerProofs, WRONG_TO_CLOSE } from './sticker-proof';
+import { checkTyped, LIVE_GRACE_MS, LIVE_WINDOW_MS, stickerParts, StickerProofs, WRONG_TO_CLOSE } from './sticker-proof';
 import { ToteService } from './tote.service';
 
 /** 2026-12-03 — a QR code and a typed code that must match (the owner: "someone on a sofa can just try writing codes"). */
@@ -112,7 +112,58 @@ describe('a sticker’s QR code and check code', () => {
     expect(() => totes.proveHeld(a, { check: tagB.check === tagA.check ? 'ZZZZZZ' : tagB.check })).toThrow(new RegExp(`not the check code of bag ${a.code}`));
     // A new tag: the one printed before stops working.
     const renewed = totes.renewSticker(a);
-    expect(() => totes.proveHeld(a, { qr: tagA.qr })).toThrow(/a new tag was printed for it/);
+    expect(() => totes.proveHeld(a, { qr: tagA.qr })).toThrow(/a new tag was made for it/);
     expect(totes.proveHeld(a, { qr: renewed.qr })).toBe('scanned');
+  });
+
+  // 2026-12-04 — the code on the screen of whoever holds the bag (the owner: "I love the idea of point 1 and 2").
+  it('makes a live code that changes every 30 seconds, is good for its window and a grace, and is never the printed one', () => {
+    const proofs = fresh();
+    const printed = proofs.label('tote', 'tote_live', 'BAG-L');
+    const t0 = Date.parse('2026-12-04T10:00:00.000Z');
+    const a = proofs.live('tote', 'tote_live', 'BAG-L', t0);
+    // The same shape as a printed tag, so every scanner reads it; the same check code; said when it changes.
+    expect(a.qr).toMatch(/^sbg:tote:BAG-L:[2-9A-HJKMNP-Z]{24}$/);
+    expect(a.qr).not.toBe(printed.qr);
+    expect(a.check).toBe(printed.check);
+    expect(a.changesAt).toBe(new Date(t0 + LIVE_WINDOW_MS).toISOString());
+    // The same within its window; another after it.
+    expect(proofs.live('tote', 'tote_live', 'BAG-L', t0 + LIVE_WINDOW_MS - 1).qr).toBe(a.qr);
+    const b = proofs.live('tote', 'tote_live', 'BAG-L', t0 + LIVE_WINDOW_MS);
+    expect(b.qr).not.toBe(a.qr);
+    const secretOf = (qr: string) => qr.split(':').pop()!;
+    expect(proofs.seen('tote_live', secretOf(printed.qr), t0)).toBe('printed');
+    expect(proofs.seen('tote_live', secretOf(a.qr), t0 + 5_000)).toBe('live');
+    expect(proofs.seen('tote_live', secretOf(a.qr), t0 + LIVE_WINDOW_MS + LIVE_GRACE_MS)).toBe('live');
+    // Past its grace it is still the bag's, but late: a step kept on a phone without signal, or a photo of a screen.
+    expect(proofs.seen('tote_live', secretOf(a.qr), t0 + LIVE_WINDOW_MS + LIVE_GRACE_MS + 1)).toBe('late');
+    // A window not come yet is no code of ours; nor is one altered by a letter.
+    expect(proofs.seen('tote_live', secretOf(b.qr), t0)).toBe('other');
+    const altered = secretOf(a.qr).slice(0, 23) + (secretOf(a.qr).endsWith('Z') ? 'Y' : 'Z');
+    expect(proofs.seen('tote_live', altered, t0 + 5_000)).toBe('other');
+    // Scanned, it proves the bag as its printed tag does, and opens typing closed by five wrong codes.
+    for (let i = 0; i < WRONG_TO_CLOSE; i += 1) codeOf(() => proofs.prove('tote_live', { check: 'ZZZZZZ' }, words));
+    expect(proofs.typingClosed('tote_live')).toBe(true);
+    expect(proofs.prove('tote_live', { qr: proofs.live('tote', 'tote_live', 'BAG-L').qr }, words)).toBe('scanned');
+    expect(proofs.typingClosed('tote_live')).toBe(false);
+    // One that reached us late proves it too: at a counter the bag is in front of whoever scans it, and for a driver's own
+    // load where the phone stood is judged before this (MdpService.assertAtBag).
+    expect(proofs.prove('tote_live', { qr: a.qr }, words, t0 + LIVE_WINDOW_MS + LIVE_GRACE_MS + 60_000)).toBe('scanned');
+  });
+
+  it('a new tag stops its live codes working too, and gives it a key of its own', () => {
+    const proofs = fresh();
+    proofs.label('tote', 'tote_renew', 'BAG-R');
+    const t0 = Date.parse('2026-12-04T11:00:00.000Z');
+    const before = proofs.live('tote', 'tote_renew', 'BAG-R', t0);
+    proofs.renew('tote_renew');
+    const after = proofs.live('tote', 'tote_renew', 'BAG-R', t0);
+    expect(after.qr).not.toBe(before.qr);
+    expect(proofs.seen('tote_renew', before.qr.split(':').pop()!, t0 + 1_000)).toBe('other');
+    expect(codeOf(() => proofs.prove('tote_renew', { qr: before.qr }, words))).toBe('INVALID_INPUT');
+    // Another store's codes are not ours: a key of one store proves nothing in another.
+    const elsewhere = fresh();
+    elsewhere.label('tote', 'tote_renew', 'BAG-R');
+    expect(elsewhere.seen('tote_renew', after.qr.split(':').pop()!, t0 + 1_000)).toBe('other');
   });
 });

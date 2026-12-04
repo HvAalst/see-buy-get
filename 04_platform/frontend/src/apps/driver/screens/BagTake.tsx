@@ -3,6 +3,7 @@ import { Button, Note, RefusalNote, Sheet } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { BagReceiptFields } from '../../../shared/BagSealFields';
 import { EMPTY_BAG_RECEIPT, receiptBody, takeReady, type BagReceiptForm } from '../../../shared/bagSeal';
+import { sealTries } from '../../../shared/tamper';
 import type { SbgError } from '../../../lib/sbg';
 import type { Claimable } from '../types';
 import type { DriverActions, DriverState } from '../useDriverApp';
@@ -32,19 +33,11 @@ export function useBagTake(claim: Claimable | null): BagTake {
   return { form, setForm, ready };
 }
 
-/** How many wrong seal numbers so far, and at how many the bag is held — as the server counted them. */
-function wrongSoFar(refused: SbgError | null | undefined): { wrong: number; holdsAt: number } | null {
-  if (refused?.code !== 'SEAL_MISMATCH') return null;
-  const wrong = Number(refused.params?.wrong);
-  const holdsAt = Number(refused.params?.holdsAt);
-  return Number.isFinite(wrong) && Number.isFinite(holdsAt) && wrong > 0 && holdsAt > 0 ? { wrong, holdsAt } : null;
-}
-
 /** The reading itself: the shared fields, worded for taking, and what the server said of the last try. */
-export function BagTakeFields({ claim, take, actions, busy, onReport, refused }: { claim: Claimable; take: BagTake; actions: DriverActions; busy: boolean; onReport: (numberRead?: string) => void; refused?: SbgError | null }) {
+export function BagTakeFields({ claim, take, actions, busy, onReport, refused, selfLoad }: { claim: Claimable; take: BagTake; actions: DriverActions; busy: boolean; onReport: (numberRead?: string) => void; refused?: SbgError | null; selfLoad?: boolean }) {
   const t = useT();
   if (!claim.bagSeal) return <Note tone="warn" icon="warning" title={t('driver.bag.notClosed')} />;
-  const tries = wrongSoFar(refused);
+  const tries = sealTries(refused);
   return (
     <>
       <BagReceiptFields
@@ -57,8 +50,9 @@ export function BagTakeFields({ claim, take, actions, busy, onReport, refused }:
         onReport={() => onReport()}
         disabled={busy}
       />
-      {/* 2026-11-10 — where the phone is goes with the photo and the time, as at a load's pickup. */}
-      <p class="hint">{t('driver.loads.positionKept')}</p>
+      {/* 2026-11-10 — where the phone is goes with the photo and the time, as at a load's pickup. 2026-12-04 — loading it
+          themselves, a number typed with its check code needs that position (the review of 12-04): not "it goes ahead". */}
+      <p class="hint">{t(selfLoad ? 'driver.loads.positionKeptSelf' : 'driver.loads.positionKept')}</p>
       {refused?.code === 'SEAL_MISMATCH' ? (
         <>
           <Note tone="warn" icon="warning" title={t('common.bag.mismatchTitle')} detail={t('common.bag.mismatchBody')} />

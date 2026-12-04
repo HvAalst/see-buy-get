@@ -151,7 +151,9 @@ export class CorridorService {
     this.requireCorridor(input.corridorId);
     const driver: Driver = {
       driverDid: input.driverDid,
-      badgeId: input.badgeId ?? `BADGE-${randomBytes(4).toString('hex').toUpperCase()}`,
+      // 2026-12-04 — in capitals, as every counter sends a badge (the second review of 12-04: one added in small letters was
+      // never found again).
+      badgeId: input.badgeId?.trim().toUpperCase() || `BADGE-${randomBytes(4).toString('hex').toUpperCase()}`,
       name: input.name,
       corridorId: input.corridorId,
       vehicleType: input.vehicleType ?? 'bus',
@@ -163,7 +165,7 @@ export class CorridorService {
 
   /** Validate a scanned driver badge against the whitelist (handover step 2.1). */
   driverByBadge(badgeId: string): Driver | undefined {
-    return this.drivers.get(badgeId);
+    return this.drivers.get(badgeId?.trim().toUpperCase() ?? '');
   }
 
   listDrivers(): Driver[] {

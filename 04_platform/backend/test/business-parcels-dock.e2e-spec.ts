@@ -138,6 +138,15 @@ describe('a business’s parcels collected from its own place', () => {
     const closed = (await http().post(`/v1/sbg/business/me/parcels/dock/bags/${code}/seal`).set(biz.token).send({ closure: { seal: 'SEAL-001', photoRef: await photo(biz.token) } }).expect(201)).body;
     expect(closed.bags[0]).toMatchObject({ code, status: 'available', parcelIds: [id] });
     expect(closed.groups).toEqual([]);
+    // 2026-12-04 — its tag (the owner: "point 1 and 2"): the list keeps only its check code; the code that changes every 30
+    // seconds is asked for when it is shown to the driver, and never kept on the device.
+    expect(closed.bags[0].check).toMatch(/^[2-9A-HJKMNP-Z]{6}$/);
+    expect(closed.bags[0]).not.toHaveProperty('qr');
+    const shownRes = await http().get(`/v1/sbg/business/me/parcels/dock/bags/${code}/sticker`).set(biz.token).expect(200);
+    expect(shownRes.headers['cache-control']).toBe('no-store');
+    expect(shownRes.body).toEqual({ code, qr: expect.stringMatching(new RegExp(`^sbg:tote:${code}:[2-9A-HJKMNP-Z]{24}$`)), check: closed.bags[0].check, changesAt: expect.any(String), typingClosed: false });
+    // Not another business's to show.
+    await http().get(`/v1/sbg/business/me/parcels/dock/bags/${code}/sticker`).set(rival.token).expect(400);
 
     // 2026-11-06 — its room for bags there, said again: both numbers, and the place itself unchanged.
     const roomed = (await http().post('/v1/sbg/business/me/parcels/collect-room').set(biz.token).send({ bays: 3, closedRoom: 2 }).expect(201)).body;

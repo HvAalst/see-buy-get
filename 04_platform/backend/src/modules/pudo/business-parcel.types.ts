@@ -223,10 +223,14 @@ export class DockBagView {
   @ApiProperty() fillPct!: number;
   /** `filling` open, `available` closed and waiting for a driver, `claimed` a driver is coming. */
   @ApiProperty() status!: string;
-  /** 2026-12-03 — its QR code's text (its secret in it), shown on the screen for the driver loading it to scan. */
-  @ApiProperty() qr!: string;
-  /** The check code a driver types with its number when the camera cannot read the QR code. */
+  /**
+   * The check code a driver types with its number when the camera cannot read the QR code. 2026-12-04 — its QR code is no
+   * longer in this list: the screen asks for the code that changes every 30 seconds (GET business/me/parcels/dock/bags/
+   * {code}/sticker), and the printed tag's stays on the tag.
+   */
   @ApiProperty() check!: string;
+  /** 2026-12-04 — typing its number is closed after five wrong check codes, until its QR code is scanned or it gets a new tag. */
+  @ApiPropertyOptional() typingClosed?: boolean;
 }
 
 /** Parcels waiting at its place for one next stop, and the bag open for it. */

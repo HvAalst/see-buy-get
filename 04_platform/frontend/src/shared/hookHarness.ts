@@ -15,7 +15,8 @@ import { currentPosition, forgetFix } from './position';
  * Only tests import this. It is not part of any app.
  */
 
-export type Reply = { data?: unknown; error?: SbgError | null };
+/** 2026-12-04 — `status` 202 is what the outbox answers for a step kept on the phone without signal. */
+export type Reply = { data?: unknown; error?: SbgError | null; status?: number };
 export type Answer = Reply | ((...args: never[]) => Reply | Promise<Reply>);
 
 /** The clock the harness itself waits on: the real one, taken before any test puts a pretend clock in its place. */
@@ -43,7 +44,7 @@ export function standInServer<C>(answers: Record<string, Answer> = {}) {
           calls.push({ name, args });
           const a = answers[name];
           const out = typeof a === 'function' ? (a as (...x: unknown[]) => Reply | Promise<Reply>)(...args) : (a ?? {});
-          return Promise.resolve(out).then((r) => ({ data: r.data ?? null, error: r.error ?? null }));
+          return Promise.resolve(out).then((r) => ({ data: r.data ?? null, error: r.error ?? null, ...(r.status ? { status: r.status } : {}) }));
         };
       },
     },

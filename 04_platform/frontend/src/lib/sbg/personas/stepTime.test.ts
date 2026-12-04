@@ -74,4 +74,39 @@ describe('a custody step carries the moment it was done', () => {
     expect((await stampOf(() => createAgentApi(sbg).receiveBag('did:a', 'BAG-1', undefined, { check: 'K7M2QX' }))).body).toEqual({ code: 'BAG-1', bagCheck: 'K7M2QX' });
     expect((await stampOf(() => createMdpApi(sbg).dropBag('MDP-1', 'BAG-1', undefined, undefined, { qr: 'BAG-1:K7M2QXABCDEFGHJK23456789' }))).body).toMatchObject({ bagQr: 'BAG-1:K7M2QXABCDEFGHJK23456789' });
   });
+
+  it('on loads taken over from a broken-down vehicle: the position’s age is judged on this phone’s clock (2026-12-04)', async () => {
+    const { body } = await stampOf(() => createDriverApi(sbg).takeOver('did:d', { breakdownId: 'bd_1', pass: 'DRV-1-123456' }));
+    expect(body).toEqual({ breakdownId: 'bd_1', pass: 'DRV-1-123456', observedAt: at.toISOString() });
+  });
+});
+
+/**
+ * 2026-12-04 — A VEHICLE'S STICKER SECRET GOES TO THE START OF A SHIFT ALONE (the review of 12-04): the daily check asks by
+ * the vehicle's number, so the secret never rides in an address, a log or a kept read.
+ */
+describe('the daily check asks by the vehicle’s number, never its sticker’s secret', () => {
+  type Init = { params?: { query?: Record<string, unknown> }; body?: Record<string, unknown> };
+  const seen: Array<{ method: string; init: Init }> = [];
+  const record = (method: string) => (_path: string, init: Init) => {
+    seen.push({ method, init });
+    return Promise.resolve({ data: {}, response: new Response('{}') });
+  };
+  const sbg = { request: (fn: (raw: unknown) => Promise<unknown>) => fn({ GET: record('GET'), POST: record('POST') }) } as unknown as SbgClient;
+  const SECRET = 'K7M2QXABCDEFGHJK23456789';
+
+  it('cuts the secret off the vehicle’s QR text, in the question and in the answers', async () => {
+    const driver = createDriverApi(sbg);
+    await driver.checkSheet('did:d', { vehicleQr: `sbg:vehicle:KDA 123A:${SECRET}` });
+    await driver.submitCheck('did:d', { vehicleQr: `sbg:vehicle:KDA 123A:${SECRET}`, answers: [{ item: 'tyres', ok: true }] });
+    await driver.checkSheet('did:d', { vehicleId: 'veh_1' });
+    await driver.checkSheet('did:d', { vehicleQr: 'KDA 123A' });
+    expect(seen.map((s) => [s.method, s.init.params?.query ?? s.init.body])).toEqual([
+      ['GET', { vehicleQr: 'KDA 123A' }],
+      ['POST', { vehicleQr: 'KDA 123A', answers: [{ item: 'tyres', ok: true }] }],
+      ['GET', { vehicleId: 'veh_1' }],
+      ['GET', { vehicleQr: 'KDA 123A' }],
+    ]);
+    expect(JSON.stringify(seen)).not.toContain(SECRET);
+  });
 });

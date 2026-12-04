@@ -6,11 +6,10 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { formatDate, useT } from '../../../shared/i18n';
 import { CodeCard } from '../../../shared/ui/CodeCard';
-import { checkPrinted } from '../../../shared/sticker';
 import { downscaleImage } from '../../../shared/media';
 import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
 import { failedWords, mediaIdOf, type Uploaded } from '../../../shared/upload';
-import { Listing, PaperSheet, ServerListing, usePaper, useServerListing, WeightInput } from '../../../shared/ui';
+import { Listing, LiveBagTag, PaperSheet, ServerListing, usePaper, useServerListing, WeightInput } from '../../../shared/ui';
 import { pageOfSvg } from '../../../shared/ui/paperPreview';
 import { ConsolePick } from '../../tower/ConsolePick';
 import { SitePicker } from '../../tower/screens/SitePicker';
@@ -559,7 +558,7 @@ function CollectPanel({ api, siteApi, business, works, collection, onChanged }: 
                         {t('business.parcels.bagClose')}
                       </button>
                     </span>
-                  ) : b.qr ? (
+                  ) : b.status !== 'filling' ? (
                     <span class="crow__tail">
                       <button type="button" class="cbtn cbtn--sm" aria-expanded={tagOf === b.code} onClick={() => setTagOf(tagOf === b.code ? null : b.code)}>
                         {t('common.sticker.showTag')}
@@ -569,11 +568,13 @@ function CollectPanel({ api, siteApi, business, works, collection, onChanged }: 
                 </div>
               ))}
               {(() => {
-                const shownTag = shown.find((b) => b.code === tagOf && b.qr);
+                const shownTag = shown.find((b) => b.code === tagOf && b.status !== 'filling');
+                // 2026-12-04 — its QR code changes every 30 seconds, asked for while it is shown (the owner: "I love the idea of
+                // point 1 and 2"); typing closed (five wrong check codes) said under it; a bag gone from here asks the list again.
                 return shownTag ? (
                   <div class="cnote">
                     <p>{t('common.sticker.tagLede')}</p>
-                    <CodeCard label={t('common.sticker.tagFor', { code: shownTag.code })} code={shownTag.code} qr={shownTag.qr} {...(shownTag.check ? { checkLine: t('common.sticker.checkLine', { check: checkPrinted(shownTag.check) }) } : {})} />
+                    <LiveBagTag key={shownTag.code} code={shownTag.code} read={api.bagSticker} label={t('common.sticker.tagFor', { code: shownTag.code })} console onRefused={() => void loadDock()} />
                   </div>
                 ) : null;
               })()}

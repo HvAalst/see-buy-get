@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Checklist, ErrorNote, Explainer, Note, QrBlock, ReadAloud, ScanField } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
-import { qrPayload } from '../../../shared/qr';
 import { checkPrinted, stickerScanned } from '../../../shared/sticker';
 import type { MdpActions, MdpState } from '../useMdpApp';
 
@@ -38,7 +37,7 @@ export function NewToteScreen({ state, actions }: NewToteScreenProps) {
       <h1 class="scr__title">{t('mdp.newtote.title')}</h1>
       <Explainer who={state.hub?.did} id="mdp.tote.how" text={t('mdp.newtote.lede')} />
 
-      {state.error ? <ErrorNote error={state.error} /> : null}
+      {state.error ? <ErrorNote error={state.error} asSaid /> : null}
 
       <Card title={t('mdp.newtote.howTitle')} tone="soft">
         <Checklist items={[t('mdp.newtote.item1'), t('mdp.newtote.item2'), t('mdp.newtote.item3')]} />
@@ -58,16 +57,22 @@ export function NewToteScreen({ state, actions }: NewToteScreenProps) {
               CODE (BAG-###), because every bag endpoint — drop, receive, load — keys on the
               code, not the toteId; the printed code under it is the same value for when a
               scan fails. (S18 encoded the toteId here, which no endpoint could resolve.) */}
-          <div style="margin-top:12px">
-            {/* 2026-12-03 — the QR code with the bag's secret in it, and the check code under it (the owner: "a QR and a
-                code that needs to match"): what is scanned, or typed with the number, to hand the bag on. */}
-            <QrBlock
-              value={tote.qr ?? qrPayload('tote', tote.code)}
-              size={200}
-              caption={tote.code}
-              label={t('mdp.newtote.qrLabel', { code: tote.code })}
-            />
-          </div>
+          {/* 2026-12-03 — the QR code with the bag's secret in it, and the check code under it (the owner: "a QR and a
+              code that needs to match"): what is scanned, or typed with the number, to hand the bag on. 2026-12-04 — never a
+              QR code of the number alone, which every screen then asks a check code for: a tag that did not load is said,
+              and asked again (the review of 12-04). */}
+          {tote.qr ? (
+            <div style="margin-top:12px">
+              <QrBlock value={tote.qr} size={200} caption={tote.code} label={t('mdp.newtote.qrLabel', { code: tote.code })} />
+            </div>
+          ) : (
+            <>
+              <Note tone="warn" icon="offline" title={t('common.sticker.tagNotLoaded')} />
+              <Button variant="link" full={false} onClick={() => void actions.reloadNewToteTag()}>
+                {t('common.retry')}
+              </Button>
+            </>
+          )}
           {tote.check ? (
             <p class="t-body">
               <strong>{t('common.sticker.checkLine', { check: checkPrinted(tote.check) })}</strong>

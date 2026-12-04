@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, Post, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, UseGuards, UseInterceptors } from '@nestjs/common';
+import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
 import { CounterLogInterceptor } from './shop-staff.controller';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { Actor } from '../../foundation/auth/actor.decorator';
@@ -38,6 +39,10 @@ export class BusinessDoorController {
   @Roles('agent', 'operator')
   @Post('agents/:did/door-handovers/:parcelId')
   @AtTheCounter()
+  // 2026-12-04 — a door that checks a driver's pass: a limit on how often one account knocks, as at the others (the second
+  // review of 12-04).
+  @UseGuards(RateLimitGuard)
+  @RateLimit(60, 15 * 60)
   handToDoorDriver(@Param('did') did: string, @Param('parcelId') parcelId: string, @Body() dto: HandToDriverDto, @Actor() actor: IntrospectionResult): ShopDoorHandover[] {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.businessDoorDoor.aShopHandsOverAt'));
     const shop = this.shop(did, actor);

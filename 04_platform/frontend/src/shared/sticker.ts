@@ -9,6 +9,8 @@
  * and keeps the QR code's text aside to send.
  */
 
+import { graiOfScan } from './scan';
+
 /** No 0 or O, no 1, I or L: read off paper without doubt. The server's alphabet (sticker-proof.ts STICKER_ALPHABET). */
 export const STICKER_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 export const CHECK_LENGTH = 6;
@@ -38,6 +40,19 @@ export function stickerScanned(value: string | null | undefined): StickerShown {
     if (SECRET.test(secret)) return { code, qr: `${code}:${secret}` };
   }
   return { code: s };
+}
+
+/**
+ * 2026-12-04 — WHETHER WHAT WAS SCANNED OR TYPED IS THIS BAG'S TAG (the review of 12-04): its number, or the barcode under
+ * the tag's QR code — the bag's GRAI — compared whole with the bag's own (the claim carries it, backend wrapTote), never by
+ * its serial alone, which another company's GRAI can share. 'barcode' when its GRAI was read; nothing read is 'none'.
+ */
+export function bagTagRead(read: string, bag: { code: string; grai?: string | undefined }): 'same' | 'barcode' | 'other' | 'none' {
+  const s = read.trim();
+  if (!s) return 'none';
+  const grai = graiOfScan(s);
+  if (grai) return bag.grai && grai === bag.grai ? 'barcode' : 'other';
+  return s.toUpperCase() === bag.code.trim().toUpperCase() ? 'same' : 'other';
 }
 
 /** A check code as typed: capitals, no spaces or dashes (it is printed in two groups of three). */

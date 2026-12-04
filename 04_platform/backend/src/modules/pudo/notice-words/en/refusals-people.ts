@@ -106,6 +106,14 @@ export const EN_REFUSALS_PEOPLE = {
   // fleet.service.ts — shifts, vehicles, positions
   'refuse.fleet.passNeeded': 'A driver’s badge number on its own hands over nothing. Ask the driver to open “Show my badge” in their app, and scan that, or type the code under it.',
   'refuse.fleet.passWrong': 'That is not the code on the driver’s phone for this shift. Ask them to open “Show my badge” again, and scan it from there.',
+  'refuse.fleet.passScanOnly': 'Too many wrong badge codes were tried at this counter in the last day, so a driver’s code is not taken here by typing for now. Ask the driver to open “Show my badge” again, and scan its QR code.',
+  // 2026-12-04 — said to a driver taking over loads at the roadside, who typed them (the second review of 12-04).
+  'refuse.fleet.passScanOnlyTaker': 'You have tried too many wrong badge codes in the last day, so a driver’s code is not taken from your phone by typing for now. Scan the QR code under “Show my badge” on their phone.',
+  // 2026-12-04 — why a bag cannot be loaded onto a driver: said to the driver themselves, or to the counter (the second review of 12-04).
+  'refuse.fleet.cannotLoadNow': 'You cannot take on a load now: {why}',
+  'refuse.fleet.cannotLoadStatus': 'You cannot take on a load now: your account is {status}.',
+  'refuse.fleet.driverCannotLoadNow': 'That driver cannot take on a load right now. Their office or SeeBuyGet can say why.',
+  'refuse.fleet.passOfEarlierShift': 'That code is from an earlier shift of this driver and no longer works. Ask them to open “Show my badge” again, and scan it from there.',
   'refuse.fleet.driverNotOnShift': 'That driver is not on shift. A counter hands parcels to a driver whose shift has started.',
   'refuse.fleet.driverCannotStart': 'Driver cannot start a shift: {why}',
   'refuse.fleet.driverStatusNotCoupled': 'Driver is {status} — cannot be coupled',

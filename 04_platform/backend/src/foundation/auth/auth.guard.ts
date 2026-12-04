@@ -40,13 +40,16 @@ export class AuthGuard implements CanActivate {
     if (!engine && this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, targets)) return true;
 
     // --- authenticate ---
-    const request = context.switchToHttp().getRequest<Request & { auth?: IntrospectionResult }>();
+    const request = context.switchToHttp().getRequest<Request & { auth?: IntrospectionResult; sbgRateKey?: string }>();
     const token = AuthGuard.extractBearer(request.header('authorization'));
     if (!token) throw new UnauthorizedException('Missing Bearer token');
 
     const auth = this.authService.introspect(token);
     if (!auth.active) throw new UnauthorizedException(`Inactive token: ${auth.reason ?? 'unknown'}`);
     request.auth = auth;
+    // 2026-12-04 — a signed-in caller is counted as themselves by a route's rate limit (RateLimitGuard), not by the address
+    // they call from: shops on one mobile network share an address, and one of them trying codes must not stop the rest.
+    if (auth.did) request.sbgRateKey = `did:${auth.did}`;
     // A staff token works only from where staff work, when a deployment says where that is (GLOS_STAFF_NETWORKS).
     if (auth.role === 'operator' && !staffNetworkAllows(request.ip)) throw new ForbiddenException('Staff access is open only from the networks SeeBuyGet staff work on');
     // THE SETUP KEY IS NOBODY. Outside a sandbox it sets network staff up and does nothing else: refused here, before

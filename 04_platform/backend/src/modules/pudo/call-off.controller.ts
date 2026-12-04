@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Header, Param, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, Post, Query, Res, UseGuards } from '@nestjs/common';
+import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
 import { ApiQuery } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { Actor } from '../../foundation/auth/actor.decorator';
@@ -138,6 +139,9 @@ export class CallOffController {
   @Roles('mdp', 'operator')
   @Post('mdps/:id/handovers/:parcelId')
   @AtTheCounter()
+  // 2026-12-04 — a door that checks a driver's pass: a limit on how often one account knocks (the second review of 12-04).
+  @UseGuards(RateLimitGuard)
+  @RateLimit(60, 15 * 60)
   handToDriver(@Param('id') id: string, @Param('parcelId') parcelId: string, @Body() dto: HandToDriverDto, @Actor() actor: IntrospectionResult): HubHandoverView[] {
     const hub = this.assertHub(id, actor);
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.callOffDoor.aHubHandsOverAt'));
