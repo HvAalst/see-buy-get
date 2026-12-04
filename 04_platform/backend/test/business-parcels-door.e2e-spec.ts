@@ -201,6 +201,17 @@ describe('a business’s parcel delivered to its own place', () => {
     // review of 12-04); the pass on their phone does.
     expect((await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${id}`).set(kisumu.token).send({ badge: rider.badge }).expect(403)).body.code).toBe('DRIVER_PASS_NEEDED');
     expect(dispatch.requireFreightPublic(load.freightId).deliversParcel?.handedAt).toBeUndefined();
+    // The shop is where the pass was shown: five wrong codes there give the rider's badge a new code, and the rider's notice
+    // names the shop (the review of 12-04); the pass read again off the phone hands over.
+    const typed = app.get(FleetService).handoverPassFor(rider.did)!;
+    const wrongPass = (n: number) => `${rider.badge}-${String((Number(typed.slice(-6)) + n) % 1_000_000).padStart(6, '0')}`;
+    for (let n = 1; n <= 5; n += 1) expect((await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${id}`).set(kisumu.token).send({ badge: wrongPass(n) }).expect(403)).body.code).toBe('DRIVER_PASS_WRONG');
+    const riderToken = bearer((await http().post('/v1/auth/token').send({ role: 'driver', did: rider.did, type: 'client_credentials' }).expect(201)).body.access_token);
+    const inbox = async () => JSON.stringify((await http().get('/v1/sbg/notifications/inbox').set(riderToken).expect(200)).body);
+    // (Two seconds at most: the test's own five would run out first, and a missing notice must fail here, not as a timeout.)
+    expect(await eventually(async () => (await inbox()).includes(`Five wrong codes were tried with your badge at Kisumu BPO ${tag}.`), 2000)).toBe(true);
+    await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${id}`).set(kisumu.token).send({ badge: rider.pass }).expect(403);
+    rider.pass = app.get(FleetService).handoverQrFor(rider.did)!;
     expect(await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${id}`).set(kisumu.token).send({ badge: rider.pass }).expect(201).then((r) => r.body)).toEqual([]);
     const handed = app.get(ParcelService).get(id);
     expect(handed).toMatchObject({ status: 'Delivered', doorLoad: { freightId: load.freightId, code: load.code } });

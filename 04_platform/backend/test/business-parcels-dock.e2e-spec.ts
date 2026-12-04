@@ -8,6 +8,7 @@ import { FundingService } from '../src/foundation/funding/funding.service';
 import { VendorService } from '../src/modules/pudo/vendor.service';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
 import { ParcelService } from '../src/modules/pudo/parcel.service';
+import { ToteService } from '../src/modules/pudo/tote.service';
 
 /**
  * A BUSINESS'S PARCELS COLLECTED FROM ITS OWN PLACE, over the wire (the user, 2026-10-29: "they can set their own (business
@@ -147,6 +148,10 @@ describe('a business’s parcels collected from its own place', () => {
     expect(shownRes.body).toEqual({ code, qr: expect.stringMatching(new RegExp(`^sbg:tote:${code}:[2-9A-HJKMNP-Z]{24}$`)), check: closed.bags[0].check, changesAt: expect.any(String), typingClosed: false });
     // Not another business's to show.
     await http().get(`/v1/sbg/business/me/parcels/dock/bags/${code}/sticker`).set(rival.token).expect(400);
+    // Five wrong check codes close typing its number: the business's list says so, for its lock mark (the review of 12-04).
+    const totes = app.get(ToteService);
+    for (let i = 0; i < 5; i += 1) expect(() => totes.proveHeld(totes.requireByCode(code), { check: 'ZZZZZZ' })).toThrow(/not the check code|typing is closed/i);
+    expect((await dock()).bags.find((b: { code: string }) => b.code === code)).toMatchObject({ code, typingClosed: true });
 
     // 2026-11-06 — its room for bags there, said again: both numbers, and the place itself unchanged.
     const roomed = (await http().post('/v1/sbg/business/me/parcels/collect-room').set(biz.token).send({ bays: 3, closedRoom: 2 }).expect(201)).body;

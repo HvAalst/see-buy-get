@@ -1079,6 +1079,12 @@ describe('GLOS backend (e2e)', () => {
     // A driver who has not taken it yet scans it; staff are not given it.
     await request(http).get(`/v1/sbg/totes/${bag.body.code}/sticker`).set(asMoto).expect(403);
     await request(http).get(`/v1/sbg/totes/${bag.body.code}/sticker`).set(auth).expect(403);
+    // Five wrong check codes close typing its number: the shop's list says so, for its lock mark (the review of 12-04); the
+    // new tag made below opens it again.
+    const totesHere = app.get(ToteService);
+    for (let i = 0; i < 5; i += 1) expect(() => totesHere.proveHeld(totesHere.requireByCode(bag.body.code), { check: 'ZZZZZZ' })).toThrow(/not the check code|typing is closed/i);
+    const locked = (await request(http).get(`/v1/sbg/agents/${origin}/bag-plan`).set(asOrigin).expect(200)).body as typeof plan;
+    expect(locked.bags.find((b) => b.code === bag.body.code)).toMatchObject({ code: bag.body.code, typingClosed: true });
     const printedBefore = qrOf(bag.body.code);
     const renewed = (await request(http).post(`/v1/sbg/totes/${bag.body.code}/sticker/renew`).set(asOrigin).expect(201)).body;
     expect(renewed).toMatchObject({ code: bag.body.code, typingClosed: false });

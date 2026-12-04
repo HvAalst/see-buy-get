@@ -14760,6 +14760,15 @@ describe('PUDO Light', () => {
         // 2026-12-04 — by the pass on the driver's phone, as at every counter: the badge number on its own hands over nothing,
         // and the pass's QR code, its secret and all, is taken (the review of 12-04: the door took the bare badge and refused the pass).
         expect(() => withLoads.handToDriver(hub.mdpId, id, drivers.get(rider.did).badgeId!, 'Floor')).toThrow(/on its own hands over nothing/);
+        // The hub is where the pass was shown: five wrong codes there give the rider's badge a new code, and the notice names
+        // the hub (the review of 12-04); the pass on the phone, read again, hands over.
+        const replaced: unknown[] = [];
+        events.subscribe(GlosEvent.Pudo.DriverPassReplaced, (e) => void replaced.push(e.payload));
+        const right = fleet.handoverPassFor(rider.did)!.slice(-6);
+        const wrongPass = (n: number) => `${drivers.get(rider.did).badgeId}-${String((Number(right) + n) % 1_000_000).padStart(6, '0')}`;
+        for (let n = 1; n <= 5; n += 1) expect(() => withLoads.handToDriver(hub.mdpId, id, wrongPass(n), 'Floor')).toThrow(/not the code on the driver’s phone/);
+        expect(replaced).toEqual([expect.objectContaining({ driverDid: rider.did, atName: hub.name, atDid: hub.did })]);
+        expect(fleet.handoverPassFor(rider.did)!.slice(-6)).not.toBe(right);
         expect(withLoads.handToDriver(hub.mdpId, id, fleet.handoverQrFor(rider.did)!, 'Floor')).toEqual([]);
         expect(parcels.get(id).custody?.at(-1)).toMatchObject({ holderKind: 'driver', holderId: rider.did });
         expect(() => withLoads.handToDriver(hub.mdpId, id, fleet.handoverPassFor(rider.did)!, 'Floor')).toThrow(/No box called off here|handed to its driver already/);

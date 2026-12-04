@@ -1,15 +1,24 @@
 import 'reflect-metadata';
-import { RequestMethod } from '@nestjs/common';
+import { Controller, ExecutionContext, Post, RequestMethod, UseGuards } from '@nestjs/common';
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from '../../foundation/auth/public.decorator';
-import { RATE_LIMIT_KEY, RateLimitGuard, RateLimitSpec } from '../../foundation/http/rate-limit.guard';
+import { RATE_LIMIT_KEY, RateLimit, RateLimitGuard, RateLimitSpec } from '../../foundation/http/rate-limit.guard';
 import { AuthController } from '../../foundation/auth/auth.controller';
+import { AuthGuard } from '../../foundation/auth/auth.guard';
+import { AuthService } from '../../foundation/auth/auth.service';
+import { IntrospectionResult } from '../../foundation/auth/auth.types';
+import { Roles } from '../../foundation/auth/scopes.decorator';
 import { SbgController } from './pudo.controller';
 import { IdentityController } from './identity.controller';
 import { AccountMoveController } from './account-move.controller';
 import { IdDisputeController } from './id-dispute.controller';
 import { DocumentLinkController } from './document-link.controller';
 import { CarController } from './car.controller';
+import { BusinessDoorController } from './business-door.controller';
+import { CallOffController } from './call-off.controller';
+import { HubCarrierController } from './hub-carrier.controller';
+import { VehicleCareController } from './vehicle-care.controller';
 
 /**
  * EVERY DOOR ANYBODY CAN KNOCK ON, AND WHETHER IT COUNTS THE KNOCKS.
@@ -140,6 +149,84 @@ describe('every door anybody can knock on', () => {
 
   it('no limit is written down without the guard that reads it, on any route', () => {
     expect(DOORS.filter((d) => d.limit && !d.guarded).map((d) => d.path)).toEqual([]);
+  });
+
+  /**
+   * 2026-12-04 — THE DOORS THAT TRY A DRIVER'S PASS (the review of 12-04). A counter types a badge's six digits there, or a
+   * driver taking over a broken-down vehicle's loads does, so each counts one signed-in caller's knocks. Three of them had
+   * no limit, and nothing said so. Signed in, the caller is the account (below), not the address a street of shops on one
+   * mobile network shares.
+   */
+  const PASS_DOORS: Record<string, number> = {
+    'sbg/parcels/handover/manifest': 60,
+    'sbg/parcels/handover': 60,
+    'sbg/agents/:did/receive-bag': 240,
+    'sbg/totes/:code/load': 240,
+    'sbg/mdps/:id/drop-bag': 240,
+    'sbg/agents/:did/door-handovers/:parcelId': 60, // a shop hands a business's parcel to the driver taking it to its door
+    'sbg/mdps/:id/handovers/:parcelId': 60, // a hub hands a called-off box to the driver bringing it back
+    'sbg/mdps/:id/carrier-moves': 60, // a hub hands goods to a hub carrier
+    'sbg/fleet/drivers/:did/take-over': 20, // a driver takes over a broken-down vehicle's loads by the other driver's pass
+  };
+  const SIGNED_IN_DOORS = [
+    ...DOORS,
+    ...doorsOf(BusinessDoorController, 'sbg/'),
+    ...doorsOf(CallOffController, 'sbg/'),
+    ...doorsOf(HubCarrierController, 'sbg/'),
+    ...doorsOf(VehicleCareController, 'sbg/'),
+  ];
+
+  it.each(Object.entries(PASS_DOORS))('%s, where a driver’s pass is tried, counts one caller’s knocks: %i in a quarter of an hour, and the count is read', (path, limit) => {
+    const d = SIGNED_IN_DOORS.find((x) => x.path === path);
+    expect(d).toBeDefined();
+    expect(d!.open).toBe(false);
+    expect(d!.limit).toEqual({ limit, windowSec: QUARTER_HOUR });
+    expect(d!.guarded).toBe(true);
+  });
+
+  describe('a signed-in caller is counted as the account, not the address', () => {
+    @Controller('knock')
+    class Knock {
+      @Roles('agent')
+      @UseGuards(RateLimitGuard)
+      @RateLimit(2, 60)
+      @Post('pass')
+      pass() {}
+    }
+    type Req = { header: () => string | undefined; ip: string; route: { path: string }; sbgRateKey?: string };
+    const aRequest = (ip: string, signedIn = true): Req => ({ header: () => (signedIn ? 'Bearer a-token' : undefined), ip, route: { path: '/knock/pass' } });
+    const contextOf = (req: Req) => ({ getHandler: () => Knock.prototype.pass, getClass: () => Knock, switchToHttp: () => ({ getRequest: () => req }) }) as unknown as ExecutionContext;
+    const signIn = (auth: IntrospectionResult, req: Req) => new AuthGuard(new Reflector(), { introspect: () => auth } as unknown as AuthService).canActivate(contextOf(req));
+    const codeOf = (act: () => unknown) => {
+      try {
+        act();
+        return 'let in';
+      } catch (e) {
+        return (e as { code?: string }).code;
+      }
+    };
+
+    it('the sign-in guard names the account for the count; a token with no account behind it names nothing', () => {
+      const shop = aRequest('41.90.0.7');
+      expect(signIn({ active: true, role: 'agent', did: 'did:glos:shop-a', scopes: [] } as unknown as IntrospectionResult, shop)).toBe(true);
+      expect(shop.sbgRateKey).toBe('did:did:glos:shop-a');
+      // The setup key on a laptop: no account, so the address counts it.
+      const key = aRequest('41.90.0.7');
+      expect(signIn({ active: true, role: 'operator', sub: 'glos-operator', scopes: ['*'] } as IntrospectionResult, key)).toBe(true);
+      expect(key.sbgRateKey).toBeUndefined();
+    });
+
+    it('two shops behind one mobile network’s address are counted apart; callers with no account share the address', () => {
+      const limiter = new RateLimitGuard(new Reflector());
+      const knock = (req: Req) => limiter.canActivate(contextOf(req));
+      const shopA = { ...aRequest('41.90.0.7'), sbgRateKey: 'did:did:glos:shop-a' };
+      const shopB = { ...aRequest('41.90.0.7'), sbgRateKey: 'did:did:glos:shop-b' };
+      expect([codeOf(() => knock(shopA)), codeOf(() => knock(shopA)), codeOf(() => knock(shopA))]).toEqual(['let in', 'let in', 'RATE_LIMITED']);
+      // The shop next door, on the same address, still knocks.
+      expect(codeOf(() => knock(shopB))).toBe('let in');
+      // With no account, the address is the caller: two of them on it share its count.
+      expect([codeOf(() => knock(aRequest('41.90.0.9', false))), codeOf(() => knock(aRequest('41.90.0.9', false))), codeOf(() => knock(aRequest('41.90.0.9', false)))]).toEqual(['let in', 'let in', 'RATE_LIMITED']);
+    });
   });
 
   /**

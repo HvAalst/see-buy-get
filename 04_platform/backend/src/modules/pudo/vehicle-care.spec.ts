@@ -709,6 +709,47 @@ describe('a vehicle’s upkeep', () => {
         expect(JSON.stringify(moved[0].tell)).not.toMatch(/KVC 98[67]T/);
       });
 
+      /*
+       * 2026-12-04 — WHERE THE LOADS ARE NOW (the review of 12-04): the taker is measured from where the broken-down driver's
+       * own phone was in the last ten minutes (it stays with the vehicle), and from where it broke down only when the phone
+       * said so. A breakdown placed by the shift's last reading, or a truck towed on with the loads in it, refused someone
+       * standing at it as far from it.
+       */
+      it('measures the taker from the broken-down driver’s phone while its reading is fresh, and from the nearer of that and where the phone said it broke down', () => {
+        const { amos, b, baraka, aboard, amosCode } = brokenWithLoads('KVC 994T', 'KVC 995T');
+        const sure = (lat: number, at = Date.now()) => ({ lat, lng: 36.87, accuracyM: 10, fixAt: new Date(at).toISOString() });
+        // Amos's phone, with the truck, 7.8 km on from where it was reported broken down (pushed on, or towed).
+        fleet.reportLocation(amos.did, { lat: -1.40, lng: 36.87 });
+        // Measured from the nearer of the two: 3.3 km from where it broke down, not 11.1 km from the phone.
+        expect(() => breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: amosCode, position: sure(-1.30) })).toThrow(/about 3\.3 km from KVC 994T/);
+        // Eleven minutes on, the phone's reading no longer says where the truck is: where it broke down does.
+        const later = Date.now() + 11 * 60_000;
+        expect(() => breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: amosCode, position: sure(-1.40, later) }, later)).toThrow(/about 7\.8 km from KVC 994T/);
+        expect(dispatch.requireFreightPublic(aboard.freightId).claimedBy).toBe(amos.did);
+        // Fresh, standing by the phone is standing by the loads: the six digits typed are taken.
+        expect(breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: amosCode, position: sure(-1.40) })).toMatchObject({ fromPlate: 'KVC 994T', toPlate: 'KVC 995T' });
+        expect(dispatch.requireFreightPublic(aboard.freightId).claimedBy).toBe(baraka.did);
+      });
+
+      it('a breakdown placed by the shift’s last reading, not by the phone, refuses no scanned pass as far: typed digits need the scan', () => {
+        const { f, truck, amos, who } = outOnTheRoad('KVC 996T');
+        const aboard = anOrder(f, dayPlus(0), JENGA);
+        onTruck(f, aboard.freightId, amos.did, true);
+        fleet.reportLocation(amos.did, { lat: -1.33, lng: 36.87 });
+        const b = breakdowns.report(truck.vehicleId, who, { cause: 'engine', note: 'Will not start' });
+        expect(b).toMatchObject({ locationFrom: 'last_known' });
+        seq += 1;
+        const rescue = vehicles.register({ plate: 'KVC 997T', vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg: 8000, ownerName: 'X', equipment: ['TLT', 'FLT'], baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5, managerDid: f.did } as never);
+        const baraka = aDriver(f.did);
+        fleet.couple(baraka.did, rescue.vehicleId);
+        // An hour on, nothing says where the truck stands now: a sure reading 63 km from that last one is no reason to refuse.
+        const later = Date.now() + 60 * 60_000;
+        const there = { lat: -1.9, lng: 36.87, accuracyM: 10, fixAt: new Date(later).toISOString() };
+        expect(() => breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: fleet.handoverPassFor(amos.did)!.split('-').pop()!, position: there }, later)).toThrow(/not sure enough to show you are at KVC 996T/);
+        expect(breakdowns.takeOverByPass(b.breakdownId, baraka.did, { pass: fleet.handoverQrFor(amos.did)!, position: there }, later)).toMatchObject({ fromPlate: 'KVC 996T', toPlate: 'KVC 997T' });
+        expect(dispatch.requireFreightPublic(aboard.freightId).claimedBy).toBe(baraka.did);
+      });
+
       it('moves nothing when the other vehicle is not this fleet’s, nobody is out in it, it is the one that broke down, or there is no room', () => {
         const { truck, amos, b, baraka, aboard, amosCode } = brokenWithLoads('KVC 988T', 'KVC 989T', 3000);
         // Room for 3,000 kg; the two loads weigh 4,000.
