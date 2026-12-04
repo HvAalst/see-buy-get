@@ -20,7 +20,7 @@ import type { Uploaded } from '../../shared/upload';
 import { downloadZpl } from '../../shared/download';
 import { labelGot, usePaper } from '../../shared/ui/PaperSheet';
 import { holdPhoto } from '../../shared/heldPhotos';
-import { errorSentence } from '../../shared/ui';
+import { errorSentence, type BadgeRead } from '../../shared/ui';
 import { sealTries, type SealTries, type UnitHold } from '../../shared/tamper';
 import type { DropView, HubHandover, LoadView, MdpView, NewToteView, ParcelRow, RatesView, SortView, ToteView } from './types';
 import { clearStaff, readStaff, saveStaff, type StaffAtCounter, type StaffSession } from '../agent/staff';
@@ -749,6 +749,12 @@ export function useMdpApp() {
     [client],
   );
 
+  /**
+   * 2026-12-04 — WHO A BADGE IS (the owner: "go ahead with your suggestions"): the driver's name, the plate of their shift and
+   * their badge photo, read with the pass in the field (shared/ui/BadgeHolder.tsx), the answer as it came.
+   */
+  const readBadge = useCallback<BadgeRead>(async (shown) => (client && shown ? client.api.readBadge(shown) : null), [client]);
+
   /** …and for a thermal label printer. */
   const thermalBagTag = useCallback(
     async (code: string) => {
@@ -1188,6 +1194,7 @@ export function useMdpApp() {
       printBagTag,
       renewBagTag,
       bagTypingClosed,
+      readBadge,
       thermalBagTag,
       sendPapers,
       setPrice,

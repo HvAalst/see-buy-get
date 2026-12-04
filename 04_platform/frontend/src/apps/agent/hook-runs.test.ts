@@ -341,3 +341,21 @@ describe('a bag received on its seal, a wrong number at a time', () => {
     await app.stop();
   });
 });
+
+/*
+ * 2026-12-04 — WHO A BADGE IS, at the counter (the owner: "go ahead with your suggestions only"): the screens ask the app
+ * with what is in the pass field; the app asks the server with exactly that, and nothing for an empty field.
+ */
+describe('who a badge is, read at the counter', () => {
+  it('asks the server with the pass as it was scanned, and gives back its answer as it came', async () => {
+    const who = { badgeId: 'DRV-7CFC59B2', name: 'Amos Kiprotich', plate: 'KMEA 123B' };
+    const server = standInServer(openShop({ readBadge: { data: who } }));
+    const app = await runShopApp(server);
+    server.clear();
+    expect(await app.actions.readBadge('DRV-7CFC59B2-482913')).toEqual({ data: who, error: null });
+    expect(server.called('readBadge')).toEqual([['DRV-7CFC59B2-482913']]);
+    expect(await app.actions.readBadge('')).toBeNull();
+    expect(server.called('readBadge')).toHaveLength(1);
+    await app.stop();
+  });
+});

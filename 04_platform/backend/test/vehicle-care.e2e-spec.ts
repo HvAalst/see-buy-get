@@ -29,6 +29,10 @@ describe('a vehicle’s upkeep, over the wire', () => {
   let http: () => ReturnType<typeof request>;
   const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
   const digits = () => String(Math.floor(Math.random() * 9_000_000) + 1_000_000);
+  // 2026-12-04 — a truck's plate is typed to find it, so no two trucks here share one: three random digits did, now and
+  // then, and another fleet's truck was found (CANNOT_COUPLE where a wrong check code was meant).
+  let platesMade = 0;
+  const plateNo = () => String(++platesMade).padStart(3, '0');
   const PIN = '48261';
   let operator = '';
 
@@ -134,7 +138,7 @@ describe('a vehicle’s upkeep, over the wire', () => {
     const mailed = await http().post('/v1/sbg/identity/email/request').send({ email }).expect(201);
     const enrolled = await http().post('/v1/sbg/identity/enroll').send({ ...AGREED, phone, pin: PIN, email, emailCode: mailed.body.code }).expect(201);
     const session = await http().post('/v1/sbg/drivers/session').send({ phone, pin: PIN, device: enrolled.body.device }).expect(201);
-    const plate = `CHK ${n.slice(-3)}T`;
+    const plate = `CHK ${plateNo()}T`;
     const truck = app.get(VehicleService).register({ plate, vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg: 8000, ownerName: 'Check Fleet', equipment: ['TLT', 'FLT'], baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5, managerDid: m.did } as never);
     return { fleetDid: m.did, office, did, token: session.body.token.access_token as string, truckId: truck.vehicleId, plate };
   }
@@ -153,7 +157,7 @@ describe('a vehicle’s upkeep, over the wire', () => {
     const mailed = await http().post('/v1/sbg/identity/email/request').send({ email }).expect(201);
     const enrolled = await http().post('/v1/sbg/identity/enroll').send({ ...AGREED, phone, pin: PIN, email, emailCode: mailed.body.code }).expect(201);
     const session = await http().post('/v1/sbg/drivers/session').send({ phone, pin: PIN, device: enrolled.body.device }).expect(201);
-    const plate = `RSC ${n.slice(-3)}T`;
+    const plate = `RSC ${plateNo()}T`;
     const truck = app.get(VehicleService).register({ plate, vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg: 8000, ownerName: 'Check Fleet', equipment: ['TLT', 'FLT'], baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5, managerDid: fleetDid } as never);
     return { did, token: session.body.token.access_token as string, truckId: truck.vehicleId, plate };
   }
@@ -422,18 +426,22 @@ describe('a vehicle’s upkeep, over the wire', () => {
     // 2026-12-03 — six digits typed, where nobody knows the truck stands, are not taken: the pass's QR code is scanned.
     expect((await takeOver({ pass: code }).expect(409)).body.code).toBe('NOT_NEAR');
     expect(session.handoverQr.startsWith(`${pass}:`)).toBe(true);
-    const wrong = `${pass.slice(0, -6)}${code === '000000' ? '111111' : '000000'}${session.handoverQr.slice(pass.length)}`;
-    expect((await takeOver({ pass: wrong })).body.code).toBe('DRIVER_PASS_WRONG');
+    // 2026-12-04 — every digit changed: a slip of one digit is refused but not counted (FleetService slipOf); and a new one
+    // each time: the same wrong code again is counted once (FleetService countedWrong).
+    const wrongN = (n: number) => `${pass.slice(0, -6)}${code.replace(/\d/g, (c) => String((Number(c) + n) % 10))}${session.handoverQr.slice(pass.length)}`;
+    expect((await takeOver({ pass: wrongN(1) })).body.code).toBe('DRIVER_PASS_WRONG');
     // 2026-12-03 — FIVE WRONG CODES GIVE THE BADGE A NEW ONE, AND THAT IS SAID: to the driver, and to their office, naming
     // who typed the fifth. Four tell nobody.
     const passNotices = async (token: string) => {
       const body = (await http().get('/v1/sbg/notifications/inbox').set(bearer(token)).expect(200)).body;
       return ((body.items ?? body) as Array<{ kind: string; title: string; body: string; link?: string }>).filter((n) => n.kind === 'driver_pass');
     };
-    for (let i = 0; i < 3; i++) expect((await takeOver({ pass: wrong })).body.code).toBe('DRIVER_PASS_WRONG');
+    for (let i = 2; i <= 4; i++) expect((await takeOver({ pass: wrongN(i) })).body.code).toBe('DRIVER_PASS_WRONG');
+    // The first again: no new guess, so not a fifth.
+    expect((await takeOver({ pass: wrongN(1) })).body.code).toBe('DRIVER_PASS_WRONG');
     await new Promise((r) => setTimeout(r, 50));
     expect(await passNotices(x.token)).toHaveLength(0);
-    expect((await takeOver({ pass: wrong })).body.code).toBe('DRIVER_PASS_WRONG');
+    expect((await takeOver({ pass: wrongN(5) })).body.code).toBe('DRIVER_PASS_WRONG');
     await new Promise((r) => setTimeout(r, 50));
     const toDriver = await passNotices(x.token);
     // 2026-12-04 — it opens “Show my badge” itself, where the new code is (one tap; the review of 12-04).

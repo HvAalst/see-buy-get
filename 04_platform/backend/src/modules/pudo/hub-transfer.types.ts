@@ -67,4 +67,6 @@ export interface HubTransfer {
 export interface HubTransferInput {
   driverBadgeId?: string;
   exceptions?: Array<{ note: string; photoRef?: string }>;
+  /** 2026-12-04 — the hub's person taking it over, by their own sign-in's key: a wrong pass code is counted as theirs. */
+  by?: string;
 }

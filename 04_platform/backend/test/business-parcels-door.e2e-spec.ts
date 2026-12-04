@@ -204,7 +204,8 @@ describe('a business’s parcel delivered to its own place', () => {
     // The shop is where the pass was shown: five wrong codes there give the rider's badge a new code, and the rider's notice
     // names the shop (the review of 12-04); the pass read again off the phone hands over.
     const typed = app.get(FleetService).handoverPassFor(rider.did)!;
-    const wrongPass = (n: number) => `${rider.badge}-${String((Number(typed.slice(-6)) + n) % 1_000_000).padStart(6, '0')}`;
+    // 2026-12-04 — every digit changed: a slip of one digit is refused but not counted (FleetService slipOf).
+    const wrongPass = (n: number) => `${rider.badge}-${typed.slice(-6).replace(/\d/g, (c) => String((Number(c) + n) % 10))}`;
     for (let n = 1; n <= 5; n += 1) expect((await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${id}`).set(kisumu.token).send({ badge: wrongPass(n) }).expect(403)).body.code).toBe('DRIVER_PASS_WRONG');
     const riderToken = bearer((await http().post('/v1/auth/token').send({ role: 'driver', did: rider.did, type: 'client_credentials' }).expect(201)).body.access_token);
     const inbox = async () => JSON.stringify((await http().get('/v1/sbg/notifications/inbox').set(riderToken).expect(200)).body);
@@ -212,6 +213,12 @@ describe('a business’s parcel delivered to its own place', () => {
     expect(await eventually(async () => (await inbox()).includes(`Five wrong codes were tried with your badge at Kisumu BPO ${tag}.`), 2000)).toBe(true);
     await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${id}`).set(kisumu.token).send({ badge: rider.pass }).expect(403);
     rider.pass = app.get(FleetService).handoverQrFor(rider.did)!;
+    // 2026-12-04 — who the badge is, at the counter, read with the pass off the rider's phone (the owner: "go ahead with your
+    // suggestions"): their name and the plate of their shift, kept on no phone; a counter's read, not a driver's.
+    const shownAs = await http().post('/v1/sbg/fleet/badges/read').set(kisumu.token).send({ driverBadgeId: rider.pass }).expect(201);
+    expect(shownAs.headers['cache-control']).toMatch(/no-store/);
+    expect(shownAs.body).toEqual({ badgeId: rider.badge, name: expect.stringMatching(/^Otieno/), plate: expect.any(String) });
+    await http().post('/v1/sbg/fleet/badges/read').set(riderToken).send({ driverBadgeId: rider.pass }).expect(403);
     expect(await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${id}`).set(kisumu.token).send({ badge: rider.pass }).expect(201).then((r) => r.body)).toEqual([]);
     const handed = app.get(ParcelService).get(id);
     expect(handed).toMatchObject({ status: 'Delivered', doorLoad: { freightId: load.freightId, code: load.code } });

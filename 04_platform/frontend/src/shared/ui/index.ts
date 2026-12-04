@@ -65,6 +65,7 @@ export { PlaceView, PlaceWords, type PlaceViewProps, type PlaceWordsProps } from
 export { StaticMap, type StaticMapProps } from './StaticMap';
 export { QrBlock, type QrBlockProps } from './QrBlock';
 export { LiveBagTag, LIVE_TAG_EVERY_MS, LIVE_TAG_STALE_MS, type LiveBagTagProps, type LiveTag, type LiveTagRead } from './LiveBagTag';
+export { BadgeHolder, BADGE_READ_WAIT_MS, passWhole, type BadgeHolderProps, type BadgeHolderShown, type BadgeRead } from './BadgeHolder';
 export { Scanner, type ScannerProps } from './Scanner';
 export { ScanField, type ScanFieldProps } from './ScanField';
 export { FeedbackFlash } from './FeedbackFlash';

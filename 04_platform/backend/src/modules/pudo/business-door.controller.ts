@@ -5,7 +5,7 @@ import { Roles } from '../../foundation/auth/scopes.decorator';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { actingDid } from '../../foundation/auth/acting';
-import { AtTheCounter } from '../../foundation/auth/at-the-counter';
+import { AtTheCounter, staffKeyOf } from '../../foundation/auth/at-the-counter';
 import { AgentService } from './agent.service';
 import { BusinessDoorService, type ShopDoorHandover } from './business-door.service';
 import { HandToDriverDto } from './call-off.types';
@@ -46,7 +46,7 @@ export class BusinessDoorController {
   handToDoorDriver(@Param('did') did: string, @Param('parcelId') parcelId: string, @Body() dto: HandToDriverDto, @Actor() actor: IntrospectionResult): ShopDoorHandover[] {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.businessDoorDoor.aShopHandsOverAt'));
     const shop = this.shop(did, actor);
-    return this.doors.hand(did, parcelId, dto.badge, actor?.actorName?.trim() || shop.shopName);
+    return this.doors.hand(did, parcelId, dto.badge, actor?.actorName?.trim() || shop.shopName, Date.now(), staffKeyOf(actor));
   }
 
   private shop(did: string, actor: IntrospectionResult, staffMayRead = false) {

@@ -27,7 +27,7 @@ import { priceFromRow, type CounterPriceRow } from './counterPrice';
 import { sealTries, type SealTries, type TamperUnit, type UnitHold } from '../../shared/tamper';
 import type { BagClosedWith } from '../../shared/bagSeal';
 import { t } from '../../shared/i18n'; // plain t(): toasts/notes are built at action time in the shop's active locale
-import { errorSentence, refusalSentence, type LiveTagRead } from '../../shared/ui';
+import { errorSentence, refusalSentence, type BadgeRead, type LiveTagRead } from '../../shared/ui';
 import { stickerProof, stickerScanned } from '../../shared/sticker';
 import { goodsWordAsked } from '../../shared/ui/GoodsWord';
 import { fiscalBody, fiscalCodesAsked, type FiscalCard, type FiscalCodeBody } from '../../shared/fiscal-codes';
@@ -1478,6 +1478,11 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
    * every 30 seconds, and no signal is told apart from a refusal (the bag is not here any more) — the review of 12-04.
    */
   const bagSticker = useCallback<LiveTagRead>(async (code) => (client && code ? client.api.bagSticker(code) : null), [client]);
+  /**
+   * 2026-12-04 — WHO A BADGE IS (the owner: "go ahead with your suggestions"): the driver's name, the plate of their shift and
+   * their badge photo, read with the pass in the field (shared/ui/BadgeHolder.tsx), the answer as it came.
+   */
+  const readBadge = useCallback<BadgeRead>(async (shown) => (client && shown ? client.api.readBadge(shown) : null), [client]);
   /**
    * 2026-12-04 — A BAG'S TAG TO PRINT, as the paper sheet shows it (the review of 12-04: a bag made here had no tag once it
    * left this screen): its QR code and check code as a picture, to put on the bag. Its refusal, or no picture, said.
@@ -3177,6 +3182,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       setReceiveBag,
       setReceiveCheck,
       bagSticker,
+      readBadge,
       bagTagPaper,
       openClosedBag,
       renewBagTag,

@@ -26,5 +26,14 @@ export function isShopStaff(actor: IntrospectionResult | undefined): boolean {
   return (actor?.role === 'agent' || actor?.role === 'mdp') && typeof actor.revocationKey === 'string' && actor.revocationKey.startsWith(SHOP_STAFF_KEY_PREFIX);
 }
 
+/**
+ * 2026-12-04 — WHICH OF THE PLACE'S PEOPLE this is, by the key their own sign-in is revoked by: a counter's wrong badge codes
+ * are counted per person (the owner: "go ahead with your suggestions"), so one person's slips at a busy hub do not stop the
+ * others typing. Nothing for the place's own sign-in: it is counted as the place.
+ */
+export function staffKeyOf(actor: IntrospectionResult | undefined): string | undefined {
+  return isShopStaff(actor) ? actor!.revocationKey : undefined;
+}
+
 /** Said to a member of a shop's staff at a door that is the owner's. */
 export const OWNER_ONLY = 'The owner does this, signed in as the shop or the hub. Its people work the counter and the floor.';

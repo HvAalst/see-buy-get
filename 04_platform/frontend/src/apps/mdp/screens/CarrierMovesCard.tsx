@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, narrow, type SbgClient, type SbgError } from '../../../lib/sbg';
 import { useT } from '../../../shared/i18n';
-import { Button, Card, ErrorNote, Listing, Note, refusalSentence, ScanField, Sheet } from '../../../shared/ui';
+import { BadgeHolder, Button, Card, ErrorNote, Listing, Note, refusalSentence, ScanField, Sheet } from '../../../shared/ui';
 import { CARRIER_WAYS_BACK, moveLine, sendBody, type CarrierMovesView, type CarrierMoveView, type CarrierWayBack, type HubCarrierView } from '../carriers';
 import type { MdpView } from '../types';
 
@@ -199,6 +199,8 @@ function SendSheet({ api, mdpId, kinds, onClose, onSent }: { api: Api; mdpId: st
         ))}
       </div>
       <ScanField id="move-pass" label={t('mdp.moves.passLabel')} value={form.badge} onValue={(v) => setForm({ ...form, badge: v })} expect="badge" placeholder={t('mdp.moves.passScan')} upper />
+      {/* 2026-12-04 — who the pass is: the face and name to match with the driver taking the carriers. */}
+      <BadgeHolder shown={form.badge} read={(shown) => api.readBadge(shown)} />
       {problem ? <Note tone="danger" icon="warning" title={problem} /> : null}
       <Button chevron={false} busy={busy} onClick={() => void send()}>
         {t('mdp.moves.sendYes')}

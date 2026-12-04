@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { slotName } from '../../../shared/shelfSlot';
 import type { Result, SbgClient } from '../../../lib/sbg';
-import { Button, Card, ScanField } from '../../../shared/ui';
+import { BadgeHolder, Button, Card, ScanField, type BadgeRead } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 
 /** A business's parcel here, waiting for the driver of the load that takes it to the business's own door. */
@@ -33,7 +33,7 @@ export function doorHandoverLine(h: ShopDoorHandover, t: ReturnType<typeof useT>
  * one of its own places: it stays on the shelf, and the shop hands it to nobody but the driver who took its load — their
  * pass scanned at the counter, as a bag is handed over. No code is asked: the receiver is not the one collecting.
  */
-export function DoorHandoverCard({ sbg, shopDid }: { sbg: SbgClient | null; shopDid: string | undefined }) {
+export function DoorHandoverCard({ sbg, shopDid, readBadge }: { sbg: SbgClient | null; shopDid: string | undefined; readBadge?: BadgeRead }) {
   const t = useT();
   const [items, setItems] = useState<ShopDoorHandover[]>([]);
   const [passes, setPasses] = useState<Record<string, string>>({});
@@ -83,6 +83,8 @@ export function DoorHandoverCard({ sbg, shopDid }: { sbg: SbgClient | null; shop
                   <span class="doorhand__line">
                     <ScanField id={`door-${h.parcelId}`} label={t('agent.door.passLabel')} value={pass} onValue={(v) => setPasses((p) => ({ ...p, [h.parcelId]: v }))} expect="badge" placeholder={t('agent.door.passScan')} upper />
                   </span>
+                  {/* 2026-12-04 — who the pass is: the face and name to match with the driver at the counter. */}
+                  <BadgeHolder shown={pass} read={readBadge} />
                   <Button full={false} chevron={false} busy={busy === h.parcelId} disabled={!pass.trim()} onClick={() => void hand(h)}>
                     {t('agent.door.hand')}
                   </Button>

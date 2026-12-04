@@ -274,6 +274,8 @@ export const COUNTRY_RULES: ReadonlyArray<readonly [RegExp, CountrySource]> = [
   // making a record from the console: the country it will be in is in the body, not yet read here
   [/^POST sbg\/(agents|mdps|entities|imports|depots|vehicles|drivers|drivers\/onboard|drivers\/payout|fleet\/managers)$/, every(NOT_YET)],
   [/^[A-Z]+ sbg\/(parcels\/(accept|book-freight|collect|handover|handover\/manifest))$/, every(NOT_YET)],
+  // 2026-12-04 — who a badge is, read at a counter: the driver it names is in the body, as at the hand-over it comes before.
+  [/^POST sbg\/fleet\/badges\/read$/, every(NOT_YET)],
   [/^GET sbg\/(depots)$/, every(NOT_YET)],
   // 2026-12-02 — a haulier's own announced visits: read and called off under the company staff name, like the yard finder.
   [/^[A-Z]+ sbg\/depot-arrivals(\/|$)/, every(NOT_YET)],

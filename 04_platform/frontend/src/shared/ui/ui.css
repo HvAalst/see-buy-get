@@ -3069,6 +3069,61 @@ button.chip--on::before,
   flex: 1;
   min-width: 0;
 }
+/* 2026-12-04 — who a badge is, under the field a counter scans it into (shared/ui/BadgeHolder.tsx): the driver's badge photo,
+   their name and their plate, for the Shop and Hub apps alike. Said in words beside the photo, never by a colour; the photo
+   square and large enough to tell a face by. */
+.badgeholder {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0 4px;
+  padding: 12px;
+  border: 1px solid var(--bd-soft);
+  border-radius: 12px;
+  background: var(--card);
+}
+.badgeholder__face {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--blue-light);
+  color: var(--blue-dark);
+}
+.badgeholder__face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.badgeholder__body {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.badgeholder__name {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--tx);
+  overflow-wrap: anywhere;
+}
+.badgeholder__s {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--tx2);
+}
+.badgeholder__ask {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--tx);
+}
 /* 2026-11-01 — Share SeeBuyGet: the sheet every app's menu opens (shared/account/ShareSheet.tsx), styled here so it
    looks the same in the shop, hub, driver, fleet, store and business apps, none of which carry the Send app's rows. */
 .share__lede {

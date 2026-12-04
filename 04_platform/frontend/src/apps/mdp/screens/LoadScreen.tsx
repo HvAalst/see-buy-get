@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Explainer, Icon, Listing, Note, ReadAloud, ScanField } from '../../../shared/ui';
+import { BadgeHolder, Button, Card, ErrorNote, Explainer, Icon, Listing, Note, ReadAloud, ScanField } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { BagCloseFields } from '../../../shared/BagSealFields';
 import { closeReady, closureBody, EMPTY_BAG_CLOSE, type BagCloseForm } from '../../../shared/bagSeal';
@@ -96,6 +96,8 @@ export function LoadScreen({ state, actions }: LoadScreenProps) {
               placeholder={t('mdp.load.scanBadge')}
               upper
             />
+            {/* 2026-12-04 — who the pass is: the face and name to match with the driver at the bay. */}
+            <BadgeHolder shown={f.badge} read={actions.readBadge} />
             <p class="card__note">{t('mdp.load.oneScan')}</p>
           </Card>
 

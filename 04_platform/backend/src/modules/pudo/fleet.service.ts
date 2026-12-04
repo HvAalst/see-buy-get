@@ -57,10 +57,13 @@ export const WRONG_HANDOVER_CODES = 5;
 /**
  * 2026-12-04 — wrong pass codes one counter (or one driver taking over loads) may type in a day; past them it takes only a
  * scanned pass until the day is out (the review of 12-04). Five wrong codes give a shift a new code, so a counter could
- * otherwise go on trying new codes for ever, about one chance in a million each.
+ * otherwise go on trying new codes for ever, about one chance in a million each. Counted per person where the place's
+ * people sign in under their own name (PassTypedAt.by), and a slip of one digit is not counted at all (slipOf).
  */
 export const COUNTER_WRONG_PASSES = 10;
 const COUNTER_WRONG_DAY_MS = 24 * 3_600_000;
+/** 2026-12-04 — how many wrong codes already counted are remembered (countedWrong), so a repeat is not counted again. */
+const COUNTED_WRONG_KEPT = 20_000;
 /** 2026-12-04 — how far back a pass of an earlier shift is still recognised as one (a step kept on a counter's phone without signal). */
 const EARLIER_SHIFT_MS = 7 * 24 * 3_600_000;
 /** Six digits: short enough to read out at a counter whose scanner is broken. */
@@ -136,6 +139,30 @@ export interface PassTypedAt {
   name?: string;
   driver?: boolean;
   staff?: boolean;
+  /**
+   * 2026-12-04 — one of the place's own people, by the key of their own sign-in (staffKeyOf): their wrong codes are counted
+   * as theirs, not the place's, so one person's slips at a busy counter do not stop the others typing (the owner: "go ahead
+   * with your suggestions"). The place is still `did` and `name`: it is the place a notice names.
+   */
+  by?: string;
+}
+
+/**
+ * 2026-12-04 — A SLIP, NOT A GUESS (the owner: "go ahead with your suggestions"): a code one digit off this shift's, or with
+ * two digits side by side swapped, is the code mistyped by somebody reading it off the driver's phone. It is refused in the
+ * same words as any wrong code and counted nowhere — not against the counter's day, not towards the driver's new code. A
+ * guesser learns nothing from it: the answer is the same, and about sixty codes in a million are a slip of any one code.
+ */
+export function slipOf(right: string, typed: string): boolean {
+  if (right.length !== typed.length || right === typed) return false;
+  const off: number[] = [];
+  for (let i = 0; i < right.length; i += 1) {
+    if (right[i] === typed[i]) continue;
+    off.push(i);
+    if (off.length > 2) return false;
+  }
+  if (off.length === 1) return true;
+  return off[1] === off[0] + 1 && right[off[0]] === typed[off[1]] && right[off[1]] === typed[off[0]];
 }
 
 /** One vehicle a driver could start today on — projected for the picker, with whether it is free right now. */
@@ -239,6 +266,13 @@ export class FleetService {
    * COUNTER_WRONG_PASSES it takes only a scanned pass until the day is out (the review of 12-04).
    */
   private readonly wrongPassesAt = new PersistentMap<string, { count: number; since: string }>('pudo-fleet-pass-wrong-at');
+  /**
+   * 2026-12-04 — the wrong codes already counted, by who typed them, the shift they were tried on and the code, with when:
+   * the same wrong code again is no new guess (a counter that read who a badge is and then pressed hand over with the same
+   * code, or pressed it twice), so it is refused in the same words and counted once (the owner: "go ahead with your
+   * suggestions": a counter shows who a badge is as the pass is typed). In memory: a restart counts a repeat once more.
+   */
+  private readonly countedWrong = new Map<string, number>();
   /**
    * 2026-12-04 — the drivers who put a vehicle on their own list by starting a shift with its sticker though it was not on
    * it, by vehicle id. A new sticker for the vehicle takes it off their lists again: the office told of such a start makes
@@ -938,11 +972,14 @@ export class FleetService {
     // no code of theirs was tried.
     if (!/^\d{6}$/.test(code)) throw refused('DRIVER_PASS_WRONG', said(this.activeForDriver(driver.did) ? 'refuse.fleet.passWrong' : 'refuse.fleet.driverNotOnShift'));
     const active = this.activeForDriver(driver.did);
+    // 2026-12-04 — counted as the person who typed it where the place's people sign in under their own name, else as the
+    // place, or the driver taking over loads (the owner: "go ahead with your suggestions").
+    const counted = at?.by ?? at?.did;
     // 2026-12-04 — A COUNTER THAT TYPED TOO MANY WRONG PASS CODES TODAY TAKES ONLY A SCANNED ONE until the day is out (the
     // review of 12-04). The badge still never locks for the driver: the QR code on their phone works there as anywhere.
-    if (active && at?.did && this.typedTooMany(at.did, now) && !this.passScanned(shown, driver.did)) {
+    if (active && counted && this.typedTooMany(counted, now) && !this.passScanned(shown, driver.did)) {
       // 2026-12-04 — said to whoever tried: a counter, or a driver taking over loads at the roadside (the second review of 12-04).
-      throw refused('CODE_LOCKED', said(at.driver ? 'refuse.fleet.passScanOnlyTaker' : 'refuse.fleet.passScanOnly'), { field: 'driverBadgeId' });
+      throw refused('CODE_LOCKED', said(at?.driver ? 'refuse.fleet.passScanOnlyTaker' : 'refuse.fleet.passScanOnly'), { field: 'driverBadgeId' });
     }
     const kept = active ? this.handoverCodes.get(active.assignmentId) : undefined;
     if (active && kept && timingSafeEqual(Buffer.from(kept), Buffer.from(code))) {
@@ -956,8 +993,12 @@ export class FleetService {
     if (active && this.earlierShiftHad(driver.did, code, active.assignmentId, now)) {
       throw refused('DRIVER_PASS_WRONG', said('refuse.fleet.passOfEarlierShift'));
     }
+    // 2026-12-04 — a slip of one digit, or two side by side swapped: refused as wrong, counted nowhere (slipOf).
+    if (active && kept && slipOf(kept, code)) throw refused('DRIVER_PASS_WRONG', said('refuse.fleet.passWrong'));
+    // 2026-12-04 — the same wrong code again from the same counter for this shift: refused, counted once (countedWrong).
+    if (active && counted && this.countedAlready(`${counted}|${active.assignmentId}|${code}`, now)) throw refused('DRIVER_PASS_WRONG', said('refuse.fleet.passWrong'));
     if (active) {
-      if (at?.did) this.countTypedWrong(at.did, now);
+      if (counted) this.countTypedWrong(counted, now);
       const wrong = (this.wrongCodes.get(active.assignmentId) ?? 0) + 1;
       if (wrong >= WRONG_HANDOVER_CODES) {
         const was = this.handoverCodes.get(active.assignmentId);
@@ -983,6 +1024,22 @@ export class FleetService {
   private typedTooMany(atDid: string, now: number): boolean {
     const day = this.wrongPassesAt.get(atDid);
     return Boolean(day && now - Date.parse(day.since) < COUNTER_WRONG_DAY_MS && day.count >= COUNTER_WRONG_PASSES);
+  }
+
+  /**
+   * 2026-12-04 — whether this wrong code was counted already from there, for this shift, in the last day; noted as counted
+   * when it was not. The oldest are let go past COUNTED_WRONG_KEPT, which only ever counts a repeat once more.
+   */
+  private countedAlready(key: string, now: number): boolean {
+    const at = this.countedWrong.get(key);
+    if (at !== undefined && now - at < COUNTER_WRONG_DAY_MS) return true;
+    this.countedWrong.delete(key);
+    this.countedWrong.set(key, now);
+    for (const old of this.countedWrong.keys()) {
+      if (this.countedWrong.size <= COUNTED_WRONG_KEPT) break;
+      this.countedWrong.delete(old);
+    }
+    return false;
   }
 
   /** …one more, kept: a day begins at the first wrong code after the last day ran out. */

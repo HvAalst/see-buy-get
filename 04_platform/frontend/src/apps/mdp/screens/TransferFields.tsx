@@ -1,4 +1,4 @@
-import { Button, Note, PhotoField, ScanField } from '../../../shared/ui';
+import { BadgeHolder, Button, Note, PhotoField, ScanField, type BadgeRead } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import type { Uploaded } from '../../../shared/upload';
 import { MAX_TRANSFER_EXCEPTIONS, type TransferForm } from '../transfer';
@@ -9,6 +9,8 @@ export interface TransferFieldsProps {
   onChange: (next: TransferForm) => void;
   upload: (file: File) => Promise<Uploaded>;
   disabled?: boolean;
+  /** 2026-12-04 — who the pass is, read as it is scanned (shared/ui/BadgeHolder.tsx). */
+  readBadge?: BadgeRead;
 }
 
 /**
@@ -16,13 +18,15 @@ export interface TransferFieldsProps {
  * who brought it, scanned; and what is wrong with it, each thing in words with a photograph where one is taken. The person
  * receiving it is whoever is signed in.
  */
-export function TransferFields({ fromCountry, value, onChange, upload, disabled }: TransferFieldsProps) {
+export function TransferFields({ fromCountry, value, onChange, upload, disabled, readBadge }: TransferFieldsProps) {
   const t = useT();
   const set = (i: number, part: Partial<TransferForm['exceptions'][number]>) => onChange({ ...value, exceptions: value.exceptions.map((e, j) => (j === i ? { ...e, ...part } : e)) });
   return (
     <>
       <Note tone="info" icon="info" title={t('mdp.transfer.title', { country: fromCountry })} detail={t('mdp.transfer.lede')} />
       <ScanField id="drop-pass" label={t('mdp.transfer.pass')} value={value.pass} onValue={(v) => onChange({ ...value, pass: v })} expect="badge" placeholder="DRV-000000-000000" upper enterKeyHint="next" />
+      {/* 2026-12-04 — who the pass is: the face and name to match with the driver handing the bag over. */}
+      <BadgeHolder shown={value.pass} read={readBadge} />
       {value.exceptions.map((e, i) => (
         <div key={i} class="field" style="margin-top:12px">
           <label class="field__label" for={`drop-wrong-${i}`}>

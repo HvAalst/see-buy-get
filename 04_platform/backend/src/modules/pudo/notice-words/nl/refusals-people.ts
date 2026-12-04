@@ -100,7 +100,7 @@ export const NL_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   // fleet.service.ts — shifts, vehicles, positions
   'refuse.fleet.passNeeded': 'Het badgenummer van een chauffeur alleen geeft niets mee. Vraag de chauffeur om “Mijn badge tonen” in zijn app te openen, en scan die, of typ de code eronder.',
   'refuse.fleet.passWrong': 'Dat is niet de code op de telefoon van de chauffeur voor deze dienst. Vraag hem om “Mijn badge tonen” opnieuw te openen, en scan hem van daaruit.',
-  'refuse.fleet.passScanOnly': 'Bij deze balie zijn het afgelopen etmaal te veel verkeerde badgecodes geprobeerd, dus de code van een chauffeur wordt hier voorlopig niet getypt aangenomen. Vraag de chauffeur “Mijn badge tonen” opnieuw te openen, en scan de QR-code.',
+  'refuse.fleet.passScanOnly': 'Je hebt het afgelopen etmaal te veel verkeerde badgecodes getypt, dus voorlopig wordt een chauffeurscode die jij typt niet aangenomen. Vraag de chauffeur “Mijn badge tonen” opnieuw te openen, en scan de QR-code.',
   'refuse.fleet.passScanOnlyTaker': 'Je hebt het afgelopen etmaal te veel verkeerde badgecodes geprobeerd, dus de code van een chauffeur wordt voorlopig niet getypt aangenomen vanaf je telefoon. Scan de QR-code onder “Mijn badge tonen” op hun telefoon.',
   'refuse.fleet.cannotLoadNow': 'Je kunt nu geen lading aannemen: {why}',
   'refuse.fleet.cannotLoadStatus': 'Je kunt nu geen lading aannemen: je account is {status}.',

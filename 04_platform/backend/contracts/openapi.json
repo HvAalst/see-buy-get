@@ -20357,6 +20357,38 @@
         ]
       }
     },
+    "/v1/sbg/fleet/badges/read": {
+      "post": {
+        "operationId": "Sbg.readBadge",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadBadgeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadgeHolderView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-04 — WHO A BADGE IS, at a counter (the owner: \"go ahead with your suggestions\", of showing the driver's face and\nname where a badge is read): the driver's name, the plate of their shift's vehicle and their badge picture, read with the\npass the counter was shown and proved as at every door (FleetService.badgeShown: a wrong code counts as one, a slip of\none digit does not). So whoever is at the counter sees who they hand to, and a badge lent to somebody else shows a face\nthat is not the one in front of them. The Fleet app has promised it since the picture was first asked for (\"so a\nshopkeeper handing over a bag can see who they are expecting\"); no counter showed it. A bus driver on staff's corridor\nlist has no picture. Nothing of it is kept on a phone.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/parcels/handover/manifest": {
       "post": {
         "operationId": "Sbg.handoverManifest",
@@ -77633,6 +77665,46 @@
           "weightKg",
           "destPudoDid",
           "budgetCap"
+        ]
+      },
+      "ReadBadgeDto": {
+        "type": "object",
+        "properties": {
+          "driverBadgeId": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "driverBadgeId"
+        ]
+      },
+      "BadgeHolderView": {
+        "type": "object",
+        "properties": {
+          "badgeId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "The driver's name, as their fleet keeps it; a bus driver's as staff's corridor list has it."
+          },
+          "plate": {
+            "type": "string",
+            "description": "The plate of the vehicle of their shift. Absent for a bus driver on staff's corridor list."
+          },
+          "photo": {
+            "type": "string",
+            "description": "Their badge picture, small, as a data URL: absent when their fleet added none. Never kept on a phone."
+          },
+          "corridor": {
+            "type": "boolean",
+            "description": "A bus driver on staff's corridor list, who has no app and so no picture."
+          }
+        },
+        "required": [
+          "badgeId",
+          "name"
         ]
       },
       "HandoverManifestDto": {

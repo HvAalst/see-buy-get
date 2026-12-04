@@ -316,6 +316,22 @@ export class HandoverManifestParcel {
   leftBehindBefore?: string;
 }
 
+/**
+ * 2026-12-04 — WHO A BADGE IS, read at a counter with the pass it was shown (the owner: "go ahead with your suggestions"):
+ * so whoever is at the counter sees who they hand to before they do.
+ */
+export class BadgeHolderView {
+  badgeId: string;
+  /** The driver's name, as their fleet keeps it; a bus driver's as staff's corridor list has it. */
+  name: string;
+  /** The plate of the vehicle of their shift. Absent for a bus driver on staff's corridor list. */
+  plate?: string;
+  /** Their badge picture, small, as a data URL: absent when their fleet added none. Never kept on a phone. */
+  photo?: string;
+  /** A bus driver on staff's corridor list, who has no app and so no picture. */
+  corridor?: boolean;
+}
+
 /** The bus's list, read after the driver's pass: what this shop must scan onto it. */
 export class HandoverManifest {
   corridorId: string;

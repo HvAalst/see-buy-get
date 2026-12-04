@@ -77,7 +77,7 @@ export class HubTransferService {
     if (tote.carriedBy && this.fleet.passHolder(shown) !== tote.carriedBy) {
       throw refused('FORBIDDEN', said('refuse.hubTransfer.thatPassIsNotThe', { code: tote.code }));
     }
-    const badgeId = this.fleet.badgeShown(shown, { did: hub.did, name: hub.name });
+    const badgeId = this.fleet.badgeShown(shown, { did: hub.did, name: hub.name, ...(input?.by ? { by: input.by } : {}) });
     const driver = this.fleet.resolveBadge(badgeId);
     if (!driver) throw refused('DRIVER_PASS_WRONG', said('refuse.hubTransfer.thatPassIsOfNo'));
     if (tote.carriedBy && driver.driverDid !== tote.carriedBy) {

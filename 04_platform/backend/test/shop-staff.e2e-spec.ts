@@ -208,6 +208,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         'POST sbg/parcels/accept', 'POST sbg/parcels/:id/intake', 'GET sbg/parcels/:id/intake-preview', 'POST sbg/parcels/:id/arrive', 'POST sbg/parcels/:id/shelve',
         'POST sbg/parcels/:id/pickup', 'POST sbg/parcels/collect', 'POST sbg/parcels/:id/collect-confirm', 'POST sbg/parcels/:id/void', 'POST sbg/parcels/:id/dispute',
         'POST sbg/parcels/handover', 'POST sbg/parcels/handover/manifest', 'POST sbg/parcels/:id/rate', 'POST sbg/drivers/:did/rate', 'POST sbg/parcels/book-freight',
+        // 2026-12-04 — who a badge is: the driver's photo, name and plate, read with their pass where it is scanned
+        'POST sbg/fleet/badges/read',
         'GET sbg/parcels/:id', 'GET sbg/parcels', 'GET sbg/agents/:did/parcels',
         // round 27 — the label of a parcel taken in at this counter, for its thermal label printer
         'GET sbg/agents/:did/parcels/:id/label.zpl',

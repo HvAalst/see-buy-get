@@ -3,7 +3,7 @@ import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guar
 import { ApiQuery } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { Actor } from '../../foundation/auth/actor.decorator';
-import { AtTheCounter } from '../../foundation/auth/at-the-counter';
+import { AtTheCounter, staffKeyOf } from '../../foundation/auth/at-the-counter';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles, Scopes } from '../../foundation/auth/scopes.decorator';
 import { zplOut } from '../../foundation/label/zpl';
@@ -145,7 +145,7 @@ export class CallOffController {
   handToDriver(@Param('id') id: string, @Param('parcelId') parcelId: string, @Body() dto: HandToDriverDto, @Actor() actor: IntrospectionResult): HubHandoverView[] {
     const hub = this.assertHub(id, actor);
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.callOffDoor.aHubHandsOverAt'));
-    return this.callOffs.handToDriver(id, parcelId, dto.badge, actor?.actorName?.trim() || hub.name);
+    return this.callOffs.handToDriver(id, parcelId, dto.badge, actor?.actorName?.trim() || hub.name, Date.now(), staffKeyOf(actor));
   }
 
   /** The new label of a parcel turned round at this hub — to print and put over the old one. Its floor's. */

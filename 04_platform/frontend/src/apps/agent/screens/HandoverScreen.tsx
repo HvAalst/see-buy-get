@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { slotName } from '../../../shared/shelfSlot';
 import { OffPlanSheet } from './OffPlanSheet';
-import { Button, Card, ErrorNote, Icon, Listing, Note, Pill, ReadAloud, ScanField, Sheet } from '../../../shared/ui';
+import { BadgeHolder, Button, Card, ErrorNote, Icon, Listing, Note, Pill, ReadAloud, ScanField, Sheet } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { handoverSummary } from '../logic';
 import type { AgentActions, AgentState } from '../useAgentApp';
@@ -64,6 +64,8 @@ export function HandoverScreen({ state, actions }: HandoverScreenProps) {
             enterKeyHint="go"
             onScan={(v) => void actions.readBusList(v)}
           />
+          {/* 2026-12-04 — who the pass is: the face and name to match with the driver at the counter. */}
+          <BadgeHolder shown={f.badge} read={actions.readBadge} />
           {!list ? (
             <Button type="submit" variant="outline" chevron={false} disabled={!f.badge.trim()} busy={f.listState === 'loading'}>
               {t('agent.handover.showList')}

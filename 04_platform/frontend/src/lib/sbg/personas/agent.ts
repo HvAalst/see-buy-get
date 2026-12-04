@@ -355,6 +355,12 @@ export function createAgentApi(sbg: SbgClient) {
     /** The bus's list, read with the driver's pass: what this shop must scan onto this bus. Nothing changes by reading it. */
     busList: (agentDid: string, driverBadgeId: string) => sbg.request((c) => c.POST('/v1/sbg/parcels/handover/manifest', { body: { agentDid, driverBadgeId } })),
 
+    /**
+     * 2026-12-04 — who a badge is: the driver's name, the plate of their shift's vehicle and their badge photo, read with their
+     * pass as every door reads it (a wrong code counts as one there). Nothing changes by reading it, and nothing is kept.
+     */
+    readBadge: (driverBadgeId: string) => sbg.request((c) => c.POST('/v1/sbg/fleet/badges/read', { body: { driverBadgeId } })),
+
     handover: (
       agentDid: string,
       driverBadgeId: string,

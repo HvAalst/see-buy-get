@@ -80,6 +80,14 @@ describe('a hub’s carriers between hubs', () => {
     expect(service.viewOf('mdp_b').here.map((x) => x.moveId)).toEqual([m.moveId]);
   });
 
+  it('proves the pass as typed by the person on the floor who sent them, where the hub’s people sign in as themselves', () => {
+    const { service, cageId } = make();
+    shownAt.length = 0;
+    // 2026-12-04 — a wrong code is counted as that person's, not the hub's (the owner: "go ahead with your suggestions only").
+    service.send('mdp_a', { carrierId: cageId, count: 1, toMdpId: 'mdp_b', driverBadgeId: 'DRV-K-123456', wayBack: 'with_driver' }, 'Grace', T0, 'shopstaff:hsm_grace');
+    expect(shownAt).toEqual([{ did: 'did:hub:a', name: 'Ghala A', by: 'shopstaff:hsm_grace' }]);
+  });
+
   it('back with the driver: the other hub counts them out — never more than came, once — and the owner hears of any short', () => {
     const { service, cageId, told } = make();
     const m = service.send('mdp_a', { carrierId: cageId, count: 2, toMdpId: 'mdp_b', driverBadgeId: 'DRV-K-123456', wayBack: 'with_driver' }, 'Grace', T0);

@@ -33,7 +33,7 @@ import { GeoPoint, Tote, ToteHaul } from './pudo.types';
 import { haversineKm } from './geo';
 import { type HandoverPositionDto, positionAnchor, positionAtAct } from './handover-position';
 import { DriverService, idUnseen } from './driver.service';
-import { FleetService } from './fleet.service';
+import { FleetService, type PassTypedAt } from './fleet.service';
 import { CargoService } from './cargo.service';
 import { CargoNature, Equipment, VehicleCapability } from './cargo.types';
 import type { UnionPassage } from './country';
@@ -4179,7 +4179,7 @@ export class DispatchService {
    * A SHOP HANDS A BUSINESS'S PARCEL TO THE DRIVER WHO TOOK ITS LOAD TO ITS DOOR (2026-10-29), by their pass: nobody else's,
    * and not before a driver has taken it. Refused, in words the counter can act on, before anything is written.
    */
-  handDeliversParcel(freightId: string, shopDid: string, badgeId: string, byName: string, now: number = Date.now(), at?: { did?: string; name?: string }): { load: Freight; driverDid: string } {
+  handDeliversParcel(freightId: string, shopDid: string, badgeId: string, byName: string, now: number = Date.now(), at?: PassTypedAt): { load: Freight; driverDid: string } {
     const f = this.requireFreight(freightId);
     if (!f.deliversParcel || f.deliversParcel.atShopDid !== shopDid) throw refused('NOT_FOUND', said('refuse.dispatch.noParcelWaitsHereFor'));
     if (f.deliversParcel.handedAt) throw refused('INVALID_STATE', said('refuse.dispatch.parcelWasHandedToIts', { parcelId: f.deliversParcel.parcelId }));
@@ -4198,7 +4198,7 @@ export class DispatchService {
    * counter sees, handed the parcel on with nothing asked (the review of 12-04). Another driver's pass is refused before a
    * try is counted against them.
    */
-  private takerByPass(f: Freight, shown: string, at?: { did?: string; name?: string }): string {
+  private takerByPass(f: Freight, shown: string, at?: PassTypedAt): string {
     const pass = String(shown ?? '').trim();
     if (!f.claimedBy || this.fleet.passHolder(pass) !== f.claimedBy) throw refused('FORBIDDEN', said('refuse.dispatch.thatPassIsNotThe', { code: f.code }));
     const driver = this.fleet.resolveBadge(this.fleet.badgeShown(pass, at));
@@ -4222,7 +4222,7 @@ export class DispatchService {
    * A HUB HANDS A STORE'S PARCEL TO THE DRIVER WHO TOOK ITS LOAD (2026-10-27), by their pass: nobody else's, and not before a
    * driver has taken the load. Refused, in words the counter can act on, before anything is written. Answers the driver.
    */
-  handBringsBack(freightId: string, mdpId: string, badgeId: string, byName: string, now: number = Date.now(), at?: { did?: string; name?: string }): { load: Freight; driverDid: string } {
+  handBringsBack(freightId: string, mdpId: string, badgeId: string, byName: string, now: number = Date.now(), at?: PassTypedAt): { load: Freight; driverDid: string } {
     const f = this.requireFreight(freightId);
     if (!f.bringsBack || f.bringsBack.atMdpId !== mdpId) throw refused('NOT_FOUND', said('refuse.dispatch.noParcelWaitsHereFor'));
     if (f.bringsBack.handedAt) throw refused('INVALID_STATE', said('refuse.dispatch.parcelWasHandedToIts', { parcelId: f.bringsBack.parcelId }));

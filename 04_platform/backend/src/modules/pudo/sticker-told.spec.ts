@@ -1,5 +1,6 @@
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
+import { PersistentMap } from '../../foundation/store/persistent-map';
 import { NotificationService } from './notification.service';
 import { OutboxPushSender } from './push-sender';
 import { NotificationDispatcher } from './notification-dispatcher.service';
@@ -308,6 +309,15 @@ describe('whoever holds a bag hears when five wrong check codes close typing its
       clock.mockRestore();
       notify.mockRestore();
     }
+  });
+
+  // 2026-12-04 — the owner: "go ahead with your suggestions only": a badge notice held back for the hour is in the records,
+  // so a restart in that hour (every release is one) neither loses it nor tells the next one at once as if none had been.
+  it('keeps the badge notices told and held back in the records, not in memory', () => {
+    const { dispatcher } = setUp();
+    const kept = (dispatcher as unknown as { passToldAt: unknown }).passToldAt;
+    expect(kept).toBeInstanceOf(PersistentMap);
+    expect((kept as unknown as { name: string }).name).toBe('pudo-pass-told');
   });
 
   it('says SeeBuyGet staff in the console when the fifth wrong badge code came from there', async () => {

@@ -286,6 +286,11 @@ export class AcceptParcelDto {
 
 }
 
+/** 2026-12-04 — the driver's pass, shown at a counter: who it is, before anything is handed over (BadgeHolderView). */
+export class ReadBadgeDto {
+  @IsString() @MaxLength(200) driverBadgeId!: string;
+}
+
 /** The driver's pass, shown: the bus's list is read with it (the handover itself checks it again). */
 export class HandoverManifestDto {
   @IsOptional() @IsString() agentDid?: string; // operator-override only; normal actors are pinned to their token

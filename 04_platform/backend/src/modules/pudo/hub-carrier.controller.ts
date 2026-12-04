@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
 import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
 import { Actor } from '../../foundation/auth/actor.decorator';
-import { AtTheCounter } from '../../foundation/auth/at-the-counter';
+import { AtTheCounter, staffKeyOf } from '../../foundation/auth/at-the-counter';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { HubCarrierMoveService } from './hub-carrier-move.service';
@@ -61,7 +61,7 @@ export class HubCarrierController {
   @RateLimit(60, 15 * 60)
   send(@Param('id') id: string, @Body() dto: SendCarriersDto, @Actor() actor: IntrospectionResult): CarrierMoveView {
     const hub = this.assertHub(id, actor, false);
-    return this.moves.send(id, dto, actor?.actorName?.trim() || hub.name);
+    return this.moves.send(id, dto, actor?.actorName?.trim() || hub.name, Date.now(), staffKeyOf(actor));
   }
 
   /** The other hub did what was said: counted back out to the driver, taken in as left, or kept aside. Its floor's act. */

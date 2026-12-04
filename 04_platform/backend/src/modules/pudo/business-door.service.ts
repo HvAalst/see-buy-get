@@ -256,7 +256,7 @@ export class BusinessDoorService implements OnModuleInit {
   }
 
   /** The shop hands one to the driver who took its load — by their pass, and to nobody else. */
-  hand(shopDid: string, parcelId: string, badgeId: string, byName: string, now: number = Date.now()): ShopDoorHandover[] {
+  hand(shopDid: string, parcelId: string, badgeId: string, byName: string, now: number = Date.now(), by?: string): ShopDoorHandover[] {
     const d = this.doors.get(parcelId);
     if (!d || d.shopDid !== shopDid || d.state !== 'posted' || !d.freightId) throw refused('NOT_FOUND', said('refuse.businessDoor.noParcelForADoor', { parcelId }));
     // Refused before anything is written: the box must be on this shelf to be handed over.
@@ -272,8 +272,9 @@ export class BusinessDoorService implements OnModuleInit {
       this.tellHoldingShort(d, holding);
       throw refused('WALLET_INSUFFICIENT', said('refuse.businessDoor.owesThisShop', { name: this.vendors.get(d.vendorId).name, amount: number(holding.amount.toFixed(2), holding.amount, 2), currency: holding.currency }));
     }
-    // 2026-12-04 — the shop is where the pass was shown, should its fifth wrong code give the driver a new one.
-    const { load, driverDid } = this.dispatch.handDeliversParcel(d.freightId, shopDid, badgeId, byName, now, { did: shopDid, name: d.shopName });
+    // 2026-12-04 — the shop is where the pass was shown, should its fifth wrong code give the driver a new one; a wrong code
+    // is counted as the person's at its counter who typed it (`by`).
+    const { load, driverDid } = this.dispatch.handDeliversParcel(d.freightId, shopDid, badgeId, byName, now, { did: shopDid, name: d.shopName, ...(by ? { by } : {}) });
     if (holding) {
       this.vendors.billShipment(d.vendorId, parcelId, holding.billed, 0, 0, 0, { kind: 'holding', note: `kept at ${d.shopName} past its free days` });
       this.gate.payLabour(shopDid, holding.amount, parcelId, 'parcel', p.sellerEntityId, 'holding');

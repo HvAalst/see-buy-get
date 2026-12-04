@@ -100,7 +100,7 @@ export const SW_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   // fleet.service.ts — shifts, vehicles, positions
   'refuse.fleet.passNeeded': 'Nambari ya beji ya dereva peke yake haikabidhi chochote. Mwombe dereva afungue “Onyesha beji yangu” kwenye programu yake, na uichanganue, au uandike msimbo ulio chini yake.',
   'refuse.fleet.passWrong': 'Huo si msimbo ulio kwenye simu ya dereva kwa zamu hii. Mwombe afungue “Onyesha beji yangu” tena, na uichanganue kutoka hapo.',
-  'refuse.fleet.passScanOnly': 'Misimbo mingi mno ya beji isiyo sahihi ilijaribiwa kwenye kaunta hii katika siku iliyopita, kwa hiyo msimbo wa dereva haupokelewi hapa kwa kuandikwa kwa sasa. Mwombe dereva afungue “Onyesha beji yangu” tena, kisha uskani msimbo wake wa QR.',
+  'refuse.fleet.passScanOnly': 'Umeandika misimbo mingi mno ya beji isiyo sahihi katika siku iliyopita, kwa hiyo msimbo wa dereva unaouandika haupokelewi kwa sasa. Mwombe dereva afungue “Onyesha beji yangu” tena, kisha uskani msimbo wake wa QR.',
   'refuse.fleet.passScanOnlyTaker': 'Umejaribu misimbo mingi mno ya beji isiyo sahihi katika siku iliyopita, kwa hiyo msimbo wa dereva haupokelewi kutoka kwenye simu yako kwa kuandikwa kwa sasa. Skani msimbo wa QR ulio chini ya “Onyesha beji yangu” kwenye simu yake.',
   'refuse.fleet.cannotLoadNow': 'Huwezi kuchukua mzigo sasa: {why}',
   'refuse.fleet.cannotLoadStatus': 'Huwezi kuchukua mzigo sasa: akaunti yako iko katika hali {status}.',

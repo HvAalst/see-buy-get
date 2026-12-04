@@ -62,7 +62,7 @@ export class HubCarrierMoveService implements OnModuleInit {
    * CARRIERS GO WITH A DRIVER to another hub: which kind of this hub's, how many, to which hub, with whom — the driver's pass,
    * scanned as a bag is loaded — and what happens to them there. Every check before anything is written.
    */
-  send(ownerMdpId: string, input: { carrierId: string; count: number; toMdpId: string; driverBadgeId: string; wayBack: CarrierWayBack }, by: string, now: number = Date.now()): CarrierMoveView {
+  send(ownerMdpId: string, input: { carrierId: string; count: number; toMdpId: string; driverBadgeId: string; wayBack: CarrierWayBack }, by: string, now: number = Date.now(), typedBy?: string): CarrierMoveView {
     const owner = this.mdps.require(ownerMdpId);
     const kind = this.carriers.kindOf(ownerMdpId, input.carrierId);
     if (!kind) throw refused('NOT_FOUND', said('refuse.hubCarrierMove.thatKindIsNotOn'), { field: 'carrierId' });
@@ -77,7 +77,8 @@ export class HubCarrierMoveService implements OnModuleInit {
     }
     // 2026-12-04 — the driver's pass, proved as at every counter (FleetService.badgeShown): looked up whole as a badge, the
     // real pass was refused and the bare badge taken, with nothing asked (the review of 12-04).
-    const driver = this.fleet.resolveBadge(this.fleet.badgeShown(String(input.driverBadgeId ?? ''), { did: owner.did, name: owner.name }));
+    // 2026-12-04 — a wrong code is counted as the person's on the floor who typed it (`typedBy`), not the hub's.
+    const driver = this.fleet.resolveBadge(this.fleet.badgeShown(String(input.driverBadgeId ?? ''), { did: owner.did, name: owner.name, ...(typedBy ? { by: typedBy } : {}) }));
     if (!driver) throw refused('INVALID_INPUT', said('refuse.hubCarrierMove.scanThePassOfThe'), { field: 'driverBadgeId' });
     const driverName = this.nameOf(driver.driverDid);
     const move: CarrierMove = {

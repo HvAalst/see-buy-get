@@ -86,7 +86,7 @@ import { DepotArrivalService } from './depot-arrival.service';
 import { ContactCardService } from './contact-card.service';
 import { VehicleService } from './vehicle.service';
 import { DriverService } from './driver.service';
-import { FleetService } from './fleet.service';
+import { FleetService, slipOf } from './fleet.service';
 import { custodyAnchorOf, DispatchService, freightDoneAt, driverJobRowOf, driverJobsToCsv, fleetJobsToCsv, lockedCurrencyOf } from './dispatch.service';
 import { RouteConstraintService } from './route-constraint.service';
 import { MarketPulseStore } from './market-pulse.store';
@@ -8200,14 +8200,15 @@ describe('PUDO Light', () => {
       const counter = first.origin;
       const replaced: unknown[] = [];
       events.subscribe(GlosEvent.Pudo.DriverPassReplaced, (e) => void replaced.push(e.payload));
-      const wrongOf = (s: { badge: string; pass: string }, n: number) => `${s.badge}-${String((Number(s.pass.slice(-6)) + n) % 1_000_000).padStart(6, '0')}`;
+      // 2026-12-04 — every digit changed: a slip of one digit is refused but not counted (slipOf).
+      const wrongOf = (s: { badge: string; pass: string }, n: number) => `${s.badge}-${s.pass.slice(-6).replace(/\d/g, (c) => String((Number(c) + n) % 10))}`;
       // Four wrong on each of two drivers' passes and two on a third's: ten at one counter, and no driver's code replaced.
       const tries: Array<[typeof first, number]> = [[first, 4], [second, 4], [third, 2]];
       for (const [s, times] of tries) for (let n = 1; n <= times; n += 1) expect(() => handTo(counter, wrongOf(s, n), first.parcelId)).toThrow(/not the code on the driver’s phone/);
       expect(replaced).toEqual([]);
       // Typed there now, even the right pass is not taken; nor a wrong one, which counts against nobody's shift.
-      expect(() => handTo(counter, first.pass, first.parcelId)).toThrow(/Too many wrong badge codes were tried at this counter in the last day/);
-      for (let n = 5; n <= 7; n += 1) expect(() => handTo(counter, wrongOf(second, n), first.parcelId)).toThrow(/Too many wrong badge codes/);
+      expect(() => handTo(counter, first.pass, first.parcelId)).toThrow(/You have typed too many wrong badge codes in the last day/);
+      for (let n = 5; n <= 7; n += 1) expect(() => handTo(counter, wrongOf(second, n), first.parcelId)).toThrow(/too many wrong badge codes/);
       expect(replaced).toEqual([]);
       expect(parcels.get(first.parcelId).status).toBe('At_PUDO');
       // The QR code on the driver's phone works there as anywhere.
@@ -8218,11 +8219,143 @@ describe('PUDO Light', () => {
       expect(fleet.badgeShown(third.pass, { did: counter.did, name: counter.shopName }, Date.now() + 25 * 3_600_000)).toBe(third.badge);
     });
 
+    // 2026-12-04 — the owner: "go ahead with your suggestions only" (a slip is not a guess; one person's count is theirs).
+    it('counts no slip — one digit off, or two side by side swapped — against the counter or towards the driver’s new code', () => {
+      const { origin, badge, pass, parcelId } = onShift();
+      const replaced: unknown[] = [];
+      events.subscribe(GlosEvent.Pudo.DriverPassReplaced, (e) => void replaced.push(e.payload));
+      const right = pass.slice(-6);
+      const slips = new Set<string>();
+      for (let i = 0; i < 6; i += 1) {
+        for (const n of [1, 5]) slips.add(`${right.slice(0, i)}${(Number(right[i]) + n) % 10}${right.slice(i + 1)}`);
+        if (i < 5 && right[i] !== right[i + 1]) slips.add(`${right.slice(0, i)}${right[i + 1]}${right[i]}${right.slice(i + 2)}`);
+      }
+      expect(slips.size).toBeGreaterThanOrEqual(12);
+      // Twelve and more at one counter, past both the five that give a driver a new code and the ten that close typing:
+      // each refused in the words any wrong code is…
+      for (const s of slips) expect(() => handTo(origin, `${badge}-${s}`, parcelId)).toThrow(/not the code on the driver’s phone/);
+      // …and none counted: the driver's code is the one on their phone still, and the counter still types.
+      expect(replaced).toEqual([]);
+      expect(handTo(origin, pass, parcelId).handed).toEqual([parcelId]);
+      // What a slip is, and is not.
+      expect(slipOf('123456', '123457')).toBe(true);
+      expect(slipOf('123456', '923456')).toBe(true);
+      expect(slipOf('123456', '124356')).toBe(true); // 3 and 4 swapped
+      expect(slipOf('123456', '213456')).toBe(true);
+      expect(slipOf('123456', '123465')).toBe(true);
+      expect(slipOf('123456', '123456')).toBe(false); // the code itself
+      expect(slipOf('123456', '133457')).toBe(false); // two digits off
+      expect(slipOf('123456', '153426')).toBe(false); // two swapped, not side by side
+      expect(slipOf('123456', '127856')).toBe(false); // two side by side changed, not swapped
+      expect(slipOf('123456', '124366')).toBe(false); // three digits off
+      expect(slipOf('123456', '12345')).toBe(false);
+    });
+
+    it('counts ten wrong codes against the person who typed them where the place’s people sign in as themselves — not the others, not the place', () => {
+      const first = onShift();
+      const second = onShift();
+      const third = onShift();
+      const counter = first.origin;
+      const person = (memberId: string, name: string) => ({ active: true, role: 'agent', did: counter.did, revocationKey: `shopstaff:${memberId}`, actorName: name }) as never;
+      const amina = person('ssm_amina', 'Amina');
+      const baraka = person('ssm_baraka', 'Baraka');
+      let n = 0;
+      const atCounter = () => {
+        n += 1;
+        parcels.accept({ agentDid: counter.did, parcelId: `PASS-PERSON-${seq}-${n}`, size: 'S', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(counter.did) });
+        return `PASS-PERSON-${seq}-${n}`;
+      };
+      const by = (actor: never, shown: string, parcelId: string) => controller.handover({ agentDid: counter.did, driverBadgeId: shown, parcelIds: [parcelId] } as never, actor) as { handed: string[] };
+      const wrongOf = (s: { badge: string; pass: string }, k: number) => `${s.badge}-${s.pass.slice(-6).replace(/\d/g, (c) => String((Number(c) + k) % 10))}`;
+      // One parcel at the counter at a time: a bus is handed the whole of its list here, or told what it left.
+      const parcel = first.parcelId;
+      const tries: Array<[typeof first, number]> = [[first, 4], [second, 4], [third, 2]];
+      for (const [s, times] of tries) for (let k = 1; k <= times; k += 1) expect(() => by(amina, wrongOf(s, k), parcel)).toThrow(/not the code on the driver’s phone/);
+      // Amina has typed ten wrong today: a pass typed by her is not taken…
+      expect(() => by(amina, first.pass, parcel)).toThrow(/You have typed too many wrong badge codes in the last day/);
+      // …the QR code on the driver's phone is, from her as from anybody…
+      expect(by(amina, fleet.handoverQrFor(first.d.did)!, parcel).handed).toEqual([parcel]);
+      // …and Baraka at the same counter types as before, as does the shop's own sign-in.
+      const next = atCounter();
+      expect(by(baraka, second.pass, next).handed).toEqual([next]);
+      const last = atCounter();
+      expect(handTo(counter, third.pass, last).handed).toEqual([last]);
+      // The place's own sign-in has its own count, which Amina's did not touch.
+      expect(() => fleet.badgeShown(first.pass, { did: counter.did, name: counter.shopName })).not.toThrow();
+      expect(() => fleet.badgeShown(first.pass, { did: counter.did, name: counter.shopName, by: 'shopstaff:ssm_amina' })).toThrow(/too many wrong badge codes/);
+    });
+
+    it('shows a counter who a badge is — name, plate and badge picture — once the pass is proved, as at every door', () => {
+      const { origin, d, badge, pass } = onShift();
+      const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      const read = (shown: string) => controller.readBadge({ driverBadgeId: shown } as never, asShop(origin.did));
+      // A rider's papers carry no picture: the name and the plate of the vehicle of their shift.
+      expect(read(pass)).toEqual({ badgeId: badge, name: d.displayName, plate: `PS-${seq}` });
+      // The picture their fleet added: its small copy, inline — no link the photo store would refuse a counter.
+      const face = media.upload({ ownerDid: 'did:glos:pass-fleet', kind: 'avatar', dataUrl: PNG, thumbDataUrl: PNG }).mediaId;
+      drivers.get(d.did).portrait = { photoRef: face, addedAt: new Date().toISOString() };
+      expect(read(pass)).toEqual({ badgeId: badge, name: d.displayName, plate: `PS-${seq}`, photo: PNG });
+      // Scanned, the same.
+      expect(read(fleet.handoverQrFor(d.did)!)).toMatchObject({ badgeId: badge, photo: PNG });
+      // A small picture with no small copy is sent as it is; a big one, a paper that is no picture, or one gone: none.
+      const ref = media.get(face)!;
+      ref.hasThumb = false;
+      expect(read(pass).photo).toBe(PNG);
+      ref.size = 70 * 1024;
+      expect(read(pass)).not.toHaveProperty('photo');
+      Object.assign(ref, { hasThumb: true, contentType: 'application/pdf' });
+      expect(read(pass)).not.toHaveProperty('photo');
+      Object.assign(ref, { contentType: 'image/png', status: 'expired' });
+      expect(read(pass)).toEqual({ badgeId: badge, name: d.displayName, plate: `PS-${seq}` });
+      // Nobody is shown without the pass: the badge number alone, a wrong code, nothing at all.
+      expect(() => read(badge)).toThrow(/badge number on its own hands over nothing/);
+      expect(() => read(`${badge}-${pass.slice(-6).replace(/\d/g, (c) => String((Number(c) + 3) % 10))}`)).toThrow(/not the code on the driver’s phone/);
+      expect(() => read('  ')).toThrow(/Scan the badge on the driver’s phone/);
+      // A driver who cannot take a load now is said as such, never why; one off shift, as off shift.
+      drivers.get(d.did).status = 'SUSPENDED';
+      expect(() => read(pass)).toThrow(/That driver cannot take on a load right now/);
+      drivers.get(d.did).status = 'ACTIVE';
+      fleet.uncouple(d.did);
+      expect(() => read(pass)).toThrow(/That driver is not on shift/);
+      // A bus driver on staff's corridor list: their name, said as on the list; no picture.
+      const corridor = corridors.forZones('NorthTown', 'SouthTown')!;
+      const bus = corridors.addDriver({ driverDid: 'did:glos:pass-bus-read', name: 'Bus Read', corridorId: corridor.corridorId });
+      expect(read(bus.badgeId)).toEqual({ badgeId: bus.badgeId, name: 'Bus Read', corridor: true });
+      expect(() => read('NOBODY-123456')).toThrow(/Unknown driver badge/);
+    });
+
+    it('counts a wrong code at the badge read as at every door — once, though the hand-over is then tried with it — and a slip there as nowhere', () => {
+      const { origin, badge, pass, parcelId } = onShift();
+      const read = (shown: string) => controller.readBadge({ driverBadgeId: shown } as never, asShop(origin.did));
+      const replaced: unknown[] = [];
+      events.subscribe(GlosEvent.Pudo.DriverPassReplaced, (e) => void replaced.push(e.payload));
+      const right = pass.slice(-6);
+      const slip = `${badge}-${right.slice(0, 5)}${(Number(right[5]) + 1) % 10}`;
+      for (let k = 0; k < 6; k += 1) expect(() => read(slip)).toThrow(/not the code on the driver’s phone/);
+      expect(replaced).toEqual([]);
+      // The screen reads who a badge is as its code is typed, and the hand-over is pressed with the same code: one wrong
+      // code, not two or three — four of them leave the driver's code as it is.
+      const wrong = (k: number) => `${badge}-${right.replace(/\d/g, (c) => String((Number(c) + k) % 10))}`;
+      for (let k = 1; k <= 4; k += 1) {
+        expect(() => read(wrong(k))).toThrow(/not the code on the driver’s phone/);
+        expect(() => handTo(origin, wrong(k), parcelId)).toThrow(/not the code on the driver’s phone/);
+        expect(() => handTo(origin, wrong(k), parcelId)).toThrow(/not the code on the driver’s phone/);
+      }
+      expect(replaced).toEqual([]);
+      expect(handTo(origin, pass, parcelId).handed).toEqual([parcelId]);
+      // A new wrong code is counted, at the read as at any door: five give the driver a new code.
+      const more = `${parcelId}-MORE`;
+      parcels.accept({ agentDid: origin.did, parcelId: more, size: 'S', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(origin.did) });
+      for (let k = 5; k <= 9; k += 1) expect(() => read(wrong(k))).toThrow(/not the code on the driver’s phone/);
+      expect(replaced).toHaveLength(1);
+      expect(() => handTo(origin, pass, more)).toThrow(/not the code on the driver’s phone/);
+    });
+
     it('says SeeBuyGet staff typed it when the fifth wrong code came from the console', () => {
       const { origin, d, badge, pass, parcelId } = onShift();
       const replaced: unknown[] = [];
       events.subscribe(GlosEvent.Pudo.DriverPassReplaced, (e) => void replaced.push(e.payload));
-      const wrong = (n: number) => `${badge}-${String((Number(pass.slice(-6)) + n) % 1_000_000).padStart(6, '0')}`;
+      const wrong = (n: number) => `${badge}-${pass.slice(-6).replace(/\d/g, (c) => String((Number(c) + n) % 10))}`;
       for (let n = 1; n <= 5; n += 1) expect(() => controller.handover({ agentDid: origin.did, driverBadgeId: wrong(n), parcelIds: [parcelId] } as never, staff)).toThrow(/not the code on the driver’s phone/);
       expect(replaced).toEqual([{ driverDid: d.did, driverName: d.displayName, atStaff: true }]);
     });
@@ -8242,7 +8375,8 @@ describe('PUDO Light', () => {
         replaced.push(e.payload as (typeof replaced)[number]);
       });
       const right = pass.slice(-6);
-      const wrong = (n: number) => `${badge}-${String((Number(right) + n) % 1_000_000).padStart(6, '0')}`;
+      // 2026-12-04 — every digit changed: a slip of one digit is refused but not counted (slipOf).
+      const wrong = (n: number) => `${badge}-${right.replace(/\d/g, (c) => String((Number(c) + n) % 10))}`;
       for (let n = 1; n <= 4; n += 1) expect(() => handTo(origin, wrong(n), parcelId)).toThrow(/not the code on the driver’s phone/);
       // Four wrong, then the right one: the clerk got there.
       expect(handTo(origin, pass, parcelId).handed).toEqual([parcelId]);
@@ -10881,6 +11015,16 @@ describe('PUDO Light', () => {
       const within = mdps.feeCeilingOf(mdps.require(hub.mdpId)).sort;
       expect((controller.setMdpPrice(hub.mdpId, { price: within } as never, own) as { pricePerParcel: number }).pricePerParcel).toBe(within);
       expect((controller.registerTote(hub.mdpId, own) as { code: string }).code).toBeTruthy();
+      // 2026-12-04 — a bag dropped by one of the hub's people under their own sign-in: the driver's pass is proved as typed by
+      // that person, a wrong code counted as theirs; by the hub's own sign-in, as the hub's (the owner: "go ahead with your
+      // suggestions only").
+      const bag = (controller.registerTote(hub.mdpId, own) as { code: string }).code;
+      const dropped = jest.spyOn(mdps, 'dropBag').mockImplementation(() => ({ mdpId: hub.mdpId, emptied: [] }));
+      const floor = { ...(own as object), revocationKey: 'shopstaff:hsm_floor', actorName: 'Floor' } as never;
+      controller.dropBag(hub.mdpId, { code: bag, driverBadgeId: 'DRV-WHO-123456' } as never, floor);
+      controller.dropBag(hub.mdpId, { code: bag, driverBadgeId: 'DRV-WHO-123456' } as never, own);
+      expect(dropped.mock.calls.map((c) => c[5]?.by)).toEqual(['shopstaff:hsm_floor', undefined]);
+      dropped.mockRestore();
       // Its fee is what it is paid (the user, 2026-10-26: "Its own fee"): staff are refused by name, and nothing moves.
       expect(() => controller.setMdpPrice(hub.mdpId, { price: 8 } as never, staff)).toThrow(/A hub sets its own fee/);
       expect(mdps.require(hub.mdpId).pricePerParcel).toBe(within);
@@ -14765,8 +14909,14 @@ describe('PUDO Light', () => {
         const replaced: unknown[] = [];
         events.subscribe(GlosEvent.Pudo.DriverPassReplaced, (e) => void replaced.push(e.payload));
         const right = fleet.handoverPassFor(rider.did)!.slice(-6);
-        const wrongPass = (n: number) => `${drivers.get(rider.did).badgeId}-${String((Number(right) + n) % 1_000_000).padStart(6, '0')}`;
-        for (let n = 1; n <= 5; n += 1) expect(() => withLoads.handToDriver(hub.mdpId, id, wrongPass(n), 'Floor')).toThrow(/not the code on the driver’s phone/);
+        const wrongPass = (n: number) => `${drivers.get(rider.did).badgeId}-${right.replace(/\d/g, (c) => String((Number(c) + n) % 10))}`;
+        // 2026-12-04 — typed by one of the hub's people under their own sign-in: proved as that person's, so a wrong code counts
+        // against them, not the hub (the owner: "go ahead with your suggestions only").
+        const shownAt = jest.spyOn(fleet, 'badgeShown');
+        for (let n = 1; n <= 5; n += 1) expect(() => withLoads.handToDriver(hub.mdpId, id, wrongPass(n), 'Floor', Date.now(), 'shopstaff:hsm_floor')).toThrow(/not the code on the driver’s phone/);
+        expect(shownAt).toHaveBeenCalledTimes(5);
+        expect(shownAt.mock.calls.map((c) => c[1])).toEqual(Array.from({ length: 5 }, () => ({ did: hub.did, name: hub.name, by: 'shopstaff:hsm_floor' })));
+        shownAt.mockRestore();
         expect(replaced).toEqual([expect.objectContaining({ driverDid: rider.did, atName: hub.name, atDid: hub.did })]);
         expect(fleet.handoverPassFor(rider.did)!.slice(-6)).not.toBe(right);
         expect(withLoads.handToDriver(hub.mdpId, id, fleet.handoverQrFor(rider.did)!, 'Floor')).toEqual([]);

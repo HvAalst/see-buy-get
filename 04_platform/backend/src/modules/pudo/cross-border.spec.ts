@@ -1232,7 +1232,12 @@ describe('crossing a border', () => {
       // the driver released it.
       const told: string[] = [];
       transfers.onRelease((did) => told.push(did));
-      const dropped = mdps.dropBag(central.mdpId, code, arrived(), 'Petar', Date.now(), { driverBadgeId: pass(), exceptions: [{ note: '  Corner   torn ', photoRef: photoBy(central.did) }] });
+      // 2026-12-04 — the pass proved as typed by Petar under his own sign-in: a wrong code would count as his, not the hub's
+      // (the owner: "go ahead with your suggestions only").
+      const shownAt = jest.spyOn(fleetSvc, 'badgeShown');
+      const dropped = mdps.dropBag(central.mdpId, code, arrived(), 'Petar', Date.now(), { driverBadgeId: pass(), exceptions: [{ note: '  Corner   torn ', photoRef: photoBy(central.did) }], by: 'shopstaff:hsm_petar' });
+      expect(shownAt).toHaveBeenCalledWith(pass(), expect.objectContaining({ did: central.did, by: 'shopstaff:hsm_petar' }));
+      shownAt.mockRestore();
       expect(dropped.emptied).toEqual([parcelId]);
       const record = transfers.get(dropped.transferId!)!;
       expect(record).toMatchObject({ mdpId: central.mdpId, country: 'BG', bagCode: code, fromCountry: 'NL', fromPlace: 'Grachten Winkel', parcels: [parcelId], released: { driverDid: ours.did, driverName: 'Ivo', fleetDid: balkan.did }, received: { by: 'Petar', sealKind: 'photo', asClosed: true }, exceptions: [{ note: 'Corner torn', by: 'Petar' }], passedOnWhole: false, onward: [] });

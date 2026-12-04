@@ -12,6 +12,7 @@ import { appUrl } from '../../foundation/mail/mail.templates';
 import { MailService } from '../../foundation/mail/mail.service';
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { EventBus } from '../../foundation/events/event-bus.service';
+import { PersistentMap } from '../../foundation/store/persistent-map';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { NotificationService } from './notification.service';
 import { ParcelService } from './parcel.service';
@@ -417,8 +418,12 @@ function wordsFor(missing: string[]): string {
 export class NotificationDispatcher implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(NotificationDispatcher.name);
 
-  /** 2026-12-04 — what each driver was told of their badge's new codes this hour, and what was held back. In memory: one server. */
-  private readonly passToldAt = new Map<string, PassTold>();
+  /**
+   * 2026-12-04 — what each driver was told of their badge's new codes this hour, and what was held back. Kept in the records
+   * (the owner: "go ahead with your suggestions"): in memory, every release's restart forgot a new code held back within the
+   * hour, and the driver and their office never heard of it.
+   */
+  private readonly passToldAt = new PersistentMap<string, PassTold>('pudo-pass-told');
 
   /** "Near you" radius + a fan-out cap so one tote never pings a whole city of drivers. */
   private static readonly NEARBY_DRIVER_KM = 8;

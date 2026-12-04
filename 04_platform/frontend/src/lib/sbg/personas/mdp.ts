@@ -72,6 +72,12 @@ export function createMdpApi(sbg: SbgClient) {
     sort: (mdpId: string, parcelId: string) =>
       sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/sort', { params: { path: { id: mdpId } }, body: { parcelId } })),
 
+    /**
+     * 2026-12-04 — who a badge is: the driver's name, the plate of their shift's vehicle and their badge photo, read with their
+     * pass as every door reads it (a wrong code counts as one there). Nothing changes by reading it, and nothing is kept.
+     */
+    readBadge: (driverBadgeId: string) => sbg.request((c) => c.POST('/v1/sbg/fleet/badges/read', { body: { driverBadgeId } })),
+
     /** Scan a full bag onto the bus — every parcel inside goes On_Bus in one move. */
     loadBag: (code: string, driverBadgeId: string) =>
       sbg.request((c) => c.POST('/v1/sbg/totes/{code}/load', { params: { path: { code } }, body: { driverBadgeId, observedAt: new Date().toISOString() } })),

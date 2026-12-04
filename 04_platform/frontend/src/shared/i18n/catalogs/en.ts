@@ -867,6 +867,14 @@ export const en = {
   'common.sticker.liveHint': 'This QR code changes every 30 seconds, so a photo of it soon stops working: the driver scans it here, off this screen.',
   'common.sticker.liveStale': 'No signal here, so this code could not change. A driver’s scan of it now counts only where their phone surely shows them at the bag. It changes again by itself when there is signal.',
   'common.sticker.renewUnknown': 'No answer came, so it is not known whether a new sticker was made, and the one shown before may no longer work. It is shown again once it is read: by itself when there is signal, or by trying again below.',
+  // 2026-12-04 — who a badge is, under the field a counter scans it into (shared/ui/BadgeHolder.tsx).
+  'common.badgeHolder.reading': 'Checking whose badge this is…',
+  'common.badgeHolder.noSignal': 'No signal, so whose badge this is cannot be shown. It shows here by itself when there is signal.',
+  'common.badgeHolder.photoAlt': 'Badge photo of {name}',
+  'common.badgeHolder.vehicle': 'Vehicle {plate}',
+  'common.badgeHolder.noPhoto': 'No badge photo has been added for this driver.',
+  'common.badgeHolder.corridor': 'A bus driver SeeBuyGet listed for this route: no badge photo.',
+  'common.badgeHolder.check': 'Is this the person in front of you? If not, hand nothing over.',
   // Round 37 — a driver takes a bag on its seal (driver app, LoadsScreen and BagTake).
   'common.bag.takeTitle': 'Before you take it',
   'common.bag.photoTaken': 'Photograph the bag as you take it, its seal in view',

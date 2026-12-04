@@ -131,6 +131,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, { title: string; body: string;
       '- You see your own account, and your own parcels, in your SeeBuyGet app.',
       '- The shop that takes in or hands out a SeeBuyGet parcel receives that parcel’s record, with the phone numbers on it.',
       '- A SeeBuyGet driver sees the loads they carry, and the consignment notes that go with them.',
+      '- When a shop or a sort hub reads a SeeBuyGet driver’s badge — scanned off the driver’s phone, or its code typed — it is shown the driver’s name, the plate of the vehicle of their shift and, where their fleet added one, the photo on their badge, so that it sees who it hands to. Nothing of it is kept on the shop’s or the hub’s phone.',
       '- SeeBuyGet staff see what their role needs — support, checking papers, money — and every record a staff member opens by name or number is noted with who opened it.',
       '- Some SeeBuyGet staff actions take two people, one asking and a different one approving: creating a staff account, moving an account to another number, and publishing a new version of this page among them.',
       '- A conversation in a SeeBuyGet app can be read by its two parties and nobody else, SeeBuyGet staff included, unless one of them reports or shares a message.',
