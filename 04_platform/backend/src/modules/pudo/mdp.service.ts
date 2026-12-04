@@ -1409,10 +1409,6 @@ export class MdpService {
   loadBag(code: string, driverBadgeId: string, observedAt?: string, take?: { driverDid: string; name?: string; reading: { sealNumber?: string; photoRef?: string; asClosed?: boolean } | undefined; position?: HandoverPositionDto; proof?: StickerProofInput }): { tote: Tote; moved: string[] } {
     const pending = this.totes.requireByCode(code);
     this.workingWhereBagIs(pending.locationId);
-    // 2026-12-04 — A BAG THAT CANNOT BE LOADED IS REFUSED FIRST (the review of 12-04): one already riding another vehicle had
-    // its tag and seal read before totes.load said so, and three wrong seal numbers held it mid-journey.
-    if (pending.status !== 'filling' && pending.status !== 'available' && pending.status !== 'claimed') throw refused('INVALID_STATE', said('refuse.tote.bagIsNothingToLoad', { code: pending.code, status: codeSaid('bag', pending.status) }));
-    if (!pending.parcels.length) throw refused('BAG_EMPTY', said('refuse.tote.bagIsEmpty', { code: pending.code }));
     // Round 35 — a bag moves whole: one held parcel in it and it does not move, refused before anything is written.
     for (const id of pending.parcels) this.parcels.refuseIfHeld(this.parcels.get(id));
     // Round 36 — a bag leaves closed (its coded seal on, or photographed closed), and never while it is held.
@@ -1426,6 +1422,11 @@ export class MdpService {
     // own state, because no closing of the bag makes it signed.
     const fleet = this.fleet.resolveBadge(driverBadgeId);
     if (fleet) this.declarations?.assertMayCarry(fleet.driverDid, Date.now(), true);
+    // 2026-12-04 — A BAG THAT CANNOT BE LOADED IS REFUSED BEFORE ITS TAG AND SEAL ARE READ (the review of 12-04): one already
+    // riding another vehicle had its tag and seal read before totes.load said so, and three wrong seal numbers held it
+    // mid-journey. After the rider's declaration above, which no state of the bag answers (security-declarations e2e).
+    if (pending.status !== 'filling' && pending.status !== 'available' && pending.status !== 'claimed') throw refused('INVALID_STATE', said('refuse.tote.bagIsNothingToLoad', { code: pending.code, status: codeSaid('bag', pending.status) }));
+    if (!pending.parcels.length) throw refused('BAG_EMPTY', said('refuse.tote.bagIsEmpty', { code: pending.code }));
     if (!pending.closureId) throw refused('BAG_NOT_CLOSED', said('refuse.mdp.bagNotClosed', { code }));
     // 2026-11-24 — parcels handed over at this hub from another country leave it only on a coded seal (slice 4).
     if (this.mdps.has(pending.locationId)) this.transfers?.assertLoad(pending.locationId, pending, this.closures.current(pending));

@@ -149,6 +149,9 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     // Still not the same: reported with the number read. Held: not emptied until operations releases it — then as found.
     expect((await http().post(`/v1/sbg/totes/${shopBag}/tamper`).set(hubToken).send({ finding: 'seal_not_as_written', numberRead: 'KE 0000000', photoRefs: [await photo(hubToken, 'tamper')] }).expect(201)).body.held).toMatchObject({ finding: 'seal_not_as_written', stage: 'hub' });
     expect((await drop({ sealNumber: SEAL, photoRef: await photo(hubToken, 'seal'), asClosed: true }).expect(409)).body.code).toBe('UNIT_HELD');
+    // 2026-12-04 — held, it is refused before its tag is asked for: a wrong check code at the drop says it is held, and is
+    // not counted (the review of 12-04).
+    expect((await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(operator).send({ code: shopBag, bagCheck: 'ZZZZZZ', receipt: { sealNumber: SEAL, photoRef: await photo(hubToken, 'seal'), asClosed: true } }).expect(409)).body.code).toBe('UNIT_HELD');
     // Round 39 — tampering found at the hub proposes a raise for pilferage there, for a person to decide.
     const register = async () => (await http().get('/v1/sbg/risk-register').set(operator).expect(200)).body;
     const proposed = (await register()).proposals.find((p: { subject: string; id: string }) => p.subject === 'hub' && p.id === hub.mdpId);
@@ -224,6 +227,13 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     expect(cases.find((c) => c.subject === sorted.toteCode)).toMatchObject({ severity: 'critical' });
     expect((await http().get(`/v1/sbg/ops/tamper/${sorted.toteCode}`).set(operator).expect(200)).body).toMatchObject({ closedWith: { kind: 'photo', place: `Bag Hub ${tag}` } });
     await http().post(`/v1/sbg/ops/tamper/${sorted.toteCode}/release`).set(operator).send({ reason: 'Counted with the shop on the phone: both parcels there, boxes intact', by: 'Halima at operations' }).expect(201);
+    // 2026-12-04 — a shop the bag is not addressed to is told so before its tag is asked for: five wrong check codes from it
+    // close nothing (the review of 12-04: a shop anywhere could close typing for a bag not coming to it).
+    for (let i = 0; i < 5; i += 1) {
+      const notHers = (await http().post(`/v1/sbg/agents/${north.did}/receive-bag`).set(north.token).send({ code: sorted.toteCode, bagCheck: 'ZZZZZZ', receipt: { photoRef: await photo(north.token, 'seal'), asClosed: false } }).expect(400)).body;
+      expect(notHers.code).toBe('BAG_MISADDRESSED');
+    }
+    expect(app.get(ToteService).typingClosed(app.get(ToteService).requireByCode(sorted.toteCode))).toBe(false);
     // 2026-12-03 — the shop too: its number alone receives nothing, a wrong check code is counted. (2026-12-04 — asked for
     // once nothing else stops it: without its photograph, a wrong check code is not counted.)
     const receivedAs = async () => ({ photoRef: await photo(south.token, 'seal'), asClosed: false });
@@ -285,6 +295,15 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     // LOADING IT THEMSELVES: a photograph as taken, the number read off the seal, as it was closed — each asked for, and
     // each refusal before anything is written.
     const load = (take?: Record<string, unknown>) => http().post(`/v1/sbg/totes/${one}/load`).set(amina.token).send({ bagQr: liveQrOf(one), ...(take ? { take } : {}) });
+    // 2026-12-04 — onto a vehicle on a shift: a rider with no shift running loads nothing, whatever they scan (the review of
+    // 12-04: the bag went onto nothing, past every check of the vehicle).
+    seq += 1;
+    const idle = (await http().post('/v1/sbg/drivers/onboard').set(operator).send({ displayName: 'Idle', fullName: 'Idle Rider', nationalId: `DRV-IDLE-${tag}${seq}`, mobile: `+2547${digits().slice(-6)}${seq}`, licenceClasses: ['bike'] }).expect(201)).body;
+    declared(app, 'driver', idle.did);
+    const idleToken = bearer((await http().post('/v1/auth/token').send({ role: 'driver', did: idle.did, type: 'client_credentials' }).expect(201)).body.access_token);
+    const noShift = (await http().post(`/v1/sbg/totes/${one}/load`).set(idleToken).send({ bagQr: liveQrOf(one), take: { photoRef: await photo(idleToken, 'seal'), sealNumber: SEAL_ONE, asClosed: true } }).expect(400)).body;
+    expect(noShift).toMatchObject({ code: 'NOT_COUPLED', detail: 'You are not on shift' });
+    expect((await http().get(`/v1/sbg/totes/${one}`).set(operator).expect(200)).body.status).not.toBe('in_transit');
     // 2026-12-03 — at the bag: its number typed from a phone that cannot say where it is goes no further — scan its tag.
     const typedOnly = (await http().post(`/v1/sbg/totes/${one}/load`).set(amina.token).send({ take: { photoRef: await photo(amina.token, 'seal'), sealNumber: SEAL_ONE, asClosed: true } }).expect(409)).body;
     expect(typedOnly).toMatchObject({ code: 'NOT_NEAR' });
@@ -325,6 +344,16 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
       expect(early.detail).toMatch(/The driver has not read bag .*’s seal yet/);
     }
     const totesHere = app.get(ToteService);
+    expect(totesHere.typingClosed(totesHere.requireByCode(two))).toBe(false);
+    expect((await http().get(`/v1/sbg/totes/${two}`).set(operator).expect(200)).body).toMatchObject({ status: 'in_transit' });
+    // 2026-12-04 — A BAG ALREADY RIDING ANOTHER VEHICLE is refused before its tag and seal are read (the review of 12-04): a
+    // second rider's three wrong seal numbers hold nothing, and nothing is counted on its tag.
+    for (let i = 0; i < 3; i += 1) {
+      const riding = (await http().post(`/v1/sbg/totes/${two}/load`).set(amina.token).send({ bagQr: liveQrOf(two), take: { photoRef: await photo(amina.token, 'seal'), sealNumber: 'KE 0000000', asClosed: true } }).expect(400)).body;
+      expect(riding).toMatchObject({ code: 'INVALID_STATE' });
+      expect(riding.detail).toMatch(new RegExp(`^Bag ${two} is .+, nothing to load$`));
+    }
+    expect(totesHere.requireByCode(two).held).toBeUndefined();
     expect(totesHere.typingClosed(totesHere.requireByCode(two))).toBe(false);
     expect((await http().get(`/v1/sbg/totes/${two}`).set(operator).expect(200)).body).toMatchObject({ status: 'in_transit' });
     const mine = await claimOf(baraka, two);
