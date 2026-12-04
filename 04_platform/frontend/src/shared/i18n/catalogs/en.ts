@@ -853,6 +853,7 @@ export const en = {
   'common.sticker.loading': 'Getting the sticker…',
   'common.sticker.renewed': 'New sticker made. Print it and stick it over the old one: the old one no longer works.',
   'common.sticker.closedNow': 'Five wrong check codes were typed for this sticker, so typing is closed. The next scan of its QR code opens it again. If you think someone is trying codes, make a new sticker.',
+  'common.sticker.bagClosedNow': 'Five wrong check codes were typed for this bag, so typing its number is closed. The next scan of its QR code opens it again; the bag itself is not held.',
   'common.sticker.renew': 'Make a new sticker',
   'common.sticker.renewTitle': 'A new sticker for {plate}?',
   'common.sticker.renewBody': 'The sticker on it now stops working at once. Do this when it is lost or worn, or someone may have photographed it, and stick the new one over the old.',

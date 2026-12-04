@@ -123,6 +123,12 @@ export class CareSettings {
   requireDailyCheck: boolean;
   /** What a service overdue does: only warns (the default), or takes the vehicle off the road until one is recorded. */
   @ApiProperty({ enum: ['warn', 'off_road'] }) serviceOverdue: 'warn' | 'off_road';
+  /**
+   * 2026-12-03 — whether the office's bell says when a driver starts a shift by a vehicle's sticker though the vehicle was
+   * not on their list. On unless the office turns it off (a large fleet with many new drivers); its own system is told
+   * either way, and typing a plate closed by five wrong check codes is always said.
+   */
+  stickerStarts: boolean;
 }
 
 export const SERVICE_KINDS = ['service', 'repair', 'tyres', 'inspection', 'other'] as const;

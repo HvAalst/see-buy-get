@@ -715,6 +715,7 @@ export const words: Record<string, string> = {
   "common.sticker.loading": "Inaleta stika…",
   "common.sticker.renewed": "Stika mpya imetengenezwa. Ichapishe na uibandike juu ya ile ya zamani: ile ya zamani haifanyi kazi tena.",
   "common.sticker.closedNow": "Misimbo mitano ya uthibitisho isiyo sahihi iliandikwa kwa stika hii, kwa hiyo kuandika kumefungwa. Uchanganuzi unaofuata wa msimbo wake wa QR hukufungua tena. Ukidhani kuna mtu anajaribu misimbo, tengeneza stika mpya.",
+  "common.sticker.bagClosedNow": "Misimbo mitano ya uthibitisho isiyo sahihi iliandikwa kwa mfuko huu, kwa hiyo kuandika nambari yake kumefungwa. Uchanganuzi unaofuata wa msimbo wake wa QR hukufungua tena; mfuko wenyewe haujazuiliwa.",
   "common.sticker.renew": "Tengeneza stika mpya",
   "common.sticker.renewTitle": "Stika mpya kwa {plate}?",
   "common.sticker.renewBody": "Stika iliyopo sasa itaacha kufanya kazi mara moja. Fanya hivi ikipotea au ikichakaa, au kama huenda mtu ameipiga picha, na ubandike mpya juu ya ya zamani.",

@@ -95,6 +95,8 @@ export class ResolveBreakdownDto {
 export class CareSettingsDto {
   @IsOptional() @IsBoolean() requireDailyCheck?: boolean;
   @IsOptional() @IsIn(['warn', 'off_road']) serviceOverdue?: 'warn' | 'off_road';
+  /** 2026-12-03 — the bell's notice of a shift started by a vehicle's sticker off the driver's list: on (the default) or off. */
+  @IsOptional() @IsBoolean() stickerStarts?: boolean;
 }
 
 /** How often a vehicle is serviced — or back to its class's usual. */

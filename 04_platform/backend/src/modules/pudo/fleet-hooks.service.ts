@@ -14,7 +14,7 @@ import { FLEET_HOOK_EVENTS, FLEET_POSITION_EVENT, FLEET_POSITION_EVERY, type Fle
 import { CompanyKeyService } from './company-key.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { FleetPlanService } from './fleet-plan.service';
-import { FleetService } from './fleet.service';
+import { FleetService, type VehicleStickerNotice } from './fleet.service';
 import { PASSAGE_HOOK_EVENTS, type LoadPassageView } from './load-passage.types';
 import { NotificationService } from './notification.service';
 import { listOf, noticeOf, said } from './notice-words/say';
@@ -164,6 +164,17 @@ export class FleetHookService implements OnModuleInit, OnModuleDestroy {
       const p = e.payload;
       if (p?.fleetDid && this.settings.get(p.fleetDid)?.url) this.enqueue(p.fleetDid, 'load.fiscal_code_expiring', { freightId: p.freightId, code: p.code, country: p.country, kind: p.kind, fiscalCode: p.fiscalCode, expiresAt: p.expiresAt, expired: p.expired });
     });
+    // 2026-12-03 — one of its vehicles' stickers (the owner: "I agree on all the weaknesses"): a shift started by it off the
+    // driver's list, and typing its plate closed. What its office's bell says, for its own system.
+    const sticker = (topic: string, event: 'vehicle.started_off_list' | 'vehicle.sticker_typing_closed') =>
+      this.events.subscribe<VehicleStickerNotice>(topic, (e) => {
+        const p = e.payload;
+        if (p?.fleetDid && this.settings.get(p.fleetDid)?.url) {
+          this.enqueue(p.fleetDid, event, { sticker: { vehicleId: p.vehicleId, plate: p.plate, driverDid: p.driverDid, driverName: p.driverName, ...(p.shownBy ? { shownBy: p.shownBy } : {}) } });
+        }
+      });
+    sticker(GlosEvent.Pudo.VehicleStartedBySticker, 'vehicle.started_off_list');
+    sticker(GlosEvent.Pudo.StickerTypingClosed, 'vehicle.sticker_typing_closed');
     // Round 17 — the phone on one of its vehicles gone silent: the case, with where it was last heard.
     this.events.subscribe<{ fleetDid?: string; case?: Record<string, unknown> }>(GlosEvent.Pudo.VehicleGoneSilent, (e) => {
       if (e.payload?.fleetDid && e.payload.case) this.live?.toFleet(e.payload.fleetDid, 'cases');

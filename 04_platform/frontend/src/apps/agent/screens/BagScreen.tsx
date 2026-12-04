@@ -40,7 +40,7 @@ export function BagScreen({ state, actions }: BagScreenProps) {
   useEffect(() => setClosing(EMPTY_BAG_CLOSE), [bag?.code]);
   // 2026-12-03 — the bag's tag as the server made it: its QR code with the secret in it, and the check code under it — what a
   // driver scans off this screen, or types with the number (the owner: "a QR and a code that needs to match").
-  const [tag, setTag] = useState<{ qr: string; check: string } | null>(null);
+  const [tag, setTag] = useState<{ qr: string; check: string; typingClosed?: boolean } | null>(null);
   useEffect(() => {
     let current = true;
     setTag(null);
@@ -134,6 +134,8 @@ export function BagScreen({ state, actions }: BagScreenProps) {
             {...(tag ? { qr: tag.qr, checkLine: t('common.sticker.checkLine', { check: checkPrinted(tag.check) }) } : {})}
             sayLabel={t('agent.bag.hearCode')}
           />
+          {/* 2026-12-03 — five wrong check codes closed typing its number: a driver scans it, and the bag goes on as it was. */}
+          {tag?.typingClosed ? <Note tone="warn" icon="lock" title={t('common.sticker.bagClosedNow')} /> : null}
           <Button variant="link" full={false} onClick={() => actions.clearBag()}>{t('agent.bag.backToPlan')}</Button>
 
           {bag.sealed ? (

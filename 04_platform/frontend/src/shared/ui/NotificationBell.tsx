@@ -100,6 +100,9 @@ const KIND_ICON: Record<string, IconName> = {
   vehicle_breakdown: 'warning',
   // 2026-12-03 — a vehicle's sticker: a shift started by it off a driver's list, or typing its plate closed.
   vehicle_sticker: 'lock',
+  // 2026-12-03 — a bag's tag with typing closed; a driver's badge given a new code after five wrong ones.
+  bag_sticker: 'lock',
+  driver_pass: 'lock',
   // A courier near you broke down with bags to take on.
   takeover_nearby: 'truck',
   // A vehicle on a shift standing still longer than its fleet allows, away from any reason to.

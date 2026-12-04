@@ -4446,7 +4446,7 @@ export class SbgController {
   @Post('parcels/handover/manifest')
   @AtTheCounter()
   handoverManifest(@Body() dto: HandoverManifestDto, @Actor() actor: IntrospectionResult): HandoverManifest {
-    const driverBadgeId = this.fleet.badgeShown(dto.driverBadgeId);
+    const driverBadgeId = this.fleet.badgeShown(dto.driverBadgeId, this.counterSeen(actor));
     return this.parcels.handoverManifest(actingDid(actor, dto.agentDid), driverBadgeId);
   }
 
@@ -4457,7 +4457,7 @@ export class SbgController {
   @ApiHeader({ name: 'sbg-queued-at', required: false, description: 'Sent by the app’s outbox with a step made where there was no signal: when it was made. Done already, it is recorded — never refused for going another way than the parcel’s plan.' })
   handover(@Body() dto: HandoverDto, @Actor() actor: IntrospectionResult, @Req() req?: { headers?: Record<string, unknown> }) {
     const queuedAt = queuedAtOf(req);
-    const driverBadgeId = this.fleet.badgeShown(dto.driverBadgeId);
+    const driverBadgeId = this.fleet.badgeShown(dto.driverBadgeId, this.counterSeen(actor));
     const agentDid = actingDid(actor, dto.agentDid);
     const said = offPlanSaid(dto, queuedAt);
     const loaded = this.parcels.handover({ ...dto, driverBadgeId, agentDid, ...(said ? { offPlan: said } : {}) });
@@ -4601,7 +4601,7 @@ export class SbgController {
     this.assertAgentActs(did, actor);
     // 2026-12-03 — the bag's tag in front of the counter: its QR code scanned, or its number typed with the check code.
     const tote = this.totes.requireByCode(dto.code);
-    this.totes.proveHeld(tote, this.bagProofOf(dto.code, dto.bagQr, dto.bagCheck));
+    this.totes.proveHeld(tote, this.bagProofOf(dto.code, dto.bagQr, dto.bagCheck), this.counterSeen(actor));
     return this.mdps.deliverBag(did, tote.code, dto.receipt, actor?.actorName);
   }
 
@@ -6743,7 +6743,17 @@ export class SbgController {
     }
     if (!dto.driverBadgeId?.trim()) throw refused('FIELD_REQUIRED', said('refuse.controller.scanTheBadgeOnTheDriver'));
     this.assertBagAtCounter(code, actor);
-    return this.mdps.loadBag(code, this.fleet.badgeShown(dto.driverBadgeId), dto.observedAt);
+    return this.mdps.loadBag(code, this.fleet.badgeShown(dto.driverBadgeId, this.counterSeen(actor)), dto.observedAt);
+  }
+
+  /**
+   * 2026-12-03 — the shop or hub a request comes from, by account and by name: a notice that five wrong codes were typed
+   * says where (the owner: "I agree on all the weaknesses"). Staff in the console are no counter: nothing.
+   */
+  private counterSeen(actor: IntrospectionResult): { did: string; name?: string } | undefined {
+    if (!actor?.did || actor.role === 'operator') return undefined;
+    const name = actor.role === 'mdp' ? this.mdps.list().find((m) => m.did === actor.did)?.name : this.agents.find(actor.did)?.shopName;
+    return { did: actor.did, ...(name ? { name } : {}) };
   }
 
   /**
@@ -6813,7 +6823,7 @@ export class SbgController {
     // once the hub may work at all, so a hub not approved yet is told that first.
     this.mdps.working(id);
     const tote = this.totes.requireByCode(dto.code);
-    this.totes.proveHeld(tote, this.bagProofOf(dto.code, dto.bagQr, dto.bagCheck));
+    this.totes.proveHeld(tote, this.bagProofOf(dto.code, dto.bagQr, dto.bagCheck), this.counterSeen(actor));
     return this.mdps.dropBag(id, tote.code, dto.receipt, actor?.actorName, Date.now(), { driverBadgeId: dto.driverBadgeId, exceptions: dto.exceptions });
   }
 

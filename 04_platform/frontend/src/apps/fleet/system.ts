@@ -100,6 +100,8 @@ const EVENT_WORDS: Record<string, MessageKey> = {
   'vehicle.position': 'fleet.system.event.position',
   'vehicle.standing_still': 'fleet.system.event.standingStill',
   'vehicle.gone_silent': 'fleet.system.event.goneSilent',
+  'vehicle.started_off_list': 'fleet.system.event.startedOffList',
+  'vehicle.sticker_typing_closed': 'fleet.system.event.stickerTypingClosed',
   'run.booked': 'fleet.system.event.runBooked',
   'run.booking_cancelled': 'fleet.system.event.bookingCancelled',
   'run.cancelled': 'fleet.system.event.runCancelled',
@@ -121,7 +123,7 @@ export function subjectOf(m: SystemMessage): string | undefined {
     return undefined;
   }
   const said = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
-  return said(data?.order?.code) ?? said(data?.load?.code) ?? said(data?.handBack?.code) ?? said(data?.breakdown?.plate) ?? said(data?.case?.plate) ?? said(data?.run?.lineName) ?? said(data?.plan?.day);
+  return said(data?.order?.code) ?? said(data?.load?.code) ?? said(data?.handBack?.code) ?? said(data?.breakdown?.plate) ?? said(data?.case?.plate) ?? said(data?.sticker?.plate) ?? said(data?.run?.lineName) ?? said(data?.plan?.day);
 }
 
 /** What became of it, in words: arrived; being sent; tried again by itself, how often and when; given up — and why. */

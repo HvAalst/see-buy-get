@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Checklist, ErrorNote, Explainer, Note, QrBlock, ReadAloud, ScanField } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { qrPayload } from '../../../shared/qr';
@@ -19,6 +19,19 @@ export function NewToteScreen({ state, actions }: NewToteScreenProps) {
   // 2026-12-03 — scanned, its tag's secret is no part of the number asked for.
   const againCode = stickerScanned(again).code.toUpperCase();
   const [renewing, setRenewing] = useState(false);
+  // 2026-12-03 — whether five wrong check codes closed typing that bag's number: asked once the code stops changing, and
+  // said beside "Make a new tag for this bag". A code from a bag elsewhere, or no signal, says nothing.
+  const [closedFor, setClosedFor] = useState('');
+  useEffect(() => {
+    setClosedFor('');
+    if (!againCode) return;
+    let current = true;
+    const wait = setTimeout(() => void actions.bagTypingClosed(againCode).then((closed) => current && closed && setClosedFor(againCode)), 400);
+    return () => {
+      current = false;
+      clearTimeout(wait);
+    };
+  }, [againCode]);
 
   return (
     <div class="scr">
@@ -88,6 +101,7 @@ export function NewToteScreen({ state, actions }: NewToteScreenProps) {
             {t('mdp.newtote.thermalTag')}
           </Button>
         </div>
+        {closedFor && closedFor === againCode ? <Note tone="warn" icon="lock" title={t('common.sticker.bagClosedNow')} /> : null}
         {/* 2026-12-03 — a tag lost, worn, or photographed: a new one, and the one printed before stops working. */}
         {renewing ? (
           <>
@@ -96,7 +110,11 @@ export function NewToteScreen({ state, actions }: NewToteScreenProps) {
               chevron={false}
               busy={state.busy === `renew:${againCode}`}
               onClick={async () => {
-                if (await actions.renewBagTag(againCode)) setRenewing(false);
+                if (await actions.renewBagTag(againCode)) {
+                  setRenewing(false);
+                  // A new tag opens typing again.
+                  setClosedFor('');
+                }
               }}
             >
               {t('mdp.newtote.renewYes')}

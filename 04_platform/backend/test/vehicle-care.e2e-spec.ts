@@ -219,7 +219,7 @@ describe('a vehicle’s upkeep, over the wire', () => {
     // Overdue keeps it off the road only where the fleet says so — its own rule, and nobody else's.
     await http().post(`/v1/sbg/fleet/managers/${x.fleetDid}/care-settings`).set(bearer(x.office)).send({ serviceOverdue: 'never' }).expect(400);
     await http().post(`/v1/sbg/fleet/managers/${x.fleetDid}/care-settings`).set(bearer(other.office)).send({ serviceOverdue: 'off_road' }).expect(403);
-    expect((await http().post(`/v1/sbg/fleet/managers/${x.fleetDid}/care-settings`).set(bearer(x.office)).send({ serviceOverdue: 'off_road' }).expect(201)).body).toEqual({ requireDailyCheck: false, serviceOverdue: 'off_road' });
+    expect((await http().post(`/v1/sbg/fleet/managers/${x.fleetDid}/care-settings`).set(bearer(x.office)).send({ serviceOverdue: 'off_road' }).expect(201)).body).toEqual({ requireDailyCheck: false, serviceOverdue: 'off_road', stickerStarts: true });
     // Ten days before it is due, the hourly look tells the office — and nobody else.
     const dueDay = kept.body.service.dueDay as string;
     app.get(VehicleCareService).sweepServiceDue(Date.parse(`${dueDay}T09:00:00Z`) - 10 * 86_400_000);
@@ -337,6 +337,21 @@ describe('a vehicle’s upkeep, over the wire', () => {
     await settle();
     expect((await inboxOf(x.office)).filter((n) => n.title.startsWith('Typing'))).toHaveLength(1);
     expect(await inboxOf(other.office)).toHaveLength(0);
+
+    // 2026-12-03 — THE OFFICE'S OWN SWITCH: on unless it turns it off, under its upkeep rules; another office cannot.
+    const settings = `/v1/sbg/fleet/managers/${x.fleetDid}/care-settings`;
+    expect((await http().get(settings).set(bearer(x.office)).expect(200)).body).toMatchObject({ stickerStarts: true });
+    await http().post(settings).set(bearer(other.office)).send({ stickerStarts: false }).expect(403);
+    await http().post(settings).set(bearer(x.office)).send({ stickerStarts: 'no' }).expect(400);
+    expect((await http().post(settings).set(bearer(x.office)).send({ stickerStarts: false }).expect(201)).body).toMatchObject({ stickerStarts: false });
+    // Off: a shift started by the sticker on a truck not on that driver's list tells nobody.
+    const startedOnes = async () => (await inboxOf(x.office)).filter((n) => n.title.includes('started a shift')).length;
+    const before = await startedOnes();
+    const amina = await aDriverIn(x.fleetDid);
+    await start(amina, { vehicleQr: stickerOf(wanjiru.truckId) }).expect(201);
+    await end(amina);
+    await settle();
+    expect(await startedOnes()).toBe(before);
   });
 
   it('moves a broken-down truck’s loads to another of the fleet’s trucks over the wire: by the other driver’s code, or by the office', async () => {
@@ -377,8 +392,29 @@ describe('a vehicle’s upkeep, over the wire', () => {
     expect(session.handoverQr.startsWith(`${pass}:`)).toBe(true);
     const wrong = `${pass.slice(0, -6)}${code === '000000' ? '111111' : '000000'}${session.handoverQr.slice(pass.length)}`;
     expect((await takeOver({ pass: wrong })).body.code).toBe('DRIVER_PASS_WRONG');
-    await http().post(`/v1/sbg/fleet/drivers/${rescuer.did}/take-over`).set(bearer(x.token)).send({ breakdownId: id, pass: session.handoverQr }).expect(403);
-    const taken = await takeOver({ pass: session.handoverQr, lat: -1.33, lng: 36.87 }).expect(201);
+    // 2026-12-03 — FIVE WRONG CODES GIVE THE BADGE A NEW ONE, AND THAT IS SAID: to the driver, and to their office, naming
+    // who typed the fifth. Four tell nobody.
+    const passNotices = async (token: string) => {
+      const body = (await http().get('/v1/sbg/notifications/inbox').set(bearer(token)).expect(200)).body;
+      return ((body.items ?? body) as Array<{ kind: string; title: string; body: string; link?: string }>).filter((n) => n.kind === 'driver_pass');
+    };
+    for (let i = 0; i < 3; i++) expect((await takeOver({ pass: wrong })).body.code).toBe('DRIVER_PASS_WRONG');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(await passNotices(x.token)).toHaveLength(0);
+    expect((await takeOver({ pass: wrong })).body.code).toBe('DRIVER_PASS_WRONG');
+    await new Promise((r) => setTimeout(r, 50));
+    const toDriver = await passNotices(x.token);
+    expect(toDriver).toEqual([expect.objectContaining({ title: 'Your badge has a new code', link: '/?go=home' })]);
+    expect(toDriver[0].body).toContain('by Wanjiru, taking over loads after a breakdown');
+    expect(await passNotices(x.office)).toEqual([expect.objectContaining({ title: 'Baraka’s badge has a new code', link: '/?go=drivers' })]);
+    expect(await passNotices(other.office)).toHaveLength(0);
+    // The QR code scanned before takes nothing now: its secret is gone, so it is no scan, only digits from anywhere; the one
+    // the phone shows again does.
+    expect((await takeOver({ pass: session.handoverQr, lat: -1.33, lng: 36.87 }).expect(409)).body.code).toBe('NOT_NEAR');
+    const renewed = (await http().get(`/v1/sbg/fleet/drivers/${x.did}/session`).set(bearer(x.token)).expect(200)).body as { handoverPass: string; handoverQr: string };
+    expect(renewed.handoverQr).not.toBe(session.handoverQr);
+    await http().post(`/v1/sbg/fleet/drivers/${rescuer.did}/take-over`).set(bearer(x.token)).send({ breakdownId: id, pass: renewed.handoverQr }).expect(403);
+    const taken = await takeOver({ pass: renewed.handoverQr, lat: -1.33, lng: 36.87 }).expect(201);
     expect(taken.body).toEqual({ breakdownId: id, fromPlate: x.plate, toPlate: rescuer.plate, moved: [load.code] });
     await new Promise((r) => setTimeout(r, 50));
     const inboxOf = async (token: string) => {
@@ -435,7 +471,7 @@ describe('a vehicle’s upkeep, over the wire', () => {
     for (const [path, body] of writes) expect([path, (await http().post(path).set(staff).send(body)).status]).toEqual([path, 403]);
     // And nothing changed.
     expect((await http().get(`/v1/sbg/vehicles/${x.truckId}/care`).set(staff)).body).toMatchObject({ usable: true, spells: [], readings: [], defects: [], services: [], breakdowns: [] });
-    expect((await http().get(`/v1/sbg/fleet/managers/${x.fleetDid}/care-settings`).set(staff)).body).toEqual({ requireDailyCheck: false, serviceOverdue: 'warn' });
+    expect((await http().get(`/v1/sbg/fleet/managers/${x.fleetDid}/care-settings`).set(staff)).body).toEqual({ requireDailyCheck: false, serviceOverdue: 'warn', stickerStarts: true });
     // The shift's own doors: staff standing in may start and end a driver's shift, but give no reading.
     const refused = await http().post(`/v1/sbg/fleet/drivers/${x.did}/start-session`).set(staff).send({ vehicleId: x.truckId, odometerKm: 5000 });
     expect(refused.status).toBe(403);

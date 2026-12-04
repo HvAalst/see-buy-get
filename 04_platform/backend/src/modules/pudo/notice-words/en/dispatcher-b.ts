@@ -142,6 +142,18 @@ export const EN_DISPATCHER_B = {
   'dispatch2.stickerStart.howTyped': 'They typed its plate with the check code under the QR code.',
   'dispatch2.stickerClosed.title': 'Typing {plate} closed after five wrong check codes',
   'dispatch2.stickerClosed.body': 'The fifth wrong check code for {plate} was typed by {driver}. Typing its plate is closed until the QR code on its sticker is scanned again. A driver of yours mistyping? Nothing to do. If not, make a new sticker for {plate} under Vehicles.',
+  'dispatch2.bagClosed.title': 'Typing bag {code} closed after five wrong check codes',
+  'dispatch2.bagClosed.body': 'The fifth wrong check code for bag {code} was typed by {by}. Typing its number is closed until the QR code on its tag is scanned again: a scan works as before, and the bag itself is not held. Someone mistyping? Nothing to do. {renew}',
+  'dispatch2.bagClosed.someone': 'someone',
+  'dispatch2.bagClosed.renewHere': 'If not, make it a new tag under “Print the tag of a bag you have”: the old one stops working at once.',
+  'dispatch2.bagClosed.renewAtHub': 'If not, ask the hub it goes to for a new tag: the old one stops working at once.',
+  'dispatch2.passNew.driver.title': 'Your badge has a new code',
+  'dispatch2.passNew.driver.body': 'Five wrong codes were tried with your badge {where}. It now has a new code and a new QR code, and the old ones no longer work. Open “Show my badge” again before you show it.',
+  'dispatch2.passNew.office.title': '{driver}’s badge has a new code',
+  'dispatch2.passNew.office.body': 'Five wrong codes were tried with {driver}’s badge {where}. It now has a new code and a new QR code; {driver} opens “Show my badge” again to show it. Not expected? Call {driver}.',
+  'dispatch2.passNew.at': 'at {place}',
+  'dispatch2.passNew.byDriver': 'by {place}, taking over loads after a breakdown',
+  'dispatch2.passNew.atUnknown': 'at a counter',
 
   // A PIN locked (onPinLocked)
   'dispatch2.pinLocked.title': 'Your PIN was locked',

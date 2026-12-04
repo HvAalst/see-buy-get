@@ -6,6 +6,9 @@ import { contentPhotoOver, CONTENTS_PNG } from './content-photo';
 import { declared } from './declared';
 import { AGREED } from './agreed';
 import { ToteService } from '../src/modules/pudo/tote.service';
+import { MdpService } from '../src/modules/pudo/mdp.service';
+import { VendorService } from '../src/modules/pudo/vendor.service';
+import { NotificationService } from '../src/modules/pudo/notification.service';
 
 type Auth = Record<string, string>;
 interface Hub {
@@ -307,5 +310,19 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     const onward = await bag((await aClosedBag(from, toOnly, onlyFirst)).code);
     expect(onward).toMatchObject({ status: 'available', toHubId: full.mdpId });
     expect(onward.waitsForRoom).toBeUndefined();
+  });
+
+  it('2026-12-03 — tells a business of its own bag waiting for room in its own bell, opened on its parcels: never the store record nobody reads', async () => {
+    // A business's parcel account is a store record of its own, which nobody signs in to (bag-holder.ts).
+    const business = { entityId: `ent_room_${tag}`, did: `did:glos:business-room-${tag}`, name: `Room Business ${tag}`, country: 'KE' };
+    const account = app.get(VendorService).openForBusiness(business);
+    const hubs = app.get(MdpService) as unknown as { tellHolder(tote: unknown, what: 'waits' | 'goes', hub: unknown, areas: string[], since: string): void };
+    const code = `BAG-ROOM-${tag}`;
+    hubs.tellHolder({ locationId: account.did, code }, 'waits', { mdpId: 'mdp_room', name: `Room Hub ${tag}` }, ['Ruiru'], new Date().toISOString());
+    await new Promise((r) => setTimeout(r, 50));
+    const inbox = app.get(NotificationService);
+    const told = inbox.inboxFor(business.did).filter((n) => n.title.startsWith(`Bag ${code} waits for room`));
+    expect(told.map((n) => n.link)).toEqual(['/?go=parcels']);
+    expect(inbox.inboxFor(account.did)).toEqual([]);
   });
 });

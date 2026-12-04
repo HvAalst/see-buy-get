@@ -396,6 +396,17 @@
       <code>kind</code> <code>silent</code>: <code>location</code> is where it was last heard and <code>since</code>
       when. Sent once a silence. The case ends by itself the moment the phone is heard again; the office reads that, and
       where, in the Fleet app.</li>
+    <li><b>A fleet: a shift started by a vehicle's sticker off a driver's list</b> — <code>vehicle.started_off_list</code>
+      — when one of its drivers starts a shift by the QR code on a vehicle's sticker (or its plate with the check code
+      under the QR code) though that vehicle was not on their list: not driven by them lately, and not put there by the
+      office under “Which vehicle today”. It carries the <code>sticker</code>: <code>vehicleId</code>,
+      <code>plate</code>, <code>driverDid</code>, <code>driverName</code> and <code>shownBy</code>
+      (<code>scanned</code> or <code>typed</code>). Sent once for that driver and vehicle, whether or not the office has
+      turned the notice off in its own bell.</li>
+    <li><b>A fleet: typing a vehicle's plate closed</b> — <code>vehicle.sticker_typing_closed</code> — when the fifth
+      wrong check code for one of its vehicles closes typing its plate, until the QR code on its sticker is scanned again.
+      The same <code>sticker</code>, with the driver who typed the fifth, and no <code>shownBy</code>. Sent once; tries after
+      it are refused and send nothing.</li>
   </ul>
   <h3>Checking it came from us</h3>
   <p>HMAC-SHA256 over the exact body, with your secret, hex-encoded, in <code>x-sbg-signature</code>. The event is in

@@ -64,7 +64,7 @@ export class HubTransferService {
     if (!shown) {
       throw refused('FIELD_REQUIRED', said('refuse.hubTransfer.bagComesFromAnotherCountry2', { code: tote.code }), { field: 'driverBadgeId' });
     }
-    const badgeId = this.fleet.badgeShown(shown);
+    const badgeId = this.fleet.badgeShown(shown, { did: hub.did, name: hub.name });
     const driver = this.fleet.resolveBadge(badgeId);
     if (!driver) throw refused('DRIVER_PASS_WRONG', said('refuse.hubTransfer.thatPassIsOfNo'));
     if (tote.carriedBy && driver.driverDid !== tote.carriedBy) {

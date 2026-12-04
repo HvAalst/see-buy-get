@@ -1284,6 +1284,9 @@ export const enFleet = {
   'fleet.checks.serviceOffRoad': 'A vehicle overdue for a service stays off the road',
   'fleet.checks.serviceHintOn': 'An overdue vehicle starts no shift, and plans leave it out, until a service is recorded under Upkeep. You are told when a service is coming due.',
   'fleet.checks.serviceHintOff': 'You are told when a service is coming due, and again when it is overdue; an overdue vehicle can still go out.',
+  'fleet.checks.stickerStarts': 'Tell me when a driver starts a shift by a vehicle’s sticker though it was not on their list',
+  'fleet.checks.stickerStartsHintOn': 'Your bell says so, with the driver and the plate. Turn it off if you have many new drivers. Typing a plate closed by five wrong check codes is always said.',
+  'fleet.checks.stickerStartsHintOff': 'Your bell does not say it. Typing a plate closed by five wrong check codes is still said, and your own system, if you have one, still hears both.',
   'fleet.vehicles.aloud': '{count, plural, one {# vehicle} other {# vehicles}} in the fleet.',
 
   // Vehicles screen — the QR sheet.
@@ -1515,6 +1518,8 @@ export const enFleet = {
   'fleet.system.event.position': 'Where a vehicle is',
   'fleet.system.event.standingStill': 'A vehicle standing still',
   'fleet.system.event.goneSilent': 'A phone gone silent',
+  'fleet.system.event.startedOffList': 'A shift started by a sticker, off the driver’s list',
+  'fleet.system.event.stickerTypingClosed': 'Typing a plate closed',
   'fleet.system.event.runBooked': 'Space booked on a run',
   'fleet.system.event.bookingCancelled': 'A booking given back',
   'fleet.system.event.runCancelled': 'A run called off',

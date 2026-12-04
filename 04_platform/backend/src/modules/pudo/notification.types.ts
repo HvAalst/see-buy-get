@@ -290,6 +290,10 @@ export const NOTIFICATION_KINDS = [
    * make a new sticker (a photograph of the old one scans like the old one).
    */
   'vehicle_sticker',
+  /** 2026-12-03 — five wrong check codes closed typing a bag's number: to whoever holds the bag (hub, shop, store, driver). */
+  'bag_sticker',
+  /** 2026-12-03 — five wrong codes with a driver's pass gave it a new code: to the driver, and to their fleet's office. */
+  'driver_pass',
   /**
    * A vehicle broken down on the road: to its fleet's office at once, with where; how it ended, to the driver who was
    * out in it. The shippers of what was aboard are told as a freight problem, never by the plate.

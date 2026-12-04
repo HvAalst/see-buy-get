@@ -18,8 +18,10 @@ import { ParcelService } from './parcel.service';
 import { accountFor } from './addressed-to';
 import { PersonService } from './person.service';
 import { AgentService, signupGapOf } from './agent.service';
-import { FleetService, MAX_ON_DUTY_HOURS, MIN_REST_HOURS, type VehicleStickerNotice } from './fleet.service';
-import { ToteService } from './tote.service';
+import { FleetService, MAX_ON_DUTY_HOURS, MIN_REST_HOURS, type DriverPassNotice, type VehicleStickerNotice } from './fleet.service';
+import { ToteService, type BagTypingClosedNotice } from './tote.service';
+import { bagHolderOf, type BagHolderAt } from './bag-holder';
+import { VehicleCareService } from './vehicle-care.service';
 import { MdpService } from './mdp.service';
 import { DispatchService } from './dispatch.service';
 import { haversineKm } from './geo';
@@ -345,6 +347,8 @@ function lateSaid(hours: number): Said {
 }
 /** How often the shift clocks are looked at. A driver hears of the limit within this of passing it. */
 const HOURS_SWEEP_MS = 5 * 60 * 1000;
+/** 2026-12-03 — where a bag's holder sees the bag, opened by the notice that typing its number is closed. */
+const BAG_CLOSED_OPENS: Record<BagHolderAt, string> = { hub: '/?go=newtote', driver: '/?go=loads', shop: '/?go=bag', business: '/?go=parcels', store: '/?go=dock' };
 
 /**
  * The missing documents as a sentence, NAMED rather than counted.
@@ -409,6 +413,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     @Optional() private readonly merchants?: MerchantRatingService,
     // 2026-11-16 — an email to a receiver or a buyer that came back before: whoever it was for is told at once.
     @Optional() private readonly receiverBounces?: ReceiverMailBounces,
+    // 2026-12-03 — a fleet's own rule: whether its bell says a shift was started by a vehicle's sticker off a driver's list.
+    @Optional() private readonly care?: VehicleCareService,
   ) {}
 
   /** 2026-11-16 — about to write to an address that already came back: the poster or the store is told now, not never. */
@@ -628,6 +634,9 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     // 2026-12-03 — a fleet vehicle's sticker: a shift started by it on a vehicle not on the driver's list, or typing its plate closed.
     this.events.subscribe<VehicleStickerNotice>(GlosEvent.Pudo.VehicleStartedBySticker, (e) => this.onVehicleSticker(e.payload, 'started'));
     this.events.subscribe<VehicleStickerNotice>(GlosEvent.Pudo.StickerTypingClosed, (e) => this.onVehicleSticker(e.payload, 'closed'));
+    // 2026-12-03 — a bag's tag with typing closed, to whoever holds the bag; a driver's pass given a new code, to the driver and their office.
+    this.events.subscribe<BagTypingClosedNotice>(GlosEvent.Pudo.BagTypingClosed, (e) => this.onBagTypingClosed(e.payload));
+    this.events.subscribe<DriverPassNotice>(GlosEvent.Pudo.DriverPassReplaced, (e) => this.onPassReplaced(e.payload));
     // Five wrong PINs for one number: whoever typed them may know it. The owner is the only one who can act.
     this.events.subscribe<{ personDid: string; driverDids: string[] }>(GlosEvent.Pudo.PersonPinLocked, (e) => this.onPinLocked(e.payload));
     // A PIN replaced by a code, or working on a device it never had: said in the app as well as to the inbox.
@@ -1944,6 +1953,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
    */
   private async onVehicleSticker(p: VehicleStickerNotice, what: 'started' | 'closed'): Promise<void> {
     if (!p?.fleetDid) return;
+    // 2026-12-03 — a large fleet may turn the first off (Vehicles, "Your rules"); typing closed is always said.
+    if (what === 'started' && this.care && !this.care.hearsStickerStarts(p.fleetDid)) return;
     const vars = { plate: p.plate, driver: p.driverName };
     try {
       await this.notifications.notify(p.fleetDid, {
@@ -1961,6 +1972,58 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       });
     } catch (err) {
       this.logger.warn(`sticker notice failed for ${p.vehicleId}: ${(err as Error).message}`);
+    }
+  }
+
+  /**
+   * 2026-12-03 — A BAG'S TAG WITH TYPING CLOSED, to whoever holds the bag (the owner: "I agree on all the weaknesses"): the
+   * hub, the shop, the store or business at whose dock it stands, or the driver carrying it — with who typed the fifth
+   * wrong check code. The bag goes on as it was: one scan of its QR code opens typing again; a hub can make it a new tag.
+   */
+  private async onBagTypingClosed(p: BagTypingClosedNotice): Promise<void> {
+    if (!p?.code || !p.locationId) return;
+    const holder = bagHolderOf(p, {
+      hubDid: (id) => this.mdps.find(id)?.did,
+      isShop: (did) => Boolean(this.agents.find(did)),
+      businessOf: (did) => this.vendors.byDid(did)?.business?.did,
+    });
+    if (!holder) return;
+    // Where its holder sees the bag: a hub where a new tag is made, a driver's loads, a shop's bags, a business's parcels,
+    // a store's dock.
+    const link = BAG_CLOSED_OPENS[holder.at];
+    const by = p.byName ?? said('dispatch2.bagClosed.someone');
+    const renew = said(holder.at === 'hub' ? 'dispatch2.bagClosed.renewHere' : 'dispatch2.bagClosed.renewAtHub');
+    try {
+      await this.notifications.notify(holder.did, {
+        kind: 'bag_sticker',
+        ...noticeOf(said('dispatch2.bagClosed.title', { code: p.code }), said('dispatch2.bagClosed.body', { code: p.code, by, renew })),
+        link,
+        tag: `bag-closed:${p.code}`,
+        data: { code: p.code },
+      });
+    } catch (err) {
+      this.logger.warn(`bag tag notice failed for ${p.code}: ${(err as Error).message}`);
+    }
+  }
+
+  /**
+   * 2026-12-03 — A DRIVER'S BADGE GIVEN A NEW CODE after five wrong ones (the owner: "I agree on all the weaknesses"): the
+   * driver, whose screen at the counter now shows an old code until the badge is opened again, and their office, who
+   * knows whether that counter or that driver had any business with them. Where the fifth was typed is said.
+   */
+  private async onPassReplaced(p: DriverPassNotice): Promise<void> {
+    if (!p?.driverDid) return;
+    const where = p.atName ? said(p.atDriver ? 'dispatch2.passNew.byDriver' : 'dispatch2.passNew.at', { place: p.atName }) : said('dispatch2.passNew.atUnknown');
+    const tag = `pass-new:${p.driverDid}`;
+    const data = { driverDid: p.driverDid };
+    try {
+      await this.notifications.notify(p.driverDid, { kind: 'driver_pass', ...noticeOf(said('dispatch2.passNew.driver.title'), said('dispatch2.passNew.driver.body', { where })), link: '/?go=home', tag, data });
+      if (p.fleetDid) {
+        const vars = { driver: p.driverName, where };
+        await this.notifications.notify(p.fleetDid, { kind: 'driver_pass', ...noticeOf(said('dispatch2.passNew.office.title', vars), said('dispatch2.passNew.office.body', vars)), link: '/?go=drivers', tag, data });
+      }
+    } catch (err) {
+      this.logger.warn(`badge notice failed for ${p.driverDid}: ${(err as Error).message}`);
     }
   }
 

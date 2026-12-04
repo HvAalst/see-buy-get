@@ -107,6 +107,16 @@ export interface VehicleStickerNotice {
   shownBy?: 'scanned' | 'typed';
 }
 
+/** 2026-12-03 — five wrong codes with a driver's pass gave it a new code: whose pass, their office, and where the fifth was typed. */
+export interface DriverPassNotice {
+  driverDid: string;
+  driverName: string;
+  fleetDid?: string;
+  /** The shop or hub where the fifth was typed — or, with `atDriver`, the driver taking over loads after a breakdown. */
+  atName?: string;
+  atDriver?: boolean;
+}
+
 /** One vehicle a driver could start today on — projected for the picker, with whether it is free right now. */
 export interface RecentVehicle {
   vehicleId: string;
@@ -838,8 +848,11 @@ export class FleetService {
    * still taken as shown: that list is staff's alone to read. Anything else goes on as shown, and is refused as an
    * unknown badge where it is used. Five wrong codes against one shift replace its code: the driver's phone shows
    * the new one when the badge is opened again.
+   *
+   * 2026-12-03 — and the driver and their office are told, with `at`, the counter or driver where the fifth was typed (the
+   * owner: "I agree on all the weaknesses").
    */
-  badgeShown(shown: string): string {
+  badgeShown(shown: string, at?: { did?: string; name?: string; driver?: boolean }): string {
     // 2026-12-03 — the pass's QR code has this shift's secret after it (handoverQrFor): read the pass without it.
     const typed = stickerParts(shown ?? '').code.trim().toUpperCase();
     if (this.drivers.byBadge(typed)) {
@@ -862,6 +875,8 @@ export class FleetService {
         this.handoverCodes.set(active.assignmentId, freshHandoverCode());
         this.passSecrets.delete(active.assignmentId); // a new pass: a new QR code with it
         this.wrongCodes.delete(active.assignmentId);
+        const notice: DriverPassNotice = { driverDid: driver.did, driverName: driver.displayName, ...(driver.managerDid ? { fleetDid: driver.managerDid } : {}), ...(at?.name?.trim() ? { atName: at.name.trim(), ...(at.driver ? { atDriver: true } : {}) } : {}) };
+        void this.events.publish(GlosEvent.Pudo.DriverPassReplaced, notice, { source: 'pudo' }).catch(() => undefined);
       } else this.wrongCodes.set(active.assignmentId, wrong);
     }
     throw refused('DRIVER_PASS_WRONG', said(active ? 'refuse.fleet.passWrong' : 'refuse.fleet.driverNotOnShift'));

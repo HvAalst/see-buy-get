@@ -193,6 +193,8 @@ export function createMdpApi(sbg: SbgClient) {
     bagTag: (code: string) => sbg.request((c) => c.GET('/v1/sbg/totes/{code}/tag', { params: { path: { code } } })),
     /** 2026-12-03 — a new tag for a bag at this hub: the one printed before stops working. */
     renewBagTag: (code: string) => sbg.request((c) => c.POST('/v1/sbg/totes/{code}/sticker/renew', { params: { path: { code } } })),
+    /** 2026-12-03 — a bag at this hub: its QR code and check code, and whether five wrong check codes closed typing it. */
+    bagSticker: (code: string) => sbg.request((c) => c.GET('/v1/sbg/totes/{code}/sticker', { params: { path: { code } } })),
 
     /** Publish this hub's per-parcel sort fee (open data). */
     setPrice: (mdpId: string, price: number, passOnFee?: number) =>

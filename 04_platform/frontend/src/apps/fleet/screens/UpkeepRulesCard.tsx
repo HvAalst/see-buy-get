@@ -7,7 +7,8 @@ import { careApi, type CareSettings } from '../../../shared/upkeep/care';
 /**
  * A FLEET'S UPKEEP RULES, for all its vehicles: whether a driver must check a vehicle before a shift, and whether a
  * vehicle overdue for a service stays off the road. Both off unless the office turns them on; what each does is said
- * under its switch, on and off.
+ * under its switch, on and off. 2026-12-03 — and whether the bell says a shift was started by a vehicle's sticker off the
+ * driver's list: on unless the office turns it off.
  */
 export function UpkeepRulesCard({ sbg, fleetDid }: { sbg: SbgClient | null; fleetDid: string | undefined }) {
   const t = useT();
@@ -46,6 +47,12 @@ export function UpkeepRulesCard({ sbg, fleetDid }: { sbg: SbgClient | null; flee
         <span>{t('fleet.checks.serviceOffRoad')}</span>
       </label>
       <p class="hint">{t(offRoad ? 'fleet.checks.serviceHintOn' : 'fleet.checks.serviceHintOff')}</p>
+      {/* 2026-12-03 — the bell's notice of a shift started by a vehicle's sticker off the driver's list: on unless turned off. */}
+      <label class="checkline" style="margin-top:12px">
+        <input type="checkbox" checked={rules.stickerStarts} disabled={busy} onChange={(e) => void change({ stickerStarts: e.currentTarget.checked })} />
+        <span>{t('fleet.checks.stickerStarts')}</span>
+      </label>
+      <p class="hint">{t(rules.stickerStarts ? 'fleet.checks.stickerStartsHintOn' : 'fleet.checks.stickerStartsHintOff')}</p>
     </Card>
   );
 }

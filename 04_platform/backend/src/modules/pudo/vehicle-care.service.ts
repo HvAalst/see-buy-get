@@ -219,17 +219,26 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
   /** A fleet's own rules for its vehicles' upkeep. */
   settingsOf(fleetDid: string): CareSettings {
     this.managers.get(fleetDid);
-    return { requireDailyCheck: false, serviceOverdue: 'warn', ...this.settings.get(fleetDid) };
+    return { requireDailyCheck: false, serviceOverdue: 'warn', stickerStarts: true, ...this.settings.get(fleetDid) };
   }
 
-  /** Either rule, or both: what is not said stays as it was. */
+  /** Any of the rules: what is not said stays as it was. */
   setSettings(fleetDid: string, next: Partial<CareSettings>): CareSettings {
     const was = this.settingsOf(fleetDid);
     this.settings.set(fleetDid, {
       requireDailyCheck: next.requireDailyCheck ?? was.requireDailyCheck,
       serviceOverdue: next.serviceOverdue ?? was.serviceOverdue,
+      stickerStarts: next.stickerStarts ?? was.stickerStarts,
     });
     return this.settingsOf(fleetDid);
+  }
+
+  /**
+   * 2026-12-03 — whether the office's bell says a shift was started by a vehicle's sticker off the driver's list. Never
+   * throws: asked for any fleet a vehicle names.
+   */
+  hearsStickerStarts(fleetDid: string): boolean {
+    return this.settings.get(fleetDid)?.stickerStarts !== false;
   }
 
   /** What the driver is asked before a shift in this vehicle — named as picked, or by the QR on its dashboard. */

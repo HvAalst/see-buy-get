@@ -162,3 +162,29 @@ describe('the GPS watch, told to the fleet’s own system', () => {
     expect(of('telematics.session_closed')).toMatchObject({ closedBy: 'left_romania' });
   });
 });
+
+/*
+ * 2026-12-03 — A VEHICLE'S STICKER, TOLD TO THE FLEET'S OWN SYSTEM (the owner: "I agree on all the weaknesses"): a shift started
+ * by it off the driver's list, and typing its plate closed by five wrong check codes; to its own fleet, and whatever the
+ * office chose for its bell.
+ */
+describe('a vehicle’s sticker, told to the fleet’s own system', () => {
+  it('sends vehicle.started_off_list and vehicle.sticker_typing_closed to its own fleet only, never a check code', () => {
+    const handlers = new Map<string, (e: { payload: unknown }) => void>();
+    const events = { subscribe: (topic: string, fn: (e: { payload: unknown }) => void) => handlers.set(topic, fn) } as unknown as EventBus;
+    const managers = { get: () => ({ companyName: 'Kilima Logistics' }) } as unknown as FleetManagerService;
+    const hooks = new FleetHookService(events, {} as DispatchService, {} as DriverService, managers, {} as FleetService, {} as VehicleService, {} as VehicleBreakdownService, { forFleet: () => [] } as unknown as DepartureService, {} as FleetPlanService);
+    hooks.onModuleInit();
+    hooks.setAddress({ fleetDid: 'did:glos:kilima', name: 'Office' }, 'https://tms.example.com/hooks');
+    const notice = { fleetDid: 'did:glos:kilima', vehicleId: 'veh_7', plate: 'KDT 100T', driverDid: 'did:glos:amos', driverName: 'Amos', shownBy: 'typed' };
+    handlers.get(GlosEvent.Pudo.VehicleStartedBySticker)!({ payload: notice });
+    handlers.get(GlosEvent.Pudo.StickerTypingClosed)!({ payload: { ...notice, shownBy: undefined } });
+    handlers.get(GlosEvent.Pudo.VehicleStartedBySticker)!({ payload: { ...notice, fleetDid: 'did:glos:other' } });
+    const messages = hooks.view('did:glos:kilima').messages;
+    expect(messages.map((m) => m.event).sort()).toEqual(['vehicle.started_off_list', 'vehicle.sticker_typing_closed']);
+    const of = (event: string) => JSON.parse(messages.find((m) => m.event === event)!.body).data;
+    expect(of('vehicle.started_off_list')).toEqual({ sticker: { vehicleId: 'veh_7', plate: 'KDT 100T', driverDid: 'did:glos:amos', driverName: 'Amos', shownBy: 'typed' } });
+    expect(of('vehicle.sticker_typing_closed')).toEqual({ sticker: { vehicleId: 'veh_7', plate: 'KDT 100T', driverDid: 'did:glos:amos', driverName: 'Amos' } });
+    expect(hooks.view('did:glos:other').messages).toEqual([]);
+  });
+});

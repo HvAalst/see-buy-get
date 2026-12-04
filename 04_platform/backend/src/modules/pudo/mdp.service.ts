@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { MediaService } from './media.service';
 import { hashPhone } from '../../foundation/identity/phone';
 import { currencyForJurisdiction } from '../../foundation/money/currency';
@@ -16,7 +17,7 @@ import { DidService } from '../../foundation/did/did.service';
 import { OperationalStore } from '../../foundation/data-firewall/operational-store.service';
 import { AgentService } from './agent.service';
 import { custodianOf, ParcelService } from './parcel.service';
-import { ToteService } from './tote.service';
+import { ToteService, type TagShownBy } from './tote.service';
 import { toteCapacityOf } from './fleet.config';
 import { FleetService } from './fleet.service';
 import { WalletGateService } from './wallet-gate.service';
@@ -32,6 +33,8 @@ import { handedAt } from './observed-at';
 import { BagClosureService } from './bag-closure.service';
 import type { BagClosureKind } from './bag-closure.types';
 import { HubTransferService } from './hub-transfer.service';
+import { VendorService } from './vendor.service';
+import { bagHolderOf } from './bag-holder';
 import type { HubTransferInput } from './hub-transfer.types';
 import { kmSaid, nearProblem, positionAtAct, type HandoverPositionDto } from './handover-position';
 import { stickerParts, type StickerProofInput } from './sticker-proof';
@@ -140,7 +143,24 @@ export class MdpService {
     @Optional() private readonly partners?: PartnerLedgerService,
     // 2026-11-24 — a bag from another country is handed over by name on both sides, and goes on a coded seal (slice 4).
     @Optional() private readonly transfers?: HubTransferService,
+    // 2026-12-03 — a bag standing at a business's own place is the business's to hear of: its parcel account is a store
+    // record nobody signs in to (VendorService.openForBusiness). Looked up when needed, as DispatchService finds its road
+    // routes, so this service's place in the order the app is built stays as it was. Optional for hand-built specs.
+    @Optional() private readonly moduleRef?: ModuleRef,
   ) {}
+
+  private storesFound?: Pick<VendorService, 'byDid'>;
+  /** The stores, to ask which store record is a business's own (bag-holder.ts). */
+  private stores(): Pick<VendorService, 'byDid'> | undefined {
+    if (!this.storesFound) {
+      try {
+        this.storesFound = this.moduleRef?.get(VendorService, { strict: false }) ?? undefined;
+      } catch {
+        return undefined;
+      }
+    }
+    return this.storesFound;
+  }
 
   /** 2026-11-24 — the country a bag left, and the shop or hub it was loaded at: read off where it stands, or where it was loaded. */
   originOf(t: Tote): { country: string; place: string } | undefined {
@@ -986,9 +1006,15 @@ export class MdpService {
    */
   private tellHolder(tote: Tote, what: 'waits' | 'goes', hub: Mdp, areas: string[], since: string): void {
     if (!this.notifications) return;
-    const atHub = this.mdps.get(tote.locationId);
-    const did = atHub ? atHub.did : tote.locationId;
-    const link = atHub ? '/?go=load' : this.agents.find(tote.locationId) ? '/?go=bag' : '/?go=dock';
+    // 2026-12-03 — a business's bag: its own bell, opened on its parcels, where its bags are (bag-holder.ts).
+    const holder = bagHolderOf(tote, {
+      hubDid: (id) => this.mdps.get(id)?.did,
+      isShop: (did) => Boolean(this.agents.find(did)),
+      businessOf: (did) => this.stores()?.byDid(did)?.business?.did,
+    });
+    if (!holder) return;
+    const did = holder.did;
+    const link = holder.at === 'hub' ? '/?go=load' : holder.at === 'shop' ? '/?go=bag' : holder.at === 'business' ? '/?go=parcels' : holder.at === 'driver' ? '/?go=loads' : '/?go=dock';
     const where = areas.length ? areas.join(', ') : (tote.destinationLabel ?? said('mdp.itsArea'));
     const words =
       what === 'waits'
@@ -1323,7 +1349,7 @@ export class MdpService {
   }
 
   /** 2026-12-03 — the driver's phone at the bag, and the bag's tag in front of it (loadBag, above). */
-  private assertAtBag(bag: Tote, position: HandoverPositionDto | undefined, proof: StickerProofInput | undefined, observedAt?: string): void {
+  private assertAtBag(bag: Tote, position: HandoverPositionDto | undefined, proof: StickerProofInput | undefined, observedAt?: string, by?: TagShownBy): void {
     const now = Date.now();
     const told = Date.parse(observedAt ?? '');
     const actAt = new Date(Number.isFinite(told) && told <= now ? told : now).toISOString();
@@ -1334,7 +1360,7 @@ export class MdpService {
     const problem = nearProblem(at, typed ? 'typed' : 'scanned', actAt);
     if (problem === 'far') throw refused('NOT_NEAR', said('refuse.near.bagFar', { code: bag.code, km: kmSaid(at.metresFromPlace ?? 0) }), { metres: at.metresFromPlace });
     if (problem === 'unsure') throw refused('NOT_NEAR', said('refuse.near.bagUnsure', { code: bag.code }));
-    this.totes.proveHeld(bag, proof);
+    this.totes.proveHeld(bag, proof, by);
   }
 
   // --- bag flow ---
@@ -1466,7 +1492,7 @@ export class MdpService {
     // codes are counted and kept, and the fifth closes typing for this bag until its QR code is scanned (sticker-proof.ts).
     // Asked after every other refusal, so a wrong code is counted only for a load that would otherwise have gone — and before
     // the seal is read, so nobody away from the bag can run up wrong seal numbers on it (three hold it: BagClosureService).
-    if (take) this.assertAtBag(pending, take.position, take.proof, observedAt);
+    if (take) this.assertAtBag(pending, take.position, take.proof, observedAt, { did: take.driverDid, ...(take.name ? { name: take.name } : {}) });
     // Round 37 — a driver loading it themselves takes it on its seal: read, photographed, as it was closed. Checked last,
     // after every other refusal and before anything is written; kept once it is on the vehicle.
     // 2026-11-10 — and where the driver's phone was, measured from the hub or shop the bag stands at.

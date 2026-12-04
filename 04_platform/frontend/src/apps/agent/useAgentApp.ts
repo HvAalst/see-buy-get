@@ -1473,10 +1473,11 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
   }, []);
   /** 2026-12-03 — a bag standing here: its tag's QR code (with its secret) and check code, for the screen. Null on a failure. */
   const bagSticker = useCallback(
-    async (code: string): Promise<{ qr: string; check: string } | null> => {
+    // 2026-12-03 — with whether typing its number is closed (five wrong check codes), said under its tag.
+    async (code: string): Promise<{ qr: string; check: string; typingClosed?: boolean } | null> => {
       if (!client || !code) return null;
       const r = await client.api.bagSticker(code);
-      return r.error ? null : (narrow<{ qr: string; check: string }>(r.data) ?? null);
+      return r.error ? null : (narrow<{ qr: string; check: string; typingClosed?: boolean }>(r.data) ?? null);
     },
     [client],
   );

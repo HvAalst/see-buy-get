@@ -418,7 +418,7 @@ describe('a vehicle’s upkeep', () => {
       // One rule changed leaves the other as it was.
       care.setSettings(f.did, { requireDailyCheck: true });
       care.setSettings(f.did, { serviceOverdue: 'off_road' });
-      expect(care.settingsOf(f.did)).toEqual({ requireDailyCheck: true, serviceOverdue: 'off_road' });
+      expect(care.settingsOf(f.did)).toEqual({ requireDailyCheck: true, serviceOverdue: 'off_road', stickerStarts: true });
       // A plan for the day it falls due may use it; one for the day after may not.
       expect(vehicles.isUsable(truck.vehicleId, Date.now(), due)).toBe(true);
       expect(vehicles.isUsable(truck.vehicleId, Date.now(), shift(due, 1))).toBe(false);
@@ -436,7 +436,7 @@ describe('a vehicle’s upkeep', () => {
       expect(vehicles.isUsable(truck.vehicleId)).toBe(true);
       expect(() => fleet.couple(amos.did, truck.vehicleId)).not.toThrow();
       // Back to warning only: a fleet's rule, changed by itself alone.
-      expect(care.setSettings(f.did, { serviceOverdue: 'warn' })).toEqual({ requireDailyCheck: true, serviceOverdue: 'warn' });
+      expect(care.setSettings(f.did, { serviceOverdue: 'warn' })).toEqual({ requireDailyCheck: true, serviceOverdue: 'warn', stickerStarts: true });
     });
 
     it('tells the office once when a service comes due soon, once when it is overdue — and again only for the next one', () => {
@@ -881,7 +881,7 @@ describe('a vehicle’s upkeep', () => {
       const truck = aTruck(f.did, 'KVC 850T');
       const amos = aDriver(f.did);
       expect(care.checkBlocker(truck.vehicleId)).toBeUndefined();
-      expect(care.setSettings(f.did, { requireDailyCheck: true })).toEqual({ requireDailyCheck: true, serviceOverdue: 'warn' });
+      expect(care.setSettings(f.did, { requireDailyCheck: true })).toEqual({ requireDailyCheck: true, serviceOverdue: 'warn', stickerStarts: true });
       expect(care.checkBlocker(truck.vehicleId)).toBe('Check KVC 850T first: Kilima Logistics asks for a daily check before a shift');
       expect(care.checkSheet(amos.did, { vehicleId: truck.vehicleId }).required).toBe(true);
       care.submitCheck(amos.did, { vehicleId: truck.vehicleId }, allOk('truck'));
@@ -889,7 +889,22 @@ describe('a vehicle’s upkeep', () => {
       // Tomorrow is another day.
       expect(care.checkBlocker(truck.vehicleId, Date.now() + DAY)).toMatch(/^Check KVC 850T first/);
       // Another fleet's rule is not this one's.
-      expect(care.settingsOf(aFleet('Pwani Haulage').did)).toEqual({ requireDailyCheck: false, serviceOverdue: 'warn' });
+      expect(care.settingsOf(aFleet('Pwani Haulage').did)).toEqual({ requireDailyCheck: false, serviceOverdue: 'warn', stickerStarts: true });
+    });
+
+    it('lets an office turn off the bell for a shift started by a sticker off a driver’s list, and keeps its other rules as they were', () => {
+      const f = aFleet();
+      expect(care.hearsStickerStarts(f.did)).toBe(true);
+      care.setSettings(f.did, { requireDailyCheck: true });
+      expect(care.setSettings(f.did, { stickerStarts: false })).toEqual({ requireDailyCheck: true, serviceOverdue: 'warn', stickerStarts: false });
+      expect(care.hearsStickerStarts(f.did)).toBe(false);
+      // Another rule changed later leaves it off; only the office turns it on again.
+      expect(care.setSettings(f.did, { serviceOverdue: 'off_road' }).stickerStarts).toBe(false);
+      expect(care.hearsStickerStarts(f.did)).toBe(false);
+      care.setSettings(f.did, { stickerStarts: true });
+      expect(care.hearsStickerStarts(f.did)).toBe(true);
+      // Another fleet hears as before.
+      expect(care.hearsStickerStarts(aFleet('Pwani Haulage').did)).toBe(true);
     });
 
     it('keeps a photo only when it is the driver’s own, and makes it the vehicle’s: no longer theirs to delete', () => {

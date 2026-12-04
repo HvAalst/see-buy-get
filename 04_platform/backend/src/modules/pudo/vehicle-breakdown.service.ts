@@ -349,7 +349,7 @@ export class VehicleBreakdownService {
     const problem = nearProblem(at, scanned ? 'scanned' : 'typed', actAt);
     if (problem === 'far') throw refused('NOT_NEAR', said('refuse.near.takeOverFar', { plate: plan.v.plate, km: kmSaid(at.metresFromPlace ?? 0) }), { metres: at.metresFromPlace });
     if (problem === 'unsure') throw refused('NOT_NEAR', said('refuse.near.takeOverUnsure', { plate: plan.v.plate, name: b.driverName ?? this.drivers.get(b.driverDid!).displayName }), { field: 'pass' });
-    this.assertPass(b, input.pass);
+    this.assertPass(b, input.pass, { did: takerDid, name: plan.taker.displayName, driver: true });
     const location = at.lat !== undefined && at.lng !== undefined ? { lat: at.lat, lng: at.lng } : b.location;
     return this.carryOut(b, plan, { proof: 'pass', by: plan.taker.displayName, ...(location ? { location } : {}) }, now);
   }
@@ -469,12 +469,13 @@ export class VehicleBreakdownService {
    * The pass of the driver the loads are with: the six digits they read out, or the whole pass. Checked by the one door
    * every counter uses (FleetService.badgeShown), so wrong codes are counted and the fifth replaces it.
    */
-  private assertPass(b: VehicleBreakdown, pass: string): void {
+  private assertPass(b: VehicleBreakdown, pass: string, taker?: { did: string; name?: string; driver: true }): void {
     const giver = this.drivers.get(b.driverDid!);
     if (!this.fleet.activeForDriver(giver.did)) throw refused('INVALID_STATE', said('refuse.breakdown.hasEndedTheirShiftSo', { displayName: giver.displayName }));
     const typed = (pass ?? '').replace(/\s/g, '');
     const shown = /^\d{6}$/.test(typed) && giver.badgeId ? `${giver.badgeId}-${typed}` : typed;
-    const badge = this.fleet.badgeShown(shown);
+    // 2026-12-03 — the driver taking over is where the code was typed, should the fifth wrong one give the pass a new code.
+    const badge = this.fleet.badgeShown(shown, taker);
     if (!giver.badgeId || badge !== giver.badgeId.toUpperCase()) throw refused('INVALID_INPUT', said('refuse.breakdown.thatIsNotSCode', { displayName: giver.displayName }), { field: 'pass' });
   }
 

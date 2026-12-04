@@ -715,6 +715,7 @@ export const words: Record<string, string> = {
   "common.sticker.loading": "ተለጣፊውን በማምጣት ላይ…",
   "common.sticker.renewed": "አዲስ ተለጣፊ ተሠርቷል። ያትሙትና በአሮጌው ላይ ይለጥፉት፤ አሮጌው ከአሁን በኋላ አይሠራም።",
   "common.sticker.closedNow": "ለዚህ ተለጣፊ አምስት የተሳሳቱ የማረጋገጫ ኮዶች ተተይበዋል፤ ስለዚህ መተየብ ተዘግቷል። የሚቀጥለው የQR ኮዱ ቅኝት እንደገና ይከፍተዋል። አንድ ሰው ኮዶችን እየሞከረ ነው ብለው ካሰቡ አዲስ ተለጣፊ ይሥሩ።",
+  "common.sticker.bagClosedNow": "ለዚህ ከረጢት አምስት የተሳሳቱ የማረጋገጫ ኮዶች ተተይበዋል፤ ስለዚህ ቁጥሩን መተየብ ተዘግቷል። የሚቀጥለው የQR ኮዱ ቅኝት እንደገና ይከፍተዋል፤ ከረጢቱ ራሱ አልተያዘም።",
   "common.sticker.renew": "አዲስ ተለጣፊ ይሥሩ",
   "common.sticker.renewTitle": "ለ{plate} አዲስ ተለጣፊ?",
   "common.sticker.renewBody": "አሁን ያለው ተለጣፊ ወዲያውኑ መሥራት ያቆማል። ሲጠፋ ወይም ሲያረጅ፣ ወይም አንድ ሰው ፎቶ አንሥቶት ሊሆን ሲችል ይህን ያድርጉ፤ አዲሱንም በአሮጌው ላይ ይለጥፉ።",

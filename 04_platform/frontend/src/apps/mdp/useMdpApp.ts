@@ -719,6 +719,19 @@ export function useMdpApp() {
     [client, run, fail, pushToast, printBagTag],
   );
 
+  /**
+   * 2026-12-03 — whether five wrong check codes closed typing a bag's number here: said beside "Make a new tag for this
+   * bag". Quiet: a bag not at this hub, or no signal, is simply not said to be closed.
+   */
+  const bagTypingClosed = useCallback(
+    async (code: string): Promise<boolean> => {
+      if (!client || !code.trim()) return false;
+      const r = await client.api.bagSticker(code.trim());
+      return !r.error && Boolean(narrow<{ typingClosed?: boolean }>(r.data)?.typingClosed);
+    },
+    [client],
+  );
+
   /** …and for a thermal label printer. */
   const thermalBagTag = useCallback(
     async (code: string) => {
@@ -1144,6 +1157,7 @@ export function useMdpApp() {
       submitNewTote,
       printBagTag,
       renewBagTag,
+      bagTypingClosed,
       thermalBagTag,
       sendPapers,
       setPrice,

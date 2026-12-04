@@ -49,6 +49,10 @@ export const FLEET_HOOK_EVENTS = [
   'vehicle.standing_still',
   // Round 17 — the phone on one of its vehicles said nothing on a shift longer than it allows; where it was last heard.
   'vehicle.gone_silent',
+  // 2026-12-03 — one of its vehicles' stickers: a shift started by it though the vehicle was not on that driver's list
+  // (sent whether or not the office's bell says it), and typing its plate closed by five wrong check codes.
+  'vehicle.started_off_list',
+  'vehicle.sticker_typing_closed',
   // 2026-11-24 — a UIT or UTN on a load its driver holds runs out within a day, or ran out.
   'load.fiscal_code_expiring',
   // 2026-11-24 — the GPS watch of RO e-Transport: the UIT codes a vehicle carries, a silence in Romania, its end, a watch closed.

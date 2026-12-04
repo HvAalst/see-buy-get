@@ -104784,11 +104784,16 @@
           "requireDailyCheck": {
             "type": "boolean",
             "description": "A driver checks the vehicle before a shift, or the shift does not start. Off unless the fleet turns it on."
+          },
+          "stickerStarts": {
+            "type": "boolean",
+            "description": "2026-12-03 — whether the office's bell says when a driver starts a shift by a vehicle's sticker though the vehicle was\nnot on their list. On unless the office turns it off (a large fleet with many new drivers); its own system is told\neither way, and typing a plate closed by five wrong check codes is always said."
           }
         },
         "required": [
           "serviceOverdue",
-          "requireDailyCheck"
+          "requireDailyCheck",
+          "stickerStarts"
         ]
       },
       "CareSettingsDto": {
@@ -104803,6 +104808,10 @@
               "off_road"
             ],
             "type": "string"
+          },
+          "stickerStarts": {
+            "type": "boolean",
+            "description": "2026-12-03 — the bell's notice of a shift started by a vehicle's sticker off the driver's list: on (the default) or off."
           }
         }
       },

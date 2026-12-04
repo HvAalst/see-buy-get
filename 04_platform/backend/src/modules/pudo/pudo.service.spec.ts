@@ -8131,11 +8131,17 @@ describe('PUDO Light', () => {
 
     it('replaces the code after five wrong ones — a clerk mistypes, a guesser keeps going', () => {
       const { origin, d, badge, pass, parcelId } = onShift();
+      // 2026-12-03 — the replacing is said (the dispatcher tells the driver and their office); four wrong ones are not.
+      const replaced: Array<{ driverDid: string; driverName: string; atName?: string; atDriver?: boolean }> = [];
+      events.subscribe(GlosEvent.Pudo.DriverPassReplaced, (e) => {
+        replaced.push(e.payload as (typeof replaced)[number]);
+      });
       const right = pass.slice(-6);
       const wrong = (n: number) => `${badge}-${String((Number(right) + n) % 1_000_000).padStart(6, '0')}`;
       for (let n = 1; n <= 4; n += 1) expect(() => handTo(origin, wrong(n), parcelId)).toThrow(/not the code on the driver’s phone/);
       // Four wrong, then the right one: the clerk got there.
       expect(handTo(origin, pass, parcelId).handed).toEqual([parcelId]);
+      expect(replaced).toEqual([]);
       const another = (n: number) => {
         parcels.accept({ agentDid: origin.did, parcelId: `${parcelId}-${n}`, size: 'S', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(origin.did) });
         return `${parcelId}-${n}`;
@@ -8147,7 +8153,10 @@ describe('PUDO Light', () => {
       // Five wrong in a row replace it: the old code hands over nothing, the phone's new one does.
       const third = another(3);
       for (let n = 1; n <= 5; n += 1) expect(() => handTo(origin, wrong(n), third)).toThrow(/not the code on the driver’s phone/);
+      // Said once, naming the driver and the counter where the fifth was typed.
+      expect(replaced).toEqual([{ driverDid: d.did, driverName: d.displayName, atName: origin.shopName }]);
       expect(() => handTo(origin, pass, third)).toThrow(/not the code on the driver’s phone/);
+      expect(replaced).toHaveLength(1);
       const fresh = (controller.driverSession(d.did, asDriver(d.did)) as { handoverPass?: string }).handoverPass!;
       expect(fresh).not.toBe(pass);
       expect(handTo(origin, fresh, third).handed).toEqual([third]);

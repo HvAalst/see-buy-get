@@ -230,6 +230,10 @@ export const GlosEvent = {
     VehicleStartedBySticker: 'pudo.vehicle_started_by_sticker',
     /** 2026-12-03 — five wrong check codes for a fleet vehicle's sticker closed typing its plate: its office is told. */
     StickerTypingClosed: 'pudo.sticker_typing_closed',
+    /** 2026-12-03 — five wrong check codes for a bag's tag closed typing its number: whoever holds the bag is told. */
+    BagTypingClosed: 'pudo.bag_typing_closed',
+    /** 2026-12-03 — five wrong codes with a driver's pass gave it a new code: the driver and their office are told. */
+    DriverPassReplaced: 'pudo.driver_pass_replaced',
     /** Five wrong PINs for one phone: the PIN is locked until the phone is verified by code, and its owner is told. */
     PersonPinLocked: 'pudo.person_pin_locked',
     /** A PIN was REPLACED by a code — forgotten, or locked. Its holder is told, because a code to a phone is something somebody else may have read. */

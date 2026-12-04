@@ -715,6 +715,7 @@ export const words: Record<string, string> = {
   "common.sticker.loading": "Sticker ophalen…",
   "common.sticker.renewed": "Nieuwe sticker gemaakt. Print hem en plak hem over de oude: de oude werkt niet meer.",
   "common.sticker.closedNow": "Er zijn vijf verkeerde controlecodes getypt voor deze sticker, dus typen is gesloten. De volgende scan van de QR-code opent het weer. Denk je dat iemand codes probeert, maak dan een nieuwe sticker.",
+  "common.sticker.bagClosedNow": "Er zijn vijf verkeerde controlecodes getypt voor deze zak, dus typen van het nummer is gesloten. De volgende scan van de QR-code opent het weer; de zak zelf wordt niet vastgehouden.",
   "common.sticker.renew": "Nieuwe sticker maken",
   "common.sticker.renewTitle": "Een nieuwe sticker voor {plate}?",
   "common.sticker.renewBody": "De sticker die er nu op zit werkt meteen niet meer. Doe dit als hij kwijt of versleten is, of iemand hem misschien heeft gefotografeerd, en plak de nieuwe over de oude.",

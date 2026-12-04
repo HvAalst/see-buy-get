@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { EventBus } from '../../foundation/events/event-bus.service';
+import { GlosEvent } from '../../foundation/events/glos-events';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'crypto';
 import { graiFromScan } from '../../foundation/gs1/gs1';
@@ -16,6 +18,21 @@ const BAG_NUMBER_LENGTH = 6;
 
 /** A bag step heard of as it happens: dated now. */
 const stepNow = (): Step => ({ at: new Date().toISOString() });
+
+/** 2026-12-03 — who showed a bag's tag: the shop, hub or driver whose screen asked, by account and by name. */
+export interface TagShownBy {
+  did?: string;
+  name?: string;
+}
+
+/** 2026-12-03 — the fifth wrong check code for a bag's tag closed typing its number: where the bag is, and who typed it. */
+export interface BagTypingClosedNotice {
+  code: string;
+  locationId: string;
+  carriedBy?: string;
+  byDid?: string;
+  byName?: string;
+}
 
 /**
  * ToteService — the reusable tote-bag pool used at MDP hubs (and for the PUDO→MDP leg). A tote is a
@@ -36,6 +53,9 @@ export class ToteService {
   private readonly totes = new PersistentMap<string, Tote>('pudo-totes'); // toteId → tote
   /** 2026-12-03 — each bag's tag: the secret in its QR code and the check code under it, never in the bag's record. */
   private readonly stickers = new StickerProofs('pudo-tote-stickers');
+
+  // Optional so the specs that build this by hand keep working: without it, nobody hears of a tag's typing closed.
+  constructor(@Optional() private readonly events?: EventBus) {}
 
   /** Re-store an in-place-mutated tote so the snapshot store flushes it. */
   private save(tote: Tote): Tote {
@@ -431,19 +451,31 @@ export class ToteService {
    * 2026-12-03 — THE BAG IS IN FRONT OF THE PHONE (the owner: "a QR and a code that needs to match"): its QR code scanned,
    * or its number typed with the check code under the QR code. A QR code of another bag is said as such; wrong check
    * codes are counted, and the fifth closes typing until its QR code is scanned (sticker-proof.ts).
+   *
+   * 2026-12-03 — the try that closes it tells whoever holds the bag, with `by`, who typed it (the owner: "I agree on all
+   * the weaknesses"). Only that try: one already closed tells nobody again.
    */
-  proveHeld(tote: Tote, given: StickerProofInput | undefined): ShownBy {
+  proveHeld(tote: Tote, given: StickerProofInput | undefined, by?: TagShownBy): ShownBy {
     const scanned = given?.qr?.trim() ? stickerParts(given.qr).code.toUpperCase() : undefined;
     if (scanned && scanned !== tote.code && !(tote.grai && graiFromScan(scanned) === tote.grai)) {
       throw refused('INVALID_INPUT', said('refuse.sticker.otherBag', { scanned, code: tote.code }), { field: 'qr' });
     }
     const code = tote.code;
-    return this.stickers.prove(tote.toteId, given, {
-      needed: said('refuse.sticker.bagProofNeeded', { code }),
-      wrongCheck: said('refuse.sticker.bagCheckWrong', { code }),
-      closed: said('refuse.sticker.bagTypingClosed', { code }),
-      otherQr: said('refuse.sticker.bagOtherQr', { code }),
-    });
+    const wasClosed = this.stickers.typingClosed(tote.toteId);
+    try {
+      return this.stickers.prove(tote.toteId, given, {
+        needed: said('refuse.sticker.bagProofNeeded', { code }),
+        wrongCheck: said('refuse.sticker.bagCheckWrong', { code }),
+        closed: said('refuse.sticker.bagTypingClosed', { code }),
+        otherQr: said('refuse.sticker.bagOtherQr', { code }),
+      });
+    } catch (e) {
+      if (!wasClosed && this.stickers.typingClosed(tote.toteId)) {
+        const notice: BagTypingClosedNotice = { code, locationId: tote.locationId, ...(tote.carriedBy ? { carriedBy: tote.carriedBy } : {}), ...(by?.did ? { byDid: by.did } : {}), ...(by?.name?.trim() ? { byName: by.name.trim() } : {}) };
+        void this.events?.publish(GlosEvent.Pudo.BagTypingClosed, notice, { source: 'pudo' }).catch(() => undefined);
+      }
+      throw e;
+    }
   }
 
   /** 2026-11-09 — its GRAI, given once and kept: a bag that has one keeps it. */
