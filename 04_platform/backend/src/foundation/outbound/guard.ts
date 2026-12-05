@@ -93,6 +93,12 @@ export async function assertReachable(raw: string): Promise<{ host: string; addr
     throw new GlosError('INVALID_INPUT', 'A destination has to be https — your documents are not going over plain http');
   }
 
+  // A name under .invalid never resolves, anywhere (RFC 6761): said at once, without asking a resolver that may try every
+  // search domain it knows before it says so (2026-12-05: the pipeline's took longer than five seconds).
+  if (/(^|\.)invalid\.?$/i.test(url.hostname)) {
+    throw new GlosError('INVALID_INPUT', `Nothing answers for ${url.hostname} — check the address`);
+  }
+
   let addresses: string[];
   try {
     const found = await lookup(url.hostname, { all: true });

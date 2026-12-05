@@ -1,4 +1,11 @@
+import { lookup } from 'dns/promises';
 import { assertReachable, isBlockedAddress } from './guard';
+
+// The real resolver, watched: a test can say whether a name was looked up at all.
+jest.mock('dns/promises', () => {
+  const actual = jest.requireActual<typeof import('dns/promises')>('dns/promises');
+  return { ...actual, lookup: jest.fn((...args: Parameters<typeof actual.lookup>) => actual.lookup(...args)) };
+});
 
 /**
  * THE GUARD IN FRONT OF THE FIRST OUTBOUND REQUEST THIS BACKEND EVER MAKES.
@@ -94,8 +101,31 @@ describe('where this server may be asked to reach', () => {
       }
     });
 
+    // A resolver asked about a name that does not exist may take seconds to say so (it can try every search domain it
+    // knows), so these answer through a stand-in: no test here waits on a name that is not there.
+    const notFound = () => Object.assign(new Error('getaddrinfo ENOTFOUND'), { code: 'ENOTFOUND' });
+
     it('refuses a name that answers for nothing, rather than trying it anyway', async () => {
-      await expect(assertReachable('https://no-such-host.invalid/x')).rejects.toThrow(/Nothing answers/);
+      (lookup as unknown as jest.Mock).mockRejectedValueOnce(notFound());
+      await expect(assertReachable('https://nothing-here.example.com/x')).rejects.toThrow(/Nothing answers for nothing-here\.example\.com/);
+    });
+
+    it('refuses a name the resolver answers with no address at all', async () => {
+      (lookup as unknown as jest.Mock).mockResolvedValueOnce([]);
+      await expect(assertReachable('https://empty.example.com/x')).rejects.toThrow(/Nothing answers for empty\.example\.com/);
+    });
+
+    it('says so of a name under .invalid at once, without asking the resolver', async () => {
+      const looked = lookup as unknown as jest.Mock;
+      looked.mockClear();
+      await expect(assertReachable('https://no-such-host.invalid/x')).rejects.toThrow(/Nothing answers for no-such-host\.invalid/);
+      await expect(assertReachable('https://deep.name.INVALID./x')).rejects.toThrow(/Nothing answers/);
+      expect(looked).not.toHaveBeenCalled();
+      // Only the name's last label counts: a name that merely has the word in it is looked up as any other.
+      looked.mockRejectedValueOnce(notFound()).mockRejectedValueOnce(notFound());
+      await expect(assertReachable('https://invalid.no-such-host.invalid.example/x')).rejects.toThrow(/Nothing answers/);
+      await expect(assertReachable('https://shop.notinvalid/x')).rejects.toThrow(/Nothing answers/);
+      expect(looked.mock.calls.map((c) => c[0])).toEqual(['invalid.no-such-host.invalid.example', 'shop.notinvalid']);
     });
 
     it('accepts an ordinary public https address', async () => {
