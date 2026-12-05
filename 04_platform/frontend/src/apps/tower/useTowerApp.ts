@@ -567,8 +567,11 @@ const INITIAL: TowerState = {
  * a queue somebody is about to act on. A cached list here would let an operator clear a dispute that was
  * resolved an hour ago from a screen that looked current. So there is no service worker, no outbox, and
  * a failed read says it failed.
+ *
+ * `makeClient` (2026-12-05) is how the console makes its client: the real one, unless a test runs the hook with a stand-in
+ * server (tower/hookHarness.ts), as the Shop, Driver, Hub and Fleet apps' hooks are run.
  */
-export function useTowerApp(): { state: TowerState; actions: TowerActions } {
+export function useTowerApp(makeClient: () => TowerClient = createTowerClient): { state: TowerState; actions: TowerActions } {
   const [state, setState] = useState<TowerState>(INITIAL);
   const clientRef = useRef<TowerClient | null>(null);
   // The latest state, for callbacks that must not be re-created every time anything changes.
@@ -1024,7 +1027,7 @@ export function useTowerApp(): { state: TowerState; actions: TowerActions } {
       setState((s) => ({ ...s, phase: 'signin' }));
       return;
     }
-    const client = createTowerClient();
+    const client = makeClient();
     clientRef.current = client;
     // The token this tab holds is the session, whichever way it was signed in; one that has ended means sign in again.
     const ended = () => {
@@ -1063,7 +1066,7 @@ export function useTowerApp(): { state: TowerState; actions: TowerActions } {
       setState((s) => ({ ...s, phase: 'ready', creds, who: { mode: 'company', name: data.name, entityId: data.entityId }, companyId: data.entityId ?? null, screen: 'imports' }));
       void loadEntities(client);
     });
-  }, [loadStart, loadEntities]);
+  }, [loadStart, loadEntities, makeClient]);
 
   const signIn = useCallback(
     async (name: string, key: string) => {
@@ -1075,7 +1078,7 @@ export function useTowerApp(): { state: TowerState; actions: TowerActions } {
         setState((s) => ({ ...s, loading: false, signInError: minted.error?.detail || t('tower.signIn.rejected') }));
         return;
       }
-      const client = createTowerClient();
+      const client = makeClient();
       await client.seed(minted.data);
       // The staff list is the sign-in test: it needs a token AND the operator role, so a key the server rejects fails
       // here rather than after the shell has already claimed the person is signed in. It is also the one read the
@@ -1096,7 +1099,7 @@ export function useTowerApp(): { state: TowerState; actions: TowerActions } {
       }
       await loadStart(client, undefined);
     },
-    [loadStart],
+    [loadStart, makeClient],
   );
 
   /**
@@ -1115,7 +1118,7 @@ export function useTowerApp(): { state: TowerState; actions: TowerActions } {
         return;
       }
       const creds: TowerCreds = { mode: 'company', email: email.trim() };
-      const client = createTowerClient();
+      const client = makeClient();
       await client.seed(data.token);
       clientRef.current = client;
       saveCreds(creds);
@@ -1138,7 +1141,7 @@ export function useTowerApp(): { state: TowerState; actions: TowerActions } {
       }));
       await loadEntities(client);
     },
-    [loadEntities],
+    [loadEntities, makeClient],
   );
 
   /**
@@ -1165,7 +1168,7 @@ export function useTowerApp(): { state: TowerState; actions: TowerActions } {
         return;
       }
       const creds: TowerCreds = { mode: 'staff', email: email.trim() };
-      const client = createTowerClient();
+      const client = makeClient();
       await client.seed(data.token);
       clientRef.current = client;
       saveCreds(creds);
@@ -1175,7 +1178,7 @@ export function useTowerApp(): { state: TowerState; actions: TowerActions } {
       setState((s) => ({ ...s, phase: 'ready', creds, who: { mode: 'operator', name: data.name, named: true, roles, countries }, picked, screen: 'network', signInError: null, signInNote: null, staffStep: null, staffTwoStep: data.twoStep, loading: false }));
       await loadStart(client, roles);
     },
-    [loadStart],
+    [loadStart, makeClient],
   );
 
   const signOut = useCallback(() => {
