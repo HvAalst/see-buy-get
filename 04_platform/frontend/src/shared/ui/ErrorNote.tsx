@@ -5,6 +5,7 @@ import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
 import { isUploadRefusal, refusalWords, type UploadKind } from '../upload';
 import { t } from '../i18n';
+import { bsnRefused } from '../idNumbers';
 
 /**
  * The read-aloud key → plain-language sentence table.
@@ -133,6 +134,8 @@ export function errorSentence(error: SbgError): string {
   const file = refusalWords(error);
   if (file) return file;
   if (SERVER_SAYS.has(error.code) && error.detail?.trim()) return error.detail.trim();
+  // 2026-12-05 — a number refused as a Dutch citizen service number: what to type instead is the server's sentence.
+  if (bsnRefused(error) && error.detail?.trim()) return error.detail.trim();
   return OVERRIDE[error.code] ?? SAY[presentationFor(error.code).say] ?? SAY['error.generic'];
 }
 

@@ -208,6 +208,24 @@ describe('two members of staff move an account', () => {
   /* ------------------------------------------------------------------------ asking -- */
 
   describe('asking', () => {
+    // 2026-12-05 — a Dutch citizen service number is never compared (UAVG art. 46): asked by the old number's country, so the
+    // answer is the same whether or not that number has an account.
+    it('refuses a Dutch citizen service number for a Dutch number, account or none, and takes the card’s own', () => {
+      const withAccount = '+3162' + String((seq += 1)).padStart(7, '0');
+      const withNone = '+3162' + String((seq += 1)).padStart(7, '0');
+      persons.ensurePerson(withAccount);
+      for (const oldPhone of [withAccount, withNone]) {
+        expect(failure(() => moves.ask({ oldPhone, newPhone: aVerifiedNumber(), nationalId: '111 222 333' }))).toMatch(/^INVALID_INPUT: That looks like a Dutch citizen service number \(BSN\)/);
+      }
+      // Nothing was kept of it: no request stands for either number.
+      expect(stored()).toHaveLength(0);
+      // The card's own number, a card from another country said so, and a Kenyan number's nine digits are asked as ever.
+      expect(moves.ask({ oldPhone: withAccount, newPhone: aVerifiedNumber(), nationalId: 'NP1234567' }).reference).toBeDefined();
+      expect(moves.ask({ oldPhone: withNone, newPhone: aVerifiedNumber(), nationalId: '111222333', foreignDocument: true }).reference).toBeDefined();
+      expect(moves.ask({ oldPhone: aSender().phone, newPhone: aVerifiedNumber(), nationalId: '111222333' }).reference).toBeDefined();
+      expect(stored()).toHaveLength(3);
+    });
+
     it('needs the new number confirmed by a code, and hands back a reference somebody can read down a telephone', () => {
       const d = aDriver();
       const unproved = aNumber();

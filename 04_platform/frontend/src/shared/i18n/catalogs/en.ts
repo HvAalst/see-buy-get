@@ -883,6 +883,10 @@ export const en = {
   'common.badgePhoto.none': 'No photo: counters see only the name and the plate of the vehicle.',
   'common.badgePhoto.reading': 'Getting the photo counters see…',
   'common.badgePhoto.unread': 'The photo counters see could not be shown now. Open this again when there is signal.',
+  // 2026-12-05 — under every ID number field and beside every photo of an ID (shared/ui/IdNumberNote.tsx).
+  'common.idNumber.noBsn': 'In the Netherlands: type the number of the ID card or passport (it starts with two letters), never the citizen service number (BSN).',
+  'common.idNumber.foreign': 'This is the number of a card or passport from another country',
+  'common.idNumber.coverBsn': 'In the Netherlands: cover the citizen service number (BSN) before you take the photo, for example with the government’s free KopieID app. SeeBuyGet may not keep it: a photo where it can be read is sent back.',
   // Round 37 — a driver takes a bag on its seal (driver app, LoadsScreen and BagTake).
   'common.bag.takeTitle': 'Before you take it',
   'common.bag.photoTaken': 'Photograph the bag as you take it, its seal in view',

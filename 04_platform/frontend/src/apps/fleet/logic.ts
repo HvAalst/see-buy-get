@@ -130,6 +130,8 @@ export interface DriverForm {
   licenceNumber: string;
   licenceExpiresAt: string;
   criminalRecordClear: boolean;
+  /** 2026-12-05 — the number typed is a card's or passport's from another country (said only after a BSN refusal, or ticked ahead). */
+  foreignDocument: boolean;
 }
 
 export const EMPTY_DRIVER: DriverForm = {
@@ -141,6 +143,7 @@ export const EMPTY_DRIVER: DriverForm = {
   licenceNumber: '',
   licenceExpiresAt: '',
   criminalRecordClear: false,
+  foreignDocument: false,
 };
 
 export function driverMissing(f: DriverForm, t: Translate): string | null {

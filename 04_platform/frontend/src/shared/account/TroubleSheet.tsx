@@ -13,6 +13,8 @@ import { looksLikeReference, moveStatusSays, supportLines, type MoveAsked, type 
 import { PIN_LENGTH, pinGuessable } from './pin';
 import { PinGuessHint } from './PinGuessHint';
 import { asksForNationalId, type RecoveryApi } from './recovery';
+import { IdNumberNote } from '../ui/IdNumberNote';
+import { countryOfNumber } from '../phone/dial';
 import { articlesFor, type GuideApp, type GuideArticle } from '../guide/articles';
 import { frontDoorUrl } from '../frontDoor';
 import { GuideArticles } from '../guide/GuideArticles';
@@ -185,6 +187,8 @@ function Gone({ api, onDone }: { api: RecoveryApi; onDone: () => void }) {
   const [error, setError] = useState<SbgError | null>(null);
   // Asked only once the server says this account has one on record — somebody who only sends parcels gave us none.
   const [wantsId, setWantsId] = useState(false);
+  // 2026-12-05 — the number is a card's or passport's from another country (said after the server took it for a BSN).
+  const [foreign, setForeign] = useState(false);
 
   const sendPhone = async (via: CodeWay = rememberedWay()) => {
     setBusy(true);
@@ -211,7 +215,7 @@ function Gone({ api, onDone }: { api: RecoveryApi; onDone: () => void }) {
       }
       setPhoneVerified(true);
     }
-    const r = await api.recover({ email: email.trim(), code, ...(nationalId.trim() ? { nationalId: nationalId.trim() } : {}), newPhone: phone.trim(), pin });
+    const r = await api.recover({ email: email.trim(), code, ...(nationalId.trim() ? { nationalId: nationalId.trim(), ...(foreign ? { foreignDocument: true } : {}) } : {}), newPhone: phone.trim(), pin });
     setBusy(false);
     if (r.error) {
       if (asksForNationalId(r.error)) setWantsId(true);
@@ -233,6 +237,8 @@ function Gone({ api, onDone }: { api: RecoveryApi; onDone: () => void }) {
           </label>
           <input id="gone-id" class="input input--mono" value={nationalId} onInput={(e) => setNationalId(e.currentTarget.value)} spellcheck={false} disabled={busy} />
           <p class="hint">{t('account.trouble.nationalIdHint')}</p>
+          {/* The country of the registrations is the server's to know: the tick comes once it has taken the number for a BSN. */}
+          <IdNumberNote plain error={error} foreign={foreign} onForeign={setForeign} />
         </div>
       ) : null}
       <div class="field">
@@ -296,6 +302,8 @@ function AskStaff({ api }: { api: RecoveryApi }) {
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [testPhoneCode, setTestPhoneCode] = useState('');
   const [nationalId, setNationalId] = useState('');
+  // 2026-12-05 — the number is a card's or passport's from another country (said after the server took it for a BSN).
+  const [foreign, setForeign] = useState(false);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<SbgError | null>(null);
@@ -326,7 +334,7 @@ function AskStaff({ api }: { api: RecoveryApi }) {
       }
       setPhoneVerified(true);
     }
-    const r = await api.askStaff({ oldPhone: oldPhone.trim(), newPhone: phone.trim(), ...(nationalId.trim() ? { nationalId: nationalId.trim() } : {}), ...(note.trim() ? { note: note.trim() } : {}) });
+    const r = await api.askStaff({ oldPhone: oldPhone.trim(), newPhone: phone.trim(), ...(nationalId.trim() ? { nationalId: nationalId.trim(), ...(foreign ? { foreignDocument: true } : {}) } : {}), ...(note.trim() ? { note: note.trim() } : {}) });
     setBusy(false);
     if (r.error || !r.data) return setError(r.error ?? null);
     setAsked(r.data);
@@ -395,6 +403,8 @@ function AskStaff({ api }: { api: RecoveryApi }) {
         </label>
         <input id="staff-id" class="input input--mono" value={nationalId} onInput={(e) => setNationalId(e.currentTarget.value)} spellcheck={false} disabled={busy} />
         <p class="hint">{t('account.move.nationalIdHint')}</p>
+        {/* The server asks by the country of the old number, the account's: so does the line. */}
+        <IdNumberNote plain country={countryOfNumber(oldPhone)} typed={nationalId} error={error} foreign={foreign} onForeign={setForeign} />
       </div>
       <div class="field">
         <label class="field__label" for="staff-note">

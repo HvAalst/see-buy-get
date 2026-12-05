@@ -189,6 +189,7 @@ export const EN_MAIL_STAFF = {
   'mail.national-rule-news.rule.nl-trailer-plate': 'The Dutch registration card of a trailer over 750 kg',
   'mail.national-rule-news.rule.nl-trailer-licence': 'The Dutch driving licence for towing a trailer',
   'mail.national-rule-news.rule.ug-trailer-licence': 'Uganda’s driving licence for towing a trailer',
+  'mail.national-rule-news.rule.nl-no-bsn': 'No Dutch citizen service number (BSN) typed or kept',
   'mail.national-rule-news.reviewSoon.what': 'The rule “{rule}” ({country}) is enforced again after its review day, {review}. {by} set it aside.',
   'mail.national-rule-news.reviewSoon.next': 'If the law is still not as we built it, set the rule aside again before that day, and have a second administrator confirm it: Setup, then Regulations. If nothing is done, loads are asked and refused as the rule says from the day after.',
 } as const;

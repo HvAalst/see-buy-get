@@ -12,6 +12,8 @@ import { canLocate, currentPosition } from '../../../shared/position';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { duplicateField, isIdentityDocument, type DuplicateField } from '../../../shared/duplicate';
 import { IdDisputeOpen } from '../../../shared/account/IdDisputeOpen';
+import { BsnCoverNote, IdNumberNote } from '../../../shared/ui/IdNumberNote';
+import { bsnRefused } from '../../../shared/idNumbers';
 import { recoveryApi } from '../../../shared/account/recovery';
 import { geocode, homeConfig, myAgreement, zoneAt } from '../api';
 import { AskToOpen, type AskKind } from '../../../shared/opening/AskToOpen';
@@ -61,6 +63,8 @@ export function JoinScreen({ state, actions }: JoinScreenProps) {
       ) : null}
 
       {state.error ? duplicateField(state.error) ? <AlreadyRegistered state={state} actions={actions} /> : <ErrorNote error={state.error} /> : null}
+      {/* 2026-12-05 — refused as a Dutch BSN on a later step: whether it is a card from another country is asked here too. */}
+      {state.step !== 'about' && bsnRefused(state.error) ? <IdNumberNote plain error={state.error} foreign={state.form.foreignDocument} onForeign={(yes) => actions.setForm({ foreignDocument: yes })} /> : null}
       <TestingAsk error={state.error} kind={askKindOf(role?.id)} config={homeConfig()} />
 
       {state.step === 'phone' ? <PhoneStep state={state} actions={actions} /> : null}
@@ -141,7 +145,7 @@ function AlreadyRegistered({ state, actions }: JoinScreenProps) {
       </div>
       {disputable ? (
         <Sheet open={disputing} onClose={() => setDisputing(false)} title={t('home.dup.disputeTitle')}>
-          {disputing ? <IdDisputeOpen api={recovery} preset={{ register: role.id === 'driver' ? 'driver' : 'shop', nationalId: state.form.nationalId, phone: state.form.phone }} /> : null}
+          {disputing ? <IdDisputeOpen api={recovery} preset={{ register: role.id === 'driver' ? 'driver' : 'shop', nationalId: state.form.nationalId, foreignDocument: state.form.foreignDocument, phone: state.form.phone }} /> : null}
         </Sheet>
       ) : null}
     </div>
@@ -545,6 +549,7 @@ function FleetAboutStep({ state, actions }: JoinScreenProps) {
       <Card title={t('home.fleet.about.owner')}>
         {field('fleet-owner', t('home.join.about.fullName'), 'fullName', { placeholder: t('home.join.about.fullNamePh') })}
         {field('fleet-owner-id', t('home.join.about.idNumber'), 'nationalId', { spellcheck: false })}
+        <IdNumberNote plain country={f.country} typed={f.nationalId} error={state.error} foreign={f.foreignDocument} onForeign={(yes) => actions.setForm({ foreignDocument: yes })} />
         <p class="card__note">{t('home.join.about.privacyNote')}</p>
       </Card>
 
@@ -584,6 +589,7 @@ function PapersStep({ state, actions }: JoinScreenProps) {
       {FLEET_PAPERS.map(([key, kind]) => (
         <Card key={key} label={t(PAPER_LABEL[key])}>
           <p class="t-label">{t(PAPER_LABEL[key])}</p>
+          {key === 'ownerIdRef' ? <BsnCoverNote plain country={f.country} /> : null}
           <PhotoField
             id={`paper-${key}`}
             value={f.papers[key]}
@@ -628,6 +634,7 @@ function DriverPapersStep({ state, actions }: JoinScreenProps) {
       <p class="scr__lede">{t('home.join.driverPapers.lede')}</p>
       <Card label={t('home.join.driverPapers.id')}>
         <p class="t-label">{t('home.join.driverPapers.id')}</p>
+        <BsnCoverNote plain country={f.country} />
         <PhotoField id="driver-id" value={f.driverPapers.idCopyRef} label={t('home.fleet.papers.take')} upload={(file) => actions.uploadFleetPaper('kyc_id', file)} onCapture={(mediaId) => set('idCopyRef', mediaId)} />
       </Card>
       <Card label={t('home.join.driverPapers.licence')}>
@@ -663,6 +670,7 @@ function ShopPapersStep({ state, actions }: JoinScreenProps) {
       {state.error ? <ErrorNote error={state.error} /> : null}
       <Card label={t('home.join.shopPapers.id')}>
         <p class="t-label">{t('home.join.shopPapers.id')}</p>
+        <BsnCoverNote plain country={f.country} />
         <PhotoField id="shop-id" document value={f.shopPapers.idCopyRef} label={t('home.fleet.papers.take')} upload={(file) => actions.uploadShopPaper('kyc_id', file)} onCapture={(mediaId) => set('idCopyRef', mediaId)} />
       </Card>
       <Card label={t('home.join.shopPapers.licence')}>
@@ -770,6 +778,7 @@ function AboutStep({ state, actions }: JoinScreenProps) {
                 {t('home.join.about.idNumber')}
               </label>
               <input id="nid" class="input" value={f.nationalId} onInput={(e) => actions.setForm({ nationalId: e.currentTarget.value })} spellcheck={false} />
+              <IdNumberNote plain country={f.country} typed={f.nationalId} error={state.error} foreign={f.foreignDocument} onForeign={(yes) => actions.setForm({ foreignDocument: yes })} />
             </div>
             <p class="card__note">{t('home.join.about.privacyNote')}</p>
           </>

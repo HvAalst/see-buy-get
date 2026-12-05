@@ -88,6 +88,8 @@ export class OpenDisputeDto {
   @IsIn(ID_REGISTERS) register!: IdRegister;
   /** The number on their own ID card — the one registration refused. */
   @IsString() @MinLength(3) @MaxLength(40) nationalId!: string;
+  /** 2026-12-05 — `nationalId` is the number of a card or passport from another country, not a BSN (id-numbers.ts). */
+  @IsOptional() @IsBoolean() foreignDocument?: boolean;
   /** Their phone number, already confirmed by a code (auth/phone/request + verify). */
   @IsString() @MaxLength(24) phone!: string;
 }
@@ -115,12 +117,16 @@ export class AppointmentDto {
 export class OwnIdDto {
   /** The number on their own ID card. */
   @IsString() @MinLength(3) @MaxLength(40) nationalId!: string;
+  /** 2026-12-05 — `nationalId` is the number of a card or passport from another country, not a BSN (id-numbers.ts). */
+  @IsOptional() @IsBoolean() foreignDocument?: boolean;
 }
 
 export class ReadCardDto {
   @IsIn(DISPUTE_SIDES) side!: DisputeSide;
   /** The number as read off the card — in the photograph, or in the hand. Only whether it is the disputed one is kept. */
   @IsString() @MinLength(3) @MaxLength(40) number!: string;
+  /** 2026-12-05 — `number` is the number of a card or passport from another country, not a BSN (id-numbers.ts). */
+  @IsOptional() @IsBoolean() foreignDocument?: boolean;
   @IsOptional() @IsString() @MaxLength(80) by?: string;
 }
 
@@ -262,6 +268,12 @@ export class DisputeStatus {
    */
   @ApiPropertyOptional({ type: [DisputeDay] }) choices?: DisputeDay[];
   @ApiPropertyOptional({ type: DisputePlace }) support?: DisputePlace;
+  /**
+   * 2026-12-05 — the country THIS person's ID number is asked under: the claimant's, of the phone they opened it with; the
+   * holder's, of their own registration. Their own, never the other's. Where its law keeps the citizen service number out,
+   * the photograph of the card covers it and the number they give is the card's own (id-numbers.ts).
+   */
+  @ApiPropertyOptional() idCountry?: string;
 }
 
 /** A dispute over the ID on a signed-in person's own registration — what their Settings shows. */

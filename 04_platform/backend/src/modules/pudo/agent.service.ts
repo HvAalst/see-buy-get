@@ -29,6 +29,7 @@ import { Agent, AgentRequirements, AgentStatus, GeoPoint, KycDocuments, ShelfCon
 import { Equipment } from './cargo.types';
 import { licenceDay, licenceStopped, requireLicenceDate, shopLicenceStanding, LICENCE_GRACE_DAYS, type ShopLicenceStanding } from './shop-licence';
 import { codeSaid } from './notice-words/codes';
+import { refuseBsn } from './id-numbers';
 
 /**
  * WHAT THIS SHOP IS STUCK ON, as one short key — and the single definition of it.
@@ -67,6 +68,8 @@ interface RegisterAgentInput {
   pricePerParcel?: number; // open-data handling fee (defaults if unset)
   fullName: string;
   nationalId: string;
+  /** 2026-12-05 — the owner said `nationalId` is the number of a card or passport from another country (id-numbers.ts). */
+  foreignDocument?: boolean;
   mobile: string;
   deviceImei: string;
   requirements: AgentRequirements;
@@ -234,6 +237,8 @@ export class AgentService {
     // Eligibility filter (18.1) — block ineligible applicants up front.
     const unmet = this.unmetRequirementsSaid(input);
     if (unmet.length) throw refused('REQUIREMENTS_NOT_MET', said('refuse.agent.requirementsNotMet', { unmet: listOf(unmet, '; ') }));
+    // 2026-12-05 — a number a country's law keeps out (a Dutch BSN) is refused before it is fingerprinted or kept.
+    refuseBsn(country, input.nationalId, { field: 'nationalId', foreignDocument: input.foreignDocument });
 
     // Dedup check (18.5 DRAFT) — one national ID, one mobile, one device across the network.
     const identity: IdentityFields = [
@@ -860,10 +865,11 @@ export class AgentService {
    * THIS REGISTRATION IS ON RECORD WITH THIS NUMBER — its own, typed by its holder or read off their card by staff.
    * Refused when another registration holds it. Having an ID of their own on record is what ends a hold.
    */
-  takeNationalId(did: string, nationalId: string): void {
+  takeNationalId(did: string, nationalId: string, opts: { foreignDocument?: boolean } = {}): void {
     const agent = this.require(did);
     const number = nationalId?.trim();
     if (!number) throw refused('FIELD_REQUIRED', said('refuse.agent.idNumberRequired'), { field: 'nationalId' });
+    refuseBsn(countryOfSite(agent), number, { field: 'nationalId', foreignDocument: opts.foreignDocument });
     if (this.prints.taken([['nationalId', number]], did)) throw refused('DUPLICATE', said('refuse.agent.heldNationalId'), { field: 'nationalId', register: 'shop' });
     this.prints.claim([['nationalId', number]], did);
     if (agent.vaultRef && this.vault.exists(agent.vaultRef)) {

@@ -43,6 +43,7 @@ import { OtpService } from './otp.service';
 import { PersonService } from './person.service';
 import { accountFor, waitsAt, type Addressed } from './addressed-to';
 import { refused } from './notice-words/refuse';
+import { countriesOfRegistrations, refuseBsn, refuseBsnForAny } from './id-numbers';
 
 const DAY_MS = 86_400_000;
 /** Letters and digits nobody mistakes for one another — it is written on paper by hand and read off a photograph. */
@@ -63,7 +64,7 @@ interface IdRegisterPort {
   loseNationalId(did: string, key: string): void;
   holdForId(did: string, hold: { reference: string; at: string }): void;
   idHoldOf(did: string): { reference: string; at: string } | undefined;
-  takeNationalId(did: string, nationalId: string): void;
+  takeNationalId(did: string, nationalId: string, opts?: { foreignDocument?: boolean }): void;
   giveNationalId(did: string, key: string): void;
   keepNationalIdFor(key: string, phone: string, by: string): void;
 }
@@ -199,17 +200,20 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
    * THE HOLDER IS NOT TOLD YET. A reference with no photographs behind it is nothing; they hear of it when there is
    * a claim somebody has put their face to.
    */
-  open(input: { register: IdRegister; nationalId: string; phone: string }, now: number = Date.now()): DisputeOpened {
+  open(input: { register: IdRegister; nationalId: string; phone: string; foreignDocument?: boolean }, now: number = Date.now()): DisputeOpened {
     if (!isPlausiblePhone(input.phone ?? '')) throw refused('PHONE_INVALID', said('refuse.idDispute.enterYourPhoneNumber'), { field: 'phone' });
     const number = input.nationalId?.trim();
     if (!number) throw refused('FIELD_REQUIRED', said('refuse.idDispute.enterTheNumberOnYour'), { field: 'nationalId' });
     if (!this.otp.isVerified(input.phone)) throw refused('PHONE_NOT_VERIFIED', said('refuse.idDispute.confirmYourPhoneNumberFirst'), { field: 'phone' });
+    const country = countryOfPhone(input.phone);
+    // 2026-12-05 — a Dutch BSN is never looked up. Asked by the claimant's own country, never the holder's: a stranger is
+    // told no more than registration would tell them.
+    refuseBsn(country, number, { field: 'nationalId', foreignDocument: input.foreignDocument, now });
 
     const reg = this.reg(input.register);
     const idKey = reg.nationalIdKey(number);
     const phoneHash = hashPhone(input.phone);
     const all = this.all(now);
-    const country = countryOfPhone(input.phone);
 
     // Asked again by the same person about the same ID — a lost reference: the same dispute, not a second one.
     const same = all.find((d) => d.register === input.register && d.idKey === idKey && d.claimant.phoneHash === phoneHash && UNDECIDED.includes(d.state));
@@ -516,11 +520,14 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
    * disputed one is kept for the other person. On a registration that is HELD it is what ends the hold. Either way
    * the number has to be free — nobody takes a second person's ID by typing it here.
    */
-  ownId(personDid: string, nationalId: string, now: number = Date.now()): { saved: boolean } {
+  ownId(personDid: string, nationalId: string, now: number = Date.now(), opts: { foreignDocument?: boolean } = {}): { saved: boolean } {
     const person = this.persons.requireByDid(personDid);
     const number = nationalId?.trim();
     if (!number) throw refused('FIELD_REQUIRED', said('refuse.idDispute.enterTheNumberOnYour'), { field: 'nationalId' });
     const mine = person.roles.filter((r) => (r.role === 'driver' || r.role === 'agent') && r.status === 'active');
+    // 2026-12-05 — a Dutch BSN is never compared nor kept: refused where any of their registrations stands in such a country.
+    const ofRole = (role: 'driver' | 'agent'): string[] => mine.filter((r) => r.role === role).map((r) => r.entityDid);
+    refuseBsnForAny(countriesOfRegistrations(ofRole('driver'), ofRole('agent'), this.drivers, this.agents), number, { field: 'nationalId', foreignDocument: opts.foreignDocument, now });
     const all = this.all(now);
 
     const open = all.find((d) => mine.some((r) => r.entityDid === d.holder.did) && Boolean(d.answerBy) && UNDECIDED.includes(d.state));
@@ -529,7 +536,7 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
       if (reg.nationalIdKey(number) === open.idKey) {
         throw refused('INVALID_STATE', said('refuse.idDispute.thatIsTheNumberBeing'), { field: 'nationalId' });
       }
-      reg.takeNationalId(open.holder.did, number); // refuses a number somebody else holds, before anything is given up
+      reg.takeNationalId(open.holder.did, number, opts); // refuses a number somebody else holds, before anything is given up
       reg.loseNationalId(open.holder.did, open.idKey);
       this.giveToClaimant(open);
       open.state = 'conceded';
@@ -545,7 +552,7 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
     for (const role of mine) {
       const reg = role.role === 'driver' ? this.reg('driver') : this.reg('shop');
       if (!reg.idHoldOf(role.entityDid)) continue;
-      reg.takeNationalId(role.entityDid, number);
+      reg.takeNationalId(role.entityDid, number, opts);
       return { saved: true };
     }
     throw refused('INVALID_STATE', said('refuse.idDispute.nothingOnYourAccountIs'));
@@ -570,13 +577,16 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
    * and is told whether it is the disputed one. That answer is all that is kept, except a holder's DIFFERENT
    * number, which waits in the vault: if the ID goes to the other person, it is what the holder's record takes.
    */
-  readCard(disputeId: string, staff: DisputeStaff, side: DisputeSide, number: string, now: number = Date.now()): DisputeRow {
+  readCard(disputeId: string, staff: DisputeStaff, side: DisputeSide, number: string, now: number = Date.now(), opts: { foreignDocument?: boolean } = {}): DisputeRow {
     const dispute = this.require(disputeId, now);
     if (dispute.state !== 'ready' && dispute.state !== 'appointment') {
       throw refused('INVALID_STATE', said(dispute.state === 'checked' || dispute.state === 'rechecked' ? 'refuse.idDispute.proposalWaitingSendBack' : 'refuse.idDispute.noCardToRead'));
     }
     const read = number?.trim();
     if (!read) throw refused('FIELD_REQUIRED', said('refuse.idDispute.typeTheNumberAsIt'), { field: 'number' });
+    // 2026-12-05 — staff read the card's own number, never a BSN: a holder's different number is kept below, so it is asked
+    // here by the claimant's country and the holder's registration's both.
+    refuseBsnForAny([dispute.country, ...this.holderCountries(dispute)], read, { field: 'number', foreignDocument: opts.foreignDocument, now });
     const party = dispute[side];
     if (dispute.state === 'ready' && !party.sentAt) throw refused('INVALID_STATE', said('refuse.idDispute.theyHaveSentNoPhotographs'));
     party.card = this.reg(dispute.register).nationalIdKey(read) === dispute.idKey ? 'matches' : 'differs';
@@ -827,6 +837,8 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
     const ticket = this.ticketFor(d, side, support);
     const choices = this.choicesFor(d, side, now);
     const due = side === 'claimant' ? d.photosBy : d.answerBy;
+    // 2026-12-05 — the reader's own country, never the other person's: the claimant's phone, the holder's registration.
+    const idCountry = side === 'claimant' ? d.country : this.holderCountries(d)[0];
     return {
       reference: party.reference,
       side,
@@ -844,7 +856,13 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
       ...(ticket ? { ticket } : {}),
       ...(choices ? { choices } : {}),
       ...(support ? { support } : {}),
+      ...(idCountry ? { idCountry } : {}),
     };
+  }
+
+  /** The countries of the holder's registration in this dispute's register: where their own number was asked. */
+  private holderCountries(d: StoredDispute): string[] {
+    return countriesOfRegistrations(d.register === 'driver' ? [d.holder.did] : [], d.register === 'shop' ? [d.holder.did] : [], this.drivers, this.agents);
   }
 
   private ticketFor(d: StoredDispute, side: DisputeSide, place: DisputePlace | undefined): DisputeTicket | undefined {

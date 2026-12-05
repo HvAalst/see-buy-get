@@ -103,7 +103,9 @@ describe('the help centre', () => {
   // email link, and signing a hub up from an invitation.
   it('holds getting in and getting started only: which app, signing up, signing in, getting back in, papers, a parcel', () => {
     expect(all.map((a) => a.id).sort()).toEqual(
-      ['which-sign-in', 'sign-in-codes', 'country-not-open', 'yes-it-is-me', 'hub-from-invitation', 'sign-up', 'shop-sign-in', 'driver-sign-in', 'fleet-sign-in', 'store-sign-in', 'send-sign-in', 'business-sign-in', 'account-recovery', 'when-to-change', 'shop-papers', 'hub-papers', 'business-check', 'follow-shop-order', 'parcel-problem', 'size-price', 'electronic-note', 'when-something-goes-wrong', 'connect-your-shop', 'parcel-from-abroad', 'parcel-in-the-eu'].sort(),
+      ['which-sign-in', 'sign-in-codes', 'country-not-open', 'yes-it-is-me', 'hub-from-invitation', 'sign-up', 'shop-sign-in', 'driver-sign-in', 'fleet-sign-in', 'store-sign-in', 'send-sign-in', 'business-sign-in', 'account-recovery', 'when-to-change', 'shop-papers', 'hub-papers', 'business-check', 'follow-shop-order', 'parcel-problem', 'size-price', 'electronic-note', 'when-something-goes-wrong', 'connect-your-shop', 'parcel-from-abroad', 'parcel-in-the-eu',
+        // 2026-12-05 — signing up in the Netherlands: the ID number is the card's own, never the BSN.
+        'id-number-netherlands'].sort(),
     );
     // One more, not about getting started: the procedures every consignment note refers to (e-CMR Art. 5(2): 'referred to in
     // the electronic consignment note and readily ascertainable') — read by whoever holds the note, with or without an app.

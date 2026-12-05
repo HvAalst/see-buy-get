@@ -1,4 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { IdNumberNote } from '../../../shared/ui/IdNumberNote';
+import type { SbgError } from '../../../lib/sbg';
 import { useState } from 'preact/hooks';
 import { Icon, Listing, useKept, useKeptStore, type Kept } from '../../../shared/ui';
 import { DocumentStrip } from './DocumentStrip';
@@ -901,6 +903,9 @@ function BadgePhotoRowView({ row, state, actions, kept }: { row: BadgePhotoRow; 
   const busy = state.busyId === row.did;
   const [idNumber, setIdNumber] = useKept<string>(kept, `badge-id:${row.did}`, '');
   const [why, setWhy] = useKept<string | null>(kept, `badge-why:${row.did}`, null);
+  // 2026-12-05 — the number read is a card's or passport's from another country (asked once the server took it for a BSN).
+  const [foreign, setForeign] = useKept<boolean>(kept, `badge-foreign:${row.did}`, false);
+  const [refusal, setRefusal] = useState<SbgError | null>(null);
   const who = row.sent.sentBy === 'office' ? t('tower.badgePhotos.byOffice', { fleet: row.fleetName ?? row.sent.senderName ?? '—' }) : t('tower.badgePhotos.byDriver');
   return (
     <>
@@ -930,8 +935,14 @@ function BadgePhotoRowView({ row, state, actions, kept }: { row: BadgePhotoRow; 
             <input class="cinput" value={idNumber} disabled={busy} autoComplete="off" onInput={(e) => setIdNumber((e.target as HTMLInputElement).value)} />
           </label>
           <p class="ctbl__sub">{t('tower.badgePhotos.idNumberHint')}</p>
+          <IdNumberNote look="console" country={row.workCountry} typed={idNumber} error={refusal} foreign={foreign} onForeign={setForeign} />
           <span class="twr-clear__act">
-            <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || !idNumber.trim()} onClick={() => void actions.decideBadgePhoto(row.did, { accepted: true, idNumber: idNumber.trim() })}>
+            <button
+              type="button"
+              class="cbtn cbtn--primary cbtn--sm"
+              disabled={busy || !idNumber.trim()}
+              onClick={async () => setRefusal(await actions.decideBadgePhoto(row.did, { accepted: true, idNumber: idNumber.trim(), ...(foreign ? { foreignDocument: true } : {}) }))}
+            >
               {t('tower.badgePhotos.accept')}
             </button>
           </span>

@@ -6,6 +6,8 @@ import type { SbgError } from '../../lib/sbg';
 import { IdDisputeCase } from './IdDisputeCase';
 import type { IdRegister } from './idDispute';
 import type { RecoveryApi } from './recovery';
+import { IdNumberNote } from '../ui/IdNumberNote';
+import { countryOfNumber } from '../phone/dial';
 
 /**
  * "SOMEBODY ELSE REGISTERED WITH MY NATIONAL ID." Whoever was refused at registration opens a dispute here: what
@@ -16,10 +18,12 @@ import type { RecoveryApi } from './recovery';
  * Reached from "Trouble signing in?" in every app, and from the refusal itself where somebody registers — which is
  * where they are standing when they need it. What they had typed there comes along.
  */
-export function IdDisputeOpen({ api, preset }: { api: RecoveryApi; preset?: { register?: IdRegister; nationalId?: string; phone?: string } }) {
+export function IdDisputeOpen({ api, preset }: { api: RecoveryApi; preset?: { register?: IdRegister; nationalId?: string; foreignDocument?: boolean; phone?: string } }) {
   const t = useT();
   const [register, setRegister] = useState<IdRegister>(preset?.register ?? 'driver');
   const [nationalId, setNationalId] = useState(preset?.nationalId ?? '');
+  // 2026-12-05 — the number is a card's or passport's from another country (said after the server took it for a BSN).
+  const [foreign, setForeign] = useState(preset?.foreignDocument === true);
   const [phone, setPhone] = useState(preset?.phone ?? '');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
@@ -56,7 +60,7 @@ export function IdDisputeOpen({ api, preset }: { api: RecoveryApi; preset?: { re
       }
       setVerified(true);
     }
-    const r = await api.openIdDispute({ register, nationalId: nationalId.trim(), phone: phone.trim() });
+    const r = await api.openIdDispute({ register, nationalId: nationalId.trim(), ...(foreign ? { foreignDocument: true } : {}), phone: phone.trim() });
     setBusy(false);
     if (r.error || !r.data) return setError(r.error ?? null);
     setReference(r.data.reference);
@@ -82,6 +86,8 @@ export function IdDisputeOpen({ api, preset }: { api: RecoveryApi; preset?: { re
         </label>
         <input id="idd-number" class="input input--mono" value={nationalId} onInput={(e) => setNationalId(e.currentTarget.value)} spellcheck={false} disabled={busy} />
         <p class="hint">{t('account.id.open.numberHint')}</p>
+        {/* The server asks by the country of the phone the dispute is opened with: so does the line. */}
+        <IdNumberNote plain country={countryOfNumber(phone)} typed={nationalId} error={error} foreign={foreign} onForeign={setForeign} />
       </div>
       <div class="field">
         <label class="field__label" for="idd-phone">

@@ -202,6 +202,8 @@ export interface JoinForm {
   displayName: string;
   fullName: string;
   nationalId: string;
+  /** 2026-12-05 — they said `nationalId` is a card or passport from another country, not a Dutch BSN (shared/idNumbers.ts). */
+  foreignDocument: boolean;
   /* where — a pin, never a street address (S16) */
   location: { lat: number; lng: number } | null;
   /** 2026-11-12 — the hub-list row whose invitation brought them (the owner's D2): its code, carried into the hub's sign-up. */
@@ -331,6 +333,7 @@ export const EMPTY_JOIN: JoinForm = {
   displayName: '',
   fullName: '',
   nationalId: '',
+  foreignDocument: false,
   location: null,
   landmark: '',
   zone: '',
@@ -593,6 +596,7 @@ export function signupBody(role: RoleSpec, f: JoinForm, deviceMarker: string): R
           shopName: f.displayName.trim(),
           fullName: f.fullName.trim(),
           nationalId: f.nationalId.trim(),
+          ...(f.foreignDocument ? { foreignDocument: true } : {}),
           mobile: phone,
           deviceImei: deviceMarker,
           country: f.country.trim().toUpperCase(), // which sister contracts this shop — refused if we have none there
@@ -626,6 +630,7 @@ export function signupBody(role: RoleSpec, f: JoinForm, deviceMarker: string): R
           displayName: f.displayName.trim(),
           fullName: f.fullName.trim(),
           nationalId: f.nationalId.trim(),
+          ...(f.foreignDocument ? { foreignDocument: true } : {}),
           mobile: phone,
           licenceClasses: f.licenceClasses,
           // The heavy registry will not take a driver without these, and this door never sent them —
@@ -688,6 +693,7 @@ export function fleetSignupBody(f: JoinForm): Record<string, unknown> {
     contactEmail: f.contactEmail.trim(),
     ownerFullName: f.fullName.trim(),
     ownerNationalId: f.nationalId.trim(),
+    ...(f.foreignDocument ? { ownerForeignDocument: true } : {}),
     ...(f.landmark.trim() ? { depotAddress: f.landmark.trim() } : {}),
     ...(f.location ? { location: f.location } : {}),
     requirements: { businessRegistrationNo: f.businessRegistrationNo.trim(), transportOperatorLicence: f.operatorLicence.trim(), taxId: f.taxId.trim() },

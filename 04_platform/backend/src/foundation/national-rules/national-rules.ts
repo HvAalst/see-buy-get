@@ -103,6 +103,9 @@ export const NATIONAL_RULES = [
     law: 'Wet op de omzetbelasting 1968',
     can: [],
   },
+  // 2026-12-05 — a company uses the citizen service number only where a law prescribes it: never typed, read or kept
+  // here, and never set aside (holding it would let a BSN in). The rule's own file: modules/pudo/id-numbers.ts.
+  { id: 'nl-no-bsn', country: 'NL', authority: 'Autoriteit Persoonsgegevens', law: 'UAVG art. 46: the citizen service number (BSN) only where a law prescribes it', can: [] },
 ] as const satisfies readonly NationalRule[];
 
 export type NationalRuleId = (typeof NATIONAL_RULES)[number]['id'];

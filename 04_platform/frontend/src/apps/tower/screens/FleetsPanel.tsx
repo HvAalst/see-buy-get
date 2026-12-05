@@ -5,6 +5,8 @@ import { useT, type MessageKey } from '../../../shared/i18n';
 import { downscaleImage } from '../../../shared/media';
 import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
 import { ConsoleFold } from '../ConsoleFold';
+import { BsnCoverNote, IdNumberNote } from '../../../shared/ui/IdNumberNote';
+import type { SbgError } from '../../../lib/sbg';
 import { CountrySelect } from './CountrySelect';
 import { DocumentStrip } from './DocumentStrip';
 import { EMPTY_FLEET_FORM, FLEET_PAPERS, fleetCountries, fleetFormBlocker, fleetStep, fleetsWaitingOnMe, papersOf, type FleetForm, type FleetPaperKey, type FleetSetupRow, type FleetStep } from '../fleets';
@@ -92,6 +94,9 @@ function RegisterFleet({ state, actions }: { state: TowerState; actions: TowerAc
   const t = useT();
   const [form, setForm] = useState<FleetForm>(EMPTY_FLEET_FORM);
   const [open, setOpen] = useState(false);
+  // 2026-12-05 — the owner's number is a card's or passport's from another country (asked once the server took it for a BSN).
+  const [foreign, setForeign] = useState(false);
+  const [refusal, setRefusal] = useState<SbgError | null>(null);
   const countries = fleetCountries(state.catalogue);
   // One country switched on is the answer; nobody should have to pick the only thing on a list.
   const filled: FleetForm = form.jurisdiction || countries.length !== 1 ? form : { ...form, jurisdiction: countries[0].code };
@@ -125,6 +130,7 @@ function RegisterFleet({ state, actions }: { state: TowerState; actions: TowerAc
             {field('transportOperatorLicence')}
             {field('taxId')}
           </div>
+          <IdNumberNote look="console" country={filled.jurisdiction} typed={filled.ownerNationalId} error={refusal} foreign={foreign} onForeign={setForeign} />
           <p class="chint">{t('tower.fleets.newPhoneHint')}</p>
           <div class="twr-panelend">
             <button
@@ -132,8 +138,10 @@ function RegisterFleet({ state, actions }: { state: TowerState; actions: TowerAc
               class="cbtn cbtn--primary"
               disabled={busy || blocker !== null}
               onClick={async () => {
-                if (!(await actions.registerFleet(filled))) return;
+                setRefusal(null);
+                if (!(await actions.registerFleet(filled, { ownerForeignDocument: foreign, onRefused: setRefusal }))) return;
                 setForm(EMPTY_FLEET_FORM);
+                setForeign(false);
                 setOpen(false);
               }}
             >
@@ -223,6 +231,7 @@ function FleetRow({ row, state, actions }: { row: FleetSetupRow; state: TowerSta
                 </p>
               ) : null}
               <p class="chint">{t('tower.fleets.papersHint')}</p>
+              <BsnCoverNote look="console" country={row.jurisdiction} />
               <div class="twr-knobs__row">
                 {FLEET_PAPERS.map(([key]) => (
                   <label class="twr-knob cfield" key={key}>

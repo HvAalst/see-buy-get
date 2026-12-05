@@ -177,4 +177,6 @@ export const words: Record<string, string> = {
   "abbr.iban.about": "Nambari ya akaunti ya benki kama kila benki barani Ulaya inavyoiandika: herufi mbili za nchi yake, tarakimu mbili za ukaguzi, kisha benki na akaunti. Kosa la kuandika ndani yake hugunduliwa na tarakimu zake za ukaguzi.",
   "abbr.bic.name": "Msimbo wa Utambulisho wa Benki",
   "abbr.bic.about": "Msimbo wa benki yenyewe, herufi na tarakimu nane au kumi na moja. Ndani ya Ulaya, uhamisho kwa euro hupata benki kwa nambari ya akaunti pekee.",
+  "abbr.bsn.name": "Namba ya huduma ya raia ya Uholanzi (burgerservicenummer)",
+  "abbr.bsn.about": "Namba binafsi ambayo serikali ya Uholanzi humpa kila mtu anayeishi Uholanzi, iliyochapishwa kwenye kitambulisho na pasipoti yake. Kampuni inaweza kuitumia tu pale sheria inaposema hivyo, kwa hiyo SeeBuyGet haiiombi kamwe, haiisomi wala haiihifadhi.",
 };

@@ -87,6 +87,7 @@ describe('account recovery', () => {
   let readers: ReaderLanguageService;
   let reviews: WordReviewService;
   let outbox: OutboxMailSender;
+  let presence: PresenceService;
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -122,6 +123,7 @@ describe('account recovery', () => {
     readers = moduleRef.get(ReaderLanguageService);
     readers.onModuleInit(); // the mail is told who reads an address (no lifecycle hooks run here)
     reviews = moduleRef.get(WordReviewService);
+    presence = moduleRef.get(PresenceService);
     recovery.onModuleInit(); // compile() runs no lifecycle hooks: the PIN-lock email is subscribed here
   });
 
@@ -513,6 +515,27 @@ describe('account recovery', () => {
       expect(persons.loginWithPin(fresh, '73914', persons.trustDevice(fresh)).person.personDid).toBe(d.personDid);
       // It is a number change like any other: the owner of the old number can still undo it.
       expect(recovery.undoWithOldNumber(d.phone, PIN).personDid).toBe(d.personDid);
+    });
+
+    // 2026-12-05 — a Dutch citizen service number is never compared (UAVG art. 46): the registration there was made with the
+    // card's own number, so a BSN typed here is answered as itself, and is no wrong try.
+    it('a Dutch courier who types their BSN is asked for the card’s number, and it counts as no wrong try', () => {
+      presence.set({ jurisdiction: 'NL', level: 'matched' });
+      seq += 1;
+      const phone = `+316220${String(seq).padStart(5, '0')}`;
+      const card = `NP${String(seq).padStart(7, '0')}`;
+      const email = `koerier${seq}@example.com`;
+      const d = drivers.register({ displayName: `Koerier ${seq}`, fullName: `K ${seq}`, nationalId: card, mobile: phone, licenceClasses: ['bike'], jurisdiction: 'NL' });
+      const person = persons.attachRole(phone, 'driver', d.did);
+      persons.setPin(person.personDid, PIN);
+      persons.setEmail(person.personDid, email);
+      const fresh = aVerifiedNumber();
+      const { code } = recovery.sendAccountCode(email, 'recover');
+      const ask = { email, code, newPhone: fresh, pin: '73914' };
+      for (let i = 0; i <= MAX_RECOVERY_MISSES; i++) expect(() => recovery.recoverByEmail({ ...ask, nationalId: '111.222.333' })).toThrow(/citizen service number \(BSN\)/);
+      // A card from another country, said so, is compared — and is not theirs.
+      expect(() => recovery.recoverByEmail({ ...ask, nationalId: '123456782', foreignDocument: true })).toThrow(/not the one on this account/);
+      expect(recovery.recoverByEmail({ ...ask, nationalId: card }).personDid).toBe(person.personDid);
     });
 
     it('shuts for the day after five wrong ID numbers', () => {

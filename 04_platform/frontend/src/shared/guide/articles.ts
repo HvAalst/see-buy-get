@@ -86,6 +86,9 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'new-partner-limit', apps: ['agent', 'driver', 'console'], group: 'daily', steps: 4, notes: ['why'] },
   { id: 'shop-papers', apps: ['agent'], group: 'start', site: true, steps: 5, notes: ['note', 'note', 'note'] },
   { id: 'hub-papers', apps: ['mdp'], group: 'start', site: true, steps: 5, notes: ['note', 'note', 'note'] },
+  // 2026-12-05 — in the Netherlands an ID number is the card's own, never the BSN, and a photo of an ID covers it (the owner:
+  // "In the Netherlands it is recommended not to share bsn as it is used for identity fraud"). Wherever an ID is asked for.
+  { id: 'id-number-netherlands', apps: ['home', 'agent', 'mdp', 'driver', 'fleet', 'business'], group: 'start', site: true, steps: 4, notes: ['why'] },
   { id: 'change-password', apps: ['agent', 'mdp'], group: 'account', steps: 2, notes: ['careful', 'careful', 'note'] },
   { id: 'fleet-sign-in', apps: ['fleet'], group: 'start', site: true, steps: 5, notes: ['careful', 'why', 'note'] },
   { id: 'fleet-code', apps: ['fleet', 'console'], group: 'start', steps: 3, notes: ['note'] },

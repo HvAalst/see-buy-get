@@ -27,6 +27,7 @@ import { PresenceService } from '../../foundation/presence/presence.service';
 import { NETWORK_CURRENCY, NETWORK_JURISDICTION } from './pudo.config';
 import { catalogueEntry, isKnownCurrency } from '../../foundation/countries/catalogue';
 import { codeSaid } from './notice-words/codes';
+import { refuseBsn, refuseBsnOnPassport } from './id-numbers';
 
 interface RegisterDriverInput {
   displayName: string; // shop-floor label (non-PII)
@@ -42,6 +43,8 @@ interface RegisterDriverInput {
   /** ISO-3166-alpha-2 legal residence — for an INDEPENDENT courier only; ignored when a fleet employs
    *  them, because the network pays the fleet. Defaults to the network's own jurisdiction. */
   jurisdiction?: string;
+  /** 2026-12-05 — the person said `nationalId` is the number of a card or passport from another country (id-numbers.ts). */
+  foreignDocument?: boolean;
 }
 
 /**
@@ -327,15 +330,16 @@ export class DriverService {
     // Signing up is taken where the network operates and where it is COMING (2026-10-25): the account and its papers ahead of the day it opens.
     if (jurisdiction && !this.presence.can(jurisdiction, 'signUp')) throw refused('FORBIDDEN', said('refuse.driver.signUpClosedCourier', { country: jurisdiction }));
     // 2026-11-13 — test mode: only a listed number signs a driver up — a fleet's driver where their fleet stands.
-    let testCountry: string | undefined = jurisdiction;
+    // The country they work in: their fleet's, else their own (countryOfWork, before there is a record to ask).
+    let country: string | undefined = jurisdiction;
     if (input.managerDid) {
       try {
-        testCountry = this.managers.get(input.managerDid).jurisdiction ?? testCountry;
+        country = this.managers.get(input.managerDid).jurisdiction ?? country;
       } catch {
         // an unknown fleet is refused below, as before
       }
     }
-    this.presence.requireTester(testCountry, input.mobile, said('refuse.presence.what.signingADriverUp'));
+    this.presence.requireTester(country, input.mobile, said('refuse.presence.what.signingADriverUp'));
 
     // Heavy registry requires a real licence (number + expiry, not already expired).
     if (registry === 'heavy') {
@@ -356,6 +360,8 @@ export class DriverService {
     if (!input.fullName?.trim()) throw refused('FIELD_REQUIRED', said('refuse.driver.nameRequired'));
     if (!input.nationalId?.trim()) throw refused('FIELD_REQUIRED', said('refuse.driver.nationalIdRequired'));
     if (!input.mobile?.trim()) throw refused('FIELD_REQUIRED', said('refuse.driver.mobileRequired'));
+    // 2026-12-05 — a number a country's law keeps out (a Dutch BSN) is refused before it is fingerprinted or kept.
+    refuseBsn(country, input.nationalId, { field: 'nationalId', foreignDocument: input.foreignDocument });
 
     // Dedup — one national ID, one mobile, one licence number across the network.
     const identity: IdentityFields = [
@@ -502,6 +508,7 @@ export class DriverService {
   recordPassport(did: string, input: { name: string; number: string; country: string; expiresAt: string }, now: number = Date.now(), by?: string): FleetDriver {
     const driver = this.require(did);
     if (paperLapsesAt(input.expiresAt) <= now) throw refused('INVALID_INPUT', said('refuse.driver.passportRunOut'), { field: 'expiresAt' });
+    refuseBsnOnPassport(input.country, input.number, { field: 'number', now });
     driver.passport = { name: input.name.trim(), number: input.number.trim().toUpperCase(), country: input.country.toUpperCase(), expiresAt: input.expiresAt, recordedAt: new Date(now).toISOString(), ...(by ? { by } : {}) };
     this.drivers.set(did, driver);
     return driver;
@@ -898,10 +905,11 @@ export class DriverService {
    * THIS REGISTRATION IS ON RECORD WITH THIS NUMBER — its own, typed by its holder or read off their card by staff.
    * Refused when another registration holds it. Having an ID of their own on record is what ends a hold.
    */
-  takeNationalId(did: string, nationalId: string): void {
+  takeNationalId(did: string, nationalId: string, opts: { foreignDocument?: boolean } = {}): void {
     const driver = this.require(did);
     const number = nationalId?.trim();
     if (!number) throw refused('FIELD_REQUIRED', said('refuse.driver.idNumberRequired'), { field: 'nationalId' });
+    refuseBsn(this.countryOfWork(did), number, { field: 'nationalId', foreignDocument: opts.foreignDocument });
     if (this.prints.taken([['nationalId', number]], did)) throw refused('DUPLICATE', said('refuse.driver.heldNationalId'), { field: 'nationalId', register: 'driver' });
     this.prints.claim([['nationalId', number]], did);
     if (driver.vaultRef && this.vault.exists(driver.vaultRef)) {
@@ -1055,7 +1063,7 @@ export class DriverService {
    * picture; the one before it is deleted. Not accepted, the reason is what the sender is shown, and the face goes too. The
    * ID photo is deleted either way (the owner, 2026-10-30).
    */
-  decideBadgePhoto(did: string, input: { accepted: boolean; idNumber?: string; reason?: string }, by?: string, now: number = Date.now()): FleetDriver {
+  decideBadgePhoto(did: string, input: { accepted: boolean; idNumber?: string; reason?: string; foreignDocument?: boolean }, by?: string, now: number = Date.now()): FleetDriver {
     const driver = this.require(did);
     const sent = driver.portraitSent;
     if (!sent) throw refused('INVALID_STATE', said('refuse.driver.noBadgePhotoWaiting'));
@@ -1064,6 +1072,8 @@ export class DriverService {
     if (input.accepted) {
       const typed = input.idNumber?.trim() ?? '';
       if (!typed) throw refused('FIELD_REQUIRED', said('refuse.driver.badgePhotoIdNumber'), { field: 'idNumber' });
+      // Staff read the card's own number, never a BSN (2026-12-05): refused before it is compared.
+      refuseBsn(this.countryOfWork(did), typed, { field: 'idNumber', foreignDocument: input.foreignDocument, now });
       if (this.prints.holder('nationalId', typed) !== did) throw refused('INVALID_INPUT', said('refuse.driver.badgePhotoIdNotTheirs'), { field: 'idNumber' });
       const before = driver.portrait?.photoRef;
       // The face before it was uploaded by the driver or by an office: deleted by whoever's it is.

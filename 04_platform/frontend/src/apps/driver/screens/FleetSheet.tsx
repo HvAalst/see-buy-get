@@ -12,6 +12,7 @@ import { removalWords, removedLine, rosterDayName, rideAloneCompany, rideAloneMi
 import type { RideAloneTerms } from '../types';
 import { vehicleWord } from '../vehicle-words';
 import type { DriverActions, DriverState, FleetOffer } from '../useDriverApp';
+import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
 
 const regions = (() => {
   try {
@@ -273,6 +274,7 @@ function RideAloneCard({
         {terms.check ? (
           <>
             <Note tone="info" icon="badge" title={t('driver.alone.checkTitle')} detail={t('driver.alone.checkDetail')} />
+            <BsnCoverNote country={form.country} />
             <PhotoField id="alone-id" value={form.idCopyRef ?? ''} label={t('driver.alone.idPhoto')} upload={(file) => upload('kyc_id', file)} onCapture={(ref) => setForm({ ...form, idCopyRef: ref })} />
             <PhotoField id="alone-licence" value={form.licenceCopyRef ?? ''} label={t('driver.alone.licencePhoto')} upload={(file) => upload('kyc_licence', file)} onCapture={(ref) => setForm({ ...form, licenceCopyRef: ref })} />
           </>

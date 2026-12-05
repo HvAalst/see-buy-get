@@ -835,6 +835,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
         displayName: f.displayName.trim(),
         fullName: f.fullName.trim(),
         nationalId: f.nationalId.trim(),
+        ...(f.foreignDocument ? { foreignDocument: true } : {}),
         mobile: f.mobile.trim(),
         licenceClasses: f.classes,
         ...(heavy

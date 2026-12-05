@@ -295,6 +295,8 @@ export interface BadgePhotoRow {
   displayName: string;
   badgeId?: string;
   country?: string;
+  /** 2026-12-05 — where they work (their fleet's country, else their own): the ID number read is asked under its law. */
+  workCountry?: string;
   fleetName?: string;
   sent: { photoRef: string; idPhotoRef: string; sentAt: string; sentBy: 'office' | 'driver'; senderName?: string };
   /** The face every counter shows now, if there is one: what the new one replaces. */

@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsNumber, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { IsBoolean, IsNumber, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { AgreementDto } from '../../foundation/documents/documents.types';
 
 class SignupPlaceDto {
@@ -38,6 +38,8 @@ export class FleetSignupDto {
   @IsString() @MaxLength(200) contactEmail!: string;
   @IsString() @MaxLength(120) ownerFullName!: string;
   @IsString() @MaxLength(64) ownerNationalId!: string;
+  /** 2026-12-05 — `ownerNationalId` is the number of a card or passport from another country, not a BSN (id-numbers.ts). */
+  @IsOptional() @IsBoolean() ownerForeignDocument?: boolean;
   @IsOptional() @IsString() @MaxLength(200) depotAddress?: string;
   @IsOptional() @ValidateNested() @Type(() => SignupPlaceDto) location?: SignupPlaceDto;
   @ValidateNested() @Type(() => SignupNumbersDto) requirements!: SignupNumbersDto;

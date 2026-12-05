@@ -18,6 +18,7 @@ import { PersonService } from './person.service';
 import type { Person, PhoneChange } from './person.types';
 import { noticeOf, said, sayEnglish, type Said } from './notice-words/say';
 import { refused } from './notice-words/refuse';
+import { countriesOfRegistrations, refuseBsnForAny } from './id-numbers';
 import { ReaderLanguageService, addresseeOf, screenLanguage, type ScreenLanguage } from './reader-language.service';
 
 /** Wrong tries at undoing a number change with the old number, or at the ID on a recovery, before that way is shut. */
@@ -197,13 +198,13 @@ export class AccountRecoveryService implements OnModuleInit, OnModuleDestroy {
    * account has one on record (a driver's, a shopkeeper's). A new number, confirmed by code, and a new PIN.
    * Somebody who only sends and collects parcels gave us no ID, so for them the inbox stands alone.
    */
-  recoverByEmail(input: { email: string; code?: string; nationalId?: string; newPhone: string; pin: string }, now: number = Date.now()): Person {
+  recoverByEmail(input: { email: string; code?: string; nationalId?: string; foreignDocument?: boolean; newPhone: string; pin: string }, now: number = Date.now()): Person {
     const email = normalizeEmail(input.email);
     if (!this.emailCodes.isVerified(email, now)) this.emailCodes.verify(email, input.code ?? '', now);
     const person = this.persons.findByEmail(email);
     // The code was right, so this address is real to whoever holds the inbox — but it may be no account's.
     if (!person) throw refused('NOT_FOUND', said('refuse.recovery.noAccountForEmail'));
-    this.checkNationalId(person, email, input.nationalId);
+    this.checkNationalId(person, email, input.nationalId, input.foreignDocument);
     if (!this.otp.isVerified(input.newPhone)) throw refused('PHONE_NOT_VERIFIED', said('refuse.recovery.verifyNewNumber'));
 
     const moved = this.move(person.personDid, input.newPhone, 'email', now);
@@ -379,12 +380,14 @@ export class AccountRecoveryService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** A driver or a shopkeeper gave a national ID when they registered; a recovery has to name it. Five wrong and the door shuts for the day. */
-  private checkNationalId(person: Person, email: string, nationalId?: string): void {
+  private checkNationalId(person: Person, email: string, nationalId?: string, foreignDocument?: boolean): void {
     const drivers = person.roles.filter((r) => r.role === 'driver' && r.status === 'active').map((r) => r.entityDid);
     const shops = person.roles.filter((r) => r.role === 'agent' && r.status === 'active').map((r) => r.entityDid);
     if (!drivers.length && !shops.length) return;
     if ((this.idMisses.get(email) ?? 0) >= MAX_RECOVERY_MISSES) throw refused('RATE_LIMITED', said('refuse.recovery.tooManyIdTries'));
     const id = nationalId?.trim();
+    // 2026-12-05 — a Dutch BSN is never compared: the registration there was made with the card's own number. Not a miss.
+    refuseBsnForAny(countriesOfRegistrations(drivers, shops, this.drivers, this.agents), id, { field: 'nationalId', foreignDocument });
     const ok = Boolean(id) && (drivers.some((did) => this.drivers.holdsNationalId(did, id)) || shops.some((did) => this.agents.holdsNationalId(did, id)));
     if (ok) return;
     this.idMisses.set(email, (this.idMisses.get(email) ?? 0) + 1);

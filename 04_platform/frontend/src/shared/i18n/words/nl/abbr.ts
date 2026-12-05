@@ -177,4 +177,6 @@ export const words: Record<string, string> = {
   "abbr.iban.about": "Het nummer van een bankrekening zoals elke bank in Europa het schrijft: twee letters van het land, twee controlecijfers, dan de bank en de rekening. Een tikfout erin wordt door de controlecijfers gevangen.",
   "abbr.bic.name": "Bankidentificatiecode",
   "abbr.bic.about": "De eigen code van een bank, acht of elf letters en cijfers. Binnen Europa vindt een overboeking in euro de bank aan het rekeningnummer alleen.",
+  "abbr.bsn.name": "Burgerservicenummer",
+  "abbr.bsn.about": "Het persoonlijke nummer dat de Nederlandse overheid geeft aan iedereen die in Nederland woont, gedrukt op de identiteitskaart en het paspoort. Een bedrijf mag het alleen gebruiken waar een wet dat zegt, dus SeeBuyGet vraagt er nooit om, leest het nooit en bewaart het nooit.",
 };

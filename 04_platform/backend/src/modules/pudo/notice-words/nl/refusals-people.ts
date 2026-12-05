@@ -148,4 +148,6 @@ export const NL_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.offRoad.idHold': 'het nationale ID bij je registratie is aan iemand anders gegeven (referentie {reference}) — leg het nummer van je eigen identiteitskaart vast, bij Instellingen, en je mag weer rijden',
   'refuse.driver.offRoad.betweenOwn': 'je zit niet in een wagenpark — je hebt {company} verlaten op {day}, en een wagenpark moet je eerst een plek aanbieden',
   'refuse.driver.offRoad.betweenTook': 'je zit niet in een wagenpark — {company} heeft je eraf gehaald op {day}, en een wagenpark moet je eerst een plek aanbieden',
+  'refuse.idNumber.bsn': 'Dat lijkt op een burgerservicenummer (BSN). SeeBuyGet mag geen BSN bewaren: typ in plaats daarvan het documentnummer van de identiteitskaart of het paspoort. Is het het nummer van een kaart of paspoort uit een ander land, zeg dat dan en stuur het opnieuw.',
+  'refuse.idNumber.bsnOnPassport': 'Het nummer van een Nederlands paspoort begint met twee letters. Een nummer van alleen cijfers is het burgerservicenummer (BSN), en dat mag SeeBuyGet niet bewaren: typ het nummer van het paspoort zelf.',
 };

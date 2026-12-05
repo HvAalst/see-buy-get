@@ -180,4 +180,7 @@ export const enAbbr = {
   'abbr.iban.about': 'A bank account’s number as every bank in Europe writes it: two letters of its country, two check digits, then the bank and the account. A typing slip in it is caught by its check digits.',
   'abbr.bic.name': 'Bank Identifier Code',
   'abbr.bic.about': 'A bank’s own code, eight or eleven letters and digits. Within Europe a transfer in euros finds the bank by the account number alone.',
+  // 2026-12-05 — the Dutch citizen service number, never asked for, read or kept here (shared/idNumbers.ts).
+  'abbr.bsn.name': 'Citizen service number (burgerservicenummer)',
+  'abbr.bsn.about': 'The personal number the Dutch government gives everybody who lives in the Netherlands, printed on their ID card and passport. A company may use it only where a law says so, so SeeBuyGet never asks for it, reads it or keeps it.',
 };

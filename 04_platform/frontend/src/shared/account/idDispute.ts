@@ -91,6 +91,8 @@ export interface DisputeStatus {
   /** The days — and hours — there are to choose from, as the server worked them out. Absent: the office has set no visiting days. */
   choices?: DisputeDay[];
   support?: DisputePlace;
+  /** 2026-12-05 — the country this person's own ID number is asked under (the server's): where it keeps the BSN out, the card's photo covers it. */
+  idCountry?: string;
 }
 
 /** What a signed-in person's own account says about a dispute over their ID — with THEIR reference. */

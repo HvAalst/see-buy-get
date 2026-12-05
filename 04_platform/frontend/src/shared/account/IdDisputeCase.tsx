@@ -4,6 +4,7 @@ import { useT } from '../i18n';
 import type { Result, SbgError } from '../../lib/sbg';
 import { downscaleImage } from '../media';
 import { uploadFailureSentence } from '../ui/ErrorNote';
+import { BsnCoverNote, IdNumberNote } from '../ui/IdNumberNote';
 import { slotLabel } from '../visitHours';
 import { DISPUTE_PHOTOS, appointmentDays, bringLines, dayChoices, dayLabel, hoursOn, idActions, idStatusSays, readyToAppoint, reminderLine, ticketLines, visitingWords, type DisputePhoto, type DisputeStatus, type IdDisputeApi } from './idDispute';
 
@@ -17,7 +18,7 @@ export interface IdDisputeCaseProps {
    * "The number on my record is not mine — this one is." Only a signed-in holder can say it, so only Settings hands
    * this in; at a sign-in screen the reader is told where it is instead.
    */
-  ownId?: (nationalId: string) => Promise<Result<{ saved: boolean }>>;
+  ownId?: (nationalId: string, opts?: { foreignDocument?: boolean }) => Promise<Result<{ saved: boolean }>>;
   /** Something changed that the caller's own view should read again (the account, in Settings). */
   onChanged?: () => void;
 }
@@ -41,6 +42,8 @@ export function IdDisputeCase({ api, reference, initial, ownId, onChanged }: IdD
   const [date, setDate] = useState('');
   const [at, setAt] = useState('');
   const [number, setNumber] = useState('');
+  // 2026-12-05 — the number is a card's or passport's from another country (said after the server took it for a BSN).
+  const [foreign, setForeign] = useState(false);
   const [correcting, setCorrecting] = useState(false);
 
   const take = useCallback(
@@ -89,6 +92,7 @@ export function IdDisputeCase({ api, reference, initial, ownId, onChanged }: IdD
             <li>{t('account.id.step.card')}</li>
           </ol>
           <p class="hint">{t('account.id.step.helper')}</p>
+          <BsnCoverNote plain country={status.idCountry} />
           {DISPUTE_PHOTOS.map((which) => (
             <Shot
               key={which}
@@ -226,18 +230,20 @@ export function IdDisputeCase({ api, reference, initial, ownId, onChanged }: IdD
             </label>
             <input id="id-own" class="input input--mono" value={number} onInput={(e) => setNumber(e.currentTarget.value)} spellcheck={false} disabled={busy !== null} />
             <p class="hint">{t(status.held ? 'account.id.own.hintHeld' : 'account.id.own.hint')}</p>
+            <IdNumberNote plain country={status.idCountry} typed={number} error={error} foreign={foreign} onForeign={setForeign} />
             <Button
               chevron={false}
               disabled={number.trim().length < 3}
               busy={busy === 'own'}
               onClick={async () => {
                 setBusy('own');
-                const r = await ownId(number.trim());
+                const r = await ownId(number.trim(), foreign ? { foreignDocument: true } : {});
                 setBusy(null);
                 setError(r.error ?? null);
                 if (r.error) return;
                 setCorrecting(false);
                 setNumber('');
+                setForeign(false);
                 await load();
                 onChanged?.();
               }}

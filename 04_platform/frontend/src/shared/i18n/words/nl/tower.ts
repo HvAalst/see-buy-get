@@ -3798,6 +3798,8 @@ export const words: Record<string, string> = {
   "tower.rules.asks.ro-gps-watch": "Een voertuig met een lading voor Roemenië, of tussen landen, stuurt zijn positie; een stilte in Roemenië wordt gemeld aan de chauffeur en het kantoor. In de wacht wordt niets gevolgd.",
   "tower.rules.asks.ke-etims": "Elke verkoop van het Keniaanse bedrijf gaat als belastingfactuur naar de Kenya Revenue Authority. In de wacht worden facturen nog wel gemaakt en genummerd, en wachten ze; ze gaan op volgorde zodra de regel weer wordt gehandhaafd.",
   "tower.rules.asks.nl-fee-vat": "Onze facturen voor vergoedingen in Nederland dragen Nederlandse btw.",
+  "tower.rules.name.nl-no-bsn": "Nederland: geen burgerservicenummer (BSN)",
+  "tower.rules.asks.nl-no-bsn": "Een Nederlandse chauffeur, winkeleigenaar of vlooteigenaar geeft het documentnummer van de identiteitskaart of het paspoort, nooit het BSN, en een foto van een identiteitsbewijs dekt het af. Een nummer met de vorm van een BSN wordt geweigerd, tenzij gezegd wordt dat het van een kaart uit een ander land is. De wet staat een BSN alleen toe waar een wet erom vraagt: nooit opzij te zetten.",
   "tower.rules.state.enforced": "Gehandhaafd",
   "tower.rules.state.warn": "Alleen waarschuwen",
   "tower.rules.state.hold": "In de wacht",

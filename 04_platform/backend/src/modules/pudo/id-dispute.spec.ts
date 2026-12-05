@@ -98,6 +98,7 @@ describe('two people say one national ID is theirs', () => {
   let readiness: CompanyReadinessService;
   let entities: EntityService;
   let contacts: ContactCardService;
+  let presence: PresenceService;
 
   /** Round 31 — an evidence photo we hold, uploaded by the party the act checks. */
   let photoBy: (ownerDid: string) => string;
@@ -140,6 +141,7 @@ describe('two people say one national ID is theirs', () => {
     readiness = moduleRef.get(CompanyReadinessService);
     entities = moduleRef.get(EntityService);
     contacts = moduleRef.get(ContactCardService);
+    presence = moduleRef.get(PresenceService);
     recovery.onModuleInit();
   });
   afterEach(() => recovery.onModuleDestroy());
@@ -420,6 +422,26 @@ describe('two people say one national ID is theirs', () => {
       expect(drivers.holdsNationalId(mine.did, d.nationalId)).toBe(true);
     });
 
+    // 2026-12-05 — a Dutch registration takes the card's own number, never the citizen service number (UAVG art. 46).
+    it('a Dutch holder’s own number is the card’s: a BSN is refused before it is compared, and nothing changes', () => {
+      presence.set({ jurisdiction: 'NL', level: 'matched' });
+      seq += 1;
+      const phone = '+316223' + String(seq).padStart(5, '0');
+      const card = 'NP' + String(seq).padStart(7, '0');
+      const d = drivers.register({ displayName: 'Koerier ' + seq, fullName: 'K ' + seq, nationalId: card, mobile: phone, licenceClasses: ['bike'], jurisdiction: 'NL' });
+      const person = persons.attachRole(phone, 'driver', d.did);
+      // Nothing waiting yet: still refused as a BSN, never answered as anything else.
+      expect(failure(() => disputes.ownId(person.personDid, '111222333', T0))).toMatch(/^INVALID_INPUT: That looks like a Dutch citizen service number/);
+      const o = open(card);
+      sendAll(o.reference);
+      expect(failure(() => disputes.ownId(person.personDid, '111222333', T0))).toMatch(/^INVALID_INPUT: That looks like a Dutch citizen service number/);
+      expect(drivers.holdsNationalId(d.did, card)).toBe(true);
+      expect(disputes.status(o.reference, T0).state).not.toBe('conceded');
+      // A card from another country, said so, is taken as any number.
+      expect(disputes.ownId(person.personDid, '111222333', T0, { foreignDocument: true })).toEqual({ saved: true });
+      expect(drivers.holdsNationalId(d.did, '111222333')).toBe(true);
+    });
+
     it('is theirs to say only once they have been told — and only about a registration of their own', () => {
       const d = aDriver();
       open(d.nationalId);
@@ -449,6 +471,38 @@ describe('two people say one national ID is theirs', () => {
       // Read again, it is the latest reading that stands.
       expect(disputes.readCard(o.disputeId, AMINA, 'holder', d.nationalId, T0).holder.card).toBe('matches');
       expect(stored()[0].holder.ownVaultRef).toBeUndefined();
+    });
+
+    // 2026-12-05 — a Dutch citizen service number is never read into a dispute (UAVG art. 46): a holder's different number is
+    // kept for them, so a BSN read off a Dutch registration's card is refused before it is compared or kept.
+    it('never takes a Dutch citizen service number: not from a claimant on a Dutch number, not read off a Dutch holder’s card', () => {
+      presence.set({ jurisdiction: 'NL', level: 'matched' });
+      seq += 1;
+      const phone = '+316221' + String(seq).padStart(5, '0');
+      const card = 'NP' + String(seq).padStart(7, '0');
+      const d = drivers.register({ displayName: 'Koerier ' + seq, fullName: 'K ' + seq, nationalId: card, mobile: phone, licenceClasses: ['bike'], jurisdiction: 'NL' });
+      persons.attachRole(phone, 'driver', d.did);
+      // A claimant on a Dutch number who types a BSN: refused before anything is looked up, the code not spent.
+      const dutch = '+316222' + String((seq += 1)).padStart(5, '0');
+      otp.verify(dutch, otp.request(dutch).code);
+      expect(failure(() => disputes.open({ register: 'driver', nationalId: '111222333', phone: dutch }, T0))).toMatch(/^INVALID_INPUT: That looks like a Dutch citizen service number \(BSN\)/);
+      expect(otp.isVerified(dutch)).toBe(true);
+      expect(stored()).toHaveLength(0);
+      // Said to be a card from another country, it is looked up as any number: nobody holds it.
+      expect(failure(() => disputes.open({ register: 'driver', nationalId: '111222333', phone: dutch, foreignDocument: true }, T0))).toMatch(/^NOT_FOUND/);
+      // Staff read the Dutch holder's card: the card's own number, never the BSN printed on it.
+      const o = open(card);
+      // Each is told the country their OWN number is asked under — the holder's registration, the claimant's phone — so the
+      // photograph of a Dutch card covers the BSN; never the other person's.
+      expect(disputes.status(o.holderReference, T0).idCountry).toBe('NL');
+      expect(disputes.status(o.reference, T0).idCountry).toBe('KE');
+      sendAll(o.reference);
+      sendAll(o.holderReference);
+      expect(failure(() => disputes.readCard(o.disputeId, AMINA, 'holder', '123 456 782', T0))).toMatch(/^INVALID_INPUT: That looks like a Dutch citizen service number/);
+      expect(stored()[0].holder.card).toBeUndefined();
+      expect(stored()[0].holder.ownVaultRef).toBeUndefined();
+      expect(disputes.readCard(o.disputeId, AMINA, 'holder', '123456782', T0, { foreignDocument: true }).holder.card).toBe('differs');
+      expect(disputes.readCard(o.disputeId, AMINA, 'holder', card, T0).holder.card).toBe('matches');
     });
 
     it('cannot read a card nobody sent', () => {

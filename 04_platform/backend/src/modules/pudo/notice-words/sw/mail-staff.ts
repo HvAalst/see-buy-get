@@ -186,6 +186,7 @@ export const SW_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.national-rule-news.rule.nl-trailer-plate': 'Kadi ya usajili ya Uholanzi ya trela inayozidi kg 750',
   'mail.national-rule-news.rule.nl-trailer-licence': 'Leseni ya udereva ya Uholanzi ya kuvuta trela',
   'mail.national-rule-news.rule.ug-trailer-licence': 'Leseni ya udereva ya Uganda ya kuvuta trela',
+  'mail.national-rule-news.rule.nl-no-bsn': 'Hakuna namba ya huduma ya raia ya Uholanzi (BSN) inayoandikwa wala kuhifadhiwa',
   'mail.national-rule-news.reviewSoon.what': 'Kanuni “{rule}” ({country}) itatekelezwa tena baada ya siku yake ya mapitio, {review}. {by} ndiye aliyeiweka kando.',
   'mail.national-rule-news.reviewSoon.next': 'Ikiwa sheria bado si kama tulivyoijenga, weka kanuni kando tena kabla ya siku hiyo, na msimamizi wa pili aithibitishe: Mipangilio, kisha Kanuni. Lisipofanyika lolote, mizigo itaulizwa na kukataliwa kama kanuni inavyosema kuanzia siku inayofuata.',
 };

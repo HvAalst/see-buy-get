@@ -1,5 +1,6 @@
 import { ctag, type CtagTone } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Icon } from '../../../shared/ui';
 import { InstallBar } from '../../../shared/ui/InstallBar';
@@ -166,6 +167,7 @@ export function HomeScreen({ business, actions, client }: { business: BusinessVi
         ) : null}
 
         {step !== 'done' && owner ? <p class="chint">{uploadHint('document')}</p> : null}
+        {step !== 'done' && owner ? <BsnCoverNote look="console" country={business.country} /> : null}
         {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
         {(step === 'ask' || step === 'refused') && owner ? (
           <div class="twr-panelend">

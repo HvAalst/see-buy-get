@@ -3778,6 +3778,8 @@ export const enTowerPrices = {
   'tower.rules.asks.ro-gps-watch': 'A vehicle with a load for Romania, or between countries, sends its position; a silence in Romania is told to the driver and the office. On hold, nothing is watched.',
   'tower.rules.asks.ke-etims': 'Each sale of the Kenyan company is sent to the Kenya Revenue Authority as a tax invoice. On hold, invoices are still made and numbered, and wait; they are sent in order when the rule is enforced again.',
   'tower.rules.asks.nl-fee-vat': 'Our fee invoices in the Netherlands carry Dutch VAT.',
+  'tower.rules.name.nl-no-bsn': 'Netherlands: no citizen service number (BSN)',
+  'tower.rules.asks.nl-no-bsn': 'A Dutch driver, shop owner or fleet owner gives the number of their ID card or passport, never their BSN, and a photo of an ID covers it. A number shaped like a BSN is refused unless it is said to be from another country’s card. The law allows a BSN only where a law asks for it: never set aside.',
   'tower.rules.state.enforced': 'Enforced',
   'tower.rules.state.warn': 'Warn only',
   'tower.rules.state.hold': 'On hold',

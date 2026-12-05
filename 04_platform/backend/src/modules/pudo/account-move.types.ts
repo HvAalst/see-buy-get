@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
 /*
  * TWO MEMBERS OF STAFF MOVE AN ACCOUNT — for the person nothing else can help.
@@ -46,6 +46,8 @@ export class AskMoveDto {
   @IsString() @MaxLength(24) newPhone!: string;
   /** The national ID number they registered with, where they did: a driver's, a shopkeeper's. */
   @IsOptional() @IsString() @MaxLength(40) nationalId?: string;
+  /** 2026-12-05 — `nationalId` is the number of a card or passport from another country, not a BSN (id-numbers.ts). */
+  @IsOptional() @IsBoolean() foreignDocument?: boolean;
   /** What happened, in their own words. For the member of staff who reads it. */
   @IsOptional() @IsString() @MaxLength(280) note?: string;
 }

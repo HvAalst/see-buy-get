@@ -3,6 +3,7 @@ import { InviteRow } from '../../../shared/account/InviteRow';
 import { agentConfig } from '../api';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AuthImage, Button, Card, ErrorNote, GlanceNumber, Icon, NeedsSignalNote, Note, Pill, PlaceMap, PlaceWords, PushPrompt, ReadAloud, Sheet, TopUpCostNote, type IconName, PhoneField } from '../../../shared/ui';
+import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
 import { capLine, type CustodyCapView } from '../../../shared/custodyCap';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
@@ -720,6 +721,7 @@ function Papers({ state, actions }: HomeScreenProps) {
       {open ? (
         <Sheet open onClose={() => setOpen(false)} title={t('agent.papers.send')}>
           <p class="t-body">{t('agent.papers.sheetBody')}</p>
+          <BsnCoverNote country={state.agent?.country} />
           <PaperField id="papers-id" document value={idCopy} label={t('agent.papers.idPhoto')} upload={(file) => actions.uploadPaper('kyc_id', file)} onCapture={setIdCopy} />
           <PaperField id="papers-licence" document value={licence} label={t('agent.papers.licencePhoto')} upload={(file) => actions.uploadPaper('kyc_licence', file)} onCapture={setLicence} />
           {/* 2026-11-04 — the shop's front taken, chosen from the phone, or a PDF (the camera alone failed on a phone low on memory). */}

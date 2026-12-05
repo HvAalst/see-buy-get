@@ -34,13 +34,13 @@ export interface RecoveryApi {
   /** A code to the address ON an account — to get back in, or to undo a number change. Answers the same for any address. */
   accountCode: (email: string, why: 'recover' | 'undo') => Promise<Result<{ sent: boolean; code?: string }>>;
   undo: (body: { phone?: string; pin?: string; email?: string; code?: string }) => Promise<Result<{ undone: boolean }>>;
-  recover: (body: { email: string; code: string; nationalId?: string; newPhone: string; pin: string }) => Promise<Result<{ recovered: boolean; undoUntil?: string; device?: string }>>;
+  recover: (body: { email: string; code: string; nationalId?: string; foreignDocument?: boolean; newPhone: string; pin: string }) => Promise<Result<{ recovered: boolean; undoUntil?: string; device?: string }>>;
   /** No number, no PIN, no inbox: ask two members of staff to move the account. The new number is already confirmed by a code. */
-  askStaff: (body: { oldPhone: string; newPhone: string; nationalId?: string; note?: string }) => Promise<Result<MoveAsked>>;
+  askStaff: (body: { oldPhone: string; newPhone: string; nationalId?: string; foreignDocument?: boolean; note?: string }) => Promise<Result<MoveAsked>>;
   /** What became of it, by the reference that was handed back. */
   moveStatus: (reference: string) => Promise<Result<MoveStatus>>;
   /** Refused at registration because somebody else holds the national ID: open a dispute. The phone is already confirmed by a code. */
-  openIdDispute: (body: { register: IdRegister; nationalId: string; phone: string }) => Promise<Result<DisputeOpened>>;
+  openIdDispute: (body: { register: IdRegister; nationalId: string; foreignDocument?: boolean; phone: string }) => Promise<Result<DisputeOpened>>;
   /** Either person's side of a dispute over a national ID, by their own reference. */
   idDispute: IdDisputeApi;
 }

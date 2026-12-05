@@ -32,6 +32,8 @@ describe('a badge photo in staff’s queue', () => {
   let host: HTMLElement;
   let decide: ReturnType<typeof vi.fn>;
   beforeEach(() => {
+    // The server's rule book (what a country's law asks of an ID number) is never reached here: the law as written stands.
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
     host = document.createElement('div');
     document.body.appendChild(host);
     decide = vi.fn(async () => undefined);
@@ -39,6 +41,7 @@ describe('a badge photo in staff’s queue', () => {
   afterEach(async () => {
     await act(async () => render(null, host));
     host.remove();
+    vi.unstubAllGlobals();
   });
   const show = async (rows: BadgePhotoRow[] | null, busyId: string | null = null) => {
     const state = { badgePhotos: rows, busyId, catalogue: null, who: { name: 'Amina Otieno' } } as unknown as TowerState;
@@ -85,6 +88,27 @@ describe('a badge photo in staff’s queue', () => {
     await tap(button('tower.badgePhotos.accept'));
     expect(decide).toHaveBeenCalledTimes(1);
     expect(decide).toHaveBeenCalledWith('did:glos:amos', { accepted: true, idNumber: 'ID-778899' });
+  });
+
+  it('2026-12-05 — a driver who works in the Netherlands: the card’s own number, never the BSN; another country’s card, ticked, is sent as said', async () => {
+    await show([row()]);
+    expect(text()).not.toContain(t('common.idNumber.noBsn'));
+    await show([row({ workCountry: 'NL' })]);
+    expect(text()).toContain(t('common.idNumber.noBsn'));
+    const idField = fieldOf('tower.badgePhotos.idNumberLabel', 'input');
+    await typeInto(idField, '111222333');
+    // Shaped like a BSN: asked at once whether it is a card from another country, and sent unticked as typed.
+    const box = () => host.querySelector<HTMLInputElement>('label.cfield--check input[type="checkbox"]');
+    expect(box()?.closest('label')?.textContent).toContain(t('common.idNumber.foreign'));
+    expect(box()?.checked).toBe(false);
+    await tap(button('tower.badgePhotos.accept'));
+    expect(decide).toHaveBeenLastCalledWith('did:glos:amos', { accepted: true, idNumber: '111222333' });
+    await act(async () => {
+      box()!.click();
+    });
+    expect(box()?.checked).toBe(true);
+    await tap(button('tower.badgePhotos.accept'));
+    expect(decide).toHaveBeenLastCalledWith('did:glos:amos', { accepted: true, idNumber: '111222333', foreignDocument: true });
   });
 
   it('sends back only with a reason, which whoever sent it is shown', async () => {

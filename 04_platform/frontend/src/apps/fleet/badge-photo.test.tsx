@@ -42,6 +42,13 @@ describe('the sheet', () => {
     expect(html).toMatch(new RegExp(`<button[^>]*disabled[^>]*>[\\s\\S]*?${t('fleet.badgePhoto.send')}`));
   });
 
+  it('2026-12-05 — a fleet in the Netherlands is told to cover the citizen service number on the photo of the ID; nowhere else', () => {
+    const cover = t('common.idNumber.coverBsn').slice(0, t('common.idNumber.coverBsn').indexOf('(BSN)'));
+    const inCountry = (country: string) => renderToString(<BadgePhotoSheet driver={amos()} state={{ busy: null, dashboard: { country } } as unknown as FleetState} actions={actions} onClose={() => undefined} />);
+    expect(inCountry('NL')).toContain(cover);
+    expect(inCountry('KE')).not.toContain(cover);
+  });
+
   it('one waiting says when it was sent; one sent back says why, in the words of whoever compared it', () => {
     const waiting = sheet(amos({ portraitSent: { sentAt: SENT, sentBy: 'office' } }));
     expect(waiting).toContain(t('fleet.badgePhoto.waiting', { date: formatDate(SENT) }));

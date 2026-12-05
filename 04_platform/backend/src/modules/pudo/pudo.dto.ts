@@ -121,6 +121,8 @@ export class RegisterAgentDto {
   @ValidateNested() @Type(() => ShelfDto) shelf!: ShelfDto;
   @IsString() fullName!: string;
   @IsString() nationalId!: string;
+  /** 2026-12-05 — `nationalId` is the number of a card or passport from another country, not a BSN (id-numbers.ts). */
+  @IsOptional() @IsBoolean() foreignDocument?: boolean;
   @IsString() mobile!: string;
   @IsString() deviceImei!: string;
   @ValidateNested() @Type(() => RequirementsDto) requirements!: RequirementsDto;
@@ -201,6 +203,8 @@ export class BadgePhotoDto {
 export class BadgePhotoDecisionDto {
   @IsBoolean() accepted!: boolean;
   @IsOptional() @IsString() @MaxLength(40) idNumber?: string;
+  /** 2026-12-05 — `idNumber` is the number of a card or passport from another country, not a BSN (id-numbers.ts). */
+  @IsOptional() @IsBoolean() foreignDocument?: boolean;
   @IsOptional() @IsString() by?: string;
   @IsOptional() @IsString() @MaxLength(500) reason?: string;
 }
@@ -1986,6 +1990,8 @@ export class RegisterFleetManagerDto {
   @IsOptional() @IsString() contactEmail?: string;
   @IsString() ownerFullName!: string;
   @IsString() ownerNationalId!: string;
+  /** 2026-12-05 — `ownerNationalId` is the number of a card or passport from another country, not a BSN (id-numbers.ts). */
+  @IsOptional() @IsBoolean() ownerForeignDocument?: boolean;
   @IsOptional() @IsString() depotAddress?: string;
   @IsOptional() @ValidateNested() @Type(() => GeoDto) location?: GeoDto;
   @ValidateNested() @Type(() => FleetManagerRequirementsDto) requirements!: FleetManagerRequirementsDto;
@@ -2875,6 +2881,8 @@ export class RecoverAccountDto {
   @IsString() @MaxLength(254) email!: string;
   @IsOptional() @IsString() @MaxLength(12) code?: string;
   @IsOptional() @IsString() @MaxLength(60) nationalId?: string;
+  /** 2026-12-05 — `nationalId` is the number of a card or passport from another country, not a BSN (id-numbers.ts). */
+  @IsOptional() @IsBoolean() foreignDocument?: boolean;
   @IsString() @MaxLength(40) newPhone!: string;
   @IsString() @MaxLength(8) pin!: string;
 }
@@ -3046,6 +3054,8 @@ export class RegisterDriverDto {
   @IsString() displayName!: string;
   @IsString() fullName!: string;
   @IsString() nationalId!: string;
+  /** 2026-12-05 — `nationalId` is the number of a card or passport from another country, not a BSN (id-numbers.ts). */
+  @IsOptional() @IsBoolean() foreignDocument?: boolean;
   @IsString() mobile!: string;
   @IsArray() @ArrayMinSize(1) @IsIn(VEHICLE_CLASSES, { each: true }) licenceClasses!: VClass[];
   @IsOptional() @IsString() licenceNumber?: string;

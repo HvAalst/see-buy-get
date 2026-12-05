@@ -12,6 +12,7 @@ import type { ChatThread } from '../../../shared/conversation/logic';
 import { PaperSheet, usePaper } from '../../../shared/ui/PaperSheet';
 import { MOYALE_COUNTRIES } from '../../../shared/manifestGaps';
 import { BadgePhotoSheet, badgePhotoLine } from './BadgePhotoSheet';
+import { BsnCoverNote, IdNumberNote } from '../../../shared/ui/IdNumberNote';
 
 export interface DriversScreenProps {
   state: FleetState;
@@ -124,6 +125,7 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
               {t('fleet.drivers.nationalId')}
             </label>
             <input id="d-id" class="input input--mono" value={f.nationalId} onInput={(e) => actions.setDForm({ nationalId: e.currentTarget.value })} spellcheck={false} />
+            <IdNumberNote country={state.dashboard?.country} typed={f.nationalId} error={state.error} foreign={f.foreignDocument} onForeign={(yes) => actions.setDForm({ foreignDocument: yes })} />
           </div>
           <div class="field">
             <label class="field__label" for="d-mobile">
@@ -334,6 +336,7 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
           a real driver cannot start work. */}
       <Sheet open={Boolean(state.kyc.for)} onClose={() => actions.setKyc({ for: null })} title={t('fleet.kyc.title')}>
         <p class="card__note">{t('fleet.kyc.lede')}</p>
+        <BsnCoverNote country={state.dashboard?.country} />
         <PhotoField
           id="kyc-id"
           value={state.kyc.idCopyRef}

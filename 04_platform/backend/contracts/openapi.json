@@ -64154,6 +64154,10 @@
           "nationalId": {
             "type": "string"
           },
+          "foreignDocument": {
+            "type": "boolean",
+            "description": "2026-12-05 — `nationalId` is the number of a card or passport from another country, not a BSN (id-numbers.ts)."
+          },
           "mobile": {
             "type": "string"
           },
@@ -80508,6 +80512,10 @@
           "ownerNationalId": {
             "type": "string"
           },
+          "ownerForeignDocument": {
+            "type": "boolean",
+            "description": "2026-12-05 — `ownerNationalId` is the number of a card or passport from another country, not a BSN (id-numbers.ts)."
+          },
           "depotAddress": {
             "type": "string"
           },
@@ -83722,6 +83730,10 @@
           "nationalId": {
             "type": "string"
           },
+          "foreignDocument": {
+            "type": "boolean",
+            "description": "2026-12-05 — `nationalId` is the number of a card or passport from another country, not a BSN (id-numbers.ts)."
+          },
           "mobile": {
             "type": "string"
           },
@@ -86174,6 +86186,10 @@
           "idNumber": {
             "type": "string",
             "maxLength": 40
+          },
+          "foreignDocument": {
+            "type": "boolean",
+            "description": "2026-12-05 — `idNumber` is the number of a card or passport from another country, not a BSN (id-numbers.ts)."
           },
           "by": {
             "type": "string"
@@ -91196,6 +91212,10 @@
             "type": "string",
             "maxLength": 60
           },
+          "foreignDocument": {
+            "type": "boolean",
+            "description": "2026-12-05 — `nationalId` is the number of a card or passport from another country, not a BSN (id-numbers.ts)."
+          },
           "newPhone": {
             "type": "string",
             "maxLength": 40
@@ -92324,6 +92344,10 @@
             "description": "The national ID number they registered with, where they did: a driver's, a shopkeeper's.",
             "maxLength": 40
           },
+          "foreignDocument": {
+            "type": "boolean",
+            "description": "2026-12-05 — `nationalId` is the number of a card or passport from another country, not a BSN (id-numbers.ts)."
+          },
           "note": {
             "type": "string",
             "description": "What happened, in their own words. For the member of staff who reads it.",
@@ -92670,6 +92694,10 @@
             "minLength": 3,
             "maxLength": 40
           },
+          "foreignDocument": {
+            "type": "boolean",
+            "description": "2026-12-05 — `nationalId` is the number of a card or passport from another country, not a BSN (id-numbers.ts)."
+          },
           "phone": {
             "type": "string",
             "description": "Their phone number, already confirmed by a code (auth/phone/request + verify).",
@@ -92976,6 +93004,10 @@
           "support": {
             "$ref": "#/components/schemas/DisputePlace"
           },
+          "idCountry": {
+            "type": "string",
+            "description": "2026-12-05 — the country THIS person's ID number is asked under: the claimant's, of the phone they opened it with; the\nholder's, of their own registration. Their own, never the other's. Where its law keeps the citizen service number out,\nthe photograph of the card covers it and the number they give is the card's own (id-numbers.ts)."
+          },
           "reference": {
             "type": "string"
           },
@@ -93059,6 +93091,10 @@
             "description": "The number on their own ID card.",
             "minLength": 3,
             "maxLength": 40
+          },
+          "foreignDocument": {
+            "type": "boolean",
+            "description": "2026-12-05 — `nationalId` is the number of a card or passport from another country, not a BSN (id-numbers.ts)."
           }
         },
         "required": [
@@ -93331,6 +93367,10 @@
             "description": "The number as read off the card — in the photograph, or in the hand. Only whether it is the disputed one is kept.",
             "minLength": 3,
             "maxLength": 40
+          },
+          "foreignDocument": {
+            "type": "boolean",
+            "description": "2026-12-05 — `number` is the number of a card or passport from another country, not a BSN (id-numbers.ts)."
           },
           "by": {
             "type": "string",
@@ -108916,6 +108956,10 @@
           "ownerNationalId": {
             "type": "string",
             "maxLength": 64
+          },
+          "ownerForeignDocument": {
+            "type": "boolean",
+            "description": "2026-12-05 — `ownerNationalId` is the number of a card or passport from another country, not a BSN (id-numbers.ts)."
           },
           "depotAddress": {
             "type": "string",

@@ -101,7 +101,7 @@ export class IdDisputeController {
   @Post('account/id-disputes/own-id')
   @HttpCode(200)
   ownId(@Body() dto: OwnIdDto, @Actor() actor: IntrospectionResult): OwnIdSaved {
-    return this.disputes.ownId(actingPerson(actor), dto.nationalId);
+    return this.disputes.ownId(actingPerson(actor), dto.nationalId, Date.now(), { foreignDocument: dto.foreignDocument });
   }
 
   @Roles('operator')
@@ -121,7 +121,7 @@ export class IdDisputeController {
   @Post('id-disputes/:disputeId/card')
   @HttpCode(200)
   card(@Param('disputeId') disputeId: string, @Body() dto: ReadCardDto, @Actor() actor: IntrospectionResult): DisputeRow {
-    return this.disputes.readCard(disputeId, staffOf(actor, dto.by), dto.side, dto.number);
+    return this.disputes.readCard(disputeId, staffOf(actor, dto.by), dto.side, dto.number, Date.now(), { foreignDocument: dto.foreignDocument });
   }
 
   @Roles('operator')

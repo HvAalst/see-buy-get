@@ -1,6 +1,7 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { BackStep } from '../../../shared/ui/BackStep';
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BrandMark, Icon, Listing, StepList } from '../../../shared/ui';
 import { AgreementCheck } from '../../../shared/documents/Agreement';
@@ -317,6 +318,7 @@ export function SignUpBusiness({ state, actions, onCancel, start }: { state: Bus
         <p class="cons__lede">{t(kind === 'representative_id' ? 'business.setup.idLede' : 'business.setup.certLede')}</p>
         {/* The house rule for a person's ID (2026-11-01), said where the photo is taken: its file goes with staff's decision. */}
         {kind === 'representative_id' ? <p class="cnote">{t('business.setup.idKept')}</p> : null}
+        {kind === 'representative_id' ? <BsnCoverNote look="console" country={business?.country ?? form.country} /> : null}
         {has ? <PaperAdded name={has.name} preview={has.preview} status={t('business.paper.awaiting')} /> : kept ? <p class="chint">{t('business.setup.onRecord')}</p> : null}
         {kept ? <p class="chint">{t('business.setup.replace')}</p> : <p class="chint">{t('business.setup.photoTip')}</p>}
         <div class="biz-wiz__pick">

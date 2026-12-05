@@ -152,4 +152,6 @@ export const EN_REFUSALS_PEOPLE = {
   'refuse.fleet.shiftFirstTrailer': 'Start your shift first: a trailer is hitched to the vehicle you are driving',
   'refuse.fleet.noTrailerHitched': 'No trailer is hitched on your shift',
   'refuse.fleet.assignmentNotFound': 'Assignment not found: {id}',
+  'refuse.idNumber.bsn': 'That looks like a Dutch citizen service number (BSN). SeeBuyGet may not keep a BSN: type the number of the ID card or passport instead. If it is the number of a card or passport from another country, say so and send it again.',
+  'refuse.idNumber.bsnOnPassport': 'The number of a Dutch passport starts with two letters. A number of only digits is the citizen service number (BSN), which SeeBuyGet may not keep: type the passport’s own number.',
 } as const;

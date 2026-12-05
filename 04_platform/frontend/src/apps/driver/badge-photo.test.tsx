@@ -43,6 +43,12 @@ describe('the sheet', () => {
     expect(html).not.toContain(t('driver.badgePhoto.byOffice'));
   });
 
+  it('2026-12-05 — a courier who works in the Netherlands is told to cover the citizen service number on the photo of the ID; nowhere else', () => {
+    const cover = t('common.idNumber.coverBsn').slice(0, t('common.idNumber.coverBsn').indexOf('(BSN)'));
+    expect(sheet(amos({ workCountry: 'NL' }))).toContain(cover);
+    expect(sheet(amos({ workCountry: 'KE' }))).not.toContain(cover);
+  });
+
   it('a fleet’s driver: their office adds it, so nothing to send here', () => {
     const html = sheet(amos({ managerDid: 'did:glos:fleet' }));
     expect(html).toContain(t('driver.badgePhoto.byOffice'));

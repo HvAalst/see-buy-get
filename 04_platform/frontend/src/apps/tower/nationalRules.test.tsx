@@ -53,7 +53,9 @@ describe('national rules, as the console reads them', () => {
   });
 
   it('every rule this app knows has its name and what it asks, in words — and the two new numbers of Romania’s rule', () => {
-    expect(KNOWN_RULES).toHaveLength(13);
+    // 2026-12-05 — the fourteenth: no Dutch citizen service number, a rule nobody may set aside.
+    expect(KNOWN_RULES).toHaveLength(14);
+    expect(ruleName('nl-no-bsn', t)).toBe('Netherlands: no citizen service number (BSN)');
     for (const id of KNOWN_RULES) {
       expect(ruleName(id, t)).not.toBe(`tower.rules.name.${id}`);
       expect(ruleName(id, t).length).toBeGreaterThan(8);

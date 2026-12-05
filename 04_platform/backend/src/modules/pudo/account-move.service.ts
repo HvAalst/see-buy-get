@@ -28,6 +28,7 @@ import { OtpService } from './otp.service';
 import { PersonService } from './person.service';
 import type { Person } from './person.types';
 import { said } from './notice-words/say';
+import { refuseBsn } from './id-numbers';
 
 const DAY_MS = 86_400_000;
 /** Letters and digits nobody mistakes for one another when one person reads them to another over a telephone. */
@@ -102,7 +103,7 @@ export class AccountMoveService {
    * THE SAME ANSWER WHETHER OR NOT THE OLD NUMBER HAS AN ACCOUNT. A reference is handed back either way; that there
    * is nothing behind it is for staff to see, never for a stranger to learn by asking.
    */
-  ask(input: { oldPhone: string; newPhone: string; nationalId?: string; note?: string }, now: number = Date.now()): MoveAsked {
+  ask(input: { oldPhone: string; newPhone: string; nationalId?: string; foreignDocument?: boolean; note?: string }, now: number = Date.now()): MoveAsked {
     if (!isPlausiblePhone(input.oldPhone ?? '')) throw refused('PHONE_INVALID', said('refuse.accountMove.oldPhoneInvalid'), { field: 'oldPhone' });
     if (!isPlausiblePhone(input.newPhone ?? '')) throw refused('PHONE_INVALID', said('refuse.accountMove.newPhoneInvalid'), { field: 'newPhone' });
     const oldPhoneHash = hashPhone(input.oldPhone);
@@ -115,6 +116,9 @@ export class AccountMoveService {
     }
 
     const country = countryOfPhone(input.oldPhone);
+    // 2026-12-05 — a Dutch BSN is never compared. Asked by the old number's country, never by the account's registrations:
+    // the answer must be the same whether or not the old number has an account.
+    refuseBsn(country, input.nationalId?.trim(), { field: 'nationalId', foreignDocument: input.foreignDocument, now });
     const support = this.supportFor(country);
     // Asked again with the same two numbers — a lost reference, a second look: the same request, not another notice.
     const same = this.all(now).find((m) => OPEN.includes(m.state) && m.oldPhoneHash === oldPhoneHash && m.newPhoneHash === newPhoneHash);

@@ -64,7 +64,7 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
   const send = (did: string, who: { authorization: string }, body: Record<string, unknown>) => http().post(`/v1/sbg/fleet/drivers/${did}/badge-photo`).set(who).send(body);
   const decide = (did: string, body: Record<string, unknown>) => http().post(`/v1/sbg/fleet/drivers/${did}/badge-photo-decision`).set(staff).send(body);
   const shown = (did: string, who: { authorization: string }) => http().get(`/v1/sbg/fleet/drivers/${did}/badge-photo`).set(who);
-  const queue = async () => (await http().get('/v1/sbg/fleet/drivers/badge-photos').set(staff).expect(200)).body.items as Array<{ did: string; country?: string; fleetName?: string; sent: { sentBy: string; photoRef: string; idPhotoRef: string } }>;
+  const queue = async () => (await http().get('/v1/sbg/fleet/drivers/badge-photos').set(staff).expect(200)).body.items as Array<{ did: string; country?: string; workCountry?: string; fleetName?: string; sent: { sentBy: string; photoRef: string; idPhotoRef: string } }>;
   const inbox = async (who: { authorization: string }) => JSON.stringify((await http().get('/v1/sbg/notifications/inbox').set(who).expect(200)).body);
 
   it('a courier sends their own: compared with the ID number they signed up with, then shown to them as counters show it', async () => {
@@ -82,8 +82,11 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
     const sent = (await send(courier.did, courier.token, { photoRef: face, idPhotoRef: id }).expect(201)).body;
     expect(sent.portraitSent).toMatchObject({ photoRef: face, idPhotoRef: id, sentBy: 'driver', senderDid: courier.did });
 
-    // Waiting: in staff's queue with its country; the courier's own view shows nothing yet, and is never kept on a phone.
-    expect((await queue()).find((r) => r.did === courier.did)).toMatchObject({ country: 'KE', sent: { sentBy: 'driver', photoRef: face, idPhotoRef: id } });
+    // Waiting: in staff's queue with its country, and the country they work in — what the number read off the ID is asked
+    // under (2026-12-05: in the Netherlands never a BSN); the courier's own view shows nothing yet, and is never kept on a phone.
+    expect((await queue()).find((r) => r.did === courier.did)).toMatchObject({ country: 'KE', workCountry: 'KE', sent: { sentBy: 'driver', photoRef: face, idPhotoRef: id } });
+    // Their own record says it too: the app asks a photo of an ID under that country's law.
+    expect((await http().get(`/v1/sbg/fleet/drivers/${courier.did}`).set(courier.token).expect(200)).body.workCountry).toBe('KE');
     // Staff's queue — other people's IDs — is staff's alone.
     await http().get('/v1/sbg/fleet/drivers/badge-photos').set(courier.token).expect(403);
     const before = await shown(courier.did, courier.token).expect(200);

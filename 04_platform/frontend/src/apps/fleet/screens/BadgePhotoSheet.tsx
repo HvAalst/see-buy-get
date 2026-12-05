@@ -4,6 +4,7 @@ import type { SbgError } from '../../../lib/sbg';
 import { formatDate, useT, type Translate } from '../../../shared/i18n';
 import type { DriverRow } from '../types';
 import type { FleetActions, FleetState } from '../useFleetApp';
+import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
 
 /** A line under the driver in the pool, while a badge photo waits or was sent back; nothing otherwise. */
 export function badgePhotoLine(d: DriverRow, t: Translate): { text: string; warn: boolean } | null {
@@ -42,6 +43,7 @@ export function BadgePhotoSheet({ driver, onClose, state, actions }: { driver: D
       <p class="card__note">{t('fleet.badgePhoto.faceNote')}</p>
       <PhotoField id="badge-id" value={id} label={t('fleet.badgePhoto.id')} upload={(file) => actions.uploadPhoto('kyc_id', file)} onCapture={setId} />
       <p class="card__note">{t('fleet.badgePhoto.idNote')}</p>
+      <BsnCoverNote country={state.dashboard?.country} />
       {refused ? <RefusalNote error={refused} /> : null}
       <Button
         chevron={false}

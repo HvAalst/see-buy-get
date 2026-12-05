@@ -70,6 +70,8 @@ describe('the register of national rules', () => {
     expect(() => rules.hold('KE', 'ke-etims', { ...hold, state: 'warn' }, amina, NOW)).toThrow(/can be set to: hold/);
     // A tax rate is changed in a release, never held.
     expect(() => rules.hold('NL', 'nl-fee-vat', hold, amina, NOW)).toThrow(/cannot be set aside/);
+    // Nor is keeping a Dutch citizen service number out (2026-12-05): set aside, it would let one in.
+    expect(() => rules.hold('NL', 'nl-no-bsn', { ...hold, state: 'warn' }, amina, NOW)).toThrow(/cannot be set aside/);
     for (const r of NATIONAL_RULES) expect(ruleState(r.id, NOW)).toBe('enforced');
     expect(told).toEqual([]);
     expect(rules.view(undefined, NOW).rules.flatMap((r) => r.changes)).toEqual([]);

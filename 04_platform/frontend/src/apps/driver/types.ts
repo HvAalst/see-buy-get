@@ -36,6 +36,8 @@ export interface DriverRecord {
   offRoad?: string[];
   /** COMING (2026-10-25): the name of the country they — or their fleet — signed up in before SeeBuyGet opened there. */
   notOpenIn?: string;
+  /** 2026-12-05 — the country they work in (their fleet's, else their own): what a photo of their ID is asked under. */
+  workCountry?: string;
   /** Present when a fleet employs them — whose office records their licence. Absent: they ride on their own. */
   managerDid?: string;
   /** Riding for themselves: where they are as the carrier on their notes — an address, or a pin of their station. */

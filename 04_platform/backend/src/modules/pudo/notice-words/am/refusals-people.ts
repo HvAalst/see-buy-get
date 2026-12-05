@@ -148,4 +148,6 @@ export const AM_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.offRoad.idHold': 'በምዝገባዎ ላይ ያለው ብሔራዊ መታወቂያ ወደ ሌላ ሰው ሄዷል (ማጣቀሻ {reference}) — የራስዎን መታወቂያ ካርድ ቁጥር በቅንብሮች ውስጥ በመዝገብ ያስገቡ፣ እንደገና መንዳት ይችላሉ',
   'refuse.driver.offRoad.betweenOwn': 'በFleet ውስጥ አይደሉም — {company}ን በ{day} ለቀዋል፣ እና አንድ Fleet መጀመሪያ ቦታ ሊሰጥዎ ይገባል',
   'refuse.driver.offRoad.betweenTook': 'በFleet ውስጥ አይደሉም — {company} በ{day} አስወጥቶዎታል፣ እና አንድ Fleet መጀመሪያ ቦታ ሊሰጥዎ ይገባል',
+  'refuse.idNumber.bsn': 'ይህ የኔዘርላንድስ የዜጋ አገልግሎት ቁጥር (BSN) ይመስላል። SeeBuyGet BSN ማስቀመጥ አይፈቀድለትም፦ በምትኩ የመታወቂያ ካርዱን ወይም የፓስፖርቱን ቁጥር ይጻፉ። የሌላ አገር ካርድ ወይም ፓስፖርት ቁጥር ከሆነ ይህንኑ ገልጸው እንደገና ይላኩ።',
+  'refuse.idNumber.bsnOnPassport': 'የኔዘርላንድስ ፓስፖርት ቁጥር በሁለት ፊደሎች ይጀምራል። አሃዞች ብቻ ያሉት ቁጥር የዜጋ አገልግሎት ቁጥር (BSN) ነው፤ SeeBuyGet ሊያስቀምጠው አይፈቀድለትም፦ የፓስፖርቱን የራሱን ቁጥር ይጻፉ።',
 };

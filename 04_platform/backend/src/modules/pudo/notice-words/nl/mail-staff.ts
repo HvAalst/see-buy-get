@@ -186,6 +186,7 @@ export const NL_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.national-rule-news.rule.nl-trailer-plate': 'Het Nederlandse kentekenbewijs van een aanhanger boven 750 kg',
   'mail.national-rule-news.rule.nl-trailer-licence': 'Het Nederlandse rijbewijs voor het trekken van een aanhanger',
   'mail.national-rule-news.rule.ug-trailer-licence': 'Het Oegandese rijbewijs voor het trekken van een aanhanger',
+  'mail.national-rule-news.rule.nl-no-bsn': 'Geen burgerservicenummer (BSN) getypt of bewaard',
   'mail.national-rule-news.reviewSoon.what': 'De regel “{rule}” ({country}) wordt na zijn herzieningsdag, {review}, weer gehandhaafd. {by} heeft hem opzijgezet.',
   'mail.national-rule-news.reviewSoon.next': 'Is de wet nog steeds niet zoals wij hem hebben gebouwd, zet de regel dan vóór die dag opnieuw opzij en laat een tweede beheerder hem bevestigen: Instellingen, dan Regelgeving. Gebeurt er niets, dan wordt er vanaf de dag erna gevraagd en geweigerd zoals de regel zegt.',
 };

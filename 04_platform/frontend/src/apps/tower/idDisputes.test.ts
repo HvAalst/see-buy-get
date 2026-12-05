@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
+import { createOperatorApi } from '../../lib/sbg/personas/operator';
 import { DISPUTE_LABEL, DISPUTE_TONE, appointmentHint, cardWords, decidedWords, disputeNotes, disputeStep, disputeSub, disputesWaiting, finalWords, mayPropose, photoRefs, placeWords, waitsOnThem, waitsOnUs, type DisputeRow, type DisputeState } from './idDisputes';
 
 const when = (iso: string) => `[${iso.slice(0, 16)}]`;
@@ -172,5 +173,30 @@ describe('ID disputes, as the console says them', () => {
     expect(finalWords(row({ ...base, finalTo: 'claimant' }), t, when)).toMatch(/^The decision stands/);
     expect(finalWords(row({ ...base, finalTo: 'holder' }), t, when)).toMatch(/^The decision changed: now for the one who holds it/);
     expect(finalWords(row(), t, when)).toBe('');
+  });
+});
+
+describe('2026-12-05 — a number staff read or type, never a Dutch BSN: what the console sends', () => {
+  const capture = () => {
+    const sent: Array<{ path: string; body?: unknown }> = [];
+    const client = {
+      POST: async (path: string, init: { body?: unknown }) => (sent.push({ path, body: init?.body }), { data: {}, error: undefined, response: new Response(null, { status: 200 }) }),
+    };
+    const sbg = { request: (fn: (c: typeof client) => Promise<unknown>) => fn(client) } as never;
+    return { api: createOperatorApi(sbg), sent };
+  };
+
+  it('a card read in a dispute, the ID read off a badge photo’s, a fleet owner’s: "from another country" only once ticked', async () => {
+    const { api, sent } = capture();
+    await api.readIdCard('idd_1', 'holder', '111222333', 'Amina O');
+    await api.readIdCard('idd_1', 'holder', '111222333', 'Amina O', true);
+    await api.decideBadgePhoto('did:glos:amos', { accepted: true, idNumber: '111222333', foreignDocument: true });
+    await api.registerFleet({ companyName: 'Polder', jurisdiction: 'NL', contactPhone: '+31612345678', ownerFullName: 'P P', ownerNationalId: '111222333', ownerForeignDocument: true, depotAddress: 'Havenweg 1', requirements: { businessRegistrationNo: 'K', transportOperatorLicence: 'N', taxId: 'T' } });
+    expect(sent.map((s) => s.body)).toEqual([
+      { side: 'holder', number: '111222333', by: 'Amina O' },
+      { side: 'holder', number: '111222333', by: 'Amina O', foreignDocument: true },
+      { accepted: true, idNumber: '111222333', foreignDocument: true },
+      expect.objectContaining({ ownerNationalId: '111222333', ownerForeignDocument: true }),
+    ]);
   });
 });

@@ -160,6 +160,13 @@ export const enHelp = {
   'help.hub-papers.note1': 'Only SeeBuyGet staff see these photographs.',
   'help.hub-papers.note2': 'The owner sends them, signed in as the hub. The people who work its floor cannot send them, and nobody can send them for you.',
   'help.hub-papers.note3': 'The photo of the ID is deleted the moment SeeBuyGet staff approve or refuse the hub. The trading licence and the photo of the premises are kept: they are the hub’s record.',
+  'help.id-number-netherlands.title': 'Your ID number in the Netherlands: never your BSN',
+  'help.id-number-netherlands.summary': 'Where SeeBuyGet asks a Dutch driver, shop owner or fleet owner for an ID number, it is the number of the ID card or passport, never the citizen service number (BSN). And a photo of your ID never shows your BSN.',
+  'help.id-number-netherlands.step1': 'Where a screen asks for your ID number, type the number of your ID card or passport. On a Dutch card or passport it is nine letters and digits, and it starts with two letters.',
+  'help.id-number-netherlands.step2': 'Never type your citizen service number (BSN). A number shaped like one is refused, and nothing is kept.',
+  'help.id-number-netherlands.step3': 'Before you take a photo of your ID, cover the BSN. The government’s free KopieID app does it, and lets you write on the copy who it is for. A photo where the BSN can be read is sent back.',
+  'help.id-number-netherlands.step4': 'Is it the number of a card or passport from another country, and taken for a BSN? Tick “This is the number of a card or passport from another country” and send it again.',
+  'help.id-number-netherlands.note1': 'In the Netherlands a company may use the BSN only where a law asks for it, and no law asks for it here. Criminals use a BSN for identity fraud, so SeeBuyGet never asks for it, reads it or keeps it.',
   // fleet-sign-in
   'help.fleet-sign-in.title': 'Sign in to the Fleet app',
   'help.fleet-sign-in.summary': 'Your own phone number and PIN open the Fleet app. If you manage more than one fleet, you choose which to open.',

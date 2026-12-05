@@ -78,6 +78,7 @@ export class FleetSignupController {
         contactEmail: dto.contactEmail.trim(),
         ownerFullName: dto.ownerFullName.trim(),
         ownerNationalId: dto.ownerNationalId.trim(),
+        ...(dto.ownerForeignDocument === true ? { ownerForeignDocument: true } : {}),
         ...(dto.depotAddress?.trim() ? { depotAddress: dto.depotAddress.trim() } : {}),
         ...(dto.location ? { location: { lat: dto.location.lat, lng: dto.location.lng } } : {}),
         requirements: dto.requirements,

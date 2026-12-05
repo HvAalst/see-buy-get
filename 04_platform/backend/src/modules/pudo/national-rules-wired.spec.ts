@@ -96,7 +96,8 @@ describe('the older national rules ask the register', () => {
     states = { 'nl-trailer-plate': 'hold' };
     expect([ownPlateRequired('KE', 500, NOW), ownPlateRequired('NL', 751, NOW)]).toEqual([true, false]);
     // Which licence covers the pair is road safety: in the register, and never set aside.
-    for (const id of ['nl-trailer-licence', 'ug-trailer-licence', 'nl-fee-vat']) expect(NATIONAL_RULES.find((r) => r.id === id)!.can).toEqual([]);
+    // So is keeping a Dutch citizen service number out (2026-12-05, id-numbers.ts): holding it would let a BSN in.
+    for (const id of ['nl-trailer-licence', 'ug-trailer-licence', 'nl-fee-vat', 'nl-no-bsn']) expect(NATIONAL_RULES.find((r) => r.id === id)!.can).toEqual([]);
   });
 
   describe('the Moyale manifest, each way its own country’s rule', () => {

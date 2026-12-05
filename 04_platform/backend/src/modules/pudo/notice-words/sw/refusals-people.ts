@@ -148,4 +148,6 @@ export const SW_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.offRoad.idHold': 'kitambulisho cha taifa kwenye usajili wako kilienda kwa mtu mwingine (rejea {reference}) — weka namba ya kitambulisho chako mwenyewe kwenye rekodi, kwenye Mipangilio, kisha utaweza kuendesha tena',
   'refuse.driver.offRoad.betweenOwn': 'hauko kwenye kampuni ya magari — uliondoka {company} tarehe {day}, na kampuni ya magari lazima ikupe nafasi kwanza',
   'refuse.driver.offRoad.betweenTook': 'hauko kwenye kampuni ya magari — {company} ilikuondoa tarehe {day}, na kampuni ya magari lazima ikupe nafasi kwanza',
+  'refuse.idNumber.bsn': 'Hiyo inaonekana kama namba ya huduma ya raia ya Uholanzi (BSN). SeeBuyGet hairuhusiwi kuhifadhi BSN: andika namba ya kitambulisho au pasipoti badala yake. Ikiwa ni namba ya kitambulisho au pasipoti ya nchi nyingine, sema hivyo na uitume tena.',
+  'refuse.idNumber.bsnOnPassport': 'Namba ya pasipoti ya Uholanzi huanza na herufi mbili. Namba ya tarakimu pekee ni namba ya huduma ya raia (BSN), ambayo SeeBuyGet hairuhusiwi kuihifadhi: andika namba ya pasipoti yenyewe.',
 };

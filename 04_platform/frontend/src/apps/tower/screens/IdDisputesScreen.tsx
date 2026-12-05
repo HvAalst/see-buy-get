@@ -1,5 +1,7 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { IdNumberNote } from '../../../shared/ui/IdNumberNote';
+import type { SbgError } from '../../../lib/sbg';
 import { Listing } from '../../../shared/ui/Listing';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT, readerLocale } from '../../../shared/i18n';
@@ -122,6 +124,8 @@ function Detail({ disputeId, state, actions, onClose }: { disputeId: string; sta
   const [reason, setReason] = useState('');
   const [why, setWhy] = useState('');
   const [came, setCame] = useState({ claimant: false, holder: false });
+  // 2026-12-05 — a number read and refused as a BSN, per side: there the card is asked about (another country's?).
+  const [readRefused, setReadRefused] = useState<Partial<Record<DisputeSide, SbgError | null>>>({});
 
   // The photographs are read one dispute at a time: they are somebody's face and card, and the list does not carry them.
   const load = useCallback(async () => {
@@ -198,7 +202,14 @@ function Detail({ disputeId, state, actions, onClose }: { disputeId: string; sta
             reading={reading}
             mayRetake={row.state === 'ready'}
             busy={busy}
-            onRead={(number) => act(`card-${side}`, () => client.api.readIdCard(row.disputeId, side, number, me) as never)}
+            refused={readRefused[side] ?? null}
+            onRead={(number, foreign) =>
+              act(`card-${side}`, async () => {
+                const r = await client.api.readIdCard(row.disputeId, side, number, me, foreign);
+                setReadRefused((prev) => ({ ...prev, [side]: r.error ?? null }));
+                return r as never;
+              })
+            }
             onRetake={(reasonWhy) => act(`retake-${side}`, () => client.api.retakeIdPhotos(row.disputeId, side, reasonWhy, me) as never)}
           />
         ))}
@@ -336,6 +347,7 @@ function Party({
   reading,
   mayRetake,
   busy,
+  refused,
   onRead,
   onRetake,
 }: {
@@ -346,12 +358,15 @@ function Party({
   reading: boolean;
   mayRetake: boolean;
   busy: string | null;
-  onRead: (number: string) => Promise<boolean>;
+  /** 2026-12-05 — what the server said to the last number read for this side (a BSN refusal asks about the card). */
+  refused: SbgError | null;
+  onRead: (number: string, foreignDocument: boolean) => Promise<boolean>;
   onRetake: (reason: string) => Promise<boolean>;
 }) {
   const t = useT();
   const party: DisputeParty = row[side];
   const [number, setNumber] = useState('');
+  const [foreign, setForeign] = useState(false);
   const [retake, setRetake] = useState('');
   const sent = Boolean(party.sentAt);
   // In the hand at an appointment there is a card to read whether or not photographs were ever sent.
@@ -382,13 +397,17 @@ function Party({
             <input class="cinput" value={number} onInput={(e) => setNumber((e.target as HTMLInputElement).value)} spellcheck={false} autocomplete="off" />
             <span class="chint">{t('tower.ids.readHint')}</span>
           </label>
+          <IdNumberNote look="console" error={refused} foreign={foreign} onForeign={setForeign} />
           <div class="twr-panelend">
             <button
               type="button"
               class="cbtn cbtn--ghost"
               disabled={busy !== null || number.trim().length < 3}
               onClick={async () => {
-                if (await onRead(number.trim())) setNumber('');
+                if (await onRead(number.trim(), foreign)) {
+                  setNumber('');
+                  setForeign(false);
+                }
               }}
             >
               {t('tower.ids.readCta')}

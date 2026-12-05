@@ -186,6 +186,7 @@ export const BG_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.national-rule-news.rule.nl-trailer-plate': 'Нидерландският регистрационен талон на ремарке над 750 kg',
   'mail.national-rule-news.rule.nl-trailer-licence': 'Нидерландската шофьорска книжка за теглене на ремарке',
   'mail.national-rule-news.rule.ug-trailer-licence': 'Угандийската шофьорска книжка за теглене на ремарке',
+  'mail.national-rule-news.rule.nl-no-bsn': 'Без нидерландски личен номер (BSN), нито въведен, нито пазен',
   'mail.national-rule-news.reviewSoon.what': 'Правилото „{rule}“ ({country}) ще се прилага отново след деня за преглед, {review}. Отменено е временно от {by}.',
   'mail.national-rule-news.reviewSoon.next': 'Ако законът все още не е такъв, какъвто сме го изградили, отменете правилото временно отново преди този ден и нека втори администратор го потвърди: Настройки, след това Регулации. Ако не се направи нищо, от следващия ден товарите се изискват и отказват според правилото.',
 };

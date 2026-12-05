@@ -21,6 +21,7 @@ import { refused } from './notice-words/refuse';
 import { day as dayShown, listOf, said, type Said } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
 import { codeSaid } from './notice-words/codes';
+import { refuseBsn } from './id-numbers';
 
 interface RegisterManagerInput {
   companyName: string;
@@ -31,6 +32,8 @@ interface RegisterManagerInput {
   contactEmail?: string;
   ownerFullName: string;
   ownerNationalId: string;
+  /** 2026-12-05 — `ownerNationalId` is the number of a card or passport from another country (id-numbers.ts). */
+  ownerForeignDocument?: boolean;
   depotAddress?: string;
   location?: { lat: number; lng: number };
   requirements: FleetManagerRequirements;
@@ -136,6 +139,8 @@ export class FleetManagerService {
     }
     // 2026-11-13 — test mode: only a listed number signs a fleet up.
     this.presence.requireTester(jurisdiction, input.contactPhone, said('refuse.presence.what.signingAFleetUp'));
+    // 2026-12-05 — the owner's number where the company stands: a Dutch BSN is refused before anything is written.
+    refuseBsn(jurisdiction, input.ownerNationalId, { field: 'ownerNationalId', foreignDocument: input.ownerForeignDocument });
     const entity = this.entities.forJurisdiction(jurisdiction);
     const location = input.location ?? this.geocoder.geocode(input.depotAddress!).location;
 

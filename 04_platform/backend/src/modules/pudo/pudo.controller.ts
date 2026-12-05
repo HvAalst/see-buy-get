@@ -7719,6 +7719,8 @@ export class SbgController {
           displayName: d.displayName,
           ...(d.badgeId ? { badgeId: d.badgeId } : {}),
           ...(d.jurisdiction ? { country: d.jurisdiction } : {}),
+          // 2026-12-05 — where they work (their fleet's country, else their own): the ID number read is asked under its law.
+          workCountry: this.drivers.countryOfWork(d.did),
           ...(fleetName ? { fleetName } : {}),
           sent: d.portraitSent!,
           ...(d.portrait?.photoRef ? { currentPhotoRef: d.portrait.photoRef } : {}),
@@ -7837,6 +7839,9 @@ export class SbgController {
       papers: driverPapers(driver),
       offRoad: lapsedOf(driverPapers(driver)).map(offRoadLine),
       ...(opens ? { notOpenIn: catalogueEntry(opens)?.name ?? opens } : {}),
+      // 2026-12-05 — the country the driver works in (their fleet's, else their own): what a photo of their ID is asked under
+      // (in the Netherlands: the citizen service number covered, id-numbers.ts).
+      workCountry: this.drivers.countryOfWork(did),
     };
   }
 
@@ -8451,7 +8456,7 @@ export class SbgController {
   @Roles('operator')
   @Post('fleet/drivers/:did/badge-photo-decision')
   decideBadgePhoto(@Param('did') did: string, @Body() dto: BadgePhotoDecisionDto, @Actor() actor: IntrospectionResult) {
-    const d = this.drivers.decideBadgePhoto(did, { accepted: dto.accepted, idNumber: dto.idNumber, reason: dto.reason }, auditActor(actor, dto.by));
+    const d = this.drivers.decideBadgePhoto(did, { accepted: dto.accepted, idNumber: dto.idNumber, reason: dto.reason, foreignDocument: dto.foreignDocument }, auditActor(actor, dto.by));
     return { did, ...(d.portrait ? { portrait: d.portrait } : {}), ...(d.portraitRefusal ? { portraitRefusal: d.portraitRefusal } : {}) };
   }
 

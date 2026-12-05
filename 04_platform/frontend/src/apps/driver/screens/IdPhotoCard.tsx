@@ -3,6 +3,7 @@ import { Button, Card, Note, PhotoField, RefusalNote } from '../../../shared/ui'
 import type { SbgError } from '../../../lib/sbg';
 import { useT, readerLocale } from '../../../shared/i18n';
 import type { DriverActions, DriverState } from '../useDriverApp';
+import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
 
 /**
  * Round 39 — A LIGHT COURIER'S ID, TO BE SEEN (the user: "Ride at once, smaller cap"). They ride already; until a member
@@ -22,6 +23,7 @@ export function IdPhotoCard({ state, actions }: { state: DriverState; actions: D
     <Card title={t('driver.idPhoto.title')}>
       {sentBack ? <Note tone="warn" icon="info" title={t('driver.idPhoto.refusedTitle')} detail={sentBack.reason} /> : null}
       <p class="t-body">{t('driver.idPhoto.body', { cap: state.custodyCap?.cap ?? 0 })}</p>
+      <BsnCoverNote country={state.driver?.workCountry} />
       <PhotoField id="id-photo" value={ref} label={t('driver.idPhoto.label')} upload={(file) => actions.uploadPhoto('kyc_id', file)} onCapture={setRef} />
       {refused ? <RefusalNote error={refused} /> : null}
       <Button

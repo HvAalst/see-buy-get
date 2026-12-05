@@ -3,6 +3,7 @@ import { InviteRow } from '../../../shared/account/InviteRow';
 import { mdpConfig } from '../api';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, ErrorNote, Listing, Note, PhotoField, ReadAloud, Sheet } from '../../../shared/ui';
+import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
 import { OpensSoonNote } from '../../../shared/opening/OpensSoonNote';
 import { formatDate, useT } from '../../../shared/i18n';
 import { PlaceView } from '../../../shared/ui/PlaceView';
@@ -85,6 +86,7 @@ function HubPapers({ state, actions }: HomeScreenProps) {
         <Sheet open onClose={() => setOpen(false)} title={t('mdp.papers.send')}>
           <p class="t-body">{t('mdp.papers.sheetBody')}</p>
           {/* 2026-11-04 — taken, chosen from the phone, or a PDF (the owner: "to avoid the low memory issue"). */}
+          <BsnCoverNote country={state.hub?.country} />
           <PhotoField id="papers-id" document value={idCopy} label={t('mdp.papers.idPhoto')} upload={(file) => actions.uploadPaper('kyc_id', file)} onCapture={setIdCopy} />
           <PhotoField id="papers-licence" document value={licence} label={t('mdp.papers.licencePhoto')} upload={(file) => actions.uploadPaper('kyc_licence', file)} onCapture={setLicence} />
           <PhotoField id="papers-premises" document value={premises} label={t('mdp.papers.premisesPhoto')} upload={(file) => actions.uploadPaper('shop', file)} onCapture={setPremises} />

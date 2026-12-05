@@ -119,6 +119,8 @@ export const ABBREVIATIONS = [
   // 2026-11-25 — a hand's bank account, where its partner pays to bank accounts (route plan part 4).
   'IBAN',
   'BIC',
+  // 2026-12-05 — the Dutch citizen service number: never asked for, read or kept (shared/idNumbers.ts).
+  'BSN',
 ] as const;
 
 export type Abbreviation = (typeof ABBREVIATIONS)[number];

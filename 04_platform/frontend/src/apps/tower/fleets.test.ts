@@ -83,6 +83,11 @@ describe('the form a fleet is registered with', () => {
       requirements: { businessRegistrationNo: 'BR-1', transportOperatorLicence: 'TOL-1', taxId: 'TAX-1' },
     });
   });
+  it('2026-12-05 — says the owner’s number is a card or passport from another country only once staff ticked it', () => {
+    expect(fleetBody(full, { ownerForeignDocument: true })).toMatchObject({ ownerNationalId: 'ID-1', ownerForeignDocument: true });
+    expect(fleetBody(full, { ownerForeignDocument: false })).not.toHaveProperty('ownerForeignDocument');
+    expect(fleetBody(full)).not.toHaveProperty('ownerForeignDocument');
+  });
 });
 
 describe('fleetSystemWords — a fleet’s own system, counted for staff', () => {

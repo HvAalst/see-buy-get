@@ -3798,6 +3798,8 @@ export const words: Record<string, string> = {
   "tower.rules.asks.ro-gps-watch": "Gari lenye mzigo wa Romania, au kati ya nchi, hutuma mahali lilipo; ukimya nchini Romania huambiwa dereva na ofisi. Ikisimamishwa, hakuna kinachofuatiliwa.",
   "tower.rules.asks.ke-etims": "Kila mauzo ya kampuni ya Kenya hutumwa kwa Mamlaka ya Mapato ya Kenya kama ankara ya kodi. Ikisimamishwa, ankara bado hutengenezwa na kupewa nambari, na husubiri; hutumwa kwa mpangilio kanuni inapotekelezwa tena.",
   "tower.rules.asks.nl-fee-vat": "Ankara zetu za ada nchini Uholanzi hubeba VAT ya Uholanzi.",
+  "tower.rules.name.nl-no-bsn": "Uholanzi: hakuna namba ya huduma ya raia (BSN)",
+  "tower.rules.asks.nl-no-bsn": "Dereva, mwenye duka au mwenye kikosi wa Uholanzi hutoa namba ya kitambulisho au pasipoti yake, kamwe si BSN yake, na picha ya kitambulisho huifunika. Namba yenye umbo la BSN hukataliwa isipokuwa isemwe ni ya kitambulisho cha nchi nyingine. Sheria inaruhusu BSN pale tu sheria inapoiomba: haiwekwi kando kamwe.",
   "tower.rules.state.enforced": "Inatekelezwa",
   "tower.rules.state.warn": "Onyo tu",
   "tower.rules.state.hold": "Imesimamishwa",

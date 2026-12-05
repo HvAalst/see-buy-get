@@ -138,7 +138,7 @@ export interface AccountApi {
   /** This person's side of a dispute over their national ID, by their own reference. */
   idDispute: IdDisputeApi;
   /** "The number on my record is not mine — this one is." Ends a dispute at once, or a hold it left. */
-  ownId: (nationalId: string) => Promise<Result<{ saved: boolean }>>;
+  ownId: (nationalId: string, opts?: { foreignDocument?: boolean }) => Promise<Result<{ saved: boolean }>>;
   /** The phones and browsers this person's PIN works on: read them, forget the others, forget this one. */
   devices: PinDevicesApi;
   /** 2026-11-02 — unlock with fingerprint or face on this phone: is it on, turn it on (the PIN again), turn it off. */
@@ -454,7 +454,7 @@ export function useAccount(client: SbgClient | null, enabled = true, opts: { mol
   const closeAccount = useCallback((pin: string) => post<{ closedAt: string }>('/v1/sbg/account/close', { pin }), [post]);
 
   const idDispute = useMemo(() => idDisputeApi(post), [post]);
-  const ownId = useCallback((nationalId: string) => post<{ saved: boolean }>('/v1/sbg/account/id-disputes/own-id', { nationalId }), [post]);
+  const ownId = useCallback((nationalId: string, opts: { foreignDocument?: boolean } = {}) => post<{ saved: boolean }>('/v1/sbg/account/id-disputes/own-id', { nationalId, ...(opts.foreignDocument ? { foreignDocument: true } : {}) }), [post]);
   const devices = useMemo(() => pinDevicesApi(post), [post]);
   const passkey = useMemo(() => passkeyApi(post), [post]);
   const car = useMemo(() => carApi(post), [post]);

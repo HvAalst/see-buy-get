@@ -399,7 +399,7 @@ export interface TowerActions {
    * 2026-12-05 — a badge photo compared with the driver's ID: accepted with the number read off the ID (counters show it from
    * now), or sent back with the reason whoever sent it is shown.
    */
-  decideBadgePhoto(did: string, decision: { accepted: true; idNumber: string } | { accepted: false; reason: string }): Promise<void>;
+  decideBadgePhoto(did: string, decision: { accepted: true; idNumber: string; foreignDocument?: boolean } | { accepted: false; reason: string }): Promise<SbgError | null>;
   /** Round 39 — rate a corridor or hub for a threat, or look at a rating again at the same level. */
   rateRisk(subject: RiskSubject, id: string, threat: RiskThreat, level: RiskLevel, why?: string): Promise<void>;
   /** Round 39 — what an incident proposed: raised, or kept as it is with the reason. */
@@ -410,7 +410,7 @@ export interface TowerActions {
   answerSupport(reference: string, text: string): Promise<boolean>;
   closeSupport(reference: string): Promise<void>;
   /** A fleet is set up by staff: register it, put its four papers on record, approve or send back, record its bond. */
-  registerFleet(form: FleetForm): Promise<boolean>;
+  registerFleet(form: FleetForm, opts?: { ownerForeignDocument?: boolean; onRefused?: (error: SbgError) => void }): Promise<boolean>;
   putFleetPapers(did: string, pictures: Record<FleetPaperKey, string>): Promise<boolean>;
   decideFleet(did: string, approve: boolean, reason?: string): Promise<void>;
   recordFleetBond(did: string): Promise<void>;
@@ -1799,30 +1799,37 @@ export function useTowerApp(): { state: TowerState; actions: TowerActions } {
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t(seen ? 'tower.riderIds.seen' : 'tower.riderIds.sentBack') }));
         await loadQueues(client);
       },
-      decideBadgePhoto: async (did: string, decision: { accepted: true; idNumber: string } | { accepted: false; reason: string }) => {
+      decideBadgePhoto: async (did: string, decision: { accepted: true; idNumber: string; foreignDocument?: boolean } | { accepted: false; reason: string }): Promise<SbgError | null> => {
         const client = clientRef.current;
-        if (!client) return;
+        if (!client) return null;
         setState((s) => ({ ...s, busyId: did, queueError: null }));
         const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
-        const { error } = await client.api.decideBadgePhoto(did, decision.accepted ? { accepted: true, idNumber: decision.idNumber, ...by } : { accepted: false, reason: decision.reason, ...by });
+        const { error } = await client.api.decideBadgePhoto(
+          did,
+          decision.accepted ? { accepted: true, idNumber: decision.idNumber, ...(decision.foreignDocument ? { foreignDocument: true } : {}), ...by } : { accepted: false, reason: decision.reason, ...by },
+        );
         if (error) {
           setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
-          return;
+          // The row reads it too: a number taken for a BSN asks there whether the card is from another country.
+          return error;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t(decision.accepted ? 'tower.badgePhotos.accepted' : 'tower.badgePhotos.sentBack') }));
         await loadQueues(client);
+        return null;
       },
       /**
        * A FLEET IS SET UP BY STAFF — the four acts that had no screen. Each says what it came to in the fleets panel
        * and reads the list again: the next step on a row is derived from the fleet, never remembered here.
        */
-      registerFleet: async (form: FleetForm): Promise<boolean> => {
+      registerFleet: async (form: FleetForm, opts: { ownerForeignDocument?: boolean; onRefused?: (error: SbgError) => void } = {}): Promise<boolean> => {
         const client = clientRef.current;
         if (!client) return false;
         setState((s) => ({ ...s, busyId: 'fleet-new', fleetNote: null }));
-        const { error } = await client.api.registerFleet(fleetBody(form));
+        const { error } = await client.api.registerFleet(fleetBody(form, { ownerForeignDocument: opts.ownerForeignDocument }));
         if (error) {
           setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'err', text: error.detail || error.title } }));
+          // The form reads it too: an owner's number taken for a BSN asks there whether the card is from another country.
+          opts.onRefused?.(error);
           return false;
         }
         setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'ok', text: t('tower.fleets.registered', { name: form.companyName.trim() }) } }));

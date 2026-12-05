@@ -108,14 +108,18 @@ export function fleetFormBlocker(form: FleetForm): keyof FleetForm | null {
   return order.find((key) => !form[key].trim()) ?? null;
 }
 
-/** What the server is sent. The owner's name and ID go to the vault there; nothing here keeps them. */
-export function fleetBody(form: FleetForm) {
+/**
+ * What the server is sent. The owner's name and ID go to the vault there; nothing here keeps them. `ownerForeignDocument`
+ * (2026-12-05): the owner's number is a card's or passport's from another country, not a BSN (shared/idNumbers.ts).
+ */
+export function fleetBody(form: FleetForm, opts: { ownerForeignDocument?: boolean } = {}) {
   return {
     companyName: form.companyName.trim(),
     jurisdiction: form.jurisdiction.trim().toUpperCase(),
     contactPhone: form.contactPhone.replace(/\s+/g, ''),
     ownerFullName: form.ownerFullName.trim(),
     ownerNationalId: form.ownerNationalId.trim(),
+    ...(opts.ownerForeignDocument ? { ownerForeignDocument: true } : {}),
     depotAddress: form.depotAddress.trim(),
     requirements: { businessRegistrationNo: form.businessRegistrationNo.trim(), transportOperatorLicence: form.transportOperatorLicence.trim(), taxId: form.taxId.trim() },
   };

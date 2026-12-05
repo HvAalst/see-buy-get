@@ -186,6 +186,7 @@ export const AM_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.national-rule-news.rule.nl-trailer-plate': 'ከ750 ኪ.ግ በላይ ለሆነ ተጎታች የኔዘርላንድ የምዝገባ ካርድ',
   'mail.national-rule-news.rule.nl-trailer-licence': 'ተጎታች ለመጎተት የኔዘርላንድ የመንጃ ፈቃድ',
   'mail.national-rule-news.rule.ug-trailer-licence': 'ተጎታች ለመጎተት የኡጋንዳ የመንጃ ፈቃድ',
+  'mail.national-rule-news.rule.nl-no-bsn': 'የኔዘርላንድስ የዜጋ አገልግሎት ቁጥር (BSN) አይጻፍም፣ አይቀመጥም',
   'mail.national-rule-news.reviewSoon.what': 'ደንቡ “{rule}” ({country}) ከመገምገሚያ ቀኑ {review} በኋላ እንደገና ይተገበራል። ያቆየው {by} ነው።',
   'mail.national-rule-news.reviewSoon.next': 'ሕጉ አሁንም እንደገነባነው ካልሆነ ከዚያ ቀን በፊት ደንቡን እንደገና ያቆዩት፣ ሁለተኛ አስተዳዳሪም ያረጋግጠው፦ ማዋቀር፣ ከዚያ ደንቦች። ምንም ካልተደረገ ከሚቀጥለው ቀን ጀምሮ ጭነቶች ደንቡ እንደሚለው ይጠየቃሉ፣ ይከለከላሉም።',
 };

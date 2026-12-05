@@ -1144,8 +1144,8 @@ export function createOperatorApi(sbg: SbgClient) {
     idDisputes: () => sbg.request((c) => c.GET('/v1/sbg/id-disputes', {})),
     idDispute: (disputeId: string) => sbg.request((c) => c.GET('/v1/sbg/id-disputes/{disputeId}', { params: { path: { disputeId } } })),
     /** The number as read off a card. Only whether it is the disputed one comes back. */
-    readIdCard: (disputeId: string, side: 'claimant' | 'holder', number: string, by?: string) =>
-      sbg.request((c) => c.POST('/v1/sbg/id-disputes/{disputeId}/card', { params: { path: { disputeId } }, body: { side, number, ...(by ? { by } : {}) } })),
+    readIdCard: (disputeId: string, side: 'claimant' | 'holder', number: string, by?: string, foreignDocument?: boolean) =>
+      sbg.request((c) => c.POST('/v1/sbg/id-disputes/{disputeId}/card', { params: { path: { disputeId } }, body: { side, number, ...(by ? { by } : {}), ...(foreignDocument ? { foreignDocument: true } : {}) } })),
     /** `reason` is read by the person who has to take them again. */
     retakeIdPhotos: (disputeId: string, side: 'claimant' | 'holder', reason: string, by?: string) =>
       sbg.request((c) => c.POST('/v1/sbg/id-disputes/{disputeId}/retake', { params: { path: { disputeId } }, body: { side, reason, ...(by ? { by } : {}) } })),
@@ -1252,7 +1252,7 @@ export function createOperatorApi(sbg: SbgClient) {
      * OTHER than whoever put them on record; record its bond, which makes it active and gives it its code.
      */
     fleetsSettingUp: () => sbg.request((c) => c.GET('/v1/sbg/fleet/managers/setting-up', {})),
-    registerFleet: (body: { companyName: string; jurisdiction: string; contactPhone: string; ownerFullName: string; ownerNationalId: string; depotAddress: string; requirements: { businessRegistrationNo: string; transportOperatorLicence: string; taxId: string } }) =>
+    registerFleet: (body: { companyName: string; jurisdiction: string; contactPhone: string; ownerFullName: string; ownerNationalId: string; ownerForeignDocument?: boolean; depotAddress: string; requirements: { businessRegistrationNo: string; transportOperatorLicence: string; taxId: string } }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/managers', { body: body as never })),
     submitFleetPapers: (did: string, body: { businessRegCertRef: string; operatorLicenceRef: string; ownerIdRef: string; proofOfAddressRef: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/managers/{did}/submit-kyc', { params: { path: { did } }, body })),
@@ -1282,7 +1282,7 @@ export function createOperatorApi(sbg: SbgClient) {
      * accepted with the number read on the ID (the one the driver signed up with), or sent back with the reason.
      */
     badgePhotoQueue: () => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/badge-photos', {})),
-    decideBadgePhoto: (did: string, body: { accepted: boolean; idNumber?: string; reason?: string; by?: string }) =>
+    decideBadgePhoto: (did: string, body: { accepted: boolean; idNumber?: string; foreignDocument?: boolean; reason?: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/badge-photo-decision', { params: { path: { did } }, body })),
     decideHubPapers: (mdpId: string, body: { approve: boolean; reason?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/papers-decision', { params: { path: { id: mdpId } }, body })),

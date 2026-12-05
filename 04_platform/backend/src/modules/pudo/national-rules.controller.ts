@@ -8,6 +8,7 @@ import { Roles } from '../../foundation/auth/scopes.decorator';
 import { NationalRuleService, type NationalRuleView } from '../../foundation/national-rules/national-rule.service';
 import { ruleNumber, ruleState } from '../../foundation/national-rules/national-rules';
 import { FISCAL_COUNTRIES, FISCAL_RULE_OF, FISCAL_RULES } from './fiscal-codes';
+import { noBsnCountries } from './id-numbers';
 import { staffOf } from './staff-of';
 
 export class RuleHoldDto {
@@ -65,7 +66,7 @@ export class NationalRulesController {
   // before sign-in decides anything (shared/fiscal-codes.ts).
   @Public()
   @Get('asked')
-  asked(): { fiscalCodes: Array<{ country: string; kind: string; state: 'enforced' | 'warn'; days: number; weightKg?: number; valueRon?: number }> } {
+  asked(): { fiscalCodes: Array<{ country: string; kind: string; state: 'enforced' | 'warn'; days: number; weightKg?: number; valueRon?: number }>; noBsn: string[] } {
     const now = Date.now();
     return {
       fiscalCodes: FISCAL_COUNTRIES.flatMap((c) => {
@@ -74,6 +75,9 @@ export class NationalRulesController {
         const rule = FISCAL_RULE_OF[c];
         return [{ country: c, kind: FISCAL_RULES[c].kind, state, days: ruleNumber(rule, 'days'), ...(c === 'RO' ? { weightKg: ruleNumber('ro-uit', 'weightKg'), valueRon: ruleNumber('ro-uit', 'valueRon') } : {}) }];
       }),
+      // 2026-12-05 — where an ID number is never the citizen service number, and an ID photo is sent with it covered: every
+      // screen that asks for an ID number or an ID photo says so there (shared/idNumbers.ts), from this list alone.
+      noBsn: noBsnCountries(now),
     };
   }
 

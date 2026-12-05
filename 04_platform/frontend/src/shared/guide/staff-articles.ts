@@ -881,6 +881,26 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Scanning the QR code shown now always works: the limits stop typing, never a scan."
     ]
   },
+  // 2026-12-05 — in the Netherlands an ID number is the card's own, never the BSN (the owner: "In the Netherlands it is
+  // recommended not to share bsn as it is used for identity fraud").
+  {
+    id: "console-id-numbers",
+    apps: [
+      "console"
+    ],
+    title: "ID numbers and photos of an ID: never a Dutch BSN",
+    summary: "In the Netherlands a company may use the citizen service number (BSN) only where a law asks for it, and none asks for it here. So an ID number for a Dutch registration is the number of the ID card or passport, and a photo of an ID never shows the BSN. The same holds for what you type.",
+    steps: [
+      "Reading an ID number off a photo (a badge photo, the card in an ID dispute) or typing a fleet owner’s: type the card’s or passport’s own number. On a Dutch card or passport it is nine letters and digits and starts with two letters. A number shaped like a BSN is refused, and nothing is compared or kept.",
+      "Only where you read it yourself off a card or passport from another country: tick “This is the number of a card or passport from another country” and press again.",
+      "A photo of a Dutch ID where the BSN can be read: send it back, and write why: cover the citizen service number (BSN), for example with the government’s free KopieID app, and send it again.",
+      "Never write a BSN anywhere: not in a reason, a note or a message."
+    ],
+    notes: [
+      "The rule is “Netherlands: no citizen service number (BSN)” among the national rules. It cannot be set aside: the law allows a BSN only where a law asks for it.",
+      "No ID number is shown beside a name in public, and the console never shows a typed number back: only whether it matched."
+    ]
+  },
   {
     id: "console-papers-plates-licences",
     apps: [

@@ -110,3 +110,23 @@ describe('a driver’s new badge photo, run', () => {
     expect(await app.actions.badgePhotoShown(AMOS)).toEqual({});
   });
 });
+
+describe('a driver added by the office, run (2026-12-05: in the Netherlands never a BSN)', () => {
+  const form = { displayName: 'Daan', fullName: 'Daan de Vries', nationalId: '111222333', mobile: '+31612345678', classes: ['bike'] };
+
+  it('sends the number as typed, and "from another country" only once the office has said so', async () => {
+    const server = standInServer(oneDriver({ onboardDriver: { data: { did: 'did:sbg:driver:daan', status: 'ACTIVE' } } }));
+    app = await runFleetApp(server);
+    await app.act((a) => a.setDForm(form));
+    await app.act((a) => a.submitDriver());
+    const [first] = server.called('onboardDriver')[0] as [Record<string, unknown>];
+    expect(first).toMatchObject({ nationalId: '111222333' });
+    expect(first).not.toHaveProperty('foreignDocument');
+    server.clear();
+    await app.act((a) => a.setDForm({ ...form, foreignDocument: true }));
+    await app.act((a) => a.submitDriver());
+    expect(server.called('onboardDriver')[0]?.[0]).toMatchObject({ nationalId: '111222333', foreignDocument: true });
+    // Added, the form starts empty again: the next driver is not said to be from another country.
+    expect(app.state.dForm.foreignDocument).toBe(false);
+  });
+});

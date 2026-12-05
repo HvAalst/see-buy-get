@@ -43,6 +43,7 @@ import { BreakdownSheet, TakeOverLink } from './Breakdown';
 import { LoadSpaceSheet } from './LoadSpaceSheet';
 import { OwnVehicleLinks } from './OwnVehicleLinks';
 import { PlateClaimsCard } from '../../../shared/plates/PlateClaims';
+import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
 import { equipmentWords } from '../../../shared/equipment';
 import { trailerApi, trailerLine } from '../../../shared/trailers';
 import { TrailersCard } from '../../../shared/trailers/TrailersCard';
@@ -596,6 +597,7 @@ function Clearance({ state, actions }: HomeScreenProps) {
       {open ? (
         <Sheet open onClose={() => setOpen(false)} title={t('driver.clearance.send')}>
           <p class="t-body">{t('driver.clearance.sheetBody')}</p>
+          <BsnCoverNote country={driver.workCountry} />
           <PhotoField id="kyc-id" value={idCopy} label={t('driver.clearance.idPhoto')} upload={(file) => actions.uploadPhoto('kyc_id', file)} onCapture={setIdCopy} />
           <PhotoField id="kyc-licence" value={licenceCopy} label={t('driver.clearance.licencePhoto')} upload={(file) => actions.uploadPhoto('kyc_licence', file)} onCapture={setLicenceCopy} />
           <Button

@@ -3,6 +3,7 @@ import { BadgePhotoShown, Button, Note, PhotoField, RefusalNote, Sheet } from '.
 import type { SbgError } from '../../../lib/sbg';
 import { readerLocale, useT, type Translate } from '../../../shared/i18n';
 import type { DriverActions, DriverState } from '../useDriverApp';
+import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
 
 type Driver = NonNullable<DriverState['driver']>;
 
@@ -57,6 +58,7 @@ export function BadgePhotoSheet({ state, actions, onClose }: { state: DriverStat
           <p class="hint">{t('driver.badgePhoto.faceNote')}</p>
           <PhotoField id="badge-id" value={id} label={t('driver.badgePhoto.id')} upload={(file) => actions.uploadPhoto('kyc_id', file)} onCapture={setId} />
           <p class="hint">{t('driver.badgePhoto.idNote')}</p>
+          <BsnCoverNote country={driver.workCountry} />
           {refused ? <RefusalNote error={refused} /> : null}
           <Button
             chevron={false}

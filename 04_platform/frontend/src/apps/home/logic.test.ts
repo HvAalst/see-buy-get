@@ -361,6 +361,14 @@ describe('signupBody', () => {
     expect(driver.profile.driver.jurisdiction).toBe('ET');
   });
 
+  it('2026-12-05 — a number said to be a card or passport from another country is sent as said, by a shop or a driver; else nothing', () => {
+    const said = filled({ country: 'nl', foreignDocument: true });
+    expect((signupBody(role('pudo'), said, 'x') as { profile: { agent: Record<string, unknown> } }).profile.agent.foreignDocument).toBe(true);
+    expect((signupBody(role('driver'), said, 'x') as { profile: { driver: Record<string, unknown> } }).profile.driver.foreignDocument).toBe(true);
+    expect((signupBody(role('pudo'), filled(), 'x') as { profile: { agent: Record<string, unknown> } }).profile.agent).not.toHaveProperty('foreignDocument');
+    expect((signupBody(role('driver'), filled(), 'x') as { profile: { driver: Record<string, unknown> } }).profile.driver).not.toHaveProperty('foreignDocument');
+  });
+
   it('a driver sends licence classes and a home zone; a hub sends its zone list', () => {
     const d = signupBody(role('driver'), filled({ licenceClasses: ['bike', 'van'] }), 'x') as {
       profile: { driver: Record<string, unknown> };
@@ -558,6 +566,9 @@ describe('a fleet signs itself up', () => {
     // Covered by what they agreed to already: nothing is sent, and nothing is asked.
     expect(fleetSignupBody(fleet({ agreementHere: 'covered' }))).not.toHaveProperty('agreement');
     expect(fleetSignupBody(fleet({ agreementHere: null }))).not.toHaveProperty('agreement');
+    // 2026-12-05 — the owner's number said to be a card or passport from another country (never a BSN): sent as said.
+    expect(fleetSignupBody(fleet({ foreignDocument: true }))).toMatchObject({ ownerForeignDocument: true });
+    expect(fleetSignupBody(fleet())).not.toHaveProperty('ownerForeignDocument');
   });
 
   it('says where a sign-up stands in words, and a sent-back one says so', () => {
