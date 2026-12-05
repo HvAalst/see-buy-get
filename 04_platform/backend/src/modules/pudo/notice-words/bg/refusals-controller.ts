@@ -197,4 +197,6 @@ export const BG_REFUSALS_CONTROLLER: Record<keyof typeof EN_REFUSALS_CONTROLLER,
   'refuse.controller.aCardVersionIsAWhole': 'Версията на картата е цяло число',
   'refuse.controller.zonesAreNotAvailableHere': 'Зоните не са достъпни тук',
   'refuse.controller.findingAnotherShopIsNotRunning': 'Намирането на друг магазин не работи в тази среда',
+  'refuse.controller.quietHoursAreTwoTimes': 'Тихите часове са два часа от деня, от и до, например 22:00 и 07:00: и двата, или нито един',
+  'refuse.controller.thatIsNotATimeZone': 'Този сървър не познава тази часова зона: оставете компютъра си да даде своята',
 };

@@ -362,6 +362,12 @@ export const NOTIFICATION_KINDS = [
   'booking_paid',
   /** 2026-11-21 — a booking paid online called off (5c): its money going back to the account that paid. */
   'booking_refunded',
+  /**
+   * 2026-12-05 — to a member of staff, while their console may be closed: what waits on them (staff-notice.service.ts). A
+   * critical case nobody has taken and a decision waiting for a second person at once; the rest at most once an hour and
+   * in the morning; counts only, never whose.
+   */
+  'staff_waiting',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -385,6 +391,11 @@ export interface NotificationRecord {
   readBy?: string;
   /** 2026-11-26 — its title and body as phrases (notice-words/say.ts): each reader is told it in their own language. */
   say?: SaidNotice;
+  /**
+   * 2026-12-05 — the tag it was pushed under, where a newer notice of the same tag takes its place in the bell while it is
+   * unread (notify's `replaces`): a member of staff's bell holds one notice of each kind, as their screen does.
+   */
+  tag?: string;
 }
 
 /** What part of a load a notice to its poster is about, where that is plain: its road, its seals, or a claim on it. */
@@ -444,6 +455,12 @@ export interface NotificationPayload {
    * language; `title` and `body` are its English. Never handed to a phone: a device is given the words in its language.
    */
   say?: SaidNotice;
+  /**
+   * 2026-12-05 — the number the app's icon shows (the service worker's setAppBadge): the notices unread in the bell, this
+   * one counted, where the sender asks for it (`notify`'s `countUnread`). The same number the bell gives the icon while the
+   * app is open, so the icon never says one thing closed and another open. Pushed only, never kept.
+   */
+  unread?: number;
 }
 
 /**

@@ -198,6 +198,24 @@ export class FleetManagerService {
     return this.transition(m, 'KYC_PENDING');
   }
 
+  /**
+   * 2026-12-05 — the fleets whose next step is staff's, for staff notices, as the console's fleetStep reads them: papers to
+   * put on record (one staff registered), papers to approve, a bond to record. Papers a member of staff put on record wait
+   * for somebody else (`first`); a fleet that signed itself up and whose papers came back waits on the fleet, not on us.
+   */
+  setupWaiting(): Array<{ did: string; jurisdiction?: string; step: 'papers' | 'approve' | 'bond'; first?: { name: string; key?: string } }> {
+    type Waiting = { did: string; jurisdiction?: string; step: 'papers' | 'approve' | 'bond'; first?: { name: string; key?: string } };
+    return this.list().flatMap((m): Waiting[] => {
+      const where = m.jurisdiction ? { jurisdiction: m.jurisdiction } : {};
+      if (m.status === 'DRAFT') return m.signedUpAt ? [] : [{ did: m.did, ...where, step: 'papers' as const }];
+      if (m.status === 'APPROVED') return [{ did: m.did, ...where, step: 'bond' as const }];
+      if (m.status !== 'KYC_PENDING') return [];
+      const key = this.enteredKeys.get(m.did);
+      const first = m.kyc?.enteredBy ? { first: { name: m.kyc.enteredBy, ...(key ? { key } : {}) } } : {};
+      return [{ did: m.did, ...where, step: 'approve' as const, ...first }];
+    });
+  }
+
   /** Did this reader put the fleet's papers on record? Then they are not the one to approve them. */
   papersEnteredBy(m: Pick<FleetManager, 'did' | 'kyc'>, reader: Signer): boolean {
     if (!m.kyc?.enteredBy) return false;

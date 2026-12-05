@@ -13,10 +13,14 @@
     <!-- Internal tooling: this console must never be indexed, and there is nothing here for a crawler. -->
     <meta name="robots" content="noindex, nofollow" />
 
-    <!-- No manifest and no apple-touch icon: this app does not install (see AppSpec.installable in
-         vite.config.ts). It is a page on a desk, and its update path is the browser's reload. -->
+    <!-- 2026-12-05 — it installs on a computer for its notices, and keeps nothing (AppSpec.installable 'notices' in
+         vite.config.ts): the manifest is written by the build. Asked for with credentials, because the console's host
+         sits behind a gate at the edge (Cloudflare Access) that a manifest fetched without its cookie never gets past.
+         Still a page on a desk: its update path is the browser's reload. -->
+    <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials" />
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   </head>
   <body>
     <div id="app"></div>

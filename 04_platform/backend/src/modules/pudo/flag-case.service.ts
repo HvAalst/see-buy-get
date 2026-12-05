@@ -190,6 +190,15 @@ export class FlagCaseService implements OnApplicationBootstrap, OnModuleDestroy 
     return this.board('live', undefined, now).waiting;
   }
 
+  /**
+   * 2026-12-05 — the live cases nobody has taken, as they stand: what staff notices tell of (staff-notice.service.ts). Not
+   * brought up to date first — the sweep does that every five minutes and a hold opens its case at once — so a notice
+   * asked every minute does not recompute every flag of the network each time.
+   */
+  openNow(): FlagCase[] {
+    return [...this.cases.values()].filter((c) => c.state === 'open');
+  }
+
   /** Take a case: it is now this person's, and everybody can see whose. */
   take(caseId: string, staff: Signer, now: number = Date.now()): FlagCase {
     const c = this.requireLive(caseId);

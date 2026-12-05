@@ -58,8 +58,17 @@ type AppSpec = {
    * about to act on — a cached hazard list would let an operator clear a dispute that was resolved an
    * hour ago, from a screen that looked current. Where the phone apps must survive no signal, this one
    * must never pretend to have one.
+   *
+   * `'notices'` — 2026-12-05, the console (the owner: "We need notification of staff when they do not have their console
+   * open. One way to do it is to install it on desktop and send push notices"): it installs FOR ITS NOTICES, and keeps
+   * nothing. A manifest, so a computer can install it as an app with its own window and icon; and a worker that is
+   * scripts/push-sw.js alone — it shows a notice and opens a window, and handles no request (no fetch handler, no
+   * precache, no offline shell, no Workbox). Without a connection the console is the browser's own offline page, as it
+   * was: it never shows what it last knew as if it were now.
    */
-  installable?: boolean;
+  installable?: boolean | 'notices';
+  /** 2026-12-05 — used at a desk: its window is any shape (no orientation in its manifest), as a computer's is. */
+  desk?: boolean;
   /**
    * Does this app ship on ITS OWN ADDRESS, outside the public site? Default no.
    *
@@ -301,8 +310,8 @@ const APPS = {
   },
   /**
    * The operator console — the first app in this family built for a LARGE SCREEN and a mouse, for the
-   * people who operate the network rather than use it. Not installable (see `installable` above), and
-   * it is deliberately not on the front door's role chooser: nobody joins as an operator.
+   * people who operate the network rather than use it. It installs for its notices only (see `installable`
+   * above: 2026-12-05), and it is deliberately not on the front door's role chooser: nobody joins as an operator.
    */
   tower: {
     // Its own address, so it sits at the root of it — and nowhere under the public site.
@@ -310,10 +319,11 @@ const APPS = {
     standalone: true,
     name: 'SeeBuyGet Operator',
     short: 'Operator',
-    description: 'Operate the SeeBuyGet network.',
+    description: 'Operate the SeeBuyGet network: what waits on staff, told even when the console is closed.',
     devPort: 5181,
     previewPort: 5191,
-    installable: false,
+    installable: 'notices',
+    desk: true,
   },
 } satisfies Record<string, AppSpec>;
 
@@ -347,7 +357,7 @@ export function manifestFor(id: AppId): Partial<ManifestOptions> {
     scope: spec.base,
     start_url: spec.base,
     display: 'standalone',
-    orientation: 'portrait',
+    ...(spec.desk ? {} : { orientation: 'portrait' as const }),
     // Both the app's own surface, deliberately, and they are two different moments.
     // `background_color` paints the splash while the app boots; matching the first thing that
     // renders means the launch is a fade rather than an orange flash into a white screen. The
@@ -421,8 +431,10 @@ export function manifestFor(id: AppId): Partial<ManifestOptions> {
 const IS_ROOT = BASE === '/' && !('standalone' in app && app.standalone);
 /** An app on its own address — see AppSpec.standalone. */
 const STANDALONE = 'standalone' in app && app.standalone === true;
-/** Whether this app ships a manifest and a service worker at all — see AppSpec.installable. */
-const INSTALLABLE = app.installable !== false;
+/** Whether this app ships the manifest, service worker and offline shell of an app that works offline — see AppSpec.installable. */
+const INSTALLABLE = (app as AppSpec).installable !== false && (app as AppSpec).installable !== 'notices';
+/** 2026-12-05 — whether it ships a manifest and a worker for its notices, and nothing else (the console) — see AppSpec.installable. */
+const NOTICES_ONLY = (app as AppSpec).installable === 'notices';
 /** Every OTHER app's deploy folder, e.g. ['driver', 'agent', …] — used to fence the root SW. */
 const SIBLING_DIRS = Object.values(APPS)
   .map((a) => a.base.replace(/^\/|\/$/g, ''))
@@ -443,16 +455,27 @@ const APP_DIR = resolve(ROOT, 'src/apps', APP_ID);
  * workbox.importScripts below) and every installed app stays self-contained — no cross-app file
  * dependency. Runs on build only; the SW is disabled in dev (devOptions.enabled: false).
  */
-function pushSwPlugin(): Plugin {
+/**
+ * The push worker as an app's build writes it — exported so a test runs exactly this (src/shared/push-sw.test.ts). The
+ * API's origin for its one call, and (2026-12-05) whether it takes what another app shares: the console's takes nothing
+ * and handles no request.
+ */
+export function pushWorkerSource(raw: string, opts: { apiBase: string; takesShares: boolean }): string {
+  // Match the QUOTED placeholder, not the bare token: the file's own header explains the substitution and
+  // names it, and a plain first-match replace rewrote that sentence while leaving the constant untouched.
+  const withBase = raw.replace("'__SBG_API_BASE__'", JSON.stringify(opts.apiBase));
+  if (withBase === raw) throw new Error('push-sw.js: API base placeholder not found — the decline button would call nowhere');
+  const source = withBase.replace("'__SBG_TAKES_SHARES__'", opts.takesShares ? 'true' : 'false');
+  if (source === withBase) throw new Error('push-sw.js: shares placeholder not found — the console’s worker would answer requests');
+  return source;
+}
+
+function pushSwPlugin(opts: { takesShares: boolean } = { takesShares: true }): Plugin {
   // The SW's ONE outbound call (declining an offer from its "Not now" button) needs the API origin, and a
   // service worker cannot read `window.SBG_API`. Bake in the same build-time env the app resolves from,
   // with the same localhost fallback — see src/lib/sbg/config.ts.
   const apiBase = process.env.VITE_SBG_API ?? 'http://localhost:3000';
-  // Match the QUOTED placeholder, not the bare token: the file's own header explains the substitution and
-  // names it, and a plain first-match replace rewrote that sentence while leaving the constant untouched.
-  const raw = readFileSync(resolve(ROOT, 'scripts/push-sw.js'), 'utf8');
-  const source = raw.replace("'__SBG_API_BASE__'", JSON.stringify(apiBase));
-  if (source === raw) throw new Error('push-sw.js: API base placeholder not found — the decline button would call nowhere');
+  const source = pushWorkerSource(readFileSync(resolve(ROOT, 'scripts/push-sw.js'), 'utf8'), { apiBase, takesShares: opts.takesShares });
   return {
     name: 'sbg-push-sw',
     apply: 'build',
@@ -614,6 +637,27 @@ function installablePlugins(): PluginOption[] {
   ];
 }
 
+/**
+ * 2026-12-05 — THE CONSOLE, INSTALLED FOR ITS NOTICES (AppSpec.installable 'notices'): its manifest, written as the file
+ * its page links to, and the push worker alone — taking no share, answering no request. No Workbox: nothing is
+ * precached, nothing kept, and the worker's update needs nobody's tap, since there is no copy of the app to keep in step.
+ * Registered by the console's own main.tsx, on a build only.
+ */
+function noticesOnlyPlugins(): PluginOption[] {
+  // A list with nothing in it is left out: the console has no shortcuts, install pictures or share list.
+  const manifest = Object.fromEntries(Object.entries(manifestFor(APP_ID)).filter(([, v]) => !(Array.isArray(v) && v.length === 0)));
+  return [
+    pushSwPlugin({ takesShares: false }),
+    {
+      name: 'sbg-notices-manifest',
+      apply: 'build',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: `${JSON.stringify(manifest, null, 2)}\n` });
+      },
+    },
+  ];
+}
+
 // Output mirrors the deploy path, not the app id (genesis ships at /send/), so the
 // whole of dist/ can be copied to a web root and every base resolves as built.
 // A standalone app (the console) builds beside the public site, never inside it.
@@ -657,7 +701,7 @@ export default defineConfig({
     ),
     cleanRootAssetsPlugin(),
     ...(APP_ID === 'genesis' ? [sendHeadPlugin()] : []),
-    ...(INSTALLABLE ? installablePlugins() : []),
+    ...(INSTALLABLE ? installablePlugins() : NOTICES_ONLY ? noticesOnlyPlugins() : []),
   ],
 
   build: {

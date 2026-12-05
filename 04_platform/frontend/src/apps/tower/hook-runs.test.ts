@@ -1,10 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { t } from '../../shared/i18n';
+import { runHook } from '../../shared/hookHarness';
+import { turnedOffHere } from '../../shared/push';
+import { useLiveTick } from '../../shared/useLiveTick';
 import type { SbgError } from '../../lib/sbg';
 import { clearCreds, saveCreds } from './api';
 import type { FleetForm } from './fleets';
-import { openTowerApp, runTowerApp, standInServer, STAFF } from './hookHarness';
+import { openTowerApp, runTowerApp, settle, standInServer, STAFF } from './hookHarness';
 import type { BadgePhotoRow } from './queues';
 
 /*
@@ -152,6 +155,139 @@ describe('the console, run', () => {
     expect(onRefused).toHaveBeenCalledWith(expect.objectContaining({ params: { field: 'ownerNationalId', bsn: true } }));
     expect(app.state.fleetNote).toEqual({ tone: 'err', text: BSN_REFUSED.detail });
     expect(server.called('fleetsSettingUp')).toHaveLength(0);
+    await app.stop();
+  });
+});
+
+/*
+ * 2026-12-05 — STAFF NOTICES (the owner: "We need notification of staff when they do not have their console open"): the
+ * console says which screen a member of staff has in front of them, so what is urgent there is not sent to everybody half an
+ * hour on; its bell moves when a notice arrives; and on a desk others share, whoever signs in has their own notices come to it
+ * and signing out takes them off — closing the console does not.
+ */
+const SEEN = 'POST /v1/sbg/operators/me/notices/seen';
+const VAPID = 'BGdKs8o8SwKFtZWmRYPEy5j8tccJ2bbBzExTX0xJW2qzb6ft9Rot26iGI9p4u5_5e0jXTskaRLJrNW7p3oIP37U';
+
+async function until(pred: () => boolean): Promise<void> {
+  for (let i = 0; i < 60 && !pred(); i += 1) await settle();
+  expect(pred()).toBe(true);
+}
+
+/** A computer where notices are allowed, the console's worker is up, and it was turned on for notices before. */
+function aDesk() {
+  const sub = {
+    endpoint: 'https://push.example/desk',
+    toJSON: () => ({ endpoint: 'https://push.example/desk', keys: { p256dh: 'p256', auth: 'authsecret' } }),
+    unsubscribe: vi.fn(() => Promise.resolve(true)),
+  };
+  const reg = { scope: 'http://localhost/', active: {}, pushManager: { getSubscription: () => Promise.resolve(sub), subscribe: () => Promise.resolve(sub) } };
+  const Notif = { permission: 'granted' as NotificationPermission, requestPermission: () => Promise.resolve('granted' as NotificationPermission) };
+  vi.stubGlobal('Notification', Notif);
+  (window as unknown as Record<string, unknown>).PushManager = function PushManager() {};
+  (window as unknown as Record<string, unknown>).Notification = Notif;
+  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { getRegistration: () => Promise.resolve(reg) } });
+  return sub;
+}
+
+/** The live view, written to as the server would. */
+function aStream() {
+  let ctl!: ReadableStreamDefaultController<Uint8Array>;
+  const body = new ReadableStream<Uint8Array>({ start: (c) => void (ctl = c) });
+  const enc = new TextEncoder();
+  return { body, say: (s: string) => ctl.enqueue(enc.encode(s)) };
+}
+
+describe('the console, its notices', () => {
+  let shown: DocumentVisibilityState = 'visible';
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
+    shown = 'visible';
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => shown });
+  });
+  afterEach(() => {
+    clearCreds();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+    delete (navigator as unknown as Record<string, unknown>).serviceWorker;
+    delete (window as unknown as Record<string, unknown>).PushManager;
+    delete (window as unknown as Record<string, unknown>).Notification;
+    delete (document as unknown as Record<string, unknown>).visibilityState;
+  });
+
+  it('a screen a notice opens, in front of a member of staff, is said as seen: on opening it, and on coming back to the console', async () => {
+    const server = standInServer();
+    const app = await runTowerApp(server, { roles: ['support', 'vetting'] });
+    expect(app.state.screen).toBe('network');
+    expect(server.called(SEEN)).toEqual([[{ screen: 'network' }]]);
+    server.clear();
+    await app.act((a) => a.go('cases'));
+    expect(server.called(SEEN)).toEqual([[{ screen: 'cases' }]]);
+    // A screen no notice opens says nothing.
+    server.clear();
+    await app.act((a) => a.go('rates'));
+    expect(server.called(SEEN)).toEqual([]);
+    // Behind another window nobody is looking: said when they come back to it.
+    shown = 'hidden';
+    await app.act((a) => a.go('approvals'));
+    expect(server.called(SEEN)).toEqual([]);
+    shown = 'visible';
+    await app.act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(server.called(SEEN)).toEqual([[{ screen: 'approvals' }]]);
+    // Their notices: one and the same for as long as they are signed in, so the bell does not read itself over and over.
+    const notices = app.actions.notices();
+    expect(notices).not.toBeNull();
+    expect(app.actions.notices()).toBe(notices);
+    await app.stop();
+  });
+
+  it('a company, and the setup key, have no notices: no bell, and nothing said as seen', async () => {
+    saveCreds({ mode: 'company', email: 'admin@kilima.test' });
+    const company = standInServer({ 'GET /v1/sbg/entities/admins/me': { data: { name: 'Kilima Imports', entityId: 'ent_kilima' } } });
+    const app = await openTowerApp(company);
+    expect(app.actions.notices()).toBeNull();
+    await app.act((a) => a.go('cases'));
+    expect(company.called(SEEN)).toEqual([]);
+    await app.stop();
+    clearCreds();
+    saveCreds({ mode: 'operator', name: 'Setup' });
+    const setup = standInServer({ staff: { data: { items: [], setupOnly: true } } });
+    const key = await openTowerApp(setup);
+    expect(key.actions.notices()).toBeNull();
+    await key.act((a) => a.go('network'));
+    expect(setup.called(SEEN)).toEqual([]);
+    await key.stop();
+  });
+
+  it('the bell hears its own through the live view: a notice arriving, or one read on another computer', async () => {
+    const live = aStream();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL | Request) => (String(url).endsWith('/v1/sbg/live') ? { status: 200, ok: true, body: live.body } : new Promise(() => undefined))),
+    );
+    const bell = await runHook(() => useLiveTick(['bell']));
+    const app = await runTowerApp(standInServer(), { roles: ['support'] });
+    live.say('event: live\ndata: {"topics":[]}\n\n');
+    live.say('event: changed\ndata: {"topics":["bell"]}\n\n');
+    await until(() => bell.current === 1);
+    await app.stop();
+    await bell.stop();
+  });
+
+  it('on a desk others share: whoever signs in has their notices come to it; signing out takes it off on the server, and turns nothing off here', async () => {
+    const sub = aDesk();
+    const server = standInServer({ 'GET /v1/sbg/notifications/vapid-public-key': { data: { key: VAPID } } });
+    const app = await runTowerApp(server, { roles: ['support'] });
+    await until(() => server.called('POST /v1/sbg/operators/me/notices/subscribe').length === 1);
+    // With this computer's clock, so their quiet hours and their morning go by the clock they work by.
+    expect(server.called('POST /v1/sbg/operators/me/notices/subscribe')[0]?.[0]).toMatchObject({ endpoint: sub.endpoint, keys: { p256dh: 'p256', auth: 'authsecret' }, zone: expect.any(String) });
+    server.clear();
+    await app.act((a) => a.signOut());
+    await until(() => server.called('DELETE /v1/sbg/operators/me/notices/subscribe').length === 1);
+    expect(server.called('DELETE /v1/sbg/operators/me/notices/subscribe')).toEqual([[{ endpoint: sub.endpoint }]]);
+    // The browser keeps its subscription, and nothing here says notices were turned off: the next person's come to it.
+    expect(sub.unsubscribe).not.toHaveBeenCalled();
+    expect(turnedOffHere()).toBe(false);
+    expect(app.state.phase).toBe('signin');
     await app.stop();
   });
 });

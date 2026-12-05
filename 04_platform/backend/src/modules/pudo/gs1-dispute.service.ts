@@ -150,6 +150,19 @@ export class Gs1DisputeService {
 
   /* ------------------------------------------------------------------------------- staff -- */
 
+  /**
+   * 2026-12-05 — the disputes waiting on staff, for staff notices: open (somebody proposes whose it is), or proposed and
+   * waiting for a different member of staff (`first`, the proposer, who is not told of it).
+   */
+  staffWaiting(): Array<{ disputeId: string; state: 'open' | 'proposed'; first?: { name: string; key?: string } }> {
+    type Waiting = { disputeId: string; state: 'open' | 'proposed'; first?: { name: string; key?: string } };
+    return [...this.disputes.values()].flatMap((d): Waiting[] => {
+      if (d.state === 'open') return [{ disputeId: d.disputeId, state: 'open' as const }];
+      if (d.state === 'proposed' && d.proposal) return [{ disputeId: d.disputeId, state: 'proposed' as const, first: { name: d.proposal.by, key: d.proposal.byKey } }];
+      return [];
+    });
+  }
+
   /** Every dispute: those waiting first. */
   list(now: number = Date.now()): Gs1DisputeRow[] {
     return [...this.disputes.values()].sort((a, b) => Number(!alive(a)) - Number(!alive(b)) || b.openedAt.localeCompare(a.openedAt)).map((d) => this.row(d, now));

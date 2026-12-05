@@ -1,0 +1,464 @@
+import type { IntrospectionResult } from '../../foundation/auth/auth.types';
+import { StaffCountryRegistry } from '../../foundation/auth/staff-country.registry';
+import { OperatorAccountService, operatorKey } from '../../foundation/entity/operator-account.service';
+import type { MailService } from '../../foundation/mail/mail.service';
+import type { CorridorService } from './corridor.service';
+import type { LiveService } from './live.service';
+import type { MdpService } from './mdp.service';
+import { NotificationService } from './notification.service';
+import { OutboxPushSender } from './push-sender';
+import type { RiskRegisterService } from './risk-register.service';
+import { clockIn, inQuietHours, rowRuleOf, StaffNoticeService, type StaffPerson } from './staff-notice.service';
+import type { NoticeReads } from './staff-notice.sources';
+import { StaffNoticesController } from './staff-notices.controller';
+
+/*
+ * 2026-12-05 — STAFF NOTICES (the owner: "We need notification of staff when they do not have their console open"). Held to
+ * here: each thing is told to the staff whose role and country it is for and to nobody else, never to the first person of a
+ * two-person step; urgent things at once, the rest hourly and only with no console open, and the morning on their own clock;
+ * nothing off duty or in quiet hours, except an urgent thing nobody opened in 30 minutes, which goes to everybody it is for
+ * and by email; counts and screen names only.
+ */
+
+const T0 = Date.parse('2026-12-04T10:00:00Z'); // 13:00 in Nairobi
+const MIN = 60_000;
+
+const person = (operatorId: string, name: string, roles: string[], countries: string[]): StaffPerson => ({ operatorId, name, email: `${operatorId}@seebuyget.example`, roles, countries });
+const AMINA = person('op-amina', 'Amina Otieno', ['support'], ['KE']);
+const BRIAN = person('op-brian', 'Brian de Vries', ['support'], ['NL']);
+const CHLOE = person('op-chloe', 'Chloe Wanjiru', ['support', 'vetting'], ['*']);
+const DAWIT = person('op-dawit', 'Dawit Bekele', ['vetting'], ['KE']);
+const ESTHER = person('op-esther', 'Esther Mwangi', ['admin'], ['*']);
+const FAITH = person('op-faith', 'Faith Njeri', ['languages'], ['KE']);
+
+const country = (id: string) => (id.includes(':KE') ? ['KE'] : id.includes(':NL') ? ['NL'] : id.includes(':TZ') ? ['TZ'] : []);
+
+function setUp(people: StaffPerson[] = [AMINA, BRIAN, CHLOE, DAWIT, ESTHER, FAITH]) {
+  const sender = new OutboxPushSender();
+  const notifications = new NotificationService(sender);
+  const registry = new StaffCountryRegistry();
+  for (const kind of ['flag-subject', 'driver', 'account-move', 'parcel', 'freight', 'id-dispute', 'entity'] as const) registry.register(kind, country);
+  const open = new Set<string>();
+  const live = { consoleOpenFor: (key: string) => open.has(key) } as unknown as LiveService;
+  const mail = { send: jest.fn(async () => true) };
+  const staff = { onStaff: () => people.map((p) => ({ ...p })) } as unknown as OperatorAccountService;
+  const svc = new StaffNoticeService(notifications, staff, live, registry, mail as unknown as MailService);
+  const q = {
+    cases: [] as Array<{ caseId: string; subject: string; severity: string }>,
+    drivers: [] as Array<{ did: string }>,
+    moves: [] as Array<{ moveId: string; state: 'asked' | 'checked'; first?: { name: string; key?: string } }>,
+    support: [] as Array<{ reference: string; urgent?: boolean }>,
+    fleets: [] as Array<{ did: string; jurisdiction?: string; step: 'papers' | 'approve' | 'bond' }>,
+  };
+  const reads: NoticeReads = {
+    cases: { openNow: () => q.cases },
+    drivers: { kycQueue: () => q.drivers, idPhotoQueue: () => [], badgePhotoQueue: () => [] },
+    moves: { staffWaiting: () => q.moves },
+    support: { inbox: () => ({ items: q.support }) },
+    fleets: { setupWaiting: () => q.fleets },
+  };
+  svc.useReads(reads);
+  const keys = { p256dh: 'BPk_p256dh_key', auth: 'auth_secret' };
+  for (const p of people) svc.subscribe(p.operatorId, { endpoint: `https://push/${p.operatorId}`, keys });
+  const bell = (p: StaffPerson) => notifications.inboxFor(operatorKey(p.operatorId), 50);
+  const unread = (p: StaffPerson) => notifications.unreadCount(operatorKey(p.operatorId));
+  const pushed = (p: StaffPerson) => sender.outboxFor(operatorKey(p.operatorId)).filter((d) => d.payload.kind === 'staff_waiting');
+  return { svc, q, open, mail, notifications, sender, bell, unread, pushed };
+}
+
+describe('staff notices: who is told', () => {
+  it('a critical case nobody has taken is told at once to support staff of its country and to those of every country, and to nobody else', async () => {
+    const { svc, q, bell, pushed } = setUp();
+    q.cases.push({ caseId: 'c1', subject: 'bag:KE1', severity: 'critical' });
+    await svc.sweep(T0);
+    for (const p of [AMINA, CHLOE]) {
+      expect(bell(p)).toHaveLength(1);
+      expect(bell(p)[0]).toMatchObject({ kind: 'staff_waiting', tag: 'staff:held', title: 'A critical case nobody has taken', link: '/?go=cases' });
+      expect(pushed(p)).toHaveLength(1);
+    }
+    for (const p of [BRIAN, DAWIT, ESTHER, FAITH]) {
+      expect(bell(p)).toEqual([]);
+      expect(pushed(p)).toEqual([]);
+    }
+  });
+
+  it('a decision waiting for a second person is never told to the first, and is told to whoever else may make it', async () => {
+    const { svc, q, bell } = setUp();
+    q.moves.push({ moveId: 'm:KE1', state: 'checked', first: { name: DAWIT.name, key: operatorKey(DAWIT.operatorId) } });
+    await svc.sweep(T0);
+    expect(bell(DAWIT)).toEqual([]);
+    expect(bell(CHLOE)[0]).toMatchObject({ tag: 'staff:second', title: 'A decision waits for a second member of staff', body: 'Somebody else on staff did the first part, and a different person finishes it: Account moves: 1.', link: '/?go=accountmoves' });
+    // Support only, or another country: not theirs.
+    expect(bell(AMINA)).toEqual([]);
+    expect(bell(BRIAN)).toEqual([]);
+  });
+
+  it('a row whose country is not known reaches only staff of every country, as the list itself shows it', async () => {
+    const { svc, q, bell } = setUp();
+    q.cases.push({ caseId: 'c1', subject: 'bag:nowhere', severity: 'critical' });
+    await svc.sweep(T0);
+    expect(bell(CHLOE)).toHaveLength(1);
+    expect(bell(AMINA)).toEqual([]);
+  });
+
+  it('a list that reads its rows’ country from a field of its own: a fleet setting up in Kenya is told to vetting staff of Kenya, one in the Netherlands is not', async () => {
+    const { svc, q, bell } = setUp();
+    q.fleets.push({ did: 'fl-ke', jurisdiction: 'KE', step: 'papers' }, { did: 'fl-nl', jurisdiction: 'NL', step: 'papers' });
+    await svc.sweep(T0);
+    expect(bell(DAWIT)[0]).toMatchObject({ tag: 'staff:routine', body: 'Joining the network: 1.', link: '/?go=approvals' });
+    expect(bell(CHLOE)[0]).toMatchObject({ tag: 'staff:routine', body: 'Joining the network: 2.' });
+    for (const p of [AMINA, BRIAN]) expect(bell(p)).toEqual([]);
+  });
+
+  it('a list’s rule is the one for the place in its answer a source reads, else the rule for every place; none where the list is not split by country', () => {
+    expect(rowRuleOf({ route: 'GET sbg/border-routes', at: 'arrivals' })).toEqual({ at: 'arrivals', row: { field: 'country' } });
+    expect(rowRuleOf({ route: 'GET sbg/border-routes', at: 'changes' })).toEqual({ at: 'changes', row: { field: ['country', 'to'] } });
+    expect(rowRuleOf({ route: 'GET sbg/account-moves', at: 'items' })).toEqual({ at: '*', row: { of: 'account-move', id: 'moveId' } });
+    expect(rowRuleOf({ route: 'GET sbg/border-routes', at: 'elsewhere' })).toBeNull();
+    expect(rowRuleOf({ route: 'GET sbg/ops/support' })).toBeNull();
+    expect(rowRuleOf({ route: 'GET sbg/operators/me' })).toBeNull();
+  });
+
+  it('somebody who wrote about their safety is told at once to support, in Messages', async () => {
+    const { svc, q, bell } = setUp();
+    q.support.push({ reference: 'SUP-1', urgent: true }, { reference: 'SUP-2' });
+    await svc.sweep(T0);
+    // Messages are not split by country yet: staff of every country only.
+    expect(bell(CHLOE).find((n) => n.tag === 'staff:safety')).toMatchObject({ title: 'Somebody wrote to us about their safety', link: '/?go=messages' });
+    expect(bell(AMINA)).toEqual([]);
+  });
+
+  it('counts and the console’s own screen names only: never a record, a name or a place', async () => {
+    const { svc, q, bell, pushed } = setUp();
+    q.cases.push({ caseId: 'case-zebra-77', subject: 'bag:KE-okapi-12', severity: 'critical' });
+    q.moves.push({ moveId: 'move:KE-quagga-9', state: 'checked', first: { name: DAWIT.name, key: operatorKey(DAWIT.operatorId) } });
+    await svc.sweep(T0);
+    const said = JSON.stringify([...bell(CHLOE), ...pushed(CHLOE).map((d) => d.payload)]);
+    for (const secret of ['zebra', 'okapi', 'quagga', DAWIT.name, operatorKey(DAWIT.operatorId)]) expect(said).not.toContain(secret);
+    // The icon's number, pushed with each: the notices unread in their bell, the one just sent counted.
+    expect(pushed(CHLOE).map((d) => [d.payload.tag, d.payload.unread])).toEqual([
+      ['staff:second', 2],
+      ['staff:held', 1],
+    ]);
+  });
+});
+
+describe('staff notices: when', () => {
+  it('told once; something new in the group brings the one notice up to date in place; taken, it is marked read', async () => {
+    const { svc, q, bell, unread, pushed, notifications } = setUp();
+    q.cases.push({ caseId: 'c1', subject: 'bag:KE1', severity: 'critical' });
+    await svc.sweep(T0);
+    await svc.sweep(T0 + MIN);
+    expect(pushed(AMINA)).toHaveLength(1);
+    // Chloe read hers; Amina did not.
+    notifications.markRead(operatorKey(CHLOE.operatorId), bell(CHLOE)[0].id);
+    q.cases.push({ caseId: 'c2', subject: 'bag:KE2', severity: 'critical' });
+    await svc.sweep(T0 + 2 * MIN);
+    expect(pushed(AMINA)).toHaveLength(2);
+    expect(bell(AMINA)).toHaveLength(1);
+    expect(bell(AMINA)[0].title).toBe('2 critical cases nobody has taken');
+    // What was read stays, as what happened, beside the new one.
+    expect(bell(CHLOE).map((n) => [n.title, Boolean(n.readAt)])).toEqual([
+      ['2 critical cases nobody has taken', false],
+      ['A critical case nobody has taken', true],
+    ]);
+    // The icon's number: the one notice unread in their bell, brought up to date.
+    expect(pushed(AMINA)[0].payload.unread).toBe(1);
+    // Nothing new since: neither of the two is told again.
+    await svc.sweep(T0 + 2 * MIN + 30_000);
+    expect(pushed(AMINA)).toHaveLength(2);
+    q.cases.length = 0;
+    await svc.sweep(T0 + 3 * MIN);
+    expect(unread(AMINA)).toBe(0);
+    expect(pushed(AMINA)).toHaveLength(2);
+  });
+
+  it('a case that is not critical waits for the hour, with the rest; taken, its notice is marked read', async () => {
+    const { svc, q, bell, unread } = setUp();
+    q.cases.push({ caseId: 'c1', subject: 'bag:KE1', severity: 'medium' });
+    await svc.sweep(T0);
+    expect(bell(AMINA)[0]).toMatchObject({ tag: 'staff:routine', title: '1 thing waits for you in the console', body: 'Cases: 1.' });
+    q.cases.length = 0;
+    await svc.sweep(T0 + MIN);
+    expect(unread(AMINA)).toBe(0);
+  });
+
+  it('the rest waits out their quiet hours too, and is told after them', async () => {
+    const { svc, q, bell, pushed } = setUp();
+    // On the server's clock, T0 is ten in the morning.
+    svc.setSettings(DAWIT.operatorId, { quietFrom: '09:00', quietTo: '11:00' });
+    q.drivers.push({ did: 'driver:KE1' });
+    await svc.sweep(T0);
+    expect(pushed(DAWIT)).toEqual([]);
+    await svc.sweep(T0 + 60 * MIN);
+    expect(bell(DAWIT)[0]).toMatchObject({ tag: 'staff:routine', body: 'Joining the network: 1.' });
+  });
+
+  it('the rest: only what is new, at most hourly, and never while a console of theirs is open — open, it is on their screen', async () => {
+    const { svc, q, open, bell, pushed } = setUp();
+    open.add(operatorKey(DAWIT.operatorId));
+    q.drivers.push({ did: 'driver:KE1' });
+    await svc.sweep(T0);
+    expect(pushed(DAWIT)).toEqual([]);
+    open.clear();
+    await svc.sweep(T0 + MIN);
+    // What was on their screen is not told again when they close it.
+    expect(pushed(DAWIT)).toEqual([]);
+    q.drivers.push({ did: 'driver:KE2' });
+    await svc.sweep(T0 + 2 * MIN);
+    expect(bell(DAWIT)[0]).toMatchObject({ tag: 'staff:routine', title: '2 things wait for you in the console', body: 'Joining the network: 2.', link: '/?go=approvals' });
+    q.drivers.push({ did: 'driver:KE3' });
+    await svc.sweep(T0 + 30 * MIN);
+    expect(pushed(DAWIT)).toHaveLength(1);
+    await svc.sweep(T0 + 63 * MIN);
+    expect(pushed(DAWIT)).toHaveLength(2);
+    expect(bell(DAWIT)[0].title).toBe('3 things wait for you in the console');
+    expect(bell(DAWIT).filter((n) => !n.readAt)).toHaveLength(1);
+  });
+
+  it('off duty, nothing; back on duty, what still waits is told', async () => {
+    const { svc, q, pushed } = setUp();
+    svc.setSettings(AMINA.operatorId, { offDuty: true });
+    q.cases.push({ caseId: 'c1', subject: 'bag:KE1', severity: 'critical' });
+    await svc.sweep(T0);
+    expect(pushed(AMINA)).toEqual([]);
+    svc.setSettings(AMINA.operatorId, { offDuty: false });
+    await svc.sweep(T0 + MIN);
+    expect(pushed(AMINA)).toHaveLength(1);
+  });
+
+  it('quiet hours on their own clock, through midnight', async () => {
+    const { svc, q, pushed } = setUp();
+    svc.setSettings(AMINA.operatorId, { quietFrom: '22:00', quietTo: '07:00', zone: 'Africa/Nairobi' });
+    q.cases.push({ caseId: 'c1', subject: 'bag:KE1', severity: 'critical' });
+    // 23:00 in Nairobi.
+    await svc.sweep(Date.parse('2026-12-04T20:00:00Z'));
+    expect(pushed(AMINA)).toEqual([]);
+    // A colleague on duty opened it, so it is not everybody's alarm overnight.
+    expect(svc.seen(CHLOE.operatorId, 'cases', Date.parse('2026-12-04T20:05:00Z'))).toBe(1);
+    // 07:30 in Nairobi: what still waits is told.
+    await svc.sweep(Date.parse('2026-12-05T04:30:00Z'));
+    expect(pushed(AMINA)).toHaveLength(1);
+    expect(pushed(AMINA)[0].payload.tag).toBe('staff:held');
+    expect(inQuietHours({ quietFrom: '22:00', quietTo: '07:00', zone: 'Africa/Nairobi' }, Date.parse('2026-12-04T23:59:00Z'))).toBe(true);
+    expect(inQuietHours({ quietFrom: '09:00', quietTo: '17:00', zone: 'Europe/Amsterdam' }, Date.parse('2026-12-04T07:59:00Z'))).toBe(false);
+    expect(inQuietHours({ quietFrom: '09:00', quietTo: '17:00', zone: 'Europe/Amsterdam' }, Date.parse('2026-12-04T08:00:00Z'))).toBe(true);
+  });
+
+  it('in the morning on their own clock: what still waits, once a day', async () => {
+    const { svc, q, bell, pushed } = setUp();
+    svc.setSettings(DAWIT.operatorId, { zone: 'Africa/Nairobi' });
+    q.drivers.push({ did: 'driver:KE1' });
+    await svc.sweep(T0);
+    expect(pushed(DAWIT)).toHaveLength(1);
+    // 07:30 in Nairobi the next day: not yet.
+    await svc.sweep(Date.parse('2026-12-05T04:30:00Z'));
+    expect(pushed(DAWIT)).toHaveLength(1);
+    // 08:30: what still waits.
+    await svc.sweep(Date.parse('2026-12-05T05:30:00Z'));
+    expect(pushed(DAWIT)).toHaveLength(2);
+    expect(bell(DAWIT)[0]).toMatchObject({ tag: 'staff:morning', title: 'This morning, 1 thing waits for you in the console', body: 'Joining the network: 1.' });
+    await svc.sweep(Date.parse('2026-12-05T06:30:00Z'));
+    expect(pushed(DAWIT)).toHaveLength(2);
+    // Taken: the morning's notice and the hour's are marked read.
+    q.drivers.length = 0;
+    await svc.sweep(Date.parse('2026-12-05T06:31:00Z'));
+    expect(bell(DAWIT).filter((n) => !n.readAt)).toEqual([]);
+    expect(clockIn('Africa/Nairobi', Date.parse('2026-12-05T21:30:00Z'))).toEqual({ day: '2026-12-06', minutes: 30 });
+  });
+
+  it('no morning past noon, nor while their console is open — it is on their screen — and after their quiet hours, not in them', async () => {
+    const waitsSinceYesterday = async (settings: { quietFrom?: string; quietTo?: string }) => {
+      const s = setUp();
+      s.svc.setSettings(DAWIT.operatorId, { zone: 'Africa/Nairobi', ...settings });
+      s.q.drivers.push({ did: 'driver:KE1' });
+      await s.svc.sweep(T0);
+      expect(s.pushed(DAWIT)).toHaveLength(1);
+      return s;
+    };
+    // Past noon in Nairobi: the morning has gone.
+    const late = await waitsSinceYesterday({});
+    await late.svc.sweep(Date.parse('2026-12-05T09:30:00Z'));
+    expect(late.pushed(DAWIT)).toHaveLength(1);
+    // Open at half past eight: nothing that morning, closed or not.
+    const looking = await waitsSinceYesterday({});
+    looking.open.add(operatorKey(DAWIT.operatorId));
+    await looking.svc.sweep(Date.parse('2026-12-05T05:30:00Z'));
+    looking.open.clear();
+    await looking.svc.sweep(Date.parse('2026-12-05T06:30:00Z'));
+    expect(looking.pushed(DAWIT)).toHaveLength(1);
+    // Quiet until nine: the morning at nine, not at half past eight.
+    const quiet = await waitsSinceYesterday({ quietFrom: '22:00', quietTo: '09:00' });
+    await quiet.svc.sweep(Date.parse('2026-12-05T05:30:00Z'));
+    expect(quiet.pushed(DAWIT)).toHaveLength(1);
+    await quiet.svc.sweep(Date.parse('2026-12-05T06:30:00Z'));
+    expect(quiet.pushed(DAWIT)).toHaveLength(2);
+    expect(quiet.bell(DAWIT)[0].tag).toBe('staff:morning');
+  });
+});
+
+describe('staff notices: nobody opened it', () => {
+  it('30 minutes after it was told: to everybody it is for, quiet hours or not, and by email — once', async () => {
+    const { svc, q, mail, bell } = setUp();
+    svc.setSettings(AMINA.operatorId, { quietFrom: '00:00', quietTo: '23:59', zone: 'Africa/Nairobi' });
+    q.cases.push({ caseId: 'c1', subject: 'bag:KE1', severity: 'critical' });
+    await svc.sweep(T0);
+    expect(bell(AMINA)).toEqual([]);
+    await svc.sweep(T0 + 29 * MIN);
+    expect(mail.send).not.toHaveBeenCalled();
+    await svc.sweep(T0 + 31 * MIN);
+    for (const p of [AMINA, CHLOE]) expect(bell(p).find((n) => n.tag === 'staff:escalated')).toMatchObject({ title: 'Nobody has opened this in 30 minutes', body: 'Cases: 1, in Kenya. Everybody it is for is told now: open the console and take it.', link: '/?go=cases' });
+    expect(bell(BRIAN)).toEqual([]);
+    expect(mail.send).toHaveBeenCalledTimes(2);
+    expect(mail.send).toHaveBeenCalledWith('staff-waiting', { address: AMINA.email, name: AMINA.name }, expect.objectContaining({ minutes: 30 }), T0 + 31 * MIN);
+    await svc.sweep(T0 + 45 * MIN);
+    expect(mail.send).toHaveBeenCalledTimes(2);
+  });
+
+  it('those off duty only when nobody it is for is on duty', async () => {
+    const { svc, q, bell } = setUp();
+    svc.setSettings(AMINA.operatorId, { offDuty: true });
+    q.cases.push({ caseId: 'c1', subject: 'bag:KE1', severity: 'critical' });
+    await svc.sweep(T0);
+    await svc.sweep(T0 + 31 * MIN);
+    expect(bell(CHLOE).some((n) => n.tag === 'staff:escalated')).toBe(true);
+    expect(bell(AMINA)).toEqual([]);
+
+    const both = setUp([AMINA, CHLOE]);
+    both.svc.setSettings(AMINA.operatorId, { offDuty: true });
+    both.svc.setSettings(CHLOE.operatorId, { offDuty: true });
+    both.q.cases.push({ caseId: 'c1', subject: 'bag:KE1', severity: 'critical' });
+    await both.svc.sweep(T0);
+    await both.svc.sweep(T0 + 31 * MIN);
+    for (const p of [AMINA, CHLOE]) expect(both.bell(p).some((n) => n.tag === 'staff:escalated')).toBe(true);
+  });
+
+  it('counted from when it was told: somebody back on duty is told, and the 30 minutes start then', async () => {
+    const { svc, q, mail, pushed } = setUp([AMINA]);
+    svc.setSettings(AMINA.operatorId, { offDuty: true });
+    q.cases.push({ caseId: 'c1', subject: 'bag:KE1', severity: 'critical' });
+    await svc.sweep(T0);
+    svc.setSettings(AMINA.operatorId, { offDuty: false });
+    await svc.sweep(T0 + 20 * MIN);
+    expect(pushed(AMINA)).toHaveLength(1);
+    await svc.sweep(T0 + 31 * MIN);
+    expect(mail.send).not.toHaveBeenCalled();
+    await svc.sweep(T0 + 51 * MIN);
+    expect(mail.send).toHaveBeenCalledTimes(1);
+  });
+
+  it('opened in a console, it is not told to everybody', async () => {
+    const { svc, q, mail, bell } = setUp();
+    q.cases.push({ caseId: 'c1', subject: 'bag:KE1', severity: 'critical' });
+    await svc.sweep(T0);
+    expect(svc.seen(CHLOE.operatorId, 'cases', T0 + 5 * MIN)).toBe(1);
+    await svc.sweep(T0 + 31 * MIN);
+    expect(mail.send).not.toHaveBeenCalled();
+    expect(bell(AMINA).some((n) => n.tag === 'staff:escalated')).toBe(false);
+  });
+
+  it('opened by somebody it is not for, or another screen opened: it is still told to everybody at 30 minutes', async () => {
+    const { svc, q, mail } = setUp();
+    q.cases.push({ caseId: 'c1', subject: 'bag:KE1', severity: 'critical' });
+    await svc.sweep(T0);
+    // Brian works in the Netherlands; Chloe opened Messages.
+    expect(svc.seen(BRIAN.operatorId, 'cases', T0 + 5 * MIN)).toBe(0);
+    expect(svc.seen(CHLOE.operatorId, 'messages', T0 + 5 * MIN)).toBe(0);
+    await svc.sweep(T0 + 31 * MIN);
+    expect(mail.send).toHaveBeenCalledTimes(2);
+  });
+
+  it('taken and put back, it is new again: told again, and its 30 minutes counted afresh', async () => {
+    const { svc, q, mail, pushed } = setUp();
+    q.cases.push({ caseId: 'c1', subject: 'bag:KE1', severity: 'critical' });
+    await svc.sweep(T0);
+    expect(svc.seen(CHLOE.operatorId, 'cases', T0 + 5 * MIN)).toBe(1);
+    q.cases.length = 0;
+    await svc.sweep(T0 + 6 * MIN);
+    q.cases.push({ caseId: 'c1', subject: 'bag:KE1', severity: 'critical' });
+    await svc.sweep(T0 + 10 * MIN);
+    expect(pushed(AMINA)).toHaveLength(2);
+    await svc.sweep(T0 + 39 * MIN);
+    expect(mail.send).not.toHaveBeenCalled();
+    await svc.sweep(T0 + 41 * MIN);
+    expect(mail.send).toHaveBeenCalledTimes(2);
+  });
+
+  it('where nobody on staff can open it at all, the administrators are told, to give somebody the role and the country', async () => {
+    const { svc, q, bell, mail } = setUp([AMINA, ESTHER]);
+    q.cases.push({ caseId: 'c1', subject: 'bag:TZ1', severity: 'critical' });
+    await svc.sweep(T0);
+    expect(bell(ESTHER)).toEqual([]);
+    await svc.sweep(T0 + 31 * MIN);
+    expect(bell(ESTHER)[0]).toMatchObject({ tag: 'staff:nobody', title: 'Something urgent waits that nobody on staff can open', body: 'Cases: 1, in Tanzania: no member of staff holds the role and the country it needs.', link: '/?go=network' });
+    expect(mail.send).toHaveBeenCalledWith('staff-waiting', { address: ESTHER.email, name: ESTHER.name }, expect.anything(), T0 + 31 * MIN);
+    expect(bell(AMINA)).toEqual([]);
+  });
+});
+
+describe('staff notices: their own', () => {
+  it('each computer in the language its console had when notices were turned on', async () => {
+    const { svc, q, sender } = setUp();
+    svc.subscribe(AMINA.operatorId, { endpoint: 'https://push/amina-nl', keys: { p256dh: 'BPk_p256dh_key', auth: 'auth_secret' } }, 'nl');
+    q.cases.push({ caseId: 'c1', subject: 'bag:KE1', severity: 'critical' });
+    await svc.sweep(T0);
+    const nl = sender.outboxFor(operatorKey(AMINA.operatorId)).find((d) => d.endpoint === 'https://push/amina-nl')!.payload;
+    expect(nl.title).toBe('Een kritieke zaak die niemand heeft opgepakt');
+    expect(nl).not.toHaveProperty('say');
+  });
+
+  it('quiet hours both or neither, times of day, a zone the server knows; the computer’s clock taken on turning notices on', () => {
+    const { svc } = setUp();
+    expect(() => svc.setSettings(AMINA.operatorId, { quietFrom: '22:00' })).toThrow(expect.objectContaining({ code: 'INVALID_INPUT' }));
+    expect(() => svc.setSettings(AMINA.operatorId, { quietFrom: '25:00', quietTo: '07:00' })).toThrow(expect.objectContaining({ code: 'INVALID_INPUT' }));
+    expect(() => svc.setSettings(AMINA.operatorId, { zone: 'Mars/Olympus' })).toThrow(expect.objectContaining({ code: 'INVALID_INPUT' }));
+    expect(svc.setSettings(AMINA.operatorId, { quietFrom: '22:00', quietTo: '07:00' })).toMatchObject({ quietFrom: '22:00', quietTo: '07:00', offDuty: false, devices: 1 });
+    expect(svc.setSettings(AMINA.operatorId, { quietFrom: '', quietTo: '' })).not.toHaveProperty('quietFrom');
+    svc.subscribe(AMINA.operatorId, { endpoint: 'https://push/amina-2', keys: { p256dh: 'BPk_p256dh_key', auth: 'auth_secret' } }, undefined, undefined, 'Europe/Sofia');
+    expect(svc.view(AMINA.operatorId)).toMatchObject({ zone: 'Europe/Sofia', devices: 2 });
+    // A clock the server does not know is not taken.
+    svc.subscribe(AMINA.operatorId, { endpoint: 'https://push/amina-3', keys: { p256dh: 'BPk_p256dh_key', auth: 'auth_secret' } }, undefined, undefined, 'Mars/Olympus');
+    expect(svc.view(AMINA.operatorId)).toMatchObject({ zone: 'Europe/Sofia', devices: 3 });
+  });
+
+  it('somebody no longer on staff is told nothing more, on no computer', async () => {
+    const people = [AMINA, CHLOE];
+    const { svc, notifications } = setUp(people);
+    await svc.sweep(T0);
+    people.splice(0, 1);
+    await svc.sweep(T0 + MIN);
+    expect(notifications.subscriptionsFor(operatorKey(AMINA.operatorId))).toEqual([]);
+    expect(notifications.subscriptionsFor(operatorKey(CHLOE.operatorId))).toHaveLength(1);
+  });
+
+  it('what this server reads for two lists: a hub’s papers in the country the console says it is in; a rating past its review day, on an active corridor or an approved hub', () => {
+    const NOW = Date.parse('2026-12-05T10:00:00Z');
+    const past = new Date(NOW - MIN).toISOString();
+    const ahead = new Date(NOW + 60 * MIN).toISOString();
+    const hubs = { papersQueue: () => [{ mdpId: 'mdp-1' }], countryOf: (m: { mdpId: string }) => (m.mdpId === 'mdp-1' ? 'KE' : 'NL'), approvedList: () => [{ mdpId: 'mdp-ok' }] };
+    const corridors = { listCorridors: () => [{ corridorId: 'co-live', status: 'active' }, { corridorId: 'co-draft', status: 'draft' }] };
+    const ratings: Record<string, Record<string, { reviewBy: string }>> = {
+      'corridor:co-live': { pilferage: { reviewBy: past }, hijacking: { reviewBy: ahead } },
+      'corridor:co-draft': { pilferage: { reviewBy: past } },
+      'hub:mdp-ok': { unrest: { reviewBy: past } },
+    };
+    const risk = { openProposals: () => [], ratingsOf: (subject: string, id: string) => ratings[`${subject}:${id}`] ?? {} };
+    const staff = { onStaff: () => [], staffWaiting: () => [] } as unknown as OperatorAccountService;
+    // prettier-ignore
+    const svc = new StaffNoticeService(new NotificationService(new OutboxPushSender()), staff, undefined, new StaffCountryRegistry(), undefined,
+      undefined, undefined, undefined, undefined, undefined, undefined, undefined, hubs as unknown as MdpService,
+      undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, risk as unknown as RiskRegisterService, corridors as unknown as CorridorService);
+    const waiting = svc.waiting(NOW);
+    expect(waiting.find((i) => i.id === 'hub:mdp-1')).toMatchObject({ countries: ['KE'] });
+    expect(waiting.filter((i) => i.id.startsWith('riskdue:')).map((i) => i.id).sort()).toEqual(['riskdue:corridor:co-live:pilferage', 'riskdue:hub:mdp-ok:unrest']);
+  });
+
+  it('the setup key is nobody in particular, and has no notices', () => {
+    const { svc } = setUp();
+    const controller = new StaffNoticesController(svc);
+    const setupKey = { role: 'operator', actorName: 'setup' } as IntrospectionResult;
+    expect(() => controller.settings(setupKey)).toThrow(expect.objectContaining({ code: 'FORBIDDEN' }));
+    const amina = { role: 'operator', actorName: AMINA.name, revocationKey: operatorKey(AMINA.operatorId) } as IntrospectionResult;
+    expect(controller.settings(amina)).toMatchObject({ offDuty: false, devices: 1 });
+  });
+});

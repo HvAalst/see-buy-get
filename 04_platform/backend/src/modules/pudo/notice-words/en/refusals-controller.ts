@@ -199,4 +199,7 @@ export const EN_REFUSALS_CONTROLLER = {
   'refuse.controller.aCardVersionIsAWhole': 'A card version is a whole number',
   'refuse.controller.zonesAreNotAvailableHere': 'Zones are not available here',
   'refuse.controller.findingAnotherShopIsNotRunning': 'Finding another shop is not running in this deployment',
+  // 2026-12-05 — a member of staff's notices (staff-notice.service.ts setSettings).
+  'refuse.controller.quietHoursAreTwoTimes': 'Quiet hours are two times of day, from and to, like 22:00 and 07:00: both, or neither',
+  'refuse.controller.thatIsNotATimeZone': 'That is not a time zone this server knows: let your computer give its own',
 } as const;

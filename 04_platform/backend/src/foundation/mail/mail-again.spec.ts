@@ -300,9 +300,12 @@ describe('an email that could not be handed over', () => {
         }
       }
       // A notice stays worth sending for a day or more — except the one that says "tomorrow": a day late it would
-      // say it of today, so it is worth sending for hours and no longer.
-      expect(briefly).toEqual(['appointment-reminder']);
+      // say it of today, so it is worth sending for hours and no longer; and (2026-12-05) the alarm to staff that
+      // something urgent waits unopened, which hours late says of a thing long decided what the console said at once.
+      expect(briefly.sort()).toEqual(['appointment-reminder', 'staff-waiting']);
       expect(MAIL_TEMPLATES['appointment-reminder'].sendLater).toBeGreaterThanOrEqual(6);
+      // Still worth every try the mail makes before it gives up for the hour (MAIL_AGAIN_AFTER_MIN).
+      expect(MAIL_TEMPLATES['staff-waiting'].sendLater).toBeGreaterThanOrEqual(2);
       expect(never.sort()).toEqual(['email-code', 'password-reset']);
       // The two that say never are the two that carry a code somebody is waiting for.
       for (const id of never) expect(JSON.stringify(MAIL_TEMPLATES[id].sample)).toMatch(/"code"/);

@@ -16,8 +16,15 @@ import { readDeepLink } from '../apps/home/logic';
  *   and handed on at the address shared/launch.ts reads.
  */
 
-type Icon = { src: string; sizes: string; type?: string };
+type Icon = { src: string; sizes: string; type?: string; purpose?: string };
 type Manifest = {
+  name?: string;
+  short_name?: string;
+  start_url?: string;
+  scope?: string;
+  display?: string;
+  orientation?: string;
+  icons?: Icon[];
   description?: string;
   shortcuts?: Array<{ name: string; short_name?: string; description?: string; url: string; icons?: Icon[] }>;
   screenshots?: Array<Icon & { form_factor?: string; label?: string }>;
@@ -25,7 +32,11 @@ type Manifest = {
   share_target?: { action: string; method?: string; enctype?: string; params: Record<string, string | Array<{ name: string; accept: string[] }>> };
 };
 
-/** The apps that install: every app's folder but the console's (vite.config.ts: installable false). The Business app since 2026-11-02. */
+/**
+ * The apps that install as phone apps (an offline worker, shortcuts, install pictures): every app's folder but the console's,
+ * which since 2026-12-05 installs on a desk for its notices only (vite.config.ts: installable 'notices'). The Business app
+ * since 2026-11-02.
+ */
 const INSTALLABLE = ['agent', 'business', 'driver', 'fleet', 'genesis', 'home', 'mdp', 'partner', 'vendor'];
 /** The apps with conversations, which the phone's share list offers. */
 const CHATS = ['agent', 'driver', 'fleet', 'genesis', 'vendor'];
@@ -70,6 +81,7 @@ const sizeOf = (sizes: string) => {
 };
 
 let manifests: Record<string, Manifest> = {};
+let towerManifest: Manifest = {};
 
 beforeAll(async () => {
   // Through a variable on purpose: the config is Node code outside the type-checked tree, and a literal import would pull
@@ -77,21 +89,54 @@ beforeAll(async () => {
   const CONFIG = '../../vite.config.ts';
   const config = (await import(/* @vite-ignore */ CONFIG)) as { manifestFor(id: string): Manifest };
   manifests = Object.fromEntries(INSTALLABLE.map((id) => [id, config.manifestFor(id)]));
+  towerManifest = config.manifestFor('tower');
 }, 60_000);
 
 describe('the apps that install', () => {
-  it('are every app but the console — the Business app among them, since 2026-11-02', () => {
+  it('are every app but the console, which installs for its notices only — the Business app among them, since 2026-11-02', () => {
     const apps = readdirSync(join('src', 'apps'), { withFileTypes: true })
       .filter((e) => e.isDirectory() && e.name !== 'tower')
       .map((e) => e.name)
       .sort();
     expect(apps).toEqual(INSTALLABLE);
     const config = readFileSync('vite.config.ts', 'utf8');
-    // Read from each app's own entry: the console's says it does not install; the Business app's no longer does.
+    // Read from each app's own entry: the console's says it installs for its notices; the Business app's installs whole.
     const entry = (id: string) => new RegExp(`\\n  ${id}: \\{([\\s\\S]*?)\\n  \\},`).exec(config)?.[1] ?? '';
-    expect(entry('tower')).toMatch(/installable: false/);
+    expect(entry('tower')).toMatch(/installable: 'notices'/);
+    expect(entry('tower')).toMatch(/desk: true/);
     expect(entry('business')).toMatch(/base: '\/business\/'/);
-    expect(entry('business')).not.toMatch(/installable: false/);
+    expect(entry('business')).not.toMatch(/installable: (false|'notices')/);
+  });
+});
+
+describe('the console (2026-12-05: installed on a desk, for its notices)', () => {
+  it('has its name and its icons, at the sizes it says, and opens in the window already open', () => {
+    const m = towerManifest;
+    expect(m.name?.trim()).toBeTruthy();
+    expect(m.short_name?.length ?? 99).toBeLessThanOrEqual(12);
+    expect(m.description?.length ?? 0).toBeGreaterThan(40);
+    expect(m).toMatchObject({ start_url: '/', scope: '/', display: 'standalone' });
+    const icons = m.icons ?? [];
+    expect(icons.map((i) => `${i.sizes}${i.purpose ? ` ${i.purpose}` : ''}`).sort()).toEqual(['192x192', '512x512', '512x512 maskable']);
+    for (const icon of icons) expect({ src: icon.src, ...pngSize('tower', icon.src) }).toMatchObject({ src: icon.src, ...sizeOf(icon.sizes) });
+    const mode = m.launch_handler?.client_mode;
+    expect(Array.isArray(mode) ? mode[0] : mode).toBe('focus-existing');
+  });
+
+  it('has nothing a phone app has: a desk turns no screen, and there are no shortcuts, install pictures or share list', () => {
+    const m = towerManifest;
+    expect(m.orientation).toBeUndefined();
+    expect(m.shortcuts ?? []).toEqual([]);
+    expect(m.screenshots ?? []).toEqual([]);
+    expect(m.share_target).toBeUndefined();
+  });
+
+  it('is linked from its page with the sign-in of the gate in front of it, so the browser may read it there', () => {
+    // The console stands behind its own entrance (an access gate or an address list): a manifest fetched without it is refused.
+    const page = readFileSync(join('src', 'apps', 'tower', 'index.html'), 'utf8');
+    expect(page).toMatch(/<link rel="manifest" href="manifest\.webmanifest" crossorigin="use-credentials" \/>/);
+    expect(page).toMatch(/<link rel="apple-touch-icon" href="icons\/apple-touch-icon\.png" \/>/);
+    expect(pngSize('tower', 'icons/apple-touch-icon.png')).not.toBeNull();
   });
 });
 

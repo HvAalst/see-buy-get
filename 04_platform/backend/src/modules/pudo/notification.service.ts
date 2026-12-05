@@ -240,7 +240,11 @@ export class NotificationService {
    * in-app centre reads), THEN fan it out to their devices. Recording first means a push-delivery
    * hiccup never loses the notification — the user still sees it in-app. Returns the stored record.
    */
-  async notify(ownerDid: string, payload: NotificationPayload, opts?: { push?: boolean }): Promise<NotificationRecord> {
+  async notify(ownerDid: string, payload: NotificationPayload, opts?: { push?: boolean; replaces?: boolean; countUnread?: boolean }): Promise<NotificationRecord> {
+    // 2026-12-05 — `replaces`: one notice of a tag stands in the bell while it is unread, as a phone shows one; a newer one
+    // takes its place (a member of staff's "3 wait" becomes "4 wait"). What was read stays, as what happened.
+    const tag = opts?.replaces && payload.tag ? payload.tag : undefined;
+    if (tag) for (const old of this.inboxOfOwner.of(ownerDid)) if (old.ownerDid === ownerDid && old.tag === tag && !old.readAt) this.inbox.delete(old.id);
     const record: NotificationRecord = {
       id: `ntf_${randomBytes(8).toString('hex')}`,
       ownerDid,
@@ -251,6 +255,7 @@ export class NotificationService {
       data: payload.data,
       createdAt: new Date().toISOString(),
       ...(payload.say ? { say: payload.say } : {}),
+      ...(tag ? { tag } : {}),
     };
     this.inbox.set(record.id, record);
     // A fleet office with its screens open sees the bell's count move now, not when it is next opened.
@@ -262,7 +267,8 @@ export class NotificationService {
     // way — a driver's chat message, which the Play app shows itself and the car reads aloud — keeps it in the bell's
     // inbox and pushes nothing. Never a notice about the account's own safety.
     if (opts?.push === false && payload.kind !== 'security') return record;
-    await this.pushToOwner(ownerDid, payload);
+    // 2026-12-05 — `countUnread`: the icon's number pushed is the bell's, this notice in it (a member of staff's console).
+    await this.pushToOwner(ownerDid, opts?.countUnread ? { ...payload, unread: this.unreadCount(ownerDid) } : payload);
     return record;
   }
 
@@ -355,5 +361,22 @@ export class NotificationService {
       }
     }
     if (read) this.live?.toOwner(ownerDid);
+  }
+
+  /**
+   * 2026-12-05 — WHAT A NOTICE SAID IS NO LONGER SO: the unread notice of a tag is marked read, since nothing of it waits any
+   * more (a member of staff's "a critical case nobody has taken", taken by a colleague since). How many.
+   */
+  settleTag(ownerDid: string, tag: string): number {
+    const now = new Date().toISOString();
+    let settled = 0;
+    for (const n of this.inboxOfOwner.of(ownerDid)) {
+      if (n.ownerDid !== ownerDid || n.tag !== tag || n.readAt) continue;
+      n.readAt = now;
+      this.inbox.set(n.id, n);
+      settled += 1;
+    }
+    if (settled) this.live?.toOwner(ownerDid);
+    return settled;
   }
 }

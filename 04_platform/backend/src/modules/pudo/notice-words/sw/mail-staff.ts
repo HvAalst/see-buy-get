@@ -156,6 +156,12 @@ export const SW_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.staff-account-news.countriesChanged.what': '{name} sasa anafanya kazi katika {countries}, badala ya {before} — ombi la {askedBy}, idhini ya {approvedBy}.',
   'mail.staff-account-news.countriesChanged.next': '{name} alitolewa nje na ataingia tena ili kufanya kazi katika nchi mpya.',
   // 2026-11-30 — a national rule set aside, confirmed, enforced again, or a number of it changed.
+  'mail.staff-waiting.subject': 'SeeBuyGet: jambo la dharura linasubiri kwenye kiweko, na hakuna aliyelifungua',
+  'mail.staff-waiting.heading': 'Jambo la dharura linasubiri kwenye kiweko',
+  'mail.staff-waiting.factWhen': 'Linasubiri tangu',
+  'mail.staff-waiting.warnTitle': 'Cha kufanya',
+  'mail.staff-waiting.button': 'Fungua kiweko cha opereta',
+  'mail.staff-waiting.reason': 'Unapokea barua pepe hii kwa sababu una akaunti ya mfanyakazi wa SeeBuyGet yenye jukumu na nchi ambazo jambo hili linazihusu, na hakuna aliyelifungua kwenye kiweko ndani ya dakika {minutes}. Ukiwa nje ya zamu, unatumiwa barua pepe tu wakati hakuna yeyote linayemhusu aliye zamuni.',
   'mail.national-rule-news.subject': 'SeeBuyGet: kanuni ya kitaifa',
   'mail.national-rule-news.heading': 'Kanuni ya kitaifa',
   'mail.national-rule-news.warnTitle': 'Kinachofuata sasa',

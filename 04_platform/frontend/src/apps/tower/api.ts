@@ -1,9 +1,11 @@
 import {
+  createNotificationsApi,
   createSeededClient,
   createOperatorApi,
   makeConfig,
   publicRequest,
   type AppClient,
+  type NotificationsApi,
   type OperatorApi,
   type Result,
   type SbgConfig,
@@ -291,4 +293,72 @@ export function sendStaffLink(client: TowerClient, operatorId: string): Promise<
 /** The setup key asked to take a colleague's sign-in away: stop it. */
 export function stopStaffRemoval(client: TowerClient, operatorId: string): Promise<Result<StaffRow>> {
   return client.client.sbg.request((raw) => raw.POST(`/v1/sbg/operators/${encodeURIComponent(operatorId)}/removal/stop` as never, {} as never) as never) as Promise<Result<StaffRow>>;
+}
+
+/* ----------------------------------------------------------------- notices -- */
+
+/**
+ * 2026-12-05 — THE SCREENS A STAFF NOTICE OPENS (the server's NOTICE_SCREENS, staff-notice.types.ts): opening one of them is
+ * seeing what is urgent there, so nobody is told of it again for having waited.
+ */
+export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'risks', 'network', 'presence'] as const;
+export type NoticeScreen = (typeof NOTICE_SCREENS)[number];
+
+export function isNoticeScreen(screen: string): screen is NoticeScreen {
+  return (NOTICE_SCREENS as readonly string[]).includes(screen);
+}
+
+/** A member of staff's own say over their notices, as the server keeps it. */
+export interface StaffNoticeSettings {
+  offDuty: boolean;
+  /** Quiet hours, HH:MM on their own clock — both, or neither. */
+  quietFrom?: string;
+  quietTo?: string;
+  /** Their clock (IANA): quiet hours and the morning's notice are on it. */
+  zone: string;
+  /** How many computers their notices are pushed to. */
+  devices: number;
+}
+
+/** This computer's time zone, as the browser gives it; UTC where it gives none. */
+export function thisComputersZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {
+    return 'UTC';
+  }
+}
+
+/**
+ * 2026-12-05 — A MEMBER OF STAFF'S OWN NOTICES, read and switched the way every app's are (shared/usePush.ts, the shared
+ * bell): the same calls, on the staff routes — their bell, the computers notices are pushed to, a test. Turning notices
+ * on on a computer gives its time zone too, so quiet hours and the morning are on the clock the person works by.
+ */
+export function staffNoticesApi(client: TowerClient): NotificationsApi {
+  const sbg = client.client.sbg;
+  return {
+    // The server's push key is the same for everybody: the public route every app asks.
+    vapidPublicKey: createNotificationsApi(sbg).vapidPublicKey,
+    subscribe: (sub) => sbg.request<never>((raw) => raw.POST('/v1/sbg/operators/me/notices/subscribe' as never, { body: { ...sub, zone: thisComputersZone() } } as never) as never),
+    unsubscribe: (endpoint) => sbg.request<never>((raw) => raw.DELETE('/v1/sbg/operators/me/notices/subscribe' as never, { body: { endpoint } } as never) as never),
+    test: () => sbg.request<never>((raw) => raw.POST('/v1/sbg/operators/me/notices/test' as never, {} as never) as never),
+    inbox: (query = {}) => sbg.request<never>((raw) => raw.GET('/v1/sbg/operators/me/notices' as never, { params: { query } } as never) as never),
+    markRead: (id) => sbg.request<never>((raw) => raw.POST(`/v1/sbg/operators/me/notices/${encodeURIComponent(id)}/read` as never, {} as never) as never),
+    markAllRead: () => sbg.request<never>((raw) => raw.POST('/v1/sbg/operators/me/notices/read-all' as never, {} as never) as never),
+  };
+}
+
+/** Their say over their notices, and how many computers they are pushed to. */
+export function staffNoticeSettings(client: TowerClient): Promise<Result<StaffNoticeSettings>> {
+  return client.client.sbg.request((raw) => raw.GET('/v1/sbg/operators/me/notices/settings' as never, {} as never) as never) as Promise<Result<StaffNoticeSettings>>;
+}
+
+/** Off duty, quiet hours (both, or neither: empty clears them) and their clock. What is left out stays as it was. */
+export function saveStaffNoticeSettings(client: TowerClient, input: { offDuty?: boolean; quietFrom?: string; quietTo?: string; zone?: string }): Promise<Result<StaffNoticeSettings>> {
+  return client.client.sbg.request((raw) => raw.PUT('/v1/sbg/operators/me/notices/settings' as never, { body: input } as never) as never) as Promise<Result<StaffNoticeSettings>>;
+}
+
+/** A screen of theirs is open and in front of them: what is urgent there and theirs is opened. */
+export function staffNoticeSeen(client: TowerClient, screen: NoticeScreen): Promise<Result<{ opened: number }>> {
+  return client.client.sbg.request((raw) => raw.POST('/v1/sbg/operators/me/notices/seen' as never, { body: { screen } } as never) as never) as Promise<Result<{ opened: number }>>;
 }

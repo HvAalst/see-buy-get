@@ -165,6 +165,16 @@ export class CompanyPaperReportService {
     return [...this.cases.values()].filter((c) => c.state === 'open').length;
   }
 
+  /**
+   * 2026-12-05 — the open cases, for staff notices: each waits on one of us — to dismiss it or propose the strike — or, a
+   * strike proposed, on a different member of staff (`first`, who proposed it, and is not told of it).
+   */
+  staffWaiting(): Array<{ caseId: string; entityId: string; first?: { name: string; key?: string } }> {
+    return [...this.cases.values()]
+      .filter((c) => c.state === 'open')
+      .map((c) => ({ caseId: c.caseId, entityId: c.entityId, ...(c.proposal ? { first: { name: c.proposal.by, key: c.proposal.byKey } } : {}) }));
+  }
+
   /** What was attached, with whether it still matches the fingerprint it arrived under. For staff. */
   evidenceFile(caseId: string, evidenceId: string): { contentType: string; bytes: Buffer; fingerprint: string; intact: boolean } {
     const kept = this.evidence.get(evidenceId);

@@ -411,6 +411,30 @@ export class OperatorAccountService {
     return { ok: true };
   }
 
+  /**
+   * 2026-12-05 — WHO ON STAFF CAN BE TOLD what waits (staff-notice.service.ts): everybody who can sign in, with the roles and
+   * countries that decide what is theirs, and the address an escalation is emailed to. Never a hash or a secret.
+   */
+  onStaff(): Array<{ operatorId: string; name: string; email: string; roles: StaffRole[]; countries: string[] }> {
+    return this.signers().map((a) => ({ operatorId: a.operatorId, name: a.name, email: a.email, roles: heldRoles(a), countries: heldCountries(a) }));
+  }
+
+  /**
+   * 2026-12-05 — the requests waiting for a second member of staff, for staff notices: the countries they touch (asked for,
+   * and held now), who asked (`first`), and for a change of an account, whose (`about`): neither is told of it.
+   */
+  staffWaiting(now: number = Date.now()): Array<{ proposalId: string; countries: string[]; first: { name: string; key: string }; about?: { name: string; key: string } }> {
+    return this.waiting(now).map((p) => {
+      const about = p.kind && p.operatorId ? [...this.accounts.values()].find((a) => a.operatorId === p.operatorId) : undefined;
+      return {
+        proposalId: p.proposalId,
+        countries: this.proposalCountries(p.proposalId) ?? [],
+        first: { name: p.askedBy, key: operatorKey(p.askedById) },
+        ...(about ? { about: { name: about.name, key: operatorKey(about.operatorId) } } : {}),
+      };
+    });
+  }
+
   /** Every staff account still able to sign in, oldest first. Never a salt, a hash or a secret. */
   list(now: number = Date.now()): OperatorAccountView[] {
     // Not `.map(viewOf)`: that hands the row's position to the view as its clock, and a reset that lapsed a week ago

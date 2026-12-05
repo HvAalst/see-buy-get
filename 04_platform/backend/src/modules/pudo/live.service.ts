@@ -9,8 +9,12 @@ import { GlosEvent } from '../../foundation/events/glos-events';
 export const LIVE_TOPICS = ['changed', 'bell', 'orders', 'loads', 'plan', 'vehicles', 'runs', 'cases', 'map', 'owed'] as const;
 export type LiveTopic = (typeof LIVE_TOPICS)[number];
 
-/** Who is listening: the network's console (staff, and the administrators of our companies), or one fleet's office. */
-export type LiveListener = { kind: 'console' } | { kind: 'fleet'; fleetDid: string } | { kind: 'partner'; partnerEntityId: string };
+/**
+ * Who is listening: the network's console (staff, and the administrators of our companies), or one fleet's office. A member
+ * of staff's console carries their sign-in's key (2026-12-05): whose console is open, so what is told to them while it is
+ * open reaches their bell at once and is not also pushed to a computer they are already looking at.
+ */
+export type LiveListener = { kind: 'console'; staffKey?: string } | { kind: 'fleet'; fleetDid: string } | { kind: 'partner'; partnerEntityId: string };
 
 /** The least time between two messages to one connection: what changes in between is said together, once. */
 export const LIVE_GAP_MS = 2_000;
@@ -98,6 +102,15 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
    */
   toOwner(ownerDid: string | undefined, topic: LiveTopic = 'bell', now: number = Date.now()): void {
     this.toFleet(ownerDid, topic, now);
+    // 2026-12-05 — a member of staff's bell, kept under their sign-in's key: their own console screens, nobody else's.
+    if (!ownerDid) return;
+    for (const c of this.connections.values()) if (c.who.kind === 'console' && c.who.staffKey === ownerDid) this.queue(c, topic, now);
+  }
+
+  /** 2026-12-05 — whether this member of staff has a console open now (their sign-in's key): what waits is on their screen. */
+  consoleOpenFor(staffKey: string): boolean {
+    for (const c of this.connections.values()) if (c.who.kind === 'console' && c.who.staffKey === staffKey) return true;
+    return false;
   }
 
   /** 2026-11-20 — something one partner's own people read may have changed: told to that partner's screens only (3c). */

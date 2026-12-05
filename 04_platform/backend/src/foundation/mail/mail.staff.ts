@@ -15,6 +15,11 @@ export interface StaffMailParams {
   'staff-account-news': { what: SayValue; next: SayValue; when: string };
   /** 2026-11-30 — a national rule of a country changed state, or one of its numbers did: said to that country's administrators. */
   'national-rule-news': { what: SayValue; next: SayValue; when: string };
+  /**
+   * 2026-12-05 — something urgent waits in the console and nobody opened it within `minutes` of being told (staff
+   * notices): to everybody it is for. Counts and the console's own screen names only.
+   */
+  'staff-waiting': { what: SayValue; next: SayValue; when: string; minutes: number };
   /** The system raised a company's payout run this morning: one member of staff with the money role checks it and approves sending (2026-10-27). */
   'payout-run-waiting': { company: string; day: string; count: number; total: SayValue; skipped: number };
   'access-removed': { email: string; what: SayValue; removedBy: string; when: string };
@@ -139,6 +144,33 @@ export const STAFF_MAILS: MailTemplates<keyof StaffMailParams> = {
         { kind: 'button', label: w.say('mail.staff-account-news.button'), href: appUrl('console') },
       ],
       reason: w.say('mail.staff-account-news.reason'),
+    }),
+  },
+  'staff-waiting': {
+    title: 'Something urgent waits in the console, and nobody has opened it',
+    sentWhen:
+      'A critical case nobody has taken, a message about somebody’s safety, or a decision waiting for a second member of staff has waited 30 minutes after it was told and nobody opened it in the console: to every member of staff it is for (on duty, or all of them when nobody is); where no member of staff can open it at all, to the administrators.',
+    wired: true,
+    // An alarm: two hours late, the console has said it many times over.
+    sendLater: 2,
+    sample: {
+      what: 'Cases: 1, Damage claims: 1, in Kenya. Everybody it is for is told now: open the console and take it.',
+      next: 'Open the operator console and take it. You are emailed once about each; it waits in the console until somebody decides it.',
+      when: '2026-12-05T09:12:00Z',
+      minutes: 30,
+    },
+    phrased: true,
+    build: (p, w) => ({
+      subject: w.say('mail.staff-waiting.subject'),
+      preheader: w.text(p.what),
+      blocks: [
+        { kind: 'heading', text: w.say('mail.staff-waiting.heading') },
+        { kind: 'paragraph', text: w.text(p.what) },
+        { kind: 'facts', rows: [[w.say('mail.staff-waiting.factWhen'), w.when(p.when)]] },
+        { kind: 'warning', title: w.say('mail.staff-waiting.warnTitle'), text: w.text(p.next) },
+        { kind: 'button', label: w.say('mail.staff-waiting.button'), href: appUrl('console') },
+      ],
+      reason: w.say('mail.staff-waiting.reason', { minutes: p.minutes }),
     }),
   },
   'national-rule-news': {

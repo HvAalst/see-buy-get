@@ -156,6 +156,12 @@ export const NL_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.staff-account-news.countriesChanged.what': '{name} werkt nu in {countries}, in plaats van {before} — gevraagd door {askedBy}, goedgekeurd door {approvedBy}.',
   'mail.staff-account-news.countriesChanged.next': '{name} is uitgelogd en logt opnieuw in om in de nieuwe landen te werken.',
   // 2026-11-30 — a national rule set aside, confirmed, enforced again, or a number of it changed.
+  'mail.staff-waiting.subject': 'SeeBuyGet: er wacht iets dringends in de console, en niemand heeft het geopend',
+  'mail.staff-waiting.heading': 'Er wacht iets dringends in de console',
+  'mail.staff-waiting.factWhen': 'Wacht sinds',
+  'mail.staff-waiting.warnTitle': 'Wat je doet',
+  'mail.staff-waiting.button': 'Open de operatorconsole',
+  'mail.staff-waiting.reason': 'Je krijgt deze e-mail omdat je een medewerkersaccount van SeeBuyGet hebt met de rol en de landen waarvoor dit is, en niemand het binnen {minutes} minuten in de console opende. Ben je niet in dienst, dan krijg je alleen een e-mail als niemand voor wie het is in dienst is.',
   'mail.national-rule-news.subject': 'SeeBuyGet: een nationale regel',
   'mail.national-rule-news.heading': 'Een nationale regel',
   'mail.national-rule-news.warnTitle': 'Wat er nu gebeurt',

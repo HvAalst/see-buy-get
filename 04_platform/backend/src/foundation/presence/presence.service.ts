@@ -399,6 +399,16 @@ export class PresenceService implements OnApplicationBootstrap {
     return proposal;
   }
 
+  /**
+   * 2026-12-05 — the changes waiting for a second person, for staff notices: the country it is about, and who proposed it
+   * (`first`, who is not told of it).
+   */
+  staffWaiting(now = Date.now()): Array<{ proposalId: string; jurisdiction: string; first: Signer }> {
+    return this.listProposals(now)
+      .filter((p) => p.status === 'pending')
+      .map((p) => ({ proposalId: p.proposalId, jurisdiction: p.jurisdiction, first: this.proposerOf(p) }));
+  }
+
   /** Every proposal, waiting ones first, then the most recent. Expiry is applied as they are read. */
   listProposals(now = Date.now()): PresenceProposal[] {
     const all = [...this.proposals.values()];

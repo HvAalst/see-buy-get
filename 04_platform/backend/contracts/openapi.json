@@ -50290,6 +50290,273 @@
         ]
       }
     },
+    "/v1/sbg/operators/me/notices": {
+      "get": {
+        "operationId": "StaffNotices.inbox",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "older",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          },
+          {
+            "name": "x-sbg-words-country",
+            "in": "header",
+            "description": "The country whose review of the language the console reads its words in",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-sbg-lang",
+            "in": "header",
+            "description": "The language the console speaks (en, sw, nl, am, bg)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Their bell, newest first, in the console's language; and how many are unread.",
+        "tags": [
+          "StaffNotices"
+        ]
+      }
+    },
+    "/v1/sbg/operators/me/notices/{id}/read": {
+      "post": {
+        "operationId": "StaffNotices.read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "One of their notices read.",
+        "tags": [
+          "StaffNotices"
+        ]
+      }
+    },
+    "/v1/sbg/operators/me/notices/read-all": {
+      "post": {
+        "operationId": "StaffNotices.readAll",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "All of their notices read.",
+        "tags": [
+          "StaffNotices"
+        ]
+      }
+    },
+    "/v1/sbg/operators/me/notices/subscribe": {
+      "post": {
+        "operationId": "StaffNotices.subscribe",
+        "parameters": [
+          {
+            "name": "x-sbg-words-country",
+            "in": "header",
+            "description": "The country whose review of the language the console reads its words in",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-sbg-lang",
+            "in": "header",
+            "description": "The language the console speaks (en, sw, nl, am, bg)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffSubscribeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Notices on, on this computer: pushed in the console's language, on this computer's clock.",
+        "tags": [
+          "StaffNotices"
+        ]
+      },
+      "delete": {
+        "operationId": "StaffNotices.unsubscribe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnsubscribeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Notices off, on this computer.",
+        "tags": [
+          "StaffNotices"
+        ]
+      }
+    },
+    "/v1/sbg/operators/me/notices/test": {
+      "post": {
+        "operationId": "StaffNotices.test",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "A test to every computer they turned notices on on: \"it works\".",
+        "tags": [
+          "StaffNotices"
+        ]
+      }
+    },
+    "/v1/sbg/operators/me/notices/settings": {
+      "get": {
+        "operationId": "StaffNotices.settings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffNoticeSettingsView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Their say over their notices, and how many computers they are pushed to.",
+        "tags": [
+          "StaffNotices"
+        ]
+      },
+      "put": {
+        "operationId": "StaffNotices.setSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffNoticeSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffNoticeSettingsView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StaffNotices"
+        ]
+      }
+    },
+    "/v1/sbg/operators/me/notices/seen": {
+      "post": {
+        "operationId": "StaffNotices.seen",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffNoticeSeenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "A console screen they have open: what is urgent there and theirs is opened — nobody is told of it again for waiting.",
+        "tags": [
+          "StaffNotices"
+        ]
+      }
+    },
     "/v1/settlement/module-info": {
       "get": {
         "operationId": "Sse.info",
@@ -109535,6 +109802,102 @@
         "required": [
           "read",
           "unread"
+        ]
+      },
+      "StaffSubscribeDto": {
+        "type": "object",
+        "properties": {
+          "zone": {
+            "type": "string",
+            "description": "The time zone of this computer (IANA, as the browser gives it): quiet hours and the morning are on this clock"
+          },
+          "endpoint": {
+            "type": "string"
+          },
+          "keys": {
+            "$ref": "#/components/schemas/PushKeysDto"
+          }
+        },
+        "required": [
+          "endpoint",
+          "keys"
+        ]
+      },
+      "StaffNoticeSettingsView": {
+        "type": "object",
+        "properties": {
+          "offDuty": {
+            "type": "boolean"
+          },
+          "quietFrom": {
+            "type": "string",
+            "description": "Quiet hours from, HH:MM on their own clock"
+          },
+          "quietTo": {
+            "type": "string",
+            "description": "Quiet hours to, HH:MM on their own clock"
+          },
+          "zone": {
+            "type": "string",
+            "description": "Their time zone (IANA), as their computer said it"
+          },
+          "devices": {
+            "type": "number",
+            "description": "How many of their computers notices are pushed to"
+          }
+        },
+        "required": [
+          "offDuty",
+          "zone",
+          "devices"
+        ]
+      },
+      "StaffNoticeSettingsDto": {
+        "type": "object",
+        "properties": {
+          "offDuty": {
+            "type": "boolean",
+            "description": "Off duty: told nothing unless something urgent finds nobody on duty"
+          },
+          "quietFrom": {
+            "type": "string",
+            "description": "Quiet hours from, HH:MM on their own clock; empty for none"
+          },
+          "quietTo": {
+            "type": "string",
+            "description": "Quiet hours to, HH:MM on their own clock; empty for none"
+          },
+          "zone": {
+            "type": "string",
+            "description": "Their time zone (IANA)"
+          }
+        }
+      },
+      "StaffNoticeSeenDto": {
+        "type": "object",
+        "properties": {
+          "screen": {
+            "type": "string",
+            "enum": [
+              "messages",
+              "cases",
+              "hazards",
+              "claims",
+              "disposal",
+              "approvals",
+              "businesses",
+              "accountmoves",
+              "iddisputes",
+              "paperreports",
+              "papers",
+              "risks",
+              "network",
+              "presence"
+            ]
+          }
+        },
+        "required": [
+          "screen"
         ]
       },
       "MilestoneTermDto": {

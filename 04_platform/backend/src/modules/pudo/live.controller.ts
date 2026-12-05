@@ -3,13 +3,17 @@ import { Observable } from 'rxjs';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
+import { isStaffAccount } from '../../foundation/auth/setup-key';
 import { LIVE_BEAT_MS, LiveListener, LiveService } from './live.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 
 /** Who a signed-in caller listens as: staff and our companies' administrators the console, a fleet office its fleet. */
 export function listenerOf(actor: IntrospectionResult | undefined): LiveListener {
-  if (actor?.role === 'operator' || actor?.role === 'entity_admin') return { kind: 'console' };
+  // 2026-12-05 — a member of staff's own console says whose it is (their sign-in's key); the setup key and a company's
+  // administrator are nobody a staff notice is for.
+  if (actor?.role === 'operator') return isStaffAccount(actor) ? { kind: 'console', staffKey: actor.revocationKey! } : { kind: 'console' };
+  if (actor?.role === 'entity_admin') return { kind: 'console' };
   if (actor?.role === 'fleet_manager' && actor.tenant) return { kind: 'fleet', fleetDid: actor.tenant };
   // 2026-11-20 — a partner's own people, their own partner's screens (the payments plan, 3c).
   if (actor?.role === 'partner' && actor.tenant) return { kind: 'partner', partnerEntityId: actor.tenant };

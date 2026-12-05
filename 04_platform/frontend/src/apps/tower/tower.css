@@ -1350,6 +1350,27 @@
   margin-inline-end: 8px;
 }
 
+/* 2026-12-05 — a member of staff's bell and their account menu keep to the right together; the bell loses the phone bar's
+   pull to the left (as the Business app's masthead does). */
+.twr-mast__end {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.twr-mast__end .topbar__lead {
+  margin-left: 0;
+}
+
+/* 2026-12-05 — notices, in a member of staff's settings: the switches in a row, quiet hours beside them. */
+.twr-notices__acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
 /* 2026-11-06 — a Bags_Waiting case: the drivers an offer of a bag would reach, each with its button. */
 .twr-bagdrivers {
   display: grid;

@@ -11,12 +11,14 @@ import type { BusinessRow } from './businesses';
 import type { CourierContact, PapersNetworkView } from './papers';
 import type { MoversView } from './movers';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { narrow, type SbgError } from '../../lib/sbg';
+import { narrow, type NotificationsApi, type SbgError } from '../../lib/sbg';
+import { tellScreens } from '../../shared/useLiveTick';
+import { finishQuietly, leaveDevice } from '../../shared/push';
 import { downscaleImage } from '../../shared/media';
 import { uploadFailureSentence } from '../../shared/ui/ErrorNote';
 import { UPLOAD_LIMITS } from '../../shared/upload';
 import { t } from '../../shared/i18n'; // plain t(): these strings are built at action time
-import { changeCompanyPassword, changeStaffPassword, clearCreds, companyLogin, createTowerClient, mintOperatorToken, myCompanyAccount, myStaffAccount, readCreds, saveCreds, staffLogin, towerConfig, type TowerClient, type TowerCreds, type TwoStepSetup } from './api';
+import { changeCompanyPassword, changeStaffPassword, clearCreds, companyLogin, createTowerClient, isNoticeScreen, mintOperatorToken, myCompanyAccount, myStaffAccount, readCreds, saveCreds, staffLogin, staffNoticeSeen, staffNoticesApi, towerConfig, type TowerClient, type TowerCreds, type TwoStepSetup } from './api';
 import { LIVE_READ_GAP_MS, openLive, throttleReads, type LiveState } from '../../shared/live';
 import { readsAgainLive } from './live';
 import type { ConstraintView } from './logic';
@@ -363,6 +365,11 @@ export interface TowerActions {
   createCompany(kind: 'sister' | 'partner', jurisdiction: string, name: string): Promise<boolean>;
   /** The API client, for a screen that owns its own reads (the company record). Null before sign-in. */
   client(): TowerClient | null;
+  /**
+   * 2026-12-05 — a member of staff's own notices, as the bell and the push switch read any app's (shared/usePush.ts): the
+   * same one for as long as they are signed in. Null for the setup key and a company's administrator, who have none.
+   */
+  notices(): NotificationsApi | null;
   /** CA2 — the second person approves a change. The server refuses the proposer; so does the screen. */
   approveProposal(proposalId: string): Promise<void>;
   declineProposal(proposalId: string, reason: string): Promise<void>;
@@ -577,6 +584,8 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
   // The latest state, for callbacks that must not be re-created every time anything changes.
   const stateRef = useRef(state);
   stateRef.current = state;
+  // 2026-12-05 — a member of staff's notices, made once for the client they signed in with (actions.notices).
+  const noticesRef = useRef<{ client: TowerClient; api: NotificationsApi } | null>(null);
 
   /*
    * Round 38 — EVERY READ BELOW ASKS ONLY WHAT THE ROLES REACH. A member of staff holds some of support, vetting, money
@@ -1182,6 +1191,12 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
   );
 
   const signOut = useCallback(() => {
+    // 2026-12-05 — a member of staff signing out takes this computer off their notices: on a desk others share, the next
+    // person does not hear what was meant for the last. Closing the console does not — that is when notices are for.
+    // Asked with the session being left, which the client still holds in memory.
+    const notices = noticesRef.current?.api;
+    if (notices && stateRef.current.creds?.mode === 'staff') void leaveDevice(notices);
+    noticesRef.current = null;
     clearCreds();
     // The picked country goes with the person: the next one signed in reads in their own.
     setPickedCountry(null);
@@ -1267,6 +1282,48 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
   }, [loadHazards, loadCases, loadQueues, loadNetwork, loadMoney, loadHelp, loadCorridors, loadReports, loadPresence, lookupParcel, loadPricing, loadPapers, state.screen, state.entityId, state.lookup, state.helpTopic]);
 
   /*
+   * 2026-12-05 — WHAT IS URGENT, SEEN (staff notices): a member of staff with one of the screens a notice opens in front of
+   * them has seen what is urgent there, and the server is told — nobody is told of it again for having waited, and it is
+   * not sent to everybody half an hour on. Only while the console is in front of them: one left open behind another
+   * window is nobody looking. Said when the screen opens, when they come back to the console, and when the screen has
+   * read itself again live.
+   */
+  /** A member of staff's notices: made once for the client they signed in with. None for the setup key or a company. */
+  const noticesApi = useCallback((): NotificationsApi | null => {
+    const client = clientRef.current;
+    if (!client || stateRef.current.creds?.mode !== 'staff') return null;
+    if (noticesRef.current?.client !== client) noticesRef.current = { client, api: staffNoticesApi(client) };
+    return noticesRef.current.api;
+  }, []);
+  /*
+   * 2026-12-05 — whoever signs in on this computer, where notices are allowed and were not turned off here, has their own
+   * come to it (shared/push.ts, finishQuietly) — the last person's were taken off when they signed out.
+   */
+  useEffect(() => {
+    const api = state.phase === 'ready' ? noticesApi() : null;
+    if (api) void finishQuietly(api);
+  }, [state.phase, state.creds?.mode, state.who?.name, noticesApi]);
+
+  const seenNow = useCallback(() => {
+    const client = clientRef.current;
+    const s = stateRef.current;
+    if (!client || s.phase !== 'ready' || s.creds?.mode !== 'staff' || !isNoticeScreen(s.screen)) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    void staffNoticeSeen(client, s.screen);
+  }, []);
+  useEffect(() => {
+    seenNow();
+  }, [state.phase, state.screen, state.creds?.mode, seenNow]);
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const back = () => {
+      if (document.visibilityState === 'visible') seenNow();
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [seenNow]);
+
+  /*
    * ONE LIVE VIEW (the user, 2026-10-25: "Console and fleet offices"). The console read its queues when it opened and
    * when somebody pressed Refresh, never by itself: a new sign-up, or a colleague's request for a second approval, sat
    * unseen until then. Now, signed in, it listens (shared/live.ts), and when told something changed it reads again
@@ -1293,6 +1350,8 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         await loadExpiring(client);
       }
       if (readsAgainLive(stateRef.current.screen)) await refresh();
+      // What came in while their screen was in front of them, they saw.
+      seenNow();
     };
   });
   useEffect(() => {
@@ -1305,7 +1364,11 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       url: `${config.baseUrl.replace(/\/$/, '')}/v1/sbg/live`,
       clientId: config.clientId,
       token: () => client.client.session.getToken(),
-      onTopics: () => reads.tell(),
+      // 2026-12-05 — the bell hears its own ('bell': a notice arrived or was read elsewhere), as a fleet office's does.
+      onTopics: (topics) => {
+        tellScreens(topics);
+        reads.tell();
+      },
       onState: (now) => setState((s) => (s.live === now ? s : { ...s, live: now === 'off' ? null : now })),
     });
     return () => {
@@ -1545,6 +1608,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         if (stateRef.current.who?.mode === 'operator') void loadPaperReports(client);
       },
       client: () => clientRef.current,
+      notices: noticesApi,
       createCompany: async (kind: 'sister' | 'partner', jurisdiction: string, name: string) => {
         const client = clientRef.current;
         if (!client) return false;

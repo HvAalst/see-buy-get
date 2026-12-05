@@ -1,0 +1,103 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import type { Signer } from '../../foundation/entity/same-person';
+import type { StaffArea } from '../../foundation/auth/staff-areas.table';
+
+/**
+ * 2026-12-05 — STAFF NOTICES (the owner: "The staff console may contain a ton of things to check and confirm. We need
+ * notification of staff when they do not have their console open"; then "build in the order as recommended").
+ *
+ * What waits on staff is told to the members of staff it is for — their role, their countries — in their bell, on the
+ * computers where they turned notices on, and, when nobody opens something urgent, by email. Counts only: never whose,
+ * never a name, a number or a place.
+ *
+ * The groups a notice is said in. `held`, `safety` and `second` go at once: a critical case nobody has taken (goods held
+ * under the tamper protocol, a broken cold chain, a bus nobody can account for, a load held by an authority), somebody
+ * who wrote to us about their safety, and a decision waiting for a second member of staff. The rest are told at most
+ * once an hour, and in the morning.
+ */
+export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'messages', 'hazards', 'risks'] as const;
+export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
+
+/** Told at once, in this order. */
+export const URGENT_ORDER: readonly StaffNoticeGroup[] = ['held', 'safety', 'second'];
+export const URGENT_GROUPS: ReadonlySet<StaffNoticeGroup> = new Set<StaffNoticeGroup>(URGENT_ORDER);
+
+/**
+ * The console screens a notice opens, in the order the console's menu lists them (apps/tower/nav.ts): a notice's lines
+ * are said in the same order, each by the screen's own name.
+ */
+export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'risks', 'network', 'presence'] as const;
+export type NoticeScreen = (typeof NOTICE_SCREENS)[number];
+
+/** An urgent thing nobody has opened this long after it was first told is told to everybody it is for, and emailed. */
+export const ESCALATE_AFTER_MIN = 30;
+
+/** The least time between two notices of what waits that is not urgent, to one member of staff. */
+export const ROUTINE_EVERY_MIN = 60;
+
+/** The hour of the morning, on the member of staff's own clock, the morning's notice is sent from. */
+export const MORNING_HOUR = 8;
+
+/** How often the sweep looks at what waits. */
+export const SWEEP_EVERY_MS = 60_000;
+
+/**
+ * One thing that waits on staff, as the sweep found it: which group it is told in, the console screen it is decided on,
+ * the area whose it is (the area of the console's own list, STAFF_AREAS: the roles that may open it), and the countries
+ * it touches.
+ */
+export interface WaitingItem {
+  /** Stable from one sweep to the next: the queue and the record (`badge:<did>`). */
+  id: string;
+  group: StaffNoticeGroup;
+  /** The console screen it is decided on (the console's Screen keys). */
+  screen: NoticeScreen;
+  area: StaffArea;
+  /**
+   * The countries it touches, as the console's list reads its row. Null: somebody who works in every country only — a
+   * list not yet split by country, or a record whose country is not known.
+   */
+  countries: string[] | null;
+  /** Who is not told of it: the first member of staff of a two-person step, and the person a change is about. */
+  notFor?: Signer[];
+}
+
+/** A member of staff's own say over their notices. */
+export interface StaffNoticeSettings {
+  /** Off duty: told nothing, unless something urgent finds nobody on duty at all. */
+  offDuty: boolean;
+  /** Quiet hours on their own clock (HH:MM to HH:MM, through midnight when the end comes first): nothing but what nobody opened. */
+  quietFrom?: string;
+  quietTo?: string;
+  /** Their own time zone, as their computer said it (IANA): quiet hours and the morning are on this clock. */
+  zone: string;
+}
+
+/** What the sweep remembers of one member of staff between sweeps. */
+export interface StaffNoticeState {
+  /** When they were last told what waits that is not urgent. */
+  routineAt?: string;
+  /** What that told them: told again only when something new arrived. */
+  routineIds?: string[];
+  /** The urgent things they were told, by group: told again only when something new arrived. */
+  urgentIds?: Partial<Record<StaffNoticeGroup, string[]>>;
+  /** The day (on their clock) they were sent the morning's notice, or the morning was passed with nothing to tell. */
+  morningDay?: string;
+}
+
+/** What the sweep remembers of one urgent thing: when it was first seen and told, opened, and told to everybody. */
+export interface StaffItemState {
+  seenAt: string;
+  toldAt?: string;
+  openedAt?: string;
+  escalatedAt?: string;
+}
+
+/** A member of staff's notices, as their Settings reads them. */
+export class StaffNoticeSettingsView {
+  @ApiProperty() offDuty!: boolean;
+  @ApiPropertyOptional({ description: 'Quiet hours from, HH:MM on their own clock' }) quietFrom?: string;
+  @ApiPropertyOptional({ description: 'Quiet hours to, HH:MM on their own clock' }) quietTo?: string;
+  @ApiProperty({ description: 'Their time zone (IANA), as their computer said it' }) zone!: string;
+  @ApiProperty({ description: 'How many of their computers notices are pushed to' }) devices!: number;
+}

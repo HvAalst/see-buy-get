@@ -156,6 +156,12 @@ export const BG_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.staff-account-news.countriesChanged.what': '{name} вече работи в: {countries}, вместо {before} — поискано от {askedBy}, одобрено от {approvedBy}.',
   'mail.staff-account-news.countriesChanged.next': '{name} беше отписан и влиза отново, за да работи в новите държави.',
   // 2026-11-30 — a national rule set aside, confirmed, enforced again, or a number of it changed.
+  'mail.staff-waiting.subject': 'SeeBuyGet: нещо спешно чака в конзолата и никой не го е отворил',
+  'mail.staff-waiting.heading': 'Нещо спешно чака в конзолата',
+  'mail.staff-waiting.factWhen': 'Чака от',
+  'mail.staff-waiting.warnTitle': 'Какво да направите',
+  'mail.staff-waiting.button': 'Отвори операторската конзола',
+  'mail.staff-waiting.reason': 'Получавате този имейл, защото имате служителски профил в SeeBuyGet с ролята и държавите, за които е това, и никой не го е отворил в конзолата до {minutes} минути. Когато не сте на смяна, получавате имейл само ако никой, за когото е, не е на смяна.',
   'mail.national-rule-news.subject': 'SeeBuyGet: национално правило',
   'mail.national-rule-news.heading': 'Национално правило',
   'mail.national-rule-news.warnTitle': 'Какво следва сега',

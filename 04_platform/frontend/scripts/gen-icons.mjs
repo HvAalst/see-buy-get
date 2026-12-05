@@ -295,7 +295,7 @@ const GLYPHS = {
   ),
   // 2026-11-20 — The Partner: two rings linked — a company that carries for the network, and the network it carries for.
   partner: union(ring(0.33, 0.5, 0.16, 0.27), ring(0.67, 0.5, 0.16, 0.27)),
-  // The console (a tab only, never installed): a desk with a screen.
+  // The console (installed on a computer for its notices since 2026-12-05): a desk with a screen.
   tower: union(
     roundRect(0.3, 0.12, 0.7, 0.3, 0.06),
     roundRect(0.43, 0.3, 0.57, 0.76, 0.05),
@@ -303,14 +303,11 @@ const GLYPHS = {
   ),
 };
 
-/**
- * Apps that never install, and therefore need a TAB icon and nothing else.
- *
- * The operator console is a page on a desk (see AppSpec.installable in vite.config.ts): it ships no
- * manifest, so a launcher icon and an apple-touch icon would be files nothing ever references —
- * and every unreferenced file in a build output is one somebody later has to work out the fate of.
+/*
+ * Every app installs now, and gets all six. The operator console was a tab only, its two favicons and nothing else; since
+ * 2026-12-05 it installs on a computer for its notices (AppSpec.installable 'notices' in vite.config.ts), and its manifest
+ * and its notices use the launcher icons too.
  */
-const TAB_ONLY = ['tower'];
 
 /** `home` is the network's own front door, so it wears the real mark rather than a glyph. */
 const BRAND_APPS = ['home'];
@@ -399,12 +396,10 @@ for (const app of apps) {
   mkdirSync(dir, { recursive: true });
   const written = [];
   for (const v of VARIANTS) {
-    if (TAB_ONLY.includes(app) && !v.file.startsWith('favicon-')) continue;
     const rgb = BRAND_APPS.includes(app) ? drawBrand(v.size, tile, v.brandScale) : drawGlyph(v.size, GLYPHS[app], v.scale);
     writeFileSync(resolve(dir, v.file), encodePng(v.size, rgb));
     written.push(v.file);
   }
-  // Reports what it WROTE, not what it might have: the tab-only apps write two of the six, and a line
-  // claiming otherwise is how a missing icon goes unnoticed.
+  // Reports what it WROTE, not what it might have: a line claiming otherwise is how a missing icon goes unnoticed.
   console.log(`icons: ${app} -> ${written.join(', ')}`);
 }

@@ -1,0 +1,145 @@
+import { STAFF_AREAS } from '../../foundation/auth/staff-areas.table';
+import { countrySourceOf } from '../../foundation/auth/staff-country-sources';
+import { WORKING_ROLES } from '../../foundation/auth/staff-roles';
+import { staffNoticeSources, type NoticeReads } from './staff-notice.sources';
+import { NOTICE_SCREENS } from './staff-notice.types';
+
+/*
+ * 2026-12-05 — WHAT A STAFF NOTICE TELLS IS READ WHERE THE CONSOLE READS IT. Each source names the console's own list: the
+ * roles a notice of it reaches are that list's, and its rows' countries are read by that list's rule. Held to here, so a
+ * source cannot name a list that is not a staff list, or one whose country rule it cannot follow.
+ */
+const none = () => [];
+const EVERY: Required<NoticeReads> = {
+  cases: { openNow: none },
+  parcels: { openDisputes: none },
+  dispatch: { openFreightClaims: none, holdQueue: none },
+  unclaimed: { awaitingDisposal: none },
+  agents: { kycQueue: none },
+  drivers: { kycQueue: none, idPhotoQueue: none, badgePhotoQueue: none },
+  fleets: { setupWaiting: none },
+  hubs: { papersQueue: none },
+  businesses: { checksWaiting: none },
+  gs1: { staffWaiting: none },
+  moves: { staffWaiting: none },
+  idDisputes: { staffWaiting: none },
+  paperReports: { staffWaiting: none },
+  papers: { networkReport: () => ({ couriers: [], vehicles: [], carrierPapers: [], shops: [] }) },
+  support: { inbox: () => ({ items: [] }) },
+  constraints: { disputed: none },
+  risks: { openProposals: none, overdue: none },
+  staff: { staffWaiting: none },
+  presence: { staffWaiting: none },
+};
+
+describe('staff notice sources', () => {
+  const sources = staffNoticeSources(EVERY);
+
+  it('one for each list, each once', () => {
+    expect(sources.length).toBeGreaterThanOrEqual(20);
+    expect(new Set(sources.map((s) => s.key)).size).toBe(sources.length);
+  });
+
+  it('each names a staff list of a working role: a notice of it reaches exactly who may open it', () => {
+    for (const s of sources) {
+      expect(`${s.route}: ${s.route.startsWith('GET sbg/')}`).toBe(`${s.route}: true`);
+      expect(`${s.route}: ${(WORKING_ROLES as readonly string[]).includes(STAFF_AREAS[s.route] ?? '')}`).toBe(`${s.route}: true`);
+    }
+  });
+
+  it('each list’s country rule is declared, and one the source can follow: a list of rows, or every country', () => {
+    for (const s of sources) {
+      const declared = countrySourceOf(s.route);
+      expect(`${s.route}: ${Boolean(declared)}`).toBe(`${s.route}: true`);
+      expect(`${s.route}: ${'list' in declared! || 'every' in declared!}`).toBe(`${s.route}: true`);
+      if (!('list' in declared!)) continue;
+      // The list of the answer the source reads is one the route names (or the route's rule for every list of it).
+      const places = declared.list.map((r) => r.at ?? '');
+      expect(`${s.route}: ${places.includes(s.at ?? '') || places.includes('*')}`).toBe(`${s.route}: true`);
+    }
+  });
+
+  it('every screen the console counts as waiting has a source, and each source opens one of the console’s screens', () => {
+    const waitingScreens = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'risks'];
+    for (const screen of waitingScreens) expect(`${screen}: ${sources.some((s) => s.screen === screen)}`).toBe(`${screen}: true`);
+    for (const s of sources) expect(NOTICE_SCREENS).toContain(s.screen);
+  });
+
+  it('a decision waiting for a second person is told as one, and never to the first — nor to the person a change is about', () => {
+    const first = { name: 'Dawit Bekele', key: 'operator:op-dawit' };
+    const zara = { name: 'Zara Phiri', key: 'operator:op-zara' };
+    const reads: NoticeReads = {
+      dispatch: { openFreightClaims: none, holdQueue: () => [{ freightId: 'f1', country: 'KE', pendingOverride: { by: first.name, byKey: first.key, at: '2026-12-05T09:00:00Z' } }] },
+      fleets: { setupWaiting: () => [{ did: 'fl1', jurisdiction: 'KE', step: 'approve', first }] },
+      businesses: { checksWaiting: () => [{ entityId: 'b1', country: 'KE', state: 'checking', first }] },
+      gs1: { staffWaiting: () => [{ disputeId: 'g1', state: 'proposed', first }] },
+      moves: { staffWaiting: () => [{ moveId: 'm1', state: 'checked', first }] },
+      idDisputes: { staffWaiting: () => [{ disputeId: 'i1', second: true, first }] },
+      paperReports: { staffWaiting: () => [{ caseId: 'p1', entityId: 'e1', first }] },
+      staff: { staffWaiting: () => [{ proposalId: 's1', countries: ['KE'], first, about: zara }] },
+      presence: { staffWaiting: () => [{ proposalId: 'r1', jurisdiction: 'KE', first }] },
+    };
+    const rows = staffNoticeSources(reads).flatMap((s) => s.read(Date.UTC(2026, 11, 5)).map((r) => ({ key: s.key, ...r, group: r.group ?? s.group })));
+    expect(rows.map((r) => r.key).sort()).toEqual(['account-moves', 'businesses', 'fleets', 'gs1', 'holds', 'id-disputes', 'paper-reports', 'presence', 'staff']);
+    for (const r of rows) expect(`${r.key}: ${r.group} ${JSON.stringify(r.notFor?.[0])}`).toBe(`${r.key}: second ${JSON.stringify(first)}`);
+    expect(rows.find((r) => r.key === 'staff')!.notFor).toEqual([first, zara]);
+    // A first part kept under a name alone (an older record) still keeps the second part from that person.
+    const byName = staffNoticeSources({ moves: { staffWaiting: () => [{ moveId: 'm2', state: 'checked', first: { name: first.name } }] } })[0].read(Date.UTC(2026, 11, 5));
+    expect(byName[0].notFor).toEqual([{ name: first.name }]);
+  });
+
+  it('a new badge photo is a new thing to look at, though the driver is the same', () => {
+    const idOf = (sentAt: string) =>
+      staffNoticeSources({ drivers: { kycQueue: none, idPhotoQueue: none, badgePhotoQueue: () => [{ did: 'd1', portraitSent: { sentAt } }] } })
+        .find((s) => s.key === 'badge-photos')!
+        .read(0)[0].id;
+    expect(idOf('2026-12-05T09:00:00Z')).not.toBe(idOf('2026-12-05T10:00:00Z'));
+  });
+
+  it('papers on the road, row for row as the console counts them: off the road, or something sent to look at — nothing else', () => {
+    const reads: NoticeReads = {
+      papers: {
+        networkReport: () => ({
+          couriers: [
+            { did: 'c-off', offRoad: ['licence'] },
+            { did: 'c-renewed', offRoad: [], renewal: { sentAt: '2026-12-05T09:00:00Z' } },
+            { did: 'c-fine', offRoad: [] },
+          ],
+          vehicles: [
+            { vehicleId: 'v-off', offRoad: ['inspection'] },
+            { vehicleId: 'v-fine', offRoad: [] },
+          ],
+          carrierPapers: [{ did: 'k-sent', sent: { insurance: {} } }, { did: 'k-empty', sent: {} }, { did: 'k-none' }],
+          shops: [{ did: 's-renewed', renewal: { sentAt: '2026-12-05T09:00:00Z' } }, { did: 's-fine' }],
+        }),
+      },
+    };
+    expect(staffNoticeSources(reads)[0].read(0).map((r) => r.id)).toEqual(['papers:courier:c-off', 'papers:courier:c-renewed', 'papers:vehicle:v-off', 'papers:carrier:k-sent', 'papers:shop:s-renewed']);
+  });
+
+  it('the risk register: a proposal waiting, and a rating past its review day', () => {
+    const NOW = Date.UTC(2026, 11, 5);
+    const reads: NoticeReads = { risks: { openProposals: () => [{ proposalId: 'p1' }], overdue: (now) => (now === NOW ? ['corridor:co1:pilferage'] : []) } };
+    expect(staffNoticeSources(reads)[0].read(NOW).map((r) => r.id)).toEqual(['risk:p1', 'riskdue:corridor:co1:pilferage']);
+  });
+
+  it('a first look is anybody’s of the list’s role and country: told in the list’s own group, kept from nobody', () => {
+    const reads: NoticeReads = {
+      dispatch: { openFreightClaims: none, holdQueue: () => [{ freightId: 'f1', country: 'KE' }] },
+      fleets: { setupWaiting: () => [{ did: 'fl1', jurisdiction: 'KE', step: 'approve' }, { did: 'fl2', step: 'bond' }] },
+      businesses: { checksWaiting: () => [{ entityId: 'b1', country: 'KE', state: 'asked' }] },
+      gs1: { staffWaiting: () => [{ disputeId: 'g1', state: 'open' }] },
+      moves: { staffWaiting: () => [{ moveId: 'm1', state: 'asked' }] },
+      idDisputes: { staffWaiting: () => [{ disputeId: 'i1', second: false }] },
+      paperReports: { staffWaiting: () => [{ caseId: 'p1', entityId: 'e1' }] },
+      cases: { openNow: () => [{ caseId: 'c1', subject: 'bag:1', severity: 'high' }] },
+      support: { inbox: () => ({ items: [{ reference: 'SUP-1', urgent: false }] }) },
+    };
+    for (const s of staffNoticeSources(reads)) for (const r of s.read(Date.UTC(2026, 11, 5))) expect(`${s.key}: ${r.group ?? s.group} ${r.notFor ?? ''}`).toBe(`${s.key}: ${s.group} `);
+  });
+
+  it('a server without one of the lists tells of the others', () => {
+    expect(staffNoticeSources({ cases: EVERY.cases }).map((s) => s.key)).toEqual(['cases']);
+    expect(staffNoticeSources({})).toEqual([]);
+  });
+});

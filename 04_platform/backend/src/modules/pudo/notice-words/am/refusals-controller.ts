@@ -197,4 +197,6 @@ export const AM_REFUSALS_CONTROLLER: Record<keyof typeof EN_REFUSALS_CONTROLLER,
   'refuse.controller.aCardVersionIsAWhole': 'የካርድ ስሪት ሙሉ ቁጥር ነው',
   'refuse.controller.zonesAreNotAvailableHere': 'ዞኖች እዚህ አይገኙም',
   'refuse.controller.findingAnotherShopIsNotRunning': 'ሌላ ሱቅ መፈለግ በዚህ አካባቢ አይሠራም',
+  'refuse.controller.quietHoursAreTwoTimes': 'ጸጥታ ሰዓቶች ሁለት የቀን ሰዓቶች ናቸው፣ ከ እና እስከ፣ ለምሳሌ 22:00 እና 07:00፦ ሁለቱም፣ ወይም አንዳቸውም',
+  'refuse.controller.thatIsNotATimeZone': 'ይህ አገልጋይ ያንን የሰዓት ዞን አያውቀውም፦ ኮምፒውተርዎ የራሱን ይስጥ',
 };

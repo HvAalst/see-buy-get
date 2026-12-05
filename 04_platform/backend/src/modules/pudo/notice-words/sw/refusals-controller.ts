@@ -197,4 +197,6 @@ export const SW_REFUSALS_CONTROLLER: Record<keyof typeof EN_REFUSALS_CONTROLLER,
   'refuse.controller.aCardVersionIsAWhole': 'Toleo la kadi ni namba nzima',
   'refuse.controller.zonesAreNotAvailableHere': 'Kanda hazipatikani hapa',
   'refuse.controller.findingAnotherShopIsNotRunning': 'Kutafuta duka lingine hakufanyi kazi kwenye mfumo huu',
+  'refuse.controller.quietHoursAreTwoTimes': 'Saa za utulivu ni nyakati mbili za siku, kuanzia na hadi, kama 22:00 na 07:00: zote mbili, au hakuna',
+  'refuse.controller.thatIsNotATimeZone': 'Seva hii haijui saa za eneo hilo: acha kompyuta yako itoe zake',
 };

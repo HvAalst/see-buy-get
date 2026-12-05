@@ -197,4 +197,6 @@ export const NL_REFUSALS_CONTROLLER: Record<keyof typeof EN_REFUSALS_CONTROLLER,
   'refuse.controller.aCardVersionIsAWhole': 'Een kaartversie is een geheel getal',
   'refuse.controller.zonesAreNotAvailableHere': 'Zones zijn hier niet beschikbaar',
   'refuse.controller.findingAnotherShopIsNotRunning': 'Een andere winkel zoeken werkt niet in deze omgeving',
+  'refuse.controller.quietHoursAreTwoTimes': 'Stille uren zijn twee tijdstippen, van en tot, zoals 22:00 en 07:00: allebei, of geen van beide',
+  'refuse.controller.thatIsNotATimeZone': 'Deze server kent die tijdzone niet: laat je computer zijn eigen tijdzone geven',
 };

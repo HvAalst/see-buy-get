@@ -12,15 +12,19 @@ queue.
 (see "The operator console's entrance" below — it is not part of the public site). It
 is in the same build factory and uses the same tokens, and it differs in two deliberate ways. It follows
 `src/shared/console.css` rather than the phone contract (density, tables, ~32px controls — with the 48px
-rule restored under a coarse pointer), and it is **not installable**: no manifest, no icons beyond the
-tab, and no service worker, because an operator acts on a queue and a cached queue is one that lies. See
-`AppSpec.installable` in `vite.config.ts`.
+rule restored under a coarse pointer), and it installs **for its notices only** (2026-12-05): a manifest,
+its icons and the push worker alone (`scripts/push-sw.js`, built with no fetch handler), with no Workbox and
+nothing precached, because an operator acts on a queue and a cached queue is one that lies. Installed on a
+desk, it tells a member of staff what waits on them while it is closed (Settings, "Notices when the console
+is closed"; the server's side is `staff-notice.service.ts`). See `AppSpec.installable` (`'notices'`) in
+`vite.config.ts`.
 
 `business` (B1, served at `/business/`, dev port 5182) is the Business app: shippers, importers, expeditors,
 clearing agents and container yards, each person signed in with their own phone and PIN. It is part of the
 PUBLIC site — customers, not staff — and is built for a desk like the console: it uses `console.css`, hosts the
-console's import and yard screens unchanged, and is likewise not installable. Staff check a business in the
-console's Businesses queue (two different members of staff).
+console's import and yard screens unchanged, and since 2026-11-02 installs as the phone apps do (its call to
+install stands first on its home). Staff check a business in the console's Businesses queue (two different
+members of staff).
 
 `src/control-tower.html` is GONE too, and it was deleted rather than migrated. It drove the M7 module —
 scenarios, disruption, network design, carbon — whose only signal source is a stub feed of Suez-canal and

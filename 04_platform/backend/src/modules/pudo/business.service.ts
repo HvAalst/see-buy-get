@@ -504,6 +504,20 @@ export class BusinessService {
     return done;
   }
 
+  /**
+   * 2026-12-05 — the businesses waiting on a check, for staff notices: asked (anybody looks first), or checked once and
+   * waiting for a different member of staff (`first`, who is not told of it).
+   */
+  checksWaiting(): Array<{ entityId: string; country: string; state: 'asked' | 'checking'; first?: { name: string; key?: string } }> {
+    type Waiting = { entityId: string; country: string; state: 'asked' | 'checking'; first?: { name: string; key?: string } };
+    return this.entities.businesses().flatMap((e): Waiting[] => {
+      const v = e.business!.verification;
+      if (v.state === 'asked') return [{ entityId: e.entityId, country: e.jurisdiction ?? '', state: 'asked' as const }];
+      if (v.state === 'checking') return [{ entityId: e.entityId, country: e.jurisdiction ?? '', state: 'checking' as const, ...(v.firstBy ? { first: { name: v.firstBy, ...(v.firstById ? { key: v.firstById } : {}) } } : {}) }];
+      return [];
+    });
+  }
+
   /** Every business, for staff: those waiting on a check first, then newest. */
   staffList(): BusinessStaffRow[] {
     const waiting = (s: string) => (s === 'checking' ? 0 : s === 'asked' ? 1 : 2);

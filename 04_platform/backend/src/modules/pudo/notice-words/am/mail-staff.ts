@@ -156,6 +156,12 @@ export const AM_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.staff-account-news.countriesChanged.what': '{name} አሁን በ{before} ፈንታ በ{countries} ይሠራል — በ{askedBy} ተጠይቆ፣ በ{approvedBy} ተጸድቋል።',
   'mail.staff-account-news.countriesChanged.next': '{name} ወጥቷል፤ በአዲሶቹ አገሮች ለመሥራት እንደገና ይገባል።',
   // 2026-11-30 — a national rule set aside, confirmed, enforced again, or a number of it changed.
+  'mail.staff-waiting.subject': 'SeeBuyGet፦ በኮንሶሉ ውስጥ አስቸኳይ ነገር ይጠብቃል፣ ማንም አልከፈተውም',
+  'mail.staff-waiting.heading': 'በኮንሶሉ ውስጥ አስቸኳይ ነገር ይጠብቃል',
+  'mail.staff-waiting.factWhen': 'ከመቼ ጀምሮ ይጠብቃል',
+  'mail.staff-waiting.warnTitle': 'ምን ማድረግ እንዳለብዎ',
+  'mail.staff-waiting.button': 'የኦፕሬተር ኮንሶሉን ክፈት',
+  'mail.staff-waiting.reason': 'ይህ ኢሜይል የደረሰዎት ይህ ነገር የሚመለከተውን ሚናና አገሮች የያዘ የSeeBuyGet ሠራተኛ መለያ ስላለዎት፣ እና በ{minutes} ደቂቃ ውስጥ ማንም በኮንሶሉ ውስጥ ስላልከፈተው ነው። ከሥራ ውጭ ሲሆኑ ኢሜይል የሚላክልዎት ከሚመለከታቸው ማንም በሥራ ላይ በማይኖርበት ጊዜ ብቻ ነው።',
   'mail.national-rule-news.subject': 'SeeBuyGet፦ ብሔራዊ ደንብ',
   'mail.national-rule-news.heading': 'ብሔራዊ ደንብ',
   'mail.national-rule-news.warnTitle': 'አሁን የሚሆነው',

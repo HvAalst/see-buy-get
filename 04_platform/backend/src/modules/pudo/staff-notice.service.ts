@@ -1,0 +1,596 @@
+import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@nestjs/common';
+import { STAFF_AREAS, type StaffArea } from '../../foundation/auth/staff-areas.table';
+import { countrySourceOf, type ListRule } from '../../foundation/auth/staff-country-sources';
+import { StaffCountryRegistry } from '../../foundation/auth/staff-country.registry';
+import { holdsEvery, reaches } from '../../foundation/auth/staff-countries';
+import { staffMay } from '../../foundation/auth/staff-roles';
+import { catalogueEntry } from '../../foundation/countries/catalogue';
+import { CompanyPaperReportService } from '../../foundation/entity/company-paper-reports.service';
+import { OperatorAccountService, operatorKey } from '../../foundation/entity/operator-account.service';
+import { sameSigner } from '../../foundation/entity/same-person';
+import { MailService } from '../../foundation/mail/mail.service';
+import { PresenceService } from '../../foundation/presence/presence.service';
+import { PersistentMap } from '../../foundation/store/persistent-map';
+import { AccountMoveService } from './account-move.service';
+import { AgentService } from './agent.service';
+import { BusinessService } from './business.service';
+import { CorridorService } from './corridor.service';
+import { DispatchService } from './dispatch.service';
+import { DriverService } from './driver.service';
+import { FlagCaseService } from './flag-case.service';
+import { FleetManagerService } from './fleet-manager.service';
+import { Gs1DisputeService } from './gs1-dispute.service';
+import { IdDisputeService } from './id-dispute.service';
+import { LiveService } from './live.service';
+import { MdpService } from './mdp.service';
+import { andList, countryName, listOf, noticeOf, said, type NoticeLang, type Said } from './notice-words/say';
+import type { NoticeKey } from './notice-words/catalog';
+import { refused } from './notice-words/refuse';
+import { NotificationService } from './notification.service';
+import type { NotificationRecord, WebPushSubscription } from './notification.types';
+import { PapersWatchService } from './papers-watch.service';
+import { ParcelService } from './parcel.service';
+import { RISK_THREATS, RiskRegisterService } from './risk-register.service';
+import { RouteConstraintService } from './route-constraint.service';
+import { staffNoticeSources, type NoticeReads, type SourceRow, type StaffNoticeSource } from './staff-notice.sources';
+import {
+  ESCALATE_AFTER_MIN,
+  MORNING_HOUR,
+  NOTICE_SCREENS,
+  ROUTINE_EVERY_MIN,
+  SWEEP_EVERY_MS,
+  URGENT_GROUPS,
+  URGENT_ORDER,
+  type NoticeScreen,
+  type StaffItemState,
+  type StaffNoticeGroup,
+  type StaffNoticeSettings,
+  type StaffNoticeSettingsView,
+  type StaffNoticeState,
+  type WaitingItem,
+} from './staff-notice.types';
+import { SupportService } from './support.service';
+import { UnclaimedService } from './unclaimed.service';
+
+/** A member of staff the sweep may tell: who they are, the roles and countries that decide what is theirs, their address. */
+export interface StaffPerson {
+  operatorId: string;
+  name: string;
+  email: string;
+  roles: readonly string[];
+  countries: readonly string[];
+}
+
+/** What one sweep did: notices sent, urgent things told to everybody, and how many things waited. */
+export interface StaffSweep {
+  told: number;
+  escalated: number;
+  waiting: number;
+}
+
+/** Each screen's name, as the console's menu says it. */
+const SCREEN_WORDS: Record<NoticeScreen, NoticeKey> = {
+  messages: 'staffNotice.screen.messages',
+  cases: 'staffNotice.screen.cases',
+  hazards: 'staffNotice.screen.hazards',
+  claims: 'staffNotice.screen.claims',
+  disposal: 'staffNotice.screen.disposal',
+  approvals: 'staffNotice.screen.approvals',
+  businesses: 'staffNotice.screen.businesses',
+  accountmoves: 'staffNotice.screen.accountmoves',
+  iddisputes: 'staffNotice.screen.iddisputes',
+  paperreports: 'staffNotice.screen.paperreports',
+  papers: 'staffNotice.screen.papers',
+  risks: 'staffNotice.screen.risks',
+  network: 'staffNotice.screen.network',
+  presence: 'staffNotice.screen.presence',
+};
+
+/** What an urgent notice is called, by its group. */
+const URGENT_TITLE: Partial<Record<StaffNoticeGroup, NoticeKey>> = { held: 'staffNotice.held.title', safety: 'staffNotice.safety.title', second: 'staffNotice.second.title' };
+
+/** The tag a member of staff's notice of a kind is pushed and kept under: one of each stands in their bell while unread. */
+export const staffTag = (kind: StaffNoticeGroup | 'routine' | 'morning' | 'escalated' | 'nobody'): string => `staff:${kind}`;
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const iso = (ms: number) => new Date(ms).toISOString();
+
+/** Is this a time zone this server knows (IANA, as a computer gives it)? */
+export function isZone(zone: unknown): zone is string {
+  if (typeof zone !== 'string' || !zone || zone.length > 64) return false;
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The calendar day and the minutes since midnight it is now on a clock; a zone the server does not know reads as UTC. */
+export function clockIn(zone: string, now: number): { day: string; minutes: number } {
+  const timeZone = isZone(zone) ? zone : 'UTC';
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(now));
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
+  return { day: `${part('year')}-${part('month')}-${part('day')}`, minutes: (Number(part('hour')) % 24) * 60 + Number(part('minute')) };
+}
+
+/** Is it their quiet hours now, on their own clock? From and to, through midnight when the end comes first. */
+export function inQuietHours(s: Pick<StaffNoticeSettings, 'quietFrom' | 'quietTo' | 'zone'>, now: number): boolean {
+  if (!s.quietFrom || !s.quietTo || s.quietFrom === s.quietTo) return false;
+  const at = clockIn(s.zone, now).minutes;
+  const from = minutesOf(s.quietFrom);
+  const to = minutesOf(s.quietTo);
+  return from < to ? at >= from && at < to : at >= from || at < to;
+}
+
+function minutesOf(hhmm: string): number {
+  return Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+}
+
+/**
+ * The rule the console's own list for a source reads its rows' countries by: the list of its answer the source names (or
+ * the route's rule for every list, `*`). Null where the list is not split by country, so only somebody who works in every
+ * country is told of it, as only they see it. staff-notice.sources.spec.ts holds every source to a list of rows or every
+ * country, and every source's list to one its route names.
+ */
+export function rowRuleOf(source: Pick<StaffNoticeSource, 'route' | 'at'>): ListRule | null {
+  const declared = countrySourceOf(source.route);
+  if (!declared || !('list' in declared)) return null;
+  return declared.list.find((r) => r.at === source.at) ?? declared.list.find((r) => r.at === '*') ?? null;
+}
+
+/**
+ * 2026-12-05 — STAFF NOTICES (the owner: "The staff console may contain a ton of things to check and confirm. We need
+ * notification of staff when they do not have their console open"; then "build in the order as recommended").
+ *
+ * Every minute the sweep reads what waits on staff, from the same lists the console shows (staff-notice.sources.ts), and
+ * works out for each thing who it is for: the roles of the console's own list for it, the countries its row touches as
+ * that list's rule reads them, and never the member of staff who did the first part of a two-person step. Each member of
+ * staff is then told what is new for them:
+ *
+ *  - at once, a critical case nobody has taken, somebody who wrote about their safety, a decision waiting for a second
+ *    person — one notice of each, its count brought up to date in place (a tag), even with their console open;
+ *  - what else waits, at most once an hour and only while no console of theirs is open, and in the morning on their own
+ *    clock what still waits;
+ *  - nothing while they are off duty or in their quiet hours — except that an urgent thing nobody has opened
+ *    `ESCALATE_AFTER_MIN` minutes after it was told goes to everybody it is for who is on duty (everybody it is for when
+ *    nobody is), and by email too. Opened is a console that opened its screen (`seen`).
+ *
+ * Counts only, and the console's own names for its screens: never whose it is, never a name, a number or a place. What was
+ * taken or decided leaves the list it waited in, so nobody is told of it again; when nothing of a notice still waits, the
+ * notice is marked read.
+ */
+@Injectable()
+export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestroy {
+  private readonly logger = new Logger(StaffNoticeService.name);
+  /** A member of staff's own say, by their account. */
+  private readonly settings = new PersistentMap<string, StaffNoticeSettings>('staff-notice-settings');
+  /** What each member of staff was told, by their account. */
+  private readonly state = new PersistentMap<string, StaffNoticeState>('staff-notice-state');
+  /** Each urgent thing waiting: when it was seen, told, opened and told to everybody. */
+  private readonly items = new PersistentMap<string, StaffItemState>('staff-notice-items');
+
+  private reads: NoticeReads;
+  private sources?: StaffNoticeSource[];
+  /** What waited at the last sweep: what a screen opened marks as opened, before the next. */
+  private last?: WaitingItem[];
+  private timer?: ReturnType<typeof setInterval>;
+  private running = false;
+
+  constructor(
+    private readonly notifications: NotificationService,
+    private readonly staff: OperatorAccountService,
+    @Optional() private readonly live?: LiveService,
+    @Optional() private readonly registry?: StaffCountryRegistry,
+    @Optional() private readonly mail?: MailService,
+    @Optional() cases?: FlagCaseService,
+    @Optional() parcels?: ParcelService,
+    @Optional() dispatch?: DispatchService,
+    @Optional() unclaimed?: UnclaimedService,
+    @Optional() agents?: AgentService,
+    @Optional() drivers?: DriverService,
+    @Optional() fleets?: FleetManagerService,
+    @Optional() hubs?: MdpService,
+    @Optional() businesses?: BusinessService,
+    @Optional() gs1?: Gs1DisputeService,
+    @Optional() moves?: AccountMoveService,
+    @Optional() idDisputes?: IdDisputeService,
+    @Optional() paperReports?: CompanyPaperReportService,
+    @Optional() papers?: PapersWatchService,
+    @Optional() support?: SupportService,
+    @Optional() constraints?: RouteConstraintService,
+    @Optional() risk?: RiskRegisterService,
+    @Optional() corridors?: CorridorService,
+    @Optional() presence?: PresenceService,
+  ) {
+    const reads: NoticeReads = {
+      cases,
+      parcels,
+      dispatch,
+      unclaimed,
+      agents,
+      drivers,
+      fleets,
+      hubs: hubs ? { papersQueue: () => hubs.papersQueue().map((m) => ({ mdpId: m.mdpId, country: hubs.countryOf(m) })) } : undefined,
+      businesses,
+      gs1,
+      moves,
+      idDisputes,
+      paperReports,
+      papers,
+      support,
+      constraints,
+      risks: risk
+        ? {
+            openProposals: () => risk.openProposals(),
+            // The console's `overdue`, rating for rating: an active corridor's or an approved hub's, past its review day.
+            overdue: (now: number) => {
+              const subjects = [...(corridors?.listCorridors().filter((c) => c.status === 'active').map((c) => ['corridor', c.corridorId] as const) ?? []), ...(hubs?.approvedList().map((m) => ['hub', m.mdpId] as const) ?? [])];
+              return subjects.flatMap(([subject, id]) => {
+                const rated = risk.ratingsOf(subject, id);
+                return RISK_THREATS.filter((t) => rated[t] && Date.parse(rated[t]!.reviewBy) <= now).map((t) => `${subject}:${id}:${t}`);
+              });
+            },
+          }
+        : undefined,
+      staff,
+      presence,
+    };
+    this.reads = reads;
+  }
+
+  /** What the sweep reads: these, in place of what this server has (a spec's own). */
+  useReads(reads: NoticeReads): void {
+    this.reads = reads;
+    this.sources = undefined;
+    this.last = undefined;
+  }
+
+  onApplicationBootstrap(): void {
+    this.timer = setInterval(() => {
+      void this.sweep().catch((err: Error) => this.logger.warn(`the staff notice sweep did not run: ${err.message}`));
+    }, SWEEP_EVERY_MS);
+    this.timer.unref?.();
+  }
+
+  onModuleDestroy(): void {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  /* ------------------------------------------------------------------------------ what waits -- */
+
+  /** Everything that waits on staff now, each with whose it is. */
+  waiting(now: number = Date.now()): WaitingItem[] {
+    const out: WaitingItem[] = [];
+    for (const source of (this.sources ??= staffNoticeSources(this.reads))) {
+      const area = STAFF_AREAS[source.route];
+      // A list no member of staff may open tells nobody (staff-notice.sources.spec.ts keeps every source on a staff door).
+      if (!area || area === 'none') continue;
+      let rows: SourceRow[];
+      try {
+        rows = source.read(now);
+      } catch (err) {
+        this.logger.warn(`staff notices could not read ${source.key}: ${(err as Error).message}`);
+        continue;
+      }
+      const rule = rowRuleOf(source);
+      for (const row of rows) {
+        out.push({ id: row.id, group: row.group ?? source.group, screen: source.screen, area, countries: this.countriesOf(rule, row), ...(row.notFor?.length ? { notFor: row.notFor } : {}) });
+      }
+    }
+    return out;
+  }
+
+  /**
+   * The countries a row touches, as its list's rule reads them; null where only somebody who works in every country sees it
+   * (a list not split by country, a record whose country is not known, or one that is gone), as the list itself shows it.
+   */
+  private countriesOf(rule: ListRule | null, row: SourceRow): string[] | null {
+    if (!rule) return null;
+    const how = rule.row;
+    let found: string[] | null;
+    if ('field' in how) {
+      const field = Array.isArray(how.field) ? how.field[0] : how.field;
+      found = this.registry ? this.registry.rowCountries(nested(field, row.country), how) : [row.country ?? []].flat().filter((c): c is string => typeof c === 'string' && c.length > 0).map((c) => c.toUpperCase());
+    } else if ('of' in how) {
+      const field = Array.isArray(how.id) ? how.id[0] : how.id;
+      found = this.registry && row.recordId ? this.registry.rowCountries({ [field]: row.recordId }, how) : null;
+    } else {
+      found = null;
+    }
+    return found && found.length ? [...new Set(found)] : null;
+  }
+
+  /** Is this thing this person's to be told of: their role, their countries, and not theirs to keep away from? */
+  fits(p: StaffPerson, item: Pick<WaitingItem, 'area' | 'countries' | 'notFor'>): boolean {
+    if (!staffMay(p.roles, item.area as StaffArea)) return false;
+    if (!holdsEvery(p.countries) && (item.countries === null || !reaches(p.countries, item.countries))) return false;
+    const me = { name: p.name, key: operatorKey(p.operatorId) };
+    return !(item.notFor ?? []).some((s) => sameSigner(me, s));
+  }
+
+  /** Everybody on staff who can sign in. */
+  private people(): StaffPerson[] {
+    return this.staff.onStaff();
+  }
+
+  /* ------------------------------------------------------------------------------- the sweep -- */
+
+  /** Look at what waits and tell whoever it is for. One at a time: a slow sweep is never run twice over. */
+  async sweep(now: number = Date.now()): Promise<StaffSweep> {
+    if (this.running) return { told: 0, escalated: 0, waiting: this.last?.length ?? 0 };
+    this.running = true;
+    try {
+      return await this.sweepNow(now);
+    } finally {
+      this.running = false;
+    }
+  }
+
+  private async sweepNow(now: number): Promise<StaffSweep> {
+    const items = this.waiting(now);
+    this.last = items;
+    const waitingIds = new Set(items.map((i) => i.id));
+    // What no longer waits is forgotten; an urgent thing first seen now is counted from now.
+    for (const id of [...this.items.keys()]) if (!waitingIds.has(id)) this.items.delete(id);
+    for (const i of items) if (URGENT_GROUPS.has(i.group) && !this.items.has(i.id)) this.items.set(i.id, { seenAt: iso(now) });
+    const people = this.people();
+    let told = 0;
+    for (const p of people) {
+      try {
+        told += await this.tellOne(p, items, now);
+      } catch (err) {
+        this.logger.warn(`staff notices to ${p.operatorId} not sent: ${(err as Error).message}`);
+      }
+    }
+    // Somebody no longer on staff is told nothing more, on no computer.
+    const onStaff = new Set(people.map((p) => p.operatorId));
+    for (const id of [...this.state.keys()]) {
+      if (onStaff.has(id)) continue;
+      this.state.delete(id);
+      const key = operatorKey(id);
+      for (const s of this.notifications.subscriptionsFor(key)) this.notifications.unsubscribe(key, s.endpoint);
+    }
+    const escalated = await this.escalate(people, items, now);
+    return { told, escalated, waiting: items.length };
+  }
+
+  /** Tell one member of staff what is new for them. How many notices they were sent. */
+  private async tellOne(p: StaffPerson, items: WaitingItem[], now: number): Promise<number> {
+    const key = operatorKey(p.operatorId);
+    const mine = items.filter((i) => this.fits(p, i));
+    const settings = this.settingsOf(p.operatorId);
+    const before = this.state.get(p.operatorId);
+    const st: StaffNoticeState = { ...(before ?? {}), urgentIds: { ...(before?.urgentIds ?? {}) } };
+    const quiet = settings.offDuty || inQuietHours(settings, now);
+    const open = this.live?.consoleOpenFor(key) ?? false;
+    let told = 0;
+
+    // At once: each urgent group, when something in it is new to them.
+    for (const group of URGENT_ORDER) {
+      const theirs = mine.filter((i) => i.group === group);
+      const known = new Set(st.urgentIds![group] ?? []);
+      const fresh = theirs.filter((i) => !known.has(i.id));
+      if (fresh.length && !quiet) {
+        await this.tell(key, staffTag(group), said(URGENT_TITLE[group]!, { count: theirs.length }), this.urgentBody(group, theirs), firstScreen(fresh));
+        for (const i of fresh) {
+          const s = this.items.get(i.id);
+          if (s && !s.toldAt) this.items.set(i.id, { ...s, toldAt: iso(now) });
+        }
+        st.urgentIds![group] = theirs.map((i) => i.id);
+        told += 1;
+      } else {
+        // What is still to tell stays to be told when they are back; what went is forgotten.
+        st.urgentIds![group] = (st.urgentIds![group] ?? []).filter((id) => theirs.some((i) => i.id === id));
+      }
+      if (!st.urgentIds![group]!.length) delete st.urgentIds![group];
+      if (!theirs.length) this.notifications.settleTag(key, staffTag(group));
+    }
+    if (!Object.keys(st.urgentIds!).length) delete st.urgentIds;
+
+    const routine = mine.filter((i) => !URGENT_GROUPS.has(i.group));
+    // The morning, on their own clock: what STILL waits — something they were told, or had on their screen, before — once a
+    // day; not while they are looking at it, nor past noon. What is new is told as it always is.
+    const clock = clockIn(settings.zone, now);
+    const knownBefore = new Set([...(before?.routineIds ?? []), ...Object.values(before?.urgentIds ?? {}).flat()]);
+    let morning = false;
+    if (st.morningDay !== clock.day && clock.minutes >= MORNING_HOUR * 60) {
+      if (clock.minutes >= 12 * 60 || settings.offDuty || open || !mine.some((i) => knownBefore.has(i.id))) st.morningDay = clock.day;
+      else if (!quiet) {
+        await this.tell(key, staffTag('morning'), said('staffNotice.morning.title', { count: mine.length }), said('staffNotice.waiting.body', { where: whereOf(mine) }), firstScreen(mine));
+        st.morningDay = clock.day;
+        st.routineAt = iso(now);
+        st.routineIds = routine.map((i) => i.id);
+        morning = true;
+        told += 1;
+      }
+    }
+
+    // The rest: at most hourly, only what is new, and only while no console of theirs is open — open, it is on their screen.
+    const toldIds = new Set(st.routineIds ?? []);
+    const fresh = routine.filter((i) => !toldIds.has(i.id));
+    const due = !st.routineAt || now - Date.parse(st.routineAt) >= ROUTINE_EVERY_MIN * 60_000;
+    if (open) st.routineIds = routine.map((i) => i.id);
+    else if (!morning && fresh.length && due && !quiet) {
+      await this.tell(key, staffTag('routine'), said('staffNotice.routine.title', { count: routine.length }), said('staffNotice.waiting.body', { where: whereOf(routine) }), firstScreen(fresh));
+      st.routineAt = iso(now);
+      st.routineIds = routine.map((i) => i.id);
+      told += 1;
+    } else if (!morning) st.routineIds = (st.routineIds ?? []).filter((id) => routine.some((i) => i.id === id));
+    if (!st.routineIds?.length) delete st.routineIds;
+    if (!routine.length) this.notifications.settleTag(key, staffTag('routine'));
+    if (!mine.length) this.notifications.settleTag(key, staffTag('morning'));
+
+    if (!before || JSON.stringify(before) !== JSON.stringify(st)) this.state.set(p.operatorId, st);
+    return told;
+  }
+
+  /** What an urgent notice says under its title. */
+  private urgentBody(group: StaffNoticeGroup, theirs: WaitingItem[]): Said {
+    if (group === 'held') return said('staffNotice.held.body', { minutes: ESCALATE_AFTER_MIN });
+    if (group === 'safety') return said('staffNotice.safety.body', { minutes: ESCALATE_AFTER_MIN });
+    return said('staffNotice.second.body', { where: whereOf(theirs) });
+  }
+
+  /**
+   * AN URGENT THING NOBODY OPENED: `ESCALATE_AFTER_MIN` minutes after it was told (or seen, where nobody could be told),
+   * to everybody it is for who is on duty — or everybody it is for, when nobody is — quiet hours or not, console open or
+   * not; and by email. Once for each thing. Where nobody on staff can open it at all, to the administrators, who can give
+   * somebody the role and the country. How many things were told so.
+   */
+  private async escalate(people: StaffPerson[], items: WaitingItem[], now: number): Promise<number> {
+    const due = items.filter((i) => {
+      if (!URGENT_GROUPS.has(i.group)) return false;
+      const s = this.items.get(i.id);
+      return Boolean(s && !s.openedAt && !s.escalatedAt && now - Date.parse(s.toldAt ?? s.seenAt) >= ESCALATE_AFTER_MIN * 60_000);
+    });
+    if (!due.length) return 0;
+    const told = new Map<string, { p: StaffPerson; items: WaitingItem[] }>();
+    const nobody = new Map<string, { p: StaffPerson; items: WaitingItem[] }>();
+    const admins = people.filter((p) => staffMay(p.roles, 'admin'));
+    for (const i of due) {
+      const fit = people.filter((p) => this.fits(p, i));
+      const onDuty = fit.filter((p) => !this.settingsOf(p.operatorId).offDuty);
+      const to = onDuty.length ? onDuty : fit;
+      for (const p of to.length ? to : admins) {
+        const into = to.length ? told : nobody;
+        const entry = into.get(p.operatorId) ?? { p, items: [] };
+        entry.items.push(i);
+        into.set(p.operatorId, entry);
+      }
+      if (!to.length && !admins.length) this.logger.warn(`something urgent (${i.id}) waits and nobody on staff can be told of it`);
+      const s = this.items.get(i.id)!;
+      this.items.set(i.id, { ...s, escalatedAt: iso(now) });
+    }
+    for (const { p, items: theirs } of told.values()) {
+      const where = whereOf(theirs);
+      const countries = countriesSaid(theirs);
+      const body = countries ? said('staffNotice.escalated.bodyIn', { where, countries }) : said('staffNotice.escalated.body', { where });
+      await this.tell(operatorKey(p.operatorId), staffTag('escalated'), said('staffNotice.escalated.title', { count: theirs.length, minutes: ESCALATE_AFTER_MIN }), body, firstScreen(theirs));
+      const since = theirs.map((i) => this.items.get(i.id)?.toldAt ?? this.items.get(i.id)?.seenAt ?? iso(now)).sort()[0];
+      void this.mail?.send('staff-waiting', { address: p.email, name: p.name }, { what: body, next: said('staffNotice.escalated.next'), when: since, minutes: ESCALATE_AFTER_MIN }, now).catch((err: Error) => this.logger.warn(`the urgent email to ${p.operatorId} was not sent: ${err.message}`));
+    }
+    for (const { p, items: theirs } of nobody.values()) {
+      const where = whereOf(theirs);
+      const countries = countriesSaid(theirs);
+      const body = countries ? said('staffNotice.nobody.bodyIn', { where, countries }) : said('staffNotice.nobody.body', { where });
+      await this.tell(operatorKey(p.operatorId), staffTag('nobody'), said('staffNotice.nobody.title', { count: theirs.length }), body, 'network');
+      void this.mail?.send('staff-waiting', { address: p.email, name: p.name }, { what: body, next: said('staffNotice.nobody.next'), when: iso(now), minutes: ESCALATE_AFTER_MIN }, now).catch((err: Error) => this.logger.warn(`the urgent email to ${p.operatorId} was not sent: ${err.message}`));
+    }
+    return due.length;
+  }
+
+  /**
+   * One notice to one member of staff: in their bell (taking the place of the last of its kind still unread), and pushed
+   * with the bell's own count of what is unread for the console's icon.
+   */
+  private async tell(key: string, tag: string, title: Said, body: Said, screen: NoticeScreen): Promise<void> {
+    await this.notifications.notify(key, { kind: 'staff_waiting', ...noticeOf(title, body), link: `/?go=${screen}`, tag, data: { screen } }, { replaces: true, countUnread: true });
+  }
+
+  /* --------------------------------------------------------------------- a member of staff's -- */
+
+  /**
+   * A console opened a screen: the urgent things there that are this person's are opened — nobody is told of them again
+   * for having waited. How many.
+   */
+  seen(operatorId: string, screen: string, now: number = Date.now()): number {
+    const p = this.people().find((x) => x.operatorId === operatorId);
+    if (!p || !(NOTICE_SCREENS as readonly string[]).includes(screen)) return 0;
+    let opened = 0;
+    for (const i of (this.last ??= this.waiting(now))) {
+      if (i.screen !== screen || !URGENT_GROUPS.has(i.group) || !this.fits(p, i)) continue;
+      const s = this.items.get(i.id);
+      if (!s || s.openedAt) continue;
+      this.items.set(i.id, { ...s, openedAt: iso(now) });
+      opened += 1;
+    }
+    return opened;
+  }
+
+  settingsOf(operatorId: string): StaffNoticeSettings {
+    return this.settings.get(operatorId) ?? { offDuty: false, zone: 'UTC' };
+  }
+
+  view(operatorId: string): StaffNoticeSettingsView {
+    const s = this.settingsOf(operatorId);
+    return { offDuty: s.offDuty, ...(s.quietFrom ? { quietFrom: s.quietFrom } : {}), ...(s.quietTo ? { quietTo: s.quietTo } : {}), zone: s.zone, devices: this.notifications.subscriptionsFor(operatorKey(operatorId)).length };
+  }
+
+  /**
+   * A member of staff's own say: off duty, quiet hours (both times, or neither), and their clock. Refused before anything
+   * is kept: quiet hours half given, a time not a time of day, a zone this server does not know.
+   */
+  setSettings(operatorId: string, input: { offDuty?: boolean; quietFrom?: string | null; quietTo?: string | null; zone?: string }): StaffNoticeSettingsView {
+    const before = this.settingsOf(operatorId);
+    const from = input.quietFrom === undefined ? before.quietFrom : input.quietFrom || undefined;
+    const to = input.quietTo === undefined ? before.quietTo : input.quietTo || undefined;
+    if (Boolean(from) !== Boolean(to) || (from && !HHMM.test(from)) || (to && !HHMM.test(to))) throw refused('INVALID_INPUT', said('refuse.controller.quietHoursAreTwoTimes'), { field: !from || !HHMM.test(from) ? 'quietFrom' : 'quietTo' });
+    if (input.zone !== undefined && !isZone(input.zone)) throw refused('INVALID_INPUT', said('refuse.controller.thatIsNotATimeZone'), { field: 'zone' });
+    const next: StaffNoticeSettings = { offDuty: input.offDuty ?? before.offDuty, ...(from && to ? { quietFrom: from, quietTo: to } : {}), zone: input.zone ?? before.zone };
+    this.settings.set(operatorId, next);
+    return this.view(operatorId);
+  }
+
+  /** Turn notices on on a computer: pushed in the console's language; its clock taken as theirs. */
+  subscribe(operatorId: string, sub: WebPushSubscription, lang?: NoticeLang, wordsCountry?: string, zone?: string): { subscribed: true; createdAt: string } {
+    const record = this.notifications.subscribe(operatorKey(operatorId), 'operator', sub, lang, wordsCountry);
+    if (isZone(zone) && zone !== this.settingsOf(operatorId).zone) this.settings.set(operatorId, { ...this.settingsOf(operatorId), zone });
+    if (!this.state.has(operatorId)) this.state.set(operatorId, {});
+    return { subscribed: true, createdAt: record.createdAt };
+  }
+
+  unsubscribe(operatorId: string, endpoint: string): void {
+    this.notifications.unsubscribe(operatorKey(operatorId), endpoint);
+  }
+
+  /** "It works": a test to every computer they turned notices on on. */
+  async test(operatorId: string): Promise<number> {
+    return this.notifications.pushToOwner(operatorKey(operatorId), { kind: 'test', ...noticeOf(said('bell.test.title'), said('bell.test.body')), link: '/', tag: 'sbg-test' });
+  }
+
+  /** Their bell, newest first, in the console's language; and how many are unread. */
+  inbox(operatorId: string, q: { limit?: number | string; offset?: number | string; q?: string }, lang?: NoticeLang, wordsCountry?: string): { items: NotificationRecord[]; total: number; unread: number } {
+    const key = operatorKey(operatorId);
+    const page = this.notifications.inboxPage(key, { limit: q.limit ?? 50, offset: q.offset, q: q.q }, lang, wordsCountry);
+    return { items: page.items, total: page.total, unread: this.notifications.unreadCount(key) };
+  }
+
+  read(operatorId: string, id: string): void {
+    this.notifications.markRead(operatorKey(operatorId), id);
+  }
+
+  readAll(operatorId: string): void {
+    this.notifications.markAllRead(operatorKey(operatorId));
+  }
+}
+
+/** A field's value as a row of a list carries it (`a.b` inside `a`). */
+function nested(field: string, value: unknown): Record<string, unknown> {
+  const parts = field.split('.');
+  let out: unknown = value;
+  for (let i = parts.length - 1; i >= 0; i -= 1) out = { [parts[i]]: out };
+  return out as Record<string, unknown>;
+}
+
+/** How many wait on each screen, in the console's menu order: "Damage claims: 3, Joining the network: 1". */
+function whereOf(items: readonly WaitingItem[]): ReturnType<typeof listOf> {
+  return listOf(
+    NOTICE_SCREENS.flatMap((screen) => {
+      const count = items.filter((i) => i.screen === screen).length;
+      return count ? [said('staffNotice.line', { screen: said(SCREEN_WORDS[screen]), count })] : [];
+    }),
+    ', ',
+  );
+}
+
+/** The screen a notice opens: the first, in the console's menu order, with something of it on. */
+function firstScreen(items: readonly WaitingItem[]): NoticeScreen {
+  return NOTICE_SCREENS.find((s) => items.some((i) => i.screen === s)) ?? 'network';
+}
+
+/** The countries things touch, by name, where they are known — every country's things name none. */
+function countriesSaid(items: readonly WaitingItem[]): ReturnType<typeof andList> | undefined {
+  const codes = [...new Set(items.flatMap((i) => i.countries ?? []).filter((c) => c !== '*'))].sort();
+  return codes.length ? andList(codes.map((c) => countryName(catalogueEntry(c)?.name ?? c, c))) : undefined;
+}

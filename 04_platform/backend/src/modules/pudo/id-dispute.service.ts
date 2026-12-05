@@ -573,6 +573,20 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * 2026-12-05 — the disputes waiting on staff, for staff notices (the same test as the list's): ready to decide, an
+   * appointment whose day has come, or a proposal waiting for a different member of staff (`first`, who proposed it, and
+   * is not told of it).
+   */
+  staffWaiting(now: number = Date.now()): Array<{ disputeId: string; second: boolean; first?: { name: string; key?: string } }> {
+    return this.all(now)
+      .filter((d) => this.waitsOnStaff(d, now))
+      .map((d) => {
+        const second = (d.state === 'checked' || d.state === 'rechecked') && Boolean(d.proposal);
+        return { disputeId: d.disputeId, second, ...(second ? { first: { name: d.proposal!.by, key: d.proposal!.byKey } } : {}) };
+      });
+  }
+
+  /**
    * A MEMBER OF STAFF TYPES THE NUMBER THEY READ ON A CARD — in the photograph, or in the hand at an appointment —
    * and is told whether it is the disputed one. That answer is all that is kept, except a holder's DIFFERENT
    * number, which waits in the vault: if the ID goes to the other person, it is what the holder's record takes.

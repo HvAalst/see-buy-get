@@ -73,6 +73,32 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "If you are the only one who can sign in, there is no colleague to approve what you ask for: the setup key approves it. Whoever holds the key signs in with it and finds your request under Network staff."
     ]
   },
+  // 2026-12-05 — notices when the console is closed (the owner: "We need notification of staff when they do not have their
+  // console open. One way to do it is to install it on desktop and send push notices").
+  {
+    id: "console-notices",
+    apps: [
+      "console"
+    ],
+    title: "Notices: what waits on you, the console open or closed",
+    summary: "What waits on you is told on your computer even when the console is closed, and in the bell at the top of the console. Only what your roles and countries reach, and never something you did the first part of. A notice says how many and on which screen: never a name, a number or a place.",
+    steps: [
+      "Install the console on your computer, so its notices come under its own name and it opens in a window of its own: your name at the top, then Settings, then “Install the console on this computer”. Where there is no such button: in Chrome or Edge, the install button at the end of the address bar; in Safari on a Mac, File → Add to Dock.",
+      "Under “Notices when the console is closed”, press “Turn on for this computer”, and allow notifications when the browser asks. Then press “Send a test”: a notice arrives on this computer.",
+      "Click a notice to open the console on the screen it names. In the bell, press “Open” beside it.",
+      "Not working for a while? Tick “Off duty”. Never at night? Give both times under “Quiet hours” and press “Save quiet hours”. Both go by your clock: the clock of the computer you turned notices on for. “Use this computer’s clock” puts it right when it is not.",
+      "Leaving a computer others use: sign out. That takes this computer off your notices. Closing the console does not: its notices keep coming."
+    ],
+    notes: [
+      "At once, even with the console open: a critical case nobody has taken, somebody who wrote to us about their safety, and a decision waiting for a second member of staff. One notice of each, its count kept up to date in place.",
+      "Anything else at most once an hour, and only while no console of yours is open. And once a day, from 8 in the morning on your clock until noon, what still waits from before: not while you are off duty, in your quiet hours or with the console open.",
+      "Something urgent that nobody it is for has opened 30 minutes after it was told goes to everybody it is for who is on duty, or to everybody it is for when nobody is, and by email too, quiet hours or not. Opened means its screen was in front of somebody it is for.",
+      "Something urgent that nobody on staff can open, because nobody holds the role or works in the country: the staff who hold administration are told, and by email, so that they can give somebody the role or the country.",
+      "Taken or decided, a thing leaves its list, and nobody is told of it again. When nothing of a notice still waits, the notice is marked read.",
+      "Notices come while your browser runs: Chrome and Edge keep running in the background after their windows close, unless that is turned off in their settings.",
+      "The number on the installed console’s icon is the number of notices unread in your bell."
+    ]
+  },
   {
     id: "console-setup-key",
     apps: [

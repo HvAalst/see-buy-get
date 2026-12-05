@@ -17,8 +17,13 @@
  * `__SBG_API_BASE__` is substituted at build time by pushSwPlugin (vite.config.ts) with the same origin the
  * app itself uses. A service worker cannot read `window.SBG_API`, so the build-time env is the only shared
  * truth available to it — and the only call this file ever makes is the one-shot offer decline below.
+ *
+ * 2026-12-05 — `__SBG_TAKES_SHARES__` is substituted by the same plugin with true or false: whether this app takes what
+ * another app shares. The operator console's worker is this file alone, with false here: it shows a notice and opens a
+ * window, and answers no request at all — no fetch handler, nothing kept (vite.config.ts, `installable: 'notices'`).
  */
 const SBG_API_BASE = '__SBG_API_BASE__';
+const SBG_TAKES_SHARES = '__SBG_TAKES_SHARES__';
 
 self.addEventListener('push', (event) => {
   let payload = {};
@@ -157,7 +162,7 @@ var SHARED_KEEP_MS = 60 * 60 * 1000;
 var SHARED_MAX_FILES = 4;
 var SHARED_MAX_BYTES = 25 * 1024 * 1024;
 
-self.addEventListener('fetch', function (event) {
+if (SBG_TAKES_SHARES) self.addEventListener('fetch', function (event) {
   var req = event.request;
   if (req.method !== 'POST') return;
   var scope;

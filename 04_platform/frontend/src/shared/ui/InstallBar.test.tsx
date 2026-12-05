@@ -68,8 +68,10 @@ describe('the call to install, in every app that installs', () => {
       .filter((e) => e.isDirectory() && !['home', 'tower', 'business', 'partner'].includes(e.name))
       .map((e) => e.name);
     expect(apps.sort()).toEqual(['agent', 'driver', 'fleet', 'genesis', 'mdp', 'vendor']);
-    // The console does not install; the Business app does since 2026-11-02, and has its bar on its home (below).
-    expect(vite).toMatch(/tower: \{[\s\S]*?installable: false/);
+    // The console installs for its notices alone (2026-12-05), from a member of staff's Settings, never with this call — a
+    // phone's call to put it on the home screen; the Business app installs since 2026-11-02, and has its bar on its home (below).
+    expect(/\n {2}tower: \{([\s\S]*?)\n {2}\},/.exec(vite)?.[1]).toMatch(/installable: 'notices'/);
+    expect(readFileSync(join('src', 'apps', 'tower', 'app.tsx'), 'utf8')).not.toMatch(/InstallBar|AppLayer/);
     expect(/\n {2}business: \{([\s\S]*?)\n {2}\},/.exec(vite)?.[1]).not.toMatch(/installable: false/);
     // The call lives in the app layer (shared/ui/AppLayer.tsx), first in each scroll area.
     expect(readFileSync(join('src', 'shared', 'ui', 'AppLayer.tsx'), 'utf8')).toMatch(/<InstallBar app=\{app\} \/>/);

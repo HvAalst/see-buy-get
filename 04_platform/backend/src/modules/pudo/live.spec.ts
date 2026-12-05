@@ -144,6 +144,24 @@ describe('the live view: who is told what', () => {
       expect(() => listenerOf(actor)).toThrow(/console, fleet offices and partners/);
     }
   });
+
+  it('a member of staff’s console hears their own bell and nobody else’s; whose console is open is known by their sign-in (2026-12-05)', () => {
+    const live = new LiveService();
+    const amina = heard(live, { kind: 'console', staffKey: 'operator:op-amina' });
+    const brian = heard(live, { kind: 'console', staffKey: 'operator:op-brian' });
+    const setupKey = heard(live, CONSOLE);
+    live.toOwner('operator:op-amina');
+    expect(amina.got).toEqual([['bell']]);
+    expect(brian.got).toEqual([]);
+    expect(setupKey.got).toEqual([]);
+    expect(live.consoleOpenFor('operator:op-amina')).toBe(true);
+    expect(live.consoleOpenFor('operator:op-chloe')).toBe(false);
+    amina.close();
+    expect(live.consoleOpenFor('operator:op-amina')).toBe(false);
+    // Their own sign-in says whose console it is; the setup key's is nobody's.
+    expect(listenerOf({ active: true, role: 'operator', revocationKey: 'operator:op-amina' })).toEqual({ kind: 'console', staffKey: 'operator:op-amina' });
+    expect(listenerOf({ active: true, role: 'operator', revocationKey: 'setup' })).toEqual({ kind: 'console' });
+  });
 });
 
 /* A few doors as the application has them, for the interceptor to read the route of. */

@@ -1,7 +1,8 @@
 import { HelpLink } from '../../shared/guide/HelpLink';
 import { consoleArticles } from '../../shared/guide/staff-articles';
 import { useEffect, useState } from 'preact/hooks';
-import { BrandMark } from '../../shared/ui';
+import { useOpenFromLink } from './openFromLink';
+import { BrandMark, NotificationBell } from '../../shared/ui';
 import { useT } from '../../shared/i18n';
 import { countryNameOf } from './presence';
 import { ConsolePick } from './ConsolePick';
@@ -72,7 +73,8 @@ import './tower.css';
  * The operator console shell: a masthead, a navigation, and one work area — the navigation being a
  * grouped sidebar at a desk and a bottom bar with a slide-up sheet on anything narrower.
  *
- * No TopBar and no service worker — two of the three things every other app in this repo has. They are
+ * No TopBar and no offline worker — two of the three things every other app in this repo has (its one worker, since
+ * 2026-12-05, shows notices and keeps nothing). They are
  * answers to a question this surface does not ask ("a phone, in the field, maybe with no signal"). The
  * third, the BottomNav, IS here, but only below 1100px: a console is run at a desk and carried to a
  * tablet, and on the tablet it should behave like everything else this network puts in a hand. What it
@@ -208,6 +210,10 @@ export function App() {
   useEffect(() => {
     if (landOn) actions.go(landOn);
   }, [landOn]);
+  // 2026-12-05 — a notice opens the console at its screen, if it is one this person is offered (openFromLink.ts).
+  useOpenFromLink(available, actions.go);
+  // A member of staff's own notices: what waits on them, told even when the console is closed. Nobody else has any.
+  const notices = actions.notices();
   const groups = groupsFor(available);
 
   /**
@@ -293,19 +299,23 @@ export function App() {
           */}
         {/* 2026-11-01 — the country a member of staff reads their lists in, among their own (staff separated by country). */}
         {state.who?.named ? <CountryPick state={state} actions={actions} /> : null}
-        <ConsoleMenu
-          name={state.who?.name ?? ''}
-          under={state.who?.entityId ? companyName(state) : undefined}
-          warn={state.creds?.mode === 'operator' ? t('tower.signIn.unverified') : undefined}
-          entries={[
-            // SETTINGS for anybody with an account of their own (the user: "these sort of actions live in
-            // settings"). A company administrator keeps their entry, places and password there; a member of staff
-            // their password and two-step sign-in. The setup key is nobody in particular and has none.
-            ...(state.who?.entityId || state.creds?.mode === 'staff' ? [{ key: 'settings', icon: 'edit' as const, label: t('tower.nav.settings'), onGo: () => actions.go('settings') }] : []),
-            { key: 'help', icon: 'info' as const, label: t('guide.link'), onGo: () => setHelpOpen(true) },
-            { key: 'out', icon: 'lock' as const, label: t('tower.signOut'), danger: true, onGo: actions.signOut },
-          ]}
-        />
+        <div class="twr-mast__end">
+          {/* 2026-12-05 — their notices: the list, turning them on on this computer, and the count on the console's icon. */}
+          {notices ? <NotificationBell api={notices} /> : null}
+          <ConsoleMenu
+            name={state.who?.name ?? ''}
+            under={state.who?.entityId ? companyName(state) : undefined}
+            warn={state.creds?.mode === 'operator' ? t('tower.signIn.unverified') : undefined}
+            entries={[
+              // SETTINGS for anybody with an account of their own (the user: "these sort of actions live in
+              // settings"). A company administrator keeps their entry, places and password there; a member of staff
+              // their password, two-step sign-in and notices. The setup key is nobody in particular and has none.
+              ...(state.who?.entityId || state.creds?.mode === 'staff' ? [{ key: 'settings', icon: 'edit' as const, label: t('tower.nav.settings'), onGo: () => actions.go('settings') }] : []),
+              { key: 'help', icon: 'info' as const, label: t('guide.link'), onGo: () => setHelpOpen(true) },
+              { key: 'out', icon: 'lock' as const, label: t('tower.signOut'), danger: true, onGo: actions.signOut },
+            ]}
+          />
+        </div>
         <HelpLink app="console" open={helpOpen} onOpenChange={setHelpOpen} articles={consoleArticles()} />
       </header>
 

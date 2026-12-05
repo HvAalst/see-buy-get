@@ -211,6 +211,19 @@ export class AccountMoveService {
   }
 
   /**
+   * 2026-12-05 — the requests waiting on staff, for staff notices: asked (somebody checks who is asking first), or checked
+   * and waiting for a different member of staff (`first`, who checked, and is not told of it).
+   */
+  staffWaiting(now: number = Date.now()): Array<{ moveId: string; state: 'asked' | 'checked'; first?: { name: string; key?: string } }> {
+    type Waiting = { moveId: string; state: 'asked' | 'checked'; first?: { name: string; key?: string } };
+    return this.all(now).flatMap((m): Waiting[] => {
+      if (m.state === 'asked') return [{ moveId: m.moveId, state: 'asked' as const }];
+      if (m.state === 'checked') return [{ moveId: m.moveId, state: 'checked' as const, ...(m.checked ? { first: { name: m.checked.by, key: m.checked.byKey } } : {}) }];
+      return [];
+    });
+  }
+
+  /**
    * THE FIRST MEMBER OF STAFF: "I checked who is asking, and this is what I checked." It moves nothing.
    * What they checked is written down and kept, because the second one approves on the strength of it.
    */

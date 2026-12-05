@@ -159,6 +159,12 @@ export const EN_MAIL_STAFF = {
   'mail.staff-account-news.countriesChanged.what': '{name} now works in {countries}, in place of {before} — asked by {askedBy}, approved by {approvedBy}.',
   'mail.staff-account-news.countriesChanged.next': '{name} was signed out and signs in again to work in the new countries.',
   // 2026-11-30 — a national rule set aside, confirmed, enforced again, or a number of it changed.
+  'mail.staff-waiting.subject': 'SeeBuyGet: something urgent waits in the console, and nobody has opened it',
+  'mail.staff-waiting.heading': 'Something urgent waits in the console',
+  'mail.staff-waiting.factWhen': 'Waiting since',
+  'mail.staff-waiting.warnTitle': 'What to do',
+  'mail.staff-waiting.button': 'Open the operator console',
+  'mail.staff-waiting.reason': 'You are getting this email because you have a SeeBuyGet staff account whose role and countries this is for, and nobody opened it in the console within {minutes} minutes. Off duty, you are emailed only when nobody it is for is on duty.',
   'mail.national-rule-news.subject': 'SeeBuyGet: a national rule',
   'mail.national-rule-news.heading': 'A national rule',
   'mail.national-rule-news.warnTitle': 'What happens now',
