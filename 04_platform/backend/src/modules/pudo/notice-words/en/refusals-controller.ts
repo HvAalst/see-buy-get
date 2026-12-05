@@ -33,6 +33,8 @@ export const EN_REFUSALS_CONTROLLER = {
   'refuse.controller.onlyTheDriverTakesAVehicle': 'Only the driver takes a vehicle of their own off their list, from their own sign-in',
   'refuse.controller.onlyTheDriverCanAnswerAn': 'Only the driver can answer an offer, from their own sign-in',
   'refuse.controller.onlyTheRiderSendsAPhoto': 'Only the rider sends a photo of their own ID, from their own sign-in',
+  'refuse.controller.badgePhotoOwn': 'A courier sends only their own badge photo, from their own sign-in',
+  'refuse.controller.badgePhotoByOffice': 'Your fleet office adds your badge photo: ask them',
   'refuse.controller.onlyTheDriverCarryingTheBag': 'Only the driver carrying the bag finds a shop for it',
   'refuse.controller.onlyTheDriverCarryingTheBag2': 'Only the driver carrying the bag picks the shops for it',
   'refuse.controller.onlyTheDriverHoldingTheParcel': 'Only the driver holding the parcel finds a shop for it',

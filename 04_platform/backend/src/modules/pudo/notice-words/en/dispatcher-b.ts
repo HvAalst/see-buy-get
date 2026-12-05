@@ -158,6 +158,9 @@ export const EN_DISPATCHER_B = {
     'Five wrong codes were tried with your badge {where}. It now has a new code and a new QR code, and the old ones no longer work. Open “Show my badge” again before you show it. Since the last notice about it, it was given a new code {count, plural, one {# more time} other {# more times}}.',
   'dispatch2.passNew.office.title': '{driver}’s badge has a new code',
   'dispatch2.passNew.office.body': 'Five wrong codes were tried with {driver}’s badge {where}. It now has a new code and a new QR code; {driver} opens “Show my badge” again to show it. Not expected? Call {driver}.',
+  'dispatch2.counterScanOnly.title': 'Too many wrong badge codes at {place}',
+  'dispatch2.counterScanOnly.shopBody': 'They were typed with the shop’s own sign-in, which everybody at the counter shares. For now a driver’s code typed with it is not taken: only a scanned badge works. Add the people who work the counter under “People at the counter”: each then signs in as themselves, and their wrong codes are counted on their own.',
+  'dispatch2.counterScanOnly.hubBody': 'They were typed with the hub’s own sign-in, which everybody on the floor shares. For now a driver’s code typed with it is not taken: only a scanned badge works. Add the people who work the floor under “People on the floor”: each then signs in as themselves, and their wrong codes are counted on their own.',
   'dispatch2.passNew.office.bodyMore':
     'Five wrong codes were tried with {driver}’s badge {where}. It now has a new code and a new QR code; {driver} opens “Show my badge” again to show it. Since the last notice about it, it was given a new code {count, plural, one {# more time} other {# more times}}. Not expected? Call {driver}.',
   'dispatch2.passNew.at': 'at {place}',

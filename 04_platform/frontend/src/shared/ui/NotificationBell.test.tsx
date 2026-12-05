@@ -273,6 +273,14 @@ describe('what each kind of notice offers, in the app that reads it', () => {
     ['vehicle_defect', '/?go=home', 'driver', 'notify.open'],
     // 2026-12-04 — a badge given a new code: "Show my badge" itself, where the new code is (the nav hands `badge` to the app).
     ['driver_pass', '/?go=badge', 'driver', 'notify.open'],
+    // 2026-12-05 — a badge photo compared with the driver's ID: the courier's own "Badge photo", where another is sent; the
+    // office's Drivers; a fleet's driver told their face at the counters changed opens "Badge photo" to look. A shop's or a
+    // hub's own sign-in at its limit of wrong badge codes opens its people (the nav hands `badge-photo` and `people` on).
+    ['papers_checked', '/?go=badge-photo', 'driver', 'notify.open', { accepted: false, driverDid: 'd' }],
+    ['papers_checked', '/?go=badge-photo', 'driver', 'notify.open', { accepted: true }],
+    ['papers_checked', '/?go=drivers', 'fleet', 'notify.open', { accepted: true, driverDid: 'd' }],
+    ['driver_pass', '/?go=people', 'agent', 'notify.open'],
+    ['driver_pass', '/?go=people', 'mdp', 'notify.open'],
     ['vehicle_breakdown', '/?go=loads', 'driver', 'notify.open'],
     ['vehicle_breakdown', '/?go=earnings', 'driver', 'notify.open'],
     ['papers_due', '/?go=home', 'driver', 'notify.open'],

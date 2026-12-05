@@ -282,6 +282,25 @@ export interface RiderIdRow {
   idCheck: { photoRef: string; sentAt: string };
 }
 
+/* -------------------------------------------------------------- badge photos -- */
+
+/**
+ * 2026-12-05 — A BADGE PHOTO SENT AFTER THE PAPERS, compared with the driver's ID before any counter shows it (the owner:
+ * "Improve as recommended"). Sent by the office of the driver's fleet, or by a courier for themselves, with a photo of the
+ * driver's ID. What is judged: that the face is the face on the ID — and that the ID is theirs, by its number, typed as read
+ * off it (the server holds it against the number they signed up with).
+ */
+export interface BadgePhotoRow {
+  did: string;
+  displayName: string;
+  badgeId?: string;
+  country?: string;
+  fleetName?: string;
+  sent: { photoRef: string; idPhotoRef: string; sentAt: string; sentBy: 'office' | 'driver'; senderName?: string };
+  /** The face every counter shows now, if there is one: what the new one replaces. */
+  currentPhotoRef?: string;
+}
+
 /* ----------------------------------------------------------- driver applications -- */
 
 /**

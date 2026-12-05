@@ -21,7 +21,7 @@ import { LIVE_READ_GAP_MS, openLive, throttleReads, type LiveState } from '../..
 import { readsAgainLive } from './live';
 import type { ConstraintView } from './logic';
 import type { EntityPricing, EntityRow } from './money';
-import type { ApprovalRow, ClaimDecision, ClaimRow, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, RiderIdRow, StalledRow } from './queues';
+import type { ApprovalRow, BadgePhotoRow, ClaimDecision, ClaimRow, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, RiderIdRow, StalledRow } from './queues';
 import type { HoldRow } from './screens/HeldPayPanel';
 import { amount } from './queues';
 import type { RiskLevel, RiskRegisterView, RiskSubject, RiskThreat } from './risks';
@@ -149,6 +149,8 @@ export interface TowerState {
   hubApplications: HubApplication[] | null;
   /** Round 39 — light couriers whose photo of their ID waits for one of us to see it. Null while unread. */
   riderIds: RiderIdRow[] | null;
+  /** 2026-12-05 — badge photos sent after the papers, waiting to be compared with the driver's ID. Null while unread. */
+  badgePhotos: BadgePhotoRow[] | null;
   /** Round 39 — the risk register: every corridor and hub rated per threat, and what incidents proposed. Null while unread. */
   risk: RiskRegisterView | null;
   /** What people wrote from the help: the messages in `supportStatus`, sorted, with every category's open count. Null while unread. */
@@ -393,6 +395,11 @@ export interface TowerActions {
   decideHub(mdpId: string, approve: boolean, reason?: string): Promise<void>;
   /** Round 39 — a light courier's ID photo: seen (their cap grows from now), or not, with the reason they are shown. */
   decideRiderId(did: string, seen: boolean, reason?: string): Promise<void>;
+  /**
+   * 2026-12-05 — a badge photo compared with the driver's ID: accepted with the number read off the ID (counters show it from
+   * now), or sent back with the reason whoever sent it is shown.
+   */
+  decideBadgePhoto(did: string, decision: { accepted: true; idNumber: string } | { accepted: false; reason: string }): Promise<void>;
   /** Round 39 — rate a corridor or hub for a threat, or look at a rating again at the same level. */
   rateRisk(subject: RiskSubject, id: string, threat: RiskThreat, level: RiskLevel, why?: string): Promise<void>;
   /** Round 39 — what an incident proposed: raised, or kept as it is with the reason. */
@@ -515,6 +522,7 @@ const INITIAL: TowerState = {
   driverApplications: null,
   hubApplications: null,
   riderIds: null,
+  badgePhotos: null,
   risk: null,
   support: null,
   supportStatus: 'open',
@@ -852,7 +860,7 @@ export function useTowerApp(): { state: TowerState; actions: TowerActions } {
     if (!support && !vetting) return;
     const ask = <T,>(mine: boolean, read: () => Promise<T>): Promise<T> => (mine ? read() : Promise.resolve(NOT_ASKED as T));
     setState((s) => ({ ...s, loading: true }));
-    const [claims, freightClaims, heldPays, disposal, approvals, stalled, driverApplications, businesses, accountMoves, idDisputes, paperReports, fleets, damageReports, gs1Disputes, hubApplications, riderIds] = await Promise.all([
+    const [claims, freightClaims, heldPays, disposal, approvals, stalled, driverApplications, businesses, accountMoves, idDisputes, paperReports, fleets, damageReports, gs1Disputes, hubApplications, riderIds, badgePhotos] = await Promise.all([
       ask(support, () => client.api.disputes()),
       ask(support, () => client.api.freightClaims()),
       // 2026-11-15 — the money waits on these: a held pay, a problem reported, the protocol to apply.
@@ -881,6 +889,8 @@ export function useTowerApp(): { state: TowerState; actions: TowerActions } {
       ask(vetting, () => client.api.hubPapersQueue()),
       // Round 39 — a light courier rides at once, under the cap's start until one of us has seen their ID.
       ask(vetting, () => client.api.idPhotoQueue()),
+      // 2026-12-05 — a new badge photo is shown at no counter until one of us has compared it with the driver's ID.
+      ask(vetting, () => client.api.badgePhotoQueue()),
     ]);
     setState((s) => ({
       ...s,
@@ -895,6 +905,7 @@ export function useTowerApp(): { state: TowerState; actions: TowerActions } {
       driverApplications: driverApplications.error ? null : (narrow<DriverApplication[]>(driverApplications.data) ?? []),
       hubApplications: hubApplications.error ? null : (narrow<HubApplication[]>(hubApplications.data) ?? []),
       riderIds: riderIds.error ? null : (narrow<{ items: RiderIdRow[] }>(riderIds.data)?.items ?? []),
+      badgePhotos: badgePhotos.error ? null : (narrow<{ items: BadgePhotoRow[] }>(badgePhotos.data)?.items ?? []),
       businesses: businesses.error ? null : (narrow<{ items: BusinessRow[] }>(businesses.data)?.items ?? []),
       accountMoves: accountMoves.error ? null : (narrow<{ items: MoveRow[] }>(accountMoves.data)?.items ?? []),
       idDisputes: idDisputes.error ? null : (narrow<{ items: DisputeRow[] }>(idDisputes.data)?.items ?? []),
@@ -1786,6 +1797,19 @@ export function useTowerApp(): { state: TowerState; actions: TowerActions } {
           return;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t(seen ? 'tower.riderIds.seen' : 'tower.riderIds.sentBack') }));
+        await loadQueues(client);
+      },
+      decideBadgePhoto: async (did: string, decision: { accepted: true; idNumber: string } | { accepted: false; reason: string }) => {
+        const client = clientRef.current;
+        if (!client) return;
+        setState((s) => ({ ...s, busyId: did, queueError: null }));
+        const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
+        const { error } = await client.api.decideBadgePhoto(did, decision.accepted ? { accepted: true, idNumber: decision.idNumber, ...by } : { accepted: false, reason: decision.reason, ...by });
+        if (error) {
+          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          return;
+        }
+        setState((s) => ({ ...s, busyId: null, queueError: null, done: t(decision.accepted ? 'tower.badgePhotos.accepted' : 'tower.badgePhotos.sentBack') }));
         await loadQueues(client);
       },
       /**

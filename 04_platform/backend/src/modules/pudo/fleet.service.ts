@@ -5,7 +5,7 @@ import { RiskRegisterService } from './risk-register.service';
 import { refused } from './notice-words/refuse';
 import { listOf, number as numberShown, said, type Said } from './notice-words/say';
 import { randomBytes, randomInt, timingSafeEqual } from 'crypto';
-import { freshStickerCode, SECRET_LENGTH, stickerParts } from './sticker-proof';
+import { freshStickerCode, SECRET_LENGTH, slipOf, stickerParts } from './sticker-proof';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { CorridorService } from './corridor.service';
@@ -133,6 +133,15 @@ export interface DriverPassNotice {
   atDid?: string;
 }
 
+/**
+ * 2026-12-05 — a shop's or hub's own sign-in reached the day's limit of wrong badge codes: told to the place, with the way to
+ * add its people under their own name (FleetService.countTypedWrong).
+ */
+export interface CounterScanOnlyNotice {
+  placeDid: string;
+  placeName?: string;
+}
+
 /** 2026-12-04 — who typed or scanned a pass at a door: a counter, a driver taking over loads, or staff acting for a counter. */
 export interface PassTypedAt {
   did?: string;
@@ -152,18 +161,9 @@ export interface PassTypedAt {
  * two digits side by side swapped, is the code mistyped by somebody reading it off the driver's phone. It is refused in the
  * same words as any wrong code and counted nowhere — not against the counter's day, not towards the driver's new code. A
  * guesser learns nothing from it: the answer is the same, and about sixty codes in a million are a slip of any one code.
+ * 2026-12-05 — the same rule for a vehicle's sticker and a bag's tag: it lives with them now (sticker-proof.ts).
  */
-export function slipOf(right: string, typed: string): boolean {
-  if (right.length !== typed.length || right === typed) return false;
-  const off: number[] = [];
-  for (let i = 0; i < right.length; i += 1) {
-    if (right[i] === typed[i]) continue;
-    off.push(i);
-    if (off.length > 2) return false;
-  }
-  if (off.length === 1) return true;
-  return off[1] === off[0] + 1 && right[off[0]] === typed[off[1]] && right[off[1]] === typed[off[0]];
-}
+export { slipOf };
 
 /** One vehicle a driver could start today on — projected for the picker, with whether it is free right now. */
 export interface RecentVehicle {
@@ -998,7 +998,7 @@ export class FleetService {
     // 2026-12-04 — the same wrong code again from the same counter for this shift: refused, counted once (countedWrong).
     if (active && counted && this.countedAlready(`${counted}|${active.assignmentId}|${code}`, now)) throw refused('DRIVER_PASS_WRONG', said('refuse.fleet.passWrong'));
     if (active) {
-      if (counted) this.countTypedWrong(counted, now);
+      if (counted) this.countTypedWrong(counted, now, at);
       const wrong = (this.wrongCodes.get(active.assignmentId) ?? 0) + 1;
       if (wrong >= WRONG_HANDOVER_CODES) {
         const was = this.handoverCodes.get(active.assignmentId);
@@ -1042,11 +1042,22 @@ export class FleetService {
     return false;
   }
 
-  /** …one more, kept: a day begins at the first wrong code after the last day ran out. */
-  private countTypedWrong(atDid: string, now: number): void {
+  /**
+   * …one more, kept: a day begins at the first wrong code after the last day ran out.
+   *
+   * 2026-12-05 — A PLACE'S OWN SIGN-IN AT THE LIMIT: shared by everybody at its counter, so one count of ten stops them all
+   * typing. Its owner is told the moment it is reached — once in its day — with the way to add its people under their own
+   * name, each counted on their own (the owner: "Improve as recommended"). Not for one of its people, staff or a driver.
+   */
+  private countTypedWrong(atDid: string, now: number, at?: PassTypedAt): void {
     const day = this.wrongPassesAt.get(atDid);
     const running = day && now - Date.parse(day.since) < COUNTER_WRONG_DAY_MS;
-    this.wrongPassesAt.set(atDid, running ? { count: day.count + 1, since: day.since } : { count: 1, since: new Date(now).toISOString() });
+    const next = running ? { count: day.count + 1, since: day.since } : { count: 1, since: new Date(now).toISOString() };
+    this.wrongPassesAt.set(atDid, next);
+    if (next.count === COUNTER_WRONG_PASSES && at && !at.by && !at.staff && !at.driver) {
+      const notice: CounterScanOnlyNotice = { placeDid: atDid, ...(at.name?.trim() ? { placeName: at.name.trim() } : {}) };
+      void this.events.publish(GlosEvent.Pudo.CounterScanOnly, notice, { source: 'pudo' }).catch(() => undefined);
+    }
   }
 
   /**

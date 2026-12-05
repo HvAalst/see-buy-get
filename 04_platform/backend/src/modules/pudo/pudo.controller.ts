@@ -201,7 +201,7 @@ import { AcceptParcelDto, BookFreightDto, OpenConsignmentDto, ConsignmentDeposit
   CompanyDeclarationDto,
   CompanyDocumentDto,
   DocumentDecisionDto,
-  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, DriverPayoutDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubFeeCeilingDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, ReadBadgeDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, SetFxRateDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto } from './pudo.dto';
+  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, BadgePhotoDto, BadgePhotoDecisionDto, DriverPayoutDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubFeeCeilingDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, ReadBadgeDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, SetFxRateDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto } from './pudo.dto';
 import { UnclaimedService } from './unclaimed.service';
 import { MerchantRatingService } from './merchant-rating.service';
 import { classifySize, measuredFactor, NETWORK_CURRENCY, NETWORK_JURISDICTION, SIZE_WEIGHT_KG } from './pudo.config';
@@ -232,7 +232,7 @@ import { CounterLogInterceptor } from './shop-staff.controller';
 import { AtTheCounter, staffKeyOf } from '../../foundation/auth/at-the-counter';
 import { UPLOAD_LIMITS } from '../../foundation/media/upload-limits';
 import { PilotService } from './pilot.service';
-import { BadgeHolderView, CustodyCapView, HandoverManifest, Parcel, SiteToolsView, type Tote } from './pudo.types';
+import { BadgeHolderView, BadgePhotoShownView, CustodyCapView, HandoverManifest, Parcel, SiteToolsView, type Tote } from './pudo.types';
 import { stickerParts, type StickerProofInput } from './sticker-proof';
 import { scaleCounts, shopCardTools, type SiteToolsInput } from './site-tools';
 import { isShopState, shopStateOf } from './shop-state';
@@ -7699,6 +7699,35 @@ export class SbgController {
   }
 
   /**
+   * 2026-12-05 — the badge photos sent after the papers, waiting for one of us to compare each with the driver's ID, oldest
+   * first: the new face, the ID it is checked against, the face counters show today, and who sent it. Before
+   * `fleet/drivers/:did`, which would read "badge-photos" as a driver.
+   */
+  @Roles('operator')
+  @Get('fleet/drivers/badge-photos')
+  badgePhotoQueue() {
+    return {
+      items: this.drivers.badgePhotoQueue().map((d) => {
+        let fleetName: string | undefined;
+        try {
+          fleetName = d.managerDid ? this.managers.get(d.managerDid).companyName : undefined;
+        } catch {
+          fleetName = undefined;
+        }
+        return {
+          did: d.did,
+          displayName: d.displayName,
+          ...(d.badgeId ? { badgeId: d.badgeId } : {}),
+          ...(d.jurisdiction ? { country: d.jurisdiction } : {}),
+          ...(fleetName ? { fleetName } : {}),
+          sent: d.portraitSent!,
+          ...(d.portrait?.photoRef ? { currentPhotoRef: d.portrait.photoRef } : {}),
+        };
+      }),
+    };
+  }
+
+  /**
    * FP4 — the papers only the network's staff can put right: couriers who ride without a fleet and
    * vehicles no fleet owns (nobody's office records their renewal), what the fleets are handling
    * themselves, and when the six-hourly check last ran.
@@ -8368,6 +8397,62 @@ export class SbgController {
   decideIdPhoto(@Param('did') did: string, @Body() dto: IdPhotoDecisionDto, @Actor() actor: IntrospectionResult) {
     const d = this.drivers.decideIdPhoto(did, dto.seen, auditActor(actor, dto.by), dto.reason);
     return { did, ...(d.idCheck ? { idCheck: d.idCheck } : {}), ...(d.idCheckRefusal ? { idCheckRefusal: d.idCheckRefusal } : {}) };
+  }
+
+  /**
+   * 2026-12-05 — A NEW BADGE PHOTO, ANY TIME AFTER THE PAPERS (the owner: "Improve as recommended"): the office of the fleet
+   * the driver drives for sends it for them, and a courier in no fleet for themselves — nobody else, and never a fleet's
+   * driver for themselves: their office answers for who drives under their badge. Counters show it only once one of us has
+   * compared it with the photo of the driver's ID sent with it.
+   */
+  @Roles('driver', 'fleet_manager')
+  @Post('fleet/drivers/:did/badge-photo')
+  sendBadgePhoto(@Param('did') did: string, @Body() dto: BadgePhotoDto, @Actor() actor: IntrospectionResult) {
+    const driver = this.drivers.get(did);
+    let sender: { did: string; as: 'office' | 'driver'; name?: string };
+    if (actor?.role === 'driver') {
+      if (actor.did !== did) throw refused('FORBIDDEN', said('refuse.controller.badgePhotoOwn'));
+      if (driver.managerDid) throw refused('FORBIDDEN', said('refuse.controller.badgePhotoByOffice'));
+      sender = { did, as: 'driver' };
+    } else {
+      if (!this.isFleetOffice(actor, driver.managerDid)) throw refused('FORBIDDEN', said('refuse.controller.driverNotInFleet'));
+      let name: string | undefined;
+      try {
+        name = this.managers.get(driver.managerDid!).companyName;
+      } catch {
+        name = undefined;
+      }
+      // The account the office's photos were uploaded under (MediaController.owner): the owner of both, and the one told.
+      sender = { did: actingDid(actor), as: 'office', ...(name ? { name } : {}) };
+    }
+    const d = this.drivers.sendBadgePhoto(did, { photoRef: dto.photoRef, idPhotoRef: dto.idPhotoRef }, sender);
+    return { did, portraitSent: d.portraitSent };
+  }
+
+  /**
+   * 2026-12-05 — THE BADGE PHOTO COUNTERS SEE NOW, for the driver themselves, the office of their fleet and staff: a driver
+   * told that their office's new photo of them was accepted sees it is them, and an office deciding whether to send a new one
+   * sees the one shown — whoever uploaded it (an accepted photo is the driver's own, which the photo store shows the office
+   * no more). Read as a counter reads it (badgePictureOf), small; nothing of it is kept on a phone.
+   */
+  @Roles('driver', 'fleet_manager', 'operator')
+  @Get('fleet/drivers/:did/badge-photo')
+  @Header('Cache-Control', 'private, no-store')
+  badgePhotoShown(@Param('did') did: string, @Actor() actor: IntrospectionResult): BadgePhotoShownView {
+    const driver = this.assertDriverReader(did, actor);
+    const photo = this.badgePictureOf(did);
+    return { ...(photo ? { photo } : {}), ...(driver.portrait?.checkedAt ? { checkedAt: driver.portrait.checkedAt } : {}) };
+  }
+
+  /**
+   * 2026-12-05 — one of us compared a badge photo with the driver's ID: accepted, with the number read off the ID (it must be
+   * the one they signed up with), and every counter shows it from now; or not, with the reason whoever sent it is shown.
+   */
+  @Roles('operator')
+  @Post('fleet/drivers/:did/badge-photo-decision')
+  decideBadgePhoto(@Param('did') did: string, @Body() dto: BadgePhotoDecisionDto, @Actor() actor: IntrospectionResult) {
+    const d = this.drivers.decideBadgePhoto(did, { accepted: dto.accepted, idNumber: dto.idNumber, reason: dto.reason }, auditActor(actor, dto.by));
+    return { did, ...(d.portrait ? { portrait: d.portrait } : {}), ...(d.portraitRefusal ? { portraitRefusal: d.portraitRefusal } : {}) };
   }
 
   @Roles('operator')

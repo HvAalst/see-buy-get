@@ -149,6 +149,9 @@ export const AM_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
     'በባጅዎ {where} አምስት የተሳሳቱ ኮዶች ተሞክረዋል። አሁን አዲስ ኮድ እና አዲስ የQR ኮድ አለው፣ አሮጌዎቹም ከእንግዲህ አይሠሩም። ከማሳየትዎ በፊት “ባጄን ያሳዩ” ን እንደገና ይክፈቱ። ስለእሱ ከመጨረሻው ማሳወቂያ ወዲህ {count, plural, one {# ተጨማሪ ጊዜ} other {# ተጨማሪ ጊዜያት}} አዲስ ኮድ ተሰጥቶታል።',
   'dispatch2.passNew.office.title': 'የ{driver} ባጅ አዲስ ኮድ አለው',
   'dispatch2.passNew.office.body': 'በ{driver} ባጅ {where} አምስት የተሳሳቱ ኮዶች ተሞክረዋል። አሁን አዲስ ኮድ እና አዲስ የQR ኮድ አለው፤ {driver} ለማሳየት “ባጄን ያሳዩ” ን እንደገና ይከፍታሉ። ይጠበቅ ነበር? ካልሆነ {driver}ን ይደውሉ።',
+  'dispatch2.counterScanOnly.title': 'በ{place} በጣም ብዙ የተሳሳቱ የባጅ ኮዶች',
+  'dispatch2.counterScanOnly.shopBody': 'የተጻፉት በሱቁ የራሱ መግቢያ ነው፣ በካውንተሩ ያለ ሁሉም የሚጋራው። ለአሁን በእሱ የተጻፈ የአሽከርካሪ ኮድ አይቀበልም፦ የሚሠራው የተቃኘ ባጅ ብቻ ነው። በካውንተሩ የሚሠሩ ሰዎችን በ“በካውንተር የሚሠሩ ሰዎች” ስር ያክሉ፦ እያንዳንዳቸው እንደራሳቸው ይገባሉ፣ የተሳሳቱ ኮዶቻቸውም ለየብቻ ይቆጠራሉ።',
+  'dispatch2.counterScanOnly.hubBody': 'የተጻፉት በማዕከሉ የራሱ መግቢያ ነው፣ በወለሉ ላይ ያለ ሁሉም የሚጋራው። ለአሁን በእሱ የተጻፈ የአሽከርካሪ ኮድ አይቀበልም፦ የሚሠራው የተቃኘ ባጅ ብቻ ነው። በወለሉ ላይ የሚሠሩ ሰዎችን በ“በወለሉ ላይ ያሉ ሰዎች” ስር ያክሉ፦ እያንዳንዳቸው እንደራሳቸው ይገባሉ፣ የተሳሳቱ ኮዶቻቸውም ለየብቻ ይቆጠራሉ።',
   'dispatch2.passNew.office.bodyMore':
     'በ{driver} ባጅ {where} አምስት የተሳሳቱ ኮዶች ተሞክረዋል። አሁን አዲስ ኮድ እና አዲስ የQR ኮድ አለው፤ {driver} ለማሳየት “ባጄን ያሳዩ” ን እንደገና ይከፍታሉ። ስለእሱ ከመጨረሻው ማሳወቂያ ወዲህ {count, plural, one {# ተጨማሪ ጊዜ} other {# ተጨማሪ ጊዜያት}} አዲስ ኮድ ተሰጥቶታል። ይጠበቅ ነበር? ካልሆነ {driver}ን ይደውሉ።',
   'dispatch2.passNew.at': 'በ{place}',

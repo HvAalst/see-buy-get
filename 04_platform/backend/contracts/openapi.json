@@ -26589,6 +26589,21 @@
         ]
       }
     },
+    "/v1/sbg/fleet/drivers/badge-photos": {
+      "get": {
+        "operationId": "Sbg.badgePhotoQueue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-05 — the badge photos sent after the papers, waiting for one of us to compare each with the driver's ID, oldest\nfirst: the new face, the ID it is checked against, the face counters show today, and who sent it. Before\n`fleet/drivers/:did`, which would read \"badge-photos\" as a driver.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/fleet/papers": {
       "get": {
         "operationId": "Sbg.papersReport",
@@ -28229,6 +28244,103 @@
           }
         },
         "summary": "Round 39 — seen: it is this rider's ID, and their cap grows from now — or not, with the reason they are shown.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/drivers/{did}/badge-photo": {
+      "post": {
+        "operationId": "Sbg.sendBadgePhoto",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgePhotoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-05 — A NEW BADGE PHOTO, ANY TIME AFTER THE PAPERS (the owner: \"Improve as recommended\"): the office of the fleet\nthe driver drives for sends it for them, and a courier in no fleet for themselves — nobody else, and never a fleet's\ndriver for themselves: their office answers for who drives under their badge. Counters show it only once one of us has\ncompared it with the photo of the driver's ID sent with it.",
+        "tags": [
+          "Sbg"
+        ]
+      },
+      "get": {
+        "operationId": "Sbg.badgePhotoShown",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadgePhotoShownView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-05 — THE BADGE PHOTO COUNTERS SEE NOW, for the driver themselves, the office of their fleet and staff: a driver\ntold that their office's new photo of them was accepted sees it is them, and an office deciding whether to send a new one\nsees the one shown — whoever uploaded it (an accepted photo is the driver's own, which the photo store shows the office\nno more). Read as a counter reads it (badgePictureOf), small; nothing of it is kept on a phone.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/drivers/{did}/badge-photo-decision": {
+      "post": {
+        "operationId": "Sbg.decideBadgePhoto",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgePhotoDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-05 — one of us compared a badge photo with the driver's ID: accepted, with the number read off the ID (it must be\nthe one they signed up with), and every counter shows it from now; or not, with the reason whoever sent it is shown.",
         "tags": [
           "Sbg"
         ]
@@ -83657,6 +83769,44 @@
           "licenceClasses"
         ]
       },
+      "BadgePhotoSent": {
+        "type": "object",
+        "properties": {
+          "photoRef": {
+            "type": "string"
+          },
+          "idPhotoRef": {
+            "type": "string",
+            "description": "The photo of the driver's ID it is compared with: the papers' photos are deleted once checked, so it comes along."
+          },
+          "sentAt": {
+            "type": "string"
+          },
+          "sentBy": {
+            "type": "string",
+            "description": "Who sent it: the fleet's office, or the courier themselves.",
+            "enum": [
+              "driver",
+              "office"
+            ]
+          },
+          "senderDid": {
+            "type": "string",
+            "description": "The account that sent it: the owner of both photos, and the one told the answer."
+          },
+          "senderName": {
+            "type": "string",
+            "description": "The office's name, as staff read it on the row."
+          }
+        },
+        "required": [
+          "photoRef",
+          "idPhotoRef",
+          "sentAt",
+          "sentBy",
+          "senderDid"
+        ]
+      },
       "CourierAsk": {
         "type": "object",
         "properties": {
@@ -83861,6 +84011,13 @@
           },
           "addedAt": {
             "type": "string"
+          },
+          "checkedAt": {
+            "type": "string",
+            "description": "2026-12-05 — a photo sent after the papers: who of staff compared it with the driver's ID, and when."
+          },
+          "checkedBy": {
+            "type": "string"
           }
         },
         "required": [
@@ -84054,6 +84211,14 @@
       "FleetDriver": {
         "type": "object",
         "properties": {
+          "portraitSent": {
+            "description": "2026-12-05 — a new badge photo waiting for staff to compare it with their ID: counters show `portrait` until then.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BadgePhotoSent"
+              }
+            ]
+          },
           "courierAsk": {
             "description": "IN NO FLEET, AND ASKING TO RIDE FOR THEMSELVES on a van, a truck or anything heavier than a motorcycle — which a\ncourier does only once network staff have read their ID and licence and checked their record. Waits in the queue\nstaff already have (Joining the network) until decided; cleared then, or the moment they take a fleet’s place.",
             "allOf": [
@@ -84090,6 +84255,24 @@
               {
                 "$ref": "#/components/schemas/DriverPortrait"
               }
+            ]
+          },
+          "portraitRefusal": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason",
+              "at"
             ]
           },
           "managerDid": {
@@ -85950,6 +86133,58 @@
         },
         "required": [
           "seen"
+        ]
+      },
+      "BadgePhotoDto": {
+        "type": "object",
+        "properties": {
+          "photoRef": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "idPhotoRef": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "photoRef",
+          "idPhotoRef"
+        ]
+      },
+      "BadgePhotoShownView": {
+        "type": "object",
+        "properties": {
+          "photo": {
+            "type": "string",
+            "description": "Absent when counters show no photo of them: none was added, or it is gone."
+          },
+          "checkedAt": {
+            "type": "string",
+            "description": "When one of us compared it with the driver's ID: absent for a photo that came with their papers."
+          }
+        }
+      },
+      "BadgePhotoDecisionDto": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "idNumber": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "by": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "accepted"
         ]
       },
       "DriverKycDecisionDto": {

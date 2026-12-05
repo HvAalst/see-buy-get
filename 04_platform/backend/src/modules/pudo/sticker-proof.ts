@@ -49,6 +49,11 @@ export interface StickerRecord {
   wrong: number;
   /** Typing closed, at the fifth wrong one: a scan of the right QR code opens it again. */
   closedAt?: string;
+  /**
+   * 2026-12-05 — the wrong codes counted since the last right one (check codes typed, secrets scanned): the same one again
+   * is refused and not counted twice, as a badge's is. The last TRIED_KEPT; cleared with `wrong`.
+   */
+  tried?: string[];
   /** 2026-12-04 — the key its live code is made with (hex): never shown, never printed. Made new with the sticker. */
   liveKey?: string;
 }
@@ -114,6 +119,27 @@ export function stickerParts(scanned: string | undefined): { code: string; secre
   }
   return { code: s };
 }
+
+/**
+ * 2026-12-04 — A SLIP, NOT A GUESS: a code one character off the right one, or with two side by side swapped, is the right
+ * code mistyped by somebody reading it off a phone or a sticker. Refused in the same words as any wrong code and counted
+ * nowhere: a guesser learns nothing from it, the answer being the same. First for a driver's badge (FleetService.badgeShown);
+ * 2026-12-05 for a sticker's and a tag's check code too (the owner: "Improve as recommended").
+ */
+export function slipOf(right: string, typed: string): boolean {
+  if (right.length !== typed.length || right === typed) return false;
+  const off: number[] = [];
+  for (let i = 0; i < right.length; i += 1) {
+    if (right[i] === typed[i]) continue;
+    off.push(i);
+    if (off.length > 2) return false;
+  }
+  if (off.length === 1) return true;
+  return off[1] === off[0] + 1 && right[off[0]] === typed[off[1]] && right[off[1]] === typed[off[0]];
+}
+
+/** How many wrong codes a sticker remembers having counted, so the same one again counts once (StickerRecord.tried). */
+export const TRIED_KEPT = 20;
 
 /** A check code as typed: capitals, no spaces or dashes (it is printed in two groups of three). */
 export function checkTyped(typed: string | undefined): string {
@@ -227,34 +253,40 @@ export class StickerProofs {
    *
    * 2026-12-04 — a live code off a screen is a right QR code too, even one that reached us late: whether a late one, or a
    * printed one, counts where the phone was is the caller's (MdpService.assertAtBag), asked before this.
+   *
+   * 2026-12-05 — THE BADGE'S RULES FOR A STICKER'S CHECK CODE (the owner: "Improve as recommended"): a slip of the right
+   * check code (slipOf) is refused in the same words and counted nowhere, and a wrong code already counted — typed, or a
+   * secret scanned — is refused again without counting twice. Five DIFFERENT wrong ones still close typing.
    */
   prove(id: string, given: StickerProofInput | undefined, words: ProofWords, now: number = Date.now()): ShownBy {
     const rec = this.of(id, now);
     const { secret } = stickerParts(given?.qr);
     if (secret !== undefined) {
       if (this.seen(id, secret, now) !== 'other') {
-        if (rec.wrong || rec.closedAt) this.kept.set(id, { ...rec, wrong: 0, closedAt: undefined });
+        if (rec.wrong || rec.closedAt || rec.tried) this.kept.set(id, { ...rec, wrong: 0, closedAt: undefined, tried: undefined });
         return 'scanned';
       }
-      this.countWrong(id, rec, now);
+      if (!rec.tried?.includes(secret)) this.countWrong(id, rec, now, secret);
       throw refused('INVALID_INPUT', words.otherQr, { field: 'qr' });
     }
     const check = checkTyped(given?.check);
     if (!check) throw refused('FIELD_REQUIRED', words.needed, { field: 'check' });
     if (rec.closedAt) throw refused('CODE_LOCKED', words.closed, { field: 'check' });
     if (same(check, rec.check)) {
-      if (rec.wrong) this.kept.set(id, { ...rec, wrong: 0 });
+      if (rec.wrong || rec.tried) this.kept.set(id, { ...rec, wrong: 0, tried: undefined });
       return 'typed';
     }
-    const closed = this.countWrong(id, rec, now);
+    if (slipOf(rec.check, check) || rec.tried?.includes(check)) throw refused('CHECK_CODE_WRONG', words.wrongCheck, { field: 'check' });
+    const closed = this.countWrong(id, rec, now, check);
     throw refused(closed ? 'CODE_LOCKED' : 'CHECK_CODE_WRONG', closed ? words.closed : words.wrongCheck, { field: 'check' });
   }
 
-  /** One more wrong one, kept; true when it closed typing. */
-  private countWrong(id: string, rec: StickerRecord, now: number): boolean {
+  /** One more wrong one, kept with the code that was wrong; true when it closed typing. */
+  private countWrong(id: string, rec: StickerRecord, now: number, code: string): boolean {
     const wrong = rec.wrong + 1;
     const closes = wrong >= WRONG_TO_CLOSE && !rec.closedAt;
-    this.kept.set(id, { ...rec, wrong, ...(closes ? { closedAt: new Date(now).toISOString() } : {}) });
+    const tried = [...(rec.tried ?? []), code].slice(-TRIED_KEPT);
+    this.kept.set(id, { ...rec, wrong, tried, ...(closes ? { closedAt: new Date(now).toISOString() } : {}) });
     return closes || Boolean(rec.closedAt);
   }
 }

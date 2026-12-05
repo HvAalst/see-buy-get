@@ -827,7 +827,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "console"
     ],
     title: "Joining the network: shops, drivers and hubs",
-    summary: "Shops, drivers and hubs waiting to be let onto the network, riders’ ID photos, and fleets being set up. Until somebody decides, they wait.",
+    summary: "Shops, drivers and hubs waiting to be let onto the network, riders’ ID photos, drivers’ new badge photos, and fleets being set up. Until somebody decides, they wait.",
     steps: [
       "Open Joining the network, under Waiting on you. Only staff who hold vetting see it. The number beside it counts what waits for you.",
       "Shops: each row gives the shop, its shelf, its kit and the documents attached. Read them. Press “Let them in”, type under “Trading licence valid until, as you read it” the last day written on the licence, and press “Let them in” again.",
@@ -836,9 +836,49 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Hub applications: hubs that signed themselves up and sent their papers. Let one in, or refuse it with a reason. Until it is approved, it sorts nothing and nothing is routed to it."
     ],
     notes: [
-      "Riders’ ID photos and fleets are on this screen too; their own help says how to decide them.",
+      "Riders’ ID photos, badge photos and fleets are on this screen too; their own help says how to decide them.",
       "The queues are searched and paged: a reason or a date you started typing stays while you search or turn the page.",
       "A shop is told 30 days before its licence runs out; 14 days after it lapses, no new parcel can start there until a renewed one is recorded."
+    ]
+  },
+  // 2026-12-05 — a badge photo any time, compared with the driver's ID before any counter shows it (the owner: "Improve as recommended").
+  {
+    id: "console-badge-photos",
+    apps: [
+      "console"
+    ],
+    title: "Badge photos: a new face for a driver’s badge",
+    summary: "A fleet office, or a courier for themselves, can send a new badge photo at any time, with a photo of the driver’s ID. Every counter shows the badge photo before it hands a driver anything, so no counter shows a new face until a member of staff has compared it with the ID here.",
+    steps: [
+      "Open Joining the network, under Waiting on you. Only staff who hold vetting see it. “Badge photos” lists each driver waiting, who sent the photo, and when.",
+      "Open the photos under “What was sent: the new face, then the ID”, and the face counters show today under “What counters show now”.",
+      "Look that the face is the face on the ID. Type the ID number under “The ID number, as you read it on the photo”, reading it off the photo, never copying it from the driver’s record. Press “Same face: accept”. A number that is not the one the driver signed up with is refused, and nothing changes.",
+      "Not the same person, or the ID cannot be read: press “Not the same person”, write under “Why not: whoever sent it is shown this” what was wrong and what to send instead, and press “Send it back”."
+    ],
+    notes: [
+      "Either way the photo of the ID is deleted at your decision; a face sent back is deleted with it.",
+      "Accepted: every counter shows the new face from then on. Whoever sent it is told. The driver is told too: a fleet’s driver is told their badge photo was changed, so they can say so if it is not them.",
+      "A driver who says the face is not theirs writes from the help’s “Write to us”, and it reaches Messages."
+    ]
+  },
+  // 2026-12-05 — what is counted when a code is typed wrong, for when a shop, a hub, a fleet or a driver asks.
+  {
+    id: "console-wrong-codes",
+    apps: [
+      "console"
+    ],
+    title: "Wrong codes: badges, stickers and bag tags",
+    summary: "A driver’s badge, a vehicle’s sticker and a bag’s tag each carry a QR code and a code to type. Wrong codes typed are counted, so nobody can guess their way to a vehicle or a bag. What is counted, and what happens at each limit, for when somebody asks.",
+    steps: [
+      "A driver’s badge: five wrong codes for one shift give the badge a new code and a new QR code at once. The driver and their fleet office are told where the codes were typed; the driver opens “Show my badge” again.",
+      "A shop’s or hub’s sign-in: after ten wrong badge codes within 24 hours of the first, it takes only a scanned badge until those 24 hours are out. Each person who signs in as themselves is counted on their own. The place’s own sign-in is one count for everybody who shares it: when it reaches ten, the owner is told, and the notice opens People at the counter or People on the floor.",
+      "A vehicle’s sticker or a bag’s tag: five different wrong codes (check codes typed, or the QR code of an old sticker or tag scanned) close typing its number, for everyone, until its QR code is scanned again. The bag is not held for it. Whoever holds the bag, or the vehicle’s owner, is told, with who typed the fifth."
+    ],
+    notes: [
+      "A slip is never counted: a code with one character wrong, or two side by side swapped. It is refused in the same words as any wrong code, so a guesser learns nothing from it.",
+      "The same wrong code typed again is counted once: a badge’s by the same person for the same shift, a sticker’s or a tag’s by anybody.",
+      "A member of staff typing a badge code is counted under their own name, and named to the driver as SeeBuyGet staff.",
+      "Scanning the QR code shown now always works: the limits stop typing, never a scan."
     ]
   },
   {

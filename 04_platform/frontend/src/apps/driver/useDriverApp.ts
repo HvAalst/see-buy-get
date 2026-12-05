@@ -40,6 +40,7 @@ import type {
 } from './types';
 import type { DepartureView } from './types';
 import type { LiveTagRead } from '../../shared/ui/LiveBagTag';
+import type { BadgePhotoNow } from '../../shared/ui/BadgePhotoShown';
 import { startOf, tripsInOrder, withTrip, type SavedTrip } from './trips';
 import type { SaidPassage } from './passage';
 import { boardOriginPin, cardReader, cardWords, DEFAULT_WORK_RADIUS_KM, lastReadingBreached, leftDetail, minEarnFilter, nearOnOpen, originReady, secondLook, workRadius } from './logic';
@@ -1148,6 +1149,32 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
     },
     [client, did, pushToast, refresh],
   );
+
+  /**
+   * 2026-12-05 — A COURIER SENDS A NEW BADGE PHOTO, with a photo of their ID it is compared with (the owner: "Improve as
+   * recommended"). Resolves to the refusal, shown where they are looking; null when both are with SeeBuyGet. Counters show
+   * the photo from before until it has been compared.
+   */
+  const sendBadgePhoto = useCallback(
+    async (photoRef: string, idPhotoRef: string): Promise<SbgError | null> => {
+      if (!client || !did) return null;
+      setState((s) => ({ ...s, busy: 'badge-photo' }));
+      const r = await client.api.sendBadgePhoto(did, photoRef, idPhotoRef);
+      setState((s) => ({ ...s, busy: null }));
+      if (r.error) return r.error;
+      pushToast({ tone: 'ok', icon: 'check', title: t('driver.badgePhoto.sentToast'), detail: t('driver.badgePhoto.sentDetail') });
+      await refresh();
+      return null;
+    },
+    [client, did, pushToast, refresh],
+  );
+
+  /** 2026-12-05 — the badge photo every counter shows now, read when its sheet opens; null when it could not be read. */
+  const badgePhotoShown = useCallback(async (): Promise<BadgePhotoNow | null> => {
+    if (!client || !did) return null;
+    const r = await client.api.badgePhotoShown(did);
+    return r.error ? null : (narrow<BadgePhotoNow>(r.data) ?? {});
+  }, [client, did]);
 
   /** No to a fleet's offer. The fleet is told; nothing else changes. */
   const declineFleetOffer = useCallback(
@@ -2788,6 +2815,8 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       rideAlone,
       sayOwnEnergy,
       sendIdPhoto,
+      sendBadgePhoto,
+      badgePhotoShown,
       sendClearance,
       countries,
       loadRoad,

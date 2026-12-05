@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { renderToString } from 'preact-render-to-string';
+import { readerLocale, t } from '../../shared/i18n';
+import '../driver/english';
+import { BadgePhotoSheet, badgePhotoRowSub } from './screens/BadgePhotoSheet';
+import type { DriverActions, DriverState } from './useDriverApp';
+
+/*
+ * 2026-12-05 — YOUR BADGE PHOTO, IN THE MENU (the owner: "Improve as recommended"): the face every counter sees before it
+ * hands the driver anything; a courier sends a new one with a photo of their ID, a fleet's driver is told their office adds
+ * it. The menu row says where it stands without opening it.
+ */
+type Driver = NonNullable<DriverState['driver']>;
+const amos = (more: Partial<Driver> = {}) => ({ did: 'did:glos:amos', displayName: 'Amos Kiprotich', ...more }) as Driver;
+const SENT = '2026-12-05T08:00:00.000Z';
+const actions = { badgePhotoShown: async () => null, sendBadgePhoto: async () => null, uploadPhoto: async () => null } as unknown as DriverActions;
+const sheet = (driver: Driver) => renderToString(<BadgePhotoSheet state={{ driver, busy: null } as unknown as DriverState} actions={actions} onClose={() => undefined} />);
+
+describe('the menu row’s second line', () => {
+  it('none yet, shown at counters, a new one being checked — and a courier’s last one not accepted', () => {
+    expect(badgePhotoRowSub(amos(), t)).toBe(t('driver.badgePhoto.rowNone'));
+    expect(badgePhotoRowSub(amos({ portrait: { photoRef: 'med_1', addedAt: SENT } }), t)).toBe(t('driver.badgePhoto.rowOn'));
+    expect(badgePhotoRowSub(amos({ portrait: { photoRef: 'med_1', addedAt: SENT }, portraitSent: { sentAt: SENT, sentBy: 'driver' } }), t)).toBe(t('driver.badgePhoto.rowWaiting'));
+    expect(badgePhotoRowSub(amos({ portraitRefusal: { reason: 'Blurred', at: SENT } }), t)).toBe(t('driver.badgePhoto.rowRefused'));
+    // A fleet's driver is not asked to send another: their office does, and is told why.
+    expect(badgePhotoRowSub(amos({ managerDid: 'did:glos:fleet', portraitRefusal: { reason: 'Blurred', at: SENT } }), t)).toBe(t('driver.badgePhoto.rowNone'));
+    // A new one being checked says so before an old refusal.
+    expect(badgePhotoRowSub(amos({ portraitRefusal: { reason: 'Blurred', at: SENT }, portraitSent: { sentAt: SENT, sentBy: 'driver' } }), t)).toBe(t('driver.badgePhoto.rowWaiting'));
+  });
+});
+
+describe('the sheet', () => {
+  it('a courier: what counters see, then their face and their ID to send — not before both are there', () => {
+    const html = sheet(amos());
+    expect(html).toContain(t('driver.badgePhoto.lede'));
+    expect(html).toContain(t('common.badgePhoto.reading'));
+    expect(html).toContain('id="badge-face"');
+    expect(html).toContain('id="badge-id"');
+    expect(html).toContain(t('driver.badgePhoto.idNote'));
+    expect(html).toMatch(new RegExp(`<button[^>]*disabled[^>]*>[\\s\\S]*?${t('driver.badgePhoto.send')}`));
+    expect(html).not.toContain(t('driver.badgePhoto.byOffice'));
+  });
+
+  it('a fleet’s driver: their office adds it, so nothing to send here', () => {
+    const html = sheet(amos({ managerDid: 'did:glos:fleet' }));
+    expect(html).toContain(t('driver.badgePhoto.byOffice'));
+    expect(html).not.toContain('id="badge-face"');
+    expect(html).not.toContain(t('driver.badgePhoto.send'));
+  });
+
+  it('a new one waiting says who sent it and when; a courier’s last one sent back says why', () => {
+    const day = new Date(SENT).toLocaleDateString(readerLocale());
+    expect(sheet(amos({ portraitSent: { sentAt: SENT, sentBy: 'driver' } }))).toContain(t('driver.badgePhoto.waiting', { day }));
+    const office = sheet(amos({ managerDid: 'did:glos:fleet', portraitSent: { sentAt: SENT, sentBy: 'office' } }));
+    expect(office).toContain(t('driver.badgePhoto.officeWaiting', { day }));
+    // Sent: the button offers to send these instead.
+    expect(sheet(amos({ portraitSent: { sentAt: SENT, sentBy: 'driver' } }))).toContain(t('driver.badgePhoto.sendAgain'));
+    const refused = sheet(amos({ portraitRefusal: { reason: 'The ID is not readable', at: SENT } }));
+    expect(refused).toContain(t('driver.badgePhoto.refusedTitle'));
+    expect(refused).toContain('The ID is not readable');
+    // Their office's photo sent back is their office's to hear.
+    expect(sheet(amos({ managerDid: 'did:glos:fleet', portraitRefusal: { reason: 'The ID is not readable', at: SENT } }))).not.toContain('The ID is not readable');
+  });
+});
+
+describe('in the menu', () => {
+  it('a row for every signed-in driver, saying where their photo stands, opening the sheet — drawn while it is open', () => {
+    const app = readFileSync(join(__dirname, 'app.tsx'), 'utf8').replace(/\r\n/g, '\n');
+    expect(app).toMatch(/\.\.\.\(state\.driver \? \[\{ key: 'badge-photo', icon: 'camera' as const, label: t\('driver\.badgePhoto\.row'\), sub: badgePhotoRowSub\(state\.driver, t\), onClick: \(\) => setBadgePhotoOpen\(true\) \}\] : \[\]\)/);
+    expect(app).toContain('{badgePhotoOpen ? <BadgePhotoSheet state={state} actions={actions} onClose={() => setBadgePhotoOpen(false)} /> : null}');
+  });
+});

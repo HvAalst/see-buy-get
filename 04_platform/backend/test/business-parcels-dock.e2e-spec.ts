@@ -9,6 +9,11 @@ import { VendorService } from '../src/modules/pudo/vendor.service';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
 import { ParcelService } from '../src/modules/pudo/parcel.service';
 import { ToteService } from '../src/modules/pudo/tote.service';
+import { STICKER_ALPHABET } from '../src/modules/pudo/sticker-proof';
+
+/** 2026-12-05 — a wrong check code with every character moved on by `k`: never a slip of the right one, another for each `k`. */
+const shiftedCheck = (right: string, k: number) => [...right].map((c) => STICKER_ALPHABET[(STICKER_ALPHABET.indexOf(c) + k) % STICKER_ALPHABET.length]).join('');
+
 
 /**
  * A BUSINESS'S PARCELS COLLECTED FROM ITS OWN PLACE, over the wire (the user, 2026-10-29: "they can set their own (business
@@ -150,7 +155,9 @@ describe('a business’s parcels collected from its own place', () => {
     await http().get(`/v1/sbg/business/me/parcels/dock/bags/${code}/sticker`).set(rival.token).expect(400);
     // Five wrong check codes close typing its number: the business's list says so, for its lock mark (the review of 12-04).
     const totes = app.get(ToteService);
-    for (let i = 0; i < 5; i += 1) expect(() => totes.proveHeld(totes.requireByCode(code), { check: 'ZZZZZZ' })).toThrow(/not the check code|typing is closed/i);
+    // Five DIFFERENT wrong ones (2026-12-05: a slip, or the same one again, is not counted).
+    const lockedBag = totes.requireByCode(code);
+    for (let i = 1; i <= 5; i += 1) expect(() => totes.proveHeld(lockedBag, { check: shiftedCheck(totes.sticker(lockedBag).check, i) })).toThrow(/not the check code|typing is closed/i);
     expect((await dock()).bags.find((b: { code: string }) => b.code === code)).toMatchObject({ code, typingClosed: true });
 
     // 2026-11-06 — its room for bags there, said again: both numbers, and the place itself unchanged.

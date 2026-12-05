@@ -19,7 +19,7 @@ import { ParcelService } from './parcel.service';
 import { accountFor } from './addressed-to';
 import { PersonService } from './person.service';
 import { AgentService, signupGapOf } from './agent.service';
-import { FleetService, MAX_ON_DUTY_HOURS, MIN_REST_HOURS, type DriverPassNotice, type VehicleStickerNotice } from './fleet.service';
+import { FleetService, MAX_ON_DUTY_HOURS, MIN_REST_HOURS, type CounterScanOnlyNotice, type DriverPassNotice, type VehicleStickerNotice } from './fleet.service';
 import { ToteService, type BagTypingClosedNotice } from './tote.service';
 import { bagHolderOf, type BagHolderAt } from './bag-holder';
 import { VehicleCareService } from './vehicle-care.service';
@@ -685,6 +685,22 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     // 2026-12-03 — a bag's tag with typing closed, to whoever holds the bag; a driver's pass given a new code, to the driver and their office.
     this.events.subscribe<BagTypingClosedNotice>(GlosEvent.Pudo.BagTypingClosed, (e) => this.onBagTypingClosed(e.payload));
     this.events.subscribe<DriverPassNotice>(GlosEvent.Pudo.DriverPassReplaced, (e) => this.onPassReplaced(e.payload));
+    // 2026-12-05 — a shop's or hub's own sign-in at the day's limit of wrong badge codes: the place is told, in one tap where
+    // its people are added under their own name (People at the counter, People on the floor), each counted on their own.
+    this.events.subscribe<CounterScanOnlyNotice>(GlosEvent.Pudo.CounterScanOnly, (e) => {
+      const p = e.payload;
+      const shop = this.agents.find(p.placeDid);
+      const hub = shop ? undefined : this.mdps.list().find((m) => m.did === p.placeDid);
+      if (!shop && !hub) return;
+      const place = p.placeName ?? shop?.shopName ?? hub?.name ?? '';
+      void this.tell(p.placeDid, {
+        kind: 'driver_pass',
+        ...noticeOf(said('dispatch2.counterScanOnly.title', { place }), said(shop ? 'dispatch2.counterScanOnly.shopBody' : 'dispatch2.counterScanOnly.hubBody')),
+        link: '/?go=people',
+        tag: `counter-scan-only:${p.placeDid}`,
+        data: { placeDid: p.placeDid },
+      });
+    });
     // Five wrong PINs for one number: whoever typed them may know it. The owner is the only one who can act.
     this.events.subscribe<{ personDid: string; driverDids: string[] }>(GlosEvent.Pudo.PersonPinLocked, (e) => this.onPinLocked(e.payload));
     // A PIN replaced by a code, or working on a device it never had: said in the app as well as to the inbox.
@@ -804,6 +820,32 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
         tag: `id-photo:${p.did}`,
         data: { seen: p.seen },
       });
+    });
+    // 2026-12-05 — a badge photo sent after the papers, compared by staff with the driver's ID: whoever sent it is told the
+    // answer, in one tap where a new one is sent (the office's Drivers, the courier's Badge photo); a driver whose office sent
+    // it is told their face at the counters changed.
+    this.events.subscribe<{ did: string; name: string; accepted: boolean; sentBy: 'office' | 'driver'; senderDid: string; reason?: string }>(GlosEvent.Pudo.DriverBadgePhotoDecided, (e) => {
+      const p = e.payload;
+      const office = p.sentBy === 'office';
+      const reason = p.reason ?? said('dispatch.wrongWithIt');
+      void this.tell(office ? p.senderDid : p.did, {
+        kind: 'papers_checked',
+        ...(p.accepted
+          ? noticeOf(said('dispatch.badgePhoto.accepted.title'), office ? said('dispatch.badgePhoto.accepted.officeBody', { name: p.name }) : said('dispatch.badgePhoto.accepted.driverBody'))
+          : noticeOf(said('dispatch.badgePhoto.refused.title'), office ? said('dispatch.badgePhoto.refused.officeBody', { reason, name: p.name }) : said('dispatch.badgePhoto.refused.driverBody', { reason }))),
+        link: office ? '/?go=drivers' : '/?go=badge-photo',
+        tag: `badge-photo:${p.did}`,
+        data: { accepted: p.accepted, driverDid: p.did },
+      });
+      if (office && p.accepted) {
+        void this.tell(p.did, {
+          kind: 'papers_checked',
+          ...noticeOf(said('dispatch.badgePhoto.changed.title'), said('dispatch.badgePhoto.changed.body')),
+          link: '/?go=badge-photo',
+          tag: `badge-photo-changed:${p.did}`,
+          data: { accepted: true },
+        });
+      }
     });
     // Round 40 — a shop's trading licence recorded to a new date, or the one it sent sent back with the reason.
     this.events.subscribe<{ did: string; accepted: boolean; expiresAt?: string; reason?: string }>(GlosEvent.Pudo.ShopLicenceChecked, (e) => {

@@ -48,6 +48,9 @@ export function App() {
   const [passwordOpen, setPasswordOpen] = useState(false);
   const sw = useRegisterSW();
   const [needRefresh] = sw.needRefresh;
+  // 2026-12-05 — "People on the floor" asked for by its notice (`?go=people`: the hub's own sign-in typed too many wrong badge
+  // codes today), opened on the home screen where the sheet is, in one tap.
+  const [peopleAsk, setPeopleAsk] = useState<number | null>(null);
   const nav = useScreenNav<Screen>({
     screen: state.screen,
     home: 'home',
@@ -57,6 +60,11 @@ export function App() {
     // Back from one arrival to the list puts the arrival down, as the list's own way out of it always did.
     back: (to, from) => (from === 'arrival' && to === 'arrivals' ? actions.openArrival(null) : actions.go(to)),
     launch: LAUNCH,
+    other: (key) => {
+      if (key !== 'people') return;
+      actions.go('home');
+      setPeopleAsk(Date.now());
+    },
   });
 
   if (state.phase === 'outdated') return <UpdateGate />;
@@ -138,7 +146,7 @@ export function App() {
         <ConnectivityNote stale={state.stale} />
         <OutboxNote />
         <NavScreen nav={nav}>
-          <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} />
+          <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} />
         </NavScreen>
       </main>
 
@@ -156,9 +164,10 @@ export function App() {
   );
 }
 
-function ScreenRouter({ screen, state, actions, sbg }: { screen: Screen; state: MdpState; actions: MdpActions; sbg: SbgClient | null }) {
+function ScreenRouter({ screen, state, actions, sbg, peopleAsk, onPeopleShown }: { screen: Screen; state: MdpState; actions: MdpActions; sbg: SbgClient | null; peopleAsk: number | null; onPeopleShown: () => void }) {
+  const home = <HomeScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} />;
   // A hub not yet approved has no floor to work (the server refuses it): its papers, on the home screen, instead.
-  if (screen !== 'rates' && !floorOpen(state.hub)) return <HomeScreen state={state} actions={actions} sbg={sbg} />;
+  if (screen !== 'rates' && !floorOpen(state.hub)) return home;
   switch (screen) {
     case 'drop':
       return <DropScreen state={state} actions={actions} />;
@@ -174,9 +183,9 @@ function ScreenRouter({ screen, state, actions, sbg }: { screen: Screen; state: 
       return <ArrivalScreen state={state} actions={actions} />;
     case 'rates':
       // The fee is the owner's: one of the hub's people is shown the floor instead (the server refuses them the door).
-      return state.staff ? <HomeScreen state={state} actions={actions} sbg={sbg} /> : <RatesScreen state={state} actions={actions} />;
+      return state.staff ? home : <RatesScreen state={state} actions={actions} />;
     default:
-      return <HomeScreen state={state} actions={actions} sbg={sbg} />;
+      return home;
   }
 }
 

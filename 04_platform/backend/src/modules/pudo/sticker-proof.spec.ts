@@ -1,6 +1,6 @@
 import { GlosError } from '../../foundation/http/glos-error';
 import { said } from './notice-words/say';
-import { checkTyped, LIVE_GRACE_MS, LIVE_WINDOW_MS, stickerParts, StickerProofs, WRONG_TO_CLOSE } from './sticker-proof';
+import { checkTyped, LIVE_GRACE_MS, LIVE_WINDOW_MS, slipOf, STICKER_ALPHABET, stickerParts, StickerProofs, TRIED_KEPT, WRONG_TO_CLOSE } from './sticker-proof';
 import { ToteService } from './tote.service';
 
 /** 2026-12-03 — a QR code and a typed code that must match (the owner: "someone on a sofa can just try writing codes"). */
@@ -21,6 +21,10 @@ describe('a sticker’s QR code and check code', () => {
   };
   let n = 0;
   const fresh = () => new StickerProofs(`test-stickers-${++n}`);
+  // 2026-12-05 — a wrong check code with every character moved on by `k`: never a slip of the right one, and another for
+  // each `k`, so each is counted (the same wrong code again counts once); and a made-up secret of its own for each `k`.
+  const wrongOf = (check: string, k: number) => [...check].map((c) => STICKER_ALPHABET[(STICKER_ALPHABET.indexOf(c) + k) % STICKER_ALPHABET.length]).join('');
+  const madeUp = (k: number) => STICKER_ALPHABET[k % STICKER_ALPHABET.length].repeat(24);
 
   it('reads the number and the secret out of what was scanned, and leaves anything else whole', () => {
     expect(stickerParts('sbg:tote:BAG-7K3Q9M:23456789ABCDEFGHJKMNPQRS')).toEqual({ code: 'BAG-7K3Q9M', secret: '23456789ABCDEFGHJKMNPQRS' });
@@ -51,9 +55,9 @@ describe('a sticker’s QR code and check code', () => {
   it('counts wrong check codes, closes typing at the fifth until the QR code is scanned, and counts a made-up QR code too', () => {
     const proofs = fresh();
     const label = proofs.label('tote', 'tote_2', 'BAG-X');
-    for (let i = 1; i < WRONG_TO_CLOSE; i += 1) expect(codeOf(() => proofs.prove('tote_2', { check: 'ZZZZZZ' }, words))).toBe('CHECK_CODE_WRONG');
+    for (let i = 1; i < WRONG_TO_CLOSE; i += 1) expect(codeOf(() => proofs.prove('tote_2', { check: wrongOf(label.check, i) }, words))).toBe('CHECK_CODE_WRONG');
     expect(proofs.typingClosed('tote_2')).toBe(false);
-    expect(codeOf(() => proofs.prove('tote_2', { check: 'ZZZZZZ' }, words))).toBe('CODE_LOCKED');
+    expect(codeOf(() => proofs.prove('tote_2', { check: wrongOf(label.check, WRONG_TO_CLOSE) }, words))).toBe('CODE_LOCKED');
     expect(proofs.typingClosed('tote_2')).toBe(true);
     // Closed: even the right check code is refused…
     expect(codeOf(() => proofs.prove('tote_2', { check: label.check }, words))).toBe('CODE_LOCKED');
@@ -65,9 +69,9 @@ describe('a sticker’s QR code and check code', () => {
     expect(proofs.typingClosed('tote_2')).toBe(false);
     expect(proofs.prove('tote_2', { check: label.check }, words)).toBe('typed');
     // Made-up QR codes count toward closing as wrong check codes do: a guesser cannot switch to inventing secrets.
-    for (let i = 1; i < WRONG_TO_CLOSE; i += 1) expect(codeOf(() => proofs.prove('tote_2', { qr: `BAG-X:${'Y'.repeat(24)}` }, words))).toBe('INVALID_INPUT');
+    for (let i = 1; i < WRONG_TO_CLOSE; i += 1) expect(codeOf(() => proofs.prove('tote_2', { qr: `BAG-X:${madeUp(i)}` }, words))).toBe('INVALID_INPUT');
     expect(proofs.typingClosed('tote_2')).toBe(false);
-    expect(codeOf(() => proofs.prove('tote_2', { qr: `BAG-X:${'Y'.repeat(24)}` }, words))).toBe('INVALID_INPUT');
+    expect(codeOf(() => proofs.prove('tote_2', { qr: `BAG-X:${madeUp(WRONG_TO_CLOSE)}` }, words))).toBe('INVALID_INPUT');
     expect(proofs.typingClosed('tote_2')).toBe(true);
     expect(codeOf(() => proofs.prove('tote_2', { check: label.check }, words))).toBe('CODE_LOCKED');
   });
@@ -75,16 +79,67 @@ describe('a sticker’s QR code and check code', () => {
   it('starts the count again after a right one', () => {
     const proofs = fresh();
     const label = proofs.label('vehicle', 'veh_1', 'VEH-1');
-    for (let i = 1; i < WRONG_TO_CLOSE; i += 1) expect(codeOf(() => proofs.prove('veh_1', { check: 'ZZZZZZ' }, words))).toBe('CHECK_CODE_WRONG');
+    for (let i = 1; i < WRONG_TO_CLOSE; i += 1) expect(codeOf(() => proofs.prove('veh_1', { check: wrongOf(label.check, i) }, words))).toBe('CHECK_CODE_WRONG');
     expect(proofs.prove('veh_1', { check: label.check }, words)).toBe('typed');
-    for (let i = 1; i < WRONG_TO_CLOSE; i += 1) expect(codeOf(() => proofs.prove('veh_1', { check: 'ZZZZZZ' }, words))).toBe('CHECK_CODE_WRONG');
+    for (let i = 1; i < WRONG_TO_CLOSE; i += 1) expect(codeOf(() => proofs.prove('veh_1', { check: wrongOf(label.check, i) }, words))).toBe('CHECK_CODE_WRONG');
     expect(proofs.typingClosed('veh_1')).toBe(false);
+  });
+
+  // 2026-12-05 — the badge's rules for a sticker's check code (the owner: "Improve as recommended").
+  it('counts no slip of the check code, and the same wrong code once — five different ones still close typing', () => {
+    const proofs = fresh();
+    const { check } = proofs.label('tote', 'tote_slip', 'BAG-S');
+    const at = (i: number, c: string) => check.slice(0, i) + c + check.slice(i + 1);
+    const nextTo = (c: string) => STICKER_ALPHABET[(STICKER_ALPHABET.indexOf(c) + 1) % STICKER_ALPHABET.length];
+    // A character off anywhere, or two side by side swapped where they differ: refused in the same words, counted nowhere.
+    const slips = [...check].map((c, i) => at(i, nextTo(c)));
+    const swapAt = [...check].findIndex((c, i) => i < check.length - 1 && c !== check[i + 1]);
+    if (swapAt >= 0) slips.push(check.slice(0, swapAt) + check[swapAt + 1] + check[swapAt] + check.slice(swapAt + 2));
+    for (const slip of slips) {
+      expect(slipOf(check, slip)).toBe(true);
+      expect(() => proofs.prove('tote_slip', { check: slip }, words)).toThrow(/not the check code of bag BAG-X/);
+      expect(codeOf(() => proofs.prove('tote_slip', { check: slip.toLowerCase() }, words))).toBe('CHECK_CODE_WRONG');
+    }
+    expect(proofs.of('tote_slip').wrong).toBe(0);
+    expect(proofs.typingClosed('tote_slip')).toBe(false);
+    // Two side by side changed but not swapped, or two apart: no slip — a wrong code.
+    expect(slipOf(check, nextTo(check[0]) + nextTo(check[1]) + check.slice(2))).toBe(false);
+    expect(slipOf(check, nextTo(check[0]) + check[1] + nextTo(check[2]) + check.slice(3))).toBe(false);
+    // The same wrong code ten times: counted once.
+    for (let i = 0; i < 10; i += 1) expect(codeOf(() => proofs.prove('tote_slip', { check: wrongOf(check, 1) }, words))).toBe('CHECK_CODE_WRONG');
+    expect(proofs.of('tote_slip').wrong).toBe(1);
+    // Four more, each another: the fifth different one closes typing.
+    for (let i = 2; i < WRONG_TO_CLOSE; i += 1) expect(codeOf(() => proofs.prove('tote_slip', { check: wrongOf(check, i) }, words))).toBe('CHECK_CODE_WRONG');
+    expect(proofs.typingClosed('tote_slip')).toBe(false);
+    expect(codeOf(() => proofs.prove('tote_slip', { check: wrongOf(check, WRONG_TO_CLOSE) }, words))).toBe('CODE_LOCKED');
+    // Its QR code opens it again, and forgets what was tried: the first wrong code counts again from there.
+    expect(proofs.prove('tote_slip', { qr: proofs.label('tote', 'tote_slip', 'BAG-S').qr }, words)).toBe('scanned');
+    expect(proofs.of('tote_slip')).toMatchObject({ wrong: 0 });
+    expect(proofs.of('tote_slip').tried).toBeUndefined();
+    expect(codeOf(() => proofs.prove('tote_slip', { check: wrongOf(check, 1) }, words))).toBe('CHECK_CODE_WRONG');
+    expect(proofs.of('tote_slip').wrong).toBe(1);
+    // The right one typed forgets them too.
+    expect(proofs.prove('tote_slip', { check }, words)).toBe('typed');
+    expect(proofs.of('tote_slip')).toMatchObject({ wrong: 0 });
+    expect(proofs.of('tote_slip').tried).toBeUndefined();
+  });
+
+  it('counts the same made-up QR code once, and keeps no more than the last twenty wrong codes', () => {
+    const proofs = fresh();
+    proofs.label('tote', 'tote_qr', 'BAG-Q');
+    for (let i = 0; i < 10; i += 1) expect(codeOf(() => proofs.prove('tote_qr', { qr: `BAG-Q:${madeUp(1)}` }, words))).toBe('INVALID_INPUT');
+    expect(proofs.of('tote_qr').wrong).toBe(1);
+    // Each another made-up one counts, typing closed or not, and only the last twenty are kept to tell a repeat by.
+    for (let i = 2; i <= TRIED_KEPT + 5; i += 1) expect(codeOf(() => proofs.prove('tote_qr', { qr: `BAG-Q:${madeUp(i)}` }, words))).toBe('INVALID_INPUT');
+    expect(proofs.of('tote_qr').wrong).toBe(TRIED_KEPT + 5);
+    expect(proofs.of('tote_qr').tried).toHaveLength(TRIED_KEPT);
+    expect(proofs.typingClosed('tote_qr')).toBe(true);
   });
 
   it('a new sticker stops the old one working, and opens typing', () => {
     const proofs = fresh();
     const old = proofs.label('vehicle', 'veh_2', 'VEH-2');
-    for (let i = 0; i < WRONG_TO_CLOSE; i += 1) codeOf(() => proofs.prove('veh_2', { check: 'ZZZZZZ' }, words));
+    for (let i = 1; i <= WRONG_TO_CLOSE; i += 1) codeOf(() => proofs.prove('veh_2', { check: wrongOf(old.check, i) }, words));
     expect(proofs.typingClosed('veh_2')).toBe(true);
     proofs.renew('veh_2');
     const now = proofs.label('vehicle', 'veh_2', 'VEH-2');
@@ -142,7 +197,7 @@ describe('a sticker’s QR code and check code', () => {
     const altered = secretOf(a.qr).slice(0, 23) + (secretOf(a.qr).endsWith('Z') ? 'Y' : 'Z');
     expect(proofs.seen('tote_live', altered, t0 + 5_000)).toBe('other');
     // Scanned, it proves the bag as its printed tag does, and opens typing closed by five wrong codes.
-    for (let i = 0; i < WRONG_TO_CLOSE; i += 1) codeOf(() => proofs.prove('tote_live', { check: 'ZZZZZZ' }, words));
+    for (let i = 1; i <= WRONG_TO_CLOSE; i += 1) codeOf(() => proofs.prove('tote_live', { check: wrongOf(printed.check, i) }, words));
     expect(proofs.typingClosed('tote_live')).toBe(true);
     expect(proofs.prove('tote_live', { qr: proofs.live('tote', 'tote_live', 'BAG-L').qr }, words)).toBe('scanned');
     expect(proofs.typingClosed('tote_live')).toBe(false);

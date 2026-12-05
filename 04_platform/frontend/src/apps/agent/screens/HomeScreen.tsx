@@ -26,6 +26,9 @@ export interface HomeScreenProps {
   actions: AgentActions;
   /** Round 39 — for the security declaration, which the owner signs (never somebody at the counter). */
   sbg?: SbgClient | null;
+  /** 2026-12-05 — "People at the counter" asked for by its notice (`?go=people`), and when: opened once, then let go. */
+  peopleAsk?: number | null;
+  onPeopleShown?: () => void;
 }
 
 /** The counter jobs, in field-frequency order. Each is one row — one task per screen. */
@@ -64,7 +67,7 @@ type SheetKind = 'topup' | 'price' | 'close' | 'photo' | 'location' | 'hours' | 
  * each edited in its own slide-up sheet. Backed entirely by what the shop already exposes; the heavier
  * dashboard sections (staff, payouts, forecasts) are deliberately out of scope.
  */
-export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
+export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown }: HomeScreenProps) {
   const t = useT();
   const [sheet, setSheet] = useState<SheetKind>(null);
   const agent = state.agent;
@@ -75,6 +78,15 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
   const open = agent?.openState !== 'closed';
   // One of the shop's people at the counter: the owner's rows — money, prices, hours, people, papers — are not theirs.
   const staff = state.staff;
+
+  // 2026-12-05 — the shop's own sign-in typed too many wrong badge codes today: its notice opens "People at the counter" here,
+  // in one tap, where each of its people is added to sign in as themselves. Not for one of those people: the sheet is the owner's.
+  useEffect(() => {
+    if (peopleAsk == null) return;
+    if (!staff) setSheet('people');
+    onPeopleShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peopleAsk]);
 
   // Refresh the shelf occupancy each time the cockpit is shown (Home re-mounts on navigation), so a bag just
   // received or a pickup just handed over shows the new free-slot count — not a stale first-mount snapshot.

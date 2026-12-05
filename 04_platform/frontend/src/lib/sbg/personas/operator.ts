@@ -1277,6 +1277,13 @@ export function createOperatorApi(sbg: SbgClient) {
     idPhotoQueue: () => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/id-photos', {})),
     decideIdPhoto: (did: string, body: { seen: boolean; reason?: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/id-photo-decision', { params: { path: { did } }, body })),
+    /**
+     * 2026-12-05 — badge photos sent after the papers, waiting to be compared with the driver's ID; and the decision:
+     * accepted with the number read on the ID (the one the driver signed up with), or sent back with the reason.
+     */
+    badgePhotoQueue: () => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/badge-photos', {})),
+    decideBadgePhoto: (did: string, body: { accepted: boolean; idNumber?: string; reason?: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/badge-photo-decision', { params: { path: { did } }, body })),
     decideHubPapers: (mdpId: string, body: { approve: boolean; reason?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/papers-decision', { params: { path: { id: mdpId } }, body })),
 

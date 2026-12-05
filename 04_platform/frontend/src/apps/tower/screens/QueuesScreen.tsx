@@ -27,6 +27,7 @@ import {
   hubPapersOf,
   type HubApplication,
   type RiderIdRow,
+  type BadgePhotoRow,
   type ApprovalRow,
   type DamageReportRow,
   type ClaimCap,
@@ -599,6 +600,8 @@ export function ApprovalsScreen({ state, actions }: { state: TowerState; actions
 
       <RiderIdsPanel state={state} actions={actions} />
 
+      <BadgePhotosPanel state={state} actions={actions} />
+
       <FleetsPanel state={state} actions={actions} />
 
       <StalledPanel rows={state.stalled} />
@@ -837,6 +840,110 @@ function RiderIdRowView({ row, state, actions, kept }: { row: RiderIdRow; state:
               <span class="twr-clear__act">
                 <button type="button" class="cbtn cbtn--danger cbtn--sm" disabled={busy || !why.trim()} onClick={() => void actions.decideRiderId(row.did, false, why.trim())}>
                   {t('tower.riderIds.sendBack')}
+                </button>
+              </span>
+            </>
+          ) : null}
+        </td>
+      </tr>
+    </>
+  );
+}
+
+/**
+ * 2026-12-05 — A BADGE PHOTO, COMPARED WITH THE DRIVER'S ID BEFORE ANY COUNTER SHOWS IT (the owner: "Improve as recommended").
+ * The office of the driver's fleet sent it, or a courier for themselves, with a photo of the driver's ID. Accepted only with
+ * the number read off that ID, which the server holds against the one they signed up with — so a face is put on a badge only
+ * beside the ID of the person the badge is. Sent back: the reason is what whoever sent it is shown. Either way the photo of
+ * the ID is deleted.
+ */
+export function BadgePhotosPanel({ state, actions }: { state: TowerState; actions: TowerActions }) {
+  const t = useT();
+  const rows = state.badgePhotos;
+  const kept = useKeptStore();
+  return (
+    <section class="cons__panel">
+      <div class="cons__panelhead">
+        <span class="cons__panelt">{t('tower.badgePhotos.title')}</span>
+        {rows === null ? null : <span class="ctbl__sub">{t('tower.badgePhotos.count', { n: rows.length })}</span>}
+      </div>
+      <p class="cons__lede">{t('tower.badgePhotos.lede')}</p>
+      {rows === null ? (
+        <p class="cons__empty">{t('tower.queues.loading')}</p>
+      ) : rows.length === 0 ? (
+        <p class="cons__empty">{t('tower.badgePhotos.none')}</p>
+      ) : (
+        <Listing rows={rows} words={(row) => [row.displayName, row.badgeId, row.fleetName, row.country, row.did]}>
+          {(shown) => (
+        <table class="ctbl ctbl--stack">
+          <thead>
+            <tr>
+              <th>{t('tower.badgePhotos.col.driver')}</th>
+              <th>{t('tower.badgePhotos.col.sent')}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((row) => (
+              <BadgePhotoRowView key={row.did} row={row} state={state} actions={actions} kept={kept} />
+            ))}
+          </tbody>
+        </table>
+          )}
+        </Listing>
+      )}
+    </section>
+  );
+}
+
+function BadgePhotoRowView({ row, state, actions, kept }: { row: BadgePhotoRow; state: TowerState; actions: TowerActions; kept: Kept }) {
+  const t = useT();
+  const busy = state.busyId === row.did;
+  const [idNumber, setIdNumber] = useKept<string>(kept, `badge-id:${row.did}`, '');
+  const [why, setWhy] = useKept<string | null>(kept, `badge-why:${row.did}`, null);
+  const who = row.sent.sentBy === 'office' ? t('tower.badgePhotos.byOffice', { fleet: row.fleetName ?? row.sent.senderName ?? '—' }) : t('tower.badgePhotos.byDriver');
+  return (
+    <>
+      <tr>
+        <td>
+          <div class="ctbl__strong">{row.displayName}</div>
+          <div class="ctbl__sub">{[row.badgeId, row.country ? countryNameOf(row.country, state.catalogue) : ''].filter(Boolean).join(' · ')}</div>
+        </td>
+        <td class="ctbl__sub">
+          <span class="ctbl__lbl">{t('tower.badgePhotos.col.sent')}</span>
+          {`${new Date(row.sent.sentAt).toLocaleDateString(readerLocale())} · ${who}`}
+        </td>
+        <td>
+          <span class="twr-clear__act">
+            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} aria-expanded={why != null} onClick={() => setWhy(why == null ? '' : null)}>
+              {t('tower.badgePhotos.notIt')}
+            </button>
+          </span>
+        </td>
+      </tr>
+      <tr class="ctbl__editor">
+        <td colSpan={3}>
+          <DocumentStrip refs={[row.sent.photoRef, row.sent.idPhotoRef]} state={state} actions={actions} emptyKey="tower.badgePhotos.nothingToSee" titleKey="tower.badgePhotos.whatWasSent" />
+          {row.currentPhotoRef ? <DocumentStrip refs={[row.currentPhotoRef]} state={state} actions={actions} emptyKey="tower.badgePhotos.nothingToSee" titleKey="tower.badgePhotos.shownNow" /> : null}
+          <label class="cfield">
+            <span class="cfield__label">{t('tower.badgePhotos.idNumberLabel')}</span>
+            <input class="cinput" value={idNumber} disabled={busy} autoComplete="off" onInput={(e) => setIdNumber((e.target as HTMLInputElement).value)} />
+          </label>
+          <p class="ctbl__sub">{t('tower.badgePhotos.idNumberHint')}</p>
+          <span class="twr-clear__act">
+            <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || !idNumber.trim()} onClick={() => void actions.decideBadgePhoto(row.did, { accepted: true, idNumber: idNumber.trim() })}>
+              {t('tower.badgePhotos.accept')}
+            </button>
+          </span>
+          {why != null ? (
+            <>
+              <label class="cfield">
+                <span class="cfield__label">{t('tower.badgePhotos.whyLabel')}</span>
+                <textarea class="ctextarea" rows={2} value={why} disabled={busy} onInput={(e) => setWhy((e.target as HTMLTextAreaElement).value)} />
+              </label>
+              <span class="twr-clear__act">
+                <button type="button" class="cbtn cbtn--danger cbtn--sm" disabled={busy || !why.trim()} onClick={() => void actions.decideBadgePhoto(row.did, { accepted: false, reason: why.trim() })}>
+                  {t('tower.badgePhotos.sendBack')}
                 </button>
               </span>
             </>

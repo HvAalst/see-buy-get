@@ -68,6 +68,11 @@ export function createDriverApi(sbg: SbgClient) {
     /** A driver who is in no fleet becomes a courier, at once: where they live, and the vehicle of their own. */
     /** Round 39 — a light courier sends a photo of their ID; until it is seen their custody cap stays at its start. */
     sendIdPhoto: (did: string, photoRef: string) => sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/id-photo', { params: { path: { did } }, body: { photoRef } })),
+    /** 2026-12-05 — a courier's own new badge photo, with a photo of their ID: counters show it once SeeBuyGet compared the two. */
+    sendBadgePhoto: (did: string, photoRef: string, idPhotoRef: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/badge-photo', { params: { path: { did } }, body: { photoRef, idPhotoRef } })),
+    /** 2026-12-05 — the badge photo every counter shows now, as a counter reads it: never kept on the phone. */
+    badgePhotoShown: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/badge-photo', { params: { path: { did } } })),
     rideAlone: (did: string, body: { country: string; vehicleClass: string; plate: string; truckSubtype?: string; energy?: string; idCopyRef?: string; licenceCopyRef?: string }) =>
       // Cast: the generated body narrows `energy` to a closed union the form feeds as a checked string; the server checks it again.
       sbg.request((c) => c.POST('/v1/sbg/drivers/{did}/ride-alone', { params: { path: { did } }, body: body as never })),

@@ -188,6 +188,23 @@ export class IdPhotoDecisionDto {
   @IsOptional() @IsString() @MaxLength(500) reason?: string;
 }
 
+/** 2026-12-05 — a badge photo sent after the papers: the face, and a photo of the driver's ID staff compare it with. */
+export class BadgePhotoDto {
+  @IsString() @MaxLength(80) photoRef!: string;
+  @IsString() @MaxLength(80) idPhotoRef!: string;
+}
+
+/**
+ * 2026-12-05 — staff compared a badge photo with the driver's ID: accepted, with the number read off the ID (it must be the
+ * one the driver signed up with), or not, with the reason whoever sent it is shown.
+ */
+export class BadgePhotoDecisionDto {
+  @IsBoolean() accepted!: boolean;
+  @IsOptional() @IsString() @MaxLength(40) idNumber?: string;
+  @IsOptional() @IsString() by?: string;
+  @IsOptional() @IsString() @MaxLength(500) reason?: string;
+}
+
 export class AvailabilityDto {
   @IsBoolean() open!: boolean;
 }

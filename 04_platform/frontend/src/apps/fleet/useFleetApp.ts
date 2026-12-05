@@ -13,7 +13,8 @@ import { uploadFailureSentence } from '../../shared/ui/ErrorNote';
 import type { Uploaded } from '../../shared/upload';
 import { perKmText } from '../../shared/money';
 import type { IconName } from '../../shared/ui/Icon';
-import { clearManager, createFleetClient, fleetConfig, managerLookup, managerSession, managerChoices, managerSessionByFleet, changeManagerPin, purgeFleetTokens, readManager, saveManager } from './api';
+import type { BadgePhotoNow } from '../../shared/ui/BadgePhotoShown';
+import { clearManager, createFleetClient, fleetConfig, managerLookup, managerSession, managerChoices, managerSessionByFleet, changeManagerPin, purgeFleetTokens, readManager, saveManager, type FleetClient } from './api';
 import { LIVE_READ_GAP_MS, openLive, throttleReads } from '../../shared/live';
 import { tellScreens } from '../../shared/useLiveTick';
 import { EMPTY_DRIVER, EMPTY_LINE, EMPTY_RUN, EMPTY_VEHICLE, hazardArea, isHeavySelection, lineBlocker, runBlocker, type DriverForm, type LineForm, type RunForm, type VehicleForm } from './logic';
@@ -216,10 +217,15 @@ export function phaseAfterFailure(phase: Phase, code: string): Phase {
   return phase === 'boot' ? 'ready' : phase;
 }
 
-export function useFleetApp() {
+/**
+ * `makeClient` is how the hook reaches the server: the real client in the app, a stand-in in the tests that run the hook
+ * whole (fleet/hookHarness.ts, 2026-12-05, as the Shop, Driver and Hub apps'). The only seam; nothing else about the app
+ * changes for a test.
+ */
+export function useFleetApp(makeClient: (did: string) => FleetClient = createFleetClient) {
   const [state, setState] = useState<FleetState>(INITIAL);
   const [managerDid, setManagerDid] = useState<string | null>(null);
-  const client = useMemo(() => (managerDid ? createFleetClient(managerDid) : null), [managerDid]);
+  const client = useMemo(() => (managerDid ? makeClient(managerDid) : null), [managerDid, makeClient]);
   const toastSeq = useRef(0);
   const toastTimers = useRef(new Set<number>());
 
@@ -888,6 +894,39 @@ export function useFleetApp() {
       });
     },
     [client, run, fail, pushToast, refresh],
+  );
+
+  /**
+   * 2026-12-05 — A NEW BADGE PHOTO FOR ONE OF THE OFFICE'S DRIVERS, any time after the papers (the owner: "Improve as
+   * recommended"): the face and a photo of the driver's ID, both uploaded here. Resolves to the refusal, shown in the sheet;
+   * null when both are with SeeBuyGet, which compares them before any counter shows the face.
+   */
+  const sendBadgePhoto = useCallback(
+    async (did: string, photoRef: string, idPhotoRef: string): Promise<SbgError | null> => {
+      if (!client || !photoRef || !idPhotoRef) return null;
+      let refused: SbgError | null = null;
+      await run(`badge-photo:${did}`, async () => {
+        const r = await client.api.sendBadgePhoto(did, photoRef, idPhotoRef);
+        if (r.error) {
+          refused = r.error;
+          return;
+        }
+        pushToast({ tone: 'ok', icon: 'camera', title: t('fleet.badgePhoto.sentToast'), detail: t('fleet.badgePhoto.sentDetail') });
+        await refresh();
+      });
+      return refused;
+    },
+    [client, run, pushToast, refresh],
+  );
+
+  /** 2026-12-05 — the badge photo every counter shows now for one of the office's drivers; null when it could not be read. */
+  const badgePhotoShown = useCallback(
+    async (did: string): Promise<BadgePhotoNow | null> => {
+      if (!client) return null;
+      const r = await client.api.badgePhotoShown(did);
+      return r.error ? null : (narrow<BadgePhotoNow>(r.data) ?? {});
+    },
+    [client],
   );
 
   /** Which driver's papers are being gathered, and what has been captured so far. */
@@ -1573,6 +1612,8 @@ export function useFleetApp() {
       removeDriver,
       submitKyc,
       setKyc,
+      sendBadgePhoto,
+      badgePhotoShown,
       setVehiclePrice,
       setVehicleEnergy,
       correctPlate,

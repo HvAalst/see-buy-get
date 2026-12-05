@@ -11,6 +11,11 @@ import { VehicleCareService } from '../src/modules/pudo/vehicle-care.service';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
 import { requiredLoadKeys } from '../src/modules/pudo/heavy-cargo';
 import { AGREED } from './agreed';
+import { STICKER_ALPHABET } from '../src/modules/pudo/sticker-proof';
+
+/** 2026-12-05 — a wrong check code with every character moved on by `k`: never a slip of the right one, another for each `k`. */
+const shiftedCheck = (right: string, k: number) => [...right].map((c) => STICKER_ALPHABET[(STICKER_ALPHABET.indexOf(c) + k) % STICKER_ALPHABET.length]).join('');
+
 
 /**
  * A VEHICLE'S UPKEEP — through the booted application, over HTTP. The unit spec proves the rules on the real services;
@@ -25,6 +30,11 @@ describe('a vehicle’s upkeep, over the wire', () => {
   const stickerOf = (vehicleId: string) => {
     const vehicles = app.get(VehicleService);
     return vehicles.sticker(vehicles.get(vehicleId)).qr;
+  };
+  /** 2026-12-05 — the check code under it, read only to make wrong ones surely not a slip of it. */
+  const stickerCheckOf = (vehicleId: string) => {
+    const vehicles = app.get(VehicleService);
+    return vehicles.sticker(vehicles.get(vehicleId)).check;
   };
   let http: () => ReturnType<typeof request>;
   const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
@@ -350,7 +360,11 @@ describe('a vehicle’s upkeep, over the wire', () => {
     expect((await inboxOf(x.office)).filter((n) => n.title.includes(wanjiru.plate))).toHaveLength(0);
 
     // FIVE WRONG CHECK CODES for Baraka's truck, typed by Wanjiru: the fifth closes typing, and the office is told who typed it.
-    const wrong = () => start(wanjiru, { vehicleQr: x.plate, check: '222222' });
+    // Five DIFFERENT wrong ones (2026-12-05: a slip, or the same one again, is not counted). The right one is read off the
+    // sticker only to make codes that are surely not a slip of it.
+    const right = stickerCheckOf(x.truckId);
+    let k = 0;
+    const wrong = () => start(wanjiru, { vehicleQr: x.plate, check: shiftedCheck(right, ++k) });
     for (let i = 0; i < 4; i++) expect((await wrong().expect(400)).body.code).toBe('CHECK_CODE_WRONG');
     await settle();
     expect((await inboxOf(x.office)).filter((n) => n.title.startsWith('Typing'))).toHaveLength(0);
@@ -367,8 +381,9 @@ describe('a vehicle’s upkeep, over the wire', () => {
     expect(await inboxOf(other.office)).toHaveLength(0);
     // 2026-12-04 — a QR code that is not the sticker's now (an old sticker, or a copy) closing typing is said as scanned,
     // never as a check code typed (the review of 12-04).
-    const madeUp = stickerOf(wanjiru.truckId).replace(/:[^:]+$/, `:${'Z'.repeat(24)}`);
-    for (let i = 0; i < 5; i++) await start(x, { vehicleQr: madeUp }).expect(400);
+    // Five different ones: the same QR code again is counted once (2026-12-05).
+    const madeUp = (i: number) => stickerOf(wanjiru.truckId).replace(/:[^:]+$/, `:${STICKER_ALPHABET[i].repeat(24)}`);
+    for (let i = 0; i < 5; i++) await start(x, { vehicleQr: madeUp(i) }).expect(400);
     await settle();
     const scanned = (await inboxOf(x.office)).filter((n) => n.title === `Typing ${wanjiru.plate} closed after five wrong check codes`);
     expect(scanned).toHaveLength(1);

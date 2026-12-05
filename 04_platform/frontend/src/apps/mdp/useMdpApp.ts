@@ -11,7 +11,7 @@ import type { Paired } from '../../shared/account/pairing';
 import type { IconName } from '../../shared/ui/Icon';
 import { signal } from '../../shared/feedback';
 import { t } from '../../shared/i18n';
-import { clearDid, createMdpClient, mdpConfig, purgeMdpTokens, readDid, readEmail, saveDid, saveEmail } from './api';
+import { clearDid, createMdpClient, mdpConfig, purgeMdpTokens, readDid, readEmail, saveDid, saveEmail, type MdpClient } from './api';
 import { addToQueue, dropFromQueue, findMyHub, floorOpen, money, unsortedAt } from './logic';
 import { onIt, replaceArrival, unitsLine, type HubArrival, type HubArrivalScan, type HubArrivalsView, type HubBulk } from './arrivals';
 import { downscaleImage } from '../../shared/media';
@@ -133,10 +133,15 @@ function buzz(): void {
   }
 }
 
-export function useMdpApp() {
+/**
+ * `makeClient` is how the hook reaches the server: the real client in the app, a stand-in in the tests that run the hook
+ * whole (mdp/hookHarness.ts, 2026-12-05, as the Shop app's of 2026-12-03). The only seam; nothing else about the app changes
+ * for a test.
+ */
+export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClient) {
   const [state, setState] = useState<MdpState>(INITIAL);
   const [did, setDid] = useState<string | null>(null);
-  const client = useMemo(() => (did ? createMdpClient(did) : null), [did]);
+  const client = useMemo(() => (did ? makeClient(did) : null), [did, makeClient]);
   // 2026-11-02 — a new label opens in the slide-up, on its page as it will print, never in the browser (the owner: "the
   // print function in slide up"): one sheet for the app, drawn in app.tsx.
   const paper = usePaper();

@@ -875,6 +875,14 @@ export const en = {
   'common.badgeHolder.noPhoto': 'No badge photo has been added for this driver.',
   'common.badgeHolder.corridor': 'A bus driver SeeBuyGet listed for this route: no badge photo.',
   'common.badgeHolder.check': 'Is this the person in front of you? If not, hand nothing over.',
+  // 2026-12-05 — the badge photo counters see now, for the driver and their fleet's office (shared/ui/BadgePhotoShown.tsx).
+  'common.badgePhoto.shownTitle': 'What counters see now',
+  'common.badgePhoto.alt': 'The badge photo of {name} that counters see',
+  'common.badgePhoto.checked': 'SeeBuyGet compared it with the ID on {day}.',
+  'common.badgePhoto.fromPapers': 'Added with the papers.',
+  'common.badgePhoto.none': 'No photo: counters see only the name and the plate of the vehicle.',
+  'common.badgePhoto.reading': 'Getting the photo counters see…',
+  'common.badgePhoto.unread': 'The photo counters see could not be shown now. Open this again when there is signal.',
   // Round 37 — a driver takes a bag on its seal (driver app, LoadsScreen and BagTake).
   'common.bag.takeTitle': 'Before you take it',
   'common.bag.photoTaken': 'Photograph the bag as you take it, its seal in view',

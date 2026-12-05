@@ -9,6 +9,11 @@ import { AGREED } from './agreed';
 import { ToteService } from '../src/modules/pudo/tote.service';
 import { VehicleService } from '../src/modules/pudo/vehicle.service';
 import { aBus } from './a-bus';
+import { STICKER_ALPHABET } from '../src/modules/pudo/sticker-proof';
+
+/** 2026-12-05 — a wrong check code with every character moved on by `k`: never a slip of the right one, another for each `k`. */
+const shiftedCheck = (right: string, k: number) => [...right].map((c) => STICKER_ALPHABET[(STICKER_ALPHABET.indexOf(c) + k) % STICKER_ALPHABET.length]).join('');
+
 
 describe('GLOS backend (e2e)', () => {
   let app: INestApplication;
@@ -1082,7 +1087,9 @@ describe('GLOS backend (e2e)', () => {
     // Five wrong check codes close typing its number: the shop's list says so, for its lock mark (the review of 12-04); the
     // new tag made below opens it again.
     const totesHere = app.get(ToteService);
-    for (let i = 0; i < 5; i += 1) expect(() => totesHere.proveHeld(totesHere.requireByCode(bag.body.code), { check: 'ZZZZZZ' })).toThrow(/not the check code|typing is closed/i);
+    // Five DIFFERENT wrong ones (2026-12-05: a slip, or the same one again, is not counted).
+    const lockedBag = totesHere.requireByCode(bag.body.code);
+    for (let i = 1; i <= 5; i += 1) expect(() => totesHere.proveHeld(lockedBag, { check: shiftedCheck(totesHere.sticker(lockedBag).check, i) })).toThrow(/not the check code|typing is closed/i);
     const locked = (await request(http).get(`/v1/sbg/agents/${origin}/bag-plan`).set(asOrigin).expect(200)).body as typeof plan;
     expect(locked.bags.find((b) => b.code === bag.body.code)).toMatchObject({ code: bag.body.code, typingClosed: true });
     const printedBefore = qrOf(bag.body.code);

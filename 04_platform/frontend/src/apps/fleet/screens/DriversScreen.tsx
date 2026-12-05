@@ -11,6 +11,7 @@ import { ConversationList, ConversationSheet } from '../../../shared/conversatio
 import type { ChatThread } from '../../../shared/conversation/logic';
 import { PaperSheet, usePaper } from '../../../shared/ui/PaperSheet';
 import { MOYALE_COUNTRIES } from '../../../shared/manifestGaps';
+import { BadgePhotoSheet, badgePhotoLine } from './BadgePhotoSheet';
 
 export interface DriversScreenProps {
   state: FleetState;
@@ -46,6 +47,8 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
   const waiting = cardsToRead(state.drivers);
   // Who is being taken off the fleet.
   const [removing, setRemoving] = useState<DriverRow | null>(null);
+  // 2026-12-05 — whose badge photo is open: held by id and read off the list, so a photo sent or decided shows at once.
+  const [badgeDid, setBadgeDid] = useState<string | null>(null);
   // The place being offered: the number typed, and what the server said about it.
   const [offerPhone, setOfferPhone] = useState('');
   const [offerRefused, setOfferRefused] = useState<SbgError | null>(null);
@@ -274,6 +277,10 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
                       </span>
                     ))}
                     {d.licenceRenewal ? <span class="row__s row__s--warn">{t('fleet.card.sentRow', { date: formatDate(d.licenceRenewal.sentAt) })}</span> : null}
+                    {(() => {
+                      const line = badgePhotoLine(d, t);
+                      return line ? <span class={line.warn ? 'row__s row__s--warn' : 'row__s'}>{line.text}</span> : null;
+                    })()}
                     {d.rateReach?.rateLooksHigh ? (
                       <span class="row__s">
                         {d.rateReach.ratePerKm
@@ -294,6 +301,9 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
                         {t('fleet.passport.btn')}
                       </Button>
                     ) : null}
+                    <Button variant="link" full={false} onClick={() => setBadgeDid(d.did)}>
+                      {t('fleet.badgePhoto.btn')}
+                    </Button>
                     <Button variant="link" full={false} onClick={() => setRemoving(d)}>
                       {t('fleet.remove.btn')}
                     </Button>
@@ -365,6 +375,7 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
       <LicenceSheet driver={licenceFor} onClose={() => setLicenceDid(null)} state={state} actions={actions} />
       <PassportSheet driver={state.drivers.find((x) => x.did === passportDid) ?? null} onClose={() => setPassportDid(null)} state={state} actions={actions} />
       <RemoveSheet driver={removing} onClose={() => setRemoving(null)} state={state} actions={actions} />
+      <BadgePhotoSheet driver={state.drivers.find((x) => x.did === badgeDid) ?? null} onClose={() => setBadgeDid(null)} state={state} actions={actions} />
 
       <div class="scr__foot">
         <ReadAloud

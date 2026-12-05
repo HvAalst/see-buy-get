@@ -79,6 +79,9 @@ export const GlosEvent = {
     PlateClaimLapsed: 'pudo.plate_claim_lapsed',
     // Round 39 — a light courier's ID photo seen by staff, or sent back with the reason: told to the rider.
     DriverIdPhotoDecided: 'pudo.driver_id_photo_decided',
+    // 2026-12-05 — a badge photo sent after the papers, compared by staff with the driver's ID: accepted (counters show it
+    // from now) or sent back with the reason. Told to whoever sent it, and to the driver when their office did.
+    DriverBadgePhotoDecided: 'pudo.driver_badge_photo_decided',
     // Round 40 — staff recorded a shop's trading licence to a new date, or sent back the one it sent with the reason: told to the shop.
     ShopLicenceChecked: 'pudo.shop_licence_checked',
     // Round 39 — a corridor or hub rated for a threat (the risk register): told to whoever works under it.
@@ -234,6 +237,9 @@ export const GlosEvent = {
     BagTypingClosed: 'pudo.bag_typing_closed',
     /** 2026-12-03 — five wrong codes with a driver's pass gave it a new code: the driver and their office are told. */
     DriverPassReplaced: 'pudo.driver_pass_replaced',
+    // 2026-12-05 — a shop's or hub's own sign-in, shared at its counter, reached the day's limit of wrong badge codes: the
+    // place is told how to add its people under their own name, each counted on their own.
+    CounterScanOnly: 'pudo.counter_scan_only',
     /** Five wrong PINs for one phone: the PIN is locked until the phone is verified by code, and its owner is told. */
     PersonPinLocked: 'pudo.person_pin_locked',
     /** A PIN was REPLACED by a code — forgotten, or locked. Its holder is told, because a code to a phone is something somebody else may have read. */

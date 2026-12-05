@@ -170,6 +170,15 @@ export function createFleetApi(sbg: SbgClient) {
         c.POST('/v1/sbg/fleet/drivers/{did}/submit-kyc', { params: { path: { did } }, body: { idCopyRef, licenceCopyRef, ...(photoRef ? { photoRef } : {}) } }),
       ),
 
+    /**
+     * 2026-12-05 — a new badge photo for one of the office's drivers, any time after the papers: the face, and a photo
+     * of the driver's ID it is checked against. Counters show it only once SeeBuyGet has compared the two.
+     */
+    sendBadgePhoto: (did: string, photoRef: string, idPhotoRef: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/badge-photo', { params: { path: { did } }, body: { photoRef, idPhotoRef } })),
+    /** 2026-12-05 — the badge photo every counter shows now for one of the office's drivers, whoever uploaded it. */
+    badgePhotoShown: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/badge-photo', { params: { path: { did } } })),
+
     /** Active driver↔vehicle couplings. */
     assignments: () => sbg.request((c) => c.GET('/v1/sbg/fleet/assignments', { params: { query: { status: 'active' } } })),
 

@@ -332,6 +332,17 @@ export class BadgeHolderView {
   corridor?: boolean;
 }
 
+/**
+ * 2026-12-05 — the badge photo every counter shows now, for the driver themselves, their fleet's office and staff: small, as
+ * a data URL, read as a counter reads it. Never kept on a phone.
+ */
+export class BadgePhotoShownView {
+  /** Absent when counters show no photo of them: none was added, or it is gone. */
+  photo?: string;
+  /** When one of us compared it with the driver's ID: absent for a photo that came with their papers. */
+  checkedAt?: string;
+}
+
 /** The bus's list, read after the driver's pass: what this shop must scan onto it. */
 export class HandoverManifest {
   corridorId: string;

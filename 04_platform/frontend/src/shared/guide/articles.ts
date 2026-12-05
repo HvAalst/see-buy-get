@@ -80,7 +80,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // started, which the owner kept for the public site on 2026-10-23 — so it is public, and help.test pins it.
   { id: 'sign-up', apps: ['home', 'agent', 'mdp', 'driver', 'fleet', 'vendor'], group: 'start', site: true, steps: 6, notes: ['note', 'note', 'note', 'note', 'note', 'careful', 'note', 'why', 'rare'] },
   { id: 'shop-sign-in', apps: ['agent', 'mdp'], group: 'start', site: true, steps: 7, notes: ['note'] },
-  { id: 'people-at-work', apps: ['agent', 'mdp'], group: 'start', steps: 4, notes: ['careful'] },
+  { id: 'people-at-work', apps: ['agent', 'mdp'], group: 'start', steps: 4, notes: ['careful', 'note'] },
   { id: 'risk-register', apps: ['agent', 'mdp', 'console'], group: 'daily', steps: 3, notes: ['note'] },
   { id: 'security-declaration', apps: ['agent', 'mdp', 'fleet', 'driver', 'console'], group: 'start', steps: 3, notes: ['note'] },
   { id: 'new-partner-limit', apps: ['agent', 'driver', 'console'], group: 'daily', steps: 4, notes: ['why'] },
@@ -90,6 +90,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'fleet-sign-in', apps: ['fleet'], group: 'start', site: true, steps: 5, notes: ['careful', 'why', 'note'] },
   { id: 'fleet-code', apps: ['fleet', 'console'], group: 'start', steps: 3, notes: ['note'] },
   { id: 'fleet-roster', apps: ['fleet'], group: 'start', steps: 4, notes: ['note', 'note', 'why', 'note', 'note', 'note', 'note'] },
+  // 2026-12-05 — a driver's badge photo any time, shown at counters once staff compared it with the driver's ID.
+  { id: 'fleet-badge-photo', apps: ['fleet'], group: 'start', steps: 4, notes: ['note', 'why'] },
   { id: 'driver-sign-in', apps: ['driver'], group: 'start', site: true, steps: 4, notes: ['careful', 'careful', 'why', 'why', 'rare', 'rare', 'note'] },
   { id: 'driver-fleet', apps: ['driver'], group: 'start', steps: 3, notes: ['note', 'why', 'note', 'note', 'note', 'note'] },
   { id: 'change-pin', apps: ['fleet', 'driver', 'send'], group: 'account', steps: 3, notes: ['careful', 'note', 'careful', 'note', 'rare', 'careful', 'note', 'note'] },
@@ -197,7 +199,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'partner-what-we-owe', apps: ['partner'], group: 'daily', steps: 3, notes: ['note', 'note', 'note', 'why'] },
   { id: 'partner-money', apps: ['partner'], group: 'daily', steps: 4, notes: ['note', 'note', 'note', 'note', 'rare'] },
   { id: 'partner-weekly-statement', apps: ['partner'], group: 'daily', steps: 3, notes: ['note', 'note', 'note'] },
-  { id: 'hub-floor-round', apps: ['mdp'], group: 'daily', steps: 6, notes: ['note', 'note'] },
+  { id: 'hub-floor-round', apps: ['mdp'], group: 'daily', steps: 6, notes: ['note', 'note', 'note'] },
   { id: 'hub-down', apps: ['mdp'], group: 'wrong', steps: 6, notes: ['note', 'careful'] },
   { id: 'sort-or-hand-out', apps: ['mdp'], group: 'start', steps: 6, notes: ['note', 'note'] },
   { id: 'zones-you-serve', apps: ['mdp'], group: 'start', steps: 4, notes: ['note'] },
@@ -210,6 +212,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'hub-arrivals-empties', apps: ['mdp'], group: 'daily', steps: 4, notes: ['note', 'note'] },
   { id: 'shop-closed', apps: ['driver'], group: 'wrong', steps: 5, notes: ['note'] },
   { id: 'road-route-and-badge', apps: ['driver'], group: 'daily', steps: 5, notes: ['note', 'note'] },
+  // 2026-12-05 — the badge photo counters see: a courier sends a new one with their ID, a fleet's driver gets theirs from the office.
+  { id: 'badge-photo', apps: ['driver'], group: 'account', steps: 5, notes: ['careful', 'why'] },
   { id: 'what-is-aboard', apps: ['driver', 'fleet'], group: 'freight', steps: 5, notes: ['note'] },
   { id: 'romania-bulgaria-codes', apps: ['driver', 'fleet'], group: 'freight', steps: 5, notes: ['note', 'why'] },
   { id: 'moyale-border-manifest', apps: ['driver', 'fleet'], group: 'freight', steps: 4, notes: ['note'] },

@@ -442,6 +442,29 @@ export class DriverKyc {
 export class DriverPortrait {
   photoRef: string;
   addedAt: string;
+  /** 2026-12-05 — a photo sent after the papers: who of staff compared it with the driver's ID, and when. */
+  checkedAt?: string;
+  checkedBy?: string;
+}
+
+/**
+ * 2026-12-05 — A BADGE PHOTO SENT AFTER THE PAPERS (the owner: "Improve as recommended"): by the office of the fleet the
+ * driver drives for, or by a courier in no fleet for themselves. Counters go on showing the portrait on record until a
+ * member of staff has compared this face with the photo of the driver's ID sent with it, and read on that ID the number the
+ * driver signed up with: otherwise somebody lent a badge could put their own face on it. Both photos are deleted at the
+ * decision, either way (the owner, 2026-10-30), and a second send replaces the first.
+ */
+export class BadgePhotoSent {
+  photoRef: string;
+  /** The photo of the driver's ID it is compared with: the papers' photos are deleted once checked, so it comes along. */
+  idPhotoRef: string;
+  sentAt: string;
+  /** Who sent it: the fleet's office, or the courier themselves. */
+  sentBy: 'office' | 'driver';
+  /** The account that sent it: the owner of both photos, and the one told the answer. */
+  senderDid: string;
+  /** The office's name, as staff read it on the row. */
+  senderName?: string;
 }
 
 /**
@@ -511,6 +534,10 @@ export class FleetDriver {
   did: string;
   /** Their face, for the badge — see DriverPortrait. Absent is ordinary, never a blocker. */
   portrait?: DriverPortrait;
+  /** 2026-12-05 — a new badge photo waiting for staff to compare it with their ID: counters show `portrait` until then. */
+  @ApiPropertyOptional({ type: () => BadgePhotoSent }) portraitSent?: BadgePhotoSent;
+  /** Why the last badge photo sent was not accepted, in staff's words: shown to whoever sent it; cleared by the next send. */
+  portraitRefusal?: { reason: string; at: string; by?: string };
   managerDid?: string; // the fleet manager that employs this driver (undefined = independent courier — unless removedFrom says otherwise)
   /**
    * A FLEET TOOK THIS DRIVER OFF and nobody has offered them a place since. They are NOT an independent courier

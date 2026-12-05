@@ -1,0 +1,63 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/*
+ * 2026-12-05 — A NOTICE THAT LEADS TO A SHEET OPENS THAT SHEET, IN ONE TAP (the owner: "Improve as recommended"; a notice
+ * with a place opens there in one tap). The shared navigation hands a `?go=` that is no screen to the app (nav-other.test);
+ * this reads, from the source as the other guards do, that each app opens the sheet the server's notice names: the Driver
+ * app's "Show my badge" (`badge`) and "Badge photo" (`badge-photo`), the Shop app's "People at the counter" and the Hub
+ * app's "People on the floor" (`people`, for the owner: one of their people has no such sheet). A link renamed on either
+ * side, or an app that stops handing it on, fails here.
+ */
+const server = readFileSync('../backend/src/modules/pudo/notification-dispatcher.service.ts', 'utf8');
+const source = (...path: string[]) => readFileSync(join(__dirname, ...path), 'utf8').replace(/\r\n/g, '\n');
+
+/** The body of an app's `other: (key) => { … }`, to its own closing brace. */
+function otherOf(src: string): string {
+  const at = src.indexOf('other: (key) =>');
+  if (at < 0) return '';
+  const open = src.indexOf('{', at);
+  let depth = 0;
+  for (let i = open; i < src.length; i += 1) {
+    if (src[i] === '{') depth += 1;
+    else if (src[i] === '}') {
+      depth -= 1;
+      if (depth === 0) return src.slice(open, i + 1);
+    }
+  }
+  return '';
+}
+
+const SHEETS = [
+  { app: 'driver', key: 'badge', opens: 'setBadgeAsk(' },
+  { app: 'driver', key: 'badge-photo', opens: 'setBadgePhotoOpen(true)' },
+  { app: 'agent', key: 'people', opens: 'setPeopleAsk(' },
+  { app: 'mdp', key: 'people', opens: 'setPeopleAsk(' },
+];
+
+describe('a notice’s link to a sheet', () => {
+  it('is a link the server sends', () => {
+    for (const { key } of SHEETS) expect(server, key).toContain(`'/?go=${key}'`);
+  });
+
+  it.each(SHEETS)('the $app app opens its sheet on ?go=$key', ({ app, key, opens }) => {
+    const body = otherOf(source(app, 'app.tsx'));
+    expect(body, `${app}: no other hook`).not.toBe('');
+    expect(body).toContain(`'${key}'`);
+    expect(body).toContain(opens);
+  });
+
+  it('the people sheet opens on the home screen, for the owner only, and the ask is let go', () => {
+    const shop = source('agent', 'screens', 'HomeScreen.tsx');
+    expect(shop).toMatch(/if \(peopleAsk == null\) return;\s*if \(!staff\) setSheet\('people'\);\s*onPeopleShown\?\.\(\);/);
+    const hub = source('mdp', 'screens', 'HomeScreen.tsx');
+    expect(hub).toMatch(/if \(peopleAsk == null\) return;\s*if \(!state\.staff\) setPeopleOpen\(true\);\s*onPeopleShown\?\.\(\);/);
+    // The app hands the ask to every home screen it draws.
+    for (const app of ['agent', 'mdp']) {
+      const homes = source(app, 'app.tsx').match(/<HomeScreen\b[^\n]*/g) ?? [];
+      expect(homes.length, app).toBeGreaterThan(0);
+      for (const home of homes) expect(home, app).toContain('peopleAsk={peopleAsk} onPeopleShown={onPeopleShown}');
+    }
+  });
+});

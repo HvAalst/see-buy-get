@@ -16,6 +16,7 @@ import { SignInScreen } from './screens/SignInScreen';
 import { FleetSheet } from './screens/FleetSheet';
 import { EndShiftSheet } from './screens/EndShiftSheet';
 import { CoverSheet, coverRowSub, keepsOwnCover } from './screens/DriverCoverCard';
+import { BadgePhotoSheet, badgePhotoRowSub } from './screens/BadgePhotoSheet';
 import { driverNoticeAct } from './notices';
 import { useDriverApp, type DriverActions, type DriverState, type Screen } from './useDriverApp';
 import '../../shared/screens.css';
@@ -55,6 +56,8 @@ export function App() {
   // 2026-12-04 — "Show my badge" asked for by its notice (`?go=badge`: the badge has a new code), and when: the home screen on
   // shift opens it, once, and an ask that waited through a whole sign-in or an off-shift spell is let go (BADGE_ASK_MS).
   const [badgeAsk, setBadgeAsk] = useState<number | null>(null);
+  // 2026-12-05 — their badge photo: the one counters see, and a new one (a row in the menu; `?go=badge-photo` from its notices).
+  const [badgePhotoOpen, setBadgePhotoOpen] = useState(false);
   // Round 19 — a load's package scanned into any box finds its load: one of theirs opens on My loads.
   const loadFinder = useMemo(() => (sbg ? loadFinderFor(sbg, () => actions.go('loads')) : null), [sbg]);
   const nav = useScreenNav<Screen>({
@@ -73,7 +76,9 @@ export function App() {
       actions.go(to === 'route' && state.offers.length ? 'offers' : to);
     },
     // 2026-12-04 — a badge's new code: its notice opens "Show my badge" on the home screen, where the new code is (one tap).
+    // 2026-12-05 — a badge photo compared with their ID: its notice opens the badge photo, on whatever screen they are on.
     other: (key) => {
+      if (key === 'badge-photo') return setBadgePhotoOpen(true);
       if (key !== 'badge') return;
       actions.go('home');
       setBadgeAsk(Date.now());
@@ -161,6 +166,7 @@ export function App() {
               rows={[
                 { key: 'fleet', icon: 'truck', label: t('driver.fleet.row'), sub: state.driver?.fleetName ?? t(state.driver?.removedFrom ? 'driver.fleet.rowNone' : 'driver.fleet.rowOwn'), onClick: () => setFleetOpen(true) },
                 ...(keepsOwnCover(state.driver) ? [{ key: 'cover', icon: 'badge' as const, label: t('driver.cover.title'), sub: coverRowSub(state.driver, t), onClick: () => setCoverOpen(true) }] : []),
+                ...(state.driver ? [{ key: 'badge-photo', icon: 'camera' as const, label: t('driver.badgePhoto.row'), sub: badgePhotoRowSub(state.driver, t), onClick: () => setBadgePhotoOpen(true) }] : []),
               ]}
             />
           </>
@@ -189,6 +195,7 @@ export function App() {
       <FleetSheet open={fleetOpen} onClose={() => setFleetOpen(false)} state={state} actions={actions} sbg={sbg} />
       {onShift && state.vehicle ? <EndShiftSheet open={endOpen} onClose={() => setEndOpen(false)} state={state} actions={actions} /> : null}
       {coverOpen ? <CoverSheet state={state} actions={actions} sbg={sbg} onClose={() => setCoverOpen(false)} withStatus /> : null}
+      {badgePhotoOpen ? <BadgePhotoSheet state={state} actions={actions} onClose={() => setBadgePhotoOpen(false)} /> : null}
       <Toasts state={state} actions={actions} />
       {/* What they agreed to, asked again when a version since asks it, or first when somebody else signed them up (2026-10-25). */}
       <AgreementGate sbg={state.phase === 'ready' ? sbg : null} onSignOut={actions.signOut} />

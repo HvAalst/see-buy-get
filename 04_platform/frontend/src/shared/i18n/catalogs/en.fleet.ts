@@ -1195,6 +1195,23 @@ export const enFleet = {
   'fleet.drivers.sendPapers': 'Send papers',
   'fleet.drivers.aloudPool': '{count, plural, one {# driver} other {# drivers}} in the pool. ',
   'fleet.drivers.aloudPending': '{count} waiting on the SeeBuyGet check.',
+  // 2026-12-05 — a driver's badge photo, any time (apps/fleet/screens/BadgePhotoSheet.tsx).
+  'fleet.badgePhoto.btn': 'Badge photo',
+  'fleet.badgePhoto.title': 'Badge photo of {name}',
+  'fleet.badgePhoto.lede': 'Before a shop or a hub hands this driver anything, the counter sees this photo beside their name and plate. A new photo is shown only once SeeBuyGet has compared it with the driver’s ID and read on it the ID number they signed up with.',
+  'fleet.badgePhoto.rowWaiting': 'New badge photo sent {date}: SeeBuyGet is comparing it with their ID',
+  'fleet.badgePhoto.rowRefused': 'The new badge photo was not accepted: open “Badge photo” to see why',
+  'fleet.badgePhoto.waitingTitle': 'A new photo is with SeeBuyGet',
+  'fleet.badgePhoto.waiting': 'Sent {date}. Counters show the photo from before until it has been compared with the driver’s ID. You are told then, and the driver too once it is accepted.',
+  'fleet.badgePhoto.refusedTitle': 'The last photo was not accepted',
+  'fleet.badgePhoto.face': 'Their face, as they look now',
+  'fleet.badgePhoto.faceNote': 'Facing the camera in good light, with nothing over the face. Tell the driver what it is for: every counter sees it.',
+  'fleet.badgePhoto.id': 'Their ID card, every corner in the picture',
+  'fleet.badgePhoto.idNote': 'SeeBuyGet compares the face with the one on the ID, then deletes the photo of the ID.',
+  'fleet.badgePhoto.send': 'Send both to SeeBuyGet',
+  'fleet.badgePhoto.sendAgain': 'Send these instead',
+  'fleet.badgePhoto.sentToast': 'The photos are with SeeBuyGet',
+  'fleet.badgePhoto.sentDetail': 'You are told when they have been compared. Until then counters show the photo from before.',
 
   // Sessions screen.
   'fleet.sessions.coupleTitle': 'Which vehicle today',

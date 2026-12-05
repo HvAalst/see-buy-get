@@ -821,7 +821,13 @@ export class DriverService {
       this.vault.forget(driver.vaultRef, { purpose: 'account-closed', requesterDid: did });
     }
     if (driver.licence?.number && driver.licence.number !== 'n/a') this.prints.release('licence', driver.licence.number, did);
-    for (const ref of [driver.portrait?.photoRef, driver.kyc?.idCopyRef, driver.kyc?.licenceCopyRef]) this.media?.purgeByOwner(ref, did);
+    // Every photograph of them, whoever uploaded it (they, or their fleet's office): their badge face, their papers, and a
+    // badge photo still waiting to be checked (2026-12-05).
+    const face = driver.portrait?.photoRef;
+    this.media?.purgeByOwner(face, (face && this.media.get(face)?.ownerDid) || did);
+    for (const ref of [driver.kyc?.idCopyRef, driver.kyc?.licenceCopyRef]) this.media?.purgeByOwner(ref, did);
+    this.dropCheckedPapers(driver.kyc?.idCopyRef, driver.kyc?.licenceCopyRef);
+    this.dropBadgePhotoSent(driver.portraitSent);
     this.media?.dropIdentityCheck(driver.idCheck?.photoRef);
     driver.displayName = 'Closed account';
     driver.status = 'SUSPENDED';
@@ -999,6 +1005,83 @@ export class DriverService {
     }
     this.drivers.set(did, driver);
     void this.events.publish(GlosEvent.Pudo.DriverIdPhotoDecided, { did, seen, ...(seen ? {} : { reason: driver.idCheckRefusal?.reason }) }, { source: 'pudo' }).catch(() => undefined);
+    return driver;
+  }
+
+  /**
+   * 2026-12-05 — A NEW BADGE PHOTO, SENT AFTER THE PAPERS (the owner: "Improve as recommended"): by the office of the fleet
+   * the driver drives for, or by a courier in no fleet for themselves (the controller says who may). The face and a photo of
+   * the driver's ID, two different pictures, each uploaded under the sender's own sign-in and attached to nothing yet, both
+   * asked before anything is written. Counters go on showing the portrait on record until staff have compared the two
+   * (decideBadgePhoto). A second send replaces the first, whose two photos are deleted: nothing rests on them.
+   */
+  sendBadgePhoto(did: string, input: { photoRef?: string; idPhotoRef?: string }, sender: { did: string; as: 'office' | 'driver'; name?: string }, now: number = Date.now()): FleetDriver {
+    const driver = this.require(did);
+    if (driver.status === 'SUSPENDED') throw refused('INVALID_STATE', said('refuse.driver.badgePhotoSuspended'));
+    if (!this.media) throw refused('INVALID_STATE', said('refuse.driver.photosNotKeptPapers'));
+    const photoRef = input.photoRef?.trim() ?? '';
+    const idPhotoRef = input.idPhotoRef?.trim() ?? '';
+    if (!photoRef || !idPhotoRef) throw refused('PHOTO_REQUIRED', said('refuse.driver.badgePhotoBoth'));
+    if (photoRef === idPhotoRef) throw refused('PHOTO_REQUIRED', said('refuse.driver.badgePhotoTwo'));
+    // Attached to anything at all is refused, this driver's papers included: an ID photo deleted at this decision must never
+    // be one their papers still wait on.
+    if (![photoRef, idPhotoRef].every((ref) => this.media!.mayAdopt(ref, sender.did))) throw refused('PHOTO_REQUIRED', said('refuse.driver.pictureNotAttached'));
+    const link = { type: 'driver' as const, id: did };
+    this.media.adopt(photoRef, sender.did, link, 'avatar');
+    this.media.adopt(idPhotoRef, sender.did, link, 'kyc_id');
+    this.dropBadgePhotoSent(driver.portraitSent);
+    driver.portraitSent = { photoRef, idPhotoRef, sentAt: new Date(now).toISOString(), sentBy: sender.as, senderDid: sender.did, ...(sender.name ? { senderName: sender.name } : {}) };
+    delete driver.portraitRefusal;
+    this.drivers.set(did, driver);
+    return driver;
+  }
+
+  /** The two photos of a badge photo sent, deleted: replaced by another, sent back, or the account closed. */
+  private dropBadgePhotoSent(sent: FleetDriver['portraitSent']): void {
+    if (!sent) return;
+    this.media?.purgeByOwner(sent.photoRef, sent.senderDid);
+    this.dropCheckedPapers(sent.idPhotoRef);
+  }
+
+  /** 2026-12-05 — the badge photos waiting for staff to compare them with the driver's ID, oldest first. */
+  badgePhotoQueue(): FleetDriver[] {
+    return [...this.drivers.values()].filter((d) => d.portraitSent).sort((a, b) => a.portraitSent!.sentAt.localeCompare(b.portraitSent!.sentAt));
+  }
+
+  /**
+   * 2026-12-05 — A MEMBER OF STAFF COMPARES A BADGE PHOTO WITH THE DRIVER'S ID. Accepted only with the number read off that
+   * ID, which must be the number this driver signed up with (its fingerprint: RegistrationPrints.holder): a face compared with
+   * somebody else's ID proves nothing. Accepted, it is the portrait every counter is shown from now, and the driver's own
+   * picture; the one before it is deleted. Not accepted, the reason is what the sender is shown, and the face goes too. The
+   * ID photo is deleted either way (the owner, 2026-10-30).
+   */
+  decideBadgePhoto(did: string, input: { accepted: boolean; idNumber?: string; reason?: string }, by?: string, now: number = Date.now()): FleetDriver {
+    const driver = this.require(did);
+    const sent = driver.portraitSent;
+    if (!sent) throw refused('INVALID_STATE', said('refuse.driver.noBadgePhotoWaiting'));
+    const at = new Date(now).toISOString();
+    let why: string | undefined;
+    if (input.accepted) {
+      const typed = input.idNumber?.trim() ?? '';
+      if (!typed) throw refused('FIELD_REQUIRED', said('refuse.driver.badgePhotoIdNumber'), { field: 'idNumber' });
+      if (this.prints.holder('nationalId', typed) !== did) throw refused('INVALID_INPUT', said('refuse.driver.badgePhotoIdNotTheirs'), { field: 'idNumber' });
+      const before = driver.portrait?.photoRef;
+      // The face before it was uploaded by the driver or by an office: deleted by whoever's it is.
+      if (before && before !== sent.photoRef) this.media?.purgeByOwner(before, this.media.get(before)?.ownerDid ?? did);
+      this.media?.adoptAvatar(sent.photoRef, did);
+      this.dropCheckedPapers(sent.idPhotoRef);
+      driver.portrait = { photoRef: sent.photoRef, addedAt: sent.sentAt, checkedAt: at, ...(by ? { checkedBy: by } : {}) };
+    } else {
+      why = input.reason?.trim();
+      if (!why) throw refused('REASON_REQUIRED', said('refuse.driver.badgePhotoWhy'));
+      this.dropBadgePhotoSent(sent);
+      driver.portraitRefusal = { reason: why, at, ...(by ? { by } : {}) };
+    }
+    delete driver.portraitSent;
+    this.drivers.set(did, driver);
+    void this.events
+      .publish(GlosEvent.Pudo.DriverBadgePhotoDecided, { did, name: driver.displayName, accepted: input.accepted, sentBy: sent.sentBy, senderDid: sent.senderDid, ...(why ? { reason: why } : {}) }, { source: 'pudo' })
+      .catch(() => undefined);
     return driver;
   }
 

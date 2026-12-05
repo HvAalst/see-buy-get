@@ -392,3 +392,75 @@ describe('a bag taken on without signal, run', () => {
     expect(server.called('claims').length).toBeGreaterThan(0);
   });
 });
+
+/*
+ * 2026-12-05 — A NEW BADGE PHOTO, SENT (the owner: "Improve as recommended"): a courier sends their face with a photo of
+ * their ID; the app says it is with SeeBuyGet and reads the driver again, so the menu says a new one is being checked. A
+ * refusal goes back to the sheet that sent it, and nothing is said as sent.
+ */
+describe('a new badge photo, run', () => {
+  const sentAt = '2026-12-05T08:00:00.000Z';
+
+  it('sends the face and the ID, says so, and reads the driver again — the new one shown as being checked', async () => {
+    let sent = false;
+    const server = standInServer(
+      onShift({
+        me: () => ({ data: { did: 'did:sbg:driver:amos', displayName: 'Amos', status: 'active', ...(sent ? { portraitSent: { sentAt, sentBy: 'driver' } } : {}) } }),
+        sendBadgePhoto: () => {
+          sent = true;
+          return { data: { did: 'did:sbg:driver:amos' } };
+        },
+      }),
+    );
+    app = await runDriverApp(server);
+    server.clear();
+    let refusal: unknown = 'not answered';
+    await app.act(async (a) => void (refusal = await a.sendBadgePhoto('med_face', 'med_id')));
+    expect(refusal).toBeNull();
+    expect(server.called('sendBadgePhoto')).toEqual([[app.did, 'med_face', 'med_id']]);
+    expect(app.state.toasts[app.state.toasts.length - 1]).toMatchObject({ title: t('driver.badgePhoto.sentToast'), detail: t('driver.badgePhoto.sentDetail') });
+    expect(server.called('me').length).toBeGreaterThan(0);
+    expect(app.state.driver?.portraitSent).toEqual({ sentAt, sentBy: 'driver' });
+    expect(app.state.busy).toBeNull();
+  });
+
+  it('says it is sending while SeeBuyGet has not answered, and stops once it has', async () => {
+    const held = later<Reply>();
+    const server = standInServer(onShift({ sendBadgePhoto: () => held.promise }));
+    app = await runDriverApp(server);
+    let sending: Promise<unknown> = Promise.resolve();
+    await app.act((a) => {
+      sending = a.sendBadgePhoto('med_face', 'med_id');
+    });
+    expect(app.state.busy).toBe('badge-photo');
+    held.resolve({ data: { did: app.did } });
+    await app.act(async () => {
+      await sending;
+    });
+    expect(app.state.busy).toBeNull();
+  });
+
+  it('a refusal goes back to the sheet: nothing said as sent, nothing read again', async () => {
+    const refused: Reply = { error: { code: 'INVALID_INPUT', status: 400, title: 'Refused', detail: 'This photo is not one you added', retryable: false } as unknown as Reply['error'] };
+    const server = standInServer(onShift({ sendBadgePhoto: refused }));
+    app = await runDriverApp(server);
+    server.clear();
+    const before = app.state.toasts.length;
+    let refusal: unknown = null;
+    await app.act(async (a) => void (refusal = await a.sendBadgePhoto('med_face', 'med_id')));
+    expect(refusal).toMatchObject({ code: 'INVALID_INPUT', detail: 'This photo is not one you added' });
+    expect(app.state.toasts.slice(before).map((x) => x.title)).not.toContain(t('driver.badgePhoto.sentToast'));
+    expect(server.called('me')).toEqual([]);
+    expect(app.state.busy).toBeNull();
+  });
+
+  it('reads the photo counters see for the driver signed in, and says no answer as null', async () => {
+    const PNG = 'data:image/png;base64,iVBORw0KGgo=';
+    const server = standInServer(onShift({ badgePhotoShown: { data: { photo: PNG, checkedAt: sentAt } } }));
+    app = await runDriverApp(server);
+    expect(await app.actions.badgePhotoShown()).toEqual({ photo: PNG, checkedAt: sentAt });
+    expect(server.called('badgePhotoShown')).toEqual([[app.did]]);
+    server.answers.badgePhotoShown = OFFLINE;
+    expect(await app.actions.badgePhotoShown()).toBeNull();
+  });
+});

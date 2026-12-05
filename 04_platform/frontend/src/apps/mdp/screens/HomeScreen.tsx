@@ -29,6 +29,9 @@ export interface HomeScreenProps {
   actions: MdpActions;
   /** Round 39 — for the security declaration, which the hub's owner signs. */
   sbg?: SbgClient | null;
+  /** 2026-12-05 — "People on the floor" asked for by its notice (`?go=people`), and when: opened once, then let go. */
+  peopleAsk?: number | null;
+  onPeopleShown?: () => void;
 }
 
 /**
@@ -114,10 +117,18 @@ function HubPapers({ state, actions }: HomeScreenProps) {
  * when non-zero), the loose inbound pile, the outbound destination bags with their fill
  * bars, and the hub's open-data sort fee.
  */
-export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
+export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown }: HomeScreenProps) {
   const t = useT();
   const [priceOpen, setPriceOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
+  // 2026-12-05 — the hub's own sign-in typed too many wrong badge codes today: its notice opens "People on the floor" here, in
+  // one tap, where each of its people is added to sign in as themselves. Not for one of those people: the sheet is the owner's.
+  useEffect(() => {
+    if (peopleAsk == null) return;
+    if (!state.staff) setPeopleOpen(true);
+    onPeopleShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peopleAsk]);
   const hub = state.hub;
   const unsorted = hub ? unsortedAt(state.inbound, hub.mdpId) : [];
   const filling = fillingBags(state.totes);

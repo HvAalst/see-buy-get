@@ -5,6 +5,7 @@ import { NotificationService } from './notification.service';
 import { OutboxPushSender } from './push-sender';
 import { NotificationDispatcher } from './notification-dispatcher.service';
 import { ToteService } from './tote.service';
+import { STICKER_ALPHABET } from './sticker-proof';
 import type { AgentService } from './agent.service';
 import type { DispatchService } from './dispatch.service';
 import type { DriverPassNotice, FleetService, VehicleStickerNotice } from './fleet.service';
@@ -48,7 +49,7 @@ describe('whoever holds a bag hears when five wrong check codes close typing its
       { get: () => { throw new Error('no agents here'); }, find: (did: string) => (did === SHOP ? { did: SHOP, shopName: 'Kilima Shop' } : undefined), unfinished: () => [] } as unknown as AgentService,
       { list: () => [], overHours: () => false } as unknown as FleetService,
       totes,
-      { find: (id: string) => (id === 'mdp_told' ? { mdpId: 'mdp_told', did: HUB, name: 'Told Hub' } : undefined), list: () => [] } as unknown as MdpService,
+      { find: (id: string) => (id === 'mdp_told' ? { mdpId: 'mdp_told', did: HUB, name: 'Told Hub' } : undefined), list: () => [{ mdpId: 'mdp_told', did: HUB, name: 'Told Hub' }] } as unknown as MdpService,
       { freightCarryableByDriver: () => true, worksNear: () => true, pickupPlace: () => null, offerNear: () => null, activeOffersFor: () => [] } as unknown as DispatchService,
       { sweep: () => [] } as unknown as UnclaimedService,
       {
@@ -65,20 +66,23 @@ describe('whoever holds a bag hears when five wrong check codes close typing its
     return { events, notifications, totes, dispatcher };
   };
   const told = (n: NotificationService, did: string, kind = 'bag_sticker') => n.inboxFor(did).filter((x) => x.kind === kind);
+  // 2026-12-05 — five DIFFERENT wrong check codes, none a slip of the right one: the same one again now counts once.
+  const wrongOf = (bag: Tote, totes: ToteService, k: number) => [...totes.sticker(bag).check].map((c) => STICKER_ALPHABET[(STICKER_ALPHABET.indexOf(c) + k) % STICKER_ALPHABET.length]).join('');
   const fiveWrong = (totes: ToteService, bag: Tote, by?: { did?: string; name?: string }) => {
-    for (let i = 0; i < 5; i++) expect(() => totes.proveHeld(bag, { check: 'ZZZZZZ' }, by)).toThrow(i < 4 ? /not the check code of bag/ : /Typing is closed for bag/);
+    for (let i = 0; i < 5; i++) expect(() => totes.proveHeld(bag, { check: wrongOf(bag, totes, i + 1) }, by)).toThrow(i < 4 ? /not the check code of bag/ : /Typing is closed for bag/);
   };
 
   it('tells the hub holding it, once, with who typed the fifth — and the way to a new tag there', async () => {
     const { notifications, totes } = setUp();
     const bag = totes.register('mdp_told');
+    let typed = 0;
     const tries = (n: number) => {
-      for (let i = 0; i < n; i++) expect(() => totes.proveHeld(bag, { check: 'ZZZZZZ' }, { did: DRIVER, name: 'Amos' })).toThrow(/not the check code of bag/);
+      for (let i = 0; i < n; i++) expect(() => totes.proveHeld(bag, { check: wrongOf(bag, totes, ++typed) }, { did: DRIVER, name: 'Amos' })).toThrow(/not the check code of bag/);
     };
     tries(4);
     await settle();
     expect(told(notifications, HUB)).toHaveLength(0);
-    expect(() => totes.proveHeld(bag, { check: 'ZZZZZZ' }, { did: DRIVER, name: 'Amos' })).toThrow(/Typing is closed for bag/);
+    expect(() => totes.proveHeld(bag, { check: wrongOf(bag, totes, ++typed) }, { did: DRIVER, name: 'Amos' })).toThrow(/Typing is closed for bag/);
     await settle();
     const notices = told(notifications, HUB);
     expect(notices).toHaveLength(1);
@@ -178,9 +182,18 @@ describe('whoever holds a bag hears when five wrong check codes close typing its
   it('says a bag’s typing was closed by an old tag scanned — and by SeeBuyGet staff, when staff typed the fifth', async () => {
     const { notifications, totes } = setUp();
     const bag = totes.register('mdp_told');
-    const old = totes.sticker(bag).qr;
-    totes.renewSticker(bag);
-    for (let i = 0; i < 5; i++) expect(() => totes.proveHeld(bag, { qr: old }, { did: DRIVER, name: 'Amos' })).toThrow(/bag/);
+    // 2026-12-05 — the same old tag scanned again and again counts once: five DIFFERENT old tags close typing.
+    const olds: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      olds.push(totes.sticker(bag).qr);
+      totes.renewSticker(bag);
+    }
+    for (let i = 0; i < 5; i++) expect(() => totes.proveHeld(bag, { qr: olds[0] }, { did: DRIVER, name: 'Amos' })).toThrow(/bag/);
+    await settle();
+    expect(totes.typingClosed(bag)).toBe(false);
+    expect(told(notifications, HUB)).toHaveLength(0);
+    for (const old of olds.slice(1)) expect(() => totes.proveHeld(bag, { qr: old }, { did: DRIVER, name: 'Amos' })).toThrow(/bag/);
+    expect(totes.typingClosed(bag)).toBe(true);
     const typedByStaff = totes.register(SHOP);
     fiveWrong(totes, typedByStaff, { did: 'operator:opr_told', staff: true } as never);
     await settle();
@@ -327,5 +340,49 @@ describe('whoever holds a bag hears when five wrong check codes close typing its
     await settle();
     expect(told(notifications, DRIVER, 'driver_pass')[0].body).toMatch(/^Five wrong codes were tried with your badge by SeeBuyGet staff in the console\./);
     expect(told(notifications, FLEET, 'driver_pass')[0].body).toMatch(/^Five wrong codes were tried with Amos’s badge by SeeBuyGet staff in the console\./);
+  });
+
+  // 2026-12-05 — a place whose own sign-in reached the day's ten wrong badge codes, told where its people are added.
+  it('tells a shop or a hub whose own sign-in reached the day’s limit, in one tap where its people are added — and nobody else', async () => {
+    const { events, notifications } = setUp();
+    void events.publish(GlosEvent.Pudo.CounterScanOnly, { placeDid: SHOP, placeName: 'Kilima Shop' });
+    void events.publish(GlosEvent.Pudo.CounterScanOnly, { placeDid: HUB });
+    void events.publish(GlosEvent.Pudo.CounterScanOnly, { placeDid: 'did:glos:nobody-told' });
+    await settle();
+    const [shop] = told(notifications, SHOP, 'driver_pass');
+    expect(shop).toMatchObject({ title: 'Too many wrong badge codes at Kilima Shop', link: '/?go=people' });
+    expect(shop.body).toMatch(/shop’s own sign-in, which everybody at the counter shares\. .*under “People at the counter”/);
+    const [hub] = told(notifications, HUB, 'driver_pass');
+    expect(hub).toMatchObject({ title: 'Too many wrong badge codes at Told Hub', link: '/?go=people' });
+    expect(hub.body).toMatch(/hub’s own sign-in, which everybody on the floor shares\. .*under “People on the floor”/);
+    expect(notifications.inboxFor('did:glos:nobody-told')).toHaveLength(0);
+  });
+
+  // 2026-12-05 — a badge photo compared with the driver's ID: whoever sent it is told, in one tap where a new one is sent.
+  it('tells whoever sent a badge photo the answer — and a driver whose office sent it that their face changed', async () => {
+    const { events, notifications } = setUp();
+    const COURIER = 'did:glos:courier-face';
+    const SECOND = 'did:glos:fleet-driver-2';
+    void events.publish(GlosEvent.Pudo.DriverBadgePhotoDecided, { did: COURIER, name: 'Neema', accepted: false, sentBy: 'driver', senderDid: COURIER, reason: 'The photo is blurred.' });
+    void events.publish(GlosEvent.Pudo.DriverBadgePhotoDecided, { did: DRIVER, name: 'Amos', accepted: true, sentBy: 'office', senderDid: FLEET });
+    void events.publish(GlosEvent.Pudo.DriverBadgePhotoDecided, { did: SECOND, name: 'Baraka', accepted: false, sentBy: 'office', senderDid: FLEET, reason: 'Not the face on the ID.' });
+    await settle();
+    const [courier] = told(notifications, COURIER, 'papers_checked');
+    expect(courier).toMatchObject({ title: 'The badge photo was not accepted', link: '/?go=badge-photo' });
+    expect(courier.body).toMatch(/^The photo is blurred\. Both photos have been deleted\. .*Send new ones from Badge photo in the menu\.$/);
+    const office = told(notifications, FLEET, 'papers_checked');
+    expect(office.map((n) => n.title).sort()).toEqual(['The badge photo was not accepted', 'The new badge photo is accepted']);
+    const accepted = office.find((n) => n.title === 'The new badge photo is accepted')!;
+    expect(accepted).toMatchObject({ link: '/?go=drivers' });
+    expect(accepted.body).toMatch(/compared it with the ID of Amos\. Counters show it from now/);
+    const refused = office.find((n) => n.title === 'The badge photo was not accepted')!;
+    expect(refused).toMatchObject({ link: '/?go=drivers' });
+    expect(refused.body).toMatch(/^Not the face on the ID\. .*the badge photo of Baraka from before.*Send new ones from Drivers\.$/);
+    // The driver whose office's photo was accepted hears their face changed; one whose was refused hears nothing.
+    const [changed] = told(notifications, DRIVER, 'papers_checked');
+    expect(changed).toMatchObject({ title: 'Your badge photo was changed', link: '/?go=badge-photo' });
+    expect(told(notifications, SECOND, 'papers_checked')).toHaveLength(0);
+    // The courier who sent their own is told once, not twice.
+    expect(told(notifications, COURIER, 'papers_checked')).toHaveLength(1);
   });
 });

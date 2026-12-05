@@ -87,6 +87,7 @@ import { ContactCardService } from './contact-card.service';
 import { VehicleService } from './vehicle.service';
 import { DriverService } from './driver.service';
 import { FleetService, slipOf } from './fleet.service';
+import { STICKER_ALPHABET } from './sticker-proof';
 import { custodyAnchorOf, DispatchService, freightDoneAt, driverJobRowOf, driverJobsToCsv, fleetJobsToCsv, lockedCurrencyOf } from './dispatch.service';
 import { RouteConstraintService } from './route-constraint.service';
 import { MarketPulseStore } from './market-pulse.store';
@@ -152,6 +153,9 @@ import type { GeoPoint, Parcel } from './pudo.types';
 import { WeightCheckService } from './weight-check.service';
 import { contentPhotos, evidencePhotos } from '../../../test/content-photo';
 import { sayEnglish, type Said } from './notice-words/say';
+
+/** 2026-12-05 — a wrong check code with every character moved on by `k`: never a slip of the right one, another for each `k`. */
+const shiftedCheck = (right: string, k: number) => [...right].map((c) => STICKER_ALPHABET[(STICKER_ALPHABET.indexOf(c) + k) % STICKER_ALPHABET.length]).join('');
 
 describe('PUDO Light', () => {
   let agents: AgentService;
@@ -1446,7 +1450,9 @@ describe('PUDO Light', () => {
       expect(() => controller.openDockBag(store.vendorId, { destZone: dest.did } as never, asStore)).toThrow(/corner for closed bags is full \(1\)/);
       expect(told).toHaveLength(1);
       // 2026-12-04 — a bag whose typing five wrong check codes closed says so on the dock's list (the review of 12-04).
-      for (let i = 0; i < 5; i += 1) expect(() => totes.proveHeld(totes.requireByCode(first.code), { check: 'ZZZZZZ' })).toThrow(/bag/);
+      // Five DIFFERENT wrong ones (2026-12-05: the same one again counts once).
+      const firstBag = totes.requireByCode(first.code);
+      for (let i = 1; i <= 5; i += 1) expect(() => totes.proveHeld(firstBag, { check: shiftedCheck(totes.sticker(firstBag).check, i) })).toThrow(/bag/);
       const listed = (controller.dockPlan(store.vendorId, asStore) as any).bags as Array<{ code: string; typingClosed?: boolean }>;
       expect(listed.find((x) => x.code === first.code)).toMatchObject({ typingClosed: true });
       expect(listed.find((x) => x.code === second.code)).not.toHaveProperty('typingClosed');
@@ -7920,8 +7926,9 @@ describe('PUDO Light', () => {
     const sticker = vehicles.sticker(moto);
     expect(sticker.qr).toMatch(new RegExp(`^sbg:vehicle:${moto.qr}:[2-9A-HJKMNP-Z]{24}$`));
     expect(sticker.check).toMatch(/^[2-9A-HJKMNP-Z]{6}$/);
-    for (let n = 1; n <= 4; n += 1) expect(() => fleet.startSession(d.did, 'ss-1', undefined, 'ZZZZZZ')).toThrow(/not the check code on the sticker of SS-1/);
-    expect(() => fleet.startSession(d.did, 'SS-1', undefined, 'ZZZZZZ')).toThrow(/Typing is closed for SS-1/);
+    // Five DIFFERENT wrong ones (2026-12-05: a slip, or the same one again, is not counted).
+    for (let n = 1; n <= 4; n += 1) expect(() => fleet.startSession(d.did, 'ss-1', undefined, shiftedCheck(sticker.check, n))).toThrow(/not the check code on the sticker of SS-1/);
+    expect(() => fleet.startSession(d.did, 'SS-1', undefined, shiftedCheck(sticker.check, 5))).toThrow(/Typing is closed for SS-1/);
     expect(() => fleet.startSession(d.did, 'SS-1', undefined, sticker.check)).toThrow(/Typing is closed for SS-1/);
     // A made-up QR code of the right shape is counted too, and says so; the real one opens typing again.
     expect(() => fleet.startSession(d.did, `sbg:vehicle:${moto.qr}:${'Z'.repeat(24)}`)).toThrow(/not the one on the sticker of SS-1 now/);
@@ -8285,6 +8292,43 @@ describe('PUDO Light', () => {
       expect(() => fleet.badgeShown(first.pass, { did: counter.did, name: counter.shopName, by: 'shopstaff:ssm_amina' })).toThrow(/too many wrong badge codes/);
     });
 
+    // 2026-12-05 — the place told when its own sign-in, shared by everybody at its counter, reaches the day's ten (the owner:
+    // "Improve as recommended").
+    it('tells a place whose own sign-in reached the day’s ten wrong codes — once — and nobody for one of its people, staff or a driver', () => {
+      const told: Array<{ placeDid: string; placeName?: string }> = [];
+      events.subscribe(GlosEvent.Pudo.CounterScanOnly, (e) => void told.push(e.payload as never));
+      const wrongOf = (s: { badge: string; pass: string }, k: number) => `${s.badge}-${s.pass.slice(-6).replace(/\d/g, (c) => String((Number(c) + k) % 10))}`;
+      // Ten wrong codes typed as `at`, four, four and two against three drivers' passes (five against one replaces its code).
+      const tenWrong = (at: Parameters<typeof fleet.badgeShown>[1]) => {
+        const passes = [onShift(), onShift(), onShift()];
+        const tries: Array<[(typeof passes)[number], number]> = [[passes[0], 4], [passes[1], 4], [passes[2], 2]];
+        const before = told.length;
+        let n = 0;
+        for (const [s, times] of tries) {
+          for (let k = 1; k <= times; k += 1) {
+            n += 1;
+            expect(() => fleet.badgeShown(wrongOf(s, k), at)).toThrow(/not the code on the driver’s phone/);
+            if (n === 9) expect(told).toHaveLength(before);
+          }
+        }
+        // The eleventh, typed: refused before it is counted — this one too reached its own ten.
+        expect(() => fleet.badgeShown(wrongOf(passes[2], 3), at)).toThrow(/too many wrong badge codes/);
+        return passes;
+      };
+      const counter = onboardAgent('Shared Sign-in Shop', 'NorthTown', 50);
+      const own = { did: counter.did, name: counter.shopName };
+      const passes = tenWrong(own);
+      expect(told).toEqual([{ placeDid: counter.did, placeName: 'Shared Sign-in Shop' }]);
+      // Past the limit a typed pass is refused before it is counted: nobody is told again.
+      expect(() => fleet.badgeShown(wrongOf(passes[2], 4), own)).toThrow(/too many wrong badge codes/);
+      expect(told).toHaveLength(1);
+      // One of its people, SeeBuyGet staff, a driver taking over loads: each reaches its own ten, and nobody is told.
+      tenWrong({ ...own, by: 'shopstaff:ssm_limit' });
+      tenWrong({ did: 'operator:opr_limit', name: 'SeeBuyGet', staff: true });
+      tenWrong({ did: 'did:glos:taker-limit', name: 'Taker', driver: true });
+      expect(told).toHaveLength(1);
+    });
+
     it('shows a counter who a badge is — name, plate and badge picture — once the pass is proved, as at every door', () => {
       const { origin, d, badge, pass } = onShift();
       const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -8322,6 +8366,130 @@ describe('PUDO Light', () => {
       const bus = corridors.addDriver({ driverDid: 'did:glos:pass-bus-read', name: 'Bus Read', corridorId: corridor.corridorId });
       expect(read(bus.badgeId)).toEqual({ badgeId: bus.badgeId, name: 'Bus Read', corridor: true });
       expect(() => read('NOBODY-123456')).toThrow(/Unknown driver badge/);
+    });
+
+    // 2026-12-05 — A BADGE PHOTO ANY TIME, shown at the counters only once staff have compared it with the driver's ID and read
+    // on that ID the number they signed up with (the owner: "Improve as recommended").
+    it('takes a new badge photo from the courier or the fleet’s office, and shows it at the counters only once staff compared it with the ID', () => {
+      const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      const { origin, d, pass } = onShift();
+      const idNo = `PASS-${seq}`;
+      const other = onShift();
+      const otherNo = `PASS-${seq}`;
+      const read = () => controller.readBadge({ driverBadgeId: pass } as never, asShop(origin.did)) as { photo?: string };
+      const face = (owner: string) => media.upload({ ownerDid: owner, kind: 'avatar', dataUrl: PNG, thumbDataUrl: PNG }).mediaId;
+      const idPhoto = (owner: string) => media.upload({ ownerDid: owner, kind: 'kyc_id', dataUrl: PNG }).mediaId;
+      const told: Array<Record<string, unknown>> = [];
+      events.subscribe(GlosEvent.Pudo.DriverBadgePhotoDecided, (e) => void told.push(e.payload as never));
+      const send = (did: string, actor: never, photoRef: string, idPhotoRef: string) =>
+        controller.sendBadgePhoto(did, { photoRef, idPhotoRef } as never, actor) as { portraitSent?: { sentBy: string; photoRef: string; idPhotoRef: string } };
+      const decide = (did: string, body: Record<string, unknown>) => controller.decideBadgePhoto(did, body as never, staff);
+      const queue = () => (controller.badgePhotoQueue() as { items: Array<{ did: string; sent: { photoRef: string; sentBy: string }; currentPhotoRef?: string; fleetName?: string }> }).items;
+      // The photo the counters show now, as the driver, their office or staff read it.
+      const shown = (did: string, who: never) => controller.badgePhotoShown(did, who) as { photo?: string; checkedAt?: string };
+
+      // A courier sends their own: the face and their ID, two different photos, both theirs and attached to nothing.
+      const mine = face(d.did);
+      expect(() => send(d.did, asDriver(d.did), mine, '')).toThrow(/Send both photos/);
+      expect(() => send(d.did, asDriver(d.did), mine, mine)).toThrow(/two different photos/);
+      expect(() => send(d.did, asDriver(d.did), mine, idPhoto('did:glos:somebody-else'))).toThrow(/could not be attached/);
+      // A suspended driver's is not taken, the photos left unattached.
+      drivers.get(d.did).status = 'SUSPENDED';
+      expect(() => send(d.did, asDriver(d.did), mine, idPhoto(d.did))).toThrow(/suspended: no badge photo can be sent for them/);
+      drivers.get(d.did).status = 'ACTIVE';
+      const firstId = idPhoto(d.did);
+      expect(send(d.did, asDriver(d.did), mine, firstId).portraitSent).toMatchObject({ sentBy: 'driver', photoRef: mine, idPhotoRef: firstId });
+      // Another driver, or an office whose driver they are not, sends nothing for them.
+      expect(() => send(d.did, asDriver(other.d.did), face(other.d.did), idPhoto(other.d.did))).toThrow(/only their own badge photo/);
+      expect(() => send(d.did, asOffice('did:glos:not-their-fleet'), face('did:glos:not-their-fleet'), idPhoto('did:glos:not-their-fleet'))).toThrow(/not in your fleet/);
+      // Waiting: the counters show no photo yet, and the courier's own view says the same.
+      expect(read().photo).toBeUndefined();
+      expect(shown(d.did, asDriver(d.did))).toEqual({});
+      // A second send replaces the first, whose two photos are deleted; the first one's ID photo cannot be sent again.
+      const face2 = face(d.did);
+      const id2 = idPhoto(d.did);
+      send(d.did, asDriver(d.did), face2, id2);
+      expect(media.get(mine)).toBeUndefined();
+      expect(media.get(firstId)).toBeUndefined();
+      expect(() => send(d.did, asDriver(d.did), face(d.did), id2)).toThrow(/could not be attached/);
+      expect(drivers.get(d.did).portraitSent).toMatchObject({ photoRef: face2, idPhotoRef: id2 });
+      // Staff's queue has it, with who sent it and nothing on record before it.
+      const row = queue().find((r) => r.did === d.did);
+      expect(row).toMatchObject({ sent: { photoRef: face2, sentBy: 'driver' } });
+      expect(row?.currentPhotoRef).toBeUndefined();
+      // Accepted only with the number on the ID — and it must be the one this driver signed up with.
+      expect(() => decide(d.did, { accepted: true })).toThrow(/Type the number on the ID/);
+      expect(() => decide(d.did, { accepted: true, idNumber: otherNo })).toThrow(/not the ID number this driver signed up with/);
+      expect(() => decide(d.did, { accepted: true, idNumber: 'NOBODY-1' })).toThrow(/not the ID number this driver signed up with/);
+      expect(drivers.get(d.did).portraitSent).toBeDefined();
+      expect(read().photo).toBeUndefined();
+      decide(d.did, { accepted: true, idNumber: ` ${idNo.toLowerCase()} ` });
+      // Every counter shows it from now; it is the driver's own picture; the ID photo is deleted; the courier is told.
+      expect(read().photo).toBe(PNG);
+      expect(drivers.get(d.did).portrait).toMatchObject({ photoRef: face2, checkedAt: expect.any(String), checkedBy: expect.any(String) });
+      expect(drivers.get(d.did).portraitSent).toBeUndefined();
+      expect(media.get(face2)?.ownerDid).toBe(d.did);
+      expect(media.get(id2)).toBeUndefined();
+      expect(queue().some((r) => r.did === d.did)).toBe(false);
+      expect(told.pop()).toMatchObject({ did: d.did, accepted: true, sentBy: 'driver', senderDid: d.did });
+      expect(() => decide(d.did, { accepted: true, idNumber: idNo })).toThrow(/no badge photo waiting/);
+      // The courier sees the photo the counters see, and when it was compared; staff too; another driver nothing of it.
+      expect(shown(d.did, asDriver(d.did))).toEqual({ photo: PNG, checkedAt: expect.any(String) });
+      expect(shown(d.did, staff as never).photo).toBe(PNG);
+      expect(() => shown(d.did, asDriver(other.d.did))).toThrow(/A driver’s record is theirs, their fleet office’s and the network’s to read/);
+
+      // A fleet's driver: their office sends it for them, never they themselves.
+      const mgr = activateManager('Face Fleet', 'BPF1');
+      const fd = mkManagedDriver(mgr.did, 'BPF1D');
+      expect(() => send(fd.did, asDriver(fd.did), face(fd.did), idPhoto(fd.did))).toThrow(/Your fleet office adds your badge photo/);
+      const papersFace = face(mgr.did);
+      drivers.get(fd.did).portrait = { photoRef: papersFace, addedAt: new Date().toISOString() };
+      // The face from the papers, shown to the driver and the office: never compared after the papers, so no day of it.
+      expect(shown(fd.did, asDriver(fd.did))).toEqual({ photo: PNG });
+      expect(shown(fd.did, asOffice(mgr.did))).toEqual({ photo: PNG });
+      expect(() => shown(fd.did, asOffice('did:glos:not-their-fleet'))).toThrow(/A driver’s record is theirs/);
+      const officeFace = face(mgr.did);
+      const officeId = idPhoto(mgr.did);
+      expect(send(fd.did, asOffice(mgr.did), officeFace, officeId).portraitSent).toMatchObject({ sentBy: 'office' });
+      expect(queue().find((r) => r.did === fd.did)).toMatchObject({ sent: { sentBy: 'office' }, currentPhotoRef: papersFace, fleetName: 'Face Fleet' });
+      // Not accepted: a reason is needed; both photos go; the face from the papers stays; the office is told why.
+      expect(() => decide(fd.did, { accepted: false })).toThrow(/Say why the photo is not accepted/);
+      decide(fd.did, { accepted: false, reason: 'The face is not the face on the ID.' });
+      expect(media.get(officeFace)).toBeUndefined();
+      expect(media.get(officeId)).toBeUndefined();
+      expect(drivers.get(fd.did).portrait?.photoRef).toBe(papersFace);
+      expect(drivers.get(fd.did).portraitRefusal).toMatchObject({ reason: 'The face is not the face on the ID.' });
+      expect(told.pop()).toMatchObject({ did: fd.did, accepted: false, sentBy: 'office', senderDid: mgr.did, reason: 'The face is not the face on the ID.' });
+      // Sent again — the refusal cleared — and accepted: the face from the papers is deleted, whoever uploaded it.
+      const again = face(mgr.did);
+      send(fd.did, asOffice(mgr.did), again, idPhoto(mgr.did));
+      expect(drivers.get(fd.did).portraitRefusal).toBeUndefined();
+      decide(fd.did, { accepted: true, idNumber: 'ND-BPF1D' });
+      expect(media.get(papersFace)).toBeUndefined();
+      expect(drivers.get(fd.did).portrait?.photoRef).toBe(again);
+      // Now the driver's own picture — and the office still sees what the counters show, through this door.
+      expect(media.get(again)?.ownerDid).toBe(fd.did);
+      expect(shown(fd.did, asOffice(mgr.did))).toEqual({ photo: PNG, checkedAt: expect.any(String) });
+      expect(told.pop()).toMatchObject({ did: fd.did, accepted: true, sentBy: 'office', senderDid: mgr.did });
+
+      // The account closed: a badge photo still waiting goes with every other photograph of them.
+      const waiting = face(mgr.did);
+      const waitingId = idPhoto(mgr.did);
+      send(fd.did, asOffice(mgr.did), waiting, waitingId);
+      drivers.forgetOwner(fd.did);
+      expect(media.get(waiting)).toBeUndefined();
+      expect(media.get(waitingId)).toBeUndefined();
+      expect(media.get(again)).toBeUndefined();
+      // Closed with papers its office uploaded still waiting, and the face from those papers: each goes, though the office
+      // uploaded it, not they.
+      const fd2 = mkManagedDriver(mgr.did, 'BPF2D');
+      const officeFace2 = face(mgr.did);
+      const officeIdCopy = idPhoto(mgr.did);
+      drivers.get(fd2.did).portrait = { photoRef: officeFace2, addedAt: new Date().toISOString() };
+      drivers.get(fd2.did).kyc = { ...(drivers.get(fd2.did).kyc ?? {}), idCopyRef: officeIdCopy } as never;
+      drivers.forgetOwner(fd2.did);
+      expect(media.get(officeFace2)).toBeUndefined();
+      expect(media.get(officeIdCopy)).toBeUndefined();
     });
 
     it('counts a wrong code at the badge read as at every door — once, though the hand-over is then tried with it — and a slip there as nowhere', () => {
