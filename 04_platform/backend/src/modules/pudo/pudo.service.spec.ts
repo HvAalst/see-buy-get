@@ -13153,6 +13153,71 @@ describe('PUDO Light', () => {
     expect(controller.listFleetDrivers(staff).map((d) => d.did)).toEqual(expect.arrayContaining([amos.did, colleague.did, own.did]));
   });
 
+  /*
+   * 2026-12-06 — who of SeeBuyGet staff looked at a driver's badge photo, papers, ID photo or policy is staff's alone (the owner:
+   * "fix all as recommended … find new small gaps like these, fix them also"): every door that hands the driver or their office
+   * a driver's whole record leaves the names out (driver-shown.ts); staff read them.
+   */
+  it('a driver’s record as the driver and their office read it, at every door, names nobody of SeeBuyGet staff; staff read who', () => {
+    const mgr = activateManager('Names Fleet', 'NM1');
+    const amos = mkManagedDriver(mgr.did, 'NM1A');
+    const office = { active: true, role: 'fleet_manager', tenant: mgr.did } as never;
+    const asAmos = { active: true, role: 'driver', did: amos.did, tenant: mgr.did } as never;
+    const staff = { active: true, role: 'operator', sub: 'operator:opr_x', actorName: 'Amina Otieno' } as never;
+    const at = '2026-12-06T10:00:00.000Z';
+    const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const named = (d: ReturnType<DriverService['get']>) => {
+      d.portrait = { photoRef: 'med_face', addedAt: at, checkedAt: at, checkedBy: 'Staff Portrait' };
+      d.portraitRefusal = { reason: 'Blurred', at, by: 'Staff Refusal' };
+      d.portraitTakenOff = { reason: 'An old photo', at, by: 'Staff TakenOff' };
+      d.courierAskRefusal = { reason: 'No record check yet', at, by: 'Staff Ask' };
+      d.idCheck = { sentAt: at, seenAt: at, seenBy: 'Staff IdCheck' };
+      d.idCheckRefusal = { reason: 'Cut off', at, by: 'Staff IdRefusal' };
+      d.kycRejection = { reason: 'The licence is missing', at, by: 'Staff KycRejection' };
+      d.cover = { policy: 'P-1', expiresAt: '2099-01-01', recordedBy: 'Staff Cover', recordedAt: at, refused: { reason: 'An old policy', at, by: 'Staff CoverRefused' } };
+    };
+    const NAMES = ['Staff Portrait', 'Staff Refusal', 'Staff TakenOff', 'Staff Ask', 'Staff IdCheck', 'Staff IdRefusal', 'Staff KycRejection', 'Staff Cover', 'Staff CoverRefused'];
+    const nobodyIn = (answer: unknown) => {
+      const text = JSON.stringify(answer);
+      for (const name of NAMES) expect(text).not.toContain(name);
+    };
+    named(drivers.get(amos.did));
+    // Their record, read by the driver and by their office, and their office's list.
+    nobodyIn(controller.getFleetDriver(amos.did, asAmos));
+    nobodyIn(controller.getFleetDriver(amos.did, office));
+    nobodyIn(controller.listFleetDrivers(office).find((d) => d.did === amos.did));
+    // What was decided, and why, is still theirs to read.
+    expect(controller.getFleetDriver(amos.did, asAmos)).toMatchObject({ portrait: { photoRef: 'med_face', checkedAt: at }, portraitRefusal: { reason: 'Blurred' }, portraitTakenOff: { reason: 'An old photo' }, kycRejection: { reason: 'The licence is missing' } });
+    // The answers the Driver app reads back: its "still here", and its least a job must pay.
+    nobodyIn(controller.pingDriver(amos.did, asAmos));
+    nobodyIn(controller.setNudgeMinEarn(amos.did, { amount: 100 } as never, asAmos));
+    // Staff read who, at the same doors; the record keeps it.
+    const asStaff = JSON.stringify(controller.getFleetDriver(amos.did, staff));
+    for (const name of NAMES) expect(asStaff).toContain(name);
+    expect(JSON.stringify(controller.listFleetDrivers(staff).find((d) => d.did === amos.did))).toContain('Staff Portrait');
+    expect(JSON.stringify(controller.pingDriver(amos.did, staff))).toContain('Staff Portrait');
+    expect(drivers.get(amos.did).portrait?.checkedBy).toBe('Staff Portrait');
+    // "This is not me": the photo taken off, and who of us compared it not in the answer.
+    const notMe = controller.badgePhotoNotMe(amos.did, asAmos);
+    expect(notMe.portraitDisputed).toMatchObject({ photoRef: 'med_face', checkedAt: at });
+    nobodyIn(notMe);
+    expect(drivers.get(amos.did).portraitDisputed?.checkedBy).toBe('Staff Portrait');
+    // Papers sent again after a refusal: the answer carries the refusal, never who refused.
+    const future = new Date(Date.now() + 365 * 86_400_000).toISOString();
+    const heavy = drivers.register({ displayName: 'Names H.', fullName: 'Names Heavy', nationalId: 'DRV-ID-NM-H1', mobile: '+254700999201', licenceClasses: ['truck'], licenceNumber: 'L-NM-H1', licenceExpiresAt: future, criminalRecordClear: true });
+    named(drivers.get(heavy.did));
+    const sent = controller.driverSubmitKyc(heavy.did, { idCopyRef: 'med_id', licenceCopyRef: 'med_lic' } as never, { active: true, role: 'driver', did: heavy.did } as never);
+    expect(sent.kycRejection).toMatchObject({ reason: 'The licence is missing' });
+    nobodyIn(sent);
+    // A policy sent again by a courier riding for themselves: the cover on record until then, never who of us read it.
+    const courier = drivers.register({ displayName: 'Names C.', fullName: 'Names Courier', nationalId: 'DRV-ID-NM-C1', mobile: '+254700999202', licenceClasses: ['bike'] });
+    named(drivers.get(courier.did));
+    const policy = media.upload({ ownerDid: courier.did, kind: 'kyc_insurance', dataUrl: PNG }).mediaId;
+    const cover = controller.sendDriverCover(courier.did, { copyRef: policy, expiresAt: '2099-06-30' } as never, { active: true, role: 'driver', did: courier.did } as never);
+    expect(cover.cover).toMatchObject({ policy: 'P-1', recordedAt: at, sent: { copyRef: policy } });
+    nobodyIn(cover);
+  });
+
   it('a route that names a participant refuses a stranger, and lets the participant and the right office through', () => {
     const mgr = activateManager('Routes Fleet', 'RT1');
     const fleetDriver = mkManagedDriver(mgr.did, 'RT1A');

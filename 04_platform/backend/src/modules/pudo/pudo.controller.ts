@@ -15,6 +15,7 @@ import { AIR_AGENCIES_SOURCE, airAgenciesOf, ImportAirAnywayDto, ImportAirDto, I
 import { FblDto, FblVerifiedDto } from './fbl-note.types';
 import { checkRailNote } from '../../foundation/carriage-law/rail';
 import type { FleetDriver, FleetManager, FleetSetupRow, IdMissCounterStep } from './fleet.types';
+import { driverShown } from './driver-shown';
 import { NearSetting } from './fleet.types';
 import { ConsignmentNoteService } from './consignment-note.service';
 import { DepartureNoteService } from './departure-note.service';
@@ -7498,6 +7499,15 @@ export class SbgController {
     throw refused('FORBIDDEN', said('refuse.controller.onlyTheDriverCanDoThis'));
   }
 
+  /**
+   * 2026-12-06 — a driver's record as the one asking reads it: staff whole; the driver and their fleet's office without the
+   * names of the staff who looked at their badge photo, papers, ID photo or policy (driver-shown.ts). Every door that hands a
+   * driver's whole record to anybody but staff goes through here.
+   */
+  private driverFor(d: FleetDriver, actor: IntrospectionResult | undefined): FleetDriver {
+    return actor?.role === 'operator' ? d : driverShown(d);
+  }
+
   // --- fleet: drivers (own ID, staged onboarding) ---
 
   /**
@@ -7739,7 +7749,7 @@ export class SbgController {
     }
     return this.drivers
       .list({ managerDid: actingTenant(actor) })
-      .map((d) => ({ ...d, rateReach: this.dispatch.rateReachFor(d.did), papers: driverPapers(d), offRoad: lapsedOf(driverPapers(d)).map(offRoadLine) }));
+      .map((d) => ({ ...this.driverFor(d, actor), rateReach: this.dispatch.rateReachFor(d.did), papers: driverPapers(d), offRoad: lapsedOf(driverPapers(d)).map(offRoadLine) }));
   }
 
   @Roles('operator')
@@ -7949,7 +7959,7 @@ export class SbgController {
     // says why no shift starts, and when that changes.
     const opens = this.drivers.notOpenYet(driver);
     return {
-      ...driver,
+      ...this.driverFor(driver, actor),
       ...(fleetName ? { fleetName } : {}),
       rating,
       freightPaused: belowFloor(rating),
@@ -8497,7 +8507,7 @@ export class SbgController {
   @Post('fleet/drivers/:did/submit-kyc')
   driverSubmitKyc(@Param('did') did: string, @Body() dto: DriverKycDto, @Actor() actor: IntrospectionResult) {
     this.assertDriverInFleet(did, actor);
-    return this.drivers.submitKyc(did, dto);
+    return this.driverFor(this.drivers.submitKyc(did, dto), actor);
   }
 
   /**
@@ -8589,7 +8599,8 @@ export class SbgController {
   badgePhotoNotMe(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
     this.assertDriverSelf(did, actor, said('refuse.controller.badgePhotoNotMeOwn'));
     const d = this.drivers.disputeBadgePhoto(did);
-    return { did, portraitDisputed: d.portraitDisputed };
+    // Who of us compared the photo is staff's alone (driver-shown.ts).
+    return { did, portraitDisputed: driverShown(d).portraitDisputed };
   }
 
   /**
@@ -8769,7 +8780,7 @@ export class SbgController {
   @Post('fleet/drivers/:did/ping')
   pingDriver(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
     this.assertDriverActs(did, actor);
-    return this.drivers.ping(did);
+    return this.driverFor(this.drivers.ping(did), actor);
   }
 
   // --- fleet: flexible driver ↔ vehicle coupling ---
@@ -8989,7 +9000,8 @@ export class SbgController {
   sendDriverCover(@Param('did') did: string, @Body() dto: SendDriverCoverDto, @Actor() actor: IntrospectionResult) {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.onlyTheDriverSendsTheirOwn'));
     this.assertDriverActs(did, actor); // and nobody else's sign-in
-    return { cover: this.drivers.sendCover(did, dto).cover };
+    // The cover on record until this one is read: who of us read it is staff's alone (driver-shown.ts).
+    return { cover: driverShown(this.drivers.sendCover(did, dto)).cover };
   }
 
   /** Staff record a driver's cover off the policy the driver sent: what for, up to how much a load, until when. */
@@ -9043,7 +9055,7 @@ export class SbgController {
   @Post('fleet/drivers/:did/min-earn')
   setNudgeMinEarn(@Param('did') did: string, @Body() dto: NudgeMinEarnDto, @Actor() actor: IntrospectionResult) {
     this.assertDriverActs(did, actor); // the driver's own floor — never the office's to set
-    return this.drivers.setNudgeMinEarn(did, dto.amount);
+    return this.driverFor(this.drivers.setNudgeMinEarn(did, dto.amount), actor);
   }
 
   /** The driver's current shift session (active coupling + vehicle), or { active:false } off duty.
