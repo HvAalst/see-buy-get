@@ -1000,6 +1000,8 @@ function BadgeIdMissRowView({ row, state, actions, kept }: { row: BadgeIdMissRow
               {given.by ? t('tower.badgePhotos.idMisses.newCodeGiven', { when: when(given.at), name: given.by }) : t('tower.badgePhotos.idMisses.newCodeGivenNoName', { when: when(given.at) })}
             </p>
           ) : null}
+          {/* 2026-12-06 — the owner: "fix as recommended", the fourth: the driver, or their office, called while this waits. */}
+          <BadgeCall row={row} actions={actions} plain />
           <BadgeHistory did={row.did} actions={actions} />
           {act === 'newCode' ? (
             <>
@@ -1175,8 +1177,12 @@ function BadgeDisputeRowView({ row, state, actions, kept }: { row: BadgeDisputeR
  * as a call link: never printed, as the directory's numbers never are. Held by this row alone, gone when the row goes. Two
  * presses, on purpose: a call link the person presses is dialled everywhere, where one opened after waiting on the server is
  * refused by a browser once its moment has passed, on a slow line most of all.
+ *
+ * 2026-12-06 — the same button on the list of ID numbers that were not the driver's (the owner: "fix as recommended", the
+ * fourth), while the driver's case waits there. `plain`: nothing written there is shown to the driver, so when there is nobody to
+ * call it says where else to ask, never that a reason reaches them.
  */
-function BadgeCall({ row, actions }: { row: BadgeDisputeRow; actions: TowerActions }) {
+function BadgeCall({ row, actions, plain = false }: { row: { did: string; reach?: 'driver' | 'office' }; actions: TowerActions; plain?: boolean }) {
   const t = useT();
   const office = row.reach === 'office';
   const [asking, setAsking] = useState(false);
@@ -1196,8 +1202,12 @@ function BadgeCall({ row, actions }: { row: BadgeDisputeRow; actions: TowerActio
     ? dial
       ? 'tower.badgePhotos.callNowNote'
       : reach.who === 'office'
-        ? 'tower.badgePhotos.callNoneOffice'
-        : 'tower.badgePhotos.callNoneDriver'
+        ? plain
+          ? 'tower.badgePhotos.callNoneOfficePlain'
+          : 'tower.badgePhotos.callNoneOffice'
+        : plain
+          ? 'tower.badgePhotos.callNoneDriverPlain'
+          : 'tower.badgePhotos.callNoneDriver'
     : office
       ? 'tower.badgePhotos.callOfficeNote'
       : 'tower.badgePhotos.callDriverNote';

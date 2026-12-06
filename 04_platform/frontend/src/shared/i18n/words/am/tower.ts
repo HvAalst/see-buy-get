@@ -241,6 +241,8 @@ export const words: Record<string, string> = {
   "tower.badgePhotos.callNowDesk": "ምንም ነገር አልተከፈተም? ይህ ኮምፒውተር የመደወያ መተግበሪያ የለውም፦ ዳሽቦርዱን በስልክዎ ላይ ከፍተው ከዚያ ይደውሉ።",
   "tower.badgePhotos.callNoneDriver": "SeeBuyGet የዚህ አሽከርካሪ ስልክ ቁጥር የለውም። የሚጽፉት ምክንያት በአሽከርካሪ መተግበሪያ ውስጥ ይታያቸዋል።",
   "tower.badgePhotos.callNoneOffice": "የተሽከርካሪ ድርጅታቸው ቢሮ ስልክ ቁጥር አልተወም። የሚጽፉት ምክንያት ለአሽከርካሪውና ለቢሯቸው ይታያል።",
+  "tower.badgePhotos.callNoneDriverPlain": "SeeBuyGet የዚህ አሽከርካሪ ስልክ ቁጥር የለውም፤ ቁጥሮቹ በተተየቡባቸው ካውንተሮች ይጠይቁ።",
+  "tower.badgePhotos.callNoneOfficePlain": "የተሽከርካሪ ድርጅታቸው ቢሮ ስልክ ቁጥር አልተወም፤ ቁጥሮቹ በተተየቡባቸው ካውንተሮች ይጠይቁ።",
   "tower.badgePhotos.history": "ታሪክ",
   "tower.badgePhotos.historyNote": "በዚህ አሽከርካሪ የባጅ ምስል ላይ የተደረገው፣ አዲሱ መጀመሪያ። የሚያዩት ሰራተኞች ብቻ ናቸው፤ ምንም ቁጥር ወይም ምስል የለበትም።",
   "tower.badgePhotos.historyNone": "በዚህ አሽከርካሪ የባጅ ምስል ላይ እስካሁን ምንም አልተደረገም።",

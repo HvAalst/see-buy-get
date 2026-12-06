@@ -98,7 +98,7 @@ export const BG_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.badgePhotoTakeOffWhy': 'Посочете защо снимката се маха: шофьорът и офисът му виждат Вашите думи',
   'refuse.driver.noBadgePhotoDisputed': 'Този шофьор не е казал „Това не съм аз“ за снимка на значката: няма какво да се върне',
   'refuse.driver.badgePhotoPutBackWhy': 'Посочете защо снимката се връща: шофьорът и офисът му виждат Вашите думи',
-  'refuse.driver.badgePhotoReachNotDisputed': 'При този шофьор не чака снимка на значката след „Това не съм аз“: няма на кого да се обадите за това',
+  'refuse.driver.badgePhotoReachNotDisputed': 'При този шофьор нищо не чака служителите: няма снимка на значката след „Това не съм аз“ и няма номера на документ, които не са негови. Няма на кого да се обадите за това',
   'refuse.driver.renewedIdNumber': 'Въведете номера на подновената лична карта от снимката',
   'refuse.driver.renewedIdNoPhoto': 'Номерът на подновена лична карта се чете от снимката на личната карта, изпратена със снимка на значката, а за този шофьор няма чакаща',
   'refuse.driver.renewedIdSame': 'Това вече е номерът, записан за този шофьор: приемете снимката с него',

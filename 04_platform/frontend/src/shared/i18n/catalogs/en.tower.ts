@@ -290,6 +290,9 @@ export const enTower = {
   'tower.badgePhotos.callNowDesk': 'Nothing opens? This computer has no app for calls: open the console on your phone and call from there.',
   'tower.badgePhotos.callNoneDriver': 'SeeBuyGet holds no phone number for this driver. The reason you write is shown to them in the Driver app.',
   'tower.badgePhotos.callNoneOffice': 'Their fleet office left no phone number. The reason you write is shown to the driver and their office.',
+  // 2026-12-06 — the same button on the list of ID numbers that were not the driver's, where nothing written reaches the driver.
+  'tower.badgePhotos.callNoneDriverPlain': 'SeeBuyGet holds no phone number for this driver: ask at the counters where the numbers were typed.',
+  'tower.badgePhotos.callNoneOfficePlain': 'Their fleet office left no phone number: ask at the counters where the numbers were typed.',
   // 2026-12-06 — a driver's badge photo history: what was done to it, when, by whom and why; staff's alone.
   'tower.badgePhotos.history': 'History',
   'tower.badgePhotos.historyNote': 'What was done to this driver’s badge photo, newest first. Only staff see it, and it holds no number and no photo.',

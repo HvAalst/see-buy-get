@@ -393,6 +393,8 @@ export interface BadgeIdMissRow {
     /** 2026-12-06 — the badge given a new code by one of us while this waits: when, and by whom when a name was kept. */
     newCode?: { at: string; by?: string };
   };
+  /** 2026-12-06 — who the call button rings while this waits: a courier themselves, a fleet's driver through their office. */
+  reach?: 'driver' | 'office';
 }
 
 /**

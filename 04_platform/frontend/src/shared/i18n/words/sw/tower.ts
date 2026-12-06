@@ -241,6 +241,8 @@ export const words: Record<string, string> = {
   "tower.badgePhotos.callNowDesk": "Hakuna kinachofunguka? Kompyuta hii haina programu ya kupiga simu: fungua dashibodi kwenye simu yako na upige kutoka hapo.",
   "tower.badgePhotos.callNoneDriver": "SeeBuyGet haina namba ya simu ya dereva huyu. Sababu unayoandika inaonyeshwa kwake kwenye programu ya Driver.",
   "tower.badgePhotos.callNoneOffice": "Ofisi ya kampuni yake haikuacha namba ya simu. Sababu unayoandika inaonyeshwa kwa dereva na ofisi yake.",
+  "tower.badgePhotos.callNoneDriverPlain": "SeeBuyGet haina namba ya simu ya dereva huyu: uliza kwenye kaunta ambako namba hizo ziliandikwa.",
+  "tower.badgePhotos.callNoneOfficePlain": "Ofisi ya kampuni yake haikuacha namba ya simu: uliza kwenye kaunta ambako namba hizo ziliandikwa.",
   "tower.badgePhotos.history": "Historia",
   "tower.badgePhotos.historyNote": "Kilichofanyika kwa picha ya beji ya dereva huyu, cha karibuni kwanza. Wafanyakazi pekee wanaiona, na haina namba wala picha.",
   "tower.badgePhotos.historyNone": "Bado hakuna kilichofanyika kwa picha ya beji ya dereva huyu.",

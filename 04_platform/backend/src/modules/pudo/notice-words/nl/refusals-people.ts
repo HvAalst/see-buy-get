@@ -98,7 +98,7 @@ export const NL_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.badgePhotoTakeOffWhy': 'Zeg waarom de foto wordt weggehaald: de chauffeur en hun kantoor zien jouw woorden',
   'refuse.driver.noBadgePhotoDisputed': 'Deze chauffeur heeft over geen enkele pasfoto “Dit ben ik niet” gezegd: er is niets om terug te zetten',
   'refuse.driver.badgePhotoPutBackWhy': 'Zeg waarom de foto wordt teruggezet: de chauffeur en hun kantoor zien jouw woorden',
-  'refuse.driver.badgePhotoReachNotDisputed': 'Bij deze chauffeur wacht geen pasfoto na “Dit ben ik niet”: er is niemand om daarover te bellen',
+  'refuse.driver.badgePhotoReachNotDisputed': 'Bij deze chauffeur wacht niets op medewerkers: geen pasfoto na “Dit ben ik niet”, en geen ID-nummers die niet van hen waren. Er is niemand om daarover te bellen',
   'refuse.driver.renewedIdNumber': 'Typ het nummer van het vernieuwde identiteitsbewijs op de foto',
   'refuse.driver.renewedIdNoPhoto': 'Het nummer van een vernieuwd identiteitsbewijs wordt gelezen van de foto van het identiteitsbewijs die met een pasfoto is gestuurd, en voor deze chauffeur wacht er geen',
   'refuse.driver.renewedIdSame': 'Dat is al het nummer dat voor deze chauffeur is vastgelegd: accepteer de foto ermee',

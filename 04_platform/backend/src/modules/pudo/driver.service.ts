@@ -1402,10 +1402,14 @@ export class DriverService {
    * up a driver's phone. `held: false` is an answer: the screen says nobody can be called, and the reason staff write is what
    * the driver and their office are shown. 2026-12-06 — a number handed out is a step in the driver's badge photo history,
    * by the name of who asked (`byName`; else whoever the token says): never the number.
+   *
+   * 2026-12-06 — and while ID numbers typed at counters that were not the driver's wait for staff (the owner: "fix as
+   * recommended", the fourth): the call that finds out whose card was shown. A courier's look is receipted for that purpose.
    */
   badgePhotoReach(did: string, requesterDid: string, byName?: string): { who: 'driver' | 'office'; held: boolean; phone?: string } {
     const driver = this.require(did);
-    if (!driver.portraitDisputed) throw refused('INVALID_STATE', said('refuse.driver.badgePhotoReachNotDisputed'));
+    const misses = this.idMissCases.has(did);
+    if (!driver.portraitDisputed && !misses) throw refused('INVALID_STATE', said('refuse.driver.badgePhotoReachNotDisputed'));
     const handedOut = (who: 'driver' | 'office', phone: string | undefined) => {
       if (phone) this.noteBadgePhoto(did, { act: 'called', who: 'staff', by: byName || requesterDid, reach: who });
       return { who, held: Boolean(phone), ...(phone ? { phone } : {}) };
@@ -1420,7 +1424,8 @@ export class DriverService {
       return handedOut('office', phone);
     }
     if (!driver.vaultRef || !this.vault.exists(driver.vaultRef)) return { who: 'driver', held: false };
-    const phone = this.vault.reveal(driver.vaultRef, { purpose: 'badge-photo-dispute', requesterDid }).phone?.trim() || undefined;
+    const purpose = driver.portraitDisputed ? 'badge-photo-dispute' : 'badge-id-misses';
+    const phone = this.vault.reveal(driver.vaultRef, { purpose, requesterDid }).phone?.trim() || undefined;
     return handedOut('driver', phone);
   }
 

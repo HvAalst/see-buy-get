@@ -7766,9 +7766,10 @@ export class SbgController {
       disputed: this.drivers.badgePhotoDisputes().map((d) => ({ ...this.badgeDriverRow(d), disputed: d.portraitDisputed!, reach: d.managerDid ? ('office' as const) : ('driver' as const) })),
       // 2026-12-06 — numbers typed at counters that were not the driver's, three or more in a day: the driver and their office
       // were told; one of us looks into it (the owner: "fix 3 and 4", the third). How many, since when, where — never a number.
+      // 2026-12-06 — with who the call button rings, as for "This is not me" (the owner: "fix as recommended", the fourth).
       idMisses: this.drivers.badgeIdMissCases().flatMap(({ did, ...misses }) => {
         const d = this.drivers.find(did);
-        return d ? [{ ...this.badgeDriverRow(d), misses }] : [];
+        return d ? [{ ...this.badgeDriverRow(d), misses, reach: d.managerDid ? ('office' as const) : ('driver' as const) }] : [];
       }),
     };
   }
@@ -8611,7 +8612,8 @@ export class SbgController {
    * 2026-12-06 — WHO TO CALL ABOUT A BADGE PHOTO A DRIVER SAID IS NOT THEM (the owner: "fixthe recommended weaknesses", the third
    * of the five): the number behind the console's call button, asked when it is pressed, one driver at a time: a courier's own,
    * revealed from the vault with a receipt against this member of staff, or their fleet's office. The console dials it and never
-   * prints it; no cache keeps it.
+   * prints it; no cache keeps it. 2026-12-06 — and while ID numbers typed at counters that were not the driver's wait for staff
+   * (the owner: "fix as recommended", the fourth).
    */
   @Roles('operator')
   @Get('fleet/drivers/:did/badge-photo/reach')

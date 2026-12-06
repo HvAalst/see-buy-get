@@ -432,7 +432,7 @@ describe('a badge photo said not to be the driver, taken off or put back, and a 
       const mobile = vault.reveal(drivers.get(d.did).vaultRef!, { purpose: 'test', requesterDid: d.did }).phone;
       // Nothing said yet: nobody to call about it, and nothing revealed.
       const before = receipts(drivers.get(d.did).vaultRef!).length;
-      expect(refusal(() => drivers.badgePhotoReach(d.did, 'operator:opr_amina'))).toMatchObject({ code: 'INVALID_STATE', message: expect.stringMatching(/no badge photo waiting after “This is not me”/) });
+      expect(refusal(() => drivers.badgePhotoReach(d.did, 'operator:opr_amina'))).toMatchObject({ code: 'INVALID_STATE', message: expect.stringMatching(/Nothing about this driver waits for staff: no badge photo after “This is not me”, and no ID numbers that were not theirs/) });
       expect(receipts(drivers.get(d.did).vaultRef!).length).toBe(before);
       shows(d.did, d.did);
       expect(refusal(() => drivers.badgePhotoReach(d.did, 'operator:opr_amina'))).toMatchObject({ code: 'INVALID_STATE' });
@@ -475,6 +475,36 @@ describe('a badge photo said not to be the driver, taken off or put back, and a 
       shows(e.did, OFFICE);
       drivers.disputeBadgePhoto(e.did);
       expect(drivers.badgePhotoReach(e.did, 'operator:opr_amina')).toEqual({ who: 'office', held: false });
+    });
+
+    // 2026-12-06 — the owner: "fix as recommended", the fourth: the same call while ID numbers that were not theirs wait.
+    it('rings the driver, or their office, while ID numbers that were not theirs wait — a courier’s look receipted for that; not once looked into', () => {
+      const SHOP = { did: 'did:glos:shop-reach', name: 'Reach Shop' };
+      const t0 = Date.parse('2026-12-06T08:00:00.000Z');
+      const d = rider('KE-40005');
+      const ref = drivers.get(d.did).vaultRef!;
+      const mobile = vault.reveal(ref, { purpose: 'test', requesterDid: d.did }).phone!;
+      for (let i = 0; i < 2; i += 1) drivers.checkNumberOnCard(d.did, `KE-4500${i}`, {}, SHOP, t0 + i * 1000);
+      // Two in a day: nothing waits for staff yet, nothing revealed.
+      const before = receipts(ref).length;
+      expect(refusal(() => drivers.badgePhotoReach(d.did, 'operator:opr_amina'))).toMatchObject({ code: 'INVALID_STATE' });
+      drivers.checkNumberOnCard(d.did, 'KE-45002', {}, SHOP, t0 + 2000);
+      expect(drivers.badgePhotoReach(d.did, 'operator:opr_amina', 'Amina')).toEqual({ who: 'driver', held: true, phone: mobile });
+      // Receipted against the member of staff, for this purpose; a step in the history by their name, never the number.
+      expect(receipts(ref).slice(before)).toEqual([expect.objectContaining({ purpose: 'badge-id-misses', requesterDid: 'operator:opr_amina' })]);
+      expect(drivers.badgePhotoHistory(d.did)[0]).toEqual({ act: 'called', at: expect.any(String), who: 'staff', by: 'Amina', reach: 'driver' });
+      expect(JSON.stringify(drivers.badgePhotoHistory(d.did))).not.toContain(mobile);
+      // Looked into: nothing waits, and nobody is called about it any more.
+      drivers.idMissesSeen(d.did, 'Called them: their card was renewed.', 'Amina');
+      expect(refusal(() => drivers.badgePhotoReach(d.did, 'operator:opr_amina'))).toMatchObject({ code: 'INVALID_STATE' });
+      expect(receipts(ref).length).toBe(before + 1);
+      // A fleet's driver: their office is rung, and the driver's own record is not opened.
+      const m = managers.register({ companyName: 'Reach Misses Haulage', contactPhone: '+254800770020', ownerFullName: 'O O', ownerNationalId: 'MGR-RCH-2', location: { lat: -1.2, lng: 36.8 }, requirements: { businessRegistrationNo: 'BRN-RCH-2', transportOperatorLicence: 'TOL-RCH-2', taxId: 'TAX-RCH-2' } });
+      const e = rider('KE-40006', m.did);
+      for (let i = 0; i < 3; i += 1) drivers.checkNumberOnCard(e.did, `KE-4600${i}`, {}, SHOP, t0 + i * 1000);
+      const officeBefore = receipts(drivers.get(e.did).vaultRef!).length;
+      expect(drivers.badgePhotoReach(e.did, 'operator:opr_amina')).toEqual({ who: 'office', held: true, phone: '+254800770020' });
+      expect(receipts(drivers.get(e.did).vaultRef!).length).toBe(officeBefore);
     });
   });
 

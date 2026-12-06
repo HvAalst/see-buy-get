@@ -346,7 +346,7 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
     expect(await inbox(token)).not.toMatch(/A counter could not match your ID/);
     expect((await check(wrong[2]).expect(201)).body).toEqual({ matches: false });
     const row = (await listed()).find((r) => r.did === rider.did)!;
-    expect(row).toMatchObject({ badgeId: drivers.get(rider.did).badgeId, misses: { count: 3, since: expect.any(String), toldAt: expect.any(String), places: [{ at: expect.any(String), staff: true }, { at: expect.any(String), staff: true }, { at: expect.any(String), staff: true }] } });
+    expect(row).toMatchObject({ badgeId: drivers.get(rider.did).badgeId, reach: 'driver', misses: { count: 3, since: expect.any(String), toldAt: expect.any(String), places: [{ at: expect.any(String), staff: true }, { at: expect.any(String), staff: true }, { at: expect.any(String), staff: true }] } });
     // Told, in the driver's own bell, how often and where the last was typed.
     const bell = await inbox(token);
     expect(bell).toMatch(/A counter could not match your ID/);
@@ -358,7 +358,14 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
       expect(bell).not.toContain(n);
     }
 
-    // Looked into: staff's alone, with what they found; then off the list, and two steps in the history.
+    // 2026-12-06 — called while it waits (the owner: "fix as recommended", the fourth): a courier on their own phone, the
+    // number asked by staff alone and handed to the call button, never kept on the list.
+    const reach = (who: { authorization: string }) => http().get(`/v1/sbg/fleet/drivers/${rider.did}/badge-photo/reach`).set(who);
+    await reach(token).expect(403);
+    expect((await reach(staff).expect(200)).body).toEqual({ who: 'driver', held: true, phone: expect.stringMatching(/^\+2547\d+$/) });
+    expect(JSON.stringify(await listed())).not.toMatch(/"phone"/);
+
+    // Looked into: staff's alone, with what they found; then off the list, and the steps in the history.
     const fleet = await aFleet();
     await seen(token, { reason: 'It was me.' }).expect(403);
     await seen(fleet.office, { reason: 'Our driver.' }).expect(403);
@@ -366,9 +373,12 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
     expect((await seen(staff, { reason: 'The shop had another driver in front of them.', by: 'Amina' }).expect(201)).body).toEqual({ did: rider.did });
     expect((await listed()).find((r) => r.did === rider.did)).toBeUndefined();
     expect((await seen(staff, { reason: 'Again.', by: 'Amina' }).expect(400)).body).toMatchObject({ code: 'INVALID_STATE' });
+    // Nothing waits now: nobody to call about it.
+    expect(JSON.stringify((await reach(staff).expect(400)).body)).toMatch(/nobody to call about it/);
     const steps = (await http().get(`/v1/sbg/fleet/drivers/${rider.did}/badge-photo/history`).set(staff).expect(200)).body.items;
     expect(steps).toEqual([
       { act: 'idMissesSeen', at: expect.any(String), who: 'staff', by: 'Amina', reason: 'The shop had another driver in front of them.', count: 3 },
+      { act: 'called', at: expect.any(String), who: 'staff', by: expect.any(String), reach: 'driver' },
       { act: 'idMisses', at: expect.any(String), count: 3, where: [{ staff: true }] },
     ]);
     for (const n of wrong) expect(JSON.stringify(steps)).not.toContain(n);
