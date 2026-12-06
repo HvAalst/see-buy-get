@@ -61,7 +61,7 @@ export const words: Record<string, string> = {
   "help.fleet-badge-photo.step3": "SeeBuyGet vergelijkt het gezicht met dat op het ID en leest het ID-nummer erop: het moet het nummer zijn waarmee de chauffeur zich heeft aangemeld. Daarna wordt de foto van het ID verwijderd.",
   "help.fleet-badge-photo.step4": "Je bel zegt het als de foto is geaccepteerd, en de chauffeur hoort het ook. Niet geaccepteerd: de regel onder de chauffeur zegt het; open “Pasfoto” om te zien waarom, en stuur een andere.",
   "help.fleet-badge-photo.step5": "Een chauffeur die zegt dat de foto die balies tonen niet van hen is, haalt hem meteen van elke balie: je bel zegt het, de regel onder de chauffeur zegt het, en SeeBuyGet bekijkt hem. Haalt SeeBuyGet een foto weg, dan zegt je bel waarom: stuur hier een nieuwe. Tot dan zien balies alleen de naam en het kenteken van de chauffeur.",
-  "help.fleet-badge-photo.note1": "Tot een nieuwe foto is geaccepteerd, tonen balies de vorige foto, of geen. Vertel de chauffeur waar de foto voor is: elke balie ziet hem.",
+  "help.fleet-badge-photo.note1": "Tot een nieuwe foto is geaccepteerd, tonen balies de vorige foto, of geen. Onder een chauffeur zonder pasfoto staat dat in “Chauffeurs”, en “Pasfoto's” op je startscherm telt ze. Vertel de chauffeur waar de foto voor is: elke balie ziet hem.",
   "help.fleet-badge-photo.note2": "Waarom het ID: een foto die niemand heeft vergeleken, kan het gezicht van wie dan ook zijn, en een balie geeft mee aan het gezicht dat hij ziet.",
   "help.driver-fleet.title": "Je aansluiten bij een vervoerder of weggaan",
   "help.driver-fleet.summary": "Een vervoerder neemt je aan door je een plek aan te bieden. Je zegt ja of nee in de app. Nergens wordt een code getypt.",

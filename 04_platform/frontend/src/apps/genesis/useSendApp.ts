@@ -258,8 +258,12 @@ const INITIAL: SendState = {
  * an account. S21 layers the AUTHENTICATED consumer on top: a phone+PIN identity, a seeded bearer
  * session (per-personDid, sessionStorage), the receiver/sender "my parcels" home, and the role switcher.
  * Only the parcels/account surfaces are gated — Send and Track stay open to everyone (signed-off O1).
+ *
+ * 2026-12-06 — `makeClient` is how it makes the signed-in client, its one seam: the tests hand it a stand-in server's
+ * (genesis/hookHarness.ts) and run the hook whole, as the Driver, Shop, Hub and Fleet apps and the console are run; the app
+ * uses the real one. The open doors (the price, the shops, tracking, signing in) go through fetch, which the tests stand in.
  */
-export function useSendApp() {
+export function useSendApp(makeClient: (personDid: string) => ConsumerClient = createConsumerClient) {
   const [state, setState] = useState<SendState>(INITIAL);
   const stateRef = useRef(state);
   useEffect(() => {
@@ -500,7 +504,7 @@ export function useSendApp() {
   /* -------------------------------------------------- consumer identity */
 
   const [did, setDid] = useState<string | null>(null);
-  const client = useMemo<ConsumerClient | null>(() => (did ? createConsumerClient(did) : null), [did]);
+  const client = useMemo<ConsumerClient | null>(() => (did ? makeClient(did) : null), [did, makeClient]);
   pointsClient.current = client;
   // Signing in or out changes which shops a tester sees: a map already read is read again.
   useEffect(() => {
@@ -586,7 +590,7 @@ export function useSendApp() {
     purgeConsumerTokens(null);
     saveDid(data.personId);
     savePhone(phone);
-    const next = createConsumerClient(data.personId);
+    const next = makeClient(data.personId);
     await next.client.seed({ access_token: data.token.access_token, expires_in: data.token.expires_in ?? 3600 });
     setState((s) => ({
       ...s,
@@ -621,7 +625,7 @@ export function useSendApp() {
       following: false, // they are in: the list itself says what shows up there
     }));
     setDid(data.personId); // triggers restore() → loadParcels()
-  }, []);
+  }, [makeClient]);
 
   // Any manual edit (typing, "Not you?", pick-from-contacts) means the number is no longer the remembered
   // one → drop PIN-only mode so the editable field stays put while they type.

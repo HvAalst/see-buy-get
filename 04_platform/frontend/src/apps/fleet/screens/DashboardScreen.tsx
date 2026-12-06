@@ -10,6 +10,7 @@ import type { SbgClient, SbgError } from '../../../lib/sbg';
 import { systemApi, systemSummary, type SystemView } from '../system';
 import { DirectoryCard } from './DirectoryCard';
 import { StandstillCard } from './StandstillCard';
+import { NoBadgePhotoCard } from './BadgePhotoSheet';
 import { CAUSE_WORD, careApi, whereWords, type VehicleBreakdown } from '../../../shared/upkeep/care';
 import { ageWords, signalState, dashboardSummary, fleetMap, hazardWords, hoursLabel, paperDay, paperKindLabel, paperLine, paperLineClass, papersAloud, stopDetail, vehicleDetail } from '../logic';
 import { vehicleWord } from '../../driver/vehicle-words';
@@ -79,6 +80,8 @@ export function DashboardScreen({ state, actions, sbg }: DashboardScreenProps) {
           server has no report, so an old backend does not read as "all in date". */}
       {d?.papers ? <PapersCard report={d.papers} /> : null}
       {state.ownPapers ? <CompanyPapersCard own={state.ownPapers} state={state} actions={actions} /> : null}
+      {/* 2026-12-06 — drivers counters see without a face: how many, and the way to "Badge photo" under each. */}
+      <NoBadgePhotoCard drivers={state.drivers} onOpen={() => actions.go('drivers')} />
 
       {/* FP5 — the office puts a load on a driver. Reached from here and from a shift row, never a sixth tab. */}
       <Card title={t('fleet.dispatch.cardTitle')} aside={<Button variant="link" full={false} onClick={() => actions.openDispatch()}>{t('fleet.dispatch.cardOpen')}</Button>}>

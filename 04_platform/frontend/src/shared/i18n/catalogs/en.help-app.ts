@@ -73,7 +73,7 @@ export const enHelpApp = {
   'help.fleet-badge-photo.step3': 'SeeBuyGet compares the face with the one on the ID and reads the ID number on it: it must be the number the driver signed up with. Then the photo of the ID is deleted.',
   'help.fleet-badge-photo.step4': 'Your bell tells you when it is accepted, and the driver is told too. Not accepted: the line under the driver says so; open “Badge photo” to see why, and send another.',
   'help.fleet-badge-photo.step5': 'A driver who says the photo counters show is not them takes it off every counter at once: your bell tells you, the line under them says so, and SeeBuyGet looks at it. If SeeBuyGet takes a photo off, your bell says why: send a new one here. Until then counters see the driver’s name and plate only.',
-  'help.fleet-badge-photo.note1': 'Until a new photo is accepted, counters show the photo from before, or none. Tell the driver what the photo is for: every counter sees it.',
+  'help.fleet-badge-photo.note1': 'Until a new photo is accepted, counters show the photo from before, or none. A driver with none has a line saying so under them in “Drivers”, and “Badge photos” on your home screen counts them. Tell the driver what the photo is for: every counter sees it.',
   'help.fleet-badge-photo.note2': 'Why the ID: a photo nobody compared could be anyone’s face, and a counter hands over to the face it sees.',
   // driver-fleet
   'help.driver-fleet.title': 'Join or leave a fleet',

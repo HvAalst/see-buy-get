@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { BadgePhotoShown, Button, Note, PhotoField, RefusalNote, Sheet } from '../../../shared/ui';
+import { BadgePhotoShown, Button, Card, Note, PhotoField, RefusalNote, Sheet } from '../../../shared/ui';
 import type { SbgError } from '../../../lib/sbg';
 import { formatDate, useT, type Translate } from '../../../shared/i18n';
 import type { DriverRow } from '../types';
@@ -8,14 +8,45 @@ import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
 
 /**
  * A line under the driver in the pool, while a badge photo waits or was sent back, the driver said the one shown is not
- * them, or SeeBuyGet took it off; nothing otherwise.
+ * them, or SeeBuyGet took it off; and (2026-12-06) when they have none at all, so their office knows counters see only the
+ * name and plate. Nothing once counters show their photo.
  */
 export function badgePhotoLine(d: DriverRow, t: Translate): { text: string; warn: boolean } | null {
   if (d.portraitSent) return { text: t('fleet.badgePhoto.rowWaiting', { date: formatDate(d.portraitSent.sentAt) }), warn: false };
   if (d.portraitDisputed) return { text: t('fleet.badgePhoto.rowDisputed'), warn: true };
   if (d.portraitRefusal) return { text: t('fleet.badgePhoto.rowRefused'), warn: true };
   if (d.portraitTakenOff && !d.portrait) return { text: t('fleet.badgePhoto.rowTakenOff'), warn: true };
+  // The photo stays optional (the owner, 2026-12-05): said, not marked.
+  if (!d.portrait) return { text: t('fleet.badgePhoto.rowNone'), warn: false };
   return null;
+}
+
+/**
+ * 2026-12-06 — THE DRIVERS COUNTERS SEE WITHOUT A FACE, AND WHOSE OFFICE CAN SEND ONE: no photo shown, none waiting with
+ * SeeBuyGet, none the driver said is not them (SeeBuyGet decides that one first). A photo taken off or sent back counts: a new
+ * one is sent the same way.
+ */
+export function withoutBadgePhoto(drivers: DriverRow[]): DriverRow[] {
+  return drivers.filter((d) => !d.portrait && !d.portraitSent && !d.portraitDisputed);
+}
+
+/** 2026-12-06 — on the home screen: how many drivers have no badge photo, and the way to them. Nothing when none. */
+export function NoBadgePhotoCard({ drivers, onOpen }: { drivers: DriverRow[]; onOpen: () => void }) {
+  const t = useT();
+  const n = withoutBadgePhoto(drivers).length;
+  if (n === 0) return null;
+  return (
+    <Card
+      title={t('fleet.badgePhoto.homeTitle')}
+      aside={
+        <Button variant="link" full={false} onClick={onOpen}>
+          {t('fleet.nav.drivers')}
+        </Button>
+      }
+    >
+      <p class="card__note">{t('fleet.badgePhoto.homeBody', { n })}</p>
+    </Card>
+  );
 }
 
 /**

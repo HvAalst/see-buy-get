@@ -61,7 +61,7 @@ export const words: Record<string, string> = {
   "help.fleet-badge-photo.step3": "SeeBuyGet inalinganisha uso na ule ulio kwenye ID na inasoma nambari ya ID iliyo juu yake: lazima iwe nambari ambayo dereva alijisajili nayo. Kisha picha ya ID inafutwa.",
   "help.fleet-badge-photo.step4": "Kengele yako inakuambia inapokubaliwa, na dereva anaambiwa pia. Haikukubaliwa: mstari ulio chini ya dereva unasema hivyo; fungua “Picha ya beji” uone sababu, kisha utume nyingine.",
   "help.fleet-badge-photo.step5": "Dereva anayesema picha inayoonyeshwa na kaunta si yeye huiondoa kwenye kila kaunta mara moja: kengele yako inakuambia, mstari ulio chini yake unasema hivyo, na SeeBuyGet inaiangalia. SeeBuyGet ikiondoa picha, kengele yako inakuambia kwa nini: tuma mpya hapa. Hadi hapo kaunta zinaona jina na namba ya gari ya dereva tu.",
-  "help.fleet-badge-photo.note1": "Hadi picha mpya ikubaliwe, kaunta zinaonyesha picha ya awali, au hazionyeshi yoyote. Mwambie dereva picha ni ya nini: kila kaunta inaiona.",
+  "help.fleet-badge-photo.note1": "Hadi picha mpya ikubaliwe, kaunta zinaonyesha picha ya awali, au hazionyeshi yoyote. Dereva asiye na picha ana mstari unaosema hivyo chini yake katika “Madereva”, na “Picha za beji” kwenye skrini yako ya mwanzo inawahesabu. Mwambie dereva picha ni ya nini: kila kaunta inaiona.",
   "help.fleet-badge-photo.note2": "Kwa nini ID: picha ambayo hakuna aliyeilinganisha inaweza kuwa uso wa mtu yeyote, na kaunta inakabidhi kwa uso inaouona.",
   "help.driver-fleet.title": "Jiunga na kampuni ya magari au uiache",
   "help.driver-fleet.summary": "Kampuni ya magari inakuchukua kwa kukupa nafasi. Unakubali au unakataa kwenye programu. Hakuna msimbo unaoandikwa popote.",

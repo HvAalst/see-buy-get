@@ -3,8 +3,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
 import { formatDate, t } from '../../shared/i18n';
+import { enHelpApp } from '../../shared/i18n/catalogs/en.help-app';
 import './english';
-import { BadgePhotoSheet, badgePhotoLine } from './screens/BadgePhotoSheet';
+import { BadgePhotoSheet, NoBadgePhotoCard, badgePhotoLine, withoutBadgePhoto } from './screens/BadgePhotoSheet';
 import type { DriverRow } from './types';
 import type { FleetActions, FleetState } from './useFleetApp';
 
@@ -19,8 +20,9 @@ const actions = { badgePhotoShown: async () => null, sendBadgePhoto: async () =>
 const sheet = (driver: DriverRow | null) => renderToString(<BadgePhotoSheet driver={driver} state={{ busy: null } as unknown as FleetState} actions={actions} onClose={() => undefined} />);
 
 describe('the line under a driver', () => {
-  it('a new photo waiting, with the day it was sent; one sent back, marked; nothing otherwise', () => {
-    expect(badgePhotoLine(amos(), t)).toBeNull();
+  it('a new photo waiting, with the day it was sent; one sent back, marked; none at all, said; nothing once counters show one', () => {
+    // 2026-12-06 — no badge photo: said under the driver, not marked: the photo stays optional.
+    expect(badgePhotoLine(amos(), t)).toEqual({ text: t('fleet.badgePhoto.rowNone'), warn: false });
     expect(badgePhotoLine(amos({ portrait: { photoRef: 'med_1', addedAt: SENT } }), t)).toBeNull();
     expect(badgePhotoLine(amos({ portraitSent: { sentAt: SENT, sentBy: 'office' } }), t)).toEqual({ text: t('fleet.badgePhoto.rowWaiting', { date: formatDate(SENT) }), warn: false });
     expect(badgePhotoLine(amos({ portraitRefusal: { reason: 'Blurred', at: SENT } }), t)).toEqual({ text: t('fleet.badgePhoto.rowRefused'), warn: true });
@@ -36,6 +38,46 @@ describe('the line under a driver', () => {
     expect(badgePhotoLine(amos({ portraitTakenOff: off }), t)).toEqual({ text: t('fleet.badgePhoto.rowTakenOff'), warn: true });
     // A new photo accepted since: nothing to say of the one taken off.
     expect(badgePhotoLine(amos({ portraitTakenOff: off, portrait: { photoRef: 'med_2', addedAt: SENT } }), t)).toBeNull();
+  });
+});
+
+describe('2026-12-06 — drivers with no badge photo, counted on the home screen', () => {
+  const none = amos({ did: 'did:glos:none' });
+  const shown = amos({ did: 'did:glos:shown', portrait: { photoRef: 'med_1', addedAt: SENT } });
+  const waiting = amos({ did: 'did:glos:waiting', portraitSent: { sentAt: SENT, sentBy: 'office' } });
+  const disputed = amos({ did: 'did:glos:disputed', portraitDisputed: { photoRef: 'med_1', addedAt: SENT, saidAt: SENT } });
+  const off = amos({ did: 'did:glos:off', portraitTakenOff: { reason: 'Not the driver', at: SENT } });
+  const back = amos({ did: 'did:glos:back', portraitRefusal: { reason: 'Blurred', at: SENT } });
+  const card = (drivers: DriverRow[]) => renderToString(<NoBadgePhotoCard drivers={drivers} onOpen={() => undefined} />);
+
+  it('counts those the office can send one for: none at all, taken off, sent back; never one shown, waiting, or said not to be them', () => {
+    expect(withoutBadgePhoto([none, shown, waiting, disputed, off, back]).map((d) => d.did)).toEqual(['did:glos:none', 'did:glos:off', 'did:glos:back']);
+    expect(withoutBadgePhoto([])).toEqual([]);
+  });
+
+  it('the card: how many and the way to Drivers; nothing when every driver has one', () => {
+    expect(card([shown, waiting, disputed])).toBe('');
+    expect(card([])).toBe('');
+    const two = card([none, shown, off]);
+    expect(two).toContain(t('fleet.badgePhoto.homeTitle'));
+    expect(two).toContain(t('fleet.badgePhoto.homeBody', { n: 2 }));
+    expect(two).toContain(t('fleet.nav.drivers'));
+    expect(card([none])).toContain(t('fleet.badgePhoto.homeBody', { n: 1 }));
+    expect(t('fleet.badgePhoto.homeBody', { n: 1 })).not.toBe(t('fleet.badgePhoto.homeBody', { n: 2 }).replace('2', '1'));
+  });
+
+  it('the home screen shows it, with the office’s drivers, opening Drivers (read from the screen’s source)', () => {
+    const src = readFileSync(join(__dirname, 'screens', 'DashboardScreen.tsx'), 'utf8');
+    expect(src).toContain("<NoBadgePhotoCard drivers={state.drivers} onOpen={() => actions.go('drivers')} />");
+  });
+
+  it('the help says so in every language, naming the home screen’s count as it shows', async () => {
+    expect(enHelpApp['help.fleet-badge-photo.note1']).toContain(`“${t('fleet.badgePhoto.homeTitle')}”`);
+    for (const lang of ['nl', 'sw', 'am', 'bg']) {
+      const help = ((await import(`../../shared/i18n/words/${lang}/help-app.ts`)) as { words: Record<string, string> }).words;
+      const fleet = ((await import(`../../shared/i18n/words/${lang}/fleet.ts`)) as { words: Record<string, string> }).words;
+      expect(help['help.fleet-badge-photo.note1'], lang).toContain(`“${fleet['fleet.badgePhoto.homeTitle']}”`);
+    }
   });
 });
 

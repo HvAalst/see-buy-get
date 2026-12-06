@@ -5,7 +5,7 @@ import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import './english';
-import { BadgePhotoSheet } from './screens/BadgePhotoSheet';
+import { BadgePhotoSheet, NoBadgePhotoCard } from './screens/BadgePhotoSheet';
 import type { DriverRow } from './types';
 import type { FleetActions, FleetState } from './useFleetApp';
 
@@ -101,5 +101,13 @@ describe('an office sends a driver’s new badge photo', () => {
     await act(async () => render(null, host));
     await shown(kept, undefined);
     expect(host.textContent).not.toContain('We called the driver: it is them');
+  });
+
+  it('2026-12-06 — the home screen’s count of drivers with no badge photo opens Drivers in one tap', async () => {
+    const onOpen = vi.fn();
+    await act(async () => render(<NoBadgePhotoCard drivers={[amos, { ...amos, did: 'did:glos:wanjiru' } as DriverRow]} onOpen={onOpen} />, host));
+    expect(host.textContent).toContain(t('fleet.badgePhoto.homeBody', { n: 2 }));
+    await tap(withText(host, 'button', t('fleet.nav.drivers')));
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });
