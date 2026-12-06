@@ -741,7 +741,7 @@ export const words: Record<string, string> = {
   "common.badgeHolder.idNotKept": "Unaambiwa tu kama ni namba ambayo SeeBuyGet inayo. Haihifadhiwi, na hakuna anayeonyeshwa.",
   "common.badgeHolder.idMatches": "Hii ndiyo namba ambayo SeeBuyGet inayo kwa {name}.",
   "common.badgeHolder.idDiffers": "Hii si namba ambayo SeeBuyGet inayo kwa dereva huyu.",
-  "common.badgeHolder.idDiffersWhat": "Huenda ni kitambulisho kingine chake: omba kile alichojiandikisha nacho. Ukiwa na shaka, usikabidhi chochote.",
+  "common.badgeHolder.idDiffersWhat": "Huenda ni kitambulisho kingine chake: omba kile alichojiandikisha nacho. Ukiwa na shaka, usikabidhi chochote. Inahesabiwa dhidi ya dereva pamoja na mahali ilipoandikwa, kamwe si namba; kosa la kuandika linaondolewa ukiandika namba sahihi ndani ya saa moja.",
   "common.badgeHolder.idNoSignal": "Hakuna mtandao, kwa hiyo namba haiwezi kukaguliwa. Gusa “Kagua namba” tena mtandao ukipatikana.",
   "common.badgePhoto.shownTitle": "Kile kaunta zinachoona sasa",
   "common.badgePhoto.alt": "Picha ya beji ya {name} ambayo kaunta zinaona",

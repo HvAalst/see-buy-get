@@ -110,6 +110,8 @@ export const AM_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.idNumberToCheck': 'በአሽከርካሪው መታወቂያ ካርድ ወይም ፓስፖርት ላይ ያለውን ቁጥር ይጻፉ',
   'refuse.driver.idCheckPhotoShown': 'ካውንተሮች የዚህን አሽከርካሪ የባጅ ምስል ያያሉ፦ ያንን ፊት ከፊትዎ ካለው ሰው ጋር ያነጻጽሩ',
   'refuse.driver.idCheckBusDriver': 'SeeBuyGet በአንድ መስመር ዝርዝር ላይ ያለ የአውቶቡስ አሽከርካሪ የመታወቂያ ቁጥር አይይዝም፦ ፊትንና ስምን ከመታወቂያ ካርዱ ጋር ያነጻጽሩ',
+  'refuse.driver.idMissesNoneWaiting': 'ስለዚህ አሽከርካሪ የመታወቂያ ቁጥሮች የሚጠብቅ ነገር የለም፦ አንድ ሰው አስቀድሞ ተመልክቶታል',
+  'refuse.driver.idMissesSeenWhy': 'ያገኙትን ወይም ያደረጉትን ይጻፉ፦ በአሽከርካሪው የባጅ ምስል ታሪክ ውስጥ ይቀመጣል',
   'refuse.driver.fleetDepotAddress': 'የተሽከርካሪ ድርጅት አሽከርካሪ ለድርጅቱ ያጓጉዛል፦ የድርጅቱ መጋዘን በማስታወሻዎቹ ላይ የአጓጓዡ አድራሻ ነው',
   'refuse.driver.businessAddress': 'የንግድ አድራሻዎን ይስጡ፣ ወይም የሚሠሩበትን ጣቢያ በካርታ ላይ ያመልክቱ',
   'refuse.driver.fleetInsurance': 'የተሽከርካሪ ድርጅት አሽከርካሪ በድርጅቱ መድን ተሸፍኗል፦ የድርጅቱ ቢሮ ፖሊሲውን ከFleet መተግበሪያ ይልካል',

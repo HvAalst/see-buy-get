@@ -223,6 +223,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
                 return { did: d.did, portraitSent: d.portraitSent, ...(reading ? { renewed: { at: reading.at, first: reading.first } } : {}) };
               }),
             badgePhotoDisputes: () => drivers.badgePhotoDisputes(),
+            // 2026-12-06 — numbers typed at counters that were not the driver's, three or more in a day.
+            badgeIdMissCases: () => drivers.badgeIdMissCases(),
           }
         : undefined,
       fleets,

@@ -1046,6 +1046,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/fleet/drivers/:did/badge-photo/reach': 'vetting',
   // 2026-12-06 — a driver's badge photo history, what was done to it and by whom: the staff who decide on badge photos.
   'GET sbg/fleet/drivers/:did/badge-photo/history': 'vetting',
+  // 2026-12-06 — numbers typed at counters that were not the driver's, looked into: the staff who decide on badge photos.
+  'POST sbg/fleet/drivers/:did/badge-id-misses/seen': 'vetting',
   'POST sbg/fleet/drivers/:did/renewed-id': 'vetting',
   'POST sbg/fleet/drivers/:did/renewed-id/confirm': 'vetting',
   'POST sbg/fleet/drivers/:did/kyc-decision': 'vetting',

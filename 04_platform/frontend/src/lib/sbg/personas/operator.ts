@@ -1300,6 +1300,12 @@ export function createOperatorApi(sbg: SbgClient) {
     badgePhotoReach: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/badge-photo/reach', { params: { path: { did } } })),
     /** 2026-12-06 — a driver's badge photo history: what was done to it, when, by whom and why, newest first; staff's alone. */
     badgePhotoHistory: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/badge-photo/history', { params: { path: { did } } })),
+    /**
+     * 2026-12-06 — a driver's ID numbers typed at counters that were not theirs, looked into by one of us: what was found or
+     * done, kept in the driver's badge photo history; off the list, and counting starts again.
+     */
+    badgeIdMissesSeen: (did: string, body: { reason: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/badge-id-misses/seen', { params: { path: { did } }, body })),
     findBadgePhoto: (badge: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/badge-photos/find', { params: { query: { badge } } })),
     readRenewedId: (did: string, body: { idNumber: string; foreignDocument?: boolean; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/renewed-id', { params: { path: { did } }, body })),

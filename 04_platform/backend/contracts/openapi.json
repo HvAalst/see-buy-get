@@ -28494,6 +28494,40 @@
         ]
       }
     },
+    "/v1/sbg/fleet/drivers/{did}/badge-id-misses/seen": {
+      "post": {
+        "operationId": "Sbg.idMissesSeen",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgePhotoReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-06 — STAFF LOOKED INTO A DRIVER'S NUMBERS THAT WERE NOT THEIRS (the owner: \"fix 3 and 4\", the third): what they\nfound or did, kept in the driver's badge photo history, which the driver and their office are not shown. It leaves the\nlist, and the counting starts again from nothing.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/fleet/drivers/{did}/badge-photo/reach": {
       "get": {
         "operationId": "Sbg.badgePhotoReach",

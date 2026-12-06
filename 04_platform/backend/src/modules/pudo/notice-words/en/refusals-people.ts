@@ -114,6 +114,9 @@ export const EN_REFUSALS_PEOPLE = {
   'refuse.driver.idNumberToCheck': 'Type the number on the driver’s ID card or passport',
   'refuse.driver.idCheckPhotoShown': 'Counters see this driver’s badge photo: compare that face with the person in front of you',
   'refuse.driver.idCheckBusDriver': 'SeeBuyGet keeps no ID number of a bus driver on a route’s list: compare the face and the name with their ID card',
+  // 2026-12-06 — numbers typed at counters that were not the driver's, looked into by staff (fleet/drivers/:did/badge-id-misses/seen).
+  'refuse.driver.idMissesNoneWaiting': 'Nothing waits about this driver’s ID numbers: somebody has looked into it already',
+  'refuse.driver.idMissesSeenWhy': 'Write what you found or did: it stays in the driver’s badge photo history',
   'refuse.driver.fleetDepotAddress': 'A fleet’s driver carries for the fleet: the fleet’s depot is the carrier’s address on the notes',
   'refuse.driver.businessAddress': 'Give your business address, or pin the station you work from',
   'refuse.driver.fleetInsurance': 'A fleet’s driver is covered by the fleet’s insurance: the fleet’s office sends its policy from the Fleet app',

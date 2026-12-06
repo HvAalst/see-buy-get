@@ -436,4 +436,33 @@ describe('whoever holds a bag hears when five wrong check codes close typing its
     expect(renewed.body).toBe('Two of SeeBuyGet’s staff read its number off the photo of your ID. The number of your old card is no longer kept.');
     expect(told(notifications, FLEET, 'papers_checked')).toHaveLength(0);
   });
+
+  // 2026-12-06 — the third ID number in a day typed at a counter that was not the driver's (the owner: "fix 3 and 4", the
+  // third): the driver and their office told, each in one tap where a new photo is sent; where the last was typed, never it.
+  it('tells a driver and their office that a counter could not match the ID, how often and where the last was typed — never a number', async () => {
+    const { events, notifications } = setUp();
+    const COURIER = 'did:glos:courier-idmiss';
+    void events.publish(GlosEvent.Pudo.DriverIdMisses, { did: DRIVER, name: 'Amos', count: 3, managerDid: FLEET, atName: 'Kilima Shop' });
+    void events.publish(GlosEvent.Pudo.DriverIdMisses, { did: COURIER, name: 'Neema', count: 4, atStaff: true });
+    await settle();
+    const [driver] = told(notifications, DRIVER, 'driver_pass');
+    expect(driver).toMatchObject({ title: 'A counter could not match your ID', link: '/?go=badge-photo' });
+    expect(driver.body).toBe('3 times within a day, a counter typed the number on the ID shown with your badge, and it was not the number you signed up with; the last one at Kilima Shop. Show the ID card or passport you signed up with. Card renewed? Your fleet office sends a new photo of you. Not you at the counter? Tell your office at once.');
+    const [office] = told(notifications, FLEET, 'driver_pass');
+    expect(office).toMatchObject({ title: 'A counter could not match the ID of Amos', link: '/?go=drivers' });
+    expect(office.body).toBe('3 times within a day, a counter typed the number on the ID shown with the badge of Amos, and it was not the number on their registration; the last one at Kilima Shop. Ask Amos. Card renewed? Send a new photo of them with a photo of the new card from Drivers. SeeBuyGet staff have been told.');
+    // A courier has no office: they are told themselves, with where to send a new photo and to write to us.
+    const [courier] = told(notifications, COURIER, 'driver_pass');
+    expect(courier).toMatchObject({ title: 'A counter could not match your ID', link: '/?go=badge-photo' });
+    expect(courier.body).toBe('4 times within a day, a counter typed the number on the ID shown with your badge, and it was not the number you signed up with; the last one by SeeBuyGet staff in the console. Show the ID card or passport you signed up with. Card renewed? Send a new photo with a photo of the new card from Badge photo in the menu. Not you at the counter? Write to SeeBuyGet at once: Help in the menu, then “Write to us”.');
+    // Told again on a later day, the last typed at a counter not named: a new notice, newest first; the bell keeps both.
+    void events.publish(GlosEvent.Pudo.DriverIdMisses, { did: DRIVER, name: 'Amos', count: 3, managerDid: FLEET });
+    await settle();
+    const again = told(notifications, DRIVER, 'driver_pass');
+    expect(again).toHaveLength(2);
+    expect(again[0].body).toMatch(/the last one at a counter\. Show the ID card/);
+    expect(told(notifications, FLEET, 'driver_pass')).toHaveLength(2);
+    // Never a number: what is told carries none to read.
+    expect(JSON.stringify([...again, ...told(notifications, FLEET, 'driver_pass'), courier])).not.toMatch(/idNumber|KE-\d/);
+  });
 });

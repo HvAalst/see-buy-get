@@ -741,7 +741,7 @@ export const words: Record<string, string> = {
   "common.badgeHolder.idNotKept": "የሚነገርዎ SeeBuyGet ያለው ቁጥር መሆኑ ወይም አለመሆኑ ብቻ ነው። ቁጥሩ አይቀመጥም፣ ለማንም አይታይም።",
   "common.badgeHolder.idMatches": "ይህ SeeBuyGet ለ{name} ያለው ቁጥር ነው።",
   "common.badgeHolder.idDiffers": "ይህ SeeBuyGet ለዚህ አሽከርካሪ ያለው ቁጥር አይደለም።",
-  "common.badgeHolder.idDiffersWhat": "ሌላ መታወቂያው ሊሆን ይችላል፦ የተመዘገበበትን ይጠይቁ። ከተጠራጠሩ ምንም አያስረክቡ።",
+  "common.badgeHolder.idDiffersWhat": "ሌላ መታወቂያው ሊሆን ይችላል፦ የተመዘገበበትን ይጠይቁ። ከተጠራጠሩ ምንም አያስረክቡ። ከተተየበበት ቦታ ጋር በአሽከርካሪው ላይ ይቆጠራል፣ ቁጥሩ በፍጹም አይቀመጥም፤ በአንድ ሰዓት ውስጥ ትክክለኛውን ቁጥር ከተየቡ የትየባ ስህተቱ ይነሳል።",
   "common.badgeHolder.idNoSignal": "ኔትወርክ የለም፤ ስለዚህ ቁጥሩን ማረጋገጥ አይቻልም። ኔትወርክ ሲኖር “ቁጥሩን ያረጋግጡ”ን እንደገና ይንኩ።",
   "common.badgePhoto.shownTitle": "ካውንተሮች አሁን የሚያዩት",
   "common.badgePhoto.alt": "ካውንተሮች የሚያዩት የ{name} የባጅ ምስል",

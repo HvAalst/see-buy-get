@@ -349,7 +349,7 @@ export interface BadgeReach {
  * what was done to it, when, by whom and why, as the server wrote it at the time. Staff's alone; never a number or a photo.
  */
 export interface BadgePhotoStep {
-  act: 'withPapers' | 'sent' | 'accepted' | 'sentBack' | 'notMe' | 'takenOff' | 'putBack' | 'renewedRead' | 'renewedRecorded' | 'called';
+  act: 'withPapers' | 'sent' | 'accepted' | 'sentBack' | 'notMe' | 'takenOff' | 'putBack' | 'renewedRead' | 'renewedRecorded' | 'called' | 'idMisses' | 'idMissesSeen';
   at: string;
   who?: 'staff' | 'office' | 'driver';
   by?: string;
@@ -358,6 +358,34 @@ export interface BadgePhotoStep {
   disputed?: boolean;
   /** Of a number looked up: the driver's own, or their office's. */
   reach?: 'driver' | 'office';
+  /** 2026-12-06 — of numbers typed at counters that were not the driver's: how many, the day they were told or looked into. */
+  count?: number;
+  /** …and where they were typed, each place once. */
+  where?: IdMissPlace[];
+}
+
+/**
+ * 2026-12-06 — WHERE A NUMBER THAT WAS NOT THE DRIVER'S WAS TYPED (the owner: "fix 3 and 4", the third): the shop's or hub's
+ * name, or SeeBuyGet staff, and when; never the number, never who at the counter typed it.
+ */
+export interface IdMissPlace {
+  at?: string;
+  name?: string;
+  staff?: boolean;
+}
+
+/**
+ * 2026-12-06 — A DRIVER WHOSE ID NUMBERS TYPED AT COUNTERS WERE NOT THEIRS, three or more in a day: they and their office were
+ * told; it waits for one of us to look into it and say what we found. How many, since when, where — never a number.
+ */
+export interface BadgeIdMissRow {
+  did: string;
+  displayName: string;
+  badgeId?: string;
+  country?: string;
+  workCountry?: string;
+  fleetName?: string;
+  misses: { count: number; since: string; toldAt: string; places: IdMissPlace[] };
 }
 
 /**

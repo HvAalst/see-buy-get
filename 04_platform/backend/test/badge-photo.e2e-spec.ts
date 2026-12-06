@@ -5,6 +5,9 @@ import { AppModule } from '../src/app.module';
 import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
 import { DriverService } from '../src/modules/pudo/driver.service';
 import { IdentityVault } from '../src/foundation/data-firewall/identity-vault.service';
+import { FleetService } from '../src/modules/pudo/fleet.service';
+import { VehicleService } from '../src/modules/pudo/vehicle.service';
+import { declared } from './declared';
 
 /**
  * 2026-12-05 — A BADGE PHOTO ANY TIME, SHOWN AT THE COUNTERS ONLY ONCE STAFF COMPARED IT WITH THE DRIVER'S ID (the owner:
@@ -318,5 +321,58 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
     await history(courier.did, fleet.office).expect(403);
     // A driver nobody holds.
     await history('did:glos:nobody-here').expect(404);
+  });
+
+  // 2026-12-06 — ID NUMBERS TYPED AT COUNTERS THAT WERE NOT THE DRIVER'S (the owner: "fix 3 and 4", the third): counted with
+  // where they were typed, never the number; the third in a day tells the driver and their office, and waits for staff.
+  it('numbers typed at counters that were not the driver’s: the third in a day tells the driver and waits for staff, who say what they found; never a number', async () => {
+    const drivers = app.get(DriverService);
+    const idNo = `ID-MISS-${digits()}`;
+    const rider = drivers.register({ displayName: `Miss ${digits()}`, fullName: 'Miss Rider', nationalId: idNo, mobile: `+2547${digits()}3`.slice(0, 13), licenceClasses: ['bike'], jurisdiction: 'KE' } as never);
+    const bike = app.get(VehicleService).register({ plate: `KMI ${digits().slice(0, 3)}M`, vehicleClass: 'bike', ownerName: 'Miss' } as never);
+    app.get(FleetService).couple(rider.did, bike.vehicleId);
+    declared(app, 'driver', rider.did);
+    const pass = app.get(FleetService).handoverQrFor(rider.did)!;
+    const token = bearer((await http().post('/v1/auth/token').send({ role: 'driver', did: rider.did, type: 'client_credentials' }).expect(201)).body.access_token);
+    const check = (idNumber: string) => http().post('/v1/sbg/fleet/badges/check-id').set(staff).send({ driverBadgeId: pass, idNumber });
+    type Row = { did: string; badgeId?: string; misses: { count: number; since: string; toldAt: string; places: Array<{ at?: string; staff?: boolean; name?: string }> } };
+    const listed = async () => (await http().get('/v1/sbg/fleet/drivers/badge-photos').set(staff).expect(200)).body.idMisses as Row[];
+    const seen = (who: { authorization: string }, body: Record<string, unknown>) => http().post(`/v1/sbg/fleet/drivers/${rider.did}/badge-id-misses/seen`).set(who).send(body);
+    const wrong = [1, 2, 3].map((n) => `ID-WRONG-${n}-${digits()}`);
+
+    expect((await check(wrong[0]).expect(201)).body).toEqual({ matches: false });
+    expect((await check(wrong[1]).expect(201)).body).toEqual({ matches: false });
+    expect((await listed()).find((r) => r.did === rider.did)).toBeUndefined();
+    expect(await inbox(token)).not.toMatch(/A counter could not match your ID/);
+    expect((await check(wrong[2]).expect(201)).body).toEqual({ matches: false });
+    const row = (await listed()).find((r) => r.did === rider.did)!;
+    expect(row).toMatchObject({ badgeId: drivers.get(rider.did).badgeId, misses: { count: 3, since: expect.any(String), toldAt: expect.any(String), places: [{ at: expect.any(String), staff: true }, { at: expect.any(String), staff: true }, { at: expect.any(String), staff: true }] } });
+    // Told, in the driver's own bell, how often and where the last was typed.
+    const bell = await inbox(token);
+    expect(bell).toMatch(/A counter could not match your ID/);
+    expect(bell).toMatch(/3 times within a day, .*the last one by SeeBuyGet staff in the console\./);
+    // Never a number typed: not on staff's list, not in the bell.
+    const list = JSON.stringify(await listed());
+    for (const n of [...wrong, idNo]) {
+      expect(list).not.toContain(n);
+      expect(bell).not.toContain(n);
+    }
+
+    // Looked into: staff's alone, with what they found; then off the list, and two steps in the history.
+    const fleet = await aFleet();
+    await seen(token, { reason: 'It was me.' }).expect(403);
+    await seen(fleet.office, { reason: 'Our driver.' }).expect(403);
+    expect((await seen(staff, { reason: '  ', by: 'Amina' }).expect(400)).body).toMatchObject({ code: 'REASON_REQUIRED' });
+    expect((await seen(staff, { reason: 'The shop had another driver in front of them.', by: 'Amina' }).expect(201)).body).toEqual({ did: rider.did });
+    expect((await listed()).find((r) => r.did === rider.did)).toBeUndefined();
+    expect((await seen(staff, { reason: 'Again.', by: 'Amina' }).expect(400)).body).toMatchObject({ code: 'INVALID_STATE' });
+    const steps = (await http().get(`/v1/sbg/fleet/drivers/${rider.did}/badge-photo/history`).set(staff).expect(200)).body.items;
+    expect(steps).toEqual([
+      { act: 'idMissesSeen', at: expect.any(String), who: 'staff', by: 'Amina', reason: 'The shop had another driver in front of them.', count: 3 },
+      { act: 'idMisses', at: expect.any(String), count: 3, where: [{ staff: true }] },
+    ]);
+    for (const n of wrong) expect(JSON.stringify(steps)).not.toContain(n);
+    // The right number after all that: theirs, as ever.
+    expect((await check(idNo).expect(201)).body).toEqual({ matches: true });
   });
 });

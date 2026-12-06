@@ -910,6 +910,28 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
         data: { driverDid: e.payload.did },
       });
     });
+    // 2026-12-06 — the third number in a day typed at a counter that was not the driver's (the owner: "fix 3 and 4", the third):
+    // the driver is told, and their office, each where a new photo is sent, in one tap; where the last was typed, never the number.
+    this.events.subscribe<{ did: string; name: string; count: number; managerDid?: string; atName?: string; atStaff?: boolean }>(GlosEvent.Pudo.DriverIdMisses, (e) => {
+      const p = e.payload;
+      const where = p.atStaff ? said('dispatch2.passNew.byStaff') : p.atName ? said('dispatch2.passNew.at', { place: p.atName }) : said('dispatch2.passNew.atUnknown');
+      void this.tell(p.did, {
+        kind: 'driver_pass',
+        ...noticeOf(said('dispatch.idMisses.title'), said(p.managerDid ? 'dispatch.idMisses.driverBody' : 'dispatch.idMisses.courierBody', { count: p.count, where })),
+        link: '/?go=badge-photo',
+        tag: `id-misses:${p.did}`,
+        data: { driverDid: p.did },
+      });
+      if (p.managerDid) {
+        void this.tell(p.managerDid, {
+          kind: 'driver_pass',
+          ...noticeOf(said('dispatch.idMisses.officeTitle', { name: p.name }), said('dispatch.idMisses.officeBody', { count: p.count, where, name: p.name })),
+          link: '/?go=drivers',
+          tag: `id-misses:${p.did}`,
+          data: { driverDid: p.did },
+        });
+      }
+    });
     // Round 40 — a shop's trading licence recorded to a new date, or the one it sent sent back with the reason.
     this.events.subscribe<{ did: string; accepted: boolean; expiresAt?: string; reason?: string }>(GlosEvent.Pudo.ShopLicenceChecked, (e) => {
       const p = e.payload;

@@ -8440,6 +8440,38 @@ describe('PUDO Light', () => {
       expect(check(pass, mine)).toEqual({ matches: true });
     });
 
+    // 2026-12-06 — A NUMBER TYPED AT A COUNTER THAT IS NOT THE DRIVER'S IS COUNTED, with the counter's name, never the number
+    // (the owner: "fix 3 and 4", the third): the third in a day tells, and waits on staff's list until one of them looked into it.
+    it('counts a number that is not the driver’s by the counter’s name: the third in a day tells and waits for staff, who say what they found', () => {
+      const { origin, d, pass } = onShift();
+      const mine = `PASS-${seq}`;
+      const shopName = agents.get(origin.did).shopName;
+      const toldOf: Array<Record<string, unknown>> = [];
+      events.subscribe(GlosEvent.Pudo.DriverIdMisses, (e) => void toldOf.push(e.payload as never));
+      const check = (idNumber: string, actor: never = asShop(origin.did)) => controller.checkBadgeId({ driverBadgeId: pass, idNumber } as never, actor) as { matches: boolean };
+      const queue = () => (controller.badgePhotoQueue(staff) as { idMisses: Array<{ did: string; badgeId?: string; misses: { count: number; places: Array<{ name?: string; staff?: boolean }> } }> }).idMisses;
+
+      expect(check('WRONG-1')).toEqual({ matches: false });
+      expect(check('WRONG-2', staff)).toEqual({ matches: false });
+      expect(toldOf).toEqual([]);
+      expect(queue().find((r) => r.did === d.did)).toBeUndefined();
+      expect(check('WRONG-3')).toEqual({ matches: false });
+      expect(toldOf).toEqual([{ did: d.did, name: d.displayName, count: 3, atName: shopName }]);
+      const row = queue().find((r) => r.did === d.did)!;
+      expect(row).toMatchObject({ badgeId: drivers.get(d.did).badgeId, misses: { count: 3, places: [{ name: shopName }, { staff: true }, { name: shopName }] } });
+      // What staff read carries no number typed, and not who at the shop typed it.
+      expect(JSON.stringify(queue())).not.toMatch(/WRONG-\d/);
+      expect(JSON.stringify(queue())).not.toContain(origin.did);
+      // Looked into: a reason first; then off the list, and a step in the history with who and why.
+      expect(() => controller.idMissesSeen(d.did, { reason: ' ' } as never, staff)).toThrow(/Write what you found or did/);
+      expect(controller.idMissesSeen(d.did, { reason: 'The shop had another driver in front of them.', by: 'Amina' } as never, staff)).toEqual({ did: d.did });
+      expect(queue().find((r) => r.did === d.did)).toBeUndefined();
+      expect(drivers.badgePhotoHistory(d.did)[0]).toMatchObject({ act: 'idMissesSeen', by: 'Amina', reason: 'The shop had another driver in front of them.', count: 3 });
+      expect(() => controller.idMissesSeen(d.did, { reason: 'Again.' } as never, staff)).toThrow(/Nothing waits about this driver’s ID numbers/);
+      // The right number after the telling is said as theirs, as ever.
+      expect(check(mine)).toEqual({ matches: true });
+    });
+
     // 2026-12-05 — A BADGE PHOTO ANY TIME, shown at the counters only once staff have compared it with the driver's ID and read
     // on that ID the number they signed up with (the owner: "Improve as recommended").
     it('takes a new badge photo from the courier or the fleet’s office, and shows it at the counters only once staff compared it with the ID', () => {

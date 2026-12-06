@@ -1,5 +1,7 @@
 import { STAFF_AREAS } from './staff-areas.table';
-import { COUNTRY_SOURCES, RECORD_KINDS, countrySourceOf, kindsInUse } from './staff-country-sources';
+import { COUNTRY_SOURCES, RECORD_KINDS, countrySourceOf, kindsInUse, type ListRule } from './staff-country-sources';
+import { StaffCountryInterceptor } from './staff-country.interceptor';
+import { StaffCountryRegistry } from './staff-country.registry';
 
 /**
  * 2026-11-01 — EVERY STAFF DOOR SAYS WHERE ITS RECORD'S COUNTRY COMES FROM (the owner: "everything needs to be separated
@@ -37,5 +39,18 @@ describe('every staff door says which country its record is in', () => {
 
   it('uses only record kinds that have a name', () => {
     for (const kind of kindsInUse()) expect(RECORD_KINDS).toContain(kind);
+  });
+
+  // 2026-12-06 — an answer that holds several lists keeps each to the reader's countries: the badge photo answer's photos
+  // waiting, photos a driver said are not them, and ID numbers typed at counters that were not the driver's. A list left out
+  // of the declaration would show a Zambia colleague Malawi's drivers.
+  it('keeps each list in the badge photo answer to the reader’s countries', () => {
+    const registry = new StaffCountryRegistry();
+    registry.register('driver', (did) => (did.endsWith('-zm') ? ['ZM'] : ['MW']));
+    const source = countrySourceOf('GET sbg/fleet/drivers/badge-photos');
+    if (!source || !('list' in source)) throw new Error('the badge photo answer declares no list');
+    const interceptor = new StaffCountryInterceptor(registry) as unknown as { keep(body: unknown, rules: readonly ListRule[], scope: readonly string[]): unknown };
+    const rows = [{ did: 'did:glos:amos-zm' }, { did: 'did:glos:kondwani-mw' }];
+    expect(interceptor.keep({ items: rows, disputed: rows, idMisses: rows }, source.list, ['ZM'])).toEqual({ items: [rows[0]], disputed: [rows[0]], idMisses: [rows[0]] });
   });
 });

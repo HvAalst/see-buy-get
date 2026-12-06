@@ -881,7 +881,7 @@ export const en = {
   'common.badgeHolder.idNotKept': 'You are told only whether it is the number SeeBuyGet has. It is not kept, and nobody is shown it.',
   'common.badgeHolder.idMatches': 'This is the number SeeBuyGet has for {name}.',
   'common.badgeHolder.idDiffers': 'This is not the number SeeBuyGet has for this driver.',
-  'common.badgeHolder.idDiffersWhat': 'It may be another card of theirs: ask for the one they signed up with. In doubt, hand nothing over.',
+  'common.badgeHolder.idDiffersWhat': 'It may be another card of theirs: ask for the one they signed up with. In doubt, hand nothing over. It is counted against the driver with where it was typed, never the number; a slip is taken back when you type the right number within the hour.',
   'common.badgeHolder.idNoSignal': 'No signal, so the number cannot be checked. Tap “Check the number” again when there is signal.',
   // 2026-12-05 — the badge photo counters see now, for the driver and their fleet's office (shared/ui/BadgePhotoShown.tsx).
   'common.badgePhoto.shownTitle': 'What counters see now',

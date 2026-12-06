@@ -273,6 +273,39 @@ describe('the console, a badge photo said not to be the driver, taken off, or a 
     await app.stop();
   });
 
+  // 2026-12-06 — ID numbers typed at counters that were not the driver's (the owner: "fix 3 and 4", the third).
+  it('ID numbers at counters that were not the driver’s: read in the badge photos’ own answer; looked into with what was found and who; said; the lists read again', async () => {
+    const MISSED = { did: 'did:glos:otieno', displayName: 'Otieno Odhiambo', badgeId: 'DRV-5E6F7A8B', misses: { count: 3, since: SENT, toldAt: SENT, places: [{ at: SENT, name: 'Mawe Shop' }] } };
+    const NOTHING_WAITS: SbgError = { code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: 'Nothing waits about this driver’s ID numbers: somebody has looked into it already', retryable: false };
+    const server = standInServer({ badgePhotoQueue: { data: { items: [], disputed: [], idMisses: [MISSED] } } });
+    const app = await runTowerApp(server, { roles: ['vetting'] });
+    expect(app.state.badgeIdMisses).toEqual([MISSED]);
+    server.clear();
+    expect(await app.act((a) => a.badgeIdMissesSeen('did:glos:otieno', 'Called the shop: another driver was in front of them'))).toBeNull();
+    expect(server.called('badgeIdMissesSeen')).toEqual([['did:glos:otieno', { reason: 'Called the shop: another driver was in front of them', by: STAFF.name }]]);
+    expect(app.state.done).toBe(t('tower.badgePhotos.idMisses.seenDone'));
+    expect(app.state.busyId).toBeNull();
+    expect(server.called('badgePhotoQueue')).toHaveLength(1);
+    // Refused: back to the row; nothing said as done, nothing read again.
+    server.answers.badgeIdMissesSeen = { error: NOTHING_WAITS };
+    server.clear();
+    await app.act(async () => undefined);
+    const before = app.state.done;
+    expect(await app.act((a) => a.badgeIdMissesSeen('did:glos:otieno', 'Again'))).toEqual(NOTHING_WAITS);
+    expect(app.state.queueError).toBe(NOTHING_WAITS.detail);
+    expect(app.state.busyId).toBeNull();
+    expect(app.state.done).toBe(before);
+    expect(server.called('badgePhotoQueue')).toHaveLength(0);
+    await app.stop();
+    // None waiting: said as none; a failed read: unread, never none.
+    const none = await runTowerApp(standInServer({ badgePhotoQueue: { data: { items: [] } } }), { roles: ['vetting'] });
+    expect(none.state.badgeIdMisses).toEqual([]);
+    await none.stop();
+    const failed = await runTowerApp(standInServer({ badgePhotoQueue: { error: NOTHING_WAITS } }), { roles: ['vetting'] });
+    expect(failed.state.badgeIdMisses).toBeNull();
+    await failed.stop();
+  });
+
   it('a driver found by the badge number as typed: their row, none, or the refusal — nothing else asked', async () => {
     const found = { did: 'did:glos:neema', displayName: 'Neema Wanjiru', badgeId: 'DRV-1A2B3C4D', portrait: { photoRef: 'med_now', addedAt: SENT } };
     const server = standInServer({ findBadgePhoto: { data: { items: [found] } } });

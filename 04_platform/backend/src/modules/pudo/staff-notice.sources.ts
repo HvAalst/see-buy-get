@@ -62,6 +62,8 @@ export interface NoticeReads {
     badgePhotoQueue(): Array<{ did: string; portraitSent?: { sentAt?: string }; renewed?: { at: string; first: First } }>;
     /** 2026-12-05 — drivers who said the badge photo counters showed is not them, off every counter until one of us decides. */
     badgePhotoDisputes?(): Array<{ did: string; portraitDisputed?: { saidAt?: string } }>;
+    /** 2026-12-06 — drivers whose ID numbers typed at counters were not theirs, three or more in a day, until one of us looks. */
+    badgeIdMissCases?(): Array<{ did: string; toldAt: string }>;
   };
   fleets?: { setupWaiting(): Array<{ did: string; jurisdiction?: string; step: 'papers' | 'approve' | 'bond'; first?: First }> };
   /** A hub's papers waiting, with the country the console's list says it is in (MdpService.countryOf). */
@@ -155,6 +157,13 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
     const disputes = drivers.badgePhotoDisputes?.bind(drivers);
     if (disputes) {
       add({ key: 'badge-disputes', route: 'GET sbg/fleet/drivers/badge-photos', at: 'disputed', group: 'notme', screen: 'approvals', read: () => disputes().map((d) => ({ id: `notme:${d.did}:${d.portraitDisputed?.saidAt ?? ''}`, recordId: d.did })) });
+    }
+    // 2026-12-06 — numbers typed at counters that were not the driver's, three or more in a day (the owner: "fix 3 and 4", the
+    // third): the counter was told to hand nothing over, so it is told hourly with the rest of Joining the network, not at once;
+    // told again when a later day's misses tell the driver again.
+    const idMisses = drivers.badgeIdMissCases?.bind(drivers);
+    if (idMisses) {
+      add({ key: 'badge-id-misses', route: 'GET sbg/fleet/drivers/badge-photos', at: 'idMisses', group: 'joining', screen: 'approvals', read: () => idMisses().map((c) => ({ id: `idmiss:${c.did}:${c.toldAt}`, recordId: c.did })) });
     }
   }
   if (r.fleets) {

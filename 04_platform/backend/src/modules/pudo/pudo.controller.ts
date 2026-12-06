@@ -4503,7 +4503,9 @@ export class SbgController {
       throw refused('INVALID_INPUT', known ? this.fleet.cannotLoadSaid(known.did, 'counter') : said('refuse.parcel.unknownDriverBadgeNotARegistered'), { field: 'driverBadgeId' });
     }
     if (this.badgePictureOf(ours.driverDid)) throw refused('INVALID_STATE', said('refuse.driver.idCheckPhotoShown'));
-    return { matches: this.drivers.numberOnCardMatches(ours.driverDid, dto.idNumber, { foreignDocument: dto.foreignDocument }) };
+    // 2026-12-06 — a number that is not theirs is counted, with the counter it was typed at: the third in a day tells the
+    // driver, their office and staff (the owner: "fix 3 and 4", the third). Never the number.
+    return { matches: this.drivers.checkNumberOnCard(ours.driverDid, dto.idNumber, { foreignDocument: dto.foreignDocument }, this.counterSeen(actor)) };
   }
 
   /**
@@ -7762,6 +7764,12 @@ export class SbgController {
       // waiting for one of us to take it off for good or put it back. 2026-12-06 — and who the call button rings: a courier
       // themselves, a fleet's driver through their office (the number itself only when the button is pressed).
       disputed: this.drivers.badgePhotoDisputes().map((d) => ({ ...this.badgeDriverRow(d), disputed: d.portraitDisputed!, reach: d.managerDid ? ('office' as const) : ('driver' as const) })),
+      // 2026-12-06 — numbers typed at counters that were not the driver's, three or more in a day: the driver and their office
+      // were told; one of us looks into it (the owner: "fix 3 and 4", the third). How many, since when, where — never a number.
+      idMisses: this.drivers.badgeIdMissCases().flatMap(({ did, ...misses }) => {
+        const d = this.drivers.find(did);
+        return d ? [{ ...this.badgeDriverRow(d), misses }] : [];
+      }),
     };
   }
 
@@ -8571,6 +8579,18 @@ export class SbgController {
   putBackBadgePhoto(@Param('did') did: string, @Body() dto: BadgePhotoReasonDto, @Actor() actor: IntrospectionResult) {
     const d = this.drivers.putBackBadgePhoto(did, dto.reason, auditActor(actor, dto.by));
     return { did, portrait: d.portrait };
+  }
+
+  /**
+   * 2026-12-06 — STAFF LOOKED INTO A DRIVER'S NUMBERS THAT WERE NOT THEIRS (the owner: "fix 3 and 4", the third): what they
+   * found or did, kept in the driver's badge photo history, which the driver and their office are not shown. It leaves the
+   * list, and the counting starts again from nothing.
+   */
+  @Roles('operator')
+  @Post('fleet/drivers/:did/badge-id-misses/seen')
+  idMissesSeen(@Param('did') did: string, @Body() dto: BadgePhotoReasonDto, @Actor() actor: IntrospectionResult) {
+    this.drivers.idMissesSeen(did, dto.reason, auditActor(actor, dto.by));
+    return { did };
   }
 
   /**

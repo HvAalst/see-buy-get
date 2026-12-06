@@ -741,7 +741,7 @@ export const words: Record<string, string> = {
   "common.badgeHolder.idNotKept": "Je hoort alleen of het het nummer is dat SeeBuyGet heeft. Het wordt niet bewaard, en niemand krijgt het te zien.",
   "common.badgeHolder.idMatches": "Dit is het nummer dat SeeBuyGet van {name} heeft.",
   "common.badgeHolder.idDiffers": "Dit is niet het nummer dat SeeBuyGet van deze chauffeur heeft.",
-  "common.badgeHolder.idDiffersWhat": "Het kan een ander identiteitsbewijs van de chauffeur zijn: vraag naar het identiteitsbewijs waarmee de chauffeur zich aanmeldde. Twijfel je, geef dan niets mee.",
+  "common.badgeHolder.idDiffersWhat": "Het kan een ander identiteitsbewijs van de chauffeur zijn: vraag naar het identiteitsbewijs waarmee de chauffeur zich aanmeldde. Twijfel je, geef dan niets mee. Het telt mee voor de chauffeur, met waar het is getypt, nooit het nummer; een tikfout vervalt als je binnen het uur het juiste nummer typt.",
   "common.badgeHolder.idNoSignal": "Geen bereik, dus het nummer kan niet worden gecontroleerd. Tik nog eens op “Controleer het nummer” als er bereik is.",
   "common.badgePhoto.shownTitle": "Wat balies nu zien",
   "common.badgePhoto.alt": "De pasfoto van {name} die balies zien",

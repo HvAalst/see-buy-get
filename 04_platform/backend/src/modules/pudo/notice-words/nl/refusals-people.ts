@@ -110,6 +110,8 @@ export const NL_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.idNumberToCheck': 'Typ het nummer op de identiteitskaart of het paspoort van de chauffeur',
   'refuse.driver.idCheckPhotoShown': 'Balies zien de pasfoto van deze chauffeur: vergelijk dat gezicht met de persoon voor je',
   'refuse.driver.idCheckBusDriver': 'SeeBuyGet bewaart geen ID-nummer van een buschauffeur op de lijst van een route: vergelijk het gezicht en de naam met de identiteitskaart',
+  'refuse.driver.idMissesNoneWaiting': 'Er wacht niets over de ID-nummers van deze chauffeur: iemand heeft het al bekeken',
+  'refuse.driver.idMissesSeenWhy': 'Schrijf wat je hebt gevonden of gedaan: het blijft in de geschiedenis van de pasfoto van de chauffeur',
   'refuse.driver.fleetDepotAddress': 'De chauffeur van een vervoerder rijdt voor de vervoerder: het depot van de vervoerder is het adres van de vervoerder op de vrachtbrieven',
   'refuse.driver.businessAddress': 'Geef je bedrijfsadres op, of zet een pin op het station waar je werkt',
   'refuse.driver.fleetInsurance': 'De chauffeur van een vervoerder is gedekt door de verzekering van de vervoerder: het kantoor van de vervoerder stuurt de polis vanuit de Fleet-app',

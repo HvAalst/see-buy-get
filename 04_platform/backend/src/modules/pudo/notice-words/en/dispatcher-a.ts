@@ -70,6 +70,12 @@ export const EN_DISPATCHER_A = {
   'dispatch.badgePhoto.putBack.officeBody': '{reason} Counters show it again beside the badge of {name}.',
   'dispatch.idRenewed.title': 'Your renewed ID card is on record',
   'dispatch.idRenewed.body': 'Two of SeeBuyGet’s staff read its number off the photo of your ID. The number of your old card is no longer kept.',
+  // 2026-12-06 — the third number in a day typed at a counter that was not the driver's: told to the driver and their office.
+  'dispatch.idMisses.title': 'A counter could not match your ID',
+  'dispatch.idMisses.courierBody': '{count} times within a day, a counter typed the number on the ID shown with your badge, and it was not the number you signed up with; the last one {where}. Show the ID card or passport you signed up with. Card renewed? Send a new photo with a photo of the new card from Badge photo in the menu. Not you at the counter? Write to SeeBuyGet at once: Help in the menu, then “Write to us”.',
+  'dispatch.idMisses.driverBody': '{count} times within a day, a counter typed the number on the ID shown with your badge, and it was not the number you signed up with; the last one {where}. Show the ID card or passport you signed up with. Card renewed? Your fleet office sends a new photo of you. Not you at the counter? Tell your office at once.',
+  'dispatch.idMisses.officeTitle': 'A counter could not match the ID of {name}',
+  'dispatch.idMisses.officeBody': '{count} times within a day, a counter typed the number on the ID shown with the badge of {name}, and it was not the number on their registration; the last one {where}. Ask {name}. Card renewed? Send a new photo of them with a photo of the new card from Drivers. SeeBuyGet staff have been told.',
   'dispatch.shopLicence.recorded.title': 'Your trading licence is recorded',
   'dispatch.shopLicence.recorded.body': 'SeeBuyGet has your trading licence to {date}.',
   'dispatch.licencePhotoRefused.title': 'Your licence photo was not accepted',

@@ -20,7 +20,7 @@ import { OperationalStore } from '../../foundation/data-firewall/operational-sto
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { VEHICLE_SPEC, VehicleClass } from './fleet.config';
-import { CourierAsk, DriverKyc, DriverRegistry, FleetDriver, FleetRemoval, Vehicle, type BadgePhotoStep } from './fleet.types';
+import { CourierAsk, DriverKyc, DriverRegistry, FleetDriver, FleetRemoval, Vehicle, type BadgePhotoStep, type IdMissCase, type IdMissPlace } from './fleet.types';
 import { FleetManagerService } from './fleet-manager.service';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
@@ -84,6 +84,53 @@ export const idHoldLine = (reference: string): string =>
 /** 2026-12-06 — the steps of a driver's badge photo history kept: the latest, a few a year being the most a driver sees. */
 export const BADGE_HISTORY_KEEP = 200;
 
+/**
+ * 2026-12-06 — NUMBERS TYPED AT COUNTERS THAT WERE NOT THE DRIVER'S (the owner: "fix 3 and 4", the third): the third in a day
+ * tells the driver, their office and staff. A day begins at the first after the last day ran out, as a counter's wrong pass
+ * codes are counted (fleet.service.ts).
+ */
+export const ID_MISSES_TOLD_AT = 3;
+export const ID_MISS_DAY_MS = 24 * 60 * 60 * 1000;
+/** A number that matches at the same counter within this time takes that counter's misses back: they were slips of the finger. */
+export const ID_MISS_SLIP_MS = 60 * 60 * 1000;
+/** The places of a day, and of what waits on staff, kept: the latest. */
+const ID_MISS_PLACES_KEPT = 20;
+
+/** Where a number was typed, as the controller says the counter it came from (counterSeen). */
+export interface IdCheckedAt {
+  /** The shop or hub — or, for staff, the member of staff. */
+  did: string;
+  name?: string;
+  staff?: boolean;
+  /** One of the place's people, where they sign in under their own name. */
+  by?: string;
+}
+
+/** One driver's misses in a day: where each was typed and by which counter (to take slips back), never the number. */
+interface IdMissDay {
+  since: string;
+  count: number;
+  places: Array<IdMissPlace & { key?: string }>;
+  /** The driver and their office were told in this day: once a day. */
+  toldAt?: string;
+}
+
+/** A place as staff and the history see it: the counter's name, or staff — never who typed it, never the number. */
+const placeShown = (p: IdMissPlace & { key?: string }): IdMissPlace => ({ ...(p.at ? { at: p.at } : {}), ...(p.staff ? { staff: true } : p.name ? { name: p.name } : {}) });
+
+/** The places, once each, without the time: for a history step. */
+function placesOnce(places: IdMissPlace[]): IdMissPlace[] {
+  const seen = new Set<string>();
+  const out: IdMissPlace[] = [];
+  for (const p of places) {
+    const key = p.staff ? 'staff' : p.name ? `at:${p.name}` : 'counter';
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(p.staff ? { staff: true } : p.name ? { name: p.name } : {});
+  }
+  return out;
+}
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function dayOf(iso: string): string {
   const d = new Date(iso);
@@ -120,6 +167,9 @@ export class DriverService {
   private readonly badges = new PersistentMap<string, string>('pudo-driver-badges'); // badgeId → DID
   // 2026-12-06 — each driver's badge photo history, for staff: written as it happens, never changed (badgePhotoHistory).
   private readonly badgeHistory = new PersistentMap<string, BadgePhotoStep[]>('pudo-badge-photo-history'); // keyed by DID
+  // 2026-12-06 — numbers typed at counters that were not the driver's: each driver's day, and what waits on staff. Never a number.
+  private readonly idMissDays = new PersistentMap<string, IdMissDay>('pudo-badge-id-miss-days'); // keyed by DID
+  private readonly idMissCases = new PersistentMap<string, IdMissCase>('pudo-badge-id-miss-cases'); // keyed by DID
   // One national ID, one mobile, one licence number across the network — kept on disk, keyed, normalised.
   private readonly prints = new RegistrationPrints('driver');
 
@@ -849,8 +899,11 @@ export class DriverService {
     const disputedFace = driver.portraitDisputed?.photoRef;
     this.media?.purgeByOwner(disputedFace, (disputedFace && this.media.get(disputedFace)?.ownerDid) || did);
     delete driver.portraitDisputed;
-    // 2026-12-06 — and the history of their badge photo, with the names and reasons in it.
+    // 2026-12-06 — and the history of their badge photo, with the names and reasons in it; and the numbers counters typed
+    // that were not theirs, where, and what waited on staff of it.
     this.badgeHistory.delete(did);
+    this.idMissDays.delete(did);
+    this.idMissCases.delete(did);
     this.media?.dropIdentityCheck(driver.idCheck?.photoRef);
     driver.displayName = 'Closed account';
     driver.status = 'SUSPENDED';
@@ -889,6 +942,105 @@ export class DriverService {
     if (!typed) throw refused('FIELD_REQUIRED', said('refuse.driver.idNumberToCheck'), { field: 'idNumber' });
     refuseBsn(this.countryOfWork(did), typed, { field: 'idNumber', foreignDocument: opts.foreignDocument });
     return this.holdsNationalId(did, typed);
+  }
+
+  /**
+   * 2026-12-06 — THE NUMBER ON A DRIVER'S CARD, CHECKED AT A COUNTER, AND COUNTED WHEN IT IS NOT THEIRS (the owner: "fix 3 and
+   * 4", the third): numberOnCardMatches, then a number that is not theirs counted against the driver with where it was typed,
+   * never the number. The third in a day tells the driver and their office, once in that day, and puts it before staff until
+   * one of them has looked into it (idMissesSeen). A number that matches at the same counter within ID_MISS_SLIP_MS takes that
+   * counter's misses back while nobody has been told: they were slips of the finger. Counted as the person who typed it where
+   * the place's people sign in under their own name, else as the place, as wrong pass codes are (FleetService.badgeShown).
+   */
+  checkNumberOnCard(did: string, idNumber: string | undefined, opts: { foreignDocument?: boolean } = {}, at?: IdCheckedAt, now: number = Date.now()): boolean {
+    const matches = this.numberOnCardMatches(did, idNumber, opts);
+    this.letGoOfOldIdMissDays(now);
+    const key = at?.by ?? at?.did;
+    if (matches) this.idMatchedAt(did, key, now);
+    else this.idMissedAt(did, at, key, now);
+    return matches;
+  }
+
+  /** Days that ran out are let go, every driver's: a day's count, and which counter typed each, are kept no longer than the day. */
+  private letGoOfOldIdMissDays(now: number): void {
+    for (const did of [...this.idMissDays.keys()]) {
+      const day = this.idMissDays.get(did);
+      if (day && now - Date.parse(day.since) >= ID_MISS_DAY_MS) this.idMissDays.delete(did);
+    }
+  }
+
+  /** A number that matched: this counter's misses of the last hour taken back, while the driver has not been told. */
+  private idMatchedAt(did: string, key: string | undefined, now: number): void {
+    const day = this.idMissDays.get(did);
+    if (!key || !day || day.toldAt || now - Date.parse(day.since) >= ID_MISS_DAY_MS) return;
+    const kept = day.places.filter((p) => !(p.key === key && p.at && now - Date.parse(p.at) <= ID_MISS_SLIP_MS));
+    const taken = day.places.length - kept.length;
+    if (!taken) return;
+    const count = Math.max(0, day.count - taken);
+    if (count) this.idMissDays.set(did, { ...day, count, places: kept });
+    else this.idMissDays.delete(did);
+  }
+
+  /** A number that was not theirs: counted in the driver's day; the third tells them, their office and staff. */
+  private idMissedAt(did: string, at: IdCheckedAt | undefined, key: string | undefined, now: number): void {
+    const driver = this.require(did);
+    const was = this.idMissDays.get(did);
+    const day: IdMissDay = was && now - Date.parse(was.since) < ID_MISS_DAY_MS ? was : { since: new Date(now).toISOString(), count: 0, places: [] };
+    const place: IdMissPlace & { key?: string } = {
+      at: new Date(now).toISOString(),
+      ...(key ? { key } : {}),
+      ...(at?.staff ? { staff: true } : at?.name?.trim() ? { name: at.name.trim() } : {}),
+    };
+    day.count += 1;
+    day.places = [...day.places, place].slice(-ID_MISS_PLACES_KEPT);
+    const open = this.idMissCases.get(did);
+    if (day.toldAt) {
+      // Told already in this day: each one more is before staff too.
+      if (open) this.idMissCases.set(did, { ...open, count: open.count + 1, places: [...open.places, placeShown(place)].slice(-ID_MISS_PLACES_KEPT) });
+      this.idMissDays.set(did, day);
+      return;
+    }
+    if (day.count < ID_MISSES_TOLD_AT) {
+      this.idMissDays.set(did, day);
+      return;
+    }
+    const toldAt = new Date(now).toISOString();
+    day.toldAt = toldAt;
+    this.idMissDays.set(did, day);
+    // Before staff: a new case, or one not yet looked into told again — with this day's misses added to it.
+    const ofDay = day.places.map(placeShown);
+    this.idMissCases.set(did, open ? { count: open.count + day.count, since: open.since, toldAt, places: [...open.places, ...ofDay].slice(-ID_MISS_PLACES_KEPT) } : { count: day.count, since: day.since, toldAt, places: ofDay });
+    this.noteBadgePhoto(did, { act: 'idMisses', count: day.count, where: placesOnce(ofDay) }, now);
+    void this.events
+      .publish(
+        GlosEvent.Pudo.DriverIdMisses,
+        { did, name: driver.displayName, count: day.count, ...(driver.managerDid ? { managerDid: driver.managerDid } : {}), ...(place.staff ? { atStaff: true } : place.name ? { atName: place.name } : {}) },
+        { source: 'pudo' },
+      )
+      .catch(() => undefined);
+  }
+
+  /** 2026-12-06 — the drivers whose numbers that were not theirs wait on staff, told longest ago first. Never a number. */
+  badgeIdMissCases(): Array<IdMissCase & { did: string }> {
+    return [...this.idMissCases.keys()]
+      .map((did) => ({ did, ...this.idMissCases.get(did)! }))
+      .sort((a, b) => a.toldAt.localeCompare(b.toldAt));
+  }
+
+  /**
+   * 2026-12-06 — A MEMBER OF STAFF LOOKED INTO A DRIVER'S NUMBERS THAT WERE NOT THEIRS (the owner: "fix 3 and 4", the third):
+   * what they found or did, kept in the driver's badge photo history, which the driver and their office are not shown. It
+   * leaves staff's list, and the counting starts again from nothing.
+   */
+  idMissesSeen(did: string, reason: string | undefined, by?: string, now: number = Date.now()): void {
+    this.require(did);
+    const open = this.idMissCases.get(did);
+    if (!open) throw refused('INVALID_STATE', said('refuse.driver.idMissesNoneWaiting'));
+    const why = reason?.trim();
+    if (!why) throw refused('REASON_REQUIRED', said('refuse.driver.idMissesSeenWhy'));
+    this.idMissCases.delete(did);
+    this.idMissDays.delete(did);
+    this.noteBadgePhoto(did, { act: 'idMissesSeen', who: 'staff', ...(by ? { by } : {}), reason: why, count: open.count }, now);
   }
 
   /* --- a national ID two people say is theirs (id-dispute.service.ts) --- */

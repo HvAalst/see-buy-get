@@ -490,9 +490,38 @@ export class BadgePhotoSent {
  * 2026-12-06 — WHAT CAN HAPPEN TO A DRIVER'S BADGE PHOTO, as its history says it (the owner: "fixthe recommended weaknesses",
  * the fifth of the five): the face sent with the papers at sign-up, a new photo sent, accepted or sent back, "This is not me",
  * taken off or put back, a renewed card's number read by one member of staff and recorded by a second, and a number looked up
- * to call the driver or their office about it.
+ * to call the driver or their office about it. 2026-12-06 (the owner: "fix 3 and 4", the third) — and numbers typed at
+ * counters that were not the driver's, counted until the driver and their office were told (`idMisses`), and looked into by
+ * staff (`idMissesSeen`).
  */
-export type BadgePhotoAct = 'withPapers' | 'sent' | 'accepted' | 'sentBack' | 'notMe' | 'takenOff' | 'putBack' | 'renewedRead' | 'renewedRecorded' | 'called';
+export type BadgePhotoAct = 'withPapers' | 'sent' | 'accepted' | 'sentBack' | 'notMe' | 'takenOff' | 'putBack' | 'renewedRead' | 'renewedRecorded' | 'called' | 'idMisses' | 'idMissesSeen';
+
+/**
+ * 2026-12-06 — WHERE A NUMBER THAT WAS NOT THE DRIVER'S WAS TYPED (the owner: "fix 3 and 4", the third): the shop's or hub's
+ * counter, by its name, or SeeBuyGet staff. Never the number typed, and never who at the counter typed it.
+ */
+export class IdMissPlace {
+  /** When it was typed. Absent in a history step, which says the places of the day once each. */
+  at?: string;
+  /** The shop's or hub's name. */
+  name?: string;
+  /** Typed by SeeBuyGet staff in the console. */
+  staff?: boolean;
+}
+
+/**
+ * 2026-12-06 — NUMBERS TYPED AT COUNTERS THAT WERE NOT THE DRIVER'S, WAITING ON STAFF: the misses of the day the driver and
+ * their office were told of, and any after it, until a member of staff has looked into them. Never a number.
+ */
+export class IdMissCase {
+  /** How many, since the first of the day they were first told of. */
+  count: number;
+  since: string;
+  /** When the driver and their office were last told: a later day's third miss tells them, and staff, again. */
+  toldAt: string;
+  /** Where, the latest kept. */
+  places: IdMissPlace[];
+}
 
 /**
  * 2026-12-06 — ONE STEP IN A DRIVER'S BADGE PHOTO HISTORY (DriverService.badgePhotoHistory): what was done, when, by whom and
@@ -511,6 +540,10 @@ export class BadgePhotoStep {
   disputed?: boolean;
   /** Of `called`: whose number was looked up, the driver's own or their office's. */
   reach?: 'driver' | 'office';
+  /** Of `idMisses`: how many numbers that day were not the driver's; of `idMissesSeen`: how many staff looked into. */
+  count?: number;
+  /** Of `idMisses`: the counters where they were typed, once each (never the numbers). */
+  where?: IdMissPlace[];
 }
 
 /**

@@ -90,6 +90,8 @@ export const GlosEvent = {
     DriverBadgePhotoPutBack: 'pudo.driver_badge_photo_put_back',
     // 2026-12-05 — a renewed ID card's number, read off a photo by two members of staff, is on record. Told to the driver.
     DriverIdRenewed: 'pudo.driver_id_renewed',
+    // 2026-12-06 — the third number in a day typed at a counter that was not the driver's: told to the driver and their office.
+    DriverIdMisses: 'pudo.driver_id_misses',
     // Round 40 — staff recorded a shop's trading licence to a new date, or sent back the one it sent with the reason: told to the shop.
     ShopLicenceChecked: 'pudo.shop_licence_checked',
     // Round 39 — a corridor or hub rated for a threat (the risk register): told to whoever works under it.

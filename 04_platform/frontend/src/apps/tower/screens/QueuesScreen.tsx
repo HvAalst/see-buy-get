@@ -34,8 +34,10 @@ import {
   type BadgePhotoRow,
   type BadgeDisputeRow,
   type BadgeFoundRow,
+  type BadgeIdMissRow,
   type BadgePhotoStep,
   type BadgeReach,
+  type IdMissPlace,
   type ApprovalRow,
   type DamageReportRow,
   type ClaimCap,
@@ -901,8 +903,130 @@ export function BadgePhotosPanel({ state, actions }: { state: TowerState; action
         </Listing>
       )}
       <BadgeDisputesList state={state} actions={actions} kept={kept} />
+      <BadgeIdMissesList state={state} actions={actions} kept={kept} />
       <BadgeTakeOff state={state} actions={actions} kept={kept} />
     </section>
+  );
+}
+
+/** Where a number that was not the driver's was typed: the shop's or hub's name, SeeBuyGet staff, or a counter not named. */
+function idMissPlaceKey(p: IdMissPlace): 'tower.badgePhotos.idMisses.atStaff' | 'tower.badgePhotos.idMisses.atUnknown' | null {
+  if (p.staff) return 'tower.badgePhotos.idMisses.atStaff';
+  return p.name ? null : 'tower.badgePhotos.idMisses.atUnknown';
+}
+
+/**
+ * 2026-12-06 — ID NUMBERS AT COUNTERS THAT WERE NOT THE DRIVER'S (the owner: "fix 3 and 4", the third): three or more in a day,
+ * typed at counters with no badge photo to compare. The driver and their office were told already; one of us looks into it —
+ * where each was typed, and the badge photo's history beside it — and writes what was found, which goes in the history and
+ * takes the driver off this list. Where, never the number, never who at the counter typed it.
+ */
+function BadgeIdMissesList({ state, actions, kept }: { state: TowerState; actions: TowerActions; kept: Kept }) {
+  const t = useT();
+  const rows = state.badgeIdMisses;
+  if (!rows?.length) return null;
+  return (
+    <>
+      <h3 class="cons__sub">{t('tower.badgePhotos.idMisses.title', { n: rows.length })}</h3>
+      <p class="chint">{t('tower.badgePhotos.idMisses.lede')}</p>
+      {/* Searched and paged as every list on staff's screens is, by the places too: what a reader started on a row stays. */}
+      <Listing rows={rows} words={(row) => [row.displayName, row.badgeId, row.fleetName, row.country, row.did, ...row.misses.places.map((p) => p.name)]}>
+        {(shown) => (
+          <table class="ctbl ctbl--stack">
+            <tbody>
+              {shown.map((row) => (
+                <BadgeIdMissRowView key={row.did} row={row} state={state} actions={actions} kept={kept} />
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Listing>
+    </>
+  );
+}
+
+function BadgeIdMissRowView({ row, state, actions, kept }: { row: BadgeIdMissRow; state: TowerState; actions: TowerActions; kept: Kept }) {
+  const t = useT();
+  const busy = state.busyId === row.did;
+  // What was found, kept while the row is open, so a list read again does not lose the words.
+  const [open, setOpen] = useKept<boolean>(kept, `badge-idmiss-open:${row.did}`, false);
+  const [why, setWhy] = useKept<string>(kept, `badge-idmiss-why:${row.did}`, '');
+  const [refusal, setRefusal] = useState<SbgError | null>(null);
+  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  return (
+    <>
+      <tr>
+        <td>
+          <div class="ctbl__strong">{row.displayName}</div>
+          <div class="ctbl__sub">{[row.badgeId, row.fleetName, row.country ? countryNameOf(row.country, state.catalogue) : ''].filter(Boolean).join(' · ')}</div>
+        </td>
+        <td class="ctbl__sub">{t('tower.badgePhotos.idMisses.count', { count: row.misses.count, date: new Date(row.misses.since).toLocaleDateString(readerLocale()) })}</td>
+        <td>
+          <span class="twr-clear__act">
+            <button
+              type="button"
+              class="cbtn cbtn--ghost cbtn--sm"
+              disabled={busy}
+              aria-expanded={open}
+              onClick={() => {
+                setRefusal(null);
+                setOpen(!open);
+              }}
+            >
+              {t('tower.badgePhotos.idMisses.seenAsk')}
+            </button>
+          </span>
+        </td>
+      </tr>
+      <tr class="ctbl__editor">
+        <td colSpan={3}>
+          <p class="chint">{t('tower.badgePhotos.idMisses.typedAt')}</p>
+          <ul class="twr-checklist">
+            {row.misses.places.map((p, i) => {
+              const said = idMissPlaceKey(p);
+              return (
+                <li key={`${p.at ?? ''}:${i}`}>
+                  {said ? t(said) : p.name}
+                  {p.at ? <span class="ctbl__sub"> · {when(p.at)}</span> : null}
+                </li>
+              );
+            })}
+          </ul>
+          <BadgeHistory did={row.did} actions={actions} />
+          {open ? (
+            <>
+              <label class="cfield">
+                <span class="cfield__label">{t('tower.badgePhotos.idMisses.seenWhy')}</span>
+                <textarea class="ctextarea" rows={2} value={why} disabled={busy} onInput={(e) => setWhy((e.target as HTMLTextAreaElement).value)} />
+              </label>
+              <p class="chint">{t('tower.badgePhotos.idMisses.seenNote')}</p>
+              {refusal ? (
+                <p class="chint" role="alert">
+                  {refusal.detail || refusal.title}
+                </p>
+              ) : null}
+              <span class="twr-clear__act">
+                <button
+                  type="button"
+                  class="cbtn cbtn--primary cbtn--sm"
+                  disabled={busy || !why.trim()}
+                  onClick={async () => {
+                    const r = await actions.badgeIdMissesSeen(row.did, why.trim());
+                    setRefusal(r);
+                    if (!r) {
+                      setOpen(false);
+                      setWhy('');
+                    }
+                  }}
+                >
+                  {t('tower.badgePhotos.idMisses.seenDo')}
+                </button>
+              </span>
+            </>
+          ) : null}
+        </td>
+      </tr>
+    </>
   );
 }
 
@@ -1075,6 +1199,9 @@ const BADGE_STEP_WORDS = {
   putBack: 'tower.badgePhotos.step.putBack',
   renewedRead: 'tower.badgePhotos.step.renewedRead',
   renewedRecorded: 'tower.badgePhotos.step.renewedRecorded',
+  // 2026-12-06 — ID numbers typed at counters that were not the driver's: told, and looked into (each with how many).
+  idMisses: 'tower.badgePhotos.step.idMisses',
+  idMissesSeen: 'tower.badgePhotos.step.idMissesSeen',
 } as const;
 
 function badgeStepWords(s: BadgePhotoStep) {
@@ -1141,7 +1268,7 @@ function BadgeHistory({ did, actions }: { did: string; actions: TowerActions }) 
           ) : steps.length === 0 ? (
             <p class="cons__empty">{t('tower.badgePhotos.historyNone')}</p>
           ) : (
-            <Listing rows={steps} words={(s) => [t(badgeStepWords(s)), s.by, s.reason, when(s.at)]}>
+            <Listing rows={steps} words={(s) => [t(badgeStepWords(s), { count: s.count ?? 0 }), s.by, s.reason, when(s.at), ...(s.where ?? []).map((p) => p.name)]}>
               {(shown) => (
                 <table class="ctbl ctbl--stack">
                   <thead>
@@ -1158,7 +1285,19 @@ function BadgeHistory({ did, actions }: { did: string; actions: TowerActions }) 
                           {when(s.at)}
                         </td>
                         <td>
-                          <div class="ctbl__strong">{t(badgeStepWords(s))}</div>
+                          <div class="ctbl__strong">{t(badgeStepWords(s), { count: s.count ?? 0 })}</div>
+                          {s.where?.length ? (
+                            <div class="ctbl__sub">
+                              {t('tower.badgePhotos.historyWhere', {
+                                places: s.where
+                                  .map((p) => {
+                                    const said = idMissPlaceKey(p);
+                                    return said ? t(said) : p.name;
+                                  })
+                                  .join('; '),
+                              })}
+                            </div>
+                          ) : null}
                           {s.by ? <div class="ctbl__sub">{t('tower.badgePhotos.historyBy', { by: s.by })}</div> : null}
                           {s.reason ? <div class="ctbl__sub">{t('tower.badgePhotos.historyWhy', { reason: s.reason })}</div> : null}
                         </td>

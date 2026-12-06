@@ -23,7 +23,7 @@ import { LIVE_READ_GAP_MS, openLive, throttleReads, type LiveState } from '../..
 import { readsAgainLive } from './live';
 import type { ConstraintView } from './logic';
 import type { EntityPricing, EntityRow } from './money';
-import type { ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, ClaimDecision, ClaimRow, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, RiderIdRow, StalledRow } from './queues';
+import type { ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgeIdMissRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, ClaimDecision, ClaimRow, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, RiderIdRow, StalledRow } from './queues';
 import type { HoldRow } from './screens/HeldPayPanel';
 import { amount } from './queues';
 import type { RiskLevel, RiskRegisterView, RiskSubject, RiskThreat } from './risks';
@@ -155,6 +155,11 @@ export interface TowerState {
   badgePhotos: BadgePhotoRow[] | null;
   /** 2026-12-05 — drivers who said the badge photo counters showed is not them, read with the badge photos. Null while unread. */
   badgeDisputes: BadgeDisputeRow[] | null;
+  /**
+   * 2026-12-06 — drivers whose ID numbers typed at counters were not theirs, three or more in a day, waiting for one of us to
+   * look into it; read with the badge photos. Null while unread.
+   */
+  badgeIdMisses: BadgeIdMissRow[] | null;
   /** Round 39 — the risk register: every corridor and hub rated per threat, and what incidents proposed. Null while unread. */
   risk: RiskRegisterView | null;
   /** What people wrote from the help: the messages in `supportStatus`, sorted, with every category's open count. Null while unread. */
@@ -427,6 +432,11 @@ export interface TowerActions {
    * steps, or the refusal; null when nobody is signed in.
    */
   badgePhotoHistory(did: string): Promise<BadgePhotoStep[] | SbgError | null>;
+  /**
+   * 2026-12-06 — a driver's ID numbers typed at counters that were not theirs, looked into: what was found or done, kept in
+   * their badge photo history. Done, it says so and reads the lists again; the refusal comes back to the row.
+   */
+  badgeIdMissesSeen(did: string, reason: string): Promise<SbgError | null>;
   /** 2026-12-05 — a driver by their badge number, for taking a badge photo off: their row, none, or the refusal. */
   findBadgePhoto(badge: string): Promise<{ items: BadgeFoundRow[] } | SbgError>;
   /**
@@ -558,6 +568,7 @@ const INITIAL: TowerState = {
   riderIds: null,
   badgePhotos: null,
   badgeDisputes: null,
+  badgeIdMisses: null,
   risk: null,
   support: null,
   supportStatus: 'open',
@@ -948,6 +959,8 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       badgePhotos: badgePhotos.error ? null : (narrow<{ items: BadgePhotoRow[] }>(badgePhotos.data)?.items ?? []),
       // 2026-12-05 — "This is not me": read in the same answer as the badge photos waiting.
       badgeDisputes: badgePhotos.error ? null : (narrow<{ disputed?: BadgeDisputeRow[] }>(badgePhotos.data)?.disputed ?? []),
+      // 2026-12-06 — ID numbers at counters that were not the driver's: read in that same answer.
+      badgeIdMisses: badgePhotos.error ? null : (narrow<{ idMisses?: BadgeIdMissRow[] }>(badgePhotos.data)?.idMisses ?? []),
       businesses: businesses.error ? null : (narrow<{ items: BusinessRow[] }>(businesses.data)?.items ?? []),
       accountMoves: accountMoves.error ? null : (narrow<{ items: MoveRow[] }>(accountMoves.data)?.items ?? []),
       idDisputes: idDisputes.error ? null : (narrow<{ items: DisputeRow[] }>(idDisputes.data)?.items ?? []),
@@ -1963,6 +1976,20 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const { data, error } = await client.api.badgePhotoHistory(did);
         if (error) return error;
         return narrow<{ items?: BadgePhotoStep[] }>(data)?.items ?? [];
+      },
+      badgeIdMissesSeen: async (did: string, reason: string): Promise<SbgError | null> => {
+        const client = clientRef.current;
+        if (!client) return null;
+        setState((s) => ({ ...s, busyId: did, queueError: null }));
+        const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
+        const { error } = await client.api.badgeIdMissesSeen(did, { reason, ...by });
+        if (error) {
+          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          return error;
+        }
+        setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.idMisses.seenDone') }));
+        await loadQueues(client);
+        return null;
       },
       findBadgePhoto: async (badge: string): Promise<{ items: BadgeFoundRow[] } | SbgError> => {
         const client = clientRef.current;

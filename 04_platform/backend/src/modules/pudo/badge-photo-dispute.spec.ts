@@ -592,4 +592,184 @@ describe('a badge photo said not to be the driver, taken off or put back, and a 
       expect(refusal(() => drivers.badgePhotoHistory('did:glos:nobody'))).toMatchObject({ code: 'NOT_FOUND' });
     });
   });
+
+  /**
+   * 2026-12-06 — ID NUMBERS TYPED AT COUNTERS THAT WERE NOT THE DRIVER'S (the owner: "fix 3 and 4", the third): counted per
+   * driver with where they were typed, never the number; the third in a day tells the driver, their office and staff.
+   */
+  describe('numbers typed at counters that were not the driver’s', () => {
+    const at = (iso: string) => Date.parse(iso);
+    const HOUR = 60 * 60 * 1000;
+    const SHOP = { did: 'did:glos:shop-mawe', name: 'Mawe Shop' };
+    const HUB = { did: 'did:glos:hub-kati', name: 'Kati Hub' };
+    const STAFF = { did: 'rk-amina', staff: true };
+    const misses = () => told.filter((t) => t.type === GlosEvent.Pudo.DriverIdMisses);
+    const caseOf = (did: string) => drivers.badgeIdMissCases().find((c) => c.did === did);
+    /** What the server keeps of a driver's misses, as stored: the day and what waits on staff. */
+    const stored = (did: string) => JSON.stringify([(drivers as unknown as { idMissDays: Map<string, unknown> }).idMissDays.get(did), (drivers as unknown as { idMissCases: Map<string, unknown> }).idMissCases.get(did)]);
+
+    beforeEach(() => {
+      events.subscribe(GlosEvent.Pudo.DriverIdMisses, (e) => void told.push({ type: GlosEvent.Pudo.DriverIdMisses, payload: e.payload as Record<string, unknown> }));
+    });
+
+    it('the third in a day tells once: the driver, with where it was typed; a case for staff with how many, since when and where; a step in the history', () => {
+      const d = rider('KE-60001');
+      const t0 = at('2026-12-06T08:00:00.000Z');
+      expect(drivers.checkNumberOnCard(d.did, 'KE-69991', {}, SHOP, t0)).toBe(false);
+      expect(drivers.checkNumberOnCard(d.did, 'KE-69992', {}, HUB, t0 + 2 * HOUR)).toBe(false);
+      // Two: nobody told, nothing before staff, no step.
+      expect(misses()).toEqual([]);
+      expect(caseOf(d.did)).toBeUndefined();
+      expect(drivers.badgePhotoHistory(d.did)).toEqual([]);
+      expect(drivers.checkNumberOnCard(d.did, 'KE-69993', {}, SHOP, t0 + 3 * HOUR)).toBe(false);
+      expect(misses()).toEqual([{ type: GlosEvent.Pudo.DriverIdMisses, payload: { did: d.did, name: d.displayName, count: 3, atName: 'Mawe Shop' } }]);
+      expect(caseOf(d.did)).toEqual({
+        did: d.did,
+        count: 3,
+        since: '2026-12-06T08:00:00.000Z',
+        toldAt: '2026-12-06T11:00:00.000Z',
+        places: [
+          { at: '2026-12-06T08:00:00.000Z', name: 'Mawe Shop' },
+          { at: '2026-12-06T10:00:00.000Z', name: 'Kati Hub' },
+          { at: '2026-12-06T11:00:00.000Z', name: 'Mawe Shop' },
+        ],
+      });
+      // The step names each place once, never the time of each or who typed it.
+      expect(drivers.badgePhotoHistory(d.did)).toEqual([{ act: 'idMisses', at: '2026-12-06T11:00:00.000Z', count: 3, where: [{ name: 'Mawe Shop' }, { name: 'Kati Hub' }] }]);
+      // A fourth in that day: before staff too, but nobody is told twice in a day.
+      expect(drivers.checkNumberOnCard(d.did, 'KE-69994', {}, STAFF, t0 + 4 * HOUR)).toBe(false);
+      expect(misses()).toHaveLength(1);
+      expect(caseOf(d.did)).toMatchObject({ count: 4, toldAt: '2026-12-06T11:00:00.000Z', places: expect.arrayContaining([{ at: '2026-12-06T12:00:00.000Z', staff: true }]) });
+      expect(drivers.badgePhotoHistory(d.did)).toHaveLength(1);
+      // Never a number typed, nor which counter or person typed it: in what staff see, in the history, or in what is kept.
+      const seen = JSON.stringify([drivers.badgeIdMissCases(), drivers.badgePhotoHistory(d.did), misses()]);
+      for (const n of ['KE-69991', 'KE-69992', 'KE-69993', 'KE-69994']) {
+        expect(seen).not.toContain(n);
+        expect(stored(d.did)).not.toContain(n);
+      }
+      for (const who of [SHOP.did, HUB.did, STAFF.did]) expect(seen).not.toContain(who);
+    });
+
+    it('a fleet’s driver: the office is in what is told, and staff’s typing is said as staff', () => {
+      const d = rider('KE-60002', OFFICE);
+      const t0 = at('2026-12-06T08:00:00.000Z');
+      for (let i = 0; i < 3; i += 1) drivers.checkNumberOnCard(d.did, `KE-6888${i}`, {}, STAFF, t0 + i * 1000);
+      expect(misses()).toEqual([{ type: GlosEvent.Pudo.DriverIdMisses, payload: { did: d.did, name: d.displayName, count: 3, managerDid: OFFICE, atStaff: true } }]);
+      expect(caseOf(d.did)?.places).toEqual([0, 1, 2].map((i) => ({ at: new Date(t0 + i * 1000).toISOString(), staff: true })));
+      expect(drivers.badgePhotoHistory(d.did)[0]).toEqual({ act: 'idMisses', at: new Date(t0 + 2000).toISOString(), count: 3, where: [{ staff: true }] });
+    });
+
+    it('the right number at the same counter within the hour takes that counter’s misses back; another counter’s, or after the hour, stay', () => {
+      const d = rider('KE-60003');
+      const t0 = at('2026-12-06T08:00:00.000Z');
+      // One of a shop's people typed it wrong twice, then right: slips of the finger.
+      const amos = { ...SHOP, by: 'person:amos' };
+      drivers.checkNumberOnCard(d.did, 'KE-60300', {}, amos, t0);
+      drivers.checkNumberOnCard(d.did, 'KE-60301', {}, amos, t0 + 1000);
+      expect(drivers.checkNumberOnCard(d.did, 'KE-60003', {}, amos, t0 + 2000)).toBe(true);
+      expect(stored(d.did)).toBe(JSON.stringify([undefined, undefined]));
+      // Another of that shop's people: their own slips, not Amos's.
+      drivers.checkNumberOnCard(d.did, 'KE-60302', {}, amos, t0 + 3000);
+      drivers.checkNumberOnCard(d.did, 'KE-60303', {}, { ...SHOP, by: 'person:zawadi' }, t0 + 4000);
+      drivers.checkNumberOnCard(d.did, 'KE-60003', {}, { ...SHOP, by: 'person:zawadi' }, t0 + 5000);
+      // Amos's slip, typed more than an hour before his right one, stays; the day holds one.
+      drivers.checkNumberOnCard(d.did, 'KE-60003', {}, amos, t0 + 3000 + HOUR + 1);
+      drivers.checkNumberOnCard(d.did, 'KE-60304', {}, HUB, t0 + 2 * HOUR);
+      expect(misses()).toEqual([]);
+      drivers.checkNumberOnCard(d.did, 'KE-60305', {}, HUB, t0 + 2 * HOUR + 1000);
+      // Amos's one and the hub's two: three, told.
+      expect(misses()).toHaveLength(1);
+      expect(caseOf(d.did)?.places.map((p) => p.name)).toEqual(['Mawe Shop', 'Kati Hub', 'Kati Hub']);
+      // Once told, the right number takes nothing back.
+      drivers.checkNumberOnCard(d.did, 'KE-60003', {}, HUB, t0 + 2 * HOUR + 2000);
+      expect(caseOf(d.did)?.count).toBe(3);
+      // A place with one sign-in for all its people is the counter itself; a check with no counter takes nothing back.
+      const e = rider('KE-60004');
+      drivers.checkNumberOnCard(e.did, 'KE-60400', {}, SHOP, t0);
+      drivers.checkNumberOnCard(e.did, 'KE-60004', {}, undefined, t0 + 1000);
+      drivers.checkNumberOnCard(e.did, 'KE-60401', {}, undefined, t0 + 2000);
+      drivers.checkNumberOnCard(e.did, 'KE-60004', {}, SHOP, t0 + 3000);
+      drivers.checkNumberOnCard(e.did, 'KE-60402', {}, HUB, t0 + 4000);
+      expect(misses()).toHaveLength(1);
+      drivers.checkNumberOnCard(e.did, 'KE-60403', {}, HUB, t0 + 5000);
+      expect(misses()).toHaveLength(2);
+      expect(caseOf(e.did)?.places).toEqual([{ at: new Date(t0 + 2000).toISOString() }, { at: new Date(t0 + 4000).toISOString(), name: 'Kati Hub' }, { at: new Date(t0 + 5000).toISOString(), name: 'Kati Hub' }]);
+      // A told day stays told: the right number at that counter takes nothing back, so three more that day tell nobody again.
+      const f = rider('KE-60011');
+      for (let i = 0; i < 3; i += 1) drivers.checkNumberOnCard(f.did, `KE-6110${i}`, {}, HUB, t0 + i * 1000);
+      drivers.checkNumberOnCard(f.did, 'KE-60011', {}, HUB, t0 + 4000);
+      for (let i = 0; i < 3; i += 1) drivers.checkNumberOnCard(f.did, `KE-6111${i}`, {}, HUB, t0 + 5000 + i * 1000);
+      expect(misses().filter((m) => m.payload.did === f.did)).toHaveLength(1);
+      expect(caseOf(f.did)?.count).toBe(6);
+    });
+
+    it('a day runs 24 hours from its first: two then two the next day tell nobody, and a day run out is let go', () => {
+      const d = rider('KE-60005');
+      const t0 = at('2026-12-06T08:00:00.000Z');
+      drivers.checkNumberOnCard(d.did, 'KE-60500', {}, SHOP, t0);
+      drivers.checkNumberOnCard(d.did, 'KE-60501', {}, SHOP, t0 + 23 * HOUR);
+      drivers.checkNumberOnCard(d.did, 'KE-60502', {}, SHOP, t0 + 24 * HOUR);
+      drivers.checkNumberOnCard(d.did, 'KE-60503', {}, SHOP, t0 + 25 * HOUR);
+      expect(misses()).toEqual([]);
+      // Another driver's check, a day after their last: the old day is gone from what is kept.
+      const e = rider('KE-60006');
+      drivers.checkNumberOnCard(e.did, 'KE-60006', {}, SHOP, t0 + 49 * HOUR);
+      expect(stored(d.did)).toBe(JSON.stringify([undefined, undefined]));
+    });
+
+    it('told again on a later day while staff have not looked: the case adds that day’s, told anew, and is one more step', () => {
+      const d = rider('KE-60007');
+      const t0 = at('2026-12-06T08:00:00.000Z');
+      for (let i = 0; i < 3; i += 1) drivers.checkNumberOnCard(d.did, `KE-6070${i}`, {}, SHOP, t0 + i * 1000);
+      const t1 = t0 + 30 * HOUR;
+      for (let i = 0; i < 3; i += 1) drivers.checkNumberOnCard(d.did, `KE-6071${i}`, {}, HUB, t1 + i * 1000);
+      expect(misses()).toHaveLength(2);
+      expect(caseOf(d.did)).toMatchObject({ count: 6, since: '2026-12-06T08:00:00.000Z', toldAt: new Date(t1 + 2000).toISOString() });
+      expect(caseOf(d.did)?.places).toHaveLength(6);
+      expect(drivers.badgePhotoHistory(d.did).map((s) => [s.act, s.count])).toEqual([['idMisses', 3], ['idMisses', 3]]);
+      // Staff's list: told longest ago first.
+      const e = rider('KE-60008');
+      for (let i = 0; i < 3; i += 1) drivers.checkNumberOnCard(e.did, `KE-6080${i}`, {}, SHOP, t0 + HOUR + i * 1000);
+      expect(drivers.badgeIdMissCases().map((c) => c.did)).toEqual([e.did, d.did]);
+    });
+
+    it('looked into by staff: with what they found, a step; off the list, and counting starts again; refused with nothing waiting or no words', () => {
+      const d = rider('KE-60009');
+      const t0 = at('2026-12-06T08:00:00.000Z');
+      expect(refusal(() => drivers.idMissesSeen(d.did, 'Called them.', 'Amina'))).toMatchObject({ code: 'INVALID_STATE', message: expect.stringMatching(/Nothing waits about this driver’s ID numbers/) });
+      for (let i = 0; i < 3; i += 1) drivers.checkNumberOnCard(d.did, `KE-6090${i}`, {}, SHOP, t0 + i * 1000);
+      expect(refusal(() => drivers.idMissesSeen(d.did, '   ', 'Amina'))).toMatchObject({ code: 'REASON_REQUIRED', message: expect.stringMatching(/Write what you found or did/) });
+      expect(caseOf(d.did)).toBeDefined();
+      drivers.idMissesSeen(d.did, ' The shop had the wrong driver in front of them. ', 'Amina', t0 + HOUR);
+      expect(caseOf(d.did)).toBeUndefined();
+      expect(drivers.badgePhotoHistory(d.did)[0]).toEqual({ act: 'idMissesSeen', at: '2026-12-06T09:00:00.000Z', who: 'staff', by: 'Amina', reason: 'The shop had the wrong driver in front of them.', count: 3 });
+      // Counting starts again from nothing, the same day: two more tell nobody, a third does.
+      drivers.checkNumberOnCard(d.did, 'KE-60910', {}, SHOP, t0 + 2 * HOUR);
+      drivers.checkNumberOnCard(d.did, 'KE-60911', {}, SHOP, t0 + 2 * HOUR + 1000);
+      expect(misses()).toHaveLength(1);
+      drivers.checkNumberOnCard(d.did, 'KE-60912', {}, SHOP, t0 + 2 * HOUR + 2000);
+      expect(misses()).toHaveLength(2);
+      expect(caseOf(d.did)).toMatchObject({ count: 3, since: '2026-12-06T10:00:00.000Z' });
+      // Looked into again, with no name: the step says none; nothing waits after it.
+      drivers.idMissesSeen(d.did, 'Spoken to the shop.');
+      expect(drivers.badgePhotoHistory(d.did)[0]).toEqual({ act: 'idMissesSeen', at: expect.any(String), who: 'staff', reason: 'Spoken to the shop.', count: 3 });
+      expect(refusal(() => drivers.idMissesSeen(d.did, 'Again.', 'Amina'))).toMatchObject({ code: 'INVALID_STATE' });
+      expect(refusal(() => drivers.idMissesSeen('did:glos:nobody', 'Called.', 'Amina'))).toMatchObject({ code: 'NOT_FOUND' });
+    });
+
+    it('a number refused before it is compared is not counted; a closed account takes its day and its case with it', () => {
+      const n = drivers.register({ displayName: 'Daan', fullName: 'Daan de Vries', nationalId: 'NP4444444', mobile: phone('NL'), licenceClasses: ['bike'], jurisdiction: 'NL' } as never);
+      const t0 = at('2026-12-06T08:00:00.000Z');
+      for (let i = 0; i < 3; i += 1) expect(refusal(() => drivers.checkNumberOnCard(n.did, BSN, {}, SHOP, t0 + i * 1000))).toMatchObject({ params: { bsn: true } });
+      for (let i = 0; i < 3; i += 1) expect(refusal(() => drivers.checkNumberOnCard(n.did, ' ', {}, SHOP, t0 + i * 1000))).toMatchObject({ code: 'FIELD_REQUIRED' });
+      expect(stored(n.did)).toBe(JSON.stringify([undefined, undefined]));
+      expect(misses()).toEqual([]);
+      const d = rider('KE-60010');
+      for (let i = 0; i < 4; i += 1) drivers.checkNumberOnCard(d.did, `KE-6100${i}`, {}, SHOP, t0 + i * 1000);
+      expect(caseOf(d.did)).toBeDefined();
+      drivers.forgetOwner(d.did);
+      expect(stored(d.did)).toBe(JSON.stringify([undefined, undefined]));
+      expect(caseOf(d.did)).toBeUndefined();
+    });
+  });
 });
