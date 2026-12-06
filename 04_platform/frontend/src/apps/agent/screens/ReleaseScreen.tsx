@@ -53,7 +53,7 @@ export function ReleaseScreen({ state, actions, sbg = null }: ReleaseScreenProps
 
       {!signal ? <Note tone="warn" icon="warning" title={t('agent.counter.noSignalTitle')} detail={t('agent.counter.noSignalDetail')} /> : null}
       {/* A business's parcels here on their way to its own door: handed only to their load's driver, by pass. */}
-      <DoorHandoverCard sbg={sbg} shopDid={state.agent?.did} readBadge={actions.readBadge} />
+      <DoorHandoverCard sbg={sbg} shopDid={state.agent?.did} readBadge={actions.readBadge} checkBadgeId={actions.checkBadgeId} />
       {state.error ? <ErrorNote error={state.error} showDetail={state.error.code === 'SHELF_FULL'} /> : null}
 
       {/* The one question the customer can always answer. */}

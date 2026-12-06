@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import type { SbgError } from '../../lib/sbg';
 import { useT } from '../i18n';
+import { looksLikeBsn, noBsnIn } from '../idNumbers';
 import { stickerScanned } from '../sticker';
-import { ErrorNote } from './ErrorNote';
+import { Button } from './Button';
+import { ErrorNote, Note } from './ErrorNote';
 import { Icon } from './Icon';
+import { IdNumberNote } from './IdNumberNote';
 
 /** Who a badge is, as a counter is shown it once the driver's pass is proved (the server's BadgeHolderView). */
 export interface BadgeHolderShown {
@@ -15,10 +18,20 @@ export interface BadgeHolderShown {
   photo?: string;
   /** A bus driver on SeeBuyGet's list for a route, who has no app and so no photo. */
   corridor?: boolean;
+  /** 2026-12-06 — no badge photo to compare: the number on the driver's card may be checked here (the server's to say). */
+  idCheck?: boolean;
+  /** With `idCheck`: the country the driver works in, so the line under the number says where the BSN is kept out. */
+  workCountry?: string;
 }
 
 /** How a screen asks: the client's answer as it came (null where there is no client yet). */
 export type BadgeRead = (shown: string) => Promise<{ data: unknown; error: SbgError | null } | null>;
+
+/**
+ * 2026-12-06 — how a screen checks the number on a driver's ID card or passport with the pass in its field: the client's answer
+ * as it came (null where there is no client yet). `foreignDocument`: a card or passport from another country, not a BSN.
+ */
+export type BadgeIdCheck = (shown: string, idNumber: string, foreignDocument: boolean) => Promise<{ data: unknown; error: SbgError | null } | null>;
 
 /** Waited after the last key before a pass is read: a handheld scanner types a whole QR code well within it. */
 export const BADGE_READ_WAIT_MS = 400;
@@ -47,6 +60,8 @@ export interface BadgeHolderProps {
   /** What is in the badge field now, scanned or typed. */
   shown: string;
   read: BadgeRead | null | undefined;
+  /** 2026-12-06 — checks the number on the driver's card where no badge photo is shown (BadgeIdCheckField). */
+  checkId?: BadgeIdCheck | null;
 }
 
 /**
@@ -55,9 +70,11 @@ export interface BadgeHolderProps {
  * parcel or a bag over sees who they hand it to — a pass read out over the phone, or a badge lent to somebody else, shows a
  * face that is not the one at the counter. It only informs: the hand-over is still the screen's own button, and the server
  * proves the pass again there. A wrong code is said here in the server's words, before anything is handed. Nothing of it is
- * kept on the phone; with no signal it says so, and asks again when signal comes back.
+ * kept on the phone; with no signal it says so, and asks again when signal comes back. 2026-12-06 — with no badge photo to
+ * compare, it says to compare the face and the name with their ID, and, where the server offers it, the number on that card
+ * can be checked under it (BadgeIdCheckField).
  */
-export function BadgeHolder({ shown, read }: BadgeHolderProps) {
+export function BadgeHolder({ shown, read, checkId }: BadgeHolderProps) {
   const t = useT();
   const pass = passWhole(shown) ? shown.trim() : '';
   const [holder, setHolder] = useState<BadgeHolderShown | null>(null);
@@ -118,7 +135,7 @@ export function BadgeHolder({ shown, read }: BadgeHolderProps) {
   }
   // Only a picture carried in the answer itself: nothing is fetched from anywhere else.
   const photo = holder.photo?.startsWith('data:image/') ? holder.photo : undefined;
-  return (
+  const card = (
     <div class="badgeholder" role="status">
       <span class="badgeholder__face">
         {photo ? <img src={photo} alt={t('common.badgeHolder.photoAlt', { name: holder.name })} /> : <Icon name="person" size={40} />}
@@ -133,6 +150,102 @@ export function BadgeHolder({ shown, read }: BadgeHolderProps) {
         ) : null}
         <span class="badgeholder__ask">{t('common.badgeHolder.check')}</span>
       </span>
+    </div>
+  );
+  if (photo || holder.corridor || !holder.idCheck || !checkId) return card;
+  return (
+    <>
+      {card}
+      <BadgeIdCheckField key={pass} pass={pass} name={holder.name} country={holder.workCountry} check={checkId} />
+    </>
+  );
+}
+
+/**
+ * 2026-12-06 — THE NUMBER ON THE DRIVER'S CARD, WHERE NO BADGE PHOTO IS SHOWN (the owner: "we can ask the number on the id
+ * document for dutch nationals"): the counter types the number on the ID card or passport the driver signed up with and is
+ * told only whether it is the number SeeBuyGet has: never the number, and nothing of it kept on the phone or the server. Where
+ * the driver works in a country whose law keeps the citizen service number out, the line under the field says so, and a number
+ * shaped like one never leaves the phone unless the counter says the card is from another country.
+ */
+function BadgeIdCheckField({ pass, name, country, check }: { pass: string; name: string; country?: string; check: BadgeIdCheck }) {
+  const t = useT();
+  const id = useId();
+  const [idNumber, setIdNumber] = useState('');
+  const [foreign, setForeign] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [answer, setAnswer] = useState<'matches' | 'differs' | null>(null);
+  const [error, setError] = useState<SbgError | null>(null);
+  const [offline, setOffline] = useState(false);
+  const number = idNumber.trim();
+  const heldBack = !foreign && noBsnIn(country) && looksLikeBsn(number);
+  const ask = async () => {
+    if (!number || heldBack || busy) return;
+    setBusy(true);
+    setAnswer(null);
+    setError(null);
+    setOffline(false);
+    // Each pass in the field has a field of its own (key={pass}): an answer that comes after the pass changed lands nowhere.
+    const r = await check(pass, number, foreign).catch(() => null);
+    setBusy(false);
+    if (r && !r.error) setAnswer((r.data as { matches?: unknown } | null)?.matches === true ? 'matches' : 'differs');
+    else if (!r || (r.error && noAnswer(r.error))) setOffline(true);
+    else setError(r.error);
+  };
+  // An answer is about the number it was asked for: typing another forgets it.
+  const retype = (value: string) => {
+    setIdNumber(value);
+    setAnswer(null);
+    setError(null);
+    setOffline(false);
+  };
+  return (
+    <div class="badgeholder__idcheck">
+      <div class="field">
+        <label class="field__label" for={id}>
+          {t('common.badgeHolder.idNumber')}
+        </label>
+        <input
+          id={id}
+          class="input"
+          value={idNumber}
+          maxLength={40}
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck={false}
+          enterKeyHint="go"
+          onInput={(e) => retype(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            // Never the screen's own form: Enter here checks the number, it hands nothing over.
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              void ask();
+            }
+          }}
+        />
+      </div>
+      <IdNumberNote
+        country={country}
+        typed={idNumber}
+        error={error}
+        foreign={foreign}
+        onForeign={(yes) => {
+          setForeign(yes);
+          setError(null);
+        }}
+      />
+      <p class="hint">{t('common.badgeHolder.idNotKept')}</p>
+      <Button variant="outline" full={false} onClick={() => void ask()} busy={busy} disabled={!number || heldBack}>
+        {t('common.badgeHolder.idCheck')}
+      </Button>
+      {answer === 'matches' ? <Note tone="ok" icon="check" title={t('common.badgeHolder.idMatches', { name })} /> : null}
+      {answer === 'differs' ? <Note tone="warn" icon="warning" title={t('common.badgeHolder.idDiffers')} detail={t('common.badgeHolder.idDiffersWhat')} /> : null}
+      {offline ? (
+        <p class="hint" role="status">
+          {t('common.badgeHolder.idNoSignal')}
+        </p>
+      ) : null}
+      {error ? <ErrorNote error={error} asSaid /> : null}
     </div>
   );
 }

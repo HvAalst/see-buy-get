@@ -1291,6 +1291,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/parcels/handover/manifest': 'support',
   // 2026-12-04 — who a badge is, read at a counter with the pass it was shown (the driver's name, plate and badge picture).
   'POST sbg/fleet/badges/read': 'support',
+  // 2026-12-06 — the number on a driver's card, checked at a counter with no badge photo to compare: matches or not, nothing kept.
+  'POST sbg/fleet/badges/check-id': 'support',
   'POST sbg/payout-number': 'none',
   'POST sbg/payout-number/code': 'none',
   'POST sbg/payout-number/bank': 'none',

@@ -361,6 +361,13 @@ export function createAgentApi(sbg: SbgClient) {
      */
     readBadge: (driverBadgeId: string) => sbg.request((c) => c.POST('/v1/sbg/fleet/badges/read', { body: { driverBadgeId } })),
 
+    /**
+     * 2026-12-06 — the number on a driver's ID card or passport, where no badge photo is shown: whether it is the number on
+     * record, and nothing else. `foreignDocument`: a card or passport from another country, not a BSN (idNumbers.ts).
+     */
+    checkBadgeId: (driverBadgeId: string, idNumber: string, foreignDocument: boolean) =>
+      sbg.request((c) => c.POST('/v1/sbg/fleet/badges/check-id', { body: { driverBadgeId, idNumber, ...(foreignDocument ? { foreignDocument: true } : {}) } })),
+
     handover: (
       agentDid: string,
       driverBadgeId: string,

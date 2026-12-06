@@ -330,6 +330,22 @@ export class BadgeHolderView {
   photo?: string;
   /** A bus driver on staff's corridor list, who has no app and so no picture. */
   corridor?: boolean;
+  /**
+   * 2026-12-06 — no badge photo to compare (the owner: "we can ask the number on the id document for dutch nationals"): the
+   * counter may type the number on the driver's ID card or passport and is told only whether it is the number on record
+   * (fleet/badges/check-id). Absent where a photo is shown, and for a bus driver on staff's list, who has no number here.
+   */
+  idCheck?: boolean;
+  /** With `idCheck`: the country the driver works in, so the counter's screen says under the number where the BSN is kept out. */
+  workCountry?: string;
+}
+
+/**
+ * 2026-12-06 — the number on a driver's card, checked at a counter: whether it is the number on record, and nothing else. The
+ * number itself is never kept, shown or said back.
+ */
+export class BadgeIdCheckView {
+  matches: boolean;
 }
 
 /**

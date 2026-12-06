@@ -868,6 +868,19 @@ export class DriverService {
     return Boolean(nationalId?.trim()) && this.prints.holder('nationalId', nationalId) === did;
   }
 
+  /**
+   * 2026-12-06 — THE NUMBER ON A DRIVER'S CARD, CHECKED AT A COUNTER THAT HAS NO BADGE PHOTO TO COMPARE (the owner: "we can ask
+   * the number on the id document for dutch nationals"): whether it is the number this registration holds, and nothing else.
+   * It is compared as a keyed print, and never kept, shown or said back. A BSN where the BSN is kept out is refused before
+   * anything is done with it, as at every door that takes an ID number (id-numbers.ts).
+   */
+  numberOnCardMatches(did: string, idNumber: string | undefined, opts: { foreignDocument?: boolean } = {}): boolean {
+    const typed = idNumber?.trim() ?? '';
+    if (!typed) throw refused('FIELD_REQUIRED', said('refuse.driver.idNumberToCheck'), { field: 'idNumber' });
+    refuseBsn(this.countryOfWork(did), typed, { field: 'idNumber', foreignDocument: opts.foreignDocument });
+    return this.holdsNationalId(did, typed);
+  }
+
   /* --- a national ID two people say is theirs (id-dispute.service.ts) --- */
 
   /** The key a national ID number is kept under. The number itself is never stored beside it. */

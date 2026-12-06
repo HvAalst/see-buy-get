@@ -329,6 +329,17 @@ export class ReadBadgeDto {
   @IsString() @MaxLength(200) driverBadgeId!: string;
 }
 
+/**
+ * 2026-12-06 — the number on a driver's ID card or passport, typed at a counter that has no badge photo to compare, with the
+ * pass the counter was shown (BadgeIdCheckView). Optional here so a missing number is refused in the reader's language.
+ */
+export class CheckBadgeIdDto {
+  @IsString() @MaxLength(200) driverBadgeId!: string;
+  @IsOptional() @IsString() @MaxLength(40) idNumber?: string;
+  /** The number of a card or passport from another country, not a BSN (id-numbers.ts). */
+  @IsOptional() @IsBoolean() foreignDocument?: boolean;
+}
+
 /** The driver's pass, shown: the bus's list is read with it (the handover itself checks it again). */
 export class HandoverManifestDto {
   @IsOptional() @IsString() agentDid?: string; // operator-override only; normal actors are pinned to their token

@@ -168,6 +168,7 @@ describe('every door anybody can knock on', () => {
     'sbg/mdps/:id/carrier-moves': 60, // a hub hands goods to a hub carrier
     'sbg/fleet/drivers/:did/take-over': 20, // a driver takes over a broken-down vehicle's loads by the other driver's pass
     'sbg/fleet/badges/read': 240, // 2026-12-04 — a counter reads who a badge is (name, plate, picture) before handing over
+    'sbg/fleet/badges/check-id': 60, // 2026-12-06 — a counter with no badge photo checks the number on the driver's card
   };
   const SIGNED_IN_DOORS = [
     ...DOORS,

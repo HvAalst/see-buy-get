@@ -889,7 +889,8 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Accepted: every counter shows the new face from then on. Whoever sent it is told. The driver is told too: a fleet’s driver is told their badge photo was changed, so they can say so if it is not them.",
       "A photo taken off is deleted at once, and counters see the driver’s name and plate only until a new photo has been compared with the ID. A photo put back is shown again, and “This is not me” no longer takes it off: a driver who still says so writes from the help’s “Write to us”, and it reaches Messages.",
       "Nobody is shown the number another member of staff typed: the list says only who read a renewed card, and when. Whoever read it cannot record it alone.",
-      "A driver who says the photo is not them, and a renewed card waiting for a second reading, are told to staff at once, even with the console open; the help about notices says how."
+      "A driver who says the photo is not them, and a renewed card waiting for a second reading, are told to staff at once, even with the console open; the help about notices says how.",
+      "With no badge photo, a counter is told to compare the face and the name with the driver’s ID card, passport or driving licence, and may type the number of the ID card or passport the driver signed up with: it is told only whether that is the number on record. Nothing typed is kept, and a BSN is refused before it is compared. A renewed card’s number does not match until two of us have recorded it, as in the steps above."
     ]
   },
   // 2026-12-05 — what is counted when a code is typed wrong, for when a shop, a hub, a fleet or a driver asks.

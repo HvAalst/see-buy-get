@@ -41,7 +41,7 @@ export function HandoverCard({ state, actions }: { state: MdpState; actions: Mdp
                         <ScanField id={`hand-${h.parcelId}`} label={t('mdp.handover.passLabel')} value={pass} onValue={(v) => setPasses((p) => ({ ...p, [h.parcelId]: v }))} expect="badge" placeholder={t('mdp.handover.passScan')} upper />
                       </span>
                       {/* 2026-12-04 — who the pass is: the face and name to match with the driver at the counter. */}
-                      <BadgeHolder shown={pass} read={actions.readBadge} />
+                      <BadgeHolder shown={pass} read={actions.readBadge} checkId={actions.checkBadgeId} />
                       <Button full={false} chevron={false} busy={state.busy === `hand:${h.parcelId}`} disabled={!pass.trim()} onClick={() => void actions.handToDriver(h.parcelId, pass.trim())}>
                         {t('mdp.handover.hand')}
                       </Button>

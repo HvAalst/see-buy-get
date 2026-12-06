@@ -78,6 +78,13 @@ export function createMdpApi(sbg: SbgClient) {
      */
     readBadge: (driverBadgeId: string) => sbg.request((c) => c.POST('/v1/sbg/fleet/badges/read', { body: { driverBadgeId } })),
 
+    /**
+     * 2026-12-06 — the number on a driver's ID card or passport, where no badge photo is shown: whether it is the number on
+     * record, and nothing else. `foreignDocument`: a card or passport from another country, not a BSN (idNumbers.ts).
+     */
+    checkBadgeId: (driverBadgeId: string, idNumber: string, foreignDocument: boolean) =>
+      sbg.request((c) => c.POST('/v1/sbg/fleet/badges/check-id', { body: { driverBadgeId, idNumber, ...(foreignDocument ? { foreignDocument: true } : {}) } })),
+
     /** Scan a full bag onto the bus — every parcel inside goes On_Bus in one move. */
     loadBag: (code: string, driverBadgeId: string) =>
       sbg.request((c) => c.POST('/v1/sbg/totes/{code}/load', { params: { path: { code } }, body: { driverBadgeId, observedAt: new Date().toISOString() } })),

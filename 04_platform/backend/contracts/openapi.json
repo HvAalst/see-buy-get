@@ -20389,6 +20389,38 @@
         ]
       }
     },
+    "/v1/sbg/fleet/badges/check-id": {
+      "post": {
+        "operationId": "Sbg.checkBadgeId",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckBadgeIdDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadgeIdCheckView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-06 — THE NUMBER ON A DRIVER'S CARD, CHECKED AT A COUNTER THAT HAS NO BADGE PHOTO TO COMPARE (the owner: \"we can ask\nthe number on the id document for dutch nationals\"): read with the pass the counter was shown, proved as at every door,\nand answered with whether the number typed is the one the driver signed up with: never the number, and nothing kept. A\nbadge photo shown is compared instead, so the door says so; a bus driver on staff's list has no number here. In the\nNetherlands it is the card's own number: a BSN is refused before anything is done with it (DriverService.numberOnCardMatches).",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/parcels/handover/manifest": {
       "post": {
         "operationId": "Sbg.handoverManifest",
@@ -78267,11 +78299,50 @@
           "corridor": {
             "type": "boolean",
             "description": "A bus driver on staff's corridor list, who has no app and so no picture."
+          },
+          "idCheck": {
+            "type": "boolean",
+            "description": "2026-12-06 — no badge photo to compare (the owner: \"we can ask the number on the id document for dutch nationals\"): the\ncounter may type the number on the driver's ID card or passport and is told only whether it is the number on record\n(fleet/badges/check-id). Absent where a photo is shown, and for a bus driver on staff's list, who has no number here."
+          },
+          "workCountry": {
+            "type": "string",
+            "description": "With `idCheck`: the country the driver works in, so the counter's screen says under the number where the BSN is kept out."
           }
         },
         "required": [
           "badgeId",
           "name"
+        ]
+      },
+      "CheckBadgeIdDto": {
+        "type": "object",
+        "properties": {
+          "driverBadgeId": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "idNumber": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "foreignDocument": {
+            "type": "boolean",
+            "description": "The number of a card or passport from another country, not a BSN (id-numbers.ts)."
+          }
+        },
+        "required": [
+          "driverBadgeId"
+        ]
+      },
+      "BadgeIdCheckView": {
+        "type": "object",
+        "properties": {
+          "matches": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "matches"
         ]
       },
       "HandoverManifestDto": {

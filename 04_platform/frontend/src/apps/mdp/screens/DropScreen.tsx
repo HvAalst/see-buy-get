@@ -93,7 +93,7 @@ export function DropScreen({ state, actions }: DropScreenProps) {
           </Card>
           {crossing ? (
             <Card>
-              <TransferFields fromCountry={bag.fromCountry!} value={transfer} onChange={setTransfer} upload={(f) => actions.uploadPhoto(f, 'seal')} disabled={busy} readBadge={actions.readBadge} />
+              <TransferFields fromCountry={bag.fromCountry!} value={transfer} onChange={setTransfer} upload={(f) => actions.uploadPhoto(f, 'seal')} disabled={busy} readBadge={actions.readBadge} checkBadgeId={actions.checkBadgeId} />
               {handover && 'error' in handover && transfer.pass.trim() ? <p class="hint">{t(handover.error)}</p> : null}
             </Card>
           ) : null}

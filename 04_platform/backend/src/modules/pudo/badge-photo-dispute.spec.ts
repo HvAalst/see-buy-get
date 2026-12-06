@@ -383,4 +383,38 @@ describe('a badge photo said not to be the driver, taken off or put back, and a 
       expect(governmentIdOf(d.did)).toBe('KE-20051');
     });
   });
+
+  /**
+   * 2026-12-06 — THE NUMBER ON A DRIVER'S CARD, CHECKED AT A COUNTER THAT HAS NO BADGE PHOTO TO COMPARE (the owner: "we can ask
+   * the number on the id document for dutch nationals"): whether it is the number on record, and nothing else.
+   */
+  describe('the number on the card, checked at a counter with no badge photo', () => {
+    it('says whether it is the number they signed up with, typed as people type it, and keeps nothing of it', () => {
+      const d = rider('KE-30001');
+      const other = rider('KE-30002');
+      expect(drivers.numberOnCardMatches(d.did, 'KE-30001')).toBe(true);
+      expect(drivers.numberOnCardMatches(d.did, ' ke 30001 ')).toBe(true);
+      expect(drivers.numberOnCardMatches(d.did, 'KE-30002')).toBe(false);
+      expect(drivers.numberOnCardMatches(d.did, 'KE-39999')).toBe(false);
+      expect(drivers.numberOnCardMatches(other.did, 'KE-30002')).toBe(true);
+      // Nothing kept: a number checked is held by nobody afterwards; the vault and the register are as they were.
+      expect(drivers.nationalIdHolderOfKey(drivers.nationalIdKey('KE-39999'))).toBeUndefined();
+      expect(governmentIdOf(d.did)).toBe('KE-30001');
+      expect(told).toEqual([]);
+      // No number: said, in the field's name.
+      expect(refusal(() => drivers.numberOnCardMatches(d.did, '  '))).toMatchObject({ code: 'FIELD_REQUIRED', params: { field: 'idNumber' } });
+      expect(refusal(() => drivers.numberOnCardMatches(d.did, undefined))).toMatchObject({ code: 'FIELD_REQUIRED', message: expect.stringMatching(/Type the number on the driver’s ID card or passport/) });
+    });
+
+    it('in the Netherlands: the card’s own number; a BSN refused before it is compared; nine digits from another country, once said so', () => {
+      const d = drivers.register({ displayName: 'Sanne', fullName: 'Sanne Bakker', nationalId: 'NP3333333', mobile: phone('NL'), licenceClasses: ['bike'], jurisdiction: 'NL' } as never);
+      expect(drivers.numberOnCardMatches(d.did, 'np3333333')).toBe(true);
+      expect(refusal(() => drivers.numberOnCardMatches(d.did, BSN))).toMatchObject({ code: 'INVALID_INPUT', params: { field: 'idNumber', bsn: true } });
+      expect(refusal(() => drivers.numberOnCardMatches(d.did, '1234.56.782'))).toMatchObject({ params: { bsn: true } });
+      expect(drivers.numberOnCardMatches(d.did, BSN, { foreignDocument: true })).toBe(false);
+      // A driver in Kenya: nine digits are a number like any other.
+      const k = rider('123456782');
+      expect(drivers.numberOnCardMatches(k.did, BSN)).toBe(true);
+    });
+  });
 });

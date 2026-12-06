@@ -100,6 +100,21 @@ describe('the counter’s reads', () => {
     expect(server.called('readBadge')).toHaveLength(1);
   });
 
+  // 2026-12-06 — the number on the driver's card, where no badge photo is shown.
+  it('the number on the driver’s card: checked with the pass in the field, the answer as it came, nothing asked without both', async () => {
+    const server = standInServer(openHub({ checkBadgeId: { data: { matches: true } } }));
+    app = await runHubApp(server);
+    server.clear();
+    expect(await app.actions.checkBadgeId('DRV-7CFC59B2-482913', 'NP3333333', false)).toEqual({ data: { matches: true }, error: null });
+    expect(server.called('checkBadgeId')).toEqual([['DRV-7CFC59B2-482913', 'NP3333333', false]]);
+    server.answers.checkBadgeId = { data: { matches: false } };
+    expect(await app.actions.checkBadgeId('DRV-7CFC59B2-482913', '123456782', true)).toEqual({ data: { matches: false }, error: null });
+    expect(server.called('checkBadgeId')[1]).toEqual(['DRV-7CFC59B2-482913', '123456782', true]);
+    expect(await app.actions.checkBadgeId('', 'NP3333333', false)).toBeNull();
+    expect(await app.actions.checkBadgeId('DRV-7CFC59B2-482913', '', false)).toBeNull();
+    expect(server.called('checkBadgeId')).toHaveLength(2);
+  });
+
   it('a bag’s tag with its typing closed is said as closed; a refusal or no answer is not', async () => {
     const server = standInServer(openHub({ bagSticker: { data: { typingClosed: true } } }));
     app = await runHubApp(server);

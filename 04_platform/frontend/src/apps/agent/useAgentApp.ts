@@ -27,7 +27,7 @@ import { priceFromRow, type CounterPriceRow } from './counterPrice';
 import { sealTries, type SealTries, type TamperUnit, type UnitHold } from '../../shared/tamper';
 import type { BagClosedWith } from '../../shared/bagSeal';
 import { t } from '../../shared/i18n'; // plain t(): toasts/notes are built at action time in the shop's active locale
-import { errorSentence, refusalSentence, type BadgeRead, type LiveTagRead } from '../../shared/ui';
+import { errorSentence, refusalSentence, type BadgeIdCheck, type BadgeRead, type LiveTagRead } from '../../shared/ui';
 import { stickerProof, stickerScanned } from '../../shared/sticker';
 import { goodsWordAsked } from '../../shared/ui/GoodsWord';
 import { fiscalBody, fiscalCodesAsked, type FiscalCard, type FiscalCodeBody } from '../../shared/fiscal-codes';
@@ -1483,6 +1483,14 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
    * their badge photo, read with the pass in the field (shared/ui/BadgeHolder.tsx), the answer as it came.
    */
   const readBadge = useCallback<BadgeRead>(async (shown) => (client && shown ? client.api.readBadge(shown) : null), [client]);
+  /**
+   * 2026-12-06 — THE NUMBER ON THE DRIVER'S CARD, where no badge photo is shown (the owner: "we can ask the number on the id
+   * document for dutch nationals"): whether it is the number on record, the answer as it came. Nothing of it is kept here.
+   */
+  const checkBadgeId = useCallback<BadgeIdCheck>(
+    async (shown, idNumber, foreignDocument) => (client && shown && idNumber ? client.api.checkBadgeId(shown, idNumber, foreignDocument) : null),
+    [client],
+  );
   /**
    * 2026-12-04 — A BAG'S TAG TO PRINT, as the paper sheet shows it (the review of 12-04: a bag made here had no tag once it
    * left this screen): its QR code and check code as a picture, to put on the bag. Its refusal, or no picture, said.
@@ -3183,6 +3191,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       setReceiveCheck,
       bagSticker,
       readBadge,
+      checkBadgeId,
       bagTagPaper,
       openClosedBag,
       renewBagTag,

@@ -66,6 +66,8 @@ const SENT_FROM: Record<string, string> = {
 const SENT_AS: Record<string, RegExp[]> = {
   // The card read: the answer handed from the row's form to its read, and from there to the server.
   'apps/tower/screens/IdDisputesScreen.tsx': [/onRead\(number\.trim\(\), foreign\)/, /readIdCard\([^)]*\bforeign\)/],
+  // 2026-12-06 — the number on a driver's card at a counter: handed to the screen's check, which both apps send (below).
+  'shared/ui/BadgeHolder.tsx': [/check\(pass, number, foreign\)/],
 };
 /** The console and the Business app are drawn in the console's look; the front door and the account screens load no short forms. */
 const CONSOLE_LOOK = /^apps\/(tower|business)\//;
@@ -126,8 +128,19 @@ describe('every ID number typed, and every photo of an ID, says what the country
         'shared/account/IdDisputeCase.tsx',
         'shared/account/IdDisputeOpen.tsx',
         'shared/account/TroubleSheet.tsx',
+        // 2026-12-06 — a counter with no badge photo checks the number on the driver's card (the Shop and Hub apps).
+        'shared/ui/BadgeHolder.tsx',
       ].sort(),
     );
+    // Both counter apps send the answer "from another country" with that check.
+    for (const persona of ['agent', 'mdp']) {
+      expect(readFileSync(join(SRC, `lib/sbg/personas/${persona}.ts`), 'utf8'), `${persona}: the check of a card's number never says "from another country"`).toMatch(
+        /checkBadgeId:[^;]*foreignDocument \? \{ foreignDocument: true \}/,
+      );
+    }
+    // A number shaped like a BSN, where the BSN is kept out, never leaves the counter's phone unless the card is from elsewhere.
+    expect(files.find((f) => f.name === 'shared/ui/BadgeHolder.tsx')?.src).toMatch(/const heldBack = !foreign && noBsnIn\(country\) && looksLikeBsn\(number\);/);
+    expect(files.find((f) => f.name === 'shared/ui/BadgeHolder.tsx')?.src).toMatch(/if \(!number \|\| heldBack \|\| busy\) return;/);
   });
 
   it('each note in its screen’s look, in words its app has loaded, and told what is typed where the country is known', () => {

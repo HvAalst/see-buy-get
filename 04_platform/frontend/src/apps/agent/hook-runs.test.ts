@@ -358,4 +358,21 @@ describe('who a badge is, read at the counter', () => {
     expect(server.called('readBadge')).toHaveLength(1);
     await app.stop();
   });
+
+  // 2026-12-06 — the number on the driver's card, where no badge photo is shown: the pass and the number exactly as given, and
+  // the answer "from another country"; nothing asked without a pass or a number.
+  it('checks the number on the driver’s card with the pass in the field, and gives back the answer as it came', async () => {
+    const server = standInServer(openShop({ checkBadgeId: { data: { matches: true } } }));
+    const app = await runShopApp(server);
+    server.clear();
+    expect(await app.actions.checkBadgeId('DRV-7CFC59B2-482913', 'KE-30001', false)).toEqual({ data: { matches: true }, error: null });
+    expect(server.called('checkBadgeId')).toEqual([['DRV-7CFC59B2-482913', 'KE-30001', false]]);
+    server.answers.checkBadgeId = { data: { matches: false } };
+    expect(await app.actions.checkBadgeId('DRV-7CFC59B2-482913', '123456782', true)).toEqual({ data: { matches: false }, error: null });
+    expect(server.called('checkBadgeId')[1]).toEqual(['DRV-7CFC59B2-482913', '123456782', true]);
+    expect(await app.actions.checkBadgeId('', 'KE-30001', false)).toBeNull();
+    expect(await app.actions.checkBadgeId('DRV-7CFC59B2-482913', '', false)).toBeNull();
+    expect(server.called('checkBadgeId')).toHaveLength(2);
+    await app.stop();
+  });
 });

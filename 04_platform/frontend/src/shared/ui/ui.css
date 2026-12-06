@@ -3124,6 +3124,16 @@ button.chip--on::before,
   line-height: 1.4;
   color: var(--tx);
 }
+/* 2026-12-06 — the number on the driver's card, checked under the card where no badge photo is shown: its field, the line
+   that nothing is kept, the button and the answer, said in words with an icon, never by a colour alone. */
+.badgeholder__idcheck {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+.badgeholder__idcheck .field {
+  margin: 0;
+}
 /* 2026-11-01 — Share SeeBuyGet: the sheet every app's menu opens (shared/account/ShareSheet.tsx), styled here so it
    looks the same in the shop, hub, driver, fleet, store and business apps, none of which carry the Send app's rows. */
 .share__lede {

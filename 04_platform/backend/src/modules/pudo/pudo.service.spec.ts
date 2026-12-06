@@ -8333,8 +8333,11 @@ describe('PUDO Light', () => {
       const { origin, d, badge, pass } = onShift();
       const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
       const read = (shown: string) => controller.readBadge({ driverBadgeId: shown } as never, asShop(origin.did));
-      // A rider's papers carry no picture: the name and the plate of the vehicle of their shift.
-      expect(read(pass)).toEqual({ badgeId: badge, name: d.displayName, plate: `PS-${seq}` });
+      // A rider's papers carry no picture: the name and the plate of the vehicle of their shift — and, with no picture to compare,
+      // the number on their card may be checked (2026-12-06), with the country they work in for the line under it.
+      const noPicture = { badgeId: badge, name: d.displayName, plate: `PS-${seq}`, idCheck: true, workCountry: drivers.countryOfWork(d.did) };
+      expect(noPicture.workCountry).toMatch(/^[A-Z]{2}$/);
+      expect(read(pass)).toEqual(noPicture);
       // The picture their fleet added: its small copy, inline — no link the photo store would refuse a counter.
       const face = media.upload({ ownerDid: 'did:glos:pass-fleet', kind: 'avatar', dataUrl: PNG, thumbDataUrl: PNG }).mediaId;
       drivers.get(d.did).portrait = { photoRef: face, addedAt: new Date().toISOString() };
@@ -8350,7 +8353,7 @@ describe('PUDO Light', () => {
       Object.assign(ref, { hasThumb: true, contentType: 'application/pdf' });
       expect(read(pass)).not.toHaveProperty('photo');
       Object.assign(ref, { contentType: 'image/png', status: 'expired' });
-      expect(read(pass)).toEqual({ badgeId: badge, name: d.displayName, plate: `PS-${seq}` });
+      expect(read(pass)).toEqual(noPicture);
       // Nobody is shown without the pass: the badge number alone, a wrong code, nothing at all.
       expect(() => read(badge)).toThrow(/badge number on its own hands over nothing/);
       expect(() => read(`${badge}-${pass.slice(-6).replace(/\d/g, (c) => String((Number(c) + 3) % 10))}`)).toThrow(/not the code on the driver’s phone/);
@@ -8366,6 +8369,75 @@ describe('PUDO Light', () => {
       const bus = corridors.addDriver({ driverDid: 'did:glos:pass-bus-read', name: 'Bus Read', corridorId: corridor.corridorId });
       expect(read(bus.badgeId)).toEqual({ badgeId: bus.badgeId, name: 'Bus Read', corridor: true });
       expect(() => read('NOBODY-123456')).toThrow(/Unknown driver badge/);
+    });
+
+    // 2026-12-06 — THE NUMBER ON A DRIVER'S CARD, CHECKED AT A COUNTER THAT HAS NO BADGE PHOTO TO COMPARE (the owner: "we can ask
+    // the number on the id document for dutch nationals"): whether it is the number on record, never the number, nothing kept.
+    it('lets a counter with no badge photo check the number on the driver’s card: whether it is theirs, and nothing else', () => {
+      const { origin, d, badge, pass } = onShift();
+      const mine = `PASS-${seq}`;
+      const other = onShift();
+      const theirs = `PASS-${seq}`;
+      const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      const check = (shown: string, idNumber?: string, more: Record<string, unknown> = {}) =>
+        controller.checkBadgeId({ driverBadgeId: shown, idNumber, ...more } as never, asShop(origin.did)) as { matches: boolean };
+      const read = (shown: string) => controller.readBadge({ driverBadgeId: shown } as never, asShop(origin.did)) as { idCheck?: boolean; workCountry?: string };
+      const replaced: unknown[] = [];
+      events.subscribe(GlosEvent.Pudo.DriverPassReplaced, (e) => void replaced.push(e.payload));
+      const wrong = (k: number) => `${badge}-${pass.slice(-6).replace(/\d/g, (c) => String((Number(c) + k) % 10))}`;
+
+      // The number they signed up with, typed as people type it: theirs. Only that is said back, nothing of the number.
+      expect(check(pass, ` ${mine.toLowerCase().replace('-', ' - ')} `)).toEqual({ matches: true });
+      expect(check(fleet.handoverQrFor(d.did)!, mine)).toEqual({ matches: true });
+      // Another driver's number, or one nobody holds: not theirs, and not whose it is either.
+      expect(check(pass, theirs)).toEqual({ matches: false });
+      expect(check(pass, 'NOBODY-1')).toEqual({ matches: false });
+      expect(check(other.pass, theirs)).toEqual({ matches: true });
+      // Nothing is kept of a number checked: nobody holds it afterwards, and the driver's own is still theirs alone.
+      expect(drivers.nationalIdHolderOfKey(drivers.nationalIdKey('NOBODY-1'))).toBeUndefined();
+      expect(drivers.holdsNationalId(d.did, mine)).toBe(true);
+
+      // No number: said before the driver's pass is tried, so five of them with a wrong code count no wrong code at all.
+      for (let k = 1; k <= 5; k += 1) expect(() => check(wrong(k), ' ')).toThrow(/Type the number on the driver’s ID card or passport/);
+      expect(replaced).toEqual([]);
+      // The pass is proved as at every door: the badge number alone, a wrong code, nothing at all.
+      expect(() => check(badge, mine)).toThrow(/badge number on its own hands over nothing/);
+      expect(() => check(wrong(1), mine)).toThrow(/not the code on the driver’s phone/);
+      expect(() => check('  ', mine)).toThrow(/Scan the badge on the driver’s phone/);
+
+      // A badge photo shown: compared instead — the read offers no check, and the door says so.
+      const face = media.upload({ ownerDid: 'did:glos:pass-fleet', kind: 'avatar', dataUrl: PNG, thumbDataUrl: PNG }).mediaId;
+      drivers.get(d.did).portrait = { photoRef: face, addedAt: new Date().toISOString() };
+      expect(read(pass)).not.toHaveProperty('idCheck');
+      expect(read(pass)).not.toHaveProperty('workCountry');
+      expect(() => check(pass, mine)).toThrow(/Counters see this driver’s badge photo: compare that face/);
+      // Gone from the counters (its file expired): the check is offered again.
+      Object.assign(media.get(face)!, { status: 'expired' });
+      expect(read(pass)).toMatchObject({ idCheck: true });
+      expect(check(pass, mine)).toEqual({ matches: true });
+
+      // A driver who cannot take a load now is said as such, never why; a bus driver on staff's list has no number here.
+      drivers.get(d.did).status = 'SUSPENDED';
+      expect(() => check(pass, mine)).toThrow(/That driver cannot take on a load right now/);
+      drivers.get(d.did).status = 'ACTIVE';
+      const corridor = corridors.forZones('NorthTown', 'SouthTown')!;
+      const bus = corridors.addDriver({ driverDid: 'did:glos:pass-bus-check', name: 'Bus Check', corridorId: corridor.corridorId });
+      expect(() => check(bus.badgeId, 'BUS-1')).toThrow(/keeps no ID number of a bus driver on a route’s list/);
+      expect(() => check('NOBODY-123456', 'X-1')).toThrow(/Unknown driver badge/);
+
+      // Working in the Netherlands: the card's own number. A BSN is refused before it is compared; a card from another country
+      // with nine digits, once said so, is compared as any number.
+      drivers.get(d.did).jurisdiction = 'NL';
+      expect(read(pass)).toMatchObject({ idCheck: true, workCountry: 'NL' });
+      let refusedAs: unknown;
+      try {
+        check(pass, '123456782');
+      } catch (e) {
+        refusedAs = e;
+      }
+      expect(refusedAs).toMatchObject({ code: 'INVALID_INPUT', params: { field: 'idNumber', bsn: true } });
+      expect(check(pass, '123456782', { foreignDocument: true })).toEqual({ matches: false });
+      expect(check(pass, mine)).toEqual({ matches: true });
     });
 
     // 2026-12-05 — A BADGE PHOTO ANY TIME, shown at the counters only once staff have compared it with the driver's ID and read

@@ -202,7 +202,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'partner-what-we-owe', apps: ['partner'], group: 'daily', steps: 3, notes: ['note', 'note', 'note', 'why'] },
   { id: 'partner-money', apps: ['partner'], group: 'daily', steps: 4, notes: ['note', 'note', 'note', 'note', 'rare'] },
   { id: 'partner-weekly-statement', apps: ['partner'], group: 'daily', steps: 3, notes: ['note', 'note', 'note'] },
-  { id: 'hub-floor-round', apps: ['mdp'], group: 'daily', steps: 6, notes: ['note', 'note', 'note'] },
+  // 2026-12-06 — note 4: no badge photo under a driver's badge: their ID compared, and the number on it checked.
+  { id: 'hub-floor-round', apps: ['mdp'], group: 'daily', steps: 6, notes: ['note', 'note', 'note', 'careful'] },
   { id: 'hub-down', apps: ['mdp'], group: 'wrong', steps: 6, notes: ['note', 'careful'] },
   { id: 'sort-or-hand-out', apps: ['mdp'], group: 'start', steps: 6, notes: ['note', 'note'] },
   { id: 'zones-you-serve', apps: ['mdp'], group: 'start', steps: 4, notes: ['note'] },
@@ -216,7 +217,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'shop-closed', apps: ['driver'], group: 'wrong', steps: 5, notes: ['note'] },
   { id: 'road-route-and-badge', apps: ['driver'], group: 'daily', steps: 5, notes: ['note', 'note'] },
   // 2026-12-05 — the badge photo counters see: a courier sends a new one with their ID, a fleet's driver gets theirs from the office.
-  { id: 'badge-photo', apps: ['driver'], group: 'account', steps: 6, notes: ['careful', 'why'] },
+  // 2026-12-06 — note 3: with none, a counter asks for the ID card or passport and may check its number.
+  { id: 'badge-photo', apps: ['driver'], group: 'account', steps: 6, notes: ['careful', 'why', 'note'] },
   { id: 'what-is-aboard', apps: ['driver', 'fleet'], group: 'freight', steps: 5, notes: ['note'] },
   { id: 'romania-bulgaria-codes', apps: ['driver', 'fleet'], group: 'freight', steps: 5, notes: ['note', 'why'] },
   { id: 'moyale-border-manifest', apps: ['driver', 'fleet'], group: 'freight', steps: 4, notes: ['note'] },
@@ -255,7 +257,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'take-in-a-parcel', apps: ['agent'], group: 'daily', steps: 7, notes: ['note', 'note', 'note', 'careful', 'rare'] },
   { id: 'take-in-a-booked-parcel', apps: ['agent'], group: 'daily', steps: 5, notes: ['note', 'note'] },
   { id: 'hand-out-a-parcel', apps: ['agent'], group: 'daily', steps: 7, notes: ['careful', 'note', 'note'] },
-  { id: 'bus-and-bags', apps: ['agent'], group: 'daily', steps: 8, notes: ['note', 'careful', 'note'] },
+  // 2026-12-06 — note 4: no badge photo under a driver's badge: their ID compared, and the number on it checked.
+  { id: 'bus-and-bags', apps: ['agent'], group: 'daily', steps: 8, notes: ['note', 'careful', 'note', 'careful'] },
   { id: 'undo-a-drop-off', apps: ['agent'], group: 'wrong', steps: 3, notes: ['careful'] },
   { id: 'close-the-shop-for-now', apps: ['agent'], group: 'daily', steps: 3, notes: ['note'] },
   { id: 'wallet-and-earnings', apps: ['agent'], group: 'daily', steps: 5, notes: ['note', 'note'] },

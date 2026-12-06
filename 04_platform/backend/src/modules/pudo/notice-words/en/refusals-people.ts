@@ -108,6 +108,10 @@ export const EN_REFUSALS_PEOPLE = {
   'refuse.driver.renewedIdNoneWaiting': 'No renewed card’s number waits for a second reading for this driver: read it, and a second member of staff reads it too',
   'refuse.driver.renewedIdSecond': 'You read this number yourself: a second, different member of staff reads it too',
   'refuse.driver.renewedIdDiffers': 'That is not the number the first member of staff read. Read the card again; if you are sure, put your reading in its place, and somebody else reads it too',
+  // 2026-12-06 — the number on a driver's card, checked at a counter that has no badge photo to compare (fleet/badges/check-id).
+  'refuse.driver.idNumberToCheck': 'Type the number on the driver’s ID card or passport',
+  'refuse.driver.idCheckPhotoShown': 'Counters see this driver’s badge photo: compare that face with the person in front of you',
+  'refuse.driver.idCheckBusDriver': 'SeeBuyGet keeps no ID number of a bus driver on a route’s list: compare the face and the name with their ID card',
   'refuse.driver.fleetDepotAddress': 'A fleet’s driver carries for the fleet: the fleet’s depot is the carrier’s address on the notes',
   'refuse.driver.businessAddress': 'Give your business address, or pin the station you work from',
   'refuse.driver.fleetInsurance': 'A fleet’s driver is covered by the fleet’s insurance: the fleet’s office sends its policy from the Fleet app',

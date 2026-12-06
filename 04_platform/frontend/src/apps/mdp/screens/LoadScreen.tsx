@@ -97,7 +97,7 @@ export function LoadScreen({ state, actions }: LoadScreenProps) {
               upper
             />
             {/* 2026-12-04 — who the pass is: the face and name to match with the driver at the bay. */}
-            <BadgeHolder shown={f.badge} read={actions.readBadge} />
+            <BadgeHolder shown={f.badge} read={actions.readBadge} checkId={actions.checkBadgeId} />
             <p class="card__note">{t('mdp.load.oneScan')}</p>
           </Card>
 

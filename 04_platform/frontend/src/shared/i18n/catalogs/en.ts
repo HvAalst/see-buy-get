@@ -872,9 +872,17 @@ export const en = {
   'common.badgeHolder.noSignal': 'No signal, so whose badge this is cannot be shown. It shows here by itself when there is signal.',
   'common.badgeHolder.photoAlt': 'Badge photo of {name}',
   'common.badgeHolder.vehicle': 'Vehicle {plate}',
-  'common.badgeHolder.noPhoto': 'No badge photo has been added for this driver.',
+  'common.badgeHolder.noPhoto': 'No badge photo: look at their ID card, passport or driving licence, and compare the face and the name.',
   'common.badgeHolder.corridor': 'A bus driver SeeBuyGet listed for this route: no badge photo.',
   'common.badgeHolder.check': 'Is this the person in front of you? If not, hand nothing over.',
+  // 2026-12-06 — the number on the driver's card, checked where no badge photo is shown (BadgeIdCheckField).
+  'common.badgeHolder.idNumber': 'Number on the ID card or passport they signed up with',
+  'common.badgeHolder.idCheck': 'Check the number',
+  'common.badgeHolder.idNotKept': 'You are told only whether it is the number SeeBuyGet has. It is not kept, and nobody is shown it.',
+  'common.badgeHolder.idMatches': 'This is the number SeeBuyGet has for {name}.',
+  'common.badgeHolder.idDiffers': 'This is not the number SeeBuyGet has for this driver.',
+  'common.badgeHolder.idDiffersWhat': 'It may be another card of theirs: ask for the one they signed up with. In doubt, hand nothing over.',
+  'common.badgeHolder.idNoSignal': 'No signal, so the number cannot be checked. Tap “Check the number” again when there is signal.',
   // 2026-12-05 — the badge photo counters see now, for the driver and their fleet's office (shared/ui/BadgePhotoShown.tsx).
   'common.badgePhoto.shownTitle': 'What counters see now',
   'common.badgePhoto.alt': 'The badge photo of {name} that counters see',

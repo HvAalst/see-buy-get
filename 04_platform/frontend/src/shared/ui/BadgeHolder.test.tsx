@@ -3,8 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import type { SbgError } from '../../lib/sbg';
+import { ARTICLE_SPECS } from '../guide/articles';
 import { t } from '../i18n';
-import { BADGE_READ_WAIT_MS, BadgeHolder, passWhole, type BadgeHolderShown, type BadgeRead } from './BadgeHolder';
+import { enHelpApp } from '../i18n/catalogs/en.help-app';
+import { setNoBsn } from '../idNumbers';
+import { BADGE_READ_WAIT_MS, BadgeHolder, passWhole, type BadgeHolderShown, type BadgeIdCheck, type BadgeRead } from './BadgeHolder';
 
 /*
  * 2026-12-04 — WHO A BADGE IS, under the field a counter scans it into, run on a page with a stand-in clock (the owner: "go
@@ -155,5 +158,226 @@ describe('who a badge is, on a page', () => {
     await wait(BADGE_READ_WAIT_MS);
     expect(text()).toContain('Wanjiru Njeri');
     expect(text()).not.toContain('Amos Kiprotich');
+  });
+});
+
+/*
+ * 2026-12-06 — THE NUMBER ON THE DRIVER'S CARD, WHERE NO BADGE PHOTO IS SHOWN (the owner: "we can ask the number on the id
+ * document for dutch nationals"): the counter types the number on the ID card or passport the driver signed up with and is
+ * told only whether it is the number on record; in the Netherlands the card's own number, and a BSN never leaves the phone.
+ */
+describe('the number on the driver’s card, checked where no badge photo is shown', () => {
+  let host: HTMLElement;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setNoBsn(null);
+    host = document.createElement('div');
+    document.body.appendChild(host);
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+    vi.useRealTimers();
+    setNoBsn(null);
+  });
+  const noPhoto = (more: Partial<BadgeHolderShown> = {}) => amos({ photo: undefined, idCheck: true, workCountry: 'KE', ...more });
+  const show = async (shown: string, who: BadgeHolderShown, checkId: BadgeIdCheck | null | undefined, inForm?: () => void) => {
+    await act(async () => {
+      const holder = <BadgeHolder shown={shown} read={async () => ok(who)} checkId={checkId} />;
+      render(
+        inForm ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              inForm();
+            }}
+          >
+            {holder}
+          </form>
+        ) : (
+          holder
+        ),
+        host,
+      );
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(BADGE_READ_WAIT_MS);
+    });
+  };
+  const field = () => host.querySelector<HTMLInputElement>('.badgeholder__idcheck input');
+  const button = () => [...host.querySelectorAll<HTMLButtonElement>('.badgeholder__idcheck button')].find((b) => b.textContent?.includes(t('common.badgeHolder.idCheck')));
+  const type = async (value: string) => {
+    await act(async () => {
+      const input = field()!;
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+  const tap = async (el: HTMLElement | null | undefined) => {
+    await act(async () => {
+      el?.click();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+  };
+  const text = () => host.textContent ?? '';
+
+  it('says to compare the face and the name with their ID, and says only whether the number typed is the one on record', async () => {
+    let answer: { data: unknown; error: SbgError | null } = ok({ matches: true } as never);
+    const check = vi.fn<BadgeIdCheck>(async () => answer);
+    await show(PASS, noPhoto(), check);
+    expect(text()).toContain(t('common.badgeHolder.noPhoto'));
+    // The field, labelled; the line that nothing is kept; nothing to check until a number is typed.
+    const input = field()!;
+    expect(host.querySelector(`label[for="${input.id}"]`)?.textContent).toBe(t('common.badgeHolder.idNumber'));
+    expect(input.getAttribute('autocomplete')).toBe('off');
+    expect(input.getAttribute('name')).toBeNull();
+    expect(text()).toContain(t('common.badgeHolder.idNotKept'));
+    expect(button()?.disabled).toBe(true);
+    await type('   ');
+    expect(button()?.disabled).toBe(true);
+    // Typed as people type it: sent as typed, the spaces around it aside, with the pass in the field.
+    await type(' ke 30001 ');
+    await tap(button());
+    expect(check).toHaveBeenCalledWith(PASS, 'ke 30001', false);
+    expect(text()).toContain(t('common.badgeHolder.idMatches', { name: 'Amos Kiprotich' }));
+    expect(text()).not.toContain(t('common.badgeHolder.idDiffers'));
+    // Typing another number forgets the answer: it was about the number before.
+    await type('KE-39999');
+    expect(text()).not.toContain(t('common.badgeHolder.idMatches', { name: 'Amos Kiprotich' }));
+    answer = ok({ matches: false } as never);
+    await tap(button());
+    expect(text()).toContain(t('common.badgeHolder.idDiffers'));
+    expect(text()).toContain(t('common.badgeHolder.idDiffersWhat'));
+    // The answer never says the number back.
+    expect(host.querySelector('.badgeholder__idcheck .note')?.textContent).not.toContain('KE-39999');
+    // An answer that says nothing of a match, or anything but yes, is no match.
+    answer = ok({} as never);
+    await type('KE-39998');
+    await tap(button());
+    expect(text()).toContain(t('common.badgeHolder.idDiffers'));
+    answer = ok({ matches: 'false' } as never);
+    await type('KE-39997');
+    await tap(button());
+    expect(text()).toContain(t('common.badgeHolder.idDiffers'));
+    expect(text()).not.toContain(t('common.badgeHolder.idMatches', { name: 'Amos Kiprotich' }));
+  });
+
+  it('offers no number where a photo is shown, for a bus driver, where the server offers none, or where the screen cannot check', async () => {
+    const check = vi.fn<BadgeIdCheck>(async () => ok({ matches: true } as never));
+    await show(PASS, amos({ idCheck: true, workCountry: 'KE' }), check);
+    expect(field()).toBeNull();
+    await show(`${PASS.slice(0, -1)}4`, { badgeId: 'BUS-1', name: 'Bus Read', corridor: true, idCheck: true }, check);
+    expect(field()).toBeNull();
+    await show(`${PASS.slice(0, -1)}5`, noPhoto({ idCheck: undefined }), check);
+    expect(field()).toBeNull();
+    expect(text()).toContain(t('common.badgeHolder.noPhoto'));
+    await show(`${PASS.slice(0, -1)}6`, noPhoto(), undefined);
+    expect(field()).toBeNull();
+    expect(text()).toContain(t('common.badgeHolder.noPhoto'));
+    expect(check).not.toHaveBeenCalled();
+  });
+
+  it('in the Netherlands: the card’s own number said under the field, and a BSN never sent unless the card is from another country', async () => {
+    const check = vi.fn<BadgeIdCheck>(async () => ok({ matches: false } as never));
+    await show(PASS, noPhoto({ workCountry: 'NL' }), check);
+    expect(text()).toContain('never the citizen service number');
+    // Nine digits passing the eleven-test: held on the phone, the question asked at once.
+    await type('1234.56.782');
+    expect(button()?.disabled).toBe(true);
+    await act(async () => {
+      field()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    });
+    expect(check).not.toHaveBeenCalled();
+    const tick = host.querySelector<HTMLElement>('[role="checkbox"]');
+    expect(tick?.textContent).toContain(t('common.idNumber.foreign'));
+    await tap(tick);
+    expect(button()?.disabled).toBe(false);
+    await tap(button());
+    expect(check).toHaveBeenCalledWith(PASS, '1234.56.782', true);
+    // The card's own number needs no tick, and the tick taken back holds a BSN again.
+    await tap(host.querySelector<HTMLElement>('[role="checkbox"]'));
+    await type('NP3333333');
+    await tap(button());
+    expect(check).toHaveBeenLastCalledWith(PASS, 'NP3333333', false);
+    // Where the server's list leaves the Netherlands out, nothing is held back and nothing said.
+    setNoBsn([]);
+    await show(`${PASS.slice(0, -1)}4`, noPhoto({ workCountry: 'NL' }), check);
+    expect(text()).not.toContain('never the citizen service number');
+    await type('123456782');
+    expect(button()?.disabled).toBe(false);
+  });
+
+  it('says no signal, and a refusal in the server’s words; Enter checks the number and never sends the screen’s form', async () => {
+    const said = 'Counters see this driver’s badge photo: compare that face with the person in front of you';
+    let answer: { data: unknown; error: SbgError | null } | null = err('NETWORK', 0);
+    const check = vi.fn<BadgeIdCheck>(async () => answer);
+    const submitted = vi.fn();
+    await show(PASS, noPhoto(), check, submitted);
+    await type('KE-30001');
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    await act(async () => {
+      field()!.dispatchEvent(enter);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(check).toHaveBeenCalledTimes(1);
+    // The browser's own Enter (sending the form around the field) held back.
+    expect(enter.defaultPrevented).toBe(true);
+    expect(submitted).not.toHaveBeenCalled();
+    expect(text()).toContain(t('common.badgeHolder.idNoSignal'));
+    answer = null;
+    await tap(button());
+    expect(text()).toContain(t('common.badgeHolder.idNoSignal'));
+    answer = err('INVALID_STATE', 409, said);
+    await tap(button());
+    expect(text()).toContain(said);
+    expect(text()).not.toContain(t('common.badgeHolder.idNoSignal'));
+    expect(text()).not.toContain(t('common.badgeHolder.idDiffers'));
+  });
+
+  it('never shows an answer about a pass no longer in the field, and forgets the number typed for the driver before', async () => {
+    let answer: (v: { data: unknown; error: SbgError | null }) => void = () => undefined;
+    const slow = vi.fn<BadgeIdCheck>(() => new Promise((resolve) => (answer = resolve)));
+    await show(PASS, noPhoto(), slow);
+    await type('KE-30001');
+    await tap(button());
+    expect(slow).toHaveBeenCalledTimes(1);
+    // Another driver's pass in the field before the answer comes.
+    await show('DRV-11AA22BB-135790', noPhoto({ name: 'Wanjiru Njeri' }), slow);
+    await act(async () => answer(ok({ matches: true } as never)));
+    expect(text()).toContain('Wanjiru Njeri');
+    expect(text()).not.toContain(t('common.badgeHolder.idMatches', { name: 'Amos Kiprotich' }));
+    expect(text()).not.toContain(t('common.badgeHolder.idMatches', { name: 'Wanjiru Njeri' }));
+    expect(field()?.value).toBe('');
+  });
+
+  it('the moment another pass is in the field, the number typed for the driver before is gone, before the new pass is read', async () => {
+    const check = vi.fn<BadgeIdCheck>(async () => ok({ matches: true } as never));
+    await show(PASS, noPhoto(), check);
+    await type('KE-30001');
+    expect(field()?.value).toBe('KE-30001');
+    // Drawn at once, nothing waited for: the frame before the card makes way for the new pass's reading.
+    render(<BadgeHolder shown="DRV-11AA22BB-135790" read={async () => ok(noPhoto({ name: 'Wanjiru Njeri' }))} checkId={check} />, host);
+    expect(field()?.value ?? '').toBe('');
+    expect(check).not.toHaveBeenCalled();
+  });
+
+  it('the help says so in every language: the counters’ round naming the button as it shows, and the driver told to carry that card', async () => {
+    // Listed under their articles: the Hub's round, the Shop's bus and bags, the Driver's badge photo.
+    const notesOf = (id: string) => ARTICLE_SPECS.find((a) => a.id === id)?.notes;
+    expect(notesOf('hub-floor-round')).toEqual(['note', 'note', 'note', 'careful']);
+    expect(notesOf('bus-and-bags')).toEqual(['note', 'careful', 'note', 'careful']);
+    expect(notesOf('badge-photo')).toEqual(['careful', 'why', 'note']);
+    const said = [{ lang: 'en', help: enHelpApp as Record<string, string>, button: t('common.badgeHolder.idCheck') }];
+    for (const lang of ['nl', 'sw', 'am', 'bg']) {
+      const help = ((await import(`../i18n/words/${lang}/help-app.ts`)) as { words: Record<string, string> }).words;
+      const base = ((await import(`../i18n/words/${lang}/base.ts`)) as { words: Record<string, string> }).words;
+      said.push({ lang, help, button: base['common.badgeHolder.idCheck'] });
+    }
+    for (const { lang, help, button } of said) {
+      expect(button, lang).toBeTruthy();
+      expect(help['help.hub-floor-round.note4'], lang).toContain(`“${button}”`);
+      expect(help['help.bus-and-bags.note4'], lang).toContain(`“${button}”`);
+      expect(help['help.badge-photo.note3'], lang).toBeTruthy();
+    }
   });
 });

@@ -65,7 +65,7 @@ export function HandoverScreen({ state, actions }: HandoverScreenProps) {
             onScan={(v) => void actions.readBusList(v)}
           />
           {/* 2026-12-04 — who the pass is: the face and name to match with the driver at the counter. */}
-          <BadgeHolder shown={f.badge} read={actions.readBadge} />
+          <BadgeHolder shown={f.badge} read={actions.readBadge} checkId={actions.checkBadgeId} />
           {!list ? (
             <Button type="submit" variant="outline" chevron={false} disabled={!f.badge.trim()} busy={f.listState === 'loading'}>
               {t('agent.handover.showList')}

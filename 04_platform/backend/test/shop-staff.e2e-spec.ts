@@ -210,6 +210,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         'POST sbg/parcels/handover', 'POST sbg/parcels/handover/manifest', 'POST sbg/parcels/:id/rate', 'POST sbg/drivers/:did/rate', 'POST sbg/parcels/book-freight',
         // 2026-12-04 — who a badge is: the driver's photo, name and plate, read with their pass where it is scanned
         'POST sbg/fleet/badges/read',
+        // 2026-12-06 — the number on a driver's card, checked where no badge photo is shown: matches or not, nothing kept
+        'POST sbg/fleet/badges/check-id',
         'GET sbg/parcels/:id', 'GET sbg/parcels', 'GET sbg/agents/:did/parcels',
         // round 27 — the label of a parcel taken in at this counter, for its thermal label printer
         'GET sbg/agents/:did/parcels/:id/label.zpl',
