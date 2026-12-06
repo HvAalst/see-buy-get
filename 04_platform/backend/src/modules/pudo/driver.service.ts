@@ -20,7 +20,7 @@ import { OperationalStore } from '../../foundation/data-firewall/operational-sto
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { VEHICLE_SPEC, VehicleClass } from './fleet.config';
-import { CourierAsk, DriverKyc, DriverRegistry, FleetDriver, FleetRemoval, Vehicle } from './fleet.types';
+import { CourierAsk, DriverKyc, DriverRegistry, FleetDriver, FleetRemoval, Vehicle, type BadgePhotoStep } from './fleet.types';
 import { FleetManagerService } from './fleet-manager.service';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
@@ -81,6 +81,9 @@ export function idUnseen(driver: Pick<FleetDriver, 'registry' | 'managerDid' | '
 export const idHoldLine = (reference: string): string =>
   `the national ID on your registration went to somebody else (reference ${reference}) — put the number of your own ID card on record, in Settings, and you can drive again`;
 
+/** 2026-12-06 — the steps of a driver's badge photo history kept: the latest, a few a year being the most a driver sees. */
+export const BADGE_HISTORY_KEEP = 200;
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function dayOf(iso: string): string {
   const d = new Date(iso);
@@ -115,6 +118,8 @@ export class DriverService {
   // index does not, handover badge resolution breaks after a restart — so both persist.
   private readonly drivers = new PersistentMap<string, FleetDriver>('pudo-drivers'); // keyed by DID
   private readonly badges = new PersistentMap<string, string>('pudo-driver-badges'); // badgeId → DID
+  // 2026-12-06 — each driver's badge photo history, for staff: written as it happens, never changed (badgePhotoHistory).
+  private readonly badgeHistory = new PersistentMap<string, BadgePhotoStep[]>('pudo-badge-photo-history'); // keyed by DID
   // One national ID, one mobile, one licence number across the network — kept on disk, keyed, normalised.
   private readonly prints = new RegistrationPrints('driver');
 
@@ -414,8 +419,11 @@ export class DriverService {
     if (!documents.idCopyRef || !documents.licenceCopyRef) throw refused('KYC_INCOMPLETE', said('refuse.driver.kycRequires'));
     // The portrait rides along when there is one, and is absent without complaint when there is not —
     // see DriverPortrait for why the face is not a gate and the documents are.
-    if (documents.photoRef) driver.portrait = { photoRef: documents.photoRef, addedAt: new Date().toISOString() };
-    driver.kyc = { idCopyRef: documents.idCopyRef, licenceCopyRef: documents.licenceCopyRef, submittedAt: new Date().toISOString() } as DriverKyc;
+    if (documents.photoRef) {
+      driver.portrait = { photoRef: documents.photoRef, addedAt: new Date().toISOString() };
+      this.noteBadgePhoto(did, { act: 'withPapers' });
+    }
+    driver.kyc ={ idCopyRef: documents.idCopyRef, licenceCopyRef: documents.licenceCopyRef, submittedAt: new Date().toISOString() } as DriverKyc;
     driver.status = 'KYC_PENDING';
     return driver;
   }
@@ -841,6 +849,8 @@ export class DriverService {
     const disputedFace = driver.portraitDisputed?.photoRef;
     this.media?.purgeByOwner(disputedFace, (disputedFace && this.media.get(disputedFace)?.ownerDid) || did);
     delete driver.portraitDisputed;
+    // 2026-12-06 — and the history of their badge photo, with the names and reasons in it.
+    this.badgeHistory.delete(did);
     this.media?.dropIdentityCheck(driver.idCheck?.photoRef);
     driver.displayName = 'Closed account';
     driver.status = 'SUSPENDED';
@@ -1074,6 +1084,7 @@ export class DriverService {
     // A new photo is on its way: why the last one was taken off has been answered.
     delete driver.portraitTakenOff;
     this.drivers.set(did, driver);
+    this.noteBadgePhoto(did, { act: 'sent', who: sender.as, ...(sender.as === 'office' && sender.name ? { by: sender.name } : {}) }, now);
     return driver;
   }
 
@@ -1126,6 +1137,8 @@ export class DriverService {
     }
     delete driver.portraitSent;
     this.drivers.set(did, driver);
+    // Never the number read off the ID: that it was compared, and by whom.
+    this.noteBadgePhoto(did, input.accepted ? { act: 'accepted', who: 'staff', ...(by ? { by } : {}) } : { act: 'sentBack', who: 'staff', ...(by ? { by } : {}), reason: why }, now);
     void this.events
       .publish(GlosEvent.Pudo.DriverBadgePhotoDecided, { did, name: driver.displayName, accepted: input.accepted, sentBy: sent.sentBy, senderDid: sent.senderDid, ...(why ? { reason: why } : {}) }, { source: 'pudo' })
       .catch(() => undefined);
@@ -1153,6 +1166,7 @@ export class DriverService {
     };
     delete driver.portrait;
     this.drivers.set(did, driver);
+    this.noteBadgePhoto(did, { act: 'notMe', who: 'driver' }, now);
     void this.events
       .publish(GlosEvent.Pudo.DriverBadgePhotoDisputed, { did, name: driver.displayName, ...(driver.managerDid ? { managerDid: driver.managerDid } : {}) }, { source: 'pudo' })
       .catch(() => undefined);
@@ -1181,6 +1195,7 @@ export class DriverService {
     delete driver.portraitDisputed;
     driver.portraitTakenOff = { reason: why, at: new Date(now).toISOString(), ...(by ? { by } : {}) };
     this.drivers.set(did, driver);
+    this.noteBadgePhoto(did, { act: 'takenOff', who: 'staff', ...(by ? { by } : {}), reason: why, ...(disputed ? { disputed: true } : {}) }, now);
     void this.events
       .publish(GlosEvent.Pudo.DriverBadgePhotoTakenOff, { did, name: driver.displayName, reason: why, disputed, ...(driver.managerDid ? { managerDid: driver.managerDid } : {}) }, { source: 'pudo' })
       .catch(() => undefined);
@@ -1207,6 +1222,7 @@ export class DriverService {
     };
     delete driver.portraitDisputed;
     this.drivers.set(did, driver);
+    this.noteBadgePhoto(did, { act: 'putBack', who: 'staff', ...(by ? { by } : {}), reason: why }, now);
     void this.events
       .publish(GlosEvent.Pudo.DriverBadgePhotoPutBack, { did, name: driver.displayName, reason: why, ...(driver.managerDid ? { managerDid: driver.managerDid } : {}) }, { source: 'pudo' })
       .catch(() => undefined);
@@ -1219,11 +1235,16 @@ export class DriverService {
    * the vault with a receipt naming the member of staff who asked; a fleet's driver through their fleet's office, the contract
    * line as in contactFor. Only while the driver's word waits for staff: this is the call that settles it, never a way to look
    * up a driver's phone. `held: false` is an answer: the screen says nobody can be called, and the reason staff write is what
-   * the driver and their office are shown.
+   * the driver and their office are shown. 2026-12-06 — a number handed out is a step in the driver's badge photo history,
+   * by the name of who asked (`byName`; else whoever the token says): never the number.
    */
-  badgePhotoReach(did: string, requesterDid: string): { who: 'driver' | 'office'; held: boolean; phone?: string } {
+  badgePhotoReach(did: string, requesterDid: string, byName?: string): { who: 'driver' | 'office'; held: boolean; phone?: string } {
     const driver = this.require(did);
     if (!driver.portraitDisputed) throw refused('INVALID_STATE', said('refuse.driver.badgePhotoReachNotDisputed'));
+    const handedOut = (who: 'driver' | 'office', phone: string | undefined) => {
+      if (phone) this.noteBadgePhoto(did, { act: 'called', who: 'staff', by: byName || requesterDid, reach: who });
+      return { who, held: Boolean(phone), ...(phone ? { phone } : {}) };
+    };
     if (driver.managerDid) {
       let phone: string | undefined;
       try {
@@ -1231,11 +1252,30 @@ export class DriverService {
       } catch {
         phone = undefined;
       }
-      return { who: 'office', held: Boolean(phone), ...(phone ? { phone } : {}) };
+      return handedOut('office', phone);
     }
     if (!driver.vaultRef || !this.vault.exists(driver.vaultRef)) return { who: 'driver', held: false };
     const phone = this.vault.reveal(driver.vaultRef, { purpose: 'badge-photo-dispute', requesterDid }).phone?.trim() || undefined;
-    return { who: 'driver', held: Boolean(phone), ...(phone ? { phone } : {}) };
+    return handedOut('driver', phone);
+  }
+
+  /**
+   * 2026-12-06 — A STEP IN A DRIVER'S BADGE PHOTO HISTORY, written as it happens (the owner: "fixthe recommended weaknesses",
+   * the fifth of the five): what was done, by whom and why, never a number or a photo. Only appended, never changed; the latest
+   * BADGE_HISTORY_KEEP kept. Public for the renewed card's readings (renewed-id.service.ts).
+   */
+  noteBadgePhoto(did: string, step: Omit<BadgePhotoStep, 'at'>, now: number = Date.now()): void {
+    const steps = [...(this.badgeHistory.get(did) ?? []), { ...step, at: new Date(now).toISOString() }];
+    this.badgeHistory.set(did, steps.slice(-BADGE_HISTORY_KEEP));
+  }
+
+  /**
+   * 2026-12-06 — A DRIVER'S BADGE PHOTO HISTORY, for staff, newest first: what was done to it, when, by whom and why. The
+   * controller says only staff read it; no counter, no driver and no office does.
+   */
+  badgePhotoHistory(did: string): BadgePhotoStep[] {
+    this.require(did);
+    return [...(this.badgeHistory.get(did) ?? [])].reverse();
   }
 
   /** The ask is over — decided, or overtaken by a fleet’s place. A refusal is kept for the driver to read. */

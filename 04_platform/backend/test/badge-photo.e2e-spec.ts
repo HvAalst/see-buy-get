@@ -281,4 +281,42 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
     // Nothing waits any more.
     await confirm(staff, { idNumber: newNo, by: 'Amina' }).expect(400);
   });
+
+  // 2026-12-06 — a driver's badge photo history, for staff alone (the owner: "fixthe recommended weaknesses", the fifth of the
+  // five).
+  it('a driver’s badge photo history: each step with who did it and why, newest first, for staff alone; never a number, a phone or a photo', async () => {
+    const history = (did: string, who: { authorization: string } = staff) => http().get(`/v1/sbg/fleet/drivers/${did}/badge-photo/history`).set(who);
+    const idNo = `ID-HIST-${digits()}`;
+    const courier = await aDriver(idNo);
+    const first = await history(courier.did).expect(200);
+    expect(first.body).toEqual({ did: courier.did, items: [] });
+    expect(first.headers['cache-control']).toMatch(/no-store/);
+
+    const photoRef = await upload(courier.token, 'avatar');
+    const idPhotoRef = await upload(courier.token, 'kyc_id');
+    await send(courier.did, courier.token, { photoRef, idPhotoRef }).expect(201);
+    await decide(courier.did, { accepted: true, idNumber: idNo, by: 'Amina' }).expect(201);
+    await http().post(`/v1/sbg/fleet/drivers/${courier.did}/badge-photo/not-me`).set(courier.token).send({}).expect(201);
+    await http().get(`/v1/sbg/fleet/drivers/${courier.did}/badge-photo/reach`).set(staff).expect(200);
+    await http().post(`/v1/sbg/fleet/drivers/${courier.did}/badge-photo/take-off`).set(staff).send({ reason: 'We called them: it is somebody else.', by: 'Brian' }).expect(201);
+    const read = await history(courier.did).expect(200);
+    expect(read.body.items).toEqual([
+      { act: 'takenOff', at: expect.any(String), who: 'staff', by: 'Brian', reason: 'We called them: it is somebody else.', disputed: true },
+      // The number looked up by the shared staff key, by its own name: who asked, never the number.
+      { act: 'called', at: expect.any(String), who: 'staff', by: 'glos-operator', reach: 'driver' },
+      { act: 'notMe', at: expect.any(String), who: 'driver' },
+      { act: 'accepted', at: expect.any(String), who: 'staff', by: 'Amina' },
+      { act: 'sent', at: expect.any(String), who: 'driver' },
+    ]);
+    const said = JSON.stringify(read.body);
+    for (const kept of [idNo, courier.mobile, courier.mobile.slice(1), photoRef, idPhotoRef]) expect(said).not.toContain(kept);
+    expect(read.headers['cache-control']).toMatch(/no-store/);
+
+    // Staff's alone: not the driver themselves, not a fleet's office.
+    const fleet = await aFleet();
+    await history(courier.did, courier.token).expect(403);
+    await history(courier.did, fleet.office).expect(403);
+    // A driver nobody holds.
+    await history('did:glos:nobody-here').expect(404);
+  });
 });

@@ -169,6 +169,7 @@ describe('a badge photo said not to be the driver, taken off, or a renewed card'
   let find: ReturnType<typeof vi.fn>;
   let renewed: ReturnType<typeof vi.fn>;
   let reach: ReturnType<typeof vi.fn>;
+  let history: ReturnType<typeof vi.fn>;
   // Shown since November, said not to be them on the day the queue is read: the day said is the day they said it.
   const DISPUTED: BadgeDisputeRow = { did: 'did:glos:neema', displayName: 'Neema Wanjiru', badgeId: 'DRV-1A2B3C4D', fleetName: 'Face Fleet', disputed: { photoRef: 'med_said', addedAt: '2026-11-20T08:00:00.000Z', saidAt: SENT } };
   const REFUSED = { code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: 'This driver has not said a badge photo is not them: there is nothing to put back', retryable: false };
@@ -181,6 +182,7 @@ describe('a badge photo said not to be the driver, taken off, or a renewed card'
     find = vi.fn(async () => ({ items: [] }));
     renewed = vi.fn(async () => null);
     reach = vi.fn(async () => ({ who: 'driver', held: true, phone: '+254 712 345 678' }));
+    history = vi.fn(async () => []);
   });
   afterEach(async () => {
     await act(async () => render(null, host));
@@ -189,7 +191,7 @@ describe('a badge photo said not to be the driver, taken off, or a renewed card'
   });
   const show = async (over: { rows?: BadgePhotoRow[]; disputes?: BadgeDisputeRow[] | null; busyId?: string | null } = {}) => {
     const state = { badgePhotos: over.rows ?? [], badgeDisputes: over.disputes === undefined ? [DISPUTED] : over.disputes, busyId: over.busyId ?? null, catalogue: null, who: { name: 'Amina Otieno' } } as unknown as TowerState;
-    const actions = { client: () => null, decideBadgePhoto: vi.fn(async () => null), takeOffBadgePhoto: takeOff, putBackBadgePhoto: putBack, findBadgePhoto: find, readRenewedId: renewed, badgePhotoReach: reach } as unknown as TowerActions;
+    const actions = { client: () => null, decideBadgePhoto: vi.fn(async () => null), takeOffBadgePhoto: takeOff, putBackBadgePhoto: putBack, findBadgePhoto: find, readRenewedId: renewed, badgePhotoReach: reach, badgePhotoHistory: history } as unknown as TowerActions;
     await act(async () => render(<BadgePhotosPanel state={state} actions={actions} />, host));
   };
   const text = () => host.textContent ?? '';
@@ -334,6 +336,118 @@ describe('a badge photo said not to be the driver, taken off, or a renewed card'
     expect(reach).toHaveBeenCalledTimes(1);
     await act(async () => answer({ who: 'driver', held: true, phone: '+254712345678' }));
     expect(callLink()?.getAttribute('href')).toBe('tel:+254712345678');
+  });
+
+  /*
+   * 2026-12-06 — A DRIVER'S BADGE PHOTO HISTORY (the owner: "fixthe recommended weaknesses", the fifth of the five): asked when
+   * History is opened, for that driver, and read again on every opening; each step in words, newest first, with who did it and
+   * why; held by the row alone.
+   */
+  const STEPS = [
+    { act: 'takenOff', at: '2026-12-06T12:00:00.000Z', who: 'staff', by: 'Amina', reason: 'Somebody else’s face', disputed: true },
+    { act: 'called', at: '2026-12-06T11:00:00.000Z', who: 'staff', by: 'Brian', reach: 'office' },
+    { act: 'notMe', at: '2026-12-06T10:00:00.000Z', who: 'driver' },
+    { act: 'sentBack', at: '2026-12-05T09:00:00.000Z', who: 'staff', by: 'Brian', reason: 'Two different people' },
+    { act: 'sent', at: '2026-12-05T08:00:00.000Z', who: 'office', by: 'Face Fleet' },
+    { act: 'withPapers', at: '2026-11-20T08:00:00.000Z' },
+  ];
+  const shownAt = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+
+  it('a driver’s history: asked only when opened, for that driver; each step in words, newest first, with who and why; read again on each opening', async () => {
+    history = vi.fn(async () => STEPS);
+    await show();
+    expect(history).not.toHaveBeenCalled();
+    expect(text()).not.toContain(t('tower.badgePhotos.historyNote'));
+    await tap(button('tower.badgePhotos.history'));
+    expect(history).toHaveBeenCalledTimes(1);
+    expect(history).toHaveBeenCalledWith('did:glos:neema');
+    expect(button('tower.badgePhotos.history')?.getAttribute('aria-expanded')).toBe('true');
+    expect(text()).toContain(t('tower.badgePhotos.historyNote'));
+    const said = [
+      t('tower.badgePhotos.step.takenOffDisputed'),
+      t('tower.badgePhotos.historyBy', { by: 'Amina' }),
+      t('tower.badgePhotos.historyWhy', { reason: 'Somebody else’s face' }),
+      t('tower.badgePhotos.step.calledOffice'),
+      t('tower.badgePhotos.step.notMe'),
+      t('tower.badgePhotos.step.sentBack'),
+      t('tower.badgePhotos.historyWhy', { reason: 'Two different people' }),
+      t('tower.badgePhotos.step.sentOffice'),
+      t('tower.badgePhotos.historyBy', { by: 'Face Fleet' }),
+      t('tower.badgePhotos.step.withPapers'),
+    ];
+    for (const words of said) expect(text()).toContain(words);
+    // Newest first, as the server wrote it, with the day and the hour of each step.
+    expect(text().indexOf(t('tower.badgePhotos.step.takenOffDisputed'))).toBeLessThan(text().indexOf(t('tower.badgePhotos.step.withPapers')));
+    for (const s of STEPS) expect(text()).toContain(shownAt(s.at));
+    // The driver said it themselves: nobody named.
+    expect(text()).not.toContain(t('tower.badgePhotos.historyBy', { by: 'undefined' }));
+    // Closed: gone, and nothing asked. Opened again: read again, as something may have happened since.
+    await tap(button('tower.badgePhotos.history'));
+    expect(text()).not.toContain(t('tower.badgePhotos.historyNote'));
+    expect(text()).not.toContain(t('tower.badgePhotos.step.notMe'));
+    expect(history).toHaveBeenCalledTimes(1);
+    await tap(button('tower.badgePhotos.history'));
+    expect(history).toHaveBeenCalledTimes(2);
+  });
+
+  it('every kind of step in its own words', async () => {
+    history = vi.fn(async () => [
+      { act: 'sent', at: SENT, who: 'driver' },
+      { act: 'accepted', at: SENT, who: 'staff', by: 'Amina' },
+      { act: 'takenOff', at: SENT, who: 'staff', by: 'Amina', reason: 'Old photo' },
+      { act: 'putBack', at: SENT, who: 'staff', by: 'Brian', reason: 'It is them' },
+      { act: 'renewedRead', at: SENT, who: 'staff', by: 'Amina' },
+      { act: 'renewedRecorded', at: SENT, who: 'staff', by: 'Brian' },
+      { act: 'called', at: SENT, who: 'staff', by: 'Amina', reach: 'driver' },
+    ]);
+    await show();
+    await tap(button('tower.badgePhotos.history'));
+    for (const key of ['sentDriver', 'accepted', 'takenOff', 'putBack', 'renewedRead', 'renewedRecorded', 'calledDriver'] as const) expect(text()).toContain(t(`tower.badgePhotos.step.${key}`));
+    // Not the words of the other kind of the same step.
+    for (const key of ['sentOffice', 'takenOffDisputed', 'calledOffice'] as const) expect(text()).not.toContain(t(`tower.badgePhotos.step.${key}`));
+  });
+
+  it('none yet is said; while it is read, so; a refusal is said on the row; an answer to an older opening is dropped', async () => {
+    await show();
+    await tap(button('tower.badgePhotos.history'));
+    expect(text()).toContain(t('tower.badgePhotos.historyNone'));
+    // A refusal, said on the row, and gone once a later reading answers.
+    history.mockResolvedValueOnce({ code: 'NOT_FOUND', status: 404, title: 'NOT_FOUND', detail: 'No driver did:glos:neema', retryable: false });
+    await tap(button('tower.badgePhotos.history'));
+    await tap(button('tower.badgePhotos.history'));
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe('No driver did:glos:neema');
+    await tap(button('tower.badgePhotos.history'));
+    await tap(button('tower.badgePhotos.history'));
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    // Two openings, answered in the wrong order: the later opening's answer stands.
+    const answers: Array<(v: unknown) => void> = [];
+    history = vi.fn(() => new Promise((resolve) => answers.push(resolve)));
+    await show({ disputes: [] });
+    await show();
+    await tap(button('tower.badgePhotos.history'));
+    expect(text()).toContain(t('tower.queues.loading'));
+    await tap(button('tower.badgePhotos.history'));
+    await tap(button('tower.badgePhotos.history'));
+    await act(async () => answers[1]([{ act: 'notMe', at: SENT, who: 'driver' }]));
+    await act(async () => answers[0]([{ act: 'withPapers', at: SENT }]));
+    expect(text()).toContain(t('tower.badgePhotos.step.notMe'));
+    expect(text()).not.toContain(t('tower.badgePhotos.step.withPapers'));
+  });
+
+  it('on a photo waiting, and on a driver found by their badge number, too: each asks for its own driver', async () => {
+    history = vi.fn(async () => [{ act: 'sent', at: SENT, who: 'office', by: 'Face Fleet' }]);
+    await show({ rows: [row()], disputes: [] });
+    await tap(button('tower.badgePhotos.history'));
+    expect(history).toHaveBeenCalledWith('did:glos:amos');
+    expect(text()).toContain(t('tower.badgePhotos.step.sentOffice'));
+    const found = { did: 'did:glos:baraka', displayName: 'Baraka Mwangi', badgeId: 'DRV-0A1B2C3D', portrait: { photoRef: 'med_now', addedAt: SENT } };
+    find = vi.fn(async () => ({ items: [found] }));
+    await show({ disputes: [] });
+    expect(button('tower.badgePhotos.history')).toBeUndefined();
+    await typeInto(fieldOf('tower.badgePhotos.findLabel', 'input'), 'DRV-0A1B2C3D');
+    await tap(button('tower.badgePhotos.find'));
+    await tap(button('tower.badgePhotos.history'));
+    expect(history).toHaveBeenLastCalledWith('did:glos:baraka');
   });
 
   it('finds a driver by their badge number, and takes the photo counters show off only with a reason', async () => {

@@ -345,6 +345,22 @@ export interface BadgeReach {
 }
 
 /**
+ * 2026-12-06 — ONE STEP IN A DRIVER'S BADGE PHOTO HISTORY (the owner: "fixthe recommended weaknesses", the fifth of the five):
+ * what was done to it, when, by whom and why, as the server wrote it at the time. Staff's alone; never a number or a photo.
+ */
+export interface BadgePhotoStep {
+  act: 'withPapers' | 'sent' | 'accepted' | 'sentBack' | 'notMe' | 'takenOff' | 'putBack' | 'renewedRead' | 'renewedRecorded' | 'called';
+  at: string;
+  who?: 'staff' | 'office' | 'driver';
+  by?: string;
+  reason?: string;
+  /** Of a photo taken off: the driver had said it is not them. */
+  disputed?: boolean;
+  /** Of a number looked up: the driver's own, or their office's. */
+  reach?: 'driver' | 'office';
+}
+
+/**
  * 2026-12-05 — a driver found by their badge number, for one of us taking a badge photo off: the photo counters show now,
  * one they said is not them, or that it was taken off and why.
  */

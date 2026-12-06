@@ -245,6 +245,34 @@ describe('the console, a badge photo said not to be the driver, taken off, or a 
     await app.stop();
   });
 
+  // 2026-12-06 — a driver's badge photo history (the owner: "fixthe recommended weaknesses", the fifth of the five).
+  it('a driver’s badge photo history: asked for that driver alone, its steps handed to the row as the server wrote them, and kept nowhere in the console', async () => {
+    const steps = [
+      { act: 'takenOff', at: SENT, who: 'staff', by: 'Amina', reason: 'Somebody else’s face', disputed: true },
+      { act: 'notMe', at: SENT, who: 'driver' },
+    ];
+    const server = standInServer({ badgePhotoQueue: { data: { items: [], disputed: [DISPUTED] } }, badgePhotoHistory: { data: { did: 'did:glos:neema', items: steps } } });
+    const app = await runTowerApp(server, { roles: ['vetting'] });
+    // Opening the list asks no history.
+    expect(server.called('badgePhotoHistory')).toHaveLength(0);
+    server.clear();
+    expect(await app.act((a) => a.badgePhotoHistory('did:glos:neema'))).toEqual(steps);
+    expect(server.called('badgePhotoHistory')).toEqual([['did:glos:neema']]);
+    // A look, not an act: nothing busy, nothing said, no list read again, and no step in the console's state.
+    expect(app.state.busyId).toBeNull();
+    expect(app.state.done).toBeNull();
+    expect(server.called('badgePhotoQueue')).toHaveLength(0);
+    expect(JSON.stringify(app.state)).not.toContain('Somebody else’s face');
+    // None yet: an empty history, which the row says.
+    server.answers.badgePhotoHistory = { data: { did: 'did:glos:neema', items: [] } };
+    expect(await app.act((a) => a.badgePhotoHistory('did:glos:neema'))).toEqual([]);
+    // Refused: the refusal, to the row alone.
+    server.answers.badgePhotoHistory = { error: NOT_SHOWN };
+    expect(await app.act((a) => a.badgePhotoHistory('did:glos:neema'))).toEqual(NOT_SHOWN);
+    expect(app.state.queueError).toBeNull();
+    await app.stop();
+  });
+
   it('a driver found by the badge number as typed: their row, none, or the refusal — nothing else asked', async () => {
     const found = { did: 'did:glos:neema', displayName: 'Neema Wanjiru', badgeId: 'DRV-1A2B3C4D', portrait: { photoRef: 'med_now', addedAt: SENT } };
     const server = standInServer({ findBadgePhoto: { data: { items: [found] } } });

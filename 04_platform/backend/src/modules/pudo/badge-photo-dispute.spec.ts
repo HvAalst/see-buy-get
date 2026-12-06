@@ -477,4 +477,119 @@ describe('a badge photo said not to be the driver, taken off or put back, and a 
       expect(drivers.badgePhotoReach(e.did, 'operator:opr_amina')).toEqual({ who: 'office', held: false });
     });
   });
+
+  /**
+   * 2026-12-06 — A DRIVER'S BADGE PHOTO HISTORY (the owner: "fixthe recommended weaknesses", the fifth of the five): what was
+   * done to it, when, by whom and why, for staff alone; never a number, never a photo.
+   */
+  describe('the history of a driver’s badge photo', () => {
+    const at = (iso: string) => Date.parse(iso);
+
+    it('each act is a step, newest first, with who did it and why; never a number, a phone or a photo', () => {
+      const d = rider('KE-50001');
+      const mobile = vault.reveal(drivers.get(d.did).vaultRef!, { purpose: 'test', requesterDid: d.did }).phone as string;
+      expect(drivers.badgePhotoHistory(d.did)).toEqual([]);
+      const photoRef = face(d.did);
+      const idPhotoRef = idPhoto(d.did);
+      drivers.sendBadgePhoto(d.did, { photoRef, idPhotoRef }, { did: d.did, as: 'driver' }, at('2026-12-06T08:00:00.000Z'));
+      drivers.decideBadgePhoto(d.did, { accepted: true, idNumber: 'KE-50001' }, 'Amina', at('2026-12-06T09:00:00.000Z'));
+      drivers.disputeBadgePhoto(d.did, at('2026-12-06T10:00:00.000Z'));
+      drivers.badgePhotoReach(d.did, 'operator:opr_brian', 'Brian');
+      drivers.putBackBadgePhoto(d.did, 'We called them: it is them.', 'Brian', at('2026-12-06T11:00:00.000Z'));
+      drivers.takeOffBadgePhoto(d.did, 'Their office wrote: it is an old photo.', 'Amina', at('2026-12-06T12:00:00.000Z'));
+      const steps = drivers.badgePhotoHistory(d.did);
+      expect(steps).toEqual([
+        { act: 'takenOff', at: '2026-12-06T12:00:00.000Z', who: 'staff', by: 'Amina', reason: 'Their office wrote: it is an old photo.' },
+        { act: 'putBack', at: '2026-12-06T11:00:00.000Z', who: 'staff', by: 'Brian', reason: 'We called them: it is them.' },
+        { act: 'called', at: expect.any(String), who: 'staff', by: 'Brian', reach: 'driver' },
+        { act: 'notMe', at: '2026-12-06T10:00:00.000Z', who: 'driver' },
+        { act: 'accepted', at: '2026-12-06T09:00:00.000Z', who: 'staff', by: 'Amina' },
+        { act: 'sent', at: '2026-12-06T08:00:00.000Z', who: 'driver' },
+      ]);
+      // Never the number read off the ID, the phone handed to the call button, or a photo.
+      const said = JSON.stringify(steps);
+      for (const kept of ['KE-50001', mobile, mobile.slice(1), photoRef, idPhotoRef]) expect(said).not.toContain(kept);
+      // A copy: what a reader does with it changes nothing kept.
+      steps.pop();
+      expect(drivers.badgePhotoHistory(d.did)).toHaveLength(6);
+    });
+
+    it('an office’s photo sent back says the office and why; one taken off after “This is not me” says so', () => {
+      const m = managers.register({ companyName: 'History Haulage', contactPhone: '+254800770020', ownerFullName: 'O O', ownerNationalId: 'MGR-HIS-1', location: { lat: -1.2, lng: 36.8 }, requirements: { businessRegistrationNo: 'BRN-HIS-1', transportOperatorLicence: 'TOL-HIS-1', taxId: 'TAX-HIS-1' } });
+      const d = rider('KE-50002', m.did);
+      drivers.sendBadgePhoto(d.did, { photoRef: face(m.did), idPhotoRef: idPhoto(m.did) }, { did: m.did, as: 'office', name: 'History Haulage' }, at('2026-12-06T08:00:00.000Z'));
+      drivers.decideBadgePhoto(d.did, { accepted: false, reason: 'Two different people.' }, 'Brian', at('2026-12-06T09:00:00.000Z'));
+      shows(d.did, m.did);
+      drivers.disputeBadgePhoto(d.did, at('2026-12-06T10:00:00.000Z'));
+      drivers.badgePhotoReach(d.did, 'operator:opr_amina', 'Amina');
+      drivers.takeOffBadgePhoto(d.did, 'We called their office: it is somebody else.', 'Amina', at('2026-12-06T11:00:00.000Z'));
+      expect(drivers.badgePhotoHistory(d.did)).toEqual([
+        { act: 'takenOff', at: '2026-12-06T11:00:00.000Z', who: 'staff', by: 'Amina', reason: 'We called their office: it is somebody else.', disputed: true },
+        { act: 'called', at: expect.any(String), who: 'staff', by: 'Amina', reach: 'office' },
+        { act: 'notMe', at: '2026-12-06T10:00:00.000Z', who: 'driver' },
+        { act: 'sentBack', at: '2026-12-06T09:00:00.000Z', who: 'staff', by: 'Brian', reason: 'Two different people.' },
+        { act: 'sent', at: '2026-12-06T08:00:00.000Z', who: 'office', by: 'History Haulage' },
+      ]);
+      expect(JSON.stringify(drivers.badgePhotoHistory(d.did))).not.toContain('+254800770020');
+    });
+
+    it('a number looked up is a step only when one was handed out; a refused act is no step', () => {
+      const d = rider('KE-50003');
+      shows(d.did, d.did);
+      // Refused: nothing waits to be called about, nothing to put back, no reason: no step.
+      expect(refusal(() => drivers.badgePhotoReach(d.did, 'operator:opr_amina', 'Amina'))).toMatchObject({ code: 'INVALID_STATE' });
+      expect(refusal(() => drivers.putBackBadgePhoto(d.did, 'It is them.', 'Amina'))).toMatchObject({ code: 'INVALID_STATE' });
+      expect(refusal(() => drivers.takeOffBadgePhoto(d.did, '  ', 'Amina'))).toMatchObject({ code: 'REASON_REQUIRED' });
+      expect(drivers.badgePhotoHistory(d.did)).toEqual([]);
+      drivers.disputeBadgePhoto(d.did);
+      // The record holds no phone: nothing handed out, nothing written.
+      vault.update(drivers.get(d.did).vaultRef!, { fullName: 'Otieno Odhiambo', governmentId: 'KE-50003' });
+      expect(drivers.badgePhotoReach(d.did, 'operator:opr_amina', 'Amina')).toEqual({ who: 'driver', held: false });
+      expect(drivers.badgePhotoHistory(d.did).map((s) => s.act)).toEqual(['notMe']);
+      // Asked with no name, the token's own.
+      const e = rider('KE-50004');
+      shows(e.did, e.did);
+      drivers.disputeBadgePhoto(e.did);
+      drivers.badgePhotoReach(e.did, 'glos-operator');
+      expect(drivers.badgePhotoHistory(e.did)[0]).toMatchObject({ act: 'called', by: 'glos-operator', reach: 'driver' });
+    });
+
+    it('a renewed card’s two readings are steps by who read them, never the number; a refused reading is no step', () => {
+      const d = rider('KE-50005');
+      waits(d.did);
+      expect(refusal(() => renewed.read(d.did, 'KE-50005', AMINA))).toMatchObject({ code: 'INVALID_STATE' });
+      expect(drivers.badgePhotoHistory(d.did)).toEqual([]);
+      renewed.read(d.did, 'KE-50999', AMINA, {}, at('2026-12-06T13:00:00.000Z'));
+      expect(refusal(() => renewed.confirm(d.did, 'KE-50998', BRIAN))).toMatchObject({ code: 'INVALID_INPUT' });
+      renewed.confirm(d.did, 'KE-50999', BRIAN, {}, at('2026-12-06T14:00:00.000Z'));
+      const steps = drivers.badgePhotoHistory(d.did);
+      expect(steps).toEqual([
+        { act: 'renewedRecorded', at: '2026-12-06T14:00:00.000Z', who: 'staff', by: 'Brian' },
+        { act: 'renewedRead', at: '2026-12-06T13:00:00.000Z', who: 'staff', by: 'Amina' },
+      ]);
+      for (const n of ['KE-50999', 'KE-50998', 'KE-50005']) expect(JSON.stringify(steps)).not.toContain(n);
+    });
+
+    it('the face sent with the papers at sign-up is a step', () => {
+      const d = drivers.register({ displayName: 'Wanjiku', fullName: 'Wanjiku Muthoni', nationalId: 'KE-50006', mobile: phone('KE'), licenceClasses: ['truck'], licenceNumber: 'L-HIS-6', licenceExpiresAt: '2031-01-01', criminalRecordClear: true, jurisdiction: 'KE' } as never);
+      drivers.submitKyc(d.did, { idCopyRef: 'i', licenceCopyRef: 'l' });
+      expect(drivers.badgePhotoHistory(d.did)).toEqual([]);
+      drivers.get(d.did).status = 'DRAFT';
+      drivers.submitKyc(d.did, { idCopyRef: 'i', licenceCopyRef: 'l', photoRef: face(d.did) });
+      expect(drivers.badgePhotoHistory(d.did)).toEqual([{ act: 'withPapers', at: expect.any(String) }]);
+    });
+
+    it('keeps the latest 200 steps; closing the account deletes them; a driver nobody holds is refused', () => {
+      const d = rider('KE-50007');
+      const base = at('2026-12-06T00:00:00.000Z');
+      for (let i = 0; i < 205; i += 1) drivers.noteBadgePhoto(d.did, { act: 'notMe', who: 'driver' }, base + i * 1000);
+      const steps = drivers.badgePhotoHistory(d.did);
+      expect(steps).toHaveLength(200);
+      expect(steps[0].at).toBe(new Date(base + 204_000).toISOString());
+      expect(steps[199].at).toBe(new Date(base + 5_000).toISOString());
+      drivers.forgetOwner(d.did);
+      expect(drivers.badgePhotoHistory(d.did)).toEqual([]);
+      expect(refusal(() => drivers.badgePhotoHistory('did:glos:nobody'))).toMatchObject({ code: 'NOT_FOUND' });
+    });
+  });
 });

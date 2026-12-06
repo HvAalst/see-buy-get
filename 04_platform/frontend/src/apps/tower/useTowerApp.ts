@@ -23,7 +23,7 @@ import { LIVE_READ_GAP_MS, openLive, throttleReads, type LiveState } from '../..
 import { readsAgainLive } from './live';
 import type { ConstraintView } from './logic';
 import type { EntityPricing, EntityRow } from './money';
-import type { ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgePhotoRow, BadgeReach, ClaimDecision, ClaimRow, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, RiderIdRow, StalledRow } from './queues';
+import type { ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, ClaimDecision, ClaimRow, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, RiderIdRow, StalledRow } from './queues';
 import type { HoldRow } from './screens/HeldPayPanel';
 import { amount } from './queues';
 import type { RiskLevel, RiskRegisterView, RiskSubject, RiskThreat } from './risks';
@@ -422,6 +422,11 @@ export interface TowerActions {
    * the row; null when nobody is signed in.
    */
   badgePhotoReach(did: string): Promise<BadgeReach | SbgError | null>;
+  /**
+   * 2026-12-06 — a driver's badge photo history, newest first, asked when a row's History is opened and held by that row: the
+   * steps, or the refusal; null when nobody is signed in.
+   */
+  badgePhotoHistory(did: string): Promise<BadgePhotoStep[] | SbgError | null>;
   /** 2026-12-05 — a driver by their badge number, for taking a badge photo off: their row, none, or the refusal. */
   findBadgePhoto(badge: string): Promise<{ items: BadgeFoundRow[] } | SbgError>;
   /**
@@ -1950,6 +1955,14 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const { data, error } = await client.api.badgePhotoReach(did);
         if (error) return error;
         return narrow<BadgeReach>(data);
+      },
+      // 2026-12-06 — read for the row whose History is open, and handed to it: one driver's, never a list kept for all.
+      badgePhotoHistory: async (did: string): Promise<BadgePhotoStep[] | SbgError | null> => {
+        const client = clientRef.current;
+        if (!client) return null;
+        const { data, error } = await client.api.badgePhotoHistory(did);
+        if (error) return error;
+        return narrow<{ items?: BadgePhotoStep[] }>(data)?.items ?? [];
       },
       findBadgePhoto: async (badge: string): Promise<{ items: BadgeFoundRow[] } | SbgError> => {
         const client = clientRef.current;

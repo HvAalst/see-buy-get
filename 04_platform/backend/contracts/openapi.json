@@ -28518,6 +28518,30 @@
         ]
       }
     },
+    "/v1/sbg/fleet/drivers/{did}/badge-photo/history": {
+      "get": {
+        "operationId": "Sbg.badgePhotoHistory",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-06 — A DRIVER'S BADGE PHOTO HISTORY (the owner: \"fixthe recommended weaknesses\", the fifth of the five): what was\ndone to their badge photo, when, by whom and why, newest first, as it was written at the time — staff's alone, never a\ncounter's, the driver's or their office's; never a number, never a photo. No cache keeps it.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/fleet/drivers/{did}/renewed-id": {
       "post": {
         "operationId": "Sbg.readRenewedId",

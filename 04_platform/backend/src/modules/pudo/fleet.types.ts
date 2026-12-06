@@ -487,6 +487,33 @@ export class BadgePhotoSent {
 }
 
 /**
+ * 2026-12-06 — WHAT CAN HAPPEN TO A DRIVER'S BADGE PHOTO, as its history says it (the owner: "fixthe recommended weaknesses",
+ * the fifth of the five): the face sent with the papers at sign-up, a new photo sent, accepted or sent back, "This is not me",
+ * taken off or put back, a renewed card's number read by one member of staff and recorded by a second, and a number looked up
+ * to call the driver or their office about it.
+ */
+export type BadgePhotoAct = 'withPapers' | 'sent' | 'accepted' | 'sentBack' | 'notMe' | 'takenOff' | 'putBack' | 'renewedRead' | 'renewedRecorded' | 'called';
+
+/**
+ * 2026-12-06 — ONE STEP IN A DRIVER'S BADGE PHOTO HISTORY (DriverService.badgePhotoHistory): what was done, when, by whom and
+ * why, for staff alone. Written as it happens and never changed; never a number and never a photo; deleted with the account.
+ */
+export class BadgePhotoStep {
+  act: BadgePhotoAct;
+  at: string;
+  /** Whose side did it: staff, the fleet's office, or the driver themselves. Absent for the face sent with the papers. */
+  who?: 'staff' | 'office' | 'driver';
+  /** Who did it, by name: a member of staff, or the office. Absent for the driver themselves. */
+  by?: string;
+  /** The reason staff wrote, which the driver and their office were shown. */
+  reason?: string;
+  /** Of `takenOff`: the driver had said the photo is not them. */
+  disputed?: boolean;
+  /** Of `called`: whose number was looked up, the driver's own or their office's. */
+  reach?: 'driver' | 'office';
+}
+
+/**
  * `left`, `ended` and `other` are the FLEET's words, said when its office takes a driver off. `own` is nobody's
  * word but the driver's: they left by themselves, from their own sign-in, and no office can write it for them.
  */

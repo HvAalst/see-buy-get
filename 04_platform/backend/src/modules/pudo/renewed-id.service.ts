@@ -66,6 +66,8 @@ export class RenewedIdService {
     const key = this.check(did, number, opts, now);
     const reading: RenewedIdReading = { did, key, photoSentAt: sent.sentAt, at: new Date(now).toISOString(), first: staff };
     this.readings.set(did, reading);
+    // 2026-12-06 — a step in the driver's badge photo history: who read it, never the number.
+    this.drivers.noteBadgePhoto(did, { act: 'renewedRead', who: 'staff', by: staff.name }, now);
     return reading;
   }
 
@@ -82,6 +84,7 @@ export class RenewedIdService {
     if (key !== waiting.key) throw refused('INVALID_INPUT', said('refuse.driver.renewedIdDiffers'), { field: 'idNumber', differs: true });
     this.drivers.renewNationalId(did, number!.trim(), opts);
     this.readings.delete(did);
+    this.drivers.noteBadgePhoto(did, { act: 'renewedRecorded', who: 'staff', by: staff.name }, now);
     void this.events?.publish(GlosEvent.Pudo.DriverIdRenewed, { did, name: driver.displayName }, { source: 'pudo' }).catch(() => undefined);
   }
 

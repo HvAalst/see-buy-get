@@ -8583,7 +8583,19 @@ export class SbgController {
   @Get('fleet/drivers/:did/badge-photo/reach')
   @Header('Cache-Control', 'private, no-store')
   badgePhotoReach(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
-    return this.drivers.badgePhotoReach(did, actor?.did ?? actor?.sub ?? 'operator');
+    return this.drivers.badgePhotoReach(did, actor?.did ?? actor?.sub ?? 'operator', auditActor(actor));
+  }
+
+  /**
+   * 2026-12-06 — A DRIVER'S BADGE PHOTO HISTORY (the owner: "fixthe recommended weaknesses", the fifth of the five): what was
+   * done to their badge photo, when, by whom and why, newest first, as it was written at the time — staff's alone, never a
+   * counter's, the driver's or their office's; never a number, never a photo. No cache keeps it.
+   */
+  @Roles('operator')
+  @Get('fleet/drivers/:did/badge-photo/history')
+  @Header('Cache-Control', 'private, no-store')
+  badgePhotoHistory(@Param('did') did: string) {
+    return { did, items: this.drivers.badgePhotoHistory(did) };
   }
 
   /**

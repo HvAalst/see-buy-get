@@ -1,7 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { IdNumberNote } from '../../../shared/ui/IdNumberNote';
 import type { SbgError } from '../../../lib/sbg';
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { Icon, Listing, useKept, useKeptStore, type Kept } from '../../../shared/ui';
 import { DocumentStrip } from './DocumentStrip';
 import { renewalBlocker } from '../../../shared/papers';
@@ -33,6 +33,7 @@ import {
   type BadgePhotoRow,
   type BadgeDisputeRow,
   type BadgeFoundRow,
+  type BadgePhotoStep,
   type BadgeReach,
   type ApprovalRow,
   type DamageReportRow,
@@ -968,6 +969,7 @@ function BadgeDisputeRowView({ row, state, actions, kept }: { row: BadgeDisputeR
           <DocumentStrip refs={[row.disputed.photoRef]} state={state} actions={actions} emptyKey="tower.badgePhotos.nothingToSee" titleKey="tower.badgePhotos.disputedPhoto" />
           {/* Look, call, then decide: the call is how one of us finds out whose face it is. */}
           <BadgeCall row={row} actions={actions} />
+          <BadgeHistory did={row.did} actions={actions} />
           {act ? (
             <>
               <label class="cfield">
@@ -1060,6 +1062,115 @@ function BadgeCall({ row, actions }: { row: BadgeDisputeRow; actions: TowerActio
   );
 }
 
+/** The words of a step in a driver's badge photo history, each named in full so every language carries it. */
+const BADGE_STEP_WORDS = {
+  withPapers: 'tower.badgePhotos.step.withPapers',
+  accepted: 'tower.badgePhotos.step.accepted',
+  sentBack: 'tower.badgePhotos.step.sentBack',
+  notMe: 'tower.badgePhotos.step.notMe',
+  putBack: 'tower.badgePhotos.step.putBack',
+  renewedRead: 'tower.badgePhotos.step.renewedRead',
+  renewedRecorded: 'tower.badgePhotos.step.renewedRecorded',
+} as const;
+
+function badgeStepWords(s: BadgePhotoStep) {
+  if (s.act === 'sent') return s.who === 'office' ? 'tower.badgePhotos.step.sentOffice' : 'tower.badgePhotos.step.sentDriver';
+  if (s.act === 'takenOff') return s.disputed ? 'tower.badgePhotos.step.takenOffDisputed' : 'tower.badgePhotos.step.takenOff';
+  if (s.act === 'called') return s.reach === 'office' ? 'tower.badgePhotos.step.calledOffice' : 'tower.badgePhotos.step.calledDriver';
+  return BADGE_STEP_WORDS[s.act];
+}
+
+/**
+ * 2026-12-06 — A DRIVER'S BADGE PHOTO HISTORY (the owner: "fixthe recommended weaknesses", the fifth of the five): what was done
+ * to it, when, by whom and why, newest first, as the server wrote it at the time. Read for this driver each time History is
+ * opened, so it says what happened since, and held by this row alone; an answer to an older opening is dropped. Staff's alone:
+ * it holds no number and no photo.
+ */
+function BadgeHistory({ did, actions }: { did: string; actions: TowerActions }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [steps, setSteps] = useState<BadgePhotoStep[] | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [refusal, setRefusal] = useState<SbgError | null>(null);
+  const asked = useRef(0);
+  const read = async () => {
+    const mine = ++asked.current;
+    setAsking(true);
+    setRefusal(null);
+    const r = await actions.badgePhotoHistory(did);
+    if (mine !== asked.current) return;
+    setAsking(false);
+    if (!r) return;
+    if (Array.isArray(r)) setSteps(r);
+    else setRefusal(r);
+  };
+  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  return (
+    <>
+      <span class="twr-clear__act">
+        <button
+          type="button"
+          class="cbtn cbtn--ghost cbtn--sm"
+          aria-expanded={open}
+          onClick={() => {
+            const next = !open;
+            setOpen(next);
+            if (next) void read();
+          }}
+        >
+          <Icon name="clock" size={14} />
+          {t('tower.badgePhotos.history')}
+        </button>
+      </span>
+      {open ? (
+        <>
+          <p class="chint">{t('tower.badgePhotos.historyNote')}</p>
+          {refusal ? (
+            <p class="chint" role="alert">
+              {refusal.detail || refusal.title}
+            </p>
+          ) : null}
+          {steps === null ? (
+            asking ? (
+              <p class="cons__empty">{t('tower.queues.loading')}</p>
+            ) : null
+          ) : steps.length === 0 ? (
+            <p class="cons__empty">{t('tower.badgePhotos.historyNone')}</p>
+          ) : (
+            <Listing rows={steps} words={(s) => [t(badgeStepWords(s)), s.by, s.reason, when(s.at)]}>
+              {(shown) => (
+                <table class="ctbl ctbl--stack">
+                  <thead>
+                    <tr>
+                      <th>{t('tower.badgePhotos.col.when')}</th>
+                      <th>{t('tower.badgePhotos.col.what')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shown.map((s, i) => (
+                      <tr key={`${s.at}:${s.act}:${i}`}>
+                        <td class="ctbl__sub">
+                          <span class="ctbl__lbl">{t('tower.badgePhotos.col.when')}</span>
+                          {when(s.at)}
+                        </td>
+                        <td>
+                          <div class="ctbl__strong">{t(badgeStepWords(s))}</div>
+                          {s.by ? <div class="ctbl__sub">{t('tower.badgePhotos.historyBy', { by: s.by })}</div> : null}
+                          {s.reason ? <div class="ctbl__sub">{t('tower.badgePhotos.historyWhy', { reason: s.reason })}</div> : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </Listing>
+          )}
+        </>
+      ) : null}
+    </>
+  );
+}
+
 /**
  * 2026-12-05 — TAKE A BADGE PHOTO OFF, by the driver's badge number: a counter, an office or the driver told us the face shown
  * is not right. The photo counters show now is opened beside the reason, which the driver and their office are shown; deleted,
@@ -1130,6 +1241,8 @@ function BadgeTakeOff({ state, actions, kept }: { state: TowerState; actions: To
           ) : (
             <p class="chint">{t('tower.badgePhotos.foundNothing')}</p>
           )}
+          {/* Keyed by the driver: another badge found opens with its own history, closed. */}
+          <BadgeHistory key={one.did} did={one.did} actions={actions} />
           {one.portrait ? (
             <>
               <label class="cfield">
@@ -1195,6 +1308,7 @@ function BadgePhotoRowView({ row, state, actions, kept }: { row: BadgePhotoRow; 
         <td colSpan={3}>
           <DocumentStrip refs={[row.sent.photoRef, row.sent.idPhotoRef]} state={state} actions={actions} emptyKey="tower.badgePhotos.nothingToSee" titleKey="tower.badgePhotos.whatWasSent" />
           {row.currentPhotoRef ? <DocumentStrip refs={[row.currentPhotoRef]} state={state} actions={actions} emptyKey="tower.badgePhotos.nothingToSee" titleKey="tower.badgePhotos.shownNow" /> : null}
+          <BadgeHistory did={row.did} actions={actions} />
           <label class="cfield">
             <span class="cfield__label">{t('tower.badgePhotos.idNumberLabel')}</span>
             <input class="cinput" value={idNumber} disabled={busy} autoComplete="off" onInput={(e) => setIdNumber((e.target as HTMLInputElement).value)} />
