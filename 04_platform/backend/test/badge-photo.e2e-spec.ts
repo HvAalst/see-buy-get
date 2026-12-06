@@ -460,6 +460,27 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
     // Once looked into, nobody can look its number up about that any more: refused before the vault is opened.
     expect((await reach(staff).expect(400)).body).toMatchObject({ code: 'INVALID_STATE' });
     expect(looks()).toHaveLength(1);
+    // 2026-12-06 — its history (the owner: "fix all as recommended", the fourth): staff's alone, newest first, kept by no cache —
+    // what was found and by whom, the call and by whom, staff told and of how many; never a driver, never a number.
+    const history = (who: { authorization: string }, did = shopDid) => http().get(`/v1/sbg/fleet/counters/${did}/badge-id-misses/history`).set(who);
+    await history(shop).expect(403);
+    const read = await history(staff).expect(200);
+    expect(read.headers['cache-control']).toMatch(/no-store/);
+    expect(read.body).toEqual({
+      did: shopDid,
+      items: [
+        { act: 'seen', at: expect.any(String), drivers: 5, by: 'Amina', reason: 'A new clerk typed the number on the wrong line; shown how.' },
+        { act: 'called', at: expect.any(String), drivers: 5, by: expect.any(String), reach: 'shop' },
+        { act: 'told', at: expect.any(String), drivers: 5, checked: 5 },
+      ],
+    });
+    const steps = JSON.stringify(read.body);
+    for (const r of riders) {
+      expect(steps).not.toContain(r.did);
+      expect(steps).not.toContain(r.idNo);
+    }
+    expect(steps).not.toContain(`+2547${u}7`);
+    expect((await history(staff, 'did:glos:nobody-here').expect(200)).body).toEqual({ did: 'did:glos:nobody-here', items: [] });
     // A counter nobody holds has nothing waiting.
     await http().post('/v1/sbg/fleet/counters/did:glos:nobody-here/badge-id-misses/seen').set(staff).send({ reason: 'Looked.', by: 'Amina' }).expect(400);
     await reach(staff, 'did:glos:nobody-here').expect(400);

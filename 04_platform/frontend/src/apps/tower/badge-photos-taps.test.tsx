@@ -860,6 +860,7 @@ describe('a shop or hub where ID numbers typed were not the drivers’', () => {
   let driverSeen: ReturnType<typeof vi.fn>;
   let reach: ReturnType<typeof vi.fn>;
   let driverReach: ReturnType<typeof vi.fn>;
+  let history: ReturnType<typeof vi.fn>;
   const SINCE = '2026-12-06T08:00:00.000Z';
   const COUNTER: BadgeIdMissCounterRow = { did: 'did:glos:shop-mawe', name: 'Mawe Shop', kind: 'shop', country: 'KE', drivers: 5, since: SINCE, toldAt: '2026-12-06T11:00:00.000Z' };
   const shownAt = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
@@ -871,6 +872,7 @@ describe('a shop or hub where ID numbers typed were not the drivers’', () => {
     driverSeen = vi.fn(async () => null);
     reach = vi.fn(async () => ({ who: 'shop', held: true, phone: '+254 712 345 678' }));
     driverReach = vi.fn(async () => ({ who: 'driver', held: true, phone: '+254 799 000 111' }));
+    history = vi.fn(async () => []);
   });
   afterEach(async () => {
     await act(async () => render(null, host));
@@ -879,7 +881,7 @@ describe('a shop or hub where ID numbers typed were not the drivers’', () => {
   });
   const show = async (over: { counters?: BadgeIdMissCounterRow[] | null; busyId?: string | null } = {}) => {
     const state = { badgePhotos: [], badgeDisputes: [], badgeIdMisses: [], badgeIdMissCounters: over.counters === undefined ? [COUNTER] : over.counters, busyId: over.busyId ?? null, catalogue: null, who: { name: 'Amina Otieno' } } as unknown as TowerState;
-    const actions = { client: () => null, badgeIdMissCounterSeen: seen, badgeIdMissesSeen: driverSeen, counterReach: reach, badgePhotoReach: driverReach, findBadgePhoto: vi.fn(async () => ({ items: [] })) } as unknown as TowerActions;
+    const actions = { client: () => null, badgeIdMissCounterSeen: seen, badgeIdMissesSeen: driverSeen, counterReach: reach, badgePhotoReach: driverReach, counterHistory: history, findBadgePhoto: vi.fn(async () => ({ items: [] })) } as unknown as TowerActions;
     await act(async () => render(<BadgePhotosPanel state={state} actions={actions} />, host));
   };
   const text = () => host.textContent ?? '';
@@ -1050,6 +1052,93 @@ describe('a shop or hub where ID numbers typed were not the drivers’', () => {
     expect(host.querySelector('[role="alert"]')?.textContent).toBe(said);
     expect(callLink()).toBeUndefined();
     expect(button('tower.badgePhotos.idMissCounters.callShop')?.disabled).toBe(false);
+  });
+
+  /*
+   * 2026-12-06 — A SHOP'S OR HUB'S HISTORY (the owner: "fix all as recommended", the fourth): every step kept with it, newest
+   * first, asked only when opened and only for this shop or hub; never a driver's history, never a number.
+   */
+  const STEPS = [
+    { act: 'seen' as const, at: '2026-12-06T13:00:00.000Z', drivers: 6, by: 'Juma Mwangi', reason: 'Clerk reminded to read the card' },
+    { act: 'called' as const, at: '2026-12-06T12:30:00.000Z', drivers: 6, by: 'Amina Otieno', reach: 'shop' as const },
+    { act: 'told' as const, at: '2026-12-06T12:00:00.000Z', drivers: 6, checked: 22 },
+    // Kept before the drivers checked there were counted: how many drivers alone.
+    { act: 'told' as const, at: '2026-11-28T10:00:00.000Z', drivers: 5 },
+  ];
+
+  it('a shop’s history: asked only when opened, for that shop; each step in words, newest first, with who and what was found; read again on each opening', async () => {
+    history = vi.fn(async () => STEPS);
+    await show();
+    expect(history).not.toHaveBeenCalled();
+    expect(text()).not.toContain(t('tower.badgePhotos.idMissCounters.historyNote'));
+    await tap(button('tower.badgePhotos.history'));
+    expect(history).toHaveBeenCalledTimes(1);
+    expect(history).toHaveBeenCalledWith('did:glos:shop-mawe');
+    expect(button('tower.badgePhotos.history')?.getAttribute('aria-expanded')).toBe('true');
+    expect(text()).toContain(t('tower.badgePhotos.idMissCounters.historyNote'));
+    // Each step in its own words, under it who did it and what they found; the lines in the order the server kept them.
+    const lines = [...host.querySelectorAll('.ctbl--stack .ctbl--stack .ctbl__strong, .ctbl--stack .ctbl--stack td > .ctbl__sub')].map((el) => el.textContent ?? '');
+    expect(lines).toEqual([
+      t('tower.badgePhotos.idMissCounters.step.seen'),
+      t('tower.badgePhotos.historyBy', { by: 'Juma Mwangi' }),
+      t('tower.badgePhotos.idMissCounters.historyFound', { reason: 'Clerk reminded to read the card' }),
+      t('tower.badgePhotos.idMissCounters.step.calledShop'),
+      t('tower.badgePhotos.historyBy', { by: 'Amina Otieno' }),
+      t('tower.badgePhotos.idMissCounters.step.toldOf', { count: 6, checked: 22 }),
+      t('tower.badgePhotos.idMissCounters.step.told', { count: 5 }),
+    ]);
+    // Both numbers are said, in whichever order the language puts them; the older tell says its count.
+    expect(t('tower.badgePhotos.idMissCounters.step.toldOf', { count: 6, checked: 22 })).toMatch(/\b6\b[\s\S]*\b22\b|\b22\b[\s\S]*\b6\b/);
+    expect(t('tower.badgePhotos.idMissCounters.step.told', { count: 5 })).toMatch(/\b5\b/);
+    for (const s of STEPS) expect(text()).toContain(shownAt(s.at));
+    // A shop's number looked up, never a hub's words; nothing asked, called or taken off by reading it.
+    expect(text()).not.toContain(t('tower.badgePhotos.idMissCounters.step.calledHub'));
+    expect(reach).not.toHaveBeenCalled();
+    expect(seen).not.toHaveBeenCalled();
+    expect(host.querySelector('a[href^="tel:"]')).toBeNull();
+    // Closed: gone, and nothing asked. Opened again: read again, as something may have happened since.
+    await tap(button('tower.badgePhotos.history'));
+    expect(text()).not.toContain(t('tower.badgePhotos.idMissCounters.historyNote'));
+    expect(text()).not.toContain(t('tower.badgePhotos.idMissCounters.step.seen'));
+    expect(history).toHaveBeenCalledTimes(1);
+    await tap(button('tower.badgePhotos.history'));
+    expect(history).toHaveBeenCalledTimes(2);
+  });
+
+  it('a hub’s number looked up in the hub’s words; none yet is said; a refusal is said on the row; an answer to an older opening is dropped', async () => {
+    history = vi.fn(async () => [{ act: 'called', at: SINCE, drivers: 5, by: 'Amina Otieno', reach: 'hub' }]);
+    await show({ counters: [{ ...COUNTER, did: 'did:glos:hub-thika', name: 'Thika Hub', kind: 'hub' }] });
+    await tap(button('tower.badgePhotos.history'));
+    expect(history).toHaveBeenCalledWith('did:glos:hub-thika');
+    expect(text()).toContain(t('tower.badgePhotos.idMissCounters.step.calledHub'));
+    expect(text()).not.toContain(t('tower.badgePhotos.idMissCounters.step.calledShop'));
+    // None yet: said.
+    history = vi.fn(async () => []);
+    await show({ counters: [] });
+    await show();
+    await tap(button('tower.badgePhotos.history'));
+    expect(text()).toContain(t('tower.badgePhotos.idMissCounters.historyNone'));
+    // A refusal, said on the row, and gone once a later reading answers.
+    history.mockResolvedValueOnce({ code: 'FORBIDDEN', status: 403, title: 'FORBIDDEN', detail: 'Only SeeBuyGet staff', retryable: false });
+    await tap(button('tower.badgePhotos.history'));
+    await tap(button('tower.badgePhotos.history'));
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe('Only SeeBuyGet staff');
+    await tap(button('tower.badgePhotos.history'));
+    await tap(button('tower.badgePhotos.history'));
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    // Two openings, answered in the wrong order: the later opening's answer stands.
+    const answers: Array<(v: unknown) => void> = [];
+    history = vi.fn(() => new Promise((resolve) => answers.push(resolve)));
+    await show({ counters: [] });
+    await show();
+    await tap(button('tower.badgePhotos.history'));
+    expect(text()).toContain(t('tower.queues.loading'));
+    await tap(button('tower.badgePhotos.history'));
+    await tap(button('tower.badgePhotos.history'));
+    await act(async () => answers[1]([{ act: 'seen', at: SINCE, drivers: 5, by: 'Juma Mwangi', reason: 'Spoke to the owner' }]));
+    await act(async () => answers[0]([{ act: 'told', at: SINCE, drivers: 5, checked: 9 }]));
+    expect(text()).toContain(t('tower.badgePhotos.idMissCounters.step.seen'));
+    expect(text()).not.toContain(t('tower.badgePhotos.idMissCounters.step.toldOf', { count: 5, checked: 9 }));
   });
 });
 

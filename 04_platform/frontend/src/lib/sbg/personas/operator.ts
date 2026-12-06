@@ -1320,6 +1320,11 @@ export function createOperatorApi(sbg: SbgClient) {
      */
     counterReach: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/counters/{did}/reach', { params: { path: { did } } })),
     /**
+     * 2026-12-06 — a shop's or hub's history on that list (the owner: "fix all as recommended", the fourth): every step kept
+     * with it, newest first — staff told and of how many, who looked into it and what they found, who looked its number up.
+     */
+    counterHistory: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/counters/{did}/badge-id-misses/history', { params: { path: { did } } })),
+    /**
      * 2026-12-06 — a driver's badge given a new code by one of us, while numbers that were not theirs wait: the code and QR
      * code on their phone stop at once; why is kept in their badge photo history; they and their office are told.
      */

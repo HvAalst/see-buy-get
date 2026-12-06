@@ -1054,6 +1054,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/fleet/counters/:did/badge-id-misses/seen': 'vetting',
   // 2026-12-06 — the number behind the call button on such a shop or hub, while it waits ("fix all as recommended", the second).
   'GET sbg/fleet/counters/:did/reach': 'vetting',
+  // 2026-12-06 — and its history, every step kept with it and by whom ("fix all as recommended", the fourth): the same staff.
+  'GET sbg/fleet/counters/:did/badge-id-misses/history': 'vetting',
   'POST sbg/fleet/drivers/:did/renewed-id': 'vetting',
   'POST sbg/fleet/drivers/:did/renewed-id/confirm': 'vetting',
   'POST sbg/fleet/drivers/:did/kyc-decision': 'vetting',

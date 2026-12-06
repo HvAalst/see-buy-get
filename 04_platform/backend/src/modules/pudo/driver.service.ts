@@ -20,7 +20,7 @@ import { OperationalStore } from '../../foundation/data-firewall/operational-sto
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { VEHICLE_SPEC, VehicleClass } from './fleet.config';
-import { CourierAsk, DriverKyc, DriverRegistry, FleetDriver, FleetRemoval, Vehicle, type BadgePhotoStep, type IdMissCase, type IdMissPlace } from './fleet.types';
+import { CourierAsk, DriverKyc, DriverRegistry, FleetDriver, FleetRemoval, Vehicle, type BadgePhotoStep, type IdMissCase, type IdMissCounterStep, type IdMissPlace } from './fleet.types';
 import { FleetManagerService } from './fleet-manager.service';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
@@ -1047,6 +1047,14 @@ export class DriverService {
   /** 2026-12-06 — a member of staff was handed a shop's or hub's number to call it: a step kept with the counter, never the number. */
   idMissCounterCalled(placeDid: string, reach: 'shop' | 'hub', by: string, now: number = Date.now()): void {
     this.idMissCounters.called(placeDid, reach, by, now);
+  }
+
+  /**
+   * 2026-12-06 — a shop's or hub's steps about the ID numbers typed there, newest first, its latest 20 (the owner: "fix all as
+   * recommended", the fourth): staff told and of how many, who looked into it and what they found, who asked for its number.
+   */
+  idMissCounterHistory(placeDid: string): IdMissCounterStep[] {
+    return this.idMissCounters.stepsOf(placeDid);
   }
 
   /** Days that ran out are let go, every driver's: a day's count, and which counter typed each, are kept no longer than the day. */

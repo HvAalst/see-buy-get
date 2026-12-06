@@ -14,7 +14,7 @@ import { ImportByRailDto, RailArrivalDto, RailCollectAnywayDto } from './rail-le
 import { AIR_AGENCIES_SOURCE, airAgenciesOf, ImportAirAnywayDto, ImportAirDto, ImportAirStepDto, type AirAgency } from './air-release.types';
 import { FblDto, FblVerifiedDto } from './fbl-note.types';
 import { checkRailNote } from '../../foundation/carriage-law/rail';
-import type { FleetDriver, FleetManager, FleetSetupRow } from './fleet.types';
+import type { FleetDriver, FleetManager, FleetSetupRow, IdMissCounterStep } from './fleet.types';
 import { NearSetting } from './fleet.types';
 import { ConsignmentNoteService } from './consignment-note.service';
 import { DepartureNoteService } from './departure-note.service';
@@ -8655,6 +8655,19 @@ export class SbgController {
     const phone = hub ? hub.contactPhone?.trim() || undefined : this.agents.phoneForStaff(did, actor?.did ?? actor?.sub ?? 'operator', 'badge-id-miss-counter');
     if (phone) this.drivers.idMissCounterCalled(did, who, by);
     return { who, held: Boolean(phone), ...(phone ? { phone } : {}) };
+  }
+
+  /**
+   * 2026-12-06 — A SHOP'S OR HUB'S HISTORY (the owner: "fix all as recommended", the fourth): every step kept with it about the
+   * ID numbers typed there, newest first, its latest 20 — staff told, and of how many drivers checked; who looked into it and
+   * what they found; who asked for its number to call it. Staff's alone, as a driver's badge photo history is: never a number,
+   * never a driver, never who at the counter typed. No cache keeps it.
+   */
+  @Roles('operator')
+  @Get('fleet/counters/:did/badge-id-misses/history')
+  @Header('Cache-Control', 'private, no-store')
+  counterIdMissHistory(@Param('did') did: string): { did: string; items: IdMissCounterStep[] } {
+    return { did, items: this.drivers.idMissCounterHistory(did) };
   }
 
   /**

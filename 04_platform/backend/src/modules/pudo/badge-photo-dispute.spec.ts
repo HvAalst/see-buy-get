@@ -867,6 +867,12 @@ describe('a badge photo said not to be the driver, taken off or put back, and a 
       drivers.idMissCounterSeen(PLACE.did, 'Spoke to the shop: a new clerk read the wrong line.', 'Amina', t0 + 4 * HOUR);
       expect(drivers.badgeIdMissCounterCases()).toEqual([]);
       expect(drivers.idMissCounterWaiting(PLACE.did)).toBe(false);
+      // Its history, newest first: what was found and by whom, then staff told, of how many (the owner: "fix all as recommended", the fourth).
+      expect(drivers.idMissCounterHistory(PLACE.did)).toEqual([
+        { act: 'seen', at: '2026-12-06T12:00:00.000Z', drivers: 5, by: 'Amina', reason: 'Spoke to the shop: a new clerk read the wrong line.' },
+        { act: 'told', at: '2026-12-06T11:00:00.000Z', drivers: 5, checked: 6 },
+      ]);
+      expect(drivers.idMissCounterHistory('did:glos:shop-elsewhere')).toEqual([]);
     });
   });
 });

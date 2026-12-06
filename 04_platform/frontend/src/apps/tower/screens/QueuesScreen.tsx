@@ -41,6 +41,7 @@ import {
   type BadgeStoppedRow,
   type CounterReach,
   type DriverStopShown,
+  type IdMissCounterStep,
   type IdMissPlace,
   type ApprovalRow,
   type DamageReportRow,
@@ -1158,6 +1159,9 @@ function BadgeIdMissCounterRowView({ row, state, actions, kept }: { row: BadgeId
           {/* 2026-12-06 — call the shop or hub about it, as a driver's row calls the driver or their office (the owner: "fix all as
               recommended", the second). */}
           <CounterCall row={row} actions={actions} />
+          {/* 2026-12-06 — every step kept with it, as a driver's row has its badge photo history (the owner: "fix all as
+              recommended", the fourth). */}
+          <CounterHistory did={row.did} actions={actions} />
           {/* What one of us found here before, the latest first: so the next does not start from nothing. */}
           {before.length ? (
             <ul class="twr-checklist">
@@ -1258,6 +1262,106 @@ function CounterCall({ row, actions }: { row: BadgeIdMissCounterRow; actions: To
         <p class="chint" role="alert">
           {refusal.detail || refusal.title}
         </p>
+      ) : null}
+    </>
+  );
+}
+
+function counterStepWords(s: IdMissCounterStep) {
+  // A tell kept before the drivers checked there were counted says how many drivers alone.
+  if (s.act === 'told') return typeof s.checked === 'number' ? 'tower.badgePhotos.idMissCounters.step.toldOf' : 'tower.badgePhotos.idMissCounters.step.told';
+  if (s.act === 'called') return s.reach === 'hub' ? 'tower.badgePhotos.idMissCounters.step.calledHub' : 'tower.badgePhotos.idMissCounters.step.calledShop';
+  return 'tower.badgePhotos.idMissCounters.step.seen';
+}
+
+/**
+ * 2026-12-06 — A SHOP'S OR HUB'S HISTORY (the owner: "fix all as recommended", the fourth), on the list of shops and hubs where
+ * ID numbers typed were not the drivers', as a driver's row has its badge photo history: when staff were told and of how many
+ * drivers, who looked into it and what they found, who looked its number up to call it, newest first, as the server wrote it
+ * at the time. Read each time History is opened, so it says what happened since; an answer to an older opening is dropped.
+ * Staff's alone: it holds no number and no driver.
+ */
+function CounterHistory({ did, actions }: { did: string; actions: TowerActions }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [steps, setSteps] = useState<IdMissCounterStep[] | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [refusal, setRefusal] = useState<SbgError | null>(null);
+  const asked = useRef(0);
+  const read = async () => {
+    const mine = ++asked.current;
+    setAsking(true);
+    setRefusal(null);
+    const r = await actions.counterHistory(did);
+    if (mine !== asked.current) return;
+    setAsking(false);
+    if (!r) return;
+    if (Array.isArray(r)) setSteps(r);
+    else setRefusal(r);
+  };
+  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const said = (s: IdMissCounterStep) => t(counterStepWords(s), { count: s.drivers, checked: s.checked ?? 0 });
+  return (
+    <>
+      <span class="twr-clear__act">
+        <button
+          type="button"
+          class="cbtn cbtn--ghost cbtn--sm"
+          aria-expanded={open}
+          onClick={() => {
+            const next = !open;
+            setOpen(next);
+            if (next) void read();
+          }}
+        >
+          <Icon name="clock" size={14} />
+          {t('tower.badgePhotos.history')}
+        </button>
+      </span>
+      {open ? (
+        <>
+          <p class="chint">{t('tower.badgePhotos.idMissCounters.historyNote')}</p>
+          {refusal ? (
+            <p class="chint" role="alert">
+              {refusal.detail || refusal.title}
+            </p>
+          ) : null}
+          {steps === null ? (
+            asking ? (
+              <p class="cons__empty">{t('tower.queues.loading')}</p>
+            ) : null
+          ) : steps.length === 0 ? (
+            <p class="cons__empty">{t('tower.badgePhotos.idMissCounters.historyNone')}</p>
+          ) : (
+            <Listing rows={steps} words={(s) => [said(s), s.by, s.reason, when(s.at)]}>
+              {(shown) => (
+                <table class="ctbl ctbl--stack">
+                  <thead>
+                    <tr>
+                      <th>{t('tower.badgePhotos.col.when')}</th>
+                      <th>{t('tower.badgePhotos.col.what')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shown.map((s, i) => (
+                      <tr key={`${s.at}:${s.act}:${i}`}>
+                        <td class="ctbl__sub">
+                          <span class="ctbl__lbl">{t('tower.badgePhotos.col.when')}</span>
+                          {when(s.at)}
+                        </td>
+                        <td>
+                          <div class="ctbl__strong">{said(s)}</div>
+                          {s.by ? <div class="ctbl__sub">{t('tower.badgePhotos.historyBy', { by: s.by })}</div> : null}
+                          {s.reason ? <div class="ctbl__sub">{t('tower.badgePhotos.idMissCounters.historyFound', { reason: s.reason })}</div> : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </Listing>
+          )}
+        </>
       ) : null}
     </>
   );

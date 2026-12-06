@@ -28586,6 +28586,30 @@
         ]
       }
     },
+    "/v1/sbg/fleet/counters/{did}/badge-id-misses/history": {
+      "get": {
+        "operationId": "Sbg.counterIdMissHistory",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-06 — A SHOP'S OR HUB'S HISTORY (the owner: \"fix all as recommended\", the fourth): every step kept with it about the\nID numbers typed there, newest first, its latest 20 — staff told, and of how many drivers checked; who looked into it and\nwhat they found; who asked for its number to call it. Staff's alone, as a driver's badge photo history is: never a number,\nnever a driver, never who at the counter typed. No cache keeps it.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/fleet/drivers/{did}/badge-pass/new-code": {
       "post": {
         "operationId": "Sbg.badgeNewCode",

@@ -23,7 +23,7 @@ import { LIVE_READ_GAP_MS, openLive, throttleReads, type LiveState } from '../..
 import { readsAgainLive } from './live';
 import type { ConstraintView } from './logic';
 import type { EntityPricing, EntityRow } from './money';
-import type { ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, BadgeStoppedRow, ClaimDecision, ClaimRow, CounterReach, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, RiderIdRow, StalledRow } from './queues';
+import type { ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, BadgeStoppedRow, ClaimDecision, ClaimRow, CounterReach, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, IdMissCounterStep, RiderIdRow, StalledRow } from './queues';
 import type { HoldRow } from './screens/HeldPayPanel';
 import { amount } from './queues';
 import type { RiskLevel, RiskRegisterView, RiskSubject, RiskThreat } from './risks';
@@ -460,6 +460,11 @@ export interface TowerActions {
    * and never printed. The refusal comes back to the row; null when nobody is signed in.
    */
   counterReach(did: string): Promise<CounterReach | SbgError | null>;
+  /**
+   * 2026-12-06 — a shop's or hub's history on that list (the owner: "fix all as recommended", the fourth), read when its
+   * History is opened and handed to that row alone. The refusal comes back to the row; null when nobody is signed in.
+   */
+  counterHistory(did: string): Promise<IdMissCounterStep[] | SbgError | null>;
   /**
    * 2026-12-06 — a driver's badge given a new code while their numbers wait (the owner: "fix as recommended", the third): why,
    * kept in their badge photo history. Done, it says so and reads the lists again; the refusal comes back to the row.
@@ -2052,6 +2057,14 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const { data, error } = await client.api.counterReach(did);
         if (error) return error;
         return narrow<CounterReach>(data);
+      },
+      // 2026-12-06 — read for the row whose History is open, and handed to it: one shop's or hub's, never a list kept for all.
+      counterHistory: async (did: string): Promise<IdMissCounterStep[] | SbgError | null> => {
+        const client = clientRef.current;
+        if (!client) return null;
+        const { data, error } = await client.api.counterHistory(did);
+        if (error) return error;
+        return narrow<{ items?: IdMissCounterStep[] }>(data)?.items ?? [];
       },
       badgeNewCode: async (did: string, reason: string): Promise<SbgError | null> => {
         const client = clientRef.current;

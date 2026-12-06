@@ -435,6 +435,39 @@ describe('the console, a badge photo said not to be the driver, taken off, or a 
     await app.stop();
   });
 
+  // 2026-12-06 — the owner: "fix all as recommended", the fourth: "History" on a shop's or hub's row.
+  it('a shop’s or hub’s history: asked for that shop alone, its steps handed to the row as the server wrote them, and kept nowhere in the console', async () => {
+    const COUNTER = { did: 'did:glos:shop-mawe', name: 'Mawe Shop', kind: 'shop', country: 'KE', drivers: 5, since: SENT, toldAt: SENT };
+    const steps = [
+      { act: 'seen', at: SENT, drivers: 5, by: 'Amina', reason: 'A new clerk read the wrong line' },
+      { act: 'called', at: SENT, drivers: 5, by: 'Amina', reach: 'shop' },
+      { act: 'told', at: SENT, drivers: 5, checked: 6 },
+    ];
+    const NOT_STAFF: SbgError = { code: 'FORBIDDEN', status: 403, title: 'FORBIDDEN', detail: 'Only SeeBuyGet staff', retryable: false };
+    const server = standInServer({ badgePhotoQueue: { data: { items: [], idMissCounters: [COUNTER] } }, counterHistory: { data: { did: 'did:glos:shop-mawe', items: steps } } });
+    const app = await runTowerApp(server, { roles: ['vetting'] });
+    // Opening the list asks no history.
+    expect(server.called('counterHistory')).toHaveLength(0);
+    server.clear();
+    expect(await app.act((a) => a.counterHistory('did:glos:shop-mawe'))).toEqual(steps);
+    expect(server.called('counterHistory')).toEqual([['did:glos:shop-mawe']]);
+    // The shop's, never a driver's history asked for it.
+    expect(server.called('badgePhotoHistory')).toHaveLength(0);
+    // A look, not an act: nothing busy, nothing said, no list read again, and no step in the console's state.
+    expect(app.state.busyId).toBeNull();
+    expect(app.state.done).toBeNull();
+    expect(server.called('badgePhotoQueue')).toHaveLength(0);
+    expect(JSON.stringify(app.state)).not.toContain('A new clerk read the wrong line');
+    // None yet: an empty history, which the row says.
+    server.answers.counterHistory = { data: { did: 'did:glos:shop-mawe', items: [] } };
+    expect(await app.act((a) => a.counterHistory('did:glos:shop-mawe'))).toEqual([]);
+    // Refused: the refusal, to the row alone.
+    server.answers.counterHistory = { error: NOT_STAFF };
+    expect(await app.act((a) => a.counterHistory('did:glos:shop-mawe'))).toEqual(NOT_STAFF);
+    expect(app.state.queueError).toBeNull();
+    await app.stop();
+  });
+
   it('a driver found by the badge number as typed: their row, none, or the refusal — nothing else asked', async () => {
     const found = { did: 'did:glos:neema', displayName: 'Neema Wanjiru', badgeId: 'DRV-1A2B3C4D', portrait: { photoRef: 'med_now', addedAt: SENT } };
     const server = standInServer({ findBadgePhoto: { data: { items: [found] } } });
