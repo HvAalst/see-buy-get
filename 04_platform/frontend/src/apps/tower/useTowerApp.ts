@@ -23,7 +23,7 @@ import { LIVE_READ_GAP_MS, openLive, throttleReads, type LiveState } from '../..
 import { readsAgainLive } from './live';
 import type { ConstraintView } from './logic';
 import type { EntityPricing, EntityRow } from './money';
-import type { ApprovalRow, BadgePhotoRow, ClaimDecision, ClaimRow, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, RiderIdRow, StalledRow } from './queues';
+import type { ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgePhotoRow, ClaimDecision, ClaimRow, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, RiderIdRow, StalledRow } from './queues';
 import type { HoldRow } from './screens/HeldPayPanel';
 import { amount } from './queues';
 import type { RiskLevel, RiskRegisterView, RiskSubject, RiskThreat } from './risks';
@@ -153,6 +153,8 @@ export interface TowerState {
   riderIds: RiderIdRow[] | null;
   /** 2026-12-05 — badge photos sent after the papers, waiting to be compared with the driver's ID. Null while unread. */
   badgePhotos: BadgePhotoRow[] | null;
+  /** 2026-12-05 — drivers who said the badge photo counters showed is not them, read with the badge photos. Null while unread. */
+  badgeDisputes: BadgeDisputeRow[] | null;
   /** Round 39 — the risk register: every corridor and hub rated per threat, and what incidents proposed. Null while unread. */
   risk: RiskRegisterView | null;
   /** What people wrote from the help: the messages in `supportStatus`, sorted, with every category's open count. Null while unread. */
@@ -407,6 +409,20 @@ export interface TowerActions {
    * now), or sent back with the reason whoever sent it is shown.
    */
   decideBadgePhoto(did: string, decision: { accepted: true; idNumber: string; foreignDocument?: boolean } | { accepted: false; reason: string }): Promise<SbgError | null>;
+  /**
+   * 2026-12-05 — a badge photo taken off every counter for good, deleted, with the reason the driver and their office are
+   * shown: one a driver said is not them, or one found by its badge number. The refusal comes back to the row.
+   */
+  takeOffBadgePhoto(did: string, reason: string): Promise<SbgError | null>;
+  /** 2026-12-05 — a photo a driver said is not them, shown at counters again, with the reason they and their office are shown. */
+  putBackBadgePhoto(did: string, reason: string): Promise<SbgError | null>;
+  /** 2026-12-05 — a driver by their badge number, for taking a badge photo off: their row, none, or the refusal. */
+  findBadgePhoto(badge: string): Promise<{ items: BadgeFoundRow[] } | SbgError>;
+  /**
+   * 2026-12-05 — a renewed card's number read off the photo of the ID sent with a badge photo: the first reading, or one in
+   * place of the reading waiting (`read`); the second, by somebody else (`confirm`), records it in place of the old number.
+   */
+  readRenewedId(did: string, step: 'read' | 'confirm', idNumber: string, foreignDocument?: boolean): Promise<SbgError | null>;
   /** Round 39 — rate a corridor or hub for a threat, or look at a rating again at the same level. */
   rateRisk(subject: RiskSubject, id: string, threat: RiskThreat, level: RiskLevel, why?: string): Promise<void>;
   /** Round 39 — what an incident proposed: raised, or kept as it is with the reason. */
@@ -530,6 +546,7 @@ const INITIAL: TowerState = {
   hubApplications: null,
   riderIds: null,
   badgePhotos: null,
+  badgeDisputes: null,
   risk: null,
   support: null,
   supportStatus: 'open',
@@ -918,6 +935,8 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       hubApplications: hubApplications.error ? null : (narrow<HubApplication[]>(hubApplications.data) ?? []),
       riderIds: riderIds.error ? null : (narrow<{ items: RiderIdRow[] }>(riderIds.data)?.items ?? []),
       badgePhotos: badgePhotos.error ? null : (narrow<{ items: BadgePhotoRow[] }>(badgePhotos.data)?.items ?? []),
+      // 2026-12-05 — "This is not me": read in the same answer as the badge photos waiting.
+      badgeDisputes: badgePhotos.error ? null : (narrow<{ disputed?: BadgeDisputeRow[] }>(badgePhotos.data)?.disputed ?? []),
       businesses: businesses.error ? null : (narrow<{ items: BusinessRow[] }>(businesses.data)?.items ?? []),
       accountMoves: accountMoves.error ? null : (narrow<{ items: MoveRow[] }>(accountMoves.data)?.items ?? []),
       idDisputes: idDisputes.error ? null : (narrow<{ items: DisputeRow[] }>(idDisputes.data)?.items ?? []),
@@ -1881,6 +1900,60 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
           return error;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t(decision.accepted ? 'tower.badgePhotos.accepted' : 'tower.badgePhotos.sentBack') }));
+        await loadQueues(client);
+        return null;
+      },
+      /*
+       * 2026-12-05 — THIS IS NOT ME, A PHOTO TAKEN OFF, A RENEWED CARD (the owner: "build in the order as recommended", the
+       * fourth of the five). Each act says who did it, and its refusal comes back to the row as the badge decision's does; done,
+       * it says so and reads the lists again — what waits is derived from the server, never remembered here.
+       */
+      takeOffBadgePhoto: async (did: string, reason: string): Promise<SbgError | null> => {
+        const client = clientRef.current;
+        if (!client) return null;
+        setState((s) => ({ ...s, busyId: did, queueError: null }));
+        const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
+        const { error } = await client.api.takeOffBadgePhoto(did, { reason, ...by });
+        if (error) {
+          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          return error;
+        }
+        setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.takenOff') }));
+        await loadQueues(client);
+        return null;
+      },
+      putBackBadgePhoto: async (did: string, reason: string): Promise<SbgError | null> => {
+        const client = clientRef.current;
+        if (!client) return null;
+        setState((s) => ({ ...s, busyId: did, queueError: null }));
+        const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
+        const { error } = await client.api.putBackBadgePhoto(did, { reason, ...by });
+        if (error) {
+          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          return error;
+        }
+        setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.putBack') }));
+        await loadQueues(client);
+        return null;
+      },
+      findBadgePhoto: async (badge: string): Promise<{ items: BadgeFoundRow[] } | SbgError> => {
+        const client = clientRef.current;
+        if (!client) return { items: [] };
+        const { data, error } = await client.api.findBadgePhoto(badge);
+        if (error) return error;
+        return { items: narrow<{ items: BadgeFoundRow[] }>(data)?.items ?? [] };
+      },
+      readRenewedId: async (did: string, step: 'read' | 'confirm', idNumber: string, foreignDocument?: boolean): Promise<SbgError | null> => {
+        const client = clientRef.current;
+        if (!client) return null;
+        setState((s) => ({ ...s, busyId: did, queueError: null }));
+        const body = { idNumber, ...(foreignDocument ? { foreignDocument: true } : {}), ...(stateRef.current.who?.name ? { by: stateRef.current.who.name } : {}) };
+        const { error } = await (step === 'read' ? client.api.readRenewedId(did, body) : client.api.confirmRenewedId(did, body));
+        if (error) {
+          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          return error;
+        }
+        setState((s) => ({ ...s, busyId: null, queueError: null, done: t(step === 'read' ? 'tower.badgePhotos.renewedReadDone' : 'tower.badgePhotos.renewedRecorded') }));
         await loadQueues(client);
         return null;
       },

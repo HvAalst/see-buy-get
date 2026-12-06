@@ -72,6 +72,7 @@ export const enHelpApp = {
   'help.fleet-badge-photo.step2': 'Take a photo of the driver’s face as they look now, then one of their ID card with every corner in the picture. Tap “Send both to SeeBuyGet”.',
   'help.fleet-badge-photo.step3': 'SeeBuyGet compares the face with the one on the ID and reads the ID number on it: it must be the number the driver signed up with. Then the photo of the ID is deleted.',
   'help.fleet-badge-photo.step4': 'Your bell tells you when it is accepted, and the driver is told too. Not accepted: the line under the driver says so; open “Badge photo” to see why, and send another.',
+  'help.fleet-badge-photo.step5': 'A driver who says the photo counters show is not them takes it off every counter at once: your bell tells you, the line under them says so, and SeeBuyGet looks at it. If SeeBuyGet takes a photo off, your bell says why: send a new one here. Until then counters see the driver’s name and plate only.',
   'help.fleet-badge-photo.note1': 'Until a new photo is accepted, counters show the photo from before, or none. Tell the driver what the photo is for: every counter sees it.',
   'help.fleet-badge-photo.note2': 'Why the ID: a photo nobody compared could be anyone’s face, and a counter hands over to the face it sees.',
   // driver-fleet
@@ -945,7 +946,8 @@ export const enHelpApp = {
   'help.badge-photo.step3': 'SeeBuyGet compares the face with the one on your ID and reads the ID number on it: it must be the number you signed up with. Then the photo of your ID is deleted. Until then counters show the photo from before.',
   'help.badge-photo.step4': 'Your bell tells you when it is accepted. Not accepted: the bell and “Badge photo” say why; send another.',
   'help.badge-photo.step5': 'Driving for a fleet: your fleet office adds your badge photo; ask them for a new one. When it changes, your bell tells you: open “Badge photo” and look that it is you.',
-  'help.badge-photo.note1': 'Not you in the photo? Write to SeeBuyGet at once: Help in the menu, then “Write to us”. A counter hands nothing over to someone who is not the person in the photo.',
+  'help.badge-photo.step6': 'Not you in the photo counters show: under it, tap “This is not me”, then “Yes, take it off”. Every counter stops showing it at once, and SeeBuyGet looks at it and tells you what was decided. If SeeBuyGet takes a photo off, your bell says why; until a new one is shown, counters see your name and plate only.',
+  'help.badge-photo.note1': 'Not you in the photo? Tap “This is not me” under it at once. If SeeBuyGet looked at it and kept it, and it is still not you, write to SeeBuyGet: Help in the menu, then “Write to us”. A counter hands nothing over to someone who is not the person in the photo.',
   'help.badge-photo.note2': 'Why the ID: a photo nobody compared could be anyone’s face, and a counter hands over to the face it sees.',
   'help.what-is-aboard.title': 'See everything aboard a vehicle',
   'help.what-is-aboard.summary': '“What is aboard” lists everything one vehicle on a shift carries or still has to collect, with the totals and what wants a look first.',

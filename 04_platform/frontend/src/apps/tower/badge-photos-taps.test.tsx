@@ -7,7 +7,7 @@ import { act } from 'preact/test-utils';
 import { readerLocale, t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { BadgePhotosPanel } from './screens/QueuesScreen';
-import type { BadgePhotoRow } from './queues';
+import type { BadgeDisputeRow, BadgePhotoRow } from './queues';
 import type { TowerActions, TowerState } from './useTowerApp';
 
 /*
@@ -150,6 +150,213 @@ describe('a badge photo in staff’s queue', () => {
     const app = readFileSync(join(__dirname, 'app.tsx'), 'utf8');
     const counted = app.match(/joiningWaiting\([^)]*\)/g) ?? [];
     expect(counted.length).toBeGreaterThanOrEqual(2);
-    for (const call of counted) expect(call).toMatch(/, state\.badgePhotos\)$/);
+    // 2026-12-05 — and a badge photo a driver said is not them, off every counter until one of us decides.
+    for (const call of counted) expect(call).toMatch(/, state\.badgePhotos, state\.badgeDisputes\)$/);
+  });
+});
+
+/*
+ * 2026-12-05 — "THIS IS NOT ME", A PHOTO TAKEN OFF, A RENEWED CARD, TAPPED THROUGH (the owner: "build in the order as
+ * recommended", the fourth of the five): a driver who said the photo counters showed is not them is listed with that photo and
+ * the day; it is put back or taken off only with a reason, the driver and their office shown it; a driver is found by their
+ * badge number and the photo counters show taken off with a reason; a renewed card's number is read by one of us and read
+ * again by another, nobody shown the number another typed.
+ */
+describe('a badge photo said not to be the driver, taken off, or a renewed card', () => {
+  let host: HTMLElement;
+  let takeOff: ReturnType<typeof vi.fn>;
+  let putBack: ReturnType<typeof vi.fn>;
+  let find: ReturnType<typeof vi.fn>;
+  let renewed: ReturnType<typeof vi.fn>;
+  // Shown since November, said not to be them on the day the queue is read: the day said is the day they said it.
+  const DISPUTED: BadgeDisputeRow = { did: 'did:glos:neema', displayName: 'Neema Wanjiru', badgeId: 'DRV-1A2B3C4D', fleetName: 'Face Fleet', disputed: { photoRef: 'med_said', addedAt: '2026-11-20T08:00:00.000Z', saidAt: SENT } };
+  const REFUSED = { code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: 'This driver has not said a badge photo is not them: there is nothing to put back', retryable: false };
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    takeOff = vi.fn(async () => null);
+    putBack = vi.fn(async () => null);
+    find = vi.fn(async () => ({ items: [] }));
+    renewed = vi.fn(async () => null);
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+    vi.unstubAllGlobals();
+  });
+  const show = async (over: { rows?: BadgePhotoRow[]; disputes?: BadgeDisputeRow[] | null; busyId?: string | null } = {}) => {
+    const state = { badgePhotos: over.rows ?? [], badgeDisputes: over.disputes === undefined ? [DISPUTED] : over.disputes, busyId: over.busyId ?? null, catalogue: null, who: { name: 'Amina Otieno' } } as unknown as TowerState;
+    const actions = { client: () => null, decideBadgePhoto: vi.fn(async () => null), takeOffBadgePhoto: takeOff, putBackBadgePhoto: putBack, findBadgePhoto: find, readRenewedId: renewed } as unknown as TowerActions;
+    await act(async () => render(<BadgePhotosPanel state={state} actions={actions} />, host));
+  };
+  const text = () => host.textContent ?? '';
+  const button = (key: Parameters<typeof t>[0]) => withText(host, 'button', t(key)) as HTMLButtonElement | undefined;
+  const fieldOf = (key: Parameters<typeof t>[0], tag: 'input' | 'textarea') => withText(host, '.cfield__label', t(key))?.closest('label')?.querySelector(tag) as HTMLInputElement | HTMLTextAreaElement | null | undefined;
+  const typeInto = async (el: HTMLInputElement | HTMLTextAreaElement | null | undefined, value: string) => {
+    if (!el) throw new Error('no field to type into');
+    await act(async () => {
+      el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+
+  it('lists the drivers who said the photo is not them: who, the day, the photo counters showed — and nothing when there are none', async () => {
+    await show();
+    expect(text()).toContain(t('tower.badgePhotos.disputesTitle', { n: 1 }));
+    expect(text()).toContain(t('tower.badgePhotos.disputesLede'));
+    expect(text()).toContain('Neema Wanjiru');
+    expect(text()).toContain('DRV-1A2B3C4D · Face Fleet');
+    expect(text()).toContain(t('tower.badgePhotos.disputedOn', { date: new Date(SENT).toLocaleDateString(readerLocale()) }));
+    expect(text()).toContain(t('tower.badgePhotos.disputedPhoto'));
+    await show({ disputes: [] });
+    expect(text()).not.toContain(t('tower.badgePhotos.disputesTitle', { n: 0 }));
+    expect(button('tower.badgePhotos.putBackAsk')).toBeUndefined();
+    await show({ disputes: null });
+    expect(button('tower.badgePhotos.putBackAsk')).toBeUndefined();
+  });
+
+  it('puts it back, or takes it off, only with a reason — trimmed — and folds away once done', async () => {
+    await show();
+    expect(fieldOf('tower.badgePhotos.putBackWhy', 'textarea')).toBeFalsy();
+    // Opened and closed again: nothing asked.
+    await tap(button('tower.badgePhotos.putBackAsk'));
+    await tap(button('tower.badgePhotos.putBackAsk'));
+    expect(fieldOf('tower.badgePhotos.putBackWhy', 'textarea')).toBeFalsy();
+    expect(button('tower.badgePhotos.putBackAsk')?.getAttribute('aria-expanded')).toBe('false');
+    await tap(button('tower.badgePhotos.putBackAsk'));
+    expect(button('tower.badgePhotos.putBackAsk')?.getAttribute('aria-expanded')).toBe('true');
+    expect(text()).toContain(t('tower.badgePhotos.reasonShown'));
+    expect(button('tower.badgePhotos.putBackDo')?.disabled).toBe(true);
+    await typeInto(fieldOf('tower.badgePhotos.putBackWhy', 'textarea'), '   ');
+    expect(button('tower.badgePhotos.putBackDo')?.disabled).toBe(true);
+    await typeInto(fieldOf('tower.badgePhotos.putBackWhy', 'textarea'), ' We called the driver: it is them ');
+    await tap(button('tower.badgePhotos.putBackDo'));
+    expect(putBack).toHaveBeenCalledWith('did:glos:neema', 'We called the driver: it is them');
+    expect(takeOff).not.toHaveBeenCalled();
+    expect(fieldOf('tower.badgePhotos.putBackWhy', 'textarea')).toBeFalsy();
+    // The other way: its own words, its own act.
+    await tap(button('tower.badgePhotos.takeOffAsk'));
+    expect(fieldOf('tower.badgePhotos.takeOffWhy', 'textarea')?.value).toBe('');
+    await typeInto(fieldOf('tower.badgePhotos.takeOffWhy', 'textarea'), 'Not the driver: their office says so');
+    await tap(button('tower.badgePhotos.takeOff'));
+    expect(takeOff).toHaveBeenCalledWith('did:glos:neema', 'Not the driver: their office says so');
+  });
+
+  it('a refusal is said on the row, which stays open with the reason', async () => {
+    putBack = vi.fn(async () => REFUSED);
+    await show();
+    await tap(button('tower.badgePhotos.putBackAsk'));
+    await typeInto(fieldOf('tower.badgePhotos.putBackWhy', 'textarea'), 'It is them');
+    await tap(button('tower.badgePhotos.putBackDo'));
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe(REFUSED.detail);
+    expect(fieldOf('tower.badgePhotos.putBackWhy', 'textarea')?.value).toBe('It is them');
+  });
+
+  it('presses nothing on a row being answered', async () => {
+    await show({ busyId: 'did:glos:neema' });
+    expect(button('tower.badgePhotos.putBackAsk')?.disabled).toBe(true);
+    expect(button('tower.badgePhotos.takeOffAsk')?.disabled).toBe(true);
+  });
+
+  it('finds a driver by their badge number, and takes the photo counters show off only with a reason', async () => {
+    const found = { did: 'did:glos:amos', displayName: 'Amos Kiprotich', badgeId: 'DRV-0A1B2C3D', fleetName: 'Face Fleet', portrait: { photoRef: 'med_now', addedAt: SENT } };
+    find = vi.fn(async () => ({ items: [found] }));
+    await show({ disputes: [] });
+    expect(text()).toContain(t('tower.badgePhotos.findTitle'));
+    expect(button('tower.badgePhotos.find')?.disabled).toBe(true);
+    await typeInto(fieldOf('tower.badgePhotos.findLabel', 'input'), ' 0a1b2c3d ');
+    await tap(button('tower.badgePhotos.find'));
+    expect(find).toHaveBeenCalledWith('0a1b2c3d');
+    expect(text()).toContain('Amos Kiprotich');
+    expect(text()).toContain(t('tower.badgePhotos.shownNow'));
+    expect(button('tower.badgePhotos.takeOff')?.disabled).toBe(true);
+    await typeInto(fieldOf('tower.badgePhotos.takeOffWhy', 'textarea'), ' A counter says the face is not the driver ');
+    await tap(button('tower.badgePhotos.takeOff'));
+    expect(takeOff).toHaveBeenCalledWith('did:glos:amos', 'A counter says the face is not the driver');
+    // What it came to, read again.
+    expect(find).toHaveBeenCalledTimes(2);
+  });
+
+  it('finds with the Enter key too, as typed', async () => {
+    await show({ disputes: [] });
+    const field = fieldOf('tower.badgePhotos.findLabel', 'input') as HTMLInputElement;
+    await typeInto(field, 'DRV-0A1B2C3D');
+    await act(async () => {
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    expect(find).toHaveBeenCalledWith('DRV-0A1B2C3D');
+  });
+
+  it('says no driver has that badge; one said not to be them, one taken off and why, and one with no photo — with nothing to take off', async () => {
+    await show({ disputes: [] });
+    await typeInto(fieldOf('tower.badgePhotos.findLabel', 'input'), 'DRV-00000000');
+    await tap(button('tower.badgePhotos.find'));
+    expect(text()).toContain(t('tower.badgePhotos.findNone', { badge: 'DRV-00000000' }));
+    const base = { did: 'did:glos:amos', displayName: 'Amos Kiprotich', badgeId: 'DRV-0A1B2C3D' };
+    for (const [row, words] of [
+      [{ ...base, disputed: { photoRef: 'med_said', addedAt: SENT, saidAt: SENT } }, t('tower.badgePhotos.foundDisputed')],
+      [{ ...base, takenOff: { reason: 'Somebody else’s face', at: SENT } }, t('tower.badgePhotos.foundTakenOff', { date: new Date(SENT).toLocaleDateString(readerLocale()), reason: 'Somebody else’s face' })],
+      [base, t('tower.badgePhotos.foundNothing')],
+    ] as const) {
+      find = vi.fn(async () => ({ items: [row] }));
+      await show({ disputes: [] });
+      await typeInto(fieldOf('tower.badgePhotos.findLabel', 'input'), 'DRV-0A1B2C3D');
+      await tap(button('tower.badgePhotos.find'));
+      expect(text()).toContain(words);
+      expect(button('tower.badgePhotos.takeOff')).toBeUndefined();
+    }
+    // A photo kept after the driver said it is not them: why, beside it — and it can still be taken off.
+    find = vi.fn(async () => ({ items: [{ ...base, portrait: { photoRef: 'med_now', addedAt: SENT, upheld: { reason: 'Their office confirmed it', at: SENT } } }] }));
+    await show({ disputes: [] });
+    await typeInto(fieldOf('tower.badgePhotos.findLabel', 'input'), 'DRV-0A1B2C3D');
+    await tap(button('tower.badgePhotos.find'));
+    expect(text()).toContain(t('tower.badgePhotos.foundKept', { reason: 'Their office confirmed it' }));
+    expect(button('tower.badgePhotos.takeOff')).toBeDefined();
+  });
+
+  it('a renewed card: read with the number typed off the photo; once read, another reads it again — or puts theirs in its place', async () => {
+    await show({ rows: [row()], disputes: [] });
+    expect(button('tower.badgePhotos.renewedRead')).toBeUndefined();
+    // Opened and closed again: nothing said.
+    await tap(button('tower.badgePhotos.renewedAsk'));
+    await tap(button('tower.badgePhotos.renewedAsk'));
+    expect(text()).not.toContain(t('tower.badgePhotos.renewedLede'));
+    expect(button('tower.badgePhotos.renewedAsk')?.getAttribute('aria-expanded')).toBe('false');
+    await tap(button('tower.badgePhotos.renewedAsk'));
+    expect(text()).toContain(t('tower.badgePhotos.renewedLede'));
+    expect(button('tower.badgePhotos.renewedRead')?.disabled).toBe(true);
+    await typeInto(fieldOf('tower.badgePhotos.idNumberLabel', 'input'), ' NX4B7K2P9 ');
+    await tap(button('tower.badgePhotos.renewedRead'));
+    expect(renewed).toHaveBeenCalledWith('did:glos:amos', 'read', 'NX4B7K2P9', undefined);
+    // Read by me: somebody else reads it; I may only put a new reading of mine in its place.
+    await show({ rows: [row({ renewedId: { at: SENT, by: 'Amina Otieno', mine: true } })], disputes: [] });
+    expect(text()).toContain(t('tower.badgePhotos.renewedMine', { date: new Date(SENT).toLocaleDateString(readerLocale()) }));
+    expect(button('tower.badgePhotos.renewedConfirm')).toBeUndefined();
+    // Mistyped? My own reading put again, in place of the last.
+    await tap(button('tower.badgePhotos.renewedReadAgain'));
+    expect(renewed).toHaveBeenLastCalledWith('did:glos:amos', 'read', 'NX4B7K2P9', undefined);
+    // Read by somebody else: who, and when — never the number they typed.
+    await show({ rows: [row({ renewedId: { at: SENT, by: 'Brian Mwangi', mine: false } })], disputes: [] });
+    expect(text()).toContain(t('tower.badgePhotos.renewedTheirs', { by: 'Brian Mwangi', date: new Date(SENT).toLocaleDateString(readerLocale()) }));
+    expect(button('tower.badgePhotos.renewedReplace')).toBeUndefined();
+    await typeInto(fieldOf('tower.badgePhotos.idNumberLabel', 'input'), 'NX4B7K2P8');
+    renewed.mockResolvedValueOnce({ code: 'INVALID_INPUT', status: 400, title: 'INVALID_INPUT', detail: 'That is not the number the first member of staff read.', retryable: false, params: { field: 'idNumber', differs: true } });
+    await tap(button('tower.badgePhotos.renewedConfirm'));
+    expect(renewed).toHaveBeenLastCalledWith('did:glos:amos', 'confirm', 'NX4B7K2P8', undefined);
+    // Another number than the first: this reading may take its place.
+    await tap(button('tower.badgePhotos.renewedReplace'));
+    expect(renewed).toHaveBeenLastCalledWith('did:glos:amos', 'read', 'NX4B7K2P8', undefined);
+  });
+
+  it('a renewed card of a driver who works in the Netherlands: another country’s card, ticked, is read as said', async () => {
+    await show({ rows: [row({ workCountry: 'NL' })], disputes: [] });
+    await typeInto(fieldOf('tower.badgePhotos.idNumberLabel', 'input'), '111222333');
+    await act(async () => {
+      host.querySelector<HTMLInputElement>('label.cfield--check input[type="checkbox"]')!.click();
+    });
+    await tap(button('tower.badgePhotos.renewedAsk'));
+    await tap(button('tower.badgePhotos.renewedRead'));
+    expect(renewed).toHaveBeenLastCalledWith('did:glos:amos', 'read', '111222333', true);
   });
 });

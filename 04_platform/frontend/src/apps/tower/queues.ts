@@ -301,6 +301,51 @@ export interface BadgePhotoRow {
   sent: { photoRef: string; idPhotoRef: string; sentAt: string; sentBy: 'office' | 'driver'; senderName?: string };
   /** The face every counter shows now, if there is one: what the new one replaces. */
   currentPhotoRef?: string;
+  /**
+   * 2026-12-05 — a renewed card's number read off this photo by one member of staff, waiting for a second, different one to
+   * read it too (the owner: "build in the order as recommended", the fourth of the five): who read it and when, and whether
+   * that was the person reading now — never the number.
+   */
+  renewedId?: { at: string; by: string; mine: boolean };
+}
+
+/** The photo counters showed, as it was kept when the driver said it is not them. */
+export interface DisputedBadgePhoto {
+  photoRef: string;
+  addedAt: string;
+  checkedAt?: string;
+  checkedBy?: string;
+  saidAt: string;
+}
+
+/**
+ * 2026-12-05 — "THIS IS NOT ME": a driver said the badge photo counters showed is not them. It is off every counter at once,
+ * kept until one of us takes it off for good or puts it back, each with the reason the driver and their office are shown.
+ */
+export interface BadgeDisputeRow {
+  did: string;
+  displayName: string;
+  badgeId?: string;
+  country?: string;
+  workCountry?: string;
+  fleetName?: string;
+  disputed: DisputedBadgePhoto;
+}
+
+/**
+ * 2026-12-05 — a driver found by their badge number, for one of us taking a badge photo off: the photo counters show now,
+ * one they said is not them, or that it was taken off and why.
+ */
+export interface BadgeFoundRow {
+  did: string;
+  displayName: string;
+  badgeId?: string;
+  country?: string;
+  workCountry?: string;
+  fleetName?: string;
+  portrait?: { photoRef: string; addedAt: string; checkedAt?: string; checkedBy?: string; upheld?: { reason: string; at: string; by?: string } };
+  disputed?: DisputedBadgePhoto;
+  takenOff?: { reason: string; at: string; by?: string };
 }
 
 /* ----------------------------------------------------------- driver applications -- */

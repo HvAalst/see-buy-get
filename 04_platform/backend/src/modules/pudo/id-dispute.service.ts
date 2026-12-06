@@ -135,6 +135,14 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(IdDisputeService.name);
   private readonly disputes = new PersistentMap<string, StoredDispute>('id-disputes');
 
+  /**
+   * 2026-12-05 — a dispute not yet over about a number this registration holds: nothing else moves its number meanwhile (a
+   * renewed card's number, renewed-id.service.ts), or the dispute would decide about a number no longer there.
+   */
+  aliveAbout(did: string): boolean {
+    return [...this.disputes.values()].some((d) => ALIVE.includes(d.state) && d.holder.did === did);
+  }
+
   /** 2026-11-01 — the countries this record touches, for staff separated by country; null when there is no such record. */
   countriesOf(disputeId: string): string[] | null {
     const dispute = this.disputes.get(disputeId);

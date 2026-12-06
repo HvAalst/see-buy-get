@@ -220,6 +220,8 @@ export const NL_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.held.body': 'Goederen vastgehouden volgens het sabotageprotocol, een onderbroken koudeketen, een bus die niemand kan verklaren, of een lading vastgehouden door een overheidsinstantie. Open Zaken en pak het op: opent niemand het binnen {minutes} minuten, dan krijgt iedereen voor wie het is een melding en een e-mail.',
   'staffNotice.safety.title': '{count, plural, one {Iemand schreef ons over de eigen veiligheid} other {# mensen schreven ons over hun veiligheid}}',
   'staffNotice.safety.body': 'Iemand kan in gevaar zijn. Lees het bij Berichten en antwoord: opent niemand het binnen {minutes} minuten, dan krijgt iedereen voor wie het is een melding en een e-mail.',
+  'staffNotice.notme.title': '{count, plural, one {Een chauffeur zegt dat de pasfoto iemand anders toont} other {# chauffeurs zeggen dat hun pasfoto iemand anders toont}}',
+  'staffNotice.notme.body': 'Balies tonen hem niet meer. Bekijk hem bij Aansluiten bij het netwerk, en haal hem dan voorgoed weg of zet hem terug: opent niemand het binnen {minutes} minuten, dan krijgt iedereen voor wie het is een melding en een e-mail.',
   'staffNotice.second.title': '{count, plural, one {Een beslissing wacht op een tweede medewerker} other {# beslissingen wachten op een tweede medewerker}}',
   'staffNotice.second.body': 'Een andere medewerker deed het eerste deel, en iemand anders maakt het af: {where}.',
   'staffNotice.routine.title': '{count, plural, one {# ding wacht op je in de console} other {# dingen wachten op je in de console}}',

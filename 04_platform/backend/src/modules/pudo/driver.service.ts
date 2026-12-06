@@ -835,6 +835,12 @@ export class DriverService {
     for (const ref of [driver.kyc?.idCopyRef, driver.kyc?.licenceCopyRef]) this.media?.purgeByOwner(ref, did);
     this.dropCheckedPapers(driver.kyc?.idCopyRef, driver.kyc?.licenceCopyRef);
     this.dropBadgePhotoSent(driver.portraitSent);
+    // 2026-12-05 — and nothing of theirs waits on staff any more: a badge photo sent stayed in staff's queue, its photos gone.
+    delete driver.portraitSent;
+    // A photo they said is not them, kept for staff to look at: deleted by whoever's it is.
+    const disputedFace = driver.portraitDisputed?.photoRef;
+    this.media?.purgeByOwner(disputedFace, (disputedFace && this.media.get(disputedFace)?.ownerDid) || did);
+    delete driver.portraitDisputed;
     this.media?.dropIdentityCheck(driver.idCheck?.photoRef);
     driver.displayName = 'Closed account';
     driver.status = 'SUSPENDED';
@@ -918,6 +924,18 @@ export class DriverService {
     }
     delete driver.idHold;
     this.drivers.set(did, driver);
+  }
+
+  /**
+   * 2026-12-05 — A RENEWED CARD'S NUMBER, READ OFF A PHOTO OF IT BY TWO MEMBERS OF STAFF (renewed-id.service.ts): on record in
+   * place of the number before, which is let go — a registration holds one ID number, its card's (the owner: ID numbers kept
+   * to the least). Refused as takeNationalId refuses: a BSN in the Netherlands, a number somebody else holds.
+   */
+  renewNationalId(did: string, nationalId: string, opts: { foreignDocument?: boolean } = {}): void {
+    const driver = this.require(did);
+    const kept = driver.vaultRef && this.vault.exists(driver.vaultRef) ? this.vault.reveal(driver.vaultRef, { purpose: 'id-renewed', requesterDid: did }).governmentId : undefined;
+    this.takeNationalId(did, nationalId, opts);
+    if (typeof kept === 'string' && this.prints.keyOf('nationalId', kept) !== this.prints.keyOf('nationalId', nationalId)) this.prints.release('nationalId', kept, did);
   }
 
   /** The ID under this key is this registration's, by a decision — given, or given back. A hold on it ends. */
@@ -1040,6 +1058,8 @@ export class DriverService {
     this.dropBadgePhotoSent(driver.portraitSent);
     driver.portraitSent = { photoRef, idPhotoRef, sentAt: new Date(now).toISOString(), sentBy: sender.as, senderDid: sender.did, ...(sender.name ? { senderName: sender.name } : {}) };
     delete driver.portraitRefusal;
+    // A new photo is on its way: why the last one was taken off has been answered.
+    delete driver.portraitTakenOff;
     this.drivers.set(did, driver);
     return driver;
   }
@@ -1075,12 +1095,16 @@ export class DriverService {
       // Staff read the card's own number, never a BSN (2026-12-05): refused before it is compared.
       refuseBsn(this.countryOfWork(did), typed, { field: 'idNumber', foreignDocument: input.foreignDocument, now });
       if (this.prints.holder('nationalId', typed) !== did) throw refused('INVALID_INPUT', said('refuse.driver.badgePhotoIdNotTheirs'), { field: 'idNumber' });
-      const before = driver.portrait?.photoRef;
-      // The face before it was uploaded by the driver or by an office: deleted by whoever's it is.
-      if (before && before !== sent.photoRef) this.media?.purgeByOwner(before, this.media.get(before)?.ownerDid ?? did);
+      // The face before it — shown at counters, or one the driver said is not them — was uploaded by the driver or by an
+      // office: deleted by whoever's it is. A face compared with their ID settles what they said of the one before.
+      for (const before of [driver.portrait?.photoRef, driver.portraitDisputed?.photoRef]) {
+        if (before && before !== sent.photoRef) this.media?.purgeByOwner(before, this.media.get(before)?.ownerDid ?? did);
+      }
       this.media?.adoptAvatar(sent.photoRef, did);
       this.dropCheckedPapers(sent.idPhotoRef);
       driver.portrait = { photoRef: sent.photoRef, addedAt: sent.sentAt, checkedAt: at, ...(by ? { checkedBy: by } : {}) };
+      delete driver.portraitDisputed;
+      delete driver.portraitTakenOff;
     } else {
       why = input.reason?.trim();
       if (!why) throw refused('REASON_REQUIRED', said('refuse.driver.badgePhotoWhy'));
@@ -1091,6 +1115,87 @@ export class DriverService {
     this.drivers.set(did, driver);
     void this.events
       .publish(GlosEvent.Pudo.DriverBadgePhotoDecided, { did, name: driver.displayName, accepted: input.accepted, sentBy: sent.sentBy, senderDid: sent.senderDid, ...(why ? { reason: why } : {}) }, { source: 'pudo' })
+      .catch(() => undefined);
+    return driver;
+  }
+
+  /**
+   * 2026-12-05 — "THIS IS NOT ME" (the owner: "build in the order as recommended", the fourth of the five): the driver says the
+   * badge photo every counter shows is not them. It is off every counter at once — they see the driver's name and plate only —
+   * and kept, for staff to look at, until staff take it off for good or put it back. Only of a photo on record, and not of one
+   * staff put back after the driver said so before (its reason is what they were shown). The controller says only the driver
+   * themselves may say it.
+   */
+  disputeBadgePhoto(did: string, now: number = Date.now()): FleetDriver {
+    const driver = this.require(did);
+    const shown = driver.portrait;
+    if (!shown) throw refused('INVALID_STATE', said('refuse.driver.noBadgePhotoShown'));
+    if (shown.upheld) throw refused('INVALID_STATE', said('refuse.driver.badgePhotoKept'));
+    driver.portraitDisputed = {
+      photoRef: shown.photoRef,
+      addedAt: shown.addedAt,
+      ...(shown.checkedAt ? { checkedAt: shown.checkedAt } : {}),
+      ...(shown.checkedBy ? { checkedBy: shown.checkedBy } : {}),
+      saidAt: new Date(now).toISOString(),
+    };
+    delete driver.portrait;
+    this.drivers.set(did, driver);
+    void this.events
+      .publish(GlosEvent.Pudo.DriverBadgePhotoDisputed, { did, name: driver.displayName, ...(driver.managerDid ? { managerDid: driver.managerDid } : {}) }, { source: 'pudo' })
+      .catch(() => undefined);
+    return driver;
+  }
+
+  /** 2026-12-05 — the drivers who said the badge photo counters showed is not them, waiting for staff, oldest first. */
+  badgePhotoDisputes(): FleetDriver[] {
+    return [...this.drivers.values()].filter((d) => d.portraitDisputed).sort((a, b) => a.portraitDisputed!.saidAt.localeCompare(b.portraitDisputed!.saidAt));
+  }
+
+  /**
+   * 2026-12-05 — TAKE THIS BADGE PHOTO OFF (staff): the photo counters show, or one the driver said is not them, deleted by
+   * whoever's it is, with the reason the driver and their office are shown. Counters see the name and plate only until a new
+   * photo — sent by the office, or by a courier for themselves — has been compared with the driver's ID.
+   */
+  takeOffBadgePhoto(did: string, reason: string | undefined, by?: string, now: number = Date.now()): FleetDriver {
+    const driver = this.require(did);
+    const refs = [driver.portraitDisputed?.photoRef, driver.portrait?.photoRef].filter((r): r is string => Boolean(r));
+    if (!refs.length) throw refused('INVALID_STATE', said('refuse.driver.noBadgePhotoToTakeOff'));
+    const why = reason?.trim();
+    if (!why) throw refused('REASON_REQUIRED', said('refuse.driver.badgePhotoTakeOffWhy'));
+    const disputed = Boolean(driver.portraitDisputed);
+    for (const ref of refs) this.media?.purgeByOwner(ref, this.media.get(ref)?.ownerDid ?? did);
+    delete driver.portrait;
+    delete driver.portraitDisputed;
+    driver.portraitTakenOff = { reason: why, at: new Date(now).toISOString(), ...(by ? { by } : {}) };
+    this.drivers.set(did, driver);
+    void this.events
+      .publish(GlosEvent.Pudo.DriverBadgePhotoTakenOff, { did, name: driver.displayName, reason: why, disputed, ...(driver.managerDid ? { managerDid: driver.managerDid } : {}) }, { source: 'pudo' })
+      .catch(() => undefined);
+    return driver;
+  }
+
+  /**
+   * 2026-12-05 — PUT IT BACK (staff): the photo a driver said is not them is shown at counters again, with the reason the
+   * driver and their office are shown — staff called them, or the office, and it is them. "This is not me" no longer takes
+   * this one off; a driver who still says so writes to us.
+   */
+  putBackBadgePhoto(did: string, reason: string | undefined, by?: string, now: number = Date.now()): FleetDriver {
+    const driver = this.require(did);
+    const disputed = driver.portraitDisputed;
+    if (!disputed || driver.portrait) throw refused('INVALID_STATE', said('refuse.driver.noBadgePhotoDisputed'));
+    const why = reason?.trim();
+    if (!why) throw refused('REASON_REQUIRED', said('refuse.driver.badgePhotoPutBackWhy'));
+    driver.portrait = {
+      photoRef: disputed.photoRef,
+      addedAt: disputed.addedAt,
+      ...(disputed.checkedAt ? { checkedAt: disputed.checkedAt } : {}),
+      ...(disputed.checkedBy ? { checkedBy: disputed.checkedBy } : {}),
+      upheld: { reason: why, at: new Date(now).toISOString(), ...(by ? { by } : {}) },
+    };
+    delete driver.portraitDisputed;
+    this.drivers.set(did, driver);
+    void this.events
+      .publish(GlosEvent.Pudo.DriverBadgePhotoPutBack, { did, name: driver.displayName, reason: why, ...(driver.managerDid ? { managerDid: driver.managerDid } : {}) }, { source: 'pudo' })
       .catch(() => undefined);
     return driver;
   }
@@ -1120,6 +1225,11 @@ export class DriverService {
   byBadge(badgeId: string): FleetDriver | undefined {
     const did = this.badges.get(badgeId);
     return did ? this.drivers.get(did) : undefined;
+  }
+
+  /** The driver with this DID, or nothing: a read of what waits must not stop at a driver who is gone. */
+  find(did: string): FleetDriver | undefined {
+    return this.drivers.get(did);
   }
 
   get(did: string): FleetDriver {

@@ -94,3 +94,91 @@ describe('a courier sends a new badge photo', () => {
     expect(sendBadgePhoto).toHaveBeenCalledTimes(2);
   });
 });
+
+/*
+ * 2026-12-05 — "THIS IS NOT ME", TAPPED THROUGH (the owner: "build in the order as recommended", the fourth of the five):
+ * under the photo counters show, one tap asks, and only "Yes, take it off" takes it off every counter; "Keep it" sends nothing.
+ * A refusal is said where it was asked. A photo SeeBuyGet kept after the driver said so says why and where to write, with no
+ * way to say it again; with no photo shown, there is nothing to say it of.
+ */
+describe('a driver says the badge photo counters show is not them', () => {
+  let host: HTMLElement;
+  const PHOTO = 'data:image/png;base64,iVBORw0KGgo=';
+  const ADDED = '2026-12-01T08:00:00.000Z';
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+  });
+  const open = async (driver: Driver, badgePhotoNotMe: DriverActions['badgePhotoNotMe'], photo: string | null = PHOTO, busy: string | null = null) => {
+    const actions = { badgePhotoShown: async () => (photo ? { photo } : {}), badgePhotoNotMe, sendBadgePhoto: vi.fn(), uploadPhoto: vi.fn() } as unknown as DriverActions;
+    await act(async () => render(<BadgePhotoSheet state={{ driver, busy } as unknown as DriverState} actions={actions} onClose={() => undefined} />, host));
+    await act(async () => void (await new Promise((done) => setTimeout(done, 0))));
+  };
+  const button = (key: Parameters<typeof t>[0]) => withText(host, 'button', t(key)) as HTMLButtonElement | undefined;
+  const shown = { ...courier, portrait: { photoRef: 'med_now', addedAt: ADDED } } as Driver;
+
+  it('asks first, and only a yes takes it off every counter', async () => {
+    const notMe = vi.fn(async () => null);
+    await open(shown, notMe);
+    expect(host.textContent).toContain(t('driver.badgePhoto.notMeHint'));
+    expect(button('driver.badgePhoto.notMeYes')).toBeUndefined();
+    await tap(button('driver.badgePhoto.notMe'));
+    expect(host.textContent).toContain(t('driver.badgePhoto.notMeAsk'));
+    expect(notMe).not.toHaveBeenCalled();
+    // Kept: nothing sent, and the way to say it is back.
+    await tap(button('driver.badgePhoto.notMeKeep'));
+    expect(notMe).not.toHaveBeenCalled();
+    expect(button('driver.badgePhoto.notMeYes')).toBeUndefined();
+    await tap(button('driver.badgePhoto.notMe'));
+    await tap(button('driver.badgePhoto.notMeYes'));
+    expect(notMe).toHaveBeenCalledTimes(1);
+    expect(button('driver.badgePhoto.notMeYes')).toBeUndefined();
+  });
+
+  it('a refusal is said where it was asked, and the question stays', async () => {
+    const notMe = vi.fn(async () => ({ code: 'INVALID_STATE', status: 400, title: 'Refused', detail: 'Counters show no badge photo of you: there is nothing to take off', retryable: false }));
+    await open(shown, notMe as unknown as DriverActions['badgePhotoNotMe']);
+    await tap(button('driver.badgePhoto.notMe'));
+    await tap(button('driver.badgePhoto.notMeYes'));
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain('Counters show no badge photo of you: there is nothing to take off');
+    expect(button('driver.badgePhoto.notMeYes')).toBeDefined();
+    // Asked to keep it after all: the refusal goes with the question, and is not there when it is asked again.
+    await tap(button('driver.badgePhoto.notMeKeep'));
+    expect(host.textContent).not.toContain('Counters show no badge photo of you');
+    await tap(button('driver.badgePhoto.notMe'));
+    expect(button('driver.badgePhoto.notMeYes')).toBeDefined();
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('a photo counters show that is not on the driver’s record as theirs (one from the papers): nothing to say it of here', async () => {
+    // The server takes off only a photo it holds as the driver's badge photo; the sheet offers nothing it would refuse.
+    await open({ ...courier } as Driver, vi.fn(async () => null));
+    expect(host.querySelector('.badgeholder img')).not.toBeNull();
+    expect(button('driver.badgePhoto.notMe')).toBeUndefined();
+  });
+
+  it('presses nothing twice while SeeBuyGet is answering', async () => {
+    await open(shown, vi.fn(async () => null), PHOTO, 'badge-photo-not-me');
+    await tap(button('driver.badgePhoto.notMe'));
+    expect(button('driver.badgePhoto.notMeYes')?.disabled).toBe(true);
+  });
+
+  it('a photo SeeBuyGet kept after they said so: why, and where to write, with no way to say it again', async () => {
+    const notMe = vi.fn(async () => null);
+    await open({ ...shown, portrait: { photoRef: 'med_now', addedAt: ADDED, upheld: { reason: 'Your office confirmed it is you', at: ADDED } } } as Driver, notMe);
+    expect(host.textContent).toContain(t('driver.badgePhoto.keptTitle'));
+    expect(host.textContent).toContain('Your office confirmed it is you');
+    expect(host.textContent).toContain(t('driver.badgePhoto.notYou'));
+    expect(button('driver.badgePhoto.notMe')).toBeUndefined();
+  });
+
+  it('with no photo shown at counters, there is nothing to say it of', async () => {
+    await open(shown, vi.fn(async () => null), null);
+    expect(button('driver.badgePhoto.notMe')).toBeUndefined();
+    expect(host.textContent).not.toContain(t('driver.badgePhoto.notMeHint'));
+  });
+});

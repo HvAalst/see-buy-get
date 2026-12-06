@@ -25,6 +25,18 @@ describe('the line under a driver', () => {
     expect(badgePhotoLine(amos({ portraitSent: { sentAt: SENT, sentBy: 'office' } }), t)).toEqual({ text: t('fleet.badgePhoto.rowWaiting', { date: formatDate(SENT) }), warn: false });
     expect(badgePhotoLine(amos({ portraitRefusal: { reason: 'Blurred', at: SENT } }), t)).toEqual({ text: t('fleet.badgePhoto.rowRefused'), warn: true });
   });
+
+  it('2026-12-05 — the driver said the photo is not them, or SeeBuyGet took it off: marked; a new one waiting says so first', () => {
+    const disputed = { photoRef: 'med_1', addedAt: SENT, saidAt: SENT };
+    expect(badgePhotoLine(amos({ portraitDisputed: disputed }), t)).toEqual({ text: t('fleet.badgePhoto.rowDisputed'), warn: true });
+    // Said not to be them before a refusal of the last one sent: the counters' photo is the urgent part.
+    expect(badgePhotoLine(amos({ portraitDisputed: disputed, portraitRefusal: { reason: 'Blurred', at: SENT } }), t)).toEqual({ text: t('fleet.badgePhoto.rowDisputed'), warn: true });
+    expect(badgePhotoLine(amos({ portraitDisputed: disputed, portraitSent: { sentAt: SENT, sentBy: 'office' } }), t)).toEqual({ text: t('fleet.badgePhoto.rowWaiting', { date: formatDate(SENT) }), warn: false });
+    const off = { reason: 'Not the driver', at: SENT };
+    expect(badgePhotoLine(amos({ portraitTakenOff: off }), t)).toEqual({ text: t('fleet.badgePhoto.rowTakenOff'), warn: true });
+    // A new photo accepted since: nothing to say of the one taken off.
+    expect(badgePhotoLine(amos({ portraitTakenOff: off, portrait: { photoRef: 'med_2', addedAt: SENT } }), t)).toBeNull();
+  });
 });
 
 describe('the sheet', () => {
@@ -56,6 +68,20 @@ describe('the sheet', () => {
     const back = sheet(amos({ portraitRefusal: { reason: 'Not the face on the ID', at: SENT } }));
     expect(back).toContain(t('fleet.badgePhoto.refusedTitle'));
     expect(back).toContain('Not the face on the ID');
+  });
+
+  it('2026-12-05 — a photo the driver said is not them says when; one SeeBuyGet took off says why, and that a new one is sent here', () => {
+    const disputed = sheet(amos({ portraitDisputed: { photoRef: 'med_1', addedAt: SENT, saidAt: SENT } }));
+    expect(disputed).toContain(t('fleet.badgePhoto.disputedTitle'));
+    expect(disputed).toContain(t('fleet.badgePhoto.disputed', { date: formatDate(SENT) }));
+    expect(disputed).not.toContain(t('fleet.badgePhoto.takenOffTitle'));
+    const off = sheet(amos({ portraitTakenOff: { reason: 'The face is somebody else’s', at: SENT } }));
+    expect(off).toContain(t('fleet.badgePhoto.takenOffTitle'));
+    expect(off).toContain('The face is somebody else’s');
+    expect(off).toContain(t('fleet.badgePhoto.takenOffNext'));
+    // A new photo accepted since, or one the driver has since said is not them: the old reason is not said again.
+    expect(sheet(amos({ portraitTakenOff: { reason: 'The face is somebody else’s', at: SENT }, portrait: { photoRef: 'med_2', addedAt: SENT } }))).not.toContain('The face is somebody else’s');
+    expect(sheet(amos({ portraitTakenOff: { reason: 'The face is somebody else’s', at: SENT }, portraitDisputed: { photoRef: 'med_1', addedAt: SENT, saidAt: SENT } }))).not.toContain('The face is somebody else’s');
   });
 
   it('Drivers gives each driver the way to it, and the line under them (read from the screen’s source)', () => {

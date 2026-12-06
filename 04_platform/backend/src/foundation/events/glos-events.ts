@@ -82,6 +82,14 @@ export const GlosEvent = {
     // 2026-12-05 — a badge photo sent after the papers, compared by staff with the driver's ID: accepted (counters show it
     // from now) or sent back with the reason. Told to whoever sent it, and to the driver when their office did.
     DriverBadgePhotoDecided: 'pudo.driver_badge_photo_decided',
+    // 2026-12-05 — "This is not me": a driver took the badge photo counters showed off every counter. Told to their office.
+    DriverBadgePhotoDisputed: 'pudo.driver_badge_photo_disputed',
+    // 2026-12-05 — staff took a badge photo off, or put back one a driver said is not them, with the reason. Told to the
+    // driver and their office.
+    DriverBadgePhotoTakenOff: 'pudo.driver_badge_photo_taken_off',
+    DriverBadgePhotoPutBack: 'pudo.driver_badge_photo_put_back',
+    // 2026-12-05 — a renewed ID card's number, read off a photo by two members of staff, is on record. Told to the driver.
+    DriverIdRenewed: 'pudo.driver_id_renewed',
     // Round 40 — staff recorded a shop's trading licence to a new date, or sent back the one it sent with the reason: told to the shop.
     ShopLicenceChecked: 'pudo.shop_licence_checked',
     // Round 39 — a corridor or hub rated for a threat (the risk register): told to whoever works under it.

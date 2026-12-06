@@ -6,10 +6,15 @@ import type { DriverRow } from '../types';
 import type { FleetActions, FleetState } from '../useFleetApp';
 import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
 
-/** A line under the driver in the pool, while a badge photo waits or was sent back; nothing otherwise. */
+/**
+ * A line under the driver in the pool, while a badge photo waits or was sent back, the driver said the one shown is not
+ * them, or SeeBuyGet took it off; nothing otherwise.
+ */
 export function badgePhotoLine(d: DriverRow, t: Translate): { text: string; warn: boolean } | null {
   if (d.portraitSent) return { text: t('fleet.badgePhoto.rowWaiting', { date: formatDate(d.portraitSent.sentAt) }), warn: false };
+  if (d.portraitDisputed) return { text: t('fleet.badgePhoto.rowDisputed'), warn: true };
   if (d.portraitRefusal) return { text: t('fleet.badgePhoto.rowRefused'), warn: true };
+  if (d.portraitTakenOff && !d.portrait) return { text: t('fleet.badgePhoto.rowTakenOff'), warn: true };
   return null;
 }
 
@@ -32,11 +37,27 @@ export function BadgePhotoSheet({ driver, onClose, state, actions }: { driver: D
   };
   if (!driver) return null;
   const sent = driver.portraitSent;
+  const upheld = driver.portrait?.upheld;
+  const disputed = driver.portraitDisputed;
+  const takenOff = !driver.portrait && !disputed ? driver.portraitTakenOff : undefined;
 
   return (
     <Sheet open onClose={close} title={t('fleet.badgePhoto.title', { name: driver.displayName })}>
       <p class="card__note">{t('fleet.badgePhoto.lede')}</p>
-      <BadgePhotoShown read={() => actions.badgePhotoShown(driver.did)} name={driver.displayName} version={`${driver.did}:${driver.portrait?.photoRef ?? ''}:${driver.portrait?.checkedAt ?? ''}`} />
+      <BadgePhotoShown
+        read={() => actions.badgePhotoShown(driver.did)}
+        name={driver.displayName}
+        version={`${driver.did}:${driver.portrait?.photoRef ?? ''}:${driver.portrait?.checkedAt ?? ''}:${upheld?.at ?? ''}:${disputed?.saidAt ?? ''}`}
+        whenPhoto={upheld ? <Note tone="info" icon="info" title={t('fleet.badgePhoto.keptTitle')} detail={upheld.reason} /> : null}
+      />
+      {/* 2026-12-05 — the driver said "This is not me", or SeeBuyGet took the photo off: why, and how a new one comes. */}
+      {disputed ? <Note tone="warn" icon="info" title={t('fleet.badgePhoto.disputedTitle')} detail={t('fleet.badgePhoto.disputed', { date: formatDate(disputed.saidAt) })} /> : null}
+      {takenOff ? (
+        <>
+          <Note tone="warn" icon="info" title={t('fleet.badgePhoto.takenOffTitle')} detail={takenOff.reason} />
+          <p class="card__note">{t('fleet.badgePhoto.takenOffNext')}</p>
+        </>
+      ) : null}
       {sent ? <Note tone="info" icon="clock" title={t('fleet.badgePhoto.waitingTitle')} detail={t('fleet.badgePhoto.waiting', { date: formatDate(sent.sentAt) })} /> : null}
       {driver.portraitRefusal && !sent ? <Note tone="warn" icon="info" title={t('fleet.badgePhoto.refusedTitle')} detail={driver.portraitRefusal.reason} /> : null}
       <PhotoField id="badge-face" value={face} label={t('fleet.badgePhoto.face')} upload={(file) => actions.uploadPhoto('avatar', file)} onCapture={setFace} />

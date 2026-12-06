@@ -30,6 +30,8 @@ import {
   type HubApplication,
   type RiderIdRow,
   type BadgePhotoRow,
+  type BadgeDisputeRow,
+  type BadgeFoundRow,
   type ApprovalRow,
   type DamageReportRow,
   type ClaimCap,
@@ -894,7 +896,208 @@ export function BadgePhotosPanel({ state, actions }: { state: TowerState; action
           )}
         </Listing>
       )}
+      <BadgeDisputesList state={state} actions={actions} kept={kept} />
+      <BadgeTakeOff state={state} actions={actions} kept={kept} />
     </section>
+  );
+}
+
+/**
+ * 2026-12-05 — "THIS IS NOT ME" (the owner: "build in the order as recommended", the fourth of the five): drivers who said the
+ * badge photo counters showed is not them. It is off every counter already; one of us looks at it — calls the driver or their
+ * office — and takes it off for good or puts it back, each with the reason the driver and their office are shown.
+ */
+function BadgeDisputesList({ state, actions, kept }: { state: TowerState; actions: TowerActions; kept: Kept }) {
+  const t = useT();
+  const rows = state.badgeDisputes;
+  if (!rows?.length) return null;
+  return (
+    <>
+      <h3 class="cons__sub">{t('tower.badgePhotos.disputesTitle', { n: rows.length })}</h3>
+      <p class="chint">{t('tower.badgePhotos.disputesLede')}</p>
+      {/* Searched and paged as every list on staff's screens is: a reason started on a row stays while you search or turn the page. */}
+      <Listing rows={rows} words={(row) => [row.displayName, row.badgeId, row.fleetName, row.country, row.did]}>
+        {(shown) => (
+          <table class="ctbl ctbl--stack">
+            <tbody>
+              {shown.map((row) => (
+                <BadgeDisputeRowView key={row.did} row={row} state={state} actions={actions} kept={kept} />
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Listing>
+    </>
+  );
+}
+
+function BadgeDisputeRowView({ row, state, actions, kept }: { row: BadgeDisputeRow; state: TowerState; actions: TowerActions; kept: Kept }) {
+  const t = useT();
+  const busy = state.busyId === row.did;
+  // Which of the two is being said, and why: kept while the row is open, so a list read again does not lose the words.
+  const [act, setAct] = useKept<'off' | 'back' | null>(kept, `badge-dispute-act:${row.did}`, null);
+  const [why, setWhy] = useKept<string>(kept, `badge-dispute-why:${row.did}`, '');
+  const [refusal, setRefusal] = useState<SbgError | null>(null);
+  const choose = (next: 'off' | 'back') => {
+    setRefusal(null);
+    setAct(act === next ? null : next);
+  };
+  return (
+    <>
+      <tr>
+        <td>
+          <div class="ctbl__strong">{row.displayName}</div>
+          <div class="ctbl__sub">{[row.badgeId, row.fleetName, row.country ? countryNameOf(row.country, state.catalogue) : ''].filter(Boolean).join(' · ')}</div>
+        </td>
+        <td class="ctbl__sub">{t('tower.badgePhotos.disputedOn', { date: new Date(row.disputed.saidAt).toLocaleDateString(readerLocale()) })}</td>
+        <td>
+          <span class="twr-clear__act">
+            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} aria-expanded={act === 'back'} onClick={() => choose('back')}>
+              {t('tower.badgePhotos.putBackAsk')}
+            </button>
+            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} aria-expanded={act === 'off'} onClick={() => choose('off')}>
+              {t('tower.badgePhotos.takeOffAsk')}
+            </button>
+          </span>
+        </td>
+      </tr>
+      <tr class="ctbl__editor">
+        <td colSpan={3}>
+          <DocumentStrip refs={[row.disputed.photoRef]} state={state} actions={actions} emptyKey="tower.badgePhotos.nothingToSee" titleKey="tower.badgePhotos.disputedPhoto" />
+          {act ? (
+            <>
+              <label class="cfield">
+                <span class="cfield__label">{t(act === 'off' ? 'tower.badgePhotos.takeOffWhy' : 'tower.badgePhotos.putBackWhy')}</span>
+                <textarea class="ctextarea" rows={2} value={why} disabled={busy} onInput={(e) => setWhy((e.target as HTMLTextAreaElement).value)} />
+              </label>
+              <p class="chint">{t('tower.badgePhotos.reasonShown')}</p>
+              {refusal ? <p class="chint" role="alert">{refusal.detail || refusal.title}</p> : null}
+              <span class="twr-clear__act">
+                <button
+                  type="button"
+                  class={act === 'off' ? 'cbtn cbtn--danger cbtn--sm' : 'cbtn cbtn--primary cbtn--sm'}
+                  disabled={busy || !why.trim()}
+                  onClick={async () => {
+                    const said = why.trim();
+                    const r = act === 'off' ? await actions.takeOffBadgePhoto(row.did, said) : await actions.putBackBadgePhoto(row.did, said);
+                    setRefusal(r);
+                    if (!r) {
+                      setAct(null);
+                      setWhy('');
+                    }
+                  }}
+                >
+                  {t(act === 'off' ? 'tower.badgePhotos.takeOff' : 'tower.badgePhotos.putBackDo')}
+                </button>
+              </span>
+            </>
+          ) : null}
+        </td>
+      </tr>
+    </>
+  );
+}
+
+/**
+ * 2026-12-05 — TAKE A BADGE PHOTO OFF, by the driver's badge number: a counter, an office or the driver told us the face shown
+ * is not right. The photo counters show now is opened beside the reason, which the driver and their office are shown; deleted,
+ * counters see the name and plate only until a new photo has been compared with the driver's ID.
+ */
+function BadgeTakeOff({ state, actions, kept }: { state: TowerState; actions: TowerActions; kept: Kept }) {
+  const t = useT();
+  const [badge, setBadge] = useKept<string>(kept, 'badge-find', '');
+  const [found, setFound] = useState<BadgeFoundRow[] | null>(null);
+  const [looking, setLooking] = useState(false);
+  const [refusal, setRefusal] = useState<SbgError | null>(null);
+  const [why, setWhy] = useKept<string>(kept, 'badge-find-why', '');
+  const find = async () => {
+    const typed = badge.trim();
+    if (!typed) return;
+    setLooking(true);
+    setRefusal(null);
+    const r = await actions.findBadgePhoto(typed);
+    setLooking(false);
+    if ('items' in r) setFound(r.items);
+    else {
+      setFound(null);
+      setRefusal(r);
+    }
+  };
+  const one = found?.[0];
+  const busy = Boolean(one && state.busyId === one.did);
+  return (
+    <>
+      <h3 class="cons__sub">{t('tower.badgePhotos.findTitle')}</h3>
+      <p class="chint">{t('tower.badgePhotos.findLede')}</p>
+      <label class="cfield">
+        <span class="cfield__label">{t('tower.badgePhotos.findLabel')}</span>
+        <input
+          class="cinput"
+          value={badge}
+          autoComplete="off"
+          disabled={looking}
+          onInput={(e) => {
+            setBadge((e.target as HTMLInputElement).value);
+            setFound(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') void find();
+          }}
+        />
+      </label>
+      <span class="twr-clear__act">
+        <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={looking || !badge.trim()} onClick={() => void find()}>
+          {t('tower.badgePhotos.find')}
+        </button>
+      </span>
+      {refusal && !one ? <p class="chint" role="alert">{refusal.detail || refusal.title}</p> : null}
+      {found && !one ? <p class="chint">{t('tower.badgePhotos.findNone', { badge: badge.trim() })}</p> : null}
+      {one ? (
+        <div class="cnote">
+          <div class="ctbl__strong">{one.displayName}</div>
+          <div class="ctbl__sub">{[one.badgeId, one.fleetName, one.country ? countryNameOf(one.country, state.catalogue) : ''].filter(Boolean).join(' · ')}</div>
+          {one.portrait ? (
+            <>
+              <DocumentStrip refs={[one.portrait.photoRef]} state={state} actions={actions} emptyKey="tower.badgePhotos.nothingToSee" titleKey="tower.badgePhotos.shownNow" />
+              {one.portrait.upheld ? <p class="chint">{t('tower.badgePhotos.foundKept', { reason: one.portrait.upheld.reason })}</p> : null}
+            </>
+          ) : one.disputed ? (
+            <p class="chint">{t('tower.badgePhotos.foundDisputed')}</p>
+          ) : one.takenOff ? (
+            <p class="chint">{t('tower.badgePhotos.foundTakenOff', { date: new Date(one.takenOff.at).toLocaleDateString(readerLocale()), reason: one.takenOff.reason })}</p>
+          ) : (
+            <p class="chint">{t('tower.badgePhotos.foundNothing')}</p>
+          )}
+          {one.portrait ? (
+            <>
+              <label class="cfield">
+                <span class="cfield__label">{t('tower.badgePhotos.takeOffWhy')}</span>
+                <textarea class="ctextarea" rows={2} value={why} disabled={busy} onInput={(e) => setWhy((e.target as HTMLTextAreaElement).value)} />
+              </label>
+              <p class="chint">{t('tower.badgePhotos.reasonShown')}</p>
+              {refusal ? <p class="chint" role="alert">{refusal.detail || refusal.title}</p> : null}
+              <span class="twr-clear__act">
+                <button
+                  type="button"
+                  class="cbtn cbtn--danger cbtn--sm"
+                  disabled={busy || !why.trim()}
+                  onClick={async () => {
+                    const r = await actions.takeOffBadgePhoto(one.did, why.trim());
+                    setRefusal(r);
+                    if (r) return;
+                    setWhy('');
+                    // What it came to, read again: the photo is gone, and why is what the driver and their office read.
+                    void find();
+                  }}
+                >
+                  {t('tower.badgePhotos.takeOff')}
+                </button>
+              </span>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -946,6 +1149,7 @@ function BadgePhotoRowView({ row, state, actions, kept }: { row: BadgePhotoRow; 
               {t('tower.badgePhotos.accept')}
             </button>
           </span>
+          <RenewedCard row={row} idNumber={idNumber.trim()} foreign={foreign} busy={busy} actions={actions} kept={kept} refusal={refusal} setRefusal={setRefusal} />
           {why != null ? (
             <>
               <label class="cfield">
@@ -961,6 +1165,88 @@ function BadgePhotoRowView({ row, state, actions, kept }: { row: BadgePhotoRow; 
           ) : null}
         </td>
       </tr>
+    </>
+  );
+}
+
+/**
+ * 2026-12-05 — A RENEWED CARD (the owner: "build in the order as recommended", the fourth of the five): the ID in the photo is
+ * the driver's, but renewed, so its number is not the one they signed up with. One member of staff reads the new number off
+ * the photo; a second, different one reads it too, and the same number is recorded in place of the old one — the old card's
+ * number is not kept. Then the photo is accepted with it. Nobody is shown the number another typed.
+ */
+function RenewedCard({
+  row,
+  idNumber,
+  foreign,
+  busy,
+  actions,
+  kept,
+  refusal,
+  setRefusal,
+}: {
+  row: BadgePhotoRow;
+  idNumber: string;
+  foreign: boolean;
+  busy: boolean;
+  actions: TowerActions;
+  kept: Kept;
+  refusal: SbgError | null;
+  setRefusal: (e: SbgError | null) => void;
+}) {
+  const t = useT();
+  const [open, setOpen] = useKept<boolean>(kept, `badge-renewed:${row.did}`, false);
+  const waiting = row.renewedId;
+  const send = async (step: 'read' | 'confirm') => setRefusal(await actions.readRenewedId(row.did, step, idNumber, foreign || undefined));
+  const day = waiting ? new Date(waiting.at).toLocaleDateString(readerLocale()) : '';
+  // The second reading was another number: the first may be the one mistyped — this reading can take its place.
+  const differs = refusal?.code === 'INVALID_INPUT' && refusal.params?.differs === true;
+  if (waiting?.mine) {
+    return (
+      <>
+        <p class="chint">{t('tower.badgePhotos.renewedMine', { date: day })}</p>
+        <span class="twr-clear__act">
+          <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy || !idNumber} onClick={() => void send('read')}>
+            {t('tower.badgePhotos.renewedReadAgain')}
+          </button>
+        </span>
+      </>
+    );
+  }
+  if (waiting) {
+    return (
+      <>
+        <p class="chint">{t('tower.badgePhotos.renewedTheirs', { by: waiting.by, date: day })}</p>
+        <span class="twr-clear__act">
+          <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || !idNumber} onClick={() => void send('confirm')}>
+            {t('tower.badgePhotos.renewedConfirm')}
+          </button>
+          {differs ? (
+            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy || !idNumber} onClick={() => void send('read')}>
+              {t('tower.badgePhotos.renewedReplace')}
+            </button>
+          ) : null}
+        </span>
+      </>
+    );
+  }
+  return (
+    <>
+      <span class="twr-clear__act">
+        <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} aria-expanded={open} onClick={() => setOpen(!open)}>
+          {t('tower.badgePhotos.renewedAsk')}
+        </button>
+      </span>
+      {open ? (
+        <>
+          <p class="chint">{t('tower.badgePhotos.renewedLede')}</p>
+          <span class="twr-clear__act">
+            <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || !idNumber} onClick={() => void send('read')}>
+              {t('tower.badgePhotos.renewedRead')}
+            </button>
+          </span>
+        </>
+      ) : null}
     </>
   );
 }

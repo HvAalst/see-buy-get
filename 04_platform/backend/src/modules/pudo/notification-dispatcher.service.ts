@@ -847,6 +847,69 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
         });
       }
     });
+    // 2026-12-05 — "This is not me": a driver took the badge photo counters showed off every counter. Their office is told, in
+    // one tap where a new one is sent; the driver saw it happen.
+    this.events.subscribe<{ did: string; name: string; managerDid?: string }>(GlosEvent.Pudo.DriverBadgePhotoDisputed, (e) => {
+      const p = e.payload;
+      if (!p.managerDid) return;
+      void this.tell(p.managerDid, {
+        kind: 'papers_checked',
+        ...noticeOf(said('dispatch.badgePhoto.notMe.title', { name: p.name }), said('dispatch.badgePhoto.notMe.body')),
+        link: '/?go=drivers',
+        tag: `badge-photo-notme:${p.did}`,
+        data: { driverDid: p.did },
+      });
+    });
+    // 2026-12-05 — staff took a badge photo off, or put back one the driver said is not them: the driver and their office are
+    // told, with staff's reason — where a new one is sent, in one tap.
+    this.events.subscribe<{ did: string; name: string; reason: string; disputed: boolean; managerDid?: string }>(GlosEvent.Pudo.DriverBadgePhotoTakenOff, (e) => {
+      const p = e.payload;
+      void this.tell(p.did, {
+        kind: 'papers_checked',
+        ...noticeOf(said('dispatch.badgePhoto.takenOff.title'), p.managerDid ? said('dispatch.badgePhoto.takenOff.driverBody', { reason: p.reason }) : said('dispatch.badgePhoto.takenOff.courierBody', { reason: p.reason })),
+        link: '/?go=badge-photo',
+        tag: `badge-photo-off:${p.did}`,
+        data: { driverDid: p.did },
+      });
+      if (p.managerDid) {
+        void this.tell(p.managerDid, {
+          kind: 'papers_checked',
+          ...noticeOf(said('dispatch.badgePhoto.takenOff.officeTitle', { name: p.name }), said('dispatch.badgePhoto.takenOff.officeBody', { reason: p.reason, name: p.name })),
+          link: '/?go=drivers',
+          tag: `badge-photo-off:${p.did}`,
+          data: { driverDid: p.did },
+        });
+      }
+    });
+    this.events.subscribe<{ did: string; name: string; reason: string; managerDid?: string }>(GlosEvent.Pudo.DriverBadgePhotoPutBack, (e) => {
+      const p = e.payload;
+      void this.tell(p.did, {
+        kind: 'papers_checked',
+        ...noticeOf(said('dispatch.badgePhoto.putBack.title'), said('dispatch.badgePhoto.putBack.driverBody', { reason: p.reason })),
+        link: '/?go=badge-photo',
+        tag: `badge-photo-back:${p.did}`,
+        data: { driverDid: p.did },
+      });
+      if (p.managerDid) {
+        void this.tell(p.managerDid, {
+          kind: 'papers_checked',
+          ...noticeOf(said('dispatch.badgePhoto.putBack.officeTitle', { name: p.name }), said('dispatch.badgePhoto.putBack.officeBody', { reason: p.reason, name: p.name })),
+          link: '/?go=drivers',
+          tag: `badge-photo-back:${p.did}`,
+          data: { driverDid: p.did },
+        });
+      }
+    });
+    // 2026-12-05 — a renewed ID card's number, read by two members of staff, is on record: the driver is told their record changed.
+    this.events.subscribe<{ did: string; name: string }>(GlosEvent.Pudo.DriverIdRenewed, (e) => {
+      void this.tell(e.payload.did, {
+        kind: 'papers_checked',
+        ...noticeOf(said('dispatch.idRenewed.title'), said('dispatch.idRenewed.body')),
+        link: '/?go=badge-photo',
+        tag: `id-renewed:${e.payload.did}`,
+        data: { driverDid: e.payload.did },
+      });
+    });
     // Round 40 — a shop's trading licence recorded to a new date, or the one it sent sent back with the reason.
     this.events.subscribe<{ did: string; accepted: boolean; expiresAt?: string; reason?: string }>(GlosEvent.Pudo.ShopLicenceChecked, (e) => {
       const p = e.payload;

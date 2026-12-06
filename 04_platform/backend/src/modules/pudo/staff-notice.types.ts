@@ -10,16 +10,17 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
  * computers where they turned notices on, and, when nobody opens something urgent, by email. Counts only: never whose,
  * never a name, a number or a place.
  *
- * The groups a notice is said in. `held`, `safety` and `second` go at once: a critical case nobody has taken (goods held
- * under the tamper protocol, a broken cold chain, a bus nobody can account for, a load held by an authority), somebody
- * who wrote to us about their safety, and a decision waiting for a second member of staff. The rest are told at most
- * once an hour, and in the morning.
+ * The groups a notice is said in. `held`, `safety`, `notme` and `second` go at once: a critical case nobody has taken (goods
+ * held under the tamper protocol, a broken cold chain, a bus nobody can account for, a load held by an authority), somebody
+ * who wrote to us about their safety, a driver who said the badge photo counters showed is not them (2026-12-05: off every
+ * counter until one of us decides), and a decision waiting for a second member of staff. The rest are told at most once an
+ * hour, and in the morning.
  */
-export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'messages', 'hazards', 'risks'] as const;
+export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'messages', 'hazards', 'risks'] as const;
 export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
 
 /** Told at once, in this order. */
-export const URGENT_ORDER: readonly StaffNoticeGroup[] = ['held', 'safety', 'second'];
+export const URGENT_ORDER: readonly StaffNoticeGroup[] = ['held', 'safety', 'notme', 'second'];
 export const URGENT_GROUPS: ReadonlySet<StaffNoticeGroup> = new Set<StaffNoticeGroup>(URGENT_ORDER);
 
 /**

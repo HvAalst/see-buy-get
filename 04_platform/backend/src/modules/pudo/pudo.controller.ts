@@ -94,7 +94,8 @@ import { actingDid, actingTenant, auditActor } from '../../foundation/auth/actin
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { staffOf } from './staff-of';
 import { SetupKeyMay, setupKeyOutsideSandbox } from '../../foundation/auth/setup-key';
-import type { Signer } from '../../foundation/entity/same-person';
+import { sameSigner, type Signer } from '../../foundation/entity/same-person';
+import { RenewedIdService } from './renewed-id.service';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { AuthService } from '../../foundation/auth/auth.service';
 import { AgentService } from './agent.service';
@@ -201,7 +202,7 @@ import { AcceptParcelDto, BookFreightDto, OpenConsignmentDto, ConsignmentDeposit
   CompanyDeclarationDto,
   CompanyDocumentDto,
   DocumentDecisionDto,
-  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, BadgePhotoDto, BadgePhotoDecisionDto, DriverPayoutDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubFeeCeilingDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, ReadBadgeDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, SetFxRateDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto } from './pudo.dto';
+  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, BadgePhotoDto, BadgePhotoDecisionDto, BadgePhotoReasonDto, RenewedIdDto, DriverPayoutDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubFeeCeilingDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, ReadBadgeDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, SetFxRateDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto } from './pudo.dto';
 import { UnclaimedService } from './unclaimed.service';
 import { MerchantRatingService } from './merchant-rating.service';
 import { classifySize, measuredFactor, NETWORK_CURRENCY, NETWORK_JURISDICTION, SIZE_WEIGHT_KG } from './pudo.config';
@@ -471,6 +472,8 @@ export class SbgController {
     @Optional() private readonly telemetry?: TelemetryService,
     // 2026-11-24 — bags handed over at a hub from another country (corridor compliance, slice 4).
     @Optional() private readonly transfers?: HubTransferService,
+    // 2026-12-05 — a renewed card's number, read off a badge photo's ID by two members of staff.
+    @Optional() private readonly renewedIds?: RenewedIdService,
   ) {}
 
   /** The manifests, where this module holds them. A method, not a getter: the route audits walk every member. */
@@ -7705,27 +7708,69 @@ export class SbgController {
    */
   @Roles('operator')
   @Get('fleet/drivers/badge-photos')
-  badgePhotoQueue() {
+  badgePhotoQueue(@Actor() actor?: IntrospectionResult) {
+    // 2026-12-05 — the member of staff reading: a renewed card's number read off a photo is theirs, or somebody else's to check.
+    const reader = actor?.actorName && actor.revocationKey ? { name: actor.actorName, key: actor.revocationKey } : undefined;
     return {
       items: this.drivers.badgePhotoQueue().map((d) => {
-        let fleetName: string | undefined;
-        try {
-          fleetName = d.managerDid ? this.managers.get(d.managerDid).companyName : undefined;
-        } catch {
-          fleetName = undefined;
-        }
+        const reading = this.renewedIds?.waitingFor(d.did);
         return {
-          did: d.did,
-          displayName: d.displayName,
-          ...(d.badgeId ? { badgeId: d.badgeId } : {}),
-          ...(d.jurisdiction ? { country: d.jurisdiction } : {}),
-          // 2026-12-05 — where they work (their fleet's country, else their own): the ID number read is asked under its law.
-          workCountry: this.drivers.countryOfWork(d.did),
-          ...(fleetName ? { fleetName } : {}),
+          ...this.badgeDriverRow(d),
           sent: d.portraitSent!,
           ...(d.portrait?.photoRef ? { currentPhotoRef: d.portrait.photoRef } : {}),
+          // 2026-12-05 — a renewed card's number read off this photo, waiting for a second member of staff: who read it and
+          // when, never the number.
+          ...(reading ? { renewedId: { at: reading.at, by: reading.first.name, mine: Boolean(reader && sameSigner(reading.first, reader)) } } : {}),
         };
       }),
+      // 2026-12-05 — drivers who said the badge photo counters showed is not them ("This is not me"): off every counter,
+      // waiting for one of us to take it off for good or put it back.
+      disputed: this.drivers.badgePhotoDisputes().map((d) => ({ ...this.badgeDriverRow(d), disputed: d.portraitDisputed! })),
+    };
+  }
+
+  /**
+   * 2026-12-05 — A DRIVER BY THEIR BADGE NUMBER, for staff taking a badge photo off (the owner: "build in the order as
+   * recommended", the fourth of the five): who, their fleet, the photo counters show now — its reference, which staff's photo
+   * viewer opens — or one they said is not them, or that it was taken off and why. No row when no driver has that badge.
+   * Before `fleet/drivers/:did`.
+   */
+  @Roles('operator')
+  @Get('fleet/drivers/badge-photos/find')
+  findBadgePhoto(@Query('badge') badge?: string) {
+    const typed = (badge ?? '').trim().toUpperCase();
+    if (!typed) throw refused('FIELD_REQUIRED', said('refuse.controller.badgeNumberToFind'), { field: 'badge' });
+    const d = this.drivers.byBadge(typed) ?? this.drivers.byBadge(`DRV-${typed}`);
+    if (!d) return { items: [] };
+    return {
+      items: [
+        {
+          ...this.badgeDriverRow(d),
+          ...(d.portrait ? { portrait: d.portrait } : {}),
+          ...(d.portraitDisputed ? { disputed: d.portraitDisputed } : {}),
+          ...(d.portraitTakenOff ? { takenOff: d.portraitTakenOff } : {}),
+          ...(d.portraitSent ? { waiting: true } : {}),
+        },
+      ],
+    };
+  }
+
+  /** A driver on a staff list of badge photos: who, where they work, and their fleet. */
+  private badgeDriverRow(d: FleetDriver) {
+    let fleetName: string | undefined;
+    try {
+      fleetName = d.managerDid ? this.managers.get(d.managerDid).companyName : undefined;
+    } catch {
+      fleetName = undefined;
+    }
+    return {
+      did: d.did,
+      displayName: d.displayName,
+      ...(d.badgeId ? { badgeId: d.badgeId } : {}),
+      ...(d.jurisdiction ? { country: d.jurisdiction } : {}),
+      // 2026-12-05 — where they work (their fleet's country, else their own): the ID number read is asked under its law.
+      workCountry: this.drivers.countryOfWork(d.did),
+      ...(fleetName ? { fleetName } : {}),
     };
   }
 
@@ -8458,6 +8503,62 @@ export class SbgController {
   decideBadgePhoto(@Param('did') did: string, @Body() dto: BadgePhotoDecisionDto, @Actor() actor: IntrospectionResult) {
     const d = this.drivers.decideBadgePhoto(did, { accepted: dto.accepted, idNumber: dto.idNumber, reason: dto.reason, foreignDocument: dto.foreignDocument }, auditActor(actor, dto.by));
     return { did, ...(d.portrait ? { portrait: d.portrait } : {}), ...(d.portraitRefusal ? { portraitRefusal: d.portraitRefusal } : {}) };
+  }
+
+  /**
+   * 2026-12-05 — "THIS IS NOT ME" (the owner: "build in the order as recommended", the fourth of the five): the driver, from
+   * their own sign-in, takes the badge photo counters show off every counter at once — its notice opens where they say it —
+   * and one of us looks at it. Their office is told.
+   */
+  @Roles('driver')
+  @Post('fleet/drivers/:did/badge-photo/not-me')
+  badgePhotoNotMe(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
+    this.assertDriverSelf(did, actor, said('refuse.controller.badgePhotoNotMeOwn'));
+    const d = this.drivers.disputeBadgePhoto(did);
+    return { did, portraitDisputed: d.portraitDisputed };
+  }
+
+  /**
+   * 2026-12-05 — TAKE THIS BADGE PHOTO OFF: the photo counters show, or one a driver said is not them, deleted, with the reason
+   * the driver and their office are shown. Counters see the name and plate only until a new one has been compared with the ID.
+   */
+  @Roles('operator')
+  @Post('fleet/drivers/:did/badge-photo/take-off')
+  takeOffBadgePhoto(@Param('did') did: string, @Body() dto: BadgePhotoReasonDto, @Actor() actor: IntrospectionResult) {
+    const d = this.drivers.takeOffBadgePhoto(did, dto.reason, auditActor(actor, dto.by));
+    return { did, portraitTakenOff: d.portraitTakenOff };
+  }
+
+  /** 2026-12-05 — PUT IT BACK: a photo a driver said is not them is shown again, with the reason they and their office are shown. */
+  @Roles('operator')
+  @Post('fleet/drivers/:did/badge-photo/put-back')
+  putBackBadgePhoto(@Param('did') did: string, @Body() dto: BadgePhotoReasonDto, @Actor() actor: IntrospectionResult) {
+    const d = this.drivers.putBackBadgePhoto(did, dto.reason, auditActor(actor, dto.by));
+    return { did, portrait: d.portrait };
+  }
+
+  /**
+   * 2026-12-05 — A RENEWED CARD'S NUMBER, READ OFF THE PHOTO OF THE ID SENT WITH A BADGE PHOTO (renewed-id.service.ts): the
+   * first reading, or one in place of the reading waiting. Records nothing: a second, different member of staff reads it too.
+   */
+  @Roles('operator')
+  @Post('fleet/drivers/:did/renewed-id')
+  readRenewedId(@Param('did') did: string, @Body() dto: RenewedIdDto, @Actor() actor: IntrospectionResult) {
+    const reading = this.renewed().read(did, dto.idNumber, staffOf(actor, dto.by), { foreignDocument: dto.foreignDocument });
+    return { did, renewedId: { at: reading.at, by: reading.first.name, mine: true } };
+  }
+
+  /** 2026-12-05 — the second reading, by somebody else: the same number, and it is on record in place of the old one. */
+  @Roles('operator')
+  @Post('fleet/drivers/:did/renewed-id/confirm')
+  confirmRenewedId(@Param('did') did: string, @Body() dto: RenewedIdDto, @Actor() actor: IntrospectionResult) {
+    this.renewed().confirm(did, dto.idNumber, staffOf(actor, dto.by), { foreignDocument: dto.foreignDocument });
+    return { did, recorded: true };
+  }
+
+  private renewed(): RenewedIdService {
+    if (!this.renewedIds) throw refused('INVALID_STATE', said('refuse.controller.renewedIdNotRunning'));
+    return this.renewedIds;
   }
 
   @Roles('operator')

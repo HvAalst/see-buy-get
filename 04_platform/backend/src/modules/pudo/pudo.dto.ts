@@ -209,6 +209,23 @@ export class BadgePhotoDecisionDto {
   @IsOptional() @IsString() @MaxLength(500) reason?: string;
 }
 
+/**
+ * 2026-12-05 — staff take a badge photo off, or put back one a driver said is not them: why, in the words the driver and their
+ * office are shown. Optional here so a missing reason is refused in the reader's language (REASON_REQUIRED).
+ */
+export class BadgePhotoReasonDto {
+  @IsOptional() @IsString() @MaxLength(500) reason?: string;
+  @IsOptional() @IsString() by?: string;
+}
+
+/** 2026-12-05 — a renewed card's number, read off the photo of the ID sent with a badge photo (renewed-id.service.ts). */
+export class RenewedIdDto {
+  @IsOptional() @IsString() @MaxLength(40) idNumber?: string;
+  /** The number of a card or passport from another country, not a BSN (id-numbers.ts). */
+  @IsOptional() @IsBoolean() foreignDocument?: boolean;
+  @IsOptional() @IsString() by?: string;
+}
+
 export class AvailabilityDto {
   @IsBoolean() open!: boolean;
 }

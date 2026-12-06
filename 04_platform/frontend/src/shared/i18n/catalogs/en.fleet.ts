@@ -1212,6 +1212,14 @@ export const enFleet = {
   'fleet.badgePhoto.sendAgain': 'Send these instead',
   'fleet.badgePhoto.sentToast': 'The photos are with SeeBuyGet',
   'fleet.badgePhoto.sentDetail': 'You are told when they have been compared. Until then counters show the photo from before.',
+  // 2026-12-05 — a driver who said “This is not me”, and a photo SeeBuyGet kept or took off (the fourth of the five).
+  'fleet.badgePhoto.rowDisputed': 'Says the badge photo is not them: it is off every counter while SeeBuyGet looks at it',
+  'fleet.badgePhoto.rowTakenOff': 'Badge photo taken off by SeeBuyGet: send a new one',
+  'fleet.badgePhoto.disputedTitle': 'The driver says this photo is not them',
+  'fleet.badgePhoto.disputed': 'Said {date}. Counters see the name and plate only while SeeBuyGet looks at it, and you are told what was decided. If it is the wrong photo, send a new one below.',
+  'fleet.badgePhoto.keptTitle': 'SeeBuyGet looked at this photo and kept it',
+  'fleet.badgePhoto.takenOffTitle': 'SeeBuyGet took this badge photo off',
+  'fleet.badgePhoto.takenOffNext': 'Counters see the name and plate only, until a new photo sent below has been compared with the driver’s ID.',
 
   // Sessions screen.
   'fleet.sessions.coupleTitle': 'Which vehicle today',

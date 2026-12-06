@@ -63,11 +63,21 @@ export interface DriverRecord {
   /** Round 39 — why the last photo of their ID was not accepted, so they can send a better one. */
   idCheckRefusal?: { reason: string; at: string };
   /** 2026-12-05 — the badge photo counters show: when it was added, and when SeeBuyGet compared it with their ID. */
-  portrait?: { photoRef: string; addedAt: string; checkedAt?: string };
+  portrait?: {
+    photoRef: string;
+    addedAt: string;
+    checkedAt?: string;
+    /** Put back by SeeBuyGet after they said it is not them, with why: "This is not me" no longer takes it off. */
+    upheld?: { reason: string; at: string };
+  };
   /** 2026-12-05 — a new badge photo waiting to be compared with their ID: sent by themselves, or by their fleet's office. */
   portraitSent?: { sentAt: string; sentBy: 'office' | 'driver'; senderName?: string };
   /** 2026-12-05 — why the last badge photo sent was not accepted, so a courier can send a better one. */
   portraitRefusal?: { reason: string; at: string };
+  /** 2026-12-05 — the photo they said is not them: off every counter while SeeBuyGet looks at it. */
+  portraitDisputed?: { photoRef: string; addedAt: string; saidAt: string };
+  /** 2026-12-05 — SeeBuyGet took their badge photo off every counter, and why. */
+  portraitTakenOff?: { reason: string; at: string };
 }
 
 /** R5 — one row of the driver jobs + earnings register (a claimed freight haul). No buyer identity. */

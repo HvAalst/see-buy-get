@@ -30,6 +30,7 @@ import { NotificationService } from './notification.service';
 import type { NotificationRecord, WebPushSubscription } from './notification.types';
 import { PapersWatchService } from './papers-watch.service';
 import { ParcelService } from './parcel.service';
+import { RenewedIdService } from './renewed-id.service';
 import { RISK_THREATS, RiskRegisterService } from './risk-register.service';
 import { RouteConstraintService } from './route-constraint.service';
 import { staffNoticeSources, type NoticeReads, type SourceRow, type StaffNoticeSource } from './staff-notice.sources';
@@ -87,7 +88,7 @@ const SCREEN_WORDS: Record<NoticeScreen, NoticeKey> = {
 };
 
 /** What an urgent notice is called, by its group. */
-const URGENT_TITLE: Partial<Record<StaffNoticeGroup, NoticeKey>> = { held: 'staffNotice.held.title', safety: 'staffNotice.safety.title', second: 'staffNotice.second.title' };
+const URGENT_TITLE: Partial<Record<StaffNoticeGroup, NoticeKey>> = { held: 'staffNotice.held.title', safety: 'staffNotice.safety.title', notme: 'staffNotice.notme.title', second: 'staffNotice.second.title' };
 
 /** The tag a member of staff's notice of a kind is pushed and kept under: one of each stands in their bell while unread. */
 export const staffTag = (kind: StaffNoticeGroup | 'routine' | 'morning' | 'escalated' | 'nobody'): string => `staff:${kind}`;
@@ -148,8 +149,9 @@ export function rowRuleOf(source: Pick<StaffNoticeSource, 'route' | 'at'>): List
  * that list's rule reads them, and never the member of staff who did the first part of a two-person step. Each member of
  * staff is then told what is new for them:
  *
- *  - at once, a critical case nobody has taken, somebody who wrote about their safety, a decision waiting for a second
- *    person — one notice of each, its count brought up to date in place (a tag), even with their console open;
+ *  - at once, a critical case nobody has taken, somebody who wrote about their safety, a driver who said their badge photo
+ *    is not them, a decision waiting for a second person — one notice of each, its count brought up to date in place (a
+ *    tag), even with their console open;
  *  - what else waits, at most once an hour and only while no console of theirs is open, and in the morning on their own
  *    clock what still waits;
  *  - nothing while they are off duty or in their quiet hours — except that an urgent thing nobody has opened
@@ -202,6 +204,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() risk?: RiskRegisterService,
     @Optional() corridors?: CorridorService,
     @Optional() presence?: PresenceService,
+    @Optional() renewedIds?: RenewedIdService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -209,7 +212,19 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       dispatch,
       unclaimed,
       agents,
-      drivers,
+      drivers: drivers
+        ? {
+            kycQueue: () => drivers.kycQueue(),
+            idPhotoQueue: () => drivers.idPhotoQueue(),
+            // 2026-12-05 — each with a renewed card's number read off its photo of the ID, waiting for a second member of staff.
+            badgePhotoQueue: () =>
+              drivers.badgePhotoQueue().map((d) => {
+                const reading = renewedIds?.waitingFor(d.did);
+                return { did: d.did, portraitSent: d.portraitSent, ...(reading ? { renewed: { at: reading.at, first: reading.first } } : {}) };
+              }),
+            badgePhotoDisputes: () => drivers.badgePhotoDisputes(),
+          }
+        : undefined,
       fleets,
       hubs: hubs ? { papersQueue: () => hubs.papersQueue().map((m) => ({ mdpId: m.mdpId, country: hubs.countryOf(m) })) } : undefined,
       businesses,
@@ -429,6 +444,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
   private urgentBody(group: StaffNoticeGroup, theirs: WaitingItem[]): Said {
     if (group === 'held') return said('staffNotice.held.body', { minutes: ESCALATE_AFTER_MIN });
     if (group === 'safety') return said('staffNotice.safety.body', { minutes: ESCALATE_AFTER_MIN });
+    if (group === 'notme') return said('staffNotice.notme.body', { minutes: ESCALATE_AFTER_MIN });
     return said('staffNotice.second.body', { where: whereOf(theirs) });
   }
 

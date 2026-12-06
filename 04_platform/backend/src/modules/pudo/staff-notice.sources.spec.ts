@@ -16,7 +16,7 @@ const EVERY: Required<NoticeReads> = {
   dispatch: { openFreightClaims: none, holdQueue: none },
   unclaimed: { awaitingDisposal: none },
   agents: { kycQueue: none },
-  drivers: { kycQueue: none, idPhotoQueue: none, badgePhotoQueue: none },
+  drivers: { kycQueue: none, idPhotoQueue: none, badgePhotoQueue: none, badgePhotoDisputes: none },
   fleets: { setupWaiting: none },
   hubs: { papersQueue: none },
   businesses: { checksWaiting: none },
@@ -78,9 +78,11 @@ describe('staff notice sources', () => {
       paperReports: { staffWaiting: () => [{ caseId: 'p1', entityId: 'e1', first }] },
       staff: { staffWaiting: () => [{ proposalId: 's1', countries: ['KE'], first, about: zara }] },
       presence: { staffWaiting: () => [{ proposalId: 'r1', jurisdiction: 'KE', first }] },
+      // 2026-12-05 — a renewed card's number read off a badge photo's ID: a second, different member of staff reads it.
+      drivers: { kycQueue: none, idPhotoQueue: none, badgePhotoQueue: () => [{ did: 'd1', portraitSent: { sentAt: '2026-12-05T08:00:00Z' }, renewed: { at: '2026-12-05T09:00:00Z', first } }] },
     };
     const rows = staffNoticeSources(reads).flatMap((s) => s.read(Date.UTC(2026, 11, 5)).map((r) => ({ key: s.key, ...r, group: r.group ?? s.group })));
-    expect(rows.map((r) => r.key).sort()).toEqual(['account-moves', 'businesses', 'fleets', 'gs1', 'holds', 'id-disputes', 'paper-reports', 'presence', 'staff']);
+    expect(rows.map((r) => r.key).sort()).toEqual(['account-moves', 'badge-photos', 'businesses', 'fleets', 'gs1', 'holds', 'id-disputes', 'paper-reports', 'presence', 'staff']);
     for (const r of rows) expect(`${r.key}: ${r.group} ${JSON.stringify(r.notFor?.[0])}`).toBe(`${r.key}: second ${JSON.stringify(first)}`);
     expect(rows.find((r) => r.key === 'staff')!.notFor).toEqual([first, zara]);
     // A first part kept under a name alone (an older record) still keeps the second part from that person.
@@ -94,6 +96,35 @@ describe('staff notice sources', () => {
         .find((s) => s.key === 'badge-photos')!
         .read(0)[0].id;
     expect(idOf('2026-12-05T09:00:00Z')).not.toBe(idOf('2026-12-05T10:00:00Z'));
+  });
+
+  it('a renewed card’s number read again is a new reading to check, by somebody other than whoever read it last', () => {
+    const amina = { name: 'Amina', key: 'operator:op-amina' };
+    const brian = { name: 'Brian', key: 'operator:op-brian' };
+    const rowOf = (renewed?: { at: string; first: typeof amina }) =>
+      staffNoticeSources({ drivers: { kycQueue: none, idPhotoQueue: none, badgePhotoQueue: () => [{ did: 'd1', portraitSent: { sentAt: '2026-12-05T08:00:00Z' }, ...(renewed ? { renewed } : {}) }] } })
+        .find((s) => s.key === 'badge-photos')!
+        .read(0)[0];
+    const plain = rowOf();
+    const first = rowOf({ at: '2026-12-05T09:00:00Z', first: amina });
+    const again = rowOf({ at: '2026-12-05T10:00:00Z', first: brian });
+    expect([plain.group, plain.notFor]).toEqual([undefined, undefined]);
+    expect([first.group, first.notFor, first.recordId]).toEqual(['second', [amina], 'd1']);
+    expect([again.group, again.notFor]).toEqual(['second', [brian]]);
+    expect(new Set([plain.id, first.id, again.id]).size).toBe(3);
+  });
+
+  it('a driver who says the badge photo counters show is not them: told at once, on Joining the network, each saying a new thing', () => {
+    const rowsOf = (saidAt: string) => {
+      const source = staffNoticeSources({ drivers: { kycQueue: none, idPhotoQueue: none, badgePhotoQueue: none, badgePhotoDisputes: () => [{ did: 'd1', portraitDisputed: { saidAt } }] } }).find((s) => s.key === 'badge-disputes')!;
+      expect([source.route, source.at, source.group, source.screen]).toEqual(['GET sbg/fleet/drivers/badge-photos', 'disputed', 'notme', 'approvals']);
+      return source.read(0);
+    };
+    const one = rowsOf('2026-12-05T09:00:00Z');
+    expect(one).toEqual([{ id: 'notme:d1:2026-12-05T09:00:00Z', recordId: 'd1' }]);
+    expect(rowsOf('2026-12-06T09:00:00Z')[0].id).not.toBe(one[0].id);
+    // A server whose drivers cannot say it has no such source.
+    expect(staffNoticeSources({ drivers: { kycQueue: none, idPhotoQueue: none, badgePhotoQueue: none } }).map((s) => s.key)).not.toContain('badge-disputes');
   });
 
   it('papers on the road, row for row as the console counts them: off the road, or something sent to look at — nothing else', () => {

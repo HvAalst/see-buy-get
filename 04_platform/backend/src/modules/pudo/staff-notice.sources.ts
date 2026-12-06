@@ -58,7 +58,10 @@ export interface NoticeReads {
   drivers?: {
     kycQueue(): Array<{ did: string }>;
     idPhotoQueue(): Array<{ did: string }>;
-    badgePhotoQueue(): Array<{ did: string; portraitSent?: { sentAt?: string } }>;
+    /** With a renewed card's number read off the photo of the ID, waiting for a second member of staff (2026-12-05). */
+    badgePhotoQueue(): Array<{ did: string; portraitSent?: { sentAt?: string }; renewed?: { at: string; first: First } }>;
+    /** 2026-12-05 — drivers who said the badge photo counters showed is not them, off every counter until one of us decides. */
+    badgePhotoDisputes?(): Array<{ did: string; portraitDisputed?: { saidAt?: string } }>;
   };
   fleets?: { setupWaiting(): Array<{ did: string; jurisdiction?: string; step: 'papers' | 'approve' | 'bond'; first?: First }> };
   /** A hub's papers waiting, with the country the console's list says it is in (MdpService.countryOf). */
@@ -126,7 +129,8 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
     add({ key: 'disposal', route: 'GET sbg/ops/disposal-queue', group: 'disposal', screen: 'disposal', read: (now) => unclaimed.awaitingDisposal(now).map((p) => ({ id: `disposal:${p.parcelId}` })) });
   }
 
-  // Joining the network: a shop's papers, a driver's, a fleet's steps, a hub's papers, a light courier's ID, a badge photo.
+  // Joining the network: a shop's papers, a driver's, a fleet's steps, a hub's papers, a light courier's ID, a badge photo —
+  // and a badge photo a driver said is not them, at once.
   if (r.agents) {
     const agents = r.agents;
     add({ key: 'shops', route: 'GET sbg/agents/kyc-queue', group: 'joining', screen: 'approvals', read: () => agents.kycQueue().map((a) => ({ id: `shop:${a.did}`, country: a.country })) });
@@ -135,7 +139,23 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
     const drivers = r.drivers;
     add({ key: 'drivers', route: 'GET sbg/fleet/drivers/kyc-queue', group: 'joining', screen: 'approvals', read: () => drivers.kycQueue().map((d) => ({ id: `driver:${d.did}`, recordId: d.did })) });
     add({ key: 'rider-ids', route: 'GET sbg/fleet/drivers/id-photos', at: 'items', group: 'joining', screen: 'approvals', read: () => drivers.idPhotoQueue().map((d) => ({ id: `rider:${d.did}`, recordId: d.did })) });
-    add({ key: 'badge-photos', route: 'GET sbg/fleet/drivers/badge-photos', at: 'items', group: 'joining', screen: 'approvals', read: () => drivers.badgePhotoQueue().map((d) => ({ id: `badge:${d.did}:${d.portraitSent?.sentAt ?? ''}`, recordId: d.did })) });
+    add({
+      key: 'badge-photos',
+      route: 'GET sbg/fleet/drivers/badge-photos',
+      at: 'items',
+      group: 'joining',
+      screen: 'approvals',
+      read: () =>
+        drivers.badgePhotoQueue().map((d) =>
+          // 2026-12-05 — a renewed card's number read off its photo of the ID: a second, different member of staff reads it.
+          d.renewed ? { id: `badge:${d.did}:renewed:${d.renewed.at}`, recordId: d.did, group: 'second' as const, notFor: not(d.renewed.first) } : { id: `badge:${d.did}:${d.portraitSent?.sentAt ?? ''}`, recordId: d.did },
+        ),
+    });
+    // 2026-12-05 — "This is not me": the photo is off every counter until one of us takes it off for good or puts it back.
+    const disputes = drivers.badgePhotoDisputes?.bind(drivers);
+    if (disputes) {
+      add({ key: 'badge-disputes', route: 'GET sbg/fleet/drivers/badge-photos', at: 'disputed', group: 'notme', screen: 'approvals', read: () => disputes().map((d) => ({ id: `notme:${d.did}:${d.portraitDisputed?.saidAt ?? ''}`, recordId: d.did })) });
+    }
   }
   if (r.fleets) {
     const fleets = r.fleets;

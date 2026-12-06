@@ -94,7 +94,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'fleet-code', apps: ['fleet', 'console'], group: 'start', steps: 3, notes: ['note'] },
   { id: 'fleet-roster', apps: ['fleet'], group: 'start', steps: 4, notes: ['note', 'note', 'why', 'note', 'note', 'note', 'note'] },
   // 2026-12-05 — a driver's badge photo any time, shown at counters once staff compared it with the driver's ID.
-  { id: 'fleet-badge-photo', apps: ['fleet'], group: 'start', steps: 4, notes: ['note', 'why'] },
+  { id: 'fleet-badge-photo', apps: ['fleet'], group: 'start', steps: 5, notes: ['note', 'why'] },
   { id: 'driver-sign-in', apps: ['driver'], group: 'start', site: true, steps: 4, notes: ['careful', 'careful', 'why', 'why', 'rare', 'rare', 'note'] },
   { id: 'driver-fleet', apps: ['driver'], group: 'start', steps: 3, notes: ['note', 'why', 'note', 'note', 'note', 'note'] },
   { id: 'change-pin', apps: ['fleet', 'driver', 'send'], group: 'account', steps: 3, notes: ['careful', 'note', 'careful', 'note', 'rare', 'careful', 'note', 'note'] },
@@ -216,7 +216,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'shop-closed', apps: ['driver'], group: 'wrong', steps: 5, notes: ['note'] },
   { id: 'road-route-and-badge', apps: ['driver'], group: 'daily', steps: 5, notes: ['note', 'note'] },
   // 2026-12-05 — the badge photo counters see: a courier sends a new one with their ID, a fleet's driver gets theirs from the office.
-  { id: 'badge-photo', apps: ['driver'], group: 'account', steps: 5, notes: ['careful', 'why'] },
+  { id: 'badge-photo', apps: ['driver'], group: 'account', steps: 6, notes: ['careful', 'why'] },
   { id: 'what-is-aboard', apps: ['driver', 'fleet'], group: 'freight', steps: 5, notes: ['note'] },
   { id: 'romania-bulgaria-codes', apps: ['driver', 'fleet'], group: 'freight', steps: 5, notes: ['note', 'why'] },
   { id: 'moyale-border-manifest', apps: ['driver', 'fleet'], group: 'freight', steps: 4, notes: ['note'] },

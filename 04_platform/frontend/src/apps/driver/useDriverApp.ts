@@ -1176,6 +1176,22 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
     return r.error ? null : (narrow<BadgePhotoNow>(r.data) ?? {});
   }, [client, did]);
 
+  /**
+   * 2026-12-05 — "THIS IS NOT ME" (the owner: "build in the order as recommended", the fourth of the five): the badge photo
+   * counters show is off every counter at once, and SeeBuyGet looks at it. Resolves to the refusal, shown where they are
+   * looking; null once it is off.
+   */
+  const badgePhotoNotMe = useCallback(async (): Promise<SbgError | null> => {
+    if (!client || !did) return null;
+    setState((s) => ({ ...s, busy: 'badge-photo-not-me' }));
+    const r = await client.api.badgePhotoNotMe(did);
+    setState((s) => ({ ...s, busy: null }));
+    if (r.error) return r.error;
+    pushToast({ tone: 'ok', icon: 'check', title: t('driver.badgePhoto.notMeToast'), detail: t('driver.badgePhoto.notMeToastDetail') });
+    await refresh();
+    return null;
+  }, [client, did, pushToast, refresh]);
+
   /** No to a fleet's offer. The fleet is told; nothing else changes. */
   const declineFleetOffer = useCallback(
     async (offerId: string): Promise<SbgError | null> => {
@@ -2817,6 +2833,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       sendIdPhoto,
       sendBadgePhoto,
       badgePhotoShown,
+      badgePhotoNotMe,
       sendClearance,
       countries,
       loadRoad,

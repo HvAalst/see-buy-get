@@ -233,6 +233,8 @@ export const EN_SERVICES_D = {
   'staffNotice.held.body': 'Goods held under the tamper protocol, a broken cold chain, a bus nobody can account for, or a load held by an authority. Open Cases and take it: if nobody opens it within {minutes} minutes, everybody it is for is told and emailed.',
   'staffNotice.safety.title': '{count, plural, one {Somebody wrote to us about their safety} other {# people wrote to us about their safety}}',
   'staffNotice.safety.body': 'Somebody may be at risk. Read it in Messages and answer: if nobody opens it within {minutes} minutes, everybody it is for is told and emailed.',
+  'staffNotice.notme.title': '{count, plural, one {A driver says their badge photo is not them} other {# drivers say their badge photo is not them}}',
+  'staffNotice.notme.body': 'Counters stopped showing it. Look at it in Joining the network, then take it off for good or put it back: if nobody opens it within {minutes} minutes, everybody it is for is told and emailed.',
   'staffNotice.second.title': '{count, plural, one {A decision waits for a second member of staff} other {# decisions wait for a second member of staff}}',
   'staffNotice.second.body': 'Somebody else on staff did the first part, and a different person finishes it: {where}.',
   'staffNotice.routine.title': '{count, plural, one {# thing waits for you in the console} other {# things wait for you in the console}}',

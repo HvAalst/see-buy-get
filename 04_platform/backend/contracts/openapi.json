@@ -26604,6 +26604,30 @@
         ]
       }
     },
+    "/v1/sbg/fleet/drivers/badge-photos/find": {
+      "get": {
+        "operationId": "Sbg.findBadgePhoto",
+        "parameters": [
+          {
+            "name": "badge",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-05 — A DRIVER BY THEIR BADGE NUMBER, for staff taking a badge photo off (the owner: \"build in the order as\nrecommended\", the fourth of the five): who, their fleet, the photo counters show now — its reference, which staff's photo\nviewer opens — or one they said is not them, or that it was taken off and why. No row when no driver has that badge.\nBefore `fleet/drivers/:did`.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/fleet/papers": {
       "get": {
         "operationId": "Sbg.papersReport",
@@ -28341,6 +28365,166 @@
           }
         },
         "summary": "2026-12-05 — one of us compared a badge photo with the driver's ID: accepted, with the number read off the ID (it must be\nthe one they signed up with), and every counter shows it from now; or not, with the reason whoever sent it is shown.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/drivers/{did}/badge-photo/not-me": {
+      "post": {
+        "operationId": "Sbg.badgePhotoNotMe",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-05 — \"THIS IS NOT ME\" (the owner: \"build in the order as recommended\", the fourth of the five): the driver, from\ntheir own sign-in, takes the badge photo counters show off every counter at once — its notice opens where they say it —\nand one of us looks at it. Their office is told.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/drivers/{did}/badge-photo/take-off": {
+      "post": {
+        "operationId": "Sbg.takeOffBadgePhoto",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgePhotoReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-05 — TAKE THIS BADGE PHOTO OFF: the photo counters show, or one a driver said is not them, deleted, with the reason\nthe driver and their office are shown. Counters see the name and plate only until a new one has been compared with the ID.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/drivers/{did}/badge-photo/put-back": {
+      "post": {
+        "operationId": "Sbg.putBackBadgePhoto",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgePhotoReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-05 — PUT IT BACK: a photo a driver said is not them is shown again, with the reason they and their office are shown.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/drivers/{did}/renewed-id": {
+      "post": {
+        "operationId": "Sbg.readRenewedId",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenewedIdDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-05 — A RENEWED CARD'S NUMBER, READ OFF THE PHOTO OF THE ID SENT WITH A BADGE PHOTO (renewed-id.service.ts): the\nfirst reading, or one in place of the reading waiting. Records nothing: a second, different member of staff reads it too.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/drivers/{did}/renewed-id/confirm": {
+      "post": {
+        "operationId": "Sbg.confirmRenewedId",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenewedIdDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-05 — the second reading, by somebody else: the same number, and it is on record in place of the old one.",
         "tags": [
           "Sbg"
         ]
@@ -84086,6 +84270,32 @@
           "senderDid"
         ]
       },
+      "BadgePhotoDisputed": {
+        "type": "object",
+        "properties": {
+          "photoRef": {
+            "type": "string"
+          },
+          "addedAt": {
+            "type": "string"
+          },
+          "checkedAt": {
+            "type": "string"
+          },
+          "checkedBy": {
+            "type": "string"
+          },
+          "saidAt": {
+            "type": "string",
+            "description": "When the driver said it is not them."
+          }
+        },
+        "required": [
+          "photoRef",
+          "addedAt",
+          "saidAt"
+        ]
+      },
       "CourierAsk": {
         "type": "object",
         "properties": {
@@ -84297,6 +84507,24 @@
           },
           "checkedBy": {
             "type": "string"
+          },
+          "upheld": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason",
+              "at"
+            ]
           }
         },
         "required": [
@@ -84498,6 +84726,14 @@
               }
             ]
           },
+          "portraitDisputed": {
+            "description": "2026-12-05 — the photo the driver said is not them: off every counter (`portrait` is gone) until staff decide.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BadgePhotoDisputed"
+              }
+            ]
+          },
           "courierAsk": {
             "description": "IN NO FLEET, AND ASKING TO RIDE FOR THEMSELVES on a van, a truck or anything heavier than a motorcycle — which a\ncourier does only once network staff have read their ID and licence and checked their record. Waits in the queue\nstaff already have (Joining the network) until decided; cleared then, or the moment they take a fleet’s place.",
             "allOf": [
@@ -84537,6 +84773,24 @@
             ]
           },
           "portraitRefusal": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason",
+              "at"
+            ]
+          },
+          "portraitTakenOff": {
             "type": "object",
             "properties": {
               "reason": {
@@ -86469,6 +86723,34 @@
         "required": [
           "accepted"
         ]
+      },
+      "BadgePhotoReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "by": {
+            "type": "string"
+          }
+        }
+      },
+      "RenewedIdDto": {
+        "type": "object",
+        "properties": {
+          "idNumber": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "foreignDocument": {
+            "type": "boolean",
+            "description": "The number of a card or passport from another country, not a BSN (id-numbers.ts)."
+          },
+          "by": {
+            "type": "string"
+          }
+        }
       },
       "DriverKycDecisionDto": {
         "type": "object",

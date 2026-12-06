@@ -220,6 +220,8 @@ export const SW_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.held.body': 'Bidhaa zilizozuiliwa chini ya utaratibu wa uchezewaji, mnyororo wa baridi uliokatika, basi ambalo hakuna anayejua lilipo, au mzigo uliozuiliwa na mamlaka. Fungua Kesi uichukue: hakuna akiifungua ndani ya dakika {minutes}, kila mtu inayemhusu ataambiwa na kutumiwa barua pepe.',
   'staffNotice.safety.title': '{count, plural, one {Mtu ametuandikia kuhusu usalama wake} other {Watu # wametuandikia kuhusu usalama wao}}',
   'staffNotice.safety.body': 'Huenda mtu yuko hatarini. Usome kwenye Ujumbe na ujibu: hakuna akiufungua ndani ya dakika {minutes}, kila mtu unayemhusu ataambiwa na kutumiwa barua pepe.',
+  'staffNotice.notme.title': '{count, plural, one {Dereva mmoja anasema picha yake ya beji si yeye} other {Madereva # wanasema picha zao za beji si wao}}',
+  'staffNotice.notme.body': 'Kaunta ziliacha kuionyesha. Iangalie kwenye Kujiunga na mtandao, kisha iondoe kabisa au uirudishe: hakuna akiifungua ndani ya dakika {minutes}, kila mtu inayemhusu ataambiwa na kutumiwa barua pepe.',
   'staffNotice.second.title': '{count, plural, one {Uamuzi mmoja unamsubiri mfanyakazi wa pili} other {Maamuzi # yanamsubiri mfanyakazi wa pili}}',
   'staffNotice.second.body': 'Mfanyakazi mwingine alifanya sehemu ya kwanza, na mtu tofauti anaimaliza: {where}.',
   'staffNotice.routine.title': '{count, plural, one {Jambo # linakusubiri kwenye kiweko} other {Mambo # yanakusubiri kwenye kiweko}}',

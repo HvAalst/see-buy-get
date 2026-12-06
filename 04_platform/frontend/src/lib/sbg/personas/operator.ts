@@ -1284,6 +1284,20 @@ export function createOperatorApi(sbg: SbgClient) {
     badgePhotoQueue: () => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/badge-photos', {})),
     decideBadgePhoto: (did: string, body: { accepted: boolean; idNumber?: string; foreignDocument?: boolean; reason?: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/badge-photo-decision', { params: { path: { did } }, body })),
+    /**
+     * 2026-12-05 — a badge photo taken off every counter, with the reason the driver and their office are shown; one a driver
+     * said is not them put back; a driver found by their badge number; and a renewed card's number read off the photo of the
+     * ID by one member of staff, then by a second, different one, before it is on record.
+     */
+    takeOffBadgePhoto: (did: string, body: { reason: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/badge-photo/take-off', { params: { path: { did } }, body })),
+    putBackBadgePhoto: (did: string, body: { reason: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/badge-photo/put-back', { params: { path: { did } }, body })),
+    findBadgePhoto: (badge: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/badge-photos/find', { params: { query: { badge } } })),
+    readRenewedId: (did: string, body: { idNumber: string; foreignDocument?: boolean; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/renewed-id', { params: { path: { did } }, body })),
+    confirmRenewedId: (did: string, body: { idNumber: string; foreignDocument?: boolean; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/renewed-id/confirm', { params: { path: { did } }, body })),
     decideHubPapers: (mdpId: string, body: { approve: boolean; reason?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/papers-decision', { params: { path: { id: mdpId } }, body })),
 

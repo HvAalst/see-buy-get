@@ -3,10 +3,12 @@ import { StaffCountryRegistry } from '../../foundation/auth/staff-country.regist
 import { OperatorAccountService, operatorKey } from '../../foundation/entity/operator-account.service';
 import type { MailService } from '../../foundation/mail/mail.service';
 import type { CorridorService } from './corridor.service';
+import type { DriverService } from './driver.service';
 import type { LiveService } from './live.service';
 import type { MdpService } from './mdp.service';
 import { NotificationService } from './notification.service';
 import { OutboxPushSender } from './push-sender';
+import type { RenewedIdService } from './renewed-id.service';
 import type { RiskRegisterService } from './risk-register.service';
 import { clockIn, inQuietHours, rowRuleOf, StaffNoticeService, type StaffPerson } from './staff-notice.service';
 import type { NoticeReads } from './staff-notice.sources';
@@ -49,10 +51,12 @@ function setUp(people: StaffPerson[] = [AMINA, BRIAN, CHLOE, DAWIT, ESTHER, FAIT
     moves: [] as Array<{ moveId: string; state: 'asked' | 'checked'; first?: { name: string; key?: string } }>,
     support: [] as Array<{ reference: string; urgent?: boolean }>,
     fleets: [] as Array<{ did: string; jurisdiction?: string; step: 'papers' | 'approve' | 'bond' }>,
+    badges: [] as Array<{ did: string; portraitSent?: { sentAt?: string }; renewed?: { at: string; first: { name: string; key?: string } } }>,
+    notMe: [] as Array<{ did: string; portraitDisputed?: { saidAt?: string } }>,
   };
   const reads: NoticeReads = {
     cases: { openNow: () => q.cases },
-    drivers: { kycQueue: () => q.drivers, idPhotoQueue: () => [], badgePhotoQueue: () => [] },
+    drivers: { kycQueue: () => q.drivers, idPhotoQueue: () => [], badgePhotoQueue: () => q.badges, badgePhotoDisputes: () => q.notMe },
     moves: { staffWaiting: () => q.moves },
     support: { inbox: () => ({ items: q.support }) },
     fleets: { setupWaiting: () => q.fleets },
@@ -126,6 +130,40 @@ describe('staff notices: who is told', () => {
     // Messages are not split by country yet: staff of every country only.
     expect(bell(CHLOE).find((n) => n.tag === 'staff:safety')).toMatchObject({ title: 'Somebody wrote to us about their safety', link: '/?go=messages' });
     expect(bell(AMINA)).toEqual([]);
+  });
+
+  it('a driver who says the badge photo counters show is not them is told at once to vetting staff of where they work, in Joining the network', async () => {
+    const { svc, q, open, bell, pushed } = setUp();
+    q.notMe.push({ did: 'd:KE1', portraitDisputed: { saidAt: '2026-12-05T08:00:00Z' } });
+    // At once, even with the console open.
+    open.add(operatorKey(DAWIT.operatorId));
+    await svc.sweep(T0);
+    for (const p of [DAWIT, CHLOE]) {
+      expect(bell(p)).toHaveLength(1);
+      expect(bell(p)[0]).toMatchObject({
+        kind: 'staff_waiting',
+        tag: 'staff:notme',
+        title: 'A driver says their badge photo is not them',
+        body: 'Counters stopped showing it. Look at it in Joining the network, then take it off for good or put it back: if nobody opens it within 30 minutes, everybody it is for is told and emailed.',
+        link: '/?go=approvals',
+      });
+      expect(pushed(p)).toHaveLength(1);
+    }
+    for (const p of [AMINA, BRIAN, ESTHER, FAITH]) expect(bell(p)).toEqual([]);
+    // A second driver saying so: the one notice, its count brought up to date.
+    q.notMe.push({ did: 'd:KE2', portraitDisputed: { saidAt: '2026-12-05T08:05:00Z' } });
+    await svc.sweep(T0 + 60_000);
+    expect(bell(DAWIT).filter((n) => n.tag === 'staff:notme')).toHaveLength(1);
+    expect(bell(DAWIT)[0].title).toBe('2 drivers say their badge photo is not them');
+  });
+
+  it('a renewed card’s number read off a badge photo’s ID waits for a second member of staff: never told to whoever read it', async () => {
+    const { svc, q, bell } = setUp();
+    q.badges.push({ did: 'd:KE3', portraitSent: { sentAt: '2026-12-05T07:00:00Z' }, renewed: { at: '2026-12-05T08:00:00Z', first: { name: DAWIT.name, key: operatorKey(DAWIT.operatorId) } } });
+    await svc.sweep(T0);
+    expect(bell(DAWIT)).toEqual([]);
+    expect(bell(CHLOE)[0]).toMatchObject({ tag: 'staff:second', title: 'A decision waits for a second member of staff', body: 'Somebody else on staff did the first part, and a different person finishes it: Joining the network: 1.', link: '/?go=approvals' });
+    for (const p of [AMINA, BRIAN, ESTHER, FAITH]) expect(bell(p)).toEqual([]);
   });
 
   it('counts and the console’s own screen names only: never a record, a name or a place', async () => {
@@ -451,6 +489,34 @@ describe('staff notices: their own', () => {
     const waiting = svc.waiting(NOW);
     expect(waiting.find((i) => i.id === 'hub:mdp-1')).toMatchObject({ countries: ['KE'] });
     expect(waiting.filter((i) => i.id.startsWith('riskdue:')).map((i) => i.id).sort()).toEqual(['riskdue:corridor:co-live:pilferage', 'riskdue:hub:mdp-ok:unrest']);
+  });
+
+  it('what this server reads of badge photos: one waiting, one with a renewed card’s number read by somebody, one a driver said is not them', () => {
+    const NOW = Date.parse('2026-12-05T10:00:00Z');
+    const first = { name: AMINA.name, key: operatorKey(AMINA.operatorId) };
+    const drivers = {
+      kycQueue: () => [],
+      idPhotoQueue: () => [],
+      badgePhotoQueue: () => [
+        { did: 'd:KE1', portraitSent: { sentAt: '2026-12-05T08:00:00Z' } },
+        { did: 'd:KE2', portraitSent: { sentAt: '2026-12-05T08:30:00Z' } },
+      ],
+      badgePhotoDisputes: () => [{ did: 'd:NL3', portraitDisputed: { saidAt: '2026-12-05T09:00:00Z' } }],
+    };
+    // The reading of the photo still waiting only: the service says when a reading has lapsed.
+    const renewedIds = { waitingFor: (did: string) => (did === 'd:KE2' ? { did, key: 'k', photoSentAt: '2026-12-05T08:30:00Z', at: '2026-12-05T09:30:00Z', first } : undefined) };
+    const registry = new StaffCountryRegistry();
+    registry.register('driver', country);
+    const staff = { onStaff: () => [] } as unknown as OperatorAccountService;
+    // prettier-ignore
+    const svc = new StaffNoticeService(new NotificationService(new OutboxPushSender()), staff, undefined, registry, undefined,
+      undefined, undefined, undefined, undefined, undefined, drivers as unknown as DriverService, undefined, undefined,
+      undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, renewedIds as unknown as RenewedIdService);
+    const waiting = svc.waiting(NOW);
+    expect(waiting.find((i) => i.id === 'badge:d:KE1:2026-12-05T08:00:00Z')).toEqual({ id: 'badge:d:KE1:2026-12-05T08:00:00Z', group: 'joining', screen: 'approvals', area: 'vetting', countries: ['KE'] });
+    expect(waiting.find((i) => i.id === 'badge:d:KE2:renewed:2026-12-05T09:30:00Z')).toEqual({ id: 'badge:d:KE2:renewed:2026-12-05T09:30:00Z', group: 'second', screen: 'approvals', area: 'vetting', countries: ['KE'], notFor: [first] });
+    expect(waiting.find((i) => i.id === 'notme:d:NL3:2026-12-05T09:00:00Z')).toEqual({ id: 'notme:d:NL3:2026-12-05T09:00:00Z', group: 'notme', screen: 'approvals', area: 'vetting', countries: ['NL'] });
+    expect(waiting).toHaveLength(3);
   });
 
   it('the setup key is nobody in particular, and has no notices', () => {

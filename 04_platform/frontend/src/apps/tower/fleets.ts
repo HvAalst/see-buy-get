@@ -81,10 +81,19 @@ export function fleetsWaitingOnMe(rows: FleetSetupRow[] | null): number | null {
  * "you are up to date", which is another claim than "we have not looked yet".
  */
 // Round 39 — and a light courier's photo of their ID, waiting for one of us to see it.
-export function joiningWaiting(shops: unknown[] | null, drivers: unknown[] | null, fleets: FleetSetupRow[] | null, hubs: unknown[] | null, riders: unknown[] | null = null, badges: unknown[] | null = null): number | null {
-  if (shops === null && drivers === null && fleets === null && hubs === null && riders === null && badges === null) return null;
-  // 2026-12-05 — and a badge photo waiting to be compared with the driver's ID: a driver waits on us for it too.
-  return (shops?.length ?? 0) + (drivers?.length ?? 0) + (fleetsWaitingOnMe(fleets) ?? 0) + (hubs?.length ?? 0) + (riders?.length ?? 0) + (badges?.length ?? 0);
+export function joiningWaiting(
+  shops: unknown[] | null,
+  drivers: unknown[] | null,
+  fleets: FleetSetupRow[] | null,
+  hubs: unknown[] | null,
+  riders: unknown[] | null = null,
+  badges: unknown[] | null = null,
+  disputes: unknown[] | null = null,
+): number | null {
+  if (shops === null && drivers === null && fleets === null && hubs === null && riders === null && badges === null && disputes === null) return null;
+  // 2026-12-05 — and a badge photo waiting to be compared with the driver's ID: a driver waits on us for it too; and one a
+  // driver said is not them, off every counter until one of us takes it off for good or puts it back.
+  return (shops?.length ?? 0) + (drivers?.length ?? 0) + (fleetsWaitingOnMe(fleets) ?? 0) + (hubs?.length ?? 0) + (riders?.length ?? 0) + (badges?.length ?? 0) + (disputes?.length ?? 0);
 }
 
 /* ------------------------------------------------------------------ the form -- */

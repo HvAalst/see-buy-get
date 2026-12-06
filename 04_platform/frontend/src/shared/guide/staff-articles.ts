@@ -90,7 +90,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Leaving a computer others use: sign out. That takes this computer off your notices. Closing the console does not: its notices keep coming."
     ],
     notes: [
-      "At once, even with the console open: a critical case nobody has taken, somebody who wrote to us about their safety, and a decision waiting for a second member of staff. One notice of each, its count kept up to date in place.",
+      "At once, even with the console open: a critical case nobody has taken, somebody who wrote to us about their safety, a driver who says the badge photo counters showed is not them, and a decision waiting for a second member of staff, a renewed card’s number read once among them. One notice of each, its count kept up to date in place.",
       "Anything else at most once an hour, and only while no console of yours is open. And once a day, from 8 in the morning on your clock until noon, what still waits from before: not while you are off duty, in your quiet hours or with the console open.",
       "Something urgent that nobody it is for has opened 30 minutes after it was told goes to everybody it is for who is on duty, or to everybody it is for when nobody is, and by email too, quiet hours or not. Opened means its screen was in front of somebody it is for.",
       "Something urgent that nobody on staff can open, because nobody holds the role or works in the country: the staff who hold administration are told, and by email, so that they can give somebody the role or the country.",
@@ -878,13 +878,18 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     steps: [
       "Open Joining the network, under Waiting on you. Only staff who hold vetting see it. “Badge photos” lists each driver waiting, who sent the photo, and when.",
       "Open the photos under “What was sent: the new face, then the ID”, and the face counters show today under “What counters show now”.",
-      "Look that the face is the face on the ID. Type the ID number under “The ID number, as you read it on the photo”, reading it off the photo, never copying it from the driver’s record. Press “Same face: accept”. A number that is not the one the driver signed up with is refused, and nothing changes.",
-      "Not the same person, or the ID cannot be read: press “Not the same person”, write under “Why not: whoever sent it is shown this” what was wrong and what to send instead, and press “Send it back”."
+      "Look that the face is the face on the ID. Type the ID number under “The ID number, as you read it on the photo”, reading it off the photo, never copying it from the driver’s record. Press “Same face: accept”. A number that is not the one the driver signed up with is refused, and nothing changes. If the ID card was renewed, its number is new: see the next step.",
+      "A renewed card: with the new number typed above as you read it on the photo, press “The card was renewed”, then “Read the renewed card’s number”. A second, different member of staff opens the same driver, reads the number on the photo, types it and presses “Record the new number”: the same number is then recorded in place of the old one, and the old card’s number is no longer kept. Then accept the photo with it. If the second reading differs, read the card again; if you are sure, press “Put my reading in its place”, and somebody else reads it too.",
+      "Not the same person, or the ID cannot be read: press “Not the same person”, write under “Why not: whoever sent it is shown this” what was wrong and what to send instead, and press “Send it back”.",
+      "Said not to be them: a driver who presses “This is not me” under the photo counters show takes it off every counter at once. They are listed under the badge photos with that photo and the day. Call the driver or their fleet office, then press “It is them: put it back” or “Take it off”, write why, and press “Put the photo back” or “Take the photo off”. The driver and their office are shown your words.",
+      "Take a badge photo off at any time, when a counter, a fleet office or a driver tells us the face on a badge is not right: under “Take a badge photo off”, type the badge number and press “Find”. The photo counters show opens. Write why under “Why it is taken off” and press “Take the photo off”."
     ],
     notes: [
       "Either way the photo of the ID is deleted at your decision; a face sent back is deleted with it.",
       "Accepted: every counter shows the new face from then on. Whoever sent it is told. The driver is told too: a fleet’s driver is told their badge photo was changed, so they can say so if it is not them.",
-      "A driver who says the face is not theirs writes from the help’s “Write to us”, and it reaches Messages."
+      "A photo taken off is deleted at once, and counters see the driver’s name and plate only until a new photo has been compared with the ID. A photo put back is shown again, and “This is not me” no longer takes it off: a driver who still says so writes from the help’s “Write to us”, and it reaches Messages.",
+      "Nobody is shown the number another member of staff typed: the list says only who read a renewed card, and when. Whoever read it cannot record it alone.",
+      "A driver who says the photo is not them, and a renewed card waiting for a second reading, are told to staff at once, even with the console open; the help about notices says how."
     ]
   },
   // 2026-12-05 — what is counted when a code is typed wrong, for when a shop, a hub, a fleet or a driver asks.

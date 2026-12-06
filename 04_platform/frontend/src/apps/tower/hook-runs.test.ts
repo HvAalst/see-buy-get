@@ -160,6 +160,120 @@ describe('the console, run', () => {
 });
 
 /*
+ * 2026-12-05 — "THIS IS NOT ME", A PHOTO TAKEN OFF, A RENEWED CARD, RUN (the owner: "build in the order as recommended", the
+ * fourth of the five): the drivers who said a photo is not them come in the badge photos' own answer; taking one off or
+ * putting it back sends the reason and who did it, says what it came to and reads the lists again; a driver is found by the
+ * badge number as typed; a renewed card's number is read, then read again by somebody else, each with who read it. A refusal
+ * goes back to the row: nothing said as done, nothing read again.
+ */
+describe('the console, a badge photo said not to be the driver, taken off, or a renewed card', () => {
+  const DISPUTED = { did: 'did:glos:neema', displayName: 'Neema Wanjiru', badgeId: 'DRV-1A2B3C4D', workCountry: 'KE', disputed: { photoRef: 'med_now', addedAt: SENT, saidAt: SENT } };
+  const NOT_SHOWN: SbgError = { code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: 'Counters show no badge photo of this driver: there is nothing to take off', retryable: false };
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
+  });
+  afterEach(() => {
+    clearCreds();
+    vi.unstubAllGlobals();
+  });
+
+  it('reads the drivers who said a photo is not them in the badge photos’ own answer — none said as none, a failed read as unread', async () => {
+    const server = standInServer({ badgePhotoQueue: { data: { items: [waiting()], disputed: [DISPUTED] } } });
+    const app = await runTowerApp(server, { roles: ['vetting'] });
+    expect(server.called('badgePhotoQueue')).toHaveLength(1);
+    expect(app.state.badgePhotos).toEqual([waiting()]);
+    expect(app.state.badgeDisputes).toEqual([DISPUTED]);
+    await app.stop();
+    const none = await runTowerApp(standInServer({ badgePhotoQueue: { data: { items: [] } } }), { roles: ['vetting'] });
+    expect(none.state.badgeDisputes).toEqual([]);
+    await none.stop();
+    const failed = await runTowerApp(standInServer({ badgePhotoQueue: { error: NOT_SHOWN } }), { roles: ['vetting'] });
+    expect(failed.state.badgeDisputes).toBeNull();
+    await failed.stop();
+  });
+
+  it('a photo taken off, or put back: the reason and who did it; said; the lists read again', async () => {
+    const server = standInServer({ badgePhotoQueue: { data: { items: [], disputed: [DISPUTED] } } });
+    const app = await runTowerApp(server, { roles: ['vetting'] });
+    server.clear();
+    expect(await app.act((a) => a.takeOffBadgePhoto('did:glos:neema', 'Not the driver: their office says so'))).toBeNull();
+    expect(server.called('takeOffBadgePhoto')).toEqual([['did:glos:neema', { reason: 'Not the driver: their office says so', by: STAFF.name }]]);
+    expect(app.state.done).toBe(t('tower.badgePhotos.takenOff'));
+    expect(app.state.busyId).toBeNull();
+    expect(server.called('badgePhotoQueue')).toHaveLength(1);
+    server.clear();
+    expect(await app.act((a) => a.putBackBadgePhoto('did:glos:neema', 'We called the driver: it is them'))).toBeNull();
+    expect(server.called('putBackBadgePhoto')).toEqual([['did:glos:neema', { reason: 'We called the driver: it is them', by: STAFF.name }]]);
+    expect(app.state.done).toBe(t('tower.badgePhotos.putBack'));
+    expect(server.called('badgePhotoQueue')).toHaveLength(1);
+    await app.stop();
+  });
+
+  it('a photo the server will not take off or put back: the refusal goes back to the row; nothing said as done, nothing read again', async () => {
+    const server = standInServer({ badgePhotoQueue: { data: { items: [], disputed: [DISPUTED] } }, takeOffBadgePhoto: { error: NOT_SHOWN }, putBackBadgePhoto: { error: NOT_SHOWN } });
+    const app = await runTowerApp(server, { roles: ['vetting'] });
+    server.clear();
+    expect(await app.act((a) => a.takeOffBadgePhoto('did:glos:neema', 'Not the driver'))).toEqual(NOT_SHOWN);
+    expect(app.state.queueError).toBe(NOT_SHOWN.detail);
+    expect(app.state.done).not.toBe(t('tower.badgePhotos.takenOff'));
+    expect(app.state.busyId).toBeNull();
+    expect(await app.act((a) => a.putBackBadgePhoto('did:glos:neema', 'It is them'))).toEqual(NOT_SHOWN);
+    expect(app.state.done).not.toBe(t('tower.badgePhotos.putBack'));
+    expect(server.called('badgePhotoQueue')).toHaveLength(0);
+    await app.stop();
+  });
+
+  it('a driver found by the badge number as typed: their row, none, or the refusal — nothing else asked', async () => {
+    const found = { did: 'did:glos:neema', displayName: 'Neema Wanjiru', badgeId: 'DRV-1A2B3C4D', portrait: { photoRef: 'med_now', addedAt: SENT } };
+    const server = standInServer({ findBadgePhoto: { data: { items: [found] } } });
+    const app = await runTowerApp(server, { roles: ['vetting'] });
+    server.clear();
+    expect(await app.act((a) => a.findBadgePhoto('1a2b3c4d'))).toEqual({ items: [found] });
+    expect(server.called('findBadgePhoto')).toEqual([['1a2b3c4d']]);
+    server.answers.findBadgePhoto = { data: { items: [] } };
+    expect(await app.act((a) => a.findBadgePhoto('DRV-00000000'))).toEqual({ items: [] });
+    const empty: SbgError = { code: 'FIELD_REQUIRED', status: 400, title: 'FIELD_REQUIRED', detail: 'Type the badge number', retryable: false };
+    server.answers.findBadgePhoto = { error: empty };
+    expect(await app.act((a) => a.findBadgePhoto(' '))).toEqual(empty);
+    // A look, not an act: no row is busy, and no list is read again.
+    expect(app.state.busyId).toBeNull();
+    expect(server.called('badgePhotoQueue')).toHaveLength(0);
+    await app.stop();
+  });
+
+  it('a renewed card: read, then read again by somebody else — the number as read, "from another country" only once said, who read it', async () => {
+    const server = standInServer({ badgePhotoQueue: { data: { items: [waiting()] } } });
+    const app = await runTowerApp(server, { roles: ['vetting'] });
+    server.clear();
+    expect(await app.act((a) => a.readRenewedId('did:glos:amos', 'read', 'NX4B7K2P9'))).toBeNull();
+    expect(server.called('readRenewedId')).toEqual([['did:glos:amos', { idNumber: 'NX4B7K2P9', by: STAFF.name }]]);
+    expect(server.called('confirmRenewedId')).toEqual([]);
+    expect(app.state.done).toBe(t('tower.badgePhotos.renewedReadDone'));
+    expect(server.called('badgePhotoQueue')).toHaveLength(1);
+    server.clear();
+    expect(await app.act((a) => a.readRenewedId('did:glos:amos', 'confirm', BSN, true))).toBeNull();
+    expect(server.called('confirmRenewedId')).toEqual([['did:glos:amos', { idNumber: BSN, foreignDocument: true, by: STAFF.name }]]);
+    expect(server.called('readRenewedId')).toEqual([]);
+    expect(app.state.done).toBe(t('tower.badgePhotos.renewedRecorded'));
+    expect(server.called('badgePhotoQueue')).toHaveLength(1);
+    await app.stop();
+  });
+
+  it('a renewed card the server refuses: back to the row, with what it carries; nothing said as done, nothing read again', async () => {
+    const differs: SbgError = { code: 'INVALID_INPUT', status: 400, title: 'INVALID_INPUT', detail: 'That is not the number the first member of staff read.', retryable: false, params: { field: 'idNumber', differs: true } };
+    const server = standInServer({ badgePhotoQueue: { data: { items: [waiting()] } }, confirmRenewedId: { error: differs } });
+    const app = await runTowerApp(server, { roles: ['vetting'] });
+    server.clear();
+    expect(await app.act((a) => a.readRenewedId('did:glos:amos', 'confirm', 'NX4B7K2P8'))).toEqual(differs);
+    expect(app.state.queueError).toBe(differs.detail);
+    expect(app.state.done).not.toBe(t('tower.badgePhotos.renewedRecorded'));
+    expect(app.state.busyId).toBeNull();
+    expect(server.called('badgePhotoQueue')).toHaveLength(0);
+    await app.stop();
+  });
+});
+
+/*
  * 2026-12-05 — STAFF NOTICES (the owner: "We need notification of staff when they do not have their console open"): the
  * console says which screen a member of staff has in front of them, so what is urgent there is not sent to everybody half an
  * hour on; its bell moves when a notice arrives; and on a desk others share, whoever signs in has their own notices come to it

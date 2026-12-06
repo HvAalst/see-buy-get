@@ -86,4 +86,20 @@ describe('an office sends a driver’s new badge photo', () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(send()?.disabled).toBe(false);
   });
+
+  it('2026-12-05 — a photo SeeBuyGet put back after the driver said it is not them says why, under the photo counters show', async () => {
+    const shown = async (driver: DriverRow, photo: string | undefined) => {
+      const actions = { badgePhotoShown: async () => (photo ? { photo } : {}), sendBadgePhoto: vi.fn(), uploadPhoto: vi.fn() } as unknown as FleetActions;
+      await act(async () => render(<BadgePhotoSheet driver={driver} state={{ busy: null } as unknown as FleetState} actions={actions} onClose={() => undefined} />, host));
+      await act(async () => void (await new Promise((done) => setTimeout(done, 0))));
+    };
+    const kept = { ...amos, portrait: { photoRef: 'med_1', addedAt: '2026-12-01T08:00:00.000Z', upheld: { reason: 'We called the driver: it is them', at: '2026-12-05T08:00:00.000Z' } } } as DriverRow;
+    await shown(kept, 'data:image/png;base64,iVBORw0KGgo=');
+    expect(host.textContent).toContain(t('fleet.badgePhoto.keptTitle'));
+    expect(host.textContent).toContain('We called the driver: it is them');
+    // Counters show no photo after all: nothing is said under one.
+    await act(async () => render(null, host));
+    await shown(kept, undefined);
+    expect(host.textContent).not.toContain('We called the driver: it is them');
+  });
 });

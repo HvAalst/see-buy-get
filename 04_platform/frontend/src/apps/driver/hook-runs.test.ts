@@ -464,3 +464,73 @@ describe('a new badge photo, run', () => {
     expect(await app.actions.badgePhotoShown()).toBeNull();
   });
 });
+
+/*
+ * 2026-12-05 — "THIS IS NOT ME", RUN (the owner: "build in the order as recommended", the fourth of the five): said for the
+ * driver signed in, it says the photo is off every counter and reads the driver again, so the menu says it is being looked
+ * at; a refusal goes back to the sheet that asked, nothing said as done and nothing read again.
+ */
+describe('“This is not me”, run', () => {
+  const saidAt = '2026-12-05T09:00:00.000Z';
+
+  it('is said for the driver signed in, says so, and reads the driver again — the photo shown as being looked at', async () => {
+    let said = false;
+    const server = standInServer(
+      onShift({
+        me: () => ({
+          data: {
+            did: 'did:sbg:driver:amos',
+            displayName: 'Amos',
+            status: 'active',
+            ...(said ? { portraitDisputed: { photoRef: 'med_now', addedAt: saidAt, saidAt } } : { portrait: { photoRef: 'med_now', addedAt: saidAt } }),
+          },
+        }),
+        badgePhotoNotMe: () => {
+          said = true;
+          return { data: { did: 'did:sbg:driver:amos' } };
+        },
+      }),
+    );
+    app = await runDriverApp(server);
+    server.clear();
+    let refusal: unknown = 'not answered';
+    await app.act(async (a) => void (refusal = await a.badgePhotoNotMe()));
+    expect(refusal).toBeNull();
+    expect(server.called('badgePhotoNotMe')).toEqual([[app.did]]);
+    expect(app.state.toasts[app.state.toasts.length - 1]).toMatchObject({ title: t('driver.badgePhoto.notMeToast'), detail: t('driver.badgePhoto.notMeToastDetail') });
+    expect(server.called('me').length).toBeGreaterThan(0);
+    expect(app.state.driver?.portraitDisputed).toEqual({ photoRef: 'med_now', addedAt: saidAt, saidAt });
+    expect(app.state.driver?.portrait).toBeUndefined();
+    expect(app.state.busy).toBeNull();
+  });
+
+  it('says it is asking while SeeBuyGet has not answered, and stops once it has', async () => {
+    const held = later<Reply>();
+    const server = standInServer(onShift({ badgePhotoNotMe: () => held.promise }));
+    app = await runDriverApp(server);
+    let asking: Promise<unknown> = Promise.resolve();
+    await app.act((a) => {
+      asking = a.badgePhotoNotMe();
+    });
+    expect(app.state.busy).toBe('badge-photo-not-me');
+    held.resolve({ data: { did: app.did } });
+    await app.act(async () => {
+      await asking;
+    });
+    expect(app.state.busy).toBeNull();
+  });
+
+  it('a refusal goes back to the sheet: nothing said as done, nothing read again', async () => {
+    const refused: Reply = { error: { code: 'INVALID_STATE', status: 400, title: 'Refused', detail: 'Counters show no badge photo of you: there is nothing to take off', retryable: false } as unknown as Reply['error'] };
+    const server = standInServer(onShift({ badgePhotoNotMe: refused }));
+    app = await runDriverApp(server);
+    server.clear();
+    const before = app.state.toasts.length;
+    let refusal: unknown = null;
+    await app.act(async (a) => void (refusal = await a.badgePhotoNotMe()));
+    expect(refusal).toMatchObject({ code: 'INVALID_STATE', detail: 'Counters show no badge photo of you: there is nothing to take off' });
+    expect(app.state.toasts.slice(before).map((x) => x.title)).not.toContain(t('driver.badgePhoto.notMeToast'));
+    expect(server.called('me')).toEqual([]);
+    expect(app.state.busy).toBeNull();
+  });
+});

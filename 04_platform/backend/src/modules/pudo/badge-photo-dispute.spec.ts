@@ -1,0 +1,386 @@
+import { Test } from '@nestjs/testing';
+import { AgentService } from './agent.service';
+import { MdpService } from './mdp.service';
+import { BagClosureService } from './bag-closure.service';
+import { RoutingService } from './routing.service';
+import { CorridorService } from './corridor.service';
+import { ShelfService } from './shelf.service';
+import { VendorService } from './vendor.service';
+import { ParcelService } from './parcel.service';
+import { ToteService } from './tote.service';
+import { VehicleService } from './vehicle.service';
+import { DriverService } from './driver.service';
+import { FleetService } from './fleet.service';
+import { DispatchService } from './dispatch.service';
+import { RouteConstraintService } from './route-constraint.service';
+import { WalletGateService } from './wallet-gate.service';
+import { CargoService } from './cargo.service';
+import { MediaService } from './media.service';
+import { MarketPulseStore } from './market-pulse.store';
+import { MarketPulseService } from './market-pulse.service';
+import { RatingService } from './rating.service';
+import { MonitorService } from './monitor.service';
+import { GraduationService } from './graduation.service';
+import { VendorCallbackService } from './vendor-callback.service';
+import { ConsignmentService } from './consignment.service';
+import { BagPlanService } from './bag-plan.service';
+import { ForthcomingService } from './forthcoming.service';
+import { DockService } from './dock.service';
+import { FleetManagerService } from './fleet-manager.service';
+import { PersonService } from './person.service';
+import { AccountService } from './account.service';
+import { OtpService } from './otp.service';
+import { GazetteerGeocoder, GEOCODER } from './geocoder';
+import { HeuristicRouter, ROUTER } from './router';
+import { DigitalTwinService } from '../m7/digital-twin.service';
+import { TrackingService } from '../m4/tracking.service';
+import { TrackingContextService } from '../m4/tracking-context.service';
+import { NormalizationService } from '../m4/normalization.service';
+import { ConnectorRegistry, MobileSdkConnector, RestCarrierConnector } from '../m4/connectors/connectors';
+import { WalletService } from '../m1/wallet/wallet.service';
+import { DidService } from '../../foundation/did/did.service';
+import { AuthService } from '../../foundation/auth/auth.service';
+import { EntityService } from '../../foundation/entity/entity.service';
+import { PresenceService } from '../../foundation/presence/presence.service';
+import { BooksService } from '../../foundation/books/books.service';
+import { FxService } from '../../foundation/money/fx.service';
+import { IdentityVault } from '../../foundation/data-firewall/identity-vault.service';
+import { OperationalStore } from '../../foundation/data-firewall/operational-store.service';
+import { FieldEncryption } from '../../foundation/data-firewall/field-encryption.service';
+import { LedgerService } from '../../foundation/ledger/ledger.service';
+import { InMemoryLedgerAdapter } from '../../foundation/ledger/in-memory-ledger.adapter';
+import { LEDGER_ADAPTER } from '../../foundation/ledger/ledger.types';
+import { EventBus } from '../../foundation/events/event-bus.service';
+import { GlosEvent } from '../../foundation/events/glos-events';
+import { GlosError } from '../../foundation/http/glos-error';
+import { RenewedIdService } from './renewed-id.service';
+import type { IdDisputeService } from './id-dispute.service';
+
+/**
+ * 2026-12-05 — "THIS IS NOT ME", A BADGE PHOTO TAKEN OFF OR PUT BACK BY STAFF, AND A RENEWED CARD'S NUMBER READ BY TWO MEMBERS
+ * OF STAFF (the owner: "build in the order as recommended", the fourth of the five).
+ */
+describe('a badge photo said not to be the driver, taken off or put back, and a renewed card read by two', () => {
+  const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  // A Dutch citizen service number (passes the eleven-test): never kept, never compared.
+  const BSN = '123456782';
+  const AMINA = { name: 'Amina', key: 'rk-amina' };
+  const BRIAN = { name: 'Brian', key: 'rk-brian' };
+  const OFFICE = 'did:glos:office-polder';
+
+  let drivers: DriverService;
+  let media: MediaService;
+  let vault: IdentityVault;
+  let events: EventBus;
+  let renewed: RenewedIdService;
+  let alive: Set<string>;
+  let told: Array<{ type: string; payload: Record<string, unknown> }>;
+  let seq = 0;
+
+  beforeEach(async () => {
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        AgentService, WalletGateService, CorridorService, ParcelService, MonitorService, RatingService,
+        GraduationService, VendorService, VendorCallbackService, ShelfService, RoutingService, MdpService, BagClosureService,
+        BagPlanService, ForthcomingService, DockService, ToteService, ConsignmentService, VehicleService,
+        DriverService, FleetService, DispatchService, RouteConstraintService, MarketPulseStore, MarketPulseService, FleetManagerService,
+        PersonService, AccountService, OtpService, AuthService,
+        MediaService, CargoService, DigitalTwinService, TrackingService, TrackingContextService, NormalizationService,
+        ConnectorRegistry, RestCarrierConnector, MobileSdkConnector,
+        WalletService, DidService, IdentityVault, OperationalStore, FieldEncryption, LedgerService, EventBus,
+        EntityService, PresenceService, BooksService, FxService,
+        { provide: LEDGER_ADAPTER, useClass: InMemoryLedgerAdapter },
+        GazetteerGeocoder, { provide: GEOCODER, useExisting: GazetteerGeocoder },
+        HeuristicRouter, { provide: ROUTER, useExisting: HeuristicRouter },
+      ],
+    }).compile();
+    moduleRef.get(EntityService).seed();
+    moduleRef.get(FxService).seed();
+    // The Netherlands takes sign-ups, as where we only match.
+    moduleRef.get(PresenceService).set({ jurisdiction: 'NL', level: 'matched' });
+    drivers = moduleRef.get(DriverService);
+    media = moduleRef.get(MediaService);
+    vault = moduleRef.get(IdentityVault);
+    events = moduleRef.get(EventBus);
+    alive = new Set();
+    renewed = new RenewedIdService(drivers, { aliveAbout: (did: string) => alive.has(did) } as unknown as IdDisputeService, events);
+    told = [];
+    for (const type of [GlosEvent.Pudo.DriverBadgePhotoDisputed, GlosEvent.Pudo.DriverBadgePhotoTakenOff, GlosEvent.Pudo.DriverBadgePhotoPutBack, GlosEvent.Pudo.DriverIdRenewed]) {
+      events.subscribe(type, (e) => void told.push({ type, payload: e.payload as Record<string, unknown> }));
+    }
+  });
+
+  const refusal = (f: () => unknown): GlosError => {
+    try {
+      f();
+    } catch (e) {
+      if (e instanceof GlosError) return e;
+      throw e;
+    }
+    throw new Error('expected a refusal');
+  };
+  const phone = (country: 'NL' | 'KE'): string => {
+    seq += 1;
+    return country === 'NL' ? `+316${String(10_000_000 + seq).slice(-8)}` : `+2547${String(10_000_000 + seq).slice(-8)}`;
+  };
+  /** A rider in Kenya, on record with this number; with `office`, their fleet's driver. */
+  const rider = (nationalId: string, office?: string) => {
+    const d = drivers.register({ displayName: `Otieno ${seq}`, fullName: 'Otieno Odhiambo', nationalId, mobile: phone('KE'), licenceClasses: ['bike'], jurisdiction: 'KE' } as never);
+    if (office) drivers.get(d.did).managerDid = office;
+    return d;
+  };
+  const face = (owner: string) => media.upload({ ownerDid: owner, kind: 'avatar', dataUrl: PNG, thumbDataUrl: PNG }).mediaId;
+  const idPhoto = (owner: string) => media.upload({ ownerDid: owner, kind: 'kyc_id', dataUrl: PNG }).mediaId;
+  /** The photo counters show, uploaded by `owner` (their office, or the courier) and compared with their ID by staff. */
+  const shows = (did: string, owner: string) => {
+    const photoRef = face(owner);
+    drivers.get(did).portrait = { photoRef, addedAt: '2026-12-01T09:00:00.000Z', checkedAt: '2026-12-01T10:00:00.000Z', checkedBy: 'Amina' };
+    return photoRef;
+  };
+  /** A new badge photo waiting on staff, with a photo of the ID, sent at this time. */
+  const waits = (did: string, sentAt = new Date().toISOString()) => {
+    drivers.get(did).portraitSent = { photoRef: face(did), idPhotoRef: idPhoto(did), sentAt, sentBy: 'driver', senderDid: did };
+    return drivers.get(did).portraitSent!;
+  };
+  const governmentIdOf = (did: string) => vault.reveal(drivers.get(did).vaultRef!, { purpose: 'test', requesterDid: did }).governmentId;
+
+  describe('“This is not me”', () => {
+    it('takes the photo counters show off every counter at once, keeps it for staff, and tells their office', () => {
+      const d = rider('KE-10001', OFFICE);
+      expect(refusal(() => drivers.disputeBadgePhoto(d.did))).toMatchObject({ code: 'INVALID_STATE', message: expect.stringMatching(/no badge photo of you: there is nothing to take off/) });
+      const photo = shows(d.did, OFFICE);
+      const at = Date.parse('2026-12-05T08:00:00.000Z');
+      const after = drivers.disputeBadgePhoto(d.did, at);
+      // Off every counter: no photo shown. Kept, with when it was shown, checked and said.
+      expect(after.portrait).toBeUndefined();
+      expect(after.portraitDisputed).toEqual({ photoRef: photo, addedAt: '2026-12-01T09:00:00.000Z', checkedAt: '2026-12-01T10:00:00.000Z', checkedBy: 'Amina', saidAt: '2026-12-05T08:00:00.000Z' });
+      expect(drivers.get(d.did).portrait).toBeUndefined();
+      expect(media.get(photo)).toBeDefined();
+      expect(told).toEqual([{ type: GlosEvent.Pudo.DriverBadgePhotoDisputed, payload: { did: d.did, name: d.displayName, managerDid: OFFICE } }]);
+      // Said again: there is nothing on the counters to take off.
+      expect(refusal(() => drivers.disputeBadgePhoto(d.did))).toMatchObject({ code: 'INVALID_STATE' });
+    });
+
+    it('a courier’s says no office; staff see who said it, oldest first', () => {
+      const later = rider('KE-10002');
+      const sooner = rider('KE-10003');
+      shows(later.did, later.did);
+      shows(sooner.did, sooner.did);
+      drivers.disputeBadgePhoto(later.did, Date.parse('2026-12-05T09:00:00.000Z'));
+      drivers.disputeBadgePhoto(sooner.did, Date.parse('2026-12-05T07:00:00.000Z'));
+      expect(told.map((t) => t.payload)).toEqual([
+        { did: later.did, name: later.displayName },
+        { did: sooner.did, name: sooner.displayName },
+      ]);
+      expect(drivers.badgePhotoDisputes().map((x) => x.did)).toEqual([sooner.did, later.did]);
+    });
+  });
+
+  describe('taken off by staff', () => {
+    it('needs a photo and a reason; then deletes it, whoever uploaded it, and tells the driver and their office why', () => {
+      const d = rider('KE-10011', OFFICE);
+      expect(refusal(() => drivers.takeOffBadgePhoto(d.did, 'Not them'))).toMatchObject({ code: 'INVALID_STATE', message: expect.stringMatching(/no badge photo of this driver/) });
+      const photo = shows(d.did, OFFICE);
+      drivers.disputeBadgePhoto(d.did);
+      told.length = 0;
+      expect(refusal(() => drivers.takeOffBadgePhoto(d.did, '   '))).toMatchObject({ code: 'REASON_REQUIRED', message: expect.stringMatching(/Say why the photo is taken off/) });
+      // Refused, nothing changed.
+      expect(drivers.get(d.did).portraitDisputed?.photoRef).toBe(photo);
+      expect(media.get(photo)).toBeDefined();
+      const after = drivers.takeOffBadgePhoto(d.did, '  We called the driver: it is somebody else.  ', 'Brian', Date.parse('2026-12-05T11:00:00.000Z'));
+      expect(media.get(photo)).toBeUndefined();
+      expect(after.portraitDisputed).toBeUndefined();
+      expect(after.portrait).toBeUndefined();
+      expect(after.portraitTakenOff).toEqual({ reason: 'We called the driver: it is somebody else.', at: '2026-12-05T11:00:00.000Z', by: 'Brian' });
+      expect(told).toEqual([{ type: GlosEvent.Pudo.DriverBadgePhotoTakenOff, payload: { did: d.did, name: d.displayName, reason: 'We called the driver: it is somebody else.', disputed: true, managerDid: OFFICE } }]);
+      // Nothing left to take off.
+      expect(refusal(() => drivers.takeOffBadgePhoto(d.did, 'Again'))).toMatchObject({ code: 'INVALID_STATE' });
+    });
+
+    it('takes off a photo counters show that nobody disputed, a courier’s own, and says it was not disputed', () => {
+      const d = rider('KE-10012');
+      const photo = shows(d.did, d.did);
+      drivers.takeOffBadgePhoto(d.did, 'A photo of a poster, not a face.');
+      expect(media.get(photo)).toBeUndefined();
+      expect(drivers.get(d.did).portrait).toBeUndefined();
+      expect(drivers.get(d.did).portraitTakenOff?.by).toBeUndefined();
+      expect(told).toEqual([{ type: GlosEvent.Pudo.DriverBadgePhotoTakenOff, payload: { did: d.did, name: d.displayName, reason: 'A photo of a poster, not a face.', disputed: false } }]);
+    });
+
+    it('a new photo sent answers why the last was taken off', () => {
+      const d = rider('KE-10013');
+      shows(d.did, d.did);
+      drivers.takeOffBadgePhoto(d.did, 'Blurred.');
+      drivers.sendBadgePhoto(d.did, { photoRef: face(d.did), idPhotoRef: idPhoto(d.did) }, { did: d.did, as: 'driver' });
+      expect(drivers.get(d.did).portraitTakenOff).toBeUndefined();
+      expect(drivers.get(d.did).portraitSent).toBeDefined();
+    });
+  });
+
+  describe('put back by staff', () => {
+    it('only a photo said not to be them, with a reason; shown again, kept, and not taken off again by the driver', () => {
+      const d = rider('KE-10021', OFFICE);
+      const photo = shows(d.did, OFFICE);
+      expect(refusal(() => drivers.putBackBadgePhoto(d.did, 'It is them'))).toMatchObject({ code: 'INVALID_STATE', message: expect.stringMatching(/has not said a badge photo is not them/) });
+      drivers.disputeBadgePhoto(d.did);
+      told.length = 0;
+      expect(refusal(() => drivers.putBackBadgePhoto(d.did, ''))).toMatchObject({ code: 'REASON_REQUIRED', message: expect.stringMatching(/Say why the photo is put back/) });
+      expect(drivers.get(d.did).portrait).toBeUndefined();
+      const after = drivers.putBackBadgePhoto(d.did, 'Their office says it is them, taken last month.', 'Amina', Date.parse('2026-12-05T12:00:00.000Z'));
+      expect(after.portrait).toEqual({
+        photoRef: photo,
+        addedAt: '2026-12-01T09:00:00.000Z',
+        checkedAt: '2026-12-01T10:00:00.000Z',
+        checkedBy: 'Amina',
+        upheld: { reason: 'Their office says it is them, taken last month.', at: '2026-12-05T12:00:00.000Z', by: 'Amina' },
+      });
+      expect(after.portraitDisputed).toBeUndefined();
+      expect(media.get(photo)).toBeDefined();
+      expect(told).toEqual([{ type: GlosEvent.Pudo.DriverBadgePhotoPutBack, payload: { did: d.did, name: d.displayName, reason: 'Their office says it is them, taken last month.', managerDid: OFFICE } }]);
+      // The driver who still says so writes to us: “This is not me” no longer takes this one off.
+      expect(refusal(() => drivers.disputeBadgePhoto(d.did))).toMatchObject({ code: 'INVALID_STATE', message: expect.stringMatching(/looked at this photo after you said it is not you, and kept it/) });
+      expect(drivers.get(d.did).portrait?.photoRef).toBe(photo);
+      // Staff may still take it off.
+      drivers.takeOffBadgePhoto(d.did, 'The driver wrote to us with their ID.');
+      expect(media.get(photo)).toBeUndefined();
+    });
+  });
+
+  describe('a new photo compared with the ID, and an account closed', () => {
+    it('a photo accepted deletes the one said not to be them and settles what was said', () => {
+      const d = rider('KE-10031', OFFICE);
+      const disputedPhoto = shows(d.did, OFFICE);
+      drivers.disputeBadgePhoto(d.did);
+      drivers.get(d.did).portraitTakenOff = { reason: 'Old.', at: '2026-12-04T10:00:00.000Z' };
+      const sent = waits(d.did);
+      drivers.decideBadgePhoto(d.did, { accepted: true, idNumber: 'KE-10031' }, 'Brian');
+      expect(media.get(disputedPhoto)).toBeUndefined();
+      expect(drivers.get(d.did).portrait?.photoRef).toBe(sent.photoRef);
+      expect(drivers.get(d.did).portraitDisputed).toBeUndefined();
+      expect(drivers.get(d.did).portraitTakenOff).toBeUndefined();
+    });
+
+    it('a photo sent back leaves the one said not to be them for staff', () => {
+      const d = rider('KE-10032', OFFICE);
+      const disputedPhoto = shows(d.did, OFFICE);
+      drivers.disputeBadgePhoto(d.did);
+      waits(d.did);
+      drivers.decideBadgePhoto(d.did, { accepted: false, reason: 'Two different people.' }, 'Brian');
+      expect(drivers.get(d.did).portraitDisputed?.photoRef).toBe(disputedPhoto);
+      expect(media.get(disputedPhoto)).toBeDefined();
+    });
+
+    it('closing the account deletes the photo said not to be them, and nothing of theirs waits on staff', () => {
+      const d = rider('KE-10033', OFFICE);
+      const disputedPhoto = shows(d.did, OFFICE);
+      drivers.disputeBadgePhoto(d.did);
+      waits(d.did);
+      drivers.forgetOwner(d.did);
+      expect(media.get(disputedPhoto)).toBeUndefined();
+      expect(drivers.get(d.did).portraitDisputed).toBeUndefined();
+      expect(drivers.get(d.did).portraitSent).toBeUndefined();
+      expect(drivers.badgePhotoDisputes()).toEqual([]);
+      expect(drivers.badgePhotoQueue().map((x) => x.did)).not.toContain(d.did);
+    });
+  });
+
+  describe('a renewed card’s number, read by two members of staff', () => {
+    it('is read only off a photo of the ID waiting, as a number that is new, nobody else’s and not under dispute', () => {
+      const d = rider('KE-20001');
+      const other = rider('KE-20002');
+      expect(refusal(() => renewed.read(d.did, 'KE-29999', AMINA))).toMatchObject({ code: 'INVALID_STATE', message: expect.stringMatching(/none is waiting for this driver/) });
+      waits(d.did);
+      expect(refusal(() => renewed.read(d.did, '  ', AMINA))).toMatchObject({ code: 'FIELD_REQUIRED', params: { field: 'idNumber' } });
+      expect(refusal(() => renewed.read(d.did, 'KE-20001', AMINA))).toMatchObject({ code: 'INVALID_STATE', message: expect.stringMatching(/already the number on record/) });
+      expect(refusal(() => renewed.read(d.did, 'KE-20002', AMINA))).toMatchObject({ code: 'DUPLICATE', params: { field: 'idNumber', register: 'driver' } });
+      expect(drivers.nationalIdHolderOfKey(drivers.nationalIdKey('KE-20002'))).toBe(other.did);
+      alive.add(d.did);
+      expect(refusal(() => renewed.read(d.did, 'KE-29999', AMINA))).toMatchObject({ code: 'INVALID_STATE', message: expect.stringMatching(/ID dispute about this driver’s number is open/) });
+      alive.delete(d.did);
+      expect(renewed.waitingFor(d.did)).toBeUndefined();
+      expect(renewed.waiting()).toEqual([]);
+    });
+
+    it('a Dutch BSN is refused before anything is kept; a foreign card’s nine digits, once said so, are read', () => {
+      const d = drivers.register({ displayName: 'Daan', fullName: 'Daan de Vries', nationalId: 'NP2222222', mobile: phone('NL'), licenceClasses: ['bike'], jurisdiction: 'NL' } as never);
+      waits(d.did);
+      expect(refusal(() => renewed.read(d.did, BSN, AMINA))).toMatchObject({ code: 'INVALID_INPUT', params: { field: 'idNumber', bsn: true } });
+      expect(renewed.waitingFor(d.did)).toBeUndefined();
+      expect(renewed.read(d.did, BSN, AMINA, { foreignDocument: true }).first).toEqual(AMINA);
+    });
+
+    it('records nothing alone; a second, different member of staff typing the same number puts it on record in place of the old', () => {
+      const d = rider('KE-20011');
+      const sent = waits(d.did);
+      const reading = renewed.read(d.did, 'KE-20999', AMINA, {}, Date.parse('2026-12-05T13:00:00.000Z'));
+      expect(reading).toMatchObject({ did: d.did, photoSentAt: sent.sentAt, at: '2026-12-05T13:00:00.000Z', first: AMINA });
+      // The number typed is never kept: the key it would be held under.
+      expect(JSON.stringify(reading)).not.toContain('KE-20999');
+      expect(renewed.waitingFor(d.did)).toEqual(reading);
+      expect(renewed.waiting()).toEqual([reading]);
+      // Nothing on record yet: the old number is still theirs, the new one nobody's.
+      expect(governmentIdOf(d.did)).toBe('KE-20011');
+      expect(drivers.nationalIdHolderOfKey(drivers.nationalIdKey('KE-20999'))).toBeUndefined();
+      // Not by the same person again, not under another session of theirs.
+      expect(refusal(() => renewed.confirm(d.did, 'KE-20999', AMINA))).toMatchObject({ code: 'FORBIDDEN', message: expect.stringMatching(/read this number yourself/) });
+      // Somebody else reading another number: said so, and the first reading still waits.
+      expect(refusal(() => renewed.confirm(d.did, 'KE-20998', BRIAN))).toMatchObject({ code: 'INVALID_INPUT', params: { field: 'idNumber', differs: true } });
+      expect(renewed.waitingFor(d.did)).toEqual(reading);
+      expect(told).toEqual([]);
+      renewed.confirm(d.did, 'KE-20999', BRIAN);
+      expect(governmentIdOf(d.did)).toBe('KE-20999');
+      expect(drivers.nationalIdHolderOfKey(drivers.nationalIdKey('KE-20999'))).toBe(d.did);
+      // The old card's number is let go: nobody holds it any more.
+      expect(drivers.nationalIdHolderOfKey(drivers.nationalIdKey('KE-20011'))).toBeUndefined();
+      expect(renewed.waitingFor(d.did)).toBeUndefined();
+      expect(told).toEqual([{ type: GlosEvent.Pudo.DriverIdRenewed, payload: { did: d.did, name: d.displayName } }]);
+      // The photo can now be accepted with the renewed card's number.
+      drivers.decideBadgePhoto(d.did, { accepted: true, idNumber: 'KE-20999' }, 'Brian');
+      expect(drivers.get(d.did).portrait?.photoRef).toBe(sent.photoRef);
+    });
+
+    it('anybody may put their own reading in its place, and the check is then somebody else’s', () => {
+      const d = rider('KE-20021');
+      waits(d.did);
+      renewed.read(d.did, 'KE-20997', AMINA);
+      // Brian is sure of another number: his reading in place of Amina's.
+      expect(renewed.read(d.did, 'KE-20996', BRIAN).first).toEqual(BRIAN);
+      expect(refusal(() => renewed.confirm(d.did, 'KE-20996', BRIAN))).toMatchObject({ code: 'FORBIDDEN' });
+      renewed.confirm(d.did, 'KE-20996', AMINA);
+      expect(governmentIdOf(d.did)).toBe('KE-20996');
+    });
+
+    it('lapses with the photo it was read from: another sent, or the photo decided', () => {
+      const d = rider('KE-20031');
+      waits(d.did, '2026-12-05T08:00:00.000Z');
+      renewed.read(d.did, 'KE-20995', AMINA);
+      waits(d.did, '2026-12-05T09:00:00.000Z');
+      expect(renewed.waitingFor(d.did)).toBeUndefined();
+      expect(renewed.waiting()).toEqual([]);
+      expect(refusal(() => renewed.confirm(d.did, 'KE-20995', BRIAN))).toMatchObject({ code: 'INVALID_STATE', message: expect.stringMatching(/No renewed card’s number waits/) });
+      // The lapsed reading is gone: reading again starts over.
+      renewed.read(d.did, 'KE-20995', AMINA);
+      drivers.decideBadgePhoto(d.did, { accepted: false, reason: 'Blurred.' }, 'Brian');
+      expect(renewed.waitingFor(d.did)).toBeUndefined();
+      expect(governmentIdOf(d.did)).toBe('KE-20031');
+    });
+
+    it('an ID dispute opened after the first reading stops the second', () => {
+      const d = rider('KE-20041');
+      waits(d.did);
+      renewed.read(d.did, 'KE-20994', AMINA);
+      alive.add(d.did);
+      expect(refusal(() => renewed.confirm(d.did, 'KE-20994', BRIAN))).toMatchObject({ code: 'INVALID_STATE', message: expect.stringMatching(/ID dispute/) });
+      expect(governmentIdOf(d.did)).toBe('KE-20041');
+    });
+
+    it('a number somebody registered with after the first reading is refused at the second', () => {
+      const d = rider('KE-20051');
+      waits(d.did);
+      renewed.read(d.did, 'KE-20993', AMINA);
+      rider('KE-20993');
+      expect(refusal(() => renewed.confirm(d.did, 'KE-20993', BRIAN))).toMatchObject({ code: 'DUPLICATE' });
+      expect(governmentIdOf(d.did)).toBe('KE-20051');
+    });
+  });
+});

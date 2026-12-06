@@ -29,6 +29,19 @@ describe('the menu row’s second line', () => {
     // A new one being checked says so before an old refusal.
     expect(badgePhotoRowSub(amos({ portraitRefusal: { reason: 'Blurred', at: SENT }, portraitSent: { sentAt: SENT, sentBy: 'driver' } }), t)).toBe(t('driver.badgePhoto.rowWaiting'));
   });
+
+  it('2026-12-05 — one they said is not them is being looked at; one SeeBuyGet took off says so until a new one is shown', () => {
+    const disputed = { photoRef: 'med_1', addedAt: SENT, saidAt: SENT };
+    expect(badgePhotoRowSub(amos({ portraitDisputed: disputed }), t)).toBe(t('driver.badgePhoto.rowDisputed'));
+    // Before a courier's refused one, and after a new one being checked.
+    expect(badgePhotoRowSub(amos({ portraitDisputed: disputed, portraitRefusal: { reason: 'Blurred', at: SENT } }), t)).toBe(t('driver.badgePhoto.rowDisputed'));
+    expect(badgePhotoRowSub(amos({ portraitDisputed: disputed, portraitSent: { sentAt: SENT, sentBy: 'driver' } }), t)).toBe(t('driver.badgePhoto.rowWaiting'));
+    const off = { reason: 'Not the driver', at: SENT };
+    expect(badgePhotoRowSub(amos({ portraitTakenOff: off }), t)).toBe(t('driver.badgePhoto.rowTakenOff'));
+    expect(badgePhotoRowSub(amos({ portraitTakenOff: off, managerDid: 'did:glos:fleet' }), t)).toBe(t('driver.badgePhoto.rowTakenOff'));
+    // A new photo shown since: shown, whatever was taken off before.
+    expect(badgePhotoRowSub(amos({ portraitTakenOff: off, portrait: { photoRef: 'med_2', addedAt: SENT } }), t)).toBe(t('driver.badgePhoto.rowOn'));
+  });
 });
 
 describe('the sheet', () => {
@@ -68,6 +81,25 @@ describe('the sheet', () => {
     expect(refused).toContain('The ID is not readable');
     // Their office's photo sent back is their office's to hear.
     expect(sheet(amos({ managerDid: 'did:glos:fleet', portraitRefusal: { reason: 'The ID is not readable', at: SENT } }))).not.toContain('The ID is not readable');
+  });
+
+  it('2026-12-05 — one they said is not them says when; one SeeBuyGet took off says why, and how a new one comes', () => {
+    const day = new Date(SENT).toLocaleDateString(readerLocale());
+    const disputed = sheet(amos({ portraitDisputed: { photoRef: 'med_1', addedAt: SENT, saidAt: SENT } }));
+    expect(disputed).toContain(t('driver.badgePhoto.disputedTitle'));
+    expect(disputed).toContain(t('driver.badgePhoto.disputed', { day }));
+    const own = sheet(amos({ portraitTakenOff: { reason: 'Somebody else’s face', at: SENT } }));
+    expect(own).toContain(t('driver.badgePhoto.takenOffTitle'));
+    expect(own).toContain('Somebody else’s face');
+    expect(own).toContain(t('driver.badgePhoto.takenOffOwn'));
+    expect(own).not.toContain(t('driver.badgePhoto.takenOffOffice'));
+    // A fleet's driver: their office sends the new one.
+    const office = sheet(amos({ managerDid: 'did:glos:fleet', portraitTakenOff: { reason: 'Somebody else’s face', at: SENT } }));
+    expect(office).toContain(t('driver.badgePhoto.takenOffOffice'));
+    expect(office).not.toContain(t('driver.badgePhoto.takenOffOwn'));
+    // Shown again since, or said not to be them since: the old reason is not said again.
+    expect(sheet(amos({ portraitTakenOff: { reason: 'Somebody else’s face', at: SENT }, portrait: { photoRef: 'med_2', addedAt: SENT } }))).not.toContain('Somebody else’s face');
+    expect(sheet(amos({ portraitTakenOff: { reason: 'Somebody else’s face', at: SENT }, portraitDisputed: { photoRef: 'med_1', addedAt: SENT, saidAt: SENT } }))).not.toContain('Somebody else’s face');
   });
 });
 

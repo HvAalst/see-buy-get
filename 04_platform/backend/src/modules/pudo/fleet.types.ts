@@ -445,6 +445,25 @@ export class DriverPortrait {
   /** 2026-12-05 — a photo sent after the papers: who of staff compared it with the driver's ID, and when. */
   checkedAt?: string;
   checkedBy?: string;
+  /**
+   * 2026-12-05 — the driver said this photo is not them and staff put it back, with the reason the driver and their office
+   * were shown: "This is not me" no longer takes this one off (DriverService.putBackBadgePhoto).
+   */
+  upheld?: { reason: string; at: string; by?: string };
+}
+
+/**
+ * 2026-12-05 — "THIS IS NOT ME" (the owner: "build in the order as recommended", the fourth of the five): the badge photo the
+ * driver said is not them. Off every counter from the moment they said it — counters see their name and plate only — and kept,
+ * for staff to look at, until staff take it off for good (deleted) or put it back.
+ */
+export class BadgePhotoDisputed {
+  photoRef: string;
+  addedAt: string;
+  checkedAt?: string;
+  checkedBy?: string;
+  /** When the driver said it is not them. */
+  saidAt: string;
 }
 
 /**
@@ -538,6 +557,10 @@ export class FleetDriver {
   @ApiPropertyOptional({ type: () => BadgePhotoSent }) portraitSent?: BadgePhotoSent;
   /** Why the last badge photo sent was not accepted, in staff's words: shown to whoever sent it; cleared by the next send. */
   portraitRefusal?: { reason: string; at: string; by?: string };
+  /** 2026-12-05 — the photo the driver said is not them: off every counter (`portrait` is gone) until staff decide. */
+  @ApiPropertyOptional({ type: () => BadgePhotoDisputed }) portraitDisputed?: BadgePhotoDisputed;
+  /** 2026-12-05 — staff took the badge photo off, with the reason the driver and their office are shown; cleared by the next send. */
+  portraitTakenOff?: { reason: string; at: string; by?: string };
   managerDid?: string; // the fleet manager that employs this driver (undefined = independent courier — unless removedFrom says otherwise)
   /**
    * A FLEET TOOK THIS DRIVER OFF and nobody has offered them a place since. They are NOT an independent courier

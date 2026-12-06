@@ -143,6 +143,12 @@ describe('joiningWaiting — the number beside the screen', () => {
     expect(joiningWaiting([{}], null, null, null, [{}], [{}])).toBe(3);
     expect(joiningWaiting(null, null, null, null, null, null)).toBeNull();
   });
+  it('a badge photo a driver said is not them is counted too, until one of us takes it off or puts it back (2026-12-05)', () => {
+    expect(joiningWaiting(null, null, null, null, null, null, [{}, {}])).toBe(2);
+    expect(joiningWaiting(null, null, null, null, null, [{}], [{}])).toBe(2);
+    expect(joiningWaiting([{}], null, null, null, null, [], [{}])).toBe(2);
+    expect(joiningWaiting(null, null, null, null, null, null, null)).toBeNull();
+  });
   it('a fleet alone is enough to be counted: the screen held nothing but shops once', () => {
     expect(joiningWaiting([], [], [fleet('DRAFT')], [])).toBe(1);
     expect(joiningWaiting([], [], [fleet('APPROVED')], [])).toBe(1);

@@ -421,6 +421,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/fleet/drivers/:did/vehicles': 'support',
   'GET sbg/fleet/drivers/id-photos': 'vetting',
   'GET sbg/fleet/drivers/badge-photos': 'vetting',
+  // 2026-12-05 — a driver by their badge number, for staff taking a badge photo off.
+  'GET sbg/fleet/drivers/badge-photos/find': 'vetting',
   'GET sbg/fleet/drivers/kyc-queue': 'vetting',
   'GET sbg/fleet/managers': 'any',
   'GET sbg/fleet/managers/:did': 'any',
@@ -1035,6 +1037,13 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/fleet/drivers/:did/badge-photo': 'none',
   'GET sbg/fleet/drivers/:did/badge-photo': 'vetting',
   'POST sbg/fleet/drivers/:did/badge-photo-decision': 'vetting',
+  // 2026-12-05 — "This is not me" is the driver's own word; staff take a badge photo off or put one back, and read a renewed
+  // card's number, two of them.
+  'POST sbg/fleet/drivers/:did/badge-photo/not-me': 'none',
+  'POST sbg/fleet/drivers/:did/badge-photo/take-off': 'vetting',
+  'POST sbg/fleet/drivers/:did/badge-photo/put-back': 'vetting',
+  'POST sbg/fleet/drivers/:did/renewed-id': 'vetting',
+  'POST sbg/fleet/drivers/:did/renewed-id/confirm': 'vetting',
   'POST sbg/fleet/drivers/:did/kyc-decision': 'vetting',
   'POST sbg/fleet/drivers/:did/leg': 'support',
   'POST sbg/fleet/drivers/:did/licence': 'vetting',

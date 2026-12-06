@@ -384,5 +384,56 @@ describe('whoever holds a bag hears when five wrong check codes close typing its
     expect(told(notifications, SECOND, 'papers_checked')).toHaveLength(0);
     // The courier who sent their own is told once, not twice.
     expect(told(notifications, COURIER, 'papers_checked')).toHaveLength(1);
+    // Their face changed, the driver is told how to take it off every counter if it is not them.
+    expect(changed.body).toMatch(/If it is not you, tap “This is not me” in Badge photo: counters stop showing it at once\.$/);
+  });
+
+  // 2026-12-05 — "This is not me", and a badge photo staff took off or put back (the fourth of the five): the driver and their
+  // office told, with staff's reason, in one tap where a new photo is sent.
+  it('tells an office its driver said the badge photo is not them; the driver and office why staff took it off or put it back', async () => {
+    const { events, notifications } = setUp();
+    const COURIER = 'did:glos:courier-notme';
+    void events.publish(GlosEvent.Pudo.DriverBadgePhotoDisputed, { did: DRIVER, name: 'Amos', managerDid: FLEET });
+    // A courier saying it has no office to tell: they saw it happen.
+    void events.publish(GlosEvent.Pudo.DriverBadgePhotoDisputed, { did: COURIER, name: 'Neema' });
+    await settle();
+    const [notMe] = told(notifications, FLEET, 'papers_checked');
+    expect(notMe).toMatchObject({ title: 'Amos says the badge photo is not them', link: '/?go=drivers' });
+    expect(notMe.body).toBe('Counters stopped showing it at once and see their name and plate only. SeeBuyGet looks at it and tells you what was decided. If it is the wrong photo, send a new one from Drivers.');
+    expect(told(notifications, DRIVER, 'papers_checked')).toHaveLength(0);
+    expect(told(notifications, COURIER, 'papers_checked')).toHaveLength(0);
+
+    void events.publish(GlosEvent.Pudo.DriverBadgePhotoTakenOff, { did: DRIVER, name: 'Amos', reason: 'It is somebody else.', disputed: true, managerDid: FLEET });
+    void events.publish(GlosEvent.Pudo.DriverBadgePhotoTakenOff, { did: COURIER, name: 'Neema', reason: 'A photo of a poster.', disputed: false });
+    await settle();
+    const [offDriver] = told(notifications, DRIVER, 'papers_checked');
+    expect(offDriver).toMatchObject({ title: 'Your badge photo was taken off', link: '/?go=badge-photo' });
+    expect(offDriver.body).toBe('It is somebody else. Counters show your name and plate only, until your fleet office sends a new photo of you.');
+    const offOffice = told(notifications, FLEET, 'papers_checked').find((n) => n.title === 'The badge photo of Amos was taken off')!;
+    expect(offOffice).toMatchObject({ link: '/?go=drivers' });
+    expect(offOffice.body).toBe('It is somebody else. Counters show the name and plate of Amos only. Send a new photo of them with a photo of their ID from Drivers.');
+    // A courier sends their own new one.
+    const [offCourier] = told(notifications, COURIER, 'papers_checked');
+    expect(offCourier).toMatchObject({ title: 'Your badge photo was taken off', link: '/?go=badge-photo' });
+    expect(offCourier.body).toBe('A photo of a poster. Counters show your name and plate only. Send a new photo with a photo of your ID from Badge photo in the menu.');
+
+    void events.publish(GlosEvent.Pudo.DriverBadgePhotoPutBack, { did: DRIVER, name: 'Amos', reason: 'Their office says it is them.', managerDid: FLEET });
+    await settle();
+    const back = told(notifications, DRIVER, 'papers_checked').find((n) => n.title === 'Your badge photo is shown again')!;
+    expect(back).toMatchObject({ link: '/?go=badge-photo' });
+    expect(back.body).toBe('Their office says it is them. SeeBuyGet looked at it after you said it is not you. If it is still not you, write to SeeBuyGet: Help in the menu, then “Write to us”.');
+    const backOffice = told(notifications, FLEET, 'papers_checked').find((n) => n.title === 'The badge photo of Amos is shown again')!;
+    expect(backOffice).toMatchObject({ link: '/?go=drivers' });
+    expect(backOffice.body).toBe('Their office says it is them. Counters show it again beside the badge of Amos.');
+  });
+
+  it('tells a driver their renewed ID card is on record, where their badge photo is', async () => {
+    const { events, notifications } = setUp();
+    void events.publish(GlosEvent.Pudo.DriverIdRenewed, { did: DRIVER, name: 'Amos' });
+    await settle();
+    const [renewed] = told(notifications, DRIVER, 'papers_checked');
+    expect(renewed).toMatchObject({ title: 'Your renewed ID card is on record', link: '/?go=badge-photo' });
+    expect(renewed.body).toBe('Two of SeeBuyGet’s staff read its number off the photo of your ID. The number of your old card is no longer kept.');
+    expect(told(notifications, FLEET, 'papers_checked')).toHaveLength(0);
   });
 });

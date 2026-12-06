@@ -139,4 +139,99 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
     expect((await shown(driver.did, driver.token).expect(200)).body.photo).toEqual(expect.stringMatching(/^data:image\/png;base64,/));
     await shown(driver.did, rival.office).expect(403);
   });
+
+  // 2026-12-05 — "THIS IS NOT ME", and a badge photo staff put back or take off (the owner: "build in the order as
+  // recommended", the fourth of the five).
+  it('a driver says “This is not me”: off every counter at once, their office told; staff put it back with a reason, then take it off', async () => {
+    const fleet = await aFleet();
+    const idNo = `ID-NOTME-${digits()}`;
+    const driver = await aDriver(idNo, fleet.did);
+    const other = await aDriver(`ID-NOTME-${digits()}`);
+    await send(driver.did, fleet.office, { photoRef: await upload(fleet.office, 'avatar'), idPhotoRef: await upload(fleet.office, 'kyc_id') }).expect(201);
+    await decide(driver.did, { accepted: true, idNumber: idNo }).expect(201);
+    expect((await shown(driver.did, driver.token).expect(200)).body.photo).toEqual(expect.stringMatching(/^data:image\/png;base64,/));
+
+    const notMe = (who: { authorization: string }) => http().post(`/v1/sbg/fleet/drivers/${driver.did}/badge-photo/not-me`).set(who).send({});
+    // Only the driver says it, from their own sign-in: not another driver, not their office, not staff.
+    await notMe(other.token).expect(403);
+    await notMe(fleet.office).expect(403);
+    await notMe(staff).expect(403);
+    const said = (await notMe(driver.token).expect(201)).body;
+    expect(said.portraitDisputed).toMatchObject({ photoRef: expect.any(String), saidAt: expect.any(String) });
+    // Off every counter at once: the driver and their office see no photo; the office is told.
+    expect((await shown(driver.did, driver.token).expect(200)).body).toEqual({});
+    expect((await shown(driver.did, fleet.office).expect(200)).body).toEqual({});
+    expect(await inbox(fleet.office)).toMatch(/says the badge photo is not them/);
+    // In front of staff, with the photo for them to look at.
+    const list = (await http().get('/v1/sbg/fleet/drivers/badge-photos').set(staff).expect(200)).body as { disputed: Array<{ did: string }> };
+    expect(list.disputed.find((r) => r.did === driver.did)).toMatchObject({ fleetName: expect.stringMatching(/^Uso Haulage/), workCountry: 'KE', disputed: { photoRef: said.portraitDisputed.photoRef, saidAt: said.portraitDisputed.saidAt } });
+    // Said again: there is nothing on the counters to take off.
+    await notMe(driver.token).expect(400);
+
+    // Put back: staff only, with a reason the driver and their office are shown.
+    const putBack = (who: { authorization: string }, body: Record<string, unknown>) => http().post(`/v1/sbg/fleet/drivers/${driver.did}/badge-photo/put-back`).set(who).send(body);
+    await putBack(staff, {}).expect(400);
+    await putBack(fleet.office, { reason: 'It is them.' }).expect(403);
+    expect((await putBack(staff, { reason: 'Their office says it is them, taken last month.', by: 'Amina' }).expect(201)).body.portrait).toMatchObject({ photoRef: said.portraitDisputed.photoRef, upheld: { reason: 'Their office says it is them, taken last month.' } });
+    expect((await shown(driver.did, driver.token).expect(200)).body.photo).toEqual(expect.stringMatching(/^data:image\/png;base64,/));
+    expect(await inbox(driver.token)).toMatch(/Your badge photo is shown again/);
+    expect(await inbox(fleet.office)).toMatch(/is shown again/);
+    expect(((await http().get('/v1/sbg/fleet/drivers/badge-photos').set(staff).expect(200)).body as { disputed: Array<{ did: string }> }).disputed.find((r) => r.did === driver.did)).toBeUndefined();
+    // A driver who still says so writes to us: “This is not me” no longer takes this one off.
+    expect(JSON.stringify((await notMe(driver.token).expect(400)).body)).toMatch(/and kept it/);
+
+    // Taken off by staff: a reason needed, staff only; deleted, and the driver and their office told why.
+    const takeOff = (who: { authorization: string }, body: Record<string, unknown>) => http().post(`/v1/sbg/fleet/drivers/${driver.did}/badge-photo/take-off`).set(who).send(body);
+    await takeOff(staff, { reason: '   ' }).expect(400);
+    await takeOff(driver.token, { reason: 'Not me.' }).expect(403);
+    expect((await takeOff(staff, { reason: 'The driver wrote to us with their ID.', by: 'Brian' }).expect(201)).body.portraitTakenOff).toMatchObject({ reason: 'The driver wrote to us with their ID.', at: expect.any(String) });
+    expect((await shown(driver.did, driver.token).expect(200)).body).toEqual({});
+    expect(await inbox(driver.token)).toMatch(/Your badge photo was taken off/);
+    expect(await inbox(fleet.office)).toMatch(/was taken off/);
+    // Their own record says why, for the app to show.
+    expect((await http().get(`/v1/sbg/fleet/drivers/${driver.did}`).set(driver.token).expect(200)).body.portraitTakenOff).toMatchObject({ reason: 'The driver wrote to us with their ID.' });
+    await takeOff(staff, { reason: 'Again.' }).expect(400);
+  });
+
+  it('staff find a driver by badge number, and a renewed card’s number is read by two of them before a photo is accepted with it', async () => {
+    const idNo = `ID-RENEW-${digits()}`;
+    const courier = await aDriver(idNo);
+    const badge = (await http().get(`/v1/sbg/fleet/drivers/${courier.did}`).set(courier.token).expect(200)).body.badgeId as string;
+    expect(badge).toMatch(/^DRV-[0-9A-F]{8}$/);
+    const find = (typed: string, who: { authorization: string } = staff) => http().get('/v1/sbg/fleet/drivers/badge-photos/find').query({ badge: typed }).set(who);
+    await find('').expect(400);
+    await find(badge, courier.token).expect(403);
+    expect((await find('NOBODY-1').expect(200)).body.items).toEqual([]);
+    // The number on the badge, with or without its first letters, in any case.
+    expect((await find(badge.slice(4).toLowerCase()).expect(200)).body.items).toEqual([expect.objectContaining({ did: courier.did, badgeId: badge, workCountry: 'KE' })]);
+    expect((await find(badge).expect(200)).body.items[0]).not.toHaveProperty('portrait');
+
+    // A new photo with a photo of their renewed card, whose number is new.
+    const face = await upload(courier.token, 'avatar');
+    await send(courier.did, courier.token, { photoRef: face, idPhotoRef: await upload(courier.token, 'kyc_id') }).expect(201);
+    expect((await find(badge).expect(200)).body.items[0]).toMatchObject({ waiting: true });
+    const newNo = `ID-RENEW-${digits()}`;
+    await decide(courier.did, { accepted: true, idNumber: newNo }).expect(400);
+
+    const readIt = (who: { authorization: string }, body: Record<string, unknown>) => http().post(`/v1/sbg/fleet/drivers/${courier.did}/renewed-id`).set(who).send(body);
+    const confirm = (who: { authorization: string }, body: Record<string, unknown>) => http().post(`/v1/sbg/fleet/drivers/${courier.did}/renewed-id/confirm`).set(who).send(body);
+    await readIt(courier.token, { idNumber: newNo }).expect(403);
+    await readIt(staff, { idNumber: idNo, by: 'Amina' }).expect(400);
+    expect((await readIt(staff, { idNumber: newNo, by: 'Amina' }).expect(201)).body.renewedId).toMatchObject({ by: 'Amina', mine: true, at: expect.any(String) });
+    // In the queue: who read it and when, never the number.
+    const row = ((await http().get('/v1/sbg/fleet/drivers/badge-photos').set(staff).expect(200)).body.items as Array<{ did: string }>).find((r) => r.did === courier.did);
+    expect(row).toMatchObject({ renewedId: { by: 'Amina', at: expect.any(String) } });
+    expect(JSON.stringify(row)).not.toContain(newNo);
+    // Not by the same person twice; somebody else reading another number is told so.
+    await confirm(staff, { idNumber: newNo, by: 'Amina' }).expect(403);
+    expect(JSON.stringify((await confirm(staff, { idNumber: `${newNo}9`, by: 'Brian' }).expect(400)).body)).toMatch(/not the number the first member of staff read/);
+    expect((await confirm(staff, { idNumber: newNo, by: 'Brian' }).expect(201)).body).toEqual({ did: courier.did, recorded: true });
+    expect(await inbox(courier.token)).toMatch(/Your renewed ID card is on record/);
+    // The old number no longer accepts the photo; the renewed card's does.
+    await decide(courier.did, { accepted: true, idNumber: idNo }).expect(400);
+    await decide(courier.did, { accepted: true, idNumber: newNo }).expect(201);
+    expect((await find(badge).expect(200)).body.items[0].portrait).toMatchObject({ photoRef: face });
+    // Nothing waits any more.
+    await confirm(staff, { idNumber: newNo, by: 'Amina' }).expect(400);
+  });
 });

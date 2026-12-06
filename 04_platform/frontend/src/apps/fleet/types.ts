@@ -105,11 +105,21 @@ export interface DriverRow {
   /** Why their last card was not accepted. They are shown it until they send another. */
   licenceRenewalRefusal?: { reason: string; at: string };
   /** 2026-12-05 — the badge photo counters show: when it was added, and when SeeBuyGet compared it with the driver's ID. */
-  portrait?: { photoRef: string; addedAt: string; checkedAt?: string };
+  portrait?: {
+    photoRef: string;
+    addedAt: string;
+    checkedAt?: string;
+    /** Put back by SeeBuyGet after the driver said it is not them, with why. */
+    upheld?: { reason: string; at: string };
+  };
   /** 2026-12-05 — a new badge photo this office sent, waiting for SeeBuyGet to compare it with the driver's ID. */
   portraitSent?: { sentAt: string; sentBy: 'office' | 'driver' };
   /** 2026-12-05 — why the last badge photo sent was not accepted: the words of whoever compared it, shown until another is sent. */
   portraitRefusal?: { reason: string; at: string };
+  /** 2026-12-05 — the driver said the photo counters showed is not them ("This is not me"): off every counter while SeeBuyGet looks. */
+  portraitDisputed?: { photoRef: string; addedAt: string; saidAt: string };
+  /** 2026-12-05 — SeeBuyGet took the badge photo off every counter, and why. */
+  portraitTakenOff?: { reason: string; at: string };
   managerDid?: string;
   /**
    * What this driver's VEHICLE RATE is costing them in work, today.
