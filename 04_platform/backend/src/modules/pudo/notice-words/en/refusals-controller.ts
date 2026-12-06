@@ -36,6 +36,7 @@ export const EN_REFUSALS_CONTROLLER = {
   'refuse.controller.badgePhotoOwn': 'A courier sends only their own badge photo, from their own sign-in',
   'refuse.controller.badgePhotoByOffice': 'Your fleet office adds your badge photo: ask them',
   'refuse.controller.badgePhotoNotMeOwn': 'Only the driver says their badge photo is not them, from their own sign-in',
+  'refuse.controller.badgePhotoNamed': 'This needs your own staff sign-in — the shared operator key cannot say who is at the keyboard, and the driver’s badge photo history keeps who did it',
   'refuse.controller.badgeNumberToFind': 'Type the driver’s badge number',
   'refuse.controller.renewedIdNotRunning': 'Recording a renewed card’s number is not running on this server',
   'refuse.controller.onlyTheDriverCarryingTheBag': 'Only the driver carrying the bag finds a shop for it',

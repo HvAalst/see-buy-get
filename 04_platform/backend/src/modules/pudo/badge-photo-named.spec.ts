@@ -1,0 +1,81 @@
+import { SbgController } from './pudo.controller';
+
+/**
+ * 2026-12-06 — WHAT IS DONE TO A DRIVER'S BADGE PHOTO IS DONE FROM SOMEBODY'S OWN SIGN-IN (the owner: "fix as recommended",
+ * the second). Deciding on a badge photo, taking one off, putting it back, looking into ID numbers typed at counters, and
+ * looking up a number to call each write the name of whoever did it into the driver's badge photo history. Beside the
+ * shared operator key that name is only typed, and anybody can type any name. So on a live server the shared key is refused
+ * at each of these doors before anything is done, as two-person decisions already refuse it (staff-of.ts). A member of
+ * staff signed in as themselves goes through under their own name, whatever is typed; on a laptop the typed name stands in.
+ */
+describe('a driver’s badge photo is decided from staff’s own sign-in on a live server', () => {
+  const before = process.env.GLOS_ENV;
+  afterEach(() => {
+    if (before === undefined) delete process.env.GLOS_ENV;
+    else process.env.GLOS_ENV = before;
+  });
+  const sharedKey = { active: true, role: 'operator', sub: 'glos-operator', scopes: ['*'] } as never;
+  const named = { active: true, role: 'operator', sub: 'operator:opr_a', scopes: ['*'], actorName: 'Amina Otieno', revocationKey: 'operator:opr_a' } as never;
+  const DID = 'did:glos:driver-named';
+
+  /** The controller with a stand-in for the drivers' service that notes who each act was done by. */
+  function doorsFor(actor: never) {
+    const calls: { act: string; by: string }[] = [];
+    const controller = Object.create(SbgController.prototype) as SbgController;
+    (controller as unknown as { drivers: unknown }).drivers = {
+      decideBadgePhoto: (_did: string, _d: unknown, by: string) => (calls.push({ act: 'decide', by }), {}),
+      takeOffBadgePhoto: (_did: string, _r: string, by: string) => (calls.push({ act: 'takeOff', by }), {}),
+      putBackBadgePhoto: (_did: string, _r: string, by: string) => (calls.push({ act: 'putBack', by }), {}),
+      idMissesSeen: (_did: string, _r: string, by: string) => void calls.push({ act: 'seen', by }),
+      badgePhotoReach: (_did: string, _asker: string, by: string) => (calls.push({ act: 'reach', by }), { reach: 'none' }),
+    };
+    const doors: [string, () => unknown][] = [
+      ['decide', () => controller.decideBadgePhoto(DID, { accepted: false, reason: 'Not the face on the ID.', by: 'Brian' } as never, actor)],
+      ['takeOff', () => controller.takeOffBadgePhoto(DID, { reason: 'It is somebody else.', by: 'Brian' } as never, actor)],
+      ['putBack', () => controller.putBackBadgePhoto(DID, { reason: 'Their office says it is them.', by: 'Brian' } as never, actor)],
+      ['seen', () => controller.idMissesSeen(DID, { reason: 'The shop typed the plate.', by: 'Brian' } as never, actor)],
+      ['reach', () => controller.badgePhotoReach(DID, actor)],
+    ];
+    return { calls, doors };
+  }
+
+  it('refuses the shared key at each of the five doors on a live server, before anything is done, in the reader’s language', () => {
+    process.env.GLOS_ENV = 'production';
+    const { calls, doors } = doorsFor(sharedKey);
+    for (const [act, door] of doors) {
+      let thrown: unknown;
+      try {
+        door();
+      } catch (e) {
+        thrown = e;
+      }
+      // The door is named in what is compared, so a failure says which.
+      expect({ act, thrown }).toMatchObject({
+        act,
+        thrown: { code: 'FORBIDDEN', said: { key: 'refuse.controller.badgePhotoNamed' }, message: expect.stringMatching(/your own staff sign-in/) },
+      });
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it('lets a member of staff through under their own name, whatever name is typed beside it', () => {
+    process.env.GLOS_ENV = 'production';
+    const { calls, doors } = doorsFor(named);
+    for (const [, door] of doors) door();
+    expect(calls).toEqual(['decide', 'takeOff', 'putBack', 'seen', 'reach'].map((act) => ({ act, by: 'Amina Otieno' })));
+  });
+
+  it('on a laptop the typed name stands in beside the shared key, so a demo can play staff', () => {
+    delete process.env.GLOS_ENV;
+    const { calls, doors } = doorsFor(sharedKey);
+    for (const [, door] of doors) door();
+    expect(calls).toEqual([
+      { act: 'decide', by: 'Brian' },
+      { act: 'takeOff', by: 'Brian' },
+      { act: 'putBack', by: 'Brian' },
+      { act: 'seen', by: 'Brian' },
+      // Nothing is typed to look up a number: the shared key's own name.
+      { act: 'reach', by: 'glos-operator' },
+    ]);
+  });
+});

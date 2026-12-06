@@ -92,7 +92,7 @@ import { ForTheDeveloper, isStoreDeveloper } from '../../foundation/auth/for-the
 import { StoreActivityService } from './store-activity.service';
 import { actingDid, actingTenant, auditActor } from '../../foundation/auth/acting';
 import { PresenceService } from '../../foundation/presence/presence.service';
-import { staffOf } from './staff-of';
+import { namedStaff, staffOf } from './staff-of';
 import { SetupKeyMay, setupKeyOutsideSandbox } from '../../foundation/auth/setup-key';
 import { sameSigner, type Signer } from '../../foundation/entity/same-person';
 import { RenewedIdService } from './renewed-id.service';
@@ -8545,7 +8545,9 @@ export class SbgController {
   @Roles('operator')
   @Post('fleet/drivers/:did/badge-photo-decision')
   decideBadgePhoto(@Param('did') did: string, @Body() dto: BadgePhotoDecisionDto, @Actor() actor: IntrospectionResult) {
-    const d = this.drivers.decideBadgePhoto(did, { accepted: dto.accepted, idNumber: dto.idNumber, reason: dto.reason, foreignDocument: dto.foreignDocument }, auditActor(actor, dto.by));
+    // 2026-12-06 — by the member of staff's own sign-in on a live server, never a name typed beside the shared key (staff-of.ts).
+    const by = namedStaff(actor, dto.by, said('refuse.controller.badgePhotoNamed'));
+    const d = this.drivers.decideBadgePhoto(did, { accepted: dto.accepted, idNumber: dto.idNumber, reason: dto.reason, foreignDocument: dto.foreignDocument }, by);
     return { did, ...(d.portrait ? { portrait: d.portrait } : {}), ...(d.portraitRefusal ? { portraitRefusal: d.portraitRefusal } : {}) };
   }
 
@@ -8569,7 +8571,7 @@ export class SbgController {
   @Roles('operator')
   @Post('fleet/drivers/:did/badge-photo/take-off')
   takeOffBadgePhoto(@Param('did') did: string, @Body() dto: BadgePhotoReasonDto, @Actor() actor: IntrospectionResult) {
-    const d = this.drivers.takeOffBadgePhoto(did, dto.reason, auditActor(actor, dto.by));
+    const d = this.drivers.takeOffBadgePhoto(did, dto.reason, namedStaff(actor, dto.by, said('refuse.controller.badgePhotoNamed')));
     return { did, portraitTakenOff: d.portraitTakenOff };
   }
 
@@ -8577,7 +8579,7 @@ export class SbgController {
   @Roles('operator')
   @Post('fleet/drivers/:did/badge-photo/put-back')
   putBackBadgePhoto(@Param('did') did: string, @Body() dto: BadgePhotoReasonDto, @Actor() actor: IntrospectionResult) {
-    const d = this.drivers.putBackBadgePhoto(did, dto.reason, auditActor(actor, dto.by));
+    const d = this.drivers.putBackBadgePhoto(did, dto.reason, namedStaff(actor, dto.by, said('refuse.controller.badgePhotoNamed')));
     return { did, portrait: d.portrait };
   }
 
@@ -8589,7 +8591,7 @@ export class SbgController {
   @Roles('operator')
   @Post('fleet/drivers/:did/badge-id-misses/seen')
   idMissesSeen(@Param('did') did: string, @Body() dto: BadgePhotoReasonDto, @Actor() actor: IntrospectionResult) {
-    this.drivers.idMissesSeen(did, dto.reason, auditActor(actor, dto.by));
+    this.drivers.idMissesSeen(did, dto.reason, namedStaff(actor, dto.by, said('refuse.controller.badgePhotoNamed')));
     return { did };
   }
 
@@ -8603,7 +8605,9 @@ export class SbgController {
   @Get('fleet/drivers/:did/badge-photo/reach')
   @Header('Cache-Control', 'private, no-store')
   badgePhotoReach(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
-    return this.drivers.badgePhotoReach(did, actor?.did ?? actor?.sub ?? 'operator', auditActor(actor));
+    // A number revealed is recorded against who asked: their own sign-in on a live server, never the shared key (staff-of.ts).
+    const by = namedStaff(actor, undefined, said('refuse.controller.badgePhotoNamed'));
+    return this.drivers.badgePhotoReach(did, actor?.did ?? actor?.sub ?? 'operator', by);
   }
 
   /**

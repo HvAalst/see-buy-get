@@ -112,6 +112,11 @@ describe('a new installation’s first days', () => {
       ['get', '/v1/sbg/presence/KE'],
       ['post', '/v1/sbg/presence/LV'],
       ['post', '/v1/sbg/operators/proposals'],
+      // 2026-12-06 — what is done to a driver's badge photo goes into its history under who did it: never the setup key.
+      ['post', '/v1/sbg/fleet/drivers/did:glos:nobody/badge-photo-decision'],
+      ['post', '/v1/sbg/fleet/drivers/did:glos:nobody/badge-photo/take-off'],
+      ['post', '/v1/sbg/fleet/drivers/did:glos:nobody/badge-photo/put-back'],
+      ['post', '/v1/sbg/fleet/drivers/did:glos:nobody/badge-id-misses/seen'],
     ];
 
     it('its token reaches the staff set-up and is refused everywhere else — which a member of staff is not', async () => {
@@ -131,6 +136,9 @@ describe('a new installation’s first days', () => {
           const refused = await http()[method](path).set(bearer(setupKey)).send({ level: 'matched', email: 'x@sbg.test', name: 'X' });
           expect([path, refused.status, REFUSED.test(said(refused))]).toEqual([path, 403, true]);
         }
+        // The number behind the console's call button is looked up by a member of staff, on record: never by the setup key.
+        const reach = await http().get('/v1/sbg/fleet/drivers/did:glos:nobody/badge-photo/reach').set(bearer(setupKey));
+        expect([reach.status, REFUSED.test(said(reach))]).toEqual([403, true]);
         // Nothing was changed by any of it.
         expect((await http().get('/v1/sbg/presence/LV').set(bearer(staffToken)).expect(200)).body.level).toBe('observed');
         // A member of staff, on the same server at the same moment, is refused none of these for being who they are.
