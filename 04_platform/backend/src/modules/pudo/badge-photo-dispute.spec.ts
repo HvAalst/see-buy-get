@@ -69,6 +69,7 @@ describe('a badge photo said not to be the driver, taken off or put back, and a 
   const OFFICE = 'did:glos:office-polder';
 
   let drivers: DriverService;
+  let managers: FleetManagerService;
   let media: MediaService;
   let vault: IdentityVault;
   let events: EventBus;
@@ -99,6 +100,7 @@ describe('a badge photo said not to be the driver, taken off or put back, and a 
     // The Netherlands takes sign-ups, as where we only match.
     moduleRef.get(PresenceService).set({ jurisdiction: 'NL', level: 'matched' });
     drivers = moduleRef.get(DriverService);
+    managers = moduleRef.get(FleetManagerService);
     media = moduleRef.get(MediaService);
     vault = moduleRef.get(IdentityVault);
     events = moduleRef.get(EventBus);
@@ -415,6 +417,64 @@ describe('a badge photo said not to be the driver, taken off or put back, and a 
       // A driver in Kenya: nine digits are a number like any other.
       const k = rider('123456782');
       expect(drivers.numberOnCardMatches(k.did, BSN)).toBe(true);
+    });
+  });
+
+  /**
+   * 2026-12-06 — WHO STAFF CALL ABOUT A BADGE PHOTO A DRIVER SAID IS NOT THEM (the owner: "fixthe recommended weaknesses", the
+   * third of the five): the number behind the console's call button.
+   */
+  describe('the call button on a badge photo said not to be the driver', () => {
+    const receipts = (vaultRef: string) => vault.getAccessLog().filter((r) => r.vaultRef === vaultRef);
+
+    it('rings a courier themselves, their phone revealed from the vault with a receipt naming who asked; only while their word waits', () => {
+      const d = rider('KE-40001');
+      const mobile = vault.reveal(drivers.get(d.did).vaultRef!, { purpose: 'test', requesterDid: d.did }).phone;
+      // Nothing said yet: nobody to call about it, and nothing revealed.
+      const before = receipts(drivers.get(d.did).vaultRef!).length;
+      expect(refusal(() => drivers.badgePhotoReach(d.did, 'operator:opr_amina'))).toMatchObject({ code: 'INVALID_STATE', message: expect.stringMatching(/no badge photo waiting after “This is not me”/) });
+      expect(receipts(drivers.get(d.did).vaultRef!).length).toBe(before);
+      shows(d.did, d.did);
+      expect(refusal(() => drivers.badgePhotoReach(d.did, 'operator:opr_amina'))).toMatchObject({ code: 'INVALID_STATE' });
+      drivers.disputeBadgePhoto(d.did);
+      expect(drivers.badgePhotoReach(d.did, 'operator:opr_amina')).toEqual({ who: 'driver', held: true, phone: mobile });
+      // Each look is receipted against the member of staff, for this purpose.
+      expect(receipts(drivers.get(d.did).vaultRef!).slice(before)).toEqual(expect.arrayContaining([expect.objectContaining({ purpose: 'badge-photo-dispute', requesterDid: 'operator:opr_amina' })]));
+      expect(receipts(drivers.get(d.did).vaultRef!).filter((r) => r.purpose === 'badge-photo-dispute')).toHaveLength(1);
+      // Decided: put back, nothing waits, and nobody is called about it any more.
+      drivers.putBackBadgePhoto(d.did, 'We called them: it is them.', 'Amina');
+      expect(refusal(() => drivers.badgePhotoReach(d.did, 'operator:opr_amina'))).toMatchObject({ code: 'INVALID_STATE' });
+      expect(receipts(drivers.get(d.did).vaultRef!).filter((r) => r.purpose === 'badge-photo-dispute')).toHaveLength(1);
+    });
+
+    it('a courier whose record is gone, or holds no phone, is an answer: nobody to call', () => {
+      const d = rider('KE-40002');
+      shows(d.did, d.did);
+      drivers.disputeBadgePhoto(d.did);
+      const ref = drivers.get(d.did).vaultRef!;
+      vault.update(ref, { fullName: 'Otieno Odhiambo', governmentId: 'KE-40002' });
+      expect(drivers.badgePhotoReach(d.did, 'operator:opr_amina')).toEqual({ who: 'driver', held: false });
+      vault.forget(ref, { purpose: 'test', requesterDid: d.did });
+      expect(drivers.badgePhotoReach(d.did, 'operator:opr_amina')).toEqual({ who: 'driver', held: false });
+    });
+
+    it('rings a fleet’s driver through their office, never the driver’s own phone; an office with no number, or none on record, is nobody to call', () => {
+      const m = managers.register({ companyName: 'Reach Haulage', contactPhone: '+254800770010', ownerFullName: 'O O', ownerNationalId: 'MGR-RCH-1', location: { lat: -1.2, lng: 36.8 }, requirements: { businessRegistrationNo: 'BRN-RCH-1', transportOperatorLicence: 'TOL-RCH-1', taxId: 'TAX-RCH-1' } });
+      const d = rider('KE-40003', m.did);
+      shows(d.did, m.did);
+      drivers.disputeBadgePhoto(d.did);
+      const before = receipts(drivers.get(d.did).vaultRef!).length;
+      expect(drivers.badgePhotoReach(d.did, 'operator:opr_amina')).toEqual({ who: 'office', held: true, phone: '+254800770010' });
+      // The driver's own record is not opened for a fleet's driver.
+      expect(receipts(drivers.get(d.did).vaultRef!).length).toBe(before);
+      // The office's account closed: no number left to ring.
+      managers.get(m.did).contactPhone = '';
+      expect(drivers.badgePhotoReach(d.did, 'operator:opr_amina')).toEqual({ who: 'office', held: false });
+      // An office we hold no record of.
+      const e = rider('KE-40004', OFFICE);
+      shows(e.did, OFFICE);
+      drivers.disputeBadgePhoto(e.did);
+      expect(drivers.badgePhotoReach(e.did, 'operator:opr_amina')).toEqual({ who: 'office', held: false });
     });
   });
 });

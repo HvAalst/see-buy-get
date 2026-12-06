@@ -7759,8 +7759,9 @@ export class SbgController {
         };
       }),
       // 2026-12-05 — drivers who said the badge photo counters showed is not them ("This is not me"): off every counter,
-      // waiting for one of us to take it off for good or put it back.
-      disputed: this.drivers.badgePhotoDisputes().map((d) => ({ ...this.badgeDriverRow(d), disputed: d.portraitDisputed! })),
+      // waiting for one of us to take it off for good or put it back. 2026-12-06 — and who the call button rings: a courier
+      // themselves, a fleet's driver through their office (the number itself only when the button is pressed).
+      disputed: this.drivers.badgePhotoDisputes().map((d) => ({ ...this.badgeDriverRow(d), disputed: d.portraitDisputed!, reach: d.managerDid ? ('office' as const) : ('driver' as const) })),
     };
   }
 
@@ -8570,6 +8571,19 @@ export class SbgController {
   putBackBadgePhoto(@Param('did') did: string, @Body() dto: BadgePhotoReasonDto, @Actor() actor: IntrospectionResult) {
     const d = this.drivers.putBackBadgePhoto(did, dto.reason, auditActor(actor, dto.by));
     return { did, portrait: d.portrait };
+  }
+
+  /**
+   * 2026-12-06 — WHO TO CALL ABOUT A BADGE PHOTO A DRIVER SAID IS NOT THEM (the owner: "fixthe recommended weaknesses", the third
+   * of the five): the number behind the console's call button, asked when it is pressed, one driver at a time: a courier's own,
+   * revealed from the vault with a receipt against this member of staff, or their fleet's office. The console dials it and never
+   * prints it; no cache keeps it.
+   */
+  @Roles('operator')
+  @Get('fleet/drivers/:did/badge-photo/reach')
+  @Header('Cache-Control', 'private, no-store')
+  badgePhotoReach(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
+    return this.drivers.badgePhotoReach(did, actor?.did ?? actor?.sub ?? 'operator');
   }
 
   /**

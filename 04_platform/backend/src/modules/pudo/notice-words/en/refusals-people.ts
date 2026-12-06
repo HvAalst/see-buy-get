@@ -100,6 +100,8 @@ export const EN_REFUSALS_PEOPLE = {
   'refuse.driver.badgePhotoTakeOffWhy': 'Say why the photo is taken off: the driver and their office are shown your words',
   'refuse.driver.noBadgePhotoDisputed': 'This driver has not said a badge photo is not them: there is nothing to put back',
   'refuse.driver.badgePhotoPutBackWhy': 'Say why the photo is put back: the driver and their office are shown your words',
+  // 2026-12-06 — the call button on a badge photo a driver said is not them (fleet/drivers/:did/badge-photo/reach).
+  'refuse.driver.badgePhotoReachNotDisputed': 'This driver has no badge photo waiting after “This is not me”: there is nobody to call about it',
   'refuse.driver.renewedIdNumber': 'Type the number on the renewed card in the photo',
   'refuse.driver.renewedIdNoPhoto': 'A renewed card’s number is read off the photo of the ID sent with a badge photo, and none is waiting for this driver',
   'refuse.driver.renewedIdSame': 'That is already the number on record for this driver: accept the photo with it',

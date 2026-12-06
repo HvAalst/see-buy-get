@@ -223,6 +223,28 @@ describe('the console, a badge photo said not to be the driver, taken off, or a 
     await app.stop();
   });
 
+  // 2026-12-06 — the call button's number (the owner: "fixthe recommended weaknesses", the third of the five).
+  it('the number behind the call button: asked for that driver alone, handed back to the row, and kept nowhere in the console', async () => {
+    const reach = { who: 'driver', held: true, phone: '+254712345678' };
+    const server = standInServer({ badgePhotoQueue: { data: { items: [], disputed: [{ ...DISPUTED, reach: 'driver' }] } }, badgePhotoReach: { data: reach } });
+    const app = await runTowerApp(server, { roles: ['vetting'] });
+    // Opening the list asks no number.
+    expect(server.called('badgePhotoReach')).toHaveLength(0);
+    server.clear();
+    expect(await app.act((a) => a.badgePhotoReach('did:glos:neema'))).toEqual(reach);
+    expect(server.called('badgePhotoReach')).toEqual([['did:glos:neema']]);
+    // A look, not an act: nothing busy, nothing said, no list read again — and the number in no part of the console's state.
+    expect(app.state.busyId).toBeNull();
+    expect(app.state.done).toBeNull();
+    expect(server.called('badgePhotoQueue')).toHaveLength(0);
+    expect(JSON.stringify(app.state)).not.toContain('712345678');
+    // Refused: the refusal, to the row alone.
+    server.answers.badgePhotoReach = { error: NOT_SHOWN };
+    expect(await app.act((a) => a.badgePhotoReach('did:glos:neema'))).toEqual(NOT_SHOWN);
+    expect(app.state.queueError).toBeNull();
+    await app.stop();
+  });
+
   it('a driver found by the badge number as typed: their row, none, or the refusal — nothing else asked', async () => {
     const found = { did: 'did:glos:neema', displayName: 'Neema Wanjiru', badgeId: 'DRV-1A2B3C4D', portrait: { photoRef: 'med_now', addedAt: SENT } };
     const server = standInServer({ findBadgePhoto: { data: { items: [found] } } });

@@ -8,6 +8,7 @@ import { renewalBlocker } from '../../../shared/papers';
 import { FleetsPanel } from './FleetsPanel';
 import { HeldPayPanel } from './HeldPayPanel';
 import { useT, readerLocale } from '../../../shared/i18n';
+import { telOf } from '../../../shared/hubReach';
 import {
   CLAIM_SLOW_DAYS,
   DISPOSAL_LONG_DAYS,
@@ -32,6 +33,7 @@ import {
   type BadgePhotoRow,
   type BadgeDisputeRow,
   type BadgeFoundRow,
+  type BadgeReach,
   type ApprovalRow,
   type DamageReportRow,
   type ClaimCap,
@@ -964,6 +966,8 @@ function BadgeDisputeRowView({ row, state, actions, kept }: { row: BadgeDisputeR
       <tr class="ctbl__editor">
         <td colSpan={3}>
           <DocumentStrip refs={[row.disputed.photoRef]} state={state} actions={actions} emptyKey="tower.badgePhotos.nothingToSee" titleKey="tower.badgePhotos.disputedPhoto" />
+          {/* Look, call, then decide: the call is how one of us finds out whose face it is. */}
+          <BadgeCall row={row} actions={actions} />
           {act ? (
             <>
               <label class="cfield">
@@ -994,6 +998,64 @@ function BadgeDisputeRowView({ row, state, actions, kept }: { row: BadgeDisputeR
           ) : null}
         </td>
       </tr>
+    </>
+  );
+}
+
+/**
+ * 2026-12-06 — CALL THE DRIVER, OR THEIR OFFICE (the owner: "fixthe recommended weaknesses", the third of the five): a courier
+ * themselves, a fleet's driver through their office, as the network contracts the fleet. The number is asked when the button is
+ * pressed (for a courier the server writes the look down against this member of staff), then handed to the phone or computer
+ * as a call link: never printed, as the directory's numbers never are. Held by this row alone, gone when the row goes. Two
+ * presses, on purpose: a call link the person presses is dialled everywhere, where one opened after waiting on the server is
+ * refused by a browser once its moment has passed, on a slow line most of all.
+ */
+function BadgeCall({ row, actions }: { row: BadgeDisputeRow; actions: TowerActions }) {
+  const t = useT();
+  const office = row.reach === 'office';
+  const [asking, setAsking] = useState(false);
+  const [reach, setReach] = useState<BadgeReach | null>(null);
+  const [refusal, setRefusal] = useState<SbgError | null>(null);
+  const ask = async () => {
+    setAsking(true);
+    setRefusal(null);
+    const r = await actions.badgePhotoReach(row.did);
+    setAsking(false);
+    if (!r) return;
+    if ('who' in r) setReach(r);
+    else setRefusal(r);
+  };
+  const dial = reach?.held && reach.phone ? telOf(reach.phone) : null;
+  const note = reach
+    ? dial
+      ? 'tower.badgePhotos.callNowNote'
+      : reach.who === 'office'
+        ? 'tower.badgePhotos.callNoneOffice'
+        : 'tower.badgePhotos.callNoneDriver'
+    : office
+      ? 'tower.badgePhotos.callOfficeNote'
+      : 'tower.badgePhotos.callDriverNote';
+  return (
+    <>
+      <span class="twr-clear__act">
+        {dial ? (
+          <a class="cbtn cbtn--primary cbtn--sm" href={dial}>
+            <Icon name="phone" size={14} />
+            {t('tower.badgePhotos.callNow')}
+          </a>
+        ) : (
+          <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={asking || reach !== null} onClick={() => void ask()}>
+            <Icon name="phone" size={14} />
+            {t(office ? 'tower.badgePhotos.callOffice' : 'tower.badgePhotos.callDriver')}
+          </button>
+        )}
+      </span>
+      <p class="chint">{t(note)}</p>
+      {refusal ? (
+        <p class="chint" role="alert">
+          {refusal.detail || refusal.title}
+        </p>
+      ) : null}
     </>
   );
 }

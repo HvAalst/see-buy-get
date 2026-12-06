@@ -3,6 +3,8 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
+import { DriverService } from '../src/modules/pudo/driver.service';
+import { IdentityVault } from '../src/foundation/data-firewall/identity-vault.service';
 
 /**
  * 2026-12-05 — A BADGE PHOTO ANY TIME, SHOWN AT THE COUNTERS ONLY ONCE STAFF COMPARED IT WITH THE DRIVER'S ID (the owner:
@@ -33,31 +35,33 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
   });
 
   /** A driver registered by staff — a courier on a bicycle in no fleet, or a fleet's truck driver — and their sign-in. */
-  async function aDriver(nationalId: string, fleetDid?: string): Promise<{ did: string; token: { authorization: string } }> {
+  async function aDriver(nationalId: string, fleetDid?: string): Promise<{ did: string; token: { authorization: string }; mobile: string }> {
     const n = digits();
+    const mobile = `+2547${n}2`;
     const r = await http()
       .post('/v1/sbg/drivers/onboard')
       .set(staff)
-      .send({ displayName: `Face ${n}`, fullName: `Face Rider ${n}`, nationalId, mobile: `+2547${n}2`, licenceClasses: fleetDid ? ['truck'] : ['bike'], licenceNumber: `L-FACE-${n}`, licenceExpiresAt: '2031-01-01', ...(fleetDid ? { managerDid: fleetDid } : { jurisdiction: 'KE' }) });
+      .send({ displayName: `Face ${n}`, fullName: `Face Rider ${n}`, nationalId, mobile, licenceClasses: fleetDid ? ['truck'] : ['bike'], licenceNumber: `L-FACE-${n}`, licenceExpiresAt: '2031-01-01', ...(fleetDid ? { managerDid: fleetDid } : { jurisdiction: 'KE' }) });
     // Said with the server's answer when it is not made, so a refusal names its reason.
     expect({ status: r.status, refused: r.status === 201 ? undefined : r.body }).toEqual({ status: 201, refused: undefined });
     const token = (await http().post('/v1/auth/token').send({ role: 'driver', did: r.body.did, type: 'client_credentials' }).expect(201)).body.access_token as string;
-    return { did: r.body.did as string, token: bearer(token) };
+    return { did: r.body.did as string, token: bearer(token), mobile };
   }
 
   /** A fleet, approved, and its office signed in. */
-  async function aFleet(): Promise<{ did: string; office: { authorization: string } }> {
+  async function aFleet(): Promise<{ did: string; office: { authorization: string }; phone: string }> {
     const managers = app.get(FleetManagerService);
     const n = digits();
+    const phone = `+2548${n}5`;
     const m = managers.register({
-      companyName: `Uso Haulage ${n}`, contactPhone: `+2548${n}5`, contactEmail: `uso-${n}@example.com`, ownerFullName: 'O O', ownerNationalId: `MGR-FACE-${n}`, location: { lat: -1.2, lng: 36.8 },
+      companyName: `Uso Haulage ${n}`, contactPhone: phone, contactEmail: `uso-${n}@example.com`, ownerFullName: 'O O', ownerNationalId: `MGR-FACE-${n}`, location: { lat: -1.2, lng: 36.8 },
       requirements: { businessRegistrationNo: `BRN-FACE-${n}`, transportOperatorLicence: `TOL-FACE-${n}`, taxId: `TAX-FACE-${n}` },
     });
     managers.submitKyc(m.did, { businessRegCertRef: 'reg.pdf', operatorLicenceRef: 'lic.pdf', ownerIdRef: 'id.pdf', proofOfAddressRef: 'addr.pdf' });
     managers.decideKyc(m.did, true);
     managers.recordBond(m.did);
     const office =(await http().post('/v1/auth/token').send({ role: 'fleet_manager', did: m.did, tenant: m.did, type: 'client_credentials' }).expect(201)).body.access_token as string;
-    return { did: m.did, office: bearer(office) };
+    return { did: m.did, office: bearer(office), phone };
   }
 
   const upload = async (who: { authorization: string }, kind: 'avatar' | 'kyc_id') => (await http().post('/v1/sbg/media').set(who).send({ kind, dataUrl: png(kind), ...(kind === 'avatar' ? { thumbDataUrl: png('thumb') } : {}) }).expect(201)).body.mediaId as string;
@@ -191,6 +195,49 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
     // Their own record says why, for the app to show.
     expect((await http().get(`/v1/sbg/fleet/drivers/${driver.did}`).set(driver.token).expect(200)).body.portraitTakenOff).toMatchObject({ reason: 'The driver wrote to us with their ID.' });
     await takeOff(staff, { reason: 'Again.' }).expect(400);
+  });
+
+  // 2026-12-06 — the call button on a badge photo a driver said is not them (the owner: "fixthe recommended weaknesses", the
+  // third of the five).
+  it('staff call about a photo said not to be the driver: a courier themselves, a fleet’s driver their office, the number for the call button alone', async () => {
+    const reach = (did: string, who: { authorization: string }) => http().get(`/v1/sbg/fleet/drivers/${did}/badge-photo/reach`).set(who);
+    const disputedRow = async (did: string) => ((await http().get('/v1/sbg/fleet/drivers/badge-photos').set(staff).expect(200)).body as { disputed: Array<Record<string, unknown>> }).disputed.find((r) => r.did === did);
+
+    // A courier, their own photo accepted.
+    const idNo = `ID-REACH-${digits()}`;
+    const courier = await aDriver(idNo);
+    await send(courier.did, courier.token, { photoRef: await upload(courier.token, 'avatar'), idPhotoRef: await upload(courier.token, 'kyc_id') }).expect(201);
+    await decide(courier.did, { accepted: true, idNumber: idNo }).expect(201);
+    // Nothing said yet: nobody to call about it.
+    expect(JSON.stringify((await reach(courier.did, staff).expect(400)).body)).toMatch(/nobody to call about it/);
+    await http().post(`/v1/sbg/fleet/drivers/${courier.did}/badge-photo/not-me`).set(courier.token).send({}).expect(201);
+    // The row says who the button rings before it is pressed, and carries no number.
+    const row = await disputedRow(courier.did);
+    expect(row).toMatchObject({ reach: 'driver' });
+    expect(JSON.stringify(row)).not.toContain(courier.mobile.slice(1));
+    // Pressed: the courier's own phone, kept by no cache; staff's alone.
+    const rung = await reach(courier.did, staff).expect(200);
+    expect(rung.body).toEqual({ who: 'driver', held: true, phone: courier.mobile });
+    expect(rung.headers['cache-control']).toMatch(/no-store/);
+    await reach(courier.did, courier.token).expect(403);
+    // The look is recorded against whoever asked: here the shared staff key, by its own name.
+    const vaultRef = app.get(DriverService).get(courier.did).vaultRef!;
+    expect(app.get(IdentityVault).getAccessLog().filter((r) => r.vaultRef === vaultRef && r.purpose === 'badge-photo-dispute')).toEqual([expect.objectContaining({ requesterDid: 'glos-operator' })]);
+
+    // A fleet's driver: their office's number, never the driver's own.
+    const fleet = await aFleet();
+    const fleetIdNo = `ID-REACH-${digits()}`;
+    const driver = await aDriver(fleetIdNo, fleet.did);
+    await send(driver.did, fleet.office, { photoRef: await upload(fleet.office, 'avatar'), idPhotoRef: await upload(fleet.office, 'kyc_id') }).expect(201);
+    await decide(driver.did, { accepted: true, idNumber: fleetIdNo }).expect(201);
+    await http().post(`/v1/sbg/fleet/drivers/${driver.did}/badge-photo/not-me`).set(driver.token).send({}).expect(201);
+    expect(await disputedRow(driver.did)).toMatchObject({ reach: 'office' });
+    expect((await reach(driver.did, staff).expect(200)).body).toEqual({ who: 'office', held: true, phone: fleet.phone });
+    await reach(driver.did, fleet.office).expect(403);
+    await reach(driver.did, driver.token).expect(403);
+    // Decided: nobody to call about it any more.
+    await http().post(`/v1/sbg/fleet/drivers/${driver.did}/badge-photo/take-off`).set(staff).send({ reason: 'We called their office: it is somebody else.' }).expect(201);
+    await reach(driver.did, staff).expect(400);
   });
 
   it('staff find a driver by badge number, and a renewed card’s number is read by two of them before a photo is accepted with it', async () => {

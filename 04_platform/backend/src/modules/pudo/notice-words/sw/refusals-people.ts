@@ -98,6 +98,7 @@ export const SW_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.badgePhotoTakeOffWhy': 'Eleza kwa nini picha inaondolewa: dereva na ofisi yake wataona maneno yako',
   'refuse.driver.noBadgePhotoDisputed': 'Dereva huyu hajasema “Huyu si mimi” kuhusu picha yoyote ya beji: hakuna cha kurudisha',
   'refuse.driver.badgePhotoPutBackWhy': 'Eleza kwa nini picha inarudishwa: dereva na ofisi yake wataona maneno yako',
+  'refuse.driver.badgePhotoReachNotDisputed': 'Dereva huyu hana picha ya beji inayosubiri baada ya “Huyu si mimi”: hakuna wa kumpigia simu kuhusu hilo',
   'refuse.driver.renewedIdNumber': 'Andika namba iliyo kwenye kitambulisho kilichofanywa upya kwenye picha',
   'refuse.driver.renewedIdNoPhoto': 'Namba ya kitambulisho kilichofanywa upya husomwa kutoka kwenye picha ya kitambulisho iliyotumwa pamoja na picha ya beji, na hakuna inayomsubiri dereva huyu',
   'refuse.driver.renewedIdSame': 'Hiyo tayari ndiyo namba iliyorekodiwa kwa dereva huyu: kubali picha kwa namba hiyo',

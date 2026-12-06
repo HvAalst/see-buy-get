@@ -28494,6 +28494,30 @@
         ]
       }
     },
+    "/v1/sbg/fleet/drivers/{did}/badge-photo/reach": {
+      "get": {
+        "operationId": "Sbg.badgePhotoReach",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-06 — WHO TO CALL ABOUT A BADGE PHOTO A DRIVER SAID IS NOT THEM (the owner: \"fixthe recommended weaknesses\", the third\nof the five): the number behind the console's call button, asked when it is pressed, one driver at a time: a courier's own,\nrevealed from the vault with a receipt against this member of staff, or their fleet's office. The console dials it and never\nprints it; no cache keeps it.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/fleet/drivers/{did}/renewed-id": {
       "post": {
         "operationId": "Sbg.readRenewedId",

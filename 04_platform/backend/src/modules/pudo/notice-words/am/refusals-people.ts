@@ -98,6 +98,7 @@ export const AM_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.badgePhotoTakeOffWhy': 'ፎቶው ለምን እንደሚነሳ ይግለጹ፦ አሽከርካሪውና ቢሮው ቃላትዎን ያያሉ',
   'refuse.driver.noBadgePhotoDisputed': 'ይህ አሽከርካሪ ስለየትኛውም የባጅ ምስል “ይህ እኔ አይደለሁም” አላለም፦ የሚመለስ ነገር የለም',
   'refuse.driver.badgePhotoPutBackWhy': 'ፎቶው ለምን እንደሚመለስ ይግለጹ፦ አሽከርካሪውና ቢሮው ቃላትዎን ያያሉ',
+  'refuse.driver.badgePhotoReachNotDisputed': 'ይህ አሽከርካሪ “ይህ እኔ አይደለሁም” ካለ በኋላ የሚጠብቅ የባጅ ምስል የለም፦ ስለዚህ ጉዳይ የሚደወልለት ሰው የለም',
   'refuse.driver.renewedIdNumber': 'በፎቶው ላይ ባለው የታደሰ መታወቂያ ላይ ያለውን ቁጥር ይጻፉ',
   'refuse.driver.renewedIdNoPhoto': 'የታደሰ መታወቂያ ቁጥር የሚነበበው ከባጅ ምስል ጋር ከተላከው የመታወቂያ ፎቶ ነው፣ ለዚህ አሽከርካሪ ምንም የሚጠብቅ የለም',
   'refuse.driver.renewedIdSame': 'ይህ ለዚህ አሽከርካሪ አስቀድሞ የተመዘገበው ቁጥር ነው፦ ፎቶውን ከእሱ ጋር ይቀበሉ',

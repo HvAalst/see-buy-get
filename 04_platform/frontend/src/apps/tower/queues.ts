@@ -330,6 +330,18 @@ export interface BadgeDisputeRow {
   workCountry?: string;
   fleetName?: string;
   disputed: DisputedBadgePhoto;
+  /** 2026-12-06 — who the call button rings: a courier themselves, a fleet's driver through their office. */
+  reach?: 'driver' | 'office';
+}
+
+/**
+ * 2026-12-06 — the number behind that call button, asked when it is pressed: held only by the row that asked, dialled and never
+ * printed. `held: false` when nobody can be called (no phone on record, an office with no number).
+ */
+export interface BadgeReach {
+  who: 'driver' | 'office';
+  held: boolean;
+  phone?: string;
 }
 
 /**

@@ -1213,6 +1213,31 @@ export class DriverService {
     return driver;
   }
 
+  /**
+   * 2026-12-06 — WHO STAFF CALL ABOUT A BADGE PHOTO A DRIVER SAID IS NOT THEM (the owner: "fixthe recommended weaknesses", the
+   * third of the five): the number behind the console's call button. A courier is called themselves, their phone revealed from
+   * the vault with a receipt naming the member of staff who asked; a fleet's driver through their fleet's office, the contract
+   * line as in contactFor. Only while the driver's word waits for staff: this is the call that settles it, never a way to look
+   * up a driver's phone. `held: false` is an answer: the screen says nobody can be called, and the reason staff write is what
+   * the driver and their office are shown.
+   */
+  badgePhotoReach(did: string, requesterDid: string): { who: 'driver' | 'office'; held: boolean; phone?: string } {
+    const driver = this.require(did);
+    if (!driver.portraitDisputed) throw refused('INVALID_STATE', said('refuse.driver.badgePhotoReachNotDisputed'));
+    if (driver.managerDid) {
+      let phone: string | undefined;
+      try {
+        phone = this.managers.get(driver.managerDid).contactPhone?.trim() || undefined;
+      } catch {
+        phone = undefined;
+      }
+      return { who: 'office', held: Boolean(phone), ...(phone ? { phone } : {}) };
+    }
+    if (!driver.vaultRef || !this.vault.exists(driver.vaultRef)) return { who: 'driver', held: false };
+    const phone = this.vault.reveal(driver.vaultRef, { purpose: 'badge-photo-dispute', requesterDid }).phone?.trim() || undefined;
+    return { who: 'driver', held: Boolean(phone), ...(phone ? { phone } : {}) };
+  }
+
   /** The ask is over — decided, or overtaken by a fleet’s place. A refusal is kept for the driver to read. */
   closeCourierAsk(did: string, refusal?: { reason: string; at: string; by?: string }): FleetDriver {
     const driver = this.require(did);

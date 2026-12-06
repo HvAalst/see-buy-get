@@ -168,6 +168,7 @@ describe('a badge photo said not to be the driver, taken off, or a renewed card'
   let putBack: ReturnType<typeof vi.fn>;
   let find: ReturnType<typeof vi.fn>;
   let renewed: ReturnType<typeof vi.fn>;
+  let reach: ReturnType<typeof vi.fn>;
   // Shown since November, said not to be them on the day the queue is read: the day said is the day they said it.
   const DISPUTED: BadgeDisputeRow = { did: 'did:glos:neema', displayName: 'Neema Wanjiru', badgeId: 'DRV-1A2B3C4D', fleetName: 'Face Fleet', disputed: { photoRef: 'med_said', addedAt: '2026-11-20T08:00:00.000Z', saidAt: SENT } };
   const REFUSED = { code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: 'This driver has not said a badge photo is not them: there is nothing to put back', retryable: false };
@@ -179,6 +180,7 @@ describe('a badge photo said not to be the driver, taken off, or a renewed card'
     putBack = vi.fn(async () => null);
     find = vi.fn(async () => ({ items: [] }));
     renewed = vi.fn(async () => null);
+    reach = vi.fn(async () => ({ who: 'driver', held: true, phone: '+254 712 345 678' }));
   });
   afterEach(async () => {
     await act(async () => render(null, host));
@@ -187,7 +189,7 @@ describe('a badge photo said not to be the driver, taken off, or a renewed card'
   });
   const show = async (over: { rows?: BadgePhotoRow[]; disputes?: BadgeDisputeRow[] | null; busyId?: string | null } = {}) => {
     const state = { badgePhotos: over.rows ?? [], badgeDisputes: over.disputes === undefined ? [DISPUTED] : over.disputes, busyId: over.busyId ?? null, catalogue: null, who: { name: 'Amina Otieno' } } as unknown as TowerState;
-    const actions = { client: () => null, decideBadgePhoto: vi.fn(async () => null), takeOffBadgePhoto: takeOff, putBackBadgePhoto: putBack, findBadgePhoto: find, readRenewedId: renewed } as unknown as TowerActions;
+    const actions = { client: () => null, decideBadgePhoto: vi.fn(async () => null), takeOffBadgePhoto: takeOff, putBackBadgePhoto: putBack, findBadgePhoto: find, readRenewedId: renewed, badgePhotoReach: reach } as unknown as TowerActions;
     await act(async () => render(<BadgePhotosPanel state={state} actions={actions} />, host));
   };
   const text = () => host.textContent ?? '';
@@ -257,6 +259,81 @@ describe('a badge photo said not to be the driver, taken off, or a renewed card'
     await show({ busyId: 'did:glos:neema' });
     expect(button('tower.badgePhotos.putBackAsk')?.disabled).toBe(true);
     expect(button('tower.badgePhotos.takeOffAsk')?.disabled).toBe(true);
+  });
+
+  /*
+   * 2026-12-06 — THE CALL BUTTON (the owner: "fixthe recommended weaknesses", the third of the five): a courier is called
+   * themselves, a fleet's driver through their office; the number is asked only when the button is pressed, and handed to the
+   * phone or computer as a call link, never printed.
+   */
+  const callLink = () => withText(host, 'a', t('tower.badgePhotos.callNow')) as HTMLAnchorElement | undefined;
+
+  it('calls a courier themselves: the number asked only when pressed, then dialled from a call link, never printed', async () => {
+    await show({ disputes: [{ ...DISPUTED, reach: 'driver' }] });
+    // Nothing asked by the list itself: the number is looked up when somebody presses, one driver at a time.
+    expect(reach).not.toHaveBeenCalled();
+    expect(text()).toContain(t('tower.badgePhotos.callDriverNote'));
+    expect(button('tower.badgePhotos.callOffice')).toBeUndefined();
+    expect(host.querySelector('a[href^="tel:"]')).toBeNull();
+    await tap(button('tower.badgePhotos.callDriver'));
+    expect(reach).toHaveBeenCalledTimes(1);
+    expect(reach).toHaveBeenCalledWith('did:glos:neema');
+    // A call link the person presses, with the number as the phone app takes it — and nowhere on the screen.
+    expect(callLink()?.getAttribute('href')).toBe('tel:+254712345678');
+    expect(text()).not.toMatch(/712|345 ?678/);
+    expect(text()).toContain(t('tower.badgePhotos.callNowNote'));
+    expect(text()).not.toContain(t('tower.badgePhotos.callDriverNote'));
+    expect(button('tower.badgePhotos.callDriver')).toBeUndefined();
+    // Gone with the row: the list read again without them, then with them, asks again.
+    await show({ disputes: [] });
+    await show({ disputes: [{ ...DISPUTED, reach: 'driver' }] });
+    expect(callLink()).toBeUndefined();
+    expect(button('tower.badgePhotos.callDriver')?.disabled).toBe(false);
+  });
+
+  it('a fleet’s driver is called through their office; with no number held, the row says nobody can be called', async () => {
+    reach = vi.fn(async () => ({ who: 'office', held: false }));
+    await show({ disputes: [{ ...DISPUTED, reach: 'office' }] });
+    expect(button('tower.badgePhotos.callDriver')).toBeUndefined();
+    expect(text()).toContain(t('tower.badgePhotos.callOfficeNote'));
+    await tap(button('tower.badgePhotos.callOffice'));
+    expect(callLink()).toBeUndefined();
+    expect(text()).toContain(t('tower.badgePhotos.callNoneOffice'));
+    // Asked once: pressing again would only say it again.
+    expect(button('tower.badgePhotos.callOffice')?.disabled).toBe(true);
+    // A courier with no phone on record: said in their own words.
+    reach = vi.fn(async () => ({ who: 'driver', held: false }));
+    await show({ disputes: [] });
+    await show({ disputes: [{ ...DISPUTED, reach: 'driver' }] });
+    await tap(button('tower.badgePhotos.callDriver'));
+    expect(text()).toContain(t('tower.badgePhotos.callNoneDriver'));
+    expect(callLink()).toBeUndefined();
+  });
+
+  it('a refusal is said on the row, and the button can be pressed again', async () => {
+    reach = vi.fn(async () => ({ code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: 'This driver has no badge photo waiting after “This is not me”: there is nobody to call about it', retryable: false }));
+    await show({ disputes: [{ ...DISPUTED, reach: 'driver' }] });
+    await tap(button('tower.badgePhotos.callDriver'));
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe('This driver has no badge photo waiting after “This is not me”: there is nobody to call about it');
+    expect(callLink()).toBeUndefined();
+    expect(button('tower.badgePhotos.callDriver')?.disabled).toBe(false);
+    reach.mockResolvedValueOnce({ who: 'driver', held: true, phone: '+254712345678' });
+    await tap(button('tower.badgePhotos.callDriver'));
+    expect(reach).toHaveBeenCalledTimes(2);
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(callLink()?.getAttribute('href')).toBe('tel:+254712345678');
+  });
+
+  it('presses once while the number is being asked', async () => {
+    let answer: (v: unknown) => void = () => undefined;
+    reach = vi.fn(() => new Promise((resolve) => (answer = resolve)));
+    await show({ disputes: [{ ...DISPUTED, reach: 'driver' }] });
+    await tap(button('tower.badgePhotos.callDriver'));
+    expect(button('tower.badgePhotos.callDriver')?.disabled).toBe(true);
+    await tap(button('tower.badgePhotos.callDriver'));
+    expect(reach).toHaveBeenCalledTimes(1);
+    await act(async () => answer({ who: 'driver', held: true, phone: '+254712345678' }));
+    expect(callLink()?.getAttribute('href')).toBe('tel:+254712345678');
   });
 
   it('finds a driver by their badge number, and takes the photo counters show off only with a reason', async () => {

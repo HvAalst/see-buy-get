@@ -23,7 +23,7 @@ import { LIVE_READ_GAP_MS, openLive, throttleReads, type LiveState } from '../..
 import { readsAgainLive } from './live';
 import type { ConstraintView } from './logic';
 import type { EntityPricing, EntityRow } from './money';
-import type { ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgePhotoRow, ClaimDecision, ClaimRow, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, RiderIdRow, StalledRow } from './queues';
+import type { ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgePhotoRow, BadgeReach, ClaimDecision, ClaimRow, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, RiderIdRow, StalledRow } from './queues';
 import type { HoldRow } from './screens/HeldPayPanel';
 import { amount } from './queues';
 import type { RiskLevel, RiskRegisterView, RiskSubject, RiskThreat } from './risks';
@@ -416,6 +416,12 @@ export interface TowerActions {
   takeOffBadgePhoto(did: string, reason: string): Promise<SbgError | null>;
   /** 2026-12-05 — a photo a driver said is not them, shown at counters again, with the reason they and their office are shown. */
   putBackBadgePhoto(did: string, reason: string): Promise<SbgError | null>;
+  /**
+   * 2026-12-06 — the number behind the call button on a badge photo a driver said is not them, asked when it is pressed: held by
+   * the row that asked and dialled from there, never kept in the console's state and never printed. The refusal comes back to
+   * the row; null when nobody is signed in.
+   */
+  badgePhotoReach(did: string): Promise<BadgeReach | SbgError | null>;
   /** 2026-12-05 — a driver by their badge number, for taking a badge photo off: their row, none, or the refusal. */
   findBadgePhoto(badge: string): Promise<{ items: BadgeFoundRow[] } | SbgError>;
   /**
@@ -1935,6 +1941,15 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.putBack') }));
         await loadQueues(client);
         return null;
+      },
+      // 2026-12-06 — asked when the call button is pressed, and handed to that row alone: a phone number copied into the
+      // console's state would outlive the look the server receipted for it (as courierContact).
+      badgePhotoReach: async (did: string): Promise<BadgeReach | SbgError | null> => {
+        const client = clientRef.current;
+        if (!client) return null;
+        const { data, error } = await client.api.badgePhotoReach(did);
+        if (error) return error;
+        return narrow<BadgeReach>(data);
       },
       findBadgePhoto: async (badge: string): Promise<{ items: BadgeFoundRow[] } | SbgError> => {
         const client = clientRef.current;
