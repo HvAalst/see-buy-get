@@ -116,7 +116,8 @@ describe('a business’s parcel delivered to its own place', () => {
   /** A rider near the shop takes the load, at their own price. */
   const aRiderTakes = (freightId: string) => {
     const drivers = app.get(DriverService);
-    const rider = drivers.register({ displayName: `Otieno ${seq}`, fullName: 'Otieno Rider', nationalId: `ID-BPO-R-${digits()}`, mobile: `+2547${digits()}1`.slice(0, 13), licenceClasses: ['bike'] } as never);
+    const nationalId = `ID-BPO-R-${digits()}`;
+    const rider = drivers.register({ displayName: `Otieno ${seq}`, fullName: 'Otieno Rider', nationalId, mobile: `+2547${digits()}1`.slice(0, 13), licenceClasses: ['bike'] } as never);
     const bike = app.get(VehicleService).register({ plate: `KMA ${digits().slice(0, 3)}X`, vehicleClass: 'bike', ownerName: 'Otieno' } as never);
     app.get(FleetService).couple(rider.did, bike.vehicleId);
     declared(app, 'driver', rider.did);
@@ -126,7 +127,7 @@ describe('a business’s parcel delivered to its own place', () => {
     expect(offer).toBeDefined();
     dispatch.claim(offer!.offerId);
     // 2026-12-04 — the pass on the rider's phone: its QR code as scanned, its secret and all (the review of 12-04).
-    return { did: rider.did, badge: drivers.get(rider.did).badgeId!, pass: app.get(FleetService).handoverQrFor(rider.did)! };
+    return { did: rider.did, badge: drivers.get(rider.did).badgeId!, pass: app.get(FleetService).handoverQrFor(rider.did)!, nationalId };
   };
 
   it('goes to the shop nearest its place, then a driver’s load to its door — handed over by pass, billed when taken, signed for at the door', async () => {
@@ -217,8 +218,18 @@ describe('a business’s parcel delivered to its own place', () => {
     // suggestions"): their name and the plate of their shift, kept on no phone; a counter's read, not a driver's.
     const shownAs = await http().post('/v1/sbg/fleet/badges/read').set(kisumu.token).send({ driverBadgeId: rider.pass }).expect(201);
     expect(shownAs.headers['cache-control']).toMatch(/no-store/);
-    expect(shownAs.body).toEqual({ badgeId: rider.badge, name: expect.stringMatching(/^Otieno/), plate: expect.any(String) });
+    // 2026-12-06 — the rider has no badge photo: the counter may check the number on their card (the owner: "we can ask the
+    // number on the id document for dutch nationals"), with the country they work in for the line under the field.
+    expect(shownAs.body).toEqual({ badgeId: rider.badge, name: expect.stringMatching(/^Otieno/), plate: expect.any(String), idCheck: true, workCountry: 'KE' });
     await http().post('/v1/sbg/fleet/badges/read').set(riderToken).send({ driverBadgeId: rider.pass }).expect(403);
+    // Told only whether it is the number they signed up with, typed as people type it; never kept, never read by a driver.
+    const checked = await http().post('/v1/sbg/fleet/badges/check-id').set(kisumu.token).send({ driverBadgeId: rider.pass, idNumber: ` ${rider.nationalId.toLowerCase()} ` }).expect(201);
+    expect(checked.headers['cache-control']).toMatch(/no-store/);
+    expect(checked.body).toEqual({ matches: true });
+    expect((await http().post('/v1/sbg/fleet/badges/check-id').set(kisumu.token).send({ driverBadgeId: rider.pass, idNumber: 'ID-BPO-NOBODY' }).expect(201)).body).toEqual({ matches: false });
+    expect((await http().post('/v1/sbg/fleet/badges/check-id').set(kisumu.token).send({ driverBadgeId: rider.pass }).expect(400)).body).toMatchObject({ code: 'FIELD_REQUIRED', params: { field: 'idNumber' } });
+    await http().post('/v1/sbg/fleet/badges/check-id').set(kisumu.token).send({ driverBadgeId: rider.pass, idNumber: 'X'.repeat(41) }).expect(400);
+    await http().post('/v1/sbg/fleet/badges/check-id').set(riderToken).send({ driverBadgeId: rider.pass, idNumber: rider.nationalId }).expect(403);
     expect(await http().post(`/v1/sbg/agents/${kisumu.did}/door-handovers/${id}`).set(kisumu.token).send({ badge: rider.pass }).expect(201).then((r) => r.body)).toEqual([]);
     const handed = app.get(ParcelService).get(id);
     expect(handed).toMatchObject({ status: 'Delivered', doorLoad: { freightId: load.freightId, code: load.code } });
