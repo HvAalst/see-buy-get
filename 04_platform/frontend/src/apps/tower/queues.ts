@@ -414,8 +414,9 @@ export interface BadgeIdMissRow {
 
 /**
  * 2026-12-06 — A SHOP OR HUB WHERE THE ID NUMBERS TYPED WERE NOT THE DRIVER'S FOR FIVE OR MORE DIFFERENT DRIVERS IN A DAY (the
- * owner: "fix as recommended", the fifth): its name, how many drivers, since when, until one of us has looked into it. Never a
- * number, never which drivers, never who at the counter typed it. What was found there before beside it, the latest first.
+ * owner: "fix as recommended", the fifth), one in four of the drivers checked there or more (the third of "fix all as
+ * recommended"): its name, how many drivers, since when, until one of us has looked into it. Never a number, never which
+ * drivers, never who at the counter typed it. What was found there before beside it, the latest first.
  */
 export interface BadgeIdMissCounterRow {
   /** The shop's or hub's DID. */
@@ -426,6 +427,11 @@ export interface BadgeIdMissCounterRow {
   drivers: number;
   since: string;
   toldAt: string;
+  /**
+   * 2026-12-06 — of the day it was last listed (the owner: "fix all as recommended", the third): of the drivers an ID number was
+   * typed for there, how many it was not theirs for; up to date through that day. None on a row listed before it was counted.
+   */
+  share?: { missed: number; checked: number };
   before?: IdMissCounterStep[];
 }
 
@@ -437,6 +443,8 @@ export interface IdMissCounterStep {
   act: 'told' | 'seen' | 'called';
   at: string;
   drivers: number;
+  /** 2026-12-06 — of `told`: the drivers an ID number was typed for there that day, theirs or not. */
+  checked?: number;
   by?: string;
   reason?: string;
   reach?: 'shop' | 'hub';

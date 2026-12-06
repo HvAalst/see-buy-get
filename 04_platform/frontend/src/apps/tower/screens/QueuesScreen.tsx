@@ -1131,7 +1131,11 @@ function BadgeIdMissCounterRowView({ row, state, actions, kept }: { row: BadgeId
           <div class="ctbl__strong">{name}</div>
           {sub ? <div class="ctbl__sub">{sub}</div> : null}
         </td>
-        <td class="ctbl__sub">{t('tower.badgePhotos.idMissCounters.drivers', { count: row.drivers, date: new Date(row.since).toLocaleDateString(readerLocale()) })}</td>
+        <td class="ctbl__sub">
+          {t('tower.badgePhotos.idMissCounters.drivers', { count: row.drivers, date: new Date(row.since).toLocaleDateString(readerLocale()) })}
+          {/* 2026-12-06 — of how many drivers checked there that day (the owner: "fix all as recommended", the third). */}
+          {row.share ? <div>{t('tower.badgePhotos.idMissCounters.share', { missed: row.share.missed, checked: row.share.checked })}</div> : null}
+        </td>
         <td>
           <span class="twr-clear__act">
             <button

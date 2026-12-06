@@ -2,7 +2,7 @@ import { randomBytes } from 'crypto';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
-import type { IdMissCounterCase, IdMissCounterStep } from './fleet.types';
+import type { IdMissCounterCase, IdMissCounterShare, IdMissCounterStep } from './fleet.types';
 
 /**
  * 2026-12-06 — NUMBERS TYPED AT A SHOP OR HUB THAT WERE NOT THE DRIVER'S, COUNTED FOR THE COUNTER TOO (the owner: "fix as
@@ -12,8 +12,15 @@ import type { IdMissCounterCase, IdMissCounterStep } from './fleet.types';
  * the fifth, staff are told the counter's name and how many drivers, until one of them has looked into it. Never a number,
  * never which drivers, never who at the counter typed it. A day is as a driver's: from the first after the last ran out.
  * Numbers typed by SeeBuyGet staff count against the driver only: staff are not a counter of the network's.
+ *
+ * 2026-12-06 — AND ONLY WHEN THEY ARE ONE IN FOUR OF THE DRIVERS CHECKED THERE THAT DAY (the owner: "fix all as recommended",
+ * the third): a busy hub that checks a hundred drivers is not before staff for five honest slips nobody took back. Each driver
+ * a number was typed for is counted once a day, theirs or not, so typing one driver's right number again and again cannot
+ * thin the share out.
  */
 export const ID_MISS_COUNTER_TOLD_AT = 5;
+/** The drivers a number was not theirs for are at least one in this many of the drivers checked there that day. */
+export const ID_MISS_COUNTER_SHARE = 4;
 
 /** The counter a number was typed at, as the controller says it (PudoController.counterPlace). */
 export interface CounterPlace {
@@ -28,6 +35,11 @@ export interface CounterPlace {
 interface CounterDay {
   since: string;
   misses: Array<{ driver: string; at: string }>;
+  /**
+   * 2026-12-06 — every driver a number was typed for here in this day, theirs or not, each once: what share were not theirs
+   * (the owner: "fix all as recommended", the third). A day kept before had none: its drivers with a miss are all it checked.
+   */
+  checked?: string[];
   /** Staff were told in this day: once a day. */
   toldAt?: string;
 }
@@ -37,12 +49,23 @@ type CounterCase = IdMissCounterCase & { driverDids: string[] };
 
 /** A counter's misses of a day kept: the latest. */
 const MISSES_KEPT = 200;
+/** The drivers checked at a counter in a day kept: the latest. Past it fewer are counted checked, which only tells staff sooner. */
+const CHECKED_KEPT = 1000;
 /** A counter's steps kept: the latest. */
 const STEPS_KEPT = 20;
 /** What staff found before at a counter, shown with its row: the latest. */
 const BEFORE_SHOWN = 3;
 
 const driversOf = (misses: CounterDay['misses']): string[] => [...new Set(misses.map((m) => m.driver))];
+/** The drivers a day checked: each with a miss among them, whether or not the day kept them. */
+const checkedOf = (day: CounterDay): string[] => [...new Set([...(day.checked ?? []), ...driversOf(day.misses)])];
+/** Of a day: how many drivers a number was not theirs for, of how many checked. */
+const shareOf = (day: CounterDay): IdMissCounterShare => ({ missed: driversOf(day.misses).length, checked: checkedOf(day).length });
+/** A day's drivers checked, with this one: each once, the latest kept. The same list when they were already in it. */
+const withChecked = (day: CounterDay, driver: string): string[] => {
+  const was = day.checked ?? [];
+  return was.includes(driver) ? was : [...was, driver].slice(-CHECKED_KEPT);
+};
 
 export class IdMissCounters {
   // keyed by the shop's or hub's DID
@@ -63,22 +86,29 @@ export class IdMissCounters {
     }
   }
 
-  /** A number that was not the driver's, typed at this counter: the fifth different driver of its day tells staff. */
+  /**
+   * A number that was not the driver's, typed at this counter: the fifth different driver of its day tells staff, when they
+   * are at least one in four of the drivers checked there that day (2026-12-06, the owner: "fix all as recommended", the third).
+   */
   missed(place: CounterPlace, driver: string, now: number): void {
     const at = new Date(now).toISOString();
-    const was = this.days.get(place.did);
-    const day: CounterDay = was && now - Date.parse(was.since) < this.dayMs ? was : { since: at, misses: [] };
+    const day = this.dayOf(place.did, now);
     day.misses = [...day.misses, { driver, at }].slice(-MISSES_KEPT);
+    day.checked = withChecked(day, driver);
     const open = this.open.get(place.did);
     const named = { ...(place.name?.trim() ? { name: place.name.trim() } : {}), ...(place.kind ? { kind: place.kind } : {}), ...(place.country ? { country: place.country } : {}) };
     if (day.toldAt) {
-      // Told already in this day: a driver new to what waits is one more before staff.
+      // Told already in this day: a driver new to what waits is one more before staff, and the day's share is as it is now.
       this.days.set(place.did, day);
-      if (open && !open.driverDids.includes(driver)) this.open.set(place.did, { ...open, ...named, drivers: open.drivers + 1, driverDids: [...open.driverDids, driver] });
+      if (open) {
+        const added = open.driverDids.includes(driver) ? {} : { drivers: open.drivers + 1, driverDids: [...open.driverDids, driver] };
+        this.open.set(place.did, { ...open, ...named, ...added, share: shareOf(day) });
+      }
       return;
     }
     const drivers = driversOf(day.misses);
-    if (drivers.length < ID_MISS_COUNTER_TOLD_AT) {
+    const checked = checkedOf(day).length;
+    if (drivers.length < ID_MISS_COUNTER_TOLD_AT || drivers.length * ID_MISS_COUNTER_SHARE < checked) {
       this.days.set(place.did, day);
       return;
     }
@@ -86,18 +116,35 @@ export class IdMissCounters {
     this.days.set(place.did, day);
     // Before staff: a new case, or one not yet looked into told again, with this day's drivers added to it once each.
     const all = open ? [...new Set([...open.driverDids, ...drivers])] : drivers;
-    this.open.set(place.did, { ...named, drivers: all.length, driverDids: all, since: open?.since ?? day.since, toldAt: at });
-    this.note(place.did, { act: 'told', at, drivers: drivers.length });
+    this.open.set(place.did, { ...named, drivers: all.length, driverDids: all, since: open?.since ?? day.since, toldAt: at, share: { missed: drivers.length, checked } });
+    this.note(place.did, { act: 'told', at, drivers: drivers.length, checked });
   }
 
-  /** The right number for this driver at this counter: its misses for them of the last hour taken back, while staff were not told. */
+  /**
+   * The right number for this driver at this counter: one more driver checked there that day, each once (2026-12-06). While
+   * staff were not told, its misses for them of the last hour are taken back: slips of the finger. Once told, the day's share
+   * before staff is as it is now.
+   */
   matched(placeDid: string, driver: string, now: number): void {
-    const day = this.days.get(placeDid);
-    if (!day || day.toldAt || now - Date.parse(day.since) >= this.dayMs) return;
-    const kept = day.misses.filter((m) => !(m.driver === driver && now - Date.parse(m.at) <= this.slipMs));
-    if (kept.length === day.misses.length) return;
-    if (kept.length) this.days.set(placeDid, { ...day, misses: kept });
-    else this.days.delete(placeDid);
+    const day = this.dayOf(placeDid, now);
+    const checked = withChecked(day, driver);
+    if (day.toldAt) {
+      if (checked === day.checked) return;
+      const told = { ...day, checked };
+      this.days.set(placeDid, told);
+      const open = this.open.get(placeDid);
+      if (open) this.open.set(placeDid, { ...open, share: shareOf(told) });
+      return;
+    }
+    const misses = day.misses.filter((m) => !(m.driver === driver && now - Date.parse(m.at) <= this.slipMs));
+    if (this.days.has(placeDid) && checked === day.checked && misses.length === day.misses.length) return;
+    this.days.set(placeDid, { ...day, misses, checked });
+  }
+
+  /** This counter's day: the one running, or a new one from now. */
+  private dayOf(placeDid: string, now: number): CounterDay {
+    const was = this.days.get(placeDid);
+    return was && now - Date.parse(was.since) < this.dayMs ? was : { since: new Date(now).toISOString(), misses: [] };
   }
 
   /** The counters waiting on staff, told longest ago first: name, how many drivers, since when, and what was found before. */
@@ -114,6 +161,7 @@ export class IdMissCounters {
           drivers: c.drivers,
           since: c.since,
           toldAt: c.toldAt,
+          ...(c.share ? { share: c.share } : {}),
           ...(before.length ? { before } : {}),
         };
       })
@@ -157,7 +205,12 @@ export class IdMissCounters {
     const nobody = `closed:${randomBytes(6).toString('hex')}`;
     for (const did of [...this.days.keys()]) {
       const day = this.days.get(did);
-      if (day?.misses.some((m) => m.driver === driver)) this.days.set(did, { ...day, misses: day.misses.map((m) => (m.driver === driver ? { ...m, driver: nobody } : m)) });
+      if (!day || !(day.misses.some((m) => m.driver === driver) || day.checked?.includes(driver))) continue;
+      this.days.set(did, {
+        ...day,
+        misses: day.misses.map((m) => (m.driver === driver ? { ...m, driver: nobody } : m)),
+        ...(day.checked ? { checked: day.checked.map((d) => (d === driver ? nobody : d)) } : {}),
+      });
     }
     for (const did of [...this.open.keys()]) {
       const c = this.open.get(did);

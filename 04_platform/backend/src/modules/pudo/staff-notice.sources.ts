@@ -64,7 +64,7 @@ export interface NoticeReads {
     badgePhotoDisputes?(): Array<{ did: string; portraitDisputed?: { saidAt?: string } }>;
     /** 2026-12-06 — drivers whose ID numbers typed at counters were not theirs, three or more in a day, until one of us looks. */
     badgeIdMissCases?(): Array<{ did: string; toldAt: string }>;
-    /** 2026-12-06 — shops and hubs where those numbers were not the driver's for five or more drivers in a day, with where they are. */
+    /** 2026-12-06 — shops and hubs where those numbers were not the driver's for five or more drivers in a day (one in four checked there or more), with where they are. */
     badgeIdMissCounterCases?(): Array<{ did: string; toldAt: string; country?: string }>;
   };
   fleets?: { setupWaiting(): Array<{ did: string; jurisdiction?: string; step: 'papers' | 'approve' | 'bond'; first?: First }> };

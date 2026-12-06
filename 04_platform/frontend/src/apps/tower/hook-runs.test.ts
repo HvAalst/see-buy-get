@@ -373,7 +373,8 @@ describe('the console, a badge photo said not to be the driver, taken off, or a 
 
   // 2026-12-06 — the owner: "fix as recommended", the fifth: a shop or hub where five or more drivers' numbers were not theirs.
   it('a shop or hub where ID numbers were not the drivers’: read in the badge photos’ own answer; looked into with what was found and who; said; the lists read again', async () => {
-    const COUNTER = { did: 'did:glos:shop-mawe', name: 'Mawe Shop', kind: 'shop', country: 'KE', drivers: 5, since: SENT, toldAt: SENT };
+    // 2026-12-06 — with of how many drivers checked there, carried as the server says it (the owner: "fix all as recommended", the third).
+    const COUNTER = { did: 'did:glos:shop-mawe', name: 'Mawe Shop', kind: 'shop', country: 'KE', drivers: 5, since: SENT, toldAt: SENT, share: { missed: 5, checked: 7 } };
     const NOTHING_WAITS: SbgError = { code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: 'Nothing waits about the ID numbers typed at this shop or hub: somebody has looked into it already', retryable: false };
     const server = standInServer({ badgePhotoQueue: { data: { items: [], disputed: [], idMisses: [], idMissCounters: [COUNTER] } } });
     const app = await runTowerApp(server, { roles: ['vetting'] });

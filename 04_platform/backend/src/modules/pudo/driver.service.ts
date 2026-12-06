@@ -1016,7 +1016,8 @@ export class DriverService {
     if (matches) this.idMatchedAt(did, key, now);
     else this.idMissedAt(did, at, key, now);
     // 2026-12-06 — and for the shop or hub it was typed at: the fifth different driver of a counter's day tells staff (the
-    // owner: "fix as recommended", the fifth). Staff in the console are not a counter of the network's.
+    // owner: "fix as recommended", the fifth), when they are one in four of the drivers checked there that day; a right number
+    // counts its driver as checked (the owner: "fix all as recommended", the third). Staff in the console are not a counter.
     if (at && !at.staff) {
       if (matches) this.idMissCounters.matched(at.did, did, now);
       else this.idMissCounters.missed(at, did, now);
@@ -1025,8 +1026,9 @@ export class DriverService {
   }
 
   /**
-   * 2026-12-06 — the shops and hubs where numbers typed were not the driver's for five or more different drivers in a day,
-   * waiting on staff, told longest ago first: the counter's name and how many drivers, never a number or a driver.
+   * 2026-12-06 — the shops and hubs where numbers typed were not the driver's for five or more different drivers in a day, one
+   * in four of those checked there or more, waiting on staff, told longest ago first: the counter's name, how many drivers and
+   * of how many checked, never a number or a driver.
    */
   badgeIdMissCounterCases() {
     return this.idMissCounters.cases();

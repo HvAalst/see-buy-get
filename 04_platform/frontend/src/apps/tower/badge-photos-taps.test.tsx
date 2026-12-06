@@ -912,6 +912,17 @@ describe('a shop or hub where ID numbers typed were not the drivers’', () => {
     expect(button('tower.badgePhotos.idMisses.seenAsk')).toBeUndefined();
   });
 
+  // 2026-12-06 — of how many drivers checked there (the owner: "fix all as recommended", the third).
+  it('says of how many drivers checked there on the day staff were told — and nothing of it on a row listed before that was counted', async () => {
+    await show({ counters: [{ ...COUNTER, drivers: 6, share: { missed: 6, checked: 22 } }] });
+    expect(text()).toContain(t('tower.badgePhotos.idMissCounters.share', { missed: 6, checked: 22 }));
+    // Both numbers are said, in whichever order the language puts them.
+    expect(t('tower.badgePhotos.idMissCounters.share', { missed: 6, checked: 22 })).toMatch(/\b6\b[\s\S]*\b22\b|\b22\b[\s\S]*\b6\b/);
+    expect(host.querySelector('td.ctbl__sub > div')?.textContent).toBe(t('tower.badgePhotos.idMissCounters.share', { missed: 6, checked: 22 }));
+    await show();
+    expect(host.querySelector('td.ctbl__sub > div')).toBeNull();
+  });
+
   it('with no name kept, says what it is — a shop, a hub, or either — and never says it twice', async () => {
     await show({ counters: [{ ...COUNTER, name: undefined }] });
     expect(host.querySelector('.ctbl__strong')?.textContent).toBe(t('tower.badgePhotos.idMissCounters.aShop'));

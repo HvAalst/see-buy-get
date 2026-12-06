@@ -561,8 +561,21 @@ export class IdMissCounterCase {
   since: string;
   /** When staff were last told: a later day's fifth driver tells them again. */
   toldAt: string;
+  /**
+   * 2026-12-06 — of the day staff were last told of (the owner: "fix all as recommended", the third): how many of the drivers
+   * checked there a number was not theirs for, kept up to date through that day. None on what was told before it was counted.
+   */
+  share?: IdMissCounterShare;
   /** What staff found before at this counter, newest first: when, by whom, and what they wrote. */
   before?: IdMissCounterStep[];
+}
+
+/** 2026-12-06 — of one day at a shop or hub: the drivers an ID number typed there was not theirs for, of all checked there. */
+export class IdMissCounterShare {
+  /** The different drivers an ID number typed there was not theirs for. */
+  missed: number;
+  /** The different drivers an ID number was typed for there, theirs or not: `missed` among them. */
+  checked: number;
 }
 
 /**
@@ -574,6 +587,8 @@ export class IdMissCounterStep {
   at: string;
   /** How many different drivers: of that day, for `told`; of what was looked into, for `seen`; of what waited, for `called`. */
   drivers: number;
+  /** 2026-12-06 — of `told`: the different drivers an ID number was typed for there that day, theirs or not. */
+  checked?: number;
   /** Of `seen`: who looked into it, and what they wrote. Of `called`: who asked for the number. */
   by?: string;
   reason?: string;

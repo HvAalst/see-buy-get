@@ -420,7 +420,7 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
       riders.push({ did: r.did, idNo, pass: shifts.handoverQrFor(r.did)! });
     }
     const check = (who: { authorization: string }, pass: string) => http().post('/v1/sbg/fleet/badges/check-id').set(who).send({ driverBadgeId: pass, idNumber: `ID-NOT-${digits()}` });
-    type CounterRow = { did: string; name?: string; kind?: string; country?: string; drivers: number; since: string; toldAt: string };
+    type CounterRow = { did: string; name?: string; kind?: string; country?: string; drivers: number; since: string; toldAt: string; share?: { missed: number; checked: number } };
     const listed = async () => ((await http().get('/v1/sbg/fleet/drivers/badge-photos').set(staff).expect(200)).body.idMissCounters as CounterRow[]).filter((r) => r.did === shopDid);
     const seen = (who: { authorization: string }, body: Record<string, unknown>) => http().post(`/v1/sbg/fleet/counters/${shopDid}/badge-id-misses/seen`).set(who).send(body);
 
@@ -430,9 +430,10 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
     // Staff typing for the fifth is no counter's.
     expect((await check(staff, riders[4].pass).expect(201)).body).toEqual({ matches: false });
     expect(await listed()).toEqual([]);
-    // The fifth at the shop: before staff by the shop's name, which it is, where, and how many drivers.
+    // The fifth at the shop: before staff by the shop's name, which it is, where, and how many drivers — of how many checked
+    // there that day: staff's typing is no counter's (the owner: "fix all as recommended", the third).
     expect((await check(shop, riders[4].pass).expect(201)).body).toEqual({ matches: false });
-    expect(await listed()).toEqual([{ did: shopDid, name: shopName, kind: 'shop', country: 'KE', drivers: 5, since: expect.any(String), toldAt: expect.any(String) }]);
+    expect(await listed()).toEqual([{ did: shopDid, name: shopName, kind: 'shop', country: 'KE', drivers: 5, since: expect.any(String), toldAt: expect.any(String), share: { missed: 5, checked: 5 } }]);
     const list = JSON.stringify(await listed());
     for (const r of riders) {
       expect(list).not.toContain(r.did);

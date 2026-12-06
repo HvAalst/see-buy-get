@@ -4505,7 +4505,8 @@ export class SbgController {
     if (this.badgePictureOf(ours.driverDid)) throw refused('INVALID_STATE', said('refuse.driver.idCheckPhotoShown'));
     // 2026-12-06 — a number that is not theirs is counted, with the counter it was typed at: the third in a day tells the
     // driver, their office and staff (the owner: "fix 3 and 4", the third). Never the number. 2026-12-06 — and for the
-    // counter too: the fifth different driver of its day tells staff (the owner: "fix as recommended", the fifth).
+    // counter too: the fifth different driver of its day tells staff (the owner: "fix as recommended", the fifth), when they
+    // are one in four of the drivers checked there that day (the owner: "fix all as recommended", the third).
     return { matches: this.drivers.checkNumberOnCard(ours.driverDid, dto.idNumber, { foreignDocument: dto.foreignDocument }, this.counterPlace(actor)) };
   }
 
@@ -7789,7 +7790,8 @@ export class SbgController {
       }),
       // 2026-12-06 — shops and hubs where numbers typed were not the driver's for five or more different drivers in a day (the
       // owner: "fix as recommended", the fifth): the counter's name and how many drivers — never a number, a driver, or who
-      // typed — and what staff found there before.
+      // typed — and what staff found there before. 2026-12-06 — and of how many drivers checked there that day (the owner:
+      // "fix all as recommended", the third).
       idMissCounters: this.drivers.badgeIdMissCounterCases(),
       // 2026-12-06 — every driver staff stopped (the owner: "fix all as recommended", the first), the longest stopped first:
       // where they are let drive again once the case that stopped them has left its own list. Who the call button rings.

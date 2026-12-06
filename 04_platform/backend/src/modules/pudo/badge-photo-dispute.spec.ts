@@ -846,9 +846,12 @@ describe('a badge photo said not to be the driver, taken off or put back, and a 
       expect(drivers.badgeIdMissCounterCases()).toEqual([]);
       // Nothing waits: its number is handed to nobody (the owner: "fix all as recommended", the second).
       expect(drivers.idMissCounterWaiting(PLACE.did)).toBe(false);
-      // The fourth again, past the hour: five different drivers.
+      // A sixth driver's own number at the shop: one more driver checked there (the owner: "fix all as recommended", the third).
+      const sixth = rider('KE-60026');
+      expect(drivers.checkNumberOnCard(sixth.did, 'KE-60026', {}, PLACE, t0 + HOUR + 30_000)).toBe(true);
+      // The fourth again, past the hour: five different drivers, of the six checked there.
       drivers.checkNumberOnCard(five[3].did, 'KE-69002', {}, PLACE, t0 + 3 * HOUR);
-      expect(drivers.badgeIdMissCounterCases()).toEqual([{ did: PLACE.did, name: 'Five Shop', kind: 'shop', country: 'KE', drivers: 5, since: '2026-12-06T09:00:00.000Z', toldAt: '2026-12-06T11:00:00.000Z' }]);
+      expect(drivers.badgeIdMissCounterCases()).toEqual([{ did: PLACE.did, name: 'Five Shop', kind: 'shop', country: 'KE', drivers: 5, since: '2026-12-06T09:00:00.000Z', toldAt: '2026-12-06T11:00:00.000Z', share: { missed: 5, checked: 6 } }]);
       expect(drivers.idMissCounterWaiting(PLACE.did)).toBe(true);
       expect(drivers.idMissCounterWaiting('did:glos:shop-elsewhere')).toBe(false);
       const shown = JSON.stringify(drivers.badgeIdMissCounterCases());
