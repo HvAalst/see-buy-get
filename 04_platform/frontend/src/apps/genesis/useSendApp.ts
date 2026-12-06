@@ -998,10 +998,6 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
     [client, loadParcels],
   );
 
-  /**
-   * 2026-11-06 — DROPPED OFF AT ANOTHER SHOP: what it would cost from there (asked, nothing done), and moving it at the price
-   * the sender was shown. The move answers the server's refusal in its own words, or nothing; done, the parcel is read again.
-   */
   /** 2026-11-21 — a booking paid online (the payments plan, 5a): whether it can be, and the latest payment. */
   const bookingPay = useCallback(
     async (id: string): Promise<BookingPayView | null> => {
@@ -1053,6 +1049,10 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
     [client],
   );
 
+  /**
+   * 2026-11-06 — DROPPED OFF AT ANOTHER SHOP: what it would cost from there (asked, nothing done), and moving it at the price
+   * the sender was shown. The move answers the server's refusal in its own words, or nothing; done, the parcel is read again.
+   */
   const movePreview = useCallback(
     async (id: string, to: string): Promise<MoveView | null> => {
       if (!client) return null;

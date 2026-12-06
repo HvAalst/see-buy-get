@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { takeOfferPin } from '../../shared/account/PasskeyOffer';
 import { standInPhone } from '../../shared/hookHarness';
+import { t } from '../../shared/i18n';
 import { followLink, resetLaunchForTests } from '../../shared/launch';
 import { readDid, readPhone } from './api';
 import './english';
@@ -327,5 +328,126 @@ describe('tracking', () => {
     expect(app.state.result).toEqual({ parcelId: 'T-2', status: 'On_Bus' });
     expect(app.state.key).toBe('T-2');
     expect(app.state.recent).toEqual(['T-2']);
+  });
+});
+
+/*
+ * 2026-12-06 — THE MONEY A SENDER MOVES (the owner: "fixthe recommended weaknesses", the fourth of the five): whether a booking
+ * can be paid online and where to go to pay, calling a booking off before it is handed in, and moving a parcel dropped off at
+ * another shop at the price the sender was shown. What is sent, what comes back to the screen, what is read again, and a
+ * session the server ended signing the person out: run, not read.
+ */
+describe('paying, calling off and moving a booking', () => {
+  const PAY = { offered: true, amount: 12.5, currency: 'EUR', status: 'open', checkoutUrl: 'https://pay.example/checkout/tr_1' };
+  const PARCEL = { parcelId: 'PUD-77', status: 'Booked' };
+  const MOVE = { parcelId: 'PUD-77', from: { did: SHOP_A.did, shopName: SHOP_A.shopName }, to: { did: SHOP_C.did, shopName: SHOP_C.shopName }, was: 450, now: 480, difference: 30, currency: 'KES', pays: 'counter', canMove: true };
+  const refusedWith = (detail: string, title = 'Not now') => ({ code: 'INVALID_STATE', status: 400, title, detail, retryable: false });
+  const signedInServer = (over: Record<string, Answer> = {}) => standInServer({ me: { data: personView() }, myParcels: { data: NOTHING }, parcel: { data: PARCEL }, ...over });
+  const names = (server: ReturnType<typeof standInServer>) => server.calls.map((c) => c.name);
+  /** Do something as the person does, and keep what it answered: the screen acts on that answer. */
+  async function answered<T>(run: NonNullable<typeof app>, fn: (a: NonNullable<typeof app>['actions']) => Promise<T>): Promise<T> {
+    let got: T | undefined;
+    await run.act(async (a) => {
+      got = await fn(a);
+    });
+    return got as T;
+  }
+  /** Signed out by a session the server ended: nobody on the phone, and who it was forgotten. */
+  const signedOut = (run: NonNullable<typeof app>) => {
+    expect(run.state.identity).toBeNull();
+    expect(readDid()).toBeNull();
+  };
+
+  it('whether a booking can be paid online: asked for that booking and handed back as the server said; a refusal is no answer; an ended session signs out', async () => {
+    const server = signedInServer({ bookingPay: { data: PAY } });
+    app = await runSendApp(server, standInDoors(), { signedIn: true });
+    server.clear();
+    expect(await answered(app, (a) => a.bookingPay('PUD-77'))).toEqual(PAY);
+    // A look: that booking asked, nothing else, nothing read again.
+    expect(server.called('bookingPay')).toEqual([['PUD-77']]);
+    expect(names(server)).toEqual(['bookingPay']);
+    server.answers.bookingPay = { error: refusedWith('This parcel is no longer a booking.') };
+    expect(await answered(app, (a) => a.bookingPay('PUD-77'))).toBeNull();
+    expect(app.state.identity).not.toBeNull();
+    server.answers.bookingPay = { error: ENDED };
+    expect(await answered(app, (a) => a.bookingPay('PUD-77'))).toBeNull();
+    signedOut(app);
+  });
+
+  it('paying it now: where to go to pay; the server’s words when it will not; no place to pay said as a failure, never as done; an ended session signs out', async () => {
+    const server = signedInServer({ payBooking: { data: PAY } });
+    app = await runSendApp(server, standInDoors(), { signedIn: true });
+    server.clear();
+    expect(await answered(app, (a) => a.payBooking('PUD-77'))).toEqual({ checkoutUrl: 'https://pay.example/checkout/tr_1' });
+    expect(server.called('payBooking')).toEqual([['PUD-77']]);
+    expect(names(server)).toEqual(['payBooking']);
+    server.answers.payBooking = { error: refusedWith('Paying online is not offered here.') };
+    expect(await answered(app, (a) => a.payBooking('PUD-77'))).toEqual({ error: 'Paying online is not offered here.' });
+    // Refused with a title alone: the title is what is said.
+    server.answers.payBooking = { error: { code: 'INVALID_STATE', status: 400, title: 'Already paid', detail: '', retryable: false } };
+    expect(await answered(app, (a) => a.payBooking('PUD-77'))).toEqual({ error: 'Already paid' });
+    // An answer with nowhere to go to pay: said as a failure in the app's own words.
+    server.answers.payBooking = { data: { offered: true, status: 'failed' } };
+    expect(await answered(app, (a) => a.payBooking('PUD-77'))).toEqual({ error: t('send.pay.failed') });
+    server.answers.payBooking = { error: ENDED };
+    expect(await answered(app, (a) => a.payBooking('PUD-77'))).toEqual({});
+    signedOut(app);
+  });
+
+  it('calling a booking off: done is no words, then the parcel and the list read again; refused, the server’s words and nothing read again', async () => {
+    const server = signedInServer({ cancelBooking: { data: { parcelId: 'PUD-77', status: 'Cancelled' } } });
+    app = await runSendApp(server, standInDoors(), { signedIn: true });
+    server.clear();
+    expect(await answered(app, (a) => a.cancelBooking('PUD-77'))).toBeNull();
+    expect(server.called('cancelBooking')).toEqual([['PUD-77']]);
+    // What the sender sees is read again from the server: the parcel itself, and their list.
+    expect(server.called('parcel')).toEqual([['PUD-77']]);
+    expect(server.called('myParcels')).toHaveLength(1);
+    expect(app.state.openParcelId).toBe('PUD-77');
+    expect(app.state.openParcelDetail).toEqual(PARCEL);
+    server.clear();
+    server.answers.cancelBooking = { error: refusedWith('It is handed in already: the shop has it.') };
+    expect(await answered(app, (a) => a.cancelBooking('PUD-77'))).toBe('It is handed in already: the shop has it.');
+    expect(names(server)).toEqual(['cancelBooking']);
+    server.answers.cancelBooking = { error: ENDED };
+    expect(await answered(app, (a) => a.cancelBooking('PUD-77'))).toBeNull();
+    signedOut(app);
+  });
+
+  it('what moving it would cost: asked for that parcel and that shop, nothing done; a refusal is no answer; an ended session signs out', async () => {
+    const server = signedInServer({ movePreview: { data: MOVE } });
+    app = await runSendApp(server, standInDoors(), { signedIn: true });
+    server.clear();
+    expect(await answered(app, (a) => a.movePreview('PUD-77', SHOP_C.did))).toEqual(MOVE);
+    expect(server.called('movePreview')).toEqual([['PUD-77', SHOP_C.did]]);
+    expect(names(server)).toEqual(['movePreview']);
+    server.answers.movePreview = { error: refusedWith('That shop is closed.') };
+    expect(await answered(app, (a) => a.movePreview('PUD-77', SHOP_C.did))).toBeNull();
+    expect(app.state.identity).not.toBeNull();
+    server.answers.movePreview = { error: ENDED };
+    expect(await answered(app, (a) => a.movePreview('PUD-77', SHOP_C.did))).toBeNull();
+    signedOut(app);
+  });
+
+  it('moving it at the price shown: that price sent as shown; done, the parcel and the list read again; refused, the server’s words or the app’s own', async () => {
+    const server = signedInServer({ moveParcel: { data: { parcelId: 'PUD-77' } } });
+    app = await runSendApp(server, standInDoors(), { signedIn: true });
+    server.clear();
+    expect(await answered(app, (a) => a.moveParcel('PUD-77', SHOP_C.did, 480))).toBeNull();
+    // The price the sender agreed to goes with it: the server refuses a move whose price has changed since.
+    expect(server.called('moveParcel')).toEqual([['PUD-77', SHOP_C.did, 480]]);
+    expect(server.called('parcel')).toEqual([['PUD-77']]);
+    expect(server.called('myParcels')).toHaveLength(1);
+    expect(app.state.openParcelDetail).toEqual(PARCEL);
+    server.clear();
+    server.answers.moveParcel = { error: { code: 'PRICE_CHANGED', status: 409, title: 'The price changed', detail: 'It is now KES 500.', retryable: false } };
+    expect(await answered(app, (a) => a.moveParcel('PUD-77', SHOP_C.did, 480))).toBe('It is now KES 500.');
+    expect(names(server)).toEqual(['moveParcel']);
+    // Refused with no words at all: the app's own.
+    server.answers.moveParcel = { error: { code: 'INVALID_STATE', status: 400, title: '', detail: '', retryable: false } };
+    expect(await answered(app, (a) => a.moveParcel('PUD-77', SHOP_C.did, 480))).toBe(t('send.move.failed'));
+    server.answers.moveParcel = { error: ENDED };
+    expect(await answered(app, (a) => a.moveParcel('PUD-77', SHOP_C.did, 480))).toBeNull();
+    signedOut(app);
   });
 });
