@@ -314,6 +314,8 @@ export const enTower = {
   // 2026-12-06 — ID numbers typed at counters that were not the driver's: told, and looked into by one of us.
   'tower.badgePhotos.step.idMisses': '{count, plural, one {# ID number typed at counters was not theirs: the driver was told, and their fleet office if they have one} other {# ID numbers typed at counters were not theirs: the driver was told, and their fleet office if they have one}}',
   'tower.badgePhotos.step.idMissesSeen': '{count, plural, one {# ID number that was not theirs looked into} other {# ID numbers that were not theirs looked into}}',
+  // 2026-12-06 — the badge given a new code by one of us (the owner: "fix as recommended", the third).
+  'tower.badgePhotos.step.newCode': 'Badge given a new code: the old code and QR code stopped working',
   'tower.badgePhotos.historyWhere': 'Typed at: {places}',
   'tower.badgePhotos.idMisses.title': '{n, plural, one {# driver’s ID numbers typed at counters were not theirs} other {# drivers’ ID numbers typed at counters were not theirs}}',
   'tower.badgePhotos.idMisses.lede': 'Counters with no badge photo to compare type the number on the ID a driver shows. Three or more in a day were not the number the driver signed up with: the driver was told, and their fleet office if they have one. Look into it, then write what you found: it goes in the driver’s badge photo history and takes them off this list.',
@@ -326,6 +328,13 @@ export const enTower = {
   'tower.badgePhotos.idMisses.seenNote': 'Kept in the driver’s badge photo history, which only SeeBuyGet staff see. Counting starts again from nothing.',
   'tower.badgePhotos.idMisses.seenDo': 'Take it off the list',
   'tower.badgePhotos.idMisses.seenDone': 'Looked into. What you wrote is in the driver’s badge photo history.',
+  'tower.badgePhotos.idMisses.newCodeAsk': 'Give the badge a new code',
+  'tower.badgePhotos.idMisses.newCodeWhy': 'Why the badge gets a new code',
+  'tower.badgePhotos.idMisses.newCodeNote': 'The code and QR code on the driver’s phone stop working at once; the driver opens “Show my badge” again for the new ones. The driver is told, and their fleet office if they have one, but not why: what you write is kept in the driver’s badge photo history, which only SeeBuyGet staff see. Only a driver on shift has a code to replace.',
+  'tower.badgePhotos.idMisses.newCodeDo': 'Give a new code',
+  'tower.badgePhotos.idMisses.newCodeDone': 'The badge has a new code. The driver was told, and their fleet office if they have one.',
+  'tower.badgePhotos.idMisses.newCodeGiven': 'New code given {when}, by {name}',
+  'tower.badgePhotos.idMisses.newCodeGivenNoName': 'New code given {when}',
   'tower.badgePhotos.findTitle': 'Take a badge photo off',
   'tower.badgePhotos.findLede': 'A counter, a fleet office or a driver told us the face on a badge is not right: find the driver by their badge number.',
   'tower.badgePhotos.findLabel': 'Badge number',

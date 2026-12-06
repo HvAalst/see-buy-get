@@ -1001,11 +1001,7 @@ export class FleetService {
       if (counted) this.countTypedWrong(counted, now, at);
       const wrong = (this.wrongCodes.get(active.assignmentId) ?? 0) + 1;
       if (wrong >= WRONG_HANDOVER_CODES) {
-        const was = this.handoverCodes.get(active.assignmentId);
-        if (was) this.replacedCodes.set(active.assignmentId, [...(this.replacedCodes.get(active.assignmentId) ?? []), was]);
-        this.handoverCodes.set(active.assignmentId, freshHandoverCode());
-        this.passSecrets.delete(active.assignmentId); // a new pass: a new QR code with it
-        this.wrongCodes.delete(active.assignmentId);
+        this.replacePass(active.assignmentId);
         const where = at?.staff ? { atStaff: true as const } : at?.name?.trim() ? { atName: at.name.trim(), ...(at.driver ? { atDriver: true as const } : {}) } : {};
         const notice: DriverPassNotice = {
           driverDid: driver.did,
@@ -1018,6 +1014,40 @@ export class FleetService {
       } else this.wrongCodes.set(active.assignmentId, wrong);
     }
     throw refused('DRIVER_PASS_WRONG', said(active ? 'refuse.fleet.passWrong' : 'refuse.fleet.driverNotOnShift'));
+  }
+
+  /**
+   * A NEW PASS FOR A SHIFT: its code replaced (the old one kept, so a step sent later with it is said as an earlier shift's
+   * once the shift has ended), the secret of its QR code with it, and its count of wrong codes started again. Five wrong
+   * codes do it (badgeShown); so do staff (giveBadgeNewCode).
+   */
+  private replacePass(assignmentId: string): void {
+    const was = this.handoverCodes.get(assignmentId);
+    if (was) this.replacedCodes.set(assignmentId, [...(this.replacedCodes.get(assignmentId) ?? []), was]);
+    this.handoverCodes.set(assignmentId, freshHandoverCode());
+    this.passSecrets.delete(assignmentId); // a new pass: a new QR code with it
+    this.wrongCodes.delete(assignmentId);
+  }
+
+  /**
+   * 2026-12-06 — STAFF GIVE A DRIVER'S BADGE A NEW CODE (the owner: "fix as recommended", the third), from the console's list
+   * of ID numbers typed at counters that were not the driver's: what five wrong codes do, done on purpose. The shift's code
+   * and its QR code stop at once; the driver opens "Show my badge" again for the new ones; the driver and their office are
+   * told. Why is kept in the badge photo history with who did it; the driver and their office are not shown it. A driver not
+   * on shift has no code running, and their next shift starts with a new one of its own: refused, and said so. Every refusal
+   * comes before anything changes.
+   */
+  giveBadgeNewCode(driverDid: string, reason: string | undefined, by: string | undefined, now: number = Date.now()): { did: string; at: string } {
+    const driver = this.drivers.get(driverDid);
+    const why = reason?.trim();
+    if (!why) throw refused('REASON_REQUIRED', said('refuse.fleet.passNewWhy'));
+    const active = this.activeForDriver(driverDid);
+    if (!active) throw refused('INVALID_STATE', said('refuse.fleet.passNewNotOnShift'));
+    this.replacePass(active.assignmentId);
+    this.drivers.noteNewBadgeCode(driverDid, by, why, now);
+    const notice: DriverPassNotice = { driverDid, driverName: driver.displayName, ...(driver.managerDid ? { fleetDid: driver.managerDid } : {}) };
+    void this.events.publish(GlosEvent.Pudo.DriverPassGivenByStaff, notice, { source: 'pudo' }).catch(() => undefined);
+    return { did: driverDid, at: new Date(now).toISOString() };
   }
 
   /** 2026-12-04 — whether this counter (or driver) has typed COUNTER_WRONG_PASSES wrong pass codes in the day begun at its first. */

@@ -437,6 +437,11 @@ export interface TowerActions {
    * their badge photo history. Done, it says so and reads the lists again; the refusal comes back to the row.
    */
   badgeIdMissesSeen(did: string, reason: string): Promise<SbgError | null>;
+  /**
+   * 2026-12-06 — a driver's badge given a new code while their numbers wait (the owner: "fix as recommended", the third): why,
+   * kept in their badge photo history. Done, it says so and reads the lists again; the refusal comes back to the row.
+   */
+  badgeNewCode(did: string, reason: string): Promise<SbgError | null>;
   /** 2026-12-05 — a driver by their badge number, for taking a badge photo off: their row, none, or the refusal. */
   findBadgePhoto(badge: string): Promise<{ items: BadgeFoundRow[] } | SbgError>;
   /**
@@ -1988,6 +1993,20 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
           return error;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.idMisses.seenDone') }));
+        await loadQueues(client);
+        return null;
+      },
+      badgeNewCode: async (did: string, reason: string): Promise<SbgError | null> => {
+        const client = clientRef.current;
+        if (!client) return null;
+        setState((s) => ({ ...s, busyId: did, queueError: null }));
+        const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
+        const { error } = await client.api.badgeNewCode(did, { reason, ...by });
+        if (error) {
+          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          return error;
+        }
+        setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.idMisses.newCodeDone') }));
         await loadQueues(client);
         return null;
       },

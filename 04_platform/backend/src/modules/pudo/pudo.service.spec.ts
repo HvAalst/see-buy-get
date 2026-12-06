@@ -8676,6 +8676,44 @@ describe('PUDO Light', () => {
       expect(handTo(elsewhere, fresh, third).handed).toEqual([third]);
     });
 
+    // 2026-12-06 — the owner: "fix as recommended", the third: what five wrong codes do, done on purpose from the console.
+    it('gives a badge a new code from the console — the old code and QR code stop at once, the new ones work, and why is kept', () => {
+      const { origin, d, pass, parcelId } = onShift();
+      const oldQr = fleet.handoverQrFor(d.did)!;
+      const given: unknown[] = [];
+      const replaced: unknown[] = [];
+      events.subscribe(GlosEvent.Pudo.DriverPassGivenByStaff, (e) => void given.push(e.payload));
+      events.subscribe(GlosEvent.Pudo.DriverPassReplaced, (e) => void replaced.push(e.payload));
+      const newCode = (did: string, body: Record<string, unknown>) => controller.badgeNewCode(did, body as never, staff);
+      // Every refusal comes before anything changes: no reason, a driver nobody has.
+      expect(() => newCode(d.did, { reason: '   ' })).toThrow(/Write why the badge gets a new code/);
+      expect(() => newCode('did:glos:nobody', { reason: 'Numbers not theirs' })).toThrow(/not found/i);
+      expect((controller.driverSession(d.did, asDriver(d.did)) as { handoverPass?: string }).handoverPass).toBe(pass);
+      expect(fleet.handoverQrFor(d.did)).toBe(oldQr);
+      expect(drivers.badgePhotoHistory(d.did)).toEqual([]);
+      expect(given).toEqual([]);
+      expect(newCode(d.did, { reason: 'Three numbers at counters were not theirs', by: 'Asha' })).toEqual({ did: d.did, at: expect.any(String) });
+      // The old code and its QR code hand over nothing; the phone's new ones do.
+      expect(() => handTo(origin, pass, parcelId)).toThrow(/not the code on the driver’s phone/);
+      expect(() => handTo(origin, oldQr, parcelId)).toThrow(/not the code on the driver’s phone/);
+      const fresh = controller.driverSession(d.did, asDriver(d.did)) as { handoverPass?: string; handoverQr?: string };
+      expect(fresh.handoverPass).not.toBe(pass);
+      expect(fresh.handoverQr).not.toBe(oldQr);
+      expect(handTo(origin, fresh.handoverQr!, parcelId).handed).toEqual([parcelId]);
+      // Said once, as staff's — never as five wrong codes at a counter.
+      expect(given).toEqual([{ driverDid: d.did, driverName: d.displayName }]);
+      expect(replaced).toEqual([]);
+      // Kept in the badge photo history with who and why; neither code is ever in it.
+      expect(drivers.badgePhotoHistory(d.did)).toEqual([{ act: 'newCode', at: expect.any(String), who: 'staff', by: 'Asha', reason: 'Three numbers at counters were not theirs' }]);
+      expect(JSON.stringify(drivers.badgePhotoHistory(d.did))).not.toContain(pass.slice(-6));
+      expect(JSON.stringify(drivers.badgePhotoHistory(d.did))).not.toContain(fresh.handoverPass!.slice(-6));
+      // Not on shift: no code is running, and the next shift starts with one of its own — refused, and nothing written.
+      fleet.uncouple(d.did);
+      expect(() => newCode(d.did, { reason: 'Again' })).toThrow(/not on shift, so no badge code is running/);
+      expect(drivers.badgePhotoHistory(d.did)).toHaveLength(1);
+      expect(given).toHaveLength(1);
+    });
+
     it('still takes a bus driver on staff’s corridor list as shown — and that list is staff’s to read', () => {
       const origin = onboardAgent('Pass Bus Counter', 'NorthTown', 50);
       const corridor = corridors.forZones('NorthTown', 'SouthTown') ?? corridors.addCorridor({ name: 'pass bus', originZone: 'NorthTown', destZone: 'SouthTown' });

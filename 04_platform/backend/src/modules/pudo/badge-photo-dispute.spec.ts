@@ -757,6 +757,35 @@ describe('a badge photo said not to be the driver, taken off or put back, and a 
       expect(refusal(() => drivers.idMissesSeen('did:glos:nobody', 'Called.', 'Amina'))).toMatchObject({ code: 'NOT_FOUND' });
     });
 
+    // 2026-12-06 — the owner: "fix as recommended", the third (FleetService.giveBadgeNewCode writes it).
+    it('a new badge code given while it waits: the case says when and by whom, a later day keeps it, looking into it ends it', () => {
+      const d = rider('KE-60012');
+      const t0 = at('2026-12-06T08:00:00.000Z');
+      // With nothing waiting: a step in the history, and no case made of it.
+      drivers.noteNewBadgeCode(d.did, 'Amina', 'Said their phone was stolen', t0);
+      expect(caseOf(d.did)).toBeUndefined();
+      expect(drivers.badgePhotoHistory(d.did)).toEqual([{ act: 'newCode', at: '2026-12-06T08:00:00.000Z', who: 'staff', by: 'Amina', reason: 'Said their phone was stolen' }]);
+      for (let i = 0; i < 3; i += 1) drivers.checkNumberOnCard(d.did, `KE-6120${i}`, {}, SHOP, t0 + HOUR + i * 1000);
+      expect(caseOf(d.did)).not.toHaveProperty('newCode');
+      drivers.noteNewBadgeCode(d.did, 'Amina', 'Three numbers at Mawe Shop were not theirs', t0 + 2 * HOUR);
+      expect(caseOf(d.did)).toMatchObject({ count: 3, newCode: { at: '2026-12-06T10:00:00.000Z', by: 'Amina' } });
+      // A later day's third: told anew, and the new code still said, so nobody gives it another unknowing.
+      const t1 = t0 + 30 * HOUR;
+      for (let i = 0; i < 3; i += 1) drivers.checkNumberOnCard(d.did, `KE-6121${i}`, {}, HUB, t1 + i * 1000);
+      expect(misses().filter((m) => m.payload.did === d.did)).toHaveLength(2);
+      expect(caseOf(d.did)).toMatchObject({ count: 6, toldAt: new Date(t1 + 2000).toISOString(), newCode: { at: '2026-12-06T10:00:00.000Z', by: 'Amina' } });
+      // Given again with no name: the case says when only.
+      drivers.noteNewBadgeCode(d.did, undefined, 'Again, after the hub', t1 + HOUR);
+      expect(caseOf(d.did)?.newCode).toEqual({ at: new Date(t1 + HOUR).toISOString() });
+      // Looked into: off the list; the next case starts without it.
+      drivers.idMissesSeen(d.did, 'They had changed phones.', 'Juma', t1 + 2 * HOUR);
+      expect(caseOf(d.did)).toBeUndefined();
+      for (let i = 0; i < 3; i += 1) drivers.checkNumberOnCard(d.did, `KE-6122${i}`, {}, SHOP, t1 + 3 * HOUR + i * 1000);
+      expect(caseOf(d.did)).toBeDefined();
+      expect(caseOf(d.did)).not.toHaveProperty('newCode');
+      expect(drivers.badgePhotoHistory(d.did).map((s) => s.act)).toEqual(['idMisses', 'idMissesSeen', 'newCode', 'idMisses', 'newCode', 'idMisses', 'newCode']);
+    });
+
     it('a number refused before it is compared is not counted; a closed account takes its day and its case with it', () => {
       const n = drivers.register({ displayName: 'Daan', fullName: 'Daan de Vries', nationalId: 'NP4444444', mobile: phone('NL'), licenceClasses: ['bike'], jurisdiction: 'NL' } as never);
       const t0 = at('2026-12-06T08:00:00.000Z');

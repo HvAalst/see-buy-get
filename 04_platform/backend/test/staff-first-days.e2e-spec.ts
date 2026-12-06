@@ -117,6 +117,7 @@ describe('a new installation’s first days', () => {
       ['post', '/v1/sbg/fleet/drivers/did:glos:nobody/badge-photo/take-off'],
       ['post', '/v1/sbg/fleet/drivers/did:glos:nobody/badge-photo/put-back'],
       ['post', '/v1/sbg/fleet/drivers/did:glos:nobody/badge-id-misses/seen'],
+      ['post', '/v1/sbg/fleet/drivers/did:glos:nobody/badge-pass/new-code'],
     ];
 
     it('its token reaches the staff set-up and is refused everywhere else — which a member of staff is not', async () => {

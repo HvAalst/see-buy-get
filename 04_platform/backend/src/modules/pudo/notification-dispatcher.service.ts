@@ -685,6 +685,9 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     // 2026-12-03 — a bag's tag with typing closed, to whoever holds the bag; a driver's pass given a new code, to the driver and their office.
     this.events.subscribe<BagTypingClosedNotice>(GlosEvent.Pudo.BagTypingClosed, (e) => this.onBagTypingClosed(e.payload));
     this.events.subscribe<DriverPassNotice>(GlosEvent.Pudo.DriverPassReplaced, (e) => this.onPassReplaced(e.payload));
+    // 2026-12-06 — staff gave a driver's badge a new code (the owner: "fix as recommended", the third): told at once, in one tap
+    // where the new code is, and their office too. Never staff's reason, which stays in the badge photo history.
+    this.events.subscribe<DriverPassNotice>(GlosEvent.Pudo.DriverPassGivenByStaff, (e) => this.onPassGivenByStaff(e.payload));
     // 2026-12-05 — a shop's or hub's own sign-in at the day's limit of wrong badge codes: the place is told, in one tap where
     // its people are added under their own name (People at the counter, People on the floor), each counted on their own.
     this.events.subscribe<CounterScanOnlyNotice>(GlosEvent.Pudo.CounterScanOnly, (e) => {
@@ -2229,6 +2232,21 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       else this.passHeldBack(driverDid, entry.untold, held);
     }
     return told;
+  }
+
+  /**
+   * 2026-12-06 — STAFF GAVE A DRIVER'S BADGE A NEW CODE (FleetService.giveBadgeNewCode): the driver, in one tap where the new
+   * code is ("Show my badge"), and their fleet's office if they have one. Told at once, never held back by the hour five wrong
+   * codes are: staff do it on purpose, once. The same tag as a new code after five wrong ones, so the bell keeps the latest.
+   */
+  private async onPassGivenByStaff(p: DriverPassNotice): Promise<void> {
+    if (!p?.driverDid) return;
+    const tag = `pass-new:${p.driverDid}`;
+    const data = { driverDid: p.driverDid };
+    await this.tell(p.driverDid, { kind: 'driver_pass', ...noticeOf(said('dispatch2.passNew.driver.title'), said('dispatch2.passNew.staffGave.driverBody')), link: '/?go=badge', tag, data });
+    if (!p.fleetDid) return;
+    const vars = { driver: p.driverName };
+    await this.tell(p.fleetDid, { kind: 'driver_pass', ...noticeOf(said('dispatch2.passNew.office.title', vars), said('dispatch2.passNew.staffGave.officeBody', vars)), link: '/?go=drivers', tag, data });
   }
 
   /** Notices that could not be stored: held, with any counted meanwhile, for the next new code or the next sweep to say. */

@@ -144,6 +144,9 @@ export const EN_REFUSALS_PEOPLE = {
   'refuse.fleet.cannotLoadStatus': 'You cannot take on a load now: your account is {status}.',
   'refuse.fleet.driverCannotLoadNow': 'That driver cannot take on a load right now. Their office or SeeBuyGet can say why.',
   'refuse.fleet.passOfEarlierShift': 'That code is from an earlier shift of this driver and no longer works. Ask them to open “Show my badge” again, and scan it from there.',
+  // 2026-12-06 — staff giving a driver's badge a new code from the console (fleet/drivers/:did/badge-pass/new-code).
+  'refuse.fleet.passNewWhy': 'Write why the badge gets a new code: it stays in the driver’s badge photo history',
+  'refuse.fleet.passNewNotOnShift': 'This driver is not on shift, so no badge code is running: their next shift starts with a new code of its own',
   'refuse.fleet.driverNotOnShift': 'That driver is not on shift. A counter hands parcels to a driver whose shift has started.',
   'refuse.fleet.driverCannotStart': 'Driver cannot start a shift: {why}',
   'refuse.fleet.driverStatusNotCoupled': 'Driver is {status} — cannot be coupled',

@@ -167,6 +167,9 @@ export const EN_DISPATCHER_B = {
   'dispatch2.passNew.byDriver': 'by {place}, taking over loads after a breakdown',
   'dispatch2.passNew.atUnknown': 'at a counter',
   'dispatch2.passNew.byStaff': 'by SeeBuyGet staff in the console',
+  // 2026-12-06 — staff gave a badge a new code from the console (onPassGivenByStaff): the old code and QR code stop at once.
+  'dispatch2.passNew.staffGave.driverBody': 'SeeBuyGet staff gave your badge a new code and a new QR code, and the old ones no longer work. Open “Show my badge” again before you show it.',
+  'dispatch2.passNew.staffGave.officeBody': 'SeeBuyGet staff gave {driver}’s badge a new code and a new QR code; {driver} opens “Show my badge” again to show it.',
 
   // A PIN locked (onPinLocked)
   'dispatch2.pinLocked.title': 'Your PIN was locked',

@@ -948,11 +948,18 @@ function BadgeIdMissesList({ state, actions, kept }: { state: TowerState; action
 function BadgeIdMissRowView({ row, state, actions, kept }: { row: BadgeIdMissRow; state: TowerState; actions: TowerActions; kept: Kept }) {
   const t = useT();
   const busy = state.busyId === row.did;
-  // What was found, kept while the row is open, so a list read again does not lose the words.
-  const [open, setOpen] = useKept<boolean>(kept, `badge-idmiss-open:${row.did}`, false);
+  // Which of the two is being done — a new code for the badge, or what was found — and the words of each, kept while the
+  // row is open, so a list read again does not lose them. Two acts, two reasons: neither carries into the other.
+  const [act, setAct] = useKept<'newCode' | 'seen' | null>(kept, `badge-idmiss-act:${row.did}`, null);
   const [why, setWhy] = useKept<string>(kept, `badge-idmiss-why:${row.did}`, '');
+  const [newWhy, setNewWhy] = useKept<string>(kept, `badge-idmiss-newwhy:${row.did}`, '');
   const [refusal, setRefusal] = useState<SbgError | null>(null);
   const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const choose = (next: 'newCode' | 'seen') => {
+    setRefusal(null);
+    setAct(act === next ? null : next);
+  };
+  const given = row.misses.newCode;
   return (
     <>
       <tr>
@@ -963,16 +970,11 @@ function BadgeIdMissRowView({ row, state, actions, kept }: { row: BadgeIdMissRow
         <td class="ctbl__sub">{t('tower.badgePhotos.idMisses.count', { count: row.misses.count, date: new Date(row.misses.since).toLocaleDateString(readerLocale()) })}</td>
         <td>
           <span class="twr-clear__act">
-            <button
-              type="button"
-              class="cbtn cbtn--ghost cbtn--sm"
-              disabled={busy}
-              aria-expanded={open}
-              onClick={() => {
-                setRefusal(null);
-                setOpen(!open);
-              }}
-            >
+            {/* 2026-12-06 — the owner: "fix as recommended", the third: a badge that may be in the wrong hands stops at once. */}
+            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} aria-expanded={act === 'newCode'} onClick={() => choose('newCode')}>
+              {t('tower.badgePhotos.idMisses.newCodeAsk')}
+            </button>
+            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} aria-expanded={act === 'seen'} onClick={() => choose('seen')}>
               {t('tower.badgePhotos.idMisses.seenAsk')}
             </button>
           </span>
@@ -992,8 +994,45 @@ function BadgeIdMissRowView({ row, state, actions, kept }: { row: BadgeIdMissRow
               );
             })}
           </ul>
+          {/* A new code given while this waits, said, so nobody gives it another without knowing. */}
+          {given ? (
+            <p class="chint">
+              {given.by ? t('tower.badgePhotos.idMisses.newCodeGiven', { when: when(given.at), name: given.by }) : t('tower.badgePhotos.idMisses.newCodeGivenNoName', { when: when(given.at) })}
+            </p>
+          ) : null}
           <BadgeHistory did={row.did} actions={actions} />
-          {open ? (
+          {act === 'newCode' ? (
+            <>
+              <label class="cfield">
+                <span class="cfield__label">{t('tower.badgePhotos.idMisses.newCodeWhy')}</span>
+                <textarea class="ctextarea" rows={2} value={newWhy} disabled={busy} onInput={(e) => setNewWhy((e.target as HTMLTextAreaElement).value)} />
+              </label>
+              <p class="chint">{t('tower.badgePhotos.idMisses.newCodeNote')}</p>
+              {refusal ? (
+                <p class="chint" role="alert">
+                  {refusal.detail || refusal.title}
+                </p>
+              ) : null}
+              <span class="twr-clear__act">
+                <button
+                  type="button"
+                  class="cbtn cbtn--danger cbtn--sm"
+                  disabled={busy || !newWhy.trim()}
+                  onClick={async () => {
+                    const r = await actions.badgeNewCode(row.did, newWhy.trim());
+                    setRefusal(r);
+                    if (!r) {
+                      setAct(null);
+                      setNewWhy('');
+                    }
+                  }}
+                >
+                  {t('tower.badgePhotos.idMisses.newCodeDo')}
+                </button>
+              </span>
+            </>
+          ) : null}
+          {act === 'seen' ? (
             <>
               <label class="cfield">
                 <span class="cfield__label">{t('tower.badgePhotos.idMisses.seenWhy')}</span>
@@ -1014,7 +1053,7 @@ function BadgeIdMissRowView({ row, state, actions, kept }: { row: BadgeIdMissRow
                     const r = await actions.badgeIdMissesSeen(row.did, why.trim());
                     setRefusal(r);
                     if (!r) {
-                      setOpen(false);
+                      setAct(null);
                       setWhy('');
                     }
                   }}
@@ -1202,6 +1241,8 @@ const BADGE_STEP_WORDS = {
   // 2026-12-06 — ID numbers typed at counters that were not the driver's: told, and looked into (each with how many).
   idMisses: 'tower.badgePhotos.step.idMisses',
   idMissesSeen: 'tower.badgePhotos.step.idMissesSeen',
+  // 2026-12-06 — the badge given a new code by one of us (the owner: "fix as recommended", the third).
+  newCode: 'tower.badgePhotos.step.newCode',
 } as const;
 
 function badgeStepWords(s: BadgePhotoStep) {

@@ -133,6 +133,8 @@ export const BG_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.fleet.cannotLoadStatus': 'Не можете да поемете товар сега: акаунтът ви е {status}.',
   'refuse.fleet.driverCannotLoadNow': 'Този шофьор не може да поеме товар в момента. Офисът му или SeeBuyGet могат да кажат защо.',
   'refuse.fleet.passOfEarlierShift': 'Този код е от по-ранна смяна на този шофьор и вече не работи. Помолете го да отвори отново „Покажи значката ми“ и сканирайте оттам.',
+  'refuse.fleet.passNewWhy': 'Напишете защо значката получава нов код: остава в историята на снимката на значката на шофьора',
+  'refuse.fleet.passNewNotOnShift': 'Този шофьор не е на смяна, така че няма действащ код на значката: следващата му смяна започва със свой нов код',
   'refuse.fleet.driverNotOnShift': 'Този шофьор не е на смяна. Гише предава пратки на шофьор, чиято смяна е започнала.',
   'refuse.fleet.driverCannotStart': 'Шофьорът не може да започне смяна: {why}',
   'refuse.fleet.driverStatusNotCoupled': 'Шофьорът е {status} — не може да бъде свързан',

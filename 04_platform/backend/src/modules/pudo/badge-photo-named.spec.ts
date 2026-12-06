@@ -7,6 +7,7 @@ import { SbgController } from './pudo.controller';
  * shared operator key that name is only typed, and anybody can type any name. So on a live server the shared key is refused
  * at each of these doors before anything is done, as two-person decisions already refuse it (staff-of.ts). A member of
  * staff signed in as themselves goes through under their own name, whatever is typed; on a laptop the typed name stands in.
+ * (2026-12-06, the third: giving the badge a new code is a sixth door of the same kind.)
  */
 describe('a driver’s badge photo is decided from staff’s own sign-in on a live server', () => {
   const before = process.env.GLOS_ENV;
@@ -18,7 +19,7 @@ describe('a driver’s badge photo is decided from staff’s own sign-in on a li
   const named = { active: true, role: 'operator', sub: 'operator:opr_a', scopes: ['*'], actorName: 'Amina Otieno', revocationKey: 'operator:opr_a' } as never;
   const DID = 'did:glos:driver-named';
 
-  /** The controller with a stand-in for the drivers' service that notes who each act was done by. */
+  /** The controller with stand-ins for the drivers' and the shifts' services that note who each act was done by. */
   function doorsFor(actor: never) {
     const calls: { act: string; by: string }[] = [];
     const controller = Object.create(SbgController.prototype) as SbgController;
@@ -29,19 +30,24 @@ describe('a driver’s badge photo is decided from staff’s own sign-in on a li
       idMissesSeen: (_did: string, _r: string, by: string) => void calls.push({ act: 'seen', by }),
       badgePhotoReach: (_did: string, _asker: string, by: string) => (calls.push({ act: 'reach', by }), { reach: 'none' }),
     };
+    (controller as unknown as { fleet: unknown }).fleet = {
+      giveBadgeNewCode: (did: string, _r: string, by: string) => (calls.push({ act: 'newCode', by }), { did, at: '' }),
+    };
     const doors: [string, () => unknown][] = [
       ['decide', () => controller.decideBadgePhoto(DID, { accepted: false, reason: 'Not the face on the ID.', by: 'Brian' } as never, actor)],
       ['takeOff', () => controller.takeOffBadgePhoto(DID, { reason: 'It is somebody else.', by: 'Brian' } as never, actor)],
       ['putBack', () => controller.putBackBadgePhoto(DID, { reason: 'Their office says it is them.', by: 'Brian' } as never, actor)],
       ['seen', () => controller.idMissesSeen(DID, { reason: 'The shop typed the plate.', by: 'Brian' } as never, actor)],
       ['reach', () => controller.badgePhotoReach(DID, actor)],
+      ['newCode', () => controller.badgeNewCode(DID, { reason: 'Numbers at two shops were not theirs.', by: 'Brian' } as never, actor)],
     ];
     return { calls, doors };
   }
 
-  it('refuses the shared key at each of the five doors on a live server, before anything is done, in the reader’s language', () => {
+  it('refuses the shared key at each of the six doors on a live server, before anything is done, in the reader’s language', () => {
     process.env.GLOS_ENV = 'production';
     const { calls, doors } = doorsFor(sharedKey);
+    expect(doors).toHaveLength(6);
     for (const [act, door] of doors) {
       let thrown: unknown;
       try {
@@ -62,7 +68,7 @@ describe('a driver’s badge photo is decided from staff’s own sign-in on a li
     process.env.GLOS_ENV = 'production';
     const { calls, doors } = doorsFor(named);
     for (const [, door] of doors) door();
-    expect(calls).toEqual(['decide', 'takeOff', 'putBack', 'seen', 'reach'].map((act) => ({ act, by: 'Amina Otieno' })));
+    expect(calls).toEqual(['decide', 'takeOff', 'putBack', 'seen', 'reach', 'newCode'].map((act) => ({ act, by: 'Amina Otieno' })));
   });
 
   it('on a laptop the typed name stands in beside the shared key, so a demo can play staff', () => {
@@ -76,6 +82,7 @@ describe('a driver’s badge photo is decided from staff’s own sign-in on a li
       { act: 'seen', by: 'Brian' },
       // Nothing is typed to look up a number: the shared key's own name.
       { act: 'reach', by: 'glos-operator' },
+      { act: 'newCode', by: 'Brian' },
     ]);
   });
 });

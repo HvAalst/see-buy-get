@@ -306,6 +306,31 @@ describe('the console, a badge photo said not to be the driver, taken off, or a 
     await failed.stop();
   });
 
+  // 2026-12-06 — the owner: "fix as recommended", the third.
+  it('a badge given a new code: with why and who; said; the lists read again — a refusal back to the row, nothing read', async () => {
+    const MISSED = { did: 'did:glos:otieno', displayName: 'Otieno Odhiambo', misses: { count: 3, since: SENT, toldAt: SENT, places: [{ at: SENT, name: 'Mawe Shop' }] } };
+    const OFF_SHIFT: SbgError = { code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: 'This driver is not on shift, so no badge code is running: their next shift starts with a new code of its own', retryable: false };
+    const server = standInServer({ badgePhotoQueue: { data: { items: [], disputed: [], idMisses: [MISSED] } } });
+    const app = await runTowerApp(server, { roles: ['vetting'] });
+    server.clear();
+    expect(await app.act((a) => a.badgeNewCode('did:glos:otieno', 'Three numbers at two shops were not theirs'))).toBeNull();
+    expect(server.called('badgeNewCode')).toEqual([['did:glos:otieno', { reason: 'Three numbers at two shops were not theirs', by: STAFF.name }]]);
+    expect(app.state.done).toBe(t('tower.badgePhotos.idMisses.newCodeDone'));
+    expect(app.state.busyId).toBeNull();
+    expect(server.called('badgePhotoQueue')).toHaveLength(1);
+    // Refused: back to the row; nothing said as done, nothing read again.
+    server.answers.badgeNewCode = { error: OFF_SHIFT };
+    server.clear();
+    await app.act(async () => undefined);
+    const before = app.state.done;
+    expect(await app.act((a) => a.badgeNewCode('did:glos:otieno', 'Again'))).toEqual(OFF_SHIFT);
+    expect(app.state.queueError).toBe(OFF_SHIFT.detail);
+    expect(app.state.busyId).toBeNull();
+    expect(app.state.done).toBe(before);
+    expect(server.called('badgePhotoQueue')).toHaveLength(0);
+    await app.stop();
+  });
+
   it('a driver found by the badge number as typed: their row, none, or the refusal — nothing else asked', async () => {
     const found = { did: 'did:glos:neema', displayName: 'Neema Wanjiru', badgeId: 'DRV-1A2B3C4D', portrait: { photoRef: 'med_now', addedAt: SENT } };
     const server = standInServer({ findBadgePhoto: { data: { items: [found] } } });

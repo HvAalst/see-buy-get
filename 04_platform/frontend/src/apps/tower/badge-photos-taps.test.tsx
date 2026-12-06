@@ -624,6 +624,7 @@ describe('ID numbers typed at counters that were not the driver’s', () => {
     host = document.createElement('div');
     document.body.appendChild(host);
     seen = vi.fn(async () => null);
+    newCode = vi.fn(async () => null);
     history = vi.fn(async () => []);
   });
   afterEach(async () => {
@@ -631,9 +632,10 @@ describe('ID numbers typed at counters that were not the driver’s', () => {
     host.remove();
     vi.unstubAllGlobals();
   });
+  let newCode: ReturnType<typeof vi.fn>;
   const show = async (over: { misses?: BadgeIdMissRow[] | null; busyId?: string | null } = {}) => {
     const state = { badgePhotos: [], badgeDisputes: [], badgeIdMisses: over.misses === undefined ? [MISSED] : over.misses, busyId: over.busyId ?? null, catalogue: null, who: { name: 'Amina Otieno' } } as unknown as TowerState;
-    const actions = { client: () => null, badgeIdMissesSeen: seen, badgePhotoHistory: history, findBadgePhoto: vi.fn(async () => ({ items: [] })) } as unknown as TowerActions;
+    const actions = { client: () => null, badgeIdMissesSeen: seen, badgeNewCode: newCode, badgePhotoHistory: history, findBadgePhoto: vi.fn(async () => ({ items: [] })) } as unknown as TowerActions;
     await act(async () => render(<BadgePhotosPanel state={state} actions={actions} />, host));
   };
   const text = () => host.textContent ?? '';
@@ -705,6 +707,53 @@ describe('ID numbers typed at counters that were not the driver’s', () => {
   it('nothing is pressed while the row is being answered', async () => {
     await show({ busyId: 'did:glos:otieno' });
     expect(button('tower.badgePhotos.idMisses.seenAsk')?.disabled).toBe(true);
+    expect(button('tower.badgePhotos.idMisses.newCodeAsk')?.disabled).toBe(true);
+  });
+
+  // 2026-12-06 — the owner: "fix as recommended", the third: a badge that may be in the wrong hands stops at once.
+  it('gives the badge a new code only with why — trimmed — and folds away once done; a refusal is said on the row', async () => {
+    await show();
+    expect(fieldOf('tower.badgePhotos.idMisses.newCodeWhy')).toBeFalsy();
+    await tap(button('tower.badgePhotos.idMisses.newCodeAsk'));
+    expect(button('tower.badgePhotos.idMisses.newCodeAsk')?.getAttribute('aria-expanded')).toBe('true');
+    expect(text()).toContain(t('tower.badgePhotos.idMisses.newCodeNote'));
+    expect(button('tower.badgePhotos.idMisses.newCodeDo')?.disabled).toBe(true);
+    await typeInto(fieldOf('tower.badgePhotos.idMisses.newCodeWhy'), '   ');
+    expect(button('tower.badgePhotos.idMisses.newCodeDo')?.disabled).toBe(true);
+    // One at a time: "Looked into" folds the new code's field away, and its words are kept for when it opens again.
+    await typeInto(fieldOf('tower.badgePhotos.idMisses.newCodeWhy'), ' Three numbers at two shops were not theirs. ');
+    await tap(button('tower.badgePhotos.idMisses.seenAsk'));
+    expect(fieldOf('tower.badgePhotos.idMisses.newCodeWhy')).toBeFalsy();
+    expect(fieldOf('tower.badgePhotos.idMisses.seenWhy')?.value).toBe('');
+    expect(button('tower.badgePhotos.idMisses.newCodeAsk')?.getAttribute('aria-expanded')).toBe('false');
+    await tap(button('tower.badgePhotos.idMisses.newCodeAsk'));
+    expect(fieldOf('tower.badgePhotos.idMisses.seenWhy')).toBeFalsy();
+    expect(fieldOf('tower.badgePhotos.idMisses.newCodeWhy')?.value).toBe(' Three numbers at two shops were not theirs. ');
+    // Refused — the driver is not on shift — said on the row, the words kept.
+    newCode.mockResolvedValueOnce({ code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: 'This driver is not on shift, so no badge code is running: their next shift starts with a new code of its own', retryable: false });
+    await tap(button('tower.badgePhotos.idMisses.newCodeDo'));
+    expect(newCode).toHaveBeenCalledWith('did:glos:otieno', 'Three numbers at two shops were not theirs.');
+    expect(seen).not.toHaveBeenCalled();
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe('This driver is not on shift, so no badge code is running: their next shift starts with a new code of its own');
+    expect(fieldOf('tower.badgePhotos.idMisses.newCodeWhy')?.value).toBe(' Three numbers at two shops were not theirs. ');
+    // Done: folded away, the words gone.
+    await tap(button('tower.badgePhotos.idMisses.newCodeDo'));
+    expect(newCode).toHaveBeenCalledTimes(2);
+    expect(fieldOf('tower.badgePhotos.idMisses.newCodeWhy')).toBeFalsy();
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    await tap(button('tower.badgePhotos.idMisses.newCodeAsk'));
+    expect(fieldOf('tower.badgePhotos.idMisses.newCodeWhy')?.value).toBe('');
+  });
+
+  it('says on the row when, and by whom, the badge was given a new code — or when only, with no name kept', async () => {
+    const at = '2026-12-06T12:30:00.000Z';
+    await show({ misses: [{ ...MISSED, misses: { ...MISSED.misses, newCode: { at, by: 'Juma Mwangi' } } }] });
+    expect(text()).toContain(t('tower.badgePhotos.idMisses.newCodeGiven', { when: shownAt(at), name: 'Juma Mwangi' }));
+    await show({ misses: [{ ...MISSED, misses: { ...MISSED.misses, newCode: { at } } }] });
+    expect(text()).toContain(t('tower.badgePhotos.idMisses.newCodeGivenNoName', { when: shownAt(at) }));
+    expect(text()).not.toContain('Juma Mwangi');
+    await show();
+    expect(text()).not.toContain(t('tower.badgePhotos.idMisses.newCodeGivenNoName', { when: shownAt(at) }));
   });
 
   it('in the history: told, with where, and looked into, with who and why — each with how many', async () => {
@@ -721,5 +770,14 @@ describe('ID numbers typed at counters that were not the driver’s', () => {
     expect(text()).toContain(t('tower.badgePhotos.historyWhere', { places: ['Mawe Shop', t('tower.badgePhotos.idMisses.atStaff'), t('tower.badgePhotos.idMisses.atUnknown')].join('; ') }));
     // The count is said: never a step's words with no number in them.
     expect(t('tower.badgePhotos.step.idMisses', { count: 3 })).toMatch(/3/);
+  });
+
+  it('in the history: a new code given, with who and why', async () => {
+    history = vi.fn(async () => [{ act: 'newCode', at: '2026-12-06T12:30:00.000Z', who: 'staff', by: 'Juma', reason: 'Three numbers at two shops were not theirs' }]);
+    await show();
+    await tap(button('tower.badgePhotos.history'));
+    expect(text()).toContain(t('tower.badgePhotos.step.newCode'));
+    expect(text()).toContain(t('tower.badgePhotos.historyBy', { by: 'Juma' }));
+    expect(text()).toContain(t('tower.badgePhotos.historyWhy', { reason: 'Three numbers at two shops were not theirs' }));
   });
 });

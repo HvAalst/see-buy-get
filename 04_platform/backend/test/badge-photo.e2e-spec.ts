@@ -375,4 +375,58 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
     // The right number after all that: theirs, as ever.
     expect((await check(idNo).expect(201)).body).toEqual({ matches: true });
   });
+
+  // 2026-12-06 — GIVE THE BADGE A NEW CODE (the owner: "fix as recommended", the third): staff's alone, with why, while the
+  // numbers wait; the old code and QR code stop at once, the phone's new ones work, and the driver is told — never why.
+  it('a badge given a new code by staff while numbers wait: the old one stops, the new one works, the list says when and by whom', async () => {
+    const drivers = app.get(DriverService);
+    const shifts = app.get(FleetService);
+    const idNo = `ID-NEW-${digits()}`;
+    const rider = drivers.register({ displayName: `New ${digits()}`, fullName: 'New Code Rider', nationalId: idNo, mobile: `+2547${digits()}4`.slice(0, 13), licenceClasses: ['bike'], jurisdiction: 'KE' } as never);
+    const bike = app.get(VehicleService).register({ plate: `KNC ${digits().slice(0, 3)}N`, vehicleClass: 'bike', ownerName: 'New' } as never);
+    shifts.couple(rider.did, bike.vehicleId);
+    declared(app, 'driver', rider.did);
+    const oldQr = shifts.handoverQrFor(rider.did)!;
+    const token = bearer((await http().post('/v1/auth/token').send({ role: 'driver', did: rider.did, type: 'client_credentials' }).expect(201)).body.access_token);
+    const check = (shown: string, idNumber: string) => http().post('/v1/sbg/fleet/badges/check-id').set(staff).send({ driverBadgeId: shown, idNumber });
+    for (let n = 1; n <= 3; n += 1) expect((await check(oldQr, `ID-WRONG-${n}-${digits()}`).expect(201)).body).toEqual({ matches: false });
+    type Row = { did: string; misses: { count: number; newCode?: { at: string; by?: string } } };
+    const listed = async () => ((await http().get('/v1/sbg/fleet/drivers/badge-photos').set(staff).expect(200)).body.idMisses as Row[]).find((r) => r.did === rider.did);
+    expect((await listed())?.misses).not.toHaveProperty('newCode');
+    const newCode = (who: { authorization: string }, body: Record<string, unknown>, did = rider.did) => http().post(`/v1/sbg/fleet/drivers/${did}/badge-pass/new-code`).set(who).send(body);
+
+    // Staff's alone: not the driver's, not an office's. Refused with no reason, and for a driver nobody holds: nothing changes.
+    const fleet = await aFleet();
+    await newCode(token, { reason: 'Mine.' }).expect(403);
+    await newCode(fleet.office, { reason: 'Ours.' }).expect(403);
+    expect((await newCode(staff, { reason: '  ', by: 'Amina' }).expect(400)).body).toMatchObject({ code: 'REASON_REQUIRED' });
+    await newCode(staff, { reason: 'Not ours.', by: 'Amina' }, 'did:glos:nobody-here').expect(404);
+    expect(shifts.handoverQrFor(rider.did)).toBe(oldQr);
+
+    // Given: the list says when and by whom, so nobody gives it another unknowing.
+    expect((await newCode(staff, { reason: 'Three numbers at counters were not theirs.', by: 'Amina' }).expect(201)).body).toEqual({ did: rider.did, at: expect.any(String) });
+    expect((await listed())?.misses).toMatchObject({ count: 3, newCode: { at: expect.any(String), by: 'Amina' } });
+    // The old QR code is refused at a counter; the one the driver's phone shows now works.
+    const session = (await http().get(`/v1/sbg/fleet/drivers/${rider.did}/session`).set(token).expect(200)).body as { handoverQr?: string };
+    expect(session.handoverQr).toEqual(expect.any(String));
+    expect(session.handoverQr).not.toBe(oldQr);
+    expect((await check(oldQr, idNo).expect(403)).body).toMatchObject({ code: 'DRIVER_PASS_WRONG' });
+    expect((await check(session.handoverQr!, idNo).expect(201)).body).toEqual({ matches: true });
+    // The driver is told, in one tap where the new code is — never why.
+    const bell = await inbox(token);
+    expect(bell).toMatch(/SeeBuyGet staff gave your badge a new code and a new QR code/);
+    expect(bell).toMatch(/\?go=badge/);
+    expect(bell).not.toMatch(/Three numbers at counters were not theirs/);
+    // Kept in the history with who and why; never a code.
+    const steps = (await http().get(`/v1/sbg/fleet/drivers/${rider.did}/badge-photo/history`).set(staff).expect(200)).body.items as Array<Record<string, unknown>>;
+    expect(steps[0]).toEqual({ act: 'newCode', at: expect.any(String), who: 'staff', by: 'Amina', reason: 'Three numbers at counters were not theirs.' });
+    expect(JSON.stringify(steps)).not.toContain(oldQr.split(':')[0].slice(-6));
+    expect(JSON.stringify(steps)).not.toContain(session.handoverQr!.split(':')[0].slice(-6));
+
+    // Looked into: off the list, the new code with it. Off shift, no code runs: refused, and said so.
+    await http().post(`/v1/sbg/fleet/drivers/${rider.did}/badge-id-misses/seen`).set(staff).send({ reason: 'Their phone had been lent out; it is back.', by: 'Amina' }).expect(201);
+    expect(await listed()).toBeUndefined();
+    shifts.uncouple(rider.did);
+    expect((await newCode(staff, { reason: 'Again.', by: 'Amina' }).expect(400)).body).toMatchObject({ code: 'INVALID_STATE' });
+  });
 });

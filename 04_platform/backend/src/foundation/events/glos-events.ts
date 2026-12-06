@@ -247,6 +247,8 @@ export const GlosEvent = {
     BagTypingClosed: 'pudo.bag_typing_closed',
     /** 2026-12-03 — five wrong codes with a driver's pass gave it a new code: the driver and their office are told. */
     DriverPassReplaced: 'pudo.driver_pass_replaced',
+    /** 2026-12-06 — staff gave a driver's badge a new code (FleetService.giveBadgeNewCode): the driver and their office are told. */
+    DriverPassGivenByStaff: 'pudo.driver_pass_given_by_staff',
     // 2026-12-05 — a shop's or hub's own sign-in, shared at its counter, reached the day's limit of wrong badge codes: the
     // place is told how to add its people under their own name, each counted on their own.
     CounterScanOnly: 'pudo.counter_scan_only',

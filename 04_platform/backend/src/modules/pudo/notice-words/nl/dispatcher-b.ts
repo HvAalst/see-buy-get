@@ -158,6 +158,8 @@ export const NL_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.passNew.byDriver': 'door {place}, bij het overnemen van ladingen na een pech',
   'dispatch2.passNew.atUnknown': 'bij een balie',
   'dispatch2.passNew.byStaff': 'door medewerkers van SeeBuyGet in de console',
+  'dispatch2.passNew.staffGave.driverBody': 'Medewerkers van SeeBuyGet hebben je badge een nieuwe code en een nieuwe QR-code gegeven, en de oude werken niet meer. Open “Mijn badge tonen” opnieuw voordat je hem laat zien.',
+  'dispatch2.passNew.staffGave.officeBody': 'Medewerkers van SeeBuyGet hebben de badge van {driver} een nieuwe code en een nieuwe QR-code gegeven; {driver} opent “Mijn badge tonen” opnieuw om hem te laten zien.',
 
   'dispatch2.pinLocked.title': 'Je pincode is geblokkeerd',
   'dispatch2.pinLocked.body': 'Iemand heeft vijf keer een verkeerde pincode ingetypt voor je nummer, dus niemand kan er nu mee inloggen. Om weer in te loggen, bevestig je je telefoon met een code en kies je een nieuwe pincode. Als jij het niet was, kent iemand je nummer: kies een pincode die ze niet kunnen raden.',

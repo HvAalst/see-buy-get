@@ -1009,7 +1009,8 @@ export class DriverService {
     this.idMissDays.set(did, day);
     // Before staff: a new case, or one not yet looked into told again — with this day's misses added to it.
     const ofDay = day.places.map(placeShown);
-    this.idMissCases.set(did, open ? { count: open.count + day.count, since: open.since, toldAt, places: [...open.places, ...ofDay].slice(-ID_MISS_PLACES_KEPT) } : { count: day.count, since: day.since, toldAt, places: ofDay });
+    // 2026-12-06 — a new code staff gave meanwhile is kept with it: misses after it say more (`...open`).
+    this.idMissCases.set(did, open ? { ...open, count: open.count + day.count, since: open.since, toldAt, places: [...open.places, ...ofDay].slice(-ID_MISS_PLACES_KEPT) } : { count: day.count, since: day.since, toldAt, places: ofDay });
     this.noteBadgePhoto(did, { act: 'idMisses', count: day.count, where: placesOnce(ofDay) }, now);
     void this.events
       .publish(
@@ -1041,6 +1042,18 @@ export class DriverService {
     this.idMissCases.delete(did);
     this.idMissDays.delete(did);
     this.noteBadgePhoto(did, { act: 'idMissesSeen', who: 'staff', ...(by ? { by } : {}), reason: why, count: open.count }, now);
+  }
+
+  /**
+   * 2026-12-06 — STAFF GAVE THE DRIVER'S BADGE A NEW CODE (the owner: "fix as recommended", the third; FleetService
+   * giveBadgeNewCode does it): a step in the badge photo history with who did it and why, which the driver and their office
+   * are not shown; and, while numbers typed at counters that were not the driver's wait on staff, the case says when and by
+   * whom, so nobody gives it another unknowing.
+   */
+  noteNewBadgeCode(did: string, by: string | undefined, reason: string, now: number = Date.now()): void {
+    const open = this.idMissCases.get(did);
+    if (open) this.idMissCases.set(did, { ...open, newCode: { at: new Date(now).toISOString(), ...(by ? { by } : {}) } });
+    this.noteBadgePhoto(did, { act: 'newCode', who: 'staff', ...(by ? { by } : {}), reason }, now);
   }
 
   /* --- a national ID two people say is theirs (id-dispute.service.ts) --- */

@@ -66,6 +66,8 @@ export const enHelpApp = {
   'help.fleet-roster.note5': 'You choose a driver’s vehicle under Shifts; it goes to the top of their list and they are told. The driver starts the shift themselves, with their PIN. Nobody starts a shift for somebody else.',
   'help.fleet-roster.note6': 'A driver can also leave by themselves, from their own app, once their shift has ended and nothing is in their hands. You are told in the bell, with any of your runs that now have no driver. A run that has not left yet does not hold them: put somebody else on it.',
   'help.fleet-roster.note7': 'Five wrong codes tried with one of your drivers’ badges give it a new code at once. Your bell says whose badge, and at which shop or hub, or by which driver taking over loads, the fifth was typed; the driver is told to open “Show my badge” again. Not expected? Call them. A code with one digit wrong, or two digits side by side swapped, is not counted, nor the same wrong code typed again by the same person.',
+  // 2026-12-06 — the owner: "fix as recommended", the third.
+  'help.fleet-roster.note8': 'SeeBuyGet staff may also give one of your drivers’ badges a new code, for example when ID numbers typed at counters were not theirs. Your bell says whose; the driver is told to open “Show my badge” again.',
   'help.fleet-badge-photo.title': 'A driver’s badge photo',
   'help.fleet-badge-photo.summary': 'Before a shop or a hub hands your driver anything, the counter sees the driver’s badge photo beside their name and plate. Add or replace it any time: a new one is shown once SeeBuyGet has compared it with the driver’s ID.',
   'help.fleet-badge-photo.step1': '“Drivers”: under the driver, tap “Badge photo”. Under “What counters see now” is the photo every counter sees.',
@@ -940,6 +942,8 @@ export const enHelpApp = {
   'help.road-route-and-badge.step5': 'At a hub, a bag from another country is handed over by name on both sides: the hub scans the badge on your phone, and its seal is read and photographed. A badge number alone, or another driver’s badge, is refused.',
   'help.road-route-and-badge.note1': 'The code at the end is new each shift: your badge number on its own hands over nothing.',
   'help.road-route-and-badge.note2': 'Five wrong codes tried with your badge give it a new code and a new QR code at once, so a code someone saw or a photo of your screen no longer works. Your bell says where they were typed. Open “Show my badge” again before you show it. A code with one digit wrong, or two digits side by side swapped, is not counted, nor the same wrong code typed again by the same person.',
+  // 2026-12-06 — the owner: "fix as recommended", the third.
+  'help.road-route-and-badge.note3': 'SeeBuyGet staff may also give your badge a new code, for example when ID numbers typed at counters were not yours. Your bell says so: open “Show my badge” again before you show it.',
   'help.badge-photo.title': 'Your badge photo: what counters see',
   'help.badge-photo.summary': 'Before a shop or a hub hands you anything, the counter sees your badge photo beside your name and the plate of your vehicle. A new photo is shown only once SeeBuyGet has compared it with your ID.',
   'help.badge-photo.step1': 'Open the menu and tap “Badge photo”. Under “What counters see now” is the photo every counter sees, and the day SeeBuyGet compared it with your ID.',

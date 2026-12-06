@@ -494,7 +494,7 @@ export class BadgePhotoSent {
  * counters that were not the driver's, counted until the driver and their office were told (`idMisses`), and looked into by
  * staff (`idMissesSeen`).
  */
-export type BadgePhotoAct = 'withPapers' | 'sent' | 'accepted' | 'sentBack' | 'notMe' | 'takenOff' | 'putBack' | 'renewedRead' | 'renewedRecorded' | 'called' | 'idMisses' | 'idMissesSeen';
+export type BadgePhotoAct = 'withPapers' | 'sent' | 'accepted' | 'sentBack' | 'notMe' | 'takenOff' | 'putBack' | 'renewedRead' | 'renewedRecorded' | 'called' | 'idMisses' | 'idMissesSeen' | 'newCode';
 
 /**
  * 2026-12-06 — WHERE A NUMBER THAT WAS NOT THE DRIVER'S WAS TYPED (the owner: "fix 3 and 4", the third): the shop's or hub's
@@ -509,6 +509,12 @@ export class IdMissPlace {
   staff?: boolean;
 }
 
+/** 2026-12-06 — a new badge code staff gave while numbers that were not the driver's waited: when, and by whom. */
+export class IdMissNewCode {
+  at: string;
+  by?: string;
+}
+
 /**
  * 2026-12-06 — NUMBERS TYPED AT COUNTERS THAT WERE NOT THE DRIVER'S, WAITING ON STAFF: the misses of the day the driver and
  * their office were told of, and any after it, until a member of staff has looked into them. Never a number.
@@ -521,6 +527,11 @@ export class IdMissCase {
   toldAt: string;
   /** Where, the latest kept. */
   places: IdMissPlace[];
+  /**
+   * 2026-12-06 — staff gave the driver's badge a new code while this waited (the owner: "fix as recommended", the third):
+   * when, and by whom, so nobody gives it another unknowing. Kept when a later day is told; gone when somebody looks into it.
+   */
+  newCode?: IdMissNewCode;
 }
 
 /**
@@ -534,7 +545,10 @@ export class BadgePhotoStep {
   who?: 'staff' | 'office' | 'driver';
   /** Who did it, by name: a member of staff, or the office. Absent for the driver themselves. */
   by?: string;
-  /** The reason staff wrote, which the driver and their office were shown. */
+  /**
+   * The reason staff wrote: the driver and their office were shown it for a photo sent back, taken off or put back; of
+   * `idMissesSeen` and `newCode` it is staff's alone.
+   */
   reason?: string;
   /** Of `takenOff`: the driver had said the photo is not them. */
   disputed?: boolean;

@@ -343,6 +343,39 @@ describe('whoever holds a bag hears when five wrong check codes close typing its
     expect(told(notifications, FLEET, 'driver_pass')[0].body).toMatch(/^Five wrong codes were tried with Amos’s badge by SeeBuyGet staff in the console\./);
   });
 
+  // 2026-12-06 — the owner: "fix as recommended", the third: staff gave the badge a new code from the console, on purpose.
+  it('tells a driver and their office at once when staff gave the badge a new code — each time, in one tap where it is; never why', async () => {
+    const { events, notifications } = setUp();
+    const notice: DriverPassNotice = { driverDid: DRIVER, driverName: 'Amos', fleetDid: FLEET };
+    await events.publish(GlosEvent.Pudo.DriverPassGivenByStaff, notice, { source: 'pudo' });
+    await settle();
+    expect(told(notifications, DRIVER, 'driver_pass')).toEqual([
+      expect.objectContaining({
+        title: 'Your badge has a new code',
+        body: 'SeeBuyGet staff gave your badge a new code and a new QR code, and the old ones no longer work. Open “Show my badge” again before you show it.',
+        link: '/?go=badge',
+      }),
+    ]);
+    expect(told(notifications, FLEET, 'driver_pass')).toEqual([
+      expect.objectContaining({
+        title: 'Amos’s badge has a new code',
+        body: 'SeeBuyGet staff gave Amos’s badge a new code and a new QR code; Amos opens “Show my badge” again to show it.',
+        link: '/?go=drivers',
+      }),
+    ]);
+    // Again within the hour: told again — staff do it on purpose, never held back as five wrong codes from one place are.
+    await events.publish(GlosEvent.Pudo.DriverPassGivenByStaff, notice, { source: 'pudo' });
+    await settle();
+    expect(told(notifications, DRIVER, 'driver_pass')).toHaveLength(2);
+    expect(told(notifications, FLEET, 'driver_pass')).toHaveLength(2);
+    // A courier on their own: the driver alone is told.
+    const COURIER = 'did:glos:courier-new-code';
+    await events.publish(GlosEvent.Pudo.DriverPassGivenByStaff, { driverDid: COURIER, driverName: 'Wanjiru' } satisfies DriverPassNotice, { source: 'pudo' });
+    await settle();
+    expect(told(notifications, COURIER, 'driver_pass')).toEqual([expect.objectContaining({ title: 'Your badge has a new code', link: '/?go=badge' })]);
+    expect(told(notifications, FLEET, 'driver_pass')).toHaveLength(2);
+  });
+
   // 2026-12-05 — a place whose own sign-in reached the day's ten wrong badge codes, told where its people are added.
   it('tells a shop or a hub whose own sign-in reached the day’s limit, in one tap where its people are added — and nobody else', async () => {
     const { events, notifications } = setUp();

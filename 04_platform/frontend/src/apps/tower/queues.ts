@@ -349,7 +349,7 @@ export interface BadgeReach {
  * what was done to it, when, by whom and why, as the server wrote it at the time. Staff's alone; never a number or a photo.
  */
 export interface BadgePhotoStep {
-  act: 'withPapers' | 'sent' | 'accepted' | 'sentBack' | 'notMe' | 'takenOff' | 'putBack' | 'renewedRead' | 'renewedRecorded' | 'called' | 'idMisses' | 'idMissesSeen';
+  act: 'withPapers' | 'sent' | 'accepted' | 'sentBack' | 'notMe' | 'takenOff' | 'putBack' | 'renewedRead' | 'renewedRecorded' | 'called' | 'idMisses' | 'idMissesSeen' | 'newCode';
   at: string;
   who?: 'staff' | 'office' | 'driver';
   by?: string;
@@ -385,7 +385,14 @@ export interface BadgeIdMissRow {
   country?: string;
   workCountry?: string;
   fleetName?: string;
-  misses: { count: number; since: string; toldAt: string; places: IdMissPlace[] };
+  misses: {
+    count: number;
+    since: string;
+    toldAt: string;
+    places: IdMissPlace[];
+    /** 2026-12-06 — the badge given a new code by one of us while this waits: when, and by whom when a name was kept. */
+    newCode?: { at: string; by?: string };
+  };
 }
 
 /**

@@ -133,6 +133,8 @@ export const NL_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.fleet.cannotLoadStatus': 'Je kunt nu geen lading aannemen: je account is {status}.',
   'refuse.fleet.driverCannotLoadNow': 'Die chauffeur kan nu geen lading aannemen. Hun kantoor of SeeBuyGet kan zeggen waarom.',
   'refuse.fleet.passOfEarlierShift': 'Die code is van een eerdere dienst van deze chauffeur en werkt niet meer. Vraag hem om “Mijn badge tonen” opnieuw te openen, en scan hem van daaruit.',
+  'refuse.fleet.passNewWhy': 'Schrijf waarom de badge een nieuwe code krijgt: het blijft in de geschiedenis van de pasfoto van de chauffeur',
+  'refuse.fleet.passNewNotOnShift': 'Deze chauffeur is niet in dienst, dus er loopt geen badgecode: de volgende dienst begint met een eigen nieuwe code',
   'refuse.fleet.driverNotOnShift': 'Die chauffeur is niet in dienst. Een balie geeft pakketten mee aan een chauffeur wiens dienst is begonnen.',
   'refuse.fleet.driverCannotStart': 'De chauffeur kan geen dienst beginnen: {why}',
   'refuse.fleet.driverStatusNotCoupled': 'Chauffeur is {status} — kan niet worden gekoppeld',

@@ -92,7 +92,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'change-password', apps: ['agent', 'mdp'], group: 'account', steps: 2, notes: ['careful', 'careful', 'note'] },
   { id: 'fleet-sign-in', apps: ['fleet'], group: 'start', site: true, steps: 5, notes: ['careful', 'why', 'note'] },
   { id: 'fleet-code', apps: ['fleet', 'console'], group: 'start', steps: 3, notes: ['note'] },
-  { id: 'fleet-roster', apps: ['fleet'], group: 'start', steps: 4, notes: ['note', 'note', 'why', 'note', 'note', 'note', 'note'] },
+  { id: 'fleet-roster', apps: ['fleet'], group: 'start', steps: 4, notes: ['note', 'note', 'why', 'note', 'note', 'note', 'note', 'note'] },
   // 2026-12-05 — a driver's badge photo any time, shown at counters once staff compared it with the driver's ID.
   { id: 'fleet-badge-photo', apps: ['fleet'], group: 'start', steps: 5, notes: ['note', 'why'] },
   { id: 'driver-sign-in', apps: ['driver'], group: 'start', site: true, steps: 4, notes: ['careful', 'careful', 'why', 'why', 'rare', 'rare', 'note'] },
@@ -215,7 +215,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'set-aside-at-the-sort', apps: ['mdp'], group: 'daily', steps: 4, notes: ['note', 'careful'] },
   { id: 'hub-arrivals-empties', apps: ['mdp'], group: 'daily', steps: 4, notes: ['note', 'note'] },
   { id: 'shop-closed', apps: ['driver'], group: 'wrong', steps: 5, notes: ['note'] },
-  { id: 'road-route-and-badge', apps: ['driver'], group: 'daily', steps: 5, notes: ['note', 'note'] },
+  { id: 'road-route-and-badge', apps: ['driver'], group: 'daily', steps: 5, notes: ['note', 'note', 'note'] },
   // 2026-12-05 — the badge photo counters see: a courier sends a new one with their ID, a fleet's driver gets theirs from the office.
   // 2026-12-06 — note 3: with none, a counter asks for the ID card or passport and may check its number.
   { id: 'badge-photo', apps: ['driver'], group: 'account', steps: 6, notes: ['careful', 'why', 'note'] },

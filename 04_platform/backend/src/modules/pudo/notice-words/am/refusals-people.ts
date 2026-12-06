@@ -133,6 +133,8 @@ export const AM_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.fleet.cannotLoadStatus': 'አሁን ጭነት መውሰድ አይችሉም፦ መለያዎ {status} ላይ ነው።',
   'refuse.fleet.driverCannotLoadNow': 'ያ አሽከርካሪ አሁን ጭነት መውሰድ አይችልም። ቢሯቸው ወይም SeeBuyGet ምክንያቱን ሊነግሩ ይችላሉ።',
   'refuse.fleet.passOfEarlierShift': 'ያ ኮድ የዚህ አሽከርካሪ ቀደም ያለ ፈረቃ ነው፣ ከእንግዲህም አይሠራም። “ባጄን ያሳዩ” ን እንደገና እንዲከፍቱ ይጠይቋቸው፣ እና ከዚያ ይቃኙት።',
+  'refuse.fleet.passNewWhy': 'ባጁ ለምን አዲስ ኮድ እንደሚያገኝ ይጻፉ፦ በአሽከርካሪው የባጅ ምስል ታሪክ ውስጥ ይቀመጣል',
+  'refuse.fleet.passNewNotOnShift': 'ይህ አሽከርካሪ በፈረቃ ላይ አይደለም፣ ስለዚህ የሚሠራ የባጅ ኮድ የለም፦ ቀጣዩ ፈረቃቸው በራሱ አዲስ ኮድ ይጀምራል',
   'refuse.fleet.driverNotOnShift': 'ያ አሽከርካሪ በፈረቃ ላይ አይደለም። ካውንተር ጥቅሎችን የሚያስረክበው ፈረቃው ለጀመረ አሽከርካሪ ነው።',
   'refuse.fleet.driverCannotStart': 'አሽከርካሪው ፈረቃ መጀመር አይችልም፦ {why}',
   'refuse.fleet.driverStatusNotCoupled': 'አሽከርካሪው {status} ነው — ማያያዝ አይቻልም',

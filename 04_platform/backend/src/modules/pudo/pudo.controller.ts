@@ -8596,6 +8596,18 @@ export class SbgController {
   }
 
   /**
+   * 2026-12-06 — GIVE THE BADGE A NEW CODE (the owner: "fix as recommended", the third): from the console's list of ID numbers
+   * typed at counters that were not the driver's, while the case waits. The shift's code and its QR code stop at once, as five
+   * wrong codes stop them; the driver opens "Show my badge" again, and they and their office are told. Why is kept in the
+   * badge photo history with who did it — their own sign-in on a live server (staff-of.ts).
+   */
+  @Roles('operator')
+  @Post('fleet/drivers/:did/badge-pass/new-code')
+  badgeNewCode(@Param('did') did: string, @Body() dto: BadgePhotoReasonDto, @Actor() actor: IntrospectionResult) {
+    return this.fleet.giveBadgeNewCode(did, dto.reason, namedStaff(actor, dto.by, said('refuse.controller.badgePhotoNamed')));
+  }
+
+  /**
    * 2026-12-06 — WHO TO CALL ABOUT A BADGE PHOTO A DRIVER SAID IS NOT THEM (the owner: "fixthe recommended weaknesses", the third
    * of the five): the number behind the console's call button, asked when it is pressed, one driver at a time: a courier's own,
    * revealed from the vault with a receipt against this member of staff, or their fleet's office. The console dials it and never

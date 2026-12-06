@@ -158,6 +158,8 @@ export const BG_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.passNew.byDriver': 'от {place}, при поемане на товари след авария',
   'dispatch2.passNew.atUnknown': 'на гише',
   'dispatch2.passNew.byStaff': 'от служители на SeeBuyGet в конзолата',
+  'dispatch2.passNew.staffGave.driverBody': 'Служители на SeeBuyGet дадоха на Вашата значка нов код и нов QR код, а старите вече не работят. Отворете отново „Покажи значката ми“, преди да я покажете.',
+  'dispatch2.passNew.staffGave.officeBody': 'Служители на SeeBuyGet дадоха на значката на {driver} нов код и нов QR код; {driver} отваря отново „Покажи значката ми“, за да я покаже.',
 
   'dispatch2.pinLocked.title': 'Вашият ПИН беше заключен',
   'dispatch2.pinLocked.body': 'Някой въведе грешен ПИН пет пъти за вашия номер, така че сега никой не може да влезе с него. За да влезете отново, потвърдете телефона си с код и изберете нов ПИН. Ако не сте били вие, някой знае номера ви: изберете ПИН, който не могат да налучкат.',

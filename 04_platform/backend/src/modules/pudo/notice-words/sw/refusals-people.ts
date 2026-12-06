@@ -133,6 +133,8 @@ export const SW_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.fleet.cannotLoadStatus': 'Huwezi kuchukua mzigo sasa: akaunti yako iko katika hali {status}.',
   'refuse.fleet.driverCannotLoadNow': 'Dereva huyo hawezi kuchukua mzigo kwa sasa. Ofisi yake au SeeBuyGet wanaweza kueleza sababu.',
   'refuse.fleet.passOfEarlierShift': 'Msimbo huo ni wa zamu ya awali ya dereva huyu na haufanyi kazi tena. Mwombe afungue “Onyesha beji yangu” tena, na uichanganue kutoka hapo.',
+  'refuse.fleet.passNewWhy': 'Andika kwa nini beji inapewa msimbo mpya: sababu inabaki kwenye historia ya picha ya beji ya dereva',
+  'refuse.fleet.passNewNotOnShift': 'Dereva huyu hayuko kwenye zamu, kwa hivyo hakuna msimbo wa beji unaotumika: zamu yake inayofuata inaanza na msimbo mpya wake yenyewe',
   'refuse.fleet.driverNotOnShift': 'Dereva huyo hayuko kwenye zamu. Kaunta hukabidhi vifurushi kwa dereva ambaye zamu yake imeanza.',
   'refuse.fleet.driverCannotStart': 'Dereva hawezi kuanza zamu: {why}',
   'refuse.fleet.driverStatusNotCoupled': 'Dereva yuko katika hali {status} — hawezi kuunganishwa',

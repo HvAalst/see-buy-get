@@ -28528,6 +28528,40 @@
         ]
       }
     },
+    "/v1/sbg/fleet/drivers/{did}/badge-pass/new-code": {
+      "post": {
+        "operationId": "Sbg.badgeNewCode",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgePhotoReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-06 — GIVE THE BADGE A NEW CODE (the owner: \"fix as recommended\", the third): from the console's list of ID numbers\ntyped at counters that were not the driver's, while the case waits. The shift's code and its QR code stop at once, as five\nwrong codes stop them; the driver opens \"Show my badge\" again, and they and their office are told. Why is kept in the\nbadge photo history with who did it — their own sign-in on a live server (staff-of.ts).",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/fleet/drivers/{did}/badge-photo/reach": {
       "get": {
         "operationId": "Sbg.badgePhotoReach",

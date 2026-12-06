@@ -158,6 +158,8 @@ export const AM_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.passNew.byDriver': 'ተሽከርካሪ ከተበላሸ በኋላ ጭነቶችን ሲረከቡ በነበሩት በ{place}',
   'dispatch2.passNew.atUnknown': 'በአንድ ቆጣሪ',
   'dispatch2.passNew.byStaff': 'በኮንሶሉ ውስጥ በSeeBuyGet ሠራተኞች',
+  'dispatch2.passNew.staffGave.driverBody': 'የSeeBuyGet ሠራተኞች ለባጅዎ አዲስ ኮድ እና አዲስ የQR ኮድ ሰጥተዋል፣ አሮጌዎቹም ከእንግዲህ አይሠሩም። ከማሳየትዎ በፊት “ባጄን ያሳዩ” ን እንደገና ይክፈቱ።',
+  'dispatch2.passNew.staffGave.officeBody': 'የSeeBuyGet ሠራተኞች ለ{driver} ባጅ አዲስ ኮድ እና አዲስ የQR ኮድ ሰጥተዋል፤ {driver} ለማሳየት “ባጄን ያሳዩ” ን እንደገና ይከፍታሉ።',
 
   'dispatch2.pinLocked.title': 'ፒን ቁጥርዎ ተቆልፏል',
   'dispatch2.pinLocked.body': 'አንድ ሰው ለቁጥርዎ አምስት ጊዜ የተሳሳተ ፒን ጻፈ፣ ስለዚህ አሁን ማንም በእሱ መግባት አይችልም። እንደገና ለመግባት ስልክዎን በኮድ ያረጋግጡና አዲስ ፒን ይምረጡ። እርስዎ ካልሆኑ ቁጥርዎን የሚያውቅ ሰው አለ፦ ሊገምቱት የማይችሉትን ፒን ይምረጡ።',

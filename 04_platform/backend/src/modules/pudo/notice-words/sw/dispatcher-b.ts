@@ -158,6 +158,8 @@ export const SW_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.passNew.byDriver': 'na {place}, aliyekuwa akichukua mizigo baada ya gari kuharibika',
   'dispatch2.passNew.atUnknown': 'kwenye kaunta',
   'dispatch2.passNew.byStaff': 'na wafanyakazi wa SeeBuyGet kwenye konsoli',
+  'dispatch2.passNew.staffGave.driverBody': 'Wafanyakazi wa SeeBuyGet wameipa beji yako msimbo mpya na msimbo mpya wa QR, na ile ya zamani haifanyi kazi tena. Fungua “Onyesha beji yangu” tena kabla ya kuionyesha.',
+  'dispatch2.passNew.staffGave.officeBody': 'Wafanyakazi wa SeeBuyGet wameipa beji ya {driver} msimbo mpya na msimbo mpya wa QR; {driver} anafungua “Onyesha beji yangu” tena ili kuionyesha.',
 
   'dispatch2.pinLocked.title': 'PIN yako imefungwa',
   'dispatch2.pinLocked.body': 'Mtu aliandika PIN isiyo sahihi mara tano kwa nambari yako, kwa hiyo hakuna anayeweza kuingia nayo sasa. Ili uingie tena, thibitisha simu yako kwa msimbo na uchague PIN mpya. Kama si wewe, kuna anayejua nambari yako: chagua PIN asiyoweza kuikisia.',
