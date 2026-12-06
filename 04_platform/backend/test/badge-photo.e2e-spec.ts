@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
 import { DriverService } from '../src/modules/pudo/driver.service';
+import { AgentService } from '../src/modules/pudo/agent.service';
 import { IdentityVault } from '../src/foundation/data-firewall/identity-vault.service';
 import { FleetService } from '../src/modules/pudo/fleet.service';
 import { VehicleService } from '../src/modules/pudo/vehicle.service';
@@ -437,14 +438,30 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
       expect(list).not.toContain(r.did);
       expect(list).not.toContain(r.idNo);
     }
+    // 2026-12-06 — call the shop (the owner: "fix all as recommended", the second): staff's alone, while it waits, asked when
+    // the button is pressed and kept by no cache. The shop's own mobile, for the console to dial.
+    const reach = (who: { authorization: string }, did = shopDid) => http().get(`/v1/sbg/fleet/counters/${did}/reach`).set(who);
+    const shopRef = app.get(AgentService).find(shopDid)!.vaultRef;
+    const looks = () => app.get(IdentityVault).getAccessLog().filter((r) => r.vaultRef === shopRef && r.purpose === 'badge-id-miss-counter');
+    await reach(shop).expect(403);
+    expect(looks()).toHaveLength(0);
+    const called = await reach(staff).expect(200);
+    expect(called.body).toEqual({ who: 'shop', held: true, phone: `+2547${u}7` });
+    expect(called.headers['cache-control']).toMatch(/no-store/);
+    // The shop's vault opened once, with a receipt saying why.
+    expect(looks()).toHaveLength(1);
     // Looked into: staff's alone, with what was found; then off the list.
     await seen(shop, { reason: 'All fine here.' }).expect(403);
     expect((await seen(staff, { reason: '  ', by: 'Amina' }).expect(400)).body).toMatchObject({ code: 'REASON_REQUIRED' });
     expect((await seen(staff, { reason: 'A new clerk typed the number on the wrong line; shown how.', by: 'Amina' }).expect(201)).body).toEqual({ did: shopDid });
     expect(await listed()).toEqual([]);
     expect((await seen(staff, { reason: 'Again.', by: 'Amina' }).expect(400)).body).toMatchObject({ code: 'INVALID_STATE' });
+    // Once looked into, nobody can look its number up about that any more: refused before the vault is opened.
+    expect((await reach(staff).expect(400)).body).toMatchObject({ code: 'INVALID_STATE' });
+    expect(looks()).toHaveLength(1);
     // A counter nobody holds has nothing waiting.
     await http().post('/v1/sbg/fleet/counters/did:glos:nobody-here/badge-id-misses/seen').set(staff).send({ reason: 'Looked.', by: 'Amina' }).expect(400);
+    await reach(staff, 'did:glos:nobody-here').expect(400);
   });
 
   // 2026-12-06 — GIVE THE BADGE A NEW CODE (the owner: "fix as recommended", the third): staff's alone, with why, while the

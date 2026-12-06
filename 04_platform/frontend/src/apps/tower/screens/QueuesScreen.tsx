@@ -39,6 +39,7 @@ import {
   type BadgePhotoStep,
   type BadgeReach,
   type BadgeStoppedRow,
+  type CounterReach,
   type DriverStopShown,
   type IdMissPlace,
   type ApprovalRow,
@@ -1148,54 +1149,111 @@ function BadgeIdMissCounterRowView({ row, state, actions, kept }: { row: BadgeId
           </span>
         </td>
       </tr>
-      {before.length || open ? (
-        <tr class="ctbl__editor">
-          <td colSpan={3}>
-            {/* What one of us found here before, the latest first: so the next does not start from nothing. */}
-            {before.length ? (
-              <ul class="twr-checklist">
-                {before.map((s, i) => (
-                  <li key={`${s.at}:${i}`}>
-                    {s.by
-                      ? t('tower.badgePhotos.idMissCounters.before', { when: when(s.at), name: s.by, reason: s.reason ?? '' })
-                      : t('tower.badgePhotos.idMissCounters.beforeNoName', { when: when(s.at), reason: s.reason ?? '' })}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {open ? (
-              <>
-                <label class="cfield">
-                  <span class="cfield__label">{t('tower.badgePhotos.idMisses.seenWhy')}</span>
-                  <textarea class="ctextarea" rows={2} value={why} disabled={busy} onInput={(e) => setWhy((e.target as HTMLTextAreaElement).value)} />
-                </label>
-                <p class="chint">{t('tower.badgePhotos.idMissCounters.seenNote')}</p>
-                {refusal ? (
-                  <p class="chint" role="alert">
-                    {refusal.detail || refusal.title}
-                  </p>
-                ) : null}
-                <span class="twr-clear__act">
-                  <button
-                    type="button"
-                    class="cbtn cbtn--primary cbtn--sm"
-                    disabled={busy || !why.trim()}
-                    onClick={async () => {
-                      const r = await actions.badgeIdMissCounterSeen(row.did, why.trim());
-                      setRefusal(r);
-                      if (!r) {
-                        setOpen(false);
-                        setWhy('');
-                      }
-                    }}
-                  >
-                    {t('tower.badgePhotos.idMisses.seenDo')}
-                  </button>
-                </span>
-              </>
-            ) : null}
-          </td>
-        </tr>
+      <tr class="ctbl__editor">
+        <td colSpan={3}>
+          {/* 2026-12-06 — call the shop or hub about it, as a driver's row calls the driver or their office (the owner: "fix all as
+              recommended", the second). */}
+          <CounterCall row={row} actions={actions} />
+          {/* What one of us found here before, the latest first: so the next does not start from nothing. */}
+          {before.length ? (
+            <ul class="twr-checklist">
+              {before.map((s, i) => (
+                <li key={`${s.at}:${i}`}>
+                  {s.by
+                    ? t('tower.badgePhotos.idMissCounters.before', { when: when(s.at), name: s.by, reason: s.reason ?? '' })
+                    : t('tower.badgePhotos.idMissCounters.beforeNoName', { when: when(s.at), reason: s.reason ?? '' })}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {open ? (
+            <>
+              <label class="cfield">
+                <span class="cfield__label">{t('tower.badgePhotos.idMisses.seenWhy')}</span>
+                <textarea class="ctextarea" rows={2} value={why} disabled={busy} onInput={(e) => setWhy((e.target as HTMLTextAreaElement).value)} />
+              </label>
+              <p class="chint">{t('tower.badgePhotos.idMissCounters.seenNote')}</p>
+              {refusal ? (
+                <p class="chint" role="alert">
+                  {refusal.detail || refusal.title}
+                </p>
+              ) : null}
+              <span class="twr-clear__act">
+                <button
+                  type="button"
+                  class="cbtn cbtn--primary cbtn--sm"
+                  disabled={busy || !why.trim()}
+                  onClick={async () => {
+                    const r = await actions.badgeIdMissCounterSeen(row.did, why.trim());
+                    setRefusal(r);
+                    if (!r) {
+                      setOpen(false);
+                      setWhy('');
+                    }
+                  }}
+                >
+                  {t('tower.badgePhotos.idMisses.seenDo')}
+                </button>
+              </span>
+            </>
+          ) : null}
+        </td>
+      </tr>
+    </>
+  );
+}
+
+/**
+ * 2026-12-06 — CALL THE SHOP, OR THE HUB (the owner: "fix all as recommended", the second), on the list of shops and hubs where ID
+ * numbers typed were not the drivers', as a driver's row calls the driver or their office. The number is asked when the button
+ * is pressed and only while the shop or hub is on the list (a shop's mobile is looked up with a record against this member of
+ * staff), then handed to the phone or computer as a call link: never printed. Held by this row alone, gone when the row goes.
+ * Two presses, on purpose, as BadgeCall: a call link the person presses is dialled everywhere.
+ */
+function CounterCall({ row, actions }: { row: BadgeIdMissCounterRow; actions: TowerActions }) {
+  const t = useT();
+  const [asking, setAsking] = useState(false);
+  const [reach, setReach] = useState<CounterReach | null>(null);
+  const [refusal, setRefusal] = useState<SbgError | null>(null);
+  const ask = async () => {
+    setAsking(true);
+    setRefusal(null);
+    const r = await actions.counterReach(row.did);
+    setAsking(false);
+    if (!r) return;
+    if ('who' in r) setReach(r);
+    else setRefusal(r);
+  };
+  const dial = reach?.held && reach.phone ? telOf(reach.phone) : null;
+  const note = reach
+    ? dial
+      ? 'tower.badgePhotos.callNowNote'
+      : reach.who === 'hub'
+        ? 'tower.badgePhotos.idMissCounters.callNoneHub'
+        : 'tower.badgePhotos.idMissCounters.callNoneShop'
+    : 'tower.badgePhotos.idMissCounters.callNote';
+  return (
+    <>
+      <span class="twr-clear__act">
+        {dial ? (
+          <a class="cbtn cbtn--primary cbtn--sm" href={dial}>
+            <Icon name="phone" size={14} />
+            {t('tower.badgePhotos.callNow')}
+          </a>
+        ) : (
+          <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={asking || reach !== null} onClick={() => void ask()}>
+            <Icon name="phone" size={14} />
+            {t(row.kind === 'hub' ? 'tower.badgePhotos.idMissCounters.callHub' : 'tower.badgePhotos.idMissCounters.callShop')}
+          </button>
+        )}
+      </span>
+      <p class="chint">{t(note)}</p>
+      {/* A computer with no app for calls opens nothing at "Call now", and says nothing: said here, on a computer only. */}
+      {dial && platformOf() === 'other' ? <p class="chint">{t('tower.badgePhotos.callNowDesk')}</p> : null}
+      {refusal ? (
+        <p class="chint" role="alert">
+          {refusal.detail || refusal.title}
+        </p>
       ) : null}
     </>
   );

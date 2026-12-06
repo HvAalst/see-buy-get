@@ -23,7 +23,7 @@ import { LIVE_READ_GAP_MS, openLive, throttleReads, type LiveState } from '../..
 import { readsAgainLive } from './live';
 import type { ConstraintView } from './logic';
 import type { EntityPricing, EntityRow } from './money';
-import type { ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, BadgeStoppedRow, ClaimDecision, ClaimRow, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, RiderIdRow, StalledRow } from './queues';
+import type { ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, BadgeStoppedRow, ClaimDecision, ClaimRow, CounterReach, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, RiderIdRow, StalledRow } from './queues';
 import type { HoldRow } from './screens/HeldPayPanel';
 import { amount } from './queues';
 import type { RiskLevel, RiskRegisterView, RiskSubject, RiskThreat } from './risks';
@@ -454,6 +454,12 @@ export interface TowerActions {
    * the lists again; the refusal comes back to the row.
    */
   badgeIdMissCounterSeen(did: string, reason: string): Promise<SbgError | null>;
+  /**
+   * 2026-12-06 — the number behind "Call the shop" or "Call the hub" on that list (the owner: "fix all as recommended", the
+   * second), asked when it is pressed: held by the row that asked and dialled from there, never kept in the console's state
+   * and never printed. The refusal comes back to the row; null when nobody is signed in.
+   */
+  counterReach(did: string): Promise<CounterReach | SbgError | null>;
   /**
    * 2026-12-06 — a driver's badge given a new code while their numbers wait (the owner: "fix as recommended", the third): why,
    * kept in their badge photo history. Done, it says so and reads the lists again; the refusal comes back to the row.
@@ -2037,6 +2043,15 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.idMissCounters.seenDone') }));
         await loadQueues(client);
         return null;
+      },
+      // 2026-12-06 — asked when "Call the shop" or "Call the hub" is pressed, and handed to that row alone: a number copied into
+      // the console's state would outlive the look the server kept a step of.
+      counterReach: async (did: string): Promise<CounterReach | SbgError | null> => {
+        const client = clientRef.current;
+        if (!client) return null;
+        const { data, error } = await client.api.counterReach(did);
+        if (error) return error;
+        return narrow<CounterReach>(data);
       },
       badgeNewCode: async (did: string, reason: string): Promise<SbgError | null> => {
         const client = clientRef.current;

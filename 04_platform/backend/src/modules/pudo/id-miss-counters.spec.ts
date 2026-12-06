@@ -104,6 +104,24 @@ describe('numbers typed at a shop or hub that were not the driver’s, counted f
     expect(counters.stepsOf(SHOP.did).map((s) => s.act)).toEqual(['told', 'seen', 'told']);
   });
 
+  it('hands out its number only while it waits: each look a step kept with the counter, by who asked, never the number', () => {
+    // 2026-12-06 — "Call the shop" or "Call the hub" on the console's list (the owner: "fix all as recommended", the second).
+    expect(counters.waiting(SHOP.did)).toBe(false);
+    expect(refusal(() => counters.called(SHOP.did, 'shop', 'Amina', t0))).toMatchObject({ code: 'INVALID_STATE' });
+    missFor(SHOP, ['d0', 'd1', 'd2', 'd3', 'd4'], t0);
+    expect(counters.waiting(SHOP.did)).toBe(true);
+    expect(counters.waiting(HUB.did)).toBe(false);
+    counters.called(SHOP.did, 'shop', 'Amina', t0 + HOUR);
+    expect(counters.stepsOf(SHOP.did)[0]).toEqual({ act: 'called', at: iso(t0 + HOUR), drivers: 5, by: 'Amina', reach: 'shop' });
+    // A call is not looking into it: it stays on the list, and only what was found stands under the row.
+    expect(counters.cases()).toHaveLength(1);
+    expect(counters.cases()[0]).not.toHaveProperty('before');
+    counters.seen(SHOP.did, 'Spoke to the owner: the clerk read the wrong line.', 'Amina', t0 + 2 * HOUR);
+    expect(counters.waiting(SHOP.did)).toBe(false);
+    expect(refusal(() => counters.called(SHOP.did, 'shop', 'Juma', t0 + 3 * HOUR))).toMatchObject({ code: 'INVALID_STATE' });
+    expect(counters.stepsOf(SHOP.did).map((s) => s.act)).toEqual(['seen', 'called', 'told']);
+  });
+
   it('a driver who closed their account is no longer named in what is kept, and what was counted stays', () => {
     missFor(SHOP, ['d0', 'd1', 'd2', 'd3', 'd4'], t0);
     counters.missed(HUB, 'did:glos:d0', t0);

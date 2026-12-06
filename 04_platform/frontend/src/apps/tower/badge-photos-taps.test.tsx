@@ -858,6 +858,8 @@ describe('a shop or hub where ID numbers typed were not the drivers’', () => {
   let host: HTMLElement;
   let seen: ReturnType<typeof vi.fn>;
   let driverSeen: ReturnType<typeof vi.fn>;
+  let reach: ReturnType<typeof vi.fn>;
+  let driverReach: ReturnType<typeof vi.fn>;
   const SINCE = '2026-12-06T08:00:00.000Z';
   const COUNTER: BadgeIdMissCounterRow = { did: 'did:glos:shop-mawe', name: 'Mawe Shop', kind: 'shop', country: 'KE', drivers: 5, since: SINCE, toldAt: '2026-12-06T11:00:00.000Z' };
   const shownAt = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
@@ -867,6 +869,8 @@ describe('a shop or hub where ID numbers typed were not the drivers’', () => {
     document.body.appendChild(host);
     seen = vi.fn(async () => null);
     driverSeen = vi.fn(async () => null);
+    reach = vi.fn(async () => ({ who: 'shop', held: true, phone: '+254 712 345 678' }));
+    driverReach = vi.fn(async () => ({ who: 'driver', held: true, phone: '+254 799 000 111' }));
   });
   afterEach(async () => {
     await act(async () => render(null, host));
@@ -875,7 +879,7 @@ describe('a shop or hub where ID numbers typed were not the drivers’', () => {
   });
   const show = async (over: { counters?: BadgeIdMissCounterRow[] | null; busyId?: string | null } = {}) => {
     const state = { badgePhotos: [], badgeDisputes: [], badgeIdMisses: [], badgeIdMissCounters: over.counters === undefined ? [COUNTER] : over.counters, busyId: over.busyId ?? null, catalogue: null, who: { name: 'Amina Otieno' } } as unknown as TowerState;
-    const actions = { client: () => null, badgeIdMissCounterSeen: seen, badgeIdMissesSeen: driverSeen, findBadgePhoto: vi.fn(async () => ({ items: [] })) } as unknown as TowerActions;
+    const actions = { client: () => null, badgeIdMissCounterSeen: seen, badgeIdMissesSeen: driverSeen, counterReach: reach, badgePhotoReach: driverReach, findBadgePhoto: vi.fn(async () => ({ items: [] })) } as unknown as TowerActions;
     await act(async () => render(<BadgePhotosPanel state={state} actions={actions} />, host));
   };
   const text = () => host.textContent ?? '';
@@ -976,6 +980,65 @@ describe('a shop or hub where ID numbers typed were not the drivers’', () => {
     ]);
     // Shown with nothing opened, so whoever looks next starts from what was found.
     expect(fieldOf('tower.badgePhotos.idMisses.seenWhy')).toBeFalsy();
+  });
+
+  /*
+   * 2026-12-06 — CALL THE SHOP, OR THE HUB (the owner: "fix all as recommended", the second): the number asked only when the
+   * button is pressed, and only for this shop or hub, then dialled from a call link: never printed, never a driver's.
+   */
+  const callLink = () => withText(host, 'a', t('tower.badgePhotos.callNow')) as HTMLAnchorElement | undefined;
+
+  it('calls the shop: its number asked only when pressed, then dialled from a call link, never printed', async () => {
+    await show();
+    // Nothing asked by the list itself; the line says when the number is looked up.
+    expect(reach).not.toHaveBeenCalled();
+    expect(text()).toContain(t('tower.badgePhotos.idMissCounters.callNote'));
+    expect(button('tower.badgePhotos.idMissCounters.callHub')).toBeUndefined();
+    expect(host.querySelector('a[href^="tel:"]')).toBeNull();
+    await tap(button('tower.badgePhotos.idMissCounters.callShop'));
+    expect(reach).toHaveBeenCalledTimes(1);
+    expect(reach).toHaveBeenCalledWith('did:glos:shop-mawe');
+    // The shop's, never a driver's: no driver's number is asked from this row.
+    expect(driverReach).not.toHaveBeenCalled();
+    expect(callLink()?.getAttribute('href')).toBe('tel:+254712345678');
+    expect(text()).not.toMatch(/712|345 ?678/);
+    expect(text()).toContain(t('tower.badgePhotos.callNowNote'));
+    expect(text()).not.toContain(t('tower.badgePhotos.idMissCounters.callNote'));
+    expect(button('tower.badgePhotos.idMissCounters.callShop')).toBeUndefined();
+    // Calling is not looking into it.
+    expect(seen).not.toHaveBeenCalled();
+    // Gone with the row: the list read again without it, then with it, asks again.
+    await show({ counters: [] });
+    await show();
+    expect(callLink()).toBeUndefined();
+    expect(button('tower.badgePhotos.idMissCounters.callShop')?.disabled).toBe(false);
+  });
+
+  it('calls a hub as a hub; with no number held it says so in the hub’s own words or the shop’s, asked once', async () => {
+    reach = vi.fn(async () => ({ who: 'hub', held: false }));
+    await show({ counters: [{ ...COUNTER, did: 'did:glos:hub-thika', name: 'Thika Hub', kind: 'hub' }] });
+    expect(button('tower.badgePhotos.idMissCounters.callShop')).toBeUndefined();
+    await tap(button('tower.badgePhotos.idMissCounters.callHub'));
+    expect(reach).toHaveBeenCalledWith('did:glos:hub-thika');
+    expect(callLink()).toBeUndefined();
+    expect(text()).toContain(t('tower.badgePhotos.idMissCounters.callNoneHub'));
+    expect(button('tower.badgePhotos.idMissCounters.callHub')?.disabled).toBe(true);
+    reach = vi.fn(async () => ({ who: 'shop', held: false }));
+    await show({ counters: [] });
+    await show();
+    await tap(button('tower.badgePhotos.idMissCounters.callShop'));
+    expect(text()).toContain(t('tower.badgePhotos.idMissCounters.callNoneShop'));
+    expect(text()).not.toContain(t('tower.badgePhotos.idMissCounters.callNoneHub'));
+  });
+
+  it('a refusal is said on the row, and the button can be pressed again', async () => {
+    const said = 'Nothing waits about the ID numbers typed at this shop or hub: somebody has looked into it already';
+    reach = vi.fn(async () => ({ code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: said, retryable: false }));
+    await show();
+    await tap(button('tower.badgePhotos.idMissCounters.callShop'));
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe(said);
+    expect(callLink()).toBeUndefined();
+    expect(button('tower.badgePhotos.idMissCounters.callShop')?.disabled).toBe(false);
   });
 });
 

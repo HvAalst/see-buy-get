@@ -1314,6 +1314,12 @@ export function createOperatorApi(sbg: SbgClient) {
     badgeIdMissCounterSeen: (did: string, body: { reason: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/counters/{did}/badge-id-misses/seen', { params: { path: { did } }, body })),
     /**
+     * 2026-12-06 — the number behind "Call the shop" or "Call the hub" on that list, while it waits (the owner: "fix all as
+     * recommended", the second): a hub's contact number, or a shop's mobile looked up with a receipt against this member of
+     * staff. Asked when the button is pressed; never printed.
+     */
+    counterReach: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/counters/{did}/reach', { params: { path: { did } } })),
+    /**
      * 2026-12-06 — a driver's badge given a new code by one of us, while numbers that were not theirs wait: the code and QR
      * code on their phone stop at once; why is kept in their badge photo history; they and their office are told.
      */

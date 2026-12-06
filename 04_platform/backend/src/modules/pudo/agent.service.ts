@@ -769,6 +769,18 @@ export class AgentService {
     return typeof pii.fullName === 'string' && pii.fullName.trim() ? pii.fullName.trim() : undefined;
   }
 
+  /**
+   * 2026-12-06 — THE SHOP'S NUMBER, FOR ONE MEMBER OF STAFF TO CALL IT (the owner: "fix all as recommended", the second): the
+   * mobile it signed up with, revealed from the vault with a receipt naming who asked and why. Only the console's call button
+   * asks, while ID numbers typed at the shop wait on staff (PudoController.counterReach); never shown there, never kept.
+   */
+  phoneForStaff(did: string, requesterDid: string, purpose: string): string | undefined {
+    const agent = this.find(did);
+    if (!agent?.vaultRef || !this.vault.exists(agent.vaultRef)) return undefined;
+    const phone = this.vault.reveal(agent.vaultRef, { purpose, requesterDid }).phone;
+    return typeof phone === 'string' && phone.trim() ? phone.trim() : undefined;
+  }
+
   moveMobile(did: string, newPhone: string): string {
     const agent = this.require(did);
     this.assertPhoneFree(did, newPhone);

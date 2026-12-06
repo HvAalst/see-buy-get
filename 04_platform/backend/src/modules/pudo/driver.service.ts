@@ -1037,6 +1037,16 @@ export class DriverService {
     this.idMissCounters.seen(placeDid, reason, by, now);
   }
 
+  /** 2026-12-06 — whether a shop or hub waits on staff about ID numbers typed there: the only time its number is handed out. */
+  idMissCounterWaiting(placeDid: string): boolean {
+    return this.idMissCounters.waiting(placeDid);
+  }
+
+  /** 2026-12-06 — a member of staff was handed a shop's or hub's number to call it: a step kept with the counter, never the number. */
+  idMissCounterCalled(placeDid: string, reach: 'shop' | 'hub', by: string, now: number = Date.now()): void {
+    this.idMissCounters.called(placeDid, reach, by, now);
+  }
+
   /** Days that ran out are let go, every driver's: a day's count, and which counter typed each, are kept no longer than the day. */
   private letGoOfOldIdMissDays(now: number): void {
     for (const did of [...this.idMissDays.keys()]) {

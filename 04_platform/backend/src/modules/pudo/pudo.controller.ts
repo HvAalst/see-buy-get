@@ -8634,6 +8634,28 @@ export class SbgController {
   }
 
   /**
+   * 2026-12-06 — CALL THE SHOP, OR THE HUB (the owner: "fix all as recommended", the second): the number behind the console's
+   * call button on the list of shops and hubs where ID numbers typed were not the drivers', asked when it is pressed, one at a
+   * time, and only while that shop or hub waits on staff. A shop's mobile is revealed from the vault with a receipt against
+   * this member of staff; a hub's is the contact number it gave. The console dials it and never prints it; no cache keeps it.
+   * A number handed out is a step kept with the shop or hub, by who asked: never the number. `held: false` is an answer: the
+   * screen says nobody can be called.
+   */
+  @Roles('operator')
+  @Get('fleet/counters/:did/reach')
+  @Header('Cache-Control', 'private, no-store')
+  counterReach(@Param('did') did: string, @Actor() actor: IntrospectionResult): { who: 'shop' | 'hub'; held: boolean; phone?: string } {
+    // A number revealed is recorded against who asked: their own sign-in on a live server, never the shared key (staff-of.ts).
+    const by = namedStaff(actor, undefined, said('refuse.controller.counterReachNamed'));
+    if (!this.drivers.idMissCounterWaiting(did)) throw refused('INVALID_STATE', said('refuse.driver.idMissCounterNoneWaiting'));
+    const hub = this.mdps.list().find((m) => m.did === did);
+    const who = hub ? ('hub' as const) : ('shop' as const);
+    const phone = hub ? hub.contactPhone?.trim() || undefined : this.agents.phoneForStaff(did, actor?.did ?? actor?.sub ?? 'operator', 'badge-id-miss-counter');
+    if (phone) this.drivers.idMissCounterCalled(did, who, by);
+    return { who, held: Boolean(phone), ...(phone ? { phone } : {}) };
+  }
+
+  /**
    * 2026-12-06 — GIVE THE BADGE A NEW CODE (the owner: "fix as recommended", the third): from the console's list of ID numbers
    * typed at counters that were not the driver's, while the case waits. The shift's code and its QR code stop at once, as five
    * wrong codes stop them; the driver opens "Show my badge" again, and they and their office are told. Why is kept in the

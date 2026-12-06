@@ -28562,6 +28562,30 @@
         ]
       }
     },
+    "/v1/sbg/fleet/counters/{did}/reach": {
+      "get": {
+        "operationId": "Sbg.counterReach",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-06 — CALL THE SHOP, OR THE HUB (the owner: \"fix all as recommended\", the second): the number behind the console's\ncall button on the list of shops and hubs where ID numbers typed were not the drivers', asked when it is pressed, one at a\ntime, and only while that shop or hub waits on staff. A shop's mobile is revealed from the vault with a receipt against\nthis member of staff; a hub's is the contact number it gave. The console dials it and never prints it; no cache keeps it.\nA number handed out is a step kept with the shop or hub, by who asked: never the number. `held: false` is an answer: the\nscreen says nobody can be called.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/fleet/drivers/{did}/badge-pass/new-code": {
       "post": {
         "operationId": "Sbg.badgeNewCode",

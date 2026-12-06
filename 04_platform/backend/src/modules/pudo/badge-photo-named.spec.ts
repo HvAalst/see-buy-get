@@ -9,7 +9,8 @@ import { SbgController } from './pudo.controller';
  * staff signed in as themselves goes through under their own name, whatever is typed; on a laptop the typed name stands in.
  * (2026-12-06, the third: giving the badge a new code is a sixth door of the same kind. The fifth: what staff found at a
  * shop or hub where ID numbers were not the driver's for five drivers in a day is a seventh, kept with the shop or hub.
- * "Fix all as recommended", the first: stopping a driver and letting them drive again are the eighth and the ninth.)
+ * "Fix all as recommended", the first: stopping a driver and letting them drive again are the eighth and the ninth. The
+ * second: a shop's or hub's number handed out to call it is the tenth, kept with the shop or hub under who asked.)
  */
 describe('a driver’s badge photo is decided from staff’s own sign-in on a live server', () => {
   const before = process.env.GLOS_ENV;
@@ -34,11 +35,15 @@ describe('a driver’s badge photo is decided from staff’s own sign-in on a li
       idMissCounterSeen: (_did: string, _r: string, by: string) => void calls.push({ act: 'counterSeen', by }),
       stopDriver: (_did: string, _r: string, by: string) => (calls.push({ act: 'stop', by }), {}),
       letDriveAgain: (_did: string, _r: string, by: string) => (calls.push({ act: 'driveAgain', by }), {}),
+      idMissCounterWaiting: () => true,
+      idMissCounterCalled: (_did: string, _reach: string, by: string) => void calls.push({ act: 'counterReach', by }),
     };
     (controller as unknown as { fleet: unknown }).fleet = {
       giveBadgeNewCode: (did: string, _r: string, by: string) => (calls.push({ act: 'newCode', by }), { did, at: '' }),
       activeForDriver: () => undefined,
     };
+    (controller as unknown as { mdps: unknown }).mdps = { list: () => [] };
+    (controller as unknown as { agents: unknown }).agents = { phoneForStaff: () => '+254700000001' };
     const doors: [string, () => unknown][] = [
       ['decide', () => controller.decideBadgePhoto(DID, { accepted: false, reason: 'Not the face on the ID.', by: 'Brian' } as never, actor)],
       ['takeOff', () => controller.takeOffBadgePhoto(DID, { reason: 'It is somebody else.', by: 'Brian' } as never, actor)],
@@ -49,14 +54,19 @@ describe('a driver’s badge photo is decided from staff’s own sign-in on a li
       ['counterSeen', () => controller.counterIdMissesSeen('did:glos:shop-named', { reason: 'A new clerk; shown how.', by: 'Brian' } as never, actor)],
       ['stop', () => controller.stopDriver(DID, { reason: 'The ID shown at two shops was not theirs.', by: 'Brian' } as never, actor)],
       ['driveAgain', () => controller.letDriverDriveAgain(DID, { reason: 'Their office showed us the renewed card.', by: 'Brian' } as never, actor)],
+      ['counterReach', () => controller.counterReach('did:glos:shop-named', actor)],
     ];
     return { calls, doors };
   }
 
-  it('refuses the shared key at each of the nine doors on a live server, before anything is done, in the reader’s language', () => {
+  /** The refusal each door says: a shop's or hub's says where its name is kept, and what is kept there. */
+  const refusalOf = (act: string) =>
+    act === 'counterSeen' ? 'refuse.controller.counterIdMissesNamed' : act === 'counterReach' ? 'refuse.controller.counterReachNamed' : 'refuse.controller.badgePhotoNamed';
+
+  it('refuses the shared key at each of the ten doors on a live server, before anything is done, in the reader’s language', () => {
     process.env.GLOS_ENV = 'production';
     const { calls, doors } = doorsFor(sharedKey);
-    expect(doors).toHaveLength(9);
+    expect(doors).toHaveLength(10);
     for (const [act, door] of doors) {
       let thrown: unknown;
       try {
@@ -67,7 +77,7 @@ describe('a driver’s badge photo is decided from staff’s own sign-in on a li
       // The door is named in what is compared, so a failure says which; a shop's or hub's says where its name is kept.
       expect({ act, thrown }).toMatchObject({
         act,
-        thrown: { code: 'FORBIDDEN', said: { key: act === 'counterSeen' ? 'refuse.controller.counterIdMissesNamed' : 'refuse.controller.badgePhotoNamed' }, message: expect.stringMatching(/your own staff sign-in/) },
+        thrown: { code: 'FORBIDDEN', said: { key: refusalOf(act) }, message: expect.stringMatching(/your own staff sign-in/) },
       });
     }
     expect(calls).toEqual([]);
@@ -77,7 +87,7 @@ describe('a driver’s badge photo is decided from staff’s own sign-in on a li
     process.env.GLOS_ENV = 'production';
     const { calls, doors } = doorsFor(named);
     for (const [, door] of doors) door();
-    expect(calls).toEqual(['decide', 'takeOff', 'putBack', 'seen', 'reach', 'newCode', 'counterSeen', 'stop', 'driveAgain'].map((act) => ({ act, by: 'Amina Otieno' })));
+    expect(calls).toEqual(['decide', 'takeOff', 'putBack', 'seen', 'reach', 'newCode', 'counterSeen', 'stop', 'driveAgain', 'counterReach'].map((act) => ({ act, by: 'Amina Otieno' })));
   });
 
   it('on a laptop the typed name stands in beside the shared key, so a demo can play staff', () => {
@@ -95,6 +105,8 @@ describe('a driver’s badge photo is decided from staff’s own sign-in on a li
       { act: 'counterSeen', by: 'Brian' },
       { act: 'stop', by: 'Brian' },
       { act: 'driveAgain', by: 'Brian' },
+      // Nothing is typed to call a shop or hub either.
+      { act: 'counterReach', by: 'glos-operator' },
     ]);
   });
 });

@@ -134,6 +134,21 @@ export class IdMissCounters {
     this.note(placeDid, { act: 'seen', at: new Date(now).toISOString(), drivers: open.drivers, ...(by ? { by } : {}), reason: why });
   }
 
+  /** 2026-12-06 — whether this shop or hub waits on staff: the only time its number is handed out (the owner: "fix all as recommended", the second). */
+  waiting(placeDid: string): boolean {
+    return this.open.has(placeDid);
+  }
+
+  /**
+   * 2026-12-06 — CALL THE SHOP, OR THE HUB (the owner: "fix all as recommended", the second): a member of staff was handed its
+   * number to call it about what waits. Only while it waits; a step kept with its others, by who asked: never the number.
+   */
+  called(placeDid: string, reach: 'shop' | 'hub', by: string, now: number): void {
+    const open = this.open.get(placeDid);
+    if (!open) throw refused('INVALID_STATE', said('refuse.driver.idMissCounterNoneWaiting'));
+    this.note(placeDid, { act: 'called', at: new Date(now).toISOString(), drivers: open.drivers, by, reach });
+  }
+
   /**
    * A driver who closed their account: which counters typed numbers that were not theirs no longer says it was them. Each is
    * kept as somebody nobody can name, so what a counter's day counted stays as it was.
@@ -150,7 +165,7 @@ export class IdMissCounters {
     }
   }
 
-  /** A counter's steps, newest first: staff told, and staff who looked into it. */
+  /** A counter's steps, newest first: staff told, staff who looked into it, and staff handed its number to call it. */
   stepsOf(placeDid: string): IdMissCounterStep[] {
     return [...(this.steps.get(placeDid) ?? [])].reverse();
   }

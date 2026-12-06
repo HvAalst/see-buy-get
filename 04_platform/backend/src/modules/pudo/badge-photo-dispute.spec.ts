@@ -844,9 +844,13 @@ describe('a badge photo said not to be the driver, taken off or put back, and a 
       expect(drivers.checkNumberOnCard(five[3].did, 'KE-60024', {}, PLACE, t0 + HOUR + 10_000)).toBe(true);
       drivers.checkNumberOnCard(five[4].did, 'KE-69001', {}, PLACE, t0 + HOUR + 20_000);
       expect(drivers.badgeIdMissCounterCases()).toEqual([]);
+      // Nothing waits: its number is handed to nobody (the owner: "fix all as recommended", the second).
+      expect(drivers.idMissCounterWaiting(PLACE.did)).toBe(false);
       // The fourth again, past the hour: five different drivers.
       drivers.checkNumberOnCard(five[3].did, 'KE-69002', {}, PLACE, t0 + 3 * HOUR);
       expect(drivers.badgeIdMissCounterCases()).toEqual([{ did: PLACE.did, name: 'Five Shop', kind: 'shop', country: 'KE', drivers: 5, since: '2026-12-06T09:00:00.000Z', toldAt: '2026-12-06T11:00:00.000Z' }]);
+      expect(drivers.idMissCounterWaiting(PLACE.did)).toBe(true);
+      expect(drivers.idMissCounterWaiting('did:glos:shop-elsewhere')).toBe(false);
       const shown = JSON.stringify(drivers.badgeIdMissCounterCases());
       for (const d of five) expect(shown).not.toContain(d.did);
       expect(shown).not.toContain('KE-6900');
@@ -859,6 +863,7 @@ describe('a badge photo said not to be the driver, taken off or put back, and a 
       expect(refusal(() => drivers.idMissCounterSeen(PLACE.did, ' ', 'Amina', t0 + 4 * HOUR))).toMatchObject({ code: 'REASON_REQUIRED' });
       drivers.idMissCounterSeen(PLACE.did, 'Spoke to the shop: a new clerk read the wrong line.', 'Amina', t0 + 4 * HOUR);
       expect(drivers.badgeIdMissCounterCases()).toEqual([]);
+      expect(drivers.idMissCounterWaiting(PLACE.did)).toBe(false);
     });
   });
 });

@@ -408,6 +408,32 @@ describe('the console, a badge photo said not to be the driver, taken off, or a 
     await failed.stop();
   });
 
+  // 2026-12-06 — the owner: "fix all as recommended", the second: the number behind "Call the shop" or "Call the hub".
+  it('the number behind “Call the shop”: asked for that shop alone, handed back to the row, and kept nowhere in the console', async () => {
+    const COUNTER = { did: 'did:glos:shop-mawe', name: 'Mawe Shop', kind: 'shop', country: 'KE', drivers: 5, since: SENT, toldAt: SENT };
+    const NOTHING_WAITS: SbgError = { code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: 'Nothing waits about the ID numbers typed at this shop or hub: somebody has looked into it already', retryable: false };
+    const reach = { who: 'shop', held: true, phone: '+254712345678' };
+    const server = standInServer({ badgePhotoQueue: { data: { items: [], idMissCounters: [COUNTER] } }, counterReach: { data: reach } });
+    const app = await runTowerApp(server, { roles: ['vetting'] });
+    // Opening the list asks no number.
+    expect(server.called('counterReach')).toHaveLength(0);
+    server.clear();
+    expect(await app.act((a) => a.counterReach('did:glos:shop-mawe'))).toEqual(reach);
+    expect(server.called('counterReach')).toEqual([['did:glos:shop-mawe']]);
+    // Never a driver's number asked for it.
+    expect(server.called('badgePhotoReach')).toHaveLength(0);
+    // A look, not an act: nothing busy, nothing said, no list read again — and the number in no part of the console's state.
+    expect(app.state.busyId).toBeNull();
+    expect(app.state.done).toBeNull();
+    expect(server.called('badgePhotoQueue')).toHaveLength(0);
+    expect(JSON.stringify(app.state)).not.toContain('712345678');
+    // Refused: the refusal, to the row alone.
+    server.answers.counterReach = { error: NOTHING_WAITS };
+    expect(await app.act((a) => a.counterReach('did:glos:shop-mawe'))).toEqual(NOTHING_WAITS);
+    expect(app.state.queueError).toBeNull();
+    await app.stop();
+  });
+
   it('a driver found by the badge number as typed: their row, none, or the refusal — nothing else asked', async () => {
     const found = { did: 'did:glos:neema', displayName: 'Neema Wanjiru', badgeId: 'DRV-1A2B3C4D', portrait: { photoRef: 'med_now', addedAt: SENT } };
     const server = standInServer({ findBadgePhoto: { data: { items: [found] } } });

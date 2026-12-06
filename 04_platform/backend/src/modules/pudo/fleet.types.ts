@@ -565,15 +565,20 @@ export class IdMissCounterCase {
   before?: IdMissCounterStep[];
 }
 
-/** 2026-12-06 — one step of a counter's: staff were told, or one of them looked into it. Staff's alone; never a number. */
+/**
+ * 2026-12-06 — one step of a counter's: staff were told, one of them looked into it, or (the owner: "fix all as recommended",
+ * the second) one of them was handed its number to call it. Staff's alone; never a number.
+ */
 export class IdMissCounterStep {
-  act: 'told' | 'seen';
+  act: 'told' | 'seen' | 'called';
   at: string;
-  /** How many different drivers: of that day, for `told`; of what was looked into, for `seen`. */
+  /** How many different drivers: of that day, for `told`; of what was looked into, for `seen`; of what waited, for `called`. */
   drivers: number;
-  /** Of `seen`: who looked into it, and what they wrote. */
+  /** Of `seen`: who looked into it, and what they wrote. Of `called`: who asked for the number. */
   by?: string;
   reason?: string;
+  /** Of `called`: whose number it was, the shop's or the hub's. */
+  reach?: 'shop' | 'hub';
 }
 
 /**

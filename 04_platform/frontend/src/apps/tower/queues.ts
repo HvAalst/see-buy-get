@@ -429,13 +429,27 @@ export interface BadgeIdMissCounterRow {
   before?: IdMissCounterStep[];
 }
 
-/** 2026-12-06 — one step kept with a shop or hub: staff told, or one of us who looked into it — who, when, what was found. */
+/**
+ * 2026-12-06 — one step kept with a shop or hub: staff told, one of us who looked into it — who, when, what was found — or
+ * (the owner: "fix all as recommended", the second) one of us handed its number to call it, and whose number.
+ */
 export interface IdMissCounterStep {
-  act: 'told' | 'seen';
+  act: 'told' | 'seen' | 'called';
   at: string;
   drivers: number;
   by?: string;
   reason?: string;
+  reach?: 'shop' | 'hub';
+}
+
+/**
+ * 2026-12-06 — the number behind "Call the shop" or "Call the hub", asked when it is pressed: held only by the row that asked,
+ * dialled and never printed. `held: false` when the shop or hub left none.
+ */
+export interface CounterReach {
+  who: 'shop' | 'hub';
+  held: boolean;
+  phone?: string;
 }
 
 /**
