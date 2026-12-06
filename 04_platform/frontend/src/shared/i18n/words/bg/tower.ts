@@ -238,6 +238,7 @@ export const words: Record<string, string> = {
   "tower.badgePhotos.callOfficeNote": "На шофьор на превозвач се обаждате чрез офиса на превозвача: SeeBuyGet сключва договора с превозвача.",
   "tower.badgePhotos.callNow": "Обадете се сега",
   "tower.badgePhotos.callNowNote": "Номерът не се показва тук: Вашият телефон или компютър го набира.",
+  "tower.badgePhotos.callNowDesk": "Нищо не се отваря? Този компютър няма приложение за обаждания: отворете конзолата на телефона си и се обадете оттам.",
   "tower.badgePhotos.callNoneDriver": "SeeBuyGet няма телефонен номер на този шофьор. Причината, която напишете, се показва на шофьора в приложението Driver.",
   "tower.badgePhotos.callNoneOffice": "Офисът на превозвача не е оставил телефонен номер. Причината, която напишете, се показва на шофьора и на офиса.",
   "tower.badgePhotos.history": "История",

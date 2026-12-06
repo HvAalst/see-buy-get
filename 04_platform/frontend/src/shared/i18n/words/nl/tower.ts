@@ -238,6 +238,7 @@ export const words: Record<string, string> = {
   "tower.badgePhotos.callOfficeNote": "De chauffeur van een vervoerder bel je via het kantoor van de vervoerder: SeeBuyGet sluit het contract met de vervoerder.",
   "tower.badgePhotos.callNow": "Nu bellen",
   "tower.badgePhotos.callNowNote": "Het nummer staat hier niet: je telefoon of computer belt het.",
+  "tower.badgePhotos.callNowDesk": "Opent er niets? Deze computer heeft geen app om te bellen: open de console op je telefoon en bel van daaruit.",
   "tower.badgePhotos.callNoneDriver": "SeeBuyGet heeft geen telefoonnummer van deze chauffeur. De reden die je schrijft, krijgen ze te zien in de Driver-app.",
   "tower.badgePhotos.callNoneOffice": "Het kantoor van hun vervoerder heeft geen telefoonnummer opgegeven. De reden die je schrijft, krijgen de chauffeur en hun kantoor te zien.",
   "tower.badgePhotos.history": "Geschiedenis",

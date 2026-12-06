@@ -9,6 +9,7 @@ import { FleetsPanel } from './FleetsPanel';
 import { HeldPayPanel } from './HeldPayPanel';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { telOf } from '../../../shared/hubReach';
+import { platformOf } from '../../../shared/install';
 import {
   CLAIM_SLOW_DAYS,
   DISPOSAL_LONG_DAYS,
@@ -1053,6 +1054,9 @@ function BadgeCall({ row, actions }: { row: BadgeDisputeRow; actions: TowerActio
         )}
       </span>
       <p class="chint">{t(note)}</p>
+      {/* 2026-12-06 — a computer with no app for calls opens nothing at "Call now", and says nothing: said here, on a computer
+          only, as a phone always has one. */}
+      {dial && platformOf() === 'other' ? <p class="chint">{t('tower.badgePhotos.callNowDesk')}</p> : null}
       {refusal ? (
         <p class="chint" role="alert">
           {refusal.detail || refusal.title}

@@ -238,6 +238,7 @@ export const words: Record<string, string> = {
   "tower.badgePhotos.callOfficeNote": "Dereva wa kampuni ya magari hupigiwa kupitia ofisi ya kampuni yake: SeeBuyGet ina mkataba na kampuni hiyo.",
   "tower.badgePhotos.callNow": "Piga sasa",
   "tower.badgePhotos.callNowNote": "Namba haionyeshwi hapa: simu au kompyuta yako inaipiga.",
+  "tower.badgePhotos.callNowDesk": "Hakuna kinachofunguka? Kompyuta hii haina programu ya kupiga simu: fungua dashibodi kwenye simu yako na upige kutoka hapo.",
   "tower.badgePhotos.callNoneDriver": "SeeBuyGet haina namba ya simu ya dereva huyu. Sababu unayoandika inaonyeshwa kwake kwenye programu ya Driver.",
   "tower.badgePhotos.callNoneOffice": "Ofisi ya kampuni yake haikuacha namba ya simu. Sababu unayoandika inaonyeshwa kwa dereva na ofisi yake.",
   "tower.badgePhotos.history": "Historia",

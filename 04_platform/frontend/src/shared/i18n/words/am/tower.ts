@@ -238,6 +238,7 @@ export const words: Record<string, string> = {
   "tower.badgePhotos.callOfficeNote": "የተሽከርካሪ ድርጅት አሽከርካሪ የሚደወልለት በድርጅቱ ቢሮ በኩል ነው፦ SeeBuyGet ውል የሚገባው ከድርጅቱ ጋር ነው።",
   "tower.badgePhotos.callNow": "አሁን ይደውሉ",
   "tower.badgePhotos.callNowNote": "ቁጥሩ እዚህ አይታይም፦ ስልክዎ ወይም ኮምፒውተርዎ ይደውልለታል።",
+  "tower.badgePhotos.callNowDesk": "ምንም ነገር አልተከፈተም? ይህ ኮምፒውተር የመደወያ መተግበሪያ የለውም፦ ዳሽቦርዱን በስልክዎ ላይ ከፍተው ከዚያ ይደውሉ።",
   "tower.badgePhotos.callNoneDriver": "SeeBuyGet የዚህ አሽከርካሪ ስልክ ቁጥር የለውም። የሚጽፉት ምክንያት በአሽከርካሪ መተግበሪያ ውስጥ ይታያቸዋል።",
   "tower.badgePhotos.callNoneOffice": "የተሽከርካሪ ድርጅታቸው ቢሮ ስልክ ቁጥር አልተወም። የሚጽፉት ምክንያት ለአሽከርካሪውና ለቢሯቸው ይታያል።",
   "tower.badgePhotos.history": "ታሪክ",

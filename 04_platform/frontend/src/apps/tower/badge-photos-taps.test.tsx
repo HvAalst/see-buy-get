@@ -338,6 +338,49 @@ describe('a badge photo said not to be the driver, taken off, or a renewed card'
     expect(callLink()?.getAttribute('href')).toBe('tel:+254712345678');
   });
 
+  // 2026-12-06 — the owner: "fix 3 and 4", the fourth: a computer with no app for calls opens nothing at "Call now".
+  it('on a computer, says what to do when nothing opens; on a phone, which always has an app for calls, it does not', async () => {
+    await show({ disputes: [{ ...DISPUTED, reach: 'driver' }] });
+    // Nothing said before there is a number to call.
+    expect(text()).not.toContain(t('tower.badgePhotos.callNowDesk'));
+    await tap(button('tower.badgePhotos.callDriver'));
+    expect(callLink()?.getAttribute('href')).toBe('tel:+254712345678');
+    expect(text()).toContain(t('tower.badgePhotos.callNowDesk'));
+    // Nobody to call: nothing to open, so nothing said of it.
+    reach = vi.fn(async () => ({ who: 'driver', held: false }));
+    await show({ disputes: [] });
+    await show({ disputes: [{ ...DISPUTED, reach: 'driver' }] });
+    await tap(button('tower.badgePhotos.callDriver'));
+    expect(text()).toContain(t('tower.badgePhotos.callNoneDriver'));
+    expect(text()).not.toContain(t('tower.badgePhotos.callNowDesk'));
+    // An Android phone, an iPhone, and an iPad (which says it is a Mac, with a touch screen): never.
+    reach = vi.fn(async () => ({ who: 'driver', held: true, phone: '+254712345678' }));
+    const phones = [
+      ['Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36', 5],
+      ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1', 5],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15', 5],
+    ] as const;
+    for (const [ua, touches] of phones) {
+      const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua);
+      const points = vi.spyOn(navigator, 'maxTouchPoints', 'get').mockReturnValue(touches);
+      await show({ disputes: [] });
+      await show({ disputes: [{ ...DISPUTED, reach: 'driver' }] });
+      await tap(button('tower.badgePhotos.callDriver'));
+      expect(callLink()?.getAttribute('href')).toBe('tel:+254712345678');
+      expect(text()).toContain(t('tower.badgePhotos.callNowNote'));
+      expect(text()).not.toContain(t('tower.badgePhotos.callNowDesk'));
+      agent.mockRestore();
+      points.mockRestore();
+    }
+    // A Mac with no touch screen is a computer: said again.
+    const mac = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(phones[2][0]);
+    await show({ disputes: [] });
+    await show({ disputes: [{ ...DISPUTED, reach: 'driver' }] });
+    await tap(button('tower.badgePhotos.callDriver'));
+    expect(text()).toContain(t('tower.badgePhotos.callNowDesk'));
+    mac.mockRestore();
+  });
+
   /*
    * 2026-12-06 — A DRIVER'S BADGE PHOTO HISTORY (the owner: "fixthe recommended weaknesses", the fifth of the five): asked when
    * History is opened, for that driver, and read again on every opening; each step in words, newest first, with who did it and

@@ -286,6 +286,8 @@ export const enTower = {
   'tower.badgePhotos.callOfficeNote': 'A fleet’s driver is called through their fleet office: SeeBuyGet contracts the fleet.',
   'tower.badgePhotos.callNow': 'Call now',
   'tower.badgePhotos.callNowNote': 'The number is not shown here: your phone or computer dials it.',
+  // 2026-12-06 — on a computer only: one with no app for calls opens nothing when "Call now" is pressed, and says nothing.
+  'tower.badgePhotos.callNowDesk': 'Nothing opens? This computer has no app for calls: open the console on your phone and call from there.',
   'tower.badgePhotos.callNoneDriver': 'SeeBuyGet holds no phone number for this driver. The reason you write is shown to them in the Driver app.',
   'tower.badgePhotos.callNoneOffice': 'Their fleet office left no phone number. The reason you write is shown to the driver and their office.',
   // 2026-12-06 — a driver's badge photo history: what was done to it, when, by whom and why; staff's alone.
