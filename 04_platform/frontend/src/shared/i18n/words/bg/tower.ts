@@ -2761,7 +2761,7 @@ export const words: Record<string, string> = {
   "tower.withdraw.confirmTurn": "Върни я в {shop}",
   "tower.withdraw.confirmVoid": "Оттегли я",
   "tower.withdraw.notNow": "Не сега",
-  "tower.withdraw.ok": "OK",
+  "tower.withdraw.ok": "Добре",
   "tower.withdraw.doneTurned": "Върната: връща се в {shop} като {id}",
   "tower.withdraw.doneVoid": "Оттеглена",
   "tower.withdraw.comesBackAs": "Оттеглена в хъб: връща се при подателя си като {id}.",

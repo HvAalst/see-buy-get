@@ -115,7 +115,7 @@ export const words: Record<string, string> = {
   "business.setup.doneTitle": "Je bedrijf is aangemeld",
   "business.setup.doneAsked": "Het werkt nu. SeeBuyGet heeft je papieren: twee medewerkers bekijken ze, en je hoort per e-mail terug. Tot dan heeft het geen openbare pagina en staat het niet in de lijst.",
   "business.setup.doneLater": "Het werkt nu. Totdat SeeBuyGet het heeft gecontroleerd, heeft het geen openbare pagina en staat het niet in de lijst: voeg de papieren toe en vraag op het startscherm om de controle, onder “De controle van SeeBuyGet”.",
-  "business.setup.open": "Open {name}",
+  "business.setup.open": "{name} openen",
   "business.home.lede": "Geregistreerd in {country} · nummer {reg}",
   "business.home.checkTitle": "De controle van SeeBuyGet",
   "business.home.step.papers": "Voeg je inschrijvingsbewijs toe en het ID van de persoon die namens het bedrijf spreekt. Twee medewerkers van SeeBuyGet controleren ze.",

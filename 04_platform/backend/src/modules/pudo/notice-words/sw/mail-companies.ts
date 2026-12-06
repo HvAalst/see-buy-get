@@ -273,7 +273,7 @@ export const SW_MAIL_COMPANIES: Record<keyof typeof EN_MAIL_COMPANIES, string> =
   'mail.record.section.insurance': 'sera ya bima',
   'mail.record.section.bankAccounts': 'akaunti ya benki',
   'mail.record.section.representatives': 'mtu anayeweza kutia sahihi',
-  'mail.record.kind.courier': 'courier',
+  'mail.record.kind.courier': 'huduma ya vifurushi',
   'mail.record.kind.postal': 'posta',
   'mail.record.kind.transport_operator': 'mwendeshaji wa usafirishaji',
   'mail.record.kind.customs_broker': 'wakala wa forodha',

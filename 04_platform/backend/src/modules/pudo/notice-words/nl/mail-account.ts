@@ -156,6 +156,6 @@ export const NL_MAIL_ACCOUNT: Record<keyof typeof EN_MAIL_ACCOUNT, string> = {
   // the kinds of account yes-it-is-me names (account.service.ts PARTY_SAID)
   'mail.party.shop': 'winkel',
   'mail.party.hub': 'hub',
-  'mail.party.store': 'store',
+  'mail.party.store': 'webwinkel',
   'mail.party.account': 'account',
 };

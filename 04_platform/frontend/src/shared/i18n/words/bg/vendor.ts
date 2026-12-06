@@ -66,7 +66,7 @@ export const words: Record<string, string> = {
   "vendor.callOff.confirmRefund": "Отмени я",
   "vendor.callOff.confirmBack": "Върни я за {amount}",
   "vendor.callOff.keep": "Остави я да продължи",
-  "vendor.callOff.ok": "OK",
+  "vendor.callOff.ok": "Добре",
   "vendor.callOff.doneRefund": "Отменена: {amount} са обратно в салдото Ви",
   "vendor.callOff.doneRefundNothing": "Отменена",
   "vendor.callOff.doneBack": "Връща се в {shop}",

@@ -13,7 +13,7 @@ export const words: Record<string, string> = {
   "fleet.offline": "Hakuna mtandao wa simu — tunaonyesha tulichojua mara ya mwisho.",
   "fleet.signOut": "Toka kwenye kampuni hii ya magari",
   "fleet.boot": "Tunafungua kampuni yako ya magari…",
-  "fleet.nav.dash": "Fleet",
+  "fleet.nav.dash": "Kampuni",
   "fleet.nav.vehicles": "Magari",
   "fleet.nav.drivers": "Madereva",
   "fleet.nav.sessions": "Zamu",

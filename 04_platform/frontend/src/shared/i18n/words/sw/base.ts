@@ -251,7 +251,7 @@ export const words: Record<string, string> = {
   "work.hands.one": "Mtu mmoja",
   "work.hands.two": "Wawili au zaidi",
   "work.equipment": "Vifaa vilivyopo huko",
-  "work.eq.FLT": "Forklift",
+  "work.eq.FLT": "Foklifti",
   "work.eq.PLT": "Jeki ya paleti",
   "work.eq.DOCK": "Gati la kupakilia",
   "work.eq.CRN": "Kreni",

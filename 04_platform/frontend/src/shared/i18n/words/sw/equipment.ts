@@ -4,7 +4,7 @@ export const words: Record<string, string> = {
   "equipment.htr": "Toroli la mkono / toroli la magunia",
   "equipment.plt": "Jeki ya paleti",
   "equipment.tlt": "Lifti ya nyuma (haidroliki)",
-  "equipment.flt": "Forklift",
+  "equipment.flt": "Foklifti",
   "equipment.crn": "Kreni / Hiab",
   "equipment.rmp": "Rampu ya kupakia",
   "equipment.str": "Kamba / mikanda",

@@ -9,7 +9,7 @@ export const words: Record<string, string> = {
   "tools.handling": "Kwa kusogeza vifurushi",
   "tools.htr": "Toroli la magunia",
   "tools.plt": "Jeki ya paleti",
-  "tools.flt": "Forklift",
+  "tools.flt": "Foklifti",
   "tools.rmp": "Njia panda au gati la kupakia",
   "tools.forkliftLicence": "Namba ya leseni ya mwendeshaji wa forklift",
   "tools.others": "Pia vipo hapa",

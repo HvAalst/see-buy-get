@@ -155,7 +155,7 @@ export const SW_MAIL_ACCOUNT: Record<keyof typeof EN_MAIL_ACCOUNT, string> = {
 
   // the kinds of account yes-it-is-me names (account.service.ts PARTY_SAID)
   'mail.party.shop': 'duka',
-  'mail.party.hub': 'hub',
-  'mail.party.store': 'store',
+  'mail.party.hub': 'kituo',
+  'mail.party.store': 'duka la mtandaoni',
   'mail.party.account': 'akaunti',
 };

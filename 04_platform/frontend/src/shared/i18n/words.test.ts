@@ -67,6 +67,82 @@ describe('the word files', () => {
     expect(problems.slice(0, 20)).toEqual([]);
   });
 
+  /*
+   * 2026-12-06 — AND NO ENGLISH LEFT IN A TRANSLATION (the owner: "fixthe recommended weaknesses", the second of the five).
+   * The tests above hold a translation to its English in its places and its counting, and see that every language has
+   * every phrase; none of them saw a translation that is its English word for word. A Dutch phrase left in English passed
+   * them all (a planted defect of the last round showed it). Now a phrase that is its English passes only when it has no
+   * word in it (a number, a sign, a placeholder), when it is a name, a code or a unit, the same in every language, or when
+   * each of its words is one its language writes as English does, listed below by language where a reviewer sees it.
+   * Anything else is translated, or its word added to its language's list here, on purpose.
+   */
+  it('no phrase is left in English: one that is its English is a name, a code or a unit, or made of words its language shares', () => {
+    // The apps' own names, as the owner named them; the full names of abbreviations; and examples written into a field
+    // (a shop, a place, an address, a policy), the same in every language.
+    const NAME_KEYS = [/^(launcher|install)\.app\.\w+$/, /^\w+\.appTitle$/, /^send\.role\.\w+\.label$/, /^business\.nav\.heading$/, /^abbr\.[\w-]+\.name$/];
+    const EXAMPLE_KEYS = new Set([
+      'fleet.runs.coverPolicyPh', 'fleet.own.customerPh', 'front.label.fromShop', 'front.label.toShop', 'front.label.fromPlace', 'front.label.toPlace',
+      'front.cmr.senderValue', 'front.cmr.consigneeValue', 'home.agents.wherePh', 'home.join.about.phDriver', 'home.join.about.phStore',
+      'home.join.about.phShop', 'home.join.about.phHub', 'tower.depots.f.searchPh', 'tower.sites.addressPh', 'tower.market.searchPh',
+      'tower.contact.closed.notePh', 'dest.endpointPhS3', 'dest.endpointPhDav', 'dest.endpointPhHook', 'vendor.store.insurerEmailPh',
+    ]);
+    const NAMES = new Set(['Revolut Business', 'SeeBuyGet Business', 'SeeBuyGet Operator', 'SeeBuyGet Partner', 'Global Location Number']);
+    // Names, codes and units, written the same in every language (as they are written, capitals and all).
+    const SHARED = new Set([
+      'SeeBuyGet', 'Android', 'iPhone', 'WhatsApp', 'Telegram', 'WeChat', 'VK', 'Viber', 'Mollie', 'M-Pesa', 'telebirr', 'Chapa', 'Revolut', 'Postgres',
+      'Bucket', 'ISO', 'PDF', 'KB', 'MB', 'kg', 'g', 'km', 'km²', 'm', 't', 's', 'C', 'PIN', 'QR', 'SMS', 'SSCC', 'GLN', 'PUDO', 'KES', 'BE', 'E', 'sha256',
+    ]);
+    // Words a language writes as English does, in any case.
+    const SAME_WORDS: Record<string, string[]> = {
+      nl: [
+        'account', 'agent', 'amber', 'badge', 'band', 'bank', 'bus', 'claim', 'code', 'contact', 'container', 'containers', 'contract', 'cookies',
+        'corridor', 'corridors', 'd', 'dashboard', 'diesel', 'dispatch', 'filters', 'frame', 'gps', 'handshake', 'help', 'hub', 'hubs', 'id',
+        'import', 'in', 'indigo', 'intact', 'lane', 'lanes', 'later', 'live', 'min', 'mobile', 'model', 'money', 'ok', 'open', 'order', 'orders',
+        'pallet', 'pallets', 'partner', 'partners', 'per', 'percentage', 'post', 'postcode', 'recent', 'route', 'routes', 'spam', 'stand-in',
+        'status', 'stop', 'support', 'test', 'tracking', 'transit', 'type', 'via', 'violet', 'volume', 'was', 'website', 'week', 'zone', 'zones',
+      ],
+      sw: ['ethiopia', 'float', 'vat'],
+      am: ['vat'],
+      bg: [],
+    };
+    const wordsIn = (text: string) =>
+      (
+        text
+          .replace(/https?:\/\/\S+/g, ' ')
+          .replace(/\S+@\S*/g, ' ')
+          .replace(/\{\s*\w+\s*,\s*(plural|select|selectordinal)\s*,/g, ' ')
+          .replace(/(^|[\s}])(=\d+|zero|one|two|few|many|other)\s*\{/g, ' ')
+          .replace(/\{\s*\w+\s*\}/g, ' ')
+          .match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []
+      ).filter((w) => !/^\d+$/.test(w));
+    // The rule itself, on phrases it must refuse and pass: a guard that passed everything would pass for ever.
+    expect(wordsIn('{n, plural, one {# corridor} other {# corridors}} · {kg} kg — see https://x.example/a or a@b.c')).toEqual(['corridor', 'corridors', 'kg', 'see', 'or']);
+    expect(wordsIn('{n} · 12 — {amount}')).toEqual([]);
+
+    const byLocale = new Map<string, Record<string, string>>();
+    for (const [path, file] of Object.entries(files)) {
+      const locale = path.split('/')[2];
+      byLocale.set(locale, Object.assign(byLocale.get(locale) ?? {}, file.words));
+    }
+    expect([...byLocale.keys()].sort()).toEqual(Object.keys(SAME_WORDS).sort());
+    const problems: string[] = [];
+    let identical = 0;
+    for (const [locale, words] of byLocale) {
+      const same = new Set(SAME_WORDS[locale].map((w) => w.toLowerCase()));
+      for (const [key, en] of Object.entries(english)) {
+        if (words[key] !== en || !en.trim()) continue;
+        identical += 1;
+        const inIt = wordsIn(en);
+        if (!inIt.length || NAMES.has(en) || EXAMPLE_KEYS.has(key) || NAME_KEYS.some((re) => re.test(key))) continue;
+        const odd = inIt.filter((w) => !SHARED.has(w) && !same.has(w.toLowerCase()));
+        if (odd.length) problems.push(`${locale}: ${key} is its English, “${en}”: translate it, or add ${odd.join(', ')} to the words ${locale} writes as English does`);
+      }
+    }
+    // Some phrases are their English on purpose (names, units, words like "Status" in Dutch): seen, so the guard read them.
+    expect(identical).toBeGreaterThan(300);
+    expect(problems.slice(0, 20)).toEqual([]);
+  });
+
   it('every app names the catalogues it speaks, so its words are fetched in the chosen language', () => {
     for (const app of ['agent', 'business', 'driver', 'fleet', 'genesis', 'home', 'mdp', 'partner', 'tower', 'vendor']) {
       expect({ app, wired: /\nwordsOf\('/.test(readFileSync(`src/apps/${app}/english.ts`, 'utf8')) }).toEqual({ app, wired: true });

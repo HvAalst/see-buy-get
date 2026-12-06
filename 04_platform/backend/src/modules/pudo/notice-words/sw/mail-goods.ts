@@ -132,7 +132,7 @@ export const SW_MAIL_GOODS: Record<keyof typeof EN_MAIL_GOODS, string> = {
   'mail.damage-report.heading': 'Ripoti ya dai la uharibifu kutoka {store}',
   'mail.damage-report.intro': '{store} inamtaja {insurer} kuwa bima wake wa shehena inazotuma kupitia SeeBuyGet. Tatizo liliripotiwa kwenye mojawapo, na hiki ndicho rekodi yake.',
   'mail.damage-report.factReport': 'Ripoti',
-  'mail.damage-report.factStore': 'Stoo',
+  'mail.damage-report.factStore': 'Duka la mtandaoni',
   'mail.damage-report.factOrder': 'Oda ya stoo',
   'mail.damage-report.factParcel': 'Kifurushi',
   'mail.damage-report.factFrom': 'Kutoka',

@@ -132,7 +132,7 @@ export const NL_MAIL_GOODS: Record<keyof typeof EN_MAIL_GOODS, string> = {
   'mail.damage-report.heading': 'Een schadeclaimrapport van {store}',
   'mail.damage-report.intro': '{store} noemt {insurer} als verzekeraar voor de zendingen die het via SeeBuyGet verstuurt. Er is een probleem gemeld bij een ervan, en dit is de vastlegging daarvan.',
   'mail.damage-report.factReport': 'Rapport',
-  'mail.damage-report.factStore': 'Store',
+  'mail.damage-report.factStore': 'Webwinkel',
   'mail.damage-report.factOrder': 'De bestelling van de store',
   'mail.damage-report.factParcel': 'Pakket',
   'mail.damage-report.factFrom': 'Van',

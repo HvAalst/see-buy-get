@@ -1329,7 +1329,7 @@ export const words: Record<string, string> = {
   "account.mollie.testPayments": "Voorlopig zijn dit testbetalingen: geen echt geld.",
   "account.mollie.checkingTitle": "Mollie controleert je account nog",
   "account.mollie.checkingBody": "Je kunt betalingen ontvangen zodra Mollie klaar is. Mollie vertelt je wat er nog nodig is.",
-  "account.mollie.openMollie": "Open Mollie",
+  "account.mollie.openMollie": "Mollie openen",
   "account.mollie.disconnect": "Mollie ontkoppelen",
   "account.mollie.lostTitle": "Mollie heeft de toegang ingetrokken",
   "account.mollie.lostBody": "De toegang is beëindigd in je Mollie-account. Koppel opnieuw om bij de overdracht betalingen te ontvangen.",

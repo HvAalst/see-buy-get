@@ -47,6 +47,54 @@ describe('the notice catalogue', () => {
       }
     }
   });
+
+  /*
+   * 2026-12-06 — AND NO ENGLISH LEFT IN A TRANSLATION (the owner: "fixthe recommended weaknesses", the second of the five).
+   * The tests above see every phrase written in every language with the places of its English; none saw a translation that is
+   * its English word for word (a Swahili "hub" in an email, a Dutch "store"). Now a phrase that is its English passes only when
+   * it has no word in it (a number, a sign, a place), when it is a name, a code, a unit or a trade term, the same in every
+   * language, or when each of its words is one its language writes as English does, listed below where a reviewer sees it.
+   * The apps hold their own words to the same rule (frontend src/shared/i18n/words.test.ts).
+   */
+  it('no phrase is left in English: one that is its English is a name, a code, a unit or a trade term, or made of words its language shares', () => {
+    // Written the same in every language, as they are written: our name, codes, units, and the shipping lines' terms for a
+    // container kept past its free days.
+    const SHARED = new Set(['SeeBuyGet', 'PIN', 'kg', 'km', 't', 'm³', 'Detention', 'Demurrage']);
+    // Words a language writes as English does, in any case.
+    const SAME_WORDS: Record<(typeof LANGS)[number], string[]> = {
+      nl: ['account', 'amber', 'bank', 'bus', 'code', 'contact', 'hub', 'in', 'indigo', 'is', 'items', 'open', 'order', 'orders', 'pallet', 'pallets', 'postcode', 'tuktuk', 'violet', 'volume', 'was', 'website'],
+      sw: ['bulgaria', 'romania', 'tuktuk'],
+      am: [],
+      bg: [],
+    };
+    const wordsIn = (text: string) =>
+      (
+        text
+          .replace(/https?:\/\/\S+/g, ' ')
+          .replace(/\S+@\S*/g, ' ')
+          .replace(/\{\s*\w+\s*,\s*(plural|select|selectordinal)\s*,/g, ' ')
+          .replace(/(^|[\s}])(=\d+|zero|one|two|few|many|other)\s*\{/g, ' ')
+          .replace(/\{\s*\w+\s*\}/g, ' ')
+          .match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []
+      ).filter((w) => !/^\d+$/.test(w));
+    // The rule itself, on phrases it must refuse and pass: a guard that passed everything would pass for ever.
+    expect(wordsIn('{n, plural, one {# pallet} other {# pallets}} · {kg} kg — see https://x.example/a or a@b.c')).toEqual(['pallet', 'pallets', 'kg', 'see', 'or']);
+    expect(wordsIn('{n} · 12 — {amount}')).toEqual([]);
+    const problems: string[] = [];
+    let identical = 0;
+    for (const lang of LANGS) {
+      const same = new Set(SAME_WORDS[lang]);
+      for (const [key, en] of Object.entries(NOTICE_EN) as [NoticeKey, string][]) {
+        if (NOTICE_TRANSLATIONS[lang][key] !== en || !en.trim()) continue;
+        identical += 1;
+        const odd = wordsIn(en).filter((w) => !SHARED.has(w) && !same.has(w.toLowerCase()));
+        if (odd.length) problems.push(`${lang}: ${key} is its English, “${en}”: translate it, or add ${odd.join(', ')} to the words ${lang} writes as English does`);
+      }
+    }
+    // Some phrases are their English on purpose (our name, a unit, "Postcode" in Dutch): seen, so the guard read them.
+    expect(identical).toBeGreaterThan(100);
+    expect(problems.slice(0, 20)).toEqual([]);
+  });
 });
 
 describe('saying a notice', () => {
