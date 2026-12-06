@@ -398,6 +398,32 @@ export interface BadgeIdMissRow {
 }
 
 /**
+ * 2026-12-06 — A SHOP OR HUB WHERE THE ID NUMBERS TYPED WERE NOT THE DRIVER'S FOR FIVE OR MORE DIFFERENT DRIVERS IN A DAY (the
+ * owner: "fix as recommended", the fifth): its name, how many drivers, since when, until one of us has looked into it. Never a
+ * number, never which drivers, never who at the counter typed it. What was found there before beside it, the latest first.
+ */
+export interface BadgeIdMissCounterRow {
+  /** The shop's or hub's DID. */
+  did: string;
+  name?: string;
+  kind?: 'shop' | 'hub';
+  country?: string;
+  drivers: number;
+  since: string;
+  toldAt: string;
+  before?: IdMissCounterStep[];
+}
+
+/** 2026-12-06 — one step kept with a shop or hub: staff told, or one of us who looked into it — who, when, what was found. */
+export interface IdMissCounterStep {
+  act: 'told' | 'seen';
+  at: string;
+  drivers: number;
+  by?: string;
+  reason?: string;
+}
+
+/**
  * 2026-12-05 — a driver found by their badge number, for one of us taking a badge photo off: the photo counters show now,
  * one they said is not them, or that it was taken off and why.
  */

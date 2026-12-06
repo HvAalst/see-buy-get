@@ -1307,6 +1307,13 @@ export function createOperatorApi(sbg: SbgClient) {
     badgeIdMissesSeen: (did: string, body: { reason: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/badge-id-misses/seen', { params: { path: { did } }, body })),
     /**
+     * 2026-12-06 — a shop or hub where the ID numbers typed were not the driver's for five or more drivers in a day, looked
+     * into by one of us (the owner: "fix as recommended", the fifth): what was found or done, kept with the shop or hub, which
+     * only staff see; off the list, and its counting starts again.
+     */
+    badgeIdMissCounterSeen: (did: string, body: { reason: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/fleet/counters/{did}/badge-id-misses/seen', { params: { path: { did } }, body })),
+    /**
      * 2026-12-06 — a driver's badge given a new code by one of us, while numbers that were not theirs wait: the code and QR
      * code on their phone stop at once; why is kept in their badge photo history; they and their office are told.
      */

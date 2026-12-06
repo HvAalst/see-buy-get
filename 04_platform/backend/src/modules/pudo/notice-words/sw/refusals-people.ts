@@ -112,6 +112,8 @@ export const SW_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.idCheckBusDriver': 'SeeBuyGet haihifadhi namba ya kitambulisho ya dereva wa basi aliye kwenye orodha ya njia: linganisha uso na jina na kitambulisho chake',
   'refuse.driver.idMissesNoneWaiting': 'Hakuna kinachosubiri kuhusu namba za kitambulisho za dereva huyu: mtu ameshakiangalia',
   'refuse.driver.idMissesSeenWhy': 'Andika ulichogundua au ulichofanya: kinabaki kwenye historia ya picha ya beji ya dereva',
+  'refuse.driver.idMissCounterNoneWaiting': 'Hakuna kinachosubiri kuhusu namba za kitambulisho zilizoandikwa kwenye duka au hub hii: mtu ameshakiangalia',
+  'refuse.driver.idMissCounterSeenWhy': 'Andika ulichogundua au ulichofanya: kinahifadhiwa pamoja na duka au hub, na ni wafanyakazi pekee wanaokiona',
   'refuse.driver.fleetDepotAddress': 'Dereva wa kampuni ya magari husafirisha kwa niaba ya kampuni hiyo: ghala la kampuni ndilo anwani ya msafirishaji kwenye hati',
   'refuse.driver.businessAddress': 'Weka anwani ya biashara yako, au weka pini ya kituo unachofanyia kazi',
   'refuse.driver.fleetInsurance': 'Dereva wa kampuni ya magari analindwa na bima ya kampuni hiyo: ofisi ya kampuni hutuma sera yake kutoka programu ya Fleet',

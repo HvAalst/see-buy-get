@@ -830,5 +830,35 @@ describe('a badge photo said not to be the driver, taken off or put back, and a 
       expect(stored(d.did)).toBe(JSON.stringify([undefined, undefined]));
       expect(caseOf(d.did)).toBeUndefined();
     });
+
+    // 2026-12-06 — and for the shop or hub they were typed at (the owner: "fix as recommended", the fifth).
+    it('and for the shop or hub: its fifth different driver of a day is before staff — staff’s own typing is no counter; a closed account is no longer named', () => {
+      const t0 = at('2026-12-06T08:00:00.000Z');
+      const PLACE = { did: 'did:glos:shop-five', name: 'Five Shop', kind: 'shop' as const, country: 'KE' };
+      const five = ['KE-60021', 'KE-60022', 'KE-60023', 'KE-60024', 'KE-60025'].map((n) => rider(n));
+      // Staff typing for five drivers: counted against each driver, never as a counter.
+      five.forEach((d, i) => drivers.checkNumberOnCard(d.did, 'KE-69000', {}, STAFF, t0 + i * 1000));
+      expect(drivers.badgeIdMissCounterCases()).toEqual([]);
+      // Four drivers at the shop, then the right number for the fourth there within the hour: a slip, taken back.
+      five.slice(0, 4).forEach((d, i) => drivers.checkNumberOnCard(d.did, 'KE-69001', {}, PLACE, t0 + HOUR + i * 1000));
+      expect(drivers.checkNumberOnCard(five[3].did, 'KE-60024', {}, PLACE, t0 + HOUR + 10_000)).toBe(true);
+      drivers.checkNumberOnCard(five[4].did, 'KE-69001', {}, PLACE, t0 + HOUR + 20_000);
+      expect(drivers.badgeIdMissCounterCases()).toEqual([]);
+      // The fourth again, past the hour: five different drivers.
+      drivers.checkNumberOnCard(five[3].did, 'KE-69002', {}, PLACE, t0 + 3 * HOUR);
+      expect(drivers.badgeIdMissCounterCases()).toEqual([{ did: PLACE.did, name: 'Five Shop', kind: 'shop', country: 'KE', drivers: 5, since: '2026-12-06T09:00:00.000Z', toldAt: '2026-12-06T11:00:00.000Z' }]);
+      const shown = JSON.stringify(drivers.badgeIdMissCounterCases());
+      for (const d of five) expect(shown).not.toContain(d.did);
+      expect(shown).not.toContain('KE-6900');
+      // A driver who closes their account is no longer named in what is kept of the counter.
+      drivers.forgetOwner(five[0].did);
+      const kept = (drivers as unknown as { idMissCounters: { days: Map<string, unknown>; open: Map<string, unknown> } }).idMissCounters;
+      expect(JSON.stringify([...kept.days.values(), ...kept.open.values()])).not.toContain(five[0].did);
+      expect(drivers.badgeIdMissCounterCases()[0]).toMatchObject({ drivers: 5 });
+      // Looked into, with what was found: off the list.
+      expect(refusal(() => drivers.idMissCounterSeen(PLACE.did, ' ', 'Amina', t0 + 4 * HOUR))).toMatchObject({ code: 'REASON_REQUIRED' });
+      drivers.idMissCounterSeen(PLACE.did, 'Spoke to the shop: a new clerk read the wrong line.', 'Amina', t0 + 4 * HOUR);
+      expect(drivers.badgeIdMissCounterCases()).toEqual([]);
+    });
   });
 });

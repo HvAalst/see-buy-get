@@ -43,7 +43,8 @@ describe('every staff door says which country its record is in', () => {
 
   // 2026-12-06 — an answer that holds several lists keeps each to the reader's countries: the badge photo answer's photos
   // waiting, photos a driver said are not them, and ID numbers typed at counters that were not the driver's. A list left out
-  // of the declaration would show a Zambia colleague Malawi's drivers.
+  // of the declaration would show a Zambia colleague Malawi's drivers. (The fifth of "fix as recommended": and the shops and
+  // hubs where they were not the driver's for five or more drivers in a day, each in its own country.)
   it('keeps each list in the badge photo answer to the reader’s countries', () => {
     const registry = new StaffCountryRegistry();
     registry.register('driver', (did) => (did.endsWith('-zm') ? ['ZM'] : ['MW']));
@@ -51,6 +52,15 @@ describe('every staff door says which country its record is in', () => {
     if (!source || !('list' in source)) throw new Error('the badge photo answer declares no list');
     const interceptor = new StaffCountryInterceptor(registry) as unknown as { keep(body: unknown, rules: readonly ListRule[], scope: readonly string[]): unknown };
     const rows = [{ did: 'did:glos:amos-zm' }, { did: 'did:glos:kondwani-mw' }];
-    expect(interceptor.keep({ items: rows, disputed: rows, idMisses: rows }, source.list, ['ZM'])).toEqual({ items: [rows[0]], disputed: [rows[0]], idMisses: [rows[0]] });
+    const counters = [
+      { did: 'did:glos:shop-lusaka', country: 'ZM', drivers: 5 },
+      { did: 'did:glos:hub-blantyre', country: 'MW', drivers: 6 },
+    ];
+    expect(interceptor.keep({ items: rows, disputed: rows, idMisses: rows, idMissCounters: counters }, source.list, ['ZM'])).toEqual({
+      items: [rows[0]],
+      disputed: [rows[0]],
+      idMisses: [rows[0]],
+      idMissCounters: [counters[0]],
+    });
   });
 });

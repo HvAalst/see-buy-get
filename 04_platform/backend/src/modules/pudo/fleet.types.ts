@@ -535,6 +535,37 @@ export class IdMissCase {
 }
 
 /**
+ * 2026-12-06 — A SHOP OR HUB WHERE NUMBERS TYPED WERE NOT THE DRIVER'S, FOR MANY DIFFERENT DRIVERS IN A DAY, WAITING ON STAFF
+ * (the owner: "fix as recommended", the fifth): the counter by its name, and how many drivers. Never a number, never a
+ * driver, and never who at the counter typed it.
+ */
+export class IdMissCounterCase {
+  /** The shop's or hub's name, as it was when last counted. */
+  name?: string;
+  kind?: 'shop' | 'hub';
+  /** Where the shop or hub is: staff of that country are told. */
+  country?: string;
+  /** How many different drivers, since the first of the day staff were first told of. */
+  drivers: number;
+  since: string;
+  /** When staff were last told: a later day's fifth driver tells them again. */
+  toldAt: string;
+  /** What staff found before at this counter, newest first: when, by whom, and what they wrote. */
+  before?: IdMissCounterStep[];
+}
+
+/** 2026-12-06 — one step of a counter's: staff were told, or one of them looked into it. Staff's alone; never a number. */
+export class IdMissCounterStep {
+  act: 'told' | 'seen';
+  at: string;
+  /** How many different drivers: of that day, for `told`; of what was looked into, for `seen`. */
+  drivers: number;
+  /** Of `seen`: who looked into it, and what they wrote. */
+  by?: string;
+  reason?: string;
+}
+
+/**
  * 2026-12-06 — ONE STEP IN A DRIVER'S BADGE PHOTO HISTORY (DriverService.badgePhotoHistory): what was done, when, by whom and
  * why, for staff alone. Written as it happens and never changed; never a number and never a photo; deleted with the account.
  */

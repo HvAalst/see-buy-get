@@ -386,6 +386,67 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
     expect((await check(idNo).expect(201)).body).toEqual({ matches: true });
   });
 
+  // 2026-12-06 — AND FOR THE SHOP OR HUB (the owner: "fix as recommended", the fifth): numbers typed at one shop that were not
+  // the driver's, for five different drivers in a day, put the shop before staff by its name and how many — never a number or
+  // a driver — until one of them says what they found.
+  it('a shop that typed numbers that were not the driver’s for five drivers in a day is before staff by its name and how many; looked into with what was found', async () => {
+    const drivers = app.get(DriverService);
+    const shifts = app.get(FleetService);
+    const u = digits();
+    const shopName = `Five Shop ${u}`;
+    const hours = { open: '00:00', close: '23:59' };
+    const reg = await http()
+      .post('/v1/sbg/agents')
+      .set(staff)
+      .send({
+        shopName, zone: `Five${u}`, country: 'KE', location: { lat: -1.286, lng: 36.817 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 },
+        openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: hours },
+        fullName: `${shopName} owner`, nationalId: `ID-FIVE-SHOP-${u}`, mobile: `+2547${u}7`, deviceImei: `IMEI-FIVE-${u}`,
+        requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true },
+      });
+    expect({ status: reg.status, refused: reg.status === 201 ? undefined : reg.body }).toEqual({ status: 201, refused: undefined });
+    const shopDid = reg.body.did as string;
+    declared(app, 'shop', shopDid);
+    const shop = bearer((await http().post('/v1/auth/token').send({ role: 'agent', did: shopDid }).expect(201)).body.access_token);
+    // Five couriers on shift, each with their badge.
+    const riders: Array<{ did: string; idNo: string; pass: string }> = [];
+    for (let i = 0; i < 5; i += 1) {
+      const idNo = `ID-FIVE-${i}-${digits()}`;
+      const r = drivers.register({ displayName: `Five ${digits()}`, fullName: 'Five Rider', nationalId: idNo, mobile: `+2547${digits()}6`.slice(0, 13), licenceClasses: ['bike'], jurisdiction: 'KE' } as never);
+      const bike = app.get(VehicleService).register({ plate: `KFV ${digits().slice(0, 3)}${'ABCDE'[i]}`, vehicleClass: 'bike', ownerName: 'Five' } as never);
+      shifts.couple(r.did, bike.vehicleId);
+      declared(app, 'driver', r.did);
+      riders.push({ did: r.did, idNo, pass: shifts.handoverQrFor(r.did)! });
+    }
+    const check = (who: { authorization: string }, pass: string) => http().post('/v1/sbg/fleet/badges/check-id').set(who).send({ driverBadgeId: pass, idNumber: `ID-NOT-${digits()}` });
+    type CounterRow = { did: string; name?: string; kind?: string; country?: string; drivers: number; since: string; toldAt: string };
+    const listed = async () => ((await http().get('/v1/sbg/fleet/drivers/badge-photos').set(staff).expect(200)).body.idMissCounters as CounterRow[]).filter((r) => r.did === shopDid);
+    const seen = (who: { authorization: string }, body: Record<string, unknown>) => http().post(`/v1/sbg/fleet/counters/${shopDid}/badge-id-misses/seen`).set(who).send(body);
+
+    // Four drivers: nothing before staff.
+    for (const r of riders.slice(0, 4)) expect((await check(shop, r.pass).expect(201)).body).toEqual({ matches: false });
+    expect(await listed()).toEqual([]);
+    // Staff typing for the fifth is no counter's.
+    expect((await check(staff, riders[4].pass).expect(201)).body).toEqual({ matches: false });
+    expect(await listed()).toEqual([]);
+    // The fifth at the shop: before staff by the shop's name, which it is, where, and how many drivers.
+    expect((await check(shop, riders[4].pass).expect(201)).body).toEqual({ matches: false });
+    expect(await listed()).toEqual([{ did: shopDid, name: shopName, kind: 'shop', country: 'KE', drivers: 5, since: expect.any(String), toldAt: expect.any(String) }]);
+    const list = JSON.stringify(await listed());
+    for (const r of riders) {
+      expect(list).not.toContain(r.did);
+      expect(list).not.toContain(r.idNo);
+    }
+    // Looked into: staff's alone, with what was found; then off the list.
+    await seen(shop, { reason: 'All fine here.' }).expect(403);
+    expect((await seen(staff, { reason: '  ', by: 'Amina' }).expect(400)).body).toMatchObject({ code: 'REASON_REQUIRED' });
+    expect((await seen(staff, { reason: 'A new clerk typed the number on the wrong line; shown how.', by: 'Amina' }).expect(201)).body).toEqual({ did: shopDid });
+    expect(await listed()).toEqual([]);
+    expect((await seen(staff, { reason: 'Again.', by: 'Amina' }).expect(400)).body).toMatchObject({ code: 'INVALID_STATE' });
+    // A counter nobody holds has nothing waiting.
+    await http().post('/v1/sbg/fleet/counters/did:glos:nobody-here/badge-id-misses/seen').set(staff).send({ reason: 'Looked.', by: 'Amina' }).expect(400);
+  });
+
   // 2026-12-06 — GIVE THE BADGE A NEW CODE (the owner: "fix as recommended", the third): staff's alone, with why, while the
   // numbers wait; the old code and QR code stop at once, the phone's new ones work, and the driver is told — never why.
   it('a badge given a new code by staff while numbers wait: the old one stops, the new one works, the list says when and by whom', async () => {

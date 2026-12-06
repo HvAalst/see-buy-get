@@ -1050,6 +1050,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/fleet/drivers/:did/badge-id-misses/seen': 'vetting',
   // 2026-12-06 — a badge given a new code while those numbers wait: the same staff.
   'POST sbg/fleet/drivers/:did/badge-pass/new-code': 'vetting',
+  // 2026-12-06 — a shop or hub where those numbers were not the driver's for five or more drivers in a day, looked into: the same staff.
+  'POST sbg/fleet/counters/:did/badge-id-misses/seen': 'vetting',
   'POST sbg/fleet/drivers/:did/renewed-id': 'vetting',
   'POST sbg/fleet/drivers/:did/renewed-id/confirm': 'vetting',
   'POST sbg/fleet/drivers/:did/kyc-decision': 'vetting',

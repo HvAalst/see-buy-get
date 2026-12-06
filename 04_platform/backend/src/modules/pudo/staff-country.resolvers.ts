@@ -102,6 +102,14 @@ export class StaffCountryResolvers implements OnModuleInit {
     r.register('flag-subject', (subject) => this.flagSubjectCountries(subject));
     r.register('flag-case', (caseId) => this.flagSubjectCountries(this.flagCases.get(caseId).subject) ?? []);
     r.register('paper-report', (caseId) => this.entityCountries(this.paperReports.entityOf(caseId)));
+    // 2026-12-06 — a shop or a hub by its DID, either one (the owner: "fix as recommended", the fifth): where numbers typed at
+    // it are counted. Null when it is neither.
+    r.register('counter', (did) => {
+      const shop = this.agents.find(did);
+      if (shop) return some(shop.country);
+      const hub = this.mdps.list().find((m) => m.did === did);
+      return hub ? some(hub.country) : null;
+    });
     r.register('consignment-note', (docId) => {
       const note = this.notes.noteOf(docId);
       if (!note) return null;

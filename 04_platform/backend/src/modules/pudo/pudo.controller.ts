@@ -4504,8 +4504,24 @@ export class SbgController {
     }
     if (this.badgePictureOf(ours.driverDid)) throw refused('INVALID_STATE', said('refuse.driver.idCheckPhotoShown'));
     // 2026-12-06 — a number that is not theirs is counted, with the counter it was typed at: the third in a day tells the
-    // driver, their office and staff (the owner: "fix 3 and 4", the third). Never the number.
-    return { matches: this.drivers.checkNumberOnCard(ours.driverDid, dto.idNumber, { foreignDocument: dto.foreignDocument }, this.counterSeen(actor)) };
+    // driver, their office and staff (the owner: "fix 3 and 4", the third). Never the number. 2026-12-06 — and for the
+    // counter too: the fifth different driver of its day tells staff (the owner: "fix as recommended", the fifth).
+    return { matches: this.drivers.checkNumberOnCard(ours.driverDid, dto.idNumber, { foreignDocument: dto.foreignDocument }, this.counterPlace(actor)) };
+  }
+
+  /**
+   * 2026-12-06 — the shop or hub a number was typed at, with what staff are told of it: its name, which of the two it is, and
+   * its country (the owner: "fix as recommended", the fifth). Staff in the console are said as staff, as counterSeen says them.
+   */
+  private counterPlace(actor: IntrospectionResult): { did: string; name?: string; staff?: boolean; by?: string; kind?: 'shop' | 'hub'; country?: string } | undefined {
+    const seen = this.counterSeen(actor);
+    if (!seen || seen.staff) return seen;
+    if (actor.role === 'mdp') {
+      const hub = this.mdps.list().find((m) => m.did === actor.did);
+      return { ...seen, kind: 'hub', ...(hub ? { country: this.mdps.countryOf(hub) } : {}) };
+    }
+    const shop = this.agents.find(seen.did);
+    return { ...seen, kind: 'shop', ...(shop ? { country: this.agents.countryOf(shop) } : {}) };
   }
 
   /**
@@ -7771,6 +7787,10 @@ export class SbgController {
         const d = this.drivers.find(did);
         return d ? [{ ...this.badgeDriverRow(d), misses, reach: d.managerDid ? ('office' as const) : ('driver' as const) }] : [];
       }),
+      // 2026-12-06 — shops and hubs where numbers typed were not the driver's for five or more different drivers in a day (the
+      // owner: "fix as recommended", the fifth): the counter's name and how many drivers — never a number, a driver, or who
+      // typed — and what staff found there before.
+      idMissCounters: this.drivers.badgeIdMissCounterCases(),
     };
   }
 
@@ -8593,6 +8613,18 @@ export class SbgController {
   @Post('fleet/drivers/:did/badge-id-misses/seen')
   idMissesSeen(@Param('did') did: string, @Body() dto: BadgePhotoReasonDto, @Actor() actor: IntrospectionResult) {
     this.drivers.idMissesSeen(did, dto.reason, namedStaff(actor, dto.by, said('refuse.controller.badgePhotoNamed')));
+    return { did };
+  }
+
+  /**
+   * 2026-12-06 — STAFF LOOKED INTO A SHOP OR HUB WHERE NUMBERS TYPED WERE NOT THE DRIVER'S FOR FIVE OR MORE DRIVERS IN A DAY
+   * (the owner: "fix as recommended", the fifth): what they found or did, kept with the counter's steps, which only staff see.
+   * It leaves the list, and the counting starts again from nothing. From a staff member's own sign-in on a live server.
+   */
+  @Roles('operator')
+  @Post('fleet/counters/:did/badge-id-misses/seen')
+  counterIdMissesSeen(@Param('did') did: string, @Body() dto: BadgePhotoReasonDto, @Actor() actor: IntrospectionResult) {
+    this.drivers.idMissCounterSeen(did, dto.reason, namedStaff(actor, dto.by, said('refuse.controller.counterIdMissesNamed')));
     return { did };
   }
 

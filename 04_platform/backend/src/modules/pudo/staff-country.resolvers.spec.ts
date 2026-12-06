@@ -33,3 +33,27 @@ describe('a flag case’s subject, read as a country', () => {
     expect(subjectOf(resolvers(), 'Nowhere')).toBeNull();
   });
 });
+
+/*
+ * 2026-12-06 — A SHOP OR HUB WHERE ID NUMBERS WERE NOT THE DRIVER'S, READ AS A COUNTRY (the owner: "fix as recommended", the
+ * fifth). What staff found there is written by its DID, which may be a shop's or a hub's: either one answers its country, and
+ * a DID that is neither is no such record, so the door says so in its own words.
+ */
+describe('a counter, by its DID, read as a country', () => {
+  const counterOf = (shops: { did: string; country: string }[], hubs: { did: string; country: string }[]) => {
+    const kinds = new Map<string, (id: string) => string[] | null>();
+    const registry = { register: (kind: string, fn: (id: string) => string[] | null) => void kinds.set(kind, fn) };
+    const none = {} as never;
+    const agents = { find: (did: string) => shops.find((s) => s.did === did), list: () => shops };
+    const mdps = { list: () => hubs };
+    new StaffCountryResolvers(registry as never, agents as never, mdps as never, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none).onModuleInit();
+    return kinds.get('counter')!;
+  };
+
+  it('a shop answers its country, a hub its own, and a DID that is neither is no such record', () => {
+    const counter = counterOf([{ did: 'did:glos:shop-ke', country: 'KE' }], [{ did: 'did:glos:hub-tz', country: 'TZ' }]);
+    expect(counter('did:glos:shop-ke')).toEqual(['KE']);
+    expect(counter('did:glos:hub-tz')).toEqual(['TZ']);
+    expect(counter('did:glos:nobody')).toBeNull();
+  });
+});

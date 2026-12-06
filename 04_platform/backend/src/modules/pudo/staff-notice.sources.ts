@@ -64,6 +64,8 @@ export interface NoticeReads {
     badgePhotoDisputes?(): Array<{ did: string; portraitDisputed?: { saidAt?: string } }>;
     /** 2026-12-06 — drivers whose ID numbers typed at counters were not theirs, three or more in a day, until one of us looks. */
     badgeIdMissCases?(): Array<{ did: string; toldAt: string }>;
+    /** 2026-12-06 — shops and hubs where those numbers were not the driver's for five or more drivers in a day, with where they are. */
+    badgeIdMissCounterCases?(): Array<{ did: string; toldAt: string; country?: string }>;
   };
   fleets?: { setupWaiting(): Array<{ did: string; jurisdiction?: string; step: 'papers' | 'approve' | 'bond'; first?: First }> };
   /** A hub's papers waiting, with the country the console's list says it is in (MdpService.countryOf). */
@@ -164,6 +166,13 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
     const idMisses = drivers.badgeIdMissCases?.bind(drivers);
     if (idMisses) {
       add({ key: 'badge-id-misses', route: 'GET sbg/fleet/drivers/badge-photos', at: 'idMisses', group: 'joining', screen: 'approvals', read: () => idMisses().map((c) => ({ id: `idmiss:${c.did}:${c.toldAt}`, recordId: c.did })) });
+    }
+    // 2026-12-06 — and the shops and hubs where they were not, for five or more different drivers in a day (the owner: "fix as
+    // recommended", the fifth): hourly with the rest; told again when a later day's fifth driver tells again. Where the shop
+    // or hub is, as the console's list says it.
+    const counters = drivers.badgeIdMissCounterCases?.bind(drivers);
+    if (counters) {
+      add({ key: 'badge-id-miss-counters', route: 'GET sbg/fleet/drivers/badge-photos', at: 'idMissCounters', group: 'joining', screen: 'approvals', read: () => counters().map((c) => ({ id: `idmisscounter:${c.did}:${c.toldAt}`, country: c.country })) });
     }
   }
   if (r.fleets) {

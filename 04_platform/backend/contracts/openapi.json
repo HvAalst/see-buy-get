@@ -28528,6 +28528,40 @@
         ]
       }
     },
+    "/v1/sbg/fleet/counters/{did}/badge-id-misses/seen": {
+      "post": {
+        "operationId": "Sbg.counterIdMissesSeen",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgePhotoReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-06 — STAFF LOOKED INTO A SHOP OR HUB WHERE NUMBERS TYPED WERE NOT THE DRIVER'S FOR FIVE OR MORE DRIVERS IN A DAY\n(the owner: \"fix as recommended\", the fifth): what they found or did, kept with the counter's steps, which only staff see.\nIt leaves the list, and the counting starts again from nothing. From a staff member's own sign-in on a live server.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/fleet/drivers/{did}/badge-pass/new-code": {
       "post": {
         "operationId": "Sbg.badgeNewCode",

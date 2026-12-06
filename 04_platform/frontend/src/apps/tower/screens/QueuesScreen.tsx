@@ -35,6 +35,7 @@ import {
   type BadgeDisputeRow,
   type BadgeFoundRow,
   type BadgeIdMissRow,
+  type BadgeIdMissCounterRow,
   type BadgePhotoStep,
   type BadgeReach,
   type IdMissPlace,
@@ -904,6 +905,7 @@ export function BadgePhotosPanel({ state, actions }: { state: TowerState; action
       )}
       <BadgeDisputesList state={state} actions={actions} kept={kept} />
       <BadgeIdMissesList state={state} actions={actions} kept={kept} />
+      <BadgeIdMissCountersList state={state} actions={actions} kept={kept} />
       <BadgeTakeOff state={state} actions={actions} kept={kept} />
     </section>
   );
@@ -1067,6 +1069,129 @@ function BadgeIdMissRowView({ row, state, actions, kept }: { row: BadgeIdMissRow
           ) : null}
         </td>
       </tr>
+    </>
+  );
+}
+
+/**
+ * 2026-12-06 — SHOPS AND HUBS WHERE THE ID NUMBERS TYPED WERE NOT THE DRIVER'S FOR FIVE OR MORE DIFFERENT DRIVERS IN A DAY (the
+ * owner: "fix as recommended", the fifth). A driver's own count tells nobody of a counter that types numbers that are not the
+ * driver's for many drivers, one or two each: a counter that does not read the card, or one handing parcels to people who are
+ * not the drivers. Its name, how many drivers, since when — never a number, never which drivers, never who at the counter
+ * typed it. One of us looks into it and writes what was found, kept with the shop or hub, which takes it off this list; what
+ * was found there before stands beside it.
+ */
+function BadgeIdMissCountersList({ state, actions, kept }: { state: TowerState; actions: TowerActions; kept: Kept }) {
+  const t = useT();
+  const rows = state.badgeIdMissCounters;
+  if (!rows?.length) return null;
+  return (
+    <>
+      <h3 class="cons__sub">{t('tower.badgePhotos.idMissCounters.title', { n: rows.length })}</h3>
+      <p class="chint">{t('tower.badgePhotos.idMissCounters.lede')}</p>
+      {/* Searched and paged as every list on staff's screens is, by the name and the country too: what was started on a row stays. */}
+      <Listing rows={rows} words={(row) => [row.name, row.did, row.country, row.country ? countryNameOf(row.country, state.catalogue) : undefined]}>
+        {(shown) => (
+          <table class="ctbl ctbl--stack">
+            <tbody>
+              {shown.map((row) => (
+                <BadgeIdMissCounterRowView key={row.did} row={row} state={state} actions={actions} kept={kept} />
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Listing>
+    </>
+  );
+}
+
+function BadgeIdMissCounterRowView({ row, state, actions, kept }: { row: BadgeIdMissCounterRow; state: TowerState; actions: TowerActions; kept: Kept }) {
+  const t = useT();
+  const busy = state.busyId === row.did;
+  // What was found, kept while the row is open, so a list read again does not lose the words.
+  const [open, setOpen] = useKept<boolean>(kept, `badge-idmisscounter-open:${row.did}`, false);
+  const [why, setWhy] = useKept<string>(kept, `badge-idmisscounter-why:${row.did}`, '');
+  const [refusal, setRefusal] = useState<SbgError | null>(null);
+  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  // Its name; with none kept, what it is. A named one says what it is on the line below, with its country.
+  const name = row.name ?? t(row.kind === 'shop' ? 'tower.badgePhotos.idMissCounters.aShop' : row.kind === 'hub' ? 'tower.badgePhotos.idMissCounters.aHub' : 'tower.badgePhotos.idMissCounters.aCounter');
+  const kind = row.name && row.kind ? t(row.kind === 'shop' ? 'tower.badgePhotos.idMissCounters.kindShop' : 'tower.badgePhotos.idMissCounters.kindHub') : '';
+  const sub = [kind, row.country ? countryNameOf(row.country, state.catalogue) : ''].filter(Boolean).join(' · ');
+  const before = row.before ?? [];
+  return (
+    <>
+      <tr>
+        <td>
+          <div class="ctbl__strong">{name}</div>
+          {sub ? <div class="ctbl__sub">{sub}</div> : null}
+        </td>
+        <td class="ctbl__sub">{t('tower.badgePhotos.idMissCounters.drivers', { count: row.drivers, date: new Date(row.since).toLocaleDateString(readerLocale()) })}</td>
+        <td>
+          <span class="twr-clear__act">
+            <button
+              type="button"
+              class="cbtn cbtn--ghost cbtn--sm"
+              disabled={busy}
+              aria-expanded={open}
+              onClick={() => {
+                setRefusal(null);
+                setOpen(!open);
+              }}
+            >
+              {t('tower.badgePhotos.idMisses.seenAsk')}
+            </button>
+          </span>
+        </td>
+      </tr>
+      {before.length || open ? (
+        <tr class="ctbl__editor">
+          <td colSpan={3}>
+            {/* What one of us found here before, the latest first: so the next does not start from nothing. */}
+            {before.length ? (
+              <ul class="twr-checklist">
+                {before.map((s, i) => (
+                  <li key={`${s.at}:${i}`}>
+                    {s.by
+                      ? t('tower.badgePhotos.idMissCounters.before', { when: when(s.at), name: s.by, reason: s.reason ?? '' })
+                      : t('tower.badgePhotos.idMissCounters.beforeNoName', { when: when(s.at), reason: s.reason ?? '' })}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {open ? (
+              <>
+                <label class="cfield">
+                  <span class="cfield__label">{t('tower.badgePhotos.idMisses.seenWhy')}</span>
+                  <textarea class="ctextarea" rows={2} value={why} disabled={busy} onInput={(e) => setWhy((e.target as HTMLTextAreaElement).value)} />
+                </label>
+                <p class="chint">{t('tower.badgePhotos.idMissCounters.seenNote')}</p>
+                {refusal ? (
+                  <p class="chint" role="alert">
+                    {refusal.detail || refusal.title}
+                  </p>
+                ) : null}
+                <span class="twr-clear__act">
+                  <button
+                    type="button"
+                    class="cbtn cbtn--primary cbtn--sm"
+                    disabled={busy || !why.trim()}
+                    onClick={async () => {
+                      const r = await actions.badgeIdMissCounterSeen(row.did, why.trim());
+                      setRefusal(r);
+                      if (!r) {
+                        setOpen(false);
+                        setWhy('');
+                      }
+                    }}
+                  >
+                    {t('tower.badgePhotos.idMisses.seenDo')}
+                  </button>
+                </span>
+              </>
+            ) : null}
+          </td>
+        </tr>
+      ) : null}
     </>
   );
 }

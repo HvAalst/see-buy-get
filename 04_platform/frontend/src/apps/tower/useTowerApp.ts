@@ -23,7 +23,7 @@ import { LIVE_READ_GAP_MS, openLive, throttleReads, type LiveState } from '../..
 import { readsAgainLive } from './live';
 import type { ConstraintView } from './logic';
 import type { EntityPricing, EntityRow } from './money';
-import type { ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgeIdMissRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, ClaimDecision, ClaimRow, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, RiderIdRow, StalledRow } from './queues';
+import type { ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, ClaimDecision, ClaimRow, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, RiderIdRow, StalledRow } from './queues';
 import type { HoldRow } from './screens/HeldPayPanel';
 import { amount } from './queues';
 import type { RiskLevel, RiskRegisterView, RiskSubject, RiskThreat } from './risks';
@@ -160,6 +160,12 @@ export interface TowerState {
    * look into it; read with the badge photos. Null while unread.
    */
   badgeIdMisses: BadgeIdMissRow[] | null;
+  /**
+   * 2026-12-06 — shops and hubs where the ID numbers typed were not the driver's for five or more different drivers in a day,
+   * waiting for one of us to look into it (the owner: "fix as recommended", the fifth); read with the badge photos. Null while
+   * unread.
+   */
+  badgeIdMissCounters: BadgeIdMissCounterRow[] | null;
   /** Round 39 — the risk register: every corridor and hub rated per threat, and what incidents proposed. Null while unread. */
   risk: RiskRegisterView | null;
   /** What people wrote from the help: the messages in `supportStatus`, sorted, with every category's open count. Null while unread. */
@@ -438,6 +444,12 @@ export interface TowerActions {
    */
   badgeIdMissesSeen(did: string, reason: string): Promise<SbgError | null>;
   /**
+   * 2026-12-06 — a shop or hub where the ID numbers typed were not the driver's for five or more drivers in a day, looked into
+   * (the owner: "fix as recommended", the fifth): what was found or done, kept with the shop or hub. Done, it says so and reads
+   * the lists again; the refusal comes back to the row.
+   */
+  badgeIdMissCounterSeen(did: string, reason: string): Promise<SbgError | null>;
+  /**
    * 2026-12-06 — a driver's badge given a new code while their numbers wait (the owner: "fix as recommended", the third): why,
    * kept in their badge photo history. Done, it says so and reads the lists again; the refusal comes back to the row.
    */
@@ -574,6 +586,7 @@ const INITIAL: TowerState = {
   badgePhotos: null,
   badgeDisputes: null,
   badgeIdMisses: null,
+  badgeIdMissCounters: null,
   risk: null,
   support: null,
   supportStatus: 'open',
@@ -966,6 +979,8 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       badgeDisputes: badgePhotos.error ? null : (narrow<{ disputed?: BadgeDisputeRow[] }>(badgePhotos.data)?.disputed ?? []),
       // 2026-12-06 — ID numbers at counters that were not the driver's: read in that same answer.
       badgeIdMisses: badgePhotos.error ? null : (narrow<{ idMisses?: BadgeIdMissRow[] }>(badgePhotos.data)?.idMisses ?? []),
+      // 2026-12-06 — and the shops and hubs where they were not the driver's for five or more drivers in a day.
+      badgeIdMissCounters: badgePhotos.error ? null : (narrow<{ idMissCounters?: BadgeIdMissCounterRow[] }>(badgePhotos.data)?.idMissCounters ?? []),
       businesses: businesses.error ? null : (narrow<{ items: BusinessRow[] }>(businesses.data)?.items ?? []),
       accountMoves: accountMoves.error ? null : (narrow<{ items: MoveRow[] }>(accountMoves.data)?.items ?? []),
       idDisputes: idDisputes.error ? null : (narrow<{ items: DisputeRow[] }>(idDisputes.data)?.items ?? []),
@@ -1993,6 +2008,20 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
           return error;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.idMisses.seenDone') }));
+        await loadQueues(client);
+        return null;
+      },
+      badgeIdMissCounterSeen: async (did: string, reason: string): Promise<SbgError | null> => {
+        const client = clientRef.current;
+        if (!client) return null;
+        setState((s) => ({ ...s, busyId: did, queueError: null }));
+        const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
+        const { error } = await client.api.badgeIdMissCounterSeen(did, { reason, ...by });
+        if (error) {
+          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          return error;
+        }
+        setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.idMissCounters.seenDone') }));
         await loadQueues(client);
         return null;
       },

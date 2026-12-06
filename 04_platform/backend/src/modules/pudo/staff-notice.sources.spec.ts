@@ -140,6 +140,19 @@ describe('staff notice sources', () => {
     expect(staffNoticeSources({ drivers: { kycQueue: none, idPhotoQueue: none, badgePhotoQueue: none } }).map((s) => s.key)).not.toContain('badge-id-misses');
   });
 
+  // 2026-12-06 — the owner: "fix as recommended", the fifth.
+  it('a shop or hub where they were not the driver’s for five drivers in a day: told hourly on Joining the network, to staff of its country, and again when told again', () => {
+    const rowsOf = (toldAt: string, country?: string) => {
+      const source = staffNoticeSources({ drivers: { kycQueue: none, idPhotoQueue: none, badgePhotoQueue: none, badgeIdMissCounterCases: () => [{ did: 's1', toldAt, ...(country ? { country } : {}) }] } }).find((s) => s.key === 'badge-id-miss-counters')!;
+      expect([source.route, source.at, source.group, source.screen]).toEqual(['GET sbg/fleet/drivers/badge-photos', 'idMissCounters', 'joining', 'approvals']);
+      return source.read(0);
+    };
+    const one = rowsOf('2026-12-06T09:00:00Z', 'KE');
+    expect(one).toEqual([{ id: 'idmisscounter:s1:2026-12-06T09:00:00Z', country: 'KE' }]);
+    expect(rowsOf('2026-12-07T09:00:00Z', 'KE')[0].id).not.toBe(one[0].id);
+    expect(staffNoticeSources({ drivers: { kycQueue: none, idPhotoQueue: none, badgePhotoQueue: none } }).map((s) => s.key)).not.toContain('badge-id-miss-counters');
+  });
+
   it('papers on the road, row for row as the console counts them: off the road, or something sent to look at — nothing else', () => {
     const reads: NoticeReads = {
       papers: {

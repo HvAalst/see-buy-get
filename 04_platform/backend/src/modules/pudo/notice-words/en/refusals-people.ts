@@ -117,6 +117,9 @@ export const EN_REFUSALS_PEOPLE = {
   // 2026-12-06 — numbers typed at counters that were not the driver's, looked into by staff (fleet/drivers/:did/badge-id-misses/seen).
   'refuse.driver.idMissesNoneWaiting': 'Nothing waits about this driver’s ID numbers: somebody has looked into it already',
   'refuse.driver.idMissesSeenWhy': 'Write what you found or did: it stays in the driver’s badge photo history',
+  // 2026-12-06 — a shop or hub where they were not the driver's for five or more drivers in a day, looked into by staff.
+  'refuse.driver.idMissCounterNoneWaiting': 'Nothing waits about the ID numbers typed at this shop or hub: somebody has looked into it already',
+  'refuse.driver.idMissCounterSeenWhy': 'Write what you found or did: it is kept with the shop or hub, and only staff see it',
   'refuse.driver.fleetDepotAddress': 'A fleet’s driver carries for the fleet: the fleet’s depot is the carrier’s address on the notes',
   'refuse.driver.businessAddress': 'Give your business address, or pin the station you work from',
   'refuse.driver.fleetInsurance': 'A fleet’s driver is covered by the fleet’s insurance: the fleet’s office sends its policy from the Fleet app',

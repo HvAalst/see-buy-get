@@ -7,7 +7,8 @@ import { SbgController } from './pudo.controller';
  * shared operator key that name is only typed, and anybody can type any name. So on a live server the shared key is refused
  * at each of these doors before anything is done, as two-person decisions already refuse it (staff-of.ts). A member of
  * staff signed in as themselves goes through under their own name, whatever is typed; on a laptop the typed name stands in.
- * (2026-12-06, the third: giving the badge a new code is a sixth door of the same kind.)
+ * (2026-12-06, the third: giving the badge a new code is a sixth door of the same kind. The fifth: what staff found at a
+ * shop or hub where ID numbers were not the driver's for five drivers in a day is a seventh, kept with the shop or hub.)
  */
 describe('a driver’s badge photo is decided from staff’s own sign-in on a live server', () => {
   const before = process.env.GLOS_ENV;
@@ -29,6 +30,7 @@ describe('a driver’s badge photo is decided from staff’s own sign-in on a li
       putBackBadgePhoto: (_did: string, _r: string, by: string) => (calls.push({ act: 'putBack', by }), {}),
       idMissesSeen: (_did: string, _r: string, by: string) => void calls.push({ act: 'seen', by }),
       badgePhotoReach: (_did: string, _asker: string, by: string) => (calls.push({ act: 'reach', by }), { reach: 'none' }),
+      idMissCounterSeen: (_did: string, _r: string, by: string) => void calls.push({ act: 'counterSeen', by }),
     };
     (controller as unknown as { fleet: unknown }).fleet = {
       giveBadgeNewCode: (did: string, _r: string, by: string) => (calls.push({ act: 'newCode', by }), { did, at: '' }),
@@ -40,14 +42,15 @@ describe('a driver’s badge photo is decided from staff’s own sign-in on a li
       ['seen', () => controller.idMissesSeen(DID, { reason: 'The shop typed the plate.', by: 'Brian' } as never, actor)],
       ['reach', () => controller.badgePhotoReach(DID, actor)],
       ['newCode', () => controller.badgeNewCode(DID, { reason: 'Numbers at two shops were not theirs.', by: 'Brian' } as never, actor)],
+      ['counterSeen', () => controller.counterIdMissesSeen('did:glos:shop-named', { reason: 'A new clerk; shown how.', by: 'Brian' } as never, actor)],
     ];
     return { calls, doors };
   }
 
-  it('refuses the shared key at each of the six doors on a live server, before anything is done, in the reader’s language', () => {
+  it('refuses the shared key at each of the seven doors on a live server, before anything is done, in the reader’s language', () => {
     process.env.GLOS_ENV = 'production';
     const { calls, doors } = doorsFor(sharedKey);
-    expect(doors).toHaveLength(6);
+    expect(doors).toHaveLength(7);
     for (const [act, door] of doors) {
       let thrown: unknown;
       try {
@@ -55,10 +58,10 @@ describe('a driver’s badge photo is decided from staff’s own sign-in on a li
       } catch (e) {
         thrown = e;
       }
-      // The door is named in what is compared, so a failure says which.
+      // The door is named in what is compared, so a failure says which; a shop's or hub's says where its name is kept.
       expect({ act, thrown }).toMatchObject({
         act,
-        thrown: { code: 'FORBIDDEN', said: { key: 'refuse.controller.badgePhotoNamed' }, message: expect.stringMatching(/your own staff sign-in/) },
+        thrown: { code: 'FORBIDDEN', said: { key: act === 'counterSeen' ? 'refuse.controller.counterIdMissesNamed' : 'refuse.controller.badgePhotoNamed' }, message: expect.stringMatching(/your own staff sign-in/) },
       });
     }
     expect(calls).toEqual([]);
@@ -68,7 +71,7 @@ describe('a driver’s badge photo is decided from staff’s own sign-in on a li
     process.env.GLOS_ENV = 'production';
     const { calls, doors } = doorsFor(named);
     for (const [, door] of doors) door();
-    expect(calls).toEqual(['decide', 'takeOff', 'putBack', 'seen', 'reach', 'newCode'].map((act) => ({ act, by: 'Amina Otieno' })));
+    expect(calls).toEqual(['decide', 'takeOff', 'putBack', 'seen', 'reach', 'newCode', 'counterSeen'].map((act) => ({ act, by: 'Amina Otieno' })));
   });
 
   it('on a laptop the typed name stands in beside the shared key, so a demo can play staff', () => {
@@ -83,6 +86,7 @@ describe('a driver’s badge photo is decided from staff’s own sign-in on a li
       // Nothing is typed to look up a number: the shared key's own name.
       { act: 'reach', by: 'glos-operator' },
       { act: 'newCode', by: 'Brian' },
+      { act: 'counterSeen', by: 'Brian' },
     ]);
   });
 });

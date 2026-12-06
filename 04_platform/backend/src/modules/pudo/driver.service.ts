@@ -28,6 +28,7 @@ import { NETWORK_CURRENCY, NETWORK_JURISDICTION } from './pudo.config';
 import { catalogueEntry, isKnownCurrency } from '../../foundation/countries/catalogue';
 import { codeSaid } from './notice-words/codes';
 import { refuseBsn, refuseBsnOnPassport } from './id-numbers';
+import { IdMissCounters } from './id-miss-counters';
 
 interface RegisterDriverInput {
   displayName: string; // shop-floor label (non-PII)
@@ -104,6 +105,9 @@ export interface IdCheckedAt {
   staff?: boolean;
   /** One of the place's people, where they sign in under their own name. */
   by?: string;
+  /** 2026-12-06 — a shop or a hub, and where it is: what staff are told of a counter (id-miss-counters.ts). */
+  kind?: 'shop' | 'hub';
+  country?: string;
 }
 
 /** One driver's misses in a day: where each was typed and by which counter (to take slips back), never the number. */
@@ -170,6 +174,8 @@ export class DriverService {
   // 2026-12-06 — numbers typed at counters that were not the driver's: each driver's day, and what waits on staff. Never a number.
   private readonly idMissDays = new PersistentMap<string, IdMissDay>('pudo-badge-id-miss-days'); // keyed by DID
   private readonly idMissCases = new PersistentMap<string, IdMissCase>('pudo-badge-id-miss-cases'); // keyed by DID
+  // 2026-12-06 — and each shop's or hub's: the different drivers of its day, and what waits on staff (the owner: "fix as recommended", the fifth).
+  private readonly idMissCounters = new IdMissCounters(ID_MISS_DAY_MS, ID_MISS_SLIP_MS);
   // One national ID, one mobile, one licence number across the network — kept on disk, keyed, normalised.
   private readonly prints = new RegistrationPrints('driver');
 
@@ -904,6 +910,7 @@ export class DriverService {
     this.badgeHistory.delete(did);
     this.idMissDays.delete(did);
     this.idMissCases.delete(did);
+    this.idMissCounters.forgetDriver(did);
     this.media?.dropIdentityCheck(driver.idCheck?.photoRef);
     driver.displayName = 'Closed account';
     driver.status = 'SUSPENDED';
@@ -955,10 +962,30 @@ export class DriverService {
   checkNumberOnCard(did: string, idNumber: string | undefined, opts: { foreignDocument?: boolean } = {}, at?: IdCheckedAt, now: number = Date.now()): boolean {
     const matches = this.numberOnCardMatches(did, idNumber, opts);
     this.letGoOfOldIdMissDays(now);
+    this.idMissCounters.letGoOfOldDays(now);
     const key = at?.by ?? at?.did;
     if (matches) this.idMatchedAt(did, key, now);
     else this.idMissedAt(did, at, key, now);
+    // 2026-12-06 — and for the shop or hub it was typed at: the fifth different driver of a counter's day tells staff (the
+    // owner: "fix as recommended", the fifth). Staff in the console are not a counter of the network's.
+    if (at && !at.staff) {
+      if (matches) this.idMissCounters.matched(at.did, did, now);
+      else this.idMissCounters.missed(at, did, now);
+    }
     return matches;
+  }
+
+  /**
+   * 2026-12-06 — the shops and hubs where numbers typed were not the driver's for five or more different drivers in a day,
+   * waiting on staff, told longest ago first: the counter's name and how many drivers, never a number or a driver.
+   */
+  badgeIdMissCounterCases() {
+    return this.idMissCounters.cases();
+  }
+
+  /** 2026-12-06 — a member of staff looked into a counter: what they found or did, kept with the counter's steps. */
+  idMissCounterSeen(placeDid: string, reason: string | undefined, by?: string, now: number = Date.now()): void {
+    this.idMissCounters.seen(placeDid, reason, by, now);
   }
 
   /** Days that ran out are let go, every driver's: a day's count, and which counter typed each, are kept no longer than the day. */

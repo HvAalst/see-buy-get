@@ -44,6 +44,8 @@ export const RECORD_KINDS = [
   'flag-case',
   'paper-report',
   'consignment-note',
+  // 2026-12-06 — a shop or a hub by its DID, either one: where numbers typed at it are counted (id-miss-counters.ts).
+  'counter',
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
@@ -125,7 +127,14 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/plate-claims/lapsed': list({ row: { of: 'vehicle', id: 'vehicleId' } }),
   'GET sbg/fleet/drivers/id-photos': list({ at: 'items', row: { of: 'driver', id: 'did' } }),
   // 2026-12-06 — and numbers typed at counters that were not the driver's (idMisses): shown where the driver's country is the reader's.
-  'GET sbg/fleet/drivers/badge-photos': list({ at: 'items', row: { of: 'driver', id: 'did' } }, { at: 'disputed', row: { of: 'driver', id: 'did' } }, { at: 'idMisses', row: { of: 'driver', id: 'did' } }),
+  // 2026-12-06 — and the shops and hubs where they were not, for five or more drivers in a day (idMissCounters): where the shop or hub is.
+  'GET sbg/fleet/drivers/badge-photos': list(
+    { at: 'items', row: { of: 'driver', id: 'did' } },
+    { at: 'disputed', row: { of: 'driver', id: 'did' } },
+    { at: 'idMisses', row: { of: 'driver', id: 'did' } },
+    { at: 'idMissCounters', row: { field: 'country' } },
+  ),
+  'POST sbg/fleet/counters/:did/badge-id-misses/seen': record('counter', 'did'),
   // 2026-12-05 — a driver by their badge number: shown where their country is the reader's.
   'GET sbg/fleet/drivers/badge-photos/find': list({ at: 'items', row: { of: 'driver', id: 'did' } }),
   'GET sbg/fleet/papers/couriers/:did/contact': record('driver', 'did'),

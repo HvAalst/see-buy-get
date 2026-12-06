@@ -7,7 +7,8 @@ import { act } from 'preact/test-utils';
 import { readerLocale, t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { BadgePhotosPanel } from './screens/QueuesScreen';
-import type { BadgeDisputeRow, BadgeIdMissRow, BadgePhotoRow } from './queues';
+import type { BadgeDisputeRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow } from './queues';
+import { countryNameOf } from './presence';
 import type { TowerActions, TowerState } from './useTowerApp';
 
 /*
@@ -151,8 +152,9 @@ describe('a badge photo in staff’s queue', () => {
     const counted = app.match(/joiningWaiting\([^)]*\)/g) ?? [];
     expect(counted.length).toBeGreaterThanOrEqual(2);
     // 2026-12-05 — and a badge photo a driver said is not them, off every counter until one of us decides; 2026-12-06 — and a
-    // driver whose ID numbers at counters were not theirs, until one of us has looked into it.
-    for (const call of counted) expect(call).toMatch(/, state\.badgePhotos, state\.badgeDisputes, state\.badgeIdMisses\)$/);
+    // driver whose ID numbers at counters were not theirs, until one of us has looked into it; and a shop or hub where they
+    // were not the driver's for five or more drivers in a day, likewise.
+    for (const call of counted) expect(call).toMatch(/, state\.badgePhotos, state\.badgeDisputes, state\.badgeIdMisses, state\.badgeIdMissCounters\)$/);
   });
 });
 
@@ -843,5 +845,136 @@ describe('ID numbers typed at counters that were not the driver’s', () => {
     expect(host.querySelector('[role="alert"]')?.textContent).toBe(said);
     expect(callLink()).toBeUndefined();
     expect(button('tower.badgePhotos.callDriver')?.disabled).toBe(false);
+  });
+});
+
+/*
+ * 2026-12-06 — A SHOP OR HUB WHERE THE ID NUMBERS TYPED WERE NOT THE DRIVER'S FOR FIVE OR MORE DRIVERS IN A DAY, TAPPED THROUGH
+ * (the owner: "fix as recommended", the fifth): listed by its name — or what it is, with no name kept — its country, how many
+ * drivers since when; never a number, never which drivers. What was found there before beside it. Taken off the list only with
+ * what was found, trimmed.
+ */
+describe('a shop or hub where ID numbers typed were not the drivers’', () => {
+  let host: HTMLElement;
+  let seen: ReturnType<typeof vi.fn>;
+  let driverSeen: ReturnType<typeof vi.fn>;
+  const SINCE = '2026-12-06T08:00:00.000Z';
+  const COUNTER: BadgeIdMissCounterRow = { did: 'did:glos:shop-mawe', name: 'Mawe Shop', kind: 'shop', country: 'KE', drivers: 5, since: SINCE, toldAt: '2026-12-06T11:00:00.000Z' };
+  const shownAt = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    seen = vi.fn(async () => null);
+    driverSeen = vi.fn(async () => null);
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+    vi.unstubAllGlobals();
+  });
+  const show = async (over: { counters?: BadgeIdMissCounterRow[] | null; busyId?: string | null } = {}) => {
+    const state = { badgePhotos: [], badgeDisputes: [], badgeIdMisses: [], badgeIdMissCounters: over.counters === undefined ? [COUNTER] : over.counters, busyId: over.busyId ?? null, catalogue: null, who: { name: 'Amina Otieno' } } as unknown as TowerState;
+    const actions = { client: () => null, badgeIdMissCounterSeen: seen, badgeIdMissesSeen: driverSeen, findBadgePhoto: vi.fn(async () => ({ items: [] })) } as unknown as TowerActions;
+    await act(async () => render(<BadgePhotosPanel state={state} actions={actions} />, host));
+  };
+  const text = () => host.textContent ?? '';
+  const button = (key: Parameters<typeof t>[0]) => withText(host, 'button', t(key)) as HTMLButtonElement | undefined;
+  const fieldOf = (key: Parameters<typeof t>[0]) => withText(host, '.cfield__label', t(key))?.closest('label')?.querySelector('textarea') as HTMLTextAreaElement | null | undefined;
+  const typeInto = async (el: HTMLTextAreaElement | null | undefined, value: string) => {
+    if (!el) throw new Error('no field to type into');
+    await act(async () => {
+      el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+
+  it('lists the shop or hub: its name, what it is and its country, how many drivers since when — and nothing when there are none', async () => {
+    await show();
+    expect(text()).toContain(t('tower.badgePhotos.idMissCounters.title', { n: 1 }));
+    expect(text()).toContain(t('tower.badgePhotos.idMissCounters.lede'));
+    expect(text()).toContain('Mawe Shop');
+    expect(text()).toContain(`${t('tower.badgePhotos.idMissCounters.kindShop')} · ${countryNameOf('KE', null)}`);
+    expect(text()).toContain(t('tower.badgePhotos.idMissCounters.drivers', { count: 5, date: new Date(SINCE).toLocaleDateString(readerLocale()) }));
+    // The count is said: never a line with no number in it.
+    expect(t('tower.badgePhotos.idMissCounters.drivers', { count: 5, date: 'x' })).toMatch(/5/);
+    // Nothing looked into before: no lines under the row, and nothing to fill in until asked.
+    expect(host.querySelector('.twr-checklist')).toBeNull();
+    expect(fieldOf('tower.badgePhotos.idMisses.seenWhy')).toBeFalsy();
+    await show({ counters: [] });
+    expect(text()).not.toContain(t('tower.badgePhotos.idMissCounters.title', { n: 0 }));
+    expect(button('tower.badgePhotos.idMisses.seenAsk')).toBeUndefined();
+    await show({ counters: null });
+    expect(button('tower.badgePhotos.idMisses.seenAsk')).toBeUndefined();
+  });
+
+  it('with no name kept, says what it is — a shop, a hub, or either — and never says it twice', async () => {
+    await show({ counters: [{ ...COUNTER, name: undefined }] });
+    expect(host.querySelector('.ctbl__strong')?.textContent).toBe(t('tower.badgePhotos.idMissCounters.aShop'));
+    expect(text()).not.toContain(`${t('tower.badgePhotos.idMissCounters.kindShop')} ·`);
+    expect(text()).toContain(countryNameOf('KE', null));
+    await show({ counters: [{ ...COUNTER, name: undefined, kind: 'hub' }] });
+    expect(host.querySelector('.ctbl__strong')?.textContent).toBe(t('tower.badgePhotos.idMissCounters.aHub'));
+    await show({ counters: [{ ...COUNTER, name: undefined, kind: undefined, country: undefined }] });
+    expect(host.querySelector('.ctbl__strong')?.textContent).toBe(t('tower.badgePhotos.idMissCounters.aCounter'));
+    // Nothing below the name when there is nothing to say.
+    expect(host.querySelector('td > .ctbl__sub')).toBeNull();
+    // A hub by its name says it is a hub.
+    await show({ counters: [{ ...COUNTER, name: 'Central Sort', kind: 'hub' }] });
+    expect(text()).toContain(`${t('tower.badgePhotos.idMissCounters.kindHub')} · ${countryNameOf('KE', null)}`);
+  });
+
+  it('is taken off the list only with what was found — trimmed — and folds away once done; a refusal is said on the row', async () => {
+    await show();
+    // Opened and closed again: nothing asked.
+    await tap(button('tower.badgePhotos.idMisses.seenAsk'));
+    await tap(button('tower.badgePhotos.idMisses.seenAsk'));
+    expect(fieldOf('tower.badgePhotos.idMisses.seenWhy')).toBeFalsy();
+    expect(button('tower.badgePhotos.idMisses.seenAsk')?.getAttribute('aria-expanded')).toBe('false');
+    await tap(button('tower.badgePhotos.idMisses.seenAsk'));
+    expect(button('tower.badgePhotos.idMisses.seenAsk')?.getAttribute('aria-expanded')).toBe('true');
+    // Kept with the shop or hub, never in a driver's history: its own words say so.
+    expect(text()).toContain(t('tower.badgePhotos.idMissCounters.seenNote'));
+    expect(text()).not.toContain(t('tower.badgePhotos.idMisses.seenNote'));
+    expect(button('tower.badgePhotos.idMisses.seenDo')?.disabled).toBe(true);
+    await typeInto(fieldOf('tower.badgePhotos.idMisses.seenWhy'), '   ');
+    expect(button('tower.badgePhotos.idMisses.seenDo')?.disabled).toBe(true);
+    // Refused: said on the row, the words kept.
+    const said = 'Nothing waits about the ID numbers typed at this shop or hub: somebody has looked into it already';
+    seen.mockResolvedValueOnce({ code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: said, retryable: false });
+    await typeInto(fieldOf('tower.badgePhotos.idMisses.seenWhy'), ' A new clerk typed the plate; shown how to read the card. ');
+    await tap(button('tower.badgePhotos.idMisses.seenDo'));
+    expect(seen).toHaveBeenCalledWith('did:glos:shop-mawe', 'A new clerk typed the plate; shown how to read the card.');
+    // Never a driver's row acted on.
+    expect(driverSeen).not.toHaveBeenCalled();
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe(said);
+    expect(fieldOf('tower.badgePhotos.idMisses.seenWhy')?.value).toBe(' A new clerk typed the plate; shown how to read the card. ');
+    // Done: folded away, the words gone.
+    await tap(button('tower.badgePhotos.idMisses.seenDo'));
+    expect(seen).toHaveBeenCalledTimes(2);
+    expect(fieldOf('tower.badgePhotos.idMisses.seenWhy')).toBeFalsy();
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    await tap(button('tower.badgePhotos.idMisses.seenAsk'));
+    expect(fieldOf('tower.badgePhotos.idMisses.seenWhy')?.value).toBe('');
+  });
+
+  it('nothing is pressed while the row is being answered', async () => {
+    await show({ busyId: 'did:glos:shop-mawe' });
+    expect(button('tower.badgePhotos.idMisses.seenAsk')?.disabled).toBe(true);
+  });
+
+  it('what was found there before stands under the row, newest first, with who when a name was kept', async () => {
+    const before = [
+      { act: 'seen' as const, at: '2026-12-05T15:00:00.000Z', drivers: 6, by: 'Juma Mwangi', reason: 'Clerk reminded to read the card' },
+      { act: 'seen' as const, at: '2026-11-28T09:00:00.000Z', drivers: 5, reason: 'Spoke to the owner' },
+    ];
+    await show({ counters: [{ ...COUNTER, before }] });
+    const lines = [...host.querySelectorAll('.twr-checklist li')].map((li) => li.textContent ?? '');
+    expect(lines).toEqual([
+      t('tower.badgePhotos.idMissCounters.before', { when: shownAt(before[0].at), name: 'Juma Mwangi', reason: 'Clerk reminded to read the card' }),
+      t('tower.badgePhotos.idMissCounters.beforeNoName', { when: shownAt(before[1].at), reason: 'Spoke to the owner' }),
+    ]);
+    // Shown with nothing opened, so whoever looks next starts from what was found.
+    expect(fieldOf('tower.badgePhotos.idMisses.seenWhy')).toBeFalsy();
   });
 });

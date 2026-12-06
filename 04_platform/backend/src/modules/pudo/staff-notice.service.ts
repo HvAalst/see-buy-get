@@ -225,6 +225,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
             badgePhotoDisputes: () => drivers.badgePhotoDisputes(),
             // 2026-12-06 — numbers typed at counters that were not the driver's, three or more in a day.
             badgeIdMissCases: () => drivers.badgeIdMissCases(),
+            // 2026-12-06 — and the shops and hubs where they were not, for five or more drivers in a day.
+            badgeIdMissCounterCases: () => drivers.badgeIdMissCounterCases(),
           }
         : undefined,
       fleets,

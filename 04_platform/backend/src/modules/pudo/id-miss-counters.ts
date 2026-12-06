@@ -1,0 +1,161 @@
+import { randomBytes } from 'crypto';
+import { PersistentMap } from '../../foundation/store/persistent-map';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
+import type { IdMissCounterCase, IdMissCounterStep } from './fleet.types';
+
+/**
+ * 2026-12-06 — NUMBERS TYPED AT A SHOP OR HUB THAT WERE NOT THE DRIVER'S, COUNTED FOR THE COUNTER TOO (the owner: "fix as
+ * recommended", the fifth). A driver's own count (DriverService.checkNumberOnCard) tells nobody of a counter that types numbers
+ * that are not the driver's for many drivers, one or two each: a counter that does not read the card, or one handing parcels
+ * to people who are not the drivers. Here each counter's day counts the different drivers a number was not theirs for; at
+ * the fifth, staff are told the counter's name and how many drivers, until one of them has looked into it. Never a number,
+ * never which drivers, never who at the counter typed it. A day is as a driver's: from the first after the last ran out.
+ * Numbers typed by SeeBuyGet staff count against the driver only: staff are not a counter of the network's.
+ */
+export const ID_MISS_COUNTER_TOLD_AT = 5;
+
+/** The counter a number was typed at, as the controller says it (PudoController.counterPlace). */
+export interface CounterPlace {
+  /** The shop's or hub's DID. */
+  did: string;
+  name?: string;
+  kind?: 'shop' | 'hub';
+  country?: string;
+}
+
+/** One counter's day: each number that was not the driver's — which driver, and when — to count each driver once and take slips back. */
+interface CounterDay {
+  since: string;
+  misses: Array<{ driver: string; at: string }>;
+  /** Staff were told in this day: once a day. */
+  toldAt?: string;
+}
+
+/** A counter before staff, with the drivers counted, to count each once: never shown. */
+type CounterCase = IdMissCounterCase & { driverDids: string[] };
+
+/** A counter's misses of a day kept: the latest. */
+const MISSES_KEPT = 200;
+/** A counter's steps kept: the latest. */
+const STEPS_KEPT = 20;
+/** What staff found before at a counter, shown with its row: the latest. */
+const BEFORE_SHOWN = 3;
+
+const driversOf = (misses: CounterDay['misses']): string[] => [...new Set(misses.map((m) => m.driver))];
+
+export class IdMissCounters {
+  // keyed by the shop's or hub's DID
+  private readonly days = new PersistentMap<string, CounterDay>('pudo-badge-id-miss-counter-days');
+  private readonly open = new PersistentMap<string, CounterCase>('pudo-badge-id-miss-counter-cases');
+  private readonly steps = new PersistentMap<string, IdMissCounterStep[]>('pudo-badge-id-miss-counter-steps');
+
+  constructor(
+    private readonly dayMs: number,
+    private readonly slipMs: number,
+  ) {}
+
+  /** Days that ran out are let go, every counter's: which drivers a counter typed for is kept no longer than the day. */
+  letGoOfOldDays(now: number): void {
+    for (const did of [...this.days.keys()]) {
+      const day = this.days.get(did);
+      if (day && now - Date.parse(day.since) >= this.dayMs) this.days.delete(did);
+    }
+  }
+
+  /** A number that was not the driver's, typed at this counter: the fifth different driver of its day tells staff. */
+  missed(place: CounterPlace, driver: string, now: number): void {
+    const at = new Date(now).toISOString();
+    const was = this.days.get(place.did);
+    const day: CounterDay = was && now - Date.parse(was.since) < this.dayMs ? was : { since: at, misses: [] };
+    day.misses = [...day.misses, { driver, at }].slice(-MISSES_KEPT);
+    const open = this.open.get(place.did);
+    const named = { ...(place.name?.trim() ? { name: place.name.trim() } : {}), ...(place.kind ? { kind: place.kind } : {}), ...(place.country ? { country: place.country } : {}) };
+    if (day.toldAt) {
+      // Told already in this day: a driver new to what waits is one more before staff.
+      this.days.set(place.did, day);
+      if (open && !open.driverDids.includes(driver)) this.open.set(place.did, { ...open, ...named, drivers: open.drivers + 1, driverDids: [...open.driverDids, driver] });
+      return;
+    }
+    const drivers = driversOf(day.misses);
+    if (drivers.length < ID_MISS_COUNTER_TOLD_AT) {
+      this.days.set(place.did, day);
+      return;
+    }
+    day.toldAt = at;
+    this.days.set(place.did, day);
+    // Before staff: a new case, or one not yet looked into told again, with this day's drivers added to it once each.
+    const all = open ? [...new Set([...open.driverDids, ...drivers])] : drivers;
+    this.open.set(place.did, { ...named, drivers: all.length, driverDids: all, since: open?.since ?? day.since, toldAt: at });
+    this.note(place.did, { act: 'told', at, drivers: drivers.length });
+  }
+
+  /** The right number for this driver at this counter: its misses for them of the last hour taken back, while staff were not told. */
+  matched(placeDid: string, driver: string, now: number): void {
+    const day = this.days.get(placeDid);
+    if (!day || day.toldAt || now - Date.parse(day.since) >= this.dayMs) return;
+    const kept = day.misses.filter((m) => !(m.driver === driver && now - Date.parse(m.at) <= this.slipMs));
+    if (kept.length === day.misses.length) return;
+    if (kept.length) this.days.set(placeDid, { ...day, misses: kept });
+    else this.days.delete(placeDid);
+  }
+
+  /** The counters waiting on staff, told longest ago first: name, how many drivers, since when, and what was found before. */
+  cases(): Array<IdMissCounterCase & { did: string }> {
+    return [...this.open.keys()]
+      .map((did) => {
+        const c = this.open.get(did)!;
+        const before = (this.steps.get(did) ?? []).filter((s) => s.act === 'seen').slice(-BEFORE_SHOWN).reverse();
+        return {
+          did,
+          ...(c.name ? { name: c.name } : {}),
+          ...(c.kind ? { kind: c.kind } : {}),
+          ...(c.country ? { country: c.country } : {}),
+          drivers: c.drivers,
+          since: c.since,
+          toldAt: c.toldAt,
+          ...(before.length ? { before } : {}),
+        };
+      })
+      .sort((a, b) => a.toldAt.localeCompare(b.toldAt));
+  }
+
+  /**
+   * A member of staff looked into a counter: what they found or did, kept with the counter's steps, which only staff see. It
+   * leaves the list, and the counting starts again from nothing.
+   */
+  seen(placeDid: string, reason: string | undefined, by: string | undefined, now: number): void {
+    const open = this.open.get(placeDid);
+    if (!open) throw refused('INVALID_STATE', said('refuse.driver.idMissCounterNoneWaiting'));
+    const why = reason?.trim();
+    if (!why) throw refused('REASON_REQUIRED', said('refuse.driver.idMissCounterSeenWhy'));
+    this.open.delete(placeDid);
+    this.days.delete(placeDid);
+    this.note(placeDid, { act: 'seen', at: new Date(now).toISOString(), drivers: open.drivers, ...(by ? { by } : {}), reason: why });
+  }
+
+  /**
+   * A driver who closed their account: which counters typed numbers that were not theirs no longer says it was them. Each is
+   * kept as somebody nobody can name, so what a counter's day counted stays as it was.
+   */
+  forgetDriver(driver: string): void {
+    const nobody = `closed:${randomBytes(6).toString('hex')}`;
+    for (const did of [...this.days.keys()]) {
+      const day = this.days.get(did);
+      if (day?.misses.some((m) => m.driver === driver)) this.days.set(did, { ...day, misses: day.misses.map((m) => (m.driver === driver ? { ...m, driver: nobody } : m)) });
+    }
+    for (const did of [...this.open.keys()]) {
+      const c = this.open.get(did);
+      if (c?.driverDids.includes(driver)) this.open.set(did, { ...c, driverDids: c.driverDids.map((d) => (d === driver ? nobody : d)) });
+    }
+  }
+
+  /** A counter's steps, newest first: staff told, and staff who looked into it. */
+  stepsOf(placeDid: string): IdMissCounterStep[] {
+    return [...(this.steps.get(placeDid) ?? [])].reverse();
+  }
+
+  private note(did: string, step: IdMissCounterStep): void {
+    this.steps.set(did, [...(this.steps.get(did) ?? []), step].slice(-STEPS_KEPT));
+  }
+}
