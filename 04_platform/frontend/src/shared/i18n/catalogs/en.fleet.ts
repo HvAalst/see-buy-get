@@ -1216,14 +1216,14 @@ export const enFleet = {
   'fleet.badgePhoto.rowDisputed': 'Says the badge photo is not them: it is off every counter while SeeBuyGet looks at it',
   'fleet.badgePhoto.rowTakenOff': 'Badge photo taken off by SeeBuyGet: send a new one',
   // 2026-12-06 — a driver with no badge photo at all, under them in Drivers and counted on the home screen (the fifth of the five).
-  'fleet.badgePhoto.rowNone': 'No badge photo: counters see only the name and plate',
+  'fleet.badgePhoto.rowNone': 'No badge photo: counters see only the name and plate, and ask for their ID',
   'fleet.badgePhoto.homeTitle': 'Badge photos',
-  'fleet.badgePhoto.homeBody': '{n, plural, one {# driver has no badge photo} other {# drivers have no badge photo}}: counters see only the name and plate. In “Drivers”, tap “Badge photo” under them to send one.',
+  'fleet.badgePhoto.homeBody': '{n, plural, one {# driver has no badge photo} other {# drivers have no badge photo}}: counters see only the name and plate. In “Drivers”, tap “Badge photo” under them to send one. Until then, counters ask for the ID card or passport the driver signed up with.',
   'fleet.badgePhoto.disputedTitle': 'The driver says this photo is not them',
-  'fleet.badgePhoto.disputed': 'Said {date}. Counters see the name and plate only while SeeBuyGet looks at it, and you are told what was decided. If it is the wrong photo, send a new one below.',
+  'fleet.badgePhoto.disputed': 'Said {date}. Counters see the name and plate only while SeeBuyGet looks at it, and you are told what was decided. If it is the wrong photo, send a new one below. Ask the driver to carry the ID card or passport they signed up with: counters ask for it.',
   'fleet.badgePhoto.keptTitle': 'SeeBuyGet looked at this photo and kept it',
   'fleet.badgePhoto.takenOffTitle': 'SeeBuyGet took this badge photo off',
-  'fleet.badgePhoto.takenOffNext': 'Counters see the name and plate only, until a new photo sent below has been compared with the driver’s ID.',
+  'fleet.badgePhoto.takenOffNext': 'Counters see the name and plate only, until a new photo sent below has been compared with the driver’s ID. Ask the driver to carry the ID card or passport they signed up with: counters ask for it.',
 
   // Sessions screen.
   'fleet.sessions.coupleTitle': 'Which vehicle today',

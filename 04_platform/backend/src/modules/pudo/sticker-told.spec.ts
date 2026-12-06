@@ -6,6 +6,7 @@ import { OutboxPushSender } from './push-sender';
 import { NotificationDispatcher } from './notification-dispatcher.service';
 import { ToteService } from './tote.service';
 import { STICKER_ALPHABET } from './sticker-proof';
+import { NOTICE_EN, NOTICE_TRANSLATIONS, type NoticeKey } from './notice-words/catalog';
 import type { AgentService } from './agent.service';
 import type { DispatchService } from './dispatch.service';
 import type { DriverPassNotice, FleetService, VehicleStickerNotice } from './fleet.service';
@@ -399,7 +400,8 @@ describe('whoever holds a bag hears when five wrong check codes close typing its
     await settle();
     const [notMe] = told(notifications, FLEET, 'papers_checked');
     expect(notMe).toMatchObject({ title: 'Amos says the badge photo is not them', link: '/?go=drivers' });
-    expect(notMe.body).toBe('Counters stopped showing it at once and see their name and plate only. SeeBuyGet looks at it and tells you what was decided. If it is the wrong photo, send a new one from Drivers.');
+    // 2026-12-06 ("fix as recommended", the first): with no photo, counters ask for the ID — the office is asked to say so.
+    expect(notMe.body).toBe('Counters stopped showing it at once and see their name and plate only. SeeBuyGet looks at it and tells you what was decided. If it is the wrong photo, send a new one from Drivers. Ask them to carry the ID card or passport they signed up with: counters ask for it.');
     expect(told(notifications, DRIVER, 'papers_checked')).toHaveLength(0);
     expect(told(notifications, COURIER, 'papers_checked')).toHaveLength(0);
 
@@ -408,14 +410,14 @@ describe('whoever holds a bag hears when five wrong check codes close typing its
     await settle();
     const [offDriver] = told(notifications, DRIVER, 'papers_checked');
     expect(offDriver).toMatchObject({ title: 'Your badge photo was taken off', link: '/?go=badge-photo' });
-    expect(offDriver.body).toBe('It is somebody else. Counters show your name and plate only, until your fleet office sends a new photo of you.');
+    expect(offDriver.body).toBe('It is somebody else. Counters show your name and plate only, until your fleet office sends a new photo of you. Carry the ID card or passport you signed up with: counters ask for it.');
     const offOffice = told(notifications, FLEET, 'papers_checked').find((n) => n.title === 'The badge photo of Amos was taken off')!;
     expect(offOffice).toMatchObject({ link: '/?go=drivers' });
-    expect(offOffice.body).toBe('It is somebody else. Counters show the name and plate of Amos only. Send a new photo of them with a photo of their ID from Drivers.');
+    expect(offOffice.body).toBe('It is somebody else. Counters show the name and plate of Amos only. Send a new photo of them with a photo of their ID from Drivers. Ask Amos to carry the ID card or passport they signed up with: counters ask for it.');
     // A courier sends their own new one.
     const [offCourier] = told(notifications, COURIER, 'papers_checked');
     expect(offCourier).toMatchObject({ title: 'Your badge photo was taken off', link: '/?go=badge-photo' });
-    expect(offCourier.body).toBe('A photo of a poster. Counters show your name and plate only. Send a new photo with a photo of your ID from Badge photo in the menu.');
+    expect(offCourier.body).toBe('A photo of a poster. Counters show your name and plate only. Send a new photo with a photo of your ID from Badge photo in the menu. Carry the ID card or passport you signed up with: counters ask for it.');
 
     void events.publish(GlosEvent.Pudo.DriverBadgePhotoPutBack, { did: DRIVER, name: 'Amos', reason: 'Their office says it is them.', managerDid: FLEET });
     await settle();
@@ -464,5 +466,39 @@ describe('whoever holds a bag hears when five wrong check codes close typing its
     expect(told(notifications, FLEET, 'driver_pass')).toHaveLength(2);
     // Never a number: what is told carries none to read.
     expect(JSON.stringify([...again, ...told(notifications, FLEET, 'driver_pass'), courier])).not.toMatch(/idNumber|KE-\d/);
+  });
+});
+
+/**
+ * 2026-12-06 — WITH NO BADGE PHOTO, COUNTERS ASK FOR THE ID (the owner: "fix as recommended", the first). A counter that shows
+ * no badge photo asks for the ID card or passport the driver signed up with, and may check its number. So every notice that
+ * tells a driver or their fleet office that counters see the name and plate only also says to carry it, in every language.
+ * The apps' own lines are held to the same in the frontend's carry-id-words.test.
+ */
+describe('a notice saying counters see the name and plate only asks for the ID', () => {
+  const ONLY_NAME_AND_PLATE = /name and (the )?plate( of \{name\})? only|only the name and (the )?plate/i;
+  const NAMES_THE_ID: Record<'en' | 'sw' | 'nl' | 'am' | 'bg', RegExp> = {
+    en: /ID card or passport/,
+    nl: /paspoort/,
+    sw: /pasipoti/,
+    am: /ፓስፖርት/,
+    bg: /паспорт/,
+  };
+  const lines = Object.entries(NOTICE_EN).filter(([, text]) => ONLY_NAME_AND_PLATE.test(text)) as [NoticeKey, string][];
+
+  it('found them: the take-off to a driver, a courier and an office, and "This is not me" to an office', () => {
+    expect(lines.map(([key]) => key)).toEqual(
+      expect.arrayContaining(['dispatch.badgePhoto.notMe.body', 'dispatch.badgePhoto.takenOff.driverBody', 'dispatch.badgePhoto.takenOff.courierBody', 'dispatch.badgePhoto.takenOff.officeBody']),
+    );
+  });
+
+  it('each says to carry the ID card or passport, in every language', () => {
+    // The key and the language are in what is compared, so a failure names them.
+    for (const [key, text] of lines) {
+      expect({ key, lang: 'en', text }).toEqual({ key, lang: 'en', text: expect.stringMatching(NAMES_THE_ID.en) });
+      for (const lang of ['sw', 'nl', 'am', 'bg'] as const) {
+        expect({ key, lang, text: NOTICE_TRANSLATIONS[lang][key] }).toEqual({ key, lang, text: expect.stringMatching(NAMES_THE_ID[lang]) });
+      }
+    }
   });
 });
