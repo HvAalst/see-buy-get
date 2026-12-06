@@ -355,6 +355,16 @@ export function canStartShift(status: DriverStatus | undefined): boolean {
 }
 
 /**
+ * 2026-12-06 — STOPPED BY SEEBUYGET STAFF (the owner: "fix all as recommended", the first): when, staff's own words as written,
+ * and who to ask. A fleet's driver asks their office, which was told; a courier writes to SeeBuyGet from the help. Who of staff
+ * did it is never said: the server does not send it.
+ */
+export function stoppedDetail(stop: { reason: string; at: string }, hasFleet: boolean, t: Translate): string {
+  const why = t('driver.home.stoppedWhy', { date: formatDate(stop.at, { day: 'numeric', month: 'short' }), reason: stop.reason });
+  return `${why} ${t(hasFleet ? 'driver.home.stoppedNext' : 'driver.home.stoppedNextOwn')}`;
+}
+
+/**
  * WHO READS A RENEWED LICENCE THIS DRIVER SENDS — and so whose name every sentence about it carries.
  *
  * The office of the fleet they drive for; or, for a courier who rides on their own, network staff. A fleet

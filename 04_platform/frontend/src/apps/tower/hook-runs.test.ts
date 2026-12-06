@@ -331,6 +331,46 @@ describe('the console, a badge photo said not to be the driver, taken off, or a 
     await app.stop();
   });
 
+  // 2026-12-06 — the owner: "fix all as recommended", the first: a driver stopped by one of us, and let drive again.
+  it('a driver stopped, and let drive again: read in the badge photos’ own answer; each with why and who; said; the lists read again — a refusal back to the row', async () => {
+    const STOPPED = { did: 'did:glos:baraka', displayName: 'Baraka Mwangi', stopped: { reason: 'Numbers not theirs', at: SENT, by: 'Juma Mwangi' }, reach: 'driver' };
+    const ALREADY: SbgError = { code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: 'SeeBuyGet staff have stopped this driver already', retryable: false };
+    const server = standInServer({ badgePhotoQueue: { data: { items: [], disputed: [], idMisses: [], stopped: [STOPPED] } } });
+    const app = await runTowerApp(server, { roles: ['vetting'] });
+    expect(app.state.badgeStopped).toEqual([STOPPED]);
+    server.clear();
+    expect(await app.act((a) => a.stopDriver('did:glos:otieno', 'Three numbers at two shops were not theirs'))).toBeNull();
+    expect(server.called('stopDriver')).toEqual([['did:glos:otieno', { reason: 'Three numbers at two shops were not theirs', by: STAFF.name }]]);
+    expect(server.called('letDriverDriveAgain')).toHaveLength(0);
+    expect(app.state.done).toBe(t('tower.badgePhotos.stop.done'));
+    expect(app.state.busyId).toBeNull();
+    expect(server.called('badgePhotoQueue')).toHaveLength(1);
+    server.clear();
+    expect(await app.act((a) => a.letDriverDriveAgain('did:glos:baraka', 'Their office showed the new card'))).toBeNull();
+    expect(server.called('letDriverDriveAgain')).toEqual([['did:glos:baraka', { reason: 'Their office showed the new card', by: STAFF.name }]]);
+    expect(server.called('stopDriver')).toHaveLength(0);
+    expect(app.state.done).toBe(t('tower.badgePhotos.stop.againDone'));
+    expect(server.called('badgePhotoQueue')).toHaveLength(1);
+    // Refused: back to the row; nothing said as done, nothing read again.
+    server.answers.stopDriver = { error: ALREADY };
+    server.clear();
+    await app.act(async () => undefined);
+    const before = app.state.done;
+    expect(await app.act((a) => a.stopDriver('did:glos:baraka', 'Again'))).toEqual(ALREADY);
+    expect(app.state.queueError).toBe(ALREADY.detail);
+    expect(app.state.busyId).toBeNull();
+    expect(app.state.done).toBe(before);
+    expect(server.called('badgePhotoQueue')).toHaveLength(0);
+    await app.stop();
+    // None stopped: said as none; a failed read: unread, never none.
+    const none = await runTowerApp(standInServer({ badgePhotoQueue: { data: { items: [] } } }), { roles: ['vetting'] });
+    expect(none.state.badgeStopped).toEqual([]);
+    await none.stop();
+    const failed = await runTowerApp(standInServer({ badgePhotoQueue: { error: ALREADY } }), { roles: ['vetting'] });
+    expect(failed.state.badgeStopped).toBeNull();
+    await failed.stop();
+  });
+
   // 2026-12-06 — the owner: "fix as recommended", the fifth: a shop or hub where five or more drivers' numbers were not theirs.
   it('a shop or hub where ID numbers were not the drivers’: read in the badge photos’ own answer; looked into with what was found and who; said; the lists read again', async () => {
     const COUNTER = { did: 'did:glos:shop-mawe', name: 'Mawe Shop', kind: 'shop', country: 'KE', drivers: 5, since: SENT, toldAt: SENT };

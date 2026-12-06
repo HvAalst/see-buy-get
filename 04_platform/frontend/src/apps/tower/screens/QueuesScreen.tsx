@@ -38,6 +38,8 @@ import {
   type BadgeIdMissCounterRow,
   type BadgePhotoStep,
   type BadgeReach,
+  type BadgeStoppedRow,
+  type DriverStopShown,
   type IdMissPlace,
   type ApprovalRow,
   type DamageReportRow,
@@ -906,6 +908,7 @@ export function BadgePhotosPanel({ state, actions }: { state: TowerState; action
       <BadgeDisputesList state={state} actions={actions} kept={kept} />
       <BadgeIdMissesList state={state} actions={actions} kept={kept} />
       <BadgeIdMissCountersList state={state} actions={actions} kept={kept} />
+      <BadgeStoppedList state={state} actions={actions} kept={kept} />
       <BadgeTakeOff state={state} actions={actions} kept={kept} />
     </section>
   );
@@ -1005,6 +1008,8 @@ function BadgeIdMissRowView({ row, state, actions, kept }: { row: BadgeIdMissRow
           {/* 2026-12-06 — the owner: "fix as recommended", the fourth: the driver, or their office, called while this waits. */}
           <BadgeCall row={row} actions={actions} plain />
           <BadgeHistory did={row.did} actions={actions} />
+          {/* 2026-12-06 — the owner: "fix all as recommended", the first: a driver whose badge may be in the wrong hands is stopped. */}
+          <DriverStop row={row} where="idmiss" state={state} actions={actions} kept={kept} />
           {act === 'newCode' ? (
             <>
               <label class="cfield">
@@ -1197,6 +1202,143 @@ function BadgeIdMissCounterRowView({ row, state, actions, kept }: { row: BadgeId
 }
 
 /**
+ * 2026-12-06 — DRIVERS ONE OF US STOPPED (the owner: "fix all as recommended", the first), the longest stopped first. The case
+ * that stopped a driver may have left its own list since; here they are called, their history read, and let drive again.
+ * Searched and paged as every list on staff's screens is, by why and by whom too.
+ */
+function BadgeStoppedList({ state, actions, kept }: { state: TowerState; actions: TowerActions; kept: Kept }) {
+  const t = useT();
+  const rows = state.badgeStopped;
+  if (!rows?.length) return null;
+  return (
+    <>
+      <h3 class="cons__sub">{t('tower.badgePhotos.stop.title', { n: rows.length })}</h3>
+      <p class="chint">{t('tower.badgePhotos.stop.lede')}</p>
+      <Listing rows={rows} words={(row) => [row.displayName, row.badgeId, row.fleetName, row.country, row.did, row.stopped.reason, row.stopped.by]}>
+        {(shown) => (
+          <table class="ctbl ctbl--stack">
+            <tbody>
+              {shown.map((row) => (
+                <BadgeStoppedRowView key={row.did} row={row} state={state} actions={actions} kept={kept} />
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Listing>
+    </>
+  );
+}
+
+function BadgeStoppedRowView({ row, state, actions, kept }: { row: BadgeStoppedRow; state: TowerState; actions: TowerActions; kept: Kept }) {
+  const t = useT();
+  return (
+    <>
+      <tr>
+        <td>
+          <div class="ctbl__strong">{row.displayName}</div>
+          <div class="ctbl__sub">{[row.badgeId, row.fleetName, row.country ? countryNameOf(row.country, state.catalogue) : ''].filter(Boolean).join(' · ')}</div>
+        </td>
+        <td class="ctbl__sub">{t('tower.badgePhotos.stop.since', { date: new Date(row.stopped.at).toLocaleDateString(readerLocale()) })}</td>
+      </tr>
+      <tr class="ctbl__editor">
+        <td colSpan={2}>
+          {/* Call, read what happened, then decide: why they may drive again is what the driver and their office are shown. */}
+          <BadgeCall row={row} actions={actions} />
+          <BadgeHistory did={row.did} actions={actions} />
+          <DriverStop row={row} where="stopped" state={state} actions={actions} kept={kept} />
+        </td>
+      </tr>
+    </>
+  );
+}
+
+/**
+ * 2026-12-06 — STOP A DRIVER, OR LET THEM DRIVE AGAIN (the owner: "fix all as recommended", the first): on a row whose case may
+ * mean the badge is in the wrong hands (ID numbers that were not the driver's, "This is not me", the badge found by its number)
+ * and on the list of drivers stopped. A shift under way ends at once; no shift starts and no counter hands them anything until
+ * one of us lets them drive again. Each with why, which the driver and their office are shown; who did it is kept in the badge
+ * photo history, staff's alone. `where` keeps one list's words apart from another's for the same driver.
+ */
+function DriverStop({ row, where, state, actions, kept, after }: { row: { did: string; stopped?: DriverStopShown }; where: 'dispute' | 'idmiss' | 'found' | 'stopped'; state: TowerState; actions: TowerActions; kept: Kept; after?: () => void }) {
+  const t = useT();
+  const stopped = row.stopped;
+  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  return (
+    <>
+      {stopped ? (
+        <p class="chint">
+          {stopped.by
+            ? t('tower.badgePhotos.stop.stoppedBy', { when: when(stopped.at), name: stopped.by, reason: stopped.reason })
+            : t('tower.badgePhotos.stop.stoppedNoName', { when: when(stopped.at), reason: stopped.reason })}
+        </p>
+      ) : null}
+      {/* Keyed by what it does: a stop made by somebody else meanwhile turns it into "Let them drive again" with empty words, so
+          words written to stop a driver are never sent as why they may drive again. */}
+      <DriverStopAct key={stopped ? 'again' : 'stop'} again={Boolean(stopped)} did={row.did} where={where} state={state} actions={actions} kept={kept} after={after} />
+    </>
+  );
+}
+
+function DriverStopAct({ again, did, where, state, actions, kept, after }: { again: boolean; did: string; where: string; state: TowerState; actions: TowerActions; kept: Kept; after?: () => void }) {
+  const t = useT();
+  const busy = state.busyId === did;
+  const mode = again ? 'again' : 'stop';
+  const [open, setOpen] = useKept<boolean>(kept, `driver-stop-open:${where}:${mode}:${did}`, false);
+  const [why, setWhy] = useKept<string>(kept, `driver-stop-why:${where}:${mode}:${did}`, '');
+  const [refusal, setRefusal] = useState<SbgError | null>(null);
+  return (
+    <>
+      <span class="twr-clear__act">
+        <button
+          type="button"
+          class="cbtn cbtn--ghost cbtn--sm"
+          disabled={busy}
+          aria-expanded={open}
+          onClick={() => {
+            setRefusal(null);
+            setOpen(!open);
+          }}
+        >
+          {t(again ? 'tower.badgePhotos.stop.againAsk' : 'tower.badgePhotos.stop.ask')}
+        </button>
+      </span>
+      {open ? (
+        <>
+          <label class="cfield">
+            <span class="cfield__label">{t(again ? 'tower.badgePhotos.stop.againWhy' : 'tower.badgePhotos.stop.why')}</span>
+            <textarea class="ctextarea" rows={2} value={why} disabled={busy} onInput={(e) => setWhy((e.target as HTMLTextAreaElement).value)} />
+          </label>
+          <p class="chint">{t(again ? 'tower.badgePhotos.stop.againNote' : 'tower.badgePhotos.stop.note')}</p>
+          {refusal ? (
+            <p class="chint" role="alert">
+              {refusal.detail || refusal.title}
+            </p>
+          ) : null}
+          <span class="twr-clear__act">
+            <button
+              type="button"
+              class={again ? 'cbtn cbtn--primary cbtn--sm' : 'cbtn cbtn--danger cbtn--sm'}
+              disabled={busy || !why.trim()}
+              onClick={async () => {
+                const said = why.trim();
+                const r = again ? await actions.letDriverDriveAgain(did, said) : await actions.stopDriver(did, said);
+                setRefusal(r);
+                if (r) return;
+                setOpen(false);
+                setWhy('');
+                after?.();
+              }}
+            >
+              {t(again ? 'tower.badgePhotos.stop.againDo' : 'tower.badgePhotos.stop.do')}
+            </button>
+          </span>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/**
  * 2026-12-05 — "THIS IS NOT ME" (the owner: "build in the order as recommended", the fourth of the five): drivers who said the
  * badge photo counters showed is not them. It is off every counter already; one of us looks at it — calls the driver or their
  * office — and takes it off for good or puts it back, each with the reason the driver and their office are shown.
@@ -1261,6 +1403,7 @@ function BadgeDisputeRowView({ row, state, actions, kept }: { row: BadgeDisputeR
           {/* Look, call, then decide: the call is how one of us finds out whose face it is. */}
           <BadgeCall row={row} actions={actions} />
           <BadgeHistory did={row.did} actions={actions} />
+          <DriverStop row={row} where="dispute" state={state} actions={actions} kept={kept} />
           {act ? (
             <>
               <label class="cfield">
@@ -1378,6 +1521,9 @@ const BADGE_STEP_WORDS = {
   idMissesSeen: 'tower.badgePhotos.step.idMissesSeen',
   // 2026-12-06 — the badge given a new code by one of us (the owner: "fix as recommended", the third).
   newCode: 'tower.badgePhotos.step.newCode',
+  // 2026-12-06 — stopped from driving by one of us, and let drive again (the owner: "fix all as recommended", the first).
+  stopped: 'tower.badgePhotos.step.stopped',
+  driveAgain: 'tower.badgePhotos.step.driveAgain',
 } as const;
 
 function badgeStepWords(s: BadgePhotoStep) {
@@ -1562,6 +1708,8 @@ function BadgeTakeOff({ state, actions, kept }: { state: TowerState; actions: To
           )}
           {/* Keyed by the driver: another badge found opens with its own history, closed. */}
           <BadgeHistory key={one.did} did={one.did} actions={actions} />
+          {/* Stopped or let drive again from here too, then the badge read again: what the row says is what the server holds. */}
+          <DriverStop key={`stop:${one.did}`} row={one} where="found" state={state} actions={actions} kept={kept} after={() => void find()} />
           {one.portrait ? (
             <>
               <label class="cfield">

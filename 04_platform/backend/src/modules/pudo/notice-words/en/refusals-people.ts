@@ -101,7 +101,7 @@ export const EN_REFUSALS_PEOPLE = {
   'refuse.driver.noBadgePhotoDisputed': 'This driver has not said a badge photo is not them: there is nothing to put back',
   'refuse.driver.badgePhotoPutBackWhy': 'Say why the photo is put back: the driver and their office are shown your words',
   // 2026-12-06 — the call button on a badge photo a driver said is not them (fleet/drivers/:did/badge-photo/reach).
-  'refuse.driver.badgePhotoReachNotDisputed': 'Nothing about this driver waits for staff: no badge photo after “This is not me”, and no ID numbers that were not theirs. There is nobody to call about it',
+  'refuse.driver.badgePhotoReachNotDisputed': 'Nothing about this driver waits for staff: no badge photo after “This is not me”, no ID numbers that were not theirs, and they are not stopped. There is nobody to call about it',
   'refuse.driver.renewedIdNumber': 'Type the number on the renewed card in the photo',
   'refuse.driver.renewedIdNoPhoto': 'A renewed card’s number is read off the photo of the ID sent with a badge photo, and none is waiting for this driver',
   'refuse.driver.renewedIdSame': 'That is already the number on record for this driver: accept the photo with it',
@@ -120,6 +120,12 @@ export const EN_REFUSALS_PEOPLE = {
   // 2026-12-06 — a shop or hub where they were not the driver's for five or more drivers in a day, looked into by staff.
   'refuse.driver.idMissCounterNoneWaiting': 'Nothing waits about the ID numbers typed at this shop or hub: somebody has looked into it already',
   'refuse.driver.idMissCounterSeenWhy': 'Write what you found or did: it is kept with the shop or hub, and only staff see it',
+  // 2026-12-06 — staff stop a driver, and let them drive again (fleet/drivers/:did/stop, fleet/drivers/:did/drive-again).
+  'refuse.driver.stopAccountClosed': 'This account is closed: there is nobody to stop',
+  'refuse.driver.alreadyStopped': 'This driver is stopped already',
+  'refuse.driver.stopNeedsWhy': 'Say why the driver is stopped: the driver and their office are shown your words',
+  'refuse.driver.notStopped': 'This driver is not stopped: there is nothing to lift',
+  'refuse.driver.driveAgainNeedsWhy': 'Say why the driver may drive again: the driver and their office are shown your words',
   'refuse.driver.fleetDepotAddress': 'A fleet’s driver carries for the fleet: the fleet’s depot is the carrier’s address on the notes',
   'refuse.driver.businessAddress': 'Give your business address, or pin the station you work from',
   'refuse.driver.fleetInsurance': 'A fleet’s driver is covered by the fleet’s insurance: the fleet’s office sends its policy from the Fleet app',
@@ -131,6 +137,7 @@ export const EN_REFUSALS_PEOPLE = {
   'refuse.driver.minimumRange': 'A minimum must be between 0 and {max}',
   'refuse.driver.helpersSay': 'Say how many helpers work with you: none, one or two',
   'refuse.driver.notFound': 'Driver not found: {did}',
+  'refuse.driver.offRoad.stopped': 'SeeBuyGet staff stopped you from driving on {day}: {reason}',
   'refuse.driver.offRoad.opens': 'SeeBuyGet opens in {country} soon: shifts start the day it opens',
   'refuse.driver.offRoad.idHold': 'the national ID on your registration went to somebody else (reference {reference}) — put the number of your own ID card on record, in Settings, and you can drive again',
   'refuse.driver.offRoad.betweenOwn': 'you are not in a fleet — you left {company} on {day}, and a fleet has to offer you a place first',

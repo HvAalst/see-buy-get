@@ -1058,6 +1058,8 @@ export const words: Record<string, string> = {
   "fleet.drivers.rateHighNoRate": "{count, plural, one {# klus bij hen in de buurt was} other {# klussen bij hen in de buurt waren}} meer dan de afzender tegen dit tarief zou betalen",
   "fleet.drivers.empty": "Nog geen chauffeurs.",
   "fleet.drivers.beingChecked": "Wordt gecontroleerd",
+  "fleet.drivers.stoppedPill": "Stilgezet door SeeBuyGet",
+  "fleet.drivers.stoppedRow": "SeeBuyGet-medewerkers hebben deze chauffeur op {date} stilgezet: “{reason}”. Er begint geen dienst tot medewerkers hen weer laten rijden; wil je antwoorden, schrijf dan naar SeeBuyGet vanuit de help.",
   "fleet.kyc.title": "Stuur de papieren van deze chauffeur",
   "fleet.kyc.lede": "GLOS controleert de nummers die je typte aan de hand van de documenten. Fotografeer beide, bij goed licht, met alle vier de hoeken in beeld.",
   "fleet.kyc.idLabel": "Foto van hun nationale ID",

@@ -36,6 +36,7 @@ import {
   usedPercent,
   litresOf,
   addsOwnVehicles,
+  stoppedDetail,
 } from '../logic';
 import type { RecentVehicleView } from '../types';
 import { ReportDefectSheet, VehicleCheckSheet } from './VehicleCheck';
@@ -157,7 +158,10 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
   const cardSent = reader !== null && Boolean(state.driver?.licenceRenewal);
   // Signed up before SeeBuyGet opened in their country: no shift until the day it does (the server refuses one too).
   const notOpenIn = state.driver?.notOpenIn;
-  const ready = canStartShift(state.driver?.status) && offRoad.length === 0 && !removed && !notOpenIn;
+  // 2026-12-06 — stopped by SeeBuyGet staff (the owner: "fix all as recommended", the first): no shift until staff let them
+  // drive again, said with why before they walk to the yard (the server refuses the start too).
+  const stopped = state.driver?.stoppedByStaff;
+  const ready = canStartShift(state.driver?.status) && offRoad.length === 0 && !removed && !notOpenIn && !stopped;
   // THE PIN, asked at the start of a shift: that is where who-is-driving is written down, and an app left signed
   // in — in a cab, on a depot charger — is not proof of who is holding the phone.
   const [pinOpen, setPinOpen] = useState(false);
@@ -237,6 +241,7 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
         <Note tone="warn" icon="truck" title={t('driver.home.betweenTitle')} detail={`${removedLine(removed, formatDate(removed.at, { day: 'numeric', month: 'short' }), t)} ${removalWords(removed, t, Boolean(state.rideAlone?.offered))}`} />
       ) : null}
       {notice ? <Note tone="warn" icon="clock" title={t('driver.home.notActivated')} detail={notice} /> : null}
+      {stopped ? <Note tone="danger" icon="block" title={t('driver.home.stoppedTitle')} detail={stoppedDetail(stopped, Boolean(state.driver?.managerDid), t)} /> : null}
       {notOpenIn ? <Note tone="info" icon="clock" title={t('opening.title', { country: notOpenIn })} detail={t('opening.driver')} /> : null}
       <Clearance state={state} actions={actions} />
       {offRoad.length ? (

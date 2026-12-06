@@ -7791,6 +7791,9 @@ export class SbgController {
       // owner: "fix as recommended", the fifth): the counter's name and how many drivers — never a number, a driver, or who
       // typed — and what staff found there before.
       idMissCounters: this.drivers.badgeIdMissCounterCases(),
+      // 2026-12-06 — every driver staff stopped (the owner: "fix all as recommended", the first), the longest stopped first:
+      // where they are let drive again once the case that stopped them has left its own list. Who the call button rings.
+      stopped: this.drivers.stoppedDrivers().map((d) => ({ ...this.badgeDriverRow(d), reach: d.managerDid ? ('office' as const) : ('driver' as const) })),
     };
   }
 
@@ -7836,6 +7839,8 @@ export class SbgController {
       // 2026-12-05 — where they work (their fleet's country, else their own): the ID number read is asked under its law.
       workCountry: this.drivers.countryOfWork(d.did),
       ...(fleetName ? { fleetName } : {}),
+      // 2026-12-06 — stopped by staff: when, why and who, on every row, so a stop is seen wherever the driver is.
+      ...(d.stoppedByStaff ? { stopped: this.drivers.stopOf(d.did) } : {}),
     };
   }
 
@@ -8645,7 +8650,7 @@ export class SbgController {
    * of the five): the number behind the console's call button, asked when it is pressed, one driver at a time: a courier's own,
    * revealed from the vault with a receipt against this member of staff, or their fleet's office. The console dials it and never
    * prints it; no cache keeps it. 2026-12-06 — and while ID numbers typed at counters that were not the driver's wait for staff
-   * (the owner: "fix as recommended", the fourth).
+   * (the owner: "fix as recommended", the fourth); and while staff have stopped the driver ("fix all as recommended", the first).
    */
   @Roles('operator')
   @Get('fleet/drivers/:did/badge-photo/reach')
@@ -8700,10 +8705,27 @@ export class SbgController {
     return this.drivers.decideKyc(did, dto.approve, auditActor(actor, dto.by), dto.reason, dto.criminalRecordClear);
   }
 
+  /**
+   * 2026-12-06 — STOP THIS DRIVER (the owner: "fix all as recommended", the first). It was `fleet/drivers/:did/suspend`: no
+   * reason, nobody named, nobody told, no way back, and the account marked as closed. Now: why, from a staff member's own
+   * sign-in on a live server. No counter hands the driver anything and no shift starts until somebody lets them drive again.
+   * A shift under way is ended now, as a lapsed paper ends one. The driver and their office are told why, never who.
+   */
   @Roles('operator')
-  @Post('fleet/drivers/:did/suspend')
-  suspendDriver(@Param('did') did: string) {
-    return this.drivers.suspend(did);
+  @Post('fleet/drivers/:did/stop')
+  stopDriver(@Param('did') did: string, @Body() dto: BadgePhotoReasonDto, @Actor() actor: IntrospectionResult) {
+    const d = this.drivers.stopDriver(did, dto.reason, namedStaff(actor, dto.by, said('refuse.controller.badgePhotoNamed')));
+    const onShift = Boolean(this.fleet.activeForDriver(did));
+    if (onShift) this.fleet.endSession(did);
+    return { did, stoppedByStaff: d.stoppedByStaff, shiftEnded: onShift };
+  }
+
+  /** 2026-12-06 — LET THEM DRIVE AGAIN: the stop lifted, with why, from a staff member's own sign-in; the driver and office told. */
+  @Roles('operator')
+  @Post('fleet/drivers/:did/drive-again')
+  letDriverDriveAgain(@Param('did') did: string, @Body() dto: BadgePhotoReasonDto, @Actor() actor: IntrospectionResult) {
+    this.drivers.letDriveAgain(did, dto.reason, namedStaff(actor, dto.by, said('refuse.controller.badgePhotoNamed')));
+    return { did, stopped: false };
   }
 
   @Roles('driver', 'operator')

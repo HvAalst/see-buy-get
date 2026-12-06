@@ -120,6 +120,11 @@ export interface DriverRow {
   portraitDisputed?: { photoRef: string; addedAt: string; saidAt: string };
   /** 2026-12-05 — SeeBuyGet took the badge photo off every counter, and why. */
   portraitTakenOff?: { reason: string; at: string };
+  /**
+   * 2026-12-06 — SeeBuyGet staff stopped this driver from driving, and why (the owner: "fix all as recommended", the first): no
+   * shift starts and no counter hands them anything until staff let them drive again. Who of staff did it is never sent here.
+   */
+  stoppedByStaff?: { reason: string; at: string };
   managerDid?: string;
   /**
    * What this driver's VEHICLE RATE is costing them in work, today.

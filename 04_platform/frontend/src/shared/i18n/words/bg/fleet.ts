@@ -1058,6 +1058,8 @@ export const words: Record<string, string> = {
   "fleet.drivers.rateHighNoRate": "{count, plural, one {# задача} other {# задачи}} около тях бяха повече, отколкото подателят би платил при тази цена",
   "fleet.drivers.empty": "Още няма шофьори.",
   "fleet.drivers.beingChecked": "Проверява се",
+  "fleet.drivers.stoppedPill": "Спрян от SeeBuyGet",
+  "fleet.drivers.stoppedRow": "Служители на SeeBuyGet спряха шофьора от шофиране на {date}: „{reason}“. Не започва смяна, докато служителите не му позволят отново да шофира; за да отговорите, пишете на SeeBuyGet от помощта.",
   "fleet.kyc.title": "Изпратете документите на този шофьор",
   "fleet.kyc.lede": "GLOS сверява въведените от Вас номера с документите. Снимайте и двата при добра светлина, с и четирите ъгъла в кадър.",
   "fleet.kyc.idLabel": "Снимка на националния му документ за самоличност",

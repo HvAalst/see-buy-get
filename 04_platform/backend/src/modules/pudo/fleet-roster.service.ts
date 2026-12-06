@@ -155,7 +155,8 @@ export class FleetRosterService {
   private activeOf(fleetDid: string): FleetDriver[] {
     return this.drivers
       .list({ managerDid: fleetDid })
-      .filter((d) => d.status === 'ACTIVE')
+      // 2026-12-06 — a driver staff stopped drives no day until they are let drive again, as a suspended one did not.
+      .filter((d) => d.status === 'ACTIVE' && !d.stoppedByStaff)
       .sort((a, b) => a.displayName.localeCompare(b.displayName, undefined, { numeric: true }));
   }
 }

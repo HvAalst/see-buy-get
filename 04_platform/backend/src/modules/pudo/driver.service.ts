@@ -706,11 +706,54 @@ export class DriverService {
     return driver;
   }
 
-  suspend(did: string, reason?: string): FleetDriver {
+  /**
+   * 2026-12-06 — STOP THIS DRIVER (the owner: "fix all as recommended", the first). It was `suspend`: no reason, nobody named,
+   * nobody told, no way back, and the account marked as a closed one is, which also refused the new badge photo and papers
+   * that clear a case up. Now staff write why, from their own sign-in. No counter hands the driver anything and no shift starts
+   * (`canOperate`) until staff let them drive again. The driver and their office are told why. Who did it is a step in the
+   * badge photo history, staff's alone. The shift under way is ended by the controller, as a lapsed paper ends one.
+   */
+  stopDriver(did: string, reason: string | undefined, by?: string, now: number = Date.now()): FleetDriver {
     const driver = this.require(did);
-    driver.status = 'SUSPENDED';
-    void this.events.publish(GlosEvent.Pudo.DriverSuspended, { did, driverId: driver.driverId, reason }, { source: 'pudo' }).catch(() => undefined);
+    if (driver.status === 'SUSPENDED') throw refused('INVALID_STATE', said('refuse.driver.stopAccountClosed'));
+    if (driver.stoppedByStaff) throw refused('INVALID_STATE', said('refuse.driver.alreadyStopped'));
+    const why = reason?.trim();
+    if (!why) throw refused('REASON_REQUIRED', said('refuse.driver.stopNeedsWhy'));
+    driver.stoppedByStaff = { reason: why, at: new Date(now).toISOString() };
+    this.drivers.set(did, driver);
+    this.noteBadgePhoto(did, { act: 'stopped', who: 'staff', ...(by ? { by } : {}), reason: why }, now);
+    void this.events
+      .publish(GlosEvent.Pudo.DriverStopped, { did, name: driver.displayName, reason: why, ...(driver.managerDid ? { managerDid: driver.managerDid } : {}) }, { source: 'pudo' })
+      .catch(() => undefined);
     return driver;
+  }
+
+  /** 2026-12-06 — LET THEM DRIVE AGAIN (staff, with why): the stop is lifted, a step in the history, the driver and office told. */
+  letDriveAgain(did: string, reason: string | undefined, by?: string, now: number = Date.now()): FleetDriver {
+    const driver = this.require(did);
+    if (!driver.stoppedByStaff) throw refused('INVALID_STATE', said('refuse.driver.notStopped'));
+    const why = reason?.trim();
+    if (!why) throw refused('REASON_REQUIRED', said('refuse.driver.driveAgainNeedsWhy'));
+    delete driver.stoppedByStaff;
+    this.drivers.set(did, driver);
+    this.noteBadgePhoto(did, { act: 'driveAgain', who: 'staff', ...(by ? { by } : {}), reason: why }, now);
+    void this.events
+      .publish(GlosEvent.Pudo.DriverDrivesAgain, { did, name: driver.displayName, reason: why, ...(driver.managerDid ? { managerDid: driver.managerDid } : {}) }, { source: 'pudo' })
+      .catch(() => undefined);
+    return driver;
+  }
+
+  /** The stop as staff read it: when, why, and who did it, from the badge photo history, where the name is staff's alone. */
+  stopOf(did: string): { reason: string; at: string; by?: string } | undefined {
+    const stop = this.drivers.get(did)?.stoppedByStaff;
+    if (!stop) return undefined;
+    const step = [...(this.badgeHistory.get(did) ?? [])].reverse().find((s) => s.act === 'stopped');
+    return { ...stop, ...(step?.by ? { by: step.by } : {}) };
+  }
+
+  /** 2026-12-06 — every driver staff stopped, the longest stopped first: where staff find them to let them drive again. */
+  stoppedDrivers(): FleetDriver[] {
+    return [...this.drivers.values()].filter((d) => d.stoppedByStaff).sort((a, b) => a.stoppedByStaff!.at.localeCompare(b.stoppedByStaff!.at));
   }
 
   /**
@@ -723,6 +766,8 @@ export class DriverService {
     if (!driver || driver.status !== 'ACTIVE') return false;
     // The ID they registered with went to somebody else: nothing new until an ID of their own is on record.
     if (driver.idHold) return false;
+    // 2026-12-06 — staff stopped them: nothing until staff let them drive again.
+    if (driver.stoppedByStaff) return false;
     if (betweenFleets(driver)) return false;
     if (this.notOpenYet(driver)) return false;
     return lapsedOf(driverPapers(driver, now)).length === 0;
@@ -750,6 +795,7 @@ export class DriverService {
     if (!driver) return [];
     const opens = this.notOpenYet(driver);
     const papers = [
+      ...(driver.stoppedByStaff ? [`SeeBuyGet staff stopped you from driving on ${dayOf(driver.stoppedByStaff.at)}: ${driver.stoppedByStaff.reason}`] : []),
       ...(opens ? [`SeeBuyGet opens in ${catalogueEntry(opens)?.name ?? opens} soon: shifts start the day it opens`] : []),
       ...(driver.idHold ? [idHoldLine(driver.idHold.reference)] : []),
       ...lapsedOf(driverPapers(driver, now)).map(offRoadLine),
@@ -767,6 +813,7 @@ export class DriverService {
     if (!driver) return [];
     const opens = this.notOpenYet(driver);
     const papers: Said[] = [
+      ...(driver.stoppedByStaff ? [said('refuse.driver.offRoad.stopped', { day: dayOfShown(driver.stoppedByStaff.at), reason: driver.stoppedByStaff.reason })] : []),
       ...(opens ? [said('refuse.driver.offRoad.opens', { country: countryName(catalogueEntry(opens)?.name ?? opens, opens) })] : []),
       ...(driver.idHold ? [said('refuse.driver.offRoad.idHold', { reference: driver.idHold.reference })] : []),
       ...lapsedOf(driverPapers(driver, now)).map(paperLineSaid),
@@ -911,6 +958,8 @@ export class DriverService {
     this.idMissDays.delete(did);
     this.idMissCases.delete(did);
     this.idMissCounters.forgetDriver(did);
+    // 2026-12-06 — and a stop by staff, with its reason: a closed account drives nowhere, and the history that named who is gone.
+    delete driver.stoppedByStaff;
     this.media?.dropIdentityCheck(driver.idCheck?.photoRef);
     driver.displayName = 'Closed account';
     driver.status = 'SUSPENDED';
@@ -1432,11 +1481,14 @@ export class DriverService {
    *
    * 2026-12-06 — and while ID numbers typed at counters that were not the driver's wait for staff (the owner: "fix as
    * recommended", the fourth): the call that finds out whose card was shown. A courier's look is receipted for that purpose.
+   *
+   * 2026-12-06 — and while staff have stopped the driver (the owner: "fix all as recommended", the first): the call that clears
+   * a stop up, the stop staying on the list until somebody lets them drive again.
    */
   badgePhotoReach(did: string, requesterDid: string, byName?: string): { who: 'driver' | 'office'; held: boolean; phone?: string } {
     const driver = this.require(did);
     const misses = this.idMissCases.has(did);
-    if (!driver.portraitDisputed && !misses) throw refused('INVALID_STATE', said('refuse.driver.badgePhotoReachNotDisputed'));
+    if (!driver.portraitDisputed && !misses && !driver.stoppedByStaff) throw refused('INVALID_STATE', said('refuse.driver.badgePhotoReachNotDisputed'));
     const handedOut = (who: 'driver' | 'office', phone: string | undefined) => {
       if (phone) this.noteBadgePhoto(did, { act: 'called', who: 'staff', by: byName || requesterDid, reach: who });
       return { who, held: Boolean(phone), ...(phone ? { phone } : {}) };
@@ -1451,7 +1503,7 @@ export class DriverService {
       return handedOut('office', phone);
     }
     if (!driver.vaultRef || !this.vault.exists(driver.vaultRef)) return { who: 'driver', held: false };
-    const purpose = driver.portraitDisputed ? 'badge-photo-dispute' : 'badge-id-misses';
+    const purpose = driver.portraitDisputed ? 'badge-photo-dispute' : misses ? 'badge-id-misses' : 'driver-stopped';
     const phone = this.vault.reveal(driver.vaultRef, { purpose, requesterDid }).phone?.trim() || undefined;
     return handedOut('driver', phone);
   }

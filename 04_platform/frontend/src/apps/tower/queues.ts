@@ -285,6 +285,17 @@ export interface RiderIdRow {
 /* -------------------------------------------------------------- badge photos -- */
 
 /**
+ * 2026-12-06 — A DRIVER STOPPED BY ONE OF US (the owner: "fix all as recommended", the first): when, why, and who did it. No
+ * shift starts and no counter hands them anything until somebody lets them drive again. The driver and their office see why,
+ * never who.
+ */
+export interface DriverStopShown {
+  reason: string;
+  at: string;
+  by?: string;
+}
+
+/**
  * 2026-12-05 — A BADGE PHOTO SENT AFTER THE PAPERS, compared with the driver's ID before any counter shows it (the owner:
  * "Improve as recommended"). Sent by the office of the driver's fleet, or by a courier for themselves, with a photo of the
  * driver's ID. What is judged: that the face is the face on the ID — and that the ID is theirs, by its number, typed as read
@@ -298,6 +309,8 @@ export interface BadgePhotoRow {
   /** 2026-12-05 — where they work (their fleet's country, else their own): the ID number read is asked under its law. */
   workCountry?: string;
   fleetName?: string;
+  /** 2026-12-06 — stopped by one of us: see DriverStopShown. */
+  stopped?: DriverStopShown;
   sent: { photoRef: string; idPhotoRef: string; sentAt: string; sentBy: 'office' | 'driver'; senderName?: string };
   /** The face every counter shows now, if there is one: what the new one replaces. */
   currentPhotoRef?: string;
@@ -329,6 +342,7 @@ export interface BadgeDisputeRow {
   country?: string;
   workCountry?: string;
   fleetName?: string;
+  stopped?: DriverStopShown;
   disputed: DisputedBadgePhoto;
   /** 2026-12-06 — who the call button rings: a courier themselves, a fleet's driver through their office. */
   reach?: 'driver' | 'office';
@@ -349,7 +363,7 @@ export interface BadgeReach {
  * what was done to it, when, by whom and why, as the server wrote it at the time. Staff's alone; never a number or a photo.
  */
 export interface BadgePhotoStep {
-  act: 'withPapers' | 'sent' | 'accepted' | 'sentBack' | 'notMe' | 'takenOff' | 'putBack' | 'renewedRead' | 'renewedRecorded' | 'called' | 'idMisses' | 'idMissesSeen' | 'newCode';
+  act: 'withPapers' | 'sent' | 'accepted' | 'sentBack' | 'notMe' | 'takenOff' | 'putBack' | 'renewedRead' | 'renewedRecorded' | 'called' | 'idMisses' | 'idMissesSeen' | 'newCode' | 'stopped' | 'driveAgain';
   at: string;
   who?: 'staff' | 'office' | 'driver';
   by?: string;
@@ -385,6 +399,7 @@ export interface BadgeIdMissRow {
   country?: string;
   workCountry?: string;
   fleetName?: string;
+  stopped?: DriverStopShown;
   misses: {
     count: number;
     since: string;
@@ -434,9 +449,25 @@ export interface BadgeFoundRow {
   country?: string;
   workCountry?: string;
   fleetName?: string;
+  stopped?: DriverStopShown;
   portrait?: { photoRef: string; addedAt: string; checkedAt?: string; checkedBy?: string; upheld?: { reason: string; at: string; by?: string } };
   disputed?: DisputedBadgePhoto;
   takenOff?: { reason: string; at: string; by?: string };
+}
+
+/**
+ * 2026-12-06 — A DRIVER ONE OF US STOPPED, on the list of every one stopped, the longest stopped first: where they are let
+ * drive again once the case that stopped them has left its own list. Who the call button rings.
+ */
+export interface BadgeStoppedRow {
+  did: string;
+  displayName: string;
+  badgeId?: string;
+  country?: string;
+  workCountry?: string;
+  fleetName?: string;
+  stopped: DriverStopShown;
+  reach?: 'driver' | 'office';
 }
 
 /* ----------------------------------------------------------- driver applications -- */

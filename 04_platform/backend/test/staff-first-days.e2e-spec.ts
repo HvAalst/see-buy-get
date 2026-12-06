@@ -120,6 +120,9 @@ describe('a new installation’s first days', () => {
       ['post', '/v1/sbg/fleet/drivers/did:glos:nobody/badge-pass/new-code'],
       // 2026-12-06 — and what staff found at a shop or hub where those numbers were not the driver's: kept under who found it.
       ['post', '/v1/sbg/fleet/counters/did:glos:nobody/badge-id-misses/seen'],
+      // 2026-12-06 — a driver stopped, and let drive again: in the badge photo history under who did it ("fix all as recommended").
+      ['post', '/v1/sbg/fleet/drivers/did:glos:nobody/stop'],
+      ['post', '/v1/sbg/fleet/drivers/did:glos:nobody/drive-again'],
     ];
 
     it('its token reaches the staff set-up and is refused everywhere else — which a member of staff is not', async () => {

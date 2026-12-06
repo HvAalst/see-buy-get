@@ -1058,6 +1058,8 @@ export const words: Record<string, string> = {
   "fleet.drivers.rateHighNoRate": "በአቅራቢያቸው ያሉ {count, plural, one {# ሥራ ላኪው በዚህ ተመን ከሚከፍለው በላይ ነበር} other {# ሥራዎች ላኪው በዚህ ተመን ከሚከፍለው በላይ ነበሩ}}",
   "fleet.drivers.empty": "እስካሁን አሽከርካሪ የለም።",
   "fleet.drivers.beingChecked": "እየተፈተሸ ነው",
+  "fleet.drivers.stoppedPill": "በSeeBuyGet ቆሟል",
+  "fleet.drivers.stoppedRow": "የSeeBuyGet ሰራተኞች በ{date} ከመንዳት አቁመዋቸዋል፦ “{reason}”። ሰራተኞች እንደገና እንዲነዱ እስኪፈቅዱ ድረስ ፈረቃ አይጀምርም፤ መልስ ለመስጠት ከእገዛው ለSeeBuyGet ይጻፉ።",
   "fleet.kyc.title": "የዚህን አሽከርካሪ ሰነዶች ይላኩ",
   "fleet.kyc.lede": "GLOS የጻፏቸውን ቁጥሮች ከሰነዶቹ ጋር ያመሳስላል። ሁለቱንም በጥሩ ብርሃን፣ አራቱም ማዕዘኖች በፍሬሙ ውስጥ ሆነው ፎቶ ያንሱ።",
   "fleet.kyc.idLabel": "የብሔራዊ መታወቂያቸው ፎቶ",

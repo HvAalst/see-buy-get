@@ -264,6 +264,10 @@ export const enDriver = {
   'driver.home.stickerPrintBlocked': 'Your browser blocked the print window. Allow pop-ups for this site, or take a screenshot of the code above.',
 
   'driver.home.notActivated': 'Not activated yet',
+  'driver.home.stoppedTitle': 'SeeBuyGet staff stopped you from driving',
+  'driver.home.stoppedWhy': 'On {date}, staff wrote: “{reason}”',
+  'driver.home.stoppedNext': 'No shift starts and no counter hands you anything until staff let you drive again. Your fleet office has been told: ask them.',
+  'driver.home.stoppedNextOwn': 'No shift starts and no counter hands you anything until staff let you drive again. To answer, write to SeeBuyGet: Help in the menu, then “Write to us”.',
 
   /* GETTING CLEARED WITHOUT A FLEET. Anything above a motorcycle starts at DRAFT and needs an ID and a
      licence read by staff. A fleet's office sends those; an independent courier had nobody to ask. */

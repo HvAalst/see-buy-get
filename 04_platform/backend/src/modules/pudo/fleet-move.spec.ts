@@ -930,7 +930,7 @@ describe('a driver changing fleet', () => {
       expect(ask({ plate: '  ' })).toThrow('A number plate is required');
       untouched();
 
-      drivers.suspend(r.driver.did);
+      drivers.get(r.driver.did).status = 'SUSPENDED';
       expect(ask()).toThrow('Your driver account is suspended, so this cannot be done from here');
       untouched();
       drivers.get(r.driver.did).status = 'ACTIVE';

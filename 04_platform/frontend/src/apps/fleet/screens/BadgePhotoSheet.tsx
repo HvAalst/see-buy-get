@@ -22,6 +22,15 @@ export function badgePhotoLine(d: DriverRow, t: Translate): { text: string; warn
 }
 
 /**
+ * 2026-12-06 — STOPPED BY SEEBUYGET STAFF (the owner: "fix all as recommended", the first): a line under the driver with when,
+ * the words of staff, and how to answer; and what their chip says. Null when they are not stopped. Who of staff did it is never
+ * sent to an office.
+ */
+export function stoppedLine(d: DriverRow, t: Translate): string | null {
+  return d.stoppedByStaff ? t('fleet.drivers.stoppedRow', { date: formatDate(d.stoppedByStaff.at), reason: d.stoppedByStaff.reason }) : null;
+}
+
+/**
  * 2026-12-06 — THE DRIVERS COUNTERS SEE WITHOUT A FACE, AND WHOSE OFFICE CAN SEND ONE: no photo shown, none waiting with
  * SeeBuyGet, none the driver said is not them (SeeBuyGet decides that one first). A photo taken off or sent back counts: a new
  * one is sent the same way.

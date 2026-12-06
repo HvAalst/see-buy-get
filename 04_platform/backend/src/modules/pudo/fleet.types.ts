@@ -494,7 +494,18 @@ export class BadgePhotoSent {
  * counters that were not the driver's, counted until the driver and their office were told (`idMisses`), and looked into by
  * staff (`idMissesSeen`).
  */
-export type BadgePhotoAct = 'withPapers' | 'sent' | 'accepted' | 'sentBack' | 'notMe' | 'takenOff' | 'putBack' | 'renewedRead' | 'renewedRecorded' | 'called' | 'idMisses' | 'idMissesSeen' | 'newCode';
+export type BadgePhotoAct = 'withPapers' | 'sent' | 'accepted' | 'sentBack' | 'notMe' | 'takenOff' | 'putBack' | 'renewedRead' | 'renewedRecorded' | 'called' | 'idMisses' | 'idMissesSeen' | 'newCode' | 'stopped' | 'driveAgain';
+
+/**
+ * 2026-12-06 — STOPPED BY SEEBUYGET STAFF (the owner: "fix all as recommended", the first): no counter hands the driver anything
+ * and no shift starts until staff let them drive again. The reason is shown to the driver and their office. Who stopped them is
+ * staff's alone, so it is kept in the badge photo history and never here, where the driver's own view would carry it. Their badge
+ * photo and papers may still be sent: those are how a stop is cleared up.
+ */
+export class DriverStop {
+  reason: string;
+  at: string;
+}
 
 /**
  * 2026-12-06 — WHERE A NUMBER THAT WAS NOT THE DRIVER'S WAS TYPED (the owner: "fix 3 and 4", the third): the shop's or hub's
@@ -695,6 +706,8 @@ export class FleetDriver {
    * record — which they put there themselves, from Settings. `reference` is theirs to quote to staff.
    */
   idHold?: { reference: string; at: string };
+  /** 2026-12-06 — staff stopped this driver: see DriverStop. Cleared only by staff letting them drive again. */
+  @ApiPropertyOptional({ type: () => DriverStop }) stoppedByStaff?: DriverStop;
   /**
    * Legal residence — and ONLY for an independent courier, who the network contracts with directly.
    * A fleet-attached driver has none, deliberately: the network pays their fleet, not them, so asking

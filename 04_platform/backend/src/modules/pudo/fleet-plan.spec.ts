@@ -1114,9 +1114,19 @@ describe('a fleet’s plan for a day', () => {
     it('stops counting a rostered driver who is no longer active, and never counts one who left the fleet', () => {
       const { fleet, crew, ask } = threeOfEach();
       roster.set(fleet.did, tomorrow(), crew.map((d) => d.did), 'Amina');
-      drivers.suspend(crew[1].did, 'Licence under review');
+      // 2026-12-06 — stopped by staff, as suspended was before: no day is theirs until they are let drive again.
+      drivers.stopDriver(crew[1].did, 'Licence under review', 'Brian');
       expect(rostered.propose(fleet.did, ask).totals.drivers).toBe(2);
       expect(roster.view(fleet.did, tomorrow()).list.map((d) => d.driverDid)).not.toContain(crew[1].did);
+    });
+
+    it('leaves a driver stopped by staff out where no roster is kept at all', () => {
+      const { fleet, crew, ask } = threeOfEach();
+      // 2026-12-06 — a plan with no roster to read counts every active driver: never one staff stopped.
+      drivers.stopDriver(crew[1].did, 'Licence under review', 'Brian');
+      const plan = plans.propose(fleet.did, ask);
+      expect(plan.totals.drivers).toBe(2);
+      expect(plan.roster).toEqual({ source: 'everyone', names: [crew[0].displayName, crew[2].displayName] });
     });
 
     it('is refused whole, before anything is kept: a day gone, a day too far off, a driver not active or not this fleet’s', () => {
@@ -1126,7 +1136,7 @@ describe('a fleet’s plan for a day', () => {
       expect(() => roster.set(fleet.did, dayPlus(-1), [crew[0].did], 'Amina')).toThrow(/That day has gone/);
       expect(() => roster.set(fleet.did, dayPlus(ROSTER_DAYS_AHEAD + 1), [crew[0].did], 'Amina')).toThrow(/next 62 days at most/);
       expect(() => roster.set(fleet.did, tomorrow(), [crew[0].did, theirs.did], 'Amina')).toThrow(/not in this fleet/);
-      drivers.suspend(crew[2].did, 'Licence under review');
+      drivers.stopDriver(crew[2].did, 'Licence under review', 'Brian');
       expect(() => roster.set(fleet.did, tomorrow(), [crew[0].did, crew[2].did], 'Amina')).toThrow(new RegExp(`${crew[2].displayName} is not an active driver`));
       // Nothing of any of those was kept, and nobody was told anything.
       expect(roster.view(fleet.did, tomorrow())).toMatchObject({ source: 'everyone' });

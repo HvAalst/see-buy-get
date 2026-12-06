@@ -432,7 +432,7 @@ describe('a badge photo said not to be the driver, taken off or put back, and a 
       const mobile = vault.reveal(drivers.get(d.did).vaultRef!, { purpose: 'test', requesterDid: d.did }).phone;
       // Nothing said yet: nobody to call about it, and nothing revealed.
       const before = receipts(drivers.get(d.did).vaultRef!).length;
-      expect(refusal(() => drivers.badgePhotoReach(d.did, 'operator:opr_amina'))).toMatchObject({ code: 'INVALID_STATE', message: expect.stringMatching(/Nothing about this driver waits for staff: no badge photo after “This is not me”, and no ID numbers that were not theirs/) });
+      expect(refusal(() => drivers.badgePhotoReach(d.did, 'operator:opr_amina'))).toMatchObject({ code: 'INVALID_STATE', message: expect.stringMatching(/Nothing about this driver waits for staff: no badge photo after “This is not me”, no ID numbers that were not theirs, and they are not stopped/) });
       expect(receipts(drivers.get(d.did).vaultRef!).length).toBe(before);
       shows(d.did, d.did);
       expect(refusal(() => drivers.badgePhotoReach(d.did, 'operator:opr_amina'))).toMatchObject({ code: 'INVALID_STATE' });

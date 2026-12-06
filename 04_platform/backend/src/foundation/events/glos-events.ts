@@ -92,6 +92,9 @@ export const GlosEvent = {
     DriverIdRenewed: 'pudo.driver_id_renewed',
     // 2026-12-06 — the third number in a day typed at a counter that was not the driver's: told to the driver and their office.
     DriverIdMisses: 'pudo.driver_id_misses',
+    // 2026-12-06 — staff stopped a driver, or let them drive again, with the reason: told to the driver and their office.
+    DriverStopped: 'pudo.driver_stopped',
+    DriverDrivesAgain: 'pudo.driver_drives_again',
     // Round 40 — staff recorded a shop's trading licence to a new date, or sent back the one it sent with the reason: told to the shop.
     ShopLicenceChecked: 'pudo.shop_licence_checked',
     // Round 39 — a corridor or hub rated for a threat (the risk register): told to whoever works under it.
@@ -170,7 +173,6 @@ export const GlosEvent = {
     BagDelivered: 'pudo.bag_delivered', // a tote unloaded at the destination PUDO (parcels shelved/arrived)
     ParcelSorted: 'pudo.parcel_sorted', // a parcel routed into its next-hop bag at an MDP
     DriverActivated: 'pudo.driver_activated', // driver onboarded → badge issued
-    DriverSuspended: 'pudo.driver_suspended',
     DriverCoupled: 'pudo.driver_coupled', // driver ↔ vehicle coupling formed
     DriverUncoupled: 'pudo.driver_uncoupled',
     DriverMoved: 'pudo.driver_moved', // a live GPS fix — the trigger for "there is a load on your road NOW"

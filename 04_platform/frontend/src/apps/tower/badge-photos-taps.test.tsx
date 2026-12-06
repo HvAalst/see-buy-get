@@ -7,7 +7,7 @@ import { act } from 'preact/test-utils';
 import { readerLocale, t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { BadgePhotosPanel } from './screens/QueuesScreen';
-import type { BadgeDisputeRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow } from './queues';
+import type { BadgeDisputeRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgeStoppedRow } from './queues';
 import { countryNameOf } from './presence';
 import type { TowerActions, TowerState } from './useTowerApp';
 
@@ -976,5 +976,232 @@ describe('a shop or hub where ID numbers typed were not the drivers’', () => {
     ]);
     // Shown with nothing opened, so whoever looks next starts from what was found.
     expect(fieldOf('tower.badgePhotos.idMisses.seenWhy')).toBeFalsy();
+  });
+});
+
+/*
+ * 2026-12-06 — A DRIVER STOPPED BY ONE OF US, AND LET DRIVE AGAIN, TAPPED THROUGH (the owner: "fix all as recommended", the
+ * first): on a row of ID numbers that were not the driver's, on "This is not me", on the badge found by its number, and on the
+ * list of drivers stopped. Each only with why, trimmed, which the driver and their office are shown; who did it is said on the
+ * console alone. A stop made by somebody else meanwhile never sends words written to stop as why they may drive again.
+ */
+describe('a driver stopped by staff, and let drive again', () => {
+  let host: HTMLElement;
+  let stop: ReturnType<typeof vi.fn>;
+  let again: ReturnType<typeof vi.fn>;
+  let find: ReturnType<typeof vi.fn>;
+  let history: ReturnType<typeof vi.fn>;
+  let reach: ReturnType<typeof vi.fn>;
+  const AT = '2026-12-06T09:30:00.000Z';
+  const MISSED: BadgeIdMissRow = {
+    did: 'did:glos:otieno',
+    displayName: 'Otieno Odhiambo',
+    badgeId: 'DRV-5E6F7A8B',
+    fleetName: 'Miss Fleet',
+    misses: { count: 3, since: AT, toldAt: AT, places: [{ at: AT, name: 'Mawe Shop' }] },
+  };
+  const DISPUTED: BadgeDisputeRow = { did: 'did:glos:neema', displayName: 'Neema Wanjiru', badgeId: 'DRV-1A2B3C4D', fleetName: 'Face Fleet', disputed: { photoRef: 'med_said', addedAt: AT, saidAt: AT } };
+  const STOPPED: BadgeStoppedRow = { did: 'did:glos:baraka', displayName: 'Baraka Mwangi', badgeId: 'DRV-0A1B2C3D', country: 'KE', fleetName: 'Stop Fleet', stopped: { reason: 'Three numbers at two shops were not theirs', at: AT, by: 'Juma Mwangi' }, reach: 'driver' };
+  const shownAt = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    stop = vi.fn(async () => null);
+    again = vi.fn(async () => null);
+    find = vi.fn(async () => ({ items: [] }));
+    history = vi.fn(async () => []);
+    reach = vi.fn(async () => ({ who: 'driver', held: false }));
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+    vi.unstubAllGlobals();
+  });
+  const show = async (over: { misses?: BadgeIdMissRow[]; disputes?: BadgeDisputeRow[]; stopped?: BadgeStoppedRow[] | null; busyId?: string | null } = {}) => {
+    const state = {
+      badgePhotos: [],
+      badgeDisputes: over.disputes ?? [],
+      badgeIdMisses: over.misses ?? [],
+      badgeIdMissCounters: [],
+      badgeStopped: over.stopped === undefined ? [] : over.stopped,
+      busyId: over.busyId ?? null,
+      catalogue: null,
+      who: { name: 'Amina Otieno' },
+    } as unknown as TowerState;
+    const actions = {
+      client: () => null,
+      stopDriver: stop,
+      letDriverDriveAgain: again,
+      findBadgePhoto: find,
+      badgePhotoHistory: history,
+      badgePhotoReach: reach,
+      badgeIdMissesSeen: vi.fn(async () => null),
+      badgeNewCode: vi.fn(async () => null),
+      takeOffBadgePhoto: vi.fn(async () => null),
+      putBackBadgePhoto: vi.fn(async () => null),
+    } as unknown as TowerActions;
+    await act(async () => render(<BadgePhotosPanel state={state} actions={actions} />, host));
+  };
+  const text = () => host.textContent ?? '';
+  const button = (key: Parameters<typeof t>[0]) => withText(host, 'button', t(key)) as HTMLButtonElement | undefined;
+  const buttons = (key: Parameters<typeof t>[0]) => [...host.querySelectorAll('button')].filter((b) => (b.textContent ?? '').trim() === t(key)) as HTMLButtonElement[];
+  const fieldOf = (key: Parameters<typeof t>[0]) => withText(host, '.cfield__label', t(key))?.closest('label')?.querySelector('textarea') as HTMLTextAreaElement | null | undefined;
+  const fieldsOf = (key: Parameters<typeof t>[0]) =>
+    [...host.querySelectorAll('.cfield__label')].filter((l) => (l.textContent ?? '').trim() === t(key)).map((l) => l.closest('label')?.querySelector('textarea') as HTMLTextAreaElement);
+  const typeInto = async (el: HTMLTextAreaElement | null | undefined, value: string) => {
+    if (!el) throw new Error('no field to type into');
+    await act(async () => {
+      el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+
+  it('stops a driver from a row of ID numbers that were not theirs, only with why — trimmed — and folds away once done; a refusal is said on the row', async () => {
+    await show({ misses: [MISSED] });
+    expect(fieldOf('tower.badgePhotos.stop.why')).toBeFalsy();
+    expect(button('tower.badgePhotos.stop.againAsk')).toBeUndefined();
+    await tap(button('tower.badgePhotos.stop.ask'));
+    expect(button('tower.badgePhotos.stop.ask')?.getAttribute('aria-expanded')).toBe('true');
+    // What happens, and who sees the words, said before anything is pressed.
+    expect(text()).toContain(t('tower.badgePhotos.stop.note'));
+    expect(button('tower.badgePhotos.stop.do')?.disabled).toBe(true);
+    await typeInto(fieldOf('tower.badgePhotos.stop.why'), '   ');
+    expect(button('tower.badgePhotos.stop.do')?.disabled).toBe(true);
+    // Refused: said on the row, the words kept.
+    const said = 'SeeBuyGet staff have stopped this driver already';
+    stop.mockResolvedValueOnce({ code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: said, retryable: false });
+    await typeInto(fieldOf('tower.badgePhotos.stop.why'), ' Three numbers at two shops were not theirs. ');
+    await tap(button('tower.badgePhotos.stop.do'));
+    expect(stop).toHaveBeenCalledWith('did:glos:otieno', 'Three numbers at two shops were not theirs.');
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe(said);
+    expect(fieldOf('tower.badgePhotos.stop.why')?.value).toBe(' Three numbers at two shops were not theirs. ');
+    // Done: folded away, the words gone; nothing else acted on.
+    await tap(button('tower.badgePhotos.stop.do'));
+    expect(stop).toHaveBeenCalledTimes(2);
+    expect(again).not.toHaveBeenCalled();
+    expect(fieldOf('tower.badgePhotos.stop.why')).toBeFalsy();
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    await tap(button('tower.badgePhotos.stop.ask'));
+    expect(fieldOf('tower.badgePhotos.stop.why')?.value).toBe('');
+  });
+
+  it('on “This is not me” too, for that driver', async () => {
+    await show({ disputes: [DISPUTED] });
+    await tap(button('tower.badgePhotos.stop.ask'));
+    await typeInto(fieldOf('tower.badgePhotos.stop.why'), 'The face counters showed is not them');
+    await tap(button('tower.badgePhotos.stop.do'));
+    expect(stop).toHaveBeenCalledWith('did:glos:neema', 'The face counters showed is not them');
+  });
+
+  it('a driver stopped already: when, by whom and why on the row — or with no name kept — and let drive again only with why, trimmed', async () => {
+    await show({ misses: [{ ...MISSED, stopped: { reason: 'Numbers not theirs', at: AT, by: 'Juma Mwangi' } }] });
+    expect(text()).toContain(t('tower.badgePhotos.stop.stoppedBy', { when: shownAt(AT), name: 'Juma Mwangi', reason: 'Numbers not theirs' }));
+    expect(button('tower.badgePhotos.stop.ask')).toBeUndefined();
+    await tap(button('tower.badgePhotos.stop.againAsk'));
+    expect(text()).toContain(t('tower.badgePhotos.stop.againNote'));
+    expect(button('tower.badgePhotos.stop.againDo')?.disabled).toBe(true);
+    await typeInto(fieldOf('tower.badgePhotos.stop.againWhy'), ' Called the driver: their new card, recorded by two of us. ');
+    await tap(button('tower.badgePhotos.stop.againDo'));
+    expect(again).toHaveBeenCalledWith('did:glos:otieno', 'Called the driver: their new card, recorded by two of us.');
+    expect(stop).not.toHaveBeenCalled();
+    expect(fieldOf('tower.badgePhotos.stop.againWhy')).toBeFalsy();
+    await show({ misses: [{ ...MISSED, stopped: { reason: 'Numbers not theirs', at: AT } }] });
+    expect(text()).toContain(t('tower.badgePhotos.stop.stoppedNoName', { when: shownAt(AT), reason: 'Numbers not theirs' }));
+    expect(text()).not.toContain('Juma Mwangi');
+  });
+
+  it('stopped by somebody else meanwhile: words written to stop are never sent as why they may drive again', async () => {
+    await show({ misses: [MISSED] });
+    await tap(button('tower.badgePhotos.stop.ask'));
+    await typeInto(fieldOf('tower.badgePhotos.stop.why'), 'Words to stop them');
+    // The list read again: another member of staff stopped them first.
+    await show({ misses: [{ ...MISSED, stopped: { reason: 'Stopped first by Juma', at: AT, by: 'Juma Mwangi' } }] });
+    expect(fieldOf('tower.badgePhotos.stop.why')).toBeFalsy();
+    expect(fieldOf('tower.badgePhotos.stop.againWhy')).toBeFalsy();
+    await tap(button('tower.badgePhotos.stop.againAsk'));
+    expect(fieldOf('tower.badgePhotos.stop.againWhy')?.value).toBe('');
+    expect(button('tower.badgePhotos.stop.againDo')?.disabled).toBe(true);
+  });
+
+  it('nothing is pressed while the row is being answered', async () => {
+    await show({ misses: [MISSED], busyId: 'did:glos:otieno' });
+    expect(button('tower.badgePhotos.stop.ask')?.disabled).toBe(true);
+    await show({ stopped: [STOPPED], busyId: 'did:glos:baraka' });
+    expect(button('tower.badgePhotos.stop.againAsk')?.disabled).toBe(true);
+  });
+
+  it('lists the drivers stopped: who, since when, the call button and the history — and nothing when there are none', async () => {
+    await show({ stopped: [STOPPED] });
+    expect(text()).toContain(t('tower.badgePhotos.stop.title', { n: 1 }));
+    expect(text()).toContain(t('tower.badgePhotos.stop.lede'));
+    expect(text()).toContain('Baraka Mwangi');
+    expect(text()).toContain(`DRV-0A1B2C3D · Stop Fleet · ${countryNameOf('KE', null)}`);
+    expect(text()).toContain(t('tower.badgePhotos.stop.since', { date: new Date(AT).toLocaleDateString(readerLocale()) }));
+    expect(text()).toContain(t('tower.badgePhotos.stop.stoppedBy', { when: shownAt(AT), name: 'Juma Mwangi', reason: 'Three numbers at two shops were not theirs' }));
+    // The call: the number asked only when pressed; why they may drive again is how a driver with no number hears from us.
+    expect(reach).not.toHaveBeenCalled();
+    await tap(button('tower.badgePhotos.callDriver'));
+    expect(reach).toHaveBeenCalledWith('did:glos:baraka');
+    expect(text()).toContain(t('tower.badgePhotos.callNoneDriver'));
+    await tap(button('tower.badgePhotos.history'));
+    expect(history).toHaveBeenCalledWith('did:glos:baraka');
+    await tap(button('tower.badgePhotos.stop.againAsk'));
+    await typeInto(fieldOf('tower.badgePhotos.stop.againWhy'), 'Their office showed the new card');
+    await tap(button('tower.badgePhotos.stop.againDo'));
+    expect(again).toHaveBeenCalledWith('did:glos:baraka', 'Their office showed the new card');
+    await show({ stopped: [] });
+    expect(text()).not.toContain(t('tower.badgePhotos.stop.title', { n: 0 }));
+    expect(button('tower.badgePhotos.stop.againAsk')).toBeUndefined();
+    await show({ stopped: null });
+    expect(button('tower.badgePhotos.stop.againAsk')).toBeUndefined();
+  });
+
+  it('one driver on two lists: what is written on one row stays on that row, also when the other comes back', async () => {
+    const both = { reason: 'Numbers not theirs', at: AT, by: 'Juma Mwangi' };
+    const missed = { ...MISSED, stopped: both };
+    const listed = { ...STOPPED, did: MISSED.did, displayName: MISSED.displayName, stopped: both };
+    await show({ misses: [missed], stopped: [listed] });
+    const [first, second] = buttons('tower.badgePhotos.stop.againAsk');
+    expect(second).toBeTruthy();
+    await tap(first);
+    expect(fieldsOf('tower.badgePhotos.stop.againWhy')).toHaveLength(1);
+    await typeInto(fieldsOf('tower.badgePhotos.stop.againWhy')[0], 'Written on the first row');
+    // The list of drivers stopped read again without them, then with them: their row there opens closed, its words empty.
+    await show({ misses: [missed], stopped: [] });
+    await show({ misses: [missed], stopped: [listed] });
+    expect(fieldsOf('tower.badgePhotos.stop.againWhy')).toHaveLength(1);
+    await tap(buttons('tower.badgePhotos.stop.againAsk')[1]);
+    const fields = fieldsOf('tower.badgePhotos.stop.againWhy');
+    expect(fields).toHaveLength(2);
+    expect(fields.map((f) => f.value)).toEqual(['Written on the first row', '']);
+  });
+
+  it('on the badge found by its number: stopped there, then the badge read again', async () => {
+    const found = { did: 'did:glos:amos', displayName: 'Amos Kiprotich', badgeId: 'DRV-9F8E7D6C' };
+    find = vi.fn(async () => ({ items: [found] }));
+    await show();
+    expect(button('tower.badgePhotos.stop.ask')).toBeUndefined();
+    await typeInto(withText(host, '.cfield__label', t('tower.badgePhotos.findLabel'))?.closest('label')?.querySelector('input') as unknown as HTMLTextAreaElement, 'DRV-9F8E7D6C');
+    await tap(button('tower.badgePhotos.find'));
+    expect(find).toHaveBeenCalledTimes(1);
+    await tap(button('tower.badgePhotos.stop.ask'));
+    await typeInto(fieldOf('tower.badgePhotos.stop.why'), ' A counter says somebody else has the badge ');
+    await tap(button('tower.badgePhotos.stop.do'));
+    expect(stop).toHaveBeenCalledWith('did:glos:amos', 'A counter says somebody else has the badge');
+    expect(find).toHaveBeenCalledTimes(2);
+  });
+
+  it('in the history: stopped from driving, and let drive again, each with who and why', async () => {
+    history = vi.fn(async () => [
+      { act: 'driveAgain', at: '2026-12-06T15:00:00.000Z', who: 'staff', by: 'Amina', reason: 'Their office showed the new card' },
+      { act: 'stopped', at: AT, who: 'staff', by: 'Juma', reason: 'Three numbers at two shops were not theirs' },
+    ]);
+    await show({ stopped: [STOPPED] });
+    await tap(button('tower.badgePhotos.history'));
+    expect(text()).toContain(t('tower.badgePhotos.step.driveAgain'));
+    expect(text()).toContain(t('tower.badgePhotos.step.stopped'));
+    expect(text()).toContain(t('tower.badgePhotos.historyBy', { by: 'Juma' }));
+    expect(text()).toContain(t('tower.badgePhotos.historyWhy', { reason: 'Their office showed the new card' }));
   });
 });

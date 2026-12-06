@@ -5,7 +5,7 @@ import { renderToString } from 'preact-render-to-string';
 import { formatDate, t } from '../../shared/i18n';
 import { enHelpApp } from '../../shared/i18n/catalogs/en.help-app';
 import './english';
-import { BadgePhotoSheet, NoBadgePhotoCard, badgePhotoLine, withoutBadgePhoto } from './screens/BadgePhotoSheet';
+import { BadgePhotoSheet, NoBadgePhotoCard, badgePhotoLine, stoppedLine, withoutBadgePhoto } from './screens/BadgePhotoSheet';
 import type { DriverRow } from './types';
 import type { FleetActions, FleetState } from './useFleetApp';
 
@@ -131,5 +131,35 @@ describe('the sheet', () => {
     expect(src).toContain('badgePhotoLine(d, t)');
     expect(src).toContain("t('fleet.badgePhoto.btn')");
     expect(src).toMatch(/<BadgePhotoSheet driver=\{state\.drivers\.find\(\(x\) => x\.did === badgeDid\) \?\? null\}/);
+  });
+});
+
+/*
+ * 2026-12-06 — A DRIVER STOPPED BY SEEBUYGET STAFF (the owner: "fix all as recommended", the first): under the driver, when,
+ * the words of staff and how to answer; their chip says it in words, never by its look alone.
+ */
+describe('a driver stopped by SeeBuyGet staff', () => {
+  const STOP = { reason: 'Three numbers at two shops were not theirs', at: SENT };
+
+  it('the line under them: when, the words of staff, how to answer; nothing when not stopped', () => {
+    expect(stoppedLine(amos({ stoppedByStaff: STOP }), t)).toBe(t('fleet.drivers.stoppedRow', { date: formatDate(SENT), reason: STOP.reason }));
+    expect(stoppedLine(amos({ stoppedByStaff: STOP }), t)).toContain(STOP.reason);
+    expect(stoppedLine(amos(), t)).toBeNull();
+  });
+
+  it('Drivers shows the line, and the chip says “Stopped by SeeBuyGet” before anything else (read from the screen’s source)', () => {
+    const src = readFileSync(join(__dirname, 'screens', 'DriversScreen.tsx'), 'utf8').replace(/\r\n/g, '\n');
+    expect(src).toContain('const stopped = stoppedLine(d, t);');
+    expect(src).toContain("tone={d.stoppedByStaff || d.offRoad?.length ? 'danger' : statusTone(d.status)}");
+    expect(src).toMatch(/\{d\.stoppedByStaff\s*\? t\('fleet\.drivers\.stoppedPill'\)\s*: d\.offRoad\?\.length/);
+  });
+
+  it('the help says so in every language, naming the chip as it shows', async () => {
+    expect(enHelpApp['help.fleet-badge-photo.note3']).toContain(`“${t('fleet.drivers.stoppedPill')}”`);
+    for (const lang of ['nl', 'sw', 'am', 'bg']) {
+      const help = ((await import(`../../shared/i18n/words/${lang}/help-app.ts`)) as { words: Record<string, string> }).words;
+      const fleet = ((await import(`../../shared/i18n/words/${lang}/fleet.ts`)) as { words: Record<string, string> }).words;
+      expect(help['help.fleet-badge-photo.note3'], lang).toContain(`“${fleet['fleet.drivers.stoppedPill']}”`);
+    }
   });
 });

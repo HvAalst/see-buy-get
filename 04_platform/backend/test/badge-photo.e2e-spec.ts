@@ -500,4 +500,73 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
     shifts.uncouple(rider.did);
     expect((await newCode(staff, { reason: 'Again.', by: 'Amina' }).expect(400)).body).toMatchObject({ code: 'INVALID_STATE' });
   });
+
+  // 2026-12-06 — the owner: "fix all as recommended", the first. It was `fleet/drivers/:did/suspend`: no reason, nobody named,
+  // nobody told, no way back.
+  it('a driver stopped by staff, with why: the shift ends, no counter hands them anything, and they are let drive again the same way', async () => {
+    const drivers = app.get(DriverService);
+    const shifts = app.get(FleetService);
+    const idNo = `ID-STOP-${digits()}`;
+    const rider = drivers.register({ displayName: `Stop ${digits()}`, fullName: 'Stopped Rider', nationalId: idNo, mobile: `+2547${digits()}5`.slice(0, 13), licenceClasses: ['bike'], jurisdiction: 'KE' } as never);
+    const bike = app.get(VehicleService).register({ plate: `KST ${digits().slice(0, 3)}S`, vehicleClass: 'bike', ownerName: 'Stop' } as never);
+    shifts.couple(rider.did, bike.vehicleId);
+    declared(app, 'driver', rider.did);
+    const qr = shifts.handoverQrFor(rider.did)!;
+    const token = bearer((await http().post('/v1/auth/token').send({ role: 'driver', did: rider.did, type: 'client_credentials' }).expect(201)).body.access_token);
+    const stop = (who: { authorization: string }, body: Record<string, unknown>, did = rider.did) => http().post(`/v1/sbg/fleet/drivers/${did}/stop`).set(who).send(body);
+    const again = (who: { authorization: string }, body: Record<string, unknown>) => http().post(`/v1/sbg/fleet/drivers/${rider.did}/drive-again`).set(who).send(body);
+    type Row = { did: string; stopped?: { reason: string; at: string; by?: string }; reach?: string };
+    const listed = async () => ((await http().get('/v1/sbg/fleet/drivers/badge-photos').set(staff).expect(200)).body.stopped as Row[]).find((r) => r.did === rider.did);
+
+    // Staff's alone: not the driver's, not an office's. Refused with no reason, and for a driver nobody holds: nothing changes.
+    const fleet = await aFleet();
+    await stop(token, { reason: 'Me.' }).expect(403);
+    await stop(fleet.office, { reason: 'Ours.' }).expect(403);
+    expect((await stop(staff, { reason: '  ', by: 'Amina' }).expect(400)).body).toMatchObject({ code: 'REASON_REQUIRED' });
+    await stop(staff, { reason: 'Who?', by: 'Amina' }, 'did:glos:nobody-here').expect(404);
+    expect(shifts.activeForDriver(rider.did)).toBeDefined();
+    expect(await listed()).toBeUndefined();
+
+    // Stopped: the shift under way ends, so its pass is refused at every counter.
+    expect((await stop(staff, { reason: 'The ID shown at two shops was not theirs.', by: 'Amina' }).expect(201)).body).toEqual({
+      did: rider.did,
+      stoppedByStaff: { reason: 'The ID shown at two shops was not theirs.', at: expect.any(String) },
+      shiftEnded: true,
+    });
+    expect(shifts.activeForDriver(rider.did)).toBeUndefined();
+    await http().post('/v1/sbg/fleet/badges/check-id').set(staff).send({ driverBadgeId: qr, idNumber: idNo }).expect(403);
+    // No new shift, saying why to the driver.
+    expect(() => shifts.couple(rider.did, bike.vehicleId)).toThrow(/SeeBuyGet staff stopped you from driving on .+: The ID shown at two shops was not theirs\./);
+    // The driver's own view: why and when, never who. Their bell says why.
+    const mine = (await http().get(`/v1/sbg/fleet/drivers/${rider.did}`).set(token).expect(200)).body;
+    expect(mine.stoppedByStaff).toEqual({ reason: 'The ID shown at two shops was not theirs.', at: expect.any(String) });
+    const bell = await inbox(token);
+    expect(bell).toMatch(/SeeBuyGet staff stopped you from driving/);
+    expect(bell).toMatch(/The ID shown at two shops was not theirs/);
+    expect(bell).not.toMatch(/Amina/);
+    // Staff's list: who, when and why, and who the call button rings.
+    expect(await listed()).toMatchObject({ did: rider.did, stopped: { reason: 'The ID shown at two shops was not theirs.', at: expect.any(String), by: 'Amina' }, reach: 'driver' });
+    expect((await stop(staff, { reason: 'Again.', by: 'Amina' }).expect(400)).body).toMatchObject({ code: 'INVALID_STATE' });
+
+    // Let drive again: staff's alone, with why.
+    await again(token, { reason: 'Me.' }).expect(403);
+    expect((await again(staff, { reason: '  ', by: 'Amina' }).expect(400)).body).toMatchObject({ code: 'REASON_REQUIRED' });
+    expect((await again(staff, { reason: 'Their office showed us the renewed card.', by: 'Amina' }).expect(201)).body).toEqual({ did: rider.did, stopped: false });
+    expect(await listed()).toBeUndefined();
+    expect((await http().get(`/v1/sbg/fleet/drivers/${rider.did}`).set(token).expect(200)).body).not.toHaveProperty('stoppedByStaff');
+    expect(await inbox(token)).toMatch(/You can drive again/);
+    expect(shifts.couple(rider.did, bike.vehicleId)).toMatchObject({ driverDid: rider.did });
+    await again(staff, { reason: 'Again.', by: 'Amina' }).expect(400);
+    // Both kept in the history, with who and why.
+    const steps = (await http().get(`/v1/sbg/fleet/drivers/${rider.did}/badge-photo/history`).set(staff).expect(200)).body.items as Array<Record<string, unknown>>;
+    expect(steps.slice(0, 2)).toEqual([
+      { act: 'driveAgain', at: expect.any(String), who: 'staff', by: 'Amina', reason: 'Their office showed us the renewed card.' },
+      { act: 'stopped', at: expect.any(String), who: 'staff', by: 'Amina', reason: 'The ID shown at two shops was not theirs.' },
+    ]);
+    // A driver with no shift under way is stopped all the same, and the answer says no shift was ended.
+    shifts.uncouple(rider.did);
+    expect((await stop(staff, { reason: 'Stopped again while we look into a new report.', by: 'Amina' }).expect(201)).body).toMatchObject({ shiftEnded: false });
+    // The door that set an account's status as a closed one's, with no reason, is gone.
+    await http().post(`/v1/sbg/fleet/drivers/${rider.did}/suspend`).set(staff).send({}).expect(404);
+  });
 });

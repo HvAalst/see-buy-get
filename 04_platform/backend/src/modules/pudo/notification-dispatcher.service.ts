@@ -935,6 +935,46 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
         });
       }
     });
+    // 2026-12-06 — staff stopped a driver, or let them drive again (the owner: "fix all as recommended", the first): the driver
+    // and their office are told at once, with staff's reason, never who did it. One tag for both, so the later replaces the earlier.
+    this.events.subscribe<{ did: string; name: string; reason: string; managerDid?: string }>(GlosEvent.Pudo.DriverStopped, (e) => {
+      const p = e.payload;
+      void this.tell(p.did, {
+        kind: 'driver_pass',
+        ...noticeOf(said('dispatch.driverStopped.title'), said(p.managerDid ? 'dispatch.driverStopped.driverBody' : 'dispatch.driverStopped.courierBody', { reason: p.reason })),
+        link: '/?go=home',
+        tag: `driver-stop:${p.did}`,
+        data: { driverDid: p.did },
+      });
+      if (p.managerDid) {
+        void this.tell(p.managerDid, {
+          kind: 'driver_pass',
+          ...noticeOf(said('dispatch.driverStopped.officeTitle', { name: p.name }), said('dispatch.driverStopped.officeBody', { reason: p.reason, name: p.name })),
+          link: '/?go=drivers',
+          tag: `driver-stop:${p.did}`,
+          data: { driverDid: p.did },
+        });
+      }
+    });
+    this.events.subscribe<{ did: string; name: string; reason: string; managerDid?: string }>(GlosEvent.Pudo.DriverDrivesAgain, (e) => {
+      const p = e.payload;
+      void this.tell(p.did, {
+        kind: 'driver_pass',
+        ...noticeOf(said('dispatch.driveAgain.title'), said('dispatch.driveAgain.body', { reason: p.reason })),
+        link: '/?go=home',
+        tag: `driver-stop:${p.did}`,
+        data: { driverDid: p.did },
+      });
+      if (p.managerDid) {
+        void this.tell(p.managerDid, {
+          kind: 'driver_pass',
+          ...noticeOf(said('dispatch.driveAgain.officeTitle', { name: p.name }), said('dispatch.driveAgain.officeBody', { reason: p.reason, name: p.name })),
+          link: '/?go=drivers',
+          tag: `driver-stop:${p.did}`,
+          data: { driverDid: p.did },
+        });
+      }
+    });
     // Round 40 — a shop's trading licence recorded to a new date, or the one it sent sent back with the reason.
     this.events.subscribe<{ did: string; accepted: boolean; expiresAt?: string; reason?: string }>(GlosEvent.Pudo.ShopLicenceChecked, (e) => {
       const p = e.payload;

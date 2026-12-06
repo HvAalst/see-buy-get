@@ -23,7 +23,7 @@ import { LIVE_READ_GAP_MS, openLive, throttleReads, type LiveState } from '../..
 import { readsAgainLive } from './live';
 import type { ConstraintView } from './logic';
 import type { EntityPricing, EntityRow } from './money';
-import type { ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, ClaimDecision, ClaimRow, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, RiderIdRow, StalledRow } from './queues';
+import type { ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, BadgeStoppedRow, ClaimDecision, ClaimRow, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, RiderIdRow, StalledRow } from './queues';
 import type { HoldRow } from './screens/HeldPayPanel';
 import { amount } from './queues';
 import type { RiskLevel, RiskRegisterView, RiskSubject, RiskThreat } from './risks';
@@ -166,6 +166,11 @@ export interface TowerState {
    * unread.
    */
   badgeIdMissCounters: BadgeIdMissCounterRow[] | null;
+  /**
+   * 2026-12-06 — every driver one of us stopped, the longest stopped first (the owner: "fix all as recommended", the first): where
+   * they are let drive again; read with the badge photos. Null while unread.
+   */
+  badgeStopped: BadgeStoppedRow[] | null;
   /** Round 39 — the risk register: every corridor and hub rated per threat, and what incidents proposed. Null while unread. */
   risk: RiskRegisterView | null;
   /** What people wrote from the help: the messages in `supportStatus`, sorted, with every category's open count. Null while unread. */
@@ -454,6 +459,12 @@ export interface TowerActions {
    * kept in their badge photo history. Done, it says so and reads the lists again; the refusal comes back to the row.
    */
   badgeNewCode(did: string, reason: string): Promise<SbgError | null>;
+  /**
+   * 2026-12-06 — a driver stopped by one of us, or let drive again, each with why, which the driver and their office are shown
+   * (the owner: "fix all as recommended", the first). Done, it says so and reads the lists again; the refusal comes back to the row.
+   */
+  stopDriver(did: string, reason: string): Promise<SbgError | null>;
+  letDriverDriveAgain(did: string, reason: string): Promise<SbgError | null>;
   /** 2026-12-05 — a driver by their badge number, for taking a badge photo off: their row, none, or the refusal. */
   findBadgePhoto(badge: string): Promise<{ items: BadgeFoundRow[] } | SbgError>;
   /**
@@ -587,6 +598,7 @@ const INITIAL: TowerState = {
   badgeDisputes: null,
   badgeIdMisses: null,
   badgeIdMissCounters: null,
+  badgeStopped: null,
   risk: null,
   support: null,
   supportStatus: 'open',
@@ -981,6 +993,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       badgeIdMisses: badgePhotos.error ? null : (narrow<{ idMisses?: BadgeIdMissRow[] }>(badgePhotos.data)?.idMisses ?? []),
       // 2026-12-06 — and the shops and hubs where they were not the driver's for five or more drivers in a day.
       badgeIdMissCounters: badgePhotos.error ? null : (narrow<{ idMissCounters?: BadgeIdMissCounterRow[] }>(badgePhotos.data)?.idMissCounters ?? []),
+      badgeStopped: badgePhotos.error ? null : (narrow<{ stopped?: BadgeStoppedRow[] }>(badgePhotos.data)?.stopped ?? []),
       businesses: businesses.error ? null : (narrow<{ items: BusinessRow[] }>(businesses.data)?.items ?? []),
       accountMoves: accountMoves.error ? null : (narrow<{ items: MoveRow[] }>(accountMoves.data)?.items ?? []),
       idDisputes: idDisputes.error ? null : (narrow<{ items: DisputeRow[] }>(idDisputes.data)?.items ?? []),
@@ -2036,6 +2049,34 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
           return error;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.idMisses.newCodeDone') }));
+        await loadQueues(client);
+        return null;
+      },
+      stopDriver: async (did: string, reason: string): Promise<SbgError | null> => {
+        const client = clientRef.current;
+        if (!client) return null;
+        setState((s) => ({ ...s, busyId: did, queueError: null }));
+        const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
+        const { error } = await client.api.stopDriver(did, { reason, ...by });
+        if (error) {
+          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          return error;
+        }
+        setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.stop.done') }));
+        await loadQueues(client);
+        return null;
+      },
+      letDriverDriveAgain: async (did: string, reason: string): Promise<SbgError | null> => {
+        const client = clientRef.current;
+        if (!client) return null;
+        setState((s) => ({ ...s, busyId: did, queueError: null }));
+        const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
+        const { error } = await client.api.letDriverDriveAgain(did, { reason, ...by });
+        if (error) {
+          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          return error;
+        }
+        setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.stop.againDone') }));
         await loadQueues(client);
         return null;
       },

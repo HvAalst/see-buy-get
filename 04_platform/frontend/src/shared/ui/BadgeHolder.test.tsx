@@ -366,7 +366,8 @@ describe('the number on the driver’s card, checked where no badge photo is sho
     const notesOf = (id: string) => ARTICLE_SPECS.find((a) => a.id === id)?.notes;
     expect(notesOf('hub-floor-round')).toEqual(['note', 'note', 'note', 'careful']);
     expect(notesOf('bus-and-bags')).toEqual(['note', 'careful', 'note', 'careful']);
-    expect(notesOf('badge-photo')).toEqual(['careful', 'why', 'note']);
+    // 2026-12-06 — the fourth: stopped by SeeBuyGet staff while they look into a badge (the owner: "fix all as recommended").
+    expect(notesOf('badge-photo')).toEqual(['careful', 'why', 'note', 'note']);
     const said = [{ lang: 'en', help: enHelpApp as Record<string, string>, button: t('common.badgeHolder.idCheck') }];
     for (const lang of ['nl', 'sw', 'am', 'bg']) {
       const help = ((await import(`../i18n/words/${lang}/help-app.ts`)) as { words: Record<string, string> }).words;

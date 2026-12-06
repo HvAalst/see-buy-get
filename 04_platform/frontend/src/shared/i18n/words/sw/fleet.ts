@@ -1058,6 +1058,8 @@ export const words: Record<string, string> = {
   "fleet.drivers.rateHighNoRate": "Kwa kiwango hiki, {count, plural, one {kazi # karibu naye ingegharimu} other {kazi # karibu naye zingegharimu}} zaidi ya kile mtumaji angelipa",
   "fleet.drivers.empty": "Bado hakuna madereva.",
   "fleet.drivers.beingChecked": "Anakaguliwa",
+  "fleet.drivers.stoppedPill": "Amesimamishwa na SeeBuyGet",
+  "fleet.drivers.stoppedRow": "Wafanyakazi wa SeeBuyGet walimsimamisha kuendesha tarehe {date}: “{reason}”. Hakuna zamu inayoanza hadi wafanyakazi wamruhusu kuendesha tena; kujibu, iandikie SeeBuyGet kutoka kwenye msaada.",
   "fleet.kyc.title": "Tuma hati za dereva huyu",
   "fleet.kyc.lede": "GLOS inalinganisha nambari ulizoandika na hati. Piga picha ya zote mbili, kwenye mwanga mzuri, pembe zote nne zikionekana.",
   "fleet.kyc.idLabel": "Picha ya ID yake ya taifa",

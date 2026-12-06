@@ -28614,7 +28614,7 @@
             "description": ""
           }
         },
-        "summary": "2026-12-06 — WHO TO CALL ABOUT A BADGE PHOTO A DRIVER SAID IS NOT THEM (the owner: \"fixthe recommended weaknesses\", the third\nof the five): the number behind the console's call button, asked when it is pressed, one driver at a time: a courier's own,\nrevealed from the vault with a receipt against this member of staff, or their fleet's office. The console dials it and never\nprints it; no cache keeps it. 2026-12-06 — and while ID numbers typed at counters that were not the driver's wait for staff\n(the owner: \"fix as recommended\", the fourth).",
+        "summary": "2026-12-06 — WHO TO CALL ABOUT A BADGE PHOTO A DRIVER SAID IS NOT THEM (the owner: \"fixthe recommended weaknesses\", the third\nof the five): the number behind the console's call button, asked when it is pressed, one driver at a time: a courier's own,\nrevealed from the vault with a receipt against this member of staff, or their fleet's office. The console dials it and never\nprints it; no cache keeps it. 2026-12-06 — and while ID numbers typed at counters that were not the driver's wait for staff\n(the owner: \"fix as recommended\", the fourth); and while staff have stopped the driver (\"fix all as recommended\", the first).",
         "tags": [
           "Sbg"
         ]
@@ -28752,9 +28752,9 @@
         ]
       }
     },
-    "/v1/sbg/fleet/drivers/{did}/suspend": {
+    "/v1/sbg/fleet/drivers/{did}/stop": {
       "post": {
-        "operationId": "Sbg.suspendDriver",
+        "operationId": "Sbg.stopDriver",
         "parameters": [
           {
             "name": "did",
@@ -28765,18 +28765,56 @@
             }
           }
         ],
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FleetDriver"
-                }
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgePhotoReasonDto"
               }
             }
           }
         },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-06 — STOP THIS DRIVER (the owner: \"fix all as recommended\", the first). It was `fleet/drivers/:did/suspend`: no\nreason, nobody named, nobody told, no way back, and the account marked as closed. Now: why, from a staff member's own\nsign-in on a live server. No counter hands the driver anything and no shift starts until somebody lets them drive again.\nA shift under way is ended now, as a lapsed paper ends one. The driver and their office are told why, never who.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/drivers/{did}/drive-again": {
+      "post": {
+        "operationId": "Sbg.letDriverDriveAgain",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgePhotoReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-06 — LET THEM DRIVE AGAIN: the stop lifted, with why, from a staff member's own sign-in; the driver and office told.",
         "tags": [
           "Sbg"
         ]
@@ -84606,6 +84644,21 @@
           "askedAt"
         ]
       },
+      "DriverStop": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "at"
+        ]
+      },
       "CarrierPlace": {
         "type": "object",
         "properties": {
@@ -84960,6 +85013,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/CourierAsk"
+              }
+            ]
+          },
+          "stoppedByStaff": {
+            "description": "2026-12-06 — staff stopped this driver: see DriverStop. Cleared only by staff letting them drive again.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DriverStop"
               }
             ]
           },

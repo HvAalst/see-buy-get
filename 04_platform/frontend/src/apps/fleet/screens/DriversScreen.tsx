@@ -11,7 +11,7 @@ import { ConversationList, ConversationSheet } from '../../../shared/conversatio
 import type { ChatThread } from '../../../shared/conversation/logic';
 import { PaperSheet, usePaper } from '../../../shared/ui/PaperSheet';
 import { MOYALE_COUNTRIES } from '../../../shared/manifestGaps';
-import { BadgePhotoSheet, badgePhotoLine } from './BadgePhotoSheet';
+import { BadgePhotoSheet, badgePhotoLine, stoppedLine } from './BadgePhotoSheet';
 import { BsnCoverNote, IdNumberNote } from '../../../shared/ui/IdNumberNote';
 
 export interface DriversScreenProps {
@@ -279,6 +279,11 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
                       </span>
                     ))}
                     {d.licenceRenewal ? <span class="row__s row__s--warn">{t('fleet.card.sentRow', { date: formatDate(d.licenceRenewal.sentAt) })}</span> : null}
+                    {/* 2026-12-06 — stopped by SeeBuyGet staff, with their words, and how to answer (the owner: "fix all as recommended"). */}
+                    {(() => {
+                      const stopped = stoppedLine(d, t);
+                      return stopped ? <span class="row__s row__s--warn">{stopped}</span> : null;
+                    })()}
                     {(() => {
                       const line = badgePhotoLine(d, t);
                       return line ? <span class={line.warn ? 'row__s row__s--warn' : 'row__s'}>{line.text}</span> : null;
@@ -292,8 +297,14 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
                     ) : null}
                   </span>
                   <span class="row__end">
-                    <Pill tone={d.offRoad?.length ? 'danger' : statusTone(d.status)} dot>
-                      {d.offRoad?.length ? t('fleet.papers.offRoad') : d.status === 'KYC_PENDING' ? t('fleet.drivers.beingChecked') : d.status.replace(/_/g, ' ').toLowerCase()}
+                    <Pill tone={d.stoppedByStaff || d.offRoad?.length ? 'danger' : statusTone(d.status)} dot>
+                      {d.stoppedByStaff
+                        ? t('fleet.drivers.stoppedPill')
+                        : d.offRoad?.length
+                          ? t('fleet.papers.offRoad')
+                          : d.status === 'KYC_PENDING'
+                            ? t('fleet.drivers.beingChecked')
+                            : d.status.replace(/_/g, ' ').toLowerCase()}
                     </Pill>
                     <Button variant="link" full={false} onClick={() => setLicenceDid(d.did)}>
                       {t(d.licenceRenewal ? 'fleet.card.readBtn' : 'fleet.drivers.licenceBtn')}

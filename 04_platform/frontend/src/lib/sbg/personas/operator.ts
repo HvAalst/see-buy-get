@@ -1319,6 +1319,15 @@ export function createOperatorApi(sbg: SbgClient) {
      */
     badgeNewCode: (did: string, body: { reason: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/badge-pass/new-code', { params: { path: { did } }, body })),
+    /**
+     * 2026-12-06 — a driver stopped by one of us (the owner: "fix all as recommended", the first): a shift under way ends, and no
+     * shift starts and no counter hands them anything until somebody lets them drive again. Why is shown to the driver and
+     * their office; who is kept in the badge photo history.
+     */
+    stopDriver: (did: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/stop', { params: { path: { did } }, body })),
+    /** 2026-12-06 — …and let drive again, with why, which the driver and their office are shown. */
+    letDriverDriveAgain: (did: string, body: { reason: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/drive-again', { params: { path: { did } }, body })),
     findBadgePhoto: (badge: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/badge-photos/find', { params: { query: { badge } } })),
     readRenewedId: (did: string, body: { idNumber: string; foreignDocument?: boolean; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/renewed-id', { params: { path: { did } }, body })),

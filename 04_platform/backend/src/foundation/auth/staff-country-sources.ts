@@ -132,6 +132,7 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
     { at: 'items', row: { of: 'driver', id: 'did' } },
     { at: 'disputed', row: { of: 'driver', id: 'did' } },
     { at: 'idMisses', row: { of: 'driver', id: 'did' } },
+    { at: 'stopped', row: { of: 'driver', id: 'did' } },
     { at: 'idMissCounters', row: { field: 'country' } },
   ),
   'POST sbg/fleet/counters/:did/badge-id-misses/seen': record('counter', 'did'),

@@ -1180,6 +1180,8 @@ export const enFleet = {
   'fleet.drivers.rateHighNoRate': '{count, plural, one {# job} other {# jobs}} near them were more than the sender would pay at this rate',
   'fleet.drivers.empty': 'No drivers yet.',
   'fleet.drivers.beingChecked': 'Being checked',
+  'fleet.drivers.stoppedPill': 'Stopped by SeeBuyGet',
+  'fleet.drivers.stoppedRow': 'SeeBuyGet staff stopped them from driving on {date}: “{reason}”. No shift starts until staff let them drive again; to answer, write to SeeBuyGet from the help.',
   // The papers sheet. Every line here is doing one job: say what the photo is for, so a manager
   // photographing somebody else's documents can explain it to them.
   'fleet.kyc.title': 'Send this driver’s papers',
