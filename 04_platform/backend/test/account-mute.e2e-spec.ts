@@ -9,6 +9,7 @@ import { MailService } from '../src/foundation/mail/mail.service';
 import { OutboxMailSender } from '../src/foundation/mail/outbox-mail.sender';
 import { MAIL_TEMPLATES } from '../src/foundation/mail/mail.templates';
 import { FleetService } from '../src/modules/pudo/fleet.service';
+import { DriverService } from '../src/modules/pudo/driver.service';
 import { AGREED } from './agreed';
 
 /**
@@ -130,8 +131,9 @@ describe('an account at rest — over the wire', () => {
     const persons = app.get(PersonService);
     const owner = persons.findByPhone(ownerPhone)!;
     const ownerToken = bearer(persons.mintConsumerToken(owner).access_token);
-    // The same person drives too.
-    const driverDid = `did:glos:rest-driver-${digits()}`;
+    // The same person drives too: a courier on a bicycle, who rides at once. A real one — since 2026-12-07 a name the driver
+    // register does not hold is offered nothing at all, muted or not.
+    const driverDid = app.get(DriverService).register({ displayName: 'Rest R.', fullName: 'Rest Rider', nationalId: `ID-REST-${digits()}`, mobile: ownerPhone, licenceClasses: ['bike'] }).did;
     persons.attachRole(ownerPhone, 'driver', driverDid);
     const fleet = app.get(FleetService);
     const checkout = () => http().post(`/v1/sbg/vendors/${store.vendorId}/checkout`).set(storeToken).send({ destPudoDid: shop.did, buyerEmail: 'buyer@example.com' });

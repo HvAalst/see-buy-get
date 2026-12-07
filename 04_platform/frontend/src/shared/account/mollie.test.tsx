@@ -124,8 +124,9 @@ describe('wired', () => {
     const sheet = read('shared', 'account', 'SettingsSheet.tsx');
     expect(sheet).toMatch(/showsMollie\(api\.mollie\) \? <Row icon="wallet" label=\{t\('account\.mollie\.title'\)\} sub=\{mollieSub\(api\.mollie, t as never\)\} onClick=\{\(\) => setView\('mollie'\)\} \/>/);
     expect(sheet).toMatch(/hasPayoutNumber\(api\.payout\) \|\| showsMollie\(api\.mollie\)\)/);
-    // 2026-11-26 — through firstView (payout-bank-proof.test.tsx holds what it answers): back from Mollie comes first.
-    expect(sheet).toMatch(/setView\(firstView\(api, mollieBack, startAt\)\)/);
+    // 2026-11-26 — through firstView (payout-bank-proof.test.tsx holds what it answers): back from Mollie comes first. Since
+    // 2026-12-07 the page it chose is held a moment first, so an ID case opened from the driver's Home is kept too.
+    expect(sheet).toMatch(/const first = firstView\(api, mollieBack, startAt\);[\s\S]{0,300}?setView\(first\);/);
     expect(sheet).toMatch(/if \(mollieBack\) return 'mollie';/);
     const menu = read('shared', 'account', 'AccountMenu.tsx');
     expect(menu).toMatch(/mollieBackOf\(location\.search\)/);
