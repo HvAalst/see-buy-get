@@ -111,6 +111,108 @@ describe('a driver’s new badge photo, run', () => {
   });
 });
 
+describe('a stop by SeeBuyGet staff, seen by the map’s own read (2026-12-07, the review of W5)', () => {
+  it('a stop made or lifted between two reads has everything read again: the runs never say the stop beside a dashboard without it', async () => {
+    const AT = '2026-12-07T08:00:00.000Z';
+    let stopped = false;
+    const server = standInServer(
+      oneDriver({
+        dashboard: () => ({ data: { sessions: { list: [] }, cargo: { items: [] }, ...(stopped ? { stopped: { reason: 'Two parcels went missing', at: AT } } : {}) } }),
+        departures: () => ({ data: { items: [], notOffered: stopped ? ['SeeBuyGet staff stopped Tumaini Haulage'] : [] } }),
+      }),
+    );
+    app = await runFleetApp(server);
+    server.clear();
+    // Nothing changed: the map reads the dashboard alone.
+    await app.act((a) => a.refreshMap());
+    expect(server.called('dashboard')).toHaveLength(1);
+    expect(server.called('departures')).toEqual([]);
+    // Stopped since the last read: everything is read again.
+    stopped = true;
+    server.clear();
+    await app.act((a) => a.refreshMap());
+    expect(server.called('departures')).toHaveLength(1);
+    expect(app.state.dashboard?.stopped?.at).toBe(AT);
+    expect(app.state.notOffered).toEqual(['SeeBuyGet staff stopped Tumaini Haulage']);
+    // Still stopped: the map alone again.
+    server.clear();
+    await app.act((a) => a.refreshMap());
+    expect(server.called('departures')).toEqual([]);
+    // Lifted: read again whole — the stop line gone from the runs as from the dashboard.
+    stopped = false;
+    server.clear();
+    await app.act((a) => a.refreshMap());
+    expect(server.called('departures')).toHaveLength(1);
+    expect(app.state.dashboard?.stopped).toBeUndefined();
+    expect(app.state.notOffered).toEqual([]);
+  });
+
+  it('a read after a lift that loses the runs is not taken as whole: the next map read reads everything again (the second review of W5)', async () => {
+    const AT = '2026-12-07T08:00:00.000Z';
+    let stopped = true;
+    let runsLost = false;
+    const noSignal: Reply = { error: { code: 'NETWORK', status: 0, title: 'No signal', detail: '', retryable: true } as unknown as Reply['error'] };
+    const server = standInServer(
+      oneDriver({
+        dashboard: () => ({ data: { sessions: { list: [] }, cargo: { items: [] }, ...(stopped ? { stopped: { reason: 'Two parcels went missing', at: AT } } : {}) } }),
+        departures: () => (runsLost ? noSignal : { data: { items: [], notOffered: stopped ? ['SeeBuyGet staff stopped Tumaini Haulage'] : [] } }),
+      }),
+    );
+    app = await runFleetApp(server);
+    expect(app.state.notOffered).toEqual(['SeeBuyGet staff stopped Tumaini Haulage']);
+    // Lifted; the whole read that follows loses the runs, which keep their old line.
+    stopped = false;
+    runsLost = true;
+    server.clear();
+    await app.act((a) => a.refreshMap());
+    expect(server.called('departures')).toHaveLength(1);
+    expect(app.state.dashboard?.stopped).toBeUndefined();
+    expect(app.state.notOffered).toEqual(['SeeBuyGet staff stopped Tumaini Haulage']);
+    // The next map read reads everything again, and now the runs say it too.
+    runsLost = false;
+    server.clear();
+    await app.act((a) => a.refreshMap());
+    expect(server.called('departures')).toHaveLength(1);
+    expect(app.state.notOffered).toEqual([]);
+    // Whole now: the map alone again.
+    server.clear();
+    await app.act((a) => a.refreshMap());
+    expect(server.called('departures')).toEqual([]);
+  });
+
+  it('a read that loses the runs says so, and the next screen opened reads everything again — a renewed paper no longer holds the board shut (the third review of W5)', async () => {
+    const LAPSED = 'Tumaini Haulage’s operator licence lapsed on 1 Dec 2026';
+    let renewed = false;
+    let runsLost = false;
+    const noSignal: Reply = { error: { code: 'NETWORK', status: 0, title: 'No signal', detail: '', retryable: true } as unknown as Reply['error'] };
+    const server = standInServer(
+      oneDriver({
+        dashboard: () => ({ data: { sessions: { list: [] }, cargo: { items: [] } } }),
+        departures: () => (runsLost ? noSignal : { data: { items: [], notOffered: renewed ? [] : [LAPSED] } }),
+      }),
+    );
+    app = await runFleetApp(server);
+    expect(app.state.notOffered).toEqual([LAPSED]);
+    // Staff record the renewed licence, and the read that follows loses the runs: said, the old reason still standing.
+    renewed = true;
+    runsLost = true;
+    await app.act((a) => a.refresh());
+    expect(app.state.error).toMatchObject({ code: 'NETWORK' });
+    expect(app.state.notOffered).toEqual([LAPSED]);
+    // The office opens Runs: everything is read again, and the board is open.
+    runsLost = false;
+    server.clear();
+    await app.act((a) => a.go('runs'));
+    expect(server.called('departures')).toHaveLength(1);
+    expect(app.state.notOffered).toEqual([]);
+    expect(app.state.error).toBeNull();
+    // Whole again: opening another screen reads nothing more.
+    server.clear();
+    await app.act((a) => a.go('lines'));
+    expect(server.called('departures')).toEqual([]);
+  });
+});
+
 describe('a driver added by the office, run (2026-12-05: in the Netherlands never a BSN)', () => {
   const form = { displayName: 'Daan', fullName: 'Daan de Vries', nationalId: '111222333', mobile: '+31612345678', classes: ['bike'] };
 

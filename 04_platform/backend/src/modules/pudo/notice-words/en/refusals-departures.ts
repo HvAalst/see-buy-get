@@ -161,4 +161,13 @@ export const EN_REFUSALS_DEPARTURES = {
   'refuse.fleetManager.block.unknown': 'We do not know this fleet',
   'refuse.fleetManager.block.status': '{company} is {status} on the network',
   'refuse.fleetManager.block.paused': '{company} has paused its account',
+  'refuse.fleetManager.block.stopped': 'SeeBuyGet staff stopped {company}',
+  'refuse.fleetManager.stopNeedsWhy': 'Say why the fleet is stopped: its office is shown your words',
+  'refuse.fleetManager.workAgainNeedsWhy': 'Say why the fleet may work again: its office is shown your words',
+  'refuse.fleetManager.alreadyStopped': 'This fleet is stopped already',
+  'refuse.fleetManager.notStopped': 'This fleet is not stopped: there is nothing to lift',
+  // 2026-12-07 — "Let it work again" sent for a stop made again since (the second review of W5).
+  'refuse.fleetManager.stoppedAgainSince': 'This fleet was stopped again since you read its record, for a reason you have not seen: read it again before you lift the stop',
+  'refuse.fleetManager.stopAccountClosed': 'This fleet’s account is closed: there is nothing to stop',
+  'refuse.fleetManager.stopNotWorkingYet': '{company} is not working on the network yet: there is nothing to stop',
 } as const;

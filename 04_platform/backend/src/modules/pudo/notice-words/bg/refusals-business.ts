@@ -147,6 +147,7 @@ export const BG_REFUSALS_BUSINESS: Record<keyof typeof EN_REFUSALS_BUSINESS, str
   'refuse.contract.endedThisContractBeforeYou': '{fleetName} е прекратил този договор, преди да отговорите',
   'refuse.contract.thisContractHasAlreadyEnded': 'Този договор вече е приключил',
   'refuse.contract.theContractWithHasEnded': 'Договорът с {fleetName} е приключил — по него не могат да се подават поръчки',
+  'refuse.contract.fleetStopped': 'Служители на SeeBuyGet спряха {fleetName}: никоя нова поръчка не отива при него, докато не му бъде позволено отново да работи. Вече подадените поръчки все пак се доставят',
   'refuse.contract.theContractStartsOn': 'Договорът започва на {startsOn}',
   'refuse.contract.theContractRanUntil': 'Договорът важеше до {endsOn}',
   'refuse.contract.aStartDateIsA': 'Началната дата е календарен ден (ГГГГ-ММ-ДД)',

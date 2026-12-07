@@ -265,6 +265,7 @@ export const words: Record<string, string> = {
   "driver.home.hoursOverDetail": "Umekuwa kazini zaidi ya saa {limit}. Fikisha kilichopakiwa, kisha umalize zamu na upumzike saa {rest} — hakuna mzigo mpya unaotolewa wala kuchukuliwa hadi wakati huo.",
   "driver.home.notTakingTitle": "Huwezi kuchukua mizigo mipya sasa",
   "driver.home.notTakingDeliver": "Fikisha unachobeba. Hakuna kipya kinachotolewa kwako wala kuchukuliwa hadi hili lirekebishwe.",
+  "driver.home.fleetStopped": "Kampuni yako ya magari, {company}, imesimamishwa na wafanyakazi wa SeeBuyGet, na ofisi ya kampuni yako ya magari inajua kwa nini. Kusanya mzigo au mfuko uliokwisha uchukua.",
   "driver.home.vehicleOffRoad": "Limesimamishwa",
   "driver.home.allOffRoad": "Hakuna gari lako la kawaida linaloweza kuchukuliwa leo: yamesimamishwa hadi ofisi irekodi hati iliyohuishwa, au yako na watu wengine. Changanua jingine ikiwa unalichukua.",
   "driver.home.orScan": "Au changanua gari jingine",

@@ -104,6 +104,8 @@ export const SW_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fleetOverflow.youHaveNoPartnerFleet': 'Huna kampuni mshirika ya kuipa ofa — itaje moja kwanza, na wafanye waweke msimbo wako',
   'refuse.fleetOverflow.youHaveNoPartnerFleet2': 'Huna kampuni mshirika yako ya kuipa kazi — itaje moja kwanza, na wafanye waweke msimbo wako',
   'refuse.fleetOverflow.noSuchOrder': 'Hakuna oda kama hiyo',
+  'refuse.fleetOverflow.partnerStopped': 'Kampuni yako ya magari imesimamishwa na wafanyakazi wa SeeBuyGet: haichukui oda kutoka kwa mshirika hadi iruhusiwe kufanya kazi tena',
+  'refuse.fleetOverflow.noPartnerTakesWorkNow': 'Hakuna kampuni mshirika yako inayoweza kuchukua oda kwa sasa — jaribu tena baadaye',
   'refuse.fleetOverflow.hasNotSaidItsOrders': '{fleetName} haijasema kwamba oda zake zinaweza kupitishwa — ibebe, au irudishe',
   'refuse.fleetOverflow.chooseAtLeastOneOrder': 'Chagua angalau oda moja',
   'refuse.fleetOverflow.atMostOrdersAtA': 'Oda {MAX_HAND_ON_BATCH} kwa kiwango cha juu kwa wakati mmoja',

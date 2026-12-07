@@ -363,6 +363,11 @@ export const NOTIFICATION_KINDS = [
   /** 2026-11-21 — a booking paid online called off (5c): its money going back to the account that paid. */
   'booking_refunded',
   /**
+   * 2026-12-07 — SeeBuyGet staff stopped a fleet, or let it work again (W5). To its office, with staff's reason; to each of
+   * its drivers, with the fleet's name only. Never who did it.
+   */
+  'fleet_stop',
+  /**
    * 2026-12-05 — to a member of staff, while their console may be closed: what waits on them (staff-notice.service.ts). A
    * critical case nobody has taken and a decision waiting for a second person at once; the rest at most once an hour and
    * in the morning; counts only, never whose.

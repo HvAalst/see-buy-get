@@ -6,7 +6,7 @@ import { PersonLoadPayService } from './person-load-pay.service';
  * (M-Pesa), the number is asked; where it opens a page (iDEAL through Mollie), no number is asked and the page comes back.
  */
 describe('a person’s load paid first, by the way of its country’s money', () => {
-  const world = (currency: string, ringsPhone: boolean, drivers?: { canOperate: () => boolean }) => {
+  const world = (currency: string, ringsPhone: boolean, drivers?: { canOperate: () => boolean; fleetStopOf?: (did: string) => { company: string } | undefined }) => {
     const opened: Array<Record<string, unknown>> = [];
     const dispatch = {
       requireFreightPublic: () => ({ freightId: 'frt_1', code: 'FRT-1', postedByDid: 'did:person:anna', escrow: true, sellerEntityId: 'sbg-x', status: 'available' }),
@@ -31,6 +31,23 @@ describe('a person’s load paid first, by the way of its country’s money', ()
     await expect(svc.pay('did:person:anna', 'frt_1', { proposalId: 'prp_1', phone: '+254711000111' })).rejects.toMatchObject({ code: 'DRIVER_OFF_ROAD' });
     expect(opened).toHaveLength(0);
     expect(svc.viewFor('did:person:anna', 'frt_1')).toBeUndefined();
+  });
+
+  it('a price from a driver whose fleet SeeBuyGet staff stopped: refused the same way, the fleet and the stop never said', async () => {
+    // 2026-12-07 — the review of W5: the driver still works (canOperate), but their fleet takes on nothing new, and this load is new.
+    const asked: string[] = [];
+    const { svc, opened } = world('EUR', false, { canOperate: () => true, fleetStopOf: (did) => (asked.push(did), { company: 'Kilima Logistics' }) });
+    const paying = svc.pay('did:person:anna', 'frt_1', { proposalId: 'prp_1' });
+    await expect(paying).rejects.toMatchObject({ code: 'DRIVER_OFF_ROAD' });
+    const e = await svc.pay('did:person:anna', 'frt_1', { proposalId: 'prp_1' }).catch((x: Error) => x);
+    expect(String((e as Error).message)).toMatch(/^That driver cannot take on a load right now/);
+    expect(String((e as Error).message)).not.toMatch(/Kilima|stopped/i);
+    expect(asked).toEqual(['did:drv:1', 'did:drv:1']);
+    expect(opened).toHaveLength(0);
+    expect(svc.viewFor('did:person:anna', 'frt_1')).toBeUndefined();
+    // Not stopped, the same price is paid for.
+    const { svc: free } = world('EUR', false, { canOperate: () => true, fleetStopOf: () => undefined });
+    await expect(free.pay('did:person:anna', 'frt_1', { proposalId: 'prp_1' })).resolves.toMatchObject({ state: 'awaiting' });
   });
 
   it('in euros: no number asked; the page to pay on comes back, and nothing rings', async () => {

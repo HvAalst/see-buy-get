@@ -1124,8 +1124,12 @@ export class FleetService {
    * the hours. What is aboard is never asked about: a held driver delivers what they carry, hands back what they have not
    * collected, and starts nothing new.
    */
-  takesNew(driverDid: string, now: number = Date.now()): boolean {
-    return this.drivers.canOperate(driverDid, now);
+  takesNew(driverDid: string, now: number = Date.now(), committed = false): boolean {
+    if (!this.drivers.canOperate(driverDid, now)) return false;
+    // 2026-12-07 — and not while SeeBuyGet staff have stopped their fleet (W5), unless it is work the fleet took on before the
+    // stop (`committed`: an order placed with it, a load or bag the driver claimed already). The stop leaves canOperate alone,
+    // so the shift goes on and what they carry is handed over as ever.
+    return committed || !this.drivers.fleetStopOf?.(driverDid);
   }
 
   /**
@@ -1133,22 +1137,28 @@ export class FleetService {
    * and the same reasons — the office was told of each already. Anyone else — a counter, a poster paying a driver's price —
    * only that they cannot now: a hold, a stop or a lapsed paper is not said across a counter.
    */
-  notTakingSaid(driverDid: string, to: 'driver' | 'office' | 'counter', now: number = Date.now()): Said {
+  notTakingSaid(driverDid: string, to: 'driver' | 'office' | 'counter', now: number = Date.now(), committed = false): Said {
     const driver = this.drivers.find(driverDid);
     // A counter, or a driver the register no longer has: only that they cannot now.
     if (to === 'counter' || !driver) return said('refuse.fleet.driverCannotLoadNow');
+    // 2026-12-07 — their fleet stopped by staff: said by its name, never why (W5).
+    const stop = committed ? undefined : this.drivers.fleetStopOf?.(driverDid);
     if (to === 'office') {
       // Said about the driver, after their name: "stopped them", never the driver's own "stopped you".
-      const theirs = this.drivers.offRoadReasonsSaid?.(driverDid, now, 'theirs') ?? this.drivers.offRoadReasons(driverDid, now);
+      const theirs = [...(this.drivers.offRoadReasonsSaid?.(driverDid, now, 'theirs') ?? this.drivers.offRoadReasons(driverDid, now)), ...(stop ? [said('refuse.driver.offRoadOf.fleetStopped', { company: stop.company })] : [])];
       return theirs.length ? said('refuse.fleet.namedCannotLoadNow', { name: driver.displayName, why: listOf(theirs, '; ') }) : said('refuse.departure.isNotAnActiveDriver', { name: driver.displayName });
     }
-    const why = this.drivers.offRoadReasonsSaid?.(driverDid, now) ?? this.drivers.offRoadReasons(driverDid, now);
+    const why = [...(this.drivers.offRoadReasonsSaid?.(driverDid, now) ?? this.drivers.offRoadReasons(driverDid, now)), ...(stop ? [said('refuse.driver.offRoad.fleetStopped', { company: stop.company })] : [])];
     return why.length ? said('refuse.fleet.cannotLoadNow', { why: listOf(why, '; ') }) : said('refuse.fleet.cannotLoadStatus', { status: codeSaid('driver', driver.status) });
   }
 
-  /** Refused, in the reader's words, when this driver may take on nothing new. Asked before anything is written. */
-  assertTakesNew(driverDid: string, to: 'driver' | 'office' | 'counter', now: number = Date.now()): void {
-    if (!this.takesNew(driverDid, now)) throw refused('DRIVER_OFF_ROAD', this.notTakingSaid(driverDid, to, now));
+  /**
+   * Refused, in the reader's words, when this driver may take on nothing new. Asked before anything is written. `committed`: the
+   * work was the fleet's before any stop of it (an order placed with it, a load or bag the driver claimed): only a reason that
+   * keeps the driver off the road refuses it, never the fleet's stop (W5).
+   */
+  assertTakesNew(driverDid: string, to: 'driver' | 'office' | 'counter', now: number = Date.now(), committed = false): void {
+    if (!this.takesNew(driverDid, now, committed)) throw refused('DRIVER_OFF_ROAD', this.notTakingSaid(driverDid, to, now, committed));
   }
 
   /**

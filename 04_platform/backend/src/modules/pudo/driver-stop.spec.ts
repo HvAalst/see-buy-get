@@ -197,9 +197,10 @@ describe('a driver stopped by staff, and let drive again', () => {
     const d = aDriver(office);
     drivers.stopDriver(d.did, 'The ID shown at Mawe Shop was somebody else’s.', 'Brian');
     await settle();
-    expect(inbox(d.did)).toEqual([expect.objectContaining({ title: 'SeeBuyGet staff stopped you from driving', link: '/?go=home' })]);
+    // Each says it is a stop (data.stopped), so the bell draws it as one and a lift apart (the third review of W5).
+    expect(inbox(d.did)).toEqual([expect.objectContaining({ title: 'SeeBuyGet staff stopped you from driving', link: '/?go=home', data: { driverDid: d.did, stopped: true } })]);
     expect(inbox(d.did)[0].body).toBe('The ID shown at Mawe Shop was somebody else’s. A shift that was running has ended. No shift starts and no counter hands you anything until staff let you drive again. Your fleet office has been told: ask them.');
-    expect(inbox(office)).toEqual([expect.objectContaining({ title: `SeeBuyGet staff stopped ${d.name} from driving`, link: '/?go=drivers' })]);
+    expect(inbox(office)).toEqual([expect.objectContaining({ title: `SeeBuyGet staff stopped ${d.name} from driving`, link: '/?go=drivers', data: { driverDid: d.did, stopped: true } })]);
     expect(inbox(office)[0].body).toContain('The ID shown at Mawe Shop was somebody else’s.');
     expect(JSON.stringify([...inbox(d.did), ...inbox(office)])).not.toContain('Brian');
     // A courier for themselves: no office, and the way to answer is ours.
@@ -219,10 +220,30 @@ describe('a driver stopped by staff, and let drive again', () => {
     await settle();
     expect(inbox(d.did).map((n) => n.title)).toContain('You can drive again');
     expect(inbox(office).map((n) => n.title)).toContain(`${d.name} can drive again`);
+    // And each lift says it is one.
+    expect(inbox(d.did).find((n) => n.title === 'You can drive again')!.data).toEqual({ driverDid: d.did, stopped: false });
+    expect(inbox(office).find((n) => n.title === `${d.name} can drive again`)!.data).toEqual({ driverDid: d.did, stopped: false });
     expect(JSON.stringify([...inbox(d.did), ...inbox(office)])).not.toContain('Juma');
     expect(refusal(() => drivers.letDriveAgain(d.did, 'Again.', 'Juma'))).toMatchObject({ code: 'INVALID_STATE', message: expect.stringMatching(/not stopped: there is nothing to lift/) });
     // And a shift starts again.
     expect(fleet.couple(d.did, d.vehicleId)).toMatchObject({ driverDid: d.did });
+  });
+
+  it('2026-12-07: lifts only the stop staff read — one made again since, for another reason, is refused and stays (the second review of W5)', () => {
+    const office = aFleet();
+    const d = aDriver(office);
+    const first = drivers.stopDriver(d.did, 'The ID shown at Mawe Shop was somebody else’s.', 'Brian', at('2026-12-07T09:00:00.000Z')).stoppedByStaff!.at;
+    drivers.letDriveAgain(d.did, 'It was them, with a renewed card.', 'Juma', at('2026-12-07T10:00:00.000Z'), first);
+    expect(drivers.stopOf(d.did)).toBeUndefined();
+    const second = drivers.stopDriver(d.did, 'Not them at the hub.', 'Wanjiru', at('2026-12-07T11:00:00.000Z')).stoppedByStaff!.at;
+    expect(refusal(() => drivers.letDriveAgain(d.did, 'It was them, with a renewed card.', 'Juma', at('2026-12-07T11:05:00.000Z'), first))).toMatchObject({
+      code: 'INVALID_STATE',
+      message: 'This driver was stopped again since you read their record, for a reason you have not seen: read it again before you lift the stop',
+    });
+    expect(drivers.stopOf(d.did)).toMatchObject({ reason: 'Not them at the hub.', at: second, by: 'Wanjiru' });
+    expect(drivers.canOperate(d.did)).toBe(false);
+    drivers.letDriveAgain(d.did, 'Spoken to them at the hub.', 'Juma', at('2026-12-07T12:00:00.000Z'), second);
+    expect(drivers.stopOf(d.did)).toBeUndefined();
   });
 
   it('2026-12-07: collects nothing new while stopped — the load taken waits to be handed back; the office reads why about the driver, a counter only that they cannot', () => {

@@ -277,6 +277,72 @@ describe('a booking made in the Send app, taken in at the counter', () => {
     expect(server.called('intake')).toEqual([]);
     await app.stop();
   });
+
+  it('2026-12-07: weighed on a scale that counts, a price refused at that weight is said under it in the server’s words and nothing is taken in; a weight that prices clears it (the third review of W5)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const REFUSED = 'Parcels to Bulgaria are not sent from Netherlands yet: no route between them is on';
+    const server = standInServer(
+      openShop({
+        intakePreview: (_id: string, kg?: number) =>
+          kg === 3
+            ? { error: { code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: REFUSED, retryable: false } as never }
+            : { data: { parcelId: 'PUD-AB12CD', kind: 'peer_send', cashDue: 27.5, currency: 'EUR', weighs: true, ...(kg ? { weighedKg: kg } : {}) } },
+        intake: { data: { trackingKey: 'TK-1' } },
+      }),
+    );
+    const app = await runShopApp(server);
+    await app.act((a) => a.setAccept({ parcelId: 'PUD-AB12CD' }));
+    await wait(350);
+    expect(app.state.preMintState).toBe('ready');
+    await app.act((a) => a.setIntakePhoto('photo_1'));
+    await app.act((a) => a.setIntakeWeighed('3'));
+    await wait(0);
+    expect(app.state.intakeWeighError).toMatchObject({ detail: REFUSED });
+    await app.act((a) => a.submitIntake());
+    expect(server.called('intake')).toEqual([]);
+    // A weight that prices: the refusal goes, and the parcel is taken in at it.
+    await app.act((a) => a.setIntakeWeighed('2'));
+    await wait(0);
+    expect(app.state.intakeWeighError).toBeNull();
+    expect(app.state.preMint?.weighedKg).toBe(2);
+    await app.act((a) => a.submitIntake());
+    expect(server.called('intake')).toHaveLength(1);
+    await app.stop();
+  });
+
+  it('2026-12-07: the weight typed, and a refusal at it, go with the parcel — the next sticker scanned, or the code cleared, starts with neither (found while fixing the third review of W5)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const REFUSED = 'Parcels to Bulgaria are not sent from Netherlands yet: no route between them is on';
+    const server = standInServer(
+      openShop({
+        intakePreview: (id: string, kg?: number) =>
+          kg === 3
+            ? { error: { code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: REFUSED, retryable: false } as never }
+            : { data: { parcelId: id, kind: 'peer_send', cashDue: 27.5, currency: 'EUR', weighs: true, ...(kg ? { weighedKg: kg } : {}) } },
+      }),
+    );
+    const app = await runShopApp(server);
+    await app.act((a) => a.setAccept({ parcelId: 'PUD-AB12CD' }));
+    await wait(350);
+    await app.act((a) => a.setIntakeWeighed('3'));
+    await wait(0);
+    expect(app.state.intakeWeighError).toMatchObject({ detail: REFUSED });
+    // Another sticker: at once, neither the weight nor its refusal — and its price is the booking's, never asked at the old weight.
+    await app.act((a) => a.setAccept({ parcelId: 'PUD-XY34ZW' }));
+    expect(app.state.intakeWeighed).toBe('');
+    expect(app.state.intakeWeighError).toBeNull();
+    await wait(350);
+    expect(app.state.preMint).toMatchObject({ parcelId: 'PUD-XY34ZW', weighs: true });
+    expect(app.state.preMint?.weighedKg).toBeUndefined();
+    // The code cleared: the same.
+    await app.act((a) => a.setIntakeWeighed('3'));
+    await wait(0);
+    expect(app.state.intakeWeighError).toMatchObject({ detail: REFUSED });
+    await app.act((a) => a.setAccept({ parcelId: '' }));
+    expect(app.state.intakeWeighed).toBe('');
+    expect(app.state.intakeWeighError).toBeNull();
+    await app.stop();
+  });
 });
 
 /*

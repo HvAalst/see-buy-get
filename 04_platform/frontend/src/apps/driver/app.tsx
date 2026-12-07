@@ -17,7 +17,7 @@ import { FleetSheet } from './screens/FleetSheet';
 import { EndShiftSheet } from './screens/EndShiftSheet';
 import { CoverSheet, coverRowSub, keepsOwnCover } from './screens/DriverCoverCard';
 import { BadgePhotoSheet, badgePhotoRowSub } from './screens/BadgePhotoSheet';
-import { driverNoticeAct } from './notices';
+import { driverNoticeAct, homeAgainFor } from './notices';
 import { useDriverApp, type DriverActions, type DriverState, type Screen } from './useDriverApp';
 import '../../shared/screens.css';
 import './driver.css';
@@ -134,7 +134,8 @@ export function App() {
             {/* 2026-11-02 — what is answered in "Your fleet", a sheet behind the account menu — a fleet's offer, a day on
                 its roster, leaving it — opens it on a tap (the owner: "we must reduce the tapping, so that's why it should
                 open"); every other notice names its own screen (apps/driver/notices.ts). */}
-            <NotificationBell api={notifications} act={driverNoticeAct(t, () => setFleetOpen(true))} />
+            {/* 2026-12-07 — a notice that opens Home reads the driver again first: Home says what the notice says (the review of W5). */}
+            <NotificationBell api={notifications} act={driverNoticeAct(t, () => setFleetOpen(true), homeAgainFor(actions))} />
             {needRefresh ? (
               <button
                 type="button"

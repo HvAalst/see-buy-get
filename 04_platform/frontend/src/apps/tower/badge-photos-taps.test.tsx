@@ -6,6 +6,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { readerLocale, t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
+import { LISTING_PAGE } from '../../shared/ui/Listing';
 import { BadgePhotosPanel } from './screens/QueuesScreen';
 import type { BadgeDisputeRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgeStoppedRow } from './queues';
 import { countryNameOf } from './presence';
@@ -462,6 +463,8 @@ describe('a badge photo said not to be the driver, taken off, or a renewed card'
     await tap(button('tower.badgePhotos.history'));
     await tap(button('tower.badgePhotos.history'));
     expect(host.querySelector('[role="alert"]')?.textContent).toBe('No driver did:glos:neema');
+    // 2026-12-07 — and what the opening before read is not left beside it, saying "none".
+    expect(text()).not.toContain(t('tower.badgePhotos.historyNone'));
     await tap(button('tower.badgePhotos.history'));
     await tap(button('tower.badgePhotos.history'));
     expect(host.querySelector('[role="alert"]')).toBeNull();
@@ -1123,6 +1126,8 @@ describe('a shop or hub where ID numbers typed were not the drivers’', () => {
     await tap(button('tower.badgePhotos.history'));
     await tap(button('tower.badgePhotos.history'));
     expect(host.querySelector('[role="alert"]')?.textContent).toBe('Only SeeBuyGet staff');
+    // 2026-12-07 — and what the opening before read is not left beside it, saying "none".
+    expect(text()).not.toContain(t('tower.badgePhotos.idMissCounters.historyNone'));
     await tap(button('tower.badgePhotos.history'));
     await tap(button('tower.badgePhotos.history'));
     expect(host.querySelector('[role="alert"]')).toBeNull();
@@ -1266,7 +1271,8 @@ describe('a driver stopped by staff, and let drive again', () => {
     expect(button('tower.badgePhotos.stop.againDo')?.disabled).toBe(true);
     await typeInto(fieldOf('tower.badgePhotos.stop.againWhy'), ' Called the driver: their new card, recorded by two of us. ');
     await tap(button('tower.badgePhotos.stop.againDo'));
-    expect(again).toHaveBeenCalledWith('did:glos:otieno', 'Called the driver: their new card, recorded by two of us.');
+    // With the stop it lifts: a stop made again since is refused, not lifted (the second review of W5).
+    expect(again).toHaveBeenCalledWith('did:glos:otieno', 'Called the driver: their new card, recorded by two of us.', AT);
     expect(stop).not.toHaveBeenCalled();
     expect(fieldOf('tower.badgePhotos.stop.againWhy')).toBeFalsy();
     await show({ misses: [{ ...MISSED, stopped: { reason: 'Numbers not theirs', at: AT } }] });
@@ -1285,6 +1291,54 @@ describe('a driver stopped by staff, and let drive again', () => {
     await tap(button('tower.badgePhotos.stop.againAsk'));
     expect(fieldOf('tower.badgePhotos.stop.againWhy')?.value).toBe('');
     expect(button('tower.badgePhotos.stop.againDo')?.disabled).toBe(true);
+  });
+
+  it('stopped and let drive again by others meanwhile: the Stop form is back closed and empty, never open with words written before both (the third review of W5)', async () => {
+    await show({ misses: [MISSED] });
+    await tap(button('tower.badgePhotos.stop.ask'));
+    await typeInto(fieldOf('tower.badgePhotos.stop.why'), 'Words to stop them');
+    // Read again: stopped by somebody else …
+    await show({ misses: [{ ...MISSED, stopped: { reason: 'Stopped first by Juma', at: AT, by: 'Juma Mwangi' } }] });
+    // … and read again: let drive again by a third, for the case that stopped them.
+    await show({ misses: [MISSED] });
+    expect(fieldOf('tower.badgePhotos.stop.why')).toBeFalsy();
+    expect(button('tower.badgePhotos.stop.ask')?.getAttribute('aria-expanded')).not.toBe('true');
+    await tap(button('tower.badgePhotos.stop.ask'));
+    expect(fieldOf('tower.badgePhotos.stop.why')?.value).toBe('');
+    expect(button('tower.badgePhotos.stop.do')?.disabled).toBe(true);
+    expect(stop).not.toHaveBeenCalled();
+  });
+
+  it('the same when the stop was read on no row drawn — their row off its own list meanwhile, and on the second page of drivers stopped (the third review of W5)', async () => {
+    await show({ misses: [MISSED] });
+    await tap(button('tower.badgePhotos.stop.ask'));
+    await typeInto(fieldOf('tower.badgePhotos.stop.why'), 'Words to stop them');
+    // Read again: their row gone from the ID numbers (looked into), and they are among the drivers stopped — after a page of
+    // others stopped longer, so no row of theirs is drawn …
+    const longer = Array.from({ length: LISTING_PAGE }, (_, i) => ({ ...STOPPED, did: `did:glos:longer${i}`, displayName: `Longer ${i}` }));
+    await show({ misses: [], stopped: [...longer, { ...STOPPED, did: MISSED.did, displayName: MISSED.displayName }] });
+    expect(text()).not.toContain(MISSED.displayName);
+    // … then let drive again, and new numbers not theirs bring the row back.
+    await show({ misses: [MISSED], stopped: [] });
+    expect(fieldOf('tower.badgePhotos.stop.why')).toBeFalsy();
+    await tap(button('tower.badgePhotos.stop.ask'));
+    expect(fieldOf('tower.badgePhotos.stop.why')?.value).toBe('');
+  });
+
+  it('stopped again meanwhile, for another reason: words written about the old stop are not shown for the new one, which is lifted by name (the second review of W5)', async () => {
+    const LATER = '2026-12-07T11:00:00.000Z';
+    await show({ stopped: [STOPPED] });
+    await tap(button('tower.badgePhotos.stop.againAsk'));
+    await typeInto(fieldOf('tower.badgePhotos.stop.againWhy'), 'Their office showed the new card');
+    // Lifted by somebody else and stopped again, for a reason not yet read here.
+    const again2 = { ...STOPPED, stopped: { reason: 'Not them at the hub', at: LATER, by: 'Wanjiru Kamau' } };
+    await show({ stopped: [again2] });
+    expect(fieldOf('tower.badgePhotos.stop.againWhy')).toBeFalsy();
+    await tap(button('tower.badgePhotos.stop.againAsk'));
+    expect(fieldOf('tower.badgePhotos.stop.againWhy')?.value).toBe('');
+    await typeInto(fieldOf('tower.badgePhotos.stop.againWhy'), 'Spoken to them at the hub');
+    await tap(button('tower.badgePhotos.stop.againDo'));
+    expect(again).toHaveBeenCalledWith('did:glos:baraka', 'Spoken to them at the hub', LATER);
   });
 
   it('nothing is pressed while the row is being answered', async () => {
@@ -1312,7 +1366,7 @@ describe('a driver stopped by staff, and let drive again', () => {
     await tap(button('tower.badgePhotos.stop.againAsk'));
     await typeInto(fieldOf('tower.badgePhotos.stop.againWhy'), 'Their office showed the new card');
     await tap(button('tower.badgePhotos.stop.againDo'));
-    expect(again).toHaveBeenCalledWith('did:glos:baraka', 'Their office showed the new card');
+    expect(again).toHaveBeenCalledWith('did:glos:baraka', 'Their office showed the new card', AT);
     await show({ stopped: [] });
     expect(text()).not.toContain(t('tower.badgePhotos.stop.title', { n: 0 }));
     expect(button('tower.badgePhotos.stop.againAsk')).toBeUndefined();

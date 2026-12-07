@@ -8,7 +8,7 @@ import { OperationalStore } from '../../foundation/data-firewall/operational-sto
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { Geocoder, GEOCODER } from './geocoder';
-import { CarrierPapers, FleetClockView, FleetManager, FleetManagerKyc, FleetManagerRequirements, FleetManagerStatus, FleetSetupRow, FleetSignupView } from './fleet.types';
+import { CarrierPapers, FleetClockView, FleetManager, FleetManagerKyc, FleetManagerRequirements, FleetManagerStatus, FleetSetupRow, FleetSignupView, FleetStaffStep, FleetStopShown } from './fleet.types';
 import { sameSigner, type Signer } from '../../foundation/entity/same-person';
 import { clockAt, clocksOfCountry, isTimeZone, utcDay, zoneName } from './fleet-clock';
 import { CARRIER_PAPER_KINDS, fleetPapers, lapsedOf, offRoadLine, paperDay, paperLapsesAt, type CarrierCoverProof, type CarrierPaperKind, type PaperStatus } from './papers';
@@ -49,9 +49,14 @@ const fp = (value: string): string => createHash('sha256').update(value.trim().t
  * DRAFT → KYC_PENDING → APPROVED → ACTIVE → SUSPENDED — APPROVED needs vetting + KYC docs; ACTIVE needs
  * a refundable operating bond. Only an ACTIVE manager may register vehicles + onboard drivers. Reuses
  * the GLOS backbone: a DID, the Golden Record in the vault, a tier-2 'fleet-manager' core entry.
+ * 2026-12-07 — SUSPENDED is a closed account (forgetOwner) and nothing else: staff stop an ACTIVE fleet from taking new work
+ * with `stopFleet`, which keeps it ACTIVE so its office signs in and reads why (W5).
  */
 /** An hour as a plan is asked with it: 7:00 or 07:00. */
 const DAY_START = /^([01]?\d|2[0-3]):[0-5]\d$/;
+
+/** 2026-12-07 — how many steps of a fleet's staff history are kept: the newest, the oldest let go. */
+const STAFF_STEPS_KEPT = 50;
 
 @Injectable()
 export class FleetManagerService {
@@ -63,6 +68,11 @@ export class FleetManagerService {
    * to read, and it has no business holding a member of staff's account. Asked when somebody approves.
    */
   private readonly enteredKeys = new PersistentMap<string, string>('pudo-fleet-kyc-entered-keys'); // fleet DID → account
+  /**
+   * 2026-12-07 — WHO OF SEEBUYGET STAFF STOPPED A FLEET, OR LET IT WORK AGAIN, when and why (W5): kept BESIDE the fleet, never on
+   * it, for the same reason as enteredKeys — the record is the fleet's own to read. Oldest first, the last STAFF_STEPS_KEPT.
+   */
+  private readonly staffSteps = new PersistentMap<string, FleetStaffStep[]>('pudo-fleet-staff-steps'); // fleet DID → steps
 
   constructor(
     private readonly dids: DidService,
@@ -391,6 +401,8 @@ export class FleetManagerService {
     for (const a of answered) {
       void this.events.publish(GlosEvent.Pudo.FleetPaperChecked, { did: m.did, kind: a.kind, accepted: true, expiresAt: a.expiresAt }, { source: 'pudo' }).catch(() => undefined);
     }
+    // 2026-12-07 — and whatever was sent: the fleet's open screens read its papers again (the third review of W5).
+    void this.events.publish(GlosEvent.Pudo.FleetPapersRecorded, { did: m.did }, { source: 'pudo' }).catch(() => undefined);
     return m;
   }
 
@@ -513,18 +525,22 @@ export class FleetManagerService {
   /**
    * WHY THIS FLEET MAY NOT TAKE ON NEW WORK, in words a person can act on. Empty when it may.
    *
-   * One gate, two reasons — being suspended, and a lapsed paper the sister behind it enforces — because
-   * they are the same question asked of the same fleet at the same moment, and two gates would have been
-   * two places to forget.
+   * One gate, several reasons — not being active, a stop by SeeBuyGet staff, a paused account, and a lapsed paper the
+   * sister behind it enforces — because they are the same question asked of the same fleet at the same moment, and
+   * several gates would have been several places to forget.
    *
-   * It answers about NEW commitments only. A fleet that is suspended or out of licence halfway through a
+   * It answers about NEW commitments only. A fleet that is stopped or out of licence halfway through a
    * run must still deliver, sign the note and be settled: stopping that would strand somebody's cargo and
    * lose the delivery signature, which punishes the shipper for the carrier's paperwork.
+   *
+   * 2026-12-07 — a stop says who stopped it (SeeBuyGet staff) and never why: a shipper booking a run reads this line, and the
+   * reason is the fleet's and staff's (W5).
    */
   tradingBlocks(did: string, now = Date.now()): string[] {
     const m = this.managers.get(did);
     if (!m) return ['We do not know this fleet'];
     if (m.status !== 'ACTIVE') return [`${m.companyName} is ${m.status.toLowerCase().replace('_', ' ')} on the network`];
+    if (m.stoppedByStaff) return [`SeeBuyGet staff stopped ${m.companyName}`];
     // Its owner muted the account: no new commitment, and what it is already carrying is finished (above).
     if (this.rest?.isResting(did)) return [`${m.companyName} has paused its account`];
 
@@ -540,6 +556,7 @@ export class FleetManagerService {
     const m = this.managers.get(did);
     if (!m) return [said('refuse.fleetManager.block.unknown')];
     if (m.status !== 'ACTIVE') return [said('refuse.fleetManager.block.status', { company: m.companyName, status: codeSaid('fleetManagerWords', m.status) })];
+    if (m.stoppedByStaff) return [said('refuse.fleetManager.block.stopped', { company: m.companyName })];
     if (this.rest?.isResting(did)) return [said('refuse.fleetManager.block.paused', { company: m.companyName })];
 
     const enforced = new Set(this.enforcedFor(m));
@@ -573,12 +590,84 @@ export class FleetManagerService {
     m.contactPhone = '';
     delete m.contactEmail;
     m.status = 'SUSPENDED';
+    // 2026-12-07 — a closed account is not also stopped: there is nothing left to lift. Its staff history stays with staff.
+    delete m.stoppedByStaff;
     this.managers.set(did, m);
     this.dids.forgetController(did);
   }
 
-  suspend(did: string): FleetManager {
-    return this.transition(this.require(did), 'SUSPENDED');
+  /**
+   * 2026-12-07 — STOP THIS FLEET (the owner: "Still many weaknesses, fix them as well", W5). It was `suspend`: no reason, nobody
+   * named, nobody told, no way back, and the fleet marked as a closed account is, so its office could not even sign in to read
+   * why. Now staff write why, from their own sign-in. The fleet takes on nothing new (tradingBlocks, and every door its drivers
+   * use through FleetService.takesNew) and finishes what it took on before. It stays ACTIVE: its office signs in and reads why.
+   * Who did it is a step in the fleet's staff history, staff's alone. Refused before anything is written.
+   */
+  stopFleet(did: string, reason: string | undefined, by?: string, now: number = Date.now()): FleetManager {
+    const m = this.require(did);
+    if (m.status === 'SUSPENDED') throw refused('INVALID_STATE', said('refuse.fleetManager.stopAccountClosed'));
+    if (m.status !== 'ACTIVE') throw refused('INVALID_STATE', said('refuse.fleetManager.stopNotWorkingYet', { company: m.companyName }));
+    if (m.stoppedByStaff) throw refused('INVALID_STATE', said('refuse.fleetManager.alreadyStopped'));
+    const why = reason?.trim();
+    if (!why) throw refused('REASON_REQUIRED', said('refuse.fleetManager.stopNeedsWhy'));
+    m.stoppedByStaff = { reason: why.slice(0, 500), at: new Date(now).toISOString() };
+    this.managers.set(did, m);
+    this.noteStaffStep(did, { act: 'stopped', ...(by ? { by } : {}), reason: m.stoppedByStaff.reason }, now);
+    void this.events
+      .publish(GlosEvent.Pudo.FleetStopped, { did, company: m.companyName, reason: m.stoppedByStaff.reason }, { source: 'pudo' })
+      .catch(() => undefined);
+    return m;
+  }
+
+  /**
+   * 2026-12-07 — LET IT WORK AGAIN (staff, with why): the stop is lifted, a step in the staff history, its office and drivers told.
+   * `stoppedAt`: when the stop staff read was made. A stop made again since, for a reason they have not seen, is refused, not lifted
+   * with words written about the old one (the second review of W5).
+   */
+  letWorkAgain(did: string, reason: string | undefined, by?: string, now: number = Date.now(), stoppedAt?: string): FleetManager {
+    const m = this.require(did);
+    if (!m.stoppedByStaff) throw refused('INVALID_STATE', said('refuse.fleetManager.notStopped'));
+    if (stoppedAt !== undefined && stoppedAt !== m.stoppedByStaff.at) throw refused('INVALID_STATE', said('refuse.fleetManager.stoppedAgainSince'));
+    const why = reason?.trim()?.slice(0, 500);
+    if (!why) throw refused('REASON_REQUIRED', said('refuse.fleetManager.workAgainNeedsWhy'));
+    delete m.stoppedByStaff;
+    this.managers.set(did, m);
+    this.noteStaffStep(did, { act: 'workAgain', ...(by ? { by } : {}), reason: why }, now);
+    void this.events
+      .publish(GlosEvent.Pudo.FleetWorksAgain, { did, company: m.companyName, reason: why }, { source: 'pudo' })
+      .catch(() => undefined);
+    return m;
+  }
+
+  /**
+   * Whether staff stopped this fleet. Never throws: the board, the offers and every driver's door ask it. 2026-12-07 — `at` (ms):
+   * stopped AT that moment — a take-in a counter made with no signal before the stop, sent once the signal came back, is judged as
+   * when it was made, as its price card is (the second review of W5). Without it: now.
+   */
+  isStopped(did: string | undefined, at?: number): boolean {
+    const stop = did ? this.managers.get(did)?.stoppedByStaff : undefined;
+    if (!stop) return false;
+    if (at == null) return true;
+    const since = Date.parse(stop.at);
+    return !Number.isFinite(since) || since <= at;
+  }
+
+  /** The stop as staff read it: when, why, and who did it, from the staff history, where the name is staff's alone. */
+  stopOf(did: string): FleetStopShown | undefined {
+    const stop = this.managers.get(did)?.stoppedByStaff;
+    if (!stop) return undefined;
+    const step = [...(this.staffSteps.get(did) ?? [])].reverse().find((s) => s.act === 'stopped');
+    return { ...stop, ...(step?.by ? { by: step.by } : {}) };
+  }
+
+  /** Who stopped this fleet or let it work again, when and why: newest first. Staff's alone. */
+  staffHistory(did: string): FleetStaffStep[] {
+    return [...(this.staffSteps.get(did) ?? [])].reverse();
+  }
+
+  private noteStaffStep(did: string, step: Omit<FleetStaffStep, 'at'>, now: number): void {
+    const steps = [...(this.staffSteps.get(did) ?? []), { ...step, at: new Date(now).toISOString() }];
+    this.staffSteps.set(did, steps.slice(-STAFF_STEPS_KEPT));
   }
 
   isActive(did: string): boolean {
@@ -627,6 +716,8 @@ export class FleetManagerService {
         // The code is the office's way in once the fleet is active, and staff are who pass it on.
         ...(m.status === 'ACTIVE' && m.loginCode ? { loginCode: m.loginCode } : {}),
         ...(m.signedUpAt ? { signedUpAt: m.signedUpAt } : {}),
+        // 2026-12-07 — stopped by staff: when, why, and who (this list is staff's alone, W5).
+        ...(m.stoppedByStaff ? { stopped: this.stopOf(m.did)! } : {}),
       }));
   }
 
@@ -684,6 +775,8 @@ export class FleetManagerService {
     // fleet's and staff's, nobody else's.
     delete view.kycRejection;
     delete view.papers;
+    // 2026-12-07 — a stop and staff's words about it are the fleet's and staff's (W5); a shipper booking reads only the block line.
+    delete view.stoppedByStaff;
     return view;
   }
 
@@ -716,6 +809,9 @@ export class FleetManagerService {
 
   private transition(m: FleetManager, status: FleetManagerStatus): FleetManager {
     m.status = status;
+    // 2026-12-07 — written at once: an activation (the bond, the code) or a decision on its papers was kept only by the store's
+    // backstop flush, and a restart inside that window lost it (found while fixing W5).
+    this.managers.set(m.did, m);
     return m;
   }
 

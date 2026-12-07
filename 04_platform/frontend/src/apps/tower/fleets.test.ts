@@ -28,6 +28,15 @@ describe('fleetStep — what is next for a fleet, and whose it is', () => {
     expect(fleetStep(row({ status: 'ACTIVE', papers: papers(true), loginCode: 'FM-ABC123' }))).toBe('active');
     expect(fleetStep(row({ status: 'SUSPENDED' }))).toBe('suspended');
   });
+  // 2026-12-07 — W5: a stop by staff leaves the fleet ACTIVE (its office signs in, what is under way is finished) and is its own
+  // step, never the closed account's; nothing waits on this reader for it.
+  it('a fleet stopped by staff is still active, and stopped — not closed, and not waiting on anybody', () => {
+    const stopped = row({ status: 'ACTIVE', papers: papers(false), loginCode: 'FM-ABC123', stopped: { reason: 'Two parcels missing', at: '2026-12-07T08:00:00.000Z', by: 'Brian Mwangi' } });
+    expect(fleetStep(stopped)).toBe('stopped');
+    expect(fleetsWaitingOnMe([stopped])).toBe(0);
+    // A closed account is closed, whatever a stop said before it.
+    expect(fleetStep(row({ status: 'SUSPENDED', stopped: { reason: 'x', at: 'y' } }))).toBe('suspended');
+  });
 });
 
 describe('papersOf — the pictures on record, in the order they were asked for', () => {

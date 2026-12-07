@@ -45,9 +45,14 @@ export function RunsScreen({ state, actions }: { state: FleetState; actions: Fle
           shipper's board drops these runs silently, so this is the one place the reason is said. (It first
           went in beside the currency note, inside the new-run form — below every run, where the one fleet
           it is for would scroll past a list of runs nobody could book before reaching it.) */}
-      {state.notOffered.length ? <Note tone="danger" icon="block" title={t('fleet.runs.notOfferedTitle')} detail={t('fleet.runs.notOffered', { why: state.notOffered.join('; ') })} /> : null}
+      {/* 2026-12-07 — stopped by SeeBuyGet staff (W5): not a paper to renew, so not that note's way out; why is on the dashboard. */}
+      {state.dashboard?.stopped ? (
+        <Note tone="danger" icon="block" title={t('fleet.runs.notOfferedTitle')} detail={t('fleet.runs.stoppedDetail')} />
+      ) : state.notOffered.length ? (
+        <Note tone="danger" icon="block" title={t('fleet.runs.notOfferedTitle')} detail={t('fleet.runs.notOffered', { why: state.notOffered.join('; ') })} />
+      ) : null}
 
-      {state.error ? <ErrorNote error={state.error} onRetry={actions.refresh} /> : null}
+      {state.error ? <ErrorNote error={state.error} onRetry={actions.refresh} asSaid /> : null}
 
       {runs.length === 0 ? (
         <Card>
@@ -66,10 +71,12 @@ export function RunsScreen({ state, actions }: { state: FleetState; actions: Fle
       )}
 
       {/* No published line, no form. Offering one would be a form whose only possible outcome is a refusal,
-          so the screen says what to do instead — which is on a different tab. */}
+          so the screen says what to do instead — which is on a different tab. 2026-12-07 — not while SeeBuyGet staff have
+          stopped the fleet: a line cannot be proposed then either, so it says what the note at the top says (the third review
+          of W5). A lapsed paper does not stop a line being proposed. */}
       {lines.length === 0 ? (
         <Card title={t('fleet.runs.newTitle')}>
-          <p class="hint">{t('fleet.runs.noLines')}</p>
+          <p class="hint">{t(state.dashboard?.stopped ? 'fleet.runs.notTakingHint' : 'fleet.runs.noLines')}</p>
         </Card>
       ) : (
         <NewRun state={state} actions={actions} lines={lines} />
@@ -408,6 +415,9 @@ function NewRun({ state, actions, lines }: { state: FleetState; actions: FleetAc
   const fleetVehicles = state.vehicles.filter((v) => v.status === 'ACTIVE');
   const chosen = fleetVehicles.find((v) => v.vehicleId === f.vehicleId);
   const blocker = runBlocker(f, Date.now(), chosen?.capacityKg);
+  // 2026-12-07 — stopped by SeeBuyGet staff, or a paper of the company's lapsed: the note at the top of the screen says why, and a
+  // run declared now could only be refused (assertMayTakeWork), so the button is not offered (the second review of W5).
+  const notTaking = Boolean(state.dashboard?.stopped) || state.notOffered.length > 0;
 
   return (
     <Card title={t('fleet.runs.newTitle')}>
@@ -608,12 +618,12 @@ function NewRun({ state, actions, lines }: { state: FleetState; actions: FleetAc
       </div>
 
       <div style="margin-top:14px">
-        <Button chevron={false} disabled={blocker !== null} busy={state.busy === 'run'} onClick={() => void actions.declareRun()}>
+        <Button chevron={false} disabled={notTaking || blocker !== null} busy={state.busy === 'run'} onClick={() => void actions.declareRun()}>
           {t('fleet.runs.cta')}
         </Button>
         {/* Said BEFORE the server has to. Every one of these is a refusal it would give anyway, and being
             told at the end of a long form is how a person learns to distrust the form. */}
-        {blocker ? <p class="hint" style="margin-top:8px">{t(blocker)}</p> : null}
+        {notTaking ? <p class="hint" style="margin-top:8px">{t('fleet.runs.notTakingHint')}</p> : blocker ? <p class="hint" style="margin-top:8px">{t(blocker)}</p> : null}
       </div>
     </Card>
   );

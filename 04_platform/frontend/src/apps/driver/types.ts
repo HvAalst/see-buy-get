@@ -88,6 +88,11 @@ export interface DriverRecord {
    * until the number of their own ID card is on record (the server refuses every new load and shift in its own words).
    */
   idHold?: { reference: string; at: string };
+  /**
+   * 2026-12-07 — the fleet they drive for is stopped by SeeBuyGet staff (W5): they still start shifts, deliver what they carry and
+   * collect what they claimed before; nothing new is taken. Only the company is sent here: staff's words go to the fleet office.
+   */
+  fleetStopped?: { company: string };
 }
 
 /** R5 — one row of the driver jobs + earnings register (a claimed freight haul). No buyer identity. */

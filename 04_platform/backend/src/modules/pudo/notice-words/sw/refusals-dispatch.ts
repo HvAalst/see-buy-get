@@ -59,6 +59,7 @@ export const SW_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.thisOrderIsItCan2': 'Hali ya oda hii: {status} — haiwezi tena kupitishwa kwingine',
   'refuse.dispatch.thisOrderIsAlreadyOn': 'Oda hii tayari imetolewa kwa washirika wako',
   'refuse.dispatch.youHaveNoPartnerFleet2': 'Huna kampuni ya magari mshirika yako mwenyewe ya kuipitishia',
+  'refuse.dispatch.noOnwardPartnerTakesWorkNow': 'Hakuna kampuni mshirika unayoweza kuipitishia oda hii inayoweza kuchukua oda kwa sasa — jaribu tena baadaye',
   'refuse.dispatch.thisOrderIsNotOn': 'Oda hii haijatolewa kwa ofa',
   'refuse.dispatch.noSuchOfferItMay': 'Hakuna ofa kama hiyo — huenda imechukuliwa, au imerudishwa',
   'refuse.dispatch.sayWhyYouAreGiving': 'Eleza kwa nini unairudisha',

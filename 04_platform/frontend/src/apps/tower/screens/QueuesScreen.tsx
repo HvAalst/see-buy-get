@@ -1,7 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { IdNumberNote } from '../../../shared/ui/IdNumberNote';
 import type { SbgError } from '../../../lib/sbg';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon, Listing, useKept, useKeptStore, type Kept } from '../../../shared/ui';
 import { DocumentStrip } from './DocumentStrip';
 import { renewalBlocker } from '../../../shared/papers';
@@ -876,6 +876,11 @@ export function BadgePhotosPanel({ state, actions }: { state: TowerState; action
   const t = useT();
   const rows = state.badgePhotos;
   const kept = useKeptStore();
+  // 2026-12-07 — every driver read as stopped, on whichever list and page: words written to stop them before are forgotten, so a
+  // stop and a lift made by others meanwhile never bring the form back open with them (the third review of W5).
+  useEffect(() => {
+    for (const row of state.badgeStopped ?? []) forgetStopWords(kept, row.did);
+  }, [state.badgeStopped, kept]);
   return (
     <section class="cons__panel">
       <div class="cons__panelhead">
@@ -1292,6 +1297,8 @@ function CounterHistory({ did, actions }: { did: string; actions: TowerActions }
     const mine = ++asked.current;
     setAsking(true);
     setRefusal(null);
+    // 2026-12-07 — what an earlier opening read is not shown as now: a read that then fails would leave it beside the error.
+    setSteps(null);
     const r = await actions.counterHistory(did);
     if (mine !== asked.current) return;
     setAsking(false);
@@ -1425,10 +1432,30 @@ function BadgeStoppedRowView({ row, state, actions, kept }: { row: BadgeStoppedR
  * one of us lets them drive again. Each with why, which the driver and their office are shown; who did it is kept in the badge
  * photo history, staff's alone. `where` keeps one list's words apart from another's for the same driver.
  */
-function DriverStop({ row, where, state, actions, kept, after }: { row: { did: string; stopped?: DriverStopShown }; where: 'dispute' | 'idmiss' | 'found' | 'stopped'; state: TowerState; actions: TowerActions; kept: Kept; after?: () => void }) {
+/** The lists a driver's stop form is on: what it types is kept apart for each. */
+const DRIVER_STOP_WHERE = ['dispute', 'idmiss', 'found', 'stopped'] as const;
+
+/**
+ * 2026-12-07 — words written to stop a driver, forgotten once the driver is seen stopped — by anyone (the third review of W5). The
+ * form is keyed 'stop' again after a lift, and would otherwise open with words written before a stop and a lift made by others
+ * meanwhile, ready to stop the driver again for a case just cleared. Exported so it is tested.
+ */
+export function forgetStopWords(kept: Kept, did: string): void {
+  for (const where of DRIVER_STOP_WHERE) {
+    kept.delete(`driver-stop-open:${where}:stop:${did}`);
+    kept.delete(`driver-stop-why:${where}:stop:${did}`);
+  }
+}
+
+function DriverStop({ row, where, state, actions, kept, after }: { row: { did: string; stopped?: DriverStopShown }; where: (typeof DRIVER_STOP_WHERE)[number]; state: TowerState; actions: TowerActions; kept: Kept; after?: () => void }) {
   const t = useT();
   const stopped = row.stopped;
   const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  // The row shows a stop: its stop words go, here too — a driver found by their badge number is on no list read again.
+  const stoppedAt = stopped?.at;
+  useEffect(() => {
+    if (stoppedAt) forgetStopWords(kept, row.did);
+  }, [stoppedAt, row.did, kept]);
   return (
     <>
       {stopped ? (
@@ -1438,17 +1465,20 @@ function DriverStop({ row, where, state, actions, kept, after }: { row: { did: s
             : t('tower.badgePhotos.stop.stoppedNoName', { when: when(stopped.at), reason: stopped.reason })}
         </p>
       ) : null}
-      {/* Keyed by what it does: a stop made by somebody else meanwhile turns it into "Let them drive again" with empty words, so
-          words written to stop a driver are never sent as why they may drive again. */}
-      <DriverStopAct key={stopped ? 'again' : 'stop'} again={Boolean(stopped)} did={row.did} where={where} state={state} actions={actions} kept={kept} after={after} />
+      {/* Keyed by what it does, and by the stop it lifts: a stop made by somebody else meanwhile turns it into "Let them drive
+          again" with empty words, so words written to stop a driver are never sent as why they may drive again; and a stop made
+          again since empties it too, so words about the old one are never sent for the new one (the second review of W5). The
+          server is told which stop it lifts, and refuses another. */}
+      <DriverStopAct key={stopped ? `again:${stopped.at}` : 'stop'} again={Boolean(stopped)} stoppedAt={stopped?.at} did={row.did} where={where} state={state} actions={actions} kept={kept} after={after} />
     </>
   );
 }
 
-function DriverStopAct({ again, did, where, state, actions, kept, after }: { again: boolean; did: string; where: string; state: TowerState; actions: TowerActions; kept: Kept; after?: () => void }) {
+function DriverStopAct({ again, stoppedAt, did, where, state, actions, kept, after }: { again: boolean; stoppedAt?: string; did: string; where: string; state: TowerState; actions: TowerActions; kept: Kept; after?: () => void }) {
   const t = useT();
   const busy = state.busyId === did;
-  const mode = again ? 'again' : 'stop';
+  // What is kept for the form, by the stop it lifts too: words kept for an older stop are not shown for a newer one.
+  const mode = again ? `again:${stoppedAt ?? ''}` : 'stop';
   const [open, setOpen] = useKept<boolean>(kept, `driver-stop-open:${where}:${mode}:${did}`, false);
   const [why, setWhy] = useKept<string>(kept, `driver-stop-why:${where}:${mode}:${did}`, '');
   const [refusal, setRefusal] = useState<SbgError | null>(null);
@@ -1487,7 +1517,7 @@ function DriverStopAct({ again, did, where, state, actions, kept, after }: { aga
               disabled={busy || !why.trim()}
               onClick={async () => {
                 const said = why.trim();
-                const r = again ? await actions.letDriverDriveAgain(did, said) : await actions.stopDriver(did, said);
+                const r = again ? await actions.letDriverDriveAgain(did, said, stoppedAt) : await actions.stopDriver(did, said);
                 setRefusal(r);
                 if (r) return;
                 setOpen(false);
@@ -1716,6 +1746,8 @@ function BadgeHistory({ did, actions }: { did: string; actions: TowerActions }) 
     const mine = ++asked.current;
     setAsking(true);
     setRefusal(null);
+    // 2026-12-07 — what an earlier opening read is not shown as now: a read that then fails would leave it beside the error.
+    setSteps(null);
     const r = await actions.badgePhotoHistory(did);
     if (mine !== asked.current) return;
     setAsking(false);

@@ -23677,6 +23677,7 @@
             "description": ""
           }
         },
+        "summary": "PG2 — what the counter must know about a scanned parcel BEFORE confirming intake: what it is, what\n cash is due, where it goes. Field-picked (no phones, no handover secrets) and pinned to the acting\n shop — the same WRONG_PUDO rule the intake itself enforces, so the answer doubles as \"is this mine\n to take in\".",
         "tags": [
           "Sbg"
         ]
@@ -25828,9 +25829,77 @@
         ]
       }
     },
-    "/v1/sbg/fleet/managers/{did}/suspend": {
+    "/v1/sbg/fleet/managers/{did}/stop": {
       "post": {
-        "operationId": "Sbg.suspendManager",
+        "operationId": "Sbg.stopFleet",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetStopDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-07 — STAFF STOP A FLEET (W5; it replaced a bare \"suspend\" that took no reason, named nobody, had no way back and\ntold no one): with why, which its office is shown and its drivers are not; by the member of staff's own sign-in on a live\nserver. From then it takes on nothing new — what it already carries, and what was already ordered of it, is finished — and\nthe office and its drivers are told. Its account is not closed: it signs in, and sees why.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/managers/{did}/work-again": {
+      "post": {
+        "operationId": "Sbg.letFleetWorkAgain",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetWorkAgainDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-07 — the way back from a staff stop (W5): with why, and by whom; the office and its drivers are told.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/managers/{did}/staff-history": {
+      "get": {
+        "operationId": "Sbg.fleetStaffHistory",
         "parameters": [
           {
             "name": "did",
@@ -25842,17 +25911,11 @@
           }
         ],
         "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FleetManager"
-                }
-              }
-            }
+          "200": {
+            "description": ""
           }
         },
+        "summary": "2026-12-07 — every stop and every way back of a fleet, newest first, with who did it and why. Staff only (W5).",
         "tags": [
           "Sbg"
         ]
@@ -28852,7 +28915,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BadgePhotoReasonDto"
+                "$ref": "#/components/schemas/DriveAgainDto"
               }
             }
           }
@@ -81420,6 +81483,21 @@
           }
         }
       },
+      "FleetStop": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "at"
+        ]
+      },
       "FleetManager": {
         "type": "object",
         "properties": {
@@ -81508,6 +81586,14 @@
           "signedUpAt": {
             "type": "string",
             "description": "WHEN IT SIGNED ITSELF UP on the front page (the user, 2026-10-23: \"a clear sign up form that can be checked by sbg\nstaff\"). Absent for a fleet staff registered. Such a fleet sent its own papers, so any one member of staff may\napprove them, and a refusal goes back to the fleet, which sends them again."
+          },
+          "stoppedByStaff": {
+            "description": "2026-12-07 — STOPPED BY SEEBUYGET STAFF (W5): when and why, never who. Its status stays ACTIVE: the office signs in and reads\nwhy. Read through FleetManagerService.isStopped / stopOf; anybody outside the fleet and staff is never shown it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FleetStop"
+              }
+            ]
           }
         },
         "required": [
@@ -84245,6 +84331,34 @@
         "required": [
           "approve"
         ]
+      },
+      "FleetStopDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "by": {
+            "type": "string"
+          }
+        }
+      },
+      "FleetWorkAgainDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "by": {
+            "type": "string"
+          },
+          "stoppedAt": {
+            "type": "string",
+            "maxLength": 40
+          }
+        }
       },
       "VehicleDocumentsDto": {
         "type": "object",
@@ -87126,6 +87240,22 @@
         "required": [
           "approve"
         ]
+      },
+      "DriveAgainDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "by": {
+            "type": "string"
+          },
+          "stoppedAt": {
+            "type": "string",
+            "maxLength": 40
+          }
+        }
       },
       "SuggestVehicleDto": {
         "type": "object",

@@ -1259,6 +1259,14 @@ export function createOperatorApi(sbg: SbgClient) {
     decideFleetKyc: (did: string, body: { approve: boolean; by?: string; reason?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/managers/{did}/kyc-decision', { params: { path: { did } }, body: body as never })),
     recordFleetBond: (did: string) => sbg.request((c) => c.POST('/v1/sbg/fleet/managers/{did}/bond', { params: { path: { did } } })),
+    /**
+     * 2026-12-07 — STAFF STOP A FLEET (W5): it takes on nothing new, finishes what it carries; its office is shown why, its drivers
+     * only that it is stopped. And the way back. Who did it is kept in the fleet's staff history.
+     */
+    stopFleet: (did: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fleet/managers/{did}/stop', { params: { path: { did } }, body })),
+    letFleetWorkAgain: (did: string, body: { reason: string; by?: string; stoppedAt?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/fleet/managers/{did}/work-again', { params: { path: { did } }, body })),
+    fleetStaffHistory: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/managers/{did}/staff-history', { params: { path: { did } } })),
 
     /**
      * HUBS THAT SIGNED THEMSELVES UP, waiting for somebody to look at their papers (the ISO 28000 check: "hubs are not
@@ -1337,7 +1345,7 @@ export function createOperatorApi(sbg: SbgClient) {
      */
     stopDriver: (did: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/stop', { params: { path: { did } }, body })),
     /** 2026-12-06 — …and let drive again, with why, which the driver and their office are shown. */
-    letDriverDriveAgain: (did: string, body: { reason: string; by?: string }) =>
+    letDriverDriveAgain: (did: string, body: { reason: string; by?: string; stoppedAt?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/drive-again', { params: { path: { did } }, body })),
     findBadgePhoto: (badge: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/badge-photos/find', { params: { query: { badge } } })),
     readRenewedId: (did: string, body: { idNumber: string; foreignDocument?: boolean; by?: string }) =>

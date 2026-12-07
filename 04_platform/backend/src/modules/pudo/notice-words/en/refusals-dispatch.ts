@@ -61,6 +61,9 @@ export const EN_REFUSALS_DISPATCH = {
   'refuse.dispatch.thisOrderIsItCan2': 'This order is {status} — it can no longer be passed on',
   'refuse.dispatch.thisOrderIsAlreadyOn': 'This order is already on offer to your partners',
   'refuse.dispatch.youHaveNoPartnerFleet2': 'You have no partner fleet of your own to pass it on to',
+  // 2026-12-07 — of one order: every fleet it could go on to is stopped. Never "none of your partners": the fleet it was ordered
+  // from may still work, and is not asked to take its own order back this way (the third review of W5).
+  'refuse.dispatch.noOnwardPartnerTakesWorkNow': 'None of the partner fleets you could pass this order on to can take on orders right now — try again later',
   'refuse.dispatch.thisOrderIsNotOn': 'This order is not on offer',
   'refuse.dispatch.noSuchOfferItMay': 'No such offer — it may have been taken, or taken back',
   'refuse.dispatch.sayWhyYouAreGiving': 'Say why you are giving it back',

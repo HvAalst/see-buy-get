@@ -149,6 +149,7 @@ export const EN_REFUSALS_BUSINESS = {
   'refuse.contract.endedThisContractBeforeYou': '{fleetName} ended this contract before you answered',
   'refuse.contract.thisContractHasAlreadyEnded': 'This contract has already ended',
   'refuse.contract.theContractWithHasEnded': 'The contract with {fleetName} has ended — orders under it cannot be placed',
+  'refuse.contract.fleetStopped': 'SeeBuyGet staff stopped {fleetName}: no new order goes to it until it may work again. Orders already placed are still delivered',
   'refuse.contract.theContractStartsOn': 'The contract starts on {startsOn}',
   'refuse.contract.theContractRanUntil': 'The contract ran until {endsOn}',
   'refuse.contract.aStartDateIsA': 'A start date is a calendar day (YYYY-MM-DD)',

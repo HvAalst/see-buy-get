@@ -1,4 +1,4 @@
-import type { Translate } from '../../shared/i18n';
+import type { MessageKey, Translate } from '../../shared/i18n';
 
 /**
  * A FLEET IS SET UP — the console's side of it.
@@ -41,6 +41,23 @@ export interface FleetSetupRow {
   loginCode?: string;
   /** It signed itself up on the front page: it sends its own papers, and sends them again if they come back. */
   signedUpAt?: string;
+  /** 2026-12-07 — stopped by SeeBuyGet staff (W5): since when, why, and which of us — staff read the name, the fleet never does. */
+  stopped?: FleetStop;
+}
+
+/** 2026-12-07 — a staff stop of a fleet, as staff read it (W5). */
+export interface FleetStop {
+  reason: string;
+  at: string;
+  by?: string;
+}
+
+/** 2026-12-07 — one step of a fleet's staff history: stopped, or let work again — by whom, when, why. Newest first (W5). */
+export interface FleetStaffStep {
+  act: 'stopped' | 'workAgain';
+  at: string;
+  by?: string;
+  reason: string;
 }
 
 /**
@@ -52,13 +69,25 @@ export interface FleetSetupRow {
  * `theirs`: a fleet that signed itself up and whose papers came back. It sends them again from the front page — it was
  * emailed the reason — so it waits on the fleet, not on us, and is not counted as waiting on anybody here.
  */
-export type FleetStep = 'papers' | 'theirs' | 'approve' | 'colleague' | 'bond' | 'active' | 'suspended';
-export function fleetStep(row: Pick<FleetSetupRow, 'status' | 'papers' | 'signedUpAt'>): FleetStep {
+export type FleetStep = 'papers' | 'theirs' | 'approve' | 'colleague' | 'bond' | 'active' | 'stopped' | 'suspended';
+export function fleetStep(row: Pick<FleetSetupRow, 'status' | 'papers' | 'signedUpAt' | 'stopped'>): FleetStep {
   if (row.status === 'DRAFT') return row.signedUpAt ? 'theirs' : 'papers';
   if (row.status === 'KYC_PENDING') return row.papers?.enteredByMe ? 'colleague' : 'approve';
   if (row.status === 'APPROVED') return 'bond';
-  if (row.status === 'ACTIVE') return 'active';
+  // 2026-12-07 — stopped by staff (W5): still active — its office signs in — and taking on nothing new.
+  if (row.status === 'ACTIVE') return row.stopped ? 'stopped' : 'active';
+  // A closed account: since W5 the only way a fleet is SUSPENDED.
   return 'suspended';
+}
+
+/**
+ * 2026-12-07 — a fleet's status in words, where a list shows every fleet (the second review of W5): active; its account closed (since
+ * W5 the only SUSPENDED); or still joining the network, where it is set up. Never the raw code beside a translated stop.
+ */
+export function fleetStatusWord(status: string): MessageKey {
+  if (status === 'ACTIVE') return 'tower.fleets.step.active';
+  if (status === 'SUSPENDED') return 'tower.fleets.step.suspended';
+  return 'tower.approvals.title';
 }
 
 /** The pictures on record, in the order they were asked for. */

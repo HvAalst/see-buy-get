@@ -104,6 +104,8 @@ export const NL_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fleetOverflow.youHaveNoPartnerFleet': 'Je hebt geen partnerwagenpark om aan aan te bieden — noem er eerst een, en laat ze jouw code invullen',
   'refuse.fleetOverflow.youHaveNoPartnerFleet2': 'Je hebt geen eigen partnerwagenpark om werk aan door te geven — noem er eerst een, en laat ze jouw code invullen',
   'refuse.fleetOverflow.noSuchOrder': 'Zo’n bestelling bestaat niet',
+  'refuse.fleetOverflow.partnerStopped': 'Je vervoerder is stilgezet door medewerkers van SeeBuyGet: hij neemt geen order van een partner aan tot hij weer mag werken',
+  'refuse.fleetOverflow.noPartnerTakesWorkNow': 'Geen van je partnervervoerders kan op dit moment orders aannemen — probeer het later opnieuw',
   'refuse.fleetOverflow.hasNotSaidItsOrders': '{fleetName} heeft niet gezegd dat zijn bestellingen doorgegeven mogen worden — rij hem zelf, of geef hem terug',
   'refuse.fleetOverflow.chooseAtLeastOneOrder': 'Kies minstens één bestelling',
   'refuse.fleetOverflow.atMostOrdersAtA': 'Hoogstens {MAX_HAND_ON_BATCH} bestellingen tegelijk',

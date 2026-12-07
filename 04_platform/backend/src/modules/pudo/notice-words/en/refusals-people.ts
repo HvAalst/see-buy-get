@@ -125,6 +125,8 @@ export const EN_REFUSALS_PEOPLE = {
   'refuse.driver.alreadyStopped': 'This driver is stopped already',
   'refuse.driver.stopNeedsWhy': 'Say why the driver is stopped: the driver and their office are shown your words',
   'refuse.driver.notStopped': 'This driver is not stopped: there is nothing to lift',
+  // 2026-12-07 — "Let them drive again" sent for a stop made again since (the second review of W5).
+  'refuse.driver.stoppedAgainSince': 'This driver was stopped again since you read their record, for a reason you have not seen: read it again before you lift the stop',
   'refuse.driver.driveAgainNeedsWhy': 'Say why the driver may drive again: the driver and their office are shown your words',
   'refuse.driver.fleetDepotAddress': 'A fleet’s driver carries for the fleet: the fleet’s depot is the carrier’s address on the notes',
   'refuse.driver.businessAddress': 'Give your business address, or pin the station you work from',
@@ -138,6 +140,7 @@ export const EN_REFUSALS_PEOPLE = {
   'refuse.driver.helpersSay': 'Say how many helpers work with you: none, one or two',
   'refuse.driver.notFound': 'Driver not found: {did}',
   'refuse.driver.offRoad.stopped': 'SeeBuyGet staff stopped you from driving on {day}: {reason}',
+  'refuse.driver.offRoad.fleetStopped': 'your fleet, {company}, is stopped by SeeBuyGet staff — deliver what you carry as usual; nothing new is taken on until it may work again',
   'refuse.driver.offRoad.opens': 'SeeBuyGet opens in {country} soon: shifts start the day it opens',
   'refuse.driver.offRoad.idHold': 'the national ID on your registration went to somebody else (reference {reference}) — put the number of your own ID card on record, in Settings, and you can drive again',
   'refuse.driver.offRoad.betweenOwn': 'you are not in a fleet — you left {company} on {day}, and a fleet has to offer you a place first',
@@ -145,6 +148,7 @@ export const EN_REFUSALS_PEOPLE = {
   // 2026-12-07 — the same reasons said ABOUT the driver, to their office or staff, after the driver's name (a paper's line and
   // the country's opening read the same to both).
   'refuse.driver.offRoadOf.stopped': 'SeeBuyGet staff stopped them from driving on {day}: {reason}',
+  'refuse.driver.offRoadOf.fleetStopped': 'their fleet, {company}, is stopped by SeeBuyGet staff — what they carry is still delivered',
   'refuse.driver.offRoadOf.idHold': 'the national ID on their registration went to somebody else (reference {reference}) — they drive again once they put the number of their own ID card on record, in their Settings',
   'refuse.driver.offRoadOf.betweenOwn': 'they are not in a fleet — they left {company} on {day}, and a fleet has to offer them a place first',
   'refuse.driver.offRoadOf.betweenTook': 'they are not in a fleet — {company} took them off on {day}, and a fleet has to offer them a place first',

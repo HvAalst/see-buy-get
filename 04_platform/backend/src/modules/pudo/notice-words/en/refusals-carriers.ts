@@ -106,6 +106,8 @@ export const EN_REFUSALS_CARRIERS = {
   'refuse.fleetOverflow.youHaveNoPartnerFleet': 'You have no partner fleet to offer to — name one first, and have them enter your code',
   'refuse.fleetOverflow.youHaveNoPartnerFleet2': 'You have no partner fleet of your own to pass work on to — name one first, and have them enter your code',
   'refuse.fleetOverflow.noSuchOrder': 'No such order',
+  'refuse.fleetOverflow.partnerStopped': 'Your fleet is stopped by SeeBuyGet staff: it takes no order from a partner until it may work again',
+  'refuse.fleetOverflow.noPartnerTakesWorkNow': 'None of your partner fleets can take on orders right now — try again later',
   'refuse.fleetOverflow.hasNotSaidItsOrders': '{fleetName} has not said its orders may be passed on — carry it, or give it back',
   'refuse.fleetOverflow.chooseAtLeastOneOrder': 'Choose at least one order',
   'refuse.fleetOverflow.atMostOrdersAtA': 'At most {MAX_HAND_ON_BATCH} orders at a time',

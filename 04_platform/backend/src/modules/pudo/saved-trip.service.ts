@@ -319,8 +319,9 @@ export class SavedTripService {
       let changed = false;
       for (const run of nextRuns(trip, now, 2, 2)) {
         // 2026-12-07 — no bell about loads to a driver kept off the road: they could take none. Nothing is stamped, so the bell
-        // still rings if they may drive again before the run.
-        if (!this.drivers.canOperate(trip.driverDid, now)) break;
+        // still rings if they may drive again before the run. Nor to one whose fleet SeeBuyGet staff stopped: they drive, but
+        // take on nothing new, and the bell is about new loads (the review of W5).
+        if (!this.drivers.canOperate(trip.driverDid, now) || this.drivers.fleetStopOf?.(trip.driverDid)) break;
         const said = trip.noticed?.[run.day] ?? {};
         const minutesTo = (run.at - now) / 60_000;
         if (!said.before && minutesTo <= TRIP_NOTICE_MIN) {

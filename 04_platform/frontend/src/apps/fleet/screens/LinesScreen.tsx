@@ -1,4 +1,4 @@
-import { Button, Card, ErrorNote, Explainer, Listing, Pill, ReadAloud } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, Listing, Note, Pill, ReadAloud } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { lineBlocker, lineZones, ownLines } from '../logic';
 import type { FleetActions, FleetState } from '../useFleetApp';
@@ -21,13 +21,19 @@ export function LinesScreen({ state, actions }: { state: FleetState; actions: Fl
   const f = state.lForm;
   const blocker = lineBlocker(f, state.corridors);
   const zones = lineZones(state.corridors);
+  // 2026-12-07 — stopped by SeeBuyGet staff: no new line until it may work again (the review of W5). Said above the form, and the
+  // button that could only be refused is not offered; why is on the dashboard.
+  const stopped = Boolean(state.dashboard?.stopped);
 
   return (
     <div class="scr">
       <h1 class="scr__title">{t('fleet.lines.title')}</h1>
       <Explainer who={state.manager?.did} id="fleet.lines.how" text={t('fleet.lines.lede')} />
 
-      {state.error ? <ErrorNote error={state.error} onRetry={actions.refresh} /> : null}
+      {stopped ? <Note tone="danger" icon="block" title={t('fleet.stopped.title')} detail={t('fleet.lines.stoppedDetail')} /> : null}
+
+      {/* The server's own sentence for a refusal (a stop said by the fleet's name), not the shared "not taking new work". */}
+      {state.error ? <ErrorNote error={state.error} onRetry={actions.refresh} asSaid /> : null}
 
       <Card>
         {mine.length === 0 ? (
@@ -113,10 +119,10 @@ export function LinesScreen({ state, actions }: { state: FleetState; actions: Fl
           <p class="hint">{t('fleet.lines.noteHint')}</p>
         </div>
         <div style="margin-top:14px">
-          <Button chevron={false} onClick={() => void actions.proposeLine()} disabled={blocker !== null} busy={state.busy === 'line'}>
+          <Button chevron={false} onClick={() => void actions.proposeLine()} disabled={stopped || blocker !== null} busy={state.busy === 'line'}>
             {t('fleet.lines.cta')}
           </Button>
-          {blocker ? <p class="hint" style="margin-top:8px">{t(blocker)}</p> : null}
+          {!stopped && blocker ? <p class="hint" style="margin-top:8px">{t(blocker)}</p> : null}
         </div>
       </Card>
 

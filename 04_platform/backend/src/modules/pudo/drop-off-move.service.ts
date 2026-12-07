@@ -106,11 +106,17 @@ export class DropOffMoveService {
     };
   }
 
-  /** The parcel's own route from the new shop, priced on what it is — as it was priced when it was booked. */
+  /**
+   * The parcel's own route from the new shop, priced on what it is — as it was priced when it was booked. 2026-12-07 — moved within
+   * the country it leaves from, it stays on the road route it was booked on: priced as booked, so a route whose fleet SeeBuyGet staff
+   * stopped since still takes it (the review of W5). Moved to another country, it is a route it was never booked on.
+   */
   private quoteFor(parcel: Parcel, toAgentDid: string): ShipmentQuote {
     if (!parcel.destAgentDid) throw refused('INVALID_STATE', said('refuse.dropOffMove.thisParcelHasNoShop'));
     const measured = parcel.dimensionsCm ? measuredFactor({ ...parcel.dimensionsCm, kg: parcel.weightKg }) : undefined;
-    return this.routing.quoteShipment(toAgentDid, parcel.destAgentDid, parcel.size, measured, { kg: parcel.weightKg, fragile: parcel.fragile, dims: parcel.dimensionsCm, replan: true });
+    const from = parcel.originAgentDid ? this.agents.find(parcel.originAgentDid) : undefined;
+    const sameCountry = Boolean(from) && this.agents.countryOf(from!) === this.agents.countryOf(this.agents.get(toAgentDid));
+    return this.routing.quoteShipment(toAgentDid, parcel.destAgentDid, parcel.size, measured, { kg: parcel.weightKg, fragile: parcel.fragile, dims: parcel.dimensionsCm, replan: true, ...(sameCountry ? { booked: true } : {}) });
   }
 
   private frame(parcel: Parcel, toDid: string, toName: string): Pick<MoveView, 'parcelId' | 'from' | 'to' | 'pays'> {

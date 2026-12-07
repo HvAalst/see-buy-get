@@ -54,6 +54,8 @@ export const EN_DISPATCHER_B = {
   'dispatch2.orderHandedOn.ranOut.body': '{sizeWhen}. {next}',
   'dispatch2.orderHandedOn.ranOut.onward': 'It is still yours to carry — or to give back to the fleet you took it from.',
   'dispatch2.orderHandedOn.ranOut.noTruck': 'It is back with you without a truck — the open board is the next step.',
+  'dispatch2.orderHandedOn.ranOut.onwardMany': 'They are still yours to carry — or to give back to the fleet you took them from.',
+  'dispatch2.orderHandedOn.ranOut.noTruckMany': 'They are back with you without a truck — the open board is the next step.',
   'dispatch2.orderHandedOn.passedMany.title': '{via} passed {orders} on to {partner}',
   'dispatch2.orderHandedOn.passedMany.body': '{sizeWhen}. {partner} carries them now, as you allowed; you still see them under Orders.',
   'dispatch2.orderHandedOn.passedOne.title': '{via} passed {orders} on to {partner}',

@@ -41,7 +41,8 @@ describe('when a saved trip runs', () => {
 describe('a driver’s saved trips', () => {
   const drivers: Record<string, { managerDid?: string; jurisdiction?: string }> = { 'did:own': { jurisdiction: 'KE' }, 'did:fleet': { managerDid: 'did:mgr', jurisdiction: 'KE' } };
   let loads = 3;
-  // 2026-12-07 — the drivers kept off the road for now (an ID hold, a staff stop, a lapsed paper).
+  // 2026-12-07 — the drivers kept off the road for now (an ID hold, a staff stop, a lapsed paper). A fleet stopped by SeeBuyGet staff
+  // reaches only a fleet's driver, whose trips the fleet sets: tested with the fleet's trips below (the second review of W5).
   const held = new Set<string>();
   const bells: Array<{ did: string; title: string; body: string; tag: string; link: string }> = [];
   const make = () =>
@@ -242,13 +243,20 @@ describe('a fleet’s trips (part 2): set for its drivers, each run posted a wee
   const departures: Record<string, { status: string; bookings: Array<{ status: string }> }> = {};
   const called: string[] = [];
   let failWith: string | null = null;
+  // 2026-12-07 — the drivers whose fleet SeeBuyGet staff stopped, as DriverService.fleetStopOf answers for them (the second review of W5).
+  const fleetStopped = new Set<string>();
+  const bells: Array<{ did: string; tag: string }> = [];
   const make = () =>
     new SavedTripService(
-      { get: (did: string) => drivers[did] ?? (() => { throw new Error('No driver'); })(), canOperate: () => true } as never,
+      {
+        get: (did: string) => drivers[did] ?? (() => { throw new Error('No driver'); })(),
+        canOperate: () => true,
+        fleetStopOf: (did: string) => (drivers[did]?.managerDid && fleetStopped.has(did) ? { company: 'Tumaini Haulage' } : undefined),
+      } as never,
       { countAlong: () => 2 } as never,
       { list: () => [], get: (id: string) => vehicles[id] ?? (() => { throw new Error('No vehicle'); })() } as never,
       { vehicleForDriver: () => undefined } as never,
-      { notify: async () => undefined } as never,
+      { notify: async (did: string, n: { tag: string }) => void bells.push({ did, tag: n.tag }) } as never,
       {
         declare: (input: { leavesAt: string; corridorId: string; capacityKg?: number; basis: string; amount: number }) => {
           if (failWith) throw new Error(failWith);
@@ -271,6 +279,21 @@ describe('a fleet’s trips (part 2): set for its drivers, each run posted a wee
     called.length = 0;
     failWith = null;
     for (const k of Object.keys(departures)) delete departures[k];
+    fleetStopped.clear();
+    bells.length = 0;
+  });
+
+  it('2026-12-07: rings its driver no bell about loads while SeeBuyGet staff have stopped the fleet, and rings it once the stop is lifted before the run (the second review of W5)', () => {
+    const trips = make();
+    const t = trips.saveForFleet('did:fleet', fleetDto({ sell: undefined }) as never, THU_1300_EAT);
+    const run = Date.parse(t.next!.at);
+    fleetStopped.add('did:amos');
+    expect(trips.sweep(run - 25 * 60_000)).toBe(0);
+    expect(bells).toEqual([]);
+    // Lifted ten minutes later: nothing was stamped while stopped, so the bell rings.
+    fleetStopped.delete('did:amos');
+    expect(trips.sweep(run - 15 * 60_000)).toBe(1);
+    expect(bells).toEqual([{ did: 'did:amos', tag: `trip:${t.tripId}:2026-11-13:before` }]);
   });
 
   it('sets a trip for its own driver in its own vehicle; never another fleet’s; space is sold in a vehicle', () => {

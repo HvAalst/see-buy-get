@@ -11,6 +11,7 @@ import { RoutingService } from './routing.service';
 import { CorridorService } from './corridor.service';
 import { ShelfService } from './shelf.service';
 import { VendorService } from './vendor.service';
+import { DropOffMoveService } from './drop-off-move.service';
 import { ParcelService, parcelCurrency, vendorOrderRowOf } from './parcel.service';
 import { ToteService } from './tote.service';
 import { VehicleService } from './vehicle.service';
@@ -74,12 +75,30 @@ let roadHub = ROAD.hubMdpId;
 let roadFleet = ROAD.fleetDid;
 /** 2026-11-24 — the pair's charges at its ends, by price group (route plan part 9): none unless a test sets them. */
 let roadEnds: { from: Record<string, number>; to: Record<string, number> } | undefined;
+/** 2026-12-07 — whether SeeBuyGet staff stopped a fleet (W5), as the real fleets say it, at a time: set once the services are made. */
+let fleetStopped: (did: string, at?: number) => boolean = () => false;
 const roads = {
-  roadBookable: (from: string, to: string) => {
+  // 2026-12-07 — as the real route (W5): a new booking is refused while staff have stopped the route's fleet — judged at the
+  // time it was made, as the real one judges it (the third review) — and a bag already booked is asked as carriage, which goes on
+  // with that fleet.
+  roadBookable: (from: string, to: string, now?: number) => {
+    const r = roads.roadCarriedBy(from, to);
+    if (fleetStopped(r.fleetDid, now)) throw new GlosError('INVALID_STATE', 'Parcels to Bulgaria cannot be booked now: the route’s fleet no longer works, or its central hub is no longer approved');
+    return r;
+  },
+  roadCarriedBy: (from: string, to: string) => {
     if (!roadOn || from !== 'NL' || to !== 'BG') throw new GlosError('INVALID_STATE', 'Parcels to Bulgaria are not sent from Netherlands yet: no route between them is on');
     return { ...ROAD, hubMdpId: roadHub, fleetDid: roadFleet, prices: { ...ROAD.prices }, ...(roadEnds ? { ends: roadEnds } : {}) };
   },
-  roadsFrom: (from: string) => (roadOn && from === 'NL' ? [roads.roadBookable('NL', 'BG')] : []),
+  // As the real one: a route that may not be booked now is left out of the list, never thrown (the second review of W5).
+  roadsFrom: (from: string, now?: number) => {
+    if (!roadOn || from !== 'NL') return [];
+    try {
+      return [roads.roadBookable('NL', 'BG', now)];
+    } catch {
+      return [];
+    }
+  },
 };
 
 /**
@@ -167,6 +186,7 @@ describe('crossing a border', () => {
     drivers = moduleRef.get(DriverService);
     partners = moduleRef.get(PartnerLedgerService);
     hub = moduleRef.get(PaymentHubService);
+    fleetStopped = (did, at) => managers.isStopped(did, at ?? Date.now()); // the stand-in route asks the real fleets (W5), at a time (the third review)
     books.reset(); // each test starts on clean books — the money is derived from them
   });
 
@@ -1079,6 +1099,33 @@ describe('crossing a border', () => {
       expect(dispatch.takeRoadLoad(ours.did, [bag.code, 'BAG-NONE'])).toMatchObject({ taken: [bag.code], refused: [{ code: 'BAG-NONE' }] });
       expect(totes.byCodeMaybe(bag.code)).toMatchObject({ status: 'claimed', claimedBy: ours.did });
       expect(dispatch.roadLoad(ours.did).vehicle?.freeBagPlaces).toBe(14);
+      // A parcel a person booked before the stop below: booked, whatever becomes of the route's fleet (bag2 carries it).
+      const bookedBefore = booked();
+      // 2026-12-07 — SeeBuyGet staff stop the route's fleet after its driver claimed the bag (W5, the review of the stop): no new
+      // parcel is booked onto the route, and the bag already claimed is still carried by that fleet, as staff said.
+      managers.stopFleet(balkan.did, 'Checks on the route fleet', 'Amina');
+      expect(() => routing.quoteShipment(from.did, to.did, 'M', undefined, { consumer: true })).toThrow(/cannot be booked now: the route’s fleet no longer works/);
+      expect(dispatch.roadBagFor(ours.did, bag.code)).toEqual({ may: true, to: 'BG' });
+      // 2026-12-07 (the second review of W5) — a parcel booked before the stop is priced again as the booking it is: weighed at its
+      // own counter on a scale that counts, it is taken in at that weight; moved to another Dutch shop, it moves. A price held for
+      // a parcel NOT booked yet (a store's quote, held an hour) is asked again as a new booking: refused.
+      const until = new Date(Date.now() + 200 * 86_400_000).toISOString().slice(0, 10);
+      agents.setTools(from.did, { equipment: ['HTR'], scale: { maxKg: 30, approved: true, stampedUntil: until, certificateRef: photoBy(from.did) }, labelPrinter: false, cctv: false }, 'test');
+      expect(routing.weighedAtCounter(parcels.get(bookedBefore), from.did, 3)).toMatchObject({ kg: 3, quote: { byRoad: { fleetDid: balkan.did } } });
+      const nextDoor = shop('Tweede Winkel', 'Amsterdam', AMSTERDAM, 'NL', 3);
+      agents.submitKyc(nextDoor.did, { idCopyRef: 'id.jpg', tradingLicenceRef: 'tl.jpg', shopPhotoRefs: ['front.jpg'] });
+      agents.decideKyc(nextDoor.did, true, undefined, undefined, '2099-12-31');
+      expect(new DropOffMoveService(parcels, routing, agents, vendors).preview(bookedBefore, nextDoor.did)).toMatchObject({ canMove: true });
+      // Priced as booked only within the country it leaves from: moved to a shop in another country, it is a route it was never
+      // booked on, and is asked as a new booking.
+      const asked = jest.spyOn(routing, 'quoteShipment');
+      new DropOffMoveService(parcels, routing, agents, vendors).preview(bookedBefore, nextDoor.did);
+      expect(asked.mock.calls.at(-1)?.[4]).toMatchObject({ booked: true });
+      new DropOffMoveService(parcels, routing, agents, vendors).preview(bookedBefore, to.did);
+      expect(asked.mock.calls.at(-1)?.[0]).toBe(to.did);
+      expect(asked.mock.calls.at(-1)?.[4]).not.toHaveProperty('booked');
+      asked.mockRestore();
+      expect(() => routing.roadStillBookable(quote.byRoad)).toThrow(/cannot be booked now: the route’s fleet no longer works/);
       // Loaded, it rides on the van and still says where it left from: the Dutch shop, in the Netherlands (the GPS watch and
       // the manifest read it, 2026-11-24).
       mdps.closeBag(bag.code, { shopDid: from.did }, 'Test', { photoRef: photoBy(from.did) });
@@ -1088,10 +1135,16 @@ describe('crossing a border', () => {
       // With the route switched off, nobody carries a bag across.
       const bag2 = totes.register(from.did);
       totes.assign(bag2.code, central.mdpId, 'Sofia Central Hub');
-      totes.add(bag2.code, booked(), 'M');
+      totes.add(bag2.code, bookedBefore, 'M');
       totes.markAvailable(bag2.code);
       // A counter loading it by another fleet's driver's pass is refused, as is a take-over after a breakdown.
       mdps.closeBag(bag2.code, { shopDid: from.did }, 'Test', { photoRef: photoBy(from.did) });
+      // 2026-12-07 — …and while the route's fleet is stopped, by its own driver too: this bag was never theirs (W5).
+      expect(() => mdps.loadBag(bag2.code, drivers.get(ours.did).badgeId!)).toThrow(/cannot take on a load right now/);
+      expect(totes.byCodeMaybe(bag2.code)?.status).toBe('available');
+      managers.letWorkAgain(balkan.did, 'Checks done', 'Amina');
+      // Lifted, the held price may be redeemed again.
+      expect(() => routing.roadStillBookable(quote.byRoad)).not.toThrow();
       expect(() => mdps.loadBag(bag2.code, drivers.get(theirs.did).badgeId!)).toThrow(/only Balkan Line’s drivers carry it/);
       expect(() => dispatch.assertCanTakeLoads([], theirs.did, 0, [bag2.code])).toThrow(/only Balkan Line’s drivers carry it/);
       // An offer made while the route was another fleet's is refused at the claim once it is not theirs.
@@ -1163,12 +1216,22 @@ describe('crossing a border', () => {
       const text = JSON.stringify(golden, null, 2).split(counter.did).join('shop-nl').split(to.did).join('shop-bg') + '\n';
       if (process.env.UPDATE_GOLDEN === '1') writeFileSync(file, text);
       expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(JSON.parse(text));
+      // 2026-12-07 — a parcel booked before the zone is marked not served, and a second Dutch shop it may be moved to (the third
+      // review of W5).
+      const bookedBefore = parcels.createConsumerSend({ senderPersonDid: 'did:person:anna', senderPhoneHash: 'hash-anna', receiverMobile: '+359888123456', originAgentDid: counter.did, destAgentDid: to.did, dimensionsCm: { l: 30, w: 20, h: 15 }, weightKg: 2, quote: routing.quoteShipment(counter.did, to.did, 'M', undefined, { consumer: true }), noGoodsWithOwnRules: true }).parcel.parcelId;
+      const nextDoor = shop('Tweede Winkel', 'Amsterdam', AMSTERDAM, 'NL', 3);
+      agents.submitKyc(nextDoor.did, { idCopyRef: 'id.jpg', tradingLicenceRef: 'tl.jpg', shopPhotoRefs: ['front.jpg'] });
+      agents.decideKyc(nextDoor.did, true, undefined, undefined, '2099-12-31');
       // A Bulgarian zone not served: refused by name, and the counter leaves its shops out.
       zones.startDraft(partner.entityId, 'N');
       zones.changeZone(partner.entityId, sofiaZone, { flags: ['notServed'] }, 'N');
       zones.publish(partner.entityId, undefined, 'N');
       expect(() => routing.quoteRoad({ agentDid: counter.did }, to.did, 'M', { consumer: true })).toThrow(/We do not deliver in Sofia yet/);
       expect(counterPrices.rowFor(counter.did).abroad[0].shops).toEqual({});
+      // …but never a parcel already sold, re-planned: moved to another Dutch shop, it moves, priced on the route as before — as a
+      // journey inside one country always did (the third review of W5).
+      expect(routing.quoteRoad({ agentDid: nextDoor.did }, to.did, 'M', { consumer: true, replan: true, booked: true }).byRoad).toMatchObject({ from: 'NL', to: 'BG' });
+      expect(new DropOffMoveService(parcels, routing, agents, vendors).preview(bookedBefore, nextDoor.did)).toMatchObject({ canMove: true });
     });
 
     // 2026-11-24 — THE HANDOVER AT THE CENTRAL HUB (corridor compliance, slice 4; the owner: "Cross-border only").

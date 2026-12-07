@@ -59,6 +59,7 @@ export const BG_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.thisOrderIsItCan2': 'Състоянието на тази поръчка е: {status} — вече не може да бъде предавана нататък',
   'refuse.dispatch.thisOrderIsAlreadyOn': 'Тази поръчка вече е предложена на Вашите партньори',
   'refuse.dispatch.youHaveNoPartnerFleet2': 'Нямате собствен партньорски автопарк, на който да я предадете',
+  'refuse.dispatch.noOnwardPartnerTakesWorkNow': 'Никой от партньорските превозвачи, на които можете да предадете тази поръчка, не може да поеме поръчки в момента — опитайте отново по-късно',
   'refuse.dispatch.thisOrderIsNotOn': 'Тази поръчка не е предложена',
   'refuse.dispatch.noSuchOfferItMay': 'Няма такова предложение — може да е прието или да е оттеглено',
   'refuse.dispatch.sayWhyYouAreGiving': 'Посочете защо я връщате',

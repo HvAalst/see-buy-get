@@ -9,7 +9,35 @@ import { Equipment } from './cargo.types';
 import type { CarrierPaperKind, PaperKind } from './papers';
 import { GeoPoint } from './pudo.types';
 
+/**
+ * 2026-12-07 — SUSPENDED is a closed account only (FleetManagerService.forgetOwner): its office cannot sign in. Staff stop a fleet
+ * from taking new work with `stoppedByStaff`, its status staying ACTIVE so its office still signs in and reads why.
+ */
 export type FleetManagerStatus = 'DRAFT' | 'KYC_PENDING' | 'APPROVED' | 'ACTIVE' | 'SUSPENDED';
+
+/**
+ * 2026-12-07 — A FLEET STOPPED BY SEEBUYGET STAFF (the owner: "Still many weaknesses, fix them as well", W5): it takes on nothing
+ * new — no run declared, no space sold, no new order or partner's order, no line proposed, and nothing new for its drivers — and
+ * finishes what it took on before. Its office reads why. Who stopped it is staff's alone: kept beside the fleet in its staff
+ * history (FleetManagerService.staffHistory), never here, where the office's own view would carry it.
+ */
+export class FleetStop {
+  reason: string;
+  at: string;
+}
+
+/** The stop as staff read it on the list of fleets: when, why, and who did it, from the staff history. */
+export class FleetStopShown extends FleetStop {
+  by?: string;
+}
+
+/** One step in a fleet's staff history: stopped, or let work again — when, by whom, and why. Only staff read it. */
+export class FleetStaffStep {
+  act: 'stopped' | 'workAgain';
+  at: string;
+  by?: string;
+  reason: string;
+}
 
 /** The fleet-manager eligibility filter (Ch 19) — hard requirements gate onboarding a fleet operator. */
 export class FleetManagerRequirements {
@@ -125,6 +153,8 @@ export class FleetSetupRow {
   loginCode?: string;
   /** It signed itself up on the front page: its papers are its own to send, and to send again if they come back. */
   signedUpAt?: string;
+  /** 2026-12-07 — stopped by SeeBuyGet staff: when, why, and who did it (staff read this list only). */
+  stopped?: FleetStopShown;
 }
 
 /**
@@ -188,6 +218,11 @@ export class FleetManager {
    * approve them, and a refusal goes back to the fleet, which sends them again.
    */
   signedUpAt?: string;
+  /**
+   * 2026-12-07 — STOPPED BY SEEBUYGET STAFF (W5): when and why, never who. Its status stays ACTIVE: the office signs in and reads
+   * why. Read through FleetManagerService.isStopped / stopOf; anybody outside the fleet and staff is never shown it.
+   */
+  stoppedByStaff?: FleetStop;
 }
 
 /**

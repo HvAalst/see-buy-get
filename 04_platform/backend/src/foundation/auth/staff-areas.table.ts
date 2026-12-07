@@ -440,6 +440,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/fleet/managers/:did/orders': 'support',
   'GET sbg/fleet/managers/:did/orders/template': 'support',
   'GET sbg/fleet/managers/:did/papers': 'vetting',
+  // 2026-12-07 — every stop of a fleet and every way back, with who and why (W5).
+  'GET sbg/fleet/managers/:did/staff-history': 'vetting',
   'GET sbg/fleet/managers/:did/partners': 'support',
   'GET sbg/fleet/managers/:did/plan': 'support',
   'GET sbg/fleet/managers/:did/plan/adviser': 'support',
@@ -1158,11 +1160,13 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/fleet/managers/:did/sites/:siteId': 'none',
   'POST sbg/fleet/managers/:did/sites/:siteId/close': 'none',
   'POST sbg/fleet/managers/:did/standstill/:caseId/answer': 'none',
+  // 2026-12-07 — staff stop a fleet, with why, and let it work again (W5; replaced a bare "suspend").
+  'POST sbg/fleet/managers/:did/stop': 'vetting',
   'POST sbg/fleet/managers/:did/submit-kyc': 'vetting',
-  'POST sbg/fleet/managers/:did/suspend': 'vetting',
   'POST sbg/fleet/managers/:did/system/messages/:messageId/resend': 'none',
   'POST sbg/fleet/managers/:did/system/secret': 'none',
   'POST sbg/fleet/managers/:did/system/test': 'none',
+  'POST sbg/fleet/managers/:did/work-again': 'vetting',
   'POST sbg/fleet/papers/sweep': 'vetting',
   'POST sbg/fleet/signups': 'none',
   'POST sbg/fleet/signups/:did/papers': 'none',

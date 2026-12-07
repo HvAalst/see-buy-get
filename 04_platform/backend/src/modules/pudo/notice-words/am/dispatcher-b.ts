@@ -52,6 +52,8 @@ export const AM_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.orderHandedOn.ranOut.body': '{sizeWhen}። {next}',
   'dispatch2.orderHandedOn.ranOut.onward': 'አሁንም መሸከም የእርስዎ ነው — ወይም ከወሰዱበት የመኪና ኩባንያ ይመልሱ።',
   'dispatch2.orderHandedOn.ranOut.noTruck': 'ያለ ተሽከርካሪ ወደ እርስዎ ተመልሷል — የሚቀጥለው እርምጃ ክፍት ሰሌዳው ነው።',
+  'dispatch2.orderHandedOn.ranOut.onwardMany': 'አሁንም እነሱን መሸከም የእርስዎ ነው — ወይም ከወሰዱበት የመኪና ኩባንያ ይመልሷቸው።',
+  'dispatch2.orderHandedOn.ranOut.noTruckMany': 'ያለ ተሽከርካሪ ወደ እርስዎ ተመልሰዋል — የሚቀጥለው እርምጃ ክፍት ሰሌዳው ነው።',
   'dispatch2.orderHandedOn.passedMany.title': '{via} {orders} ለ{partner} አሳለፈ',
   'dispatch2.orderHandedOn.passedMany.body': '{sizeWhen}። {partner} እንደፈቀዱት አሁን ይሸከማቸዋል፤ አሁንም በትዕዛዞች ውስጥ ያዩዋቸዋል።',
   'dispatch2.orderHandedOn.passedOne.title': '{via} {orders} ለ{partner} አሳለፈ',

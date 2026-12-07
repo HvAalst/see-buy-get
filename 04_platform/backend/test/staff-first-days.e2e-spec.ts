@@ -123,6 +123,9 @@ describe('a new installation’s first days', () => {
       // 2026-12-06 — a driver stopped, and let drive again: in the badge photo history under who did it ("fix all as recommended").
       ['post', '/v1/sbg/fleet/drivers/did:glos:nobody/stop'],
       ['post', '/v1/sbg/fleet/drivers/did:glos:nobody/drive-again'],
+      // 2026-12-07 — a fleet stopped, and let work again: in its staff history under who did it (W5).
+      ['post', '/v1/sbg/fleet/managers/did:glos:nobody/stop'],
+      ['post', '/v1/sbg/fleet/managers/did:glos:nobody/work-again'],
     ];
 
     it('its token reaches the staff set-up and is refused everywhere else — which a member of staff is not', async () => {

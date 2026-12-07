@@ -590,7 +590,15 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
     // Let drive again: staff's alone, with why.
     await again(token, { reason: 'Me.' }).expect(403);
     expect((await again(staff, { reason: '  ', by: 'Amina' }).expect(400)).body).toMatchObject({ code: 'REASON_REQUIRED' });
-    expect((await again(staff, { reason: 'Their office showed us the renewed card.', by: 'Amina' }).expect(201)).body).toEqual({ did: rider.did, stopped: false });
+    // 2026-12-07 — only the stop staff read, by the time on staff's list as the console sends it: another stop's time is refused,
+    // and the stop stands (the second review of W5).
+    const readAt = (await listed())!.stopped!.at;
+    expect((await again(staff, { reason: 'Their office showed us the renewed card.', by: 'Amina', stoppedAt: '2026-01-01T00:00:00.000Z' }).expect(400)).body).toMatchObject({
+      code: 'INVALID_STATE',
+      detail: expect.stringContaining('stopped again since you read their record'),
+    });
+    expect(await listed()).toBeDefined();
+    expect((await again(staff, { reason: 'Their office showed us the renewed card.', by: 'Amina', stoppedAt: readAt }).expect(201)).body).toEqual({ did: rider.did, stopped: false });
     expect(await listed()).toBeUndefined();
     expect((await http().get(`/v1/sbg/fleet/drivers/${rider.did}`).set(token).expect(200)).body).not.toHaveProperty('stoppedByStaff');
     expect(await inbox(token)).toMatch(/You can drive again/);

@@ -20,7 +20,11 @@ describe('a route across a border', () => {
 
   /** 2026-11-23 — the fleets not working now; a test may send one to sleep. */
   const asleep = new Set<string>(['did:fleet:asleep']);
-  const setup = (o: { open?: string[]; testing?: string[]; companies?: string[] } = {}) => {
+  /** 2026-12-07 — the fleets SeeBuyGet staff stopped (W5): still active, taking on nothing new. */
+  const stopped = new Set<string>();
+  /** When each stop began, if a test says so: a question asked for a moment before it is answered "not stopped" (second review of W5). */
+  const stoppedSince = new Map<string, number>();
+  const setup =(o: { open?: string[]; testing?: string[]; companies?: string[] } = {}) => {
     const open = o.open ?? ['NL', 'KE'];
     const testing = o.testing ?? [];
     const companies = o.companies ?? ['NL', 'KE'];
@@ -59,7 +63,7 @@ describe('a route across a border', () => {
       { did: 'did:fleet:asleep', companyName: 'Sleeping Vans', jurisdiction: 'BG' },
       { did: 'did:fleet:nairobi', companyName: 'Nairobi Movers', jurisdiction: 'KE' },
     ];
-    const fleets = { list: () => fleetList, isActive: (did: string) => !asleep.has(did) } as unknown as FleetManagerService;
+    const fleets = { list: () => fleetList, isActive: (did: string) => !asleep.has(did), isStopped: (did: string, at?: number) => stopped.has(did) && (at == null || at >= (stoppedSince.get(did) ?? -Infinity)) } as unknown as FleetManagerService;
     // 2026-11-24 — each country's price groups, in its own words (route plan part 9).
     const zones = { groupsIn: (c: string) => (c === 'BG' ? [{ key: 'urban', name: 'Sofia city' }, { key: 'remote', name: 'Mountains' }] : [{ key: 'urban', name: 'Urban' }, { key: 'rural', name: 'Rural' }]) } as unknown as ZoneMapService;
     return new BorderRouteService(presence, entities, mdps, directory, fleets, zones);
@@ -77,6 +81,18 @@ describe('a route across a border', () => {
     svc.setClearer('KE', { kind: 'company', registration: 'KRA-CR-881' }, 'Amina Staff', NOW);
     svc.setFee('KE', 350, 'Amina Staff', NOW);
   };
+
+  it('2026-12-07 — a fleet SeeBuyGet staff stopped is not offered to run a road route, nor named for one (W5)', () => {
+    const svc = setup({ open: ['NL', 'BG', 'KE'], companies: ['NL', 'KE'] });
+    stopped.add('did:fleet:balkan');
+    try {
+      expect(svc.prepare('NL', 'BG', NOW).fleets).toEqual([{ id: 'did:fleet:holland', name: 'Holland Express' }]);
+      expect(() => svc.setFleet('NL', 'BG', 'did:fleet:balkan', 'Amina Staff', NOW)).toThrow(/No working fleet by that name in NL or BG/);
+    } finally {
+      stopped.delete('did:fleet:balkan');
+    }
+    expect(svc.prepare('NL', 'BG', NOW).fleets.map((f) => f.id)).toEqual(['did:fleet:balkan', 'did:fleet:holland']);
+  });
 
   it('is refused while anything is missing, each thing by name', () => {
     const svc = setup();
@@ -122,6 +138,30 @@ describe('a route across a border', () => {
     asleep.add('did:fleet:balkan');
     expect(() => svc.roadBookable('NL', 'BG', NOW)).toThrow(/cannot be booked now: the route’s fleet no longer works, or its central hub is no longer approved/);
     expect(svc.roadsFrom('NL', NOW)).toEqual([]);
+    asleep.delete('did:fleet:balkan');
+    // 2026-12-07 — SeeBuyGet staff stop its fleet (W5). It is still active, but nothing new is booked on the route, and the route
+    // shows staff that its fleet does not work now, so they can name another. A bag booked before still goes on with that fleet:
+    // carriage asks only that it works. Lifted, the route is booked on again.
+    stopped.add('did:fleet:balkan');
+    try {
+      expect(() => svc.roadBookable('NL', 'BG', NOW)).toThrow(/cannot be booked now: the route’s fleet no longer works/);
+      expect(svc.roadsFrom('NL', NOW)).toEqual([]);
+      expect(svc.missing('NL', 'BG', NOW)).toEqual(['fleet']);
+      expect(svc.prepare('NL', 'BG', NOW).conditions.find((c) => c.key === 'fleet')).toEqual({ key: 'fleet', met: false });
+      expect(svc.roadCarriedBy('NL', 'BG', NOW)).toMatchObject({ fleetDid: 'did:fleet:balkan', hubMdpId: 'mdp-sof' });
+      // A take-in made with no signal before the stop, and sent once the signal came back, is judged as when it was made.
+      stoppedSince.set('did:fleet:balkan', NOW + 60_000);
+      expect(svc.roadBookable('NL', 'BG', NOW)).toMatchObject({ fleetDid: 'did:fleet:balkan' });
+      expect(() => svc.roadBookable('NL', 'BG', NOW + 60_000)).toThrow(/cannot be booked now: the route’s fleet no longer works/);
+    } finally {
+      stopped.delete('did:fleet:balkan');
+      stoppedSince.delete('did:fleet:balkan');
+    }
+    expect(svc.roadsFrom('NL', NOW).map((r) => r.to)).toEqual(['BG']);
+    expect(svc.missing('NL', 'BG', NOW)).toEqual([]);
+    // A fleet that no longer works carries nothing new on it either.
+    asleep.add('did:fleet:balkan');
+    expect(() => svc.roadCarriedBy('NL', 'BG', NOW)).toThrow(/cannot be booked now/);
     asleep.delete('did:fleet:balkan');
     svc.switchOff('NL', 'BG', BRIAN, NOW);
     expect(() => svc.roadBookable('NL', 'BG', NOW)).toThrow(/no route between them is on/);

@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { DispatchService } from './dispatch.service';
 import { Freight } from './dispatch.types';
+import { FleetManagerService } from './fleet-manager.service';
 import { FleetPartnerService } from './fleet-partner.service';
 import { FleetPartnership } from './fleet-partner.types';
 import { HandOnBatchResult, OrderHandedOn } from './fleet-overflow.types';
@@ -26,18 +27,74 @@ export const MAX_HAND_ON_BATCH = 200;
  * itself is changed in DispatchService, which owns what an order is.
  */
 @Injectable()
-export class FleetOverflowService {
+export class FleetOverflowService implements OnModuleInit {
   constructor(
     private readonly dispatch: DispatchService,
     private readonly partners: FleetPartnerService,
     private readonly events: EventBus,
+    /** 2026-12-07 — a partner SeeBuyGet staff stopped takes no offered order (W5). */
+    @Optional() private readonly managers?: FleetManagerService,
   ) {}
+
+  onModuleInit(): void {
+    // 2026-12-07 — a fleet SeeBuyGet staff stopped comes off every offer still open to it, as if it had left each one: whoever
+    // offered hears once nobody is left, and is never told why (the review of W5). It is not put back when the stop is lifted.
+    this.events.subscribe<{ did: string; company: string }>(GlosEvent.Pudo.FleetStopped, (e) => this.leaveOffersOf({ did: e.payload.did, name: e.payload.company }));
+  }
+
+  /** 2026-12-07 — the partners that may be offered work now: a fleet SeeBuyGet staff stopped takes on none (the review of W5). */
+  private working<P extends { fleetDid: string }>(partners: P[]): P[] {
+    return partners.filter((p) => !this.managers?.isStopped(p.fleetDid));
+  }
+
+  /**
+   * The stopped fleet comes off each offer. Whoever is left without anybody on an offer hears it once for all of theirs — the
+   * fleet the order was ordered from, or the partner that was passing it on — as an offered batch is one message, not one an
+   * order (the second review of W5).
+   */
+  private leaveOffersOf(fleet: { did: string; name: string }): void {
+    const ranOut = new Map<string, { to: RanOut['to']; onward: boolean; orders: Freight[] }>();
+    for (const id of this.dispatch.offersOpenTo(fleet.did)) {
+      try {
+        const { f, ranOut: out } = this.leave(fleet, id, 'SeeBuyGet', Date.now());
+        if (!out) continue;
+        const group = `${out.to.fromFleetDid}|${out.onward ? 'onward' : 'own'}`;
+        const was = ranOut.get(group);
+        if (was) was.orders.push(f);
+        else ranOut.set(group, { to: out.to, onward: out.onward, orders: [f] });
+      } catch {
+        /* taken by another or withdrawn meanwhile: nothing left to leave */
+      }
+    }
+    for (const g of ranOut.values()) this.tell({ what: 'ran_out', ...g.to, partnerName: fleet.name, ...(g.onward ? { onward: true } : {}), ...summaryOf(g.orders) });
+  }
+
+  /**
+   * A partner comes off one offer. The offer ran out with it when nobody else is on it: then who is to hear. Otherwise the
+   * offer stands with the others — not news to anybody's bell, but the order changed on the screens and systems of every
+   * fleet on it, which are told (the second review of W5).
+   */
+  private leave(partner: { did: string; name: string }, freightId: string, by: string, now: number): { f: Freight; ranOut?: RanOut } {
+    const was = this.dispatch.handOnOf(freightId);
+    const f = this.dispatch.answerOffer(partner.did, freightId, false, by, now);
+    const onward = Boolean(was?.onward && was.partner);
+    if (onward ? f.handOn?.onward : f.handOn) {
+      void this.events.publish(GlosEvent.Pudo.OrderChanged, { freightId: f.freightId, code: f.code }, { source: 'pudo' }).catch(() => undefined);
+      return { f };
+    }
+    // A partner that was passing an order on is told; else the fleet it was ordered from.
+    const to = onward ? { fromFleetDid: was!.partner!.fleetDid, fromFleetName: was!.partner!.fleetName } : { fromFleetDid: f.contract!.fleetDid, fromFleetName: f.contract!.fleetName };
+    return { f, ranOut: { to, onward } };
+  }
 
   /** Offer orders to every partner the fleet has. One refusal does not stop the rest: each order says how it went. */
   offer(fleet: { did: string; name: string }, freightIds: string[], by: string, now: number = Date.now()): HandOnBatchResult {
     const ids = this.batch(freightIds);
-    const partners = this.partners.activePartners(fleet.did);
-    if (partners.length === 0) throw refused('INVALID_STATE', said('refuse.fleetOverflow.youHaveNoPartnerFleet'));
+    const named = this.partners.activePartners(fleet.did);
+    if (named.length === 0) throw refused('INVALID_STATE', said('refuse.fleetOverflow.youHaveNoPartnerFleet'));
+    // Never said which partner cannot, nor why: that is between SeeBuyGet and that fleet.
+    const partners = this.working(named);
+    if (partners.length === 0) throw refused('INVALID_STATE', said('refuse.fleetOverflow.noPartnerTakesWorkNow'));
     const done: Freight[] = [];
     const notOffered: HandOnBatchResult['refused'] = [];
     for (const id of ids) {
@@ -58,8 +115,12 @@ export class FleetOverflowService {
    */
   passOn(partner: { did: string; name: string }, freightIds: string[], by: string, now: number = Date.now()): HandOnBatchResult {
     const ids = this.batch(freightIds);
-    const own = this.partners.activePartners(partner.did);
-    if (own.length === 0) throw refused('INVALID_STATE', said('refuse.fleetOverflow.youHaveNoPartnerFleet2'));
+    const named = this.partners.activePartners(partner.did);
+    if (named.length === 0) throw refused('INVALID_STATE', said('refuse.fleetOverflow.youHaveNoPartnerFleet2'));
+    // 2026-12-07 — the partners that may be offered work now. Whether every fleet an order could go on to is stopped by SeeBuyGet
+    // staff is asked per order, after the order's own state (passOnOffer): never for the batch, where it named the wrong reason
+    // when the only partner left was the fleet the order came from (the second review of W5).
+    const own = this.working(named);
     const done: Freight[] = [];
     const notPassed: HandOnBatchResult['refused'] = [];
     for (const id of ids) {
@@ -68,7 +129,7 @@ export class FleetOverflowService {
         // Not this fleet's to pass on: said as "no such order", like any order that is somebody else's.
         if (!from || this.dispatch.carrierOfOrderId(id) !== partner.did || from.fleetDid === partner.did) throw refused('NOT_FOUND', said('refuse.fleetOverflow.noSuchOrder'));
         if (!this.partners.mayPassOn(from.fleetDid, partner.did)) throw refused('FORBIDDEN', said('refuse.fleetOverflow.hasNotSaidItsOrders', { fleetName: from.fleetName }));
-        done.push(this.dispatch.passOnOffer(partner.did, id, own, by, now));
+        done.push(this.dispatch.passOnOffer(partner.did, id, own, by, now, named));
       } catch (e) {
         notPassed.push({ freightId: id, why: e instanceof Error ? e.message : 'It could not be passed on' });
       }
@@ -115,22 +176,24 @@ export class FleetOverflowService {
 
   /** A partner takes an offered order, or leaves it. */
   answer(partner: { did: string; name: string }, freightId: string, take: boolean, by: string, now: number = Date.now()): Freight {
+    // 2026-12-07 — taking an order is new work, which a fleet SeeBuyGet staff stopped does not take on (W5). Leaving one is not.
+    if (take && this.managers?.isStopped(partner.did)) throw refused('CARRIER_NOT_TRADING', said('refuse.fleetOverflow.partnerStopped'));
+    if (!take) {
+      // A partner leaving it is only news once nobody is left: until then the offer still stands with the others.
+      const { f, ranOut } = this.leave(partner, freightId, by, now);
+      if (ranOut) this.tell({ what: 'ran_out', ...ranOut.to, partnerName: partner.name, ...(ranOut.onward ? { onward: true } : {}), ...summaryOf([f]) });
+      return f;
+    }
     const was = this.dispatch.handOnOf(freightId);
-    const f = this.dispatch.answerOffer(partner.did, freightId, take, by, now, (contractFleetDid, holderDid) => this.partners.mayPassOn(contractFleetDid, holderDid));
+    const f = this.dispatch.answerOffer(partner.did, freightId, true, by, now, (contractFleetDid, holderDid) => this.partners.mayPassOn(contractFleetDid, holderDid));
     if (was?.onward && was.partner) {
       // An order a partner was passing on. The partner hears what its own partner did; the fleet the order was
       // ordered from hears only when its goods have actually gone a fleet further.
-      const holder = { fromFleetDid: was.partner.fleetDid, fromFleetName: was.partner.fleetName };
-      if (take) {
-        this.tell({ what: 'taken', ...holder, partnerName: partner.name, ...summaryOf([f]) });
-        this.tell({ what: 'passed_on', fromFleetDid: f.contract!.fleetDid, fromFleetName: f.contract!.fleetName, partnerName: partner.name, viaName: was.partner.fleetName, ...summaryOf([f]) });
-      } else if (!f.handOn?.onward) this.tell({ what: 'ran_out', ...holder, partnerName: partner.name, onward: true, ...summaryOf([f]) });
+      this.tell({ what: 'taken', fromFleetDid: was.partner.fleetDid, fromFleetName: was.partner.fleetName, partnerName: partner.name, ...summaryOf([f]) });
+      this.tell({ what: 'passed_on', fromFleetDid: f.contract!.fleetDid, fromFleetName: f.contract!.fleetName, partnerName: partner.name, viaName: was.partner.fleetName, ...summaryOf([f]) });
       return f;
     }
-    const from = { fromFleetDid: f.contract!.fleetDid, fromFleetName: f.contract!.fleetName };
-    if (take) this.tell({ what: 'taken', ...from, partnerName: partner.name, ...summaryOf([f]) });
-    // A partner leaving it is only news once nobody is left: until then the offer still stands with the others.
-    else if (!f.handOn) this.tell({ what: 'ran_out', ...from, partnerName: partner.name, ...summaryOf([f]) });
+    this.tell({ what: 'taken', fromFleetDid: f.contract!.fleetDid, fromFleetName: f.contract!.fleetName, partnerName: partner.name, ...summaryOf([f]) });
     return f;
   }
 
@@ -170,6 +233,12 @@ export class FleetOverflowService {
   private tell(payload: OrderHandedOn): void {
     void this.events.publish(GlosEvent.Pudo.OrderHandedOn, payload, { source: 'pudo' }).catch(() => undefined);
   }
+}
+
+/** An offer that ran out when a partner came off it: whom to tell, and whether it was a partner passing the order on. */
+interface RanOut {
+  to: { fromFleetDid: string; fromFleetName: string };
+  onward: boolean;
 }
 
 /** What a batch is, in the three figures a carrier decides on: how many, how heavy, for which day(s). */

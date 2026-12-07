@@ -1650,8 +1650,9 @@ export class DispatchService {
     }
     // 2026-12-07 — and a driver kept off the road takes on nothing new, by whichever door: the office hears the driver's name and
     // why (it was told of each already); a poster accepting a price, only that the driver cannot now. The doors a driver uses
-    // themselves ask it first, in their own words.
-    this.fleet.assertTakesNew(driverDid, office ? 'office' : 'counter', now);
+    // themselves ask it first, in their own words. An order placed with the fleet before staff stopped it is the fleet's to
+    // deliver still (W5): only a reason that keeps the driver off the road refuses it.
+    this.fleet.assertTakesNew(driverDid, office ? 'office' : 'counter', now, f.status === 'ordered');
     // Round 39 — no load is taken on without the security declaration of whoever answers for the driver: their fleet's,
     // or their own when they ride for themselves. Every door onto a load comes through here.
     this.declarations?.assertMayCarry(driverDid, now);
@@ -3064,6 +3065,14 @@ export class DispatchService {
     return f?.handOn?.state === 'offered' ? [...(f.handOn.offeredTo ?? [])] : [...(f?.handOn?.onward?.offeredTo ?? [])];
   }
 
+  /** 2026-12-07 — the orders on offer to this fleet right now, by a partner or passed on by one (the review of W5: a fleet SeeBuyGet
+   * staff stopped comes off them). Live orders only: an order still on offer is never archived. */
+  offersOpenTo(fleetDid: string): string[] {
+    return [...this.freights.values()]
+      .filter((f) => f.status === 'ordered' && ((f.handOn?.state === 'offered' && Boolean(f.handOn.offeredTo?.some((p) => p.fleetDid === fleetDid))) || Boolean(f.handOn?.onward?.offeredTo.some((p) => p.fleetDid === fleetDid))))
+      .map((f) => f.freightId);
+  }
+
   /** How an order has been handed on, as it stands — a copy, for whoever has to tell people after it changes. */
   handOnOf(freightId: string): Freight['handOn'] {
     const h = this.freights.get(freightId)?.handOn;
@@ -3087,15 +3096,22 @@ export class DispatchService {
    * was ordered from is not asked to take its own order back this way, and the order leaves the partner's own plan
    * while the offer stands. WHETHER the partner may do this at all is the offering fleet's to say, and is asked by
    * the caller — and again when the order is taken.
+   *
+   * `partners` are the ones that may be offered work now; `named` every partner the holder has. 2026-12-07 — when the order
+   * could go on to some, and SeeBuyGet staff stopped every one of them, that is the answer — never which nor why (W5). It is
+   * asked after the order's own state, so an order on a truck or already on offer is told that instead (the second review). It
+   * is said of the fleets this order could go on to, not of all the holder's partners: the fleet it was ordered from may still
+   * work, and is not asked to take its own order back (the third review).
    */
-  passOnOffer(holderDid: string, freightId: string, partners: Array<{ fleetDid: string; fleetName: string }>, by: string, now: number = Date.now()): Freight {
+  passOnOffer(holderDid: string, freightId: string, partners: Array<{ fleetDid: string; fleetName: string }>, by: string, now: number = Date.now(), named: Array<{ fleetDid: string }> = partners): Freight {
     const f = this.freights.get(freightId);
     if (!f || f.handOn?.state !== 'partner' || f.handOn.partner?.fleetDid !== holderDid) throw refused('NOT_FOUND', said('refuse.dispatch.noSuchOrder'));
     if (f.handOn.via) throw refused('INVALID_STATE', said('refuse.dispatch.passedThisOrderOnTo', { fleetName: f.handOn.via.fleetName }));
     if (f.status !== 'ordered') throw refused('INVALID_STATE', said('refuse.dispatch.thisOrderIsItCan2', { status: codeSaid('freight', f.status) }));
     if (f.handOn.onward) throw refused('INVALID_STATE', said('refuse.dispatch.thisOrderIsAlreadyOn'));
-    const to = partners.filter((p) => p.fleetDid !== holderDid && p.fleetDid !== f.contract!.fleetDid);
-    if (to.length === 0) throw refused('INVALID_STATE', said('refuse.dispatch.youHaveNoPartnerFleet2'));
+    const onward = <P extends { fleetDid: string }>(list: P[]): P[] => list.filter((p) => p.fleetDid !== holderDid && p.fleetDid !== f.contract!.fleetDid);
+    const to = onward(partners);
+    if (to.length === 0) throw refused('INVALID_STATE', said(onward(named).length > 0 ? 'refuse.dispatch.noOnwardPartnerTakesWorkNow' : 'refuse.dispatch.youHaveNoPartnerFleet2'));
     f.handOn = { ...f.handOn, onward: { at: new Date(now).toISOString(), by, offeredTo: to.map((p) => ({ fleetDid: p.fleetDid, fleetName: p.fleetName })) } };
     delete f.planned;
     this.freights.set(f.freightId, f);
@@ -3410,8 +3426,9 @@ export class DispatchService {
     // P1 — whose order it is comes before anything about the truck: another fleet learns nothing about whether it fits.
     if (f.status === 'ordered' && this.carrierOfOrder(f) !== by.managerDid) throw refused('FORBIDDEN', said('refuse.dispatch.thisIsAnOrderUnder'));
     if (f.status === 'ordered' && (f.handOn?.state === 'offered' || f.handOn?.onward)) throw refused('INVALID_STATE', said('refuse.dispatch.thisOrderIsOnOffer2'));
-    // 2026-12-07 — a driver kept off the road is given nothing new: the office reads the driver's name and why.
-    this.fleet.assertTakesNew(driverDid, 'office', now);
+    // 2026-12-07 — a driver kept off the road is given nothing new: the office reads the driver's name and why. An order placed
+    // with the fleet before staff stopped it is still put on its drivers (W5).
+    this.fleet.assertTakesNew(driverDid, 'office', now, f.status === 'ordered');
     const vehicle = this.fleet.vehicleForDriver(driverDid);
     if (!vehicle) throw refused('NOT_COUPLED', said('refuse.dispatch.thatDriverIsNotOn2'));
     if (commitModeOf(f) === 'negotiate') throw refused('NEGOTIATION_REQUIRED', said('refuse.dispatch.thisLoadIsPostedFor2'));
@@ -3780,8 +3797,9 @@ export class DispatchService {
     if (driverDid && f.claimedBy !== driverDid) throw refused('FORBIDDEN', said('refuse.dispatch.thisFreightWasClaimedBy'));
     if (f.status !== 'claimed') throw refused('INVALID_STATE', said('refuse.dispatch.freightIsExpectedClaimed', { status: codeSaid('freight', f.status) }));
     // 2026-12-07 — a driver kept off the road since claiming it collects nothing new: they hand it back (handBack) or the office
-    // releases it to the board. What is already aboard is delivered as ever.
-    if (f.claimedBy) this.fleet.assertTakesNew(f.claimedBy, driverDid ? 'driver' : 'office', now);
+    // releases it to the board. What is already aboard is delivered as ever. A load claimed before staff stopped the driver's
+    // fleet is the fleet's to deliver still: collected as claimed (W5).
+    if (f.claimedBy) this.fleet.assertTakesNew(f.claimedBy, driverDid ? 'driver' : 'office', now, true);
     // A store's parcel waiting at a hub (2026-10-27): the hub hands it over first, by the driver's pass — the box is the hub's
     // to hand on, and it hands it to nobody but the driver who took this load.
     if (f.bringsBack && !f.bringsBack.handedAt) throw refused('SET_ASIDE', said('refuse.dispatch.parcelWaitsAtShowYour', { parcelId: f.bringsBack.parcelId, hubName: f.bringsBack.hubName }), { parcelId: f.bringsBack.parcelId });
@@ -4238,8 +4256,9 @@ export class DispatchService {
     const pass = String(shown ?? '').trim();
     if (!f.claimedBy || this.fleet.passHolder(pass) !== f.claimedBy) throw refused('FORBIDDEN', said('refuse.dispatch.thatPassIsNotThe', { code: f.code }));
     // 2026-12-07 — the right driver, kept off the road: said as that across the counter (never why), not as somebody else's pass,
-    // and before the pass is tried, so no try is counted for a hand-over that could not happen.
-    this.fleet.assertTakesNew(f.claimedBy, 'counter');
+    // and before the pass is tried, so no try is counted for a hand-over that could not happen. The load is theirs already, so
+    // their fleet's stop does not hold it at the counter (W5).
+    this.fleet.assertTakesNew(f.claimedBy, 'counter', Date.now(), true);
     const driver = this.fleet.resolveBadge(this.fleet.badgeShown(pass, at));
     if (!driver || driver.driverDid !== f.claimedBy) throw refused('FORBIDDEN', said('refuse.dispatch.thatPassIsNotThe', { code: f.code }));
     return driver.driverDid;
@@ -5750,7 +5769,7 @@ export class DispatchService {
    * going to a hub or shop in another goes only on the road route between them, carried only by that route's fleet. Undefined for
    * a bag staying in one country; 'none' where no road route between the two is on, so nobody carries it.
    */
-  private roadRouteOfBag(code: string): ReturnType<BorderRouteService['roadBookable']> | 'none' | undefined {
+  private roadRouteOfBag(code: string): ReturnType<BorderRouteService['roadCarriedBy']> | 'none' | undefined {
     const t = this.totes.byCodeMaybe(code);
     if (!t?.locationId || !t.destinationNodeId) return undefined;
     const from = this.nodeCountry(t.locationId);
@@ -5759,7 +5778,9 @@ export class DispatchService {
     const roads = this.roadRoutes();
     if (!roads) return undefined;
     try {
-      return roads.roadBookable(from, to);
+      // 2026-12-07 — a bag already booked, asked as carriage: the route's fleet runs it even while SeeBuyGet staff have stopped
+      // that fleet, so a bag its driver claimed before the stop is still theirs (W5). New work is refused by takesNew, not here.
+      return roads.roadCarriedBy(from, to);
     } catch {
       return 'none';
     }
@@ -5774,13 +5795,13 @@ export class DispatchService {
     return { may: !this.roadRefusal(driverDid, { kind: 'tote', ref: code }), ...(road && road !== 'none' ? { to: road.to } : {}) };
   }
 
-  private roadRoutesFound?: Pick<BorderRouteService, 'roadBookable'>;
+  private roadRoutesFound?: Pick<BorderRouteService, 'roadCarriedBy'>;
 
   /** The road routes, found once they are there; nothing in a setting that has none (a test listing its own services). */
-  private roadRoutes(): Pick<BorderRouteService, 'roadBookable'> | undefined {
+  private roadRoutes(): Pick<BorderRouteService, 'roadCarriedBy'> | undefined {
     if (!this.roadRoutesFound) {
       try {
-        this.roadRoutesFound = this.moduleRef?.get<Pick<BorderRouteService, 'roadBookable'>>(ROAD_ROUTES, { strict: false }) ?? undefined;
+        this.roadRoutesFound = this.moduleRef?.get<Pick<BorderRouteService, 'roadCarriedBy'>>(ROAD_ROUTES, { strict: false }) ?? undefined;
       } catch {
         return undefined;
       }

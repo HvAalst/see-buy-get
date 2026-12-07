@@ -147,6 +147,7 @@ export const NL_REFUSALS_BUSINESS: Record<keyof typeof EN_REFUSALS_BUSINESS, str
   'refuse.contract.endedThisContractBeforeYou': '{fleetName} heeft dit contract beëindigd voordat je antwoordde',
   'refuse.contract.thisContractHasAlreadyEnded': 'Dit contract is al beëindigd',
   'refuse.contract.theContractWithHasEnded': 'Het contract met {fleetName} is beëindigd — bestellingen eronder kunnen niet worden geplaatst',
+  'refuse.contract.fleetStopped': 'Medewerkers van SeeBuyGet hebben {fleetName} stilgezet: er gaat geen nieuwe bestelling naartoe tot het weer mag werken. Bestellingen die al geplaatst zijn, worden nog steeds bezorgd',
   'refuse.contract.theContractStartsOn': 'Het contract begint op {startsOn}',
   'refuse.contract.theContractRanUntil': 'Het contract liep tot {endsOn}',
   'refuse.contract.aStartDateIsA': 'Een begindatum is een kalenderdag (JJJJ-MM-DD)',

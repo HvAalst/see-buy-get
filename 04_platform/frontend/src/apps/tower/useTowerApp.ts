@@ -1,4 +1,4 @@
-import { FLEET_PAPERS, fleetBody, type FleetForm, type FleetPaperKey, type FleetSetupRow } from './fleets';
+import { FLEET_PAPERS, fleetBody, type FleetForm, type FleetPaperKey, type FleetSetupRow, type FleetStaffStep } from './fleets';
 import type { ParcelWay } from './parcelWay';
 import type { CaseBoard, CaseKindCount, CaseListName, FlagCaseRow } from './cases';
 import type { LostParcelRow } from './lost';
@@ -475,7 +475,8 @@ export interface TowerActions {
    * (the owner: "fix all as recommended", the first). Done, it says so and reads the lists again; the refusal comes back to the row.
    */
   stopDriver(did: string, reason: string): Promise<SbgError | null>;
-  letDriverDriveAgain(did: string, reason: string): Promise<SbgError | null>;
+  /** 2026-12-07 — `stoppedAt`: the stop the row showed, so a stop made again since is refused, not lifted (the second review of W5). */
+  letDriverDriveAgain(did: string, reason: string, stoppedAt?: string): Promise<SbgError | null>;
   /** 2026-12-05 — a driver by their badge number, for taking a badge photo off: their row, none, or the refusal. */
   findBadgePhoto(badge: string): Promise<{ items: BadgeFoundRow[] } | SbgError>;
   /**
@@ -497,6 +498,15 @@ export interface TowerActions {
   putFleetPapers(did: string, pictures: Record<FleetPaperKey, string>): Promise<boolean>;
   decideFleet(did: string, approve: boolean, reason?: string): Promise<void>;
   recordFleetBond(did: string): Promise<void>;
+  /**
+   * 2026-12-07 — a fleet stopped by one of us, or let work again, each with why, which its office is shown (the owner: "Still many
+   * weaknesses, fix them as well", W5). Done, it says so and reads the lists again; the refusal comes back to the row.
+   */
+  stopFleet(did: string, reason: string, name: string): Promise<SbgError | null>;
+  /** 2026-12-07 — `stoppedAt`: the stop the row showed, so a stop made again since is refused, not lifted (the second review of W5). */
+  letFleetWorkAgain(did: string, reason: string, name: string, stoppedAt?: string): Promise<SbgError | null>;
+  /** 2026-12-07 — a fleet's staff history, newest first, asked when its History is opened and held by that row (W5). */
+  fleetStaffHistory(did: string): Promise<FleetStaffStep[] | SbgError | null>;
   runPayouts(): Promise<void>;
   movePayout(payoutId: string, action: PayoutAction, reason?: string, providerRef?: string): Promise<void>;
   /** Move one funding request along. the provider reference is what a confirmation cannot do without. */
@@ -2094,12 +2104,12 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         await loadQueues(client);
         return null;
       },
-      letDriverDriveAgain: async (did: string, reason: string): Promise<SbgError | null> => {
+      letDriverDriveAgain: async (did: string, reason: string, stoppedAt?: string): Promise<SbgError | null> => {
         const client = clientRef.current;
         if (!client) return null;
         setState((s) => ({ ...s, busyId: did, queueError: null }));
         const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
-        const { error } = await client.api.letDriverDriveAgain(did, { reason, ...by });
+        const { error } = await client.api.letDriverDriveAgain(did, { reason, ...by, ...(stoppedAt ? { stoppedAt } : {}) });
         if (error) {
           setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
           return error;
@@ -2196,6 +2206,42 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         }
         setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'ok', text: t('tower.fleets.bondRecorded') } }));
         await loadQueues(client);
+      },
+      stopFleet: async (did: string, reason: string, name: string): Promise<SbgError | null> => {
+        const client = clientRef.current;
+        if (!client) return null;
+        setState((s) => ({ ...s, busyId: did, fleetNote: null }));
+        const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
+        const { error } = await client.api.stopFleet(did, { reason, ...by });
+        if (error) {
+          setState((s) => ({ ...s, busyId: null }));
+          return error;
+        }
+        setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'ok', text: t('tower.fleets.stop.done', { name }) } }));
+        await loadQueues(client);
+        return null;
+      },
+      letFleetWorkAgain: async (did: string, reason: string, name: string, stoppedAt?: string): Promise<SbgError | null> => {
+        const client = clientRef.current;
+        if (!client) return null;
+        setState((s) => ({ ...s, busyId: did, fleetNote: null }));
+        const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
+        const { error } = await client.api.letFleetWorkAgain(did, { reason, ...by, ...(stoppedAt ? { stoppedAt } : {}) });
+        if (error) {
+          setState((s) => ({ ...s, busyId: null }));
+          return error;
+        }
+        setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'ok', text: t('tower.fleets.stop.againDone', { name }) } }));
+        await loadQueues(client);
+        return null;
+      },
+      // 2026-12-07 — read for the row whose History is open, and handed to it: one fleet's, never a list kept for all (W5).
+      fleetStaffHistory: async (did: string): Promise<FleetStaffStep[] | SbgError | null> => {
+        const client = clientRef.current;
+        if (!client) return null;
+        const { data, error } = await client.api.fleetStaffHistory(did);
+        if (error) return error;
+        return narrow<{ items?: FleetStaffStep[] }>(data)?.items ?? [];
       },
       addAdmin: async (entityId: string, email: string, name: string) => {
         const client = clientRef.current;

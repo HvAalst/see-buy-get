@@ -59,6 +59,7 @@ export const AM_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.thisOrderIsItCan2': 'ይህ ትዕዛዝ {status} ነው — ከዚህ በኋላ ማስተላለፍ አይቻልም',
   'refuse.dispatch.thisOrderIsAlreadyOn': 'ይህ ትዕዛዝ አስቀድሞ ለአጋሮችዎ ቀርቧል',
   'refuse.dispatch.youHaveNoPartnerFleet2': 'የሚያስተላልፉለት የራስዎ አጋር የመኪና ኩባንያ የለዎትም',
+  'refuse.dispatch.noOnwardPartnerTakesWorkNow': 'ይህን ትዕዛዝ ሊያስተላልፉላቸው ከሚችሉት አጋር የተሽከርካሪ ድርጅቶች አንዳቸውም አሁን ትዕዛዝ መውሰድ አይችሉም — ቆይተው እንደገና ይሞክሩ',
   'refuse.dispatch.thisOrderIsNotOn': 'ይህ ትዕዛዝ አልቀረበም',
   'refuse.dispatch.noSuchOfferItMay': 'እንዲህ ያለ ቅናሽ የለም — ተወስዶ ወይም ተመልሶ ተወስዶ ሊሆን ይችላል',
   'refuse.dispatch.sayWhyYouAreGiving': 'ለምን እንደሚመልሱት ይግለጹ',

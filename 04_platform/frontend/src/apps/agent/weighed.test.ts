@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { weighedFor } from './logic';
 
 /*
@@ -19,5 +21,9 @@ describe('a weighed take-in', () => {
     expect(weighedFor({ ...send, weighedKg: 8.5 }, '9')).toBeNull();
     // Cleared after a weighing: wait for the booking's price to come back.
     expect(weighedFor({ ...send, weighedKg: 9 }, '')).toBeNull();
+  });
+  it('2026-12-07: a price refused at the weight typed is said under it, in the server’s words, instead of the wait (read from the screen’s source; the hook is run in hook-runs.test.ts — the third review of W5)', () => {
+    const src = readFileSync(join('src', 'apps', 'agent', 'screens', 'AcceptScreen.tsx'), 'utf8').replace(/\r\n/g, '\n');
+    expect(src).toMatch(/\{state\.intakeWeighError \? \(\s*<ErrorNote error=\{state\.intakeWeighError\} asSaid \/>\s*\) : weighedFor\(pm, state\.intakeWeighed\) === null \? \(/);
   });
 });

@@ -156,6 +156,8 @@ describe('handing orders on', () => {
     let notes: ConsignmentNoteService;
     let events: EventBus;
     let notifications: NotificationService;
+    /** What reached a phone (2026-12-07, the third review of W5). */
+    let pushes: OutboxPushSender;
     let partners: FleetPartnerService;
     let overflow: FleetOverflowService;
     let heard: OrderHandedOn[];
@@ -194,6 +196,7 @@ describe('handing orders on', () => {
       managers = moduleRef.get(FleetManagerService);
       events = moduleRef.get(EventBus);
       notifications = moduleRef.get(NotificationService);
+      pushes = moduleRef.get(OutboxPushSender);
       const none = {} as never;
       notes = new ConsignmentNoteService(dispatch, drivers, managers, none as Agents, moduleRef.get(VendorService), events, none as ImportService);
       partners = new FleetPartnerService();
@@ -247,6 +250,112 @@ describe('handing orders on', () => {
       return { a, b, c };
     }
     const rowFor = (fleetDid: string, freightId: string) => dispatch.ordersForFleet(fleetDid).find((r) => r.freightId === freightId);
+
+    it('2026-12-07: a partner SeeBuyGet staff stopped takes no offered order; it may still leave one, and another partner takes it (W5)', () => {
+      const { a, b, c } = threeFleets();
+      const withStops = new FleetOverflowService(dispatch, partners, events, managers);
+      const f = anOrder(a);
+      withStops.offer(a, [f.freightId], 'Amina');
+      managers.stopFleet(b.did, 'Two parcels went missing on its runs this week.', 'Brian');
+      expect(() => withStops.answer(b, f.freightId, true, 'Baraka')).toThrow(/^Your fleet is stopped by SeeBuyGet staff: it takes no order from a partner until it may work again/);
+      expect(rowFor(b.did, f.freightId)).toMatchObject({ role: 'offered' });
+      // Leaving it is not new work.
+      withStops.answer(b, f.freightId, false, 'Baraka');
+      withStops.answer(c, f.freightId, true, 'Wanjiru');
+      expect(dispatch.carrierOfOrderId(f.freightId)).toBe(c.did);
+    });
+
+    it('2026-12-07: a partner SeeBuyGet staff stopped is not offered an order at all; with none left to offer to, it is said without naming one (the review of W5)', () => {
+      const { a, b, c } = threeFleets();
+      const withStops = new FleetOverflowService(dispatch, partners, events, managers);
+      managers.stopFleet(b.did, 'Two parcels went missing on its runs this week.', 'Brian');
+      const f = anOrder(a);
+      expect(withStops.offer(a, [f.freightId], 'Amina')).toMatchObject({ done: [f.code], to: ['Rift Carriers'] });
+      expect(dispatch.offeredTo(f.freightId)).toEqual([{ fleetDid: c.did, fleetName: 'Rift Carriers' }]);
+      expect(rowFor(b.did, f.freightId)).toBeUndefined();
+      managers.stopFleet(c.did, 'Its insurance lapsed.', 'Brian');
+      const g = anOrder(a);
+      let told = '';
+      try {
+        withStops.offer(a, [g.freightId], 'Amina');
+      } catch (e) {
+        told = (e as Error).message;
+      }
+      expect(told).toMatch(/^None of your partner fleets can take on orders right now/);
+      expect(told).not.toMatch(/Pwani|Rift|stopped|insurance/i);
+      expect(dispatch.offeredTo(g.freightId)).toEqual([]);
+      // The stop lifted, that partner is offered work again.
+      managers.letWorkAgain(b.did, 'Both parcels were found.', 'Brian');
+      expect(withStops.offer(a, [g.freightId], 'Amina').to).toEqual(['Pwani Haulage']);
+    });
+
+    it('2026-12-07: a partner SeeBuyGet staff stopped comes off the offers still open to it; once nobody is left, the offering fleet hears, and never why (the review of W5)', async () => {
+      const { a, b, c } = threeFleets();
+      const withStops = new FleetOverflowService(dispatch, partners, events, managers);
+      withStops.onModuleInit();
+      const f = anOrder(a);
+      withStops.offer(a, [f.freightId], 'Amina');
+      managers.stopFleet(b.did, 'Two parcels went missing on its runs this week.', 'Brian');
+      await settle();
+      expect(dispatch.offeredTo(f.freightId)).toEqual([{ fleetDid: c.did, fleetName: 'Rift Carriers' }]);
+      expect(rowFor(b.did, f.freightId)).toBeUndefined();
+      expect(heard.map((h) => h.what)).toEqual(['offered']);
+      managers.stopFleet(c.did, 'Its insurance lapsed.', 'Brian');
+      await settle();
+      expect(dispatch.offeredTo(f.freightId)).toEqual([]);
+      expect(rowFor(a.did, f.freightId)!.handOn).toBeUndefined();
+      expect(heard.map((h) => h.what)).toEqual(['offered', 'ran_out']);
+      const inbox = notifications.inboxFor(a.did);
+      expect(inbox.map((n) => n.title)).toEqual([`No partner took ${f.code}`]);
+      expect(JSON.stringify(inbox)).not.toMatch(/stopped|went missing|insurance/i);
+      // Lifting the stop does not put it back on an offer that ran out: the order is the office's to offer again.
+      managers.letWorkAgain(b.did, 'Both parcels were found.', 'Brian');
+      await settle();
+      expect(dispatch.offeredTo(f.freightId)).toEqual([]);
+    });
+
+    it('2026-12-07: a stop that leaves several of one fleet’s offers with nobody is one message for them all; an offer others still hold changes on every screen, with no message (the second review of W5)', async () => {
+      const { a, b, c } = threeFleets();
+      const withStops = new FleetOverflowService(dispatch, partners, events, managers);
+      withStops.onModuleInit();
+      const changed: Array<{ freightId: string; code: string }> = [];
+      events.subscribe<{ freightId: string; code: string }>(GlosEvent.Pudo.OrderChanged, (e) => void changed.push(e.payload));
+      // Three orders offered to Pwani alone (Rift stopped then), and one to both once Rift may work again.
+      managers.stopFleet(c.did, 'Its insurance lapsed.', 'Brian');
+      await settle();
+      const three = [anOrder(a, 1000), anOrder(a, 2000), anOrder(a, 3000)];
+      expect(withStops.offer(a, three.map((f) => f.freightId), 'Amina').to).toEqual(['Pwani Haulage']);
+      managers.letWorkAgain(c.did, 'The insurance is renewed.', 'Brian');
+      await settle();
+      const both = anOrder(a);
+      // Partners are listed newest first, and two linked within the same millisecond keep the order they were made in.
+      expect([...withStops.offer(a, [both.freightId], 'Amina').to].sort()).toEqual(['Pwani Haulage', 'Rift Carriers']);
+      heard.length = 0;
+      changed.length = 0;
+      const before = notifications.inboxFor(a.did).length;
+      managers.stopFleet(b.did, 'Two parcels went missing on its runs this week.', 'Brian');
+      await settle();
+      expect(heard).toEqual([expect.objectContaining({ what: 'ran_out', fromFleetDid: a.did, partnerName: 'Pwani Haulage', count: 3, weightKg: 6000 })]);
+      expect(heard[0].onward).toBeUndefined();
+      expect([...heard[0].freightIds!].sort()).toEqual(three.map((f) => f.freightId).sort());
+      // The office reads one message for the three, said of them all.
+      const fresh = notifications.inboxFor(a.did).slice(0, notifications.inboxFor(a.did).length - before);
+      expect(fresh.map((n) => n.title)).toEqual(['No partner took 3 orders']);
+      expect(fresh[0].body).toMatch(/They are back with you without a truck/);
+      expect(JSON.stringify(fresh)).not.toMatch(/stopped|went missing/i);
+      // Still on offer to Rift: nobody's bell, but every screen and connected system on it is told the order changed.
+      expect(dispatch.offeredTo(both.freightId)).toEqual([{ fleetDid: c.did, fleetName: 'Rift Carriers' }]);
+      expect(changed).toEqual([{ freightId: both.freightId, code: both.code }]);
+      // A partner leaving by itself while another is still on it: the same.
+      changed.length = 0;
+      const again = anOrder(a);
+      managers.letWorkAgain(b.did, 'Both parcels were found.', 'Brian');
+      await settle();
+      withStops.offer(a, [again.freightId], 'Amina');
+      withStops.answer(c, again.freightId, false, 'Wanjiru');
+      expect(changed).toEqual([{ freightId: again.freightId, code: again.code }]);
+      expect(heard.filter((h) => h.what === 'ran_out')).toHaveLength(1);
+    });
 
     it('cannot be offered by a fleet with no partner, nor by a fleet it was not ordered from', () => {
       const a = aFleet('Kilima Logistics');
@@ -1176,6 +1285,146 @@ describe('handing orders on', () => {
         const own = anOrder(a);
         expect(overflow.passOn(b, [own.freightId], 'Baraka').refused[0].why).toBe('No such order');
         expect(overflow.passOn(a, [own.freightId], 'Amina').refused[0].why).toBe('No such order');
+      });
+
+      it('2026-12-07: is never offered on to a fleet SeeBuyGet staff stopped; with none of its own left, it is said without naming one (the review of W5)', () => {
+        const { a, b, c, d } = chain();
+        const withStops = new FleetOverflowService(dispatch, partners, events, managers);
+        const f = takenBy(a, b);
+        allow(a, b);
+        managers.stopFleet(c.did, 'Its insurance lapsed.', 'Brian');
+        expect(withStops.passOn(b, [f.freightId], 'Baraka')).toMatchObject({ done: [f.code], to: ['Delta Freight'] });
+        expect(dispatch.offeredTo(f.freightId)).toEqual([{ fleetDid: d.did, fleetName: 'Delta Freight' }]);
+        withStops.withdrawOffer(b, f.freightId);
+        managers.stopFleet(d.did, 'Its licence is being checked.', 'Brian');
+        const out = withStops.passOn(b, [f.freightId], 'Baraka');
+        // Said of the fleets this order could go on to: Kilima, the fleet it came from, still works (the third review of W5).
+        expect(out).toMatchObject({ done: [], refused: [{ freightId: f.freightId, why: 'None of the partner fleets you could pass this order on to can take on orders right now — try again later' }] });
+        expect(JSON.stringify(out)).not.toMatch(/None of your partner fleets/);
+        expect(JSON.stringify(out)).not.toMatch(/Rift|Delta|stopped|licence|insurance/i);
+        expect(dispatch.offeredTo(f.freightId)).toEqual([]);
+      });
+
+      it('2026-12-07: with every fleet it names stopped, each order is refused in the same words, naming none (the review of W5)', () => {
+        const { a, b, c, d } = chain();
+        const withStops = new FleetOverflowService(dispatch, partners, events, managers);
+        const f = takenBy(a, b);
+        allow(a, b);
+        for (const x of [a, c, d]) managers.stopFleet(x.did, 'Checks on its runs.', 'Brian');
+        const out = withStops.passOn(b, [f.freightId], 'Baraka');
+        expect(out).toEqual({ done: [], refused: [{ freightId: f.freightId, why: expect.stringMatching(/^None of the partner fleets you could pass this order on to can take on orders right now/) }], to: [] });
+        expect(JSON.stringify(out)).not.toMatch(/Kilima|Rift|Delta|stopped|Checks/i);
+        expect(dispatch.offeredTo(f.freightId)).toEqual([]);
+      });
+
+      it('2026-12-07: the stop is the reason only when it is the reason — an order already on offer, or one with only its own fleet to go back to, says so (the second review of W5)', () => {
+        const { a, b, c, d } = chain();
+        const withStops = new FleetOverflowService(dispatch, partners, events, managers);
+        const f = takenBy(a, b);
+        allow(a, b);
+        expect(withStops.passOn(b, [f.freightId], 'Baraka').done).toEqual([f.code]);
+        // Every fleet it is on offer to stopped (nobody took them off it here): asked again, it is already on offer — that comes first.
+        managers.stopFleet(c.did, 'Its insurance lapsed.', 'Brian');
+        managers.stopFleet(d.did, 'Its licence is being checked.', 'Brian');
+        expect(withStops.passOn(b, [f.freightId], 'Baraka').refused).toEqual([{ freightId: f.freightId, why: 'This order is already on offer to your partners' }]);
+        // A partner whose only partner of its own is the fleet the order came from: it has nobody to pass it on to, stopped or not.
+        const k = aFleet('Kilima Two');
+        const p = aFleet('Pwani Two');
+        partners.link({ fleetDid: p.did, fleetName: p.name }, partners.invite({ fleetDid: k.did, fleetName: k.name }, { partnerName: p.name }, 'Amina').code, 'Office');
+        partners.link({ fleetDid: k.did, fleetName: k.name }, partners.invite({ fleetDid: p.did, fleetName: p.name }, { partnerName: k.name }, 'Baraka').code, 'Office');
+        const g = takenBy(k, p);
+        allow(k, p);
+        managers.stopFleet(k.did, 'Checks on its runs.', 'Brian');
+        expect(withStops.passOn(p, [g.freightId], 'Baraka')).toEqual({ done: [], refused: [{ freightId: g.freightId, why: 'You have no partner fleet of your own to pass it on to' }], to: [] });
+      });
+
+      it('2026-12-07: a fleet SeeBuyGet staff stopped comes off an order passed on to it too; the partner that passed it on hears once nobody is left, never why (the review of W5)', async () => {
+        const { a, b, c, d } = chain();
+        const withStops = new FleetOverflowService(dispatch, partners, events, managers);
+        withStops.onModuleInit();
+        const f = takenBy(a, b);
+        allow(a, b);
+        withStops.passOn(b, [f.freightId], 'Baraka');
+        managers.stopFleet(c.did, 'Its insurance lapsed.', 'Brian');
+        await settle();
+        expect(dispatch.offeredTo(f.freightId)).toEqual([{ fleetDid: d.did, fleetName: 'Delta Freight' }]);
+        expect(heard.filter((h) => h.what === 'ran_out')).toEqual([]);
+        managers.stopFleet(d.did, 'Its licence is being checked.', 'Brian');
+        await settle();
+        expect(dispatch.offeredTo(f.freightId)).toEqual([]);
+        // Still the partner's: it took the order, and carries it or offers it on again.
+        expect(dispatch.carrierOfOrderId(f.freightId)).toBe(b.did);
+        expect(heard.filter((h) => h.what === 'ran_out')).toEqual([expect.objectContaining({ fromFleetDid: b.did, onward: true })]);
+        expect(JSON.stringify(notifications.inboxFor(b.did))).not.toMatch(/stopped|insurance|licence/i);
+        // The fleet the order came from hears nothing of it: its goods have gone no further.
+        expect(JSON.stringify(notifications.inboxFor(a.did))).not.toMatch(/Rift|Delta|stopped|insurance|licence/i);
+      });
+
+      it('2026-12-07: one stop that leaves a fleet with nobody on orders it was passing on and on one of its own tells it twice — what it still carries, said of them all, and what is back with it (the second review of W5)', async () => {
+        const { a, b, c, d } = chain();
+        const withStops = new FleetOverflowService(dispatch, partners, events, managers);
+        withStops.onModuleInit();
+        // Two of Kilima's orders that Pwani took, passed on to Rift and Delta.
+        const f1 = takenBy(a, b);
+        const f2 = takenBy(a, b);
+        allow(a, b);
+        expect(withStops.passOn(b, [f1.freightId, f2.freightId], 'Baraka').done).toEqual([f1.code, f2.code]);
+        // And one of Pwani's own, offered to its partners: Kilima leaves it, so Rift and Delta hold it too.
+        const g = anOrder(b);
+        withStops.offer(b, [g.freightId], 'Baraka');
+        withStops.answer(a, g.freightId, false, 'Amina');
+        managers.stopFleet(c.did, 'Its insurance lapsed.', 'Brian');
+        await settle();
+        heard.length = 0;
+        const before = notifications.inboxFor(b.did).length;
+        managers.stopFleet(d.did, 'Its licence is being checked.', 'Brian');
+        await settle();
+        // Two messages, never one for both: the orders Pwani was passing on are still its to carry; its own order is back with it.
+        const ranOut = heard.filter((h) => h.what === 'ran_out');
+        expect(ranOut).toHaveLength(2);
+        expect(ranOut.find((h) => h.onward)).toMatchObject({ fromFleetDid: b.did, count: 2 });
+        expect([...ranOut.find((h) => h.onward)!.freightIds!].sort()).toEqual([f1.freightId, f2.freightId].sort());
+        expect(ranOut.find((h) => !h.onward)).toMatchObject({ fromFleetDid: b.did, count: 1, freightIds: [g.freightId] });
+        const fresh = notifications.inboxFor(b.did).slice(0, notifications.inboxFor(b.did).length - before);
+        expect(fresh.map((n) => n.title).sort()).toEqual(['No partner took 2 orders', `No partner took ${g.code}`].sort());
+        expect(fresh.find((n) => n.title === 'No partner took 2 orders')?.body).toMatch(/They are still yours to carry — or to give back to the fleet you took them from\./);
+        expect(fresh.find((n) => n.title === `No partner took ${g.code}`)?.body).toMatch(/It is back with you without a truck — the open board is the next step\./);
+        expect(JSON.stringify(fresh)).not.toMatch(/stopped|insurance|licence/i);
+      });
+
+      it('2026-12-07: several orders run out at once keep their own place on the phone — a fleet’s own and those it was passing on, from one stop, and two stops on one day (the third review of W5)', async () => {
+        const { a, b, c, d } = chain();
+        const withStops = new FleetOverflowService(dispatch, partners, events, managers);
+        withStops.onModuleInit();
+        notifications.subscribe(b.did, 'fleet_manager', { endpoint: 'https://push/pwani', keys: { p256dh: 'BPk_p256dh_key', auth: 'auth_secret' } });
+        // What reached Pwani's phone saying several orders ran out — each with the tag a phone replaces by.
+        const onPhone = () => pushes.outboxFor(b.did).filter((x) => x.payload.kind === 'order_handed_on' && x.payload.title === 'No partner took 2 orders');
+        // Two of Kilima's orders Pwani passes on, and two of its own it offers — all for one day; Kilima leaves its own two.
+        const f1 = takenBy(a, b);
+        const f2 = takenBy(a, b);
+        allow(a, b);
+        withStops.passOn(b, [f1.freightId, f2.freightId], 'Baraka');
+        const g1 = anOrder(b);
+        const g2 = anOrder(b);
+        withStops.offer(b, [g1.freightId, g2.freightId], 'Baraka');
+        for (const g of [g1, g2]) withStops.answer(a, g.freightId, false, 'Amina');
+        managers.stopFleet(c.did, 'Its insurance lapsed.', 'Brian');
+        await settle();
+        managers.stopFleet(d.did, 'Its licence is being checked.', 'Brian');
+        await settle();
+        // One stop, two messages of two orders each, on one day: two places on the phone, never one replacing the other.
+        expect(onPhone()).toHaveLength(2);
+        expect(new Set(onPhone().map((x) => x.payload.tag)).size).toBe(2);
+        // Delta works again, takes two more of Pwani's own for the same day that Kilima leaves, and is stopped again: a third.
+        managers.letWorkAgain(d.did, 'Its licence was found in order.', 'Juma');
+        const g3 = anOrder(b);
+        const g4 = anOrder(b);
+        withStops.offer(b, [g3.freightId, g4.freightId], 'Baraka');
+        for (const g of [g3, g4]) withStops.answer(a, g.freightId, false, 'Amina');
+        managers.stopFleet(d.did, 'Its licence is being checked again.', 'Brian');
+        await settle();
+        expect(onPhone()).toHaveLength(3);
+        expect(new Set(onPhone().map((x) => x.payload.tag)).size).toBe(3);
       });
 
       it('is on offer to the partner’s own partners — who see it comes from the partner, not where it was ordered or for whom', async () => {

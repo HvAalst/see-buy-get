@@ -512,6 +512,9 @@ export class ShippingApiService {
         throw refused('NOT_FOUND', said(side === 'collect from' ? 'refuse.shippingApi.thePointThisQuoteWouldCollectFrom' : 'refuse.shippingApi.thePointThisQuoteWouldSendTo'), { quoteId: held.quoteId });
       }
     }
+    // 2026-12-07 — …and a road route between two EU countries, whose fleet SeeBuyGet staff may have stopped since, or which may be
+    // off: asked again as a new booking, before anything is written or the quote spent (the review of W5).
+    this.routing.roadStillBookable(held.quote.byRoad);
     const from = { agent: this.agents.get(held.fromPointId) };
     const to = { agent: this.agents.get(held.toPointId) };
     const plan = this.routing.planJourney({ originAgentDid: from.agent.did, destAgentDid: to.agent.did, weightKg: held.weightKg });

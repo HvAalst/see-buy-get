@@ -151,7 +151,8 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     notes: [
       "Papers that are not right are sent back with the reason, by either of you. The row then asks for the four pictures again, and shows who sent them back and why.",
       "Why it takes two: one person entering a company’s papers and approving them is one person letting a carrier onto the network alone. The number beside Joining the network counts a fleet whose papers are waiting for you, and not one that is waiting for a colleague.",
-      "A fleet can be registered only in a country that is switched on. Once it is active, the fleet keeps its own papers and people in the Fleet app; staff who hold vetting issue a new code under At a glance (under Overview), then The fleets, then New code."
+      "A fleet can be registered only in a country that is switched on. Once it is active, the fleet keeps its own papers and people in the Fleet app; staff who hold vetting issue a new code under At a glance (under Overview), then The fleets, then New code.",
+      "To stop an active fleet from taking new work: under Waiting on you, then Joining the network, then Fleets, on the fleet’s row press “Stop this fleet”, write why under “Why the fleet is stopped”, and press “Stop the fleet”. From then on it takes on nothing new, and it finishes what is under way: loads aboard, runs already sold and orders already placed. Its office reads your words at the top of its home screen and in the bell; its drivers read only that it is stopped. Your name is kept in the fleet’s “History”, which only staff read. On a live server this needs your own staff sign-in. To lift the stop, on the same row press “Let it work again”, write why under “Why it may work again”, and press “Lift the stop”. Orders taken back from it at the stop are not offered to it again by themselves."
     ]
   },
   {

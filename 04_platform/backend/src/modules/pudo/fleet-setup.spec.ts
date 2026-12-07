@@ -148,7 +148,7 @@ describe('a fleet’s papers: put on record by one member of staff, approved by 
       const m = draft();
       managers.submitKyc(m.did, PAPERS, AMINA);
       const row = () => managers.settingUp(BRIAN)[0];
-      const ALLOWED = ['did', 'companyName', 'tradingName', 'status', 'jurisdiction', 'contactPhone', 'depotAddress', 'requirements', 'createdAt', 'papers', 'refused', 'loginCode'];
+      const ALLOWED = ['did', 'companyName', 'tradingName', 'status', 'jurisdiction', 'contactPhone', 'depotAddress', 'requirements', 'createdAt', 'papers', 'refused', 'loginCode', 'stopped'];
       expect(Object.keys(row()).filter((k) => !ALLOWED.includes(k))).toEqual([]);
       // The KEY that tells two namesakes apart is kept beside the record, never on it: the list is read by every
       // member of staff, and an account key is nobody's to read.
@@ -161,8 +161,13 @@ describe('a fleet’s papers: put on record by one member of staff, approved by 
       expect(row()).not.toHaveProperty('loginCode');
       managers.recordBond(m.did);
       expect(row()).toMatchObject({ status: 'ACTIVE', loginCode: expect.stringMatching(/^FM-[0-9A-F]{6}$/) });
-      // A suspended fleet's code opens nothing, and is not handed out.
-      managers.suspend(m.did);
+      // 2026-12-07 — stopped by staff (W5): staff's row says since when, why and who; it stays active, so its office still signs in.
+      managers.stopFleet(m.did, 'Two parcels went missing on its runs', BRIAN.name, Date.parse('2026-12-07T08:00:00Z'));
+      expect(row()).toMatchObject({ status: 'ACTIVE', stopped: { reason: 'Two parcels went missing on its runs', at: '2026-12-07T08:00:00.000Z', by: BRIAN.name }, loginCode: expect.stringMatching(/^FM-/) });
+      managers.letWorkAgain(m.did, 'Both found at its depot', BRIAN.name);
+      expect(row()).not.toHaveProperty('stopped');
+      // A closed account's code opens nothing, and is not handed out.
+      managers.get(m.did).status = 'SUSPENDED';
       expect(row()).toMatchObject({ status: 'SUSPENDED' });
       expect(row()).not.toHaveProperty('loginCode');
     });

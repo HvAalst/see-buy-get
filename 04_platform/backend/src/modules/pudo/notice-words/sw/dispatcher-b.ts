@@ -52,6 +52,8 @@ export const SW_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.orderHandedOn.ranOut.body': '{sizeWhen}. {next}',
   'dispatch2.orderHandedOn.ranOut.onward': 'Bado ni yako kuibeba — au kuirudisha kwa kampuni uliyoipokea kutoka kwake.',
   'dispatch2.orderHandedOn.ranOut.noTruck': 'Imerudi kwako bila lori — hatua inayofuata ni ubao wazi.',
+  'dispatch2.orderHandedOn.ranOut.onwardMany': 'Bado ni zako kuzibeba — au kuzirudisha kwa kampuni uliyozipokea kutoka kwake.',
+  'dispatch2.orderHandedOn.ranOut.noTruckMany': 'Zimerudi kwako bila lori — hatua inayofuata ni ubao wazi.',
   'dispatch2.orderHandedOn.passedMany.title': '{via} imewapa {partner} {orders}',
   'dispatch2.orderHandedOn.passedMany.body': '{sizeWhen}. {partner} inazibeba sasa, kama ulivyoruhusu; bado unaziona kwenye Oda.',
   'dispatch2.orderHandedOn.passedOne.title': '{via} imempa {partner} {orders}',

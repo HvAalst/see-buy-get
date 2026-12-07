@@ -147,6 +147,7 @@ export const AM_REFUSALS_BUSINESS: Record<keyof typeof EN_REFUSALS_BUSINESS, str
   'refuse.contract.endedThisContractBeforeYou': '{fleetName} ሳይመልሱ በፊት ይህን ውል አቋርጧል',
   'refuse.contract.thisContractHasAlreadyEnded': 'ይህ ውል አስቀድሞ አብቅቷል',
   'refuse.contract.theContractWithHasEnded': 'ከ{fleetName} ጋር ያለው ውል አብቅቷል — በእሱ ስር ትዕዛዞች ሊሰጡ አይችሉም',
+  'refuse.contract.fleetStopped': 'የSeeBuyGet ሠራተኞች {fleetName}ን አቁመዋል፦ እንደገና መሥራት እስኪፈቀድለት ድረስ ምንም አዲስ ትዕዛዝ ወደ እሱ አይሄድም። አስቀድመው የተሰጡ ትዕዛዞች አሁንም ይደርሳሉ',
   'refuse.contract.theContractStartsOn': 'ውሉ የሚጀምረው በ{startsOn} ነው',
   'refuse.contract.theContractRanUntil': 'ውሉ እስከ {endsOn} ድረስ ነበር',
   'refuse.contract.aStartDateIsA': 'መጀመሪያ ቀን የቀን መቁጠሪያ ቀን ነው (YYYY-MM-DD)',

@@ -179,7 +179,13 @@ export function AcceptScreen({ state, actions }: AcceptScreenProps) {
           {pm.kind === 'peer_send' && pm.weighs ? (
             <Card label={t('agent.accept.weighLabel')}>
               <WeightInput id="intake-weighed" value={state.intakeWeighed} onInput={(kg) => actions.setIntakeWeighed(kg)} />
-              {weighedFor(pm, state.intakeWeighed) === null ? <p class="hint">{t('agent.accept.weighWait')}</p> : null}
+              {/* 2026-12-07 — refused at this weight: why, in the server's words, not a wait for a price that is not coming (the third
+                  review of W5). */}
+              {state.intakeWeighError ? (
+                <ErrorNote error={state.intakeWeighError} asSaid />
+              ) : weighedFor(pm, state.intakeWeighed) === null ? (
+                <p class="hint">{t('agent.accept.weighWait')}</p>
+              ) : null}
             </Card>
           ) : null}
 

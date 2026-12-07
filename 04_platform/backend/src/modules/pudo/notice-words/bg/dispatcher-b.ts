@@ -52,6 +52,8 @@ export const BG_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.orderHandedOn.ranOut.body': '{sizeWhen}. {next}',
   'dispatch2.orderHandedOn.ranOut.onward': 'Все още е ваша да я превозите — или да я върнете на автопарка, от който сте я приели.',
   'dispatch2.orderHandedOn.ranOut.noTruck': 'Върна се при вас без камион — следващата стъпка е отворената дъска.',
+  'dispatch2.orderHandedOn.ranOut.onwardMany': 'Все още са ваши да ги превозите — или да ги върнете на автопарка, от който сте ги приели.',
+  'dispatch2.orderHandedOn.ranOut.noTruckMany': 'Върнаха се при вас без камион — следващата стъпка е отворената дъска.',
   'dispatch2.orderHandedOn.passedMany.title': '{via} предаде {orders} на {partner}',
   'dispatch2.orderHandedOn.passedMany.body': '{sizeWhen}. {partner} ги превозва вече, както разрешихте; продължавате да ги виждате в Поръчки.',
   'dispatch2.orderHandedOn.passedOne.title': '{via} предаде {orders} на {partner}',

@@ -1999,6 +1999,9 @@ export class ParcelService implements OnApplicationBootstrap {
     offPlan?: OffPlanSaid;
   }): HandoverResult {
     const { fleet, badgeId, corridorId, corridorDestZone, vehicleType } = this.busFor(input.driverBadgeId);
+    // 2026-12-07 — nothing new onto a driver whose fleet SeeBuyGet staff stopped: said across the counter as only that they cannot
+    // now, before the counter is asked about what is waiting (W5). What they bring to this counter is taken in as ever.
+    if (fleet) this.fleet.assertTakesNew?.(fleet.driverDid, 'counter');
 
     // The expected manifest: every parcel waiting at THIS shop bound for the corridor's destination. The
     // agent app's accept picker only offers destZones served by a corridor from here, and an inbound stamps

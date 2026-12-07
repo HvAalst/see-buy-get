@@ -120,8 +120,11 @@ export class PersonLoadPayService implements OnModuleInit {
     const proposal = this.dispatch.requireProposalPublic(input.proposalId);
     if (proposal.freightId !== freightId || proposal.status !== 'open') throw refused('INVALID_STATE', said('refuse.loadPay.priceNotOpen'));
     // 2026-12-07 — a driver kept off the road since naming the price: refused before anything is kept or a payment asked for,
-    // and only that they cannot now — a hold or a stop is not said to the person paying.
-    if (this.drivers && !this.drivers.canOperate(proposal.driverDid, now)) throw refused('DRIVER_OFF_ROAD', said('refuse.fleet.driverCannotLoadNow'));
+    // and only that they cannot now — a hold or a stop is not said to the person paying. Their fleet stopped by SeeBuyGet staff
+    // too: the driver still works, but takes on nothing new, and a load paid for is new (the review of W5).
+    if (this.drivers && (!this.drivers.canOperate(proposal.driverDid, now) || this.drivers.fleetStopOf?.(proposal.driverDid))) {
+      throw refused('DRIVER_OFF_ROAD', said('refuse.fleet.driverCannotLoadNow'));
+    }
     const price = proposal.counterTaken && proposal.counter ? proposal.counter.price : proposal.price;
     const entity = this.entities.get(f.sellerEntityId);
     const currency = entity.currency ?? f.postedCurrency ?? '';

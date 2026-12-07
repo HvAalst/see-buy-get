@@ -265,6 +265,7 @@ export const words: Record<string, string> = {
   "driver.home.hoursOverDetail": "Je bent langer dan {limit} uur aan het werk geweest. Lever af wat aan boord is, beëindig dan de dienst en rust {rest} uur — tot dan wordt er geen nieuwe lading aangeboden of aangenomen.",
   "driver.home.notTakingTitle": "Je kunt nu geen nieuwe ladingen aannemen",
   "driver.home.notTakingDeliver": "Lever af wat je vervoert. Je krijgt niets nieuws aangeboden en neemt niets nieuws aan totdat dit is rechtgezet.",
+  "driver.home.fleetStopped": "Je vervoerder, {company}, is stilgezet door medewerkers van SeeBuyGet, en het kantoor van je vervoerder weet waarom. Haal een lading of zak op die je al had genomen.",
   "driver.home.vehicleOffRoad": "Uit de roulatie",
   "driver.home.allOffRoad": "Geen van je gebruikelijke voertuigen kan vandaag worden genomen: uit de roulatie totdat het kantoor het verlengde papier vastlegt, of bij iemand anders onderweg. Scan een ander voertuig als je dat neemt.",
   "driver.home.orScan": "Of scan een ander voertuig",

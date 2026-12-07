@@ -14,7 +14,7 @@ import { ImportByRailDto, RailArrivalDto, RailCollectAnywayDto } from './rail-le
 import { AIR_AGENCIES_SOURCE, airAgenciesOf, ImportAirAnywayDto, ImportAirDto, ImportAirStepDto, type AirAgency } from './air-release.types';
 import { FblDto, FblVerifiedDto } from './fbl-note.types';
 import { checkRailNote } from '../../foundation/carriage-law/rail';
-import type { FleetDriver, FleetManager, FleetSetupRow, IdMissCounterStep } from './fleet.types';
+import type { FleetDriver, FleetManager, FleetSetupRow, FleetStaffStep, IdMissCounterStep } from './fleet.types';
 import { driverShown, sideOf } from './driver-shown';
 import { carrierRefusalsShown, fleetShown } from './fleet-shown';
 import { NearSetting } from './fleet.types';
@@ -204,7 +204,7 @@ import { AcceptParcelDto, BookFreightDto, OpenConsignmentDto, ConsignmentDeposit
   CompanyDeclarationDto,
   CompanyDocumentDto,
   DocumentDecisionDto,
-  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, BadgePhotoDto, BadgePhotoDecisionDto, BadgePhotoReasonDto, RenewedIdDto, DriverPayoutDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubFeeCeilingDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, ReadBadgeDto, CheckBadgeIdDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, SetFxRateDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto } from './pudo.dto';
+  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, BadgePhotoDto, BadgePhotoDecisionDto, BadgePhotoReasonDto, FleetStopDto, FleetWorkAgainDto, DriveAgainDto, RenewedIdDto, DriverPayoutDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubFeeCeilingDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, ReadBadgeDto, CheckBadgeIdDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, SetFxRateDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto } from './pudo.dto';
 import { UnclaimedService } from './unclaimed.service';
 import { MerchantRatingService } from './merchant-rating.service';
 import { classifySize, measuredFactor, NETWORK_CURRENCY, NETWORK_JURISDICTION, SIZE_WEIGHT_KG } from './pudo.config';
@@ -4184,6 +4184,10 @@ export class SbgController {
     const manager = managerDid ? this.managers.list().find((m) => m.did === managerDid) : undefined;
     if (!manager) throw refused('FORBIDDEN', said('refuse.controller.onlyAFleetCanProposeA'));
     if (manager.status !== 'ACTIVE') throw refused('FORBIDDEN', said('refuse.controller.fleetNotActiveCannotProposeLine', { name: manager.companyName }));
+    // 2026-12-07 — a fleet SeeBuyGet staff stopped offers no new line while stopped (W5): a line is work it would take on. Said
+    // as a carrier not taking new work, as declaring a run is, so its office reads the sentence and not "not allowed" (the
+    // review of W5). The stop alone: a paused account or a lapsed paper is not asked here, as before.
+    if (manager.stoppedByStaff) throw refused('CARRIER_NOT_TRADING', said('refuse.controller.fleetStoppedCannotProposeLine', { name: manager.companyName }));
     return this.corridors.proposeLine({ ...dto, managerDid: manager.did, company: manager.companyName });
   }
 
@@ -6108,7 +6112,7 @@ export class SbgController {
   intake(@Param('id') id: string, @Body() dto: IntakeDto, @Actor() actor: IntrospectionResult) {
     const did = actingDid(actor, dto.agentDid);
     const parcel = this.parcels.get(id);
-    const taken = parcel.direction === 'outbound' ? this.parcels.intakeConsumerSend(id, did, dto.dropoffPhotoRef, dto.observedAt, this.weighedAtCounter(parcel, did, dto.weighedKg)) : this.parcels.intakeInbound(id, did, dto.papersInPouch === true, dto.observedAt);
+    const taken = parcel.direction === 'outbound' ? this.parcels.intakeConsumerSend(id, did, dto.dropoffPhotoRef, dto.observedAt, this.routing.weighedAtCounter(parcel, did, dto.weighedKg)) : this.parcels.intakeInbound(id, did, dto.papersInPouch === true, dto.observedAt);
     this.pilot?.noteTakeIn(id, did, dto.takeInSeconds);
     return taken;
   }
@@ -6117,22 +6121,6 @@ export class SbgController {
    *  cash is due, where it goes. Field-picked (no phones, no handover secrets) and pinned to the acting
    *  shop — the same WRONG_PUDO rule the intake itself enforces, so the answer doubles as "is this mine
    *  to take in". */
-  /**
-   * 2026-11-13 — A PERSON'S SEND WEIGHED AT THIS COUNTER (the owner: "shop and hub tools", T2): on a scale that counts, the price that
-   * weight is quoted at on its own route — as the booking was quoted — for the take-in to collect. Nothing where no weight was given,
-   * the parcel is not a person's send, or the scale is a guide: the booking's price stands.
-   */
-  private weighedAtCounter(parcel: Parcel, agentDid: string, kg?: number): { kg: number; quote: ShipmentQuote } | undefined {
-    if (kg == null || parcel.direction !== 'outbound' || parcel.senderMobile !== 'app' || parcel.vendorId || !parcel.destAgentDid || parcel.originAgentDid !== agentDid) return undefined;
-    const shop = this.agents.get(agentDid);
-    if (!scaleCounts(shop.tools, this.agents.countryOf(shop), Date.now())) return undefined;
-    const weighed = Math.round(kg * 100) / 100;
-    const dims = parcel.dimensionsCm;
-    const size = dims ? classifySize({ ...dims, kg: weighed }) : parcel.size;
-    const quote = this.routing.quoteShipment(agentDid, parcel.destAgentDid, size, dims ? measuredFactor({ ...dims, kg: weighed }) : undefined, { kg: weighed, fragile: parcel.fragile, ...(dims ? { dims } : {}), consumer: true });
-    return { kg: weighed, quote };
-  }
-
   @Scopes('parcel:accept')
   @Get('parcels/:id/intake-preview')
   @AtTheCounter()
@@ -6150,7 +6138,7 @@ export class SbgController {
     const weighs = Boolean(counter && scaleCounts(counter.tools, this.agents.countryOf(counter), Date.now()));
     const kg = weighedKg != null && weighedKg !== '' ? Number(weighedKg) : undefined;
     if (kg != null && !(Number.isFinite(kg) && kg > 0 && kg <= 1000)) throw refused('VALIDATION_FAILED', said('refuse.controller.aWeightIsANumberOf'), { field: 'weighedKg' });
-    const weighedAt = kind === 'peer_send' && intakeReady && parcel.originAgentDid ? this.weighedAtCounter(parcel, parcel.originAgentDid, kg) : undefined;
+    const weighedAt = kind === 'peer_send' && intakeReady && parcel.originAgentDid ? this.routing.weighedAtCounter(parcel, parcel.originAgentDid, kg) : undefined;
     return {
       parcelId: parcel.parcelId,
       kind,
@@ -6898,8 +6886,10 @@ export class SbgController {
       // 2026-12-04 — onto a vehicle on a shift: a driver with none loaded it onto nothing, past every check of the vehicle
       // (the review of 12-04). Said as it is: not on shift, or what keeps them off the road (the second review of 12-04).
       // 2026-12-07 — on a shift and kept off the road is DRIVER_OFF_ROAD, which every app shows in the server's words — never
-      // NOT_COUPLED, which an app may say as "You are not on shift" to a driver who is.
-      if (this.fleet.activeForDriver(actor.did!)) this.fleet.assertTakesNew(actor.did!, 'driver');
+      // NOT_COUPLED, which an app may say as "You are not on shift" to a driver who is. A bag they claimed before staff stopped
+      // their fleet is theirs to load still (W5).
+      const claimedByThem = this.totes.byCodeMaybe(stickerParts(code).code)?.claimedBy === actor.did;
+      if (this.fleet.activeForDriver(actor.did!)) this.fleet.assertTakesNew(actor.did!, 'driver', Date.now(), claimedByThem);
       if (!this.fleet.resolveBadge(own)) throw refused('NOT_COUPLED', this.fleet.cannotLoadSaid(actor.did!, 'driver'));
       // 2026-12-03 — and the bag's tag in front of their phone: its QR code scanned, or its number typed with the check code.
       return this.mdps.loadBag(stickerParts(code).code, own, dto.observedAt, { driverDid: actor.did!, name: actor.actorName || this.drivers.get(actor.did!).displayName, reading: dto.take, ...phoneAtHandover(actor, dto.position), proof: this.bagProofOf(code, dto.bagQr, dto.bagCheck) });
@@ -7377,10 +7367,34 @@ export class SbgController {
     void this.mail?.send('fleet-signup', { address: m.contactEmail, name: m.companyName }, { company: m.companyName, stage, ...(reason ? { reason } : {}), when: new Date().toISOString() });
   }
 
+  /**
+   * 2026-12-07 — STAFF STOP A FLEET (W5; it replaced a bare "suspend" that took no reason, named nobody, had no way back and
+   * told no one): with why, which its office is shown and its drivers are not; by the member of staff's own sign-in on a live
+   * server. From then it takes on nothing new — what it already carries, and what was already ordered of it, is finished — and
+   * the office and its drivers are told. Its account is not closed: it signs in, and sees why.
+   */
   @Roles('operator')
-  @Post('fleet/managers/:did/suspend')
-  suspendManager(@Param('did') did: string) {
-    return this.managers.suspend(did);
+  @Post('fleet/managers/:did/stop')
+  stopFleet(@Param('did') did: string, @Body() dto: FleetStopDto, @Actor() actor: IntrospectionResult) {
+    const m = this.managers.stopFleet(did, dto.reason, namedStaff(actor, dto.by, said('refuse.controller.fleetStopNamed')));
+    return { did, stoppedByStaff: m.stoppedByStaff };
+  }
+
+  /** 2026-12-07 — the way back from a staff stop (W5): with why, and by whom; the office and its drivers are told. */
+  @Roles('operator')
+  @Post('fleet/managers/:did/work-again')
+  letFleetWorkAgain(@Param('did') did: string, @Body() dto: FleetWorkAgainDto, @Actor() actor: IntrospectionResult) {
+    this.managers.letWorkAgain(did, dto.reason, namedStaff(actor, dto.by, said('refuse.controller.fleetStopNamed')), Date.now(), dto.stoppedAt);
+    return { did, stopped: false };
+  }
+
+  /** 2026-12-07 — every stop and every way back of a fleet, newest first, with who did it and why. Staff only (W5). */
+  @Roles('operator')
+  @Get('fleet/managers/:did/staff-history')
+  @Header('Cache-Control', 'private, no-store')
+  fleetStaffHistory(@Param('did') did: string): { did: string; items: FleetStaffStep[] } {
+    this.managers.get(did);
+    return { did, items: this.managers.staffHistory(did) };
   }
 
   // --- fleet: vehicles (own ID) ---
@@ -7975,9 +7989,12 @@ export class SbgController {
     // COMING (2026-10-25): signed up — or their fleet did — where SeeBuyGet is not open yet. The country's name, so the app
     // says why no shift starts, and when that changes.
     const opens = this.drivers.notOpenYet(driver);
+    // 2026-12-07 — the fleet they drive for was stopped by SeeBuyGet staff (W5): its name only, never why — that is the office's.
+    const fleetStopped = this.drivers.fleetStopOf(did);
     return {
       ...this.driverFor(driver, actor),
       ...(fleetName ? { fleetName } : {}),
+      ...(fleetStopped ? { fleetStopped } : {}),
       rating,
       freightPaused: belowFloor(rating),
       papers: driverPapers(driver),
@@ -8789,8 +8806,8 @@ export class SbgController {
   /** 2026-12-06 — LET THEM DRIVE AGAIN: the stop lifted, with why, from a staff member's own sign-in; the driver and office told. */
   @Roles('operator')
   @Post('fleet/drivers/:did/drive-again')
-  letDriverDriveAgain(@Param('did') did: string, @Body() dto: BadgePhotoReasonDto, @Actor() actor: IntrospectionResult) {
-    this.drivers.letDriveAgain(did, dto.reason, namedStaff(actor, dto.by, said('refuse.controller.badgePhotoNamed')));
+  letDriverDriveAgain(@Param('did') did: string, @Body() dto: DriveAgainDto, @Actor() actor: IntrospectionResult) {
+    this.drivers.letDriveAgain(did, dto.reason, namedStaff(actor, dto.by, said('refuse.controller.badgePhotoNamed')), Date.now(), dto.stoppedAt);
     return { did, stopped: false };
   }
 
@@ -10289,12 +10306,16 @@ export class SbgController {
     const currency = managerDid ? this.drivers.rateCurrencyOf({ managerDid }) : undefined;
     // The country the fleet stands in: its office says "not open yet" where it signed up before it opened (COMING, 2026-10-25).
     let country: string | undefined;
+    // 2026-12-07 — SeeBuyGet staff stopped this fleet (W5): when and why, which its office reads first; never who.
+    let stopped: { reason: string; at: string } | undefined;
     try {
-      country = managerDid ? this.managers.get(managerDid).jurisdiction : undefined;
+      const m = managerDid ? this.managers.get(managerDid) : undefined;
+      country = m?.jurisdiction;
+      stopped = m?.stoppedByStaff ? { reason: m.stoppedByStaff.reason, at: m.stoppedByStaff.at } : undefined;
     } catch {
       country = undefined;
     }
-    return { managerDid: managerDid ?? null, ...overview, cargo: { ...cargo, items }, papers, ...(currency ? { currency } : {}), ...(country ? { country } : {}) };
+    return { managerDid: managerDid ?? null, ...overview, cargo: { ...cargo, items }, papers, ...(currency ? { currency } : {}), ...(country ? { country } : {}), ...(stopped ? { stopped } : {}) };
   }
 
   private driverNameOf(did: string): string {

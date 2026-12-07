@@ -218,6 +218,26 @@ export class BadgePhotoReasonDto {
   @IsOptional() @IsString() by?: string;
 }
 
+/**
+ * 2026-12-07 — staff stop a fleet, or let it work again: why, in the words its office is shown (its drivers are told only that
+ * SeeBuyGet staff stopped it). Optional here so a missing reason is refused in the reader's language (REASON_REQUIRED). W5.
+ */
+export class FleetStopDto {
+  @IsOptional() @IsString() @MaxLength(500) reason?: string;
+  @IsOptional() @IsString() by?: string;
+}
+
+/**
+ * 2026-12-07 — the way back from a staff stop, of a fleet or of a driver: why, and when the stop staff read was made, so a stop made
+ * again since is refused, not lifted with words written about the old one (the second review of W5).
+ */
+export class FleetWorkAgainDto extends FleetStopDto {
+  @IsOptional() @IsString() @MaxLength(40) stoppedAt?: string;
+}
+export class DriveAgainDto extends BadgePhotoReasonDto {
+  @IsOptional() @IsString() @MaxLength(40) stoppedAt?: string;
+}
+
 /** 2026-12-05 — a renewed card's number, read off the photo of the ID sent with a badge photo (renewed-id.service.ts). */
 export class RenewedIdDto {
   @IsOptional() @IsString() @MaxLength(40) idNumber?: string;

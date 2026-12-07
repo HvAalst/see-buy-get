@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import type { PlateClaim } from './plate-claim.types';
 import type { OrderHandedOn } from './fleet-overflow.types';
 import { BusinessDoorService } from './business-door.service';
@@ -23,6 +24,7 @@ import { FleetService, MAX_ON_DUTY_HOURS, MIN_REST_HOURS, type CounterScanOnlyNo
 import { ToteService, type BagTypingClosedNotice } from './tote.service';
 import { bagHolderOf, type BagHolderAt } from './bag-holder';
 import { VehicleCareService } from './vehicle-care.service';
+import { DriverService } from './driver.service';
 import { MdpService } from './mdp.service';
 import { DispatchService } from './dispatch.service';
 import { haversineKm } from './geo';
@@ -459,6 +461,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     @Optional() private readonly receiverBounces?: ReceiverMailBounces,
     // 2026-12-03 — a fleet's own rule: whether its bell says a shift was started by a vehicle's sticker off a driver's list.
     @Optional() private readonly care?: VehicleCareService,
+    // 2026-12-07 — a fleet's drivers, told when SeeBuyGet staff stop it and let it work again (W5).
+    @Optional() private readonly drivers?: DriverService,
   ) {}
 
   /** 2026-11-16 — about to write to an address that already came back: the poster or the store is told now, not never. */
@@ -937,6 +941,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     });
     // 2026-12-06 — staff stopped a driver, or let them drive again (the owner: "fix all as recommended", the first): the driver
     // and their office are told at once, with staff's reason, never who did it. One tag for both, so the later replaces the earlier.
+    // 2026-12-07 — each says which of the two it is (`stopped`), so the bell draws a lift with a tick, not the stop's lock, as a
+    // fleet's stop and lift are (the third review of W5). The other badge notices carry no `stopped` and keep the lock.
     this.events.subscribe<{ did: string; name: string; reason: string; managerDid?: string }>(GlosEvent.Pudo.DriverStopped, (e) => {
       const p = e.payload;
       void this.tell(p.did, {
@@ -944,7 +950,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
         ...noticeOf(said('dispatch.driverStopped.title'), said(p.managerDid ? 'dispatch.driverStopped.driverBody' : 'dispatch.driverStopped.courierBody', { reason: p.reason })),
         link: '/?go=home',
         tag: `driver-stop:${p.did}`,
-        data: { driverDid: p.did },
+        data: { driverDid: p.did, stopped: true },
       });
       if (p.managerDid) {
         void this.tell(p.managerDid, {
@@ -952,7 +958,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
           ...noticeOf(said('dispatch.driverStopped.officeTitle', { name: p.name }), said('dispatch.driverStopped.officeBody', { reason: p.reason, name: p.name })),
           link: '/?go=drivers',
           tag: `driver-stop:${p.did}`,
-          data: { driverDid: p.did },
+          data: { driverDid: p.did, stopped: true },
         });
       }
     });
@@ -963,7 +969,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
         ...noticeOf(said('dispatch.driveAgain.title'), said('dispatch.driveAgain.body', { reason: p.reason })),
         link: '/?go=home',
         tag: `driver-stop:${p.did}`,
-        data: { driverDid: p.did },
+        data: { driverDid: p.did, stopped: false },
       });
       if (p.managerDid) {
         void this.tell(p.managerDid, {
@@ -971,10 +977,15 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
           ...noticeOf(said('dispatch.driveAgain.officeTitle', { name: p.name }), said('dispatch.driveAgain.officeBody', { reason: p.reason, name: p.name })),
           link: '/?go=drivers',
           tag: `driver-stop:${p.did}`,
-          data: { driverDid: p.did },
+          data: { driverDid: p.did, stopped: false },
         });
       }
     });
+    // 2026-12-07 — staff stopped a fleet, or let it work again (the owner: "Still many weaknesses, fix them as well", W5): its office
+    // at once, with staff's reason; each of its drivers with the fleet's name only — why is the office's to say. Never who did it.
+    // One tag per fleet, so the later replaces the earlier.
+    this.events.subscribe<{ did: string; company: string; reason: string }>(GlosEvent.Pudo.FleetStopped, (e) => this.tellFleetStop(e.payload, true));
+    this.events.subscribe<{ did: string; company: string; reason: string }>(GlosEvent.Pudo.FleetWorksAgain, (e) => this.tellFleetStop(e.payload, false));
     // Round 40 — a shop's trading licence recorded to a new date, or the one it sent sent back with the reason.
     this.events.subscribe<{ did: string; accepted: boolean; expiresAt?: string; reason?: string }>(GlosEvent.Pudo.ShopLicenceChecked, (e) => {
       const p = e.payload;
@@ -1913,7 +1924,11 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     const size = p.weightKg >= 1000 ? said('dispatch2.orderHandedOn.tonnes', { n: Math.round(p.weightKg / 100) / 10 }) : said('dispatch2.orderHandedOn.kg', { n: p.weightKg });
     const when = p.days.length === 1 ? said('dispatch2.orderHandedOn.daysOne', { day: day(p.days[0], p.days[0]) }) : p.days.length ? said('dispatch2.orderHandedOn.daysRange', { from: day(p.days[0], p.days[0]), to: day(p.days[p.days.length - 1], p.days[p.days.length - 1]) }) : '';
     const sizeWhen = said('dispatch2.orderHandedOn.sizeWhen', { size, when });
-    const tag = `handon:${p.fromFleetDid}:${p.what}:${p.code ?? p.days.join(',')}`;
+    // 2026-12-07 — the tag is the place a message keeps on a phone: the next one with the same tag replaces it there. Several orders
+    // run out at once are tagged by which orders they are, not by their days, so one stop's message about a fleet's own orders and
+    // its message about orders it was passing on — or two stops on one day — never replace each other (the third review of W5).
+    const which = p.code ?? (p.what === 'ran_out' && p.freightIds.length > 1 ? createHash('sha1').update([...p.freightIds].sort().join(',')).digest('hex').slice(0, 12) : p.days.join(','));
+    const tag = `handon:${p.fromFleetDid}:${p.what}:${which}`;
     const data = { what: p.what, count: p.count };
     // Every side of it is a fleet's, and every side is planned under Orders.
     const link = '/?go=orders';
@@ -1929,7 +1944,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       await this.tell(p.fromFleetDid, { kind: 'order_handed_on', ...noticeOf(said('dispatch2.orderHandedOn.taken.title', { partner: p.partnerName ?? 'undefined', orders }), said('dispatch2.orderHandedOn.taken.body', { sizeWhen })), tag, data, link });
     } else if (p.what === 'ran_out') {
       // A partner that was passing an order on cannot put it on the open board: that is the fleet's it was ordered from.
-      const next = p.onward ? said('dispatch2.orderHandedOn.ranOut.onward') : said('dispatch2.orderHandedOn.ranOut.noTruck');
+      // 2026-12-07 — several at once when a stop left them all with nobody (the second review of W5): said of them all.
+      const next = p.onward ? said(many ? 'dispatch2.orderHandedOn.ranOut.onwardMany' : 'dispatch2.orderHandedOn.ranOut.onward') : said(many ? 'dispatch2.orderHandedOn.ranOut.noTruckMany' : 'dispatch2.orderHandedOn.ranOut.noTruck');
       await this.tell(p.fromFleetDid, { kind: 'order_handed_on', ...noticeOf(said('dispatch2.orderHandedOn.ranOut.title', { orders }), said('dispatch2.orderHandedOn.ranOut.body', { sizeWhen, next })), tag, data, link });
     } else if (p.what === 'passed_on') {
       const via = p.viaName ?? 'undefined';
@@ -2375,6 +2391,26 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     if (p.senderDid) await this.tell(p.senderDid, { kind: 'fiscal_code_expiring', ...noticeOf(title, said('dispatch2.fiscal.sender.body', { ends, fine: p.country === 'RO' ? said('dispatch2.fiscal.fine') : '' })), link: loadLink(p.freightId), tag, data });
     if (p.driverDid) await this.tell(p.driverDid, { kind: 'fiscal_code_expiring', ...noticeOf(title, said('dispatch2.fiscal.driver.body', { ends })), link: '/?go=loads', tag, data });
     if (p.fleetDid) await this.tell(p.fleetDid, { kind: 'fiscal_code_expiring', ...noticeOf(title, said('dispatch2.fiscal.fleet.body', { ends })), tag, data });
+  }
+
+  /**
+   * 2026-12-07 — a fleet stopped by SeeBuyGet staff, or let work again (W5): the office reads staff's reason on its dashboard; each
+   * driver still on its roster reads the fleet's name only, on their home screen. Nobody is told who did it.
+   */
+  private tellFleetStop(p: { did: string; company: string; reason: string }, stopped: boolean): void {
+    const tag = `fleet-stop:${p.did}`;
+    // Which of the two it is, so the bell draws the lift with a tick, not the stop's sign (the second review of W5).
+    const data = { fleetDid: p.did, stopped };
+    const office = stopped
+      ? noticeOf(said('dispatch.fleetStopped.title'), said('dispatch.fleetStopped.officeBody', { reason: p.reason }))
+      : noticeOf(said('dispatch.fleetWorksAgain.title'), said('dispatch.fleetWorksAgain.officeBody', { reason: p.reason }));
+    void this.tell(p.did, { kind: 'fleet_stop', ...office, link: '/?go=dash', tag, data });
+    const driver = stopped
+      ? noticeOf(said('dispatch.fleetStopped.driverTitle', { company: p.company }), said('dispatch.fleetStopped.driverBody', { company: p.company }))
+      : noticeOf(said('dispatch.fleetWorksAgain.driverTitle', { company: p.company }), said('dispatch.fleetWorksAgain.driverBody'));
+    for (const d of this.drivers?.list({ managerDid: p.did }) ?? []) {
+      if (d.status === 'ACTIVE') void this.tell(d.did, { kind: 'fleet_stop', ...driver, link: '/?go=home', tag, data });
+    }
   }
 
   private async tell(to: string, n: { kind: NotificationKind; title: string; body: string; say?: ReturnType<typeof noticeOf>['say']; tag: string; data: Record<string, unknown>; link?: string }): Promise<void> {

@@ -157,6 +157,44 @@ describe('the console, run', () => {
     expect(server.called('fleetsSettingUp')).toHaveLength(0);
     await app.stop();
   });
+
+  // 2026-12-07 — the owner: "Still many weaknesses, fix them as well", W5: a fleet stopped by one of us, and let work again.
+  it('a fleet stopped, and let work again: each with why and who; said; the fleets read again — a refusal back to the row; its history for the row that asks', async () => {
+    const ALREADY: SbgError = { code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: 'SeeBuyGet staff have stopped this fleet already', retryable: false };
+    const STEPS = [{ act: 'stopped', at: SENT, by: 'Juma Mwangi', reason: 'Two parcels went missing' }];
+    const server = standInServer({ fleetStaffHistory: { data: { did: 'did:glos:kilima', items: STEPS } } });
+    const app = await runTowerApp(server, { roles: ['vetting'] });
+    server.clear();
+    expect(await app.act((a) => a.stopFleet('did:glos:kilima', 'Two parcels went missing', 'Kilima Logistics'))).toBeNull();
+    expect(server.called('stopFleet')).toEqual([['did:glos:kilima', { reason: 'Two parcels went missing', by: STAFF.name }]]);
+    expect(server.called('letFleetWorkAgain')).toHaveLength(0);
+    expect(app.state.fleetNote).toEqual({ tone: 'ok', text: t('tower.fleets.stop.done', { name: 'Kilima Logistics' }) });
+    expect(app.state.busyId).toBeNull();
+    expect(server.called('fleetsSettingUp')).toHaveLength(1);
+    server.clear();
+    // With the stop it lifts, as the row showed it (the second review of W5).
+    expect(await app.act((a) => a.letFleetWorkAgain('did:glos:kilima', 'Both found at its depot', 'Kilima Logistics', SENT))).toBeNull();
+    expect(server.called('letFleetWorkAgain')).toEqual([['did:glos:kilima', { reason: 'Both found at its depot', by: STAFF.name, stoppedAt: SENT }]]);
+    expect(server.called('stopFleet')).toHaveLength(0);
+    expect(app.state.fleetNote).toEqual({ tone: 'ok', text: t('tower.fleets.stop.againDone', { name: 'Kilima Logistics' }) });
+    expect(server.called('fleetsSettingUp')).toHaveLength(1);
+    // Refused: handed back to the row that asked — nothing said as done, nothing read again.
+    server.answers.stopFleet = { error: ALREADY };
+    server.clear();
+    expect(await app.act((a) => a.stopFleet('did:glos:kilima', 'Again', 'Kilima Logistics'))).toEqual(ALREADY);
+    expect(app.state.fleetNote).toBeNull();
+    expect(app.state.busyId).toBeNull();
+    expect(server.called('fleetsSettingUp')).toHaveLength(0);
+    // The history: one fleet's, asked when its row opens it, and handed to that row — a failed read is the error, never "none".
+    let steps: unknown = null;
+    await app.act(async (a) => void (steps = await a.fleetStaffHistory('did:glos:kilima')));
+    expect(steps).toEqual(STEPS);
+    expect(server.called('fleetStaffHistory')).toEqual([['did:glos:kilima']]);
+    server.answers.fleetStaffHistory = { error: ALREADY };
+    await app.act(async (a) => void (steps = await a.fleetStaffHistory('did:glos:kilima')));
+    expect(steps).toEqual(ALREADY);
+    await app.stop();
+  });
 });
 
 /*
@@ -346,8 +384,9 @@ describe('the console, a badge photo said not to be the driver, taken off, or a 
     expect(app.state.busyId).toBeNull();
     expect(server.called('badgePhotoQueue')).toHaveLength(1);
     server.clear();
-    expect(await app.act((a) => a.letDriverDriveAgain('did:glos:baraka', 'Their office showed the new card'))).toBeNull();
-    expect(server.called('letDriverDriveAgain')).toEqual([['did:glos:baraka', { reason: 'Their office showed the new card', by: STAFF.name }]]);
+    // With the stop it lifts, as the row showed it (the second review of W5).
+    expect(await app.act((a) => a.letDriverDriveAgain('did:glos:baraka', 'Their office showed the new card', SENT))).toBeNull();
+    expect(server.called('letDriverDriveAgain')).toEqual([['did:glos:baraka', { reason: 'Their office showed the new card', by: STAFF.name, stoppedAt: SENT }]]);
     expect(server.called('stopDriver')).toHaveLength(0);
     expect(app.state.done).toBe(t('tower.badgePhotos.stop.againDone'));
     expect(server.called('badgePhotoQueue')).toHaveLength(1);

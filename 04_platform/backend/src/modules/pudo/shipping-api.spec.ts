@@ -687,6 +687,20 @@ describe('the public shipping quote', () => {
       expect(() => mint({ quoteId: quoted.quoteId, buyerMobile: '+254700999', contentPhotoRef: 'c.jpg' }, caller)).toThrow(/no longer taking parcels/);
     });
 
+    it('2026-12-07: a held price that names a road route has the route asked again at the mint, before anything is written — refused by name, nothing billed, the price still held (the second review of W5)', () => {
+      // What this proves is the ORDER: the route is asked before the parcel is written or the price spent. This setting has no
+      // road route at all, so the route's own answer is "not sent yet". That a route whose fleet SeeBuyGet staff stopped is asked
+      // as a new booking, and refuses, is proved in cross-border.spec (roadStillBookable, beside the stop) — the third review.
+      domesticPair();
+      const { caller } = merchant();
+      const quoted = shipping.quote({ from: { country: 'KE', area: 'Nairobi' }, to: { country: 'KE', area: 'Kisumu' }, size: 'M' }, caller);
+      quoteBook.get(quoted.quoteId!)!.quote.byRoad = { from: 'NL', to: 'BG', hubMdpId: 'mdp-sof', hubName: 'Sofia Central Hub', fleetDid: 'did:fleet:balkan', fleetName: 'Balkan Line' };
+      const before = parcels.list({}).length;
+      expect(() => mint({ quoteId: quoted.quoteId, buyerMobile: '+254700999', contentPhotoRef: 'c.jpg' }, caller)).toThrow(/^Parcels to Bulgaria are not sent from Netherlands yet/);
+      expect(parcels.list({}).length).toBe(before);
+      expect(quoteBook.get(quoted.quoteId!)?.redeemedAt).toBeUndefined();
+    });
+
     it('will not be told two different things about one shipment', () => {
       domesticPair();
       const { caller } = merchant();

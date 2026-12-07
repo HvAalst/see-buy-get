@@ -1421,6 +1421,9 @@ export class MdpService {
     // Round 39 — nothing new onto a rider whose security declaration (or whose fleet's) is not in force: said before the bag's
     // own state, because no closing of the bag makes it signed.
     const fleet = this.fleet.resolveBadge(driverBadgeId);
+    // 2026-12-07 — and nothing new onto a driver whose fleet SeeBuyGet staff stopped, said across the counter as only that they
+    // cannot now; a bag they claimed before the stop is theirs, and loads (W5). A driver off the road has no badge to resolve.
+    if (fleet) this.fleet.assertTakesNew?.(fleet.driverDid, 'counter', Date.now(), pending.claimedBy === fleet.driverDid);
     if (fleet) this.declarations?.assertMayCarry(fleet.driverDid, Date.now(), true);
     // 2026-12-04 — A BAG THAT CANNOT BE LOADED IS REFUSED BEFORE ITS TAG AND SEAL ARE READ (the review of 12-04): one already
     // riding another vehicle had its tag and seal read before totes.load said so, and three wrong seal numbers held it

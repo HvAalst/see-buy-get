@@ -345,13 +345,28 @@ export class BorderRouteService {
    * its central hub is no longer approved.
    */
   roadBookable(fromCode: string, toCode: string, now: number = Date.now()): RoadBookedRoute {
+    return this.roadRoute(fromCode, toCode, now, false);
+  }
+
+  /**
+   * 2026-12-07 — THE ROAD ROUTE A BAG ALREADY BOOKED GOES ON (W5): as roadBookable, except that a fleet SeeBuyGet staff stopped
+   * still runs it, so a bag its driver claimed before the stop is still theirs to load and deliver (every new bag is refused
+   * them by FleetService.takesNew). Never asked for a new booking: that is roadBookable, which a stopped fleet's route refuses.
+   */
+  roadCarriedBy(fromCode: string, toCode: string, now: number = Date.now()): RoadBookedRoute {
+    return this.roadRoute(fromCode, toCode, now, true);
+  }
+
+  /** The road route as it stands, for a booking (`carrying` false) or for a bag already booked on it (`carrying` true). */
+  private roadRoute(fromCode: string, toCode: string, now: number, carrying: boolean): RoadBookedRoute {
     const from = this.country(fromCode);
     const to = this.country(toCode);
     const name = (c: string) => catalogueEntry(c)?.name ?? c;
     if (!this.byRoad(from, to)) throw refused('INVALID_STATE', said('refuse.borderRoute.notBothInEu', { from: countryName(name(from), from), to: countryName(name(to), to) }), { from, to });
     const r = this.routes.get(key(from, to));
     if (!r || r.state !== 'on') throw refused('INVALID_STATE', said('refuse.borderRoute.notSentYet', { to: countryName(name(to), to), from: countryName(name(from), from) }), { from, to });
-    if (!r.fleet || !r.hub || !r.prices || !this.met('fleet', from, to, now) || !this.met('hub', from, to, now)) {
+    const fleetWorks = carrying ? Boolean(r.fleet && this.fleets?.isActive(r.fleet.managerDid)) : this.met('fleet', from, to, now);
+    if (!r.fleet || !r.hub || !r.prices || !fleetWorks || !this.met('hub', from, to, now)) {
       throw refused('INVALID_STATE', said('refuse.borderRoute.cannotBeBookedFleet', { to: countryName(name(to), to) }), { from, to });
     }
     return { from, to, hubMdpId: r.hub.mdpId, hubName: r.hub.name, fleetDid: r.fleet.managerDid, fleetName: r.fleet.name, prices: { S: r.prices.S, M: r.prices.M, L: r.prices.L, currency: r.prices.currency }, ...(r.ends ? { ends: { from: { ...r.ends.from }, to: { ...r.ends.to } } } : {}) };
@@ -584,8 +599,11 @@ export class BorderRouteService {
       case 'fee':
         return Boolean(a?.fee);
       case 'fleet': {
+        // 2026-12-07 — a fleet SeeBuyGet staff stopped takes on nothing new (W5): no parcel is booked onto its route, and the route
+        // shows staff that its fleet does not work now, so they can name another. Bags booked before go on (roadCarriedBy). Asked at
+        // `now`: a take-in made with no signal before the stop is judged as when it was made (the second review of W5).
         const f = this.routes.get(key(from, to))?.fleet;
-        return Boolean(f && this.fleets?.isActive(f.managerDid));
+        return Boolean(f && this.fleets?.isActive(f.managerDid) && !this.fleets?.isStopped?.(f.managerDid, now));
       }
       case 'hub': {
         const h = this.routes.get(key(from, to))?.hub;
@@ -721,12 +739,12 @@ export class BorderRouteService {
     if (!this.byRoad(from, to)) throw refused('INVALID_STATE', said('refuse.borderRoute.toGoesByAirThrough', { from, to, what }));
   }
 
-  /** The fleets that may run a road route: working now, in either of its two countries. */
+  /** The fleets that may run a road route: working now, in either of its two countries — not one SeeBuyGet staff stopped (W5). */
   private fleetOptions(from: string, to: string): Array<{ id: string; name: string }> {
     if (!this.fleets) return [];
     return this.fleets
       .list()
-      .filter((m) => [from, to].includes((m.jurisdiction ?? '').toUpperCase()) && this.fleets!.isActive(m.did))
+      .filter((m) => [from, to].includes((m.jurisdiction ?? '').toUpperCase()) && this.fleets!.isActive(m.did) && !this.fleets!.isStopped?.(m.did))
       .map((m) => ({ id: m.did, name: m.companyName }))
       .sort((x, y) => x.name.localeCompare(y.name));
   }

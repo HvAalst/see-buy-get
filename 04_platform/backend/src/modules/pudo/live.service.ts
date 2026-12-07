@@ -18,6 +18,13 @@ export type LiveListener = { kind: 'console'; staffKey?: string } | { kind: 'fle
 
 /** The least time between two messages to one connection: what changes in between is said together, once. */
 export const LIVE_GAP_MS = 2_000;
+
+/**
+ * 2026-12-07 — what staff do to one fleet that changes what it may put on the board, each carrying the fleet as `did`: its
+ * office's screens read everything again (the review of W5: a stop and its lift; the third review: its papers recorded, or a
+ * paper it sent turned down).
+ */
+export const FLEET_READS_AGAIN: ReadonlySet<string> = new Set([GlosEvent.Pudo.FleetStopped, GlosEvent.Pudo.FleetWorksAgain, GlosEvent.Pudo.FleetPaperChecked, GlosEvent.Pudo.FleetPapersRecorded]);
 /** How often a quiet connection is told it is still open: inside every proxy's idle limit (Cloudflare's is 100 s). */
 export const LIVE_BEAT_MS = 25_000;
 
@@ -65,6 +72,11 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
       if (e.type === GlosEvent.Pudo.PartnerOwed || e.type === GlosEvent.Pudo.PartnerPayout) this.toPartner((e.payload as { partnerEntityId?: string } | undefined)?.partnerEntityId, 'owed');
       // 4e — and money asked of a phone, paid or failed, in a partner's account: its own screens read it again.
       if (e.type === GlosEvent.Pudo.HubPayment) this.toPartner((e.payload as { ownerEntityId?: string } | undefined)?.ownerEntityId, 'owed');
+      // 2026-12-07 — SeeBuyGet staff stopped a fleet, or let it work again: its office's screens read everything again, so its
+      // dashboard, runs and lines say one state — never the lift on one and the stop on another (the review of W5).
+      // 2026-12-07 — and its papers recorded or a sent one turned down by staff: what may be put on the board changed with them (the
+      // third review of W5).
+      if (FLEET_READS_AGAIN.has(e.type)) this.toFleet((e.payload as { did?: string } | undefined)?.did, 'changed');
     });
   }
 

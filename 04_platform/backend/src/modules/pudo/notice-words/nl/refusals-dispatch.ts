@@ -59,6 +59,7 @@ export const NL_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.thisOrderIsItCan2': 'Deze bestelling is {status} — hij kan niet meer worden doorgegeven',
   'refuse.dispatch.thisOrderIsAlreadyOn': 'Deze bestelling wordt al aangeboden aan je partners',
   'refuse.dispatch.youHaveNoPartnerFleet2': 'Je hebt geen eigen partnerwagenpark om hem aan door te geven',
+  'refuse.dispatch.noOnwardPartnerTakesWorkNow': 'Geen van de partnervervoerders aan wie je deze order kunt doorgeven, kan op dit moment orders aannemen — probeer het later opnieuw',
   'refuse.dispatch.thisOrderIsNotOn': 'Deze bestelling wordt niet aangeboden',
   'refuse.dispatch.noSuchOfferItMay': 'Zo’n aanbod bestaat niet — het is misschien genomen, of teruggenomen',
   'refuse.dispatch.sayWhyYouAreGiving': 'Zeg waarom je hem teruggeeft',

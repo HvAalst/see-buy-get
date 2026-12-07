@@ -56,6 +56,66 @@ describe('why nothing new reaches this driver', () => {
     expect(notTakingNew({})).toBeNull();
     expect(notTakingNew(null)).toBeNull();
   });
+
+  // 2026-12-07 — W5: the only one of the three that leaves the shift open, so the other two are read first.
+  it('their fleet stopped by SeeBuyGet staff: after a hold and a lapsed paper, which stop the shift itself', () => {
+    const FLEET = { company: 'Kilima Logistics' };
+    expect(notTakingNew({ fleetStopped: FLEET })).toBe('fleet');
+    expect(notTakingNew({ idHold: HOLD, fleetStopped: FLEET })).toBe('held');
+    expect(notTakingNew({ offRoad: ['Driving licence lapsed 3 Sep 2026'], fleetStopped: FLEET })).toBe('papers');
+  });
+});
+
+/*
+ * 2026-12-07 — THEIR FLEET STOPPED BY SEEBUYGET STAFF (the owner: "Still many weaknesses, fix them as well", W5): a shift still
+ * starts and what they carry, and a load or bag they claimed, is still theirs; nothing new is taken. Only the company is said
+ * here — staff's words went to their office, which knows why.
+ */
+describe('a driver whose fleet SeeBuyGet staff stopped, on the home screen', () => {
+  let host: HTMLElement;
+  const mount = async (state: Record<string, unknown>) => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    await act(async () => {
+      render(<HomeScreen state={state as never} actions={actionsOf() as never} sbg={null} onEndShift={vi.fn()} />, host);
+    });
+    await settle();
+  };
+  afterEach(async () => {
+    await act(async () => {
+      render(null, host);
+    });
+    document.body.innerHTML = '';
+  });
+  const text = () => host.textContent ?? '';
+  const FLEET = { company: 'Kilima Logistics' };
+  const said = `${t('driver.home.fleetStopped', FLEET)} ${t('driver.home.notTakingDeliver')}`;
+
+  it('on a shift: nothing new is taken, what they carry and claimed is theirs — the company named, and nothing to open in Settings', async () => {
+    await mount(onShift({ fleetStopped: FLEET }));
+    expect(text()).toContain(t('driver.home.notTakingTitle'));
+    expect(text()).toContain(said);
+    expect(withText(host, 'button', t('account.id.own.openHeld'))).toBeFalsy();
+  });
+
+  it('off a shift: said before the shift starts — not as a stop of their own, nor as off the road', async () => {
+    await mount(offShift({ fleetStopped: FLEET }));
+    expect(text()).toContain(said);
+    expect(text()).not.toContain(t('driver.home.stoppedTitle'));
+    expect(text()).not.toContain(t('driver.home.offRoadTitle'));
+  });
+
+  it('stopped themselves as well: their own stop is said, which no shift passes — not the fleet’s too', async () => {
+    await mount(offShift({ fleetStopped: FLEET, stoppedByStaff: { reason: 'Numbers not theirs', at: HOLD.at } }));
+    expect(text()).toContain(t('driver.home.stoppedTitle'));
+    expect(text()).not.toContain(said);
+  });
+
+  it('held for an ID as well: the hold is said, with its one tap — the fleet’s stop waits behind it', async () => {
+    await mount(onShift({ fleetStopped: FLEET, idHold: HOLD }));
+    expect(withText(host, 'button', t('account.id.own.openHeld'))).toBeTruthy();
+    expect(text()).not.toContain(said);
+  });
 });
 
 describe('a driver held for an ID, on the home screen', () => {

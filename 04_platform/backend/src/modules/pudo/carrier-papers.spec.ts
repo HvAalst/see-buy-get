@@ -2,6 +2,7 @@ import { DidService } from '../../foundation/did/did.service';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { GlosError } from '../../foundation/http/glos-error';
+import { GlosEvent } from '../../foundation/events/glos-events';
 import { CARRIER_PAPER_KINDS, fleetPapers, paperLabel } from './papers';
 import { MediaService } from './media.service';
 import type { EventBus } from '../../foundation/events/event-bus.service';
@@ -39,7 +40,13 @@ describe('a carrier that may not take new work', () => {
 
     const vault = { store: () => ({ vaultRef: `vault_${Math.random().toString(16).slice(2)}` }) } as unknown as IdentityVault;
     const core = { upsert: () => undefined } as unknown as OperationalStore;
-    const bus = { publish: async () => undefined } as unknown as EventBus;
+    /** What the fleet's papers published, in order (2026-12-07, the third review of W5). */
+    const published: Array<{ type: string; payload: unknown }> = [];
+    const bus = {
+      publish: async (type: string, payload: unknown) => {
+        published.push({ type, payload });
+      },
+    } as unknown as EventBus;
     const presence = { can: () => true, require: () => undefined, requireTester: () => undefined, closedTo: () => false, testing: () => false } as unknown as PresenceService;
     const geocoder = { geocode: () => ({ location: { lat: -1.28, lng: 36.82 } }) } as unknown as Geocoder;
 
@@ -70,7 +77,7 @@ describe('a carrier that may not take new work', () => {
     /** A fresh photograph uploaded by `owner` — a fleet office session uploads as the FLEET's DID. */
     const photo = (owner: string) => media.upload({ ownerDid: owner, kind: 'kyc_licence', dataUrl: PNG_1x1 }).mediaId;
 
-    return { managers, entities, activeFleet, media, photo };
+    return { managers, entities, activeFleet, media, photo, published };
   };
 
   const PNG_1x1 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -90,7 +97,8 @@ describe('a carrier that may not take new work', () => {
     it('refuses a SUSPENDED fleet, by name', () => {
       const { managers, activeFleet } = setUp();
       const m = activeFleet();
-      managers.suspend(m.did);
+      // A closed account (forgetOwner) is the one way there since staff stop a fleet instead (W5, 2026-12-07).
+      managers.get(m.did).status = 'SUSPENDED';
 
       expect(managers.tradingBlocks(m.did)).toEqual(['Kilima Logistics is suspended on the network']);
       // The company, not the DID: this reaches a person deciding whether to chase somebody.
@@ -146,6 +154,25 @@ describe('a carrier that may not take new work', () => {
       expect(papers.map((p) => p.state)).toEqual(['ok', 'ok']);
       expect(papers[1].reference).toBe('Jubilee GIT/2026/114');
       expect(managers.get(m.did).papers?.recordedBy).toBe('ops1@sbg.test');
+    });
+
+    it('2026-12-07: a date recorded with nothing sent is news to nobody’s bell — and the fleet’s open screens read again, as when a document it sent is answered (the third review of W5)', () => {
+      const { managers, activeFleet, photo, published } = setUp();
+      const m = activeFleet();
+      managers.recordPapers(m.did, { licenceExpiresAt: dateIn(-30) }, 'ops1@sbg.test');
+      published.length = 0;
+      // Renewed, read off a document in somebody's hand: nothing the fleet was waiting on, so no "recorded" notice.
+      managers.recordPapers(m.did, { licenceExpiresAt: dateIn(365) }, 'ops1@sbg.test');
+      expect(published).toEqual([{ type: GlosEvent.Pudo.FleetPapersRecorded, payload: { did: m.did } }]);
+      // A document the fleet sent, answered: its notice, and the screens read again.
+      managers.sendPaper(m.did, { kind: 'carrier_insurance', copyRef: photo(m.did), expiresAt: dateIn(200) }, { ownerDid: m.did });
+      published.length = 0;
+      managers.recordPapers(m.did, { insuranceExpiresAt: dateIn(200) }, 'ops1@sbg.test');
+      expect(published.map((p) => p.type)).toEqual([GlosEvent.Pudo.FleetPaperChecked, GlosEvent.Pudo.FleetPapersRecorded]);
+      // A refused date writes nothing, and says nothing.
+      published.length = 0;
+      expect(() => managers.recordPapers(m.did, { licenceExpiresAt: '31/12/2026' }, 'ops1@sbg.test')).toThrow();
+      expect(published).toEqual([]);
     });
 
     it('will not take a date it cannot read, and changes nothing when it refuses', () => {

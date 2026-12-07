@@ -104,6 +104,8 @@ export const AM_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fleetOverflow.youHaveNoPartnerFleet': 'የሚያቀርቡለት አጋር የመኪና ኩባንያ የለዎትም — መጀመሪያ አንድ ይሰይሙ፣ እና ኮድዎን እንዲያስገቡ ያድርጉ',
   'refuse.fleetOverflow.youHaveNoPartnerFleet2': 'ሥራ የሚያስተላልፉለት የራስዎ አጋር የመኪና ኩባንያ የለዎትም — መጀመሪያ አንድ ይሰይሙ፣ እና ኮድዎን እንዲያስገቡ ያድርጉ',
   'refuse.fleetOverflow.noSuchOrder': 'እንዲህ ያለ ትዕዛዝ የለም',
+  'refuse.fleetOverflow.partnerStopped': 'የእርስዎ የተሽከርካሪ ድርጅት በSeeBuyGet ሠራተኞች ቆሟል፦ እንደገና መሥራት እስኪፈቀድለት ድረስ ከአጋር ምንም ትዕዛዝ አይወስድም',
+  'refuse.fleetOverflow.noPartnerTakesWorkNow': 'ከአጋር የተሽከርካሪ ድርጅቶችዎ አንዳቸውም አሁን ትዕዛዝ መውሰድ አይችሉም — ቆይተው እንደገና ይሞክሩ',
   'refuse.fleetOverflow.hasNotSaidItsOrders': '{fleetName} ትዕዛዞቹ ሊተላለፉ እንደሚችሉ አልተናገረም — ይሸከሙት፣ ወይም ይመልሱት',
   'refuse.fleetOverflow.chooseAtLeastOneOrder': 'ቢያንስ አንድ ትዕዛዝ ይምረጡ',
   'refuse.fleetOverflow.atMostOrdersAtA': 'በአንድ ጊዜ ቢበዛ {MAX_HAND_ON_BATCH} ትዕዛዞች',

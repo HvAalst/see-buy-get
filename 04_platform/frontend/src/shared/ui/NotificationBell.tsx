@@ -68,6 +68,8 @@ const KIND_ICON: Record<string, IconName> = {
   papers_due: 'clock',
   papers_lapsed: 'block',
   papers_checked: 'check',
+  // 2026-12-07 — SeeBuyGet staff stopped a fleet from taking new work, or let it work again (W5): to its office and its drivers.
+  fleet_stop: 'block',
   // A day on the driver's roster changed: put on it, or taken off.
   driver_roster: 'clock',
   // A parcel past the time it was promised, still on its way.
@@ -157,6 +159,17 @@ const KIND_ICON: Record<string, IconName> = {
   // 2026-11-02 — the bell's first notice: what arrives here, and the way to the app's guide.
   welcome: 'star',
 };
+
+/** 2026-12-07 — the icon a notice is drawn with: its kind's own, else the bell (exported so a kind's icon is tested, W5). */
+export const kindIcon = (kind: string): IconName => (Object.prototype.hasOwnProperty.call(KIND_ICON, kind) ? KIND_ICON[kind] : 'bell');
+
+/** The kinds whose notices say whether they are a stop or its lift (data.stopped): a fleet's, and a driver's. */
+const STOP_KINDS: ReadonlySet<string> = new Set(['fleet_stop', 'driver_pass']);
+
+/** 2026-12-07 — the icon of one notice: a stop lifted is drawn with a tick, not the stop's own sign, as the server says which it
+ * is (data.stopped false) — a fleet's (the second review of W5), and a driver's (the third). Every other notice is drawn by its
+ * kind, a driver's other badge notices too: they say neither. */
+export const iconFor = (item: Pick<InboxItem, 'kind' | 'data'>): IconName => (STOP_KINDS.has(item.kind) && item.data?.stopped === false ? 'check' : kindIcon(item.kind));
 
 /**
  * AN ACT ON A NOTICE (2026-10-30: a haulier asked for a contract records one from the notice itself): an app says, for a
@@ -404,7 +417,7 @@ export function NotificationRow({ item, open, onToggle, onRead, act, onActed }: 
   const inner = (
     <>
       <span class="nitem__ic">
-        <Icon name={KIND_ICON[item.kind] ?? 'bell'} size={22} />
+        <Icon name={iconFor(item)} size={22} />
       </span>
       <span class="nitem__body">
         <span class="nitem__t">{item.title}</span>

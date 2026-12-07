@@ -358,10 +358,14 @@ export function canStartShift(status: DriverStatus | undefined): boolean {
  * 2026-12-07 — WHY NOTHING NEW REACHES THIS DRIVER (the owner: "Still many weaknesses, fix them as well"): held for an ID, or a
  * paper lapsed (the server refuses every new load and shift in its own words). Said on the home screen before they try, on a shift
  * or off it. Null while they may take on new work.
+ *
+ * 2026-12-07 — and `fleet`: the fleet they drive for is stopped by SeeBuyGet staff (W5). Last, because it is the only one that
+ * leaves the shift open: held or a paper lapsed, no shift starts at all, and that is what they need to read first.
  */
-export function notTakingNew(driver: { idHold?: { reference: string }; offRoad?: string[] } | null | undefined): 'held' | 'papers' | null {
+export function notTakingNew(driver: { idHold?: { reference: string }; offRoad?: string[]; fleetStopped?: { company: string } } | null | undefined): 'held' | 'papers' | 'fleet' | null {
   if (driver?.idHold) return 'held';
   if (driver?.offRoad?.length) return 'papers';
+  if (driver?.fleetStopped) return 'fleet';
   return null;
 }
 

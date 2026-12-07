@@ -10,15 +10,15 @@ import type { Vehicle } from './fleet.types';
 import { Router, ROUTER } from './router';
 import { isOpenAt, nextOpenAt } from './hours';
 import { PresenceService } from '../../foundation/presence/presence.service';
-import { BAG_CAPACITY_UNITS, BORDER_DWELL_H, BORDER_ROUTE_LEG_H, chargedByOf, chargedByOnList, type ChargedBy, DISPATCH_BUFFER_H, HANDOVER_BUFFER_H, NEAR_CARRIER_KM, NETWORK_JURISDICTION, SIZE_LANE, SIZE_TRANSPORT_FACTOR, SIZE_WEIGHT_KG, taxOn, VEHICLE_SPEED_KMH, withPlatformFee } from './pudo.config';
+import { BAG_CAPACITY_UNITS, BORDER_DWELL_H, BORDER_ROUTE_LEG_H, chargedByOf, chargedByOnList, type ChargedBy, classifySize, DISPATCH_BUFFER_H, HANDOVER_BUFFER_H, measuredFactor, NEAR_CARRIER_KM, NETWORK_JURISDICTION, SIZE_LANE, SIZE_TRANSPORT_FACTOR, SIZE_WEIGHT_KG, taxOn, VEHICLE_SPEED_KMH, withPlatformFee } from './pudo.config';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { ResolvedInsurance, ResolvedRates, ResolvedTax } from '../../foundation/entity/entity.types';
 import { currencyForJurisdiction, requireCurrencyFor } from '../../foundation/money/currency';
 import { FX_QUOTE_TTL_MIN, FxRate, FxService } from '../../foundation/money/fx.service';
 import { customsBorderBetween, unionBetween } from '../../foundation/countries/customs-union';
 import { BorderCrossing, crossingsOn, UnionPassage, unionPassageOn } from './country';
-import { GeoPoint, ParcelFx, ParcelSize } from './pudo.types';
-import { assertSiteTakes } from './site-tools';
+import { GeoPoint, ParcelFx, ParcelSize, type Parcel } from './pudo.types';
+import { assertSiteTakes, scaleCounts } from './site-tools';
 import { PriceCardService } from './price-card.service';
 import { ZoneMapService } from './zone-map.service';
 import { CatchmentService } from './catchment.service';
@@ -57,6 +57,12 @@ export interface QuoteCarriers {
    * company has since marked not served — the parcel is on its way and must come back.
    */
   replan?: boolean;
+  /**
+   * 2026-12-07 — the parcel ALREADY BOOKED, priced again on its own road route (weighed at its counter, its drop-off moved within
+   * the sending country): carriage of work already sold, so a route whose fleet SeeBuyGet staff stopped since still takes it
+   * (BorderRouteService.roadCarriedBy). Never for a parcel new to the route — a return or a call-off is one: roadBookable (W5).
+   */
+  booked?: boolean;
   /**
    * 2026-11-12 — the sender account it is priced for (a store or a business): where the country's staff gave it a rate of its
    * own (the owner's D3), its contract card prices it on a fixed card, its discount by factors.
@@ -476,6 +482,37 @@ export class RoutingService {
   }
 
   /**
+   * 2026-12-07 — A PRICE HELD FOR A PARCEL NOT BOOKED YET (a Shipping API quote, held for an hour), redeemed: its road route is asked
+   * again as a NEW booking — still on, its fleet working and not stopped by SeeBuyGet staff, its central hub approved — and refused
+   * by name as a fresh quote would be (the review of W5). The price stays as it was held; only whether the route takes it now is asked.
+   */
+  roadStillBookable(byRoad: RoadRouteRef | undefined, at: number = Date.now()): void {
+    if (!byRoad) return;
+    if (!this.borderRoutes) {
+      const name = (c: string) => catalogueEntry(c)?.name ?? c;
+      throw refused('INVALID_STATE', said('refuse.routing.parcelsToAreNotSentFrom', { to: countryName(name(byRoad.to), byRoad.to), from: countryName(name(byRoad.from), byRoad.from) }), { from: byRoad.from, to: byRoad.to });
+    }
+    this.borderRoutes.roadBookable(byRoad.from, byRoad.to, at);
+  }
+
+  /**
+   * 2026-11-13 — A PERSON'S SEND WEIGHED AT THIS COUNTER (the owner: "shop and hub tools", T2): on a scale that counts, the price that
+   * weight is quoted at on its own route — as the booking was quoted — for the take-in to collect. Nothing where no weight was given,
+   * the parcel is not a person's send, or the scale is a guide: the booking's price stands. 2026-12-07 — priced as the parcel already
+   * booked that it is: on a road route whose fleet SeeBuyGet staff stopped since, it is still taken in (the review of W5).
+   */
+  weighedAtCounter(parcel: Parcel, agentDid: string, kg?: number): { kg: number; quote: ShipmentQuote } | undefined {
+    if (kg == null || parcel.direction !== 'outbound' || parcel.senderMobile !== 'app' || parcel.vendorId || !parcel.destAgentDid || parcel.originAgentDid !== agentDid) return undefined;
+    const shop = this.agents.get(agentDid);
+    if (!scaleCounts(shop.tools, this.agents.countryOf(shop), Date.now())) return undefined;
+    const weighed = Math.round(kg * 100) / 100;
+    const dims = parcel.dimensionsCm;
+    const size = dims ? classifySize({ ...dims, kg: weighed }) : parcel.size;
+    const quote = this.quoteShipment(agentDid, parcel.destAgentDid, size, dims ? measuredFactor({ ...dims, kg: weighed }) : undefined, { kg: weighed, fragile: parcel.fragile, ...(dims ? { dims } : {}), consumer: true, booked: true });
+    return { kg: weighed, quote };
+  }
+
+  /**
    * 2026-11-23 — A PARCEL'S PRICE ON A ROAD ROUTE (step 3b; the owner's P3-2 "as recommended": the sender pays one price, the whole
    * way to the receiving shop; P3-3: only on a route that is on). The route's price for its size, with the first shop's own fee and
    * our fee on top, and the tax, as for any parcel; to the sending country's cash step where its card has one. Every stop on the way,
@@ -488,17 +525,21 @@ export class RoutingService {
     const toCountry = this.agents.countryOf(this.agents.get(destAgentDid));
     const name = (c: string) => catalogueEntry(c)?.name ?? c;
     if (!this.borderRoutes) throw refused('INVALID_STATE', said('refuse.routing.parcelsToAreNotSentFrom', { to: countryName(name(toCountry), toCountry), from: countryName(name(fromCountry), fromCountry) }), { from: fromCountry, to: toCountry });
-    const route = this.borderRoutes.roadBookable(fromCountry, toCountry, carriers.at);
+    const route = carriers.booked ? this.borderRoutes.roadCarriedBy(fromCountry, toCountry, carriers.at) : this.borderRoutes.roadBookable(fromCountry, toCountry, carriers.at);
     if (size === 'HEAVY') throw refused('CARGO_REQUIRES_DEDICATED', said('refuse.routing.aRoadRouteCarriesSmall'));
     const plan = originAgentDid
       ? this.planJourney({ originAgentDid, destAgentDid, weightKg: SIZE_WEIGHT_KG[size], siteKg: carriers.kg, central: route.hubMdpId })
       : this.planJourney({ from: (start as { end: RouteEnd }).end, destAgentDid, weightKg: SIZE_WEIGHT_KG[size], siteKg: carriers.kg, central: route.hubMdpId });
     // 2026-11-24 — a zone either end does not serve is refused by name, as on any journey (part 9: the road quote skipped it).
+    // 2026-12-07 — for a NEW parcel only, as on any journey: one already sold and re-planned (a drop-off moved, a return, a
+    // call-off) is never refused for a zone marked not served since (the third review of W5).
     const first = plan.hops[0];
     const last = plan.hops[plan.hops.length - 1];
     const at = carriers.at ?? Date.now();
-    this.zoneMaps?.refuseUnserved(first?.country, first?.location, 'from', at);
-    this.zoneMaps?.refuseUnserved(last?.country, last?.location, 'to', at);
+    if (!carriers.replan) {
+      this.zoneMaps?.refuseUnserved(first?.country, first?.location, 'from', at);
+      this.zoneMaps?.refuseUnserved(last?.country, last?.location, 'to', at);
+    }
     // …and the pair's price card at its ends: the charge for the price group of the zone each end lies in.
     const endOf = (hop: typeof first | undefined, charges: Record<string, number> | undefined): RoadEndCharge | undefined => {
       const zone = hop ? this.zoneMaps?.zoneAt(hop.country, hop.location, at) : undefined;

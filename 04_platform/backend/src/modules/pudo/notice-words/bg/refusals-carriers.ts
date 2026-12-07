@@ -104,6 +104,8 @@ export const BG_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fleetOverflow.youHaveNoPartnerFleet': 'Нямате партньорски автопарк, на който да предложите — първо посочете такъв и го накарайте да въведе Вашия код',
   'refuse.fleetOverflow.youHaveNoPartnerFleet2': 'Нямате собствен партньорски автопарк, на който да прехвърлите работа — първо посочете такъв и го накарайте да въведе Вашия код',
   'refuse.fleetOverflow.noSuchOrder': 'Няма такава поръчка',
+  'refuse.fleetOverflow.partnerStopped': 'Вашият превозвач е спрян от служители на SeeBuyGet: не поема поръчка от партньор, докато не му бъде позволено отново да работи',
+  'refuse.fleetOverflow.noPartnerTakesWorkNow': 'Никой от партньорските Ви превозвачи не може да поеме поръчки в момента — опитайте отново по-късно',
   'refuse.fleetOverflow.hasNotSaidItsOrders': '{fleetName} не е казал, че поръчките му могат да се прехвърлят — превозете я или я върнете',
   'refuse.fleetOverflow.chooseAtLeastOneOrder': 'Изберете поне една поръчка',
   'refuse.fleetOverflow.atMostOrdersAtA': 'Най-много {MAX_HAND_ON_BATCH} поръчки наведнъж',

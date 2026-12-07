@@ -13,6 +13,8 @@ export const EN_REFUSALS_CONTROLLER = {
   'refuse.controller.entitySwitchedOnKeepsRecord': '{name} is switched on and keeps its own record: its administrators change it. Staff act on a report of one of its papers, and two of you decide',
   'refuse.controller.entitySwitchedOnKeepsPapers': '{name} is switched on and keeps its own papers: one of its administrators puts this on record',
   'refuse.controller.fleetNotActiveCannotProposeLine': '{name} is not active on the network, so it cannot propose a line yet',
+  'refuse.controller.fleetStopNamed': 'This needs your own staff sign-in — the shared operator key cannot say who is at the keyboard, and the fleet’s staff history keeps who did it',
+  'refuse.controller.fleetStoppedCannotProposeLine': 'SeeBuyGet staff stopped {name}, so it cannot propose a line until it may work again',
   'refuse.controller.loadFitsParcelNetwork': 'A {kind} load fits the parcel network — take it in as a normal parcel, not freight.',
   'refuse.controller.orderGoesAsLoadOfItsOwn': 'This order is {kind}: it goes as a load of its own, from a drop-off shop — not handed in at a hub as a parcel',
   'refuse.controller.managerIsExpectedDraft': 'Manager is {status}, expected DRAFT',

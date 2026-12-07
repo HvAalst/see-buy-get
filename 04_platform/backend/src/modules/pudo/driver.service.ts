@@ -731,10 +731,15 @@ export class DriverService {
     return driver;
   }
 
-  /** 2026-12-06 — LET THEM DRIVE AGAIN (staff, with why): the stop is lifted, a step in the history, the driver and office told. */
-  letDriveAgain(did: string, reason: string | undefined, by?: string, now: number = Date.now()): FleetDriver {
+  /**
+   * 2026-12-06 — LET THEM DRIVE AGAIN (staff, with why): the stop is lifted, a step in the history, the driver and office told.
+   * 2026-12-07 — `stoppedAt`: when the stop staff read was made. A stop made again since, for a reason they have not seen, is
+   * refused, not lifted with words written about the old one (the second review of W5).
+   */
+  letDriveAgain(did: string, reason: string | undefined, by?: string, now: number = Date.now(), stoppedAt?: string): FleetDriver {
     const driver = this.require(did);
     if (!driver.stoppedByStaff) throw refused('INVALID_STATE', said('refuse.driver.notStopped'));
+    if (stoppedAt !== undefined && stoppedAt !== driver.stoppedByStaff.at) throw refused('INVALID_STATE', said('refuse.driver.stoppedAgainSince'));
     const why = reason?.trim();
     if (!why) throw refused('REASON_REQUIRED', said('refuse.driver.driveAgainNeedsWhy'));
     delete driver.stoppedByStaff;
@@ -752,6 +757,22 @@ export class DriverService {
     if (!stop) return undefined;
     const step = [...(this.badgeHistory.get(did) ?? [])].reverse().find((s) => s.act === 'stopped');
     return { ...stop, ...(step?.by ? { by: step.by } : {}) };
+  }
+
+  /**
+   * 2026-12-07 — THE FLEET THIS DRIVER DRIVES FOR, WHEN SEEBUYGET STAFF STOPPED IT (the owner: "Still many weaknesses, fix them as
+   * well", W5): its name, never why — the reason is its office's and staff's. Not `canOperate`: a stopped fleet's drivers keep
+   * their shifts, deliver what they carry and hand it over. FleetService.takesNew asks this, so every door onto new work and every
+   * offer does. A courier riding for themselves is never in a stopped fleet. Never throws.
+   */
+  fleetStopOf(did: string): { company: string } | undefined {
+    const managerDid = this.drivers.get(did)?.managerDid;
+    if (!managerDid || !this.managers?.isStopped?.(managerDid)) return undefined;
+    try {
+      return { company: this.managers.get(managerDid).companyName };
+    } catch {
+      return undefined;
+    }
   }
 
   /** 2026-12-06 — every driver staff stopped, the longest stopped first: where staff find them to let them drive again. */

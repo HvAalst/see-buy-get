@@ -7572,6 +7572,168 @@ describe('PUDO Light', () => {
         expect(totes.requireByCode(bag.code).carriedBy).toBe(first.t.did);
         expect(breakdowns.handOverByOffice(first.truck.vehicleId, b.breakdownId, free.t.did, 'Held Fleet office').moved).toEqual([bag.code]);
       });
+
+      it('2026-12-07: a fleet SeeBuyGet staff stopped still moves a broken-down truck’s loads to another of its drivers — they are its own work (W5)', () => {
+        const fleetCo = managers.register({ companyName: 'Stopped Fleet', contactPhone: '+254800777009', ownerFullName: 'O O', ownerNationalId: 'MGR-RESC-9', location: { lat: -1.2, lng: 36.8 }, requirements: { businessRegistrationNo: 'BRN-R9', transportOperatorLicence: 'TOL-R9', taxId: 'TAX-R9' } });
+        managers.submitKyc(fleetCo.did, { businessRegCertRef: 'reg.pdf', operatorLicenceRef: 'lic.pdf', ownerIdRef: 'id.pdf', proofOfAddressRef: 'addr.pdf' });
+        managers.decideKyc(fleetCo.did, true);
+        managers.recordBond(fleetCo.did);
+        const aTrucker = (tag: string) => {
+          const t = drivers.register({ displayName: `Trucker ${tag}`, fullName: `T ${tag}`, nationalId: `DRV-RESC-${tag}`, mobile: `+25493340${tag}`, licenceClasses: ['truck'], licenceNumber: `L-RESC-${tag}`, licenceExpiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString(), criminalRecordClear: true, managerDid: fleetCo.did });
+          drivers.submitKyc(t.did, { idCopyRef: 'i', licenceCopyRef: 'l' });
+          drivers.decideKyc(t.did, true);
+          const truck = vehicles.register({ plate: `RT-${tag}`, vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg: 5000, ownerName: 'X', baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5, toteCapacity: 6, managerDid: fleetCo.did } as never);
+          fleet.couple(t.did, truck.vehicleId);
+          return { t, truck };
+        };
+        const first = aTrucker('91');
+        const second = aTrucker('92');
+        const origin = onboardAgent('Stopped Fleet Origin', 'NorthTown', 50);
+        const dest = onboardAgent('Stopped Fleet Dest', 'SouthTown', 50);
+        agents.setLocation(dest.did, { lat: -1.35, lng: 36.95 });
+        const bag = totes.register(origin.did);
+        totes.assign(bag.code, dest.did, 'Stopped Fleet Dest');
+        parcels.accept({ agentDid: origin.did, parcelId: 'STOP-FLEET-1', size: 'M', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(origin.did) });
+        mdps.fillTote(bag.code, 'STOP-FLEET-1');
+        dispatch.release(bag.code);
+        const [offer] = dispatch.suggest(first.t.did, { from: origin.location, to: agents.get(dest.did).location }).filter((o) => o.ref === bag.code);
+        dispatch.claim(offer.offerId);
+        closeForTest(bag.code);
+        mdps.loadBag(bag.code, drivers.get(first.t.did).badgeId!);
+        takenForTest(bag.code);
+        const breakdowns = breakdownsOf();
+        const b = breakdowns.report(first.truck.vehicleId, { by: 'Trucker 91', byDid: first.t.did }, { cause: 'engine', note: 'Overheated' });
+        managers.stopFleet(fleetCo.did, 'Two parcels went missing on its runs', 'Brian');
+        // Nothing new for its drivers…
+        expect(fleet.takesNew(second.t.did)).toBe(false);
+        // …but the loads of its own broken-down truck are not new to it: offered, listed, and moved.
+        expect(breakdowns.takersFor(first.truck.vehicleId, b.breakdownId).map((x) => x.driverDid)).toEqual([second.t.did]);
+        expect(breakdowns.toTakeOver(second.t.did)).toEqual([expect.objectContaining({ breakdownId: b.breakdownId })]);
+        expect(breakdowns.handOverByOffice(first.truck.vehicleId, b.breakdownId, second.t.did, 'Stopped Fleet office').moved).toEqual([bag.code]);
+        expect(totes.requireByCode(bag.code).carriedBy).toBe(second.t.did);
+      });
+
+      it('2026-12-07: an office naming another fleet’s driver for its broken-down truck’s loads is told only that the driver is not in its fleet — never their stop, shift or name (the review of W5)', () => {
+        const aFleetCo = (companyName: string, n: number) => {
+          const m = managers.register({ companyName, contactPhone: `+25480077711${n}`, ownerFullName: 'O O', ownerNationalId: `MGR-RESC-1${n}`, location: { lat: -1.2, lng: 36.8 }, requirements: { businessRegistrationNo: `BRN-R1${n}`, transportOperatorLicence: `TOL-R1${n}`, taxId: `TAX-R1${n}` } });
+          managers.submitKyc(m.did, { businessRegCertRef: 'reg.pdf', operatorLicenceRef: 'lic.pdf', ownerIdRef: 'id.pdf', proofOfAddressRef: 'addr.pdf' });
+          managers.decideKyc(m.did, true);
+          managers.recordBond(m.did);
+          return m;
+        };
+        const aTrucker = (managerDid: string, tag: string, out = true) => {
+          const t = drivers.register({ displayName: `Trucker ${tag}`, fullName: `T ${tag}`, nationalId: `DRV-RESC-${tag}`, mobile: `+25493340${tag}`, licenceClasses: ['truck'], licenceNumber: `L-RESC-${tag}`, licenceExpiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString(), criminalRecordClear: true, managerDid });
+          drivers.submitKyc(t.did, { idCopyRef: 'i', licenceCopyRef: 'l' });
+          drivers.decideKyc(t.did, true);
+          const truck = vehicles.register({ plate: `RT-${tag}`, vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg: 5000, ownerName: 'X', baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5, toteCapacity: 6, managerDid } as never);
+          if (out) fleet.couple(t.did, truck.vehicleId);
+          return { t, truck };
+        };
+        const ours = aFleetCo('Office Fleet', 1);
+        const stoppedCo = aFleetCo('Other Stopped Fleet', 2);
+        const thirdCo = aFleetCo('Third Fleet', 3);
+        const first = aTrucker(ours.did, '96');
+        const stoppedOut = aTrucker(stoppedCo.did, '97');
+        const stoppedOff = aTrucker(stoppedCo.did, '98', false);
+        const third = aTrucker(thirdCo.did, '99');
+        const origin = onboardAgent('Office Fleet Origin', 'NorthTown', 50);
+        const dest = onboardAgent('Office Fleet Dest', 'SouthTown', 50);
+        agents.setLocation(dest.did, { lat: -1.35, lng: 36.95 });
+        const bag = totes.register(origin.did);
+        totes.assign(bag.code, dest.did, 'Office Fleet Dest');
+        parcels.accept({ agentDid: origin.did, parcelId: 'OFFICE-FLEET-1', size: 'M', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(origin.did) });
+        mdps.fillTote(bag.code, 'OFFICE-FLEET-1');
+        dispatch.release(bag.code);
+        const [offer] = dispatch.suggest(first.t.did, { from: origin.location, to: agents.get(dest.did).location }).filter((o) => o.ref === bag.code);
+        dispatch.claim(offer.offerId);
+        closeForTest(bag.code);
+        mdps.loadBag(bag.code, drivers.get(first.t.did).badgeId!);
+        takenForTest(bag.code);
+        const breakdowns = breakdownsOf();
+        const b = breakdowns.report(first.truck.vehicleId, { by: 'Trucker 96', byDid: first.t.did }, { cause: 'engine', note: 'Overheated' });
+        managers.stopFleet(stoppedCo.did, 'Two parcels went missing on its runs', 'Brian');
+        const officeRead = (did: string) => {
+          try {
+            breakdowns.handOverByOffice(first.truck.vehicleId, b.breakdownId, did, 'Office Fleet office');
+          } catch (e) {
+            return `${(e as { code?: string }).code}: ${(e as Error).message}`;
+          }
+          return 'moved';
+        };
+        // A stopped fleet's driver out in a truck, one of it not out, and another fleet's driver: one answer, nothing about them.
+        for (const did of [stoppedOut.t.did, stoppedOff.t.did, third.t.did]) expect(officeRead(did)).toBe('FORBIDDEN: That driver is not in your fleet');
+        expect(totes.requireByCode(bag.code).carriedBy).toBe(first.t.did);
+        // The stopped fleet's own driver, asking at the truck: refused as another fleet's truck, never as their stop.
+        let driverRead = '';
+        try {
+          breakdowns.takeOverByPass(b.breakdownId, stoppedOut.t.did, { pass: fleet.handoverPassFor(first.t.did)! });
+        } catch (e) {
+          driverRead = (e as Error).message;
+        }
+        expect(driverRead).toMatch(/^RT-96 is not one of your fleet's vehicles/);
+        expect(totes.requireByCode(bag.code).carriedBy).toBe(first.t.did);
+      });
+
+      it('2026-12-07: a fleet SeeBuyGet staff stopped — at a hub, a bag its driver claimed before is still loaded onto them and a new one is not; at a shop, nothing goes onto its bus; said across the counter only as “cannot now” (W5)', () => {
+        const fleetCo = managers.register({ companyName: 'Counter Stop Fleet', contactPhone: '+254800777010', ownerFullName: 'O O', ownerNationalId: 'MGR-RESC-10', location: { lat: -1.2, lng: 36.8 }, requirements: { businessRegistrationNo: 'BRN-R10', transportOperatorLicence: 'TOL-R10', taxId: 'TAX-R10' } });
+        managers.submitKyc(fleetCo.did, { businessRegCertRef: 'reg.pdf', operatorLicenceRef: 'lic.pdf', ownerIdRef: 'id.pdf', proofOfAddressRef: 'addr.pdf' });
+        managers.decideKyc(fleetCo.did, true);
+        managers.recordBond(fleetCo.did);
+        const corridor = corridors.addCorridor({ name: 'counter-stop', originZone: 'NorthTown', destZone: 'SouthTown' });
+        const t = drivers.register({ displayName: 'Trucker 95', fullName: 'T 95', nationalId: 'DRV-RESC-95', mobile: '+2549334095', licenceClasses: ['truck'], licenceNumber: 'L-RESC-95', licenceExpiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString(), criminalRecordClear: true, managerDid: fleetCo.did });
+        drivers.submitKyc(t.did, { idCopyRef: 'i', licenceCopyRef: 'l' });
+        drivers.decideKyc(t.did, true);
+        const truck = vehicles.register({ plate: 'RT-95', vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg: 5000, ownerName: 'X', baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5, toteCapacity: 6, managerDid: fleetCo.did } as never);
+        fleet.couple(t.did, truck.vehicleId, corridor.corridorId);
+        const origin = onboardAgent('Counter Stop Origin', 'NorthTown', 50);
+        const dest = onboardAgent('Counter Stop Dest', 'SouthTown', 50);
+        agents.setLocation(dest.did, { lat: -1.35, lng: 36.95 });
+        const bagOf = (parcelId: string) => {
+          const bag = totes.register(origin.did);
+          totes.assign(bag.code, dest.did, 'Counter Stop Dest');
+          parcels.accept({ agentDid: origin.did, parcelId, size: 'M', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(origin.did) });
+          mdps.fillTote(bag.code, parcelId);
+          dispatch.release(bag.code);
+          return bag;
+        };
+        const claimed = bagOf('CSTOP-1');
+        const [offer] = dispatch.suggest(t.did, { from: origin.location, to: agents.get(dest.did).location }).filter((o) => o.ref === claimed.code);
+        dispatch.claim(offer.offerId);
+        const fresh = bagOf('CSTOP-2');
+        parcels.accept({ agentDid: origin.did, parcelId: 'CSTOP-BUS', size: 'S', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(origin.did) });
+        managers.stopFleet(fleetCo.did, 'Two parcels went missing on its runs', 'Brian');
+        const badge = drivers.get(t.did).badgeId!;
+        const read = (f: () => unknown) => {
+          try {
+            f();
+          } catch (e) {
+            return (e as Error).message;
+          }
+          return '';
+        };
+
+        // At the hub: the bag it claimed before the stop is its own work, and loads.
+        closeForTest(claimed.code);
+        mdps.loadBag(claimed.code, badge);
+        expect(totes.requireByCode(claimed.code).status).toBe('in_transit');
+        // A bag nobody claimed is new work: refused before anything is read off it, and only "cannot now" across the counter.
+        closeForTest(fresh.code);
+        const hubRead = read(() => mdps.loadBag(fresh.code, badge));
+        expect(hubRead).toMatch(/That driver cannot take on a load right now/);
+        expect(hubRead).not.toMatch(/missing|stopped|Counter Stop Fleet/);
+        expect(totes.requireByCode(fresh.code).status).not.toBe('in_transit');
+        // At the shop: nothing onto its bus, said the same way.
+        const shopRead = read(() => parcels.handover({ agentDid: origin.did, driverBadgeId: badge, parcelIds: ['CSTOP-BUS'] }));
+        expect(shopRead).toMatch(/That driver cannot take on a load right now/);
+        expect(shopRead).not.toMatch(/missing|stopped|Counter Stop Fleet/);
+        expect(parcels.get('CSTOP-BUS').status).toBe('At_PUDO');
+
+        // Let work again: both counters hand over.
+        managers.letWorkAgain(fleetCo.did, 'Both found at its depot.', 'Juma');
+        mdps.loadBag(fresh.code, badge);
+        expect(totes.requireByCode(fresh.code).status).toBe('in_transit');
+        expect(parcels.handover({ agentDid: origin.did, driverBadgeId: badge, parcelIds: ['CSTOP-BUS'] }).handed).toEqual(['CSTOP-BUS']);
+      });
     });
   });
 

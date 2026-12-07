@@ -6,8 +6,11 @@ import { findChat } from '../conversation/LinkedChat';
 import { t } from '../i18n';
 import { onLaunch, resetLaunchForTests, type LinkKind } from '../launch';
 import type { InboxItem } from '../push';
-import { NotificationRow, noticeAction, type NoticeAct, type NotificationRowProps } from './NotificationBell';
-import { driverNoticeAct } from '../../apps/driver/notices';
+import { NotificationRow, iconFor, kindIcon, noticeAction, type NoticeAct, type NotificationRowProps } from './NotificationBell';
+import { Icon } from './Icon';
+import { driverNoticeAct, homeAgainFor } from '../../apps/driver/notices';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /*
  * 2026-11-02 — A NOTICE'S OWN BUTTONS (the owner: "on the notifications on the start screen I need a 'mark as read' or
@@ -191,8 +194,8 @@ describe('a notice in the bell: one tap opens where it leads', () => {
 describe('what each kind of notice offers, in the app that reads it', () => {
   // The apps' own acts, as their shells give them (apps/fleet/app.tsx, apps/driver/app.tsx).
   const fleetAct: NoticeAct = (it) => (it.kind === 'contract_asked' && typeof it.data?.entityId === 'string' ? { label: 'Record a contract with Jenga', run: noop } : null);
-  // The Driver app's own, as its shell gives it: what is answered in its fleet sheet.
-  const driverAct: NoticeAct = driverNoticeAct(t, noop);
+  // The Driver app's own, as its shell gives it: what is answered in its fleet sheet; and Home, read again first (2026-12-07).
+  const driverAct: NoticeAct = driverNoticeAct(t, noop, noop);
   const ACTS: Partial<Record<keyof typeof APP_LISTENS, NoticeAct>> = { fleet: fleetAct, driver: driverAct };
 
   // [kind, the link the server sends, the app that reads it, what the row offers (null: Mark as read alone)]
@@ -289,6 +292,10 @@ describe('what each kind of notice offers, in the app that reads it', () => {
     ['roster_changed', '/', 'driver', 'driver.fleet.row', { fleetDid: 'did:fleet:1' }],
     ['driver_roster', '/', 'driver', 'driver.fleet.row', { day: '2026-11-04' }],
     ['papers_checked', '/', 'driver', 'driver.fleet.row', { did: 'd', about: 'ride_alone', approved: false }],
+    // 2026-12-07 — a fleet SeeBuyGet staff stopped, or let work again (W5), as the server sends both: its office's home screen,
+    // where staff's words are; its driver's Home, where it says whether new work is taken. One tap each.
+    ['fleet_stop', '/?go=dash', 'fleet', 'notify.open', { fleetDid: 'did:glos:kilima' }],
+    ['fleet_stop', '/?go=home', 'driver', 'notify.open', { fleetDid: 'did:glos:kilima' }],
     // Changing how they sign in asks for typing: not opened at the wheel — it opens in full, Settings named in it.
     ['security', '/', 'driver', null],
   ];
@@ -298,6 +305,72 @@ describe('what each kind of notice offers, in the app that reads it', () => {
     const action = noticeAction(notice({ kind, link, data }), ACTS[app], t);
     if (offers === null) expect(action).toBeNull();
     else expect(action?.label).toBe(/^(notify|driver)\./.test(offers) ? t(offers as 'notify.open') : offers);
+  });
+});
+
+describe('a driver’s notice that opens Home (2026-12-07, the review of W5)', () => {
+  it('reads the driver again and goes home — its fleet stopped or let work again, a pass held — and leaves every other link as it was', () => {
+    const heard: string[] = [];
+    const went: unknown[] = [];
+    resetLaunchForTests();
+    const off = onLaunch('go', (to) => void went.push(to));
+    const act = driverNoticeAct(t, () => heard.push('fleet sheet'), () => heard.push('read again, then home'));
+    for (const [kind, link] of [['fleet_stop', '/?go=home'], ['driver_pass', '/?go=home'], ['shift_hours', '/?go=home']] as const) {
+      const action = noticeAction(notice({ kind, link, data: { fleetDid: 'did:glos:kilima' } }), act, t);
+      expect(action?.label).toBe(t('notify.open'));
+      action?.run?.();
+    }
+    expect(heard).toEqual(['read again, then home', 'read again, then home', 'read again, then home']);
+    // Not by the address: the app read again itself, then went home.
+    expect(went).toEqual([]);
+    // Any other screen is followed as before; the fleet's sheet is still the fleet's sheet.
+    expect(act(notice({ kind: 'load_assigned', link: '/?go=loads' }))).toBeNull();
+    expect(act(notice({ kind: 'driver_pass', link: '/?go=badge' }))).toBeNull();
+    act(notice({ kind: 'fleet_offer', link: '/', data: { offerId: 'fo_1', fleetDid: 'did:fleet:1' } }))?.run();
+    expect(heard[heard.length - 1]).toBe('fleet sheet');
+    // A shell that gives no way to read again keeps the plain link.
+    expect(driverNoticeAct(t, noop)(notice({ kind: 'fleet_stop', link: '/?go=home' }))).toBeNull();
+    off();
+  });
+
+  it('the Driver app’s “read again” is a read of the driver, then Home — and it is what the app gives the bell (read from its source)', () => {
+    const calls: string[] = [];
+    homeAgainFor({ refresh: () => void calls.push('read again'), go: (to) => void calls.push(`go ${to}`) })();
+    expect(calls).toEqual(['read again', 'go home']);
+    const src = readFileSync(join('src', 'apps', 'driver', 'app.tsx'), 'utf8');
+    expect(src).toMatch(/act=\{driverNoticeAct\(\s*t,\s*\(\) => setFleetOpen\(true\),\s*homeAgainFor\(actions\),?\s*\)\}/);
+  });
+});
+
+describe('the icon a notice is drawn with', () => {
+  it('a fleet stopped by SeeBuyGet staff is drawn as a lapsed paper is — work that stops — and an unknown kind under the bell (W5)', () => {
+    expect(kindIcon('fleet_stop')).toBe('block');
+    expect(kindIcon('fleet_stop')).toBe(kindIcon('papers_lapsed'));
+    expect(kindIcon('no_such_kind')).toBe('bell');
+    // A name every object answers to is not a kind.
+    expect(kindIcon('constructor')).toBe('bell');
+    expect(kindIcon('toString')).toBe('bell');
+  });
+
+  it('the stop lifted is drawn with a tick, as the server says which of the two it is; the stop, and a notice saying neither, as before (the second review of W5)', () => {
+    expect(iconFor({ kind: 'fleet_stop', data: { fleetDid: 'did:glos:kilima', stopped: false } })).toBe('check');
+    expect(iconFor({ kind: 'fleet_stop', data: { fleetDid: 'did:glos:kilima', stopped: true } })).toBe('block');
+    expect(iconFor({ kind: 'fleet_stop', data: { fleetDid: 'did:glos:kilima' } })).toBe('block');
+    expect(iconFor({ kind: 'fleet_stop' })).toBe('block');
+    // A kind that never says stop or lift keeps its icon, whatever its data.
+    expect(iconFor({ kind: 'papers_lapsed', data: { stopped: false } })).toBe('block');
+    // A driver let drive again: a tick too (the third review of W5) — their stop, and their other badge notices (a new code,
+    // numbers that were not theirs), which say neither, keep the badge's lock.
+    expect(iconFor({ kind: 'driver_pass', data: { driverDid: 'did:glos:otieno', stopped: false } })).toBe('check');
+    expect(iconFor({ kind: 'driver_pass', data: { driverDid: 'did:glos:otieno', stopped: true } })).toBe('lock');
+    expect(iconFor({ kind: 'driver_pass', data: { driverDid: 'did:glos:otieno' } })).toBe('lock');
+    expect(iconFor({ kind: 'driver_pass' })).toBe('lock');
+    // The row draws the notice's own icon.
+    const drawn = (item: InboxItem) => row({ item }).made.filter((v) => v.type === Icon).map((v) => (v.props as unknown as { name: string }).name)[0];
+    expect(drawn(notice({ kind: 'fleet_stop', link: '/?go=dash', data: { fleetDid: 'did:glos:kilima', stopped: false } }))).toBe('check');
+    expect(drawn(notice({ kind: 'fleet_stop', link: '/?go=dash', data: { fleetDid: 'did:glos:kilima', stopped: true } }))).toBe('block');
+    expect(drawn(notice({ kind: 'driver_pass', link: '/?go=home', data: { driverDid: 'did:glos:otieno', stopped: false } }))).toBe('check');
+    expect(drawn(notice({ kind: 'driver_pass', link: '/?go=home', data: { driverDid: 'did:glos:otieno', stopped: true } }))).toBe('lock');
   });
 });
 

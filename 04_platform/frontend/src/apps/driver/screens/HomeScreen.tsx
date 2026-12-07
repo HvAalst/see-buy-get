@@ -156,6 +156,16 @@ function HeldForId({ onShift = false }: { onShift?: boolean }) {
   );
 }
 
+/**
+ * 2026-12-07 — THEIR FLEET IS STOPPED BY SEEBUYGET STAFF (W5): on a shift or off it, the same note. A shift still starts — what they
+ * carry, and a load or bag they claimed before, is still theirs — and nothing new is taken. Why is their office's to tell: staff's
+ * words went to the office, and only the company is sent here.
+ */
+function FleetStoppedNote({ company }: { company: string }) {
+  const t = useT();
+  return <Note tone="danger" icon="block" title={t('driver.home.notTakingTitle')} detail={`${t('driver.home.fleetStopped', { company })} ${t('driver.home.notTakingDeliver')}`} />;
+}
+
 function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
   const t = useT();
   const notice = driverStatusNotice(state.driver?.status, t, Boolean(state.driver?.managerDid));
@@ -265,6 +275,8 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
       {notice ? <Note tone="warn" icon="clock" title={t('driver.home.notActivated')} detail={notice} /> : null}
       {stopped ? <Note tone="danger" icon="block" title={t('driver.home.stoppedTitle')} detail={stoppedDetail(stopped, Boolean(state.driver?.managerDid), t)} /> : null}
       {held ? <HeldForId /> : null}
+      {/* 2026-12-07 — their fleet stopped by SeeBuyGet staff (W5): a shift still starts, so it is said before it does, not instead. */}
+      {!stopped && notTakingNew(state.driver) === 'fleet' ? <FleetStoppedNote company={state.driver!.fleetStopped!.company} /> : null}
       {notOpenIn ? <Note tone="info" icon="clock" title={t('opening.title', { country: notOpenIn })} detail={t('opening.driver')} /> : null}
       <Clearance state={state} actions={actions} />
       {offRoad.length ? (
@@ -967,6 +979,8 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
           the hours are — what still happens (deliveries) and what does not (anything new). The board says it on every row. */}
       {notTaking === 'held' ? <HeldForId onShift /> : null}
       {notTaking === 'papers' ? <Note tone="danger" icon="block" title={t('driver.home.notTakingTitle')} detail={`${(state.driver?.offRoad ?? []).join('. ')}. ${t('driver.home.notTakingDeliver')}`} /> : null}
+      {/* 2026-12-07 — their fleet stopped by SeeBuyGet staff (W5): the company, what is still theirs to do, and who knows why. */}
+      {notTaking === 'fleet' ? <FleetStoppedNote company={state.driver!.fleetStopped!.company} /> : null}
 
       {/* The one big number: how much room is left, readable at arm's length. */}
       <GlanceNumber

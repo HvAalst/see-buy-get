@@ -268,11 +268,12 @@ export class VehicleBreakdownService {
    * the driver they broke down under — never the one they are out in themselves. Nothing while they are not on a shift.
    */
   toTakeOver(takerDid: string): BreakdownToTakeOver[] {
-    // 2026-12-07 — nothing to a driver kept off the road: taking them over would be refused.
-    if (!this.fleet.takesNew(takerDid)) return [];
+    // 2026-12-07 — nothing to a driver kept off the road: taking them over would be refused. Their own fleet's loads are not
+    // new to a fleet SeeBuyGet staff stopped (W5), so those are still listed; another courier's are.
+    if (!this.fleet.takesNew(takerDid, Date.now(), true)) return [];
     const shift = this.fleet.activeForDriver(takerDid);
     const mine = shift ? this.vehicles.get(shift.vehicleId) : undefined;
-    if (mine && !mine.managerDid) return this.courierTakeOvers(takerDid, mine.vehicleId, shift!.location);
+    if (mine && !mine.managerDid) return this.fleet.takesNew(takerDid) ? this.courierTakeOvers(takerDid, mine.vehicleId, shift!.location) : [];
     if (!mine?.managerDid) return [];
     return this.all()
       .filter((b) => b.vehicleId !== mine.vehicleId && b.driverDid && b.driverDid !== takerDid)
@@ -340,7 +341,8 @@ export class VehicleBreakdownService {
       .filter((d) => d.did !== b.driverDid)
       .map((d) => ({ d, shift: this.fleet.activeForDriver(d.did) }))
       // 2026-12-07 — and only a driver who may take on something new: the office is not offered one the hand-over would refuse.
-      .filter(({ d, shift }) => shift && shift.vehicleId !== v.vehicleId && this.vehicles.isUsable(shift.vehicleId) && this.fleet.takesNew(d.did))
+      // The fleet's own loads are not new to it when SeeBuyGet staff stopped it (W5).
+      .filter(({ d, shift }) => shift && shift.vehicleId !== v.vehicleId && this.vehicles.isUsable(shift.vehicleId) && this.fleet.takesNew(d.did, Date.now(), this.sameFleet(v, d.did)))
       .map(({ d, shift }) => ({ driverDid: d.did, driverName: d.displayName, vehicleId: shift!.vehicleId, plate: this.vehicles.get(shift!.vehicleId).plate, roomKg: this.dispatch.remainingCapacity(d.did) }));
   }
 
@@ -400,14 +402,25 @@ export class VehicleBreakdownService {
     return this.carryOut(b, plan, { proof: 'office', by, ...(b.location ? { location: b.location } : {}) }, now);
   }
 
+  /** 2026-12-07 — whether the taker drives for the fleet the broken-down vehicle is of: then its loads stay that fleet's work (W5). */
+  private sameFleet(v: Vehicle, takerDid: string): boolean {
+    return Boolean(v.managerDid) && this.drivers.find(takerDid)?.managerDid === v.managerDid;
+  }
+
   /** Everything that can say no, asked before anything moves: who, which vehicle, what is left, room and fitness for it all. */
   private planHandover(b: VehicleBreakdown, takerDid: string, notOnShift: Said, voice: 'driver' | 'office'): { v: Vehicle; to: Vehicle; taker: { did: string; displayName: string }; loads: Load[] } {
     const v = this.vehicles.get(b.vehicleId);
     if (!b.driverDid) throw refused('INVALID_STATE', said('refuse.breakdown.nobodyWasOutInWhen', { plate: v.plate }));
     if (takerDid === b.driverDid) throw refused('INVALID_INPUT', said('refuse.breakdown.theLoadsAreAlreadyWith', { name: b.driverName ?? 'that driver' }));
+    // 2026-12-07 — a fleet's loads go only to a driver of that fleet, and that is asked FIRST (the review of W5): an office that
+    // named another fleet's driver was told that driver's name and why they could take nothing (their fleet stopped by staff,
+    // an ID hold), or that they were not on a shift, before it was told the driver is not its own. Said the same for any of them.
+    if (v.managerDid && !this.sameFleet(v, takerDid)) throw refused('FORBIDDEN', voice === 'office' ? said('refuse.driver.notInYourFleet') : said('refuse.breakdown.isNotOneOfYourFleet', { plate: v.plate }));
     // 2026-12-07 — the TAKER takes on new loads, so not while kept off the road: in their words, or by name to the office. The
     // driver handing over is never asked: giving what they carry to someone who may take it is finishing, not starting.
-    this.fleet.assertTakesNew(takerDid, voice);
+    // A fleet SeeBuyGet staff stopped still finishes what it carries (W5): loads moving from one of its vehicles to another
+    // driver of the same fleet are not new to it, so its stop does not keep them at the roadside.
+    this.fleet.assertTakesNew(takerDid, voice, Date.now(), this.sameFleet(v, takerDid));
     const shift = this.fleet.activeForDriver(takerDid);
     if (!shift) throw refused('INVALID_STATE', notOnShift);
     const to = this.vehicles.get(shift.vehicleId);

@@ -32,7 +32,7 @@ import {
   type HubRow,
 } from '../network';
 import { amount, floatsLine } from '../queues';
-import { fleetSystemWords, type FleetSystemCounts } from '../fleets';
+import { fleetStatusWord, fleetSystemWords, type FleetSystemCounts } from '../fleets';
 import { askedLine, linkWords, opensItself, staffAddWay, staffFoldHint, staffListOf, waitingActions, waitingLine, waitingRoles, type StaffWaiting } from '../staff';
 import { holds, ROLE_WORDS, rolesOf, STAFF_ROLES, type StaffRole } from '../staffRoles';
 import { countriesWords, givable, holdsEvery, waitingCountries, EVERY_COUNTRY } from '../staffCountries';
@@ -394,7 +394,7 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
         }
       </ConsoleFold>
 
-      {state.who?.mode === 'operator' ? <FleetsPanel actions={actions} rotates={holds(state.who.roles, 'vetting')} /> : null}
+      {state.who?.mode === 'operator' ? <NetworkFleets actions={actions} rotates={holds(state.who.roles, 'vetting')} /> : null}
       {/* Round 38 — who is on staff, and what they hold, is administration's. */}
       {state.who?.mode === 'operator' && holds(state.who.roles, 'admin') ? <StaffPanel actions={actions} named={Boolean(state.who.named)} mine={state.who.countries} catalogue={state.catalogue} /> : null}
 
@@ -576,10 +576,11 @@ function Kpi({ label, value, risk }: { label: string; value: string; risk?: bool
  * lost or leaked its code is issued a new one here; the old one stops naming the fleet at once, and nobody is signed
  * out, because the code names the company and each manager signs in as themselves.
  */
-function FleetsPanel({ actions, rotates }: { actions: TowerActions; /** Round 38 — a fleet's sign-in code is vetting's to change. */ rotates: boolean }) {
+export function NetworkFleets({ actions, rotates }: { actions: TowerActions; /** Round 38 — a fleet's sign-in code is vetting's to change. */ rotates: boolean }) {
   const t = useT();
   const client = actions.client();
-  const [rows, setRows] = useState<Array<{ did: string; companyName: string; status: string; loginCode?: string; codeRotatedAt?: string; createdAt?: string; system?: FleetSystemCounts }> | null>(null);
+  // 2026-12-07 — `stoppedByStaff`: stopped by one of us (W5); still ACTIVE, and taking on nothing new.
+  const [rows, setRows] = useState<Array<{ did: string; companyName: string; status: string; loginCode?: string; codeRotatedAt?: string; createdAt?: string; system?: FleetSystemCounts; stoppedByStaff?: { reason: string; at: string } }> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -588,7 +589,7 @@ function FleetsPanel({ actions, rotates }: { actions: TowerActions; /** Round 38
     if (!client) return;
     const r = await client.api.fleets();
     if (r.error) setError(r.error.detail || r.error.title);
-    else setRows(((r.data as unknown as Array<{ did: string; companyName: string; status: string; loginCode?: string; codeRotatedAt?: string; createdAt?: string; system?: FleetSystemCounts }>) ?? []).sort((a, b) => a.companyName.localeCompare(b.companyName)));
+    else setRows(((r.data as unknown as Array<{ did: string; companyName: string; status: string; loginCode?: string; codeRotatedAt?: string; createdAt?: string; system?: FleetSystemCounts; stoppedByStaff?: { reason: string; at: string } }>) ?? []).sort((a, b) => a.companyName.localeCompare(b.companyName)));
   }, [client]);
 
   useEffect(() => {
@@ -606,7 +607,12 @@ function FleetsPanel({ actions, rotates }: { actions: TowerActions; /** Round 38
       ) : rows.length === 0 ? (
         <p class="cons__empty">{t('tower.network.fleetsNone')}</p>
       ) : (
-        <Listing rows={rows} words={(f) => [f.companyName, f.status, f.loginCode, f.did]}>
+        <Listing
+          rows={rows}
+          // 2026-12-07 — found by the words its row shows: "stopped by SeeBuyGet staff" too, whose status stays active (the review of W5);
+          // its status in words, as the row says it (the second review).
+          words={(f) => [f.companyName, t(fleetStatusWord(f.status)), f.loginCode, f.did, f.stoppedByStaff ? t('tower.fleets.step.stopped') : null]}
+        >
           {(shown) => (
         <table class="ctbl ctbl--stack">
           <thead>
@@ -626,7 +632,9 @@ function FleetsPanel({ actions, rotates }: { actions: TowerActions; /** Round 38
                   {f.system ? <div class="ctbl__sub">{fleetSystemWords(f.system, t)}</div> : null}
                 </td>
                 <td><span class="ctbl__lbl">{t('tower.network.fleets.status')}</span>
-                  <span class={`ctag ${f.status === 'ACTIVE' ? 'ctag--ok' : 'ctag--quiet'}`}>{f.status}</span>
+                  <span class={`ctag ${f.status === 'ACTIVE' ? 'ctag--ok' : 'ctag--quiet'}`}>{t(fleetStatusWord(f.status))}</span>
+                  {/* 2026-12-07 — stopped by one of us (W5): said in words beside the status, never by its look alone. */}
+                  {f.stoppedByStaff ? <span class={ctag('danger')}>{t('tower.fleets.step.stopped')}</span> : null}
                 </td>
                 <td><span class="ctbl__lbl">{t('tower.network.fleets.code')}</span>
                   <span class="ctbl__mono">{f.loginCode ?? '—'}</span>

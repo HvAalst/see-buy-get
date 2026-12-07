@@ -542,6 +542,14 @@ export const enFleet = {
   'fleet.runs.amountIn': 'Price ({currency})',
   'fleet.runs.notOfferedTitle': 'Your runs are not being offered to shippers',
   'fleet.runs.notOffered': '{why}. Nobody can book new space with you until this is put right. Runs already under way carry on as normal — deliver them as usual. Send the renewed document from “Your company’s papers” on the dashboard.',
+  'fleet.stopped.title': 'SeeBuyGet staff stopped your fleet from taking new work',
+  'fleet.stopped.detail': 'On {date}, staff wrote: “{reason}” Your drivers deliver what they carry, runs already sold leave with what was booked, and orders already placed are still yours to deliver. Nothing new is taken on until staff let your fleet work again. To answer, write to SeeBuyGet from the help.',
+  'fleet.runs.stoppedDetail': 'SeeBuyGet staff stopped your fleet from taking new work: nobody can book new space with you until they let it work again. Runs already under way carry on as normal — deliver them as usual. Why is at the top of the dashboard.',
+  // 2026-12-07 — on Lines, above the form it cannot send while stopped (the review of W5). Under fleet.stopped.title, so it does
+  // not say that again (the second review).
+  'fleet.lines.stoppedDetail': 'You cannot propose a new line until SeeBuyGet staff let your fleet work again. Your lines already published stay as they are. Why is at the top of the dashboard.',
+  // 2026-12-07 — beside "Put it on the board", not offered while stopped or a paper lapsed (the second review of W5).
+  'fleet.runs.notTakingHint': 'No new run can be declared while the note at the top of this screen stands.',
   'fleet.runs.currencyGuessTitle': 'We are guessing your currency',
   'fleet.runs.currencyGuess': 'Your company record does not say which country you operate in, so prices are published in {currency}. Ask SeeBuyGet staff to set it before you sell space, or a shipper will book at a price you did not mean.',
   'fleet.runs.minCharge': 'Least you will take',

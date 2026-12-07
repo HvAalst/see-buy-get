@@ -367,6 +367,9 @@ export interface AgentState {
   intakePhotoRef: string;
   /** 2026-11-13 — the weight typed at a counter whose scale counts, for a person's send (site tools, T2). */
   intakeWeighed: string;
+  /** 2026-12-07 — the price at the weight typed was refused (the route it goes by books nothing new, say): said under the weight in
+   * the server's words, never dropped while the screen waits on a price that is not coming (the third review of W5). */
+  intakeWeighError: SbgError | null;
   /** The last completed intake — drives the "taken in, cash collected" sheet. */
   /** 2026-11-20 — `label`: a person's booking gets its label only once paid here (P4-e): printed from this sheet. */
   intakeDone: { parcelId: string; kind: IntakePreview['kind']; cashDue: number; currency?: string; destShopName?: string; place?: TakenInPlace; label?: TakenIn } | null;
@@ -472,6 +475,7 @@ const INITIAL: AgentState = {
   previewNonce: 0,
   intakePhotoRef: '',
   intakeWeighed: '',
+  intakeWeighError: null,
   intakeDone: null,
   takeInTerms: null,
   takeInTermsState: 'idle',
@@ -2351,11 +2355,13 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     const id = state.accept.parcelId.trim().toUpperCase();
     const epoch = ++previewEpoch.current;
     if (!client || id.length < 6) {
-      setState((s) => (s.preMint || s.preMintState !== 'idle' || s.intakePhotoRef ? { ...s, preMint: null, preMintState: 'idle', preMintError: null, intakePhotoRef: '' } : s));
+      setState((s) => (s.preMint || s.preMintState !== 'idle' || s.intakePhotoRef || s.intakeWeighed || s.intakeWeighError ? { ...s, preMint: null, preMintState: 'idle', preMintError: null, intakePhotoRef: '', intakeWeighed: '', intakeWeighError: null } : s));
       return;
     }
-    // Drop the stale parcel + its photo the instant a new code is scheduled, not when the fetch lands.
-    setState((s) => (s.preMint || s.preMintState !== 'loading' || s.intakePhotoRef ? { ...s, preMint: null, preMintState: 'loading', preMintError: null, intakePhotoRef: '' } : s));
+    // Drop the stale parcel + its photo the instant a new code is scheduled, not when the fetch lands — and the weight typed for it
+    // and what that weight was refused for (2026-12-07: a weight left from the last parcel held the next one waiting on a price at
+    // a weight nobody asked for, until it was typed again).
+    setState((s) => (s.preMint || s.preMintState !== 'loading' || s.intakePhotoRef || s.intakeWeighed || s.intakeWeighError ? { ...s, preMint: null, preMintState: 'loading', preMintError: null, intakePhotoRef: '', intakeWeighed: '', intakeWeighError: null } : s));
     const t = setTimeout(async () => {
       const r = await client.api.intakePreview(id);
       if (epoch !== previewEpoch.current) return;
@@ -2380,17 +2386,26 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
   const weighEpoch = useRef(0);
   const setIntakeWeighed = useCallback(
     (kg: string) => {
-      setState((s) => ({ ...s, intakeWeighed: kg }));
+      setState((s) => ({ ...s, intakeWeighed: kg, intakeWeighError: null }));
       const pm = stateRef.current.preMint;
       if (!client || !pm || pm.kind !== 'peer_send' || !pm.weighs) return;
       const epoch = ++weighEpoch.current;
       const value = Number(kg.replace(',', '.'));
       void client.api.intakePreview(pm.parcelId, value > 0 ? value : undefined).then((r) => {
-        if (epoch !== weighEpoch.current || r.error) return;
+        if (epoch !== weighEpoch.current) return;
+        if (r.error) {
+          if (isSignInRequired(r.error)) return fail(r.error); // an expired shift → the shell's one sign-in route
+          // Refused at this weight: said under it (2026-12-07, the third review of W5) — the take-in stays shut, as the server would
+          // refuse it at this weight too.
+          const error = r.error;
+          setState((s) => (s.preMint?.parcelId === pm.parcelId ? { ...s, intakeWeighError: error } : s));
+          return;
+        }
+        // No refusal to clear here: typing the weight cleared it, and only this weight's own answer is taken.
         setState((s) => (s.preMint?.parcelId === pm.parcelId ? { ...s, preMint: narrow<IntakePreview>(r.data) } : s));
       });
     },
-    [client],
+    [client, fail],
   );
 
   /** Re-run the preview for the current code (an unchanged id won't re-fire the effect on its own). */
@@ -2417,6 +2432,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
         accept: { ...EMPTY_ACCEPT },
         intakePhotoRef: '',
         intakeWeighed: '',
+        intakeWeighError: null,
         preMint: null,
         preMintState: 'idle',
         preMintError: null,

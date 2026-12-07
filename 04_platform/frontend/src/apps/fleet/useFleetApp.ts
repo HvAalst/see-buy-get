@@ -35,6 +35,12 @@ export const MAP_EVERY_MS = 45_000;
 
 /** ONE LIVE VIEW: what the live connection says that the console's sweep reads again (a vehicle moving is the map's alone, a notice the bell's). */
 export const SWEPT: ReadonlySet<string> = new Set(['changed', 'orders', 'loads', 'plan', 'vehicles', 'runs', 'cases']);
+
+/** 2026-12-07 — whether SeeBuyGet staff stopped this fleet, or lifted its stop, between two reads of its dashboard (the review of W5):
+ * then the map's own read is not enough, and everything is read again. */
+export function stopChanged(before: Pick<DashboardView, 'stopped'> | null | undefined, after: Pick<DashboardView, 'stopped'> | null | undefined): boolean {
+  return (before?.stopped?.at ?? null) !== (after?.stopped?.at ?? null);
+}
 import type { PaperView } from '../../shared/papers';
 import type { GiveBackReason } from '../../shared/giveBack';
 import { duplicateField, type DuplicateField } from '../../shared/duplicate';
@@ -276,6 +282,12 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
 
   const refreshEpoch = useRef(0);
   const refreshesRunning = useRef(0);
+  /** 2026-12-07 — the stop as the last WHOLE read saw it: the dashboard and the runs both read (the second review of W5). The map's
+   * own read compares with this, so a read that lost the runs, whose note says the stop too, is read again until it is whole. */
+  const stopReadWhole = useRef<Pick<DashboardView, 'stopped'> | null>(null);
+  /** 2026-12-07 — the last read lost the runs, and with them what may be put on the board now: it is said, and the next screen
+   * opened reads everything again, so "Put it on the board" is never held shut by an old reason (the third review of W5). */
+  const runsLost = useRef(false);
 
   /** The hazards around the vehicles on the road; the ones already shown where they cannot be read just now. */
   const readHazards = useCallback(
@@ -298,6 +310,14 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
     const dashR = await client.api.dashboard();
     if (dashR.error) return;
     const dashboard = narrow<DashboardView>(dashR.data);
+    // 2026-12-07 — a stop made or lifted since the last read (the review of W5): EVERYTHING is read again, so the dashboard,
+    // runs and lines say one state. The map alone would clear the stop here while the runs still said it, inside the note on a
+    // paper to renew. (The refs are set below, before any read can run.) Compared with the last whole read, not with the
+    // dashboard shown: a read after a lift that lost the runs keeps their old stop line, and is read again (the second review).
+    if (stopChanged(stopReadWhole.current, dashboard)) {
+      await refreshRef.current();
+      return;
+    }
     const hazards = await readHazards(dashboard);
     setState((s) => ({ ...s, dashboard, hazards: hazards ?? s.hazards, mapReadAt: new Date().toISOString() }));
   }, [client, managerDid, readHazards]);
@@ -324,9 +344,13 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       ]);
       if (superseded()) return;
 
-      const firstError = dashR.error ?? vehR.error ?? drvR.error ?? asgR.error ?? corR.error ?? subR.error;
+      // The runs too (2026-12-07, the third review of W5): what may be put on the board comes with them, and a read that lost
+      // them leaves the old reasons standing — said, not kept quiet.
+      const firstError = dashR.error ?? vehR.error ?? drvR.error ?? asgR.error ?? corR.error ?? subR.error ?? depR.error;
       const hazards = dashR.error ? null : await readHazards(narrow<DashboardView>(dashR.data));
       if (superseded()) return;
+      if (!dashR.error && !depR.error) stopReadWhole.current = { stopped: narrow<DashboardView>(dashR.data)?.stopped };
+      runsLost.current = Boolean(depR.error);
 
       setState((s) => ({
         ...s,
@@ -703,6 +727,9 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       setState((s) => ({ ...s, screen, error: null }));
       // The register is read when it is opened, not on every refresh: it is a page of hauls, not a live gauge.
       if (screen === 'earnings') void fetchEarningsWith(stateRef.current.earnQuery);
+      // 2026-12-07 — the last read lost the runs: everything is read again, so the screen opened says what may be put on the
+      // board now (the third review of W5). Not while a read is under way: it answers that already.
+      if (runsLost.current && refreshesRunning.current === 0) void refreshRef.current();
     },
     [fetchEarningsWith],
   );

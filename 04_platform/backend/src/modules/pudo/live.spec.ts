@@ -130,6 +130,48 @@ describe('the live view: who is told what', () => {
     expect(after.got).toEqual([]);
   });
 
+  it('2026-12-07: a fleet stopped by SeeBuyGet staff, or let work again, has its own office read everything again — no other fleet’s (the review of W5)', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.setSystemTime(4_000_000);
+      const bus = new EventBus();
+      const live = new LiveService(bus);
+      live.onModuleInit();
+      const kilima = heard(live, fleet('did:glos:kilima'));
+      const pwani = heard(live, fleet('did:glos:pwani'));
+      await bus.publish(GlosEvent.Pudo.FleetStopped, { did: 'did:glos:kilima', company: 'Kilima Logistics', reason: 'Two parcels went missing' });
+      expect(kilima.got).toEqual([['changed']]);
+      jest.advanceTimersByTime(LIVE_GAP_MS);
+      await bus.publish(GlosEvent.Pudo.FleetWorksAgain, { did: 'did:glos:kilima', company: 'Kilima Logistics', reason: 'Both found' });
+      expect(kilima.got).toEqual([['changed'], ['changed']]);
+      expect(pwani.got).toEqual([]);
+      live.onModuleDestroy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('2026-12-07: a fleet’s papers recorded by staff — with a document it sent or without — or one it sent turned down: its own office reads everything again, no other fleet’s (the third review of W5)', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.setSystemTime(5_000_000);
+      const bus = new EventBus();
+      const live = new LiveService(bus);
+      live.onModuleInit();
+      const kilima = heard(live, fleet('did:glos:kilima'));
+      const pwani = heard(live, fleet('did:glos:pwani'));
+      await bus.publish(GlosEvent.Pudo.FleetPapersRecorded, { did: 'did:glos:kilima' });
+      expect(kilima.got).toEqual([['changed']]);
+      jest.advanceTimersByTime(LIVE_GAP_MS);
+      await bus.publish(GlosEvent.Pudo.FleetPaperChecked, { did: 'did:glos:kilima', kind: 'operator_licence', accepted: false, reason: 'The date cannot be read' });
+      expect(kilima.got).toEqual([['changed'], ['changed']]);
+      expect(pwani.got).toEqual([]);
+      live.onModuleDestroy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('listens as the console for staff and our companies’ administrators, as its own fleet for a fleet office, and for nobody else', () => {
     expect(listenerOf({ active: true, role: 'operator' })).toEqual({ kind: 'console' });
     expect(listenerOf({ active: true, role: 'entity_admin', tenant: 'ent_ke' })).toEqual({ kind: 'console' });

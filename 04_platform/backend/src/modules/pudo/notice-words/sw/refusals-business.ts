@@ -147,6 +147,7 @@ export const SW_REFUSALS_BUSINESS: Record<keyof typeof EN_REFUSALS_BUSINESS, str
   'refuse.contract.endedThisContractBeforeYou': '{fleetName} ilimaliza mkataba huu kabla hujajibu',
   'refuse.contract.thisContractHasAlreadyEnded': 'Mkataba huu tayari umeisha',
   'refuse.contract.theContractWithHasEnded': 'Mkataba na {fleetName} umeisha — oda chini yake haziwezi kuwekwa',
+  'refuse.contract.fleetStopped': 'Wafanyakazi wa SeeBuyGet wameisimamisha {fleetName}: hakuna oda mpya inayokwenda kwake hadi iruhusiwe kufanya kazi tena. Oda zilizokwisha wekwa bado zinafikishwa',
   'refuse.contract.theContractStartsOn': 'Mkataba unaanza tarehe {startsOn}',
   'refuse.contract.theContractRanUntil': 'Mkataba ulidumu hadi {endsOn}',
   'refuse.contract.aStartDateIsA': 'Tarehe ya kuanza ni siku ya kalenda (YYYY-MM-DD)',

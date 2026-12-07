@@ -95,6 +95,9 @@ export const GlosEvent = {
     // 2026-12-06 — staff stopped a driver, or let them drive again, with the reason: told to the driver and their office.
     DriverStopped: 'pudo.driver_stopped',
     DriverDrivesAgain: 'pudo.driver_drives_again',
+    // 2026-12-07 — staff stopped a fleet, or let it work again: its office told why, its drivers that it is stopped (never why).
+    FleetStopped: 'pudo.fleet_stopped',
+    FleetWorksAgain: 'pudo.fleet_works_again',
     // Round 40 — staff recorded a shop's trading licence to a new date, or sent back the one it sent with the reason: told to the shop.
     ShopLicenceChecked: 'pudo.shop_licence_checked',
     // Round 39 — a corridor or hub rated for a threat (the risk register): told to whoever works under it.
@@ -136,6 +139,12 @@ export const GlosEvent = {
      * news to anybody.
      */
     FleetPaperChecked: 'pudo.fleet_paper_checked',
+    /**
+     * 2026-12-07 — staff recorded a fleet operator's papers, whatever was sent: news to nobody's bell, but the fleet's own open
+     * screens read again (live.service.ts), so a renewed paper's date opens "Put it on the board" without a reload (the third
+     * review of W5).
+     */
+    FleetPapersRecorded: 'pudo.fleet_papers_recorded',
     WalletToppedUp: 'pudo.wallet_topped_up',
     InboundCreated: 'pudo.inbound_created',
     ParcelPaid: 'pudo.parcel_paid', // vendor prepaid the full cost → label unblocked + drop-off PUDO notified

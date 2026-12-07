@@ -239,6 +239,8 @@ export interface DashboardView {
   currency?: string;
   /** The country the fleet stands in, for its own office: where it is not open yet, the dashboard says so. */
   country?: string;
+  /** 2026-12-07 — stopped by SeeBuyGet staff (W5): since when and why. Never who; the office signs in and takes on nothing new. */
+  stopped?: { reason: string; at: string };
 }
 
 /* ------------------------------------------------- FP1: the fleet's earnings register -- */
