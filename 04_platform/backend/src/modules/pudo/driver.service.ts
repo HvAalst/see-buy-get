@@ -569,16 +569,17 @@ export class DriverService {
    * 2026-11-10 — A DRIVER'S PASSPORT, for a load across the Moyale border (border-manifest): recorded as a licence is, by
    * their fleet office or the network, read off the passport in somebody's hand. A passport that has run out is refused.
    */
-  recordPassport(did: string, input: { name: string; number: string; country: string; expiresAt: string }, now: number = Date.now(), by?: string): FleetDriver {
+  recordPassport(did: string, input: { name: string; number: string; country: string; expiresAt: string }, now: number = Date.now(), by?: string, side?: 'office' | 'staff'): FleetDriver {
     const driver = this.require(did);
     if (paperLapsesAt(input.expiresAt) <= now) throw refused('INVALID_INPUT', said('refuse.driver.passportRunOut'), { field: 'expiresAt' });
     refuseBsnOnPassport(input.country, input.number, { field: 'number', now });
-    driver.passport = { name: input.name.trim(), number: input.number.trim().toUpperCase(), country: input.country.toUpperCase(), expiresAt: input.expiresAt, recordedAt: new Date(now).toISOString(), ...(by ? { by } : {}) };
+    // 2026-12-07 — whose side recorded it goes with the name: the driver and their office read the name only when it is the office's.
+    driver.passport = { name: input.name.trim(), number: input.number.trim().toUpperCase(), country: input.country.toUpperCase(), expiresAt: input.expiresAt, recordedAt: new Date(now).toISOString(), ...(by ? { by, ...(side ? { byRole: side } : {}) } : {}) };
     this.drivers.set(did, driver);
     return driver;
   }
 
-  renewLicence(did: string, input: { number?: string; expiresAt: string }, now: number = Date.now(), by?: string): FleetDriver {
+  renewLicence(did: string, input: { number?: string; expiresAt: string }, now: number = Date.now(), by?: string, side?: 'office' | 'staff'): FleetDriver {
     const driver = this.require(did);
     if (paperLapsesAt(input.expiresAt) <= now) throw refused('LICENCE_EXPIRED', said('refuse.driver.expiryGivenPassed'));
     const number = input.number?.trim();
@@ -602,6 +603,8 @@ export class DriverService {
     driver.licence.expiresAt = input.expiresAt;
     driver.licence.recordedAt = new Date(now).toISOString();
     driver.licence.recordedBy = by;
+    // 2026-12-07 — written with the name every time, so an earlier office mark never stands beside a new staff name.
+    driver.licence.recordedByRole = by ? side : undefined;
     driver.licenceRenewal = undefined;
     driver.licenceRenewalRefusal = undefined;
     this.drivers.set(did, driver);
@@ -690,7 +693,7 @@ export class DriverService {
    * act on leaves them where silence did. The photograph is deleted now rather than kept on a clock:
    * nothing was recorded from it, so it is a picture of somebody's licence that proves nothing.
    */
-  refuseLicenceRenewal(did: string, reason: string, by?: string, now: number = Date.now()): FleetDriver {
+  refuseLicenceRenewal(did: string, reason: string, by?: string, now: number = Date.now(), side?: 'office' | 'staff'): FleetDriver {
     const driver = this.require(did);
     const pending = driver.licenceRenewal;
     if (!pending) throw refused('INVALID_STATE', said('refuse.driver.nothingToRefuse'));
@@ -698,7 +701,7 @@ export class DriverService {
     if (!why) throw refused('REASON_REQUIRED', said('refuse.driver.refusalNeedsWhy'));
     this.dropCheckedPapers(pending.copyRef);
     driver.licenceRenewal = undefined;
-    driver.licenceRenewalRefusal = { reason: why, at: new Date(now).toISOString(), ...(by ? { by } : {}) };
+    driver.licenceRenewalRefusal = { reason: why, at: new Date(now).toISOString(), ...(by ? { by, ...(side ? { byRole: side } : {}) } : {}) };
     this.drivers.set(did, driver);
     void this.events
       .publish(GlosEvent.Pudo.DriverLicenceChecked, { did, accepted: false, reason: why }, { source: 'pudo' })

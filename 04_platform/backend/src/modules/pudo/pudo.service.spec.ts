@@ -12048,6 +12048,89 @@ describe('PUDO Light', () => {
       expect(controller.listVehicles(otherOffice)).toEqual([]);
     });
 
+    /*
+     * 2026-12-07 (the owner: "Still many weaknesses, fix them as well") — who of SeeBuyGet staff put a fleet's papers on record,
+     * sent them back, typed the dates of its own papers or turned a document down is staff's alone (fleet-shown.ts). The office
+     * reads what, when and why; anybody else reads none of it.
+     */
+    it('a fleet’s record as its office and everybody else read it names nobody of SeeBuyGet staff; staff read who', () => {
+      const fleetN = activateManager('Names Haulage', '00971201'); // a phone its office signs in with
+      const did = fleetN.did;
+      const when = '2026-12-07T10:00:00.000Z';
+      const STAFF_NAMES = ['Staff Entered', 'Staff Rejected', 'Staff Papers', 'Staff Refused'];
+      const withNames = (m: ReturnType<typeof managers.get>) => {
+        m.kyc = { ...m.kyc!, enteredBy: 'Staff Entered' };
+        m.kycRejection = { reason: 'The licence photo is cut off', at: when, by: 'Staff Rejected' };
+        m.papers = {
+          insuranceExpiresAt: '2099-01-01',
+          recordedBy: 'Staff Papers',
+          recordedAt: when,
+          sent: { operator_licence: { copyRef: 'med_x', ownerDid: did, expiresAt: '2099-01-01', sentAt: when, sentBy: 'Office Person' } },
+          refused: { carrier_insurance: { reason: 'The quote, not the certificate', at: when, by: 'Staff Refused' } },
+        };
+      };
+      withNames(managers.get(did));
+      const nobodyIn = (answer: unknown) => {
+        const text = JSON.stringify(answer);
+        for (const name of STAFF_NAMES) expect(text).not.toContain(name);
+      };
+      const office = as('fleet_manager', did, did);
+      const outsiders = [as('driver', 'did:glos:nh-driver', did), as('agent', 'did:glos:a-shop'), as('fleet_manager', 'did:glos:other-fleet', 'did:glos:other-fleet'), as('fleet_manager')];
+      const one = (who: never) => controller.getManager(did, who) as Row;
+      const listed = (who: never) => (controller.listManagers(who) as Row[]).find((m) => m.did === did)!;
+
+      // The office: its whole record, and its papers, without who of us did what — what, when and why kept.
+      for (const read of [one, listed]) {
+        nobodyIn(read(office));
+        expect(read(office)).toMatchObject({ did, requirements: fleetN.requirements, kycRejection: { reason: 'The licence photo is cut off', at: when }, papers: { recordedAt: when, sent: { operator_licence: { sentBy: 'Office Person' } } } });
+        expect(read(office)).toHaveProperty('loginCode');
+      }
+      const papers = controller.carrierPapers(did, office);
+      nobodyIn(papers);
+      expect(papers.refused).toEqual({ carrier_insurance: { reason: 'The quote, not the certificate', at: when } });
+      expect(papers).not.toHaveProperty('recordedBy');
+      expect(papers.recordedAt).toBe(when);
+      // The office signing in reads the same.
+      const phone = managers.get(did).contactPhone;
+      persons.enroll(phone, true, '24689');
+      controller.managerLookup({ code: managers.get(did).loginCode } as never);
+      const session = controller.managerSession({ did, phone, pin: '24689', device: persons.trustDevice(phone) } as never);
+      expect(session.token).toBeDefined();
+      nobodyIn(session);
+      expect(session).toMatchObject({ did, kycRejection: { reason: 'The licence photo is cut off' } });
+
+      // Anybody else: none of it — not why its papers came back, not its papers, not who sent them.
+      for (const read of [one, listed]) {
+        for (const who of outsiders) {
+          const text = JSON.stringify(read(who));
+          for (const name of [...STAFF_NAMES, 'Office Person']) expect(text).not.toContain(name);
+          expect(read(who)).not.toHaveProperty('kycRejection');
+          expect(read(who)).not.toHaveProperty('papers');
+          expect(read(who)).toMatchObject({ did, companyName: 'Names Haulage' });
+        }
+      }
+
+      // Staff read who, at the same doors; the record keeps it.
+      for (const answer of [one(staff), listed(staff)]) {
+        const text = JSON.stringify(answer);
+        for (const name of STAFF_NAMES) expect(text).toContain(name);
+      }
+      // Its papers' answer carries only its papers: who typed their dates, and who turned a document down.
+      expect(controller.carrierPapers(did, staff)).toMatchObject({ recordedBy: 'Staff Papers', refused: { carrier_insurance: { by: 'Staff Refused' } } });
+      expect(managers.get(did)).toMatchObject({ kyc: { enteredBy: 'Staff Entered' }, kycRejection: { by: 'Staff Rejected' }, papers: { recordedBy: 'Staff Papers', refused: { carrier_insurance: { by: 'Staff Refused' } } } });
+
+      // Papers put on record by the office, after they came back: the answer leaves out who of us did what before.
+      const draft = managers.register({ companyName: 'Names Draft', contactPhone: '+254800971202', ownerFullName: 'O NH2', ownerNationalId: 'MGR-NH2', location: { lat: -1.2, lng: 36.8 }, requirements: { businessRegistrationNo: 'BRN-NH2', transportOperatorLicence: 'TOL-NH2', taxId: 'TAX-NH2' } } as never);
+      withNames(managers.get(draft.did));
+      const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      const draftOffice = as('fleet_manager', draft.did, draft.did);
+      const up = (kind: 'kyc_registration' | 'kyc_licence' | 'kyc_id' | 'kyc_address') => media.upload({ ownerDid: draft.did, kind, dataUrl: PNG }).mediaId;
+      const submitted = controller.managerSubmitKyc(draft.did, { businessRegCertRef: up('kyc_registration'), operatorLicenceRef: up('kyc_licence'), ownerIdRef: up('kyc_id'), proofOfAddressRef: up('kyc_address') } as never, draftOffice);
+      expect(submitted.status).toBe('KYC_PENDING');
+      nobodyIn(submitted);
+      expect(managers.get(draft.did).papers?.recordedBy).toBe('Staff Papers');
+    });
+
     it('the freight board is judged against the caller’s own vehicle, whoever the request names', () => {
       const d = coupleTipper('brd1', { min: 0.8, max: 1.5 });
       dispatch.registerFreight({ description: 'Cement 5t', pickupLocation: at, pickupLabel: 'Depot', destLabel: 'Site', weightKg: 5000, packaging: 'loose' });
@@ -13383,8 +13466,12 @@ describe('PUDO Light', () => {
       d.idCheckRefusal = { reason: 'Cut off', at, by: 'Staff IdRefusal' };
       d.kycRejection = { reason: 'The licence is missing', at, by: 'Staff KycRejection' };
       d.cover = { policy: 'P-1', expiresAt: '2099-01-01', recordedBy: 'Staff Cover', recordedAt: at, refused: { reason: 'An old policy', at, by: 'Staff CoverRefused' } };
+      // 2026-12-07 — a licence date, a passport and a renewed card refused, each written by staff.
+      d.licence = { ...d.licence, recordedBy: 'Staff Licence', recordedByRole: 'staff' };
+      d.passport = { name: 'Amos K', number: 'P1', country: 'KE', expiresAt: '2099-01-01', recordedAt: at, by: 'Staff Passport', byRole: 'staff' };
+      d.licenceRenewalRefusal = { reason: 'Cut off', at, by: 'Staff Renewal', byRole: 'staff' };
     };
-    const NAMES = ['Staff Portrait', 'Staff Refusal', 'Staff TakenOff', 'Staff Ask', 'Staff IdCheck', 'Staff IdRefusal', 'Staff KycRejection', 'Staff Cover', 'Staff CoverRefused'];
+    const NAMES = ['Staff Portrait', 'Staff Refusal', 'Staff TakenOff', 'Staff Ask', 'Staff IdCheck', 'Staff IdRefusal', 'Staff KycRejection', 'Staff Cover', 'Staff CoverRefused', 'Staff Licence', 'Staff Passport', 'Staff Renewal'];
     const nobodyIn = (answer: unknown) => {
       const text = JSON.stringify(answer);
       for (const name of NAMES) expect(text).not.toContain(name);
@@ -13424,6 +13511,60 @@ describe('PUDO Light', () => {
     const cover = controller.sendDriverCover(courier.did, { copyRef: policy, expiresAt: '2099-06-30' } as never, { active: true, role: 'driver', did: courier.did } as never);
     expect(cover.cover).toMatchObject({ policy: 'P-1', recordedAt: at, sent: { copyRef: policy } });
     nobodyIn(cover);
+
+    // 2026-12-07 (the owner: "Still many weaknesses, fix them as well") — the three doors that answered with the whole record
+    // and did not go through driverFor: a renewed card sent, refused by the office, recorded by the office.
+    named(drivers.get(amos.did));
+    const card = media.upload({ ownerDid: amos.did, kind: 'kyc_licence', dataUrl: PNG }).mediaId;
+    nobodyIn(controller.sendLicenceRenewal(amos.did, { copyRef: card, expiresAt: '2099-06-30' } as never, asAmos));
+    // A member of the office signed in by name, as the Fleet app's sign-in mints it.
+    const officePerson = { active: true, role: 'fleet_manager', did: mgr.did, tenant: mgr.did, actorName: 'Office Person' } as never;
+    named(drivers.get(amos.did));
+    const refusedByOffice = controller.refuseLicenceRenewal(amos.did, { reason: 'Blurred' } as never, officePerson);
+    nobodyIn(refusedByOffice);
+    // The office's own name on its own refusal stays, to the driver too: it is theirs, not ours.
+    expect(refusedByOffice.licenceRenewalRefusal).toMatchObject({ reason: 'Blurred', by: 'Office Person', byRole: 'office' });
+    expect(controller.getFleetDriver(amos.did, asAmos).licenceRenewalRefusal).toMatchObject({ reason: 'Blurred', by: 'Office Person' });
+    named(drivers.get(amos.did));
+    nobodyIn(controller.renewDriverLicence(amos.did, { expiresAt: '2099-12-31' } as never, officePerson));
+
+    // Staff through the real doors: the driver and their office read what was recorded, never who of us recorded it; staff do.
+    controller.recordDriverPassport(amos.did, { name: 'Amos Kamau', number: 'AK7654321', country: 'KE', expiresAt: '2099-03-31' } as never, staff);
+    expect(controller.getFleetDriver(amos.did, asAmos).passport).toMatchObject({ name: 'Amos Kamau', number: 'AK7654321', expiresAt: '2099-03-31' });
+    expect(controller.getFleetDriver(amos.did, asAmos).passport?.by).toBeUndefined();
+    expect(controller.getFleetDriver(amos.did, office).passport?.by).toBeUndefined();
+    expect(controller.getFleetDriver(amos.did, staff).passport).toMatchObject({ by: 'Amina Otieno', byRole: 'staff' });
+    const byStaff = controller.renewDriverLicence(amos.did, { expiresAt: '2099-11-30' } as never, staff);
+    expect(byStaff.licence).toMatchObject({ recordedBy: 'Amina Otieno', recordedByRole: 'staff' }); // staff's own answer
+    expect(controller.getFleetDriver(amos.did, asAmos).licence).toMatchObject({ expiresAt: '2099-11-30' });
+    expect(controller.getFleetDriver(amos.did, asAmos).licence.recordedBy).toBeUndefined();
+    expect(controller.getFleetDriver(amos.did, office).licence.recordedBy).toBeUndefined();
+    expect(controller.listFleetDrivers(office).find((d) => d.did === amos.did)?.licence.recordedBy).toBeUndefined();
+    // Recorded by the office after staff: its own name again, and no staff mark left beside it.
+    controller.renewDriverLicence(amos.did, { expiresAt: '2099-12-30' } as never, officePerson);
+    expect(controller.getFleetDriver(amos.did, asAmos).licence).toMatchObject({ expiresAt: '2099-12-30', recordedBy: 'Office Person', recordedByRole: 'office' });
+    // …and by staff after the office: the office's mark does not stay beside a staff name.
+    controller.renewDriverLicence(amos.did, { expiresAt: '2099-12-29' } as never, staff);
+    expect(drivers.get(amos.did).licence).toMatchObject({ recordedBy: 'Amina Otieno', recordedByRole: 'staff' });
+    expect(controller.getFleetDriver(amos.did, asAmos).licence.recordedBy).toBeUndefined();
+
+    // A courier riding for themselves: staff refuse a renewed card and record the next; the courier reads why and when, never who.
+    const asCourier = { active: true, role: 'driver', did: courier.did } as never;
+    const courierCard = media.upload({ ownerDid: courier.did, kind: 'kyc_licence', dataUrl: PNG }).mediaId;
+    controller.sendLicenceRenewal(courier.did, { copyRef: courierCard, expiresAt: '2099-06-30' } as never, asCourier);
+    const refusedByStaff = controller.refuseLicenceRenewal(courier.did, { reason: 'The date is not on it' } as never, staff);
+    expect(refusedByStaff.licenceRenewalRefusal).toMatchObject({ reason: 'The date is not on it', by: 'Amina Otieno' });
+    expect(controller.getFleetDriver(courier.did, asCourier).licenceRenewalRefusal).toMatchObject({ reason: 'The date is not on it' });
+    expect(controller.getFleetDriver(courier.did, asCourier).licenceRenewalRefusal?.by).toBeUndefined();
+    expect(controller.getFleetDriver(courier.did, staff).licenceRenewalRefusal?.by).toBe('Amina Otieno');
+    controller.renewDriverLicence(courier.did, { expiresAt: '2099-10-31' } as never, staff);
+    expect(controller.getFleetDriver(courier.did, asCourier).licence.recordedBy).toBeUndefined();
+    expect(controller.getFleetDriver(courier.did, staff).licence.recordedBy).toBe('Amina Otieno');
+
+    // Between fleets: which fleet, when and why are theirs to read; who did it, never.
+    drivers.get(courier.did).removedFrom = { fleetDid: mgr.did, companyName: 'Names Fleet', reason: 'other', note: 'Ended', at, by: 'Staff Removal' };
+    expect(controller.getFleetDriver(courier.did, asCourier).removedFrom).toEqual({ fleetDid: mgr.did, companyName: 'Names Fleet', reason: 'other', note: 'Ended', at });
+    expect(controller.getFleetDriver(courier.did, staff).removedFrom?.by).toBe('Staff Removal');
   });
 
   it('a route that names a participant refuses a stranger, and lets the participant and the right office through', () => {

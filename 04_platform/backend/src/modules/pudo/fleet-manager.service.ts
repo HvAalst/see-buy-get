@@ -22,6 +22,7 @@ import { day as dayShown, listOf, said, type Said } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
 import { codeSaid } from './notice-words/codes';
 import { refuseBsn } from './id-numbers';
+import { fleetShown } from './fleet-shown';
 
 interface RegisterManagerInput {
   companyName: string;
@@ -669,7 +670,9 @@ export class FleetManagerService {
    * knew the DID, which is the same hole the list had, one route over.
    */
   viewFor(m: FleetManager, tenant: string | undefined, isOperator: boolean): FleetManager | Partial<FleetManager> {
-    if (isOperator || (tenant && m.did === tenant)) return m;
+    if (isOperator) return m;
+    // 2026-12-07 — the fleet itself reads its whole record without the names of the staff who checked it (fleet-shown.ts).
+    if (tenant && m.did === tenant) return fleetShown(m);
     const view: Partial<FleetManager> = { ...m };
     delete view.loginCode; // the console credential — never anybody else's business
     delete view.vaultRef; // the pointer into the identity vault
@@ -677,6 +680,10 @@ export class FleetManagerService {
     delete view.requirements; // registration number, transport licence, tax id
     delete view.depotAddress;
     delete view.kyc;
+    // 2026-12-07 — why its papers were sent back, its own papers' dates and what it sent, and who of staff read them: the
+    // fleet's and staff's, nobody else's.
+    delete view.kycRejection;
+    delete view.papers;
     return view;
   }
 

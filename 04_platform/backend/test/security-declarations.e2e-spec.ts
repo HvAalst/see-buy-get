@@ -259,6 +259,10 @@ describe('the yearly security declaration — over the wire', () => {
     await http().post(`/v1/sbg/fleet/managers/${m.did}/papers`).set(staff).send({ insuranceExpiresAt: inAYear, insuranceCovers: 'both', insuranceLimit: 2500000, insuranceCurrency: 'KES' }).expect(201);
     const own = (await http().get(`/v1/sbg/fleet/managers/${m.did}/papers`).set(office).expect(200)).body;
     expect(own.cover).toMatchObject({ policy: 'GIT-DH-1', covers: 'both', limit: 2500000, currency: 'KES' });
+    // 2026-12-07 — who of staff typed the dates is staff's to read, never the office's; when it was typed stays.
+    expect(own.recordedBy).toBeUndefined();
+    expect(own.recordedAt).toBeDefined();
+    expect((await http().get(`/v1/sbg/fleet/managers/${m.did}/papers`).set(staff).expect(200)).body.recordedBy).toBeTruthy();
     expect(dispatch.board({ driverDid: driver.did, from: { lat: -1.3, lng: 36.85 } }).find((r) => r.freightId === covered.freightId)?.blockers.map((b) => b.code)).not.toContain('COVER_REQUIRED');
     expect(offered()).toContain(covered.freightId);
     expect(assignCovered()).toBe('assigned');

@@ -15,7 +15,8 @@ import { AIR_AGENCIES_SOURCE, airAgenciesOf, ImportAirAnywayDto, ImportAirDto, I
 import { FblDto, FblVerifiedDto } from './fbl-note.types';
 import { checkRailNote } from '../../foundation/carriage-law/rail';
 import type { FleetDriver, FleetManager, FleetSetupRow, IdMissCounterStep } from './fleet.types';
-import { driverShown } from './driver-shown';
+import { driverShown, sideOf } from './driver-shown';
+import { carrierRefusalsShown, fleetShown } from './fleet-shown';
 import { NearSetting } from './fleet.types';
 import { ConsignmentNoteService } from './consignment-note.service';
 import { DepartureNoteService } from './departure-note.service';
@@ -7125,7 +7126,8 @@ export class SbgController {
     const view = this.persons.view(person);
     const name = (view as { displayName?: string }).displayName?.trim();
     const token = this.auth.mintActorToken({ role: 'fleet_manager', did: m.did, tenant: m.did, revocationKey: person.personDid, personDid: person.personDid, ...(name ? { actorName: name } : {}) });
-    return { ...m, person: view, token };
+    // Always the fleet's own office signing in: its record without the names of the staff who checked it (fleet-shown.ts).
+    return { ...fleetShown(m), person: view, token };
   }
 
   /** Every fleet as the staff who set fleets up read them: where each stands in being set up, and what is next. */
@@ -7342,8 +7344,9 @@ export class SbgController {
     for (const [ref, kind] of papers) {
       if (!this.media.adopt(ref, sender, { type: 'fleet', id: did }, kind)) throw refused('PHOTO_REQUIRED', said('refuse.controller.thatPictureCouldNotBeAttached'));
     }
-    // A member of staff putting them on record is named, and held to it: somebody else approves (see decideKyc).
-    return this.managers.submitKyc(did, dto, staff ? staffOf(actor) : undefined);
+    // A member of staff putting them on record is named, and held to it: somebody else approves (see decideKyc). The office
+    // reads the answer without that name (2026-12-07).
+    return this.fleetFor(this.managers.submitKyc(did, dto, staff ? staffOf(actor) : undefined), actor);
   }
 
   /** GLOS operator vetting of a fleet manager — a manager/driver token must never self-approve. */
@@ -7509,6 +7512,15 @@ export class SbgController {
    */
   private driverFor(d: FleetDriver, actor: IntrospectionResult | undefined): FleetDriver {
     return actor?.role === 'operator' ? d : driverShown(d);
+  }
+
+  /**
+   * 2026-12-07 — a fleet's record as the one asking reads it: staff whole; its own office without the names of the staff who put
+   * its papers on record, sent them back, typed their dates or turned a document down (fleet-shown.ts). The outside view of a fleet
+   * is FleetManagerService.viewFor's.
+   */
+  private fleetFor(m: FleetManager, actor: IntrospectionResult | undefined): FleetManager {
+    return actor?.role === 'operator' ? m : fleetShown(m);
   }
 
   // --- fleet: drivers (own ID, staged onboarding) ---
@@ -7927,10 +7939,12 @@ export class SbgController {
   carrierPapers(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
     this.assertFleetSelf(did, actor);
     const m = this.managers.get(did);
+    // 2026-12-07 — who of staff typed the dates, or turned a document down, is staff's to read; the office reads what, when and why.
+    const staff = actor?.role === 'operator';
     return {
       did,
       papers: this.managers.papersOf(did),
-      recordedBy: m.papers?.recordedBy,
+      ...(staff ? { recordedBy: m.papers?.recordedBy } : {}),
       recordedAt: m.papers?.recordedAt,
       enforced: this.managers.enforcedFor(m),
       notOffered: this.managers.tradingBlocks(did),
@@ -7939,7 +7953,7 @@ export class SbgController {
       // What the office sent and is waiting on, and why the last one was turned down — the only place the
       // fleet hears the answer, because the fleet app has no inbox. The media owner is plumbing, not news.
       sent: Object.fromEntries(Object.entries(m.papers?.sent ?? {}).map(([k, s]) => [k, { copyRef: s!.copyRef, expiresAt: s!.expiresAt, reference: s!.reference, sentAt: s!.sentAt }])),
-      refused: m.papers?.refused ?? {},
+      refused: staff ? (m.papers?.refused ?? {}) : carrierRefusalsShown(m.papers?.refused),
     };
   }
 
@@ -7992,7 +8006,8 @@ export class SbgController {
     if (actor?.role !== 'operator' && !this.isFleetOffice(actor, driver.managerDid)) {
       throw refused('FORBIDDEN', said(actor?.did === did ? 'refuse.controller.passportByOffice' : 'refuse.controller.driverNotInFleet'));
     }
-    const kept = this.drivers.recordPassport(did, dto, Date.now(), auditActor(actor, dto.by));
+    // 2026-12-07 — whose side recorded it is kept with the name: the driver and their office read the name only when it is the office's.
+    const kept = this.drivers.recordPassport(did, dto, Date.now(), auditActor(actor, dto.by), sideOf(actor));
     return { did, passport: kept.passport! };
   }
 
@@ -8003,8 +8018,8 @@ export class SbgController {
     if (actor?.role !== 'operator' && !this.isFleetOffice(actor, driver.managerDid)) {
       throw refused('FORBIDDEN', said(actor?.did === did ? 'refuse.controller.licenceByOffice' : 'refuse.controller.driverNotInFleet'));
     }
-    const renewed = this.drivers.renewLicence(did, { number: dto.number, expiresAt: dto.expiresAt }, Date.now(), auditActor(actor, dto.by));
-    return { ...renewed, papers: driverPapers(renewed), offRoad: lapsedOf(driverPapers(renewed)).map(offRoadLine) };
+    const renewed = this.drivers.renewLicence(did, { number: dto.number, expiresAt: dto.expiresAt }, Date.now(), auditActor(actor, dto.by), sideOf(actor));
+    return { ...this.driverFor(renewed, actor), papers: driverPapers(renewed), offRoad: lapsedOf(driverPapers(renewed)).map(offRoadLine) };
   }
 
   /**
@@ -8017,7 +8032,7 @@ export class SbgController {
   sendLicenceRenewal(@Param('did') did: string, @Body() dto: SendLicenceRenewalDto, @Actor() actor: IntrospectionResult) {
     if (!actor?.did || actor.did !== did) throw refused('FORBIDDEN', said('refuse.controller.onlyTheDriverCanSendTheir'));
     const sent = this.drivers.sendLicenceRenewal(did, { copyRef: dto.copyRef, expiresAt: dto.expiresAt, number: dto.number });
-    return { ...sent, papers: driverPapers(sent), offRoad: lapsedOf(driverPapers(sent)).map(offRoadLine) };
+    return { ...this.driverFor(sent, actor), papers: driverPapers(sent), offRoad: lapsedOf(driverPapers(sent)).map(offRoadLine) };
   }
 
   /**
@@ -8032,8 +8047,8 @@ export class SbgController {
     if (actor?.role !== 'operator' && !this.isFleetOffice(actor, driver.managerDid)) {
       throw refused('FORBIDDEN', said(actor?.did === did ? 'refuse.controller.cardReadByOffice' : 'refuse.controller.driverNotInFleet'));
     }
-    const driverNow = this.drivers.refuseLicenceRenewal(did, dto.reason, auditActor(actor, dto.by));
-    return { ...driverNow, papers: driverPapers(driverNow), offRoad: lapsedOf(driverPapers(driverNow)).map(offRoadLine) };
+    const driverNow = this.drivers.refuseLicenceRenewal(did, dto.reason, auditActor(actor, dto.by), Date.now(), sideOf(actor));
+    return { ...this.driverFor(driverNow, actor), papers: driverPapers(driverNow), offRoad: lapsedOf(driverPapers(driverNow)).map(offRoadLine) };
   }
 
   /**

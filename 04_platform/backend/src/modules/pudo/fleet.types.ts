@@ -377,6 +377,11 @@ export class DriverPassport {
   expiresAt: string;
   recordedAt: string;
   by?: string;
+  /**
+   * 2026-12-07 — whose side recorded it: the driver's own fleet office, or SeeBuyGet staff. The name is shown to the driver
+   * and their office only when it is the office's own; with no mark, it is not (driver-shown.ts).
+   */
+  byRole?: 'office' | 'staff';
 }
 
 /** Driver licence (required + verified for heavy registry; bikes need none). */
@@ -394,6 +399,12 @@ export class DriverLicence {
   copyRef?: string;
   /** Who recorded the current date, and when. Absent on dates recorded before this was kept. */
   recordedBy?: string;
+  /**
+   * 2026-12-07 — whose side recorded the current date: the driver's own fleet office, or SeeBuyGet staff. Written together
+   * with `recordedBy`, every time. The name is shown to the driver and their office only when it is the office's own; with no
+   * mark, it is not (driver-shown.ts).
+   */
+  recordedByRole?: 'office' | 'staff';
   recordedAt?: string;
 }
 
@@ -636,7 +647,7 @@ export class FleetRemoval {
   /** The fleet's own words — required when the reason is `other`, shown to the driver. */
   note?: string;
   at: string;
-  /** The manager who did it, for the fleet's own record. */
+  /** Who did it, for the fleet's own record and staff: never in the driver's own view (driver-shown.ts). */
   by?: string;
 }
 
@@ -759,7 +770,7 @@ export class FleetDriver {
   /** A renewed licence sent for checking — see LicenceRenewal. Cleared when it is recorded or refused. */
   licenceRenewal?: LicenceRenewal;
   /** Why the last renewal they sent was not accepted. Shown to them; cleared when they send another. */
-  licenceRenewalRefusal?: { reason: string; at: string; by?: string };
+  licenceRenewalRefusal?: { reason: string; at: string; by?: string; /** 2026-12-07 — whose side refused it; the name is shown outside staff only when 'office'. */ byRole?: 'office' | 'staff' };
   kyc?: DriverKyc;
   /** Why the last vetting decision went against them, and when. Cleared on approval. Present on a DRAFT
    *  driver = "we looked and said no", which is a different state from "never sent anything". */

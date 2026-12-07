@@ -53,8 +53,8 @@ export interface OwnPapers {
   recordedAt?: string;
   /** A renewed document the office sent, waiting to be read. Its date is the office's own reading. */
   sent?: Partial<Record<OwnPaperKind, { copyRef: string; expiresAt: string; reference?: string; sentAt: string }>>;
-  /** Why the last one sent was turned down — the staff member's own sentence, shown as written. */
-  refused?: Partial<Record<OwnPaperKind, { reason: string; at: string; by?: string }>>;
+  /** Why the last one sent was turned down — the staff member's own sentence, shown as written; never who (2026-12-07). */
+  refused?: Partial<Record<OwnPaperKind, { reason: string; at: string }>>;
   /** Its insurance cover, checked by SeeBuyGet off the policy it sent and still running: what opens loads that ask for cover. */
   cover?: { policy?: string; expiresAt: string; covers?: 'goods_in_transit' | 'carrier_liability' | 'both'; limit?: number; currency?: string; checkedAt?: string };
 }

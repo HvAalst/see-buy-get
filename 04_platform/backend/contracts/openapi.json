@@ -84881,7 +84881,7 @@
           },
           "by": {
             "type": "string",
-            "description": "The manager who did it, for the fleet's own record."
+            "description": "Who did it, for the fleet's own record and staff: never in the driver's own view (driver-shown.ts)."
           }
         },
         "required": [
@@ -84933,6 +84933,14 @@
             "type": "string",
             "description": "Who recorded the current date, and when. Absent on dates recorded before this was kept."
           },
+          "recordedByRole": {
+            "type": "string",
+            "description": "2026-12-07 — whose side recorded the current date: the driver's own fleet office, or SeeBuyGet staff. Written together\nwith `recordedBy`, every time. The name is shown to the driver and their office only when it is the office's own; with no\nmark, it is not (driver-shown.ts).",
+            "enum": [
+              "staff",
+              "office"
+            ]
+          },
           "recordedAt": {
             "type": "string"
           }
@@ -84964,6 +84972,14 @@
           },
           "by": {
             "type": "string"
+          },
+          "byRole": {
+            "type": "string",
+            "description": "2026-12-07 — whose side recorded it: the driver's own fleet office, or SeeBuyGet staff. The name is shown to the driver\nand their office only when it is the office's own; with no mark, it is not (driver-shown.ts).",
+            "enum": [
+              "staff",
+              "office"
+            ]
           }
         },
         "required": [
@@ -85274,6 +85290,13 @@
                 "type": "string"
               },
               "by": {
+                "type": "string"
+              },
+              "byRole": {
+                "enum": [
+                  "staff",
+                  "office"
+                ],
                 "type": "string"
               }
             },
