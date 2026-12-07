@@ -537,9 +537,10 @@ describe('the first day of a new installation, as it would be live', () => {
     expect(handed).toMatchObject({ driverDid: amos.did, handed: ['QR-FIRST-0001'], rejected: [], shortShipped: false });
     expect(await must(http().post('/v1/sbg/parcels/QR-FIRST-0001/arrive').set(bearer(riverside.token)).send({ destAgentDid: riverside.did }))).toMatchObject({ status: 'Ready_For_Pickup', binSlot: expect.any(String) });
 
-    // The shop holding it never learns the code: what it reads back carries none.
+    // The shop holding it never learns the code: what it reads back carries none. Looked for as a number of its own:
+    // a random id in the record may hold the same digits by chance (the deploy of 66fdcd44 stopped at "1099" inside a DID).
     const held = await must(http().get('/v1/sbg/parcels/QR-FIRST-0001').set(bearer(riverside.token)), 200);
-    expect(JSON.stringify(held)).not.toContain(code);
+    expect(JSON.stringify(held)).not.toMatch(new RegExp(`(^|[^0-9A-Za-z_-])${code}($|[^0-9A-Za-z_-])`));
     // A wrong code leaves it on the shelf; the right one hands it over.
     const wrong = code === '0000' ? '1111' : '0000';
     const refused = await http().post('/v1/sbg/parcels/QR-FIRST-0001/pickup').set(bearer(riverside.token)).send({ agentDid: riverside.did, otp: wrong, deliveredPhotoRef: await photoOver(app.getHttpServer(), bearer(riverside.token)) });

@@ -224,7 +224,8 @@ describe('a parcel is kept by the account, over the wire', () => {
     expect(seen.codeHeldUntil).toBe(moved.phoneChange!.undoUntil);
     // Neither the code it had — which opens nothing now — nor the one that replaced it is anywhere in what they are sent.
     const everything = JSON.stringify([seen, await myParcels(token)]);
-    expect(everything).not.toContain(code);
+    // As a number of its own: a random id in what they are sent may hold the same digits by chance.
+    expect(everything).not.toMatch(new RegExp(`(^|[^0-9A-Za-z_-])${code}($|[^0-9A-Za-z_-])`));
     const now = app.get(ParcelService).get(parcelId).otp as string;
     expect(now).not.toBe(code);
     expect(everything).not.toContain(`"${now}"`);

@@ -353,7 +353,8 @@ describe('the collection window closing', () => {
       // The standing invariant: the shop that releases a parcel never learns what opens it.
       const { parcel } = stranded();
       const { code } = unclaimed.nominate(parcel.parcelId, 'Mama Njeri');
-      expect(parcels.get(parcel.parcelId).scans.map((s) => s.note).join(' | ')).not.toContain(code);
+      // As a number of its own: an id in a note may hold the same digits by chance.
+      expect(parcels.get(parcel.parcelId).scans.map((s) => s.note).join(' | ')).not.toMatch(new RegExp(`(^|[^0-9A-Za-z_-])${code}($|[^0-9A-Za-z_-])`));
     });
 
     it('counts as an ANSWER, and buys the same time any other answer buys', () => {

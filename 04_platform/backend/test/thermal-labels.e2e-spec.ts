@@ -91,8 +91,10 @@ describe('every label for a thermal printer, over the wire', () => {
     expect(zpl).toContain(taken.trackingKey);
     expect(zpl).toContain('Kisumu _5ECorner_7E');
     expect(zpl).not.toContain('^Corner~');
-    // A parcel never carries its own key.
-    expect(zpl).not.toContain(taken.otp);
+    // A parcel never carries its own key. Looked for as a number of its own once the label's random parts are taken out:
+    // the parcel's number and its tracking key may hold the same digits by chance.
+    const printed = zpl.split(tag).join('').split(taken.trackingKey).join('');
+    expect(printed).not.toMatch(new RegExp(`(^|\\D)${taken.otp}(\\D|$)`));
     // Another shop's parcel reads as not there; another shop's counter is not this one's.
     await http().get(`/v1/sbg/agents/${kisumu.did}/parcels/${walkUp}/label.zpl`).set(kisumu.token).expect(404);
     await http().get(`/v1/sbg/agents/${nairobi.did}/parcels/${walkUp}/label.zpl`).set(kisumu.token).expect(403);
