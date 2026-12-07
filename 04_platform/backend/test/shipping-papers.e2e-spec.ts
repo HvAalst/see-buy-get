@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { isSscc } from '../src/foundation/gs1/gs1';
 import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
+import { DriverService } from '../src/modules/pudo/driver.service';
 import { AGREED } from './agreed';
 
 /**
@@ -108,16 +109,23 @@ describe('a shipper’s papers, over the wire', () => {
 
     // NO PAPERS, NO LOADING. The load is claimed by a driver (put so here: the border rules that decide who may carry it
     // are tested where they live); taking it over is refused until the shipper's invoice exists — the FIRST thing asked.
+    // A driver on the register, cleared to drive: since 2026-12-07 a taking over first asks whether the driver may take on
+    // anything new, and a driver nobody registered may not.
     const dispatch = app.get(DispatchService);
-    Object.assign(dispatch.requireFreightPublic(id), { status: 'claimed', claimedBy: 'did:glos:papers-driver' });
-    const takeOver = () => { try { dispatch.pickupFreight(id, 'did:glos:papers-driver', {}); return 'taken'; } catch (e) { return (e as { code?: string }).code; } };
+    const drivers = app.get(DriverService);
+    const pn = digits();
+    const papersDriver = drivers.register({ displayName: 'Papers', fullName: 'Papers Driver', nationalId: `DRV-PPR-${pn}`, mobile: `+2547${pn}5`, licenceClasses: ['truck'], licenceNumber: `DL-PPR-${pn}`, licenceExpiresAt: '2030-01-01', criminalRecordClear: true }).did;
+    drivers.submitKyc(papersDriver, { idCopyRef: 'i', licenceCopyRef: 'l' });
+    drivers.decideKyc(papersDriver, true);
+    Object.assign(dispatch.requireFreightPublic(id), { status: 'claimed', claimedBy: papersDriver });
+    const takeOver = () => { try { dispatch.pickupFreight(id, papersDriver, {}); return 'taken'; } catch (e) { return (e as { code?: string }).code; } };
     expect(takeOver()).toBe('COMMERCIAL_INVOICE_REQUIRED');
     expect((await http().get(url).set(bearer(jenga.token)).expect(200)).body).toMatchObject({ crossesBorder: true, collectable: false });
 
     // CMR Art. 8(2): what the driver noted at taking over binds the sender only where it agrees. Its own answer, once.
     const answer = `/v1/sbg/dispatch/freight/${id}/reservations/answer`;
     expect((await http().post(answer).set(bearer(jenga.token)).send({ agreed: true }).expect(400)).body.detail).toMatch(/wrote no reservations/);
-    Object.assign(dispatch.requireFreightPublic(id), { reservations: { note: 'Two pallets wrapped loose', at: new Date().toISOString(), by: 'did:glos:papers-driver' } });
+    Object.assign(dispatch.requireFreightPublic(id), { reservations: { note: 'Two pallets wrapped loose', at: new Date().toISOString(), by: papersDriver } });
     await http().post(answer).set(bearer(other.token)).send({ agreed: true }).expect(404);
     await http().post(answer).set(bearer(jenga.token)).send({ agreed: false }).expect(400);
     const answered = (await http().post(answer).set(bearer(jenga.token)).send({ agreed: false, note: 'Wrapped tight at loading: see the photo' }).expect(201)).body;
@@ -175,7 +183,7 @@ describe('a shipper’s papers, over the wire', () => {
     expect((await http().get(url).set(bearer(driverToken)).expect(200)).body.withheld).toBe(true);
     expect(claimOf()?.invoiceToShow).toBeUndefined();
     expect((await http().get(url).set(bearer(jenga.token)).expect(200)).body.current.invoiceId).toBe(signed.invoiceId);
-    Object.assign(dispatch.requireFreightPublic(id), { destCountry: 'UG', status: 'claimed', pickedUpAt: undefined, claimedBy: 'did:glos:papers-driver', carrierDid: undefined });
+    Object.assign(dispatch.requireFreightPublic(id), { destCountry: 'UG', status: 'claimed', pickedUpAt: undefined, claimedBy: papersDriver, carrierDid: undefined });
 
     // Printed: three copies; the labels name the papers in the pouch and carry each SSCC in its GS1-128 form.
     const copies = (await http().get(`${url}.html`).set(bearer(jenga.token)).expect(200)).text;

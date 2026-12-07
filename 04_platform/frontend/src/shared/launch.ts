@@ -63,7 +63,8 @@ export interface LaunchIntent {
 }
 
 /** 2026-11-26 — the pages of Settings a link may open. Anything else is no page: Settings is not opened. */
-export const SETTINGS_PAGES = ['payout', 'mollie'] as const;
+// 2026-12-07 — and `id`: the ID case of an account held for its ID (a driver's home screen opens it in one tap).
+export const SETTINGS_PAGES = ['payout', 'mollie', 'id'] as const;
 export type SettingsPage = (typeof SETTINGS_PAGES)[number];
 
 /** The part of a load a notice is about, where plain (backend notification.types.ts, loadLink). None: where the answer waits. */

@@ -85,6 +85,9 @@ export const ERROR_CODES = {
   /** The CARRIER cannot take new work — suspended, or a paper its sister enforces has lapsed. Never
    *  raised against finishing a run already under way: that would strand the cargo, not the paperwork. */
   CARRIER_NOT_TRADING: { status: 409, title: 'This carrier is not taking new work' },
+  /** 2026-12-07 — the DRIVER takes on nothing new: held for an ID, stopped by staff, a lapsed paper, between fleets, or a country
+   *  not open yet (DriverService.canOperate). Never raised against finishing what is aboard: they deliver what they carry. */
+  DRIVER_OFF_ROAD: { status: 409, title: 'This driver is not taking new work' },
   HOURS_EXCEEDED: { status: 400, title: 'Over the hours limit' },
   // CL1 — the trade term is not switched on for this country, in this direction.
   TERM_NOT_ACTIVE: { status: 400, title: 'That trade term is not available here' },

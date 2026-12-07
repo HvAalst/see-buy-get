@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { shopPhotoOver } from './content-photo';
 import { declared } from './declared';
+import { approved } from './approved';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
 import { EntityService } from '../src/foundation/entity/entity.service';
 import { ParcelService } from '../src/modules/pudo/parcel.service';
@@ -96,6 +97,7 @@ describe('the custody cap for the new and the informal, over the wire', () => {
     await http().post(`/v1/sbg/entities/${kenya.entityId}/custody-caps`).set(operator).send({ rider: { start: 1, liftedAfter: 3 } }).expect(201);
     const n = digits();
     const rider = (await http().post('/v1/sbg/drivers/onboard').set(operator).send({ displayName: 'Juma', fullName: 'Juma Rider', nationalId: `DRV-CAP-${n}`, mobile: `+2547${n}4`, licenceClasses: ['truck'], licenceNumber: `DL-CAP-${n}`, licenceExpiresAt: '2030-01-01' }).expect(201)).body;
+    approved(app, rider.did);
     const riderToken = bearer((await http().post('/v1/auth/token').send({ role: 'driver', did: rider.did, type: 'client_credentials' }).expect(201)).body.access_token);
     expect((await http().get('/v1/sbg/custody-cap').set(riderToken).expect(200)).body).toEqual({ capped: true, kind: 'rider', holds: 0, cap: 1, completed: 0, liftedAfter: 3 });
 

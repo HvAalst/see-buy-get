@@ -190,7 +190,8 @@ export class FleetPlanService implements OnModuleInit {
     const going = fleet.filter((x) => !x.excluded && x.offRoad.length === 0);
     // WHO DRIVES THAT DAY: the office's roster where it set one, else every active driver. The plan sends out no more
     // trucks than that — it says which it counted, so a plan for a day nobody rostered is not mistaken for one that was.
-    const crew = this.roster?.driversFor(fleetDid, ask.day) ?? { source: 'everyone' as const, drivers: this.drivers.list({ managerDid: fleetDid }).filter((d) => d.status === 'ACTIVE' && !d.stoppedByStaff) };
+    // 2026-12-07 — nor a driver held for an ID: kept off the road until an ID of their own is on record, as a stopped one is.
+    const crew = this.roster?.driversFor(fleetDid, ask.day) ?? { source: 'everyone' as const, drivers: this.drivers.list({ managerDid: fleetDid }).filter((d) => d.status === 'ACTIVE' && !d.stoppedByStaff && !d.idHold) };
     const driverCount = crew.drivers.length;
     // WHERE EACH STARTS: every truck from the site it works from; no more trucks leave a site than drivers start there.
     const sites = this.sitesFor(fleetDid, ask.day);

@@ -436,7 +436,7 @@ export class CompanyApiController {
     if (q.driverDid && !chosen) throw refused('NOT_FOUND', said('refuse.companyApi.thatIsNotOneOf'));
     // 2026-11-29 — why a load cannot be taken, in the language the program asks in (x-sbg-lang), as the apps' boards are; English
     // to a program that asks in none, word for word as before.
-    const rows = chosen ? boardSaidIn(this.dispatch.board({ driverDid: chosen.did, from: chosen.location ?? fleet.location }), (s) => saidFor(req, s)) : [];
+    const rows = chosen ? boardSaidIn(this.dispatch.board({ driverDid: chosen.did, from: chosen.location ?? fleet.location, to: 'office' }), (s) => saidFor(req, s)) : [];
     return { drivers, driverDid: chosen?.did ?? null, items: rows, total: rows.length };
   }
 
@@ -463,7 +463,7 @@ export class CompanyApiController {
     if (f.commitMode === 'negotiate') throw refused('NEGOTIATION_REQUIRED', said('refuse.companyApi.thisLoadIsPostedFor'));
     const { result, replayed } = await this.idempotency.run(`api:fleet/take:${caller.keyId}`, idempotencyKey, { freightId, ...dto }, () => {
       if (caller.mode === 'test') {
-        const row = this.dispatch.board({ driverDid: driver.did, from: driver.location ?? fleet.location }).find((r) => r.freightId === freightId);
+        const row = this.dispatch.board({ driverDid: driver.did, from: driver.location ?? fleet.location, to: 'office' }).find((r) => r.freightId === freightId);
         if (!row) throw refused('NOT_FOUND', said('refuse.companyApi.noSuchLoadOnThe'));
         return { test: true, taken: false, freightId, code: row.code, canTake: row.canTake, blockers: row.blockers, ...(row.price ? { price: row.price } : {}) };
       }

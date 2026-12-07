@@ -139,6 +139,7 @@ export const NL_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.fleet.cannotLoadNow': 'Je kunt nu geen lading aannemen: {why}',
   'refuse.fleet.cannotLoadStatus': 'Je kunt nu geen lading aannemen: je account is {status}.',
   'refuse.fleet.driverCannotLoadNow': 'Die chauffeur kan nu geen lading aannemen. Hun kantoor of SeeBuyGet kan zeggen waarom.',
+  'refuse.fleet.namedCannotLoadNow': '{name} kan nu geen lading aannemen: {why}',
   'refuse.fleet.passOfEarlierShift': 'Die code is van een eerdere dienst van deze chauffeur en werkt niet meer. Vraag hem om “Mijn badge tonen” opnieuw te openen, en scan hem van daaruit.',
   'refuse.fleet.passNewWhy': 'Schrijf waarom de badge een nieuwe code krijgt: het blijft in de geschiedenis van de pasfoto van de chauffeur',
   'refuse.fleet.passNewNotOnShift': 'Deze chauffeur is niet in dienst, dus er loopt geen badgecode: de volgende dienst begint met een eigen nieuwe code',
@@ -178,6 +179,10 @@ export const NL_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.offRoad.idHold': 'het nationale ID bij je registratie is aan iemand anders gegeven (referentie {reference}) — leg het nummer van je eigen identiteitskaart vast, bij Instellingen, en je mag weer rijden',
   'refuse.driver.offRoad.betweenOwn': 'je zit niet in een wagenpark — je hebt {company} verlaten op {day}, en een wagenpark moet je eerst een plek aanbieden',
   'refuse.driver.offRoad.betweenTook': 'je zit niet in een wagenpark — {company} heeft je eraf gehaald op {day}, en een wagenpark moet je eerst een plek aanbieden',
+  'refuse.driver.offRoadOf.stopped': 'medewerkers van SeeBuyGet hebben de chauffeur op {day} stilgezet: {reason}',
+  'refuse.driver.offRoadOf.idHold': 'het nationale ID bij de registratie van de chauffeur is aan iemand anders gegeven (referentie {reference}) — de chauffeur mag weer rijden zodra het nummer van de eigen identiteitskaart is vastgelegd, bij Instellingen',
+  'refuse.driver.offRoadOf.betweenOwn': 'de chauffeur zit niet in een wagenpark — vertrokken bij {company} op {day}, en een wagenpark moet eerst een plek aanbieden',
+  'refuse.driver.offRoadOf.betweenTook': 'de chauffeur zit niet in een wagenpark — {company} heeft de chauffeur eraf gehaald op {day}, en een wagenpark moet eerst een plek aanbieden',
   'refuse.idNumber.bsn': 'Dat lijkt op een burgerservicenummer (BSN). SeeBuyGet mag geen BSN bewaren: typ in plaats daarvan het documentnummer van de identiteitskaart of het paspoort. Is het het nummer van een kaart of paspoort uit een ander land, zeg dat dan en stuur het opnieuw.',
   'refuse.idNumber.bsnOnPassport': 'Het nummer van een Nederlands paspoort begint met twee letters. Een nummer van alleen cijfers is het burgerservicenummer (BSN), en dat mag SeeBuyGet niet bewaren: typ het nummer van het paspoort zelf.',
 };

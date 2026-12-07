@@ -31,6 +31,8 @@ interface HarnessOpts {
   activeDrivers?: Array<{ driverDid: string; location?: Geo; lastLocatedAt?: string }>;
   /** FP8 — drivers past the 13-hour shift limit, who may not be offered anything. */
   overHours?: string[];
+  /** 2026-12-07 — drivers kept off the road (an ID hold, a staff stop, a lapsed paper), who take on nothing new. */
+  offRoad?: string[];
   mdps?: Record<string, { location: Geo }>;
   // rule 5 — which drivers' vehicles can carry the posted freight (default: all)
   canCarry?: (driverDid: string) => boolean;
@@ -95,6 +97,8 @@ function harness(opts: HarnessOpts) {
     list: (_filter: { status?: string } = {}) => opts.activeDrivers ?? [],
     // FP8 — nobody is over the shift limit unless a test says so.
     overHours: (driverDid: string) => (opts.overHours ?? []).includes(driverDid),
+    // …and everybody may take on new work unless a test keeps them off the road.
+    takesNew: (driverDid: string) => !(opts.offRoad ?? []).includes(driverDid),
   } as unknown as FleetService;
   const totes = {
     byCodeMaybe: (code: string) => opts.totes?.[code],
@@ -333,6 +337,20 @@ describe('NotificationDispatcher — rule 2: driver "load near you" (N3)', () =>
 
     expect(notifications.inboxFor('d-rested')).toHaveLength(1);
     expect(notifications.inboxFor('d-tired')).toHaveLength(0);
+  });
+
+  it('does not ping a driver kept off the road (an ID hold, a staff stop, a lapsed paper) — every door would refuse them', async () => {
+    // 2026-12-07 — the same mirror rule as FP8: what refuses a load must not advertise it.
+    const { events, notifications } = harness({
+      totes: { 'BAG-10': { code: 'BAG-10', locationId: 'did:agent:pickup', destinationLabel: 'Kisumu' } },
+      agents: { 'did:agent:pickup': { location: at(0, 0) } },
+      activeDrivers: [D('d-free', at(0, 0.01)), D('d-held', at(0, 0.01))],
+      offRoad: ['d-held'],
+    });
+    await events.publish(GlosEvent.Pudo.ToteAvailable, { code: 'BAG-10' });
+
+    expect(notifications.inboxFor('d-free')).toHaveLength(1);
+    expect(notifications.inboxFor('d-held')).toHaveLength(0);
   });
 
   it('excludes a driver whose GPS is STALE or has no timestamp, even if the last point was near', async () => {

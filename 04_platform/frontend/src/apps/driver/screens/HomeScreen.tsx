@@ -37,7 +37,9 @@ import {
   litresOf,
   addsOwnVehicles,
   stoppedDetail,
+  notTakingNew,
 } from '../logic';
+import { followLink } from '../../../shared/launch';
 import type { RecentVehicleView } from '../types';
 import { ReportDefectSheet, VehicleCheckSheet } from './VehicleCheck';
 import { BreakdownSheet, TakeOverLink } from './Breakdown';
@@ -137,6 +139,23 @@ function PushAsk({ actions }: { actions: DriverActions }) {
 
 /* ============================================================== off shift == */
 
+/**
+ * 2026-12-07 — HELD FOR AN ID (the national ID on their registration went to somebody else): off a shift, why none starts; on one,
+ * that nothing new is taken while what they carry is still theirs to deliver. Either way the one thing that ends it — the number of
+ * their own ID card on record — is one tap away, in Settings' ID case.
+ */
+function HeldForId({ onShift = false }: { onShift?: boolean }) {
+  const t = useT();
+  return (
+    <>
+      <Note tone="danger" icon="block" title={t(onShift ? 'driver.home.notTakingTitle' : 'driver.home.offRoadTitle')} detail={t('account.id.held', { what: t('account.id.reg.driver') })} />
+      <Button variant="outline" chevron={false} onClick={() => void followLink('/?settings=id')}>
+        {t('account.id.own.openHeld')}
+      </Button>
+    </>
+  );
+}
+
 function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
   const t = useT();
   const notice = driverStatusNotice(state.driver?.status, t, Boolean(state.driver?.managerDid));
@@ -161,7 +180,10 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
   // 2026-12-06 — stopped by SeeBuyGet staff (the owner: "fix all as recommended", the first): no shift until staff let them
   // drive again, said with why before they walk to the yard (the server refuses the start too).
   const stopped = state.driver?.stoppedByStaff;
-  const ready = canStartShift(state.driver?.status) && offRoad.length === 0 && !removed && !notOpenIn && !stopped;
+  // 2026-12-07 — held for an ID: no shift until the number of their own ID card is on record, said before they walk to the yard,
+  // with Settings' ID case one tap away (the server refuses the start too).
+  const held = notTakingNew(state.driver) === 'held';
+  const ready = canStartShift(state.driver?.status) && offRoad.length === 0 && !removed && !notOpenIn && !held && !stopped;
   // THE PIN, asked at the start of a shift: that is where who-is-driving is written down, and an app left signed
   // in — in a cab, on a depot charger — is not proof of who is holding the phone.
   const [pinOpen, setPinOpen] = useState(false);
@@ -242,6 +264,7 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
       ) : null}
       {notice ? <Note tone="warn" icon="clock" title={t('driver.home.notActivated')} detail={notice} /> : null}
       {stopped ? <Note tone="danger" icon="block" title={t('driver.home.stoppedTitle')} detail={stoppedDetail(stopped, Boolean(state.driver?.managerDid), t)} /> : null}
+      {held ? <HeldForId /> : null}
       {notOpenIn ? <Note tone="info" icon="clock" title={t('opening.title', { country: notOpenIn })} detail={t('opening.driver')} /> : null}
       <Clearance state={state} actions={actions} />
       {offRoad.length ? (
@@ -924,6 +947,7 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
     return () => window.clearInterval(every);
   }, [badgeOpen]);
   const v = state.vehicle!;
+  const notTaking = notTakingNew(state.driver);
   const band = rateBand(v.pricePerKm, state.rates?.benchmark, t, state.rates?.currency);
   const pct = usedPercent(v.capacityKg, state.remaining);
 
@@ -939,6 +963,10 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
       {state.session.hours?.over ? (
         <Note tone="danger" icon="clock" title={t('driver.home.hoursOverTitle')} detail={t('driver.home.hoursOverDetail', { limit: state.session.hours.limit, rest: state.session.hours.restHours })} />
       ) : null}
+      {/* 2026-12-07 — kept off the road on a shift (held for an ID, or a paper lapsed since it began): said once, at the top, as
+          the hours are — what still happens (deliveries) and what does not (anything new). The board says it on every row. */}
+      {notTaking === 'held' ? <HeldForId onShift /> : null}
+      {notTaking === 'papers' ? <Note tone="danger" icon="block" title={t('driver.home.notTakingTitle')} detail={`${(state.driver?.offRoad ?? []).join('. ')}. ${t('driver.home.notTakingDeliver')}`} /> : null}
 
       {/* The one big number: how much room is left, readable at arm's length. */}
       <GlanceNumber

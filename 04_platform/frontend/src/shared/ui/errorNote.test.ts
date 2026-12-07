@@ -140,6 +140,17 @@ describe('refusalSentence — the server’s own sentence, when it wrote one', (
     expect(renderToString(h(ErrorNote, { error: refused('UNIT_HELD', 409, '') }))).toContain('Keep it apart, as it is.');
   });
 
+  it('a driver who may take on nothing new is told why in the server’s words, on every screen (2026-12-07)', () => {
+    // The driver reads their own reasons, their office the driver by name, a counter only that they cannot: the server wrote
+    // each in its reader's voice, and the app says it as written.
+    const own = refused('DRIVER_OFF_ROAD', 409, 'You cannot take on a load now: SeeBuyGet staff stopped you from driving on 6 Dec 2026: Not them at the hub.');
+    expect(renderToString(h(ErrorNote, { error: own }))).toContain('SeeBuyGet staff stopped you from driving on 6 Dec 2026: Not them at the hub.');
+    const office = refused('DRIVER_OFF_ROAD', 409, 'Amos cannot take on a load now: Driving licence lapsed 3 Sep 2026');
+    expect(errorSentence(office)).toBe('Amos cannot take on a load now: Driving licence lapsed 3 Sep 2026');
+    // None written: a sentence of its own, never the generic one.
+    expect(errorSentence(refused('DRIVER_OFF_ROAD', 409, ''))).not.toBe(GENERIC);
+  });
+
   it('the counter screens where a bag or a pass is shown ask for it', () => {
     // 2026-12-04 — and the Hub's sort screen (a parcel or its bag held) and the Shop's bag screen (its tag, renewed).
     for (const [dir, screen] of [['mdp', 'DropScreen'], ['agent', 'ReceiveBagScreen'], ['mdp', 'LoadScreen'], ['agent', 'HandoverScreen'], ['mdp', 'NewToteScreen'], ['mdp', 'SortScreen'], ['agent', 'BagScreen']]) {

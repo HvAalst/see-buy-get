@@ -142,6 +142,12 @@ export const EN_REFUSALS_PEOPLE = {
   'refuse.driver.offRoad.idHold': 'the national ID on your registration went to somebody else (reference {reference}) — put the number of your own ID card on record, in Settings, and you can drive again',
   'refuse.driver.offRoad.betweenOwn': 'you are not in a fleet — you left {company} on {day}, and a fleet has to offer you a place first',
   'refuse.driver.offRoad.betweenTook': 'you are not in a fleet — {company} took you off on {day}, and a fleet has to offer you a place first',
+  // 2026-12-07 — the same reasons said ABOUT the driver, to their office or staff, after the driver's name (a paper's line and
+  // the country's opening read the same to both).
+  'refuse.driver.offRoadOf.stopped': 'SeeBuyGet staff stopped them from driving on {day}: {reason}',
+  'refuse.driver.offRoadOf.idHold': 'the national ID on their registration went to somebody else (reference {reference}) — they drive again once they put the number of their own ID card on record, in their Settings',
+  'refuse.driver.offRoadOf.betweenOwn': 'they are not in a fleet — they left {company} on {day}, and a fleet has to offer them a place first',
+  'refuse.driver.offRoadOf.betweenTook': 'they are not in a fleet — {company} took them off on {day}, and a fleet has to offer them a place first',
 
   // fleet.service.ts — shifts, vehicles, positions
   'refuse.fleet.passNeeded': 'A driver’s badge number on its own hands over nothing. Ask the driver to open “Show my badge” in their app, and scan that, or type the code under it.',
@@ -153,6 +159,7 @@ export const EN_REFUSALS_PEOPLE = {
   'refuse.fleet.cannotLoadNow': 'You cannot take on a load now: {why}',
   'refuse.fleet.cannotLoadStatus': 'You cannot take on a load now: your account is {status}.',
   'refuse.fleet.driverCannotLoadNow': 'That driver cannot take on a load right now. Their office or SeeBuyGet can say why.',
+  'refuse.fleet.namedCannotLoadNow': '{name} cannot take on a load now: {why}',
   'refuse.fleet.passOfEarlierShift': 'That code is from an earlier shift of this driver and no longer works. Ask them to open “Show my badge” again, and scan it from there.',
   // 2026-12-06 — staff giving a driver's badge a new code from the console (fleet/drivers/:did/badge-pass/new-code).
   'refuse.fleet.passNewWhy': 'Write why the badge gets a new code: it stays in the driver’s badge photo history',

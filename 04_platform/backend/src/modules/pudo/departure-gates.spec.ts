@@ -4,6 +4,7 @@ import { requiredUnloadKeys } from './heavy-cargo';
 import { CorridorService } from './corridor.service';
 import { CargoService } from './cargo.service';
 import type { MediaService } from './media.service';
+import { said } from './notice-words/say';
 
 /** A photo store that only remembers what it was asked to adopt. */
 const adoptions: Array<{ mediaId: string; by: string; role: string }> = [];
@@ -133,6 +134,38 @@ const silentBus = { publish: async () => undefined } as unknown as EventBus;
       const { service, corridor } = setUp({ drivers: suspended });
       const run = declare(service, corridor.corridorId);
       expect(() => service.assignDriver(run.departureId, MANAGER, { did: DRIVER, name: 'Wanjiru' })).toThrow(/not an active driver/);
+    });
+
+    it('2026-12-07: a run whose driver is kept off the road after the roster does not leave — nothing is written, and it leaves once they may drive', () => {
+      let clear = true;
+      const toggled = { canOperate: () => clear, offRoadReasons: () => (clear ? [] : ['Driving licence lapsed 3 Sep 2026']) } as unknown as DriverService;
+      const { service, corridor } = setUp({ drivers: toggled });
+      const run = declare(service, corridor.corridorId);
+      service.assignDriver(run.departureId, MANAGER, { did: DRIVER, name: 'Wanjiru' });
+      clear = false;
+      expect(() => service.setStatus(run.departureId, 'departed', MANAGER)).toThrow(/Wanjiru cannot drive this run: Driving licence lapsed 3 Sep 2026/);
+      expect(service.require(run.departureId).status).not.toBe('departed');
+      expect(service.require(run.departureId).departedAt).toBeUndefined();
+      // Calling it off, or closing it to bookings, is never refused for its driver.
+      expect(() => service.setStatus(run.departureId, 'closed', MANAGER)).not.toThrow();
+      clear = true;
+      expect(service.setStatus(run.departureId, 'departed', MANAGER).status).toBe('departed');
+    });
+
+    it('2026-12-07: says why ABOUT the driver it names — "stopped them", never the driver’s own "stopped you"', () => {
+      const asked: string[] = [];
+      const stopped = {
+        canOperate: () => false,
+        offRoadReasons: () => ['SeeBuyGet staff stopped you from driving on 6 Dec 2026: Not them at the hub'],
+        offRoadReasonsSaid: (_did: string, _now?: number, voice: 'own' | 'theirs' = 'own') => {
+          asked.push(voice);
+          return [said(voice === 'theirs' ? 'refuse.driver.offRoadOf.stopped' : 'refuse.driver.offRoad.stopped', { day: '6 Dec 2026', reason: 'Not them at the hub' })];
+        },
+      } as unknown as DriverService;
+      const { service, corridor } = setUp({ drivers: stopped });
+      const run = declare(service, corridor.corridorId);
+      expect(() => service.assignDriver(run.departureId, MANAGER, { did: DRIVER, name: 'Wanjiru' })).toThrow(/^Wanjiru cannot drive this run: SeeBuyGet staff stopped them from driving on 6 Dec 2026: Not them at the hub/);
+      expect(asked).toEqual(['theirs']);
     });
   });
 

@@ -263,6 +263,8 @@ export const words: Record<string, string> = {
   "driver.home.restTellMe": "መጀመር ስችል ይንገሩኝ",
   "driver.home.hoursOverTitle": "ከሰዓት ገደቡ አልፏል",
   "driver.home.hoursOverDetail": "ከ{limit} h በላይ በሥራ ላይ ቆይተዋል። በተሽከርካሪዎ ላይ ያለውን ያድርሱ፣ ከዚያ ፈረቃውን ይጨርሱና {rest} h ያርፉ — እስከዚያ ድረስ ምንም አዲስ ጭነት አይቀርብም ወይም አይወሰድም።",
+  "driver.home.notTakingTitle": "አሁን አዲስ ጭነቶችን መውሰድ አይችሉም",
+  "driver.home.notTakingDeliver": "የያዙትን ያድርሱ። ይህ እስኪስተካከል ድረስ ምንም አዲስ ነገር አይቀርብልዎትም፣ አይወሰድምም።",
   "driver.home.vehicleOffRoad": "ከመንገድ ውጭ",
   "driver.home.allOffRoad": "ከተለመዱት ተሽከርካሪዎችዎ ዛሬ የሚወሰድ የለም፦ ቢሮው የታደሰውን ወረቀት እስኪመዘግብ ድረስ ከመንገድ ውጭ ነው፣ ወይም ከሌላ ሰው ጋር ወጥቷል። የሚወስዱት ሌላ ከሆነ ሌላ ይቃኙ።",
   "driver.home.orScan": "ወይም ሌላ ተሽከርካሪ ይቃኙ",

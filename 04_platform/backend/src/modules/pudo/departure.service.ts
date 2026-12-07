@@ -873,14 +873,23 @@ export class DepartureService {
      * 3 Sep 2026" is something an office can act on before the truck is due out; "cannot be rostered" is
      * a thing to ring somebody about.
      */
-    if (!this.drivers.canOperate(driver.did)) {
-      const why = this.drivers.offRoadReasonsSaid?.(driver.did) ?? this.drivers.offRoadReasons(driver.did);
-      throw refused('CANNOT_COUPLE', why.length ? said('refuse.departure.cannotDriveThisRun', { name: driver.name, why: listOf(why, '; ') }) : said('refuse.departure.isNotAnActiveDriver', { name: String(driver.name) }));
-    }
+    this.assertMayDrive(driver.did, driver.name);
     departure.driverDid = driver.did;
     departure.driverName = driver.name;
     this.departures.set(departure.departureId, departure);
     return departure;
+  }
+
+  /**
+   * Whether this driver may drive a run now, asked when they are rostered and again when it leaves (2026-12-07: a driver put
+   * on an ID hold after the roster still left with the run). Refused by name, with what keeps them off the road, as
+   * DRIVER_OFF_ROAD — the code every app heads with the server's own sentence.
+   */
+  private assertMayDrive(did: string, name: string): void {
+    if (this.drivers.canOperate(did)) return;
+    // Said to the office, about the driver it names: "stopped them", never the driver's own "stopped you".
+    const why = this.drivers.offRoadReasonsSaid?.(did, Date.now(), 'theirs') ?? this.drivers.offRoadReasons(did);
+    throw refused('DRIVER_OFF_ROAD', why.length ? said('refuse.departure.cannotDriveThisRun', { name, why: listOf(why, '; ') }) : said('refuse.departure.isNotAnActiveDriver', { name: String(name) }));
   }
 
   /** The runs a driver is rostered on, soonest first — what the driver app shows them. */
@@ -1180,6 +1189,8 @@ export class DepartureService {
       }
       if (!this.constraints) throw refused('INVALID_STATE', said('refuse.departure.theHazardMapIsNot'));
     }
+    // 2026-12-07 — a run does not leave with a driver kept off the road since the roster: the office rosters another first.
+    if (status === 'departed' && departure.driverDid) this.assertMayDrive(departure.driverDid, departure.driverName ?? departure.driverDid);
 
     const aboard = this.shippersAboard(departure);
     const given = typeof input === 'string' ? { reason: 'other', note: input } : (input ?? {});

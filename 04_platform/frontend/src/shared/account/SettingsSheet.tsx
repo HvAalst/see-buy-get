@@ -65,6 +65,8 @@ export function firstView(api: AccountApi, mollieBack: MollieBack | null | undef
   if (mollieBack) return 'mollie';
   if (startAt === 'payout' && hasPayoutNumber(api.payout)) return 'payout';
   if (startAt === 'mollie' && showsMollie(api.mollie)) return 'mollie';
+  // 2026-12-07 — the ID case, where this account has one (a held driver's home screen asks for it).
+  if (startAt === 'id' && api.account?.idDispute) return 'id';
   return 'list';
 }
 
@@ -100,7 +102,10 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
   const [payoutSaved, setPayoutSaved] = useState<PayoutNumberSaved | null>(null);
   useEffect(() => {
     if (open) {
-      setView(firstView(api, mollieBack, startAt));
+      const first = firstView(api, mollieBack, startAt);
+      // The case is kept from the moment it is opened, as the row's button keeps it.
+      if (first === 'id' && api.account?.idDispute) setIdRef(api.account.idDispute.reference);
+      setView(first);
       setSaved(false);
       setStopped(false);
       setStopError(null);

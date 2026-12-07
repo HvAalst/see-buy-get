@@ -3454,6 +3454,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
        * The mirror-at-claim rule (S31) with the sides swapped — what refuses a load must not advertise it.
        */
       .filter((a) => !this.fleet.overHours(a.driverDid, now))
+      // 2026-12-07 — …and not kept off the road (an ID hold, a staff stop, a lapsed paper): the same rule, the same reason.
+      .filter((a) => this.fleet.takesNew(a.driverDid, now))
       .map((a) => ({ driverDid: a.driverDid, km: haversineKm(a.location as GeoPoint, pickup) }))
       .filter((d) => d.km <= radiusKm)
       // …and HEADING there. Near is only half the question: a driver leaving town for the south is metres

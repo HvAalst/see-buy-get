@@ -162,6 +162,8 @@ export class PickupAheadService {
   nearRoute(driverDid: string, route: RoutePlan, now: number = Date.now()): ComingNearRoute[] {
     const vehicle = this.fleet.vehicleForDriver(driverDid);
     if (!vehicle) return [];
+    // 2026-12-07 — kept off the road: nothing new to take on, only what they took on already, so they can let it go.
+    if (!this.fleet.takesNew(driverDid, now)) return this.withMine(driverDid, [], (loc) => ({ detourKm: this.router.detourKm(route.from, loc, route.to), minutesAway: this.router.etaMinutes(route.from, loc, VEHICLE_SPEED_KMH.bus) }), now);
     const out: ComingNearRoute[] = [];
     for (const shop of this.agents.list()) {
       if (!shop.location) continue;
@@ -181,6 +183,8 @@ export class PickupAheadService {
   nearPoint(driverDid: string, at: GeoPoint, radiusKm: number, now: number = Date.now()): ComingNearRoute[] {
     const vehicle = this.fleet.vehicleForDriver(driverDid);
     if (!vehicle) return [];
+    // 2026-12-07 — the same: only what they took on already.
+    if (!this.fleet.takesNew(driverDid, now)) return this.withMine(driverDid, [], (loc) => ({ detourKm: Math.round(haversineKm(at, loc) * 10) / 10, minutesAway: this.router.etaMinutes(at, loc, VEHICLE_SPEED_KMH.bus) }), now);
     const out: ComingNearRoute[] = [];
     for (const shop of this.agents.list()) {
       if (!shop.location) continue;
@@ -218,6 +222,8 @@ export class PickupAheadService {
 
   /** Take on what a shop has coming for one next stop: the room is held on the vehicle now. Refused before anything is kept. */
   takeOn(driverDid: string, agentDid: string, hopKey: string, now: number = Date.now()): PickupPromise {
+    // 2026-12-07 — a driver kept off the road takes nothing on: why, in their words.
+    this.fleet.assertTakesNew(driverDid, 'driver', now);
     const vehicle = this.fleet.vehicleForDriver(driverDid);
     if (!vehicle) throw refused('NOT_COUPLED', said('refuse.pickupAhead.coupleToAVehicleFirst'));
     const group = this.comingAt(agentDid, now).find((g) => g.hopKey === hopKey);

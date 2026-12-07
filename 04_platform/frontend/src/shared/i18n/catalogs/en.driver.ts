@@ -326,6 +326,8 @@ export const enDriver = {
   'driver.home.restTellMe': 'Tell me when I can start',
   'driver.home.hoursOverTitle': 'Over the hours limit',
   'driver.home.hoursOverDetail': 'You have been on duty more than {limit} h. Deliver what is aboard, then end the shift and rest {rest} h — no new load is offered or taken until then.',
+  'driver.home.notTakingTitle': 'You cannot take on new loads now',
+  'driver.home.notTakingDeliver': 'Deliver what you carry. Nothing new is offered to you or taken until this is put right.',
   'driver.home.vehicleOffRoad': 'Off the road',
   'driver.home.allOffRoad': 'None of your usual vehicles can be taken today: off the road until the office records the renewed paper, or out with someone else. Scan another one if you are taking it.',
   'driver.home.orScan': 'Or scan a different vehicle',

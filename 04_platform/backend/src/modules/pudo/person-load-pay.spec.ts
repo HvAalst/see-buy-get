@@ -6,7 +6,7 @@ import { PersonLoadPayService } from './person-load-pay.service';
  * (M-Pesa), the number is asked; where it opens a page (iDEAL through Mollie), no number is asked and the page comes back.
  */
 describe('a person’s load paid first, by the way of its country’s money', () => {
-  const world = (currency: string, ringsPhone: boolean) => {
+  const world = (currency: string, ringsPhone: boolean, drivers?: { canOperate: () => boolean }) => {
     const opened: Array<Record<string, unknown>> = [];
     const dispatch = {
       requireFreightPublic: () => ({ freightId: 'frt_1', code: 'FRT-1', postedByDid: 'did:person:anna', escrow: true, sellerEntityId: 'sbg-x', status: 'available' }),
@@ -19,9 +19,19 @@ describe('a person’s load paid first, by the way of its country’s money', ()
       open: async (input: Record<string, unknown>) => (opened.push(input), { fundingId: 'fnd_1', reference: 'REF2345', instructions: ringsPhone ? 'Check your phone' : 'Pay on the iDEAL page that opens.', ...(ringsPhone ? { pushed: true } : { link: 'https://www.mollie.com/checkout/x' }) }),
     };
     const entities = { get: () => ({ entityId: 'sbg-x', currency }) };
-    const svc = new PersonLoadPayService(dispatch as never, funding as never, {} as never, entities as never, {} as never);
+    const svc = new PersonLoadPayService(dispatch as never, funding as never, {} as never, entities as never, {} as never, undefined, undefined, undefined, drivers as never);
     return { svc, opened };
   };
+
+  it('a price from a driver kept off the road: refused before anything is kept or rung, and never why', async () => {
+    // 2026-12-07 — a driver put on an ID hold (or stopped, or a paper lapsed) after naming the price.
+    const { svc, opened } = world('KES', true, { canOperate: () => false });
+    const paying = svc.pay('did:person:anna', 'frt_1', { proposalId: 'prp_1', phone: '+254711000111' });
+    await expect(paying).rejects.toThrow(/That driver cannot take on a load right now/);
+    await expect(svc.pay('did:person:anna', 'frt_1', { proposalId: 'prp_1', phone: '+254711000111' })).rejects.toMatchObject({ code: 'DRIVER_OFF_ROAD' });
+    expect(opened).toHaveLength(0);
+    expect(svc.viewFor('did:person:anna', 'frt_1')).toBeUndefined();
+  });
 
   it('in euros: no number asked; the page to pay on comes back, and nothing rings', async () => {
     const { svc, opened } = world('EUR', false);

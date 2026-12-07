@@ -139,6 +139,7 @@ export const AM_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.fleet.cannotLoadNow': 'አሁን ጭነት መውሰድ አይችሉም፦ {why}',
   'refuse.fleet.cannotLoadStatus': 'አሁን ጭነት መውሰድ አይችሉም፦ መለያዎ {status} ላይ ነው።',
   'refuse.fleet.driverCannotLoadNow': 'ያ አሽከርካሪ አሁን ጭነት መውሰድ አይችልም። ቢሯቸው ወይም SeeBuyGet ምክንያቱን ሊነግሩ ይችላሉ።',
+  'refuse.fleet.namedCannotLoadNow': '{name} አሁን ጭነት መውሰድ አይችሉም፦ {why}',
   'refuse.fleet.passOfEarlierShift': 'ያ ኮድ የዚህ አሽከርካሪ ቀደም ያለ ፈረቃ ነው፣ ከእንግዲህም አይሠራም። “ባጄን ያሳዩ” ን እንደገና እንዲከፍቱ ይጠይቋቸው፣ እና ከዚያ ይቃኙት።',
   'refuse.fleet.passNewWhy': 'ባጁ ለምን አዲስ ኮድ እንደሚያገኝ ይጻፉ፦ በአሽከርካሪው የባጅ ምስል ታሪክ ውስጥ ይቀመጣል',
   'refuse.fleet.passNewNotOnShift': 'ይህ አሽከርካሪ በፈረቃ ላይ አይደለም፣ ስለዚህ የሚሠራ የባጅ ኮድ የለም፦ ቀጣዩ ፈረቃቸው በራሱ አዲስ ኮድ ይጀምራል',
@@ -178,6 +179,10 @@ export const AM_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.offRoad.idHold': 'በምዝገባዎ ላይ ያለው ብሔራዊ መታወቂያ ወደ ሌላ ሰው ሄዷል (ማጣቀሻ {reference}) — የራስዎን መታወቂያ ካርድ ቁጥር በቅንብሮች ውስጥ በመዝገብ ያስገቡ፣ እንደገና መንዳት ይችላሉ',
   'refuse.driver.offRoad.betweenOwn': 'በFleet ውስጥ አይደሉም — {company}ን በ{day} ለቀዋል፣ እና አንድ Fleet መጀመሪያ ቦታ ሊሰጥዎ ይገባል',
   'refuse.driver.offRoad.betweenTook': 'በFleet ውስጥ አይደሉም — {company} በ{day} አስወጥቶዎታል፣ እና አንድ Fleet መጀመሪያ ቦታ ሊሰጥዎ ይገባል',
+  'refuse.driver.offRoadOf.stopped': 'የSeeBuyGet ሠራተኞች በ{day} ከመንዳት አቁመዋቸዋል፦ {reason}',
+  'refuse.driver.offRoadOf.idHold': 'በምዝገባቸው ላይ ያለው ብሔራዊ መታወቂያ ወደ ሌላ ሰው ሄዷል (ማጣቀሻ {reference}) — የራሳቸውን መታወቂያ ካርድ ቁጥር በቅንብሮቻቸው ውስጥ በመዝገብ ሲያስገቡ እንደገና መንዳት ይችላሉ',
+  'refuse.driver.offRoadOf.betweenOwn': 'በFleet ውስጥ አይደሉም — {company}ን በ{day} ለቀዋል፣ እና አንድ Fleet መጀመሪያ ቦታ ሊሰጣቸው ይገባል',
+  'refuse.driver.offRoadOf.betweenTook': 'በFleet ውስጥ አይደሉም — {company} በ{day} አስወጥቷቸዋል፣ እና አንድ Fleet መጀመሪያ ቦታ ሊሰጣቸው ይገባል',
   'refuse.idNumber.bsn': 'ይህ የኔዘርላንድስ የዜጋ አገልግሎት ቁጥር (BSN) ይመስላል። SeeBuyGet BSN ማስቀመጥ አይፈቀድለትም፦ በምትኩ የመታወቂያ ካርዱን ወይም የፓስፖርቱን ቁጥር ይጻፉ። የሌላ አገር ካርድ ወይም ፓስፖርት ቁጥር ከሆነ ይህንኑ ገልጸው እንደገና ይላኩ።',
   'refuse.idNumber.bsnOnPassport': 'የኔዘርላንድስ ፓስፖርት ቁጥር በሁለት ፊደሎች ይጀምራል። አሃዞች ብቻ ያሉት ቁጥር የዜጋ አገልግሎት ቁጥር (BSN) ነው፤ SeeBuyGet ሊያስቀምጠው አይፈቀድለትም፦ የፓስፖርቱን የራሱን ቁጥር ይጻፉ።',
 };

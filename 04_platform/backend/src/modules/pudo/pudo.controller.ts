@@ -6896,6 +6896,9 @@ export class SbgController {
       if (dto.driverBadgeId && dto.driverBadgeId.trim().toUpperCase() !== own) throw refused('FORBIDDEN', said('refuse.controller.aDriverTakesABagOnto'));
       // 2026-12-04 — onto a vehicle on a shift: a driver with none loaded it onto nothing, past every check of the vehicle
       // (the review of 12-04). Said as it is: not on shift, or what keeps them off the road (the second review of 12-04).
+      // 2026-12-07 — on a shift and kept off the road is DRIVER_OFF_ROAD, which every app shows in the server's words — never
+      // NOT_COUPLED, which an app may say as "You are not on shift" to a driver who is.
+      if (this.fleet.activeForDriver(actor.did!)) this.fleet.assertTakesNew(actor.did!, 'driver');
       if (!this.fleet.resolveBadge(own)) throw refused('NOT_COUPLED', this.fleet.cannotLoadSaid(actor.did!, 'driver'));
       // 2026-12-03 — and the bag's tag in front of their phone: its QR code scanned, or its number typed with the check code.
       return this.mdps.loadBag(stickerParts(code).code, own, dto.observedAt, { driverDid: actor.did!, name: actor.actorName || this.drivers.get(actor.did!).displayName, reading: dto.take, ...phoneAtHandover(actor, dto.position), proof: this.bagProofOf(code, dto.bagQr, dto.bagCheck) });
@@ -7265,7 +7268,7 @@ export class SbgController {
       });
     const chosen = q.driver && dids.has(q.driver) ? drivers.find((d) => d.did === q.driver) : undefined;
     const from = chosen?.location ?? manager.location;
-    const rows = chosen ? this.boardSaidIn(this.dispatch.board({ driverDid: chosen.did, from, radiusKm: q.radiusKm }), req) : [];
+    const rows = chosen ? this.boardSaidIn(this.dispatch.board({ driverDid: chosen.did, from, radiusKm: q.radiusKm, to: 'office' }), req) : [];
     return { drivers, driver: chosen?.did ?? null, from: { ...from, source: chosen?.location ? 'driver' : 'depot' }, rows, total: rows.length };
   }
 
@@ -9194,7 +9197,7 @@ export class SbgController {
     // Judged against the caller's own vehicle unless an operator names someone else's.
     // …and only an operator: a driver named in the request had the board answered for THEIR vehicle, reasons and all.
     const driverDid = actor?.role === 'operator' ? q.driverDid : actor?.did;
-    const items = this.boardSaidIn(this.dispatch.board({ driverDid, from: { lat: Number(q.lat), lng: Number(q.lng) }, radiusKm: q.radiusKm }), req);
+    const items = this.boardSaidIn(this.dispatch.board({ driverDid, from: { lat: Number(q.lat), lng: Number(q.lng) }, radiusKm: q.radiusKm, to: actor?.role === 'operator' ? 'office' : 'driver' }), req);
     return { items, total: items.length };
   }
 

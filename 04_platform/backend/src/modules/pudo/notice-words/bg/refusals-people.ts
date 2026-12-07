@@ -139,6 +139,7 @@ export const BG_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.fleet.cannotLoadNow': 'Не можете да поемете товар сега: {why}',
   'refuse.fleet.cannotLoadStatus': 'Не можете да поемете товар сега: акаунтът ви е {status}.',
   'refuse.fleet.driverCannotLoadNow': 'Този шофьор не може да поеме товар в момента. Офисът му или SeeBuyGet могат да кажат защо.',
+  'refuse.fleet.namedCannotLoadNow': '{name} не може да поеме товар сега: {why}',
   'refuse.fleet.passOfEarlierShift': 'Този код е от по-ранна смяна на този шофьор и вече не работи. Помолете го да отвори отново „Покажи значката ми“ и сканирайте оттам.',
   'refuse.fleet.passNewWhy': 'Напишете защо значката получава нов код: остава в историята на снимката на значката на шофьора',
   'refuse.fleet.passNewNotOnShift': 'Този шофьор не е на смяна, така че няма действащ код на значката: следващата му смяна започва със свой нов код',
@@ -178,6 +179,10 @@ export const BG_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.offRoad.idHold': 'личният номер от Вашата регистрация е отишъл при някой друг (справка {reference}) — запишете номера на собствената си лична карта в Настройки и ще можете отново да шофирате',
   'refuse.driver.offRoad.betweenOwn': 'не сте в автопарк — напуснахте {company} на {day} и първо автопарк трябва да Ви предложи място',
   'refuse.driver.offRoad.betweenTook': 'не сте в автопарк — {company} Ви свали на {day} и първо автопарк трябва да Ви предложи място',
+  'refuse.driver.offRoadOf.stopped': 'служители на SeeBuyGet спряха шофьора от шофиране на {day}: {reason}',
+  'refuse.driver.offRoadOf.idHold': 'личният номер от регистрацията на шофьора е отишъл при някой друг (справка {reference}) — шофьорът може отново да шофира, след като запише номера на собствената си лична карта в Настройки',
+  'refuse.driver.offRoadOf.betweenOwn': 'шофьорът не е в автопарк — напусна {company} на {day} и първо автопарк трябва да предложи място на шофьора',
+  'refuse.driver.offRoadOf.betweenTook': 'шофьорът не е в автопарк — {company} свали шофьора на {day} и първо автопарк трябва да предложи място на шофьора',
   'refuse.idNumber.bsn': 'Това прилича на нидерландски личен номер (BSN). SeeBuyGet няма право да пази BSN: въведете вместо него номера на личната карта или паспорта. Ако това е номер на карта или паспорт от друга държава, посочете го и изпратете отново.',
   'refuse.idNumber.bsnOnPassport': 'Номерът на нидерландски паспорт започва с две букви. Номер само от цифри е личният номер (BSN), който SeeBuyGet няма право да пази: въведете номера на самия паспорт.',
 };

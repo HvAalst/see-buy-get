@@ -647,6 +647,9 @@ export class FleetService {
    * the driver's account is muted (2026-10-22): a mute is the snooze that lasts until they lift it.
    */
   acceptingWork(driverDid: string, now: number = Date.now()): boolean {
+    // 2026-12-07 — and never while kept off the road (an ID hold, a staff stop, a lapsed paper): nothing new is offered to a
+    // driver every door would refuse, so the offers, the bag offers and the staff's list of who could take a bag fall silent.
+    if (!this.takesNew(driverDid, now)) return false;
     if (this.rest?.isResting(driverDid)) return false;
     const active = this.activeForDriver(driverDid);
     if (!active?.snoozedUntil) return true;
@@ -1112,9 +1115,40 @@ export class FleetService {
    */
   cannotLoadSaid(driverDid: string, to: 'driver' | 'counter'): Said {
     if (!this.activeForDriver(driverDid)) return said(to === 'driver' ? 'refuse.fleet.notOnShift' : 'refuse.fleet.driverNotOnShift');
-    if (to === 'counter') return said('refuse.fleet.driverCannotLoadNow');
-    const why = this.drivers.offRoadReasonsSaid?.(driverDid) ?? this.drivers.offRoadReasons(driverDid);
-    return why.length ? said('refuse.fleet.cannotLoadNow', { why: listOf(why, '; ') }) : said('refuse.fleet.cannotLoadStatus', { status: codeSaid('driver', this.drivers.get(driverDid).status) });
+    return this.notTakingSaid(driverDid, to);
+  }
+
+  /**
+   * 2026-12-07 — MAY THIS DRIVER TAKE ON ANYTHING NEW (the owner: "Still many weaknesses, fix them as well" — a driver put on an
+   * ID hold mid-shift could still claim loads): the one answer every door onto new work asks, and every offer, as FP8 does for
+   * the hours. What is aboard is never asked about: a held driver delivers what they carry, hands back what they have not
+   * collected, and starts nothing new.
+   */
+  takesNew(driverDid: string, now: number = Date.now()): boolean {
+    return this.drivers.canOperate(driverDid, now);
+  }
+
+  /**
+   * Why not, said to whoever reads it. The driver: what keeps them off the road. Their office (or staff): the driver by name,
+   * and the same reasons — the office was told of each already. Anyone else — a counter, a poster paying a driver's price —
+   * only that they cannot now: a hold, a stop or a lapsed paper is not said across a counter.
+   */
+  notTakingSaid(driverDid: string, to: 'driver' | 'office' | 'counter', now: number = Date.now()): Said {
+    const driver = this.drivers.find(driverDid);
+    // A counter, or a driver the register no longer has: only that they cannot now.
+    if (to === 'counter' || !driver) return said('refuse.fleet.driverCannotLoadNow');
+    if (to === 'office') {
+      // Said about the driver, after their name: "stopped them", never the driver's own "stopped you".
+      const theirs = this.drivers.offRoadReasonsSaid?.(driverDid, now, 'theirs') ?? this.drivers.offRoadReasons(driverDid, now);
+      return theirs.length ? said('refuse.fleet.namedCannotLoadNow', { name: driver.displayName, why: listOf(theirs, '; ') }) : said('refuse.departure.isNotAnActiveDriver', { name: driver.displayName });
+    }
+    const why = this.drivers.offRoadReasonsSaid?.(driverDid, now) ?? this.drivers.offRoadReasons(driverDid, now);
+    return why.length ? said('refuse.fleet.cannotLoadNow', { why: listOf(why, '; ') }) : said('refuse.fleet.cannotLoadStatus', { status: codeSaid('driver', driver.status) });
+  }
+
+  /** Refused, in the reader's words, when this driver may take on nothing new. Asked before anything is written. */
+  assertTakesNew(driverDid: string, to: 'driver' | 'office' | 'counter', now: number = Date.now()): void {
+    if (!this.takesNew(driverDid, now)) throw refused('DRIVER_OFF_ROAD', this.notTakingSaid(driverDid, to, now));
   }
 
   /**

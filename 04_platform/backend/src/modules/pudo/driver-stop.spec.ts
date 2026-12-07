@@ -74,6 +74,7 @@ describe('a driver stopped by staff, and let drive again', () => {
   let media: MediaService;
   let notifications: NotificationService;
   let dispatcher: NotificationDispatcher;
+  let dispatch: DispatchService;
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -104,6 +105,7 @@ describe('a driver stopped by staff, and let drive again', () => {
     media = moduleRef.get(MediaService);
     notifications = moduleRef.get(NotificationService);
     dispatcher = moduleRef.get(NotificationDispatcher);
+    dispatch = moduleRef.get(DispatchService);
     dispatcher.onModuleInit();
   });
 
@@ -221,6 +223,35 @@ describe('a driver stopped by staff, and let drive again', () => {
     expect(refusal(() => drivers.letDriveAgain(d.did, 'Again.', 'Juma'))).toMatchObject({ code: 'INVALID_STATE', message: expect.stringMatching(/not stopped: there is nothing to lift/) });
     // And a shift starts again.
     expect(fleet.couple(d.did, d.vehicleId)).toMatchObject({ driverDid: d.did });
+  });
+
+  it('2026-12-07: collects nothing new while stopped — the load taken waits to be handed back; the office reads why about the driver, a counter only that they cannot', () => {
+    const office = aFleet();
+    const d = aDriver(office);
+    fleet.couple(d.did, d.vehicleId);
+    const pickup = { lat: -1.2, lng: 36.8 };
+    const load = () => dispatch.registerFreight({ description: 'Machinery', pickupLocation: pickup, pickupLabel: 'Depot', destLabel: 'Site', destLocation: pickup, weightKg: 200, packaging: 'palletised' });
+    const byOffice = { managerDid: office, name: 'Stop Haulage' };
+    const taken = load();
+    const open = load();
+    dispatch.assign(taken.freightId, d.did, byOffice);
+    drivers.stopDriver(d.did, 'The ID shown at Mawe Shop was somebody else’s.', 'Brian', at('2026-12-06T09:00:00.000Z'));
+    expect(fleet.takesNew(d.did)).toBe(false);
+    // The driver: why, in their own words, before anything else a pickup asks.
+    expect(refusal(() => dispatch.pickupFreight(taken.freightId, d.did, {}))).toMatchObject({ code: 'DRIVER_OFF_ROAD', message: 'You cannot take on a load now: SeeBuyGet staff stopped you from driving on 6 Dec 2026: The ID shown at Mawe Shop was somebody else’s.' });
+    // Their office: the driver by name, and why said about them.
+    expect(refusal(() => dispatch.assign(open.freightId, d.did, byOffice))).toMatchObject({ code: 'DRIVER_OFF_ROAD', message: `${d.name} cannot take on a load now: SeeBuyGet staff stopped them from driving on 6 Dec 2026: The ID shown at Mawe Shop was somebody else’s.` });
+    // A counter: only that they cannot — never why, never who.
+    expect(fleet.notTakingSaid(d.did, 'counter')).toEqual({ key: 'refuse.fleet.driverCannotLoadNow' });
+    // A refusal writes nothing; what was taken and not collected is handed back.
+    expect(dispatch.requireFreightPublic(taken.freightId)).toMatchObject({ status: 'claimed', claimedBy: d.did });
+    expect(dispatch.requireFreightPublic(open.freightId).status).toBe('available');
+    expect(dispatch.handBack(taken.freightId, d.did, 'Stopped by staff').status).toBe('available');
+    // Let drive again: the doors open — the next thing a pickup asks is the load-safety checklist.
+    drivers.letDriveAgain(d.did, 'Spoken to them.', 'Juma');
+    expect(fleet.takesNew(d.did)).toBe(true);
+    dispatch.assign(open.freightId, d.did, byOffice);
+    expect(refusal(() => dispatch.pickupFreight(open.freightId, d.did, {}))).toMatchObject({ code: 'SAFETY_CHECK_INCOMPLETE' });
   });
 
   it('lists every stopped driver for staff, the longest stopped first; staff may call while stopped; a closed account takes it away', () => {

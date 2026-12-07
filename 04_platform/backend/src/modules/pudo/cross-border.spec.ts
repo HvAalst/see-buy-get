@@ -1069,6 +1069,13 @@ describe('crossing a border', () => {
       expect(load.vehicle).toMatchObject({ bagPlaces: 15, freeBagPlaces: 15 });
       // Taking it: another fleet's driver is refused; the route's driver takes it, and it is theirs.
       expect(dispatch.takeRoadLoad(theirs.did, [bag.code]).refused[0].why).toMatch(/not waiting for a route your fleet runs/);
+      // 2026-12-07 — the route's driver held for an ID: shown no load to fetch, and refused whole in their own words; nothing is
+      // claimed. An ID of their own on record, the load is theirs to take again.
+      drivers.holdForId(ours.did, { reference: 'ID-ROAD-HELD', at: new Date().toISOString() });
+      expect(dispatch.roadLoad(ours.did).routes).toEqual([]);
+      expect(() => dispatch.takeRoadLoad(ours.did, [bag.code])).toThrow(/^You cannot take on a load now: the national ID on your registration .*ID-ROAD-HELD/);
+      expect(totes.byCodeMaybe(bag.code)?.claimedBy).toBeUndefined();
+      drivers.takeNationalId(ours.did, 'ID-ROAD-OWN');
       expect(dispatch.takeRoadLoad(ours.did, [bag.code, 'BAG-NONE'])).toMatchObject({ taken: [bag.code], refused: [{ code: 'BAG-NONE' }] });
       expect(totes.byCodeMaybe(bag.code)).toMatchObject({ status: 'claimed', claimedBy: ours.did });
       expect(dispatch.roadLoad(ours.did).vehicle?.freeBagPlaces).toBe(14);

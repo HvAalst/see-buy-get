@@ -139,6 +139,7 @@ export const SW_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.fleet.cannotLoadNow': 'Huwezi kuchukua mzigo sasa: {why}',
   'refuse.fleet.cannotLoadStatus': 'Huwezi kuchukua mzigo sasa: akaunti yako iko katika hali {status}.',
   'refuse.fleet.driverCannotLoadNow': 'Dereva huyo hawezi kuchukua mzigo kwa sasa. Ofisi yake au SeeBuyGet wanaweza kueleza sababu.',
+  'refuse.fleet.namedCannotLoadNow': '{name} hawezi kuchukua mzigo sasa: {why}',
   'refuse.fleet.passOfEarlierShift': 'Msimbo huo ni wa zamu ya awali ya dereva huyu na haufanyi kazi tena. Mwombe afungue “Onyesha beji yangu” tena, na uichanganue kutoka hapo.',
   'refuse.fleet.passNewWhy': 'Andika kwa nini beji inapewa msimbo mpya: sababu inabaki kwenye historia ya picha ya beji ya dereva',
   'refuse.fleet.passNewNotOnShift': 'Dereva huyu hayuko kwenye zamu, kwa hivyo hakuna msimbo wa beji unaotumika: zamu yake inayofuata inaanza na msimbo mpya wake yenyewe',
@@ -178,6 +179,10 @@ export const SW_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.offRoad.idHold': 'kitambulisho cha taifa kwenye usajili wako kilienda kwa mtu mwingine (rejea {reference}) — weka namba ya kitambulisho chako mwenyewe kwenye rekodi, kwenye Mipangilio, kisha utaweza kuendesha tena',
   'refuse.driver.offRoad.betweenOwn': 'hauko kwenye kampuni ya magari — uliondoka {company} tarehe {day}, na kampuni ya magari lazima ikupe nafasi kwanza',
   'refuse.driver.offRoad.betweenTook': 'hauko kwenye kampuni ya magari — {company} ilikuondoa tarehe {day}, na kampuni ya magari lazima ikupe nafasi kwanza',
+  'refuse.driver.offRoadOf.stopped': 'wafanyakazi wa SeeBuyGet walimsimamisha kuendesha tarehe {day}: {reason}',
+  'refuse.driver.offRoadOf.idHold': 'kitambulisho cha taifa kwenye usajili wake kilienda kwa mtu mwingine (rejea {reference}) — ataweza kuendesha tena akiweka namba ya kitambulisho chake mwenyewe kwenye rekodi, kwenye Mipangilio yake',
+  'refuse.driver.offRoadOf.betweenOwn': 'hayuko kwenye kampuni ya magari — aliondoka {company} tarehe {day}, na kampuni ya magari lazima impe nafasi kwanza',
+  'refuse.driver.offRoadOf.betweenTook': 'hayuko kwenye kampuni ya magari — {company} ilimwondoa tarehe {day}, na kampuni ya magari lazima impe nafasi kwanza',
   'refuse.idNumber.bsn': 'Hiyo inaonekana kama namba ya huduma ya raia ya Uholanzi (BSN). SeeBuyGet hairuhusiwi kuhifadhi BSN: andika namba ya kitambulisho au pasipoti badala yake. Ikiwa ni namba ya kitambulisho au pasipoti ya nchi nyingine, sema hivyo na uitume tena.',
   'refuse.idNumber.bsnOnPassport': 'Namba ya pasipoti ya Uholanzi huanza na herufi mbili. Namba ya tarakimu pekee ni namba ya huduma ya raia (BSN), ambayo SeeBuyGet hairuhusiwi kuihifadhi: andika namba ya pasipoti yenyewe.',
 };

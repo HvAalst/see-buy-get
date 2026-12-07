@@ -48,6 +48,14 @@ describe('the page Settings opens on', () => {
     expect(firstView(api(), null, null)).toBe('list');
   });
 
+  it('2026-12-07: the ID case, where the account has one — a driver held for an ID opens Settings there in one tap', () => {
+    const held = { account: { idDispute: { reference: 'ID-TEST-HELD' } } } as never;
+    expect(firstView(api(held), null, 'id')).toBe('id');
+    expect(firstView(api(), null, 'id')).toBe('list');
+    // Back from Mollie still comes first.
+    expect(firstView(api({ ...(held as object), mollie: { available: true, via: 'oauth' } } as never), { outcome: 'connected' }, 'id')).toBe('mollie');
+  });
+
   it('the account menu opens Settings on the page a link asks for, and forgets it once closed', () => {
     const menu = readFileSync(join('src/shared/account', 'AccountMenu.tsx'), 'utf8');
     expect(menu).toContain("onLaunch('settings', (page) => { setStartAt(page); setSheet('settings'); })");

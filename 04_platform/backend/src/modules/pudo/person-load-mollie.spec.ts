@@ -61,7 +61,8 @@ function aWorld(opts: { routing?: boolean; currency?: string; connection?: Recor
   };
   const connection = opts.connection === null ? undefined : { payeeId: 'did:drv:piet', via: 'oauth', organization: { id: 'org_piet' }, canReceivePayments: true, testmode: false, connectedAt: '2026-11-01T00:00:00Z', connectedBy: 'Piet', ...(opts.connection ?? {}) };
   const mollie = { cfg: { routing: opts.routing ?? true, testmode: false }, connection: (id: string) => (id === 'did:drv:piet' ? connection : undefined), ownToken: () => ({ bearer: 'live_ours', testmode: false }), api: () => api };
-  const drivers = { payeeOrNone: () => opts.payee ?? { payeeDid: 'did:drv:piet', entityId: 'sbg-nl' } };
+  // 2026-12-07 — the driver may take on new work (PersonLoadPayService.pay asks before anything is kept).
+  const drivers = { payeeOrNone: () => opts.payee ?? { payeeDid: 'did:drv:piet', entityId: 'sbg-nl' }, canOperate: () => true };
   const svc = new PersonLoadPayService(dispatch as never, funding as never, books as never, entities as never, payouts as never, notifications as never, undefined, mollie as never, drivers as never);
   svc.onModuleInit();
   /** The person pays, and the rail says it is paid. */

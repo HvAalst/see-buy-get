@@ -807,20 +807,26 @@ export class DriverService {
     return [`you are not in a fleet — ${how}, and a fleet has to offer you a place first`, ...papers];
   }
 
-  /** The same reasons, each as a phrase said in the reader's language: the English of each is the line offRoadReasons writes. */
-  offRoadReasonsSaid(did: string, now: number = Date.now()): Said[] {
+  /**
+   * The same reasons, each as a phrase said in the reader's language: the English of each is the line offRoadReasons writes.
+   * 2026-12-07 — `theirs`: said ABOUT the driver, after their name, to their office or staff ("stopped them", "their
+   * registration"), never in the driver's own second person. A paper's line and the country's opening read the same to both.
+   */
+  offRoadReasonsSaid(did: string, now: number = Date.now(), voice: 'own' | 'theirs' = 'own'): Said[] {
     const driver = this.drivers.get(did);
     if (!driver) return [];
     const opens = this.notOpenYet(driver);
+    const of = voice === 'theirs';
     const papers: Said[] = [
-      ...(driver.stoppedByStaff ? [said('refuse.driver.offRoad.stopped', { day: dayOfShown(driver.stoppedByStaff.at), reason: driver.stoppedByStaff.reason })] : []),
+      ...(driver.stoppedByStaff ? [said(of ? 'refuse.driver.offRoadOf.stopped' : 'refuse.driver.offRoad.stopped', { day: dayOfShown(driver.stoppedByStaff.at), reason: driver.stoppedByStaff.reason })] : []),
       ...(opens ? [said('refuse.driver.offRoad.opens', { country: countryName(catalogueEntry(opens)?.name ?? opens, opens) })] : []),
-      ...(driver.idHold ? [said('refuse.driver.offRoad.idHold', { reference: driver.idHold.reference })] : []),
+      ...(driver.idHold ? [said(of ? 'refuse.driver.offRoadOf.idHold' : 'refuse.driver.offRoad.idHold', { reference: driver.idHold.reference })] : []),
       ...lapsedOf(driverPapers(driver, now)).map(paperLineSaid),
     ];
     if (!betweenFleets(driver)) return papers;
     const off = driver.removedFrom!;
-    const between = off.reason === 'own' ? said('refuse.driver.offRoad.betweenOwn', { company: off.companyName, day: dayOfShown(off.at) }) : said('refuse.driver.offRoad.betweenTook', { company: off.companyName, day: dayOfShown(off.at) });
+    const words = { company: off.companyName, day: dayOfShown(off.at) };
+    const between = off.reason === 'own' ? said(of ? 'refuse.driver.offRoadOf.betweenOwn' : 'refuse.driver.offRoad.betweenOwn', words) : said(of ? 'refuse.driver.offRoadOf.betweenTook' : 'refuse.driver.offRoad.betweenTook', words);
     return [between, ...papers];
   }
 

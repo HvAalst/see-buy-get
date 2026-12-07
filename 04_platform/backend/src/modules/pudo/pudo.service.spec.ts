@@ -2470,6 +2470,30 @@ describe('PUDO Light', () => {
       expect(ahead.mine(amos.did)).toEqual([]);
     });
 
+    it('2026-12-07: held for their ID, a driver sees only what they took on, takes on nothing new, and the bag for their stop goes to every driver — they are told why', () => {
+      const { shop, dest, walkUp, rider, road } = setUp('PAH5');
+      walkUp('PAH5-W1');
+      // A second stop at the same counter, not taken on by anybody.
+      const other = onboardAgent('PAH5 Other Dest', 'SouthTown', 50);
+      parcels.accept({ agentDid: shop.did, parcelId: 'PAH5-W2', size: 'S', destZone: 'SouthTown', destPudoDid: other.did, senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(shop.did) } as never);
+      const amos = rider('A');
+      expect(ahead.nearRoute(amos.did, road as never).filter((g) => g.agentDid === shop.did).map((g) => g.hopKey).sort()).toEqual([dest.did, other.did].sort());
+      ahead.takeOn(amos.did, shop.did, dest.did);
+      drivers.holdForId(amos.did, { reference: 'ID-PAH5', at: new Date().toISOString() });
+      // What they took on stays theirs to see; nothing new is shown, nor taken on.
+      expect(ahead.nearRoute(amos.did, road as never).filter((g) => g.agentDid === shop.did).map((g) => g.hopKey)).toEqual([dest.did]);
+      expect(ahead.nearPoint(amos.did, shop.location, 5).filter((g) => g.agentDid === shop.did).map((g) => g.hopKey)).toEqual([dest.did]);
+      expect(() => ahead.takeOn(amos.did, shop.did, other.did)).toThrow(/^You cannot take on a load now: the national ID on your registration .*ID-PAH5/);
+      // The bag is given to nobody held: why, in the driver's own words — and it goes to every driver, as when nobody took it on.
+      expect(dispatch.claimBagFor('ANY', amos.did)).toMatchObject({ key: 'refuse.fleet.cannotLoadNow' });
+      const bag = mdps.openShopBag(shop.did, dest.did);
+      mdps.fillShopBag(bag.code, shop.did, 'PAH5-W1');
+      mdps.sealShopBag(bag.code, shop.did, { closure: closedBy(shop.did) });
+      expect(totes.requireByCode(bag.code).claimedBy).toBeUndefined();
+      expect(ahead.mine(amos.did)).toEqual([]);
+      expect(ahead.heldOn(amos.did)).toEqual({ kg: 0, bags: 0 });
+    });
+
     it('a promise ends by itself after 24 hours, and holds no room after it', () => {
       const { shop, dest, walkUp, rider } = setUp('PAH4');
       walkUp('PAH4-W1');
@@ -7254,6 +7278,21 @@ describe('PUDO Light', () => {
       expect(totes.requireByCode(bag.code).haul).toBeUndefined();
     });
 
+    it('2026-12-07: FP8 for a bag as for a load — over the shift limit an offer made earlier is not claimed, and no new one wakes the driver', () => {
+      const dest = onboardAgent('Haul Dest H8', 'SouthTown', 50); agents.setLocation(dest.did, { lat: -1.35, lng: 36.95 });
+      const { origin, d, bag } = bagRun('H8', { destinationNodeId: dest.did });
+      const [offer] = dispatch.suggest(d.did, { from: origin.location, to: dest.location }).filter((o) => o.ref === bag.code);
+      expect(offer).toBeDefined();
+      // Fourteen hours in, the offer still pending: refused before anything is reserved, and the bag stays anybody's.
+      fleet.activeForDriver(d.did)!.startedAt = new Date(Date.now() - 14 * 3_600_000).toISOString();
+      expect(fleet.overHours(d.did)).toBe(true);
+      expect(() => dispatch.claim(offer.offerId)).toThrow(/^On duty 14(\.\d+)? h — over the \d+ h limit/);
+      expect(totes.requireByCode(bag.code)).toMatchObject({ status: 'available' });
+      expect(totes.requireByCode(bag.code).claimedBy).toBeUndefined();
+      // …and the one offer that wakes a driver is not made either.
+      expect(dispatch.offerNear(d.did, origin.location)).toBeNull();
+    });
+
     /*
      * A COURIER'S BIKE BROKEN DOWN WITH THE BAG ABOARD (the user, 2026-10-25: "Split by the road"). The couriers on a
      * shift near it are told; one comes, and with the six digits on the first courier's phone takes the bag — and any
@@ -7461,6 +7500,77 @@ describe('PUDO Light', () => {
         const t = totes.requireByCode(bag.code);
         expect(t.carriedBy).toBe(second.t.did);
         expect(t.haul!.parts).toEqual([expect.objectContaining({ driverDid: first.t.did, basis: 'measured' })]);
+      });
+
+      it('2026-12-07: a courier held for their ID is told of nothing, takes nothing over; the courier whose bike broke down still hands theirs on, held or not', () => {
+        const { origin, dest, d, bag, bikeId } = onTheRoad('BK7');
+        const where = along(origin.location, dest.location, 0.5);
+        fleet.reportLocation(d.did, where);
+        const held = aCourier('BK7H', along(where, dest.location, 0.1));
+        const free = aCourier('BK7F', along(where, dest.location, 0.12));
+        drivers.holdForId(held.did, { reference: 'ID-BK7', at: new Date().toISOString() });
+        const breakdowns = breakdownsOf();
+        const byPhone = { lat: where.lat, lng: where.lng, position: { ...where, accuracyM: 10, fixAt: new Date().toISOString() } };
+        const b = breakdowns.report(bikeId, { by: 'H BK7', byDid: d.did }, { cause: 'tyre', note: 'Flat', ...where });
+        // Told: the courier free to take it on, never the one held.
+        expect(b.couriersTold).toBe(1);
+        expect(breakdowns.toTakeOver(held.did)).toEqual([]);
+        expect(breakdowns.toTakeOver(free.did)).toEqual([expect.objectContaining({ breakdownId: b.breakdownId })]);
+        // Refused in the held courier's own words, before anything moves.
+        expect(() => breakdowns.takeOverByPass(b.breakdownId, held.did, { pass: fleet.handoverPassFor(d.did)!, ...byPhone })).toThrow(/^You cannot take on a load now: the national ID on your registration .*ID-BK7/);
+        expect(totes.requireByCode(bag.code).carriedBy).toBe(d.did);
+        // Held now too, the courier whose bike broke down still hands the bag on: what is aboard is never asked about.
+        drivers.holdForId(d.did, { reference: 'ID-BK7-GIVER', at: new Date().toISOString() });
+        expect(breakdowns.takeOverByPass(b.breakdownId, free.did, { pass: fleet.handoverPassFor(d.did)!, ...byPhone }).moved).toEqual([bag.code]);
+        expect(totes.requireByCode(bag.code).carriedBy).toBe(free.did);
+      });
+
+      it('2026-12-07: the office is not offered a driver held for their ID to take a broken-down truck’s loads, and is told why about them if it names one', () => {
+        const fleetCo = managers.register({ companyName: 'Held Fleet', contactPhone: '+254800777008', ownerFullName: 'O O', ownerNationalId: 'MGR-RESC-8', location: { lat: -1.2, lng: 36.8 }, requirements: { businessRegistrationNo: 'BRN-R8', transportOperatorLicence: 'TOL-R8', taxId: 'TAX-R8' } });
+        managers.submitKyc(fleetCo.did, { businessRegCertRef: 'reg.pdf', operatorLicenceRef: 'lic.pdf', ownerIdRef: 'id.pdf', proofOfAddressRef: 'addr.pdf' });
+        managers.decideKyc(fleetCo.did, true);
+        managers.recordBond(fleetCo.did);
+        const aTrucker = (tag: string) => {
+          const t = drivers.register({ displayName: `Trucker ${tag}`, fullName: `T ${tag}`, nationalId: `DRV-RESC-${tag}`, mobile: `+25493340${tag}`, licenceClasses: ['truck'], licenceNumber: `L-RESC-${tag}`, licenceExpiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString(), criminalRecordClear: true, managerDid: fleetCo.did });
+          drivers.submitKyc(t.did, { idCopyRef: 'i', licenceCopyRef: 'l' });
+          drivers.decideKyc(t.did, true);
+          const truck = vehicles.register({ plate: `RT-${tag}`, vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg: 5000, ownerName: 'X', baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5, toteCapacity: 6, managerDid: fleetCo.did } as never);
+          fleet.couple(t.did, truck.vehicleId);
+          return { t, truck };
+        };
+        const first = aTrucker('81');
+        const held = aTrucker('82');
+        const free = aTrucker('83');
+        const origin = onboardAgent('Held Fleet Origin', 'NorthTown', 50);
+        const dest = onboardAgent('Held Fleet Dest', 'SouthTown', 50);
+        agents.setLocation(dest.did, { lat: -1.35, lng: 36.95 });
+        const bag = totes.register(origin.did);
+        totes.assign(bag.code, dest.did, 'Held Fleet Dest');
+        parcels.accept({ agentDid: origin.did, parcelId: 'HELD-FLEET-1', size: 'M', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(origin.did) });
+        mdps.fillTote(bag.code, 'HELD-FLEET-1');
+        dispatch.release(bag.code);
+        const [offer] = dispatch.suggest(first.t.did, { from: origin.location, to: agents.get(dest.did).location }).filter((o) => o.ref === bag.code);
+        dispatch.claim(offer.offerId);
+        closeForTest(bag.code);
+        mdps.loadBag(bag.code, drivers.get(first.t.did).badgeId!);
+        takenForTest(bag.code);
+        const breakdowns = breakdownsOf();
+        const b = breakdowns.report(first.truck.vehicleId, { by: 'Trucker 81', byDid: first.t.did }, { cause: 'engine', note: 'Overheated' });
+        drivers.holdForId(held.t.did, { reference: 'ID-RT82', at: new Date().toISOString() });
+        // Offered: only the trucker who may take it on.
+        expect(breakdowns.takersFor(first.truck.vehicleId, b.breakdownId).map((x) => x.driverDid)).toEqual([free.t.did]);
+        expect(breakdowns.toTakeOver(held.t.did)).toEqual([]);
+        // Named anyway: refused by name, and why said about the driver — never the driver's own "your".
+        let officeRead = '';
+        try {
+          breakdowns.handOverByOffice(first.truck.vehicleId, b.breakdownId, held.t.did, 'Held Fleet office');
+        } catch (e) {
+          officeRead = (e as Error).message;
+        }
+        expect(officeRead).toMatch(/^Trucker 82 cannot take on a load now: the national ID on their registration went to somebody else \(reference ID-RT82\)/);
+        expect(officeRead).not.toMatch(/\byour\b/);
+        expect(totes.requireByCode(bag.code).carriedBy).toBe(first.t.did);
+        expect(breakdowns.handOverByOffice(first.truck.vehicleId, b.breakdownId, free.t.did, 'Held Fleet office').moved).toEqual([bag.code]);
       });
     });
   });
@@ -8771,6 +8881,19 @@ describe('PUDO Light', () => {
       // …and the live code is not judged by where the phone is (here: still no photograph, so nothing written).
       expect(() => controller.loadBag(two, { bagQr: live(), position: far } as never, asDriver(other.d.did))).toThrow(/Photograph the bag as you take it/);
       expect(() => controller.loadBag(two, { bagCheck: 'ZZZZZZ', take, position: sure(at) } as never, asDriver(other.d.did))).toThrow(/not the check code of bag/);
+      // 2026-12-07 — held for an ID on the shift: DRIVER_OFF_ROAD in their own words, which every app shows as written — not
+      // NOT_COUPLED, which an app may say as "You are not on shift". Nothing is loaded; an ID of their own on record, it is.
+      drivers.holdForId(other.d.did, { reference: 'ID-BAG-HELD', at: new Date().toISOString() });
+      let offRoad: GlosError | undefined;
+      try {
+        controller.loadBag(two, { bagCheck: tag.check, take, position: sure(at) } as never, asDriver(other.d.did));
+      } catch (e) {
+        offRoad = e as GlosError;
+      }
+      expect(offRoad?.code).toBe('DRIVER_OFF_ROAD');
+      expect(offRoad?.message).toMatch(/^You cannot take on a load now: the national ID on your registration .*ID-BAG-HELD/);
+      expect(totes.byCodeMaybe(two)!.status).not.toBe('in_transit');
+      drivers.takeNationalId(other.d.did, 'ID-BAG-OWN');
       controller.loadBag(two, { bagCheck: tag.check, take, position: sure(at) } as never, asDriver(other.d.did));
       expect(totes.byCodeMaybe(two)!.carriedBy).toBe(other.d.did);
       const taken = bagClosures.current(totes.byCodeMaybe(two)!)!.taken!;
@@ -9943,6 +10066,91 @@ describe('PUDO Light', () => {
     expect(fleet.restHoursSince(d.did)).toBeNull();
     fleet.couple(d.did, truck.vehicleId);
     expect(fleet.hoursFor(d.did).over).toBe(false);
+  });
+
+  it('2026-12-07: held for an ID mid-shift, a driver takes on nothing new — no offer, the board says why, every door refuses in its reader’s words — and delivers what is aboard', () => {
+    const d = drivers.register({ displayName: 'HI', fullName: 'H', nationalId: 'ID-HI', mobile: '+254770997', licenceClasses: ['truck'], licenceNumber: 'L-HI', licenceExpiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString(), criminalRecordClear: true });
+    drivers.submitKyc(d.did, { idCopyRef: 'i', licenceCopyRef: 'l' });
+    drivers.decideKyc(d.did, true);
+    const truck = vehicles.register({ plate: 'HI-1', vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg: 10_000, ownerName: 'X', equipment: ['TLT'], baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5 });
+    fleet.couple(d.did, truck.vehicleId);
+    const pickup = { lat: -1.2, lng: 36.8 };
+    const load = (over: { commitMode?: 'negotiate' } = {}) => dispatch.registerFreight({ description: 'Machinery', pickupLocation: pickup, pickupLabel: 'Depot', destLabel: 'Site', destLocation: pickup, weightKg: 200, packaging: 'palletised', ...over });
+    const office = { managerDid: 'did:fleet:office' };
+    const aboard = load();
+    const claimed = load();
+    const open = load();
+    const nego = load({ commitMode: 'negotiate' });
+    const later = load({ commitMode: 'negotiate' });
+    dispatch.assign(aboard.freightId, d.did, office);
+    pickupOk(aboard, d.did);
+    dispatch.assign(claimed.freightId, d.did, office);
+    const offer = dispatch.suggest(d.did, { from: pickup, to: pickup }).find((o) => o.ref === open.freightId)!;
+    expect(offer).toBeDefined();
+    const price = dispatch.propose({ freightId: nego.freightId, driverDid: d.did, from: pickup, price: 90 });
+    // A price the poster answered with one of its own, waiting for the driver to take it.
+    const countered = load({ commitMode: 'negotiate' });
+    const asked = dispatch.propose({ freightId: countered.freightId, driverDid: d.did, from: pickup, price: 95 });
+    dispatch.counterProposal(asked.proposalId, { price: 110 });
+
+    drivers.holdForId(d.did, { reference: 'ID-TEST-HELD', at: new Date().toISOString() });
+    // Nothing new is offered: not the lists, not the one offer that wakes a driver, not the offers made before.
+    expect(fleet.takesNew(d.did)).toBe(false);
+    expect(fleet.acceptingWork(d.did)).toBe(false);
+    expect(dispatch.suggest(d.did, { from: pickup, to: pickup })).toEqual([]);
+    expect(dispatch.suggestNearby(d.did, pickup, 10)).toEqual([]);
+    expect(dispatch.offerNear(d.did, pickup)).toBeNull();
+    expect(dispatch.activeOffersFor(d.did)).toEqual([]);
+    // The board says why on every row, in the take's own words: to the driver, and to their office by name.
+    const row = dispatch.board({ driverDid: d.did, from: pickup }).find((r) => r.freightId === open.freightId)!;
+    expect(row.canTake).toBe(false);
+    expect(row.blockers.find((b) => b.code === 'DRIVER_OFF_ROAD')?.message).toMatch(/^You cannot take on a load now: the national ID on your registration went to somebody else \(reference ID-TEST-HELD\)/);
+    // The office reads it ABOUT the driver: "their registration", never the driver's own "your".
+    const officeRow = dispatch.board({ driverDid: d.did, from: pickup, to: 'office' }).find((r) => r.freightId === open.freightId)!;
+    expect(officeRow.blockers.find((b) => b.code === 'DRIVER_OFF_ROAD')?.message).toMatch(/^HI cannot take on a load now: the national ID on their registration went to somebody else \(reference ID-TEST-HELD\) — they drive again once/);
+    expect(officeRow.blockers.find((b) => b.code === 'DRIVER_OFF_ROAD')?.message).not.toMatch(/\byour\b|\byou\b/);
+    // Every door refuses: the driver's own in their words, the office's by name — and a poster is never told why.
+    expect(() => dispatch.claim(offer.offerId)).toThrow(/You cannot take on a load now: .*ID-TEST-HELD/);
+    expect(() => dispatch.propose({ freightId: later.freightId, driverDid: d.did, from: pickup, price: 80 })).toThrow(/You cannot take on a load now/);
+    expect(() => dispatch.takeCounter(asked.proposalId, d.did)).toThrow(/You cannot take on a load now: .*ID-TEST-HELD/);
+    expect(dispatch.requireFreightPublic(countered.freightId).status).toBe('available');
+    expect(() => dispatch.assign(open.freightId, d.did, office)).toThrow(/HI cannot take on a load now/);
+    let posterRead = '';
+    try {
+      dispatch.acceptProposal(price.proposalId);
+    } catch (e) {
+      posterRead = (e as Error).message;
+    }
+    expect(posterRead).toMatch(/That driver cannot take on a load right now/);
+    expect(posterRead).not.toMatch(/ID-TEST-HELD/);
+    expect(dispatch.requireProposalPublic(price.proposalId).status).toBe('open'); // nothing was written
+    expect(() => pickupOk(claimed, d.did)).toThrow(/You cannot take on a load now/);
+    // What is aboard is delivered; what was claimed and not collected is handed back.
+    expect(deliverOk(aboard, d.did).status).toBe('delivered');
+    expect(dispatch.handBack(claimed.freightId, d.did, 'Held for my ID').status).toBe('available');
+    // An ID of their own on record ends the hold, and the doors open again.
+    drivers.takeNationalId(d.did, 'ID-OWN-HI');
+    expect(fleet.takesNew(d.did)).toBe(true);
+    expect(dispatch.assign(open.freightId, d.did, office).claimedBy).toBe(d.did);
+  });
+
+  it('2026-12-07: a licence that lapses mid-shift closes the same doors at once, not at the next papers sweep — and what is aboard is still delivered', () => {
+    const d = drivers.register({ displayName: 'LL', fullName: 'L', nationalId: 'ID-LL', mobile: '+254770996', licenceClasses: ['truck'], licenceNumber: 'L-LL', licenceExpiresAt: new Date(Date.now() + 3_600_000).toISOString(), criminalRecordClear: true });
+    drivers.submitKyc(d.did, { idCopyRef: 'i', licenceCopyRef: 'l' });
+    drivers.decideKyc(d.did, true);
+    const truck = vehicles.register({ plate: 'LL-1', vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg: 10_000, ownerName: 'X', equipment: ['TLT'], baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5 });
+    fleet.couple(d.did, truck.vehicleId);
+    const pickup = { lat: -1.2, lng: 36.8 };
+    const load = () => dispatch.registerFreight({ description: 'Machinery', pickupLocation: pickup, pickupLabel: 'Depot', destLabel: 'Site', destLocation: pickup, weightKg: 200, packaging: 'palletised' });
+    const aboard = load();
+    const open = load();
+    dispatch.assign(aboard.freightId, d.did, { managerDid: 'did:fleet:office' });
+    pickupOk(aboard, d.did);
+    const lapsed = Date.now() + 2 * 3_600_000;
+    expect(dispatch.suggest(d.did, { from: pickup, to: pickup }, lapsed)).toEqual([]);
+    expect(dispatch.board({ driverDid: d.did, from: pickup }, lapsed).find((r) => r.freightId === open.freightId)!.blockers.find((b) => b.code === 'DRIVER_OFF_ROAD')?.message).toMatch(/licence/i);
+    expect(() => dispatch.assign(open.freightId, d.did, { managerDid: 'did:fleet:office' }, lapsed)).toThrow(/LL cannot take on a load now: .*licence/i);
+    expect(dispatch.deliverFreight(aboard.freightId, d.did, { confirmed: requiredUnloadKeys(), receiverName: 'Wanjiru at the gate', podPhotoId: photoBy(d.did) }, lapsed).status).toBe('delivered');
   });
 
   it('FP8: an upheld claim takes back from the carrier what they were paid for the haul, never more, and the registers show it', () => {
@@ -13915,25 +14123,30 @@ describe('PUDO Light', () => {
   });
 
   it('2026-11-23 — a load from Romania: its UIT on the sender’s row, the taking over refused once it ran out, and a new one from the sender', () => {
+    // A driver on the register (2026-12-07: a taking over asks first whether the driver may take on anything new).
+    const ro = drivers.register({ displayName: 'RO', fullName: 'R', nationalId: 'ID-RO-UIT', mobile: '+254770995', licenceClasses: ['truck'], licenceNumber: 'L-RO', licenceExpiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString(), criminalRecordClear: true });
+    drivers.submitKyc(ro.did, { idCopyRef: 'i', licenceCopyRef: 'l' });
+    drivers.decideKyc(ro.did, true);
+    const drv = ro.did;
     const here = { lat: 44.43, lng: 26.1 };
     const sent = Date.parse('2026-11-23T08:00:00Z');
     const f = dispatch.registerFreight({ description: 'Tiles', pickupLocation: here, pickupLabel: 'Bucharest yard', destLabel: 'Venlo depot', destLocation: here, weightKg: 800, packaging: 'pallet', pickupCountry: 'RO', destCountry: 'NL', postedByDid: 'did:glos:biz-ro', fiscalCodes: fiscalCodesFor({ ro: { code: 'RO1234567890', from: '2026-11-23' } }, { pickupCountry: 'RO', destCountry: 'NL', weightKg: 800 }, { now: sent }) } as never, sent);
     expect(dispatch.postedBy('did:glos:biz-ro', sent)[0].fiscalCodes).toEqual([{ country: 'RO', kind: 'UIT', code: 'RO1234567890', validThrough: '2026-11-27', expiresAt: '2026-11-27T21:59:59.999Z', status: 'valid' }]);
     const stored = dispatch.findFreight(f.freightId)!;
     stored.status = 'claimed';
-    stored.claimedBy = 'did:glos:drv-ro';
+    stored.claimedBy = drv;
     // Changed by hand here, so saved by hand: the driver's loads are read by index (2026-11-29).
     (dispatch as unknown as { freights: Map<string, unknown> }).freights.set(stored.freightId, stored);
     // The driver's card shows it, to show at a check (whether it ran out depends on today, so only the code and its last day).
-    expect(dispatch.claimsFor('did:glos:drv-ro').find((c) => c.ref === f.freightId)?.fiscalCodes).toEqual([expect.objectContaining({ country: 'RO', code: 'RO1234567890', validThrough: '2026-11-27' })]);
+    expect(dispatch.claimsFor(drv).find((c) => c.ref === f.freightId)?.fiscalCodes).toEqual([expect.objectContaining({ country: 'RO', code: 'RO1234567890', validThrough: '2026-11-27' })]);
     const late = Date.parse('2026-11-28T08:00:00Z');
-    expect(() => dispatch.pickupFreight(f.freightId, 'did:glos:drv-ro', undefined, late)).toThrow(/The UIT code RO1234567890 for Romania \(RO e-Transport\) ran out on 2026-11-27: the sender gives a new one/);
+    expect(() => dispatch.pickupFreight(f.freightId, drv, undefined, late)).toThrow(/The UIT code RO1234567890 for Romania \(RO e-Transport\) ran out on 2026-11-27: the sender gives a new one/);
     // Only its sender gives a new one; the one it replaces is kept beside it.
     expect(() => controller.setFreightFiscalCodes(f.freightId, { ro: { code: 'RO5555555555', from: '2026-11-28' } } as never, { role: 'business', did: 'did:glos:someone-else' } as never)).toThrow(/Freight not found/);
     // 2026-11-24 — certified again, as the first was; and told of its end once, within the day before it (FiscalCodeSweeper).
     expect(() => dispatch.setFiscalCodes(f.freightId, 'did:glos:biz-ro', 'Ioana', { ro: { code: 'RO9999999999', from: '2026-11-28' } }, late)).toThrow(/Certify that the codes/);
     expect(dispatch.fiscalCodesToTell(late).map((d) => d.key)).toEqual(['RO:RO1234567890']);
-    expect(dispatch.fiscalCodesToTell(late)[0]).toMatchObject({ freightId: f.freightId, country: 'RO', expired: true, senderDid: 'did:glos:biz-ro', driverDid: 'did:glos:drv-ro' });
+    expect(dispatch.fiscalCodesToTell(late)[0]).toMatchObject({ freightId: f.freightId, country: 'RO', expired: true, senderDid: 'did:glos:biz-ro', driverDid: drv });
     dispatch.markFiscalTold(f.freightId, 'RO:RO1234567890');
     expect(dispatch.fiscalCodesToTell(late)).toEqual([]);
     dispatch.setFiscalCodes(f.freightId, 'did:glos:biz-ro', 'Ioana', { ro: { code: 'RO9999999999', from: '2026-11-28' }, indemnity: true }, late);
@@ -13948,7 +14161,7 @@ describe('PUDO Light', () => {
     expect(stored.fiscalCodes).toEqual([expect.objectContaining({ code: 'RO9999999999', validThrough: '2026-12-02', saidBy: 'Ioana' })]);
     expect(stored.fiscalCodesBefore).toEqual([expect.objectContaining({ code: 'RO1234567890' })]);
     // …and the taking over goes on to its next check.
-    expect(() => dispatch.pickupFreight(f.freightId, 'did:glos:drv-ro', undefined, late)).toThrow(/load-safety checklist/);
+    expect(() => dispatch.pickupFreight(f.freightId, drv, undefined, late)).toThrow(/load-safety checklist/);
   });
 
   it('FB2d: ruling nothing out stores no preference at all', () => {
@@ -14486,6 +14699,14 @@ describe('PUDO Light', () => {
     expect(res.offers.some((o: any) => o.pickupLabel === 'Co-op store')).toBe(false);
     // It names the LATEST it can go — the aged-out date the sweep will enforce, not a guess.
     expect(new Date(res.expected[0].readyBy).getTime()).toBeGreaterThan(Date.now());
+    // 2026-12-07 — held for an ID, the driver is shown no lot coming either: beside "nothing is offered" it would read as work to
+    // plan. An ID of their own on record, it is back.
+    drivers.holdForId(truck.did, { reference: 'ID-F3-HELD', at: new Date().toISOString() });
+    const held: any = controller.suggestWork(truck.did, route as never, asDriver(truck.did));
+    expect(held.expected).toEqual([]);
+    expect(held.offers).toEqual([]);
+    drivers.takeNationalId(truck.did, 'ID-F3-OWN');
+    expect((controller.suggestWork(truck.did, route as never, asDriver(truck.did)) as any).expected).toHaveLength(1);
 
     // Once it posts, it leaves the advisory list and becomes ordinary claimable freight.
     consignments.deposit(lot.code, 'farmer-B', 800); // → full → posts
@@ -15294,6 +15515,22 @@ describe('PUDO Light', () => {
         shownAt.mockRestore();
         expect(replaced).toEqual([expect.objectContaining({ driverDid: rider.did, atName: hub.name, atDid: hub.did })]);
         expect(fleet.handoverPassFor(rider.did)!.slice(-6)).not.toBe(right);
+        // 2026-12-07 — held for an ID meanwhile: the hub reads only that the driver cannot take on a load now — never why, and not
+        // as somebody else's pass — before the pass is tried, so no try is counted. An ID of their own on record, it hands over.
+        drivers.holdForId(rider.did, { reference: 'ID-CPL-HELD', at: new Date().toISOString() });
+        const tried = jest.spyOn(fleet, 'badgeShown');
+        let hubRead = '';
+        try {
+          withLoads.handToDriver(hub.mdpId, id, fleet.handoverQrFor(rider.did)!, 'Floor');
+        } catch (e) {
+          hubRead = (e as Error).message;
+        }
+        expect(hubRead).toMatch(/That driver cannot take on a load right now/);
+        expect(hubRead).not.toMatch(/ID-CPL-HELD/);
+        expect(tried).not.toHaveBeenCalled();
+        tried.mockRestore();
+        expect(parcels.get(id).custody?.at(-1)).not.toMatchObject({ holderKind: 'driver', holderId: rider.did });
+        drivers.takeNationalId(rider.did, 'ID-CPL-OWN');
         expect(withLoads.handToDriver(hub.mdpId, id, fleet.handoverQrFor(rider.did)!, 'Floor')).toEqual([]);
         expect(parcels.get(id).custody?.at(-1)).toMatchObject({ holderKind: 'driver', holderId: rider.did });
         expect(() => withLoads.handToDriver(hub.mdpId, id, fleet.handoverPassFor(rider.did)!, 'Floor')).toThrow(/No box called off here|handed to its driver already/);

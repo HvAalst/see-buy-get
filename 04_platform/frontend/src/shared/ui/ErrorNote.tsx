@@ -127,7 +127,9 @@ const OVERRIDE: Record<string, string> = {
 // SET_ASIDE: which load's driver the box waits for, and where — a store's parcel called off at a hub, going to its door.
 // NOT_NEAR and CHECK_CODE_WRONG (2026-12-03): how far from the bag or vehicle, and whose sticker — the server's to say.
 // UNIT_HELD (2026-12-04): what was found, where, and that it is held — on every screen, not only those that ask (asSaid).
-const SERVER_SAYS = new Set<string>(['PASSWORD_LOCKED', 'LINK_PENDING', 'LINK_EXPIRED','PARCEL_LOST', 'COUNTRY_NOT_OPEN', 'AGREEMENT_REQUIRED', 'NEW_LABEL', 'SET_ASIDE', 'NOT_NEAR', 'CHECK_CODE_WRONG', 'UNIT_HELD']);
+// DRIVER_OFF_ROAD (2026-12-07): why a driver takes on nothing new, in the reader's language and voice — the driver, their office
+// by name, or only "cannot now" across a counter.
+const SERVER_SAYS = new Set<string>(['PASSWORD_LOCKED', 'LINK_PENDING', 'LINK_EXPIRED','PARCEL_LOST', 'COUNTRY_NOT_OPEN', 'AGREEMENT_REQUIRED', 'NEW_LABEL', 'SET_ASIDE', 'NOT_NEAR', 'CHECK_CODE_WRONG', 'UNIT_HELD', 'DRIVER_OFF_ROAD']);
 
 export function errorSentence(error: SbgError): string {
   // A FILE refused for its size or its kind: said with the size and the most where the server gave them (2026-11-02).

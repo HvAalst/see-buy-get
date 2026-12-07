@@ -83,6 +83,11 @@ export interface DriverRecord {
    * starts and no counter hands them anything until staff let them drive again. Who of staff did it is never sent here.
    */
   stoppedByStaff?: { reason: string; at: string };
+  /**
+   * 2026-12-07 — the national ID on their registration went to somebody else: they finish what they carry and start nothing new
+   * until the number of their own ID card is on record (the server refuses every new load and shift in its own words).
+   */
+  idHold?: { reference: string; at: string };
 }
 
 /** R5 — one row of the driver jobs + earnings register (a claimed freight haul). No buyer identity. */

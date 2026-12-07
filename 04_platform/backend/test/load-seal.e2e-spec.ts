@@ -6,6 +6,7 @@ import { AppModule } from '../src/app.module';
 import { BusinessHookService } from '../src/modules/pudo/business-hooks.service';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
 import { AGREED } from './agreed';
+import { approved } from './approved';
 
 /**
  * A SEAL ON A LOAD, over the wire (the user, round 15: "shipper writes driver matches according to iso 17712 including
@@ -39,6 +40,7 @@ describe('a seal on a load, over the wire', () => {
     seq += 1;
     const u = `${tag}${seq}`;
     const r = await http().post('/v1/sbg/drivers/onboard').set(bearer(setupKey)).send({ displayName: name, fullName: `${name} Truck`, nationalId: `DRV-S-${u}`, mobile: `+2547${String(Date.now()).slice(-6)}${seq}`, licenceClasses: ['truck'], licenceNumber: `DL-${u}`, licenceExpiresAt: '2030-01-01' }).expect(201);
+    approved(app, r.body.did);
     const token = (await http().post('/v1/auth/token').send({ role: 'driver', did: r.body.did, type: 'client_credentials' }).expect(201)).body.access_token as string;
     return { did: r.body.did as string, token };
   }

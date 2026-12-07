@@ -41,10 +41,12 @@ describe('when a saved trip runs', () => {
 describe('a driver’s saved trips', () => {
   const drivers: Record<string, { managerDid?: string; jurisdiction?: string }> = { 'did:own': { jurisdiction: 'KE' }, 'did:fleet': { managerDid: 'did:mgr', jurisdiction: 'KE' } };
   let loads = 3;
+  // 2026-12-07 — the drivers kept off the road for now (an ID hold, a staff stop, a lapsed paper).
+  const held = new Set<string>();
   const bells: Array<{ did: string; title: string; body: string; tag: string; link: string }> = [];
   const make = () =>
     new SavedTripService(
-      { get: (did: string) => drivers[did] ?? (() => { throw new Error('No driver'); })() } as never,
+      { get: (did: string) => drivers[did] ?? (() => { throw new Error('No driver'); })(), canOperate: (did: string) => !held.has(did) } as never,
       { countAlong: () => loads } as never,
       { list: () => [] } as never,
       { vehicleForDriver: () => undefined } as never,
@@ -54,6 +56,20 @@ describe('a driver’s saved trips', () => {
   beforeEach(() => {
     bells.length = 0;
     loads = 3;
+    held.clear();
+  });
+
+  it('rings no trip bell for a driver kept off the road, and rings it once they may drive again before the run', () => {
+    const trips = make();
+    const t = trips.saveForDriver('did:own', dto(), THU_1300_EAT);
+    const run = Date.parse(t.next!.at);
+    held.add('did:own');
+    expect(trips.sweep(run - 25 * 60_000)).toBe(0);
+    expect(bells).toHaveLength(0);
+    // Their own ID on record, ten minutes later: the bell rings — nothing was stamped while they were held.
+    held.delete('did:own');
+    expect(trips.sweep(run - 15 * 60_000)).toBe(1);
+    expect(bells[0]).toMatchObject({ did: 'did:own', tag: `trip:${t.tripId}:2026-11-13:before` });
   });
 
   it('saves several, there and back, on the country’s clock or the phone’s; never for a fleet’s driver', () => {
@@ -228,7 +244,7 @@ describe('a fleet’s trips (part 2): set for its drivers, each run posted a wee
   let failWith: string | null = null;
   const make = () =>
     new SavedTripService(
-      { get: (did: string) => drivers[did] ?? (() => { throw new Error('No driver'); })() } as never,
+      { get: (did: string) => drivers[did] ?? (() => { throw new Error('No driver'); })(), canOperate: () => true } as never,
       { countAlong: () => 2 } as never,
       { list: () => [], get: (id: string) => vehicles[id] ?? (() => { throw new Error('No vehicle'); })() } as never,
       { vehicleForDriver: () => undefined } as never,

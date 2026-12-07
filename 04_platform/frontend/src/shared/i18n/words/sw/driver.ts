@@ -263,6 +263,8 @@ export const words: Record<string, string> = {
   "driver.home.restTellMe": "Niambie ninapoweza kuanza",
   "driver.home.hoursOverTitle": "Umezidi kikomo cha saa",
   "driver.home.hoursOverDetail": "Umekuwa kazini zaidi ya saa {limit}. Fikisha kilichopakiwa, kisha umalize zamu na upumzike saa {rest} — hakuna mzigo mpya unaotolewa wala kuchukuliwa hadi wakati huo.",
+  "driver.home.notTakingTitle": "Huwezi kuchukua mizigo mipya sasa",
+  "driver.home.notTakingDeliver": "Fikisha unachobeba. Hakuna kipya kinachotolewa kwako wala kuchukuliwa hadi hili lirekebishwe.",
   "driver.home.vehicleOffRoad": "Limesimamishwa",
   "driver.home.allOffRoad": "Hakuna gari lako la kawaida linaloweza kuchukuliwa leo: yamesimamishwa hadi ofisi irekodi hati iliyohuishwa, au yako na watu wengine. Changanua jingine ikiwa unalichukua.",
   "driver.home.orScan": "Au changanua gari jingine",

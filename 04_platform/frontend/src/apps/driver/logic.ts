@@ -355,6 +355,17 @@ export function canStartShift(status: DriverStatus | undefined): boolean {
 }
 
 /**
+ * 2026-12-07 — WHY NOTHING NEW REACHES THIS DRIVER (the owner: "Still many weaknesses, fix them as well"): held for an ID, or a
+ * paper lapsed (the server refuses every new load and shift in its own words). Said on the home screen before they try, on a shift
+ * or off it. Null while they may take on new work.
+ */
+export function notTakingNew(driver: { idHold?: { reference: string }; offRoad?: string[] } | null | undefined): 'held' | 'papers' | null {
+  if (driver?.idHold) return 'held';
+  if (driver?.offRoad?.length) return 'papers';
+  return null;
+}
+
+/**
  * 2026-12-06 — STOPPED BY SEEBUYGET STAFF (the owner: "fix all as recommended", the first): when, staff's own words as written,
  * and who to ask. A fleet's driver asks their office, which was told; a courier writes to SeeBuyGet from the help. Who of staff
  * did it is never said: the server does not send it.

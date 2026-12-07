@@ -71,6 +71,9 @@ export class ForthcomingService {
   nearRoute(driverDid: string, route: RoutePlan, now: number = Date.now()): ExpectedLoad[] {
     const vehicle = this.fleet.vehicleForDriver(driverDid);
     if (!vehicle) return [];
+    // 2026-12-07 — nor to a driver kept off the road: the screen says why nothing is offered, and a list of what is coming beside it
+    // would read as work they could plan to take.
+    if (!this.fleet.takesNew(driverDid, now)) return [];
 
     return this.consignments
       .list({ status: 'open' })

@@ -3,6 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
+import { DriverService } from '../src/modules/pudo/driver.service';
 import { EntityService } from '../src/foundation/entity/entity.service';
 import { AGREED } from './agreed';
 
@@ -71,7 +72,13 @@ describe('a seal where the country requires one, over the wire', () => {
     const abroad = await post('UG');
     const home = await post('KE');
     const dispatch = app.get(DispatchService);
-    const driverDid = 'did:glos:seal-rule-driver';
+    // A driver on the register, cleared to drive: since 2026-12-07 a taking over first asks whether the driver may take on
+    // anything new, and a driver nobody registered may not.
+    const drivers = app.get(DriverService);
+    const dn = digits();
+    const driverDid = drivers.register({ displayName: 'Seal', fullName: 'Seal Rule Driver', nationalId: `DRV-SR-${dn}`, mobile: `+2547${dn}4`, licenceClasses: ['truck'], licenceNumber: `DL-SR-${dn}`, licenceExpiresAt: '2030-01-01', criminalRecordClear: true }).did;
+    drivers.submitKyc(driverDid, { idCopyRef: 'i', licenceCopyRef: 'l' });
+    drivers.decideKyc(driverDid, true);
     // Changed by hand, so saved by hand: a driver's loads are read by index (2026-11-29).
     for (const id of [abroad, home]) {
       Object.assign(dispatch.requireFreightPublic(id), { status: 'claimed', claimedBy: driverDid });

@@ -135,6 +135,16 @@ describe('blockersFor (FB1)', () => {
     expect(codes(blockersFor(load(), null, { ...ok, declaration: words }))).toEqual(['DECLARATION_REQUIRED', 'NO_VEHICLE']);
   });
 
+  it('2026-12-07: a driver kept off the road — DRIVER_OFF_ROAD in the take’s own words, first, with or without a lorry, and nothing takeable', () => {
+    const words = 'You cannot take on a load now: the national ID on your registration went to somebody else (reference ID-TEST-HELD)';
+    const coupled = blockersFor(load({ weightKg: 20_000 }), truck(), { ...ok, ratingBelowFloor: true, offRoad: words });
+    expect(coupled[0]).toEqual({ kind: 'resolvable', code: 'DRIVER_OFF_ROAD', message: words });
+    expect(codes(coupled)).toEqual(['DRIVER_OFF_ROAD', 'RATING_BELOW_FLOOR', 'OVER_VEHICLE_CAPACITY']);
+    expect(takeable(blockersFor(load(), truck(), { ...ok, offRoad: words }))).toBe(false);
+    // No lorry lifts a hold: said before "couple to a vehicle".
+    expect(codes(blockersFor(load(), null, { ...ok, offRoad: words }))).toEqual(['DRIVER_OFF_ROAD', 'NO_VEHICLE']);
+  });
+
   it('every kind it can emit is one the screen knows how to describe', () => {
     for (const kind of BLOCKER_KINDS) expect(BLOCKER_KIND_MEANING[kind]).toBeTruthy();
   });

@@ -156,7 +156,8 @@ export class FleetRosterService {
     return this.drivers
       .list({ managerDid: fleetDid })
       // 2026-12-06 — a driver staff stopped drives no day until they are let drive again, as a suspended one did not.
-      .filter((d) => d.status === 'ACTIVE' && !d.stoppedByStaff)
+      // 2026-12-07 — nor one held for an ID, until an ID of their own is on record.
+      .filter((d) => d.status === 'ACTIVE' && !d.stoppedByStaff && !d.idHold)
       .sort((a, b) => a.displayName.localeCompare(b.displayName, undefined, { numeric: true }));
   }
 }

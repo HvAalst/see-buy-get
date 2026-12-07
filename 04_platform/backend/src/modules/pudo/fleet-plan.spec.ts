@@ -1129,6 +1129,21 @@ describe('a fleet’s plan for a day', () => {
       expect(plan.roster).toEqual({ source: 'everyone', names: [crew[0].displayName, crew[2].displayName] });
     });
 
+    it('2026-12-07: leaves a driver held for an ID out of the day — rostered or not — until an ID of their own is on record', () => {
+      const { fleet, crew, ask } = threeOfEach();
+      drivers.holdForId(crew[1].did, { reference: 'ID-PLAN-HELD', at: new Date().toISOString() });
+      // No roster: every active driver but the one held.
+      const plan = plans.propose(fleet.did, ask);
+      expect(plan.totals.drivers).toBe(2);
+      expect(plan.roster).toEqual({ source: 'everyone', names: [crew[0].displayName, crew[2].displayName] });
+      // Rostered: not counted, not listed.
+      roster.set(fleet.did, tomorrow(), [crew[0].did, crew[2].did], 'Amina');
+      expect(roster.view(fleet.did, tomorrow()).list.map((d) => d.driverDid)).not.toContain(crew[1].did);
+      // An ID of their own on record: counted again.
+      drivers.takeNationalId(crew[1].did, 'ID-OWN-PLAN');
+      expect(plans.propose(fleet.did, ask).totals.drivers).toBe(3);
+    });
+
     it('is refused whole, before anything is kept: a day gone, a day too far off, a driver not active or not this fleet’s', () => {
       const { fleet, crew } = threeOfEach();
       const other = aFleet('Pwani Haulage');

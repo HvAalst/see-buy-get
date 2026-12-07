@@ -62,6 +62,8 @@ describe('a link that opens a page of Settings (?settings=payout|mollie)', () =>
   it('reads only the pages Settings has, and leaves the address clean', () => {
     expect(intentOf('/?settings=mollie')).toEqual({ settings: 'mollie' });
     expect(intentOf('/?settings=payout')).toEqual({ settings: 'payout' });
+    // 2026-12-07 — and the ID case, where a driver held for an ID ends the hold.
+    expect(intentOf('/?settings=id')).toEqual({ settings: 'id' });
     expect(intentOf('/?settings=close')).toBeNull();
     expect(withoutIntent('https://app.test/driver/?settings=payout&x=1')).toBe('/driver/?x=1');
   });

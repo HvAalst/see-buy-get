@@ -268,6 +268,8 @@ export class VehicleBreakdownService {
    * the driver they broke down under — never the one they are out in themselves. Nothing while they are not on a shift.
    */
   toTakeOver(takerDid: string): BreakdownToTakeOver[] {
+    // 2026-12-07 — nothing to a driver kept off the road: taking them over would be refused.
+    if (!this.fleet.takesNew(takerDid)) return [];
     const shift = this.fleet.activeForDriver(takerDid);
     const mine = shift ? this.vehicles.get(shift.vehicleId) : undefined;
     if (mine && !mine.managerDid) return this.courierTakeOvers(takerDid, mine.vehicleId, shift!.location);
@@ -323,7 +325,7 @@ export class VehicleBreakdownService {
     return this.fleet
       .onShiftNear(point, TAKEOVER_NEAR_KM)
       .map((vehicleId) => ({ vehicleId, shift: this.fleet.activeForVehicle(vehicleId) }))
-      .filter(({ vehicleId, shift }) => shift && shift.location && shift.driverDid !== exceptDid && !this.vehicles.get(vehicleId).managerDid && this.vehicles.isUsable(vehicleId))
+      .filter(({ vehicleId, shift }) => shift && shift.location && shift.driverDid !== exceptDid && !this.vehicles.get(vehicleId).managerDid && this.vehicles.isUsable(vehicleId) && this.fleet.takesNew(shift.driverDid))
       .map(({ shift }) => ({ driverDid: shift!.driverDid, km: Math.round(haversineKm(shift!.location!, point) * 10) / 10 }))
       .sort((x, y) => x.km - y.km);
   }
@@ -337,7 +339,8 @@ export class VehicleBreakdownService {
       .list({ managerDid: v.managerDid })
       .filter((d) => d.did !== b.driverDid)
       .map((d) => ({ d, shift: this.fleet.activeForDriver(d.did) }))
-      .filter(({ shift }) => shift && shift.vehicleId !== v.vehicleId && this.vehicles.isUsable(shift.vehicleId))
+      // 2026-12-07 — and only a driver who may take on something new: the office is not offered one the hand-over would refuse.
+      .filter(({ d, shift }) => shift && shift.vehicleId !== v.vehicleId && this.vehicles.isUsable(shift.vehicleId) && this.fleet.takesNew(d.did))
       .map(({ d, shift }) => ({ driverDid: d.did, driverName: d.displayName, vehicleId: shift!.vehicleId, plate: this.vehicles.get(shift!.vehicleId).plate, roomKg: this.dispatch.remainingCapacity(d.did) }));
   }
 
@@ -355,7 +358,7 @@ export class VehicleBreakdownService {
     const b = this.breakdowns.get(breakdownId);
     if (!b) throw refused('NOT_FOUND', said('refuse.breakdown.noSuchBreakdown'));
     if ((input.lat === undefined) !== (input.lng === undefined)) throw refused('INVALID_INPUT', said('refuse.breakdown.aPositionIsALatitude'), { field: 'lat' });
-    const plan = this.planHandover(b, takerDid, said('refuse.breakdown.youAreNotOnAShift'));
+    const plan = this.planHandover(b, takerDid, said('refuse.breakdown.youAreNotOnAShift'), 'driver');
     // 2026-12-04 — the act timed by the phone's own clock, as its reading is, and never later than now: a phone whose clock ran
     // a little slow had its fresh reading judged old by ours, as a bag load never did (the review of 12-04).
     const told = Date.parse(input.observedAt ?? '');
@@ -393,15 +396,18 @@ export class VehicleBreakdownService {
    */
   handOverByOffice(vehicleId: string, breakdownId: string, toDriverDid: string, by: string, now: number = Date.now()): TakeOverResult {
     const b = this.find(vehicleId, breakdownId);
-    const plan = this.planHandover(b, toDriverDid, said('refuse.breakdown.thatDriverIsNotOnA'));
+    const plan = this.planHandover(b, toDriverDid, said('refuse.breakdown.thatDriverIsNotOnA'), 'office');
     return this.carryOut(b, plan, { proof: 'office', by, ...(b.location ? { location: b.location } : {}) }, now);
   }
 
   /** Everything that can say no, asked before anything moves: who, which vehicle, what is left, room and fitness for it all. */
-  private planHandover(b: VehicleBreakdown, takerDid: string, notOnShift: Said): { v: Vehicle; to: Vehicle; taker: { did: string; displayName: string }; loads: Load[] } {
+  private planHandover(b: VehicleBreakdown, takerDid: string, notOnShift: Said, voice: 'driver' | 'office'): { v: Vehicle; to: Vehicle; taker: { did: string; displayName: string }; loads: Load[] } {
     const v = this.vehicles.get(b.vehicleId);
     if (!b.driverDid) throw refused('INVALID_STATE', said('refuse.breakdown.nobodyWasOutInWhen', { plate: v.plate }));
     if (takerDid === b.driverDid) throw refused('INVALID_INPUT', said('refuse.breakdown.theLoadsAreAlreadyWith', { name: b.driverName ?? 'that driver' }));
+    // 2026-12-07 — the TAKER takes on new loads, so not while kept off the road: in their words, or by name to the office. The
+    // driver handing over is never asked: giving what they carry to someone who may take it is finishing, not starting.
+    this.fleet.assertTakesNew(takerDid, voice);
     const shift = this.fleet.activeForDriver(takerDid);
     if (!shift) throw refused('INVALID_STATE', notOnShift);
     const to = this.vehicles.get(shift.vehicleId);

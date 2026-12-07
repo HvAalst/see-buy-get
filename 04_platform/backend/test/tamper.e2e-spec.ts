@@ -7,6 +7,7 @@ import { ParcelService } from '../src/modules/pudo/parcel.service';
 import { contentPhotoOver, CONTENTS_PNG } from './content-photo';
 import { declared } from './declared';
 import { AGREED } from './agreed';
+import { approved } from './approved';
 import { ToteService } from '../src/modules/pudo/tote.service';
 
 /**
@@ -68,6 +69,7 @@ describe('the tamper protocol, over the wire', () => {
     seq += 1;
     const u = `${tag}${seq}`;
     const r = await http().post('/v1/sbg/drivers/onboard').set(operator).send({ displayName: name, fullName: `${name} Truck`, nationalId: `DRV-T-${u}`, mobile: `+2547${digits().slice(-6)}${seq}`, licenceClasses: ['truck'], licenceNumber: `DL-${u}`, licenceExpiresAt: '2030-01-01' }).expect(201);
+    approved(app, r.body.did);
     const token = (await http().post('/v1/auth/token').send({ role: 'driver', did: r.body.did, type: 'client_credentials' }).expect(201)).body.access_token as string;
     return { did: r.body.did as string, token: bearer(token) };
   }

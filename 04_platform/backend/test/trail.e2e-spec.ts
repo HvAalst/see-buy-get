@@ -7,6 +7,7 @@ import { NoteArchiveService } from '../src/modules/pudo/note-archive.service';
 import { TamperService } from '../src/modules/pudo/tamper.service';
 import { LoadSealService } from '../src/modules/pudo/load-seal.service';
 import { AGREED } from './agreed';
+import { approved } from './approved';
 
 /**
  * THE TRAIL, over the wire (the ISO 28000 check: "anchor custody, loads, seals and the documents' fingerprints"). A load
@@ -68,7 +69,8 @@ describe('the trail, over the wire', () => {
     const shot = async () => ({ loadedOpen: await photo(biz, 'seal'), closedWithSeal: await photo(biz, 'seal'), sealCloseUp: await photo(biz, 'seal') });
     const seal = (await http().post(`/v1/sbg/dispatch/freight/${freightId}/seals`).set(biz).send({ number: 'KE 7777-001', sealClass: 'H', appliedBy: 'sender', photos: await shot() }).expect(201)).body;
     const d = await http().post('/v1/sbg/drivers/onboard').set(operator).send({ displayName: 'Mutua', fullName: 'Mutua Truck', nationalId: `DRV-TR-${tag}`, mobile: `+2547${digits().slice(-6)}9`, licenceClasses: ['truck'], licenceNumber: `DL-TR-${tag}`, licenceExpiresAt: '2030-01-01' }).expect(201);
-    const driver = bearer((await http().post('/v1/auth/token').send({ role: 'driver', did: d.body.did, type: 'client_credentials' }).expect(201)).body.access_token);
+    approved(app, d.body.did);
+    const driver =bearer((await http().post('/v1/auth/token').send({ role: 'driver', did: d.body.did, type: 'client_credentials' }).expect(201)).body.access_token);
     const dispatch = app.get(DispatchService);
     const store = (dispatch as unknown as { freights: { get(id: string): Record<string, unknown>; set(id: string, f: Record<string, unknown>): void } }).freights;
     store.set(freightId, { ...store.get(freightId), status: 'claimed', claimedBy: d.body.did, claimedAt: new Date(Date.now() - 3_600_000).toISOString() });

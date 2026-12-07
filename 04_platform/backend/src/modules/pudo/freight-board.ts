@@ -146,6 +146,8 @@ export function blockersFor(
     ratingBelowFloor: boolean;
     /** FP8 — over the shift's hours limit: the vehicle is fine, the day is not. */
     overHours?: boolean;
+    /** 2026-12-07 — the driver is kept off the road (an ID hold, a staff stop, a lapsed paper): the take's own words. */
+    offRoad?: string | Said;
     /** Round 39 — the security declaration of whoever answers for the driver is not in force: the take's own words. */
     declaration?: string | Said;
     /** The sender asks for checked insurance cover and whoever answers for this driver holds none (2026-10-28): the take's words. */
@@ -190,6 +192,8 @@ export function blockersFor(
      * licence is a wasted trip, which is the opposite of what this board is for.
      */
     out.push(...(ctx.routeBlockers ?? []).filter((b) => b.code === 'NO_TRANSIT_AUTHORITY').map(routeBlockerOf));
+    // 2026-12-07 — and a driver kept off the road: no lorry lifts an ID hold or a lapsed paper.
+    if (ctx.offRoad) out.push(blockerOf('resolvable', 'DRIVER_OFF_ROAD', ctx.offRoad));
     // Round 39 — and the security declaration: no lorry makes it signed.
     if (ctx.declaration) out.push(blockerOf('resolvable', 'DECLARATION_REQUIRED', ctx.declaration));
     // …and cover: no lorry gives a carrier insurance it does not hold.
@@ -204,6 +208,8 @@ export function blockersFor(
     return out;
   }
 
+  // 2026-12-07 — first, because it is first at every take: whatever else fits, nothing new is taken while it stands.
+  if (ctx.offRoad) out.push(blockerOf('resolvable', 'DRIVER_OFF_ROAD', ctx.offRoad));
   if (ctx.ratingBelowFloor) {
     out.push(blockerOf('resolvable', 'RATING_BELOW_FLOOR', said('board.ratingBelowFloor')));
   }

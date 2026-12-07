@@ -1261,6 +1261,8 @@ export class DispatchService {
   offerNear(driverDid: string, point: GeoPoint, now: number = Date.now()): Offer | null {
     const vehicle = this.fleet.vehicleForDriver(driverDid);
     if (!vehicle) return null;
+    // 2026-12-07 — FP8 here too: the one offer that wakes a driver was the one still made past the shift limit.
+    if (this.fleet.overHours(driverDid, now)) return null;
     if (!this.fleet.acceptingWork(driverDid, now)) return null; // a snooze must silence the phone above all
     const remaining = this.remainingCapacity(driverDid);
     const remainingTotes = this.remainingTotes(driverDid);
@@ -1516,8 +1518,15 @@ export class DispatchService {
     const offer = this.requireOffer(offerId);
     if (offer.status === 'expired' || new Date(offer.expiresAt).getTime() <= now) { offer.status = 'expired'; throw refused('WINDOW_EXPIRED', said('refuse.dispatch.offerHasLapsedAutoIgnored')); }
     if (offer.status !== 'pending') throw refused('INVALID_STATE', said('refuse.dispatch.offerIs', { status: codeSaid('offer', offer.status) }));
+    // 2026-12-07 — kept off the road since the offer was made (an ID hold, a staff stop, a lapsed paper): nothing new is taken.
+    this.fleet.assertTakesNew(offer.driverDid, 'driver', now);
     const vehicle = this.fleet.vehicleForDriver(offer.driverDid);
     if (!vehicle) throw refused('NOT_COUPLED', said('refuse.dispatch.driverIsNoLongerCoupled'));
+    // 2026-12-07 — FP8 for a bag as for a load (lockFreightToDriver asks it of freight): over the shift limit, no bag is reserved.
+    if (offer.kind === 'tote' && this.fleet.overHours(offer.driverDid, now)) {
+      const h = this.fleet.hoursFor(offer.driverDid, now);
+      throw refused('HOURS_EXCEEDED', said('refuse.dispatch.onDutyHOverThe', { onDuty: h.onDuty, limit: h.limit }));
+    }
     if (offer.weightKg > this.remainingCapacity(offer.driverDid)) throw refused('CAPACITY_EXCEEDED', said('refuse.dispatch.notEnoughRemainingCapacityFor'));
     // …and room in the hold for one more BAG. Kilos are not the binding constraint on a line-haul: a driver
     // claiming from a coffee table could reserve twenty bags of letters against a weight limit they never
@@ -1639,6 +1648,10 @@ export class DispatchService {
       const h = this.fleet.hoursFor(driverDid, now);
       throw refused('HOURS_EXCEEDED', said('refuse.dispatch.onDutyHOverThe', { onDuty: h.onDuty, limit: h.limit }));
     }
+    // 2026-12-07 — and a driver kept off the road takes on nothing new, by whichever door: the office hears the driver's name and
+    // why (it was told of each already); a poster accepting a price, only that the driver cannot now. The doors a driver uses
+    // themselves ask it first, in their own words.
+    this.fleet.assertTakesNew(driverDid, office ? 'office' : 'counter', now);
     // Round 39 — no load is taken on without the security declaration of whoever answers for the driver: their fleet's,
     // or their own when they ride for themselves. Every door onto a load comes through here.
     this.declarations?.assertMayCarry(driverDid, now);
@@ -1755,7 +1768,7 @@ export class DispatchService {
    * A claimed load is genuinely gone and is not shown: "show everything" means every load in the market, not
    * every load that ever existed.
    */
-  board(input: { driverDid?: string; from: GeoPoint; radiusKm?: number }, now: number = Date.now()): BoardRow[] {
+  board(input: { driverDid?: string; from: GeoPoint; radiusKm?: number; to?: 'driver' | 'office' }, now: number = Date.now()): BoardRow[] {
     this.publishReady(now);
     this.publishReadyFreight(now);
     const vehicle = input.driverDid ? this.fleet.vehicleForDriver(input.driverDid) ?? null : null;
@@ -1763,6 +1776,8 @@ export class DispatchService {
     const remainingKg = input.driverDid ? this.remainingCapacity(input.driverDid) : 0;
     const ratingBelowFloor = input.driverDid ? belowFloor(this.ratings.driverRating(input.driverDid)) : false;
     const overHours = input.driverDid ? this.fleet.overHours(input.driverDid, now) : false; // FP8
+    // 2026-12-07 — kept off the road: every row says why in the take's own words — to the driver, or their office by name.
+    const offRoad = input.driverDid && !this.fleet.takesNew(input.driverDid, now) ? this.fleet.notTakingSaid(input.driverDid, input.to ?? 'driver', now) : undefined;
     // Round 39 — the take refuses a load without the declaration of whoever answers for this driver: the board says so too.
     // 2026-11-29 — as a phrase where the refusal has one (the board says it in the driver's language), else its English as before.
     let declaration: string | Said | undefined = input.driverDid ? this.declarations?.carryRefusal(input.driverDid, now) : undefined;
@@ -1821,6 +1836,7 @@ export class DispatchService {
           remainingKg,
           ratingBelowFloor,
           overHours,
+          offRoad,
           declaration,
           // 2026-11-29 — each as its phrase (the English is the same), so the board says it in the driver's language.
           cover: input.driverDid ? this.coverRefusalSaid(input.driverDid, f, now) : undefined,
@@ -2068,6 +2084,8 @@ export class DispatchService {
     if (!Number.isFinite(input.price) || input.price <= 0) throw refused('INVALID_INPUT', said('refuse.dispatch.nameAPriceAboveZero'));
     // Gate the driver the same way the board does, so a proposal cannot be made by someone who could never be
     // accepted — a shipper reading bids they are not allowed to take is worse than an empty list.
+    // 2026-12-07 — and not by a driver kept off the road: a price nobody could accept is not put in front of the poster.
+    this.fleet.assertTakesNew(input.driverDid, 'driver', now);
     const vehicle = this.fleet.vehicleForDriver(input.driverDid);
     if (!vehicle) throw refused('NOT_COUPLED', said('refuse.dispatch.coupleToAVehicleBefore'));
     // The same capacity and capability checks acceptance makes, asked at the door. Found in the browser pass:
@@ -3311,6 +3329,8 @@ export class DispatchService {
     if (p.driverDid !== driverDid) throw refused('FORBIDDEN', said('refuse.dispatch.thatPriceIsNotYours'));
     if (p.status !== 'open') throw refused('INVALID_STATE', said('refuse.dispatch.proposalIs', { status: codeSaid('proposal', p.status) }));
     if (!p.counter) throw refused('INVALID_STATE', said('refuse.dispatch.thePosterHasNotAnswered'));
+    // 2026-12-07 — kept off the road: the price back is not taken, and a poster is not asked to pay for a load nobody may carry.
+    this.fleet.assertTakesNew(driverDid, 'driver', now);
     // 2026-11-13 — a load paid first: taking the price back makes it the person's to pay, and the load is committed when it is.
     const f = this.requireFreight(p.freightId);
     if (f.escrow) {
@@ -3328,6 +3348,8 @@ export class DispatchService {
     const p = this.requireProposal(proposalId);
     if (p.status !== 'open') throw refused('INVALID_STATE', said('refuse.dispatch.proposalIs', { status: codeSaid('proposal', p.status) }));
     const f = this.requireFreight(p.freightId);
+    // 2026-12-07 — the driver was kept off the road after naming the price: the poster hears only that they cannot now.
+    this.fleet.assertTakesNew(p.driverDid, 'counter', now);
     const vehicle = this.fleet.vehicleForDriver(p.driverDid);
     if (!vehicle) throw refused('NOT_COUPLED', said('refuse.dispatch.thatDriverIsNoLonger'));
     if (f.weightKg > this.remainingCapacity(p.driverDid)) throw refused('CAPACITY_EXCEEDED', said('refuse.dispatch.thatDriverNoLongerHas'));
@@ -3388,6 +3410,8 @@ export class DispatchService {
     // P1 — whose order it is comes before anything about the truck: another fleet learns nothing about whether it fits.
     if (f.status === 'ordered' && this.carrierOfOrder(f) !== by.managerDid) throw refused('FORBIDDEN', said('refuse.dispatch.thisIsAnOrderUnder'));
     if (f.status === 'ordered' && (f.handOn?.state === 'offered' || f.handOn?.onward)) throw refused('INVALID_STATE', said('refuse.dispatch.thisOrderIsOnOffer2'));
+    // 2026-12-07 — a driver kept off the road is given nothing new: the office reads the driver's name and why.
+    this.fleet.assertTakesNew(driverDid, 'office', now);
     const vehicle = this.fleet.vehicleForDriver(driverDid);
     if (!vehicle) throw refused('NOT_COUPLED', said('refuse.dispatch.thatDriverIsNotOn2'));
     if (commitModeOf(f) === 'negotiate') throw refused('NEGOTIATION_REQUIRED', said('refuse.dispatch.thisLoadIsPostedFor2'));
@@ -3474,6 +3498,8 @@ export class DispatchService {
 
   /** Offers still awaiting an answer (lapsed ones are reported as auto-ignored). */
   activeOffersFor(driverDid: string, now: number = Date.now()): Offer[] {
+    // 2026-12-07 — none while kept off the road: an offer made before the hold would only be refused when taken.
+    if (!this.fleet.takesNew(driverDid, now)) return [];
     const live: Offer[] = [];
     for (const o of this.offers.values()) {
       if (o.driverDid !== driverDid) continue;
@@ -3511,6 +3537,13 @@ export class DispatchService {
    */
   claimBagFor(code: string, driverDid: string, now: number = Date.now()): SayValue | undefined {
     // 2026-11-27 — why not, as phrases where the words are ours, so the driver reads it in their language (details.ts).
+    // 2026-12-07 — a driver kept off the road since taking them on is given no bag: why, in their words.
+    if (!this.fleet.takesNew(driverDid, now)) return this.fleet.notTakingSaid(driverDid, 'driver', now);
+    // …and none over the shift limit (FP8), as a claim refuses one.
+    if (this.fleet.overHours(driverDid, now)) {
+      const h = this.fleet.hoursFor(driverDid, now);
+      return said('refuse.dispatch.onDutyHOverThe', { onDuty: h.onDuty, limit: h.limit });
+    }
     const vehicle = this.fleet.vehicleForDriver(driverDid);
     if (!vehicle) return said('pickupAhead.refused.reason.noVehicle');
     const tote = this.totes.requireByCode(code);
@@ -3746,6 +3779,9 @@ export class DispatchService {
     const f = this.requireFreight(freightId);
     if (driverDid && f.claimedBy !== driverDid) throw refused('FORBIDDEN', said('refuse.dispatch.thisFreightWasClaimedBy'));
     if (f.status !== 'claimed') throw refused('INVALID_STATE', said('refuse.dispatch.freightIsExpectedClaimed', { status: codeSaid('freight', f.status) }));
+    // 2026-12-07 — a driver kept off the road since claiming it collects nothing new: they hand it back (handBack) or the office
+    // releases it to the board. What is already aboard is delivered as ever.
+    if (f.claimedBy) this.fleet.assertTakesNew(f.claimedBy, driverDid ? 'driver' : 'office', now);
     // A store's parcel waiting at a hub (2026-10-27): the hub hands it over first, by the driver's pass — the box is the hub's
     // to hand on, and it hands it to nobody but the driver who took this load.
     if (f.bringsBack && !f.bringsBack.handedAt) throw refused('SET_ASIDE', said('refuse.dispatch.parcelWaitsAtShowYour', { parcelId: f.bringsBack.parcelId, hubName: f.bringsBack.hubName }), { parcelId: f.bringsBack.parcelId });
@@ -4201,6 +4237,9 @@ export class DispatchService {
   private takerByPass(f: Freight, shown: string, at?: PassTypedAt): string {
     const pass = String(shown ?? '').trim();
     if (!f.claimedBy || this.fleet.passHolder(pass) !== f.claimedBy) throw refused('FORBIDDEN', said('refuse.dispatch.thatPassIsNotThe', { code: f.code }));
+    // 2026-12-07 — the right driver, kept off the road: said as that across the counter (never why), not as somebody else's pass,
+    // and before the pass is tried, so no try is counted for a hand-over that could not happen.
+    this.fleet.assertTakesNew(f.claimedBy, 'counter');
     const driver = this.fleet.resolveBadge(this.fleet.badgeShown(pass, at));
     if (!driver || driver.driverDid !== f.claimedBy) throw refused('FORBIDDEN', said('refuse.dispatch.thatPassIsNotThe', { code: f.code }));
     return driver.driverDid;
@@ -5808,7 +5847,8 @@ export class DispatchService {
    * to what is near: the route's drivers go and fetch it, and decide themselves when it is full enough to go.
    */
   roadLoad(driverDid: string): { routes: Array<{ from: string; to: string; hubName: string; bags: Array<{ code: string; at: string; atId: string; location: { lat: number; lng: number }; parcels: number; weightKg: number; fillPct: number }>; weightKg: number }>; vehicle?: { bagPlaces: number; freeBagPlaces: number; freeKg: number } } {
-    const fleet = this.fleetOfDriver(driverDid);
+    // 2026-12-07 — a driver kept off the road is shown no route's load to fetch: every bag of it would be refused them.
+    const fleet = this.fleet.takesNew(driverDid) ? this.fleetOfDriver(driverDid) : undefined;
     const routes = new Map<string, { from: string; to: string; hubName: string; bags: Array<{ code: string; at: string; atId: string; location: { lat: number; lng: number }; parcels: number; weightKg: number; fillPct: number }>; weightKg: number }>();
     if (fleet) {
       for (const t of this.totes.list({ status: 'available' })) {
@@ -5837,6 +5877,8 @@ export class DispatchService {
    * taken meanwhile, is said beside each.
    */
   takeRoadLoad(driverDid: string, codes: string[], now: number = Date.now()): { taken: string[]; refused: Array<{ code: string; why: string }> } {
+    // 2026-12-07 — kept off the road: refused whole, in their words, before any bag is offered to them.
+    this.fleet.assertTakesNew(driverDid, 'driver', now);
     if (!this.fleet.vehicleForDriver(driverDid)) throw refused('NOT_COUPLED', said('refuse.dispatch.coupleToAVehicleBefore2'));
     const mine = new Map(this.roadLoad(driverDid).routes.flatMap((r) => r.bags.map((b) => [b.code, b] as const)));
     const taken: string[] = [];

@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
 import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
 import { AGREED } from './agreed';
+import { approved } from './approved';
 
 /**
  * A HANDOVER DONE WITH NO SIGNAL KEEPS ITS TIME, over the wire (round 22, the user: "Offline handovers keep their time";
@@ -51,7 +52,8 @@ describe('a handover done with no signal keeps its time, over the wire', () => {
     const person = (await http().post('/v1/sbg/identity/enroll').send({ ...AGREED, phone, pin: '48261', email, emailCode: mailed.body.code }).expect(201)).body.token.access_token;
     const biz = (await http().post('/v1/sbg/business').set(bearer(person)).send({ name: `Rift Millers ${tag}`, country: 'KE', registrationNo: `OFF-${tag}`, activities: ['shipper'], yourName: 'Owner' }).expect(201)).body.token.access_token as string;
     const onboarded = await http().post('/v1/sbg/drivers/onboard').set(bearer(setupKey)).send({ displayName: 'Wanjiru', fullName: 'Wanjiru Truck', nationalId: `DRV-O-${tag}`, mobile: `+2547${String(Date.now()).slice(-6)}9`, licenceClasses: ['truck'], licenceNumber: `DL-O-${tag}`, licenceExpiresAt: '2030-01-01' }).expect(201);
-    const driver = { did: onboarded.body.did as string, token: (await http().post('/v1/auth/token').send({ role: 'driver', did: onboarded.body.did, type: 'client_credentials' }).expect(201)).body.access_token as string };
+    approved(app, onboarded.body.did);
+    const driver ={ did: onboarded.body.did as string, token: (await http().post('/v1/auth/token').send({ role: 'driver', did: onboarded.body.did, type: 'client_credentials' }).expect(201)).body.access_token as string };
     const store = (app.get(DispatchService) as unknown as { freights: { get(id: string): Record<string, unknown>; set(id: string, f: Record<string, unknown>): void } }).freights;
     const claimedAt = Date.now() - 3 * H;
 
