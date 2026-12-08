@@ -110,4 +110,6 @@ export const NL_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.bayName': 'De naam van een vak is letters en cijfers, hoogstens {most}, zoals die bij het vak staat: bijvoorbeeld Vak 4 of Deur 2',
   'refuse.mdp.bayStaff': 'Een hub geeft zijn eigen vakken een naam, aangemeld als de hub: waar zijn zakken staan is het woord van de eigenaar. Medewerkers veranderen niets in zijn naam',
   'refuse.mdp.bayTaken': '{bay} is al het vak voor {stop}: geef deze stop een eigen vak',
+  'refuse.mdp.movesOwed': 'Zak {code}: doe eerst de verplaatsingen die ervoor gevraagd zijn ({count}) en tik bij elke op Gedaan. Laad hem daarna',
+  'refuse.mdp.moveDoneStaff': 'De eigen mensen van de hub zeggen dat een verplaatsing op de vloer gedaan is: medewerkers lezen de verplaatsingen en wijzigen niets',
 };

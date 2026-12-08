@@ -26,7 +26,7 @@ import { CargoNature, VehicleCapability } from './cargo.types';
 import { countryOfSite, requireCountryCode } from './country';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
-import { GeoPoint, HubBaysView, HubBayView, HubPapers, HubSortBag, HubSortComing, HubSortParcel, HubSortStop, HubSortTable, HubSpaceView, Mdp, NextHop, Parcel, SiteToolsView, Tote } from './pudo.types';
+import { GeoPoint, HubBaysView, HubBayView, HubMoveView, HubPapers, HubSortBag, HubSortComing, HubSortParcel, HubSortStop, HubSortTable, HubSpaceView, Mdp, NextHop, Parcel, SiteToolsView, Tote, type HubMoveKind } from './pudo.types';
 import type { SayWhy } from './notice-words/refuse';
 
 /** 2026-12-08 — a bay's name: letters and numbers, a space, a dot, a dash or a slash between, as painted at the bay. */
@@ -48,6 +48,8 @@ export interface SortAnswer {
   moveFrom?: string;
   /** Kept aside with no signal, as no bag for its stop was known: put it in `toteCode` now. */
   fromAside?: boolean;
+  /** 2026-12-08 — the move asked, as the hub's list keeps it (GET mdps/:id/moves). */
+  moveId?: string;
 }
 
 /** 2026-12-08 — a sort kept with no signal that the server could not make: take it out of its bag (if it went in one) and set it aside, why. */
@@ -55,6 +57,13 @@ export interface SortKeptAside {
   parcelId: string;
   aside: { code: string; why: string };
   moveFrom?: string;
+  moveId?: string;
+}
+
+/** 2026-12-08 — a move kept for a hub's floor: its `why` kept as said, and said to each reader in their language. */
+export interface HubMove extends Omit<HubMoveView, 'why'> {
+  mdpId: string;
+  why?: Said | string;
 }
 import { buildSiteTools, siteToolsView, type SiteToolsInput } from './site-tools';
 import type { OffPlanSaid, RouteKeeper } from './route-plan.types';
@@ -207,6 +216,13 @@ export class MdpService {
    * parcels are in other bags); the parcels sorted on its clock's day; the day it was told its sorting was full.
    */
   private readonly floors = new PersistentMap<string, HubFloorBook>('pudo-hub-floors');
+
+  /**
+   * 2026-12-08 — THE MOVES THE SERVER ASKED OF EACH HUB'S FLOOR (hub plan part 2; D2): where a sort or a bag kept with no signal
+   * went otherwise than the server put it, the move to make — kept here, so every phone of the hub shows it, not only the one
+   * that kept the step, and a bag with one owed is not loaded. One open move per parcel; gone once one of its people says done.
+   */
+  private readonly hubMoves = new PersistentMap<string, HubMove>('pudo-hub-moves');
 
   /** The kilos left on a driver's vehicle, everything they hold counted (DispatchService.remainingCapacity). */
   private roomOf?: (driverDid: string) => number | undefined;
@@ -1580,6 +1596,10 @@ export class MdpService {
     // are at"), handed to no driver across a counter either, until it goes on by itself.
     const WAITS = pending.waitsForRoom;
     if (WAITS) throw refused('BAG_WAITS_FOR_ROOM', said('refuse.mdp.bagWaitsForRoom', { code, hub: WAITS.hubName }), { hubId: WAITS.hubId });
+    // 2026-12-08 — a move the server asked of the hub's floor into or out of this bag, not done yet (hub plan part 2): it stays,
+    // whichever of the hub's phones loads it.
+    const OWED = this.movesOwedFor(pending.locationId, pending.code);
+    if (OWED) throw refused('INVALID_STATE', said('refuse.mdp.movesOwed', { code: pending.code, count: OWED }));
     // Round 39 — nothing new onto a rider whose security declaration (or whose fleet's) is not in force: said before the bag's
     // own state, because no closing of the bag makes it signed.
     const fleet = this.fleet.resolveBadge(driverBadgeId);
@@ -2003,15 +2023,67 @@ export class MdpService {
       const bay = this.bayOf(hub, inBag.destinationNodeId);
       const named = inBag.destinationNodeId ? this.stopNamed(inBag.destinationNodeId) : undefined;
       const next: NextHop = { type: named?.kind ?? 'pudo', id: inBag.destinationNodeId ?? '', label: named?.label ?? inBag.destinationLabel ?? '', zone: parcel!.destZone };
-      return { parcelId, nextDestination: next, toteCode: inBag.code, toteId: inBag.toteId, fillPct: this.totes.fillPct(inBag), ...(bay ? { bay } : {}), ...this.movedOf(kept, inBag.code) };
+      return this.owedFrom(mdpId, { parcelId, nextDestination: next, toteCode: inBag.code, toteId: inBag.toteId, fillPct: this.totes.fillPct(inBag), ...(bay ? { bay } : {}), ...this.movedOf(kept, inBag.code) }, undefined, now);
     }
+    let answer: SortAnswer;
     try {
-      return this.sortParcel(mdpId, parcelId, now, kept);
+      answer = this.sortParcel(mdpId, parcelId, now, kept);
     } catch (e) {
       if (!(e instanceof GlosError) || e.getStatus() >= 500) throw e;
       const was = kept.bag ? (this.totes.byCodeMaybe(kept.bag)?.code ?? kept.bag) : undefined;
-      return { parcelId, aside: { code: e.code, why: sayWhy(e.said ?? e.message) }, ...(was ? { moveFrom: was } : {}) };
+      return this.owedFrom(mdpId, { parcelId, aside: { code: e.code, why: sayWhy(e.said ?? e.message) }, ...(was ? { moveFrom: was } : {}) }, e.said ?? e.message, now);
     }
+    return this.owedFrom(mdpId, answer, undefined, now);
+  }
+
+  /** 2026-12-08 — a kept answer with the move it asks written down for the hub (a newer one for the parcel replaces it), and its id said. */
+  private owedFrom<T extends SortAnswer | SortKeptAside>(mdpId: string, a: T, why: Said | string | undefined, now: number): T {
+    const sorted = 'aside' in a ? undefined : (a as SortAnswer);
+    const kind: HubMoveKind | undefined = !sorted ? 'out' : sorted.counterSlot && (sorted.moveFrom || sorted.fromAside) ? 'shelf' : sorted.moveFrom ? 'move' : sorted.fromAside ? 'put' : undefined;
+    // Asked once for a parcel: what an earlier kept step asked of it no longer stands.
+    for (const m of [...this.hubMoves.values()]) if (m.mdpId === mdpId && m.parcelId === a.parcelId) this.hubMoves.delete(m.moveId);
+    if (!kind) return a;
+    const moveId = `mv_${randomBytes(6).toString('hex')}`;
+    this.hubMoves.set(moveId, {
+      moveId,
+      mdpId,
+      kind,
+      parcelId: a.parcelId,
+      at: new Date(now).toISOString(),
+      ...(a.moveFrom ? { from: a.moveFrom } : {}),
+      ...(sorted?.toteCode ? { to: sorted.toteCode } : {}),
+      ...(sorted?.bay ? { bay: sorted.bay } : {}),
+      ...(sorted?.counterSlot ? { slot: sorted.counterSlot } : {}),
+      ...(why !== undefined ? { why } : {}),
+    });
+    return { ...a, moveId };
+  }
+
+  /** 2026-12-08 — a bag received with no signal and held for its seal: kept apart, as it is, until one of the hub's people says so. */
+  oweHeldBag(mdpId: string, code: string, why: Said | string, now: number = Date.now()): string {
+    for (const m of this.hubMoves.values()) if (m.mdpId === mdpId && m.kind === 'held' && m.bag === code) return m.moveId;
+    const moveId = `mv_${randomBytes(6).toString('hex')}`;
+    this.hubMoves.set(moveId, { moveId, mdpId, kind: 'held', bag: code, why, at: new Date(now).toISOString() });
+    return moveId;
+  }
+
+  /** 2026-12-08 — the moves owed on a hub's floor, oldest first. */
+  movesOf(mdpId: string): HubMove[] {
+    this.require(mdpId);
+    return [...this.hubMoves.values()].filter((m) => m.mdpId === mdpId).sort((a, b) => a.at.localeCompare(b.at) || a.moveId.localeCompare(b.moveId));
+  }
+
+  /** 2026-12-08 — done, said by one of the hub's people: gone from every phone. Said again (a phone that sent it twice), nothing more. */
+  moveDone(mdpId: string, moveId: string): void {
+    this.require(mdpId);
+    if (this.hubMoves.get(moveId)?.mdpId === mdpId) this.hubMoves.delete(moveId);
+  }
+
+  /** 2026-12-08 — how many moves into or out of a bag at a hub are still owed: such a bag is not loaded. */
+  movesOwedFor(mdpId: string, code: string): number {
+    let owed = 0;
+    for (const m of this.hubMoves.values()) if (m.mdpId === mdpId && m.kind !== 'held' && (m.from === code || m.to === code)) owed += 1;
+    return owed;
   }
 
   /**

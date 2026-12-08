@@ -78,6 +78,10 @@ export function createMdpApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/sort', { params: { path: { id: mdpId } }, body: { parcelId, ...(kept ? { kept } : {}) } })),
     /** 2026-12-08 — the hub's sort table, kept on the phone to sort and receive with no signal (hub plan part 2). */
     sortTable: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/sort-table', { params: { path: { id: mdpId } } })),
+    /** 2026-12-08 — the moves owed on the hub's floor, the same on every phone of the hub (hub plan part 2). */
+    moves: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/moves', { params: { path: { id: mdpId } } })),
+    /** …and one made: gone from every phone. Kept on the phone with no signal, and sent when it is back. */
+    moveDone: (mdpId: string, moveId: string) => sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/moves/{moveId}/done', { params: { path: { id: mdpId, moveId } } })),
 
     /**
      * 2026-12-04 — who a badge is: the driver's name, the plate of their shift's vehicle and their badge photo, read with their

@@ -112,4 +112,6 @@ export const EN_REFUSALS_HUBS = {
   'refuse.mdp.bayName': 'A bay’s name is letters and numbers, up to {most}, as it is written at the bay: for example Bay 4 or Door 2',
   'refuse.mdp.bayStaff': 'A hub names its own bays, signed in as the hub: where its bags stand is its owner’s word. Staff change nothing in its name',
   'refuse.mdp.bayTaken': '{bay} is already the bay for {stop}: give this stop a bay of its own',
+  'refuse.mdp.movesOwed': 'Bag {code}: make the moves asked for it first ({count}), and tap Done on each. Then load it',
+  'refuse.mdp.moveDoneStaff': 'The hub’s own people say a move on its floor is done: staff read the moves and change nothing',
 } as const;

@@ -189,6 +189,8 @@ const QUEUEABLE: Array<{ method: string; test: RegExp; label: string; word: Mess
   // was received; a wrong number holds it as soon as the server hears. A bag from another country waits for signal: it is
   // handed over by name, on the driver's pass, which only the server can check.
   { method: 'POST', test: /^\/v1\/sbg\/mdps\/[^/]+\/drop-bag$/, label: 'Bag received', word: 'common.outbox.step.bagReceived', unless: (body) => Boolean(body && typeof body === 'object' && ('driverBadgeId' in body || 'exceptions' in body)) },
+  // 2026-12-08 — a move the server asked of a hub's floor, made with no signal (hub plan part 2): said done when it is back.
+  { method: 'POST', test: /^\/v1\/sbg\/mdps\/[^/]+\/moves\/[^/]+\/done$/, label: 'Move made', word: 'common.outbox.step.moveDone' },
   { method: 'POST', test: /^\/v1\/sbg\/totes\/[^/]+\/tamper$/, label: 'Tampering reported', word: 'common.outbox.step.tampering' },
   // Round 37 — a driver reading the bag they carry: the number off its seal, its photograph held on the phone, dated when
   // read. The same driver's reading again is the one already made, so a replay costs nothing.

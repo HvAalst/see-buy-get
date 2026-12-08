@@ -110,4 +110,6 @@ export const AM_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.bayName': 'የቦታ ስም ፊደሎችና ቁጥሮች ነው፣ እስከ {most}፣ በቦታው እንደተጻፈው፦ ለምሳሌ ቦታ 4 ወይም በር 2',
   'refuse.mdp.bayStaff': 'ማዕከል የራሱን ቦታዎች ይሰይማል፣ እንደ ማዕከሉ ገብቶ፦ ከረጢቶቹ የሚቆሙበት የባለቤቱ ቃል ነው። ሠራተኞች በስሙ ምንም አይለውጡም',
   'refuse.mdp.bayTaken': '{bay} አስቀድሞ የ{stop} ቦታ ነው፦ ለዚህ ማቆሚያ የራሱን ቦታ ይስጡ',
+  'refuse.mdp.movesOwed': 'ከረጢት {code}፦ መጀመሪያ ለእሱ የተጠየቁትን ዝውውሮች ({count}) ያድርጉ፣ በእያንዳንዱም ላይ ተከናውኗል ይንኩ። ከዚያ ይጫኑት',
+  'refuse.mdp.moveDoneStaff': 'በወለሉ ላይ ዝውውር መከናወኑን የሚናገሩት የhubው የራሱ ሰዎች ናቸው፤ ሠራተኞች ዝውውሮቹን ያነባሉ እንጂ ምንም አይቀይሩም',
 };

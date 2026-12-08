@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { t } from '../../shared/i18n';
 import './english';
 import { offlineFetch, outboxItems } from '../../shared/outbox';
-import { comingFromTable, floorQueueOf, isKeptFloorStep, keepMoves, keepTable, moveLine, moveOfDrop, moveOfSort, readMoves, readTable, receivedFromTable, sortFromTable, tableIsStale, withMove, type SortTable } from './keptSort';
+import { comingFromTable, floorQueueOf, isKeptFloorStep, keepMoves, keepTable, moveLine, moveOfDrop, moveOfSort, movesFromServer, readMoves, readTable, receivedFromTable, sortFromTable, tableIsStale, withMove, type SortTable } from './keptSort';
 
 /*
  * 2026-12-08 — SORTING AND RECEIVING WITH NO SIGNAL (hub plan part 2; the owner, D2: "Yes, thin + standard"). Held to here: a
@@ -93,6 +93,17 @@ describe('a scan answered from the kept sort table', () => {
 
 describe('the table and the moves kept on the phone', () => {
   beforeEach(() => localStorage.clear());
+
+  it('2026-12-08 — keeps each move under the id the server gave, one per parcel, and reads the hub’s list as the server keeps it', () => {
+    expect(moveOfSort({ parcelId: 'P1', toteCode: 'BAG-3', moveFrom: 'BAG-1', moveId: 'mv_1' }, 'P1')?.id).toBe('mv_1');
+    expect(moveOfSort({ parcelId: 'P9', aside: { code: 'NOT_FOUND' }, moveId: 'mv_2' }, 'P9')?.id).toBe('mv_2');
+    expect(moveOfDrop({ code: 'BAG-9', held: { why: 'Held.' }, moveId: 'mv_3' })?.id).toBe('mv_3');
+    // A newer move for the same parcel replaces the last, as on the server.
+    const two = withMove([{ id: 'mv_1', kind: 'move', parcelId: 'P1', from: 'BAG-1', to: 'BAG-3' }, { id: 'mv_3', kind: 'held', bag: 'BAG-9' }], { id: 'mv_4', kind: 'out', parcelId: 'P1', from: 'BAG-3' });
+    expect(two.map((m) => m.id)).toEqual(['mv_3', 'mv_4']);
+    expect(movesFromServer({ items: [{ moveId: 'mv_5', kind: 'shelf', parcelId: 'P6', slot: 'Green-3', at: 'x', why: '' }, { moveId: 7, kind: 'put' }, { moveId: 'mv_6', kind: 'fly' }] })).toEqual([{ id: 'mv_5', kind: 'shelf', parcelId: 'P6', slot: 'Green-3' }]);
+    expect(movesFromServer(null)).toBeNull();
+  });
 
   it('keeps one table per hub, read again once it is old', () => {
     keepTable(aTable());

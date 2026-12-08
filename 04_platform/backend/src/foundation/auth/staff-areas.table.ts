@@ -42,6 +42,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   // 2026-12-08 — its bays, by next stop (hub plan part 1): read by staff helping it; named by its owner only.
   'GET sbg/mdps/:id/bays': 'support',
   'GET sbg/mdps/:id/sort-table': 'support',
+  'GET sbg/mdps/:id/moves': 'support',
+  'POST sbg/mdps/:id/moves/:moveId/done': 'none',
   'PUT sbg/mdps/:id/bays': 'none',
   'GET sbg/mdps/:id/tools': 'support',
   'PUT sbg/mdps/:id/tools': 'none',

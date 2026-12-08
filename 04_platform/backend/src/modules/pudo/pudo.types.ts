@@ -744,6 +744,40 @@ export class HubSortTable {
   cut?: boolean;
 }
 
+/** 2026-12-08 — what a move asks: a parcel from one bag to another, into a bag from aside, onto the counter's shelf, out and aside; a bag kept apart. */
+export const HUB_MOVE_KINDS = ['move', 'put', 'shelf', 'out', 'held'] as const;
+export type HubMoveKind = (typeof HUB_MOVE_KINDS)[number];
+
+/**
+ * 2026-12-08 — A MOVE THE SERVER ASKED OF A HUB'S FLOOR (hub plan part 2; D2): a parcel sorted or a bag received with no signal
+ * went otherwise than the server put it. Kept per hub until one of its people says it is done, so every phone of the hub shows
+ * it, and a bag one is owed into or out of is not loaded.
+ */
+export class HubMoveView {
+  moveId: string;
+  kind: HubMoveKind;
+  parcelId?: string;
+  /** The bag it went in with no signal, to take it out of. */
+  from?: string;
+  /** The bag the server put it in. */
+  to?: string;
+  bay?: string;
+  /** Its place on the counter's shelf, as the shelf names it. */
+  slot?: string;
+  /** The bag kept apart, for a `held` one. */
+  bag?: string;
+  /** Why, in the reader's language, where the server would not sort it, or holds the bag. */
+  why?: string;
+  at: string;
+}
+
+export class HubMovesView {
+  mdpId: string;
+  items: HubMoveView[];
+  /** More than a list carries: the rest show once these are done. */
+  cut?: boolean;
+}
+
 /**
  * 2026-11-02 — A BAG HELD WHERE IT STANDS: the hub it goes to has no room on its floor for one more, and no other approved hub
  * for its areas has (the owner: "if there is none, they wait at the shop or hub they are at, and whoever is waiting is

@@ -28,7 +28,7 @@ import { sealTries, type SealTries, type UnitHold } from '../../shared/tamper';
 import type { DropView, HubFloorView, HubHandover, LoadView, MdpView, NewToteView, ParcelRow, RatesView, SortView, ToteView } from './types';
 import { clearStaff, readStaff, saveStaff, type StaffAtCounter, type StaffSession } from '../agent/staff';
 import { peopleApi } from '../agent/people';
-import { comingFromTable, floorQueueOf, isKeptFloorStep, keepHubView, keepMoves, keepTable, moveOfDrop, moveOfSort, readHubView, readMoves, readTable, receivedFromTable, sortFromTable, tableIsStale, withMove, type KeptMove, type SortTable } from './keptSort';
+import { comingFromTable, floorQueueOf, isKeptFloorStep, keepHubView, keepMoves, keepTable, moveOfDrop, moveOfSort, movesFromServer, readHubView, readMoves, readTable, receivedFromTable, sortFromTable, tableIsStale, withMove, type KeptMove, type SortTable } from './keptSort';
 
 /** Where this device keeps who is working the hub's floor: the tab's, like the session. */
 export const HUB_STAFF_KEY = 'glos-mdp-staff';
@@ -257,7 +257,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       // 2026-12-08 — the sign-in kept on this phone, or forgotten, as the hub's fingerprint here is on or off (D3).
       keepOnPhone(did);
 
-      const [floorR, arrivalsR, handoversR] = await Promise.all([
+      const [floorR, arrivalsR, handoversR, movesR] = await Promise.all([
         // 2026-12-08 — the floor in one read (hub plan part 1): what waits to be sorted, what stands here, its bags. It read the
         // bags, and every parcel at a hub on the network to keep this hub's.
         client.api.floor(hub.mdpId, { limit: FLOOR_PAGE }),
@@ -265,6 +265,8 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
         floorOpen(hub) ? client.api.arrivals(hub.mdpId) : Promise.resolve(null),
         // Boxes called off here going to their store's door, kept aside for their driver (2026-10-27).
         client.api.handovers(hub.mdpId),
+        // 2026-12-08 — the moves owed on its floor, the same on every phone of the hub (hub plan part 2).
+        client.api.moves(hub.mdpId),
       ]);
       if (superseded()) return;
       if (floorR.error) {
@@ -275,6 +277,8 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       const floor = narrow<HubFloorView>(floorR.data);
       const totes: ToteView[] = floor?.bags ?? [];
       const inbound: ParcelRow[] = (floor?.parcels ?? []).filter((p) => p.atMdpId === hub.mdpId);
+      // The server's list is the hub's: made on another phone, or done there, it says so here. Unread, the phone's own stands.
+      const owedNow = movesR && !movesR.error ? movesFromServer(movesR.data) : null;
 
       setState((s) => ({
         ...s,
@@ -288,8 +292,9 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
         error: null,
         stale: false,
         refreshing: false,
-        moves: s.hub?.mdpId === hub.mdpId ? s.moves : readMoves(hub.mdpId),
+        moves: owedNow ?? (s.hub?.mdpId === hub.mdpId ? s.moves : readMoves(hub.mdpId)),
       }));
+      if (owedNow) keepMoves(hub.mdpId, owedNow);
       // 2026-12-08 — the sort table, kept for when the signal goes (hub plan part 2).
       void loadTableRef.current(hub, true);
 
@@ -424,16 +429,18 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     };
   }, [hubId, floorSoon, pushToast]);
 
-  /** A move made: off the list, here and on the phone. */
+  /** A move made: off the list, here and on the phone — and on the server, so off every phone of the hub (kept with no signal). */
   const moveDone = useCallback((id: string) => {
     const mdpId = stateRef.current.hub?.mdpId;
     if (!mdpId) return;
+    // An id the server gave (every move since 2026-12-08); one an older app made up on the phone is the phone's alone.
+    if (id.startsWith('mv_')) void client?.api.moveDone(mdpId, id);
     setState((s) => {
       const moves = s.moves.filter((m) => m.id !== id);
       keepMoves(mdpId, moves);
       return { ...s, moves };
     });
-  }, []);
+  }, [client]);
 
   /* ------------------------------------------------------------- identity */
 

@@ -672,6 +672,7 @@ export const words: Record<string, string> = {
   "common.outbox.step.bagClosed": "Zak gesloten",
   "common.outbox.step.parcelSorted": "Pakket gesorteerd",
   "common.outbox.step.bagReceived": "Zak ontvangen",
+  "common.outbox.step.moveDone": "Verplaatsing gedaan",
   "common.outbox.step.bagSealRead": "Verzegeling van de zak gelezen",
   "common.outbox.step.shiftEnded": "Dienst beëindigd",
   "common.outbox.step.breakdown": "Pech gemeld",

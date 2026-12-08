@@ -269,9 +269,30 @@ describe('the hub’s floor with no signal', () => {
     expect(app.state.toasts.map((x) => x.title)).toContain(t('mdp.kept.loadFirst'));
   });
 
+  it('shows the hub’s moves as the server lists them — one made on another phone, one done there gone — and says each done there', async () => {
+    keepMoves(HUB_ID, [{ id: 'mv_doneelsewhere', kind: 'put', parcelId: 'P2', to: 'BAG-1' }]);
+    const server = standInServer(openHub({ sortTable: { data: TABLE }, moves: { data: { mdpId: HUB_ID, items: [{ moveId: 'mv_other', kind: 'move', parcelId: 'P1', from: 'BAG-1', to: 'BAG-3', at: '2026-12-08T10:00:00Z' }, { moveId: 'mv_odd', kind: 'teleport' }] } } }));
+    app = await runHubApp(server);
+    expect(server.called('moves')).toEqual([[HUB_ID]]);
+    expect(app.state.moves).toEqual([{ id: 'mv_other', kind: 'move', parcelId: 'P1', from: 'BAG-1', to: 'BAG-3' }]);
+    expect(readMoves(HUB_ID).map((m) => m.id)).toEqual(['mv_other']);
+    await app.act((a) => a.moveDone('mv_other'));
+    expect(server.called('moveDone')).toEqual([[HUB_ID, 'mv_other']]);
+    expect(app.state.moves).toEqual([]);
+    // A move an older app made up on the phone is the phone's alone: never sent.
+    await app.act((a) => a.moveDone('move:P9:BAG-1'));
+    expect(server.called('moveDone')).toHaveLength(1);
+  });
+
+  it('keeps the phone’s own moves where the server’s list could not be read', async () => {
+    keepMoves(HUB_ID, [{ id: 'mv_mine', kind: 'put', parcelId: 'P2', to: 'BAG-1' }]);
+    const server = standInServer(openHub({ moves: OFFLINE }));
+    app = await runHubApp(server);
+    expect(app.state.moves.map((m) => m.id)).toEqual(['mv_mine']);
+  });
+
   it('does not load a bag a move is still owed into or out of; once done, it loads', async () => {
-    keepMoves(HUB_ID, [{ id: 'move:P1', kind: 'move', parcelId: 'P1', from: 'BAG-1', to: 'BAG-3' }]);
-    const server = standInServer(openHub({ sortTable: { data: TABLE } }));
+    const server = standInServer(openHub({ sortTable: { data: TABLE }, moves: { data: { mdpId: HUB_ID, items: [{ moveId: 'mv_p1', kind: 'move', parcelId: 'P1', from: 'BAG-1', to: 'BAG-3', at: '2026-12-08T10:00:00Z' }] } } }));
     app = await runHubApp(server);
     expect(app.state.moves).toHaveLength(1);
     for (const code of ['bag-3', 'BAG-1']) {
@@ -281,7 +302,7 @@ describe('the hub’s floor with no signal', () => {
       expect(server.called('loadBag')).toEqual([]);
       expect(app.state.toasts.map((x) => x.title)).toContain(t('mdp.kept.loadMoves', { code }));
     }
-    await app.act((a) => a.moveDone('move:P1'));
+    await app.act((a) => a.moveDone('mv_p1'));
     await app.act((a) => a.setForm({ loadCode: 'BAG-3', badge: 'BDG-7' }));
     server.clear();
     await app.act((a) => a.submitLoad());

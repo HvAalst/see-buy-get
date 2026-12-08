@@ -412,7 +412,38 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     expect(held).toMatchObject({ code: sealed, emptied: [], held: { why: expect.stringMatching(/with no signal was not the one it was closed with/) } });
     expect((await bag(sealed)).held).toBeTruthy();
     // Its parcel, sorted with no signal from the table, is set aside: its bag is held.
-    expect((await kept({ parcelId: sealedParcel, kept: { bag: first.toteCode } }).expect(201)).body).toMatchObject({ aside: { why: expect.any(String) }, moveFrom: first.toteCode });
+    const sealedAside = (await kept({ parcelId: sealedParcel, kept: { bag: first.toteCode } }).expect(201)).body;
+    expect(sealedAside).toMatchObject({ aside: { why: expect.any(String) }, moveFrom: first.toteCode });
+
+    // THE MOVES, KEPT FOR THE HUB: the same on every phone, oldest first, each with the id its answer gave; none where a kept
+    // step went where the server put it (the first parcel, kept again into its bag); staff read them; no other hub does.
+    const ids = [moved.moveId, wrongStop.moveId, unknown.moveId, held.moveId, sealedAside.moveId];
+    expect(ids.every((x) => typeof x === 'string')).toBe(true);
+    const owed = (await http().get(`/v1/sbg/mdps/${hub.mdpId}/moves`).set(hub.token).expect(200)).body;
+    expect(owed.items.map((m: { moveId: string }) => m.moveId)).toEqual(ids);
+    expect(owed.items).toEqual([
+      expect.objectContaining({ kind: 'move', parcelId: two.parcelId, from: flat, to: first.toteCode }),
+      expect.objectContaining({ kind: 'move', parcelId: four.parcelId, from: otherBag, to: first.toteCode }),
+      expect.objectContaining({ kind: 'out', parcelId: `PX-NONE-${tag}`, from: first.toteCode, why: expect.any(String) }),
+      expect.objectContaining({ kind: 'held', bag: sealed, why: expect.stringMatching(/with no signal was not the one it was closed with/) }),
+      expect.objectContaining({ kind: 'out', parcelId: sealedParcel, from: first.toteCode }),
+    ]);
+    await http().get(`/v1/sbg/mdps/${hub.mdpId}/moves`).set(operator).expect(200);
+    await http().get(`/v1/sbg/mdps/${hub.mdpId}/moves`).set(elsewhere.token).expect(403);
+    // A bag a move is still owed into or out of is not loaded, from whichever phone.
+    const owedLoad = await load(first.toteCode);
+    expect(owedLoad.status).toBe(400);
+    expect(owedLoad.body.detail).toMatch(/make the moves asked for it first \(4\)/);
+    // Done is the hub's people's word, never staff's; said twice, nothing more; then gone from every phone, and the bag goes on
+    // to its next check.
+    await http().post(`/v1/sbg/mdps/${hub.mdpId}/moves/${moved.moveId}/done`).set(operator).expect(403);
+    // Another hub cannot clear this hub's move: not at this hub's door, nor by naming the move at its own.
+    await http().post(`/v1/sbg/mdps/${hub.mdpId}/moves/${moved.moveId}/done`).set(elsewhere.token).expect(403);
+    await http().post(`/v1/sbg/mdps/${elsewhere.mdpId}/moves/${moved.moveId}/done`).set(elsewhere.token).expect(201);
+    expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/moves`).set(hub.token).expect(200)).body.items).toHaveLength(ids.length);
+    for (const id of [...ids, moved.moveId]) await http().post(`/v1/sbg/mdps/${hub.mdpId}/moves/${id}/done`).set(hub.token).expect(201);
+    expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/moves`).set(hub.token).expect(200)).body.items).toEqual([]);
+    expect((await load(first.toteCode)).body.detail ?? '').not.toMatch(/make the moves asked/);
   });
 
   it('sends a bag to another hub with room today when a hub’s day is full, and on to it all the same where it is the only one — the hub told its day is full', async () => {

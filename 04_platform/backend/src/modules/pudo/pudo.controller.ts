@@ -236,7 +236,7 @@ import { CounterLogInterceptor } from './shop-staff.controller';
 import { AtTheCounter, staffKeyOf } from '../../foundation/auth/at-the-counter';
 import { UPLOAD_LIMITS } from '../../foundation/media/upload-limits';
 import { PilotService } from './pilot.service';
-import { BadgeHolderView, BadgeIdCheckView, BadgePhotoShownView, CustodyCapView, HandoverManifest, HubBaysView, HubSortTable, Parcel, SiteToolsView, type Tote } from './pudo.types';
+import { BadgeHolderView, BadgeIdCheckView, BadgePhotoShownView, CustodyCapView, HandoverManifest, HubBaysView, HubMovesView, HubSortTable, Parcel, SiteToolsView, type Tote } from './pudo.types';
 import { stickerParts, type StickerProofInput } from './sticker-proof';
 import { scaleCounts, shopCardTools, type SiteToolsInput } from './site-tools';
 import { isShopState, shopStateOf } from './shop-state';
@@ -7013,7 +7013,9 @@ export class SbgController {
       return this.mdps.dropBag(id, tote.code, dto.receipt, actor?.actorName, Date.now(), { driverBadgeId: dto.driverBadgeId, exceptions: dto.exceptions, by: staffKeyOf(actor) }, () => this.totes.proveHeld(tote, this.bagProofOf(dto.code, dto.bagQr, dto.bagCheck), this.counterSeen(actor)), keptAt);
     } catch (e) {
       if (!keptAt || !(e instanceof GlosError) || e.code !== 'UNIT_HELD') throw e;
-      return { mdpId: id, code: tote.code, emptied: [], held: { why: sayWhyFor(req)(e.said ?? e.message) } };
+      // …and kept apart on the hub's list of moves, so every phone of the hub shows it.
+      const moveId = this.mdps.oweHeldBag(id, tote.code, e.said ?? e.message);
+      return { mdpId: id, code: tote.code, emptied: [], held: { why: sayWhyFor(req)(e.said ?? e.message) }, moveId };
     }
   }
 
@@ -7028,6 +7030,36 @@ export class SbgController {
   hubSortTable(@Param('id') id: string, @Actor() actor: IntrospectionResult): HubSortTable {
     this.assertMdpActs(id, actor);
     return this.mdps.sortTableOf(id);
+  }
+
+  /**
+   * 2026-12-08 — THE MOVES OWED ON THE HUB'S FLOOR (hub plan part 2; D2): what the server asked where a parcel sorted or a bag
+   * received with no signal went otherwise than it put it — the same on every phone of the hub, oldest first, each `why` in the
+   * reader's language. Its people read them, and staff helping it. At most 500.
+   */
+  @Roles('mdp', 'operator')
+  @Get('mdps/:id/moves')
+  @AtTheCounter()
+  hubMoves(@Param('id') id: string, @Actor() actor: IntrospectionResult, @Req() req?: { headers?: Record<string, unknown> }): HubMovesView {
+    this.assertMdpActs(id, actor);
+    const say = sayWhyFor(req);
+    const all = this.mdps.movesOf(id);
+    const items = all.slice(0, 500).map(({ mdpId: _hub, why, ...move }) => ({ ...move, ...(why !== undefined ? { why: say(why) } : {}) }));
+    return { mdpId: id, items, ...(all.length > 500 ? { cut: true } : {}) };
+  }
+
+  /**
+   * 2026-12-08 — A MOVE MADE, said by one of the hub's people: gone from every phone, and the bag loads. Said again (a phone that
+   * kept it with no signal and sent it twice), nothing more. Never staff's: the floor is the hub's own.
+   */
+  @Roles('mdp', 'operator')
+  @Post('mdps/:id/moves/:moveId/done')
+  @AtTheCounter()
+  hubMoveDone(@Param('id') id: string, @Param('moveId') moveId: string, @Actor() actor: IntrospectionResult) {
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.mdp.moveDoneStaff'));
+    this.assertMdpActs(id, actor);
+    this.mdps.moveDone(id, moveId);
+    return { mdpId: id, moveId, done: true };
   }
 
   /**

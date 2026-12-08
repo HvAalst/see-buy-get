@@ -171,6 +171,8 @@ interface SortAnswerish {
   moveFrom?: string;
   fromAside?: boolean;
   aside?: { code?: string; why?: string };
+  /** 2026-12-08 — the move as the hub's list on the server keeps it: one id on every phone. */
+  moveId?: string;
 }
 
 /** What a kept sort's answer asks of the floor: a move, a parcel put in its bag or on the shelf, one taken out — or nothing. */
@@ -178,10 +180,11 @@ export function moveOfSort(answer: unknown, parcelId: string): KeptMove | null {
   if (!answer || typeof answer !== 'object') return null;
   const a = answer as SortAnswerish;
   const id = a.parcelId ?? parcelId;
-  if (a.aside) return { id: `out:${id}`, kind: 'out', parcelId: id, ...(a.moveFrom ? { from: a.moveFrom } : {}), ...(a.aside.why ? { why: a.aside.why } : {}) };
-  if (a.counterSlot && (a.moveFrom || a.fromAside)) return { id: `shelf:${id}`, kind: 'shelf', parcelId: id, slot: a.counterSlot, ...(a.moveFrom ? { from: a.moveFrom } : {}) };
-  if (a.moveFrom && a.toteCode) return { id: `move:${id}:${a.toteCode}`, kind: 'move', parcelId: id, from: a.moveFrom, to: a.toteCode, ...(a.bay ? { bay: a.bay } : {}) };
-  if (a.fromAside && a.toteCode) return { id: `put:${id}:${a.toteCode}`, kind: 'put', parcelId: id, to: a.toteCode, ...(a.bay ? { bay: a.bay } : {}) };
+  const kept = (local: string) => a.moveId ?? local;
+  if (a.aside) return { id: kept(`out:${id}`), kind: 'out', parcelId: id, ...(a.moveFrom ? { from: a.moveFrom } : {}), ...(a.aside.why ? { why: a.aside.why } : {}) };
+  if (a.counterSlot && (a.moveFrom || a.fromAside)) return { id: kept(`shelf:${id}`), kind: 'shelf', parcelId: id, slot: a.counterSlot, ...(a.moveFrom ? { from: a.moveFrom } : {}) };
+  if (a.moveFrom && a.toteCode) return { id: kept(`move:${id}:${a.toteCode}`), kind: 'move', parcelId: id, from: a.moveFrom, to: a.toteCode, ...(a.bay ? { bay: a.bay } : {}) };
+  if (a.fromAside && a.toteCode) return { id: kept(`put:${id}:${a.toteCode}`), kind: 'put', parcelId: id, to: a.toteCode, ...(a.bay ? { bay: a.bay } : {}) };
   return null;
 }
 
@@ -205,9 +208,9 @@ export function moveLine(move: KeptMove, t: Translate): string {
 /** What a kept drop's answer asks: a bag held for its seal — it and its parcels kept apart — or nothing. */
 export function moveOfDrop(answer: unknown): KeptMove | null {
   if (!answer || typeof answer !== 'object') return null;
-  const a = answer as { code?: string; held?: { why?: string } };
+  const a = answer as { code?: string; held?: { why?: string }; moveId?: string };
   if (!a.held || !a.code) return null;
-  return { id: `held:${a.code}`, kind: 'held', bag: a.code, ...(a.held.why ? { why: a.held.why } : {}) };
+  return { id: a.moveId ?? `held:${a.code}`, kind: 'held', bag: a.code, ...(a.held.why ? { why: a.held.why } : {}) };
 }
 
 /** The moves still to make at this hub, kept on the phone: a page closed before they are done keeps them. */
@@ -222,7 +225,21 @@ export function keepMoves(mdpId: string, moves: KeptMove[]): void {
 
 /** One more move, once: the same move asked again replaces itself. */
 export function withMove(moves: KeptMove[], move: KeptMove): KeptMove[] {
-  return [...moves.filter((m) => m.id !== move.id), move];
+  // One move for a parcel, as the server keeps it: a newer one for it replaces the last.
+  return [...moves.filter((m) => m.id !== move.id && !(move.parcelId && m.parcelId === move.parcelId)), move];
+}
+
+/** 2026-12-08 — the hub's moves as the server lists them (GET mdps/:id/moves), as the phone keeps and says them. */
+export function movesFromServer(view: unknown): KeptMove[] | null {
+  const items = (view as { items?: unknown } | null)?.items;
+  if (!Array.isArray(items)) return null;
+  const kinds: readonly string[] = ['move', 'put', 'shelf', 'out', 'held'];
+  return items
+    .filter((m): m is Record<string, unknown> => Boolean(m) && typeof m === 'object' && typeof (m as { moveId?: unknown }).moveId === 'string' && kinds.includes(String((m as { kind?: unknown }).kind)))
+    .map((m) => {
+      const text = (k: string) => (typeof m[k] === 'string' && m[k] ? { [k]: m[k] as string } : {});
+      return { id: m.moveId as string, kind: m.kind as KeptMove['kind'], ...text('parcelId'), ...text('from'), ...text('to'), ...text('bay'), ...text('slot'), ...text('bag'), ...text('why') };
+    });
 }
 
 /** What waits to be sorted on the floor, as the table has it: in no bag, and not in a bag still coming in. */

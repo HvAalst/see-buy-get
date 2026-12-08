@@ -255,6 +255,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         // 2026-12-08 — its bays by next stop: its people read them; its owner names them
         'GET sbg/mdps/:id/bays',
         'GET sbg/mdps/:id/sort-table',
+        'GET sbg/mdps/:id/moves',
+        'POST sbg/mdps/:id/moves/:moveId/done',
         // 2026-11-09 — the zones a hub serves: its floor people read them.
         'GET sbg/mdps/:id/zones-served',
         'GET sbg/mdps/:id/road',

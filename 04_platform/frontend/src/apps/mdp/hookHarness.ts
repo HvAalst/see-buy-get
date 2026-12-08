@@ -53,6 +53,7 @@ export function openHub(over: Record<string, Answer> = {}): Record<string, Answe
     floor: { data: { mdpId: HUB_ID, queue: [], total: 0, parcels: [], bags: [] } },
     arrivals: { data: { arrivals: [] } },
     handovers: { data: [] },
+    moves: { data: { mdpId: HUB_ID, items: [] } },
     ...over,
   };
 }

@@ -25044,6 +25044,69 @@
         ]
       }
     },
+    "/v1/sbg/mdps/{id}/moves": {
+      "get": {
+        "operationId": "Sbg.hubMoves",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubMovesView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-08 — THE MOVES OWED ON THE HUB'S FLOOR (hub plan part 2; D2): what the server asked where a parcel sorted or a bag\nreceived with no signal went otherwise than it put it — the same on every phone of the hub, oldest first, each `why` in the\nreader's language. Its people read them, and staff helping it. At most 500.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/moves/{moveId}/done": {
+      "post": {
+        "operationId": "Sbg.hubMoveDone",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "moveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-08 — A MOVE MADE, said by one of the hub's people: gone from every phone, and the bag loads. Said again (a phone that\nkept it with no signal and sent it twice), nothing more. Never staff's: the floor is the hub's own.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/mdps/{id}/transfers": {
       "get": {
         "operationId": "Sbg.hubTransfers",
@@ -81631,6 +81694,80 @@
           "bags",
           "parcels",
           "coming"
+        ]
+      },
+      "HubMoveView": {
+        "type": "object",
+        "properties": {
+          "moveId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "held",
+              "put",
+              "move",
+              "shelf",
+              "out"
+            ]
+          },
+          "parcelId": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "description": "The bag it went in with no signal, to take it out of."
+          },
+          "to": {
+            "type": "string",
+            "description": "The bag the server put it in."
+          },
+          "bay": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string",
+            "description": "Its place on the counter's shelf, as the shelf names it."
+          },
+          "bag": {
+            "type": "string",
+            "description": "The bag kept apart, for a `held` one."
+          },
+          "why": {
+            "type": "string",
+            "description": "Why, in the reader's language, where the server would not sort it, or holds the bag."
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "moveId",
+          "kind",
+          "at"
+        ]
+      },
+      "HubMovesView": {
+        "type": "object",
+        "properties": {
+          "mdpId": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubMoveView"
+            }
+          },
+          "cut": {
+            "type": "boolean",
+            "description": "More than a list carries: the rest show once these are done."
+          }
+        },
+        "required": [
+          "mdpId",
+          "items"
         ]
       },
       "HubBayView": {
