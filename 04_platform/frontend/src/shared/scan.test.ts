@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { checkScan, kindLabel, parseScan } from './scan';
+import { checkScan, kindWord, parseScan } from './scan';
+import { setLocale, t, wordsReady } from './i18n';
 
 describe('parseScan', () => {
   it('splits a namespaced code into kind + value', () => {
@@ -39,10 +40,21 @@ describe('checkScan', () => {
   });
 });
 
-describe('kindLabel', () => {
-  it('speaks each kind in plain words for the mismatch message', () => {
-    expect(kindLabel('badge')).toBe('driver badge');
-    expect(kindLabel('tote')).toBe('bag');
-    expect(kindLabel(null)).toBe('code');
+describe('kindWord', () => {
+  it('names each kind by its words, said in the reader’s language for the mismatch message (2026-12-08)', () => {
+    expect(kindWord('badge')).toBe('common.scan.kind.badge');
+    expect(kindWord('tote')).toBe('common.scan.kind.tote');
+    expect(kindWord(null)).toBe('common.scan.kind.other');
+    expect(t(kindWord('tote'))).toBe('bag');
+  });
+  it('never English to a Dutch reader', async () => {
+    setLocale('nl');
+    try {
+      await wordsReady('nl');
+      expect(t(kindWord('tote'))).toBe('zak');
+      expect(t('common.scan.wrongKind', { got: t(kindWord('parcel')), want: t(kindWord('tote')) })).toBe('Die code is voor: pakket. Scan de code voor: zak.');
+    } finally {
+      setLocale('en');
+    }
   });
 });

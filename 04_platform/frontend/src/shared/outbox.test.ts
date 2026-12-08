@@ -4,8 +4,8 @@ import type { SbgClient } from '../lib/sbg/client';
 import { createDriverApi } from '../lib/sbg/personas/driver';
 import { createMdpApi } from '../lib/sbg/personas/mdp';
 import { setLocale, t, wordsReady } from './i18n';
-import { drain, enqueue, offlineFetch, onOutboxSent, outboxCount, outboxItems, ownLoadKeepable, queueableLabel, queueablePatterns, retry, sendAsMine, setOutboxActor, waitingForOthers } from './outbox';
-import { whyStuck } from './outboxWhy';
+import { drain, enqueue, offlineFetch, onOutboxSent, outboxCount, outboxItems, ownLoadKeepable, queueableLabel, queueablePatterns, queueableWord, retry, sendAsMine, setOutboxActor, waitingForOthers } from './outbox';
+import { stepSaid, whyStuck } from './outboxWhy';
 
 /**
  * The outbox — the handover that happens whether or not there is a signal.
@@ -545,5 +545,22 @@ describe('the outbox', () => {
       expect(result).toEqual({ sent: 0, blocked: 0 });
       expect(outboxItems()[0]).toMatchObject({ state: 'pending', attempts: 0 }); // not the item's fault
     });
+  });
+});
+
+describe('a step waiting on this phone, in the reader’s words (2026-12-08)', () => {
+  it('says each step that can wait by its word, and one an older app kept as it was kept', async () => {
+    expect(queueableWord('POST', '/v1/sbg/parcels/P1/arrive')).toBe('common.outbox.step.parcelArrived');
+    expect(queueableWord('GET', '/v1/sbg/parcels/P1/arrive')).toBeNull();
+    setLocale('nl');
+    await wordsReady('nl');
+    try {
+      const said = stepSaid({ method: 'POST', path: '/v1/sbg/parcels/P1/arrive', label: 'Parcel arrived' });
+      expect(said).toBe(t('common.outbox.step.parcelArrived'));
+      expect(said).not.toBe('Parcel arrived');
+      expect(stepSaid({ method: 'POST', path: '/v1/sbg/no-such-step', label: 'Kept as it was' })).toBe('Kept as it was');
+    } finally {
+      setLocale('en');
+    }
   });
 });

@@ -20,7 +20,7 @@ import { Agent, ParcelSize } from './pudo.types';
 import { Geocoder, GEOCODER } from './geocoder';
 import { Router, ROUTER } from './router';
 import { ZoneMapService } from './zone-map.service';
-import { refused } from './notice-words/refuse';
+import { inEnglish, refused, type SayWhy } from './notice-words/refuse';
 import { said } from './notice-words/say';
 import { codeSaid } from './notice-words/codes';
 
@@ -579,12 +579,12 @@ export class ShippingApiService {
    * What calling it off would do now, asked before calling it off (2026-10-27): withdrawn with its price given back, before it
    * left the shop it was handed in at; at a hub, brought back to that shop as a new shipment, at what cost; or why it cannot be.
    */
-  callOffPreview(shipmentId: string, caller: Caller, backTo?: string): CallOffView {
+  callOffPreview(shipmentId: string, caller: Caller, backTo?: string, say: SayWhy = inEnglish): CallOffView {
     if (!caller.vendorId) throw refused('FORBIDDEN', said('refuse.shippingApi.readingAShipmentNeedsYour'));
     if (shipmentId.startsWith('test_')) throw refused('NOT_FOUND', said('refuse.shippingApi.thatIsASimulatedShipment3'));
     const parcel = this.ownedParcel(shipmentId, caller.vendorId);
     if (!this.callOffs) throw refused('INVALID_STATE', said('refuse.shippingApi.callingOffIsNotOpen'));
-    return this.callOffs.preview(caller.vendorId, parcel.parcelId, backTo?.trim() || undefined);
+    return this.callOffs.preview(caller.vendorId, parcel.parcelId, backTo?.trim() || undefined, say);
   }
 
   /** The caller's own shipment, or nothing they can distinguish from one that never existed. */

@@ -45,6 +45,7 @@ import { litresOf, loadSpaceBody,
   cash,
   perKmText,
   offerSpoken,
+  offerMessage,
   offersSummary,
   originReady,
   priceBreakdownLines,
@@ -205,8 +206,8 @@ describe('driver status gate', () => {
 
   it('explains the block without underscores or shouting', () => {
     expect(driverStatusNotice('ACTIVE', t)).toBeNull();
-    expect(driverStatusNotice('KYC_PENDING', t)).toContain('kyc pending');
-    expect(driverStatusNotice('SUSPENDED', t)).toContain('suspended');
+    expect(driverStatusNotice('KYC_PENDING', t)).toContain('waiting for its papers to be checked');
+    expect(driverStatusNotice('SUSPENDED', t)).toContain('stopped');
   });
 });
 
@@ -895,3 +896,13 @@ describe('what the vehicle takes, as the driver types it (the owner, 2026-11-12:
   });
 });
 
+describe('an offer’s sentence, in the driver’s words (2026-12-08)', () => {
+  const offer = { message: 'English from the server', minutesAway: 12, pickupLabel: 'Gikomba', weightKg: 40, destLabel: 'Kisumu' };
+  it('is made from the offer’s facts, never the server’s English', () => {
+    expect(offerMessage(offer, t)).toBe('≈12 min from Gikomba: a 40 kg shipment to Kisumu is ready. Claim it?');
+  });
+  it('says the server’s sentence only for an offer that came without its facts', () => {
+    expect(offerMessage({ ...offer, pickupLabel: undefined }, t)).toBe('English from the server');
+    expect(offerMessage({ ...offer, minutesAway: undefined }, t)).toBe('English from the server');
+  });
+});

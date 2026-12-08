@@ -64,7 +64,7 @@ import { bringsOf, cannotDoSaid, cleanWork, extrasOf, marksOf, workViewOf } from
 import { HOLD_DECIDE_HOURS, HOLD_HELP_PATH, HOLD_HOURS, HOLD_OUTCOMES, HOLD_REMIND_HOURS, STEP_WORDS, readProtocol, type HeldPay, type HoldDecision, type HoldOutcome, type ProtocolReading } from './pay-hold.types';
 import type { HoldQueueRow } from './pay-hold-queue.types';
 import { at as atShown, countryName, day as dayShown, money as moneyShown, noticeLangOf, noticeOf, number as numberShown, said, sayEnglish, type Said, type SayValue } from './notice-words/say';
-import { refused } from './notice-words/refuse';
+import { inEnglish, refused, whyOf, type SayWhy } from './notice-words/refuse';
 import { codeSaid } from './notice-words/codes';
 import { declarationRefusalSaid } from './security-declaration.service';
 import type { NoticeKey } from './notice-words/catalog';
@@ -5897,21 +5897,24 @@ export class DispatchService {
    * same claim every bag goes through — its kilos, its bag place, its route — as far as the vehicle holds; what did not fit, or was
    * taken meanwhile, is said beside each.
    */
-  takeRoadLoad(driverDid: string, codes: string[], now: number = Date.now()): { taken: string[]; refused: Array<{ code: string; why: string }> } {
+  takeRoadLoad(driverDid: string, codes: string[], now: number = Date.now(), say: SayWhy = inEnglish): { taken: string[]; refused: Array<{ code: string; why: string }> } {
     // 2026-12-07 — kept off the road: refused whole, in their words, before any bag is offered to them.
     this.fleet.assertTakesNew(driverDid, 'driver', now);
     if (!this.fleet.vehicleForDriver(driverDid)) throw refused('NOT_COUPLED', said('refuse.dispatch.coupleToAVehicleBefore2'));
     const mine = new Map(this.roadLoad(driverDid).routes.flatMap((r) => r.bags.map((b) => [b.code, b] as const)));
     const taken: string[] = [];
     const notTaken: Array<{ code: string; why: string }> = [];
+    // 2026-12-08 — why each bag was not taken, said in the driver's language (`say`, from the controller): a claim's own refusal
+    // by its phrase; an internal fault never as its message.
+    const notWaiting = said('refuse.dispatch.notWaitingForYourRoute');
     for (const code of [...new Set(codes.map((c) => String(c).trim().toUpperCase()))]) {
       if (!mine.has(code)) {
-        notTaken.push({ code, why: 'It is not waiting for a route your fleet runs, or it was taken meanwhile' });
+        notTaken.push({ code, why: say(notWaiting) });
         continue;
       }
       const load = this.wrapTote(code);
       if (!load) {
-        notTaken.push({ code, why: 'It is not waiting for a route your fleet runs, or it was taken meanwhile' });
+        notTaken.push({ code, why: say(notWaiting) });
         continue;
       }
       try {
@@ -5919,7 +5922,7 @@ export class DispatchService {
         this.claim(offer.offerId, now);
         taken.push(code);
       } catch (e) {
-        notTaken.push({ code, why: e instanceof Error ? e.message : String(e) });
+        notTaken.push({ code, why: say(whyOf(e, said('refuse.dispatch.bagCouldNotBeTaken'))) });
       }
     }
     return { taken, refused: notTaken };

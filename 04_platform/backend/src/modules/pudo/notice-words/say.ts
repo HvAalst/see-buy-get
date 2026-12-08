@@ -171,7 +171,8 @@ export function sayIn(lang: NoticeLang, s: Said, words?: NoticeWords): string | 
   const template = lang === 'en' ? NOTICE_EN[s.key] : (words?.[s.key] ?? NOTICE_TRANSLATIONS[lang]?.[s.key]);
   if (typeof template !== 'string') return undefined;
   const params: Record<string, string | number> = {};
-  for (const [name, value] of Object.entries(s.vars ?? {})) {
+  const vars = lang === 'en' && s.vars ? withTheInEnglish(template, s.vars) : s.vars;
+  for (const [name, value] of Object.entries(vars ?? {})) {
     if (value === undefined) {
       params[name] = String(value);
       continue;
@@ -205,6 +206,45 @@ export function noticeLangOf(asked: unknown): NoticeLang | undefined {
   if (typeof tag !== 'string') return undefined;
   const lang = tag.trim().slice(0, 2).toLowerCase();
   return (NOTICE_LANGS as readonly string[]).includes(lang) ? (lang as NoticeLang) : undefined;
+}
+
+/*
+ * 2026-12-08 — "IN THE NETHERLANDS", NOT "IN NETHERLANDS". A country's English name as the sender wrote it ("Netherlands", the
+ * catalogue's and Intl's) reads wrong inside a sentence for the countries whose name takes "the". In English only, a country
+ * figure (countryName) of one of these, put in a phrase after a word ("in {country}", "from {from}", "{a} and {b}") — or a list
+ * of them so put — is said with "the" before it. At the start of a phrase, or after a colon, it is said as written; a name that
+ * starts with "the" already is left as it is. Other languages say each country by their own name for it (shownIn), untouched.
+ */
+const THE_COUNTRIES: ReadonlySet<string> = new Set(['NL', 'US', 'GB', 'AE', 'PH', 'BS', 'GM', 'KM', 'MV', 'MH', 'SB', 'SC', 'DO', 'CF', 'CD', 'CG', 'VA', 'KY', 'VG', 'VI', 'TC', 'FO', 'CK', 'FK']);
+
+function takesThe(v: SayValue): boolean {
+  if (!v || typeof v !== 'object' || isSaid(v)) return false;
+  if (isList(v)) return v.list.some(takesThe);
+  // A bare code ("in NL") is a code, not a name: it never takes "the".
+  return Boolean(v.country && THE_COUNTRIES.has(v.country.toUpperCase()) && !/^the\s/i.test(v.en) && !/^[A-Z]{2,3}$/.test(v.en.trim()));
+}
+
+function withThe(v: SayValue): SayValue {
+  if (!takesThe(v) || !v || typeof v !== 'object' || isSaid(v)) return v;
+  if (isList(v)) return { ...v, list: v.list.map(withThe) };
+  return { ...v, en: `the ${v.en}` };
+}
+
+/** The English figures of a phrase, with "the" before a country that takes it where its place follows a word. */
+function withTheInEnglish(template: string, vars: Record<string, SayValue>): Record<string, SayValue> {
+  let out: Record<string, SayValue> | undefined;
+  for (const [name, v] of Object.entries(vars)) {
+    if (!/^\w+$/.test(name) || !takesThe(v)) continue;
+    const after = new RegExp(`\\b([A-Za-z]+) \\{${name}\\}`, 'g');
+    let mid = false;
+    for (let m = after.exec(template); m; m = after.exec(template)) {
+      if (m[1].toLowerCase() !== 'the' && m[1] === m[1].toLowerCase()) mid = true;
+    }
+    if (!mid) continue;
+    out = out ?? { ...vars };
+    out[name] = withThe(v);
+  }
+  return out ?? vars;
 }
 
 function isSaid(v: NonNullable<SayValue>): v is Said {

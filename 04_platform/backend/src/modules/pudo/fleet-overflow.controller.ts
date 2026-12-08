@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req } from '@nestjs/common';
+import { sayWhyFor } from '../../foundation/http/problem.filter';
+import type { AskedIn } from './reader-language.service';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
@@ -80,17 +82,17 @@ export class FleetOverflowController {
   /** Offer orders to every partner this fleet has. The first to take one carries it. */
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/orders/offer')
-  offer(@Param('did') did: string, @Body() dto: HandOnOrdersDto, @Actor() actor: IntrospectionResult): HandOnBatchResult {
+  offer(@Param('did') did: string, @Body() dto: HandOnOrdersDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): HandOnBatchResult {
     const fleet = this.fleetOf(did, actor);
-    return this.overflow.offer({ did, name: fleet.name }, dto.freightIds, this.person(actor, fleet.name));
+    return this.overflow.offer({ did, name: fleet.name }, dto.freightIds, this.person(actor, fleet.name), Date.now(), sayWhyFor(req));
   }
 
   /** A partner that took orders offers them on to its own partners — where the fleet they came from allows it. */
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/orders/pass-on')
-  passOn(@Param('did') did: string, @Body() dto: HandOnOrdersDto, @Actor() actor: IntrospectionResult): HandOnBatchResult {
+  passOn(@Param('did') did: string, @Body() dto: HandOnOrdersDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): HandOnBatchResult {
     const fleet = this.fleetOf(did, actor);
-    return this.overflow.passOn({ did, name: fleet.name }, dto.freightIds, this.person(actor, fleet.name));
+    return this.overflow.passOn({ did, name: fleet.name }, dto.freightIds, this.person(actor, fleet.name), Date.now(), sayWhyFor(req));
   }
 
   @Roles('fleet_manager', 'operator')
@@ -131,9 +133,9 @@ export class FleetOverflowController {
   /** Release orders to the open board: any checked carrier may take them. */
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/orders/release')
-  release(@Param('did') did: string, @Body() dto: HandOnOrdersDto, @Actor() actor: IntrospectionResult): HandOnBatchResult {
+  release(@Param('did') did: string, @Body() dto: HandOnOrdersDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): HandOnBatchResult {
     const fleet = this.fleetOf(did, actor);
-    return this.overflow.release({ did, name: fleet.name }, dto.freightIds, this.person(actor, fleet.name));
+    return this.overflow.release({ did, name: fleet.name }, dto.freightIds, this.person(actor, fleet.name), Date.now(), sayWhyFor(req));
   }
 
   /** Take an order back off the open board, while nobody has taken it. */

@@ -7,7 +7,7 @@ import { FleetManagerService } from './fleet-manager.service';
 import { FleetPartnerService } from './fleet-partner.service';
 import { FleetPartnership } from './fleet-partner.types';
 import { HandOnBatchResult, OrderHandedOn } from './fleet-overflow.types';
-import { refused } from './notice-words/refuse';
+import { inEnglish, refused, whyOf, type SayWhy } from './notice-words/refuse';
 import { said } from './notice-words/say';
 
 /** The most orders one offer or release may carry: a day's leftovers, with room. */
@@ -88,7 +88,7 @@ export class FleetOverflowService implements OnModuleInit {
   }
 
   /** Offer orders to every partner the fleet has. One refusal does not stop the rest: each order says how it went. */
-  offer(fleet: { did: string; name: string }, freightIds: string[], by: string, now: number = Date.now()): HandOnBatchResult {
+  offer(fleet: { did: string; name: string }, freightIds: string[], by: string, now: number = Date.now(), say: SayWhy = inEnglish): HandOnBatchResult {
     const ids = this.batch(freightIds);
     const named = this.partners.activePartners(fleet.did);
     if (named.length === 0) throw refused('INVALID_STATE', said('refuse.fleetOverflow.youHaveNoPartnerFleet'));
@@ -101,7 +101,7 @@ export class FleetOverflowService implements OnModuleInit {
       try {
         done.push(this.dispatch.offerToPartners(fleet.did, id, partners, by, now));
       } catch (e) {
-        notOffered.push({ freightId: id, why: e instanceof Error ? e.message : 'It could not be offered' });
+        notOffered.push({ freightId: id, why: say(whyOf(e, said('refuse.fleetOverflow.couldNotBeOffered'))) });
       }
     }
     if (done.length) this.tell({ what: 'offered', fromFleetDid: fleet.did, fromFleetName: fleet.name, toFleetDids: partners.map((p) => p.fleetDid), ...summaryOf(done) });
@@ -113,7 +113,7 @@ export class FleetOverflowService implements OnModuleInit {
    * fleet each order was ordered from has said this partner may (the user, 2026-10-06: "only if I allowed that
    * partner"). Each order says how it went; the fleets it is offered to get one message for the batch.
    */
-  passOn(partner: { did: string; name: string }, freightIds: string[], by: string, now: number = Date.now()): HandOnBatchResult {
+  passOn(partner: { did: string; name: string }, freightIds: string[], by: string, now: number = Date.now(), say: SayWhy = inEnglish): HandOnBatchResult {
     const ids = this.batch(freightIds);
     const named = this.partners.activePartners(partner.did);
     if (named.length === 0) throw refused('INVALID_STATE', said('refuse.fleetOverflow.youHaveNoPartnerFleet2'));
@@ -131,7 +131,7 @@ export class FleetOverflowService implements OnModuleInit {
         if (!this.partners.mayPassOn(from.fleetDid, partner.did)) throw refused('FORBIDDEN', said('refuse.fleetOverflow.hasNotSaidItsOrders', { fleetName: from.fleetName }));
         done.push(this.dispatch.passOnOffer(partner.did, id, own, by, now, named));
       } catch (e) {
-        notPassed.push({ freightId: id, why: e instanceof Error ? e.message : 'It could not be passed on' });
+        notPassed.push({ freightId: id, why: say(whyOf(e, said('refuse.fleetOverflow.couldNotBePassedOn'))) });
       }
     }
     const to = new Map(done.flatMap((f) => f.handOn?.onward?.offeredTo ?? []).map((p) => [p.fleetDid, p.fleetName]));
@@ -206,14 +206,14 @@ export class FleetOverflowService implements OnModuleInit {
   }
 
   /** Release orders to the open board. As with an offer, each says how it went. */
-  release(fleet: { did: string; name: string }, freightIds: string[], by: string, now: number = Date.now()): HandOnBatchResult {
+  release(fleet: { did: string; name: string }, freightIds: string[], by: string, now: number = Date.now(), say: SayWhy = inEnglish): HandOnBatchResult {
     const done: string[] = [];
     const refused: HandOnBatchResult['refused'] = [];
     for (const id of this.batch(freightIds)) {
       try {
         done.push(this.dispatch.releaseToBoard(fleet.did, id, by, now).code);
       } catch (e) {
-        refused.push({ freightId: id, why: e instanceof Error ? e.message : 'It could not be released' });
+        refused.push({ freightId: id, why: say(whyOf(e, said('refuse.fleetOverflow.couldNotBeReleased'))) });
       }
     }
     return { done, refused, to: [] };

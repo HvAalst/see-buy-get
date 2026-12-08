@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Header, Headers, Param, Post, Put, Query, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Headers, Param, Post, Put, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { sayWhyFor } from '../../foundation/http/problem.filter';
+import type { AskedIn } from './reader-language.service';
 import { ApiQuery } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { zplOut } from '../../foundation/label/zpl';
@@ -141,8 +143,8 @@ export class ShippingApiController {
   @RateLimit(120, 60)
   @Get('shipments/:shipmentId/call-off')
   @ApiQuery({ name: 'backTo', required: false, description: 'At a hub, for a shipment not handed in at a shop: a collection point id, or door' })
-  callOffPreview(@Param('shipmentId') shipmentId: string, @Query('backTo') backTo: string | undefined, @CallerKey() caller: Caller): CallOffView {
-    return this.shipping.callOffPreview(shipmentId, caller, backTo);
+  callOffPreview(@Param('shipmentId') shipmentId: string, @Query('backTo') backTo: string | undefined, @CallerKey() caller: Caller, @Req() req?: AskedIn): CallOffView {
+    return this.shipping.callOffPreview(shipmentId, caller, backTo, sayWhyFor(req));
   }
 
   @Public()

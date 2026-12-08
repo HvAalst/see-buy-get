@@ -151,9 +151,13 @@ describe('when it goes wrong', () => {
     expect(errorLine({ code: 'RATE_LIMITED' }, EN)).toMatch(/too many requests/i);
   });
 
-  it('falls back to the server title, then to the one thing certainly true', () => {
-    expect(errorLine({ code: 'SOMETHING_NEW', title: 'A new kind of problem' }, EN)).toBe('A new kind of problem');
-    expect(errorLine({ code: 'SOMETHING_NEW' }, EN)).toBe(EN.offline);
+  it('says anything else in the buyer’s words, never the server’s English title; no answer at all is the network', () => {
+    // 2026-12-08 — the server's title was English on every checkout, whatever its language.
+    expect(errorLine({ code: 'SOMETHING_NEW', title: 'A new kind of problem' }, EN)).toBe(EN.problem);
+    expect(errorLine({ code: 'SOMETHING_NEW', title: 'A new kind of problem' }, strings(undefined, 'nl'))).toBe(packFor('nl').problem);
+    expect(errorLine({ code: 'NO_CAPACITY_AVAILABLE' }, strings(undefined, 'bg'))).toBe(packFor('bg').full);
+    // An answer with a code is the service answering, title or none: the problem line, never "check your connection".
+    expect(errorLine({ code: 'SOMETHING_NEW' }, EN)).toBe(EN.problem);
     expect(errorLine(null, EN)).toBe(EN.offline); // the network never answered
   });
 });
@@ -205,10 +209,20 @@ describe('the languages the widget ships', () => {
     expect(strings(undefined, 'de')).toEqual(EN);
   });
 
+  it('speaks the network’s five languages, each with every line', () => {
+    for (const lang of ['sw', 'nl', 'am', 'bg']) {
+      const pack = packFor(lang);
+      for (const key of Object.keys(EN)) {
+        expect(pack[key as keyof typeof EN], `${lang}:${key}`).toBeTruthy();
+        expect(pack[key as keyof typeof EN], `${lang}:${key} is its English`).not.toBe(EN[key as keyof typeof EN]);
+      }
+    }
+  });
+
   it('keeps every placeholder a line depends on', () => {
     // A translated string that drops {amount} loses the number it exists to carry — the one failure here
     // that shows up as a missing PRICE rather than as odd wording.
-    for (const [lang, pack] of Object.entries({ sw: packFor('sw') })) {
+    for (const [lang, pack] of Object.entries({ sw: packFor('sw'), nl: packFor('nl'), am: packFor('am'), bg: packFor('bg') })) {
       expect(`${lang}:${pack.asLowAs}`).toContain('{amount}');
     }
   });
@@ -216,9 +230,7 @@ describe('the languages the widget ships', () => {
   it('translates nothing it has no word for', () => {
     // Every key in a pack must be a real key. A typo silently adds a string nothing renders, and the line
     // it was meant to translate stays English while looking translated in the source.
-    for (const key of Object.keys(packFor('sw'))) {
-      expect(Object.keys(EN)).toContain(key);
-    }
+    for (const lang of ['sw', 'nl', 'am', 'bg']) for (const key of Object.keys(packFor(lang))) expect(Object.keys(EN), `${lang}:${key}`).toContain(key);
   });
 
   it('lets the MERCHANT win, over both English and the pack', () => {

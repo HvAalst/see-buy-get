@@ -1,7 +1,7 @@
 import { TelemetryService } from './telemetry.service';
 import { TelematicsPingsDto } from './pudo.dto';
 import { Body, Controller, Delete, Get, Header, Headers, Optional, Param, Post, Query, Req, UseGuards, UseInterceptors } from '@nestjs/common';
-import { saidFor } from '../../foundation/http/problem.filter';
+import { saidFor, sayWhyFor } from '../../foundation/http/problem.filter';
 import { boardSaidIn } from './freight-board';
 import type { AskedIn } from './reader-language.service';
 import { VehicleManifestService } from './vehicle-manifest.service';
@@ -281,11 +281,11 @@ export class CompanyApiController {
   @OwnIdempotency()
   @RateLimit(30, 60)
   @Post('business/parcels/:parcelId/call-off')
-  async callOffParcel(@Param('parcelId') parcelId: string, @Body() dto: BusinessCallOffDto, @CompanyKey() caller: CompanyCaller, @Headers('idempotency-key') idempotencyKey?: string) {
+  async callOffParcel(@Param('parcelId') parcelId: string, @Body() dto: BusinessCallOffDto, @CompanyKey() caller: CompanyCaller, @Headers('idempotency-key') idempotencyKey?: string, @Req() req?: AskedIn) {
     const who = this.parcelActor(caller);
     const { result, replayed } = await this.idempotency.run(`api:business/parcel-off:${caller.keyId}`, idempotencyKey, { parcelId, ...dto }, () =>
       caller.mode === 'test'
-        ? { test: true, ...this.businessParcels.callOffPreview(who, parcelId, dto.backTo) }
+        ? { test: true, ...this.businessParcels.callOffPreview(who, parcelId, dto.backTo, sayWhyFor(req)) }
         : { test: false, ...this.businessParcels.callOff(who, parcelId, dto.reason, { ...(dto.backTo ? { backTo: dto.backTo } : {}), ...(dto.maxSpend != null ? { maxSpend: dto.maxSpend } : {}) }) },
     );
     return { ...result, replayed };

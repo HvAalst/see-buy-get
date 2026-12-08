@@ -13,6 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "words": "node scripts/check-words-source.mjs && vitest run src/shared/i18n src/shared/ui/errorNote.test.ts --pool=threads --poolOptions.threads.maxThreads=1 --poolOptions.threads.minThreads=1",
+    "words:page": "node scripts/words-to-check.mjs",
     "preview:site": "npx http-server dist -p 8080 -c-1"
   },
   "devDependencies": {

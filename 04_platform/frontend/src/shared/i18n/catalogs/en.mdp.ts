@@ -149,7 +149,7 @@ export const enMdp = {
   'mdp.counter.sheetTitle': 'Your counter',
   'mdp.counter.sheetLede': 'How many places its shelf has, and what it charges for a parcel. It is open when your hub is.',
   'mdp.counter.rows': 'Shelf rows',
-  'mdp.counter.cols': 'Shelf columns',
+  'mdp.counter.cols': 'Shelf columns (1 to 10)',
   'mdp.counter.fee': 'Counter fee per parcel ({currency})',
   'mdp.counter.feeHint': 'Your own fee, beside your sort fee: shown to senders and buyers as a shop’s is.',
   'mdp.counter.openIt': 'Open the counter',
@@ -442,6 +442,7 @@ export const enMdp = {
 
   // ---- toasts / notes (useMdpApp.ts) ----------------------------------------
   'mdp.toast.hubNotFoundDetail': 'Your sign-in works, but no hub is registered under it. Ask SeeBuyGet to check the hub record.',
+  'mdp.outbox.owner': 'The hub’s own sign-in',
   'mdp.toast.notHubDetail': 'This sign-in belongs to a {role} account — open the {role} app instead.',
   'mdp.toast.emptied': '{code} emptied',
   'mdp.toast.dropDetailOne': '{count} parcel ready to sort.',

@@ -182,6 +182,6 @@ export const AM_REFUSALS_IMPORTS: Record<keyof typeof EN_REFUSALS_IMPORTS, strin
   'refuse.borderRoute.missing.clearer': 'በ{country} ጉምሩክ የሚያስጨርስ ገና ማንም የለም፦ የተቀበለ የጉምሩክ አስጨራሽ ወኪል ይሰይሙ፣ ወይም ኩባንያችንን በጉምሩክ ምዝገባው',
   'refuse.borderRoute.missing.fee': 'በ{country} የጉምሩክ ማስጨረሻ ክፍያ አልተወሰነም',
   'refuse.borderRoute.missing.airport': 'የመንገዱ መድረሻ አውሮፕላን ማረፊያ በ{country} አልተሰየመም፣ ወይም ፈቃድ ካለው የጉምሩክ መጋዘኑ ጋር አልተከፈተም',
-  'refuse.borderRoute.missing.fleet': 'ይህን መንገድ የሚያስኬድ Fleet አልተሰየመም፣ ወይም የተሰየመው ከአሁን በኋላ አይሠራም',
+  'refuse.borderRoute.missing.fleet': 'ይህን መንገድ የሚያስኬድ የተሽከርካሪ ድርጅት አልተሰየመም፣ ወይም የተሰየመው ከአሁን በኋላ አይሠራም',
   'refuse.borderRoute.missing.hub': 'ለዚህ መንገድ በ{country} ማዕከላዊ Hub አልተሰየመም፣ ወይም የተሰየመው ከአሁን በኋላ የጸደቀ አይደለም',
 };

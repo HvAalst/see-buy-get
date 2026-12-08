@@ -843,7 +843,8 @@ export function handoverRoute(code: string): HandoverRoute {
 }
 
 export function releaseBlockedDetail(status: ParcelStatus, t: Translate): string {
-  return t('agent.logic.releaseBlocked', { status: status.replace(/_/g, ' ').toLowerCase() });
+  // The status in the reader's words (2026-12-08): it was the raw code, "at mdp", in every language.
+  return t('agent.logic.releaseBlocked', { status: parcelStatusWord(status, t).toLowerCase() });
 }
 
 /** The pickup code: exactly four digits, as the backend issues them. */

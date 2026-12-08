@@ -8,6 +8,7 @@ import { DoorPreview, PersonDoorRaiseDto, DoorRequestDto, DoorView } from './per
 import { AgreementService } from '../../foundation/documents/agreement.service';
 import { countryOfPhone } from '../../foundation/countries/catalogue';
 import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
+import { sayWhyFor } from '../../foundation/http/problem.filter';
 import { isSandbox } from '../../foundation/runtime/sandbox';
 import { EmailCodeService } from './email-code.service';
 import { AccountRecoveryService } from './account-recovery.service';
@@ -474,9 +475,9 @@ export class IdentityController {
   @Get('parcels/:id/door')
   @ApiQuery({ name: 'lat', required: false })
   @ApiQuery({ name: 'lng', required: false })
-  doorPreview(@Param('id') id: string, @Query('lat') lat: string | undefined, @Query('lng') lng: string | undefined, @Actor() actor: IntrospectionResult): Promise<DoorPreview> {
+  doorPreview(@Param('id') id: string, @Query('lat') lat: string | undefined, @Query('lng') lng: string | undefined, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): Promise<DoorPreview> {
     const to = lat != null && lng != null && lat !== '' && lng !== '' ? { lat: Number(lat), lng: Number(lng) } : undefined;
-    return this.doorsOrRefuse(actor).preview(actor.did!, id, to);
+    return this.doorsOrRefuse(actor).preview(actor.did!, id, to, sayWhyFor(req));
   }
 
   /** Ask for it: the box is held at the hub, and M-Pesa asks them for the most they allow. Limited: each one prompts a phone. */
@@ -566,10 +567,10 @@ export class IdentityController {
   @Roles('consumer')
   @Get('parcels/:id/move')
   @ApiQuery({ name: 'to', required: true, description: 'The id of the shop it would be dropped off at instead' })
-  movePreview(@Param('id') id: string, @Query('to') to: string, @Actor() actor: IntrospectionResult): MoveView {
+  movePreview(@Param('id') id: string, @Query('to') to: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): MoveView {
     const person = this.persons.requireByDid(actor.did!);
     if (!this.parcels.sentBy(id, person) || !this.moves) throw refused('NOT_FOUND', said('refuse.identity.noSuchParcel'));
-    return this.moves.preview(id, (to ?? '').trim());
+    return this.moves.preview(id, (to ?? '').trim(), sayWhyFor(req));
   }
 
   /** Drop it off at another shop instead, at the price the sender was shown. */

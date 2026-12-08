@@ -24,7 +24,7 @@ describe('an address, as its country writes it', () => {
 
   it('refuses by the field: a missing part, a postcode that is not the country’s, a country that is none', () => {
     expect(() => checkAddress({ country: 'NL', street: 'Keizersgracht', postcode: '1015 CJ', town: 'Amsterdam' })).toThrow(expect.objectContaining({ params: { field: 'number' } }));
-    expect(() => checkAddress({ country: 'NL', street: 'Keizersgracht', number: '1', postcode: '10155', town: 'Amsterdam' })).toThrow(/not a postcode of Netherlands: it looks like 1015 CJ/);
+    expect(() => checkAddress({ country: 'NL', street: 'Keizersgracht', number: '1', postcode: '10155', town: 'Amsterdam' })).toThrow(/not a postcode of the Netherlands: it looks like 1015 CJ/);
     expect(() => checkAddress({ country: 'XX', line: 'Somewhere' })).toThrow(/Choose the country/);
     expect(() => checkAddress({ country: 'DE', street: 'x'.repeat(121), number: '1', postcode: '10115', town: 'Berlin' })).toThrow(/too long/);
   });

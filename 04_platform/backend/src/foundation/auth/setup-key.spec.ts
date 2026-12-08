@@ -15,6 +15,8 @@ import { LedgerService } from '../ledger/ledger.service';
 import { InMemoryLedgerAdapter } from '../ledger/in-memory-ledger.adapter';
 import { LEDGER_ADAPTER } from '../ledger/ledger.types';
 import { EventBus } from '../events/event-bus.service';
+import { GlosError } from '../http/glos-error';
+import { said } from '../../modules/pudo/notice-words/say';
 
 // Round 38 — staff pass only the doors the role table names for their roles. The made-up doors below are named for every role.
 jest.mock('./staff-areas.table', () => ({
@@ -187,6 +189,24 @@ describe('the setup key, outside a sandbox', () => {
       expect(setupKey).toMatchObject({ active: true, role: 'operator' });
       expect(isSetupKey(setupKey)).toBe(true);
       expect(() => auth.mintOperatorToken('not-the-secret')).toThrow('Invalid client credentials');
+    });
+
+    it('with no secret set outside a sandbox: a door kept shut, said as one — never "Invalid client credentials" (2026-12-08)', async () => {
+      delete process.env.GLOS_CLIENT_SECRET;
+      const moduleRef = await Test.createTestingModule({
+        providers: [AuthService, DidService, OperationalStore, LedgerService, EventBus, { provide: LEDGER_ADAPTER, useClass: InMemoryLedgerAdapter }],
+      }).compile();
+      const auth = moduleRef.get(AuthService);
+      production();
+      let thrown: unknown;
+      try {
+        auth.assertClientCredentials('anything at all');
+      } catch (e) {
+        thrown = e;
+      }
+      expect(thrown).toBeInstanceOf(GlosError);
+      expect((thrown as GlosError).code).toBe('FORBIDDEN');
+      expect((thrown as GlosError).said).toEqual(said('refuse.setupKey.signInNotOpenHere'));
     });
   });
 });

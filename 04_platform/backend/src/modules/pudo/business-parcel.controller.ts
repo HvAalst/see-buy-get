@@ -1,5 +1,7 @@
-import { Body, Controller, Delete, Get, Header, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiQuery } from '@nestjs/swagger';
+import { sayWhyFor } from '../../foundation/http/problem.filter';
+import type { AskedIn } from './reader-language.service';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
@@ -205,8 +207,8 @@ export class BusinessParcelController {
   @Roles('business')
   @Get('business/me/parcels/:parcelId/move')
   @ApiQuery({ name: 'to', required: true, description: 'The id of the shop it would be handed in at instead' })
-  movePreview(@Param('parcelId') parcelId: string, @Query('to') to: string, @Actor() actor: IntrospectionResult): MoveView {
-    return this.parcels.movePreview(memberActor(this.businesses.requireMember(actor)), parcelId, (to ?? '').trim());
+  movePreview(@Param('parcelId') parcelId: string, @Query('to') to: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): MoveView {
+    return this.parcels.movePreview(memberActor(this.businesses.requireMember(actor)), parcelId, (to ?? '').trim(), sayWhyFor(req));
   }
 
   /** Hand it in at another shop instead, at the price it was shown. */
@@ -220,8 +222,8 @@ export class BusinessParcelController {
   @Roles('business')
   @Get('business/me/parcels/:parcelId/call-off')
   @ApiQuery({ name: 'backTo', required: false, description: 'Collected from its own place and at a hub: door, to bring it back there' })
-  callOffPreview(@Param('parcelId') parcelId: string, @Query('backTo') backTo: string | undefined, @Actor() actor: IntrospectionResult): BusinessCallOffView {
-    return this.parcels.callOffPreview(memberActor(this.businesses.requireMember(actor)), parcelId, backTo === 'door' ? 'door' : undefined);
+  callOffPreview(@Param('parcelId') parcelId: string, @Query('backTo') backTo: string | undefined, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): BusinessCallOffView {
+    return this.parcels.callOffPreview(memberActor(this.businesses.requireMember(actor)), parcelId, backTo === 'door' ? 'door' : undefined, sayWhyFor(req));
   }
 
   /** Call it off: withdrawn with its money back, or brought back from a hub at a price. */

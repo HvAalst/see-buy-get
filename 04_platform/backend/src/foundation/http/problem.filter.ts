@@ -118,6 +118,14 @@ export function saidFor(req: { headers?: unknown } | undefined, s: Said): string
   return refusalIn(req as Request | undefined, s) ?? sayEnglish(s);
 }
 
+/**
+ * 2026-12-08 — a reason a route sends beside its data (a preview's "why not", what a list could not do), said for this call:
+ * a phrase in the language the call asks in, or its English; words with no phrase as they are (notice-words/refuse.ts SayWhy).
+ */
+export function sayWhyFor(req: { headers?: unknown } | undefined): (s: Said | string) => string {
+  return (s) => (typeof s === 'string' ? s : saidFor(req, s));
+}
+
 /** An http-errors refusal meant for the caller (body-parser, raw-body): a 4xx with `expose` set by whoever made it. */
 function isClientHttpError(e: unknown): e is { status: number; message: string } {
   if (!e || typeof e !== 'object') return false;

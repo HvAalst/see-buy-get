@@ -23,7 +23,7 @@ import { DEFAULT_DAY_START, DayPlanState, DayPlanView, PlanLeftView, PlanLendVie
 import { ROAD_MATRIX, type RoadDistances, type RoadMatrix } from './road-matrix';
 import { ROUTER, Router } from './router';
 import { VehicleService } from './vehicle.service';
-import { refused } from './notice-words/refuse';
+import { inEnglish, refused, whyOf, type SayWhy } from './notice-words/refuse';
 import { said, type SayValue } from './notice-words/say';
 
 /** A fleet's own planning day starts at DEFAULT_DAY_START where it has not said otherwise. The solver's defaults for the rest. */
@@ -520,18 +520,18 @@ export class FleetPlanService implements OnModuleInit {
    * Send the next trip to every truck in today's accepted plan that is ready for one. By hand: the office's own
    * "now", for a plan accepted after shifts had started, or a truck the plan was waiting on.
    */
-  send(fleetDid: string, day: string, now: number = Date.now()): PlanSendResult {
+  send(fleetDid: string, day: string, now: number = Date.now(), say: SayWhy = inEnglish): PlanSendResult {
     if (!isDay(day)) throw refused('INVALID_INPUT', said('refuse.fleetPlan.aDayIsYyyyMm'), { field: 'day' });
     const today = this.managers.todayOf(fleetDid, now);
     if (day !== today) throw refused('INVALID_STATE', said(day > today ? 'refuse.fleetPlan.thatDayHasNotComeIts' : 'refuse.fleetPlan.thatDayHasGone'), { field: 'day' });
     const plan = this.accepted.get(keyOf(fleetDid, day));
     if (!plan) throw refused('INVALID_STATE', said('refuse.fleetPlan.noPlanHasBeenAccepted'));
     // Once per vehicle: one out on two shifts has one queue of trips.
-    return { day, trucks: [...new Set(plan.routes.map((r) => r.vehicleId))].map((vehicleId) => this.sendNext(fleetDid, day, vehicleId, plan, now)) };
+    return { day, trucks: [...new Set(plan.routes.map((r) => r.vehicleId))].map((vehicleId) => this.sendNext(fleetDid, day, vehicleId, plan, now, say)) };
   }
 
-  /** One truck, its next trip. Says what happened, whatever happened. */
-  private sendNext(fleetDid: string, day: string, vehicleId: string, plan: DayPlanView, now: number): PlanSendTruck {
+  /** One truck, its next trip. Says what happened, whatever happened — why one was held said to its reader (`say`). */
+  private sendNext(fleetDid: string, day: string, vehicleId: string, plan: DayPlanView, now: number, say: SayWhy = inEnglish): PlanSendTruck {
     const plate = plan.routes.find((r) => r.vehicleId === vehicleId)?.plate ?? this.vehicles.get(vehicleId).plate;
     const base = { vehicleId, plate, sent: [], held: [] };
     const waiting = this.dispatch.plannedOrdersOn(fleetDid, day, vehicleId);
@@ -558,9 +558,11 @@ export class FleetPlanService implements OnModuleInit {
         this.dispatch.holdPlanned(f.freightId, undefined, now);
         sent.push(f.code);
       } catch (e) {
-        const why = e instanceof Error ? e.message : 'It could not be put on the truck';
-        this.dispatch.holdPlanned(f.freightId, why, now);
-        held.push({ code: f.code, why });
+        // Kept on the order in English, as every hold there is; said now to whoever sent the trip, in their language. An internal
+        // fault is never shown as its message.
+        const why = whyOf(e, said('refuse.fleetPlan.couldNotBePutOnTruck'));
+        this.dispatch.holdPlanned(f.freightId, inEnglish(why), now);
+        held.push({ code: f.code, why: say(why) });
       }
     }
     return { ...base, state: 'sent', driverName: driver.displayName, tripNo, sent, held };

@@ -172,7 +172,7 @@ export function DashboardScreen({ state, actions, sbg }: DashboardScreenProps) {
               {vehicleWord(vehicle.session.vehicleClass, t)} · {t('fleet.map.onDuty', { hours: hoursLabel(vehicle.session.hoursOnDuty) })}
               {vehicle.hoursLeft != null ? ` · ${t('fleet.map.hoursLeft', { hours: hoursLabel(vehicle.hoursLeft) })}` : ''}
             </p>
-            {vehicle.signal.kind === 'dark' ? <p class="hint">{t('fleet.map.dark', { age: ageWords(vehicle.signal.minutes) })}</p> : null}
+            {vehicle.signal.kind === 'dark' ? <p class="hint">{t('fleet.map.dark', { age: ageWords(vehicle.signal.minutes, t) })}</p> : null}
             {/* Broken down: what happened, first — the next stop below is where its loads were going, not where it is. */}
             {vehicleDown ? (
               <p class="t-body row__s--danger">
@@ -287,7 +287,7 @@ export function DashboardScreen({ state, actions, sbg }: DashboardScreenProps) {
                         const kind = s.location ? signal.kind : 'never';
                         return (
                           <Pill tone={kind === 'live' ? 'ok' : kind === 'dark' ? 'warn' : 'idle'} dot>
-                            {kind === 'live' ? t('fleet.dash.seenAgo', { age: ageWords(signal.minutes) }) : kind === 'dark' ? t('fleet.dash.darkFor', { age: ageWords(signal.minutes) }) : t('fleet.dash.noSignal')}
+                            {kind === 'live' ? t('fleet.dash.seenAgo', { age: ageWords(signal.minutes, t) }) : kind === 'dark' ? t('fleet.dash.darkFor', { age: ageWords(signal.minutes, t) }) : t('fleet.dash.noSignal')}
                           </Pill>
                         );
                       })()}

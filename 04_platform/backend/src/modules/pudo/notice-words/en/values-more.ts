@@ -27,4 +27,31 @@ export const EN_VALUES_MORE = {
   'refuse.claimant.riskStaysWithSender': '{term} keeps the risk with the sender until delivery, so a loss in transit belongs to the sender',
   // Why a driver is not a Mollie payee (mollie.controller payeeOf): our own words, not Mollie's.
   'refuse.mollie.notPayeeFleet': 'Your fleet is paid for your work: its office connects Mollie',
+  // 2026-12-08 — why a booking cannot move to another drop-off shop (parcel.service moveRefusal), said beside the new price.
+  'refuse.dropOffMove.cannotPriceFromThere': 'It cannot be priced from that shop right now',
+  'refuse.dropOffMove.handedInAlready': 'It has been handed in already: it can no longer move to another shop',
+  'refuse.dropOffMove.notHandedInAtAShop': 'This parcel is not handed in at a shop, so there is no shop to move it from',
+  'refuse.dropOffMove.bookedThereAlready': 'That is the shop it is booked at already',
+  'refuse.dropOffMove.shopTakesNoNewParcels': 'That shop takes no new parcels',
+  'refuse.dropOffMove.sameCountryOnly': 'A booking moves to a shop in the same country',
+  'refuse.dropOffMove.shopHasNoPlace': '{shop} has no place left for a new parcel right now',
+  'refuse.dropOffMove.shopAtItsLimit': '{shop} is at its parcel limit for now',
+  'refuse.dropOffMove.balanceShort': 'The balance is {short} short of the new price: top up first',
+  // Why a bag of a route's load was not taken (dispatch.service takeRoadLoad).
+  'refuse.dispatch.notWaitingForYourRoute': 'It is not waiting for a route your fleet runs, or it was taken meanwhile',
+  'refuse.dispatch.bagCouldNotBeTaken': 'It could not be taken',
+  // The odometer at a shift's end (vehicle-care.service recordEndReading; the end-session door).
+  'refuse.vehicleCare.readingNotKept': 'The reading could not be kept',
+  'refuse.vehicleCare.staffGiveNoReading': 'Staff standing in give no odometer reading: the driver does, from their own phone',
+  // Orders handed on, each saying how it went (fleet-overflow.service), and a trip sent from the day's plan (fleet-plan.service).
+  'refuse.fleetOverflow.couldNotBeOffered': 'It could not be offered',
+  'refuse.fleetOverflow.couldNotBePassedOn': 'It could not be passed on',
+  'refuse.fleetOverflow.couldNotBeReleased': 'It could not be released',
+  'refuse.fleetPlan.couldNotBePutOnTruck': 'It could not be put on the truck',
+  // A staff sign-in's second step (operator-account.service checkCode), the networks staff work from, and the setup key's door.
+  'refuse.staffCode.tooManyWrong': 'Too many wrong codes. Wait 15 minutes, then use the code your authenticator app shows.',
+  'refuse.staffCode.typeTheCode': 'Type the 6-digit code from your authenticator app',
+  'refuse.staffCode.notRight': 'That code is not right — type the one your authenticator app shows now',
+  'refuse.staffNetwork.onlyFromStaffNetworks': 'Staff access is open only from the networks SeeBuyGet staff work on',
+  'refuse.setupKey.signInNotOpenHere': 'Signing in with the setup key is not open on this server: no client secret is configured',
 } as const;

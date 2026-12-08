@@ -85,7 +85,7 @@ function CounterSheet({ currency, busy, problem, onClose, onOpen }: { currency?:
   const [cols, setCols] = useState('4');
   const [fee, setFee] = useState('');
   const n = (v: string) => Number(v.trim());
-  const ready = Number.isInteger(n(rows)) && n(rows) >= 1 && n(rows) <= 50 && Number.isInteger(n(cols)) && n(cols) >= 1 && n(cols) <= 50 && fee.trim() !== '' && n(fee) >= 0;
+  const ready = Number.isInteger(n(rows)) && n(rows) >= 1 && n(rows) <= 50 && Number.isInteger(n(cols)) && n(cols) >= 1 && n(cols) <= 10 && fee.trim() !== '' && n(fee) >= 0;
   return (
     <Sheet open title={t('mdp.counter.sheetTitle')} onClose={onClose}>
       <p class="card__note">{t('mdp.counter.sheetLede')}</p>

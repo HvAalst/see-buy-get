@@ -50,7 +50,7 @@ describe('when a person pays for a load they post', () => {
   it('refuses a way the pickup’s country does not offer, before anything is made', () => {
     expect(() => svc.post(load({ pickupLocation: NAIROBI, payWay: 'at_pickup', contactPhone: '+254712345678' }), anna)).toThrow(/Paying the driver at pickup is not offered in Kenya yet/);
     mollieOn = false;
-    expect(() => svc.post(load({ payWay: 'at_pickup' }), anna)).toThrow(/not offered in Netherlands yet/);
+    expect(() => svc.post(load({ payWay: 'at_pickup' }), anna)).toThrow(/not offered in the Netherlands yet/);
     expect(made).toHaveLength(0);
   });
 });

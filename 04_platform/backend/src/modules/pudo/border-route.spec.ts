@@ -133,7 +133,7 @@ describe('a route across a border', () => {
     expect(svc.roadBookable('nl', 'bg', NOW)).toEqual({ from: 'NL', to: 'BG', hubMdpId: 'mdp-sof', hubName: 'Sofia Central Hub', fleetDid: 'did:fleet:balkan', fleetName: 'Balkan Line', prices: { S: 18, M: 27.5, L: 39, currency: 'EUR' } });
     expect(svc.roadsFrom('NL', NOW).map((r) => r.to)).toEqual(['BG']);
     expect(() => svc.roadBookable('NL', 'KE', NOW)).toThrow(/not both in the EU: a parcel between them goes by air/);
-    expect(() => svc.roadBookable('BG', 'NL', NOW)).toThrow(/Parcels to Netherlands are not sent from Bulgaria yet: no route between them is on/);
+    expect(() => svc.roadBookable('BG', 'NL', NOW)).toThrow(/Parcels to the Netherlands are not sent from Bulgaria yet: no route between them is on/);
     // Its fleet stops working: booked on no longer, until it works again.
     asleep.add('did:fleet:balkan');
     expect(() => svc.roadBookable('NL', 'BG', NOW)).toThrow(/cannot be booked now: the route’s fleet no longer works, or its central hub is no longer approved/);
@@ -316,7 +316,7 @@ describe('a route across a border', () => {
   it('2b — a parcel is booked on a route only while it is on and its arrival airport open; it keeps the route as it stood', () => {
     const svc = setup();
     readyKenya(svc);
-    expect(() => svc.bookable('NL', 'KE', NOW)).toThrow(/Parcels to Kenya are not sent from Netherlands yet: no route between them is on/);
+    expect(() => svc.bookable('NL', 'KE', NOW)).toThrow(/Parcels to Kenya are not sent from the Netherlands yet: no route between them is on/);
     expect(svc.onFrom('NL', NOW)).toEqual([]);
     svc.propose('NL', 'KE', AMINA, NOW);
     expect(() => svc.bookable('NL', 'KE', NOW)).toThrow(/no route between them is on/);

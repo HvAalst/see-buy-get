@@ -13,6 +13,7 @@ import { newTotpSecret, otpauthUri, verifyTotp } from '../auth/totp';
 import { rolesOf, STAFF_ROLES, type StaffRole } from '../auth/staff-roles';
 import { catalogueEntry } from '../countries/catalogue';
 import { countryName, said, type SayValue } from '../../modules/pudo/notice-words/say';
+import { refused } from '../../modules/pudo/notice-words/refuse';
 import { EVERY_COUNTRY, countriesLine, countriesOf, holdsEvery, mayGrant, onlyNarrows, reaches } from '../auth/staff-countries';
 import { FieldEncryption } from '../data-firewall/field-encryption.service';
 import { isSandbox } from '../runtime/sandbox';
@@ -886,9 +887,10 @@ export class OperatorAccountService {
   /** The code for one sealed secret. Wrong five times in a row and this account's code is refused for fifteen minutes. */
   private checkCode(account: OperatorAccount, sealed: string, code: string | undefined, now: number): void {
     if (account.totpLockedUntil && Date.parse(account.totpLockedUntil) > now) {
-      throw new GlosError('RATE_LIMITED', 'Too many wrong codes. Wait 15 minutes, then use the code your authenticator app shows.');
+      // 2026-12-08 — the sign-in's second step, said in the language the console asks in (the same code, status and params).
+      throw refused('RATE_LIMITED', said('refuse.staffCode.tooManyWrong'));
     }
-    if (!code?.trim()) throw new GlosError('FIELD_REQUIRED', 'Type the 6-digit code from your authenticator app', { field: 'code' });
+    if (!code?.trim()) throw refused('FIELD_REQUIRED', said('refuse.staffCode.typeTheCode'), { field: 'code' });
     const step = verifyTotp(this.open(sealed), code, now, account.totpLastStep ?? -1);
     if (step === null) {
       account.totpMisses = (account.totpMisses ?? 0) + 1;
@@ -897,7 +899,7 @@ export class OperatorAccountService {
         account.totpMisses = 0;
       }
       this.accounts.set(account.email, account);
-      throw new GlosError('AUTH_FAILED', 'That code is not right — type the one your authenticator app shows now', { field: 'code' });
+      throw refused('AUTH_FAILED', said('refuse.staffCode.notRight'), { field: 'code' });
     }
     // A code is good once: the same six digits seen over a shoulder do not open a second session.
     account.totpLastStep = step;

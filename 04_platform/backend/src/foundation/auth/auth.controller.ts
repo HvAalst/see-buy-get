@@ -1,5 +1,7 @@
-import { Body, Controller, ForbiddenException, Post, Req } from '@nestjs/common';
+import { Body, Controller, Post, Req } from '@nestjs/common';
 import { staffNetworkAllows } from './staff-network';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { said } from '../../modules/pudo/notice-words/say';
 import { AuthService } from './auth.service';
 import { Public } from './public.decorator';
 import { AccessToken, ActorRole, GrantType, IntrospectionResult } from './auth.types';
@@ -40,7 +42,7 @@ export class AuthController {
   token(@Body() body: TokenDto, @Req() req: { ip?: string }): AccessToken {
     // Trusted-caller paths (client-secret gated): the setup key; and, in a sandbox only, a token as a participant.
     if (body?.role === 'operator') {
-      if (!staffNetworkAllows(req?.ip)) throw new ForbiddenException('Staff access is open only from the networks SeeBuyGet staff work on');
+      if (!staffNetworkAllows(req?.ip)) throw refused('FORBIDDEN', said('refuse.staffNetwork.onlyFromStaffNetworks'));
       return this.authService.mintOperatorToken(body?.clientSecret);
     }
     if (body?.role && body?.did) {

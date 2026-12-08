@@ -18,7 +18,7 @@ import type { Agent, GeoPoint, Mdp, Parcel, ParcelStatus, Tote } from './pudo.ty
 import { RoutingService, type ShipmentQuote } from './routing.service';
 import { ToteService } from './tote.service';
 import { VendorService } from './vendor.service';
-import { refused } from './notice-words/refuse';
+import { inEnglish, refused, type SayWhy } from './notice-words/refuse';
 
 /** Withdrawn, its money back in full: before it left the shop it was handed in at, or before it was handed in at all. */
 const WITHDRAWN_BEFORE: ReadonlyArray<ParcelStatus> = ['Created', 'At_PUDO'];
@@ -102,13 +102,13 @@ export class CallOffService implements OnModuleInit {
   }
 
   /** What calling it off would do now — for a parcel not handed in at a shop, to where `backTo` says (a shop's id, or `door`). */
-  preview(vendorId: string, parcelId: string, backTo?: string): CallOffView {
+  preview(vendorId: string, parcelId: string, backTo?: string, say: SayWhy = inEnglish): CallOffView {
     const p = this.owned(vendorId, parcelId);
-    if (p.returnOf) return { parcelId, outcome: 'no', why: sayEnglish(BRINGS_BACK) };
+    if (p.returnOf) return { parcelId, outcome: 'no', why: say(BRINGS_BACK) };
     if (WITHDRAWN_BEFORE.includes(p.status)) return { parcelId, outcome: 'refund', amount: this.refundOf(p), currency: parcelCurrency(p) };
-    if (p.status !== 'At_MDP') return { parcelId, outcome: 'no', why: sayEnglish(this.whyNot(p)) };
+    if (p.status !== 'At_MDP') return { parcelId, outcome: 'no', why: say(this.whyNot(p)) };
     const way = this.wayBack(p, vendorId, backTo);
-    if ('why' in way) return { parcelId, outcome: 'no', why: way.why };
+    if ('why' in way) return { parcelId, outcome: 'no', why: say(way.whySaid) };
     if (way.kind === 'pick') return { parcelId, outcome: 'pick', atHub: way.hub.name, ...(way.door ? { door: way.door.label } : {}) };
     if (way.kind === 'door') return { parcelId, outcome: 'to_door', atHub: way.hub.name, backTo: way.door.label, suggestedMax: way.guide, currency: way.currency };
     // Back to the shop it was handed in at — and, where the store has a door on the map, its door too.
@@ -236,14 +236,14 @@ export class CallOffService implements OnModuleInit {
    * WHAT SENDING THE BOX TO A SHOP INSTEAD WOULD DO (the user, 2026-10-27: "Switch to a shop") — for a store's load to its door
    * that no driver has taken: the shops to pick from (`pick`), then the price to the one picked, said first.
    */
-  switchPreview(vendorId: string, freightId: string, backTo?: string): CallOffView {
+  switchPreview(vendorId: string, freightId: string, backTo?: string, say: SayWhy = inEnglish): CallOffView {
     const { load, parcel, hub } = this.doorLoadOf(vendorId, freightId);
     const parcelId = parcel.parcelId;
-    if (load.status !== 'available') return { parcelId, outcome: 'no', why: sayEnglish(this.notSwitchable(load)) };
+    if (load.status !== 'available') return { parcelId, outcome: 'no', why: say(this.notSwitchable(load)) };
     if (!backTo) return { parcelId, outcome: 'pick', atHub: hub.name };
     const way = this.pickedShop(parcel, hub, backTo);
-    if ('why' in way) return { parcelId, outcome: 'no', why: way.why };
-    if (way.kind !== 'shop') return { parcelId, outcome: 'no', why: 'Pick a shop.' };
+    if ('why' in way) return { parcelId, outcome: 'no', why: say(way.whySaid) };
+    if (way.kind !== 'shop') return { parcelId, outcome: 'no', why: say(said('refuse.callOff.pickAShop')) };
     return { parcelId, outcome: 'bring_back', amount: way.price, currency: way.quote.currency, backTo: way.shop.shopName, atHub: hub.name };
   }
 
@@ -325,14 +325,14 @@ export class CallOffService implements OnModuleInit {
    * handed in, or still at the shop it was handed in at — withdrawn there; at a hub — turned round to the shop it was handed
    * in at, as a new parcel to its sender, at the price they pay there in cash as they collect it; anywhere else, why not.
    */
-  withdrawPreview(parcelId: string): WithdrawView {
+  withdrawPreview(parcelId: string, say: SayWhy = inEnglish): WithdrawView {
     const p = this.parcelOf(parcelId);
     const no = this.notWithdrawable(p);
-    if (no) return { parcelId, outcome: 'no', why: sayEnglish(no) };
+    if (no) return { parcelId, outcome: 'no', why: say(no) };
     if (WITHDRAWN_BEFORE.includes(p.status)) return { parcelId, outcome: 'void', ...(p.status === 'At_PUDO' && p.originAgentDid ? { atShop: this.agents.get(p.originAgentDid).shopName } : {}) };
     const way = this.senderWay(p);
-    if ('why' in way) return { parcelId, outcome: 'no', why: way.why };
-    if (way.kind !== 'shop') return { parcelId, outcome: 'no', why: 'It cannot be turned round there.' };
+    if ('why' in way) return { parcelId, outcome: 'no', why: say(way.whySaid) };
+    if (way.kind !== 'shop') return { parcelId, outcome: 'no', why: say(said('refuse.callOff.itCannotBeTurnedRound')) };
     return { parcelId, outcome: 'turn_round', amount: way.price, currency: way.quote.currency, backTo: way.shop.shopName, atHub: way.hub.name };
   }
 

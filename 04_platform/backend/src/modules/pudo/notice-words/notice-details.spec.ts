@@ -119,7 +119,9 @@ describe('the pieces a notice says', () => {
   });
 
   it('a country, a number and a paper’s day each the language’s way; the English as the sender wrote it', () => {
-    expect(sayEnglish(said('countryNotice.opened.title', { country: countryName('Netherlands', 'NL') }))).toBe(NOTICE_EN['countryNotice.opened.title'].replace('{country}', 'Netherlands'));
+    // 2026-12-08 — in running text English says "the Netherlands"; a country whose name takes no "the" is said as written.
+    expect(sayEnglish(said('countryNotice.opened.title', { country: countryName('Netherlands', 'NL') }))).toBe(NOTICE_EN['countryNotice.opened.title'].replace('{country}', 'the Netherlands'));
+    expect(sayEnglish(said('countryNotice.opened.title', { country: countryName('Kenya', 'KE') }))).toBe(NOTICE_EN['countryNotice.opened.title'].replace('{country}', 'Kenya'));
     expect(sayIn('bg', said('countryNotice.opened.title', { country: countryName('Netherlands', 'NL') }))).toContain(new Intl.DisplayNames(['bg'], { type: 'region' }).of('NL')!);
     expect(sayIn('nl', said('countryNotice.opened.title', { country: countryName('Somewhere', 'not-a-code') }))).toContain('Somewhere');
     expect(sayIn('nl', said('dispatch2.serviceDue.atKm', { km: number('135,000', 135000) }))).toContain(new Intl.NumberFormat('nl').format(135000));

@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Header, Param, Post, Query, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { sayWhyFor } from '../../foundation/http/problem.filter';
 import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
 import { ApiQuery } from '@nestjs/swagger';
 import type { Response } from 'express';
@@ -18,6 +19,7 @@ import { DropOffMoveService, MoveView, MovedView } from './drop-off-move.service
 import { MoveDropOffDto } from './pudo.dto';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
+import type { AskedIn } from './reader-language.service';
 
 /**
  * A STORE CALLS ONE OF ITS ORDERS OFF, from its own app (call-off.types.ts) — what it would do and cost, then doing it; signed
@@ -41,10 +43,10 @@ export class CallOffController {
   @Scopes('vendor:read:self')
   @Get('vendors/:id/orders/:parcelId/move')
   @ApiQuery({ name: 'to', required: true, description: 'The id of the shop it would be handed in at instead' })
-  movePreview(@Param('id') id: string, @Param('parcelId') parcelId: string, @Query('to') to: string, @Actor() actor: IntrospectionResult): MoveView {
+  movePreview(@Param('id') id: string, @Param('parcelId') parcelId: string, @Query('to') to: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): MoveView {
     this.assertStoreReads(id, actor);
     this.ownOrder(id, parcelId);
-    return this.moves.preview(parcelId, (to ?? '').trim());
+    return this.moves.preview(parcelId, (to ?? '').trim(), sayWhyFor(req));
   }
 
   /** Hand the order in at another shop instead, at the price the store was shown. */
@@ -71,9 +73,9 @@ export class CallOffController {
   @Scopes('vendor:read:self')
   @Get('vendors/:id/orders/:parcelId/call-off')
   @ApiQuery({ name: 'backTo', required: false, description: 'Not handed in at a shop: the id of a shop, or door (the store’s own)' })
-  preview(@Param('id') id: string, @Param('parcelId') parcelId: string, @Query('backTo') backTo: string | undefined, @Actor() actor: IntrospectionResult): CallOffView {
+  preview(@Param('id') id: string, @Param('parcelId') parcelId: string, @Query('backTo') backTo: string | undefined, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): CallOffView {
     this.assertStoreReads(id, actor);
-    return this.callOffs.preview(id, parcelId, backTo?.trim() || undefined);
+    return this.callOffs.preview(id, parcelId, backTo?.trim() || undefined, sayWhyFor(req));
   }
 
   /** The store calls the order off. Staff change nothing in a store's name — and at a hub, calling off spends the store's money. */
@@ -99,9 +101,9 @@ export class CallOffController {
   @Scopes('vendor:read:self')
   @Get('vendors/:id/loads/:freightId/to-shop')
   @ApiQuery({ name: 'backTo', required: false, description: 'The id of the shop it would go to' })
-  switchPreview(@Param('id') id: string, @Param('freightId') freightId: string, @Query('backTo') backTo: string | undefined, @Actor() actor: IntrospectionResult): CallOffView {
+  switchPreview(@Param('id') id: string, @Param('freightId') freightId: string, @Query('backTo') backTo: string | undefined, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): CallOffView {
     this.assertStoreReads(id, actor);
-    return this.callOffs.switchPreview(id, freightId, backTo?.trim() || undefined);
+    return this.callOffs.switchPreview(id, freightId, backTo?.trim() || undefined, sayWhyFor(req));
   }
 
   /** The box to that shop instead: a new parcel from the hub, the load withdrawn. The store's own act, and its money. */
@@ -115,8 +117,8 @@ export class CallOffController {
   /** What withdrawing a person's parcel would do now, said to staff before they do it (2026-10-27: "Back to its shop, sender pays"). */
   @Roles('operator')
   @Get('parcels/:id/withdraw')
-  withdrawPreview(@Param('id') id: string): WithdrawView {
-    return this.callOffs.withdrawPreview(id);
+  withdrawPreview(@Param('id') id: string, @Req() req?: AskedIn): WithdrawView {
+    return this.callOffs.withdrawPreview(id, sayWhyFor(req));
   }
 
   /** Staff withdraw a person's parcel: voided where it has not left its first shop, turned round at a hub. Named, with why. */

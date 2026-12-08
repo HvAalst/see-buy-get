@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './Icon';
+import { useT } from '../i18n';
 
 export interface AuthImageProps {
   /** The media id to display. */
@@ -25,6 +26,7 @@ export interface AuthImageProps {
  * the fetch every render — only a new mediaId does.
  */
 export function AuthImage({ mediaId, load, alt, class: cls = '', onFailed }: AuthImageProps) {
+  const t = useT();
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const loadRef = useRef(load);
@@ -57,7 +59,7 @@ export function AuthImage({ mediaId, load, alt, class: cls = '', onFailed }: Aut
 
   if (failed) {
     return (
-      <div class={`authimg authimg--failed ${cls}`} role="img" aria-label={alt} title="Image unavailable">
+      <div class={`authimg authimg--failed ${cls}`} role="img" aria-label={alt} title={t('common.image.unavailable')}>
         <Icon name="camera" size={20} />
       </div>
     );

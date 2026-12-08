@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Button, Card, CodeCard, ErrorNote, Listing, Note, Pill, Sheet } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
+import { saidError } from '../../../lib/sbg';
 import { mayHandOn, passOnState, type FleetOrder, type PartnerInvite, type PartnerLists, type ordersApi } from '../orders';
 
 type Api = ReturnType<typeof ordersApi>;
@@ -35,9 +36,8 @@ export function OrderHandOn({ order, api, hasPartners, lists, onDone }: { order:
     if (r.error) return setError(r.error);
     // A batch answers 200 even when the one order in it was refused: the refusal is the news.
     const refused = (r.data as { refused?: Array<{ why: string }> } | undefined)?.refused;
-    // The line in the reader's language, the server's why under it: the why of a batch is written in English (a 200 is not
-    // translated on the way out, as a refusal is), so it is not the line itself (2026-12-08).
-    if (refused?.length) return setError({ code: 'INVALID_STATE', status: 400, title: '', detail: refused[0].why, retryable: false });
+    // The server's why is the line: a batch's why is said in the reader's language now (its x-sbg-lang), as a refusal is (2026-12-08).
+    if (refused?.length) return setError(saidError(refused[0].why));
     await onDone();
   };
 

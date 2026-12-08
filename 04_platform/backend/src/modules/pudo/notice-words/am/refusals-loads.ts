@@ -86,7 +86,7 @@ export const AM_REFUSALS_LOADS: Record<keyof typeof EN_REFUSALS_LOADS, string> =
   'refuse.borderManifest.gapVehicleCountry': 'ተሽከርካሪ {plate} የተመዘገበበት አገር፣ በወረቀቶቹ ውስጥ',
   'refuse.borderManifest.gapYellowCard': 'የተሽከርካሪ {plate} የCOMESA ቢጫ ካርድ፣ ቁጥሩና ጊዜ ማብቂያው፣ በወረቀቶቹ ውስጥ',
   'refuse.borderManifest.gapYellowCardRunOut': 'የተሽከርካሪ {plate} የCOMESA ቢጫ ካርድ ጊዜው አልፏል፦ የታደሰው ቁጥርና ጊዜ ማብቂያው፣ በወረቀቶቹ ውስጥ',
-  'refuse.borderManifest.gapPassportDriver': 'የአሽከርካሪው ፓስፖርት፣ በFleet ቢሮው ወይም በአውታረ መረቡ የተመዘገበ',
-  'refuse.borderManifest.gapPassportNamed': 'የ{name} ፓስፖርት፣ በFleet ቢሮው ወይም በአውታረ መረቡ የተመዘገበ',
-  'refuse.borderManifest.gapPassportRunOut': 'የ{name} ፓስፖርት ጊዜው አልፏል፦ አዲሱ፣ በFleet ቢሮው ወይም በአውታረ መረቡ የተመዘገበ',
+  'refuse.borderManifest.gapPassportDriver': 'የአሽከርካሪው ፓስፖርት፣ በተሽከርካሪ ድርጅቱ ቢሮ ወይም በአውታረ መረቡ የተመዘገበ',
+  'refuse.borderManifest.gapPassportNamed': 'የ{name} ፓስፖርት፣ በተሽከርካሪ ድርጅቱ ቢሮ ወይም በአውታረ መረቡ የተመዘገበ',
+  'refuse.borderManifest.gapPassportRunOut': 'የ{name} ፓስፖርት ጊዜው አልፏል፦ አዲሱ፣ በተሽከርካሪ ድርጅቱ ቢሮ ወይም በአውታረ መረቡ የተመዘገበ',
 };

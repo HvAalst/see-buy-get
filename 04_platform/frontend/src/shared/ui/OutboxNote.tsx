@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { discard, onOutboxChange, outboxActor, outboxItems, retry, sendAsMine, waitingForOthers, type OutboxItem } from '../outbox';
-import { whyStuck } from '../outboxWhy';
+import { stepSaid, whyStuck } from '../outboxWhy';
 import { useT } from '../i18n';
 import { Icon } from './Icon';
 
@@ -48,7 +48,7 @@ export function OutboxNote() {
         <div key={g.by.key} class="outbox__stuck">
           <div class="outbox__body">
             <span class="outbox__what">{t('common.outbox.othersTitle', { name: g.by.name, count: g.items.length })}</span>
-            <span class="outbox__why">{g.items.map((i) => i.label).join(' · ')}</span>
+            <span class="outbox__why">{g.items.map(stepSaid).join(' · ')}</span>
           </div>
           {outboxActor() ? (
             <div class="outbox__acts">
@@ -63,7 +63,7 @@ export function OutboxNote() {
       {blocked.map((item) => (
         <div key={item.id} class="outbox__stuck">
           <div class="outbox__body">
-            <span class="outbox__what">{item.label}</span>
+            <span class="outbox__what">{stepSaid(item)}</span>
             {/* The server's own words. A generic "something went wrong" would leave a shopkeeper with a
                 parcel in their hand and no idea whether to hand it over. */}
             <span class="outbox__why">{whyStuck(item)}</span>

@@ -23,6 +23,7 @@
  */
 
 import { forgetHeld, heldPhoto, heldRefsIn, withRefs } from './heldPhotos';
+import type { MessageKey } from './i18n';
 
 /** Where the queue lives. Versioned: a shape change must not try to replay yesterday's records. */
 const STORE_KEY = 'sbg.outbox.v1';
@@ -136,70 +137,70 @@ export function sendAsMine(fromKey: string): void {
  * making it can see with their own eyes and does not need us to confirm. Nothing that moves money on its
  * own, nothing that grants access, and nothing whose answer the person is waiting to read.
  */
-const QUEUEABLE: Array<{ method: string; test: RegExp; label: string; unless?: (body: unknown) => boolean }> = [
+const QUEUEABLE: Array<{ method: string; test: RegExp; label: string; word: MessageKey; unless?: (body: unknown) => boolean }> = [
   // 2026-11-18 — …except a parcel abroad (parcels across a border, step 2b): its price, its route and its papers come from
   // SeeBuyGet while the sender stands there, so with no signal it is not taken in at all.
-  { method: 'POST', test: /^\/v1\/sbg\/parcels\/accept$/, label: 'Parcel taken in at the counter', unless: (body) => Boolean(body && typeof body === 'object' && 'abroad' in body) },
+  { method: 'POST', test: /^\/v1\/sbg\/parcels\/accept$/, label: 'Parcel taken in at the counter', word: 'common.outbox.step.parcelTakenInCounter', unless: (body) => Boolean(body && typeof body === 'object' && 'abroad' in body) },
   // 2026-12-04 — PARCELS HANDED TO A DRIVER ARE NOT HERE (the owner: "a counter should wait for signal for handing a bag to a
   // driver", and on parcels: "I agree with your recommendation"): only the server can say the pass shown is this shift's
   // and the driver's, so a counter hands over only with signal, as release waits (below).
-  { method: 'POST', test: /^\/v1\/sbg\/parcels\/[^/]+\/intake$/, label: 'Parcel taken in' },
-  { method: 'POST', test: /^\/v1\/sbg\/parcels\/[^/]+\/arrive$/, label: 'Parcel arrived' },
-  { method: 'POST', test: /^\/v1\/sbg\/parcels\/[^/]+\/shelve$/, label: 'Parcel shelved' },
-  { method: 'POST', test: /^\/v1\/sbg\/totes\/[^/]+\/(fill|assign|release)$/, label: 'Bag moved' },
+  { method: 'POST', test: /^\/v1\/sbg\/parcels\/[^/]+\/intake$/, label: 'Parcel taken in', word: 'common.outbox.step.parcelTakenIn' },
+  { method: 'POST', test: /^\/v1\/sbg\/parcels\/[^/]+\/arrive$/, label: 'Parcel arrived', word: 'common.outbox.step.parcelArrived' },
+  { method: 'POST', test: /^\/v1\/sbg\/parcels\/[^/]+\/shelve$/, label: 'Parcel shelved', word: 'common.outbox.step.parcelShelved' },
+  { method: 'POST', test: /^\/v1\/sbg\/totes\/[^/]+\/(fill|assign|release)$/, label: 'Bag moved', word: 'common.outbox.step.bagMoved' },
   // 2026-12-04 — A BAG ONTO A DRIVER: a counter loads it by the driver's pass only with signal (above); a driver's own load is
   // kept only when its QR code was scanned where the phone surely stood by the bag, as only that counts when it reaches the
   // server after the code on the holder's screen has changed (the owner: "I love the idea of point 1 and 2"). A number typed
   // with its check code, or a scan from a phone that cannot say where it is, waits for signal: only the server can say.
-  { method: 'POST', test: /^\/v1\/sbg\/totes\/[^/]+\/load$/, label: 'Bag moved', unless: (body) => !ownLoadKeepable(body) },
-  { method: 'POST', test: /^\/v1\/sbg\/agents\/[^/]+\/totes\/[^/]+\/(fill|seal)$/, label: 'Bag filled at the shop' },
-  { method: 'POST', test: /^\/v1\/sbg\/dispatch\/freight\/[^/]+\/(pickup|deliver)$/, label: 'Freight moved' },
+  { method: 'POST', test: /^\/v1\/sbg\/totes\/[^/]+\/load$/, label: 'Bag moved', word: 'common.outbox.step.bagMoved', unless: (body) => !ownLoadKeepable(body) },
+  { method: 'POST', test: /^\/v1\/sbg\/agents\/[^/]+\/totes\/[^/]+\/(fill|seal)$/, label: 'Bag filled at the shop', word: 'common.outbox.step.bagFilledAtShop' },
+  { method: 'POST', test: /^\/v1\/sbg\/dispatch\/freight\/[^/]+\/(pickup|deliver)$/, label: 'Freight moved', word: 'common.outbox.step.freightMoved' },
   // A cold-chain reading is taken on the road, which is exactly where the signal is worst — and a gap in
   // the record breaks the chain as surely as a breach does. It reports a measurement rather than asking
   // for a decision, so it is safe to complete without an answer.
-  { method: 'POST', test: /^\/v1\/sbg\/dispatch\/freight\/[^/]+\/temperature$/, label: 'Temperature logged' },
+  { method: 'POST', test: /^\/v1\/sbg\/dispatch\/freight\/[^/]+\/temperature$/, label: 'Temperature logged', word: 'common.outbox.step.temperatureLogged' },
   // A border post is where a phone loses its signal (round 14: "The driver, by a tap"). At the border, cleared it, at a
   // hub: each says where the load is, dated by the phone (`observedAt`), and asks nothing of anybody. The same step sent
   // twice is answered as it was, so a replay costs nothing.
-  { method: 'POST', test: /^\/v1\/sbg\/dispatch\/freight\/[^/]+\/passages$/, label: 'Border or hub said' },
+  { method: 'POST', test: /^\/v1\/sbg\/dispatch\/freight\/[^/]+\/passages$/, label: 'Border or hub said', word: 'common.outbox.step.passageSaid' },
   // Held by the police or customs, and let go: said at a checkpoint, where the signal may be gone, dated when said. The
   // same said again is the one already made, so a replay costs nothing.
-  { method: 'POST', test: /^\/v1\/sbg\/dispatch\/freight\/[^/]+\/(held|let-go)$/, label: 'Held or let go said' },
+  { method: 'POST', test: /^\/v1\/sbg\/dispatch\/freight\/[^/]+\/(held|let-go)$/, label: 'Held or let go said', word: 'common.outbox.step.heldOrLetGo' },
   // Round 15 — a seal found broken on the road: what the driver sees, dated when seen; a second report of the same seal is
   // refused by the server, so a replay costs nothing.
-  { method: 'POST', test: /^\/v1\/sbg\/dispatch\/freight\/[^/]+\/seals\/[^/]+\/broken$/, label: 'Broken seal reported' },
+  { method: 'POST', test: /^\/v1\/sbg\/dispatch\/freight\/[^/]+\/seals\/[^/]+\/broken$/, label: 'Broken seal reported', word: 'common.outbox.step.brokenSeal' },
   // Round 35 — tampering found (the tamper protocol): a seal not as written, the seals not as the note says, a cut wrap —
   // what is in front of the person, dated when seen, with its photograph held on the phone. The same thing reported again
   // while it is held is the report already made, so a replay costs nothing; the hold is the server's, and stops the next
   // hand-over as soon as the server hears.
-  { method: 'POST', test: /^\/v1\/sbg\/dispatch\/freight\/[^/]+\/tamper$/, label: 'Tampering reported' },
-  { method: 'POST', test: /^\/v1\/sbg\/parcels\/[^/]+\/tamper$/, label: 'Tampering reported' },
-  { method: 'POST', test: /^\/v1\/sbg\/mdps\/[^/]+\/parcels\/[^/]+\/tamper$/, label: 'Tampering reported' },
+  { method: 'POST', test: /^\/v1\/sbg\/dispatch\/freight\/[^/]+\/tamper$/, label: 'Tampering reported', word: 'common.outbox.step.tampering' },
+  { method: 'POST', test: /^\/v1\/sbg\/parcels\/[^/]+\/tamper$/, label: 'Tampering reported', word: 'common.outbox.step.tampering' },
+  { method: 'POST', test: /^\/v1\/sbg\/mdps\/[^/]+\/parcels\/[^/]+\/tamper$/, label: 'Tampering reported', word: 'common.outbox.step.tampering' },
   // Round 36 — a bag closed for the road where it stands (its seal's photograph held on the phone), and a bag reported:
   // what the person did and sees, dated by the phone. A second closing of the same bag is refused, so a replay costs nothing.
-  { method: 'POST', test: /^\/v1\/sbg\/totes\/[^/]+\/close$/, label: 'Bag closed' },
-  { method: 'POST', test: /^\/v1\/sbg\/totes\/[^/]+\/tamper$/, label: 'Tampering reported' },
+  { method: 'POST', test: /^\/v1\/sbg\/totes\/[^/]+\/close$/, label: 'Bag closed', word: 'common.outbox.step.bagClosed' },
+  { method: 'POST', test: /^\/v1\/sbg\/totes\/[^/]+\/tamper$/, label: 'Tampering reported', word: 'common.outbox.step.tampering' },
   // Round 37 — a driver reading the bag they carry: the number off its seal, its photograph held on the phone, dated when
   // read. The same driver's reading again is the one already made, so a replay costs nothing.
-  { method: 'POST', test: /^\/v1\/sbg\/totes\/[^/]+\/take$/, label: 'Bag’s seal read' },
+  { method: 'POST', test: /^\/v1\/sbg\/totes\/[^/]+\/take$/, label: 'Bag’s seal read', word: 'common.outbox.step.bagSealRead' },
   // The vehicle is parked and the driver can see it. Ending twice is a no-op, so a replay costs nothing.
-  { method: 'POST', test: /^\/v1\/sbg\/fleet\/drivers\/[^/]+\/end-session$/, label: 'Shift ended' },
+  { method: 'POST', test: /^\/v1\/sbg\/fleet\/drivers\/[^/]+\/end-session$/, label: 'Shift ended', word: 'common.outbox.step.shiftEnded' },
   // WHAT THE DRIVER SEES ON THE ROAD (the user, 2026-10-18: "queue reports, rest online"). A breakdown and a road hazard
   // are said where the signal is worst, and both report what is in front of the driver rather than ask for a decision.
   // Each carries the moment it was made (`observedAt`), so it is dated then, not when the signal came back. A second
   // breakdown is refused by the server and a driver's word on a hazard is one word, so a replay costs nothing.
-  { method: 'POST', test: /^\/v1\/sbg\/fleet\/drivers\/[^/]+\/breakdown$/, label: 'Breakdown reported' },
-  { method: 'POST', test: /^\/v1\/sbg\/route-constraints$/, label: 'Road hazard reported' },
-  { method: 'POST', test: /^\/v1\/sbg\/route-constraints\/[^/]+\/(confirm|refute)$/, label: 'Road hazard answered' },
+  { method: 'POST', test: /^\/v1\/sbg\/fleet\/drivers\/[^/]+\/breakdown$/, label: 'Breakdown reported', word: 'common.outbox.step.breakdown' },
+  { method: 'POST', test: /^\/v1\/sbg\/route-constraints$/, label: 'Road hazard reported', word: 'common.outbox.step.hazardReported' },
+  { method: 'POST', test: /^\/v1\/sbg\/route-constraints\/[^/]+\/(confirm|refute)$/, label: 'Road hazard answered', word: 'common.outbox.step.hazardAnswered' },
   // A CHAT MESSAGE (2026-11-01): written where the signal is worst, and it asks nothing of the server but to be passed on.
   // It carries when it was written (`writtenAt`), so the other side reads "written 10:02 with no signal" rather than a late
   // "On my way" dated as new; the same message sent again is the one already sent, by its key. A price, an agreement and a
   // voice message stay online: the first two are decisions, and a recording is too big to keep here.
-  { method: 'POST', test: /^\/v1\/sbg\/conversations\/[^/]+\/messages$/, label: 'Message written' },
+  { method: 'POST', test: /^\/v1\/sbg\/conversations\/[^/]+\/messages$/, label: 'Message written', word: 'common.outbox.step.messageWritten' },
   // A PHOTO FILED from a chat to its load or parcel (2026-11-02): damage is photographed where it happened, which is where
   // the signal is worst. It says what is in front of the person and asks for no decision; its photo waits on the phone
   // with it (heldPhotos.ts, kind `filed`) and goes first. The same filing sent again is the one already sent, by its key.
-  { method: 'POST', test: /^\/v1\/sbg\/conversations\/[^/]+\/photos$/, label: 'Photo filed' },
+  { method: 'POST', test: /^\/v1\/sbg\/conversations\/[^/]+\/photos$/, label: 'Photo filed', word: 'common.outbox.step.photoFiled' },
 ];
 
 /**
@@ -246,6 +247,17 @@ export const queueablePatterns = (): RegExp[] => QUEUEABLE.map((q) => q.test);
 export function queueableLabel(method: string, path: string): string | null {
   const m = method.toUpperCase();
   return QUEUEABLE.find((q) => q.method === m && q.test.test(path))?.label ?? null;
+}
+
+/**
+ * THE WORDS A KEPT STEP IS NAMED BY, in the reader's language (2026-12-08; the owner: "Still many weaknesses, fix them as
+ * well"). Its `label` is kept in English with it, as older versions of the app kept it; the step is found again by what it
+ * asks of the server, which every kept step carries, so one kept before this version is named in the reader's language too.
+ * Said where it is shown (`stepSaid`, shared/outboxWhy.ts).
+ */
+export function queueableWord(method: string, path: string): MessageKey | null {
+  const m = method.toUpperCase();
+  return QUEUEABLE.find((q) => q.method === m && q.test.test(path))?.word ?? null;
 }
 
 /* ------------------------------------------------------------------ store -- */

@@ -14,6 +14,8 @@ import { AT_THE_COUNTER_KEY, OWNER_ONLY, isShopStaff } from './at-the-counter';
 import { isSandbox } from '../runtime/sandbox';
 import { ActorRole, IntrospectionResult } from './auth.types';
 import { Tier } from '../data-firewall/data-firewall.types';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { said } from '../../modules/pudo/notice-words/say';
 
 /** What a route with nothing written on it is told. Said to staff as well: nobody looked at it, so it is nobody's. */
 export const NOBODY_SAID = 'This route does not say who it is for, so it is open to nobody';
@@ -51,7 +53,7 @@ export class AuthGuard implements CanActivate {
     // they call from: shops on one mobile network share an address, and one of them trying codes must not stop the rest.
     if (auth.did) request.sbgRateKey = `did:${auth.did}`;
     // A staff token works only from where staff work, when a deployment says where that is (GLOS_STAFF_NETWORKS).
-    if (auth.role === 'operator' && !staffNetworkAllows(request.ip)) throw new ForbiddenException('Staff access is open only from the networks SeeBuyGet staff work on');
+    if (auth.role === 'operator' && !staffNetworkAllows(request.ip)) throw refused('FORBIDDEN', said('refuse.staffNetwork.onlyFromStaffNetworks'));
     // THE SETUP KEY IS NOBODY. Outside a sandbox it sets network staff up and does nothing else: refused here, before
     // any role or scope is read, on every route that is not marked for it — the unlabelled ones included.
     if (setupKeyOutsideSandbox(auth) && !this.reflector.getAllAndOverride<boolean>(SETUP_KEY_KEY, targets)) {

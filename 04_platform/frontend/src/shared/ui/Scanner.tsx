@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { checkScan, kindLabel, type ScanKind } from '../scan';
+import { checkScan, kindWord, type ScanKind } from '../scan';
+import { useT } from '../i18n';
 import { signal } from '../feedback';
 import { Icon } from './Icon';
 import { useWakeLock } from '../wakeLock';
@@ -33,10 +34,20 @@ export interface ScannerProps {
   /** The kind of code this field wants — a code of any other kind is rejected loudly. */
   expect: ScanKind;
   title: string;
-  /** Fired once, with the parsed value, on the first accepted read. */
+  /** Fired once, with the parsed value, on the first accepted read — or on every read, where `continuous`. */
   onResult: (value: string) => void;
   onClose: () => void;
+  /**
+   * 2026-12-08 — THE CAMERA STAYS OPEN (hub plan part 1, the sort floor): every accepted read is sent and the camera looks for
+   * the next, until "Done scanning". The same code read again within a moment is the same label still in view, not a second.
+   */
+  continuous?: boolean;
+  /** What the last read came to, said over the camera where it stays open (the bag to put the parcel in). */
+  said?: string;
 }
+
+/** The same code seen again this soon is the label still in front of the camera. */
+const SAME_LABEL_MS = 2500;
 
 type Phase = 'starting' | 'scanning' | 'denied' | 'unsupported';
 
@@ -55,14 +66,18 @@ type Phase = 'starting' | 'scanning' | 'denied' | 'unsupported';
  * an unmount, a denied permission — runs through the same effect cleanup that stops every
  * track.
  */
-export function Scanner({ open, expect, title, onResult, onClose }: ScannerProps) {
+export function Scanner({ open, expect, title, onResult, onClose, continuous = false, said }: ScannerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>('starting');
-  const [mismatch, setMismatch] = useState<string | null>(null);
+  const t = useT();
+  const [mismatch, setMismatch] = useState<{ got: ScanKind | null } | null>(null);
   const [torchOn, setTorchOn] = useState(false);
   const torchTrackRef = useRef<MediaStreamTrack | null>(null);
   const [torchable, setTorchable] = useState(false);
+  const [reads, setReads] = useState(0);
+  const keepOpen = useRef(continuous);
+  keepOpen.current = continuous;
   // 2026-11-02 — the screen stays on while the camera looks for a label (shared/wakeLock.ts).
   useWakeLock(open);
   // 2026-11-02 — the phone's Back puts the camera away, as it closes a sheet, instead of leaving the screen under it.
@@ -79,6 +94,7 @@ export function Scanner({ open, expect, title, onResult, onClose }: ScannerProps
     let interval: number | undefined;
     let done = false; // a single read wins; later frames are ignored
     let lastMismatchAt = 0;
+    let lastRead = { value: '', at: 0 };
     const restoreTo = document.activeElement as HTMLElement | null;
 
     const stop = () => {
@@ -108,6 +124,7 @@ export function Scanner({ open, expect, title, onResult, onClose }: ScannerProps
       setTorchable(false);
       setTorchOn(false);
       setMismatch(null);
+      setReads(0);
       setPhase('starting');
       restoreTo?.focus?.();
     };
@@ -174,6 +191,17 @@ export function Scanner({ open, expect, title, onResult, onClose }: ScannerProps
           if (done) return;
           for (const code of codes) {
             const { value, mismatch: wrong, scannedKind } = checkScan(code.rawValue, expect);
+            if (value && keepOpen.current) {
+              // Kept open: sent, and the next label looked for. The same one still in view is not read twice.
+              const now = Date.now();
+              if (value === lastRead.value && now - lastRead.at < SAME_LABEL_MS) continue;
+              lastRead = { value, at: now };
+              signal('ok');
+              setMismatch(null);
+              setReads((n) => n + 1);
+              cb.current.onResult(value);
+              continue;
+            }
             if (value) {
               done = true;
               signal('ok');
@@ -185,7 +213,7 @@ export function Scanner({ open, expect, title, onResult, onClose }: ScannerProps
             if (wrong && Date.now() - lastMismatchAt > 1400) {
               lastMismatchAt = Date.now();
               signal('error');
-              setMismatch(`That is a ${kindLabel(scannedKind)} code — scan the ${kindLabel(expect)}.`);
+              setMismatch({ got: scannedKind });
             }
           }
         }, 220);
@@ -214,7 +242,7 @@ export function Scanner({ open, expect, title, onResult, onClose }: ScannerProps
 
       <div class="scanner__top">
         <span class="scanner__title">{title}</span>
-        <button type="button" class="scanner__x" onClick={onClose} aria-label="Close the camera">
+        <button type="button" class="scanner__x" onClick={onClose} aria-label={t('common.scan.close')}>
           <Icon name="close" size={26} />
         </button>
       </div>
@@ -223,28 +251,38 @@ export function Scanner({ open, expect, title, onResult, onClose }: ScannerProps
         <>
           <div class="scanner__reticle" aria-hidden="true" />
           <p class="scanner__hint" role="status">
-            {mismatch ?? 'Point the camera at the code.'}
+            {mismatch ? t('common.scan.wrongKind', { got: t(kindWord(mismatch.got)), want: t(kindWord(expect)) }) : continuous && reads ? (said ?? t('common.scan.next')) : t('common.scan.pointAt')}
           </p>
+          {continuous ? (
+            <div class="scanner__more">
+              <p class="scanner__count" aria-live="polite">
+                {reads ? t('common.scan.count', { count: reads }) : t('common.scan.next')}
+              </p>
+              <button type="button" class="btn btn--primary" onClick={onClose}>
+                <span>{t('common.scan.done')}</span>
+              </button>
+            </div>
+          ) : null}
           {torchable ? (
             <button type="button" class={`scanner__torch${torchOn ? ' scanner__torch--on' : ''}`} onClick={toggleTorch} aria-pressed={torchOn}>
               <Icon name="power" size={20} />
-              <span>{torchOn ? 'Light off' : 'Light on'}</span>
+              <span>{torchOn ? t('common.scan.lightOff') : t('common.scan.lightOn')}</span>
             </button>
           ) : null}
         </>
       ) : null}
 
-      {phase === 'starting' ? <p class="scanner__hint" role="status">Opening the camera…</p> : null}
+      {phase === 'starting' ? <p class="scanner__hint" role="status">{t('common.scan.opening')}</p> : null}
 
       {phase === 'denied' || phase === 'unsupported' ? (
         <div class="scanner__fallback" role="alert">
           <Icon name="camera" size={40} class="scanner__fallback-ic" />
-          <p class="scanner__fallback-t">{phase === 'denied' ? 'The camera is blocked' : 'The scanner needs a connection once'}</p>
+          <p class="scanner__fallback-t">{phase === 'denied' ? t('common.scan.blocked') : t('common.scan.needsConnection')}</p>
           <p class="scanner__fallback-s">
-            {phase === 'denied' ? 'Allow the camera, or type the code instead.' : 'With a connection it is fetched and kept, and scans offline after. Type the code for now — it works the same.'}
+            {phase === 'denied' ? t('common.scan.blockedHow') : t('common.scan.needsConnectionHow')}
           </p>
           <button type="button" class="btn btn--primary btn--full" onClick={onClose}>
-            <span>Type it instead</span>
+            <span>{t('common.scan.typeInstead')}</span>
           </button>
         </div>
       ) : null}

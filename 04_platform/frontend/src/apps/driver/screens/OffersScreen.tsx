@@ -2,7 +2,7 @@ import { borderLines } from '../border';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Checklist, ErrorNote, Icon, Listing, Note, OpenInMaps, Pill, ReadAloud, Sheet, SwipeDeck } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
-import { cash, countdownLabel, offerSpoken, offersSummary, priceBreakdownLines, secondsLeft } from '../logic';
+import { cash, countdownLabel, offerMessage, offerSpoken, offersSummary, priceBreakdownLines, secondsLeft } from '../logic';
 import type { ExpectedLoadView, OfferView } from '../types';
 import type { DriverActions, DriverState } from '../useDriverApp';
 import { ParcelsComing } from './ParcelsComing';
@@ -131,7 +131,7 @@ export function OffersScreen({ state, actions }: OffersScreenProps) {
       <Sheet open={confirm && !!active} onClose={() => setConfirm(false)} title={t('driver.offers.claimSheetTitle')}>
         {active ? (
           <>
-            <p class="t-body">{active.message}</p>
+            <p class="t-body">{offerMessage(active, t)}</p>
             <Checklist
               items={[
                 ...(active.earn != null ? [t('driver.offers.earnAbout', { amount: cash(active.earn, state.session.currency) })] : []),

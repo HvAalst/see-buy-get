@@ -15,7 +15,7 @@ import { betweenFleets } from './driver.service';
 import { takeOffVehicle } from './vehicle-take-off';
 import { TRUCK_SUBTYPE_CATALOG, type TruckSubtype, type VehicleClass, type VehicleEnergy } from './fleet.config';
 import type { CourierAsk, FleetDriver, FleetRemovalReason, Vehicle } from './fleet.types';
-import { refused } from './notice-words/refuse';
+import { inEnglish, refused, type SayWhy } from './notice-words/refuse';
 import { listOf, said, sayEnglish, type Said } from './notice-words/say';
 
 /** What riding for themselves would take, said to the driver before anything is asked of them. */
@@ -210,11 +210,6 @@ export class FleetMoveService {
    * once; anything heavier is checked by network staff first. A fleet's driver has not been through THAT check as a
    * courier, and the app has no way to ask for it yet, so it says so instead of offering a button that would refuse.
    */
-  private rideAloneBlock(driver: FleetDriver): string | null {
-    const s = this.rideAloneBlockSaid(driver);
-    return s ? sayEnglish(s) : null;
-  }
-
   private rideAloneBlockSaid(driver: FleetDriver): Said | null {
     if (driver.managerDid) return said('refuse.fleetMove.youDriveForLeaveThatFleet', { companyName: this.managers.get(driver.managerDid).companyName });
     if (!betweenFleets(driver)) return said('refuse.fleetMove.youAlreadyRideForYourself');
@@ -224,10 +219,11 @@ export class FleetMoveService {
     return null;
   }
 
-  /** What it would take, for the sheet that offers it. Reads only: asking changes nothing. */
-  rideAloneTerms(driverDid: string): RideAloneTerms {
+  /** What it would take, for the sheet that offers it — why not said to its reader (`say`, English by default). Reads only. */
+  rideAloneTerms(driverDid: string, say: SayWhy = inEnglish): RideAloneTerms {
     const driver = this.drivers.get(driverDid);
-    const why = this.rideAloneBlock(driver);
+    const whySaid = this.rideAloneBlockSaid(driver);
+    const why = whySaid ? say(whySaid) : null;
     const check = driver.registry === 'heavy';
     const refused = driver.courierAskRefusal ? { refused: { reason: driver.courierAskRefusal.reason, at: driver.courierAskRefusal.at } } : {};
     if (!why && driver.courierAsk) {

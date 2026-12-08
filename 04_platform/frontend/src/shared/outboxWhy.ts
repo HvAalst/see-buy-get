@@ -1,6 +1,6 @@
 import { toSbgError } from '../lib/sbg';
 import { t, type MessageKey } from './i18n';
-import type { OutboxItem } from './outbox';
+import { queueableWord, type OutboxItem } from './outbox';
 import { refusalWords } from './upload';
 import { refusalSentence } from './ui/ErrorNote';
 
@@ -15,6 +15,16 @@ const KEPT_IN_ENGLISH: Readonly<Record<string, MessageKey>> = {
   'The photo kept on this phone for it is gone. Take it again and do this once more.': 'common.outbox.photoGone',
   'The photo was not taken by the server. Take it again and do this once more.': 'common.outbox.photoNotTaken',
 };
+
+/**
+ * WHAT A KEPT STEP IS, in the reader's language (2026-12-08): "Parcel shelved", "Bag closed" — found by what it asks of the
+ * server (`queueableWord`), so a step an older version kept is named so too. A step no version of this list knows any more
+ * is named as it was kept.
+ */
+export function stepSaid(item: Pick<OutboxItem, 'method' | 'path' | 'label'>): string {
+  const word = queueableWord(item.method, item.path);
+  return word ? t(word) : item.label;
+}
 
 /**
  * WHY A KEPT STEP STOPPED, IN THE READER'S LANGUAGE (2026-12-08; the second review of W1, the owner: "Still many weaknesses,

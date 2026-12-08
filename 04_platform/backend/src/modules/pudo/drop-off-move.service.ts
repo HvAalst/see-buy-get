@@ -5,7 +5,7 @@ import { ParcelService } from './parcel.service';
 import { Parcel } from './pudo.types';
 import { RoutingService, ShipmentQuote } from './routing.service';
 import { VendorService } from './vendor.service';
-import { refused } from './notice-words/refuse';
+import { inEnglish, refused, whyOf, type SayWhy } from './notice-words/refuse';
 import { number, said } from './notice-words/say';
 
 /**
@@ -56,7 +56,7 @@ export class DropOffMoveService {
   ) {}
 
   /** What moving it to `toAgentDid` would do now — or why it cannot. Never writes. */
-  preview(parcelId: string, toAgentDid: string): MoveView {
+  preview(parcelId: string, toAgentDid: string, say: SayWhy = inEnglish): MoveView {
     const parcel = this.parcels.get(parcelId);
     const to = this.agents.find(toAgentDid);
     if (!to) throw refused('NOT_FOUND', said('refuse.dropOffMove.noSuchShop'));
@@ -65,7 +65,8 @@ export class DropOffMoveService {
     try {
       quote = this.quoteFor(parcel, to.did);
     } catch (err) {
-      return { ...base, was: parcel.shipmentCost ?? 0, now: parcel.shipmentCost ?? 0, difference: 0, canMove: false, why: (err as Error).message };
+      // A refusal's own phrase, said to whoever asks; an internal fault is never shown as it is.
+      return { ...base, was: parcel.shipmentCost ?? 0, now: parcel.shipmentCost ?? 0, difference: 0, canMove: false, why: say(whyOf(err, said('refuse.dropOffMove.cannotPriceFromThere'))) };
     }
     const now = this.parcels.moveCostOf(parcel, quote);
     const was = parcel.shipmentCost ?? 0;
@@ -80,7 +81,7 @@ export class DropOffMoveService {
       currency: quote.currency,
       ...(balance != null ? { balance, ...(paidStore ? { balanceAfter: Math.round((balance + was - now) * 100) / 100 } : {}) } : {}),
       canMove: !moveRefusal,
-      ...(moveRefusal ? { why: moveRefusal.message } : {}),
+      ...(moveRefusal ? { why: say(moveRefusal.why) } : {}),
     };
   }
 

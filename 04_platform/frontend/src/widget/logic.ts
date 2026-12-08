@@ -209,6 +209,13 @@ export interface Strings {
   followTitle: string;
   followBody: string;
   follow: string;
+  /** When a price cannot be had: no point there, every point full, too big, a route not priced, too many asks, anything else. */
+  noPoint: string;
+  full: string;
+  tooBig: string;
+  cannotPrice: string;
+  busy: string;
+  problem: string;
 }
 
 export const EN: Strings = {
@@ -236,6 +243,12 @@ export const EN: Strings = {
   followTitle: 'Want to follow your parcel?',
   followBody: 'Sign up with the phone number you give this shop. Once it is sent, your parcel shows in your account: where it is, and when to collect it.',
   follow: 'Sign up to follow it',
+  noPoint: 'We have no collection point there yet — try a nearby area.',
+  full: 'Every collection point there is full right now — try a nearby area.',
+  tooBig: 'This is too big for our pick-up network. The seller can arrange freight for it.',
+  cannotPrice: 'We cannot price that route yet. Please ask the seller.',
+  busy: 'One moment — too many requests just now. Try again shortly.',
+  problem: 'We could not work out the price. Try again, or ask the seller.',
 };
 
 /**
@@ -246,12 +259,13 @@ export const EN: Strings = {
  * as a translation on somebody's checkout. Seventeen short strings is a set that can actually be
  * translated and checked, which is why the widget keeps its own.
  *
- * Swahili only, for now, because the home market speaks it and it is the one this can stand behind.
- * Everything else falls back to English rather than guessing, and a merchant who needs another language
- * supplies it through SBG_QUOTE_STRINGS — the same door, first-class and documented.
+ * The network's five languages (2026-12-08; it was Swahili alone, and a checkout in Amsterdam or Sofia read
+ * English): Kiswahili, Dutch, Amharic and Bulgarian beside the English. Anything else falls back to English
+ * rather than guessing, and a merchant who needs another language, or other words, supplies them through
+ * SBG_QUOTE_STRINGS — the same door, first-class and documented.
  *
- * TO REVIEW BEFORE A REAL LAUNCH: a native speaker should read the Swahili. Shipping it is better than an
- * English-only checkout in Nairobi; shipping it unreviewed and unsaid would not be.
+ * TO REVIEW BEFORE A REAL LAUNCH: a native speaker should read each pack, as the apps' words are reviewed per
+ * country.
  */
 export const PACKS: Record<string, Partial<Strings>> = {
   sw: {
@@ -276,6 +290,99 @@ export const PACKS: Record<string, Partial<Strings>> = {
     followTitle: 'Unataka kufuatilia kifurushi chako?',
     followBody: 'Jisajili kwa nambari ya simu utakayompa muuzaji huyu. Kikishatumwa, kifurushi chako kitaonekana kwenye akaunti yako: kilipo, na lini ukichukue.',
     follow: 'Jisajili ili ukifuatilie',
+    noPoint: 'Bado hatuna kituo cha kuchukulia hapo — jaribu eneo la karibu.',
+    full: 'Vituo vyote vya kuchukulia hapo vimejaa sasa hivi — jaribu eneo la karibu.',
+    tooBig: 'Hiki ni kikubwa mno kwa mtandao wetu wa vituo. Muuzaji anaweza kupanga usafiri wa mizigo.',
+    cannotPrice: 'Bado hatuwezi kuweka bei ya njia hiyo. Tafadhali muulize muuzaji.',
+    busy: 'Subiri kidogo — maombi ni mengi mno sasa hivi. Jaribu tena baada ya muda mfupi.',
+    problem: 'Hatukuweza kupata bei. Jaribu tena, au muulize muuzaji.',
+  },
+  nl: {
+    reputation: 'Bekijk hoe deze winkel bezorgt',
+    cta: 'Bereken je verzendkosten',
+    panelTitle: 'Waar moeten we het heen sturen?',
+    country: 'Land',
+    area: 'Plaats of adres',
+    areaHint: 'Een plaats, een wijk of een straat — wat je ook aan een vriend zou zeggen.',
+    notPlaced: 'We konden die plek niet vinden. Probeer alleen de plaatsnaam.',
+    choose: 'Kies…',
+    submit: 'Bekijk de prijs',
+    working: 'Even rekenen…',
+    collectAt: 'Ophalen bij',
+    readyBy: 'Klaar op',
+    asLowAs: 'vanaf {amount} als de verkoper de route kiest',
+    crossesBorder: 'Gaat over een grens — een lijst van de inhoud en de waarde zijn nodig om het te versturen.',
+    noAreas: 'We bezorgen nog nergens.',
+    offline: 'We konden de verzendservice niet bereiken. Controleer je verbinding.',
+    retry: 'Probeer opnieuw',
+    close: 'Sluiten',
+    followTitle: 'Wil je je pakket volgen?',
+    followBody: 'Meld je aan met het telefoonnummer dat je aan deze winkel geeft. Zodra het verstuurd is, staat je pakket in je account: waar het is en wanneer je het kunt ophalen.',
+    follow: 'Aanmelden om het te volgen',
+    noPoint: 'We hebben daar nog geen afhaalpunt — probeer een plaats in de buurt.',
+    full: 'Alle afhaalpunten daar zijn nu vol — probeer een plaats in de buurt.',
+    tooBig: 'Dit is te groot voor ons netwerk van afhaalpunten. De verkoper kan er vrachtvervoer voor regelen.',
+    cannotPrice: 'We kunnen die route nog niet prijzen. Vraag het de verkoper.',
+    busy: 'Een moment — er komen nu te veel verzoeken binnen. Probeer het zo opnieuw.',
+    problem: 'We konden de prijs niet berekenen. Probeer het opnieuw of vraag het de verkoper.',
+  },
+  am: {
+    reputation: 'የዚህን ሱቅ የማድረስ መዝገብ ይመልከቱ',
+    cta: 'የመላኪያ ክፍያዎን ያስሉ',
+    panelTitle: 'ወዴት እንላክልዎ?',
+    country: 'አገር',
+    area: 'ከተማ ወይም አድራሻ',
+    areaHint: 'ከተማ፣ አካባቢ ወይም መንገድ — ለጓደኛ እንደሚነግሩት።',
+    notPlaced: 'ያንን ቦታ ማግኘት አልቻልንም። የከተማውን ስም ብቻ ይሞክሩ።',
+    choose: 'ይምረጡ…',
+    submit: 'ዋጋውን ያግኙ',
+    working: 'እያሰላን ነው…',
+    collectAt: 'የሚወሰድበት',
+    readyBy: 'የሚዘጋጅበት',
+    asLowAs: 'ሻጩ መንገዱን ከመረጠ እስከ {amount} ድረስ',
+    crossesBorder: 'ድንበር ያቋርጣል — ለመላክ የይዘት ዝርዝርና ዋጋ ያስፈልጋል።',
+    noAreas: 'እስካሁን የትም አናደርስም።',
+    offline: 'የመላኪያ አገልግሎቱን ማግኘት አልቻልንም። ግንኙነትዎን ያረጋግጡ።',
+    retry: 'እንደገና ይሞክሩ',
+    close: 'ዝጋ',
+    followTitle: 'ጥቅልዎን መከታተል ይፈልጋሉ?',
+    followBody: 'ለዚህ ሱቅ በሚሰጡት ስልክ ቁጥር ይመዝገቡ። ከተላከ በኋላ ጥቅልዎ በመለያዎ ይታያል፦ የት እንዳለና መቼ እንደሚወስዱት።',
+    follow: 'ለመከታተል ይመዝገቡ',
+    noPoint: 'እዚያ እስካሁን መውሰጃ ቦታ የለንም — በአቅራቢያ ያለ አካባቢ ይሞክሩ።',
+    full: 'እዚያ ያሉት ሁሉም መውሰጃ ቦታዎች አሁን ሞልተዋል — በአቅራቢያ ያለ አካባቢ ይሞክሩ።',
+    tooBig: 'ይህ ለመውሰጃ ቦታዎቻችን በጣም ትልቅ ነው። ሻጩ የጭነት ማጓጓዣ ሊያዘጋጅለት ይችላል።',
+    cannotPrice: 'ለዚያ መንገድ እስካሁን ዋጋ ማውጣት አንችልም። እባክዎ ሻጩን ይጠይቁ።',
+    busy: 'አንድ ጊዜ — አሁን በጣም ብዙ ጥያቄዎች አሉ። ትንሽ ቆይተው እንደገና ይሞክሩ።',
+    problem: 'ዋጋውን ማስላት አልቻልንም። እንደገና ይሞክሩ፣ ወይም ሻጩን ይጠይቁ።',
+  },
+  bg: {
+    reputation: 'Вижте как доставя този магазин',
+    cta: 'Изчислете цената за доставка',
+    panelTitle: 'Къде да го изпратим?',
+    country: 'Държава',
+    area: 'Град или адрес',
+    areaHint: 'Град, квартал или улица — каквото бихте казали на приятел.',
+    notPlaced: 'Не намерихме това място. Опитайте само с името на града.',
+    choose: 'Изберете…',
+    submit: 'Вижте цената',
+    working: 'Изчисляваме…',
+    collectAt: 'Получаване от',
+    readyBy: 'Готово до',
+    asLowAs: 'само {amount}, ако продавачът избере маршрута',
+    crossesBorder: 'Минава граница — за изпращане са нужни списък на съдържанието и стойност.',
+    noAreas: 'Все още не доставяме никъде.',
+    offline: 'Не успяхме да се свържем с услугата за доставка. Проверете връзката си.',
+    retry: 'Опитайте отново',
+    close: 'Затвори',
+    followTitle: 'Искате ли да следите пратката си?',
+    followBody: 'Регистрирайте се с телефонния номер, който давате на този магазин. Щом бъде изпратена, пратката ви се вижда в профила ви: къде е и кога да я вземете.',
+    follow: 'Регистрирайте се, за да я следите',
+    noPoint: 'Все още нямаме пункт за получаване там — опитайте близък район.',
+    full: 'Всички пунктове за получаване там са пълни в момента — опитайте близък район.',
+    tooBig: 'Това е твърде голямо за нашата мрежа от пунктове. Продавачът може да уреди товарен превоз.',
+    cannotPrice: 'Все още не можем да изчислим цена за този маршрут. Моля, попитайте продавача.',
+    busy: 'Момент — в момента има твърде много заявки. Опитайте отново след малко.',
+    problem: 'Не успяхме да изчислим цената. Опитайте отново или попитайте продавача.',
   },
 };
 
@@ -361,17 +468,18 @@ export function errorLine(problem: Problem | null, s: Strings): string {
     case 'NOT_FOUND':
       // The server says either "could not place that" or "no point there yet". Both mean the same thing to
       // somebody standing at a checkout: the words they used did not get them anywhere, try different ones.
-      return /could not place/i.test(problem.detail ?? '') ? s.notPlaced : 'We have no collection point there yet — try a nearby area.';
+      return /could not place/i.test(problem.detail ?? '') ? s.notPlaced : s.noPoint;
     case 'NO_CAPACITY_AVAILABLE':
-      return 'Every collection point there is full right now — try a nearby area.';
+      return s.full;
     case 'CARGO_REQUIRES_DEDICATED':
-      return 'This is too big for our pick-up network. The seller can arrange freight for it.';
+      return s.tooBig;
     case 'FX_REQUIRED':
-      return 'We cannot price that route yet. Please ask the seller.';
+      return s.cannotPrice;
     case 'RATE_LIMITED':
-      return 'One moment — too many requests just now. Try again shortly.';
+      return s.busy;
     default:
-      return problem.title || s.offline;
+      // In the buyer's words (2026-12-08): the server's title was English on every checkout, whatever its language.
+      return s.problem;
   }
 }
 

@@ -249,6 +249,7 @@ const SITS_ON: Record<string, { on: string; why: string }> = {
   '.selbar__count': { on: '.selbar', why: 'the bar of what is chosen, at the foot of a list' },
   '.scanner__x': { on: '.scanner', why: 'the camera’s own screen' },
   '.scanner__hint': { on: '.scanner', why: 'the camera’s own screen' },
+  '.scanner__count': { on: '.scanner', why: 'the camera’s own screen, kept open on the sort floor' },
   '.cbx': { on: '.cbx--on', why: 'a box’s tick, seen only once it is ticked' },
 };
 

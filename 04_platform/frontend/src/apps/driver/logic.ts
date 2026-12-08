@@ -234,7 +234,8 @@ export function rateBand(pricePerKm: number | null | undefined, benchmark: Bench
  */
 export function driverStatusNotice(status: DriverStatus | undefined, t: Translate, hasFleet = true): string | null {
   if (!status || status === 'ACTIVE') return null;
-  const state = status.replace(/_/g, ' ').toLowerCase();
+  // In the reader's words (2026-12-08): it was the raw code, "kyc pending", in every language.
+  const state = t(status === 'DRAFT' ? 'driver.status.draft' : status === 'KYC_PENDING' ? 'driver.status.kycPending' : 'driver.status.suspended');
   return t(hasFleet ? 'driver.logic.statusNotice' : 'driver.logic.statusNoticeOwn', { status: state });
 }
 
@@ -458,12 +459,22 @@ export function countdownLabel(seconds: number, t: Translate): string {
  * driver who listens rather than reads — the whole reason this exists — heard every figure except the one
  * on the bags they were being offered.
  */
+/**
+ * AN OFFER'S SENTENCE, in the driver's language (2026-12-08): "≈12 min from Gikomba: a 40 kg shipment to Kisumu is ready.
+ * Claim it?" — made here from the offer's facts. The server's `message` is that sentence in English, said only for an offer
+ * that came without its facts.
+ */
+export function offerMessage(o: { message: string; minutesAway?: number; pickupLabel?: string; weightKg: number; destLabel: string }, t: Translate): string {
+  if (o.minutesAway == null || !o.pickupLabel) return o.message;
+  return t('driver.offers.message', { min: o.minutesAway, from: o.pickupLabel, kg: o.weightKg, to: o.destLabel });
+}
+
 export function offerSpoken(
-  o: { message: string; weightKg: number; destLabel: string; detourKm: number; earn?: number; parcels?: number; collectMin?: number; deliverMin?: number },
+  o: { message: string; minutesAway?: number; pickupLabel?: string; weightKg: number; destLabel: string; detourKm: number; earn?: number; parcels?: number; collectMin?: number; deliverMin?: number },
   t: Translate,
   currency?: string,
 ): string {
-  const base = t('driver.logic.offerSpokenBase', { message: o.message, kg: o.weightKg, dest: o.destLabel, detour: o.detourKm });
+  const base = t('driver.logic.offerSpokenBase', { message: offerMessage(o, t), kg: o.weightKg, dest: o.destLabel, detour: o.detourKm });
   const withEarn = o.earn != null ? t('driver.logic.offerSpokenEarn', { base, amount: cash(o.earn, currency) }) : base;
   // The time cost is spoken too, and for the same reason the card leads with it: a driver hears "nine extra
   // minutes" and knows at once whether it fits the day, where kilometres need converting first.

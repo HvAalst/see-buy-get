@@ -416,7 +416,7 @@ describe('network staff accounts', () => {
         // known countries only, each once, in order — and said to everybody else on staff
         expect(asked.countries).toEqual(['KE', 'NL']);
         await settled();
-        expect(news(brian.email).at(-1)?.text).toContain('in Kenya and Netherlands');
+        expect(news(brian.email).at(-1)?.text).toContain('in Kenya and the Netherlands');
         const made = await staff.approve(asked.proposalId, brian, t0);
         staff.choosePassword(tokenIn(made.link), 'Dan-chose-this-one', t0);
         expect(made.countries).toEqual(['KE', 'NL']);

@@ -16,7 +16,7 @@ import { dayWords, kmWords } from './upkeep-words';
 import { day as dayShown, number as numberShown, said, sayEnglish, type Said } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
 import { CareSettings, CheckItem, CheckResult, CheckSheet, DefectItem, EndReadingResult, OdometerReading, OffRoadReason, OffRoadSpell, ReadingSource, ServiceDueView, ServiceKind, ServicePlanView, ServiceRecord, VehicleCareView, VehicleDefect } from './vehicle-care.types';
-import { refused } from './notice-words/refuse';
+import { inEnglish, refused, whyOf, type SayWhy } from './notice-words/refuse';
 
 /** The most a vehicle drives in a day, for telling a doubtful reading from a likely one. */
 export const MAX_KM_PER_DAY = 1500;
@@ -625,12 +625,13 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
    * phone lost signal, and a shift that would not end over a typing slip is a driver who cannot go home. A reading that
    * cannot be kept is not kept, and the answer says why.
    */
-  recordEndReading(vehicleId: string, km: number, who: { by: string; byDid?: string }, now: number = Date.now()): EndReadingResult {
+  recordEndReading(vehicleId: string, km: number, who: { by: string; byDid?: string }, now: number = Date.now(), say: SayWhy = inEnglish): EndReadingResult {
     try {
       const r = this.recordReading(vehicleId, km, { ...who, source: 'shift_end' }, now);
       return { kept: true, ...(r.doubtful ? { doubtful: r.doubtful } : {}) };
     } catch (err) {
-      return { kept: false, why: (err as Error).message };
+      // Said in the driver's language (`say`, from the controller); an internal fault never as its message.
+      return { kept: false, why: say(whyOf(err, said('refuse.vehicleCare.readingNotKept'))) };
     }
   }
 

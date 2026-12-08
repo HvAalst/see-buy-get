@@ -8,6 +8,8 @@ import { OperationalStore } from '../data-firewall/operational-store.service';
 import { scopesForRole } from './actor-scopes';
 import { AccessToken, ActorRole, IntrospectionResult, IssueTokenInput, TokenClaims } from './auth.types';
 import { Tier } from '../data-firewall/data-firewall.types';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { said } from '../../modules/pudo/notice-words/say';
 
 /** Default lifetime when a caller does not ask for one. */
 export const DEFAULT_TTL_SECONDS = 900; // 15 min
@@ -79,7 +81,9 @@ export class AuthService {
       // Open on a laptop, so seeds and tests can act as anyone. Anywhere else, no secret means NOBODY may: an open
       // grant would let any browser mint a token for any driver, shop or fleet by naming its DID.
       if (isSandbox()) return;
-      throw new UnauthorizedException('The trusted-caller grant is closed: no client secret is configured');
+      // 2026-12-08 — not a wrong key: a door this server keeps shut. Said as such, apart from "Invalid client credentials", and
+      // in the language the caller asks in.
+      throw refused('FORBIDDEN', said('refuse.setupKey.signInNotOpenHere'));
     }
     if (!supplied || !AuthService.safeEqual(supplied, this.clientSecret)) {
       throw new UnauthorizedException('Invalid client credentials');

@@ -176,7 +176,8 @@ export function airReleaseGaps(r: { customs?: AirReleaseStep; agencies: AirAgenc
   const out: string[] = [];
   // 2026-11-01 — landed in another country than the importer's: the airport's customs release it for TRANSIT, and the
   // destination's agencies look at it at destination — not in the shed of a country it is only crossing.
-  if (!r.customs) out.push(r.landedIn ? `the transit release at customs in ${catalogueEntry(r.landedIn)?.name ?? r.landedIn}` : 'the customs release');
+  // 2026-12-08 — the same English as the notice: "in the Netherlands", never "in Netherlands".
+  if (!r.customs) out.push(r.landedIn ? sayEnglish(said('importer.airGap.transit', { country: countryName(catalogueEntry(r.landedIn)?.name ?? r.landedIn, r.landedIn) })) : 'the customs release');
   if (!r.landedIn) for (const a of r.agencies) if (!a.released) out.push(`the release by ${a.name}`);
   if (!r.deliveryOrder) out.push('the handler’s delivery order');
   // 2026-11-01 — the shed releases nothing until its own storage and handling are paid, whoever else has said yes.

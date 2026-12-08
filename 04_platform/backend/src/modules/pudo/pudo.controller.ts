@@ -130,7 +130,7 @@ import { RouteConstraintService } from './route-constraint.service';
 import { ConstraintView, ConstraintsResponse, RouteConstraintsResponse } from './route-constraint.types';
 import { Freight, RefusalDecidedView, type BoardBlocker } from './dispatch.types';
 import { boardSaidIn } from './freight-board';
-import { saidFor } from '../../foundation/http/problem.filter';
+import { saidFor, sayWhyFor } from '../../foundation/http/problem.filter';
 import { FreightBoardResponse, FreightProposalsResponse, MarketResponse, MarketSeries, LaneCarriers, PostedFreightResponse, FreightCancelledResponse, FreightClaimResponse, FreightClaimQueueRow } from './dispatch.types';
 import { MarketPulseService } from './market-pulse.service';
 import { CargoService } from './cargo.service';
@@ -7649,9 +7649,9 @@ export class SbgController {
    */
   @Roles('driver')
   @Get('drivers/:did/ride-alone')
-  rideAloneTerms(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
+  rideAloneTerms(@Param('did') did: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     this.assertDriverSelf(did, actor, said('refuse.controller.onlyTheDriverReadsWhatRiding'));
-    return this.mover().rideAloneTerms(did);
+    return this.mover().rideAloneTerms(did, sayWhyFor(req));
   }
 
   /**
@@ -9039,7 +9039,7 @@ export class SbgController {
   /** Driver closes the shift → decouples driver + vehicle. */
   @Roles('driver', 'operator')
   @Post('fleet/drivers/:did/end-session')
-  endSession(@Param('did') did: string, @Body() dto: EndSessionDto, @Actor() actor: IntrospectionResult) {
+  endSession(@Param('did') did: string, @Body() dto: EndSessionDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     this.assertDriverActs(did, actor);
     const vehicleId = this.fleet.activeForDriver(did)?.vehicleId;
     // Round 24 — ended when the driver ended it, by their phone. Staff standing in end it now: the end is what the rest owed
@@ -9048,8 +9048,8 @@ export class SbgController {
     // The odometer, read as the shift ends: kept if it can be, and the shift has ended either way.
     if (dto?.odometerKm === undefined || !vehicleId || !this.care) return ended;
     // Never in the way of ending — and staff standing in give no reading: it is not kept, and the answer says so.
-    if (actor?.role === 'operator') return { ...ended, odometer: { kept: false, why: 'Staff standing in give no odometer reading: the driver does, from their own phone' } };
-    return { ...ended, odometer: this.care.recordEndReading(vehicleId, dto.odometerKm, { by: this.drivers.get(did).displayName, byDid: did }, Date.parse(ended.endedAt!)) };
+    if (actor?.role === 'operator') return { ...ended, odometer: { kept: false, why: saidFor(req, said('refuse.vehicleCare.staffGiveNoReading')) } };
+    return { ...ended, odometer: this.care.recordEndReading(vehicleId, dto.odometerKm, { by: this.drivers.get(did).displayName, byDid: did }, Date.parse(ended.endedAt!), sayWhyFor(req)) };
   }
 
   /**
@@ -10234,9 +10234,9 @@ export class SbgController {
   /** …and taking the bags chosen from it, each claimed as any bag is, as far as the vehicle holds. */
   @Roles('driver', 'operator')
   @Post('fleet/drivers/:did/road-load/take')
-  takeRoadLoad(@Param('did') did: string, @Body() dto: TakeRoadLoadDto, @Actor() actor: IntrospectionResult) {
+  takeRoadLoad(@Param('did') did: string, @Body() dto: TakeRoadLoadDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     this.assertDriverActs(did, actor);
-    return this.dispatch.takeRoadLoad(did, dto.codes);
+    return this.dispatch.takeRoadLoad(did, dto.codes, Date.now(), sayWhyFor(req));
   }
 
   /**

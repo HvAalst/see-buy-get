@@ -251,12 +251,12 @@ export function PlaceMap(props: PlaceMapProps) {
 
   return (
     <div class={`pmap-wrap${props.tall ? ' pmap-wrap--tall' : ''}`}>
-      <div class="pmap-toggle" role="group" aria-label="Map view">
+      <div class="pmap-toggle" role="group" aria-label={t('common.map.view')}>
         <button type="button" class={`pmap-toggle__btn${mode === 'map' ? ' is-on' : ''}`} aria-pressed={mode === 'map'} onClick={() => choose('map')}>
-          <Icon name="pin" size={18} /> Map
+          <Icon name="pin" size={18} /> {t('common.map.map')}
         </button>
         <button type="button" class={`pmap-toggle__btn${mode === 'plot' ? ' is-on' : ''}`} aria-pressed={mode === 'plot'} onClick={() => choose('plot')}>
-          <Icon name="grid" size={18} /> Simple
+          <Icon name="grid" size={18} /> {t('common.map.simple')}
         </button>
       </div>
 
@@ -264,12 +264,12 @@ export function PlaceMap(props: PlaceMapProps) {
 
       {/* One reason at a time: offline is the recoverable case; a load failure is the terminal one. */}
       {mode === 'map' && !online ? (
-        <p class="pmap-note">Map needs a connection — showing the simple view.</p>
+        <p class="pmap-note">{t('common.map.needsConnection')}</p>
       ) : mapError ? (
         <p class="pmap-note">
-          Map unavailable — showing the simple view.{' '}
+          {t('common.map.unavailable')}{' '}
           <button type="button" class="linkbtn" onClick={() => globalThis.location?.reload()}>
-            Reload to try the map again
+            {t('common.map.reload')}
           </button>
         </p>
       ) : null}

@@ -646,7 +646,7 @@ export function agentParcelsToCsv(rows: Parcel[], agentDid: string): string {
 import { qrSvgGroup } from '../../foundation/label/qr';
 import { CARRIER_PAYS_LINE } from './parcel-label';
 import { gs1_128SvgGroup, gs1_128Width, ssccHumanReadable, ssccSpaced } from '../../foundation/gs1/gs1';
-import { refused } from './notice-words/refuse';
+import { refused, whyOf } from './notice-words/refuse';
 import { codeSaid } from './notice-words/codes';
 import { noticeLangOf, said, day as dayShown, at as momentShown, countryName as countryShown, number as numberShown, listOf as listOfShown, type Said, type SayValue } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
@@ -4900,24 +4900,25 @@ export class ParcelService implements OnApplicationBootstrap {
    * Why this booking cannot move to that shop now, in words for whoever booked it — or nothing. Asked by the preview, and
    * again by the move itself before anything is written.
    */
-  moveRefusal(parcel: Parcel, toAgentDid: string, cost: number, now: number = Date.now()): { code: 'INVALID_STATE' | 'NOT_FOUND' | 'NOT_IN_THIS_COUNTRY' | 'SHOP_FULL' | 'WALLET_INSUFFICIENT'; message: string } | undefined {
-    if (parcel.status !== 'Created') return { code: 'INVALID_STATE', message: 'It has been handed in already: it can no longer move to another shop' };
-    if (!parcel.originAgentDid || parcel.handInMdpId || parcel.returnOf || !this.agents.find(parcel.originAgentDid)) return { code: 'INVALID_STATE', message: 'This parcel is not handed in at a shop, so there is no shop to move it from' };
-    if (toAgentDid === parcel.originAgentDid) return { code: 'INVALID_STATE', message: 'That is the shop it is booked at already' };
+  moveRefusal(parcel: Parcel, toAgentDid: string, cost: number, now: number = Date.now()): { code: 'INVALID_STATE' | 'NOT_FOUND' | 'NOT_IN_THIS_COUNTRY' | 'SHOP_FULL' | 'WALLET_INSUFFICIENT'; why: Said | string } | undefined {
+    // 2026-12-08 — said as phrases: the preview says why in the language its app asks in, and the move refuses with the same.
+    if (parcel.status !== 'Created') return { code: 'INVALID_STATE', why: said('refuse.dropOffMove.handedInAlready') };
+    if (!parcel.originAgentDid || parcel.handInMdpId || parcel.returnOf || !this.agents.find(parcel.originAgentDid)) return { code: 'INVALID_STATE', why: said('refuse.dropOffMove.notHandedInAtAShop') };
+    if (toAgentDid === parcel.originAgentDid) return { code: 'INVALID_STATE', why: said('refuse.dropOffMove.bookedThereAlready') };
     const to = this.agents.find(toAgentDid);
-    if (!to || this.agents.isResting(to.did) || this.agents.notOpenYet(to)) return { code: 'NOT_FOUND', message: 'That shop takes no new parcels' };
+    if (!to || this.agents.isResting(to.did) || this.agents.notOpenYet(to)) return { code: 'NOT_FOUND', why: said('refuse.dropOffMove.shopTakesNoNewParcels') };
     // The rule a booking is made by (assertNamedAtMint): a shop held or past its licence is not named — the same shops a booking may name.
     try {
       this.agents.assertNamedAtMint(toAgentDid, now);
     } catch (err) {
-      return { code: 'NOT_FOUND', message: (err as Error).message };
+      return { code: 'NOT_FOUND', why: whyOf(err, said('refuse.dropOffMove.shopTakesNoNewParcels')) };
     }
-    if (this.agents.countryOf(to) !== this.agents.countryOf(this.agents.get(parcel.originAgentDid))) return { code: 'NOT_IN_THIS_COUNTRY', message: 'A booking moves to a shop in the same country' };
+    if (this.agents.countryOf(to) !== this.agents.countryOf(this.agents.get(parcel.originAgentDid))) return { code: 'NOT_IN_THIS_COUNTRY', why: said('refuse.dropOffMove.sameCountryOnly') };
     const full = this.noRoomToBook(toAgentDid, now);
-    if (full) return { code: 'SHOP_FULL', message: full === 'shelf' ? `${to.shopName} has no place left for a new parcel right now` : `${to.shopName} is at its parcel limit for now` };
+    if (full) return { code: 'SHOP_FULL', why: said(full === 'shelf' ? 'refuse.dropOffMove.shopHasNoPlace' : 'refuse.dropOffMove.shopAtItsLimit', { shop: to.shopName }) };
     if (parcel.vendorId && parcel.paidStatus === 'ParcelPaid') {
       const short = Math.round((cost - (parcel.shipmentCost ?? 0) - this.vendors.balanceOf(parcel.vendorId)) * 100) / 100;
-      if (short > 0) return { code: 'WALLET_INSUFFICIENT', message: `The balance is ${short.toFixed(2)} short of the new price: top up first` };
+      if (short > 0) return { code: 'WALLET_INSUFFICIENT', why: said('refuse.dropOffMove.balanceShort', { short: numberShown(short.toFixed(2), short, 2) }) };
     }
     return undefined;
   }
@@ -4936,7 +4937,7 @@ export class ParcelService implements OnApplicationBootstrap {
     // "as recommended").
     const cost = parcel.paidOnline ? (parcel.shipmentCost ?? 0) : this.moveCostOf(parcel, quote);
     const refusal = this.moveRefusal(parcel, toAgentDid, cost, now);
-    if (refusal) throw new GlosError(refusal.code, refusal.message);
+    if (refusal) throw typeof refusal.why === 'string' ? new GlosError(refusal.code, refusal.why) : refused(refusal.code, refusal.why);
     const from = parcel.originAgentDid!;
     const to = this.agents.get(toAgentDid);
     const was = parcel.shipmentCost ?? 0;

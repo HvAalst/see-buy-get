@@ -32,7 +32,7 @@ export const AM_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.catchment.doesNotRunACountry': '{name} አገር አያስተዳድርም፦ የሚያገለግሉ አካባቢዎች አገር የሚያስተዳድረው ድርጅት ናቸው',
   'refuse.directoryDoor.onlyAnOwnerAsksA': 'ውል ለአጓጓዥ የሚጠይቀው ባለቤት ብቻ ነው',
   'refuse.directoryDoor.onlyAnOwnerSaysWhether': 'ንግዱ በመረጃ መዝገቡ ውስጥ መኖሩን የሚናገረው ባለቤት ብቻ ነው',
-  'refuse.directoryDoor.thisFleetIsNotYours': 'ይህ Fleet የእርስዎ አይደለም',
+  'refuse.directoryDoor.thisFleetIsNotYours': 'ይህ የተሽከርካሪ ድርጅት የእርስዎ አይደለም',
   'refuse.directory.whatTheFirmDoesForwarder': 'ድርጅቱ የሚሠራው፦ forwarder፣ clearing_agent፣ depot ወይም haulier — “{unknown}” አይደለም',
   'refuse.directory.sayWhatToLookFor': 'ምን እንደሚፈልጉ ይናገሩ፦ ጥቂት ቃላት፣ ወይም ድርጅቱ የሚሠራውን',
   'refuse.directory.aHaulierIsAskedBy': 'አጓጓዥን የሚጠይቀው ሠራተኞቻችን የፈተሹት ንግድ ነው፣ ስለዚህ ማን እንደሚጠይቅ ማየት ይችላል። የእርስዎ ገና አልተፈተሸም።',

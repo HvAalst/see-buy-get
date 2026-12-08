@@ -7,7 +7,7 @@
 import { energyMissing } from '../../shared/vehicleEnergy';
 import type { Equipment } from '../../shared/equipment';
 import type { DepartureBookingRow, DepartureRow, WaitingRow } from './types';
-import type { MessageKey, Translate } from '../../shared/i18n';
+import { t as sayNow, type MessageKey, type Translate } from '../../shared/i18n';
 // The words for what a driver reports on a road live with the driver app, which is where they are reported.
 import { roadValueLabel } from '../driver/logic';
 import {
@@ -186,13 +186,13 @@ export function freeVehicles(vehicles: VehicleRow[], assignments: AssignmentRow[
  * Labelled by PLATE, because that is what a manager says out loud on the phone. The driver and the class
  * ride along in the label so a pin can still answer "who is that".
  */
-export function vehiclePins(positions: PositionRow[], now: number = Date.now()): Array<{ id: string; label: string; point: { lat: number; lng: number } }> {
+export function vehiclePins(positions: PositionRow[], now: number = Date.now(), t: Translate = sayNow): Array<{ id: string; label: string; point: { lat: number; lng: number } }> {
   return (positions ?? []).map((p) => {
     const signal = signalState(p.lastLocatedAt, now);
     return {
       id: p.plate,
       // A dark vehicle says so on the pin itself: the last place we heard from it is not where it is.
-      label: `${p.plate} · ${p.driverName}${signal.kind === 'dark' ? ` · no signal ${ageWords(signal.minutes)}` : ''}`,
+      label: `${p.plate} · ${p.driverName}${signal.kind === 'dark' ? ` · ${t('fleet.map.pinDark', { age: ageWords(signal.minutes, t) })}` : ''}`,
       point: { lat: p.location.lat, lng: p.location.lng },
     };
   });
@@ -234,7 +234,7 @@ export function fleetMap(
     const broke = isDown(s);
     return {
       id: `v:${s.driverDid}`,
-      label: `${broke ? `${t('fleet.map.brokenDown')} · ` : ''}${s.plate} · ${s.driverName}${signal.kind === 'dark' ? ` · no signal ${ageWords(signal.minutes)}` : ''}`,
+      label: `${broke ? `${t('fleet.map.brokenDown')} · ` : ''}${s.plate} · ${s.driverName}${signal.kind === 'dark' ? ` · ${t('fleet.map.pinDark', { age: ageWords(signal.minutes, t) })}` : ''}`,
       point: s.location,
       ...(broke ? { tone: 'down' as const } : {}),
     };
@@ -335,10 +335,11 @@ function metresBetween(a: { lat: number; lng: number }, b: { lat: number; lng: n
 }
 
 /** "12 min" up to an hour and a half, then hours: a vehicle dark since yesterday is not "1428 min" to anybody. */
-export function ageWords(minutes: number): string {
-  if (minutes < 90) return `${minutes} min`;
+export function ageWords(minutes: number, t: Translate = sayNow): string {
+  // In the reader's units (2026-12-08): "35 min" was English in every language.
+  if (minutes < 90) return t('fleet.age.minutes', { n: minutes });
   const h = Math.round(minutes / 60);
-  return h >= 48 ? `${Math.round(h / 24)} d` : `${h} h`;
+  return h >= 48 ? t('fleet.age.days', { n: Math.round(h / 24) }) : t('fleet.age.hours', { n: h });
 }
 
 /** After this long without a position the vehicle is DARK: a phone reports every 30 s while on shift. */

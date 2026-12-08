@@ -26,7 +26,7 @@ import { haversineKm } from './geo';
 import type { Agent } from './pudo.types';
 import type { ShipmentQuote } from './routing.service';
 import type { HumanOffPlanReason } from './route-plan.types';
-import { refused } from './notice-words/refuse';
+import { inEnglish, refused, type SayWhy } from './notice-words/refuse';
 import { number, said } from './notice-words/say';
 import type {
   BusinessCallOffView,
@@ -465,19 +465,19 @@ export class BusinessParcelService {
   /* --------------------------------------------------------------- calling it off -- */
 
   /** What calling it off would do now: withdrawn with its money back; brought back from a hub at a price; or why not. */
-  callOffPreview(who: ParcelActor, parcelId: string, backTo?: 'door'): BusinessCallOffView {
+  callOffPreview(who: ParcelActor, parcelId: string, backTo?: 'door', say: SayWhy = inEnglish): BusinessCallOffView {
     const v = this.requireAccount(who);
     this.owned(v, parcelId);
-    const p = this.callOffs.preview(v.vendorId, parcelId, backTo);
+    const p = this.callOffs.preview(v.vendorId, parcelId, backTo, say);
     return { parcelId, outcome: p.outcome, ...(p.amount != null ? { amount: p.amount } : {}), ...(p.currency ? { currency: p.currency } : {}), ...(p.backTo ? { backTo: p.backTo } : {}), ...(p.why ? { why: p.why } : {}), ...(p.door ? { door: p.door } : {}), ...(p.suggestedMax != null ? { suggestedMax: p.suggestedMax } : {}) };
   }
 
   /** 2026-11-06 — what handing it in at another shop would do: the new price beside the old, and its balance after. */
-  movePreview(who: ParcelActor, parcelId: string, to: string): MoveView {
+  movePreview(who: ParcelActor, parcelId: string, to: string, say: SayWhy = inEnglish): MoveView {
     const v = this.requireAccount(who);
     this.owned(v, parcelId);
     if (!this.moves) throw refused('NOT_FOUND', said('refuse.businessParcel.movingAParcelIsNot'));
-    return this.moves.preview(parcelId, to);
+    return this.moves.preview(parcelId, to, say);
   }
 
   /** Hand it in at another shop instead, at the price it was shown. */

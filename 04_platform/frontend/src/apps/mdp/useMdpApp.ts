@@ -10,6 +10,7 @@ import type { LoginView } from '../../lib/sbg/appclient';
 import type { Paired } from '../../shared/account/pairing';
 import type { IconName } from '../../shared/ui/Icon';
 import { signal } from '../../shared/feedback';
+import { setOutboxActor } from '../../shared/outbox';
 import { t } from '../../shared/i18n';
 import { clearDid, createMdpClient, mdpConfig, purgeMdpTokens, readDid, readEmail, saveDid, saveEmail, type MdpClient } from './api';
 import { addToQueue, dropFromQueue, findMyHub, floorOpen, money, unsortedAt } from './logic';
@@ -303,6 +304,15 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     if (stored) setDid(stored);
     else setState((s) => ({ ...s, phase: 'signin' }));
   }, []);
+
+  // WHO IS SIGNED IN ON THIS PHONE, for the outbox (hub plan part 0, 2026-12-08): an act kept here without a signal goes under
+  // the sign-in that made it — the hub's own, or one of its people's — never under whoever is signed in when the signal is back.
+  // The Shop app has done this since its people signed in by name; the Hub app never said who, so a kept act went as nobody's.
+  const staffKey = state.staff?.memberId;
+  const staffName = state.staff?.name;
+  useEffect(() => {
+    setOutboxActor(did ? (staffKey ? { key: `staff:${did}:${staffKey}`, name: staffName ?? '' } : { key: `hub:${did}`, name: t('mdp.outbox.owner') }) : null);
+  }, [did, staffKey, staffName]);
 
   useEffect(() => {
     if (did) purgeMdpTokens(did);

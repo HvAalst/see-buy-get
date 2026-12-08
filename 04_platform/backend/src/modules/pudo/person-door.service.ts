@@ -20,7 +20,7 @@ import { DispatchService } from './dispatch.service';
 import type { Freight } from './dispatch.types';
 import { haversineKm } from './geo';
 import { MdpService } from './mdp.service';
-import { clock, countryName as countryFigure, money, noticeOf, said, sayEnglish, type Said } from './notice-words/say';
+import { clock, countryName as countryFigure, money, noticeOf, said, type Said } from './notice-words/say';
 import { NotificationService } from './notification.service';
 import { ParcelService } from './parcel.service';
 import { PersonService } from './person.service';
@@ -30,7 +30,7 @@ import type { Parcel } from './pudo.types';
 import { RoutingService } from './routing.service';
 import { ToteService } from './tote.service';
 import { AddressSearchService } from './geocoder';
-import { refused } from './notice-words/refuse';
+import { inEnglish, refused, type SayWhy } from './notice-words/refuse';
 
 /** A country's name in English, from its ISO code — the code itself where the runtime has no name for it. */
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
@@ -111,15 +111,15 @@ export class PersonDoorService implements OnModuleInit {
   /* ------------------------------------------------------------------ asking -- */
 
   /** What bringing it to their door would be — or why not. With `to`, the most to allow, suggested. Nothing is written. */
-  async preview(personDid: string, parcelId: string, to?: { lat: number; lng: number }): Promise<DoorPreview> {
+  async preview(personDid: string, parcelId: string, to?: { lat: number; lng: number }, say: SayWhy = inEnglish): Promise<DoorPreview> {
     const p = this.theirs(personDid, parcelId);
-    const why = this.whyNot(p, personDid);
-    if (why) return { outcome: 'no', why };
+    const why = this.whyNotSaid(p, personDid);
+    if (why) return { outcome: 'no', why: say(why) };
     const hub = this.mdps.require(p.atMdpId!);
     const { entityId, currency } = this.sellerOf(hub.mdpId);
     if (!to) return { outcome: 'door', atHub: hub.name, currency, maxKm: DOOR_MAX_KM };
-    const far = await this.whereNot(hub.mdpId, hub.name, to, p);
-    if (far) return { outcome: 'no', why: far };
+    const far = await this.whereNotSaid(hub.mdpId, hub.name, to, p);
+    if (far) return { outcome: 'no', why: say(far) };
     const end = this.routing.hubEnd(hub.mdpId);
     const suggestedMax = this.dispatch.doorGuide({ from: end.location, to, weightKg: p.weightKg, fragile: p.fragile ?? false, shipperDid: '', sellerEntityId: entityId }).suggestedMax;
     return { outcome: 'door', suggestedMax, currency, atHub: hub.name, maxKm: DOOR_MAX_KM };
@@ -653,12 +653,7 @@ export class PersonDoorService implements OnModuleInit {
     return p;
   }
 
-  /** Why their door is not on offer for these goods — or nothing. */
-  private whyNot(p: Parcel, personDid: string): string | undefined {
-    const why = this.whyNotSaid(p, personDid);
-    return why ? sayEnglish(why) : undefined;
-  }
-
+  /** Why their door is not on offer for these goods — or nothing. Said to its reader by whoever asked (preview's `say`). */
   private whyNotSaid(p: Parcel, personDid: string): Said | undefined {
     if (p.vendorId || !p.returnOf) return said('refuse.personDoor.whyOnlyGoodsComingBack');
     if (p.held) return said('refuse.personDoor.whyItIsHeld');
@@ -674,11 +669,6 @@ export class PersonDoorService implements OnModuleInit {
    * service says which country the pin is in, and a driver brings it only within the hub's. Where the service cannot say (none
    * set, out of reach, the sea), the older rule stands: no further than DOOR_MAX_KM from the hub.
    */
-  private async whereNot(mdpId: string, hubName: string, to: { lat: number; lng: number }, p: Parcel): Promise<string | undefined> {
-    const far = await this.whereNotSaid(mdpId, hubName, to, p);
-    return far ? sayEnglish(far) : undefined;
-  }
-
   private async whereNotSaid(mdpId: string, hubName: string, to: { lat: number; lng: number }, p: Parcel): Promise<Said | undefined> {
     const end = this.routing.hubEnd(mdpId);
     if (!Number.isFinite(Number(to?.lat)) || !Number.isFinite(Number(to?.lng))) return said('refuse.personDoor.putYourDoorOnThe');

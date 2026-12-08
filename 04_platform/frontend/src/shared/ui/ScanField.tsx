@@ -27,6 +27,15 @@ export interface ScanFieldProps {
   autocomplete?: string;
   /** Round 19 — a box that looks for LOADS: our label's QR and a load's typed code find it too, not only its SSCC. */
   loads?: boolean;
+  /**
+   * 2026-12-08 — ENTER SENDS (hub plan part 1): a hand scanner types the code and presses Enter; this is called with what is
+   * in the box, and the box keeps the keyboard, ready for the next. Without it Enter does nothing here, as before.
+   */
+  onEnter?: (value: string) => void;
+  /** 2026-12-08 — the camera stays open for the next code (Scanner `continuous`): each read goes to `onScan`. */
+  continuous?: boolean;
+  /** …and what the last one came to, said over the camera. */
+  scanSaid?: string;
 }
 
 /** A keyboard-wedge scanner types the whole code in a burst: wait this long after the last key before reading it whole. */
@@ -53,7 +62,7 @@ type Looked =
  * (shared/loadFinder.ts). Typed, it is read once the scanner's burst has settled or on its Enter — a scanner sends
  * `00` + 18 digits, and the first 18 alone could pass for an SSCC.
  */
-export function ScanField({ id, label, value, onValue, expect, placeholder, onScan, upper, enterKeyHint, autocomplete = 'off', loads = false }: ScanFieldProps) {
+export function ScanField({ id, label, value, onValue, expect, placeholder, onScan, upper, enterKeyHint, autocomplete = 'off', loads = false, onEnter, continuous = false, scanSaid }: ScanFieldProps) {
   const t = useT();
   const finder = useLoadFinder();
   const parcels = useParcelFinder();
@@ -115,7 +124,12 @@ export function ScanField({ id, label, value, onValue, expect, placeholder, onSc
             // A scanner's Enter would submit the screen's form with a load's code in a parcel's box: read it here instead.
             if (e.key !== 'Enter') return;
             const v = norm(e.currentTarget.value);
-            if (!asLoad(v)) return;
+            if (!asLoad(v)) {
+              if (!onEnter || !v.trim()) return;
+              e.preventDefault();
+              onEnter(v);
+              return;
+            }
             e.preventDefault();
             e.stopPropagation();
             if (settle.current) window.clearTimeout(settle.current);
@@ -134,10 +148,10 @@ export function ScanField({ id, label, value, onValue, expect, placeholder, onSc
             primeAudio(); // resume WebAudio inside this gesture so the decode beep is heard
             setScanning(true);
           }}
-          aria-label={`Scan the ${label.toLowerCase()} with the camera`}
+          aria-label={t('common.scan.withCamera', { what: label })}
         >
           <Icon name="scan" size={22} />
-          <span>Scan</span>
+          <span>{t('common.scan.button')}</span>
         </button>
       </div>
       {looked ? <LoadNote looked={looked} onOpen={finder?.open} canOpen={finder?.canOpen} /> : null}
@@ -145,8 +159,10 @@ export function ScanField({ id, label, value, onValue, expect, placeholder, onSc
       <Scanner
         open={scanning}
         expect={expect}
-        title={`Scan the ${label.toLowerCase()}`}
+        title={t('common.scan.titleFor', { what: label })}
         onClose={() => setScanning(false)}
+        continuous={continuous}
+        {...(scanSaid ? { said: scanSaid } : {})}
         onResult={(v) => {
           if (asLoad(v)) return void lookUp(v);
           setLooked(null);

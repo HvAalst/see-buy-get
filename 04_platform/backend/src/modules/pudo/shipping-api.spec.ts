@@ -696,7 +696,7 @@ describe('the public shipping quote', () => {
       const quoted = shipping.quote({ from: { country: 'KE', area: 'Nairobi' }, to: { country: 'KE', area: 'Kisumu' }, size: 'M' }, caller);
       quoteBook.get(quoted.quoteId!)!.quote.byRoad = { from: 'NL', to: 'BG', hubMdpId: 'mdp-sof', hubName: 'Sofia Central Hub', fleetDid: 'did:fleet:balkan', fleetName: 'Balkan Line' };
       const before = parcels.list({}).length;
-      expect(() => mint({ quoteId: quoted.quoteId, buyerMobile: '+254700999', contentPhotoRef: 'c.jpg' }, caller)).toThrow(/^Parcels to Bulgaria are not sent from Netherlands yet/);
+      expect(() => mint({ quoteId: quoted.quoteId, buyerMobile: '+254700999', contentPhotoRef: 'c.jpg' }, caller)).toThrow(/^Parcels to Bulgaria are not sent from the Netherlands yet/);
       expect(parcels.list({}).length).toBe(before);
       expect(quoteBook.get(quoted.quoteId!)?.redeemedAt).toBeUndefined();
     });

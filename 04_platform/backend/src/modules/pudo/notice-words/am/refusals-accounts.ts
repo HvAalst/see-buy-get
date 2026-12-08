@@ -45,7 +45,7 @@ export const AM_REFUSALS_ACCOUNTS: Record<keyof typeof EN_REFUSALS_ACCOUNTS, str
   'refuse.account.passwordWrong': 'ያ የይለፍ ቃሉ አይደለም',
   'refuse.account.unlockDidNotCheck': 'በጣት አሻራ ወይም በፊት መክፈቱ አልተረጋገጠም። እንደገና ይሞክሩ፣ ወይም የይለፍ ቃሉን ይጠቀሙ።',
   'refuse.account.storeFromApp': 'Store የሚመዘገበው ከ Store መተግበሪያ ነው፣ ከዚህ አይደለም',
-  'refuse.account.fleetAdds': 'Fleet የራሱን አሽከርካሪዎች ራሱ ይጨምራል። በራስዎ ይመዝገቡ፣ ከዚያ ለ fleet ቢሮ የሚገቡበትን ስልክ ቁጥር ይስጡ — ቦታ ያቀርቡልዎታል፣ እርስዎም በመተግበሪያው ውስጥ አዎ ይላሉ።',
+  'refuse.account.fleetAdds': 'የተሽከርካሪ ድርጅት የራሱን አሽከርካሪዎች ራሱ ይጨምራል። በራስዎ ይመዝገቡ፣ ከዚያ ለተሽከርካሪ ድርጅቱ ቢሮ የሚገቡበትን ስልክ ቁጥር ይስጡ — ቦታ ያቀርቡልዎታል፣ እርስዎም በመተግበሪያው ውስጥ አዎ ይላሉ።',
   'refuse.account.notCleared': 'ለ{vehicleClass} የፈቃድ ማረጋገጫ የለዎትም። ማሽከርከር ከሚችሉት ውስጥ ያክሉት፣ ወይም ማረጋገጫ ያለዎትን ተሽከርካሪ ይመዝግቡ',
   'refuse.account.unknownRole': 'የማይታወቅ የመለያ ሚና፦ {role}',
 };

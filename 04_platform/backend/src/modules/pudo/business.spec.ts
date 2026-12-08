@@ -281,7 +281,7 @@ describe('a customer’s business', () => {
       const owner = aPerson();
       const { entity } = setUp(owner.personDid, { country: 'NL' });
       const acting = actingAs(owner.personDid, entity.entityId);
-      expect(() => businesses.update(acting, { addressParts: { country: 'NL', street: 'Keizersgracht', number: '1', postcode: '10155', town: 'Amsterdam' } })).toThrow(/not a postcode of Netherlands/);
+      expect(() => businesses.update(acting, { addressParts: { country: 'NL', street: 'Keizersgracht', number: '1', postcode: '10155', town: 'Amsterdam' } })).toThrow(/not a postcode of the Netherlands/);
       businesses.update(acting, { addressParts: { country: 'nl', street: 'Keizersgracht', number: '123', postcode: '1015cj', town: 'Amsterdam' } });
       const view = businesses.view(entity.entityId, owner.personDid);
       expect(view.address).toBe('Keizersgracht 123, 1015 CJ Amsterdam');

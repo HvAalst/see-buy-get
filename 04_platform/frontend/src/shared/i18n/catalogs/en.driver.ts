@@ -619,6 +619,7 @@ export const enDriver = {
   'driver.offers.claim': 'Claim this load',
   'driver.offers.notThis': 'Not this one',
   'driver.offers.claimSheetTitle': 'Claim this load?',
+  'driver.offers.message': '≈{min} min from {from}: a {kg} kg shipment to {to} is ready. Claim it?',
   'driver.offers.earnAbout': 'You earn about {amount} — the final price locks when you claim',
   'driver.offers.fits': '{kg} kg — fits the space you have left',
   'driver.offers.detour': '{km} km extra driving',
@@ -740,6 +741,9 @@ export const enDriver = {
   'driver.logic.statusNotice': 'Your driver account is {status}. The fleet office must activate you before you can start a shift.',
   // The same fact for somebody with no fleet: it names who actually clears them, and what they can do now.
   'driver.logic.statusNoticeOwn': 'Your driver account is {status}. Send your ID and your licence below — SeeBuyGet staff check them, and you can start once they have.',
+  'driver.status.draft': 'not complete yet',
+  'driver.status.kycPending': 'waiting for its papers to be checked',
+  'driver.status.suspended': 'stopped',
   'driver.logic.shiftSummary': 'On shift with {plate}. Remaining capacity {kg, plural, one {# kilogram} other {# kilograms}}. {count} claimed loads.',
   'driver.logic.offShiftSummary': 'Scan the vehicle QR to start your shift.',
   'driver.logic.offersNone': 'No shipments waiting on this route right now.',

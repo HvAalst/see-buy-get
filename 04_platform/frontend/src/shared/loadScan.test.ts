@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkScan, graiOfScan } from './scan';
-import { gsinOfScan, isLoadLabel, kindLabel, loadLookupOf, parcelSsccOf, parseScan, ssccOfScan } from './scan';
+import { gsinOfScan, isLoadLabel, kindWord, loadLookupOf, parcelSsccOf, parseScan, ssccOfScan } from './scan';
 
 /** Built the way the backend prints them (foundation/gs1 ssccOf): 4 + 6161234 + serial 7 + check digit. */
 const SSCC = '461612340000000074';
@@ -49,7 +49,7 @@ describe('a load’s codes, met in any scan box (round 19)', () => {
   it('a parcel box still reads our own codes as before; a load label has a name', () => {
     expect(parseScan('sbg:parcel:PUD-1')).toMatchObject({ kind: 'parcel', value: 'PUD-1' });
     expect(parseScan('sbg:load:FRT-12')).toMatchObject({ kind: 'load', value: 'FRT-12' });
-    expect(kindLabel('load')).toBe('load label');
+    expect(kindWord('load')).toBe('common.scan.kind.load');
   });
 });
 

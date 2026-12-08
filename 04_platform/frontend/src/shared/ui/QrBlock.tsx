@@ -1,5 +1,6 @@
 import { qrMatrix, qrPath, type EccLevel } from '../qr';
 import { useWakeLock } from '../wakeLock';
+import { useT } from '../i18n';
 
 export interface QrBlockProps {
   /** What the scanner will read. Use `qrPayload()` so every app namespaces the same way. */
@@ -26,6 +27,7 @@ export interface QrBlockProps {
  * silently fails in the field — it looks fine and never scans.
  */
 export function QrBlock({ value, size = 132, ecc = 'Q', caption, label }: QrBlockProps) {
+  const t = useT();
   // 2026-11-02 — a code held up to be scanned keeps the screen on while it shows (shared/wakeLock.ts).
   useWakeLock();
   let matrix: boolean[][];
@@ -35,7 +37,7 @@ export function QrBlock({ value, size = 132, ecc = 'Q', caption, label }: QrBloc
     // A payload too long to encode must not take the screen down; say so instead.
     return (
       <div class="qr">
-        <p class="qr__fail">Cannot make a code for this.</p>
+        <p class="qr__fail">{t('common.qr.cannot')}</p>
         {caption ? <p class="qr__cap">{caption}</p> : null}
       </div>
     );

@@ -5,7 +5,9 @@ import { PlanAdviserService } from './plan-adviser.service';
 import { PlanAdviceView, PlanAdviserStatus } from './plan-adviser.types';
 import { OrderImportResult } from './order-import.types';
 import { ORDER_SHEET_TEMPLATE } from './order-sheet';
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { sayWhyFor } from '../../foundation/http/problem.filter';
+import type { AskedIn } from './reader-language.service';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
@@ -172,9 +174,9 @@ export class CarriageContractController {
   /** P3b — send the next trip to every truck in TODAY's accepted plan that is ready for one. */
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/plan/send')
-  sendPlan(@Param('did') did: string, @Body() dto: PlanStateQueryDto, @Actor() actor: IntrospectionResult): PlanSendResult {
+  sendPlan(@Param('did') did: string, @Body() dto: PlanStateQueryDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): PlanSendResult {
     this.assertFleet(did, actor);
-    return this.plans.send(did, dto.day);
+    return this.plans.send(did, dto.day, Date.now(), sayWhyFor(req));
   }
 
   /** The plan accepted for a day, as accepted, and what has changed under it since. */

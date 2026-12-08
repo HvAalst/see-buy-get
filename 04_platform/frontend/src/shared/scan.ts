@@ -10,6 +10,7 @@
  */
 
 import { QR_SCHEME } from './qr';
+import type { MessageKey } from './i18n';
 
 // 2026-11-03 — 'pair': the code a new phone shows, to be linked by a phone the account already uses (account/pairing.ts).
 export type ScanKind = 'parcel' | 'tote' | 'vehicle' | 'badge' | 'collect' | 'track' | 'load' | 'pair';
@@ -68,27 +69,30 @@ export function checkScan(raw: string, expected: ScanKind): ScanCheck {
   return { value: null, mismatch: true, scannedKind: kind };
 }
 
-/** Plain-language name of a kind, for the mismatch message a non-reader hears. */
-export function kindLabel(kind: ScanKind | null): string {
+/**
+ * The words that name a kind, for the mismatch message a non-reader hears — said in their language where it is shown
+ * (2026-12-08: it was English in every language).
+ */
+export function kindWord(kind: ScanKind | null): MessageKey {
   switch (kind) {
     case 'parcel':
-      return 'parcel';
+      return 'common.scan.kind.parcel';
     case 'tote':
-      return 'bag';
+      return 'common.scan.kind.tote';
     case 'vehicle':
-      return 'vehicle';
+      return 'common.scan.kind.vehicle';
     case 'badge':
-      return 'driver badge';
+      return 'common.scan.kind.badge';
     case 'collect':
-      return 'collection';
+      return 'common.scan.kind.collect';
     case 'track':
-      return 'tracking';
+      return 'common.scan.kind.track';
     case 'load':
-      return 'load label';
+      return 'common.scan.kind.load';
     case 'pair':
-      return 'new phone';
+      return 'common.scan.kind.pair';
     default:
-      return 'code';
+      return 'common.scan.kind.other';
   }
 }
 
