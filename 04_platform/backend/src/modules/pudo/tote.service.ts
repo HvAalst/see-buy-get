@@ -17,6 +17,9 @@ import { freshStickerCode, LiveLabel, QrSeen, ShownBy, stickerParts, StickerLabe
 /** The letters and digits after BAG-: 31^6, near 900 million, and short enough to read out. */
 const BAG_NUMBER_LENGTH = 6;
 
+/** 2026-12-09 — what the waiting index files every waiting bag under besides its hub: no hub's id is this. */
+const WAITING_ANYWHERE = '*';
+
 /** A bag step heard of as it happens: dated now. */
 const stepNow = (): Step => ({ at: new Date().toISOString() });
 
@@ -58,6 +61,32 @@ export class ToteService {
    * Map, which was survivable only while nothing outlived a single session.
    */
   private readonly totes = new PersistentMap<string, Tote>('pudo-totes'); // toteId → tote
+  /*
+   * 2026-12-09 — THE BAGS KEPT IN LISTS (hub plan part 9: "bags and parcels kept in lists per hub, so a lookup reads one hub, not
+   * the network"). Derived memory beside the store of record — made from it when the server starts, kept in step on every write
+   * (PersistentMap.indexBy), and under every test each lookup is checked against a full read. Never a second store.
+   */
+  /** Where each bag stands: a hub, a shop, a vehicle ('bus:<badge>'). */
+  private readonly ofPlace = this.totes.indexBy('location', (t) => t.locationId);
+  /** A bag by its number, or by its GRAI (filed as 'grai:<GRAI>': a number is never one). */
+  private readonly ofScan = this.totes.indexBy('scan', (t) => [t.code, t.grai ? `grai:${t.grai}` : undefined]);
+  /** The bags taking a place on a floor (filling, closed and waiting for a driver, claimed by one not come): by where they stand. */
+  private readonly onFloor = this.totes.indexBy('onFloor', (t) => (t.status === 'filling' || t.status === 'available' || t.status === 'claimed' ? t.locationId : undefined));
+  /**
+   * The bags on their way to a hub — offered, claimed or on the road, none held for room — by the hub they go to (its address, or
+   * the hub chosen for a zone's bag): MdpService.spaceOf's "coming in". A bag standing at the hub it goes to is not coming.
+   */
+  private readonly ofComing = this.totes.indexBy('coming', (t) => {
+    if (t.waitsForRoom || (t.status !== 'available' && t.status !== 'claimed' && t.status !== 'in_transit')) return undefined;
+    const hub = t.toHubId || t.destinationNodeId;
+    return hub && hub !== t.locationId ? hub : undefined;
+  });
+  /** The bags held for room (or for a hub's hours), offered to nobody: by the hub they wait for, and all of them together. */
+  private readonly ofWaiting = this.totes.indexBy('waiting', (t) => (t.waitsForRoom && t.status === 'available' ? [t.waitsForRoom.hubId, WAITING_ANYWHERE] : undefined));
+  /** The bags being filled, by where they stand and the next stop they are filled for ('<place>|<next stop>'): what a sort asks. */
+  private readonly ofFilling = this.totes.indexBy('filling', (t) => (t.status === 'filling' ? `${t.locationId}|${t.destinationNodeId ?? ''}` : undefined));
+  /** The bags addressed to a place, or to a hub chosen for them: by either. */
+  private readonly ofBound = this.totes.indexBy('bound', (t) => [t.destinationNodeId, t.toHubId]);
   /** 2026-12-03 — each bag's tag: the secret in its QR code and the check code under it, never in the bag's record. */
   private readonly stickers = new StickerProofs('pudo-tote-stickers');
 
@@ -116,10 +145,10 @@ export class ToteService {
     // 2026-12-03 — a number nobody can work out from the last one (the owner: "build a to e as with your
     // recommendations"): BAG- and six letters and digits, where it counted up (BAG-001, BAG-002…) and yesterday's numbers
     // told today's. Never one a bag already has: checked against every bag, as a restart keeps no counter either.
-    const taken = new Set([...this.totes.values()].map((t) => t.code));
+    // 2026-12-09 — by the bags' numbers kept in a list (hub plan part 9), not by reading every bag.
     let code: string;
     do code = `${TOTE_CODE_PREFIX}-${freshStickerCode(BAG_NUMBER_LENGTH)}`;
-    while (taken.has(code));
+    while (this.ofScan.of(code).some((t) => t.code === code));
     const tote: Tote = {
       toteId: `tote_${randomBytes(6).toString('hex')}`,
       code,
@@ -135,7 +164,35 @@ export class ToteService {
 
   /** Every tote currently at a location — the shop's bag shelf. */
   atLocation(locationId: string): Tote[] {
-    return [...this.totes.values()].filter((t) => t.locationId === locationId).sort((a, b) => a.code.localeCompare(b.code));
+    return this.ofPlace.of(locationId).sort((a, b) => a.code.localeCompare(b.code));
+  }
+
+  /**
+   * 2026-12-09 — HOW MANY BAGS TAKE A PLACE ON THIS FLOOR (hub plan part 9): filling, closed and waiting for a driver, or claimed
+   * by one who has not come — counted as each bag changes, never by reading the bags (StoreIndex.count).
+   */
+  onFloorAt(locationId: string): number {
+    return this.onFloor.count(locationId);
+  }
+
+  /** 2026-12-09 — how many bags are on their way to this hub: offered, claimed or on the road, none held for room (hub plan part 9). */
+  comingCountTo(hubId: string): number {
+    return this.ofComing.count(hubId);
+  }
+
+  /** 2026-12-09 — how many bags are held for room (or for its hours) at this hub, offered to nobody (hub plan part 9). */
+  waitingCountFor(hubId: string): number {
+    return this.ofWaiting.count(hubId);
+  }
+
+  /** 2026-12-09 — every bag held for room (or for a hub's hours), wherever it stands, in the store's order (hub plan part 9). */
+  allWaiting(): Tote[] {
+    return this.ofWaiting.of(WAITING_ANYWHERE);
+  }
+
+  /** 2026-12-09 — the bags addressed to this place, or to this hub as the one chosen for them, in the store's order (hub plan part 9). */
+  boundTo(id: string): Tote[] {
+    return this.ofBound.of(id);
   }
 
   /** Link a free tote to a single next destination — it can now take parcels for that destination.
@@ -423,7 +480,8 @@ export class ToteService {
    * opens a fresh one), keeping every tote internally compatible without ToteService knowing about cargo.
    */
   findFilling(locationId: string, destinationNodeId: string, size: ParcelSize, accepts?: (parcels: string[]) => boolean, throughTo?: string): Tote | undefined {
-    return [...this.totes.values()].find(
+    // 2026-12-09 — of the bags filling here for that stop only (hub plan part 9), in the store's order as before.
+    return this.ofFilling.of(`${locationId}|${destinationNodeId}`).find(
       (t) =>
         t.status === 'filling' &&
         t.locationId === locationId &&
@@ -441,7 +499,9 @@ export class ToteService {
     const { code } = stickerParts(scanned);
     // 2026-11-09 — or by its GRAI, as any GS1 scanner hands it over: the same bag.
     const grai = graiFromScan(code);
-    return [...this.totes.values()].find((t) => t.code === code || (grai !== undefined && t.grai === grai));
+    // 2026-12-09 — from the bags' numbers and GRAIs kept in a list (hub plan part 9): the first in the store's order
+    // with either, as reading every bag found it. Still one source of truth: the list is made from the bags and kept with them.
+    return this.ofScan.ofAny([code, grai !== undefined ? `grai:${grai}` : undefined]).find((t) => t.code === code || (grai !== undefined && t.grai === grai));
   }
 
   /** 2026-12-03 — what its tag (or the screen of the place holding it) shows beside its number: the QR code's text and the check code. */
@@ -534,7 +594,8 @@ export class ToteService {
   }
 
   list(filter: { locationId?: string; status?: Tote['status'] } = {}): Tote[] {
-    return [...this.totes.values()].filter(
+    // 2026-12-09 — one place's bags from the list kept per place (hub plan part 9), in the store's order as a full read gives.
+    return (filter.locationId ? this.ofPlace.of(filter.locationId) : [...this.totes.values()]).filter(
       (t) => (!filter.locationId || t.locationId === filter.locationId) && (!filter.status || t.status === filter.status),
     );
   }

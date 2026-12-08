@@ -11,7 +11,7 @@ import { CounterAct, HubPeopleCountsView, HubPersonCounts, HubRole, isShopStaff,
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 import { HUB_MOST_PEOPLE } from './hub-level';
-import { COUNTED, dayAndHour, detailAt, hubMay, OWNER_KEY, tallyDay, type HubHand } from './hub-people';
+import { COUNTED, dayAndHour, detailAt, hubMay, OWNER_KEY, tallyDay, utcDaysAround, type HubHand } from './hub-people';
 
 /** 2026-12-08 — one act as the floor's record keeps it: since hub plan part 7 also what is counted of it (hub-people.ts). */
 type LoggedAct = CounterAct & {
@@ -70,6 +70,13 @@ export const COUNTER_ACTS: Readonly<Record<string, string | ((body: Record<strin
 export class ShopStaffService {
   private readonly members = new PersistentMap<string, ShopStaffMember>('shop-staff');
   private readonly log = new PersistentMap<string, LoggedAct>('shop-counter-log');
+  /*
+   * 2026-12-09 — kept in lists per place, and per place and day (hub plan part 9: "people counts — index by hub and day"): a hub's
+   * counts read its own acts of the days its day can fall on, and a counter its own record — never the whole network's log.
+   */
+  private readonly peopleAt = this.members.indexBy('place', (m) => m.shopDid);
+  private readonly logAt = this.log.indexBy('place', (a) => a.shopDid);
+  private readonly logOnDay = this.log.indexBy('placeDay', (a) => (typeof a.at === 'string' && a.at.length >= 10 ? `${a.shopDid}|${a.at.slice(0, 10)}` : undefined));
 
   constructor(
     private readonly agents: AgentService,
@@ -84,7 +91,8 @@ export class ShopStaffService {
 
   /** The shop's people, and who is invited. The owner's. */
   list(shopDid: string): ShopStaffView[] {
-    return [...this.members.values()]
+    return this.peopleAt
+      .of(shopDid)
       .filter((m) => m.shopDid === shopDid)
       .sort((a, b) => stateRank(stateOf(a)) - stateRank(stateOf(b)) || a.invitedAt.localeCompare(b.invitedAt))
       .map(viewOf);
@@ -203,7 +211,7 @@ export class ShopStaffService {
    * taking them out of this shop ends it, and nothing else of theirs.
    */
   session(personDid: string, shopDid: string): ShopStaffSession {
-    const member = [...this.members.values()].find((m) => m.shopDid === shopDid && m.personDid === personDid && m.joinedAt && !m.removedAt);
+    const member = this.peopleAt.of(shopDid).find((m) => m.shopDid === shopDid && m.personDid === personDid && m.joinedAt && !m.removedAt);
     if (!member) throw refused('FORBIDDEN', said('refuse.shopStaff.youAreNotOneOf'));
     // A hub's people sign in as the hub, as a shop's do as the shop: what the place may do, under their own name.
     const token = this.auth.mintActorToken({ role: member.kind === 'hub' ? 'mdp' : 'agent', did: shopDid, actorName: member.name, personDid, revocationKey: `${STAFF_KEY_PREFIX}${member.memberId}` });
@@ -261,8 +269,9 @@ export class ShopStaffService {
     const detail = detailAt(level);
     const everybody = hubMay(hand, 'readAllCounts');
     const mine = hand === 'owner' ? OWNER_KEY : memberIdOf(actor);
+    // 2026-12-09 — the hub's acts of the days (in UTC) its day can fall on, read from its own list (hub plan part 9).
     const tallies = tallyDay(
-      [...this.log.values()].filter((a) => a.shopDid === hub.did),
+      this.logOnDay.ofAny(utcDaysAround(theDay).map((d) => `${hub.did}|${d}`)).filter((a) => a.shopDid === hub.did),
       theDay,
       clock,
     );
@@ -288,7 +297,8 @@ export class ShopStaffService {
 
   /** Who did what at the counter, newest first. The owner's. */
   counterLog(shopDid: string): CounterAct[] {
-    return [...this.log.values()]
+    return this.logAt
+      .of(shopDid)
       .filter((a) => a.shopDid === shopDid)
       .sort((a, b) => b.at.localeCompare(a.at))
       .slice(0, LOG_LIMIT)
@@ -296,7 +306,7 @@ export class ShopStaffService {
   }
 
   private live(shopDid: string): ShopStaffMember[] {
-    return [...this.members.values()].filter((m) => m.shopDid === shopDid && !m.removedAt && !m.declinedAt);
+    return this.peopleAt.of(shopDid).filter((m) => m.shopDid === shopDid && !m.removedAt && !m.declinedAt);
   }
 
   private invitationFor(personDid: string, memberId: string): ShopStaffMember {

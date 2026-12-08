@@ -37,6 +37,8 @@ export const SEAL_WRONG_TO_HOLD = 3;
 @Injectable()
 export class BagClosureService {
   private readonly closures = new PersistentMap<string, BagClosure>('pudo-bag-closures');
+  /** 2026-12-09 — the closings on a coded seal not yet received, by the seal's number as keyed (hub plan part 9). */
+  private readonly unreceived = this.closures.indexBy('unreceived', (c) => (c.key && !c.receipt ? c.key : undefined));
   /** 2026-12-03 — the numbers read wrong off each closing's seal since its last right reading, kept apart from the fingerprinted closing. */
   private readonly wrongReadings = new PersistentMap<string, string[]>('pudo-bag-seal-wrong');
   private tamper?: BagTamperHooks;
@@ -208,7 +210,8 @@ export class BagClosureService {
   }
 
   private travelling(key: string): boolean {
-    return [...this.closures.values()].some((c) => c.key === key && !c.receipt);
+    // 2026-12-09 — from the closings not yet received, by seal (hub plan part 9): every closing ever kept was read at each close.
+    return this.unreceived.of(key).some((c) => c.key === key && !c.receipt);
   }
 }
 

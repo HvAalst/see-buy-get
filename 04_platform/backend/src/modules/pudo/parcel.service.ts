@@ -902,6 +902,9 @@ export class ParcelService implements OnApplicationBootstrap {
   private readonly parcelByTracking = this.parcels.indexBy('trackingKey', (p) => p.trackingKey);
   // 2026-12-08 — what stands at a hub (hub plan part 1): read by the hub's floor without reading the network's parcels.
   private readonly parcelsAtHub = this.parcels.indexBy('atHub', (p) => p.atMdpId);
+  // 2026-12-09 — what stands on a hub's floor NOW (hub plan part 9): a parcel keeps the hub it was last at after it leaves, so the
+  // list above grows with every parcel a hub ever passed on; the floor's own list holds only those there now (At_MDP).
+  private readonly parcelsOnHubFloor = this.parcels.indexBy('onHubFloor', (p) => (p.status === 'At_MDP' ? p.atMdpId : undefined));
   // 2026-11-29 — what a parcel's history is read by once the old ones are archived (step 3): the numbers it is addressed
   // from and to, its buyer's email, and who carried it. Declared before the rule: an archived parcel is found under these.
   private readonly parcelsOfPhone = this.parcels.indexBy('phone', (p) => [p.senderPhoneHash, p.receiverPhoneHash]);
@@ -4280,7 +4283,9 @@ export class ParcelService implements OnApplicationBootstrap {
    * a hub's list read every parcel on the network with the status, and kept the hub's.
    */
   atHub(mdpId: string, status?: Parcel['status']): Parcel[] {
-    return this.parcelsAtHub.of(mdpId).filter((p) => p.atMdpId === mdpId && (!status || p.status === status));
+    // 2026-12-09 — standing there now: from the floor's own list (hub plan part 9), not every parcel the hub ever passed on.
+    const from = status === 'At_MDP' ? this.parcelsOnHubFloor.of(mdpId) : this.parcelsAtHub.of(mdpId);
+    return from.filter((p) => p.atMdpId === mdpId && (!status || p.status === status));
   }
 
   /** 2026-12-08 — a parcel put at a hub, and stored at once: the hub's floor reads it by its index (atHub), which sees what is set. */

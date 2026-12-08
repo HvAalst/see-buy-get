@@ -51,6 +51,10 @@ interface Loading {
 export class HubLoadOutService {
   private readonly loadOuts = new PersistentMap<string, LoadOut>('pudo-hub-load-outs');
   private readonly loading = new PersistentMap<string, Loading>('pudo-hub-load-outs-loading');
+  /** 2026-12-09 — in lists per hub and per driver (hub plan part 9): a hub's load-outs read its own, not the network's. */
+  private readonly loadOutsAt = this.loadOuts.indexBy('hub', (o) => o.mdpId);
+  private readonly loadOutsOf = this.loadOuts.indexBy('driver', (o) => o.driverDid);
+  private readonly loadingOf = this.loading.indexBy('hub', (l) => l.mdpId);
 
   constructor(
     private readonly mdps: MdpService,
@@ -80,8 +84,9 @@ export class HubLoadOutService {
    */
   private loadingAt(mdpId: string, now: number): HubLoadingView[] {
     const out: HubLoadingView[] = [];
-    for (const [key, l] of [...this.loading.entries()]) {
+    for (const l of this.loadingOf.of(mdpId)) {
       if (l.mdpId !== mdpId) continue;
+      const key = `${l.mdpId}|${l.driverDid}`; // as loaded() keys it
       const bags = l.bags.filter((b) => {
         const t = this.totes.byCodeMaybe(b.code);
         return t && t.status === 'in_transit' && t.loadedFrom === mdpId && t.carriedBy === l.driverDid;
@@ -101,8 +106,9 @@ export class HubLoadOutService {
   /** Finished: its bags are off every unfinished list of this hub. */
   private takeOffLoading(mdpId: string, codes: string[]): void {
     const done = new Set(codes);
-    for (const [key, l] of [...this.loading.entries()]) {
+    for (const l of this.loadingOf.of(mdpId)) {
       if (l.mdpId !== mdpId) continue;
+      const key = `${l.mdpId}|${l.driverDid}`; // as loaded() keys it
       const bags = l.bags.filter((b) => !done.has(b.code));
       if (!bags.length) this.loading.delete(key);
       else if (bags.length !== l.bags.length) this.loading.set(key, { ...l, bags });
@@ -126,7 +132,7 @@ export class HubLoadOutService {
     });
     const driverDid = bags[0].carriedBy!;
     if (bags.some((b) => b.carriedBy !== driverDid)) throw refused('CONFLICT', said('refuse.mdp.loadOutTwoDrivers'), { field: 'codes' });
-    const listed = new Set([...this.loadOuts.values()].filter((o) => o.mdpId === mdpId).flatMap((o) => o.closureIds));
+    const listed = new Set(this.loadOutsAt.of(mdpId).filter((o) => o.mdpId === mdpId).flatMap((o) => o.closureIds));
     const closings = bags.map((b) => this.closures.current(b));
     const again = bags.find((b, i) => closings[i] && listed.has(closings[i]!.closureId));
     if (again) throw refused('CONFLICT', said('refuse.mdp.loadOutListedAgain', { code: again.code }), { code: again.code });
@@ -179,13 +185,13 @@ export class HubLoadOutService {
   of(mdpId: string, now: number = Date.now()): HubLoadOutsView {
     this.mdps.require(mdpId);
     const since = new Date(now - DAY_MS).toISOString();
-    return { mdpId, items: [...this.loadOuts.values()].filter((o) => o.mdpId === mdpId && o.at >= since).sort((a, b) => b.at.localeCompare(a.at)).map(viewOf), loading: this.loadingAt(mdpId, now) };
+    return { mdpId, items: this.loadOutsAt.of(mdpId).filter((o) => o.mdpId === mdpId && o.at >= since).sort((a, b) => b.at.localeCompare(a.at)).map(viewOf), loading: this.loadingAt(mdpId, now) };
   }
 
   /** A driver's load-out lists of the last day, the newest first: those to confirm, and those confirmed. */
   mine(driverDid: string, now: number = Date.now()): HubLoadOutView[] {
     const since = new Date(now - DAY_MS).toISOString();
-    return [...this.loadOuts.values()].filter((o) => o.driverDid === driverDid && o.at >= since).sort((a, b) => b.at.localeCompare(a.at)).map(viewOf);
+    return this.loadOutsOf.of(driverDid).filter((o) => o.driverDid === driverDid && o.at >= since).sort((a, b) => b.at.localeCompare(a.at)).map(viewOf);
   }
 
   /** The driver confirms the list is what they took. Theirs only — another's is not found; confirmed once, said the same after. */

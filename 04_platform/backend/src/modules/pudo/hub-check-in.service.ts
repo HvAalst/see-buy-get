@@ -84,6 +84,8 @@ export interface CheckInScan {
 @Injectable()
 export class HubCheckInService {
   private readonly checkIns = new PersistentMap<string, BagCheckIn>('pudo-hub-check-ins');
+  /** 2026-12-09 — each hub's check-ins, in a list per hub (hub plan part 9): every sort asks its own hub's, not the network's. */
+  private readonly atHub = this.checkIns.indexBy('hub', (c) => c.mdpId);
 
   /** Opened as the bag is received and emptied: its list as it was closed. */
   open(mdpId: string, tote: Pick<Tote, 'code' | 'toteId'>, parcels: string[], closure: BagClosure | undefined, by: FloorHand, now: number = Date.now(), carriedBy?: string): BagCheckIn {
@@ -110,7 +112,7 @@ export class HubCheckInService {
 
   /** The hub's check-ins still open, the oldest first; and those closed in the last day, the newest first. */
   of(mdpId: string, now: number = Date.now()): { open: BagCheckIn[]; closed: BagCheckIn[] } {
-    const mine = [...this.checkIns.values()].filter((c) => c.mdpId === mdpId);
+    const mine = this.atHub.of(mdpId).filter((c) => c.mdpId === mdpId);
     const dayAgo = now - 86_400_000;
     return {
       open: mine.filter((c) => !c.closedAt).sort((a, b) => a.openedAt.localeCompare(b.openedAt)),
@@ -120,7 +122,7 @@ export class HubCheckInService {
 
   /** The open check-in of this hub for a bag, by its code. */
   openFor(mdpId: string, code: string): BagCheckIn {
-    const c = [...this.checkIns.values()].find((x) => x.mdpId === mdpId && !x.closedAt && x.code.toUpperCase() === code.trim().toUpperCase());
+    const c = this.atHub.of(mdpId).find((x) => x.mdpId === mdpId && !x.closedAt && x.code.toUpperCase() === code.trim().toUpperCase());
     if (!c) throw refused('NOT_FOUND', said('refuse.mdp.checkInNoneOpen', { code }));
     return c;
   }
@@ -151,7 +153,7 @@ export class HubCheckInService {
   sorted(mdpId: string, parcelId: string, by: FloorHand, now: number = Date.now()): BagCheckIn | undefined {
     // 2026-12-08 — a parcel a closed check-in found short or extra, sorted here since: found, and off the hub's list (part 6).
     this.foundAgain(mdpId, parcelId, now);
-    const c = [...this.checkIns.values()].find((x) => x.mdpId === mdpId && !x.closedAt && x.listed.includes(parcelId));
+    const c = this.atHub.of(mdpId).find((x) => x.mdpId === mdpId && !x.closedAt && x.listed.includes(parcelId));
     if (!c || c.scanned.includes(parcelId)) return undefined;
     c.scanned.push(parcelId);
     if (c.scanned.length === c.listed.length && !c.extra.length) this.finish(c, by, now, true);
@@ -174,7 +176,7 @@ export class HubCheckInService {
    */
   loose(mdpId: string, gone: (parcelId: string) => boolean = () => false): CheckInLoose[] {
     const out: CheckInLoose[] = [];
-    const closed = [...this.checkIns.values()].filter((c) => c.mdpId === mdpId && c.closedAt).sort((a, b) => a.closedAt!.localeCompare(b.closedAt!));
+    const closed = this.atHub.of(mdpId).filter((c) => c.mdpId === mdpId && c.closedAt).sort((a, b) => a.closedAt!.localeCompare(b.closedAt!));
     for (const c of closed) {
       const settled = settledIn(c);
       for (const parcelId of c.short ?? []) if (!settled.has(parcelId.toUpperCase()) && !gone(parcelId)) out.push({ checkIn: c, parcelId, kind: 'short' });
@@ -201,7 +203,7 @@ export class HubCheckInService {
   /** A parcel sorted here: found, in each closed check-in of this hub that had it short or extra and had not settled it. */
   private foundAgain(mdpId: string, parcelId: string, now: number): void {
     const id = parcelId.toUpperCase();
-    for (const c of this.checkIns.values()) {
+    for (const c of this.atHub.of(mdpId)) {
       if (c.mdpId !== mdpId || !c.closedAt) continue;
       const inIt = [...(c.short ?? []), ...c.extra].find((p) => p.toUpperCase() === id);
       if (!inIt || settledIn(c).has(id)) continue;

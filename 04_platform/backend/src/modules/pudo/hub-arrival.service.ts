@@ -44,7 +44,6 @@ const STORE_DONE_SHOWN_MS = 14 * 86_400_000;
 
 const UNIT_WORDS: Record<HubUnitKind, [string, string]> = { pallet: ['pallet', 'pallets'], carton: ['carton', 'cartons'], cage: ['cage', 'cages'], sack: ['sack', 'sacks'] };
 const unitsInWords = (kind: HubUnitKind, n: number) => `${n} ${UNIT_WORDS[kind][n === 1 ? 0 : 1]}`;
-const parcelsInWords = (n: number) => `${n} ${n === 1 ? 'parcel' : 'parcels'}`;
 /** The same words as phrases, for a notice read in the reader's language. */
 const unitsSaid = (kind: HubUnitKind, n: number): Said => said(`hubArrival.unit.${kind}`, { n });
 const parcelsSaid = (n: number): Said => said('hubArrival.parcels', { n });
@@ -77,6 +76,8 @@ export class HubArrivalService {
   private readonly logger = new Logger(HubArrivalService.name);
   private readonly bulk = new PersistentMap<string, HubBulk>('hub-bulk');
   private readonly arrivals = new PersistentMap<string, HubArrival>('hub-arrivals');
+  /** 2026-12-09 — each hub's booked arrivals, in a list per hub (hub plan part 9). */
+  private readonly arrivalsAt = this.arrivals.indexBy('hub', (a) => a.mdpId);
 
   constructor(
     private readonly mdps: MdpService,
@@ -264,7 +265,7 @@ export class HubArrivalService {
   /** What is coming to this hub — open first, the soonest first — and what it finished or was withdrawn this week. */
   forHub(mdpId: string, now: number = Date.now()): HubArrivals {
     this.mdps.require(mdpId);
-    const here = [...this.arrivals.values()].filter((a) => a.mdpId === mdpId && (isOpen(a) || now - Date.parse(doneAt(a)) <= HUB_DONE_SHOWN_MS));
+    const here = this.arrivalsAt.of(mdpId).filter((a) => a.mdpId === mdpId && (isOpen(a) || now - Date.parse(doneAt(a)) <= HUB_DONE_SHOWN_MS));
     const bulk = this.bulkOf(mdpId, now);
     const openingHours = this.contacts?.openingHoursOf(mdpId);
     return { ...(bulk ? { bulk } : {}), ...(openingHours ? { openingHours } : {}), arrivals: this.ordered(here).map((a) => this.viewOf(a, now, 'hub')) };

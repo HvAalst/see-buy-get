@@ -516,7 +516,95 @@ export class StoreIndex<K extends string, V> {
   one(value: string | undefined): V | undefined {
     return this.of(value)[0];
   }
+
+  /**
+   * 2026-12-09 — EVERY RECORD FILED UNDER ANY OF THESE VALUES, once each, in the map's own order (hub plan part 9): a bag by its
+   * number or its GRAI, a hub's acts on the days a day on its clock can fall on. What a full read keeping those records gives.
+   */
+  ofAny(values: ReadonlyArray<string | undefined>): V[] {
+    const wanted = new Set(values.filter((v): v is string => typeof v === 'string' && v.length > 0));
+    if (!wanted.size) return [];
+    this.host.before();
+    const seen = new Set<K>();
+    const found: Array<[number, V]> = [];
+    for (const value of wanted) {
+      for (const key of [...(this.byValue.get(value) ?? [])]) {
+        if (seen.has(key)) continue;
+        const record = this.host.get(key);
+        if (record === undefined) {
+          this.forget(key);
+          continue;
+        }
+        const now = this.under(record);
+        if (!now.includes(value)) {
+          this.note(key, record); // changed in place since it was filed: re-filed, and kept only where it is still wanted
+          if (!now.some((v) => wanted.has(v))) continue;
+        }
+        seen.add(key);
+        found.push([this.host.orderOf(key), record]);
+      }
+    }
+    found.sort((a, b) => a[0] - b[0]);
+    const out = found.map(([, record]) => record);
+    if (auditingIndexes()) {
+      const slow: V[] = [];
+      for (const record of this.host.values()) if (this.under(record).some((v) => wanted.has(v))) slow.push(record);
+      if (slow.length !== out.length || slow.some((record, i) => record !== out[i])) {
+        throw new Error(
+          `Index "${this.name}" of "${this.host.label}" gave ${out.length} record(s) for "${[...wanted].join('", "')}" where a full read gives ${slow.length}: a record was changed in place and never set() — set() it after changing it`,
+        );
+      }
+    }
+    return out;
+  }
+
+  /** How many counts were answered since the last recount (count): every COUNT_RECHECK-th recounts the value asked. */
+  private countsSinceRecount = 0;
+
+  /**
+   * 2026-12-09 — HOW MANY RECORDS ARE FILED UNDER THIS VALUE, counted as each is written — never by reading them (hub plan part
+   * 9: "free space counted when it changes, not by scanning every bag"). The count is the index's own: made from the store
+   * when the map starts, kept in step on every set, setMany and delete. Checked against itself:
+   * - under Jest (and with GLOS_INDEX_AUDIT=on) every count is also made the slow way, and a difference throws, naming the index;
+   * - elsewhere every COUNT_RECHECK-th count recounts the value's records — one gone forgotten, one changed in place re-filed —
+   *   and a count that was wrong is said in the log and answered right, never kept.
+   */
+  count(value: string | undefined): number {
+    if (!value) return 0;
+    this.host.before();
+    let n = this.byValue.get(value)?.size ?? 0;
+    if (auditingIndexes()) {
+      let slow = 0;
+      for (const record of this.host.values()) if (this.under(record).includes(value)) slow += 1;
+      if (slow !== n) {
+        throw new Error(`Index "${this.name}" of "${this.host.label}" counted ${n} record(s) for "${value}" where a full read counts ${slow}: a record was changed in place and never set() — set() it after changing it`);
+      }
+      return n;
+    }
+    this.countsSinceRecount += 1;
+    if (this.countsSinceRecount >= COUNT_RECHECK) {
+      this.countsSinceRecount = 0;
+      const before = n;
+      n = this.recount(value);
+      if (n !== before) STORE_INDEX_LOG.warn(`Index "${this.name}" of "${this.host.label}" had counted ${before} for "${value}"; recounted ${n}`);
+    }
+    return n;
+  }
+
+  /** The records under a value counted again from the records themselves: one gone forgotten, one changed in place re-filed. */
+  private recount(value: string): number {
+    for (const key of [...(this.byValue.get(value) ?? [])]) {
+      const record = this.host.get(key);
+      if (record === undefined) this.forget(key);
+      else if (!this.under(record).includes(value)) this.note(key, record);
+    }
+    return this.byValue.get(value)?.size ?? 0;
+  }
 }
+
+/** 2026-12-09 — how often an index's count is checked against its records outside the tests (StoreIndex.count). */
+export const COUNT_RECHECK = 64;
+const STORE_INDEX_LOG = new Logger('StoreIndex');
 
 /** Every indexed lookup is checked against a full read under Jest, and where GLOS_INDEX_AUDIT=on. */
 export function auditingIndexes(): boolean {

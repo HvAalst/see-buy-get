@@ -63,6 +63,17 @@ export function dayAndHour(iso: string, clock: string): { day: string; hour: num
   return { day: `${get('year')}-${get('month')}-${get('day')}`, hour: Number(get('hour')) % 24 };
 }
 
+/**
+ * 2026-12-09 — THE DAYS IN UTC A DAY ON ANY CLOCK FALLS ON (hub plan part 9): the day before, the day itself and the day after.
+ * Clocks run from 12 hours behind UTC to 14 ahead, so a day on a hub's clock starts no earlier than 10:00 UTC the day before and
+ * ends no later than 12:00 UTC the day after. What the floor log is read by, a hub's counts being read per day.
+ */
+export function utcDaysAround(day: string): string[] {
+  const at = Date.parse(`${day}T00:00:00Z`);
+  if (!Number.isFinite(at)) return [day];
+  return [-1, 0, 1].map((d) => new Date(at + d * 86_400_000).toISOString().slice(0, 10));
+}
+
 /** Where a count goes: a hub person's place, or the hub's own sign-in. */
 export const OWNER_KEY = 'owner';
 

@@ -269,6 +269,8 @@ export class MdpService {
    * that kept the step, and a bag with one owed is not loaded. One open move per parcel; gone once one of its people says done.
    */
   private readonly hubMoves = new PersistentMap<string, HubMove>('pudo-hub-moves');
+  /** 2026-12-09 — each hub's moves, kept in a list per hub (hub plan part 9): a kept sort reads its own hub's, not the network's. */
+  private readonly movesAt = this.hubMoves.indexBy('hub', (m) => m.mdpId);
 
   /** The kilos left on a driver's vehicle, everything they hold counted (DispatchService.remainingCapacity). */
   private roomOf?: (driverDid: string) => number | undefined;
@@ -791,7 +793,7 @@ export class MdpService {
     }
     const hubCountry = this.countryOf(hub);
     const coming: HubSortComing[] = [];
-    for (const t of this.totes.list()) {
+    for (const t of this.totes.boundTo(mdpId)) {
       if (!comingHere(t, mdpId)) continue;
       const closure = this.closures.current(t);
       const origin = this.originOf(t);
@@ -1112,7 +1114,8 @@ export class MdpService {
     const hubCountry = this.countryOf(hub);
     const items: HubComingBag[] = [];
     let cut = false;
-    for (const t of this.totes.list()) {
+    // 2026-12-09 — from the bags addressed to it (hub plan part 9), not every bag on the network; in the store's order, as before.
+    for (const t of this.totes.boundTo(mdpId)) {
       if (!comingHere(t, mdpId)) continue;
       if (items.length >= COMING_MOST) {
         cut = true;
@@ -1204,10 +1207,13 @@ export class MdpService {
    */
   spaceOf(mdp: Mdp, now: number = Date.now()): HubSpaceView {
     const inbound = this.inboundBags(mdp.mdpId).length;
-    const outbound = this.outboundBags(mdp.mdpId).length;
+    // 2026-12-09 — FREE SPACE COUNTED WHEN IT CHANGES (hub plan part 9): the bags going out, coming in and waiting for room here,
+    // each counted as a bag changes (ToteService: onFloorAt, comingCountTo, waitingCountFor) — never by reading every bag on the
+    // network, as every act that sends a bag anywhere asked it.
+    const outbound = this.totes.onFloorAt(mdp.mdpId);
     const onFloor = inbound + outbound;
-    const comingIn = this.bagsComingTo(mdp.mdpId).length;
-    const waiting = this.totes.list().filter((t) => t.waitsForRoom?.hubId === mdp.mdpId && t.status === 'available').length;
+    const comingIn = this.mdps.has(mdp.mdpId) ? this.totes.comingCountTo(mdp.mdpId) : this.bagsComingTo(mdp.mdpId).length;
+    const waiting = this.totes.waitingCountFor(mdp.mdpId);
     const day = this.dayOf(mdp, now);
     const sortedToday = this.sortedOn(mdp.mdpId, day);
     const declared = this.declaresSpace(mdp);
@@ -1251,20 +1257,19 @@ export class MdpService {
     }
   }
 
-  /** The bags on this hub's floor going out: being filled, waiting for a driver, or claimed by one who has not come. */
-  private outboundBags(mdpId: string): Tote[] {
-    return this.totes.atLocation(mdpId).filter((t) => t.status === 'filling' || t.status === 'available' || t.status === 'claimed');
-  }
-
   /** The hub a bag is sent to, where it is sent to one: its address, or — a zone's bag — the hub chosen for it when offered. */
   private hubOfBag(tote: Tote): string | undefined {
     if (tote.toHubId) return tote.toHubId;
     return tote.destinationNodeId && this.mdps.has(tote.destinationNodeId) ? tote.destinationNodeId : undefined;
   }
 
-  /** The bags on their way to this hub — offered to drivers, claimed, or on the road — none of them held for room. */
+  /**
+   * The bags on their way to this hub — offered to drivers, claimed, or on the road — none of them held for room. 2026-12-09 —
+   * read from the bags addressed to it (hub plan part 9); spaceOf counts them (ToteService.comingCountTo) and asks this only for a
+   * hub not in the store.
+   */
   private bagsComingTo(mdpId: string): Tote[] {
-    return this.totes.list().filter((t) => !t.waitsForRoom && (t.status === 'available' || t.status === 'claimed' || t.status === 'in_transit') && t.locationId !== mdpId && this.hubOfBag(t) === mdpId);
+    return this.totes.boundTo(mdpId).filter((t) => !t.waitsForRoom && (t.status === 'available' || t.status === 'claimed' || t.status === 'in_transit') && t.locationId !== mdpId && this.hubOfBag(t) === mdpId);
   }
 
   /** Today on the hub's clock: its country's, where the country keeps one clock — UTC where it keeps several, as its hours are read. */
@@ -1579,8 +1584,11 @@ export class MdpService {
    * it keeps waiting. Each let go is offered to drivers and its holder told. The codes let go.
    */
   letWaitingGo(now: number = Date.now()): string[] {
+    // 2026-12-09 — the bags held, from their own list (hub plan part 9): asked after every act on a floor, this read every bag on the
+    // network to find the few held. Still every held bag, not only this hub's — one held for another hub that this hub's room can
+    // take now goes now, as before (the owner's report says why).
     const waiting = this.totes
-      .list()
+      .allWaiting()
       .filter((t) => t.waitsForRoom && t.status === 'available')
       .sort((a, b) => a.waitsForRoom!.since.localeCompare(b.waitsForRoom!.since) || a.code.localeCompare(b.code));
     const gone: string[] = [];
@@ -2521,7 +2529,7 @@ export class MdpService {
     const sorted = 'aside' in a ? undefined : (a as SortAnswer);
     const kind: HubMoveKind | undefined = !sorted ? 'out' : sorted.counterSlot && (sorted.moveFrom || sorted.fromAside) ? 'shelf' : sorted.moveFrom ? 'move' : sorted.fromAside ? 'put' : undefined;
     // Asked once for a parcel: what an earlier kept step asked of it no longer stands.
-    for (const m of [...this.hubMoves.values()]) if (m.mdpId === mdpId && m.parcelId === a.parcelId) this.hubMoves.delete(m.moveId);
+    for (const m of this.movesAt.of(mdpId)) if (m.mdpId === mdpId && m.parcelId === a.parcelId) this.hubMoves.delete(m.moveId);
     if (!kind) return a;
     const moveId = `mv_${randomBytes(6).toString('hex')}`;
     this.hubMoves.set(moveId, {
@@ -2541,7 +2549,7 @@ export class MdpService {
 
   /** 2026-12-08 — a bag received with no signal and held for its seal: kept apart, as it is, until one of the hub's people says so. */
   oweHeldBag(mdpId: string, code: string, why: Said | string, now: number = Date.now()): string {
-    for (const m of this.hubMoves.values()) if (m.mdpId === mdpId && m.kind === 'held' && m.bag === code) return m.moveId;
+    for (const m of this.movesAt.of(mdpId)) if (m.mdpId === mdpId && m.kind === 'held' && m.bag === code) return m.moveId;
     const moveId = `mv_${randomBytes(6).toString('hex')}`;
     this.hubMoves.set(moveId, { moveId, mdpId, kind: 'held', bag: code, why, at: new Date(now).toISOString() });
     return moveId;
@@ -2551,12 +2559,12 @@ export class MdpService {
   movesOf(mdpId: string): HubMove[] {
     this.require(mdpId);
     // A bag held for its seal that operations has since released is off the list: there is nothing left to keep apart.
-    for (const m of [...this.hubMoves.values()]) {
+    for (const m of this.movesAt.of(mdpId)) {
       if (m.mdpId !== mdpId || m.kind !== 'held' || !m.bag) continue;
       const bag = this.totes.byCodeMaybe(m.bag);
       if (bag && !bag.held) this.hubMoves.delete(m.moveId);
     }
-    return [...this.hubMoves.values()].filter((m) => m.mdpId === mdpId).sort((a, b) => a.at.localeCompare(b.at) || a.moveId.localeCompare(b.moveId));
+    return this.movesAt.of(mdpId).filter((m) => m.mdpId === mdpId).sort((a, b) => a.at.localeCompare(b.at) || a.moveId.localeCompare(b.moveId));
   }
 
   /** 2026-12-08 — done, said by one of the hub's people: gone from every phone. Said again (a phone that sent it twice), nothing more. */
@@ -2568,7 +2576,7 @@ export class MdpService {
   /** 2026-12-08 — how many moves into or out of a bag at a hub are still owed: such a bag is not loaded. */
   movesOwedFor(mdpId: string, code: string): number {
     let owed = 0;
-    for (const m of this.hubMoves.values()) if (m.mdpId === mdpId && m.kind !== 'held' && (m.from === code || m.to === code)) owed += 1;
+    for (const m of this.movesAt.of(mdpId)) if (m.mdpId === mdpId && m.kind !== 'held' && (m.from === code || m.to === code)) owed += 1;
     return owed;
   }
 
@@ -2636,7 +2644,8 @@ export class MdpService {
     this.mdps.set(mdpId, hub);
     const redirected: string[] = [];
     const waiting: string[] = [];
-    for (const tote of this.totes.list()) {
+    // 2026-12-09 — the bags addressed to it, from their list (hub plan part 9), in the store's order as before.
+    for (const tote of this.totes.boundTo(mdpId)) {
       const goesHere = tote.destinationNodeId === mdpId || tote.toHubId === mdpId;
       if (!goesHere || tote.locationId === mdpId) continue;
       if (tote.status !== 'available' && tote.status !== 'claimed' && tote.status !== 'in_transit') continue; // a bag still filling is placed when it is offered
@@ -2789,7 +2798,7 @@ export class MdpService {
       delete hub.down.collectable;
     }
     this.mdps.set(mdpId, hub);
-    const standing = this.totes.list().filter((t) => t.locationId === mdpId && t.status === 'available').length;
+    const standing = this.totes.list({ locationId: mdpId, status: 'available' }).length; // 2026-12-09 — this hub's bags only (part 9)
     if (collectable && by.role === 'staff' && this.notifications) {
       void this.notifications
         .notify(hub.did, { kind: 'hub_space', ...noticeOf(said('mdp.collectable.title', { hub: hub.name }), said('mdp.collectable.body', { standing })), link: '/', tag: `hub-collect:${hub.mdpId}:${hub.down.collectable!.since}`, data: { mdpId: hub.mdpId } })

@@ -29,6 +29,8 @@ export interface TransferHub {
 @Injectable()
 export class HubTransferService {
   private readonly transfers = new PersistentMap<string, HubTransfer>('pudo-hub-transfers');
+  /** 2026-12-09 — each hub's handovers, in a list per hub (hub plan part 9). */
+  private readonly transfersAt = this.transfers.indexBy('hub', (t) => t.mdpId);
   /** A parcel taken over at a hub from another country, until it leaves that hub on a coded seal: parcelId → transferId. */
   private readonly waiting = new PersistentMap<string, string>('pudo-hub-transfer-parcels');
   private readonly afterRelease: Array<(driverDid: string) => void> = [];
@@ -220,7 +222,7 @@ export class HubTransferService {
 
   /** The handovers at a hub, newest first: for the hub, its owner and staff. */
   forHub(mdpId: string, limit = 50): HubTransfer[] {
-    return [...this.transfers.values()].filter((t) => t.mdpId === mdpId).sort((a, b) => b.received.at.localeCompare(a.received.at)).slice(0, limit);
+    return this.transfersAt.of(mdpId).filter((t) => t.mdpId === mdpId).sort((a, b) => b.received.at.localeCompare(a.received.at)).slice(0, limit);
   }
 
   /** The handovers a parcel went through, oldest first: its custody chain across borders. */
