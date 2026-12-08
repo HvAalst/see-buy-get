@@ -2,7 +2,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { EntityService } from '../../foundation/entity/entity.service';
-import type { Entity } from '../../foundation/entity/entity.types';
+import { handName, type ChangeHand, type Entity } from '../../foundation/entity/entity.types';
 import { UPLOAD_LIMITS } from '../../foundation/media/upload-limits';
 import { AgentService } from './agent.service';
 import { MdpService } from './mdp.service';
@@ -208,7 +208,8 @@ export class ZoneMapService {
    * They open a new draft with one zone per area, each in the middle group, for the company to merge and group. Refused
    * while a draft is open: importing would throw its work away.
    */
-  importAreas(entityId: string, input: ImportAreasInput, by: string, now: number = Date.now()): ZoneSetupView {
+  importAreas(entityId: string, input: ImportAreasInput, hand: ChangeHand, now: number = Date.now()): ZoneSetupView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const s = this.stored(company);
     if (s.maps.some((m) => m.status === 'draft')) throw refused('INVALID_STATE', said('refuse.zoneMap.aDraftIsOpenPublish'));
@@ -250,7 +251,7 @@ export class ZoneMapService {
     };
     this.areaSets.set(this.setKey(entityId, setId), set);
     this.save({ ...s, maps: [...s.maps, draft] });
-    this.note(entityId, by, this.inForceLine(s, now), `draft ${draft.version}: ${areas.length} ${set.level} from ${source}, one zone each`);
+    this.note(entityId, hand, this.inForceLine(s, now), `draft ${draft.version}: ${areas.length} ${set.level} from ${source}, one zone each`);
     return this.setup(entityId, now);
   }
 
@@ -260,7 +261,8 @@ export class ZoneMapService {
    * the middle group. Refused while a draft is open, and for a country with no proposal: one country's map is never
    * offered to another.
    */
-  startFromProposal(entityId: string, by: string, now: number = Date.now()): ZoneSetupView {
+  startFromProposal(entityId: string, hand: ChangeHand, now: number = Date.now()): ZoneSetupView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const s = this.stored(company);
     const proposal = proposalFor(s.country);
@@ -290,12 +292,13 @@ export class ZoneMapService {
     };
     this.areaSets.set(this.setKey(entityId, setId), set);
     this.save({ ...s, maps: [...s.maps, draft] });
-    this.note(entityId, by, this.inForceLine(s, now), `draft ${draft.version}: the proposed map (${areas.length} ${set.level}, ${draft.zones.length} zones)`);
+    this.note(entityId, hand, this.inForceLine(s, now), `draft ${draft.version}: the proposed map (${areas.length} ${set.level}, ${draft.zones.length} zones)`);
     return this.setup(entityId, now);
   }
 
   /** The country's groups, in its words and order. A group a draft or a map in force still uses cannot be taken away. */
-  setGroups(entityId: string, groups: Array<{ key?: string; name: string }>, by: string, now: number = Date.now()): ZoneSetupView {
+  setGroups(entityId: string, groups: Array<{ key?: string; name: string }>, hand: ChangeHand, now: number = Date.now()): ZoneSetupView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const s = this.stored(company);
     if (!Array.isArray(groups) || !groups.length) throw refused('VALIDATION_FAILED', said('refuse.zoneMap.aCountryNeedsAtLeast'), { field: 'groups' });
@@ -327,12 +330,13 @@ export class ZoneMapService {
     const after = next.map((g) => g.name).join(', ');
     if (JSON.stringify(s.groups) === JSON.stringify(next)) return this.setup(entityId, now);
     this.save({ ...s, groups: next });
-    this.note(entityId, by, `groups: ${before}`, `groups: ${after}`);
+    this.note(entityId, hand, `groups: ${before}`, `groups: ${after}`);
     return this.setup(entityId, now);
   }
 
   /** A new draft, copied from the newest published map. */
-  startDraft(entityId: string, by: string, now: number = Date.now()): ZoneSetupView {
+  startDraft(entityId: string, hand: ChangeHand, now: number = Date.now()): ZoneSetupView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const s = this.stored(company);
     if (s.maps.some((m) => m.status === 'draft')) throw refused('INVALID_STATE', said('refuse.zoneMap.aDraftIsAlreadyOpen'));
@@ -340,11 +344,12 @@ export class ZoneMapService {
     if (!newest) throw refused('INVALID_STATE', said('refuse.zoneMap.thereIsNoMapTo'));
     const draft: StoredZoneMap = { version: this.nextVersion(s), status: 'draft', setId: newest.setId, zones: newest.zones.map((z) => ({ ...z, areas: [...z.areas] })), createdAt: new Date(now).toISOString(), createdBy: by };
     this.save({ ...s, maps: [...s.maps, draft] });
-    this.note(entityId, by, `map ${newest.version}`, `draft ${draft.version}, from map ${newest.version}`);
+    this.note(entityId, hand, `map ${newest.version}`, `draft ${draft.version}, from map ${newest.version}`);
     return this.setup(entityId, now);
   }
 
-  discardDraft(entityId: string, by: string, now: number = Date.now()): ZoneSetupView {
+  discardDraft(entityId: string, hand: ChangeHand, now: number = Date.now()): ZoneSetupView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const s = this.stored(company);
     const draft = this.draftOf(s);
@@ -355,7 +360,7 @@ export class ZoneMapService {
       this.areaSets.delete(this.setKey(entityId, draft.setId));
       this.indexes.delete(this.setKey(entityId, draft.setId));
     }
-    this.note(entityId, by, `draft ${draft.version} (${draft.zones.length} zones)`, 'thrown away');
+    this.note(entityId, hand, `draft ${draft.version} (${draft.zones.length} zones)`, 'thrown away');
     return this.setup(entityId, now);
   }
 
@@ -384,7 +389,8 @@ export class ZoneMapService {
   }
 
   /** A zone of the draft renamed, put in another group, or marked (an island, no door delivery, not served). */
-  changeZone(entityId: string, code: string, change: { name?: string; group?: string; flags?: string[] }, by: string, now: number = Date.now()): ZoneSetupView {
+  changeZone(entityId: string, code: string, change: { name?: string; group?: string; flags?: string[] }, hand: ChangeHand, now: number = Date.now()): ZoneSetupView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const s = this.stored(company);
     const draft = this.draftOf(s);
@@ -406,12 +412,13 @@ export class ZoneMapService {
     if (flags.length) zone.flags = flags;
     else delete zone.flags;
     this.save(s);
-    this.note(entityId, by, before, `${zone.code} ${name} · ${groupName(group)}${marks(flags)}`);
+    this.note(entityId, hand, before, `${zone.code} ${name} · ${groupName(group)}${marks(flags)}`);
     return this.setup(entityId, now);
   }
 
   /** Two or more zones of the draft made one. It keeps the first one's code, group and name unless a name is given. */
-  merge(entityId: string, codes: string[], name: string | undefined, by: string, now: number = Date.now()): ZoneSetupView {
+  merge(entityId: string, codes: string[], name: string | undefined, hand: ChangeHand, now: number = Date.now()): ZoneSetupView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const s = this.stored(company);
     const draft = this.draftOf(s);
@@ -428,7 +435,7 @@ export class ZoneMapService {
     keep.name = merged;
     draft.zones = draft.zones.filter((z) => !others.includes(z));
     this.save(s);
-    this.note(entityId, by, zones.map((z) => `${z.code} ${z.name}`).join(' + '), `${keep.code} ${merged} (${keep.areas.length} areas)`);
+    this.note(entityId, hand, zones.map((z) => `${z.code} ${z.name}`).join(' + '), `${keep.code} ${merged} (${keep.areas.length} areas)`);
     return this.setup(entityId, now);
   }
 
@@ -436,7 +443,8 @@ export class ZoneMapService {
    * Areas of the draft moved to another zone, or into a new one (a zone split). A zone left with no area is gone; its code
    * is not used again.
    */
-  move(entityId: string, areaIds: string[], to: string | undefined, name: string | undefined, by: string, now: number = Date.now()): ZoneSetupView {
+  move(entityId: string, areaIds: string[], to: string | undefined, name: string | undefined, hand: ChangeHand, now: number = Date.now()): ZoneSetupView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const s = this.stored(company);
     const draft = this.draftOf(s);
@@ -456,12 +464,13 @@ export class ZoneMapService {
     into.areas = [...into.areas, ...moving];
     draft.zones = [...draft.zones.filter((z) => z.areas.length), ...(target ? [] : [into])];
     this.save(s);
-    this.note(entityId, by, sources.map((z) => `${z.code} ${z.name}`).join(', '), `${moving.length} ${moving.length === 1 ? 'area' : 'areas'} to ${into.code} ${into.name}`);
+    this.note(entityId, hand, sources.map((z) => `${z.code} ${z.name}`).join(', '), `${moving.length} ${moving.length === 1 ? 'area' : 'areas'} to ${into.code} ${into.name}`);
     return this.setup(entityId, now);
   }
 
   /** The draft published, from now or from a date to come. From that date it is the country's map. */
-  publish(entityId: string, from: string | undefined, by: string, now: number = Date.now()): ZoneSetupView {
+  publish(entityId: string, from: string | undefined, hand: ChangeHand, now: number = Date.now()): ZoneSetupView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const s = this.stored(company);
     const draft = this.draftOf(s);
@@ -481,7 +490,7 @@ export class ZoneMapService {
     draft.publishedAt = new Date(now).toISOString();
     draft.publishedBy = by;
     this.save(s);
-    this.note(entityId, by, this.inForceLine(s, now, draft.version), `map ${draft.version} from ${draft.effectiveFrom.slice(0, 16).replace('T', ' ')} UTC (${draft.zones.length} zones)`);
+    this.note(entityId, hand, this.inForceLine(s, now, draft.version), `map ${draft.version} from ${draft.effectiveFrom.slice(0, 16).replace('T', ' ')} UTC (${draft.zones.length} zones)`);
     return this.setup(entityId, now);
   }
 
@@ -574,7 +583,7 @@ export class ZoneMapService {
     return m && m.version !== besides ? `map ${m.version} (${m.zones.length} zones)` : 'no zones';
   }
 
-  private note(entityId: string, by: string, from: string, to: string): void {
+  private note(entityId: string, by: ChangeHand, from: string, to: string): void {
     this.entities.noteChange(entityId, { by, what: 'zones', from, to });
   }
 

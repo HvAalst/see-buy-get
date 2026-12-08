@@ -84,10 +84,11 @@ describe('a company’s paper is reported and decided, over the wire', () => {
       expect(JSON.stringify(view.reports)).not.toMatch(/Hans|Amina|SeeBuyGet staff/);
     }
     const staffs = await recordAs(operator, 'sbg-ke');
+    // Which side each said it from is a code the console says in its reader's language (2026-12-08): no English in the record.
     expect(staffs.reports[0].reports.map((r: { by: string; role: string }) => [r.by, r.role])).toEqual([
-      ['Hans van Aalst', 'an administrator of the company above it'],
-      ['Amina Otieno', 'SeeBuyGet staff'],
-      ['Wanjiru Kamau', 'an administrator of the company'],
+      ['Hans van Aalst', 'parentAdmin'],
+      ['Amina Otieno', 'staff'],
+      ['Wanjiru Kamau', 'admin'],
     ]);
     // The queue and what was attached are staff's.
     await http().get('/v1/sbg/paper-reports').set(bearer(wanjiru.token)).expect(403);
@@ -129,7 +130,25 @@ describe('a company’s paper is reported and decided, over the wire', () => {
     // THE PREVIOUS DATE IS BACK, the struck paper is kept as struck, and the list of what is running out has it again.
     const after = await recordAs(wanjiru.token, 'sbg-ke');
     expect(after.record.licences[0].expiresAt).toBe(inDays(5));
-    expect(after.documents.find((d: { documentId: string }) => d.documentId === renewed.documentId)).toMatchObject({ status: 'struck', struckBy: 'Amina Otieno and Baraka Mwangi' });
+    // 2026-12-08 — struck by two of staff: the company reads that it was struck, and its history says SeeBuyGet staff put the date
+    // back, never who of staff. Its own administrator stays named where she declared it. Staff read both names.
+    const struckPaper = after.documents.find((d: { documentId: string }) => d.documentId === renewed.documentId);
+    expect(struckPaper).toMatchObject({ status: 'struck', uploadedBy: 'Wanjiru Kamau' });
+    expect(struckPaper.struckBy).toBeUndefined();
+    for (const view of [after, await recordAs(hans.token, 'sbg-ke')]) {
+      expect(JSON.stringify(view.documents)).not.toMatch(/Amina|Baraka/);
+      expect(JSON.stringify(view.changes)).not.toMatch(/Amina|Baraka/);
+      expect(view.changes.find((c: { to: string }) => c.to.startsWith('struck'))).toMatchObject({ what: 'record', byStaff: true });
+      expect(view.changes.find((c: { to: string }) => c.to.startsWith('struck')).by).toBeUndefined();
+    }
+    expect(after.changes.some((c: { by?: string; byStaff?: boolean }) => c.by === 'Wanjiru Kamau' && !c.byStaff)).toBe(true);
+    const staffAfter = await recordAs(operator, 'sbg-ke');
+    expect(staffAfter.documents.find((d: { documentId: string }) => d.documentId === renewed.documentId)).toMatchObject({ struckBy: 'Amina Otieno and Baraka Mwangi' });
+    expect(staffAfter.changes.find((c: { to: string }) => c.to.startsWith('struck'))).toMatchObject({ by: 'Amina Otieno and Baraka Mwangi', byStaff: true });
+    const history = (await http().get('/v1/sbg/entities/sbg-ke/changes').set(bearer(wanjiru.token)).expect(200)).body.items;
+    expect(JSON.stringify(history)).not.toMatch(/Amina|Baraka/);
+    const terms = (await http().get('/v1/sbg/entities/sbg-ke/pricing').set(bearer(wanjiru.token)).expect(200)).body.recentChanges;
+    expect(JSON.stringify(terms)).not.toMatch(/Amina|Baraka/);
     expect(after.reports[0]).toMatchObject({ state: 'struck', decision: { outcome: 'struck', effect: `The record is back as it was: courier licence ${ref}, good until ${inDays(5)}.` } });
     expect(after.reports[0].decision.by).toBeUndefined();
     const running = (await http().get('/v1/sbg/companies/expiring').set(bearer(wanjiru.token)).expect(200)).body.items;

@@ -1,7 +1,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { EntityService } from '../../foundation/entity/entity.service';
-import type { Entity } from '../../foundation/entity/entity.types';
+import { handName, type ChangeHand, type Entity } from '../../foundation/entity/entity.types';
 import { AgentService } from './agent.service';
 import { CatchmentService } from './catchment.service';
 import { GAZETTEER, nearestPlaceAt } from './geo-gazetteer';
@@ -167,14 +167,15 @@ export class HubDensityService {
   }
 
   /** The country's reach by group (D6). Logged. */
-  setReach(entityId: string, reach: DensityReach, by: string, now: number = Date.now()): HubDensityView {
+  setReach(entityId: string, reach: DensityReach, hand: ChangeHand, now: number = Date.now()): HubDensityView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const s = this.stored(company);
     const before = s.reach ?? reachStartOf(company.jurisdiction);
     s.reach = { urban: reach.urban, rural: reach.rural, remote: reach.remote };
     this.save(s);
     const line = (r: DensityReach) => `urban ${r.urban} km, rural ${r.rural} km, remote ${r.remote} km`;
-    this.entities.noteChange(company.entityId, { by, what: 'hubDensity', from: line(before), to: line(s.reach) });
+    this.entities.noteChange(company.entityId, { by: hand, what: 'hubDensity', from: line(before), to: line(s.reach) });
     return this.view(entityId, now);
   }
 

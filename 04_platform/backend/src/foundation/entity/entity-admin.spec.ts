@@ -166,6 +166,22 @@ describe('company administrators', () => {
       expect(cover.to).toContain('5000');
     });
 
+    it('keeps the side with the name: staff marked from the sign-in, the company’s own person not (2026-12-08)', () => {
+      entities.setRates(ke(), { marginPct: 0.03 }, { name: 'Ops One', byStaff: true });
+      entities.setTax(ke(), { ratePct: 0.16, label: 'VAT', registration: 'KE-1' }, { name: 'Ann' });
+      entities.noteChange(ke(), { by: { name: 'Ops Two', byStaff: true }, what: 'zones', from: 'map 1', to: 'map 2' });
+      entities.updateRecord(ke(), { licences: [] }, { name: 'Ops Three', byStaff: true });
+      const [record, zones, fee, rates] = entities.changes(ke());
+      expect(rates).toMatchObject({ by: 'Ops One', byStaff: true, what: 'rates' });
+      expect(fee).toMatchObject({ by: 'Ann', what: 'tax' });
+      expect(fee.byStaff).toBeUndefined();
+      expect(zones).toMatchObject({ by: 'Ops Two', byStaff: true });
+      expect(record).toMatchObject({ by: 'Ops Three', byStaff: true, what: 'record' });
+      // A plain name is the company's own person.
+      entities.setRates(ke(), { marginPct: 0.05 }, 'Ann');
+      expect(entities.changes(ke())[0].byStaff).toBeUndefined();
+    });
+
     it('keeps them newest first, and keeps the old ones', () => {
       entities.setRates(ke(), { marginPct: 0.03 }, 'Ann');
       entities.setRates(ke(), { marginPct: 0.04 }, 'Ben');

@@ -88,6 +88,10 @@ describe('a GS1 prefix shared, refused and disputed (round 18)', () => {
     expect(codes.of('acme')).toBeUndefined();
     expect(codes.codesFor('frt_a')!.codes).toHaveLength(2);
     expect(codes.of('genuine')).toMatchObject({ companyPrefix: P, extensionDigit: 4 });
+    // 2026-12-08 — the business's own setting keeps the side, never the two names or English: those stay on the dispute.
+    expect(codes.of('genuine')).toMatchObject({ setByStaff: true });
+    expect(codes.of('genuine')!.setBy).toBeUndefined();
+    expect(JSON.stringify(codes.of('genuine'))).not.toMatch(/Amina|Baraka|SeeBuyGet staff/);
     expect(codes.issue('frt_g', 'genuine', 1)!.codes[0]).toBe(ssccOf(P, 4, 2));
     expect(() => codes.set('acme', { companyPrefix: P, extensionDigit: 7 }, 'Wanjiku')).toThrow(/SeeBuyGet staff decided/);
     expect(told.filter((x) => x.title.includes('is yours') || x.title.includes('another business'))).toEqual([

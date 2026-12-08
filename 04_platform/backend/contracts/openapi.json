@@ -67811,6 +67811,9 @@
           "uploadedBy": {
             "type": "string"
           },
+          "uploadedByStaff": {
+            "type": "boolean"
+          },
           "uploadedAt": {
             "type": "string"
           },
@@ -67882,7 +67885,6 @@
           "fingerprint",
           "contentType",
           "size",
-          "uploadedBy",
           "uploadedAt",
           "status"
         ]
@@ -72827,6 +72829,14 @@
       "EntityChange": {
         "type": "object",
         "properties": {
+          "by": {
+            "type": "string",
+            "description": "The name the token carried, or the DID when a machine did it. Never a string from a request body. Kept on every change;\na reader who is not staff is not given it where SeeBuyGet staff made the change (2026-12-08, company-shown.ts)."
+          },
+          "byStaff": {
+            "type": "boolean",
+            "description": "2026-12-08 — SeeBuyGet staff made this change (the staff-names sweep, family D): from the sign-in that made it, never typed.\nA company's own people read \"SeeBuyGet staff\" from it, never a name of staff."
+          },
           "what": {
             "enum": [
               "rates",
@@ -72863,10 +72873,6 @@
           "at": {
             "type": "string"
           },
-          "by": {
-            "type": "string",
-            "description": "The name the token carried, or the DID when a machine did it. Never a string from a request body."
-          },
           "from": {
             "type": "string",
             "description": "The resolved figures before and after, as a short readable line (\"2.00% → 3.50%\")."
@@ -72878,7 +72884,6 @@
         "required": [
           "what",
           "at",
-          "by",
           "from",
           "to"
         ]
@@ -96261,7 +96266,18 @@
             "type": "string"
           },
           "role": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "staff",
+              "admin",
+              "parentAdmin",
+              "shop",
+              "hub",
+              "fleet",
+              "driver",
+              "store",
+              "business"
+            ]
           },
           "evidenceId": {
             "type": "string"
@@ -97328,15 +97344,18 @@
             "type": "string"
           },
           "setBy": {
-            "type": "string"
+            "type": "string",
+            "description": "Who of the business set it. Absent where SeeBuyGet staff gave it on a dispute (2026-12-08): `setByStaff` says so."
+          },
+          "setByStaff": {
+            "type": "boolean"
           }
         },
         "required": [
           "companyPrefix",
           "extensionDigit",
           "left",
-          "setAt",
-          "setBy"
+          "setAt"
         ]
       },
       "BusinessView": {

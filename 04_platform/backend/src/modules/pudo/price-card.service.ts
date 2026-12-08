@@ -30,6 +30,8 @@ import type {
 export interface Doer {
   name: string;
   id: string;
+  /** 2026-12-08 — SeeBuyGet staff did it, from the sign-in (the staff-names sweep): kept beside the name in the company's change log. */
+  byStaff?: true;
 }
 
 /** What a price is asked for: between two zones of the card's own map, for a parcel of a weight, or a size, or both. */
@@ -729,6 +731,6 @@ export class PriceCardService {
   }
 
   private note(entityId: string, by: Doer, from: string, to: string): void {
-    this.entities.noteChange(entityId, { by: by.name, what: 'prices', from, to });
+    this.entities.noteChange(entityId, { by: { name: by.name, byStaff: by.byStaff }, what: 'prices', from, to });
   }
 }

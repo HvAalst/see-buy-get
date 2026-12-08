@@ -163,6 +163,6 @@ export class BusinessRateService {
   }
 
   private note(entityId: string, by: Doer, from: string, to: string): void {
-    this.entities.noteChange(entityId, { by: by.name, what: 'businessRates', from, to });
+    this.entities.noteChange(entityId, { by: { name: by.name, byStaff: by.byStaff }, what: 'businessRates', from, to });
   }
 }

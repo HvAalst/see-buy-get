@@ -204,7 +204,7 @@ export class Gs1DisputeService {
     if (dispute.state !== 'proposed' || !proposal) throw refused('INVALID_STATE', said(dispute.state === 'open' ? 'refuse.gs1Dispute.nobodyHasSaidWhoseItIs' : 'refuse.gs1Dispute.thisDisputeIsNotWaitingForApproval'));
     if (proposal.byKey === staff.key) throw refused('CONFLICT', said('refuse.gs1Dispute.aSecondMemberOfStaff'));
     const holderIds = dispute.holders.map((h) => h.entityId);
-    if (proposal.to === 'claimant') this.codes.award(dispute.companyPrefix, dispute.extensionDigit, dispute.claimant.entityId, holderIds, disputeId, `SeeBuyGet staff (${proposal.by}, ${staff.name})`, now);
+    if (proposal.to === 'claimant') this.codes.award(dispute.companyPrefix, dispute.extensionDigit, dispute.claimant.entityId, holderIds, disputeId, now); // staff's side; the names stay on `decided`
     else this.codes.keepWith(dispute.companyPrefix, holderIds, disputeId, now);
     dispute.decided = { to: proposal.to, reason: proposal.reason, proposedBy: proposal.by, by: staff.name, at: iso(now) };
     dispute.state = 'decided';

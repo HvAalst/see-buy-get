@@ -73,10 +73,17 @@ export class CompanyDocument {
   @ApiProperty() fingerprint: string;
   @ApiProperty() contentType: string;
   @ApiProperty() size: number;
-  @ApiProperty() uploadedBy: string;
+  /**
+   * Who put it on record. Kept on every paper; a reader who is not staff is not given it where SeeBuyGet staff did
+   * (`uploadedByStaff`, 2026-12-08, company-shown.ts) — the company reads its own people's names, never a name of staff.
+   */
+  @ApiPropertyOptional() uploadedBy: string;
+  /** 2026-12-08 — SeeBuyGet staff put it on record (the staff-names sweep): from the sign-in, never typed. */
+  @ApiPropertyOptional() uploadedByStaff?: boolean;
   @ApiProperty() uploadedAt: string;
   @ApiPropertyOptional() expiresAt?: string;
   @ApiProperty({ enum: DOCUMENT_STATUSES }) status: DocumentStatus;
+  /** Who verified, rejected or struck it: always staff, so read by staff alone (2026-12-08, company-shown.ts). */
   @ApiPropertyOptional() verifiedBy?: string;
   @ApiPropertyOptional() verifiedAt?: string;
   @ApiPropertyOptional() rejectedBy?: string;
@@ -111,7 +118,7 @@ export class CompanyDocumentService {
   constructor(private readonly entities: EntityService) {}
 
   upload(
-    input: { entityId: string; kind: string; title: string; dataUrl: string; relatesTo?: string; expiresAt?: string; by?: string; /** The uploader's account, where they have one. */ byKey?: string; /** The company's own, and it keeps its own record: it counts at once. */ declared?: boolean },
+    input: { entityId: string; kind: string; title: string; dataUrl: string; relatesTo?: string; expiresAt?: string; by?: string; /** The uploader's account, where they have one. */ byKey?: string; /** SeeBuyGet staff put it on record (from the sign-in). */ byStaff?: boolean; /** The company's own, and it keeps its own record: it counts at once. */ declared?: boolean },
     now = Date.now(),
   ): CompanyDocument {
     const entity = this.entities.get(input.entityId);
@@ -149,6 +156,7 @@ export class CompanyDocumentService {
       contentType,
       size: bytes.length,
       uploadedBy: by,
+      ...(input.byStaff ? { uploadedByStaff: true } : {}),
       uploadedAt: new Date(now).toISOString(),
       ...(expiresAt ? { expiresAt } : {}),
       status: input.declared ? 'declared' : 'awaiting_verification',

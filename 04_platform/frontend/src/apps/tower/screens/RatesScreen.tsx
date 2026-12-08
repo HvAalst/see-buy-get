@@ -5,6 +5,7 @@ import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
 import { EntityPicker } from './EntityPicker';
 import { ConsoleFold } from '../ConsoleFold';
+import { quoteWho } from '../../../shared/quote';
 import { HubFeesFold } from './HubFeesFold';
 import { HubBagsFold } from './HubBagsFold';
 import { adminsHint, amountsFold, changesHint, impactHint, topUpFeeHint } from '../folds';
@@ -607,13 +608,13 @@ function CarrierPapers({ pricing, state, actions }: { pricing: EntityPricing; st
  * it — which is only true if the decision is recorded with the person on it. Otherwise this console has
  * merely widened who may change a price.
  */
-function RecentChanges({ pricing }: { pricing: EntityPricing }) {
+export function RecentChanges({ pricing }: { pricing: EntityPricing }) {
   const t = useT();
   if (!pricing.recentChanges.length) return null;
   return (
     <ConsoleFold title={t('tower.changes.title')} hint={changesHint(pricing.recentChanges, (iso) => new Date(iso).toLocaleString(readerLocale()), t)}>
       <p class="chint">{t('tower.changes.hint')}</p>
-      <Listing rows={pricing.recentChanges} words={(c) => [c.by, c.what, t(`tower.changes.what.${c.what}` as never), c.lane ? laneLabel(c.lane, t) : '', c.from, c.to, new Date(c.at).toLocaleDateString(readerLocale())]}>
+      <Listing rows={pricing.recentChanges} words={(c) => [quoteWho(c.by, c.byStaff, t), c.what, t(`tower.changes.what.${c.what}` as never), c.lane ? laneLabel(c.lane, t) : '', c.from, c.to, new Date(c.at).toLocaleDateString(readerLocale())]}>
         {(shown) => (
       <table class="ctbl ctbl--stack">
         <thead>
@@ -629,7 +630,7 @@ function RecentChanges({ pricing }: { pricing: EntityPricing }) {
           {shown.map((c, i) => (
             <tr key={`${c.at}-${i}`}>
               <td class="ctbl__sub">{new Date(c.at).toLocaleString(readerLocale())}</td>
-              <td class="ctbl__strong"><span class="ctbl__lbl">{t('tower.changes.col.who')}</span>{c.by}</td>
+              <td class="ctbl__strong"><span class="ctbl__lbl">{t('tower.changes.col.who')}</span>{quoteWho(c.by, c.byStaff, t)}</td>
               <td><span class="ctbl__lbl">{t('tower.changes.col.what')}</span>
                 {t(`tower.changes.what.${c.what}` as never)}
                 {c.lane ? <span class="ctbl__sub"> · {laneLabel(c.lane, t)}</span> : null}

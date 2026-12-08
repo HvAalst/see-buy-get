@@ -96,7 +96,7 @@ import { Roles, Scopes, SignedIn } from '../../foundation/auth/scopes.decorator'
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { ForTheDeveloper, isStoreDeveloper } from '../../foundation/auth/for-the-developer';
 import { StoreActivityService } from './store-activity.service';
-import { actingDid, actingTenant, auditActor } from '../../foundation/auth/acting';
+import { actingDid, actingTenant, auditActor, auditHand } from '../../foundation/auth/acting';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { namedStaff, staffOf } from './staff-of';
 import { SetupKeyMay, setupKeyOutsideSandbox } from '../../foundation/auth/setup-key';
@@ -143,6 +143,7 @@ import { DepotArrivalService } from './depot-arrival.service';
 import { arrivalShown, entryShown, gateBookShown, registerShown, yardReaderOf, type YardEntryShown, type YardReader } from './yard-shown';
 import { CONTACT_BASIS, ContactCardService } from './contact-card.service';
 import { contactShown, entryReaderOf, importReaderOf, importRowShown, importShown, offerShown, transitShown, type EntryReader, type ImportHand } from './import-shown';
+import { changesShown, companyReaderOf, documentShown, siteShown, type SiteShown } from './company-shown';
 import { CountryNoticeService } from './country-notice.service';
 import { JourneyPlanService } from './journey-plan.service';
 import { VehicleCareService } from './vehicle-care.service';
@@ -1306,7 +1307,7 @@ export class SbgController {
      */
     const terms = proposal.level === 'established' ? this.countryTerms?.waitingFor(proposal.jurisdiction) : undefined;
     if (terms) this.documents?.assertPublishable(terms.version.versionId, who);
-    if (company) this.entities.activate(company.entityId, by);
+    if (company) this.entities.activate(company.entityId, { name: by, byStaff: true });
     // The one promise the waiting list makes, kept by the approval rather than by anybody remembering.
     // After the refusals above and before the change, so a switch-on that is about to be rejected never
     // sends mail — and the list is read now, while the people on it are still marked as waiting.
@@ -1492,7 +1493,7 @@ export class SbgController {
   @Roles('operator')
   @Post('entities')
   createCompany(@Body() dto: CreateCompanyDto, @Actor() actor: IntrospectionResult) {
-    return this.entities.createCompany({ kind: dto.kind, jurisdiction: dto.jurisdiction, name: dto.name }, auditActor(actor, dto.by));
+    return this.entities.createCompany({ kind: dto.kind, jurisdiction: dto.jurisdiction, name: dto.name }, auditHand(actor, dto.by));
   }
 
   /** CA3 — everything about one company: the record, whether it is ready, its papers, what lapsed, what changed. */
@@ -1518,13 +1519,14 @@ export class SbgController {
       reports: this.paperReports?.forEntity(entityId, actor?.role === 'operator' ? 'staff' : 'company') ?? [],
       readiness: entity.kind === 'group' ? null : this.readiness.readinessOf(entityId),
       // `mine` is said per reader, so the console offers "Verify" by ACCOUNT: two colleagues may share a name.
-      documents: this.companyDocuments.list(entityId).map((d) => ({ ...d, mine: this.companyDocuments.uploadedByReader(d, this.reader(actor)) })),
+      // 2026-12-08 — the company reads its own people's names on its papers, and "SeeBuyGet staff" for ours (company-shown.ts).
+      documents: this.companyDocuments.list(entityId).map((d) => documentShown({ ...d, mine: this.companyDocuments.uploadedByReader(d, this.reader(actor)) }, companyReaderOf(actor))),
       obligations: catalogueEntry(entity.jurisdiction)?.obligations ?? [],
       lapses: this.entities.lapsesFor(entity.jurisdiction).filter((l) => l.entityId === entityId),
       // What is running OUT, and what the company's administrators were told about it — beside what has already
       // lapsed, on the one screen every administrator of a company has.
       expiring: this.papersRunningOut(60, new Set([entityId])),
-      changes: this.entities.changes(entityId, 50),
+      changes: changesShown(this.entities.changes(entityId, 50), companyReaderOf(actor)),
     };
   }
 
@@ -1550,7 +1552,7 @@ export class SbgController {
       if (actor?.role !== 'operator') {
         throw refused('FORBIDDEN', said('refuse.controller.entityNotSwitchedOnStaffEnter', { name: entity.name }));
       }
-      return this.entities.updateRecord(entityId, patch as Record<string, unknown>, auditActor(actor, by));
+      return this.entities.updateRecord(entityId, patch as Record<string, unknown>, auditHand(actor, by));
     }
     if (actor?.role === 'operator') {
       throw refused('FORBIDDEN', said('refuse.controller.entitySwitchedOnKeepsRecord', { name: entity.name }));
@@ -1607,6 +1609,8 @@ export class SbgController {
       relatesTo: dto.relatesTo,
       expiresAt: dto.expiresAt,
       ...this.signed(actor, dto.by),
+      // The side, from the sign-in (2026-12-08): the company reads "SeeBuyGet staff" where staff put it there, never a name.
+      ...(actor?.role === 'operator' ? { byStaff: true } : {}),
       declared: own,
     });
   }
@@ -2725,7 +2729,7 @@ export class SbgController {
     return this.sites.declare(
       this.actingCompany(actor, entityId),
       { kind: dto.kind, name: dto.name, ...(dto.location ? { location: dto.location } : {}), ...(dto.address ? { address: dto.address } : {}) },
-      this.namedActor(actor, dto.by),
+      { name: this.namedActor(actor, dto.by), byStaff: actor?.role === 'operator' },
     );
   }
 
@@ -2755,8 +2759,8 @@ export class SbgController {
   /** This company's saved places, alphabetical. Theirs alone: nobody else's list is reachable here. */
   @Roles('operator', 'entity_admin', 'business')
   @Get('entities/:entityId/sites')
-  sitesOf(@Param('entityId') entityId: string, @Query() q: SitesQueryDto, @Actor() actor: IntrospectionResult): { sites: Site[]; basis: string } {
-    return { sites: this.sites.list(this.actingCompany(actor, entityId), q.kind), basis: SITE_BASIS };
+  sitesOf(@Param('entityId') entityId: string, @Query() q: SitesQueryDto, @Actor() actor: IntrospectionResult): { sites: SiteShown[]; basis: string } {
+    return { sites: this.sites.list(this.actingCompany(actor, entityId), q.kind).map((s) => siteShown(s, companyReaderOf(actor))), basis: SITE_BASIS };
   }
 
   /** CL2b — mint the road leg from the port. A person does this; we observe no arrival and invent none. */
@@ -2918,7 +2922,8 @@ export class SbgController {
     // keys and has always refused to learn what a parcel is.
     // `editable` is the same question this route already answered to get here, reported so the screen
     // renders what the caller can actually do instead of guessing at it.
-    return this.entities.pricingFor(entityId, [...CARGO_LANES], { editable: true });
+    const pricing = this.entities.pricingFor(entityId, [...CARGO_LANES], { editable: true });
+    return { ...pricing, recentChanges: changesShown(pricing.recentChanges, companyReaderOf(actor)) };
   }
 
   /** What was changed here, by whom, and what it was before. Same reach as the knobs themselves. */
@@ -2926,7 +2931,7 @@ export class SbgController {
   @Get('entities/:entityId/changes')
   entityChanges(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult): EntityChanges {
     this.requireReach(actor, entityId);
-    return { entityId, items: this.entities.changes(entityId) };
+    return { entityId, items: changesShown(this.entities.changes(entityId), companyReaderOf(actor)) };
   }
 
   /* ------------------------------------------------ who administers a company -- */
@@ -3204,7 +3209,7 @@ export class SbgController {
   @Post('entities/:entityId/fee')
   setEntityFee(@Param('entityId') entityId: string, @Body() dto: EntityFeeDto, @Actor() actor: IntrospectionResult) {
     this.requireReach(actor, entityId);
-    return this.entities.setFeePct(entityId, dto.feePct, auditActor(actor));
+    return this.entities.setFeePct(entityId, dto.feePct, auditHand(actor));
   }
 
   /**
@@ -3223,7 +3228,7 @@ export class SbgController {
   @Post('entities/:entityId/rates')
   setEntityRates(@Param('entityId') entityId: string, @Body() dto: EntityRatesDto, @Actor() actor: IntrospectionResult) {
     this.requireReach(actor, entityId);
-    return this.entities.setRates(entityId, dto, auditActor(actor));
+    return this.entities.setRates(entityId, dto, auditHand(actor));
   }
 
   /** What this sister actually charges for a lane of work, with the three layers stated. Operator-only:
@@ -3253,7 +3258,7 @@ export class SbgController {
   setEntityTopUpFee(@Param('entityId') entityId: string, @Body() dto: EntityTopUpFeeDto, @Actor() actor: IntrospectionResult) {
     this.requireReach(actor, entityId);
     const removing = dto.freeAbove === undefined && dto.amount === undefined;
-    return this.entities.setTopUpFee(entityId, removing ? null : { freeAbove: dto.freeAbove as number, amount: dto.amount as number }, auditActor(actor));
+    return this.entities.setTopUpFee(entityId, removing ? null : { freeAbove: dto.freeAbove as number, amount: dto.amount as number }, auditHand(actor));
   }
 
   /**
@@ -3270,7 +3275,7 @@ export class SbgController {
   @Post('entities/:entityId/amounts')
   setEntityAmounts(@Param('entityId') entityId: string, @Body() dto: EntityAmountsDto, @Actor() actor: IntrospectionResult) {
     this.requireReach(actor, entityId);
-    const entity = this.entities.setAmounts(entityId, { ...dto }, auditActor(actor));
+    const entity = this.entities.setAmounts(entityId, { ...dto }, auditHand(actor));
     // THE PRICE OF A PARCEL IS THE FLOAT A SHOP NEEDS, so every open or shut counter of this company is judged again
     // against the new one, now. A shop's state is otherwise only worked out when money moves on its own float: a
     // shop shut at the old price would stay shut at a price it can afford until its next payment. Only shops that
@@ -3296,7 +3301,7 @@ export class SbgController {
   @Post('entities/:entityId/tax')
   setEntityTax(@Param('entityId') entityId: string, @Body() dto: EntityTaxDto, @Actor() actor: IntrospectionResult) {
     this.requireReach(actor, entityId);
-    return this.entities.setTax(entityId, dto, auditActor(actor));
+    return this.entities.setTax(entityId, dto, auditHand(actor));
   }
 
   /** The tax that applies to a lane of work, and the registration it is collected under. Operator-gated
@@ -3330,7 +3335,7 @@ export class SbgController {
     if ((dto.freeLimit ?? 0) > 0 || (dto.premiumPct ?? 0) > 0) {
       throw refused('INVALID_STATE', said('refuse.controller.aCompanyCannotStateCoverYet'));
     }
-    return this.entities.setInsurance(entityId, dto, auditActor(actor));
+    return this.entities.setInsurance(entityId, dto, auditHand(actor));
   }
 
   /** What this sister covers on a lane of work. Not a secret — a shipper cannot decide whether to declare
@@ -3357,7 +3362,7 @@ export class SbgController {
   @Post('entities/:entityId/carrier-papers')
   setEntityCarrierPapers(@Param('entityId') entityId: string, @Body() dto: CarrierPapersDto, @Actor() actor: IntrospectionResult) {
     this.requireReach(actor, entityId);
-    return this.entities.setCarrierPapers(entityId, dto.enforce ?? [], auditActor(actor));
+    return this.entities.setCarrierPapers(entityId, dto.enforce ?? [], auditHand(actor));
   }
 
   /**
@@ -3368,7 +3373,7 @@ export class SbgController {
   @Post('entities/:entityId/seal-rules')
   setEntitySealRules(@Param('entityId') entityId: string, @Body() dto: SealRulesDto, @Actor() actor: IntrospectionResult) {
     this.requireReach(actor, entityId);
-    this.entities.setSealRules(entityId, dto, auditActor(actor));
+    this.entities.setSealRules(entityId, dto, auditHand(actor));
     return { entityId, ...this.entities.sealRulesFor(entityId) };
   }
 
@@ -3380,7 +3385,7 @@ export class SbgController {
   @Post('entities/:entityId/custody-caps')
   setEntityCustodyCaps(@Param('entityId') entityId: string, @Body() dto: CustodyCapsDto, @Actor() actor: IntrospectionResult) {
     this.requireReach(actor, entityId);
-    this.entities.setCustodyCaps(entityId, { shop: dto.shop, rider: dto.rider }, auditActor(actor));
+    this.entities.setCustodyCaps(entityId, { shop: dto.shop, rider: dto.rider }, auditHand(actor));
     return { entityId, ...this.entities.custodyCapsFor(entityId) };
   }
 
@@ -3417,7 +3422,7 @@ export class SbgController {
   @Post('entities/:entityId/zones/areas')
   importEntityZoneAreas(@Param('entityId') entityId: string, @Body() dto: ImportZoneAreasDto, @Actor() actor: IntrospectionResult): ZoneSetupView {
     this.requireReach(actor, entityId);
-    return this.zonesOf().importAreas(entityId, dto, auditActor(actor));
+    return this.zonesOf().importAreas(entityId, dto, auditHand(actor));
   }
 
   /** A draft from the first map proposed for this country, where there is one (Kenya's, for Kenya's company alone). */
@@ -3425,7 +3430,7 @@ export class SbgController {
   @Post('entities/:entityId/zones/proposal')
   startEntityZoneProposal(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult): ZoneSetupView {
     this.requireReach(actor, entityId);
-    return this.zonesOf().startFromProposal(entityId, auditActor(actor));
+    return this.zonesOf().startFromProposal(entityId, auditHand(actor));
   }
 
   /* --- 2026-11-09 — which hub serves each zone (the catchments-and-runs plan, Part A, D1): its company, or staff. --- */
@@ -3443,7 +3448,7 @@ export class SbgController {
   @Post('entities/:entityId/catchments/propose')
   proposeCatchments(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult): CatchmentsView {
     this.requireReach(actor, entityId);
-    return this.catchmentsOf().propose(entityId, auditActor(actor));
+    return this.catchmentsOf().propose(entityId, auditHand(actor));
   }
 
   /** 2026-11-09 — a net of hubs: a hub added to a zone, or taken away from it (the zone it stands in too). */
@@ -3451,7 +3456,7 @@ export class SbgController {
   @Post('entities/:entityId/catchments/:code')
   assignCatchment(@Param('entityId') entityId: string, @Param('code') code: string, @Body() dto: CatchmentAssignDto, @Actor() actor: IntrospectionResult): CatchmentsView {
     this.requireReach(actor, entityId);
-    return this.catchmentsOf().setServing(entityId, code, dto.mdpId, dto.serve, auditActor(actor));
+    return this.catchmentsOf().setServing(entityId, code, dto.mdpId, dto.serve, auditHand(actor));
   }
 
   private catchmentsOf(): CatchmentService {
@@ -3474,7 +3479,7 @@ export class SbgController {
   @Post('entities/:entityId/road-map/propose')
   proposeRoadMap(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult): RoadMapView {
     this.requireReach(actor, entityId);
-    return this.roadMapsOf().propose(entityId, auditActor(actor));
+    return this.roadMapsOf().propose(entityId, auditHand(actor));
   }
 
   /** A hub made a stop, or local only. */
@@ -3482,7 +3487,7 @@ export class SbgController {
   @Post('entities/:entityId/road-map/hubs/:mdpId')
   setRoadMapRole(@Param('entityId') entityId: string, @Param('mdpId') mdpId: string, @Body() dto: RoadMapRoleDto, @Actor() actor: IntrospectionResult): RoadMapView {
     this.requireReach(actor, entityId);
-    return this.roadMapsOf().setRole(entityId, mdpId, dto.role, auditActor(actor));
+    return this.roadMapsOf().setRole(entityId, mdpId, dto.role, auditHand(actor));
   }
 
   /** A road between two stops added, or taken away. */
@@ -3490,7 +3495,7 @@ export class SbgController {
   @Post('entities/:entityId/road-map/links')
   setRoadMapLink(@Param('entityId') entityId: string, @Body() dto: RoadMapLinkDto, @Actor() actor: IntrospectionResult): RoadMapView {
     this.requireReach(actor, entityId);
-    return this.roadMapsOf().setLink(entityId, dto.a, dto.b, dto.on, auditActor(actor));
+    return this.roadMapsOf().setLink(entityId, dto.a, dto.b, dto.on, auditHand(actor));
   }
 
   /** The country's minimum distance between two stops (D1). */
@@ -3498,7 +3503,7 @@ export class SbgController {
   @Post('entities/:entityId/road-map/min-km')
   setRoadMapMinKm(@Param('entityId') entityId: string, @Body() dto: RoadMapMinKmDto, @Actor() actor: IntrospectionResult): RoadMapView {
     this.requireReach(actor, entityId);
-    return this.roadMapsOf().setMinKm(entityId, dto.km, auditActor(actor));
+    return this.roadMapsOf().setMinKm(entityId, dto.km, auditHand(actor));
   }
 
   /** The map being looked at, put in force. */
@@ -3506,7 +3511,7 @@ export class SbgController {
   @Post('entities/:entityId/road-map/confirm')
   confirmRoadMap(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult): RoadMapView {
     this.requireReach(actor, entityId);
-    return this.roadMapsOf().confirm(entityId, auditActor(actor));
+    return this.roadMapsOf().confirm(entityId, auditHand(actor));
   }
 
   /* --- 2026-11-12 — where hubs are needed (the plan "Hubs on the Road", step 3): its company, or staff. --- */
@@ -3534,7 +3539,7 @@ export class SbgController {
   @Post('entities/:entityId/hub-list')
   addHubRow(@Param('entityId') entityId: string, @Body() dto: HubRowNewDto, @Actor() actor: IntrospectionResult): HubListView {
     this.requireReach(actor, entityId);
-    return this.hubListOf().add(entityId, dto, auditActor(actor));
+    return this.hubListOf().add(entityId, dto, auditHand(actor));
   }
 
   /** A row's fields filled in, its status moved (never to joined; rejected with why). */
@@ -3542,7 +3547,7 @@ export class SbgController {
   @Post('entities/:entityId/hub-list/:rowId')
   updateHubRow(@Param('entityId') entityId: string, @Param('rowId') rowId: string, @Body() dto: HubRowDto, @Actor() actor: IntrospectionResult): HubListView {
     this.requireReach(actor, entityId);
-    return this.hubListOf().update(entityId, rowId, dto, auditActor(actor));
+    return this.hubListOf().update(entityId, rowId, dto, auditHand(actor));
   }
 
   /** The invitation to join from a row: its code made, for the link staff send. */
@@ -3550,7 +3555,7 @@ export class SbgController {
   @Post('entities/:entityId/hub-list/:rowId/invite')
   inviteHubRow(@Param('entityId') entityId: string, @Param('rowId') rowId: string, @Actor() actor: IntrospectionResult): HubListView {
     this.requireReach(actor, entityId);
-    return this.hubListOf().invite(entityId, rowId, auditActor(actor));
+    return this.hubListOf().invite(entityId, rowId, auditHand(actor));
   }
 
   private hubListOf(): HubListService {
@@ -3563,7 +3568,7 @@ export class SbgController {
   @Post('entities/:entityId/hub-density/reach')
   setDensityReach(@Param('entityId') entityId: string, @Body() dto: DensityReachDto, @Actor() actor: IntrospectionResult): HubDensityView {
     this.requireReach(actor, entityId);
-    return this.hubDensityOf().setReach(entityId, dto, auditActor(actor));
+    return this.hubDensityOf().setReach(entityId, dto, auditHand(actor));
   }
 
   private hubDensityOf(): HubDensityService {
@@ -3607,7 +3612,7 @@ export class SbgController {
   @Post('entities/:entityId/pricing-mode')
   setEntityPricingMode(@Param('entityId') entityId: string, @Body() dto: PricingModeDto, @Actor() actor: IntrospectionResult): PriceCardsView {
     this.requireReach(actor, entityId);
-    this.entities.setPricingMode(entityId, dto.mode, this.doerOf(actor).name);
+    this.entities.setPricingMode(entityId, dto.mode, auditHand(actor));
     return this.cardsOf().overview(entityId);
   }
 
@@ -3741,7 +3746,7 @@ export class SbgController {
   @Post('entities/:entityId/zones/groups')
   setEntityZoneGroups(@Param('entityId') entityId: string, @Body() dto: ZoneGroupsDto, @Actor() actor: IntrospectionResult): ZoneSetupView {
     this.requireReach(actor, entityId);
-    return this.zonesOf().setGroups(entityId, dto.groups, auditActor(actor));
+    return this.zonesOf().setGroups(entityId, dto.groups, auditHand(actor));
   }
 
   /** A new draft, copied from the newest published map. */
@@ -3749,14 +3754,14 @@ export class SbgController {
   @Post('entities/:entityId/zones/draft')
   startEntityZoneDraft(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult): ZoneSetupView {
     this.requireReach(actor, entityId);
-    return this.zonesOf().startDraft(entityId, auditActor(actor));
+    return this.zonesOf().startDraft(entityId, auditHand(actor));
   }
 
   @Roles('operator', 'entity_admin')
   @Delete('entities/:entityId/zones/draft')
   discardEntityZoneDraft(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult): ZoneSetupView {
     this.requireReach(actor, entityId);
-    return this.zonesOf().discardDraft(entityId, auditActor(actor));
+    return this.zonesOf().discardDraft(entityId, auditHand(actor));
   }
 
   /** A zone of the draft renamed, or given another group. */
@@ -3764,7 +3769,7 @@ export class SbgController {
   @Post('entities/:entityId/zones/draft/zones/:code')
   changeEntityZone(@Param('entityId') entityId: string, @Param('code') code: string, @Body() dto: ZoneChangeDto, @Actor() actor: IntrospectionResult): ZoneSetupView {
     this.requireReach(actor, entityId);
-    return this.zonesOf().changeZone(entityId, code, dto, auditActor(actor));
+    return this.zonesOf().changeZone(entityId, code, dto, auditHand(actor));
   }
 
   /** Zones of the draft made one. */
@@ -3772,7 +3777,7 @@ export class SbgController {
   @Post('entities/:entityId/zones/draft/merge')
   mergeEntityZones(@Param('entityId') entityId: string, @Body() dto: ZoneMergeDto, @Actor() actor: IntrospectionResult): ZoneSetupView {
     this.requireReach(actor, entityId);
-    return this.zonesOf().merge(entityId, dto.codes, dto.name, auditActor(actor));
+    return this.zonesOf().merge(entityId, dto.codes, dto.name, auditHand(actor));
   }
 
   /** Areas of the draft moved to another zone, or into a new one. */
@@ -3780,7 +3785,7 @@ export class SbgController {
   @Post('entities/:entityId/zones/draft/move')
   moveEntityZoneAreas(@Param('entityId') entityId: string, @Body() dto: ZoneMoveDto, @Actor() actor: IntrospectionResult): ZoneSetupView {
     this.requireReach(actor, entityId);
-    return this.zonesOf().move(entityId, dto.areas, dto.to, dto.name, auditActor(actor));
+    return this.zonesOf().move(entityId, dto.areas, dto.to, dto.name, auditHand(actor));
   }
 
   /** The draft published, from now or a date to come. */
@@ -3788,7 +3793,7 @@ export class SbgController {
   @Post('entities/:entityId/zones/draft/publish')
   publishEntityZones(@Param('entityId') entityId: string, @Body() dto: ZonePublishDto, @Actor() actor: IntrospectionResult): ZoneSetupView {
     this.requireReach(actor, entityId);
-    return this.zonesOf().publish(entityId, dto.from, auditActor(actor));
+    return this.zonesOf().publish(entityId, dto.from, auditHand(actor));
   }
 
   /**
@@ -3808,7 +3813,7 @@ export class SbgController {
   @Post('entities/:entityId/hub-fee-ceiling')
   setHubFeeCeiling(@Param('entityId') entityId: string, @Body() dto: HubFeeCeilingDto, @Actor() actor: IntrospectionResult) {
     this.requireReach(actor, entityId);
-    this.entities.setHubFeeCeiling(entityId, dto.multiple, auditActor(actor));
+    this.entities.setHubFeeCeiling(entityId, dto.multiple, auditHand(actor));
     return { entityId, multiple: this.entities.hubFeeCeilingFor(entityId) };
   }
 
@@ -3817,7 +3822,7 @@ export class SbgController {
   @Post('entities/:entityId/hub-bag-units-max')
   setHubBagUnitsMax(@Param('entityId') entityId: string, @Body() dto: HubBagUnitsMaxDto, @Actor() actor: IntrospectionResult) {
     this.requireReach(actor, entityId);
-    this.entities.setHubBagUnitsMax(entityId, dto.units, auditActor(actor));
+    this.entities.setHubBagUnitsMax(entityId, dto.units, auditHand(actor));
     return { entityId, units: this.entities.hubBagUnitsMaxFor(entityId) };
   }
 
@@ -3847,7 +3852,7 @@ export class SbgController {
   @Post('entities/:entityId/run-pay')
   setEntityRunPay(@Param('entityId') entityId: string, @Body() dto: RunPayDto, @Actor() actor: IntrospectionResult) {
     this.requireReach(actor, entityId);
-    this.entities.setRunPay(entityId, dto.mode, auditActor(actor));
+    this.entities.setRunPay(entityId, dto.mode, auditHand(actor));
     return { entityId, mode: this.entities.runPayFor(entityId) };
   }
 
@@ -5059,7 +5064,7 @@ export class SbgController {
   private storeGs1(id: string): { gs1?: BusinessGs1View } {
     const key = vendorCoder(id);
     const s = this.shipperCodes?.of(key);
-    return s ? { gs1: { companyPrefix: s.companyPrefix, extensionDigit: s.extensionDigit, left: this.shipperCodes!.left(key) ?? 0, setAt: s.setAt, setBy: s.setBy } } : {};
+    return s ? { gs1: { companyPrefix: s.companyPrefix, extensionDigit: s.extensionDigit, left: this.shipperCodes!.left(key) ?? 0, setAt: s.setAt, ...(s.setBy ? { setBy: s.setBy } : {}), ...(s.setByStaff ? { setByStaff: true } : {}) } } : {};
   }
 
   /** The store as a party to a dispute: by its own key, told at its own sign-in. */
@@ -10660,7 +10665,7 @@ export class SbgController {
   }
 
   private doerOf(actor: IntrospectionResult): Doer {
-    return { name: auditActor(actor), id: actor?.sub || actor?.did || auditActor(actor) };
+    return { name: auditActor(actor), id: actor?.sub || actor?.did || auditActor(actor), ...(actor?.role === 'operator' ? { byStaff: true as const } : {}) };
   }
 
   private versionOf(version: string): number {

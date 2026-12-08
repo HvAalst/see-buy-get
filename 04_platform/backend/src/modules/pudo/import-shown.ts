@@ -1,4 +1,5 @@
 import { unnamed } from './driver-shown';
+import { documentShown } from './company-shown';
 import { handOf, type FloorHand } from './hub-floor-shown';
 import type { ContactCard } from './contact-card.service';
 import type { ClearanceOffer, ContainerBoxView, CustomsHold, DocumentGrant, ImportDetail, ImportRow, RequiredPaperView } from './import.types';
@@ -118,7 +119,9 @@ export function importShown<T extends ImportDetail>(d: T, reader: ImportReader):
   if (reader === 'staff') return d;
   return {
     ...importRowShown(d, reader),
-    required: d.required.map((line) => paperShown(line)),
+    // The importer's papers ride along: read as the company reads them (company-shown.ts), never with a name of staff.
+    required: d.required.map((line) => paperShown(line.document ? { ...line, document: documentShown(line.document, 'company') } : line)),
+    documents: d.documents.map((doc) => documentShown(doc, 'company')),
     grants: d.grants.map((g) => grantShown(g)),
     customsHolds: d.customsHolds.map((h) => holdShown(h)),
     ...(d.fee ? { fee: quoteShown(d.fee, reader) } : {}),

@@ -81,7 +81,12 @@ export interface CompanyDocument {
   fingerprint: string;
   contentType: string;
   size: number;
-  uploadedBy: string;
+  /**
+   * Who put it on record. 2026-12-08 (the staff-names sweep): a company reading its own papers is not given the name where
+   * SeeBuyGet staff did (`uploadedByStaff`), nor who of staff verified, rejected or struck one — the screen says "SeeBuyGet staff".
+   */
+  uploadedBy?: string;
+  uploadedByStaff?: boolean;
   uploadedAt: string;
   expiresAt?: string;
   /** `declared`: put on record by a company that keeps its own record. It counts from that moment. */
@@ -116,7 +121,9 @@ export interface CapabilityLapse {
 
 export interface CompanyChange {
   at: string;
-  by: string;
+  /** Absent for a company's reader where SeeBuyGet staff made the change (2026-12-08): `byStaff` says so. */
+  by?: string;
+  byStaff?: boolean;
   what: string;
   from: string;
   to: string;
@@ -440,7 +447,7 @@ export function openWarnings(readiness: CompanyRecordView['readiness']): Readine
 export function documentBlocker(document: CompanyDocument, who: string | undefined, named = false): MessageKey | null {
   if (document.status !== 'awaiting_verification') return 'tower.company.doc.notAwaiting';
   if (!who?.trim()) return 'tower.company.doc.needName';
-  if (ownOf(document.mine, named, who, document.uploadedBy)) return 'tower.company.doc.ownUpload';
+  if (ownOf(document.mine, named, who, document.uploadedBy ?? '')) return 'tower.company.doc.ownUpload';
   return null;
 }
 

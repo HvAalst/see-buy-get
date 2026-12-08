@@ -10,7 +10,9 @@ export interface Gs1View {
   extensionDigit: number;
   left: number;
   setAt: string;
-  setBy: string;
+  /** Who of the business set it. Absent where SeeBuyGet staff gave it on a dispute (2026-12-08): `setByStaff`. */
+  setBy?: string;
+  setByStaff?: boolean;
 }
 
 /** One dispute about a prefix, as a party to it reads it: its side, the others by name, where it stands. */

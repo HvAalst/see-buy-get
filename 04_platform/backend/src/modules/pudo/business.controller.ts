@@ -51,7 +51,7 @@ export class BusinessController {
   /** Round 20 — a client as the forwarder reads it: with the GS1 prefix entered for it, and how many codes are left. */
   private withGs1(c: BusinessClient): BusinessClient {
     const g = this.codes?.of(clientCoder(c.entityId, c.clientId));
-    return g ? { ...c, gs1: { companyPrefix: g.companyPrefix, extensionDigit: g.extensionDigit, left: this.codes!.left(clientCoder(c.entityId, c.clientId)) ?? 0, setAt: g.setAt, setBy: g.setBy } } : c;
+    return g ? { ...c, gs1: { companyPrefix: g.companyPrefix, extensionDigit: g.extensionDigit, left: this.codes!.left(clientCoder(c.entityId, c.clientId)) ?? 0, setAt: g.setAt, ...(g.setBy ? { setBy: g.setBy } : {}), ...(g.setByStaff ? { setByStaff: true } : {}) } } : c;
   }
 
   /* --------------------------------------------------- a person, as themselves -- */

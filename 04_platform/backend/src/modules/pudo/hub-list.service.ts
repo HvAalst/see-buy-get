@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { EntityService } from '../../foundation/entity/entity.service';
-import type { Entity } from '../../foundation/entity/entity.types';
+import { handName, type ChangeHand, type Entity } from '../../foundation/entity/entity.types';
 import { ASIDE_DAYS, stillAside } from './hub-density';
 import { HubDensityService } from './hub-density.service';
 import type { HubSuggestion } from './hub-density.types';
@@ -110,7 +110,8 @@ export class HubListService {
   }
 
   /** Staff fill in a row's fields, and move it — never to joined, and a rejection with why. Logged. */
-  update(entityId: string, rowId: string, dto: HubRowDto, by: string, now: number = Date.now()): HubListView {
+  update(entityId: string, rowId: string, dto: HubRowDto, hand: ChangeHand, now: number = Date.now()): HubListView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const row = this.keep(company, rowId, by, now);
     if (dto.status === 'rejected' && !dto.reason?.trim()) throw refused('FIELD_REQUIRED', said('refuse.hubList.sayWhyItIsRejected'), { field: 'reason' });
@@ -147,13 +148,14 @@ export class HubListService {
     s.rows[row.rowId] = row;
     this.save(s);
     const name = row.name ?? row.rowId;
-    if (dto.status && dto.status !== before) this.entities.noteChange(company.entityId, { by, what: 'hubList', from: `${name}: ${before}`, to: dto.status === 'rejected' ? `rejected: ${row.reason}` : dto.status });
-    else if (fields.length) this.entities.noteChange(company.entityId, { by, what: 'hubList', from: name, to: `${fields.join(', ')} filled in` });
+    if (dto.status && dto.status !== before) this.entities.noteChange(company.entityId, { by: hand, what: 'hubList', from: `${name}: ${before}`, to: dto.status === 'rejected' ? `rejected: ${row.reason}` : dto.status });
+    else if (fields.length) this.entities.noteChange(company.entityId, { by: hand, what: 'hubList', from: name, to: `${fields.join(', ')} filled in` });
     return this.view(entityId, now);
   }
 
   /** A hub place staff add themselves. Logged. */
-  add(entityId: string, dto: HubRowNewDto, by: string, now: number = Date.now()): HubListView {
+  add(entityId: string, dto: HubRowNewDto, hand: ChangeHand, now: number = Date.now()): HubListView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const s = this.stored(company);
     const rowId = `row:${randomBytes(5).toString('hex')}`;
@@ -173,7 +175,7 @@ export class HubListService {
       updatedAt: at,
     };
     this.save(s);
-    this.entities.noteChange(company.entityId, { by, what: 'hubList', from: 'the hub list', to: `${dto.name.trim()} added` });
+    this.entities.noteChange(company.entityId, { by: hand, what: 'hubList', from: 'the hub list', to: `${dto.name.trim()} added` });
     return this.view(entityId, now);
   }
 
@@ -181,7 +183,8 @@ export class HubListService {
    * The invitation to join from a row: its code made (once), the row kept. The link is the console's to build: the hub sign-up
    * with the place and this code. Nothing is sent by the system — staff send it to the business they found.
    */
-  invite(entityId: string, rowId: string, by: string, now: number = Date.now()): HubListView {
+  invite(entityId: string, rowId: string, hand: ChangeHand, now: number = Date.now()): HubListView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const row = this.keep(company, rowId, by, now);
     if (!row.code) {
@@ -191,7 +194,7 @@ export class HubListService {
       const s = this.stored(company);
       s.rows[row.rowId] = row;
       this.save(s);
-      this.entities.noteChange(company.entityId, { by, what: 'hubList', from: row.name ?? row.rowId, to: 'invitation to join made' });
+      this.entities.noteChange(company.entityId, { by: hand, what: 'hubList', from: row.name ?? row.rowId, to: 'invitation to join made' });
     }
     return this.view(entityId, now);
   }

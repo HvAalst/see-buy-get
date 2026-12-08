@@ -1,4 +1,4 @@
-import type { MessageKey } from '../../shared/i18n';
+import type { MessageKey, Translate } from '../../shared/i18n';
 
 /**
  * A COMPANY'S PAPER, REPORTED — as the console reads it (the user, 2026-10-09: "sbg should only interact at dispute…
@@ -26,7 +26,8 @@ export interface PaperCase {
   entityId: string;
   company: string;
   documentId: string;
-  paper: { title: string; kind: string; relatesTo?: string; status: string; uploadedBy: string; uploadedAt: string };
+  /** `uploadedBy`: absent for the company where SeeBuyGet staff put it on record (2026-12-08) — `uploadedByStaff` says so. */
+  paper: { title: string; kind: string; relatesTo?: string; status: string; uploadedBy?: string; uploadedByStaff?: boolean; uploadedAt: string };
   /** What the paper was put on record WITH, where it came with a change. */
   claimed?: { was: string; now: string; by: string; at: string };
   openedAt: string;
@@ -40,6 +41,27 @@ export interface PaperCase {
   /** Staff only: a strike one of them proposed, waiting for a second. `byYou`: the reader proposed it. */
   proposal?: { by: string; at: string; reason: string; byYou?: boolean };
   decision?: { outcome: 'dismissed' | 'struck'; reason: string; at: string; effect?: string; by?: string };
+}
+
+/**
+ * 2026-12-08 — WHICH SIDE A REPORTER SAID IT FROM (the staff-names sweep, family D): the server sends a code, never English kept
+ * in the record; the console says it in its reader's language. A code it does not know is said as nothing.
+ */
+export const REPORTER_ROLE_LABEL: Record<string, MessageKey> = {
+  staff: 'common.seeBuyGetStaff',
+  admin: 'tower.paperReport.role.admin',
+  parentAdmin: 'tower.paperReport.role.parentAdmin',
+  shop: 'tower.paperReport.role.shop',
+  hub: 'tower.paperReport.role.hub',
+  fleet: 'tower.paperReport.role.fleet',
+  driver: 'tower.paperReport.role.driver',
+  store: 'tower.paperReport.role.store',
+  business: 'tower.paperReport.role.business',
+};
+
+export function reporterRoleSaid(role: string | undefined, t: Translate): string {
+  const key = role && Object.prototype.hasOwnProperty.call(REPORTER_ROLE_LABEL, role) ? REPORTER_ROLE_LABEL[role] : undefined;
+  return key ? t(key) : '';
 }
 
 export const CASE_LABEL: Record<PaperCase['state'], MessageKey> = {

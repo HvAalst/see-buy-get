@@ -14,6 +14,7 @@ import { paperForUpload } from '../../../shared/media';
 import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { UPLOAD_LIMITS, refusalWords, uploadHint } from '../../../shared/upload';
 import { tabAtTheTap } from '../../../shared/openPage';
+import { quoteWho } from '../../../shared/quote';
 import {
   DOCUMENT_KINDS,
   DOCUMENT_LABEL,
@@ -914,7 +915,7 @@ function PutOnRecord({
   );
 }
 
-function DocumentRow({
+export function DocumentRow({
   document: d,
   who,
   named,
@@ -959,13 +960,13 @@ function DocumentRow({
   const blocker = documentBlocker(d, who, named);
   const status =
     d.status === 'verified'
-      ? t('tower.company.doc.status.verified', { who: d.verifiedBy ?? '' })
+      ? t('tower.company.doc.status.verified', { who: quoteWho(d.verifiedBy, true, t) })
       : d.status === 'rejected'
-        ? t('tower.company.doc.status.rejected', { who: d.rejectedBy ?? '', reason: d.rejectionReason ?? '' })
+        ? t('tower.company.doc.status.rejected', { who: quoteWho(d.rejectedBy, true, t), reason: d.rejectionReason ?? '' })
         : d.status === 'superseded'
           ? t('tower.company.doc.status.superseded')
           : d.status === 'declared'
-            ? t('tower.company.doc.status.declared', { who: d.uploadedBy })
+            ? t('tower.company.doc.status.declared', { who: quoteWho(d.uploadedBy, d.uploadedByStaff, t) })
             : d.status === 'struck'
               ? t('tower.company.doc.status.struck')
               : t('tower.company.doc.status.awaiting');
@@ -1001,7 +1002,7 @@ function DocumentRow({
         <div>
           <code>{t('tower.company.doc.fingerprint', { fp: shortFingerprint(d.fingerprint) })}</code>
         </div>
-        <div>{t('tower.company.doc.by', { who: d.uploadedBy, when: when(d.uploadedAt) })}</div>
+        <div>{t('tower.company.doc.by', { who: quoteWho(d.uploadedBy, d.uploadedByStaff, t), when: when(d.uploadedAt) })}</div>
       </td>
       <td>
         <span class={`ctag ${d.status === 'verified' || d.status === 'declared' ? 'ctag--ok' : d.status === 'rejected' || d.status === 'struck' ? 'ctag--warn' : d.status === 'superseded' ? 'ctag--quiet' : 'ctag--info'}`}>{status}</span>
@@ -1171,18 +1172,18 @@ function Lapses({ view }: { view: CompanyRecordView }) {
   );
 }
 
-function Changes({ view }: { view: CompanyRecordView }) {
+export function Changes({ view }: { view: CompanyRecordView }) {
   const t = useT();
   if (!view.changes.length) return null;
   return (
     <ConsoleFold title={t('tower.company.s.changes')} hint={changesHint(view.changes, when, t)}>
-      <Listing rows={view.changes} words={(c) => [c.by, c.what, c.to, when(c.at)]}>
+      <Listing rows={view.changes} words={(c) => [quoteWho(c.by, c.byStaff, t), c.what, c.to, when(c.at)]}>
         {(shown) => (
       <table class="ctbl">
         <tbody>
           {shown.map((c, i) => (
             <tr key={i}>
-              <td class="ctbl__sub">{t('tower.company.change.by', { who: c.by, when: when(c.at) })}</td>
+              <td class="ctbl__sub">{t('tower.company.change.by', { who: quoteWho(c.by, c.byStaff, t), when: when(c.at) })}</td>
               <td>{t('tower.company.change.line', { what: c.what, to: c.to })}</td>
             </tr>
           ))}

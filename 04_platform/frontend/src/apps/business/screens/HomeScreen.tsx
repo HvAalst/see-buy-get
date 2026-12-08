@@ -10,6 +10,7 @@ import { DOCUMENT_LABEL, type CompanyDocument } from '../../tower/company';
 import type { BusinessClient, BusinessView } from '../api';
 import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { uploadHint } from '../../../shared/upload';
+import { quoteWho } from '../../../shared/quote';
 import { checkStep, mayManage, sectionsFor, type Section } from '../logic';
 import type { BusinessActions } from '../useBusinessApp';
 import { CHECK_LABEL } from './ChooseScreen';
@@ -145,7 +146,7 @@ export function HomeScreen({ business, actions, client }: { business: BusinessVi
                       {doc ? (
                         <>
                           <span class={ctag(STATUS_TONE[doc.status])}>{t(STATUS_LABEL[doc.status])}</span>{' '}
-                          {doc.status === 'rejected' && doc.rejectionReason ? doc.rejectionReason : t('business.paper.added', { who: doc.uploadedBy, when: doc.uploadedAt.slice(0, 10) })}
+                          {doc.status === 'rejected' && doc.rejectionReason ? doc.rejectionReason : t('business.paper.added', { who: quoteWho(doc.uploadedBy, doc.uploadedByStaff, t), when: doc.uploadedAt.slice(0, 10) })}
                         </>
                       ) : (
                         t(kind === 'representative_id' ? 'business.paper.idHint' : 'business.paper.certHint')

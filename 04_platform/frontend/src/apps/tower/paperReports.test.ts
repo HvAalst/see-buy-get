@@ -13,7 +13,7 @@ const aCase = (over: Partial<PaperCase> = {}): PaperCase => ({
   answerBy: WEEK,
   strikeFrom: WEEK,
   state: 'open',
-  reports: [{ reportId: 'pr_1', at: AT, category: 'expired', note: 'The register shows it expired.', by: 'Amina Otieno', role: 'SeeBuyGet staff', evidenceId: 'ev_1' }],
+  reports: [{ reportId: 'pr_1', at: AT, category: 'expired', note: 'The register shows it expired.', by: 'Amina Otieno', role: 'staff', evidenceId: 'ev_1' }],
   ...over,
 });
 const say = ((key: string, vars?: Record<string, string | number>) => `${key}${vars ? ':' + Object.values(vars).join(',') : ''}`) as never;

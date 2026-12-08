@@ -4,7 +4,8 @@ import { Listing } from '../../../shared/ui/Listing';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { ConsoleDetail } from '../ConsoleDetail';
-import { CASE_LABEL, CASE_TONE, CATEGORY_LABEL, caseSub, isWaiting, strikeStep, type PaperCase } from '../paperReports';
+import { CASE_LABEL, CASE_TONE, CATEGORY_LABEL, caseSub, isWaiting, reporterRoleSaid, strikeStep, type PaperCase } from '../paperReports';
+import { quoteWho } from '../../../shared/quote';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { tabAtTheTap } from '../../../shared/openPage';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
@@ -84,7 +85,7 @@ function Rows({ rows, onOpen }: { rows: PaperCase[]; onOpen: (caseId: string) =>
   );
 }
 
-function CaseDetail({ caseId, state, actions, onClose }: { caseId: string; state: TowerState; actions: TowerActions; onClose: () => void }) {
+export function CaseDetail({ caseId, state, actions, onClose }: { caseId: string; state: TowerState; actions: TowerActions; onClose: () => void }) {
   const t = useT();
   const client = actions.client();
   const me = state.who?.name;
@@ -149,7 +150,7 @@ function CaseDetail({ caseId, state, actions, onClose }: { caseId: string; state
         </div>
         <dl class="cons__facts">
           <Fact k={t('tower.paperReport.fact.company')} v={row.company} />
-          <Fact k={t('tower.paperReport.fact.paper')} v={row.paper.title} hint={t('tower.paperReport.fact.putBy', { who: row.paper.uploadedBy, when: when(row.paper.uploadedAt) })} />
+          <Fact k={t('tower.paperReport.fact.paper')} v={row.paper.title} hint={t('tower.paperReport.fact.putBy', { who: quoteWho(row.paper.uploadedBy, row.paper.uploadedByStaff, t), when: when(row.paper.uploadedAt) })} />
           {row.claimed ? <Fact k={t('tower.paperReport.fact.was')} v={row.claimed.was} /> : null}
           {row.claimed ? <Fact k={t('tower.paperReport.fact.now')} v={row.claimed.now} /> : null}
           <Fact k={t('tower.paperReport.fact.counts')} v={t(row.paper.status === 'declared' || row.paper.status === 'verified' ? 'tower.paperReport.fact.countsYes' : 'tower.paperReport.fact.countsNo', { status: row.paper.status.replace(/_/g, ' ') })} />
@@ -173,7 +174,7 @@ function CaseDetail({ caseId, state, actions, onClose }: { caseId: string; state
           <div key={r.reportId} class="twr-said">
             <p class="cfield__label">
               {t(CATEGORY_LABEL[r.category])} · {r.by ?? ''}
-              {r.role ? `, ${r.role}` : ''} · {when(r.at)}
+              {reporterRoleSaid(r.role, t) ? `, ${reporterRoleSaid(r.role, t)}` : ''} · {when(r.at)}
             </p>
             <p class="cons__lede">{r.note}</p>
             {r.evidenceId ? (

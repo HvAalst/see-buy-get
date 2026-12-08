@@ -65,7 +65,8 @@ describe('a company’s paper is reported, answered, dismissed or struck', () =>
   };
   const AMINA = { name: 'Amina Otieno', key: 'operator:amina' };
   const BARAKA = { name: 'Baraka Mwangi', key: 'operator:baraka' };
-  const staffReporter = (s: { name: string; key: string }) => ({ key: s.key, name: s.name, role: 'SeeBuyGet staff' });
+  // 2026-12-08 — the side as a code; the console says it in its reader's language (no English kept in the record).
+  const staffReporter = (s: { name: string; key: string }) => ({ key: s.key, name: s.name, role: 'staff' as const });
   const COURIER = { kind: 'courier', number: 'CA/CL/0042', issuer: 'Communications Authority', expiresAt: '2026-10-01' };
   const licence = () => entities.recordOf(KE).licences[0];
   const mailed = (address: string, template: string) => outbox.recent(address).filter((m) => m.template === template);
@@ -106,7 +107,7 @@ describe('a company’s paper is reported, answered, dismissed or struck', () =>
       paper: { kind: 'licence', relatesTo: 'CA/CL/0042', status: 'declared', uploadedBy: 'Wanjiru Kamau' },
       claimed: { was: 'courier licence CA/CL/0042, good until 2026-10-01', now: 'courier licence CA/CL/0042, good until 2027-10-01', by: 'Wanjiru Kamau' },
     });
-    expect(c.reports).toEqual([{ reportId: made.reportId, at: new Date(NOW).toISOString(), category: 'expired', note: expect.stringContaining('public register'), by: 'Amina Otieno', role: 'SeeBuyGet staff', evidenceId: expect.stringMatching(/^ev_/) }]);
+    expect(c.reports).toEqual([{ reportId: made.reportId, at: new Date(NOW).toISOString(), category: 'expired', note: expect.stringContaining('public register'), by: 'Amina Otieno', role: 'staff', evidenceId: expect.stringMatching(/^ev_/) }]);
     const file = reports.evidenceFile(c.caseId, c.reports[0].evidenceId!);
     expect(file).toMatchObject({ contentType: 'image/png', intact: true });
     expect(file.fingerprint).toMatch(/^[0-9a-f]{64}$/);
@@ -127,6 +128,22 @@ describe('a company’s paper is reported, answered, dismissed or struck', () =>
     expect(JSON.stringify(theirs)).not.toContain('Amina');
   });
 
+  it('a paper SeeBuyGet staff put on record: staff read who; the company reads that staff did, never the name (2026-12-08)', async () => {
+    const wanjiru = anAdmin(KE, 'Wanjiru Kamau');
+    const cert = documents.upload({ entityId: KE, kind: 'certificate_of_incorporation', title: 'Certificate', dataUrl: pdf('certificate by staff'), by: 'Amina Otieno', byStaff: true }, NOW - 90 * DAY);
+    documents.verify(KE, cert.documentId, 'Baraka Mwangi', NOW - 89 * DAY);
+    await reportIt(cert.documentId, BARAKA);
+    expect(reports.list()[0].paper).toMatchObject({ uploadedBy: 'Amina Otieno', uploadedByStaff: true });
+    const [theirs] = reports.forEntity(KE, 'company');
+    expect(theirs.paper).toMatchObject({ kind: 'certificate_of_incorporation', uploadedByStaff: true });
+    expect(theirs.paper.uploadedBy).toBeUndefined();
+    expect(JSON.stringify(theirs)).not.toMatch(/Amina|Baraka/);
+    // Its own person's paper keeps its name.
+    const own = await renewed(wanjiru);
+    await reportIt(own.documentId, BARAKA);
+    expect(reports.forEntity(KE, 'company').find((c) => c.documentId === own.documentId)!.paper.uploadedBy).toBe('Wanjiru Kamau');
+  });
+
   it('what is reported is a paper that COUNTS, of a company that keeps its own — in words, and with what shows it', async () => {
     const wanjiru = anAdmin(KE, 'Wanjiru Kamau');
     const paper = await renewed(wanjiru);
@@ -136,7 +153,7 @@ describe('a company’s paper is reported, answered, dismissed or struck', () =>
     await expect(reports.report({ ...good, evidenceDataUrl: undefined }, NOW)).rejects.toMatchObject({ code: 'FIELD_REQUIRED' });
     await expect(reports.report({ ...good, category: 'i-do-not-like-them' }, NOW)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
     await expect(reports.report({ ...good, evidenceDataUrl: 'data:text/plain;base64,aGVsbG8gd29ybGQ=' }, NOW)).rejects.toMatchObject({ code: 'UNSUPPORTED_MEDIA' });
-    await expect(reports.report({ ...good, reporter: { key: '', name: 'Nobody', role: 'nobody' } }, NOW)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(reports.report({ ...good, reporter: { key: '', name: 'Nobody', role: 'staff' } }, NOW)).rejects.toMatchObject({ code: 'FORBIDDEN' });
     await expect(reports.report({ ...good, documentId: 'doc_nope' }, NOW)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     // Refused, every one of them, with nothing kept and nobody told.
     expect(reports.list()).toEqual([]);

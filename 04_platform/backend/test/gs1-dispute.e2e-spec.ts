@@ -124,7 +124,12 @@ describe('a GS1 prefix disputed, over the wire', () => {
     // The prefix moved: both Acme companies stop printing under it, Genuine prints past every number printed there.
     expect((await http().get('/v1/sbg/business/me').set(bearer(acme)).expect(200)).body.gs1).toBeUndefined();
     expect((await http().get('/v1/sbg/business/me').set(bearer(sub)).expect(200)).body.gs1).toBeUndefined();
-    expect((await http().get('/v1/sbg/business/me').set(bearer(genuine)).expect(200)).body.gs1).toMatchObject({ companyPrefix: P, extensionDigit: 4 });
+    const awarded = (await http().get('/v1/sbg/business/me').set(bearer(genuine)).expect(200)).body.gs1;
+    expect(awarded).toMatchObject({ companyPrefix: P, extensionDigit: 4 });
+    // 2026-12-08 — given by staff on a dispute: the business reads that SeeBuyGet staff did it — no name, no English kept.
+    expect(awarded.setByStaff).toBe(true);
+    expect(awarded.setBy).toBeUndefined();
+    expect(JSON.stringify(awarded)).not.toMatch(/amina|brian|SeeBuyGet staff/i);
     expect(await postLoad(genuine, 1)).toEqual([ssccOf(P, 4, 2)]);
     expect((await http().post('/v1/sbg/business/me/gs1').set(bearer(acme)).send({ companyPrefix: P, extensionDigit: 7 }).expect(409)).body.detail).toMatch(/SeeBuyGet staff decided/);
     expect((await http().get('/v1/sbg/business/me/gs1/disputes').set(bearer(acme)).expect(200)).body.items[0]).toMatchObject({ state: 'decided', decided: { mine: false, reason: 'The GS1 licence for this prefix is in Genuine Goods’ name' } });

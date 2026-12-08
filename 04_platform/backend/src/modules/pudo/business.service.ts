@@ -8,7 +8,7 @@ import { AuthService } from '../../foundation/auth/auth.service';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { CompanyDocumentService } from '../../foundation/entity/company-documents.service';
-import { BUSINESS_ACTIVITIES, type BusinessActivity, type BusinessVerification, type Entity } from '../../foundation/entity/entity.types';
+import { BUSINESS_ACTIVITIES, type BusinessActivity, type BusinessVerification, type ChangeHand, type Entity } from '../../foundation/entity/entity.types';
 import { HandleService } from '../../foundation/handle/handle.service';
 import { MailService } from '../../foundation/mail/mail.service';
 import { hashPhone, isPlausiblePhone, normalizePhone } from '../../foundation/identity/phone';
@@ -207,7 +207,7 @@ export class BusinessService {
 
   private gs1Of(entityId: string): { gs1?: BusinessGs1View } {
     const s = this.codes?.of(entityId);
-    return s ? { gs1: { companyPrefix: s.companyPrefix, extensionDigit: s.extensionDigit, left: this.codes!.left(entityId) ?? 0, setAt: s.setAt, setBy: s.setBy } } : {};
+    return s ? { gs1: { companyPrefix: s.companyPrefix, extensionDigit: s.extensionDigit, left: this.codes!.left(entityId) ?? 0, setAt: s.setAt, ...(s.setBy ? { setBy: s.setBy } : {}), ...(s.setByStaff ? { setByStaff: true } : {}) } } : {};
   }
 
   /**
@@ -481,10 +481,10 @@ export class BusinessService {
     if (unverified.length) throw refused('INVALID_STATE', said('refuse.business.verifyTheRegistrationCertificateAnd'), { unverified });
     const now = new Date().toISOString();
     if (v.state === 'asked') {
-      return this.setCheck(entityId, { ...v, state: 'checking', firstBy: staff.name, firstById: staff.key, firstAt: now }, staff.name);
+      return this.setCheck(entityId, { ...v, state: 'checking', firstBy: staff.name, firstById: staff.key, firstAt: now }, { name: staff.name, byStaff: true });
     }
     if (v.firstById === staff.key) throw refused('CONFLICT', said('refuse.business.aSecondMemberOfStaff'));
-    const done = this.setCheck(entityId, { ...v, state: 'verified', verifiedBy: staff.name, verifiedAt: now }, staff.name);
+    const done = this.setCheck(entityId, { ...v, state: 'verified', verifiedBy: staff.name, verifiedAt: now }, { name: staff.name, byStaff: true });
     // Its public address, from the name two people just checked. The sweep would issue the same one later; issuing it
     // here means the email the owners are about to read can point at a page that already exists.
     this.handles.issue({ kind: 'company', id: done.entityId, name: done.name, country: done.jurisdiction });
@@ -499,7 +499,7 @@ export class BusinessService {
     if (!why) throw refused('FIELD_REQUIRED', said('refuse.business.sayWhyABusinessCannot'), { field: 'reason' });
     const v = entity.business!.verification;
     if (v.state !== 'asked' && v.state !== 'checking') throw refused('INVALID_STATE', said('refuse.business.isNotWaitingToBe', { name: entity.name }));
-    const done = this.setCheck(entityId, { state: 'refused', askedAt: v.askedAt, askedBy: v.askedBy, refusedBy: staff.name, refusedAt: new Date().toISOString(), reason: why }, staff.name);
+    const done = this.setCheck(entityId, { state: 'refused', askedAt: v.askedAt, askedBy: v.askedBy, refusedBy: staff.name, refusedAt: new Date().toISOString(), reason: why }, { name: staff.name, byStaff: true });
     this.tellOwners(done, 'refused');
     return done;
   }
@@ -562,7 +562,8 @@ export class BusinessService {
       .find((d) => d.kind === kind && (status ? d.status === status : d.status === 'awaiting_verification' || d.status === 'verified'));
   }
 
-  private setCheck(entityId: string, verification: BusinessVerification, by: string): Entity {
+  /** `by`: the business's own person asking, or staff checking (marked, so the business reads "SeeBuyGet staff" in its history). */
+  private setCheck(entityId: string, verification: BusinessVerification, by: ChangeHand): Entity {
     return this.entities.updateBusiness(entityId, { profile: { verification } }, by, 'verification');
   }
 

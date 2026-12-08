@@ -10,6 +10,7 @@ import { Gs1DisputesPanel } from './Gs1DisputesPanel';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { tabAtTheTap } from '../../../shared/openPage';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import { quoteWho } from '../../../shared/quote';
 import type { SbgError } from '../../../lib/sbg';
 
 const STATE_LABEL: Record<BusinessRow['state'], MessageKey> = {
@@ -247,7 +248,7 @@ function BusinessDetail({ row, state, actions, onClose }: { row: BusinessRow; st
                           ? t('tower.biz.paper.verified', { who: doc.verifiedBy ?? '—' })
                           : doc.status === 'rejected'
                             ? t('tower.biz.paper.rejected', { reason: doc.rejectionReason ?? '' })
-                            : t('tower.biz.paper.waiting', { who: doc.uploadedBy, when: doc.uploadedAt.slice(0, 10) })
+                            : t('tower.biz.paper.waiting', { who: quoteWho(doc.uploadedBy, doc.uploadedByStaff, t), when: doc.uploadedAt.slice(0, 10) })
                         : t('tower.biz.paper.none')}
                     </span>
                   </span>

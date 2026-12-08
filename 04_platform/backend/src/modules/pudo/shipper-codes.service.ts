@@ -29,7 +29,13 @@ export interface ShipperGs1 {
   companyPrefix: string;
   extensionDigit: number;
   setAt: string;
-  setBy: string;
+  /** Who of the business (or the forwarder, or the store) set it. Absent where staff gave it on a dispute: `setByStaff`. */
+  setBy?: string;
+  /**
+   * 2026-12-08 — SeeBuyGet staff gave it, deciding a dispute (the staff-names sweep, family D): the two members' names stay on
+   * the dispute, which staff read; the business reads that SeeBuyGet staff did it, and no name.
+   */
+  setByStaff?: true;
 }
 
 /** The SSCCs one load's packages were given: in package order, under the prefix as it was then. */
@@ -162,9 +168,9 @@ export class ShipperCodesService {
    * STAFF DECIDED THE PREFIX IS THE CLAIMANT'S: the others stop printing under it (their loads keep the codes they were
    * given), the claimant prints under the digit it asked for — carrying on past every number already printed there.
    */
-  award(companyPrefix: string, extensionDigit: number, toEntityId: string, fromEntityIds: string[], disputeId: string, by: string, now: number = Date.now()): void {
+  award(companyPrefix: string, extensionDigit: number, toEntityId: string, fromEntityIds: string[], disputeId: string, now: number = Date.now()): void {
     for (const id of fromEntityIds) if (this.settings.get(id)?.companyPrefix === companyPrefix) this.settings.delete(id);
-    this.settings.set(toEntityId, { entityId: toEntityId, companyPrefix, extensionDigit, setAt: new Date(now).toISOString(), setBy: by });
+    this.settings.set(toEntityId, { entityId: toEntityId, companyPrefix, extensionDigit, setAt: new Date(now).toISOString(), setByStaff: true });
     this.owners.set(companyPrefix, { companyPrefix, entityIds: [toEntityId], disputeId, decidedAt: new Date(now).toISOString() });
   }
 

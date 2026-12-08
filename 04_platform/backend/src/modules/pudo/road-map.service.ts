@@ -1,7 +1,7 @@
 import { Inject, Injectable, Optional, type OnModuleInit } from '@nestjs/common';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { EntityService } from '../../foundation/entity/entity.service';
-import type { Entity } from '../../foundation/entity/entity.types';
+import { handName, type ChangeHand, type Entity } from '../../foundation/entity/entity.types';
 import { haversineKm } from './geo';
 import { MdpService } from './mdp.service';
 import type { Mdp } from './pudo.types';
@@ -124,7 +124,8 @@ export class RoadMapService implements OnModuleInit {
   }
 
   /** The proposal made the map being looked at — again, over any changes staff made to the last. */
-  propose(entityId: string, by: string, now: number = Date.now()): RoadMapView {
+  propose(entityId: string, hand: ChangeHand, now: number = Date.now()): RoadMapView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const s = this.stored(company);
     const hubs = this.hubsOf(company);
@@ -133,12 +134,13 @@ export class RoadMapService implements OnModuleInit {
     const plan = proposeRoadPlan(hubs, this.kmOver(hubs), minKm);
     s.draft = { ...plan, added: [], removed: [], hubs: hubs.map((h) => h.mdpId), minKm, by, at: new Date(now).toISOString() };
     this.save(s);
-    this.entities.noteChange(company.entityId, { by, what: 'roadMap', from: 'the road map', to: `proposed: ${plan.stops.length} stops, ${Object.keys(plan.local).length} local only, ${plan.links.length} roads between stops` });
+    this.entities.noteChange(company.entityId, { by: hand, what: 'roadMap', from: 'the road map', to: `proposed: ${plan.stops.length} stops, ${Object.keys(plan.local).length} local only, ${plan.links.length} roads between stops` });
     return this.view(entityId, now);
   }
 
   /** A hub made a stop, or local only (carried by its nearest stop), on the map being looked at. */
-  setRole(entityId: string, mdpId: string, role: 'stop' | 'local', by: string, now: number = Date.now()): RoadMapView {
+  setRole(entityId: string, mdpId: string, role: 'stop' | 'local', hand: ChangeHand, now: number = Date.now()): RoadMapView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const s = this.stored(company);
     const hubs = this.hubsOf(company);
@@ -151,12 +153,13 @@ export class RoadMapService implements OnModuleInit {
     if (!stops.size) throw refused('INVALID_STATE', said('refuse.roadMap.aRoadMapKeepsAt'));
     s.draft = this.remade(draft, [...stops].sort(), hubs, by, now);
     this.save(s);
-    this.entities.noteChange(company.entityId, { by, what: 'roadMap', from: hub.name, to: role === 'stop' ? 'a stop on the road' : 'local only' });
+    this.entities.noteChange(company.entityId, { by: hand, what: 'roadMap', from: hub.name, to: role === 'stop' ? 'a stop on the road' : 'local only' });
     return this.view(entityId, now);
   }
 
   /** A road between two stops added, or taken away, on the map being looked at. */
-  setLink(entityId: string, a: string, b: string, on: boolean, by: string, now: number = Date.now()): RoadMapView {
+  setLink(entityId: string, a: string, b: string, on: boolean, hand: ChangeHand, now: number = Date.now()): RoadMapView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const s = this.stored(company);
     const hubs = this.hubsOf(company);
@@ -171,24 +174,26 @@ export class RoadMapService implements OnModuleInit {
     s.draft = this.remade({ ...draft, added, removed }, draft.stops, hubs, by, now);
     this.save(s);
     const name = (id: string) => hubs.find((h) => h.mdpId === id)?.name ?? id;
-    this.entities.noteChange(company.entityId, { by, what: 'roadMap', from: `${name(x)} – ${name(y)}`, to: on ? 'neighbours on the road' : 'not neighbours' });
+    this.entities.noteChange(company.entityId, { by: hand, what: 'roadMap', from: `${name(x)} – ${name(y)}`, to: on ? 'neighbours on the road' : 'not neighbours' });
     return this.view(entityId, now);
   }
 
   /** The country's minimum distance between two stops (D1): the next proposal reads it. */
-  setMinKm(entityId: string, minKm: number, by: string, now: number = Date.now()): RoadMapView {
+  setMinKm(entityId: string, minKm: number, hand: ChangeHand, now: number = Date.now()): RoadMapView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const s = this.stored(company);
     const before = this.minKmOf(company, s);
     if (before === minKm) return this.view(entityId, now);
     s.minKm = minKm;
     this.save(s);
-    this.entities.noteChange(company.entityId, { by, what: 'roadMap', from: `stops at least ${before} km apart`, to: `stops at least ${minKm} km apart` });
+    this.entities.noteChange(company.entityId, { by: hand, what: 'roadMap', from: `stops at least ${before} km apart`, to: `stops at least ${minKm} km apart` });
     return this.view(entityId, now);
   }
 
   /** The map being looked at, put in force: one piece, every local hub carried by a stop. */
-  confirm(entityId: string, by: string, now: number = Date.now()): RoadMapView {
+  confirm(entityId: string, hand: ChangeHand, now: number = Date.now()): RoadMapView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const s = this.stored(company);
     if (!s.draft) throw refused('INVALID_STATE', said('refuse.roadMap.makeAProposalFirstThen'));
@@ -200,7 +205,7 @@ export class RoadMapService implements OnModuleInit {
     s.confirmed = { ...s.draft, confirmedBy: by, confirmedAt: new Date(now).toISOString() };
     delete s.draft;
     this.save(s);
-    this.entities.noteChange(company.entityId, { by, what: 'roadMap', from: 'the road map', to: `confirmed: ${s.confirmed.stops.length} stops, ${s.confirmed.links.length} roads between them` });
+    this.entities.noteChange(company.entityId, { by: hand, what: 'roadMap', from: 'the road map', to: `confirmed: ${s.confirmed.stops.length} stops, ${s.confirmed.links.length} roads between them` });
     return this.view(entityId, now);
   }
 

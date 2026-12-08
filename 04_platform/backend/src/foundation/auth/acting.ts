@@ -43,6 +43,15 @@ export function auditActor(actor: IntrospectionResult | undefined, override?: st
 }
 
 /**
+ * 2026-12-08 — THE SAME LABEL, WITH ITS SIDE (the staff-names sweep, family D): the name, and `byStaff` where the sign-in is
+ * staff's. For a record a company reads back — its change log — so its own people read their own names, and "SeeBuyGet
+ * staff" where staff did it, never a name of staff. The side comes from the sign-in, never from anything typed.
+ */
+export function auditHand(actor: IntrospectionResult | undefined, override?: string): { name: string; byStaff?: true } {
+  return { name: auditActor(actor, override), ...(actor?.role === 'operator' ? { byStaff: true as const } : {}) };
+}
+
+/**
  * THE PERSON BEHIND THE TOKEN — for the surfaces that belong to a human rather than to a role.
  *
  * A driver's avatar, their PIN, their address and the invites they have sent are not facts about the

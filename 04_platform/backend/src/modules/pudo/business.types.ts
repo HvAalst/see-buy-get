@@ -111,7 +111,9 @@ export class BusinessGs1View {
   /** How many codes are left under that prefix and digit. */
   @ApiProperty() left: number;
   @ApiProperty() setAt: string;
-  @ApiProperty() setBy: string;
+  /** Who of the business set it. Absent where SeeBuyGet staff gave it on a dispute (2026-12-08): `setByStaff` says so. */
+  @ApiPropertyOptional() setBy?: string;
+  @ApiPropertyOptional() setByStaff?: boolean;
 }
 
 export class BusinessView {

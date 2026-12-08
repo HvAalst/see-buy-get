@@ -38,6 +38,14 @@ import { refused } from '../../modules/pudo/notice-words/refuse';
 export const REPORT_CATEGORIES = ['expired', 'not_genuine', 'not_theirs', 'wrong_details', 'other'] as const;
 export type ReportCategory = (typeof REPORT_CATEGORIES)[number];
 
+/**
+ * 2026-12-08 — WHICH SIDE A REPORTER IS ON, as a code (the staff-names sweep, family D): SeeBuyGet staff, an administrator of the
+ * company or of the company above it, or a shop, hub, fleet, driver, store or business that contracts with it. The console says it in
+ * its reader's language; no English is kept in the record.
+ */
+export const REPORTER_ROLES = ['staff', 'admin', 'parentAdmin', 'shop', 'hub', 'fleet', 'driver', 'store', 'business'] as const;
+export type ReporterRole = (typeof REPORTER_ROLES)[number];
+
 /** What each category says, to the company it is said about. */
 export const REPORT_CATEGORY_WORDS: Record<ReportCategory, string> = {
   expired: 'it has run out, or been withdrawn',
@@ -74,7 +82,8 @@ export class PaperReportView {
   @ApiProperty() note: string;
   /** For staff only: who said it, and what they attached. The company is never told who. */
   @ApiPropertyOptional() by?: string;
-  @ApiPropertyOptional() role?: string;
+  /** Which side said it, as a code (`REPORTER_ROLES`): the console says it in its reader's language. */
+  @ApiPropertyOptional({ enum: REPORTER_ROLES }) role?: string;
   @ApiPropertyOptional() evidenceId?: string;
 }
 
@@ -84,7 +93,7 @@ export class PaperCaseView {
   @ApiProperty() company: string;
   @ApiProperty() documentId: string;
   /** The paper as it stands: its title, what it is for, and whether it still counts. */
-  @ApiProperty() paper: { title: string; kind: string; relatesTo?: string; status: string; uploadedBy: string; uploadedAt: string };
+  @ApiProperty() paper: { title: string; kind: string; relatesTo?: string; status: string; uploadedBy?: string; uploadedByStaff?: boolean; uploadedAt: string };
   /** What the paper was put on record WITH, where it came with a change: what the item was, and what it was made. */
   @ApiPropertyOptional() claimed?: { was: string; now: string; by: string; at: string };
   @ApiProperty() openedAt: string;
@@ -103,7 +112,7 @@ export interface Reporter {
   /** What tells one reporter from another: the key their sessions answer to. */
   key: string;
   name: string;
-  role: string;
+  role: ReporterRole;
 }
 
 @Injectable()
@@ -330,7 +339,16 @@ export class CompanyPaperReportService {
       entityId: c.entityId,
       company: entity.name,
       documentId: c.documentId,
-      paper: { title: document.title, kind: document.kind, ...(document.relatesTo ? { relatesTo: document.relatesTo } : {}), status: document.status, uploadedBy: document.uploadedBy, uploadedAt: document.uploadedAt },
+      // Who put it on record: for the company, its own person — never a name of staff (2026-12-08, as company-shown.ts).
+      paper: {
+        title: document.title,
+        kind: document.kind,
+        ...(document.relatesTo ? { relatesTo: document.relatesTo } : {}),
+        status: document.status,
+        ...(staff || !document.uploadedByStaff ? { uploadedBy: document.uploadedBy } : {}),
+        ...(document.uploadedByStaff ? { uploadedByStaff: true } : {}),
+        uploadedAt: document.uploadedAt,
+      },
       ...(declaration ? { claimed: { was: declaration.wasWords, now: declaration.nowWords, by: declaration.by, at: declaration.at } } : {}),
       openedAt: c.openedAt,
       answerBy: c.answerBy,

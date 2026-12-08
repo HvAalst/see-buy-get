@@ -485,8 +485,18 @@ export class EntityAdminView {
  */
 export class EntityChange {
   at: string;
-  /** The name the token carried, or the DID when a machine did it. Never a string from a request body. */
+  /**
+   * The name the token carried, or the DID when a machine did it. Never a string from a request body. Kept on every change;
+   * a reader who is not staff is not given it where SeeBuyGet staff made the change (2026-12-08, company-shown.ts).
+   */
+  @ApiPropertyOptional()
   by: string;
+  /**
+   * 2026-12-08 — SeeBuyGet staff made this change (the staff-names sweep, family D): from the sign-in that made it, never typed.
+   * A company's own people read "SeeBuyGet staff" from it, never a name of staff.
+   */
+  @ApiPropertyOptional()
+  byStaff?: boolean;
   @ApiProperty({ enum: ['rates', 'tax', 'cover', 'fee', 'topUpFee', 'amounts', 'carrierPapers', 'sealRules', 'custodyCaps', 'runPay', 'roadMap', 'hubDensity', 'hubList', 'hubFeeCeiling', 'hubBagUnitsMax', 'pricingMode', 'businessRates', 'zones', 'prices', 'catchments', 'created', 'record', 'activated', 'verification'] })
   what: 'rates' | 'tax' | 'cover' | 'fee' | 'topUpFee' | 'amounts' | 'carrierPapers' | 'sealRules' | 'custodyCaps' | 'runPay' | 'roadMap' | 'hubDensity' | 'hubList' | 'hubFeeCeiling' | 'hubBagUnitsMax' | 'pricingMode' | 'businessRates' | 'zones' | 'prices' | 'catchments' | 'created' | 'record' | 'activated' | 'verification';
   /** The lane it applies to; absent means the company's default for everything. */
@@ -495,6 +505,24 @@ export class EntityChange {
   /** The resolved figures before and after, as a short readable line ("2.00% → 3.50%"). */
   from: string;
   to: string;
+}
+
+/**
+ * 2026-12-08 — WHO MADE A CHANGE (the staff-names sweep, family D): a name, or a name with whether SeeBuyGet staff made it,
+ * from the sign-in (`auditHand`). Every writer of a company's change log takes one; a plain name is the company's own person.
+ */
+export type ChangeHand = string | { name: string; byStaff?: boolean };
+
+/** The name in a hand, as given. */
+export function handName(by: ChangeHand): string;
+export function handName(by: ChangeHand | undefined): string | undefined;
+export function handName(by: ChangeHand | undefined): string | undefined {
+  return typeof by === 'object' ? by.name : by;
+}
+
+/** Whether SeeBuyGet staff made it. */
+export function handIsStaff(by: ChangeHand | undefined): boolean {
+  return typeof by === 'object' && Boolean(by.byStaff);
 }
 
 export class EntityChanges {

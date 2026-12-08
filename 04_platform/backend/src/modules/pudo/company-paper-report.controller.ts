@@ -5,7 +5,7 @@ import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { recordKeeper } from '../../foundation/entity/company-declarations.service';
 import { CompanyDocumentService } from '../../foundation/entity/company-documents.service';
-import { CompanyPaperReportService, PaperCaseView, type Reporter } from '../../foundation/entity/company-paper-reports.service';
+import { CompanyPaperReportService, PaperCaseView, type Reporter, type ReporterRole } from '../../foundation/entity/company-paper-reports.service';
 import { lapsesAt } from '../../foundation/entity/company-record.types';
 import { EntityService } from '../../foundation/entity/entity.service';
 import type { Entity } from '../../foundation/entity/entity.types';
@@ -188,10 +188,10 @@ export class CompanyPaperReportController {
   private connected(actor: IntrospectionResult, entityId: string, typed?: string): Reporter {
     if (actor?.role === 'operator') {
       const staff = staffOf(actor, typed);
-      return { key: staff.key, name: staff.name, role: 'SeeBuyGet staff' };
+      return { key: staff.key, name: staff.name, role: 'staff' };
     }
     if (actor?.role === 'entity_admin' && actor.actorName && this.entities.mayAdminister(actor.tenant, entityId)) {
-      return { key: actor.revocationKey ?? `administrator:${actor.actorName}`, name: actor.actorName, role: actor.tenant === entityId ? 'an administrator of the company' : 'an administrator of the company above it' };
+      return { key: actor.revocationKey ?? `administrator:${actor.actorName}`, name: actor.actorName, role: actor.tenant === entityId ? 'admin' : 'parentAdmin' };
     }
     throw refused('NOT_FOUND', said('refuse.companyPaperReportDoor.noSuchCompany', { entityId }));
   }
@@ -208,31 +208,31 @@ export class CompanyPaperReportController {
     if (!did) return undefined;
     let entityId: string | undefined;
     let name: string | undefined;
-    let role = '';
+    let role: ReporterRole | undefined;
     try {
       if (actor.role === 'agent') {
         const shop = this.agents.find(did);
-        if (shop) [entityId, name, role] = [this.agents.entityIdOrNone(shop), shop.shopName, 'a shop that contracts with the company'];
+        if (shop) [entityId, name, role] = [this.agents.entityIdOrNone(shop), shop.shopName, 'shop'];
       } else if (actor.role === 'mdp') {
         const hub = this.mdps.list().find((m) => m.did === did);
-        if (hub) [entityId, name, role] = [this.mdps.entityIdOrNone(hub), hub.name, 'a hub that contracts with the company'];
+        if (hub) [entityId, name, role] = [this.mdps.entityIdOrNone(hub), hub.name, 'hub'];
       } else if (actor.role === 'fleet_manager') {
         const fleet = this.managers.list().find((m) => m.did === did);
-        if (fleet) [entityId, name, role] = [this.managers.entityIdOrNone(fleet), fleet.companyName, 'a fleet that contracts with the company'];
+        if (fleet) [entityId, name, role] = [this.managers.entityIdOrNone(fleet), fleet.companyName, 'fleet'];
       } else if (actor.role === 'driver') {
-        [entityId, name, role] = [this.drivers.payeeOrNone(did).entityId, this.drivers.get(did).displayName, 'a driver who works under the company'];
+        [entityId, name, role] = [this.drivers.payeeOrNone(did).entityId, this.drivers.get(did).displayName, 'driver'];
       } else if (actor.role === 'genesis') {
         const store = this.vendors.byDid(did);
-        if (store) [entityId, name, role] = [this.vendors.entityIdOrNone(store), store.name, 'a store that ships through the company'];
+        if (store) [entityId, name, role] = [this.vendors.entityIdOrNone(store), store.name, 'store'];
       } else if (actor.role === 'business') {
         const business = this.entities.find(actor.tenant ?? '');
-        if (business?.kind === 'business') [entityId, name, role] = [this.entities.forJurisdiction(business.jurisdiction)?.entityId, business.name, 'a business in the company’s country'];
+        if (business?.kind === 'business') [entityId, name, role] = [this.entities.forJurisdiction(business.jurisdiction)?.entityId, business.name, 'business'];
       }
     } catch {
       return undefined; // a sign-in whose own record is gone contracts with nobody
     }
     const entity = entityId ? this.entities.find(entityId) : undefined;
-    if (!entity || !name || recordKeeper(entity) !== 'company') return undefined;
+    if (!entity || !name || !role || recordKeeper(entity) !== 'company') return undefined;
     return { entity, reporter: { key: `${actor.role}:${actor.role === 'business' ? actor.tenant : did}`, name, role } };
   }
 

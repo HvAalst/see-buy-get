@@ -523,6 +523,41 @@ describe('a customer’s business, over the wire', () => {
     const done = await http().post(`/v1/sbg/businesses/${entityId}/approve`).set(bearer(brian)).send({}).expect(201);
     expect(done.body).toMatchObject({ state: 'verified', firstBy: `amina ${tag}`, verifiedBy: `brian ${tag}` });
 
+    // 2026-12-08 — THE STAFF-NAMES SWEEP, family D, group 3: the business reads its own record — its papers, its history and
+    // the places it keeps — with its own people's names, and that SeeBuyGet staff did what staff did; never a name of staff.
+    const staffNames = new RegExp(`amina ${tag}|brian ${tag}`);
+    const byStaff = (await http().post(`/v1/sbg/entities/${entityId}/documents`).set(bearer(amina)).send({ kind: 'tax_registration_certificate', title: 'tax', dataUrl: pdf(`${tag}-tax-by-staff`) }).expect(201)).body;
+    expect(byStaff).toMatchObject({ uploadedBy: `amina ${tag}`, uploadedByStaff: true });
+    await http().post(`/v1/sbg/entities/${entityId}/sites`).set(bearer(amina)).send({ kind: 'port', name: `Djibouti port ${tag}`, location: { lat: 11.6, lng: 43.14 } }).expect(201);
+    await http().post(`/v1/sbg/entities/${entityId}/sites`).set(bearer(biz)).send({ kind: 'delivery', name: `Our yard ${tag}`, location: { lat: 9.0, lng: 38.75 } }).expect(201);
+    const bizRecord = (await http().get(`/v1/sbg/entities/${entityId}/record`).set(bearer(biz)).expect(200)).body;
+    expect(JSON.stringify(bizRecord.documents)).not.toMatch(staffNames);
+    expect(JSON.stringify(bizRecord.changes)).not.toMatch(staffNames);
+    const paperOf = (record: { documents: Array<Record<string, unknown>> }, id: string) => record.documents.find((d) => d.documentId === id)!;
+    expect(paperOf(bizRecord, byStaff.documentId)).toMatchObject({ uploadedByStaff: true, mine: false });
+    expect(paperOf(bizRecord, byStaff.documentId).uploadedBy).toBeUndefined();
+    expect(paperOf(bizRecord, docs[0])).toMatchObject({ status: 'verified', uploadedBy: expect.any(String) });
+    expect(paperOf(bizRecord, docs[0]).verifiedBy).toBeUndefined();
+    // Its history: its own person asked for the check by name; staff's two steps read "SeeBuyGet staff".
+    const checks = bizRecord.changes.filter((c: { what: string }) => c.what === 'verification');
+    expect(checks.map((c: { to: string; by?: string; byStaff?: boolean }) => [c.to, c.by === undefined, c.byStaff === true])).toEqual([
+      ['verified', true, true],
+      ['checking', true, true],
+      ['asked', false, false],
+    ]);
+    const sitesOwn = (await http().get(`/v1/sbg/entities/${entityId}/sites`).set(bearer(biz)).expect(200)).body.sites;
+    expect(JSON.stringify(sitesOwn)).not.toMatch(staffNames);
+    expect(sitesOwn.find((s: { kind: string }) => s.kind === 'port')).toMatchObject({ createdByStaff: true });
+    expect(sitesOwn.find((s: { kind: string }) => s.kind === 'delivery')).toMatchObject({ createdBy: expect.any(String) });
+    expect(sitesOwn.find((s: { kind: string }) => s.kind === 'delivery').createdByStaff).toBeUndefined();
+    // Staff read every name.
+    const staffRecord = (await http().get(`/v1/sbg/entities/${entityId}/record`).set(bearer(brian)).expect(200)).body;
+    expect(paperOf(staffRecord, byStaff.documentId)).toMatchObject({ uploadedBy: `amina ${tag}` });
+    expect(paperOf(staffRecord, docs[0])).toMatchObject({ verifiedBy: `amina ${tag}` });
+    expect(staffRecord.changes.find((c: { to: string }) => c.to === 'verified')).toMatchObject({ by: `brian ${tag}`, byStaff: true });
+    const sitesStaff = (await http().get(`/v1/sbg/entities/${entityId}/sites`).set(bearer(brian)).expect(200)).body.sites;
+    expect(sitesStaff.find((s: { kind: string }) => s.kind === 'port')).toMatchObject({ createdBy: `amina ${tag}`, createdByStaff: true });
+
     expect(await findable()).toBe(true);
     const me = await http().get('/v1/sbg/business/me').set(bearer(biz)).expect(200);
     expect(me.body.check.state).toBe('verified');

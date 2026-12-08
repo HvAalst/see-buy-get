@@ -267,6 +267,8 @@ export class CompanyDeclarationService {
     const entity = this.entities.get(entityId);
     const { document } = this.documents.strike(entityId, documentId, by, reason, now);
     const record = this.entities.recordOf(entityId);
+    // In the company's history as staff's (2026-12-08): its administrators read "SeeBuyGet staff", never the two names.
+    const staff = { name: by, byStaff: true };
     const declaration = this.ofDocument(documentId);
 
     if (declaration?.after) {
@@ -277,7 +279,7 @@ export class CompanyDeclarationService {
       if (at < 0) return { effect: `${entity.name}’s record no longer carried what this paper was for.`, effectSaid: said('mail.record.effect.gone', { company: entity.name }), document };
       const before = declaration.before;
       const next = before ? items.map((i, n) => (n === at ? before : i)) : items.filter((_, n) => n !== at);
-      this.entities.updateRecord(entityId, { [section]: next }, by, { from: declaration.nowWords, to: before ? `struck — back as it was: ${declaration.wasWords}` : 'struck — taken off the record' });
+      this.entities.updateRecord(entityId, { [section]: next }, staff, { from: declaration.nowWords, to: before ? `struck — back as it was: ${declaration.wasWords}` : 'struck — taken off the record' });
       this.declarations.set(declaration.declarationId, { ...declaration, struckAt: new Date(now).toISOString() });
       return {
         effect: before ? `The record is back as it was: ${declaration.wasWords}.` : `Taken off the record: ${declaration.nowWords}.`,
@@ -295,7 +297,7 @@ export class CompanyDeclarationService {
       if (item && lapsesAt(String(item.expiresAt)) > now) {
         // Good THROUGH its date, so the day before today: from today it has run out, and what it permits is off.
         const cut = { ...item, expiresAt: new Date(now - 86_400_000).toISOString().slice(0, 10) };
-        this.entities.updateRecord(entityId, { [section]: items.map((i, n) => (n === at ? cut : i)) }, by, { from: itemWords(section, item), to: 'struck — counts as run out from today' });
+        this.entities.updateRecord(entityId, { [section]: items.map((i, n) => (n === at ? cut : i)) }, staff, { from: itemWords(section, item), to: 'struck — counts as run out from today' });
         return { effect: `It counts as run out from today: ${itemWords(section, item)}.`, effectSaid: said('mail.record.effect.runOut', { item: itemSaid(section, item) }), document };
       }
     }

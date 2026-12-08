@@ -8,6 +8,7 @@ import { weekOf } from './fleet-site.service';
 import type { SiteWeek } from './fleet-site.types';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
+import { handOf, type FloorHand } from './hub-floor-shown';
 
 /**
  * What a site is FOR — and these three are the CHAIN a container travels, which is why there are three.
@@ -36,7 +37,10 @@ export interface Site {
   address?: string;
   /** How the point was arrived at — shown, because a resolved address and a dropped pin are not the same claim. */
   from: 'pin' | 'address';
+  /** Who saved it: the company's own person, or SeeBuyGet staff (`createdByStaff`), whose name the company never reads (company-shown.ts). */
   createdBy: string;
+  /** 2026-12-08 — SeeBuyGet staff saved it for the company (the staff-names sweep): from the sign-in, never typed. */
+  createdByStaff?: true;
   createdAt: string;
   /**
    * WHEN GOODS ARE LOADED HERE, and how many trucks at once — the company's own word, for the carriers whose day plans
@@ -123,9 +127,10 @@ export class SiteService {
   declare(
     entityId: string,
     input: { kind: SiteKind; name: string; location?: GeoPoint; address?: string },
-    by: string,
+    by: FloorHand,
     now = Date.now(),
   ): Site {
+    const hand = handOf(by);
     const name = (input.name ?? '').trim();
     if (!name) throw refused('FIELD_REQUIRED', said('refuse.site.giveThePlaceAName'));
     if (!SITE_KINDS.includes(input.kind)) throw refused('VALIDATION_FAILED', said('refuse.site.aSiteIsAPort'));
@@ -160,7 +165,8 @@ export class SiteService {
       location,
       ...(address ? { address } : {}),
       from,
-      createdBy: by,
+      createdBy: hand.name,
+      ...(hand.byStaff ? { createdByStaff: true as const } : {}),
       createdAt: new Date(now).toISOString(),
     };
     this.sites.set(site.siteId, site);

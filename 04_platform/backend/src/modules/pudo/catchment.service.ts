@@ -2,7 +2,7 @@ import { Inject, Injectable, Optional, type OnModuleInit } from '@nestjs/common'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { EntityService } from '../../foundation/entity/entity.service';
-import type { Entity } from '../../foundation/entity/entity.types';
+import { handName, type ChangeHand, type Entity } from '../../foundation/entity/entity.types';
 import { haversineKm } from './geo';
 import { hubIsDown } from './hub-down.types';
 import { MdpService } from './mdp.service';
@@ -175,7 +175,8 @@ export class CatchmentService implements OnModuleInit {
   }
 
   /** Every zone no hub serves given the nearest of the country's hubs by road — a proposal, until a person keeps it. */
-  propose(entityId: string, by: string, now: number = Date.now()): CatchmentsView {
+  propose(entityId: string, hand: ChangeHand, now: number = Date.now()): CatchmentsView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const inForce = this.zones.setup(entityId, now).inForce;
     if (!inForce) throw refused('INVALID_STATE', said('refuse.catchment.publishTheCountrySZones'));
@@ -198,7 +199,7 @@ export class CatchmentService implements OnModuleInit {
     }
     if (proposed) {
       this.save(s);
-      this.entities.noteChange(company.entityId, { by, what: 'catchments', from: 'zones without a hub', to: `${proposed} zone${proposed === 1 ? '' : 's'} given the nearest hub by road (proposed)` });
+      this.entities.noteChange(company.entityId, { by: hand, what: 'catchments', from: 'zones without a hub', to: `${proposed} zone${proposed === 1 ? '' : 's'} given the nearest hub by road (proposed)` });
     }
     return this.view(entityId, now);
   }
@@ -207,7 +208,8 @@ export class CatchmentService implements OnModuleInit {
    * Staff (or the country's company) add a hub to a zone, or take it away — the zone it stands in too. Adding a hub staff
    * took away gives it back; adding a proposed one keeps it.
    */
-  setServing(entityId: string, code: string, mdpId: string, serve: boolean, by: string, now: number = Date.now()): CatchmentsView {
+  setServing(entityId: string, code: string, mdpId: string, serve: boolean, hand: ChangeHand, now: number = Date.now()): CatchmentsView {
+    const by = handName(hand);
     const company = this.company(entityId);
     const { zone, hub } = this.zoneAndHub(company, code, mdpId, now);
     const s = this.stored(company.entityId);
@@ -220,7 +222,7 @@ export class CatchmentService implements OnModuleInit {
       if (!(s.taken![code] ?? []).some((t) => t.mdpId === mdpId)) s.taken![code] = [...(s.taken![code] ?? []), { mdpId, by, at }];
     }
     this.save(s);
-    this.entities.noteChange(company.entityId, { by, what: 'catchments', from: `${zone.code} ${zone.name}`, to: `${hub.name} ${serve ? 'serves it' : 'taken away from it'}` });
+    this.entities.noteChange(company.entityId, { by: hand, what: 'catchments', from: `${zone.code} ${zone.name}`, to: `${hub.name} ${serve ? 'serves it' : 'taken away from it'}` });
     return this.view(entityId, now);
   }
 

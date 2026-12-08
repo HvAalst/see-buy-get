@@ -14,6 +14,9 @@ import {
   Entity,
   EntityChange,
   EntityPricing,
+  handIsStaff,
+  handName,
+  type ChangeHand,
   InsuranceRule,
   LanePricing,
   RateOrigin,
@@ -232,7 +235,7 @@ export class EntityService implements OnApplicationBootstrap {
    * Bounded twice over: each layer on its own, and their SUM, so three innocent-looking numbers cannot
    * add up to a rate that prices a market out of existence.
    */
-  setRates(entityId: string, input: { lane?: string; costOfRiskPct?: number | null; profitOnRiskPct?: number | null; marginPct?: number | null }, by?: string): Entity {
+  setRates(entityId: string, input: { lane?: string; costOfRiskPct?: number | null; profitOnRiskPct?: number | null; marginPct?: number | null }, by?: ChangeHand): Entity {
     const entity = this.requireOursToPrepare(entityId);
     const before = EntityService.resolveRates(entity, input.lane);
     const apply = (into: RateStack): RateStack => {
@@ -315,7 +318,7 @@ export class EntityService implements OnApplicationBootstrap {
    * fifth of the threshold has stopped recovering a cost and started being a tariff on being poor, which
    * is the outcome the free-above-a-threshold shape exists to prevent.
    */
-  setTopUpFee(entityId: string, rule: { freeAbove: number; amount: number } | null, by?: string): Entity {
+  setTopUpFee(entityId: string, rule: { freeAbove: number; amount: number } | null, by?: ChangeHand): Entity {
     const entity = this.requireOursToPrepare(entityId);
     const before = entity.topUpFee;
 
@@ -395,7 +398,7 @@ export class EntityService implements OnApplicationBootstrap {
    * one, a name this list does not have — and a parcel that costs nothing, because the price of a parcel is also the
    * float a shop must hold to take one in and the measure of its credit line: at zero both stop guarding anything.
    */
-  setAmounts(entityId: string, patch: Partial<Record<string, number | null>>, by?: string): Entity {
+  setAmounts(entityId: string, patch: Partial<Record<string, number | null>>, by?: ChangeHand): Entity {
     const entity = this.requireListKeeper(entityId);
     const before = resolveAmounts(entity.amounts);
     const own: Partial<Record<AmountKey, number>> = { ...(entity.amounts ?? {}) };
@@ -460,7 +463,7 @@ export class EntityService implements OnApplicationBootstrap {
    * And only a SISTER may charge. The group is not the merchant of record anywhere; letting it hold a
    * rate would imply it collects tax on transactions it is deliberately never a party to.
    */
-  setTax(entityId: string, input: { lane?: string; ratePct?: number | null; label?: string | null; registration?: string | null }, by?: string): Entity {
+  setTax(entityId: string, input: { lane?: string; ratePct?: number | null; label?: string | null; registration?: string | null }, by?: ChangeHand): Entity {
     const entity = this.requireOursToPrepare(entityId);
     const before = EntityService.resolveTax(entity, input.lane);
 
@@ -548,7 +551,7 @@ export class EntityService implements OnApplicationBootstrap {
    * refuse here. The premium is bounded because it is a charge, and a mistyped charge reaches somebody's
    * money.
    */
-  setInsurance(entityId: string, input: { lane?: string; premiumPct?: number | null; freeLimit?: number | null }, by?: string): Entity {
+  setInsurance(entityId: string, input: { lane?: string; premiumPct?: number | null; freeLimit?: number | null }, by?: ChangeHand): Entity {
     const entity = this.requireOursToPrepare(entityId);
     const before = EntityService.resolveInsurance(entity, input.lane);
 
@@ -614,7 +617,7 @@ export class EntityService implements OnApplicationBootstrap {
    * rule every time: a kind left out is not capped. Whole numbers, a start of at least one, lifted no sooner than it starts.
    * Saving what is already set is not a decision and is not logged as one.
    */
-  setCustodyCaps(entityId: string, caps: { shop?: { start: number; liftedAfter: number }; rider?: { start: number; liftedAfter: number } }, by?: string): Entity {
+  setCustodyCaps(entityId: string, caps: { shop?: { start: number; liftedAfter: number }; rider?: { start: number; liftedAfter: number } }, by?: ChangeHand): Entity {
     const entity = this.requireOursToPrepare(entityId);
     for (const [kind, c] of Object.entries(caps) as Array<['shop' | 'rider', { start: number; liftedAfter: number } | undefined]>) {
       if (!c) continue;
@@ -644,7 +647,7 @@ export class EntityService implements OnApplicationBootstrap {
    * papers are: "where do you require a seal" has a complete answer. Saving what is already set is not a decision and is
    * not logged as one.
    */
-  setSealRules(entityId: string, rules: { crossBorder: boolean; containers: boolean }, by?: string): Entity {
+  setSealRules(entityId: string, rules: { crossBorder: boolean; containers: boolean }, by?: ChangeHand): Entity {
     const entity = this.requireOursToPrepare(entityId);
     const before = EntityService.resolveSealRules(entity);
     const next = { crossBorder: Boolean(rules.crossBorder), containers: Boolean(rules.containers) };
@@ -677,7 +680,7 @@ export class EntityService implements OnApplicationBootstrap {
     return entity?.hubBagUnitsMax ?? HUB_BAG_UNITS_MAX_START;
   }
 
-  setHubBagUnitsMax(entityId: string, units: number, by?: string): Entity {
+  setHubBagUnitsMax(entityId: string, units: number, by?: ChangeHand): Entity {
     const entity = this.requireOursToPrepare(entityId);
     if (!Number.isInteger(units) || units < STANDARD_BAG_UNITS || units > HUB_BAG_UNITS_MAX_MOST) {
       throw new GlosError('INVALID_INPUT', `A hub's largest bag is a whole number of units from ${STANDARD_BAG_UNITS} (a standard bag) to ${HUB_BAG_UNITS_MAX_MOST}`);
@@ -697,7 +700,7 @@ export class EntityService implements OnApplicationBootstrap {
     return entity?.pricingMode === 'factors' ? 'factors' : 'fixed';
   }
 
-  setPricingMode(entityId: string, mode: 'fixed' | 'factors', by?: string): Entity {
+  setPricingMode(entityId: string, mode: 'fixed' | 'factors', by?: ChangeHand): Entity {
     const entity = this.requireOursToPrepare(entityId);
     const before = this.pricingModeFor(entityId);
     if (before === mode) return entity;
@@ -709,7 +712,7 @@ export class EntityService implements OnApplicationBootstrap {
     return entity;
   }
 
-  setHubFeeCeiling(entityId: string, multiple: number, by?: string): Entity {
+  setHubFeeCeiling(entityId: string, multiple: number, by?: ChangeHand): Entity {
     const entity = this.requireOursToPrepare(entityId);
     const before = this.hubFeeCeilingFor(entityId);
     const next = Math.round(multiple * 100) / 100;
@@ -721,7 +724,7 @@ export class EntityService implements OnApplicationBootstrap {
     return entity;
   }
 
-  setRunPay(entityId: string, mode: 'bag' | 'km', by?: string): Entity {
+  setRunPay(entityId: string, mode: 'bag' | 'km', by?: ChangeHand): Entity {
     const entity = this.requireOursToPrepare(entityId);
     const before = this.runPayFor(entityId);
     if (before === mode) return entity;
@@ -751,7 +754,7 @@ export class EntityService implements OnApplicationBootstrap {
    * No bounds to check and nothing to round — the kinds are the caller's vocabulary (see
    * CarrierPapersRule) and the caller has already refused any it does not recognise.
    */
-  setCarrierPapers(entityId: string, enforce: string[], by?: string): Entity {
+  setCarrierPapers(entityId: string, enforce: string[], by?: ChangeHand): Entity {
     const entity = this.requireOursToPrepare(entityId);
     const before = EntityService.resolveCarrierPapers(entity);
     const next = [...new Set(enforce.map((k) => k.trim()).filter(Boolean))].sort();
@@ -780,7 +783,7 @@ export class EntityService implements OnApplicationBootstrap {
    * Changing the rate does NOT reprice anything already quoted: a parcel carries the rate it was minted
    * at, so a knob turned this morning cannot rewrite what a customer was told yesterday.
    */
-  setFeePct(entityId: string, pct: number, by?: string): Entity {
+  setFeePct(entityId: string, pct: number, by?: ChangeHand): Entity {
     const entity = this.requireOursToPrepare(entityId);
     if (!Number.isFinite(pct) || pct < MIN_PLATFORM_FEE_PCT || pct > MAX_PLATFORM_FEE_PCT) {
       throw new GlosError('INVALID_INPUT', `A margin must be between ${MIN_PLATFORM_FEE_PCT * 100}% and ${MAX_PLATFORM_FEE_PCT * 100}%`);
@@ -871,7 +874,7 @@ export class EntityService implements OnApplicationBootstrap {
    * Change a business's own facts, or where its check stands. The caller decides who may; this keeps the record and the
    * line in its history.
    */
-  updateBusiness(entityId: string, patch: { name?: string; profile?: Partial<BusinessProfile> }, by: string, what: 'record' | 'verification' = 'record'): Entity {
+  updateBusiness(entityId: string, patch: { name?: string; profile?: Partial<BusinessProfile> }, by: ChangeHand, what: 'record' | 'verification' = 'record'): Entity {
     const entity = this.get(entityId);
     if (entity.kind !== 'business' || !entity.business) throw new GlosError('NOT_FOUND', `No such business: ${entityId}`);
     const before = entity.business.verification.state;
@@ -909,8 +912,8 @@ export class EntityService implements OnApplicationBootstrap {
    * path. It exists so its record and papers can be put together, and it is switched on only when two people
    * approve the country up to it with that record ready.
    */
-  createCompany(input: { kind: 'sister' | 'partner'; jurisdiction: string; name: string }, by?: string): Entity {
-    const who = by?.trim();
+  createCompany(input: { kind: 'sister' | 'partner'; jurisdiction: string; name: string }, by?: ChangeHand): Entity {
+    const who = handName(by)?.trim();
     if (!who) throw new GlosError('FIELD_REQUIRED', 'Say who is creating this company — the register names the person');
     if (input.kind !== 'sister' && input.kind !== 'partner') throw new GlosError('VALIDATION_FAILED', 'A company is either ours (sister) or a partner');
     const country = catalogueEntry(input.jurisdiction);
@@ -938,7 +941,7 @@ export class EntityService implements OnApplicationBootstrap {
       createdAt: now,
     };
     this.entities.set(entityId, entity);
-    this.record(entityId, { at: now, by: who, what: 'created', from: '—', to: `${input.kind === 'sister' ? 'company of ours' : 'partner'} in ${country.name}, draft` });
+    this.record(entityId, { at: now, by: { name: who, byStaff: handIsStaff(by) }, what: 'created', from: '—', to: `${input.kind === 'sister' ? 'company of ours' : 'partner'} in ${country.name}, draft` });
     return entity;
   }
 
@@ -948,10 +951,10 @@ export class EntityService implements OnApplicationBootstrap {
   }
 
   /** Save sections of a company's record. Each section sent replaces the one on record, the way a form is saved. */
-  updateRecord(entityId: string, patch: Record<string, unknown>, by?: string, said?: { from: string; to: string }): Entity {
+  updateRecord(entityId: string, patch: Record<string, unknown>, by?: ChangeHand, said?: { from: string; to: string }): Entity {
     const entity = this.get(entityId);
     if (entity.kind === 'group') throw new GlosError('FORBIDDEN', 'The group keeps no operating record here — it is a party to nothing');
-    const who = by?.trim();
+    const who = handName(by)?.trim();
     if (!who) throw new GlosError('FIELD_REQUIRED', 'Say who is changing this record');
     const clean = normaliseRecordPatch(patch ?? {}, { jurisdiction: entity.jurisdiction ?? '' });
     const sections = Object.keys(clean);
@@ -959,18 +962,18 @@ export class EntityService implements OnApplicationBootstrap {
     entity.record = { ...this.recordOf(entityId), ...clean };
     this.entities.set(entityId, entity);
     // `said`: one item changed, and the caller can say it as a sentence. Otherwise: which sections were saved.
-    this.record(entityId, { at: new Date().toISOString(), by: who, what: 'record', from: said?.from ?? '—', to: said?.to ?? sections.join(', ') });
+    this.record(entityId, { at: new Date().toISOString(), by: { name: who, byStaff: handIsStaff(by) }, what: 'record', from: said?.from ?? '—', to: said?.to ?? sections.join(', ') });
     return entity;
   }
 
   /** Switch a draft company on. Called only once two people have approved the country up to it (see the controller). */
-  activate(entityId: string, by?: string): Entity {
+  activate(entityId: string, by?: ChangeHand): Entity {
     const entity = this.get(entityId);
     if (entity.kind === 'group') throw new GlosError('FORBIDDEN', 'The group is not switched on or off');
     if (entity.status !== 'draft') return entity;
     entity.status = 'active';
     this.entities.set(entityId, entity);
-    this.record(entityId, { at: new Date().toISOString(), by: by?.trim() || 'unknown', what: 'activated', from: 'draft', to: 'active' });
+    this.record(entityId, { at: new Date().toISOString(), by: { name: handName(by)?.trim() || 'unknown', byStaff: handIsStaff(by) }, what: 'activated', from: 'draft', to: 'active' });
     return entity;
   }
 
@@ -1061,12 +1064,15 @@ export class EntityService implements OnApplicationBootstrap {
    * A change to what this company decides that is kept elsewhere — its zones (2026-11-08) — recorded here beside its other
    * terms, with the person on it, so "who changed what, and when" has one answer for a company.
    */
-  noteChange(entityId: string, change: { by: string; what: EntityChange['what']; from: string; to: string; lane?: string; at?: string }): void {
+  noteChange(entityId: string, change: { by: ChangeHand; what: EntityChange['what']; from: string; to: string; lane?: string; at?: string }): void {
     this.record(entityId, { at: change.at ?? new Date().toISOString(), by: change.by, what: change.what, ...(change.lane ? { lane: change.lane } : {}), from: change.from, to: change.to });
   }
 
-  private record(entityId: string, change: EntityChange): void {
-    const kept = [...(this.changeLog.get(entityId) ?? []), change];
+  private record(entityId: string, change: Omit<EntityChange, 'by' | 'byStaff'> & { by: ChangeHand }): void {
+    // 2026-12-08 — the side is kept with the name (the staff-names sweep): a company's own people read "SeeBuyGet staff" from it.
+    const { by, ...rest } = change;
+    const line: EntityChange = { ...rest, by: handName(by), ...(handIsStaff(by) ? { byStaff: true } : {}) };
+    const kept = [...(this.changeLog.get(entityId) ?? []), line];
     // A bounded history: the last 200 changes to one company's terms is years of them, and this file is
     // not an audit warehouse. If it ever needs to be, that is a decision to make on purpose.
     this.changeLog.set(entityId, kept.slice(-200));

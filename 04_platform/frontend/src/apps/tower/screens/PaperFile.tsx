@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import { Sheet } from '../../../shared/ui';
 import { tabAtTheTap } from '../../../shared/openPage';
 import { useT } from '../../../shared/i18n';
+import { quoteWho } from '../../../shared/quote';
 import type { CompanyDocument } from '../company';
 import { fileSize, paperFileName, paperKindShort } from '../imports';
 
@@ -110,7 +111,7 @@ export function PaperFile({
       <span class="cdoc__body">
         <span class="cdoc__name">{doc.title}</span>
         <span class="cdoc__meta">
-          {fileSize(doc.size)} · {t('tower.imports.paper.added', { when: doc.uploadedAt.slice(0, 10), who: doc.uploadedBy })}
+          {fileSize(doc.size)} · {t('tower.imports.paper.added', { when: doc.uploadedAt.slice(0, 10), who: quoteWho(doc.uploadedBy, doc.uploadedByStaff, t) })}
           {doc.expiresAt ? ` · ${t('tower.imports.paper.expires', { date: doc.expiresAt.slice(0, 10) })}` : ''}
         </span>
       </span>
