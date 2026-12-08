@@ -680,6 +680,70 @@ export class HubBaysView {
   stops: HubBayView[];
 }
 
+/** 2026-12-08 — a next stop in a hub's kept sort table: a hub, a shop, or the hub's own counter (its shelf, by hand). */
+export class HubSortStop {
+  id: string;
+  label: string;
+  kind: 'mdp' | 'pudo' | 'counter';
+  bay?: string;
+}
+
+/** 2026-12-08 — a bag filling on a hub's floor, in its kept sort table: where it goes, and how full it is in bag units. */
+export class HubSortBag {
+  code: string;
+  toteId: string;
+  /** The next stop it is for. */
+  to: string;
+  /** A whole bag for a hub further on: the far hub. Its parcels and a next-stop bag's never share. */
+  through?: string;
+  units: number;
+}
+
+/**
+ * 2026-12-08 — a parcel in a hub's kept sort table: on its floor, or in a bag coming in. Its next stop as a sort would find it
+ * now; `aside` where a sort would not put it in a bag (held, set aside for a load, a new label, no next stop), so with no
+ * signal it is set aside until the server can say. `inBag`: sorted already, into that bag.
+ */
+export class HubSortParcel {
+  parcelId: string;
+  units: number;
+  to?: string;
+  through?: string;
+  aside?: boolean;
+  inBag?: string;
+}
+
+/** 2026-12-08 — a bag on its way to a hub, in its kept sort table: received with no signal from what is said here. */
+export class HubSortComing {
+  code: string;
+  toteId: string;
+  closedWith?: 'seal' | 'photo';
+  /** From another country: handed over by name, which waits for signal. */
+  fromCountry?: string;
+  /** A whole bag for a hub further on: not opened here. */
+  passesOn?: boolean;
+  parcels: string[];
+}
+
+/**
+ * 2026-12-08 — A HUB'S SORT TABLE, KEPT ON ITS PHONE (hub plan part 2, D2: "the phone sorts from a kept sort table, the server
+ * checks later and asks for a move"): its next stops with their bays, the bags filling for each, each parcel on its floor or
+ * coming in with its next stop, and the bags coming in. Read with signal; the phone sorts and receives from it without.
+ */
+export class HubSortTable {
+  mdpId: string;
+  /** When it was read: a phone says how old the table it sorts from is. */
+  at: string;
+  /** A bag's room, in bag units. */
+  capacity: number;
+  stops: HubSortStop[];
+  bags: HubSortBag[];
+  parcels: HubSortParcel[];
+  coming: HubSortComing[];
+  /** More parcels than a table carries: those past it wait for signal. */
+  cut?: boolean;
+}
+
 /**
  * 2026-11-02 — A BAG HELD WHERE IT STANDS: the hub it goes to has no room on its floor for one more, and no other approved hub
  * for its areas has (the owner: "if there is none, they wait at the shop or hub they are at, and whoever is waiting is

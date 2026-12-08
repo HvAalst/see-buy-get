@@ -288,10 +288,14 @@ export class RoutePlanService implements RouteKeeper, OnModuleInit, OnModuleDest
     this.parcels.notePlan(parcel);
   }
 
-  sortTarget(parcel: Parcel, mdpId: string): { type: 'pudo' | 'mdp'; id: string; label: string; zone: string } | undefined {
+  sortTarget(parcel: Parcel, mdpId: string, ahead = false): { type: 'pudo' | 'mdp'; id: string; label: string; zone: string } | undefined {
     const plan = this.planOf(parcel);
-    if (!plan || plan.hops[plan.at!]?.id !== mdpId) return undefined; // the plan does not have it at this hub
-    const next = plan.hops[plan.at! + 1];
+    if (!plan) return undefined;
+    // 2026-12-08 — `ahead`: a parcel still on its way here, in a bag coming in (the hub's kept sort table, hub plan part 2): its
+    // stop after this hub, as it will be once the bag is dropped here and its plan has it here.
+    const here = ahead ? plan.hops.findIndex((h, i) => i >= (plan.at ?? 0) && h.id === mdpId) : plan.hops[plan.at!]?.id === mdpId ? plan.at! : -1;
+    if (here < 0) return undefined; // the plan does not have it at this hub
+    const next = plan.hops[here + 1];
     if (!next) return undefined;
     if (next.type === 'pudo') return this.agents.find(next.id) ? { type: 'pudo', id: next.id, label: next.label, zone: parcel.destZone } : undefined;
     if (next.type !== 'mdp') return undefined;

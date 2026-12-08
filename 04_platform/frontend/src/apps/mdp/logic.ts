@@ -6,6 +6,7 @@
 
 import type { Translate } from '../../shared/i18n';
 import { cash } from '../../shared/money';
+import { slotAloud } from '../../shared/shelfSlot';
 import type { Benchmark, HubSpaceView, MdpView, ParcelRow, SortView, ToteView } from './types';
 
 /* ------------------------------------------------------------------- hub -- */
@@ -233,7 +234,10 @@ export function homeSummary(unsorted: number, filling: number, t: Translate): st
 }
 
 export function sortSummary(queue: number, last: SortView | null, t: Translate): string {
-  if (last?.counterSlot) return t('mdp.logic.sortCounter', { id: last.parcelId, slot: last.counterSlot, count: queue });
+  // 2026-12-08 — the slot as a voice says it ("Green 3, D 3"), never as stored ("Green-3": "green minus three").
+  if (last?.counterSlot) return t('mdp.logic.sortCounter', { id: last.parcelId, slot: slotAloud(last.counterSlot, t), count: queue });
+  // 2026-12-08 — sorted with no signal and no bag known for it on this phone: set aside (hub plan part 2).
+  if (last?.aside) return t('mdp.kept.sayAside', { id: last.parcelId, count: queue });
   if (last?.bay) return t('mdp.logic.sortPlaceBay', { id: last.parcelId, bag: last.toteCode, bay: last.bay, count: queue });
   if (last) return t('mdp.logic.sortPlace', { id: last.parcelId, bag: last.toteCode, count: queue });
   if (queue === 0) return t('mdp.logic.sortEmpty');

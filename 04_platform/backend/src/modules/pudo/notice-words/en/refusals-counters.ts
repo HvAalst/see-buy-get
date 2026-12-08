@@ -334,4 +334,5 @@ export const EN_REFUSALS_COUNTERS = {
   'refuse.near.bagPrintedNoPin': 'Where bag {code} stands has no pin of its own on the map, so the tag printed on it cannot be checked there. Scan the code on the screen of whoever holds it (“Show its tag”): it changes every 30 seconds.',
   'refuse.near.bagLiveLate': 'The code you scanned for bag {code} had changed by the time it reached SeeBuyGet (it changes every 30 seconds), and your phone could not show surely that it was at the bag. Scan the code on the screen of whoever holds it again, with signal; at a shop or hub they can scan your badge instead.',
   'refuse.bagClosure.sealWrongThrice': 'The number read off the seal on bag {code} was not the one it was closed with, {times} times in a row. The bag is held as a seal that may have been changed: keep it apart, as it is. SeeBuyGet operations has been told.',
+  'refuse.bagClosure.sealWrongKept': 'The number read off the seal on bag {code} with no signal was not the one it was closed with. The bag is held as a seal that may have been changed: keep it and its parcels apart, as they are. SeeBuyGet operations has been told.',
 } as const;

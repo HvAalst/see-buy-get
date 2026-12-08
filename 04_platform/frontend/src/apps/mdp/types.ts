@@ -154,6 +154,10 @@ export interface SortView {
   counterSlot?: string;
   /** 2026-12-08 — the bay its bag stands in, where the hub named one (hub plan part 1). */
   bay?: string;
+  /** 2026-12-08 — answered from the sort table kept on this phone, with no signal: checked when the signal is back (part 2). */
+  kept?: boolean;
+  /** …and no bag known for it there: set aside until the server says which bag (toteCode empty). */
+  aside?: boolean;
 }
 
 /** 2026-11-09 — what a hub does (backend HubCounterView): sort only, or sort and hand out at its counter. */

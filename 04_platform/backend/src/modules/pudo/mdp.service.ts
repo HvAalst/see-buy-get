@@ -26,11 +26,36 @@ import { CargoNature, VehicleCapability } from './cargo.types';
 import { countryOfSite, requireCountryCode } from './country';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
-import { GeoPoint, HubBaysView, HubBayView, HubPapers, HubSpaceView, Mdp, NextHop, Parcel, SiteToolsView, Tote } from './pudo.types';
+import { GeoPoint, HubBaysView, HubBayView, HubPapers, HubSortBag, HubSortComing, HubSortParcel, HubSortStop, HubSortTable, HubSpaceView, Mdp, NextHop, Parcel, SiteToolsView, Tote } from './pudo.types';
+import type { SayWhy } from './notice-words/refuse';
 
 /** 2026-12-08 — a bay's name: letters and numbers, a space, a dot, a dash or a slash between, as painted at the bay. */
 const BAY_NAME_MOST = 16;
 const BAY_NAME = new RegExp(`^[\\p{L}\\p{N}][\\p{L}\\p{N}\\p{M} ./-]{0,${BAY_NAME_MOST - 1}}$`, 'u');
+/** 2026-12-08 — the most parcels a hub's kept sort table carries (a standard hub sorts up to 2,000 a day). */
+const SORT_TABLE_MOST = 4000;
+
+/** 2026-12-08 — a sort answer: the stop, the bag (or the counter's slot), and, for a sort kept with no signal, the move it asks. */
+export interface SortAnswer {
+  parcelId: string;
+  nextDestination: NextHop;
+  toteCode: string;
+  toteId: string;
+  fillPct: number;
+  counterSlot?: string;
+  bay?: string;
+  /** Kept in this bag with no signal, and it goes in another: move it from here to `toteCode` (or onto the counter's shelf). */
+  moveFrom?: string;
+  /** Kept aside with no signal, as no bag for its stop was known: put it in `toteCode` now. */
+  fromAside?: boolean;
+}
+
+/** 2026-12-08 — a sort kept with no signal that the server could not make: take it out of its bag (if it went in one) and set it aside, why. */
+export interface SortKeptAside {
+  parcelId: string;
+  aside: { code: string; why: string };
+  moveFrom?: string;
+}
 import { buildSiteTools, siteToolsView, type SiteToolsInput } from './site-tools';
 import type { OffPlanSaid, RouteKeeper } from './route-plan.types';
 import { handedAt } from './observed-at';
@@ -633,6 +658,81 @@ export class MdpService {
     const order = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
     stops.sort((a, b) => (a.bay && b.bay ? order.compare(a.bay, b.bay) : a.bay ? -1 : b.bay ? 1 : order.compare(a.label, b.label)));
     return { mdpId, stops };
+  }
+
+  /**
+   * 2026-12-08 — THE HUB'S SORT TABLE, FOR ITS PHONE TO KEEP (hub plan part 2; the owner, D2: "Yes, thin + standard"): what a
+   * sort would answer for each parcel on its floor and in each bag coming in, read now — so with no signal the phone answers
+   * from it, keeps the sort, and the server checks it when the signal is back (sortParcel's `kept`). Reads only: nothing is
+   * counted, charged, planned or noted, as a sort does. A parcel a sort would refuse or set aside is said `aside`; whatever a
+   * table cannot know (a shop closed since, a bag that will not take its cargo) the server says on the kept sort, as a move.
+   */
+  sortTableOf(mdpId: string, now: number = Date.now()): HubSortTable {
+    const hub = this.require(mdpId);
+    const counterDid = hub.counter?.agentDid;
+    const bins = new Set(this.throughBinsOf(mdpId, now).map((b) => b.mdpId));
+    const stops = new Map<string, HubSortStop>();
+    const stopOf = (id: string, kind: 'mdp' | 'pudo', label: string) => {
+      if (stops.has(id)) return;
+      const bay = this.bayOf(hub, id);
+      stops.set(id, { id, label, kind: id === counterDid ? 'counter' : kind, ...(bay ? { bay } : {}) });
+    };
+    const target = (parcel: Parcel, ahead: boolean): HubSortParcel => {
+      const units = SIZE_UNITS[parcel.size] ?? 1;
+      const aside = { parcelId: parcel.parcelId, units, aside: true };
+      if (parcel.held || parcel.status === 'Returned' || parcel.doorHold || !parcel.destAgentDid) return aside;
+      try {
+        this.parcels.refuseIfForCarrier(parcel, mdpId);
+        const next = this.routeKeeper?.sortTarget(parcel, mdpId, ahead) ?? this.nextHop(hub, parcel.destZone, parcel.destAgentDid, now);
+        stopOf(next.id, next.type, next.label);
+        if (next.id === counterDid) return { parcelId: parcel.parcelId, units, to: next.id };
+        const far = this.lastHubOf(parcel);
+        const through = next.type === 'mdp' && far && far !== next.id && bins.has(far) ? far : undefined;
+        return { parcelId: parcel.parcelId, units, to: next.id, ...(through ? { through } : {}) };
+      } catch {
+        return aside; // a sort would refuse it: set aside until the server can say
+      }
+    };
+    const bagCodes = new Map<string, string>();
+    const bags: HubSortBag[] = [];
+    for (const t of this.totes.list({ locationId: mdpId, status: 'filling' })) {
+      bagCodes.set(t.toteId, t.code);
+      if (t.closureId || !t.destinationNodeId || t.destinationNodeId === mdpId) continue;
+      const named = this.stopNamed(t.destinationNodeId);
+      if (named) stopOf(t.destinationNodeId, named.kind, named.label);
+      bags.push({ code: t.code, toteId: t.toteId, to: t.destinationNodeId, ...(t.throughTo ? { through: t.throughTo } : {}), units: t.unitsUsed });
+    }
+    const parcels: HubSortParcel[] = [];
+    let cut = false;
+    const put = (p: HubSortParcel) => (parcels.length < SORT_TABLE_MOST ? parcels.push(p) : (cut = true));
+    for (const p of this.parcels.atHub(mdpId, 'At_MDP')) {
+      const inBag = p.toteId ? bagCodes.get(p.toteId) : undefined;
+      if (p.toteId) {
+        if (inBag) put({ parcelId: p.parcelId, units: SIZE_UNITS[p.size] ?? 1, inBag });
+        continue;
+      }
+      put(target(p, false));
+    }
+    const hubCountry = this.countryOf(hub);
+    const coming: HubSortComing[] = [];
+    for (const t of this.totes.list()) {
+      if ((t.destinationNodeId !== mdpId && t.toHubId !== mdpId) || t.locationId === mdpId || !t.parcels.length) continue;
+      if (t.status !== 'available' && t.status !== 'claimed' && t.status !== 'in_transit') continue;
+      const closure = this.closures.current(t);
+      const origin = this.originOf(t);
+      const fromCountry = origin && this.transfers?.crosses(origin.country, hubCountry) ? origin.country : undefined;
+      const passesOn = Boolean(t.throughTo && t.throughTo !== mdpId);
+      coming.push({ code: t.code, toteId: t.toteId, ...(closure ? { closedWith: closure.kind } : {}), ...(fromCountry ? { fromCountry } : {}), ...(passesOn ? { passesOn } : {}), parcels: passesOn ? [] : [...t.parcels] });
+      if (passesOn) continue;
+      for (const id of t.parcels) {
+        try {
+          put(target(this.parcels.get(id), true));
+        } catch {
+          // a parcel the bag lists and the store does not
+        }
+      }
+    }
+    return { mdpId, at: new Date(now).toISOString(), capacity: BAG_CAPACITY_UNITS, stops: [...stops.values()], bags, parcels, coming, ...(cut ? { cut } : {}) };
   }
 
   /**
@@ -1610,7 +1710,7 @@ export class MdpService {
    * past its places takes the bag all the same, and says so in red on the hub's start screen (spaceOf.overBy). The bag
    * stands on the floor until its parcels are sorted.
    */
-  dropBag(mdpId: string, code: string, receipt: { sealNumber?: string; photoRef?: string; asClosed?: boolean } | undefined, byName?: string, now: number = Date.now(), transfer?: HubTransferInput, proveTag?: () => void): { mdpId: string; emptied: string[]; offPlan?: Array<{ parcelId: string; planned: string }>; passedOn?: { code: string; next: string; final: string }; transferId?: string; reseal?: boolean } {
+  dropBag(mdpId: string, code: string, receipt: { sealNumber?: string; photoRef?: string; asClosed?: boolean } | undefined, byName?: string, now: number = Date.now(), transfer?: HubTransferInput, proveTag?: () => void, keptAt?: string): { mdpId: string; emptied: string[]; offPlan?: Array<{ parcelId: string; planned: string }>; passedOn?: { code: string; next: string; final: string }; transferId?: string; reseal?: boolean } {
     const mdp = this.working(mdpId);
     const before = this.totes.requireByCode(code);
     if (!before.parcels.length) throw refused('BAG_EMPTY', said('refuse.mdp.bagAlreadyEmpty', { code }));
@@ -1632,11 +1732,14 @@ export class MdpService {
     // 2026-12-04 — its tag in front of the hub, asked once nothing else refuses the drop: a wrong check code is counted only
     // for a bag that would otherwise have been taken in (the review of 12-04), as a driver's load is.
     proveTag?.();
-    const keepReceipt = this.closures.checkReceipt(before, { did: mdp.did, name: byName?.trim() || mdp.name, place: mdp.name }, mdp.did, receipt);
+    // 2026-12-08 — RECEIVED WITH NO SIGNAL (hub plan part 2): it was opened on the floor before anyone could check its seal, so a
+    // number not the one it was closed with holds it at once — not on the third try — and its parcels are set aside.
+    const keepReceipt = this.closures.checkReceipt(before, { did: mdp.did, name: byName?.trim() || mdp.name, place: mdp.name }, mdp.did, receipt, { kept: Boolean(keptAt) });
     const keepTransfer = crossing && origin ? this.transfers!.checkDrop({ mdpId, did: mdp.did, name: mdp.name, country: hubCountry }, before, origin, byName, transfer) : undefined;
     const carrier = before.claimedBy; // captured before empty() clears it, as deliverBag does
     const brought = before.carriedBy ?? before.claimedBy;
-    const step = { at: new Date().toISOString() };
+    // …and dated when it was received there, within reason, with when it reached us (handedAt).
+    const step = keptAt ? handedAt(keptAt, now, [before.availableAt, this.closures.current(before)?.taken?.at]) : { at: new Date().toISOString() };
     keepReceipt(step);
     const handover = keepTransfer?.(step, this.closures.current(before));
     // 2026-11-12 — A WHOLE BAG FOR A HUB FURTHER ON (step 5): received on its seal, as any bag — and not opened. It stands on
@@ -1774,7 +1877,7 @@ export class MdpService {
    * Sort one parcel at an MDP: compute its next destination, find/open the destination bag, drop it
    * in. Returns exactly what the worker's screen shows — the next destination + the bag code to use.
    */
-  sortParcel(mdpId: string, parcelId: string, now: number = Date.now()): { parcelId: string; nextDestination: NextHop; toteCode: string; toteId: string; fillPct: number; counterSlot?: string; bay?: string } {
+  sortParcel(mdpId: string, parcelId: string, now: number = Date.now(), kept?: { bag?: string }): SortAnswer {
     const mdp = this.working(mdpId);
     // 2026-11-09 — a parcel taken in at this hub's own counter crosses to the floor as it is sorted: by hand, no bag.
     const counterDid = mdp.counter?.agentDid;
@@ -1828,7 +1931,7 @@ export class MdpService {
       this.parcels.notePaid(this.parcels.get(parcelId), { type: 'mdp', id: mdpId, label: hub.name }, sortPay, this.currencyOf(hub), now);
       void this.events.publish(GlosEvent.Pudo.ParcelSorted, { parcelId, mdpId, nextDestinationId: next.id, nextDestinationType: next.type, toteCode: '' }, { source: 'pudo' }).catch(() => undefined);
       this.noteSorted(hub, now);
-      return { parcelId, nextDestination: next, toteCode: '', toteId: '', fillPct: 0, counterSlot: put.binSlot };
+      return { parcelId, nextDestination: next, toteCode: '', toteId: '', fillPct: 0, counterSlot: put.binSlot, ...this.movedOf(kept, '') };
     }
 
     // Find a filling bag already bound to that next hop with room AND cargo-compatible with this parcel, else
@@ -1840,7 +1943,11 @@ export class MdpService {
     const far = this.lastHubOf(parcel);
     if (next.type === 'mdp' && far && far !== next.id && far !== mdpId) this.noteThrough(mdpId, far, SIZE_UNITS[parcel.size] ?? 1, now);
     const through = next.type === 'mdp' && far && far !== next.id && this.throughBinsOf(mdpId, now).some((b) => b.mdpId === far) ? far : undefined;
-    let tote = this.totes.findFilling(mdpId, next.id, parcel.size, (parcels) => this.bagAccepts(nature, parcels), through);
+    // 2026-12-08 — SORTED WITH NO SIGNAL INTO A BAG (hub plan part 2): that bag, where a sort now would take it — here, filling,
+    // for the same stop and the same far hub, with room, and its cargo agreeing; else chosen as always, and a move asked.
+    const keptIn = kept?.bag ? this.totes.byCodeMaybe(kept.bag) : undefined;
+    const keptFits = Boolean(keptIn && keptIn.status === 'filling' && !keptIn.closureId && keptIn.locationId === mdpId && keptIn.destinationNodeId === next.id && (keptIn.throughTo ?? '') === (through ?? '') && this.totes.fits(keptIn, parcel.size) && this.bagAccepts(nature, keptIn.parcels));
+    let tote = keptFits ? keptIn : this.totes.findFilling(mdpId, next.id, parcel.size, (parcels) => this.bagAccepts(nature, parcels), through);
     if (!tote) {
       tote = this.totes.register(mdpId);
       this.totes.assign(tote.code, next.id, next.label);
@@ -1863,7 +1970,48 @@ export class MdpService {
     this.letWaitingGo(now);
     // 2026-12-08 — and the bay its bag stands in, where the hub named one (hub plan part 1).
     const bay = this.bayOf(hub, next.id);
-    return { parcelId, nextDestination: next, toteCode: tote.code, toteId: tote.toteId, fillPct: this.totes.fillPct(tote), ...(bay ? { bay } : {}) };
+    return { parcelId, nextDestination: next, toteCode: tote.code, toteId: tote.toteId, fillPct: this.totes.fillPct(tote), ...(bay ? { bay } : {}), ...this.movedOf(kept, tote.code) };
+  }
+
+  /** 2026-12-08 — what a kept sort asks of the floor: nothing where it went where the server put it; else a move, or a parcel from aside. */
+  private movedOf(kept: { bag?: string } | undefined, into: string): { moveFrom?: string; fromAside?: boolean } {
+    if (!kept) return {};
+    if (!kept.bag) return { fromAside: true };
+    const was = this.totes.byCodeMaybe(kept.bag)?.code ?? kept.bag;
+    return was === into ? {} : { moveFrom: was };
+  }
+
+  /**
+   * 2026-12-08 — A SORT KEPT WITH NO SIGNAL, AS IT REACHES THE SERVER (hub plan part 2, D2). It has happened on the floor: the
+   * parcel is in the bag the phone said, or set aside. So it is never refused for the parcel — a refusal would stop every kept
+   * step behind it on the phone. Where the server would sort it into another bag, it is sorted there and the move is asked;
+   * where it would not sort it at all (held, set aside for a load, a new label, gone on already), nothing is written and the
+   * phone is told to take it out and set it aside, and why, in the reader's language. Only a refusal is answered so: a fault
+   * is thrown, and the phone keeps the step to send again.
+   */
+  sortKept(mdpId: string, parcelId: string, kept: { bag?: string }, sayWhy: SayWhy, now: number = Date.now()): SortAnswer | SortKeptAside {
+    let parcel: Parcel | undefined;
+    try {
+      parcel = this.parcels.get(parcelId);
+    } catch {
+      parcel = undefined; // unknown: sortParcel says so, below
+    }
+    // Sorted already, into a bag still filling here (sorted online after it was kept, or the same parcel scanned twice): that bag.
+    const inBag = parcel?.toteId && parcel.status === 'At_MDP' && parcel.atMdpId === mdpId ? this.totes.list({ locationId: mdpId, status: 'filling' }).find((t) => t.toteId === parcel.toteId) : undefined;
+    if (inBag) {
+      const hub = this.require(mdpId);
+      const bay = this.bayOf(hub, inBag.destinationNodeId);
+      const named = inBag.destinationNodeId ? this.stopNamed(inBag.destinationNodeId) : undefined;
+      const next: NextHop = { type: named?.kind ?? 'pudo', id: inBag.destinationNodeId ?? '', label: named?.label ?? inBag.destinationLabel ?? '', zone: parcel!.destZone };
+      return { parcelId, nextDestination: next, toteCode: inBag.code, toteId: inBag.toteId, fillPct: this.totes.fillPct(inBag), ...(bay ? { bay } : {}), ...this.movedOf(kept, inBag.code) };
+    }
+    try {
+      return this.sortParcel(mdpId, parcelId, now, kept);
+    } catch (e) {
+      if (!(e instanceof GlosError) || e.getStatus() >= 500) throw e;
+      const was = kept.bag ? (this.totes.byCodeMaybe(kept.bag)?.code ?? kept.bag) : undefined;
+      return { parcelId, aside: { code: e.code, why: sayWhy(e.said ?? e.message) }, ...(was ? { moveFrom: was } : {}) };
+    }
   }
 
   /**

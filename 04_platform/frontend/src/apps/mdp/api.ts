@@ -41,6 +41,18 @@ export function purgeMdpTokens(keepDid: string | null): void {
   purgeTokens(TOKEN_PREFIX, keepDid);
 }
 
+/**
+ * 2026-12-08 — the hub's sign-in this tab holds: there after a reload, gone once the browser was closed (hub plan part 2, D3,
+ * where a sign-in kept on a confirmed phone opens by its fingerprint instead).
+ */
+export function tabSignIn(did: string): string | null {
+  try {
+    return globalThis.sessionStorage?.getItem(tokenKeyFor(TOKEN_PREFIX, did)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /* ---------------------------------------------------------------- identity -- */
 
 const DID_KEY = 'glos-mdp-did';

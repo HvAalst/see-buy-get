@@ -24997,10 +24997,48 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           }
         },
         "summary": "A bus drops a bag at an MDP → scan the bag code, empty it; parcels become unsorted (At_MDP).",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/sort-table": {
+      "get": {
+        "operationId": "Sbg.hubSortTable",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubSortTable"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-08 — THE HUB'S SORT TABLE (hub plan part 2; D2): kept on its phone, so it sorts and receives with no signal — its\nnext stops and bays, the bags filling for each, each parcel here or coming with its next stop, the bags coming in. Its\npeople read it, and staff helping it.",
         "tags": [
           "Sbg"
         ]
@@ -25165,7 +25203,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           }
         },
         "summary": "Sort a parcel at an MDP → returns its next destination + the bag code to drop it in.",
@@ -81416,6 +81461,178 @@
           "code"
         ]
       },
+      "HubSortStop": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mdp",
+              "pudo",
+              "counter"
+            ]
+          },
+          "bay": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind"
+        ]
+      },
+      "HubSortBag": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "toteId": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string",
+            "description": "The next stop it is for."
+          },
+          "through": {
+            "type": "string",
+            "description": "A whole bag for a hub further on: the far hub. Its parcels and a next-stop bag's never share."
+          },
+          "units": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "toteId",
+          "to",
+          "units"
+        ]
+      },
+      "HubSortParcel": {
+        "type": "object",
+        "properties": {
+          "parcelId": {
+            "type": "string"
+          },
+          "units": {
+            "type": "number"
+          },
+          "to": {
+            "type": "string"
+          },
+          "through": {
+            "type": "string"
+          },
+          "aside": {
+            "type": "boolean"
+          },
+          "inBag": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "parcelId",
+          "units"
+        ]
+      },
+      "HubSortComing": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "toteId": {
+            "type": "string"
+          },
+          "closedWith": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "seal"
+            ]
+          },
+          "fromCountry": {
+            "type": "string",
+            "description": "From another country: handed over by name, which waits for signal."
+          },
+          "passesOn": {
+            "type": "boolean",
+            "description": "A whole bag for a hub further on: not opened here."
+          },
+          "parcels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "toteId",
+          "parcels"
+        ]
+      },
+      "HubSortTable": {
+        "type": "object",
+        "properties": {
+          "mdpId": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "When it was read: a phone says how old the table it sorts from is."
+          },
+          "capacity": {
+            "type": "number",
+            "description": "A bag's room, in bag units."
+          },
+          "stops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubSortStop"
+            }
+          },
+          "bags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubSortBag"
+            }
+          },
+          "parcels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubSortParcel"
+            }
+          },
+          "coming": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubSortComing"
+            }
+          },
+          "cut": {
+            "type": "boolean",
+            "description": "More parcels than a table carries: those past it wait for signal."
+          }
+        },
+        "required": [
+          "mdpId",
+          "at",
+          "capacity",
+          "stops",
+          "bags",
+          "parcels",
+          "coming"
+        ]
+      },
       "HubBayView": {
         "type": "object",
         "properties": {
@@ -81484,11 +81701,28 @@
           "name"
         ]
       },
+      "KeptSortDto": {
+        "type": "object",
+        "properties": {
+          "bag": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      },
       "SortParcelDto": {
         "type": "object",
         "properties": {
           "parcelId": {
             "type": "string"
+          },
+          "kept": {
+            "description": "Sorted with no signal: checked now, and a move asked where the server would put it in another bag.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KeptSortDto"
+              }
+            ]
           }
         },
         "required": [

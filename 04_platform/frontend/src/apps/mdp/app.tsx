@@ -22,6 +22,7 @@ import { NewToteScreen } from './screens/NewToteScreen';
 import { RatesScreen } from './screens/RatesScreen';
 import { SortScreen } from './screens/SortScreen';
 import { SignInScreen } from './screens/SignInScreen';
+import { LockScreen } from './screens/LockScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { useMdpApp, type MdpActions, type MdpState, type Screen } from './useMdpApp';
 import '../../shared/screens.css';
@@ -70,6 +71,19 @@ export function App() {
 
   if (state.phase === 'outdated') return <UpdateGate />;
   if (state.phase === 'boot') return <Boot />;
+
+  // 2026-12-08 — the hub's sign-in kept on this confirmed phone, opened by its fingerprint, face or PIN (hub plan part 2, D3).
+  if (state.phase === 'locked') {
+    return (
+      <div class="app app--sections">
+        <TopBar title={t('mdp.appTitle')} subtitle={t('mdp.appSubtitleSignin')} />
+        <main class="app__scroll app__scroll--nonav">
+          <LockScreen actions={actions} name={state.locked?.name ?? ''} error={state.error} busy={state.busy === 'unlock'} />
+        </main>
+        <Toasts state={state} actions={actions} noNav />
+      </div>
+    );
+  }
 
   if (state.phase === 'signin') {
     return (

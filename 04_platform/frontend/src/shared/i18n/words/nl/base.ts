@@ -670,6 +670,8 @@ export const words: Record<string, string> = {
   "common.outbox.step.brokenSeal": "Verbroken verzegeling gemeld",
   "common.outbox.step.tampering": "Geknoei gemeld",
   "common.outbox.step.bagClosed": "Zak gesloten",
+  "common.outbox.step.parcelSorted": "Pakket gesorteerd",
+  "common.outbox.step.bagReceived": "Zak ontvangen",
   "common.outbox.step.bagSealRead": "Verzegeling van de zak gelezen",
   "common.outbox.step.shiftEnded": "Dienst beëindigd",
   "common.outbox.step.breakdown": "Pech gemeld",

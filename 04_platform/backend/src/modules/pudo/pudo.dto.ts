@@ -2022,8 +2022,15 @@ export class CancelParcelDto {
   @IsOptional() @IsString() reason?: string;
 }
 
+/** 2026-12-08 — a sort made with no signal from the hub's kept table (hub plan part 2): the bag it went in, or none (set aside). */
+export class KeptSortDto {
+  @IsOptional() @IsString() @MaxLength(80) bag?: string;
+}
+
 export class SortParcelDto {
   @IsString() parcelId!: string;
+  /** Sorted with no signal: checked now, and a move asked where the server would put it in another bag. */
+  @IsOptional() @ValidateNested() @Type(() => KeptSortDto) kept?: KeptSortDto;
 }
 
 // --- fleet manager onboarding (Ch 19) ---

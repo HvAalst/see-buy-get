@@ -826,6 +826,8 @@ export const en = {
   'common.outbox.step.brokenSeal': 'Broken seal reported',
   'common.outbox.step.tampering': 'Tampering reported',
   'common.outbox.step.bagClosed': 'Bag closed',
+  'common.outbox.step.parcelSorted': 'Parcel sorted',
+  'common.outbox.step.bagReceived': 'Bag received',
   'common.outbox.step.bagSealRead': 'Bag’s seal read',
   'common.outbox.step.shiftEnded': 'Shift ended',
   'common.outbox.step.breakdown': 'Breakdown reported',

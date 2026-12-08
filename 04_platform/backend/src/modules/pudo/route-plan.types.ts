@@ -94,5 +94,5 @@ export interface RouteKeeper {
   /** The network sends it to `to` instead of its next stop (a full hub, a hub no longer used): recorded, the plan made again. */
   redirect(parcel: Parcel, to: string, reason: OffPlanReason, by: string): void;
   /** At a hub, sorting: the plan's next stop where it can still be used — else nothing, and the hub chooses as it always did. */
-  sortTarget(parcel: Parcel, mdpId: string): { type: 'pudo' | 'mdp'; id: string; label: string; zone: string } | undefined;
+  sortTarget(parcel: Parcel, mdpId: string, ahead?: boolean): { type: 'pudo' | 'mdp'; id: string; label: string; zone: string } | undefined;
 }

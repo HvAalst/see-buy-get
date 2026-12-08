@@ -236,7 +236,7 @@ import { CounterLogInterceptor } from './shop-staff.controller';
 import { AtTheCounter, staffKeyOf } from '../../foundation/auth/at-the-counter';
 import { UPLOAD_LIMITS } from '../../foundation/media/upload-limits';
 import { PilotService } from './pilot.service';
-import { BadgeHolderView, BadgeIdCheckView, BadgePhotoShownView, CustodyCapView, HandoverManifest, HubBaysView, Parcel, SiteToolsView, type Tote } from './pudo.types';
+import { BadgeHolderView, BadgeIdCheckView, BadgePhotoShownView, CustodyCapView, HandoverManifest, HubBaysView, HubSortTable, Parcel, SiteToolsView, type Tote } from './pudo.types';
 import { stickerParts, type StickerProofInput } from './sticker-proof';
 import { scaleCounts, shopCardTools, type SiteToolsInput } from './site-tools';
 import { isShopState, shopStateOf } from './shop-state';
@@ -6998,14 +6998,36 @@ export class SbgController {
   @AtTheCounter()
   @UseGuards(RateLimitGuard)
   @RateLimit(240, 15 * 60)
-  dropBag(@Param('id') id: string, @Body() dto: DropBagDto, @Actor() actor: IntrospectionResult) {
+  dropBag(@Param('id') id: string, @Body() dto: DropBagDto, @Actor() actor: IntrospectionResult, @Req() req?: { headers?: Record<string, unknown> }) {
     this.assertMdpActs(id, actor);
     // 2026-12-03 — the bag's tag in front of the hub: its QR code scanned, or its number typed with the check code — asked
     // once the hub may work at all, so a hub not approved yet is told that first.
     this.mdps.working(id);
     const tote = this.totes.requireByCode(dto.code);
-    // 2026-12-04 — asked by dropBag once nothing else refuses the drop (the review of 12-04).
-    return this.mdps.dropBag(id, tote.code, dto.receipt, actor?.actorName, Date.now(), { driverBadgeId: dto.driverBadgeId, exceptions: dto.exceptions, by: staffKeyOf(actor) }, () => this.totes.proveHeld(tote, this.bagProofOf(dto.code, dto.bagQr, dto.bagCheck), this.counterSeen(actor)));
+    // 2026-12-08 — RECEIVED WITH NO SIGNAL, kept on the hub's phone (hub plan part 2): dated when it was done; a wrong seal holds
+    // it at once, and that is answered — not refused, which would stop every step kept behind it — so the phone sets its
+    // parcels aside.
+    const keptAt = queuedAtOf(req);
+    try {
+      // 2026-12-04 — asked by dropBag once nothing else refuses the drop (the review of 12-04).
+      return this.mdps.dropBag(id, tote.code, dto.receipt, actor?.actorName, Date.now(), { driverBadgeId: dto.driverBadgeId, exceptions: dto.exceptions, by: staffKeyOf(actor) }, () => this.totes.proveHeld(tote, this.bagProofOf(dto.code, dto.bagQr, dto.bagCheck), this.counterSeen(actor)), keptAt);
+    } catch (e) {
+      if (!keptAt || !(e instanceof GlosError) || e.code !== 'UNIT_HELD') throw e;
+      return { mdpId: id, code: tote.code, emptied: [], held: { why: sayWhyFor(req)(e.said ?? e.message) } };
+    }
+  }
+
+  /**
+   * 2026-12-08 — THE HUB'S SORT TABLE (hub plan part 2; D2): kept on its phone, so it sorts and receives with no signal — its
+   * next stops and bays, the bags filling for each, each parcel here or coming with its next stop, the bags coming in. Its
+   * people read it, and staff helping it.
+   */
+  @Roles('mdp', 'operator')
+  @Get('mdps/:id/sort-table')
+  @AtTheCounter()
+  hubSortTable(@Param('id') id: string, @Actor() actor: IntrospectionResult): HubSortTable {
+    this.assertMdpActs(id, actor);
+    return this.mdps.sortTableOf(id);
   }
 
   /**
@@ -7078,8 +7100,11 @@ export class SbgController {
   @Post('mdps/:id/sort')
   // The hub's floor (the ISO 28000 check: "a hub's own people by name"): its people work it, under their own name.
   @AtTheCounter()
-  sortParcel(@Param('id') id: string, @Body() dto: SortParcelDto, @Actor() actor: IntrospectionResult) {
+  sortParcel(@Param('id') id: string, @Body() dto: SortParcelDto, @Actor() actor: IntrospectionResult, @Req() req?: { headers?: Record<string, unknown> }) {
     this.assertMdpActs(id, actor);
+    // 2026-12-08 — sorted with no signal from the phone's kept table (hub plan part 2; D2): checked now, a move asked where the
+    // server would put it elsewhere, never refused for the parcel (MdpService.sortKept).
+    if (dto.kept) return this.mdps.sortKept(id, dto.parcelId, { ...(dto.kept.bag ? { bag: dto.kept.bag } : {}) }, sayWhyFor(req));
     return this.mdps.sortParcel(id, dto.parcelId);
   }
 

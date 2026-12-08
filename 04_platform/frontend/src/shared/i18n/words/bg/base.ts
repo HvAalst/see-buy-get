@@ -670,6 +670,8 @@ export const words: Record<string, string> = {
   "common.outbox.step.brokenSeal": "Съобщено за скъсана пломба",
   "common.outbox.step.tampering": "Съобщено за намеса",
   "common.outbox.step.bagClosed": "Чувалът е затворен",
+  "common.outbox.step.parcelSorted": "Пратката е сортирана",
+  "common.outbox.step.bagReceived": "Чувалът е получен",
   "common.outbox.step.bagSealRead": "Пломбата на чувала е прочетена",
   "common.outbox.step.shiftEnded": "Смяната е приключена",
   "common.outbox.step.breakdown": "Съобщено за повреда",

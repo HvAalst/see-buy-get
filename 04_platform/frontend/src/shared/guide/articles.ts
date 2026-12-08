@@ -207,6 +207,9 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // 2026-12-06 — note 4: no badge photo under a driver's badge: their ID compared, and the number on it checked.
   { id: 'hub-floor-round', apps: ['mdp'], group: 'daily', steps: 6, notes: ['note', 'note', 'note', 'careful'] },
   { id: 'hub-down', apps: ['mdp'], group: 'wrong', steps: 6, notes: ['note', 'careful'] },
+  // 2026-12-08 — the floor with no signal (hub plan part 2; the owner, D2 and D3): sorting from the kept table, bags received,
+  // the moves the server asks for, and the sign-in kept on a confirmed phone.
+  { id: 'hub-no-signal', apps: ['mdp'], group: 'daily', steps: 5, notes: ['note', 'careful', 'note'] },
   { id: 'sort-or-hand-out', apps: ['mdp'], group: 'start', steps: 6, notes: ['note', 'note'] },
   { id: 'zones-you-serve', apps: ['mdp'], group: 'start', steps: 4, notes: ['note'] },
   { id: 'hub-sort-fee', apps: ['mdp'], group: 'daily', steps: 4, notes: ['note', 'note'] },

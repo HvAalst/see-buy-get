@@ -435,6 +435,20 @@ describe('the outbox', () => {
       expect(await drain(deps(ok))).toEqual({ sent: 1, blocked: 0 });
     });
 
+    it('2026-12-08 — a sign-in that has ended is waited out, uncounted, for the next sign-in: never blocked for a person to resend', async () => {
+      // Hub plan part 2: a hub's sign-in kept on its phone ends after its own hours, with kept floor steps still waiting.
+      queue('a', '/v1/sbg/parcels/A/intake');
+      queue('b', '/v1/sbg/parcels/B/intake');
+      const ended = (async () => new Response(JSON.stringify({ detail: 'Your sign-in has ended' }), { status: 401 })) as unknown as typeof fetch;
+      for (let i = 0; i < 10; i += 1) expect(await drain(deps(ended))).toEqual({ sent: 0, blocked: 0 });
+      expect(outboxItems().map((i) => [i.id, i.attempts, i.state])).toEqual([
+        ['a', 0, 'pending'],
+        ['b', 0, 'pending'],
+      ]);
+      const ok = (async () => new Response('{}', { status: 200 })) as unknown as typeof fetch;
+      expect(await drain(deps(ok))).toEqual({ sent: 2, blocked: 0 });
+    });
+
     it('does not punish an item for a network that is still down', async () => {
       queue('a', '/v1/sbg/parcels/A/intake');
       const dead = (async () => {

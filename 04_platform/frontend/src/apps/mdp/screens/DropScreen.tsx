@@ -78,6 +78,9 @@ export function DropScreen({ state, actions }: DropScreenProps) {
 
       {looked && !bag.held ? (
         <>
+          {/* 2026-12-08 — no signal: the bag as the sort table on this phone has it coming; its seal checked once the signal is back,
+              and from another country it waits, closed (hub plan part 2). */}
+          {state.drop.kept ? <Note tone="info" icon="offline" title={t(crossing ? 'mdp.kept.crossWaits' : 'mdp.kept.dropNoteTitle')} detail={t(crossing ? 'mdp.kept.crossWaitsDetail' : 'mdp.kept.dropNote')} /> : null}
           <Card>
             {state.drop.mismatch !== undefined ? (
               <>

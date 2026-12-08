@@ -85,6 +85,16 @@ export function hasAccountUnlockHere(email: string | null | undefined, deviceKey
   return Boolean(mark && mark.d === deviceKey);
 }
 
+/**
+ * 2026-12-08 — the passkey's id, where the fingerprint or face is on here for this account on the key this phone holds: what a
+ * check made on the phone alone asks for (the Hub app's sign-in kept on a confirmed phone, hub plan part 2, D3).
+ */
+export function accountUnlockId(email: string | null | undefined, deviceKey: string | undefined): string | undefined {
+  if (!addressOf(email) || !deviceKey) return undefined;
+  const mark = readMark(`${ACCOUNT_MARK}${addressOf(email)}`);
+  return mark && mark.d === deviceKey ? mark.id : undefined;
+}
+
 /** Note it for the account at this address, under the key this phone holds for it. */
 export function markAccountUnlock(email: string | null | undefined, deviceKey: string | undefined, id: string | undefined): void {
   if (!addressOf(email) || !deviceKey || !id) return;

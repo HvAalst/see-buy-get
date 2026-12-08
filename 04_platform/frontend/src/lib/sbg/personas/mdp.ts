@@ -70,9 +70,14 @@ export function createMdpApi(sbg: SbgClient) {
     reportBagTamper: (code: string, body: { finding: 'seal_not_as_written' | 'seal_broken' | 'wrap_cut'; numberRead?: string; photoRefs: string[]; note?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/totes/{code}/tamper', { params: { path: { code } }, body: { ...body, observedAt: new Date().toISOString() } })),
 
-    /** Sort one parcel: the system answers the next destination + the bag to place it in. */
-    sort: (mdpId: string, parcelId: string) =>
-      sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/sort', { params: { path: { id: mdpId } }, body: { parcelId } })),
+    /**
+     * Sort one parcel: the system answers the next destination + the bag to place it in. 2026-12-08 — `kept` (hub plan part 2): sorted with no signal from the kept table, into that bag or set
+     * aside; the server checks it when it arrives and asks a move where it would put it elsewhere (kept on the phone till then).
+     */
+    sort: (mdpId: string, parcelId: string, kept?: { bag?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/sort', { params: { path: { id: mdpId } }, body: { parcelId, ...(kept ? { kept } : {}) } })),
+    /** 2026-12-08 — the hub's sort table, kept on the phone to sort and receive with no signal (hub plan part 2). */
+    sortTable: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/sort-table', { params: { path: { id: mdpId } } })),
 
     /**
      * 2026-12-04 — who a badge is: the driver's name, the plate of their shift's vehicle and their badge photo, read with their

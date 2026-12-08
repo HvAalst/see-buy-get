@@ -670,6 +670,8 @@ export const words: Record<string, string> = {
   "common.outbox.step.brokenSeal": "Lakiri iliyovunjika imeripotiwa",
   "common.outbox.step.tampering": "Uchezewaji umeripotiwa",
   "common.outbox.step.bagClosed": "Mfuko umefungwa",
+  "common.outbox.step.parcelSorted": "Kifurushi kimepangwa",
+  "common.outbox.step.bagReceived": "Mfuko umepokelewa",
   "common.outbox.step.bagSealRead": "Lakiri ya mfuko imesomwa",
   "common.outbox.step.shiftEnded": "Zamu imeisha",
   "common.outbox.step.breakdown": "Hitilafu imeripotiwa",

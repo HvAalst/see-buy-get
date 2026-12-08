@@ -122,9 +122,9 @@ export class BagClosureService {
    * (the tamper protocol); once operations has released a report made since the bag was closed, it is received as found.
    * Round 37 — a bag a driver carried is received only once that driver has read its seal (checkTake).
    */
-  checkReceipt(tote: Tote, by: BagParty, ownerDid: string, input: BagReadingInput | undefined): (step: Step) => void {
+  checkReceipt(tote: Tote, by: BagParty, ownerDid: string, input: BagReadingInput | undefined, opts?: { kept?: boolean }): (step: Step) => void {
     const closure = this.assertReceivable(tote, input);
-    const { photoRef, numberRead, reported, link } = this.read(tote, closure, ownerDid, input, 'receipt', by);
+    const { photoRef, numberRead, reported, link } = this.read(tote, closure, ownerDid, input, 'receipt', by, opts?.kept);
     return (step) => {
       const receipt = { at: step.at, ...(step.receivedAt ? { receivedAt: step.receivedAt } : {}), by, photoRef, ...(numberRead ? { numberRead } : {}), asClosed: !reported, ...(reported ? { asFound: true } : {}) };
       const receiptTxId = this.ledger?.anchor({ c: closure.closureId, receipt }).txId;
@@ -161,7 +161,7 @@ export class BagClosureService {
    * own; on a sealed bag the number off the seal, which must be the one it was closed with; and as it was closed. Unless
    * a report was made since it was closed, which operations has released: then it changes hands as found.
    */
-  private read(tote: Tote, closure: BagClosure, ownerDid: string, input: BagReadingInput | undefined, field: 'receipt' | 'take', by: BagParty) {
+  private read(tote: Tote, closure: BagClosure, ownerDid: string, input: BagReadingInput | undefined, field: 'receipt' | 'take', by: BagParty, kept = false) {
     const link = { type: 'bag' as const, id: closure.closureId };
     const words = WORDS[field];
     if (!input?.photoRef) throw refused('FIELD_REQUIRED', said(words.photo), { field: `${field}.photoRef` });
@@ -173,10 +173,12 @@ export class BagClosureService {
       if (keyOf(numberRead) !== closure.key) {
         // 2026-12-03 — counted and kept before the refusal; the third in a row holds the bag (SEAL_WRONG_TO_HOLD).
         const numbersRead = [...(this.wrongReadings.get(closure.closureId) ?? []), numberRead];
-        if (numbersRead.length >= SEAL_WRONG_TO_HOLD && this.tamper?.sealReadWrong) {
+        // 2026-12-08 — read with no signal (hub plan part 2): the bag was opened before the number could be checked, so the
+        // first wrong one holds it — there is no second try at a bag already open.
+        if ((kept || numbersRead.length >= SEAL_WRONG_TO_HOLD) && this.tamper?.sealReadWrong) {
           this.wrongReadings.delete(closure.closureId);
           this.tamper.sealReadWrong(tote, { by, ownerDid, photoRef: input.photoRef, numbersRead, taking: field === 'take' }, Date.now());
-          throw refused('UNIT_HELD', said('refuse.bagClosure.sealWrongThrice', { code: tote.code, times: numbersRead.length }), { field: `${field}.sealNumber` });
+          throw refused('UNIT_HELD', kept ? said('refuse.bagClosure.sealWrongKept', { code: tote.code }) : said('refuse.bagClosure.sealWrongThrice', { code: tote.code, times: numbersRead.length }), { field: `${field}.sealNumber` });
         }
         this.wrongReadings.set(closure.closureId, numbersRead);
         throw refused('SEAL_MISMATCH', said('refuse.bagClosure.theSealOnBagIs', { code: tote.code, mismatch: said(words.mismatch) }), { field: `${field}.sealNumber`, wrong: numbersRead.length, holdsAt: SEAL_WRONG_TO_HOLD });

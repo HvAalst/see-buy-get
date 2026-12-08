@@ -179,6 +179,16 @@ const QUEUEABLE: Array<{ method: string; test: RegExp; label: string; word: Mess
   // Round 36 — a bag closed for the road where it stands (its seal's photograph held on the phone), and a bag reported:
   // what the person did and sees, dated by the phone. A second closing of the same bag is refused, so a replay costs nothing.
   { method: 'POST', test: /^\/v1\/sbg\/totes\/[^/]+\/close$/, label: 'Bag closed', word: 'common.outbox.step.bagClosed' },
+  // 2026-12-08 — A PARCEL SORTED AT A HUB WITH NO SIGNAL, from its kept sort table (hub plan part 2; the owner, D2: "Yes, thin
+  // + standard"): what the person did with the parcel in their hands — into the bag the table said, or set aside. Only a sort
+  // that says so (`kept`) waits: an ordinary sort asks the server which bag, and with no signal the Hub app answers it from the
+  // table and sends this one. The server never refuses a kept sort for its parcel (it asks a move, or to set it aside), so one
+  // never stops the steps behind it; the same sort sent again is the one already made, by its key.
+  { method: 'POST', test: /^\/v1\/sbg\/mdps\/[^/]+\/sort$/, label: 'Parcel sorted', word: 'common.outbox.step.parcelSorted', unless: (body) => !(body && typeof body === 'object' && 'kept' in body) },
+  // …and a bag received at a hub with no signal: its photograph held on the phone, the number read off its seal, dated when it
+  // was received; a wrong number holds it as soon as the server hears. A bag from another country waits for signal: it is
+  // handed over by name, on the driver's pass, which only the server can check.
+  { method: 'POST', test: /^\/v1\/sbg\/mdps\/[^/]+\/drop-bag$/, label: 'Bag received', word: 'common.outbox.step.bagReceived', unless: (body) => Boolean(body && typeof body === 'object' && ('driverBadgeId' in body || 'exceptions' in body)) },
   { method: 'POST', test: /^\/v1\/sbg\/totes\/[^/]+\/tamper$/, label: 'Tampering reported', word: 'common.outbox.step.tampering' },
   // Round 37 — a driver reading the bag they carry: the number off its seal, its photograph held on the phone, dated when
   // read. The same driver's reading again is the one already made, so a replay costs nothing.
@@ -376,6 +386,15 @@ export function drain(deps: DrainDeps): Promise<{ sent: number; blocked: number 
 
 let draining: Promise<{ sent: number; blocked: number }> | null = null;
 
+/**
+ * 2026-12-08 — SEND WHAT IS WAITING NOW, before a step that needs it on the server (hub plan part 2: a bag is loaded only once
+ * the sorts kept into it have reached the server). Through the loop already running; nothing where none runs.
+ */
+export function drainNow(): Promise<{ sent: number; blocked: number }> {
+  if (!loop) return Promise.resolve({ sent: 0, blocked: read().filter((i) => i.state === 'blocked').length });
+  return drain(loop);
+}
+
 async function drainOnce(deps: DrainDeps): Promise<{ sent: number; blocked: number }> {
   const send = deps.fetch ?? fetch;
   // The reader's headers, never in the way of a send: a language that cannot be read is a send in the server's.
@@ -449,6 +468,9 @@ async function drainOnce(deps: DrainDeps): Promise<{ sent: number; blocked: numb
     // quarter of an hour, and a queue that counted each wait as a try gave up on a kept step within minutes. Not counted;
     // the next trigger asks again.
     if (response.status === 429) break;
+    // 2026-12-08 — a sign-in that has ended is not the step's fault either (hub plan part 2: a sign-in kept on the phone ends
+    // after its hours): it waits for the next sign-in, uncounted, rather than stopping for a person to send it again.
+    if (response.status === 401) break;
     // A 5xx is the server having a bad moment; keep the item and count the attempt. Anything
     // else is a refusal that will be refused again forever — a parcel already collected, a shop that has
     // been locked — so it stops asking and waits for a person, with the server's own words attached.

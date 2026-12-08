@@ -670,6 +670,8 @@ export const words: Record<string, string> = {
   "common.outbox.step.brokenSeal": "የተሰበረ ማኅተም ተነግሯል",
   "common.outbox.step.tampering": "መነካካት ተነግሯል",
   "common.outbox.step.bagClosed": "ከረጢቱ ተዘግቷል",
+  "common.outbox.step.parcelSorted": "ጥቅሉ ተለይቷል",
+  "common.outbox.step.bagReceived": "ከረጢቱ ተቀብሏል",
   "common.outbox.step.bagSealRead": "የከረጢቱ ማኅተም ተነቧል",
   "common.outbox.step.shiftEnded": "ፈረቃው ተጠናቋል",
   "common.outbox.step.breakdown": "ብልሽት ተነግሯል",

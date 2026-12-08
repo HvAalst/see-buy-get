@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
-import { outboxActor } from '../../shared/outbox';
+import { drain, enqueue, outboxActor } from '../../shared/outbox';
+import { keepMoves, readMoves, readTable } from './keptSort';
 import { errorSentence } from '../../shared/ui/ErrorNote';
 import './english';
 import { HUB, HUB_ID, hubRecord, later, openHub, runHubApp, settle, standInServer, type Reply } from './hookHarness';
@@ -203,5 +204,87 @@ describe('the sort floor (hub plan part 1, 2026-12-08)', () => {
     const server = standInServer(openHub());
     app = await runHubApp(server);
     expect(outboxActor()).toEqual({ key: `hub:${HUB}`, name: t('mdp.outbox.owner') });
+  });
+});
+
+/*
+ * 2026-12-08 — SORTING WITH NO SIGNAL (hub plan part 2; the owner, D2: "Yes, thin + standard"): the sort table read and kept as
+ * the hub opens; with no signal a scan answered from it and the sort kept to send; the server's later answer a move to make,
+ * listed until done; and a bag not loaded while a kept step for this hub still waits.
+ */
+describe('the hub’s floor with no signal', () => {
+  const OFFLINE: Reply = { error: { code: 'NETWORK', status: 0, title: 'No signal', detail: 'offline', retryable: true } as unknown as Reply['error'] };
+  const TABLE = {
+    mdpId: HUB_ID,
+    at: new Date().toISOString(),
+    capacity: 10,
+    stops: [{ id: 'SHOP-A', label: 'Duka A', kind: 'pudo', bay: 'Bay 4' }],
+    bags: [{ code: 'BAG-1', toteId: 't1', to: 'SHOP-A', units: 2 }],
+    parcels: [{ parcelId: 'P1', units: 1, to: 'SHOP-A' }],
+    coming: [],
+  };
+
+  it('reads the sort table as it opens; with no signal answers a scan from it, and keeps the sort to send — the bag, or set aside', async () => {
+    const server = standInServer(openHub({ sortTable: { data: TABLE }, floor: floorOf({ queue: ['P1', 'P9'], parcels: [parcel('P1'), parcel('P9')] }) }));
+    app = await runHubApp(server);
+    expect(server.called('sortTable')).toEqual([[HUB_ID]]);
+    expect(app.state.tableAt).toBe(TABLE.at);
+    server.answers.sort = (_id: string, _parcel: string, kept?: { bag?: string }) => (kept ? { status: 202, data: { queued: true } } : OFFLINE);
+    server.clear();
+    await app.act((a) => a.submitSort('P1'));
+    expect(server.called('sort')).toEqual([[HUB_ID, 'P1'], [HUB_ID, 'P1', { bag: 'BAG-1' }]]);
+    expect(app.state.last).toMatchObject({ parcelId: 'P1', toteCode: 'BAG-1', bay: 'Bay 4', kept: true });
+    expect(app.state.queue).toEqual(['P9']);
+    expect(app.state.error).toBeNull();
+    // One the table does not have: set aside, kept with no bag, said aloud as set aside.
+    await app.act((a) => a.submitSort('P9'));
+    expect(server.called('sort').slice(-1)).toEqual([[HUB_ID, 'P9', {}]]);
+    expect(app.state.last).toMatchObject({ parcelId: 'P9', aside: true, kept: true });
+    expect(sortSummary(app.state.queue.length, app.state.last, t)).toBe(t('mdp.kept.sayAside', { id: 'P9', count: 0 }));
+    // Kept on the phone: the next scan counts P1 in its bag.
+    expect(readTable(HUB_ID)?.bags[0].units).toBe(3);
+  });
+
+  it('turns the server’s answer to a kept sort into a move to make, kept until done', async () => {
+    const server = standInServer(openHub({ sortTable: { data: TABLE } }));
+    app = await runHubApp(server);
+    enqueue({ id: 'ob_1', key: 'k1', method: 'POST', path: `/v1/sbg/mdps/${HUB_ID}/sort`, body: { parcelId: 'P1', kept: { bag: 'BAG-1' } }, label: 'Parcel sorted', at: new Date().toISOString() });
+    const answer = { parcelId: 'P1', toteCode: 'BAG-3', toteId: 't3', fillPct: 10, moveFrom: 'BAG-1', nextDestination: { type: 'pudo', id: 'SHOP-A', label: 'Duka A', zone: '' } };
+    await app.act(() => drain({ baseUrl: 'https://api.example', token: async () => 'tok', fetch: (async () => new Response(JSON.stringify(answer), { status: 200 })) as unknown as typeof fetch }));
+    expect(app.state.moves).toEqual([expect.objectContaining({ kind: 'move', parcelId: 'P1', from: 'BAG-1', to: 'BAG-3' })]);
+    expect(readMoves(HUB_ID)).toHaveLength(1);
+    await app.act((a) => a.moveDone(app!.state.moves[0].id));
+    expect(app.state.moves).toEqual([]);
+    expect(readMoves(HUB_ID)).toEqual([]);
+  });
+
+  it('does not load a bag while a sort kept on this phone still waits to be sent', async () => {
+    const server = standInServer(openHub({ sortTable: { data: TABLE } }));
+    app = await runHubApp(server);
+    enqueue({ id: 'ob_2', key: 'k2', method: 'POST', path: `/v1/sbg/mdps/${HUB_ID}/sort`, body: { parcelId: 'P1', kept: { bag: 'BAG-1' } }, label: 'Parcel sorted', at: new Date().toISOString() });
+    await app.act((a) => a.setForm({ loadCode: 'BAG-1', badge: 'BDG-7' }));
+    server.clear();
+    await app.act((a) => a.submitLoad());
+    expect(server.called('loadBag')).toEqual([]);
+    expect(app.state.toasts.map((x) => x.title)).toContain(t('mdp.kept.loadFirst'));
+  });
+
+  it('does not load a bag a move is still owed into or out of; once done, it loads', async () => {
+    keepMoves(HUB_ID, [{ id: 'move:P1', kind: 'move', parcelId: 'P1', from: 'BAG-1', to: 'BAG-3' }]);
+    const server = standInServer(openHub({ sortTable: { data: TABLE } }));
+    app = await runHubApp(server);
+    expect(app.state.moves).toHaveLength(1);
+    for (const code of ['bag-3', 'BAG-1']) {
+      await app.act((a) => a.setForm({ loadCode: code, badge: 'BDG-7' }));
+      server.clear();
+      await app.act((a) => a.submitLoad());
+      expect(server.called('loadBag')).toEqual([]);
+      expect(app.state.toasts.map((x) => x.title)).toContain(t('mdp.kept.loadMoves', { code }));
+    }
+    await app.act((a) => a.moveDone('move:P1'));
+    await app.act((a) => a.setForm({ loadCode: 'BAG-3', badge: 'BDG-7' }));
+    server.clear();
+    await app.act((a) => a.submitLoad());
+    expect(server.called('loadBag').length).toBe(1);
   });
 });

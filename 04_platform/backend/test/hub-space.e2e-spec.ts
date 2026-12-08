@@ -336,6 +336,85 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     await load(three.code).expect(201);
   });
 
+  it('2026-12-08 — hands a hub its sort table to keep, and checks what was sorted and received with no signal: a move asked where it went in another bag, a parcel it cannot sort set aside rather than refused, and a bag whose seal was read wrong held at once', async () => {
+    const zone = `KeptZ${tag}`;
+    const hub = await aHub(`Kept Hub ${tag}`, [zone], { bagPlaces: 20, sortPerDay: 500 });
+    const north = await aShop(`Kept North ${tag}`, `KeptNorth${tag}`);
+    const south = await aShop(`Kept South ${tag}`, zone);
+    const one = await aClosedBag(north, south, zone);
+    const two = await aClosedBag(north, south, zone);
+    await load(one.code).expect(201);
+    await load(two.code).expect(201);
+    await drop(hub, one.code);
+    const kept = (body: Record<string, unknown>, at = new Date(Date.now() - 5 * 60_000).toISOString()) => http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hub.token).set('sbg-queued-at', at).send(body);
+    const tableOf = async () => (await http().get(`/v1/sbg/mdps/${hub.mdpId}/sort-table`).set(hub.token).expect(200)).body;
+
+    // THE TABLE: the parcel on the floor and the one in the bag coming in, each with its next stop; the bag coming in; its stop.
+    const table = await tableOf();
+    expect(table).toMatchObject({ mdpId: hub.mdpId, capacity: expect.any(Number), at: expect.any(String) });
+    expect(table.parcels).toEqual(expect.arrayContaining([expect.objectContaining({ parcelId: one.parcelId, to: south.did }), expect.objectContaining({ parcelId: two.parcelId, to: south.did })]));
+    expect(table.coming).toEqual([expect.objectContaining({ code: two.code, closedWith: 'photo', parcels: [two.parcelId] })]);
+    expect(table.stops).toEqual([expect.objectContaining({ id: south.did, kind: 'pudo' })]);
+    expect(table.bags).toEqual([]);
+    // Its people's and staff's; no other hub's.
+    await http().get(`/v1/sbg/mdps/${hub.mdpId}/sort-table`).set(operator).expect(200);
+    const elsewhere = await aHub(`Kept Other ${tag}`, [`KeptOtherZ${tag}`]);
+    await http().get(`/v1/sbg/mdps/${hub.mdpId}/sort-table`).set(elsewhere.token).expect(403);
+
+    // SORTED ASIDE WITH NO SIGNAL (no bag for its stop was known): put in the bag the server opened, now.
+    const first = (await kept({ parcelId: one.parcelId, kept: {} }).expect(201)).body;
+    expect(first).toMatchObject({ parcelId: one.parcelId, fromAside: true, toteCode: expect.any(String), nextDestination: { id: south.did } });
+    expect(first.moveFrom).toBeUndefined();
+    expect((await tableOf()).bags).toEqual([expect.objectContaining({ code: first.toteCode, to: south.did })]);
+    // The same kept again, into that bag: sorted already, nothing asked.
+    const again = (await kept({ parcelId: one.parcelId, kept: { bag: first.toteCode } }).expect(201)).body;
+    expect(again).toMatchObject({ toteCode: first.toteCode });
+    expect(again.moveFrom).toBeUndefined();
+    expect((await tableOf()).parcels).toEqual(expect.arrayContaining([expect.objectContaining({ parcelId: one.parcelId, inBag: first.toteCode })]));
+
+    // RECEIVED WITH NO SIGNAL: dated when it was received, with when it reached us.
+    const at = new Date(Date.now() - 10 * 60_000).toISOString();
+    const received = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hub.token).set('sbg-queued-at', at).send({ code: two.code, bagQr: qrOf(two.code), receipt: { photoRef: await photo(hub.token, 'seal'), asClosed: true } }).expect(201)).body;
+    expect(received).toMatchObject({ emptied: [two.parcelId] });
+    // …and sorted with no signal into a bag that is not for its stop: sorted where the server puts it, the move asked.
+    const flat = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/totes`).set(hub.token).expect(201)).body.code as string;
+    const moved = (await kept({ parcelId: two.parcelId, kept: { bag: flat } }).expect(201)).body;
+    expect(moved).toMatchObject({ toteCode: first.toteCode, moveFrom: flat });
+    // …and into a bag filling here for ANOTHER stop: never left in it, however much room it has — sorted to its own stop's bag,
+    // the move asked.
+    const otherStop = await aShop(`Kept Other Stop ${tag}`, zone);
+    const three = await aClosedBag(north, otherStop, zone);
+    const four = await aClosedBag(north, south, zone);
+    await load(three.code).expect(201);
+    await load(four.code).expect(201);
+    await drop(hub, three.code);
+    await drop(hub, four.code);
+    const otherBag = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hub.token).send({ parcelId: three.parcelId }).expect(201)).body.toteCode as string;
+    expect(otherBag).not.toBe(first.toteCode);
+    const wrongStop = (await kept({ parcelId: four.parcelId, kept: { bag: otherBag } }).expect(201)).body;
+    expect(wrongStop).toMatchObject({ toteCode: first.toteCode, moveFrom: otherBag, nextDestination: { id: south.did } });
+
+    // A PARCEL IT CANNOT SORT is never refused when kept — that would stop every step kept behind it — but set aside, and why.
+    const unknown = (await kept({ parcelId: `PX-NONE-${tag}`, kept: { bag: first.toteCode } }).expect(201)).body;
+    expect(unknown).toMatchObject({ parcelId: `PX-NONE-${tag}`, aside: { code: 'NOT_FOUND', why: expect.any(String) }, moveFrom: first.toteCode });
+    // Sorted with signal, it is refused, as always.
+    await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hub.token).send({ parcelId: `PX-NONE-${tag}` }).expect(404);
+
+    // A BAG RECEIVED WITH NO SIGNAL WHOSE SEAL WAS READ WRONG: held at once — not on the third try — and answered, not refused.
+    const SEAL = `KE ${String(Date.now()).slice(-7)}`;
+    const sealedParcel = await aParcel(north, south);
+    const sealed = (await http().post(`/v1/sbg/agents/${north.did}/totes`).set(north.token).send({ destZone: zone }).expect(201)).body.code as string;
+    await http().post(`/v1/sbg/agents/${north.did}/totes/${sealed}/fill`).set(north.token).send({ parcelId: sealedParcel }).expect(201);
+    await http().post(`/v1/sbg/agents/${north.did}/totes/${sealed}/seal`).set(north.token).send({ acknowledgeShortShip: true, shortShipReason: 'in a bag of its own', closure: { seal: SEAL, photoRef: await photo(north.token, 'seal') } }).expect(201);
+    expect((await tableOf()).coming).toEqual([expect.objectContaining({ code: sealed, closedWith: 'seal', parcels: [sealedParcel] })]);
+    await load(sealed).expect(201);
+    const held = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hub.token).set('sbg-queued-at', at).send({ code: sealed, bagQr: qrOf(sealed), receipt: { sealNumber: 'KE 0000000', photoRef: await photo(hub.token, 'seal'), asClosed: true } }).expect(201)).body;
+    expect(held).toMatchObject({ code: sealed, emptied: [], held: { why: expect.stringMatching(/with no signal was not the one it was closed with/) } });
+    expect((await bag(sealed)).held).toBeTruthy();
+    // Its parcel, sorted with no signal from the table, is set aside: its bag is held.
+    expect((await kept({ parcelId: sealedParcel, kept: { bag: first.toteCode } }).expect(201)).body).toMatchObject({ aside: { why: expect.any(String) }, moveFrom: first.toteCode });
+  });
+
   it('sends a bag to another hub with room today when a hub’s day is full, and on to it all the same where it is the only one — the hub told its day is full', async () => {
     const both = `DayZ${tag}`;
     const onlyFirst = `DayOnly${tag}`;

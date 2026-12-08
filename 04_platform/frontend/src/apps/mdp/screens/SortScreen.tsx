@@ -1,7 +1,8 @@
 import { Button, Card, ErrorNote, Explainer, Listing, ReadAloud, ScanField } from '../../../shared/ui';
 import { slotName } from '../../../shared/shelfSlot';
 import { heldLine } from '../../../shared/tamper';
-import { useT } from '../../../shared/i18n';
+import { readerLocale, useT } from '../../../shared/i18n';
+import { moveLine } from '../keptSort';
 import { bagLine, fillPercent, fillingBags, placeLine, sortSummary, swatchIndex } from '../logic';
 import { PlaceMark } from '../PlaceMark';
 import type { MdpActions, MdpState } from '../useMdpApp';
@@ -40,7 +41,9 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
   // 2026-11-06 — late, or on time, beside each (the owner: "when we show 'late' we can also show 'on time'").
   const due = dueById(state.inbound);
   // 2026-12-08 — said over the camera kept open, so the next parcel is scanned without looking down (hub plan part 1).
-  const cameraSays = last ? (last.counterSlot ? t('mdp.sort.cameraShelf', { id: last.parcelId, slot: slotName(last.counterSlot, t) }) : last.bay ? t('mdp.sort.cameraBagBay', { id: last.parcelId, bag: last.toteCode, bay: last.bay }) : t('mdp.sort.cameraBag', { id: last.parcelId, bag: last.toteCode })) : undefined;
+  const cameraSays = last ? (last.aside ? t('mdp.kept.cameraAside', { id: last.parcelId }) : last.counterSlot ? t('mdp.sort.cameraShelf', { id: last.parcelId, slot: slotName(last.counterSlot, t) }) : last.bay ? t('mdp.sort.cameraBagBay', { id: last.parcelId, bag: last.toteCode, bay: last.bay }) : t('mdp.sort.cameraBag', { id: last.parcelId, bag: last.toteCode })) : undefined;
+  // 2026-12-08 — with no signal, when the sort table this phone answers from was read (hub plan part 2).
+  const tableAt = state.tableAt ? new Date(state.tableAt).toLocaleTimeString(readerLocale(), { hour: '2-digit', minute: '2-digit' }) : null;
 
   return (
     <div class="scr">
@@ -57,7 +60,35 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
       {/* 2026-11-18 — parcels abroad: handed to the route's carrier where it leaves; received and cleared where it arrives. */}
       <AbroadCard sbg={sbg ?? null} mdpId={state.hub?.mdpId} onChanged={() => void actions.refresh()} />
 
-      {last?.counterSlot ? (
+      {/* 2026-12-08 — what the server asks of what was sorted or received with no signal, until each is done (hub plan part 2). */}
+      {state.moves.length ? (
+        <Card title={t('mdp.kept.movesTitle')}>
+          <p class="hint">{t('mdp.kept.movesLede')}</p>
+          <ul class="moves">
+            {state.moves.map((m) => (
+              <li key={m.id} class="moves__row">
+                <span class="moves__body">
+                  <span class="moves__what">{moveLine(m, t)}</span>
+                  {m.bay ? <span class="hint">{t('mdp.sort.atBay', { bay: m.bay })}</span> : null}
+                  {m.why ? <span class="hint">{m.why}</span> : null}
+                </span>
+                <Button variant="outline" full={false} chevron={false} onClick={() => actions.moveDone(m.id)}>
+                  {t('mdp.kept.done')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
+      {last?.aside ? (
+        // 2026-12-08 — sorted with no signal, no bag for it known on this phone: set aside until the server says which.
+        <section class="place" aria-live="polite">
+          <p class="place__k">{t('mdp.kept.asideTitle')}</p>
+          <p class="place__bag">{last.parcelId}</p>
+          <p class="place__meta">{last.nextDestination.label ? t('mdp.kept.asideFor', { stop: last.nextDestination.label }) : t('mdp.kept.asideNone')}</p>
+        </section>
+      ) : last?.counterSlot ? (
         // 2026-11-09 — for this hub's own counter: onto its shelf by hand, no bag.
         <section class={`place place--${swatchIndex(last.nextDestination.id)}`} aria-live="polite">
           <p class="place__k">{t('mdp.sort.toCounter')}</p>
@@ -75,7 +106,8 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
           {/* 2026-12-08 — where that bag stands, by the name the hub gave its bay: words and a number, never a colour. */}
           {last.bay ? <p class="place__bay">{t('mdp.sort.atBay', { bay: last.bay })}</p> : null}
           <p class="place__dest">{placeLine(last, t)}</p>
-          <p class="place__meta">{t('mdp.sort.placeMeta', { id: last.parcelId, pct: last.fillPct })}</p>
+          {/* 2026-12-08 — from the table kept on this phone, with no signal: checked when the signal is back. */}
+          <p class="place__meta">{last.kept ? t('mdp.kept.answerNote') : t('mdp.sort.placeMeta', { id: last.parcelId, pct: last.fillPct })}</p>
         </section>
       ) : null}
 
@@ -95,6 +127,11 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
           continuous
           {...(cameraSays ? { scanSaid: cameraSays } : {})}
         />
+        {state.stale ? (
+          <p class="hint" aria-live="polite">
+            {tableAt ? t('mdp.kept.tableAt', { time: tableAt }) : t('mdp.kept.tableNone')}
+          </p>
+        ) : null}
         {state.sortWaiting > 0 ? (
           <p class="hint" aria-live="polite">
             {t('mdp.sort.waiting', { count: state.sortWaiting })}

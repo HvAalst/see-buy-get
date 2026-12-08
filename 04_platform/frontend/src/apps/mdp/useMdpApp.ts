@@ -10,9 +10,11 @@ import type { LoginView } from '../../lib/sbg/appclient';
 import type { Paired } from '../../shared/account/pairing';
 import type { IconName } from '../../shared/ui/Icon';
 import { signal } from '../../shared/feedback';
-import { setOutboxActor } from '../../shared/outbox';
+import { drainNow, onOutboxSent, outboxItems, setOutboxActor } from '../../shared/outbox';
 import { t } from '../../shared/i18n';
-import { clearDid, createMdpClient, mdpConfig, purgeMdpTokens, readDid, readEmail, saveDid, saveEmail, type MdpClient } from './api';
+import { clearDid, createMdpClient, tabSignIn, mdpConfig, purgeMdpTokens, readDid, readEmail, saveDid, saveEmail, type MdpClient } from './api';
+import { followTheFingerprint, forgetSignIn, keptSignIn, noteSignInEnds, unlockOnThisPhone } from './keptSignIn';
+import { accountUnlockId } from '../../shared/account/unlock';
 import { addToQueue, dropFromQueue, findMyHub, floorOpen, money, unsortedAt } from './logic';
 import { onIt, replaceArrival, unitsLine, type HubArrival, type HubArrivalScan, type HubArrivalsView, type HubBulk } from './arrivals';
 import { downscaleImage } from '../../shared/media';
@@ -26,12 +28,13 @@ import { sealTries, type SealTries, type UnitHold } from '../../shared/tamper';
 import type { DropView, HubFloorView, HubHandover, LoadView, MdpView, NewToteView, ParcelRow, RatesView, SortView, ToteView } from './types';
 import { clearStaff, readStaff, saveStaff, type StaffAtCounter, type StaffSession } from '../agent/staff';
 import { peopleApi } from '../agent/people';
+import { comingFromTable, floorQueueOf, isKeptFloorStep, keepHubView, keepMoves, keepTable, moveOfDrop, moveOfSort, readHubView, readMoves, readTable, receivedFromTable, sortFromTable, tableIsStale, withMove, type KeptMove, type SortTable } from './keptSort';
 
 /** Where this device keeps who is working the hub's floor: the tab's, like the session. */
 export const HUB_STAFF_KEY = 'glos-mdp-staff';
 
 export type Screen = 'home' | 'drop' | 'sort' | 'load' | 'newtote' | 'rates' | 'arrivals' | 'arrival' | 'settings';
-export type Phase = 'boot' | 'signin' | 'ready' | 'outdated';
+export type Phase = 'boot' | 'signin' | 'locked' | 'ready' | 'outdated';
 
 export interface Toast {
   id: number;
@@ -74,7 +77,7 @@ export interface MdpState {
   /** Round 35 — a parcel found cut or opened, being reported: which, its photograph, what is seen. `null` when closed. */
   tamper: { parcelId: string; photoRef: string; note: string } | null;
   /** Round 36 — the bag scanned to drop, looked at before it is opened: how it was closed, held; a seal read that did not match. */
-  drop: { bag?: { closedWith?: 'seal' | 'photo'; held?: UnitHold; fromCountry?: string } | null; mismatch?: string; tries?: SealTries; offPlan?: Array<{ parcelId: string; planned: string }> };
+  drop: { bag?: { closedWith?: 'seal' | 'photo'; held?: UnitHold; fromCountry?: string } | null; mismatch?: string; tries?: SealTries; offPlan?: Array<{ parcelId: string; planned: string }>; kept?: boolean };
   /** One of the hub's people working its floor on this device, under their own name; null for the hub's own sign-in. */
   staff: StaffAtCounter | null;
   /** 2026-10-27 — an old label scanned of a parcel its store called off here: which new label goes over it. */
@@ -85,6 +88,12 @@ export interface MdpState {
   aside: { parcelId: string; loadCode: string } | null;
   /** 2026-12-08 — scans waiting their turn to be sorted, after the one being sent (hub plan part 1). */
   sortWaiting: number;
+  /** 2026-12-08 — the sign-in kept on this phone, locked until its fingerprint, face or PIN opens it (hub plan part 2, D3). */
+  locked: { name: string } | null;
+  /** 2026-12-08 — when the sort table kept on this phone was read (hub plan part 2); null where none is kept. */
+  tableAt: string | null;
+  /** 2026-12-08 — the moves the server asked of steps kept with no signal, listed until each is done (hub plan part 2). */
+  moves: KeptMove[];
 }
 
 /** How many of the parcels standing at a hub one read of its floor brings (all of a thin or a standard hub's). */
@@ -125,6 +134,9 @@ const INITIAL: MdpState = {
   handovers: [],
   aside: null,
   sortWaiting: 0,
+  tableAt: null,
+  moves: [],
+  locked: null,
 };
 
 const isOffline = (e: SbgError) => e.code === 'NETWORK' || e.code === 'OFFLINE' || e.code === 'TIMEOUT';
@@ -222,6 +234,14 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       const hubsR = await client.api.mdps();
       if (superseded()) return;
       if (hubsR.error) {
+        // 2026-12-08 — no signal: the hub as last read on this phone, its floor worked from the kept sort table (hub plan part 2).
+        const keptHub = isOffline(hubsR.error) ? readHubView<MdpView>(did) : null;
+        if (keptHub) {
+          const kept = readTable(keptHub.mdpId);
+          table.current = kept;
+          setState((s) => ({ ...s, phase: 'ready', hub: s.hub ?? keptHub, stale: true, refreshing: false, tableAt: kept?.at ?? null, moves: readMoves(keptHub.mdpId), queue: addToQueue(s.queue, floorQueueOf(kept).filter((id) => !sortedHere.current.has(id))) }));
+          return;
+        }
         fail(hubsR.error);
         return;
       }
@@ -233,6 +253,9 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
         fail({ ...saidError(t('mdp.toast.hubNotFoundDetail')), retryable: true });
         return;
       }
+      keepHubView(did, hub);
+      // 2026-12-08 — the sign-in kept on this phone, or forgotten, as the hub's fingerprint here is on or off (D3).
+      keepOnPhone(did);
 
       const [floorR, arrivalsR, handoversR] = await Promise.all([
         // 2026-12-08 — the floor in one read (hub plan part 1): what waits to be sorted, what stands here, its bags. It read the
@@ -265,7 +288,10 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
         error: null,
         stale: false,
         refreshing: false,
+        moves: s.hub?.mdpId === hub.mdpId ? s.moves : readMoves(hub.mdpId),
       }));
+      // 2026-12-08 — the sort table, kept for when the signal goes (hub plan part 2).
+      void loadTableRef.current(hub, true);
 
       // What is coming in, soft-failing — said where it is being looked at.
       if (arrivalsR?.error && (stateRef.current.screen === 'arrivals' || stateRef.current.screen === 'arrival')) fail(arrivalsR.error);
@@ -287,7 +313,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     if (typeof window === 'undefined') return;
     const retry = () => {
       const s = stateRef.current;
-      if (s.phase === 'signin' || s.phase === 'outdated') return;
+      if (s.phase === 'signin' || s.phase === 'locked' || s.phase === 'outdated') return;
       if (s.busy || refreshesRunning.current > 0) return;
       void refreshRef.current();
     };
@@ -339,13 +365,87 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     if (floorTimer.current) window.clearTimeout(floorTimer.current);
   }, []);
 
+  /**
+   * 2026-12-08 — THE SORT TABLE KEPT ON THIS PHONE (hub plan part 2; the owner, D2: "Yes, thin + standard"): read with signal —
+   * at each full read, and when Sort or Drop opens and the kept one is old — and answered from with none. Not read again while
+   * sorts kept from it wait to be sent: the server does not know them yet, and the bags it says would forget them.
+   */
+  const table = useRef<SortTable | null>(null);
+  const loadTable = useCallback(async (hub: MdpView, force = false) => {
+    if (!client || !floorOpen(hub)) return;
+    if (table.current?.mdpId !== hub.mdpId) table.current = readTable(hub.mdpId);
+    if (!force && !tableIsStale(table.current)) return;
+    if (outboxItems().some((i) => isKeptFloorStep(i.path, hub.mdpId))) return;
+    const r = await client.api.sortTable(hub.mdpId);
+    if (r.error) return; // with no signal the kept one serves; the Sort screen says when it was read
+    const read = narrow<SortTable>(r.data);
+    if (!read || read.mdpId !== hub.mdpId) return;
+    // Kept under its own hub; the one being answered from, and its time shown, only while that hub is the one open.
+    keepTable(read);
+    setState((s) => {
+      if (s.hub?.mdpId !== hub.mdpId) return s;
+      table.current = read;
+      return { ...s, tableAt: read.at };
+    });
+  }, [client]);
+  const loadTableRef = useRef(loadTable);
+  useEffect(() => {
+    loadTableRef.current = loadTable;
+  }, [loadTable]);
+
+  /**
+   * 2026-12-08 — WHAT THE SERVER ASKS OF A STEP KEPT WITH NO SIGNAL, as it arrives (hub plan part 2): a parcel to move to
+   * another bag, to put in its bag or on the counter's shelf, or to take out and set aside; a bag held for its seal. Listed on
+   * the Sort screen, and kept on the phone, until the person taps "Done".
+   */
+  const hubId = state.hub?.mdpId;
+  const movesToldAt = useRef(0);
+  useEffect(() => {
+    if (!hubId) return;
+    const stop = onOutboxSent((item, answer) => {
+      if (!isKeptFloorStep(item.path, hubId)) return;
+      const body = item.body as { parcelId?: string } | undefined;
+      const move = item.path.endsWith('/sort') ? moveOfSort(answer, body?.parcelId ?? '') : moveOfDrop(answer);
+      floorSoon();
+      if (!move) return;
+      setState((s) => {
+        const moves = withMove(s.moves, move);
+        keepMoves(hubId, moves);
+        return { ...s, moves };
+      });
+      if (move.kind === 'held') signal('error');
+      // Told once for a run of answers, not once for each.
+      if (Date.now() - movesToldAt.current < 6000) return;
+      movesToldAt.current = Date.now();
+      pushToast({ tone: 'warn', icon: 'bag', title: t('mdp.kept.movesNew'), detail: t('mdp.kept.movesNewDetail') });
+    });
+    return () => {
+      stop();
+    };
+  }, [hubId, floorSoon, pushToast]);
+
+  /** A move made: off the list, here and on the phone. */
+  const moveDone = useCallback((id: string) => {
+    const mdpId = stateRef.current.hub?.mdpId;
+    if (!mdpId) return;
+    setState((s) => {
+      const moves = s.moves.filter((m) => m.id !== id);
+      keepMoves(mdpId, moves);
+      return { ...s, moves };
+    });
+  }, []);
+
   /* ------------------------------------------------------------- identity */
 
   useEffect(() => {
     // Opened from another app's "Your SeeBuyGet apps": the hand-over signs in (below), not the hub kept from before.
     if (readHandOver(globalThis.location?.hash)) return;
     const stored = readDid();
-    if (stored) setDid(stored);
+    // 2026-12-08 — the browser was closed since: a sign-in kept on this confirmed phone opens by its fingerprint, face or PIN
+    // (hub plan part 2, D3), with or without signal.
+    const kept = stored && !tabSignIn(stored) ? keptSignIn(stored) : null;
+    if (stored && kept) setState((s) => ({ ...s, phase: 'locked', locked: { name: kept.email } }));
+    else if (stored) setDid(stored);
     else setState((s) => ({ ...s, phase: 'signin' }));
   }, []);
 
@@ -414,6 +514,46 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
   /** Back to the email and password: another hub, or another try. */
   const cancelDeviceAsk = useCallback(() => setState((s) => ({ ...s, deviceAsk: null, error: null })), []);
 
+  /**
+   * 2026-12-08 — KEPT ON THIS PHONE, OR NOT (hub plan part 2, D3): only the hub's own sign-in, only on a phone confirmed for the
+   * hub where its fingerprint or face is on for the hub's account, and only for the sign-in's own hours; on any other, whatever
+   * an earlier sign-in kept goes. NEVER one of the hub's people's: the phone's lock opens for anybody whose fingerprint or PIN
+   * the phone knows, and a sign-in under a person's name opened by somebody else would undo "each of a hub's people by name".
+   */
+  function keepOnPhone(hubDid: string) {
+    const mail = readEmail();
+    followTheFingerprint(hubDid, {
+      email: mail,
+      token: tabSignIn(hubDid),
+      passkeyOn: Boolean(mail && accountUnlockId(mail, shopDeviceKey(mail, 'hub'))),
+      asPerson: Boolean(readStaff(hubDid, HUB_STAFF_KEY)),
+    });
+  }
+
+  /**
+   * 2026-12-08 — THE LOCK OPENED (hub plan part 2, D3): the phone's own fingerprint, face or PIN, checked on the phone, with no
+   * signal needed; then the kept sign-in is this tab's, and the hub opens as it was. Not opened: the lock stays, said so.
+   */
+  const unlock = useCallback(async () => {
+    const hubDid = readDid();
+    const kept = hubDid ? keptSignIn(hubDid) : null;
+    const passkey = kept ? accountUnlockId(kept.email, shopDeviceKey(kept.email, 'hub')) : undefined;
+    if (!hubDid || !kept || !passkey) {
+      forgetSignIn(hubDid);
+      return setState((s) => ({ ...s, phase: 'signin', locked: null }));
+    }
+    setState((s) => ({ ...s, busy: 'unlock', error: null }));
+    if (!(await unlockOnThisPhone(passkey))) return setState((s) => ({ ...s, busy: null, error: saidError(t('mdp.lock.notOpened')) }));
+    const next = createMdpClient(hubDid);
+    await next.client.seed({ access_token: kept.token, expires_in: Math.max(60, Math.floor((kept.until - Date.now()) / 1000)) });
+    noteSignInEnds(hubDid, kept.until);
+    setState((s) => ({ ...INITIAL, phase: 'boot', toasts: s.toasts }));
+    setDid(hubDid);
+  }, []);
+
+  /** …or another way in: the sign-in screen, the kept sign-in left as it is until a new one replaces it. */
+  const signInInstead = useCallback(() => setState((s) => ({ ...s, phase: 'signin', locked: null, busy: null, error: null })), []);
+
   /** Signed in: the hub's role checked, everything of another hub's purged, this one's token seeded. */
   const enter = useCallback(async (login: { role: string; did: string; token: { access_token: string; expires_in?: number } }, mail: string) => {
     if (login.role !== 'mdp') {
@@ -431,6 +571,8 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     saveEmail(mail);
     const next = createMdpClient(login.did);
     await next.client.seed({ access_token: login.token.access_token, expires_in: login.token.expires_in ?? 3600 });
+    noteSignInEnds(login.did, Date.now() + (login.token.expires_in ?? 3600) * 1000);
+    keepOnPhone(login.did);
     setState((s) => ({ ...INITIAL, phase: 'boot', toasts: s.toasts }));
     setDid(login.did);
   }, []);
@@ -458,6 +600,8 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     saveStaff(who, HUB_STAFF_KEY);
     const next = createMdpClient(session.shopDid);
     await next.client.seed({ access_token: session.token.access_token, expires_in: session.token.expires_in ?? 3600 });
+    // 2026-12-08 — one of the hub's people: their sign-in ends with the tab, and the hub's own kept one goes (D3, keepOnPhone).
+    forgetSignIn(session.shopDid);
     setState((s) => ({ ...INITIAL, phase: 'boot', staff: who, toasts: s.toasts }));
     setDid(session.shopDid);
   }, []);
@@ -484,6 +628,8 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
   );
 
   const signOut = useCallback(() => {
+    // 2026-12-08 — and the sign-in kept on this phone goes with it (D3).
+    forgetSignIn(readDid());
     client?.client.session.clear();
     purgeMdpTokens(null);
     clearStaff(HUB_STAFF_KEY);
@@ -528,8 +674,10 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       // Fresh bag/parcel truth for the floor screens costs one round trip.
       if (screen === 'home' || screen === 'arrivals') void refresh();
       else if (screen === 'load' || screen === 'sort') void refreshFloor();
+      const hub = stateRef.current.hub;
+      if ((screen === 'sort' || screen === 'drop') && hub) void loadTable(hub);
     },
-    [loadRates, refresh, refreshFloor],
+    [loadRates, refresh, refreshFloor, loadTable],
   );
 
   const setForm = useCallback((p: Partial<MdpState['form']>) => {
@@ -567,6 +715,12 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     setState((s) => ({ ...s, error: null, form: { ...s.form, dropCode: shown.qr ? shown.qr.toUpperCase() : code }, drop: {} }));
     const r = await client.api.bag(code);
     if (r.error) {
+      // 2026-12-08 — no signal: the bag as the kept sort table says it is coming, received from that (hub plan part 2).
+      const hub = stateRef.current.hub;
+      const coming = isOffline(r.error) && hub ? comingFromTable(table.current?.mdpId === hub.mdpId ? table.current : readTable(hub.mdpId), code) : undefined;
+      if (coming) {
+        return setState((s) => (dropNumber(s.form.dropCode) === code ? { ...s, drop: { bag: { ...(coming.closedWith ? { closedWith: coming.closedWith } : {}), ...(coming.fromCountry ? { fromCountry: coming.fromCountry } : {}) }, kept: true } } : s));
+      }
       signal('error');
       setState((s) => ({ ...s, drop: { bag: null } }));
       return fail(r.error);
@@ -593,6 +747,9 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       if (r.error) {
         signal('error');
         refused = r.error.code;
+        // 2026-12-08 — from another country, with no signal: handed over by name on the driver's pass, which only the server can
+        // check — so it waits, closed, for signal (hub plan part 2).
+        if (isOffline(r.error) && transfer) return pushToast({ tone: 'warn', icon: 'offline', title: t('mdp.kept.crossWaits'), detail: t('mdp.kept.crossWaitsDetail') });
         // 2026-12-04 — with how many wrong numbers so far: the third holds the bag (the review of 12-04).
         if (r.error.code === 'SEAL_MISMATCH') {
           const tries = sealTries(r.error);
@@ -605,6 +762,19 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
         return fail(r.error);
       }
       signal('ok');
+      // 2026-12-08 — RECEIVED WITH NO SIGNAL (hub plan part 2): kept on the phone, its seal checked when the signal is back; its
+      // parcels, as the kept table has them, join the line to sort.
+      if (r.status === 202) {
+        const kept = table.current?.mdpId === hub.mdpId ? table.current : readTable(hub.mdpId);
+        const got = kept ? receivedFromTable(kept, code) : { table: null, parcels: [] as string[] };
+        if (got.table) {
+          table.current = got.table;
+          keepTable(got.table);
+        }
+        setState((s) => ({ ...s, queue: addToQueue(s.queue, got.parcels), form: { ...s.form, dropCode: '', dropCheck: '' }, drop: {}, stale: true }));
+        pushToast({ tone: 'warn', icon: 'offline', title: t('mdp.kept.dropKept', { code }), detail: t('mdp.kept.dropKeptDetail') });
+        return;
+      }
       const dropped = narrow<DropView>(r.data);
       const emptied = dropped?.emptied ?? [];
       // 2026-11-06 — kept on the screen until the next bag: the ones not planned to come here, said as the bag is emptied.
@@ -673,6 +843,54 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
   }, [client, run, fail, pushToast, refreshFloor]);
 
   /**
+   * 2026-12-08 — ONE SCAN SORTED WITH NO SIGNAL (hub plan part 2; D2): answered from the kept table — the bag for its stop with
+   * room, or set it aside — and kept to send, so the server checks it when the signal is back and asks a move where it would
+   * put it elsewhere. A sort that reaches the server after all (the signal back between the two) is answered as any.
+   */
+  const sortKept = useCallback(async (hub: MdpView, id: string) => {
+    if (!client) return;
+    const kept = table.current?.mdpId === hub.mdpId ? table.current : readTable(hub.mdpId);
+    const { answer, table: next } = kept ? sortFromTable(kept, id) : { answer: { kind: 'aside' as const, parcelId: id }, table: null };
+    const r = await client.api.sort(hub.mdpId, answer.parcelId, answer.kind === 'bag' ? { bag: answer.bag } : {});
+    if (r.error) {
+      signal('error');
+      return fail(r.error);
+    }
+    sortedHere.current.add(id);
+    if (r.status !== 202) {
+      // It reached the server: its answer, and the move it asks, as any kept sort's.
+      const sorted = narrow<SortView & { aside?: { why?: string } }>(r.data);
+      const move = moveOfSort(r.data, answer.parcelId);
+      if (move) setState((s) => {
+        const moves = withMove(s.moves, move);
+        keepMoves(hub.mdpId, moves);
+        return { ...s, moves };
+      });
+      signal(sorted?.aside ? 'error' : 'ok');
+      setState((s) => ({ ...s, last: sorted?.aside || !sorted?.toteCode && !sorted?.counterSlot ? s.last : sorted, error: null, queue: dropFromQueue(s.queue, id) }));
+      floorSoon();
+      return;
+    }
+    if (next) {
+      table.current = next;
+      keepTable(next);
+    }
+    signal('ok');
+    const stop = answer.stop;
+    const placed: SortView = {
+      parcelId: answer.parcelId,
+      nextDestination: { type: stop?.kind === 'mdp' ? 'mdp' : 'pudo', id: stop?.id ?? '', label: stop?.label ?? '', zone: '' },
+      toteCode: answer.kind === 'bag' ? answer.bag : '',
+      toteId: '',
+      fillPct: 0,
+      kept: true,
+      ...(answer.kind === 'aside' ? { aside: true } : {}),
+      ...(answer.kind === 'bag' && stop?.bay ? { bay: stop.bay } : {}),
+    };
+    setState((s) => ({ ...s, last: placed, error: null, stale: true, queue: dropFromQueue(s.queue, id) }));
+  }, [client, fail, floorSoon]);
+
+  /**
    * 2026-12-08 — ONE SCAN SORTED (hub plan part 1). Its answer lands as it is — the bag to put it in, the queue a number
    * shorter, the parcel in its bag — and the floor is read again once the scanning pauses, not after every scan.
    */
@@ -680,6 +898,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     if (!client) return;
     {
       const r = await client.api.sort(hub.mdpId, id);
+      if (r.error && isOffline(r.error)) return sortKept(hub, id);
       if (r.error) {
         signal('error');
         // Called off here by its store (2026-10-27): the box wears its old label. Said which label to put over it, and the
@@ -721,7 +940,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       }));
       floorSoon();
     }
-  }, [client, fail, floorSoon]);
+  }, [client, fail, floorSoon, sortKept]);
 
   /**
    * 2026-12-08 — SCANS WAIT THEIR TURN (hub plan part 1): a scan while the last is still being sent is kept in line and sent
@@ -979,6 +1198,21 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     if (!client) return;
     const { loadCode, badge } = stateRef.current.form;
     if (!loadCode || !badge.trim()) return;
+    // 2026-12-08 — WHAT WAS SORTED AND RECEIVED WITH NO SIGNAL GOES FIRST (hub plan part 2): a bag leaves with what the server
+    // knows is in it, and once the moves asked of it are made.
+    const mdpId = stateRef.current.hub?.mdpId;
+    if (mdpId && outboxItems().some((i) => isKeptFloorStep(i.path, mdpId))) {
+      await drainNow().catch(() => undefined);
+      if (outboxItems().some((i) => isKeptFloorStep(i.path, mdpId))) {
+        signal('error');
+        return pushToast({ tone: 'warn', icon: 'offline', title: t('mdp.kept.loadFirst'), detail: t('mdp.kept.loadFirstDetail') });
+      }
+    }
+    const owed = stateRef.current.moves.find((m) => m.from === loadCode.toUpperCase() || m.to === loadCode.toUpperCase());
+    if (owed) {
+      signal('error');
+      return pushToast({ tone: 'warn', icon: 'bag', title: t('mdp.kept.loadMoves', { code: loadCode }), detail: t('mdp.kept.loadMovesDetail') });
+    }
     await run('load', async () => {
       const r = await client.api.loadBag(loadCode, badge.trim().toUpperCase());
       if (r.error) return fail(r.error);
@@ -1250,6 +1484,8 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     actions: {
       refresh,
       signIn,
+      unlock,
+      signInInstead,
       confirmDevice,
       devicePaired,
       giveDevicePhone,
@@ -1279,6 +1515,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       reportBag,
       closeBag,
       submitSort,
+      moveDone,
       printNewLabel,
       thermalNewLabel,
       dismissRelabel,
