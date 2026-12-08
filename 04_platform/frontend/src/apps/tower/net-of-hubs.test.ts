@@ -60,7 +60,8 @@ describe('a net of hubs, as the apps ask', () => {
 
   it('sorting for the hub’s own counter says the shelf slot, not a bag', () => {
     const next = { type: 'pudo' as const, id: 'did:c', label: 'Counter', zone: 'Z' };
-    expect(sortSummary(2, { parcelId: 'P-1', nextDestination: next, toteCode: '', toteId: '', fillPct: 0, counterSlot: 'Green-2' }, t)).toBe('Put parcel P-1 on your counter’s shelf, slot Green-2. 2 left to sort.');
+    expect(sortSummary(2, { parcelId: 'P-1', nextDestination: next, toteCode: '', toteId: '', fillPct: 0, counterSlot: 'Green-2' }, t)).toBe('Put parcel P-1 on your counter’s shelf, slot Green 2, D 2. 2 left to sort.');
+    // 2026-12-08 — said aloud by its name and its place on the shelf (slotAloud), as the Shop app says it: the code read out was "Green-2".
     expect(sortSummary(2, { parcelId: 'P-2', nextDestination: next, toteCode: 'BAG-004', toteId: 't', fillPct: 10 }, t)).toBe('Place parcel P-2 in bag BAG-004. 2 left to sort.');
   });
 });

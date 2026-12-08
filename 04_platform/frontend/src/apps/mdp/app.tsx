@@ -78,6 +78,8 @@ export function App() {
       <div class="app app--sections">
         <TopBar title={t('mdp.appTitle')} subtitle={t('mdp.appSubtitleSignin')} />
         <main class="app__scroll app__scroll--nonav">
+          {/* What every installed app has first in a scroll area: the call to install, what is shared to it, its gestures. */}
+          <AppLayer app="mdp" />
           <LockScreen actions={actions} name={state.locked?.name ?? ''} error={state.error} busy={state.busy === 'unlock'} />
         </main>
         <Toasts state={state} actions={actions} noNav />

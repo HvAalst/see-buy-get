@@ -19,7 +19,7 @@ describe('late, or on time, beside a parcel in the hub’s queue', () => {
   });
 
   it('on the sort screen, beside each parcel a worker can tap', () => {
-    const state = { form: { sortId: '' }, queue: ['PUD-1', 'PUD-2', 'PUD-3'], inbound: [row('PUD-1', 'late'), row('PUD-2', 'on_time'), row('PUD-3')], totes: [], handovers: [], hub: { did: 'did:hub:1', mdpId: 'MDP-1' }, last: null, busy: null, error: null };
+    const state = { form: { sortId: '' }, queue: ['PUD-1', 'PUD-2', 'PUD-3'], inbound: [row('PUD-1', 'late'), row('PUD-2', 'on_time'), row('PUD-3')], totes: [], handovers: [], hub: { did: 'did:hub:1', mdpId: 'MDP-1' }, last: null, busy: null, error: null, moves: [], tableAt: null };
     const html = renderToString(<SortScreen state={state as never} actions={{} as never} />);
     expect(html).toContain('<span class="mono">PUD-1</span><span class="pill pill--warn">late</span>');
     expect(html).toContain('<span class="mono">PUD-2</span><span class="pill pill--ok">on time</span>');
