@@ -160,6 +160,8 @@ export interface SortView {
   kept?: boolean;
   /** …and no bag known for it there: set aside until the server says which bag (toteCode empty). */
   aside?: boolean;
+  /** 2026-12-08 — nothing sorted yet: the bag is named, and its tag is to be scanned to sort it (hub plan part 4, D5). */
+  confirm?: boolean;
 }
 
 /** 2026-11-09 — what a hub does (backend HubCounterView): sort only, or sort and hand out at its counter. */

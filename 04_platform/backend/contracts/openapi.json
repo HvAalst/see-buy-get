@@ -8658,6 +8658,154 @@
         ]
       }
     },
+    "/v1/sbg/mdps/{id}/check-ins": {
+      "get": {
+        "operationId": "HubSpace.checkIns",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubCheckInsView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-08 — ITS BAGS BEING CHECKED IN (hub plan part 4, D4): each parcel scanned out of a received bag, short and extra\nrecorded as the check-in closes. Read by the hub, its people and staff; scanned and closed by the hub's own people only.",
+        "tags": [
+          "HubSpace"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/check-ins/{code}/scan": {
+      "post": {
+        "operationId": "HubSpace.checkInScan",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckInScanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubCheckInScanView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "HubSpace"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/check-ins/{code}/close": {
+      "post": {
+        "operationId": "HubSpace.checkInClose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubCheckInView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "HubSpace"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/coming": {
+      "get": {
+        "operationId": "HubSpace.coming",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubComingView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-08 — the bags on their way to it, and who carries them (hub plan part 4). Read by the hub, its people and staff.",
+        "tags": [
+          "HubSpace"
+        ]
+      }
+    },
     "/v1/sbg/mdps/{id}/parcels/{parcelId}/weight": {
       "post": {
         "operationId": "WeightCheck.weighAtHub",
@@ -62753,6 +62901,19 @@
           },
           "bagUnitsMax": {
             "type": "number"
+          },
+          "checkIn": {
+            "type": "boolean",
+            "description": "2026-12-08 — hub plan part 4: each parcel checked out of a received bag (D4), and each sort confirmed by scanning the bag\n(D5). `…Required`: its level makes it (a sort centre); else on where its owner switched it on."
+          },
+          "checkInRequired": {
+            "type": "boolean"
+          },
+          "putToBag": {
+            "type": "boolean"
+          },
+          "putToBagRequired": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -62762,7 +62923,11 @@
           "doors",
           "bagUnits",
           "bagUnitsMin",
-          "bagUnitsMax"
+          "bagUnitsMax",
+          "checkIn",
+          "checkInRequired",
+          "putToBag",
+          "putToBagRequired"
         ]
       },
       "SetHubLevelDto": {
@@ -62777,11 +62942,229 @@
             "type": "number",
             "minimum": 10,
             "maximum": 200
+          },
+          "checkIn": {
+            "type": "boolean",
+            "description": "2026-12-08 — hub plan part 4: checks switched on below the level that requires them. Absent: as they were."
+          },
+          "putToBag": {
+            "type": "boolean"
           }
         },
         "required": [
           "doors",
           "bagUnits"
+        ]
+      },
+      "HubCheckInView": {
+        "type": "object",
+        "properties": {
+          "checkInId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "sealNumber": {
+            "type": "string"
+          },
+          "closedWith": {
+            "enum": [
+              "photo",
+              "seal"
+            ],
+            "type": "string"
+          },
+          "closedAt": {
+            "type": "string",
+            "description": "Where the bag was closed, and by whom: told of what was short or extra."
+          },
+          "fromPlace": {
+            "type": "string"
+          },
+          "fromName": {
+            "type": "string"
+          },
+          "listed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scanned": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "extra": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "openedAt": {
+            "type": "string"
+          },
+          "openedBy": {
+            "type": "string"
+          },
+          "checkedAt": {
+            "type": "string",
+            "description": "Closed: when, by whom, what was listed and never scanned; `complete` where every parcel was there and nothing more."
+          },
+          "checkedBy": {
+            "type": "string"
+          },
+          "short": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "complete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "checkInId",
+          "code",
+          "listed",
+          "scanned",
+          "extra",
+          "openedAt",
+          "openedBy"
+        ]
+      },
+      "HubCheckInsView": {
+        "type": "object",
+        "properties": {
+          "mdpId": {
+            "type": "string"
+          },
+          "open": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubCheckInView"
+            }
+          },
+          "closed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubCheckInView"
+            }
+          }
+        },
+        "required": [
+          "mdpId",
+          "open",
+          "closed"
+        ]
+      },
+      "CheckInScanDto": {
+        "type": "object",
+        "properties": {
+          "parcelId": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "parcelId"
+        ]
+      },
+      "HubCheckInScanView": {
+        "type": "object",
+        "properties": {
+          "found": {
+            "enum": [
+              "listed",
+              "extra",
+              "again"
+            ],
+            "type": "string"
+          },
+          "checkIn": {
+            "$ref": "#/components/schemas/HubCheckInView"
+          }
+        },
+        "required": [
+          "found",
+          "checkIn"
+        ]
+      },
+      "HubComingBag": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "Waiting for a driver, taken by one on the way to it, or aboard.",
+            "enum": [
+              "claimed",
+              "in_transit",
+              "available"
+            ]
+          },
+          "parcels": {
+            "type": "number"
+          },
+          "fromPlace": {
+            "type": "string"
+          },
+          "closedWith": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "seal"
+            ]
+          },
+          "closedAt": {
+            "type": "string"
+          },
+          "driver": {
+            "type": "string",
+            "description": "The driver carrying it, by the name they go by, and the vehicle's plate, where one has it."
+          },
+          "plate": {
+            "type": "string"
+          },
+          "fromCountry": {
+            "type": "string",
+            "description": "From another country: handed over by name."
+          },
+          "passesOn": {
+            "type": "boolean",
+            "description": "A whole bag for a hub further on: passed on here unopened."
+          }
+        },
+        "required": [
+          "code",
+          "status",
+          "parcels"
+        ]
+      },
+      "HubComingView": {
+        "type": "object",
+        "properties": {
+          "mdpId": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubComingBag"
+            }
+          },
+          "cut": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mdpId",
+          "items"
         ]
       },
       "WeighParcelDto": {
@@ -76199,6 +76582,18 @@
           "bagUnits": {
             "type": "number",
             "description": "2026-12-08 — hub plan part 3: the bags it opens, in units (a standard bag holds 10). Absent: a standard bag. Within its\ncountry's largest (EntityService.hubBagUnitsMaxFor); a bag keeps the size it was opened at."
+          },
+          "features": {
+            "type": "object",
+            "properties": {
+              "checkIn": {
+                "type": "boolean"
+              },
+              "putToBag": {
+                "type": "boolean"
+              }
+            },
+            "required": []
           }
         },
         "required": [
@@ -82067,6 +82462,11 @@
                 "$ref": "#/components/schemas/KeptSortDto"
               }
             ]
+          },
+          "put": {
+            "type": "string",
+            "description": "2026-12-08 — hub plan part 4 (D5): the bag the parcel was put in, as scanned off its tag (its QR code, or its number typed).\nAt a hub that confirms each sort, the sort is made only with it, and only into a bag for the parcel's next stop.",
+            "maxLength": 400
           }
         },
         "required": [

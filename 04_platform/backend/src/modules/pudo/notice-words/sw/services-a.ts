@@ -16,6 +16,8 @@ export const SW_SERVICES_A: Record<keyof typeof EN_SERVICES_A, string> = {
   'mdp.feesRefused.body': 'SeeBuyGet haikuidhinisha {what}: {reason}. Ada zako zinabaki kama zilivyokuwa.',
   'mdp.sortingFull.title': 'Upangaji wa leo umejaa',
   'mdp.sortingFull.body': '{hub} imepanga vifurushi {count} leo, kadiri ulivyosema inapanga kwa siku. Mifuko bado inapokelewa kutoka kwa kila dereva. Mifuko mipya huenda kwenye hub nyingine ya maeneo yako yenye nafasi leo; kisichopangwa leo kitapangwa kesho.',
+  'mdp.checkInOff.title': 'Mfuko {code}: si kama ulivyoorodheshwa kituoni',
+  'mdp.checkInOff.body': 'Ulikaguliwa kwenye {hub}: {short} vilivyoorodheshwa havikupatikana ({shortList}); {extra} vilipatikana bila kuorodheshwa ({extraList}). Hiki ndicho kituo kilichokuta, si uamuzi wa kosa. Angalia kumbukumbu zako za mfuko huo.',
   'mdp.itsArea': 'eneo lake',
   'mdp.bagWaits.title': 'Mfuko {code} unasubiri nafasi katika {hub}',
   'mdp.bagWaits.body': '{hub} haina nafasi sakafuni kwa mfuko mwingine, na hakuna hub nyingine ya {where} yenye nafasi pia. Weka mfuko {code} mahali ulipo: unatolewa kwa madereva tena wenyewe nafasi ikipatikana, nawe utaambiwa wakati huo.',

@@ -111,6 +111,11 @@ export const NOTIFICATION_KINDS = [
    * for room at the hub it goes to, and that it goes on when there is room; to a hub, that today's sorting is full.
    */
   'hub_space',
+  /**
+   * 2026-12-08 — a bag checked in at a hub parcel by parcel (hub plan part 4, D4) found a parcel short or one extra: to the shop
+   * or hub that closed the bag, there and then, by number. Reported, never judged (L82).
+   */
+  'bag_check_in',
   /** 2026-11-12 — A HUB'S FEES ABOVE ITS COUNTRY'S CEILING (the owner's D3): to the hub, that staff approved them, or did not and why. */
   'hub_fees',
   /** 2026-11-12 — A SAVED TRIP (the owner: "much like an alarm"): before a run, the loads on the way; the evening before a morning run. */

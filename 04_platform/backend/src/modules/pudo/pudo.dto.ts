@@ -1968,6 +1968,9 @@ export class SetHubSpaceDto {
 export class SetHubLevelDto {
   @ApiProperty({ minimum: DOORS_MIN, maximum: DOORS_MAX }) @IsInt() @Min(DOORS_MIN) @Max(DOORS_MAX) doors!: number;
   @ApiProperty({ minimum: 10, maximum: 200 }) @IsInt() @Min(10) @Max(200) bagUnits!: number;
+  /** 2026-12-08 — hub plan part 4: checks switched on below the level that requires them. Absent: as they were. */
+  @IsOptional() @IsBoolean() checkIn?: boolean;
+  @IsOptional() @IsBoolean() putToBag?: boolean;
 }
 
 export class AssignToteDto {
@@ -2046,6 +2049,16 @@ export class SortParcelDto {
   @IsString() parcelId!: string;
   /** Sorted with no signal: checked now, and a move asked where the server would put it in another bag. */
   @IsOptional() @ValidateNested() @Type(() => KeptSortDto) kept?: KeptSortDto;
+  /**
+   * 2026-12-08 — hub plan part 4 (D5): the bag the parcel was put in, as scanned off its tag (its QR code, or its number typed).
+   * At a hub that confirms each sort, the sort is made only with it, and only into a bag for the parcel's next stop.
+   */
+  @IsOptional() @IsString() @MaxLength(400) put?: string;
+}
+
+/** 2026-12-08 — one parcel scanned out of a bag being checked in (hub plan part 4, D4). */
+export class CheckInScanDto {
+  @IsString() @MaxLength(80) parcelId!: string;
 }
 
 // --- fleet manager onboarding (Ch 19) ---

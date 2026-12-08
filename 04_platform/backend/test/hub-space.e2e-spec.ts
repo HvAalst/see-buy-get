@@ -459,6 +459,9 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     const held = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hub.token).set('sbg-queued-at', at).send({ code: sealed, bagQr: qrOf(sealed), receipt: { sealNumber: 'KE 0000000', photoRef: await photo(hub.token, 'seal'), asClosed: true } }).expect(201)).body;
     expect(held).toMatchObject({ code: sealed, emptied: [], held: { why: expect.stringMatching(/with no signal was not the one it was closed with/) } });
     expect((await bag(sealed)).held).toBeTruthy();
+    // Here now, held with its parcels in it: no longer coming, on the table or on "Coming in".
+    expect((await tableOf()).coming.map((c: { code: string }) => c.code)).not.toContain(sealed);
+    expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/coming`).set(hub.token).expect(200)).body.items.map((c: { code: string }) => c.code)).not.toContain(sealed);
     // Its parcel, sorted with no signal from the table, is set aside: its bag is held.
     const sealedAside = (await kept({ parcelId: sealedParcel, kept: { bag: first.toteCode } }).expect(201)).body;
     expect(sealedAside).toMatchObject({ aside: { why: expect.any(String) }, moveFrom: first.toteCode });
@@ -495,6 +498,102 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     for (const id of [...ids, moved.moveId]) await http().post(`/v1/sbg/mdps/${hub.mdpId}/moves/${id}/done`).set(hub.token).expect(201);
     expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/moves`).set(hub.token).expect(200)).body.items).toEqual([]);
     expect((await load(first.toteCode)).body.detail ?? '').not.toMatch(/make the moves asked/);
+  });
+
+  it('2026-12-08 — a sort centre checks each received bag in parcel by parcel, short and extra told to whoever closed it, confirms each sort by the bag it went in, and sees the bags on their way to it', async () => {
+    const zone = `CheckZ${tag}`;
+    const hub = await aHub(`Check Hub ${tag}`, [zone], { bagPlaces: 20, sortPerDay: 500 });
+    expect((await http().put(`/v1/sbg/mdps/${hub.mdpId}/level`).set(hub.token).send({ doors: 2, bagUnits: 10, checkIn: false, putToBag: false }).expect(200)).body)
+      // A sort centre checks in and confirms whatever its owner says: required at its level.
+      .toMatchObject({ level: 'sort_centre', checkIn: true, checkInRequired: true, putToBag: true, putToBagRequired: true });
+    const north = await aShop(`Check North ${tag}`, `CheckNorth${tag}`);
+    const south = await aShop(`Check South ${tag}`, zone);
+    const elsewhere = await aHub(`Check Other ${tag}`, [`CheckOtherZ${tag}`]);
+
+    // A bag of two closed at the north shop, on its way to the hub.
+    const a = await aParcel(north, south);
+    const b = await aParcel(north, south);
+    const code = (await http().post(`/v1/sbg/agents/${north.did}/totes`).set(north.token).send({ destZone: zone }).expect(201)).body.code as string;
+    for (const p of [a, b]) await http().post(`/v1/sbg/agents/${north.did}/totes/${code}/fill`).set(north.token).send({ parcelId: p }).expect(201);
+    await http().post(`/v1/sbg/agents/${north.did}/totes/${code}/seal`).set(north.token).send({ acknowledgeShortShip: true, shortShipReason: 'two of them', closure: { photoRef: await photo(north.token, 'seal') } }).expect(201);
+    await load(code).expect(201);
+
+    // COMING IN: the bag addressed to it, where it was closed, how many parcels; read by the hub and staff, no other hub.
+    const coming = (await http().get(`/v1/sbg/mdps/${hub.mdpId}/coming`).set(hub.token).expect(200)).body;
+    expect(coming.items).toEqual([expect.objectContaining({ code, parcels: 2, closedWith: 'photo', fromPlace: expect.any(String) })]);
+    await http().get(`/v1/sbg/mdps/${hub.mdpId}/coming`).set(operator).expect(200);
+    await http().get(`/v1/sbg/mdps/${hub.mdpId}/coming`).set(elsewhere.token).expect(403);
+
+    // RECEIVED: opened for check-in with its list; gone from what is coming.
+    expect((await drop(hub, code)).checkIn).toEqual({ code, listed: 2 });
+    expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/coming`).set(hub.token).expect(200)).body.items).toEqual([]);
+    const checkIns = async (who: Auth = hub.token) => (await http().get(`/v1/sbg/mdps/${hub.mdpId}/check-ins`).set(who).expect(200)).body;
+    expect((await checkIns()).open).toEqual([expect.objectContaining({ code, listed: expect.arrayContaining([a, b]), scanned: [], extra: [], closedWith: 'photo', fromPlace: expect.any(String) })]);
+    await checkIns(operator);
+    await http().get(`/v1/sbg/mdps/${hub.mdpId}/check-ins`).set(elsewhere.token).expect(403);
+
+    // SCANNED OUT: listed, again, and one that is not on its list. Staff and another hub do not scan or close.
+    const scan = (parcelId: string, who: Auth = hub.token) => http().post(`/v1/sbg/mdps/${hub.mdpId}/check-ins/${code}/scan`).set(who).send({ parcelId });
+    expect((await scan(a).expect(201)).body).toMatchObject({ found: 'listed', checkIn: { scanned: [a] } });
+    expect((await scan(a.toLowerCase()).expect(201)).body).toMatchObject({ found: 'again', checkIn: { scanned: [a] } });
+    const stray = `PX-STRAY-${tag}`;
+    expect((await scan(stray).expect(201)).body).toMatchObject({ found: 'extra', checkIn: { extra: [stray] } });
+    // Staff are told the floor's work is the hub's own; another hub is not this hub.
+    expect((await scan(b, operator).expect(403)).body.detail).toMatch(/staff read the check-ins and change nothing/);
+    await scan(b, elsewhere.token).expect(403);
+    expect((await http().post(`/v1/sbg/mdps/${hub.mdpId}/check-ins/${code}/close`).set(operator).expect(403)).body.detail).toMatch(/staff read the check-ins/);
+    await http().post(`/v1/sbg/mdps/${elsewhere.mdpId}/check-ins/${code}/scan`).set(elsewhere.token).send({ parcelId: b }).expect(404);
+
+    // A BAG WHOSE EVERY PARCEL IS SORTED, nothing extra, closes by itself — and nobody is told anything. Its parcel, for
+    // another stop, is sorted into a bag of that stop's, confirmed by its tag.
+    const sort = (body: Record<string, unknown>) => http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hub.token).send(body);
+    const otherStop = await aShop(`Check Other Stop ${tag}`, zone);
+    const one = await aClosedBag(north, otherStop, zone);
+    await load(one.code).expect(201);
+    expect((await drop(hub, one.code)).checkIn).toEqual({ code: one.code, listed: 1 });
+    const next = (await sort({ parcelId: one.parcelId }).expect(201)).body;
+    expect(next).toMatchObject({ confirm: true, nextDestination: { id: otherStop.did } });
+    await sort({ parcelId: one.parcelId, put: next.toteCode }).expect(201);
+    expect((await checkIns()).closed).toEqual([expect.objectContaining({ code: one.code, complete: true, short: [] })]);
+    expect((await checkIns()).open).toEqual([expect.objectContaining({ code })]);
+
+    // EACH SORT CONFIRMED: asked, the bag it goes in is named and nothing is sorted; a wrong bag — another stop's, filling here,
+    // or one for no stop — refused, unsorted; the right bag sorts it.
+    const asked = (await sort({ parcelId: a }).expect(201)).body;
+    expect(asked).toMatchObject({ parcelId: a, confirm: true, toteCode: expect.any(String), nextDestination: { id: south.did } });
+    expect(asked.toteCode).not.toBe(next.toteCode);
+    expect((await sort({ parcelId: a }).expect(201)).body).toMatchObject({ confirm: true, toteCode: asked.toteCode });
+    expect((await bag(asked.toteCode)).parcels ?? []).toEqual([]);
+    const wrong = await sort({ parcelId: a, put: next.toteCode }).expect(409);
+    expect(wrong.body).toMatchObject({ code: 'CONFLICT', params: { parcelId: a, bag: asked.toteCode, field: 'put' } });
+    expect(wrong.body.detail).toContain(asked.toteCode);
+    expect((await bag(next.toteCode)).parcels).toEqual([one.parcelId]);
+    const flat = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/totes`).set(hub.token).expect(201)).body.code as string;
+    await sort({ parcelId: a, put: flat }).expect(409);
+    expect((await bag(asked.toteCode)).parcels ?? []).toEqual([]);
+    const put = (await sort({ parcelId: a, put: qrOf(asked.toteCode) }).expect(201)).body;
+    expect(put).toMatchObject({ parcelId: a, toteCode: asked.toteCode });
+    expect(put.confirm).toBeUndefined();
+    expect((await bag(asked.toteCode)).parcels).toEqual([a]);
+
+    // CLOSED: the parcel never scanned is short, the stray extra; the shop that closed the bag is told, once, what was found.
+    const closed = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/check-ins/${code}/close`).set(hub.token).expect(201)).body;
+    expect(closed).toMatchObject({ code, short: [b], extra: [stray], checkedAt: expect.any(String), checkedBy: expect.any(String) });
+    expect(closed.complete).toBeUndefined();
+    await http().post(`/v1/sbg/mdps/${hub.mdpId}/check-ins/${code}/close`).set(hub.token).expect(404);
+    expect(await checkIns()).toMatchObject({ open: [], closed: [expect.objectContaining({ code, short: [b] }), expect.objectContaining({ code: one.code, complete: true })] });
+    // Told once — for this bag, not the one that closed by itself with nothing off.
+    const bell = ((await http().get('/v1/sbg/notifications/inbox').set(north.token).expect(200)).body.items as Array<{ kind: string; title: string; body: string }>).filter((n) => n.kind === 'bag_check_in');
+    expect(bell).toHaveLength(1);
+    expect(bell[0].title).toContain(code);
+    expect(bell[0].body).toContain(b);
+
+    // BELOW A SORT CENTRE, its owner switches either on; off, a sort is not asked to be confirmed and a bag is not checked in.
+    const small = await aHub(`Check Small ${tag}`, [`CheckSmallZ${tag}`], { bagPlaces: 20, sortPerDay: 500 });
+    expect((await http().put(`/v1/sbg/mdps/${small.mdpId}/level`).set(small.token).send({ doors: 1, bagUnits: 10, checkIn: true }).expect(200)).body)
+      .toMatchObject({ level: 'standard', checkIn: true, checkInRequired: false, putToBag: false, putToBagRequired: false });
+    expect((await http().put(`/v1/sbg/mdps/${small.mdpId}/level`).set(small.token).send({ doors: 1, bagUnits: 10, checkIn: false, putToBag: true }).expect(200)).body)
+      .toMatchObject({ checkIn: false, putToBag: true });
   });
 
   it('sends a bag to another hub with room today when a hub’s day is full, and on to it all the same where it is the only one — the hub told its day is full', async () => {

@@ -26,7 +26,7 @@ import { CargoNature, VehicleCapability } from './cargo.types';
 import { countryOfSite, requireCountryCode } from './country';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
-import { GeoPoint, HubBaysView, HubBayView, HubLevelView, HubMoveView, HubPapers, HubSortBag, HubSortComing, HubSortParcel, HubSortStop, HubSortTable, HubSpaceView, Mdp, NextHop, Parcel, SiteToolsView, Tote, type HubMoveKind } from './pudo.types';
+import { GeoPoint, HubBaysView, HubBayView, HubCheckInScanView, HubCheckInsView, HubCheckInView, HubComingBag, HubComingView, HubLevelView, HubMoveView, HubPapers, HubSortBag, HubSortComing, HubSortParcel, HubSortStop, HubSortTable, HubSpaceView, Mdp, NextHop, Parcel, SiteToolsView, Tote, type HubMoveKind } from './pudo.types';
 import type { SayWhy } from './notice-words/refuse';
 
 /** 2026-12-08 — a bay's name: letters and numbers, a space, a dot, a dash or a slash between, as painted at the bay. */
@@ -34,6 +34,37 @@ const BAY_NAME_MOST = 16;
 const BAY_NAME = new RegExp(`^[\\p{L}\\p{N}][\\p{L}\\p{N}\\p{M} ./-]{0,${BAY_NAME_MOST - 1}}$`, 'u');
 /** 2026-12-08 — the most parcels a hub's kept sort table carries (a standard hub sorts up to 2,000 a day). */
 const SORT_TABLE_MOST = 4000;
+/** 2026-12-08 — the most bags a hub's "Coming in" lists at once (hub plan part 4); the rest show as these arrive. */
+const COMING_MOST = 200;
+
+/** 2026-12-08 — a check-in as the hub reads it (hub plan part 4, D4). */
+/**
+ * 2026-12-08 — a bag on its way to this hub: addressed to it (its next stop, or the hub it goes whole to), not here yet, with
+ * parcels in it, and waiting for a driver, taken by one or aboard. One test for the sort table and for "Coming in" alike.
+ * A bag held under the tamper protocol is not coming: it goes nowhere, and is received nowhere, until operations release it
+ * (a bag received with no signal and held for its seal stood on the floor as "coming" until this).
+ */
+function comingHere(t: Tote, mdpId: string): t is Tote & { status: 'available' | 'claimed' | 'in_transit' } {
+  if ((t.destinationNodeId !== mdpId && t.toHubId !== mdpId) || t.locationId === mdpId || !t.parcels.length || t.held) return false;
+  return t.status === 'available' || t.status === 'claimed' || t.status === 'in_transit';
+}
+
+function checkInView(c: BagCheckIn): HubCheckInView {
+  return {
+    checkInId: c.checkInId,
+    code: c.code,
+    ...(c.sealNumber ? { sealNumber: c.sealNumber } : {}),
+    ...(c.closedWith ? { closedWith: c.closedWith } : {}),
+    ...(c.closedBy ? { fromPlace: c.closedBy.place, fromName: c.closedBy.name } : {}),
+    listed: c.listed,
+    scanned: c.scanned,
+    extra: c.extra,
+    openedAt: c.openedAt,
+    openedBy: c.openedBy,
+    ...(c.closedAt ? { checkedAt: c.closedAt, checkedBy: c.closedByName, short: c.short ?? [] } : {}),
+    ...(c.complete ? { complete: true } : {}),
+  };
+}
 
 /** 2026-12-08 — a sort answer: the stop, the bag (or the counter's slot), and, for a sort kept with no signal, the move it asks. */
 export interface SortAnswer {
@@ -50,6 +81,11 @@ export interface SortAnswer {
   fromAside?: boolean;
   /** 2026-12-08 — the move asked, as the hub's list keeps it (GET mdps/:id/moves). */
   moveId?: string;
+  /**
+   * 2026-12-08 — hub plan part 4 (D5): nothing sorted yet; put it in this bag and scan the bag's tag to confirm (`put`). A
+   * parcel for the hub's own counter goes onto its shelf by hand, and is never asked.
+   */
+  confirm?: boolean;
 }
 
 /** 2026-12-08 — a sort kept with no signal that the server could not make: take it out of its bag (if it went in one) and set it aside, why. */
@@ -71,6 +107,8 @@ import { handedAt } from './observed-at';
 import { BagClosureService } from './bag-closure.service';
 import type { BagClosureKind } from './bag-closure.types';
 import { HubTransferService } from './hub-transfer.service';
+import { HubCheckInService, type BagCheckIn } from './hub-check-in.service';
+import { stickerParts } from './sticker-proof';
 import { VendorService } from './vendor.service';
 import { bagHolderOf } from './bag-holder';
 import type { HubTransferInput } from './hub-transfer.types';
@@ -186,6 +224,8 @@ export class MdpService {
     // record nobody signs in to (VendorService.openForBusiness). Looked up when needed, as DispatchService finds its road
     // routes, so this service's place in the order the app is built stays as it was. Optional for hand-built specs.
     @Optional() private readonly moduleRef?: ModuleRef,
+    // 2026-12-08 — a bag checked in parcel by parcel where the hub checks bags in (hub plan part 4, D4). Optional for the specs.
+    @Optional() private readonly checkIns?: HubCheckInService,
   ) {}
 
   private storesFound?: Pick<VendorService, 'byDid'>;
@@ -740,8 +780,7 @@ export class MdpService {
     const hubCountry = this.countryOf(hub);
     const coming: HubSortComing[] = [];
     for (const t of this.totes.list()) {
-      if ((t.destinationNodeId !== mdpId && t.toHubId !== mdpId) || t.locationId === mdpId || !t.parcels.length) continue;
-      if (t.status !== 'available' && t.status !== 'claimed' && t.status !== 'in_transit') continue;
+      if (!comingHere(t, mdpId)) continue;
       const closure = this.closures.current(t);
       const origin = this.originOf(t);
       const fromCountry = origin && this.transfers?.crosses(origin.country, hubCountry) ? origin.country : undefined;
@@ -787,16 +826,114 @@ export class MdpService {
     const people = 1 + (this.peopleOf?.(mdp.did) ?? 0);
     const doors = mdp.doors ?? DOORS_MIN;
     const sortPerDay = typeof mdp.sortPerDay === 'number' ? mdp.sortPerDay : undefined;
+    const level = hubLevelOf({ sortPerDay, people, doors });
+    // 2026-12-08 — hub plan part 4 (D4, D5 as recommended): required at a sort centre, switched on by its owner below.
+    const required = level === 'sort_centre';
     return {
       mdpId,
-      level: hubLevelOf({ sortPerDay, people, doors }),
+      level,
       ...(sortPerDay !== undefined ? { sortPerDay } : {}),
       people,
       doors,
       bagUnits: this.bagUnitsOf(mdp),
       bagUnitsMin: BAG_CAPACITY_UNITS,
       bagUnitsMax: this.bagUnitsMaxOf(mdp),
+      checkIn: required || Boolean(mdp.features?.checkIn),
+      checkInRequired: required,
+      putToBag: required || Boolean(mdp.features?.putToBag),
+      putToBagRequired: required,
     };
+  }
+
+  /** 2026-12-08 — hub plan part 4: whether this hub checks each parcel out of a received bag (D4), and confirms each sort (D5). */
+  checksOf(mdp: Mdp): { checkIn: boolean; putToBag: boolean } {
+    const l = this.levelOf(mdp.mdpId);
+    return { checkIn: l.checkIn, putToBag: l.putToBag };
+  }
+
+  /** 2026-12-08 — a hub's bags being checked in, and those checked in the last day (hub plan part 4, D4). */
+  checkInsOf(mdpId: string, now: number = Date.now()): HubCheckInsView {
+    this.require(mdpId);
+    const all = this.checkIns?.of(mdpId, now) ?? { open: [], closed: [] };
+    return { mdpId, open: all.open.map(checkInView), closed: all.closed.map(checkInView) };
+  }
+
+  /** One parcel scanned out of a bag being checked in. Short or extra, once closed, is told to whoever closed the bag. */
+  checkInScan(mdpId: string, code: string, parcelId: string, byName: string | undefined, now: number = Date.now()): HubCheckInScanView {
+    const mdp = this.require(mdpId);
+    if (!this.checkIns) throw refused('NOT_FOUND', said('refuse.mdp.checkInNoneOpen', { code }));
+    const r = this.checkIns.scan(mdpId, code, parcelId, byName?.trim() || mdp.name, now);
+    return { found: r.found, checkIn: checkInView(r.checkIn) };
+  }
+
+  /** The hub closes a bag's check-in: what was listed and never scanned is short; the bag's closer is told what was short or extra. */
+  checkInClose(mdpId: string, code: string, byName: string | undefined, now: number = Date.now()): HubCheckInView {
+    const mdp = this.require(mdpId);
+    if (!this.checkIns) throw refused('NOT_FOUND', said('refuse.mdp.checkInNoneOpen', { code }));
+    const c = this.checkIns.close(mdpId, code, byName?.trim() || mdp.name, now);
+    this.tellCloser(mdp, c);
+    return checkInView(c);
+  }
+
+  /**
+   * What a check-in found, told to the shop or hub that closed the bag, there and then: what was short and what was extra, by
+   * number. Reported, not judged (L82): it says what was found, never whose fault it is. Nothing to tell where nothing was off.
+   */
+  private tellCloser(mdp: Mdp, c: BagCheckIn): void {
+    const short = c.short?.length ?? 0;
+    const extra = c.extra.length;
+    if (!c.closedBy?.did || (!short && !extra)) return;
+    void this.notifications
+      ?.notify(c.closedBy.did, {
+        kind: 'bag_check_in',
+        ...noticeOf(said('mdp.checkInOff.title', { code: c.code }), said('mdp.checkInOff.body', { hub: mdp.name, short, extra, shortList: (c.short ?? []).slice(0, 10).join(', ') || '—', extraList: c.extra.slice(0, 10).join(', ') || '—' })),
+        tag: `check-in:${c.checkInId}`,
+        data: { code: c.code, mdpId: mdp.mdpId },
+      })
+      .catch(() => undefined);
+  }
+
+  /**
+   * 2026-12-08 — BAGS ON THEIR WAY TO A HUB (hub plan part 4): each bag addressed to it — waiting for a driver, taken by one, or
+   * aboard — with where it was closed, how many parcels, and the driver and plate carrying it where one does. The oldest first.
+   */
+  comingTo(mdpId: string): HubComingView {
+    const hub = this.require(mdpId);
+    const hubCountry = this.countryOf(hub);
+    const items: HubComingBag[] = [];
+    let cut = false;
+    for (const t of this.totes.list()) {
+      if (!comingHere(t, mdpId)) continue;
+      if (items.length >= COMING_MOST) {
+        cut = true;
+        break;
+      }
+      const closure = this.closures.current(t);
+      const origin = this.originOf(t);
+      const fromCountry = origin && this.transfers?.crosses(origin.country, hubCountry) ? origin.country : undefined;
+      const carrier = t.carriedBy ?? t.claimedBy;
+      const vehicle = carrier ? this.fleet.vehicleForDriver(carrier) : undefined;
+      const driver = carrier ? this.driverNameOf?.(carrier) : undefined;
+      items.push({
+        code: t.code,
+        status: t.status,
+        parcels: t.parcels.length,
+        ...(closure ? { fromPlace: closure.closedBy.place, closedWith: closure.kind, closedAt: closure.closedAt } : {}),
+        ...(driver ? { driver } : {}),
+        ...(vehicle?.plate ? { plate: vehicle.plate } : {}),
+        ...(fromCountry ? { fromCountry } : {}),
+        ...(t.throughTo && t.throughTo !== mdpId ? { passesOn: true } : {}),
+      });
+    }
+    items.sort((a, b) => (a.closedAt ?? '').localeCompare(b.closedAt ?? ''));
+    return { mdpId, items, ...(cut ? { cut } : {}) };
+  }
+
+  /** The name a driver goes by, registered by the service that knows drivers (it sits above this one). */
+  private driverNameOf?: (driverDid: string) => string | undefined;
+
+  registerDriverNames(fn: (driverDid: string) => string | undefined): void {
+    this.driverNameOf = fn;
   }
 
   /** The bags a hub opens, in units: its own size, never above what its country allows now. */
@@ -813,7 +950,7 @@ export class MdpService {
    * 2026-12-08 — ITS OWNER SAYS HOW MANY DOORS IT HAS AND HOW BIG ITS BAGS ARE (hub plan part 3). Refused before anything is
    * written. A bag already opened keeps its size; only bags opened from now take the new one.
    */
-  setLevelFacts(mdpId: string, facts: { doors: number; bagUnits: number }): HubLevelView {
+  setLevelFacts(mdpId: string, facts: { doors: number; bagUnits: number; checkIn?: boolean; putToBag?: boolean }): HubLevelView {
     const mdp = this.require(mdpId);
     if (!Number.isInteger(facts.doors) || facts.doors < DOORS_MIN || facts.doors > DOORS_MAX) {
       throw refused('VALIDATION_FAILED', said('refuse.mdp.doorsWrong', { min: DOORS_MIN, max: DOORS_MAX }), { field: 'doors' });
@@ -824,6 +961,14 @@ export class MdpService {
     }
     mdp.doors = facts.doors === DOORS_MIN ? undefined : facts.doors;
     mdp.bagUnits = facts.bagUnits === BAG_CAPACITY_UNITS ? undefined : facts.bagUnits;
+    // 2026-12-08 — hub plan part 4: the checks switched on below the level that requires them; a sort centre makes both whatever
+    // is said (levelOf), so a switch said off there changes nothing.
+    if (facts.checkIn !== undefined || facts.putToBag !== undefined) {
+      const features = { ...(mdp.features ?? {}) };
+      if (facts.checkIn !== undefined) features.checkIn = facts.checkIn || undefined;
+      if (facts.putToBag !== undefined) features.putToBag = facts.putToBag || undefined;
+      mdp.features = features.checkIn || features.putToBag ? { ...(features.checkIn ? { checkIn: true } : {}), ...(features.putToBag ? { putToBag: true } : {}) } : undefined;
+    }
     this.mdps.set(mdp.mdpId, mdp);
     return this.levelOf(mdpId);
   }
@@ -1796,7 +1941,7 @@ export class MdpService {
    * past its places takes the bag all the same, and says so in red on the hub's start screen (spaceOf.overBy). The bag
    * stands on the floor until its parcels are sorted.
    */
-  dropBag(mdpId: string, code: string, receipt: { sealNumber?: string; photoRef?: string; asClosed?: boolean } | undefined, byName?: string, now: number = Date.now(), transfer?: HubTransferInput, proveTag?: () => void, keptAt?: string): { mdpId: string; emptied: string[]; offPlan?: Array<{ parcelId: string; planned: string }>; passedOn?: { code: string; next: string; final: string }; transferId?: string; reseal?: boolean } {
+  dropBag(mdpId: string, code: string, receipt: { sealNumber?: string; photoRef?: string; asClosed?: boolean } | undefined, byName?: string, now: number = Date.now(), transfer?: HubTransferInput, proveTag?: () => void, keptAt?: string): { mdpId: string; emptied: string[]; offPlan?: Array<{ parcelId: string; planned: string }>; passedOn?: { code: string; next: string; final: string }; transferId?: string; reseal?: boolean; checkIn?: { code: string; listed: number } } {
     const mdp = this.working(mdpId);
     const before = this.totes.requireByCode(code);
     if (!before.parcels.length) throw refused('BAG_EMPTY', said('refuse.mdp.bagAlreadyEmpty', { code }));
@@ -1841,8 +1986,12 @@ export class MdpService {
       }
       return { ...passed, ...(handover ? { transferId: handover.transferId, reseal: true } : {}) };
     }
+    const closedAs = this.closures.current(before); // read before empty() lets the bag's closing go
     const { parcels } = this.totes.empty(code, mdpId);
     this.payHaul(before, carrier);
+    // 2026-12-08 — CHECKED IN PARCEL BY PARCEL where this hub checks bags in (hub plan part 4, D4): its list as it was closed,
+    // each parcel counted as it is scanned or sorted out of it.
+    const checkIn = this.checksOf(mdp).checkIn && this.checkIns ? this.checkIns.open(mdpId, before, parcels, closedAs, byName?.trim() || mdp.name, now) : undefined;
     // 2026-11-24 — said on each parcel's trail: who handed it over, to whom, on which seal.
     const where = handover ? `handed over at ${mdp.name} by ${handover.released.driverName ?? 'the driver'} to ${handover.received.by}${handover.received.sealNumber ? `, seal ${handover.received.sealNumber}` : ''}${handover.received.asClosed === false ? ' (not as closed)' : ''}` : `dropped at ${mdp.name}`;
     // 2026-11-06 — each kept, and planned on from here; those its plan did not have coming here, nobody having said why, are
@@ -1860,7 +2009,7 @@ export class MdpService {
     this.letWaitingGo(now);
     // 2026-11-24 — off the driver's vehicle: the GPS watch closes where nothing aboard asks for it any more.
     if (handover && brought) this.transfers!.released(brought);
-    return { mdpId, emptied: parcels, ...(offPlan.length ? { offPlan } : {}), ...(handover ? { transferId: handover.transferId } : {}) };
+    return { mdpId, emptied: parcels, ...(offPlan.length ? { offPlan } : {}), ...(handover ? { transferId: handover.transferId } : {}), ...(checkIn ? { checkIn: { code: checkIn.code, listed: checkIn.listed.length } } : {}) };
   }
 
   private passOnHere(mdp: Mdp, before: Tote, carrier: string | undefined, byName: string | undefined, now: number): { mdpId: string; emptied: string[]; passedOn: { code: string; next: string; final: string } } {
@@ -1963,7 +2112,7 @@ export class MdpService {
    * Sort one parcel at an MDP: compute its next destination, find/open the destination bag, drop it
    * in. Returns exactly what the worker's screen shows — the next destination + the bag code to use.
    */
-  sortParcel(mdpId: string, parcelId: string, now: number = Date.now(), kept?: { bag?: string }): SortAnswer {
+  sortParcel(mdpId: string, parcelId: string, now: number = Date.now(), kept?: { bag?: string }, put?: string, byName?: string): SortAnswer {
     const mdp = this.working(mdpId);
     // 2026-11-09 — a parcel taken in at this hub's own counter crosses to the floor as it is sorted: by hand, no bag.
     const counterDid = mdp.counter?.agentDid;
@@ -2039,7 +2188,23 @@ export class MdpService {
       this.totes.assign(tote.code, next.id, next.label);
       if (through) this.totes.markThrough(tote.code, through, this.mdps.get(through)?.name ?? through);
     }
+    // 2026-12-08 — EACH SORT CONFIRMED BY THE BAG IT WENT IN (hub plan part 4, D5 as recommended: "required at a sort centre,
+    // optional below"). Asked: the answer, and nothing sorted until the bag's tag is scanned. Scanned: into that bag where it
+    // is a bag for this stop that takes it — the one said, or another filling for the same stop — else refused, unsorted.
+    if (!kept && (put !== undefined || this.checksOf(mdp).putToBag)) {
+      const bay = this.bayOf(mdp, next.id);
+      if (put === undefined) return { parcelId, nextDestination: next, toteCode: tote.code, toteId: tote.toteId, fillPct: this.totes.fillPct(tote), ...(bay ? { bay } : {}), confirm: true };
+      const scanned = this.totes.byCodeMaybe(stickerParts(put).code);
+      const takes = Boolean(scanned && scanned.status === 'filling' && !scanned.closureId && scanned.locationId === mdpId && scanned.destinationNodeId === next.id && (scanned.throughTo ?? '') === (through ?? '') && this.totes.fits(scanned, parcel.size) && this.bagAccepts(nature, scanned.parcels));
+      if (!takes) {
+        const words = { parcelId, scanned: scanned?.code ?? stickerParts(put).code, bag: tote.code, ...(bay ? { bay } : {}) };
+        throw refused('CONFLICT', said(bay ? 'refuse.mdp.putWrongBagBay' : 'refuse.mdp.putWrongBag', words), { parcelId, bag: tote.code, field: 'put' });
+      }
+      tote = scanned!;
+    }
     this.totes.add(tote.code, parcelId, parcel.size);
+    // 2026-12-08 — taken out of the bag it came in: counted where that bag is being checked in (hub plan part 4, D4).
+    this.checkIns?.sorted(mdpId, parcelId, byName?.trim() || mdp.name, now);
     parcel.toteId = tote.toteId; // bag ↔ parcel; stays At_MDP until the bag is loaded onward
     // MDP sort labour at the hub's OWN fee (the user, 2026-10-26: "Its own fee"), recharged at cost when this hub's
     // sister is not the one that sold the shipment.

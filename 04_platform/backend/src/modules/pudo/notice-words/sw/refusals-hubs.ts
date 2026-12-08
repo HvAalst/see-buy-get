@@ -115,4 +115,9 @@ export const SW_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.doorsWrong': 'Sema kituo kinapakia na kushusha kwenye milango mingapi: namba kamili kuanzia {min} hadi {max}',
   'refuse.mdp.bagUnitsWrong': 'Mfuko wa kituo hiki hubeba idadi kamili ya vipimo kuanzia {min} (mfuko wa kawaida) hadi {max}, kiwango cha juu nchi inachoruhusu',
   'refuse.mdp.bigBagNeedsPlaces': 'Mfuko {code} ni mfuko mkubwa: unachukua nafasi {places} za mifuko, na gari hili lina nafasi {free} tupu',
+  'refuse.mdp.checkInNoneOpen': 'Hakuna mfuko {code} unaokaguliwa kwenye kituo hiki. Pokea mfuko kwanza, au angalia namba yake.',
+  'refuse.mdp.checkInTooManyExtra': 'Mfuko {code} tayari una vifurushi {most} vilivyoandikwa kuwa havimo kwenye orodha yake. Funga ukaguzi wake, na uiambie SeeBuyGet.',
+  'refuse.mdp.checkInStaff': 'Watu wa kituo wenyewe ndio hukagua mifuko sakafuni: wafanyakazi husoma ukaguzi na hawabadilishi chochote',
+  'refuse.mdp.putWrongBag': 'Si mfuko huu: kifurushi {parcelId} kinaenda kwenye mfuko {bag}, si {scanned}. Bado hakijapangwa; kiweke kwenye mfuko {bag} na uchanganue mfuko huo.',
+  'refuse.mdp.putWrongBagBay': 'Si mfuko huu: kifurushi {parcelId} kinaenda kwenye mfuko {bag}, kwenye {bay}, si {scanned}. Bado hakijapangwa; kiweke kwenye mfuko {bag} na uchanganue mfuko huo.',
 };

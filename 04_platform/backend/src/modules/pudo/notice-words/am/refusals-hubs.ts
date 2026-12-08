@@ -115,4 +115,9 @@ export const AM_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.doorsWrong': 'hubው በስንት በሮች እንደሚጭንና እንደሚያወርድ ይናገሩ፦ ከ{min} እስከ {max} ያለ ሙሉ ቁጥር',
   'refuse.mdp.bagUnitsWrong': 'የዚህ hub ከረጢት ከ{min} (መደበኛ ከረጢት) እስከ {max} ሙሉ መለኪያዎች ይይዛል፤ ይህ አገሩ የሚፈቅደው ከፍተኛ ነው',
   'refuse.mdp.bigBagNeedsPlaces': 'ከረጢት {code} ትልቅ ከረጢት ነው፦ {places} የከረጢት ቦታዎችን ይወስዳል፤ ይህ ተሽከርካሪ {free} ነፃ ቦታ አለው',
+  'refuse.mdp.checkInNoneOpen': 'በዚህ hub ላይ የሚፈተሽ ከረጢት {code} የለም። መጀመሪያ ከረጢቱን ይቀበሉ፣ ወይም ቁጥሩን ያረጋግጡ።',
+  'refuse.mdp.checkInTooManyExtra': 'ከረጢት {code} በዝርዝሩ ላይ የሌሉ {most} ጥቅሎች አስቀድሞ ተመዝግበውበታል። ፍተሻውን ይዝጉ፣ ለSeeBuyGetም ይንገሩ።',
+  'refuse.mdp.checkInStaff': 'በወለሉ ላይ ከረጢቶችን የሚፈትሹት የhubው የራሱ ሰዎች ናቸው፤ ሠራተኞች ፍተሻዎቹን ያነባሉ እንጂ ምንም አይቀይሩም',
+  'refuse.mdp.putWrongBag': 'ይህ ከረጢት አይደለም፦ ጥቅል {parcelId} የሚገባው በከረጢት {bag} ነው እንጂ በ{scanned} አይደለም። ገና አልተለየም፤ በከረጢት {bag} ውስጥ ያስገቡትና ያንን ከረጢት ይቃኙ።',
+  'refuse.mdp.putWrongBagBay': 'ይህ ከረጢት አይደለም፦ ጥቅል {parcelId} የሚገባው በ{bay} ባለው ከረጢት {bag} ነው እንጂ በ{scanned} አይደለም። ገና አልተለየም፤ በከረጢት {bag} ውስጥ ያስገቡትና ያንን ከረጢት ይቃኙ።',
 };

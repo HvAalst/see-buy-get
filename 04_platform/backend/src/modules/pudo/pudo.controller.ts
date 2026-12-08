@@ -7146,7 +7146,8 @@ export class SbgController {
     // 2026-12-08 — sorted with no signal from the phone's kept table (hub plan part 2; D2): checked now, a move asked where the
     // server would put it elsewhere, never refused for the parcel (MdpService.sortKept).
     if (dto.kept) return this.mdps.sortKept(id, dto.parcelId, { ...(dto.kept.bag ? { bag: dto.kept.bag } : {}) }, sayWhyFor(req));
-    return this.mdps.sortParcel(id, dto.parcelId);
+    // 2026-12-08 — confirmed by the bag it went in, where the hub confirms each sort (hub plan part 4, D5).
+    return this.mdps.sortParcel(id, dto.parcelId, Date.now(), undefined, dto.put, actor?.actorName);
   }
 
   // --- fleet managers (the operator who owns the fleet — own onboarding + requirements) ---

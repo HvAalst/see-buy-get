@@ -202,7 +202,7 @@ function ScreenRouter({ screen, state, actions, sbg, peopleAsk, onPeopleShown }:
   if (screen !== 'rates' && !floorOpen(state.hub)) return home;
   switch (screen) {
     case 'drop':
-      return <DropScreen state={state} actions={actions} />;
+      return <DropScreen state={state} actions={actions} sbg={sbg} />;
     case 'sort':
       return <SortScreen state={state} actions={actions} sbg={sbg} />;
     case 'load':

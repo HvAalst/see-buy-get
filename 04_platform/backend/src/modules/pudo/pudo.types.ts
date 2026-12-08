@@ -667,6 +667,12 @@ export class Mdp {
    * country's largest (EntityService.hubBagUnitsMaxFor); a bag keeps the size it was opened at.
    */
   bagUnits?: number;
+  /**
+   * 2026-12-08 — hub plan part 4 (D1, D4, D5): the checks its owner switched on below the level that requires them — each
+   * parcel checked out of a received bag, and each sort confirmed by scanning the bag. A sort centre makes both whatever is
+   * said here: never off above its level.
+   */
+  features?: { checkIn?: boolean; putToBag?: boolean };
 }
 
 /** 2026-12-08 — one next stop of a hub, and the bay its bags stand in (hub plan part 1). */
@@ -800,6 +806,72 @@ export class HubLevelView {
   /** The smallest and the largest bag the hub may use in its country. */
   bagUnitsMin: number;
   bagUnitsMax: number;
+  /**
+   * 2026-12-08 — hub plan part 4: each parcel checked out of a received bag (D4), and each sort confirmed by scanning the bag
+   * (D5). `…Required`: its level makes it (a sort centre); else on where its owner switched it on.
+   */
+  checkIn: boolean;
+  checkInRequired: boolean;
+  putToBag: boolean;
+  putToBagRequired: boolean;
+}
+
+/** 2026-12-08 — a bag being checked in at a hub, or checked in in the last day (hub plan part 4, D4; hub-check-in.service.ts). */
+export class HubCheckInView {
+  checkInId: string;
+  code: string;
+  sealNumber?: string;
+  closedWith?: 'seal' | 'photo';
+  /** Where the bag was closed, and by whom: told of what was short or extra. */
+  closedAt?: string;
+  fromPlace?: string;
+  fromName?: string;
+  listed: string[];
+  scanned: string[];
+  extra: string[];
+  openedAt: string;
+  openedBy: string;
+  /** Closed: when, by whom, what was listed and never scanned; `complete` where every parcel was there and nothing more. */
+  checkedAt?: string;
+  checkedBy?: string;
+  short?: string[];
+  complete?: boolean;
+}
+
+export class HubCheckInsView {
+  mdpId: string;
+  open: HubCheckInView[];
+  closed: HubCheckInView[];
+}
+
+/** What one scan out of a bag did: counted, recorded as not on its list, or scanned before. */
+export class HubCheckInScanView {
+  found: 'listed' | 'extra' | 'again';
+  checkIn: HubCheckInView;
+}
+
+/** 2026-12-08 — a bag on its way to a hub (hub plan part 4): from where, how many parcels, and who carries it where one does. */
+export class HubComingBag {
+  code: string;
+  /** Waiting for a driver, taken by one on the way to it, or aboard. */
+  status: 'available' | 'claimed' | 'in_transit';
+  parcels: number;
+  fromPlace?: string;
+  closedWith?: 'seal' | 'photo';
+  closedAt?: string;
+  /** The driver carrying it, by the name they go by, and the vehicle's plate, where one has it. */
+  driver?: string;
+  plate?: string;
+  /** From another country: handed over by name. */
+  fromCountry?: string;
+  /** A whole bag for a hub further on: passed on here unopened. */
+  passesOn?: boolean;
+}
+
+export class HubComingView {
+  mdpId: string;
+  items: HubComingBag[];
+  cut?: boolean;
 }
 
 /**

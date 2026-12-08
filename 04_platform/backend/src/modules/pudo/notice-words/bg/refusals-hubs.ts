@@ -115,4 +115,9 @@ export const BG_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.doorsWrong': 'Кажете на колко врати хъбът товари и разтоварва: цяло число от {min} до {max}',
   'refuse.mdp.bagUnitsWrong': 'Чувал на този хъб побира цял брой единици от {min} (обикновен чувал) до {max}, най-много, колкото страната позволява',
   'refuse.mdp.bigBagNeedsPlaces': 'Чувал {code} е голям чувал: заема {places} места за чували, а това превозно средство има {free} свободни',
+  'refuse.mdp.checkInNoneOpen': 'В този хъб не се проверява чувал {code}. Първо приемете чувала или проверете номера му.',
+  'refuse.mdp.checkInTooManyExtra': 'При чувал {code} вече са записани {most} пратки, които не са в списъка му. Приключете проверката и съобщете на SeeBuyGet.',
+  'refuse.mdp.checkInStaff': 'Собствените хора на хъба проверяват чувалите на пода: служителите четат проверките и не променят нищо',
+  'refuse.mdp.putWrongBag': 'Не този чувал: пратка {parcelId} отива в чувал {bag}, не в {scanned}. Още не е сортирана; сложете я в чувал {bag} и сканирайте този чувал.',
+  'refuse.mdp.putWrongBagBay': 'Не този чувал: пратка {parcelId} отива в чувал {bag}, при {bay}, не в {scanned}. Още не е сортирана; сложете я в чувал {bag} и сканирайте този чувал.',
 };

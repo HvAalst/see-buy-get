@@ -16,6 +16,8 @@ export const NL_SERVICES_A: Record<keyof typeof EN_SERVICES_A, string> = {
   'mdp.feesRefused.body': 'SeeBuyGet heeft {what} niet goedgekeurd: {reason}. Je tarieven blijven zoals ze waren.',
   'mdp.sortingFull.title': 'Het sorteren van vandaag is vol',
   'mdp.sortingFull.body': '{hub} heeft vandaag {count} pakketten gesorteerd, evenveel als je opgaf dat het per dag sorteert. Zakken worden nog steeds van elke chauffeur aangenomen. Nieuwe zakken gaan naar een andere hub voor jouw gebieden waar vandaag ruimte is; wat vandaag niet gesorteerd wordt, wordt morgen gesorteerd.',
+  'mdp.checkInOff.title': 'Zak {code}: niet zoals op de lijst bij de hub',
+  'mdp.checkInOff.body': 'Ingecheckt bij {hub}: {short} op de lijst en niet gevonden ({shortList}); {extra} gevonden en niet op de lijst ({extraList}). Dit is wat de hub vond, geen oordeel over schuld. Controleer je eigen gegevens van de zak.',
   'mdp.itsArea': 'het gebied',
   'mdp.bagWaits.title': 'Zak {code} wacht op ruimte bij {hub}',
   'mdp.bagWaits.body': '{hub} heeft geen ruimte meer op de vloer voor nog een zak, en ook geen andere hub voor {where} heeft ruimte. Laat zak {code} waar hij is: hij wordt vanzelf weer aan chauffeurs aangeboden als er ruimte is, en dan krijg je bericht.',

@@ -74,8 +74,17 @@ export function createMdpApi(sbg: SbgClient) {
      * Sort one parcel: the system answers the next destination + the bag to place it in. 2026-12-08 — `kept` (hub plan part 2): sorted with no signal from the kept table, into that bag or set
      * aside; the server checks it when it arrives and asks a move where it would put it elsewhere (kept on the phone till then).
      */
-    sort: (mdpId: string, parcelId: string, kept?: { bag?: string }) =>
-      sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/sort', { params: { path: { id: mdpId } }, body: { parcelId, ...(kept ? { kept } : {}) } })),
+    sort: (mdpId: string, parcelId: string, kept?: { bag?: string }, put?: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/sort', { params: { path: { id: mdpId } }, body: { parcelId, ...(kept ? { kept } : {}), ...(put ? { put } : {}) } })),
+    /** 2026-12-08 — the hub's bags being checked in, and those checked in the last day (hub plan part 4, D4). */
+    checkIns: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/check-ins', { params: { path: { id: mdpId } } })),
+    /** …one parcel scanned out of a bag being checked in: on its list, scanned before, or not on its list. */
+    checkInScan: (mdpId: string, code: string, parcelId: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/check-ins/{code}/scan', { params: { path: { id: mdpId, code } }, body: { parcelId } })),
+    /** …closed: what is listed and not found is recorded as not in the bag, and whoever closed the bag is told. */
+    checkInClose: (mdpId: string, code: string) => sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/check-ins/{code}/close', { params: { path: { id: mdpId, code } } })),
+    /** 2026-12-08 — the bags on their way to the hub, and who carries them (hub plan part 4). */
+    coming: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/coming', { params: { path: { id: mdpId } } })),
     /** 2026-12-08 — the hub's sort table, kept on the phone to sort and receive with no signal (hub plan part 2). */
     sortTable: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/sort-table', { params: { path: { id: mdpId } } })),
     /** 2026-12-08 — the moves owed on the hub's floor, the same on every phone of the hub (hub plan part 2). */
@@ -198,7 +207,9 @@ export function createMdpApi(sbg: SbgClient) {
     /** 2026-12-08 — its level (hub plan part 3): thin, standard or sort centre, worked out from what it says and its people. */
     level: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/level', { params: { path: { id: mdpId } } })),
     /** …and its owner says its doors and how big its bags are, within what its country allows. */
-    setLevel: (mdpId: string, doors: number, bagUnits: number) => sbg.request((c) => c.PUT('/v1/sbg/mdps/{id}/level', { params: { path: { id: mdpId } }, body: { doors, bagUnits } })),
+    /** 2026-12-08 — …and switches on, below a sort centre, checking each bag in and confirming each sort (hub plan part 4). */
+    setLevel: (mdpId: string, doors: number, bagUnits: number, checks?: { checkIn?: boolean; putToBag?: boolean }) =>
+      sbg.request((c) => c.PUT('/v1/sbg/mdps/{id}/level', { params: { path: { id: mdpId } }, body: { doors, bagUnits, ...(checks ?? {}) } })),
 
     /** Its owner writes the list, whole: a kind with its id is that kind changed, one without is new, one left out is off. */
     setCarriers: (mdpId: string, carriers: components['schemas']['HubCarrierInput'][]) =>

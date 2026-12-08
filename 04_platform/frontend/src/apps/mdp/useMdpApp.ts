@@ -94,6 +94,8 @@ export interface MdpState {
   tableAt: string | null;
   /** 2026-12-08 — the moves the server asked of steps kept with no signal, listed until each is done (hub plan part 2). */
   moves: KeptMove[];
+  /** 2026-12-08 — a sort waiting for the tag of the bag its parcel went in (hub plan part 4, D5): the next scan is that bag. */
+  putAsk: { parcelId: string; toteCode: string; bay?: string } | null;
 }
 
 /** How many of the parcels standing at a hub one read of its floor brings (all of a thin or a standard hub's). */
@@ -137,6 +139,7 @@ const INITIAL: MdpState = {
   tableAt: null,
   moves: [],
   locked: null,
+  putAsk: null,
 };
 
 const isOffline = (e: SbgError) => e.code === 'NETWORK' || e.code === 'OFFLINE' || e.code === 'TIMEOUT';
@@ -901,8 +904,62 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
    * 2026-12-08 — ONE SCAN SORTED (hub plan part 1). Its answer lands as it is — the bag to put it in, the queue a number
    * shorter, the parcel in its bag — and the floor is read again once the scanning pauses, not after every scan.
    */
+  const putRef = useRef<MdpState['putAsk']>(null);
+  /** The sort waiting for its bag's tag is let go: its parcel stays in the line to sort, unsorted. */
+  const skipPut = useCallback(() => {
+    putRef.current = null;
+    setState((s) => ({ ...s, putAsk: null, error: null }));
+  }, []);
+
+  /**
+   * 2026-12-08 — EACH SORT CONFIRMED BY ITS BAG (hub plan part 4, D5 as recommended: "required at a sort centre, optional
+   * below"). After the parcel, the next scan is the tag of the bag it went in: into that bag if it is one for its stop, else
+   * refused in the server's words and still asked. With no signal, kept as sorted into the bag scanned — the server checks it
+   * when the signal is back and asks a move where it would put it elsewhere.
+   */
+  const putOne = useCallback(async (hub: MdpView, asked: NonNullable<MdpState['putAsk']>, scanned: string) => {
+    if (!client) return;
+    // The same parcel scanned again: still asked for its bag.
+    if (scanned === asked.parcelId) return;
+    const r = await client.api.sort(hub.mdpId, asked.parcelId, undefined, scanned);
+    if (r.error && isOffline(r.error)) {
+      putRef.current = null;
+      setState((s) => ({ ...s, putAsk: null }));
+      const kept = await client.api.sort(hub.mdpId, asked.parcelId, { bag: stickerScanned(scanned).code.toUpperCase() });
+      if (kept.error) {
+        signal('error');
+        return fail(kept.error);
+      }
+      signal('ok');
+      sortedHere.current.add(asked.parcelId);
+      setState((s) => ({ ...s, error: null, stale: true, queue: dropFromQueue(s.queue, asked.parcelId) }));
+      return;
+    }
+    if (r.error) {
+      signal('error');
+      return fail(r.error);
+    }
+    putRef.current = null;
+    signal('ok');
+    const sorted = narrow<SortView>(r.data);
+    sortedHere.current.add(asked.parcelId);
+    setState((s) => ({
+      ...s,
+      putAsk: null,
+      last: sorted,
+      error: null,
+      queue: dropFromQueue(s.queue, asked.parcelId),
+      relabel: s.relabel?.newId === asked.parcelId ? null : s.relabel,
+      inbound: sorted?.toteId ? s.inbound.map((p) => (p.parcelId === asked.parcelId ? { ...p, toteId: sorted.toteId } : p)) : s.inbound,
+      totes: sorted?.toteId ? s.totes.map((b) => (b.toteId === sorted.toteId && !b.parcels.includes(asked.parcelId) ? { ...b, parcels: [...b.parcels, asked.parcelId] } : b)) : s.totes,
+    }));
+    floorSoon();
+  }, [client, fail, floorSoon]);
+
   const sortOne = useCallback(async (hub: MdpView, id: string) => {
     if (!client) return;
+    const asked = putRef.current;
+    if (asked) return putOne(hub, asked, id);
     {
       const r = await client.api.sort(hub.mdpId, id);
       if (r.error && isOffline(r.error)) return sortKept(hub, id);
@@ -933,6 +990,13 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       }
       signal('ok');
       const sorted = narrow<SortView>(r.data);
+      // 2026-12-08 — asked to be confirmed (hub plan part 4, D5): nothing sorted yet; the bag is named, its tag is asked for.
+      if (sorted?.confirm) {
+        putRef.current = { parcelId: id, toteCode: sorted.toteCode, ...(sorted.bay ? { bay: sorted.bay } : {}) };
+        const ask = putRef.current;
+        setState((s) => ({ ...s, last: sorted, putAsk: ask, error: null }));
+        return;
+      }
       sortedHere.current.add(id);
       setState((s) => ({
         ...s,
@@ -947,7 +1011,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       }));
       floorSoon();
     }
-  }, [client, fail, floorSoon, sortKept]);
+  }, [client, fail, floorSoon, sortKept, putOne]);
 
   /**
    * 2026-12-08 — SCANS WAIT THEIR TURN (hub plan part 1): a scan while the last is still being sent is kept in line and sent
@@ -1522,6 +1586,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       reportBag,
       closeBag,
       submitSort,
+      skipPut,
       moveDone,
       printNewLabel,
       thermalNewLabel,

@@ -53,6 +53,15 @@ export function HubLevelCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; mdp
         <p class="t-body">{facts}</p>
         <p class="hint">{t('mdp.level.rule')}</p>
         <p class="t-body">{view.bagUnits > view.bagUnitsMin ? t('mdp.level.bagBig', { units: view.bagUnits, places: bagPlaces(view.bagUnits) }) : t('mdp.level.bagStandard', { units: view.bagUnitsMin })}</p>
+        {/* 2026-12-08 — the checks its floor makes (hub plan part 4, D4 + D5): said in words, on or off, never by a colour. */}
+        <p class="t-body">
+          {t(view.checkIn ? 'mdp.level.checkInOn' : 'mdp.level.checkInOff')}
+          {view.checkInRequired ? ` ${t('mdp.level.required')}` : ''}
+        </p>
+        <p class="t-body">
+          {t(view.putToBag ? 'mdp.level.putOn' : 'mdp.level.putOff')}
+          {view.putToBagRequired ? ` ${t('mdp.level.required')}` : ''}
+        </p>
         {staff ? (
           <p class="hint">{t('mdp.level.ownerSays')}</p>
         ) : (
@@ -67,7 +76,7 @@ export function HubLevelCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; mdp
         <LevelSheet
           view={view}
           onClose={() => setOpen(false)}
-          save={(doors, bagUnits) => api.setLevel(mdpId, doors, bagUnits)}
+          save={(doors, bagUnits, checks) => api.setLevel(mdpId, doors, bagUnits, checks)}
           onSaved={(next) => {
             setView(next);
             setOpen(false);
@@ -81,11 +90,16 @@ export function HubLevelCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; mdp
 
 type SaveResult = ReturnType<ReturnType<typeof createMdpApi>['setLevel']>;
 
-/** Its owner says its doors and how many medium parcels its bags hold. Bags already open keep their size. */
-function LevelSheet({ view, onClose, save, onSaved }: { view: HubLevelView; onClose: () => void; save: (doors: number, bagUnits: number) => SaveResult; onSaved: (next: HubLevelView) => void }) {
+/**
+ * Its owner says its doors and how many medium parcels its bags hold. Bags already open keep their size. 2026-12-08 — and,
+ * below a sort centre, whether its floor checks each bag in and confirms each sort; at a sort centre both are required.
+ */
+function LevelSheet({ view, onClose, save, onSaved }: { view: HubLevelView; onClose: () => void; save: (doors: number, bagUnits: number, checks: { checkIn?: boolean; putToBag?: boolean }) => SaveResult; onSaved: (next: HubLevelView) => void }) {
   const t = useT();
   const [doors, setDoors] = useState(String(view.doors));
   const [units, setUnits] = useState(String(view.bagUnits));
+  const [checkIn, setCheckIn] = useState(view.checkIn);
+  const [putToBag, setPutToBag] = useState(view.putToBag);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const doorsN = Number(doors);
@@ -95,7 +109,8 @@ function LevelSheet({ view, onClose, save, onSaved }: { view: HubLevelView; onCl
   const send = async () => {
     setProblem(null);
     setBusy(true);
-    const r = await save(doorsN, unitsN);
+    // A check its level requires is not the owner's to say: sent only where it is.
+    const r = await save(doorsN, unitsN, { ...(view.checkInRequired ? {} : { checkIn }), ...(view.putToBagRequired ? {} : { putToBag }) });
     setBusy(false);
     if (r.error) return setProblem(refusalSentence(r.error));
     onSaved(narrow<HubLevelView>(r.data));
@@ -119,6 +134,16 @@ function LevelSheet({ view, onClose, save, onSaved }: { view: HubLevelView; onCl
         <p class="hint">{t('mdp.level.bagHint', { min: view.bagUnitsMin, max: view.bagUnitsMax })}</p>
         {Number.isInteger(unitsN) && unitsN > view.bagUnitsMin ? <p class="hint">{t('mdp.level.bagPlaces', { places: bagPlaces(unitsN) })}</p> : null}
       </div>
+      <label class="checkline">
+        <input type="checkbox" checked={view.checkInRequired || checkIn} disabled={view.checkInRequired} onChange={(e) => setCheckIn(e.currentTarget.checked)} />
+        <span>{t('mdp.level.checkInLabel')}</span>
+      </label>
+      <p class="hint">{view.checkInRequired ? t('mdp.level.requiredHint') : t('mdp.level.checkInHint')}</p>
+      <label class="checkline">
+        <input type="checkbox" checked={view.putToBagRequired || putToBag} disabled={view.putToBagRequired} onChange={(e) => setPutToBag(e.currentTarget.checked)} />
+        <span>{t('mdp.level.putLabel')}</span>
+      </label>
+      <p class="hint">{view.putToBagRequired ? t('mdp.level.requiredHint') : t('mdp.level.putHint')}</p>
       {problem ? <Note tone="danger" icon="warning" title={problem} /> : null}
       <Button chevron={false} busy={busy} disabled={!fine} onClick={() => void send()}>
         {t('mdp.level.save')}

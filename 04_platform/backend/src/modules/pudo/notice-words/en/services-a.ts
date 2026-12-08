@@ -16,6 +16,8 @@ export const EN_SERVICES_A = {
   'mdp.feesRefused.body': 'SeeBuyGet did not approve {what}: {reason}. Your fees stay as they were.',
   'mdp.sortingFull.title': 'Today’s sorting is full',
   'mdp.sortingFull.body': '{hub} has sorted {count} parcels today, as many as you said it sorts in a day. Bags are still taken from every driver. New bags go to another hub for your areas where one has room today; what is not sorted today is sorted tomorrow.',
+  'mdp.checkInOff.title': 'Bag {code}: not as listed at the hub',
+  'mdp.checkInOff.body': 'Checked in at {hub}: {short} listed and not found ({shortList}); {extra} found and not listed ({extraList}). This is what the hub found, not a finding of fault. Check your own records of the bag.',
   'mdp.itsArea': 'its area',
   'mdp.bagWaits.title': 'Bag {code} waits for room at {hub}',
   'mdp.bagWaits.body': '{hub} has no room on its floor for another bag, and no other hub for {where} has room either. Keep bag {code} where it is: it is offered to drivers again by itself when there is room, and you are told then.',

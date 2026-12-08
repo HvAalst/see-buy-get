@@ -117,4 +117,9 @@ export const EN_REFUSALS_HUBS = {
   'refuse.mdp.doorsWrong': 'Say how many doors the hub loads and unloads at: a whole number from {min} to {max}',
   'refuse.mdp.bagUnitsWrong': 'A bag at this hub holds a whole number of units from {min} (a standard bag) to {max}, the most its country allows',
   'refuse.mdp.bigBagNeedsPlaces': 'Bag {code} is a big bag: it takes {places} bag places, and this vehicle has {free} free',
+  'refuse.mdp.checkInNoneOpen': 'No bag {code} is being checked in at this hub. Drop the bag first, or check its number.',
+  'refuse.mdp.checkInTooManyExtra': 'Bag {code} already has {most} parcels recorded as not on its list. Close its check-in, and tell SeeBuyGet.',
+  'refuse.mdp.checkInStaff': 'The hub’s own people check bags in on its floor: staff read the check-ins and change nothing',
+  'refuse.mdp.putWrongBag': 'Not this bag: parcel {parcelId} goes in bag {bag}, not {scanned}. It is not sorted yet; put it in bag {bag} and scan that bag.',
+  'refuse.mdp.putWrongBagBay': 'Not this bag: parcel {parcelId} goes in bag {bag}, at {bay}, not {scanned}. It is not sorted yet; put it in bag {bag} and scan that bag.',
 } as const;

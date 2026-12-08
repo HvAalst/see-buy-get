@@ -16,6 +16,8 @@ export const AM_SERVICES_A: Record<keyof typeof EN_SERVICES_A, string> = {
   'mdp.feesRefused.body': 'SeeBuyGet {what} አላጸደቀም፦ {reason}። ክፍያዎችዎ እንደነበሩ ይቆያሉ።',
   'mdp.sortingFull.title': 'የዛሬው መለያ ሞልቷል',
   'mdp.sortingFull.body': '{hub} ዛሬ {count} ጥቅሎችን አልሏል፤ በቀን እለያለሁ ብለው ያሉትን ያህል። ከረጢቶች አሁንም ከእያንዳንዱ ሾፌር ይቀበላሉ። አዳዲስ ከረጢቶች ዛሬ ቦታ ወዳለው ለአካባቢዎችዎ ወደ ሌላ hub ይሄዳሉ፤ ዛሬ ያልተለየው ነገ ይለያል።',
+  'mdp.checkInOff.title': 'ከረጢት {code}፦ በማዕከሉ እንደ ዝርዝሩ አልተገኘም',
+  'mdp.checkInOff.body': 'በ{hub} ተፈትሿል፦ በዝርዝሩ ላይ ያሉ {short} አልተገኙም ({shortList})፤ በዝርዝሩ ላይ የሌሉ {extra} ተገኝተዋል ({extraList})። ይህ ማዕከሉ ያገኘው ነው እንጂ የጥፋት ውሳኔ አይደለም። የከረጢቱን የራስዎን መዝገቦች ያረጋግጡ።',
   'mdp.itsArea': 'አካባቢው',
   'mdp.bagWaits.title': 'ከረጢት {code} በ{hub} ቦታ እየጠበቀ ነው',
   'mdp.bagWaits.body': '{hub} ለሌላ ከረጢት መሬቱ ላይ ቦታ የለውም፣ ለ{where} ሌላ hub ደግሞ ቦታ የለውም። ከረጢት {code} ባለበት ያቆዩት፦ ቦታ ሲኖር በራሱ እንደገና ለሾፌሮች ይቀርባል፣ ያኔም ይነገርዎታል።',

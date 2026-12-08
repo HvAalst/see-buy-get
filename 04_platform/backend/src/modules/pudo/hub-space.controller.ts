@@ -1,11 +1,11 @@
-import { Body, Controller, Get, Param, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { MdpService } from './mdp.service';
-import { SetHubLevelDto, SetHubSpaceDto, SiteToolsDto } from './pudo.dto';
-import { HubLevelView, HubSpaceView, SiteToolsView } from './pudo.types';
+import { CheckInScanDto, SetHubLevelDto, SetHubSpaceDto, SiteToolsDto } from './pudo.dto';
+import { HubCheckInScanView, HubCheckInsView, HubCheckInView, HubComingView, HubLevelView, HubSpaceView, SiteToolsView } from './pudo.types';
 import type { SiteToolsInput } from './site-tools';
 import { auditActor } from '../../foundation/auth/acting';
 import { refused } from './notice-words/refuse';
@@ -82,6 +82,56 @@ export class HubSpaceController {
     const hub = this.mdps.require(id); // 404 if unknown
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.aHubSaysItsOwn'));
     if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.onlyTheHubCanDo'));
-    return this.mdps.setLevelFacts(id, { doors: dto.doors, bagUnits: dto.bagUnits });
+    return this.mdps.setLevelFacts(id, { doors: dto.doors, bagUnits: dto.bagUnits, ...(dto.checkIn !== undefined ? { checkIn: dto.checkIn } : {}), ...(dto.putToBag !== undefined ? { putToBag: dto.putToBag } : {}) });
+  }
+
+  /**
+   * 2026-12-08 — ITS BAGS BEING CHECKED IN (hub plan part 4, D4): each parcel scanned out of a received bag, short and extra
+   * recorded as the check-in closes. Read by the hub, its people and staff; scanned and closed by the hub's own people only.
+   */
+  @Roles('mdp', 'operator')
+  @Get('mdps/:id/check-ins')
+  @AtTheCounter()
+  checkIns(@Param('id') id: string, @Actor() actor: IntrospectionResult): HubCheckInsView {
+    this.ownOrStaff(id, actor);
+    return this.mdps.checkInsOf(id);
+  }
+
+  @Roles('mdp', 'operator')
+  @Post('mdps/:id/check-ins/:code/scan')
+  @AtTheCounter()
+  checkInScan(@Param('id') id: string, @Param('code') code: string, @Body() dto: CheckInScanDto, @Actor() actor: IntrospectionResult): HubCheckInScanView {
+    this.floorOnly(id, actor);
+    return this.mdps.checkInScan(id, code, dto.parcelId, actor?.actorName);
+  }
+
+  @Roles('mdp', 'operator')
+  @Post('mdps/:id/check-ins/:code/close')
+  @AtTheCounter()
+  checkInClose(@Param('id') id: string, @Param('code') code: string, @Actor() actor: IntrospectionResult): HubCheckInView {
+    this.floorOnly(id, actor);
+    return this.mdps.checkInClose(id, code, actor?.actorName);
+  }
+
+  /** 2026-12-08 — the bags on their way to it, and who carries them (hub plan part 4). Read by the hub, its people and staff. */
+  @Roles('mdp', 'operator')
+  @Get('mdps/:id/coming')
+  @AtTheCounter()
+  coming(@Param('id') id: string, @Actor() actor: IntrospectionResult): HubComingView {
+    this.ownOrStaff(id, actor);
+    return this.mdps.comingTo(id);
+  }
+
+  /** This hub's own sign-in (its owner or one of its people), or network staff. */
+  private ownOrStaff(id: string, actor: IntrospectionResult): void {
+    const hub = this.mdps.require(id); // 404 if unknown
+    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.onlyTheHubCanDo'));
+  }
+
+  /** The floor's own work: the hub's people do it under their own name; staff read and change nothing. */
+  private floorOnly(id: string, actor: IntrospectionResult): void {
+    const hub = this.mdps.require(id); // 404 if unknown
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.mdp.checkInStaff'));
+    if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.onlyTheHubCanDo'));
   }
 }

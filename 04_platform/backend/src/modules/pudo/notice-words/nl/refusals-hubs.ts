@@ -115,4 +115,9 @@ export const NL_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.doorsWrong': 'Zeg aan hoeveel deuren de hub laadt en lost: een heel getal van {min} tot {max}',
   'refuse.mdp.bagUnitsWrong': 'Een zak van deze hub bevat een heel aantal eenheden van {min} (een gewone zak) tot {max}, het meeste dat het land toestaat',
   'refuse.mdp.bigBagNeedsPlaces': 'Zak {code} is een grote zak: hij neemt {places} zakplaatsen in, en dit voertuig heeft er {free} vrij',
+  'refuse.mdp.checkInNoneOpen': 'Zak {code} wordt bij deze hub niet ingecheckt. Ontvang eerst de zak, of controleer het nummer.',
+  'refuse.mdp.checkInTooManyExtra': 'Bij zak {code} staan al {most} pakketten genoteerd die niet op de lijst staan. Sluit de controle af en meld het aan SeeBuyGet.',
+  'refuse.mdp.checkInStaff': 'De eigen mensen van de hub checken zakken in op de vloer: medewerkers lezen de controles en wijzigen niets',
+  'refuse.mdp.putWrongBag': 'Niet deze zak: pakket {parcelId} gaat in zak {bag}, niet in {scanned}. Het is nog niet gesorteerd; doe het in zak {bag} en scan die zak.',
+  'refuse.mdp.putWrongBagBay': 'Niet deze zak: pakket {parcelId} gaat in zak {bag}, bij {bay}, niet in {scanned}. Het is nog niet gesorteerd; doe het in zak {bag} en scan die zak.',
 };

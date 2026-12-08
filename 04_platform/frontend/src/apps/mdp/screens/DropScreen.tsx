@@ -10,10 +10,14 @@ import type { MdpActions, MdpState } from '../useMdpApp';
 import { DueTag, dueById } from './DueTag';
 import { TransferFields } from './TransferFields';
 import { EMPTY_TRANSFER, crossesBorder, transferBody, type TransferForm } from '../transfer';
+import type { SbgClient } from '../../../lib/sbg';
+import { CheckInCard } from './CheckInCard';
 
 export interface DropScreenProps {
   state: MdpState;
   actions: MdpActions;
+  /** 2026-12-08 — for the bags being checked in, parcel by parcel (hub plan part 4). */
+  sbg?: SbgClient | null;
 }
 
 /**
@@ -21,7 +25,7 @@ export interface DropScreenProps {
  * it is opened, the number read off its seal (never shown here), a photograph as it arrived, and whether it is as it was
  * closed. A seal not the one it was closed with, or a bag not as closed, is reported: the bag is held, operations told.
  */
-export function DropScreen({ state, actions }: DropScreenProps) {
+export function DropScreen({ state, actions, sbg }: DropScreenProps) {
   const t = useT();
   // 2026-12-03 — the tag as scanned (its secret kept aside) or its number typed with the check code under its QR code.
   const shown = stickerScanned(state.form.dropCode);
@@ -125,6 +129,10 @@ export function DropScreen({ state, actions }: DropScreenProps) {
           detail={t('mdp.drop.offPlanBody', { count: state.drop.offPlan.length, planned: [...new Set(state.drop.offPlan.map((o) => o.planned))].join(', ') })}
         />
       ) : null}
+
+      {/* 2026-12-08 — a bag received where bags are checked in: each parcel scanned out of it, short and extra told to whoever
+          closed it (hub plan part 4, D4). Read again as the line to sort changes — a bag dropped, a parcel sorted. */}
+      <CheckInCard sbg={sbg ?? null} mdpId={state.hub?.mdpId} refreshKey={state.queue.length} />
 
       {state.queue.length ? (
         <Card title={state.queue.length === 1 ? t('mdp.drop.readyOne', { count: state.queue.length }) : t('mdp.drop.readyMany', { count: state.queue.length })}>

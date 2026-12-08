@@ -259,6 +259,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         'POST sbg/mdps/:id/moves/:moveId/done',
         // 2026-12-08 — its level (hub plan part 3): its people read it; its owner says its doors and bag size
         'GET sbg/mdps/:id/level',
+        // 2026-12-08 — bags checked in parcel by parcel, and the bags on their way (hub plan part 4): the floor's own work
+        'GET sbg/mdps/:id/check-ins', 'POST sbg/mdps/:id/check-ins/:code/scan', 'POST sbg/mdps/:id/check-ins/:code/close', 'GET sbg/mdps/:id/coming',
         // 2026-11-09 — the zones a hub serves: its floor people read them.
         'GET sbg/mdps/:id/zones-served',
         'GET sbg/mdps/:id/road',

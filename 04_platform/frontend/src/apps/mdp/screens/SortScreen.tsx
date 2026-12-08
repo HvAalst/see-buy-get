@@ -41,7 +41,9 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
   // 2026-11-06 — late, or on time, beside each (the owner: "when we show 'late' we can also show 'on time'").
   const due = dueById(state.inbound);
   // 2026-12-08 — said over the camera kept open, so the next parcel is scanned without looking down (hub plan part 1).
-  const cameraSays = last ? (last.aside ? t('mdp.kept.cameraAside', { id: last.parcelId }) : last.counterSlot ? t('mdp.sort.cameraShelf', { id: last.parcelId, slot: slotName(last.counterSlot, t) }) : last.bay ? t('mdp.sort.cameraBagBay', { id: last.parcelId, bag: last.toteCode, bay: last.bay }) : t('mdp.sort.cameraBag', { id: last.parcelId, bag: last.toteCode })) : undefined;
+  // 2026-12-08 — a sort waiting for its bag's tag (hub plan part 4, D5): the next scan is that bag, said so over the camera.
+  const putAsk = state.putAsk;
+  const cameraSays = putAsk ? t('mdp.put.camera', { bag: putAsk.toteCode }) : last ? (last.aside ? t('mdp.kept.cameraAside', { id: last.parcelId }) : last.counterSlot ? t('mdp.sort.cameraShelf', { id: last.parcelId, slot: slotName(last.counterSlot, t) }) : last.bay ? t('mdp.sort.cameraBagBay', { id: last.parcelId, bag: last.toteCode, bay: last.bay }) : t('mdp.sort.cameraBag', { id: last.parcelId, bag: last.toteCode })) : undefined;
   // 2026-12-08 — with no signal, when the sort table this phone answers from was read (hub plan part 2).
   const tableAt = state.tableAt ? new Date(state.tableAt).toLocaleTimeString(readerLocale(), { hour: '2-digit', minute: '2-digit' }) : null;
 
@@ -81,7 +83,18 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
         </Card>
       ) : null}
 
-      {last?.aside ? (
+      {putAsk && last ? (
+        // 2026-12-08 — the bag named, nothing sorted yet: put the parcel in, then scan that bag's tag (hub plan part 4, D5).
+        <section class={`place place--${swatchIndex(last.nextDestination.id)}`} aria-live="polite">
+          <p class="place__k">{t('mdp.put.askTitle')}</p>
+          <p class="place__bag">
+            <PlaceMark index={swatchIndex(last.nextDestination.id)} large />
+            {putAsk.toteCode}
+          </p>
+          {putAsk.bay ? <p class="place__bay">{t('mdp.sort.atBay', { bay: putAsk.bay })}</p> : null}
+          <p class="place__dest">{putAsk.bay ? t('mdp.put.askBay', { id: putAsk.parcelId, bag: putAsk.toteCode, bay: putAsk.bay }) : t('mdp.put.ask', { id: putAsk.parcelId, bag: putAsk.toteCode })}</p>
+        </section>
+      ) : last?.aside ? (
         // 2026-12-08 — sorted with no signal, no bag for it known on this phone: set aside until the server says which.
         <section class="place" aria-live="polite">
           <p class="place__k">{t('mdp.kept.asideTitle')}</p>
@@ -114,11 +127,11 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
       <Card>
         <ScanField
           id="sort-id"
-          label={t('mdp.sort.nextParcel', { count: state.queue.length })}
+          label={putAsk ? t('mdp.put.scanLabel', { bag: putAsk.toteCode }) : t('mdp.sort.nextParcel', { count: state.queue.length })}
           value={state.form.sortId}
           onValue={(v) => actions.setForm({ sortId: v })}
-          expect="parcel"
-          placeholder={t('mdp.sort.scanSticker')}
+          expect={putAsk ? 'tote' : 'parcel'}
+          placeholder={putAsk ? putAsk.toteCode : t('mdp.sort.scanSticker')}
           upper
           enterKeyHint="go"
           onScan={(v) => void actions.submitSort(v)}
@@ -142,6 +155,11 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
             {t('mdp.sort.cta')}
           </Button>
         </div>
+        {putAsk ? (
+          <Button variant="link" full={false} onClick={actions.skipPut}>
+            {t('mdp.put.skip', { id: putAsk.parcelId })}
+          </Button>
+        ) : null}
         <Button variant="link" onClick={() => actions.openTamper(state.form.sortId.trim().toUpperCase())}>
           {t('mdp.tamper.open')}
         </Button>

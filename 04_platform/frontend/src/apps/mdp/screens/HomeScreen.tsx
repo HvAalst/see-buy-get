@@ -14,6 +14,7 @@ import type { SbgClient } from '../../../lib/sbg';
 import { HubSpaceCard } from './HubSpaceCard';
 import { HubDownCard } from './HubDownCard';
 import { HubTransfersCard } from './HubTransfersCard';
+import { ComingCard } from './ComingCard';
 
 export interface HomeScreenProps {
   state: MdpState;
@@ -170,6 +171,9 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
           </Button>
         </div>
       </Card>
+
+      {/* 2026-12-08 — the bags on their way here, and who carries them (hub plan part 4). */}
+      <ComingCard sbg={sbg ?? null} mdpId={hub?.mdpId} />
 
       <Card title={t('mdp.home.outboundTitle')} aside={<span class="hint">{t('mdp.home.openFree', { open: filling.length, free: free.length })}</span>}>
         {filling.length === 0 ? (

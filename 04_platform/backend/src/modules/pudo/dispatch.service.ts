@@ -616,6 +616,14 @@ export class DispatchService {
     this.persons?.onNumberLeft((personDid, fromHash) => this.keepWith(personDid, fromHash));
     // The hub weighs a bag against what is aboard: the kilos left, when the driver has a vehicle to leave them on.
     this.mdps.registerRoom((did) => (this.fleet.vehicleForDriver(did) ? this.remainingCapacity(did) : undefined));
+    // 2026-12-08 — a hub's "Coming in" names the driver carrying a bag by the name they go by (hub plan part 4).
+    this.mdps.registerDriverNames((did) => {
+      try {
+        return this.drivers.get(did).displayName;
+      } catch {
+        return undefined;
+      }
+    });
     // …and a bag of chilled parcels against the cold loads aboard (2026-11-03): one body keeps one temperature.
     // 2026-11-23 — …and whether a bag on a road route may go in this driver's vehicle at all (step 3c).
     this.mdps.registerCold((did, bagCode) => this.roadRefusalSaid(did, { kind: 'tote', ref: bagCode }) ?? this.coldRefusalSaid(did, 'tote', bagCode));
