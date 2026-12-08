@@ -115,7 +115,7 @@ export const NL_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.hubContact.atMostCharacters': 'Hooguit {max} tekens',
   'refuse.hubCounter.yourHubHandsOutOnce': 'Je hub geeft pakketten uit zodra SeeBuyGet hem heeft goedgekeurd',
   'refuse.hubCounter.sayYourHubSOpening': 'Geef eerst de openingstijden van je hub aan, onder “Openingstijden en hoe je te bereiken bent”: je balie opent daarop',
-  'refuse.hubCounter.sayYourCounterSShelf': 'Geef het schap van je balie aan: rijen en kolommen, elk van 1 tot 50',
+  'refuse.hubCounter.sayYourCounterSShelf': 'Geef het schap van je balie aan: rijen van 1 tot 50, en kolommen van 1 tot 10',
   'refuse.hubCounter.sayWhatYourCounterCharges': 'Zeg wat je balie voor een pakket rekent',
   'refuse.hubCounter.servesNoAreaYet': '{name} bedient nog geen gebied',
   'refuse.hubDensity.doesNotRunACountry': '{name} beheert geen land: waar hubs nodig zijn, is aan het bedrijf dat dat wel doet',

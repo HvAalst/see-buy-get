@@ -20,8 +20,13 @@ export function createMdpApi(sbg: SbgClient) {
     /** All hubs — the app resolves its own by the signed-in DID. */
     mdps: () => sbg.request((c) => c.GET('/v1/sbg/mdps', {})),
 
-    /** Totes currently at this hub. (Empty `status` = no status filter, per the backend.) */
-    totesAt: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/totes', { params: { query: { location: mdpId, status: '' } } })),
+    /**
+     * 2026-12-08 — THE HUB'S FLOOR IN ONE READ (hub plan part 1): what waits to be sorted (all its numbers, in the order it
+     * came), a page of the parcels standing here, and the bags here. It replaced reading the bags and every parcel at a hub on
+     * the network.
+     */
+    floor: (mdpId: string, page?: { limit?: number; after?: string }) =>
+      sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/floor', { params: { path: { id: mdpId }, query: { ...(page?.limit ? { limit: String(page.limit) } : {}), ...(page?.after ? { after: page.after } : {}) } } })),
 
     /** 2026-10-27 — the new label of a parcel its store called off here: printed, and put over the old one. */
     hubLabel: (mdpId: string, parcelId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/parcels/{parcelId}/label', { params: { path: { id: mdpId, parcelId } } })),
@@ -33,9 +38,6 @@ export function createMdpApi(sbg: SbgClient) {
     /** …handed to that driver, their pass scanned at the counter. */
     handToDriver: (mdpId: string, parcelId: string, badge: string) =>
       sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/handovers/{parcelId}', { params: { path: { id: mdpId, parcelId } }, body: { badge } })),
-
-    /** Every parcel in At_MDP (the app keeps only its own hub's; empty `agent` = no filter). */
-    parcelsAtMdp: () => sbg.request((c) => c.GET('/v1/sbg/parcels', { params: { query: { status: 'At_MDP', agent: '' } } })),
 
     /** A bus dropped a bag: empty it — its parcels join the sort queue, the tote frees up. */
     /** 2026-12-03 — its tag in front of the hub: its QR code as scanned, or its number with the check code. */

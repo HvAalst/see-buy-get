@@ -115,7 +115,7 @@ export const BG_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.hubContact.atMostCharacters': 'Най-много {max} знака',
   'refuse.hubCounter.yourHubHandsOutOnce': 'Хъбът Ви ще предава пратки, щом SeeBuyGet го одобри',
   'refuse.hubCounter.sayYourHubSOpening': 'Първо кажете работното време на хъба си, в „Работно време и как да се свържат с Вас“: гишето Ви се отваря по него',
-  'refuse.hubCounter.sayYourCounterSShelf': 'Кажете рафта на гишето си: редове и колони, от 1 до 50 всяко',
+  'refuse.hubCounter.sayYourCounterSShelf': 'Кажете рафта на гишето си: редове от 1 до 50 и колони от 1 до 10',
   'refuse.hubCounter.sayWhatYourCounterCharges': 'Кажете колко таксува гишето Ви за пратка',
   'refuse.hubCounter.servesNoAreaYet': '{name} още не обслужва район',
   'refuse.hubDensity.doesNotRunACountry': '{name} не управлява държава: къде са нужни хъбове решава компанията, която я управлява',

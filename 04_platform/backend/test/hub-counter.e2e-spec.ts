@@ -62,6 +62,10 @@ describe('a hub that sorts and hands out, over the wire', () => {
     expect((await choose({ mode: 'sort_and_hand_out', rows: 3, cols: 4, pricePerParcel: 40 }, operator).expect(403)).body.detail).toMatch(/staff change nothing in its name/);
     // Its shelf and its fee, said.
     await choose({ mode: 'sort_and_hand_out', rows: 3, cols: 4 }).expect(400);
+    // 2026-12-08 — at most one column per slot name (hub plan part 0): an eleventh would be a second "Red".
+    const eleven = (await choose({ mode: 'sort_and_hand_out', rows: 3, cols: 11, pricePerParcel: 40 }).expect(400)).body;
+    expect(eleven).toMatchObject({ params: { field: 'cols' } });
+    expect(eleven.detail).toMatch(/columns 1 to 10/);
     const opened = (await choose({ mode: 'sort_and_hand_out', rows: 3, cols: 4, pricePerParcel: 40 }).expect(201)).body;
     expect(opened).toMatchObject({ mode: 'sort_and_hand_out', hoursSet: true, counter: { shopName: `Ghala Counter ${u}`, open: true, pricePerParcel: 40, rows: 3, cols: 4, signIn: email } });
     const counterDid = opened.counter.did as string;

@@ -271,6 +271,23 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     await drop(hub, two.code);
     expect(await spaceOf(hub)).toMatchObject({ inbound: 2, onFloor: 2, free: 0, overBy: 1, floorFull: true });
 
+    // 2026-12-08 — THE HUB'S FLOOR IN ONE READ (hub plan part 1): what waits to be sorted, in the order it came, a page of the
+    // parcels standing here, and its bags — and no other hub reads it.
+    const floor = (await http().get(`/v1/sbg/mdps/${hub.mdpId}/floor`).set(hub.token).expect(200)).body;
+    // (Both came in within the same moment here, so their order is only checked to be the queue's, page by page.)
+    expect(floor).toMatchObject({ mdpId: hub.mdpId, total: 2 });
+    expect([...floor.queue].sort()).toEqual([one.parcelId, two.parcelId].sort());
+    expect(floor.parcels.map((p: { parcelId: string }) => p.parcelId)).toEqual(floor.queue);
+    // The counter's view of a parcel, as its list gives: no phone number, no hash of one.
+    expect(floor.parcels[0].receiverPhoneHash).toBeUndefined();
+    expect(Array.isArray(floor.bags)).toBe(true);
+    const page = (await http().get(`/v1/sbg/mdps/${hub.mdpId}/floor?limit=1`).set(hub.token).expect(200)).body;
+    expect(page).toMatchObject({ parcels: [{ parcelId: floor.queue[0] }], next: floor.queue[0], total: 2 });
+    expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/floor?limit=1&after=${page.next}`).set(hub.token).expect(200)).body).toMatchObject({ parcels: [{ parcelId: floor.queue[1] }] });
+    expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/floor?limit=1&after=${page.next}`).set(hub.token).expect(200)).body.next).toBeUndefined();
+    const elsewhere = await aHub(`Floor Other ${tag}`, [`FloorOtherZ${tag}`], { bagPlaces: 2, sortPerDay: 500 });
+    await http().get(`/v1/sbg/mdps/${hub.mdpId}/floor`).set(elsewhere.token).expect(403);
+
     // The zone's only hub is full: the next bag waits at its shop, and the shop is told.
     const three = await aClosedBag(waitingShop, south, zone);
     expect(await bag(three.code)).toMatchObject({ waitsForRoom: { hubId: hub.mdpId } });
@@ -279,6 +296,10 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     // Sorting turns the bags that came in into one going out: still a bag on the floor, so it still waits.
     const sorted = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hub.token).send({ parcelId: one.parcelId }).expect(201)).body;
     expect(await spaceOf(hub)).toMatchObject({ inbound: 1, outbound: 1, onFloor: 2, sortedToday: 1 });
+    // Sorted into a bag: off the queue, still standing here, its bag among the hub's.
+    const after = (await http().get(`/v1/sbg/mdps/${hub.mdpId}/floor`).set(hub.token).expect(200)).body;
+    expect(after).toMatchObject({ queue: [two.parcelId], total: 2 });
+    expect(after.bags.map((b: { code: string }) => b.code)).toContain(sorted.toteCode);
     expect((await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hub.token).send({ parcelId: two.parcelId }).expect(201)).body.toteCode).toBe(sorted.toteCode);
     expect(await spaceOf(hub)).toMatchObject({ inbound: 0, outbound: 1, onFloor: 1, sortedToday: 2, floorFull: true });
     expect((await bag(three.code)).waitsForRoom).toMatchObject({ hubId: hub.mdpId });

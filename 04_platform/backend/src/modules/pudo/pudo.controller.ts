@@ -4630,9 +4630,12 @@ export class SbgController {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
-    const all = wanted.length
-      ? wanted.flatMap((s) => this.parcels.list({ status: s as never, agentDid: shop }))
-      : this.parcels.list({ agentDid: shop });
+    // 2026-12-08 — a hub's by index (hub plan part 1): what stands at it, never the network's read and filtered.
+    const all = hub
+      ? wanted.length ? wanted.flatMap((s) => this.parcels.atHub(hub, s as never)) : this.parcels.atHub(hub)
+      : wanted.length
+        ? wanted.flatMap((s) => this.parcels.list({ status: s as never, agentDid: shop }))
+        : this.parcels.list({ agentDid: shop });
     // 2026-11-06 — a hub's, first in first out (the owner): the parcels that came first, first — the order they are sorted in.
     const cameAt = (p: { scans?: Array<{ status: string; at: string }> }) => [...(p.scans ?? [])].reverse().find((s) => s.status === 'At_MDP')?.at ?? '';
     const rows = hub ? all.filter((p) => p.atMdpId === hub).sort((a, b) => cameAt(a).localeCompare(cameAt(b))) : all;
@@ -7015,6 +7018,34 @@ export class SbgController {
   hubTransfers(@Param('id') id: string, @Actor() actor: IntrospectionResult) {
     if (actor?.role !== 'operator') this.assertMdpActs(id, actor);
     return { transfers: this.transfers?.forHub(id) ?? [] };
+  }
+
+  /**
+   * 2026-12-08 — THE HUB'S FLOOR IN ONE READ (hub plan part 1): what is waiting to be sorted here, in the order it came (its
+   * numbers, all of them), the parcels standing here a page at a time, and the bags here. The Hub app read the hub list, the
+   * bags, every parcel at a hub on the network (and kept its own), the arrivals and the hand-overs after every scan.
+   * `limit` 1 to 1000 (300 if not said); `after` is the `next` of the page before.
+   */
+  @Roles('mdp', 'operator')
+  @Get('mdps/:id/floor')
+  // The hub's floor (the ISO 28000 check: "a hub's own people by name"): its people work it, under their own name.
+  @AtTheCounter()
+  hubFloor(@Param('id') id: string, @Actor() actor: IntrospectionResult, @Query('limit') limit?: string, @Query('after') after?: string) {
+    this.assertMdpActs(id, actor);
+    const cameAt = (p: { scans?: Array<{ status: string; at: string }> }) => [...(p.scans ?? [])].reverse().find((s) => s.status === 'At_MDP')?.at ?? '';
+    const here = this.parcels.atHub(id, 'At_MDP').sort((a, b) => cameAt(a).localeCompare(cameAt(b)) || a.parcelId.localeCompare(b.parcelId));
+    const size = Math.min(1000, Math.max(1, Math.floor(Number(limit)) || 300));
+    const from = after ? here.findIndex((p) => p.parcelId === after) + 1 : 0;
+    const page = here.slice(from, from + size);
+    return {
+      mdpId: id,
+      // What waits to be sorted: in no bag yet, and not held under the tamper protocol.
+      queue: here.filter((p) => !p.toteId && !p.held).map((p) => p.parcelId),
+      total: here.length,
+      parcels: page.map((p) => operationalParcelView(p, p.unclaimedAt ? this.parcels.holdingOwed(p) : undefined)),
+      ...(from + size < here.length && page.length ? { next: page[page.length - 1].parcelId } : {}),
+      bags: this.totes.list({ locationId: id }),
+    };
   }
 
   /** Sort a parcel at an MDP → returns its next destination + the bag code to drop it in. */

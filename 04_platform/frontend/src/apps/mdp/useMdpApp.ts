@@ -23,7 +23,7 @@ import { labelGot, usePaper } from '../../shared/ui/PaperSheet';
 import { holdPhoto } from '../../shared/heldPhotos';
 import { errorSentence, type BadgeIdCheck, type BadgeRead } from '../../shared/ui';
 import { sealTries, type SealTries, type UnitHold } from '../../shared/tamper';
-import type { DropView, HubHandover, LoadView, MdpView, NewToteView, ParcelRow, RatesView, SortView, ToteView } from './types';
+import type { DropView, HubFloorView, HubHandover, LoadView, MdpView, NewToteView, ParcelRow, RatesView, SortView, ToteView } from './types';
 import { clearStaff, readStaff, saveStaff, type StaffAtCounter, type StaffSession } from '../agent/staff';
 import { peopleApi } from '../agent/people';
 
@@ -83,7 +83,14 @@ export interface MdpState {
   handovers: HubHandover[];
   /** …and the one whose old label was just scanned at the sort. */
   aside: { parcelId: string; loadCode: string } | null;
+  /** 2026-12-08 — scans waiting their turn to be sorted, after the one being sent (hub plan part 1). */
+  sortWaiting: number;
 }
+
+/** How many of the parcels standing at a hub one read of its floor brings (all of a thin or a standard hub's). */
+const FLOOR_PAGE = 1000;
+/** After a sort, the floor is read again once the scanning pauses this long: a run of scans costs one read. */
+const FLOOR_AFTER_MS = 2500;
 
 const EMPTY_FORM = { dropCode: '', dropCheck: '', sortId: '', loadCode: '', badge: '', arrivalCode: '' };
 
@@ -117,6 +124,7 @@ const INITIAL: MdpState = {
   relabel: null,
   handovers: [],
   aside: null,
+  sortWaiting: 0,
 };
 
 const isOffline = (e: SbgError) => e.code === 'NETWORK' || e.code === 'OFFLINE' || e.code === 'TIMEOUT';
@@ -195,6 +203,8 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
 
   const refreshEpoch = useRef(0);
   const refreshesRunning = useRef(0);
+  // 2026-12-08 — parcels sorted on this phone: a floor read that left before a sort landed does not queue them again.
+  const sortedHere = useRef(new Set<string>());
 
   /**
    * Boot/refresh: mdps → my hub by DID → (totes, inbound parcels). The queue is SEEDED
@@ -224,43 +234,41 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
         return;
       }
 
-      const [totesR, parcelsR, arrivalsR, handoversR] = await Promise.all([
-        client.api.totesAt(hub.mdpId),
-        client.api.parcelsAtMdp(),
+      const [floorR, arrivalsR, handoversR] = await Promise.all([
+        // 2026-12-08 — the floor in one read (hub plan part 1): what waits to be sorted, what stands here, its bags. It read the
+        // bags, and every parcel at a hub on the network to keep this hub's.
+        client.api.floor(hub.mdpId, { limit: FLOOR_PAGE }),
         // Reading B — what stores bring in bulk. Read where the floor is open: a hub not yet approved takes nothing in.
         floorOpen(hub) ? client.api.arrivals(hub.mdpId) : Promise.resolve(null),
         // Boxes called off here going to their store's door, kept aside for their driver (2026-10-27).
         client.api.handovers(hub.mdpId),
       ]);
       if (superseded()) return;
-      if (totesR.error) {
+      if (floorR.error) {
         setState((s) => ({ ...s, hub, phase: 'ready' }));
-        fail(totesR.error);
+        fail(floorR.error);
         return;
       }
-      const totes = narrow<ToteView[]>(totesR.data) ?? [];
-      const inbound = parcelsR.error
-        ? null
-        : (narrow<ParcelRow[]>(parcelsR.data) ?? []).filter((p) => p.atMdpId === hub.mdpId);
+      const floor = narrow<HubFloorView>(floorR.data);
+      const totes: ToteView[] = floor?.bags ?? [];
+      const inbound: ParcelRow[] = (floor?.parcels ?? []).filter((p) => p.atMdpId === hub.mdpId);
 
       setState((s) => ({
         ...s,
         phase: 'ready',
         hub,
         totes,
-        inbound: inbound ?? s.inbound,
+        inbound,
         arrivals: arrivalsR && !arrivalsR.error ? (narrow<HubArrivalsView>(arrivalsR.data) ?? s.arrivals) : s.arrivals,
         handovers: handoversR.error ? s.handovers : (narrow<HubHandover[]>(handoversR.data) ?? []),
-        queue: inbound ? addToQueue(s.queue, unsortedAt(inbound, hub.mdpId).map((p) => p.parcelId)) : s.queue,
+        queue: addToQueue(s.queue, (floor?.queue ?? unsortedAt(inbound, hub.mdpId).map((p) => p.parcelId)).filter((id) => !sortedHere.current.has(id))),
         error: null,
         stale: false,
         refreshing: false,
       }));
 
-      // Parcels soft-fail (totes alone still run the floor) — but say what is missing.
-      if (parcelsR.error) fail(parcelsR.error);
-      // What is coming in, likewise — said where it is being looked at.
-      else if (arrivalsR?.error && (stateRef.current.screen === 'arrivals' || stateRef.current.screen === 'arrival')) fail(arrivalsR.error);
+      // What is coming in, soft-failing — said where it is being looked at.
+      if (arrivalsR?.error && (stateRef.current.screen === 'arrivals' || stateRef.current.screen === 'arrival')) fail(arrivalsR.error);
     } finally {
       refreshesRunning.current -= 1;
     }
@@ -293,6 +301,42 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       window.removeEventListener('online', retry);
       document.removeEventListener('visibilitychange', onVisible);
     };
+  }, []);
+
+  /**
+   * 2026-12-08 — AFTER A STEP ON THE FLOOR, THE FLOOR READ AGAIN ONCE (hub plan part 1): not the hub list, what is coming in and
+   * the boxes kept aside, which the step did not change. It read all five after every scan, drop and bag closed.
+   */
+  const refreshFloor = useCallback(async () => {
+    const hub = stateRef.current.hub;
+    if (!client || !hub) return;
+    const r = await client.api.floor(hub.mdpId, { limit: FLOOR_PAGE });
+    if (r.error) {
+      if (isOffline(r.error)) setState((s) => ({ ...s, stale: true }));
+      return;
+    }
+    const floor = narrow<HubFloorView>(r.data);
+    if (!floor || stateRef.current.hub?.mdpId !== hub.mdpId) return;
+    setState((s) => ({
+      ...s,
+      totes: floor.bags ?? [],
+      inbound: (floor.parcels ?? []).filter((p) => p.atMdpId === hub.mdpId),
+      queue: addToQueue(s.queue, (floor.queue ?? []).filter((id) => !sortedHere.current.has(id))),
+      stale: false,
+    }));
+  }, [client]);
+
+  /** …and after a sort, once the scanning pauses: a run of scans costs one read. */
+  const floorTimer = useRef<number | null>(null);
+  const floorSoon = useCallback(() => {
+    if (floorTimer.current) window.clearTimeout(floorTimer.current);
+    floorTimer.current = window.setTimeout(() => {
+      floorTimer.current = null;
+      void refreshFloor();
+    }, FLOOR_AFTER_MS);
+  }, [refreshFloor]);
+  useEffect(() => () => {
+    if (floorTimer.current) window.clearTimeout(floorTimer.current);
   }, []);
 
   /* ------------------------------------------------------------- identity */
@@ -482,9 +526,10 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       setState((s) => ({ ...s, screen, error: null, lastTote: screen === 'newtote' ? null : s.lastTote }));
       if (screen === 'rates') void loadRates();
       // Fresh bag/parcel truth for the floor screens costs one round trip.
-      if (screen === 'home' || screen === 'load' || screen === 'sort' || screen === 'arrivals') void refresh();
+      if (screen === 'home' || screen === 'arrivals') void refresh();
+      else if (screen === 'load' || screen === 'sort') void refreshFloor();
     },
-    [loadRates, refresh],
+    [loadRates, refresh, refreshFloor],
   );
 
   const setForm = useCallback((p: Partial<MdpState['form']>) => {
@@ -574,7 +619,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       if (dropped?.passedOn) {
         // 2026-11-24 — from another country, it goes on resealed: a coded seal put on here before anyone loads it.
         pushToast({ tone: 'ok', icon: 'bag', title: t('mdp.toast.passedOn', { code }), detail: dropped.reseal ? t('mdp.transfer.resealDetail', { next: dropped.passedOn.next }) : t('mdp.toast.passedOnDetail', { next: dropped.passedOn.next, final: dropped.passedOn.final }) });
-        await refresh();
+        await refreshFloor();
         return;
       }
       pushToast({
@@ -583,10 +628,10 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
         title: t('mdp.toast.emptied', { code }),
         detail: emptied.length === 1 ? t('mdp.toast.dropDetailOne', { count: emptied.length }) : t('mdp.toast.dropDetailMany', { count: emptied.length }),
       });
-      await refresh();
+      await refreshFloor();
     });
     return refused;
-  }, [client, run, fail, pushToast, refresh, lookDropBag]);
+  }, [client, run, fail, pushToast, refreshFloor, lookDropBag]);
 
   /** Round 36 — a bag not as it was closed: held, operations told. True when the server took it (or keeps it for a signal). */
   const reportBag = useCallback(async (code: string, body: { finding: 'seal_not_as_written' | 'seal_broken' | 'wrap_cut'; numberRead?: string; photoRefs: string[]; note?: string }): Promise<boolean> => {
@@ -604,10 +649,10 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       pushToast({ tone: 'warn', icon: 'warning', title: t('mdp.bag.held', { code }), detail: t('mdp.bag.heldDetail') });
       const v = narrow<{ held?: UnitHold }>(r.data);
       setState((s) => (dropNumber(s.form.dropCode) === code ? { ...s, drop: { bag: { ...(s.drop.bag ?? {}), ...(v?.held ? { held: v.held } : {}) } } } : s));
-      await refresh();
+      await refreshFloor();
     });
     return ok;
-  }, [client, run, fail, pushToast, refresh]);
+  }, [client, run, fail, pushToast, refreshFloor]);
 
   /** Round 36 — a bag closed for the road at this hub: its coded seal and a photograph, or a photograph alone. */
   const closeBag = useCallback(async (code: string, closure: { seal?: string; photoRef: string }): Promise<boolean> => {
@@ -622,17 +667,18 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       signal('ok');
       ok = true;
       pushToast({ tone: 'ok', icon: 'bag', title: t('mdp.bag.closed', { code }), detail: t(closure.seal ? 'mdp.bag.closedSeal' : 'mdp.bag.closedPhoto', { seal: closure.seal ?? '' }) });
-      await refresh();
+      await refreshFloor();
     });
     return ok;
-  }, [client, run, fail, pushToast, refresh]);
+  }, [client, run, fail, pushToast, refreshFloor]);
 
-  const submitSort = useCallback(async (override?: string) => {
+  /**
+   * 2026-12-08 — ONE SCAN SORTED (hub plan part 1). Its answer lands as it is — the bag to put it in, the queue a number
+   * shorter, the parcel in its bag — and the floor is read again once the scanning pauses, not after every scan.
+   */
+  const sortOne = useCallback(async (hub: MdpView, id: string) => {
     if (!client) return;
-    const hub = stateRef.current.hub;
-    const id = (override ?? stateRef.current.form.sortId).trim().toUpperCase();
-    if (!hub || !id) return;
-    await run('sort', async () => {
+    {
       const r = await client.api.sort(hub.mdpId, id);
       if (r.error) {
         signal('error');
@@ -653,22 +699,57 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
         // definitive verdict (not found / wrong state) removes it.
         if (r.error.code === 'NOT_FOUND' || r.error.code === 'INVALID_STATE') {
           setState((s) => ({ ...s, queue: dropFromQueue(s.queue, id) }));
+        } else {
+          // Refused for another reason (held, no signal): its number back in the box when the box is empty, to report or retry.
+          setState((s) => (s.form.sortId.trim() ? s : { ...s, form: { ...s.form, sortId: id } }));
         }
         return fail(r.error);
       }
       signal('ok');
       const sorted = narrow<SortView>(r.data);
+      sortedHere.current.add(id);
       setState((s) => ({
         ...s,
         last: sorted,
+        error: null,
         queue: dropFromQueue(s.queue, id),
-        form: { ...s.form, sortId: '' },
         // Sorted under its new label: nothing left to say about the old one.
         relabel: s.relabel?.newId === id ? null : s.relabel,
+        // In its bag now, on this screen, before the floor is read again.
+        inbound: sorted?.toteId ? s.inbound.map((p) => (p.parcelId === id ? { ...p, toteId: sorted.toteId } : p)) : s.inbound,
+        totes: sorted?.toteId ? s.totes.map((b) => (b.toteId === sorted.toteId && !b.parcels.includes(id) ? { ...b, parcels: [...b.parcels, id] } : b)) : s.totes,
       }));
-      await refresh();
-    });
-  }, [client, run, fail, refresh]);
+      floorSoon();
+    }
+  }, [client, fail, floorSoon]);
+
+  /**
+   * 2026-12-08 — SCANS WAIT THEIR TURN (hub plan part 1): a scan while the last is still being sent is kept in line and sent
+   * after it, never refused as busy — a hand scanner and a camera kept open read faster than one answer comes back.
+   */
+  const sortLine = useRef<string[]>([]);
+  const sorting = useRef(false);
+  const submitSort = useCallback(async (override?: string) => {
+    if (!client) return;
+    const hub = stateRef.current.hub;
+    const id = (override ?? stateRef.current.form.sortId).trim().toUpperCase();
+    if (!hub || !id) return;
+    if (!sortLine.current.includes(id)) sortLine.current.push(id);
+    setState((s) => ({ ...s, sortWaiting: Math.max(0, sortLine.current.length - 1), form: s.form.sortId.trim().toUpperCase() === id ? { ...s.form, sortId: '' } : s.form }));
+    if (sorting.current) return;
+    sorting.current = true;
+    setState((s) => ({ ...s, busy: s.busy ?? 'sort', error: null }));
+    try {
+      while (sortLine.current.length) {
+        await sortOne(hub, sortLine.current[0]);
+        sortLine.current.shift();
+        setState((s) => ({ ...s, sortWaiting: Math.max(0, sortLine.current.length - 1) }));
+      }
+    } finally {
+      sorting.current = false;
+      setState((s) => (s.busy === 'sort' ? { ...s, busy: null, sortWaiting: 0 } : { ...s, sortWaiting: 0 }));
+    }
+  }, [client, sortOne]);
 
   /** 2026-10-27 — the new label of a parcel its store called off here: printed, to put over the old one. */
   const printNewLabel = useCallback(
@@ -882,9 +963,9 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
         return pushToast({ tone: 'warn', icon: 'offline', title: t('mdp.tamper.queued'), detail: t('mdp.tamper.queuedDetail') });
       }
       pushToast({ tone: 'warn', icon: 'warning', title: t('mdp.tamper.reported', { id }), detail: t('mdp.tamper.reportedDetail') });
-      await refresh();
+      await refreshFloor();
     });
-  }, [client, run, fail, pushToast, refresh]);
+  }, [client, run, fail, pushToast, refreshFloor]);
 
   const pickSortId = useCallback((id: string) => {
     setState((s) => ({ ...s, form: { ...s.form, sortId: id } }));
@@ -916,9 +997,9 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
           ? t(moved === 1 ? 'mdp.toast.loadMovingToOne' : 'mdp.toast.loadMovingToMany', { count: moved, dest })
           : t(moved === 1 ? 'mdp.toast.loadMovingOne' : 'mdp.toast.loadMovingMany', { count: moved }),
       });
-      await refresh();
+      await refreshFloor();
     });
-  }, [client, run, fail, pushToast, refresh]);
+  }, [client, run, fail, pushToast, refreshFloor]);
 
   /** 2026-12-04 — the tag of the bag just made, asked again when it did not come with it (the review of 12-04). */
   const reloadNewToteTag = useCallback(async () => {
@@ -943,9 +1024,9 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       const tag = made?.code ? await client.api.bagTag(made.code) : null;
       const label = tag && !tag.error ? narrow<{ qr?: string; check?: string }>(tag.data) : null;
       setState((s) => ({ ...s, lastTote: made ? { ...made, ...(label?.qr ? { qr: label.qr } : {}), ...(label?.check ? { check: label.check } : {}) } : null }));
-      await refresh();
+      await refreshFloor();
     });
-  }, [client, run, fail, refresh]);
+  }, [client, run, fail, refreshFloor]);
 
   /**
    * The hub's papers (the ISO 28000 check: "hubs are vetted"): each the id of a photograph it has just taken — the server

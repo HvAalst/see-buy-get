@@ -50,8 +50,7 @@ export function hubRecord(over: Record<string, unknown> = {}) {
 export function openHub(over: Record<string, Answer> = {}): Record<string, Answer> {
   return {
     mdps: { data: [hubRecord()] },
-    totesAt: { data: [] },
-    parcelsAtMdp: { data: [] },
+    floor: { data: { mdpId: HUB_ID, queue: [], total: 0, parcels: [], bags: [] } },
     arrivals: { data: { arrivals: [] } },
     handovers: { data: [] },
     ...over,

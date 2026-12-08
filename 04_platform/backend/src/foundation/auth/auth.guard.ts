@@ -25,6 +25,16 @@ export const NOBODY_SAID = 'This route does not say who it is for, so it is open
  * APP_GUARD. A second APP_GUARD would run in module-registration order and could see request.auth
  * undefined and fail OPEN, so roles/scopes/tier are folded in here after the claims are populated.
  */
+/**
+ * 2026-12-08 — WHO A RATE LIMIT COUNTS (hub plan part 0): a signed-in caller as their account; one of an account's people,
+ * signed in as themselves, as that person, with the account as a whole as the ceiling over all of them (RateLimitGuard).
+ */
+export function rateKeysOf(auth: Pick<IntrospectionResult, 'did' | 'personDid'>): { key?: string; ceiling?: string } {
+  if (!auth.did) return {};
+  if (auth.personDid && auth.personDid !== auth.did) return { key: `did:${auth.did}:person:${auth.personDid}`, ceiling: `did:${auth.did}:all` };
+  return { key: `did:${auth.did}` };
+}
+
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
@@ -42,7 +52,7 @@ export class AuthGuard implements CanActivate {
     if (!engine && this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, targets)) return true;
 
     // --- authenticate ---
-    const request = context.switchToHttp().getRequest<Request & { auth?: IntrospectionResult; sbgRateKey?: string }>();
+    const request = context.switchToHttp().getRequest<Request & { auth?: IntrospectionResult; sbgRateKey?: string; sbgRateCeilingKey?: string }>();
     const token = AuthGuard.extractBearer(request.header('authorization'));
     if (!token) throw new UnauthorizedException('Missing Bearer token');
 
@@ -51,7 +61,12 @@ export class AuthGuard implements CanActivate {
     request.auth = auth;
     // 2026-12-04 — a signed-in caller is counted as themselves by a route's rate limit (RateLimitGuard), not by the address
     // they call from: shops on one mobile network share an address, and one of them trying codes must not stop the rest.
-    if (auth.did) request.sbgRateKey = `did:${auth.did}`;
+    // 2026-12-08 — and one of a hub's or a shop's people, signed in as themselves, as THEMSELVES (hub plan part 0): ten people
+    // on one hub's floor shared one count, so the tenth scan in a busy minute was refused for all of them. The account's own
+    // sign-in keeps its key; the guard also counts the account as a whole (sbgRateCeilingKey), the ceiling over all its people.
+    const keys = rateKeysOf(auth);
+    if (keys.key) request.sbgRateKey = keys.key;
+    if (keys.ceiling) request.sbgRateCeilingKey = keys.ceiling;
     // A staff token works only from where staff work, when a deployment says where that is (GLOS_STAFF_NETWORKS).
     if (auth.role === 'operator' && !staffNetworkAllows(request.ip)) throw refused('FORBIDDEN', said('refuse.staffNetwork.onlyFromStaffNetworks'));
     // THE SETUP KEY IS NOBODY. Outside a sandbox it sets network staff up and does nothing else: refused here, before

@@ -1599,7 +1599,7 @@ export class MdpService {
     const offPlan: Array<{ parcelId: string; planned: string }> = [];
     for (const parcelId of parcels) {
       const p = this.parcels.setTransit(parcelId, 'At_MDP', mdp.name, `${where} · awaiting sort`, undefined);
-      p.atMdpId = mdpId; // scope the inbound queue to this hub
+      this.parcels.fileAtHub(p, mdpId); // scope the inbound queue to this hub — stored, so the hub's floor finds it at once
       const off = this.routeKeeper?.arrived(p, mdpId, byName?.trim() || mdp.name);
       if (off) offPlan.push({ parcelId, planned: off.planned });
     }

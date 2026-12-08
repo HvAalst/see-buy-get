@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
+import { outboxActor } from '../../shared/outbox';
 import { errorSentence } from '../../shared/ui/ErrorNote';
 import './english';
 import { HUB, HUB_ID, hubRecord, later, openHub, runHubApp, settle, standInServer, type Reply } from './hookHarness';
@@ -24,20 +25,22 @@ afterEach(async () => {
 });
 
 const parcel = (parcelId: string, more: Record<string, unknown> = {}) => ({ parcelId, atMdpId: HUB_ID, ...more });
+/** The hub's floor as the server answers it (hub plan part 1). */
+const floorOf = (over: { queue?: string[]; parcels?: unknown[]; bags?: unknown[] } = {}) => ({ data: { mdpId: HUB_ID, queue: over.queue ?? [], total: over.parcels?.length ?? 0, parcels: over.parcels ?? [], bags: over.bags ?? [] } });
 
 describe('the hub kept on the phone, opened', () => {
   it('finds its hub by the account, reads the floor — bags, parcels, what comes in, boxes kept aside — and is ready', async () => {
     const server = standInServer(
       openHub({
         mdps: { data: [hubRecord({ mdpId: 'mdp_other', did: 'did:sbg:mdp:other', name: 'Other Hub' }), hubRecord()] },
-        totesAt: { data: [{ toteId: 'tote_1', code: 'BAG-1' }] },
-        parcelsAtMdp: { data: [parcel('p_loose'), parcel('p_bagged', { toteId: 'tote_1' }), parcel('p_elsewhere', { atMdpId: 'mdp_other' })] },
+        floor: floorOf({ queue: ['p_loose'], bags: [{ toteId: 'tote_1', code: 'BAG-1' }], parcels: [parcel('p_loose'), parcel('p_bagged', { toteId: 'tote_1' }), parcel('p_elsewhere', { atMdpId: 'mdp_other' })] }),
       }),
     );
     app = await runHubApp(server);
     expect(app.state.phase).toBe('ready');
     expect(app.state.hub?.mdpId).toBe(HUB_ID);
-    expect(server.called('totesAt')).toEqual([[HUB_ID]]);
+    // 2026-12-08 — the floor in one read (hub plan part 1), where it read the bags and every parcel at a hub on the network.
+    expect(server.called('floor')).toEqual([[HUB_ID, { limit: 1000 }]]);
     expect(server.called('arrivals')).toEqual([[HUB_ID]]);
     expect(server.called('handovers')).toEqual([[HUB_ID]]);
     expect(app.state.totes).toEqual([{ toteId: 'tote_1', code: 'BAG-1' }]);
@@ -51,7 +54,7 @@ describe('the hub kept on the phone, opened', () => {
     app = await runHubApp(server);
     expect(app.state.phase).toBe('ready');
     expect(server.called('arrivals')).toEqual([]);
-    expect(server.called('totesAt')).toEqual([[HUB_ID]]);
+    expect(server.called('floor')).toEqual([[HUB_ID, { limit: 1000 }]]);
   });
 
   it('an account no hub carries is said, and the sign-in kept: a data problem, not who they are', async () => {
@@ -61,7 +64,7 @@ describe('the hub kept on the phone, opened', () => {
     // Said as its own sentence, with a way to try again (2026-12-08): before, the line was "We could not find that. Check the code."
     expect(app.state.error).toMatchObject({ code: 'SAID', detail: t('mdp.toast.hubNotFoundDetail'), retryable: true });
     expect(errorSentence(app.state.error!)).toBe(t('mdp.toast.hubNotFoundDetail'));
-    expect(server.called('totesAt')).toEqual([]);
+    expect(server.called('floor')).toEqual([]);
     expect(localStorage.getItem('glos-mdp-did')).toBe(HUB);
   });
 });
@@ -73,7 +76,7 @@ describe('two reads of the floor, the older answering last', () => {
     const slow = later<Reply>();
     let asked = 0;
     server.answers.mdps = () => (++asked === 1 ? slow.promise : { data: [hubRecord()] });
-    server.answers.totesAt = { data: [{ toteId: 'tote_new', code: 'BAG-NEW' }] };
+    server.answers.floor = floorOf({ bags: [{ toteId: 'tote_new', code: 'BAG-NEW' }] });
     server.clear();
     await app.act((a) => {
       void a.refresh();
@@ -81,12 +84,12 @@ describe('two reads of the floor, the older answering last', () => {
     });
     await app.act((a) => a.refresh());
     expect(app.state.totes).toEqual([{ toteId: 'tote_new', code: 'BAG-NEW' }]);
-    expect(server.called('totesAt')).toHaveLength(1);
+    expect(server.called('floor')).toHaveLength(1);
     // The first read's answer comes now, naming the hub as it was: nothing of it lands, nothing more is asked.
     slow.resolve({ data: [hubRecord({ name: 'Juja Hub (old)' })] });
     await settle();
     expect(app.state.hub?.name).toBe('Juja Hub');
-    expect(server.called('totesAt')).toHaveLength(1);
+    expect(server.called('floor')).toHaveLength(1);
     expect(app.state.refreshing).toBe(false);
   });
 });
@@ -130,5 +133,54 @@ describe('the counter’s reads', () => {
     expect(await app.actions.bagTypingClosed('BAG-7')).toBe(false);
     expect(await app.actions.bagTypingClosed('  ')).toBe(false);
     expect(server.called('bagSticker')).toHaveLength(3);
+  });
+});
+
+describe('the sort floor (hub plan part 1, 2026-12-08)', () => {
+  const bagged = (parcelId: string) => ({ data: { parcelId, nextDestination: { id: 'KE-MSA', label: 'Mombasa' }, toteCode: 'BAG-9', toteId: 'tote_9', fillPct: 20 } });
+
+  it('a scan while the last is still being sent waits its turn, and is sent after it — never refused as busy', async () => {
+    const server = standInServer(openHub({ floor: floorOf({ queue: ['P1', 'P2'], parcels: [parcel('P1'), parcel('P2')], bags: [{ toteId: 'tote_9', code: 'BAG-9', parcels: [] }] }) }));
+    app = await runHubApp(server);
+    const first = later<Reply>();
+    let n = 0;
+    server.answers.sort = (...args: unknown[]) => (++n === 1 ? first.promise : bagged(String(args[1])));
+    server.clear();
+    let one: Promise<void> | undefined;
+    await app.act((a) => {
+      one = a.submitSort('p1');
+      void a.submitSort('P2');
+      return undefined;
+    });
+    expect(app.state.sortWaiting).toBe(1);
+    expect(app.state.error).toBeNull();
+    expect(server.called('sort')).toEqual([[HUB_ID, 'P1']]);
+    first.resolve(bagged('P1'));
+    await one;
+    await settle();
+    expect(server.called('sort')).toEqual([[HUB_ID, 'P1'], [HUB_ID, 'P2']]);
+    expect(app.state.sortWaiting).toBe(0);
+    expect(app.state.busy).toBeNull();
+  });
+
+  it('a sort’s answer lands as it is — the bag, the queue a number shorter, the parcel in its bag — with nothing read again at once', async () => {
+    const server = standInServer(openHub({ sort: bagged('P1'), floor: floorOf({ queue: ['P1', 'P2'], parcels: [parcel('P1'), parcel('P2')], bags: [{ toteId: 'tote_9', code: 'BAG-9', parcels: [] }] }) }));
+    app = await runHubApp(server);
+    server.clear();
+    await app.act((a) => a.submitSort('P1'));
+    expect(app.state.last).toMatchObject({ parcelId: 'P1', toteCode: 'BAG-9' });
+    expect(app.state.queue).toEqual(['P2']);
+    expect(app.state.inbound.find((p) => p.parcelId === 'P1')?.toteId).toBe('tote_9');
+    expect(app.state.totes[0].parcels).toEqual(['P1']);
+    // Not the hub list, not the floor, not what comes in: one read of the floor once the scanning pauses.
+    expect(server.called('mdps')).toEqual([]);
+    expect(server.called('floor')).toEqual([]);
+    expect(server.called('arrivals')).toEqual([]);
+  });
+
+  it('a step kept on this phone without signal goes under the hub’s own sign-in, named as such', async () => {
+    const server = standInServer(openHub());
+    app = await runHubApp(server);
+    expect(outboxActor()).toEqual({ key: `hub:${HUB}`, name: t('mdp.outbox.owner') });
   });
 });

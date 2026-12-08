@@ -115,7 +115,7 @@ export const AM_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.hubContact.atMostCharacters': 'ቢበዛ {max} ቁምፊዎች',
   'refuse.hubCounter.yourHubHandsOutOnce': 'Hubዎ SeeBuyGet ካጸደቀው በኋላ ጥቅሎችን ያስረክባል',
   'refuse.hubCounter.sayYourHubSOpening': 'መጀመሪያ የHubዎን የሥራ ሰዓት “የሥራ ሰዓትና እንዴት እንደሚያገኙዎት” ስር ይናገሩ፦ ካውንተርዎ የሚከፈተው በእነሱ ነው',
-  'refuse.hubCounter.sayYourCounterSShelf': 'የካውንተርዎን መደርደሪያ ይናገሩ፦ ረድፎች እና ዓምዶች፣ እያንዳንዳቸው ከ1 እስከ 50',
+  'refuse.hubCounter.sayYourCounterSShelf': 'የካውንተርዎን መደርደሪያ ይናገሩ፦ ረድፎች ከ1 እስከ 50፣ ዓምዶች ደግሞ ከ1 እስከ 10',
   'refuse.hubCounter.sayWhatYourCounterCharges': 'ካውንተርዎ ለአንድ ጥቅል ምን ያህል እንደሚያስከፍል ይናገሩ',
   'refuse.hubCounter.servesNoAreaYet': '{name} ገና ምንም አካባቢ አያገለግልም',
   'refuse.hubDensity.doesNotRunACountry': '{name} አገር አያስተዳድርም፦ Hubs የት እንደሚያስፈልጉ የሚወስነው አገር የሚያስተዳድረው ድርጅት ነው',

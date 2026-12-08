@@ -25030,6 +25030,46 @@
         ]
       }
     },
+    "/v1/sbg/mdps/{id}/floor": {
+      "get": {
+        "operationId": "Sbg.hubFloor",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-08 — THE HUB'S FLOOR IN ONE READ (hub plan part 1): what is waiting to be sorted here, in the order it came (its\nnumbers, all of them), the parcels standing here a page at a time, and the bags here. The Hub app read the hub list, the\nbags, every parcel at a hub on the network (and kept its own), the arrivals and the hand-overs after every scan.\n`limit` 1 to 1000 (300 if not said); `after` is the `next` of the page before.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/mdps/{id}/sort": {
       "post": {
         "operationId": "Sbg.sortParcel",

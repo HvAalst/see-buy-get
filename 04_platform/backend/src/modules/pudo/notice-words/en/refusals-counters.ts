@@ -117,7 +117,7 @@ export const EN_REFUSALS_COUNTERS = {
   'refuse.hubContact.atMostCharacters': 'At most {max} characters',
   'refuse.hubCounter.yourHubHandsOutOnce': 'Your hub hands out once SeeBuyGet has approved it',
   'refuse.hubCounter.sayYourHubSOpening': 'Say your hub’s opening hours first, under “Opening hours and how to reach you”: your counter opens on them',
-  'refuse.hubCounter.sayYourCounterSShelf': 'Say your counter’s shelf: rows and columns, 1 to 50 each',
+  'refuse.hubCounter.sayYourCounterSShelf': 'Say your counter’s shelf: rows 1 to 50, and columns 1 to 10',
   'refuse.hubCounter.sayWhatYourCounterCharges': 'Say what your counter charges for a parcel',
   'refuse.hubCounter.servesNoAreaYet': '{name} serves no area yet',
   'refuse.hubDensity.doesNotRunACountry': '{name} does not run a country: where hubs are needed is the company\'s that does',

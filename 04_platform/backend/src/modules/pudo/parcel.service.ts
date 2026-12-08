@@ -896,6 +896,8 @@ export class ParcelService implements OnApplicationBootstrap {
   private readonly parcelsOfAgent = this.parcels.indexBy('agent', (p) => [p.originAgentDid, p.destAgentDid]);
   private readonly parcelsOfVendor = this.parcels.indexBy('vendor', (p) => p.vendorId);
   private readonly parcelByTracking = this.parcels.indexBy('trackingKey', (p) => p.trackingKey);
+  // 2026-12-08 — what stands at a hub (hub plan part 1): read by the hub's floor without reading the network's parcels.
+  private readonly parcelsAtHub = this.parcels.indexBy('atHub', (p) => p.atMdpId);
   // 2026-11-29 — what a parcel's history is read by once the old ones are archived (step 3): the numbers it is addressed
   // from and to, its buyer's email, and who carried it. Declared before the rule: an archived parcel is found under these.
   private readonly parcelsOfPhone = this.parcels.indexBy('phone', (p) => [p.senderPhoneHash, p.receiverPhoneHash]);
@@ -4267,6 +4269,20 @@ export class ParcelService implements OnApplicationBootstrap {
     // The shop's or the store's own parcels by index where one is asked for; the rest of the filter as it was.
     const from = filter.agentDid ? this.parcelsOfAgent.of(filter.agentDid) : filter.vendorId ? this.parcelsOfVendor.of(filter.vendorId) : [...this.parcels.values()];
     return from.filter((p) => (!filter.status || p.status === filter.status) && (!filter.agentDid || p.originAgentDid === filter.agentDid || p.destAgentDid === filter.agentDid) && (!filter.vendorId || p.vendorId === filter.vendorId));
+  }
+
+  /**
+   * 2026-12-08 — WHAT STANDS AT A HUB (hub plan part 1): its parcels at the hub (At_MDP) and filed under it, by index. Before,
+   * a hub's list read every parcel on the network with the status, and kept the hub's.
+   */
+  atHub(mdpId: string, status?: Parcel['status']): Parcel[] {
+    return this.parcelsAtHub.of(mdpId).filter((p) => p.atMdpId === mdpId && (!status || p.status === status));
+  }
+
+  /** 2026-12-08 — a parcel put at a hub, and stored at once: the hub's floor reads it by its index (atHub), which sees what is set. */
+  fileAtHub(p: Parcel, mdpId: string): void {
+    p.atMdpId = mdpId;
+    this.parcels.set(p.parcelId, p);
   }
 
   /**

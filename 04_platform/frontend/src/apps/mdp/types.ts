@@ -96,6 +96,20 @@ export interface ToteView {
   waitsForRoom?: { hubId: string; hubName: string; since: string };
 }
 
+/** 2026-12-08 — the hub's floor in one read (backend hubFloor, hub plan part 1). */
+export interface HubFloorView {
+  mdpId: string;
+  /** What waits to be sorted: in no bag, not held — every number, in the order it came. */
+  queue: string[];
+  /** How many parcels stand here. */
+  total: number;
+  /** A page of them, in the order they came. */
+  parcels: ParcelRow[];
+  /** Where the next page starts, when there is one. */
+  next?: string;
+  bags: ToteView[];
+}
+
 export interface ParcelRow {
   parcelId: string;
   size: ParcelSize;

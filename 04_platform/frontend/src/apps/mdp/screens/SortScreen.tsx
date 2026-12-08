@@ -39,6 +39,8 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
   const sortable = state.queue.filter((id) => !heldIds.has(id));
   // 2026-11-06 — late, or on time, beside each (the owner: "when we show 'late' we can also show 'on time'").
   const due = dueById(state.inbound);
+  // 2026-12-08 — said over the camera kept open, so the next parcel is scanned without looking down (hub plan part 1).
+  const cameraSays = last ? (last.counterSlot ? t('mdp.sort.cameraShelf', { id: last.parcelId, slot: slotName(last.counterSlot, t) }) : t('mdp.sort.cameraBag', { id: last.parcelId, bag: last.toteCode })) : undefined;
 
   return (
     <div class="scr">
@@ -86,7 +88,16 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
           upper
           enterKeyHint="go"
           onScan={(v) => void actions.submitSort(v)}
+          // 2026-12-08 — a hand scanner's Enter sorts, the box keeps the keyboard; the camera stays open for the next.
+          onEnter={(v) => void actions.submitSort(v)}
+          continuous
+          {...(cameraSays ? { scanSaid: cameraSays } : {})}
         />
+        {state.sortWaiting > 0 ? (
+          <p class="hint" aria-live="polite">
+            {t('mdp.sort.waiting', { count: state.sortWaiting })}
+          </p>
+        ) : null}
         <div style="margin-top:12px">
           <Button chevron={false} onClick={() => void actions.submitSort()} disabled={!state.form.sortId.trim()} busy={state.busy === 'sort'}>
             {t('mdp.sort.cta')}

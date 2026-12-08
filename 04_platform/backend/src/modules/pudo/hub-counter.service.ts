@@ -1,3 +1,4 @@
+import { SHELF_COLORS } from './pudo.config';
 import { Injectable } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { AccountService } from './account.service';
@@ -95,7 +96,10 @@ export class HubCounterService {
     if (!hours) throw refused('INVALID_STATE', said('refuse.hubCounter.sayYourHubSOpening'));
     const rows = Math.floor(Number(input.rows));
     const cols = Math.floor(Number(input.cols));
-    if (!(rows >= 1 && rows <= 50 && cols >= 1 && cols <= 50)) throw refused('VALIDATION_FAILED', said('refuse.hubCounter.sayYourCounterSShelf'), { field: 'rows' });
+    // 2026-12-08 — at most one column per slot name (hub plan part 0): a column IS a name ("Red-3"), and an eleventh was a
+    // second "Red" — two slots called the same, the shelf's own rule (ShelfService.reconfigure) never asked on this path.
+    if (!(rows >= 1 && rows <= 50)) throw refused('VALIDATION_FAILED', said('refuse.hubCounter.sayYourCounterSShelf'), { field: 'rows' });
+    if (!(cols >= 1 && cols <= SHELF_COLORS.length)) throw refused('VALIDATION_FAILED', said('refuse.hubCounter.sayYourCounterSShelf'), { field: 'cols' });
     if (input.pricePerParcel == null || !(input.pricePerParcel >= 0)) throw refused('VALIDATION_FAILED', said('refuse.hubCounter.sayWhatYourCounterCharges'), { field: 'pricePerParcel' });
     if (!hub.zones.length) throw refused('INVALID_STATE', said('refuse.hubCounter.servesNoAreaYet', { name: hub.name }));
     this.accounts.assertKindBeside(hub.did, 'pudo');

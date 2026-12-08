@@ -12336,7 +12336,7 @@ describe('PUDO Light', () => {
       // A hub: what stands at it, and nothing of another hub's.
       const hub = mdps.register({ name: 'List Hub', zones: ['ListZone'], location: at }, { approvedBy: 'staff' });
       const elsewhere = mdps.register({ name: 'List Hub 2', zones: ['ListElse'], location: at }, { approvedBy: 'staff' });
-      parcels.get('QR-L1').atMdpId = hub.mdpId;
+      parcels.fileAtHub(parcels.get('QR-L1'), hub.mdpId);
       expect(ids(as('mdp', hub.did))).toEqual(['QR-L1']);
       expect(ids(as('mdp', elsewhere.did))).toEqual([]);
 

@@ -115,7 +115,7 @@ export const SW_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.hubContact.atMostCharacters': 'Herufi zisizozidi {max}',
   'refuse.hubCounter.yourHubHandsOutOnce': 'Hub yako itakabidhi vifurushi SeeBuyGet itakapoiidhinisha',
   'refuse.hubCounter.sayYourHubSOpening': 'Sema kwanza saa za kufungua za hub yako, chini ya “Saa za kufungua na jinsi ya kukufikia”: kaunta yako hufunguka kwa saa hizo',
-  'refuse.hubCounter.sayYourCounterSShelf': 'Sema rafu ya kaunta yako: safu mlalo na safu wima, kuanzia 1 hadi 50 kila moja',
+  'refuse.hubCounter.sayYourCounterSShelf': 'Sema rafu ya kaunta yako: safu mlalo kuanzia 1 hadi 50, na safu wima kuanzia 1 hadi 10',
   'refuse.hubCounter.sayWhatYourCounterCharges': 'Sema kaunta yako inatoza kiasi gani kwa kifurushi',
   'refuse.hubCounter.servesNoAreaYet': '{name} bado haihudumii eneo lolote',
   'refuse.hubDensity.doesNotRunACountry': '{name} haiendeshi nchi: mahali hub zinapohitajika ni jambo la kampuni inayoendesha nchi',
