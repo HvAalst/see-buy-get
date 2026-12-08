@@ -13,7 +13,7 @@ import { PIN_LENGTH, isNewDevice, pinGuessable, pinReady } from '../../../shared
 import { PinGuessHint } from '../../../shared/account/PinGuessHint';
 import { asksForEmail, isPinReset, recoveryApi } from '../../../shared/account/recovery';
 import { agentConfig } from '../api';
-import { counterPlaces, placesInOrder, staffDoors, type CounterPlace, type CounterPlacesApi, type PersonSignIn, type StaffSession } from '../staff';
+import { counterPlaces, placesHere, staffDoors, switchStraightTo, type CounterPlace, type CounterPlacesApi, type PersonSignIn, type StaffSession } from '../staff';
 
 type Step = 'login' | 'phone' | 'code' | 'pin' | 'email' | 'places';
 
@@ -41,6 +41,7 @@ export function StaffSignIn({
   config,
   place = 'shop',
   words,
+  onlyPlace,
 }: {
   onBack: () => void;
   onSession: (s: StaffSession) => Promise<void>;
@@ -48,14 +49,19 @@ export function StaffSignIn({
   config?: SbgConfig;
   place?: 'shop' | 'hub';
   words?: Partial<Record<MessageKey, MessageKey>>;
+  /**
+   * 2026-12-08 — SWITCHING PERSON on a shared phone (hub plan part 7): only this place, and — where the next person already works
+   * it — straight onto it once their PIN is checked, with no list to tap through.
+   */
+  onlyPlace?: string;
 }) {
   const tt = useT();
   const t = ((key: MessageKey, params?: Record<string, string | number>) => tt(words?.[key] ?? key, params)) as typeof tt;
   const cfg = config ?? agentConfig();
   const doors = useMemo(() => (config ? staffDoors(config) : shopDoors), [config]);
   const recovery = useMemo(() => (config ? recoveryApi(config) : shopRecovery), [config]);
-  /** Only the places of this app's kind: a shop's phone opens counters, a hub's opens floors. */
-  const mine = (all: CounterPlace[]) => placesInOrder(all.filter((p) => (place === 'hub' ? p.kind === 'hub' : p.kind !== 'hub')));
+  /** Only the places of this app's kind: a shop's phone opens counters, a hub's opens floors — and, switching, this one. */
+  const mine = (all: CounterPlace[]) => placesHere(all, place, onlyPlace);
   const [step, setStep] = useState<Step>('login');
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
@@ -85,10 +91,26 @@ export function StaffSignIn({
   const signedIn = async (who: PersonSignIn) => {
     const places = counterPlaces(cfg, who);
     const r = await places.list();
+    if (r.error) {
+      setBusy(false);
+      return setError(r.error);
+    }
+    const listed = mine(r.data ?? []);
+    // Switching person: they work this place already, so it opens now — one PIN, no list.
+    const here = switchStraightTo(listed, onlyPlace);
+    if (here) {
+      const opened = await places.open(here.shopDid, here.kind);
+      if (!opened.error && opened.data) return onSession(opened.data);
+      setBusy(false);
+      setApi(places);
+      setPlaces(listed);
+      setPin('');
+      setStep('places');
+      return setError(opened.error);
+    }
     setBusy(false);
-    if (r.error) return setError(r.error);
     setApi(places);
-    setPlaces(mine(r.data ?? []));
+    setPlaces(listed);
     setPin('');
     setStep('places');
   };

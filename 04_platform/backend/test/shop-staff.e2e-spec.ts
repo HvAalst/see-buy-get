@@ -174,6 +174,57 @@ describe('the people at a shop’s counter, over the wire', () => {
   });
 
   /**
+   * 2026-12-08 — A HUB'S PEOPLE IN ROLES, HOW MANY, AND WHO DID HOW MUCH (hub plan part 7; the owner: D6, D7 and D8 "a"): the owner
+   * makes a supervisor; a supervisor adds and takes out clerks, never a supervisor; a small hub adds three; the counts per person
+   * are the owner's and the supervisors' to read, a clerk's own to them, and never SeeBuyGet staff's.
+   */
+  it('a hub’s people have roles: a supervisor manages clerks, the counts are the hub’s own, and a small hub adds three', async () => {
+    const hub = (await http().post('/v1/sbg/mdps').set(operator).send({ name: `Role Hub ${digits()}`, zones: [`ZR${digits()}`], location: { lat: -1.26, lng: 36.91 } }).expect(201)).body;
+    declared(app, 'hub', hub.did);
+    const owner = bearer((await http().post('/v1/auth/token').send({ role: 'mdp', did: hub.did }).expect(201)).body.access_token);
+    const join = async (memberId: string, phone: string) => {
+      const person = await aPerson(phone);
+      await http().post(`/v1/sbg/shop-invitations/${memberId}/accept`).set(person).expect(201);
+      return (await http().post(`/v1/sbg/hubs/${hub.did}/staff-session`).set(person).expect(201)).body;
+    };
+
+    // The owner adds a supervisor; somebody added with no role is a clerk.
+    const boss = (await http().post('/v1/sbg/hub/staff').set(owner).send({ phone: `+2547${digits()}4`, name: 'Achieng', role: 'supervisor' }).expect(201)).body;
+    expect(boss).toMatchObject({ name: 'Achieng', role: 'supervisor', state: 'invited' });
+    const bossPhone = `+2547${digits()}5`;
+    const boss2 = (await http().post('/v1/sbg/hub/staff').set(owner).send({ phone: bossPhone, name: 'Baraka', role: 'supervisor' }).expect(201)).body;
+    const session = await join(boss2.memberId, bossPhone);
+    expect(session).toMatchObject({ name: 'Baraka', role: 'supervisor' });
+    const supervisor = bearer(session.token.access_token as string);
+
+    // The supervisor reads the people and adds a clerk — never a supervisor — and takes out a clerk, never a supervisor.
+    expect((await http().get('/v1/sbg/hub/staff').set(supervisor).expect(200)).body.map((r: { name: string }) => r.name).sort()).toEqual(['Achieng', 'Baraka']);
+    expect((await http().post('/v1/sbg/hub/staff').set(supervisor).send({ phone: `+2547${digits()}6`, name: 'Chebet', role: 'supervisor' }).expect(403)).body.detail).toMatch(/A supervisor adds clerks/);
+    const clerkPhone = `+2547${digits()}7`;
+    const clerk = (await http().post('/v1/sbg/hub/staff').set(supervisor).send({ phone: clerkPhone, name: 'Chebet' }).expect(201)).body;
+    expect(clerk).toMatchObject({ role: 'clerk' });
+    expect((await http().post(`/v1/sbg/hub/staff/${boss.memberId}/remove`).set(supervisor).expect(403)).body.detail).toMatch(/Only the hub’s owner takes out a supervisor/);
+
+    // A small hub has added three: a fourth is refused, said with the number (its level moves up once they are on its floor).
+    expect((await http().post('/v1/sbg/hub/staff').set(owner).send({ phone: `+2547${digits()}8`, name: 'Daudi' }).expect(400)).body.detail).toMatch(/can add 3 people/);
+
+    // Roles are the owner's to change: a supervisor's sign-in is refused that door; the owner makes Achieng a clerk.
+    await http().post(`/v1/sbg/hub/staff/${boss.memberId}/role`).set(supervisor).send({ role: 'clerk' }).expect(403);
+    expect((await http().post(`/v1/sbg/hub/staff/${boss.memberId}/role`).set(owner).send({ role: 'clerk' }).expect(201)).body).toMatchObject({ role: 'clerk' });
+    await http().post(`/v1/sbg/hub/staff/${boss.memberId}/role`).set(owner).send({ role: 'boss' }).expect(400);
+
+    // A clerk works the floor and reads their own counts; the people are refused them by name.
+    const clerkSession = bearer((await join(clerk.memberId, clerkPhone)).token.access_token as string);
+    expect((await http().get('/v1/sbg/hub/staff').set(clerkSession).expect(403)).body.detail).toMatch(/owner or a supervisor/);
+    const counts = (who: Record<string, string>) => http().get(`/v1/sbg/mdps/${hub.mdpId}/people-counts`).set(who);
+    expect((await counts(clerkSession).expect(200)).body).toMatchObject({ mdpId: hub.mdpId, onlyYours: true, people: [] });
+    expect((await counts(supervisor).expect(200)).body).toMatchObject({ onlyYours: false, detail: expect.stringMatching(/^(day|hour)$/) });
+    expect((await counts(owner).expect(200)).body).toMatchObject({ onlyYours: false });
+    await counts(owner).query({ day: '2999-01-01' }).expect(400);
+    expect((await counts(operator).expect(403)).body.detail).toMatch(/SeeBuyGet staff do not read it/);
+  });
+
+  /**
    * THE DOORS A SHOP'S OWN PEOPLE MAY USE, read off the running application. A member of staff signs in as the shop, so
    * the guard lets them through a door marked `@AtTheCounter()` and no other. A door added to this list is a decision
    * — somebody at a shop's counter can now do it under the shop's name — so the list is written out here in full.
@@ -265,6 +316,9 @@ describe('the people at a shop’s counter, over the wire', () => {
         'GET sbg/mdps/:id/cut-offs', 'GET sbg/mdps/:id/load-outs', 'POST sbg/mdps/:id/load-outs',
         // 2026-12-08 — what needs attention on its floor read, and a short or extra parcel said seen to, by its people (hub plan part 6)
         'GET sbg/mdps/:id/attention', 'POST sbg/mdps/:id/attention/seen',
+        // 2026-12-08 — hub plan part 7: its supervisors set the cut-off times and add and take out clerks (a clerk is refused by
+        // name inside); who did how much is read by its owner and supervisors, and by each person for their own
+        'PUT sbg/mdps/:id/cut-offs', 'GET sbg/hub/staff', 'POST sbg/hub/staff', 'POST sbg/hub/staff/:memberId/remove', 'GET sbg/mdps/:id/people-counts',
         // 2026-11-09 — the zones a hub serves: its floor people read them.
         'GET sbg/mdps/:id/zones-served',
         'GET sbg/mdps/:id/road',

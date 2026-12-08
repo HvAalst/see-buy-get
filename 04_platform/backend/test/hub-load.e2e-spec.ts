@@ -117,9 +117,9 @@ describe('out on time: cut-offs, opening hours, a load-out list, a short check-i
   }
 
   /** One of the hub's own people, signed in on its floor. */
-  async function aPerson(hub: Hub, name: string): Promise<Auth> {
+  async function aPerson(hub: Hub, name: string, role?: 'supervisor' | 'clerk'): Promise<Auth> {
     const phone = `+2547${digits()}3`;
-    const added = (await http().post('/v1/sbg/hub/staff').set(hub.token).send({ phone, name }).expect(201)).body;
+    const added = (await http().post('/v1/sbg/hub/staff').set(hub.token).send({ phone, name, ...(role ? { role } : {}) }).expect(201)).body;
     const asked = await http().post('/v1/sbg/auth/phone/request').send({ phone }).expect(201);
     await http().post('/v1/sbg/auth/phone/verify').send({ phone, code: asked.body.code }).expect(201);
     const email = `ghala${digits()}@example.com`;
@@ -204,14 +204,18 @@ describe('out on time: cut-offs, opening hours, a load-out list, a short check-i
     await cutOffs(operator);
     await http().get(`/v1/sbg/mdps/${hub.mdpId}/cut-offs`).set(elsewhere.token).expect(403);
 
-    // SET: by its owner alone — staff refused by name, another hub refused, its own people refused as the owner's door.
+    // SET: by its owner and its supervisors — staff refused by name, another hub refused, a clerk refused by name.
     const { weekday, day, at16 } = tomorrowInNairobi();
     const put = (body: Record<string, unknown>, who: Auth = hub.token) => http().put(`/v1/sbg/mdps/${hub.mdpId}/cut-offs`).set(who).send(body);
-    expect((await put({ nextStopId: south.did, days: { [weekday]: '16:00' } }, operator).expect(403)).body.detail).toMatch(/owner sets its cut-off times: staff read them/);
+    expect((await put({ nextStopId: south.did, days: { [weekday]: '16:00' } }, operator).expect(403)).body.detail).toMatch(/owner or a supervisor sets its cut-off times: SeeBuyGet staff read them/);
     await put({ nextStopId: south.did, days: { [weekday]: '16:00' } }, elsewhere.token).expect(403);
     const person = await aPerson(hub, 'Otieno');
     expect((await cutOffs(person)).stops).toHaveLength(1);
-    await put({ nextStopId: south.did, days: { [weekday]: '16:00' } }, person).expect(403);
+    expect((await put({ nextStopId: south.did, days: { [weekday]: '16:00' } }, person).expect(403)).body.detail).toMatch(/owner or a supervisor sets its cut-off times\. Ask one of them/);
+    // 2026-12-08 — a supervisor sets them (hub plan part 7, D6): said, and taken back off, as the owner's own would be.
+    const supervisor = await aPerson(hub, 'Wanjiku', 'supervisor');
+    expect((await put({ nextStopId: south.did, days: { [weekday]: '15:00' } }, supervisor).expect(200)).body.stops[0].days).toEqual({ [weekday]: '15:00' });
+    await put({ nextStopId: south.did, days: {} }, supervisor).expect(200);
     // A time that is not one, a stop that is not one.
     await put({ nextStopId: south.did, days: { [weekday]: '24:00' } }).expect(400);
     await put({ nextStopId: south.did, days: { [weekday]: '4pm' } }).expect(400);

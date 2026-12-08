@@ -52,6 +52,8 @@ export function HubLevelCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; mdp
         {saved ? <Note tone="ok" icon="check" title={t('mdp.level.saved')} /> : null}
         <p class="t-body">{facts}</p>
         <p class="hint">{t('mdp.level.rule')}</p>
+        {/* 2026-12-08 — how many people it may add at this level (hub plan part 7, D7). */}
+        {view.peopleMost ? <p class="t-body">{t('mdp.level.peopleMost', { most: view.peopleMost })}</p> : null}
         <p class="t-body">{view.bagUnits > view.bagUnitsMin ? t('mdp.level.bagBig', { units: view.bagUnits, places: bagPlaces(view.bagUnits) }) : t('mdp.level.bagStandard', { units: view.bagUnitsMin })}</p>
         {/* 2026-12-08 — the checks its floor makes (hub plan part 4, D4 + D5): said in words, on or off, never by a colour. */}
         <p class="t-body">

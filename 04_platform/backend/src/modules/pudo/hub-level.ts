@@ -28,6 +28,14 @@ export const STANDARD_MOST_PER_DAY = 2_000;
 export const STANDARD_MOST_PEOPLE = 10;
 export const SORT_CENTRE_FROM_DOORS = 2;
 
+/**
+ * 2026-12-08 — HOW MANY PEOPLE A HUB MAY ADD, BY ITS LEVEL (hub plan part 7; the owner, D7: "a" — 3, 10, 200). Counted as its
+ * limit always counted them: the people added, working or still asked, beside its owner. Past it a new one is refused; nobody is
+ * ever taken out because the level dropped. Adding people moves a hub up (its level counts those working), so the number grows
+ * with it: a small hub's third person makes it a standard hub.
+ */
+export const HUB_MOST_PEOPLE: Readonly<Record<HubLevel, number>> = { thin: 3, standard: 10, sort_centre: 200 };
+
 /** The doors a hub can say it has: where vehicles load and unload at once. */
 export const DOORS_MIN = 1;
 export const DOORS_MAX = 50;

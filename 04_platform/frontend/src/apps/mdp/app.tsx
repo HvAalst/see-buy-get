@@ -4,7 +4,7 @@ import { AgreementGate } from '../../shared/documents/Agreement';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
 import { OutboxNote, ConnectivityNote, BottomNav, Button, Checklist, FeedbackFlash, Icon, NotificationBell, PaperSheet, Pill, Sheet, TopBar, type NavItem } from '../../shared/ui';
 import type { StaffAtCounter } from '../agent/staff';
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ParcelFinderContext, parcelFinderFor } from '../../shared/parcelFinder';
 import { AccountMenu } from '../../shared/account/AccountMenu';
 import { ChangePasswordSheet } from '../../shared/account/ChangePasswordSheet';
@@ -26,6 +26,7 @@ import { SignInScreen } from './screens/SignInScreen';
 import { LockScreen } from './screens/LockScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { useMdpApp, type MdpActions, type MdpState, type Screen } from './useMdpApp';
+import { SwitchPerson } from './screens/SwitchPerson';
 import '../../shared/screens.css';
 import './mdp.css';
 import { screensOf, useScreenNav } from '../../shared/nav';
@@ -54,6 +55,10 @@ export function App() {
   // 2026-12-05 — "People on the floor" asked for by its notice (`?go=people`: the hub's own sign-in typed too many wrong badge
   // codes today), opened in one tap — on the hub's settings, where the sheet is since 2026-12-08.
   const [peopleAsk, setPeopleAsk] = useState<number | null>(null);
+  // 2026-12-08 — SWITCHING PERSON on the hub's shared phone (hub plan part 7): the next person's number and PIN, the hub left open.
+  const [switching, setSwitching] = useState(false);
+  // …put down when the screen under it changes: the phone's Back, the top bar's arrow and the tab bar each leave it.
+  useEffect(() => setSwitching(false), [state.screen]);
   const nav = useScreenNav<Screen>({
     screen: state.screen,
     home: 'home',
@@ -154,7 +159,7 @@ export function App() {
             </Pill>
             {/* Last in the bar: live state first, the place you visit last. */}
             {state.staff ? (
-              <StaffChip who={state.staff} onSignOut={actions.signOut} onSettings={() => actions.go('settings')} />
+              <StaffChip who={state.staff} onSignOut={actions.signOut} onSettings={() => actions.go('settings')} onSwitch={() => setSwitching(true)} />
             ) : (
               <AccountMenu
                 api={account}
@@ -163,8 +168,12 @@ export function App() {
                 onChangePassword={() => setPasswordOpen(true)}
                 devices={actions.hubDevices}
                 myApps={actions.myApps}
-                // 2026-12-08 — the hub's settings, on a screen of their own (hub plan part 1).
-                rows={[{ key: 'hub-settings', icon: 'settings', label: t('mdp.settings.title'), sub: t('mdp.settings.menuSub'), onClick: () => actions.go('settings') }]}
+                // 2026-12-08 — the hub's settings, on a screen of their own (hub plan part 1); and one of its people taking the
+                // phone over by their PIN (part 7).
+                rows={[
+                  { key: 'hub-settings', icon: 'settings', label: t('mdp.settings.title'), sub: t('mdp.settings.menuSub'), onClick: () => actions.go('settings') },
+                  { key: 'switch-person', icon: 'person', label: t('mdp.switch.title'), sub: t('mdp.switch.sub'), onClick: () => setSwitching(true) },
+                ]}
               />
             )}
           </>
@@ -176,9 +185,21 @@ export function App() {
         <AppLayer app="mdp" onRefresh={actions.refresh} />
         <ConnectivityNote stale={state.stale} />
         <OutboxNote />
-        <NavScreen nav={nav}>
-          <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} />
-        </NavScreen>
+        {switching && state.hub ? (
+          // The next person's number and PIN, onto this hub only; once in, the floor opens under their name.
+          <SwitchPerson
+            hubDid={state.hub.did}
+            onCancel={() => setSwitching(false)}
+            onSession={async (session) => {
+              setSwitching(false);
+              await actions.enterAsStaff(session);
+            }}
+          />
+        ) : (
+          <NavScreen nav={nav}>
+            <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} />
+          </NavScreen>
+        )}
       </main>
 
       {floorOpen(state.hub) ? <BottomNav<Tab> items={tabs} active={tab} onSelect={(key) => actions.go(key as Screen)} labels={false} /> : null}
@@ -225,8 +246,11 @@ function ScreenRouter({ screen, state, actions, sbg, peopleAsk, onPeopleShown }:
   }
 }
 
-/** WHO IS ON THE FLOOR, in the bar where the hub's account menu is for the owner: their name, and signing out. */
-function StaffChip({ who, onSignOut, onSettings }: { who: StaffAtCounter; onSignOut: () => void; onSettings: () => void }) {
+/**
+ * WHO IS ON THE FLOOR, in the bar where the hub's account menu is for the owner: their name, and signing out.
+ * 2026-12-08 — and handing the phone to the next person, by their PIN, the hub left open (hub plan part 7); a supervisor told so.
+ */
+function StaffChip({ who, onSignOut, onSettings, onSwitch }: { who: StaffAtCounter; onSignOut: () => void; onSettings: () => void; onSwitch: () => void }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   return (
@@ -235,7 +259,16 @@ function StaffChip({ who, onSignOut, onSettings }: { who: StaffAtCounter; onSign
         <Icon name="person" size={24} />
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={t('mdp.staff.sheetTitle', { name: who.name })}>
-        <p class="t-body">{t('mdp.staff.sheetLede', { hub: who.shopName })}</p>
+        <p class="t-body">{t(who.role === 'supervisor' ? 'mdp.staff.sheetLedeSupervisor' : 'mdp.staff.sheetLede', { hub: who.shopName })}</p>
+        <Button
+          variant="outline"
+          onClick={() => {
+            setOpen(false);
+            onSwitch();
+          }}
+        >
+          {t('mdp.switch.title')}
+        </Button>
         {/* 2026-12-08 — the hub's settings, read by its people (hub plan part 1). */}
         <Button
           variant="outline"

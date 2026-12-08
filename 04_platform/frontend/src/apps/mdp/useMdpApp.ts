@@ -179,7 +179,11 @@ function buzz(): void {
 export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClient) {
   const [state, setState] = useState<MdpState>(INITIAL);
   const [did, setDid] = useState<string | null>(null);
-  const client = useMemo(() => (did ? makeClient(did) : null), [did, makeClient]);
+  // 2026-12-08 — a new sign-in on the same hub (a person switched in by PIN, hub plan part 7) is a new client: never the last
+  // person's, whose token it may still hold.
+  const [signedInAs, setSignedInAs] = useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const client = useMemo(() => (did ? makeClient(did) : null), [did, makeClient, signedInAs]);
   // 2026-11-02 — a new label opens in the slide-up, on its page as it will print, never in the browser (the owner: "the
   // print function in slide up"): one sheet for the app, drawn in app.tsx.
   const paper = usePaper();
@@ -620,7 +624,8 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
   const enterAsStaff = useCallback(async (session: StaffSession) => {
     purgeMdpTokens(null);
     saveDid(session.shopDid);
-    const who = { shopDid: session.shopDid, shopName: session.shopName, name: session.name, memberId: session.memberId };
+    // 2026-12-08 — and their role on the floor, for the screens they are shown (hub plan part 7); the server asks it at every door.
+    const who = { shopDid: session.shopDid, shopName: session.shopName, name: session.name, memberId: session.memberId, ...(session.role ? { role: session.role } : {}) };
     saveStaff(who, HUB_STAFF_KEY);
     const next = createMdpClient(session.shopDid);
     await next.client.seed({ access_token: session.token.access_token, expires_in: session.token.expires_in ?? 3600 });
@@ -628,6 +633,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     forgetSignIn(session.shopDid);
     setState((s) => ({ ...INITIAL, phase: 'boot', staff: who, toasts: s.toasts }));
     setDid(session.shopDid);
+    setSignedInAs((n) => n + 1);
   }, []);
 
   /** The hub's people, for its owner: added by number, taken out at once, and who did what on the floor. */

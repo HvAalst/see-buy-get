@@ -1,15 +1,49 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, ErrorNote, Icon, Listing, Note, Sheet, PhoneField } from '../../../shared/ui';
+import { Button, Choice, ErrorNote, Icon, Listing, Note, Sheet, PhoneField } from '../../../shared/ui';
 import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import { actLine, canRemove, staffLine, type CounterActRow, type PeopleApi, type StaffRow } from '../people';
+
+type Role = 'supervisor' | 'clerk';
+
+/**
+ * 2026-12-08 — a hub's roles, in the words the Hub app already said them in (hub plan part 7): handed in, never looked up here,
+ * so the Shop app — which bundles this sheet too — carries no word of the Hub app's.
+ */
+export interface HubRoleWords {
+  supervisor: string;
+  clerk: string;
+  label: string;
+  supervisorDetail: string;
+  clerkDetail: string;
+  makeSupervisor: string;
+  makeClerk: string;
+}
 
 /**
  * THE PEOPLE AT THE COUNTER, for the shop's owner (the user, 2026-10-18: "who is at the counter"). Add a person by their
  * number; they say yes from their own phone + PIN sign-in and work the counter under their own name; take them out and
  * they are signed out at once. "Who did what" is the counter's own record — the owner's, never on a parcel.
+ *
+ * 2026-12-08 — A HUB'S PEOPLE HAVE ROLES (hub plan part 7, D6; `roles`): its owner adds a clerk or a supervisor and changes a role;
+ * a supervisor reads the people, adds clerks and takes clerks out — never a supervisor — and does not read "Who did what".
  */
-export function PeopleSheet({ open, onClose, api, words, statePrefix }: { open: boolean; onClose: () => void; api: PeopleApi | undefined; words?: Partial<Record<MessageKey, MessageKey>>; statePrefix?: string }) {
+export function PeopleSheet({
+  open,
+  onClose,
+  api,
+  words,
+  statePrefix,
+  roles,
+}: {
+  open: boolean;
+  onClose: () => void;
+  api: PeopleApi | undefined;
+  words?: Partial<Record<MessageKey, MessageKey>>;
+  statePrefix?: string;
+  /** A hub's people: who is managing them — its owner, or one of its supervisors. Absent: a shop's, with no roles. */
+  roles?: { as: 'owner' | 'supervisor'; said: HubRoleWords };
+}) {
   const tt = useT();
   // A hub's owner reads the same sheet in a hub's words (its floor, not a counter).
   const t = ((key: MessageKey, params?: Record<string, string | number>) => tt(words?.[key] ?? key, params)) as typeof tt;
@@ -18,8 +52,13 @@ export function PeopleSheet({ open, onClose, api, words, statePrefix }: { open: 
   const [acts, setActs] = useState<CounterActRow[] | null>(null);
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
+  const [role, setRole] = useState<Role>('clerk');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<SbgError | null>(null);
+  const owner = !roles || roles.as === 'owner';
+  /** Who this reader may take out: a shop's owner and a hub's owner anybody; a supervisor the clerks. */
+  const mayRemove = (r: StaffRow) => canRemove(r) && (owner || (r.role ?? 'clerk') === 'clerk');
+  const roleLine = (r: StaffRow) => (roles && r.role ? `${staffLine(r, tt, statePrefix)} · ${r.role === 'supervisor' ? roles.said.supervisor : roles.said.clerk}` : staffLine(r, tt, statePrefix));
 
   const read = async () => {
     if (!api) return;
@@ -40,17 +79,28 @@ export function PeopleSheet({ open, onClose, api, words, statePrefix }: { open: 
     if (!api) return;
     setBusy(true);
     setError(null);
-    const r = await api.add(phone, name);
+    const r = await api.add(phone, name, roles ? role : undefined);
     setBusy(false);
     if (r.error) return setError(r.error);
     setPhone('');
     setName('');
+    setRole('clerk');
     await read();
   };
   const remove = async (memberId: string) => {
     if (!api) return;
     setBusy(true);
     const r = await api.remove(memberId);
+    setBusy(false);
+    if (r.error) return setError(r.error);
+    await read();
+  };
+  /** 2026-12-08 — the hub's owner makes somebody a supervisor, or a clerk again. */
+  const changeRole = async (memberId: string, next: Role) => {
+    if (!api?.setRole) return;
+    setBusy(true);
+    setError(null);
+    const r = await api.setRole(memberId, next);
     setBusy(false);
     if (r.error) return setError(r.error);
     await read();
@@ -104,7 +154,7 @@ export function PeopleSheet({ open, onClose, api, words, statePrefix }: { open: 
           {rows === null ? (
             <p class="t-body">{t('common.loading')}</p>
           ) : rows.length ? (
-            <Listing rows={rows} words={(r) => [r.name, staffLine(r, tt, statePrefix)]}>
+            <Listing rows={rows} words={(r) => [r.name, roleLine(r)]}>
               {(shown) => (
                 <div class="rows" role="list">
                   {shown.map((r) => (
@@ -114,10 +164,15 @@ export function PeopleSheet({ open, onClose, api, words, statePrefix }: { open: 
                       </span>
                       <span class="row__body">
                         <span class="row__t">{r.name}</span>
-                        <span class="row__s">{staffLine(r, tt, statePrefix)}</span>
+                        <span class="row__s">{roleLine(r)}</span>
                       </span>
-                      {canRemove(r) ? (
+                      {mayRemove(r) ? (
                         <span class="row__end">
+                          {roles && owner ? (
+                            <Button variant="link" full={false} disabled={busy} onClick={() => void changeRole(r.memberId, r.role === 'supervisor' ? 'clerk' : 'supervisor')}>
+                              {r.role === 'supervisor' ? roles.said.makeClerk : roles.said.makeSupervisor}
+                            </Button>
+                          ) : null}
                           <Button variant="link" full={false} disabled={busy} onClick={() => void remove(r.memberId)}>
                             {t('agent.people.remove')}
                           </Button>
@@ -143,12 +198,32 @@ export function PeopleSheet({ open, onClose, api, words, statePrefix }: { open: 
             </label>
             <PhoneField id="staff-phone" value={phone} onInput={(v) => setPhone(v)} disabled={busy} autoComplete="off" />
           </div>
+          {/* 2026-12-08 — a hub's owner adds a clerk or a supervisor; a supervisor adds clerks, so is asked nothing. */}
+          {roles && owner ? (
+            <div class="field">
+              <Choice
+                id="staff-role"
+                label={roles.said.label}
+                as="chips"
+                value={role}
+                disabled={busy}
+                onChange={(v) => setRole(v === 'supervisor' ? 'supervisor' : 'clerk')}
+                options={[
+                  { value: 'clerk', label: roles.said.clerk },
+                  { value: 'supervisor', label: roles.said.supervisor },
+                ]}
+              />
+              <p class="hint">{role === 'supervisor' ? roles.said.supervisorDetail : roles.said.clerkDetail}</p>
+            </div>
+          ) : null}
           <Button chevron={false} busy={busy} disabled={!name.trim() || !phone.trim()} onClick={() => void add()}>
             {t('agent.people.add')}
           </Button>
-          <Button variant="outline" chevron={false} onClick={() => void showLog()}>
-            {t('agent.people.logCta')}
-          </Button>
+          {owner ? (
+            <Button variant="outline" chevron={false} onClick={() => void showLog()}>
+              {t('agent.people.logCta')}
+            </Button>
+          ) : null}
           <Button variant="link" onClick={onClose}>
             {t('agent.home.notNow')}
           </Button>

@@ -65,6 +65,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   // 2026-12-08 — hub plan part 6: support reads what needs attention at a hub; its people say a short or extra parcel is seen to.
   'GET sbg/mdps/:id/attention': 'support',
   'POST sbg/mdps/:id/attention/seen': 'none',
+  // 2026-12-08 — hub plan part 7: who did how much on a hub's floor is the hub's own record of its people — never staff's.
+  'GET sbg/mdps/:id/people-counts': 'none',
   // 2026-11-09 — the zones a hub serves: read by staff, changed by the hub alone.
   'GET sbg/mdps/:id/zones-served': 'support',
   'GET sbg/mdps/:id/road': 'support',
@@ -1206,6 +1208,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/gs1-disputes/:disputeId/send-back': 'vetting',
   'POST sbg/hub/staff': 'none',
   'POST sbg/hub/staff/:memberId/remove': 'none',
+  // 2026-12-08 — a hub person's role, said by the hub's owner (hub plan part 7, D6).
+  'POST sbg/hub/staff/:memberId/role': 'none',
   'POST sbg/hubs/:hubDid/staff-session': 'none',
   'POST sbg/id-disputes/:disputeId/approve': 'vetting',
   'POST sbg/id-disputes/:disputeId/card': 'vetting',

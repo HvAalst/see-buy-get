@@ -959,6 +959,8 @@ export class HubLevelView {
   /** What it was worked out from: parcels a day as the hub said them (absent: not said), its people (the owner counted), its doors. */
   sortPerDay?: number;
   people: number;
+  /** 2026-12-08 — how many people it may add at this level, working or asked, beside its owner (hub plan part 7, D7). */
+  peopleMost: number;
   doors: number;
   /** The hub's bag size, in units; a standard bag is 10. */
   bagUnits: number;

@@ -1,6 +1,9 @@
 import { Body, CallHandler, Controller, ExecutionContext, Get, Injectable, NestInterceptor, Optional, Param, Post } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayMaxSize, IsArray, IsOptional, IsString, MaxLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { AtTheCounter } from '../../foundation/auth/at-the-counter';
+import type { HubHand } from './hub-people';
+import { hubMay } from './hub-people';
 import { day as dayShown, noticeOf, said } from './notice-words/say';
 import { AccountService } from './account.service';
 import { NotificationService } from './notification.service';
@@ -10,7 +13,7 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { COUNTER_ACTS, ShopStaffService } from './shop-staff.service';
-import { CounterAct, ShopInvitationView, ShopStaffSession, ShopStaffView } from './shop-staff.types';
+import { CounterAct, HUB_ROLES, type HubRole, ShopInvitationView, ShopStaffSession, ShopStaffView } from './shop-staff.types';
 import { refused } from './notice-words/refuse';
 
 export class ShopStaffInviteDto {
@@ -23,6 +26,19 @@ export class ShopStaffInviteDto {
   @IsString()
   @MaxLength(60)
   name: string;
+
+  /** 2026-12-08 — at a hub: their role on its floor (hub plan part 7, D6); a clerk where not said. A shop's people have none. */
+  @ApiPropertyOptional({ enum: HUB_ROLES })
+  @IsOptional()
+  @IsIn(HUB_ROLES)
+  role?: HubRole;
+}
+
+/** 2026-12-08 — a hub person's role, said by the hub's owner (hub plan part 7, D6). */
+export class HubRoleDto {
+  @ApiProperty({ enum: HUB_ROLES })
+  @IsIn(HUB_ROLES)
+  role: HubRole;
 }
 
 /**
@@ -80,23 +96,47 @@ export class ShopStaffController {
     return this.staff.counterLog(ownerShopOf(actor));
   }
 
-  /** A HUB'S PEOPLE (the ISO 28000 check: "a hub's own people by name"): the hub's owner — its own sign-in — the same way. */
+  /**
+   * A HUB'S PEOPLE (the ISO 28000 check: "a hub's own people by name"): the hub's owner — its own sign-in — the same way.
+   * 2026-12-08 — and its supervisors (hub plan part 7, D6): they add and take out clerks. A clerk is refused here by name.
+   */
   @Roles('mdp')
   @Get('hub/staff')
+  @AtTheCounter()
   hubList(@Actor() actor: IntrospectionResult): ShopStaffView[] {
-    return this.staff.list(ownerHubOf(actor));
+    return this.staff.list(this.peopleHubOf(actor).hubDid);
   }
 
   @Roles('mdp')
   @Post('hub/staff')
+  @AtTheCounter()
   hubInvite(@Body() dto: ShopStaffInviteDto, @Actor() actor: IntrospectionResult): ShopStaffView {
-    return this.staff.invite(ownerHubOf(actor), dto, 'the owner', Date.now(), 'hub');
+    const { hubDid, hand } = this.peopleHubOf(actor);
+    return this.staff.invite(hubDid, dto, hand === 'owner' ? 'the owner' : (actor.actorName ?? 'a supervisor'), Date.now(), 'hub', hand);
   }
 
   @Roles('mdp')
   @Post('hub/staff/:memberId/remove')
+  @AtTheCounter()
   hubRemove(@Param('memberId') memberId: string, @Actor() actor: IntrospectionResult): ShopStaffView {
-    return this.staff.remove(ownerHubOf(actor), memberId, 'the owner');
+    const { hubDid, hand } = this.peopleHubOf(actor);
+    return this.staff.remove(hubDid, memberId, hand === 'owner' ? 'the owner' : (actor.actorName ?? 'a supervisor'), Date.now(), hand);
+  }
+
+  /** 2026-12-08 — a hub person made a supervisor, or a clerk again: the hub's owner alone (hub plan part 7, D6). */
+  @Roles('mdp')
+  @Post('hub/staff/:memberId/role')
+  hubRole(@Param('memberId') memberId: string, @Body() dto: HubRoleDto, @Actor() actor: IntrospectionResult): ShopStaffView {
+    return this.staff.setRole(ownerHubOf(actor), memberId, dto.role);
+  }
+
+  /** The hub a sign-in manages people for: its owner's, or a supervisor's — never a clerk's, never SeeBuyGet staff. */
+  private peopleHubOf(actor: IntrospectionResult | undefined): { hubDid: string; hand: HubHand } {
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.shopStaffDoor.aHubSPeopleAre'));
+    if (actor?.role !== 'mdp' || !actor.did) throw refused('FORBIDDEN', said('refuse.shopStaffDoor.signInAsTheHub'));
+    const hand = this.staff.hubHandOf(actor);
+    if (!hand || !hubMay(hand, 'managePeople')) throw refused('FORBIDDEN', said('refuse.shopStaffDoor.ownerOrSupervisor'));
+    return { hubDid: actor.did, hand };
   }
 
   /** Who did what on the hub's floor, newest first: the owner's own record. */
@@ -186,7 +226,8 @@ export class CounterLogInterceptor implements NestInterceptor {
     const handler = ctx.getHandler().name;
     if (!(handler in COUNTER_ACTS)) return next.handle();
     const req = ctx.switchToHttp().getRequest<Request & { auth?: IntrospectionResult }>();
-    return next.handle().pipe(tap((answer) => this.staff.note(req.auth, handler, refOf(req, answer), (req.body ?? {}) as Record<string, unknown>)));
+    // 2026-12-08 — the answer too: what a hub counts per person reads the parcels the act moved from it (hub plan part 7, D8).
+    return next.handle().pipe(tap((answer) => this.staff.note(req.auth, handler, refOf(req, answer), (req.body ?? {}) as Record<string, unknown>, Date.now(), answer)));
   }
 }
 

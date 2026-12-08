@@ -14,6 +14,7 @@ import { QuoteController } from './quote.controller';
 import { CarController } from './car.controller';
 import { CarKeyGuard } from './car-key.guard';
 import { HubSpaceController } from './hub-space.controller';
+import { ShopStaffController } from './shop-staff.controller';
 import { RATE_LIMIT_KEY, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
 
 /**
@@ -31,7 +32,7 @@ import { RATE_LIMIT_KEY, RateLimitGuard } from '../../foundation/http/rate-limit
  * This reads the door itself — of every controller the product has — so that a role taken off one of these fails
  * here rather than in production.
  */
-const CONTROLLERS = [SbgController, QuoteController, DocumentLinkController, ConversationController, AccountController, MediaController, AccountMoveController, IdDisputeController, CarController, HubSpaceController];
+const CONTROLLERS = [SbgController, QuoteController, DocumentLinkController, ConversationController, AccountController, MediaController, AccountMoveController, IdDisputeController, CarController, HubSpaceController, ShopStaffController];
 const VERB: Record<number, string> = { [RequestMethod.GET]: 'GET', [RequestMethod.POST]: 'POST', [RequestMethod.PATCH]: 'PATCH', [RequestMethod.PUT]: 'PUT', [RequestMethod.DELETE]: 'DELETE' };
 
 interface Door {
@@ -99,8 +100,16 @@ describe('who the door lets in', () => {
    * 2026-11-02 — its space, read by the hub (its people too) and staff; said by its owner alone — staff pass the role check
    * and are refused by name inside, its people at the guard (hub-space.controller.ts).
    */
-  it.each(['GET sbg/mdps/:id/space', 'PUT sbg/mdps/:id/space', 'GET sbg/mdps/:id/level', 'PUT sbg/mdps/:id/level', 'GET sbg/mdps/:id/check-ins', 'POST sbg/mdps/:id/check-ins/:code/scan', 'POST sbg/mdps/:id/check-ins/:code/close', 'GET sbg/mdps/:id/coming', 'GET sbg/mdps/:id/cut-offs', 'PUT sbg/mdps/:id/cut-offs', 'GET sbg/mdps/:id/load-outs', 'POST sbg/mdps/:id/load-outs', 'GET sbg/mdps/:id/attention', 'POST sbg/mdps/:id/attention/seen'])('%s is for a hub', (route) => {
+  it.each(['GET sbg/mdps/:id/space', 'PUT sbg/mdps/:id/space', 'GET sbg/mdps/:id/level', 'PUT sbg/mdps/:id/level', 'GET sbg/mdps/:id/check-ins', 'POST sbg/mdps/:id/check-ins/:code/scan', 'POST sbg/mdps/:id/check-ins/:code/close', 'GET sbg/mdps/:id/coming', 'GET sbg/mdps/:id/cut-offs', 'PUT sbg/mdps/:id/cut-offs', 'GET sbg/mdps/:id/load-outs', 'POST sbg/mdps/:id/load-outs', 'GET sbg/mdps/:id/attention', 'POST sbg/mdps/:id/attention/seen', 'GET sbg/mdps/:id/people-counts'])('%s is for a hub', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['mdp', 'operator'] });
+  });
+
+  /**
+   * 2026-12-08 — a hub's people (hub plan part 7): added, taken out and given a role by the hub's own sign-in — its owner, and for
+   * clerks its supervisors — never by staff, who pass the role check and are refused by name inside (shop-staff.controller.ts).
+   */
+  it.each(['GET sbg/hub/staff', 'POST sbg/hub/staff', 'POST sbg/hub/staff/:memberId/remove', 'POST sbg/hub/staff/:memberId/role', 'GET sbg/hub/floor-log'])('%s is for a hub', (route) => {
+    expect(door(route)).toMatchObject({ open: false, roles: ['mdp'] });
   });
 
   /** 2026-12-08 — a load-out list (hub plan part 5): read and confirmed by the driver it is for, and by nobody else's sign-in. */

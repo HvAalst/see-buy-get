@@ -7,9 +7,21 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
 import { MdpService } from './mdp.service';
 import { PersonService } from './person.service';
-import { CounterAct, isShopStaff, MAX_SHOP_STAFF, ShopInvitationView, ShopStaffMember, ShopStaffSession, ShopStaffState, ShopStaffView, STAFF_KEY_PREFIX } from './shop-staff.types';
+import { CounterAct, HubPeopleCountsView, HubPersonCounts, HubRole, isShopStaff, MAX_SHOP_STAFF, ShopInvitationView, ShopStaffMember, ShopStaffSession, ShopStaffState, ShopStaffView, STAFF_KEY_PREFIX } from './shop-staff.types';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
+import { HUB_MOST_PEOPLE } from './hub-level';
+import { COUNTED, dayAndHour, detailAt, hubMay, OWNER_KEY, tallyDay, type HubHand } from './hub-people';
+
+/** 2026-12-08 — one act as the floor's record keeps it: since hub plan part 7 also what is counted of it (hub-people.ts). */
+type LoggedAct = CounterAct & {
+  shopDid: string;
+  /** The route handler that did it, the hub person's place (absent: the place's own sign-in), the parcels it moved, the bay. */
+  handler?: string;
+  memberId?: string;
+  parcels?: number;
+  bay?: string;
+};
 
 /** How much of the counter's history the owner reads at once, newest first. */
 const LOG_LIMIT = 300;
@@ -57,7 +69,7 @@ export const COUNTER_ACTS: Readonly<Record<string, string | ((body: Record<strin
 @Injectable()
 export class ShopStaffService {
   private readonly members = new PersistentMap<string, ShopStaffMember>('shop-staff');
-  private readonly log = new PersistentMap<string, CounterAct & { shopDid: string }>('shop-counter-log');
+  private readonly log = new PersistentMap<string, LoggedAct>('shop-counter-log');
 
   constructor(
     private readonly agents: AgentService,
@@ -78,16 +90,26 @@ export class ShopStaffService {
       .map(viewOf);
   }
 
-  /** Add somebody by their phone number, under the name the shop knows them by. The same answer whoever has that number. */
-  invite(shopDid: string, input: { phone: string; name: string }, by: string, now: number = Date.now(), kind?: 'hub'): ShopStaffView {
+  /**
+   * Add somebody by their phone number, under the name the shop knows them by. The same answer whoever has that number.
+   * 2026-12-08 — at a hub, in a role (hub plan part 7, D6): a clerk unless the owner says supervisor; a supervisor adds clerks only.
+   * And as many as its level allows (D7: 3, 10, 200), counted as always — working or asked; nobody is taken out when it drops.
+   */
+  invite(shopDid: string, input: { phone: string; name: string; role?: HubRole }, by: string, now: number = Date.now(), kind?: 'hub', as: HubHand = 'owner'): ShopStaffView {
     this.placeName(shopDid, kind, true);
     if (!isPlausiblePhone(input.phone ?? '')) throw refused('PHONE_INVALID', said('refuse.shopStaff.enterThePhoneNumberThey'), { field: 'phone' });
     const name = (input.name ?? '').trim().slice(0, 60);
     if (!name) throw refused('FIELD_REQUIRED', said('refuse.shopStaff.sayWhoThisIsWhat'), { field: 'name' });
+    // A shop's people have no roles: a role sent for one is not kept.
+    const role: HubRole | undefined = kind === 'hub' ? (input.role ?? 'clerk') : undefined;
+    if (role === 'supervisor' && !hubMay(as, 'setRoles')) throw refused('FORBIDDEN', said('refuse.shopStaff.supervisorAddsClerks'), { field: 'role' });
     const phoneHash = hashPhone(input.phone);
     const live = this.live(shopDid);
     if (live.some((m) => m.phoneHash === phoneHash)) throw refused('CONFLICT', said('refuse.shopStaff.thatNumberIsAlreadyAt'), { field: 'phone' });
-    if (live.length >= MAX_SHOP_STAFF) throw refused('INVALID_STATE', said(kind === 'hub' ? 'refuse.shopStaff.aHubCanHavePeopleOn' : 'refuse.shopStaff.aShopCanHavePeopleAt', { MAX_SHOP_STAFF }));
+    if (kind === 'hub') {
+      const most = this.mostPeopleAt(shopDid);
+      if (live.length >= most) throw refused('INVALID_STATE', said('refuse.shopStaff.aHubCanHavePeopleOn', { most }));
+    } else if (live.length >= MAX_SHOP_STAFF) throw refused('INVALID_STATE', said('refuse.shopStaff.aShopCanHavePeopleAt', { MAX_SHOP_STAFF }));
     const settled = this.persons.settledAt(phoneHash, now);
     const member: ShopStaffMember = {
       memberId: `ssm_${randomBytes(8).toString('hex')}`,
@@ -97,6 +119,7 @@ export class ShopStaffService {
       ...(settled ? { forPersonDid: settled.personDid } : {}),
       phoneEnds: normalizePhone(input.phone).replace(/\D/g, '').slice(-3),
       name,
+      ...(role ? { role } : {}),
       invitedBy: by,
       invitedAt: new Date(now).toISOString(),
     };
@@ -104,10 +127,42 @@ export class ShopStaffService {
     return viewOf(member);
   }
 
+  /** 2026-12-08 — how many people a hub may add at its level now (hub plan part 7, D7). */
+  mostPeopleAt(hubDid: string): number {
+    const hub = this.mdps.list().find((m) => m.did === hubDid);
+    return HUB_MOST_PEOPLE[hub ? this.mdps.levelOf(hub.mdpId).level : 'thin'];
+  }
+
+  /**
+   * 2026-12-08 — A HUB PERSON'S ROLE, said by the hub's owner (hub plan part 7, D6): supervisor or clerk. Counts at once, at every
+   * door — the server reads it there, not from their sign-in. Somebody taken out or who said no keeps the role they had.
+   */
+  setRole(hubDid: string, memberId: string, role: HubRole): ShopStaffView {
+    const member = this.members.get(memberId);
+    if (!member || member.shopDid !== hubDid || member.kind !== 'hub' || member.removedAt || member.declinedAt) throw refused('NOT_FOUND', said('refuse.shopStaff.noSuchPersonAtThis'));
+    member.role = role;
+    this.members.set(member.memberId, member);
+    return viewOf(member);
+  }
+
+  /**
+   * 2026-12-08 — WHO IS SIGNED IN AT A HUB, for what they may do (hub plan part 7): its owner (the hub's own sign-in), or one of its
+   * people in their role as it stands now. Nothing for anybody else — another hub's, a person taken out, SeeBuyGet staff.
+   */
+  hubHandOf(actor: IntrospectionResult | undefined): HubHand | undefined {
+    if (actor?.role !== 'mdp' || !actor.did) return undefined;
+    if (!isShopStaff(actor)) return 'owner';
+    const member = this.members.get(memberIdOf(actor) ?? '');
+    if (!member || member.kind !== 'hub' || member.shopDid !== actor.did || member.removedAt || !member.joinedAt) return undefined;
+    return member.role ?? 'clerk';
+  }
+
   /** Take somebody out: kept, so the owner sees who was, and every sign-in of theirs at this shop ends now. */
-  remove(shopDid: string, memberId: string, by: string, now: number = Date.now()): ShopStaffView {
+  remove(shopDid: string, memberId: string, by: string, now: number = Date.now(), as: HubHand = 'owner'): ShopStaffView {
     const member = this.members.get(memberId);
     if (!member || member.shopDid !== shopDid) throw refused('NOT_FOUND', said('refuse.shopStaff.noSuchPersonAtThis'));
+    // 2026-12-08 — a hub's supervisor takes out clerks; a supervisor — themselves too — only the owner (hub plan part 7).
+    if (member.kind === 'hub' && !hubMay(as, 'setRoles') && (member.role ?? 'clerk') !== 'clerk') throw refused('FORBIDDEN', said('refuse.shopStaff.supervisorTakesOutClerks'));
     if (!member.removedAt) {
       member.removedAt = new Date(now).toISOString();
       member.removedBy = by;
@@ -152,17 +207,83 @@ export class ShopStaffService {
     if (!member) throw refused('FORBIDDEN', said('refuse.shopStaff.youAreNotOneOf'));
     // A hub's people sign in as the hub, as a shop's do as the shop: what the place may do, under their own name.
     const token = this.auth.mintActorToken({ role: member.kind === 'hub' ? 'mdp' : 'agent', did: shopDid, actorName: member.name, personDid, revocationKey: `${STAFF_KEY_PREFIX}${member.memberId}` });
-    return { shopDid, shopName: this.placeName(shopDid, member.kind), name: member.name, memberId: member.memberId, token };
+    return { shopDid, shopName: this.placeName(shopDid, member.kind), name: member.name, memberId: member.memberId, ...(member.kind === 'hub' ? { role: member.role ?? 'clerk' } : {}), token };
   }
 
-  /** An act at the counter, under who did it: a person's name, or the owner for the shop's own sign-in. */
-  note(actor: IntrospectionResult | undefined, handler: string, ref: string | undefined, body: Record<string, unknown> = {}, now: number = Date.now()): void {
+  /**
+   * An act at the counter, under who did it: a person's name, or the owner for the shop's own sign-in.
+   * 2026-12-08 — and, for the acts a hub counts (hub plan part 7, D8), the parcels the answer says it moved, the person's place and
+   * the bay: what the day's counts per person are read from, so they last exactly as long as this record.
+   */
+  note(actor: IntrospectionResult | undefined, handler: string, ref: string | undefined, body: Record<string, unknown> = {}, now: number = Date.now(), answer?: unknown): void {
     const words = COUNTER_ACTS[handler];
     if (!words || (actor?.role !== 'agent' && actor?.role !== 'mdp') || !actor.did) return;
     const act = typeof words === 'function' ? words(body) : words;
     const staff = isShopStaff(actor);
     const id = `ca_${now.toString(36)}_${randomBytes(4).toString('hex')}`;
-    this.log.set(id, { shopDid: actor.did, at: new Date(now).toISOString(), act, ...(ref ? { ref } : {}), by: staff ? (actor.actorName ?? 'a member of staff') : 'the owner', staff });
+    const counted = actor.role === 'mdp' ? COUNTED[handler] : undefined;
+    const memberId = staff ? memberIdOf(actor) : undefined;
+    const bay = counted ? this.bayOfAct(actor.did, handler, answer) : undefined;
+    this.log.set(id, {
+      shopDid: actor.did,
+      at: new Date(now).toISOString(),
+      act,
+      ...(ref ? { ref } : {}),
+      by: staff ? (actor.actorName ?? 'a member of staff') : 'the owner',
+      staff,
+      ...(counted ? { handler, parcels: counted.parcels(answer), ...(memberId ? { memberId } : {}), ...(bay ? { bay } : {}) } : {}),
+    });
+  }
+
+  /** The bay a counted act was at: the sort answer's, or — a bag loaded — the bay of the next stop it was filled for. */
+  private bayOfAct(hubDid: string, handler: string, answer: unknown): string | undefined {
+    const a = (answer ?? {}) as { bay?: unknown; tote?: { destinationNodeId?: unknown } };
+    if (handler === 'sortParcel') return typeof a.bay === 'string' && a.bay ? a.bay : undefined;
+    if (handler !== 'loadBag' || typeof a.tote?.destinationNodeId !== 'string') return undefined;
+    const hub = this.mdps.list().find((m) => m.did === hubDid);
+    return hub ? this.mdps.bayOf(hub, a.tote.destinationNodeId) : undefined;
+  }
+
+  /**
+   * 2026-12-08 — WHO DID HOW MUCH ON A HUB'S FLOOR ON A DAY (hub plan part 7, D8): parcels received, sorted and loaded per person,
+   * on the hub's clock — the day's totals at a small hub, per hour at a standard hub, per hour and bay at a sort centre. Its owner
+   * and supervisors read everybody's; a clerk reads their own. Never hours worked and never pay. `day` absent: today.
+   */
+  peopleCounts(actor: IntrospectionResult | undefined, mdpId: string, day?: string, now: number = Date.now()): HubPeopleCountsView {
+    const hub = this.mdps.require(mdpId);
+    const hand = actor?.did === hub.did ? this.hubHandOf(actor) : undefined;
+    if (!hand) throw refused('FORBIDDEN', said('refuse.shopStaff.youAreNotOneOf'));
+    const clock = this.mdps.clockOfHub(hub, now) ?? 'UTC';
+    const today = dayAndHour(new Date(now).toISOString(), clock).day;
+    const theDay = day?.trim() || today;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(theDay) || theDay > today) throw refused('VALIDATION_FAILED', said('refuse.shopStaff.countsDay'), { field: 'day' });
+    const level = this.mdps.levelOf(mdpId).level;
+    const detail = detailAt(level);
+    const everybody = hubMay(hand, 'readAllCounts');
+    const mine = hand === 'owner' ? OWNER_KEY : memberIdOf(actor);
+    const tallies = tallyDay(
+      [...this.log.values()].filter((a) => a.shopDid === hub.did),
+      theDay,
+      clock,
+    );
+    const people: HubPersonCounts[] = [];
+    for (const [key, t] of tallies) {
+      if (!everybody && key !== mine) continue;
+      const member = key === OWNER_KEY ? undefined : this.members.get(key);
+      if (key !== OWNER_KEY && !member) continue;
+      people.push({
+        name: member?.name ?? '',
+        ...(key === OWNER_KEY ? { owner: true } : { role: member?.role ?? 'clerk' }),
+        ...(key === mine ? { you: true } : {}),
+        received: t.received,
+        sorted: t.sorted,
+        loaded: t.loaded,
+        ...(detail !== 'day' ? { hours: [...t.hours.entries()].sort(([a], [b]) => a - b).map(([hour, h]) => ({ hour, ...h })) } : {}),
+        ...(detail === 'bay' ? { bays: [...t.bays.entries()].sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true })).map(([bay, b]) => ({ bay, ...b })) } : {}),
+      });
+    }
+    people.sort((a, b) => Number(Boolean(b.owner)) - Number(Boolean(a.owner)) || a.name.localeCompare(b.name));
+    return { mdpId, level, day: theDay, clock, detail, onlyYours: !everybody, people };
   }
 
   /** Who did what at the counter, newest first. The owner's. */
@@ -203,6 +324,11 @@ export class ShopStaffService {
   }
 }
 
+/** A hub or shop person's place, from the key their own sign-in is revoked by; nothing for the place's own sign-in. */
+function memberIdOf(actor: IntrospectionResult | undefined): string | undefined {
+  return isShopStaff(actor) ? actor!.revocationKey!.slice(STAFF_KEY_PREFIX.length) : undefined;
+}
+
 /** For this person: the account the number was certainly for when they were added, or — none known then — the number. */
 function isFor(m: ShopStaffMember, personDid: string, phoneHash: string): boolean {
   return m.forPersonDid ? m.forPersonDid === personDid : m.phoneHash === phoneHash;
@@ -225,5 +351,6 @@ function viewOf(m: ShopStaffMember): ShopStaffView {
     invitedAt: m.invitedAt,
     ...(m.joinedAt ? { joinedAt: m.joinedAt } : {}),
     ...(m.removedAt ? { removedAt: m.removedAt } : {}),
+    ...(m.kind === 'hub' ? { role: m.role ?? 'clerk' } : {}),
   };
 }

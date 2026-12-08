@@ -1,5 +1,9 @@
-import { Body, Controller, Get, Param, Post, Put, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query, Req } from '@nestjs/common';
+import { ApiQuery } from '@nestjs/swagger';
 import { sayWhyFor } from '../../foundation/http/problem.filter';
+import { hubMay } from './hub-people';
+import { ShopStaffService } from './shop-staff.service';
+import { HubPeopleCountsView } from './shop-staff.types';
 import { HubAttentionService } from './hub-attention.service';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
@@ -28,6 +32,8 @@ export class HubSpaceController {
     private readonly mdps: MdpService,
     private readonly loadOuts: HubLoadOutService,
     private readonly attentionLists: HubAttentionService,
+    // 2026-12-08 — its people and their roles (hub plan part 7): who may set the cut-offs, and who did how much.
+    private readonly people: ShopStaffService,
   ) {}
 
   /** What its floor holds now: bags waiting to be sorted and going out, of its places; parcels sorted today, of its day's. */
@@ -139,6 +145,7 @@ export class HubSpaceController {
    * 2026-12-08 — ITS CUT-OFF TIMES (hub plan part 5; the owner, D9: "a"): per next stop and weekday, on the hub's clock, by which
    * its bags for that stop leave, full or not. Read by the hub, its people and staff (its Home screen says the next, and a sort
    * centre with none); said by its owner alone, as its bays are — not its people (the guard), not staff (refused here by name).
+   * 2026-12-08 — and by its supervisors (hub plan part 7, D6): the door lets the hub's people through, and a clerk is refused here.
    */
   @Roles('mdp', 'operator')
   @Get('mdps/:id/cut-offs')
@@ -150,11 +157,30 @@ export class HubSpaceController {
 
   @Roles('mdp', 'operator')
   @Put('mdps/:id/cut-offs')
+  @AtTheCounter()
   setCutOffs(@Param('id') id: string, @Body() dto: SetCutOffsDto, @Actor() actor: IntrospectionResult): HubCutOffsView {
     const hub = this.mdps.require(id); // 404 if unknown
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.mdp.cutOffStaff'));
     if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.onlyTheHubCanDo'));
+    if (!hubMay(this.people.hubHandOf(actor), 'setCutOffs')) throw refused('FORBIDDEN', said('refuse.mdp.cutOffClerk'));
     return this.mdps.setCutOffs(id, dto.nextStopId, { ...dto.days });
+  }
+
+  /**
+   * 2026-12-08 — WHO DID HOW MUCH ON ITS FLOOR ON A DAY (hub plan part 7; the owner, D8: "a"): parcels received, sorted and loaded
+   * per person — the day's totals, per hour or per hour and bay by its level. Its owner and supervisors read everybody's; a clerk
+   * reads their own. Never hours worked or pay. SeeBuyGet staff are refused by name: a hub's record of its own people is its own,
+   * and support reads the hub's totals on its other cards. Waits on the lawyer (L81) before the first hub with many people.
+   */
+  @Roles('mdp', 'operator')
+  @Get('mdps/:id/people-counts')
+  @AtTheCounter()
+  @ApiQuery({ name: 'day', required: false, description: 'YYYY-MM-DD on the hub’s clock; today where absent.' })
+  peopleCounts(@Param('id') id: string, @Actor() actor: IntrospectionResult, @Query('day') day?: string): HubPeopleCountsView {
+    this.mdps.require(id); // 404 if unknown
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.mdp.countsStaff'));
+    this.ownOrStaff(id, actor);
+    return this.people.peopleCounts(actor, id, day);
   }
 
   /**

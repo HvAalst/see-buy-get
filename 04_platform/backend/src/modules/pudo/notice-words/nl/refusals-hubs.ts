@@ -123,7 +123,7 @@ export const NL_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.cutOffNoSuchStop': 'Dat is geen volgende stop van deze hub. Kies een stop uit de lijst.',
   'refuse.mdp.cutOffNoClock': 'Het land van deze hub kent meer dan één klok, dus een sluitingstijd kan nog niet worden ingesteld. Vraag SeeBuyGet de klok van de hub in te stellen.',
   'refuse.mdp.cutOffClock': 'Een sluitingstijd is uren en minuten, van 00:00 tot 23:59',
-  'refuse.mdp.cutOffStaff': 'De eigenaar van de hub stelt de sluitingstijden in: medewerkers lezen ze en wijzigen niets',
+  'refuse.mdp.cutOffStaff': 'De eigenaar van de hub of een teamleider stelt de sluitingstijden in: medewerkers van SeeBuyGet lezen ze en wijzigen niets',
   'refuse.mdp.bagWaitsForOpen': 'Zak {code} wacht tot {hub} opengaat, om {opens}: houd hem hier. Hij wordt vanzelf aan chauffeurs aangeboden, op tijd om aan te komen als de hub open is.',
   'refuse.mdp.loadOutNoBags': 'Laad minstens één zak op het voertuig voordat je de lijst afrondt',
   'refuse.mdp.loadOutNotLoadedHere': 'Zak {code} staat niet op een voertuig dat van deze hub vertrok. Laad hem eerst en rond dan de lijst af.',
@@ -134,4 +134,6 @@ export const NL_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.loadOutStaff': 'De eigen mensen van de hub ronden een laadlijst af op de vloer: medewerkers lezen de lijsten en wijzigen niets',
   'refuse.mdp.attentionStaff': 'De eigen mensen van de hub melden op de vloer dat een pakket is afgehandeld: medewerkers lezen de lijst en wijzigen niets',
   'refuse.mdp.attentionNotFound': 'Pakket {parcelId} ontbreekt niet en is niet te veel in een zak die bij deze hub is ingecheckt',
+  'refuse.mdp.cutOffClerk': 'De eigenaar van de hub of een teamleider stelt de sluitingstijden in. Vraag een van hen om het te wijzigen.',
+  'refuse.mdp.countsStaff': 'Wat elk van de mensen van een hub deed, is het eigen overzicht van de hub: medewerkers van SeeBuyGet lezen het niet. De totalen van de hub staan op zijn andere kaarten.',
 };

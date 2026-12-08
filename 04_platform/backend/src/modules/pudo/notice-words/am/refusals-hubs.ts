@@ -123,7 +123,7 @@ export const AM_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.cutOffNoSuchStop': 'ያ የዚህ ማዕከል ቀጣይ መድረሻ አይደለም። ከዝርዝሩ መድረሻ ይምረጡ።',
   'refuse.mdp.cutOffNoClock': 'የዚህ ማዕከል አገር ከአንድ በላይ ሰዓት ስላለው የመዝጊያ ሰዓት ገና ሊቀመጥ አይችልም። SeeBuyGet የማዕከሉን ሰዓት እንዲያስቀምጥ ይጠይቁ።',
   'refuse.mdp.cutOffClock': 'የመዝጊያ ሰዓት ሰዓትና ደቂቃ ነው፣ ከ00:00 እስከ 23:59',
-  'refuse.mdp.cutOffStaff': 'የመዝጊያ ሰዓቶችን የሚያስቀምጠው የማዕከሉ ባለቤት ነው፤ ሠራተኞች ያነቧቸዋል እንጂ ምንም አይቀይሩም',
+  'refuse.mdp.cutOffStaff': 'የመዝጊያ ሰዓቶችን የሚያስቀምጠው የማዕከሉ ባለቤት ወይም ተቆጣጣሪ ነው፤ የSeeBuyGet ሠራተኞች ያነቧቸዋል እንጂ ምንም አይቀይሩም',
   'refuse.mdp.bagWaitsForOpen': 'ከረጢት {code} {hub} እስኪከፈት ይጠብቃል፣ በ{opens}፦ እዚህ ያቆዩት። ማዕከሉ ክፍት ሆኖ እንዲደርስ በጊዜው በራሱ ለሾፌሮች ይቀርባል።',
   'refuse.mdp.loadOutNoBags': 'ዝርዝሩን ከመጨረስዎ በፊት ቢያንስ አንድ ከረጢት በተሽከርካሪው ላይ ይጫኑ',
   'refuse.mdp.loadOutNotLoadedHere': 'ከረጢት {code} ከዚህ ማዕከል በወጣ ተሽከርካሪ ላይ የለም። መጀመሪያ ይጫኑት፣ ከዚያ ዝርዝሩን ይጨርሱ።',
@@ -134,4 +134,6 @@ export const AM_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.loadOutStaff': 'የጭነት ዝርዝሩን በወለሉ ላይ የሚጨርሱት የማዕከሉ የራሱ ሰዎች ናቸው፤ ሠራተኞች ዝርዝሮቹን ያነባሉ እንጂ ምንም አይቀይሩም',
   'refuse.mdp.attentionStaff': 'አንድ ጥቅል መስተናገዱን በወለሉ ላይ የሚናገሩት የማዕከሉ የራሱ ሰዎች ናቸው፤ ሠራተኞች ዝርዝሩን ያነባሉ እንጂ ምንም አይቀይሩም',
   'refuse.mdp.attentionNotFound': 'ጥቅል {parcelId} በዚህ ማዕከል በተፈተሸ ከረጢት ውስጥ የጎደለም የተረፈም አይደለም',
+  'refuse.mdp.cutOffClerk': 'የመዝጊያ ሰዓቶችን የሚያስቀምጠው የማዕከሉ ባለቤት ወይም ተቆጣጣሪ ነው። ከእነሱ አንዱን እንዲቀይረው ይጠይቁ።',
+  'refuse.mdp.countsStaff': 'የማዕከሉ እያንዳንዱ ሰው ያደረገው የማዕከሉ የራሱ መዝገብ ነው፤ የSeeBuyGet ሠራተኞች አያነቡትም። የማዕከሉ ድምሮች በሌሎች ካርዶቹ ላይ አሉ።',
 };

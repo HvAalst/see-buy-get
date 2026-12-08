@@ -16,6 +16,8 @@ export interface StaffRow {
   invitedAt: string;
   joinedAt?: string;
   removedAt?: string;
+  /** 2026-12-08 — one of a hub's people: their role on its floor (hub plan part 7, D6). A shop's have none. */
+  role?: 'supervisor' | 'clerk';
 }
 
 export interface CounterActRow {
@@ -47,9 +49,12 @@ type GetJson = <T>(path: string) => Promise<Result<T>>;
 
 export interface PeopleApi {
   list: () => Promise<Result<StaffRow[]>>;
-  add: (phone: string, name: string) => Promise<Result<StaffRow>>;
+  /** `role`: a hub's only (hub plan part 7); a clerk where not said. */
+  add: (phone: string, name: string, role?: 'supervisor' | 'clerk') => Promise<Result<StaffRow>>;
   remove: (memberId: string) => Promise<Result<StaffRow>>;
   log: () => Promise<Result<CounterActRow[]>>;
+  /** 2026-12-08 — a hub person made a supervisor or a clerk: its owner's (hub plan part 7, D6). */
+  setRole?: (memberId: string, role: 'supervisor' | 'clerk') => Promise<Result<StaffRow>>;
 }
 
 /** A shop's people (its counter), or a hub's (its floor: the ISO 28000 check, "a hub's own people by name"). */
@@ -57,8 +62,9 @@ export function peopleApi(get: GetJson, post: Post, place: 'shop' | 'hub' = 'sho
   const base = place === 'hub' ? '/v1/sbg/hub/staff' : '/v1/sbg/shop/staff';
   return {
     list: () => get<StaffRow[]>(base),
-    add: (phone, name) => post<StaffRow>(base, { phone: phone.trim(), name: name.trim() }),
+    add: (phone, name, role) => post<StaffRow>(base, { phone: phone.trim(), name: name.trim(), ...(place === 'hub' && role ? { role } : {}) }),
     remove: (memberId) => post<StaffRow>(`${base}/${encodeURIComponent(memberId)}/remove`, {}),
     log: () => get<CounterActRow[]>(place === 'hub' ? '/v1/sbg/hub/floor-log' : '/v1/sbg/shop/counter-log'),
+    ...(place === 'hub' ? { setRole: (memberId: string, role: 'supervisor' | 'clerk') => post<StaffRow>(`${base}/${encodeURIComponent(memberId)}/role`, { role }) } : {}),
   };
 }

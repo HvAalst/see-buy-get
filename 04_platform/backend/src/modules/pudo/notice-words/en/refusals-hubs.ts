@@ -125,7 +125,7 @@ export const EN_REFUSALS_HUBS = {
   'refuse.mdp.cutOffNoSuchStop': 'That is not one of this hub’s next stops. Choose a stop from the list.',
   'refuse.mdp.cutOffNoClock': 'This hub’s country keeps more than one clock, so a cut-off time cannot be said yet. Ask SeeBuyGet to set the hub’s clock.',
   'refuse.mdp.cutOffClock': 'A cut-off time is hours and minutes, from 00:00 to 23:59',
-  'refuse.mdp.cutOffStaff': 'The hub’s owner sets its cut-off times: staff read them and change nothing',
+  'refuse.mdp.cutOffStaff': 'The hub’s owner or a supervisor sets its cut-off times: SeeBuyGet staff read them and change nothing',
   'refuse.mdp.bagWaitsForOpen': 'Bag {code} waits until {hub} opens, at {opens}: keep it here. It is offered to drivers by itself in time to arrive while the hub is open.',
   'refuse.mdp.loadOutNoBags': 'Load at least one bag onto the vehicle before finishing its list',
   'refuse.mdp.loadOutNotLoadedHere': 'Bag {code} is not on a vehicle that left this hub. Load it first, then finish the list.',
@@ -136,4 +136,6 @@ export const EN_REFUSALS_HUBS = {
   'refuse.mdp.loadOutStaff': 'The hub’s own people finish a load-out list on its floor: staff read the lists and change nothing',
   'refuse.mdp.attentionStaff': 'The hub’s own people say a parcel is seen to on its floor: staff read the list and change nothing',
   'refuse.mdp.attentionNotFound': 'Parcel {parcelId} is not short or extra in a bag checked in at this hub',
+  'refuse.mdp.cutOffClerk': 'The hub’s owner or a supervisor sets its cut-off times. Ask one of them to change it.',
+  'refuse.mdp.countsStaff': 'What each of a hub’s people did is the hub’s own record: SeeBuyGet staff do not read it. The hub’s totals are on its other cards.',
 } as const;

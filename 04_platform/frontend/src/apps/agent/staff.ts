@@ -38,8 +38,13 @@ export interface StaffSession {
   name: string;
   /** Their place at this counter: what their acts are kept under, and what taking them out ends. */
   memberId: string;
+  /** 2026-12-08 — on a hub's floor: their role there (hub plan part 7). The server asks it again at every door. */
+  role?: HubRole;
   token: { access_token: string; expires_in?: number };
 }
+
+/** 2026-12-08 — a hub person's role (hub plan part 7, D6): a supervisor beside the clerks; absent, a clerk. */
+export type HubRole = 'supervisor' | 'clerk';
 
 /** Who is at the counter on this phone, for as long as their session lasts (the tab's, like the token). */
 export interface StaffAtCounter {
@@ -47,6 +52,8 @@ export interface StaffAtCounter {
   shopName: string;
   name: string;
   memberId: string;
+  /** 2026-12-08 — on a hub's floor: their role when they signed in, for which screens they are shown. */
+  role?: HubRole;
 }
 
 /** The doors before anybody is signed in: a PIN, or a first one chosen once the code to the phone is checked. */
@@ -112,6 +119,19 @@ export function placesInOrder(places: CounterPlace[]): CounterPlace[] {
   return [...places].sort((a, b) => (a.state === b.state ? a.shopName.localeCompare(b.shopName) : a.state === 'working' ? -1 : 1));
 }
 
+/**
+ * Only the places of this app's kind — a shop's phone opens counters, a hub's opens floors — and, switching person on a shared
+ * phone (2026-12-08, hub plan part 7), only the one place this phone is signed in to.
+ */
+export function placesHere(all: CounterPlace[], place: 'shop' | 'hub', onlyPlace?: string): CounterPlace[] {
+  return placesInOrder(all.filter((p) => (place === 'hub' ? p.kind === 'hub' : p.kind !== 'hub') && (!onlyPlace || p.shopDid === onlyPlace)));
+}
+
+/** 2026-12-08 — switching person: where the next person already works this place, it opens at once; an invitation never does. */
+export function switchStraightTo(listed: CounterPlace[], onlyPlace?: string): CounterPlace | undefined {
+  return onlyPlace ? listed.find((p) => p.shopDid === onlyPlace && p.state === 'working') : undefined;
+}
+
 /* ------------------------------------------------------------------ who is at the counter on this phone -- */
 
 const STAFF_KEY = 'glos-agent-staff';
@@ -122,7 +142,9 @@ export function readStaff(shopDid: string | null, key: string = STAFF_KEY): Staf
   try {
     const raw = globalThis.sessionStorage?.getItem(key);
     const v = raw ? (JSON.parse(raw) as Partial<StaffAtCounter>) : null;
-    return v && v.shopDid === shopDid && typeof v.name === 'string' && typeof v.memberId === 'string' ? { shopDid, shopName: String(v.shopName ?? ''), name: v.name, memberId: v.memberId } : null;
+    return v && v.shopDid === shopDid && typeof v.name === 'string' && typeof v.memberId === 'string'
+      ? { shopDid, shopName: String(v.shopName ?? ''), name: v.name, memberId: v.memberId, ...(v.role === 'supervisor' || v.role === 'clerk' ? { role: v.role } : {}) }
+      : null;
   } catch {
     return null;
   }

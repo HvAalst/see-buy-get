@@ -17,6 +17,15 @@ export { isShopStaff, OWNER_ONLY } from '../../foundation/auth/at-the-counter';
  */
 export const MAX_SHOP_STAFF = 10;
 
+/**
+ * 2026-12-08 — A HUB'S PEOPLE HAVE A ROLE (hub plan part 7; the owner, D6: "a" — owner, supervisor, clerk). The owner is the hub's
+ * own sign-in and does everything. A SUPERVISOR works the "Needs attention" list, sets the cut-off times and adds and takes out the
+ * clerks. A CLERK receives, sorts and loads. Somebody added before roles were is a clerk: a role absent is a clerk's. Only the
+ * owner makes somebody a supervisor, or a clerk again.
+ */
+export const HUB_ROLES = ['supervisor', 'clerk'] as const;
+export type HubRole = (typeof HUB_ROLES)[number];
+
 /** The key a staff session is revoked by: one per membership, so taking somebody out of one shop ends only that. */
 export const STAFF_KEY_PREFIX = SHOP_STAFF_KEY_PREFIX;
 
@@ -32,6 +41,8 @@ export interface ShopStaffMember {
   phoneEnds: string;
   /** What the shop calls them, and what every act of theirs is recorded under. */
   name: string;
+  /** 2026-12-08 — at a hub: their role (hub plan part 7, D6). Absent: a clerk. */
+  role?: HubRole;
   invitedBy: string;
   invitedAt: string;
   personDid?: string;
@@ -52,6 +63,8 @@ export class ShopStaffView {
   @ApiProperty() invitedAt: string;
   @ApiPropertyOptional() joinedAt?: string;
   @ApiPropertyOptional() removedAt?: string;
+  /** 2026-12-08 — one of a hub's people: their role on its floor (hub plan part 7, D6). Absent on a shop's. */
+  @ApiPropertyOptional({ enum: HUB_ROLES }) role?: HubRole;
 }
 
 /** A shop a person was added to, as they see it from their own sign-in. */
@@ -72,6 +85,8 @@ export class ShopStaffSession {
   @ApiProperty() shopName: string;
   @ApiProperty() name: string;
   @ApiProperty({ description: 'Their place at this counter: what the app keeps their acts made without a signal under.' }) memberId: string;
+  /** 2026-12-08 — on a hub's floor: their role there, for the screens they are shown (hub plan part 7). The server asks it again at every door. */
+  @ApiPropertyOptional({ enum: HUB_ROLES }) role?: HubRole;
   @ApiProperty() token: { access_token: string; expires_in?: number };
 }
 
@@ -82,4 +97,50 @@ export class CounterAct {
   @ApiPropertyOptional({ description: 'The parcel, bag or load it was about.' }) ref?: string;
   @ApiProperty({ description: 'Who: the person’s name, or "the owner" for the shop’s own sign-in.' }) by: string;
   @ApiProperty() staff: boolean;
+}
+
+/** 2026-12-08 — a person's parcels received, sorted and loaded, in one hour of the day (hub plan part 7, D8). */
+export class HubHourCounts {
+  @ApiProperty({ description: 'The hour on the hub’s clock, 0 to 23.' }) hour: number;
+  @ApiProperty() received: number;
+  @ApiProperty() sorted: number;
+  @ApiProperty() loaded: number;
+}
+
+/** 2026-12-08 — a person's parcels sorted into, and loaded from, one bay of the hub (a sort centre's counts). */
+export class HubBayCounts {
+  @ApiProperty({ description: 'The bay’s name, as the hub named it; empty where the next stop has no bay named.' }) bay: string;
+  @ApiProperty() sorted: number;
+  @ApiProperty() loaded: number;
+}
+
+/** 2026-12-08 — one person's counts on one day: parcels, never hours and never pay. */
+export class HubPersonCounts {
+  @ApiProperty({ description: 'What the hub calls them; empty for the hub’s own sign-in (`owner`).' }) name: string;
+  @ApiPropertyOptional({ description: 'The hub’s own sign-in: its owner.' }) owner?: boolean;
+  @ApiPropertyOptional({ description: 'The reader’s own counts.' }) you?: boolean;
+  @ApiPropertyOptional({ enum: HUB_ROLES }) role?: HubRole;
+  @ApiProperty() received: number;
+  @ApiProperty() sorted: number;
+  @ApiProperty() loaded: number;
+  /** A standard hub and a sort centre: per hour, the hours with something done. */
+  @ApiPropertyOptional({ type: [HubHourCounts] }) hours?: HubHourCounts[];
+  /** A sort centre: per bay. */
+  @ApiPropertyOptional({ type: [HubBayCounts] }) bays?: HubBayCounts[];
+}
+
+/**
+ * 2026-12-08 — WHO DID HOW MUCH ON A HUB'S FLOOR, PER DAY (hub plan part 7; the owner, D8: "a. It is common practice that the
+ * person who acts is linked to their actions"): the parcels each person received, sorted and loaded, read from the floor's own
+ * record and kept as long as it is. For the hub's owner and its supervisors; a clerk reads their own. Never hours, never pay, never
+ * shown to another hub, a store, a customer or SeeBuyGet staff. Waits on the lawyer (L81) before the first hub with many people.
+ */
+export class HubPeopleCountsView {
+  @ApiProperty() mdpId: string;
+  @ApiProperty({ enum: ['thin', 'standard', 'sort_centre'] }) level: 'thin' | 'standard' | 'sort_centre';
+  @ApiProperty({ description: 'The day, YYYY-MM-DD, on the hub’s clock.' }) day: string;
+  @ApiProperty({ description: 'The clock the day and hours are on: the hub’s country’s, or UTC where it keeps several.' }) clock: string;
+  @ApiProperty({ enum: ['day', 'hour', 'bay'], description: 'How fine the counts are at this level: the day’s totals, per hour, or per hour and bay.' }) detail: 'day' | 'hour' | 'bay';
+  @ApiProperty({ description: 'Only the reader’s own counts: a clerk reads theirs.' }) onlyYours: boolean;
+  @ApiProperty({ type: [HubPersonCounts] }) people: HubPersonCounts[];
 }

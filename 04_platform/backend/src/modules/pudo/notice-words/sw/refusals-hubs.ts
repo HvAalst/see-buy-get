@@ -123,7 +123,7 @@ export const SW_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.cutOffNoSuchStop': 'Hicho si kituo kinachofuata cha kituo hiki. Chagua kituo kutoka kwenye orodha.',
   'refuse.mdp.cutOffNoClock': 'Nchi ya kituo hiki ina saa zaidi ya moja, kwa hiyo muda wa mwisho hauwezi kuwekwa bado. Omba SeeBuyGet iweke saa ya kituo.',
   'refuse.mdp.cutOffClock': 'Muda wa mwisho ni saa na dakika, kuanzia 00:00 hadi 23:59',
-  'refuse.mdp.cutOffStaff': 'Mmiliki wa kituo ndiye huweka muda wa mwisho: wafanyakazi huusoma na hawabadilishi chochote',
+  'refuse.mdp.cutOffStaff': 'Mmiliki wa kituo au msimamizi ndiye huweka muda wa mwisho: wafanyakazi wa SeeBuyGet huusoma na hawabadilishi chochote',
   'refuse.mdp.bagWaitsForOpen': 'Mfuko {code} unasubiri hadi {hub} ifunguliwe, saa {opens}: ubaki hapa. Unatolewa kwa madereva wenyewe kwa wakati wa kufika kituo kikiwa wazi.',
   'refuse.mdp.loadOutNoBags': 'Pakia angalau mfuko mmoja kwenye gari kabla ya kumaliza orodha yake',
   'refuse.mdp.loadOutNotLoadedHere': 'Mfuko {code} hauko kwenye gari lililoondoka kituo hiki. Upakie kwanza, kisha umalize orodha.',
@@ -134,4 +134,6 @@ export const SW_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.loadOutStaff': 'Watu wa kituo wenyewe ndio humaliza orodha ya upakiaji sakafuni: wafanyakazi husoma orodha na hawabadilishi chochote',
   'refuse.mdp.attentionStaff': 'Watu wa kituo wenyewe ndio husema kifurushi kimeshughulikiwa sakafuni: wafanyakazi husoma orodha na hawabadilishi chochote',
   'refuse.mdp.attentionNotFound': 'Kifurushi {parcelId} hakikukosekana wala hakikuzidi katika mfuko uliokaguliwa kwenye kituo hiki',
+  'refuse.mdp.cutOffClerk': 'Mmiliki wa kituo au msimamizi ndiye huweka muda wa mwisho. Mwombe mmoja wao aubadilishe.',
+  'refuse.mdp.countsStaff': 'Kile ambacho kila mtu wa kituo alifanya ni rekodi ya kituo yenyewe: wafanyakazi wa SeeBuyGet hawaisomi. Jumla za kituo ziko kwenye kadi zake nyingine.',
 };

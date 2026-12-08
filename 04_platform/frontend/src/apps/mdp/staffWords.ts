@@ -22,3 +22,22 @@ export const HUB_PEOPLE_WORDS: Partial<Record<MessageKey, MessageKey>> = {
   'agent.people.logLede': 'mdp.people.logLede',
   'agent.people.logEmpty': 'mdp.people.logEmpty',
 };
+
+/** 2026-12-08 — the same sheet for one of the hub's supervisors (hub plan part 7): they add and take out clerks. */
+export const HUB_PEOPLE_WORDS_SUPERVISOR: Partial<Record<MessageKey, MessageKey>> = {
+  ...HUB_PEOPLE_WORDS,
+  'agent.people.lede': 'mdp.people.ledeSupervisor',
+  'agent.people.none': 'mdp.people.noneSupervisor',
+};
+
+/**
+ * 2026-12-08 — SWITCHING PERSON on the hub's phone (hub plan part 7): the next person's number and PIN, onto this hub's floor, the
+ * hub left open. The person sign-in's own screens, in these words.
+ */
+export const HUB_SWITCH_WORDS: Partial<Record<MessageKey, MessageKey>> = {
+  ...HUB_STAFF_WORDS,
+  'agent.staff.loginTitle': 'mdp.switch.title',
+  'agent.staff.loginLede': 'mdp.switch.lede',
+  'agent.staff.noPlaces': 'mdp.switch.notHere',
+  'agent.staff.ownerInstead': 'mdp.switch.back',
+};

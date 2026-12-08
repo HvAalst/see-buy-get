@@ -8831,7 +8831,7 @@
             }
           }
         },
-        "summary": "2026-12-08 — ITS CUT-OFF TIMES (hub plan part 5; the owner, D9: \"a\"): per next stop and weekday, on the hub's clock, by which\nits bags for that stop leave, full or not. Read by the hub, its people and staff (its Home screen says the next, and a sort\ncentre with none); said by its owner alone, as its bays are — not its people (the guard), not staff (refused here by name).",
+        "summary": "2026-12-08 — ITS CUT-OFF TIMES (hub plan part 5; the owner, D9: \"a\"): per next stop and weekday, on the hub's clock, by which\nits bags for that stop leave, full or not. Read by the hub, its people and staff (its Home screen says the next, and a sort\ncentre with none); said by its owner alone, as its bays are — not its people (the guard), not staff (refused here by name).\n2026-12-08 — and by its supervisors (hub plan part 7, D6): the door lets the hub's people through, and a clerk is refused here.",
         "tags": [
           "HubSpace"
         ]
@@ -8870,6 +8870,46 @@
             }
           }
         },
+        "tags": [
+          "HubSpace"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/people-counts": {
+      "get": {
+        "operationId": "HubSpace.peopleCounts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "day",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM-DD on the hub’s clock; today where absent.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubPeopleCountsView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-08 — WHO DID HOW MUCH ON ITS FLOOR ON A DAY (hub plan part 7; the owner, D8: \"a\"): parcels received, sorted and loaded\nper person — the day's totals, per hour or per hour and bay by its level. Its owner and supervisors read everybody's; a clerk\nreads their own. Never hours worked or pay. SeeBuyGet staff are refused by name: a hub's record of its own people is its own,\nand support reads the hub's totals on its other cards. Waits on the lawyer (L81) before the first hub with many people.",
         "tags": [
           "HubSpace"
         ]
@@ -45523,7 +45563,7 @@
             }
           }
         },
-        "summary": "A HUB'S PEOPLE (the ISO 28000 check: \"a hub's own people by name\"): the hub's owner — its own sign-in — the same way.",
+        "summary": "A HUB'S PEOPLE (the ISO 28000 check: \"a hub's own people by name\"): the hub's owner — its own sign-in — the same way.\n2026-12-08 — and its supervisors (hub plan part 7, D6): they add and take out clerks. A clerk is refused here by name.",
         "tags": [
           "ShopStaff"
         ]
@@ -45583,6 +45623,47 @@
             }
           }
         },
+        "tags": [
+          "ShopStaff"
+        ]
+      }
+    },
+    "/v1/sbg/hub/staff/{memberId}/role": {
+      "post": {
+        "operationId": "ShopStaff.hubRole",
+        "parameters": [
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HubRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopStaffView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-08 — a hub person made a supervisor, or a clerk again: the hub's owner alone (hub plan part 7, D6).",
         "tags": [
           "ShopStaff"
         ]
@@ -63177,6 +63258,10 @@
           "people": {
             "type": "number"
           },
+          "peopleMost": {
+            "type": "number",
+            "description": "2026-12-08 — how many people it may add at this level, working or asked, beside its owner (hub plan part 7, D7)."
+          },
           "doors": {
             "type": "number"
           },
@@ -63209,6 +63294,7 @@
           "mdpId",
           "level",
           "people",
+          "peopleMost",
           "doors",
           "bagUnits",
           "bagUnitsMin",
@@ -63642,6 +63728,155 @@
         "required": [
           "nextStopId",
           "days"
+        ]
+      },
+      "HubHourCounts": {
+        "type": "object",
+        "properties": {
+          "hour": {
+            "type": "number",
+            "description": "The hour on the hub’s clock, 0 to 23."
+          },
+          "received": {
+            "type": "number"
+          },
+          "sorted": {
+            "type": "number"
+          },
+          "loaded": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "hour",
+          "received",
+          "sorted",
+          "loaded"
+        ]
+      },
+      "HubBayCounts": {
+        "type": "object",
+        "properties": {
+          "bay": {
+            "type": "string",
+            "description": "The bay’s name, as the hub named it; empty where the next stop has no bay named."
+          },
+          "sorted": {
+            "type": "number"
+          },
+          "loaded": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "bay",
+          "sorted",
+          "loaded"
+        ]
+      },
+      "HubPersonCounts": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What the hub calls them; empty for the hub’s own sign-in (`owner`)."
+          },
+          "owner": {
+            "type": "boolean",
+            "description": "The hub’s own sign-in: its owner."
+          },
+          "you": {
+            "type": "boolean",
+            "description": "The reader’s own counts."
+          },
+          "role": {
+            "enum": [
+              "supervisor",
+              "clerk"
+            ],
+            "type": "string"
+          },
+          "received": {
+            "type": "number"
+          },
+          "sorted": {
+            "type": "number"
+          },
+          "loaded": {
+            "type": "number"
+          },
+          "hours": {
+            "description": "A standard hub and a sort centre: per hour, the hours with something done.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubHourCounts"
+            }
+          },
+          "bays": {
+            "description": "A sort centre: per bay.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubBayCounts"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "received",
+          "sorted",
+          "loaded"
+        ]
+      },
+      "HubPeopleCountsView": {
+        "type": "object",
+        "properties": {
+          "mdpId": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "thin",
+              "standard",
+              "sort_centre"
+            ],
+            "type": "string"
+          },
+          "day": {
+            "type": "string",
+            "description": "The day, YYYY-MM-DD, on the hub’s clock."
+          },
+          "clock": {
+            "type": "string",
+            "description": "The clock the day and hours are on: the hub’s country’s, or UTC where it keeps several."
+          },
+          "detail": {
+            "enum": [
+              "day",
+              "hour",
+              "bay"
+            ],
+            "type": "string",
+            "description": "How fine the counts are at this level: the day’s totals, per hour, or per hour and bay."
+          },
+          "onlyYours": {
+            "type": "boolean",
+            "description": "Only the reader’s own counts: a clerk reads theirs."
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubPersonCounts"
+            }
+          }
+        },
+        "required": [
+          "mdpId",
+          "level",
+          "day",
+          "clock",
+          "detail",
+          "onlyYours",
+          "people"
         ]
       },
       "HubLoadOutBag": {
@@ -105178,6 +105413,14 @@
           },
           "removedAt": {
             "type": "string"
+          },
+          "role": {
+            "description": "2026-12-08 — one of a hub's people: their role on its floor (hub plan part 7, D6). Absent on a shop's.",
+            "enum": [
+              "supervisor",
+              "clerk"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -105198,6 +105441,13 @@
           "name": {
             "type": "string",
             "description": "What the shop calls them; every act of theirs is recorded under it."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "supervisor",
+              "clerk"
+            ]
           }
         },
         "required": [
@@ -105232,6 +105482,21 @@
           "act",
           "by",
           "staff"
+        ]
+      },
+      "HubRoleDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "supervisor",
+              "clerk"
+            ]
+          }
+        },
+        "required": [
+          "role"
         ]
       },
       "ShopInvitationView": {
@@ -105304,6 +105569,14 @@
           "memberId": {
             "type": "string",
             "description": "Their place at this counter: what the app keeps their acts made without a signal under."
+          },
+          "role": {
+            "description": "2026-12-08 — on a hub's floor: their role there, for the screens they are shown (hub plan part 7). The server asks it again at every door.",
+            "enum": [
+              "supervisor",
+              "clerk"
+            ],
+            "type": "string"
           },
           "token": {
             "type": "object",

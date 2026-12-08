@@ -6,7 +6,9 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { feeAskLines, money } from '../logic';
 import type { MdpActions, MdpState } from '../useMdpApp';
 import { PeopleSheet } from '../../agent/screens/PeopleSheet';
-import { HUB_PEOPLE_WORDS } from '../staffWords';
+import { HUB_PEOPLE_WORDS, HUB_PEOPLE_WORDS_SUPERVISOR } from '../staffWords';
+import { handOnFloor, hubRoleWords, runsTheFloor } from '../people';
+import { PeopleCountsCard } from './PeopleCountsCard';
 import type { SbgClient } from '../../../lib/sbg';
 import { HubReachCard } from './HubReachCard';
 import { CarriersCard } from './CarriersCard';
@@ -46,6 +48,10 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [peopleAsk]);
   const hub = state.hub;
+  // 2026-12-08 — the hub's owner and its supervisors run the floor: its people and its cut-off times (hub plan part 7, D6).
+  const hand = handOnFloor(state.staff);
+  const runs = runsTheFloor(state.staff);
+  const roleWords = hubRoleWords(t);
 
   return (
     <div class="scr">
@@ -55,7 +61,7 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown }
       {/* 2026-12-08 — where the bags for each next stop stand, by the name the hub gives the place. */}
       <HubBaysCard sbg={sbg ?? null} mdpId={hub?.mdpId} hubName={hub?.name ?? ''} staff={Boolean(state.staff)} onPrint={actions.showPage} />
       {/* 2026-12-08 — by when the bags for each next stop leave, on each weekday (hub plan part 5, D9): beside its bays. */}
-      <HubCutOffsCard sbg={sbg ?? null} mdpId={hub?.mdpId} staff={Boolean(state.staff)} />
+      <HubCutOffsCard sbg={sbg ?? null} mdpId={hub?.mdpId} staff={!runs} />
       {/* 2026-12-08 — its level and bag size (hub plan part 3): worked out, never chosen; doors and bag size said by its owner. */}
       <HubLevelCard sbg={sbg ?? null} mdpId={hub?.mdpId} staff={Boolean(state.staff)} />
 
@@ -90,15 +96,18 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown }
       {/* What it moves bags on to other hubs (D11): its pallets, cages and crates; what each holds is worked out. */}
       <CarriersCard sbg={sbg ?? null} mdpId={hub?.mdpId} staff={Boolean(state.staff)} />
 
-      {/* The hub's people work the floor; its fee and its people are the owner's (the server refuses them those doors). */}
-      {state.staff ? null : (
+      {/* The hub's people work the floor; its fee is the owner's, and its people the owner's and its supervisors' (the server
+          refuses a clerk those doors). */}
+      {runs ? (
         <Card title={t('mdp.people.row')}>
-          <p class="card__note">{t('mdp.people.rowSub')}</p>
+          <p class="card__note">{t(hand === 'supervisor' ? 'mdp.people.rowSubSupervisor' : 'mdp.people.rowSub')}</p>
           <Button variant="link" full={false} onClick={() => setPeopleOpen(true)}>
             {t('mdp.people.open')}
           </Button>
         </Card>
-      )}
+      ) : null}
+      {/* 2026-12-08 — who did how much on the floor (hub plan part 7, D8): everybody's for the owner and supervisors, a clerk's own. */}
+      <PeopleCountsCard sbg={sbg ?? null} mdpId={hub?.mdpId} />
       {state.staff ? null : (
       <Card title={t('mdp.home.yourFee')} aside={<b class="mono">{money(hub?.pricePerParcel, hub?.currency)}</b>}>
         <p class="card__note">{t('mdp.home.feeNote')}</p>
@@ -121,7 +130,14 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown }
       )}
 
       <PriceSheet open={priceOpen} onClose={() => setPriceOpen(false)} state={state} actions={actions} />
-      <PeopleSheet open={peopleOpen} onClose={() => setPeopleOpen(false)} api={actions.people} words={HUB_PEOPLE_WORDS} statePrefix="mdp.people.state" />
+      <PeopleSheet
+        open={peopleOpen}
+        onClose={() => setPeopleOpen(false)}
+        api={actions.people}
+        words={hand === 'supervisor' ? HUB_PEOPLE_WORDS_SUPERVISOR : HUB_PEOPLE_WORDS}
+        statePrefix="mdp.people.state"
+        roles={{ as: hand === 'supervisor' ? 'supervisor' : 'owner', said: roleWords }}
+      />
     </div>
   );
 }

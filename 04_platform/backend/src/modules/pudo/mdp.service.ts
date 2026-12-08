@@ -130,7 +130,7 @@ import { WEEKDAYS, type SiteWeek } from './fleet-site.types';
 import { NotificationService } from './notification.service';
 import { HubDrop, HubFloorBook, spaceProblem, THROUGH_DAYS, THROUGH_DAYS_FULL, withDay, type HubDay } from './hub-space';
 import { BAG_CAPACITY_UNITS, SIZE_UNITS } from './pudo.config';
-import { DOORS_MAX, DOORS_MIN, bagPlacesOf, capacityOf, hubLevelOf } from './hub-level';
+import { DOORS_MAX, DOORS_MIN, HUB_MOST_PEOPLE, bagPlacesOf, capacityOf, hubLevelOf } from './hub-level';
 import { at as momentAt, clock, countryName, money, noticeOf, said, type Said, type SayValue } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
 import { refused } from './notice-words/refuse';
@@ -1030,6 +1030,8 @@ export class MdpService {
       level,
       ...(sortPerDay !== undefined ? { sortPerDay } : {}),
       people,
+      // 2026-12-08 — how many people it may add at this level (hub plan part 7, D7).
+      peopleMost: HUB_MOST_PEOPLE[level],
       doors,
       bagUnits: this.bagUnitsOf(mdp),
       bagUnitsMin: BAG_CAPACITY_UNITS,
