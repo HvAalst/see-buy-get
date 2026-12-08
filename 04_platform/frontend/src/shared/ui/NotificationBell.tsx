@@ -47,6 +47,9 @@ const KIND_ICON: Record<string, IconName> = {
   hub_space: 'bag',
   // 2026-12-08 — a bag checked in at a hub found a parcel short or extra (hub plan part 4).
   bag_check_in: 'bag',
+  // 2026-12-08 — a stop's cut-off in half an hour, or a bag that leaves on a coded seal only; a hub's load-out list to confirm.
+  hub_cut_off: 'clock',
+  load_out: 'truck',
   hub_fees: 'wallet',
   trip: 'truck',
   // 2026-11-05 — pre-drop-off: the time left on a booking's place at its shop; a shop asked to make room.

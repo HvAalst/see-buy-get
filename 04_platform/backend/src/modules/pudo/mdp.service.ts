@@ -26,7 +26,7 @@ import { CargoNature, VehicleCapability } from './cargo.types';
 import { countryOfSite, requireCountryCode } from './country';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
-import { GeoPoint, HubBaysView, HubBayView, HubCheckInScanView, HubCheckInsView, HubCheckInView, HubComingBag, HubComingView, HubLevelView, HubMoveView, HubPapers, HubSortBag, HubSortComing, HubSortParcel, HubSortStop, HubSortTable, HubSpaceView, Mdp, NextHop, Parcel, SiteToolsView, Tote, type HubMoveKind } from './pudo.types';
+import { GeoPoint, HubBaysView, HubBayView, HubCheckInScanView, HubCheckInsView, HubCheckInView, HubComingBag, HubComingView, HubCutOffDays, HubCutOffStop, HubCutOffsView, HubLevelView, HubMoveView, HubPapers, HubSortBag, HubSortComing, HubSortParcel, HubSortStop, HubSortTable, HubSpaceView, Mdp, NextHop, Parcel, SiteToolsView, Tote, type HubMoveKind } from './pudo.types';
 import type { SayWhy } from './notice-words/refuse';
 
 /** 2026-12-08 — a bay's name: letters and numbers, a space, a dot, a dash or a slash between, as painted at the bay. */
@@ -124,7 +124,9 @@ import { INVITE_CODE } from './hub-list.types';
 import { ROAD_CIRCUITY_FACTOR } from './pudo.config';
 import { FINDING_WORDS, whereSaid } from './tamper.types';
 import { roadLeftToPay } from './pricing';
-import { clockAt, clocksOfCountry } from './fleet-clock';
+import { clockAt, clocksOfCountry, zoneName } from './fleet-clock';
+import { bagsAtCutOff, cutOffAct, cutOffOn, CUT_OFF_TELL_MIN, minutesToReach, nextCutOff, shutOnArrival, type CutOffAct, type CutOffDone, type CutOffWeek } from './hub-out-on-time';
+import { WEEKDAYS, type SiteWeek } from './fleet-site.types';
 import { NotificationService } from './notification.service';
 import { HubDrop, HubFloorBook, spaceProblem, THROUGH_DAYS, THROUGH_DAYS_FULL, withDay, type HubDay } from './hub-space';
 import { BAG_CAPACITY_UNITS, SIZE_UNITS } from './pudo.config';
@@ -820,6 +822,188 @@ export class MdpService {
     return this.baysOf(mdpId);
   }
 
+  // --- out on time (2026-12-08, hub plan part 5; the owner, D9: "a" — cut-offs per next stop and weekday, required at a sort centre) ---
+
+  /** What the cut-off sweep did for each hub's stop today: told before it, closed at it (key: hub|stop). */
+  private readonly cutOffDays = new PersistentMap<string, CutOffDone & { day: string }>('pudo-hub-cut-off-days');
+
+  /** The hub's clock: its country's, where its country keeps one; none where it keeps several and nobody has said which. */
+  clockOfHub(mdp: Mdp, now: number = Date.now()): string | undefined {
+    const clocks = clocksOfCountry(this.countryOf(mdp), now);
+    return clocks.length === 1 ? clocks[0] : undefined;
+  }
+
+  /**
+   * A HUB'S CUT-OFF TIMES, BY NEXT STOP: the stops it has bags for or a bay named for, and those with a cut-off; each with its
+   * days, its next cut-off on the hub's clock (and whether that is within the half hour: close the bags now), and the bags filling
+   * for it. A sort centre must have them; one with none is `missing`, said plainly on its Home screen.
+   */
+  cutOffsOf(mdpId: string, now: number = Date.now()): HubCutOffsView {
+    const mdp = this.require(mdpId);
+    const zone = this.clockOfHub(mdp, now);
+    const cutOffs = mdp.cutOffs ?? {};
+    const filling = this.totes.list({ locationId: mdpId, status: 'filling' });
+    const stops: HubCutOffStop[] = [];
+    const listed = this.baysOf(mdpId).stops;
+    const ids = new Set([...listed.map((s) => s.nextStopId), ...Object.keys(cutOffs)]);
+    for (const id of ids) {
+      const known = listed.find((s) => s.nextStopId === id);
+      const named = known ?? { label: this.stopNamed(id)?.label ?? id, kind: this.stopNamed(id)?.kind ?? ('pudo' as const) };
+      const bay = this.bayOf(mdp, id);
+      const week = cutOffs[id];
+      const next = zone ? nextCutOff(week, zone, now) : undefined;
+      const bags = filling.filter((t) => t.destinationNodeId === id && t.parcels.length);
+      const days: HubCutOffDays = {};
+      for (const d of WEEKDAYS) if (week?.[d]) days[d] = week[d];
+      stops.push({
+        nextStopId: id,
+        label: named.label,
+        kind: named.kind,
+        ...(bay ? { bay } : {}),
+        days,
+        ...(next ? { next: { day: next.day, weekday: next.weekday, clock: next.clock, at: new Date(next.at).toISOString(), ...(next.at - now <= CUT_OFF_TELL_MIN * 60_000 ? { soon: true } : {}) } } : {}),
+        bags: bags.length,
+        parcels: bags.reduce((n, t) => n + t.parcels.length, 0),
+      });
+    }
+    const required = this.levelOf(mdpId).level === 'sort_centre';
+    const any = Object.values(cutOffs).some((w) => Object.keys(w).length);
+    return { mdpId, ...(zone ? { zone, zoneName: zoneName(zone, now) } : {}), required, missing: required && !any, stops };
+  }
+
+  /**
+   * ITS OWNER SAYS A NEXT STOP'S CUT-OFFS FOR THE WEEK, whole: a day left out or empty has none. Refused before anything is written:
+   * a stop that is not one, a hub whose clock cannot be said. A time already passed today is not acted on today — the floor is not
+   * closed under the hands of the person setting it.
+   */
+  setCutOffs(mdpId: string, nextStopId: string, days: Partial<Record<(typeof WEEKDAYS)[number], string>>, now: number = Date.now()): HubCutOffsView {
+    const mdp = this.require(mdpId);
+    if (nextStopId === mdpId || !this.stopNamed(nextStopId)) throw refused('NOT_FOUND', said('refuse.mdp.cutOffNoSuchStop'), { field: 'nextStopId' });
+    const zone = this.clockOfHub(mdp, now);
+    if (!zone) throw refused('INVALID_STATE', said('refuse.mdp.cutOffNoClock'));
+    const week: CutOffWeek = {};
+    for (const d of WEEKDAYS) {
+      const v = (days[d] ?? '').trim();
+      if (!v) continue;
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) throw refused('VALIDATION_FAILED', said('refuse.mdp.cutOffClock'), { field: `days.${d}` });
+      week[d] = v;
+    }
+    const all = { ...(mdp.cutOffs ?? {}) };
+    if (Object.keys(week).length) all[nextStopId] = week;
+    else delete all[nextStopId];
+    mdp.cutOffs = Object.keys(all).length ? all : undefined;
+    this.mdps.set(mdp.mdpId, mdp);
+    const today = cutOffOn(week, zone, clockAt(now, zone).day);
+    if (today && now >= today.at) this.cutOffDays.set(`${mdpId}|${nextStopId}`, { day: today.day, told: true, closed: true });
+    return this.cutOffsOf(mdpId, now);
+  }
+
+  /**
+   * THE CUT-OFF SWEEP (HubCutOffSweeper, every minute; only hubs with cut-offs are read). For each stop: in the half hour before
+   * today's cut-off the hub is told once, in its bell, to close the bags for that stop; at it, the bags filling for that stop go
+   * to drivers, full or not — as a bag full or 24 hours old does (offerBag: to a hub with room, and open when the driver gets
+   * there). A bag holding parcels handed over here from another country leaves only on a coded seal a person puts on: it is not
+   * closed by itself, and the hub is told so. Without cut-offs nothing changes.
+   */
+  sweepCutOffs(now: number = Date.now()): { told: string[]; offered: string[]; sealFirst: string[] } {
+    const told: string[] = [];
+    const offered: string[] = [];
+    const sealFirst: string[] = [];
+    for (const mdp of this.mdps.values()) {
+      if (!mdp.cutOffs) continue;
+      const zone = this.clockOfHub(mdp, now);
+      if (!zone) continue;
+      for (const [stop, week] of Object.entries(mdp.cutOffs)) {
+        const key = `${mdp.mdpId}|${stop}`;
+        const day = clockAt(now, zone).day;
+        const kept = this.cutOffDays.get(key);
+        const done = kept?.day === day ? kept : undefined;
+        const act = cutOffAct(week, zone, now, done);
+        if (!act) continue;
+        const bags = this.totes.list({ locationId: mdp.mdpId, status: 'filling' }).filter((t) => t.destinationNodeId === stop && !t.held && t.parcels.length);
+        if (act.act === 'tell') {
+          this.cutOffDays.set(key, { ...(done ?? {}), day, told: true });
+          if (bags.length) {
+            this.tellCutOff(mdp, stop, act, bags);
+            told.push(key);
+          }
+          continue;
+        }
+        this.cutOffDays.set(key, { ...(done ?? {}), day, told: true, closed: true });
+        const { close, tell } = bagsAtCutOff(bags, (b) => Boolean(this.transfers?.needsCodedSeal(mdp.mdpId, b.parcels)));
+        for (const b of close) {
+          this.totes.markAvailable(b.code, new Date(now).toISOString());
+          this.offerBag(b.code, 'cut_off', now);
+          offered.push(b.code);
+        }
+        for (const b of tell) {
+          this.tellSealFirst(mdp, stop, act, b);
+          sealFirst.push(b.code);
+        }
+      }
+    }
+    return { told, offered, sealFirst };
+  }
+
+  /** The stop's name as the hub's floor reads it: its name, and its bay where one is named. */
+  private stopSaid(mdp: Mdp, stop: string): string {
+    const label = this.stopNamed(stop)?.label ?? stop;
+    const bay = this.bayOf(mdp, stop);
+    return bay ? `${label} (${bay})` : label;
+  }
+
+  /** Half an hour before a cut-off: the hub told, once, to close the bags for that stop. One tap opens its bags (Load). */
+  private tellCutOff(mdp: Mdp, stop: string, act: CutOffAct, bags: Tote[]): void {
+    const parcels = bags.reduce((n, t) => n + t.parcels.length, 0);
+    void this.notifications
+      ?.notify(mdp.did, {
+        kind: 'hub_cut_off',
+        ...noticeOf(said('mdp.cutOffSoon.title', { stop: this.stopSaid(mdp, stop), clock: act.clock }), said('mdp.cutOffSoon.body', { stop: this.stopSaid(mdp, stop), clock: act.clock, bags: bags.length, parcels })),
+        link: '/?go=load',
+        tag: `cut-off:${mdp.mdpId}:${stop}:${act.day}`,
+        data: { mdpId: mdp.mdpId, nextStopId: stop, at: new Date(act.at).toISOString() },
+      })
+      .catch(() => undefined);
+  }
+
+  /** At a cut-off, a bag that leaves only on a coded seal: not sent by itself; the hub told to close it with one. */
+  private tellSealFirst(mdp: Mdp, stop: string, act: CutOffAct, bag: Tote): void {
+    void this.notifications
+      ?.notify(mdp.did, {
+        kind: 'hub_cut_off',
+        ...noticeOf(said('mdp.cutOffSeal.title', { code: bag.code }), said('mdp.cutOffSeal.body', { code: bag.code, stop: this.stopSaid(mdp, stop), clock: act.clock })),
+        link: '/?go=load',
+        tag: `cut-off-seal:${bag.code}:${act.day}`,
+        data: { mdpId: mdp.mdpId, code: bag.code, nextStopId: stop },
+      })
+      .catch(() => undefined);
+  }
+
+  /** A moment as the hub's clock shows it, for a notice: said in each reader's language, on the hub's clock. */
+  private momentOnHubClock(hub: Mdp, at: number): SayValue {
+    const zone = this.clockOfHub(hub, at) ?? 'UTC';
+    const here = clockAt(at, zone);
+    return momentAt(`${here.day} ${here.clock}`, new Date(at).toISOString(), zone);
+  }
+
+  /** 2026-12-08 — the hours a hub keeps (HubContactService registers them: it sits above this service). */
+  private openingHoursOf?: (mdpId: string) => SiteWeek | undefined;
+
+  registerOpeningHours(fn: (mdpId: string) => SiteWeek | undefined): void {
+    this.openingHoursOf = fn;
+  }
+
+  /**
+   * 2026-12-08 — OPENING HOURS USED (hub plan part 5): when a driver offered this bag now would reach the hub, is it closed? Then
+   * when it opens next. Nothing where it will be open, keeps no hours, or has no clock that can be said.
+   */
+  private shutWhenReached(hub: Mdp, tote: Tote, now: number): number | undefined {
+    const week = this.openingHoursOf?.(hub.mdpId);
+    if (!week) return undefined;
+    const arrive = now + minutesToReach(this.pinOfPlace(tote.locationId), hub.location) * 60_000;
+    return shutOnArrival(week, this.clockOfHub(hub, now), arrive)?.opensAt;
+  }
+
   /**
    * 2026-12-08 — A HUB'S LEVEL (hub plan part 3, D1): worked out from what it declares and the people it has, never typed.
    * The owner counts as one person, beside the people they added.
@@ -885,6 +1069,18 @@ export class MdpService {
   private tellCloser(mdp: Mdp, c: BagCheckIn): void {
     const short = c.short?.length ?? 0;
     const extra = c.extra.length;
+    // 2026-12-08 — and the driver who carried it, of what was short (the owner on L82: "Both the driver and the hub that closed
+    // should be notified of the missing parcel but the hub should answer for it"): what was found, blaming nobody.
+    if (c.carriedBy && short) {
+      void this.notifications
+        ?.notify(c.carriedBy, {
+          kind: 'bag_check_in',
+          ...noticeOf(said('mdp.checkInShortDriver.title', { code: c.code }), said('mdp.checkInShortDriver.body', { code: c.code, hub: mdp.name, short, shortList: (c.short ?? []).slice(0, 10).join(', ') })),
+          tag: `check-in-driver:${c.checkInId}`,
+          data: { code: c.code, mdpId: mdp.mdpId },
+        })
+        .catch(() => undefined);
+    }
     if (!c.closedBy?.did || (!short && !extra)) return;
     void this.notifications
       ?.notify(c.closedBy.did, {
@@ -1348,6 +1544,17 @@ export class MdpService {
       return false;
     }
     if (placed) this.keepPlace(tote, placed.hub, placed.zoneBag);
+    // 2026-12-08 — the hub it goes to will be closed when a driver gets there (hub plan part 5): it waits where it stands, its
+    // holder told once, and goes on by itself once a driver would find it open (letWaitingGo).
+    const opensAt = placed ? this.shutWhenReached(placed.hub, tote, now) : undefined;
+    if (placed && opensAt !== undefined) {
+      if (!tote.waitsForRoom) {
+        const since = new Date(now).toISOString();
+        this.totes.markWaiting(code, { hubId: placed.hub.mdpId, hubName: placed.hub.name, since, opensAt: new Date(opensAt).toISOString() });
+        this.tellHolder(tote, 'shut', placed.hub, [], since, opensAt);
+      }
+      return false;
+    }
     // Taken on ahead by a driver: theirs, and offered to nobody else (2026-11-05). Read again — keepPlace may have readdressed it.
     if (this.promisedFor?.(this.totes.requireByCode(code), now)) return true;
     void this.events.publish(GlosEvent.Pudo.ToteAvailable, { code, reason, weightKg: tote.weightKg, destination: tote.destinationLabel }, { source: 'pudo' }).catch(() => undefined);
@@ -1369,10 +1576,19 @@ export class MdpService {
     for (const tote of waiting) {
       const placed = this.placeBag(tote, now);
       if (placed && !placed.goes) continue;
+      // 2026-12-08 — room, but the hub would be closed when a driver got there (hub plan part 5): it waits on, for its hours.
+      const opensAt = placed ? this.shutWhenReached(placed.hub, tote, now) : undefined;
+      if (placed && opensAt !== undefined) {
+        const wait = tote.waitsForRoom!;
+        if (wait.hubId !== placed.hub.mdpId || !wait.opensAt) this.totes.markWaiting(tote.code, { hubId: placed.hub.mdpId, hubName: placed.hub.name, since: wait.since, opensAt: new Date(opensAt).toISOString() });
+        continue;
+      }
       const since = tote.waitsForRoom!.since;
+      const forHours = Boolean(tote.waitsForRoom!.opensAt);
       this.totes.markWaiting(tote.code, undefined);
       if (placed) this.keepPlace(tote, placed.hub, placed.zoneBag);
-      if (placed) this.tellHolder(tote, 'goes', placed.hub, [], since);
+      // Held for room, its holder is told it goes on; held for the hub's hours, it was told when it opens, and nothing more.
+      if (placed && !forHours) this.tellHolder(tote, 'goes', placed.hub, [], since);
       // Taken on ahead by a driver: theirs now (2026-11-05).
       if (this.promisedFor?.(this.totes.requireByCode(tote.code), now)) {
         gone.push(tote.code);
@@ -1388,7 +1604,7 @@ export class MdpService {
    * Whoever holds a bag held for room, or let go on, told in their bell — never a text — with the way to their bags: a
    * hub's load screen, a shop's bags, a store's dock.
    */
-  private tellHolder(tote: Tote, what: 'waits' | 'goes', hub: Mdp, areas: string[], since: string): void {
+  private tellHolder(tote: Tote, what: 'waits' | 'goes' | 'shut', hub: Mdp, areas: string[], since: string, opensAt?: number): void {
     if (!this.notifications) return;
     // 2026-12-03 — a business's bag: its own bell, opened on its parcels, where its bags are (bag-holder.ts).
     const holder = bagHolderOf(tote, {
@@ -1403,7 +1619,10 @@ export class MdpService {
     const words =
       what === 'waits'
         ? noticeOf(said('mdp.bagWaits.title', { code: tote.code, hub: hub.name }), said('mdp.bagWaits.body', { code: tote.code, hub: hub.name, where }))
-        : noticeOf(said('mdp.bagGoesOn.title', { code: tote.code }), said('mdp.bagGoesOn.body', { code: tote.code, hub: hub.name }));
+        : what === 'shut'
+          ? // 2026-12-08 — hub plan part 5: when it opens, on the hub's own clock (said in the reader's language and time).
+            noticeOf(said('mdp.bagWaitsOpen.title', { code: tote.code, hub: hub.name }), said('mdp.bagWaitsOpen.body', { code: tote.code, hub: hub.name, opens: this.momentOnHubClock(hub, opensAt ?? Date.now()) }))
+          : noticeOf(said('mdp.bagGoesOn.title', { code: tote.code }), said('mdp.bagGoesOn.body', { code: tote.code, hub: hub.name }));
     void this.notifications
       .notify(did, { kind: 'hub_space', ...words, link, tag: `hub-space:${tote.code}:${what}:${since}`, data: { code: tote.code, mdpId: hub.mdpId } })
       .catch(() => undefined);
@@ -1801,6 +2020,11 @@ export class MdpService {
     // 2026-11-02 — held for room at the hub it goes to: it stays where it is (the owner: "they wait at the shop or hub they
     // are at"), handed to no driver across a counter either, until it goes on by itself.
     const WAITS = pending.waitsForRoom;
+    // 2026-12-08 — …or for the hours of that hub (hub plan part 5): said as such, with when it opens.
+    if (WAITS?.opensAt) {
+      const hub = this.mdps.get(WAITS.hubId);
+      throw refused('BAG_WAITS_FOR_ROOM', said('refuse.mdp.bagWaitsForOpen', { code, hub: WAITS.hubName, opens: hub ? this.momentOnHubClock(hub, Date.parse(WAITS.opensAt)) : WAITS.opensAt }), { hubId: WAITS.hubId, opensAt: WAITS.opensAt });
+    }
     if (WAITS) throw refused('BAG_WAITS_FOR_ROOM', said('refuse.mdp.bagWaitsForRoom', { code, hub: WAITS.hubName }), { hubId: WAITS.hubId });
     // 2026-12-08 — a move the server asked of the hub's floor into or out of this bag, not done yet (hub plan part 2): it stays,
     // whichever of the hub's phones loads it.
@@ -1995,7 +2219,7 @@ export class MdpService {
     // 2026-12-08 — CHECKED IN PARCEL BY PARCEL where this hub checks bags in (hub plan part 4, D4): its list as it was closed,
     // each parcel counted as it is scanned or sorted out of it.
     // 2026-12-08 — received by staff standing in: named for staff, left out of the hub's copy (checkInShown; the staff-names sweep).
-    const checkIn = this.checksOf(mdp).checkIn && this.checkIns ? this.checkIns.open(mdpId, before, parcels, closedAs, { name: byName?.trim() || mdp.name, byStaff: transfer?.byStaff === true }, now) : undefined;
+    const checkIn = this.checksOf(mdp).checkIn && this.checkIns ? this.checkIns.open(mdpId, before, parcels, closedAs, { name: byName?.trim() || mdp.name, byStaff: transfer?.byStaff === true }, now, brought) : undefined;
     // 2026-11-24 — said on each parcel's trail: who handed it over, on which seal. 2026-12-08 — never to whom: the trail is read by
     // the sender and the store, and the person who took it over — the hub's, or staff — stays on the handover's own record (the
     // staff-names sweep).

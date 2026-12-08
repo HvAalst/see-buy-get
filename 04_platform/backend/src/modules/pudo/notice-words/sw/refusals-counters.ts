@@ -330,4 +330,5 @@ export const SW_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.near.bagLiveLate': 'Msimbo uliouskani kwa mfuko {code} ulikuwa umeshabadilika ulipofika SeeBuyGet (unabadilika kila sekunde 30), na simu yako haikuweza kuonyesha kwa uhakika kwamba ilikuwa kwenye mfuko. Skani tena msimbo ulio kwenye skrini ya anayeushikilia, ukiwa na mtandao; kwenye duka au hub wanaweza kuskani beji yako badala yake.',
   'refuse.bagClosure.sealWrongThrice': 'Namba iliyosomwa kwenye muhuri wa mfuko {code} haikuwa ile uliyofungwa nayo, mara {times} mfululizo. Mfuko umezuiliwa kama muhuri ambao huenda umebadilishwa: uweke kando, kama ulivyo. Operesheni za SeeBuyGet zimearifiwa.',
   'refuse.bagClosure.sealWrongKept': 'Namba iliyosomwa bila mtandao kwenye muhuri wa mfuko {code} haikuwa ile uliyofungwa nayo. Mfuko umezuiliwa kama muhuri ambao huenda umebadilishwa: uweke kando pamoja na vifurushi vyake, kama vilivyo. Operesheni za SeeBuyGet zimearifiwa.',
+  'refuse.tote.bagWaitsForOpenAt': 'Mfuko {code} unasubiri hadi {hubName} ifunguliwe: unaendelea wenyewe kwa wakati wa kufika ikiwa wazi',
 };

@@ -214,6 +214,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'hub-level', apps: ['mdp'], group: 'start', steps: 4, notes: ['note', 'note'] },
   // 2026-12-08 — bags checked in and each sort confirmed (hub plan part 4, D4 + D5): required at a sort centre, switched on below.
   { id: 'hub-checks', apps: ['mdp'], group: 'daily', steps: 4, notes: ['note', 'careful', 'note'] },
+  // 2026-12-08 — cut-off times per next stop and weekday, and a vehicle loaded by one badge and bag after bag (hub plan part 5, D9).
+  { id: 'hub-out-on-time', apps: ['mdp'], group: 'daily', steps: 5, notes: ['note', 'careful', 'note'] },
   { id: 'sort-or-hand-out', apps: ['mdp'], group: 'start', steps: 6, notes: ['note', 'note'] },
   { id: 'zones-you-serve', apps: ['mdp'], group: 'start', steps: 4, notes: ['note'] },
   { id: 'hub-sort-fee', apps: ['mdp'], group: 'daily', steps: 4, notes: ['note', 'note'] },

@@ -204,6 +204,15 @@ export function createMdpApi(sbg: SbgClient) {
     bays: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/bays', { params: { path: { id: mdpId } } })),
     /** …and its owner names one: an empty name takes it away. */
     setBay: (mdpId: string, nextStopId: string, name: string) => sbg.request((c) => c.PUT('/v1/sbg/mdps/{id}/bays', { params: { path: { id: mdpId } }, body: { nextStopId, name } })),
+    /** 2026-12-08 — its cut-off times by next stop and weekday, on its own clock (hub plan part 5, D9). */
+    cutOffs: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/cut-offs', { params: { path: { id: mdpId } } })),
+    /** …and its owner says one stop's week, whole: a day left empty has none. */
+    setCutOffs: (mdpId: string, nextStopId: string, days: components['schemas']['CutOffDaysDto']) =>
+      sbg.request((c) => c.PUT('/v1/sbg/mdps/{id}/cut-offs', { params: { path: { id: mdpId } }, body: { nextStopId, days } })),
+    /** 2026-12-08 — its load-out lists of the last day (hub plan part 5). */
+    loadOuts: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/load-outs', { params: { path: { id: mdpId } } })),
+    /** …and a load finished: the bags just loaded onto one vehicle, kept as its list and sent to its driver to confirm. */
+    finishLoadOut: (mdpId: string, codes: string[]) => sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/load-outs', { params: { path: { id: mdpId } }, body: { codes } })),
     /** 2026-12-08 — its level (hub plan part 3): thin, standard or sort centre, worked out from what it says and its people. */
     level: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/level', { params: { path: { id: mdpId } } })),
     /** …and its owner says its doors and how big its bags are, within what its country allows. */

@@ -54,6 +54,14 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/mdps/:id/check-ins/:code/scan': 'none',
   'POST sbg/mdps/:id/check-ins/:code/close': 'none',
   'GET sbg/mdps/:id/coming': 'support',
+  // 2026-12-08 — hub plan part 5: support reads a hub's cut-off times and load-out lists; the owner sets the times, its people
+  // finish the lists, and a driver reads and confirms their own — never staff.
+  'GET sbg/mdps/:id/cut-offs': 'support',
+  'PUT sbg/mdps/:id/cut-offs': 'none',
+  'GET sbg/mdps/:id/load-outs': 'support',
+  'POST sbg/mdps/:id/load-outs': 'none',
+  'GET sbg/load-outs/mine': 'none',
+  'POST sbg/load-outs/:loadOutId/confirm': 'none',
   // 2026-11-09 — the zones a hub serves: read by staff, changed by the hub alone.
   'GET sbg/mdps/:id/zones-served': 'support',
   'GET sbg/mdps/:id/road': 'support',

@@ -2061,6 +2061,29 @@ export class CheckInScanDto {
   @IsString() @MaxLength(80) parcelId!: string;
 }
 
+/** 2026-12-08 — hub plan part 5 (D9): a weekday's cut-off, HH:MM on the hub's clock; an empty string takes that day's away. */
+const CUT_OFF_CLOCK = /^(|([01]\d|2[0-3]):[0-5]\d)$/;
+export class CutOffDaysDto {
+  @IsOptional() @IsString() @Matches(CUT_OFF_CLOCK) sun?: string;
+  @IsOptional() @IsString() @Matches(CUT_OFF_CLOCK) mon?: string;
+  @IsOptional() @IsString() @Matches(CUT_OFF_CLOCK) tue?: string;
+  @IsOptional() @IsString() @Matches(CUT_OFF_CLOCK) wed?: string;
+  @IsOptional() @IsString() @Matches(CUT_OFF_CLOCK) thu?: string;
+  @IsOptional() @IsString() @Matches(CUT_OFF_CLOCK) fri?: string;
+  @IsOptional() @IsString() @Matches(CUT_OFF_CLOCK) sat?: string;
+}
+
+/** 2026-12-08 — a next stop's cut-offs for the week, said whole: a day left out or empty has none (hub plan part 5, D9). */
+export class SetCutOffsDto {
+  @IsString() @MaxLength(80) nextStopId!: string;
+  @IsObject() @ValidateNested() @Type(() => CutOffDaysDto) days!: CutOffDaysDto;
+}
+
+/** 2026-12-08 — the bags just loaded onto one vehicle, finished as its load-out list (hub plan part 5). */
+export class FinishLoadOutDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100) @IsString({ each: true }) @MaxLength(80, { each: true }) codes!: string[];
+}
+
 // --- fleet manager onboarding (Ch 19) ---
 
 class FleetManagerRequirementsDto {

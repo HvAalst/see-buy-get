@@ -99,8 +99,13 @@ describe('who the door lets in', () => {
    * 2026-11-02 — its space, read by the hub (its people too) and staff; said by its owner alone — staff pass the role check
    * and are refused by name inside, its people at the guard (hub-space.controller.ts).
    */
-  it.each(['GET sbg/mdps/:id/space', 'PUT sbg/mdps/:id/space', 'GET sbg/mdps/:id/level', 'PUT sbg/mdps/:id/level', 'GET sbg/mdps/:id/check-ins', 'POST sbg/mdps/:id/check-ins/:code/scan', 'POST sbg/mdps/:id/check-ins/:code/close', 'GET sbg/mdps/:id/coming'])('%s is for a hub', (route) => {
+  it.each(['GET sbg/mdps/:id/space', 'PUT sbg/mdps/:id/space', 'GET sbg/mdps/:id/level', 'PUT sbg/mdps/:id/level', 'GET sbg/mdps/:id/check-ins', 'POST sbg/mdps/:id/check-ins/:code/scan', 'POST sbg/mdps/:id/check-ins/:code/close', 'GET sbg/mdps/:id/coming', 'GET sbg/mdps/:id/cut-offs', 'PUT sbg/mdps/:id/cut-offs', 'GET sbg/mdps/:id/load-outs', 'POST sbg/mdps/:id/load-outs'])('%s is for a hub', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['mdp', 'operator'] });
+  });
+
+  /** 2026-12-08 — a load-out list (hub plan part 5): read and confirmed by the driver it is for, and by nobody else's sign-in. */
+  it.each(['GET sbg/load-outs/mine', 'POST sbg/load-outs/:loadOutId/confirm'])('%s is for a driver', (route) => {
+    expect(door(route)).toMatchObject({ open: false, roles: ['driver'] });
   });
 
   /** A shop's fee is the least it is paid: the same — staff refused by name inside. */

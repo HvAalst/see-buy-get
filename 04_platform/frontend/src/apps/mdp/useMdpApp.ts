@@ -15,7 +15,7 @@ import { t } from '../../shared/i18n';
 import { clearDid, createMdpClient, tabSignIn, mdpConfig, purgeMdpTokens, readDid, readEmail, saveDid, saveEmail, type MdpClient } from './api';
 import { followTheFingerprint, forgetSignIn, keptSignIn, noteSignInEnds, unlockOnThisPhone } from './keptSignIn';
 import { accountUnlockId } from '../../shared/account/unlock';
-import { addToQueue, dropFromQueue, findMyHub, floorOpen, money, unsortedAt } from './logic';
+import { addToQueue, dropFromQueue, findMyHub, floorOpen, loadableBags, money, unsortedAt } from './logic';
 import { onIt, replaceArrival, unitsLine, type HubArrival, type HubArrivalScan, type HubArrivalsView, type HubBulk } from './arrivals';
 import { downscaleImage } from '../../shared/media';
 import { uploadFailureSentence } from '../../shared/ui/ErrorNote';
@@ -26,6 +26,7 @@ import { holdPhoto } from '../../shared/heldPhotos';
 import { errorSentence, type BadgeIdCheck, type BadgeRead } from '../../shared/ui';
 import { sealTries, type SealTries, type UnitHold } from '../../shared/tamper';
 import type { DropView, HubFloorView, HubHandover, LoadView, MdpView, NewToteView, ParcelRow, RatesView, SortView, ToteView } from './types';
+import type { HubLoadOutView } from './outOnTime';
 import { clearStaff, readStaff, saveStaff, type StaffAtCounter, type StaffSession } from '../agent/staff';
 import { peopleApi } from '../agent/people';
 import { comingFromTable, floorQueueOf, isKeptFloorStep, keepHubView, keepMoves, keepTable, moveOfDrop, moveOfSort, movesFromServer, readHubView, readMoves, readTable, receivedFromTable, sortFromTable, tableIsStale, withMove, type KeptMove, type SortTable } from './keptSort';
@@ -96,6 +97,17 @@ export interface MdpState {
   moves: KeptMove[];
   /** 2026-12-08 — a sort waiting for the tag of the bag its parcel went in (hub plan part 4, D5): the next scan is that bag. */
   putAsk: { parcelId: string; toteCode: string; bay?: string } | null;
+  /** 2026-12-08 — the bags loaded onto the vehicle whose pass is kept in the form, since its pass was scanned (hub plan part 5). */
+  loaded: LoadedBag[];
+  /** …and the load-out list just finished of them, shown to print; null until one is. */
+  loadOut: HubLoadOutView | null;
+}
+
+/** 2026-12-08 — a bag loaded onto the vehicle being loaded: its number, where it goes, how many parcels went with it. */
+export interface LoadedBag {
+  code: string;
+  dest?: string;
+  parcels: number;
 }
 
 /** How many of the parcels standing at a hub one read of its floor brings (all of a thin or a standard hub's). */
@@ -140,6 +152,8 @@ const INITIAL: MdpState = {
   moves: [],
   locked: null,
   putAsk: null,
+  loaded: [],
+  loadOut: null,
 };
 
 const isOffline = (e: SbgError) => e.code === 'NETWORK' || e.code === 'OFFLINE' || e.code === 'TIMEOUT';
@@ -1265,9 +1279,10 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     setState((s) => ({ ...s, form: { ...s.form, loadCode: code } }));
   }, []);
 
-  const submitLoad = useCallback(async () => {
+  const submitLoad = useCallback(async (scanned?: string) => {
     if (!client) return;
-    const { loadCode, badge } = stateRef.current.form;
+    const { badge } = stateRef.current.form;
+    const loadCode = scanned ?? stateRef.current.form.loadCode;
     if (!loadCode || !badge.trim()) return;
     // 2026-12-08 — WHAT WAS SORTED AND RECEIVED WITH NO SIGNAL GOES FIRST (hub plan part 2): a bag leaves with what the server
     // knows is in it, and once the moves asked of it are made.
@@ -1293,7 +1308,10 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       const v = narrow<LoadView>(r.data);
       const moved = v?.moved?.length ?? 0;
       const dest = v?.tote?.destinationLabel;
-      setState((s) => ({ ...s, form: { ...s.form, loadCode: '', badge: '' }, screen: 'home' }));
+      // 2026-12-08 — LOADING A VEHICLE (hub plan part 5): the driver's pass is kept for the next bag, the screen stays, and the
+      // bag joins the list of this vehicle's, finished as its load-out list.
+      const code = loadCode.toUpperCase();
+      setState((s) => ({ ...s, form: { ...s.form, loadCode: '' }, loaded: [...s.loaded.filter((b) => b.code !== code), { code, dest, parcels: moved }] }));
       pushToast({
         tone: 'ok',
         icon: 'truck',
@@ -1305,6 +1323,46 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       await refreshFloor();
     });
   }, [client, run, fail, pushToast, refreshFloor]);
+
+  /**
+   * 2026-12-08 — A BAG'S TAG SCANNED ON THE LOAD SCREEN (hub plan part 5): with the driver's pass kept, a closed bag ready to go is
+   * loaded at once by the same load, every check as it was; one still to close, held or waiting is picked, to be seen to first.
+   */
+  const loadScanned = useCallback(
+    async (box: string) => {
+      const code = stickerScanned(box).code.trim().toUpperCase();
+      if (!code) return;
+      const bag = loadableBags(stateRef.current.totes).find((b) => b.code === code);
+      const ready = Boolean(bag?.closedWith) && !bag?.held && !bag?.waitsForRoom;
+      if (!bag || !ready || !stateRef.current.form.badge.trim()) {
+        setState((s) => ({ ...s, form: { ...s.form, loadCode: code } }));
+        if (!bag) {
+          signal('error');
+          pushToast({ tone: 'warn', icon: 'bag', title: t('mdp.load.notHere', { code }) });
+        }
+        return;
+      }
+      await submitLoad(code);
+    },
+    [submitLoad, pushToast],
+  );
+
+  /** 2026-12-08 — the load finished: its bags kept as the vehicle's load-out list, sent to its driver to confirm; the pass let go. */
+  const finishLoadOut = useCallback(async () => {
+    const mdpId = stateRef.current.hub?.mdpId;
+    const codes = stateRef.current.loaded.map((b) => b.code);
+    if (!client || !mdpId || !codes.length) return;
+    await run('loadOut', async () => {
+      const r = await client.api.finishLoadOut(mdpId, codes);
+      if (r.error) return fail(r.error);
+      buzz();
+      setState((s) => ({ ...s, loaded: [], loadOut: narrow<HubLoadOutView>(r.data), form: { ...s.form, badge: '', loadCode: '' } }));
+    });
+  }, [client, run, fail]);
+
+  /** …its list put away; and a pass let go before any bag was loaded on it (another vehicle at the bay). */
+  const closeLoadOut = useCallback(() => setState((s) => ({ ...s, loadOut: null })), []);
+  const otherDriver = useCallback(() => setState((s) => (s.loaded.length ? s : { ...s, form: { ...s.form, badge: '', loadCode: '' } })), []);
 
   /** 2026-12-04 — the tag of the bag just made, asked again when it did not come with it (the review of 12-04). */
   const reloadNewToteTag = useCallback(async () => {
@@ -1594,6 +1652,10 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       handToDriver,
       dismissAside,
       submitLoad,
+      loadScanned,
+      finishLoadOut,
+      closeLoadOut,
+      otherDriver,
       submitNewTote,
       reloadNewToteTag,
       printBagTag,

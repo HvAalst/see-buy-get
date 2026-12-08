@@ -674,6 +674,99 @@ export class Mdp {
    * said here: never off above its level.
    */
   features?: { checkIn?: boolean; putToBag?: boolean };
+  /**
+   * 2026-12-08 — CUT-OFF TIMES (hub plan part 5, D9): by next stop's id, a weekday's time of day (HH:MM) on the hub's clock, by
+   * which its bags for that stop leave, full or not. Set by its owner; required at a sort centre, optional below. Absent: none.
+   */
+  cutOffs?: Record<string, Partial<Record<'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat', string>>>;
+}
+
+/** 2026-12-08 — a weekday's cut-off for one next stop, HH:MM on the hub's clock (hub plan part 5). A day left out has none. */
+export class HubCutOffDays {
+  sun?: string;
+  mon?: string;
+  tue?: string;
+  wed?: string;
+  thu?: string;
+  fri?: string;
+  sat?: string;
+}
+
+/** 2026-12-08 — the next cut-off of a stop: its day on the hub's clock, the time as set, and the moment. */
+export class HubCutOffNext {
+  day: string;
+  weekday: 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat';
+  clock: string;
+  at: string;
+  /** Within the half hour before it: close the bags for this stop now. */
+  soon?: boolean;
+}
+
+/** 2026-12-08 — one next stop of a hub with its cut-offs (hub plan part 5, D9). */
+export class HubCutOffStop {
+  nextStopId: string;
+  label: string;
+  kind: 'mdp' | 'pudo';
+  bay?: string;
+  days: HubCutOffDays;
+  next?: HubCutOffNext;
+  /** Its bags filling here now, and the parcels in them. */
+  bags: number;
+  parcels: number;
+}
+
+/** 2026-12-08 — a hub's cut-off times, by next stop (hub plan part 5, D9). */
+export class HubCutOffsView {
+  mdpId: string;
+  /** The hub's clock, where its country keeps one; without one, cut-offs cannot be said. */
+  zone?: string;
+  zoneName?: string;
+  /** A sort centre must have them (D9); below, they are its owner's choice. */
+  required: boolean;
+  /** Required and none set: said plainly on its Home screen. */
+  missing: boolean;
+  stops: HubCutOffStop[];
+}
+
+/** 2026-12-08 — one bag on a load-out list (hub plan part 5): its stop, how it was closed, its parcels. */
+export class HubLoadOutBag {
+  code: string;
+  to?: string;
+  closedWith?: 'seal' | 'photo';
+  sealNumber?: string;
+  parcels: string[];
+}
+
+/**
+ * 2026-12-08 — A LOAD-OUT LIST (hub plan part 5): what one vehicle took from a hub — the vehicle, the driver, the bags with their
+ * seals and parcels, and when — kept on the server, confirmed by the driver on their phone, printed at the hub.
+ */
+export class HubLoadOutView {
+  loadOutId: string;
+  mdpId: string;
+  hubName: string;
+  driverDid: string;
+  driverName?: string;
+  plate?: string;
+  trailerPlate?: string;
+  /** The vehicle's manifest for this shift (VehicleManifestService), which these bags are on. */
+  manifestId?: string;
+  bags: HubLoadOutBag[];
+  parcels: number;
+  at: string;
+  /** Who at the hub finished it: one of its people by name, or the hub. */
+  by: string;
+  confirmedAt?: string;
+}
+
+export class HubLoadOutsView {
+  mdpId: string;
+  items: HubLoadOutView[];
+}
+
+/** 2026-12-08 — a driver's load-out lists of the last day, to confirm on their phone (hub plan part 5). */
+export class DriverLoadOutsView {
+  items: HubLoadOutView[];
 }
 
 /** 2026-12-08 — one next stop of a hub, and the bay its bags stand in (hub plan part 1). */
@@ -891,6 +984,11 @@ export class ToteWait {
   hubId: string;
   hubName: string;
   since: string;
+  /**
+   * 2026-12-08 — hub plan part 5: held not for room but because the hub would be closed when a driver got there — when it opens
+   * next. Offered by itself once a driver would find it open.
+   */
+  opensAt?: string;
 }
 
 /**

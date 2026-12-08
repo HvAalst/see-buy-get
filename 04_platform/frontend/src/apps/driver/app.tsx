@@ -17,6 +17,7 @@ import { FleetSheet } from './screens/FleetSheet';
 import { EndShiftSheet } from './screens/EndShiftSheet';
 import { CoverSheet, coverRowSub, keepsOwnCover } from './screens/DriverCoverCard';
 import { BadgePhotoSheet, badgePhotoRowSub } from './screens/BadgePhotoSheet';
+import { LoadOutsSheet } from './screens/LoadOutsSheet';
 import { driverNoticeAct, homeAgainFor } from './notices';
 import { useDriverApp, type DriverActions, type DriverState, type Screen } from './useDriverApp';
 import '../../shared/screens.css';
@@ -58,6 +59,8 @@ export function App() {
   const [badgeAsk, setBadgeAsk] = useState<number | null>(null);
   // 2026-12-05 — their badge photo: the one counters see, and a new one (a row in the menu; `?go=badge-photo` from its notices).
   const [badgePhotoOpen, setBadgePhotoOpen] = useState(false);
+  // 2026-12-08 — a hub's load-out list of the bags it loaded onto their vehicle, to confirm (`?go=load-out`, its notice: one tap).
+  const [loadOutsOpen, setLoadOutsOpen] = useState(false);
   // Round 19 — a load's package scanned into any box finds its load: one of theirs opens on My loads.
   const loadFinder = useMemo(() => (sbg ? loadFinderFor(sbg, () => actions.go('loads')) : null), [sbg]);
   const nav = useScreenNav<Screen>({
@@ -79,6 +82,7 @@ export function App() {
     // 2026-12-05 — a badge photo compared with their ID: its notice opens the badge photo, on whatever screen they are on.
     other: (key) => {
       if (key === 'badge-photo') return setBadgePhotoOpen(true);
+      if (key === 'load-out') return setLoadOutsOpen(true);
       if (key !== 'badge') return;
       actions.go('home');
       setBadgeAsk(Date.now());
@@ -197,6 +201,7 @@ export function App() {
       {onShift && state.vehicle ? <EndShiftSheet open={endOpen} onClose={() => setEndOpen(false)} state={state} actions={actions} /> : null}
       {coverOpen ? <CoverSheet state={state} actions={actions} sbg={sbg} onClose={() => setCoverOpen(false)} withStatus /> : null}
       {badgePhotoOpen ? <BadgePhotoSheet state={state} actions={actions} onClose={() => setBadgePhotoOpen(false)} /> : null}
+      {loadOutsOpen ? <LoadOutsSheet sbg={sbg} onClose={() => setLoadOutsOpen(false)} /> : null}
       <Toasts state={state} actions={actions} />
       {/* What they agreed to, asked again when a version since asks it, or first when somebody else signed them up (2026-10-25). */}
       <AgreementGate sbg={state.phase === 'ready' ? sbg : null} onSignOut={actions.signOut} />

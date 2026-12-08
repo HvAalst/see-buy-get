@@ -309,3 +309,63 @@ describe('the hub’s floor with no signal', () => {
     expect(server.called('loadBag').length).toBe(1);
   });
 });
+
+/*
+ * 2026-12-08 — LOADING A VEHICLE (hub plan part 5): the driver's badge scanned once and kept; each bag's tag scanned is loaded at
+ * once by the same load, and listed; one not closed is picked to be closed first, never sent; Finish sends the list's bags and
+ * lets the badge go.
+ */
+describe('loading a vehicle by one badge, bag after bag', () => {
+  const bag = (code: string, more: Record<string, unknown> = {}) => ({ toteId: `t_${code}`, code, status: 'available', parcels: [`${code}-P1`], destinationLabel: 'Nakuru', closedWith: 'photo', ...more });
+  const floor = floorOf({ bags: [bag('BAG-1'), bag('BAG-2'), bag('BAG-3', { closedWith: undefined, status: 'filling' })] });
+  const loaded = (code: string) => ({ data: { tote: { code, destinationLabel: 'Nakuru' }, moved: [`${code}-P1`] } });
+
+  it('keeps the badge and the screen, loads each closed bag scanned at once, and lists it', async () => {
+    const server = standInServer(openHub({ floor, loadBag: loaded('BAG-1') }));
+    app = await runHubApp(server);
+    await app.act((a) => a.go('load'));
+    await app.act((a) => a.setForm({ badge: 'BDG-7' }));
+    server.clear();
+    await app.act((a) => a.loadScanned('bag-1'));
+    expect(server.called('loadBag')).toEqual([['BAG-1', 'BDG-7']]);
+    expect(app.state.screen).toBe('load');
+    expect(app.state.form.badge).toBe('BDG-7');
+    expect(app.state.loaded).toEqual([{ code: 'BAG-1', dest: 'Nakuru', parcels: 1 }]);
+    // The next bag onto the same badge; the same bag twice is listed once.
+    await app.act((a) => a.loadScanned('BAG-2'));
+    await app.act((a) => a.loadScanned('BAG-1'));
+    expect(server.called('loadBag').map((c) => c[1])).toEqual(['BDG-7', 'BDG-7', 'BDG-7']);
+    expect(app.state.loaded.map((b) => b.code)).toEqual(['BAG-2', 'BAG-1']);
+  });
+
+  it('picks a bag still to close, and one not on this floor is said — neither sent', async () => {
+    const server = standInServer(openHub({ floor }));
+    app = await runHubApp(server);
+    await app.act((a) => a.setForm({ badge: 'BDG-7' }));
+    server.clear();
+    await app.act((a) => a.loadScanned('BAG-3'));
+    expect(app.state.form.loadCode).toBe('BAG-3');
+    await app.act((a) => a.loadScanned('BAG-404'));
+    expect(server.called('loadBag')).toEqual([]);
+    expect(app.state.toasts.map((x) => x.title)).toContain(t('mdp.load.notHere', { code: 'BAG-404' }));
+    expect(app.state.loaded).toEqual([]);
+  });
+
+  it('finishes with the bags loaded: the list kept and shown, the badge let go', async () => {
+    const list = { loadOutId: 'lo_1', mdpId: HUB_ID, hubName: 'Juja Hub', driverDid: 'did:driver:juma', bags: [], parcels: 2, at: '2026-12-08T10:00:00Z', by: 'Juja Hub' };
+    const server = standInServer(openHub({ floor, loadBag: loaded('BAG-1'), finishLoadOut: { data: list } }));
+    app = await runHubApp(server);
+    await app.act((a) => a.setForm({ badge: 'BDG-7' }));
+    await app.act((a) => a.loadScanned('BAG-1'));
+    await app.act((a) => a.otherDriver());
+    // A bag is on the vehicle: the badge stays until its list is finished.
+    expect(app.state.form.badge).toBe('BDG-7');
+    await app.act((a) => a.finishLoadOut());
+    expect(server.called('finishLoadOut')).toEqual([[HUB_ID, ['BAG-1']]]);
+    expect(app.state.loadOut).toEqual(list);
+    expect(app.state.loaded).toEqual([]);
+    expect(app.state.form.badge).toBe('');
+    await app.act((a) => a.closeLoadOut());
+    expect(app.state.loadOut).toBeNull();
+  });
+});

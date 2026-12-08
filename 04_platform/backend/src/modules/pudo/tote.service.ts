@@ -284,6 +284,8 @@ export class ToteService {
     const tote = this.requireByCode(code);
     if (tote.status !== 'available') throw refused('INVALID_STATE', said('refuse.tote.bagIsNotAvailableTo', { code, status: codeSaid('bag', tote.status) }));
     // 2026-11-02 — a bag held for room at its hub is offered to nobody, so nobody takes it.
+    // 2026-12-08 — …or for its hours: the hub would be closed when the driver got there (hub plan part 5).
+    if (tote.waitsForRoom?.opensAt) throw refused('BAG_WAITS_FOR_ROOM', said('refuse.tote.bagWaitsForOpenAt', { code, hubName: tote.waitsForRoom.hubName }), { hubId: tote.waitsForRoom.hubId, opensAt: tote.waitsForRoom.opensAt });
     if (tote.waitsForRoom) throw refused('BAG_WAITS_FOR_ROOM', said('refuse.tote.bagWaitsForRoomAt', { code, hubName: tote.waitsForRoom.hubName }), { hubId: tote.waitsForRoom.hubId });
     tote.status = 'claimed';
     tote.claimedBy = driverDid;

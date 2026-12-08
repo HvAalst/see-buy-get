@@ -8806,6 +8806,197 @@
         ]
       }
     },
+    "/v1/sbg/mdps/{id}/cut-offs": {
+      "get": {
+        "operationId": "HubSpace.cutOffs",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubCutOffsView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-08 — ITS CUT-OFF TIMES (hub plan part 5; the owner, D9: \"a\"): per next stop and weekday, on the hub's clock, by which\nits bags for that stop leave, full or not. Read by the hub, its people and staff (its Home screen says the next, and a sort\ncentre with none); said by its owner alone, as its bays are — not its people (the guard), not staff (refused here by name).",
+        "tags": [
+          "HubSpace"
+        ]
+      },
+      "put": {
+        "operationId": "HubSpace.setCutOffs",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCutOffsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubCutOffsView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "HubSpace"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/load-outs": {
+      "get": {
+        "operationId": "HubSpace.loadOutsOf",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubLoadOutsView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-08 — ITS LOAD-OUT LISTS (hub plan part 5): the bags just loaded onto one vehicle, each by the load the hub already makes,\nfinished as a list — vehicle, driver, bags, seals, parcels, time — that the driver confirms on their phone and the hub prints.\nRead by the hub, its people and staff; finished by the hub's own people only.",
+        "tags": [
+          "HubSpace"
+        ]
+      },
+      "post": {
+        "operationId": "HubSpace.finishLoadOut",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishLoadOutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubLoadOutView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "HubSpace"
+        ]
+      }
+    },
+    "/v1/sbg/load-outs/mine": {
+      "get": {
+        "operationId": "HubSpace.myLoadOuts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverLoadOutsView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-08 — a driver's own load-out lists of the last day: the ones to confirm, and those confirmed (hub plan part 5).",
+        "tags": [
+          "HubSpace"
+        ]
+      }
+    },
+    "/v1/sbg/load-outs/{loadOutId}/confirm": {
+      "post": {
+        "operationId": "HubSpace.confirmLoadOut",
+        "parameters": [
+          {
+            "name": "loadOutId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubLoadOutView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The driver confirms a list is what they took: theirs only.",
+        "tags": [
+          "HubSpace"
+        ]
+      }
+    },
     "/v1/sbg/mdps/{id}/parcels/{parcelId}/weight": {
       "post": {
         "operationId": "WeightCheck.weighAtHub",
@@ -63200,6 +63391,326 @@
           "items"
         ]
       },
+      "HubCutOffDays": {
+        "type": "object",
+        "properties": {
+          "sun": {
+            "type": "string"
+          },
+          "mon": {
+            "type": "string"
+          },
+          "tue": {
+            "type": "string"
+          },
+          "wed": {
+            "type": "string"
+          },
+          "thu": {
+            "type": "string"
+          },
+          "fri": {
+            "type": "string"
+          },
+          "sat": {
+            "type": "string"
+          }
+        }
+      },
+      "HubCutOffNext": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "weekday": {
+            "type": "string",
+            "enum": [
+              "mon",
+              "tue",
+              "wed",
+              "thu",
+              "fri",
+              "sat",
+              "sun"
+            ]
+          },
+          "clock": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "soon": {
+            "type": "boolean",
+            "description": "Within the half hour before it: close the bags for this stop now."
+          }
+        },
+        "required": [
+          "day",
+          "weekday",
+          "clock",
+          "at"
+        ]
+      },
+      "HubCutOffStop": {
+        "type": "object",
+        "properties": {
+          "nextStopId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mdp",
+              "pudo"
+            ]
+          },
+          "bay": {
+            "type": "string"
+          },
+          "days": {
+            "$ref": "#/components/schemas/HubCutOffDays"
+          },
+          "next": {
+            "$ref": "#/components/schemas/HubCutOffNext"
+          },
+          "bags": {
+            "type": "number",
+            "description": "Its bags filling here now, and the parcels in them."
+          },
+          "parcels": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nextStopId",
+          "label",
+          "kind",
+          "days",
+          "bags",
+          "parcels"
+        ]
+      },
+      "HubCutOffsView": {
+        "type": "object",
+        "properties": {
+          "mdpId": {
+            "type": "string"
+          },
+          "zone": {
+            "type": "string",
+            "description": "The hub's clock, where its country keeps one; without one, cut-offs cannot be said."
+          },
+          "zoneName": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean",
+            "description": "A sort centre must have them (D9); below, they are its owner's choice."
+          },
+          "missing": {
+            "type": "boolean",
+            "description": "Required and none set: said plainly on its Home screen."
+          },
+          "stops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubCutOffStop"
+            }
+          }
+        },
+        "required": [
+          "mdpId",
+          "required",
+          "missing",
+          "stops"
+        ]
+      },
+      "CutOffDaysDto": {
+        "type": "object",
+        "properties": {
+          "sun": {
+            "type": "string"
+          },
+          "mon": {
+            "type": "string"
+          },
+          "tue": {
+            "type": "string"
+          },
+          "wed": {
+            "type": "string"
+          },
+          "thu": {
+            "type": "string"
+          },
+          "fri": {
+            "type": "string"
+          },
+          "sat": {
+            "type": "string"
+          }
+        }
+      },
+      "SetCutOffsDto": {
+        "type": "object",
+        "properties": {
+          "nextStopId": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "days": {
+            "$ref": "#/components/schemas/CutOffDaysDto"
+          }
+        },
+        "required": [
+          "nextStopId",
+          "days"
+        ]
+      },
+      "HubLoadOutBag": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "closedWith": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "seal"
+            ]
+          },
+          "sealNumber": {
+            "type": "string"
+          },
+          "parcels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "parcels"
+        ]
+      },
+      "HubLoadOutView": {
+        "type": "object",
+        "properties": {
+          "loadOutId": {
+            "type": "string"
+          },
+          "mdpId": {
+            "type": "string"
+          },
+          "hubName": {
+            "type": "string"
+          },
+          "driverDid": {
+            "type": "string"
+          },
+          "driverName": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "trailerPlate": {
+            "type": "string"
+          },
+          "manifestId": {
+            "type": "string",
+            "description": "The vehicle's manifest for this shift (VehicleManifestService), which these bags are on."
+          },
+          "bags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubLoadOutBag"
+            }
+          },
+          "parcels": {
+            "type": "number"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "description": "Who at the hub finished it: one of its people by name, or the hub."
+          },
+          "confirmedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "loadOutId",
+          "mdpId",
+          "hubName",
+          "driverDid",
+          "bags",
+          "parcels",
+          "at",
+          "by"
+        ]
+      },
+      "HubLoadOutsView": {
+        "type": "object",
+        "properties": {
+          "mdpId": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubLoadOutView"
+            }
+          }
+        },
+        "required": [
+          "mdpId",
+          "items"
+        ]
+      },
+      "FinishLoadOutDto": {
+        "type": "object",
+        "properties": {
+          "codes": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
+        },
+        "required": [
+          "codes"
+        ]
+      },
+      "DriverLoadOutsView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubLoadOutView"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "WeighParcelDto": {
         "type": "object",
         "properties": {
@@ -76722,6 +77233,11 @@
               }
             },
             "required": []
+          },
+          "cutOffs": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "2026-12-08 — CUT-OFF TIMES (hub plan part 5, D9): by next stop's id, a weekday's time of day (HH:MM) on the hub's clock, by\nwhich its bags for that stop leave, full or not. Set by its owner; required at a sort centre, optional below. Absent: none."
           }
         },
         "required": [
@@ -80326,6 +80842,10 @@
           },
           "since": {
             "type": "string"
+          },
+          "opensAt": {
+            "type": "string",
+            "description": "2026-12-08 — hub plan part 5: held not for room but because the hub would be closed when a driver got there — when it opens\nnext. Offered by itself once a driver would find it open."
           }
         },
         "required": [

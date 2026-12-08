@@ -5,8 +5,10 @@ import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { checkInShown } from './hub-floor-shown';
 import { MdpService } from './mdp.service';
-import { CheckInScanDto, SetHubLevelDto, SetHubSpaceDto, SiteToolsDto } from './pudo.dto';
-import { HubCheckInScanView, HubCheckInsView, HubCheckInView, HubComingView, HubLevelView, HubSpaceView, SiteToolsView } from './pudo.types';
+import { CheckInScanDto, FinishLoadOutDto, SetCutOffsDto, SetHubLevelDto, SetHubSpaceDto, SiteToolsDto } from './pudo.dto';
+import { DriverLoadOutsView, HubCheckInScanView, HubCheckInsView, HubCheckInView, HubComingView, HubCutOffsView, HubLevelView, HubLoadOutsView, HubLoadOutView, HubSpaceView, SiteToolsView } from './pudo.types';
+import { HubLoadOutService } from './hub-load-out.service';
+import type { NoticeKey } from './notice-words/catalog';
 import type { SiteToolsInput } from './site-tools';
 import { auditActor } from '../../foundation/auth/acting';
 import { refused } from './notice-words/refuse';
@@ -20,7 +22,10 @@ import { said } from './notice-words/say';
  */
 @Controller('sbg')
 export class HubSpaceController {
-  constructor(private readonly mdps: MdpService) {}
+  constructor(
+    private readonly mdps: MdpService,
+    private readonly loadOuts: HubLoadOutService,
+  ) {}
 
   /** What its floor holds now: bags waiting to be sorted and going out, of its places; parcels sorted today, of its day's. */
   @Roles('mdp', 'operator')
@@ -127,6 +132,65 @@ export class HubSpaceController {
     return this.mdps.comingTo(id);
   }
 
+  /**
+   * 2026-12-08 — ITS CUT-OFF TIMES (hub plan part 5; the owner, D9: "a"): per next stop and weekday, on the hub's clock, by which
+   * its bags for that stop leave, full or not. Read by the hub, its people and staff (its Home screen says the next, and a sort
+   * centre with none); said by its owner alone, as its bays are — not its people (the guard), not staff (refused here by name).
+   */
+  @Roles('mdp', 'operator')
+  @Get('mdps/:id/cut-offs')
+  @AtTheCounter()
+  cutOffs(@Param('id') id: string, @Actor() actor: IntrospectionResult): HubCutOffsView {
+    this.ownOrStaff(id, actor);
+    return this.mdps.cutOffsOf(id);
+  }
+
+  @Roles('mdp', 'operator')
+  @Put('mdps/:id/cut-offs')
+  setCutOffs(@Param('id') id: string, @Body() dto: SetCutOffsDto, @Actor() actor: IntrospectionResult): HubCutOffsView {
+    const hub = this.mdps.require(id); // 404 if unknown
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.mdp.cutOffStaff'));
+    if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.onlyTheHubCanDo'));
+    return this.mdps.setCutOffs(id, dto.nextStopId, { ...dto.days });
+  }
+
+  /**
+   * 2026-12-08 — ITS LOAD-OUT LISTS (hub plan part 5): the bags just loaded onto one vehicle, each by the load the hub already makes,
+   * finished as a list — vehicle, driver, bags, seals, parcels, time — that the driver confirms on their phone and the hub prints.
+   * Read by the hub, its people and staff; finished by the hub's own people only.
+   */
+  @Roles('mdp', 'operator')
+  @Get('mdps/:id/load-outs')
+  @AtTheCounter()
+  loadOutsOf(@Param('id') id: string, @Actor() actor: IntrospectionResult): HubLoadOutsView {
+    this.ownOrStaff(id, actor);
+    return this.loadOuts.of(id);
+  }
+
+  @Roles('mdp', 'operator')
+  @Post('mdps/:id/load-outs')
+  @AtTheCounter()
+  finishLoadOut(@Param('id') id: string, @Body() dto: FinishLoadOutDto, @Actor() actor: IntrospectionResult): HubLoadOutView {
+    this.floorOnly(id, actor, 'refuse.mdp.loadOutStaff');
+    return this.loadOuts.finish(id, dto.codes, actor?.actorName);
+  }
+
+  /** 2026-12-08 — a driver's own load-out lists of the last day: the ones to confirm, and those confirmed (hub plan part 5). */
+  @Roles('driver')
+  @Get('load-outs/mine')
+  myLoadOuts(@Actor() actor: IntrospectionResult): DriverLoadOutsView {
+    if (!actor?.did) throw refused('FORBIDDEN', said('refuse.mdp.loadOutNotFound'));
+    return { items: this.loadOuts.mine(actor.did) };
+  }
+
+  /** The driver confirms a list is what they took: theirs only. */
+  @Roles('driver')
+  @Post('load-outs/:loadOutId/confirm')
+  confirmLoadOut(@Param('loadOutId') loadOutId: string, @Actor() actor: IntrospectionResult): HubLoadOutView {
+    if (!actor?.did) throw refused('FORBIDDEN', said('refuse.mdp.loadOutNotFound'));
+    return this.loadOuts.confirm(loadOutId, actor.did);
+  }
+
   /** This hub's own sign-in (its owner or one of its people), or network staff. */
   private ownOrStaff(id: string, actor: IntrospectionResult): void {
     const hub = this.mdps.require(id); // 404 if unknown
@@ -134,9 +198,9 @@ export class HubSpaceController {
   }
 
   /** The floor's own work: the hub's people do it under their own name; staff read and change nothing. */
-  private floorOnly(id: string, actor: IntrospectionResult): void {
+  private floorOnly(id: string, actor: IntrospectionResult, staffWhy: NoticeKey = 'refuse.mdp.checkInStaff'): void {
     const hub = this.mdps.require(id); // 404 if unknown
-    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.mdp.checkInStaff'));
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said(staffWhy));
     if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.onlyTheHubCanDo'));
   }
 }

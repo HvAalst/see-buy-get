@@ -16,6 +16,7 @@ import { HubToolsCard } from './HubToolsCard';
 import { HubRoadCard } from './HubRoadCard';
 import { HubBaysCard } from './HubBaysCard';
 import { HubLevelCard } from './HubLevelCard';
+import { HubCutOffsCard } from './HubCutOffsCard';
 
 export interface SettingsScreenProps {
   state: MdpState;
@@ -53,6 +54,8 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown }
 
       {/* 2026-12-08 — where the bags for each next stop stand, by the name the hub gives the place. */}
       <HubBaysCard sbg={sbg ?? null} mdpId={hub?.mdpId} hubName={hub?.name ?? ''} staff={Boolean(state.staff)} onPrint={actions.showPage} />
+      {/* 2026-12-08 — by when the bags for each next stop leave, on each weekday (hub plan part 5, D9): beside its bays. */}
+      <HubCutOffsCard sbg={sbg ?? null} mdpId={hub?.mdpId} staff={Boolean(state.staff)} />
       {/* 2026-12-08 — its level and bag size (hub plan part 3): worked out, never chosen; doors and bag size said by its owner. */}
       <HubLevelCard sbg={sbg ?? null} mdpId={hub?.mdpId} staff={Boolean(state.staff)} />
 

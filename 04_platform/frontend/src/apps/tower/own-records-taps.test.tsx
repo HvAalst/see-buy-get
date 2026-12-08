@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest';
-import { h, render, type VNode } from 'preact';
+import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { renderToString } from 'preact-render-to-string';
 import { t } from '../../shared/i18n';
@@ -38,7 +38,7 @@ const doc = (over: Partial<CompanyDocument>): CompanyDocument => ({
 });
 
 let host: HTMLElement | null = null;
-async function draw(node: VNode): Promise<HTMLElement> {
+async function draw(node: Parameters<typeof render>[0]): Promise<HTMLElement> {
   host = document.createElement('div');
   document.body.appendChild(host);
   await act(async () => {

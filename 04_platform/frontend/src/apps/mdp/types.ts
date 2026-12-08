@@ -95,7 +95,8 @@ export interface ToteView {
   /** Round 36 — held under the tamper protocol. */
   held?: UnitHold;
   /** 2026-11-02 — held here for room at the hub it goes to; it goes on by itself. */
-  waitsForRoom?: { hubId: string; hubName: string; since: string };
+  /** …and 2026-12-08 (hub plan part 5): held because that hub would be closed when a driver got there — when it opens next. */
+  waitsForRoom?: { hubId: string; hubName: string; since: string; opensAt?: string };
   /** 2026-12-08 — the bay it stands in, where the hub named one for its next stop (hub plan part 1). */
   bay?: string;
   /** 2026-12-08 — a bigger bag's own size in units (hub plan part 3); absent, a standard bag of 10. */

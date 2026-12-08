@@ -33,6 +33,11 @@ export interface BagCheckIn {
   closedWith?: 'seal' | 'photo';
   /** Who closed the bag: the shop or hub (did), the person, the place. Told of what is short or extra. */
   closedBy?: { did: string; name: string; place: string };
+  /**
+   * 2026-12-08 — the driver who carried the bag here, by account (the owner on L82: "Both the driver and the hub that closed
+   * should be notified of the missing parcel but the hub should answer for it"). Told of what was short; never read by the hub.
+   */
+  carriedBy?: string;
   listed: string[];
   scanned: string[];
   extra: string[];
@@ -64,7 +69,7 @@ export class HubCheckInService {
   private readonly checkIns = new PersistentMap<string, BagCheckIn>('pudo-hub-check-ins');
 
   /** Opened as the bag is received and emptied: its list as it was closed. */
-  open(mdpId: string, tote: Pick<Tote, 'code' | 'toteId'>, parcels: string[], closure: BagClosure | undefined, by: FloorHand, now: number = Date.now()): BagCheckIn {
+  open(mdpId: string, tote: Pick<Tote, 'code' | 'toteId'>, parcels: string[], closure: BagClosure | undefined, by: FloorHand, now: number = Date.now(), carriedBy?: string): BagCheckIn {
     const hand = handOf(by);
     const c: BagCheckIn = {
       checkInId: `ci_${randomBytes(8).toString('hex')}`,
@@ -73,6 +78,7 @@ export class HubCheckInService {
       toteId: tote.toteId,
       ...(closure?.number ? { sealNumber: closure.number } : {}),
       ...(closure ? { closedWith: closure.kind, closedBy: { did: closure.closedBy.did, name: closure.closedBy.name, place: closure.closedBy.place } } : {}),
+      ...(carriedBy ? { carriedBy } : {}),
       listed: [...parcels],
       scanned: [],
       extra: [],

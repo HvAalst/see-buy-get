@@ -70,7 +70,10 @@ export class HubContactService {
   constructor(
     private readonly mdps: MdpService,
     @Optional() private readonly handles?: HandleService,
-  ) {}
+  ) {
+    // 2026-12-08 — its hours, used (hub plan part 5): no bag is offered for a hub that will be closed when the driver gets there.
+    this.mdps.registerOpeningHours?.((id) => this.openingHoursOf(id));
+  }
 
   /** The hub's entry as it wrote it, or nothing yet. */
   of(mdpId: string): HubContact | undefined {

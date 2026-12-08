@@ -206,7 +206,7 @@ function ScreenRouter({ screen, state, actions, sbg, peopleAsk, onPeopleShown }:
     case 'sort':
       return <SortScreen state={state} actions={actions} sbg={sbg} />;
     case 'load':
-      return <LoadScreen state={state} actions={actions} />;
+      return <LoadScreen state={state} actions={actions} sbg={sbg} />;
     case 'newtote':
       return <NewToteScreen state={state} actions={actions} />;
     case 'arrivals':

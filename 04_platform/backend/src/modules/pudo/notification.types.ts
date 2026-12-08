@@ -116,6 +116,13 @@ export const NOTIFICATION_KINDS = [
    * or hub that closed the bag, there and then, by number. Reported, never judged (L82).
    */
   'bag_check_in',
+  /**
+   * 2026-12-08 — OUT ON TIME (hub plan part 5): to a hub, half an hour before a cut-off, to close the bags for that stop; and at
+   * it, a bag that leaves only on a coded seal and so was not sent by itself.
+   */
+  'hub_cut_off',
+  /** 2026-12-08 — a load-out list made at a hub (hub plan part 5): to the driver who took the bags, to confirm on their phone. */
+  'load_out',
   /** 2026-11-12 — A HUB'S FEES ABOVE ITS COUNTRY'S CEILING (the owner's D3): to the hub, that staff approved them, or did not and why. */
   'hub_fees',
   /** 2026-11-12 — A SAVED TRIP (the owner: "much like an alarm"): before a run, the loads on the way; the evening before a morning run. */

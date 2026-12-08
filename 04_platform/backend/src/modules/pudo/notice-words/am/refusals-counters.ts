@@ -330,4 +330,5 @@ export const AM_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.near.bagLiveLate': 'ለከረጢት {code} ስካን ያደረጉት ኮድ SeeBuyGet ጋር ሲደርስ ተቀይሮ ነበር (በየ30 ሰከንዱ ይቀየራል)፣ እና ስልክዎ ከረጢቱ አጠገብ እንደነበረ በእርግጠኝነት ማሳየት አልቻለም። ኔትወርክ ሲኖርዎት በያዘው ሰው ስክሪን ላይ ያለውን ኮድ እንደገና ስካን ያድርጉ፤ በሱቅ ወይም በhub በምትኩ ባጅዎን ሊቃኙ ይችላሉ።',
   'refuse.bagClosure.sealWrongThrice': 'ከከረጢት {code} ማኅተም ላይ የተነበበው ቁጥር በተከታታይ {times} ጊዜ ከረጢቱ የተዘጋበት ቁጥር አልነበረም። ማኅተሙ ተቀይሮ ሊሆን ስለሚችል ከረጢቱ ተይዟል፦ እንዳለ ለብቻው ያስቀምጡት። የSeeBuyGet ኦፕሬሽንስ ተነግሯቸዋል።',
   'refuse.bagClosure.sealWrongKept': 'ያለ ኔትወርክ ከከረጢት {code} ማኅተም ላይ የተነበበው ቁጥር ከረጢቱ የተዘጋበት ቁጥር አልነበረም። ማኅተሙ ተቀይሮ ሊሆን ስለሚችል ከረጢቱ ተይዟል፦ እሱንና እሽጎቹን እንዳሉ ለብቻ ያስቀምጡ። የSeeBuyGet ኦፕሬሽንስ ተነግሯቸዋል።',
+  'refuse.tote.bagWaitsForOpenAt': 'ከረጢት {code} {hubName} እስኪከፈት ይጠብቃል፦ ክፍት ሆኖ እንዲደርስ በጊዜው በራሱ ይቀጥላል',
 } as const;

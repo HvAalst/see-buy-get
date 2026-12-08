@@ -75,6 +75,10 @@ export function createDriverApi(sbg: SbgClient) {
     badgePhotoShown: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/badge-photo', { params: { path: { did } } })),
     /** 2026-12-05 — "This is not me": the badge photo counters show is off every counter at once, and SeeBuyGet looks at it. */
     badgePhotoNotMe: (did: string) => sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/badge-photo/not-me', { params: { path: { did } } })),
+    /** 2026-12-08 — the load-out lists a hub made of the bags it loaded onto their vehicle, the last day's (hub plan part 5). */
+    myLoadOuts: () => sbg.request((c) => c.GET('/v1/sbg/load-outs/mine')),
+    /** …and one confirmed as what they took: theirs alone, once. */
+    confirmLoadOut: (loadOutId: string) => sbg.request((c) => c.POST('/v1/sbg/load-outs/{loadOutId}/confirm', { params: { path: { loadOutId } } })),
     rideAlone: (did: string, body: { country: string; vehicleClass: string; plate: string; truckSubtype?: string; energy?: string; idCopyRef?: string; licenceCopyRef?: string }) =>
       // Cast: the generated body narrows `energy` to a closed union the form feeds as a checked string; the server checks it again.
       sbg.request((c) => c.POST('/v1/sbg/drivers/{did}/ride-alone', { params: { path: { did } }, body: body as never })),

@@ -55,6 +55,13 @@ describe('a bag checked in parcel by parcel (hub plan part 4, D4)', () => {
     expect(svc.close('MDP-1', own.code, 'Wanjiru').closedByStaff).toBeUndefined();
   });
 
+  it('keeps the driver who carried the bag, to be told of what is short (the owner on L82, 2026-12-08); none where nobody carried it', () => {
+    const b = bag();
+    expect(svc.open('MDP-1', b, ['P1'], closure, 'Otieno', Date.now(), 'did:driver:juma').carriedBy).toBe('did:driver:juma');
+    expect(svc.close('MDP-1', b.code, 'Otieno')).toMatchObject({ carriedBy: 'did:driver:juma', short: ['P1'] });
+    expect(svc.open('MDP-1', bag(), ['P2'], closure, 'Otieno')).not.toHaveProperty('carriedBy');
+  });
+
   it('never closes by itself with an extra parcel in it: the hub closes it, and the closer is told', () => {
     const b = bag();
     svc.open('MDP-1', b, ['P1'], closure, 'Otieno');
