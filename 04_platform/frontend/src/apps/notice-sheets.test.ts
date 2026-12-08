@@ -48,14 +48,16 @@ describe('a notice’s link to a sheet', () => {
     expect(body).toContain(opens);
   });
 
-  it('the people sheet opens on the home screen, for the owner only, and the ask is let go', () => {
+  it('the people sheet opens where it is — the shop’s home screen, the hub’s settings — for the owner only, and the ask is let go', () => {
     const shop = source('agent', 'screens', 'HomeScreen.tsx');
     expect(shop).toMatch(/if \(peopleAsk == null\) return;\s*if \(!staff\) setSheet\('people'\);\s*onPeopleShown\?\.\(\);/);
-    const hub = source('mdp', 'screens', 'HomeScreen.tsx');
+    // 2026-12-08 — the hub's people sheet moved with its settings, to a screen of their own (hub plan part 1).
+    const hub = source('mdp', 'screens', 'SettingsScreen.tsx');
+    expect(otherOf(source('mdp', 'app.tsx'))).toContain("actions.go('settings')");
     expect(hub).toMatch(/if \(peopleAsk == null\) return;\s*if \(!state\.staff\) setPeopleOpen\(true\);\s*onPeopleShown\?\.\(\);/);
-    // The app hands the ask to every home screen it draws.
-    for (const app of ['agent', 'mdp']) {
-      const homes = source(app, 'app.tsx').match(/<HomeScreen\b[^\n]*/g) ?? [];
+    // The app hands the ask to every screen it draws that sheet on.
+    for (const [app, screen] of [['agent', 'HomeScreen'], ['mdp', 'SettingsScreen']] as const) {
+      const homes = source(app, 'app.tsx').match(new RegExp(`<${screen}\\b[^\\n]*`, 'g')) ?? [];
       expect(homes.length, app).toBeGreaterThan(0);
       for (const home of homes) expect(home, app).toContain('peopleAsk={peopleAsk} onPeopleShown={onPeopleShown}');
     }

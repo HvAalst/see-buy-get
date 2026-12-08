@@ -1326,6 +1326,12 @@ export class HubPriceDto {
   @IsOptional() @IsNumber() @Min(0) passOnFee?: number;
 }
 
+/** 2026-12-08 — the bay a hub's owner names for one of its next stops ("Bay 4"); empty takes the name away (hub plan part 1). */
+export class HubBayDto {
+  @IsString() @MaxLength(80) nextStopId!: string;
+  @IsString() @MaxLength(40) name!: string;
+}
+
 /**
  * Mint a merchant API key.
  *

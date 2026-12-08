@@ -5,6 +5,7 @@ import { outboxActor } from '../../shared/outbox';
 import { errorSentence } from '../../shared/ui/ErrorNote';
 import './english';
 import { HUB, HUB_ID, hubRecord, later, openHub, runHubApp, settle, standInServer, type Reply } from './hookHarness';
+import { sortSummary } from './logic';
 
 /*
  * 2026-12-05 — THE HUB APP, RUN (the owner: "Improve as recommended", after the weakness that the Hub app was the one counter
@@ -175,6 +176,26 @@ describe('the sort floor (hub plan part 1, 2026-12-08)', () => {
     // Not the hub list, not the floor, not what comes in: one read of the floor once the scanning pauses.
     expect(server.called('mdps')).toEqual([]);
     expect(server.called('floor')).toEqual([]);
+    expect(server.called('arrivals')).toEqual([]);
+  });
+
+  it('the bay the hub named for the bag’s next stop comes with the answer, and is said aloud with it', async () => {
+    const server = standInServer(openHub({ sort: { data: { ...bagged('P1').data, bay: 'Bay 4' } }, floor: floorOf({ queue: ['P1', 'P2'], parcels: [parcel('P1'), parcel('P2')], bags: [{ toteId: 'tote_9', code: 'BAG-9', parcels: [], bay: 'Bay 4' }] }) }));
+    app = await runHubApp(server);
+    expect(app.state.totes[0].bay).toBe('Bay 4');
+    await app.act((a) => a.submitSort('P1'));
+    expect(app.state.last).toMatchObject({ toteCode: 'BAG-9', bay: 'Bay 4' });
+    expect(sortSummary(app.state.queue.length, app.state.last, t)).toBe(t('mdp.logic.sortPlaceBay', { id: 'P1', bag: 'BAG-9', bay: 'Bay 4', count: 1 }));
+  });
+
+  it('opening the hub’s settings reads nothing of the floor: its cards read what they show themselves', async () => {
+    const server = standInServer(openHub());
+    app = await runHubApp(server);
+    server.clear();
+    await app.act((a) => a.go('settings'));
+    expect(app.state.screen).toBe('settings');
+    expect(server.called('floor')).toEqual([]);
+    expect(server.called('mdps')).toEqual([]);
     expect(server.called('arrivals')).toEqual([]);
   });
 

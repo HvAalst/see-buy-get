@@ -30,7 +30,7 @@ import { peopleApi } from '../agent/people';
 /** Where this device keeps who is working the hub's floor: the tab's, like the session. */
 export const HUB_STAFF_KEY = 'glos-mdp-staff';
 
-export type Screen = 'home' | 'drop' | 'sort' | 'load' | 'newtote' | 'rates' | 'arrivals' | 'arrival';
+export type Screen = 'home' | 'drop' | 'sort' | 'load' | 'newtote' | 'rates' | 'arrivals' | 'arrival' | 'settings';
 export type Phase = 'boot' | 'signin' | 'ready' | 'outdated';
 
 export interface Toast {
@@ -1256,6 +1256,8 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       cancelDeviceAsk,
       hubDevices,
       myApps,
+      /** 2026-12-08 — a page made on the phone (the bays' cards), in the slide-up as it will print. */
+      showPage: (title: string, html: string) => showPaper(title, async () => ({ paper: { kind: 'page' as const, html } })),
       signOut,
       enterAsStaff,
       people,

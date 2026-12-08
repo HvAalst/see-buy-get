@@ -39,6 +39,9 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'PUT sbg/mdps/:id/space': 'none',
   // 2026-12-08 — a hub's floor in one read (hub plan part 1): staff read it as support reads its floor.
   'GET sbg/mdps/:id/floor': 'support',
+  // 2026-12-08 — its bays, by next stop (hub plan part 1): read by staff helping it; named by its owner only.
+  'GET sbg/mdps/:id/bays': 'support',
+  'PUT sbg/mdps/:id/bays': 'none',
   'GET sbg/mdps/:id/tools': 'support',
   'PUT sbg/mdps/:id/tools': 'none',
   // 2026-11-09 — the zones a hub serves: read by staff, changed by the hub alone.

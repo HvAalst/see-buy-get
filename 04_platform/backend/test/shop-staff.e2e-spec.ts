@@ -252,6 +252,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         'GET sbg/mdps/:id/space',
         // 2026-12-08 — the hub's floor in one read (hub plan part 1)
         'GET sbg/mdps/:id/floor',
+        // 2026-12-08 — its bays by next stop: its people read them; its owner names them
+        'GET sbg/mdps/:id/bays',
         // 2026-11-09 — the zones a hub serves: its floor people read them.
         'GET sbg/mdps/:id/zones-served',
         'GET sbg/mdps/:id/road',

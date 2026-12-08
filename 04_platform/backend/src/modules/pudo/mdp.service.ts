@@ -26,7 +26,11 @@ import { CargoNature, VehicleCapability } from './cargo.types';
 import { countryOfSite, requireCountryCode } from './country';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
-import { GeoPoint, HubPapers, HubSpaceView, Mdp, NextHop, Parcel, SiteToolsView, Tote } from './pudo.types';
+import { GeoPoint, HubBaysView, HubBayView, HubPapers, HubSpaceView, Mdp, NextHop, Parcel, SiteToolsView, Tote } from './pudo.types';
+
+/** 2026-12-08 — a bay's name: letters and numbers, a space, a dot, a dash or a slash between, as painted at the bay. */
+const BAY_NAME_MOST = 16;
+const BAY_NAME = new RegExp(`^[\\p{L}\\p{N}][\\p{L}\\p{N}\\p{M} ./-]{0,${BAY_NAME_MOST - 1}}$`, 'u');
 import { buildSiteTools, siteToolsView, type SiteToolsInput } from './site-tools';
 import type { OffPlanSaid, RouteKeeper } from './route-plan.types';
 import { handedAt } from './observed-at';
@@ -590,6 +594,64 @@ export class MdpService {
 
   toolsOf(mdp: Mdp, now: number = Date.now()): SiteToolsView {
     return siteToolsView(mdp.equipment ?? ['MAN'], mdp.tools, this.countryOf(mdp), now);
+  }
+
+  // --- bay names (2026-12-08, hub plan part 1: "each next stop gets a short place name the hub chooses") ---
+
+  /** The bay this hub's owner named for a next stop, or nothing. */
+  bayOf(mdp: Pick<Mdp, 'stopBays'>, nextStopId: string | undefined): string | undefined {
+    return nextStopId ? mdp.stopBays?.[nextStopId] : undefined;
+  }
+
+  /** A next stop's name and kind — a hub or a shop — or nothing where it is neither. */
+  private stopNamed(id: string): { label: string; kind: 'mdp' | 'pudo' } | undefined {
+    const hub = this.mdps.get(id);
+    if (hub) return { label: hub.name, kind: 'mdp' };
+    const shop = this.agents.find(id);
+    return shop ? { label: shop.shopName, kind: 'pudo' } : undefined;
+  }
+
+  /**
+   * ITS NEXT STOPS, EACH WITH ITS BAY: those it has bags for on its floor now (not the bags that came in to it), and those its
+   * owner named a bay for. Named bays first, in their order as said ("Bay 2" before "Bay 10"); then the rest by name.
+   */
+  baysOf(mdpId: string): HubBaysView {
+    const mdp = this.require(mdpId);
+    const bags = new Map<string, number>();
+    for (const t of this.totes.list({ locationId: mdpId })) {
+      const to = t.destinationNodeId;
+      if (!to || to === mdpId || t.status === 'free') continue;
+      bags.set(to, (bags.get(to) ?? 0) + 1);
+    }
+    const ids = new Set([...bags.keys(), ...Object.keys(mdp.stopBays ?? {})]);
+    const stops: HubBayView[] = [];
+    for (const id of ids) {
+      const named = this.stopNamed(id) ?? { label: id, kind: 'pudo' as const };
+      const bay = this.bayOf(mdp, id);
+      stops.push({ nextStopId: id, label: named.label, kind: named.kind, ...(bay ? { bay } : {}), bags: bags.get(id) ?? 0 });
+    }
+    const order = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+    stops.sort((a, b) => (a.bay && b.bay ? order.compare(a.bay, b.bay) : a.bay ? -1 : b.bay ? 1 : order.compare(a.label, b.label)));
+    return { mdpId, stops };
+  }
+
+  /**
+   * ITS OWNER NAMES THE BAY FOR A NEXT STOP — a number or a word, as it is painted or hung there ("Bay 4", "Door 2"); never two
+   * stops in one bay. An empty name takes the bay's name away. Refused before anything is written.
+   */
+  setBay(mdpId: string, nextStopId: string, name: string): HubBaysView {
+    const mdp = this.require(mdpId);
+    const bay = name.trim().replace(/\s+/g, ' ');
+    if (nextStopId === mdpId || !this.stopNamed(nextStopId)) throw refused('NOT_FOUND', said('refuse.mdp.bayNoSuchStop'), { field: 'nextStopId' });
+    if (bay && !BAY_NAME.test(bay)) throw refused('VALIDATION_FAILED', said('refuse.mdp.bayName', { most: BAY_NAME_MOST }), { field: 'name' });
+    const taken = bay ? Object.entries(mdp.stopBays ?? {}).find(([id, b]) => id !== nextStopId && b.toLowerCase() === bay.toLowerCase()) : undefined;
+    if (taken) throw refused('CONFLICT', said('refuse.mdp.bayTaken', { bay, stop: this.stopNamed(taken[0])?.label ?? taken[0] }), { field: 'name' });
+    const next = { ...(mdp.stopBays ?? {}) };
+    if (bay) next[nextStopId] = bay;
+    else delete next[nextStopId];
+    mdp.stopBays = Object.keys(next).length ? next : undefined;
+    this.mdps.set(mdp.mdpId, mdp);
+    return this.baysOf(mdpId);
   }
 
   /** Its owner has said both numbers. */
@@ -1712,7 +1774,7 @@ export class MdpService {
    * Sort one parcel at an MDP: compute its next destination, find/open the destination bag, drop it
    * in. Returns exactly what the worker's screen shows — the next destination + the bag code to use.
    */
-  sortParcel(mdpId: string, parcelId: string, now: number = Date.now()): { parcelId: string; nextDestination: NextHop; toteCode: string; toteId: string; fillPct: number; counterSlot?: string } {
+  sortParcel(mdpId: string, parcelId: string, now: number = Date.now()): { parcelId: string; nextDestination: NextHop; toteCode: string; toteId: string; fillPct: number; counterSlot?: string; bay?: string } {
     const mdp = this.working(mdpId);
     // 2026-11-09 — a parcel taken in at this hub's own counter crosses to the floor as it is sorted: by hand, no bag.
     const counterDid = mdp.counter?.agentDid;
@@ -1799,7 +1861,9 @@ export class MdpService {
     // 2026-11-02 — counted against the day's sorting; and the last parcel of a bag sorted frees that bag's place.
     this.noteSorted(hub, now);
     this.letWaitingGo(now);
-    return { parcelId, nextDestination: next, toteCode: tote.code, toteId: tote.toteId, fillPct: this.totes.fillPct(tote) };
+    // 2026-12-08 — and the bay its bag stands in, where the hub named one (hub plan part 1).
+    const bay = this.bayOf(hub, next.id);
+    return { parcelId, nextDestination: next, toteCode: tote.code, toteId: tote.toteId, fillPct: this.totes.fillPct(tote), ...(bay ? { bay } : {}) };
   }
 
   /**

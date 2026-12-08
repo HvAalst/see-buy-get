@@ -182,6 +182,10 @@ export function createMdpApi(sbg: SbgClient) {
 
     /** What the hub moves bags on between hubs (D11): its kinds, each with what it holds, worked out by the server. */
     carriers: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/carriers', { params: { path: { id: mdpId } } })),
+    /** 2026-12-08 — its next stops, each with the bay its bags stand in (hub plan part 1). */
+    bays: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/bays', { params: { path: { id: mdpId } } })),
+    /** …and its owner names one: an empty name takes it away. */
+    setBay: (mdpId: string, nextStopId: string, name: string) => sbg.request((c) => c.PUT('/v1/sbg/mdps/{id}/bays', { params: { path: { id: mdpId } }, body: { nextStopId, name } })),
 
     /** Its owner writes the list, whole: a kind with its id is that kind changed, one without is new, one left out is off. */
     setCarriers: (mdpId: string, carriers: components['schemas']['HubCarrierInput'][]) =>

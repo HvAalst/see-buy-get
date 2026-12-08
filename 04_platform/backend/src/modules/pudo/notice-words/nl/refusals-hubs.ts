@@ -106,4 +106,8 @@ export const NL_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.hubArrival.closedWithdrawn': 'De webwinkel heeft hem ingetrokken: hij komt niet',
   'refuse.hubArrival.closedMissed': 'Er is gezegd dat hij niet kwam: de webwinkel boekt zijn pakketten op een nieuwe aankomst',
   'refuse.hubArrival.closedFinished': 'Het scannen ervan is klaar',
+  'refuse.mdp.bayNoSuchStop': 'Deze hub stuurt niets naar die stop',
+  'refuse.mdp.bayName': 'De naam van een vak is letters en cijfers, hoogstens {most}, zoals die bij het vak staat: bijvoorbeeld Vak 4 of Deur 2',
+  'refuse.mdp.bayStaff': 'Een hub geeft zijn eigen vakken een naam, aangemeld als de hub: waar zijn zakken staan is het woord van de eigenaar. Medewerkers veranderen niets in zijn naam',
+  'refuse.mdp.bayTaken': '{bay} is al het vak voor {stop}: geef deze stop een eigen vak',
 };

@@ -1,0 +1,173 @@
+import { useEffect, useState } from 'preact/hooks';
+import { Button, Card, Sheet } from '../../../shared/ui';
+import { useT } from '../../../shared/i18n';
+import { PlaceView } from '../../../shared/ui/PlaceView';
+import { Abbreviated } from '../../../shared/ui/Abbr';
+import { feeAskLines, money } from '../logic';
+import type { MdpActions, MdpState } from '../useMdpApp';
+import { PeopleSheet } from '../../agent/screens/PeopleSheet';
+import { HUB_PEOPLE_WORDS } from '../staffWords';
+import type { SbgClient } from '../../../lib/sbg';
+import { HubReachCard } from './HubReachCard';
+import { CarriersCard } from './CarriersCard';
+import { ZonesServedCard } from './ZonesServedCard';
+import { HubCounterCard } from './HubCounterCard';
+import { HubToolsCard } from './HubToolsCard';
+import { HubRoadCard } from './HubRoadCard';
+import { HubBaysCard } from './HubBaysCard';
+
+export interface SettingsScreenProps {
+  state: MdpState;
+  actions: MdpActions;
+  sbg?: SbgClient | null;
+  /** 2026-12-05 — "People on the floor" asked for by its notice (`?go=people`), and when: opened once, then let go. */
+  peopleAsk?: number | null;
+  onPeopleShown?: () => void;
+}
+
+/**
+ * 2026-12-08 — THE HUB'S SETTINGS, ON A SCREEN OF THEIR OWN (hub plan part 1: "Hub settings become one screen opened from the
+ * account menu. Its cards read only when opened. Home keeps the work."): its bays, its place, what it does, its tools, the zones
+ * it serves, its place on the road, its hours, its carriers, its people and its fee. Each card reads what it shows when this
+ * screen opens — not every time the floor is looked at. Its people read them; its owner changes them.
+ */
+export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown }: SettingsScreenProps) {
+  const t = useT();
+  const [priceOpen, setPriceOpen] = useState(false);
+  const [peopleOpen, setPeopleOpen] = useState(false);
+  // 2026-12-05 — the hub's own sign-in typed too many wrong badge codes today: its notice opens "People on the floor" here, in
+  // one tap, where each of its people is added to sign in as themselves. Not for one of those people: the sheet is the owner's.
+  useEffect(() => {
+    if (peopleAsk == null) return;
+    if (!state.staff) setPeopleOpen(true);
+    onPeopleShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peopleAsk]);
+  const hub = state.hub;
+
+  return (
+    <div class="scr">
+      <h1 class="scr__title">{t('mdp.settings.title')}</h1>
+      <p class="scr__lede">{t(state.staff ? 'mdp.settings.ledeStaff' : 'mdp.settings.lede')}</p>
+
+      {/* 2026-12-08 — where the bags for each next stop stand, by the name the hub gives the place. */}
+      <HubBaysCard sbg={sbg ?? null} mdpId={hub?.mdpId} hubName={hub?.name ?? ''} staff={Boolean(state.staff)} onPrint={actions.showPage} />
+
+      {hub?.location ? (
+        <Card title={t('mdp.home.whereHub')}>
+          {/* The hub's three place words — what a new driver is told, address or not — under a small map of it where the
+              connection can spare one (the owner, 2026-11-02: "I prefer the map if the connection is good"). */}
+          <PlaceView
+            point={hub.location}
+            country={hub.country}
+            mapLabel={t('mdp.home.whereHub')}
+            aloud={(words) => t('mdp.home.hubWordsAloud', { words })}
+            aloudLabel={t('mdp.home.sayWords')}
+          />
+          {hub.priceZone ? <p class="hubzone">{t('mdp.home.priceZone', { zone: hub.priceZone.name, group: hub.priceZone.groupName })}</p> : null}
+          {/* 2026-11-09 — its GS1 location number, given by SeeBuyGet: what businesses can address goods to it by. */}
+          {hub.gln ? <p class="hubzone"><Abbreviated text={t('mdp.home.gln', { gln: hub.gln })} /></p> : null}
+        </Card>
+      ) : null}
+
+      <HubCounterCard sbg={sbg ?? null} mdpId={hub?.mdpId} staff={Boolean(state.staff)} currency={hub?.currency} />
+      {/* 2026-11-13 — its tools: what its floor can lift and weigh decides what it takes (the owner: "shop and hub tools"). */}
+      <HubToolsCard sbg={sbg ?? null} mdpId={hub?.mdpId} staff={Boolean(state.staff)} upload={(file) => actions.uploadPhoto(file, 'kyc_licence')} />
+
+      {/* 2026-11-09 — the zones it serves (a net of hubs): the one it stands in, and zones near it its owner adds. */}
+      <ZonesServedCard sbg={sbg ?? null} mdpId={hub?.mdpId} staff={Boolean(state.staff)} />
+      {/* 2026-11-12 — its place on the road, once its country's road map of hubs is confirmed. */}
+      <HubRoadCard sbg={sbg ?? null} mdpId={hub?.mdpId} />
+      {/* When the hub is open and how to reach it: what drivers and stores working with it see; its owner writes it. */}
+      <HubReachCard sbg={sbg ?? null} mdpId={hub?.mdpId} staff={Boolean(state.staff)} />
+
+      {/* What it moves bags on to other hubs (D11): its pallets, cages and crates; what each holds is worked out. */}
+      <CarriersCard sbg={sbg ?? null} mdpId={hub?.mdpId} staff={Boolean(state.staff)} />
+
+      {/* The hub's people work the floor; its fee and its people are the owner's (the server refuses them those doors). */}
+      {state.staff ? null : (
+        <Card title={t('mdp.people.row')}>
+          <p class="card__note">{t('mdp.people.rowSub')}</p>
+          <Button variant="link" full={false} onClick={() => setPeopleOpen(true)}>
+            {t('mdp.people.open')}
+          </Button>
+        </Card>
+      )}
+      {state.staff ? null : (
+      <Card title={t('mdp.home.yourFee')} aside={<b class="mono">{money(hub?.pricePerParcel, hub?.currency)}</b>}>
+        <p class="card__note">{t('mdp.home.feeNote')}</p>
+        {hub?.passOnFee != null ? <p class="card__note">{t('mdp.home.passOnFee', { fee: money(hub.passOnFee, hub.currency) })}</p> : null}
+        {/* 2026-11-12 — the owner's D3: a fee above the country's ceiling waits for staff; one refused says why. */}
+        {feeAskLines(hub, t).map((line) => (
+          <p key={line} class="card__note">
+            {line}
+          </p>
+        ))}
+        <div class="btnrow">
+          <Button variant="link" full={false} onClick={() => actions.go('rates')}>
+            {t('mdp.home.feesNear')}
+          </Button>
+          <Button variant="link" full={false} onClick={() => setPriceOpen(true)}>
+            {t('mdp.home.changeFee')}
+          </Button>
+        </div>
+      </Card>
+      )}
+
+      <PriceSheet open={priceOpen} onClose={() => setPriceOpen(false)} state={state} actions={actions} />
+      <PeopleSheet open={peopleOpen} onClose={() => setPeopleOpen(false)} api={actions.people} words={HUB_PEOPLE_WORDS} statePrefix="mdp.people.state" />
+    </div>
+  );
+}
+
+function PriceSheet({ open, onClose, state, actions }: { open: boolean; onClose: () => void; state: MdpState; actions: MdpActions }) {
+  const t = useT();
+  // A number for the box to edit, not a sum said in words: no money beside it, no thousands separator.
+  const [price, setPrice] = useState((Number(state.hub?.pricePerParcel) || 0).toFixed(2));
+  const [passOn, setPassOn] = useState((Number(state.hub?.passOnFee) || 0).toFixed(2));
+  const value = Number(price);
+  const passOnValue = Number(passOn);
+  return (
+    <Sheet open={open} onClose={onClose} title={t('mdp.home.feeSheetTitle')}>
+      <p class="t-body">{t('mdp.home.feeSheetBody')}</p>
+      {state.hub?.feeCeiling ? <p class="hint">{t('mdp.home.feeCeiling', { sort: money(state.hub.feeCeiling.sort, state.hub.currency), passOn: money(state.hub.feeCeiling.passOn, state.hub.currency) })}</p> : null}
+      <div class="field">
+        <label class="field__label" for="fee">
+          {state.hub?.currency ? t('mdp.home.feeSheetLabelIn', { currency: state.hub.currency }) : t('mdp.home.feeSheetLabel')}
+        </label>
+        <input
+          id="fee"
+          class="input"
+          type="number"
+          inputMode="decimal"
+          min="0"
+          step="0.05"
+          value={price}
+          onInput={(e) => setPrice(e.currentTarget.value)}
+        />
+      </div>
+      {/* 2026-11-12 — a whole bag passed on unopened (Hubs on the Road, D5): its own fee for it, beside its sort fee. */}
+      <div class="field">
+        <label class="field__label" for="pass-on-fee">
+          {state.hub?.currency ? t('mdp.home.passOnLabelIn', { currency: state.hub.currency }) : t('mdp.home.passOnLabel')}
+        </label>
+        <input id="pass-on-fee" class="input" type="number" inputMode="decimal" min="0" step="0.05" value={passOn} onInput={(e) => setPassOn(e.currentTarget.value)} />
+        <p class="hint">{t('mdp.home.passOnHint')}</p>
+      </div>
+      <Button
+        chevron={false}
+        busy={state.busy === 'price'}
+        disabled={!(value >= 0) || !(passOnValue >= 0)}
+        onClick={() => {
+          onClose();
+          void actions.setPrice(Math.round(value * 100) / 100, Math.round(passOnValue * 100) / 100);
+        }}
+      >
+        {t('mdp.home.feeSheetSave')}
+      </Button>
+      <Button variant="link" onClick={onClose}>
+        {t('mdp.home.feeSheetKeep')}
+      </Button>
+    </Sheet>
+  );
+}

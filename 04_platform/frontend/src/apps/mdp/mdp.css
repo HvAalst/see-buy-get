@@ -276,6 +276,15 @@
   margin-top: 6px;
 }
 
+/* 2026-12-08 — the bay the bag stands in, by the name the hub gave it: read from a step back, as the bag's code is. */
+.place__bay {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--navy);
+  margin-top: 6px;
+}
+
 .place__meta {
   font-size: 15px;
   color: var(--tx3);

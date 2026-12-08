@@ -106,4 +106,8 @@ export const BG_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.hubArrival.closedWithdrawn': 'Магазинът го оттегли: няма да дойде',
   'refuse.hubArrival.closedMissed': 'Казано е, че не е дошло: магазинът резервира пратките си в ново пристигане',
   'refuse.hubArrival.closedFinished': 'Сканирането му е приключило',
+  'refuse.mdp.bayNoSuchStop': 'Този хъб не изпраща нищо до тази спирка',
+  'refuse.mdp.bayName': 'Името на отсек е букви и цифри, до {most}, както е написано при отсека: например Отсек 4 или Врата 2',
+  'refuse.mdp.bayStaff': 'Хъбът сам дава имена на своите отсеци, влязъл като хъба: къде стоят чувалите му е дума на собственика. Служителите не променят нищо от негово име',
+  'refuse.mdp.bayTaken': '{bay} вече е отсекът за {stop}: дайте на тази спирка свой отсек',
 };

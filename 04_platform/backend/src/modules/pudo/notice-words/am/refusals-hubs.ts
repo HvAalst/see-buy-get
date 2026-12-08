@@ -106,4 +106,8 @@ export const AM_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.hubArrival.closedWithdrawn': 'መደብሩ አንስቶታል፦ አይመጣም',
   'refuse.hubArrival.closedMissed': 'አልመጣም ተብሏል፦ መደብሩ ጥቅሎቹን በአዲስ መድረስ ላይ ይይዛል',
   'refuse.hubArrival.closedFinished': 'ስካን ማድረጉ ተጠናቅቋል',
+  'refuse.mdp.bayNoSuchStop': 'ይህ ማዕከል ወደዚያ ማቆሚያ ምንም አይልክም',
+  'refuse.mdp.bayName': 'የቦታ ስም ፊደሎችና ቁጥሮች ነው፣ እስከ {most}፣ በቦታው እንደተጻፈው፦ ለምሳሌ ቦታ 4 ወይም በር 2',
+  'refuse.mdp.bayStaff': 'ማዕከል የራሱን ቦታዎች ይሰይማል፣ እንደ ማዕከሉ ገብቶ፦ ከረጢቶቹ የሚቆሙበት የባለቤቱ ቃል ነው። ሠራተኞች በስሙ ምንም አይለውጡም',
+  'refuse.mdp.bayTaken': '{bay} አስቀድሞ የ{stop} ቦታ ነው፦ ለዚህ ማቆሚያ የራሱን ቦታ ይስጡ',
 };

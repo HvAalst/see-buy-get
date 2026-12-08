@@ -106,4 +106,8 @@ export const SW_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.hubArrival.closedWithdrawn': 'Duka limeuondoa: haukuji',
   'refuse.hubArrival.closedMissed': 'Ilisemwa haukuja: duka linaweka vifurushi vyake kwenye uwasilishaji mpya',
   'refuse.hubArrival.closedFinished': 'Kuuchanganua kumekwisha',
+  'refuse.mdp.bayNoSuchStop': 'Kituo hiki hakitumi chochote kwa kituo hicho',
+  'refuse.mdp.bayName': 'Jina la sehemu ni herufi na namba, hadi {most}, kama lilivyoandikwa kwenye sehemu: kwa mfano Sehemu 4 au Mlango 2',
+  'refuse.mdp.bayStaff': 'Kituo hupa sehemu zake majina chenyewe, kikiwa kimeingia kama kituo: mahali mifuko yake inaposimama ni neno la mmiliki wake. Wafanyakazi hawabadilishi chochote kwa jina lake',
+  'refuse.mdp.bayTaken': '{bay} tayari ni sehemu ya {stop}: kipe kituo hiki sehemu yake',
 };

@@ -40,7 +40,7 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
   // 2026-11-06 — late, or on time, beside each (the owner: "when we show 'late' we can also show 'on time'").
   const due = dueById(state.inbound);
   // 2026-12-08 — said over the camera kept open, so the next parcel is scanned without looking down (hub plan part 1).
-  const cameraSays = last ? (last.counterSlot ? t('mdp.sort.cameraShelf', { id: last.parcelId, slot: slotName(last.counterSlot, t) }) : t('mdp.sort.cameraBag', { id: last.parcelId, bag: last.toteCode })) : undefined;
+  const cameraSays = last ? (last.counterSlot ? t('mdp.sort.cameraShelf', { id: last.parcelId, slot: slotName(last.counterSlot, t) }) : last.bay ? t('mdp.sort.cameraBagBay', { id: last.parcelId, bag: last.toteCode, bay: last.bay }) : t('mdp.sort.cameraBag', { id: last.parcelId, bag: last.toteCode })) : undefined;
 
   return (
     <div class="scr">
@@ -72,6 +72,8 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
             <PlaceMark index={swatchIndex(last.nextDestination.id)} large />
             {last.toteCode}
           </p>
+          {/* 2026-12-08 — where that bag stands, by the name the hub gave its bay: words and a number, never a colour. */}
+          {last.bay ? <p class="place__bay">{t('mdp.sort.atBay', { bay: last.bay })}</p> : null}
           <p class="place__dest">{placeLine(last, t)}</p>
           <p class="place__meta">{t('mdp.sort.placeMeta', { id: last.parcelId, pct: last.fillPct })}</p>
         </section>
@@ -153,6 +155,7 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
                     <span class="bagrow__body">
                       <span class="bagrow__code">{bag.code}</span>
                       <span class="bagrow__dest">{bagLine(bag, t)}</span>
+                      {bag.bay ? <span class="bagrow__dest">{t('mdp.bag.bayLine', { bay: bag.bay })}</span> : null}
                       <span class="fillbar" role="progressbar" aria-valuenow={fillPercent(bag.unitsUsed)} aria-valuemin={0} aria-valuemax={100} aria-label={t('mdp.bagFillAria', { code: bag.code })}>
                         <span style={`width:${fillPercent(bag.unitsUsed)}%`} />
                       </span>

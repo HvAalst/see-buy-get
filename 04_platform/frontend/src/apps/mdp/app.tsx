@@ -22,6 +22,7 @@ import { NewToteScreen } from './screens/NewToteScreen';
 import { RatesScreen } from './screens/RatesScreen';
 import { SortScreen } from './screens/SortScreen';
 import { SignInScreen } from './screens/SignInScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
 import { useMdpApp, type MdpActions, type MdpState, type Screen } from './useMdpApp';
 import '../../shared/screens.css';
 import './mdp.css';
@@ -33,7 +34,7 @@ type Tab = 'home' | 'arrivals' | 'sort' | 'load';
 // 2026-11-02 — Back, as an app means it (shared/nav.ts): the hub's home, the tab bar's screens swap in place, and a
 // shortcut may open any screen but one arrival, which is opened from its list.
 const TABS: readonly Screen[] = ['arrivals', 'sort', 'load'];
-const LAUNCH = screensOf<Screen>({ home: true, drop: true, sort: true, load: true, newtote: true, rates: true, arrivals: true, arrival: true }).filter((s) => s !== 'arrival');
+const LAUNCH = screensOf<Screen>({ home: true, drop: true, sort: true, load: true, newtote: true, rates: true, arrivals: true, arrival: true, settings: true }).filter((s) => s !== 'arrival');
 
 export function App() {
   const t = useT();
@@ -49,7 +50,7 @@ export function App() {
   const sw = useRegisterSW();
   const [needRefresh] = sw.needRefresh;
   // 2026-12-05 — "People on the floor" asked for by its notice (`?go=people`: the hub's own sign-in typed too many wrong badge
-  // codes today), opened on the home screen where the sheet is, in one tap.
+  // codes today), opened in one tap — on the hub's settings, where the sheet is since 2026-12-08.
   const [peopleAsk, setPeopleAsk] = useState<number | null>(null);
   const nav = useScreenNav<Screen>({
     screen: state.screen,
@@ -62,7 +63,7 @@ export function App() {
     launch: LAUNCH,
     other: (key) => {
       if (key !== 'people') return;
-      actions.go('home');
+      actions.go('settings');
       setPeopleAsk(Date.now());
     },
   });
@@ -135,7 +136,20 @@ export function App() {
               {state.hub ? (state.hub.zones.length === 1 ? t('mdp.zoneOne', { count: state.hub.zones.length }) : t('mdp.zoneMany', { count: state.hub.zones.length })) : '…'}
             </Pill>
             {/* Last in the bar: live state first, the place you visit last. */}
-            {state.staff ? <StaffChip who={state.staff} onSignOut={actions.signOut} /> : <AccountMenu api={account} app="mdp" onSignOut={actions.signOut} onChangePassword={() => setPasswordOpen(true)} devices={actions.hubDevices} myApps={actions.myApps} />}
+            {state.staff ? (
+              <StaffChip who={state.staff} onSignOut={actions.signOut} onSettings={() => actions.go('settings')} />
+            ) : (
+              <AccountMenu
+                api={account}
+                app="mdp"
+                onSignOut={actions.signOut}
+                onChangePassword={() => setPasswordOpen(true)}
+                devices={actions.hubDevices}
+                myApps={actions.myApps}
+                // 2026-12-08 — the hub's settings, on a screen of their own (hub plan part 1).
+                rows={[{ key: 'hub-settings', icon: 'settings', label: t('mdp.settings.title'), sub: t('mdp.settings.menuSub'), onClick: () => actions.go('settings') }]}
+              />
+            )}
           </>
         }
       />
@@ -165,8 +179,10 @@ export function App() {
 }
 
 function ScreenRouter({ screen, state, actions, sbg, peopleAsk, onPeopleShown }: { screen: Screen; state: MdpState; actions: MdpActions; sbg: SbgClient | null; peopleAsk: number | null; onPeopleShown: () => void }) {
-  const home = <HomeScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} />;
-  // A hub not yet approved has no floor to work (the server refuses it): its papers, on the home screen, instead.
+  const home = <HomeScreen state={state} actions={actions} sbg={sbg} />;
+  // A hub not yet approved has no floor to work (the server refuses it): its papers, on the home screen, instead. Its settings
+  // and its fees near it open all the same: its owner says them while its papers are with staff.
+  if (screen === 'settings') return <SettingsScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} />;
   if (screen !== 'rates' && !floorOpen(state.hub)) return home;
   switch (screen) {
     case 'drop':
@@ -190,7 +206,7 @@ function ScreenRouter({ screen, state, actions, sbg, peopleAsk, onPeopleShown }:
 }
 
 /** WHO IS ON THE FLOOR, in the bar where the hub's account menu is for the owner: their name, and signing out. */
-function StaffChip({ who, onSignOut }: { who: StaffAtCounter; onSignOut: () => void }) {
+function StaffChip({ who, onSignOut, onSettings }: { who: StaffAtCounter; onSignOut: () => void; onSettings: () => void }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   return (
@@ -200,6 +216,16 @@ function StaffChip({ who, onSignOut }: { who: StaffAtCounter; onSignOut: () => v
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={t('mdp.staff.sheetTitle', { name: who.name })}>
         <p class="t-body">{t('mdp.staff.sheetLede', { hub: who.shopName })}</p>
+        {/* 2026-12-08 — the hub's settings, read by its people (hub plan part 1). */}
+        <Button
+          variant="outline"
+          onClick={() => {
+            setOpen(false);
+            onSettings();
+          }}
+        >
+          {t('mdp.settings.title')}
+        </Button>
         <Button chevron={false} onClick={onSignOut}>
           {t('mdp.staff.signOut')}
         </Button>

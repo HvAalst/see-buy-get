@@ -25070,6 +25070,76 @@
         ]
       }
     },
+    "/v1/sbg/mdps/{id}/bays": {
+      "get": {
+        "operationId": "Sbg.hubBays",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubBaysView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-08 — ITS NEXT STOPS, EACH WITH ITS BAY (hub plan part 1): read by its people on the floor, and by staff helping it.",
+        "tags": [
+          "Sbg"
+        ]
+      },
+      "put": {
+        "operationId": "Sbg.setHubBay",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HubBayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubBaysView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-08 — its owner names the bay for a next stop: the hub's own floor, its own word — not its people's, not staff's.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/mdps/{id}/sort": {
       "post": {
         "operationId": "Sbg.sortParcel",
@@ -75814,6 +75884,13 @@
           "spaceSaidAt": {
             "type": "string",
             "description": "When its owner last said them."
+          },
+          "stopBays": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "2026-12-08 — BAY NAMES (hub plan part 1): the place on its floor where the bags for each next stop stand, named by its\nowner (\"Bay 4\"), by the next stop's id. Said in the sort answer and printed on a card at the bay; numbers and words, never\na colour. Absent: no bay named."
           }
         },
         "required": [
@@ -81337,6 +81414,74 @@
         },
         "required": [
           "code"
+        ]
+      },
+      "HubBayView": {
+        "type": "object",
+        "properties": {
+          "nextStopId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "The next stop's name: a hub's or a shop's."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mdp",
+              "pudo"
+            ]
+          },
+          "bay": {
+            "type": "string",
+            "description": "The bay its owner named for it; absent while none is."
+          },
+          "bags": {
+            "type": "number",
+            "description": "Its bags on this hub's floor now."
+          }
+        },
+        "required": [
+          "nextStopId",
+          "label",
+          "kind",
+          "bags"
+        ]
+      },
+      "HubBaysView": {
+        "type": "object",
+        "properties": {
+          "mdpId": {
+            "type": "string"
+          },
+          "stops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubBayView"
+            }
+          }
+        },
+        "required": [
+          "mdpId",
+          "stops"
+        ]
+      },
+      "HubBayDto": {
+        "type": "object",
+        "properties": {
+          "nextStopId": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "nextStopId",
+          "name"
         ]
       },
       "SortParcelDto": {

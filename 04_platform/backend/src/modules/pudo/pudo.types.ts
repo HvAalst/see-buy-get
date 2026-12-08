@@ -654,6 +654,30 @@ export class Mdp {
   down?: HubDown;
   /** When its owner last said them. */
   spaceSaidAt?: string;
+  /**
+   * 2026-12-08 — BAY NAMES (hub plan part 1): the place on its floor where the bags for each next stop stand, named by its
+   * owner ("Bay 4"), by the next stop's id. Said in the sort answer and printed on a card at the bay; numbers and words, never
+   * a colour. Absent: no bay named.
+   */
+  stopBays?: Record<string, string>;
+}
+
+/** 2026-12-08 — one next stop of a hub, and the bay its bags stand in (hub plan part 1). */
+export class HubBayView {
+  nextStopId: string;
+  /** The next stop's name: a hub's or a shop's. */
+  label: string;
+  kind: 'mdp' | 'pudo';
+  /** The bay its owner named for it; absent while none is. */
+  bay?: string;
+  /** Its bags on this hub's floor now. */
+  bags: number;
+}
+
+/** 2026-12-08 — a hub's next stops — those it has bags for now, and those with a bay named — each with its bay. */
+export class HubBaysView {
+  mdpId: string;
+  stops: HubBayView[];
 }
 
 /**

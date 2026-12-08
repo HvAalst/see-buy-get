@@ -300,7 +300,30 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     const after = (await http().get(`/v1/sbg/mdps/${hub.mdpId}/floor`).set(hub.token).expect(200)).body;
     expect(after).toMatchObject({ queue: [two.parcelId], total: 2 });
     expect(after.bags.map((b: { code: string }) => b.code)).toContain(sorted.toteCode);
-    expect((await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hub.token).send({ parcelId: two.parcelId }).expect(201)).body.toteCode).toBe(sorted.toteCode);
+
+    // 2026-12-08 — BAY NAMES (hub plan part 1): the hub's owner names the bay where the bags for a next stop stand; the sort
+    // answer and the floor's bags say it. Numbers and words, never two stops in one bay; staff read them and name none.
+    const bays = async () => (await http().get(`/v1/sbg/mdps/${hub.mdpId}/bays`).set(hub.token).expect(200)).body as { stops: Array<{ nextStopId: string; label: string; bay?: string; bags: number }> };
+    const [stop] = (await bays()).stops;
+    expect(stop).toMatchObject({ nextStopId: sorted.nextDestination.id, bags: 1 });
+    expect(stop.bay).toBeUndefined();
+    const nameBay = (nextStopId: string, name: string, who: Auth = hub.token) => http().put(`/v1/sbg/mdps/${hub.mdpId}/bays`).set(who).send({ nextStopId, name });
+    expect((await nameBay(stop.nextStopId, 'Bay 4', operator).expect(403)).body.detail).toMatch(/A hub names its own bays/);
+    await nameBay(stop.nextStopId, 'Bay 4', elsewhere.token).expect(403);
+    expect((await nameBay(stop.nextStopId, '  Bay   4 ').expect(200)).body.stops[0]).toMatchObject({ nextStopId: stop.nextStopId, bay: 'Bay 4' });
+    expect((await nameBay(stop.nextStopId, 'Bay 4!').expect(400)).body).toMatchObject({ params: { field: 'name' } });
+    expect((await nameBay('no-such-stop', 'Bay 9').expect(404)).body).toMatchObject({ params: { field: 'nextStopId' } });
+    await nameBay(hub.mdpId, 'Bay 9').expect(404);
+    expect((await nameBay(elsewhere.mdpId, 'bay 4').expect(409)).body.detail).toMatch(/is already the bay for/);
+    // A second stop named: in the order said, the stop with no bag here listed with none.
+    expect((await nameBay(elsewhere.mdpId, 'Bay 10').expect(200)).body.stops.map((s: { bay?: string; bags: number }) => [s.bay, s.bags])).toEqual([['Bay 4', 1], ['Bay 10', 0]]);
+    expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/bays`).set(operator).expect(200)).body.stops).toHaveLength(2);
+    await http().get(`/v1/sbg/mdps/${hub.mdpId}/bays`).set(elsewhere.token).expect(403);
+    // Its name taken away: the stop is no longer listed, as it has no bag here.
+    expect((await nameBay(elsewhere.mdpId, '').expect(200)).body.stops.map((s: { nextStopId: string }) => s.nextStopId)).toEqual([stop.nextStopId]);
+    const second = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hub.token).send({ parcelId: two.parcelId }).expect(201)).body;
+    expect(second).toMatchObject({ toteCode: sorted.toteCode, bay: 'Bay 4' });
+    expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/floor`).set(hub.token).expect(200)).body.bags.find((b: { code: string }) => b.code === sorted.toteCode)).toMatchObject({ bay: 'Bay 4' });
     expect(await spaceOf(hub)).toMatchObject({ inbound: 0, outbound: 1, onFloor: 1, sortedToday: 2, floorFull: true });
     expect((await bag(three.code)).waitsForRoom).toMatchObject({ hubId: hub.mdpId });
 

@@ -108,4 +108,8 @@ export const EN_REFUSALS_HUBS = {
   'refuse.hubArrival.closedWithdrawn': 'The store withdrew it: it is not coming',
   'refuse.hubArrival.closedMissed': 'It was said not to have come: the store books its parcels on a new arrival',
   'refuse.hubArrival.closedFinished': 'Scanning of it is finished',
+  'refuse.mdp.bayNoSuchStop': 'This hub sends nothing to that stop',
+  'refuse.mdp.bayName': 'A bay’s name is letters and numbers, up to {most}, as it is written at the bay: for example Bay 4 or Door 2',
+  'refuse.mdp.bayStaff': 'A hub names its own bays, signed in as the hub: where its bags stand is its owner’s word. Staff change nothing in its name',
+  'refuse.mdp.bayTaken': '{bay} is already the bay for {stop}: give this stop a bay of its own',
 } as const;

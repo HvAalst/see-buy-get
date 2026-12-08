@@ -94,6 +94,8 @@ export interface ToteView {
   held?: UnitHold;
   /** 2026-11-02 — held here for room at the hub it goes to; it goes on by itself. */
   waitsForRoom?: { hubId: string; hubName: string; since: string };
+  /** 2026-12-08 — the bay it stands in, where the hub named one for its next stop (hub plan part 1). */
+  bay?: string;
 }
 
 /** 2026-12-08 — the hub's floor in one read (backend hubFloor, hub plan part 1). */
@@ -150,6 +152,8 @@ export interface SortView {
   fillPct: number;
   /** 2026-11-09 — for this hub's own counter: put on its shelf by hand, in this slot; no bag (toteCode empty). */
   counterSlot?: string;
+  /** 2026-12-08 — the bay its bag stands in, where the hub named one (hub plan part 1). */
+  bay?: string;
 }
 
 /** 2026-11-09 — what a hub does (backend HubCounterView): sort only, or sort and hand out at its counter. */
