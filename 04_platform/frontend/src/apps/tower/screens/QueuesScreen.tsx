@@ -1,8 +1,9 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { IdNumberNote } from '../../../shared/ui/IdNumberNote';
 import type { SbgError } from '../../../lib/sbg';
+import { pickedCountry } from '../../../lib/sbg/pickedCountry';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Icon, Listing, useKept, useKeptStore, type Kept } from '../../../shared/ui';
+import { Icon, Listing, LISTING_PAGE, Pager, useKept, useKeptStore, type Kept } from '../../../shared/ui';
 import { DocumentStrip } from './DocumentStrip';
 import { renewalBlocker } from '../../../shared/papers';
 import { FleetsPanel } from './FleetsPanel';
@@ -39,6 +40,7 @@ import {
   type BadgePhotoStep,
   type BadgeReach,
   type BadgeStoppedRow,
+  type CounterFoundRow,
   type CounterReach,
   type DriverStopShown,
   type IdMissCounterStep,
@@ -915,6 +917,8 @@ export function BadgePhotosPanel({ state, actions }: { state: TowerState; action
       <BadgeDisputesList state={state} actions={actions} kept={kept} />
       <BadgeIdMissesList state={state} actions={actions} kept={kept} />
       <BadgeIdMissCountersList state={state} actions={actions} kept={kept} />
+      {/* 2026-12-07 — and any shop or hub found by part of its name, to read its history after it left that list (W1). */}
+      <CounterFind state={state} actions={actions} kept={kept} />
       <BadgeStoppedList state={state} actions={actions} kept={kept} />
       <BadgeTakeOff state={state} actions={actions} kept={kept} />
     </section>
@@ -1328,11 +1332,8 @@ function CounterHistory({ did, actions }: { did: string; actions: TowerActions }
       {open ? (
         <>
           <p class="chint">{t('tower.badgePhotos.idMissCounters.historyNote')}</p>
-          {refusal ? (
-            <p class="chint" role="alert">
-              {refusal.detail || refusal.title}
-            </p>
-          ) : null}
+          {/* 2026-12-08 — in the reader's words when nothing answered (W1's review). */}
+          {refusal ? <ReadFailed error={refusal} /> : null}
           {steps === null ? (
             asking ? (
               <p class="cons__empty">{t('tower.queues.loading')}</p>
@@ -1369,6 +1370,220 @@ function CounterHistory({ did, actions }: { did: string; actions: TowerActions }
             </Listing>
           )}
         </>
+      ) : null}
+    </>
+  );
+}
+
+/** A page of shops and hubs found: the words and the page asked, and the country it was asked in. */
+interface CounterFound {
+  q: string;
+  offset: number;
+  picked: string | null;
+  items: CounterFoundRow[];
+  total: number;
+}
+
+/**
+ * A READ THAT FAILED, IN THE READER'S WORDS (W1's review, 2026-12-08): the server's own sentence for a refusal, which it writes
+ * in the reader's language; with no answer at all (no signal, a time-out) or the server's own failure, that the list could not
+ * be read — never the browser's English ("Failed to fetch") or a lookup key.
+ */
+function ReadFailed({ error }: { error: SbgError }) {
+  const t = useT();
+  const written = error.status >= 400 && error.status < 500 && error.status !== 401 && error.status !== 426 ? error.detail?.trim() : '';
+  return (
+    <p class="chint" role="alert">
+      {written || t('common.listFailed')}
+    </p>
+  );
+}
+
+/**
+ * 2026-12-07 — A SHOP OR HUB FOUND BY PART OF ITS NAME (the owner: "Still many weaknesses, fix them as well", W1): what is kept
+ * about the ID numbers typed at a shop or hub outlives its row on the list above, and here it is found again to read its
+ * History. Asked only when "Find shops and hubs" (or Enter) is pressed, a page at a time, in the countries the reader's lists
+ * show: every one whose name has each word typed, with what is kept said in a count and a date, or that nothing is. No call and
+ * no "Looked into" here: both are for a shop or hub while it waits, on the list. A look, not an act.
+ *
+ * Its review (2026-12-08): the page found is read again by itself when the list above changes or another country is picked, so
+ * a shop or hub looked into says so; that one waits on the list is said from the list drawn above, never from an older answer.
+ * A page that cannot be read leaves the page shown beside why; an answer to an older ask is dropped. While it reads, it says
+ * so, and the field keeps the keyboard.
+ *
+ * Its second review (2026-12-08): a change while a search or a page pressed is still being read is owed, never dropped — what
+ * that read brings is read again once it comes, in the country picked by then, and said of the country each page was asked in.
+ * A refusal answers a press, and stays until the next press or typing: a page read again by itself never takes it away. An open
+ * History closes only when its row's count or day of the latest step changes, never on a page read again that changed neither.
+ */
+function CounterFind({ state, actions, kept }: { state: TowerState; actions: TowerActions; kept: Kept }) {
+  const t = useT();
+  const [name, setName] = useKept<string>(kept, 'counter-find', '');
+  const [found, setFound] = useState<CounterFound | null>(null);
+  const [looking, setLooking] = useState(false);
+  const [refusal, setRefusal] = useState<SbgError | null>(null);
+  // Which ask is the latest (an answer to an older one is dropped), whether one pressed is still unanswered, whether the list
+  // above or the country changed meanwhile, and the page drawn — kept beside it, so a read that follows an answer at once reads
+  // the page that answer drew, never the one before it.
+  const asked = useRef(0);
+  const pressed = useRef(false);
+  const owed = useRef(false);
+  const shown = useRef<CounterFound | null>(null);
+  const draw = (page: CounterFound | null) => {
+    shown.current = page;
+    setFound(page);
+  };
+  // The page drawn, read again by itself once a change owed to it can be paid.
+  const payOwed = () => {
+    if (!owed.current) return;
+    owed.current = false;
+    const now = shown.current;
+    if (now) void find(now.q, now.offset, 'again');
+  };
+  // 'new': a search pressed — a refusal takes away what was found before. 'page': an arrow — the page shown stays beside the
+  // refusal. 'again': read again by itself — the page shown stays, a refusal changes nothing, and none it finds is taken away.
+  const find = async (q: string, offset: number, how: 'new' | 'page' | 'again'): Promise<void> => {
+    if (!q) return;
+    if (how !== 'again') {
+      if (pressed.current) return;
+      pressed.current = true;
+      setLooking(true);
+      setRefusal(null);
+    }
+    const mine = ++asked.current;
+    // The country these words are looked in: the one the request goes with, whatever this render last drew.
+    const picked = pickedCountry();
+    const r = await actions.findCounters(q, offset);
+    if (mine !== asked.current) return;
+    pressed.current = false;
+    setLooking(false);
+    if (!('items' in r)) {
+      if (how === 'again') return;
+      setRefusal(r);
+      if (how === 'new') {
+        owed.current = false;
+        draw(null);
+        return;
+      }
+      // An arrow refused: the page still shown is read again if the list above or the country changed meanwhile.
+      payOwed();
+      return;
+    }
+    // A page past the end (fewer found since the last page was read): the first page, rather than "none".
+    if (!r.items.length && offset > 0) return find(q, 0, how);
+    draw({ q, offset, picked, ...r });
+    payOwed();
+  };
+  // The list above changed (one looked into, or one more told of), or another country was picked: the page shown is read again
+  // — at once, or once a search or a page pressed has its answer, which is then the page shown.
+  const listKey = `${state.picked ?? ''}|${(state.badgeIdMissCounters ?? []).map((c) => c.did).sort().join(',')}`;
+  const lastKey = useRef(listKey);
+  useEffect(() => {
+    if (lastKey.current === listKey) return;
+    lastKey.current = listKey;
+    if (pressed.current) {
+      owed.current = true;
+      return;
+    }
+    const now = shown.current;
+    if (now) void find(now.q, now.offset, 'again');
+  }, [listKey]);
+  return (
+    <>
+      <h3 class="cons__sub">{t('tower.badgePhotos.counterFind.title')}</h3>
+      <p class="chint">{t('tower.badgePhotos.counterFind.lede')}</p>
+      <label class="cfield">
+        <span class="cfield__label">{t('tower.badgePhotos.counterFind.label')}</span>
+        {/* Read-only while it reads, never disabled: a disabled field drops the keyboard, and nothing gives it back. */}
+        <input
+          class="cinput"
+          value={name}
+          autoComplete="off"
+          readOnly={looking}
+          aria-busy={looking}
+          onInput={(e) => {
+            setName((e.target as HTMLInputElement).value);
+            // Other words: what was found for the last ones goes, and an answer still coming for them is dropped.
+            asked.current += 1;
+            pressed.current = false;
+            owed.current = false;
+            setLooking(false);
+            draw(null);
+            setRefusal(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') void find(name.trim(), 0, 'new');
+          }}
+        />
+      </label>
+      <span class="twr-clear__act">
+        <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={looking || !name.trim()} onClick={() => void find(name.trim(), 0, 'new')}>
+          {t('tower.badgePhotos.counterFind.do')}
+        </button>
+      </span>
+      {looking ? (
+        <p class="cons__empty" role="status">
+          {t('common.loading')}
+        </p>
+      ) : null}
+      {refusal ? <ReadFailed error={refusal} /> : null}
+      {found && !found.items.length ? (
+        <p class="chint" role="status">
+          {found.picked
+            ? t('tower.badgePhotos.counterFind.nonePicked', { name: found.q, country: countryNameOf(found.picked, state.catalogue) })
+            : t('tower.badgePhotos.counterFind.none', { name: found.q })}
+        </p>
+      ) : null}
+      {found?.items.length ? (
+        <>
+          <table class="ctbl ctbl--stack">
+            <tbody>
+              {/* Keyed by what its History reads: a new count or a new latest day closes an open History, so what it read is
+                  never left beside a newer count; a page read again that changed neither leaves it open (the second review). */}
+              {found.items.map((row) => (
+                <CounterFoundRowView key={`${row.did}:${row.steps}:${row.lastAt ?? ''}`} row={row} state={state} actions={actions} />
+              ))}
+            </tbody>
+          </table>
+          <Pager offset={found.offset} limit={LISTING_PAGE} total={found.total} busy={looking} onOffset={(o) => void find(found.q, o, 'page')} />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * One shop or hub found: its name, what it is and where; what is kept in a count and a date, or that nothing is; its History.
+ * Whether it waits on the list above is said from that list as drawn now — not from the answer's `waiting`, which was true when
+ * it was read — and not at all while the list is unread.
+ */
+function CounterFoundRowView({ row, state, actions }: { row: CounterFoundRow; state: TowerState; actions: TowerActions }) {
+  const t = useT();
+  const sub = [t(row.kind === 'hub' ? 'tower.badgePhotos.idMissCounters.kindHub' : 'tower.badgePhotos.idMissCounters.kindShop'), row.country ? countryNameOf(row.country, state.catalogue) : ''].filter(Boolean).join(' · ');
+  // What is kept, by the day of its latest step; with nothing kept, said as nothing and no History to open.
+  const lastAt = row.steps > 0 ? row.lastAt : undefined;
+  const listed = state.badgeIdMissCounters?.some((c) => c.did === row.did) ?? false;
+  return (
+    <>
+      <tr>
+        <td>
+          <div class="ctbl__strong">{row.name}</div>
+          <div class="ctbl__sub">{sub}</div>
+        </td>
+        <td class="ctbl__sub">
+          {lastAt
+            ? t('tower.badgePhotos.counterFind.steps', { count: row.steps, date: new Date(lastAt).toLocaleDateString(readerLocale()) })
+            : t('tower.badgePhotos.counterFind.nothing')}
+          {listed ? <div>{t('tower.badgePhotos.counterFind.waiting')}</div> : null}
+        </td>
+      </tr>
+      {/* Its History, read each time it is opened: the same as on the list, so a step written since is there. */}
+      {lastAt ? (
+        <tr class="ctbl__editor">
+          <td colSpan={2}>
+            <CounterHistory did={row.did} actions={actions} />
+          </td>
+        </tr>
       ) : null}
     </>
   );

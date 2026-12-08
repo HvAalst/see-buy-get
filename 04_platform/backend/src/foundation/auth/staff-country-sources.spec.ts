@@ -65,4 +65,18 @@ describe('every staff door says which country its record is in', () => {
       stopped: [rows[0]],
     });
   });
+
+  // 2026-12-07 — shops and hubs found by part of their name (the owner: "Still many weaknesses, fix them as well", W1): each
+  // where it is, as on the list it left. Left out, a Zambia colleague would find Malawi's shops and read their history's count.
+  it('keeps the shops and hubs found by their name to the reader’s countries', () => {
+    const source = countrySourceOf('GET sbg/fleet/counters/find');
+    if (!source || !('list' in source)) throw new Error('the find declares no list');
+    const interceptor = new StaffCountryInterceptor(new StaffCountryRegistry()) as unknown as { keep(body: unknown, rules: readonly ListRule[], scope: readonly string[]): unknown };
+    const found = [
+      { did: 'did:glos:shop-lusaka', name: 'Lusaka Corner', kind: 'shop', country: 'ZM', steps: 2, lastAt: '2026-12-06T12:00:00.000Z', waiting: false },
+      { did: 'did:glos:hub-blantyre', name: 'Blantyre Sort Hub', kind: 'hub', country: 'MW', steps: 0, waiting: false },
+    ];
+    expect(interceptor.keep({ items: found }, source.list, ['ZM'])).toEqual({ items: [found[0]] });
+    expect(interceptor.keep({ items: found }, source.list, ['KE'])).toEqual({ items: [] });
+  });
 });

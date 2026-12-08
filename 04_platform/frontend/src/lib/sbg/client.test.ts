@@ -169,6 +169,34 @@ describe('the console’s shops, light and by page', () => {
   });
 });
 
+/*
+ * 2026-12-08 — a shop or hub found by part of its name on Badge photos (W1's review): the words trimmed and the page asked, and
+ * the rows handed back with how many in all, as the list interceptor adds it.
+ */
+describe('the console’s shops and hubs found by part of their name', () => {
+  it('asks with the words trimmed and the page, and hands back the rows with how many in all', async () => {
+    const seen: string[] = [];
+    const { sbg } = setup(async (input) => {
+      seen.push(String((input as Request).url ?? input));
+      return jsonResponse({ items: [{ did: 'did:glos:shop-mawe', name: 'Mawe Shop' }], total: 21 });
+    });
+    const r = await createOperatorApi(sbg).findCounters({ q: '  mawe shop ', limit: 20, offset: 20 });
+    const url = new URL(seen[0]);
+    expect(url.pathname).toBe('/v1/sbg/fleet/counters/find');
+    expect(url.searchParams.get('q')).toBe('mawe shop');
+    expect(url.searchParams.get('limit')).toBe('20');
+    expect(url.searchParams.get('offset')).toBe('20');
+    expect(r.data).toEqual({ items: [{ did: 'did:glos:shop-mawe', name: 'Mawe Shop' }], total: 21 });
+  });
+
+  it('a refusal stays a refusal — never an empty page', async () => {
+    const { sbg } = setup(async () => jsonResponse({ code: 'FIELD_REQUIRED', detail: 'Type part of the shop’s or hub’s name', retryable: false }, 400));
+    const r = await createOperatorApi(sbg).findCounters({ q: 'mawe', limit: 20, offset: 0 });
+    expect(r.data).toBeNull();
+    expect(r.error?.code).toBe('FIELD_REQUIRED');
+  });
+});
+
 /* 2026-11-30 — the hubs the same way, and the bags on the road as a count read off a page of one. */
 describe('the console’s hubs by page, and the bags on the road as a count', () => {
   const answering = (rows: unknown[], total: string) => {

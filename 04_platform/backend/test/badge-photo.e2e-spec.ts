@@ -484,6 +484,25 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
     // A counter nobody holds has nothing waiting.
     await http().post('/v1/sbg/fleet/counters/did:glos:nobody-here/badge-id-misses/seen').set(staff).send({ reason: 'Looked.', by: 'Amina' }).expect(400);
     await reach(staff, 'did:glos:nobody-here').expect(400);
+    // 2026-12-07 — found again by part of its name once it left the list (the owner: "Still many weaknesses, fix them as well",
+    // W1): staff's alone, kept by no cache, matched on its name alone, what is kept said in a count and a date; paged after the
+    // reader's countries are kept; never a step's words, a driver, a number or a phone.
+    const find = (who: { authorization: string }, q: string, page: Record<string, string> = {}) => http().get('/v1/sbg/fleet/counters/find').query({ q, ...page }).set(who);
+    await find(shop, `five shop ${u}`).expect(403);
+    expect((await find(staff, '   ').expect(400)).body).toMatchObject({ code: 'FIELD_REQUIRED' });
+    const found = await find(staff, `shop ${u} FIVE`).expect(200);
+    expect(found.headers['cache-control']).toMatch(/no-store/);
+    expect(found.body).toEqual({ items: [{ did: shopDid, name: shopName, kind: 'shop', country: 'KE', steps: 3, lastAt: read.body.items[0].at, waiting: false }] });
+    expect((await find(staff, `shop ${u} FIVE`, { limit: '1', offset: '0' }).expect(200)).body).toEqual({ items: found.body.items, total: 1 });
+    // Its owner, their ID number and the shop's mobile find nothing: the name alone is looked in.
+    for (const q of [`${shopName} owner`, `ID-FIVE-SHOP-${u}`, `+2547${u}7`]) expect((await find(staff, q).expect(200)).body).toEqual({ items: [] });
+    const kept = JSON.stringify(found.body);
+    for (const r of riders) {
+      expect(kept).not.toContain(r.did);
+      expect(kept).not.toContain(r.idNo);
+    }
+    expect(kept).not.toContain(`+2547${u}7`);
+    expect(kept).not.toContain('A new clerk');
   });
 
   // 2026-12-06 — GIVE THE BADGE A NEW CODE (the owner: "fix as recommended", the third): staff's alone, with why, while the

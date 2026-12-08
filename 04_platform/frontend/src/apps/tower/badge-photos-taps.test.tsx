@@ -5,10 +5,11 @@ import { join } from 'node:path';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { readerLocale, t } from '../../shared/i18n';
+import { setPickedCountry } from '../../lib/sbg/pickedCountry';
 import { tap, withText } from '../../shared/taps';
 import { LISTING_PAGE } from '../../shared/ui/Listing';
 import { BadgePhotosPanel } from './screens/QueuesScreen';
-import type { BadgeDisputeRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgeStoppedRow } from './queues';
+import type { BadgeDisputeRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgeStoppedRow, CounterFoundRow } from './queues';
 import { countryNameOf } from './presence';
 import type { TowerActions, TowerState } from './useTowerApp';
 
@@ -1153,6 +1154,519 @@ describe('a shop or hub where ID numbers typed were not the drivers’', () => {
  * list of drivers stopped. Each only with why, trimmed, which the driver and their office are shown; who did it is said on the
  * console alone. A stop made by somebody else meanwhile never sends words written to stop as why they may drive again.
  */
+/*
+ * 2026-12-07 — A SHOP OR HUB FOUND BY PART OF ITS NAME (the owner: "Still many weaknesses, fix them as well", W1): what is kept
+ * with it outlives its row on the list, and here it is found again. Asked only when pressed, with the words trimmed; each row
+ * says what it is and where, and what is kept in a count and a date or that nothing is; History under a row with steps alone;
+ * no call and no "Looked into" here; a page at a time.
+ */
+describe('a shop or hub found by part of its name, after it left the list', () => {
+  let host: HTMLElement;
+  let findCounters: ReturnType<typeof vi.fn>;
+  let history: ReturnType<typeof vi.fn>;
+  let reach: ReturnType<typeof vi.fn>;
+  let seen: ReturnType<typeof vi.fn>;
+  const LAST = '2026-12-06T12:00:00.000Z';
+  const SHOP: CounterFoundRow = { did: 'did:glos:shop-mawe', name: 'Mawe Shop', kind: 'shop', country: 'KE', steps: 3, lastAt: LAST, waiting: false };
+  const HUB: CounterFoundRow = { did: 'did:glos:hub-mawe', name: 'Mawe Sort Hub', kind: 'hub', country: 'KE', steps: 0, waiting: false };
+  const LISTED: CounterFoundRow = { did: 'did:glos:shop-kilima', name: 'Kilima Corner Shop', kind: 'shop', country: 'KE', steps: 1, lastAt: '2026-12-07T09:00:00.000Z', waiting: true };
+  const REFUSED = { code: 'FIELD_REQUIRED', status: 400, title: 'FIELD_REQUIRED', detail: 'Type part of the shop’s or hub’s name', retryable: false };
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    findCounters = vi.fn(async () => ({ items: [SHOP, HUB], total: 2 }));
+    history = vi.fn(async () => [{ act: 'seen', at: LAST, drivers: 5, by: 'Amina Otieno', reason: 'Shown how to read the card.' }]);
+    reach = vi.fn(async () => null);
+    seen = vi.fn(async () => null);
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+    setPickedCountry(null);
+    vi.unstubAllGlobals();
+  });
+  /**
+   * The panel with the list of shops and hubs above as read (none, or these; null: not read), and the country picked if any —
+   * picked as the console's picker does: for the requests first, then on the screen.
+   */
+  const show = async (counters: BadgeIdMissCounterRow[] | null = [], picked: string | null = null) => {
+    setPickedCountry(picked);
+    const state = { badgePhotos: [], badgeDisputes: [], badgeIdMisses: [], badgeIdMissCounters: counters, busyId: null, catalogue: null, picked, who: { name: 'Amina Otieno' } } as unknown as TowerState;
+    const actions = { client: () => null, findCounters, counterHistory: history, counterReach: reach, badgeIdMissCounterSeen: seen, findBadgePhoto: vi.fn(async () => ({ items: [] })) } as unknown as TowerActions;
+    await act(async () => render(<BadgePhotosPanel state={state} actions={actions} />, host));
+  };
+  const settle = async () => {
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 0));
+    });
+  };
+  const text = () => host.textContent ?? '';
+  const button = (key: Parameters<typeof t>[0]) => withText(host, 'button', t(key)) as HTMLButtonElement | undefined;
+  const nameField = () => withText(host, '.cfield__label', t('tower.badgePhotos.counterFind.label'))?.closest('label')?.querySelector('input') as HTMLInputElement | null | undefined;
+  /** The find's own table: the first after its heading, before the next heading — never the list of shops and hubs above. */
+  const findTable = () => {
+    let el = withText(host, 'h3', t('tower.badgePhotos.counterFind.title'))?.nextElementSibling ?? null;
+    while (el && el.tagName !== 'H3') {
+      if (el.tagName === 'TABLE') return el as HTMLTableElement;
+      el = el.nextElementSibling;
+    }
+    return null;
+  };
+  /** Rows of that table alone, not of a History table opened inside one. */
+  const own = (selector: string) => {
+    const table = findTable();
+    return table ? [...table.querySelectorAll(selector)].filter((n) => n.closest('table') === table) : [];
+  };
+  const foundText = () => findTable()?.textContent ?? '';
+  const loadingSaid = () => [...host.querySelectorAll('[role="status"]')].some((n) => n.textContent === t('common.loading'));
+  const alert = () => host.querySelector('[role="alert"]')?.textContent;
+  const typeName = async (value: string) => {
+    const el = nameField();
+    if (!el) throw new Error('no field for the name');
+    await act(async () => {
+      el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+  const enter = async () => {
+    const el = nameField();
+    if (!el) throw new Error('no field for the name');
+    await act(async () => {
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 0));
+    });
+  };
+  const find = async (words: string) => {
+    await typeName(words);
+    await tap(button('tower.badgePhotos.counterFind.do'));
+  };
+  /** The names found, in the order drawn. */
+  const found = () => own('tr .ctbl__strong').map((n) => n.textContent);
+  const historyButtons = () => own('button').filter((b) => (b.textContent ?? '').trim() === t('tower.badgePhotos.history')) as HTMLButtonElement[];
+  const none = (name: string) => t('tower.badgePhotos.counterFind.none', { name });
+  const nonePicked = (name: string, country: string) => t('tower.badgePhotos.counterFind.nonePicked', { name, country: countryNameOf(country, null) });
+  const next = () => host.querySelector('nav.pager button[aria-label="Next page"]') as HTMLButtonElement | null;
+  /** A read held until the test answers it: the answer is given by calling what is returned. */
+  const hold = () => {
+    let answer: (v: unknown) => void = () => undefined;
+    findCounters.mockImplementationOnce(
+      () =>
+        new Promise((done) => {
+          answer = done;
+        }),
+    );
+    return async (v: unknown) => {
+      await act(async () => answer(v));
+      await settle();
+    };
+  };
+  /** A page of twenty hubs, of twenty-one found. */
+  const MANY = Array.from({ length: LISTING_PAGE }, (_, i) => ({ ...HUB, did: `did:glos:hub-${i}`, name: `Mawe Hub ${i}` }));
+  /** The row of the list above for the shop found still waiting there. */
+  const LISTED_ON = { did: 'did:glos:shop-kilima', name: 'Kilima Corner Shop', kind: 'shop', country: 'KE', drivers: 5, since: LAST, toldAt: LAST } as BadgeIdMissCounterRow;
+
+  it('is always there — under the list of shops and hubs when there is one — and asks nothing until pressed with words typed', async () => {
+    await show();
+    expect(text()).toContain(t('tower.badgePhotos.counterFind.title'));
+    expect(text()).toContain(t('tower.badgePhotos.counterFind.lede'));
+    expect(nameField()).toBeTruthy();
+    expect(button('tower.badgePhotos.counterFind.do')?.disabled).toBe(true);
+    await typeName('   ');
+    expect(button('tower.badgePhotos.counterFind.do')?.disabled).toBe(true);
+    await enter();
+    expect(findCounters).not.toHaveBeenCalled();
+    // Under the list when there is one, above "Take a badge photo off".
+    await show([{ did: 'did:glos:shop-listed', name: 'Listed Shop', kind: 'shop', country: 'KE', drivers: 5, since: LAST, toldAt: LAST }]);
+    const at = (words: string) => text().indexOf(words);
+    expect(at(t('tower.badgePhotos.idMissCounters.title', { n: 1 }))).toBeGreaterThan(-1);
+    expect(at(t('tower.badgePhotos.idMissCounters.title', { n: 1 }))).toBeLessThan(at(t('tower.badgePhotos.counterFind.title')));
+    expect(at(t('tower.badgePhotos.counterFind.title'))).toBeLessThan(at(t('tower.badgePhotos.findTitle')));
+    expect(findCounters).not.toHaveBeenCalled();
+  });
+
+  it('asks with the words trimmed, from the button and from Enter, from the first page', async () => {
+    await show();
+    await find('  mawe  ');
+    expect(findCounters).toHaveBeenLastCalledWith('mawe', 0);
+    await typeName('mawe shop ');
+    await enter();
+    expect(findCounters).toHaveBeenLastCalledWith('mawe shop', 0);
+    expect(findCounters).toHaveBeenCalledTimes(2);
+  });
+
+  it('says of each what it is and where, and what is kept in a count and a date, or that nothing is — History under one with steps alone', async () => {
+    await show();
+    await find('mawe');
+    expect(found()).toEqual(['Mawe Shop', 'Mawe Sort Hub']);
+    expect(text()).toContain(`${t('tower.badgePhotos.idMissCounters.kindShop')} · ${countryNameOf('KE', null)}`);
+    expect(text()).toContain(`${t('tower.badgePhotos.idMissCounters.kindHub')} · ${countryNameOf('KE', null)}`);
+    expect(text()).toContain(t('tower.badgePhotos.counterFind.steps', { count: 3, date: new Date(LAST).toLocaleDateString(readerLocale()) }));
+    expect(text()).toContain(t('tower.badgePhotos.counterFind.nothing'));
+    // The count is said: never a line with no number in it.
+    expect(t('tower.badgePhotos.counterFind.steps', { count: 3, date: 'x' })).toMatch(/3/);
+    // Neither waits on the list now: neither says so.
+    expect(text()).not.toContain(t('tower.badgePhotos.counterFind.waiting'));
+    // One History: the shop's. The hub has nothing to read.
+    expect(historyButtons()).toHaveLength(1);
+    await tap(historyButtons()[0]);
+    expect(history).toHaveBeenCalledWith('did:glos:shop-mawe');
+    expect(history).toHaveBeenCalledTimes(1);
+    expect(text()).toContain(t('tower.badgePhotos.idMissCounters.step.seen', { count: 5, checked: 0 }));
+    expect(text()).toContain(t('tower.badgePhotos.idMissCounters.historyFound', { reason: 'Shown how to read the card.' }));
+  });
+
+  it('one on the list above says so, from that list as drawn — and is called and looked into there: no call and no “Looked into” on a row found', async () => {
+    findCounters.mockResolvedValue({ items: [LISTED], total: 1 });
+    // The list above not read: nothing is said of a list, whatever the answer said when it was read.
+    await show(null);
+    await find('kilima');
+    expect(found()).toEqual(['Kilima Corner Shop']);
+    expect(foundText()).not.toContain(t('tower.badgePhotos.counterFind.waiting'));
+    // Read with it on: said under the row found.
+    await show([LISTED_ON]);
+    await settle();
+    expect(foundText()).toContain(t('tower.badgePhotos.counterFind.waiting'));
+    const words = own('button').map((b) => (b.textContent ?? '').trim());
+    for (const key of ['tower.badgePhotos.idMissCounters.callShop', 'tower.badgePhotos.idMissCounters.callHub', 'tower.badgePhotos.idMisses.seenAsk'] as const) expect(words).not.toContain(t(key));
+    expect(reach).not.toHaveBeenCalled();
+    expect(seen).not.toHaveBeenCalled();
+  });
+
+  it('one looked into on the list above no longer says it waits there, and its count and date are read again', async () => {
+    const LATER = '2026-12-07T15:00:00.000Z';
+    findCounters.mockResolvedValueOnce({ items: [LISTED], total: 1 });
+    await show([LISTED_ON]);
+    await find('kilima');
+    expect(foundText()).toContain(t('tower.badgePhotos.counterFind.waiting'));
+    expect(foundText()).toContain(t('tower.badgePhotos.counterFind.steps', { count: 1, date: new Date('2026-12-07T09:00:00.000Z').toLocaleDateString(readerLocale()) }));
+    // Looked into — here, or by a colleague — and the list read again without it: the page found is read again by itself.
+    findCounters.mockResolvedValueOnce({ items: [{ ...LISTED, steps: 2, lastAt: LATER, waiting: false }], total: 1 });
+    await show([]);
+    await settle();
+    expect(findCounters).toHaveBeenCalledTimes(2);
+    expect(findCounters).toHaveBeenLastCalledWith('kilima', 0);
+    expect(foundText()).not.toContain(t('tower.badgePhotos.counterFind.waiting'));
+    expect(foundText()).toContain(t('tower.badgePhotos.counterFind.steps', { count: 2, date: new Date(LATER).toLocaleDateString(readerLocale()) }));
+    // Read again by itself, it says nothing while it reads, and the field and the button stay as they were (the second review:
+    // held, so this is seen while it reads, not after).
+    const refuse = hold();
+    await show([LISTED_ON]);
+    expect(findCounters).toHaveBeenCalledTimes(3);
+    expect(loadingSaid()).toBe(false);
+    expect(nameField()?.readOnly).toBe(false);
+    expect(button('tower.badgePhotos.counterFind.do')?.disabled).toBe(false);
+    // One that cannot be read leaves the page as it was, unsaid — and that it waits on the list is said from the list as drawn,
+    // never from the answer read before it went on.
+    await refuse({ code: 'TIMEOUT', status: 0, title: 'TIMEOUT', detail: 'signal is aborted without reason', retryable: true });
+    expect(found()).toEqual(['Kilima Corner Shop']);
+    expect(alert()).toBeUndefined();
+    expect(foundText()).toContain(t('tower.badgePhotos.counterFind.waiting'));
+    // The same list read again changes nothing: nothing is asked.
+    await show([{ ...LISTED_ON }]);
+    await settle();
+    expect(findCounters).toHaveBeenCalledTimes(3);
+  });
+
+  it('an answer to an older ask is never shown: a search pressed, or words typed, while the page is read again by itself', async () => {
+    let late: (v: unknown) => void = () => undefined;
+    findCounters.mockResolvedValueOnce({ items: [SHOP], total: 1 });
+    await show([LISTED_ON]);
+    await find('mawe');
+    expect(found()).toEqual(['Mawe Shop']);
+    // The list changes: read again by itself, still unanswered when a search is pressed.
+    findCounters.mockImplementationOnce(
+      () =>
+        new Promise((done) => {
+          late = done;
+        }),
+    );
+    await show([]);
+    // Read again by itself: nothing said, nothing held — the field takes words and the button can be pressed.
+    expect(loadingSaid()).toBe(false);
+    expect(nameField()?.readOnly).toBe(false);
+    expect(button('tower.badgePhotos.counterFind.do')?.disabled).toBe(false);
+    findCounters.mockResolvedValueOnce({ items: [HUB], total: 1 });
+    await tap(button('tower.badgePhotos.counterFind.do'));
+    expect(found()).toEqual(['Mawe Sort Hub']);
+    await act(async () => late({ items: [SHOP, HUB], total: 2 }));
+    await settle();
+    expect(found()).toEqual(['Mawe Sort Hub']);
+    // The list changes again, and other words are typed before the answer comes: it is dropped, and nothing is found.
+    findCounters.mockImplementationOnce(
+      () =>
+        new Promise((done) => {
+          late = done;
+        }),
+    );
+    await show([LISTED_ON]);
+    await typeName('mawe s');
+    await act(async () => late({ items: [SHOP, HUB], total: 2 }));
+    await settle();
+    expect(findTable()).toBeNull();
+    expect(text()).not.toContain(none('mawe s'));
+  });
+
+  it('while it reads it says so in words, the field keeps the keyboard, and a second Enter or press asks nothing more', async () => {
+    let answer: (v: unknown) => void = () => undefined;
+    findCounters.mockImplementationOnce(
+      () =>
+        new Promise((done) => {
+          answer = done;
+        }),
+    );
+    await show();
+    await typeName('mawe');
+    await enter();
+    const field = nameField();
+    expect(field?.disabled).toBe(false);
+    expect(field?.readOnly).toBe(true);
+    expect(field?.getAttribute('aria-busy')).toBe('true');
+    expect(loadingSaid()).toBe(true);
+    expect(button('tower.badgePhotos.counterFind.do')?.disabled).toBe(true);
+    await enter();
+    expect(findCounters).toHaveBeenCalledTimes(1);
+    await act(async () => answer({ items: [SHOP, HUB], total: 2 }));
+    await settle();
+    expect(found()).toEqual(['Mawe Shop', 'Mawe Sort Hub']);
+    expect(nameField()?.readOnly).toBe(false);
+    expect(loadingSaid()).toBe(false);
+  });
+
+  it('a page that cannot be read leaves the page shown and says why in the reader’s words; a new search refused takes what was found away', async () => {
+    findCounters.mockResolvedValueOnce({ items: MANY, total: LISTING_PAGE + 1 });
+    await show();
+    await find('mawe');
+    findCounters.mockResolvedValueOnce({ code: 'TIMEOUT', status: 0, title: 'TIMEOUT', detail: 'signal is aborted without reason', retryable: true });
+    await tap(next());
+    expect(findCounters).toHaveBeenLastCalledWith('mawe', LISTING_PAGE);
+    expect(found()).toHaveLength(LISTING_PAGE);
+    expect(alert()).toBe(t('common.listFailed'));
+    // Read again by itself since (the list above changed): what it read is shown — and the refusal, the answer to the arrow
+    // pressed, stays until the next press or typing (the second review: never gone a moment after it was said).
+    await show([LISTED_ON]);
+    await settle();
+    expect(findCounters).toHaveBeenLastCalledWith('mawe', 0);
+    expect(found()).toEqual(['Mawe Shop', 'Mawe Sort Hub']);
+    expect(alert()).toBe(t('common.listFailed'));
+    findCounters.mockResolvedValueOnce(REFUSED);
+    await tap(button('tower.badgePhotos.counterFind.do'));
+    expect(found()).toEqual([]);
+    expect(alert()).toBe(REFUSED.detail);
+  });
+
+  it('a History that gets no answer says so in the reader’s words, never the browser’s', async () => {
+    history.mockResolvedValueOnce({ code: 'NETWORK', status: 0, title: 'NETWORK', detail: 'Failed to fetch', retryable: true });
+    await show();
+    await find('mawe');
+    await tap(historyButtons()[0]);
+    expect(alert()).toBe(t('common.listFailed'));
+    expect(text()).not.toContain('Failed to fetch');
+  });
+
+  it('the server’s own failure is said in the reader’s words too, for the find and for History — never its English (the second review)', async () => {
+    const FAILED = { code: 'INTERNAL', status: 500, title: 'Something went wrong', detail: 'Something went wrong', retryable: true };
+    findCounters.mockResolvedValueOnce(FAILED);
+    await show();
+    await find('mawe');
+    expect(alert()).toBe(t('common.listFailed'));
+    expect(text()).not.toContain('Something went wrong');
+    await tap(button('tower.badgePhotos.counterFind.do'));
+    expect(alert()).toBeUndefined();
+    history.mockResolvedValueOnce(FAILED);
+    await tap(historyButtons()[0]);
+    expect(alert()).toBe(t('common.listFailed'));
+    expect(text()).not.toContain('Something went wrong');
+  });
+
+  it('a changed count or day closes an open History, so what it read is never left beside a newer count; a page read again that changed neither leaves it open', async () => {
+    await show();
+    await find('mawe');
+    await tap(historyButtons()[0]);
+    const reasonSaid = t('tower.badgePhotos.idMissCounters.historyFound', { reason: 'Shown how to read the card.' });
+    expect(text()).toContain(reasonSaid);
+    // The list above changes and the page is read again by itself, the same: History stays open, and is not read again (the
+    // second review: a colleague's look at another shop no longer folds it shut).
+    await show([LISTED_ON]);
+    await settle();
+    expect(findCounters).toHaveBeenCalledTimes(2);
+    expect(historyButtons()[0]?.getAttribute('aria-expanded')).toBe('true');
+    expect(text()).toContain(reasonSaid);
+    expect(history).toHaveBeenCalledTimes(1);
+    // One more step kept: closed.
+    findCounters.mockResolvedValueOnce({ items: [{ ...SHOP, steps: 4 }, HUB], total: 2 });
+    await tap(button('tower.badgePhotos.counterFind.do'));
+    expect(foundText()).toContain(t('tower.badgePhotos.counterFind.steps', { count: 4, date: new Date(LAST).toLocaleDateString(readerLocale()) }));
+    expect(text()).not.toContain(reasonSaid);
+    expect(historyButtons()[0]?.getAttribute('aria-expanded')).toBe('false');
+    expect(history).toHaveBeenCalledTimes(1);
+    // The same count with a later day (twenty kept, the most: a new step only moves the day): closed too.
+    await tap(historyButtons()[0]);
+    expect(text()).toContain(reasonSaid);
+    findCounters.mockResolvedValueOnce({ items: [{ ...SHOP, steps: 4, lastAt: '2026-12-08T07:00:00.000Z' }, HUB], total: 2 });
+    await tap(button('tower.badgePhotos.counterFind.do'));
+    expect(text()).not.toContain(reasonSaid);
+    expect(historyButtons()[0]?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('with a country picked, none found names that country and where it was chosen — and another country picked reads the words again', async () => {
+    findCounters.mockResolvedValueOnce({ items: [], total: 0 });
+    await show([], 'ZM');
+    await find('mawe');
+    expect(text()).toContain(nonePicked('mawe', 'ZM'));
+    expect(text()).not.toContain(none('mawe'));
+    // Another country picked: until the words are read again, what is said is of the country they were looked in (the second
+    // review: held, so it is seen before the answer).
+    const answer = hold();
+    await show([], null);
+    expect(findCounters).toHaveBeenCalledTimes(2);
+    expect(text()).toContain(nonePicked('mawe', 'ZM'));
+    await answer({ items: [SHOP], total: 1 });
+    expect(findCounters).toHaveBeenLastCalledWith('mawe', 0);
+    expect(found()).toEqual(['Mawe Shop']);
+  });
+
+  it('the list above changed, or another country picked, while a search or a page is read: what it brings is read again once it comes (the second review)', async () => {
+    findCounters.mockResolvedValueOnce({ items: MANY, total: LISTING_PAGE + 1 });
+    await show();
+    await find('mawe');
+    // The next page held, and the list above changes meanwhile: nothing more is asked while it is read.
+    const page = hold();
+    await tap(next());
+    expect(findCounters).toHaveBeenCalledTimes(2);
+    await show([LISTED_ON]);
+    await settle();
+    expect(findCounters).toHaveBeenCalledTimes(2);
+    // It comes and is shown — then that page, not the one before it, is read again by itself, once.
+    findCounters.mockResolvedValueOnce({ items: [SHOP], total: LISTING_PAGE + 1 });
+    await page({ items: [HUB], total: LISTING_PAGE + 1 });
+    expect(findCounters).toHaveBeenCalledTimes(3);
+    expect(findCounters).toHaveBeenLastCalledWith('mawe', LISTING_PAGE);
+    expect(found()).toEqual(['Mawe Shop']);
+    expect(loadingSaid()).toBe(false);
+    // A search held, and another country picked meanwhile: what it brings is read again, in that country, and said of it.
+    const search = hold();
+    await tap(button('tower.badgePhotos.counterFind.do'));
+    await show([LISTED_ON], 'TZ');
+    await settle();
+    expect(findCounters).toHaveBeenCalledTimes(4);
+    findCounters.mockResolvedValueOnce({ items: [], total: 0 });
+    await search({ items: [], total: 0 });
+    expect(findCounters).toHaveBeenCalledTimes(5);
+    expect(findCounters).toHaveBeenLastCalledWith('mawe', 0);
+    expect(text()).toContain(nonePicked('mawe', 'TZ'));
+    expect(text()).not.toContain(none('mawe'));
+    // An arrow refused while the list changed: the page still shown is read again, and the refusal stays beside it.
+    findCounters.mockResolvedValueOnce({ items: MANY, total: LISTING_PAGE + 1 });
+    await tap(button('tower.badgePhotos.counterFind.do'));
+    const refused = hold();
+    await tap(next());
+    await show([], 'TZ');
+    await settle();
+    expect(findCounters).toHaveBeenCalledTimes(7);
+    findCounters.mockResolvedValueOnce({ items: [SHOP, HUB], total: 2 });
+    await refused({ code: 'TIMEOUT', status: 0, title: 'TIMEOUT', detail: 'signal is aborted without reason', retryable: true });
+    expect(findCounters).toHaveBeenCalledTimes(8);
+    expect(findCounters).toHaveBeenLastCalledWith('mawe', 0);
+    expect(found()).toEqual(['Mawe Shop', 'Mawe Sort Hub']);
+    expect(alert()).toBe(t('common.listFailed'));
+    // A search refused while the list changed: nothing is left shown, so nothing is owed — the next search is read once.
+    const refusedNew = hold();
+    await tap(button('tower.badgePhotos.counterFind.do'));
+    await show([LISTED_ON], 'TZ');
+    await refusedNew(REFUSED);
+    expect(found()).toEqual([]);
+    expect(alert()).toBe(REFUSED.detail);
+    await tap(button('tower.badgePhotos.counterFind.do'));
+    expect(findCounters).toHaveBeenCalledTimes(10);
+    expect(found()).toEqual(['Mawe Shop', 'Mawe Sort Hub']);
+    // Words typed while a search is held and the list changes: nothing is owed to words no longer asked.
+    const typed = hold();
+    await tap(button('tower.badgePhotos.counterFind.do'));
+    await show([], 'TZ');
+    await typeName('mawe s');
+    await typed({ items: [SHOP], total: 1 });
+    expect(findCounters).toHaveBeenCalledTimes(11);
+    expect(findTable()).toBeNull();
+    await tap(button('tower.badgePhotos.counterFind.do'));
+    expect(findCounters).toHaveBeenCalledTimes(12);
+    expect(findCounters).toHaveBeenLastCalledWith('mawe s', 0);
+  });
+
+  it('none found is said with the words asked; a refusal is said, with no row and no “none”', async () => {
+    findCounters.mockResolvedValueOnce({ items: [], total: 0 });
+    await show();
+    await find('nowhere');
+    expect(text()).toContain(none('nowhere'));
+    // Said to a screen reader too, as the list's own "nothing matches" is.
+    expect([...host.querySelectorAll('[role="status"]')].map((n) => n.textContent)).toContain(none('nowhere'));
+    expect(found()).toEqual([]);
+    findCounters.mockResolvedValueOnce(REFUSED);
+    await find('mawe');
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe(REFUSED.detail);
+    expect(found()).toEqual([]);
+    expect(text()).not.toContain(none('mawe'));
+  });
+
+  it('typing again takes away what was found, “none” and a refusal', async () => {
+    await show();
+    await find('mawe');
+    expect(found()).toHaveLength(2);
+    await typeName('mawe s');
+    expect(found()).toEqual([]);
+    findCounters.mockResolvedValueOnce({ items: [], total: 0 });
+    await tap(button('tower.badgePhotos.counterFind.do'));
+    expect(text()).toContain(none('mawe s'));
+    await typeName('mawe sh');
+    expect(text()).not.toContain(none('mawe s'));
+    findCounters.mockResolvedValueOnce(REFUSED);
+    await tap(button('tower.badgePhotos.counterFind.do'));
+    expect(host.querySelector('[role="alert"]')).toBeTruthy();
+    await typeName('mawe sho');
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('pages: the next page asked with the same words, none when all fit — and a page past the end reads the first again', async () => {
+    findCounters.mockResolvedValueOnce({ items: MANY, total: LISTING_PAGE + 1 });
+    await show();
+    await find('mawe');
+    expect(found()).toHaveLength(LISTING_PAGE);
+    expect(next()).toBeTruthy();
+    findCounters.mockResolvedValueOnce({ items: [SHOP], total: LISTING_PAGE + 1 });
+    await tap(next());
+    expect(findCounters).toHaveBeenLastCalledWith('mawe', LISTING_PAGE);
+    expect(found()).toEqual(['Mawe Shop']);
+    // Read again by itself on that page, with fewer found since: the first page, never "none" (the second review).
+    findCounters.mockResolvedValueOnce({ items: [], total: 2 }).mockResolvedValueOnce({ items: [SHOP, HUB], total: 2 });
+    await show([LISTED_ON]);
+    await settle();
+    expect(findCounters.mock.calls.slice(-2)).toEqual([
+      ['mawe', LISTING_PAGE],
+      ['mawe', 0],
+    ]);
+    expect(found()).toEqual(['Mawe Shop', 'Mawe Sort Hub']);
+    expect(text()).not.toContain(none('mawe'));
+    // All on one page: no pager.
+    await tap(button('tower.badgePhotos.counterFind.do'));
+    expect(findCounters).toHaveBeenLastCalledWith('mawe', 0);
+    expect(found()).toEqual(['Mawe Shop', 'Mawe Sort Hub']);
+    expect(host.querySelector('nav.pager')).toBeNull();
+    // Fewer found since the first page was read: the page past the end gives way to the first, never to "none".
+    findCounters.mockResolvedValueOnce({ items: MANY, total: LISTING_PAGE + 1 });
+    await tap(button('tower.badgePhotos.counterFind.do'));
+    findCounters.mockResolvedValueOnce({ items: [], total: 2 }).mockResolvedValueOnce({ items: [SHOP, HUB], total: 2 });
+    await tap(next());
+    expect(findCounters.mock.calls.slice(-2)).toEqual([
+      ['mawe', LISTING_PAGE],
+      ['mawe', 0],
+    ]);
+    expect(found()).toEqual(['Mawe Shop', 'Mawe Sort Hub']);
+    expect(text()).not.toContain(none('mawe'));
+  });
+});
+
 describe('a driver stopped by staff, and let drive again', () => {
   let host: HTMLElement;
   let stop: ReturnType<typeof vi.fn>;

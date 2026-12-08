@@ -14,10 +14,11 @@ import { ImportByRailDto, RailArrivalDto, RailCollectAnywayDto } from './rail-le
 import { AIR_AGENCIES_SOURCE, airAgenciesOf, ImportAirAnywayDto, ImportAirDto, ImportAirStepDto, type AirAgency } from './air-release.types';
 import { FblDto, FblVerifiedDto } from './fbl-note.types';
 import { checkRailNote } from '../../foundation/carriage-law/rail';
-import type { FleetDriver, FleetManager, FleetSetupRow, FleetStaffStep, IdMissCounterStep } from './fleet.types';
+import type { CounterFoundRow, FleetDriver, FleetManager, FleetSetupRow, FleetStaffStep, IdMissCounterStep } from './fleet.types';
 import { driverShown, sideOf } from './driver-shown';
 import { carrierRefusalsShown, fleetShown } from './fleet-shown';
 import { NearSetting } from './fleet.types';
+import { rowMatches } from './list-page.interceptor';
 import { ConsignmentNoteService } from './consignment-note.service';
 import { DepartureNoteService } from './departure-note.service';
 import { NoteArchiveService } from './note-archive.service';
@@ -8714,6 +8715,40 @@ export class SbgController {
   @Header('Cache-Control', 'private, no-store')
   counterIdMissHistory(@Param('did') did: string): { did: string; items: IdMissCounterStep[] } {
     return { did, items: this.drivers.idMissCounterHistory(did) };
+  }
+
+  /**
+   * 2026-12-07 — A SHOP OR HUB FOUND BY PART OF ITS NAME (the owner: "Still many weaknesses, fix them as well", W1): what is kept
+   * about the ID numbers typed there outlives its row on the list of shops and hubs, and here it is found again to read it.
+   * Every word typed must be in its name now, in any order and any case — never its owner's name, mobile or ID, its DID, zone or
+   * country. Every shop and hub whose name matches is listed, steps or none: "nothing kept" says the name was right and no step
+   * is kept with it. Each row stays in its own country (the reader's countries alone), and only then is the answer paged by the
+   * list interceptor, so a page and its total count what the reader may see: this route reads `q` and never `limit` or `offset`.
+   * A look, not an act: nothing is written and nobody is told. Counts and a date only; History, opened from a row, says the rest.
+   */
+  @Roles('operator')
+  @Get('fleet/counters/find')
+  @Header('Cache-Control', 'private, no-store')
+  findCounters(@Query('q') q?: string): { items: CounterFoundRow[] } {
+    const typed = (q ?? '').trim().slice(0, 120);
+    if (!typed) throw refused('FIELD_REQUIRED', said('refuse.controller.counterNameToFind'), { field: 'q' });
+    const kept = (did: string) => {
+      const steps = this.drivers.idMissCounterHistory(did);
+      return { steps: steps.length, ...(steps[0] ? { lastAt: steps[0].at } : {}), waiting: this.drivers.idMissCounterWaiting(did) };
+    };
+    // Matched on the name alone: the whole record would match its owner, its mobile and its DID too.
+    const rows: CounterFoundRow[] = [
+      ...this.agents
+        .list()
+        .filter((a) => rowMatches({ name: a.shopName }, typed))
+        .map((a) => ({ did: a.did, name: a.shopName, kind: 'shop' as const, country: this.agents.countryOf(a), ...kept(a.did) })),
+      ...this.mdps
+        .list()
+        .filter((m) => rowMatches({ name: m.name }, typed))
+        .map((m) => ({ did: m.did, name: m.name, kind: 'hub' as const, country: this.mdps.countryOf(m), ...kept(m.did) })),
+    ];
+    // What is kept first, the latest first; then by name.
+    return { items: rows.sort((a, b) => (b.lastAt ?? '').localeCompare(a.lastAt ?? '') || a.name.localeCompare(b.name)) };
   }
 
   /**

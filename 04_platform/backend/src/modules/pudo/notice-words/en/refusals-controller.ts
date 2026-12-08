@@ -42,6 +42,7 @@ export const EN_REFUSALS_CONTROLLER = {
   'refuse.controller.counterIdMissesNamed': 'This needs your own staff sign-in — the shared operator key cannot say who is at the keyboard, and what is kept with the shop or hub says who looked into it',
   'refuse.controller.counterReachNamed': 'This needs your own staff sign-in — the shared operator key cannot say who is at the keyboard, and what is kept with the shop or hub says who asked for its number',
   'refuse.controller.badgeNumberToFind': 'Type the driver’s badge number',
+  'refuse.controller.counterNameToFind': 'Type part of the shop’s or hub’s name',
   'refuse.controller.renewedIdNotRunning': 'Recording a renewed card’s number is not running on this server',
   'refuse.controller.onlyTheDriverCarryingTheBag': 'Only the driver carrying the bag finds a shop for it',
   'refuse.controller.onlyTheDriverCarryingTheBag2': 'Only the driver carrying the bag picks the shops for it',

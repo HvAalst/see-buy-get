@@ -135,6 +135,32 @@ describe('staff separated by country, over the wire', () => {
     // A file of every country's notes stays with somebody who works in every country.
     await http().get('/v1/sbg/consignment-notes/export').set(bearer(zara.token)).expect(403);
 
+    // 2026-12-07 — a shop found by part of its name on Badge photos (the owner: "Still many weaknesses, fix them as well", W1):
+    // Kenya's is found by a colleague of every country, whose picker narrows it; she, of Zambia, finds nothing of it — the page
+    // and its total cut after the others are taken out — and its history answers her as a record that does not exist.
+    const hours = { open: '00:00', close: '23:59' };
+    const shopName = `Zara Find ${tag}`;
+    const shopReg = await http()
+      .post('/v1/sbg/agents')
+      .set(bearer(setupKey))
+      .send({
+        shopName, zone: `ZaraFind${tag}`, country: 'KE', location: { lat: -1.286, lng: 36.817 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 },
+        openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: hours },
+        fullName: `${shopName} owner`, nationalId: `ID-ZARA-FIND-${tag}`, mobile: `+2547${tag}8`, deviceImei: `IMEI-ZARA-FIND-${tag}`,
+        requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true },
+      });
+    expect({ status: shopReg.status, refused: shopReg.status === 201 ? undefined : shopReg.body }).toEqual({ status: 201, refused: undefined });
+    const shopDid = shopReg.body.did as string;
+    const findShop = (token: string, page: Record<string, string> = {}) => http().get('/v1/sbg/fleet/counters/find').query({ q: `zara find ${tag}`, ...page }).set(bearer(token));
+    const shopRow = { did: shopDid, name: shopName, kind: 'shop', country: 'KE', steps: 0, waiting: false };
+    expect((await findShop(firstToken).expect(200)).body).toEqual({ items: [shopRow] });
+    expect((await findShop(zara.token).expect(200)).body).toEqual({ items: [] });
+    expect((await findShop(zara.token, { limit: '1' }).expect(200)).body).toEqual({ items: [], total: 0 });
+    expect((await findShop(firstToken).set('x-sbg-country', 'ZM').expect(200)).body).toEqual({ items: [] });
+    expect((await findShop(firstToken).set('x-sbg-country', 'KE').expect(200)).body).toEqual({ items: [shopRow] });
+    await http().get(`/v1/sbg/fleet/counters/${shopDid}/badge-id-misses/history`).set(bearer(zara.token)).expect(404);
+    expect((await http().get(`/v1/sbg/fleet/counters/${shopDid}/badge-id-misses/history`).set(bearer(firstToken)).expect(200)).body).toEqual({ did: shopDid, items: [] });
+
     // 2026-11-03 — a language reviewed per country (the owner: "languages are reviewed per country sbg company"): she writes
     // Zambia's version 2, the apps read it without signing in, and Kenya's is not hers to write.
     await http().put('/v1/sbg/words/sw/ZM/common.save').set(bearer(zara.token)).send({ text: 'Hifadhi hapa' }).expect(200);
@@ -150,7 +176,7 @@ describe('staff separated by country, over the wire', () => {
     await http().put('/v1/sbg/words/am/ET/common.save').set(bearer(tsehay.token)).send({ text: 'ያስቀምጡ' }).expect(200);
     await http().get('/v1/sbg/words/am/ET/reviews').set(bearer(tsehay.token)).expect(200);
     await http().put('/v1/sbg/words/am/KE/common.save').set(bearer(tsehay.token)).send({ text: 'x' }).expect(404);
-    for (const path of ['/v1/sbg/documents', '/v1/sbg/totes', '/v1/sbg/flag-cases', '/v1/sbg/interest']) {
+    for (const path of ['/v1/sbg/documents', '/v1/sbg/totes', '/v1/sbg/flag-cases', '/v1/sbg/interest', '/v1/sbg/fleet/counters/find']) {
       const res = await http().get(path).set(bearer(tsehay.token));
       expect({ path, status: res.status }).toEqual({ path, status: 403 });
     }

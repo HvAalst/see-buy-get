@@ -23,7 +23,8 @@ import { LIVE_READ_GAP_MS, openLive, throttleReads, type LiveState } from '../..
 import { readsAgainLive } from './live';
 import type { ConstraintView } from './logic';
 import type { EntityPricing, EntityRow } from './money';
-import type { ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, BadgeStoppedRow, ClaimDecision, ClaimRow, CounterReach, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, IdMissCounterStep, RiderIdRow, StalledRow } from './queues';
+import type { ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, BadgeStoppedRow, ClaimDecision, ClaimRow, CounterFoundRow, CounterReach, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, IdMissCounterStep, RiderIdRow, StalledRow } from './queues';
+import { LISTING_PAGE } from '../../shared/ui/Listing';
 import type { HoldRow } from './screens/HeldPayPanel';
 import { amount } from './queues';
 import type { RiskLevel, RiskRegisterView, RiskSubject, RiskThreat } from './risks';
@@ -479,6 +480,12 @@ export interface TowerActions {
   letDriverDriveAgain(did: string, reason: string, stoppedAt?: string): Promise<SbgError | null>;
   /** 2026-12-05 — a driver by their badge number, for taking a badge photo off: their row, none, or the refusal. */
   findBadgePhoto(badge: string): Promise<{ items: BadgeFoundRow[] } | SbgError>;
+  /**
+   * 2026-12-07 — shops and hubs found by part of their name (the owner: "Still many weaknesses, fix them as well", W1): a page of
+   * them at `offset`, with how many there are in all, handed to the finder alone; or the refusal. A look, not an act: nothing
+   * busy, nothing said done, no list read again, nothing kept in the state. Nobody signed in: none.
+   */
+  findCounters(q: string, offset: number): Promise<{ items: CounterFoundRow[]; total: number } | SbgError>;
   /**
    * 2026-12-05 — a renewed card's number read off the photo of the ID sent with a badge photo: the first reading, or one in
    * place of the reading waiting (`read`); the second, by somebody else (`confirm`), records it in place of the old number.
@@ -2124,6 +2131,15 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const { data, error } = await client.api.findBadgePhoto(badge);
         if (error) return error;
         return { items: narrow<{ items: BadgeFoundRow[] }>(data)?.items ?? [] };
+      },
+      findCounters: async (q: string, offset: number): Promise<{ items: CounterFoundRow[]; total: number } | SbgError> => {
+        const client = clientRef.current;
+        if (!client) return { items: [], total: 0 };
+        const { data, error } = await client.api.findCounters({ q, limit: LISTING_PAGE, offset });
+        if (error) return error;
+        const page = narrow<{ items?: CounterFoundRow[]; total?: number }>(data);
+        const items = page?.items ?? [];
+        return { items, total: typeof page?.total === 'number' ? page.total : items.length };
       },
       readRenewedId: async (did: string, step: 'read' | 'confirm', idNumber: string, foreignDocument?: boolean): Promise<SbgError | null> => {
         const client = clientRef.current;

@@ -366,6 +366,18 @@ export const enTower = {
   'tower.badgePhotos.idMissCounters.callNote': 'Its number is looked up when you press the button, only while it is on this list; the look is kept with the shop or hub under your name.',
   'tower.badgePhotos.idMissCounters.callNoneShop': 'SeeBuyGet holds no phone number for this shop: reach it another way, then write what you found under “Looked into”.',
   'tower.badgePhotos.idMissCounters.callNoneHub': 'This hub left no phone number: reach it another way, then write what you found under “Looked into”.',
+  // 2026-12-07 — a shop or hub found by part of its name, to read its history after it left that list (the owner: "Still many
+  // weaknesses, fix them as well", W1).
+  'tower.badgePhotos.counterFind.title': 'Find a shop or hub',
+  'tower.badgePhotos.counterFind.lede': 'What is kept about the ID numbers typed at a shop or hub stays after one of us has looked into it: find it by part of its name to read its history.',
+  'tower.badgePhotos.counterFind.label': 'Part of its name',
+  'tower.badgePhotos.counterFind.do': 'Find shops and hubs',
+  'tower.badgePhotos.counterFind.none': 'No shop or hub in the countries you work in has a name that matches “{name}”.',
+  // 2026-12-08 — with a country picked, only that country is looked in (W1's review).
+  'tower.badgePhotos.counterFind.nonePicked': 'No shop or hub in {country} has a name that matches “{name}”. Lists show only the country chosen at the top of the console.',
+  'tower.badgePhotos.counterFind.steps': '{count, plural, one {# step kept, on {date}} other {# steps kept, the latest on {date}}}',
+  'tower.badgePhotos.counterFind.nothing': 'Nothing is kept about the ID numbers typed here.',
+  'tower.badgePhotos.counterFind.waiting': 'On the list above: call it and look into it there.',
   'tower.badgePhotos.stop.title': '{n, plural, one {# driver stopped by staff} other {# drivers stopped by staff}}',
   'tower.badgePhotos.stop.lede': 'No shift starts for these drivers and no counter hands them anything until one of us lets them drive again. Call them or their fleet office, read the history, then let them drive again, or leave them stopped.',
   'tower.badgePhotos.stop.since': 'Stopped since {date}',

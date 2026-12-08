@@ -9,6 +9,7 @@ import { clearCreds, saveCreds } from './api';
 import type { FleetForm } from './fleets';
 import { openTowerApp, runTowerApp, settle, standInServer, STAFF } from './hookHarness';
 import type { BadgePhotoRow } from './queues';
+import { LISTING_PAGE } from '../../shared/ui/Listing';
 
 /*
  * 2026-12-05 — THE CONSOLE'S OWN HOOK, RUN (the owner: "build in the order as recommended", the second of the five): what
@@ -504,6 +505,35 @@ describe('the console, a badge photo said not to be the driver, taken off, or a 
     server.answers.counterHistory = { error: NOT_STAFF };
     expect(await app.act((a) => a.counterHistory('did:glos:shop-mawe'))).toEqual(NOT_STAFF);
     expect(app.state.queueError).toBeNull();
+    await app.stop();
+  });
+
+  // 2026-12-07 — the owner: "Still many weaknesses, fix them as well", W1: a shop or hub found by part of its name.
+  it('shops and hubs found by part of their name: asked with the words and the page, handed back with how many in all — a look, not an act', async () => {
+    const FOUND = { did: 'did:glos:shop-mawe', name: 'Mawe Shop', kind: 'shop', country: 'KE', steps: 3, lastAt: SENT, waiting: false };
+    const REFUSED: SbgError = { code: 'FIELD_REQUIRED', status: 400, title: 'FIELD_REQUIRED', detail: 'Type part of the shop’s or hub’s name', retryable: false };
+    const server = standInServer({ findCounters: { data: { items: [FOUND], total: 21 } } });
+    const app = await runTowerApp(server, { roles: ['vetting'] });
+    // Opening the console asks nothing of it.
+    expect(server.called('findCounters')).toHaveLength(0);
+    server.clear();
+    expect(await app.act((a) => a.findCounters('mawe', 0))).toEqual({ items: [FOUND], total: 21 });
+    expect(server.called('findCounters')).toEqual([[{ q: 'mawe', limit: LISTING_PAGE, offset: 0 }]]);
+    server.clear();
+    await app.act((a) => a.findCounters('mawe', LISTING_PAGE));
+    expect(server.called('findCounters')).toEqual([[{ q: 'mawe', limit: LISTING_PAGE, offset: LISTING_PAGE }]]);
+    // An answer that does not say how many in all: as many as came.
+    server.answers.findCounters = { data: { items: [FOUND] } };
+    expect(await app.act((a) => a.findCounters('mawe', 0))).toEqual({ items: [FOUND], total: 1 });
+    // Refused: the refusal, to the finder alone.
+    server.answers.findCounters = { error: REFUSED };
+    expect(await app.act((a) => a.findCounters('mawe', 0))).toEqual(REFUSED);
+    // A look, not an act: nothing busy, nothing said, no list read again, and nothing found kept in the console's state.
+    expect(app.state.busyId).toBeNull();
+    expect(app.state.done).toBeNull();
+    expect(app.state.queueError).toBeNull();
+    expect(server.called('badgePhotoQueue')).toHaveLength(0);
+    expect(JSON.stringify(app.state)).not.toContain('Mawe Shop');
     await app.stop();
   });
 

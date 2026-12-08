@@ -1348,6 +1348,13 @@ export function createOperatorApi(sbg: SbgClient) {
     letDriverDriveAgain: (did: string, body: { reason: string; by?: string; stoppedAt?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/drive-again', { params: { path: { did } }, body })),
     findBadgePhoto: (badge: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/badge-photos/find', { params: { query: { badge } } })),
+    /**
+     * 2026-12-07 — shops and hubs found by part of their name (the owner: "Still many weaknesses, fix them as well", W1), to read
+     * a history after the shop or hub left the list: a page of them, in the reader's countries, with how many steps are kept.
+     * `limit` and `offset` are the list interceptor's, not in the contract (as agentsPage).
+     */
+    findCounters: (ask: { q: string; limit: number; offset: number }) =>
+      sbg.request((c) => c.GET('/v1/sbg/fleet/counters/find', { params: { query: pageQuery(ask) } } as never)),
     readRenewedId: (did: string, body: { idNumber: string; foreignDocument?: boolean; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/renewed-id', { params: { path: { did } }, body })),
     confirmRenewedId: (did: string, body: { idNumber: string; foreignDocument?: boolean; by?: string }) =>

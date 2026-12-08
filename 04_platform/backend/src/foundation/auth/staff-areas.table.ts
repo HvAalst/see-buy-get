@@ -1058,6 +1058,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/fleet/counters/:did/reach': 'vetting',
   // 2026-12-06 — and its history, every step kept with it and by whom ("fix all as recommended", the fourth): the same staff.
   'GET sbg/fleet/counters/:did/badge-id-misses/history': 'vetting',
+  // 2026-12-07 — and found by part of its name once it left that list ("Still many weaknesses", W1): the same staff.
+  'GET sbg/fleet/counters/find': 'vetting',
   'POST sbg/fleet/drivers/:did/renewed-id': 'vetting',
   'POST sbg/fleet/drivers/:did/renewed-id/confirm': 'vetting',
   'POST sbg/fleet/drivers/:did/kyc-decision': 'vetting',

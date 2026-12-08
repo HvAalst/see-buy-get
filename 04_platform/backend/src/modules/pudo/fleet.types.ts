@@ -643,6 +643,27 @@ export class IdMissCounterStep {
 }
 
 /**
+ * 2026-12-07 — A SHOP OR HUB FOUND BY PART OF ITS NAME (the owner: "Still many weaknesses, fix them as well", W1): on Badge
+ * photos, so its history can be read after it left the list of shops and hubs where ID numbers typed were not the drivers'.
+ * What is kept with it in counts and a date only: never a step's words, who did it, a number, a phone or a driver.
+ */
+export class CounterFoundRow {
+  /** The shop's or hub's DID: the key its counter steps are kept under. */
+  did: string;
+  /** Its name now. */
+  name: string;
+  kind: 'shop' | 'hub';
+  /** Where it is (countryOf): staff of that country find it. */
+  country: string;
+  /** How many steps are kept with it about the ID numbers typed there: its latest 20 at most. */
+  steps: number;
+  /** When the latest step was written; none when nothing is kept. */
+  lastAt?: string;
+  /** Whether it waits on the list of shops and hubs now. */
+  waiting: boolean;
+}
+
+/**
  * 2026-12-06 — ONE STEP IN A DRIVER'S BADGE PHOTO HISTORY (DriverService.badgePhotoHistory): what was done, when, by whom and
  * why, for staff alone. Written as it happens and never changed; never a number and never a photo; deleted with the account.
  */

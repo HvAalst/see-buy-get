@@ -140,6 +140,8 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/fleet/counters/:did/reach': record('counter', 'did'),
   // 2026-12-06 — and its history ("fix all as recommended", the fourth): staff of the country the shop or hub is in.
   'GET sbg/fleet/counters/:did/badge-id-misses/history': record('counter', 'did'),
+  // 2026-12-07 — shops and hubs found by part of their name ("Still many weaknesses", W1): each where it is, as on the list.
+  'GET sbg/fleet/counters/find': list({ at: 'items', row: { field: 'country' } }),
   // 2026-12-05 — a driver by their badge number: shown where their country is the reader's.
   'GET sbg/fleet/drivers/badge-photos/find': list({ at: 'items', row: { of: 'driver', id: 'did' } }),
   'GET sbg/fleet/papers/couriers/:did/contact': record('driver', 'did'),

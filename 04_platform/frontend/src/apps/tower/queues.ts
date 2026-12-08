@@ -461,6 +461,24 @@ export interface CounterReach {
 }
 
 /**
+ * 2026-12-07 — A SHOP OR HUB FOUND BY PART OF ITS NAME (the owner: "Still many weaknesses, fix them as well", W1): what is kept
+ * with it in a count and a date, and whether it waits on the list now. Never a step's words, who did it, a number or a phone:
+ * History, opened from the row, reads the steps.
+ */
+export interface CounterFoundRow {
+  did: string;
+  name: string;
+  kind: 'shop' | 'hub';
+  country: string;
+  /** How many steps are kept with it: its latest 20 at most. */
+  steps: number;
+  /** When the latest was written; none when nothing is kept. */
+  lastAt?: string;
+  /** Whether it waits on the list of shops and hubs now. */
+  waiting: boolean;
+}
+
+/**
  * 2026-12-05 — a driver found by their badge number, for one of us taking a badge photo off: the photo counters show now,
  * one they said is not them, or that it was taken off and why.
  */
