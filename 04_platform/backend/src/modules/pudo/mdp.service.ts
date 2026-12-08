@@ -2070,6 +2070,12 @@ export class MdpService {
   /** 2026-12-08 — the moves owed on a hub's floor, oldest first. */
   movesOf(mdpId: string): HubMove[] {
     this.require(mdpId);
+    // A bag held for its seal that operations has since released is off the list: there is nothing left to keep apart.
+    for (const m of [...this.hubMoves.values()]) {
+      if (m.mdpId !== mdpId || m.kind !== 'held' || !m.bag) continue;
+      const bag = this.totes.byCodeMaybe(m.bag);
+      if (bag && !bag.held) this.hubMoves.delete(m.moveId);
+    }
     return [...this.hubMoves.values()].filter((m) => m.mdpId === mdpId).sort((a, b) => a.at.localeCompare(b.at) || a.moveId.localeCompare(b.moveId));
   }
 

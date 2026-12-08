@@ -441,6 +441,9 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     await http().post(`/v1/sbg/mdps/${hub.mdpId}/moves/${moved.moveId}/done`).set(elsewhere.token).expect(403);
     await http().post(`/v1/sbg/mdps/${elsewhere.mdpId}/moves/${moved.moveId}/done`).set(elsewhere.token).expect(201);
     expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/moves`).set(hub.token).expect(200)).body.items).toHaveLength(ids.length);
+    // Released by operations, the bag held for its seal is off the list on every phone: there is nothing left to keep apart.
+    await http().post(`/v1/sbg/ops/tamper/${sealed}/release`).set(operator).send({ reason: 'The hub read the seal again with signal: it was the right one', by: 'Halima at operations' }).expect(201);
+    expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/moves`).set(hub.token).expect(200)).body.items.map((m: { moveId: string }) => m.moveId)).toEqual(ids.filter((x) => x !== held.moveId));
     for (const id of [...ids, moved.moveId]) await http().post(`/v1/sbg/mdps/${hub.mdpId}/moves/${id}/done`).set(hub.token).expect(201);
     expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/moves`).set(hub.token).expect(200)).body.items).toEqual([]);
     expect((await load(first.toteCode)).body.detail ?? '').not.toMatch(/make the moves asked/);
