@@ -53,6 +53,7 @@ import { COLD_CHAIN_BAND, coldClash, coldClashSaid, freightBand, isTempBreach, l
 import { MediaService } from './media.service';
 import { MarketPulseStore } from './market-pulse.store';
 import { DEFAULT_MAX_MULTIPLIER, DEFAULT_MIN_MULTIPLIER, toteCapacityOf, VEHICLE_SPEC } from './fleet.config';
+import { bagPlacesOf } from './hub-level';
 import { Router, ROUTER } from './router';
 import { groupOf, laneDrive, lanesOf, tripKmh, type LaneDrive, type LaneTrip } from './lane-times';
 import { handedAt } from './observed-at';
@@ -1542,6 +1543,10 @@ export class DispatchService {
     }
     if (offer.kind === 'tote' && this.remainingTotes(offer.driverDid) < 1) {
       throw refused('CAPACITY_EXCEEDED', said('refuse.dispatch.yourVehicleCarriesAllBags', { vehicleClass: vehicleKindSaid(vehicle.vehicleClass), capacity: this.toteCapacityOf(vehicle) }));
+    }
+    // 2026-12-08 — a big bag (hub plan part 3) needs the places of the standard bags it holds.
+    if (offer.kind === 'tote' && this.remainingTotes(offer.driverDid) < this.bagPlacesFor(offer.ref)) {
+      throw refused('CAPACITY_EXCEEDED', said('refuse.dispatch.bigBagNeedsPlaces', { code: offer.ref, places: this.bagPlacesFor(offer.ref), free: this.remainingTotes(offer.driverDid) }));
     }
     // S31/S32: re-check the load's required capabilities AND equipment against the driver's CURRENT vehicle —
     // coupling is re-assignable, so what held when the offer was made (suggest → vehicleCanCarry) may not hold
@@ -3567,7 +3572,7 @@ export class DispatchService {
     if (tote.status !== 'available') return said('pickupAhead.refused.reason.status', { status: said(`bag.status.${tote.status}` as NoticeKey) });
     if (this.atHubDown(tote.locationId)) return said('pickupAhead.refused.reason.hubDown');
     if (tote.weightKg > this.remainingCapacity(driverDid)) return said('pickupAhead.refused.reason.tooHeavy', { kg: tote.weightKg });
-    if (this.remainingTotes(driverDid) < 1) return said('pickupAhead.refused.reason.noPlace');
+    if (this.remainingTotes(driverDid) < bagPlacesOf(tote.capacityUnits)) return said('pickupAhead.refused.reason.noPlace');
     const need = this.loadRequirements('tote', code);
     if (need.capabilities.some((cap) => !vehicle[cap]) || !DispatchService.hasEquipmentFor(vehicle, need.equipment) || (need.bulk && !vehicle.carriesBulk) || (need.fragile && !vehicle.allowsFragile)) {
       return said('pickupAhead.refused.reason.cannotCarry');
@@ -3700,8 +3705,15 @@ export class DispatchService {
     const vehicle = this.fleet.vehicleForDriver(driverDid);
     if (!vehicle) return 0;
     // 2026-11-05 — a bag place promised by taking parcels on ahead is taken too.
-    const held = this.bagsHeldBy(driverDid).length + (this.aheadOf?.(driverDid).bags ?? 0);
+    // 2026-12-08 — hub plan part 3: a bag bigger than a standard one (a sort centre's roll cage) takes the places of the
+    // standard bags it holds.
+    const held = this.bagsHeldBy(driverDid).reduce((n, t) => n + bagPlacesOf(t.capacityUnits), 0) + (this.aheadOf?.(driverDid).bags ?? 0);
     return Math.max(0, this.toteCapacityOf(vehicle) - held);
+  }
+
+  /** 2026-12-08 — how many of a vehicle's bag places a bag takes: one, or more for a bag bigger than a standard one. */
+  bagPlacesFor(code: string): number {
+    return bagPlacesOf(this.totes.byCodeMaybe(code)?.capacityUnits);
   }
 
   /**
@@ -6096,7 +6108,7 @@ export class DispatchService {
     // 2026-11-01 — a load bigger than the load space the fleet declared: not offered. Unknown space is not a refusal.
     if (volumeRefusal(load.volumeM3, vehicle)) return false;
     // A bag needs a bag space, not just kilos — otherwise the offer list keeps offering bags to a full boot.
-    if (load.kind === 'tote' && remainingTotes < 1) return false;
+    if (load.kind === 'tote' && remainingTotes < this.bagPlacesFor(load.ref)) return false;
     if (load.fragile && !vehicle.allowsFragile) return false;
     if (load.bulk && !vehicle.carriesBulk) return false;
     // S31: the vehicle must satisfy EVERY capability the load's cargo requires (perishable → cold chain,

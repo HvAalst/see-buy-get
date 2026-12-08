@@ -64,7 +64,11 @@ export class ShopStaffService {
     private readonly persons: PersonService,
     private readonly auth: AuthService,
     private readonly mdps: MdpService,
-  ) {}
+  ) {
+    // 2026-12-08 — a hub's level counts its people (hub plan part 3): those working or asked, as its limit counts them.
+    // A hub's people for its level (hub plan part 3): those working its floor — an invitation not yet taken up is nobody yet.
+    this.mdps.registerPeople((hubDid) => this.live(hubDid).filter((m) => m.kind === 'hub' && m.joinedAt).length);
+  }
 
   /** The shop's people, and who is invited. The owner's. */
   list(shopDid: string): ShopStaffView[] {

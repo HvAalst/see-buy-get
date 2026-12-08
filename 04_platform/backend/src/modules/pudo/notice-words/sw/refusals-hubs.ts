@@ -112,4 +112,7 @@ export const SW_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.bayTaken': '{bay} tayari ni sehemu ya {stop}: kipe kituo hiki sehemu yake',
   'refuse.mdp.movesOwed': 'Mfuko {code}: fanya kwanza uhamisho ulioombwa kwa ajili yake ({count}), na uguse Nimemaliza kwa kila mmoja. Kisha uupakie',
   'refuse.mdp.moveDoneStaff': 'Watu wa kituo wenyewe ndio husema uhamisho sakafuni umefanyika: wafanyakazi husoma uhamisho na hawabadilishi chochote',
+  'refuse.mdp.doorsWrong': 'Sema kituo kinapakia na kushusha kwenye milango mingapi: namba kamili kuanzia {min} hadi {max}',
+  'refuse.mdp.bagUnitsWrong': 'Mfuko wa kituo hiki hubeba idadi kamili ya vipimo kuanzia {min} (mfuko wa kawaida) hadi {max}, kiwango cha juu nchi inachoruhusu',
+  'refuse.mdp.bigBagNeedsPlaces': 'Mfuko {code} ni mfuko mkubwa: unachukua nafasi {places} za mifuko, na gari hili lina nafasi {free} tupu',
 };

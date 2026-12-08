@@ -26,7 +26,7 @@ import { CargoNature, VehicleCapability } from './cargo.types';
 import { countryOfSite, requireCountryCode } from './country';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
-import { GeoPoint, HubBaysView, HubBayView, HubMoveView, HubPapers, HubSortBag, HubSortComing, HubSortParcel, HubSortStop, HubSortTable, HubSpaceView, Mdp, NextHop, Parcel, SiteToolsView, Tote, type HubMoveKind } from './pudo.types';
+import { GeoPoint, HubBaysView, HubBayView, HubLevelView, HubMoveView, HubPapers, HubSortBag, HubSortComing, HubSortParcel, HubSortStop, HubSortTable, HubSpaceView, Mdp, NextHop, Parcel, SiteToolsView, Tote, type HubMoveKind } from './pudo.types';
 import type { SayWhy } from './notice-words/refuse';
 
 /** 2026-12-08 — a bay's name: letters and numbers, a space, a dot, a dash or a slash between, as painted at the bay. */
@@ -87,6 +87,7 @@ import { clockAt, clocksOfCountry } from './fleet-clock';
 import { NotificationService } from './notification.service';
 import { HubDrop, HubFloorBook, spaceProblem, THROUGH_DAYS, THROUGH_DAYS_FULL, withDay, type HubDay } from './hub-space';
 import { BAG_CAPACITY_UNITS, SIZE_UNITS } from './pudo.config';
+import { DOORS_MAX, DOORS_MIN, bagPlacesOf, capacityOf, hubLevelOf } from './hub-level';
 import { at as momentAt, clock, countryName, money, noticeOf, said, type Said, type SayValue } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
 import { refused } from './notice-words/refuse';
@@ -230,6 +231,13 @@ export class MdpService {
   /** Registered rather than injected: dispatch reads the hub. Without it a bag is weighed against an empty vehicle. */
   registerRoom(fn: (driverDid: string) => number | undefined): void {
     this.roomOf = fn;
+  }
+
+  /** 2026-12-08 — how many people a hub has added, working or asked (ShopStaffService registers it: it sits above this). */
+  private peopleOf?: (hubDid: string) => number;
+
+  registerPeople(fn: (hubDid: string) => number): void {
+    this.peopleOf = fn;
   }
 
   /** 2026-11-03 — why a bag cannot go beside the cold loads on a driver's vehicle (DispatchService.coldRefusal). */
@@ -716,7 +724,7 @@ export class MdpService {
       if (t.closureId || !t.destinationNodeId || t.destinationNodeId === mdpId) continue;
       const named = this.stopNamed(t.destinationNodeId);
       if (named) stopOf(t.destinationNodeId, named.kind, named.label);
-      bags.push({ code: t.code, toteId: t.toteId, to: t.destinationNodeId, ...(t.throughTo ? { through: t.throughTo } : {}), units: t.unitsUsed });
+      bags.push({ code: t.code, toteId: t.toteId, to: t.destinationNodeId, ...(t.throughTo ? { through: t.throughTo } : {}), units: t.unitsUsed, ...(t.capacityUnits ? { capacity: capacityOf(t) } : {}) });
     }
     const parcels: HubSortParcel[] = [];
     let cut = false;
@@ -768,6 +776,56 @@ export class MdpService {
     mdp.stopBays = Object.keys(next).length ? next : undefined;
     this.mdps.set(mdp.mdpId, mdp);
     return this.baysOf(mdpId);
+  }
+
+  /**
+   * 2026-12-08 — A HUB'S LEVEL (hub plan part 3, D1): worked out from what it declares and the people it has, never typed.
+   * The owner counts as one person, beside the people they added.
+   */
+  levelOf(mdpId: string): HubLevelView {
+    const mdp = this.require(mdpId);
+    const people = 1 + (this.peopleOf?.(mdp.did) ?? 0);
+    const doors = mdp.doors ?? DOORS_MIN;
+    const sortPerDay = typeof mdp.sortPerDay === 'number' ? mdp.sortPerDay : undefined;
+    return {
+      mdpId,
+      level: hubLevelOf({ sortPerDay, people, doors }),
+      ...(sortPerDay !== undefined ? { sortPerDay } : {}),
+      people,
+      doors,
+      bagUnits: this.bagUnitsOf(mdp),
+      bagUnitsMin: BAG_CAPACITY_UNITS,
+      bagUnitsMax: this.bagUnitsMaxOf(mdp),
+    };
+  }
+
+  /** The bags a hub opens, in units: its own size, never above what its country allows now. */
+  bagUnitsOf(mdp: Mdp): number {
+    const own = mdp.bagUnits && mdp.bagUnits > BAG_CAPACITY_UNITS ? mdp.bagUnits : BAG_CAPACITY_UNITS;
+    return Math.min(own, this.bagUnitsMaxOf(mdp));
+  }
+
+  private bagUnitsMaxOf(mdp: Mdp): number {
+    return Math.max(BAG_CAPACITY_UNITS, this.entities.hubBagUnitsMaxFor(this.entityIdOrNone(mdp)));
+  }
+
+  /**
+   * 2026-12-08 — ITS OWNER SAYS HOW MANY DOORS IT HAS AND HOW BIG ITS BAGS ARE (hub plan part 3). Refused before anything is
+   * written. A bag already opened keeps its size; only bags opened from now take the new one.
+   */
+  setLevelFacts(mdpId: string, facts: { doors: number; bagUnits: number }): HubLevelView {
+    const mdp = this.require(mdpId);
+    if (!Number.isInteger(facts.doors) || facts.doors < DOORS_MIN || facts.doors > DOORS_MAX) {
+      throw refused('VALIDATION_FAILED', said('refuse.mdp.doorsWrong', { min: DOORS_MIN, max: DOORS_MAX }), { field: 'doors' });
+    }
+    const most = this.bagUnitsMaxOf(mdp);
+    if (!Number.isInteger(facts.bagUnits) || facts.bagUnits < BAG_CAPACITY_UNITS || facts.bagUnits > most) {
+      throw refused('VALIDATION_FAILED', said('refuse.mdp.bagUnitsWrong', { min: BAG_CAPACITY_UNITS, max: most }), { field: 'bagUnits' });
+    }
+    mdp.doors = facts.doors === DOORS_MIN ? undefined : facts.doors;
+    mdp.bagUnits = facts.bagUnits === BAG_CAPACITY_UNITS ? undefined : facts.bagUnits;
+    this.mdps.set(mdp.mdpId, mdp);
+    return this.levelOf(mdpId);
   }
 
   /** Its owner has said both numbers. */
@@ -1238,7 +1296,7 @@ export class MdpService {
     const hub = this.working(mdpId);
     // Round 39 — a new tote is new work: not without the hub's security declaration in force.
     this.declarations?.assertHubMayOpen(hub.did, hub.name);
-    return this.totes.register(mdpId);
+    return this.totes.register(mdpId, this.bagUnitsOf(hub));
   }
 
   // --- bag flow at a SHOP (tote genesis at the origin PUDO) ---
@@ -1679,11 +1737,19 @@ export class MdpService {
     if (fleet) {
       // Claimed OR carried. Counting claims alone let a driver be handed bag after bag across a counter
       // while the vehicle's capacity read zero — a physical limit that could be exceeded silently.
-      const held = this.totes.list().filter((t) => (t.claimedBy === fleet.driverDid || t.carriedBy === fleet.driverDid) && (t.status === 'claimed' || t.status === 'in_transit')).length;
+      // 2026-12-08 — hub plan part 3: a big bag takes the places of the standard bags it holds.
+      const held = this.totes
+        .list()
+        .filter((t) => (t.claimedBy === fleet.driverDid || t.carriedBy === fleet.driverDid) && (t.status === 'claimed' || t.status === 'in_transit'))
+        .reduce((n, t) => n + bagPlacesOf(t.capacityUnits), 0);
       const capacity = toteCapacityOf(fleet.vehicle);
       const alreadyMine = pending.claimedBy === fleet.driverDid || pending.carriedBy === fleet.driverDid;
       if (!alreadyMine && held >= capacity) {
         throw refused('CAPACITY_EXCEEDED', said('refuse.mdp.holdFull', { vehicle: vehicleClassSaid(fleet.vehicle.vehicleClass), capacity, code }));
+      }
+      const places = bagPlacesOf(pending.capacityUnits);
+      if (!alreadyMine && held + places > capacity) {
+        throw refused('CAPACITY_EXCEEDED', said('refuse.mdp.bigBagNeedsPlaces', { code, places, free: capacity - held }));
       }
     }
     // 2026-12-03 — A DRIVER LOADING IT THEMSELVES IS AT THE BAG (the owner: "someone on a sofa can just try writing codes to
@@ -1969,7 +2035,7 @@ export class MdpService {
     const keptFits = Boolean(keptIn && keptIn.status === 'filling' && !keptIn.closureId && keptIn.locationId === mdpId && keptIn.destinationNodeId === next.id && (keptIn.throughTo ?? '') === (through ?? '') && this.totes.fits(keptIn, parcel.size) && this.bagAccepts(nature, keptIn.parcels));
     let tote = keptFits ? keptIn : this.totes.findFilling(mdpId, next.id, parcel.size, (parcels) => this.bagAccepts(nature, parcels), through);
     if (!tote) {
-      tote = this.totes.register(mdpId);
+      tote = this.totes.register(mdpId, this.bagUnitsOf(mdp));
       this.totes.assign(tote.code, next.id, next.label);
       if (through) this.totes.markThrough(tote.code, through, this.mdps.get(through)?.name ?? through);
     }

@@ -24,6 +24,7 @@ import {
   fillPct,
   flagLabel,
   groupFlags,
+  hubLevelLine,
   hubSpaceLine,
   ratingLabel,
   slotsLabel,
@@ -436,6 +437,8 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
                     {(hub.zones ?? []).join(', ') || '—'} · {t('tower.network.freeBags', { n: free })}
                     {/* 2026-11-02 — its floor against its space: "full — bags wait" where nothing more is sent to it. */}
                     {hubSpaceLine(hub.space, t) ? ` · ${hubSpaceLine(hub.space, t)}` : ''}
+                    {/* 2026-12-08 — its level and bag size (hub plan part 3). */}
+                    {hubLevelLine(hub.level, t) ? ` · ${hubLevelLine(hub.level, t)}` : ''}
                     {hub.gln ? <> · <Abbreviated text={t('tower.network.gln', { gln: hub.gln })} /></> : null}
                     {hub.counter && !hub.counter.stoppedAt ? ` · ${t('tower.network.handsOut')}` : ''}
                     {/* 2026-11-11 — a hub down (ISO 28000 gap 12): said in red, with why. */}

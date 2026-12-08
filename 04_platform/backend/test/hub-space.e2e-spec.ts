@@ -181,6 +181,8 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     // ITS PEOPLE read it, and are refused its saying — the owner's door.
     const phone = `+2547${digits()}3`;
     const added = (await http().post('/v1/sbg/hub/staff').set(hub.token).send({ phone, name: 'Otieno' }).expect(201)).body;
+    // 2026-12-08 — invited is nobody yet: the hub's level counts the people working its floor.
+    expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/level`).set(hub.token).expect(200)).body.people).toBe(1);
     const asked = await http().post('/v1/sbg/auth/phone/request').send({ phone }).expect(201);
     await http().post('/v1/sbg/auth/phone/verify').send({ phone, code: asked.body.code }).expect(201);
     const email = `sakafu${digits()}@example.com`;
@@ -190,6 +192,9 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     const staff = bearer((await http().post(`/v1/sbg/hubs/${hub.did}/staff-session`).set(person).expect(201)).body.token.access_token as string);
     expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/space`).set(staff).expect(200)).body).toMatchObject({ bagPlaces: 10, sortPerDay: 100 });
     expect((await http().put(`/v1/sbg/mdps/${hub.mdpId}/space`).set(staff).send({ bagPlaces: 99, sortPerDay: 999 }).expect(403)).body.detail).toMatch(/owner/);
+    // Joined, they count, and read the level; its doors and bag size are the owner's to say.
+    expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/level`).set(staff).expect(200)).body).toMatchObject({ people: 2 });
+    await http().put(`/v1/sbg/mdps/${hub.mdpId}/level`).set(staff).send({ doors: 2, bagUnits: 10 }).expect(403);
     expect(await spaceOf(hub)).toMatchObject({ bagPlaces: 10, sortPerDay: 100 });
 
     // ONE THAT NEVER SAID IS NEVER FULL: a bag on its floor, and the next bag for it is offered all the same.
@@ -204,6 +209,49 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     expect(await spaceOf(never)).toMatchObject({ declared: false, inbound: 1, onFloor: 1, floorFull: false, noRoom: false });
     const second = await aClosedBag(from, to, zone);
     expect((await bag(second.code)).waitsForRoom).toBeUndefined();
+  });
+
+  it('2026-12-08 — has a level worked out from what it declares and its people, never typed; its owner says its doors and bag size, within what its country allows', async () => {
+    const hub = await aHub(`Level Hub ${tag}`, [`LevelZ${tag}`]);
+    const levelOf = async (who: Auth = hub.token) => (await http().get(`/v1/sbg/mdps/${hub.mdpId}/level`).set(who).expect(200)).body;
+    // A new hub of one person, one door, no day said: thin, with a standard bag.
+    expect(await levelOf()).toMatchObject({ mdpId: hub.mdpId, level: 'thin', people: 1, doors: 1, bagUnits: 10, bagUnitsMin: 10, bagUnitsMax: 40 });
+    expect((await levelOf()).sortPerDay).toBeUndefined();
+    // Saying it sorts 500 a day makes it standard; staff read the same.
+    await http().put(`/v1/sbg/mdps/${hub.mdpId}/space`).set(hub.token).send({ bagPlaces: 20, sortPerDay: 500 }).expect(200);
+    expect(await levelOf(operator)).toMatchObject({ level: 'standard', sortPerDay: 500 });
+    // Another hub reads nothing of it and says nothing for it; staff say nothing in its name.
+    const other = await aHub(`Level Other ${tag}`, [`LevelOtherZ${tag}`]);
+    await http().get(`/v1/sbg/mdps/${hub.mdpId}/level`).set(other.token).expect(403);
+    await http().put(`/v1/sbg/mdps/${hub.mdpId}/level`).set(other.token).send({ doors: 2, bagUnits: 10 }).expect(403);
+    await http().put(`/v1/sbg/mdps/${hub.mdpId}/level`).set(operator).send({ doors: 2, bagUnits: 10 }).expect(403);
+    // Out of bounds is refused before anything is written: no door, half a door, a bag smaller than standard, a bag above the country's most.
+    await http().put(`/v1/sbg/mdps/${hub.mdpId}/level`).set(hub.token).send({ doors: 0, bagUnits: 10 }).expect(400);
+    await http().put(`/v1/sbg/mdps/${hub.mdpId}/level`).set(hub.token).send({ doors: 1.5, bagUnits: 10 }).expect(400);
+    await http().put(`/v1/sbg/mdps/${hub.mdpId}/level`).set(hub.token).send({ doors: 1, bagUnits: 9 }).expect(400);
+    expect((await http().put(`/v1/sbg/mdps/${hub.mdpId}/level`).set(hub.token).send({ doors: 1, bagUnits: 50 }).expect(400)).body).toMatchObject({ code: 'VALIDATION_FAILED', params: { field: 'bagUnits' } });
+    expect(await levelOf()).toMatchObject({ level: 'standard', doors: 1, bagUnits: 10 });
+    // Two doors make it a sort centre; its bags hold 40 units from now.
+    expect((await http().put(`/v1/sbg/mdps/${hub.mdpId}/level`).set(hub.token).send({ doors: 2, bagUnits: 40 }).expect(200)).body).toMatchObject({ level: 'sort_centre', doors: 2, bagUnits: 40 });
+    const opened = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/totes`).set(hub.token).expect(201)).body;
+    expect(app.get(ToteService).requireByCode(opened.code).capacityUnits).toBe(40);
+    // Its country allows more: 50 is taken. Lowered again, the hub's bags never exceed what the country allows now.
+    const entityId = 'sbg-ke';
+    try {
+      await http().post(`/v1/sbg/entities/${entityId}/hub-bag-units-max`).set(operator).send({ units: 60 }).expect(201);
+      expect((await http().put(`/v1/sbg/mdps/${hub.mdpId}/level`).set(hub.token).send({ doors: 2, bagUnits: 50 }).expect(200)).body).toMatchObject({ bagUnits: 50, bagUnitsMax: 60 });
+      await http().post(`/v1/sbg/entities/${entityId}/hub-bag-units-max`).set(operator).send({ units: 30 }).expect(201);
+      expect(await levelOf()).toMatchObject({ bagUnits: 30, bagUnitsMax: 30 });
+      // The country's knob has its own bounds.
+      await http().post(`/v1/sbg/entities/${entityId}/hub-bag-units-max`).set(operator).send({ units: 9 }).expect(400);
+      await http().post(`/v1/sbg/entities/${entityId}/hub-bag-units-max`).set(operator).send({ units: 201 }).expect(400);
+    } finally {
+      await http().post(`/v1/sbg/entities/${entityId}/hub-bag-units-max`).set(operator).send({ units: 40 });
+    }
+    // Back to one door and a standard bag: it is standard again (500 a day), and a bag opened now is standard.
+    expect((await http().put(`/v1/sbg/mdps/${hub.mdpId}/level`).set(hub.token).send({ doors: 1, bagUnits: 10 }).expect(200)).body).toMatchObject({ level: 'standard', doors: 1, bagUnits: 10 });
+    const plain = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/totes`).set(hub.token).expect(201)).body;
+    expect(app.get(ToteService).requireByCode(plain.code).capacityUnits).toBeUndefined();
   });
 
   it('counts what stands on the floor — bags waiting to be sorted and bags going out, never a flat empty one — and sends the next bag to another hub for the zone when it is full; with none, it waits, is offered to nobody, and its holder is told once — and goes on when the owner raises the places', async () => {

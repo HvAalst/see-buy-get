@@ -102,6 +102,9 @@ describe('bags', () => {
     expect(fillPercent(0)).toBe(0);
     expect(fillPercent(3)).toBe(30);
     expect(fillPercent(14)).toBe(100);
+    // 2026-12-08 — a bigger bag fills against its own size (hub plan part 3).
+    expect(fillPercent(14, 40)).toBe(35);
+    expect(fillPercent(3, 5)).toBe(30);
   });
 
   it('status filters: filling / free / loadable (at the hub, not gone, and non-empty — a closed bag too)', () => {

@@ -76,9 +76,10 @@ export function swatchIndex(id: string | undefined | null): number {
 
 /* ------------------------------------------------------------------ bags -- */
 
-/** Bag fill against BAG_CAPACITY_UNITS (10) — the legacy bar formula, clamped. */
-export function fillPercent(unitsUsed: number): number {
-  return Math.min(100, Math.round((unitsUsed / 10) * 100));
+/** Bag fill against its own size — a standard bag holds 10 units; a bigger one (hub plan part 3) its own — clamped. */
+export function fillPercent(unitsUsed: number, capacityUnits?: number): number {
+  const capacity = capacityUnits && capacityUnits > 10 ? capacityUnits : 10;
+  return Math.min(100, Math.round((unitsUsed / capacity) * 100));
 }
 
 export function fillingBags(totes: ToteView[] | null): ToteView[] {

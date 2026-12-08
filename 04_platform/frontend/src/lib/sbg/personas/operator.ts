@@ -176,6 +176,8 @@ export function createOperatorApi(sbg: SbgClient) {
     setRunPay: (entityId: string, mode: 'bag' | 'km') => sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/run-pay', { params: { path: { entityId } }, body: { mode } })),
     /** 2026-11-12 — the owner's D3: how many times the list figure a hub may set its fees to before staff approve. */
     setHubFeeCeiling: (entityId: string, multiple: number) => sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/hub-fee-ceiling', { params: { path: { entityId } }, body: { multiple } })),
+    /** 2026-12-08 — the most units a hub's bag may hold in this country (hub plan part 3); a standard bag holds 10. */
+    setHubBagUnitsMax: (entityId: string, units: number) => sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/hub-bag-units-max', { params: { path: { entityId } }, body: { units } })),
     /** Hubs that asked for fees above the ceiling, waiting for staff. */
     hubFeesAsked: () => sbg.request((c) => c.GET('/v1/sbg/hub-fees', {})),
     /** Approve them, or refuse them with why. */

@@ -7,6 +7,7 @@ import { BagClosureDto, BagReceiptDto } from './bag-closure.types';
 import { MAX_SEALS, SEALS_AT_DELIVERY, SealReadDto, type SealsAtDelivery } from './load-seal.types';
 import { DESTINATION_KINDS } from './destination.types';
 import { BAG_PLACES_MAX, BAG_PLACES_MIN, SORT_PER_DAY_MAX, SORT_PER_DAY_MIN } from './hub-space';
+import { DOORS_MAX, DOORS_MIN } from './hub-level';
 import { PaperCaseView } from '../../foundation/entity/company-paper-reports.service';
 import { HUMAN_OFF_PLAN_REASONS, type HumanOffPlanReason } from './route-plan.types';
 import { CODE_WAYS, CodeWay } from '../../foundation/sms/code-routes.types';
@@ -1314,6 +1315,11 @@ export class HubFeeCeilingDto {
   @IsNumber() @Min(1) @Max(10) multiple!: number;
 }
 
+/** 2026-12-08 — hub plan part 3: the largest bag a hub in this country may use, in units (a standard bag is 10). */
+export class HubBagUnitsMaxDto {
+  @IsInt() @Min(10) @Max(200) units!: number;
+}
+
 /** 2026-11-12 — staff decide fees a hub asked for above the ceiling: approve, or refuse with why. */
 export class HubFeeDecisionDto {
   @IsBoolean() approve!: boolean;
@@ -1953,6 +1959,15 @@ export class RegisterMdpDto {
 export class SetHubSpaceDto {
   @ApiProperty({ minimum: BAG_PLACES_MIN, maximum: BAG_PLACES_MAX }) @IsInt() @Min(BAG_PLACES_MIN) @Max(BAG_PLACES_MAX) bagPlaces!: number;
   @ApiProperty({ minimum: SORT_PER_DAY_MIN, maximum: SORT_PER_DAY_MAX }) @IsInt() @Min(SORT_PER_DAY_MIN) @Max(SORT_PER_DAY_MAX) sortPerDay!: number;
+}
+
+/**
+ * 2026-12-08 — hub plan part 3: how many doors a hub loads and unloads at, and how big its bags are (units; a standard bag is
+ * 10, its country's largest is checked by the service). Its owner's word, signed in as the hub.
+ */
+export class SetHubLevelDto {
+  @ApiProperty({ minimum: DOORS_MIN, maximum: DOORS_MAX }) @IsInt() @Min(DOORS_MIN) @Max(DOORS_MAX) doors!: number;
+  @ApiProperty({ minimum: 10, maximum: 200 }) @IsInt() @Min(10) @Max(200) bagUnits!: number;
 }
 
 export class AssignToteDto {

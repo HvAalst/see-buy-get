@@ -112,4 +112,7 @@ export const NL_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.bayTaken': '{bay} is al het vak voor {stop}: geef deze stop een eigen vak',
   'refuse.mdp.movesOwed': 'Zak {code}: doe eerst de verplaatsingen die ervoor gevraagd zijn ({count}) en tik bij elke op Gedaan. Laad hem daarna',
   'refuse.mdp.moveDoneStaff': 'De eigen mensen van de hub zeggen dat een verplaatsing op de vloer gedaan is: medewerkers lezen de verplaatsingen en wijzigen niets',
+  'refuse.mdp.doorsWrong': 'Zeg aan hoeveel deuren de hub laadt en lost: een heel getal van {min} tot {max}',
+  'refuse.mdp.bagUnitsWrong': 'Een zak van deze hub bevat een heel aantal eenheden van {min} (een gewone zak) tot {max}, het meeste dat het land toestaat',
+  'refuse.mdp.bigBagNeedsPlaces': 'Zak {code} is een grote zak: hij neemt {places} zakplaatsen in, en dit voertuig heeft er {free} vrij',
 };

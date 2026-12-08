@@ -28,6 +28,8 @@ export interface SortBag {
   to: string;
   through?: string;
   units: number;
+  /** 2026-12-08 — a bigger bag's own size (hub plan part 3); absent, the table's standard one. */
+  capacity?: number;
 }
 
 /** A parcel on the floor or coming in (backend HubSortParcel). */
@@ -121,7 +123,7 @@ export function sortFromTable(table: SortTable, parcelId: string): { answer: Kep
   }
   const stop = stopOf(parcel.to);
   if (parcel.aside || !parcel.to || stop?.kind === 'counter') return { answer: { kind: 'aside', parcelId: parcel.parcelId, ...(stop ? { stop } : {}) }, table };
-  const bag = table.bags.find((b) => b.to === parcel.to && (b.through ?? '') === (parcel.through ?? '') && b.units + parcel.units <= table.capacity + 1e-9);
+  const bag = table.bags.find((b) => b.to === parcel.to && (b.through ?? '') === (parcel.through ?? '') && b.units + parcel.units <= (b.capacity ?? table.capacity) + 1e-9);
   if (!bag) return { answer: { kind: 'aside', parcelId: parcel.parcelId, ...(stop ? { stop } : {}) }, table };
   const next: SortTable = {
     ...table,

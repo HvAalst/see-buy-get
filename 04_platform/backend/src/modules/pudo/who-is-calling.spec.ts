@@ -99,7 +99,7 @@ describe('who the door lets in', () => {
    * 2026-11-02 — its space, read by the hub (its people too) and staff; said by its owner alone — staff pass the role check
    * and are refused by name inside, its people at the guard (hub-space.controller.ts).
    */
-  it.each(['GET sbg/mdps/:id/space', 'PUT sbg/mdps/:id/space'])('%s is for a hub', (route) => {
+  it.each(['GET sbg/mdps/:id/space', 'PUT sbg/mdps/:id/space', 'GET sbg/mdps/:id/level', 'PUT sbg/mdps/:id/level'])('%s is for a hub', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['mdp', 'operator'] });
   });
 

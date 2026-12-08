@@ -218,6 +218,17 @@ export interface HubRow {
   down?: { since: string; until?: string; reason: string; note?: string; by: string; byRole: 'hub' | 'staff'; confirmedAt?: string; collectable?: { since: string; by: string; byRole: 'hub' | 'staff' } };
   /** 2026-11-02 — what its floor holds against the space its owner said (backend HubSpaceView); staff read it. */
   space?: HubSpaceRow;
+  /** 2026-12-08 — its level and bag size (backend HubLevelView, hub plan part 3); staff read it. */
+  level?: { level: 'thin' | 'standard' | 'sort_centre'; bagUnits: number; bagUnitsMin: number };
+}
+
+const LEVEL_WORD = { thin: 'tower.network.level.thin', standard: 'tower.network.level.standard', sort_centre: 'tower.network.level.sort_centre' } as const;
+
+/** 2026-12-08 — a hub's level in a word, and its bag size where it is bigger than standard (hub plan part 3). */
+export function hubLevelLine(level: HubRow['level'], t: Translate): string | null {
+  if (!level || !LEVEL_WORD[level.level]) return null;
+  const word = t(LEVEL_WORD[level.level]);
+  return level.bagUnits > level.bagUnitsMin ? `${word} · ${t('tower.network.bigBags', { units: level.bagUnits })}` : word;
 }
 
 export interface HubSpaceRow {
@@ -255,13 +266,17 @@ export interface ToteRow {
   destinationNodeId?: string;
   parcels?: unknown[];
   unitsUsed?: number;
+  /** 2026-12-08 — a bigger bag's own size (hub plan part 3); absent, a standard one. */
+  capacityUnits?: number;
 }
 
 /** A bag holds ten mediums; the fill is that, capped, because a full bag is full rather than 110%. */
 export const TOTE_UNITS = 10;
 
+/** Its fill against its own size: a bigger bag (hub plan part 3) holds more than the standard ten. */
 export function fillPct(tote: ToteRow): number {
-  return Math.min(100, Math.round(((tote.unitsUsed ?? 0) / TOTE_UNITS) * 100));
+  const capacity = tote.capacityUnits && tote.capacityUnits > TOTE_UNITS ? tote.capacityUnits : TOTE_UNITS;
+  return Math.min(100, Math.round(((tote.unitsUsed ?? 0) / capacity) * 100));
 }
 
 export interface HubSummary {

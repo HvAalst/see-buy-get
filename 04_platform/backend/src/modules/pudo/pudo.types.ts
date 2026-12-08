@@ -660,6 +660,13 @@ export class Mdp {
    * a colour. Absent: no bay named.
    */
   stopBays?: Record<string, string>;
+  /** 2026-12-08 — hub plan part 3: how many doors it loads and unloads at, as its owner said. Absent: one. Two or more: a sort centre. */
+  doors?: number;
+  /**
+   * 2026-12-08 — hub plan part 3: the bags it opens, in units (a standard bag holds 10). Absent: a standard bag. Within its
+   * country's largest (EntityService.hubBagUnitsMaxFor); a bag keeps the size it was opened at.
+   */
+  bagUnits?: number;
 }
 
 /** 2026-12-08 — one next stop of a hub, and the bay its bags stand in (hub plan part 1). */
@@ -697,6 +704,8 @@ export class HubSortBag {
   /** A whole bag for a hub further on: the far hub. Its parcels and a next-stop bag's never share. */
   through?: string;
   units: number;
+  /** 2026-12-08 — hub plan part 3: what it holds where it is bigger than the table's `capacity` (a standard bag). */
+  capacity?: number;
 }
 
 /**
@@ -776,6 +785,21 @@ export class HubMovesView {
   items: HubMoveView[];
   /** More than a list carries: the rest show once these are done. */
   cut?: boolean;
+}
+
+/** 2026-12-08 — what a hub's level card reads (GET mdps/:id/level; hub plan part 3, D1: derived, never typed). hub-level.ts. */
+export class HubLevelView {
+  mdpId: string;
+  level: 'thin' | 'standard' | 'sort_centre';
+  /** What it was worked out from: parcels a day as the hub said them (absent: not said), its people (the owner counted), its doors. */
+  sortPerDay?: number;
+  people: number;
+  doors: number;
+  /** The hub's bag size, in units; a standard bag is 10. */
+  bagUnits: number;
+  /** The smallest and the largest bag the hub may use in its country. */
+  bagUnitsMin: number;
+  bagUnitsMax: number;
 }
 
 /**
@@ -876,7 +900,13 @@ export class Tote {
   /** 2026-11-06 — when, closed and taken by nobody for BAGS_WAITING_H, it was offered to drivers further away. Once. */
   offeredWideAt?: string;
   parcels: string[]; // parcelIds currently in the bag
-  unitsUsed: number; // fill against BAG_CAPACITY_UNITS
+  unitsUsed: number; // fill against the bag's capacity (capacityOf: capacityUnits, else BAG_CAPACITY_UNITS)
+  /**
+   * 2026-12-08 — hub plan part 3: how much this bag holds, in units, where it is bigger than a standard bag (10): a sort
+   * centre's roll cage, opened at a hub whose owner set a bigger bag. Kept for the bag's life wherever it goes; it takes as many
+   * of a vehicle's bag places as the standard bags it holds (hub-level.ts bagPlacesOf). Absent: a standard bag.
+   */
+  capacityUnits?: number;
   weightKg: number; // accumulated parcel weight (for vehicle capacity / dispatch matching)
   filledAt?: string; // when the first parcel went in (drives the 24 h max-wait publish)
   /** Round 23 — when SeeBuyGet heard of that first parcel going in, where later than `filledAt` (bagged with no signal). */

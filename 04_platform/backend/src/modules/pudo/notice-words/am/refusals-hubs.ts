@@ -112,4 +112,7 @@ export const AM_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.bayTaken': '{bay} አስቀድሞ የ{stop} ቦታ ነው፦ ለዚህ ማቆሚያ የራሱን ቦታ ይስጡ',
   'refuse.mdp.movesOwed': 'ከረጢት {code}፦ መጀመሪያ ለእሱ የተጠየቁትን ዝውውሮች ({count}) ያድርጉ፣ በእያንዳንዱም ላይ ተከናውኗል ይንኩ። ከዚያ ይጫኑት',
   'refuse.mdp.moveDoneStaff': 'በወለሉ ላይ ዝውውር መከናወኑን የሚናገሩት የhubው የራሱ ሰዎች ናቸው፤ ሠራተኞች ዝውውሮቹን ያነባሉ እንጂ ምንም አይቀይሩም',
+  'refuse.mdp.doorsWrong': 'hubው በስንት በሮች እንደሚጭንና እንደሚያወርድ ይናገሩ፦ ከ{min} እስከ {max} ያለ ሙሉ ቁጥር',
+  'refuse.mdp.bagUnitsWrong': 'የዚህ hub ከረጢት ከ{min} (መደበኛ ከረጢት) እስከ {max} ሙሉ መለኪያዎች ይይዛል፤ ይህ አገሩ የሚፈቅደው ከፍተኛ ነው',
+  'refuse.mdp.bigBagNeedsPlaces': 'ከረጢት {code} ትልቅ ከረጢት ነው፦ {places} የከረጢት ቦታዎችን ይወስዳል፤ ይህ ተሽከርካሪ {free} ነፃ ቦታ አለው',
 };

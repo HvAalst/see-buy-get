@@ -7,6 +7,7 @@ import {
   coverageLine,
   fillPct,
   groupFlags,
+  hubLevelLine,
   hubSpaceLine,
   hubSummaries,
   offlineFor,
@@ -190,6 +191,14 @@ describe('the hubs and their bags', () => {
     expect(fillPct({ toteId: 'x', code: 'B', status: 'filling', unitsUsed: 5 })).toBe(50);
     expect(fillPct({ toteId: 'x', code: 'B', status: 'filling', unitsUsed: 14 })).toBe(100);
     expect(fillPct({ toteId: 'x', code: 'B', status: 'filling' })).toBe(0);
+    // 2026-12-08 — a bigger bag fills against its own size (hub plan part 3).
+    expect(fillPct({ toteId: 'x', code: 'B', status: 'filling', unitsUsed: 14, capacityUnits: 40 })).toBe(35);
+  });
+
+  it('2026-12-08 — says a hub’s level in a word, and its bag size only where it is bigger than standard', () => {
+    expect(hubLevelLine(undefined, t)).toBeNull();
+    expect(hubLevelLine({ level: 'thin', bagUnits: 10, bagUnitsMin: 10 }, t)).toBe('tower.network.level.thin');
+    expect(hubLevelLine({ level: 'sort_centre', bagUnits: 40, bagUnitsMin: 10 }, t)).toBe('tower.network.level.sort_centre · tower.network.bigBags(units=40)');
   });
 });
 

@@ -47,6 +47,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'PUT sbg/mdps/:id/bays': 'none',
   'GET sbg/mdps/:id/tools': 'support',
   'PUT sbg/mdps/:id/tools': 'none',
+  'GET sbg/mdps/:id/level': 'support',
+  'PUT sbg/mdps/:id/level': 'none',
   // 2026-11-09 — the zones a hub serves: read by staff, changed by the hub alone.
   'GET sbg/mdps/:id/zones-served': 'support',
   'GET sbg/mdps/:id/road': 'support',
@@ -356,6 +358,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/entities/:entityId/seal-rules': 'admin',
   'GET sbg/entities/:entityId/run-pay': 'admin',
   'POST sbg/entities/:entityId/hub-fee-ceiling': 'admin',
+  'POST sbg/entities/:entityId/hub-bag-units-max': 'admin',
   'GET sbg/hub-fees': 'money',
   'POST sbg/mdps/:id/fee-decision': 'money',
   // 2026-11-08 — a country's zones (zone pricing, step 1): set where its other terms are set.

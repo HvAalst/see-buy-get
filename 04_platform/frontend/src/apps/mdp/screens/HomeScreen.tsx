@@ -185,8 +185,8 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
                       <span class="bagrow__code">{bag.code}</span>
                       <span class="bagrow__dest">{bagLine(bag, t)}</span>
                       {bag.bay ? <span class="bagrow__dest">{t('mdp.bag.bayLine', { bay: bag.bay })}</span> : null}
-                      <span class="fillbar" role="progressbar" aria-valuenow={fillPercent(bag.unitsUsed)} aria-valuemin={0} aria-valuemax={100} aria-label={t('mdp.bagFillAria', { code: bag.code })}>
-                        <span style={`width:${fillPercent(bag.unitsUsed)}%`} />
+                      <span class="fillbar" role="progressbar" aria-valuenow={fillPercent(bag.unitsUsed, bag.capacityUnits)} aria-valuemin={0} aria-valuemax={100} aria-label={t('mdp.bagFillAria', { code: bag.code })}>
+                        <span style={`width:${fillPercent(bag.unitsUsed, bag.capacityUnits)}%`} />
                       </span>
                     </span>
                   </div>

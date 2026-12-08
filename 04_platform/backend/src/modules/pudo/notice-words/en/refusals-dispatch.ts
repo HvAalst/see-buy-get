@@ -183,6 +183,7 @@ export const EN_REFUSALS_DISPATCH = {
   'refuse.dispatch.freightNotFound2': 'Freight not found: {freightId}',
   'refuse.dispatch.hubIsDown': '{hub} is down: its bags wait there until it opens again',
   'refuse.dispatch.yourVehicleCarriesAllBags': 'Your {vehicleClass} is carrying all {capacity} bag(s) it holds — deliver one before taking another',
+  'refuse.dispatch.bigBagNeedsPlaces': 'Bag {code} is a big bag: it takes {places} bag places, and your vehicle has {free} free — deliver a bag first, or leave it for a bigger vehicle',
   'refuse.dispatch.youAlreadyAgreedReservations': 'You already agreed to these reservations',
   'refuse.dispatch.youAlreadyDisputedReservations': 'You already disputed these reservations',
   'refuse.dispatch.plateHasRoomFor': '{plate} has room for {room} kg — the loads weigh {kg} kg',

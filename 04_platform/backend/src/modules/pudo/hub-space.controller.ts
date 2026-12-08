@@ -4,8 +4,8 @@ import { AtTheCounter } from '../../foundation/auth/at-the-counter';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { MdpService } from './mdp.service';
-import { SetHubSpaceDto, SiteToolsDto } from './pudo.dto';
-import { HubSpaceView, SiteToolsView } from './pudo.types';
+import { SetHubLevelDto, SetHubSpaceDto, SiteToolsDto } from './pudo.dto';
+import { HubLevelView, HubSpaceView, SiteToolsView } from './pudo.types';
 import type { SiteToolsInput } from './site-tools';
 import { auditActor } from '../../foundation/auth/acting';
 import { refused } from './notice-words/refuse';
@@ -60,5 +60,28 @@ export class HubSpaceController {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.aHubSaysItsOwn2'));
     if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.onlyTheHubCanDo'));
     return this.mdps.setTools(id, dto as unknown as SiteToolsInput, auditActor(actor));
+  }
+
+  /**
+   * 2026-12-08 — ITS LEVEL (hub plan part 3, D1; hub-level.ts): thin, standard or sort centre, worked out from what it declares
+   * and the people it has — never typed. Read by the hub, its people and staff (the level decides which checks its floor makes).
+   */
+  @Roles('mdp', 'operator')
+  @Get('mdps/:id/level')
+  @AtTheCounter()
+  level(@Param('id') id: string, @Actor() actor: IntrospectionResult): HubLevelView {
+    const hub = this.mdps.require(id); // 404 if unknown
+    if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.onlyTheHubCanDo'));
+    return this.mdps.levelOf(id);
+  }
+
+  /** Its owner says how many doors it loads and unloads at, and how big its bags are. Said by its owner alone, as its space is. */
+  @Roles('mdp', 'operator')
+  @Put('mdps/:id/level')
+  setLevel(@Param('id') id: string, @Body() dto: SetHubLevelDto, @Actor() actor: IntrospectionResult): HubLevelView {
+    const hub = this.mdps.require(id); // 404 if unknown
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.aHubSaysItsOwn'));
+    if (!actor?.did || actor.did !== hub.did) throw refused('FORBIDDEN', said('refuse.hubSpaceDoor.onlyTheHubCanDo'));
+    return this.mdps.setLevelFacts(id, { doors: dto.doors, bagUnits: dto.bagUnits });
   }
 }

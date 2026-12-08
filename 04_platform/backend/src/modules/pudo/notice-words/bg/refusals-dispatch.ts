@@ -179,6 +179,7 @@ export const BG_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.freightNotFound2': 'Товарът не е намерен: {freightId}',
   'refuse.dispatch.hubIsDown': '{hub} не работи: торбите чакат там, докато отвори отново',
   'refuse.dispatch.yourVehicleCarriesAllBags': 'Вашият {vehicleClass} превозва всичките {capacity} торба/и, които побира — доставете една, преди да поемете друга',
+  'refuse.dispatch.bigBagNeedsPlaces': 'Чувал {code} е голям чувал: заема {places} места за чували, а вашето превозно средство има {free} свободни — първо доставете чувал или го оставете за по-голямо превозно средство',
   'refuse.dispatch.youAlreadyAgreedReservations': 'Вече се съгласихте с тези забележки',
   'refuse.dispatch.youAlreadyDisputedReservations': 'Вече оспорихте тези забележки',
   'refuse.dispatch.plateHasRoomFor': '{plate} има място за {room} кг — товарите тежат {kg} кг',

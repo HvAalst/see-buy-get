@@ -114,4 +114,7 @@ export const EN_REFUSALS_HUBS = {
   'refuse.mdp.bayTaken': '{bay} is already the bay for {stop}: give this stop a bay of its own',
   'refuse.mdp.movesOwed': 'Bag {code}: make the moves asked for it first ({count}), and tap Done on each. Then load it',
   'refuse.mdp.moveDoneStaff': 'The hub’s own people say a move on its floor is done: staff read the moves and change nothing',
+  'refuse.mdp.doorsWrong': 'Say how many doors the hub loads and unloads at: a whole number from {min} to {max}',
+  'refuse.mdp.bagUnitsWrong': 'A bag at this hub holds a whole number of units from {min} (a standard bag) to {max}, the most its country allows',
+  'refuse.mdp.bigBagNeedsPlaces': 'Bag {code} is a big bag: it takes {places} bag places, and this vehicle has {free} free',
 } as const;

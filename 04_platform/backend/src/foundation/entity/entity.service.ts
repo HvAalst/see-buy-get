@@ -671,6 +671,26 @@ export class EntityService implements OnApplicationBootstrap {
     return entity?.hubFeeCeiling ?? HUB_FEE_CEILING_START;
   }
 
+  /** 2026-12-08 — hub plan part 3: the largest bag a hub in this company's country may use, in units. */
+  hubBagUnitsMaxFor(entityId?: string): number {
+    const entity = entityId ? this.entities.get(entityId) : undefined;
+    return entity?.hubBagUnitsMax ?? HUB_BAG_UNITS_MAX_START;
+  }
+
+  setHubBagUnitsMax(entityId: string, units: number, by?: string): Entity {
+    const entity = this.requireOursToPrepare(entityId);
+    if (!Number.isInteger(units) || units < STANDARD_BAG_UNITS || units > HUB_BAG_UNITS_MAX_MOST) {
+      throw new GlosError('INVALID_INPUT', `A hub's largest bag is a whole number of units from ${STANDARD_BAG_UNITS} (a standard bag) to ${HUB_BAG_UNITS_MAX_MOST}`);
+    }
+    const before = this.hubBagUnitsMaxFor(entityId);
+    if (before === units) return entity;
+    if (units === HUB_BAG_UNITS_MAX_START) delete entity.hubBagUnitsMax;
+    else entity.hubBagUnitsMax = units;
+    this.entities.set(entity.entityId, entity);
+    this.record(entity.entityId, { at: new Date().toISOString(), by: by ?? 'unknown', what: 'hubBagUnitsMax', from: `${before} units`, to: `${units} units` });
+    return entity;
+  }
+
   /** 2026-11-12 — the owner's D3: how parcels are priced in this company's country; absent = a fixed card. */
   pricingModeFor(entityId?: string): 'fixed' | 'factors' {
     const entity = entityId ? this.entities.get(entityId) : undefined;
@@ -1120,6 +1140,7 @@ export class EntityService implements OnApplicationBootstrap {
       sealRules: EntityService.resolveSealRules(entity),
       runPay: entity.runPay === 'km' ? 'km' : 'bag',
       hubFeeCeiling: entity.hubFeeCeiling ?? HUB_FEE_CEILING_START,
+      hubBagUnitsMax: entity.hubBagUnitsMax ?? HUB_BAG_UNITS_MAX_START,
       custodyCaps: EntityService.resolveCustodyCaps(entity),
       // The default first: every lane row below is read against it, and a table whose fallback row is
       // buried in the middle makes "inherited from where?" a question you have to hunt for.
@@ -1186,6 +1207,15 @@ function custodyCapsLine(c: { shop?: { start: number; liftedAfter: number }; rid
 /** Where a seal is required, as the change log says it. */
 /** 2026-11-12 — the owner's D3: "starting at 1.5 times". */
 export const HUB_FEE_CEILING_START = 1.5;
+
+/**
+ * 2026-12-08 — hub plan part 3: bag sizes, in units (one unit is a medium parcel; pudo.config.ts BAG_CAPACITY_UNITS). A standard
+ * bag holds 10, and no hub's bag holds less: prices are worked out on it, and a parcel that fills a bag on its own must fit.
+ * A country's largest starts at four standard bags (a roll cage) and may be set up to 200.
+ */
+export const STANDARD_BAG_UNITS = 10;
+export const HUB_BAG_UNITS_MAX_START = 40;
+export const HUB_BAG_UNITS_MAX_MOST = 200;
 
 function sealRulesLine(r: { crossBorder: boolean; containers: boolean }): string {
   const where = [r.crossBorder ? 'loads that cross a border' : '', r.containers ? 'container legs' : ''].filter(Boolean);

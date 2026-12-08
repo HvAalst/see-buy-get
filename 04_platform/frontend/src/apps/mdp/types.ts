@@ -96,6 +96,8 @@ export interface ToteView {
   waitsForRoom?: { hubId: string; hubName: string; since: string };
   /** 2026-12-08 — the bay it stands in, where the hub named one for its next stop (hub plan part 1). */
   bay?: string;
+  /** 2026-12-08 — a bigger bag's own size in units (hub plan part 3); absent, a standard bag of 10. */
+  capacityUnits?: number;
 }
 
 /** 2026-12-08 — the hub's floor in one read (backend hubFloor, hub plan part 1). */

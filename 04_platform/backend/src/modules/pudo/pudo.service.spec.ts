@@ -14912,6 +14912,47 @@ describe('PUDO Light', () => {
     expect(mdps.loadBag(bags[0].code, badge).moved).toEqual(['LET-A']);
   });
 
+  it('a big bag takes the bag places of the standard bags it holds — offered, claimed and loaded by places (hub plan part 3)', () => {
+    const origin = onboardAgent('Bigbag Origin', 'NorthTown', 200);
+    const dest = onboardAgent('Bigbag Dest', 'SouthTown', 200);
+    corridors.addCorridor({ name: 'bigbag', originZone: 'NorthTown', destZone: 'SouthTown' });
+    const d = drivers.register({ displayName: 'Bigbag', fullName: 'B B', nationalId: 'ID-bus-big', mobile: '+254900big', licenceClasses: ['bus'], licenceNumber: 'L-big', licenceExpiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString(), criminalRecordClear: true });
+    drivers.submitKyc(d.did, { idCopyRef: 'i', licenceCopyRef: 'l' });
+    drivers.decideKyc(d.did, true);
+    const bus = vehicles.register({ plate: 'BUS-BIG', vehicleClass: 'bus', capacityKg: 500, toteCapacity: 4, ownerName: 'Owner' });
+    fleet.couple(d.did, bus.vehicleId);
+    agents.setBagBays(origin.did, 9);
+    const bags = ['A', 'B', 'C'].map((tag) => {
+      parcels.accept({ agentDid: origin.did, parcelId: `BIG-${tag}`, size: 'S', destZone: 'SouthTown', destPudoDid: dest.did, senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(origin.did) });
+      const bag = mdps.openShopBag(origin.did, 'SouthTown');
+      mdps.fillShopBag(bag.code, origin.did, `BIG-${tag}`);
+      mdps.sealShopBag(bag.code, origin.did, { closure: closedBy(origin.did), acknowledgeShortShip: true, shortShipReason: 'one per bag for the test' });
+      return bag;
+    });
+    // A is a roll cage of 30 units (three standard bags), C one of 20 (two); B is a standard bag.
+    totes.requireByCode(bags[0].code).capacityUnits = 30;
+    totes.requireByCode(bags[2].code).capacityUnits = 20;
+    expect(dispatch.bagPlacesFor(bags[0].code)).toBe(3);
+    expect(dispatch.bagPlacesFor(bags[1].code)).toBe(1);
+
+    const offerFor = (code: string) => dispatch.suggest(d.did, { from: origin.location, to: dest.location }).find((o) => o.ref === code);
+    // The big bag is claimed: it takes three of the four places.
+    expect(dispatch.claim(offerFor(bags[0].code)!.offerId)).toBeTruthy();
+    expect(dispatch.remainingTotes(d.did)).toBe(1);
+    // One place left: the 20-unit bag needs two, so it is not offered; the standard bag still is.
+    expect(offerFor(bags[2].code)).toBeUndefined();
+    expect(offerFor(bags[1].code)).toBeTruthy();
+    // Loading it at the counter by the pass is refused in the same words of places.
+    const badge = drivers.get(d.did).badgeId!;
+    closeForTest(bags[2].code);
+    expect(() => mdps.loadBag(bags[2].code, badge)).toThrow(/big bag: it takes 2 bag places, and this vehicle has 1 free/);
+    expect(totes.requireByCode(bags[2].code).status).not.toBe('in_transit');
+    // The claimed big bag itself loads, and is not charged twice.
+    closeForTest(bags[0].code);
+    expect(mdps.loadBag(bags[0].code, badge).moved).toEqual(['BIG-A']);
+    expect(dispatch.remainingTotes(d.did)).toBe(1);
+  });
+
   it('a bag a counter loads onto a driver counts against their vehicle — in bag spaces and in kilos', () => {
     // A counter loads by the pass on the driver's phone: the driver never claimed it, and it is on their vehicle all the same.
     const origin = onboardAgent('Counterload Origin', 'NorthTown', 200);

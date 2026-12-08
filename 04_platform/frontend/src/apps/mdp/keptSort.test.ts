@@ -60,6 +60,13 @@ describe('a scan answered from the kept sort table', () => {
     expect(third.table).toBe(second.table);
   });
 
+  it('2026-12-08 — fills a bigger bag to its own size, not the standard one (hub plan part 3)', () => {
+    const big = aTable({ bags: [{ code: 'CAGE-1', toteId: 'c1', to: 'SHOP-A', units: 9, capacity: 40 }] });
+    const first = sortFromTable(big, 'P1');
+    expect(first.answer).toMatchObject({ kind: 'bag', bag: 'CAGE-1' });
+    expect(sortFromTable(first.table, 'P2').answer).toMatchObject({ kind: 'bag', bag: 'CAGE-1' });
+  });
+
   it('never puts a next-stop parcel in a whole bag for a far hub', () => {
     expect(sortFromTable(aTable(), 'P4').answer).toMatchObject({ kind: 'aside', stop: { id: 'MDP-2' } });
   });

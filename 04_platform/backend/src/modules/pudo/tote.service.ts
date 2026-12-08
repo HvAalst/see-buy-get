@@ -5,6 +5,7 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'crypto';
 import { graiFromScan } from '../../foundation/gs1/gs1';
 import { BAG_CAPACITY_UNITS, SIZE_UNITS, SIZE_WEIGHT_KG, TOTE_CODE_PREFIX } from './pudo.config';
+import { capacityOf } from './hub-level';
 import { ParcelSize, Tote, ToteHaul, ToteHaulPart } from './pudo.types';
 import type { Step } from './observed-at';
 import type { UnitHold } from './tamper.types';
@@ -107,8 +108,11 @@ export class ToteService {
     return tote;
   }
 
-  /** Register a fresh (laminated) tote into the pool at a location. */
-  register(locationId: string): Tote {
+  /**
+   * Register a fresh (laminated) tote into the pool at a location. `capacityUnits` (2026-12-08, hub plan part 3): a bag bigger
+   * than a standard one, opened at a hub whose owner set a bigger bag; it keeps that size for its life.
+   */
+  register(locationId: string, capacityUnits?: number): Tote {
     // 2026-12-03 — a number nobody can work out from the last one (the owner: "build a to e as with your
     // recommendations"): BAG- and six letters and digits, where it counted up (BAG-001, BAG-002…) and yesterday's numbers
     // told today's. Never one a bag already has: checked against every bag, as a restart keeps no counter either.
@@ -124,6 +128,7 @@ export class ToteService {
       parcels: [],
       unitsUsed: 0,
       weightKg: 0,
+      ...(capacityUnits && capacityUnits > BAG_CAPACITY_UNITS ? { capacityUnits } : {}),
     };
     return this.save(tote);
   }
@@ -147,7 +152,7 @@ export class ToteService {
 
   /** Whether a parcel of this size still fits (heavy fills a bag on its own → needs an empty one). */
   fits(tote: Tote, size: ParcelSize): boolean {
-    return tote.unitsUsed + SIZE_UNITS[size] <= BAG_CAPACITY_UNITS + 1e-9;
+    return tote.unitsUsed + SIZE_UNITS[size] <= capacityOf(tote) + 1e-9;
   }
 
   /** Drop a parcel into the bag (capacity-checked) and connect bag ↔ parcel. */
@@ -523,7 +528,7 @@ export class ToteService {
   }
 
   fillPct(tote: Tote): number {
-    return Math.round((tote.unitsUsed / BAG_CAPACITY_UNITS) * 100);
+    return Math.round((tote.unitsUsed / capacityOf(tote)) * 100);
   }
 
   list(filter: { locationId?: string; status?: Tote['status'] } = {}): Tote[] {

@@ -487,8 +487,8 @@ export class EntityChange {
   at: string;
   /** The name the token carried, or the DID when a machine did it. Never a string from a request body. */
   by: string;
-  @ApiProperty({ enum: ['rates', 'tax', 'cover', 'fee', 'topUpFee', 'amounts', 'carrierPapers', 'sealRules', 'custodyCaps', 'runPay', 'roadMap', 'hubDensity', 'hubList', 'hubFeeCeiling', 'pricingMode', 'businessRates', 'zones', 'prices', 'catchments', 'created', 'record', 'activated', 'verification'] })
-  what: 'rates' | 'tax' | 'cover' | 'fee' | 'topUpFee' | 'amounts' | 'carrierPapers' | 'sealRules' | 'custodyCaps' | 'runPay' | 'roadMap' | 'hubDensity' | 'hubList' | 'hubFeeCeiling' | 'pricingMode' | 'businessRates' | 'zones' | 'prices' | 'catchments' | 'created' | 'record' | 'activated' | 'verification';
+  @ApiProperty({ enum: ['rates', 'tax', 'cover', 'fee', 'topUpFee', 'amounts', 'carrierPapers', 'sealRules', 'custodyCaps', 'runPay', 'roadMap', 'hubDensity', 'hubList', 'hubFeeCeiling', 'hubBagUnitsMax', 'pricingMode', 'businessRates', 'zones', 'prices', 'catchments', 'created', 'record', 'activated', 'verification'] })
+  what: 'rates' | 'tax' | 'cover' | 'fee' | 'topUpFee' | 'amounts' | 'carrierPapers' | 'sealRules' | 'custodyCaps' | 'runPay' | 'roadMap' | 'hubDensity' | 'hubList' | 'hubFeeCeiling' | 'hubBagUnitsMax' | 'pricingMode' | 'businessRates' | 'zones' | 'prices' | 'catchments' | 'created' | 'record' | 'activated' | 'verification';
   /** The lane it applies to; absent means the company's default for everything. */
   @ApiPropertyOptional()
   lane?: string;
@@ -627,6 +627,8 @@ export class EntityPricing {
   @ApiProperty({ enum: ['bag', 'km'] }) runPay: 'bag' | 'km';
   /** 2026-11-12 — the owner's D3: a hub sets its fees up to this many times the list figure; above that, staff approve. */
   hubFeeCeiling: number;
+  /** 2026-12-08 — hub plan part 3: the largest bag a hub here may use, in units (a standard bag is 10). */
+  hubBagUnitsMax: number;
   /** The sister's default first, then one row per lane. */
   @ApiProperty({ type: [LanePricing] })
   lanes: LanePricing[];
@@ -729,6 +731,12 @@ export class Entity {
   runPay?: 'bag' | 'km';
   /** 2026-11-12 — the owner's D3: a hub's sort and pass-on fees up to this many times the list figure; absent = 1.5. */
   hubFeeCeiling?: number;
+  /**
+   * 2026-12-08 — hub plan part 3: the largest bag a hub in this country may use, in units (a standard bag is 10: ten medium
+   * parcels). A sort centre's roll cages hold more; the country says how much more. Absent = HUB_BAG_UNITS_MAX_START. Read it
+   * through EntityService.hubBagUnitsMaxFor(), never off the record.
+   */
+  hubBagUnitsMax?: number;
   /**
    * 2026-11-12 — the owner's D3: how parcels are priced here — a fixed card (one price per size, near or far) or by factors
    * (the zone card: distance, size, the ends). Absent = fixed: "Every country starts on a fixed card".

@@ -179,6 +179,7 @@ export const AM_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.freightNotFound2': 'ጭነቱ አልተገኘም፦ {freightId}',
   'refuse.dispatch.hubIsDown': '{hub} አይሠራም፦ ቦርሳዎቹ እንደገና እስኪከፈት ድረስ እዚያ ይጠብቃሉ',
   'refuse.dispatch.yourVehicleCarriesAllBags': '{vehicleClass} ዎ የሚይዘውን ሁሉንም {capacity} ቦርሳ(ዎች) ይዟል — ሌላ ከመውሰድዎ በፊት አንዱን ያድርሱ',
+  'refuse.dispatch.bigBagNeedsPlaces': 'ከረጢት {code} ትልቅ ከረጢት ነው፦ {places} የከረጢት ቦታዎችን ይወስዳል፤ ተሽከርካሪዎ {free} ነፃ ቦታ አለው — መጀመሪያ ከረጢት ያድርሱ፣ ወይም ለትልቅ ተሽከርካሪ ይተዉት',
   'refuse.dispatch.youAlreadyAgreedReservations': 'በእነዚህ ማስጠንቀቂያዎች አስቀድመው ተስማምተዋል',
   'refuse.dispatch.youAlreadyDisputedReservations': 'እነዚህን ማስጠንቀቂያዎች አስቀድመው ተቃውመዋል',
   'refuse.dispatch.plateHasRoomFor': '{plate} ለ{room} ኪ.ግ ቦታ አለው — ጭነቶቹ {kg} ኪ.ግ ይመዝናሉ',

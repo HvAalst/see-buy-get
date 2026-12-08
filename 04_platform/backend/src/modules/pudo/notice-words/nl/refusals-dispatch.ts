@@ -179,6 +179,7 @@ export const NL_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.freightNotFound2': 'Vracht niet gevonden: {freightId}',
   'refuse.dispatch.hubIsDown': '{hub} ligt eruit: de tassen wachten daar tot hij weer opengaat',
   'refuse.dispatch.yourVehicleCarriesAllBags': 'Je {vehicleClass} vervoert alle {capacity} tas(sen) die hij aankan — lever er een af voordat je een andere neemt',
+  'refuse.dispatch.bigBagNeedsPlaces': 'Zak {code} is een grote zak: hij neemt {places} zakplaatsen in, en je voertuig heeft er {free} vrij — lever eerst een zak af, of laat hem voor een groter voertuig',
   'refuse.dispatch.youAlreadyAgreedReservations': 'Je hebt deze voorbehouden al aanvaard',
   'refuse.dispatch.youAlreadyDisputedReservations': 'Je hebt deze voorbehouden al betwist',
   'refuse.dispatch.plateHasRoomFor': '{plate} heeft ruimte voor {room} kg — de ladingen wegen {kg} kg',

@@ -179,6 +179,7 @@ export const SW_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.freightNotFound2': 'Mzigo haukupatikana: {freightId}',
   'refuse.dispatch.hubIsDown': '{hub} haifanyi kazi: mifuko yake inasubiri hapo hadi ifunguliwe tena',
   'refuse.dispatch.yourVehicleCarriesAllBags': '{vehicleClass} yako imebeba mifuko yote {capacity} inayoweza kubeba — fikisha mmoja kabla ya kuchukua mwingine',
+  'refuse.dispatch.bigBagNeedsPlaces': 'Mfuko {code} ni mfuko mkubwa: unachukua nafasi {places} za mifuko, na gari lako lina nafasi {free} tupu — fikisha mfuko kwanza, au uuachie gari kubwa zaidi',
   'refuse.dispatch.youAlreadyAgreedReservations': 'Umeshakubali masharti haya',
   'refuse.dispatch.youAlreadyDisputedReservations': 'Umeshayapinga masharti haya',
   'refuse.dispatch.plateHasRoomFor': '{plate} ina nafasi ya kg {room} — mizigo ina uzito wa kg {kg}',

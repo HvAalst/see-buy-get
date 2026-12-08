@@ -8588,6 +8588,76 @@
         ]
       }
     },
+    "/v1/sbg/mdps/{id}/level": {
+      "get": {
+        "operationId": "HubSpace.level",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubLevelView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-08 — ITS LEVEL (hub plan part 3, D1; hub-level.ts): thin, standard or sort centre, worked out from what it declares\nand the people it has — never typed. Read by the hub, its people and staff (the level decides which checks its floor makes).",
+        "tags": [
+          "HubSpace"
+        ]
+      },
+      "put": {
+        "operationId": "HubSpace.setLevel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetHubLevelDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubLevelView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Its owner says how many doors it loads and unloads at, and how big its bags are. Said by its owner alone, as its space is.",
+        "tags": [
+          "HubSpace"
+        ]
+      }
+    },
     "/v1/sbg/mdps/{id}/parcels/{parcelId}/weight": {
       "post": {
         "operationId": "WeightCheck.weighAtHub",
@@ -18559,6 +18629,40 @@
           }
         },
         "summary": "2026-11-12 — the owner's D3: the ceiling on a hub's fees, as a multiple of the list figure. Staff and its administrators.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/hub-bag-units-max": {
+      "post": {
+        "operationId": "Sbg.setHubBagUnitsMax",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HubBagUnitsMaxDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-08 — hub plan part 3: the largest bag a hub in this country may use, in units. Staff and its administrators.",
         "tags": [
           "Sbg"
         ]
@@ -62615,6 +62719,71 @@
           "cctv"
         ]
       },
+      "HubLevelView": {
+        "type": "object",
+        "properties": {
+          "mdpId": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "thin",
+              "standard",
+              "sort_centre"
+            ],
+            "type": "string"
+          },
+          "sortPerDay": {
+            "type": "number",
+            "description": "What it was worked out from: parcels a day as the hub said them (absent: not said), its people (the owner counted), its doors."
+          },
+          "people": {
+            "type": "number"
+          },
+          "doors": {
+            "type": "number"
+          },
+          "bagUnits": {
+            "type": "number",
+            "description": "The hub's bag size, in units; a standard bag is 10."
+          },
+          "bagUnitsMin": {
+            "type": "number",
+            "description": "The smallest and the largest bag the hub may use in its country."
+          },
+          "bagUnitsMax": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "mdpId",
+          "level",
+          "people",
+          "doors",
+          "bagUnits",
+          "bagUnitsMin",
+          "bagUnitsMax"
+        ]
+      },
+      "SetHubLevelDto": {
+        "type": "object",
+        "properties": {
+          "doors": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "bagUnits": {
+            "type": "number",
+            "minimum": 10,
+            "maximum": 200
+          }
+        },
+        "required": [
+          "doors",
+          "bagUnits"
+        ]
+      },
       "WeighParcelDto": {
         "type": "object",
         "properties": {
@@ -66988,6 +67157,10 @@
           "hubFeeCeiling": {
             "type": "number",
             "description": "2026-11-12 — the owner's D3: a hub's sort and pass-on fees up to this many times the list figure; absent = 1.5."
+          },
+          "hubBagUnitsMax": {
+            "type": "number",
+            "description": "2026-12-08 — hub plan part 3: the largest bag a hub in this country may use, in units (a standard bag is 10: ten medium\nparcels). A sort centre's roll cages hold more; the country says how much more. Absent = HUB_BAG_UNITS_MAX_START. Read it\nthrough EntityService.hubBagUnitsMaxFor(), never off the record."
           },
           "pricingMode": {
             "description": "2026-11-12 — the owner's D3: how parcels are priced here — a fixed card (one price per size, near or far) or by factors\n(the zone card: distance, size, the ends). Absent = fixed: \"Every country starts on a fixed card\".",
@@ -72163,6 +72336,7 @@
               "hubDensity",
               "hubList",
               "hubFeeCeiling",
+              "hubBagUnitsMax",
               "pricingMode",
               "businessRates",
               "zones",
@@ -72356,6 +72530,10 @@
             "type": "number",
             "description": "2026-11-12 — the owner's D3: a hub sets its fees up to this many times the list figure; above that, staff approve."
           },
+          "hubBagUnitsMax": {
+            "type": "number",
+            "description": "2026-12-08 — hub plan part 3: the largest bag a hub here may use, in units (a standard bag is 10)."
+          },
           "bounds": {
             "$ref": "#/components/schemas/PricingBounds"
           },
@@ -72377,6 +72555,7 @@
           "carrierPapers",
           "sealRules",
           "hubFeeCeiling",
+          "hubBagUnitsMax",
           "bounds",
           "editable"
         ]
@@ -75647,6 +75826,19 @@
           "multiple"
         ]
       },
+      "HubBagUnitsMaxDto": {
+        "type": "object",
+        "properties": {
+          "units": {
+            "type": "number",
+            "minimum": 10,
+            "maximum": 200
+          }
+        },
+        "required": [
+          "units"
+        ]
+      },
       "HubFeeDecisionDto": {
         "type": "object",
         "properties": {
@@ -75999,6 +76191,14 @@
               "type": "string"
             },
             "description": "2026-12-08 — BAY NAMES (hub plan part 1): the place on its floor where the bags for each next stop stand, named by its\nowner (\"Bay 4\"), by the next stop's id. Said in the sort answer and printed on a card at the bay; numbers and words, never\na colour. Absent: no bay named."
+          },
+          "doors": {
+            "type": "number",
+            "description": "2026-12-08 — hub plan part 3: how many doors it loads and unloads at, as its owner said. Absent: one. Two or more: a sort centre."
+          },
+          "bagUnits": {
+            "type": "number",
+            "description": "2026-12-08 — hub plan part 3: the bags it opens, in units (a standard bag holds 10). Absent: a standard bag. Within its\ncountry's largest (EntityService.hubBagUnitsMaxFor); a bag keeps the size it was opened at."
           }
         },
         "required": [
@@ -79819,6 +80019,9 @@
           "unitsUsed": {
             "type": "number"
           },
+          "capacityUnits": {
+            "type": "number"
+          },
           "weightKg": {
             "type": "number"
           },
@@ -81570,6 +81773,10 @@
           },
           "units": {
             "type": "number"
+          },
+          "capacity": {
+            "type": "number",
+            "description": "2026-12-08 — hub plan part 3: what it holds where it is bigger than the table's `capacity` (a standard bag)."
           }
         },
         "required": [

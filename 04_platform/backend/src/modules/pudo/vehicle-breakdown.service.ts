@@ -442,8 +442,8 @@ export class VehicleBreakdownService {
     const goodsKg = loads.filter((l) => ROAD_GOODS.has(l.kind)).reduce((n, l) => n + l.weightKg, 0);
     // 2026-11-03 — its bags too, against the cold loads already on the truck taking them over: one body, one temperature.
     this.dispatch.assertCanTakeLoads(loads.filter((l) => l.kind === 'freight').map((l) => l.id), takerDid, bookings.reduce((n, l) => n + l.weightKg, 0) + goodsKg, loads.filter((l) => l.kind === 'bag').map((l) => l.id));
-    // Bags take a space each in the hold, whatever they weigh.
-    const bags = loads.filter((l) => l.kind === 'bag').length;
+    // Bags take a space each in the hold, whatever they weigh — a big bag (hub plan part 3) the places of the standard bags it holds.
+    const bags = loads.filter((l) => l.kind === 'bag').reduce((n, l) => n + this.dispatch.bagPlacesFor(l.id), 0);
     const spaces = bags ? this.dispatch.remainingTotes(takerDid) : 0;
     if (bags > spaces) {
       const room = spaces === 0 ? said('refuse.breakdown.noRoomForAnotherBag') : said('refuse.breakdown.roomForMoreBags', { spaces });

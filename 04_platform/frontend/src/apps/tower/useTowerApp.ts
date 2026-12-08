@@ -552,6 +552,8 @@ export interface TowerActions {
   saveRunPay(mode: 'bag' | 'km'): Promise<void>;
   /** 2026-11-12 — the owner's D3: the ceiling on a hub's fees, as a multiple of the list figure. */
   saveHubFeeCeiling(multiple: number): Promise<void>;
+  /** 2026-12-08 — the biggest bag a hub in this country may open (hub plan part 3), in medium parcels. */
+  saveHubBagUnitsMax(units: number): Promise<void>;
   /** Record the dates on one fleet operator's own papers — staff only. */
   recordCarrierPapers(did: string, body: { licenceExpiresAt?: string | null; licenceNumber?: string | null; insurancePolicy?: string | null; insuranceExpiresAt?: string | null; insuranceCovers?: 'goods_in_transit' | 'carrier_liability' | 'both' | null; insuranceLimit?: number | null; insuranceCurrency?: string | null }): Promise<boolean>;
   /** Turn down a document a fleet sent, with the reason the fleet is shown. */
@@ -2703,6 +2705,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       // Round 38 — not a lane: its own busy id and its own words, as the carrier papers.
       saveRunPay: (mode) => saveKnob('runPay', (client, entityId) => client.api.setRunPay(entityId, mode), mode === 'km' ? t('tower.runPay.savedKm') : t('tower.runPay.savedBag')),
       saveHubFeeCeiling: (multiple) => saveKnob('hubFeeCeiling', (client, entityId) => client.api.setHubFeeCeiling(entityId, multiple), t('tower.hubFees.saved', { multiple })),
+      saveHubBagUnitsMax: (units) => saveKnob('hubBagUnitsMax', (client, entityId) => client.api.setHubBagUnitsMax(entityId, units), t('tower.hubBags.saved', { units })),
       saveSealRules: (rules) =>
         saveKnob(
           'sealRules',
