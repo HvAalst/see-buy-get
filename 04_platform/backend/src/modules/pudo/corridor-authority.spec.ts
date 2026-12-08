@@ -81,6 +81,13 @@ describe('F1/F2 — a fleet’s own line: proposed by the fleet, published by th
     s.publish(line.corridorId, 'ops@glos');
     expect(s.forZones('Z-A', 'Z-B')?.corridorId).toBe(line.corridorId);
     expect(s.requireCorridor(line.corridorId).publishedBy).toBe('ops@glos');
+    // 2026-12-08 — who of staff published it is staff's alone: the fleet and every other reader read that and when, never who.
+    const theirs = s.visibleTo('did:fleet:a', false).find((c) => c.corridorId === line.corridorId)!;
+    expect(theirs).toMatchObject({ status: 'active', publishedAt: expect.any(String) });
+    expect(theirs).not.toHaveProperty('publishedBy');
+    expect(s.visibleTo(undefined, false).find((c) => c.corridorId === line.corridorId)).not.toHaveProperty('publishedBy');
+    expect(s.visibleTo(undefined, true).find((c) => c.corridorId === line.corridorId)).toMatchObject({ publishedBy: 'ops@glos' });
+    expect(s.requireCorridor(line.corridorId).publishedBy).toBe('ops@glos');
   });
 
   it('never opens a proposal through the close/reopen switch — publishing is its own decision', () => {

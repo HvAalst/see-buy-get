@@ -7,6 +7,7 @@ import { DispatchService } from './dispatch.service';
 import { ToteService } from './tote.service';
 import { FINDING_WORDS } from './tamper.types';
 import { isCollectable, type Parcel } from './pudo.types';
+import { scanShown } from './load-shown';
 
 /**
  * A parcel's way as staff read it (2026-11-06, movement unification): its plan's stops — passed, where it is, next, later —
@@ -440,7 +441,9 @@ export class MonitorService {
       // 2026-11-06 — ITS WAY, for staff (movement unification): the stops its plan names and which it has reached, and every
       // step it took off its plan — where, what the plan said, where it went, why and by whom. Kept for operations to read.
       ...(opts.staff ? this.wayOf(p) : {}),
-      scans: p.scans,
+      // 2026-12-08 — a shop reads its parcel's steps, never who took each: another place's id, or the name of the SeeBuyGet staff
+      // who called it off, gave it a new code or released it from a hold (load-shown.ts). Staff read them whole.
+      scans: opts.staff ? p.scans : p.scans.map(scanShown),
     };
   }
 

@@ -133,6 +133,18 @@ describe('a shipper’s papers, over the wire', () => {
     expect((await http().post(answer).set(bearer(jenga.token)).send({ agreed: true }).expect(400)).body.detail).toBe('You already disputed these reservations');
     const postedRow = (await http().get('/v1/sbg/dispatch/posted').set(bearer(jenga.token)).expect(200)).body.items.find((r: { freightId: string }) => r.freightId === id);
     expect(postedRow.reservations).toMatchObject({ note: 'Two pallets wrapped loose', answer: { agreed: false } });
+    // 2026-12-08 — SeeBuyGet staff answering for the sender (the staff-names sweep): the sender reads that staff did, never who
+    // of them; staff naming the sender read the name.
+    Object.assign(dispatch.requireFreightPublic(id), { reservations: { note: 'Two pallets wrapped loose', at: new Date().toISOString(), by: papersDriver } });
+    expect((await http().post(answer).set(bearer(operator)).send({ agreed: true }).expect(201)).body.reservations.answer).toMatchObject({ agreed: true, byStaff: true });
+    const kept = dispatch.requireFreightPublic(id).reservations!.answer!;
+    expect(kept).toMatchObject({ byStaff: true, by: expect.any(String) });
+    const sendersCopy = (await http().get('/v1/sbg/dispatch/posted').set(bearer(jenga.token)).expect(200)).body.items.find((r: { freightId: string }) => r.freightId === id);
+    expect(sendersCopy.reservations.answer).toMatchObject({ agreed: true, byStaff: true });
+    expect(sendersCopy.reservations.answer).not.toHaveProperty('by');
+    const poster = (dispatch.requireFreightPublic(id).postedByDid ?? dispatch.requireFreightPublic(id).shipperDid)!;
+    const staffCopy = (await http().get(`/v1/sbg/dispatch/posted?did=${encodeURIComponent(poster)}`).set(bearer(operator)).expect(200)).body.items.find((r: { freightId: string }) => r.freightId === id);
+    expect(staffCopy.reservations.answer).toMatchObject({ byStaff: true, by: kept.by });
     delete (dispatch.requireFreightPublic(id) as { reservations?: unknown }).reservations;
     // The shipper's own paper travels: staff may not say so for it; the shipper may. The next thing asked is the safety check.
     await http().post(`${url}/own-paper`).set(bearer(operator)).send({ travels: true }).expect(403);

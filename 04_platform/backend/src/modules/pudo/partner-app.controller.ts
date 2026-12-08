@@ -17,6 +17,7 @@ import { PartnerLedgerService, type PartnerPayeeKind } from './partner-ledger.se
 import { PartnerPayoutRow, PartnerPayoutService, PartnerPayoutsView } from './partner-payout.service';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PartnerStatementService, PartnerStatementsView } from './partner-statement.service';
+import { statementShown } from './load-shown';
 import { PaymentHubService } from '../../foundation/payment-hub/payment-hub.service';
 
 /** 4e — one sender's payment into the partner's account: for which parcel, how much, where it stands — never the phone. */
@@ -133,7 +134,9 @@ export class PartnerAppController {
   @Get('partner/me/statements')
   myStatements(@Actor() actor: IntrospectionResult): PartnerStatementsView {
     const { entity } = this.members.requireMember(actor);
-    return this.statements?.statementsOf(entity.entityId) ?? { statements: [], unpaid: {} };
+    // 2026-12-08 — paid, when and the reference: never who of SeeBuyGet staff marked it paid (load-shown.ts). Staff read it whole.
+    const view = this.statements?.statementsOf(entity.entityId) ?? { statements: [], unpaid: {} };
+    return { ...view, statements: view.statements.map(statementShown) };
   }
 
   /* ------------------------------------------------------------------ our staff -- */

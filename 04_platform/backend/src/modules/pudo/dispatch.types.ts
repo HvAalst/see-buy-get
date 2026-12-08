@@ -372,7 +372,13 @@ export class FreightInstructions {
 export class ReservationAnswer {
   agreed: boolean;
   @ApiPropertyOptional() note?: string;
-  by: string;
+  /**
+   * The name of who answered. Always kept; 2026-12-08 — left out of the sender's copy where SeeBuyGet staff answered for it
+   * (load-shown.ts): `byStaff` says so instead, and the Business app says "SeeBuyGet staff".
+   */
+  @ApiPropertyOptional() by?: string;
+  /** SeeBuyGet staff answered for the sender (from the sign-in that did it, never a typed field). */
+  @ApiPropertyOptional() byStaff?: boolean;
   at: string;
 }
 
@@ -449,6 +455,7 @@ export class FreightClaim {
   decision?: FreightClaimDecision;
   award?: number;
   note?: string;
+  /** Who of staff decided it: staff's alone — never in the sender's copy of its load (load-shown.ts postedRowShown). */
   decidedBy?: string;
   decidedAt?: string;
   funding?: { fromProvision: number; fromExpense: number };

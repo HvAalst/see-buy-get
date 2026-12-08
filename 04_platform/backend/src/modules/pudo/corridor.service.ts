@@ -5,6 +5,7 @@ import { BUS_MAX_KG } from './pudo.config';
 import { Corridor, Driver } from './pudo.types';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
+import { corridorShown } from './load-shown';
 
 /**
  * CorridorService (P-004, ↔ M3 DME light). No dynamic matchmaking: buses run static named corridors
@@ -123,9 +124,14 @@ export class CorridorService {
    * The list as one viewer may read it. A PROPOSED line is a fleet's plan, not yet network geography: its
    * own fleet and the operator see it, and nobody else — another fleet reading a competitor's intended
    * routes off an open list is a leak, not a feature.
+   *
+   * 2026-12-08 — and who of staff published a line is staff's alone: everybody else reads that it is published, and when, on a
+   * copy without the name (load-shown.ts).
    */
   visibleTo(managerDid: string | undefined, operator: boolean): Corridor[] {
-    return this.listCorridors().filter((c) => operator || c.status !== 'proposed' || (managerDid !== undefined && c.owner?.managerDid === managerDid));
+    return this.listCorridors()
+      .filter((c) => operator || c.status !== 'proposed' || (managerDid !== undefined && c.owner?.managerDid === managerDid))
+      .map((c) => corridorShown(c, operator ? 'staff' : 'party'));
   }
 
   requireCorridor(corridorId: string): Corridor {

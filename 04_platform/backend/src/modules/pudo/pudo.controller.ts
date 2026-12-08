@@ -143,6 +143,7 @@ import { DepotArrivalService } from './depot-arrival.service';
 import { arrivalShown, entryShown, gateBookShown, registerShown, yardReaderOf, type YardEntryShown, type YardReader } from './yard-shown';
 import { CONTACT_BASIS, ContactCardService } from './contact-card.service';
 import { contactShown, entryReaderOf, importReaderOf, importRowShown, importShown, offerShown, transitShown, type EntryReader, type ImportHand } from './import-shown';
+import { loadReaderOf } from './load-shown';
 import { changesShown, companyReaderOf, documentShown, siteShown, type SiteShown } from './company-shown';
 import { CountryNoticeService } from './country-notice.service';
 import { JourneyPlanService } from './journey-plan.service';
@@ -8153,9 +8154,9 @@ export class SbgController {
    */
   @Roles('operator')
   @Post('fleet/managers/:did/papers')
-  recordCarrierPapers(@Param('did') did: string, @Body() dto: CarrierPapersRecordDto, @Actor() actor: IntrospectionResult) {
+  recordCarrierPapers(@Param('did') did: string, @Body() dto: CarrierPapersRecordDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     const m = this.managers.recordPapers(did, dto, auditActor(actor));
-    return { did: m.did, papers: this.managers.papersOf(did), notOffered: this.managers.tradingBlocks(did), recorded: m.papers };
+    return { did: m.did, papers: this.managers.papersOf(did), notOffered: this.notOfferedFor(did, req), recorded: m.papers };
   }
 
   /**
@@ -8165,19 +8166,19 @@ export class SbgController {
    */
   @Roles('fleet_manager')
   @Post('fleet/managers/:did/papers/send')
-  sendCarrierPaper(@Param('did') did: string, @Body() dto: SendCarrierPaperDto, @Actor() actor: IntrospectionResult) {
+  sendCarrierPaper(@Param('did') did: string, @Body() dto: SendCarrierPaperDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     this.managers.get(did);
     if (!this.isFleetOffice(actor, did)) throw refused('FORBIDDEN', said('refuse.controller.onlyTheFleetSOwnOffice'));
     this.managers.sendPaper(did, dto, { ownerDid: actingDid(actor), by: auditActor(actor) });
-    return this.carrierPapers(did, actor);
+    return this.carrierPapers(did, actor, req);
   }
 
   /** What a fleet sent is not accepted, with the reason it is shown. Network staff only. */
   @Roles('operator')
   @Post('fleet/managers/:did/papers/refuse')
-  refuseCarrierPaper(@Param('did') did: string, @Body() dto: RefuseCarrierPaperDto, @Actor() actor: IntrospectionResult) {
+  refuseCarrierPaper(@Param('did') did: string, @Body() dto: RefuseCarrierPaperDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     this.managers.refusePaper(did, dto.kind, dto.reason, auditActor(actor));
-    return this.carrierPapers(did, actor);
+    return this.carrierPapers(did, actor, req);
   }
 
   /**
@@ -8190,7 +8191,7 @@ export class SbgController {
    */
   @Roles('fleet_manager', 'operator')
   @Get('fleet/managers/:did/papers')
-  carrierPapers(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
+  carrierPapers(@Param('did') did: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     this.assertFleetSelf(did, actor);
     const m = this.managers.get(did);
     // 2026-12-07 — who of staff typed the dates, or turned a document down, is staff's to read; the office reads what, when and why.
@@ -8201,7 +8202,9 @@ export class SbgController {
       ...(staff ? { recordedBy: m.papers?.recordedBy } : {}),
       recordedAt: m.papers?.recordedAt,
       enforced: this.managers.enforcedFor(m),
-      notOffered: this.managers.tradingBlocks(did),
+      // 2026-12-08 — why it is not offered, said in the office's language ("SeeBuyGet staff stopped …" among them), never English
+      // built on the server: the phrases' English is the line tradingBlocks writes.
+      notOffered: this.notOfferedFor(did, req),
       // Its cover, proven (2026-10-28): what opens the loads that ask for it. Absent when it holds none that was checked.
       ...(this.managers.coverOf(did) ? { cover: this.managers.coverOf(did) } : {}),
       // What the office sent and is waiting on, and why the last one was turned down — the only place the
@@ -8425,7 +8428,8 @@ export class SbgController {
   @Post('dispatch/freight/:id/reservations/answer')
   answerFreightReservations(@Param('id') id: string, @Body() dto: ReservationAnswerDto, @Actor() actor: IntrospectionResult) {
     const by = this.assertFreightSender(id, actor);
-    const f = this.dispatch.answerReservations(id, by.did, dto, actor?.actorName ?? by.did);
+    // 2026-12-08 — staff answering for the sender are marked so, from the sign-in: the sender reads "SeeBuyGet staff" (load-shown.ts).
+    const f = this.dispatch.answerReservations(id, by.did, dto, floorHandOf(actor, by.did));
     return { freightId: f.freightId, code: f.code, reservations: f.reservations };
   }
 
@@ -8491,11 +8495,19 @@ export class SbgController {
    */
   @Roles('fleet_manager', 'operator')
   @Get('fleet/managers/:did/departures')
-  fleetDepartures(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
+  fleetDepartures(@Param('did') did: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     this.assertFleetSelf(did, actor);
     const { currency, assumed } = this.departures.pricingCurrency(did);
-    const notOffered = this.managers.tradingBlocks(did);
+    const notOffered = this.notOfferedFor(did, req);
     return { items: this.departures.forFleet(did), currency, currencyAssumed: assumed, ...(notOffered.length ? { notOffered } : {}) };
+  }
+
+  /**
+   * 2026-12-08 — why a fleet may take on no new work, each reason said in the language the call asks in (x-sbg-lang), English
+   * where it asks in English: the office reads "SeeBuyGet staff stopped …" in its own language (the staff-names sweep, D4).
+   */
+  private notOfferedFor(did: string, req: AskedIn | undefined): string[] {
+    return this.managers.tradingBlocksSaid(did).map((s) => saidFor(req, s));
   }
 
   /**
@@ -9736,7 +9748,9 @@ export class SbgController {
     const store = this.vendors.byDid(who);
     // 2026-11-29 — the loads done for 60 days are in the archive: not among these unless asked for (older=1), and counted.
     const which = q.older ? 'all' : 'recent';
-    const mine = store ? [...this.dispatch.postedBy(who, undefined, which), ...this.dispatch.postedBy(store.vendorId, undefined, which)] : this.dispatch.postedBy(who, undefined, which);
+    // 2026-12-08 — staff naming a party read its loads whole; the party reads them without a name of staff (load-shown.ts).
+    const reader = loadReaderOf(actor);
+    const mine = store ? [...this.dispatch.postedBy(who, undefined, which, reader), ...this.dispatch.postedBy(store.vendorId, undefined, which, reader)] : this.dispatch.postedBy(who, undefined, which, reader);
     const older = q.older ? 0 : this.dispatch.postedOlderCount(who) + (store ? this.dispatch.postedOlderCount(store.vendorId) : 0);
     // …searched by what a load is known by, and by page when a page is asked for.
     const { items: rows, total } = listPage(mine, q, (r) => [r.code, r.description, r.destLabel, r.pickupLabel, r.orderRef, r.receiverName, r.status]);
@@ -10067,8 +10081,9 @@ export class SbgController {
   /** FP3b — decide one. Every ending carries a note the claimant is shown; an award only where a sister billed the load. */
   @Roles('operator')
   @Post('freight-claims/:id/resolve')
-  resolveFreightClaim(@Param('id') id: string, @Body() dto: ResolveDisputeDto): FreightClaimResponse {
-    const f = this.dispatch.resolveFreightClaim(id, dto);
+  resolveFreightClaim(@Param('id') id: string, @Body() dto: ResolveDisputeDto, @Actor() actor: IntrospectionResult): FreightClaimResponse {
+    // 2026-12-08 — who decided is the signed-in staff member, as for a parcel's dispute; a typed name serves only the console's shared key.
+    const f = this.dispatch.resolveFreightClaim(id, { ...dto, by: auditActor(actor, dto.by) });
     return { freightId: f.freightId, code: f.code, claim: f.claim! };
   }
 

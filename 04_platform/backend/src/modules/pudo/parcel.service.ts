@@ -28,6 +28,7 @@ import { DriverService, idUnseen } from './driver.service';
 import { SecurityDeclarationService } from './security-declaration.service';
 import { RiskRegisterService } from './risk-register.service';
 import { Agent, Birthplace, HandoverManifest, ConsumerParcelView, RunningLate, CustodyKind, CustodyLeg, DisputeDecision, DisputeOrigin, DisputeOutcomeView, Parcel, ParcelDirection, ParcelWeightFound, ParcelScan, ParcelSize, ParcelStatus, PaymentMode, PaidOnline, PhygitalLabel, ShippingPolicy, LOSABLE_STATUSES, isCollectable, JourneyPlan, CustomsDeclaration, ParcelBorder, inCustoms, abroadAsideAt } from './pudo.types';
+import { scanShown, type ScanShown } from './load-shown';
 import { currencyForJurisdiction } from '../../foundation/money/currency';
 import { BORDER_HOLD_DAYS } from './pudo.config';
 import { VendorService } from './vendor.service';
@@ -327,7 +328,8 @@ export interface VendorOrderDetail extends VendorOrderRow {
   subtotal?: number;
   contentPhotoRef?: string;
   items?: Parcel['items'];
-  scans?: Parcel['scans'];
+  /** Its steps: when, what and the note — never who took one (load-shown.ts scanShown). */
+  scans?: ScanShown[];
   /** The ONE platform fee line, and the rate it was charged at. Never the three layers inside it. */
   platformFee?: number;
   platformFeePct?: number;
@@ -362,7 +364,9 @@ export function vendorOrderDetailOf(p: Parcel): VendorOrderDetail {
     contentPhotoRef: p.contentPhotoRef,
     items: p.items,
     ...(p.sscc ? { sscc: p.sscc } : {}),
-    scans: p.scans,
+    // 2026-12-08 — the journey, never who took each step: a shop's, driver's or hub's id, or the name of the SeeBuyGet staff who
+    // called it off, gave it a new code or released it from a hold. No store screen reads it; the store's API gets the same.
+    scans: p.scans.map(scanShown),
     // The one fee line, and the rate it was charged at — a business partner reconciling their books is
     // owed our take. Stripe and Shopify show theirs, and hiding it reads as evasive.
     platformFee: p.platformFee,

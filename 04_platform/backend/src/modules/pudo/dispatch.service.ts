@@ -96,6 +96,8 @@ import { releaseRefusal, releaseRefusalSaid, type FreightReleaseGate } from './a
 import { animalVehicleRefusal, animalVehicleRefusalSaid, type FreightLiveAnimals } from './live-animals.types';
 import { palletVehicleRefusal, palletVehicleRefusalSaid, truckFlightOf, truckFlightWords, volumeRefusal, volumeRefusalSaid } from './air-terminal.types';
 import { loadRuleMarks } from './load-rule-marks';
+import { handOf, type FloorHand } from './hub-floor-shown';
+import { postedRowShown, type LoadReader } from './load-shown';
 import { expiresAtOf, fiscalCardOf, fiscalCodesDue, fiscalCodesFor, fiscalComplianceOf, fiscalIndemnityFor, fiscalKey, fiscalNoteLines, fiscalPickupRefusalSaid, type FiscalCode, type FiscalCodesInput, type FiscalIndemnity } from './fiscal-codes';
 
 /**
@@ -2183,14 +2185,15 @@ export class DispatchService {
    * Matches on postedByDid OR shipperDid — usually the same party, but a counter booking has a shop that
    * posted it and no shipper at all, and a diverted vendor order has a shipper who never touched a counter.
    */
-  postedBy(did: string, now: number = Date.now(), which: 'all' | 'recent' = 'all'): PostedFreightRow[] {
+  postedBy(did: string, now: number = Date.now(), which: 'all' | 'recent' = 'all', reader: LoadReader = 'party'): PostedFreightRow[] {
     if (!did) return [];
     const open = this.openProposalCounts();
     // 2026-11-29 — 'recent' leaves out the loads in the archive (done for 60 days): what a list shows first.
+    // 2026-12-08 — as its sender reads it unless staff ask: no name of the staff who decided its claim or answered for it.
     return (which === 'all' ? this.freightsOfPoster.all(did) : this.freightsOfPoster.of(did))
       .filter((f) => !f.rejoinedInto && (f.postedByDid === did || f.shipperDid === did))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .map((f) => this.postedRowOf(f, open.get(f.freightId) ?? 0, now));
+      .map((f) => postedRowShown(this.postedRowOf(f, open.get(f.freightId) ?? 0, now), reader));
   }
 
   /** One load by its id, archived or not — nothing where there is none. (`listFreight` gives only what is not archived.) */
@@ -2210,10 +2213,10 @@ export class DispatchService {
   }
 
   /** One load this party posted, by its id — archived or not — as its list shows it. Nothing when it is not theirs. */
-  postedOne(did: string, freightId: string, now: number = Date.now()): PostedFreightRow | undefined {
+  postedOne(did: string, freightId: string, now: number = Date.now(), reader: LoadReader = 'party'): PostedFreightRow | undefined {
     const f = this.freights.get(freightId);
     if (!did || !f || f.rejoinedInto || !(f.postedByDid === did || f.shipperDid === did)) return undefined;
-    return this.postedRowOf(f, this.openProposalCounts().get(freightId) ?? 0, now);
+    return postedRowShown(this.postedRowOf(f, this.openProposalCounts().get(freightId) ?? 0, now), reader);
   }
 
   /** How many of the loads this party posted were delivered, whenever that was. */
@@ -2318,13 +2321,16 @@ export class DispatchService {
    * has expressly agreed to be bound by them in the consignment note"). Agreed, or disputed in its own words — once,
    * from its own sign-in, as every party here gives one answer to a word said against it.
    */
-  answerReservations(freightId: string, byDid: string, input: { agreed: boolean; note?: string }, byName: string, now = Date.now()): Freight {
+  answerReservations(freightId: string, byDid: string, input: { agreed: boolean; note?: string }, byName: FloorHand, now = Date.now()): Freight {
     const f = this.requireFreight(freightId);
     if (!f.reservations) throw refused('INVALID_STATE', said('refuse.dispatch.theCarrierWroteNoReservations'));
     if (f.reservations.answer) throw refused('INVALID_STATE', said(f.reservations.answer.agreed ? 'refuse.dispatch.youAlreadyAgreedReservations' : 'refuse.dispatch.youAlreadyDisputedReservations'));
     const note = input.note?.trim().slice(0, 500);
     if (!input.agreed && (!note || note.length < 3)) throw refused('FIELD_REQUIRED', said('refuse.dispatch.sayWhyYouDisputeThem'), { field: 'note' });
-    f.reservations = { ...f.reservations, answer: { agreed: input.agreed, ...(note ? { note } : {}), by: byName.trim().slice(0, 80) || byDid, at: new Date(now).toISOString() } };
+    // 2026-12-08 — whose side answered is kept with the name (the sign-in's, never typed): the sender's copy says "SeeBuyGet
+    // staff" where staff answered for it, never their name (load-shown.ts).
+    const hand = handOf(byName);
+    f.reservations = { ...f.reservations, answer: { agreed: input.agreed, ...(note ? { note } : {}), by: hand.name.slice(0, 80) || byDid, ...(hand.byStaff ? { byStaff: true } : {}), at: new Date(now).toISOString() } };
     this.freights.set(f.freightId, f);
     return f;
   }

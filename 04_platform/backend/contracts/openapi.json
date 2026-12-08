@@ -83773,11 +83773,16 @@
           "note": {
             "type": "string"
           },
+          "by": {
+            "type": "string",
+            "description": "The name of who answered. Always kept; 2026-12-08 — left out of the sender's copy where SeeBuyGet staff answered for it\n(load-shown.ts): `byStaff` says so instead, and the Business app says \"SeeBuyGet staff\"."
+          },
+          "byStaff": {
+            "type": "boolean",
+            "description": "SeeBuyGet staff answered for the sender (from the sign-in that did it, never a typed field)."
+          },
           "agreed": {
             "type": "boolean"
-          },
-          "by": {
-            "type": "string"
           },
           "at": {
             "type": "string"
@@ -83785,7 +83790,6 @@
         },
         "required": [
           "agreed",
-          "by",
           "at"
         ]
       },
@@ -84049,7 +84053,8 @@
             "type": "string"
           },
           "decidedBy": {
-            "type": "string"
+            "type": "string",
+            "description": "Who of staff decided it: staff's alone — never in the sender's copy of its load (load-shown.ts postedRowShown)."
           },
           "decidedAt": {
             "type": "string"

@@ -27,6 +27,16 @@ describe('the driver’s reservations, answered by the sender', () => {
     expect(html).not.toContain(t('business.reservations.agree'));
   });
 
+  it('names its own person who answered, and says SeeBuyGet staff where staff answered for it — never a name of staff', () => {
+    const own = render(row({ note: 'Torn sack', at: '2026-10-28T09:00:00Z', answer: { agreed: true, by: 'Wanjiku', at: '2026-10-28T10:00:00Z' } }));
+    expect(own).toContain('Wanjiku');
+    expect(own).not.toContain(t('common.seeBuyGetStaff'));
+    // The server leaves staff's name out of the business's copy; the screen says who did it in the reader's language.
+    const staff = render(row({ note: 'Torn sack', at: '2026-10-28T09:00:00Z', answer: { agreed: false, note: 'Whole at loading', byStaff: true, at: '2026-10-28T10:00:00Z' } }));
+    expect(staff).toContain(t('common.seeBuyGetStaff'));
+    expect(staff).not.toContain('undefined');
+  });
+
   it('a viewer reads it and cannot answer; a load with none shows nothing', () => {
     expect(render(row({ note: 'Torn sack', at: '2026-10-28T09:00:00Z' }), false)).not.toContain(t('business.reservations.agree'));
     expect(render(row())).toBe('');

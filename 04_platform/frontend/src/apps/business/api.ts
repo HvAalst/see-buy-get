@@ -211,8 +211,11 @@ export interface PostedLoad {
   code: string;
   /** 2026-11-13 — what it takes to move it (unusual loads). */
   work?: import('../../shared/loadWork').LoadWorkView;
-  /** The carrier's reservations at taking over, and this business's answer once given (CMR Art. 8(2)). */
-  reservations?: { note: string; at: string; answer?: { agreed: boolean; note?: string; by: string; at: string } };
+  /**
+   * The carrier's reservations at taking over, and this business's answer once given (CMR Art. 8(2)). 2026-12-08 — `by` is its
+   * own person's name; where SeeBuyGet staff answered for it, `byStaff` and no name (the staff-names sweep).
+   */
+  reservations?: { note: string; at: string; answer?: { agreed: boolean; note?: string; by?: string; byStaff?: boolean; at: string } };
   /** FP3b — the doors the driver stood at and could not hand over at, most recent last. */
   attempts?: Array<{ outcome: 'absent' | 'refused' | 'unreachable'; note?: string; at: string }>;
   /** Refused at the door (the user, 2026-10-27): by when the business says where the goods go, and what it said. */

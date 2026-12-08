@@ -9308,6 +9308,11 @@ describe('PUDO Light', () => {
     expect(view.parcelId).toBe(parcel.parcelId);
     expect(view.status).toBe('At_PUDO');
     expect(view.shipmentCost).toBeGreaterThan(0);
+    // 2026-12-08 — its steps, never who took each (a shop's, a driver's or a hub's id, or a name of SeeBuyGet staff): the record keeps it.
+    expect(view.scans!.length).toBeGreaterThan(0);
+    expect(view.scans!.every((s) => !('by' in s))).toBe(true);
+    expect(view.scans![0]).toMatchObject({ at: expect.any(String), status: expect.any(String) });
+    expect(parcels.get(parcel.parcelId).scans.every((s) => typeof s.by === 'string')).toBe(true);
 
     // THE SPLIT STAYS INTERNAL. A merchant sees ONE platform fee; the three layers inside it and the
     // provision set aside against claims are ours. `provision / base` IS the cost-of-risk rate, so
@@ -9331,6 +9336,16 @@ describe('PUDO Light', () => {
 
     // Wrong vendor cannot read it at all.
     expect(() => parcels.vendorOrderView('vendor_other', parcel.parcelId)).toThrow(/does not belong/);
+
+    // 2026-12-08 — called off by SeeBuyGet staff: the store (and its API) reads that it was, never who of staff did it; staff
+    // reading the parcel at a counter read the name, the shop that holds it does not.
+    parcels.cancel(parcel.parcelId, 'Ops One', 'the sender asked');
+    expect(parcels.get(parcel.parcelId).scans.some((s) => s.by === 'Ops One')).toBe(true);
+    const after = parcels.vendorOrderView(vendor.vendorId, parcel.parcelId);
+    expect(after.scans!.some((s) => s.status === 'Voided' && /cancelled/.test(s.note ?? ''))).toBe(true);
+    expect(JSON.stringify(after)).not.toContain('Ops One');
+    expect(JSON.stringify(monitor.parcelTimeline(parcel.parcelId))).not.toContain('Ops One');
+    expect(JSON.stringify(monitor.parcelTimeline(parcel.parcelId, { staff: true }))).toContain('Ops One');
   });
 
   it('media (S26): a real drop-off photo links to its parcel and its 90-day clock starts at delivery', () => {
@@ -13048,6 +13063,33 @@ describe('PUDO Light', () => {
     expect(dispatch.postedBy(d.did)).toEqual([]); // the driver posted nothing — the row below is the poster's
   });
 
+  it('2026-12-08 — reservations answered by SeeBuyGet staff for the sender: the sender reads "SeeBuyGet staff", never the name; staff read it whole', () => {
+    const pickup = { lat: -1.86, lng: 36.36 };
+    const answered = (code: string, by: Parameters<typeof dispatch.answerReservations>[3]) => {
+      const d = coupleTipper(code, { min: 0.8, max: 1.5 });
+      const f = dispatch.registerFreight({ description: 'Cement', pickupLocation: pickup, pickupLabel: 'D', destLabel: 'S', destLocation: pickup, weightKg: 200, packaging: 'loose', postedByDid: 'did:shop:res' });
+      claimFreight(d.did, pickup, f.freightId);
+      dispatch.pickupFreight(f.freightId, d.did, { confirmed: requiredLoadKeys(f), securementPhotoId: photoBy(d.did), reservations: 'Two sacks torn' });
+      dispatch.answerReservations(f.freightId, 'did:shop:res', { agreed: false, note: 'Whole at loading' }, by);
+      return f.freightId;
+    };
+    const byStaff = answered('RS1', { name: 'Ops One', byStaff: true });
+    const byOwn = answered('RS2', { name: 'Wanjiku' });
+    // The record keeps the name and the side, from the sign-in.
+    expect(dispatch.findFreight(byStaff)?.reservations?.answer).toMatchObject({ by: 'Ops One', byStaff: true });
+    expect(dispatch.findFreight(byOwn)?.reservations?.answer).toMatchObject({ by: 'Wanjiku' });
+    expect(dispatch.findFreight(byOwn)?.reservations?.answer).not.toHaveProperty('byStaff');
+    // The sender's list and its one load: staff's side, no name; its own person by name.
+    const row = (id: string) => dispatch.postedBy('did:shop:res').find((r) => r.freightId === id)!;
+    expect(row(byStaff).reservations?.answer).toMatchObject({ agreed: false, note: 'Whole at loading', byStaff: true });
+    expect(row(byStaff).reservations?.answer).not.toHaveProperty('by');
+    expect(JSON.stringify(dispatch.postedOne('did:shop:res', byStaff))).not.toContain('Ops One');
+    expect(row(byOwn).reservations?.answer).toMatchObject({ by: 'Wanjiku' });
+    // Staff naming the sender read it whole.
+    expect(dispatch.postedBy('did:shop:res', undefined, 'all', 'staff').find((r) => r.freightId === byStaff)!.reservations?.answer).toMatchObject({ by: 'Ops One', byStaff: true });
+    expect(dispatch.postedOne('did:shop:res', byStaff, undefined, 'staff')!.reservations?.answer).toMatchObject({ by: 'Ops One' });
+  });
+
   it('road meets air (2026-11-01): collected from a cargo shed, the pieces are counted against the waybill and a short count goes on the note; handed in at one, the handler’s receipt is asked', () => {
     const pickup = { lat: -1.32, lng: 36.92 };
     const d = coupleTipper('AIR', { min: 0.8, max: 1.5 });
@@ -14196,6 +14238,12 @@ describe('PUDO Light', () => {
       expect(() => dispatch.resolveFreightClaim(h.freightId, { decision: 'rejected', note: '' })).toThrow(/reason/);
       const paid = dispatch.resolveFreightClaim(h.freightId, { decision: 'partly_upheld', award: 120, note: 'Two boxes short of the manifest', by: 'Ops One' });
       expect(paid.claim).toMatchObject({ decision: 'partly_upheld', award: 120, paidTo: { kind: 'vendor', id: vendor.vendorId }, decidedBy: 'Ops One' });
+      // 2026-12-08 — the sender's copy of its load: the decision, when and why — never who of staff decided it. Staff read it whole.
+      const sendersClaim = dispatch.postedBy(vendor.vendorId).find((r) => r.freightId === h.freightId)!.claim;
+      expect(sendersClaim).toMatchObject({ decision: 'partly_upheld', award: 120, note: 'Two boxes short of the manifest', decidedAt: expect.any(String) });
+      expect(sendersClaim).not.toHaveProperty('decidedBy');
+      expect(JSON.stringify(dispatch.postedOne(vendor.vendorId, h.freightId))).not.toContain('Ops One');
+      expect(dispatch.postedBy(vendor.vendorId, undefined, 'all', 'staff').find((r) => r.freightId === h.freightId)!.claim).toMatchObject({ decidedBy: 'Ops One' });
       expect(paid.claim?.funding).toBeDefined();
       expect(vendors.balanceOf(vendor.vendorId)).toBeCloseTo(beforeAward + 120, 2);
       expect(heard[heard.length - 1]).toEqual(expect.objectContaining({ freightId: h.freightId, decision: 'partly_upheld', award: 120, claimantDid: vendor.vendorId }));

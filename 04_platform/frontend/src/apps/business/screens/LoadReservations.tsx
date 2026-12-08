@@ -32,6 +32,8 @@ export function LoadReservations({ row, client, act, onChanged }: { row: PostedL
   };
 
   const day = (iso: string) => new Date(iso).toLocaleString('en', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  // 2026-12-08 — who answered: the business's own person, or "SeeBuyGet staff" in the reader's language — never a name of staff.
+  const by = r.answer?.byStaff ? t('common.seeBuyGetStaff') : (r.answer?.by ?? '');
   return (
     <section class="cons__panel">
       <div class="cons__panelhead">
@@ -40,7 +42,7 @@ export function LoadReservations({ row, client, act, onChanged }: { row: PostedL
       </div>
       <p class="cons__lede">{t('business.reservations.said', { when: day(r.at), note: r.note })}</p>
       {r.answer ? (
-        <p class="chint">{r.answer.agreed ? t('business.reservations.agreed', { when: day(r.answer.at), by: r.answer.by }) : t('business.reservations.disputed', { when: day(r.answer.at), by: r.answer.by, note: r.answer.note ?? '' })}</p>
+        <p class="chint">{r.answer.agreed ? t('business.reservations.agreed', { when: day(r.answer.at), by }) : t('business.reservations.disputed', { when: day(r.answer.at), by, note: r.answer.note ?? '' })}</p>
       ) : (
         <>
           <p class="chint">{t('business.reservations.lede')}</p>
