@@ -1,4 +1,4 @@
-import type { MessageKey } from '../../shared/i18n';
+import { getLocale, type MessageKey } from '../../shared/i18n';
 
 /**
  * HOW ESTABLISHED THE NETWORK IS, COUNTRY BY COUNTRY — the operator's map of its own reach.
@@ -353,9 +353,37 @@ export function impactIsEmpty(impact: CountryImpactView): boolean {
   );
 }
 
-/** A country's name from the catalogue, or its code where the catalogue has not been read yet. */
+/**
+ * A country's name in the reader's language — "Kenia" to a reader of Dutch, "ኬንያ" of Amharic — and else the catalogue's
+ * name, or its code where neither can say it (2026-12-08, the second review of W1: every console line with a country in it
+ * said the catalogue's English name to every reader, "Geen winkel of hub in Netherlands"). The catalogue's names are the
+ * same names in English (the server's catalogue.ts), so an English reader reads what they read before.
+ */
 export function countryNameOf(code: string, catalogue: CatalogueCountry[] | null): string {
-  return catalogue?.find((c) => c.code === code)?.name ?? code;
+  return regionIn(getLocale(), code) ?? catalogue?.find((c) => c.code === code)?.name ?? code;
+}
+
+/** One namer a language, made once: a list of a hundred rows asks a hundred times. Null where this browser has none. */
+const regionNamers = new Map<string, Intl.DisplayNames | null>();
+
+/** The name a language gives a region code, or null: a code it does not know, or no Intl.DisplayNames here. */
+function regionIn(locale: string, code: string): string | null {
+  let namer = regionNamers.get(locale);
+  if (namer === undefined) {
+    try {
+      namer = new Intl.DisplayNames([locale, 'en'], { type: 'region', fallback: 'none' });
+    } catch {
+      namer = null;
+    }
+    regionNamers.set(locale, namer);
+  }
+  if (!namer) return null;
+  try {
+    return namer.of(code) ?? null;
+  } catch {
+    // Not a region code at all ("K1"): the catalogue's name, or the code as it came.
+    return null;
+  }
 }
 
 /** The country this form would act on, normalised the way the server stores it. */

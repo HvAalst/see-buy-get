@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { hasNextPage, hasPrevPage, pageLabel, toggleAll, toggleId } from './register';
+import { hasNextPage, hasPrevPage, pageSpan, toggleAll, toggleId } from './register';
 
 describe('register helpers (R1)', () => {
-  describe('pageLabel', () => {
-    it('formats the 1-indexed human range', () => {
-      expect(pageLabel(0, 20, 143)).toBe('1–20 of 143');
-      expect(pageLabel(20, 20, 143)).toBe('21–40 of 143');
-      expect(pageLabel(140, 20, 143)).toBe('141–143 of 143'); // last partial page
-      expect(pageLabel(0, 20, 5)).toBe('1–5 of 5'); // single short page
+  // 2026-12-08 — numbers only: the Pager says them in the reader's language (Pager.test.tsx).
+  describe('pageSpan', () => {
+    it('the 1-indexed human range', () => {
+      expect(pageSpan(0, 20, 143)).toEqual({ start: 1, end: 20, total: 143 });
+      expect(pageSpan(20, 20, 143)).toEqual({ start: 21, end: 40, total: 143 });
+      expect(pageSpan(140, 20, 143)).toEqual({ start: 141, end: 143, total: 143 }); // last partial page
+      expect(pageSpan(0, 20, 5)).toEqual({ start: 1, end: 5, total: 5 }); // single short page
     });
     it('handles empty + past-the-end', () => {
-      expect(pageLabel(0, 20, 0)).toBe('None');
-      expect(pageLabel(200, 20, 143)).toBe('143–143 of 143'); // offset past the end clamps to the last item
+      expect(pageSpan(0, 20, 0)).toBeNull();
+      expect(pageSpan(200, 20, 143)).toEqual({ start: 143, end: 143, total: 143 }); // offset past the end clamps to the last item
     });
   });
 

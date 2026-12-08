@@ -675,6 +675,12 @@ export const en = {
   'common.skip': 'Skip',
   'common.next': 'Next',
   'common.loading': 'Loading…',
+  // 2026-12-08 — the arrows under every list that has more than a page (shared/ui/Pager.tsx): what a screen reader says of
+  // them, and the line between them, numbers filled in — never English to a reader of another language.
+  'common.pager.pages': 'Pages',
+  'common.pager.previous': 'Previous page',
+  'common.pager.next': 'Next page',
+  'common.pager.span': '{start}–{end} of {total}',
   'common.yes': 'Yes',
   'common.no': 'No',
   'common.language': 'Language',

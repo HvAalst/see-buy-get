@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { setLocale } from '../../shared/i18n';
 import {
   CAPABILITY_LABEL,
   LEVEL_DEFAULTS,
@@ -208,9 +209,29 @@ describe('CA1 — a country comes from the catalogue', () => {
     expect(newCountryBlocker(form('ZM', 'coming'), [row()], [catalogue()])).toBe('tower.presence.comingAfterOpen');
   });
 
-  it('names a country from the catalogue, and falls back to its code', () => {
+  // 2026-12-08 — in the reader's language (the second review of W1): never the catalogue's English to a reader of another.
+  it('names a country in the reader’s language, else from the catalogue, else by its code', () => {
     expect(countryNameOf('ZM', [catalogue()])).toBe('Zambia');
-    expect(countryNameOf('ZM', null)).toBe('ZM');
+    // The catalogue not read yet: the language names it all the same.
+    expect(countryNameOf('ZM', null)).toBe('Zambia');
+    // Not a region code at all: the catalogue's name for it, else the code as it came.
+    expect(countryNameOf('K1', [catalogue({ code: 'K1', name: 'Somewhere' })])).toBe('Somewhere');
+    expect(countryNameOf('K1', null)).toBe('K1');
+    // A code written as a region but one the language has no name for (QX is kept for private use): the catalogue's name,
+    // never the code put back as if it were one.
+    expect(countryNameOf('QX', [catalogue({ code: 'QX', name: 'Testland' })])).toBe('Testland');
+    expect(countryNameOf('QX', null)).toBe('QX');
+    try {
+      setLocale('nl');
+      expect(countryNameOf('NL', null)).toBe('Nederland');
+      expect(countryNameOf('KE', [catalogue({ code: 'KE', name: 'Kenya' })])).toBe('Kenia');
+      setLocale('am');
+      expect(countryNameOf('KE', null)).toBe('ኬንያ');
+      setLocale('sw');
+      expect(countryNameOf('NL', null)).toBe('Uholanzi');
+    } finally {
+      setLocale('en');
+    }
   });
 });
 

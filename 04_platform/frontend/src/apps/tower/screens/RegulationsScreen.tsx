@@ -1,5 +1,5 @@
 import { ctag } from '../../../shared/ui/ctag';
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { countryNameIn } from '../../../shared/documents/documents';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Listing } from '../../../shared/ui/Listing';
@@ -28,9 +28,16 @@ export function RegulationsScreen({ state, actions }: { state: TowerState; actio
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
+  // Read again when another country is picked at the top of the console (2026-12-08): the request goes with the pick, and
+  // until now the rules of the country picked before stayed on screen until it was opened again.
+  const picked = state.picked ?? null;
+  // Only the latest read is shown: an answer for the country picked before, coming late, is dropped.
+  const asked = useRef(0);
   const load = useCallback(async () => {
     if (!client) return;
+    const mine = ++asked.current;
     const r = (await client.api.nationalRules()) as unknown as { data?: NationalRules; error?: { detail?: string; title?: string } | null };
+    if (mine !== asked.current) return;
     if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || t('tower.conn.unread'));
     setError(null);
     setView(r.data);
@@ -38,7 +45,7 @@ export function RegulationsScreen({ state, actions }: { state: TowerState; actio
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, picked]);
 
   const by = who ? { by: who } : {};
   const change: Write = (key, write) => {
@@ -72,6 +79,7 @@ export function RegulationsScreen({ state, actions }: { state: TowerState; actio
           writer={writer}
           busy={busy}
           now={Date.now()}
+          picked={picked}
           nameOf={(code) => countryNameIn(code, locale)}
           onHold={(r, body) => (client ? change(`${r.id}:hold`, () => client.api.holdNationalRule(r.country, r.id, { ...body, ...by })) : undefined)}
           onConfirm={(r) => (client ? change(`${r.id}:confirm`, () => client.api.confirmNationalRule(r.country, r.id, { ...by })) : undefined)}
@@ -123,6 +131,7 @@ export function RegulationsBody({
   writer,
   busy,
   now,
+  picked,
   nameOf,
   onHold,
   onConfirm,
@@ -133,6 +142,8 @@ export function RegulationsBody({
   writer: boolean;
   busy: string | null;
   now: number;
+  /** The country picked at the top of the console, if one is: then only its rules are read, and "none" names it. */
+  picked?: string | null;
   nameOf: (code: string) => string;
   onHold: (rule: NationalRuleRow, body: { state: HeldState; reason: string; source: string; reviewOn: string }) => void;
   onConfirm: (rule: NationalRuleRow) => void;
@@ -140,7 +151,7 @@ export function RegulationsBody({
   onNumber: (rule: NationalRuleRow, body: { key: string; value: number; reason: string; source: string }) => void;
 }) {
   const t = useT();
-  if (view.rules.length === 0) return <p class="cons__empty">{t('tower.rules.none')}</p>;
+  if (view.rules.length === 0) return <p class="cons__empty">{picked ? t('tower.rules.nonePicked', { country: nameOf(picked) }) : t('tower.rules.none')}</p>;
   return (
     <>
       {!writer ? <p class="chint">{t('tower.rules.readOnly')}</p> : null}

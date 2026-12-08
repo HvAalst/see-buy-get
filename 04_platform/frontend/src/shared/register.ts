@@ -4,12 +4,15 @@
  * (SearchInput / Pager / SelectionBar / Chip) build on these; the server query contract is R0's Page<T>.
  */
 
-/** "21–40 of 143" (1-indexed, human), or "None" when empty. Clamps a past-the-end page sensibly. */
-export function pageLabel(offset: number, limit: number, total: number): string {
-  if (total <= 0) return 'None';
+/**
+ * The rows a page shows, 1-indexed — 21 to 40 of 143 — or null when there are none. Clamps a past-the-end page sensibly.
+ * Numbers only (2026-12-08): the Pager says them in the reader's language ("21–40 van 143"), never in English to all.
+ */
+export function pageSpan(offset: number, limit: number, total: number): { start: number; end: number; total: number } | null {
+  if (total <= 0) return null;
   const start = Math.min(Math.max(0, offset), total - 1) + 1; // clamped so start never exceeds total
   const end = Math.min(offset + limit, total);
-  return `${start}–${end} of ${total}`;
+  return { start, end, total };
 }
 
 export function hasPrevPage(offset: number): boolean {

@@ -161,6 +161,10 @@ describe('the Regulations screen', () => {
     expect(reader).toContain(t('tower.rules.readOnly'));
     for (const key of ['tower.rules.setHold', 'tower.rules.setWarn', 'tower.rules.confirm', 'tower.rules.enforce', 'tower.rules.number.change'] as const) expect(reader).not.toContain(`>${t(key)}<`);
     expect(body(viewOf())).toContain(t('tower.rules.none'));
+    // 2026-12-08 — a country picked: only its rules were read, and "none" names it, never every country one works in.
+    const picked = renderToString(<RegulationsBody view={viewOf()} writer busy={null} now={NOW} picked="NL" nameOf={nameOf} onHold={nothing} onConfirm={nothing} onEnforce={nothing} onNumber={nothing} />);
+    expect(picked).toContain(t('tower.rules.nonePicked', { country: 'Netherlands' }));
+    expect(picked).not.toContain(t('tower.rules.none'));
   });
 });
 

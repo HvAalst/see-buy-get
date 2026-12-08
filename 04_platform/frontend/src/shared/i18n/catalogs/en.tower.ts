@@ -1852,7 +1852,9 @@ export const enTowerCompanies = {
 
 /* ---- C4: the operator's decision queues, migrated from the vanilla tower ---- */
 export const enTowerQueues = {
-  'tower.queues.loading': 'Reading the queue…',
+  // 2026-12-08 — said while any of the console's lists and panels is read, not only a queue (the second review of W1: a
+  // shop's History, the borders, the corridors and fourteen more screens said "Reading the queue…").
+  'tower.queues.loading': 'Reading…',
   'tower.queues.failedTitle': 'Could not read the queue',
 
   // ---- 2026-11-15 — a driver's pay held for a problem reported, decided by the protocol (the hold) ----
@@ -3959,6 +3961,8 @@ export const enTowerPrices = {
   'tower.rules.title': 'Regulations',
   'tower.rules.lede': 'Rules that one country’s law asks for. Each is enforced unless an administrator of that country sets it aside. Rules that hold in every country, such as dangerous goods and prohibited goods, are not national and are not listed here.',
   'tower.rules.none': 'No national rule is kept for the countries you work in.',
+  // 2026-12-08 — with a country picked, only its rules are read: "none" names it, never every country the reader works in.
+  'tower.rules.nonePicked': 'No national rule is kept for {country}. Lists show only the country chosen at the top of the console.',
   'tower.rules.readOnly': 'Only administration changes these.',
   'tower.rules.name.bg-utn': 'Bulgaria: UTN number for goods with high fiscal risk',
   'tower.rules.name.ro-uit': 'Romania: UIT code (RO e-Transport)',
