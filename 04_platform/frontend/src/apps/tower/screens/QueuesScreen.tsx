@@ -2086,7 +2086,10 @@ function BadgeTakeOff({ state, actions, kept }: { state: TowerState; actions: To
           class="cinput"
           value={badge}
           autoComplete="off"
-          disabled={looking}
+          // Read-only while it looks, never disabled: a disabled field drops the focus the Enter key was pressed in, and the
+          // person is left nowhere on the page (2026-12-08).
+          readOnly={looking}
+          aria-busy={looking}
           onInput={(e) => {
             setBadge((e.target as HTMLInputElement).value);
             setFound(null);

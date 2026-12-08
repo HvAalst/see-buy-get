@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { h } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { SbgError, SbgErrorCode } from '../../lib/sbg';
+import { setLocale, t, wordsReady } from '../i18n';
+import { en } from '../i18n/catalogs/en';
 import { ErrorNote, errorSentence, refusalSentence } from './ErrorNote';
 
 const mk = (code: SbgErrorCode): SbgError => ({ code, status: 400, title: '', detail: '', retryable: false });
@@ -158,4 +160,49 @@ describe('refusalSentence — the server’s own sentence, when it wrote one', (
       expect(src, screen).toMatch(/<ErrorNote error=\{state\.error\}.*\basSaid \/>/);
     }
   });
+});
+
+/*
+ * 2026-12-08 — A REFUSAL IN THE READER'S LANGUAGE (the second review of W1; the owner: "Still many weaknesses, fix them as
+ * well"). ErrorNote's sentences were English in the component itself, to every reader of every app whatever language they had
+ * chosen, and two say-keys the presentation gives had no sentence at all, so they said "Something went wrong". They are words
+ * now (catalogs/en.ts, `error.*`), in five languages.
+ */
+describe('a refusal is said in the reader’s language', () => {
+  afterEach(() => setLocale('en'));
+  // Each code with the say-key it is presented with (lib/sbg/errors.ts), read from the source so a new code is in it at once.
+  const presented = [...readFileSync(join('src/lib/sbg/errors.ts'), 'utf8').matchAll(/^\s+([A-Z_]+): \{[^}]*\bsay: '(error\.[a-z_]+)'/gm)].map((m) => [m[1] as SbgErrorCode, m[2]] as const);
+
+  it('every say-key a code is presented with has a word of its own, and the code says it: none says the generic line by being forgotten', () => {
+    expect(presented.length).toBeGreaterThan(60);
+    for (const [code, key] of presented) {
+      expect(Object.keys(en), key).toContain(key);
+      if (key !== 'error.generic') expect(errorSentence(mk(code)), code).not.toBe(GENERIC);
+    }
+    // The two that had none: a load too big for shops and hubs, and a price that moved since it was shown.
+    expect(errorSentence(mk('CARGO_REQUIRES_DEDICATED'))).toContain('freight');
+    expect(errorSentence(mk('PRICE_CHANGED'))).toContain('price');
+  });
+
+  for (const l of ['nl', 'sw', 'am', 'bg'] as const) {
+    it(`in ${l}: the shared line, a code's own line, the generic line and "Try again" are their words`, async () => {
+      const english = { conflict: errorSentence(mk('CONFLICT')), notFound: errorSentence(mk('NOT_FOUND')), generic: errorSentence(mk('SOMETHING_NEW' as SbgErrorCode)) };
+      setLocale(l);
+      await wordsReady(l);
+      // A code's own line (OVERRIDE) and a say-key's.
+      expect(errorSentence(mk('CONFLICT'))).toBe(t('error.conflict'));
+      expect(errorSentence(mk('CONFLICT'))).not.toBe(english.conflict);
+      expect(errorSentence(mk('NOT_FOUND'))).toBe(t('error.not_found'));
+      expect(errorSentence(mk('NOT_FOUND'))).not.toBe(english.notFound);
+      // A code with no presentation of its own: the generic line, in their words too.
+      expect(errorSentence(mk('SOMETHING_NEW' as SbgErrorCode))).toBe(t('error.generic'));
+      expect(t('error.generic')).not.toBe(english.generic);
+      // The note itself, with the way to try again.
+      const html = renderToString(h(ErrorNote, { error: { ...mk('NETWORK'), status: 0, retryable: true }, onRetry: () => undefined }));
+      expect(html).toContain(t('common.retry'));
+      expect(html).not.toContain('Try again');
+      // A screen's own label still wins.
+      expect(renderToString(h(ErrorNote, { error: { ...mk('NETWORK'), status: 0, retryable: true }, onRetry: () => undefined, retryLabel: 'X-label' }))).toContain('X-label');
+    });
+  }
 });

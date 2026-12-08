@@ -519,14 +519,24 @@ describe('a badge photo said not to be the driver, taken off, or a renewed card'
     expect(find).toHaveBeenCalledTimes(2);
   });
 
-  it('finds with the Enter key too, as typed', async () => {
+  it('finds with the Enter key too, as typed — and the field keeps the focus while it looks: read-only, never disabled', async () => {
+    let answer: (found: { items: [] }) => void = () => undefined;
+    find = vi.fn(() => new Promise((resolve) => (answer = resolve)));
     await show({ disputes: [] });
     const field = fieldOf('tower.badgePhotos.findLabel', 'input') as HTMLInputElement;
     await typeInto(field, 'DRV-0A1B2C3D');
+    field.focus();
     await act(async () => {
       field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     });
     expect(find).toHaveBeenCalledWith('DRV-0A1B2C3D');
+    // 2026-12-08 — a disabled field drops the focus the Enter key was pressed in.
+    expect(field.disabled).toBe(false);
+    expect(field.readOnly).toBe(true);
+    expect(document.activeElement).toBe(field);
+    await act(async () => answer({ items: [] }));
+    expect(field.readOnly).toBe(false);
+    expect(text()).toContain(t('tower.badgePhotos.findNone', { badge: 'DRV-0A1B2C3D' }));
   });
 
   it('says no driver has that badge; one said not to be them, one taken off and why, and one with no photo — with nothing to take off', async () => {

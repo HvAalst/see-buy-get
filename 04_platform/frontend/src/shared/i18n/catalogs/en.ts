@@ -516,6 +516,108 @@ export const en = {
   'common.chat.dispute.done': 'Report shared with SeeBuyGet.',
   'common.chat.dispute.sharedLine': 'Shared a report with SeeBuyGet (messages chosen: {n}).',
   'common.retry': 'Try again',
+  // 2026-12-08 — WHAT A REFUSAL SAYS, IN THE READER’S LANGUAGE (ErrorNote; the second review of W1, the owner: "Still many
+  // weaknesses, fix them as well"). The key is the read-aloud key a refusal’s code is presented with (lib/sbg/errors.ts):
+  // an audio clip is filed under it, and until the clips ship this is the text the clip will say. Until now these were
+  // English in ErrorNote itself, to every reader of every app whatever language they had chosen.
+  'error.generic': 'Something went wrong. Try again.',
+  'error.offline': 'No signal right now. This needs a connection — try again when you have one.',
+  'error.offline_needed': 'You are offline. This needs a connection — try again when you have signal.',
+  'error.slow_network': 'The network is very slow. Try again in a moment.',
+  'error.update_app': 'This app needs updating before you can carry on.',
+  'error.too_late': 'Too late — that one has gone.',
+  'error.not_now': 'That cannot be done right now.',
+  // Two causes share this code — too long on the shift, or not yet rested before the next one — and the
+  // server's detail says which. The sentence must be true of both, so it names the rule and not the remedy:
+  // telling a driver who is standing at the depot to "deliver what is aboard" is advice about a van they left.
+  'error.hours_exceeded': 'Your driving hours do not allow this right now.',
+  'error.too_heavy': 'Too heavy for the space you have left.',
+  // 2026-11-13 — test mode: only the listed numbers use the apps in that country until it opens.
+  'error.not_a_tester': 'SeeBuyGet is being tested in your country and opens to everyone soon. Leave your email to be told when.',
+  // 2026-11-13 — a shop's or a hub's tools (site tools, T3): the server's detail names which, and the most it takes.
+  'error.site_too_small': 'Too heavy for a shop or hub on its way. Choose another shop, or send it as freight.',
+  'error.no_room': 'That run does not have room for this.',
+  'error.carrier_not_trading': 'This carrier is not taking new work right now.',
+  'error.reason_required': 'Say why first — the other side is shown your reason.',
+  'error.already_registered': 'These details are already registered — sign in with that account rather than making another.',
+  // F5 — the goods and the truck, or the goods and each other. The server's DETAIL names the vehicle or
+  // the load already aboard, which is the only actionable part, so callers pass showDetail.
+  'error.vehicle_capability': 'That truck cannot carry these goods.',
+  'error.cargo_incompatible': 'These goods must not travel with something already on that truck.',
+  'error.checklist': 'There are checks left to tick before this.',
+  'error.receiver': 'Record who received the goods first.',
+  'error.pod_photo': 'Attach a photo of the goods as delivered.',
+  'error.no_fragile': 'This vehicle cannot carry fragile loads.',
+  'error.not_found': 'We could not find that. Check the code.',
+  'error.wrong_code': 'That code is not right. Try again.',
+  'error.wrong_destination': 'That parcel is going somewhere else. It belongs in another bag.',
+  'error.code_locked': 'That code is locked. Ask for a new one.',
+  // 2026-12-03 — the server's own sentence says how far, or to scan instead (SERVER_SAYS); this is for when it sent none.
+  'error.not_near': 'You are not where it is. Go to it and scan its QR code.',
+  // 2026-12-04 — the tamper protocol's hold; the server's own sentence names what was found and where (SERVER_SAYS). This
+  // line names nobody who holds it: a bag held by a third wrong seal number is released by whoever the server says.
+  'error.held': 'This is held and cannot change hands until it is released. Keep it apart, as it is.',
+  // A SIGN-IN THAT WAS REFUSED. One code answers every door — a phone and PIN, an email and password, a store's
+  // ID and secret, an authenticator code — so the sentence names none of them: it used to say "That PIN is not
+  // right" to somebody who had typed a password. The server's detail says which, where a screen shows it.
+  'error.wrong_sign_in': 'That is not right. Check what you typed and try again.',
+  // Consumer phone + PIN sign-in (S20/S21).
+  'error.pin_digits': 'Your PIN must be 5 digits.',
+  'error.device_new': 'Your PIN does not work on this phone or browser yet. We send a code to your number to confirm it; after that your PIN works here.',
+  // 2026-11-02 — unlocking with fingerprint or face.
+  'error.unlock_off': 'Fingerprint or face is off on this phone. Type your PIN.',
+  'error.unlock_failed': 'That did not go through. Unlock again, or use your PIN.',
+  'error.pin_locked': 'Too many wrong PINs. Tap “Forgot your PIN?” to sign in with a code.',
+  'error.pin_wrong': 'That is not your PIN. Five wrong tries lock it.',
+  'error.password_wrong': 'That is not the password. Try again.',
+  'error.driver_pass': 'Scan the badge on the driver’s phone: their badge number on its own hands over nothing.',
+  'error.vehicle_check': 'Check the vehicle first: your fleet asks for a daily check before a shift.',
+  // Five wrong passwords at one account. The server's own sentence says how long is left, and is what is shown
+  // (`SERVER_SAYS`); this is the line for when it sent none.
+  'error.password_locked': 'Too many wrong passwords. This sign-in is locked for now: wait, or reset the password.',
+  'error.password_short': 'That password is too short. Use at least 8 characters.',
+  'error.password_guessable': 'That password is too easy to guess. Avoid a common word with a number on the end, your own name or email address, only digits, and runs like 12345678.',
+  'error.secret_wrong': 'That is not the current secret. Try again.',
+  'error.pin_guessable': 'That PIN is too easy to guess. Avoid mostly one digit, a run like 12345 or 13579, and a pattern like 12312.',
+  'error.role_not_held': 'You cannot open that here.',
+  'error.phone_invalid': 'That phone number is not right. Check it.',
+  // The server's own words for these two, so that a screen which also shows the detail does not say it twice.
+  'error.phone_not_served': 'We cannot send a code to a number in that country yet.',
+  'error.sms_not_sent': 'We could not send the code just now. Try again in a little while.',
+  'error.country_not_open': 'SeeBuyGet is not open in this country yet. This starts the day it opens.',
+  'error.agreement': 'Read and agree to the terms first.',
+  'error.verify_phone': 'Verify your phone first — we will send you a code.',
+  'error.verify_email': 'Confirm your email first — type the code we sent to it.',
+  'error.bag_full': 'That bag is full.',
+  'error.already_in_bag': 'That parcel is already in a bag. Check the other bag if it is not in this one.',
+  'error.staging_full': 'There is no room for another bag. Give one to a driver, or make room for more in your shelf setup.',
+  'error.shelf_full': 'There is not enough room on the shelf.',
+  'error.manifest_incomplete': 'Some parcels for this bus are still waiting. Load them, or leave them behind.',
+  'error.parcel_lost': 'This parcel was declared lost. Keep it safe and tell SeeBuyGet you have it.',
+  // S26 media upload + retention.
+  'error.photo_too_large': 'That photo is too big. Try taking it again.',
+  'error.photo_type': 'That file is not a photo. Use the camera.',
+  'error.photo_expired': 'That photo was kept for its time and has been removed.',
+  'error.photo_locked': 'This photo is kept as proof and cannot be removed yet.',
+  'error.sign_in': 'Please sign in again.',
+  'error.not_allowed': 'You are not allowed to do that.',
+  'error.slow_down': 'Too many taps. Wait a moment and try again.',
+  'error.check_fields': 'Something is missing. Check what you typed.',
+  'error.locked': 'This account is locked. Ask the office.',
+  'error.top_up': 'There is not enough money in the wallet.',
+  'error.unpaid': 'This shipment has not been paid for.',
+  'error.wrong_place': 'This is the wrong place for that parcel.',
+  'error.photo_needed': 'A photo is needed first.',
+  // The codes with a sentence of their own, more specific than their say-key (ErrorNote OVERRIDE).
+  'error.not_coupled': 'You are not on shift. Scan a vehicle first.',
+  'error.already_coupled': 'You are already on a shift, or that vehicle is taken.',
+  'error.cannot_couple': 'That shift cannot start.',
+  'error.bag_reserved': 'That bag is being held for another driver.',
+  'error.conflict': 'Someone got there first.',
+  'error.internal': 'The system had a problem. Try again shortly.',
+  // 2026-12-08 — two say-keys the presentation gives (lib/sbg/errors.ts) had no sentence, and said "Something went wrong".
+  'error.needs_dedicated': 'Pallets and loads this size do not go through shops and hubs. Send it as freight.',
+  'error.price_changed': 'The price changed since you saw it. Check the new price, and confirm again.',
   // 2026-11-05 — a store's standard answers to what its receivers said (shared/storeReply.ts): short, in the reader's language.
   'common.storeReply.CONTACT_US': 'Something not right? Contact our customer service and we will put it right.',
   'common.storeReply.PACKING_IMPROVED': 'We have changed how we pack since then.',
