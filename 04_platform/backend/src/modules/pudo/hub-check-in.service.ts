@@ -55,6 +55,23 @@ export interface BagCheckIn {
   short?: string[];
   /** Closed by itself: every listed parcel scanned, nothing extra. */
   complete?: boolean;
+  /**
+   * 2026-12-08 — hub plan part 6 ("Needs attention"): a short or extra parcel FOUND since the check-in closed — sorted at this hub,
+   * which is taking it out of a bag by hand — and when. Off the hub's list from then.
+   */
+  found?: Array<{ parcelId: string; at: string }>;
+  /**
+   * 2026-12-08 — hub plan part 6: a short or extra parcel the hub's people said is SEEN TO (looked for and not here; or, extra, set
+   * apart for operations), by whom of them and when. Off the hub's list from then. Never staff's: they read the floor.
+   */
+  seenTo?: Array<{ parcelId: string; by: string; at: string }>;
+}
+
+/** 2026-12-08 — a short or extra parcel of a closed check-in still open on the hub's "Needs attention" list (hub plan part 6). */
+export interface CheckInLoose {
+  checkIn: BagCheckIn;
+  parcelId: string;
+  kind: 'short' | 'extra';
 }
 
 /** What one scan did. */
@@ -132,6 +149,8 @@ export class HubCheckInService {
    * open check-in lists it. Never refuses: a sort is not stopped by a check-in.
    */
   sorted(mdpId: string, parcelId: string, by: FloorHand, now: number = Date.now()): BagCheckIn | undefined {
+    // 2026-12-08 — a parcel a closed check-in found short or extra, sorted here since: found, and off the hub's list (part 6).
+    this.foundAgain(mdpId, parcelId, now);
     const c = [...this.checkIns.values()].find((x) => x.mdpId === mdpId && !x.closedAt && x.listed.includes(parcelId));
     if (!c || c.scanned.includes(parcelId)) return undefined;
     c.scanned.push(parcelId);
@@ -148,6 +167,49 @@ export class HubCheckInService {
     return c;
   }
 
+  /**
+   * 2026-12-08 — THE SHORT AND EXTRA PARCELS STILL OPEN AT A HUB (hub plan part 6): of its closed check-ins, each parcel listed and
+   * never scanned, or scanned and never listed, that is neither found since nor seen to by its people. The oldest check-in first.
+   * `gone` says of a short parcel that the records have it away from this hub since (sent on, declared lost): settled too.
+   */
+  loose(mdpId: string, gone: (parcelId: string) => boolean = () => false): CheckInLoose[] {
+    const out: CheckInLoose[] = [];
+    const closed = [...this.checkIns.values()].filter((c) => c.mdpId === mdpId && c.closedAt).sort((a, b) => a.closedAt!.localeCompare(b.closedAt!));
+    for (const c of closed) {
+      const settled = settledIn(c);
+      for (const parcelId of c.short ?? []) if (!settled.has(parcelId.toUpperCase()) && !gone(parcelId)) out.push({ checkIn: c, parcelId, kind: 'short' });
+      for (const parcelId of c.extra) if (!settled.has(parcelId.toUpperCase())) out.push({ checkIn: c, parcelId, kind: 'extra' });
+    }
+    return out;
+  }
+
+  /**
+   * 2026-12-08 — ONE OF THE HUB'S PEOPLE SAYS A SHORT OR EXTRA PARCEL IS SEEN TO (hub plan part 6): by their name, now. Refused where
+   * the check-in is not this hub's, not closed, or the parcel neither short nor extra in it. Said again, nothing more.
+   */
+  seeTo(mdpId: string, checkInId: string, parcelId: string, by: string, now: number = Date.now()): BagCheckIn {
+    const c = this.checkIns.get(checkInId);
+    const id = parcelId.trim().toUpperCase();
+    const inIt = c && c.mdpId === mdpId && c.closedAt && [...(c.short ?? []), ...c.extra].find((p) => p.toUpperCase() === id);
+    if (!c || !inIt) throw refused('NOT_FOUND', said('refuse.mdp.attentionNotFound', { parcelId }), { parcelId });
+    if (settledIn(c).has(id)) return c;
+    c.seenTo = [...(c.seenTo ?? []), { parcelId: inIt, by: by.trim() || '—', at: new Date(now).toISOString() }];
+    this.checkIns.set(c.checkInId, c);
+    return c;
+  }
+
+  /** A parcel sorted here: found, in each closed check-in of this hub that had it short or extra and had not settled it. */
+  private foundAgain(mdpId: string, parcelId: string, now: number): void {
+    const id = parcelId.toUpperCase();
+    for (const c of this.checkIns.values()) {
+      if (c.mdpId !== mdpId || !c.closedAt) continue;
+      const inIt = [...(c.short ?? []), ...c.extra].find((p) => p.toUpperCase() === id);
+      if (!inIt || settledIn(c).has(id)) continue;
+      c.found = [...(c.found ?? []), { parcelId: inIt, at: new Date(now).toISOString() }];
+      this.checkIns.set(c.checkInId, c);
+    }
+  }
+
   private finish(c: BagCheckIn, by: FloorHand, now: number, complete: boolean): void {
     const hand = handOf(by);
     c.closedAt = new Date(now).toISOString();
@@ -162,4 +224,9 @@ export class HubCheckInService {
     const before = now - CHECK_IN_KEPT_DAYS * 86_400_000;
     for (const c of [...this.checkIns.values()]) if (c.closedAt && Date.parse(c.closedAt) < before) this.checkIns.delete(c.checkInId);
   }
+}
+
+/** The parcels of a closed check-in found since or seen to, by their number in capitals. */
+function settledIn(c: BagCheckIn): Set<string> {
+  return new Set([...(c.found ?? []), ...(c.seenTo ?? [])].map((s) => s.parcelId.toUpperCase()));
 }

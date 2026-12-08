@@ -368,4 +368,20 @@ describe('loading a vehicle by one badge, bag after bag', () => {
     await app.act((a) => a.closeLoadOut());
     expect(app.state.loadOut).toBeNull();
   });
+
+  it('goes on with a vehicle whose list the server kept unfinished — only on a phone loading nothing — and finishes it (part 6, a part 5 follow-up)', async () => {
+    const list = { loadOutId: 'lo_2', mdpId: HUB_ID, hubName: 'Juja Hub', driverDid: 'did:driver:juma', bags: [], parcels: 3, at: '2026-12-08T10:00:00Z', by: 'Juja Hub' };
+    const server = standInServer(openHub({ floor, loadBag: loaded('BAG-1'), finishLoadOut: { data: list } }));
+    app = await runHubApp(server);
+    await app.act((a) => a.setForm({ badge: 'BDG-7' }));
+    await app.act((a) => a.resumeLoad([{ code: 'BAG-8', to: 'Nakuru', parcels: 2 }, { code: 'BAG-9', parcels: 1 }]));
+    expect(app.state.loaded).toEqual([{ code: 'BAG-8', dest: 'Nakuru', parcels: 2 }, { code: 'BAG-9', parcels: 1 }]);
+    // The badge is let go: the driver's badge is scanned again to load more onto that vehicle.
+    expect(app.state.form.badge).toBe('');
+    // A phone loading a vehicle of its own keeps its own list.
+    await app.act((a) => a.resumeLoad([{ code: 'BAG-5', parcels: 4 }]));
+    expect(app.state.loaded.map((b) => b.code)).toEqual(['BAG-8', 'BAG-9']);
+    await app.act((a) => a.finishLoadOut());
+    expect(server.called('finishLoadOut')).toEqual([[HUB_ID, ['BAG-8', 'BAG-9']]]);
+  });
 });

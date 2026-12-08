@@ -2079,6 +2079,12 @@ export class SetCutOffsDto {
   @IsObject() @ValidateNested() @Type(() => CutOffDaysDto) days!: CutOffDaysDto;
 }
 
+/** 2026-12-08 — a short or extra parcel of a checked-in bag, said seen to by one of the hub's people (hub plan part 6). */
+export class AttentionSeenDto {
+  @IsString() @MaxLength(80) checkInId!: string;
+  @IsString() @MaxLength(80) parcelId!: string;
+}
+
 /** 2026-12-08 — the bags just loaded onto one vehicle, finished as its load-out list (hub plan part 5). */
 export class FinishLoadOutDto {
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100) @IsString({ each: true }) @MaxLength(80, { each: true }) codes!: string[];

@@ -132,4 +132,6 @@ export const NL_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.loadOutListedAgain': 'Zak {code} staat al op een laadlijst',
   'refuse.mdp.loadOutNotFound': 'Geen laadlijst van jou heeft dat nummer',
   'refuse.mdp.loadOutStaff': 'De eigen mensen van de hub ronden een laadlijst af op de vloer: medewerkers lezen de lijsten en wijzigen niets',
+  'refuse.mdp.attentionStaff': 'De eigen mensen van de hub melden op de vloer dat een pakket is afgehandeld: medewerkers lezen de lijst en wijzigen niets',
+  'refuse.mdp.attentionNotFound': 'Pakket {parcelId} ontbreekt niet en is niet te veel in een zak die bij deze hub is ingecheckt',
 };

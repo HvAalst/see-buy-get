@@ -48,7 +48,8 @@ import { RoadMapService } from './road-map.service';
 import { readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import type { PriceCardTerms } from './price-card.types';
-import { BAG_CAPACITY_UNITS, withPlatformFee } from './pudo.config';
+import { BAG_CAPACITY_UNITS, MDP_DWELL_H, withPlatformFee } from './pudo.config';
+import { overDwell } from './hub-attention';
 import { offPlanSaid } from './route-plan.types';
 import { byMoney, detoursOf } from './journey-plan.service';
 import { classifySize, MAX_WORK_RADIUS_KM, measuredFactor, OTP_MAX_ATTEMPTS, PICKUP_FEE, RELEASE_FEE, SHELVING_FEE, TOTE_LOAD_FEE, TRADE_CREDIT_LIMIT, TRADE_CREDIT_PARCELS, WHOLESALE } from './pudo.config';
@@ -1524,6 +1525,25 @@ describe('PUDO Light', () => {
     // Held for room at the place it goes to: not a bag nobody has come for.
     totes.requireByCode(bag.code).waitsForRoom = { since: new Date().toISOString() } as never;
     expect(flag()).toBeUndefined();
+  });
+
+  it('flags a parcel standing at a hub past the dwell limit since its last scan there — the same rule the hub’s own list reads (hub plan part 6)', () => {
+    const origin = onboardAgent('Dwell Flag Shop', 'NorthTown', 50);
+    parcels.accept({ agentDid: origin.did, parcelId: 'DWELL-1', size: 'S', destZone: 'SouthTown', senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(origin.did) } as never);
+    const p = parcels.get('DWELL-1');
+    p.status = 'At_MDP';
+    const flag = () => monitor.flags().find((f) => f.type === 'Stuck_At_MDP' && f.subject === 'DWELL-1');
+    const scannedAgo = (h: number) => {
+      p.scans = [...(p.scans ?? []), { status: 'At_MDP', at: new Date(Date.now() - h * 3_600_000).toISOString() } as never];
+    };
+    // Just inside the limit: no flag, and not over it on the hub's list either.
+    scannedAgo(MDP_DWELL_H - 1);
+    expect(flag()).toBeUndefined();
+    expect(overDwell(p, Date.now())).toBe(false);
+    // An hour past it: the flag, and the hub's list rule says the same.
+    scannedAgo(MDP_DWELL_H + 1);
+    expect(flag()).toMatchObject({ ageHours: MDP_DWELL_H + 1 });
+    expect(overDwell(p, Date.now())).toBe(true);
   });
 
   it('offers a closed bag to one driver further away, priced as any bag — and only one who could take it (2026-11-06)', () => {

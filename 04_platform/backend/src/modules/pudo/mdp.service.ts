@@ -278,6 +278,13 @@ export class MdpService {
     this.roomOf = fn;
   }
 
+  /** 2026-12-08 — a bag the hub loaded onto a driver of ours (HubLoadOutService registers it: it sits above this). */
+  private hubLoaded?: (mdpId: string, tote: Tote, now: number) => void;
+
+  registerHubLoaded(fn: (mdpId: string, tote: Tote, now: number) => void): void {
+    this.hubLoaded = fn;
+  }
+
   /** 2026-12-08 — how many people a hub has added, working or asked (ShopStaffService registers it: it sits above this). */
   private peopleOf?: (hubDid: string) => number;
 
@@ -922,8 +929,10 @@ export class MdpService {
         if (!act) continue;
         const bags = this.totes.list({ locationId: mdp.mdpId, status: 'filling' }).filter((t) => t.destinationNodeId === stop && !t.held && t.parcels.length);
         if (act.act === 'tell') {
-          this.cutOffDays.set(key, { ...(done ?? {}), day, told: true });
+          // 2026-12-08 — told, and kept as told, only with bags filling for the stop: one that starts filling within the half
+          // hour is told then (a part 5 follow-up).
           if (bags.length) {
+            this.cutOffDays.set(key, { ...(done ?? {}), day, told: true });
             this.tellCutOff(mdp, stop, act, bags);
             told.push(key);
           }
@@ -2158,6 +2167,9 @@ export class MdpService {
     void this.events.publish(GlosEvent.Pudo.BagLoaded, { toteId: tote.toteId, code: tote.code, driverBadgeId, destinationNodeId: tote.destinationNodeId, parcels: tote.parcels.length }, { source: 'pudo' }).catch(() => undefined);
     // 2026-11-02 — a bag collected off a hub's floor frees its place: bags held for room there go on.
     if (offHubFloor) this.letWaitingGo();
+    // 2026-12-08 — loaded by the hub onto a driver of ours, by their pass: on the vehicle's load-out list being filled, kept on the
+    // server so a phone that reloads finds it (a part 5 follow-up). A driver loading it themselves is not the hub's list.
+    if (offHubFloor && !take && fleet) this.hubLoaded?.(leftHub, tote, Date.now());
     return { tote, moved: [...tote.parcels] };
   }
 
@@ -2390,6 +2402,9 @@ export class MdpService {
       const hub = this.require(mdpId);
       const sortPay = this.sortPayOf(hub, parcel);
       const put = this.parcels.acrossToCounter(parcelId, hub, counterDid, now);
+      // 2026-12-08 — onto the shelf is out of its bag too: counted where its bag is checked in, and found where one closed short
+      // or extra had it (hub plan part 6).
+      this.checkIns?.sorted(mdpId, parcelId, handOf(by, hub.name), now);
       // 2026-11-24 — handed over here from another country: its record says it went onto the counter's shelf (slice 4).
       this.transfers?.noteCounter(mdpId, parcelId, put.binSlot, new Date(now).toISOString());
       if (sortPay > 0) this.gate.sortLabour(mdpId, sortPay, parcelId, this.entityIdOrNone(hub), parcel.sellerEntityId, this.countryOf(hub));

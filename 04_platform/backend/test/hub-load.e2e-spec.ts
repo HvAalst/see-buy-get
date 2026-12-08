@@ -256,6 +256,23 @@ describe('out on time: cut-offs, opening hours, a load-out list, a short check-i
     expect((await http().put(`/v1/sbg/mdps/${elsewhere.mdpId}/cut-offs`).set(elsewhere.token).send({ nextStopId: hub.mdpId, days: {} }).expect(200)).body).toMatchObject({ missing: true });
   });
 
+  it('the half hour before a cut-off, a stop with no bag filling is neither told nor marked told: a bag that starts filling then is told (a part 5 follow-up)', async () => {
+    const zone = `TellZ${tag}`;
+    const hub = await aHub(`Tell Hub ${tag}`, [zone]);
+    const north = await aShop(`Tell North ${tag}`, `TellNorth${tag}`);
+    const south = await aShop(`Tell South ${tag}`, zone);
+    const { weekday, at16 } = tomorrowInNairobi();
+    await http().put(`/v1/sbg/mdps/${hub.mdpId}/cut-offs`).set(hub.token).send({ nextStopId: south.did, days: { [weekday]: '16:00' } }).expect(200);
+    const mdps = app.get(MdpService);
+    const key = `${hub.mdpId}|${south.did}`;
+    expect(mdps.sweepCutOffs(at16 - 25 * 60_000).told).not.toContain(key);
+    expect(await inbox(hub.token, 'hub_cut_off')).toEqual([]);
+    await sortedAt(hub, north, south, zone);
+    expect(mdps.sweepCutOffs(at16 - 15 * 60_000).told).toContain(key);
+    expect(mdps.sweepCutOffs(at16 - 5 * 60_000).told).not.toContain(key);
+    expect(await inbox(hub.token, 'hub_cut_off')).toHaveLength(1);
+  });
+
   it('a bag for a hub that will be closed when a driver gets there waits where it is, said with when it opens, and goes on by itself once it would be open', async () => {
     const zone = `ShutZ${tag}`;
     const hub = await aHub(`Shut Hub ${tag}`, [zone]);
@@ -315,6 +332,10 @@ describe('out on time: cut-offs, opening hours, a load-out list, a short check-i
     const person = await aPerson(hub, 'Wanjiru');
     for (const code of [one.toteCode, two.toteCode]) await http().post(`/v1/sbg/totes/${code}/load`).set(person).send({ driverBadgeId: juma.pass }).expect(201);
     expect(await bag(one.toteCode)).toMatchObject({ status: 'in_transit', carriedBy: juma.did, loadedFrom: hub.mdpId });
+    // 2026-12-08 — KEPT ON THE SERVER as each bag goes on (a part 5 follow-up): a phone that reloads finds the unfinished list.
+    expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/load-outs`).set(person).expect(200)).body.loading).toEqual([
+      expect.objectContaining({ driverDid: juma.did, driverName: 'Juma', bags: [expect.objectContaining({ code: one.toteCode, parcels: 1 }), expect.objectContaining({ code: two.toteCode, parcels: 1 })] }),
+    ]);
 
     // FINISHED: refused for staff, another hub, nothing, a bag not loaded here.
     const finish = (codes: string[], who: Auth = person) => http().post(`/v1/sbg/mdps/${hub.mdpId}/load-outs`).set(who).send({ codes });
@@ -339,6 +360,7 @@ describe('out on time: cut-offs, opening hours, a load-out list, a short check-i
       ],
     });
     expect(list.confirmedAt).toBeUndefined();
+    expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/load-outs`).set(person).expect(200)).body.loading).toEqual([]);
     // The same trip is listed once.
     expect((await finish([two.toteCode]).expect(409)).body).toMatchObject({ code: 'CONFLICT' });
 
@@ -383,5 +405,53 @@ describe('out on time: cut-offs, opening hours, a load-out list, a short check-i
     expect(told[0].body).toContain(b);
     expect(told[0].body).toMatch(/not who is at fault/);
     expect(told[0].link).toBeUndefined();
+  });
+
+  it('what needs attention at a hub (hub plan part 6): short and extra from check-in with the act that clears each — read by the hub, its people and staff; seen to by its people alone; found once sorted; a small hub has none', async () => {
+    const zone = `AttZ${tag}`;
+    const hub = await aHub(`Att Hub ${tag}`, [zone]);
+    await http().put(`/v1/sbg/mdps/${hub.mdpId}/level`).set(hub.token).send({ doors: 2, bagUnits: 10 }).expect(200);
+    const north = await aShop(`Att North ${tag}`, `AttNorth${tag}`);
+    const south = await aShop(`Att South ${tag}`, zone);
+    const elsewhere = await aHub(`Att Other ${tag}`, [`AttOtherZ${tag}`]);
+    const a = await aParcel(north, south);
+    const b = await aParcel(north, south);
+    const code = await aClosedBag(north, zone, [a, b]);
+    await http().post(`/v1/sbg/totes/${code}/load`).set(operator).send({ driverBadgeId: bus }).expect(201);
+    expect((await drop(hub, code)).checkIn).toEqual({ code, listed: 2 });
+    const extra = `XTRA${tag}`;
+    for (const parcelId of [a, extra]) await http().post(`/v1/sbg/mdps/${hub.mdpId}/check-ins/${code}/scan`).set(hub.token).send({ parcelId }).expect(201);
+    expect((await http().post(`/v1/sbg/mdps/${hub.mdpId}/check-ins/${code}/close`).set(hub.token).expect(201)).body).toMatchObject({ short: [b], extra: [extra] });
+
+    // READ: by the hub, its people and staff — each row with what, since when and its act; never another hub.
+    const attention = async (who: Auth = hub.token) => (await http().get(`/v1/sbg/mdps/${hub.mdpId}/attention`).set(who).expect(200)).body;
+    const first = await attention();
+    expect(first).toMatchObject({ mdpId: hub.mdpId, level: 'sort_centre', on: true, count: 2 });
+    expect(first.items).toEqual([
+      expect.objectContaining({ kind: 'short', act: 'seen', parcelId: b, bag: code, checkInId: expect.any(String), since: expect.any(String) }),
+      expect.objectContaining({ kind: 'extra', act: 'seen', parcelId: extra, bag: code }),
+    ]);
+    const person = await aPerson(hub, 'Wanjiru');
+    expect((await attention(person)).count).toBe(2);
+    expect((await attention(operator)).count).toBe(2);
+    await http().get(`/v1/sbg/mdps/${hub.mdpId}/attention`).set(elsewhere.token).expect(403);
+
+    // SEEN TO: by the hub's own people — staff refused by name, another hub refused, a parcel not short or extra not found.
+    const seen = (parcelId: string, who: Auth = person) => http().post(`/v1/sbg/mdps/${hub.mdpId}/attention/seen`).set(who).send({ checkInId: first.items[0].checkInId, parcelId });
+    expect((await seen(extra, operator).expect(403)).body.detail).toMatch(/staff read the list/);
+    await seen(extra, elsewhere.token).expect(403);
+    expect((await seen(a).expect(404)).body.detail).toContain(a);
+    const after = (await seen(extra).expect(201)).body;
+    expect(after.items.map((r: { parcelId: string }) => r.parcelId)).toEqual([b]);
+
+    // FOUND: the short parcel sorted here after all — confirmed by its bag at a sort centre — is off the list.
+    const asked = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(person).send({ parcelId: b }).expect(201)).body;
+    expect(asked.confirm).toBe(true);
+    await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(person).send({ parcelId: b, put: asked.toteCode }).expect(201);
+    expect(await attention()).toMatchObject({ count: 0, items: [] });
+
+    // A SMALL HUB: nothing new.
+    const small = (await http().post('/v1/sbg/mdps').set(operator).send({ name: `Att Small ${tag}`, zones: [`AttSmallZ${tag}`], location: { lat: -1.25, lng: 36.9 }, bagPlaces: 5, sortPerDay: 100 }).expect(201)).body;
+    expect((await http().get(`/v1/sbg/mdps/${small.mdpId}/attention`).set(operator).expect(200)).body).toEqual({ mdpId: small.mdpId, level: 'thin', on: false, count: 0, items: [] });
   });
 });

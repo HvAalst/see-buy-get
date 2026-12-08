@@ -15,6 +15,7 @@ import { fillingBags, floorOpen, homeSummary, unsortedAt } from './logic';
 import { arrivalsAtTheDoor } from './arrivals';
 import { ArrivalScreen } from './screens/ArrivalScreen';
 import { ArrivalsScreen } from './screens/ArrivalsScreen';
+import { AttentionScreen } from './screens/AttentionScreen';
 import { DropScreen } from './screens/DropScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { LoadScreen } from './screens/LoadScreen';
@@ -35,7 +36,7 @@ type Tab = 'home' | 'arrivals' | 'sort' | 'load';
 // 2026-11-02 — Back, as an app means it (shared/nav.ts): the hub's home, the tab bar's screens swap in place, and a
 // shortcut may open any screen but one arrival, which is opened from its list.
 const TABS: readonly Screen[] = ['arrivals', 'sort', 'load'];
-const LAUNCH = screensOf<Screen>({ home: true, drop: true, sort: true, load: true, newtote: true, rates: true, arrivals: true, arrival: true, settings: true }).filter((s) => s !== 'arrival');
+const LAUNCH = screensOf<Screen>({ home: true, drop: true, sort: true, load: true, newtote: true, rates: true, arrivals: true, arrival: true, settings: true, attention: true }).filter((s) => s !== 'arrival');
 
 export function App() {
   const t = useT();
@@ -213,6 +214,9 @@ function ScreenRouter({ screen, state, actions, sbg, peopleAsk, onPeopleShown }:
       return <ArrivalsScreen state={state} actions={actions} />;
     case 'arrival':
       return <ArrivalScreen state={state} actions={actions} />;
+    case 'attention':
+      // 2026-12-08 — what needs attention at this hub, each row one tap from where it is done (hub plan part 6).
+      return <AttentionScreen sbg={sbg} mdpId={state.hub?.mdpId} actions={actions} />;
     case 'rates':
       // The fee is the owner's: one of the hub's people is shown the floor instead (the server refuses them the door).
       return state.staff ? home : <RatesScreen state={state} actions={actions} />;

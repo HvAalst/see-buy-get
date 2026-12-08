@@ -762,11 +762,76 @@ export class HubLoadOutView {
 export class HubLoadOutsView {
   mdpId: string;
   items: HubLoadOutView[];
+  /**
+   * 2026-12-08 — the vehicles being loaded here and not finished yet (a part 5 follow-up): kept on the server as each bag goes on,
+   * so a phone that reloads, or another phone of the hub, finds the list and goes on with it.
+   */
+  loading: HubLoadingView[];
+}
+
+/** 2026-12-08 — one bag loaded onto a vehicle whose list is not finished yet: where it goes, how many parcels went with it. */
+export class HubLoadingBag {
+  code: string;
+  to?: string;
+  parcels: number;
+}
+
+/** 2026-12-08 — a vehicle being loaded at a hub, its list not finished yet: the driver, the vehicle, the bags so far, since when. */
+export class HubLoadingView {
+  driverDid: string;
+  driverName?: string;
+  plate?: string;
+  bags: HubLoadingBag[];
+  since: string;
 }
 
 /** 2026-12-08 — a driver's load-out lists of the last day, to confirm on their phone (hub plan part 5). */
 export class DriverLoadOutsView {
   items: HubLoadOutView[];
+}
+
+/**
+ * 2026-12-08 — ONE ROW OF A HUB'S "NEEDS ATTENTION" LIST (hub plan part 6): what it is, since when, and the act that clears it.
+ *  - held: a parcel or bag held under the tamper protocol — kept apart; SeeBuyGet operations release it (D12), act `apart`.
+ *  - move: a move the server asked of the floor after a step kept with no signal — made, then `done`.
+ *  - relabel: a parcel called off here that wears its old label — `print` the new one and put it over.
+ *  - short / extra: listed in a checked-in bag and never scanned, or scanned and never listed — found when it is sorted here,
+ *    else `seen` to by one of the hub's people.
+ *  - late: over the hub's dwell limit (the Stuck_At_MDP rule) — `sort` it, or, in a bag already, `load` the bag.
+ *  - driver: a closed bag no driver has come for (the Bags_Waiting rule) — on the Bags screen, `load` it when one comes.
+ *  - room: a bag held for room (or the hours) of the hub it goes to — it goes on by itself, `wait`.
+ * Never a person's name: what, where and when only.
+ */
+export class HubAttentionRow {
+  kind: 'held' | 'move' | 'relabel' | 'short' | 'extra' | 'late' | 'driver' | 'room';
+  act: 'apart' | 'done' | 'print' | 'seen' | 'sort' | 'load' | 'wait';
+  parcelId?: string;
+  bag?: string;
+  since: string;
+  /** held: the hold, as kept on the unit. */
+  held?: UnitHold;
+  /** move: the move, its why in the reader's language. */
+  move?: HubMoveView;
+  /** relabel: the number on the old label. */
+  oldId?: string;
+  /** short / extra: the check-in, and the place that closed the bag. */
+  checkInId?: string;
+  fromPlace?: string;
+  /** driver / room: where the bag goes, or the hub it waits for; when that hub opens, where it waits for the hours. */
+  to?: string;
+  opensAt?: string;
+}
+
+/** 2026-12-08 — a hub's "Needs attention" list (hub plan part 6): for a standard hub and a sort centre; a small hub's is off. */
+export class HubAttentionView {
+  mdpId: string;
+  level: 'thin' | 'standard' | 'sort_centre';
+  /** The list is kept at this hub's level. */
+  on: boolean;
+  /** Every row, though the list carries at most a few hundred. */
+  count: number;
+  items: HubAttentionRow[];
+  cut?: boolean;
 }
 
 /** 2026-12-08 — one next stop of a hub, and the bay its bags stand in (hub plan part 1). */

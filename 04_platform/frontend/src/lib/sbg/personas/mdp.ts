@@ -213,6 +213,10 @@ export function createMdpApi(sbg: SbgClient) {
     loadOuts: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/load-outs', { params: { path: { id: mdpId } } })),
     /** …and a load finished: the bags just loaded onto one vehicle, kept as its list and sent to its driver to confirm. */
     finishLoadOut: (mdpId: string, codes: string[]) => sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/load-outs', { params: { path: { id: mdpId } }, body: { codes } })),
+    /** 2026-12-08 — what needs attention at it, each row with the act that clears it (hub plan part 6). */
+    attention: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/attention', { params: { path: { id: mdpId } } })),
+    /** …and a short or extra parcel of a checked-in bag said seen to by one of its people: the list as it is then. */
+    attentionSeen: (mdpId: string, checkInId: string, parcelId: string) => sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/attention/seen', { params: { path: { id: mdpId } }, body: { checkInId, parcelId } })),
     /** 2026-12-08 — its level (hub plan part 3): thin, standard or sort centre, worked out from what it says and its people. */
     level: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/level', { params: { path: { id: mdpId } } })),
     /** …and its owner says its doors and how big its bags are, within what its country allows. */

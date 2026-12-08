@@ -34,7 +34,7 @@ import { comingFromTable, floorQueueOf, isKeptFloorStep, keepHubView, keepMoves,
 /** Where this device keeps who is working the hub's floor: the tab's, like the session. */
 export const HUB_STAFF_KEY = 'glos-mdp-staff';
 
-export type Screen = 'home' | 'drop' | 'sort' | 'load' | 'newtote' | 'rates' | 'arrivals' | 'arrival' | 'settings';
+export type Screen = 'home' | 'drop' | 'sort' | 'load' | 'newtote' | 'rates' | 'arrivals' | 'arrival' | 'settings' | 'attention';
 export type Phase = 'boot' | 'signin' | 'locked' | 'ready' | 'outdated';
 
 export interface Toast {
@@ -1363,6 +1363,13 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
   /** …its list put away; and a pass let go before any bag was loaded on it (another vehicle at the bay). */
   const closeLoadOut = useCallback(() => setState((s) => ({ ...s, loadOut: null })), []);
   const otherDriver = useCallback(() => setState((s) => (s.loaded.length ? s : { ...s, form: { ...s.form, badge: '', loadCode: '' } })), []);
+  /**
+   * 2026-12-08 — a vehicle's list not finished, as the server kept it (a part 5 follow-up): its bags back on this phone's list, to
+   * finish it or — the driver's badge scanned again — to load more. Only onto a phone loading nothing itself.
+   */
+  const resumeLoad = useCallback((bags: Array<{ code: string; to?: string; parcels: number }>) => {
+    setState((s) => (s.loaded.length ? s : { ...s, loaded: bags.map((b) => ({ code: b.code, ...(b.to ? { dest: b.to } : {}), parcels: b.parcels })), form: { ...s.form, badge: '', loadCode: '' } }));
+  }, []);
 
   /** 2026-12-04 — the tag of the bag just made, asked again when it did not come with it (the review of 12-04). */
   const reloadNewToteTag = useCallback(async () => {
@@ -1656,6 +1663,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       finishLoadOut,
       closeLoadOut,
       otherDriver,
+      resumeLoad,
       submitNewTote,
       reloadNewToteTag,
       printBagTag,

@@ -162,7 +162,15 @@ export function LoadScreen({ state, actions, sbg }: LoadScreenProps) {
         </Card>
       ) : null}
 
-      <LoadOutsCard sbg={sbg ?? null} mdpId={state.hub?.mdpId} seq={state.loadOut?.loadOutId ?? null} onPrint={actions.showPage} />
+      {/* 2026-12-08 — and a vehicle whose list was not finished, kept on the server: gone on with on this phone (part 5 follow-up). */}
+      <LoadOutsCard
+        sbg={sbg ?? null}
+        mdpId={state.hub?.mdpId}
+        seq={state.loadOut?.loadOutId ?? null}
+        onPrint={actions.showPage}
+        loadedHere={state.loaded.map((b) => b.code)}
+        onResume={actions.resumeLoad}
+      />
       {state.loadOut ? <LoadOutSheet o={state.loadOut} onClose={actions.closeLoadOut} onPrint={actions.showPage} /> : null}
 
       <div class="scr__foot">

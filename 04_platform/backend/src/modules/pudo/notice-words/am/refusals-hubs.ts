@@ -132,4 +132,6 @@ export const AM_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.loadOutListedAgain': 'ከረጢት {code} አስቀድሞ በጭነት ዝርዝር ላይ አለ',
   'refuse.mdp.loadOutNotFound': 'ያንን ቁጥር የያዘ የእርስዎ የጭነት ዝርዝር የለም',
   'refuse.mdp.loadOutStaff': 'የጭነት ዝርዝሩን በወለሉ ላይ የሚጨርሱት የማዕከሉ የራሱ ሰዎች ናቸው፤ ሠራተኞች ዝርዝሮቹን ያነባሉ እንጂ ምንም አይቀይሩም',
+  'refuse.mdp.attentionStaff': 'አንድ ጥቅል መስተናገዱን በወለሉ ላይ የሚናገሩት የማዕከሉ የራሱ ሰዎች ናቸው፤ ሠራተኞች ዝርዝሩን ያነባሉ እንጂ ምንም አይቀይሩም',
+  'refuse.mdp.attentionNotFound': 'ጥቅል {parcelId} በዚህ ማዕከል በተፈተሸ ከረጢት ውስጥ የጎደለም የተረፈም አይደለም',
 };

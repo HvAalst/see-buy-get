@@ -103,6 +103,31 @@ describe('a load-out list (hub plan part 5)', () => {
     expect(out.manifestId).toBeUndefined();
   });
 
+  it('keeps each bag loaded onto a vehicle on the server until its list is finished, so a phone that reloads finds it (a part 5 follow-up)', () => {
+    bags.set('B-1', bag('B-1'));
+    bags.set('B-2', bag('B-2', { destinationLabel: 'Eldoret', parcels: ['B-2-P1'] }));
+    bags.set('B-3', bag('B-3'));
+    svc.loaded('MDP-1', bags.get('B-1') as Tote, NOW);
+    svc.loaded('MDP-1', bags.get('B-2') as Tote, NOW + 1_000);
+    svc.loaded('MDP-1', bags.get('B-1') as Tote, NOW + 2_000);
+    // A bag on no driver of ours is on no list.
+    svc.loaded('MDP-1', { ...bags.get('B-3'), carriedBy: undefined } as Tote, NOW);
+    expect(svc.of('MDP-1', NOW + 3_000).loading).toEqual([
+      { driverDid: 'did:driver:juma', driverName: 'Juma the rider', plate: 'KBX 777', since: new Date(NOW).toISOString(), bags: [{ code: 'B-2', to: 'Eldoret', parcels: 1 }, { code: 'B-1', to: 'Nakuru', parcels: 2 }] },
+    ]);
+    expect(svc.of('MDP-2', NOW + 3_000).loading).toEqual([]);
+    // A bag taken off the vehicle again is off the list.
+    bags.set('B-2', bag('B-2', { status: 'free' }));
+    expect(svc.of('MDP-1', NOW + 3_000).loading[0].bags.map((b) => b.code)).toEqual(['B-1']);
+    // Finished: off the unfinished list.
+    svc.finish('MDP-1', ['B-1'], 'Otieno', NOW + 4_000);
+    expect(svc.of('MDP-1', NOW + 5_000).loading).toEqual([]);
+    // A list never finished is let go after a day.
+    svc.loaded('MDP-1', bags.get('B-3') as Tote, NOW);
+    expect(svc.of('MDP-1', NOW + 60_000).loading).toHaveLength(1);
+    expect(svc.of('MDP-1', NOW + 86_400_000 + 60_000).loading).toEqual([]);
+  });
+
   it('is read by its hub (the last day, the newest first) and by its driver, and confirmed by that driver alone, once', () => {
     bags.set('B-1', bag('B-1'));
     bags.set('B-2', bag('B-2'));

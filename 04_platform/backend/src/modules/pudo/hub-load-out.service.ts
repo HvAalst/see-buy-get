@@ -6,7 +6,7 @@ import { DriverService } from './driver.service';
 import { FleetService } from './fleet.service';
 import { MdpService } from './mdp.service';
 import { NotificationService } from './notification.service';
-import type { HubLoadOutsView, HubLoadOutView, Tote } from './pudo.types';
+import type { HubLoadingBag, HubLoadingView, HubLoadOutsView, HubLoadOutView, Tote } from './pudo.types';
 import { stickerParts } from './sticker-proof';
 import { ToteService } from './tote.service';
 import { VehicleManifestService } from './vehicle-manifest.service';
@@ -35,9 +35,22 @@ interface LoadOut extends HubLoadOutView {
   closureIds: string[];
 }
 
+/**
+ * 2026-12-08 — A VEHICLE BEING LOADED, ITS LIST NOT FINISHED (a part 5 follow-up: the bags loaded were kept only in the phone's
+ * memory, and lost when it reloaded). Each bag the hub loads onto a driver of ours is added here as it goes on; the hub reads it
+ * back with its lists, and finishing the list takes its bags off. One per hub and driver; let go after a day.
+ */
+interface Loading {
+  mdpId: string;
+  driverDid: string;
+  since: string;
+  bags: HubLoadingBag[];
+}
+
 @Injectable()
 export class HubLoadOutService {
   private readonly loadOuts = new PersistentMap<string, LoadOut>('pudo-hub-load-outs');
+  private readonly loading = new PersistentMap<string, Loading>('pudo-hub-load-outs-loading');
 
   constructor(
     private readonly mdps: MdpService,
@@ -47,7 +60,54 @@ export class HubLoadOutService {
     @Optional() private readonly fleet?: FleetService,
     @Optional() private readonly manifests?: VehicleManifestService,
     @Optional() private readonly notifications?: NotificationService,
-  ) {}
+  ) {
+    this.mdps.registerHubLoaded?.((mdpId, tote, now) => this.loaded(mdpId, tote, now));
+  }
+
+  /** A bag the hub loaded onto a driver of ours: on that vehicle's unfinished list here, once. */
+  loaded(mdpId: string, tote: Pick<Tote, 'code' | 'carriedBy' | 'destinationLabel' | 'parcels'>, now: number = Date.now()): void {
+    if (!tote.carriedBy) return;
+    const key = `${mdpId}|${tote.carriedBy}`;
+    const was = this.loading.get(key);
+    const fresh = was && Date.parse(was.since) >= now - DAY_MS ? was : undefined;
+    const bag: HubLoadingBag = { code: tote.code, ...(tote.destinationLabel ? { to: tote.destinationLabel } : {}), parcels: tote.parcels.length };
+    this.loading.set(key, { mdpId, driverDid: tote.carriedBy, since: fresh?.since ?? new Date(now).toISOString(), bags: [...(fresh?.bags ?? []).filter((b) => b.code !== tote.code), bag] });
+  }
+
+  /**
+   * The vehicles being loaded at a hub, their lists not finished: each bag still on that vehicle from here (one taken off again,
+   * or unloaded, is not), the driver's name and plate as kept now. A list with no bag left, or a day old, is let go.
+   */
+  private loadingAt(mdpId: string, now: number): HubLoadingView[] {
+    const out: HubLoadingView[] = [];
+    for (const [key, l] of [...this.loading.entries()]) {
+      if (l.mdpId !== mdpId) continue;
+      const bags = l.bags.filter((b) => {
+        const t = this.totes.byCodeMaybe(b.code);
+        return t && t.status === 'in_transit' && t.loadedFrom === mdpId && t.carriedBy === l.driverDid;
+      });
+      if (!bags.length || Date.parse(l.since) < now - DAY_MS) {
+        this.loading.delete(key);
+        continue;
+      }
+      if (bags.length !== l.bags.length) this.loading.set(key, { ...l, bags });
+      const driverName = this.nameOf(l.driverDid);
+      const plate = this.fleet?.vehicleForDriver(l.driverDid)?.plate;
+      out.push({ driverDid: l.driverDid, ...(driverName ? { driverName } : {}), ...(plate ? { plate } : {}), bags, since: l.since });
+    }
+    return out.sort((a, b) => a.since.localeCompare(b.since));
+  }
+
+  /** Finished: its bags are off every unfinished list of this hub. */
+  private takeOffLoading(mdpId: string, codes: string[]): void {
+    const done = new Set(codes);
+    for (const [key, l] of [...this.loading.entries()]) {
+      if (l.mdpId !== mdpId) continue;
+      const bags = l.bags.filter((b) => !done.has(b.code));
+      if (!bags.length) this.loading.delete(key);
+      else if (bags.length !== l.bags.length) this.loading.set(key, { ...l, bags });
+    }
+  }
 
   /**
    * THE HUB FINISHES A LOAD: the bags it just loaded onto one vehicle. Refused before anything is kept — a bag not loaded here
@@ -100,6 +160,7 @@ export class HubLoadOutService {
       closureIds: closings.flatMap((c) => (c ? [c.closureId] : [])),
     };
     this.loadOuts.set(out.loadOutId, out);
+    this.takeOffLoading(mdpId, out.bags.map((b) => b.code));
     this.forgetOld(now);
     // The driver told in their bell: one tap opens the list on their phone, to check it and confirm.
     void this.notifications
@@ -118,7 +179,7 @@ export class HubLoadOutService {
   of(mdpId: string, now: number = Date.now()): HubLoadOutsView {
     this.mdps.require(mdpId);
     const since = new Date(now - DAY_MS).toISOString();
-    return { mdpId, items: [...this.loadOuts.values()].filter((o) => o.mdpId === mdpId && o.at >= since).sort((a, b) => b.at.localeCompare(a.at)).map(viewOf) };
+    return { mdpId, items: [...this.loadOuts.values()].filter((o) => o.mdpId === mdpId && o.at >= since).sort((a, b) => b.at.localeCompare(a.at)).map(viewOf), loading: this.loadingAt(mdpId, now) };
   }
 
   /** A driver's load-out lists of the last day, the newest first: those to confirm, and those confirmed. */

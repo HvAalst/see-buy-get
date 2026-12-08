@@ -132,4 +132,6 @@ export const BG_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.loadOutListedAgain': 'Чувал {code} вече е в товарителен списък',
   'refuse.mdp.loadOutNotFound': 'Няма ваш товарителен списък с този номер',
   'refuse.mdp.loadOutStaff': 'Собствените хора на хъба завършват товарителния списък на пода: служителите четат списъците и не променят нищо',
+  'refuse.mdp.attentionStaff': 'Собствените хора на хъба отбелязват на пода, че пратка е уредена: служителите четат списъка и не променят нищо',
+  'refuse.mdp.attentionNotFound': 'Пратка {parcelId} не липсва и не е в повече в чувал, проверен в този хъб',
 };

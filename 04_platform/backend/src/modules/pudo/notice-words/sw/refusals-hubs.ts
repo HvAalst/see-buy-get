@@ -132,4 +132,6 @@ export const SW_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.loadOutListedAgain': 'Mfuko {code} tayari uko kwenye orodha ya upakiaji',
   'refuse.mdp.loadOutNotFound': 'Hakuna orodha yako ya upakiaji yenye nambari hiyo',
   'refuse.mdp.loadOutStaff': 'Watu wa kituo wenyewe ndio humaliza orodha ya upakiaji sakafuni: wafanyakazi husoma orodha na hawabadilishi chochote',
+  'refuse.mdp.attentionStaff': 'Watu wa kituo wenyewe ndio husema kifurushi kimeshughulikiwa sakafuni: wafanyakazi husoma orodha na hawabadilishi chochote',
+  'refuse.mdp.attentionNotFound': 'Kifurushi {parcelId} hakikukosekana wala hakikuzidi katika mfuko uliokaguliwa kwenye kituo hiki',
 };

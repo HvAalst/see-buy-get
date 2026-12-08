@@ -8997,6 +8997,78 @@
         ]
       }
     },
+    "/v1/sbg/mdps/{id}/attention": {
+      "get": {
+        "operationId": "HubSpace.attention",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubAttentionView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-08 — WHAT NEEDS ATTENTION AT IT (hub plan part 6): one list — held units, moves owed, new labels due, short and extra\nfrom check-in, parcels over its dwell limit, bags no driver came for, bags held for room — each with the act that clears it.\nRead by the hub, its people and staff, and never with a person's name in it. A small hub's is off (`on` false).",
+        "tags": [
+          "HubSpace"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/attention/seen": {
+      "post": {
+        "operationId": "HubSpace.attentionSeen",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttentionSeenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubAttentionView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A short or extra parcel of a checked-in bag, SEEN TO: looked for and not here, or — extra — set apart for operations. Said by\nthe hub's own people under their name; staff read the list and change nothing. Answered with the list as it is then.",
+        "tags": [
+          "HubSpace"
+        ]
+      }
+    },
     "/v1/sbg/mdps/{id}/parcels/{parcelId}/weight": {
       "post": {
         "operationId": "WeightCheck.weighAtHub",
@@ -63302,8 +63374,8 @@
         "properties": {
           "found": {
             "enum": [
-              "listed",
               "extra",
+              "listed",
               "again"
             ],
             "type": "string"
@@ -63662,6 +63734,52 @@
           "by"
         ]
       },
+      "HubLoadingBag": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "parcels": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "parcels"
+        ]
+      },
+      "HubLoadingView": {
+        "type": "object",
+        "properties": {
+          "driverDid": {
+            "type": "string"
+          },
+          "driverName": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "bags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubLoadingBag"
+            }
+          },
+          "since": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "driverDid",
+          "bags",
+          "since"
+        ]
+      },
       "HubLoadOutsView": {
         "type": "object",
         "properties": {
@@ -63673,11 +63791,19 @@
             "items": {
               "$ref": "#/components/schemas/HubLoadOutView"
             }
+          },
+          "loading": {
+            "description": "2026-12-08 — the vehicles being loaded here and not finished yet (a part 5 follow-up): kept on the server as each bag goes on,\nso a phone that reloads, or another phone of the hub, finds the list and goes on with it.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubLoadingView"
+            }
           }
         },
         "required": [
           "mdpId",
-          "items"
+          "items",
+          "loading"
         ]
       },
       "FinishLoadOutDto": {
@@ -63709,6 +63835,235 @@
         },
         "required": [
           "items"
+        ]
+      },
+      "UnitHold": {
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string"
+          },
+          "finding": {
+            "enum": [
+              "seal_not_as_written",
+              "seal_not_as_on_the_note",
+              "seal_broken",
+              "wrap_cut",
+              "inspection_failed"
+            ],
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "pickup",
+              "road",
+              "delivery",
+              "counter",
+              "hub"
+            ],
+            "type": "string"
+          },
+          "exceptionId": {
+            "type": "string"
+          },
+          "where": {
+            "type": "string",
+            "description": "Where it is held, in words: \"at pickup\", \"at Kisumu hub\", \"at Mama Njeri's\"."
+          }
+        },
+        "required": [
+          "since",
+          "finding",
+          "stage",
+          "exceptionId",
+          "where"
+        ]
+      },
+      "HubMoveView": {
+        "type": "object",
+        "properties": {
+          "moveId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "held",
+              "put",
+              "move",
+              "shelf",
+              "out"
+            ]
+          },
+          "parcelId": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "description": "The bag it went in with no signal, to take it out of."
+          },
+          "to": {
+            "type": "string",
+            "description": "The bag the server put it in."
+          },
+          "bay": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string",
+            "description": "Its place on the counter's shelf, as the shelf names it."
+          },
+          "bag": {
+            "type": "string",
+            "description": "The bag kept apart, for a `held` one."
+          },
+          "why": {
+            "type": "string",
+            "description": "Why, in the reader's language, where the server would not sort it, or holds the bag."
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "moveId",
+          "kind",
+          "at"
+        ]
+      },
+      "HubAttentionRow": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "driver",
+              "short",
+              "held",
+              "room",
+              "move",
+              "relabel",
+              "extra",
+              "late"
+            ]
+          },
+          "act": {
+            "type": "string",
+            "enum": [
+              "sort",
+              "done",
+              "seen",
+              "load",
+              "apart",
+              "print",
+              "wait"
+            ]
+          },
+          "parcelId": {
+            "type": "string"
+          },
+          "bag": {
+            "type": "string"
+          },
+          "since": {
+            "type": "string"
+          },
+          "held": {
+            "description": "held: the hold, as kept on the unit.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UnitHold"
+              }
+            ]
+          },
+          "move": {
+            "description": "move: the move, its why in the reader's language.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HubMoveView"
+              }
+            ]
+          },
+          "oldId": {
+            "type": "string",
+            "description": "relabel: the number on the old label."
+          },
+          "checkInId": {
+            "type": "string",
+            "description": "short / extra: the check-in, and the place that closed the bag."
+          },
+          "fromPlace": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string",
+            "description": "driver / room: where the bag goes, or the hub it waits for; when that hub opens, where it waits for the hours."
+          },
+          "opensAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "act",
+          "since"
+        ]
+      },
+      "HubAttentionView": {
+        "type": "object",
+        "properties": {
+          "mdpId": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "thin",
+              "standard",
+              "sort_centre"
+            ],
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean",
+            "description": "The list is kept at this hub's level."
+          },
+          "count": {
+            "type": "number",
+            "description": "Every row, though the list carries at most a few hundred."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HubAttentionRow"
+            }
+          },
+          "cut": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mdpId",
+          "level",
+          "on",
+          "count",
+          "items"
+        ]
+      },
+      "AttentionSeenDto": {
+        "type": "object",
+        "properties": {
+          "checkInId": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "parcelId": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "checkInId",
+          "parcelId"
         ]
       },
       "WeighParcelDto": {
@@ -78342,48 +78697,6 @@
           "lastSeenAt"
         ]
       },
-      "UnitHold": {
-        "type": "object",
-        "properties": {
-          "since": {
-            "type": "string"
-          },
-          "finding": {
-            "enum": [
-              "seal_not_as_written",
-              "seal_not_as_on_the_note",
-              "seal_broken",
-              "wrap_cut",
-              "inspection_failed"
-            ],
-            "type": "string"
-          },
-          "stage": {
-            "enum": [
-              "pickup",
-              "road",
-              "delivery",
-              "counter",
-              "hub"
-            ],
-            "type": "string"
-          },
-          "exceptionId": {
-            "type": "string"
-          },
-          "where": {
-            "type": "string",
-            "description": "Where it is held, in words: \"at pickup\", \"at Kisumu hub\", \"at Mama Njeri's\"."
-          }
-        },
-        "required": [
-          "since",
-          "finding",
-          "stage",
-          "exceptionId",
-          "where"
-        ]
-      },
       "Birthplace": {
         "type": "object",
         "properties": {
@@ -82944,58 +83257,6 @@
           "bags",
           "parcels",
           "coming"
-        ]
-      },
-      "HubMoveView": {
-        "type": "object",
-        "properties": {
-          "moveId": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "held",
-              "put",
-              "move",
-              "shelf",
-              "out"
-            ]
-          },
-          "parcelId": {
-            "type": "string"
-          },
-          "from": {
-            "type": "string",
-            "description": "The bag it went in with no signal, to take it out of."
-          },
-          "to": {
-            "type": "string",
-            "description": "The bag the server put it in."
-          },
-          "bay": {
-            "type": "string"
-          },
-          "slot": {
-            "type": "string",
-            "description": "Its place on the counter's shelf, as the shelf names it."
-          },
-          "bag": {
-            "type": "string",
-            "description": "The bag kept apart, for a `held` one."
-          },
-          "why": {
-            "type": "string",
-            "description": "Why, in the reader's language, where the server would not sort it, or holds the bag."
-          },
-          "at": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "moveId",
-          "kind",
-          "at"
         ]
       },
       "HubMovesView": {

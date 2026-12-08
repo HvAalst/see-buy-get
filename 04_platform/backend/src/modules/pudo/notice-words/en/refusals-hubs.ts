@@ -134,4 +134,6 @@ export const EN_REFUSALS_HUBS = {
   'refuse.mdp.loadOutListedAgain': 'Bag {code} is on a load-out list already',
   'refuse.mdp.loadOutNotFound': 'No load-out list of yours has that number',
   'refuse.mdp.loadOutStaff': 'The hub’s own people finish a load-out list on its floor: staff read the lists and change nothing',
+  'refuse.mdp.attentionStaff': 'The hub’s own people say a parcel is seen to on its floor: staff read the list and change nothing',
+  'refuse.mdp.attentionNotFound': 'Parcel {parcelId} is not short or extra in a bag checked in at this hub',
 } as const;

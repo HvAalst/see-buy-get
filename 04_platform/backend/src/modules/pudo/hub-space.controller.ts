@@ -1,12 +1,14 @@
-import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Req } from '@nestjs/common';
+import { sayWhyFor } from '../../foundation/http/problem.filter';
+import { HubAttentionService } from './hub-attention.service';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { checkInShown } from './hub-floor-shown';
 import { MdpService } from './mdp.service';
-import { CheckInScanDto, FinishLoadOutDto, SetCutOffsDto, SetHubLevelDto, SetHubSpaceDto, SiteToolsDto } from './pudo.dto';
-import { DriverLoadOutsView, HubCheckInScanView, HubCheckInsView, HubCheckInView, HubComingView, HubCutOffsView, HubLevelView, HubLoadOutsView, HubLoadOutView, HubSpaceView, SiteToolsView } from './pudo.types';
+import { AttentionSeenDto, CheckInScanDto, FinishLoadOutDto, SetCutOffsDto, SetHubLevelDto, SetHubSpaceDto, SiteToolsDto } from './pudo.dto';
+import { DriverLoadOutsView, HubAttentionView, HubCheckInScanView, HubCheckInsView, HubCheckInView, HubComingView, HubCutOffsView, HubLevelView, HubLoadOutsView, HubLoadOutView, HubSpaceView, SiteToolsView } from './pudo.types';
 import { HubLoadOutService } from './hub-load-out.service';
 import type { NoticeKey } from './notice-words/catalog';
 import type { SiteToolsInput } from './site-tools';
@@ -25,6 +27,7 @@ export class HubSpaceController {
   constructor(
     private readonly mdps: MdpService,
     private readonly loadOuts: HubLoadOutService,
+    private readonly attentionLists: HubAttentionService,
   ) {}
 
   /** What its floor holds now: bags waiting to be sorted and going out, of its places; parcels sorted today, of its day's. */
@@ -189,6 +192,31 @@ export class HubSpaceController {
   confirmLoadOut(@Param('loadOutId') loadOutId: string, @Actor() actor: IntrospectionResult): HubLoadOutView {
     if (!actor?.did) throw refused('FORBIDDEN', said('refuse.mdp.loadOutNotFound'));
     return this.loadOuts.confirm(loadOutId, actor.did);
+  }
+
+  /**
+   * 2026-12-08 — WHAT NEEDS ATTENTION AT IT (hub plan part 6): one list — held units, moves owed, new labels due, short and extra
+   * from check-in, parcels over its dwell limit, bags no driver came for, bags held for room — each with the act that clears it.
+   * Read by the hub, its people and staff, and never with a person's name in it. A small hub's is off (`on` false).
+   */
+  @Roles('mdp', 'operator')
+  @Get('mdps/:id/attention')
+  @AtTheCounter()
+  attention(@Param('id') id: string, @Actor() actor: IntrospectionResult, @Req() req?: { headers?: Record<string, unknown> }): HubAttentionView {
+    this.ownOrStaff(id, actor);
+    return this.attentionLists.of(id, sayWhyFor(req));
+  }
+
+  /**
+   * A short or extra parcel of a checked-in bag, SEEN TO: looked for and not here, or — extra — set apart for operations. Said by
+   * the hub's own people under their name; staff read the list and change nothing. Answered with the list as it is then.
+   */
+  @Roles('mdp', 'operator')
+  @Post('mdps/:id/attention/seen')
+  @AtTheCounter()
+  attentionSeen(@Param('id') id: string, @Body() dto: AttentionSeenDto, @Actor() actor: IntrospectionResult, @Req() req?: { headers?: Record<string, unknown> }): HubAttentionView {
+    this.floorOnly(id, actor, 'refuse.mdp.attentionStaff');
+    return this.attentionLists.seeTo(id, dto.checkInId, dto.parcelId, actor?.actorName?.trim() || this.mdps.require(id).name, sayWhyFor(req));
   }
 
   /** This hub's own sign-in (its owner or one of its people), or network staff. */

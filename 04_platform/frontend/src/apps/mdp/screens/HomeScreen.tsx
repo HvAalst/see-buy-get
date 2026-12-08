@@ -16,6 +16,7 @@ import { HubDownCard } from './HubDownCard';
 import { HubTransfersCard } from './HubTransfersCard';
 import { ComingCard } from './ComingCard';
 import { CutOffHomeCard } from './CutOffHomeCard';
+import { AttentionHomeCard } from './AttentionScreen';
 
 export interface HomeScreenProps {
   state: MdpState;
@@ -175,6 +176,8 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
 
       {/* 2026-12-08 — a sort centre with no cut-off times told so; the half hour before one, close its bags (hub plan part 5). */}
       <CutOffHomeCard sbg={sbg ?? null} mdpId={hub?.mdpId} staff={Boolean(state.staff)} go={actions.go} />
+      {/* 2026-12-08 — how many things wait for the floor, one tap from the list (hub plan part 6; standard hub and sort centre). */}
+      {floorOpen(hub) ? <AttentionHomeCard sbg={sbg ?? null} mdpId={hub?.mdpId} go={actions.go} /> : null}
       {/* 2026-12-08 — the bags on their way here, and who carries them (hub plan part 4). */}
       <ComingCard sbg={sbg ?? null} mdpId={hub?.mdpId} />
 

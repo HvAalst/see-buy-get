@@ -27,7 +27,8 @@ import { FleetService } from './fleet.service';
 import { DriverService } from './driver.service';
 import { ShopChoiceService } from './shop-choice.service';
 import { unconfirmedPast } from './hub-down.types';
-import { AGENT_ONLINE_H, BAGS_WAITING_H, CARGO_AFTER_SHIFT_MIN, CONNECTIVITY_LOSS_H, GHOST_BUS_H, MDP_DWELL_H, NETWORK_CURRENCY, NOT_SEEN_H, STAGNANT_INVENTORY_H , NEVER_DROPPED_H, UNCOLLECTED_H} from './pudo.config';
+import { AGENT_ONLINE_H, CARGO_AFTER_SHIFT_MIN, CONNECTIVITY_LOSS_H, GHOST_BUS_H, NETWORK_CURRENCY, NOT_SEEN_H, STAGNANT_INVENTORY_H , NEVER_DROPPED_H, UNCOLLECTED_H} from './pudo.config';
+import { hoursAtHub, overDwell, waitedLongForDriver, waitingForDriverSince } from './hub-attention';
 
 export interface PudoFlag {
   type: 'Stagnant_Inventory' | 'Ghost_Bus' | 'Stuck_At_MDP' | 'Uncollected' | 'Never_Dropped_Off' | 'Connectivity_Loss' | 'Blocked_Corridor' | 'Buyer_Dispute' | 'Short_Shipped' | 'Temp_Breach' | 'Not_Seen' | 'Pilot_Off_Target' | 'Tamper_Hold' | 'Held_By_Authority' | 'Bags_Waiting' | 'Cargo_After_Shift' | 'Shop_Found_Shut' | 'Hub_Down_Unconfirmed';
@@ -141,9 +142,11 @@ export class MonitorService {
         flags.push({ type: 'Never_Dropped_Off', subject: p.parcelId, detail: `minted ${Math.round(age)}h ago and never dropped off${p.vendorId ? ' · the store has been billed' : ''}`, ageHours: Math.round(age) });
       }
     }
+    // 2026-12-08 — the one rule the hub's own "Needs attention" list reads too (hub-attention.ts; hub plan part 6).
+    const now = Date.now();
     for (const p of this.parcels.list({ status: 'At_MDP' })) {
-      const age = hoursSince(p.scans[p.scans.length - 1]?.at); // since the drop/sort scan at the hub
-      if (age > MDP_DWELL_H) flags.push({ type: 'Stuck_At_MDP', subject: p.parcelId, detail: `At_MDP ${Math.round(age)}h`, ageHours: Math.round(age) });
+      const age = hoursAtHub(p, now); // since the drop/sort scan at the hub
+      if (overDwell(p, now)) flags.push({ type: 'Stuck_At_MDP', subject: p.parcelId, detail: `At_MDP ${Math.round(age)}h`, ageHours: Math.round(age) });
     }
     for (const a of this.agents.list()) {
       const age = hoursSince(a.lastPingAt);
@@ -295,9 +298,9 @@ export class MonitorService {
 
   private bagsWaiting(): PudoFlag[] {
     const at = new Map<string, number[]>();
+    // 2026-12-08 — the one rule the hub's own "Needs attention" list reads too (hub-attention.ts; hub plan part 6).
     for (const t of this.totes.list()) {
-      if ((t.status !== 'available' && t.status !== 'claimed') || t.waitsForRoom || t.held) continue;
-      const since = t.sealedAt ?? t.availableAt;
+      const since = waitingForDriverSince(t);
       if (!since) continue;
       at.set(t.locationId, [...(at.get(t.locationId) ?? []), hoursSince(since)]);
     }
@@ -309,7 +312,7 @@ export class MonitorService {
       const hub = shop || dock ? undefined : this.mdps?.list().find((m) => m.mdpId === placeId);
       if (!shop && !dock && !hub) continue;
       const oldest = Math.max(...waits);
-      if (oldest <= BAGS_WAITING_H) continue;
+      if (!waitedLongForDriver(oldest)) continue;
       const n = waits.length;
       let room = '';
       if (hub) {
@@ -332,7 +335,8 @@ export class MonitorService {
    */
   mdpScorecard(mdpId: string): { handling: number; stuck: number; onTimeRate: number } {
     const atMdp = this.parcels.list({ status: 'At_MDP' }).filter((p) => p.atMdpId === mdpId);
-    const stuck = atMdp.filter((p) => hoursSince(p.scans[p.scans.length - 1]?.at) > MDP_DWELL_H).length;
+    const now = Date.now();
+    const stuck = atMdp.filter((p) => overDwell(p, now)).length;
     const handling = atMdp.length;
     return { handling, stuck, onTimeRate: handling ? Math.round((1 - stuck / handling) * 100) / 100 : 1 };
   }
