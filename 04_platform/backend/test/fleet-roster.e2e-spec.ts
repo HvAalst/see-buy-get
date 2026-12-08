@@ -79,6 +79,15 @@ describe('a fleet’s roster, over the wire', () => {
     const stranger = await http().post(`/v1/sbg/fleet/managers/${kilima.did}/roster`).set(bearer(kilima.token)).send({ day, driverDids: [amos.did, theirs.did] }).expect(400);
     expect(stranger.body.message).toMatch(/not in this fleet/);
     expect((await http().get(`/v1/sbg/fleet/managers/${kilima.did}/roster`).query({ day }).set(bearer(operator)).expect(200)).body).toMatchObject({ drivers: 1 });
+    // 2026-12-08 — the office reads its own name on what it said (the staff-names sweep)…
+    expect(set.body).toMatchObject({ setBy: 'Kilima Roster', setByRole: 'office' });
+    // …and, where staff said it, that staff did — never who; staff read who (rosterShown).
+    const byStaff = (await http().post(`/v1/sbg/fleet/managers/${kilima.did}/roster`).set(bearer(operator)).send({ day, driverDids: [amos.did] }).expect(201)).body;
+    expect(byStaff).toMatchObject({ setByRole: 'staff', setBy: expect.any(String) });
+    const officeReads = (await http().get(`/v1/sbg/fleet/managers/${kilima.did}/roster`).query({ day }).set(bearer(kilima.token)).expect(200)).body;
+    expect(officeReads).toMatchObject({ source: 'roster', drivers: 1, setByRole: 'staff', setAt: expect.any(String) });
+    expect(officeReads).not.toHaveProperty('setBy');
+    expect(JSON.stringify(officeReads)).not.toContain(byStaff.setBy);
 
     // Each driver reads their own days; not each other's; their office reads them; another office does not.
     expect((await http().get(`/v1/sbg/fleet/drivers/${amos.did}/roster`).set(bearer(amos.token)).expect(200)).body).toEqual({ fleetName: 'Kilima Roster', days: [{ day, rostered: true }] });

@@ -151,6 +151,7 @@ export const words: Record<string, string> = {
   "fleet.roster.shiftOption": "{name}, vanaf {start}",
   "fleet.roster.notSet": "Niemand heeft gezegd wie die dag rijdt, dus een planning telt elke actieve chauffeur mee. Vink de chauffeurs aan die rijden en sla op.",
   "fleet.roster.set": "Gezegd door {who}, {when}.",
+  "fleet.roster.setByStaff": "Gezegd door medewerkers van SeeBuyGet, {when}.",
   "fleet.roster.noDrivers": "Deze vervoerder heeft geen actieve chauffeur om op een dag in te zetten.",
   "fleet.roster.hint": "Een chauffeur die je op de dag zet, krijgt bericht; een chauffeur die je eraf haalt, ook. Iedereen kan nog steeds een dienst beginnen: de planning volgt het voertuig, en wie het ook rijdt, neemt zijn ritten.",
   "fleet.roster.save": "Opslaan: {n, plural, =0 {niemand rijdt} one {# chauffeur rijdt} other {# chauffeurs rijden}}",

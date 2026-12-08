@@ -93,7 +93,19 @@ describe('a vehicle’s loading equipment, set by its owner', () => {
     await http().post(`/v1/sbg/fleet/drivers/${amos.did}/start-session`).set(operator).send({ vehicleId: van.vehicleId }).expect(201);
     expect((await http().get(`/v1/sbg/fleet/drivers/${amos.did}/session`).set(asAmos).expect(200)).body.vehicle.equipment).toEqual(['MAN', 'PLT', 'HTR']);
     expect((await http().patch(equipment).set(asAmos).send({ equipment: ['TLT'] }).expect(403)).body.detail).toMatch(/Only the fleet that owns this vehicle, or the driver who owns it/);
-    expect((await http().patch(equipment).set(operator).send({ equipment: ['TLT'] }).expect(200)).body).toMatchObject({ equipment: ['MAN', 'TLT'], equipmentSetBy: { role: 'staff' } });
+    expect((await http().patch(equipment).set(operator).send({ equipment: ['TLT'] }).expect(200)).body).toMatchObject({ equipment: ['MAN', 'TLT'], equipmentSetBy: { role: 'staff', name: expect.any(String) } });
+    // 2026-12-08 — its fleet reads that staff said it, and when — never who (vehicleShown; the staff-names sweep); another fleet
+    // reading the open list, not even that. Staff read who.
+    const ownersCopy = (await http().get(`/v1/sbg/vehicles/${van.vehicleId}`).set(fleet.token).expect(200)).body;
+    expect(ownersCopy.equipmentSetBy).toEqual({ role: 'staff', at: expect.any(String) });
+    expect(((await http().get('/v1/sbg/vehicles').set(fleet.token).expect(200)).body as Array<Record<string, unknown>>).find((v) => v.vehicleId === van.vehicleId)?.equipmentSetBy).toEqual({ role: 'staff', at: expect.any(String) });
+    expect((await http().get(`/v1/sbg/vehicles/${van.vehicleId}`).set(rival.token).expect(200)).body).not.toHaveProperty('equipmentSetBy');
+    expect((await http().get(`/v1/sbg/vehicles/${van.vehicleId}`).set(operator).expect(200)).body.equipmentSetBy).toMatchObject({ role: 'staff', name: expect.any(String) });
+    // Its driver on shift reads the van on their session the same way; staff reading the session read who.
+    expect((await http().get(`/v1/sbg/fleet/drivers/${amos.did}/session`).set(asAmos).expect(200)).body.vehicle.equipmentSetBy).toEqual({ role: 'staff', at: expect.any(String) });
+    expect((await http().get(`/v1/sbg/fleet/drivers/${amos.did}/session`).set(operator).expect(200)).body.vehicle.equipmentSetBy).toMatchObject({ role: 'staff', name: expect.any(String) });
+    // The fleet's own word keeps its name, on the answer and on its copy.
+    expect((await http().patch(equipment).set(fleet.token).send({ equipment: ['PLT'] }).expect(200)).body.equipmentSetBy).toMatchObject({ role: 'fleet', name: expect.any(String) });
 
     // Registered with equipment its kind cannot carry: refused before anything is made.
     expect((await http().post('/v1/sbg/vehicles').set(operator).send({ plate: `EQB-${digits()}`, vehicleClass: 'bike', energy: 'pedal', ownerName: 'X', equipment: ['HTR'] }).expect(400)).body.detail).toMatch(/A bike carries no loading equipment/);

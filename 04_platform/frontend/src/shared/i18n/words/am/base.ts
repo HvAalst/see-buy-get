@@ -1953,6 +1953,7 @@ export const words: Record<string, string> = {
   "archive.links.expired": "{date} ቆሟል",
   "archive.links.cancelled": "{date} ተሰርዟል",
   "archive.links.cancelledBy": "{date} በ{name} ተሰርዟል",
+  "archive.links.cancelledByStaff": "{date} በSeeBuyGet ሠራተኞች ተሰርዟል",
   "archive.links.cancelledLeft": "{date} ቆሟል: በኢሜይል የተላከለት ሰው ከእንግዲህ በድርጅቱ ውስጥ የለም",
   "archive.links.cancelledAddress": "{date} ቆሟል: በኢሜይል የተላከለት ሰው የኢሜይል አድራሻውን ቀይሯል",
   "archive.links.usedUp": "አንድ ሊንክ ሊያገለግል የሚችለውን ያህል ጊዜ ጥቅም ላይ ውሏል",

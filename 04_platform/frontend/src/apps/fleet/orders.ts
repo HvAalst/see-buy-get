@@ -227,6 +227,16 @@ export function rosterLine(plan: Pick<DayPlan, 'roster' | 'totals'>, t: Translat
   return { tone: 'idle', text: t('fleet.roster.planCounted', { n: plan.roster.names.length, names: plan.roster.names.join(', ').replace(/\.$/, '') }) };
 }
 
+/**
+ * 2026-12-08 — WHO SAID WHO DRIVES THAT DAY, in the reader's language (the staff-names sweep): the office's own name where it said
+ * it; "SeeBuyGet staff" where staff did — the server never hands the office a name of staff, and a day said with no name is read as
+ * staff's. Nobody said: that a plan counts every active driver. `when` is the time it was said, already written the reader's way.
+ */
+export function rosterSaidLine(view: Pick<RosterView, 'source' | 'setAt' | 'setBy' | 'setByRole'>, t: Translate, when: string): string {
+  if (view.source !== 'roster' || !view.setAt) return t('fleet.roster.notSet');
+  return view.setBy && view.setByRole !== 'staff' ? t('fleet.roster.set', { who: view.setBy, when }) : t('fleet.roster.setByStaff', { when });
+}
+
 /** The drivers ticked on a day's roster card, as first shown: whoever the day counts now. */
 export function rosterPicks(view: Pick<RosterView, 'list'>): Set<string> {
   return new Set(view.list.filter((d) => d.rostered).map((d) => d.driverDid));

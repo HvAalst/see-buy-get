@@ -114,10 +114,17 @@ describe('a hub is vetted before it works, over the wire', () => {
     expect(app.get(NotificationService).inboxFor(signed.did)[0]).toMatchObject({ kind: 'papers_checked', title: `${name}: your papers were not accepted`, body: expect.stringContaining('The licence is out of date') });
     expect((await http().get('/v1/sbg/hub-papers').set(operator).expect(200)).body.some((r: { mdpId: string }) => r.mdpId === own.mdpId)).toBe(false);
     expect((await http().post(`/v1/sbg/mdps/${own.mdpId}/totes`).set(hub).expect(409)).body.detail).toMatch(/were not accepted: send them again/);
+    // 2026-12-08 — why it was refused is the hub's to read; who of staff refused it, staff's alone (hubShown; the staff-names sweep).
+    const refusedBy = (await ownRow(operator, signed.did))?.vetting?.refusal as { by?: string } | undefined;
+    expect(refusedBy?.by).toEqual(expect.any(String));
+    expect((await ownRow(hub, signed.did))?.vetting).toEqual({ state: 'draft', refusal: { reason: 'The licence is out of date', at: expect.any(String) } });
 
     // Sent again and approved: it works, it is shown, and bags may be addressed to it.
     const again = { idCopyRef: await photo(hub, 'kyc_id', `${u}b`), licenceRef: await photo(hub, 'kyc_licence', `${u}b`), photoRefs: [await photo(hub, 'shop', `${u}b`)] };
-    await send(hub, again).expect(201);
+    // The answer to its papers keeps the last refusal's reason, never its author.
+    const sentAgain = (await send(hub, again).expect(201)).body.vetting;
+    expect(sentAgain).toMatchObject({ state: 'pending', refusal: { reason: 'The licence is out of date' } });
+    expect(sentAgain.refusal).not.toHaveProperty('by');
     // Approved: the licence and the photo of the premises are kept; the responsible person's ID photo is deleted now
     // (the owner, 2026-11-01: people's ID photos go at the decision).
     const approved = (await decide({ approve: true }).expect(201)).body.vetting;
@@ -130,6 +137,11 @@ describe('a hub is vetted before it works, over the wire', () => {
     expect(app.get(NotificationService).inboxFor(signed.did)[0]).toMatchObject({ kind: 'papers_checked', title: `${name} is approved` });
     await decide({ approve: true }).expect(400);
     await http().post(`/v1/sbg/mdps/${own.mdpId}/totes`).set(hub).expect(201);
+    // 2026-12-08 — who approved it is staff's to read; the hub reads that it is approved, and when (hubShown).
+    expect((await ownRow(operator, signed.did))?.vetting).toMatchObject({ approvedBy: expect.any(String) });
+    expect((await ownRow(hub, signed.did))?.vetting).toMatchObject({ state: 'approved', approvedAt: expect.any(String) });
+    expect((await ownRow(hub, signed.did))?.vetting).not.toHaveProperty('approvedBy');
+    expect((await ownRow(otherHub, other.did))?.vetting).not.toHaveProperty('approvedBy');
     expect(((await http().get('/v1/sbg/mdps').set(otherHub).expect(200)).body as Array<{ did: string }>).some((m) => m.did === signed.did)).toBe(true);
     expect(await feesNear()).toContain(own.mdpId);
     expect(handleOf(signed.did)?.kind).toBe('hub');

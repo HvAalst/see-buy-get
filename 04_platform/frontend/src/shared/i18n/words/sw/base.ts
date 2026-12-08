@@ -1953,6 +1953,7 @@ export const words: Record<string, string> = {
   "archive.links.expired": "Kilisimama tarehe {date}",
   "archive.links.cancelled": "Kilighairiwa tarehe {date}",
   "archive.links.cancelledBy": "Kilighairiwa na {name} tarehe {date}",
+  "archive.links.cancelledByStaff": "Kilighairiwa na wafanyakazi wa SeeBuyGet tarehe {date}",
   "archive.links.cancelledLeft": "Kilisimama tarehe {date}: mtu aliyetumiwa kwa barua pepe hayuko tena kwenye biashara",
   "archive.links.cancelledAddress": "Kilisimama tarehe {date}: mtu aliyetumiwa kwa barua pepe alibadilisha anwani yake ya barua pepe",
   "archive.links.usedUp": "Kimetumika mara nyingi kadiri kiungo kimoja kinavyoweza",

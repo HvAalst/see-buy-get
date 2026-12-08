@@ -2189,6 +2189,7 @@ export const en = {
   'archive.links.expired': 'Stopped on {date}',
   'archive.links.cancelled': 'Cancelled on {date}',
   'archive.links.cancelledBy': 'Cancelled by {name} on {date}',
+  'archive.links.cancelledByStaff': 'Cancelled by SeeBuyGet staff on {date}',
   'archive.links.cancelledLeft': 'Stopped on {date}: the person it was emailed to is no longer in the business',
   'archive.links.cancelledAddress': 'Stopped on {date}: the person it was emailed to changed their email address',
   'archive.links.usedUp': 'Used as often as one link can be',

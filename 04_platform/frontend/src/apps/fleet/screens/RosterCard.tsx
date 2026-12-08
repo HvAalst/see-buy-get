@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, ErrorNote } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
-import { rosterChanged, rosterPicks, rosterShifts, rosterStarts, type RosterView, type ordersApi } from '../orders';
+import { rosterChanged, rosterPicks, rosterSaidLine, rosterShifts, rosterStarts, type RosterView, type ordersApi } from '../orders';
 
 /**
  * WHO DRIVES ON A DAY, on the plan board for that day.
@@ -78,7 +78,7 @@ export function RosterCard({ api, day, dayLabel, planAccepted, onSaved }: { api:
 
   return (
     <Card title={t('fleet.roster.title', { day: dayLabel })}>
-      <p class="card__note">{view.source === 'roster' && view.setBy && view.setAt ? t('fleet.roster.set', { who: view.setBy, when: formatDate(view.setAt, { dateStyle: 'medium', timeStyle: 'short' }) }) : t('fleet.roster.notSet')}</p>
+      <p class="card__note">{rosterSaidLine(view, t, view.setAt ? formatDate(view.setAt, { dateStyle: 'medium', timeStyle: 'short' }) : '')}</p>
       {error ? <ErrorNote error={error as never} showDetail /> : null}
       {view.list.length === 0 ? (
         <p class="hint">{t('fleet.roster.noDrivers')}</p>

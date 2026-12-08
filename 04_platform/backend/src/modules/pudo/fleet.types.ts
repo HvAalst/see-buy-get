@@ -328,20 +328,22 @@ export class Vehicle {
   loadLengthM?: number;
   /**
    * 2026-11-12 — who last set its weight or load space, and when (the owner: "the driver should be able to adjust the weight
-   * and volume"): its fleet, the driver who owns it or drives it, or staff. Absent: as it was registered.
+   * and volume"): its fleet, the driver who owns it or drives it, or staff. Absent: as it was registered. 2026-12-08 — `name` is
+   * always on the record; anybody but staff reads it only where its fleet or a driver said it (vehicleShown, fleet-shown.ts), and
+   * the side, so a screen says "SeeBuyGet staff" in its reader's language.
    */
-  loadSpaceSetBy?: { name: string; role: 'fleet' | 'driver' | 'staff'; at: string };
+  loadSpaceSetBy?: { name?: string; role: 'fleet' | 'driver' | 'staff'; at: string };
   /**
    * 2026-11-13 — WHAT IT MAY TOW (trailer-rules.ts, plan D3), from its registration: braked and unbraked, and its own maximum weight
    * where the country's rule counts the two together. Absent: it tows nothing until said.
    */
-  towLimits?: { brakedKg: number; unbrakedKg: number; grossKg?: number; setBy: { name: string; role: 'fleet' | 'driver' | 'staff'; at: string } };
+  towLimits?: { brakedKg: number; unbrakedKg: number; grossKg?: number; setBy?: { name?: string; role: 'fleet' | 'driver' | 'staff'; at: string } };
   /** 2026-11-13 — its rate a km while towing (D5), where its owner set one; otherwise its own rate. */
   pricePerKmWithTrailer?: number;
   /** 2026-11-13 — on the copy a shift reads while a trailer is hitched (FleetService.vehicleForDriver): never stored. */
   towing?: HitchedTrailer;
-  /** 2026-11-13 — who last said what loading equipment it carries, and when (PATCH vehicles/:id/equipment). */
-  equipmentSetBy?: { name: string; role: 'fleet' | 'driver' | 'staff'; at: string };
+  /** 2026-11-13 — who last said what loading equipment it carries, and when (PATCH vehicles/:id/equipment). The name as loadSpaceSetBy's. */
+  equipmentSetBy?: { name?: string; role: 'fleet' | 'driver' | 'staff'; at: string };
   /**
    * 2026-11-21 — THE PLATES IT WAS KNOWN BY BEFORE (the owner: "can't edit the car details when I made a mistake in the number
    * plate"): each one it carried, until when, and who corrected it — its fleet or the driver who owns it. Oldest first. Absent:

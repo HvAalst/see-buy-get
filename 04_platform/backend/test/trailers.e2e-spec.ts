@@ -61,7 +61,20 @@ describe('a van towing a trailer, over the wire', () => {
 
     // What the van may tow, from its registration.
     await http().patch(`/v1/sbg/vehicles/${me.vanId}/towing`).set(other.token).send({ brakedKg: 1500, unbrakedKg: 750 }).expect(403);
-    expect((await http().patch(`/v1/sbg/vehicles/${me.vanId}/towing`).set(me.token).send({ brakedKg: 1500, unbrakedKg: 750 }).expect(200)).body.towLimits).toMatchObject({ brakedKg: 1500, unbrakedKg: 750, setBy: { role: 'driver' } });
+    expect((await http().patch(`/v1/sbg/vehicles/${me.vanId}/towing`).set(me.token).send({ brakedKg: 1500, unbrakedKg: 750 }).expect(200)).body.towLimits).toMatchObject({ brakedKg: 1500, unbrakedKg: 750, setBy: { role: 'driver', name: expect.any(String) } });
+    // 2026-12-08 — staff say what it tows and what it carries: staff read who; its courier reads what, never who of staff
+    // (vehicleShown, at every door that hands the van back; the staff-names sweep).
+    const staffSet = (await http().patch(`/v1/sbg/vehicles/${me.vanId}/towing`).set(staff).send({ brakedKg: 1400, unbrakedKg: 700 }).expect(200)).body;
+    expect(staffSet.towLimits.setBy).toMatchObject({ role: 'staff', name: expect.any(String) });
+    await http().patch(`/v1/sbg/vehicles/${me.vanId}/equipment`).set(staff).send({ equipment: ['STR'] }).expect(200);
+    const courierReads = (await http().get(`/v1/sbg/vehicles/${me.vanId}`).set(me.token).expect(200)).body;
+    expect(courierReads.towLimits).toMatchObject({ brakedKg: 1400, unbrakedKg: 700 });
+    expect(courierReads.towLimits.setBy?.name).toBeUndefined();
+    expect(courierReads.equipmentSetBy?.name).toBeUndefined();
+    // Said again by the courier: its answer names the courier, and still not the staff who said its equipment.
+    const again = (await http().patch(`/v1/sbg/vehicles/${me.vanId}/towing`).set(me.token).send({ brakedKg: 1500, unbrakedKg: 750 }).expect(200)).body;
+    expect(again.towLimits.setBy).toMatchObject({ role: 'driver', name: expect.any(String) });
+    expect(again.equipmentSetBy).toEqual({ role: 'staff', at: expect.any(String) });
 
     // A trailer of its own: in Kenya its Z plate's card is shown.
     const box = { plate: 'ZE 1234', maxKg: 750, emptyKg: 380, braked: false, closed: true, litres: 5500, ramp: true };

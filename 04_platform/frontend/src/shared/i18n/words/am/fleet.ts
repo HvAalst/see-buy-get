@@ -151,6 +151,7 @@ export const words: Record<string, string> = {
   "fleet.roster.shiftOption": "{name}፣ ከ{start}",
   "fleet.roster.notSet": "በዚያ ቀን ማን እንደሚነዳ ማንም አልተናገረም፣ ስለዚህ እቅድ እያንዳንዱን ንቁ አሽከርካሪ ይቆጥራል። የሚነዱትን ምልክት ያድርጉና ያስቀምጡ።",
   "fleet.roster.set": "{who} ተናግረዋል፣ {when}።",
+  "fleet.roster.setByStaff": "የSeeBuyGet ሠራተኞች ተናግረዋል፣ {when}።",
   "fleet.roster.noDrivers": "ይህ የተሽከርካሪ ድርጅት ለአንድ ቀን የሚመድበው ንቁ አሽከርካሪ የለውም።",
   "fleet.roster.hint": "በቀኑ ላይ የሚመድቡት አሽከርካሪ ይነገረዋል፤ ከእሱ የሚያወጡትም ይነገረዋል። ማንኛውም ሰው አሁንም ፈረቃ መጀመር ይችላል፦ እቅዱ ተሽከርካሪውን ይከተላል፣ የሚነዳውም ሁሉ ጉዞዎቹን ይወስዳል።",
   "fleet.roster.save": "ያስቀምጡ፦ {n, plural, =0 {ማንም አይነዳም} one {# አሽከርካሪ ይነዳል} other {# አሽከርካሪዎች ይነዳሉ}}",

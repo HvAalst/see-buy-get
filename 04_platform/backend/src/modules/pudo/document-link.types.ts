@@ -66,6 +66,8 @@ export class DocumentLinkRow {
   @ApiPropertyOptional() cancelledAt?: string;
   /** Who cancelled it, where a person did and the sign-in names one. */
   @ApiPropertyOptional() cancelledBy?: string;
+  /** 2026-12-08 — cancelled by SeeBuyGet staff: said in the reader's language by their app, never a name (P15). */
+  @ApiPropertyOptional() cancelledByStaff?: boolean;
   /** Why, when nobody cancelled it by hand. */
   @ApiPropertyOptional({ enum: LINK_CANCEL_REASONS }) cancelledWhy?: LinkCancelReason;
 }

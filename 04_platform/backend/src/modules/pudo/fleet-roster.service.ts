@@ -88,16 +88,17 @@ export class FleetRosterService {
       source,
       drivers: drivers.length,
       list: this.activeOf(fleetDid).map((d) => ({ driverDid: d.did, name: d.displayName, rostered: on.has(d.did), ...this.startOf(fleetDid, kept, d.did), homeSiteId: homeOf(d.did) })),
-      ...(kept ? { setAt: kept.setAt, setBy: kept.setBy } : {}),
+      ...(kept ? { setAt: kept.setAt, setBy: kept.setBy, ...(kept.setByRole ? { setByRole: kept.setByRole } : {}) } : {}),
     };
   }
 
   /**
    * Say who drives on a day: the whole list, replacing what was said before. Refused whole, before anything is kept,
    * when the day has gone or is too far off, or a name on it is not an active driver of this fleet. Each driver whose
-   * day changed is told: put on it, or taken off a day they had been told they drive.
+   * day changed is told: put on it, or taken off a day they had been told they drive. 2026-12-08 — `side`, whose side said it
+   * (the office, or staff), is kept with the name: the office reads a name only its own side wrote (rosterShown).
    */
-  set(fleetDid: string, day: string, driverDids: string[], by: string, now: number = Date.now(), starts: Array<{ driverDid: string; siteId: string; shiftId?: string }> = []): RosterView {
+  set(fleetDid: string, day: string, driverDids: string[], by: string, now: number = Date.now(), starts: Array<{ driverDid: string; siteId: string; shiftId?: string }> = [], side?: 'office' | 'staff'): RosterView {
     if (!isDay(day)) throw refused('INVALID_INPUT', said('refuse.fleetRoster.aDayIsYyyyMm'), { field: 'day' });
     const fleet = this.managers.get(fleetDid);
     const today = this.managers.todayOf(fleetDid, now);
@@ -127,7 +128,7 @@ export class FleetRosterService {
 
     const key = keyOf(fleetDid, day);
     const before = new Set(this.days.get(key)?.driverDids ?? []);
-    this.days.set(key, { fleetDid, day, driverDids: wanted, ...(Object.keys(away).length ? { starts: away } : {}), ...(Object.keys(shiftOf).length ? { shifts: shiftOf } : {}), setAt: new Date(now).toISOString(), setBy: by });
+    this.days.set(key, { fleetDid, day, driverDids: wanted, ...(Object.keys(away).length ? { starts: away } : {}), ...(Object.keys(shiftOf).length ? { shifts: shiftOf } : {}), setAt: new Date(now).toISOString(), setBy: by, ...(side ? { setByRole: side } : {}) });
 
     // Told only what changed for them. Somebody left off a day the office had never rostered was never told they
     // drive it, so there is nothing to take back.

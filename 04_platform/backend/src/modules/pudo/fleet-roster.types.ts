@@ -21,6 +21,11 @@ export interface RosterDay {
   shifts?: Record<string, string>;
   setAt: string;
   setBy: string;
+  /**
+   * 2026-12-08 — whose side said it: the fleet's own office, or SeeBuyGet staff (the staff-names sweep). Written with `setBy`; the
+   * office reads the name only where it is 'office' (rosterShown, fleet-shown.ts). Absent on a day said before: read as staff's.
+   */
+  setByRole?: 'office' | 'staff';
 }
 
 export class RosterDriverView {
@@ -46,7 +51,10 @@ export class RosterView {
   @ApiProperty({ type: [RosterDriverView] }) list: RosterDriverView[];
   /** When the office last said, and who. Absent when it never has for this day. */
   @ApiPropertyOptional() setAt?: string;
+  /** Who said it, by name — to the office only where the office said it; staff read every name. */
   @ApiPropertyOptional() setBy?: string;
+  /** 2026-12-08 — whose side said it: `staff` — the Fleet app says "SeeBuyGet staff" in its reader's language, never a name. */
+  @ApiPropertyOptional({ enum: ['office', 'staff'] }) setByRole?: 'office' | 'staff';
 }
 
 export class DriverRosterDay {

@@ -8,6 +8,7 @@ import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { DriverService } from './driver.service';
 import { FleetManagerService } from './fleet-manager.service';
+import { vehicleShown } from './fleet-shown';
 import { FleetService } from './fleet.service';
 import { TOWING_KINDS } from './trailer-rules';
 import { TrailerService, type TrailerView } from './trailer.service';
@@ -116,7 +117,9 @@ export class TrailerController {
     const fleet = actor?.role === 'fleet_manager' && Boolean(v.managerDid) && actingTenant(actor) === v.managerDid;
     const driver = actor?.role === 'driver' && Boolean(actor?.did) && (v.ownerDriverDid === actor.did || this.fleet.activeForVehicle(id)?.driverDid === actor.did);
     if (actor?.role !== 'operator' && !fleet && !driver) throw refused('FORBIDDEN', said('refuse.trailerDoor.onlyTheFleetThatOwns'));
-    return this.vehicles.setTowLimits(id, { brakedKg: dto.brakedKg, unbrakedKg: dto.unbrakedKg, ...(dto.grossKg !== undefined ? { grossKg: dto.grossKg } : {}) }, { name: auditActor(actor), role: actor?.role === 'operator' ? 'staff' : fleet ? 'fleet' : 'driver' });
+    const set = this.vehicles.setTowLimits(id, { brakedKg: dto.brakedKg, unbrakedKg: dto.unbrakedKg, ...(dto.grossKg !== undefined ? { grossKg: dto.grossKg } : {}) }, { name: auditActor(actor), role: actor?.role === 'operator' ? 'staff' : fleet ? 'fleet' : 'driver' });
+    // 2026-12-08 — staff read it whole; its owner and driver without a name of SeeBuyGet staff (vehicleShown; the staff-names sweep).
+    return actor?.role === 'operator' ? set : vehicleShown(set);
   }
 
   /** A courier is the owner of their own; a fleet's people — its manager — of the fleet's. A fleet's driver reads its fleet's too. */

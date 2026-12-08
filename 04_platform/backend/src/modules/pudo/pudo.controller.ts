@@ -14,9 +14,11 @@ import { ImportByRailDto, RailArrivalDto, RailCollectAnywayDto } from './rail-le
 import { AIR_AGENCIES_SOURCE, airAgenciesOf, ImportAirAnywayDto, ImportAirDto, ImportAirStepDto, type AirAgency } from './air-release.types';
 import { FblDto, FblVerifiedDto } from './fbl-note.types';
 import { checkRailNote } from '../../foundation/carriage-law/rail';
-import type { CounterFoundRow, FleetDriver, FleetManager, FleetSetupRow, FleetStaffStep, IdMissCounterStep } from './fleet.types';
+import type { CounterFoundRow, FleetDriver, FleetManager, FleetSetupRow, FleetStaffStep, IdMissCounterStep, Vehicle } from './fleet.types';
 import { driverShown, sideOf } from './driver-shown';
-import { carrierRefusalsShown, fleetShown } from './fleet-shown';
+import { carrierRefusalsShown, fleetShown, vehicleShown } from './fleet-shown';
+import { hubDownShown, hubShown, shopShown } from './site-shown';
+import type { Agent, Mdp } from './pudo.types';
 import { NearSetting } from './fleet.types';
 import { rowMatches } from './list-page.interceptor';
 import { ConsignmentNoteService } from './consignment-note.service';
@@ -228,7 +230,7 @@ import { DockService } from './dock.service';
 import { ApiKeyService } from './api-key.service';
 import { haversineKm } from './geo';
 import { DriverPassportDto } from './border-manifest.types';
-import { HubCollectDto, HubDownDto, HubDownUpDto, HubReopeningDto } from './hub-down.types';
+import { HubCollectDto, HubDownDto, HubDownUpDto, HubReopeningDto, type HubDown } from './hub-down.types';
 import type { DriverPassport } from './fleet.types';
 import { phoneAtHandover } from './handover-position';
 import { AddressSearchService, GEOCODER, Geocoder } from './geocoder';
@@ -921,7 +923,7 @@ export class SbgController {
     for (const [ref, kind] of papers) {
       if (!this.media.adopt(ref, did, { type: 'agent', id: did }, kind)) throw refused('PHOTO_REQUIRED', said('refuse.controller.thatPictureCouldNotBeAttached'));
     }
-    return this.agents.submitKyc(did, dto);
+    return this.shopFor(this.agents.submitKyc(did, dto), actor);
   }
 
   /** Operator vetting decision — a field token must never approve/reject KYC. */
@@ -3832,7 +3834,7 @@ export class SbgController {
   @AtTheCounter()
   ping(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
     this.assertAgentActs(did, actor);
-    return this.agents.ping(did);
+    return this.shopFor(this.agents.ping(did), actor);
   }
 
   /** Agent marks the shop open or temporarily closed. */
@@ -3841,7 +3843,7 @@ export class SbgController {
   @AtTheCounter()
   setAvailability(@Param('did') did: string, @Body() dto: AvailabilityDto, @Actor() actor: IntrospectionResult) {
     this.assertAgentActs(did, actor);
-    return this.agents.setAvailability(did, dto.open);
+    return this.shopFor(this.agents.setAvailability(did, dto.open), actor);
   }
 
   /** Set the weekly opening schedule (pickup window + ETA constraint). */
@@ -3849,7 +3851,7 @@ export class SbgController {
   @Post('agents/:did/hours')
   setHours(@Param('did') did: string, @Body() dto: SetHoursDto, @Actor() actor: IntrospectionResult) {
     this.assertAgentActs(did, actor);
-    return this.agents.setHours(did, dto.openingHours);
+    return this.shopFor(this.agents.setHours(did, dto.openingHours), actor);
   }
 
   /**
@@ -3860,14 +3862,14 @@ export class SbgController {
   @Post('agents/:did/shelf')
   setShelf(@Param('did') did: string, @Body() dto: ShelfDto, @Actor() actor: IntrospectionResult) {
     this.assertAgentActs(did, actor);
-    return this.shelf.reconfigure(did, dto);
+    return this.shopFor(this.shelf.reconfigure(did, dto), actor);
   }
 
   /** Declare the floor room for outbound BAGS — the shelf's counterpart for the other pile in the room. */
   @Roles('agent', 'operator')
   @Post('agents/:did/bag-bays')
   setBagBays(@Param('did') did: string, @Body() dto: BagBaysDto, @Actor() actor: IntrospectionResult) {
-    return this.agents.setBagBays(actingDid(actor, did), dto.bays, dto.closedRoom);
+    return this.shopFor(this.agents.setBagBays(actingDid(actor, did), dto.bays, dto.closedRoom), actor);
   }
 
   /** Move the shop's map pin (My-shop location editor). */
@@ -3875,7 +3877,7 @@ export class SbgController {
   @Post('agents/:did/location')
   setLocation(@Param('did') did: string, @Body() dto: SetLocationDto, @Actor() actor: IntrospectionResult) {
     this.assertAgentActs(did, actor);
-    return this.agents.setLocation(did, { lat: dto.lat, lng: dto.lng });
+    return this.shopFor(this.agents.setLocation(did, { lat: dto.lat, lng: dto.lng }), actor);
   }
 
   /**
@@ -3902,7 +3904,7 @@ export class SbgController {
   @Post('agents/:did/shopfront')
   setShopfront(@Param('did') did: string, @Body() dto: ShopfrontDto, @Actor() actor: IntrospectionResult) {
     this.assertAgentActs(did, actor);
-    return this.agents.setShopfront(did, dto.mediaId);
+    return this.shopFor(this.agents.setShopfront(did, dto.mediaId), actor);
   }
 
   /**
@@ -3982,7 +3984,8 @@ export class SbgController {
     // Round 40 — and where its trading licence stands, so the home screen says it before the counter refuses anything.
     // 2026-11-08 — and the zone it stands in, on its country's map in force (absent where the country keeps none yet).
     const priceZone = this.zones?.zoneOfShop(a);
-    return { ...a, balance: this.agents.balance(did), ...this.shopMoney(did), rating: this.ratings.agentRating(did), licenceStanding: this.agents.licenceStandingOf(did), ...(priceZone ? { priceZone } : {}), ...this.glnOf('shop', did) };
+    // 2026-12-08 — the shop's own record without a name of SeeBuyGet staff (shopFor; the staff-names sweep).
+    return { ...this.shopFor(a, actor), balance: this.agents.balance(did), ...this.shopMoney(did), rating: this.ratings.agentRating(did), licenceStanding: this.agents.licenceStandingOf(did), ...(priceZone ? { priceZone } : {}), ...this.glnOf('shop', did) };
   }
 
   /** 2026-11-09 — the GLN SeeBuyGet gave one of its places, where it has one: `{ gln }` or nothing. */
@@ -5570,7 +5573,7 @@ export class SbgController {
   setAgentPrice(@Param('did') did: string, @Body() dto: SetPriceDto, @Actor() actor: IntrospectionResult) {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aShopSetsItsOwnFee'));
     this.assertAgentActs(did, actor);
-    return this.agents.setPrice(did, dto.price);
+    return this.shopFor(this.agents.setPrice(did, dto.price), actor);
   }
 
   /** A hub sets its own sort fee — what it is paid for each parcel it sorts: its own word, never staff's. */
@@ -5580,7 +5583,7 @@ export class SbgController {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aHubSetsItsOwnFee'));
     this.assertMdpActs(id, actor);
     // 2026-11-12 — and its fee for a whole bag passed on unopened (Hubs on the Road, D5), where it says one.
-    return this.mdps.setPrice(id, dto.price, dto.passOnFee);
+    return this.hubFor(this.mdps.setPrice(id, dto.price, dto.passOnFee), actor);
   }
 
   /**
@@ -5609,10 +5612,13 @@ export class SbgController {
     const driver = actor?.role === 'driver' && Boolean(actor?.did) && (v.ownerDriverDid === actor.did || this.fleet.activeForVehicle(id)?.driverDid === actor.did);
     if (actor?.role !== 'operator' && !fleet && !driver) throw refused('FORBIDDEN', said('refuse.controller.onlyTheFleetThatOwnsThis'));
     const role = actor?.role === 'operator' ? 'staff' : fleet ? 'fleet' : 'driver';
-    return this.vehicles.setLoadSpace(
-      id,
-      { ...(dto.capacityKg !== undefined ? { capacityKg: dto.capacityKg } : {}), ...(dto.volumeM3 !== undefined ? { volumeM3: dto.volumeM3 } : {}), ...(dto.loadLengthM !== undefined ? { loadLengthM: dto.loadLengthM } : {}) },
-      { name: auditActor(actor), role },
+    return this.vehicleFor(
+      this.vehicles.setLoadSpace(
+        id,
+        { ...(dto.capacityKg !== undefined ? { capacityKg: dto.capacityKg } : {}), ...(dto.volumeM3 !== undefined ? { volumeM3: dto.volumeM3 } : {}), ...(dto.loadLengthM !== undefined ? { loadLengthM: dto.loadLengthM } : {}) },
+        { name: auditActor(actor), role },
+      ),
+      actor,
     );
   }
 
@@ -5628,7 +5634,7 @@ export class SbgController {
     const fleet = actor?.role === 'fleet_manager' && Boolean(v.managerDid) && actingTenant(actor) === v.managerDid;
     const driver = actor?.role === 'driver' && Boolean(actor?.did) && !v.managerDid && v.ownerDriverDid === actor.did;
     if (actor?.role !== 'operator' && !fleet && !driver) throw refused('FORBIDDEN', said('refuse.controller.onlyTheFleetThatOwnsThis2'));
-    return this.vehicles.setEquipment(id, dto.equipment, { name: auditActor(actor), role: actor?.role === 'operator' ? 'staff' : fleet ? 'fleet' : 'driver' });
+    return this.vehicleFor(this.vehicles.setEquipment(id, dto.equipment, { name: auditActor(actor), role: actor?.role === 'operator' ? 'staff' : fleet ? 'fleet' : 'driver' }), actor);
   }
 
   /**
@@ -5697,7 +5703,7 @@ export class SbgController {
     const owner = actor?.role === 'fleet_manager' && Boolean(v.managerDid) && actingTenant(actor) === v.managerDid;
     const onIt = Boolean(actor?.did) && this.fleet.activeForVehicle(id)?.driverDid === actor.did;
     if (actor?.role !== 'operator' && !owner && !onIt) throw refused('FORBIDDEN', said('refuse.controller.onlyTheFleetThatOwnsThis4'));
-    return this.vehicles.setPrice(id, dto.price, dto.withTrailer);
+    return this.vehicleFor(this.vehicles.setPrice(id, dto.price, dto.withTrailer), actor);
   }
 
   /**
@@ -6740,7 +6746,8 @@ export class SbgController {
         const here = this.totes.list({ locationId: m.mdpId });
         const space = this.mdps.spaceOf(m, now);
         const bags = actor?.role === 'operator' ? { bags: { filling: here.filter((b) => b.status === 'filling'), free: here.filter((b) => b.status === 'free').length }, state: hubStateOf(this.mdps.isDown(m, now), space) } : {};
-        return { ...m, currency, totes: here.length, ...bags, space, ...(priceZone ? { priceZone } : {}), ...this.glnOf('hub', m.mdpId), passOnFee: this.mdps.passOnFeeOf(m), feeCeiling: this.mdps.feeCeilingOf(m), toolsView: this.mdps.toolsOf(m), level: this.mdps.levelOf(m.mdpId) };
+        // 2026-12-08 — the hub's own row without a name of SeeBuyGet staff (hubFor; the staff-names sweep).
+        return { ...this.hubFor(m, actor), currency, totes: here.length, ...bags, space, ...(priceZone ? { priceZone } : {}), ...this.glnOf('hub', m.mdpId), passOnFee: this.mdps.passOnFeeOf(m), feeCeiling: this.mdps.feeCeilingOf(m), toolsView: this.mdps.toolsOf(m), level: this.mdps.levelOf(m.mdpId) };
       }
       return { mdpId: m.mdpId, did: m.did, name: m.name, country: m.country, zones: m.zones, location: m.location, address: m.address, pricePerParcel: m.pricePerParcel, currency, ...this.glnOf('hub', m.mdpId) };
     });
@@ -6964,9 +6971,11 @@ export class SbgController {
   @Post('mdps/:id/down')
   hubDown(@Param('id') id: string, @Body() dto: HubDownDto, @Actor() actor: IntrospectionResult) {
     if (actor?.role !== 'operator') this.assertMdpActs(id, actor);
-    const by = { name: auditActor(actor, dto.by) ?? (actor?.role === 'operator' ? 'SeeBuyGet staff' : 'The hub'), role: actor?.role === 'operator' ? ('staff' as const) : ('hub' as const) };
+    // 2026-12-08 — the side is kept with the name (`byRole`); the Hub app says "SeeBuyGet staff" from it, in its reader's language.
+    // The English words that stood here as a fallback never ran (auditActor always gives a name) and are gone (P15).
+    const by = { name: auditActor(actor, dto.by), role: actor?.role === 'operator' ? ('staff' as const) : ('hub' as const) };
     const done = this.mdps.markDown(id, { reason: dto.reason, note: dto.note, until: dto.until }, by);
-    return { mdpId: id, down: done.hub.down, redirected: done.redirected, waiting: done.waiting };
+    return { mdpId: id, down: this.hubDownFor(done.hub.down, actor), redirected: done.redirected, waiting: done.waiting };
   }
 
   /** 2026-11-11 — open again: bags are sent to it as before. The hub, or staff. */
@@ -6986,8 +6995,9 @@ export class SbgController {
   @Post('mdps/:id/down/reopening')
   hubReopening(@Param('id') id: string, @Body() dto: HubReopeningDto, @Actor() actor: IntrospectionResult) {
     if (actor?.role !== 'operator') this.assertMdpActs(id, actor);
-    const hub = this.mdps.confirmReopening(id, { until: dto.until }, auditActor(actor, dto.by) ?? (actor?.role === 'operator' ? 'SeeBuyGet staff' : 'The hub'));
-    return { mdpId: id, down: hub.down ?? null };
+    const hub = this.mdps.confirmReopening(id, { until: dto.until }, auditActor(actor, dto.by));
+    // 2026-12-08 — a hub down said by staff keeps their name out of the hub's answer (hubDownShown; the staff-names sweep).
+    return { mdpId: id, down: this.hubDownFor(hub.down, actor) };
   }
 
   /** 2026-11-11 — drivers may come for the bags standing in a hub that is down, or no longer. The hub, or staff. */
@@ -6995,9 +7005,9 @@ export class SbgController {
   @Post('mdps/:id/down/collect')
   hubCollect(@Param('id') id: string, @Body() dto: HubCollectDto, @Actor() actor: IntrospectionResult) {
     if (actor?.role !== 'operator') this.assertMdpActs(id, actor);
-    const by = { name: auditActor(actor, dto.by) ?? (actor?.role === 'operator' ? 'SeeBuyGet staff' : 'The hub'), role: actor?.role === 'operator' ? ('staff' as const) : ('hub' as const) };
+    const by = { name: auditActor(actor, dto.by), role: actor?.role === 'operator' ? ('staff' as const) : ('hub' as const) };
     const hub = this.mdps.setCollectable(id, dto.collectable, by);
-    return { mdpId: id, down: hub.down ?? null };
+    return { mdpId: id, down: this.hubDownFor(hub.down, actor) };
   }
 
   /** A bus drops a bag at an MDP → scan the bag code, empty it; parcels become unsorted (At_MDP). */
@@ -7586,7 +7596,7 @@ export class SbgController {
   @Post('vehicles/:id/ground')
   groundVehicle(@Param('id') id: string, @Actor() actor: IntrospectionResult) {
     this.assertVehicleOwner(id, actor);
-    return this.vehicles.ground(id);
+    return this.vehicleFor(this.vehicles.ground(id), actor);
   }
 
   @Roles('fleet_manager', 'operator')
@@ -7594,7 +7604,7 @@ export class SbgController {
   retireVehicle(@Param('id') id: string, @Actor() actor: IntrospectionResult) {
     this.assertVehicleOwner(id, actor);
     // 2026-11-21 — sold or scrapped: never while a shift runs on it or a run waits for it (vehicle-take-off.ts).
-    return takeOffVehicle({ vehicles: this.vehicles, fleet: this.fleet, departures: this.departures }, id);
+    return this.vehicleFor(takeOffVehicle({ vehicles: this.vehicles, fleet: this.fleet, departures: this.departures }, id), actor);
   }
 
   /** The vehicle's owning fleet, or an operator. A vehicle with no fleet (an independent courier's) is operator-only. */
@@ -7659,6 +7669,33 @@ export class SbgController {
    */
   private fleetFor(m: FleetManager, actor: IntrospectionResult | undefined): FleetManager {
     return actor?.role === 'operator' ? m : fleetShown(m);
+  }
+
+  /**
+   * 2026-12-08 — a shop's record as the one asking reads it: staff whole; the shop without the names of the staff who turned its
+   * papers down, typed its licence's date or refused a licence it sent (site-shown.ts). Every door that hands a shop its whole
+   * record goes through here.
+   */
+  private shopFor(a: Agent, actor: IntrospectionResult | undefined): Agent {
+    return actor?.role === 'operator' ? a : shopShown(a);
+  }
+
+  /** 2026-12-08 — a hub's record as the one asking reads it: staff whole; the hub without a name of SeeBuyGet staff (site-shown.ts). */
+  private hubFor(m: Mdp, actor: IntrospectionResult | undefined): Mdp {
+    return actor?.role === 'operator' ? m : hubShown(m);
+  }
+
+  /** 2026-12-08 — a hub's being down as the one asking reads it: staff whole; the hub without a name of staff (hubDownShown). */
+  private hubDownFor(down: HubDown | undefined, actor: IntrospectionResult | undefined): HubDown | null {
+    return (actor?.role === 'operator' ? down : hubDownShown(down)) ?? null;
+  }
+
+  /**
+   * 2026-12-08 — a vehicle as its owner or the driver on it reads it from a door that hands it whole: staff whole; anybody else
+   * without the name of the staff who said its load space, equipment or towing (vehicleShown, fleet-shown.ts).
+   */
+  private vehicleFor(v: Vehicle, actor: IntrospectionResult | undefined): Vehicle {
+    return actor?.role === 'operator' ? v : vehicleShown(v);
   }
 
   // --- fleet: drivers (own ID, staged onboarding) ---
@@ -9283,7 +9320,10 @@ export class SbgController {
     const helpers = me?.helpers;
     // 2026-12-03 — and "Loads near me" as they set it: a new phone has it at once.
     const near = me?.near;
-    return { ...this.fleet.sessionFor(did), ...(helpers ? { helpers } : {}), ...(near ? { near } : {}), quiet: this.dispatch.quietReport(did), hours: this.fleet.hoursFor(did), ...(currency ? { currency } : {}), ...(handoverPass ? { handoverPass } : {}), ...(handoverQr ? { handoverQr } : {}), ...(positionsTo ? { positionsToFleetSystem: positionsTo } : {}), ...(standstillMin ? { standstillWatchMin: standstillMin } : {}), ...(silentMin ? { silentWatchMin: silentMin } : {}) };
+    // 2026-12-08 — the vehicle on the shift without a name of SeeBuyGet staff on what it takes (vehicleFor; the staff-names sweep).
+    const session = this.fleet.sessionFor(did);
+    const shown = 'vehicle' in session && session.vehicle ? { ...session, vehicle: this.vehicleFor(session.vehicle, actor) } : session;
+    return { ...shown, ...(helpers ? { helpers } : {}), ...(near ? { near } : {}), quiet: this.dispatch.quietReport(did), hours: this.fleet.hoursFor(did), ...(currency ? { currency } : {}), ...(handoverPass ? { handoverPass } : {}), ...(handoverQr ? { handoverQr } : {}), ...(positionsTo ? { positionsToFleetSystem: positionsTo } : {}), ...(standstillMin ? { standstillWatchMin: standstillMin } : {}), ...(silentMin ? { silentWatchMin: silentMin } : {}) };
   }
 
   @Roles('driver', 'fleet_manager', 'operator')

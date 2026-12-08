@@ -8,6 +8,7 @@ import { MdpService } from './mdp.service';
 import { MediaService } from './media.service';
 import type { MediaKind } from './media.types';
 import { Mdp } from './pudo.types';
+import { hubShown } from './site-shown';
 import { staffOf } from './staff-of';
 
 /**
@@ -43,7 +44,8 @@ export class HubVettingController {
     }
     const sent = this.mdps.submitPapers(hub.mdpId, { idCopyRef: dto.idCopyRef, licenceRef: dto.licenceRef, photoRefs: dto.photoRefs });
     for (const [ref, kind] of papers) this.media.adopt(ref, hub.did, link, kind);
-    return sent;
+    // 2026-12-08 — the hub reads why its last papers were refused, never by whom of staff (hubShown; the staff-names sweep).
+    return hubShown(sent);
   }
 
   /** Hubs whose papers wait for a member of staff, the oldest first: what each said about itself, and the papers. */

@@ -536,11 +536,17 @@ describe('the receipt for a business’s delivered load', () => {
       const shop = { active: true, role: 'pudo', did: SHOP } as unknown as IntrospectionResult;
 
       const [theirs] = o.links.listFor(boardDocId('b1'), staff);
-      expect(o.links.cancel(boardDocId('b1'), theirs.linkId, staff)).toMatchObject({ state: 'cancelled', cancelledBy: 'SeeBuyGet staff' });
+      // 2026-12-08 — the side, never English words nor a name (P15): the party's app says "SeeBuyGet staff" in its language.
+      const byStaff = o.links.cancel(boardDocId('b1'), theirs.linkId, staff);
+      expect(byStaff).toMatchObject({ state: 'cancelled', cancelledByStaff: true });
+      expect(byStaff.cancelledBy).toBeUndefined();
+      expect(JSON.stringify(o.links.listFor(boardDocId('b1'), o.signIn(o.abebe.personDid, o.biz.entityId)))).not.toMatch(/Chloe|SeeBuyGet staff/);
+      expect(o.links.listFor(boardDocId('b1'), o.signIn(o.abebe.personDid, o.biz.entityId)).find((l) => l.linkId === theirs.linkId)).toMatchObject({ cancelledByStaff: true });
       const [shops] = o.links.listFor(boardDocId('s1'), shop);
       const cancelled = o.links.cancel(boardDocId('s1'), shops.linkId, shop);
       expect(cancelled.state).toBe('cancelled');
       expect(cancelled.cancelledBy).toBeUndefined();
+      expect(cancelled.cancelledByStaff).toBeUndefined();
     });
   });
 });

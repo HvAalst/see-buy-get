@@ -1953,6 +1953,7 @@ export const words: Record<string, string> = {
   "archive.links.expired": "Gestopt op {date}",
   "archive.links.cancelled": "Geannuleerd op {date}",
   "archive.links.cancelledBy": "Geannuleerd door {name} op {date}",
+  "archive.links.cancelledByStaff": "Geannuleerd door medewerkers van SeeBuyGet op {date}",
   "archive.links.cancelledLeft": "Gestopt op {date}: degene naar wie hij is gemaild, hoort niet meer bij het bedrijf",
   "archive.links.cancelledAddress": "Gestopt op {date}: degene naar wie hij is gemaild, heeft het e-mailadres gewijzigd",
   "archive.links.usedUp": "Zo vaak gebruikt als een link kan",

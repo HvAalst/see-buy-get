@@ -3,7 +3,9 @@ import { Roles } from '../../foundation/auth/scopes.decorator';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { actingTenant, auditActor } from '../../foundation/auth/acting';
+import { sideOf } from './driver-shown';
 import { DriverService } from './driver.service';
+import { rosterShown } from './fleet-shown';
 import { FleetManagerService } from './fleet-manager.service';
 import { FleetRosterService } from './fleet-roster.service';
 import { RosterDayQueryDto, SetRosterDto } from './fleet-roster.dto';
@@ -27,7 +29,7 @@ export class FleetRosterController {
   @Get('fleet/managers/:did/roster')
   dayRoster(@Param('did') did: string, @Query() q: RosterDayQueryDto, @Actor() actor: IntrospectionResult): RosterView {
     this.assertFleet(did, actor);
-    return this.roster.view(did, q.day);
+    return this.rosterFor(this.roster.view(did, q.day), actor);
   }
 
   @Roles('fleet_manager', 'operator')
@@ -35,7 +37,13 @@ export class FleetRosterController {
   setDayRoster(@Param('did') did: string, @Body() dto: SetRosterDto, @Actor() actor: IntrospectionResult): RosterView {
     const fleet = this.assertFleet(did, actor);
     const by = actor?.actorName || (actor?.role === 'operator' ? auditActor(actor) : fleet.companyName);
-    return this.roster.set(did, dto.day, dto.driverDids, by, Date.now(), dto.starts ?? []);
+    // 2026-12-08 — whose side said it is kept with the name (the staff-names sweep): the office reads only its own side's name.
+    return this.rosterFor(this.roster.set(did, dto.day, dto.driverDids, by, Date.now(), dto.starts ?? [], sideOf(actor)), actor);
+  }
+
+  /** The roster as the reader is shown it: staff whole; the office without a name of SeeBuyGet staff (rosterShown). */
+  private rosterFor(view: RosterView, actor: IntrospectionResult | undefined): RosterView {
+    return actor?.role === 'operator' ? view : rosterShown(view);
   }
 
   /** A driver's own coming days. Theirs, their fleet office's and the network's to read — as their hours are. */

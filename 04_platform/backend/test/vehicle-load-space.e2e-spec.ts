@@ -70,5 +70,12 @@ describe('a vehicle’s weight and load space, set by its driver', () => {
     await http().patch(space).set(asDriver).send({ capacityKg: 700 }).expect(403);
     expect((await http().patch(space).set(operator).send({ volumeM3: null }).expect(200)).body).toMatchObject({ capacityKg: 600, loadSpaceSetBy: { role: 'staff' } });
     expect((await http().get(`/v1/sbg/vehicles/${van.vehicleId}`).set(operator).expect(200)).body.volumeM3).toBeUndefined();
+    // 2026-12-08 — staff read who of them said it; anybody else reading the van on the open list reads what it takes, never who
+    // said so (vehiclePublicShown; the staff-names sweep).
+    expect((await http().get(`/v1/sbg/vehicles/${van.vehicleId}`).set(operator).expect(200)).body.loadSpaceSetBy).toMatchObject({ role: 'staff', name: expect.any(String) });
+    const open = (await http().get(`/v1/sbg/vehicles/${van.vehicleId}`).set(asOther).expect(200)).body;
+    expect(open).toMatchObject({ capacityKg: 600 });
+    expect(open).not.toHaveProperty('loadSpaceSetBy');
+    expect(((await http().get('/v1/sbg/vehicles').set(asOther).expect(200)).body as Array<Record<string, unknown>>).find((v) => v.vehicleId === van.vehicleId)).not.toHaveProperty('loadSpaceSetBy');
   });
 });

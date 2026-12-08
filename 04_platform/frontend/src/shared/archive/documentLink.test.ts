@@ -138,6 +138,9 @@ describe('a link to a document', () => {
       expect(cancelled({}).state).toBe(t('archive.links.cancelled', { date: day(at) }));
       expect(cancelled({ cancelledBy: 'Abebe Kebede' }).state).toBe(t('archive.links.cancelledBy', { name: 'Abebe Kebede', date: day(at) }));
       expect(cancelled({ cancelledBy: 'Abebe Kebede' }).state).toContain('Abebe Kebede');
+      // 2026-12-08 — staff did it: said in the reader's language, never a name — not even one left on the row (P15).
+      expect(cancelled({ cancelledByStaff: true }).state).toBe(t('archive.links.cancelledByStaff', { date: day(at) }));
+      expect(cancelled({ cancelledByStaff: true, cancelledBy: 'Staff Person' }).state).not.toContain('Staff Person');
       // Nobody cancelled it: the person it was emailed to left the business. Said as that, not as somebody's act.
       const left = cancelled({ cancelledWhy: 'left' });
       expect(left.state).toBe(t('archive.links.cancelledLeft', { date: day(at) }));

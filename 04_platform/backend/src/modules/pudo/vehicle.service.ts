@@ -6,6 +6,7 @@ import { randomBytes } from 'crypto';
 import { DEFAULT_MAX_MULTIPLIER, DEFAULT_MIN_MULTIPLIER, EQUIPMENT_FITS, TRUCK_SUBTYPE_CATALOG, TruckSubtype, TruckSubtypeSpec, VEHICLE_CLASSES, VEHICLE_ENERGIES, VEHICLE_SPEC, VehicleClass, VehicleEnergy, energyMisfit } from './fleet.config';
 import { ruleRefuses } from '../../foundation/http/api-rules';
 import { Vehicle, VehicleDocuments, VehicleOwnerType } from './fleet.types';
+import { vehiclePublicShown, vehicleShown } from './fleet-shown';
 import { Equipment } from './cargo.types';
 import { TOWING_CLASSES, UNBRAKED_MAX_KG } from './trailer-rules';
 
@@ -360,8 +361,10 @@ export class VehicleService {
    */
   private scopedView(v: Vehicle, tenant: string | undefined, isOperator: boolean): Vehicle | Partial<Vehicle> {
     // FP4 — the owner sees the papers as they stand today, derived here and never written back.
-    if (isOperator || (tenant && v.managerDid === tenant)) return { ...v, papers: vehiclePapers(v), offRoad: this.offRoadReasons(v.vehicleId), upkeep: this.upkeepReasons(v), notes: this.noteSources.flatMap((source) => source(v, Date.now())) };
-    const publicView: Partial<Vehicle> = { ...v };
+    // 2026-12-08 — the owner reads who of its side said what the vehicle takes; where staff said it, not their name (vehicleShown).
+    if (isOperator || (tenant && v.managerDid === tenant)) return { ...(isOperator ? v : vehicleShown(v)), papers: vehiclePapers(v), offRoad: this.offRoadReasons(v.vehicleId), upkeep: this.upkeepReasons(v), notes: this.noteSources.flatMap((source) => source(v, Date.now())) };
+    // 2026-12-08 — and anybody else reads what it takes, never who said so (vehiclePublicShown).
+    const publicView: Partial<Vehicle> = vehiclePublicShown(v);
     delete publicView.managerDid;
     delete publicView.documents;
     delete publicView.vehiclePhotoRefs;

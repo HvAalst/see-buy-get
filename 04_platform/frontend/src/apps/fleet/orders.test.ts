@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
 import { dockLine, lendLine, loadingLine, mayPutOn, tripLoadingLines } from './orders';
-import { ADVISER_HISTORY, rosterChanged, rosterLine, rosterPicks, rosterShifts, rosterStarts, shiftLine, siteLine, acceptTellsShippers, base64Of, clockLine, deliveredLine, isFleetToday, mayChooseClock, distanceLine, evenLoads, historyOf, isWorkbook, keptOff, loadLine, mayRejoin, maySplit, passOnState, putOnto, ruleLine, windowLine, rulesAsk, withoutRule, type PlanRule } from './orders';
+import { ADVISER_HISTORY, rosterChanged, rosterLine, rosterPicks, rosterSaidLine,rosterShifts, rosterStarts, shiftLine, siteLine, acceptTellsShippers, base64Of, clockLine, deliveredLine, isFleetToday, mayChooseClock, distanceLine, evenLoads, historyOf, isWorkbook, keptOff, loadLine, mayRejoin, maySplit, passOnState, putOnto, ruleLine, windowLine, rulesAsk, withoutRule, type PlanRule } from './orders';
 import { askOf, byDay, dayOf, daySummary, dayWord, handOnLine, hoursWords, mayHandOn, importVerdictLine, leftByReason, mayWithdraw, notASheet, orderTag, sendLine, weightWords, type DayPlan, type FleetOrder, type PlanLeft, type PlanSendTruck } from './orders';
 
 const order = (over: Partial<FleetOrder> = {}): FleetOrder =>
@@ -423,6 +423,17 @@ describe('who drives on the day', () => {
     expect(rosterStarts({ list })).toEqual({ 'did:a': 'depot', 'did:b': 'depot' });
     expect(rosterChanged({ list, source: 'roster' }, new Set(['did:a']), { 'did:a': 'site_msa' })).toBe(true);
     expect(rosterChanged({ list, source: 'roster' }, new Set(['did:a']), { 'did:a': 'depot', 'did:b': 'site_msa' })).toBe(false);
+  });
+
+  it('2026-12-08: says who said the day — the office by name, staff as SeeBuyGet staff in the reader’s language, never a name of staff', () => {
+    const at = '2026-12-08T10:00:00.000Z';
+    expect(rosterSaidLine({ source: 'roster', setAt: at, setBy: 'Amina Office', setByRole: 'office' }, t, 'today')).toBe(t('fleet.roster.set', { who: 'Amina Office', when: 'today' }));
+    expect(rosterSaidLine({ source: 'roster', setAt: at, setByRole: 'staff' }, t, 'today')).toBe(t('fleet.roster.setByStaff', { when: 'today' }));
+    // Marked staff and a name with it all the same: still never the name.
+    expect(rosterSaidLine({ source: 'roster', setAt: at, setBy: 'Staff Person', setByRole: 'staff' }, t, 'today')).not.toContain('Staff Person');
+    // A day said with no name is read as staff's, never as nobody having said.
+    expect(rosterSaidLine({ source: 'roster', setAt: at }, t, 'today')).toBe(t('fleet.roster.setByStaff', { when: 'today' }));
+    expect(rosterSaidLine({ source: 'everyone' }, t, '')).toBe(t('fleet.roster.notSet'));
   });
 
   it('says each shift in a line, and warns where a shift needs more drivers than are rostered on it', () => {

@@ -61,6 +61,12 @@ describe('a hub’s fees up to its country’s ceiling', () => {
     await http().post(decide).set(operator).send({ approve: false, reason: 'Above every hub on this road' }).expect(201);
     expect(await mine()).toMatchObject({ pricePerParcel: feeCeiling.sort, feeRefused: { reason: 'Above every hub on this road' } });
     expect((await mine()).feeAsked).toBeUndefined();
+    // 2026-12-08 — why and when, never who of staff refused it (hubShown; the staff-names sweep); staff read who.
+    const staffRow = ((await http().get('/v1/sbg/mdps').set(operator).expect(200)).body as Array<Record<string, any>>).find((m) => m.mdpId === hub.mdpId)!;
+    expect(staffRow.feeRefused.by).toEqual(expect.any(String));
+    expect((await mine()).feeRefused).toEqual({ reason: 'Above every hub on this road', at: expect.any(String) });
+    // Its own fee said again within the ceiling: the answer keeps the refusal, still without a name.
+    expect((await http().patch(pricing).set(asHub).send({ price: feeCeiling.sort }).expect(200)).body.feeRefused).toEqual({ reason: 'Above every hub on this road', at: expect.any(String) });
     const inbox = async () => ((await http().get('/v1/sbg/notifications/inbox').set(asHub).expect(200)).body.items as Array<{ kind: string; title: string; body: string }>).filter((n) => n.kind === 'hub_fees');
     expect((await inbox()).find((n) => /not approved/.test(n.title))?.body).toMatch(/Above every hub on this road/);
     await http().post(decide).set(operator).send({ approve: true }).expect(400);

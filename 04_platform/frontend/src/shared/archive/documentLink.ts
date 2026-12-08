@@ -35,6 +35,8 @@ export interface DocumentLinkRow {
   cancelledAt?: string;
   /** Who cancelled it, where a person did and their sign-in names them. */
   cancelledBy?: string;
+  /** 2026-12-08 — cancelled by SeeBuyGet staff: said in the reader's language, never a name (P15). */
+  cancelledByStaff?: boolean;
   /**
    * Stopped by nobody's hand: `left` — the person it was emailed to is no longer in the business · `address` — they
    * replaced the email address it was sent to.
@@ -141,9 +143,12 @@ export function linkRowSays(row: DocumentLinkRow, t: Translate): { title: string
         ? t('archive.links.cancelledLeft', { date: day(row.cancelledAt) })
         : row.cancelledWhy === 'address'
           ? t('archive.links.cancelledAddress', { date: day(row.cancelledAt) })
-          : row.cancelledBy
-            ? t('archive.links.cancelledBy', { name: row.cancelledBy, date: day(row.cancelledAt) })
-            : t('archive.links.cancelled', { date: day(row.cancelledAt) })
+          : row.cancelledByStaff
+            ? // 2026-12-08 — staff are said in the reader's language, never by name (P15).
+              t('archive.links.cancelledByStaff', { date: day(row.cancelledAt) })
+            : row.cancelledBy
+              ? t('archive.links.cancelledBy', { name: row.cancelledBy, date: day(row.cancelledAt) })
+              : t('archive.links.cancelled', { date: day(row.cancelledAt) })
       : row.state === 'expired'
         ? t('archive.links.expired', { date: day(row.expiresAt) })
         : row.state === 'used_up'

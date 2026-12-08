@@ -44,6 +44,8 @@ export interface DocumentLink {
   lastOpenedAt?: string;
   cancelledAt?: string;
   cancelledBy?: string;
+  /** 2026-12-08 — cancelled by SeeBuyGet staff: the side, never a name nor words in one language (P15). */
+  cancelledByStaff?: boolean;
   cancelledWhy?: LinkCancelReason;
 }
 
@@ -191,8 +193,11 @@ export class DocumentLinkService implements OnModuleInit {
     // Somebody else's link is answered as one that does not exist: that it exists is theirs to know.
     if (!link || (actor?.role !== 'operator' && link.forDid !== actingDid(actor))) throw refused('NOT_FOUND', said('refuse.documentLink.noSuchLinkOnThis'));
     // Who did it is kept, where the sign-in names a person: in an office of five, "cancelled" is half an answer.
-    const by = actor?.role === 'operator' ? 'SeeBuyGet staff' : actor?.actorName?.slice(0, 80);
-    const cancelled: DocumentLink = link.cancelledAt ? link : { ...link, cancelledAt: new Date(now).toISOString(), ...(by ? { cancelledBy: by } : {}) };
+    // 2026-12-08 — staff are kept as the side only, never as English words or a name (P15): the reader's app says "SeeBuyGet
+    // staff" in its own language.
+    const staff = actor?.role === 'operator';
+    const by = staff ? undefined : actor?.actorName?.slice(0, 80);
+    const cancelled: DocumentLink = link.cancelledAt ? link : { ...link, cancelledAt: new Date(now).toISOString(), ...(staff ? { cancelledByStaff: true } : by ? { cancelledBy: by } : {}) };
     this.links.set(link.tokenHash, cancelled);
     return this.row(cancelled, now);
   }
@@ -235,6 +240,7 @@ export class DocumentLinkService implements OnModuleInit {
       ...(l.lastOpenedAt ? { lastOpenedAt: l.lastOpenedAt } : {}),
       ...(l.cancelledAt ? { cancelledAt: l.cancelledAt } : {}),
       ...(l.cancelledBy ? { cancelledBy: l.cancelledBy } : {}),
+      ...(l.cancelledByStaff ? { cancelledByStaff: true } : {}),
       ...(l.cancelledWhy ? { cancelledWhy: l.cancelledWhy } : {}),
     };
   }

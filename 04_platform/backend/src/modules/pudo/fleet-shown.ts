@@ -1,5 +1,6 @@
 import { unnamed } from './driver-shown';
-import type { CarrierPaperRefusal, FleetManager } from './fleet.types';
+import type { RosterView } from './fleet-roster.types';
+import type { CarrierPaperRefusal, FleetManager, Vehicle } from './fleet.types';
 import type { CarrierPaperKind } from './papers';
 
 /**
@@ -19,6 +20,46 @@ export function fleetShown(m: FleetManager): FleetManager {
     ...(m.kycRejection ? { kycRejection: unnamed(m.kycRejection, 'by') } : {}),
     ...(papers ? { papers } : {}),
   };
+}
+
+/**
+ * 2026-12-08 — A FLEET'S DAY ROSTER AS ITS OFFICE READS IT (the staff-names sweep): who said who drives that day stays only where
+ * the office itself said it — marked 'office' when it was written. Said by SeeBuyGet staff, or unmarked, the name is left out and
+ * the side is kept: the Fleet app says "SeeBuyGet staff" in its reader's language. A copy; staff read the roster whole.
+ */
+export function rosterShown(view: RosterView): RosterView {
+  return view.setByRole === 'office' ? view : unnamed(view, 'setBy');
+}
+
+/** Who last said a fact of a vehicle, and when: its fleet, a driver, or staff. */
+type VehicleSetBy = NonNullable<Vehicle['loadSpaceSetBy']>;
+
+/**
+ * 2026-12-08 — A VEHICLE AS ITS OWNER (its fleet's office, the courier who owns it, the driver on it) READS IT (the staff-names
+ * sweep): who last said its load space, its loading equipment or what it may tow keeps their name only where its fleet or a
+ * driver said it. Said by SeeBuyGet staff — or by a side that cannot be told — the name is left out and the side kept, so a
+ * screen says "SeeBuyGet staff" in its reader's language. A copy; staff read the vehicle whole.
+ */
+export function vehicleShown<V extends Partial<Vehicle>>(v: V): V {
+  const kept = (by: VehicleSetBy): VehicleSetBy => (by.role === 'fleet' || by.role === 'driver' ? by : unnamed(by, 'name'));
+  return {
+    ...v,
+    ...(v.loadSpaceSetBy ? { loadSpaceSetBy: kept(v.loadSpaceSetBy) } : {}),
+    ...(v.equipmentSetBy ? { equipmentSetBy: kept(v.equipmentSetBy) } : {}),
+    ...(v.towLimits?.setBy ? { towLimits: { ...v.towLimits, setBy: kept(v.towLimits.setBy) } } : {}),
+  };
+}
+
+/**
+ * 2026-12-08 — A VEHICLE ON THE OPEN LIST, as anybody signed in reads one that is not theirs: what it takes and may tow, never who
+ * said so, nor when — that is its owner's and staff's (the staff-names sweep). A copy.
+ */
+export function vehiclePublicShown<V extends Partial<Vehicle>>(v: V): V {
+  const shown: V = { ...v };
+  delete shown.loadSpaceSetBy;
+  delete shown.equipmentSetBy;
+  if (v.towLimits) shown.towLimits = unnamed(v.towLimits, 'setBy');
+  return shown;
 }
 
 /** Why each document the fleet sent was turned down, and when — never by whom. None turned down: an empty answer. */

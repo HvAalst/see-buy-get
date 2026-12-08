@@ -164,6 +164,7 @@ export const enFleet = {
   'fleet.roster.shiftOption': '{name}, from {start}',
   'fleet.roster.notSet': 'Nobody has said who drives that day, so a plan counts every active driver. Tick the ones who drive and save.',
   'fleet.roster.set': 'Said by {who}, {when}.',
+  'fleet.roster.setByStaff': 'Said by SeeBuyGet staff, {when}.',
   'fleet.roster.noDrivers': 'This fleet has no active driver to put on a day.',
   'fleet.roster.hint': 'A driver you put on the day is told; one you take off it is told too. Anybody can still start a shift: the plan follows the vehicle, and whoever drives it takes its trips.',
   'fleet.roster.save': 'Save: {n, plural, =0 {nobody drives} one {# driver drives} other {# drivers drive}}',

@@ -49,7 +49,7 @@ export class PartnerLedgerController {
   @Post('entities/:entityId/partner-statements/:statementId/paid')
   statementPaid(@Param('entityId') entityId: string, @Param('statementId') statementId: string, @Body() dto: PartnerStatementPaidDto, @Actor() actor: IntrospectionResult): PartnerStatementView {
     this.requirePartner(entityId);
-    return this.statements.markPaid(entityId, statementId, { by: auditActor(actor, dto.by) ?? 'SeeBuyGet staff', reference: dto.reference });
+    return this.statements.markPaid(entityId, statementId, { by: auditActor(actor, dto.by), reference: dto.reference });
   }
 
   /** A partner's record, for our staff: every line it owes, and what it owes each hand in all. */

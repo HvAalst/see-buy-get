@@ -1953,6 +1953,7 @@ export const words: Record<string, string> = {
   "archive.links.expired": "Спряна на {date}",
   "archive.links.cancelled": "Отказана на {date}",
   "archive.links.cancelledBy": "Отказана от {name} на {date}",
+  "archive.links.cancelledByStaff": "Отказана от служителите на SeeBuyGet на {date}",
   "archive.links.cancelledLeft": "Спряна на {date}: човекът, на когото е изпратена по имейл, вече не е в бизнеса",
   "archive.links.cancelledAddress": "Спряна на {date}: човекът, на когото е изпратена по имейл, е сменил имейл адреса си",
   "archive.links.usedUp": "Ползвана толкова пъти, колкото може една връзка",

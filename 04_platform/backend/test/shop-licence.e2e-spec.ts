@@ -72,6 +72,12 @@ describe('a shop’s trading licence — over the wire', () => {
     const after = await mine(shop);
     expect(after.licence).toMatchObject({ expiresAt: '2099-12-31', copyRef: shop.licencePhoto });
     expect(after.licenceStanding).toMatchObject({ state: 'ok', expiresAt: '2099-12-31', renewalSent: false });
+    // 2026-12-08 — who of staff typed the date is staff's to read, never the shop's (shopShown; the staff-names sweep).
+    const recordedBy = (await http().get(`/v1/sbg/agents/${shop.did}`).set(staff).expect(200)).body.licence.recordedBy as string;
+    expect(recordedBy).toEqual(expect.any(String));
+    expect(after.licence).not.toHaveProperty('recordedBy');
+    expect(JSON.stringify((await http().post(`/v1/sbg/agents/${shop.did}/ping`).set(shop.token).expect(201)).body)).not.toContain(recordedBy);
+    expect(JSON.stringify((await http().post(`/v1/sbg/agents/${shop.did}/availability`).set(shop.token).send({ open: true }).expect(201)).body)).not.toContain(recordedBy);
     // On staff's list, with the licence number and what it was read from.
     expect(await shopRow(shop.did)).toMatchObject({ shopName: 'Mama Pendo', number: expect.stringMatching(/^TL-/), licence: { expiresAt: '2099-12-31', copyRef: shop.licencePhoto }, standing: { state: 'ok' } });
   });
@@ -100,6 +106,10 @@ describe('a shop’s trading licence — over the wire', () => {
     await http().post(`/v1/sbg/agents/${shop.did}/licence-renewal/refuse`).set(staff).send({ reason: '' }).expect(400);
     await http().post(`/v1/sbg/agents/${shop.did}/licence-renewal/refuse`).set(staff).send({ reason: 'The photo is of last year’s licence', by: 'Brian' }).expect(201);
     expect(await mine(shop)).toMatchObject({ licenceRenewalRefusal: { reason: 'The photo is of last year’s licence' }, licenceStanding: { renewalSent: false } });
+    // 2026-12-08 — why, and when; never who of staff sent it back — staff read that (the staff-names sweep).
+    const refusedBy = (await http().get(`/v1/sbg/agents/${shop.did}`).set(staff).expect(200)).body.licenceRenewalRefusal.by as string;
+    expect(refusedBy).toEqual(expect.any(String));
+    expect((await mine(shop)).licenceRenewalRefusal).not.toHaveProperty('by');
 
     // Sent again, and recorded: the photograph sent becomes the licence on record.
     const again = await shop.photograph('kyc_licence');

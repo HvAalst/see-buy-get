@@ -552,7 +552,8 @@ export class HubFeesAsked {
 
 /** 2026-11-12 — fees a hub asked for that staff did not approve: by whom and why. */
 export class HubFeesRefused {
-  by!: string;
+  /** Always on the record; never on the hub's own copy (hubShown, site-shown.ts) — who of staff did it is staff's alone. */
+  by?: string;
   reason!: string;
   at!: string;
 }

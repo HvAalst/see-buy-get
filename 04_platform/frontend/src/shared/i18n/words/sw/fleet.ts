@@ -151,6 +151,7 @@ export const words: Record<string, string> = {
   "fleet.roster.shiftOption": "{name}, kuanzia {start}",
   "fleet.roster.notSet": "Hakuna aliyesema nani anaendesha siku hiyo, hivyo mpango unahesabu kila dereva anayefanya kazi. Weka alama kwa wanaoendesha kisha uhifadhi.",
   "fleet.roster.set": "Imesemwa na {who}, {when}.",
+  "fleet.roster.setByStaff": "Imesemwa na wafanyakazi wa SeeBuyGet, {when}.",
   "fleet.roster.noDrivers": "Kampuni hii ya magari haina dereva anayefanya kazi wa kumpangia siku.",
   "fleet.roster.hint": "Dereva unayempangia siku anaarifiwa; unayemwondoa naye anaarifiwa. Bado mtu yeyote anaweza kuanza zamu: mpango unafuata gari, na yeyote anayeliendesha anachukua safari zake.",
   "fleet.roster.save": "Hifadhi: {n, plural, =0 {hakuna anayeendesha} one {dereva # anaendesha} other {madereva # wanaendesha}}",

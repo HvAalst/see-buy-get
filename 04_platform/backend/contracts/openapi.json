@@ -63774,7 +63774,6 @@
               }
             },
             "required": [
-              "name",
               "role",
               "at"
             ]
@@ -63809,7 +63808,7 @@
                     "type": "string"
                   }
                 },
-                "selfRequired": true
+                "selfRequired": false
               }
             },
             "required": [
@@ -63845,7 +63844,6 @@
               }
             },
             "required": [
-              "name",
               "role",
               "at"
             ]
@@ -76335,7 +76333,8 @@
         "type": "object",
         "properties": {
           "by": {
-            "type": "string"
+            "type": "string",
+            "description": "Always on the record; never on the hub's own copy (hubShown, site-shown.ts) — who of staff did it is staff's alone."
           },
           "reason": {
             "type": "string"
@@ -76345,7 +76344,6 @@
           }
         },
         "required": [
-          "by",
           "reason",
           "at"
         ]
@@ -76357,7 +76355,8 @@
             "type": "string"
           },
           "by": {
-            "type": "string"
+            "type": "string",
+            "description": "Who said so, by name. Always on the record; left out for the hub when staff said it (hubDownShown, site-shown.ts)."
           },
           "byRole": {
             "enum": [
@@ -76369,7 +76368,6 @@
         },
         "required": [
           "since",
-          "by",
           "byRole"
         ]
       },
@@ -76414,7 +76412,7 @@
           },
           "by": {
             "type": "string",
-            "description": "Who said so, by name."
+            "description": "Who said so, by name. Always on the record; left out for the hub when staff said it (hubDownShown, site-shown.ts): the\nHub app says \"SeeBuyGet staff\" from `byRole`, in the reader's language."
           },
           "byRole": {
             "enum": [
@@ -76427,7 +76425,6 @@
         "required": [
           "since",
           "reason",
-          "by",
           "byRole"
         ]
       },
@@ -105599,6 +105596,15 @@
             "description": "When the office last said, and who. Absent when it never has for this day."
           },
           "setBy": {
+            "type": "string",
+            "description": "Who said it, by name — to the office only where the office said it; staff read every name."
+          },
+          "setByRole": {
+            "description": "2026-12-08 — whose side said it: `staff` — the Fleet app says \"SeeBuyGet staff\" in its reader's language, never a name.",
+            "enum": [
+              "office",
+              "staff"
+            ],
             "type": "string"
           },
           "day": {
@@ -109794,6 +109800,10 @@
           "cancelledBy": {
             "type": "string",
             "description": "Who cancelled it, where a person did and the sign-in names one."
+          },
+          "cancelledByStaff": {
+            "type": "boolean",
+            "description": "2026-12-08 — cancelled by SeeBuyGet staff: said in the reader's language by their app, never a name (P15)."
           },
           "cancelledWhy": {
             "description": "Why, when nobody cancelled it by hand.",

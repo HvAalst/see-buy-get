@@ -53,7 +53,8 @@ export const HUB_DOWN_WORDS: Readonly<Record<HubDownReason, string>> = {
 /** 2026-11-11 — drivers may come for the bags standing in a hub that is down: the hub, or staff, said its door opens for them. */
 export class HubDownCollect {
   @ApiProperty() since!: string;
-  @ApiProperty() by!: string;
+  /** Who said so, by name. Always on the record; left out for the hub when staff said it (hubDownShown, site-shown.ts). */
+  @ApiPropertyOptional() by?: string;
   @ApiProperty({ enum: ['hub', 'staff'] }) byRole!: 'hub' | 'staff';
 }
 
@@ -70,8 +71,11 @@ export class HubDown {
   @ApiPropertyOptional({ type: HubDownCollect }) collectable?: HubDownCollect;
   @ApiProperty({ enum: HUB_DOWN_REASONS }) reason!: HubDownReason;
   @ApiPropertyOptional() note?: string;
-  /** Who said so, by name. */
-  @ApiProperty() by!: string;
+  /**
+   * Who said so, by name. Always on the record; left out for the hub when staff said it (hubDownShown, site-shown.ts): the
+   * Hub app says "SeeBuyGet staff" from `byRole`, in the reader's language.
+   */
+  @ApiPropertyOptional() by?: string;
   @ApiProperty({ enum: ['hub', 'staff'] }) byRole!: 'hub' | 'staff';
 }
 

@@ -13,7 +13,8 @@ export type ParcelSize = 'S' | 'M' | 'L' | 'HEAVY';
 export interface MdpView {
   mdpId: string;
   /** 2026-11-11 — down, as the hub or staff said (ISO 28000 gap 12): nothing is sent to it until it opens again. */
-  down?: { since: string; until?: string; reason: string; note?: string; by: string; byRole: 'hub' | 'staff'; confirmedAt?: string; collectable?: { since: string; by: string; byRole: 'hub' | 'staff' } };
+  /** 2026-12-08 — `by` only where the hub said it; staff's are said from `byRole`, never by name (the staff-names sweep). */
+  down?: { since: string; until?: string; reason: string; note?: string; by?: string; byRole: 'hub' | 'staff'; confirmedAt?: string; collectable?: { since: string; by?: string; byRole: 'hub' | 'staff' } };
   did: string;
   name: string;
   zones: string[];
@@ -27,7 +28,8 @@ export interface MdpView {
   passOnFee?: number;
   /** 2026-11-12 — fees it asked for above its country's ceiling, waiting for staff (the owner's D3); the last refused, and why. */
   feeAsked?: { pricePerParcel?: number; passOnFee?: number; at: string };
-  feeRefused?: { by: string; reason: string; at: string };
+  /** Why and when — never by whom of staff (the staff-names sweep, 2026-12-08). */
+  feeRefused?: { reason: string; at: string };
   /** Its country's ceiling: what it may set at once, sort and pass-on. */
   feeCeiling?: { sort: number; passOn: number; multiple: number; listSort: number; listPassOn: number };
   /** The country it stands in. Absent on a hub registered before hubs said one: the network's home country. */
