@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { Button, Card, Note, Pill, RefusalNote, ScanField, Sheet } from '../../../shared/ui';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { canSayMissed, feeEach, hubArrivalWord, loadLine, onIt, stillToScan, unitsLine, unitsOf, WORD_TONE } from '../arrivals';
+import { canSayMissed, feeEach, floorWho, hubArrivalWord, loadLine, onIt, stillToScan, unitsLine, unitsOf, WORD_TONE } from '../arrivals';
 import { money } from '../logic';
 import type { MdpActions, MdpState } from '../useMdpApp';
 import { dayLabel } from './ArrivalsScreen';
@@ -155,7 +155,7 @@ export function ArrivalScreen({ state, actions }: { state: MdpState; actions: Md
           ) : (
             <Note tone="ok" icon="check" title={t('mdp.arrival.allIn', { n: a.scannedCount })} />
           )}
-          {a.received ? <p class="card__note">{t('mdp.arrival.counted', { units: unitsLine(a.unitKind, a.received.units, t), who: a.received.by })}</p> : null}
+          {a.received ? <p class="card__note">{t('mdp.arrival.counted', { units: unitsLine(a.unitKind, a.received.units, t), who: floorWho(a.received, t) })}</p> : null}
           {a.received?.note ? <p class="card__note">{t('mdp.arrival.noted', { note: a.received.note })}</p> : null}
           {a.scannedCount ? (
             <Button chevron={false} onClick={() => actions.go('sort')}>
@@ -168,7 +168,7 @@ export function ArrivalScreen({ state, actions }: { state: MdpState; actions: Md
       {/* D11 — the store's empties go back with whoever brought them: counted out at the door, once (the user, 2026-10-26). */}
       {a.received && (a.state === 'receiving' || a.state === 'received') ? (
         a.emptiesBack ? (
-          <p class="card__note">{t('mdp.arrival.emptiesDone', { units: unitsLine(a.unitKind, a.emptiesBack.units, t), who: a.emptiesBack.by })}</p>
+          <p class="card__note">{t('mdp.arrival.emptiesDone', { units: unitsLine(a.unitKind, a.emptiesBack.units, t), who: floorWho(a.emptiesBack, t) })}</p>
         ) : (
           <Card label={t('mdp.arrival.emptiesTitle')}>
             {/* "Empties" explained on a tap or a click (the user, 2026-10-27) — so the title is drawn here, not passed as text. */}

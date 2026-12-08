@@ -107,6 +107,7 @@ export const words: Record<string, string> = {
   "mdp.down.untilLine": "Hadi {until}, kama ilivyosemwa",
   "mdp.down.effect": "Hakuna kinachotumwa kwake, na mifuko iliyo njiani inaenda vituo vingine.",
   "mdp.down.byStaff": "Kimewekwa kimefungwa na wafanyakazi wa SeeBuyGet.",
+  "mdp.staffName": "wafanyakazi wa SeeBuyGet",
   "mdp.down.redirected": "{n, plural, one {Mfuko # uliokuwa njiani umetumwa kituo kingine.} other {Mifuko # iliyokuwa njiani imetumwa vituo vingine.}}",
   "mdp.down.open": "Fungua kituo tena",
   "mdp.down.ownerSays": "Mmiliki wa kituo husema kimefungwa au kimefunguliwa tena katika programu ya Kituo — au piga simu SeeBuyGet, wanaoweza kusema kwa niaba yake.",

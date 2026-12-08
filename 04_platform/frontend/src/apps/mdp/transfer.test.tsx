@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { t } from '../../shared/i18n';
 import { EMPTY_TRANSFER, crossesBorder, transferBody } from './transfer';
 import { TransferFields } from './screens/TransferFields';
-import { onwardWords, waitingOf, type HubTransferRow } from './screens/HubTransfersCard';
+import { onwardWords, transferWords, waitingOf, type HubTransferRow } from './screens/HubTransfersCard';
 
 /*
  * 2026-11-24 — A BAG HANDED OVER AT THE HUB FROM ANOTHER COUNTRY (corridor compliance, slice 4): the pass of the driver who brought
@@ -55,5 +55,15 @@ describe('a bag from another country at the hub', () => {
     expect(waitingOf({ ...row, onward: [...row.onward, counter] })).toBe(0);
     expect(onwardWords(counter, t)).toBe(t('mdp.transfers.counter', { slot: 'B2' }));
     expect(onwardWords(row.onward[0], t)).toBe(t('mdp.transfers.onward', { bag: 'BAG-9', seal: 'S-1', driver: t('mdp.transfers.aDriver') }));
+  });
+
+  it('says SeeBuyGet staff took a bag over where they stood in, never a name; finds it in the list by what is there (the staff-names sweep, 2026-12-08)', () => {
+    const row: HubTransferRow = { transferId: 'htr_2', bagCode: 'BAG-2', fromCountry: 'NL', parcels: ['p1'], released: { at: '' }, received: { byStaff: true, at: '' }, exceptions: [], passedOnWhole: false, onward: [] };
+    expect(transferWords(row)).toEqual(['BAG-2', 'htr_2', 'NL', 'p1']);
+    expect(transferWords({ ...row, received: { by: 'Petar', at: '' }, released: { driverName: 'Ivo', at: '' } })).toEqual(['BAG-2', 'htr_2', 'NL', 'Ivo', 'Petar', 'p1']);
+    // The card says who took it over through floorWho: staff in the reader's words, the hub's own person by name.
+    const src = readFileSync(join('src/apps/mdp/screens', 'HubTransfersCard.tsx'), 'utf8');
+    expect(src).toMatch(/by: floorWho\(r\.received, t\)/);
+    expect(src).not.toMatch(/by: r\.received\.by/);
   });
 });

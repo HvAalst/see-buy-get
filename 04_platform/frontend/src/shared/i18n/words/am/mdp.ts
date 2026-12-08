@@ -107,6 +107,7 @@ export const words: Record<string, string> = {
   "mdp.down.untilLine": "እስከ {until}፣ እንደተነገረው",
   "mdp.down.effect": "ወደእሱ ምንም አይላክም፣ በመንገድ ላይ ያሉ ከረጢቶችም ወደ ሌሎች ማዕከላት ይሄዳሉ።",
   "mdp.down.byStaff": "በSeeBuyGet ሠራተኞች እንደተዘጋ ተመዝግቧል።",
+  "mdp.staffName": "SeeBuyGet ሠራተኞች",
   "mdp.down.redirected": "{n, plural, one {በመንገድ ላይ የነበረ # ከረጢት ወደ ሌላ ማዕከል ተልኳል።} other {በመንገድ ላይ የነበሩ # ከረጢቶች ወደ ሌሎች ማዕከላት ተልከዋል።}}",
   "mdp.down.open": "ማዕከሉን እንደገና ይክፈቱ",
   "mdp.down.ownerSays": "የማዕከሉ ባለቤት በማዕከል መተግበሪያው መዘጋቱን ወይም እንደገና መከፈቱን ይናገራል — ወይም ለእሱ ሊናገር የሚችለውን SeeBuyGet ይደውሉ።",

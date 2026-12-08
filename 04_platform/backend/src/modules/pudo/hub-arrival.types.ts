@@ -82,22 +82,26 @@ export interface HubArrival {
   state: HubArrivalState;
   createdAt: string;
   createdBy: string;
-  /** At the hub's door: how many units came, who took them in, a line of their words. */
-  received?: { at: string; by: string; units: number; note?: string };
+  /**
+   * At the hub's door: how many units came, who took them in, a line of their words. `byStaff`: SeeBuyGet staff stood in on the
+   * floor — kept when it is written, so the hub reads that staff did it and never who (hub-floor-shown.ts; the staff-names sweep).
+   * The same on finished, missed and emptiesBack.
+   */
+  received?: { at: string; by: string; byStaff?: true; units: number; note?: string };
   /** The parcels scanned off it, in the order they were. */
   scanned: string[];
   /** Scanning finished: what was booked and did not come — still the store's. */
-  finished?: { at: string; by: string; missing: string[] };
+  finished?: { at: string; by: string; byStaff?: true; missing: string[] };
   withdrawn?: { at: string; by: string };
   /** The hub said it did not come, once its day was over. */
-  missed?: { at: string; by: string };
+  missed?: { at: string; by: string; byStaff?: true };
   /** The hub's receiving fee on it (D12). Absent: the hub charges nothing for its kind of unit. */
   fee?: HubArrivalFee;
   /**
    * D11 — THE EMPTIES, BACK WITH WHOEVER BROUGHT THEM (the user, 2026-10-26; 2026-10-27, no van presumed): how many of the
    * store's pallets, cages or sacks the hub counted out at its door, once they were unloaded. Nothing more is tracked.
    */
-  emptiesBack?: { units: number; at: string; by: string };
+  emptiesBack?: { units: number; at: string; by: string; byStaff?: true };
 }
 
 /** What a hub charges to take in one unit of each kind, in its own money (D12). */
@@ -177,7 +181,12 @@ export class HubArrivalParcel {
 /** At the hub's door: how many units came, who took them in, and a line of their words. */
 export class HubArrivalReceived {
   at: string;
-  by: string;
+  /**
+   * Who, to the hub that did it: its own person by name. Absent where SeeBuyGet staff stood in (`byStaff`) — staff read the name —
+   * and always to the store, which reads what came, when and how many, never who (the staff-names sweep, 2026-12-08).
+   */
+  @ApiPropertyOptional() by?: string;
+  @ApiPropertyOptional() byStaff?: boolean;
   units: number;
   @ApiPropertyOptional() note?: string;
 }
@@ -185,7 +194,9 @@ export class HubArrivalReceived {
 /** Scanning finished: when, by whom, and what was booked and did not come — still the store's. */
 export class HubArrivalFinished {
   at: string;
-  by: string;
+  /** As on HubArrivalReceived: absent to the store, and to the hub where SeeBuyGet staff stood in (`byStaff`). */
+  @ApiPropertyOptional() by?: string;
+  @ApiPropertyOptional() byStaff?: boolean;
   missing: string[];
 }
 
@@ -198,14 +209,18 @@ export class HubArrivalWithdrawn {
 /** Its day went by and nothing came: when the hub said so, and who. */
 export class HubArrivalMissed {
   at: string;
-  by: string;
+  /** As on HubArrivalReceived: absent to the store, and to the hub where SeeBuyGet staff stood in (`byStaff`). */
+  @ApiPropertyOptional() by?: string;
+  @ApiPropertyOptional() byStaff?: boolean;
 }
 
 /** D11 — the store's empties counted out at the hub's door, to whoever brought them: how many, when, by whom. */
 export class HubArrivalEmpties {
   units: number;
   at: string;
-  by: string;
+  /** As on HubArrivalReceived: absent to the store, and to the hub where SeeBuyGet staff stood in (`byStaff`). */
+  @ApiPropertyOptional() by?: string;
+  @ApiPropertyOptional() byStaff?: boolean;
 }
 
 /**

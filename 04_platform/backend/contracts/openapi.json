@@ -8683,7 +8683,7 @@
             }
           }
         },
-        "summary": "2026-12-08 — ITS BAGS BEING CHECKED IN (hub plan part 4, D4): each parcel scanned out of a received bag, short and extra\nrecorded as the check-in closes. Read by the hub, its people and staff; scanned and closed by the hub's own people only.",
+        "summary": "2026-12-08 — ITS BAGS BEING CHECKED IN (hub plan part 4, D4): each parcel scanned out of a received bag, short and extra\nrecorded as the check-in closes. Read by the hub, its people and staff; scanned and closed by the hub's own people only.\n2026-12-08 — the hub reads its own people's names on them, never staff's who received or sorted a bag, nor the person who\nclosed the bag elsewhere (checkInShown; the staff-names sweep). Staff read them whole.",
         "tags": [
           "HubSpace"
         ]
@@ -62137,13 +62137,17 @@
       "HubArrivalReceived": {
         "type": "object",
         "properties": {
+          "by": {
+            "type": "string",
+            "description": "Who, to the hub that did it: its own person by name. Absent where SeeBuyGet staff stood in (`byStaff`) — staff read the name —\nand always to the store, which reads what came, when and how many, never who (the staff-names sweep, 2026-12-08)."
+          },
+          "byStaff": {
+            "type": "boolean"
+          },
           "note": {
             "type": "string"
           },
           "at": {
-            "type": "string"
-          },
-          "by": {
             "type": "string"
           },
           "units": {
@@ -62152,17 +62156,20 @@
         },
         "required": [
           "at",
-          "by",
           "units"
         ]
       },
       "HubArrivalFinished": {
         "type": "object",
         "properties": {
-          "at": {
-            "type": "string"
-          },
           "by": {
+            "type": "string",
+            "description": "As on HubArrivalReceived: absent to the store, and to the hub where SeeBuyGet staff stood in (`byStaff`)."
+          },
+          "byStaff": {
+            "type": "boolean"
+          },
+          "at": {
             "type": "string"
           },
           "missing": {
@@ -62174,7 +62181,6 @@
         },
         "required": [
           "at",
-          "by",
           "missing"
         ]
       },
@@ -62196,16 +62202,19 @@
       "HubArrivalMissed": {
         "type": "object",
         "properties": {
-          "at": {
-            "type": "string"
-          },
           "by": {
+            "type": "string",
+            "description": "As on HubArrivalReceived: absent to the store, and to the hub where SeeBuyGet staff stood in (`byStaff`)."
+          },
+          "byStaff": {
+            "type": "boolean"
+          },
+          "at": {
             "type": "string"
           }
         },
         "required": [
-          "at",
-          "by"
+          "at"
         ]
       },
       "HubArrivalFeeView": {
@@ -62261,20 +62270,23 @@
       "HubArrivalEmpties": {
         "type": "object",
         "properties": {
+          "by": {
+            "type": "string",
+            "description": "As on HubArrivalReceived: absent to the store, and to the hub where SeeBuyGet staff stood in (`byStaff`)."
+          },
+          "byStaff": {
+            "type": "boolean"
+          },
           "units": {
             "type": "number"
           },
           "at": {
             "type": "string"
-          },
-          "by": {
-            "type": "string"
           }
         },
         "required": [
           "units",
-          "at",
-          "by"
+          "at"
         ]
       },
       "HubArrivalView": {
@@ -62977,7 +62989,7 @@
           },
           "closedAt": {
             "type": "string",
-            "description": "Where the bag was closed, and by whom: told of what was short or extra."
+            "description": "Where the bag was closed, and by whom: told of what was short or extra. 2026-12-08 — `fromName` is read by staff only: the hub\nreads the place, never the person who closed the bag there (checkInShown; the staff-names sweep)."
           },
           "fromPlace": {
             "type": "string"
@@ -63007,14 +63019,22 @@
             "type": "string"
           },
           "openedBy": {
-            "type": "string"
+            "type": "string",
+            "description": "Who received the bag. Absent to the hub where SeeBuyGet staff did (`openedByStaff`): staff read the name."
+          },
+          "openedByStaff": {
+            "type": "boolean"
           },
           "checkedAt": {
             "type": "string",
             "description": "Closed: when, by whom, what was listed and never scanned; `complete` where every parcel was there and nothing more."
           },
           "checkedBy": {
-            "type": "string"
+            "type": "string",
+            "description": "Absent to the hub where SeeBuyGet staff closed it, sorting its last parcel (`checkedByStaff`)."
+          },
+          "checkedByStaff": {
+            "type": "boolean"
           },
           "short": {
             "type": "array",
@@ -63032,8 +63052,7 @@
           "listed",
           "scanned",
           "extra",
-          "openedAt",
-          "openedBy"
+          "openedAt"
         ]
       },
       "HubCheckInsView": {

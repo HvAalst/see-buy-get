@@ -107,6 +107,7 @@ export const words: Record<string, string> = {
   "mdp.down.untilLine": "До {until}, както е казано",
   "mdp.down.effect": "Нищо не се изпраща към него, а чувалите на път отиват в други хъбове.",
   "mdp.down.byStaff": "Отбелязан като неработещ от служителите на SeeBuyGet.",
+  "mdp.staffName": "служителите на SeeBuyGet",
   "mdp.down.redirected": "{n, plural, one {# чувал на път беше изпратен в друг хъб.} other {# чувала на път бяха изпратени в други хъбове.}}",
   "mdp.down.open": "Отвори хъба отново",
   "mdp.down.ownerSays": "Собственикът на хъба казва, че не работи или че отново е отворен, в приложението Hub — или се обадете на SeeBuyGet, които могат да го кажат вместо него.",

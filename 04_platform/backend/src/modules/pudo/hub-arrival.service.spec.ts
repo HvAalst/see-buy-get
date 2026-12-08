@@ -103,8 +103,31 @@ describe('a hub’s arrivals, on the hub’s own clock', () => {
     expect(() => svc.emptiesBack('mdp_1', a.arrivalId, 3, 'Floor', NOW)).toThrow(/from none to the 2 that came/);
     expect(svc.emptiesBack('mdp_1', a.arrivalId, 2, 'Floor', NOW).emptiesBack).toEqual({ units: 2, at: new Date(NOW).toISOString(), by: 'Floor' });
     expect(() => svc.emptiesBack('mdp_1', a.arrivalId, 1, 'Floor', NOW)).toThrow(/Counted out already: 2 pallets went back with whoever brought them/);
-    // The store reads it on its arrival.
-    expect(svc.forStore('v_1', NOW).arrivals.find((x) => x.arrivalId === a.arrivalId)?.emptiesBack).toMatchObject({ units: 2, by: 'Floor' });
+    // The store reads it on its arrival: how many and when — never who on the hub's floor (the staff-names sweep, 2026-12-08).
+    const stored = svc.forStore('v_1', NOW).arrivals.find((x) => x.arrivalId === a.arrivalId);
+    expect(stored?.emptiesBack).toEqual({ units: 2, at: new Date(NOW).toISOString() });
+    expect(stored?.received).toEqual({ at: new Date(NOW).toISOString(), units: 2 });
+  });
+
+  it('keeps SeeBuyGet staff standing in on the floor marked as staff; the store reads neither name nor side (the staff-names sweep, 2026-12-08)', () => {
+    const svc = service();
+    svc.setBulk('mdp_1', { open: true }, 'Owner', NOW);
+    parcel('PUD-STAFF');
+    const a = book(svc, 'PUD-STAFF', '2026-10-27');
+    const staff = { name: 'Amina Staff', byStaff: true };
+    expect(svc.receive('mdp_1', a.arrivalId, { units: 1 }, staff, NOW).received).toMatchObject({ by: 'Amina Staff', byStaff: true, units: 1 });
+    expect(svc.emptiesBack('mdp_1', a.arrivalId, 1, staff, NOW).emptiesBack).toMatchObject({ by: 'Amina Staff', byStaff: true });
+    const done = svc.finish('mdp_1', a.arrivalId, staff, NOW);
+    expect(done.finished).toMatchObject({ by: 'Amina Staff', byStaff: true, missing: ['PUD-STAFF'] });
+    // The hub's own person: named, no mark.
+    parcel('PUD-OWN');
+    const b = book(svc, 'PUD-OWN', '2026-10-27');
+    expect(svc.receive('mdp_1', b.arrivalId, { units: 1 }, 'Otieno', NOW).received).toEqual({ at: new Date(NOW).toISOString(), by: 'Otieno', units: 1 });
+    // The store: what, when and how many.
+    const stored = svc.forStore('v_1', NOW).arrivals.find((x) => x.arrivalId === a.arrivalId)!;
+    expect(JSON.stringify(stored)).not.toContain('Amina Staff');
+    expect(JSON.stringify(stored)).not.toContain('byStaff');
+    expect(stored.finished).toEqual({ at: new Date(NOW).toISOString(), missing: ['PUD-STAFF'] });
   });
 
   it('reads due and late by the hub’s day, and says its clock with the hub’s word', () => {

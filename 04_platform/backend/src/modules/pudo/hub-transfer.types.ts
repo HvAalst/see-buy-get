@@ -18,6 +18,8 @@ export interface HubTransferException {
   photoRef?: string;
   at: string;
   by: string;
+  /** 2026-12-08 — said by SeeBuyGet staff standing in: the hub reads that staff said it, never who (hub-floor-shown.ts). */
+  byStaff?: true;
 }
 
 /**
@@ -55,8 +57,11 @@ export interface HubTransfer {
   parcels: string[];
   /** The driver who brought it, by the pass on their phone. */
   released: { driverDid: string; driverName?: string; badgeId: string; fleetDid?: string; at: string };
-  /** The person who took it over, signed in, and the seal as they found it. */
-  received: { by: string; at: string; sealKind?: 'seal' | 'photo'; sealNumber?: string; numberRead?: string; photoRef?: string; asClosed?: boolean };
+  /**
+   * The person who took it over, signed in, and the seal as they found it. `byStaff` (2026-12-08): SeeBuyGet staff took it over —
+   * named here for staff, and left out of the hub's copy (transferShown; the staff-names sweep).
+   */
+  received: { by: string; byStaff?: true; at: string; sealKind?: 'seal' | 'photo'; sealNumber?: string; numberRead?: string; photoRef?: string; asClosed?: boolean };
   exceptions: HubTransferException[];
   /** Passed on unopened to a hub further on: resealed here before it goes. */
   passedOnWhole: boolean;
@@ -69,4 +74,9 @@ export interface HubTransferInput {
   exceptions?: Array<{ note: string; photoRef?: string }>;
   /** 2026-12-04 — the hub's person taking it over, by their own sign-in's key: a wrong pass code is counted as theirs. */
   by?: string;
+  /**
+   * 2026-12-08 — whoever received the bag is SeeBuyGet staff standing in on the floor, not the hub's own person: their name is kept
+   * for staff and left out of what the hub reads — of a handover, and of the bag's check-in (the staff-names sweep).
+   */
+  byStaff?: boolean;
 }

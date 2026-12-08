@@ -823,7 +823,10 @@ export class HubCheckInView {
   code: string;
   sealNumber?: string;
   closedWith?: 'seal' | 'photo';
-  /** Where the bag was closed, and by whom: told of what was short or extra. */
+  /**
+   * Where the bag was closed, and by whom: told of what was short or extra. 2026-12-08 — `fromName` is read by staff only: the hub
+   * reads the place, never the person who closed the bag there (checkInShown; the staff-names sweep).
+   */
   closedAt?: string;
   fromPlace?: string;
   fromName?: string;
@@ -831,10 +834,14 @@ export class HubCheckInView {
   scanned: string[];
   extra: string[];
   openedAt: string;
-  openedBy: string;
+  /** Who received the bag. Absent to the hub where SeeBuyGet staff did (`openedByStaff`): staff read the name. */
+  openedBy?: string;
+  openedByStaff?: boolean;
   /** Closed: when, by whom, what was listed and never scanned; `complete` where every parcel was there and nothing more. */
   checkedAt?: string;
+  /** Absent to the hub where SeeBuyGet staff closed it, sorting its last parcel (`checkedByStaff`). */
   checkedBy?: string;
+  checkedByStaff?: boolean;
   short?: string[];
   complete?: boolean;
 }

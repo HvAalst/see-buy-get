@@ -8,6 +8,7 @@ import { declared } from './declared';
 import { AGREED } from './agreed';
 import { ParcelService } from '../src/modules/pudo/parcel.service';
 import { HubArrivalService } from '../src/modules/pudo/hub-arrival.service';
+import { AuthService } from '../src/foundation/auth/auth.service';
 
 /**
  * INBOUND SUPPLY, READING B, over the wire (assessment.html D1–D14; the user, 2026-10-25: "Yes, A then B"): A HUB AS A
@@ -120,11 +121,21 @@ describe('reading B: a store hands its parcels in at a hub, in bulk', () => {
     expect(listed.arrivals[0]).toMatchObject({ arrivalId: booked.arrivalId, storeName: `Bulk Store ${tag}`, today: true, late: false });
     const scan = (code: string) => http().post(`/v1/sbg/mdps/${hub.mdpId}/arrivals/${booked.arrivalId}/scan`).set(hubToken).send({ code });
     expect((await scan(ids[0]).expect(400)).body.detail).toMatch(/Count what came at the door first/);
-    await http().post(`/v1/sbg/mdps/${hub.mdpId}/arrivals/${booked.arrivalId}/receive`).set(hubToken).send({ units: 1, note: 'One corner of the wrap torn' }).expect(201);
+    // 2026-12-08 — counted in by SeeBuyGet staff standing in on the floor (the staff-names sweep): staff read who; the hub reads
+    // that staff did, never who; the store reads what came, when and how many — never who.
+    const sam = bearer(app.get(AuthService).mintOperatorSession({ name: 'Sam Staffer', revocationKey: `operator:opr_sam_${tag}`, staffRoles: ['support'] }).access_token);
+    const counted = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/arrivals/${booked.arrivalId}/receive`).set(sam).send({ units: 1, note: 'One corner of the wrap torn' }).expect(201)).body;
+    expect(counted.received).toMatchObject({ by: 'Sam Staffer', byStaff: true, units: 1 });
+    const atHub = (await http().get(`/v1/sbg/mdps/${hub.mdpId}/arrivals`).set(hubToken).expect(200)).body.arrivals.find((a: { arrivalId: string }) => a.arrivalId === booked.arrivalId);
+    expect(atHub.received).toEqual({ at: expect.any(String), byStaff: true, units: 1, note: 'One corner of the wrap torn' });
+    expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/arrivals`).set(sam).expect(200)).body.arrivals.find((a: { arrivalId: string }) => a.arrivalId === booked.arrivalId).received).toMatchObject({ by: 'Sam Staffer' });
     // D11 — the store's empties go back with whoever brought them: counted out at the door, once, no more than came.
     const empties = (n: number) => http().post(`/v1/sbg/mdps/${hub.mdpId}/arrivals/${booked.arrivalId}/empties`).set(hubToken).send({ units: n });
     expect((await empties(2).expect(400)).body.detail).toMatch(/from none to the 1 that came/);
-    expect((await empties(1).expect(201)).body.emptiesBack).toMatchObject({ units: 1 });
+    // Counted out by the hub's own sign-in: its name, and no mark of staff; the received line still names no staff to the hub.
+    const emptied = (await empties(1).expect(201)).body;
+    expect(emptied.emptiesBack).toEqual({ units: 1, at: expect.any(String), by: `Bulk Hub ${tag}` });
+    expect(JSON.stringify(emptied)).not.toContain('Sam Staffer');
     expect((await empties(1).expect(400)).body.detail).toMatch(/Counted out already/);
 
     // SCANNED OFF: by its tracking key or its id. The hub answers for it from here; twice changes nothing; a stranger is set aside.
@@ -157,6 +168,11 @@ describe('reading B: a store hands its parcels in at a hub, in bulk', () => {
     expect(ended.takenIn).toEqual([{ parcelId: ids[0], externalOrderId: `WEB-${tag}-0` }, { parcelId: ids[1], externalOrderId: `WEB-${tag}-1` }]);
     expect(ended.missing).toEqual([{ parcelId: ids[2], externalOrderId: `WEB-${tag}-2` }]);
     const after = (await http().get(`/v1/sbg/vendors/${made.vendorId}/hub-arrivals`).set(store).expect(200)).body;
+    const storeCopy = after.arrivals.find((a: { arrivalId: string }) => a.arrivalId === booked.arrivalId);
+    expect(storeCopy.received).toEqual({ at: expect.any(String), units: 1, note: 'One corner of the wrap torn' });
+    expect(storeCopy.emptiesBack).toEqual({ units: 1, at: expect.any(String) });
+    expect(storeCopy.finished).toEqual({ at: expect.any(String), missing: [ids[2]] });
+    expect(JSON.stringify(storeCopy)).not.toMatch(/Sam Staffer|byStaff|"by"/);
     expect(after.waiting[0].parcels.map((p: { parcelId: string }) => p.parcelId)).toEqual([ids[2]]);
 
     // In the hub's hands, a parcel is booked on no other arrival.

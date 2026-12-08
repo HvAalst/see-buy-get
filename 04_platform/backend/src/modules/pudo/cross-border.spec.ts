@@ -1317,7 +1317,12 @@ describe('crossing a border', () => {
       // Its parcel waits for a coded seal at this hub, and at no other.
       expect(transfers.needsCodedSeal(central.mdpId, [parcelId])).toBe(true);
       expect(transfers.needsCodedSeal('mdp_elsewhere', [parcelId])).toBe(false);
-      expect((parcels.get(parcelId).custody ?? []).slice(-1)[0]?.note).toMatch(/handed over at Sofia Central Hub by Ivo to Petar/);
+      // 2026-12-08 — the trail says who handed it over and where, never to whom: the person stays on the handover's own record (the
+      // staff-names sweep). Its sender and its store read the trail.
+      const trail = (parcels.get(parcelId).custody ?? []).slice(-1)[0]?.note;
+      expect(trail).toMatch(/handed over at Sofia Central Hub by Ivo/);
+      expect(trail).not.toMatch(/Petar/);
+      expect((parcels.get(parcelId).scans ?? []).map((s) => s.note ?? '').join(' ')).not.toMatch(/Petar/);
       // Onward: a bag of the hub's with that parcel leaves only on a coded seal; the pass that loads it closes the record.
       const onward = totes.register(central.mdpId);
       totes.assign(onward.code, to.did, 'Sofia shop');
@@ -1330,7 +1335,12 @@ describe('crossing a border', () => {
       expect((parcels.get(parcelId).custody ?? []).slice(-1)[0]?.note).toMatch(/on seal BG-SEAL-0042/);
       // A bag of such parcels closed on a photograph alone, however it came to be, does not go.
       const second = carried();
-      mdps.dropBag(central.mdpId, second.code, arrived(), 'Petar', Date.now(), { driverBadgeId: pass() });
+      // 2026-12-08 — taken over by SeeBuyGet staff standing in on the floor: named for staff, marked so the hub's copy leaves the
+      // name out (transferShown; the staff-names sweep) — and the trail names nobody receiving it.
+      const byStaff = mdps.dropBag(central.mdpId, second.code, arrived(), 'Amina Staff', Date.now(), { driverBadgeId: pass(), exceptions: [{ note: 'Tape lifted' }], byStaff: true });
+      expect(transfers.get(byStaff.transferId!)).toMatchObject({ received: { by: 'Amina Staff', byStaff: true }, exceptions: [{ note: 'Tape lifted', by: 'Amina Staff', byStaff: true }] });
+      expect(transfers.get(record.transferId)?.received.byStaff).toBeUndefined();
+      expect(JSON.stringify(parcels.get(second.parcelId).custody ?? [])).not.toMatch(/Amina Staff/);
       const loose = totes.register(central.mdpId);
       totes.assign(loose.code, to.did, 'Sofia shop');
       totes.add(loose.code, second.parcelId, 'M');

@@ -4,6 +4,7 @@ import { AtTheCounter } from '../../foundation/auth/at-the-counter';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles, Scopes } from '../../foundation/auth/scopes.decorator';
 import { HubArrivalService } from './hub-arrival.service';
+import { arrivalShown, floorHandOf } from './hub-floor-shown';
 import { BookHubArrivalDto, EmptiesBackDto, HubArrivalScan, HubArrivalView, HubArrivals, HubBulkView, HubOptions, ReceiveHubArrivalDto, ScanHubArrivalDto, SetHubBulkDto, StoreHubArrivals } from './hub-arrival.types';
 import { MdpService } from './mdp.service';
 import { CounterLogInterceptor } from './shop-staff.controller';
@@ -20,6 +21,9 @@ import { said } from './notice-words/say';
  *  - THE HUB: whether it takes stores' parcels in bulk and when — its owner's word, never staff's — and its floor: what is
  *    coming, taken in at the door, scanned off, finished. Its people work the floor under their own names; network staff
  *    may stand in on the floor, as they may for a bag.
+ *
+ * 2026-12-08 — staff standing in are marked as staff when it is written (floorHandOf), and every answer to the hub leaves their
+ * name out (arrivalShown; the staff-names sweep): the hub reads that SeeBuyGet staff did it. Staff read the name.
  */
 @Controller('sbg')
 // The hub's floor acts go in its own record, under who did them, as a bag's do (COUNTER_ACTS).
@@ -90,7 +94,8 @@ export class HubArrivalController {
   @AtTheCounter()
   hubArrivals(@Param('id') id: string, @Actor() actor: IntrospectionResult): HubArrivals {
     this.hubActs(id, actor);
-    return this.arrivals.forHub(id);
+    const all = this.arrivals.forHub(id);
+    return { ...all, arrivals: all.arrivals.map((a) => this.shown(a, actor)) };
   }
 
   /**
@@ -113,7 +118,7 @@ export class HubArrivalController {
   @AtTheCounter()
   receiveArrival(@Param('id') id: string, @Param('arrivalId') arrivalId: string, @Body() dto: ReceiveHubArrivalDto, @Actor() actor: IntrospectionResult): HubArrivalView {
     const hub = this.hubActs(id, actor);
-    return this.arrivals.receive(id, arrivalId, { units: dto.units, note: dto.note }, actor?.actorName?.trim() || hub);
+    return this.shown(this.arrivals.receive(id, arrivalId, { units: dto.units, note: dto.note }, floorHandOf(actor, hub)), actor);
   }
 
   /** One parcel scanned off the units: the hub answers for it from here. */
@@ -122,7 +127,8 @@ export class HubArrivalController {
   @AtTheCounter()
   scanArrival(@Param('id') id: string, @Param('arrivalId') arrivalId: string, @Body() dto: ScanHubArrivalDto, @Actor() actor: IntrospectionResult): HubArrivalScan {
     const hub = this.hubActs(id, actor);
-    return this.arrivals.scan(id, arrivalId, dto.code, actor?.actorName?.trim() || hub);
+    const scanned = this.arrivals.scan(id, arrivalId, dto.code, floorHandOf(actor, hub));
+    return { ...scanned, arrival: this.shown(scanned.arrival, actor) };
   }
 
   /** Scanning finished: what was booked and not scanned is still the store's, which is told. */
@@ -131,7 +137,7 @@ export class HubArrivalController {
   @AtTheCounter()
   finishArrival(@Param('id') id: string, @Param('arrivalId') arrivalId: string, @Actor() actor: IntrospectionResult): HubArrivalView {
     const hub = this.hubActs(id, actor);
-    return this.arrivals.finish(id, arrivalId, actor?.actorName?.trim() || hub);
+    return this.shown(this.arrivals.finish(id, arrivalId, floorHandOf(actor, hub)), actor);
   }
 
   /** Its day is over on the hub's clock and nothing came: the hub says so, and the store is told. */
@@ -140,7 +146,7 @@ export class HubArrivalController {
   @AtTheCounter()
   missedArrival(@Param('id') id: string, @Param('arrivalId') arrivalId: string, @Actor() actor: IntrospectionResult): HubArrivalView {
     const hub = this.hubActs(id, actor);
-    return this.arrivals.missed(id, arrivalId, actor?.actorName?.trim() || hub);
+    return this.shown(this.arrivals.missed(id, arrivalId, floorHandOf(actor, hub)), actor);
   }
 
   /** D11 — the store's empties counted out at the door, to whoever brought them (the user, 2026-10-26; no van presumed, 2026-10-27). */
@@ -149,7 +155,7 @@ export class HubArrivalController {
   @AtTheCounter()
   emptiesBack(@Param('id') id: string, @Param('arrivalId') arrivalId: string, @Body() dto: EmptiesBackDto, @Actor() actor: IntrospectionResult): HubArrivalView {
     const hub = this.hubActs(id, actor);
-    return this.arrivals.emptiesBack(id, arrivalId, dto.units, actor?.actorName?.trim() || hub);
+    return this.shown(this.arrivals.emptiesBack(id, arrivalId, dto.units, floorHandOf(actor, hub)), actor);
   }
 
   /* ---------------------------------------------------------------------------------------------- inside -- */
@@ -168,6 +174,11 @@ export class HubArrivalController {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.hubArrivalDoor.aStoreMakesItsOwn'));
     if (!actor?.did || actor.did !== vendor.did) throw refused('FORBIDDEN', said('refuse.hubArrivalDoor.thisStoreIsNotYours2'));
     return vendor.name;
+  }
+
+  /** An arrival as this reader may read it: staff whole; the hub without the name of staff who stood in on its floor. */
+  private shown(a: HubArrivalView, actor: IntrospectionResult): HubArrivalView {
+    return actor?.role === 'operator' ? a : arrivalShown(a);
   }
 
   /** The hub's floor: its own sign-in (its owner or its people), or network staff standing in for it. */

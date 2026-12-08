@@ -3,6 +3,7 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
+import { checkInShown } from './hub-floor-shown';
 import { MdpService } from './mdp.service';
 import { CheckInScanDto, SetHubLevelDto, SetHubSpaceDto, SiteToolsDto } from './pudo.dto';
 import { HubCheckInScanView, HubCheckInsView, HubCheckInView, HubComingView, HubLevelView, HubSpaceView, SiteToolsView } from './pudo.types';
@@ -88,13 +89,16 @@ export class HubSpaceController {
   /**
    * 2026-12-08 — ITS BAGS BEING CHECKED IN (hub plan part 4, D4): each parcel scanned out of a received bag, short and extra
    * recorded as the check-in closes. Read by the hub, its people and staff; scanned and closed by the hub's own people only.
+   * 2026-12-08 — the hub reads its own people's names on them, never staff's who received or sorted a bag, nor the person who
+   * closed the bag elsewhere (checkInShown; the staff-names sweep). Staff read them whole.
    */
   @Roles('mdp', 'operator')
   @Get('mdps/:id/check-ins')
   @AtTheCounter()
   checkIns(@Param('id') id: string, @Actor() actor: IntrospectionResult): HubCheckInsView {
     this.ownOrStaff(id, actor);
-    return this.mdps.checkInsOf(id);
+    const all = this.mdps.checkInsOf(id);
+    return actor?.role === 'operator' ? all : { ...all, open: all.open.map(checkInShown), closed: all.closed.map(checkInShown) };
   }
 
   @Roles('mdp', 'operator')
@@ -102,7 +106,8 @@ export class HubSpaceController {
   @AtTheCounter()
   checkInScan(@Param('id') id: string, @Param('code') code: string, @Body() dto: CheckInScanDto, @Actor() actor: IntrospectionResult): HubCheckInScanView {
     this.floorOnly(id, actor);
-    return this.mdps.checkInScan(id, code, dto.parcelId, actor?.actorName);
+    const scanned = this.mdps.checkInScan(id, code, dto.parcelId, actor?.actorName);
+    return { ...scanned, checkIn: checkInShown(scanned.checkIn) };
   }
 
   @Roles('mdp', 'operator')
@@ -110,7 +115,7 @@ export class HubSpaceController {
   @AtTheCounter()
   checkInClose(@Param('id') id: string, @Param('code') code: string, @Actor() actor: IntrospectionResult): HubCheckInView {
     this.floorOnly(id, actor);
-    return this.mdps.checkInClose(id, code, actor?.actorName);
+    return checkInShown(this.mdps.checkInClose(id, code, actor?.actorName));
   }
 
   /** 2026-12-08 — the bags on their way to it, and who carries them (hub plan part 4). Read by the hub, its people and staff. */

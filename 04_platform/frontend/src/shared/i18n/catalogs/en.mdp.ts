@@ -120,6 +120,8 @@ export const enMdp = {
   'mdp.down.untilLine': 'Until {until}, as said',
   'mdp.down.effect': 'Nothing is sent to it, and bags on their way go to other hubs.',
   'mdp.down.byStaff': 'Marked down by SeeBuyGet staff.',
+  // 2026-12-08 — who did it on the hub's floor, where SeeBuyGet staff stood in: said in place of a name (the staff-names sweep).
+  'mdp.staffName': 'SeeBuyGet staff',
   'mdp.down.redirected': '{n, plural, one {# bag on its way was sent to another hub.} other {# bags on their way were sent to other hubs.}}',
   'mdp.down.open': 'Open the hub again',
   'mdp.down.confirmed': 'Confirmed: it opens then, and bags are sent to it again.',

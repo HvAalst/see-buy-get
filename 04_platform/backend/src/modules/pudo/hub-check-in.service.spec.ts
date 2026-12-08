@@ -44,6 +44,17 @@ describe('a bag checked in parcel by parcel (hub plan part 4, D4)', () => {
     expect(svc.sorted('MDP-2', 'P1', 'x')).toBeUndefined();
   });
 
+  it('keeps SeeBuyGet staff who received or sorted a bag marked as staff, and the hub’s own people unmarked (the staff-names sweep, 2026-12-08)', () => {
+    const b = bag();
+    const opened = svc.open('MDP-1', b, ['P1'], closure, { name: 'Amina Staff', byStaff: true });
+    expect(opened).toMatchObject({ openedBy: 'Amina Staff', openedByStaff: true });
+    expect(svc.sorted('MDP-1', 'P1', { name: 'Brian Staff', byStaff: true })).toMatchObject({ complete: true, closedByName: 'Brian Staff', closedByStaff: true });
+    const own = bag();
+    const theirs = svc.open('MDP-1', own, ['P2'], closure, 'Otieno');
+    expect(theirs.openedByStaff).toBeUndefined();
+    expect(svc.close('MDP-1', own.code, 'Wanjiru').closedByStaff).toBeUndefined();
+  });
+
   it('never closes by itself with an extra parcel in it: the hub closes it, and the closer is told', () => {
     const b = bag();
     svc.open('MDP-1', b, ['P1'], closure, 'Otieno');

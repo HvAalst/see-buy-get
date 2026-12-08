@@ -61,7 +61,9 @@ function checkInView(c: BagCheckIn): HubCheckInView {
     extra: c.extra,
     openedAt: c.openedAt,
     openedBy: c.openedBy,
-    ...(c.closedAt ? { checkedAt: c.closedAt, checkedBy: c.closedByName, short: c.short ?? [] } : {}),
+    // 2026-12-08 — which of the two was staff standing in: the hub's door leaves that name out (checkInShown).
+    ...(c.openedByStaff ? { openedByStaff: true } : {}),
+    ...(c.closedAt ? { checkedAt: c.closedAt, checkedBy: c.closedByName, ...(c.closedByStaff ? { checkedByStaff: true } : {}), short: c.short ?? [] } : {}),
     ...(c.complete ? { complete: true } : {}),
   };
 }
@@ -108,6 +110,7 @@ import { BagClosureService } from './bag-closure.service';
 import type { BagClosureKind } from './bag-closure.types';
 import { HubTransferService } from './hub-transfer.service';
 import { HubCheckInService, type BagCheckIn } from './hub-check-in.service';
+import { handOf, type FloorHand } from './hub-floor-shown';
 import { stickerParts } from './sticker-proof';
 import { VendorService } from './vendor.service';
 import { bagHolderOf } from './bag-holder';
@@ -1991,9 +1994,12 @@ export class MdpService {
     this.payHaul(before, carrier);
     // 2026-12-08 — CHECKED IN PARCEL BY PARCEL where this hub checks bags in (hub plan part 4, D4): its list as it was closed,
     // each parcel counted as it is scanned or sorted out of it.
-    const checkIn = this.checksOf(mdp).checkIn && this.checkIns ? this.checkIns.open(mdpId, before, parcels, closedAs, byName?.trim() || mdp.name, now) : undefined;
-    // 2026-11-24 — said on each parcel's trail: who handed it over, to whom, on which seal.
-    const where = handover ? `handed over at ${mdp.name} by ${handover.released.driverName ?? 'the driver'} to ${handover.received.by}${handover.received.sealNumber ? `, seal ${handover.received.sealNumber}` : ''}${handover.received.asClosed === false ? ' (not as closed)' : ''}` : `dropped at ${mdp.name}`;
+    // 2026-12-08 — received by staff standing in: named for staff, left out of the hub's copy (checkInShown; the staff-names sweep).
+    const checkIn = this.checksOf(mdp).checkIn && this.checkIns ? this.checkIns.open(mdpId, before, parcels, closedAs, { name: byName?.trim() || mdp.name, byStaff: transfer?.byStaff === true }, now) : undefined;
+    // 2026-11-24 — said on each parcel's trail: who handed it over, on which seal. 2026-12-08 — never to whom: the trail is read by
+    // the sender and the store, and the person who took it over — the hub's, or staff — stays on the handover's own record (the
+    // staff-names sweep).
+    const where = handover ? `handed over at ${mdp.name} by ${handover.released.driverName ?? 'the driver'}${handover.received.sealNumber ? `, seal ${handover.received.sealNumber}` : ''}${handover.received.asClosed === false ? ' (not as closed)' : ''}` : `dropped at ${mdp.name}`;
     // 2026-11-06 — each kept, and planned on from here; those its plan did not have coming here, nobody having said why, are
     // said to the hub (its drop screen): not its fault, and planned on from here — sorted as the screen says.
     const offPlan: Array<{ parcelId: string; planned: string }> = [];
@@ -2112,7 +2118,7 @@ export class MdpService {
    * Sort one parcel at an MDP: compute its next destination, find/open the destination bag, drop it
    * in. Returns exactly what the worker's screen shows — the next destination + the bag code to use.
    */
-  sortParcel(mdpId: string, parcelId: string, now: number = Date.now(), kept?: { bag?: string }, put?: string, byName?: string): SortAnswer {
+  sortParcel(mdpId: string, parcelId: string, now: number = Date.now(), kept?: { bag?: string }, put?: string, by?: FloorHand): SortAnswer {
     const mdp = this.working(mdpId);
     // 2026-11-09 — a parcel taken in at this hub's own counter crosses to the floor as it is sorted: by hand, no bag.
     const counterDid = mdp.counter?.agentDid;
@@ -2204,7 +2210,8 @@ export class MdpService {
     }
     this.totes.add(tote.code, parcelId, parcel.size);
     // 2026-12-08 — taken out of the bag it came in: counted where that bag is being checked in (hub plan part 4, D4).
-    this.checkIns?.sorted(mdpId, parcelId, byName?.trim() || mdp.name, now);
+    // Sorted by staff standing in: so marked, and left out of the hub's copy (checkInShown).
+    this.checkIns?.sorted(mdpId, parcelId, handOf(by, mdp.name), now);
     parcel.toteId = tote.toteId; // bag ↔ parcel; stays At_MDP until the bag is loaded onward
     // MDP sort labour at the hub's OWN fee (the user, 2026-10-26: "Its own fee"), recharged at cost when this hub's
     // sister is not the one that sold the shipment.
@@ -2240,7 +2247,7 @@ export class MdpService {
    * phone is told to take it out and set it aside, and why, in the reader's language. Only a refusal is answered so: a fault
    * is thrown, and the phone keeps the step to send again.
    */
-  sortKept(mdpId: string, parcelId: string, kept: { bag?: string }, sayWhy: SayWhy, now: number = Date.now()): SortAnswer | SortKeptAside {
+  sortKept(mdpId: string, parcelId: string, kept: { bag?: string }, sayWhy: SayWhy, now: number = Date.now(), by?: FloorHand): SortAnswer | SortKeptAside {
     let parcel: Parcel | undefined;
     try {
       parcel = this.parcels.get(parcelId);
@@ -2258,7 +2265,8 @@ export class MdpService {
     }
     let answer: SortAnswer;
     try {
-      answer = this.sortParcel(mdpId, parcelId, now, kept);
+      // 2026-12-08 — whoever sorted it, staff marked, as a sort made online (the check-in it closes; the staff-names sweep).
+      answer = this.sortParcel(mdpId, parcelId, now, kept, undefined, by);
     } catch (e) {
       if (!(e instanceof GlosError) || e.getStatus() >= 500) throw e;
       const was = kept.bag ? (this.totes.byCodeMaybe(kept.bag)?.code ?? kept.bag) : undefined;

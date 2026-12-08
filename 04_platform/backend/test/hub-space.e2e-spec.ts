@@ -10,6 +10,7 @@ import { MdpService } from '../src/modules/pudo/mdp.service';
 import { VendorService } from '../src/modules/pudo/vendor.service';
 import { NotificationService } from '../src/modules/pudo/notification.service';
 import { aBus } from './a-bus';
+import { AuthService } from '../src/foundation/auth/auth.service';
 
 type Auth = Record<string, string>;
 interface Hub {
@@ -529,7 +530,9 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/coming`).set(hub.token).expect(200)).body.items).toEqual([]);
     const checkIns = async (who: Auth = hub.token) => (await http().get(`/v1/sbg/mdps/${hub.mdpId}/check-ins`).set(who).expect(200)).body;
     expect((await checkIns()).open).toEqual([expect.objectContaining({ code, listed: expect.arrayContaining([a, b]), scanned: [], extra: [], closedWith: 'photo', fromPlace: expect.any(String) })]);
-    await checkIns(operator);
+    // 2026-12-08 — the hub reads where the bag was closed, never the person who closed it there; staff read both (the staff-names sweep).
+    expect((await checkIns()).open[0]).not.toHaveProperty('fromName');
+    expect((await checkIns(operator)).open.find((c: { code: string }) => c.code === code)).toMatchObject({ fromPlace: expect.any(String), fromName: expect.any(String) });
     await http().get(`/v1/sbg/mdps/${hub.mdpId}/check-ins`).set(elsewhere.token).expect(403);
 
     // SCANNED OUT: listed, again, and one that is not on its list. Staff and another hub do not scan or close.
@@ -546,15 +549,21 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
 
     // A BAG WHOSE EVERY PARCEL IS SORTED, nothing extra, closes by itself — and nobody is told anything. Its parcel, for
     // another stop, is sorted into a bag of that stop's, confirmed by its tag.
-    const sort = (body: Record<string, unknown>) => http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hub.token).send(body);
+    const sort = (body: Record<string, unknown>, who: Auth = hub.token) => http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(who).send(body);
     const otherStop = await aShop(`Check Other Stop ${tag}`, zone);
     const one = await aClosedBag(north, otherStop, zone);
     await load(one.code).expect(201);
     expect((await drop(hub, one.code)).checkIn).toEqual({ code: one.code, listed: 1 });
     const next = (await sort({ parcelId: one.parcelId }).expect(201)).body;
     expect(next).toMatchObject({ confirm: true, nextDestination: { id: otherStop.did } });
-    await sort({ parcelId: one.parcelId, put: next.toteCode }).expect(201);
-    expect((await checkIns()).closed).toEqual([expect.objectContaining({ code: one.code, complete: true, short: [] })]);
+    // 2026-12-08 — sorted by SeeBuyGet staff standing in on the floor, which closes its check-in: staff read who; the hub reads
+    // that staff did, never who (checkInShown; the staff-names sweep).
+    const sam = bearer(app.get(AuthService).mintOperatorSession({ name: 'Sam Staffer', revocationKey: `operator:opr_sam_${tag}`, staffRoles: ['support'] }).access_token);
+    await sort({ parcelId: one.parcelId, put: next.toteCode }, sam).expect(201);
+    expect((await checkIns()).closed).toEqual([expect.objectContaining({ code: one.code, complete: true, short: [], checkedByStaff: true })]);
+    expect((await checkIns()).closed[0]).not.toHaveProperty('checkedBy');
+    expect(JSON.stringify(await checkIns())).not.toContain('Sam Staffer');
+    expect((await checkIns(sam)).closed.find((c: { code: string }) => c.code === one.code)).toMatchObject({ checkedBy: 'Sam Staffer', checkedByStaff: true });
     expect((await checkIns()).open).toEqual([expect.objectContaining({ code })]);
 
     // EACH SORT CONFIRMED: asked, the bag it goes in is named and nothing is sorted; a wrong bag — another stop's, filling here,
@@ -587,6 +596,17 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     expect(bell).toHaveLength(1);
     expect(bell[0].title).toContain(code);
     expect(bell[0].body).toContain(b);
+
+    // 2026-12-08 — …and sorted by staff from a phone with no signal (a kept sort): marked as staff's all the same, never named to
+    // the hub (the staff-names sweep).
+    const late = await aClosedBag(north, otherStop, zone);
+    await load(late.code).expect(201);
+    await drop(hub, late.code);
+    await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(sam).set('sbg-queued-at', new Date(Date.now() - 5 * 60_000).toISOString()).send({ parcelId: late.parcelId, kept: {} }).expect(201);
+    const lateClosed = (await checkIns()).closed.find((c: { code: string }) => c.code === late.code);
+    expect(lateClosed).toMatchObject({ complete: true, checkedByStaff: true });
+    expect(lateClosed).not.toHaveProperty('checkedBy');
+    expect((await checkIns(sam)).closed.find((c: { code: string }) => c.code === late.code)).toMatchObject({ checkedBy: 'Sam Staffer' });
 
     // BELOW A SORT CENTRE, its owner switches either on; off, a sort is not asked to be confirmed and a bag is not checked in.
     const small = await aHub(`Check Small ${tag}`, [`CheckSmallZ${tag}`], { bagPlaces: 20, sortPerDay: 500 });

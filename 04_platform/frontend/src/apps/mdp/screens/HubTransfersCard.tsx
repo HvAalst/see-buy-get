@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, type SbgClient } from '../../../lib/sbg';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { Card, Listing } from '../../../shared/ui';
+import { floorWho } from '../arrivals';
 
 /** One handover as the server keeps it (backend hub-transfer.types.ts, HubTransfer): what this card shows of it. */
 export interface HubTransferRow {
@@ -10,7 +11,8 @@ export interface HubTransferRow {
   fromCountry: string;
   parcels: string[];
   released: { driverName?: string; at: string };
-  received: { by: string; at: string; sealNumber?: string; asClosed?: boolean };
+  /** 2026-12-08 — `by` absent where SeeBuyGet staff took it over (`byStaff`): said as staff, never by name (the staff-names sweep). */
+  received: { by?: string; byStaff?: boolean; at: string; sealNumber?: string; asClosed?: boolean };
   exceptions: Array<{ note: string }>;
   passedOnWhole: boolean;
   onward: Array<{ kind?: 'bag' | 'counter'; bagCode: string; parcels: string[]; sealNumber?: string; driverName?: string; slot?: string }>;
@@ -19,6 +21,11 @@ export interface HubTransferRow {
 /** How a handover's parcels went on, in words: a bag on its coded seal with its driver, or the counter's shelf here. */
 export function onwardWords(o: HubTransferRow['onward'][number], t: ReturnType<typeof useT>): string {
   return o.kind === 'counter' ? t('mdp.transfers.counter', { slot: o.slot ?? '—' }) : t('mdp.transfers.onward', { bag: o.bagCode, seal: o.sealNumber ?? '—', driver: o.driverName ?? t('mdp.transfers.aDriver') });
+}
+
+/** What a handover is found by in the list's search: its bag, its parcels, where it came from, who brought it and who took it over. */
+export function transferWords(r: HubTransferRow): string[] {
+  return [r.bagCode, r.transferId, r.fromCountry, r.released.driverName, r.received.by, ...r.parcels].filter((w): w is string => typeof w === 'string');
 }
 
 /** How many of a handover's parcels still wait here for a bag on a coded seal. */
@@ -51,7 +58,7 @@ export function HubTransfersCard({ sbg, mdpId }: { sbg: SbgClient | null; mdpId?
   return (
     <Card title={t('mdp.transfers.title')}>
       <p class="card__note">{t('mdp.transfers.lede')}</p>
-      <Listing rows={rows} words={(r) => [r.bagCode, r.transferId, r.fromCountry, r.released.driverName, r.received.by, ...r.parcels]} pageSize={10}>
+      <Listing rows={rows} words={transferWords} pageSize={10}>
         {(shown) => (
           <ul class="hubzones">
             {shown.map((r) => {
@@ -59,7 +66,7 @@ export function HubTransfersCard({ sbg, mdpId }: { sbg: SbgClient | null; mdpId?
               return (
                 <li key={r.transferId}>
                   <b class="mono">{r.bagCode}</b>{' '}
-                  <span class="hint">{t('mdp.transfers.who', { country: r.fromCountry, driver: r.released.driverName ?? t('mdp.transfers.aDriver'), by: r.received.by, when: new Date(r.received.at).toLocaleString(readerLocale()) })}</span>
+                  <span class="hint">{t('mdp.transfers.who', { country: r.fromCountry, driver: r.released.driverName ?? t('mdp.transfers.aDriver'), by: floorWho(r.received, t), when: new Date(r.received.at).toLocaleString(readerLocale()) })}</span>
                   {r.received.asClosed === false ? <div class="hint">{t('mdp.transfers.notAsClosed')}</div> : null}
                   {r.exceptions.length ? <div class="hint">{t('mdp.transfers.wrong', { count: r.exceptions.length, first: r.exceptions[0].note })}</div> : null}
                   {r.onward.map((o, i) => (

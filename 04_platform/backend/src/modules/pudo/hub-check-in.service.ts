@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import type { BagClosure } from './bag-closure.types';
+import { handOf, type FloorHand } from './hub-floor-shown';
 import type { Tote } from './pudo.types';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
@@ -37,8 +38,14 @@ export interface BagCheckIn {
   extra: string[];
   openedAt: string;
   openedBy: string;
+  /**
+   * 2026-12-08 — opened (the bag received) or closed (its last parcel sorted) by SeeBuyGet staff standing in: named for staff, and
+   * left out of what the hub reads (checkInShown; the staff-names sweep). Scanning and closing by hand are the hub's people's own.
+   */
+  openedByStaff?: true;
   closedAt?: string;
   closedByName?: string;
+  closedByStaff?: true;
   /** Listed and never scanned, as the check-in closed. */
   short?: string[];
   /** Closed by itself: every listed parcel scanned, nothing extra. */
@@ -57,7 +64,8 @@ export class HubCheckInService {
   private readonly checkIns = new PersistentMap<string, BagCheckIn>('pudo-hub-check-ins');
 
   /** Opened as the bag is received and emptied: its list as it was closed. */
-  open(mdpId: string, tote: Pick<Tote, 'code' | 'toteId'>, parcels: string[], closure: BagClosure | undefined, by: string, now: number = Date.now()): BagCheckIn {
+  open(mdpId: string, tote: Pick<Tote, 'code' | 'toteId'>, parcels: string[], closure: BagClosure | undefined, by: FloorHand, now: number = Date.now()): BagCheckIn {
+    const hand = handOf(by);
     const c: BagCheckIn = {
       checkInId: `ci_${randomBytes(8).toString('hex')}`,
       mdpId,
@@ -69,7 +77,8 @@ export class HubCheckInService {
       scanned: [],
       extra: [],
       openedAt: new Date(now).toISOString(),
-      openedBy: by,
+      openedBy: hand.name,
+      ...(hand.byStaff ? { openedByStaff: true } : {}),
     };
     this.checkIns.set(c.checkInId, c);
     this.forgetOld(now);
@@ -97,7 +106,7 @@ export class HubCheckInService {
    * One parcel scanned out of a bag being checked in. Listed: counted. Not listed: recorded as extra in that bag. Scanned
    * before: said so, nothing counted twice. Every listed parcel counted and nothing extra: closed by itself.
    */
-  scan(mdpId: string, code: string, parcelId: string, by: string, now: number = Date.now()): CheckInScan {
+  scan(mdpId: string, code: string, parcelId: string, by: FloorHand, now: number = Date.now()): CheckInScan {
     const c = this.openFor(mdpId, code);
     const id = parcelId.trim().toUpperCase();
     const listed = c.listed.find((p) => p.toUpperCase() === id);
@@ -116,7 +125,7 @@ export class HubCheckInService {
    * A parcel sorted at this hub: taking it out of its bag counts it, in whichever open check-in lists it. Nothing where no
    * open check-in lists it. Never refuses: a sort is not stopped by a check-in.
    */
-  sorted(mdpId: string, parcelId: string, by: string, now: number = Date.now()): BagCheckIn | undefined {
+  sorted(mdpId: string, parcelId: string, by: FloorHand, now: number = Date.now()): BagCheckIn | undefined {
     const c = [...this.checkIns.values()].find((x) => x.mdpId === mdpId && !x.closedAt && x.listed.includes(parcelId));
     if (!c || c.scanned.includes(parcelId)) return undefined;
     c.scanned.push(parcelId);
@@ -126,16 +135,18 @@ export class HubCheckInService {
   }
 
   /** Closed by the hub: what is listed and not scanned is short, recorded with what was extra. */
-  close(mdpId: string, code: string, by: string, now: number = Date.now()): BagCheckIn {
+  close(mdpId: string, code: string, by: FloorHand, now: number = Date.now()): BagCheckIn {
     const c = this.openFor(mdpId, code);
     this.finish(c, by, now, false);
     this.checkIns.set(c.checkInId, c);
     return c;
   }
 
-  private finish(c: BagCheckIn, by: string, now: number, complete: boolean): void {
+  private finish(c: BagCheckIn, by: FloorHand, now: number, complete: boolean): void {
+    const hand = handOf(by);
     c.closedAt = new Date(now).toISOString();
-    c.closedByName = by;
+    c.closedByName = hand.name;
+    if (hand.byStaff) c.closedByStaff = true;
     c.short = c.listed.filter((p) => !c.scanned.includes(p));
     if (complete) c.complete = true;
   }

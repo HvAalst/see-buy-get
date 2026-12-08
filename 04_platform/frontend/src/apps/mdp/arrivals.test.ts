@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
 import { weekForm } from '../fleet/sites';
-import { arrivalGroups, arrivalsAtTheDoor, bulkBody, canSayMissed, hubArrivalWord, loadLine, onIt, replaceArrival, stillToScan, unitsOf, type HubArrival } from './arrivals';
+import { readFileSync } from 'node:fs';
+import { arrivalGroups, arrivalsAtTheDoor, bulkBody, canSayMissed, floorWho, hubArrivalWord, loadLine, onIt, replaceArrival, stillToScan, unitsOf, type HubArrival } from './arrivals';
 
 const parcel = (parcelId: string, extra: Partial<HubArrival['parcels'][number]> = {}) => ({ parcelId, destination: 'Riverside', scanned: false, ...extra });
 
@@ -91,5 +92,19 @@ describe('coming in: a store’s parcels brought to the hub in bulk (reading B)'
     expect(bulkBody(true, { ...week, mon: { open: '15:00', close: '07:00' } }, '')).toEqual({ error: 'mdp.bulk.errCloses' });
     expect(bulkBody(true, { ...week, mon: { open: '7', close: '15:00' } }, '')).toEqual({ error: 'mdp.bulk.errTime' });
     for (const doors of ['0', '51', '1.5', 'two']) expect(bulkBody(true, week, doors)).toEqual({ error: 'mdp.bulk.errDoors' });
+  });
+
+  it('says who did it on the floor: the hub’s own person by name; SeeBuyGet staff in the reader’s words, never a name (the staff-names sweep, 2026-12-08)', () => {
+    expect(floorWho({ by: 'Otieno' }, t)).toBe('Otieno');
+    expect(floorWho({ byStaff: true }, t)).toBe(t('mdp.staffName'));
+    // Staff reading their own: still said as staff — and an act with no name is read as staff's.
+    expect(floorWho({ by: 'Amina Staff', byStaff: true }, t)).toBe(t('mdp.staffName'));
+    expect(floorWho({}, t)).toBe(t('mdp.staffName'));
+    expect(t('mdp.staffName')).toBe('SeeBuyGet staff');
+    // The arrival screen says both through it: counted in, and empties counted out.
+    const src = readFileSync('src/apps/mdp/screens/ArrivalScreen.tsx', 'utf8');
+    expect(src).toMatch(/who: floorWho\(a\.received, t\)/);
+    expect(src).toMatch(/who: floorWho\(a\.emptiesBack, t\)/);
+    expect(src).not.toMatch(/\.by \}\)/);
   });
 });

@@ -87,6 +87,15 @@ export function loadLine(a: Pick<HubArrival, 'unitKind' | 'units' | 'parcels'>, 
   return `${t(UNITS[a.unitKind], { n: a.units })} · ${t('mdp.arrivals.parcels', { n: a.parcels.length })}`;
 }
 
+/**
+ * 2026-12-08 — WHO DID IT ON THE HUB'S FLOOR, in the reader's language (the staff-names sweep): the hub's own person by name;
+ * "SeeBuyGet staff" where staff stood in — the server never hands the hub a name of staff, and an act with no name is read as
+ * staff's. For an arrival counted in or its empties counted out, and a bag taken over from another country.
+ */
+export function floorWho(o: { by?: string; byStaff?: boolean }, t: Translate): string {
+  return o.by && !o.byStaff ? o.by : t('mdp.staffName');
+}
+
 /** A count of units, in the kind booked: "3 pallets". */
 export function unitsLine(kind: HubUnitKind, n: number, t: Translate): string {
   return t(UNITS[kind], { n });

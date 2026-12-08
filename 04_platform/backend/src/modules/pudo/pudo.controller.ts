@@ -18,6 +18,7 @@ import type { CounterFoundRow, FleetDriver, FleetManager, FleetSetupRow, FleetSt
 import { driverShown, sideOf } from './driver-shown';
 import { carrierRefusalsShown, fleetShown, vehicleShown } from './fleet-shown';
 import { hubDownShown, hubShown, shopShown } from './site-shown';
+import { floorHandOf, transferShown } from './hub-floor-shown';
 import type { Agent, Mdp } from './pudo.types';
 import { NearSetting } from './fleet.types';
 import { rowMatches } from './list-page.interceptor';
@@ -7029,7 +7030,8 @@ export class SbgController {
     const keptAt = queuedAtOf(req);
     try {
       // 2026-12-04 — asked by dropBag once nothing else refuses the drop (the review of 12-04).
-      return this.mdps.dropBag(id, tote.code, dto.receipt, actor?.actorName, Date.now(), { driverBadgeId: dto.driverBadgeId, exceptions: dto.exceptions, by: staffKeyOf(actor) }, () => this.totes.proveHeld(tote, this.bagProofOf(dto.code, dto.bagQr, dto.bagCheck), this.counterSeen(actor)), keptAt);
+      // 2026-12-08 — staff standing in are marked so: the hub's copies of the handover and the check-in leave their name out.
+      return this.mdps.dropBag(id, tote.code, dto.receipt, actor?.actorName, Date.now(), { driverBadgeId: dto.driverBadgeId, exceptions: dto.exceptions, by: staffKeyOf(actor), ...(actor?.role === 'operator' ? { byStaff: true } : {}) }, () => this.totes.proveHeld(tote, this.bagProofOf(dto.code, dto.bagQr, dto.bagCheck), this.counterSeen(actor)), keptAt);
     } catch (e) {
       if (!keptAt || !(e instanceof GlosError) || e.code !== 'UNIT_HELD') throw e;
       // …and kept apart on the hub's list of moves, so every phone of the hub shows it.
@@ -7090,7 +7092,9 @@ export class SbgController {
   @AtTheCounter()
   hubTransfers(@Param('id') id: string, @Actor() actor: IntrospectionResult) {
     if (actor?.role !== 'operator') this.assertMdpActs(id, actor);
-    return { transfers: this.transfers?.forHub(id) ?? [] };
+    // 2026-12-08 — the hub reads who of its own people took a bag over; where staff stood in, that staff did (transferShown).
+    const all = this.transfers?.forHub(id) ?? [];
+    return { transfers: actor?.role === 'operator' ? all : all.map(transferShown) };
   }
 
   /**
@@ -7155,9 +7159,9 @@ export class SbgController {
     this.assertMdpActs(id, actor);
     // 2026-12-08 — sorted with no signal from the phone's kept table (hub plan part 2; D2): checked now, a move asked where the
     // server would put it elsewhere, never refused for the parcel (MdpService.sortKept).
-    if (dto.kept) return this.mdps.sortKept(id, dto.parcelId, { ...(dto.kept.bag ? { bag: dto.kept.bag } : {}) }, sayWhyFor(req));
+    if (dto.kept) return this.mdps.sortKept(id, dto.parcelId, { ...(dto.kept.bag ? { bag: dto.kept.bag } : {}) }, sayWhyFor(req), Date.now(), floorHandOf(actor));
     // 2026-12-08 — confirmed by the bag it went in, where the hub confirms each sort (hub plan part 4, D5).
-    return this.mdps.sortParcel(id, dto.parcelId, Date.now(), undefined, dto.put, actor?.actorName);
+    return this.mdps.sortParcel(id, dto.parcelId, Date.now(), undefined, dto.put, floorHandOf(actor));
   }
 
   // --- fleet managers (the operator who owns the fleet — own onboarding + requirements) ---

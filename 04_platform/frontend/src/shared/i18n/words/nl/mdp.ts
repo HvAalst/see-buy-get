@@ -107,6 +107,7 @@ export const words: Record<string, string> = {
   "mdp.down.untilLine": "Tot {until}, zoals gemeld",
   "mdp.down.effect": "Er wordt niets naartoe gestuurd, en zakken onderweg gaan naar andere hubs.",
   "mdp.down.byStaff": "Als dicht gemeld door medewerkers van SeeBuyGet.",
+  "mdp.staffName": "medewerkers van SeeBuyGet",
   "mdp.down.redirected": "{n, plural, one {# zak onderweg is naar een andere hub gestuurd.} other {# zakken onderweg zijn naar andere hubs gestuurd.}}",
   "mdp.down.open": "De hub weer openen",
   "mdp.down.ownerSays": "De eigenaar van de hub meldt in de Hub-app dat hij dicht of weer open is — of bel SeeBuyGet, dat het namens hem kan melden.",

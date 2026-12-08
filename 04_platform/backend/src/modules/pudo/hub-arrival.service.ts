@@ -25,6 +25,7 @@ import {
   type HubWaiting,
   type StoreHubArrivals,
 } from './hub-arrival.types';
+import { byOf, nobodyNamed, type FloorHand } from './hub-floor-shown';
 import { MdpService } from './mdp.service';
 import { refused } from './notice-words/refuse';
 import { HubContactService, outsideSaid } from './hub-contact.service';
@@ -269,8 +270,12 @@ export class HubArrivalService {
     return { ...(bulk ? { bulk } : {}), ...(openingHours ? { openingHours } : {}), arrivals: this.ordered(here).map((a) => this.viewOf(a, now, 'hub')) };
   }
 
-  /** AT THE HUB'S DOOR: the units that came, counted, by whom, with a line of their words. Then each parcel is scanned off. */
-  receive(mdpId: string, arrivalId: string, input: { units: number; note?: string }, by: string, now: number = Date.now()): HubArrivalView {
+  /**
+   * AT THE HUB'S DOOR: the units that came, counted, by whom, with a line of their words. Then each parcel is scanned off.
+   * 2026-12-08 — `by` on every act of the floor: the hub's own person by name, or SeeBuyGet staff standing in, marked as staff
+   * (FloorHand), so the hub's copy leaves a staff name out (hub-floor-shown.ts; the staff-names sweep).
+   */
+  receive(mdpId: string, arrivalId: string, input: { units: number; note?: string }, by: FloorHand, now: number = Date.now()): HubArrivalView {
     const hub = this.mdps.working(mdpId);
     const a = this.hubArrival(mdpId, arrivalId);
     if (a.state === 'withdrawn' || a.state === 'missed') throw refused('INVALID_STATE', closedWhy(a));
@@ -293,7 +298,7 @@ export class HubArrivalService {
     }
     const note = input.note?.trim();
     a.state = 'receiving';
-    a.received = { at, by, units: input.units, ...(note ? { note: note.slice(0, 300) } : {}) };
+    a.received = { at, ...byOf(by), units: input.units, ...(note ? { note: note.slice(0, 300) } : {}) };
     if (a.fee) {
       // Booked and not counted: back to the store, at the door.
       if (input.units < booked) this.giveBack(a, booked - input.units, 'not counted at the door', now);
@@ -312,7 +317,7 @@ export class HubArrivalService {
    * ONE PARCEL SCANNED OFF THE UNITS — by its label: the parcel id, its tracking key or its SSCC, matched against what the
    * store booked on THIS arrival only. Scanned twice, it says so and changes nothing. The last one finishes the arrival.
    */
-  scan(mdpId: string, arrivalId: string, code: string, by: string, now: number = Date.now()): HubArrivalScan {
+  scan(mdpId: string, arrivalId: string, code: string, by: FloorHand, now: number = Date.now()): HubArrivalScan {
     const hub = this.mdps.working(mdpId);
     const a = this.hubArrival(mdpId, arrivalId);
     if (a.state === 'expected') throw refused('INVALID_STATE', said('refuse.hubArrival.countAtDoorFirst'));
@@ -333,7 +338,7 @@ export class HubArrivalService {
   }
 
   /** Scanning finished by hand: what was booked and not scanned did not come — it is still the store's, which is told. */
-  finish(mdpId: string, arrivalId: string, by: string, now: number = Date.now()): HubArrivalView {
+  finish(mdpId: string, arrivalId: string, by: FloorHand, now: number = Date.now()): HubArrivalView {
     const hub = this.mdps.working(mdpId);
     const a = this.hubArrival(mdpId, arrivalId);
     if (a.state !== 'receiving') throw refused('INVALID_STATE', a.state === 'expected' ? said('refuse.hubArrival.takeInFirst') : closedWhy(a));
@@ -346,7 +351,7 @@ export class HubArrivalService {
    * before its day is over, and not of one it has begun to take in — and the arrival ends: its parcels are the store's,
    * free to book on another arrival, and the store is told. Said twice, it is the same.
    */
-  missed(mdpId: string, arrivalId: string, by: string, now: number = Date.now()): HubArrivalView {
+  missed(mdpId: string, arrivalId: string, by: FloorHand, now: number = Date.now()): HubArrivalView {
     const hub = this.mdps.working(mdpId);
     const a = this.hubArrival(mdpId, arrivalId);
     if (a.state === 'missed') return this.viewOf(a, now, 'hub');
@@ -355,7 +360,7 @@ export class HubArrivalService {
     const today = clockAt(now, this.clockOf(hub, now) ?? 'UTC').day;
     if (a.expectedOn >= today) throw refused('INVALID_STATE', a.expectedOn === today ? said('refuse.hubArrival.dueToday') : said('refuse.hubArrival.dueOn', { day: dayShown(a.expectedOn, a.expectedOn) }));
     a.state = 'missed';
-    a.missed = { at: new Date(now).toISOString(), by };
+    a.missed = { at: new Date(now).toISOString(), ...byOf(by) };
     // Nothing came, so nothing was taken in: what the store paid for receiving goes back, all of it.
     if (a.fee) this.giveBack(a, a.fee.charged.units, 'it did not come', now);
     this.arrivals.set(a.arrivalId, a);
@@ -370,7 +375,7 @@ export class HubArrivalService {
    * sacks out at its door — once, and no more than came. Nothing more is tracked: no exchange of pallets, no return trip,
    * no custody of an empty.
    */
-  emptiesBack(mdpId: string, arrivalId: string, units: number, by: string, now: number = Date.now()): HubArrivalView {
+  emptiesBack(mdpId: string, arrivalId: string, units: number, by: FloorHand, now: number = Date.now()): HubArrivalView {
     this.mdps.working(mdpId);
     const a = this.hubArrival(mdpId, arrivalId);
     if (!a.received) throw refused('INVALID_STATE', a.state === 'expected' ? said('refuse.hubArrival.takeInFirst') : closedWhy(a));
@@ -378,17 +383,17 @@ export class HubArrivalService {
     if (!Number.isInteger(units) || units < 0 || units > a.received.units) {
       throw refused('INVALID_INPUT', said('refuse.hubArrival.countEmpties', { came: a.received.units }), { field: 'units' });
     }
-    a.emptiesBack = { units, at: new Date(now).toISOString(), by };
+    a.emptiesBack = { units, at: new Date(now).toISOString(), ...byOf(by) };
     this.arrivals.set(a.arrivalId, a);
     return this.viewOf(a, now, 'hub');
   }
 
   /* ---------------------------------------------------------------------------------------------- inside -- */
 
-  private close(a: HubArrival, hub: Mdp, by: string, now: number): void {
+  private close(a: HubArrival, hub: Mdp, by: FloorHand, now: number): void {
     const missing = a.parcelIds.filter((id) => !a.scanned.includes(id));
     a.state = 'received';
-    a.finished = { at: new Date(now).toISOString(), by, missing };
+    a.finished = { at: new Date(now).toISOString(), ...byOf(by), missing };
     this.arrivals.set(a.arrivalId, a);
     void this.tellStore(a, hub, missing);
     this.tellStoreSystem(a, hub, 'hub_arrival.received');
@@ -631,7 +636,13 @@ export class HubArrivalService {
     };
   }
 
+  /**
+   * 2026-12-08 — the store reads what came, when and how many — never who on the hub's floor did it, the hub's person or staff
+   * (the staff-names sweep): its own withdrawal keeps its own person's name. The hub's copy is read whole here; its door takes a
+   * staff name out (arrivalShown).
+   */
   private viewOf(a: HubArrival, now: number, reader: 'hub' | 'store'): HubArrivalView {
+    const who = <T extends { by?: string; byStaff?: boolean }>(o: T) => (reader === 'store' ? nobodyNamed(o) : o);
     let hub: Mdp | undefined;
     try {
       hub = this.mdps.require(a.mdpId);
@@ -661,13 +672,13 @@ export class HubArrivalService {
       ...(a.bringer ? { bringer: a.bringer } : {}),
       state: a.state,
       createdAt: a.createdAt,
-      ...(a.received ? { received: a.received } : {}),
+      ...(a.received ? { received: who(a.received) } : {}),
       scannedCount: a.scanned.length,
-      ...(a.finished ? { finished: a.finished } : {}),
+      ...(a.finished ? { finished: who(a.finished) } : {}),
       ...(a.withdrawn ? { withdrawn: a.withdrawn } : {}),
-      ...(a.missed ? { missed: a.missed } : {}),
+      ...(a.missed ? { missed: who(a.missed) } : {}),
       ...(a.fee ? { fee: this.feeView(a.fee, reader) } : {}),
-      ...(a.emptiesBack ? { emptiesBack: a.emptiesBack } : {}),
+      ...(a.emptiesBack ? { emptiesBack: who(a.emptiesBack) } : {}),
       // On the hub's own clock (D10): due today there, or its day gone with nothing taken in at the door.
       ...(open ? { today: a.expectedOn === today, late: a.state === 'expected' && a.expectedOn < today } : {}),
     };

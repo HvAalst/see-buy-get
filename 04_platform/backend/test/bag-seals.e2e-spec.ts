@@ -438,5 +438,22 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     const handed = (await dropAbroad({ driverBadgeId: aminaPass, exceptions: [{ note: 'Zip tape lifted at one corner' }] }).expect(201)).body;
     expect(handed.transferId).toMatch(/^htr_/);
     expect((await http().get(`/v1/sbg/mdps/${abroad.mdpId}/transfers`).set(operator).expect(200)).body.transfers).toEqual([expect.objectContaining({ bagCode: four, fromCountry: 'KE', country: 'UG', released: expect.objectContaining({ driverDid: amina.did }), received: expect.objectContaining({ by: 'Mukasa' }), exceptions: [expect.objectContaining({ note: 'Zip tape lifted at one corner' })] })]);
+    // The hub reads its own person who took it over by name.
+    expect((await http().get(`/v1/sbg/mdps/${abroad.mdpId}/transfers`).set(hubOwn).expect(200)).body.transfers[0].received).toMatchObject({ by: 'Mukasa' });
+
+    // 2026-12-08 — TAKEN OVER BY SEEBUYGET STAFF STANDING IN ON THE FLOOR (the staff-names sweep): staff read who; the hub reads
+    // that staff did, never who; and the parcel's trail names nobody receiving it.
+    const SEAL_SIX = `KE ${String(Date.now() + 29).slice(-7)}`;
+    const six = await sealedBag(SEAL_SIX);
+    await http().post(`/v1/sbg/totes/${six}/load`).set(amina.token).send({ bagQr: liveQrOf(six), take: { photoRef: await photo(amina.token, 'seal'), sealNumber: SEAL_SIX, asClosed: true } }).expect(201);
+    const samStaff = bearer(app.get(AuthService).mintOperatorSession({ name: 'Sam Staffer', revocationKey: `operator:opr_sam_${tag}`, staffRoles: ['support'] }).access_token);
+    const passSix = (await http().get(`/v1/sbg/fleet/drivers/${amina.did}/session`).set(amina.token).expect(200)).body.handoverPass as string;
+    const bySam = (await http().post(`/v1/sbg/mdps/${abroad.mdpId}/drop-bag`).set(samStaff).send({ code: six, bagQr: qrOf(six), receipt: { sealNumber: SEAL_SIX, photoRef: await photo(hubOwn, 'seal'), asClosed: true }, driverBadgeId: passSix, exceptions: [{ note: 'Corner dented on arrival' }] }).expect(201)).body;
+    const asStaff = ((await http().get(`/v1/sbg/mdps/${abroad.mdpId}/transfers`).set(samStaff).expect(200)).body.transfers as Array<{ transferId: string }>).find((t) => t.transferId === bySam.transferId);
+    expect(asStaff).toMatchObject({ received: { by: 'Sam Staffer', byStaff: true }, exceptions: [{ note: 'Corner dented on arrival', by: 'Sam Staffer', byStaff: true }] });
+    const asHub = ((await http().get(`/v1/sbg/mdps/${abroad.mdpId}/transfers`).set(mukasa).expect(200)).body.transfers as Array<{ transferId: string; received: object; exceptions: object[] }>).find((t) => t.transferId === bySam.transferId)!;
+    expect(JSON.stringify(asHub)).not.toContain('Sam Staffer');
+    expect(asHub.received).toMatchObject({ byStaff: true });
+    expect(asHub.exceptions[0]).toEqual(expect.objectContaining({ note: 'Corner dented on arrival', byStaff: true }));
   });
 });

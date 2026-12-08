@@ -98,6 +98,8 @@ export class HubTransferService {
       return { note, ...(e.photoRef ? { photoRef: e.photoRef } : {}) };
     });
     const by = clerk!.trim().replace(/\s+/g, ' ');
+    // 2026-12-08 — staff standing in are named for staff, and marked so the hub's copy leaves the name out (transferShown).
+    const staff = input?.byStaff === true ? { byStaff: true as const } : {};
     const driverRecord = this.driverOf(driver.driverDid);
     return (step, closure) => {
       const receipt = closure?.receipt;
@@ -113,6 +115,7 @@ export class HubTransferService {
         released: { driverDid: driver.driverDid, ...(driverRecord?.name ? { driverName: driverRecord.name } : {}), badgeId, ...(driverRecord?.fleetDid ? { fleetDid: driverRecord.fleetDid } : {}), at: step.at },
         received: {
           by,
+          ...staff,
           at: step.at,
           ...(closure ? { sealKind: closure.kind } : {}),
           ...(closure?.number ? { sealNumber: closure.number } : {}),
@@ -120,7 +123,7 @@ export class HubTransferService {
           ...(receipt?.photoRef ? { photoRef: receipt.photoRef } : {}),
           ...(receipt ? { asClosed: receipt.asClosed } : {}),
         },
-        exceptions: exceptions.map((e): HubTransferException => ({ ...e, at: step.at, by })),
+        exceptions: exceptions.map((e): HubTransferException => ({ ...e, at: step.at, by, ...staff })),
         passedOnWhole: false,
         onward: [],
       };
