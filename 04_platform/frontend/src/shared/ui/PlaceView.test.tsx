@@ -153,9 +153,10 @@ describe('every place’s three words go through the one rule', () => {
     expect(drawing.sort()).toEqual(['shared/placewords.ts', 'shared/ui/PlaceView.tsx']);
   });
 
-  it('the screens that only SHOW a place use PlaceView — the Hub’s start screen among them', () => {
+  it('the screens that only SHOW a place use PlaceView — the Hub’s settings among them', () => {
     const viewers = files.filter((f) => f.startsWith('apps/') && /<PlaceView\b/.test(text.get(f)!));
-    expect(viewers).toEqual(expect.arrayContaining(['apps/mdp/screens/HomeScreen.tsx', 'apps/genesis/screens/TrackScreen.tsx']));
+    // 2026-12-08 — the hub's place moved off its start screen to Hub settings (hub plan part 1).
+    expect(viewers).toEqual(expect.arrayContaining(['apps/mdp/screens/SettingsScreen.tsx', 'apps/genesis/screens/TrackScreen.tsx']));
   });
 
   it('the words alone only under a map on screen to set the pin — the sign-up’s where step among them', () => {
