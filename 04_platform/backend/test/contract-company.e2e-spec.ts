@@ -125,13 +125,14 @@ describe('who you contract with, and its papers, over the wire', () => {
     await reportAs(asFleet, { ...said, evidenceDataUrl: shot('register, seen by the fleet') }).expect(201);
     expect((await reportAs(asShop, { ...said, evidenceDataUrl: shot('again') })).body.code).toBe('CONFLICT');
 
-    // Staff read WHO: the shop and the fleet, by the names on their records. The company reads only what was said.
+    // Staff read WHO: the shop and the fleet, by the names on their records, and their side as a code the console says in
+    // its reader's language. The company reads only what was said.
     const queue = (await http().get('/v1/sbg/paper-reports').set(bearer(operator)).expect(200)).body;
     expect(queue.waiting).toBe(1);
     expect(queue.items[0]).toMatchObject({ entityId: 'sbg-ke', paper: { kind: 'licence', relatesTo: licenceNo } });
     expect(queue.items[0].reports.map((r: { by: string; role: string }) => [r.by, r.role])).toEqual([
-      [shopName, 'a shop that contracts with the company'],
-      [fleetName, 'a fleet that contracts with the company'],
+      [shopName, 'shop'],
+      [fleetName, 'fleet'],
     ]);
     const theirs = (await http().get('/v1/sbg/entities/sbg-ke/record').set(bearer(wanjiru)).expect(200)).body.reports;
     expect(JSON.stringify(theirs)).not.toMatch(new RegExp(`${shopName}|${fleetName}|a shop|a fleet`));
