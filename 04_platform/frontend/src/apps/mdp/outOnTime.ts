@@ -73,12 +73,18 @@ export function loadOutBagLine(b: HubLoadOutView['bags'][number], t: Translate):
   return [to, closed, t('mdp.loadOut.bagParcels', { count: b.parcels.length })].filter(Boolean).join(' · ');
 }
 
-/**
- * THE LOAD-OUT LIST ON PAPER: the hub, the vehicle and its driver, when, who finished it, and each bag — its number, where it
- * goes, its seal and its parcels — with a line for the driver to sign. Black on white, words and numbers only: never a colour,
- * which a grey printer or a colour-blind reader would lose. `when` is the time as the reader's language says it.
- */
-export function loadOutPage(o: HubLoadOutView, t: Translate, lang: string, when: string): string {
+/** The load-out list's look on paper: black on white, words and numbers only. */
+const LOAD_OUT_STYLE =
+  '@page { size: A4; margin: 14mm; } html, body { margin: 0; background: #fff; color: #000; font-family: system-ui, sans-serif; font-size: 11pt; }' +
+  ' h1 { font-size: 18pt; margin: 0 0 6mm; } dl { display: grid; grid-template-columns: max-content 1fr; gap: 2mm 6mm; margin: 0 0 6mm; } dt { font-weight: 700; } dd { margin: 0; }' +
+  ' table { width: 100%; border-collapse: collapse; } th, td { border: 0.4mm solid #000; padding: 2mm; text-align: left; vertical-align: top; } th { font-weight: 700; }' +
+  ' .code { font-family: ui-monospace, monospace; font-weight: 700; white-space: nowrap; } .sign { margin-top: 14mm; display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; }' +
+  ' .sign p { border-top: 0.4mm solid #000; padding-top: 2mm; margin: 0; }' +
+  // 2026-12-09 — several lists printed at once (hub plan part 8): each on a page of its own.
+  ' .list { break-after: page; page-break-after: always; } .list:last-child { break-after: auto; page-break-after: auto; }';
+
+/** One list as it is printed: its title, its facts, its bags and the lines to sign. */
+function loadOutBody(o: HubLoadOutView, t: Translate, when: string): string {
   const title = t('mdp.loadOut.pageTitle', { hub: o.hubName });
   const facts: Array<[string, string]> = [
     [t('mdp.loadOut.vehicle'), loadOutVehicle(o, t)],
@@ -91,14 +97,30 @@ export function loadOutPage(o: HubLoadOutView, t: Translate, lang: string, when:
   const rows = o.bags
     .map((b) => `<tr><td class="code">${esc(b.code)}</td><td>${esc(b.to ?? '')}</td><td>${esc(b.sealNumber ?? (b.closedWith === 'photo' ? t('mdp.loadOut.bagPhoto') : ''))}</td><td>${esc(b.parcels.join(', '))}</td></tr>`)
     .join('');
-  const style =
-    '@page { size: A4; margin: 14mm; } html, body { margin: 0; background: #fff; color: #000; font-family: system-ui, sans-serif; font-size: 11pt; }' +
-    ' h1 { font-size: 18pt; margin: 0 0 6mm; } dl { display: grid; grid-template-columns: max-content 1fr; gap: 2mm 6mm; margin: 0 0 6mm; } dt { font-weight: 700; } dd { margin: 0; }' +
-    ' table { width: 100%; border-collapse: collapse; } th, td { border: 0.4mm solid #000; padding: 2mm; text-align: left; vertical-align: top; } th { font-weight: 700; }' +
-    ' .code { font-family: ui-monospace, monospace; font-weight: 700; white-space: nowrap; } .sign { margin-top: 14mm; display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; }' +
-    ' .sign p { border-top: 0.4mm solid #000; padding-top: 2mm; margin: 0; }';
   const head = `<tr><th>${esc(t('mdp.loadOut.colBag'))}</th><th>${esc(t('mdp.loadOut.colTo'))}</th><th>${esc(t('mdp.loadOut.colSeal'))}</th><th>${esc(t('mdp.loadOut.colParcels'))}</th></tr>`;
   const dl = facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   const sign = `<div class="sign"><p>${esc(t('mdp.loadOut.signDriver'))}</p><p>${esc(t('mdp.loadOut.signHub'))}</p></div>`;
-  return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${style}</style></head><body><h1>${esc(title)}</h1><dl>${dl}</dl><table><thead>${head}</thead><tbody>${rows}</tbody></table>${sign}</body></html>`;
+  return `<h1>${esc(title)}</h1><dl>${dl}</dl><table><thead>${head}</thead><tbody>${rows}</tbody></table>${sign}`;
+}
+
+/**
+ * THE LOAD-OUT LIST ON PAPER: the hub, the vehicle and its driver, when, who finished it, and each bag — its number, where it
+ * goes, its seal and its parcels — with a line for the driver to sign. Black on white, words and numbers only: never a colour,
+ * which a grey printer or a colour-blind reader would lose. `when` is the time as the reader's language says it.
+ */
+export function loadOutPage(o: HubLoadOutView, t: Translate, lang: string, when: string): string {
+  const title = t('mdp.loadOut.pageTitle', { hub: o.hubName });
+  return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${LOAD_OUT_STYLE}</style></head><body>${loadOutBody(o, t, when)}</body></html>`;
+}
+
+/**
+ * 2026-12-09 — SEVERAL LOAD-OUT LISTS PRINTED AT ONCE (hub plan part 8, D10 "a"): each list as it prints alone, on a page of its
+ * own, in one page for the computer's own print screen. `when` says each list's time in the reader's language. Nothing to print
+ * where no list is chosen.
+ */
+export function loadOutsPage(lists: readonly HubLoadOutView[], t: Translate, lang: string, when: (iso: string) => string): string | null {
+  if (!lists.length) return null;
+  const title = t('mdp.print.listsPageTitle', { hub: lists[0].hubName });
+  const body = lists.map((o) => `<section class="list">${loadOutBody(o, t, when(o.at))}</section>`).join('');
+  return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${LOAD_OUT_STYLE}</style></head><body>${body}</body></html>`;
 }

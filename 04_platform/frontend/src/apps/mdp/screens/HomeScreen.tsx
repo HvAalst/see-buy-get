@@ -229,6 +229,12 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
       <Button variant="link" full={false} onClick={() => actions.go('settings')}>
         {t('mdp.settings.open')}
       </Button>
+      {/* 2026-12-09 — bag tags, bay cards and load-out lists chosen and printed at once (hub plan part 8, D10). Also in the menu. */}
+      {open ? (
+        <Button variant="link" full={false} onClick={() => actions.go('print')}>
+          {t('mdp.print.open')}
+        </Button>
+      ) : null}
 
       {/* Signing out lives in the account menu, with the account's other actions (the owner, 2026-11-02: "that could
           live in the settings only"): a start screen is the hub's work, not a door out of it. */}

@@ -486,3 +486,364 @@
   color: var(--tx2);
   font-size: 14px;
 }
+
+/* ------------------------------------------------- desk, wall and print (2026-12-09) --
+   Hub plan part 8. A DESK: on a screen at least 1024px wide, the scanning on one side and the floor on the other; a phone keeps
+   its own layout. A WALL BOARD: the floor at a glance, read from metres away. The board's facts are words and numbers first: a
+   bag's fill is a number and a word beside its bar, a late bag says "Late", a cut-off near says "Close the bags now" — a
+   heavier edge is shape added to them, never a colour alone (the owner is colour blind). */
+
+@media (min-width: 1024px) {
+  .app__scroll--desk {
+    max-width: 1320px;
+  }
+}
+
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.desk__scan {
+  min-width: 0;
+}
+
+.desk__floor {
+  position: sticky;
+  top: calc(var(--topbar-h) + var(--sa-t) + 12px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 20px;
+  min-width: 0;
+}
+
+.desk__title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+/* ------------------------------------------------------------------ the board */
+
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--navy);
+}
+
+.board__tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.board__tile {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 12px 8px;
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: var(--r-card);
+}
+
+/* Late bags here: its words say so; the heavier edge only adds to them. */
+.board__tile--late {
+  border-width: 3px;
+  border-color: var(--navy);
+}
+
+.board__v {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 1.1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.board__l {
+  font-size: 14px;
+  color: var(--tx2);
+  text-align: center;
+}
+
+.board__next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.board__next--soon {
+  padding: 8px 12px;
+  border: 3px solid var(--navy);
+  border-radius: var(--r-ctl);
+}
+
+.board__now {
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.board__empty {
+  font-size: 16px;
+  color: var(--tx2);
+}
+
+.board__stops {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.board__stop {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: var(--r-card);
+  min-width: 0;
+}
+
+.board__stop--late,
+.board__stop--soon {
+  border-width: 3px;
+  border-color: var(--navy);
+}
+
+.board__bay {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.board__to {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--tx2);
+  overflow-wrap: anywhere;
+}
+
+.board__fill {
+  margin-top: 6px;
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.board__bar {
+  display: block;
+  height: 12px;
+  border-radius: 999px;
+  border: 1px solid var(--bd);
+  background: var(--bd-soft);
+  overflow: hidden;
+}
+
+.board__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--navy);
+}
+
+.board__line {
+  font-size: 15px;
+  color: var(--tx2);
+}
+
+.board__cut {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.board__late {
+  font-size: 16px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.board__lates {
+  display: grid;
+  gap: 8px;
+}
+
+.board__h {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.board__latelist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.board__lateline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--bd-soft);
+  font-size: 16px;
+}
+
+/* ------------------------------------------------------------------- the wall */
+
+/* A screen on the floor, read from metres away: the whole window, large type, nothing to tap but the way off at its foot. */
+.wall {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 2vh;
+  padding: 3vh 3vw;
+  background: var(--appbg);
+  color: var(--navy);
+}
+
+.wall__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2vw;
+}
+
+.wall__title {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.4vw, 64px);
+  line-height: 1.1;
+  font-weight: 800;
+}
+
+.wall__clock {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.4vw, 64px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.wall__foot {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wall__read {
+  font-size: clamp(16px, 1.4vw, 24px);
+  color: var(--tx2);
+}
+
+.wall__leaving {
+  display: grid;
+  gap: 8px;
+  max-width: 560px;
+  font-size: 16px;
+}
+
+/* The board on the wall: the same facts, sized for the far end of the floor. */
+.board--wall {
+  gap: 2.4vh;
+}
+
+.board--wall .board__tiles {
+  gap: 1.4vw;
+}
+
+.board--wall .board__v {
+  font-size: clamp(40px, 5vw, 110px);
+}
+
+.board--wall .board__l {
+  font-size: clamp(16px, 1.5vw, 28px);
+}
+
+.board--wall .board__next {
+  font-size: clamp(22px, 2.4vw, 46px);
+}
+
+.board--wall .board__stops {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 1.4vw;
+}
+
+.board--wall .board__bay {
+  font-size: clamp(40px, 4.6vw, 96px);
+}
+
+.board--wall .board__to,
+.board--wall .board__line {
+  font-size: clamp(16px, 1.5vw, 28px);
+}
+
+.board--wall .board__fill,
+.board--wall .board__late {
+  font-size: clamp(24px, 2.6vw, 52px);
+}
+
+.board--wall .board__bar {
+  height: clamp(14px, 1.6vh, 28px);
+}
+
+.board--wall .board__h {
+  font-size: clamp(24px, 2.4vw, 46px);
+}
+
+.board--wall .board__lateline {
+  font-size: clamp(18px, 1.7vw, 32px);
+}
+
+/* The desk's board, in its narrower column: two numbers a row. */
+.board--desk {
+  gap: 12px;
+}
+
+.board--desk .board__tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ------------------------------------------------------------ printing in a batch */
+
+/* What to print, each a box to tick with its number and a line under it. */
+.printpick {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.printpick__words {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.printpick__main {
+  font-weight: 700;
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}

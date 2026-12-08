@@ -27,6 +27,10 @@ import { LockScreen } from './screens/LockScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { useMdpApp, type MdpActions, type MdpState, type Screen } from './useMdpApp';
 import { SwitchPerson } from './screens/SwitchPerson';
+import { PrintScreen } from './screens/PrintScreen';
+import { WallBoard, keepWall, wallKept } from './screens/WallBoard';
+import { DeskFloor, useDeskWidth } from './screens/DeskFloor';
+import { deskShows, wallEnds, wallOffered } from './wall';
 import '../../shared/screens.css';
 import './mdp.css';
 import { screensOf, useScreenNav } from '../../shared/nav';
@@ -37,7 +41,7 @@ type Tab = 'home' | 'arrivals' | 'sort' | 'load';
 // 2026-11-02 — Back, as an app means it (shared/nav.ts): the hub's home, the tab bar's screens swap in place, and a
 // shortcut may open any screen but one arrival, which is opened from its list.
 const TABS: readonly Screen[] = ['arrivals', 'sort', 'load'];
-const LAUNCH = screensOf<Screen>({ home: true, drop: true, sort: true, load: true, newtote: true, rates: true, arrivals: true, arrival: true, settings: true, attention: true }).filter((s) => s !== 'arrival');
+const LAUNCH = screensOf<Screen>({ home: true, drop: true, sort: true, load: true, newtote: true, rates: true, arrivals: true, arrival: true, settings: true, attention: true, print: true }).filter((s) => s !== 'arrival');
 
 export function App() {
   const t = useT();
@@ -74,6 +78,23 @@ export function App() {
       setPeopleAsk(Date.now());
     },
   });
+  // 2026-12-09 — THE WALL BOARD (hub plan part 8): this tab shows nothing but the floor at a glance, kept for the tab across a
+  // reload. Opened by the owner or a supervisor, asked first; its one way off signs this screen out. A sign-in that ends ends it.
+  const [wall, setWall] = useState<string | null>(() => wallKept());
+  const [wallAsk, setWallAsk] = useState(false);
+  useEffect(() => {
+    if (!wall || !wallEnds(state.phase)) return;
+    keepWall(null);
+    setWall(null);
+  }, [state.phase, wall]);
+  const leaveWall = () => {
+    keepWall(null);
+    setWall(null);
+    actions.signOut();
+  };
+  // 2026-12-09 — A DESK (hub plan part 8): on a wide screen the scanning on one side and the floor on the other; a phone keeps its
+  // own layout.
+  const desk = useDeskWidth();
 
   if (state.phase === 'outdated') return <UpdateGate />;
   if (state.phase === 'boot') return <Boot />;
@@ -107,7 +128,11 @@ export function App() {
     );
   }
 
+  // 2026-12-09 — this tab is the hub's wall board: only the board, nothing to tap but the way off, which signs it out.
+  if (wall) return <WallBoard sbg={sbg} hub={state.hub} onLeave={leaveWall} />;
+
   const unsorted = state.hub ? unsortedAt(state.inbound, state.hub.mdpId).length : 0;
+  const deskOn = deskShows({ wide: desk, screen: state.screen, open: floorOpen(state.hub), switching });
   const tab: Tab =
     state.screen === 'sort' || state.screen === 'drop'
       ? 'sort'
@@ -159,7 +184,15 @@ export function App() {
             </Pill>
             {/* Last in the bar: live state first, the place you visit last. */}
             {state.staff ? (
-              <StaffChip who={state.staff} onSignOut={actions.signOut} onSettings={() => actions.go('settings')} onSwitch={() => setSwitching(true)} />
+              <StaffChip
+                who={state.staff}
+                onSignOut={actions.signOut}
+                onSettings={() => actions.go('settings')}
+                onSwitch={() => setSwitching(true)}
+                // 2026-12-09 — printing in a batch for everybody on the floor; the wall board for a supervisor (hub plan part 8).
+                onPrint={floorOpen(state.hub) ? () => actions.go('print') : undefined}
+                onWall={wallOffered(floorOpen(state.hub), state.staff) ? () => setWallAsk(true) : undefined}
+              />
             ) : (
               <AccountMenu
                 api={account}
@@ -173,6 +206,11 @@ export function App() {
                 rows={[
                   { key: 'hub-settings', icon: 'settings', label: t('mdp.settings.title'), sub: t('mdp.settings.menuSub'), onClick: () => actions.go('settings') },
                   { key: 'switch-person', icon: 'person', label: t('mdp.switch.title'), sub: t('mdp.switch.sub'), onClick: () => setSwitching(true) },
+                  // 2026-12-09 — printing in a batch, and the wall board for a screen on the floor (hub plan part 8).
+                  ...(floorOpen(state.hub) ? [{ key: 'print', icon: 'printer' as const, label: t('mdp.print.title'), sub: t('mdp.print.menuSub'), onClick: () => actions.go('print') }] : []),
+                  ...(wallOffered(floorOpen(state.hub), state.staff)
+                    ? [{ key: 'wall-board', icon: 'grid' as const, label: t('mdp.wall.menu'), sub: t('mdp.wall.menuSub'), onClick: () => setWallAsk(true) }]
+                    : []),
                 ]}
               />
             )}
@@ -180,7 +218,7 @@ export function App() {
         }
       />
 
-      <main class="app__scroll">
+      <main class={`app__scroll${deskOn ? ' app__scroll--desk' : ''}`}>
         {/* 2026-11-02 — what every installed app has: the call to install, what is shared to it, its gestures. */}
         <AppLayer app="mdp" onRefresh={actions.refresh} />
         <ConnectivityNote stale={state.stale} />
@@ -197,13 +235,43 @@ export function App() {
           />
         ) : (
           <NavScreen nav={nav}>
-            <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} />
+            {deskOn ? (
+              // 2026-12-09 — a desk: the scanning on one side, the floor on the other (hub plan part 8). At a sort centre its sorting
+              // waits for signal (D2), said once the floor has read the hub's level.
+              <div class="desk">
+                <div class="desk__scan">
+                  <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} />
+                </div>
+                <DeskFloor sbg={sbg} state={state} onLevel={(level) => actions.sortWaitsForSignal(level === 'sort_centre')} />
+              </div>
+            ) : (
+              <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} />
+            )}
           </NavScreen>
         )}
       </main>
 
       {floorOpen(state.hub) ? <BottomNav<Tab> items={tabs} active={tab} onSelect={(key) => actions.go(key as Screen)} labels={false} /> : null}
 
+      {/* 2026-12-09 — the wall board, asked first: what it is, and that its one way off signs the screen out (hub plan part 8). */}
+      <Sheet open={wallAsk} onClose={() => setWallAsk(false)} title={t('mdp.wall.openTitle')}>
+        <p class="t-body">{t('mdp.wall.openBody')}</p>
+        <Button
+          chevron={false}
+          disabled={!state.hub}
+          onClick={() => {
+            if (!state.hub) return;
+            keepWall(state.hub.did);
+            setWall(state.hub.did);
+            setWallAsk(false);
+          }}
+        >
+          {t('mdp.wall.openYes')}
+        </Button>
+        <Button variant="link" onClick={() => setWallAsk(false)}>
+          {t('mdp.wall.openNo')}
+        </Button>
+      </Sheet>
       <ChangePasswordSheet open={passwordOpen} onClose={() => setPasswordOpen(false)} config={mdpConfig()} email={actions.readEmail()} onChanged={actions.adoptToken} />
       {/* 2026-11-02 — a called-off parcel's new label, as it will print (the owner: "the print function in slide up"). */}
       <PaperSheet state={paper} />
@@ -235,6 +303,9 @@ function ScreenRouter({ screen, state, actions, sbg, peopleAsk, onPeopleShown }:
       return <ArrivalsScreen state={state} actions={actions} />;
     case 'arrival':
       return <ArrivalScreen state={state} actions={actions} />;
+    case 'print':
+      // 2026-12-09 — bag tags, bay cards and load-out lists chosen and printed at once (hub plan part 8, D10).
+      return <PrintScreen sbg={sbg} mdpId={state.hub?.mdpId} hubName={state.hub?.name ?? ''} bags={state.totes} onPrint={actions.showPage} />;
     case 'attention':
       // 2026-12-08 — what needs attention at this hub, each row one tap from where it is done (hub plan part 6).
       return <AttentionScreen sbg={sbg} mdpId={state.hub?.mdpId} actions={actions} />;
@@ -250,7 +321,7 @@ function ScreenRouter({ screen, state, actions, sbg, peopleAsk, onPeopleShown }:
  * WHO IS ON THE FLOOR, in the bar where the hub's account menu is for the owner: their name, and signing out.
  * 2026-12-08 — and handing the phone to the next person, by their PIN, the hub left open (hub plan part 7); a supervisor told so.
  */
-function StaffChip({ who, onSignOut, onSettings, onSwitch }: { who: StaffAtCounter; onSignOut: () => void; onSettings: () => void; onSwitch: () => void }) {
+function StaffChip({ who, onSignOut, onSettings, onSwitch, onPrint, onWall }: { who: StaffAtCounter; onSignOut: () => void; onSettings: () => void; onSwitch: () => void; onPrint?: () => void; onWall?: () => void }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   return (
@@ -279,6 +350,29 @@ function StaffChip({ who, onSignOut, onSettings, onSwitch }: { who: StaffAtCount
         >
           {t('mdp.settings.title')}
         </Button>
+        {/* 2026-12-09 — printing in a batch; and the wall board, for a supervisor (hub plan part 8). */}
+        {onPrint ? (
+          <Button
+            variant="outline"
+            onClick={() => {
+              setOpen(false);
+              onPrint();
+            }}
+          >
+            {t('mdp.print.title')}
+          </Button>
+        ) : null}
+        {onWall ? (
+          <Button
+            variant="outline"
+            onClick={() => {
+              setOpen(false);
+              onWall();
+            }}
+          >
+            {t('mdp.wall.menu')}
+          </Button>
+        ) : null}
         <Button chevron={false} onClick={onSignOut}>
           {t('mdp.staff.signOut')}
         </Button>

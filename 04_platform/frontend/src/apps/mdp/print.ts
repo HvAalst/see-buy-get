@@ -1,0 +1,54 @@
+/*
+ * 2026-12-09 — PRINTING IN A BATCH (hub plan part 8; the owner, D10: "a" — the computer's own print screen for batches now, the
+ * file for a thermal label printer kept, a print bridge later if asked). Several bag tags in one page, each on a page the size of
+ * its label; the bay cards and the load-out lists are made by bays.ts and outOnTime.ts. Printed through the slide-up's Print,
+ * which opens the phone's or computer's own print screen.
+ */
+
+/** The most tags read and printed at once: each is read from the server, one after the other. */
+export const TAGS_AT_ONCE = 50;
+
+/** A bag's tag as the server drew it: its number, its picture, and the same for a thermal label printer. */
+export interface BagTagGot {
+  code: string;
+  svg: string;
+  zpl?: string;
+}
+
+const ESCAPED: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ESCAPED[c]);
+
+/** The size a tag says it is in millimetres (`width="100mm" height="60mm"`), or null where it says none. */
+export function tagSizeMm(svg: string): { width: number; height: number } | null {
+  const open = /<svg\b[^>]*>/i.exec(svg)?.[0] ?? '';
+  const width = /\bwidth="(\d+(?:\.\d+)?)mm"/i.exec(open)?.[1];
+  const height = /\bheight="(\d+(?:\.\d+)?)mm"/i.exec(open)?.[1];
+  return width && height ? { width: Number(width), height: Number(height) } : null;
+}
+
+/**
+ * THE TAGS, ONE A PAGE: each tag as the server drew it, on a page the size of the label it says it is — so a label printer chosen
+ * in the print screen prints one tag a label, and a sheet printer one a sheet. The page itself is white with no colour of its own.
+ * Nothing to print where no tag came.
+ */
+export function bagTagsPage(tags: readonly BagTagGot[], title: string, lang: string): string | null {
+  if (!tags.length) return null;
+  const size = tagSizeMm(tags[0].svg);
+  const page = size ? `@page { size: ${size.width}mm ${size.height}mm; margin: 0; }` : '@page { margin: 12mm; }';
+  const style =
+    `${page} html, body { margin: 0; background: #fff; color: #000; }` +
+    ' .tag { break-after: page; page-break-after: always; } .tag:last-child { break-after: auto; page-break-after: auto; } .tag svg { display: block; max-width: 100%; height: auto; }';
+  const body = tags.map((tag) => `<section class="tag" data-code="${esc(tag.code)}">${tag.svg}</section>`).join('');
+  return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${style}</style></head><body>${body}</body></html>`;
+}
+
+/** The tags for a thermal label printer, one file: each tag's own label, one after the other. Null where none has one. */
+export function bagTagsZpl(tags: readonly BagTagGot[]): string | null {
+  const labels = tags.map((tag) => tag.zpl?.trim()).filter((z): z is string => Boolean(z));
+  return labels.length ? `${labels.join('\n')}\n` : null;
+}
+
+/** What is chosen of a list, in the list's own order: a box ticked twice is one, a choice no longer listed is let go. */
+export function chosenOf<T>(rows: readonly T[], key: (row: T) => string, chosen: ReadonlySet<string>): T[] {
+  return rows.filter((row) => chosen.has(key(row)));
+}

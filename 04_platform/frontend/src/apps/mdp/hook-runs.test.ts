@@ -245,6 +245,40 @@ describe('the hub’s floor with no signal', () => {
     expect(readTable(HUB_ID)?.bags[0].units).toBe(3);
   });
 
+  it('at a sort centre’s desk a scan with no signal waits for signal: refused as any, never kept (hub plan part 8, D2)', async () => {
+    const server = standInServer(openHub({ sortTable: { data: TABLE }, floor: floorOf({ queue: ['P1'], parcels: [parcel('P1')] }) }));
+    app = await runHubApp(server);
+    server.answers.sort = (_id: string, _parcel: string, kept?: { bag?: string }) => (kept ? { status: 202, data: { queued: true } } : OFFLINE);
+    await app.act((a) => a.sortWaitsForSignal(true));
+    server.clear();
+    await app.act((a) => a.submitSort('P1'));
+    expect(server.called('sort')).toEqual([[HUB_ID, 'P1']]);
+    expect(app.state.last).toBeNull();
+    expect(app.state.queue).toEqual(['P1']);
+    expect(app.state.error?.code).toBe('NETWORK');
+    // Off the desk — a phone, or a desk below a sort centre — it is kept as before.
+    await app.act((a) => a.sortWaitsForSignal(false));
+    await app.act((a) => a.submitSort('P1'));
+    expect(server.called('sort').slice(-1)).toEqual([[HUB_ID, 'P1', { bag: 'BAG-1' }]]);
+    expect(app.state.last).toMatchObject({ parcelId: 'P1', toteCode: 'BAG-1', kept: true });
+  });
+
+  it('…and there a bag’s tag scanned for its parcel with no signal waits too: never kept, the parcel still asks for its bag', async () => {
+    const server = standInServer(openHub({ sortTable: { data: TABLE }, floor: floorOf({ queue: ['P1'], parcels: [parcel('P1')] }) }));
+    app = await runHubApp(server);
+    server.answers.sort = (_id: string, _parcel: string, kept?: { bag?: string }, tote?: string) =>
+      kept ? { status: 202, data: { queued: true } } : tote ? OFFLINE : { data: { parcelId: 'P1', confirm: true, toteCode: 'BAG-1', toteId: 't1', fillPct: 10 } };
+    await app.act((a) => a.sortWaitsForSignal(true));
+    await app.act((a) => a.submitSort('P1'));
+    expect(app.state.putAsk).toMatchObject({ parcelId: 'P1', toteCode: 'BAG-1' });
+    server.clear();
+    await app.act((a) => a.submitSort('BAG-1'));
+    expect(server.called('sort')).toEqual([[HUB_ID, 'P1', undefined, 'BAG-1']]);
+    expect(app.state.putAsk).toMatchObject({ parcelId: 'P1', toteCode: 'BAG-1' });
+    expect(app.state.queue).toEqual(['P1']);
+    expect(app.state.error?.code).toBe('NETWORK');
+  });
+
   it('turns the server’s answer to a kept sort into a move to make, kept until done', async () => {
     const server = standInServer(openHub({ sortTable: { data: TABLE } }));
     app = await runHubApp(server);

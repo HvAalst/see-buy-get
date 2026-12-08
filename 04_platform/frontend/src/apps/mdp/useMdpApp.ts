@@ -34,7 +34,7 @@ import { comingFromTable, floorQueueOf, isKeptFloorStep, keepHubView, keepMoves,
 /** Where this device keeps who is working the hub's floor: the tab's, like the session. */
 export const HUB_STAFF_KEY = 'glos-mdp-staff';
 
-export type Screen = 'home' | 'drop' | 'sort' | 'load' | 'newtote' | 'rates' | 'arrivals' | 'arrival' | 'settings' | 'attention';
+export type Screen = 'home' | 'drop' | 'sort' | 'load' | 'newtote' | 'rates' | 'arrivals' | 'arrival' | 'settings' | 'attention' | 'print';
 export type Phase = 'boot' | 'signin' | 'locked' | 'ready' | 'outdated';
 
 export interface Toast {
@@ -925,6 +925,15 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
    * shorter, the parcel in its bag — and the floor is read again once the scanning pauses, not after every scan.
    */
   const putRef = useRef<MdpState['putAsk']>(null);
+  /**
+   * 2026-12-09 — A SORT CENTRE'S DESK SORTS WITH SIGNAL ONLY (hub plan part 8; D2: "(a) for thin and standard hubs; a sort centre
+   * with a desk screen keeps (b)", and the level table: "a desk screen needs signal"). Said by the desk's floor beside the scanning
+   * once it has read the hub's level; a phone, and a desk below a sort centre, keep sorting with no signal as before.
+   */
+  const waitsForSignal = useRef(false);
+  const sortWaitsForSignal = useCallback((on: boolean) => {
+    waitsForSignal.current = on;
+  }, []);
   /** The sort waiting for its bag's tag is let go: its parcel stays in the line to sort, unsorted. */
   const skipPut = useCallback(() => {
     putRef.current = null;
@@ -942,7 +951,8 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     // The same parcel scanned again: still asked for its bag.
     if (scanned === asked.parcelId) return;
     const r = await client.api.sort(hub.mdpId, asked.parcelId, undefined, scanned);
-    if (r.error && isOffline(r.error)) {
+    // 2026-12-09 — at a sort centre's desk, sorting waits for signal (D2): refused as any sort with no signal, never kept.
+    if (r.error && isOffline(r.error) && !waitsForSignal.current) {
       putRef.current = null;
       setState((s) => ({ ...s, putAsk: null }));
       const kept = await client.api.sort(hub.mdpId, asked.parcelId, { bag: stickerScanned(scanned).code.toUpperCase() });
@@ -982,7 +992,8 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     if (asked) return putOne(hub, asked, id);
     {
       const r = await client.api.sort(hub.mdpId, id);
-      if (r.error && isOffline(r.error)) return sortKept(hub, id);
+      // 2026-12-09 — …and at a sort centre's desk not kept at all: it waits for signal (hub plan part 8, D2).
+      if (r.error && isOffline(r.error) && !waitsForSignal.current) return sortKept(hub, id);
       if (r.error) {
         signal('error');
         // Called off here by its store (2026-10-27): the box wears its old label. Said which label to put over it, and the
@@ -1657,6 +1668,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       reportBag,
       closeBag,
       submitSort,
+      sortWaitsForSignal,
       skipPut,
       moveDone,
       printNewLabel,
