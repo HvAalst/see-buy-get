@@ -24,9 +24,12 @@ export interface DocumentGrant {
   /** How many papers this grant opens TODAY. Derived on every read, because it moves as papers arrive. */
   reaches?: number;
   importId?: string;
-  grantedBy: string;
+  /** 2026-12-08 — absent where SeeBuyGet staff granted or revoked it for the importer; `…Staff` says so (a party never reads a name of staff). */
+  grantedBy?: string;
+  grantedByStaff?: boolean;
   grantedAt: string;
   revokedBy?: string;
+  revokedByStaff?: boolean;
   revokedAt?: string;
   revokedReason?: string;
 }
@@ -36,15 +39,20 @@ export interface RequiredPaperView {
   label: string;
   copies?: number;
   note?: string;
-  addedBy: string;
+  /** 2026-12-08 — each name is absent where SeeBuyGet staff did it for a party; its `…Staff` mark says so. */
+  addedBy?: string;
+  addedByStaff?: boolean;
   addedAt: string;
   documentId?: string;
   suppliedAt?: string;
   suppliedBy?: string;
+  suppliedByStaff?: boolean;
   acceptedAt?: string;
   acceptedBy?: string;
+  acceptedByStaff?: boolean;
   rejectedAt?: string;
   rejectedBy?: string;
+  rejectedByStaff?: boolean;
   rejectionReason?: string;
   document?: CompanyDocument;
   stale: boolean;
@@ -96,6 +104,8 @@ export interface ImportDetailView extends ImportRow {
   /** BL1 — when customs let it go. The delivery leg of a split chain waits on this. */
   releasedAt?: string;
   releasedBy?: string;
+  /** 2026-12-08 — SeeBuyGet staff recorded the release for the agent: `releasedBy` is absent for a party. */
+  releasedByStaff?: boolean;
   /** CL4 — what the state did to this container, with both parties' accounts. Shown to both of them. */
   customsHolds: CustomsHoldView[];
   /**
@@ -163,7 +173,9 @@ export type FreeDayKind = 'demurrage' | 'detention';
  * told which kind they are looking at, because they are not the same kind of evidence.
  */
 export interface InterchangeAccountView {
-  by: string;
+  /** 2026-12-08 — absent where SeeBuyGet staff gave the account for a party (`byStaff`). */
+  by?: string;
+  byStaff?: boolean;
   byEntityId?: string;
   at: string;
   stance: 'sound' | 'damaged';
@@ -186,7 +198,9 @@ export interface InterchangeGateView {
 export interface FreeDaysClaimView {
   kind: FreeDayKind;
   days: number;
-  by: string;
+  /** 2026-12-08 — absent where SeeBuyGet staff said it for the importer (`byStaff`). */
+  by?: string;
+  byStaff?: boolean;
   byEntityId: string;
   at: string;
 }
@@ -204,6 +218,8 @@ export interface BoxClockView {
   daysElapsed?: number;
   freeDays?: number;
   freeDaysBy?: string;
+  /** 2026-12-08 — SeeBuyGet staff said the free days for the importer: `freeDaysBy` is absent for a party. */
+  freeDaysByStaff?: boolean;
   freeDaysAt?: string;
   dueBackAt?: string;
   daysLeft?: number;
@@ -231,6 +247,8 @@ export interface ContainerBoxView {
   returnedAt?: string;
   ending?: BoxEnding;
   endedBy?: string;
+  /** 2026-12-08 — SeeBuyGet staff ended the spell for a party: `endedBy` is absent for a party. */
+  endedByStaff?: boolean;
   endedWhere?: string;
   /** Y2 — the leg taking it home, and where that leg is up to. Its DELIVERY is what records the return. */
   returnLegCode?: string;
@@ -260,7 +278,8 @@ export interface CustomsHoldView {
   recordedBy: string;
   recordedAt: string;
   /** Every account given, oldest first. A dispute is ADDED here; nothing is ever replaced or removed. */
-  accounts: Array<{ by: string; at: string; stance: 'happened' | 'disputed'; note?: string }>;
+  /** 2026-12-08 — `by` is absent where SeeBuyGet staff gave the account for a party (`byStaff`). */
+  accounts: Array<{ by?: string; byStaff?: boolean; at: string; stance: 'happened' | 'disputed'; note?: string }>;
 }
 
 /**

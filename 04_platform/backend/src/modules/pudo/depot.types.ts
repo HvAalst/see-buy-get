@@ -32,7 +32,12 @@ export class ContactCardView {
   @ApiPropertyOptional({ type: [Object] }) closedDates?: Array<{ date: string; note?: string; from?: string; to?: string }>;
   @ApiPropertyOptional() visitorsPerHour?: number;
   @ApiProperty() saidAt: string;
-  @ApiProperty() saidBy: string;
+  /**
+   * Who wrote it (2026-12-08, import-shown.ts): on the company's own screen only, and never a name of staff to the company.
+   * Every directory, finder and public page reads the card with no person's name on it — `saidByStaff` says staff wrote it.
+   */
+  @ApiPropertyOptional() saidBy?: string;
+  @ApiPropertyOptional() saidByStaff?: boolean;
   /** Said out loud on every screen that shows it: this is their claim and nobody checked it. */
   @ApiProperty() basis: string;
 }

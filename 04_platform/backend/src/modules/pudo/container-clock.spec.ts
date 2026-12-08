@@ -88,6 +88,19 @@ describe('warning about a box before its date, and never about what it costs', (
     expect((sent[0] as { link?: string }).link).toBe('/?import=imp_1');
   });
 
+  // 2026-12-08 — the staff-names sweep, family D, group 2: free days staff said for the importer are SeeBuyGet staff's in the
+  // notice both parties read, never a name of staff.
+  it('says SeeBuyGet staff recorded the free days where staff did, never their name', async () => {
+    const now = Date.now();
+    boxOut(12, -1, now);
+    boxes.claimFreeDays(NO, 'detention', 14, { entityId: importerId, by: 'Ops One', byStaff: true }, { importId: 'imp_1' }, now);
+    expect(await clocks.sweep(now)).toBe(2);
+    for (const s of sent) {
+      expect(s.body).toContain('14 free days SeeBuyGet staff recorded');
+      expect(s.body).not.toContain('Ops One');
+    }
+  });
+
   it('says nothing about money, overdue or not', async () => {
     const now = Date.now();
     boxOut(20, 14, now);

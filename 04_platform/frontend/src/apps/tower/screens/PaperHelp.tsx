@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { Icon, Sheet } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import type { RequiredPaperView } from '../imports';
+import { quoteWho } from '../../../shared/quote';
 
 /**
  * WHAT THE PAPER IS, AND THE WAY OFF THE LINE WHEN THE LIST IS EMPTY.
@@ -39,7 +40,7 @@ export function PaperHelp({ paper, hasPapers, onPutOnRecord }: { paper: Required
             <div class="cons__panelhead">
               <span class="cons__panelt">{t('tower.imports.helpWhat')}</span>
             </div>
-            <p class="cons__lede">{t('tower.imports.helpAsked', { who: paper.addedBy, when: new Date(paper.addedAt).toLocaleDateString(readerLocale()) })}</p>
+            <p class="cons__lede">{t('tower.imports.helpAsked', { who: quoteWho(paper.addedBy, paper.addedByStaff, t), when: new Date(paper.addedAt).toLocaleDateString(readerLocale()) })}</p>
             {paper.copies ? <p class="cons__lede">{t('tower.imports.helpCopies', { n: paper.copies })}</p> : null}
             {/* Their words where they wrote any; ours saying they wrote none, never ours pretending to be
                 theirs. */}

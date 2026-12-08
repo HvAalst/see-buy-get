@@ -257,6 +257,65 @@ describe('a customer’s business, over the wire', () => {
     expect(entityId).toBeTruthy();
   });
 
+  // 2026-12-08 — THE STAFF-NAMES SWEEP, family D, group 2: staff stand in for either party to an import, and for a carrier's
+  // register. Both parties read what was done and that SeeBuyGet staff did it — never who of staff; staff read the record whole.
+  it('reads an import staff worked on, its quotation and a carrier’s transit authority without the names of SeeBuyGet staff', async () => {
+    const STAFF = `Sam Staffer ${tag}`;
+    const importerOwner = await aPerson();
+    const importerMade = await http().post('/v1/sbg/business').set(bearer(importerOwner.token)).send({ name: `Awash Imports ${tag}`, country: 'ET', registrationNo: `REG-D2I-${tag}`, activities: ['importer'], yourName: 'Hana Importer' }).expect(201);
+    const importer = importerMade.body.token.access_token;
+    const importerId = importerMade.body.business.entityId;
+    const agentOwner = await aPerson();
+    const agentMade = await http().post('/v1/sbg/business').set(bearer(agentOwner.token)).send({ name: `Galafi Clearing ${tag}`, country: 'ET', registrationNo: `REG-D2A-${tag}`, activities: ['clearing_agent'], yourName: 'Yonas Agent' }).expect(201);
+    const agent = agentMade.body.token.access_token;
+    const agentId = agentMade.body.business.entityId;
+
+    const imp = (await http().post('/v1/sbg/imports').set(bearer(importer)).send({ goodsDescription: 'Pumps', originCountry: 'NL', destCountry: 'ET', destPort: 'Modjo dry port' }).expect(201)).body;
+    const at = `/v1/sbg/imports/${imp.importId}`;
+    // Staff stand in: for the importer to appoint the agent; for the agent to ask for a paper, quote and record a hold; for the
+    // importer to confirm the fee paid. Each answer staff get back carries the name.
+    const appointed = (await http().post(`${at}/appoint`).set(bearer(setupKey)).send({ agentEntityId: agentId, entityId: importerId, by: STAFF }).expect(201)).body;
+    expect(appointed.grants[0]).toMatchObject({ grantedBy: STAFF, grantedByStaff: true });
+    await http().post(`${at}/required`).set(bearer(setupKey)).send({ items: [{ label: 'Packing list' }], entityId: agentId, by: STAFF }).expect(201);
+    await http().post(`${at}/fee`).set(bearer(setupKey)).send({ amount: 3000, entityId: agentId, by: STAFF }).expect(201);
+    await http().post(`${at}/customs-holds`).set(bearer(setupKey)).send({ kind: 'queue', entityId: agentId, by: STAFF }).expect(201);
+    await http().post(`${at}/fee/accept`).set(bearer(importer)).send({}).expect(201);
+    const paidByStaff = (await http().post(`${at}/fee/status`).set(bearer(setupKey)).send({ status: 'paid', entityId: importerId, by: STAFF }).expect(201)).body;
+    expect(paidByStaff.fee).toMatchObject({ paidBy: STAFF, paidByStaff: true });
+
+    // Both parties read every act, and that staff did it — never who. Their own people they read by name.
+    for (const party of [importer, agent]) {
+      const read = (await http().get(at).set(bearer(party)).expect(200)).body;
+      expect(JSON.stringify(read)).not.toContain(STAFF);
+      expect(read.grants[0]).toMatchObject({ grantedByStaff: true });
+      expect(read.required[0]).toMatchObject({ label: 'Packing list', addedByStaff: true });
+      expect(read.customsHolds[0].accounts[0]).toMatchObject({ byStaff: true, stance: 'happened' });
+      expect(read.fee).toMatchObject({ createdByStaff: true, agreedBy: 'Hana Importer', paidByStaff: true, status: 'paid' });
+      const quote = (await http().get(`/v1/sbg/quotes/${read.fee.quoteId}`).set(bearer(party)).expect(200)).body;
+      expect(JSON.stringify(quote)).not.toContain(STAFF);
+      expect(quote.history.filter((h: { byStaff?: boolean }) => h.byStaff)).toHaveLength(2);
+      const rows = (await http().get('/v1/sbg/imports').set(bearer(party)).expect(200)).body;
+      expect(JSON.stringify(rows)).not.toContain(STAFF);
+    }
+    // A party's own answer to a write is read the same way.
+    const accepted = (await http().post(`${at}/fee/status`).set(bearer(importer)).send({ status: 'open' }).expect(201)).body;
+    expect(JSON.stringify(accepted)).not.toContain(STAFF);
+    // Staff read it whole.
+    const asStaff = (await http().get(at).set(bearer(setupKey)).expect(200)).body;
+    expect(asStaff.required[0]).toMatchObject({ addedBy: STAFF, addedByStaff: true });
+    expect(asStaff.customsHolds[0].accounts[0]).toMatchObject({ by: STAFF, byStaff: true });
+    expect(asStaff.fee.createdBy).toBe(STAFF);
+
+    // A carrier's transit authority is staff's to record and withdraw: a company reads what and when, never who.
+    const carrierDid = `did:sbg:carrier-d2-${tag}`;
+    await http().post(`/v1/sbg/carriers/${carrierDid}/transit-authorities`).set(bearer(setupKey)).send({ carrierDid, country: 'ET', reference: `TB-${tag}`, expiresAt: '2099-01-01', by: STAFF }).expect(201);
+    const register = (await http().get(`/v1/sbg/carriers/${carrierDid}/transit-authorities`).set(bearer(importer)).expect(200)).body;
+    expect(register.items[0]).toMatchObject({ reference: `TB-${tag}`, country: 'ET' });
+    expect(register.items[0].recordedBy).toBeUndefined();
+    expect(JSON.stringify(register)).not.toContain(STAFF);
+    expect((await http().get(`/v1/sbg/carriers/${carrierDid}/transit-authorities`).set(bearer(setupKey)).expect(200)).body.items[0].recordedBy).toBe(STAFF);
+  });
+
   it('emails a delivered load’s receipt to whoever posted it, shows its link on the load, and stops it when their address changes or they leave', async () => {
     const owner = await aPerson();
     const created = await http().post('/v1/sbg/business').set(bearer(owner.token)).send({ name: `Receipt Traders ${tag}`, country: 'KE', registrationNo: `REG11-${tag}`, activities: ['shipper'], yourName: 'Wambui Owner' }).expect(201);
@@ -468,6 +527,34 @@ describe('a customer’s business, over the wire', () => {
     const me = await http().get('/v1/sbg/business/me').set(bearer(biz)).expect(200);
     expect(me.body.check.state).toBe('verified');
     await http().get(`/v1/sbg/profiles/${me.body.handle ?? 'missing'}`).expect(200);
+
+    // 2026-12-08 — THE STAFF-NAMES SWEEP, family D, group 2: what the agent says it clears, and how to reach it, name no person
+    // on the public page or in the finder; the agent reads its own people by name and "SeeBuyGet staff" where staff wrote it.
+    const STAFF = `Sam Staffer ${tag}`;
+    await http().post(`/v1/sbg/entities/${entityId}/contact`).set(bearer(biz)).send({ phone: '+251911223344' }).expect(201);
+    const ownCard = (await http().get(`/v1/sbg/entities/${entityId}/contact`).set(bearer(biz)).expect(200)).body;
+    expect(ownCard.saidBy).toBeTruthy();
+    const finderRow = async () => (await http().get('/v1/sbg/agents/find').query({ country: 'ET' }).expect(200)).body.items.find((a: { entityId: string }) => a.entityId === entityId);
+    expect((await finderRow()).contact.phone).toBe('+251911223344');
+    expect((await finderRow()).contact.saidBy).toBeUndefined();
+    expect((await finderRow()).offer.saidBy).toBeUndefined();
+
+    const staffOffer = (await http().post(`/v1/sbg/entities/${entityId}/clearance-offer`).set(bearer(setupKey)).send({ specialisms: ['vehicles'], places: ['Djibouti'], entityId, by: STAFF }).expect(201)).body;
+    expect(staffOffer).toMatchObject({ saidBy: STAFF, saidByStaff: true });
+    await http().post(`/v1/sbg/entities/${entityId}/contact`).set(bearer(setupKey)).send({ phone: '+251911556677', by: STAFF }).expect(201);
+    const ownRecord = (await http().get(`/v1/sbg/entities/${entityId}/clearance-record`).set(bearer(biz)).expect(200)).body;
+    expect(ownRecord.offer).toMatchObject({ specialisms: ['vehicles'], saidByStaff: true });
+    expect(ownRecord.offer.saidBy).toBeUndefined();
+    const ownCardNow = (await http().get(`/v1/sbg/entities/${entityId}/contact`).set(bearer(biz)).expect(200)).body;
+    expect(ownCardNow).toMatchObject({ phone: '+251911556677', saidByStaff: true });
+    expect(ownCardNow.saidBy).toBeUndefined();
+    const page = (await http().get(`/v1/sbg/profiles/${me.body.handle}`).expect(200)).body;
+    expect(page.offer).toMatchObject({ saidByStaff: true });
+    expect(JSON.stringify(page)).not.toContain(STAFF);
+    expect(JSON.stringify(await finderRow())).not.toContain(STAFF);
+    // Staff read who of them wrote it.
+    expect((await http().get(`/v1/sbg/entities/${entityId}/contact`).set(bearer(setupKey)).expect(200)).body.saidBy).toBe(STAFF);
+    expect((await http().get(`/v1/sbg/entities/${entityId}/clearance-record`).set(bearer(setupKey)).expect(200)).body.offer.saidBy).toBe(STAFF);
   });
 
   it('orders under a standing contract: the fleet’s code links it, the order goes to that fleet alone, and ending it stops new ones', async () => {

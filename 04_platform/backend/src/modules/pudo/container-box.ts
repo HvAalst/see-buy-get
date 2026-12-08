@@ -160,6 +160,8 @@ export interface FreeDaysClaim {
   byEntityId: string;
   /** The person, by name, because a number with nobody's name on it gets treated as ours. */
   by: string;
+  /** SeeBuyGet staff said it for the importer (2026-12-08): the name is staff's alone to read (import-shown.ts). */
+  byStaff?: true;
   at: string;
 }
 
@@ -168,9 +170,15 @@ export interface BoxTimes {
   arrivedAt?: string;
   /** When it left the terminal gate. DERIVED from the road leg's pickup, which is the event we already own. */
   outGatedAt?: string;
-  ending?: { kind: BoxEnding; at: string; by: string; where?: string; note?: string };
+  ending?: { kind: BoxEnding; at: string; by: string; byStaff?: true; where?: string; note?: string };
   freeDays: FreeDaysClaim[];
 }
+
+/**
+ * Whose name a sentence of the clock says (2026-12-08): the person's — or "SeeBuyGet staff" where staff said it for a party,
+ * because the sentence is read whole by the importer and the agent and a name of staff is staff's alone (import-shown.ts).
+ */
+const whoSaid = (o: { by: string; byStaff?: true }): string => (o.byStaff ? 'SeeBuyGet staff' : o.by);
 
 export interface BoxClock {
   /** What is actually running. `stopped` has an ending; `unknown` has neither an arrival nor an out-gate. */
@@ -182,6 +190,8 @@ export interface BoxClock {
   /** The claim in force for the clock that is running, and whose it is. */
   freeDays?: number;
   freeDaysBy?: string;
+  /** SeeBuyGet staff said the figure for the importer (2026-12-08). */
+  freeDaysByStaff?: true;
   freeDaysAt?: string;
   /** DERIVED, never stored: a stored due-date goes stale in silence the moment the claim is corrected. */
   dueBackAt?: string;
@@ -226,14 +236,14 @@ export function boxClock(times: BoxTimes, now: number): BoxClock {
         kind: 'stopped',
         overdue: false,
         ...(demurrageDays != null ? { demurrageDays } : {}),
-        basis: `Bought out of the line's fleet on ${day(times.ending.at)}, recorded by ${times.ending.by}. No return is owed and no clock runs — containers are traded goods, and this one was sold.`,
+        basis: `Bought out of the line's fleet on ${day(times.ending.at)}, recorded by ${whoSaid(times.ending)}. No return is owed and no clock runs — containers are traded goods, and this one was sold.`,
       };
     }
     return {
       kind: 'stopped',
       overdue: false,
       ...(demurrageDays != null ? { demurrageDays } : {}),
-      basis: `Returned ${times.ending.where ? `to ${times.ending.where} ` : ''}on ${day(times.ending.at)}, recorded by ${times.ending.by}${held != null ? `, ${held} day${held === 1 ? '' : 's'} after it left the terminal` : ''}.${stood}`,
+      basis: `Returned ${times.ending.where ? `to ${times.ending.where} ` : ''}on ${day(times.ending.at)}, recorded by ${whoSaid(times.ending)}${held != null ? `, ${held} day${held === 1 ? '' : 's'} after it left the terminal` : ''}.${stood}`,
     };
   }
 
@@ -271,6 +281,7 @@ export function boxClock(times: BoxTimes, now: number): BoxClock {
     daysElapsed,
     freeDays: claim.days,
     freeDaysBy: claim.by,
+    ...(claim.byStaff ? { freeDaysByStaff: true as const } : {}),
     freeDaysAt: claim.at,
     dueBackAt,
     daysLeft,
@@ -278,8 +289,8 @@ export function boxClock(times: BoxTimes, now: number): BoxClock {
     ...(demurrageDays != null ? { demurrageDays } : {}),
     basis:
       daysLeft < 0
-        ? `${which} ran out on ${day(dueBackAt)}: day ${daysElapsed} of ${claim.days} free days, ${-daysLeft} over. The ${claim.days} figure is ${claim.by}'s, from their contract with the line — we carry it and count, and what it costs is between them.${stood}`
-        : `${which} since ${day(since)}: day ${daysElapsed} of the ${claim.days} free days ${claim.by} says it was given, due back ${day(dueBackAt)}. That figure is theirs, from a contract we have not seen.${stood}`,
+        ? `${which} ran out on ${day(dueBackAt)}: day ${daysElapsed} of ${claim.days} free days, ${-daysLeft} over. The ${claim.days} figure is ${whoSaid(claim)}'s, from their contract with the line — we carry it and count, and what it costs is between them.${stood}`
+        : `${which} since ${day(since)}: day ${daysElapsed} of the ${claim.days} free days ${whoSaid(claim)} says it was given, due back ${day(dueBackAt)}. That figure is theirs, from a contract we have not seen.${stood}`,
   };
 }
 
@@ -427,6 +438,8 @@ export type ConditionStance = (typeof CONDITION_STANCES)[number];
 export interface InterchangeAccount {
   /** A person's name, or — for the account DERIVED from a leg — the leg that carries the photograph. */
   by: string;
+  /** SeeBuyGet staff said it for a party (2026-12-08): the name is staff's alone to read (import-shown.ts). */
+  byStaff?: true;
   /** The company, where a party recorded it. Absent on the derived account: a leg is not a company. */
   byEntityId?: string;
   at: string;

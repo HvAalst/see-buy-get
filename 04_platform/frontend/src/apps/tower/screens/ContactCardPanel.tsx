@@ -5,6 +5,7 @@ import { useT } from '../../../shared/i18n';
 import { ConsoleFold } from '../ConsoleFold';
 import { addClosedDate, closedDateWords, contactFold, ownHoursOf, removeClosedDate, visitorsPerHourOf, windowOk, type ClosedDate, type VisitWindow } from '../contactCard';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import { quoteWho } from '../../../shared/quote';
 import type { SbgError } from '../../../lib/sbg';
 
 export interface ContactCardView {
@@ -25,7 +26,12 @@ export interface ContactCardView {
   closedDates?: ClosedDate[];
   visitorsPerHour?: number;
   saidAt: string;
-  saidBy: string;
+  /**
+   * 2026-12-08 — who of the company wrote it: on its own card, and to staff (the staff-names sweep, family D). Absent where
+   * SeeBuyGet staff wrote it for the company (`saidByStaff`), and on every published card, which names no person.
+   */
+  saidBy?: string;
+  saidByStaff?: boolean;
   basis: string;
 }
 
@@ -165,7 +171,7 @@ export function ContactCardPanel({
       title={t('tower.contact.title')}
       hint={said.hint}
       open={said.open}
-      aside={card ? <span class="ctag ctag--quiet">{t('tower.contact.saidBy', { by: card.saidBy, d: card.saidAt.slice(0, 10) })}</span> : null}
+      aside={card ? <span class="ctag ctag--quiet">{t('tower.contact.saidBy', { by: quoteWho(card.saidBy, card.saidByStaff, t), d: card.saidAt.slice(0, 10) })}</span> : null}
     >
       <p class="cons__lede">{t('tower.contact.hint')}</p>
 

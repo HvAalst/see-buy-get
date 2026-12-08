@@ -51,6 +51,8 @@ import { modeOf } from './import.types';
 import { airAgenciesOf, airArrivalSaid, airArrivalWarning, airReleaseGaps, airReleaseGapItems, airReleaseGapsSaid, airStorageClock, releaseRefusal, vetAgencyOf, type AirReleaseStep, type ImportAir, type ImportAirView } from './air-release.types';
 import { animalWords, CHICK_WINDOW_H, liveAnimalsOf, type LiveAnimalsDto } from './live-animals.types';
 import { ContactCardService } from './contact-card.service';
+import { offerShown, sign, signed, type ImportHand } from './import-shown';
+import { handOf } from './hub-floor-shown';
 import { airlineOfPrefix, airportCountry, airRegimeOf, awbDigits, awbProblem, checkAirWaybill, damageNoticeDays, formatAwb } from '../../foundation/carriage-law/air';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
@@ -238,7 +240,9 @@ export class ImportService {
    * another in a single call, and the importer would never be shown the moment where the first agent
    * stopped being able to read their invoices.
    */
-  appoint(importId: string, agentEntityId: string, actorEntityId: string, by: string, now = Date.now()): ImportDetail {
+  appoint(importId: string, agentEntityId: string, actorEntityId: string, hand: ImportHand, now = Date.now()): ImportDetail {
+    // 2026-12-08 — the name, with staff marked where an operator appointed for the importer (import-shown.ts).
+    const by = handOf(hand).name;
     const consignment = this.requireImport(importId);
     this.requireImporter(consignment, actorEntityId);
     const agent = this.entities.get(agentEntityId);
@@ -261,7 +265,7 @@ export class ImportService {
         ownerEntityId: consignment.importerEntityId,
         readerEntityId: agent.entityId,
         ...(scope === 'consignment' ? { importId: consignment.importId } : {}),
-        grantedBy: by,
+        ...signed('grantedBy', hand),
         grantedAt: at,
       };
       this.grants.set(grant.grantId, grant);
@@ -290,7 +294,7 @@ export class ImportService {
    * importer back where they started with the next agent. Their papers, however, are gone from that agent's
    * reach on the same call.
    */
-  revoke(importId: string, actorEntityId: string, by: string, reason?: string, now = Date.now()): ImportDetail {
+  revoke(importId: string, actorEntityId: string, by: ImportHand, reason?: string, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
     this.requireImporter(consignment, actorEntityId);
     if (!consignment.agentEntityId) throw refused('INVALID_STATE', said('refuse.import.noAgentIsAppointedOn', { code: consignment.code }));
@@ -308,7 +312,8 @@ export class ImportService {
     );
     for (const grant of this.liveGrants(consignment.importerEntityId, consignment.agentEntityId, consignment.importId)) {
       if (grant.scope === 'company' && stillClearing) continue;
-      Object.assign(grant, { revokedBy: by, revokedAt: at, ...(reason?.trim() ? { revokedReason: reason.trim() } : {}) });
+      sign(grant, 'revokedBy', by);
+      Object.assign(grant, { revokedAt: at, ...(reason?.trim() ? { revokedReason: reason.trim() } : {}) });
       this.grants.set(grant.grantId, grant);
     }
     // Its fee stays between the two of them, on the record of the appointment that ended; the next agent quotes its own.
@@ -341,7 +346,7 @@ export class ImportService {
     importId: string,
     agentEntityId: string,
     items: Array<{ key?: string; label?: string; copies?: number; note?: string }>,
-    by: string,
+    by: ImportHand,
     now = Date.now(),
   ): ImportDetail {
     const consignment = this.requireImport(importId);
@@ -369,14 +374,15 @@ export class ImportService {
         label,
         ...(item.copies != null ? { copies: item.copies } : {}),
         ...(item.note?.trim() ? { note: item.note.trim() } : {}),
-        addedBy: kept?.addedBy ?? by,
+        // Who added it, with its staff mark (2026-12-08): carried across a republish as it was, mark and all.
+        ...(kept ? { addedBy: kept.addedBy, ...(kept.addedByStaff ? { addedByStaff: true } : {}) } : signed('addedBy', by)),
         addedAt: kept?.addedAt ?? at,
         // Only what the IMPORTER did, and the decision that followed it, carries across a republish. The
         // agent's own wording is authoritative every time they publish — which is what makes republishing
         // without a copy count really drop the copy count, rather than leaving yesterday's number in place.
-        ...(kept?.documentId ? { documentId: kept.documentId, suppliedAt: kept.suppliedAt, suppliedBy: kept.suppliedBy } : {}),
-        ...(kept?.acceptedAt ? { acceptedAt: kept.acceptedAt, acceptedBy: kept.acceptedBy } : {}),
-        ...(kept?.rejectedAt ? { rejectedAt: kept.rejectedAt, rejectedBy: kept.rejectedBy, rejectionReason: kept.rejectionReason } : {}),
+        ...(kept?.documentId ? { documentId: kept.documentId, suppliedAt: kept.suppliedAt, suppliedBy: kept.suppliedBy, ...(kept.suppliedByStaff ? { suppliedByStaff: true } : {}) } : {}),
+        ...(kept?.acceptedAt ? { acceptedAt: kept.acceptedAt, acceptedBy: kept.acceptedBy, ...(kept.acceptedByStaff ? { acceptedByStaff: true } : {}) } : {}),
+        ...(kept?.rejectedAt ? { rejectedAt: kept.rejectedAt, rejectedBy: kept.rejectedBy, ...(kept.rejectedByStaff ? { rejectedByStaff: true } : {}), rejectionReason: kept.rejectionReason } : {}),
       });
       if (!kept) this.observe(consignment, key, label, agentEntityId, at);
     }
@@ -396,7 +402,7 @@ export class ImportService {
    * fresh look, and carrying the old rejection forward would show the importer a refusal of a document
    * nobody had read.
    */
-  supply(importId: string, actorEntityId: string, key: string, documentId: string, by: string, now = Date.now()): ImportDetail {
+  supply(importId: string, actorEntityId: string, key: string, documentId: string, by: ImportHand, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
     this.requireImporter(consignment, actorEntityId);
     const line = this.requireLine(consignment, key);
@@ -408,11 +414,14 @@ export class ImportService {
     if (document.status === 'rejected') {
       throw refused('INVALID_STATE', document.rejectionReason ? said('refuse.import.paperRejectedOnYourRecordWhy', { title: document.title, why: document.rejectionReason }) : said('refuse.import.paperRejectedOnYourRecord', { title: document.title }));
     }
-    Object.assign(line, { documentId: document.documentId, suppliedAt: new Date(now).toISOString(), suppliedBy: by });
+    Object.assign(line, { documentId: document.documentId, suppliedAt: new Date(now).toISOString() });
+    sign(line, 'suppliedBy', by);
     delete line.acceptedAt;
     delete line.acceptedBy;
+    delete line.acceptedByStaff;
     delete line.rejectedAt;
     delete line.rejectedBy;
+    delete line.rejectedByStaff;
     delete line.rejectionReason;
     this.imports.set(consignment.importId, consignment);
     return this.detail(consignment.importId, actorEntityId);
@@ -425,7 +434,7 @@ export class ImportService {
    * the importer hears it here, from their own agent's screen, and not from a counter clerk with the
    * container already on the quay.
    */
-  accept(importId: string, agentEntityId: string, key: string, by: string, now = Date.now()): ImportDetail {
+  accept(importId: string, agentEntityId: string, key: string, by: ImportHand, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
     this.requireAgent(consignment, agentEntityId);
     const line = this.requireLine(consignment, key);
@@ -437,24 +446,28 @@ export class ImportService {
     if (expired(document, now)) {
       throw refused('INVALID_STATE', said('refuse.import.expiredOnItCannotBe', { title: document.title, expiresAt: dayShown(document.expiresAt!, document.expiresAt!) }));
     }
-    Object.assign(line, { acceptedAt: new Date(now).toISOString(), acceptedBy: by });
+    Object.assign(line, { acceptedAt: new Date(now).toISOString() });
+    sign(line, 'acceptedBy', by);
     delete line.rejectedAt;
     delete line.rejectedBy;
+    delete line.rejectedByStaff;
     delete line.rejectionReason;
     this.imports.set(consignment.importId, consignment);
     return this.detail(consignment.importId, agentEntityId);
   }
 
   /** Send one back, always with a reason — the same bargain a rejected company document makes. */
-  reject(importId: string, agentEntityId: string, key: string, by: string, reason?: string, now = Date.now()): ImportDetail {
+  reject(importId: string, agentEntityId: string, key: string, by: ImportHand, reason?: string, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
     this.requireAgent(consignment, agentEntityId);
     const line = this.requireLine(consignment, key);
     if (!line.documentId) throw refused('INVALID_STATE', said('refuse.import.nothingHasBeenSuppliedFor', { label: line.label }));
     if (!reason?.trim()) throw refused('FIELD_REQUIRED', said('refuse.import.sayWhyAnImporterCannot'));
-    Object.assign(line, { rejectedAt: new Date(now).toISOString(), rejectedBy: by, rejectionReason: reason.trim() });
+    Object.assign(line, { rejectedAt: new Date(now).toISOString(), rejectionReason: reason.trim() });
+    sign(line, 'rejectedBy', by);
     delete line.acceptedAt;
     delete line.acceptedBy;
+    delete line.acceptedByStaff;
     this.imports.set(consignment.importId, consignment);
     return this.detail(consignment.importId, agentEntityId);
   }
@@ -1143,11 +1156,12 @@ export class ImportService {
    * agent's advertisement is, kept rather than overwritten, and the countdown that uses it says whose
    * number it is on every screen that shows it.
    */
-  claimBoxFreeDays(importId: string, actorEntityId: string, kind: FreeDayKind, days: number, by: string, now = Date.now()): ImportDetail {
+  claimBoxFreeDays(importId: string, actorEntityId: string, kind: FreeDayKind, days: number, by: ImportHand, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
     this.requireImporter(consignment, actorEntityId);
     const containerNo = this.requireBox(consignment);
-    this.boxes.claimFreeDays(containerNo, kind, days, { entityId: consignment.importerEntityId, by }, { importId }, now);
+    const hand = handOf(by);
+    this.boxes.claimFreeDays(containerNo, kind, days, { entityId: consignment.importerEntityId, by: hand.name, ...(hand.byStaff ? { byStaff: true } : {}) }, { importId }, now);
     return this.detail(consignment.importId, actorEntityId);
   }
 
@@ -1169,13 +1183,13 @@ export class ImportService {
     actorEntityId: string,
     kind: BoxEnding,
     input: { at?: string; where?: string; note?: string },
-    by: string,
+    by: ImportHand,
     now = Date.now(),
   ): ImportDetail {
     const consignment = this.requireImport(importId);
     this.requireBoxParty(consignment, actorEntityId);
     const containerNo = this.requireBox(consignment);
-    this.boxes.end(containerNo, kind, input, by, { importId }, now);
+    this.boxes.end(containerNo, kind, input, handOf(by), { importId }, now);
     return this.detail(consignment.importId, actorEntityId);
   }
 
@@ -1315,9 +1329,10 @@ export class ImportService {
     actorEntityId: string,
     byDid: string,
     input: { side: InterchangeSide; stance: ConditionStance; note?: string; photoIds?: string[] },
-    by: string,
+    hand: ImportHand,
     now = Date.now(),
   ): ImportDetail {
+    const { name: by, byStaff } = handOf(hand);
     const consignment = this.requireImport(importId);
     this.requireBoxParty(consignment, actorEntityId);
     const containerNo = this.requireBox(consignment);
@@ -1325,7 +1340,7 @@ export class ImportService {
     const photoRefs = (input.photoIds ?? []).slice(0, 6);
     for (const id of photoRefs) this.media.requireHeld(id, byDid, { type: 'box', id: containerNo }, 'photoIds');
     for (const id of photoRefs) this.media.adopt(id, byDid, { type: 'box', id: containerNo }, 'interchange');
-    this.boxes.recordInterchange(containerNo, input.side, { by, byEntityId: actorEntityId, stance: input.stance, note: input.note, photoRefs }, { importId }, now);
+    this.boxes.recordInterchange(containerNo, input.side, { by, ...(byStaff ? { byStaff } : {}), byEntityId: actorEntityId, stance: input.stance, note: input.note, photoRefs }, { importId }, now);
     return this.detail(consignment.importId, actorEntityId);
   }
 
@@ -1396,7 +1411,7 @@ export class ImportService {
     importId: string,
     actorEntityId: string,
     input: { kind: CustomsHoldKind; at?: string; note?: string },
-    by: string,
+    by: ImportHand,
     now = Date.now(),
   ): ImportDetail {
     const consignment = this.requireImport(importId);
@@ -1411,7 +1426,7 @@ export class ImportService {
       at,
       recordedBy: actorEntityId,
       recordedAt: new Date(now).toISOString(),
-      accounts: [{ by, at: new Date(now).toISOString(), stance: 'happened', ...(input.note?.trim() ? { note: input.note.trim() } : {}) }],
+      accounts: [{ ...signed('by', by), at: new Date(now).toISOString(), stance: 'happened', ...(input.note?.trim() ? { note: input.note.trim() } : {}) }],
     };
     consignment.customsHolds = [...(consignment.customsHolds ?? []), hold];
     this.imports.set(consignment.importId, consignment);
@@ -1426,7 +1441,8 @@ export class ImportService {
    * One account per party per hold — somebody who says the same thing twice has not become two witnesses,
    * and changing their mind replaces what they said rather than adding to it.
    */
-  answerCustomsHold(importId: string, actorEntityId: string, holdId: string, stance: HoldStance, note: string | undefined, by: string, now = Date.now()): ImportDetail {
+  answerCustomsHold(importId: string, actorEntityId: string, holdId: string, stance: HoldStance, note: string | undefined, hand: ImportHand, now = Date.now()): ImportDetail {
+    const by = handOf(hand).name;
     const consignment = this.requireImport(importId);
     const side = this.sideOf(consignment, actorEntityId);
     if (side === 'onlooker') throw refused('NOT_FOUND', said('refuse.import.noSuchConsignment'));
@@ -1436,7 +1452,7 @@ export class ImportService {
     if (stance === 'disputed' && !note?.trim()) {
       throw refused('FIELD_REQUIRED', said('refuse.import.sayWhatYouSayHappened'));
     }
-    const entry = { by, at: new Date(now).toISOString(), stance, ...(note?.trim() ? { note: note.trim() } : {}) };
+    const entry = { ...signed('by', hand), at: new Date(now).toISOString(), stance, ...(note?.trim() ? { note: note.trim() } : {}) };
     const existing = hold.accounts.findIndex((a) => a.by === by);
     if (existing >= 0) hold.accounts[existing] = entry;
     else hold.accounts.push(entry);
@@ -1662,7 +1678,7 @@ export class ImportService {
    * Theirs to write and theirs to change. We keep the date, because a claim made two years ago and never
    * revisited is weaker than one made last week, and a reader is entitled to tell them apart.
    */
-  setOffer(entityId: string, input: { specialisms: string[]; places?: string[]; words?: string }, by: string, now = Date.now()): ClearanceOffer {
+  setOffer(entityId: string, input: { specialisms: string[]; places?: string[]; words?: string }, by: ImportHand, now = Date.now()): ClearanceOffer {
     this.entities.get(entityId); // a company that does not exist cannot advertise
     const specialisms = [...new Set(input.specialisms ?? [])].filter((s): s is ClearanceSpecialism => (CLEARANCE_SPECIALISMS as readonly string[]).includes(s));
     if (!specialisms.length) {
@@ -1675,7 +1691,8 @@ export class ImportService {
       places,
       ...(input.words?.trim() ? { words: input.words.trim().slice(0, 600) } : {}),
       saidAt: new Date(now).toISOString(),
-      saidBy: by,
+      // 2026-12-08 — staff marked where an operator wrote it for the company: the name is staff's alone (import-shown.ts).
+      ...signed('saidBy', by),
     };
     this.offers.set(entityId, offer);
     return offer;
@@ -1739,7 +1756,8 @@ export class ImportService {
           entityId,
           name: entity.name,
           ...(entity.jurisdiction ? { country: entity.jurisdiction } : {}),
-          ...(offer ? { offer } : {}),
+          // A finder anybody may read names no person (2026-12-08): the company said it, or SeeBuyGet staff did (import-shown.ts).
+          ...(offer ? { offer: offerShown(offer, 'public') } : {}),
           appointed: record.appointed,
           cleared: record.cleared,
           thin: record.thin,
@@ -1812,7 +1830,7 @@ export class ImportService {
     agentEntityId: string,
     amount: number,
     note: string | undefined,
-    by: string,
+    by: ImportHand,
     now = Date.now(),
     opts: { currency?: string; reference?: string } = {},
   ): ImportDetail {
@@ -1833,7 +1851,7 @@ export class ImportService {
         note,
         reference: opts.reference,
       },
-      by,
+      handOf(by),
       now,
     );
     const first = consignment.fee?.quoteId === quote.quoteId ? consignment.fee.quotedAt : new Date(now).toISOString();
@@ -1843,12 +1861,12 @@ export class ImportService {
   }
 
   /** The importer agrees the figure. Nothing moves — agreeing is not paying. */
-  acceptFee(importId: string, actorEntityId: string, by: string, now = Date.now()): ImportDetail {
+  acceptFee(importId: string, actorEntityId: string, by: ImportHand, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
     this.requireImporter(consignment, actorEntityId);
     const quote = this.feeOf(consignment);
     if (!quote) throw refused('INVALID_STATE', said('refuse.import.noFeeHasBeenQuoted', { code: consignment.code }));
-    this.quotes.agree(quote.quoteId, { name: by, entityId: actorEntityId }, now);
+    this.quotes.agree(quote.quoteId, { ...handOf(by), entityId: actorEntityId }, now);
     return this.detail(consignment.importId, actorEntityId);
   }
 
@@ -1856,14 +1874,14 @@ export class ImportService {
    * PAID, OR BACK TO OPEN — the importer or the agent says so, by name, with whatever reference they give. A record of
    * what a party confirmed; nothing is received, held or owed by us.
    */
-  setFeeStatus(importId: string, actorEntityId: string, status: 'open' | 'paid', by: string, reference?: string, now = Date.now()): ImportDetail {
+  setFeeStatus(importId: string, actorEntityId: string, status: 'open' | 'paid', by: ImportHand, reference?: string, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
     if (actorEntityId !== consignment.importerEntityId && actorEntityId !== consignment.agentEntityId) {
       throw refused('FORBIDDEN', said('refuse.import.onlyTheImporterOrThe2'));
     }
     const quote = this.feeOf(consignment);
     if (!quote) throw refused('INVALID_STATE', said('refuse.import.noFeeHasBeenQuoted', { code: consignment.code }));
-    this.quotes.setStatus(quote.quoteId, status, { name: by, entityId: actorEntityId }, reference, now);
+    this.quotes.setStatus(quote.quoteId, status, { ...handOf(by), entityId: actorEntityId }, reference, now);
     return this.detail(consignment.importId, actorEntityId);
   }
 
@@ -2044,14 +2062,16 @@ export class ImportService {
    *
    * Idempotent: saying it twice is somebody making sure, not a second release.
    */
-  recordRelease(importId: string, actorEntityId: string, by: string, now = Date.now()): ImportDetail {
+  recordRelease(importId: string, actorEntityId: string, by: ImportHand, now = Date.now()): ImportDetail {
     const consignment = this.requireImport(importId);
     if (consignment.agentEntityId !== actorEntityId) {
       throw refused('FORBIDDEN', said('refuse.import.onlyTheAppointedClearingAgent'));
     }
-    if (!by?.trim()) throw refused('FIELD_REQUIRED', said('refuse.import.sayWhoIsRecordingThe'));
+    const hand = handOf(by);
+    if (!hand.name) throw refused('FIELD_REQUIRED', said('refuse.import.sayWhoIsRecordingThe'));
     if (!consignment.releasedAt) {
-      Object.assign(consignment, { releasedAt: new Date(now).toISOString(), releasedBy: by.trim() });
+      // 2026-12-08 — staff marked where an operator recorded it for the agent: the name is staff's alone (import-shown.ts).
+      Object.assign(consignment, { releasedAt: new Date(now).toISOString(), ...signed('releasedBy', hand) });
       this.imports.set(consignment.importId, consignment);
     }
     return this.detail(consignment.importId, actorEntityId);
@@ -2156,7 +2176,7 @@ export class ImportService {
       feeState: feeStateOf(this.feeOf(consignment)),
       ...(consignment.roadFreightCode ? { roadFreightCode: consignment.roadFreightCode } : {}),
       ...(consignment.bondedFreightId ? { bondedFreightId: consignment.bondedFreightId, bondedFreightCode: consignment.bondedFreightCode } : {}),
-      ...(consignment.releasedAt ? { releasedAt: consignment.releasedAt, releasedBy: consignment.releasedBy } : {}),
+      ...(consignment.releasedAt ? { releasedAt: consignment.releasedAt, releasedBy: consignment.releasedBy, ...(consignment.releasedByStaff ? { releasedByStaff: true } : {}) } : {}),
       createdAt: consignment.createdAt,
     };
   }

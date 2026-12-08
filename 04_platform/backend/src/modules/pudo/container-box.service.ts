@@ -144,6 +144,8 @@ export interface BoxView {
   returnedAt?: string;
   ending?: BoxEnding;
   endedBy?: string;
+  /** SeeBuyGet staff recorded the ending for a party (2026-12-08): the name is staff's alone (import-shown.ts). */
+  endedByStaff?: true;
   endedWhere?: string;
   /** Y2 — the leg taking it home, once one is posted, and where it is up to. */
   returnLegCode?: string;
@@ -283,13 +285,13 @@ export class ContainerBoxService {
   }
 
   /** The importer's claim about their own contract. Kept, never replaced: a correction is a second claim. */
-  claimFreeDays(rawNo: string, kind: FreeDayKind, days: number, claimant: { entityId: string; by: string }, opts: { importId?: string } = {}, now = Date.now()): BoxView {
+  claimFreeDays(rawNo: string, kind: FreeDayKind, days: number, claimant: { entityId: string; by: string; byStaff?: boolean }, opts: { importId?: string } = {}, now = Date.now()): BoxView {
     const box = this.require(rawNo);
     const term = this.openTerm(box, opts.importId);
     if (!Number.isInteger(days) || days < 0 || days > 365) {
       throw refused('VALIDATION_FAILED', said('refuse.containerBox.freeDaysIsAWhole'));
     }
-    const claim: FreeDaysClaim = { kind, days, byEntityId: claimant.entityId, by: claimant.by, at: new Date(now).toISOString() };
+    const claim: FreeDaysClaim = { kind, days, byEntityId: claimant.entityId, by: claimant.by, ...(claimant.byStaff ? { byStaff: true as const } : {}), at: new Date(now).toISOString() };
     term.freeDays.push(claim);
     this.boxes.set(box.containerNo, box);
     return this.viewOf(box.containerNo, now)!;
@@ -303,7 +305,9 @@ export class ContainerBoxService {
    * is never coming back and must never read as overdue. Both are recorded as facts, with a name and a
    * date, because the alternative is somebody silencing an alarm and the record remembering nothing.
    */
-  end(rawNo: string, kind: BoxEnding, input: { at?: string; where?: string; note?: string }, by: string, opts: { importId?: string } = {}, now = Date.now()): BoxView {
+  end(rawNo: string, kind: BoxEnding, input: { at?: string; where?: string; note?: string }, hand: string | { name: string; byStaff?: boolean }, opts: { importId?: string } = {}, now = Date.now()): BoxView {
+    const by = typeof hand === 'string' ? hand : hand.name;
+    const byStaff = typeof hand === 'object' && hand.byStaff;
     const box = this.require(rawNo);
     const term = this.openTerm(box, opts.importId);
     const at = input.at ? Date.parse(input.at) : now;
@@ -313,6 +317,7 @@ export class ContainerBoxService {
       kind,
       at: new Date(at).toISOString(),
       by,
+      ...(byStaff ? { byStaff: true as const } : {}),
       ...(input.where?.trim() ? { where: input.where.trim() } : {}),
       ...(input.note?.trim() ? { note: input.note.trim().slice(0, 500) } : {}),
     };
@@ -333,7 +338,7 @@ export class ContainerBoxService {
   recordInterchange(
     rawNo: string,
     side: InterchangeSide,
-    account: { by: string; byEntityId: string; stance: ConditionStance; note?: string; photoRefs?: string[] },
+    account: { by: string; byStaff?: boolean; byEntityId: string; stance: ConditionStance; note?: string; photoRefs?: string[] },
     opts: { importId?: string } = {},
     now = Date.now(),
   ): BoxView {
@@ -343,6 +348,7 @@ export class ContainerBoxService {
     term.interchange = term.interchange ?? { out: [], in: [] };
     const mine: InterchangeAccount = {
       by: account.by,
+      ...(account.byStaff ? { byStaff: true as const } : {}),
       byEntityId: account.byEntityId,
       at: new Date(now).toISOString(),
       stance: account.stance,
@@ -414,7 +420,7 @@ export class ContainerBoxService {
       ...(times.arrivedAt ? { arrivedAt: times.arrivedAt } : {}),
       ...(times.outGatedAt ? { outGatedAt: times.outGatedAt } : {}),
       ...(times.ending?.kind === 'returned' ? { returnedAt: times.ending.at } : {}),
-      ...(times.ending ? { ending: times.ending.kind, endedBy: times.ending.by } : {}),
+      ...(times.ending ? { ending: times.ending.kind, endedBy: times.ending.by, ...(times.ending.byStaff ? { endedByStaff: true as const } : {}) } : {}),
       ...(times.ending?.where ? { endedWhere: times.ending.where } : {}),
       ...(home ? { returnLegCode: home.code, returnLegState: home.state } : {}),
       ...(home?.empty ? { returnEmpty: true } : {}),

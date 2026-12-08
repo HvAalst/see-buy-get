@@ -5,6 +5,7 @@ import { EntityService } from '../../foundation/entity/entity.service';
 import { refused } from './notice-words/refuse';
 import { day as dayShown, said, type Said, type SayValue } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
+import { contactShown } from './import-shown';
 
 /**
  * HOW TO REACH A COMPANY — their own entry, written by them, changed by them.
@@ -162,7 +163,12 @@ export interface ContactCard {
   visitorsPerHour?: number;
   saidAt: string;
   saidBy: string;
+  /** SeeBuyGet staff wrote it for the company (2026-12-08): the name is staff's alone to read (import-shown.ts). */
+  saidByStaff?: true;
 }
+
+/** A card as a directory, a finder and a public page read it: no desk number, and no person's name (2026-12-08). */
+export type PublishedContactCard = Omit<ContactCard, 'saidBy' | 'deskPhone'>;
 
 export const CONTACT_BASIS =
   'Written by the company itself and never verified by us — we do not ring the number, write to the address or open the site. The shape is checked; the choice is theirs.';
@@ -209,7 +215,7 @@ export class ContactCardService {
   set(
     entityId: string,
     patch: { contactName?: string; phone?: string; phoneAlt?: string; deskPhone?: string; email?: string; website?: string; address?: string; hours?: string; visitDays?: string[]; visitFrom?: string; visitTo?: string; visitHoursByDay?: Record<string, { from?: string; to?: string } | null>; closedDates?: ClosedDate[]; visitorsPerHour?: number | null },
-    by: string,
+    hand: string | { name: string; byStaff?: boolean },
     now = Date.now(),
   ): ContactCard {
     const company = this.entities.get(entityId);
@@ -218,8 +224,11 @@ export class ContactCardService {
       entityId: company.entityId,
       ...(current ?? {}),
       saidAt: new Date(now).toISOString(),
-      saidBy: by,
+      saidBy: typeof hand === 'string' ? hand : hand.name,
     };
+    // 2026-12-08 — who wrote it last, by side: staff marked where an operator wrote it for the company (import-shown.ts).
+    if (typeof hand === 'object' && hand.byStaff) card.saidByStaff = true;
+    else delete card.saidByStaff;
 
     const put = (key: 'contactName' | 'phone' | 'phoneAlt' | 'deskPhone' | 'email' | 'website' | 'address' | 'hours', raw: string | undefined, max: number, check?: (v: string) => boolean, why?: Said) => {
       if (raw === undefined) return; // absent means UNCHANGED, which is what makes this a merge
@@ -334,13 +343,17 @@ export class ContactCardService {
     return card;
   }
 
-  /** The card as every directory and public page reads it: without the desk number, which is for drivers on the road. */
-  of(entityId: string): ContactCard | undefined {
+  /**
+   * The card as every directory and public page reads it: without the desk number, which is for drivers on the road —
+   * and (2026-12-08, the staff-names sweep) without the name of whoever wrote it. A published card names no person: the
+   * company wrote it, or SeeBuyGet staff did (`saidByStaff`), and when is all a stranger needs (contactShown).
+   */
+  of(entityId: string): PublishedContactCard | undefined {
     const card = this.cards.get(entityId);
     if (!card) return undefined;
-    const published = { ...card };
+    const published: Partial<ContactCard> = contactShown(card, 'public');
     delete published.deskPhone;
-    return published;
+    return published as PublishedContactCard;
   }
 
   /** The whole card, desk number included: for the company's own screen that edits it. */

@@ -138,6 +138,22 @@ describe('the clock on a box, in dates and never in money', () => {
     expect(clock.basis).toContain('21 days after it left');
   });
 
+  // 2026-12-08 — the staff-names sweep, family D, group 2: a figure or a return staff said for a party is "SeeBuyGet staff" in the
+  // sentence every reader is shown; the name stays in the field, which a party reads without (import-shown.ts).
+  it('says SeeBuyGet staff, never a name of staff, where staff said the free days or recorded the return', () => {
+    const counting = boxClock(times({ outGatedAt: ago(10), freeDays: [{ ...claim('detention', 14, 'Ops One'), byStaff: true }] }), NOW);
+    expect(counting).toMatchObject({ freeDaysBy: 'Ops One', freeDaysByStaff: true });
+    expect(counting.basis).toContain('SeeBuyGet staff says it was given');
+    expect(counting.basis).not.toContain('Ops One');
+    const over = boxClock(times({ outGatedAt: ago(20), freeDays: [{ ...claim('detention', 14, 'Ops One'), byStaff: true }] }), NOW);
+    expect(over.basis).not.toContain('Ops One');
+    const returned = boxClock(times({ outGatedAt: ago(25), ending: { kind: 'returned', at: ago(4), by: 'Ops One', byStaff: true } }), NOW);
+    expect(returned.basis).toContain('recorded by SeeBuyGet staff');
+    expect(returned.basis).not.toContain('Ops One');
+    // A party's own person stays named, and carries no mark.
+    expect(boxClock(times({ outGatedAt: ago(10), freeDays: [claim('detention', 14)] }), NOW).freeDaysByStaff).toBeUndefined();
+  });
+
   /**
    * THE USER'S CORRECTION, AND THE TEST THAT MATTERS MOST.
    *

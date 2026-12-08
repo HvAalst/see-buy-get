@@ -157,7 +157,8 @@ export function ProfileScreen({ state }: ProfileScreenProps) {
           </ul>
           {p.offer.places.length ? <p>{t('home.profile.offerPlaces', { places: p.offer.places.join(', ') })}</p> : null}
           {p.offer.words ? <p>“{p.offer.words}”</p> : null}
-          <p class="card__note">{t('home.profile.offerSaid', { on: new Date(p.offer.saidAt).toLocaleDateString(readerLocale()), who: p.offer.saidBy })}</p>
+          {/* 2026-12-08 — a public page names no person: the company said it, or SeeBuyGet staff did for it (staff-names sweep, family D). */}
+          <p class="card__note">{t('home.profile.offerSaid', { on: new Date(p.offer.saidAt).toLocaleDateString(readerLocale()), who: p.offer.saidByStaff ? t('common.seeBuyGetStaff') : p.name })}</p>
 
           {/* WHAT WE HAVE SEEN, beside the claim, and the two are allowed to disagree: an agent may
               advertise air freight and have no air consignment on our record. That is information. */}

@@ -500,7 +500,7 @@ export interface ProfileView {
   /** Why an empty record is not a bad record — we only count what came through this network. */
   recordSays?: string;
   /** HOW TO REACH A COMPANY — its own entry, published by it, never verified (its `basis` says so). */
-  contact?: { contactName?: string; phone?: string; phoneAlt?: string; email?: string; website?: string; address?: string; hours?: string; saidAt: string; saidBy: string; basis: string } & VisitPlace;
+  contact?: { contactName?: string; phone?: string; phoneAlt?: string; email?: string; website?: string; address?: string; hours?: string; saidAt: string; saidByStaff?: boolean; basis: string } & VisitPlace;
   /**
    * A HUB'S HOURS AND WHETHER IT IS OPEN NOW — and its number and gate only where it ticked that they go here (the user,
    * 2026-10-26: "public if the hub ticks it, but the phone number under a button that opens the phone app").
@@ -530,7 +530,11 @@ export interface ClearanceOffer {
   places: string[];
   words?: string;
   saidAt: string;
-  saidBy: string;
+  /**
+   * 2026-12-08 — a public page names no person: the company said it, or SeeBuyGet staff did for it (`saidByStaff`). The name of
+   * who wrote it is the company's and staff's to read (the staff-names sweep, family D).
+   */
+  saidByStaff?: boolean;
 }
 
 /** One agent as the finder lists them: what they say, beside what we have seen. Never a rank. */

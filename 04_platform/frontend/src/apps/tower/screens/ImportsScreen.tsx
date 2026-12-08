@@ -14,6 +14,7 @@ import { ConsolePick } from '../ConsolePick';
 import { PaperFile, PaperFiles } from './PaperFile';
 import { PaperHelp } from './PaperHelp';
 import { QuotePanel } from './QuotePanel';
+import { quoteWho } from '../../../shared/quote';
 import { CurrencySelect } from './CurrencySelect';
 import { ConsignmentNoteCard } from './ConsignmentNoteCard';
 import { publicPageUrl } from '../../../lib/sbg/config';
@@ -1190,12 +1191,12 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
           {detail.youAre === 'agent' && detail.dischargePort ? (
             <ConsoleFold
               title={t('tower.imports.releaseTitle')}
-              hint={detail.releasedAt ? t('tower.imports.releaseOn', { when: new Date(detail.releasedAt).toLocaleDateString(readerLocale()), who: detail.releasedBy ?? '' }) : t('tower.imports.releaseNot')}
+              hint={detail.releasedAt ? t('tower.imports.releaseOn', { when: new Date(detail.releasedAt).toLocaleDateString(readerLocale()), who: quoteWho(detail.releasedBy, detail.releasedByStaff, t) }) : t('tower.imports.releaseNot')}
               defaultOpen={!detail.releasedAt}
             >
               <p class="cons__lede">{t('tower.imports.releaseWhy')}</p>
               {detail.releasedAt ? (
-                <p class="chint">{t('tower.imports.releaseOn', { when: new Date(detail.releasedAt).toLocaleDateString(readerLocale()), who: detail.releasedBy ?? '' })}</p>
+                <p class="chint">{t('tower.imports.releaseOn', { when: new Date(detail.releasedAt).toLocaleDateString(readerLocale()), who: quoteWho(detail.releasedBy, detail.releasedByStaff, t) })}</p>
               ) : (
                 <div class="twr-panelend">
                   <button
@@ -1660,7 +1661,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                 {detail.box.freeDays.length > 0 ? (
                   <p class="cons__lede">
                     {detail.box.freeDays
-                      .map((c) => t('tower.imports.clockClaim', { kind: c.kind, n: c.days, by: c.by, d: c.at.slice(0, 10) }))
+                      .map((c) => t('tower.imports.clockClaim', { kind: c.kind, n: c.days, by: quoteWho(c.by, c.byStaff, t), d: c.at.slice(0, 10) }))
                       .join(' · ')}
                   </p>
                 ) : null}
@@ -1689,11 +1690,11 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                         <p class="chint">{t('tower.imports.gateNothing')}</p>
                       ) : (
                         g.accounts.map((a, i) => (
-                          <div key={`${a.by}-${a.at}-${i}`} class="cons__account">
+                          <div key={`${a.at}-${i}`} class="cons__account">
                             <p class="cons__lede">
                               <b>{t(`tower.imports.stance.${a.stance}` as never)}</b>
                               {' — '}
-                              {a.by}
+                              {quoteWho(a.by, a.byStaff, t)}
                               {/* The derived account is the driver's photograph being READ as condition
                                   evidence. Fair, and not the same as somebody saying it, so it says so. */}
                               {a.derived ? ` · ${t('tower.imports.gateDerived')}` : ''}
@@ -2008,7 +2009,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                     {h.accounts.map((a, i) => (
                       <div key={`${h.holdId}-${i}`} class="chint">
                         {a.stance === 'disputed' ? t('tower.imports.holdSaysNot') : t('tower.imports.holdSays')}
-                        {a.note ? ` — “${a.note}”` : ''} · {a.by}
+                        {a.note ? ` — “${a.note}”` : ''} · {quoteWho(a.by, a.byStaff, t)}
                       </div>
                     ))}
                     {isCompany ? (
@@ -2130,7 +2131,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                             <span class="crow__sub">
                               {t(`tower.imports.grant.${g.scope}` as never)} · {reaches === 0 ? t('tower.imports.grantNoPapers') : t('tower.imports.grantPapers', { n: reaches })}
                             </span>
-                            <span class="chint">{t('tower.imports.grant.since', { when: g.grantedAt.slice(0, 10), who: g.grantedBy })}</span>
+                            <span class="chint">{t('tower.imports.grant.since', { when: g.grantedAt.slice(0, 10), who: quoteWho(g.grantedBy, g.grantedByStaff, t) })}</span>
                           </span>
                           <span class="crow__tail">{page ? <Icon name="chevronRight" size={16} /> : null}</span>
                         </>
@@ -2290,7 +2291,7 @@ function PaperRow({
         <div class="ctbl__strong">{paper.label}</div>
         {paper.copies ? <div class="chint">{t('tower.imports.copies', { n: paper.copies })}</div> : null}
         {paper.note ? <div class="chint">{paper.note}</div> : null}
-        <div class="chint">{t('tower.imports.by', { who: paper.addedBy })}</div>
+        <div class="chint">{t('tower.imports.by', { who: quoteWho(paper.addedBy, paper.addedByStaff, t) })}</div>
       </td>
       <td>
         <span class={`ctag ${tone === 'ok' ? 'ctag--ok' : tone === 'bad' ? 'ctag--danger' : tone === 'warn' ? 'ctag--warn' : 'ctag--quiet'}`}>{t(`tower.imports.state.${paper.state}` as never)}</span>

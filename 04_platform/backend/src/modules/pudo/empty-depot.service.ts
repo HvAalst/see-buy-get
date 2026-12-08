@@ -5,7 +5,7 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { lookupPlace } from './geo-gazetteer';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { ContainerBoxService } from './container-box.service';
-import { CONTACT_BASIS, ContactCard, ContactCardService } from './contact-card.service';
+import { CONTACT_BASIS, ContactCardService, type PublishedContactCard } from './contact-card.service';
 import { normaliseContainerNo, parseContainerNo, containerNoWhySaid } from './container-box';
 import type { GeoPoint } from './pudo.types';
 import { refused } from './notice-words/refuse';
@@ -251,7 +251,7 @@ export interface DepotRegister {
   /** What the yard says it offers. Absent where it has said nothing. */
   profile?: YardProfile;
   /** How to reach them, written by them. The finder's whole purpose, and it first shipped without it. */
-  contact?: ContactCard & { basis: string };
+  contact?: PublishedContactCard & { basis: string };
   /** One sentence saying where each number came from. Screens print it verbatim. */
   basis: string;
   status: DepotStatus;
@@ -344,7 +344,7 @@ export class EmptyDepotService {
       saidCount: number;
       derivedCount: number;
       inboundCount: number;
-      contact?: ContactCard & { basis: string };
+      contact?: PublishedContactCard & { basis: string };
       /** How the point below was arrived at. Absent where there is no point at all. */
       locationFrom?: 'pin' | 'name';
       basis: string;

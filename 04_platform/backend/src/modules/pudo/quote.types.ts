@@ -42,14 +42,17 @@ export class QuoteProforma {
   @ApiProperty() size: number;
   /** sha256 of the bytes. Never called `hash`: the response mask strips that name at every depth. */
   @ApiProperty() fingerprint: string;
-  @ApiProperty() addedBy: string;
+  @ApiPropertyOptional() addedBy?: string;
+  @ApiPropertyOptional() addedByStaff?: boolean;
   @ApiProperty() addedAt: string;
 }
 
 /** One thing that happened to a quotation. Nothing is overwritten: a correction is a second line. */
 export class QuoteEvent {
   @ApiProperty() at: string;
-  @ApiProperty() by: string;
+  /** Who did it — absent where SeeBuyGet staff acted for a party and the reader is not staff (2026-12-08): `byStaff` instead. */
+  @ApiPropertyOptional() by?: string;
+  @ApiPropertyOptional() byStaff?: boolean;
   @ApiProperty({ enum: ['quoted', 'requoted', 'proforma', 'agreed', 'paid', 'open'] }) what: 'quoted' | 'requoted' | 'proforma' | 'agreed' | 'paid' | 'open';
   @ApiPropertyOptional() note?: string;
 }
@@ -71,12 +74,16 @@ export class Quote {
   /** The payer agreed to the figure. Not every quotation asks for it; a run's published price was agreed by booking. */
   @ApiPropertyOptional() agreedAt?: string;
   @ApiPropertyOptional() agreedBy?: string;
+  @ApiPropertyOptional() agreedByStaff?: boolean;
   @ApiProperty({ enum: QUOTE_STATUSES }) status: QuoteStatus;
   @ApiPropertyOptional() paidAt?: string;
   @ApiPropertyOptional() paidBy?: string;
+  @ApiPropertyOptional() paidByStaff?: boolean;
   /** The payment's own reference, as the person confirming it gave it — a bank or mobile-money transaction. */
   @ApiPropertyOptional() paidReference?: string;
   @ApiProperty({ type: [QuoteEvent] }) history: QuoteEvent[];
   @ApiProperty() createdAt: string;
-  @ApiProperty() createdBy: string;
+  /** Every name on a quotation is absent where SeeBuyGet staff acted for a party and the reader is not staff (2026-12-08, import-shown.ts). */
+  @ApiPropertyOptional() createdBy?: string;
+  @ApiPropertyOptional() createdByStaff?: boolean;
 }

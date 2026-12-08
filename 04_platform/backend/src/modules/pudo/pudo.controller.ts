@@ -142,6 +142,7 @@ import { EmptyDepot, EmptyDepotService, type DepotRegister } from './empty-depot
 import { DepotArrivalService } from './depot-arrival.service';
 import { arrivalShown, entryShown, gateBookShown, registerShown, yardReaderOf, type YardEntryShown, type YardReader } from './yard-shown';
 import { CONTACT_BASIS, ContactCardService } from './contact-card.service';
+import { contactShown, entryReaderOf, importReaderOf, importRowShown, importShown, offerShown, transitShown, type EntryReader, type ImportHand } from './import-shown';
 import { CountryNoticeService } from './country-notice.service';
 import { JourneyPlanService } from './journey-plan.service';
 import { VehicleCareService } from './vehicle-care.service';
@@ -1722,7 +1723,23 @@ export class SbgController {
   @Get('imports')
   listImports(@Actor() actor: IntrospectionResult, @Query('entityId') entityId?: string): { items: ImportRow[] } {
     const rows = actor?.role === 'operator' && !entityId ? this.imports.list('', { all: true }) : this.imports.list(this.actingCompany(actor, entityId));
-    return { items: rows.map((r) => this.withHandles(r)) };
+    // 2026-12-08 — no name of staff who stood in for a party, for anybody but staff (import-shown.ts).
+    return { items: rows.map((r) => importRowShown(this.withHandles(r), importReaderOf(actor))) };
+  }
+
+  /**
+   * 2026-12-08 — who acts on an import, a quotation or a company's own entry, as the record keeps it: their name, and staff
+   * marked where an operator stands in for a company (the staff-names sweep, family D, group 2). Refused before anything is
+   * written where the sign-in carries no name, as before.
+   */
+  private importHand(actor: IntrospectionResult, typed?: string): ImportHand {
+    const name = this.namedActor(actor, typed);
+    return actor?.role === 'operator' ? { name, byStaff: true } : name;
+  }
+
+  /** 2026-12-08 — one import as the one asking reads it: staff whole; a party without the names of staff (importShown). */
+  private importFor<T extends ImportDetail>(actor: IntrospectionResult | undefined, detail: T): T {
+    return importShown(detail, importReaderOf(actor));
   }
 
   /**
@@ -1752,21 +1769,21 @@ export class SbgController {
   @Get('imports/:importId')
   importDetail(@Param('importId') importId: string, @Actor() actor: IntrospectionResult, @Query('entityId') entityId?: string): ImportDetail {
     const detail = actor?.role === 'operator' && !entityId ? this.imports.detail(importId, '', { all: true }) : this.imports.detail(importId, this.actingCompany(actor, entityId));
-    return this.withHandles(detail);
+    return this.importFor(actor, this.withHandles(detail));
   }
 
   /** Appoint a clearing agent — the act that grants them the papers. The importer's decision alone. */
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/appoint')
   appointClearingAgent(@Param('importId') importId: string, @Body() dto: AppointAgentDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.imports.appoint(importId, dto.agentEntityId, this.actingCompany(actor, dto.entityId), this.namedActor(actor, dto.by));
+    return this.importFor(actor, this.imports.appoint(importId, dto.agentEntityId, this.actingCompany(actor, dto.entityId), this.importHand(actor, dto.by)));
   }
 
   /** End it. Immediate, and visible to both sides: the grants are marked revoked, never deleted. */
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/revoke')
   revokeClearingAgent(@Param('importId') importId: string, @Body() dto: RevokeAgentDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.imports.revoke(importId, this.actingCompany(actor, dto.entityId), this.namedActor(actor, dto.by), dto.reason);
+    return this.importFor(actor, this.imports.revoke(importId, this.actingCompany(actor, dto.entityId), this.importHand(actor, dto.by), dto.reason));
   }
 
   /**
@@ -1845,7 +1862,7 @@ export class SbgController {
   @Post('imports/:importId/rail')
   holdImportRail(@Param('importId') importId: string, @Body() dto: RailNoteDto, @Actor() actor: IntrospectionResult): ImportDetail {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.theRailwaySNoteIsThe'));
-    return this.imports.holdRail(importId, this.actingCompany(actor), dto, this.namedActor(actor));
+    return this.importFor(actor, this.imports.holdRail(importId, this.actingCompany(actor), dto, this.namedActor(actor)));
   }
 
   /**
@@ -1859,7 +1876,7 @@ export class SbgController {
     const acting = this.actingCompany(actor);
     const site = this.sites.require(acting, dto.terminalSiteId);
     if (site.kind !== 'port' && site.kind !== 'clearance') throw refused('VALIDATION_FAILED', said('refuse.controller.chooseTheRailTerminalFromYour'), { field: 'terminalSiteId' });
-    return this.imports.setByRail(importId, acting, { terminal: { label: site.name, location: site.location }, ...(dto.expectedAt ? { expectedAt: dto.expectedAt } : {}), ...(dto.freeDays != null ? { freeDays: dto.freeDays } : {}) }, this.namedActor(actor));
+    return this.importFor(actor, this.imports.setByRail(importId, acting, { terminal: { label: site.name, location: site.location }, ...(dto.expectedAt ? { expectedAt: dto.expectedAt } : {}), ...(dto.freeDays != null ? { freeDays: dto.freeDays } : {}) }, this.namedActor(actor)));
   }
 
   /** When the train left the port with the box: the line's clock outside the terminal starts then (2026-10-29). */
@@ -1867,7 +1884,7 @@ export class SbgController {
   @Post('imports/:importId/by-rail/left-port')
   importRailLeftPort(@Param('importId') importId: string, @Body() dto: RailArrivalDto, @Actor() actor: IntrospectionResult): ImportDetail {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.whenTheTrainLeftIsThe'));
-    return this.imports.recordRailDeparture(importId, this.actingCompany(actor), dto.at, this.namedActor(actor));
+    return this.importFor(actor, this.imports.recordRailDeparture(importId, this.actingCompany(actor), dto.at, this.namedActor(actor)));
   }
 
   /** The railway's arrival notice: the box is at the rail terminal, and the road leg from it opens. */
@@ -1875,7 +1892,7 @@ export class SbgController {
   @Post('imports/:importId/by-rail/arrived')
   importRailArrived(@Param('importId') importId: string, @Body() dto: RailArrivalDto, @Actor() actor: IntrospectionResult): ImportDetail {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.theArrivalIsTheImporterS'));
-    return this.imports.recordRailArrival(importId, this.actingCompany(actor), dto, this.namedActor(actor));
+    return this.importFor(actor, this.imports.recordRailArrival(importId, this.actingCompany(actor), dto, this.namedActor(actor)));
   }
 
   /** By air (2026-10-29): the waybill, the flights, the handler's shed, the cargo and the agencies the goods need. */
@@ -1886,7 +1903,7 @@ export class SbgController {
     const acting = this.actingCompany(actor);
     // Live animals (2026-10-30): the place the veterinary officer named, from the acting company's own places.
     const place = dto.animals?.quarantineSiteId ? this.sites.require(acting, dto.animals.quarantineSiteId) : undefined;
-    return this.imports.setAir(importId, acting, { ...dto, ...(place ? { quarantine: { label: place.address ?? place.name, location: place.location } } : {}) }, this.namedActor(actor));
+    return this.importFor(actor, this.imports.setAir(importId, acting, { ...dto, ...(place ? { quarantine: { label: place.address ?? place.name, location: place.location } } : {}) }, this.namedActor(actor)));
   }
 
   /** One step of the release by air: the notice of arrival, customs, an agency, the delivery order — with its reference. */
@@ -1894,7 +1911,7 @@ export class SbgController {
   @Post('imports/:importId/air/release')
   importAirRelease(@Param('importId') importId: string, @Body() dto: ImportAirStepDto, @Actor() actor: IntrospectionResult): ImportDetail {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.theReleaseIsTheImporterS'));
-    return this.imports.recordAirStep(importId, this.actingCompany(actor), dto, this.namedActor(actor));
+    return this.importFor(actor, this.imports.recordAirStep(importId, this.actingCompany(actor), dto, this.namedActor(actor)));
   }
 
   /** 2026-11-01 — the truck's slot at the shed, as the shed gave it to the importer or its agent; told to the driver. */
@@ -1902,7 +1919,7 @@ export class SbgController {
   @Post('imports/:importId/air/slot')
   importAirSlot(@Param('importId') importId: string, @Body() dto: TerminalSlotChangeDto, @Actor() actor: IntrospectionResult): ImportDetail {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.theSlotIsTheImporterS'));
-    return this.imports.setAirSlot(importId, this.actingCompany(actor), dto, this.namedActor(actor));
+    return this.importFor(actor, this.imports.setAirSlot(importId, this.actingCompany(actor), dto, this.namedActor(actor)));
   }
 
   /** The importer's word to send the truck before the release — with why, and that the waiting is its own. */
@@ -1910,7 +1927,7 @@ export class SbgController {
   @Post('imports/:importId/air/collect-anyway')
   importAirCollectAnyway(@Param('importId') importId: string, @Body() dto: ImportAirAnywayDto, @Actor() actor: IntrospectionResult): ImportDetail {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.onlyTheImporterDecidesToSend'));
-    return this.imports.collectAirAnyway(importId, this.actingCompany(actor), dto, this.namedActor(actor));
+    return this.importFor(actor, this.imports.collectAirAnyway(importId, this.actingCompany(actor), dto, this.namedActor(actor)));
   }
 
   /** The importer's word to send the truck before the arrival notice — with why. */
@@ -1918,7 +1935,7 @@ export class SbgController {
   @Post('imports/:importId/by-rail/collect-anyway')
   importRailCollectAnyway(@Param('importId') importId: string, @Body() dto: RailCollectAnywayDto, @Actor() actor: IntrospectionResult): ImportDetail {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.onlyTheImporterDecidesToSend2'));
-    return this.imports.collectAnyway(importId, this.actingCompany(actor), dto.reason, this.namedActor(actor));
+    return this.importFor(actor, this.imports.collectAnyway(importId, this.actingCompany(actor), dto.reason, this.namedActor(actor)));
   }
 
   /** The forwarder's FIATA bill or waybill the goods came under: the importer's or its agent's to keep (2026-10-29). */
@@ -1926,7 +1943,7 @@ export class SbgController {
   @Post('imports/:importId/fbl')
   holdImportFbl(@Param('importId') importId: string, @Body() dto: FblDto, @Actor() actor: IntrospectionResult): ImportDetail {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.theBillIsTheImporterS'));
-    return this.imports.holdFbl(importId, this.actingCompany(actor), dto, this.namedActor(actor));
+    return this.importFor(actor, this.imports.holdFbl(importId, this.actingCompany(actor), dto, this.namedActor(actor)));
   }
 
   /** What the importer or its agent saw on FIATA's page for an electronic bill, with the result attached: their word, never ours. */
@@ -1934,7 +1951,7 @@ export class SbgController {
   @Post('imports/:importId/fbl/verified')
   importFblVerified(@Param('importId') importId: string, @Body() dto: FblVerifiedDto, @Actor() actor: IntrospectionResult): ImportDetail {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.whatFiataSPageShowedIs'));
-    return this.imports.verifyFbl(importId, this.actingCompany(actor), dto, this.namedActor(actor));
+    return this.importFor(actor, this.imports.verifyFbl(importId, this.actingCompany(actor), dto, this.namedActor(actor)));
   }
 
   /** The railways we know, and whether we have read what each one's note must carry. */
@@ -1954,7 +1971,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/released')
   recordImportRelease(@Param('importId') importId: string, @Body() dto: ReleaseDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.imports.recordRelease(importId, this.actingCompany(actor, dto.entityId), this.namedActor(actor, dto.by));
+    return this.importFor(actor, this.imports.recordRelease(importId, this.actingCompany(actor, dto.entityId), this.importHand(actor, dto.by)));
   }
 
   /**
@@ -1972,8 +1989,10 @@ export class SbgController {
 
   @Roles('operator', 'entity_admin', 'business')
   @Get('carriers/:carrierDid/transit-authorities')
-  listTransitAuthorities(@Param('carrierDid') carrierDid: string) {
-    return { items: this.transit.list(carrierDid), basis: TRANSIT_BASIS };
+  listTransitAuthorities(@Param('carrierDid') carrierDid: string, @Actor() actor: IntrospectionResult) {
+    // 2026-12-08 — staff record and withdraw every one: a company reads neither name (import-shown.ts).
+    const reader = importReaderOf(actor);
+    return { items: this.transit.list(carrierDid).map((a) => transitShown(a, reader)), basis: TRANSIT_BASIS };
   }
 
   @Roles('operator')
@@ -1986,28 +2005,28 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/required')
   publishRequiredPapers(@Param('importId') importId: string, @Body() dto: PublishRequiredDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.imports.publishRequired(importId, this.actingCompany(actor, dto.entityId), dto.items, this.namedActor(actor, dto.by));
+    return this.importFor(actor, this.imports.publishRequired(importId, this.actingCompany(actor, dto.entityId), dto.items, this.importHand(actor, dto.by)));
   }
 
   /** The importer attaches one of their own papers. There is deliberately no upload on this route. */
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/supply')
   supplyRequiredPaper(@Param('importId') importId: string, @Body() dto: SupplyPaperDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.imports.supply(importId, this.actingCompany(actor, dto.entityId), dto.key, dto.documentId, this.namedActor(actor, dto.by));
+    return this.importFor(actor, this.imports.supply(importId, this.actingCompany(actor, dto.entityId), dto.key, dto.documentId, this.importHand(actor, dto.by)));
   }
 
   /** The agent ticks one off. An expired paper is refused HERE, not at the counter. */
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/required/:key/accept')
   acceptRequiredPaper(@Param('importId') importId: string, @Param('key') key: string, @Body() dto: PaperDecisionDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.imports.accept(importId, this.actingCompany(actor, dto.entityId), key, this.namedActor(actor, dto.by));
+    return this.importFor(actor, this.imports.accept(importId, this.actingCompany(actor, dto.entityId), key, this.importHand(actor, dto.by)));
   }
 
   /** Send one back, always with a reason. */
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/required/:key/reject')
   rejectRequiredPaper(@Param('importId') importId: string, @Param('key') key: string, @Body() dto: PaperDecisionDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.imports.reject(importId, this.actingCompany(actor, dto.entityId), key, this.namedActor(actor, dto.by), dto.reason);
+    return this.importFor(actor, this.imports.reject(importId, this.actingCompany(actor, dto.entityId), key, this.importHand(actor, dto.by), dto.reason));
   }
 
   /**
@@ -2042,14 +2061,14 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/fee')
   quoteClearanceFee(@Param('importId') importId: string, @Body() dto: QuoteClearanceFeeDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.imports.quoteFee(importId, this.actingCompany(actor, dto.entityId), dto.amount, dto.note, this.namedActor(actor, dto.by), Date.now(), { currency: dto.currency, reference: dto.reference });
+    return this.importFor(actor, this.imports.quoteFee(importId, this.actingCompany(actor, dto.entityId), dto.amount, dto.note, this.importHand(actor, dto.by), Date.now(), { currency: dto.currency, reference: dto.reference }));
   }
 
   /** CL2b — the importer agrees the figure. Nothing moves here; agreeing is not paying. */
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/fee/accept')
   acceptClearanceFee(@Param('importId') importId: string, @Body() dto: AcceptClearanceFeeDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.imports.acceptFee(importId, this.actingCompany(actor, dto.entityId), this.namedActor(actor, dto.by));
+    return this.importFor(actor, this.imports.acceptFee(importId, this.actingCompany(actor, dto.entityId), this.importHand(actor, dto.by)));
   }
 
   /**
@@ -2059,7 +2078,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/fee/status')
   setClearanceFeeStatus(@Param('importId') importId: string, @Body() dto: ClearanceFeeStatusDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.imports.setFeeStatus(importId, this.actingCompany(actor, dto.entityId), dto.status, this.namedActor(actor, dto.by), dto.reference);
+    return this.importFor(actor, this.imports.setFeeStatus(importId, this.actingCompany(actor, dto.entityId), dto.status, this.importHand(actor, dto.by), dto.reference));
   }
 
   /* --------------------------------------- CL4 — what the state did, and the record -- */
@@ -2077,26 +2096,26 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/customs-holds')
   recordCustomsHold(@Param('importId') importId: string, @Body() dto: RecordCustomsHoldDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.imports.recordCustomsHold(
+    return this.importFor(actor, this.imports.recordCustomsHold(
       importId,
       this.actingCompany(actor, dto.entityId),
       { kind: dto.kind as never, at: dto.at, note: dto.note },
-      this.namedActor(actor, dto.by),
-    );
+      this.importHand(actor, dto.by),
+    ));
   }
 
   /** The other party's account of the same hold. Never a deletion — see the service. */
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/customs-holds/:holdId/answer')
   answerCustomsHold(@Param('importId') importId: string, @Param('holdId') holdId: string, @Body() dto: AnswerCustomsHoldDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.imports.answerCustomsHold(importId, this.actingCompany(actor, dto.entityId), holdId, dto.stance as never, dto.note, this.namedActor(actor, dto.by));
+    return this.importFor(actor, this.imports.answerCustomsHold(importId, this.actingCompany(actor, dto.entityId), holdId, dto.stance as never, dto.note, this.importHand(actor, dto.by)));
   }
 
   /** It ended. Once: a release date that moves is not a record. */
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/customs-holds/:holdId/release')
   releaseCustomsHold(@Param('importId') importId: string, @Param('holdId') holdId: string, @Body() dto: ReleaseCustomsHoldDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.imports.releaseCustomsHold(importId, this.actingCompany(actor, dto.entityId), holdId, dto.at);
+    return this.importFor(actor, this.imports.releaseCustomsHold(importId, this.actingCompany(actor, dto.entityId), holdId, dto.at));
   }
 
   /**
@@ -2113,8 +2132,10 @@ export class SbgController {
     const handle = this.handleOf(me);
     // Their own page's address travels with their own copy: "the same thing a shipper reads" is a claim
     // somebody should be able to go and check.
+    // 2026-12-08 — the company reads who of its own people wrote it, never a name of staff (import-shown.ts).
     const offer = this.imports.offerOf(me);
-    return { record: this.imports.agentRecord(me), measured: AGENT_MEASURED, ...(handle ? { handle } : {}), ...(offer ? { offer } : {}) };
+    const shown = offer ? offerShown(offer, this.entryReader(actor, me)) : undefined;
+    return { record: this.imports.agentRecord(me), measured: AGENT_MEASURED, ...(handle ? { handle } : {}), ...(shown ? { offer: shown } : {}) };
   }
 
   /**
@@ -2131,7 +2152,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/cargo')
   declareImportCargo(@Param('importId') importId: string, @Body() dto: DeclareCargoDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.withHandles(
+    return this.importFor(actor, this.withHandles(
       this.imports.declareCargo(
         importId,
         this.actingCompany(actor, dto.entityId),
@@ -2146,7 +2167,7 @@ export class SbgController {
         },
         this.namedActor(actor, dto.by),
       ),
-    );
+    ));
   }
 
 
@@ -2163,9 +2184,9 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/box/arrived')
   recordBoxArrival(@Param('importId') importId: string, @Body() dto: BoxArrivedDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.withHandles(
+    return this.importFor(actor, this.withHandles(
       this.imports.recordBoxArrival(importId, this.actingCompany(actor, dto.entityId), dto.at, this.namedActor(actor, dto.by)),
-    );
+    ));
   }
 
   /**
@@ -2179,9 +2200,9 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/box/free-days')
   claimBoxFreeDays(@Param('importId') importId: string, @Body() dto: BoxFreeDaysDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.withHandles(
-      this.imports.claimBoxFreeDays(importId, this.actingCompany(actor, dto.entityId), dto.kind as never, dto.days, this.namedActor(actor, dto.by)),
-    );
+    return this.importFor(actor, this.withHandles(
+      this.imports.claimBoxFreeDays(importId, this.actingCompany(actor, dto.entityId), dto.kind as never, dto.days, this.importHand(actor, dto.by)),
+    ));
   }
 
   /**
@@ -2198,15 +2219,15 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/box/ending')
   endBox(@Param('importId') importId: string, @Body() dto: BoxEndingDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.withHandles(
+    return this.importFor(actor, this.withHandles(
       this.imports.endBox(
         importId,
         this.actingCompany(actor, dto.entityId),
         dto.kind as never,
         { at: dto.at, where: dto.where, note: dto.note },
-        this.namedActor(actor, dto.by),
+        this.importHand(actor, dto.by),
       ),
-    );
+    ));
   }
 
 
@@ -2225,7 +2246,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/box/return-leg')
   mintReturnLeg(@Param('importId') importId: string, @Body() dto: BoxReturnLegDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.withHandles(
+    return this.importFor(actor, this.withHandles(
       this.imports.mintReturnLeg(
         importId,
         this.actingCompany(actor, dto.entityId),
@@ -2240,7 +2261,7 @@ export class SbgController {
         },
         this.namedActor(actor, dto.by),
       ),
-    );
+    ));
   }
 
 
@@ -2255,15 +2276,15 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/box/interchange')
   recordInterchange(@Param('importId') importId: string, @Body() dto: BoxInterchangeDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.withHandles(
+    return this.importFor(actor, this.withHandles(
       this.imports.recordInterchange(
         importId,
         this.actingCompany(actor, dto.entityId),
         actor?.did ?? '',
         { side: dto.side as never, stance: dto.stance as never, note: dto.note, photoIds: dto.photoIds },
-        this.namedActor(actor, dto.by),
+        this.importHand(actor, dto.by),
       ),
-    );
+    ));
   }
 
   /**
@@ -2342,9 +2363,14 @@ export class SbgController {
     const card = this.contacts.set(
       own,
       { contactName: dto.contactName, phone: dto.phone, phoneAlt: dto.phoneAlt, deskPhone: dto.deskPhone, email: dto.email, website: dto.website, address: dto.address, hours: dto.hours, visitDays: dto.visitDays, visitFrom: dto.visitFrom, visitTo: dto.visitTo, visitHoursByDay: dto.visitHoursByDay, closedDates: dto.closedDates, visitorsPerHour: dto.visitorsPerHour },
-      this.namedActor(actor, dto.by),
+      this.importHand(actor, dto.by),
     );
-    return { ...card, basis: CONTACT_BASIS } as never;
+    return { ...contactShown(card, this.entryReader(actor, own)), basis: CONTACT_BASIS } as never;
+  }
+
+  /** 2026-12-08 — who reads a company's own entry: staff, the company itself, or anybody else (import-shown.ts). */
+  private entryReader(actor: IntrospectionResult | undefined, ownerId: string): EntryReader {
+    return entryReaderOf(actor, ownerId, actor?.role === 'operator' ? undefined : actingTenant(actor));
   }
 
   /** Their card as it stands, for the screen that edits it. The same object every directory shows. */
@@ -2355,7 +2381,8 @@ export class SbgController {
     // The whole card, the desk number too: this is the screen that edits it.
     const card = this.contacts.own(own);
     if (!card) throw refused('NOT_FOUND', said('refuse.controller.thatCompanyHasWrittenNoEntry'));
-    return { ...card, basis: CONTACT_BASIS } as never;
+    // 2026-12-08 — the company reads who of its own people wrote it, never a name of staff (import-shown.ts).
+    return { ...contactShown(card, this.entryReader(actor, own)), basis: CONTACT_BASIS } as never;
   }
 
   /* ------------------------------ Y4 — a yard that wants to be findable, and what is coming to it -- */
@@ -2646,11 +2673,10 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('entities/:entityId/clearance-offer')
   setClearanceOffer(@Param('entityId') entityId: string, @Body() dto: ClearanceOfferDto, @Actor() actor: IntrospectionResult): ClearanceOffer {
-    return this.imports.setOffer(
-      this.actingCompany(actor, entityId),
-      { specialisms: dto.specialisms, places: dto.places, words: dto.words },
-      this.namedActor(actor, dto.by),
-    );
+    const company = this.actingCompany(actor, entityId);
+    // 2026-12-08 — the name on it is staff's alone where staff wrote it: the company reads "SeeBuyGet staff" (import-shown.ts).
+    const offer = this.imports.setOffer(company, { specialisms: dto.specialisms, places: dto.places, words: dto.words }, this.importHand(actor, dto.by));
+    return offerShown(offer, this.entryReader(actor, company));
   }
 
   /**
@@ -2752,7 +2778,7 @@ export class SbgController {
     const vetPlace = this.imports.animalsDestinationOf(importId);
     const destLabel = to ? (to.address ?? to.name) : (dto.destLabel ?? vetPlace?.label);
     if (!destLabel) throw refused('FIELD_REQUIRED', said('refuse.controller.sayWhereTheContainerIsGoing'));
-    return this.imports.mintRoadLeg(
+    return this.importFor(actor, this.imports.mintRoadLeg(
       importId,
       acting,
       {
@@ -2763,7 +2789,7 @@ export class SbgController {
         weightKg: dto.weightKg,
       },
       this.namedActor(actor, dto.by),
-    );
+    ));
   }
 
   /**
@@ -6510,7 +6536,9 @@ export class SbgController {
     // WHAT THEY SAY THEY CLEAR, which is theirs and not ours. Shown even when the record is empty: an
     // agent who advertises air freight and has never been appointed through us is exactly the case the
     // finder exists for, and a page that hid the claim would leave them undiscoverable.
-    const offer = company ? this.imports.offerOf(company.entityId) : undefined;
+    // A public page names no person (2026-12-08): the company said it, or SeeBuyGet staff did (`saidByStaff`, import-shown.ts).
+    const claimed = company ? this.imports.offerOf(company.entityId) : undefined;
+    const offer = claimed ? offerShown(claimed, 'public') : undefined;
     /*
      * HOW TO REACH THEM, where the company wrote an entry — and only for a COMPANY.
      *

@@ -12,6 +12,13 @@ export interface QuoteActor {
   name: string;
   entityId?: string;
   did?: string;
+  /** SeeBuyGet staff acting for the party (2026-12-08): kept beside the name, which only staff read (import-shown.ts). */
+  byStaff?: boolean;
+}
+
+/** A name on a quotation, and the staff side beside it where staff acted (2026-12-08). */
+function signedAs<K extends string>(key: K, name: string, byStaff?: boolean): Record<K, string> {
+  return { [key]: name, ...(byStaff ? { [`${key}Staff`]: true } : {}) } as Record<K, string>;
 }
 
 /**
@@ -51,9 +58,11 @@ export class QuoteService {
    */
   quote(
     input: { subject: QuoteSubject; issuer: QuoteParty; payer: QuoteParty; amount: number; currency: string; note?: string; reference?: string; agreed?: boolean },
-    by: string,
+    hand: string | { name: string; byStaff?: boolean },
     now = Date.now(),
   ): Quote {
+    const by = typeof hand === 'string' ? hand : hand.name;
+    const byStaff = typeof hand === 'object' && hand.byStaff ? true : undefined;
     const amount = Math.round(Number(input.amount) * 100) / 100;
     if (!(amount > 0)) throw refused('VALIDATION_FAILED', said('refuse.quote.aQuotationNeedsAnAmount'), { field: 'amount' });
     const currency = (input.currency ?? '').trim().toUpperCase();
@@ -68,8 +77,9 @@ export class QuoteService {
       if (!input.agreed) {
         delete existing.agreedAt;
         delete existing.agreedBy;
+        delete existing.agreedByStaff;
       }
-      existing.history.push({ at, by, what: 'requoted', note: `${amount} ${currency}` });
+      existing.history.push({ at, ...signedAs('by', by, byStaff), what: 'requoted', note: `${amount} ${currency}` });
       this.quotes.set(existing.quoteId, existing);
       return existing;
     }
@@ -82,11 +92,11 @@ export class QuoteService {
       currency,
       ...(note ? { note } : {}),
       ...(reference ? { reference } : {}),
-      ...(input.agreed ? { agreedAt: at, agreedBy: by } : {}),
+      ...(input.agreed ? { agreedAt: at, ...signedAs('agreedBy', by, byStaff) } : {}),
       status: 'open',
-      history: [{ at, by, what: 'quoted', note: `${amount} ${currency}` }],
+      history: [{ at, ...signedAs('by', by, byStaff), what: 'quoted', note: `${amount} ${currency}` }],
       createdAt: at,
-      createdBy: by,
+      ...signedAs('createdBy', by, byStaff),
     };
     this.quotes.set(q.quoteId, q);
     return q;
@@ -98,8 +108,9 @@ export class QuoteService {
     if (this.sideOf(q, actor) !== 'payer') throw refused('FORBIDDEN', said('refuse.quote.onlyCanAgreeToThis', { name: q.payer.name }));
     if (q.status === 'paid') throw refused('INVALID_STATE', said('refuse.quote.thisHasAlreadyBeenConfirmed'));
     const at = new Date(now).toISOString();
-    Object.assign(q, { agreedAt: at, agreedBy: actor.name });
-    q.history.push({ at, by: actor.name, what: 'agreed' });
+    delete q.agreedByStaff;
+    Object.assign(q, { agreedAt: at, ...signedAs('agreedBy', actor.name, actor.byStaff) });
+    q.history.push({ at, ...signedAs('by', actor.name, actor.byStaff), what: 'agreed' });
     this.quotes.set(q.quoteId, q);
     return q;
   }
@@ -111,18 +122,20 @@ export class QuoteService {
   setStatus(quoteId: string, status: 'open' | 'paid', actor: QuoteActor, paidReference?: string, now = Date.now()): Quote {
     const q = this.get(quoteId);
     if (!this.sideOf(q, actor)) throw refused('NOT_FOUND', said('refuse.quote.noSuchQuotation'));
-    if (q.status === status) throw refused('CONFLICT', status === 'paid' ? said('refuse.quote.alreadyConfirmedPaidBy', { by: String(q.paidBy), on: q.paidAt ? day(q.paidAt.slice(0, 10), q.paidAt.slice(0, 10)) : 'undefined' }) : said('refuse.quote.itIsAlreadyOpen'));
+    // 2026-12-08 — staff who confirmed it for a party are "SeeBuyGet staff" to anybody but staff, never a name.
+    if (q.status === status) throw refused('CONFLICT', status === 'paid' ? said('refuse.quote.alreadyConfirmedPaidBy', { by: q.paidByStaff && !actor.byStaff ? said('dispatch2.bagClosed.staff') : String(q.paidBy), on: q.paidAt ? day(q.paidAt.slice(0, 10), q.paidAt.slice(0, 10)) : 'undefined' }) : said('refuse.quote.itIsAlreadyOpen'));
     const at = new Date(now).toISOString();
     const reference = paidReference?.trim().slice(0, 80) || undefined;
+    delete q.paidByStaff;
     if (status === 'paid') {
-      Object.assign(q, { status, paidAt: at, paidBy: actor.name, ...(reference ? { paidReference: reference } : {}) });
+      Object.assign(q, { status, paidAt: at, ...signedAs('paidBy', actor.name, actor.byStaff), ...(reference ? { paidReference: reference } : {}) });
     } else {
       q.status = 'open';
       delete q.paidAt;
       delete q.paidBy;
       delete q.paidReference;
     }
-    q.history.push({ at, by: actor.name, what: status, ...(reference ? { note: reference } : {}) });
+    q.history.push({ at, ...signedAs('by', actor.name, actor.byStaff), what: status, ...(reference ? { note: reference } : {}) });
     this.quotes.set(q.quoteId, q);
     return q;
   }
@@ -135,9 +148,9 @@ export class QuoteService {
     const at = new Date(now).toISOString();
     const fingerprint = createHash('sha256').update(bytes).digest('hex');
     const fileName = (file.fileName?.trim() || `proforma-${q.subject.code ?? q.subject.id}`).slice(0, 120);
-    q.proforma = { fileName, contentType, size: bytes.length, fingerprint, addedBy: actor.name, addedAt: at };
+    q.proforma = { fileName, contentType, size: bytes.length, fingerprint, ...signedAs('addedBy', actor.name, actor.byStaff), addedAt: at };
     this.files.set(q.quoteId, bytes.toString('base64'));
-    q.history.push({ at, by: actor.name, what: 'proforma', note: fileName });
+    q.history.push({ at, ...signedAs('by', actor.name, actor.byStaff), what: 'proforma', note: fileName });
     this.quotes.set(q.quoteId, q);
     return q;
   }

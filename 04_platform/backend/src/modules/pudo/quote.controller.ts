@@ -16,6 +16,7 @@ import { EntityService } from '../../foundation/entity/entity.service';
 import { QuoteProformaDto, QuoteStatusDto, RecordCarrierQuoteDto } from './quote.dto';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
+import { importReaderOf, quoteShown } from './import-shown';
 
 /**
  * QUOTATIONS FOR ANYONE — the figure one party asked another to pay, the proforma, and open or paid as a party
@@ -39,28 +40,28 @@ export class QuoteController {
   @SignedIn()
   @Get('quotes/:quoteId')
   read(@Param('quoteId') quoteId: string, @Actor() actor: IntrospectionResult): Quote {
-    return this.ownQuote(quoteId, actor);
+    return this.shown(this.ownQuote(quoteId, actor), actor);
   }
 
   /** Paid, or back to open — confirmed by a party, with their reference. */
   @SignedIn()
   @Post('quotes/:quoteId/status')
   setStatus(@Param('quoteId') quoteId: string, @Body() dto: QuoteStatusDto, @Actor() actor: IntrospectionResult): Quote {
-    return this.quotes.setStatus(quoteId, dto.status, actorOf(actor), dto.reference);
+    return this.shown(this.quotes.setStatus(quoteId, dto.status, actorOf(actor), dto.reference), actor);
   }
 
   /** The payer agrees to the figure. */
   @SignedIn()
   @Post('quotes/:quoteId/agree')
   agree(@Param('quoteId') quoteId: string, @Actor() actor: IntrospectionResult): Quote {
-    return this.quotes.agree(quoteId, actorOf(actor));
+    return this.shown(this.quotes.agree(quoteId, actorOf(actor)), actor);
   }
 
   /** Attach the proforma invoice — either party, kept as handed over. */
   @SignedIn()
   @Post('quotes/:quoteId/proforma')
   attachProforma(@Param('quoteId') quoteId: string, @Body() dto: QuoteProformaDto, @Actor() actor: IntrospectionResult): Quote {
-    return this.quotes.attachProforma(quoteId, actorOf(actor), { dataUrl: dto.dataUrl, fileName: dto.fileName });
+    return this.shown(this.quotes.attachProforma(quoteId, actorOf(actor), { dataUrl: dto.dataUrl, fileName: dto.fileName }), actor);
   }
 
   @SignedIn()
@@ -88,7 +89,8 @@ export class QuoteController {
   freightQuote(@Param('id') id: string, @Actor() actor: IntrospectionResult): { quote: Quote | null } {
     const f = this.dispatch.requireFreightPublic(id);
     this.requirePoster(f.postedByDid, actor);
-    return { quote: this.quotes.forSubject('freight', f.freightId) ?? null };
+    const quote = this.quotes.forSubject('freight', f.freightId);
+    return { quote: quote ? this.shown(quote, actor) : null };
   }
 
   @SignedIn()
@@ -100,18 +102,21 @@ export class QuoteController {
     if (!carrierDid) throw refused('INVALID_STATE', said('refuse.quoteDoor.noCarrierHasTakenThis'));
     const amount = dto.amount ?? f.lockedPrice;
     if (amount == null) throw refused('FIELD_REQUIRED', said('refuse.quoteDoor.sayWhatTheCarrierIs'), { field: 'amount' });
-    return this.quotes.quote(
-      {
-        subject: { kind: 'freight', id: f.freightId, code: f.code },
-        issuer: this.carrierParty(carrierDid),
-        payer: this.payerParty(f.postedByDid!, actor),
-        amount,
-        currency: dto.currency ?? NETWORK_CURRENCY,
-        note: dto.note,
-        reference: dto.reference,
-        agreed: true,
-      },
-      auditActor(actor),
+    return this.shown(
+      this.quotes.quote(
+        {
+          subject: { kind: 'freight', id: f.freightId, code: f.code },
+          issuer: this.carrierParty(carrierDid),
+          payer: this.payerParty(f.postedByDid!, actor),
+          amount,
+          currency: dto.currency ?? NETWORK_CURRENCY,
+          note: dto.note,
+          reference: dto.reference,
+          agreed: true,
+        },
+        auditActor(actor),
+      ),
+      actor,
     );
   }
 
@@ -119,7 +124,8 @@ export class QuoteController {
   @Get('departures/:departureId/bookings/:bookingId/quote')
   bookingQuote(@Param('departureId') departureId: string, @Param('bookingId') bookingId: string, @Actor() actor: IntrospectionResult): { quote: Quote | null } {
     const { booking } = this.bookingFor(departureId, bookingId, actor);
-    return { quote: this.quotes.forSubject('booking', booking.bookingId) ?? null };
+    const quote = this.quotes.forSubject('booking', booking.bookingId);
+    return { quote: quote ? this.shown(quote, actor) : null };
   }
 
   /** The run's price is the carrier's published rate, agreed by booking; the shipper may state what was invoiced. */
@@ -127,22 +133,33 @@ export class QuoteController {
   @Post('departures/:departureId/bookings/:bookingId/quote')
   recordBookingQuote(@Param('departureId') departureId: string, @Param('bookingId') bookingId: string, @Body() dto: RecordCarrierQuoteDto, @Actor() actor: IntrospectionResult): Quote {
     const { departure, booking } = this.bookingFor(departureId, bookingId, actor);
-    return this.quotes.quote(
-      {
-        subject: { kind: 'booking', id: booking.bookingId, code: departure.lineName },
-        issuer: this.carrierParty(departure.managerDid),
-        payer: this.payerParty(booking.shipperDid, actor),
-        amount: dto.amount ?? booking.price,
-        currency: dto.currency ?? departure.rate.currency,
-        note: dto.note,
-        reference: dto.reference,
-        agreed: true,
-      },
-      auditActor(actor),
+    return this.shown(
+      this.quotes.quote(
+        {
+          subject: { kind: 'booking', id: booking.bookingId, code: departure.lineName },
+          issuer: this.carrierParty(departure.managerDid),
+          payer: this.payerParty(booking.shipperDid, actor),
+          amount: dto.amount ?? booking.price,
+          currency: dto.currency ?? departure.rate.currency,
+          note: dto.note,
+          reference: dto.reference,
+          agreed: true,
+        },
+        auditActor(actor),
+      ),
+      actor,
     );
   }
 
   /* ------------------------------------------------------------------ helpers -- */
+
+  /**
+   * 2026-12-08 — a quotation as a party reads it: without the name of the SeeBuyGet staff who acted for a party (the staff-names
+   * sweep, family D, group 2; import-shown.ts). Staff read it whole.
+   */
+  private shown(q: Quote, actor: IntrospectionResult): Quote {
+    return quoteShown(q, importReaderOf(actor));
+  }
 
   private ownQuote(quoteId: string, actor: IntrospectionResult): Quote {
     const q = this.quotes.get(quoteId);

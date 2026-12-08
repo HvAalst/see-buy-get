@@ -4,7 +4,7 @@ import { useT } from '../../../shared/i18n';
 import { paperForUpload } from '../../../shared/media';
 import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { refusalWords, uploadHint } from '../../../shared/upload';
-import { quoteFigure, type QuoteView } from '../../../shared/quote';
+import { quoteFigure, quoteWho, type QuoteView } from '../../../shared/quote';
 import { ConsoleFold } from '../ConsoleFold';
 import { tabAtTheTap } from '../../../shared/openPage';
 import type { SbgError } from '../../../lib/sbg';
@@ -98,7 +98,7 @@ export function QuotePanel({ quote, api, canChange, onChanged }: { quote: QuoteV
                 <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void open()}>
                   {quote.proforma.fileName}
                 </button>
-                <span class="chint"> {t('quote.proformaBy', { who: quote.proforma.addedBy, when: quote.proforma.addedAt.slice(0, 10) })}</span>
+                <span class="chint"> {t('quote.proformaBy', { who: quoteWho(quote.proforma.addedBy, quote.proforma.addedByStaff, t), when: quote.proforma.addedAt.slice(0, 10) })}</span>
               </>
             ) : (
               <span class="chint">{t('quote.noProforma')}</span>
@@ -126,7 +126,7 @@ export function QuotePanel({ quote, api, canChange, onChanged }: { quote: QuoteV
           <dt class="cons__factk">{t('quote.status')}</dt>
           <dd class="cons__factv">
             {quote.status === 'paid' ? (
-              <span class="ctag ctag--ok">{t('quote.paidBy', { who: quote.paidBy ?? '—', when: (quote.paidAt ?? '').slice(0, 10) })}</span>
+              <span class="ctag ctag--ok">{t('quote.paidBy', { who: quoteWho(quote.paidBy, quote.paidByStaff, t) || '—', when: (quote.paidAt ?? '').slice(0, 10) })}</span>
             ) : (
               <span class="ctag ctag--warn">{t('quote.open')}</span>
             )}
@@ -158,7 +158,7 @@ export function QuotePanel({ quote, api, canChange, onChanged }: { quote: QuoteV
         <ul class="twr-checklist">
           {[...quote.history].reverse().map((h, i) => (
             <li key={`${h.at}-${i}`}>
-              {t(`quote.event.${h.what}` as never, { who: h.by })}
+              {t(`quote.event.${h.what}` as never, { who: quoteWho(h.by, h.byStaff, t) })}
               {h.note ? ` — ${h.note}` : ''}
               <span class="chint"> {h.at.slice(0, 16).replace('T', ' ')}</span>
             </li>

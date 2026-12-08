@@ -152,7 +152,9 @@ export class ContainerFacts {
 export class FreeDaysClaimView {
   @ApiProperty({ enum: FREE_DAY_KINDS }) kind: string;
   @ApiProperty() days: number;
-  @ApiProperty() by: string;
+  /** Who of the importer said it — absent where SeeBuyGet staff did and the reader is not staff (2026-12-08, import-shown.ts). */
+  @ApiPropertyOptional() by?: string;
+  @ApiPropertyOptional() byStaff?: boolean;
   @ApiProperty() byEntityId: string;
   @ApiProperty() at: string;
 }
@@ -178,6 +180,8 @@ export class BoxClockView {
   @ApiPropertyOptional() freeDays?: number;
   /** Whose figure it is. Shown beside the countdown, always. */
   @ApiPropertyOptional() freeDaysBy?: string;
+  /** SeeBuyGet staff said the figure for the importer (2026-12-08): no name of staff for anybody but staff. */
+  @ApiPropertyOptional() freeDaysByStaff?: boolean;
   @ApiPropertyOptional() freeDaysAt?: string;
   /** DERIVED, never stored — a stored due-date goes stale in silence the moment the claim is corrected. */
   @ApiPropertyOptional() dueBackAt?: string;
@@ -198,8 +202,12 @@ export class BoxClockView {
  * by side with nothing adjudicating them.
  */
 export class InterchangeAccountView {
-  /** A person's name — or, on the DERIVED account, the leg whose photograph it is. */
-  @ApiProperty() by: string;
+  /**
+   * A person's name — or, on the DERIVED account, the leg whose photograph it is. Absent where SeeBuyGet staff said it and
+   * the reader is not staff (2026-12-08): `byStaff` says so instead.
+   */
+  @ApiPropertyOptional() by?: string;
+  @ApiPropertyOptional() byStaff?: boolean;
   @ApiPropertyOptional() byEntityId?: string;
   @ApiProperty() at: string;
   @ApiProperty({ enum: CONDITION_STANCES }) stance: string;
@@ -272,6 +280,8 @@ export class ContainerBoxView {
    */
   @ApiPropertyOptional({ enum: BOX_ENDINGS }) ending?: string;
   @ApiPropertyOptional() endedBy?: string;
+  /** SeeBuyGet staff recorded the ending for a party (2026-12-08): no name of staff for anybody but staff. */
+  @ApiPropertyOptional() endedByStaff?: boolean;
   @ApiPropertyOptional() endedWhere?: string;
   /**
    * Y2 — THE LEG HOME, on the same board as any other load.
@@ -342,9 +352,15 @@ export class DocumentGrant {
   @ApiPropertyOptional() reaches?: number;
   /** Which container, on a `consignment` grant. Absent on a standing one. */
   @ApiPropertyOptional() importId?: string;
-  @ApiProperty() grantedBy: string;
+  /**
+   * Who of the importer granted and revoked it. Each is absent where SeeBuyGet staff did it and the reader is not staff
+   * (2026-12-08, import-shown.ts): the `…Staff` mark says so instead, and a screen says "SeeBuyGet staff".
+   */
+  @ApiPropertyOptional() grantedBy?: string;
+  @ApiPropertyOptional() grantedByStaff?: boolean;
   @ApiProperty() grantedAt: string;
   @ApiPropertyOptional() revokedBy?: string;
+  @ApiPropertyOptional() revokedByStaff?: boolean;
   @ApiPropertyOptional() revokedAt?: string;
   @ApiPropertyOptional() revokedReason?: string;
 }
@@ -366,16 +382,24 @@ export class RequiredPaper {
   /** How many physical copies the counter wants. Some of the user's papers were wanted in ten. */
   @ApiPropertyOptional() copies?: number;
   @ApiPropertyOptional() note?: string;
-  @ApiProperty() addedBy: string;
+  /**
+   * Who added, supplied, accepted and rejected it. Each name is absent where SeeBuyGet staff acted for a party and the
+   * reader is not staff (2026-12-08, import-shown.ts): its `…Staff` mark says so instead.
+   */
+  @ApiPropertyOptional() addedBy?: string;
+  @ApiPropertyOptional() addedByStaff?: boolean;
   @ApiProperty() addedAt: string;
   /** What the importer attached. One of THEIR OWN documents, never a file uploaded into this list. */
   @ApiPropertyOptional() documentId?: string;
   @ApiPropertyOptional() suppliedAt?: string;
   @ApiPropertyOptional() suppliedBy?: string;
+  @ApiPropertyOptional() suppliedByStaff?: boolean;
   @ApiPropertyOptional() acceptedAt?: string;
   @ApiPropertyOptional() acceptedBy?: string;
+  @ApiPropertyOptional() acceptedByStaff?: boolean;
   @ApiPropertyOptional() rejectedAt?: string;
   @ApiPropertyOptional() rejectedBy?: string;
+  @ApiPropertyOptional() rejectedByStaff?: boolean;
   @ApiPropertyOptional() rejectionReason?: string;
 }
 
@@ -417,7 +441,9 @@ export type HoldStance = (typeof HOLD_STANCES)[number];
  * contract emit with a temporal dead zone. That has cost this project a session twice.
  */
 export class CustomsHoldAccount {
-  @ApiProperty() by: string;
+  /** Who gave it — absent where SeeBuyGet staff did and the reader is not staff (2026-12-08): `byStaff` says so instead. */
+  @ApiPropertyOptional() by?: string;
+  @ApiPropertyOptional() byStaff?: boolean;
   @ApiProperty() at: string;
   @ApiProperty({ enum: HOLD_STANCES }) stance: HoldStance;
   @ApiPropertyOptional() note?: string;
@@ -589,6 +615,8 @@ export class ImportConsignment {
    */
   @ApiPropertyOptional() releasedAt?: string;
   @ApiPropertyOptional() releasedBy?: string;
+  /** SeeBuyGet staff recorded the release for the agent (2026-12-08): the name is staff's alone to read (import-shown.ts). */
+  @ApiPropertyOptional() releasedByStaff?: boolean;
 
   /** CL4 — what the state did to this container. Absent on every consignment recorded before the slice. */
   @ApiPropertyOptional({ type: [CustomsHold] }) customsHolds?: CustomsHold[];
@@ -691,7 +719,9 @@ export class ImportDetail extends ImportRow {
   @ApiPropertyOptional() bondedFreightCode?: string;
   /** BL1 — when customs released it. Until then a split chain cannot mint its delivery leg. */
   @ApiPropertyOptional() releasedAt?: string;
+  /** Who of the agent recorded it — absent where SeeBuyGet staff did and the reader is not staff (2026-12-08). */
   @ApiPropertyOptional() releasedBy?: string;
+  @ApiPropertyOptional() releasedByStaff?: boolean;
   /** CL4 — what the state did, with both parties' accounts. Shown to both, and to an operator. */
   @ApiProperty({ type: [CustomsHold] }) customsHolds: CustomsHold[];
   /**
@@ -785,7 +815,12 @@ export class ClearanceOffer {
   /** What the vocabulary cannot hold. Their own words, shown as theirs. */
   @ApiPropertyOptional() words?: string;
   @ApiProperty() saidAt: string;
-  @ApiProperty() saidBy: string;
+  /**
+   * Who wrote it — for the company itself and staff only, and never a name of staff to the company (2026-12-08). A public
+   * page and the agent finder carry no person's name at all: they say the company, or "SeeBuyGet staff" from `saidByStaff`.
+   */
+  @ApiPropertyOptional() saidBy?: string;
+  @ApiPropertyOptional() saidByStaff?: boolean;
 }
 
 /* ---------------------- CL4 item 1: the clearing agent's record, as it crosses the wire -- */

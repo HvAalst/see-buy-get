@@ -40,6 +40,25 @@ describe('a quotation', () => {
     expect(open.history.map((h) => `${h.what}:${h.by}`)).toEqual(['quoted:Abebe Kebede', 'paid:Selam', 'open:Kilima Freight']);
   });
 
+  // 2026-12-08 — the staff-names sweep, family D, group 2: staff standing in for a party are marked where they sign, and a party
+  // refused because staff already confirmed it paid is told "SeeBuyGet staff", never a name of staff (import-shown.ts).
+  it('marks what SeeBuyGet staff did for a party, and names no member of staff to a party it refuses', () => {
+    const svc = new QuoteService();
+    const q = svc.quote({ subject: { kind: 'import', id: 'imp_1' }, issuer: carrier, payer: { name: shipper.name, entityId: shipper.entityId }, amount: 5, currency: 'ETB' }, { name: 'Ops One', byStaff: true });
+    expect(q).toMatchObject({ createdBy: 'Ops One', createdByStaff: true });
+    expect(q.history[0]).toMatchObject({ by: 'Ops One', byStaff: true });
+    const paid = svc.setStatus(q.quoteId, 'paid', { name: 'Ops Two', byStaff: true, entityId: shipper.entityId });
+    expect(paid).toMatchObject({ paidBy: 'Ops Two', paidByStaff: true });
+    expect(() => svc.setStatus(q.quoteId, 'paid', carrier)).toThrow(/Already confirmed paid by SeeBuyGet staff/);
+    // Staff, asking again, read who of them did.
+    expect(() => svc.setStatus(q.quoteId, 'paid', { name: 'Ops One', byStaff: true, entityId: shipper.entityId })).toThrow(/Already confirmed paid by Ops Two/);
+    // A party signing over it clears the mark: its own person is named.
+    svc.setStatus(q.quoteId, 'open', carrier);
+    const again = svc.setStatus(q.quoteId, 'paid', { name: 'Selam', entityId: shipper.entityId });
+    expect(again.paidBy).toBe('Selam');
+    expect(again.paidByStaff).toBeUndefined();
+  });
+
   it('will not change a figure somebody confirmed paid until it is set back to open', () => {
     const svc = new QuoteService();
     const q = make(svc);

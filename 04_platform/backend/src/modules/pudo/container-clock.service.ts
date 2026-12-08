@@ -67,6 +67,7 @@ export class ContainerClockService implements OnApplicationBootstrap, OnModuleDe
         if (this.told.has(key)) continue;
 
         const owed = term.owedByName ?? said('containerClock.owedDefault');
+        // 2026-12-08 — a figure staff said for the importer is "SeeBuyGet staff" in the notice, never a name of staff (import-shown.ts).
         const dueDay = day(clock.dueBackAt.slice(0, 10), clock.dueBackAt.slice(0, 10));
         const notice = clock.overdue
           ? noticeOf(
@@ -76,7 +77,7 @@ export class ContainerClockService implements OnApplicationBootstrap, OnModuleDe
                 day: dueDay,
                 elapsed: clock.daysElapsed ?? '',
                 free: clock.freeDays ?? '',
-                by: clock.freeDaysBy ?? '',
+                by: clock.freeDaysByStaff ? said('dispatch2.bagClosed.staff') : (clock.freeDaysBy ?? ''),
                 owed,
                 code: term.importCode ? said('containerClock.over.code', { code: term.importCode }) : '',
               }),
@@ -86,7 +87,7 @@ export class ContainerClockService implements OnApplicationBootstrap, OnModuleDe
               said('containerClock.soon.body', {
                 left: clock.daysLeft ?? '',
                 free: clock.freeDays ?? '',
-                by: clock.freeDaysBy ?? '',
+                by: clock.freeDaysByStaff ? said('dispatch2.bagClosed.staff') : (clock.freeDaysBy ?? ''),
                 code: term.importCode ? said('containerClock.soon.code', { code: term.importCode }) : '',
                 owed,
               }),

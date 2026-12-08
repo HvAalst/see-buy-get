@@ -58195,6 +58195,9 @@
           "addedBy": {
             "type": "string"
           },
+          "addedByStaff": {
+            "type": "boolean"
+          },
           "addedAt": {
             "type": "string"
           }
@@ -58204,7 +58207,6 @@
           "contentType",
           "size",
           "fingerprint",
-          "addedBy",
           "addedAt"
         ]
       },
@@ -58215,7 +58217,11 @@
             "type": "string"
           },
           "by": {
-            "type": "string"
+            "type": "string",
+            "description": "Who did it — absent where SeeBuyGet staff acted for a party and the reader is not staff (2026-12-08): `byStaff` instead."
+          },
+          "byStaff": {
+            "type": "boolean"
           },
           "what": {
             "enum": [
@@ -58234,7 +58240,6 @@
         },
         "required": [
           "at",
-          "by",
           "what"
         ]
       },
@@ -58287,6 +58292,9 @@
           "agreedBy": {
             "type": "string"
           },
+          "agreedByStaff": {
+            "type": "boolean"
+          },
           "status": {
             "enum": [
               "open",
@@ -58299,6 +58307,9 @@
           },
           "paidBy": {
             "type": "string"
+          },
+          "paidByStaff": {
+            "type": "boolean"
           },
           "paidReference": {
             "type": "string",
@@ -58314,7 +58325,11 @@
             "type": "string"
           },
           "createdBy": {
-            "type": "string"
+            "type": "string",
+            "description": "Every name on a quotation is absent where SeeBuyGet staff acted for a party and the reader is not staff (2026-12-08, import-shown.ts)."
+          },
+          "createdByStaff": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -58326,8 +58341,7 @@
           "currency",
           "status",
           "history",
-          "createdAt",
-          "createdBy"
+          "createdAt"
         ]
       },
       "ExportSliView": {
@@ -68347,7 +68361,11 @@
             "type": "string"
           },
           "addedBy": {
-            "type": "string"
+            "type": "string",
+            "description": "Who added, supplied, accepted and rejected it. Each name is absent where SeeBuyGet staff acted for a party and the\nreader is not staff (2026-12-08, import-shown.ts): its `…Staff` mark says so instead."
+          },
+          "addedByStaff": {
+            "type": "boolean"
           },
           "addedAt": {
             "type": "string"
@@ -68362,17 +68380,26 @@
           "suppliedBy": {
             "type": "string"
           },
+          "suppliedByStaff": {
+            "type": "boolean"
+          },
           "acceptedAt": {
             "type": "string"
           },
           "acceptedBy": {
             "type": "string"
           },
+          "acceptedByStaff": {
+            "type": "boolean"
+          },
           "rejectedAt": {
             "type": "string"
           },
           "rejectedBy": {
             "type": "string"
+          },
+          "rejectedByStaff": {
+            "type": "boolean"
           },
           "rejectionReason": {
             "type": "string"
@@ -68381,7 +68408,6 @@
         "required": [
           "key",
           "label",
-          "addedBy",
           "addedAt"
         ]
       },
@@ -68427,7 +68453,11 @@
         "type": "object",
         "properties": {
           "by": {
-            "type": "string"
+            "type": "string",
+            "description": "Who gave it — absent where SeeBuyGet staff did and the reader is not staff (2026-12-08): `byStaff` says so instead."
+          },
+          "byStaff": {
+            "type": "boolean"
           },
           "at": {
             "type": "string"
@@ -68444,7 +68474,6 @@
           }
         },
         "required": [
-          "by",
           "at",
           "stance"
         ]
@@ -68692,6 +68721,10 @@
           "releasedBy": {
             "type": "string"
           },
+          "releasedByStaff": {
+            "type": "boolean",
+            "description": "SeeBuyGet staff recorded the release for the agent (2026-12-08): the name is staff's alone to read (import-shown.ts)."
+          },
           "customsHolds": {
             "description": "CL4 — what the state did to this container. Absent on every consignment recorded before the slice.",
             "type": "array",
@@ -68739,7 +68772,11 @@
             "type": "string"
           },
           "addedBy": {
-            "type": "string"
+            "type": "string",
+            "description": "Who added, supplied, accepted and rejected it. Each name is absent where SeeBuyGet staff acted for a party and the\nreader is not staff (2026-12-08, import-shown.ts): its `…Staff` mark says so instead."
+          },
+          "addedByStaff": {
+            "type": "boolean"
           },
           "addedAt": {
             "type": "string"
@@ -68754,17 +68791,26 @@
           "suppliedBy": {
             "type": "string"
           },
+          "suppliedByStaff": {
+            "type": "boolean"
+          },
           "acceptedAt": {
             "type": "string"
           },
           "acceptedBy": {
             "type": "string"
           },
+          "acceptedByStaff": {
+            "type": "boolean"
+          },
           "rejectedAt": {
             "type": "string"
           },
           "rejectedBy": {
             "type": "string"
+          },
+          "rejectedByStaff": {
+            "type": "boolean"
           },
           "rejectionReason": {
             "type": "string"
@@ -68799,7 +68845,6 @@
         "required": [
           "key",
           "label",
-          "addedBy",
           "addedAt",
           "stale",
           "expired",
@@ -68843,13 +68888,20 @@
             "description": "Which container, on a `consignment` grant. Absent on a standing one."
           },
           "grantedBy": {
-            "type": "string"
+            "type": "string",
+            "description": "Who of the importer granted and revoked it. Each is absent where SeeBuyGet staff did it and the reader is not staff\n(2026-12-08, import-shown.ts): the `…Staff` mark says so instead, and a screen says \"SeeBuyGet staff\"."
+          },
+          "grantedByStaff": {
+            "type": "boolean"
           },
           "grantedAt": {
             "type": "string"
           },
           "revokedBy": {
             "type": "string"
+          },
+          "revokedByStaff": {
+            "type": "boolean"
           },
           "revokedAt": {
             "type": "string"
@@ -68863,7 +68915,6 @@
           "scope",
           "ownerEntityId",
           "readerEntityId",
-          "grantedBy",
           "grantedAt"
         ]
       },
@@ -68948,7 +68999,10 @@
         "properties": {
           "by": {
             "type": "string",
-            "description": "A person's name — or, on the DERIVED account, the leg whose photograph it is."
+            "description": "A person's name — or, on the DERIVED account, the leg whose photograph it is. Absent where SeeBuyGet staff said it and\nthe reader is not staff (2026-12-08): `byStaff` says so instead."
+          },
+          "byStaff": {
+            "type": "boolean"
           },
           "byEntityId": {
             "type": "string"
@@ -68979,7 +69033,6 @@
           }
         },
         "required": [
-          "by",
           "at",
           "stance",
           "photoRefs"
@@ -69044,7 +69097,11 @@
             "type": "number"
           },
           "by": {
-            "type": "string"
+            "type": "string",
+            "description": "Who of the importer said it — absent where SeeBuyGet staff did and the reader is not staff (2026-12-08, import-shown.ts)."
+          },
+          "byStaff": {
+            "type": "boolean"
           },
           "byEntityId": {
             "type": "string"
@@ -69056,7 +69113,6 @@
         "required": [
           "kind",
           "days",
-          "by",
           "byEntityId",
           "at"
         ]
@@ -69088,6 +69144,10 @@
           "freeDaysBy": {
             "type": "string",
             "description": "Whose figure it is. Shown beside the countdown, always."
+          },
+          "freeDaysByStaff": {
+            "type": "boolean",
+            "description": "SeeBuyGet staff said the figure for the importer (2026-12-08): no name of staff for anybody but staff."
           },
           "freeDaysAt": {
             "type": "string"
@@ -69172,6 +69232,10 @@
           },
           "endedBy": {
             "type": "string"
+          },
+          "endedByStaff": {
+            "type": "boolean",
+            "description": "SeeBuyGet staff recorded the ending for a party (2026-12-08): no name of staff for anybody but staff."
           },
           "endedWhere": {
             "type": "string"
@@ -69809,7 +69873,11 @@
             "description": "BL1 — when customs released it. Until then a split chain cannot mint its delivery leg."
           },
           "releasedBy": {
-            "type": "string"
+            "type": "string",
+            "description": "Who of the agent recorded it — absent where SeeBuyGet staff did and the reader is not staff (2026-12-08)."
+          },
+          "releasedByStaff": {
+            "type": "boolean"
           },
           "customsHolds": {
             "description": "CL4 — what the state did, with both parties' accounts. Shown to both, and to an operator.",
@@ -70788,14 +70856,17 @@
             "type": "string"
           },
           "saidBy": {
-            "type": "string"
+            "type": "string",
+            "description": "Who wrote it — for the company itself and staff only, and never a name of staff to the company (2026-12-08). A public\npage and the agent finder carry no person's name at all: they say the company, or \"SeeBuyGet staff\" from `saidByStaff`."
+          },
+          "saidByStaff": {
+            "type": "boolean"
           }
         },
         "required": [
           "specialisms",
           "places",
-          "saidAt",
-          "saidBy"
+          "saidAt"
         ]
       },
       "ClearanceRecordResponse": {
@@ -71222,7 +71293,11 @@
             "type": "string"
           },
           "saidBy": {
-            "type": "string"
+            "type": "string",
+            "description": "Who wrote it (2026-12-08, import-shown.ts): on the company's own screen only, and never a name of staff to the company.\nEvery directory, finder and public page reads the card with no person's name on it — `saidByStaff` says staff wrote it."
+          },
+          "saidByStaff": {
+            "type": "boolean"
           },
           "basis": {
             "type": "string",
@@ -71231,7 +71306,6 @@
         },
         "required": [
           "saidAt",
-          "saidBy",
           "basis"
         ]
       },
@@ -98039,10 +98113,10 @@
             "enum": [
               "other",
               "repair",
+              "return",
               "sale",
               "sample",
-              "gift",
-              "return"
+              "gift"
             ],
             "type": "string"
           },

@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { h } from 'preact';
+import { renderToString } from 'preact-render-to-string';
+import { t } from '../../shared/i18n';
+import { quoteWho, type QuoteView } from '../../shared/quote';
+import { QuotePanel } from './screens/QuotePanel';
 import {
   EMPTY_FEE_FORM,
   kindForLabel,
@@ -252,5 +257,40 @@ describe('reconciling the agent-s words with our kinds of paper', () => {
     // The boundary that matters: a word merely STARTING with a kind is not that kind. A licenced
     // warehouse note is a note about a warehouse, and filing it as somebody-s licence would be wrong.
     expect(kindForLabel('Licenced warehouse note')).toBe('other');
+  });
+});
+
+// 2026-12-08 — the staff-names sweep, family D, group 2: a party to an import or a quotation is handed no name of staff, only the
+// mark, and the screen says "SeeBuyGet staff" in its reader's language; a name it IS handed is shown as it came.
+describe('who did it, on an import and its quotation', () => {
+  const staffQuote: QuoteView = {
+    quoteId: 'quo_1',
+    subject: { kind: 'import', id: 'imp_1', code: 'IMP-1' },
+    issuer: { name: 'Selam Clearing' },
+    payer: { name: 'Hans Imports' },
+    amount: 18000,
+    currency: 'ETB',
+    proforma: { fileName: 'proforma.pdf', contentType: 'application/pdf', size: 1000, fingerprint: 'abc', addedByStaff: true, addedAt: '2026-12-01T10:00:00Z' },
+    status: 'paid',
+    paidAt: '2026-12-02T10:00:00Z',
+    paidByStaff: true,
+    history: [{ at: '2026-12-01T10:00:00Z', byStaff: true, what: 'quoted' }],
+    createdAt: '2026-12-01T10:00:00Z',
+    createdByStaff: true,
+  };
+
+  it('says SeeBuyGet staff where only the mark came, the name where one came, and nothing where neither did', () => {
+    expect(t('common.seeBuyGetStaff')).toBe('SeeBuyGet staff');
+    expect(quoteWho(undefined, true, t)).toBe(t('common.seeBuyGetStaff'));
+    expect(quoteWho('Selam', undefined, t)).toBe('Selam');
+    // Staff read the record whole: the name is there beside the mark, and the name is what they read.
+    expect(quoteWho('Ops One', true, t)).toBe('Ops One');
+    expect(quoteWho(undefined, undefined, t)).toBe('');
+  });
+
+  it('shows a quotation staff confirmed paid and attached the proforma to as SeeBuyGet staff, never as nobody', () => {
+    const html = renderToString(h(QuotePanel, { quote: staffQuote, api: null, canChange: false, onChanged: () => undefined }));
+    expect(html).toContain(t('quote.paidBy', { who: t('common.seeBuyGetStaff'), when: '2026-12-02' }));
+    expect(html).toContain(t('quote.proformaBy', { who: t('common.seeBuyGetStaff'), when: '2026-12-01' }));
   });
 });
