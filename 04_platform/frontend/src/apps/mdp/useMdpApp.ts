@@ -3,7 +3,7 @@ import { unsentPapersOf } from '../../shared/papers';
 import { stickerProof, stickerScanned } from '../../shared/sticker';
 import { paperForUpload } from '../../shared/media';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { isSignInRequired, narrow, sbgConfirmDevice, sbgDevicePhone, sbgForgot, sbgLogin, sbgReset, type SbgError } from '../../lib/sbg';
+import { isSignInRequired, narrow, saidError, sbgConfirmDevice, sbgDevicePhone, sbgForgot, sbgLogin, sbgReset, type SbgError } from '../../lib/sbg';
 import { deviceAskOf, saveShopDeviceKey, shopDeviceKey, shopDevicesApi, type DeviceAsk } from '../../shared/account/shopDevice';
 import { myAppsApi, readHandOver, takeHandOverFromAddress } from '../../shared/account/myApps';
 import type { LoginView } from '../../lib/sbg/appclient';
@@ -218,13 +218,8 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       if (!hub) {
         // The account exists (the token minted) but no hub carries this DID — a data
         // problem, not an identity one. Say so and keep the retry; never erase the sign-in.
-        fail({
-          code: 'NOT_FOUND',
-          status: 404,
-          title: t('mdp.toast.hubNotFoundTitle'),
-          detail: t('mdp.toast.hubNotFoundDetail'),
-          retryable: true,
-        });
+        // The sentence is the line (2026-12-08): it said "We could not find that. Check the code." to a hub that typed none.
+        fail({ ...saidError(t('mdp.toast.hubNotFoundDetail')), retryable: true });
         return;
       }
 
@@ -371,13 +366,8 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       setState((s) => ({
         ...s,
         busy: null,
-        error: {
-          code: 'FORBIDDEN',
-          status: 403,
-          title: t('mdp.toast.notHubTitle'),
-          detail: t('mdp.toast.notHubDetail', { role: login.role }),
-          retryable: false,
-        },
+        // The sentence is the line (2026-12-08): the sign-in said only "not allowed", never that it was not a hub's account.
+        error: saidError(t('mdp.toast.notHubDetail', { role: login.role })),
       }));
       return;
     }

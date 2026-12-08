@@ -15,6 +15,7 @@
 
 import type { MessageKey } from '../i18n';
 import type { OutboxItem } from '../outbox';
+import { refusedOf } from './logic';
 
 /** Mirrored from backend filed-photo.types.ts — keep the lists identical. */
 export const FILED_AS = ['damage', 'paper', 'proof'] as const;
@@ -144,11 +145,12 @@ export interface WaitingPhoto {
   as: FiledAs;
   proofOf?: ProofOf;
   writtenAt: string;
-  refused?: string;
+  /** The refusal as the queue kept it, said where it is shown in the reader's language (whyStuck). */
+  refused?: Pick<OutboxItem, 'refusal' | 'error'>;
 }
 
 /** The photos of this chat still waiting on this phone for a signal, in the order they were filed. */
-export function waitingPhotosIn(items: ReadonlyArray<Pick<OutboxItem, 'id' | 'method' | 'path' | 'body' | 'at' | 'state' | 'error'>>, conversationId: string): WaitingPhoto[] {
+export function waitingPhotosIn(items: ReadonlyArray<Pick<OutboxItem, 'id' | 'method' | 'path' | 'body' | 'at' | 'state' | 'refusal' | 'error'>>, conversationId: string): WaitingPhoto[] {
   const out: WaitingPhoto[] = [];
   for (const item of items) {
     if (item.method.toUpperCase() !== 'POST' || !isPhotoIn(item.path, conversationId)) continue;
@@ -159,7 +161,7 @@ export function waitingPhotosIn(items: ReadonlyArray<Pick<OutboxItem, 'id' | 'me
       as: body.as as FiledAs,
       ...((PROOF_OF as readonly unknown[]).includes(body.proofOf) ? { proofOf: body.proofOf as ProofOf } : {}),
       writtenAt: typeof body.writtenAt === 'string' ? body.writtenAt : item.at,
-      ...(item.state === 'blocked' ? { refused: item.error || 'Refused' } : {}),
+      ...(item.state === 'blocked' ? { refused: refusedOf(item) } : {}),
     });
   }
   return out;

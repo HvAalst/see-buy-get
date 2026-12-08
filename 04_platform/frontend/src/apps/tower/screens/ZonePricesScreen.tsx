@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { Icon, Listing } from '../../../shared/ui';
+import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
@@ -29,8 +29,9 @@ import {
   type PriceCardsView,
   type ZonePrice,
 } from '../priceCards';
+import type { SbgError } from '../../../lib/sbg';
 
-type Write = () => Promise<{ error?: { detail?: string; title?: string } | null } | { error?: unknown; data?: unknown }>;
+type Write = () => Promise<{ error?: SbgError | null } | { error?: unknown; data?: unknown }>;
 
 /**
  * A COUNTRY'S PRICES BY ZONE (2026-11-08 — zone pricing, step 2). Its company drafts a price card on its published zones —
@@ -61,7 +62,7 @@ export function ZonePricesScreen({ state, actions }: { state: TowerState; action
     if (!client || !entityId) return;
     const [r, z] = await Promise.all([client.api.priceCards(entityId), client.api.zones(entityId)]);
     if (r.error) {
-      setError(r.error.detail || r.error.title || '');
+      setError(refusalSentence(r.error));
       return;
     }
     const v = r.data as unknown as PriceCardsView;
@@ -83,10 +84,10 @@ export function ZonePricesScreen({ state, actions }: { state: TowerState; action
     setBusy(key);
     setError(null);
     setDone(null);
-    const r = (await write()) as { error?: { detail?: string; title?: string } | null };
+    const r = (await write()) as { error?: SbgError | null };
     setBusy(null);
     if (r.error) {
-      setError(r.error.detail || r.error.title || '');
+      setError(refusalSentence(r.error));
       return false;
     }
     setDone(message);
@@ -240,7 +241,7 @@ function PriceReport({ entityId, actions }: { entityId: string; actions: TowerAc
     setProblem(null);
     void client.api.priceReport(entityId, week).then((r) => {
       if (!live) return;
-      if (r.error) setProblem(r.error.detail || r.error.title || '');
+      if (r.error) setProblem(refusalSentence(r.error));
       else setReport(r.data as unknown as PriceReportView);
     });
     return () => {
@@ -841,7 +842,7 @@ function TryPrice({ entityId, actions, zoneList, fixed }: { entityId: string; ac
     setErr(null);
     const r = await client.api.tryZonePrice(entityId, { from: fixed ? '' : from, to: fixed ? '' : to, kg, l: dims.l, w: dims.w, h: dims.h, door, fragile });
     if (r.error) {
-      setErr(r.error.detail || r.error.title || '');
+      setErr(refusalSentence(r.error));
       setAnswer(null);
       return;
     }

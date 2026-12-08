@@ -2,16 +2,17 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { paperForUpload } from '../../../shared/media';
-import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
+import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { refusalWords, uploadHint } from '../../../shared/upload';
 import { quoteFigure, type QuoteView } from '../../../shared/quote';
 import { ConsoleFold } from '../ConsoleFold';
 import { tabAtTheTap } from '../../../shared/openPage';
+import type { SbgError } from '../../../lib/sbg';
 
 type Api = {
-  attachProforma: (quoteId: string, body: { dataUrl: string; fileName?: string }) => Promise<{ data?: unknown; error?: { detail?: string; title?: string } | null }>;
+  attachProforma: (quoteId: string, body: { dataUrl: string; fileName?: string }) => Promise<{ data?: unknown; error?: SbgError | null }>;
   proformaFile: (quoteId: string) => Promise<{ data?: unknown; error?: unknown }>;
-  setQuoteStatus: (quoteId: string, body: { status: 'open' | 'paid'; reference?: string }) => Promise<{ data?: unknown; error?: { detail?: string; title?: string } | null }>;
+  setQuoteStatus: (quoteId: string, body: { status: 'open' | 'paid'; reference?: string }) => Promise<{ data?: unknown; error?: SbgError | null }>;
 };
 
 /**
@@ -30,12 +31,12 @@ export function QuotePanel({ quote, api, canChange, onChanged }: { quote: QuoteV
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const act = async (fn: () => Promise<{ error?: { detail?: string; title?: string } | null }>) => {
+  const act = async (fn: () => Promise<{ error?: SbgError | null }>) => {
     setBusy(true);
     setError(null);
     const r = await fn();
     setBusy(false);
-    if (r.error) return setError(refusalWords(r.error) ?? (r.error.detail || r.error.title || ''));
+    if (r.error) return setError(refusalWords(r.error) ?? (refusalSentence(r.error)));
     setReference('');
     await onChanged();
   };

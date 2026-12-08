@@ -1,7 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Fragment } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { Icon, Listing } from '../../../shared/ui';
+import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
 import { EntityPicker } from './EntityPicker';
 import { ConsoleFold } from '../ConsoleFold';
@@ -88,7 +88,7 @@ export function RatesScreen({ state, actions }: { state: TowerState; actions: To
 
       {state.error ? (
         <p class="cerr" style="max-width:96ch">
-          <b>{t('tower.rates.failedTitle')}</b> — {state.error.detail || state.error.title}
+          <b>{t('tower.rates.failedTitle')}</b> — {refusalSentence(state.error)}
         </p>
       ) : null}
 
@@ -858,7 +858,7 @@ function LaneEditor({ row, pricing, state, actions }: { row: LanePricing; pricin
 
       {state.saveError ? (
         <p class="cerr">
-          <b>{t('tower.rates.refused')}</b> — {state.saveError.detail || state.saveError.title}
+          <b>{t('tower.rates.refused')}</b> — {refusalSentence(state.saveError)}
         </p>
       ) : null}
     </div>

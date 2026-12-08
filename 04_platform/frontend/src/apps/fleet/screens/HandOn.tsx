@@ -35,7 +35,9 @@ export function OrderHandOn({ order, api, hasPartners, lists, onDone }: { order:
     if (r.error) return setError(r.error);
     // A batch answers 200 even when the one order in it was refused: the refusal is the news.
     const refused = (r.data as { refused?: Array<{ why: string }> } | undefined)?.refused;
-    if (refused?.length) return setError({ code: 'INVALID_STATE', title: refused[0].why, detail: refused[0].why, status: 400 });
+    // The line in the reader's language, the server's why under it: the why of a batch is written in English (a 200 is not
+    // translated on the way out, as a refusal is), so it is not the line itself (2026-12-08).
+    if (refused?.length) return setError({ code: 'INVALID_STATE', status: 400, title: '', detail: refused[0].why, retryable: false });
     await onDone();
   };
 

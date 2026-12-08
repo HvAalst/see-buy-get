@@ -1,4 +1,4 @@
-import type { SbgClient, components } from '../../lib/sbg';
+import type { SbgClient, components, SbgError } from '../../lib/sbg';
 
 /*
  * 2026-11-19 — A CLEARING AGENT'S OWN SIDE (parcels across a border, step 4): the arrival countries it is named to clear in, its
@@ -8,7 +8,7 @@ import type { SbgClient, components } from '../../lib/sbg';
 export type ClearingView = components['schemas']['ClearingView'];
 export type ClearingRow = ClearingView['rows'][number];
 
-type Result<T> = { data?: T; error?: { code?: string; title?: string; detail?: string } | null };
+type Result<T> = { data?: T; error?: SbgError | null };
 
 export interface ClearingApi {
   view(): Promise<Result<ClearingView>>;

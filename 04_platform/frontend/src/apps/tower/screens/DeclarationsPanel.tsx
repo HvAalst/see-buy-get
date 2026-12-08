@@ -3,6 +3,7 @@ import { Listing } from '../../../shared/ui/Listing';
 import { useEffect, useState } from 'preact/hooks';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import type { TowerActions } from '../useTowerApp';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 /** One partner on the list: who, which declaration, and where they stand (security-declaration.controller.ts). */
 export interface DeclarationRow {
@@ -46,7 +47,7 @@ export function DeclarationsPanel({ actions }: { actions: TowerActions }) {
   useEffect(() => {
     if (!client) return;
     void client.api.declarations().then((r) => {
-      if (r.error) setError(r.error.detail || r.error.title);
+      if (r.error) setError(refusalSentence(r.error));
       else setRows(((r.data as unknown as { items?: DeclarationRow[] })?.items ?? []).slice());
     });
   }, [client]);

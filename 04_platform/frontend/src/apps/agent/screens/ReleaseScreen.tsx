@@ -3,7 +3,7 @@ import { slotName } from '../../../shared/shelfSlot';
 import { ConversationList, ConversationSheet } from '../../../shared/conversation/Conversations';
 import { narrow } from '../../../lib/sbg';
 import { useState } from 'preact/hooks';
-import { errorSentence, Button, Card, Checklist, CodeBoxes, ErrorNote, Listing, Note, ReadAloud, ScanField } from '../../../shared/ui';
+import { Button, Card, Checklist, CodeBoxes, ErrorNote, Listing, Note, ReadAloud, ScanField, refusalSentence } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { useConnectivity } from '../../../shared/connectivity';
 import { handoverRoute, money, otpValid, releaseBlockedDetail, releaseStage } from '../logic';
@@ -237,7 +237,7 @@ function WaitingCustomers({ state, actions }: ReleaseScreenProps) {
     setFailed(null);
     const r = await actions.chatApi.openAboutParcel(parcelId);
     setBusy(null);
-    if (r.error) return setFailed({ parcelId, text: r.error.status === 0 ? errorSentence(r.error) : r.error.detail || r.error.title || t('agent.counter.messageFailed') });
+    if (r.error) return setFailed({ parcelId, text: refusalSentence(r.error) });
     const opened = narrow<ChatThread>(r.data);
     if (opened) setThread(opened);
   };

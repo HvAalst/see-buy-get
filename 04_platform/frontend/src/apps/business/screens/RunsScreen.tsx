@@ -13,10 +13,11 @@ import type { BusinessClient, BusinessView } from '../api';
 import { mayAct } from '../logic';
 import { SentFor } from './SentFor';
 import type { BusinessActions } from '../useBusinessApp';
-import { Listing, pageGot, PaperSheet, usePaper } from '../../../shared/ui';
+import { Listing, pageGot, PaperSheet, usePaper, refusalSentence } from '../../../shared/ui';
 import { ConsolePick } from '../../tower/ConsolePick';
 import type { RunAsked } from '../../../shared/launch';
 import { bookingNamed, openLinked } from '../../../shared/linkedLoad';
+import type { SbgError } from '../../../lib/sbg';
 
 /**
  * B2 — SPACE ON A CARRIER'S RUN: a truck that is leaving anyway, with room in the back.
@@ -44,7 +45,7 @@ export function RunsScreen({ business, client, asked, onAsked }: { business: Bus
   const load = useCallback(async () => {
     if (!client) return;
     const [o, b] = await Promise.all([client.shipping.departureOffers(), client.shipping.myDepartureBookings()]);
-    if (o.error) setError(o.error.detail || o.error.title);
+    if (o.error) setError(refusalSentence(o.error));
     setOffers(((o.data as unknown as { items?: OfferRow[] })?.items ?? []) as OfferRow[]);
     setBookings(((b.data as unknown as { items?: MyBookingRow[] })?.items ?? []) as MyBookingRow[]);
   }, [client]);
@@ -65,7 +66,7 @@ export function RunsScreen({ business, client, asked, onAsked }: { business: Bus
       fetch: async () => {
         const b = await client.shipping.myDepartureBookings();
         if (b.error) {
-          setError(b.error.detail || b.error.title);
+          setError(refusalSentence(b.error));
           return null;
         }
         return ((b.data as unknown as { items?: MyBookingRow[] })?.items ?? []) as MyBookingRow[];
@@ -216,7 +217,7 @@ function BookPanel({ offer, business, client, act, onClose, onBooked }: { offer:
     setError(null);
     const r = await client.shipping.quoteDeparture(offer.departureId, load() as never);
     setBusy(false);
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     setQuote(r.data as unknown as OfferQuote);
   };
 
@@ -226,7 +227,7 @@ function BookPanel({ offer, business, client, act, onClose, onBooked }: { offer:
     setError(null);
     const r = await client.shipping.bookDeparture(offer.departureId, load() as never);
     setBusy(false);
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     await onBooked();
   };
 
@@ -344,12 +345,12 @@ function BookingDetail({ row, client, act, onClose, onChanged }: { row: MyBookin
     void read();
   }, [read]);
 
-  const run = async (fn: () => Promise<{ error?: { detail?: string; title?: string } | null }>, message: string) => {
+  const run = async (fn: () => Promise<{ error?: SbgError | null }>, message: string) => {
     setBusy(true);
     setError(null);
     const r = await fn();
     setBusy(false);
-    if (r.error) return setError(r.error.detail || r.error.title || '');
+    if (r.error) return setError(refusalSentence(r.error));
     await onChanged(message);
     await read();
   };

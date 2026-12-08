@@ -9,8 +9,8 @@ import type { BusinessClient } from '../api';
 import { CurrencySelect } from '../../tower/screens/CurrencySelect';
 import { ConsolePick } from '../../tower/ConsolePick';
 import { INVOICE_REASONS, invoiceBody, invoiceForm, moneyWords, PAYMENT_TERM_WORDS, PAYMENT_TERMS, paymentTermOf, SLI_INCOTERMS, utcWords, type ExportDetail, type InvoiceForm, type InvoiceReason, type PaymentTermKey } from '../exports';
-
-type Problem = { detail?: string; title: string } | null | undefined;
+import type { SbgError } from '../../../lib/sbg';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 const TERM_WORD: Record<PaymentTermKey, MessageKey> = {
   advance: 'business.exports.invoice.terms.advance',
@@ -61,7 +61,7 @@ export function ExportInvoice({ d, client, mine, signatory, onDetail }: { d: Exp
   const call = async (fn: () => Promise<{ data?: unknown; error?: unknown }>) => {
     const r = await fn();
     if (r.error) {
-      setError((r.error as Problem)?.detail || (r.error as Problem)?.title || '');
+      setError(refusalSentence(r.error as SbgError));
       return undefined;
     }
     return r.data as ExportDetail | undefined;

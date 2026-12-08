@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { slotName } from '../../../shared/shelfSlot';
 import type { Result, SbgClient } from '../../../lib/sbg';
-import { BadgeHolder, Button, Card, ScanField, type BadgeIdCheck, type BadgeRead } from '../../../shared/ui';
+import { BadgeHolder, Button, Card, ScanField, type BadgeIdCheck, type BadgeRead, refusalSentence } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 
 /** A business's parcel here, waiting for the driver of the load that takes it to the business's own door. */
@@ -70,7 +70,7 @@ export function DoorHandoverCard({
     setError(null);
     const r = await api.hand(h.parcelId, (passes[h.parcelId] ?? '').trim());
     setBusy(null);
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     setItems(r.data ?? []);
     setDone(t('agent.door.handed', { parcel: h.parcelId, code: h.load.code }));
   };

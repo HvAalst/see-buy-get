@@ -1,6 +1,6 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { useState } from 'preact/hooks';
-import { Icon, Listing } from '../../../shared/ui';
+import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { EntityPicker } from './EntityPicker';
 import { amount } from '../queues';
@@ -58,7 +58,7 @@ export function MoneyScreen({ state, actions }: { state: TowerState; actions: To
 
       {state.error ? (
         <p class="cerr" style="max-width:96ch">
-          <b>{t('tower.money.failedTitle')}</b> — {state.error.detail || state.error.title}
+          <b>{t('tower.money.failedTitle')}</b> — {refusalSentence(state.error)}
         </p>
       ) : null}
 

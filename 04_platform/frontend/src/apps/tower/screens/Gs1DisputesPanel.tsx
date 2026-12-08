@@ -5,6 +5,8 @@ import { formatDate, useT } from '../../../shared/i18n';
 import { GS1_STATE, gs1Step, gs1Waiting, licenceRefs, mayApprove, sideWords, type Gs1DisputeRow, type Gs1PartyRow, type Gs1Side } from '../gs1Disputes';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { DocumentStrip } from './DocumentStrip';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 /**
  * Round 18 — TWO BUSINESSES SAY ONE GS1 COMPANY PREFIX IS THEIRS. On the Businesses screen, where staff already check
@@ -43,12 +45,12 @@ function Dispute({ row, state, actions, onChanged }: { row: Gs1DisputeRow; state
   const [error, setError] = useState<string | null>(null);
   const day = (iso: string) => formatDate(iso, { day: 'numeric', month: 'long', year: 'numeric' });
   const tag = GS1_STATE[row.state];
-  const act = async (key: string, fn: () => Promise<{ error?: { detail?: string; title?: string } | null }>) => {
+  const act = async (key: string, fn: () => Promise<{ error?: SbgError | null }>) => {
     setBusy(key);
     setError(null);
     const r = await fn();
     setBusy(null);
-    if (r.error) return setError(r.error.detail || r.error.title || null);
+    if (r.error) return setError(refusalSentence(r.error));
     setTo(null);
     setWhat('');
     setReason('');

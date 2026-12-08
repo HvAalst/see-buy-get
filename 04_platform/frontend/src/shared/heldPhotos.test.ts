@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { heldCount, heldPhoto, heldRefsIn, holdPhoto, isHeld, mayHold, withRefs } from './heldPhotos';
 import { drain, enqueue, onOutboxSent, outboxItems, type OutboxItem } from './outbox';
+import { whyStuck } from './outboxWhy';
+import { t } from './i18n';
+import { refusalWords } from './upload';
 
 /**
  * A TAKE-IN WITHOUT A SIGNAL, its photo held on the phone until there is one. The photo goes first when the outbox
@@ -103,12 +106,45 @@ describe('a take-in photo held for a signal', () => {
     takeIn('local:vanished');
     const server = (async () => new Response('{}', { status: 201 })) as unknown as typeof fetch;
     await drain(deps(server));
-    expect(outboxItems()[0]).toMatchObject({ state: 'blocked', error: expect.stringMatching(/^The photo kept on this phone for it is gone/) });
+    // Kept as what was found, and said where it is shown, in the reader's language (2026-12-08).
+    expect(outboxItems()[0]).toMatchObject({ state: 'blocked', refusal: { status: 0, code: 'PHOTO_GONE' } });
+    expect(whyStuck(outboxItems()[0])).toMatch(/^The photo kept on this phone for it is gone/);
 
     localStorage.clear();
     takeIn(holdPhoto('dropoff', 'data:image/gif;base64,AAAA')!);
     const refuses = (async () => new Response(JSON.stringify({ detail: 'Only JPEG, PNG or WebP photos' }), { status: 400 })) as unknown as typeof fetch;
     await drain(deps(refuses));
-    expect(outboxItems()[0]).toMatchObject({ state: 'blocked', error: 'Only JPEG, PNG or WebP photos' });
+    expect(outboxItems()[0]).toMatchObject({ state: 'blocked', refusal: { status: 400, detail: 'Only JPEG, PNG or WebP photos' } });
+    expect(whyStuck(outboxItems()[0])).toBe('Only JPEG, PNG or WebP photos');
+  });
+
+  /*
+   * 2026-12-08 — A HELD PHOTO REFUSED IS SAID AS A PHOTO (the review of this change): a refusal of a file is said by its kind,
+   * and the queue's was said as a paper's — "Choose a PDF, or a photo of the paper" to somebody who took a photo — and without
+   * the numbers. What was refused, its size and the most are kept with it now; and the upload carries the reader's language,
+   * as the step does.
+   */
+  it('a held photo the server refuses for its size or kind is said as a photo, with the numbers; the upload carries the reader’s language', async () => {
+    takeIn(holdPhoto('dropoff', 'data:image/jpeg;base64,AAAA')!);
+    const langs: Array<string | null> = [];
+    const tooBig = (async (_u: RequestInfo | URL, init?: RequestInit) => {
+      langs.push(new Headers(init?.headers).get('x-sbg-lang'));
+      return new Response(JSON.stringify({ code: 'MEDIA_TOO_LARGE', detail: 'File too large', params: { bytes: 9_000_000, maxBytes: 5_000_000, other: 'x' } }), { status: 413 });
+    }) as unknown as typeof fetch;
+    await drain({ ...deps(tooBig), headers: () => ({ 'x-sbg-lang': 'nl' }) });
+    expect(langs).toEqual(['nl']);
+    const stuck = outboxItems()[0];
+    // Only the two numbers a size is said with are kept from the params.
+    expect(stuck.refusal).toEqual({ status: 413, of: 'photo', code: 'MEDIA_TOO_LARGE', detail: 'File too large', params: { bytes: 9_000_000, maxBytes: 5_000_000 } });
+    const asked = { code: 'MEDIA_TOO_LARGE', params: { bytes: 9_000_000, maxBytes: 5_000_000 } };
+    expect(whyStuck(stuck)).toBe(refusalWords(asked, 'photo'));
+    expect(whyStuck(stuck)).not.toBe(refusalWords(asked, 'document'));
+    expect(whyStuck(stuck)).not.toContain('File too large');
+
+    localStorage.clear();
+    takeIn(holdPhoto('dropoff', 'data:image/jpeg;base64,AAAA')!);
+    const kind = (async () => new Response(JSON.stringify({ code: 'UNSUPPORTED_MEDIA', detail: 'Unsupported media type' }), { status: 415 })) as unknown as typeof fetch;
+    await drain(deps(kind));
+    expect(whyStuck(outboxItems()[0])).toBe(t('upload.wrongType.photo'));
   });
 });

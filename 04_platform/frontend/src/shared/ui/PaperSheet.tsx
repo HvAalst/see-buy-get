@@ -8,7 +8,7 @@ import type { NoteLinksState } from '../archive/useNoteLinks';
 import type { MadeLink } from '../archive/documentLink';
 import { day } from '../archive/words';
 import { Button } from './Button';
-import { ErrorNote, Note } from './ErrorNote';
+import { ErrorNote, Note, refusalSentence } from './ErrorNote';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 import {
@@ -189,7 +189,7 @@ export function PaperSheet({ state, look = 'app', share, startsAs }: { state: Pa
 function PaperError({ error, look, onRetry }: { error: SbgError | string; look: PaperLook; onRetry: () => void }) {
   const t = useT();
   if (typeof error !== 'string' && look === 'app') return <ErrorNote error={error} onRetry={onRetry} />;
-  const words = typeof error === 'string' ? error || t('common.doc.gone') : error.detail || error.title || t('common.doc.gone');
+  const words = typeof error === 'string' ? error || t('common.doc.gone') : refusalSentence(error);
   return look === 'console' ? (
     <div class="paper__problem">
       <p class="cerr" role="alert">

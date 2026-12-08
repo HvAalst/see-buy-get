@@ -4,6 +4,8 @@ import { useT } from '../../../shared/i18n';
 import { refusalSays, type RefusalChoice } from '../../../shared/refusal';
 import { SitePicker, type SiteView } from '../../tower/screens/SitePicker';
 import type { BusinessClient, BusinessView, PostedLoad } from '../api';
+import type { SbgError } from '../../../lib/sbg';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 /**
  * REFUSED AT THE DOOR (the user, 2026-10-27): the business says where the goods go — back to where they were picked up,
@@ -39,7 +41,7 @@ export function LoadRefusal({ row, client, business, act, onChanged }: { row: Po
     }
     const res = await client.shipping.decideRefusal(row.freightId, body);
     setBusy(false);
-    if (res.error) return setError((res.error as { detail?: string; title?: string }).detail || (res.error as { title?: string }).title || '');
+    if (res.error) return setError(refusalSentence(res.error as SbgError));
     setOpen(null);
     await onChanged(t(choice === 'give_up' ? 'refusal.done.giveUp' : choice === 'back' ? 'refusal.done.back' : 'refusal.done.elsewhere'));
   };

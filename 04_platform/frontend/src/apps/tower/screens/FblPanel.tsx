@@ -4,14 +4,15 @@ import type { components } from '../../../lib/sbg/schema';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { paperForUpload } from '../../../shared/media';
-import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
+import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { uploadHint } from '../../../shared/upload';
 import { ConsoleFold } from '../ConsoleFold';
 import { ConsolePick } from '../ConsolePick';
+import type { SbgError } from '../../../lib/sbg';
 
 export type FblView = components['schemas']['FblView'];
 type Box = FblView['printed'][number];
-type Result = Promise<{ error?: { detail?: string; title?: string } | null }>;
+type Result = Promise<{ error?: SbgError | null }>;
 
 export interface FblInput {
   form: 'fbl' | 'fwb';
@@ -98,7 +99,7 @@ export function FblPanel({ code, fbl, canKeep, canVerify, documents, upload, def
     setError(null);
     const r = await fn();
     setBusy(false);
-    if (r.error) return setError(r.error.detail || r.error.title || t('tower.fbl.failed'));
+    if (r.error) return setError(refusalSentence(r.error));
     after?.();
     await onKept();
   };

@@ -1,6 +1,6 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { CountrySelect, useCountryAtlas } from '../../tower/screens/CountrySelect';
-import { publicRequest } from '../../../lib/sbg';
+import { publicRequest, saidError, type SbgError } from '../../../lib/sbg';
 import { businessConfig } from '../api';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { DocumentButton, Icon, PaperSheet, paperOfBlob, usePaper } from '../../../shared/ui';
@@ -25,14 +25,14 @@ import { AirWaybillPanel, RegisterAirExport } from './ExportByAir';
 import { exportJourney, JourneyStrip } from '../../tower/screens/JourneyStrip';
 import { splitCounts, visibleExports, type ExportSplit } from '../exportSearch';
 import { FblPanel, FiataDirectoryHint, fileAsDataUrl } from '../../tower/screens/FblPanel';
-import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
+import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { uploadHint } from '../../../shared/upload';
 import { PaperPicker, type PaperReady } from './PaperPicker';
 
 /** The country atlas for the pickers, read as the business's sign-up reads it (2026-11-02). */
 const atlasApi = { countryCatalogue: () => publicRequest(businessConfig(), '/v1/sbg/country-catalogue') };
 
-type Problem = { detail?: string; title: string } | null | undefined;
+type Problem = SbgError | null | undefined;
 
 /** A leg's state in words, never the machine's own. */
 const LEG_WORD: Record<string, MessageKey> = {
@@ -43,7 +43,7 @@ const LEG_WORD: Record<string, MessageKey> = {
   delivered: 'business.exports.leg.delivered',
   cancelled: 'business.exports.leg.cancelled',
 };
-const sayProblem = (e: Problem) => (e ? e.detail || e.title : null);
+const sayProblem = (e: Problem) => (e ? refusalSentence(e) : null);
 
 /** The catalogue's papers in this reader's words; one asked for by name is said by its name. */
 const PAPER_WORD: Record<string, MessageKey> = {
@@ -482,8 +482,8 @@ export function ExportPanel({ exportId, business, client, works, onChanged, init
     void act(async () => {
       const up = await client.api.uploadCompanyDocument(business.entityId, { kind: paperKindFor(p.key), title: paperName(p), dataUrl, relatesTo: `${c.code}:${p.key}` });
       const documentId = (up.data as { documentId?: string } | undefined)?.documentId;
-      if (up.error) return { error: { title: uploadFailureSentence(up.error) } };
-      if (!documentId) return { error: { title: t('business.exports.papers.uploadFailed') } };
+      if (up.error) return { error: saidError(uploadFailureSentence(up.error)) };
+      if (!documentId) return { error: saidError(t('business.exports.papers.uploadFailed')) };
       const draft = paper[p.key];
       return client.exports.paper(c.exportId, { key: p.key, documentId, ...(draft?.reference.trim() ? { reference: draft.reference.trim() } : {}) });
     }, t('business.exports.papers.uploaded')).then(() => setChanging({ ...changing, [p.key]: false }));

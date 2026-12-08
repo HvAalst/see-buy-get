@@ -4,8 +4,10 @@ import { useT } from '../../../shared/i18n';
 import { SitePicker } from '../../tower/screens/SitePicker';
 import type { BusinessClient, BusinessView } from '../api';
 import { fromUtcInput, utcWords, type ExportDetail } from '../exports';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
-type Problem = { detail?: string; title: string } | null | undefined;
+type Problem = SbgError | null | undefined;
 
 /**
  * BY RAIL TO THE PORT (the user, 2026-10-29: "build the clock with the blocker as you said"). Only where the box goes to
@@ -29,7 +31,7 @@ export function ExportByRail({ d, business, client, mine, onChanged }: { d: Expo
     setError(null);
     const out = await fn();
     setBusy(false);
-    if (out.error) return setError(out.error.detail || out.error.title);
+    if (out.error) return setError(refusalSentence(out.error));
     setOpen(false);
     await onChanged();
   };

@@ -1,6 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
-import { Icon, PlaceMap, type PlaceMapLine } from '../../../shared/ui';
+import { Icon, PlaceMap, type PlaceMapLine, refusalSentence } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
 import { useT, readerLocale } from '../../../shared/i18n';
 import {
@@ -63,7 +63,7 @@ export function MarketScreen({ actions }: { actions: TowerActions }) {
     const r = await client.api.marketSeries({ since });
     setLoading(false);
     if (r.error) {
-      setError(r.error.detail || r.error.title);
+      setError(refusalSentence(r.error));
       return;
     }
     setError(null);

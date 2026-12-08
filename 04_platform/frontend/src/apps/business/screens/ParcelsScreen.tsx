@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { formatDate, useT } from '../../../shared/i18n';
 import { CodeCard } from '../../../shared/ui/CodeCard';
 import { downscaleImage } from '../../../shared/media';
-import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
+import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { failedWords, mediaIdOf, type Uploaded } from '../../../shared/upload';
 import { Listing, LiveBagTag, PaperSheet, ServerListing, usePaper, useServerListing, WeightInput } from '../../../shared/ui';
 import { pageOfSvg } from '../../../shared/ui/paperPreview';
@@ -47,9 +47,10 @@ import {
 } from '../parcels';
 import { AnotherWaySheet } from '../../../shared/AnotherWaySheet';
 import { defaultReaderLanguage, readerLanguageChoices } from '../../../shared/readerLanguage';
+import type { SbgError } from '../../../lib/sbg';
 
-type Err = { detail?: string; title: string } | null | undefined;
-const words = (e: Err) => (e ? e.detail || e.title : null);
+type Err = SbgError | null | undefined;
+const words = (e: Err) => (e ? refusalSentence(e) : null);
 const when = (iso: string) => formatDate(iso, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /**
@@ -367,7 +368,7 @@ function EmailCodePanel({ api, on, onChanged }: { api: ReturnType<typeof parcels
             setError(null);
             const r = await api.emailCode(e.currentTarget.checked);
             setBusy(false);
-            if (r.error) return setError(r.error.detail || r.error.title || null);
+            if (r.error) return setError(refusalSentence(r.error));
             onChanged();
           }}
         />

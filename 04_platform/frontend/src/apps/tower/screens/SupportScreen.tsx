@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Icon } from '../../../shared/ui';
+import { Icon, refusalSentence } from '../../../shared/ui';
 import { formatMoney, useT, readerLocale } from '../../../shared/i18n';
 import type { LoadFound } from '../../../shared/loadFinder';
 import { isLoadLabel, ssccOfScan } from '../../../shared/scan';
@@ -46,7 +46,7 @@ export function SupportScreen({ state, actions }: { state: TowerState; actions: 
       }
       const r = await client.api.findLoad(text);
       if (r.data) return setLoad(r.data as unknown as LoadFound);
-      return setLoadError(r.error?.code === 'NOT_FOUND' ? t(ssccOfScan(text) ? 'common.ssccScan.nothing' : 'common.loadScan.none') : r.error?.detail || r.error?.title || t('common.loadScan.failed'));
+      return setLoadError(r.error?.code === 'NOT_FOUND' ? t(ssccOfScan(text) ? 'common.ssccScan.nothing' : 'common.loadScan.none') : (r.error && refusalSentence(r.error)) || t('common.loadScan.failed'));
     }
     void actions.lookupParcel(text);
   };

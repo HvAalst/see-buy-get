@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { canAgree, canDecide, canPropose, canShare, composeBlocker, formatDuration, isMessageIn, lastSeqOf, mergeMessages, parseAmount, pickAudioMime, threadsFor, toggleSeq, totalUnread, waitingIn, wasQueued, type ChatMessage, type ChatThread } from './logic';
+import { t } from '../i18n';
 import type { OutboxItem } from '../outbox';
+import { whyStuck } from '../outboxWhy';
 
 const msg = (seq: number, over: Partial<ChatMessage> = {}): ChatMessage => ({ seq, mine: false, kind: 'text', body: `m${seq}`, at: '2026-09-13T08:00:00Z', ...over });
 const thread = (over: Partial<ChatThread> = {}): ChatThread => ({
@@ -88,15 +90,30 @@ describe('CV1 — a conversation, client side', () => {
       item({ id: 'ob_1', body: { quick: 'on_my_way', writtenAt: '2026-11-01T10:02:00Z' } }),
       item({ id: 'ob_2', path: '/v1/sbg/conversations/cv_2/messages', body: { body: 'another thread' } }),
       item({ id: 'ob_3', path: '/v1/sbg/parcels/PUD-1/shelve', body: {} }),
-      item({ id: 'ob_4', body: { body: 'Gate is closed, round the back' }, state: 'blocked', error: 'This conversation is closed' }),
+      item({ id: 'ob_4', body: { body: 'Gate is closed, round the back' }, state: 'blocked', refusal: { status: 403, code: 'FORBIDDEN', detail: 'This conversation is closed' } }),
       item({ id: 'ob_5', body: { body: '   ' } }),
       item({ id: 'ob_6', body: { body: 'no time on it' } }),
     ];
-    expect(waitingIn(items, 'cv_1')).toEqual([
+    const waiting = waitingIn(items, 'cv_1');
+    expect(waiting).toEqual([
       { id: 'ob_1', quick: 'on_my_way', writtenAt: '2026-11-01T10:02:00Z' },
-      { id: 'ob_4', body: 'Gate is closed, round the back', writtenAt: '2026-11-01T10:02:05Z', refused: 'This conversation is closed' },
+      { id: 'ob_4', body: 'Gate is closed, round the back', writtenAt: '2026-11-01T10:02:05Z', refused: { refusal: { status: 403, code: 'FORBIDDEN', detail: 'This conversation is closed' } } },
       { id: 'ob_6', body: 'no time on it', writtenAt: '2026-11-01T10:02:05Z' },
     ]);
+    // Said where it is shown: the server's own sentence…
+    expect(whyStuck(waiting[1].refused!)).toBe('This conversation is closed');
+    // …the code's line in the reader's language where it wrote none — never "Refused" in English (2026-12-08)…
+    const bare = waitingIn([item({ id: 'ob_7', body: { body: 'hello' }, state: 'blocked', refusal: { status: 409 } })], 'cv_1');
+    expect(bare[0].refused).toEqual({ refusal: { status: 409 } });
+    expect(whyStuck(bare[0].refused!)).toBe(t('error.conflict'));
+    expect(whyStuck(bare[0].refused!)).not.toBe('Refused');
+    // …a sentence an older version of the app kept, as it was kept; and nothing kept at all, the queue's own line.
+    const older = waitingIn([item({ id: 'ob_8', body: { body: 'hello' }, state: 'blocked', error: 'This conversation is closed' })], 'cv_1');
+    expect(older[0].refused).toEqual({ error: 'This conversation is closed' });
+    expect(whyStuck(older[0].refused!)).toBe('This conversation is closed');
+    const none = waitingIn([item({ id: 'ob_9', body: { body: 'hello' }, state: 'blocked' })], 'cv_1');
+    expect(none[0].refused).toEqual({});
+    expect(whyStuck(none[0].refused!)).toBe(t('common.outbox.unknown'));
     expect(isMessageIn('/v1/sbg/conversations/cv_1/messages', 'cv_1')).toBe(true);
     expect(isMessageIn('/v1/sbg/conversations/cv_1/messages/3/agree', 'cv_1')).toBe(false);
     // the answer the outbox gives a write it kept, and a real answer

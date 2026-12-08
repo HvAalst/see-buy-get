@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { Icon, Listing } from '../../../shared/ui';
+import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { handshakeStanding, lossStanding, pct, retentionStanding, seconds, takeInStanding, type PilotBoardView, type PilotWeekRow, type Standing } from '../pilot';
 import type { TowerActions } from '../useTowerApp';
@@ -21,7 +21,7 @@ export function PilotScreen({ actions }: { actions: TowerActions }) {
   const load = useCallback(async () => {
     if (!client) return;
     const r = await client.api.pilot();
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     setError(null);
     setBoard(r.data as unknown as PilotBoardView);
   }, [client]);

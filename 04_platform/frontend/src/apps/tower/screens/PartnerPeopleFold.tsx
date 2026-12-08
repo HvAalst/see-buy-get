@@ -4,6 +4,7 @@ import { narrow, type Result } from '../../../lib/sbg';
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { Listing } from '../../../shared/ui/Listing';
 import { ConsoleFold } from '../ConsoleFold';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 /**
  * 2026-11-20 — A PARTNER'S OWN PEOPLE, FOR OUR STAFF (the payments plan, 3c; the owner: a separate Partner app). On a partner
@@ -107,7 +108,7 @@ export function PartnerPeopleFold({ entityId, load, add, remove }: { entityId: s
     setFailed(null);
     const r = await run();
     setBusy(null);
-    if (r.error) setFailed(r.error.detail || r.error.title || t('tower.partner.checks.failed'));
+    if (r.error) setFailed(refusalSentence(r.error));
     await refresh();
   };
   if (!rows) return null;

@@ -115,7 +115,8 @@ const OVERRIDE: Partial<Record<string, MessageKey>> = {
 // UNIT_HELD (2026-12-04): what was found, where, and that it is held — on every screen, not only those that ask (asSaid).
 // DRIVER_OFF_ROAD (2026-12-07): why a driver takes on nothing new, in the reader's language and voice — the driver, their office
 // by name, or only "cannot now" across a counter.
-const SERVER_SAYS = new Set<string>(['PASSWORD_LOCKED', 'LINK_PENDING', 'LINK_EXPIRED','PARCEL_LOST', 'COUNTRY_NOT_OPEN', 'AGREEMENT_REQUIRED', 'NEW_LABEL', 'SET_ASIDE', 'NOT_NEAR', 'CHECK_CODE_WRONG', 'UNIT_HELD', 'DRIVER_OFF_ROAD']);
+// SAID (2026-12-08): not the server's — a refusal the app has already said in the reader's words (saidError, lib/sbg/errors.ts).
+const SERVER_SAYS = new Set<string>(['PASSWORD_LOCKED', 'LINK_PENDING', 'LINK_EXPIRED','PARCEL_LOST', 'COUNTRY_NOT_OPEN', 'AGREEMENT_REQUIRED', 'NEW_LABEL', 'SET_ASIDE', 'NOT_NEAR', 'CHECK_CODE_WRONG', 'UNIT_HELD', 'DRIVER_OFF_ROAD', 'SAID']);
 
 export function errorSentence(error: SbgError): string {
   // A FILE refused for its size or its kind: said with the size and the most where the server gave them (2026-11-02).
@@ -148,6 +149,9 @@ export function ErrorNote({ error, onRetry, retryLabel, showDetail = false, asSa
   useT();
   const p = presentationFor(error.code);
   const sentence = asSaid ? refusalSentence(error) : errorSentence(error);
+  // 2026-12-08 — only a sentence the server wrote for the person: never the browser's "Failed to fetch", the app's English
+  // "No answer within 15000 ms." or a broken server's words, which 50 screens showed under the line when asked for the detail.
+  const detail = writtenFor(error);
   return (
     <div class={`note note--${p.tone}`} role="alert">
       {/* The presentation carries an icon NAME, never a glyph — the symbol is drawn from the
@@ -156,7 +160,7 @@ export function ErrorNote({ error, onRetry, retryLabel, showDetail = false, asSa
       <div class="note__body">
         <p class="note__t">{asSaid ? <Abbreviated text={sentence} /> : sentence}</p>
         {/* Never the same sentence twice: where the server's words are the headline, they are not also the detail. */}
-        {showDetail && error.detail && error.detail.trim() !== sentence ? <p class="note__d">{error.detail}</p> : null}
+        {showDetail && detail && detail !== sentence ? <p class="note__d">{detail}</p> : null}
         {onRetry && error.retryable ? (
           <div class="note__retry">
             <Button variant="link" full={false} onClick={onRetry}>
@@ -174,14 +178,29 @@ export function ErrorNote({ error, onRetry, retryLabel, showDetail = false, asSa
  *
  * "No driver signs in with that number", "Mover 12 is carrying KX-1 — it has to be delivered or handed back": these
  * ARE the message. The shared line for their code would only sit above them saying less — "We could not find that.
- * Check the code." over a refusal that has nothing to do with a code. Only a 4xx carries such a sentence; anything
- * the client made up (no signal, a timeout) or the server broke on (5xx) keeps the shared wording.
+ * Check the code." over a refusal that has nothing to do with a code. Anything the client made up (no signal, a
+ * timeout: the browser's English, or the app's), a server that broke (INTERNAL: "Something went wrong", in English) and
+ * a sign-in that ended (UNAUTHORIZED: a guard's words) keep the shared wording.
+ *
+ * 2026-12-08 — it is also what every screen says that used to show `detail || title` (the second review of W1): there a
+ * lost signal read "Failed to fetch", and a refusal with no sentence the server's English title. Its rule was widened for
+ * them: a payment provider that did not answer (503) and a sign-in not active yet (401) are sentences the server wrote
+ * for the person as well, in their language, and they are said; before, they said "Something went wrong".
  */
 export function refusalSentence(error: SbgError): string {
   const file = refusalWords(error);
   if (file) return file;
-  const written = error.status >= 400 && error.status < 500 && error.status !== 401 && error.status !== 426 ? error.detail?.trim() : '';
-  return written || errorSentence(error);
+  return writtenFor(error) || errorSentence(error);
+}
+
+/**
+ * The sentence the server wrote for the person, where it answered and wrote one — '' for what the client made up (no signal,
+ * a timeout: the browser's English, or the app's), an app too old to be answered (426), a server that broke (INTERNAL) and a
+ * sign-in that ended (UNAUTHORIZED: a guard's words). The one rule for a refusal's headline and for the detail under a line.
+ */
+function writtenFor(error: SbgError): string {
+  const answered = error.status > 0 && error.status !== 426 && error.code !== 'INTERNAL' && error.code !== 'UNAUTHORIZED';
+  return answered ? (error.detail?.trim() ?? '') : '';
 }
 
 /**

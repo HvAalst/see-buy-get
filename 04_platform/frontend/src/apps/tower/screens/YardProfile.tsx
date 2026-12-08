@@ -1,5 +1,7 @@
 import { useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 /**
  * 2026-12-02 — A PROFESSIONAL YARD, part 2 (the owner: "professionalise the yard"): WHAT A YARD OFFERS.
@@ -57,7 +59,7 @@ export function ProfileForm({
 }: {
   profile?: YardProfile | null;
   who?: string;
-  save: (body: { lines: string[]; services: string[]; lifting: string[]; trade: string[]; by?: string }) => Promise<{ error?: { detail?: string; title?: string } | null }>;
+  save: (body: { lines: string[]; services: string[]; lifting: string[]; trade: string[]; by?: string }) => Promise<{ error?: SbgError | null }>;
   onDone: () => void;
 }) {
   const t = useT();
@@ -80,7 +82,7 @@ export function ProfileForm({
     });
     setBusy(false);
     if (r.error) {
-      setError(r.error.detail || r.error.title || t('tower.depots.gateFailed'));
+      setError(refusalSentence(r.error));
       return;
     }
     onDone();

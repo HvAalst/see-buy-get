@@ -12,6 +12,7 @@ import {
   tokenKeyFor,
 } from './appclient';
 import { makeConfig } from './config';
+import { setLocale } from '../../shared/i18n';
 import type { SbgError } from './errors';
 
 const cfg = (timeoutMs = 1000) => makeConfig('test', '0.0.0', { baseUrl: 'http://sbg.test', timeoutMs });
@@ -160,6 +161,26 @@ describe('publicRequest', () => {
       },
     });
     expect(r.error?.code).toBe('NETWORK');
+  });
+
+  // 2026-12-08 — a sign-in's refusal in the reader's language: the server writes its words only in a language it is told.
+  it('asks in the reader’s language, as every signed-in call does', async () => {
+    const seen: Array<Record<string, string>> = [];
+    const fetch = async (_i: RequestInfo | URL, init?: RequestInit) => {
+      seen.push(Object.fromEntries(new Headers(init?.headers).entries()));
+      return json({ ok: true });
+    };
+    await publicRequest(cfg(), '/v1/sbg/auth/login', { body: {}, fetch });
+    setLocale('nl');
+    try {
+      await publicRequest(cfg(), '/v1/sbg/auth/login', { body: {}, fetch });
+    } finally {
+      setLocale('en');
+    }
+    expect(seen[0]['x-sbg-lang']).toBe('en');
+    expect(seen[1]['x-sbg-lang']).toBe('nl');
+    expect(seen[1]['x-sbg-words-country']).toMatch(/^[A-Z]{2}$/);
+    expect(seen[1]['content-type']).toBe('application/json');
   });
 });
 

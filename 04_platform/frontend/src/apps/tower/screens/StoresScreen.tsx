@@ -2,7 +2,7 @@ import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { Icon } from '../../../shared/ui';
+import { Icon, refusalSentence } from '../../../shared/ui';
 import { formatDate, formatMoney, useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { narrow } from '../../../lib/sbg';
 import { ConsoleDetail } from '../ConsoleDetail';
@@ -61,7 +61,7 @@ export function StoresScreen({ state, actions }: { state: TowerState; actions: T
     const r = await client.api.stores();
     if (r.error) {
       // A list that could not be read is not an empty network: say which, and keep what was already shown.
-      setError(r.error.detail || r.error.title || t('tower.stores.readFailed'));
+      setError(refusalSentence(r.error));
       return;
     }
     setError(null);
@@ -175,7 +175,7 @@ function StoreDetail({ row, state, actions, onClose }: { row: StoreRow; state: T
     if (!client) return;
     void client.api.storeDesk(row.vendorId).then((r) => {
       if (stale) return;
-      if (r.error) setError(r.error.detail || r.error.title || t('tower.stores.readFailed'));
+      if (r.error) setError(refusalSentence(r.error));
       else setDesk(narrow<StoreDesk>(r.data) ?? null);
     });
     // A slow answer for the store that was open before must not land on the one open now.

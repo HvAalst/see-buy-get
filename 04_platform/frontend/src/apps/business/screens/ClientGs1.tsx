@@ -7,6 +7,7 @@ import { cleanPrefix, gs1Line } from '../papers';
 import { ClaimPrefix } from './Gs1Panel';
 import { ConsolePick } from '../../tower/ConsolePick';
 import { GlnField } from './GlnField';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 /**
  * Round 20 — A CLIENT'S OWN GS1 PREFIX ("A client's own GS1 prefix"; "The forwarder, on the client's record").
@@ -44,7 +45,7 @@ export function ClientGs1({ row, client, owner, onRow }: { row: Client; client: 
     const r = await client.setClientGs1(row.clientId, clean, Number(digit));
     setBusy(false);
     if (r.error?.code === PREFIX_TAKEN) setTaken({ prefix: clean, digit: Number(digit) });
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     setEditing(false);
     setSaid(t('business.gs1.saved'));
     onRow(r.data);
@@ -54,7 +55,7 @@ export function ClientGs1({ row, client, owner, onRow }: { row: Client; client: 
     setBusy(true);
     const r = await client.clearClientGs1(row.clientId);
     setBusy(false);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     setSaid(t('business.gs1.removed'));
     onRow(r.data);
   };

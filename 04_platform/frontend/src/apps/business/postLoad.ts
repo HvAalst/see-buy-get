@@ -4,6 +4,8 @@ import { euPassage } from '../../shared/eu';
 import { EMPTY_WORK, cleanWorkForm, workBlocker, workBody, type LoadWorkForm } from '../../shared/loadWork';
 import { isColdNature, isDangerousNature, loadGaps, nextDay, type LoadForm } from './logic';
 import { defaultReaderLanguage } from '../../shared/readerLanguage';
+import { refusalSentence } from '../../shared/ui/ErrorNote';
+import type { SbgError } from '../../lib/sbg';
 
 /*
  * 2026-11-03 — POSTING A LOAD, ONE STEP AT A TIME (the owner: "the 'post a new load' is a pretty large page. It is in my
@@ -333,7 +335,7 @@ export function loadBody(form: PostForm, at: { country: string; from: LoadEnd; t
 /** How a load is sent: the business's saved places read afresh, and the one request. */
 export interface SendIo {
   sites: () => Promise<{ data?: { sites?: Array<LoadEnd & { siteId: string }> } | null; error?: unknown }>;
-  post: (body: NewLoad) => Promise<{ data?: { freightId: string; code: string; status: string; scheduledPickupAt?: string } | null; error?: { detail?: string; title?: string } | null }>;
+  post: (body: NewLoad) => Promise<{ data?: { freightId: string; code: string; status: string; scheduledPickupAt?: string } | null; error?: SbgError | null }>;
 }
 
 export type Sent = { posted: { freightId: string; code: string; status: string; scheduledPickupAt?: string } } | { refused: 'gaps' } | { refused: 'placeGone' } | { refused: 'server'; error: string | null };
@@ -351,7 +353,7 @@ export async function sendLoad(io: SendIo, form: PostForm, at: { country: string
   const ends = loadEnds(r.data?.sites ?? [], form, at.receiving);
   if (!ends) return { refused: 'placeGone' };
   const sent = await io.post(loadBody(form, { country: at.country, ...ends, receiving: at.receiving, contract: at.contract }));
-  if (sent.error || !sent.data) return { refused: 'server', error: sent.error?.detail || sent.error?.title || null };
+  if (sent.error || !sent.data) return { refused: 'server', error: (sent.error && refusalSentence(sent.error)) || null };
   dropLoadDraft(at.owner, at.store === undefined ? local() : at.store);
   return { posted: sent.data };
 }

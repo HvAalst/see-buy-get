@@ -1,9 +1,10 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { PlaceMap, Sheet } from '../../../shared/ui';
+import { PlaceMap, Sheet, refusalSentence } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
 import { useT } from '../../../shared/i18n';
 import type { GeoPoint } from '../../../shared/geo';
+import type { SbgError } from '../../../lib/sbg';
 
 export interface SiteView {
   siteId: string;
@@ -20,7 +21,7 @@ export interface SiteView {
 
 type Api = {
   sites: (entityId: string, kind?: string) => Promise<{ data?: unknown; error?: unknown }>;
-  declareSite: (entityId: string, body: Record<string, unknown>) => Promise<{ data?: unknown; error?: { detail?: string; title?: string } | null }>;
+  declareSite: (entityId: string, body: Record<string, unknown>) => Promise<{ data?: unknown; error?: SbgError | null }>;
 };
 
 /**
@@ -148,7 +149,7 @@ export function NewPlace({
     });
     setBusy(false);
     if (r.error || !r.data) {
-      setError(r.error?.detail || r.error?.title || t('tower.sites.failed'));
+      setError((r.error && refusalSentence(r.error)) || t('tower.sites.failed'));
       return;
     }
     onSaved(r.data as SiteView);

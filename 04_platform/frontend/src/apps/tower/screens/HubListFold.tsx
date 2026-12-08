@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
-import type { components } from '../../../lib/sbg';
+import type { components, SbgError } from '../../../lib/sbg';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { Icon, Listing } from '../../../shared/ui';
+import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import { ConsoleFold } from '../ConsoleFold';
 import { ConsolePick } from '../ConsolePick';
@@ -34,9 +34,9 @@ export function HubListFold({ entityId, writer, actions, list, onList }: { entit
   const act = async (write: () => Promise<unknown>, message: string) => {
     setBusy(true);
     setSaid(null);
-    const r = (await write()) as { error?: { detail?: string; title?: string } | null; data?: unknown };
+    const r = (await write()) as { error?: SbgError | null; data?: unknown };
     setBusy(false);
-    if (r.error) return setProblem(r.error.detail || r.error.title || '');
+    if (r.error) return setProblem(refusalSentence(r.error));
     setProblem(null);
     onList(r.data as unknown as HubList);
     setSaid(message);
@@ -50,8 +50,8 @@ export function HubListFold({ entityId, writer, actions, list, onList }: { entit
   };
   const copy = async (row: HubRow) => {
     if (!client) return;
-    const r = (await client.api.inviteHubRow(entityId, row.rowId)) as { error?: { detail?: string; title?: string } | null; data?: unknown };
-    if (r.error) return setProblem(r.error.detail || r.error.title || '');
+    const r = (await client.api.inviteHubRow(entityId, row.rowId)) as { error?: SbgError | null; data?: unknown };
+    if (r.error) return setProblem(refusalSentence(r.error));
     const l = r.data as unknown as HubList;
     onList(l);
     const kept = l.rows.find((x) => x.rowId === row.rowId || (row.suggestionId && x.suggestionId === row.suggestionId));

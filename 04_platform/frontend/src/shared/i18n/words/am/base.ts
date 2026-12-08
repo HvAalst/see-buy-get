@@ -655,6 +655,8 @@ export const words: Record<string, string> = {
   "common.outbox.waitingOne": "እዚህ የተመዘገበ አንድ ነገር ገና አልተላከም። ኔትወርክ ሲኖር ይላካል።",
   "common.outbox.waitingMany": "እዚህ የተመዘገቡ {count} ነገሮች ገና አልተላኩም። ኔትወርክ ሲኖር ይላካሉ።",
   "common.outbox.unknown": "መረቡ ይህን አልተቀበለም፤ ምክንያቱንም አልገለጸም።",
+  "common.outbox.photoGone": "ለዚህ የተቀመጠው ፎቶ ከዚህ ስልክ ጠፍቷል። እንደገና ያንሱት፣ ከዚያም ይህን አንድ ጊዜ ደግመው ያድርጉ።",
+  "common.outbox.photoNotTaken": "ሰርቨሩ ፎቶውን አልተቀበለም። እንደገና ያንሱት፣ ከዚያም ይህን አንድ ጊዜ ደግመው ያድርጉ።",
   "common.outbox.othersTitle": "{name} በዚህ ስልክ ላይ ያልተላኩ {count} ነገሮችን አድርጓል። {name} እዚህ እንደገና ሲገባ ይላካሉ።",
   "common.outbox.sendAsMine": "በእኔ ስም ይላኩ",
   "common.offline.banner": "ኔትወርክ የለም — ለመጨረሻ ጊዜ የምናውቀውን እያሳየን ነው።",

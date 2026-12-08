@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { Icon, Listing, Sheet } from '../../../shared/ui';
+import { Icon, Listing, Sheet, refusalSentence } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { ContactCardPanel, type ContactCardView } from './ContactCardPanel';
 import { ConsoleAction } from '../ConsoleAction';
@@ -14,6 +14,7 @@ import { initials } from '../ConsoleMenu';
 import { PlaceMap } from '../../../shared/ui';
 import type { GeoPoint } from '../../../shared/geo';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import type { SbgError } from '../../../lib/sbg';
 
 /** One yard as the finder lists it. Counts travel; the container numbers do not. */
 export interface DepotRow {
@@ -205,14 +206,14 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
     });
   }, [client]);
 
-  const run = async (key: string, write: () => Promise<{ error?: { detail?: string; title?: string } | null }>, message: string, after?: () => void) => {
+  const run = async (key: string, write: () => Promise<{ error?: SbgError | null }>, message: string, after?: () => void) => {
     setBusy(key);
     setError(null);
     setDone(null);
     const r = await write();
     setBusy(null);
     if (r.error) {
-      setError(r.error.detail || r.error.title || 'That did not work');
+      setError(refusalSentence(r.error));
       return;
     }
     setDone(message);
@@ -298,7 +299,7 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
                              * decision, so the second call is not a step somebody can forget: a yard on
                              * the finder with no number on it is a row that wastes a haulier's morning.
                              */
-                            return (client!.api as never as { setContactCard: (id: string, body: Record<string, string>) => Promise<{ error?: { detail?: string; title?: string } | null }> }).setContactCard(mine, {
+                            return (client!.api as never as { setContactCard: (id: string, body: Record<string, string>) => Promise<{ error?: SbgError | null }> }).setContactCard(mine, {
                               phone: form.phone.trim(),
                               email: form.email.trim(),
                               hours: form.hours.trim(),
@@ -387,7 +388,7 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
               hours={register.contact as never}
               onAnswer={async (id, accept, reason) => {
                 const r = await client!.api.answerArrival(register.entityId, id, { accept, ...(reason ? { reason } : {}), ...(who ? { by: who } : {}) });
-                if (r.error) return r.error.detail || r.error.title || t('tower.depots.gateFailed');
+                if (r.error) return refusalSentence(r.error);
                 await load();
                 return null;
               }}
@@ -397,7 +398,7 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
               }}
               onDone={async (id) => {
                 const r = await client!.api.arrivalDone(register.entityId, id);
-                if (r.error) return r.error.detail || r.error.title || t('tower.depots.gateFailed');
+                if (r.error) return refusalSentence(r.error);
                 await load();
                 return null;
               }}
@@ -624,7 +625,7 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
               mine && mine !== openYard.entityId
                 ? async (found, note) => {
                     const r = await client!.api.depotVisit(openYard.entityId, { found, ...(note ? { note } : {}) });
-                    if (r.error) return r.error.detail || r.error.title || 'That did not work';
+                    if (r.error) return refusalSentence(r.error);
                     await load();
                     return null;
                   }
@@ -639,13 +640,13 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
                 mine={myArrivals.filter((a) => a.yardId === openYard.entityId)}
                 onAnnounce={async (body) => {
                   const r = await client!.api.announceArrival(openYard.entityId, body as never);
-                  if (r.error) return r.error.detail || r.error.title || t('tower.depots.gateFailed');
+                  if (r.error) return refusalSentence(r.error);
                   await load();
                   return null;
                 }}
                 onCancel={async (id) => {
                   const r = await client!.api.cancelArrival(id);
-                  if (r.error) return r.error.detail || r.error.title || t('tower.depots.gateFailed');
+                  if (r.error) return refusalSentence(r.error);
                   await load();
                   return null;
                 }}

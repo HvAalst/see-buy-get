@@ -1,6 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useEffect, useState } from 'preact/hooks';
-import { BrandMark } from '../../../shared/ui';
+import { BrandMark, refusalSentence } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { staffWelcome, staffWelcomeCheck } from '../api';
 import { passwordBlocker } from '../staff';
@@ -29,7 +29,7 @@ export function WelcomeScreen({ token, onDone, onLeave }: { token: string; onDon
     let gone = false;
     void staffWelcomeCheck(token).then((r) => {
       if (gone) return;
-      if (r.error || !r.data) setDead(r.error?.detail || r.error?.title || t('tower.welcome.deadTitle'));
+      if (r.error || !r.data) setDead((r.error && refusalSentence(r.error)) || t('tower.welcome.deadTitle'));
       else setWho(r.data);
     });
     return () => {
@@ -47,8 +47,8 @@ export function WelcomeScreen({ token, onDone, onLeave }: { token: string; onDon
     setBusy(false);
     if (r.error) {
       // The link is spent or has lapsed: nothing typed here can help. Anything else is about the password, and the link still works.
-      if (r.error.code === 'WINDOW_EXPIRED') return setDead(r.error.detail || r.error.title);
-      return setError(r.error.detail || r.error.title);
+      if (r.error.code === 'WINDOW_EXPIRED') return setDead(refusalSentence(r.error));
+      return setError(refusalSentence(r.error));
     }
     onDone(r.data?.email ?? who?.email ?? '');
   };

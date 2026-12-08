@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { formatDate, useT } from '../../../shared/i18n';
 import { narrow } from '../../../lib/sbg';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
 
@@ -40,7 +41,7 @@ export function PlateClaimsPanel({ state, actions }: { state: TowerState; action
   const load = () => {
     if (!client) return;
     void client.api.lapsedPlateClaims().then((r) => {
-      if (r.error) return setFailed(r.error.detail || r.error.title);
+      if (r.error) return setFailed(refusalSentence(r.error));
       setClaims(narrow<LapsedClaim[]>(r.data) ?? []);
     });
   };
@@ -51,7 +52,7 @@ export function PlateClaimsPanel({ state, actions }: { state: TowerState; action
     setBusy(true);
     const r = await client.api.decidePlateClaim(c.vehicleId, { claimId: c.claimId, release, reason: reason.trim(), ...(state.who?.name ? { by: state.who.name } : {}) });
     setBusy(false);
-    if (r.error) return setFailed(r.error.detail || r.error.title);
+    if (r.error) return setFailed(refusalSentence(r.error));
     setFailed(null);
     setOpen(null);
     setReason('');

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { Icon, Listing } from '../../../shared/ui';
+import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { UPLOAD_LIMITS, limitWords, sizeWords, uploadHint } from '../../../shared/upload';
 import { ConsolePick } from '../ConsolePick';
@@ -11,7 +11,7 @@ import type { TowerActions, TowerState } from '../useTowerApp';
 import { ZoneAreaMap } from './ZoneAreaMap';
 import { MapKey } from './MapKey';
 import type { MapLine, MapPin } from './ZoneAreaMapLeaflet';
-import type { components } from '../../../lib/sbg';
+import type { components, SbgError } from '../../../lib/sbg';
 import {
   EMPTY_AREA_FORM,
   areaFormProblem,
@@ -32,7 +32,7 @@ import {
   type ZoneShapes,
 } from '../zones';
 
-type Write = () => Promise<{ error?: { detail?: string; title?: string } | null } | { error?: unknown; data?: unknown }>;
+type Write = () => Promise<{ error?: SbgError | null } | { error?: unknown; data?: unknown }>;
 
 /**
  * A COUNTRY'S ZONES (2026-11-08 — zone pricing, step 1; the owner: "every country ... determine zones for the entire
@@ -78,7 +78,7 @@ export function ZonesScreen({ state, actions }: { state: TowerState; actions: To
     if (!client || !entityId) return;
     const r = await client.api.zones(entityId);
     if (r.error) {
-      setError(r.error.detail || r.error.title || '');
+      setError(refusalSentence(r.error));
       return;
     }
     const s = r.data as unknown as ZoneSetup;
@@ -102,10 +102,10 @@ export function ZonesScreen({ state, actions }: { state: TowerState; actions: To
     setBusy(key);
     setError(null);
     setDone(null);
-    const r = (await write()) as { error?: { detail?: string; title?: string } | null };
+    const r = (await write()) as { error?: SbgError | null };
     setBusy(null);
     if (r.error) {
-      setError(r.error.detail || r.error.title || '');
+      setError(refusalSentence(r.error));
       return false;
     }
     setDone(message);
@@ -581,9 +581,9 @@ function CatchmentsFold({ entityId, writer, actions }: { entityId: string; write
   const [said, setSaid] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const take = (r: { error?: { detail?: string; title?: string } | null; data?: unknown }, message?: string) => {
+  const take = (r: { error?: SbgError | null; data?: unknown }, message?: string) => {
     if (r.error) {
-      setProblem(r.error.detail || r.error.title || '');
+      setProblem(refusalSentence(r.error));
       return;
     }
     setProblem(null);
@@ -722,8 +722,8 @@ function RoadMapFold({ entityId, writer, actions }: { entityId: string; writer: 
   const [minKm, setMinKm] = useState('');
   const [linkA, setLinkA] = useState('');
   const [linkB, setLinkB] = useState('');
-  const take = (r: { error?: { detail?: string; title?: string } | null; data?: unknown }, message?: string) => {
-    if (r.error) return setProblem(r.error.detail || r.error.title || '');
+  const take = (r: { error?: SbgError | null; data?: unknown }, message?: string) => {
+    if (r.error) return setProblem(refusalSentence(r.error));
     setProblem(null);
     const v = r.data as unknown as RoadMap;
     setView(v);

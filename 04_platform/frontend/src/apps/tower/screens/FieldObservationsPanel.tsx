@@ -1,6 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { AuthImage, Listing, Sheet } from '../../../shared/ui';
+import { AuthImage, Listing, Sheet, refusalSentence } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { ConsolePick } from '../ConsolePick';
 import { countryNameOf, type CatalogueCountry } from '../presence';
@@ -56,7 +56,7 @@ export function FieldObservationsPanel({ actions, isOperator, catalogue }: { act
     if (!client) return;
     const r = await client.api.fieldObservations();
     if (r.error) {
-      setError(r.error.detail || r.error.title || null);
+      setError(refusalSentence(r.error));
       return;
     }
     setRows(((r.data as unknown as { items?: FieldObservationRow[] })?.items ?? []) as FieldObservationRow[]);
@@ -82,7 +82,7 @@ export function FieldObservationsPanel({ actions, isOperator, catalogue }: { act
     const r = await client.api.removeObservationEvidence(removing.observationId, { reason: why.trim() });
     setBusy(false);
     if (r.error) {
-      setError(r.error.detail || r.error.title || null);
+      setError(refusalSentence(r.error));
       return;
     }
     setDone(t('tower.observations.removed'));

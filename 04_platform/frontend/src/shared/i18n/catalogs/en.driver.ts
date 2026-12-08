@@ -834,7 +834,6 @@ export const enDriver = {
   'driver.board.noLocation': 'We need a place to measure the market from.',
   'driver.board.noLocationFix': 'Turn on location and look again — or name the place you want to look from.',
   // The board's origin and the driver's position have come apart, so a bid asks the device where it really is.
-  'driver.board.proposeNeedsPosition': 'We need your position before you name a price',
   'driver.board.proposeNeedsPositionWhy': 'Your price is worked out from the empty run to reach the load, so it has to start where you actually are — not where you were looking. Turn on location and try again.',
   'driver.logic.busyRate': 'Busy-time rate: {pct}% more per km',
   'driver.logic.quietRate': 'Quiet-time rate: {pct}% less per km',

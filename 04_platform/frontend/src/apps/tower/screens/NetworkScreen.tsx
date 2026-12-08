@@ -4,7 +4,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { credentialAge } from '../../../shared/account/password';
 import { resetTwoStep, sendStaffLink, stopStaffRemoval, type StaffInvited, type StaffRow } from '../api';
 import { useState, useCallback, useEffect } from 'preact/hooks';
-import { Icon, Listing, PlaceMap, ServerListing, useServerListing } from '../../../shared/ui';
+import { Icon, Listing, PlaceMap, ServerListing, useServerListing, refusalSentence } from '../../../shared/ui';
 import { ConsoleFold } from '../ConsoleFold';
 import { ConsolePick } from '../ConsolePick';
 import { HUB_DOWN_REASONS, HUB_DOWN_WORDS, isDownNow, unconfirmedPast, type HubDownReason } from '../../../shared/hubDown';
@@ -38,6 +38,7 @@ import { holds, ROLE_WORDS, rolesOf, STAFF_ROLES, type StaffRole } from '../staf
 import { countriesWords, givable, holdsEvery, waitingCountries, EVERY_COUNTRY } from '../staffCountries';
 import { countryNameOf, type CatalogueCountry } from '../presence';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import type { SbgError } from '../../../lib/sbg';
 
 /**
  * The network at a glance — the MONITORING half of an operator's screen.
@@ -61,11 +62,11 @@ function HubDownStaff({ hub, actions }: { hub: HubRow; actions: TowerActions }) 
   const [error, setError] = useState<string | null>(null);
   const client = actions.client();
   if (!client) return null;
-  const run = async (call: () => Promise<{ error?: { detail?: string; title?: string } | null }>) => {
+  const run = async (call: () => Promise<{ error?: SbgError | null }>) => {
     setBusy(true);
     const r = await call();
     setBusy(false);
-    if (r.error) return setError(r.error.detail || r.error.title || null);
+    if (r.error) return setError(refusalSentence(r.error));
     setError(null);
     setOpen(false);
     setReason('');
@@ -193,7 +194,7 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
 
       {state.error ? (
         <p class="cerr" style="max-width:96ch">
-          <b>{t('tower.queues.failedTitle')}</b> — {state.error.detail || state.error.title}
+          <b>{t('tower.queues.failedTitle')}</b> — {refusalSentence(state.error)}
         </p>
       ) : null}
 
@@ -509,7 +510,7 @@ function RecordPanel({ actions }: { actions: TowerActions }) {
   const load = useCallback(async () => {
     if (!client) return;
     const r = await client.api.evidence();
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     setError(null);
     setView(r.data as unknown as EvidenceView);
   }, [client]);
@@ -588,7 +589,7 @@ export function NetworkFleets({ actions, rotates }: { actions: TowerActions; /**
   const load = useCallback(async () => {
     if (!client) return;
     const r = await client.api.fleets();
-    if (r.error) setError(r.error.detail || r.error.title);
+    if (r.error) setError(refusalSentence(r.error));
     else setRows(((r.data as unknown as Array<{ did: string; companyName: string; status: string; loginCode?: string; codeRotatedAt?: string; createdAt?: string; system?: FleetSystemCounts; stoppedByStaff?: { reason: string; at: string } }>) ?? []).sort((a, b) => a.companyName.localeCompare(b.companyName)));
   }, [client]);
 
@@ -654,7 +655,7 @@ export function NetworkFleets({ actions, rotates }: { actions: TowerActions; /**
                           const r = await client.api.rotateFleetCode(f.did);
                           setBusy(null);
                           setConfirm(null);
-                          if (r.error) setError(r.error.detail || r.error.title);
+                          if (r.error) setError(refusalSentence(r.error));
                           else await load();
                         }}
                       >
@@ -847,7 +848,7 @@ function StaffPanel({
   const load = useCallback(async () => {
     if (!client) return;
     const r = await client.api.staff();
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     const data = staffListOf<StaffRow>(r.data);
     setRows(data.items);
     setWaiting(data.waiting);
@@ -871,12 +872,12 @@ function StaffPanel({
     if (way === 'ask') {
       const r = await client.api.askStaff({ ...body, roles: pick, countries: placePick });
       setBusy(null);
-      if (r.error) return setError(r.error.detail || r.error.title);
+      if (r.error) return setError(refusalSentence(r.error));
       setAsked(body);
     } else {
       const r = await client.api.createStaff(body);
       setBusy(null);
-      if (r.error) return setError(r.error.detail || r.error.title);
+      if (r.error) return setError(refusalSentence(r.error));
       setMade(r.data as unknown as { name: string; email: string; temporaryPassword: string });
     }
     setName('');
@@ -898,7 +899,7 @@ function StaffPanel({
     setBusy(null);
     setDeclining(null);
     setReason('');
-    if (r.error) setError(r.error.detail || r.error.title);
+    if (r.error) setError(refusalSentence(r.error));
     // A change of roles sends no email: the person was signed out, and their next sign-in carries the new roles.
     else if (yes && p.kind === 'roles') setSaid(t('tower.roles.approved', { name: p.name }));
     else if (yes && p.kind === 'countries') setSaid(t('tower.countries.approved', { name: p.name }));
@@ -915,7 +916,7 @@ function StaffPanel({
     setSaid(null);
     const r = await client.api.proposeStaffRoles(a.operatorId, roles);
     setBusy(null);
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     setChanging(null);
     setSaid(t('tower.roles.asked', { name: a.name }));
     await load();
@@ -930,7 +931,7 @@ function StaffPanel({
     setSaid(null);
     const r = await client.api.proposeStaffCountries(a.operatorId, countries);
     setBusy(null);
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     setMoving(null);
     setSaid(t('tower.countries.asked', { name: a.name }));
     await load();
@@ -943,7 +944,7 @@ function StaffPanel({
     setError(null);
     const r = await sendStaffLink(client, a.operatorId);
     setBusy(null);
-    if (r.error) setError(r.error.detail || r.error.title);
+    if (r.error) setError(refusalSentence(r.error));
     else setInvited(r.data ?? null);
     await load();
   };
@@ -955,7 +956,7 @@ function StaffPanel({
     setError(null);
     const r = await stopStaffRemoval(client, a.operatorId);
     setBusy(null);
-    if (r.error) setError(r.error.detail || r.error.title);
+    if (r.error) setError(refusalSentence(r.error));
     await load();
   };
   const day = (iso: string) => new Date(iso).toLocaleDateString(readerLocale());
@@ -1276,7 +1277,7 @@ function StaffPanel({
                         setError(null);
                         const r = await resetTwoStep(client, a.operatorId);
                         setBusy(null);
-                        if (r.error) setError(r.error.detail || r.error.title);
+                        if (r.error) setError(refusalSentence(r.error));
                         else await load();
                       }}
                     >
@@ -1299,7 +1300,7 @@ function StaffPanel({
                           const r = await client.api.revokeStaff(a.operatorId);
                           setBusy(null);
                           setConfirm(null);
-                          if (r.error) setError(r.error.detail || r.error.title);
+                          if (r.error) setError(refusalSentence(r.error));
                           else await load();
                         }}
                       >

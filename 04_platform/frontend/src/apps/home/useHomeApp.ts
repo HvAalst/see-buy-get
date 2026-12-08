@@ -44,6 +44,7 @@ import { isPinReset } from '../../shared/account/recovery';
 import { captureInvite } from '../../shared/invite';
 import { readEmailLink } from './emailLink';
 import { takeCarry, type Carried, enrollPerson, mySignups, sendPapersAgain, sendShopPapers as sendShopPapersApi, signUpDriver, signUpFleet, uploadPaper, uploadShopPaper as uploadShopPaperApi, type FleetSignupView, type PersonSession } from './api';
+import { refusalSentence } from '../../shared/ui/ErrorNote';
 
 export type Screen = 'welcome' | 'roles' | 'join' | 'signin' | 'market' | 'store' | 'profile' | 'agents' | 'verify' | 'document' | 'report' | 'link' | 'town' | 'help' | 'info' | 'directory' | 'zones';
 
@@ -318,7 +319,7 @@ export function useHomeApp() {
     }));
     const r = await findAgents(q);
     if (r.error) {
-      setState((s) => ({ ...s, agentsState: 'error', agentsError: r.error.detail || r.error.title }));
+      setState((s) => ({ ...s, agentsState: 'error', agentsError: refusalSentence(r.error) }));
       return;
     }
     setState((s) => ({ ...s, agents: r.data.items, agentsBasis: r.data.basis, agentsState: 'ready', agentsError: null }));
@@ -337,7 +338,7 @@ export function useHomeApp() {
     setState((s) => ({ ...s, screen: 'profile', profileState: 'loading', profileError: null }));
     const r = await fetchProfile(handle);
     if (r.error) {
-      setState((s) => ({ ...s, profileState: 'error', profileError: r.error.detail || r.error.title }));
+      setState((s) => ({ ...s, profileState: 'error', profileError: refusalSentence(r.error) }));
       return;
     }
     setState((s) => ({ ...s, profile: r.data, profileState: 'ready', profileError: null }));

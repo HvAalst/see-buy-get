@@ -3,6 +3,7 @@ import { narrow, type Result } from '../../../lib/sbg';
 import { useT, type Translate } from '../../../shared/i18n';
 import { cash } from '../../../shared/money';
 import { Listing } from '../../../shared/ui/Listing';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { ConsoleFold } from '../ConsoleFold';
 
 /** One week's statement, as the server says it (backend partner-statement.service.ts, PartnerStatementView). */
@@ -101,7 +102,8 @@ export function PartnerStatementsFold({ entityId, load, paid }: { entityId: stri
           setProblem(null);
           void paid(entityId, statementId, reference).then((r) => {
             setBusy(false);
-            if (r.error) return setProblem((r.error as { detail?: string }).detail ?? t('tower.partner.statementFailed'));
+            // In the reader's language: the server's sentence, or the console's own line for what went wrong (2026-12-08).
+            if (r.error) return setProblem(refusalSentence(r.error));
             read();
           });
         }}

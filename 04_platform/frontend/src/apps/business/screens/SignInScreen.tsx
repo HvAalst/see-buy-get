@@ -4,7 +4,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
 import { AgreementBlock } from '../../../shared/documents/Agreement';
 import { countryOfNumber } from '../../../shared/phone/dial';
-import { BrandMark, CodeBoxes, PhoneField, StepList } from '../../../shared/ui';
+import { BrandMark, CodeBoxes, PhoneField, StepList, refusalSentence } from '../../../shared/ui';
 import { AllAppsLink, frontDoorLink } from '../../../shared/ui/AllAppsLink';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { EmailStep } from '../../../shared/account/EmailStep';
@@ -77,7 +77,7 @@ export function SignInScreen({ state, actions, narrow }: { state: BusinessState;
   // A PIN typed on a phone or browser no code was ever typed on: not an error, a step — the code, once.
   const [closedFor, setClosedFor] = useState<unknown>(null);
   const confirming = step === 'login' && isNewDevice(state.error) && closedFor !== state.error;
-  const error = state.error && !confirming ? state.error.detail || state.error.title : null;
+  const error = state.error && !confirming ? refusalSentence(state.error) : null;
   const unlock = useUnlockFirst(state.phone);
   // 2026-11-16 — how the code comes: by text, or an app offered for this number (the plan's D2 and D3).
   const [way, setWay] = useState<CodeWay>(rememberedWay());

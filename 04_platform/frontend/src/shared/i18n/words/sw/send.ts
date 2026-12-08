@@ -353,7 +353,6 @@ export const words: Record<string, string> = {
   "send.move.confirm": "Kihamishie {shop} — {amount}",
   "send.move.pickAgain": "Chagua duka lingine",
   "send.move.keep": "Kiache kilipo",
-  "send.move.failed": "Hakikuweza kuhamishwa. Jaribu tena.",
   "send.point.full": "Limejaa sasa",
   "send.point.fullNow": "Hakuna nafasi ya kukabidhi kifurushi kipya sasa hivi",
   "send.point.slotOne": "Nafasi {count} iko wazi",

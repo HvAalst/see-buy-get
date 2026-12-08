@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
-import type { components } from '../../../lib/sbg';
+import type { components, SbgError } from '../../../lib/sbg';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { Icon, Listing } from '../../../shared/ui';
+import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
@@ -46,7 +46,7 @@ export function HubDensityScreen({ state, actions }: { state: TowerState; action
   const load = useCallback(async () => {
     if (!client || !entityId) return;
     const r = await client.api.hubDensity(entityId);
-    if (r.error) return setError(r.error.detail || r.error.title || '');
+    if (r.error) return setError(refusalSentence(r.error));
     const v = r.data as unknown as HubDensity;
     setError(null);
     setView(v);
@@ -70,9 +70,9 @@ export function HubDensityScreen({ state, actions }: { state: TowerState; action
     setBusy(key);
     setError(null);
     setDone(null);
-    const r = (await write()) as { error?: { detail?: string; title?: string } | null; data?: unknown };
+    const r = (await write()) as { error?: SbgError | null; data?: unknown };
     setBusy(null);
-    if (r.error) return setError(r.error.detail || r.error.title || '');
+    if (r.error) return setError(refusalSentence(r.error));
     const v = r.data as unknown as HubDensity;
     setView(v);
     setReach(v.reach);

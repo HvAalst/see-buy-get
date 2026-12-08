@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { narrow, type Result, type SbgClient } from '../../lib/sbg';
 import { createArchiveApi } from '../../lib/sbg/personas/archive';
 import type { DocumentLinkRow, MadeLink } from './documentLink';
+import { refusalSentence } from '../ui/ErrorNote';
 
 export interface NoteLinksState {
   /** `idle` — no note to ask about · `error` — the links could not be listed (the note itself is still readable). */
@@ -69,7 +70,7 @@ export function useNoteLinks(client: SbgClient | null, docId: string | undefined
     if (current.current !== docId) return null;
     setMaking(false);
     if (r.error || !r.data) {
-      setProblem(r.error?.detail || r.error?.title || '');
+      setProblem((r.error && refusalSentence(r.error)) || '');
       return null;
     }
     const answer = narrow<{ url: string; link: DocumentLinkRow }>(r.data);
@@ -88,7 +89,7 @@ export function useNoteLinks(client: SbgClient | null, docId: string | undefined
       const r: Result<unknown> = await api.cancelNoteLink(docId, linkId);
       if (current.current !== docId) return;
       setCancelling('');
-      if (r.error || !r.data) return setProblem(r.error?.detail || r.error?.title || '');
+      if (r.error || !r.data) return setProblem((r.error && refusalSentence(r.error)) || '');
       const row = narrow<DocumentLinkRow>(r.data);
       setLinks((all) => all.map((x) => (x.linkId === row.linkId ? row : x)));
     },

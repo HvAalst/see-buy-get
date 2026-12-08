@@ -1,5 +1,5 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { Listing, PhoneField } from '../../../shared/ui';
+import { Listing, PhoneField, refusalSentence } from '../../../shared/ui';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { publicRequest } from '../../../lib/sbg';
@@ -37,7 +37,7 @@ export function ClientsScreen({ business, client }: { business: BusinessView; ac
   const load = useCallback(async () => {
     if (!client) return;
     const r = await client.clients(showArchived);
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     setRows(r.data?.items ?? []);
   }, [client, showArchived]);
 
@@ -59,7 +59,7 @@ export function ClientsScreen({ business, client }: { business: BusinessView; ac
       ...(form.contactEmail.trim() ? { contactEmail: form.contactEmail.trim() } : {}),
     });
     setBusy(false);
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     setDone(t('business.clients.added', { name: form.name.trim() }));
     setForm({ ...EMPTY });
     setAdding(false);
@@ -212,7 +212,7 @@ function ClientDetail({ row, client, act, owner, onRow, onClose, onChanged }: { 
     setError(null);
     const r = await client.archiveClient(row.clientId, archived);
     setBusy(false);
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     await onChanged(t(archived ? 'business.clients.archived' : 'business.clients.restored', { name: row.name }));
   };
 

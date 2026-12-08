@@ -32,6 +32,18 @@ export const MAX_ATTEMPTS = 8;
 
 export type OutboxState = 'pending' | 'sending' | 'blocked';
 
+/** A refusal as the server answered it (an RFC 9457 problem document), or as this phone found it itself (status 0). */
+export interface OutboxRefusal {
+  status: number;
+  code?: string;
+  /** The server's own words, where it wrote any: in the language the app asked in, where it was made as a phrase. */
+  detail?: string;
+  /** What was refused, where it was not the step: a photo it held, sent before it — said as a photo, never as a paper. */
+  of?: 'photo';
+  /** The size and the most, where the server said them for a file too large: said with the numbers. */
+  params?: { bytes?: number; maxBytes?: number };
+}
+
 export interface OutboxItem {
   id: string;
   /** The `Idempotency-Key` this attempt was named with, minted BEFORE the first send and never changed. */
@@ -45,7 +57,15 @@ export interface OutboxItem {
   at: string;
   attempts: number;
   state: OutboxState;
-  /** Why it is stuck, in the server's own words, once it has stopped trying. */
+  /**
+   * Why it is stuck, once it has stopped trying: the refusal as the server answered it — its status, its code and its own
+   * words — or what this phone found itself (`PHOTO_GONE`, `PHOTO_NOT_TAKEN`, status 0). Said in the reader's language
+   * where it is shown (`whyStuck`, shared/outboxWhy.ts): the server's sentence where it wrote one for the person, else the
+   * app's line for its code. 2026-12-08 — it was kept as a sentence, which was the server's English title or "Error 409"
+   * where the server wrote none, and English for what this phone found itself.
+   */
+  refusal?: OutboxRefusal;
+  /** Why it is stuck, as an older version of the app kept it: a sentence, said as it was kept. */
   error?: string;
   /** Who did it, on a phone several people sign in on — sent only under their own sign-in (`setOutboxActor`). */
   by?: OutboxActor;
@@ -303,7 +323,7 @@ export function discard(id: string): void {
 
 /** Put a blocked item back in the queue for another go, after whatever blocked it has been dealt with. */
 export function retry(id: string): void {
-  write(read().map((i) => (i.id === id ? { ...i, state: 'pending', attempts: 0, error: undefined } : i)));
+  write(read().map((i) => (i.id === id ? { ...i, state: 'pending', attempts: 0, refusal: undefined, error: undefined } : i)));
   announce();
 }
 
@@ -313,6 +333,12 @@ export interface DrainDeps {
   baseUrl: string;
   token: () => Promise<string>;
   fetch?: typeof fetch;
+  /**
+   * 2026-12-08 — the headers every call carries for the reader (lib/sbg/client.ts `readerHeaders`): their language, so the
+   * server writes a refusal of a kept step in it, as it does for every other call — the queue sent none, and was answered
+   * in English. Read at each send: the language may have been changed since the step was kept.
+   */
+  headers?: () => Record<string, string>;
 }
 
 /**
@@ -340,6 +366,14 @@ let draining: Promise<{ sent: number; blocked: number }> | null = null;
 
 async function drainOnce(deps: DrainDeps): Promise<{ sent: number; blocked: number }> {
   const send = deps.fetch ?? fetch;
+  // The reader's headers, never in the way of a send: a language that cannot be read is a send in the server's.
+  const reader = (): Record<string, string> => {
+    try {
+      return deps.headers?.() ?? {};
+    } catch {
+      return {};
+    }
+  };
   let sent = 0;
 
   for (;;) {
@@ -357,7 +391,7 @@ async function drainOnce(deps: DrainDeps): Promise<{ sent: number; blocked: numb
     }
 
     // A photo held on this phone for this write (heldPhotos.ts) goes first, and the real one takes its place.
-    const photos = await sendHeldPhotos(next, deps.baseUrl, token, send);
+    const photos = await sendHeldPhotos(next, deps.baseUrl, token, send, reader);
     if (photos === 'offline') break;
     if (photos === 'blocked') continue;
     const body = read().find((i) => i.id === next.id)?.body ?? next.body;
@@ -367,6 +401,7 @@ async function drainOnce(deps: DrainDeps): Promise<{ sent: number; blocked: numb
       response = await send(`${deps.baseUrl}${next.path}`, {
         method: next.method,
         headers: {
+          ...reader(),
           'content-type': 'application/json',
           authorization: `Bearer ${token}`,
           // The same name it was first sent with. This is what makes a replay free rather than a
@@ -406,10 +441,10 @@ async function drainOnce(deps: DrainDeps): Promise<{ sent: number; blocked: numb
     // else is a refusal that will be refused again forever — a parcel already collected, a shop that has
     // been locked — so it stops asking and waits for a person, with the server's own words attached.
     const transient = response.status >= 500;
-    const detail = await problemDetail(response);
+    const refusal = await problemOf(response);
     const attempts = next.attempts + 1;
     const stuck = !transient || attempts >= MAX_ATTEMPTS;
-    write(read().map((i) => (i.id === next.id ? { ...i, attempts, state: stuck ? 'blocked' : 'pending', error: detail } : i)));
+    write(read().map((i) => (i.id === next.id ? { ...i, attempts, state: stuck ? 'blocked' : 'pending', refusal, error: undefined } : i)));
     announce();
     if (!stuck) break; // a transient failure stops the run; the next trigger tries the same item again
   }
@@ -422,20 +457,21 @@ async function drainOnce(deps: DrainDeps): Promise<{ sent: number; blocked: numb
  * moment it exists — so an answer lost after an upload never uploads the same photo twice. 'offline' leaves everything
  * as it was for the next trigger; 'blocked' means the item was marked for a person to look at.
  */
-async function sendHeldPhotos(item: OutboxItem, baseUrl: string, token: string, send: typeof fetch): Promise<'ok' | 'offline' | 'blocked'> {
+async function sendHeldPhotos(item: OutboxItem, baseUrl: string, token: string, send: typeof fetch, reader: () => Record<string, string>): Promise<'ok' | 'offline' | 'blocked'> {
   for (const ref of heldRefsIn(item.body)) {
     const photo = heldPhoto(ref);
-    const block = (error: string, attempts = item.attempts) => {
-      write(read().map((i) => (i.id === item.id ? { ...i, attempts, state: 'blocked', error } : i)));
+    const block = (refusal: OutboxRefusal, attempts = item.attempts) => {
+      write(read().map((i) => (i.id === item.id ? { ...i, attempts, state: 'blocked', refusal, error: undefined } : i)));
       announce();
       return 'blocked' as const;
     };
-    if (!photo) return block('The photo kept on this phone for it is gone. Take it again and do this once more.');
+    // What this phone found itself is said where it is shown, in the reader's language (whyStuck).
+    if (!photo) return block({ status: 0, code: 'PHOTO_GONE' });
     let up: Response;
     try {
       up = await send(`${baseUrl}/v1/sbg/media`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        headers: { ...reader(), 'content-type': 'application/json', authorization: `Bearer ${token}` },
         body: JSON.stringify({ kind: photo.kind, dataUrl: photo.dataUrl, ...(photo.thumbDataUrl ? { thumbDataUrl: photo.thumbDataUrl } : {}) }),
       });
     } catch {
@@ -451,24 +487,42 @@ async function sendHeldPhotos(item: OutboxItem, baseUrl: string, token: string, 
         announce();
         return 'offline';
       }
-      return block(await problemDetail(up), attempts);
+      // The photo was refused, not the step: said as a photo, with its size and the most where the server gave them.
+      return block(await problemOf(up, 'photo'), attempts);
     }
     const mediaId = ((await up.json().catch(() => ({}))) as { mediaId?: string }).mediaId;
-    if (!mediaId) return block('The photo was not taken by the server. Take it again and do this once more.');
+    if (!mediaId) return block({ status: 0, code: 'PHOTO_NOT_TAKEN' });
     write(read().map((i) => (i.id === item.id ? { ...i, body: withRefs(i.body, { [ref]: mediaId }) } : i)));
     forgetHeld(ref);
   }
   return 'ok';
 }
 
-/** The server's own explanation, from an RFC 9457 problem document, or a plain status when it has none. */
-async function problemDetail(response: Response): Promise<string> {
+/**
+ * The refusal as the server answered it: its status, and from an RFC 9457 problem document its code and its own words. Never
+ * its title, the English name of the code, and never "Error 409": where the server wrote nothing, the app's line for the code
+ * is said where it is shown (whyStuck).
+ */
+async function problemOf(response: Response, of?: 'photo'): Promise<OutboxRefusal> {
+  const what = of ? { of } : {};
   try {
-    const body = (await response.clone().json()) as { detail?: string; title?: string; message?: string };
-    return body.detail || body.title || body.message || `Error ${response.status}`;
+    const body = (await response.clone().json()) as { code?: unknown; detail?: unknown; message?: unknown; params?: unknown };
+    const words = typeof body.detail === 'string' && body.detail.trim() ? body.detail.trim() : typeof body.message === 'string' && body.message.trim() ? body.message.trim() : undefined;
+    const params = sizesOf(body.params);
+    return { status: response.status, ...what, ...(typeof body.code === 'string' && body.code ? { code: body.code } : {}), ...(words ? { detail: words } : {}), ...(params ? { params } : {}) };
   } catch {
-    return `Error ${response.status}`;
+    return { status: response.status, ...what };
   }
+}
+
+/** A file's size and the most, from a refusal's params: only the two numbers a too-large file is said with, nothing else kept. */
+function sizesOf(raw: unknown): OutboxRefusal['params'] | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const p = raw as { bytes?: unknown; maxBytes?: unknown };
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined);
+  const bytes = n(p.bytes);
+  const maxBytes = n(p.maxBytes);
+  return bytes || maxBytes ? { ...(bytes ? { bytes } : {}), ...(maxBytes ? { maxBytes } : {}) } : undefined;
 }
 
 /* ------------------------------------------------------------------ fetch -- */

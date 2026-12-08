@@ -6,6 +6,7 @@ import { languageRows, placeholderList, reviewProblem, rowCounts, unreadOnPage, 
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { CountrySelect, useCountryAtlas } from './CountrySelect';
 import { ConsolePick } from '../ConsolePick';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 /**
  * 2026-11-03 — LANGUAGES: EACH COUNTRY REVIEWS THE APPS' WORDS (the owner: "a separate review sheet that lives in 'languages'
@@ -102,7 +103,7 @@ export function LanguagesScreen({ state, actions }: { state: TowerState; actions
     setKeeping(true);
     const r = await client.api.keepWords(locale, country, unreadShown);
     setKeeping(false);
-    if (r.error) return setKeepProblem((r.error as SbgError).detail || (r.error as SbgError).title || null);
+    if (r.error) return setKeepProblem(refusalSentence(r.error as SbgError));
     setKeepProblem(null);
     const items = ((r.data as { items?: WordReviewRow[] } | null)?.items ?? []) as WordReviewRow[];
     const keys = new Set(items.map((i) => i.key));
@@ -192,7 +193,7 @@ function PhraseRow({ row, locale, country, actions, onSaved }: { row: LanguageRo
     setBusy(true);
     const r = await client.api.reviewWord(locale, country, row.key, body);
     setBusy(false);
-    if (r.error) return setProblem((r.error as SbgError).detail || (r.error as SbgError).title || null);
+    if (r.error) return setProblem(refusalSentence(r.error as SbgError));
     setProblem(null);
     setEditing(false);
     onSaved(r.data as WordReviewRow);

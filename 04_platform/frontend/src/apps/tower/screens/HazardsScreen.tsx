@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Icon } from '../../../shared/ui';
+import { Icon, refusalSentence } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { mapsSearchUrl } from '../../../shared/maps';
 import { DocumentStrip } from './DocumentStrip';
@@ -71,7 +71,7 @@ export function HazardsScreen({ state, actions }: { state: TowerState; actions: 
 
         {state.error ? (
           <p class="cerr" style="margin:12px 0">
-            <b>{t('tower.hazards.failedTitle')}</b> — {state.error.detail || state.error.title}
+            <b>{t('tower.hazards.failedTitle')}</b> — {refusalSentence(state.error)}
           </p>
         ) : null}
 
@@ -274,7 +274,7 @@ function ClearForm({ row, hazard, state, actions }: { row: ConstraintView; hazar
 
       {state.clearError ? (
         <p class="cerr">
-          <b>{t('tower.hazards.clearFailed')}</b> — {state.clearError.detail || state.clearError.title}
+          <b>{t('tower.hazards.clearFailed')}</b> — {refusalSentence(state.clearError)}
         </p>
       ) : null}
 

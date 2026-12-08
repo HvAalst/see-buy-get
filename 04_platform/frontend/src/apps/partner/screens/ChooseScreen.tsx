@@ -1,5 +1,5 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { BrandMark, Icon, Listing } from '../../../shared/ui';
+import { BrandMark, Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import type { PartnerActions, PartnerState } from '../usePartnerApp';
 
@@ -13,7 +13,7 @@ export function ChooseScreen({ state, actions }: { state: PartnerState; actions:
   const items = state.memberships ?? [];
   const invited = items.filter((m) => m.state === 'invited');
   const joined = items.filter((m) => m.state === 'joined');
-  const error = state.error ? state.error.detail || state.error.title : null;
+  const error = state.error ? refusalSentence(state.error) : null;
 
   return (
     <div class="twr-signin pa-door">

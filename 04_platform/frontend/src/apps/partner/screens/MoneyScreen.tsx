@@ -2,6 +2,7 @@ import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import type { LiveState } from '../../../shared/live';
 import { cash } from '../../../shared/money';
 import { Listing } from '../../../shared/ui/Listing';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { PartnerMollie, PartnerMoney, PartnerStatements } from '../api';
 import type { PartnerActions, PartnerState } from '../usePartnerApp';
 import { mollieBackSays, type MollieBack } from '../../../shared/account/mollie';
@@ -213,7 +214,9 @@ export function CounterPaymentsSection({ view, back, busy, error, onConnect, onD
           {t('partner.app.mollie.connect')}
         </button>
       )}
-      {error ? <p class="cerr">{error.detail ?? error.title}</p> : null}
+      {/* The refusal in the reader's language. It read `detail ?? title`: a refusal with no sentence showed an empty line, as
+          detail is '' then, never missing (2026-12-08). */}
+      {error ? <p class="cerr">{refusalSentence(error)}</p> : null}
     </section>
   );
 }

@@ -151,7 +151,8 @@ describe('a yard’s gate and its stock by type', () => {
   });
 
   it('a refusal at the gate is shown in the server’s own words, in the sheet, and the sheet stays', async () => {
-    const depotGate = vi.fn(async () => ({ error: { detail: 'CSQU3054383 is already listed as standing in this yard' } }));
+    // A refusal as the client gives it: the server's code and status with its sentence (2026-12-08: said through refusalSentence).
+    const depotGate = vi.fn(async () => ({ error: { code: 'CONFLICT', status: 409, title: 'Conflict', detail: 'CSQU3054383 is already listed as standing in this yard', retryable: false } }));
     await mount({ name: 'Amina', entityId: YARD }, standIn({ depotGate }));
     await tap(withText(document, 'button.cdo .cdo__t', t('tower.depots.gateIn'))?.closest('button'));
     const form = document.querySelector('.sheet [data-gate-form="in"]')!;

@@ -353,7 +353,6 @@ export const words: Record<string, string> = {
   "send.move.confirm": "ወደ {shop} ያዛውሩት — {amount}",
   "send.move.pickAgain": "ሌላ ሱቅ ይምረጡ",
   "send.move.keep": "ባለበት ይቆይ",
-  "send.move.failed": "ማዛወር አልተቻለም። እንደገና ይሞክሩ።",
   "send.point.full": "አሁን ሞልቷል",
   "send.point.fullNow": "አዲስ ጥቅል የሚያስረክቡበት ቦታ አሁን የለም",
   "send.point.slotOne": "{count} ባዶ ቦታ",

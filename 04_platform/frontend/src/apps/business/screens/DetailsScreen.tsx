@@ -15,6 +15,8 @@ import { KeysPanel } from './KeysPanel';
 import { DirectoryPanel } from './DirectoryPanel';
 import { AddressFields, addressPartName } from '../../../shared/account/AddressFields';
 import { addressBody, anyPart, missingPart, sameAddress, type AddressFormat, type AddressParts } from '../../../shared/account/address';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 /**
  * WHAT THE BUSINESS SAYS ABOUT ITSELF — its name and numbers, what it does, how to reach it, the places it uses.
@@ -69,7 +71,7 @@ export function DetailsScreen({ business, actions, client }: { business: Busines
   /** 2026-11-09 — a place's GLN, given or cleared; the list read again. */
   const saveGln = async (siteId: string, gln: string | null) => {
     if (!client) return { error: null };
-    const api = client.api as never as { setSiteGln: (entityId: string, siteId: string, gln: string | null) => Promise<{ data?: unknown; error?: { detail?: string; title?: string } | null }> };
+    const api = client.api as never as { setSiteGln: (entityId: string, siteId: string, gln: string | null) => Promise<{ data?: unknown; error?: SbgError | null }> };
     const r = await api.setSiteGln(business.entityId, siteId, gln);
     if (!r.error) void loadSites();
     return r;
@@ -78,10 +80,10 @@ export function DetailsScreen({ business, actions, client }: { business: Busines
     if (!client) return;
     setPlaceBusy(true);
     setPlaceError(null);
-    const api = client.api as never as { setSiteLoading: (entityId: string, siteId: string, body: Record<string, unknown>) => Promise<{ data?: unknown; error?: { detail?: string; title?: string } | null }> };
+    const api = client.api as never as { setSiteLoading: (entityId: string, siteId: string, body: Record<string, unknown>) => Promise<{ data?: unknown; error?: SbgError | null }> };
     const r = await api.setSiteLoading(business.entityId, siteId, { hours: keepsHours ? week : null, bays: baysOf(bays) });
     setPlaceBusy(false);
-    if (r.error || !r.data) return setPlaceError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setPlaceError((r.error && refusalSentence(r.error)) || null);
     setLoadingOf(null);
     actions.say(t('business.places.saved'));
     void loadSites();
@@ -108,7 +110,7 @@ export function DetailsScreen({ business, actions, client }: { business: Busines
       ...(form.activities.join() !== business.activities.join() ? { activities: form.activities } : {}),
     });
     setBusy(false);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     actions.setBusiness(r.data);
     actions.say(t('business.details.saved'));
   };

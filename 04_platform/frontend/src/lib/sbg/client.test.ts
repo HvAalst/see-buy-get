@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createSbgClient } from './client';
+import { readFileSync } from 'node:fs';
+import { createSbgClient, readerHeaders } from './client';
 import { createDriverApi } from './personas/driver';
 import { createOperatorApi } from './personas/operator';
 import { Session } from './session';
@@ -97,6 +98,28 @@ describe('SbgClient envelope + resilience', () => {
     } finally {
       setLocale('en');
     }
+  });
+
+  /*
+   * 2026-12-08 — THE SAME HEADERS ON A STEP KEPT WITHOUT A SIGNAL (the review of the refusals in the reader's words): the queue
+   * sent neither, so the server answered a refusal of a kept step in English. One function says them, for both.
+   */
+  it('the reader’s headers are one answer, read as they are now, and the queue sends them too', () => {
+    expect(readerHeaders()).toEqual({ 'x-sbg-lang': 'en' });
+    setLocale('nl');
+    try {
+      const nl = readerHeaders();
+      expect(nl['x-sbg-lang']).toBe('nl');
+      expect(nl['x-sbg-words-country']).toMatch(/^[A-Z]{2}$/);
+    } finally {
+      setLocale('en');
+    }
+    // Both ways a kept step is sent ask for them: the page's loop, and the driver app's own send before a shift ends.
+    const client = readFileSync('src/lib/sbg/client.ts', 'utf8');
+    expect(client).toMatch(/startOutbox\(\{[^}]*headers: readerHeaders \}\)/);
+    expect(readFileSync('src/apps/driver/useDriverApp.ts', 'utf8')).toMatch(/await drain\(\{[^}]*headers: readerHeaders \}\)/);
+    // …and the middleware says the same, not a copy of it.
+    expect(client).toMatch(/Object\.entries\(readerHeaders\(\)\)/);
   });
 });
 

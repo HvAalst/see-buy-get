@@ -7,6 +7,8 @@ import { ConsoleDetail } from '../ConsoleDetail';
 import { CASE_LABEL, CASE_TONE, CATEGORY_LABEL, caseSub, isWaiting, strikeStep, type PaperCase } from '../paperReports';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { tabAtTheTap } from '../../../shared/openPage';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 const day = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
@@ -95,7 +97,7 @@ function CaseDetail({ caseId, state, actions, onClose }: { caseId: string; state
   const load = useCallback(async () => {
     if (!client) return;
     const r = await client.api.paperReport(caseId);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || t('tower.paperReport.unread'));
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || t('tower.paperReport.unread'));
     setRow(r.data as unknown as PaperCase);
   }, [client, caseId]);
 
@@ -107,12 +109,12 @@ function CaseDetail({ caseId, state, actions, onClose }: { caseId: string; state
     void load();
   }, [load]);
 
-  const act = async (key: string, fn: () => Promise<{ data?: unknown; error?: { detail?: string; title?: string } | null }>) => {
+  const act = async (key: string, fn: () => Promise<{ data?: unknown; error?: SbgError | null }>) => {
     setBusy(key);
     setError(null);
     const r = await fn();
     setBusy(null);
-    if (r.error) setError(r.error.detail || r.error.title || null);
+    if (r.error) setError(refusalSentence(r.error));
     await load();
     await actions.refresh();
     return !r.error;

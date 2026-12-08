@@ -655,6 +655,8 @@ export const words: Record<string, string> = {
   "common.outbox.waitingOne": "Kitu kimoja kilichorekodiwa hapa bado hakijatumwa. Kitatumwa kukiwa na mtandao.",
   "common.outbox.waitingMany": "Vitu {count} vilivyorekodiwa hapa bado havijatumwa. Vitatumwa kukiwa na mtandao.",
   "common.outbox.unknown": "Mtandao umekataa hili na haukusema kwa nini.",
+  "common.outbox.photoGone": "Picha iliyohifadhiwa kwa ajili yake kwenye simu hii haipo tena. Ipige tena, kisha ufanye hili mara moja zaidi.",
+  "common.outbox.photoNotTaken": "Picha haikupokelewa na seva. Ipige tena, kisha ufanye hili mara moja zaidi.",
   "common.outbox.othersTitle": "{name} alifanya vitu {count} kwenye simu hii ambavyo havijatumwa. Vitatumwa {name} atakapoingia hapa tena.",
   "common.outbox.sendAsMine": "Vitume kama vyangu",
   "common.offline.banner": "Hakuna mtandao — tunaonyesha tulichojua mara ya mwisho.",

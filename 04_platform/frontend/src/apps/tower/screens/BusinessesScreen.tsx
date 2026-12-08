@@ -9,6 +9,8 @@ import { approveBlock, stateTone, type BusinessRow } from '../businesses';
 import { Gs1DisputesPanel } from './Gs1DisputesPanel';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { tabAtTheTap } from '../../../shared/openPage';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 const STATE_LABEL: Record<BusinessRow['state'], MessageKey> = {
   unverified: 'tower.biz.state.unverified',
@@ -129,13 +131,13 @@ function BusinessDetail({ row, state, actions, onClose }: { row: BusinessRow; st
   const me = state.who?.name;
   const block = approveBlock(row, me, papersVerified);
 
-  const act = async (key: string, fn: () => Promise<{ error?: { detail?: string; title?: string } | null }>) => {
+  const act = async (key: string, fn: () => Promise<{ error?: SbgError | null }>) => {
     setBusy(key);
     setError(null);
     const r = await fn();
     setBusy(null);
     if (r.error) {
-      setError(r.error.detail || r.error.title || null);
+      setError(refusalSentence(r.error));
       return false;
     }
     await load();

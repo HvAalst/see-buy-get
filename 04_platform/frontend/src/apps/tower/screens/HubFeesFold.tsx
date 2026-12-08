@@ -3,7 +3,8 @@ import { formatDate, useT, readerLocale } from '../../../shared/i18n';
 import { Listing } from '../../../shared/ui/Listing';
 import { ConsoleFold } from '../ConsoleFold';
 import type { TowerActions, TowerState } from '../useTowerApp';
-import type { components } from '../../../lib/sbg';
+import type { components, SbgError } from '../../../lib/sbg';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 type EntityPricing = components['schemas']['EntityPricing'];
 /** A hub's fees waiting for staff, as GET sbg/hub-fees says them. */
@@ -62,9 +63,9 @@ export function HubFeesFold({ pricing, state, actions }: { pricing: EntityPricin
     const client = actions.client();
     if (!client) return;
     setBusy(true);
-    const r = (await client.api.decideHubFees(a.mdpId, approve, approve ? undefined : reason.trim())) as { error?: { detail?: string; title?: string } | null };
+    const r = (await client.api.decideHubFees(a.mdpId, approve, approve ? undefined : reason.trim())) as { error?: SbgError | null };
     setBusy(false);
-    if (r.error) return setProblem(r.error.detail || r.error.title || '');
+    if (r.error) return setProblem(refusalSentence(r.error));
     setProblem(null);
     setSaid(t(approve ? 'tower.hubFees.approved' : 'tower.hubFees.refused', { hub: a.name }));
     setRefusing(null);

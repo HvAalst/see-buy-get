@@ -2,6 +2,8 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import type { BusinessClient, PostedLoad } from '../api';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 /**
  * THE CARRIER'S RESERVATIONS AT TAKING OVER, AND THE SENDER'S ANSWER (CMR Art. 8(2): "Such reservations shall not bind
@@ -22,9 +24,9 @@ export function LoadReservations({ row, client, act, onChanged }: { row: PostedL
     if (!client) return;
     setBusy(true);
     setError(null);
-    const res = (await client.answerReservations(row.freightId, { agreed, ...(agreed ? {} : { note: note.trim() }) })) as { error?: { detail?: string; title?: string } };
+    const res = (await client.answerReservations(row.freightId, { agreed, ...(agreed ? {} : { note: note.trim() }) })) as { error?: SbgError };
     setBusy(false);
-    if (res.error) return setError(res.error.detail || res.error.title || null);
+    if (res.error) return setError(refusalSentence(res.error));
     setDisputing(false);
     await onChanged(t(agreed ? 'business.reservations.agreedDone' : 'business.reservations.disputedDone'));
   };

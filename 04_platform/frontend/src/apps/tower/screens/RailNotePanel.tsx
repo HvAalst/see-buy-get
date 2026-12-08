@@ -5,6 +5,8 @@ import { useT, type MessageKey } from '../../../shared/i18n';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { ConsoleFold } from '../ConsoleFold';
 import { ConsolePick } from '../ConsolePick';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 export type RailNoteView = components['schemas']['RailNoteView'];
 export type RailNoteCheck = components['schemas']['RailNoteCheckView'];
@@ -42,7 +44,7 @@ export interface RailCheckInput {
   electronic?: { reference?: string; printoutLine?: boolean };
 }
 
-type Result<T> = Promise<{ data?: T | null; error?: { detail?: string; title?: string } | null }>;
+type Result<T> = Promise<{ data?: T | null; error?: SbgError | null }>;
 
 export interface RailNoteCalls {
   railways(): Result<{ items: RailwayRow[] }>;
@@ -140,7 +142,7 @@ export function RailNotePanel({ code, rail, canKeep, documents, defaults, calls,
       ...(Number(form.gross) > 0 ? { grossMassKg: Number(form.gross) } : {}),
     });
     setBusy(false);
-    if (r.error) return setError(r.error.detail || r.error.title || t('tower.rail.failed'));
+    if (r.error) return setError(refusalSentence(r.error));
     setOpen(false);
     setPrinted([]);
     await onKept();

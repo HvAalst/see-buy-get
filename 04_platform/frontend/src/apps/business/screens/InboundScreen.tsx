@@ -10,6 +10,8 @@ import { Listing } from '../../../shared/ui/Listing';
 import { abroadLine, carrierLine, dueLine, inboundState, inboundTitle, isStillExpected, sameClockAs, trackingPathOf, type InboundClosingHow, type InboundRow, type InboundState, type InboundView, type ReceivingPoint } from '../inbound';
 import { mayAct } from '../logic';
 import { InboundDetail } from './InboundDetail';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 const inboundWords = (r: InboundRow) => [r.ref, r.reference, r.trackingKey, r.site.name, r.from, r.description, r.status, r.receiverName, r.carrier?.name, r.carrier?.driverName, r.carrier?.plate];
 const STATE_TAG: Record<InboundState, CtagTone> = { booked: 'quiet', carrier: 'info', on_its_way: 'info', delivered: 'ok', refused: 'warn', withdrawn: 'quiet' };
@@ -40,7 +42,7 @@ export function InboundScreen({ business, client }: { business: BusinessView; cl
   const load = useCallback(async () => {
     if (!client) return;
     const [coming, sites] = await Promise.all([client.inbound.comingIn(), (client.api as never as { sites: (id: string) => Promise<{ data?: unknown; error?: unknown }> }).sites(business.entityId)]);
-    if (coming.error) setError(coming.error.detail || coming.error.title);
+    if (coming.error) setError(refusalSentence(coming.error));
     else setView(coming.data ?? { points: [], items: [] });
     setPlaces(sites.error || !sites.data ? [] : ((sites.data as { sites: SiteView[] }).sites ?? []).filter((s) => s.kind === 'delivery'));
   }, [client, business.entityId]);
@@ -49,14 +51,14 @@ export function InboundScreen({ business, client }: { business: BusinessView; cl
     void load();
   }, [load]);
 
-  const act = async (key: string, fn: () => Promise<{ error?: { detail?: string; title: string } | null }>, note: string): Promise<boolean> => {
+  const act = async (key: string, fn: () => Promise<{ error?: SbgError | null }>, note: string): Promise<boolean> => {
     setBusy(key);
     setError(null);
     setDone(null);
     const r = await fn();
     setBusy(null);
     if (r.error) {
-      setError(r.error.detail || r.error.title);
+      setError(refusalSentence(r.error));
       return false;
     }
     setDone(note);

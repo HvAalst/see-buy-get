@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { ConsoleFold } from '../ConsoleFold';
 import { addClosedDate, closedDateWords, contactFold, ownHoursOf, removeClosedDate, visitorsPerHourOf, windowOk, type ClosedDate, type VisitWindow } from '../contactCard';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 export interface ContactCardView {
   contactName?: string;
@@ -65,7 +67,7 @@ export function ContactCardPanel({
   desk?: boolean;
   /** Folded into its headline, where it sits beside work of its own (a yard's register): opens itself with no way to reach them. */
   fold?: boolean;
-  client: { api: Record<string, (...args: never[]) => Promise<{ data?: unknown; error?: { detail?: string; title?: string } | null }>> } | null;
+  client: { api: Record<string, (...args: never[]) => Promise<{ data?: unknown; error?: SbgError | null }>> } | null;
 }) {
   const t = useT();
   const [card, setCard] = useState<ContactCardView | null>(null);
@@ -135,7 +137,7 @@ export function ContactCardPanel({
     // server is told to CLEAR a field, and sending only what changed would leave a wrong number on the page for ever.
     // The desk number travels only from a screen that shows it: a card saved anywhere else leaves it as it was.
     const { deskPhone, ...rest } = form;
-    const r = await (client.api as never as { setContactCard: (id: string, body: Record<string, unknown>) => Promise<{ error?: { detail?: string; title?: string } | null }> }).setContactCard(entityId, {
+    const r = await (client.api as never as { setContactCard: (id: string, body: Record<string, unknown>) => Promise<{ error?: SbgError | null }> }).setContactCard(entityId, {
       ...rest,
       ...(desk ? { deskPhone } : {}),
       // A number, or zero to say none — and the whole list of closed dates, which replaces the one before.
@@ -147,7 +149,7 @@ export function ContactCardPanel({
     });
     setBusy(false);
     if (r.error) {
-      setError(r.error.detail || r.error.title || 'That did not work');
+      setError(refusalSentence(r.error));
       return;
     }
     setDone(t('tower.contact.saved'));

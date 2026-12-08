@@ -14,6 +14,7 @@ import {
   sbgForgot,
   sbgLogin,
   sbgReset,
+  saidError,
   type SbgError,
 } from '../../lib/sbg';
 import type { MediaKind } from '../../lib/sbg/personas/media';
@@ -786,13 +787,8 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
         setState((s) => ({
           ...s,
           busy: null,
-          error: {
-            code: 'FORBIDDEN',
-            status: 403,
-            title: t('agent.toast.notShopTitle'),
-            detail: t('agent.toast.notShopDetail', { role: login.role }),
-            retryable: false,
-          },
+          // The sentence is the line (2026-12-08): the sign-in said only "not allowed", never that it was not a shop's account.
+          error: saidError(t('agent.toast.notShopDetail', { role: login.role })),
         }));
         return;
       }

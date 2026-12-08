@@ -1,6 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useEffect, useState } from 'preact/hooks';
-import { Icon } from '../../../shared/ui';
+import { Icon, refusalSentence } from '../../../shared/ui';
 import { ctag } from '../../../shared/ui/ctag';
 import { useT } from '../../../shared/i18n';
 import { markedInstalled, useInstall } from '../../../shared/install';
@@ -70,7 +70,7 @@ export function NoticesPanel({ actions }: { actions: TowerActions }) {
     setSaved(false);
     const r = await saveStaffNoticeSettings(client, input);
     setBusy(false);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     take(r.data);
     setSaved(true);
   };
@@ -206,7 +206,7 @@ function TwoStepPanel({ state, actions }: { state: TowerState; actions: TowerAct
     setError(null);
     const r = await startTwoStep(client);
     setBusy(false);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     setSetup(r.data);
     setCode('');
   };
@@ -217,7 +217,7 @@ function TwoStepPanel({ state, actions }: { state: TowerState; actions: TowerAct
     setError(null);
     const r = await confirmTwoStep(client, code);
     setBusy(false);
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     setSetup(null);
     actions.noteStaffTwoStep(true);
   };

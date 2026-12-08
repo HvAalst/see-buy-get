@@ -5,6 +5,8 @@ import { InstructionsBlock } from '../../../shared/InstructionsBlock';
 import { hasInstructions } from '../../../shared/instructions';
 import { utcMoment } from '../../../shared/refusal';
 import type { BusinessClient, PostedLoad } from '../api';
+import type { SbgError } from '../../../lib/sbg';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 type Attempt = NonNullable<PostedLoad['attempts']>[number];
 
@@ -43,7 +45,7 @@ export function LoadDoor({ row, client, act, onChanged }: { row: PostedLoad; cli
     const body = amend ? { text: form.text.trim() } : { text: form.text.trim() || undefined, contactName: form.contactName.trim() || undefined, contactPhone: form.contactPhone.trim() || undefined, deliveryWindow: form.deliveryWindow.trim() || undefined };
     const r = await client.shipping.setFreightInstructions(row.freightId, body);
     setBusy(false);
-    if (r.error) return setError((r.error as { detail?: string; title?: string }).detail || (r.error as { title?: string }).title || '');
+    if (r.error) return setError(refusalSentence(r.error as SbgError));
     setOpen(false);
     await onChanged(t(amend ? 'business.door.sent' : 'business.door.saved'));
   };

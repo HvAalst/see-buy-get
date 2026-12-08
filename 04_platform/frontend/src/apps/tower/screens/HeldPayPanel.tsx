@@ -5,6 +5,8 @@ import { formatDate, formatMoney, useT, type MessageKey } from '../../../shared/
 import { frontDoorUrl } from '../../../shared/frontDoor';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { DocumentStrip } from './DocumentStrip';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 /** One held load with a problem reported, as the server's queue says it (GET /v1/sbg/holds). */
 export interface HoldRow {
@@ -78,13 +80,13 @@ export function HeldRow({ row, state, actions, onChanged }: { row: HoldRow; stat
   const [error, setError] = useState<string | null>(null);
   const when = (iso: string) => formatDate(iso, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const other: 'release' | 'refund' = row.reading.outcome === 'release' ? 'refund' : 'release';
-  const post = async (key: string, fn: () => Promise<{ error?: { detail?: string; title?: string } | null }>) => {
+  const post = async (key: string, fn: () => Promise<{ error?: SbgError | null }>) => {
     if (!client) return;
     setBusy(key);
     setError(null);
     const r = await fn();
     setBusy(null);
-    if (r.error) return setError(r.error.detail || r.error.title || null);
+    if (r.error) return setError(refusalSentence(r.error));
     setAgainst(false);
     setReason('');
     onChanged();

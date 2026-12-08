@@ -15,8 +15,8 @@
  */
 export { makeConfig, resolveBaseUrl, type SbgConfig } from './config';
 export { Session, type MintFn, type MintedToken } from './session';
-export { createSbgClient, type SbgClient, type Result, type Ok, type Err } from './client';
-export { toSbgError, clientError, presentationFor, type SbgError, type SbgErrorCode, type ErrorPresentation } from './errors';
+export { createSbgClient, readerHeaders, type SbgClient, type Result, type Ok, type Err } from './client';
+export { toSbgError, clientError, saidError, presentationFor, type SbgError, type SbgErrorCode, type ErrorPresentation } from './errors';
 export {
   createCredentialedClient,
   createMintedClient,

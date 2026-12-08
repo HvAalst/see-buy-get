@@ -4,6 +4,8 @@ import { useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { ownAnswerLine, shipperPaidLine } from '../../../shared/paidDirect';
 import type { BusinessClient, PostedLoad } from '../api';
+import type { SbgError } from '../../../lib/sbg';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 /**
  * BOTH SIDES HEARD (the user, 2026-10-27: "build the shipper answer as a fair principle"): a driver said this load was not
@@ -25,7 +27,7 @@ export function LoadPaidAnswer({ row, client, act, onChanged }: { row: PostedLoa
     setError(null);
     const res = await client.shipping.answerNotPaid(row.freightId, reference.trim());
     setBusy(false);
-    if (res.error) return setError((res.error as { detail?: string; title?: string }).detail || (res.error as { title?: string }).title || '');
+    if (res.error) return setError(refusalSentence(res.error as SbgError));
     setOpen(false);
     await onChanged(t('common.paidDirect.answerDone'));
   };

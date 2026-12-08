@@ -4,6 +4,8 @@ import { Button, Card, Icon } from './ui';
 import { formatMoney, useT, readerLocale } from './i18n';
 import { fiscalStanding, fiscalTitle, printable, type FiscalInvoiceRow } from './fiscal';
 import { pageGot, PaperSheet, usePaper } from './ui/PaperSheet';
+import type { SbgError } from '../lib/sbg';
+import { refusalSentence } from './ui/ErrorNote';
 
 /** Whatever a persona's client answers: read here as the invoice rows and the page they are. */
 type Answer = Promise<{ data?: unknown; error?: unknown }>;
@@ -41,7 +43,7 @@ export function TaxInvoicesCard({ load, page, title, taxNumber }: { load: () => 
     e.preventDefault();
     setNumError(null);
     const r = await taxNumber!.save(draft.trim());
-    if (r.error) return setNumError((r.error as { detail?: string; title?: string }).detail || (r.error as { title?: string }).title || t('fiscal.gone'));
+    if (r.error) return setNumError(refusalSentence(r.error as SbgError));
     setNum(r.data as TaxNumber);
     setEditing(false);
   };

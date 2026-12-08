@@ -1,6 +1,6 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { CountrySelect, useCountryAtlas } from '../../tower/screens/CountrySelect';
-import { publicRequest } from '../../../lib/sbg';
+import { publicRequest, type SbgError } from '../../../lib/sbg';
 import { businessConfig } from '../api';
 import { useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
@@ -11,12 +11,13 @@ import type { BusinessClient, BusinessView } from '../api';
 import { fromUtcInput, utcWords, type ExportDetail, type ExportFlight } from '../exports';
 import { awbState } from '../../../shared/awb';
 import { animalsBody, animalsReady, EMPTY_ANIMALS, LiveAnimalsFields, type AnimalsForm } from '../../tower/screens/LiveAnimalsFields';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 /** The country atlas for the pickers, read as the business's sign-up reads it (2026-11-02). */
 const atlasApi = { countryCatalogue: () => publicRequest(businessConfig(), '/v1/sbg/country-catalogue') };
 
-type Problem = { detail?: string; title: string } | null | undefined;
-const sayProblem = (e: Problem) => (e ? e.detail || e.title : null);
+type Problem = SbgError | null | undefined;
+const sayProblem = (e: Problem) => (e ? refusalSentence(e) : null);
 
 export { awbState } from '../../../shared/awb';
 

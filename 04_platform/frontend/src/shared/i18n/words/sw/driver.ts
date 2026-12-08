@@ -722,7 +722,6 @@ export const words: Record<string, string> = {
   "driver.board.proposeNeedsPrice": "Weka bei iliyo juu ya sifuri",
   "driver.board.noLocation": "Tunahitaji mahali pa kupimia soko.",
   "driver.board.noLocationFix": "Washa huduma ya mahali ulipo na uangalie tena — au taja mahali unapotaka kuangalia kutoka.",
-  "driver.board.proposeNeedsPosition": "Tunahitaji mahali ulipo kabla hujataja bei",
   "driver.board.proposeNeedsPositionWhy": "Bei yako inakokotolewa kutokana na safari tupu ya kuufikia mzigo, kwa hiyo lazima ianzie mahali ulipo hasa — si mahali ulipokuwa ukiangalia. Washa huduma ya mahali ulipo na ujaribu tena.",
   "driver.logic.busyRate": "Kiwango cha wakati wa shughuli nyingi: {pct}% zaidi kwa km",
   "driver.logic.quietRate": "Kiwango cha wakati wa utulivu: {pct}% pungufu kwa km",

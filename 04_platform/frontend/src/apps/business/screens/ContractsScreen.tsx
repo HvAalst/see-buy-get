@@ -7,6 +7,7 @@ import type { BusinessClient, BusinessView, CarriageContract } from '../api';
 import { contractPeriod } from '../logic';
 import type { BusinessActions } from '../useBusinessApp';
 import { FindHaulier } from './FindHaulier';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 /**
  * P1 — THE CARRIERS THIS BUSINESS HAS A CONTRACT WITH.
@@ -32,7 +33,7 @@ export function ContractsScreen({ business, client }: { business: BusinessView; 
   const load = useCallback(async () => {
     if (!client) return;
     const r = await client.contracts();
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     setRows(r.data?.items ?? []);
     setOffers(r.data?.offers ?? []);
   }, [client]);
@@ -48,7 +49,7 @@ export function ContractsScreen({ business, client }: { business: BusinessView; 
     setError(null);
     const r = await client.linkContract(code.trim());
     setBusy(false);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     setDone(t('business.contracts.linked', { fleet: r.data.fleetName }));
     setCode('');
     await load();
@@ -60,7 +61,7 @@ export function ContractsScreen({ business, client }: { business: BusinessView; 
     setError(null);
     const r = yes ? await client.acceptContract(c.contractId) : await client.declineContract(c.contractId);
     setBusy(false);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     setDone(t(yes ? 'business.contracts.acceptedNote' : 'business.contracts.declinedNote', { fleet: c.fleetName }));
     await load();
   };
@@ -71,7 +72,7 @@ export function ContractsScreen({ business, client }: { business: BusinessView; 
     setError(null);
     const r = await client.endContract(contractId, reason.trim() || undefined);
     setBusy(false);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     setDone(t('business.contracts.endedNote', { fleet: r.data.fleetName }));
     setEnding(null);
     setReason('');

@@ -4,6 +4,7 @@ import { formatDate, useT } from '../../../shared/i18n';
 import { publicPageUrl } from '../../../lib/sbg/config';
 import { checkedLine, type DirectoryChoice } from '../../tower/directoryChoice';
 import type { BusinessClient } from '../api';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 /** A business may ask the same haulier again a week after it last asked (the server's own rule). */
 const ASK_AGAIN_MS = 7 * 24 * 3_600_000;
@@ -39,7 +40,7 @@ export function FindHaulier({ client, owner, onAsked, initial }: { client: Busin
     setError(null);
     const r = await client.askContract(h.id);
     setBusy(null);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     const askedAt = r.data.askedAt;
     setRows((was) => (was ?? []).map((x) => (x.id === h.id ? { ...x, askedAt } : x)));
     onAsked(r.data.fleetName);

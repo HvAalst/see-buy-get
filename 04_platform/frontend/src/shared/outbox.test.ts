@@ -3,7 +3,9 @@ import specRaw from '../../../backend/contracts/openapi.json?raw';
 import type { SbgClient } from '../lib/sbg/client';
 import { createDriverApi } from '../lib/sbg/personas/driver';
 import { createMdpApi } from '../lib/sbg/personas/mdp';
+import { setLocale, t, wordsReady } from './i18n';
 import { drain, enqueue, offlineFetch, onOutboxSent, outboxCount, outboxItems, ownLoadKeepable, queueableLabel, queueablePatterns, retry, sendAsMine, setOutboxActor, waitingForOthers } from './outbox';
+import { whyStuck } from './outboxWhy';
 
 /**
  * The outbox — the handover that happens whether or not there is a signal.
@@ -346,7 +348,81 @@ describe('the outbox', () => {
       const refuse = (async () => new Response(JSON.stringify({ detail: 'That parcel was already collected' }), { status: 409 })) as unknown as typeof fetch;
       await drain(deps(refuse));
       // A 409 will be a 409 forever. It stops asking and waits for a person, with the server's own words.
-      expect(outboxItems()[0]).toMatchObject({ state: 'blocked', error: 'That parcel was already collected' });
+      expect(outboxItems()[0]).toMatchObject({ state: 'blocked', refusal: { status: 409, detail: 'That parcel was already collected' } });
+      expect(whyStuck(outboxItems()[0])).toBe('That parcel was already collected');
+    });
+
+    /*
+     * 2026-12-08 — WHY IT STOPPED, IN THE READER'S LANGUAGE (a gap found while fixing W1): the queue kept a sentence — the server's
+     * English title, or "Error 409", where the server wrote none — and is now keeping the refusal as answered, said where it is
+     * shown. The code's own line where the server wrote nothing; what this phone found itself in its own words.
+     */
+    it('keeps a refusal as the server answered it — never its English title, never "Error 409" — and says it in the reader’s language', async () => {
+      queue('a', '/v1/sbg/parcels/A/intake');
+      const titled = (async () => new Response(JSON.stringify({ code: 'CONFLICT', title: 'Conflict with the current state' }), { status: 409 })) as unknown as typeof fetch;
+      await drain(deps(titled));
+      const stuck = outboxItems()[0];
+      expect(stuck).toMatchObject({ state: 'blocked', refusal: { status: 409, code: 'CONFLICT' } });
+      expect(stuck.refusal?.detail).toBeUndefined();
+      expect(stuck.error).toBeUndefined();
+      expect(whyStuck(stuck)).toBe(t('error.conflict'));
+      // No body at all: the line for its status, never "Error 409".
+      retry('a');
+      const bare = (async () => new Response('', { status: 409 })) as unknown as typeof fetch;
+      await drain(deps(bare));
+      expect(outboxItems()[0].refusal).toEqual({ status: 409 });
+      expect(whyStuck(outboxItems()[0])).not.toMatch(/Error 409|Conflict with/);
+      expect(whyStuck(outboxItems()[0])).toBe(t('error.conflict'));
+      // A reason an older version of the app kept as a sentence is said as it was kept; none at all, the queue's own line.
+      expect(whyStuck({ error: 'That parcel was already collected' })).toBe('That parcel was already collected');
+      expect(whyStuck({})).toBe(t('common.outbox.unknown'));
+      // What this phone found itself.
+      expect(whyStuck({ refusal: { status: 0, code: 'PHOTO_GONE' } })).toBe(t('common.outbox.photoGone'));
+      expect(whyStuck({ refusal: { status: 0, code: 'PHOTO_NOT_TAKEN' } })).toBe(t('common.outbox.photoNotTaken'));
+      // …and what an older version of the app kept in English for them, or as "Error 409", is said as now.
+      expect(whyStuck({ error: 'The photo kept on this phone for it is gone. Take it again and do this once more.' })).toBe(t('common.outbox.photoGone'));
+      expect(whyStuck({ error: 'The photo was not taken by the server. Take it again and do this once more.' })).toBe(t('common.outbox.photoNotTaken'));
+      expect(whyStuck({ error: 'Error 409' })).toBe(t('error.conflict'));
+      expect(whyStuck({ error: 'Error 503' })).not.toMatch(/Error 503/);
+      // An older version of another app on the phone wrote its reason after this one kept a refusal: the newer reason is said.
+      expect(whyStuck({ refusal: { status: 503, code: 'INTERNAL' }, error: 'That parcel was already collected' })).toBe('That parcel was already collected');
+      // In English the old sentence and the new word read alike; in another language the difference is the point.
+      const old = 'The photo kept on this phone for it is gone. Take it again and do this once more.';
+      setLocale('nl');
+      try {
+        await wordsReady('nl');
+        expect(whyStuck({ error: old })).toBe(t('common.outbox.photoGone'));
+        expect(whyStuck({ error: old })).not.toBe(old);
+        expect(whyStuck({ error: 'Error 409' })).toBe(t('error.conflict'));
+      } finally {
+        setLocale('en');
+      }
+    });
+
+    /*
+     * 2026-12-08 — IN THE READER'S LANGUAGE WHEN IT IS SENT (the review of this change): every call carries the reader's language,
+     * and the server writes a refusal in it; the queue sent none, so a kept step refused later was answered in English. Read at
+     * each send — the language may have been changed since — and a reader that cannot be read does not stop the queue.
+     */
+    it('sends the reader’s headers with a kept step, read as it is sent; its own headers win; a reader that cannot be read sends anyway', async () => {
+      queue('a', '/v1/sbg/parcels/A/intake');
+      queue('b', '/v1/sbg/parcels/B/intake');
+      const seen: string[] = [];
+      let lang = 'nl';
+      const ok = (async (_u: RequestInfo | URL, init?: RequestInit) => {
+        const h = new Headers(init?.headers);
+        seen.push(`${h.get('x-sbg-lang')}|${h.get('x-sbg-words-country')}|${h.get('authorization')}|${h.get('idempotency-key')}`);
+        lang = 'sw';
+        return new Response('{}', { status: 200 });
+      }) as unknown as typeof fetch;
+      await drain({ ...deps(ok), headers: () => ({ 'x-sbg-lang': lang, 'x-sbg-words-country': 'KE', authorization: 'not this' }) });
+      // The sign-in and the step's own name are never the reader's to change.
+      expect(seen).toEqual(['nl|KE|Bearer tok|key-a', 'sw|KE|Bearer tok|key-b']);
+      queue('c', '/v1/sbg/parcels/C/intake');
+      const broken = (): Record<string, string> => {
+        throw new Error('no language');
+      };
+      expect(await drain({ ...deps(ok), headers: broken })).toEqual({ sent: 1, blocked: 0 });
     });
 
     it('2026-12-04 — waits out "too many for now" without counting it: eight of them do not give a kept step up', async () => {
@@ -391,6 +467,7 @@ describe('the outbox', () => {
       // Asserted separately: the store round-trips through JSON, so a cleared field is ABSENT rather
       // than present-and-undefined, and toMatchObject tells those two apart.
       expect(outboxItems()[0].error).toBeUndefined();
+      expect(outboxItems()[0].refusal).toBeUndefined();
     });
 
     it('never queues the same attempt twice', async () => {

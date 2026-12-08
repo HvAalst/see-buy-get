@@ -1,9 +1,10 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useEffect, useState } from 'preact/hooks';
-import { Icon, Listing } from '../../../shared/ui';
+import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { formatDate, useT, readerLocale } from '../../../shared/i18n';
 import { copyReady, daysNotMatching, shortTx, type AnchorsView, type CopyCheckView } from '../trailAnchor';
 import type { TowerActions } from '../useTowerApp';
+import type { SbgError } from '../../../lib/sbg';
 
 /**
  * Round 40 — THE TRAIL, ANCHORED OUTSIDE OUR DATABASE (the user: "Daily to an auditor"). Once a day the chain's newest link
@@ -22,9 +23,9 @@ export function TrailAnchorPanel({ actions }: { actions: TowerActions }) {
   const [txId, setTxId] = useState('');
   const [checked, setChecked] = useState<CopyCheckView | null>(null);
 
-  const answer = (r: { data?: unknown; error?: { detail?: string; title?: string } | null }) => {
+  const answer = (r: { data?: unknown; error?: SbgError | null }) => {
     if (r.error) {
-      setError(r.error.detail || r.error.title || null);
+      setError(refusalSentence(r.error));
       return false;
     }
     setError(null);
@@ -35,7 +36,7 @@ export function TrailAnchorPanel({ actions }: { actions: TowerActions }) {
     void client.api.trailAnchors().then((r) => answer(r) && setView(r.data as unknown as AnchorsView));
   }, [client]);
 
-  const act = async (call: () => Promise<{ data?: unknown; error?: { detail?: string; title?: string } | null }>) => {
+  const act = async (call: () => Promise<{ data?: unknown; error?: SbgError | null }>) => {
     setBusy(true);
     const r = await call();
     setBusy(false);

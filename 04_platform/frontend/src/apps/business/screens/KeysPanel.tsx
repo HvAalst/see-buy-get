@@ -5,6 +5,7 @@ import { Listing } from '../../../shared/ui/Listing';
 import { keyLine, keysInOrder, keyTitle, type CompanyKey } from '../../../shared/companyKeys';
 import { businessConfig, type BusinessClient } from '../api';
 import { apiChangeLines, useApiChanges } from '../../../shared/apiChanges';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 /**
  * KEYS FOR YOUR OWN SYSTEMS (the user, round 12: "An API for businesses and fleets"; "Post, send in, take at its price";
@@ -24,7 +25,7 @@ export function KeysPanel({ client, owner }: { client: BusinessClient | null; ow
   const load = useCallback(async () => {
     if (!client) return;
     const r = await client.keys();
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     setKeys(r.data.items);
   }, [client]);
 
@@ -40,7 +41,7 @@ export function KeysPanel({ client, owner }: { client: BusinessClient | null; ow
     setError(null);
     const r = await client.issueKey(mode, label.trim() || undefined);
     setBusy(null);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     setSecret(r.data.secret);
     setLabel('');
     await load();
@@ -52,7 +53,7 @@ export function KeysPanel({ client, owner }: { client: BusinessClient | null; ow
     const r = await client.revokeKey(keyId);
     setBusy(null);
     setConfirm(null);
-    if (r.error) return setError(r.error.detail || r.error.title || null);
+    if (r.error) return setError(refusalSentence(r.error));
     await load();
   };
 

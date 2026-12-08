@@ -353,7 +353,6 @@ export const words: Record<string, string> = {
   "send.move.confirm": "Премести я в {shop} — {amount}",
   "send.move.pickAgain": "Избери друг магазин",
   "send.move.keep": "Остави я където е",
-  "send.move.failed": "Не можа да се премести. Опитайте пак.",
   "send.point.full": "Пълен сега",
   "send.point.fullNow": "В момента няма място за предаване на нова пратка",
   "send.point.slotOne": "{count} свободно място",

@@ -15,7 +15,7 @@ import { narrow, type NotificationsApi, type SbgError } from '../../lib/sbg';
 import { tellScreens } from '../../shared/useLiveTick';
 import { finishQuietly, leaveDevice } from '../../shared/push';
 import { downscaleImage } from '../../shared/media';
-import { uploadFailureSentence } from '../../shared/ui/ErrorNote';
+import { uploadFailureSentence, refusalSentence } from '../../shared/ui/ErrorNote';
 import { UPLOAD_LIMITS } from '../../shared/upload';
 import { t } from '../../shared/i18n'; // plain t(): these strings are built at action time
 import { changeCompanyPassword, changeStaffPassword, clearCreds, companyLogin, createTowerClient, isNoticeScreen, mintOperatorToken, myCompanyAccount, myStaffAccount, readCreds, saveCreds, staffLogin, staffNoticeSeen, staffNoticesApi, towerConfig, type TowerClient, type TowerCreds, type TwoStepSetup } from './api';
@@ -558,6 +558,20 @@ export interface TowerActions {
   refuseCarrierPaper(did: string, kind: 'operator_licence' | 'carrier_insurance', reason: string): Promise<boolean>;
 }
 
+/**
+ * 2026-12-08 — why a sign-in to the console did not go through, in the reader's words: the server's sentence where it wrote one
+ * for the person (a wrong password, a sign-in locked), the app's line where no answer came — it said "Failed to fetch" — and the
+ * console's own line where the guard turned it away in its English ("Invalid client credentials"): the key's, or "That is not
+ * right" for an email and a password.
+ */
+export function signInSaid(error: SbgError | null | undefined, byKey: boolean): string {
+  if (!error) return t(byKey ? 'tower.signIn.rejected' : 'error.generic');
+  if (error.code === 'UNAUTHORIZED') return t(byKey ? 'tower.signIn.rejected' : 'error.wrong_sign_in');
+  // The authenticator's code not right: the server writes it in English only, so the app's line is said.
+  if (error.code === 'AUTH_FAILED' && (error.params as { field?: string } | undefined)?.field === 'code') return t('error.wrong_code');
+  return refusalSentence(error);
+}
+
 /** Round 38 — a read not made, because it is not for this person's roles: kept as unread, never as empty. */
 const NOT_ASKED: { data: undefined; error: SbgError } = {
   data: undefined,
@@ -715,7 +729,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     const k = kind === undefined ? stateRef.current.caseKind : kind;
     const { data, error } = await client.api.flagCases(w, k ?? undefined);
     if (error) {
-      setState((s) => ({ ...s, caseError: error.detail || error.title }));
+      setState((s) => ({ ...s, caseError: refusalSentence(error) }));
       return;
     }
     const list = narrow<CaseBoard>(data);
@@ -950,7 +964,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       // A failed read leaves it null, which the screen renders as "reading…" — not as a vocabulary with
       // no options, which would say this deployment has nothing to illustrate.
       help: error ? null : (narrow<{ options: HelpOption[] }>(data)?.options ?? []),
-      queueError: error ? error.detail || error.title : null,
+      queueError: error ? refusalSentence(error) : null,
     }));
   }, []);
 
@@ -1049,7 +1063,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       loading: false,
       reports: reported.error ? s.reports : (narrow<{ items: ReportRow[] }>(reported.data)?.items ?? []),
       disputeReports: disputes.error ? s.disputeReports : (narrow<{ items: DisputeReportRow[] }>(disputes.data)?.items ?? []),
-      queueError: error ? error.detail || error.title : null,
+      queueError: error ? refusalSentence(error) : null,
       readAt: Date.now(),
     }));
   }, []);
@@ -1071,7 +1085,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       // emptying a list somebody is typing beside.
       agents: agents.error ? s.agents : (narrow<AgentRow[]>(agents.data) ?? []),
       hubs: hubs.error ? s.hubs : (narrow<HubRow[]>(hubs.data) ?? []),
-      queueError: corridors.error ? corridors.error.detail || corridors.error.title : null,
+      queueError: corridors.error ? refusalSentence(corridors.error) : null,
       readAt: Date.now(),
     }));
   }, []);
@@ -1096,7 +1110,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       // Soft-failed on purpose: the map and the proposals are what this screen is FOR, and losing the
       // waiting list must not take them down with it.
       interest: interest.error ? s.interest : (narrow<{ items: InterestCountry[] }>(interest.data)?.items ?? []),
-      queueError: error ? error.detail || error.title : null,
+      queueError: error ? refusalSentence(error) : null,
       readAt: Date.now(),
     }));
   }, []);
@@ -1112,7 +1126,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
   const loadSupport = useCallback(async (client: TowerClient, roles: readonly string[] | undefined = stateRef.current.who?.roles, status: SupportStatus = stateRef.current.supportStatus) => {
     if (!holds(roles, 'support')) return;
     const { data, error } = await client.api.supportInbox(status);
-    setState((s) => ({ ...s, supportStatus: status, support: error ? s.support : (narrow<SupportInbox>(data) ?? null), queueError: error ? error.detail || error.title : s.queueError }));
+    setState((s) => ({ ...s, supportStatus: status, support: error ? s.support : (narrow<SupportInbox>(data) ?? null), queueError: error ? refusalSentence(error) : s.queueError }));
   }, []);
 
   /**
@@ -1188,7 +1202,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       // The key mints a session and is gone: it is not kept here (the browser may keep it, if the person says so).
       const minted = await mintOperatorToken(key);
       if (minted.error || !minted.data) {
-        setState((s) => ({ ...s, loading: false, signInError: minted.error?.detail || t('tower.signIn.rejected') }));
+        setState((s) => ({ ...s, loading: false, signInError: signInSaid(minted.error, true) }));
         return;
       }
       const client = makeClient();
@@ -1198,7 +1212,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       // setup key is allowed everywhere, and its answer says when that is all the key reaches (outside a sandbox).
       const { data, error } = await client.api.staff();
       if (error) {
-        setState((s) => ({ ...s, loading: false, signInError: error.detail || t('tower.signIn.rejected') }));
+        setState((s) => ({ ...s, loading: false, signInError: signInSaid(error, true) }));
         return;
       }
       const setupOnly = staffListOf(data).setupOnly;
@@ -1227,7 +1241,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       setState((s) => ({ ...s, loading: true, signInError: null }));
       const { data, error } = await companyLogin(email.trim(), password);
       if (error || !data) {
-        setState((s) => ({ ...s, loading: false, signInError: error?.detail || t('tower.signIn.rejected') }));
+        setState((s) => ({ ...s, loading: false, signInError: signInSaid(error, false) }));
         return;
       }
       const creds: TowerCreds = { mode: 'company', email: email.trim() };
@@ -1272,7 +1286,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
           ...s,
           loading: false,
           staffStep: asksCode ? (s.staffStep ?? { kind: 'code' }) : s.staffStep,
-          signInError: asksCode ? null : error?.detail || t('tower.signIn.rejected'),
+          signInError: asksCode ? null : signInSaid(error, false),
         }));
         return;
       }
@@ -1332,7 +1346,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     }));
     const { data, error } = await client.api.parcel(parcelId);
     if (error) {
-      setState((s) => ({ ...s, busyId: null, lookup: null, queueError: error.detail || error.title }));
+      setState((s) => ({ ...s, busyId: null, lookup: null, queueError: refusalSentence(error) }));
       return;
     }
     setState((s) => ({ ...s, busyId: null, lookup: narrow<ParcelView>(data), queueError: null }));
@@ -1581,7 +1595,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         // Named, like every act here: the setup key cannot say who is at the keyboard, the name typed at sign-in does.
         const by = stateRef.current.who?.name;
         const { data, error } = await client.api.caseAct(caseId, act, { ...(body ?? {}), ...(by ? { by } : {}) });
-        setState((s) => ({ ...s, caseBusy: null, ...(error ? { caseError: error.detail || error.title } : {}) }));
+        setState((s) => ({ ...s, caseBusy: null, ...(error ? { caseError: refusalSentence(error) } : {}) }));
         await loadCases(client);
         // The case as it now is: a case somebody took may have left the page it was opened from.
         return error ? null : (narrow<FlagCaseRow>(data) ?? null);
@@ -1592,7 +1606,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, caseBusy: parcelId, caseError: null }));
         const by = stateRef.current.who?.name;
         const { error } = act === 'lost' ? await client.api.declareLost(parcelId, { reason: words, ...(by ? { by } : {}) }) : await client.api.foundAgain(parcelId, { note: words, ...(by ? { by } : {}) });
-        setState((s) => ({ ...s, caseBusy: null, ...(error ? { caseError: error.detail || error.title } : {}) }));
+        setState((s) => ({ ...s, caseBusy: null, ...(error ? { caseError: refusalSentence(error) } : {}) }));
         await loadCases(client);
         return !error;
       },
@@ -1608,7 +1622,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, caseBusy: ref, caseError: null }));
         const by = stateRef.current.who?.name;
         const { error } = await client.api.releaseHold(ref, { reason, ...(by ? { by } : {}) });
-        setState((s) => ({ ...s, caseBusy: null, ...(error ? { caseError: error.detail || error.title } : {}) }));
+        setState((s) => ({ ...s, caseBusy: null, ...(error ? { caseError: refusalSentence(error) } : {}) }));
         await loadCases(client);
         return !error;
       },
@@ -1648,7 +1662,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
           ...(form.note.trim() ? { note: form.note.trim() } : {}),
         });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         const proposed = Boolean(narrow<{ proposal?: unknown }>(data)?.proposal);
@@ -1690,7 +1704,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
           ...(testersOnly !== undefined ? { testersOnly } : {}),
         });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         const proposed = Boolean(narrow<{ proposal?: unknown }>(data)?.proposal);
@@ -1719,7 +1733,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: 'company', queueError: null, done: null }));
         const { data, error } = await client.api.createCompany({ kind, jurisdiction, name, ...(stateRef.current.who?.name ? { by: stateRef.current.who.name } : {}) });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return false;
         }
         const created = narrow<{ entityId: string; name: string }>(data);
@@ -1734,7 +1748,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: proposalId, queueError: null, done: null }));
         const { error } = await client.api.approvePresence(proposalId, stateRef.current.who?.name);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, done: approvedSays(proposal, t) }));
@@ -1746,7 +1760,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: proposalId, queueError: null, done: null }));
         const { error } = await client.api.declinePresence(proposalId, reason, stateRef.current.who?.name);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, done: t('tower.presence.declined') }));
@@ -1772,7 +1786,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
           ...(form.schedule.trim() ? { schedule: form.schedule.trim() } : {}),
         });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, corridorForm: { ...EMPTY_CORRIDOR_FORM }, done: t('tower.corridors.drawn') }));
@@ -1785,7 +1799,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: corridorId, queueError: null, done: null }));
         const { error } = await client.api.setCorridorStatus(corridorId, status);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, done: t(status === 'blocked' ? 'tower.corridors.closed' : 'tower.corridors.reopened') }));
@@ -1798,7 +1812,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: corridorId, queueError: null, done: null }));
         const { error } = await client.api.publishCorridor(corridorId);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, done: t('tower.corridors.published') }));
@@ -1829,7 +1843,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: parcelId, queueError: null }));
         const { error } = await client.api.resolveDispute(parcelId, { decision, ...(award != null ? { award } : {}), note, by: stateRef.current.who?.name });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, openId: null, queueError: null, done: t('tower.claims.decided', { parcel: parcelId }) }));
@@ -1841,7 +1855,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: freightId, queueError: null }));
         const { error } = await client.api.resolveFreightClaim(freightId, { decision, ...(award != null && award > 0 ? { award } : {}), note, by: stateRef.current.who?.name });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, openId: null, queueError: null, done: t('tower.claims.decided', { parcel: freightId }) }));
@@ -1854,7 +1868,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: parcelId, queueError: null }));
         const { data, error } = await client.api.writeOff(parcelId, { by: stateRef.current.who?.name, reason: reason.trim() });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         const closed = narrow<{ paidToShop?: number; currency?: string }>(data);
@@ -1870,7 +1884,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         // Round 40 — a yes notes the date the trading licence runs to, read off it; the server refuses one without.
         const { error } = await client.api.decideKyc(did, { approve, by: stateRef.current.who?.name, ...(reason ? { reason } : {}), ...(licenceExpiresAt ? { licenceExpiresAt } : {}) });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: approve ? t('tower.approvals.approved') : t('tower.approvals.refused') }));
@@ -1887,7 +1901,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: did, queueError: null }));
         const { error } = await client.api.decideDriverKyc(did, { approve, by: stateRef.current.who?.name, ...(reason ? { reason } : {}), ...(criminalRecordClear ? { criminalRecordClear } : {}) });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         const said = asked ? (approve ? 'tower.drivers.askApproved' : 'tower.drivers.askRefused') : approve ? 'tower.drivers.approved' : 'tower.drivers.refused';
@@ -1901,7 +1915,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: mdpId, queueError: null }));
         const { error } = await client.api.decideHubPapers(mdpId, { approve, ...(reason ? { reason } : {}) });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t(approve ? 'tower.hubs.approved' : 'tower.hubs.refused') }));
@@ -1913,7 +1927,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: id, queueError: null }));
         const { error } = await client.api.rateRisk({ subject, id, threat, level, ...(why ? { why } : {}), ...(stateRef.current.who?.name ? { by: stateRef.current.who.name } : {}) });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.risks.rated') }));
@@ -1925,7 +1939,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: proposalId, queueError: null }));
         const { error } = await client.api.decideRisk(proposalId, { accept, ...(reason ? { reason } : {}), ...(stateRef.current.who?.name ? { by: stateRef.current.who.name } : {}) });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t(accept ? 'tower.risks.raised' : 'tower.risks.kept') }));
@@ -1943,7 +1957,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: reference, queueError: null }));
         const { error } = await client.api.answerSupport(reference, text);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return false;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.messages.answered') }));
@@ -1955,7 +1969,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         if (!client) return;
         setState((s) => ({ ...s, busyId: reference, queueError: null }));
         const { error } = await client.api.closeSupport(reference);
-        setState((s) => ({ ...s, busyId: null, queueError: error ? error.detail || error.title : null, ...(error ? {} : { done: t('tower.messages.closed') }) }));
+        setState((s) => ({ ...s, busyId: null, queueError: error ? refusalSentence(error) : null, ...(error ? {} : { done: t('tower.messages.closed') }) }));
         await loadSupport(client);
       },
       decideRiderId: async (did: string, seen: boolean, reason?: string) => {
@@ -1964,7 +1978,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: did, queueError: null }));
         const { error } = await client.api.decideIdPhoto(did, { seen, ...(reason ? { reason } : {}), ...(stateRef.current.who?.name ? { by: stateRef.current.who.name } : {}) });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t(seen ? 'tower.riderIds.seen' : 'tower.riderIds.sentBack') }));
@@ -1980,7 +1994,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
           decision.accepted ? { accepted: true, idNumber: decision.idNumber, ...(decision.foreignDocument ? { foreignDocument: true } : {}), ...by } : { accepted: false, reason: decision.reason, ...by },
         );
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           // The row reads it too: a number taken for a BSN asks there whether the card is from another country.
           return error;
         }
@@ -2000,7 +2014,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
         const { error } = await client.api.takeOffBadgePhoto(did, { reason, ...by });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return error;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.takenOff') }));
@@ -2014,7 +2028,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
         const { error } = await client.api.putBackBadgePhoto(did, { reason, ...by });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return error;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.putBack') }));
@@ -2045,7 +2059,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
         const { error } = await client.api.badgeIdMissesSeen(did, { reason, ...by });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return error;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.idMisses.seenDone') }));
@@ -2059,7 +2073,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
         const { error } = await client.api.badgeIdMissCounterSeen(did, { reason, ...by });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return error;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.idMissCounters.seenDone') }));
@@ -2090,7 +2104,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
         const { error } = await client.api.badgeNewCode(did, { reason, ...by });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return error;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.idMisses.newCodeDone') }));
@@ -2104,7 +2118,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
         const { error } = await client.api.stopDriver(did, { reason, ...by });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return error;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.stop.done') }));
@@ -2118,7 +2132,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
         const { error } = await client.api.letDriverDriveAgain(did, { reason, ...by, ...(stoppedAt ? { stoppedAt } : {}) });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return error;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.stop.againDone') }));
@@ -2148,7 +2162,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const body = { idNumber, ...(foreignDocument ? { foreignDocument: true } : {}), ...(stateRef.current.who?.name ? { by: stateRef.current.who.name } : {}) };
         const { error } = await (step === 'read' ? client.api.readRenewedId(did, body) : client.api.confirmRenewedId(did, body));
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return error;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t(step === 'read' ? 'tower.badgePhotos.renewedReadDone' : 'tower.badgePhotos.renewedRecorded') }));
@@ -2165,7 +2179,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: 'fleet-new', fleetNote: null }));
         const { error } = await client.api.registerFleet(fleetBody(form, { ownerForeignDocument: opts.ownerForeignDocument }));
         if (error) {
-          setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'err', text: error.detail || error.title } }));
+          setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'err', text: refusalSentence(error) } }));
           // The form reads it too: an owner's number taken for a BSN asks there whether the card is from another country.
           opts.onRefused?.(error);
           return false;
@@ -2191,7 +2205,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         }
         const { error } = await client.api.submitFleetPapers(did, refs as Record<FleetPaperKey, string>);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'err', text: error.detail || error.title } }));
+          setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'err', text: refusalSentence(error) } }));
           return false;
         }
         setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'ok', text: t('tower.fleets.papersOnRecord') } }));
@@ -2205,7 +2219,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: did, fleetNote: null }));
         const { error } = await client.api.decideFleetKyc(did, { approve, by: stateRef.current.who?.name, ...(reason ? { reason } : {}) });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'err', text: error.detail || error.title } }));
+          setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'err', text: refusalSentence(error) } }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'ok', text: approve ? t('tower.fleets.approved') : t('tower.fleets.sentBackDone') } }));
@@ -2217,7 +2231,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: did, fleetNote: null }));
         const { error } = await client.api.recordFleetBond(did);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'err', text: error.detail || error.title } }));
+          setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'err', text: refusalSentence(error) } }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'ok', text: t('tower.fleets.bondRecorded') } }));
@@ -2279,7 +2293,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const creds = stateRef.current.creds;
         if (!creds || creds.mode === 'operator') return t('tower.password.onlyCompany');
         const { error } = await (creds.mode === 'staff' ? changeStaffPassword : changeCompanyPassword)(creds.email, current, next);
-        if (error) return error.detail || error.title;
+        if (error) return refusalSentence(error);
         // A password change ends that person's sessions, this one included — and no password is kept to sign back in
         // with. So it says so, on the sign-in screen, rather than failing at the next click; the browser offers to
         // keep the new one when it is typed there.
@@ -2310,7 +2324,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         // Named, like every act here: the run is raised by one member of staff and approved by another.
         const { data, error } = await client.api.runPayouts(entityId, stateRef.current.who?.name);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, done: runSummary(narrow<RunResult>(data) ?? {}, t) }));
@@ -2324,7 +2338,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: payoutId, queueError: null }));
         const { error } = await client.api.movePayout(payoutId, action, { reason, providerRef, by: stateRef.current.who?.name });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, done: t('tower.money.moved', { action }) }));
@@ -2350,7 +2364,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
               ? await client.api.simulateFunding(fundingId, input?.providerRef ?? '', input?.amount ?? 0)
               : await client.api.moveFunding(fundingId, action, input?.reason ?? '');
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, done: t('tower.money.in.moved', { action }) }));
@@ -2369,7 +2383,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: unmatchedId, queueError: null }));
         const { error } = await client.api.applyFunding(unmatchedId, payerKind, payerDid, stateRef.current.who?.name);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, done: t('tower.money.in.applied') }));
@@ -2383,7 +2397,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: heldId, queueError: null }));
         const { error } = await client.api.releaseHeld(heldId, stateRef.current.who?.name);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, done: t('tower.money.in.held.credited') }));
@@ -2396,7 +2410,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: heldId, queueError: null }));
         const { error } = await client.api.refuseHeld(heldId, reason, stateRef.current.who?.name);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, done: t('tower.money.in.held.refused') }));
@@ -2413,7 +2427,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: 'reissue', queueError: null, done: null }));
         const { data, error } = await client.api.reissueRelease(parcelId, stateRef.current.who?.name);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, reissued: narrow<{ kind?: string; otp?: string }>(data) ?? {} }));
@@ -2425,7 +2439,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         if (!client) return null;
         setState((s) => ({ ...s, busyId: 'withdraw-ask', queueError: null, done: null }));
         const { data, error } = await client.api.withdrawPreview(parcelId);
-        setState((s) => ({ ...s, busyId: null, ...(error ? { queueError: error.detail || error.title } : {}) }));
+        setState((s) => ({ ...s, busyId: null, ...(error ? { queueError: refusalSentence(error) } : {}) }));
         return error ? null : (narrow<WithdrawView>(data) ?? null);
       },
       withdraw: async (parcelId: string, reason: string) => {
@@ -2435,7 +2449,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const by = stateRef.current.who?.name;
         const { data, error } = await client.api.withdraw(parcelId, { reason, ...(by ? { by } : {}) });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return false;
         }
         const done = narrow<WithdrawnView>(data);
@@ -2483,7 +2497,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: `${topic}:${key}`, queueError: null, done: null }));
         const { error } = await client.api.clearHelpImage(topic, key);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, done: t('tower.pictures.reverted', { key }) }));
@@ -2496,7 +2510,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: did, queueError: null, done: null }));
         const { error } = await client.api.renewLicence(did, body);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, openId: null, done: t('tower.papers.licenceDone', { name }) }));
@@ -2509,7 +2523,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: did, queueError: null, done: null }));
         const { error } = await client.api.recordShopLicence(did, { expiresAt, by: stateRef.current.who?.name });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, openId: null, done: t('tower.shopLicences.done', { name }) }));
@@ -2522,7 +2536,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: did, queueError: null, done: null }));
         const { error } = await client.api.refuseShopLicence(did, { reason, by: stateRef.current.who?.name });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, openId: null, done: t('tower.shopLicences.refusedDone', { name }) }));
@@ -2534,7 +2548,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: did, queueError: null, done: null }));
         const { error } = await client.api.recordCourierCover(did, body);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, openId: null, done: t('tower.courierCover.recordedDone', { name }) }));
@@ -2546,7 +2560,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: did, queueError: null, done: null }));
         const { error } = await client.api.refuseCourierCover(did, { reason });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, openId: null, done: t('tower.courierCover.refusedDone', { name }) }));
@@ -2559,7 +2573,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: did, queueError: null, done: null }));
         const { error } = await client.api.refuseLicenceRenewal(did, { reason });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, openId: null, done: t('tower.papers.cardRefusedDone', { name }) }));
@@ -2573,7 +2587,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const client = clientRef.current;
         if (!client) return { contact: null, error: null };
         const { data, error } = await client.api.courierContact(did);
-        if (error) return { contact: null, error: error.detail || error.title };
+        if (error) return { contact: null, error: refusalSentence(error) };
         return { contact: narrow<CourierContact>(data), error: null };
       },
       /** A fleet operator's own papers. Answers whether it stored, so the form closes only on success. */
@@ -2583,7 +2597,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: did, queueError: null, done: null }));
         const { error } = await client.api.recordCarrierPapers(did, body);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return false;
         }
         setState((s) => ({ ...s, busyId: null, openId: null, done: t('tower.carrierPapers.recorded') }));
@@ -2597,7 +2611,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: did, queueError: null, done: null }));
         const { error } = await client.api.refuseCarrierPaper(did, kind, reason);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return false;
         }
         setState((s) => ({ ...s, busyId: null, openId: null, done: t('tower.carrierPapers.refusedDone') }));
@@ -2611,7 +2625,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: vehicleId, queueError: null, done: null }));
         const { error } = await client.api.setVehicleDocuments(vehicleId, documents);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, openId: null, done: t('tower.papers.vehicleDone', { plate }) }));
@@ -2630,7 +2644,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: carrierDid, queueError: null, done: null }));
         const { error } = await client.api.declareTransitAuthority(carrierDid, body);
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, openId: null, done: t('tower.papers.transitDone', { name }) }));
@@ -2643,7 +2657,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: authorityId, queueError: null, done: null }));
         const { error } = await client.api.withdrawTransitAuthority(carrierDid, authorityId, { reason });
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         setState((s) => ({ ...s, busyId: null, openId: null, done: t('tower.papers.transitWithdrawn') }));
@@ -2656,7 +2670,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: 'sweep', queueError: null, done: null }));
         const { data, error } = await client.api.papersSweep();
         if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: error.detail || error.title }));
+          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
         const r = narrow<{ shiftsEnded: number; notified: number; mails: number }>(data);

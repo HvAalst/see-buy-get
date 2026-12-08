@@ -5,7 +5,7 @@ import type { JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { BackStep } from '../../../shared/ui/BackStep';
-import { PhoneField, StepList } from '../../../shared/ui';
+import { PhoneField, StepList, refusalSentence } from '../../../shared/ui';
 import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { countryNameIn } from '../../../shared/documents/documents';
 import { euPassage } from '../../../shared/eu';
@@ -202,7 +202,7 @@ export function PostLoad({
     if (!code) return setLookupError(t('business.loads.f.codeShape'));
     if (!client) return;
     const r = await client.inbound.named(code);
-    if (r.error || !r.data) return setLookupError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setLookupError((r.error && refusalSentence(r.error)) || null);
     setReceiving({ ...r.data, code });
     setForm((prev) => ({ ...prev, receivingPoint: code }));
   };

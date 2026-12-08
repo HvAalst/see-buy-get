@@ -4,6 +4,7 @@ import { useT } from '../../../shared/i18n';
 import { cleanLine, listingLink, listingState, listingWhy, type DirectoryListingView } from '../../../shared/directoryListing';
 import type { BusinessClient } from '../api';
 import type { BusinessActions } from '../useBusinessApp';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 /**
  * IN THE LOGISTICS DIRECTORY (the user, 2026-10-30) — whether the business is shown on SeeBuyGet's public directory, and
@@ -34,7 +35,7 @@ export function DirectoryPanel({ client, owner, actions, placesRev = 0 }: { clie
     setError(null);
     const r = await client.setDirectory(body);
     setBusy(false);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     setView(r.data);
     setEditing(false);
     actions.say(t('directory.app.saved'));

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { h } from 'preact';
 import { renderToString } from 'preact-render-to-string';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { SbgError, SbgErrorCode } from '../../lib/sbg';
+import { saidError, type SbgError, type SbgErrorCode } from '../../lib/sbg';
 import { setLocale, t, wordsReady } from '../i18n';
 import { en } from '../i18n/catalogs/en';
 import { ErrorNote, errorSentence, refusalSentence } from './ErrorNote';
@@ -112,6 +112,92 @@ describe('refusalSentence — the server’s own sentence, when it wrote one', (
     expect(refusalSentence(refused('NETWORK', 0, 'Failed to fetch'))).toBe(errorSentence(mk('NETWORK')));
     expect(refusalSentence(refused('UNAUTHORIZED', 401, 'Your sign-in has ended on this phone.'))).toBe(errorSentence(mk('UNAUTHORIZED')));
     expect(refusalSentence(refused('NOT_FOUND', 404, '  '))).toBe(errorSentence(mk('NOT_FOUND')));
+  });
+
+  /*
+   * 2026-12-08 — EVERY SCREEN THAT SHOWED `detail || title` SAYS THIS NOW (a gap found while fixing W1): 268 places in 96 files
+   * showed the browser's "Failed to fetch" where there was no signal, and the server's English title where it wrote no
+   * sentence. The rule was widened for them: every sentence the server wrote for the person is said — a payment provider that
+   * did not answer (503), a sign-in not active yet (401) — and never a title, which is the server's English label for its code.
+   */
+  it('says every sentence the server wrote for the person, never its title, and the app’s own words where nothing was written', () => {
+    expect(refusalSentence(refused('AUTH_NOT_ACTIVE' as SbgErrorCode, 401, 'This fleet is not active yet.'))).toBe('This fleet is not active yet.');
+    expect(refusalSentence(refused('PROVIDER_UNAVAILABLE' as SbgErrorCode, 503, 'The payment provider did not answer. Try again in a few minutes.'))).toContain('did not answer');
+    // A title is never said: with no sentence, the line for the code.
+    const titled = { ...refused('CONFLICT', 409, ''), title: 'Conflict with the current state' };
+    expect(refusalSentence(titled)).toBe(t('error.conflict'));
+    expect(refusalSentence({ ...refused('BAD_REQUEST', 400, ''), title: 'Bad Request' })).not.toContain('Bad Request');
+    // Nothing answered: the app's words, never the browser's.
+    const lost = { ...refused('NETWORK', 0, 'Failed to fetch'), title: 'error.offline' };
+    expect(refusalSentence(lost)).toBe(errorSentence(mk('NETWORK')));
+    expect(refusalSentence(lost)).not.toMatch(/Failed to fetch|error\.offline/);
+    expect(refusalSentence(refused('TIMEOUT', 0, 'The operation was aborted.'))).toBe(errorSentence(mk('TIMEOUT')));
+    // An app too old to be answered, a server that broke, a sign-in that ended: the app's words too.
+    expect(refusalSentence(refused('CLIENT_OUTDATED', 426, 'Upgrade required'))).toBe(errorSentence(mk('CLIENT_OUTDATED')));
+    expect(refusalSentence(refused('INTERNAL', 500, 'Something went wrong'))).toBe(errorSentence(mk('INTERNAL')));
+    expect(refusalSentence(refused('UNAUTHORIZED', 401, 'Authentication required'))).toBe(errorSentence(mk('UNAUTHORIZED')));
+  });
+
+  it('no screen says a refusal as `detail || title` or `detail ?? title` again (2026-12-08)', () => {
+    // The one place left: the app client's callers get an Error to throw, and say it through their own note.
+    const allowed = new Set(['src/lib/sbg/appclient.ts']);
+    const found: string[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = `${dir}/${entry.name}`;
+        if (entry.isDirectory()) walk(path);
+        else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) && !allowed.has(path)) {
+          // Comments may name the old way; code may not show a refusal's title, alone or as a fallback.
+          const code = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+          // `X.detail || X.title`, and the cast way, `(X as T).detail || (X as T).title` — a key ending in .title is not one.
+          if (/\.detail\s*(\|\||\?\?)[^;\n]*\.title\b(?![\w'"-])/.test(code) || /\berror\??\.title\b/.test(code)) found.push(path);
+          // …nor a refusal's detail with a fallback of its own — `error?.detail ?? ''`, `(r.error as T).detail ?? t(…)`: no signal
+          // said "Failed to fetch", or nothing at all (the damage report, a partner's statement, the console's sign-in) — nor a
+          // refusal made as a title alone, which refusalSentence cannot read: saidError is the way (lib/sbg/errors.ts).
+          else if (/\berror(?: as [^)]*\))?\??\.detail\s*(\|\||\?\?)/.test(code) || /error: \{ title:/.test(code)) found.push(path);
+        }
+      }
+    };
+    walk('src');
+    expect(found).toEqual([]);
+  });
+
+  /*
+   * 2026-12-08 — A REFUSAL THE APP MADE ITSELF IS SAID AS IT WAS MADE (the review of this change): the Shop and Hub apps' "this
+   * is not a shop's account", a hub no account carries, a price that needs the phone's position. They were made with a code
+   * over their sentence, and the note said the code's line — "You are not allowed to do that.", "We could not find that. Check
+   * the code." — and never the sentence; an upload's was a title alone, which would have said "Something went wrong".
+   */
+  it('a refusal the app said itself (saidError) is said as it is, once, on every screen and in every way', () => {
+    const own = saidError('This account is a driver’s. Sign in with your shop’s email and password.');
+    expect(own).toMatchObject({ code: 'SAID', status: 0, retryable: false });
+    expect(errorSentence(own)).toBe('This account is a driver’s. Sign in with your shop’s email and password.');
+    expect(refusalSentence(own)).toBe('This account is a driver’s. Sign in with your shop’s email and password.');
+    const note = renderToString(h(ErrorNote, { error: own, showDetail: true }));
+    expect(note.split('Sign in with your shop’s email and password.')).toHaveLength(2);
+    expect(note).not.toContain(t('error.not_allowed'));
+    // With nothing in it, the generic line — never an empty note.
+    expect(errorSentence(saidError('  '))).toBe(GENERIC);
+  });
+
+  /*
+   * 2026-12-08 — THE LINE UNDER A REFUSAL IS ONLY EVER A SENTENCE WRITTEN FOR THE PERSON (the review of this change): fifty
+   * screens ask for it, and with no signal it was the browser's "Failed to fetch", with a time-out "No answer within 15000 ms.",
+   * and with a server that broke its English — under a line that had already said what happened, in the reader's language.
+   */
+  it('the detail under a refusal is the server’s sentence for the person, and nothing the app or a broken server made', () => {
+    const shown = (error: SbgError) => renderToString(h(ErrorNote, { error, showDetail: true }));
+    expect(shown(refused('NETWORK', 0, 'Failed to fetch'))).not.toContain('Failed to fetch');
+    expect(shown(refused('TIMEOUT', 0, 'No answer within 15000 ms.'))).not.toContain('15000');
+    expect(shown(refused('INTERNAL', 500, 'TypeError: x is undefined'))).not.toContain('TypeError');
+    expect(shown(refused('UNAUTHORIZED', 401, 'Invalid client credentials'))).not.toContain('Invalid client credentials');
+    expect(shown(refused('CLIENT_OUTDATED', 426, 'This app must be updated to continue.'))).not.toContain('must be updated to continue');
+    // A refusal the server wrote for the person is shown under its line, as before.
+    const written = shown(refused('CONFLICT', 409, 'Bay 4 is taken by KX-1 until 14:00.'));
+    expect(written).toContain(t('error.conflict'));
+    expect(written).toContain('Bay 4 is taken by KX-1 until 14:00.');
+    // And not when nobody asked for it.
+    expect(renderToString(h(ErrorNote, { error: refused('CONFLICT', 409, 'Bay 4 is taken by KX-1 until 14:00.') }))).not.toContain('Bay 4');
   });
 
   /*

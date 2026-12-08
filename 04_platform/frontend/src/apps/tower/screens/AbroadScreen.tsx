@@ -10,9 +10,11 @@ import { momentWords } from '../connections';
 import { holds } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { CountrySelect, useCountryAtlas } from './CountrySelect';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 type Act = 'propose' | 'approve' | 'decline' | 'off';
-type Answer = { error?: { detail?: string; title?: string } | null };
+type Answer = { error?: SbgError | null };
 
 /**
  * 2026-11-18 — PARCELS ACROSS A BORDER (the plan "Parcels across a border: the traveller and the customs hold", step 1;
@@ -39,7 +41,7 @@ export function AbroadScreen({ state, actions }: { state: TowerState; actions: T
   const load = useCallback(async () => {
     if (!client) return;
     const r = await client.api.borderRoutes();
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || t('tower.conn.unread'));
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || t('tower.conn.unread'));
     setError(null);
     setView(r.data as unknown as BorderRoutes);
   }, [client]);
@@ -55,7 +57,7 @@ export function AbroadScreen({ state, actions }: { state: TowerState; actions: T
     const r = await write();
     setBusy(null);
     if (r.error) {
-      setError(r.error.detail || r.error.title || '');
+      setError(refusalSentence(r.error));
       return false;
     }
     setError(null);

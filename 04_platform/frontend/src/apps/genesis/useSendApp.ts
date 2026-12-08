@@ -1022,7 +1022,7 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
           signOutRef.current(r.error);
           return null;
         }
-        return r.error.detail || r.error.title;
+        return refusalSentence(r.error);
       }
       void openParcel(id);
       void loadParcels();
@@ -1041,7 +1041,7 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
           signOutRef.current(r.error);
           return {};
         }
-        return { error: r.error.detail || r.error.title };
+        return { error: refusalSentence(r.error) };
       }
       const v = narrow<BookingPayView>(r.data);
       return v?.checkoutUrl ? { checkoutUrl: v.checkoutUrl } : { error: t('send.pay.failed') };
@@ -1075,7 +1075,7 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
           signOutRef.current(r.error);
           return null;
         }
-        return r.error.detail || r.error.title || t('send.move.failed');
+        return refusalSentence(r.error);
       }
       void openParcel(id);
       void loadParcels();

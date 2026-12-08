@@ -6,6 +6,7 @@ import type { BusinessClient, PostedLoad } from '../api';
 import { failedWords, mediaIdOf } from '../../../shared/upload';
 import { EMPTY_SEAL, SEAL_PHOTOS, sealBody, sealGaps, type SealForm, type SealPhoto, type SealsView } from '../seals';
 import { ConsolePick } from '../../tower/ConsolePick';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 const onRoad = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -58,7 +59,7 @@ export function LoadSeals({ row, client, act }: { row: PostedLoad; client: Busin
     setError(null);
     const r = await client.writeSeal(row.freightId, sealBody(form));
     setSending(null);
-    if (r.error) return setError(r.error.detail || r.error.title || null);
+    if (r.error) return setError(refusalSentence(r.error));
     setForm(null);
     await read();
   };
@@ -67,7 +68,7 @@ export function LoadSeals({ row, client, act }: { row: PostedLoad; client: Busin
     if (!client) return;
     setError(null);
     const r = await client.removeSeal(row.freightId, sealId);
-    if (r.error) return setError(r.error.detail || r.error.title || null);
+    if (r.error) return setError(refusalSentence(r.error));
     await read();
   };
 

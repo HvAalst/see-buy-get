@@ -6,6 +6,8 @@ import { useT, readerLocale } from '../../../shared/i18n';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { MOVE_LABEL, MOVE_TONE, endedWords, idWords, isOpen, moveStep, moveSub, moveWarnings, roleLines, type MoveRow } from '../accountMoves';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -95,7 +97,7 @@ function MoveDetail({ moveId, state, actions, onClose }: { moveId: string; state
   const load = useCallback(async () => {
     if (!client) return;
     const r = await client.api.accountMove(moveId);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || t('tower.moves.unread'));
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || t('tower.moves.unread'));
     setRow(r.data as unknown as MoveRow);
   }, [client, moveId]);
 
@@ -107,13 +109,13 @@ function MoveDetail({ moveId, state, actions, onClose }: { moveId: string; state
     void load();
   }, [load]);
 
-  const act = async (key: string, fn: () => Promise<{ data?: unknown; error?: { detail?: string; title?: string } | null }>) => {
+  const act = async (key: string, fn: () => Promise<{ data?: unknown; error?: SbgError | null }>) => {
     setBusy(key);
     setError(null);
     const r = await fn();
     setBusy(null);
     // A refusal may itself have ended the request (its PIN was used since): read it again either way.
-    if (r.error) setError(r.error.detail || r.error.title || null);
+    if (r.error) setError(refusalSentence(r.error));
     await load();
     await actions.refresh();
     return !r.error;

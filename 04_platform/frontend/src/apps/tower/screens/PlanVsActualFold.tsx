@@ -4,8 +4,10 @@ import { useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { ConsoleFold } from '../ConsoleFold';
 import { laneWords, offPlanWords, planFoldHint, type PlanLane, detourWords } from '../planVsActual';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
-type Api = { planVsActual: (days?: number) => Promise<{ data?: unknown; error?: { detail?: string; title?: string } | null }> };
+type Api = { planVsActual: (days?: number) => Promise<{ data?: unknown; error?: SbgError | null }> };
 
 /**
  * PLAN VERSUS ACTUAL, LANE BY LANE.
@@ -24,7 +26,7 @@ export function PlanVsActualFold({ client }: { client: { api: unknown } | null }
     if (!client) return;
     void (client.api as Api).planVsActual().then((r) => {
       if (r.error || !r.data) {
-        setError(r.error?.detail || r.error?.title || t('tower.plan.failed'));
+        setError((r.error && refusalSentence(r.error)) || t('tower.plan.failed'));
         setLanes([]);
         return;
       }

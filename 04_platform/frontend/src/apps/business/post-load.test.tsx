@@ -601,7 +601,7 @@ describe('nothing is sent before Post the load', () => {
   it('keeps the load on the phone when the server refuses it, and says a place gone before sending anything', async () => {
     const store = memoryStore();
     keepLoadDraft(owner, { step: 'check', form: ready, toReceiver: false, typedCode: '' }, NOW.getTime(), store);
-    const refused = io({ post: vi.fn(async () => ({ error: { title: 'Refused', detail: 'That day has gone — an order is for today or later' } })) });
+    const refused = io({ post: vi.fn(async () => ({ error: { code: 'INVALID_INPUT', status: 400, title: 'Refused', detail: 'That day has gone — an order is for today or later', retryable: false } })) });
     expect(await sendLoad(refused.io, ready, { country: 'KE', ctx: ctx(ready), receiving: null, contract: null, owner, store })).toEqual({ refused: 'server', error: 'That day has gone — an order is for today or later' });
     expect(keptLoadDraft(owner, NOW.getTime(), store)?.form.description).toBe('Coffee');
     const gone = io({ sites: vi.fn(async () => ({ data: { sites: [SITES[0]] } })) });

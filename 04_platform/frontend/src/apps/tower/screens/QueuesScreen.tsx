@@ -3,7 +3,7 @@ import { IdNumberNote } from '../../../shared/ui/IdNumberNote';
 import type { SbgError } from '../../../lib/sbg';
 import { pickedCountry } from '../../../lib/sbg/pickedCountry';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Icon, Listing, LISTING_PAGE, Pager, useKept, useKeptStore, type Kept } from '../../../shared/ui';
+import { Icon, Listing, LISTING_PAGE, Pager, useKept, useKeptStore, type Kept, refusalSentence } from '../../../shared/ui';
 import { DocumentStrip } from './DocumentStrip';
 import { renewalBlocker } from '../../../shared/papers';
 import { FleetsPanel } from './FleetsPanel';
@@ -1030,7 +1030,7 @@ function BadgeIdMissRowView({ row, state, actions, kept }: { row: BadgeIdMissRow
               <p class="chint">{t('tower.badgePhotos.idMisses.newCodeNote')}</p>
               {refusal ? (
                 <p class="chint" role="alert">
-                  {refusal.detail || refusal.title}
+                  {refusalSentence(refusal)}
                 </p>
               ) : null}
               <span class="twr-clear__act">
@@ -1061,7 +1061,7 @@ function BadgeIdMissRowView({ row, state, actions, kept }: { row: BadgeIdMissRow
               <p class="chint">{t('tower.badgePhotos.idMisses.seenNote')}</p>
               {refusal ? (
                 <p class="chint" role="alert">
-                  {refusal.detail || refusal.title}
+                  {refusalSentence(refusal)}
                 </p>
               ) : null}
               <span class="twr-clear__act">
@@ -1192,7 +1192,7 @@ function BadgeIdMissCounterRowView({ row, state, actions, kept }: { row: BadgeId
               <p class="chint">{t('tower.badgePhotos.idMissCounters.seenNote')}</p>
               {refusal ? (
                 <p class="chint" role="alert">
-                  {refusal.detail || refusal.title}
+                  {refusalSentence(refusal)}
                 </p>
               ) : null}
               <span class="twr-clear__act">
@@ -1269,7 +1269,7 @@ function CounterCall({ row, actions }: { row: BadgeIdMissCounterRow; actions: To
       {dial && platformOf() === 'other' ? <p class="chint">{t('tower.badgePhotos.callNowDesk')}</p> : null}
       {refusal ? (
         <p class="chint" role="alert">
-          {refusal.detail || refusal.title}
+          {refusalSentence(refusal)}
         </p>
       ) : null}
     </>
@@ -1722,7 +1722,7 @@ function DriverStopAct({ again, stoppedAt, did, where, state, actions, kept, aft
           <p class="chint">{t(again ? 'tower.badgePhotos.stop.againNote' : 'tower.badgePhotos.stop.note')}</p>
           {refusal ? (
             <p class="chint" role="alert">
-              {refusal.detail || refusal.title}
+              {refusalSentence(refusal)}
             </p>
           ) : null}
           <span class="twr-clear__act">
@@ -1822,7 +1822,7 @@ function BadgeDisputeRowView({ row, state, actions, kept }: { row: BadgeDisputeR
                 <textarea class="ctextarea" rows={2} value={why} disabled={busy} onInput={(e) => setWhy((e.target as HTMLTextAreaElement).value)} />
               </label>
               <p class="chint">{t('tower.badgePhotos.reasonShown')}</p>
-              {refusal ? <p class="chint" role="alert">{refusal.detail || refusal.title}</p> : null}
+              {refusal ? <p class="chint" role="alert">{refusalSentence(refusal)}</p> : null}
               <span class="twr-clear__act">
                 <button
                   type="button"
@@ -1911,7 +1911,7 @@ function BadgeCall({ row, actions, plain = false }: { row: { did: string; reach?
       {dial && platformOf() === 'other' ? <p class="chint">{t('tower.badgePhotos.callNowDesk')}</p> : null}
       {refusal ? (
         <p class="chint" role="alert">
-          {refusal.detail || refusal.title}
+          {refusalSentence(refusal)}
         </p>
       ) : null}
     </>
@@ -1993,7 +1993,7 @@ function BadgeHistory({ did, actions }: { did: string; actions: TowerActions }) 
           <p class="chint">{t('tower.badgePhotos.historyNote')}</p>
           {refusal ? (
             <p class="chint" role="alert">
-              {refusal.detail || refusal.title}
+              {refusalSentence(refusal)}
             </p>
           ) : null}
           {steps === null ? (
@@ -2104,7 +2104,7 @@ function BadgeTakeOff({ state, actions, kept }: { state: TowerState; actions: To
           {t('tower.badgePhotos.find')}
         </button>
       </span>
-      {refusal && !one ? <p class="chint" role="alert">{refusal.detail || refusal.title}</p> : null}
+      {refusal && !one ? <p class="chint" role="alert">{refusalSentence(refusal)}</p> : null}
       {found && !one ? <p class="chint">{t('tower.badgePhotos.findNone', { badge: badge.trim() })}</p> : null}
       {one ? (
         <div class="cnote">
@@ -2133,7 +2133,7 @@ function BadgeTakeOff({ state, actions, kept }: { state: TowerState; actions: To
                 <textarea class="ctextarea" rows={2} value={why} disabled={busy} onInput={(e) => setWhy((e.target as HTMLTextAreaElement).value)} />
               </label>
               <p class="chint">{t('tower.badgePhotos.reasonShown')}</p>
-              {refusal ? <p class="chint" role="alert">{refusal.detail || refusal.title}</p> : null}
+              {refusal ? <p class="chint" role="alert">{refusalSentence(refusal)}</p> : null}
               <span class="twr-clear__act">
                 <button
                   type="button"
@@ -2631,7 +2631,7 @@ function QueuePanel({
 
       {state.error ? (
         <p class="cerr" style="margin:12px 0">
-          <b>{t('tower.queues.failedTitle')}</b> — {state.error.detail || state.error.title}
+          <b>{t('tower.queues.failedTitle')}</b> — {refusalSentence(state.error)}
         </p>
       ) : null}
 

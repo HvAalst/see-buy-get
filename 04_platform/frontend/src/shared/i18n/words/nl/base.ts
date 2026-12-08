@@ -655,6 +655,8 @@ export const words: Record<string, string> = {
   "common.outbox.waitingOne": "Eén ding dat hier is vastgelegd, is nog niet verstuurd. Het gaat zodra er signaal is.",
   "common.outbox.waitingMany": "{count} dingen die hier zijn vastgelegd, zijn nog niet verstuurd. Ze gaan zodra er signaal is.",
   "common.outbox.unknown": "Het netwerk weigerde dit en zei niet waarom.",
+  "common.outbox.photoGone": "De foto die hiervoor op deze telefoon was bewaard, is weg. Maak hem opnieuw en doe dit nog een keer.",
+  "common.outbox.photoNotTaken": "De server heeft de foto niet aangenomen. Maak hem opnieuw en doe dit nog een keer.",
   "common.outbox.othersTitle": "{name} heeft {count} dingen gedaan op deze telefoon die niet zijn verstuurd. Ze gaan zodra {name} hier weer inlogt.",
   "common.outbox.sendAsMine": "Verstuur ze als de mijne",
   "common.offline.banner": "Geen signaal — we tonen wat we het laatst wisten.",

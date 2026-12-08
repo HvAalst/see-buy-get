@@ -810,6 +810,9 @@ export const en = {
   'common.outbox.waitingOne': 'One thing recorded here has not been sent yet. It will go when there is signal.',
   'common.outbox.waitingMany': '{count} things recorded here have not been sent yet. They will go when there is signal.',
   'common.outbox.unknown': 'The network refused this and did not say why.',
+  // 2026-12-08 — what this phone found itself about a step kept with a photo (outbox.ts, whyStuck): English to every reader before.
+  'common.outbox.photoGone': 'The photo kept on this phone for it is gone. Take it again and do this once more.',
+  'common.outbox.photoNotTaken': 'The photo was not taken by the server. Take it again and do this once more.',
   'common.outbox.othersTitle': '{name} did {count} things on this phone that have not been sent. They go when {name} signs in here again.',
   'common.outbox.sendAsMine': 'Send them as mine',
   'common.offline.banner': 'No signal — showing what we last knew.',

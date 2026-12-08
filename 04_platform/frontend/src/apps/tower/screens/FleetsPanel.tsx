@@ -3,7 +3,7 @@ import { useRef, useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
 import { useT, readerLocale, type MessageKey } from '../../../shared/i18n';
 import { downscaleImage } from '../../../shared/media';
-import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
+import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { ConsoleFold } from '../ConsoleFold';
 import { BsnCoverNote, IdNumberNote } from '../../../shared/ui/IdNumberNote';
 import type { SbgError } from '../../../lib/sbg';
@@ -412,7 +412,7 @@ function FleetStopAct({ again, stoppedAt, row, state, actions }: { again: boolea
           <p class="chint">{t(again ? 'tower.fleets.stop.againNote' : 'tower.fleets.stop.note')}</p>
           {refusal ? (
             <p class="cerr" role="alert">
-              {refusal.detail || refusal.title}
+              {refusalSentence(refusal)}
             </p>
           ) : null}
           <span class="twr-clear__act">
@@ -487,7 +487,7 @@ function FleetStaffHistory({ did, actions }: { did: string; actions: TowerAction
           <p class="chint">{t('tower.fleets.historyNote')}</p>
           {refusal ? (
             <p class="cerr" role="alert">
-              {refusal.detail || refusal.title}
+              {refusalSentence(refusal)}
             </p>
           ) : null}
           {steps === null ? (

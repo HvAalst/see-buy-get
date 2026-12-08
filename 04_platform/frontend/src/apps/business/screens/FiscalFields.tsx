@@ -5,6 +5,8 @@ import { useLocale, useT } from '../../../shared/i18n';
 import { countryNameIn } from '../../../shared/documents/documents';
 import { EMPTY_FISCAL_ENTRY, FISCAL_CHOICES, FISCAL_CHOICE_WORDS, FISCAL_COMPLIANCE_WORDS, fiscalBody, fiscalBodyWords, fiscalCardWords, fiscalDay, fiscalFromWords, fiscalHeadWords, fiscalMoment, fiscalReady, type FiscalChoice, type FiscalCountry, type FiscalForm } from '../../../shared/fiscal-codes';
 import type { BusinessClient, PostedLoad } from '../api';
+import type { SbgError } from '../../../lib/sbg';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 /**
  * 2026-11-23 — THE CODES ROMANIA AND BULGARIA FOLLOW GOODS BY, in the console's own fields (shared/fiscal-codes.ts; the owner:
@@ -82,7 +84,7 @@ export function LoadFiscal({ row, client, act, onChanged }: { row: PostedLoad; c
     setError(null);
     const r = await client.shipping.setFreightFiscalCodes(row.freightId, body);
     setBusy(false);
-    if (r.error) return setError((r.error as { detail?: string; title?: string }).detail || (r.error as { title?: string }).title || '');
+    if (r.error) return setError(refusalSentence(r.error as SbgError));
     setOpen(false);
     await onChanged(t('common.fiscal.newSaved'));
   };

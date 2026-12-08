@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { discard, onOutboxChange, outboxActor, outboxItems, retry, sendAsMine, waitingForOthers, type OutboxItem } from '../outbox';
+import { whyStuck } from '../outboxWhy';
 import { useT } from '../i18n';
 import { Icon } from './Icon';
 
@@ -65,7 +66,7 @@ export function OutboxNote() {
             <span class="outbox__what">{item.label}</span>
             {/* The server's own words. A generic "something went wrong" would leave a shopkeeper with a
                 parcel in their hand and no idea whether to hand it over. */}
-            <span class="outbox__why">{item.error ?? t('common.outbox.unknown')}</span>
+            <span class="outbox__why">{whyStuck(item)}</span>
           </div>
           {/* Both are past the second choice on this screen, so both are text links — the design
               contract's ladder, not an invention. Letting a custody record go is the destructive one

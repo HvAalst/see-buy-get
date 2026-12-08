@@ -6,7 +6,7 @@ import { loadLookupOf, parcelSsccOf, type ScanKind } from '../scan';
 import { useParcelFinder } from '../parcelFinder';
 import { primeAudio } from '../feedback';
 import { Button } from './Button';
-import { Note } from './ErrorNote';
+import { Note, refusalSentence } from './ErrorNote';
 import { Icon } from './Icon';
 import { Scanner } from './Scanner';
 
@@ -84,13 +84,13 @@ export function ScanField({ id, label, value, onValue, expect, placeholder, onSc
         onScan?.(id);
         return;
       }
-      if (p.error?.code !== 'NOT_FOUND') return setLooked({ state: 'error', detail: p.error?.detail || p.error?.title || t('common.ssccScan.failed') });
+      if (p.error?.code !== 'NOT_FOUND') return setLooked({ state: 'error', detail: (p.error && refusalSentence(p.error)) || t('common.ssccScan.failed') });
     }
     if (!finder) return setLooked({ state: asParcel ? 'nothing' : 'here' });
     setLooked({ state: 'looking' });
     const r = await finder.find(scanned);
     if (r.data) return setLooked({ state: 'found', load: r.data });
-    setLooked(r.error?.code === 'NOT_FOUND' ? { state: asParcel ? 'nothing' : 'none' } : { state: 'error', detail: r.error?.detail || r.error?.title || t('common.loadScan.failed') });
+    setLooked(r.error?.code === 'NOT_FOUND' ? { state: asParcel ? 'nothing' : 'none' } : { state: 'error', detail: (r.error && refusalSentence(r.error)) || t('common.loadScan.failed') });
   };
   const asLoad = (v: string) => loadLookupOf(v, loads);
 

@@ -10,7 +10,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createFiscalApi } from '../../../lib/sbg/personas/fiscal';
 import { TaxInvoicesCard } from '../../../shared/TaxInvoicesCard';
-import { errorSentence, Button, Card, Checklist, CodeCard, ErrorNote, Icon, Listing, Note, Pill, PushPrompt, ReadAloud, Sheet } from '../../../shared/ui';
+import { Button, Card, Checklist, CodeCard, ErrorNote, Icon, Listing, Note, Pill, PushPrompt, ReadAloud, Sheet, refusalSentence } from '../../../shared/ui';
 import { frontDoorUrl } from '../../../shared/frontDoor';
 import { formatMoney, useT, readerLocale } from '../../../shared/i18n';
 import { PhotoField } from './PhotoField';
@@ -215,7 +215,7 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
     const r = await actions.chatApi.openAboutParcel(parcel.parcelId);
     setChatBusy(false);
     // A failure with no answer (offline) is said in the shared sentence; a refusal keeps the server's own words.
-    if (r.error) return setChatFailed(r.error.status === 0 ? errorSentence(r.error) : r.error.detail || r.error.title || t('common.chat.loadFailed'));
+    if (r.error) return setChatFailed(refusalSentence(r.error));
     const opened = narrow<ChatThread>(r.data);
     if (opened) setThread(opened);
   };

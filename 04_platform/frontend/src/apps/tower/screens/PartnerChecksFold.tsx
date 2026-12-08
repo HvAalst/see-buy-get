@@ -5,6 +5,7 @@ import { cash } from '../../../shared/money';
 import { PARTNER_WORK, type PartnerOwedRow, type PartnerWork } from '../../../shared/partnerOwed';
 import { Listing } from '../../../shared/ui/Listing';
 import { ConsoleFold } from '../ConsoleFold';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 /**
  * 2026-11-20 — CHECKS ON THE PARTNER'S FIGURES, FOR OUR STAFF (the payments plan, 3b; the owner: "We also need AI anti fraud
@@ -204,7 +205,7 @@ export function PartnerChecksFold({ entityId, load, looked, review }: { entityId
     setFailed(null);
     const r = await run();
     setBusy(null);
-    if (r.error) setFailed(r.error.detail || r.error.title || t('tower.partner.checks.failed'));
+    if (r.error) setFailed(refusalSentence(r.error));
     await refresh();
   };
   if (!view) return null;

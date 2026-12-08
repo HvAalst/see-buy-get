@@ -9,6 +9,8 @@ import { cleanPrefix, gs1Line } from '../papers';
 import type { BusinessActions } from '../useBusinessApp';
 import { ConsolePick } from '../../tower/ConsolePick';
 import { GlnField } from './GlnField';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 /**
  * THE BUSINESS'S GS1 COMPANY PREFIX — what puts the global barcode on its packages beside our code.
@@ -59,7 +61,7 @@ export function Gs1Panel({ business, actions, client, owner }: { business: Busin
     const r = await client.setGs1(clean, Number(digit));
     setBusy(false);
     if (r.error?.code === PREFIX_TAKEN) setTaken({ prefix: clean, digit: Number(digit) });
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     actions.setBusiness(r.data);
     setEditing(false);
     actions.say(t('business.gs1.saved'));
@@ -69,7 +71,7 @@ export function Gs1Panel({ business, actions, client, owner }: { business: Busin
     setBusy(true);
     const r = await client.clearGs1();
     setBusy(false);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     actions.setBusiness(r.data);
     actions.say(t('business.gs1.removed'));
   };
@@ -198,7 +200,7 @@ export function ClaimPrefix({ client, prefix, digit, onOpened, forClient }: { cl
     setError(null);
     const r = await client.openGs1Dispute({ companyPrefix: prefix, extensionDigit: digit, licenceRef: licence, ...(note.trim() ? { note: note.trim() } : {}), ...(forClient ? { forClientId: forClient.clientId } : {}) });
     setBusy(false);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     onOpened();
   };
   return (
@@ -233,12 +235,12 @@ function DisputeLine({ d, client, owner, onChanged }: { d: Gs1DisputeView; clien
   const [error, setError] = useState<string | null>(null);
   const day = (iso: string) => formatDate(iso, { day: 'numeric', month: 'long' });
   const line = disputeLine(d, t, day);
-  const run = async (fn: () => Promise<{ error?: { detail?: string; title?: string } | null }>) => {
+  const run = async (fn: () => Promise<{ error?: SbgError | null }>) => {
     setBusy(true);
     setError(null);
     const r = await fn();
     setBusy(false);
-    if (r.error) return setError(r.error.detail || r.error.title || null);
+    if (r.error) return setError(refusalSentence(r.error));
     onChanged();
   };
   const answer = async (file: File | undefined) => {

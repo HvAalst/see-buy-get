@@ -4,9 +4,11 @@ import type { components } from '../../../lib/sbg/schema';
 import { useT } from '../../../shared/i18n';
 import { ConsoleFold } from '../ConsoleFold';
 import { SitePicker } from './SitePicker';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 export type ImportByRailView = components['schemas']['ImportByRailView'];
-type Result = Promise<{ error?: { detail?: string; title?: string } | null }>;
+type Result = Promise<{ error?: SbgError | null }>;
 
 export interface ImportByRailCalls {
   set(body: { terminalSiteId: string; expectedAt?: string; freeDays?: number }): Result;
@@ -52,7 +54,7 @@ export function ImportByRail({ code, rail, youAre, entityId, api, calls, onChang
     setError(null);
     const r = await fn();
     setBusy(false);
-    if (r.error) return setError(r.error.detail || r.error.title || '');
+    if (r.error) return setError(refusalSentence(r.error));
     setChanging(false);
     await onChanged();
   };

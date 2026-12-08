@@ -5,7 +5,7 @@ import { arrivedWho, nowWithLine, nowWithSince } from '../../../shared/nowWith';
 import { ArrivedConfirm } from '../../../shared/ArrivedConfirm';
 import { CodeMailBounced } from '../../../shared/CodeMailBounced';
 import { LoadWorkSummary } from '../../../shared/load-work/LoadWorkSummary';
-import { Listing, OlderRecords, pageGot, PaperSheet, Sections, usePaper } from '../../../shared/ui';
+import { Listing, OlderRecords, pageGot, PaperSheet, Sections, usePaper, refusalSentence } from '../../../shared/ui';
 import { useNoteLinks } from '../../../shared/archive/useNoteLinks';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
@@ -23,6 +23,7 @@ import { openLinkedLoad } from '../../../shared/linkedLoad';
 import { passageWords } from '../../../shared/passages';
 import { heldLine } from '../../../shared/tamper';
 import { heldByLine } from '../../../shared/heldByAuthority';
+import type { SbgError } from '../../../lib/sbg';
 
 /** A time on the road, as the shipper reads it: its day and hour. */
 const onRoad = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -86,7 +87,7 @@ export function LoadsScreen({ business, client, asked, onAsked }: { business: Bu
     if (!client) return null;
     const r = await client.shipping.postedFreight(olderShown);
     if (r.error) {
-      setError(r.error.detail || r.error.title);
+      setError(refusalSentence(r.error));
       return null;
     }
     const items = ((r.data as unknown as { items?: PostedLoad[] })?.items ?? []) as PostedLoad[];
@@ -341,12 +342,12 @@ export function LoadDetail({ row, start, business, client, act, onClose, onChang
     void read();
   }, [read]);
 
-  const run = async (fn: () => Promise<{ error?: { detail?: string; title?: string } | null }>, message: string) => {
+  const run = async (fn: () => Promise<{ error?: SbgError | null }>, message: string) => {
     setBusy(true);
     setError(null);
     const r = await fn();
     setBusy(false);
-    if (r.error) return setError(r.error.detail || r.error.title || '');
+    if (r.error) return setError(refusalSentence(r.error));
     await onChanged(message);
     await read();
   };

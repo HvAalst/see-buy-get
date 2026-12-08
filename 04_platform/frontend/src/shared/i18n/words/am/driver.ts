@@ -722,7 +722,6 @@ export const words: Record<string, string> = {
   "driver.board.proposeNeedsPrice": "ከዜሮ በላይ ዋጋ ይጻፉ",
   "driver.board.noLocation": "ገበያውን የምንለካበት ቦታ ያስፈልገናል።",
   "driver.board.noLocationFix": "አካባቢን ያብሩና እንደገና ይመልከቱ — ወይም የሚመለከቱበትን ቦታ ይጥቀሱ።",
-  "driver.board.proposeNeedsPosition": "ዋጋ ከመሰየምዎ በፊት ያሉበት ቦታ ያስፈልገናል",
   "driver.board.proposeNeedsPositionWhy": "ዋጋዎ የሚሰላው ጭነቱ ድረስ ለመድረስ ከሚደረገው የባዶ ጉዞ ነው፣ ስለዚህ ሲመለከቱ ከነበሩበት ሳይሆን በእርግጥ ካሉበት መጀመር አለበት። አካባቢን ያብሩና እንደገና ይሞክሩ።",
   "driver.logic.busyRate": "የሥራ በዛበት ጊዜ ዋጋ፦ በkm {pct}% የበለጠ",
   "driver.logic.quietRate": "የረጋ ጊዜ ዋጋ፦ በkm {pct}% ያነሰ",

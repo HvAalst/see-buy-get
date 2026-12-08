@@ -7,6 +7,8 @@ import { ConsolePick } from '../ConsolePick';
 import type { TowerActions } from '../useTowerApp';
 import { sizeOfStep } from '../priceCards';
 import { proposalOf, termsLine, type BusinessRatesView } from '../businessRates';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 /**
  * 2026-11-12 — LARGE SENDERS' OWN RATES (the owner's D3: "Large senders negotiate. On a fixed card they get their own lower
@@ -35,9 +37,9 @@ export function BusinessRatesFold({ entityId, actions }: { entityId: string; act
   if (!view) return null;
   const act = async (write: () => Promise<unknown>, message: string) => {
     setBusy(true);
-    const r = (await write()) as { error?: { detail?: string; title?: string } | null; data?: unknown };
+    const r = (await write()) as { error?: SbgError | null; data?: unknown };
     setBusy(false);
-    if (r.error) return setProblem(r.error.detail || r.error.title || '');
+    if (r.error) return setProblem(refusalSentence(r.error));
     setProblem(null);
     setSaid(message);
     setView(r.data as BusinessRatesView);

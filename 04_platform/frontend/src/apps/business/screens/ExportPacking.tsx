@@ -8,8 +8,8 @@ import { useT, type MessageKey } from '../../../shared/i18n';
 import type { BusinessClient } from '../api';
 import { UPLOAD_LIMITS, refusalWords, typeOf, uploadHint, UploadRefusal } from '../../../shared/upload';
 import { PACKING_FIELDS, packingTotalsLine, utcWords, type ExportDetail, type PackingCheck, type PackingColumnUse, type PackingInput, type PackingTotals } from '../exports';
-
-type Problem = { detail?: string; title: string } | null | undefined;
+import type { SbgError } from '../../../lib/sbg';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 const USE_WORD: Record<PackingColumnUse, MessageKey> = {
   marks: 'business.exports.packing.use.marks',
@@ -79,7 +79,7 @@ export function ExportPacking({ d, client, mine, signatory, onDetail }: { d: Exp
     setDone(null);
     const r = await client.exports.checkPacking(c.exportId, next);
     setBusy(false);
-    if (r.error) return setError((r.error as Problem)?.detail || (r.error as Problem)?.title || '');
+    if (r.error) return setError(refusalSentence(r.error as SbgError));
     setInput(next);
     setCheck(r.data ?? null);
   };
@@ -119,7 +119,7 @@ export function ExportPacking({ d, client, mine, signatory, onDetail }: { d: Exp
     setError(null);
     const r = await client.exports.importPacking(c.exportId, { ...input, mapping });
     setBusy(false);
-    if (r.error) return setError((r.error as Problem)?.detail || (r.error as Problem)?.title || '');
+    if (r.error) return setError(refusalSentence(r.error as SbgError));
     setCheck(null);
     setInput(null);
     setPasted('');
@@ -132,7 +132,7 @@ export function ExportPacking({ d, client, mine, signatory, onDetail }: { d: Exp
     setError(null);
     const r = await client.exports.signPacking(c.exportId, who.trim());
     setBusy(false);
-    if (r.error) return setError((r.error as Problem)?.detail || (r.error as Problem)?.title || '');
+    if (r.error) return setError(refusalSentence(r.error as SbgError));
     setDone(t('business.exports.packing.signedNote', { n: (p?.versions.length ?? 0) + 1 }));
     if (r.data) await onDetail(r.data as ExportDetail);
   };

@@ -441,9 +441,7 @@ export const enMdp = {
   'mdp.signin.setNewPassword': 'Set the new password',
 
   // ---- toasts / notes (useMdpApp.ts) ----------------------------------------
-  'mdp.toast.hubNotFoundTitle': 'Hub not found',
   'mdp.toast.hubNotFoundDetail': 'Your sign-in works, but no hub is registered under it. Ask SeeBuyGet to check the hub record.',
-  'mdp.toast.notHubTitle': 'Not a hub account',
   'mdp.toast.notHubDetail': 'This sign-in belongs to a {role} account — open the {role} app instead.',
   'mdp.toast.emptied': '{code} emptied',
   'mdp.toast.dropDetailOne': '{count} parcel ready to sort.',

@@ -19,6 +19,16 @@ export const LANG_HEADER = 'x-sbg-lang';
 export const WORDS_COUNTRY_HEADER = 'x-sbg-words-country';
 
 /**
+ * The two above, as they are now: on every call (the middleware below), and — 2026-12-08 — on every step the phone kept while
+ * it had no signal, when it sends it later (startOutbox, and the driver app's own send before a shift ends), so the server
+ * writes a refusal of a kept step in the reader's language as well. The queue sent neither, and was answered in English.
+ */
+export function readerHeaders(): Record<string, string> {
+  const locale = getLocale();
+  return locale === 'en' ? { [LANG_HEADER]: locale } : { [LANG_HEADER]: locale, [WORDS_COUNTRY_HEADER]: firstGuess() };
+}
+
+/**
  * Result envelope — a business failure is DATA, never an exception. Every call resolves to exactly one
  * of these; call sites branch on `error` instead of try/catch. This is the single divergence that lets
  * a low-literacy UI render an icon for a 402/409 the same way it renders a success.
@@ -107,8 +117,7 @@ export function createSbgClient(opts: SbgClientOptions): SbgClient {
       const country = pickedCountry();
       if (country) request.headers.set(PICKED_COUNTRY_HEADER, country);
       // 2026-11-26 — the app's language, so the server says notices in it (the bell, and a phone's pushes once it subscribes).
-      request.headers.set(LANG_HEADER, getLocale());
-      if (getLocale() !== 'en') request.headers.set(WORDS_COUNTRY_HEADER, firstGuess());
+      for (const [name, value] of Object.entries(readerHeaders())) request.headers.set(name, value);
       return request;
     },
   };
@@ -127,7 +136,7 @@ export function createSbgClient(opts: SbgClientOptions): SbgClient {
    * where there is no page to come back into focus.
    */
   if (typeof addEventListener === 'function') {
-    startOutbox({ baseUrl: config.baseUrl, token: () => session.getToken() });
+    startOutbox({ baseUrl: config.baseUrl, token: () => session.getToken(), headers: readerHeaders });
   }
 
   async function request<T>(fn: (c: Client<paths>) => Promise<Raw<T>>): Promise<Result<T>> {

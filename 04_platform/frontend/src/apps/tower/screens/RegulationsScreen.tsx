@@ -8,6 +8,8 @@ import { momentWords } from '../connections';
 import { STATE_WORDS, rulesAside, holdReady, numberName, numberReady, reviewBounds, ruleAsks, ruleChangeLine, ruleName, type HeldState, type NationalRuleRow, type NationalRules, type RuleNumberRow } from '../nationalRules';
 import { holds, offered } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 /**
  * 2026-11-30 — REGULATIONS (the owner: "When regulations change we should be able to 'On Hold' the regulation via the
@@ -16,7 +18,7 @@ import type { TowerActions, TowerState } from '../useTowerApp';
  * that country sets it to warn only or on hold at once; a second, different one confirms; either enforces it again.
  * A member of staff is shown the rules of the countries they work in (the server takes the others out).
  */
-type Write = (key: string, write: () => Promise<{ error?: { detail?: string; title?: string } | null }>) => void;
+type Write = (key: string, write: () => Promise<{ error?: SbgError | null }>) => void;
 
 export function RegulationsScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
   const t = useT();
@@ -36,9 +38,9 @@ export function RegulationsScreen({ state, actions }: { state: TowerState; actio
   const load = useCallback(async () => {
     if (!client) return;
     const mine = ++asked.current;
-    const r = (await client.api.nationalRules()) as unknown as { data?: NationalRules; error?: { detail?: string; title?: string } | null };
+    const r = (await client.api.nationalRules()) as unknown as { data?: NationalRules; error?: SbgError | null };
     if (mine !== asked.current) return;
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || t('tower.conn.unread'));
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || t('tower.conn.unread'));
     setError(null);
     setView(r.data);
   }, [client]);
@@ -52,7 +54,7 @@ export function RegulationsScreen({ state, actions }: { state: TowerState; actio
     setBusy(key);
     void write().then(async (r) => {
       setBusy(null);
-      if (r.error) return setError(r.error.detail || r.error.title || '');
+      if (r.error) return setError(refusalSentence(r.error));
       setError(null);
       await load();
     });

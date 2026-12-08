@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { adviserSays, bounceListenWords, checkSays, countWords, mailAddressWords, mailSays, momentWords, pushSays, routerSays, smsCapWords, smsCountryWords, smsSays, waitingWords, type Connections, type RouterCheck } from '../connections';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 /**
  * WHAT THIS SERVER IS CONNECTED TO — the routing server and the adviser behind a fleet's planning panel, and the
@@ -27,7 +28,7 @@ export function ConnectionsScreen({ actions }: { state: TowerState; actions: Tow
   const load = useCallback(async () => {
     if (!client) return;
     const r = await client.api.connections();
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || t('tower.conn.unread'));
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || t('tower.conn.unread'));
     setError(null);
     setView(r.data as unknown as Connections);
   }, [client]);
@@ -41,7 +42,7 @@ export function ConnectionsScreen({ actions }: { state: TowerState; actions: Tow
     setChecking(true);
     const r = await client.api.checkRouter();
     setChecking(false);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || t('tower.conn.unread'));
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || t('tower.conn.unread'));
     setError(null);
     setCheck(r.data as unknown as RouterCheck);
   };

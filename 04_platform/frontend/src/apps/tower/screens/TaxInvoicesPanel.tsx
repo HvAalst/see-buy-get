@@ -1,7 +1,7 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { Icon, Listing } from '../../../shared/ui';
+import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { FISCAL_STATES, fiscalTitle, fiscalTone, mayResend, printable, type FiscalInvoiceList, type FiscalState } from '../../../shared/fiscal';
 import { tabAtTheTap } from '../../../shared/openPage';
@@ -26,7 +26,7 @@ export function TaxInvoicesPanel({ state, actions }: { state: TowerState; action
   const load = useCallback(async () => {
     if (!client || !entityId) return;
     const r = await client.api.fiscalInvoices(entityId, only ?? undefined);
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     setError(null);
     setList(r.data as unknown as FiscalInvoiceList);
   }, [client, entityId, only]);
@@ -52,7 +52,7 @@ export function TaxInvoicesPanel({ state, actions }: { state: TowerState; action
     setBusy(invoiceId);
     const r = await client!.api.retryFiscalInvoice(invoiceId);
     setBusy(null);
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     await load();
   };
   const all = FISCAL_STATES.reduce((n, s) => n + (list.counts[s] ?? 0), 0);

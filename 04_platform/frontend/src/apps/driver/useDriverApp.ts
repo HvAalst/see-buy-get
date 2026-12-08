@@ -7,7 +7,7 @@ import { onLaunch } from '../../shared/launch';
 import { holdPhoto, mayHold } from '../../shared/heldPhotos';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { asksForEmail, isPinReset } from '../../shared/account/recovery';
-import type { SbgError } from '../../lib/sbg';
+import { readerHeaders, saidError, type SbgError } from '../../lib/sbg';
 import { stickerProof, stickerScanned } from '../../shared/sticker';
 import type { CheckResultView, CheckSheetView } from './screens/VehicleCheck';
 import type { BreakdownView, TakeOverView, TakenOverView } from './screens/Breakdown';
@@ -48,7 +48,7 @@ import { pinAfterRename, type GeoPoint, type PinSource } from '../../shared/geo'
 import { askEvery, currentPosition, handoverFix, herePosition, watchPosition } from '../../shared/position';
 import { t } from '../../shared/i18n';
 import { downscaleImage } from '../../shared/media';
-import { uploadFailureSentence } from '../../shared/ui/ErrorNote';
+import { uploadFailureSentence, refusalSentence } from '../../shared/ui/ErrorNote';
 import type { Uploaded } from '../../shared/upload';
 import { triggerDownload } from '../../shared/download';
 import type { MediaKind } from '../../lib/sbg/personas/media';
@@ -1018,7 +1018,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       const r = await client.api.recordObservation(body);
       setState((s) => ({ ...s, busy: null }));
       if (r.error) {
-        pushToast({ tone: 'danger', icon: 'warning', title: t('driver.counter.refused'), detail: r.error.detail || r.error.title });
+        pushToast({ tone: 'danger', icon: 'warning', title: t('driver.counter.refused'), detail: refusalSentence(r.error) });
         return false;
       }
       pushToast({ tone: 'ok', icon: 'check', title: t('driver.counter.saved') });
@@ -1043,7 +1043,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       const r = await client.api.sendLicenceRenewal(did, body);
       setState((s) => ({ ...s, busy: null }));
       if (r.error) {
-        pushToast({ tone: 'danger', icon: 'warning', title: t('driver.licence.refused'), detail: r.error.detail || r.error.title });
+        pushToast({ tone: 'danger', icon: 'warning', title: t('driver.licence.refused'), detail: refusalSentence(r.error) });
         return false;
       }
       // Who it went to is read off the answer, not assumed: their fleet's office, or the network's staff.
@@ -1106,7 +1106,8 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       const r = await client.api.setVehicleEnergy(vehicle.vehicleId, energy);
       setState((s) => ({ ...s, busy: null }));
       if (r.error) {
-        pushToast({ tone: 'warn', icon: 'warning', title: r.error.title, detail: r.error.detail });
+        // The refusal in the reader's language — never the server's English title over its sentence (2026-12-08).
+        pushToast({ tone: 'warn', icon: 'warning', title: refusalSentence(r.error) });
         return;
       }
       pushToast({ tone: 'ok', icon: 'check', title: t('vehicle.energy.saved', { plate: vehicle.plate, energy: energyWord(energy, t).toLowerCase() }) });
@@ -1221,7 +1222,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       const r = await client.api.submitKyc(did, body);
       setState((s) => ({ ...s, busy: null }));
       if (r.error) {
-        pushToast({ tone: 'danger', icon: 'warning', title: t('driver.clearance.refused'), detail: r.error.detail || r.error.title });
+        pushToast({ tone: 'danger', icon: 'warning', title: t('driver.clearance.refused'), detail: refusalSentence(r.error) });
         return false;
       }
       pushToast({ tone: 'ok', icon: 'check', title: t('driver.clearance.sent') });
@@ -1333,7 +1334,8 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       if (!client) return false;
       const from = await herePosition();
       if (!from) {
-        const err: SbgError = { code: 'FIELD_REQUIRED', status: 0, title: t('driver.board.proposeNeedsPosition'), detail: t('driver.board.proposeNeedsPositionWhy'), retryable: true };
+        // Its sentence is the note's line (2026-12-08): before, "Something went wrong" was, and why — the position — was not said.
+        const err: SbgError = { ...saidError(t('driver.board.proposeNeedsPositionWhy')), retryable: true };
         fail(err);
         return false;
       }
@@ -1463,7 +1465,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
     let refused: SbgError | null = null;
     await run('start', async () => {
       // An end still in the pocket goes first: the server must hear "ended" before "started" or it refuses the second.
-      if (endQueued()) await drain({ baseUrl: driverConfig().baseUrl, token: () => client.client.session.getToken() });
+      if (endQueued()) await drain({ baseUrl: driverConfig().baseUrl, token: () => client.client.session.getToken(), headers: readerHeaders });
       // 2026-12-03 — a vehicle not on their list: its sticker's QR code as scanned, or its number with the check code.
       const proof = stickerProof(stickerScanned(qr), state.form.vehicleCheck);
       const r = await client.api.startSession(did, vehicleId ? { vehicleId } : { vehicleQr: qr, ...(proof && 'check' in proof ? { check: proof.check } : {}) }, pin.trim(), leg, odometerKm);

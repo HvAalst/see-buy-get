@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { narrow, type SbgClient } from '../../lib/sbg';
 import { createDamageReportApi } from '../../lib/sbg/personas/damage';
+import { t } from '../i18n';
+import { refusalSentence } from '../ui/ErrorNote';
 import type { DamageReportView, MadeReportLink, ReportLinkRow } from './damageReport';
 
 export interface DamageReportState {
@@ -20,7 +22,10 @@ export interface DamageReportState {
   makeLink: () => Promise<void>;
   cancelling: string;
   cancelLink: (linkId: string) => Promise<void>;
-  /** Why something could not be done, in the server's own words — it has limits, and says what to do. */
+  /**
+   * Why something could not be done, in the server's own words — it has limits, and says what to do. 2026-12-08: in the reader's
+   * language whatever the server said; with no signal the app's line, where it was empty and the step failed without a word.
+   */
   problem: string;
   /** The receiver adds a note, after handover. Resolves to whether it was kept; the report is read again with it. */
   addNote: (text: string, photoRefs?: string[]) => Promise<boolean>;
@@ -92,7 +97,7 @@ export function useDamageReport(client: SbgClient | null, parcelId: string | und
     const r = await api.makeLink(parcelId);
     if (current.current !== parcelId) return;
     setMaking(false);
-    if (r.error || !r.data) return setProblem(r.error?.detail ?? '');
+    if (r.error || !r.data) return setProblem(r.error ? refusalSentence(r.error) : t('error.generic'));
     setMade(narrow<MadeReportLink>(r.data));
     await loadLinks();
   }, [api, parcelId, loadLinks]);
@@ -105,7 +110,7 @@ export function useDamageReport(client: SbgClient | null, parcelId: string | und
       const r = await api.cancelLink(parcelId, linkId);
       if (current.current !== parcelId) return;
       setCancelling('');
-      if (r.error) return setProblem(r.error.detail ?? '');
+      if (r.error) return setProblem(refusalSentence(r.error));
       // The address on the screen may be the one just cancelled: it is not left there looking like a way in.
       setMade((m) => (m && m.link.linkId === linkId ? null : m));
       await loadLinks();
@@ -123,7 +128,7 @@ export function useDamageReport(client: SbgClient | null, parcelId: string | und
       if (current.current !== parcelId) return false;
       setNoting(false);
       if (r.error) {
-        setProblem(r.error.detail ?? '');
+        setProblem(refusalSentence(r.error));
         return false;
       }
       await load();

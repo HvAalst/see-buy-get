@@ -2,7 +2,7 @@ import { CodeWayChoice, OtherWays, rememberedWay, type CodeWay } from '../../../
 import { TruecallerOffer } from '../../../shared/account/Truecaller';
 import { EnergyChoice } from '../../../shared/ui/EnergyChoice';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { Button, Card, Checklist, CodeBoxes, ErrorNote, Icon, Listing, Note, PhotoField, PlaceMap, PlaceWords, Sheet, ShopDetailSheet, PhoneField, StepList } from '../../../shared/ui';
+import { Button, Card, Checklist, CodeBoxes, ErrorNote, Icon, Listing, Note, PhotoField, PlaceMap, PlaceWords, Sheet, ShopDetailSheet, PhoneField, StepList, refusalSentence } from '../../../shared/ui';
 import { AddressFields } from '../../../shared/account/AddressFields';
 import { addressFormatOf } from '../api';
 import { EmailStep } from '../../../shared/account/EmailStep';
@@ -372,7 +372,7 @@ function InterestForm({ country }: { country: OperatingCountry }) {
     setFailed(null);
     const r = await leaveInterest(country.country, { kind, email: email.trim(), message: message.trim() });
     setBusy(false);
-    if (r.error) return setFailed(r.error.detail || r.error.title);
+    if (r.error) return setFailed(refusalSentence(r.error));
     setSent(true);
   };
 

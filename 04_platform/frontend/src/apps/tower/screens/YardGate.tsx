@@ -2,10 +2,11 @@ import { useEffect, useState } from 'preact/hooks';
 import { AuthImage } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { downscaleImage } from '../../../shared/media';
-import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
+import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { ConsolePick } from '../ConsolePick';
 import { toCsv } from '../../../shared/csv';
 import { triggerDownload } from '../../../shared/download';
+import type { SbgError } from '../../../lib/sbg';
 
 /**
  * 2026-12-02 — A PROFESSIONAL YARD, part 1 (the owner: "professionalise the yard"): stock by type, and a gate book.
@@ -68,7 +69,7 @@ export interface GateBody {
   by?: string;
 }
 
-type Failed = { error?: { detail?: string; title?: string } | null };
+type Failed = { error?: SbgError | null };
 
 /** What a box is, as a person reads it: the code painted on it and how the standard's tables read that code. */
 export function typeSaid(row: { typeCode?: string; typeLabel?: string }, unsaid: string): string {
@@ -186,7 +187,7 @@ export function GateForm({
     });
     setBusy(false);
     if (r.error) {
-      setError(r.error.detail || r.error.title || t('tower.depots.gateFailed'));
+      setError(refusalSentence(r.error));
       return;
     }
     onDone();

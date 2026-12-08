@@ -8,9 +8,11 @@ import { ConsoleFold } from '../ConsoleFold';
 import { ConsolePick } from '../ConsolePick';
 import { SitePicker } from './SitePicker';
 import { animalsBody, animalsReady, EMPTY_ANIMALS, LiveAnimalsFields, type AnimalsForm } from './LiveAnimalsFields';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 export type ImportAirView = components['schemas']['ImportAirView'];
-type Result = Promise<{ error?: { detail?: string; title?: string } | null }>;
+type Result = Promise<{ error?: SbgError | null }>;
 export interface AirAgencyRow {
   key: string;
   name: string;
@@ -111,7 +113,7 @@ export function ImportByAir({ code, air, youAre, natureCode, destCountry, calls,
     setError(null);
     const r = await fn();
     setBusy(false);
-    if (r.error) return setError(r.error.detail || r.error.title || '');
+    if (r.error) return setError(refusalSentence(r.error));
     after?.();
     await onChanged();
   };

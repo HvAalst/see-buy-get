@@ -1,5 +1,5 @@
 import { isBrowserOffline, markOffline, markOnline } from '../../shared/connectivity';
-import { createSbgClient, type Result, type SbgClient } from './client';
+import { createSbgClient, readerHeaders, type Result, type SbgClient } from './client';
 import type { SbgConfig } from './config';
 import { clientError, toSbgError, type SbgError } from './errors';
 import { Session, type MintedToken } from './session';
@@ -153,6 +153,9 @@ export async function publicRequest<T>(
       res = await doFetch(`${config.baseUrl}${path}`, {
         method: init?.method ?? (init?.body !== undefined ? 'POST' : 'GET'),
         headers: {
+          // 2026-12-08 — the reader's language, as every signed-in call carries it: every sign-in's refusal ("Wrong email or
+          // password", a sign-in locked) came back in English, as the server writes its words only in a language it is told.
+          ...readerHeaders(),
           ...(init?.body !== undefined ? { 'content-type': 'application/json' } : {}),
           ...(init?.bearer ? { authorization: `Bearer ${init.bearer}` } : {}),
           'X-SBG-Client': config.clientId,
@@ -200,7 +203,7 @@ export async function publicDownload(config: SbgConfig, path: string, init: { bo
     try {
       res = await doFetch(`${config.baseUrl}${path}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'X-SBG-Client': config.clientId, 'X-SBG-Trace-Id': traceId() },
+        headers: { ...readerHeaders(), 'content-type': 'application/json', 'X-SBG-Client': config.clientId, 'X-SBG-Trace-Id': traceId() },
         body: JSON.stringify(init.body),
         signal: ctl.signal,
       });

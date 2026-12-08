@@ -1,5 +1,5 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { Listing, PhoneField } from '../../../shared/ui';
+import { Listing, PhoneField, refusalSentence } from '../../../shared/ui';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import type { BusinessClient, BusinessView, MemberRole, MemberRow } from '../api';
@@ -33,7 +33,7 @@ export function PeopleScreen({ business, actions, client }: { business: Business
   const load = useCallback(async () => {
     if (!client) return;
     const r = await client.members();
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     setRows(r.data?.items ?? []);
   }, [client]);
 
@@ -48,7 +48,7 @@ export function PeopleScreen({ business, actions, client }: { business: Business
     setError(null);
     const r = await client.invite({ phone: form.phone.trim(), name: form.name.trim(), role: form.role });
     setBusy(null);
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     actions.say(t('business.people.invited', { name: form.name.trim() }));
     setForm({ phone: '', name: '', role: 'booker' });
     await load();
@@ -60,7 +60,7 @@ export function PeopleScreen({ business, actions, client }: { business: Business
     setError(null);
     const r = await client.setRole(memberId, role);
     setBusy(null);
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     await load();
     // Changing your own role changes what this screen may do.
     if (rows?.find((m) => m.memberId === memberId)?.you) await actions.reloadBusiness();
@@ -73,7 +73,7 @@ export function PeopleScreen({ business, actions, client }: { business: Business
     const r = await client.remove(row.memberId);
     setBusy(null);
     setConfirm(null);
-    if (r.error) return setError(r.error.detail || r.error.title);
+    if (r.error) return setError(refusalSentence(r.error));
     if (row.you) return actions.backToList();
     actions.say(t(row.state === 'invited' ? 'business.people.withdrawn' : 'business.people.removed', { name: row.name }));
     await load();

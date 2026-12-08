@@ -27,6 +27,7 @@ import {
 } from '../idDisputes';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { DocumentStrip } from './DocumentStrip';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 const dayOf = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString(readerLocale(), { dateStyle: 'medium' });
@@ -131,7 +132,7 @@ function Detail({ disputeId, state, actions, onClose }: { disputeId: string; sta
   const load = useCallback(async () => {
     if (!client) return;
     const r = await client.api.idDispute(disputeId);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || t('tower.ids.unread'));
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || t('tower.ids.unread'));
     setRow(r.data as unknown as DisputeRow);
   }, [client, disputeId]);
 
@@ -145,12 +146,12 @@ function Detail({ disputeId, state, actions, onClose }: { disputeId: string; sta
     void load();
   }, [load]);
 
-  const act = async (key: string, fn: () => Promise<{ data?: unknown; error?: { detail?: string; title?: string } | null }>) => {
+  const act = async (key: string, fn: () => Promise<{ data?: unknown; error?: SbgError | null }>) => {
     setBusy(key);
     setError(null);
     const r = await fn();
     setBusy(null);
-    if (r.error) setError(r.error.detail || r.error.title || null);
+    if (r.error) setError(refusalSentence(r.error));
     await load();
     await actions.refresh();
     return !r.error;

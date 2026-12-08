@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { Icon, Listing } from '../../../shared/ui';
+import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
 import { decidedHint, newCountryFold } from '../folds';
@@ -651,7 +651,7 @@ function Testers({ jurisdiction, state, actions }: { jurisdiction: string; state
   const load = async () => {
     if (!client) return;
     const r = await client.api.presenceTesters(jurisdiction);
-    if (r.error) setFailed(r.error.detail || r.error.title);
+    if (r.error) setFailed(refusalSentence(r.error));
     else setList(r.data as unknown as PresenceTesterList);
   };
   useEffect(() => {
@@ -667,7 +667,7 @@ function Testers({ jurisdiction, state, actions }: { jurisdiction: string; state
     setFailed(null);
     const r = await client.api.addPresenceTester(jurisdiction, { phone: form.phone.replace(/[s-]/g, ''), name: form.name.trim(), role: form.role, ...(state.who?.name ? { by: state.who.name } : {}) });
     setBusy(false);
-    if (r.error) return setFailed(r.error.detail || r.error.title);
+    if (r.error) return setFailed(refusalSentence(r.error));
     setForm({ phone: '', name: '', role: form.role });
     await load();
   };
@@ -677,7 +677,7 @@ function Testers({ jurisdiction, state, actions }: { jurisdiction: string; state
     setFailed(null);
     const r = await client.api.removePresenceTester(jurisdiction, phoneHash);
     setBusy(false);
-    if (r.error) return setFailed(r.error.detail || r.error.title);
+    if (r.error) return setFailed(refusalSentence(r.error));
     setList(r.data as unknown as PresenceTesterList);
   };
 

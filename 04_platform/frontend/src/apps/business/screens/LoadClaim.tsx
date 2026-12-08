@@ -5,6 +5,8 @@ import type { BusinessClient } from '../api';
 import { failedWords, mediaIdOf } from '../../../shared/upload';
 import { ConsolePick } from '../../tower/ConsolePick';
 import { CLAIM_KINDS, CLAIM_KIND_KEYS, claimLine, claimReady, claimStanding, type ClaimKind, type ClaimSide, type LoadClaim } from '../claim';
+import type { SbgError } from '../../../lib/sbg';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 /** What the panel reads of a load, from either side of it. */
 export interface ClaimableLoad {
@@ -37,7 +39,7 @@ export function LoadClaimPanel({ row, client, act, onChanged, side = 'sender' }:
     setError(null);
     const r = await client.shipping.openFreightClaim(row.freightId, { kind: form.kind as ClaimKind, description: form.text.trim(), ...(form.photo ? { photoRef: form.photo } : {}) });
     setBusy(false);
-    if (r.error) return setError((r.error as { detail?: string; title?: string }).detail || (r.error as { title?: string }).title || '');
+    if (r.error) return setError(refusalSentence(r.error as SbgError));
     setOpen(false);
     await onChanged(t('business.claim.sent'));
   };

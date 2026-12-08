@@ -722,7 +722,6 @@ export const words: Record<string, string> = {
   "driver.board.proposeNeedsPrice": "Въведете цена, по-голяма от нула",
   "driver.board.noLocation": "Трябва ни място, от което да измерим борсата.",
   "driver.board.noLocationFix": "Включете местоположението и погледнете пак — или посочете мястото, от което искате да гледате.",
-  "driver.board.proposeNeedsPosition": "Трябва ни Вашето местоположение, преди да предложите цена",
   "driver.board.proposeNeedsPositionWhy": "Цената Ви се изчислява от празния курс до товара, така че трябва да започва оттам, където наистина сте — а не оттам, откъдето гледахте. Включете местоположението и опитайте пак.",
   "driver.logic.busyRate": "Ставка за натоварено време: с {pct}% повече на km",
   "driver.logic.quietRate": "Ставка за спокойно време: с {pct}% по-малко на km",

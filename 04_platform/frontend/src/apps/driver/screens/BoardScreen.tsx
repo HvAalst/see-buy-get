@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Explainer, ExplainerReset, Icon, Listing, Note, OpenInMaps, PlacePicker, Pill, ReadAloud, Sheet, type PlaceNote } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, ExplainerReset, Icon, Listing, Note, OpenInMaps, PlacePicker, Pill, ReadAloud, Sheet, type PlaceNote, refusalSentence } from '../../../shared/ui';
 import { formatDate, useT, type Translate, readerLocale } from '../../../shared/i18n';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { narrow } from '../../../lib/sbg';
@@ -36,7 +36,7 @@ export function BoardScreen({ state, actions }: BoardScreenProps) {
     if (!actions.chatApi) return;
     setAskFailed(null);
     const r = await actions.chatApi.open(row.freightId);
-    if (r.error) return setAskFailed(r.error.detail || r.error.title);
+    if (r.error) return setAskFailed(refusalSentence(r.error));
     setThread(narrow<ChatThread>(r.data));
     setChatTick((n) => n + 1);
   };

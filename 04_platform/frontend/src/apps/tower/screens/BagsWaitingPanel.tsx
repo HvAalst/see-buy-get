@@ -3,6 +3,7 @@ import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { narrow } from '../../../lib/sbg';
 import { Listing } from '../../../shared/ui/Listing';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 interface ChainStep {
   name: string;
@@ -88,7 +89,7 @@ export function BagsWaitingPanel({ caseId, state, actions }: { caseId: string; s
   const load = () => {
     if (!client) return;
     void client.api.caseBags(caseId).then((r) => {
-      if (r.error) return setFailed(r.error.detail || r.error.title);
+      if (r.error) return setFailed(refusalSentence(r.error));
       setBags(narrow<{ bags: CaseBag[] }>(r.data)?.bags ?? []);
     });
   };
@@ -100,7 +101,7 @@ export function BagsWaitingPanel({ caseId, state, actions }: { caseId: string; s
     setDrivers(null);
     setDone(null);
     void client.api.bagDrivers(code).then((r) => {
-      if (r.error) return setFailed(r.error.detail || r.error.title);
+      if (r.error) return setFailed(refusalSentence(r.error));
       setDrivers(narrow<BagDriver[]>(r.data) ?? []);
     });
   };
@@ -111,7 +112,7 @@ export function BagsWaitingPanel({ caseId, state, actions }: { caseId: string; s
     const by = state.who?.name;
     const r = await client.api.offerBag(code, d.driverDid, by);
     setBusy(false);
-    if (r.error) return setFailed(r.error.detail || r.error.title);
+    if (r.error) return setFailed(refusalSentence(r.error));
     setFailed(null);
     setChoosing(null);
     setDrivers(null);

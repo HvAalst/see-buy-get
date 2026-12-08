@@ -4,7 +4,7 @@ import { AuthImage, Icon } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { openLinked } from '../../../shared/linkedLoad';
 import { downscaleImage, paperForUpload } from '../../../shared/media';
-import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
+import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { refusalWords, uploadHint } from '../../../shared/upload';
 import { useWideScreen } from '../../../shared/useWideScreen';
 import { ConsoleAction } from '../ConsoleAction';
@@ -65,6 +65,7 @@ import { ImportByAir, type AirAgencyRow } from './ImportByAir';
 import type { Translate } from '../../../shared/i18n';
 import { JourneyStrip, ModeFilter, modesPresent, type JourneyLeg, type LegMode } from './JourneyStrip';
 import { FblPanel, FiataDirectoryHint, fileAsDataUrl } from './FblPanel';
+import { saidError, type SbgError } from '../../../lib/sbg';
 
 /**
  * CL2a — A CONTAINER, ITS PAPERS, AND THE AGENT APPOINTED TO CLEAR IT.
@@ -203,7 +204,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
     if (!client) return;
     const r = await client.api.imports();
     if (r.error) {
-      setError(r.error.detail || r.error.title);
+      setError(refusalSentence(r.error));
       return;
     }
     setRows(((r.data as unknown as { items?: ImportRow[] })?.items ?? []) as ImportRow[]);
@@ -236,7 +237,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
   }, [client]);
 
   /** Every write goes through here: one busy flag, the refusal in the server's own words, then a re-read. */
-  const run = async (key: string, write: () => Promise<{ error?: { detail?: string; title?: string } | null }>, message: string, after?: () => void) => {
+  const run = async (key: string, write: () => Promise<{ error?: SbgError | null }>, message: string, after?: () => void) => {
     if (!client) return false;
     setBusy(key);
     setError(null);
@@ -245,7 +246,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
     setBusy(null);
     if (r.error) {
       // A file refused by the server is said in words, with its size and the most (2026-11-02).
-      setError(refusalWords(r.error) ?? (r.error.detail || r.error.title || ''));
+      setError(refusalWords(r.error) ?? (refusalSentence(r.error)));
       return false;
     }
     setDone(message);
@@ -263,7 +264,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
     }
     const r = await client.api.importDetail(importId);
     if (r.error) {
-      setError(r.error.detail || r.error.title);
+      setError(refusalSentence(r.error));
       return;
     }
     const view = r.data as unknown as ImportDetailView;
@@ -299,7 +300,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
       fetch: async () => {
         const r = await client.api.imports();
         if (r.error) {
-          setError(r.error.detail || r.error.title);
+          setError(refusalSentence(r.error));
           return null;
         }
         return ((r.data as unknown as { items?: ImportRow[] })?.items ?? []) as ImportRow[];
@@ -1780,7 +1781,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                                 const id = (up.data as { mediaId?: string } | null)?.mediaId;
                                 // A photograph that did not go stops the record and says why: it used to be dropped,
                                 // and the record saved without it while saying it was saved (2026-11-02).
-                                if (!id) return { error: { title: uploadFailureSentence(up.error, 'photo') } };
+                                if (!id) return { error: saidError(uploadFailureSentence(up.error, 'photo')) };
                                 photoIds = [id];
                               }
                               return client!.api.recordInterchange(detail.importId, {

@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { AuthImage, Icon, Listing } from '../../../shared/ui';
+import { AuthImage, Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { formatDate, useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
 import type { components } from '../../../lib/sbg/schema';
 import { ConsoleDetail } from '../ConsoleDetail';
@@ -64,7 +64,7 @@ export function PapersScreen({ state, actions }: { state: TowerState; actions: T
       ) : null}
       {state.error ? (
         <p class="cerr" style="margin:0 0 12px">
-          <b>{t('tower.papers.failedTitle')}</b> — {state.error.detail || state.error.title}
+          <b>{t('tower.papers.failedTitle')}</b> — {refusalSentence(state.error)}
         </p>
       ) : null}
 

@@ -3,7 +3,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { publicRequest } from '../../../lib/sbg';
 import { downloadZpl } from '../../../shared/download';
-import { pageGot, PaperSheet, usePaper } from '../../../shared/ui';
+import { pageGot, PaperSheet, usePaper, refusalSentence } from '../../../shared/ui';
 import { CountrySelect, useCountryAtlas } from '../../tower/screens/CountrySelect';
 import { CurrencySelect } from '../../tower/screens/CurrencySelect';
 import { ConsolePick } from '../../tower/ConsolePick';
@@ -44,7 +44,7 @@ export function LoadPapers({ row, client, business, act }: { row: PostedLoad; cl
     if (!client) return;
     setError(null);
     const r = await client.packageLabelsZpl(row.freightId);
-    if (r.error) return setError(r.error.detail || r.error.title || null);
+    if (r.error) return setError(refusalSentence(r.error));
     downloadZpl(`labels-${row.code}`, String(r.data ?? ''));
   };
 
@@ -52,7 +52,7 @@ export function LoadPapers({ row, client, business, act }: { row: PostedLoad; cl
     if (!client) return;
     setError(null);
     const r = await client.ownPaper(row.freightId, travels);
-    if (r.error) return setError(r.error.detail || r.error.title || null);
+    if (r.error) return setError(refusalSentence(r.error));
     setSaid(t(travels ? 'business.papers.ownPaperDone' : 'business.papers.ownPaperUndone'));
     await read();
   };
@@ -198,7 +198,7 @@ function ManifestPanel({ client, row, act, print }: { client: BusinessClient | n
     setError(null);
     const r = await client.setManifestReferences(row.freightId, { exportEntry: f.exportEntry.trim(), importDeclaration: f.importDeclaration.trim(), ...(fromKenya ? { etimsInvoice: f.etimsInvoice.trim() } : {}) });
     setBusy(false);
-    if (r.error) return setError(r.error.detail || r.error.title || null);
+    if (r.error) return setError(refusalSentence(r.error));
     setForm(null);
     setSaid(t('business.manifest.saved'));
     await read();
@@ -293,7 +293,7 @@ function InvoiceEditor({ client, row, view, origin, onCancel, onSigned }: { clie
     setError(null);
     const r = await client.writeInvoice(row.freightId, invoiceBody(form));
     setBusy(false);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     await onSigned();
   };
 

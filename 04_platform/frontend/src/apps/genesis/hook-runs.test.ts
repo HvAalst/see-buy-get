@@ -383,9 +383,10 @@ describe('paying, calling off and moving a booking', () => {
     expect(names(server)).toEqual(['payBooking']);
     server.answers.payBooking = { error: refusedWith('Paying online is not offered here.') };
     expect(await answered(app, (a) => a.payBooking('PUD-77'))).toEqual({ error: 'Paying online is not offered here.' });
-    // Refused with a title alone: the title is what is said.
+    // Refused with a title alone: the title is the server's English label for that kind of refusal, never said (2026-12-08) —
+    // the app's own line for its code is, in the reader's language.
     server.answers.payBooking = { error: { code: 'INVALID_STATE', status: 400, title: 'Already paid', detail: '', retryable: false } };
-    expect(await answered(app, (a) => a.payBooking('PUD-77'))).toEqual({ error: 'Already paid' });
+    expect(await answered(app, (a) => a.payBooking('PUD-77'))).toEqual({ error: t('error.not_now') });
     // An answer with nowhere to go to pay: said as a failure in the app's own words.
     server.answers.payBooking = { data: { offered: true, status: 'failed' } };
     expect(await answered(app, (a) => a.payBooking('PUD-77'))).toEqual({ error: t('send.pay.failed') });
@@ -443,9 +444,9 @@ describe('paying, calling off and moving a booking', () => {
     server.answers.moveParcel = { error: { code: 'PRICE_CHANGED', status: 409, title: 'The price changed', detail: 'It is now KES 500.', retryable: false } };
     expect(await answered(app, (a) => a.moveParcel('PUD-77', SHOP_C.did, 480))).toBe('It is now KES 500.');
     expect(names(server)).toEqual(['moveParcel']);
-    // Refused with no words at all: the app's own.
+    // Refused with no words at all: the app's own line for its code (2026-12-08; before, one line for every refusal).
     server.answers.moveParcel = { error: { code: 'INVALID_STATE', status: 400, title: '', detail: '', retryable: false } };
-    expect(await answered(app, (a) => a.moveParcel('PUD-77', SHOP_C.did, 480))).toBe(t('send.move.failed'));
+    expect(await answered(app, (a) => a.moveParcel('PUD-77', SHOP_C.did, 480))).toBe(t('error.not_now'));
     server.answers.moveParcel = { error: ENDED };
     expect(await answered(app, (a) => a.moveParcel('PUD-77', SHOP_C.did, 480))).toBeNull();
     signedOut(app);

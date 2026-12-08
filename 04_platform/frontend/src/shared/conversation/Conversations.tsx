@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { narrow, type ConversationsApi } from '../../lib/sbg';
+import { narrow, saidError, type ConversationsApi, type SbgError } from '../../lib/sbg';
 import { formatDate, formatMoney, useT, readerLocale } from '../i18n';
 import { discard, onOutboxChange, onOutboxSent, outboxItems } from '../outbox';
+import { whyStuck } from '../outboxWhy';
 import { Button, Card, Chip, ErrorNote, Icon, Listing, Note, Pill, Sheet } from '../ui';
 import { FiledPhotoCard, FiledPhotoSheet, PhotoFilingView, PhotoPicker } from './FiledPhoto';
 import { isPhotoIn, waitingPhotosIn, whatKey, type FiledPhotoRef, type FilingChoice, type PhotoSource, type PreparedPhoto, type WaitingPhoto } from './filedPhotoLogic';
 import { fileTo, photoRefusal, preparePhoto } from './photoFiling';
-import { uploadFailureSentence } from '../ui/ErrorNote';
+import { uploadFailureSentence, refusalSentence } from '../ui/ErrorNote';
 import { UPLOAD_LIMITS, UploadRefusal, refusalWords } from '../upload';
 import {
   MAX_MESSAGE_CHARS,
@@ -158,7 +159,7 @@ export function ConversationSheet({
       if (fromScratch) held.current = [];
       const r = await api.messages(id, lastSeqOf(held.current));
       if (r.error) {
-        setFailed(r.error.detail || r.error.title || t('common.chat.loadFailed'));
+        setFailed(refusalSentence(r.error));
         return;
       }
       const data = narrow<{ thread: ChatThread; items: ChatMessage[] }>(r.data);
@@ -233,12 +234,12 @@ export function ConversationSheet({
   }, [id]);
 
   /** Run one action against the thread, then re-read the whole thread: a decision changes an EARLIER card. */
-  const act = async (key: string, run: () => Promise<{ data?: unknown; error: { detail?: string; title?: string } | null }>, after?: () => void) => {
+  const act = async (key: string, run: () => Promise<{ data?: unknown; error: SbgError | null }>, after?: () => void) => {
     setBusy(key);
     const r = await run();
     setBusy(null);
     if (r.error) {
-      setFailed(r.error.detail || r.error.title || t('common.chat.loadFailed'));
+      setFailed(refusalSentence(r.error));
       return;
     }
     setFailed(null);
@@ -380,7 +381,7 @@ export function ConversationSheet({
       void act('voice', async () => {
         const r = await api.sendVoice(id, { dataUrl, durationSec: seconds });
         // The server's refusal of the recording, or no signal, in words rather than its own developer English.
-        return r.error ? { ...r, error: { title: uploadFailureSentence(r.error, 'voice') } } : r;
+        return r.error ? { ...r, error: saidError(uploadFailureSentence(r.error, 'voice')) } : r;
       }, discardDraft);
     };
     reader.readAsDataURL(blob);
@@ -425,7 +426,7 @@ export function ConversationSheet({
     if (!api || !id) return;
     setConfirmBlock(false);
     const r = block ? await api.block(id) : await api.unblock(id);
-    if (r.error) return setFailed(r.error.detail || r.error.title || t('common.chat.loadFailed'));
+    if (r.error) return setFailed(refusalSentence(r.error));
     setCurrent(narrow<ChatThread>(r.data) ?? current);
     onChanged?.();
   };
@@ -434,7 +435,7 @@ export function ConversationSheet({
     if (!api || !id) return;
     setReporting(null);
     const r = await api.report(id, seq, reason);
-    if (r.error) return setFailed(r.error.detail || r.error.title || t('common.chat.loadFailed'));
+    if (r.error) return setFailed(refusalSentence(r.error));
     setReported((xs) => [...xs, seq]);
   };
 
@@ -617,7 +618,7 @@ export function ConversationSheet({
                 <div class="hint" style="margin-top:2px; font-size:12px">
                   {w.refused ? (
                     <>
-                      {t('common.chat.unsent', { why: w.refused })}
+                      {t('common.chat.unsent', { why: whyStuck(w.refused) })}
                       {' · '}
                       <button type="button" class="linkbtn" onClick={() => discard(w.id)}>
                         {t('common.chat.unsentRemove')}
@@ -642,7 +643,7 @@ export function ConversationSheet({
                 <div class="hint" style="margin-top:2px; font-size:12px">
                   {w.refused ? (
                     <>
-                      {t('common.chat.unsent', { why: w.refused })}
+                      {t('common.chat.unsent', { why: whyStuck(w.refused) })}
                       {' · '}
                       <button type="button" class="linkbtn" onClick={() => discard(w.id)}>
                         {t('common.chat.unsentRemove')}

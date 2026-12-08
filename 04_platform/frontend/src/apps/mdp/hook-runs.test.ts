@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
+import { errorSentence } from '../../shared/ui/ErrorNote';
 import './english';
 import { HUB, HUB_ID, hubRecord, later, openHub, runHubApp, settle, standInServer, type Reply } from './hookHarness';
 
@@ -57,7 +58,9 @@ describe('the hub kept on the phone, opened', () => {
     const server = standInServer(openHub({ mdps: { data: [hubRecord({ did: 'did:sbg:mdp:other' })] } }));
     app = await runHubApp(server);
     expect(app.state.phase).not.toBe('signin');
-    expect(app.state.error).toMatchObject({ code: 'NOT_FOUND', title: t('mdp.toast.hubNotFoundTitle') });
+    // Said as its own sentence, with a way to try again (2026-12-08): before, the line was "We could not find that. Check the code."
+    expect(app.state.error).toMatchObject({ code: 'SAID', detail: t('mdp.toast.hubNotFoundDetail'), retryable: true });
+    expect(errorSentence(app.state.error!)).toBe(t('mdp.toast.hubNotFoundDetail'));
     expect(server.called('totesAt')).toEqual([]);
     expect(localStorage.getItem('glos-mdp-did')).toBe(HUB);
   });

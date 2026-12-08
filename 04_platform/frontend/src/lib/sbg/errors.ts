@@ -230,6 +230,17 @@ export function clientError(code: 'NETWORK' | 'TIMEOUT' | 'OFFLINE' | 'CLIENT_OU
   return { code, status: 0, title: presentationFor(code).say, detail, retryable };
 }
 
+/**
+ * A refusal the app has already said in the reader's words — an upload that did not go (uploadFailureSentence), a sign-in to
+ * another kind of account, a price that needs the phone's position — carried through a screen's one way of showing a refusal.
+ * errorSentence and refusalSentence say it as it is. 2026-12-08: such a refusal was `{ title: sentence }`, shown by
+ * `detail || title`, or a made-up code over its sentence, which the note said as that code's line ("You are not allowed to do
+ * that.") and never said the sentence.
+ */
+export function saidError(sentence: string): SbgError {
+  return { code: 'SAID', status: 0, title: '', detail: sentence, retryable: false };
+}
+
 function codeForStatus(status: number): SbgErrorCode {
   switch (status) {
     case 400: return 'BAD_REQUEST';

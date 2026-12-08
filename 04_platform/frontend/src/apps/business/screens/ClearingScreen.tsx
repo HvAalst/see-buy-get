@@ -5,6 +5,8 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Listing } from '../../../shared/ui/Listing';
 import type { BusinessClient, BusinessView } from '../api';
 import { clearingGroups, type ClearingRow, type ClearingView } from '../clearing';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 /**
  * 2026-11-19 — CUSTOMS CLEARING (parcels across a border, step 4). The countries this business is named to clear in, accepted by
@@ -18,16 +20,16 @@ export function ClearingScreen({ business, client }: { business: BusinessView; c
   const load = useCallback(async () => {
     if (!client) return;
     const r = await client.clearing.view();
-    if (r.error) return setError(r.error.detail || r.error.title || null);
+    if (r.error) return setError(refusalSentence(r.error));
     setView(r.data ?? null);
   }, [client]);
   useEffect(() => void load(), [load]);
-  const act = async (key: string, call: () => Promise<{ error?: { detail?: string; title?: string } | null }>) => {
+  const act = async (key: string, call: () => Promise<{ error?: SbgError | null }>) => {
     setBusy(key);
     setError(null);
     const r = await call();
     setBusy(null);
-    if (r.error) return setError(r.error.detail || r.error.title || null);
+    if (r.error) return setError(refusalSentence(r.error));
     await load();
   };
   return (

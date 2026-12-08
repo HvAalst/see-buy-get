@@ -148,7 +148,8 @@ describe('a yard’s entry, questioned by a visitor and answered by the yard', (
   });
 
   it('a refusal is shown in the sheet, and nothing is claimed as recorded', async () => {
-    const api = standIn({ depotVisit: async () => ({ error: { detail: 'That yard has said it no longer holds empties' } }) });
+    // A refusal as the client gives it: the server's code and status with its sentence (2026-12-08: said through refusalSentence).
+    const api = standIn({ depotVisit: async () => ({ error: { code: 'INVALID_STATE', status: 409, title: 'Invalid state', detail: 'That yard has said it no longer holds empties', retryable: false } }) });
     await mount({ name: 'Juma', entityId: 'ent_haulier' }, api);
     await openYard();
     await tap(document.querySelector('.sheet [data-found="closed"]'));

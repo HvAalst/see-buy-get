@@ -11,7 +11,7 @@ import { PartnerPeopleFold } from './PartnerPeopleFold';
 import { PartnerPaymentFold } from './PartnerPaymentFold';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { paperForUpload } from '../../../shared/media';
-import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
+import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { UPLOAD_LIMITS, refusalWords, uploadHint } from '../../../shared/upload';
 import { tabAtTheTap } from '../../../shared/openPage';
 import {
@@ -60,6 +60,7 @@ import { holds } from '../staffRoles';
 import { addressesHint, changesHint, documentsFold, lapsesFold, legalHint, listHint, obligationsHint, partsStillToDo, readinessFold, runningOutFold, type RecordPart } from '../folds';
 import { LapsingPapers } from './LapsingPapers';
 import { CATEGORY_LABEL, REPORT_CATEGORIES, lastDecidedOf, mayReport, openCaseOf, reportBlocker, type PaperCase, type ReportCategory } from '../paperReports';
+import type { SbgError } from '../../../lib/sbg';
 
 /**
  * CA3–CA8 — ONE COMPANY, RECORDED PROPERLY.
@@ -93,7 +94,7 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
     if (!client || !entityId) return;
     const r = await client.api.companyRecord(entityId);
     if (r.error) {
-      setError(r.error.detail || r.error.title);
+      setError(refusalSentence(r.error));
       return;
     }
     setView(r.data as unknown as CompanyRecordView);
@@ -107,7 +108,7 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
   }, [load]);
 
   /** Every write goes through here: one busy flag, the refusal shown as the server said it, the record re-read after. */
-  const run = async (key: string, write: () => Promise<{ error?: { detail?: string; title?: string } | null }>, message: string) => {
+  const run = async (key: string, write: () => Promise<{ error?: SbgError | null }>, message: string) => {
     setBusy(key);
     setError(null);
     setDone(null);
@@ -115,7 +116,7 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
     setBusy(null);
     if (r.error) {
       // A file refused by the server is said in words, with its size and the most (2026-11-02).
-      setError(refusalWords(r.error) ?? (r.error.detail || r.error.title || ''));
+      setError(refusalWords(r.error) ?? (refusalSentence(r.error)));
       return false;
     }
     setDone(message);

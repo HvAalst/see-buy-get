@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { narrow, type Result } from '../../../lib/sbg';
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { cash } from '../../../shared/money';
-import { Abbreviated, Listing } from '../../../shared/ui';
+import { Abbreviated, Listing, refusalSentence } from '../../../shared/ui';
 import { ConsoleFold } from '../ConsoleFold';
 
 /**
@@ -385,7 +385,7 @@ export function PartnerPaymentFold({ entityId, load, tryIt, setFee, loadPayouts,
     setFailed(null);
     const r = await tryIt(entityId, phone, amount);
     setBusy(false);
-    if (r.error) setFailed(r.error.detail || r.error.title || t('tower.partner.pay.failed'));
+    if (r.error) setFailed(refusalSentence(r.error));
     await refresh();
   };
   const payOut = async () => {
@@ -393,7 +393,7 @@ export function PartnerPaymentFold({ entityId, load, tryIt, setFee, loadPayouts,
     setFailed(null);
     const r = await payNow(entityId);
     setBusy(false);
-    if (r.error) setFailed(r.error.detail || r.error.title || t('tower.partner.pay.failed'));
+    if (r.error) setFailed(refusalSentence(r.error));
     await refresh();
   };
   const fee = async (pct: number) => {
@@ -401,7 +401,7 @@ export function PartnerPaymentFold({ entityId, load, tryIt, setFee, loadPayouts,
     setFailed(null);
     const r = await setFee(entityId, pct);
     setBusy(false);
-    if (r.error) setFailed(r.error.detail || r.error.title || t('tower.partner.pay.failed'));
+    if (r.error) setFailed(refusalSentence(r.error));
     await refresh();
   };
   /** One staff act, then the account read again: its refusal said in the fold, as the server gave it. */
@@ -410,7 +410,7 @@ export function PartnerPaymentFold({ entityId, load, tryIt, setFee, loadPayouts,
     setFailed(null);
     const r = await run();
     setBusy(false);
-    if (r.error) setFailed(r.error.detail || r.error.title || t('tower.partner.pay.failed'));
+    if (r.error) setFailed(refusalSentence(r.error));
     await refresh();
   };
   if (!read) return null;

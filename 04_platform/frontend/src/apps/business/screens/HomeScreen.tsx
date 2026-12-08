@@ -8,7 +8,7 @@ import { useT, type MessageKey } from '../../../shared/i18n';
 import { publicPageUrl } from '../../../lib/sbg/config';
 import { DOCUMENT_LABEL, type CompanyDocument } from '../../tower/company';
 import type { BusinessClient, BusinessView } from '../api';
-import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
+import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { uploadHint } from '../../../shared/upload';
 import { checkStep, mayManage, sectionsFor, type Section } from '../logic';
 import type { BusinessActions } from '../useBusinessApp';
@@ -93,7 +93,7 @@ export function HomeScreen({ business, actions, client }: { business: BusinessVi
     setError(null);
     const r = await client.askForCheck();
     setBusy(null);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     actions.setBusiness(r.data);
     actions.say(t('business.home.asked'));
   };

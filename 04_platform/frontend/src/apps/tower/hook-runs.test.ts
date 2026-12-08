@@ -10,6 +10,9 @@ import type { FleetForm } from './fleets';
 import { openTowerApp, runTowerApp, settle, standInServer, STAFF } from './hookHarness';
 import type { BadgePhotoRow } from './queues';
 import { LISTING_PAGE } from '../../shared/ui/Listing';
+import { errorSentence } from '../../shared/ui/ErrorNote';
+import { readFileSync } from 'node:fs';
+import { signInSaid } from './useTowerApp';
 
 /*
  * 2026-12-05 — THE CONSOLE'S OWN HOOK, RUN (the owner: "build in the order as recommended", the second of the five): what
@@ -717,5 +720,34 @@ describe('the console, its notices', () => {
     expect(turnedOffHere()).toBe(false);
     expect(app.state.phase).toBe('signin');
     await app.stop();
+  });
+});
+
+/*
+ * 2026-12-08 — WHY A SIGN-IN TO THE CONSOLE DID NOT GO THROUGH, IN THE READER'S WORDS (the review of the refusals in the
+ * reader's words): with no signal it said the browser's "Failed to fetch", and for a wrong setup key the guard's English
+ * "Invalid client credentials". A wrong password, a sign-in locked: the server's own sentence, in the reader's language now that
+ * the sign-in asks in it (appclient.ts publicRequest); the authenticator's code not right, which the server writes in English
+ * only: the app's line.
+ */
+describe('the console’s sign-in, refused', () => {
+  const refusal = (code: string, status: number, detail: string): SbgError => ({ code, status, title: 'Unauthorized', detail, retryable: false });
+
+  it('says the server’s sentence for the person, the line for no signal, and its own line where a guard turned it away', () => {
+    expect(signInSaid(refusal('AUTH_FAILED', 401, 'That email and password do not match an account.'), false)).toBe('That email and password do not match an account.');
+    expect(signInSaid(refusal('PASSWORD_LOCKED', 429, 'Signing in is locked for 14 more minutes.'), false)).toBe('Signing in is locked for 14 more minutes.');
+    const lost = signInSaid(refusal('NETWORK', 0, 'Failed to fetch'), true);
+    expect(lost).not.toContain('Failed to fetch');
+    expect(lost).toBe(errorSentence(refusal('NETWORK', 0, '')));
+    expect(signInSaid(refusal('UNAUTHORIZED', 401, 'Invalid client credentials'), true)).toBe(t('tower.signIn.rejected'));
+    expect(signInSaid(refusal('UNAUTHORIZED', 401, 'Invalid client credentials'), false)).toBe(t('error.wrong_sign_in'));
+    const code = { ...refusal('AUTH_FAILED', 401, 'That code is not right — type the one your authenticator app shows now'), params: { field: 'code' } };
+    expect(signInSaid(code, false)).toBe(t('error.wrong_code'));
+    expect(signInSaid(null, true)).toBe(t('tower.signIn.rejected'));
+    expect(signInSaid(undefined, false)).toBe(t('error.generic'));
+    // Every way in says it so: the setup key, its first read, a company's sign-in and staff's — and none says a detail itself.
+    const src = readFileSync('src/apps/tower/useTowerApp.ts', 'utf8');
+    expect(src.match(/signInError: (asksCode \? null : )?signInSaid\(/g)).toHaveLength(4);
+    expect(src).not.toMatch(/signInError: [^,\n]*\.detail/);
   });
 });

@@ -425,7 +425,6 @@ export const enSend = {
   'send.move.confirm': 'Move it to {shop} — {amount}',
   'send.move.pickAgain': 'Pick another shop',
   'send.move.keep': 'Keep it where it is',
-  'send.move.failed': 'It could not be moved. Try again.',
   'send.point.full': 'Full now',
   'send.point.fullNow': 'No place left to hand in a new parcel right now',
   'send.point.slotOne': '{count} space free',

@@ -113,8 +113,19 @@ export interface WaitingMessage {
   body?: string;
   quick?: QuickReply;
   writtenAt: string;
-  /** Refused when it arrived — the thread closed, or a block — in the server's own words. It will not go by itself. */
-  refused?: string;
+  /**
+   * Refused when it arrived — the thread closed, or a block: the refusal as the queue kept it, said where it is shown, in the
+   * reader's language (whyStuck, shared/outboxWhy.ts). It will not go by itself.
+   */
+  refused?: Pick<OutboxItem, 'refusal' | 'error'>;
+}
+
+/**
+ * The refusal a stuck write was kept with, as the queue kept it. 2026-12-08 — it was a sentence, and "Refused" in English
+ * where the queue kept none: the screen now says it in the reader's language.
+ */
+export function refusedOf(item: Pick<OutboxItem, 'refusal' | 'error'>): Pick<OutboxItem, 'refusal' | 'error'> {
+  return { ...(item.refusal ? { refusal: item.refusal } : {}), ...(item.error ? { error: item.error } : {}) };
 }
 
 /** Whether a queued write is a message in this thread. */
@@ -123,7 +134,7 @@ export function isMessageIn(path: string, conversationId: string): boolean {
 }
 
 /** The messages of this thread still on this phone, in the order they were written. */
-export function waitingIn(items: ReadonlyArray<Pick<OutboxItem, 'id' | 'method' | 'path' | 'body' | 'at' | 'state' | 'error'>>, conversationId: string): WaitingMessage[] {
+export function waitingIn(items: ReadonlyArray<Pick<OutboxItem, 'id' | 'method' | 'path' | 'body' | 'at' | 'state' | 'refusal' | 'error'>>, conversationId: string): WaitingMessage[] {
   const out: WaitingMessage[] = [];
   for (const item of items) {
     if (item.method.toUpperCase() !== 'POST' || !isMessageIn(item.path, conversationId)) continue;
@@ -135,7 +146,7 @@ export function waitingIn(items: ReadonlyArray<Pick<OutboxItem, 'id' | 'method' 
       id: item.id,
       ...(quick ? { quick } : { body: text }),
       writtenAt: typeof body.writtenAt === 'string' ? body.writtenAt : item.at,
-      ...(item.state === 'blocked' ? { refused: item.error || 'Refused' } : {}),
+      ...(item.state === 'blocked' ? { refused: refusedOf(item) } : {}),
     });
   }
   return out;

@@ -8,7 +8,7 @@ import { AgreementCheck } from '../../../shared/documents/Agreement';
 import type { AgreementHere } from '../../../shared/documents/documents';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { publicRequest } from '../../../lib/sbg';
-import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
+import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { CountrySelect, useCountryAtlas } from '../../tower/screens/CountrySelect';
 import { DOCUMENT_LABEL } from '../../tower/company';
 import { businessConfig, type BusinessActivity, type NewBusiness } from '../api';
@@ -59,7 +59,7 @@ export function ChooseScreen({ state, actions }: { state: BusinessState; actions
   const t = useT();
   const items = state.memberships ?? [];
   const [making, setMaking] = useState(items.length === 0);
-  const error = state.error ? state.error.detail || state.error.title : null;
+  const error = state.error ? refusalSentence(state.error) : null;
 
   return (
     <div class="twr-signin biz-door">
@@ -248,7 +248,7 @@ export function SignUpBusiness({ state, actions, onCancel, start }: { state: Bus
       const refused = await actions.create({ ...form, taxNo: form.taxNo?.trim() || undefined, ...(agreement !== 'covered' ? { agreement } : {}) });
       if (refused) {
         creating.current = false;
-        return setError(refused.detail || refused.title);
+        return setError(refusalSentence(refused));
       }
     }
     go(to);
@@ -277,7 +277,7 @@ export function SignUpBusiness({ state, actions, onCancel, start }: { state: Bus
     setError(null);
     const r = await client.askForCheck();
     setSending(null);
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     actions.setBusiness(r.data);
     setAsked(true);
     go('done');

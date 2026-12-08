@@ -4,6 +4,8 @@ import { useT, readerLocale } from '../../../shared/i18n';
 import type { BusinessClient } from '../api';
 import { eventWords, loadCodeOf, systemLine, type SystemView } from '../system';
 import type { BusinessActions } from '../useBusinessApp';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 /**
  * YOUR SYSTEM (the user, round 10: "Businesses first"; "Only what it sees in its app"; "The company, once a day").
@@ -25,7 +27,7 @@ export function SystemPanel({ actions, client, owner, works }: { actions: Busine
   const load = useCallback(async () => {
     if (!client) return;
     const r = await client.system();
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || null);
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     setView(r.data);
   }, [client]);
 
@@ -35,7 +37,7 @@ export function SystemPanel({ actions, client, owner, works }: { actions: Busine
 
   if (!view) return null;
 
-  const fail = (r: { error?: { detail?: string; title?: string } | null }) => setError(r.error?.detail || r.error?.title || null);
+  const fail = (r: { error?: SbgError | null }) => setError((r.error && refusalSentence(r.error)) || null);
   const saveAddress = async (e: Event) => {
     e.preventDefault();
     if (!client) return;

@@ -1,9 +1,11 @@
 import { useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useT, type MessageKey } from '../../../shared/i18n';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 /** What a save answers: nothing, or the server's refusal in words. */
-type Saved = { error?: { detail?: string; title?: string } | null };
+type Saved = { error?: SbgError | null };
 
 /**
  * 2026-11-09 — A GLOBAL LOCATION NUMBER (GLN), from GS1: the business's own, a client's, or one of its places'. Shown as
@@ -35,7 +37,7 @@ export function GlnField({ id, value, may, none, setKey, lede, hint, onSave, onS
     setError(null);
     const r = await onSave(gln);
     setBusy(false);
-    if (r.error) return setError(r.error.detail || r.error.title || null);
+    if (r.error) return setError(refusalSentence(r.error));
     setEditing(false);
     onSaved?.(t(gln ? 'business.gln.saved' : 'business.gln.removed'));
   };

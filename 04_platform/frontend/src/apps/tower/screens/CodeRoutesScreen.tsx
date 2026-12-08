@@ -8,6 +8,8 @@ import { APP_ROUTES, ROUTE_NAME, changeLine, countLine, goesByLine, moved, route
 import { momentWords } from '../connections';
 import { holds } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import type { SbgError } from '../../../lib/sbg';
 
 /**
  * 2026-11-16 — SIGN-IN CODES (the owner: "Can we build it in a way that it becomes visual and controlable from the staff
@@ -30,7 +32,7 @@ export function CodeRoutesScreen({ state, actions }: { state: TowerState; action
   const load = useCallback(async () => {
     if (!client) return;
     const r = await client.api.codeRoutes();
-    if (r.error || !r.data) return setError(r.error?.detail || r.error?.title || t('tower.conn.unread'));
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || t('tower.conn.unread'));
     setError(null);
     setView(r.data as unknown as CodeRoutes);
   }, [client]);
@@ -42,11 +44,11 @@ export function CodeRoutesScreen({ state, actions }: { state: TowerState; action
   const nameOf = (code: string) => countryNameIn(code, locale);
   const by = who ? { by: who } : {};
 
-  const change = async (key: string, write: () => Promise<{ error?: { detail?: string; title?: string } | null }>) => {
+  const change = async (key: string, write: () => Promise<{ error?: SbgError | null }>) => {
     setBusy(key);
     const r = await write();
     setBusy(null);
-    if (r.error) return setError(r.error.detail || r.error.title || '');
+    if (r.error) return setError(refusalSentence(r.error));
     setError(null);
     await load();
   };

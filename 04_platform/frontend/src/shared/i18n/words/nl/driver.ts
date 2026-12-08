@@ -722,7 +722,6 @@ export const words: Record<string, string> = {
   "driver.board.proposeNeedsPrice": "Vul een prijs boven nul in",
   "driver.board.noLocation": "We hebben een plek nodig om de markt vanaf te meten.",
   "driver.board.noLocationFix": "Zet locatie aan en kijk opnieuw — of noem de plaats waarvandaan je wilt kijken.",
-  "driver.board.proposeNeedsPosition": "We hebben je positie nodig voordat je een prijs noemt",
   "driver.board.proposeNeedsPositionWhy": "Je prijs wordt berekend uit de lege rit om bij de lading te komen, dus die moet beginnen waar je echt bent — niet waar je keek. Zet locatie aan en probeer het opnieuw.",
   "driver.logic.busyRate": "Tarief in drukke tijd: {pct}% meer per km",
   "driver.logic.quietRate": "Tarief in rustige tijd: {pct}% minder per km",

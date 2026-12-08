@@ -2,13 +2,14 @@ import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
 import { abbrName } from '../../../shared/abbr';
-import { DocumentButton } from '../../../shared/ui';
+import { DocumentButton, refusalSentence } from '../../../shared/ui';
 import { ConsolePick } from '../../tower/ConsolePick';
 import { useT } from '../../../shared/i18n';
 import type { BusinessClient } from '../api';
 import { dayWords, emptySliLine, SLI_INCOTERMS, sliBody, sliForm, utcWords, type ExportDetail, type SliForm, type SliLineForm } from '../exports';
+import type { SbgError } from '../../../lib/sbg';
 
-type Problem = { detail?: string; title: string } | null | undefined;
+type Problem = SbgError | null | undefined;
 
 /**
  * THE SHIPPER'S LETTER OF INSTRUCTION (the user, 2026-10-28: "not just take the reference, but rather the form fields"):
@@ -41,7 +42,7 @@ export function ExportSli({ d, client, mine, signatory, onDetail }: { d: ExportD
   };
   const say = async (fn: () => Promise<{ data?: ExportDetail | null; error?: Problem }>) => {
     const r = await fn();
-    if (r.error) setError(r.error.detail || r.error.title);
+    if (r.error) setError(refusalSentence(r.error));
     return r;
   };
   const save = () => run(() => say(() => client.exports.saveSli(c.exportId, sliBody(form))), t('business.exports.sli.saved'));

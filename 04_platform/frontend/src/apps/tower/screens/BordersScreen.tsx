@@ -1,6 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { Icon, Listing } from '../../../shared/ui';
+import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { EMPTY_BORDER_FORM, borderFormBlocker, crossingLine, formFromRule, toBorderBody, waitsInOrder, type BorderForm, type BorderRuleRow, type BorderWaitRow } from '../borders';
 import { hoursWords } from '../../../shared/passages';
@@ -31,7 +31,7 @@ export function BordersScreen({ state, actions }: { state: TowerState; actions: 
   const load = useCallback(async () => {
     if (!client) return;
     const [list, countries, measured] = await Promise.all([client.api.borderRules(), catalogue.length ? Promise.resolve(null) : client.api.countryCatalogue(), client.api.borderWaits()]);
-    if (list.error) setError(list.error.detail || list.error.title);
+    if (list.error) setError(refusalSentence(list.error));
     else setRules(((list.data as unknown as { items?: BorderRuleRow[] })?.items ?? []) as BorderRuleRow[]);
     setWaits(measured.error ? [] : waitsInOrder((measured.data ?? []) as unknown as BorderWaitRow[]));
     if (countries && !countries.error) setCatalogue(((countries.data as unknown as { items?: CatalogueCountry[] })?.items ?? []) as CatalogueCountry[]);
@@ -52,7 +52,7 @@ export function BordersScreen({ state, actions }: { state: TowerState; actions: 
     const r = await client.api.setBorderRule({ ...toBorderBody(form), ...(who ? { by: who } : {}) });
     setBusy(false);
     if (r.error) {
-      setError(r.error.detail || r.error.title);
+      setError(refusalSentence(r.error));
       return;
     }
     setDone(t('tower.borders.saved'));
