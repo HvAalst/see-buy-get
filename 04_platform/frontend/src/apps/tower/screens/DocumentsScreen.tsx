@@ -8,6 +8,7 @@ import { diffCounts, foldUnchanged, textDiff, type DiffLine } from '../textDiff'
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { CountrySelect, useCountryAtlas } from './CountrySelect';
 import { ConsolePick } from '../ConsolePick';
+import { ctag } from '../../../shared/ui/ctag';
 
 /**
  * THE TERMS OF USE, YOUR DATA, AND COOKIES — written here, published by two, every version kept (the user, 2026-10-25:
@@ -59,6 +60,11 @@ export interface DocEntry {
   pending?: DocVersion;
   /** The waiting version names a company of ours still in draft: the approval that switches it on publishes it. */
   heldFor?: { company: string; country: string };
+  /**
+   * The system's own text of a general document, where the version in force no longer reads as it (2026-12-08, W2): a
+   * release changed it. Normalised as the server keeps a proposal; `since`, when this server first had it so.
+   */
+  system?: { title: string; body: string; since?: string };
   versions: DocVersion[];
 }
 
@@ -240,7 +246,10 @@ function DocumentPanel({ entry, state, actions, onChanged }: { entry: DocEntry; 
   const t = useT();
   const client = actions.client();
   const who = state.who?.name;
-  const [writing, setWriting] = useState(false);
+  // Writing from the text in force (or a kept draft), or from the system's own text.
+  const [writing, setWriting] = useState<false | 'own' | 'system'>(false);
+  const [comparing, setComparing] = useState(false);
+  const [askingDraft, setAskingDraft] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [view, setView] = useState<{ versionId: string; mode: 'read' | 'compare' } | null>(null);
   const [error, setError] = useState<SbgError | null>(null);
@@ -253,6 +262,18 @@ function DocumentPanel({ entry, state, actions, onChanged }: { entry: DocEntry; 
   const published = entry.versions.filter((v) => v.status === 'published');
   const previousOf = (v: DocVersion): DocVersion | undefined =>
     v.status === 'proposed' ? current : v.number ? published.find((p) => p.number === v.number! - 1) : undefined;
+  // The system's own text, said only beside a version in force; and whether the version waiting is that text.
+  const system = current ? entry.system : undefined;
+  const waitingIsSystem = Boolean(system && pending && pending.title === system.title && pending.body === system.body);
+
+  /** Start from the system's text — never dropping a draft of another text kept in this browser without asking first. */
+  const startFromSystem = () => {
+    if (!system) return;
+    const kept = readDraft(entry.key);
+    if (kept && !(kept.title === system.title && kept.body === system.body)) return setAskingDraft(true);
+    setComparing(false);
+    setWriting('system');
+  };
 
   const decide = async (version: DocVersion, publish: boolean) => {
     if (!client) return;
@@ -288,6 +309,82 @@ function DocumentPanel({ entry, state, actions, onChanged }: { entry: DocEntry; 
           <span class="ctag ctag--quiet">{t('tower.docs.notPublished')}</span>
         </p>
       )}
+
+      {/*
+       * 2026-12-08 — W2: a release changes the system's own text, never the version in force. Said here while they differ
+       * (a live fact, never dismissed), compared on request, and started from — then written and published by two, like
+       * any other version.
+       */}
+      {system && current ? (
+        <div class="docs__system">
+          <p class="docs__line">
+            <span class={ctag('info')}>{t('tower.docs.systemTag')}</span>{' '}
+            {waitingIsSystem ? t('tower.docs.systemIsWaiting') : t('tower.docs.systemDiffers', { number: current.number ?? 0 })}
+            {system.since ? ` ${t('tower.docs.systemSince', { when: formatDate(system.since) })}` : ''}
+          </p>
+          {writing || waitingIsSystem ? null : pending ? (
+            // Another version waits: none can start until it is published or declined, but the difference can be read.
+            <>
+              <p class="chint">{t('tower.docs.systemWaits')}</p>
+              <div class="docs__actions">
+                <button type="button" class="cbtn" aria-pressed={comparing} onClick={() => setComparing(!comparing)}>
+                  {t('tower.docs.systemCompare')}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p class="chint">{t('tower.docs.systemWhy')}</p>
+              {askingDraft ? (
+                <div class="docs__decide">
+                  <span class="chint">{t('tower.docs.systemDraftKept')}</span>
+                  <button
+                    type="button"
+                    class="cbtn cbtn--primary"
+                    onClick={() => {
+                      setAskingDraft(false);
+                      setComparing(false);
+                      setWriting('own');
+                    }}
+                  >
+                    {t('tower.docs.openDraft')}
+                  </button>
+                  <button
+                    type="button"
+                    class="cbtn"
+                    onClick={() => {
+                      keepDraft(entry.key, null);
+                      setAskingDraft(false);
+                      setComparing(false);
+                      setWriting('system');
+                    }}
+                  >
+                    {t('tower.docs.systemDropDraft')}
+                  </button>
+                  <button type="button" class="cbtn" onClick={() => setAskingDraft(false)}>
+                    {t('tower.docs.cancel')}
+                  </button>
+                </div>
+              ) : (
+                <div class="docs__actions">
+                  <button type="button" class="cbtn" aria-pressed={comparing} onClick={() => setComparing(!comparing)}>
+                    {t('tower.docs.systemCompare')}
+                  </button>
+                  <button type="button" class="cbtn" onClick={startFromSystem}>
+                    {t('tower.docs.systemStart')}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+          {comparing && !writing && !waitingIsSystem ? (
+            <div class="docs__view">
+              <p class="chint">{t('tower.docs.systemKey', { number: current.number ?? 0 })}</p>
+              <DiffView before={current} after={{ ...current, title: system.title, body: system.body, number: undefined }} label={t('tower.docs.systemCompareLabel', { number: current.number ?? 0 })} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {pending ? (
         <div class="docs__pending">
@@ -338,22 +435,25 @@ function DocumentPanel({ entry, state, actions, onChanged }: { entry: DocEntry; 
         </div>
       ) : writing ? (
         <Editor
+          key={writing}
           lineKey={entry.key}
           kind={entry.kind}
           country={entry.country}
           countryName={where}
           current={current}
-          start={shown ? { title: shown.title, body: shown.body } : { title: '', body: '' }}
+          start={writing === 'system' && system ? { title: system.title, body: system.body } : shown ? { title: shown.title, body: shown.body } : { title: '', body: '' }}
+          fromSystem={writing === 'system' && system ? current?.number : undefined}
           who={who}
           actions={actions}
           onDone={async (sent) => {
             setWriting(false);
+            setComparing(false);
             if (sent) await onChanged();
           }}
         />
       ) : (
         <div class="docs__actions">
-          <button type="button" class="cbtn cbtn--primary" onClick={() => setWriting(true)}>
+          <button type="button" class="cbtn cbtn--primary" onClick={() => setWriting('own')}>
             {t('tower.docs.write')}
           </button>
           {current ? (
@@ -421,15 +521,18 @@ function DocumentPanel({ entry, state, actions, onChanged }: { entry: DocEntry; 
   );
 }
 
-/** What changed, as track changes: lines added and taken out, and a changed line with its words struck and inserted. */
-function DiffView({ before, after }: { before: DocVersion; after: DocVersion }) {
+/**
+ * What changed, as track changes: lines added and taken out, and a changed line with its words struck and inserted.
+ * `label` says what is compared where it is not one version with the next (the system's own text, 2026-12-08).
+ */
+function DiffView({ before, after, label }: { before: DocVersion; after: DocVersion; label?: string }) {
   const t = useT();
   const lines = textDiff(before.body, after.body);
   const titleChanged = before.title !== after.title;
   // Every change with a line either side; the long unchanged stretches between them said as how many lines they are.
   const shown = foldUnchanged(lines.filter((l) => l.kind !== 'same' || l.text.trim()));
   return (
-    <div class="tdiff" aria-label={t('tower.docs.compareLabel', { from: before.number ?? 0 })}>
+    <div class="tdiff" aria-label={label ?? t('tower.docs.compareLabel', { from: before.number ?? 0 })}>
       {titleChanged ? (
         <p class="tdiff__line tdiff__line--changed">
           <del>{before.title}</del> <ins>{after.title}</ins>
@@ -474,6 +577,7 @@ function Editor({
   current,
   start,
   fromRecord,
+  fromSystem,
   who,
   actions,
   onDone,
@@ -485,6 +589,8 @@ function Editor({
   current?: DocVersion;
   start: { title: string; body: string; changeNote?: string };
   fromRecord?: string;
+  /** Started from the system's own text: the number of the version in force it replaces (2026-12-08, W2). */
+  fromSystem?: number;
   who?: string;
   actions: TowerActions;
   onDone: (sent: boolean) => Promise<void>;
@@ -511,6 +617,8 @@ function Editor({
   return (
     <div class="docs__editor">
       {fromRecord ? <p class="chint">{t('tower.docs.fromRecord', { company: fromRecord, country: countryName ?? country ?? '' })}</p> : null}
+      {/* The note is not written for them: what changed is said to everybody who reads it, by the person who wrote it. */}
+      {fromSystem !== undefined ? <p class="chint">{t('tower.docs.fromSystem', { number: fromSystem })}</p> : null}
       <label class="cfield">
         <span class="cfield__label">{t('tower.docs.f.title')}</span>
         <input class="cinput" value={title} maxLength={120} onInput={(e) => setTitle(e.currentTarget.value)} />

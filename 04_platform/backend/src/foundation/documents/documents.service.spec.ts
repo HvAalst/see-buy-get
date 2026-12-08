@@ -1,5 +1,7 @@
 import { DocumentsService, SEED_WRITER, normaliseBody } from './documents.service';
 import { AgreementService, agreementSubjects } from './agreement.service';
+import { DOCUMENT_SEEDS } from './documents.seed';
+import { DOCUMENT_KINDS, type DocumentKind, type DocumentVersion } from './documents.types';
 import type { IntrospectionResult } from '../auth/auth.types';
 
 /**
@@ -135,6 +137,115 @@ describe('the documents a sign-up agrees to', () => {
 
   it('compares texts as they read: line ends and trailing spaces are not a change', () => {
     expect(normaliseBody('A  \r\nB\r\n\r\n\r\n\r\nC  ')).toBe('A\nB\n\nC');
+  });
+
+  // 2026-12-08 — W2: a release that changed documents.seed.ts changed nothing a running server showed, and nothing said so.
+  describe('the system’s own text, against the version in force', () => {
+    const store = () => (documents as unknown as { versions: Map<string, DocumentVersion> }).versions;
+    const seen = () => (documents as unknown as { systemSeen: Map<string, { fingerprint: string; since: string }> }).systemSeen;
+    /** Version 1 as a server that started with an older release keeps it. */
+    const older = (kind: DocumentKind, change: (v: DocumentVersion) => Partial<DocumentVersion>) => {
+      const v1 = documents.published(kind, 1);
+      store().set(v1.versionId, { ...v1, ...change(v1) });
+    };
+    const systemOf = (kind: DocumentKind) => ({ title: DOCUMENT_SEEDS[kind].title, body: normaliseBody(DOCUMENT_SEEDS[kind].body) });
+
+    it('is nothing on a new server: what it starts with is the system’s text', () => {
+      for (const kind of DOCUMENT_KINDS) expect(documents.systemTextIfDifferent(kind)).toBeUndefined();
+    });
+
+    it('is the system’s text, and since when this server has had it, where a release changed it after version 1 was kept', () => {
+      older('privacy', (v) => ({ body: v.body.replace('## How long it is kept', '## How long') }));
+      expect(documents.systemTextIfDifferent('privacy')).toEqual({ ...systemOf('privacy'), since: new Date(T0).toISOString() });
+      // Never version 1's note: that note says what version 1 was.
+      expect(documents.systemTextIfDifferent('privacy')).not.toHaveProperty('changeNote');
+      expect(documents.systemTextIfDifferent('terms')).toBeUndefined();
+    });
+
+    it('compares as a proposal is compared: line ends, trailing spaces, blank lines and a padded title are no difference', () => {
+      older('terms', (v) => ({ title: `  ${v.title} `, body: `${v.body.replace(/\n/g, '  \r\n')}\r\n\r\n\r\n` }));
+      expect(documents.systemTextIfDifferent('terms')).toBeUndefined();
+      // The title alone is a difference.
+      older('terms', () => ({ title: 'Terms of use (old)' }));
+      expect(documents.systemTextIfDifferent('terms')).toMatchObject(systemOf('terms'));
+    });
+
+    it('starts a new version like any other: written by one, published by a different one — and version 1 stays as it was', () => {
+      older('terms', (v) => ({ body: v.body.replace('## Who you agree with', '## Who you agreed with') }));
+      const system = documents.systemTextIfDifferent('terms')!;
+      const written = documents.propose('terms', { title: system.title, body: system.body, changeNote: 'What the system does now', askAgain: false }, amina, T0 + 60_000);
+      expect(written).toMatchObject({ status: 'proposed', basedOn: documents.published('terms', 1).versionId });
+      expect(() => documents.publish(written.versionId, amina)).toThrow(/a different person must publish it/);
+      // Said still while it waits: nothing changes until a second person publishes it.
+      expect(documents.systemTextIfDifferent('terms')).toBeDefined();
+      documents.publish(written.versionId, brian, T0 + 120_000);
+      expect(documents.current('terms')).toMatchObject({ number: 2, title: system.title, body: system.body, changeNote: 'What the system does now' });
+      expect(documents.systemTextIfDifferent('terms')).toBeUndefined();
+      expect(documents.published('terms', 1).body).toContain('## Who you agreed with');
+    });
+
+    it('is nothing of a country’s own line, and a country’s own published leaves the general line as it was', () => {
+      const own = documents.propose('terms', { title: 'Terms of use in Kenya', body: 'Kenya’s own.', changeNote: 'The first', askAgain: true, country: 'KE' }, amina, T0 + 60_000);
+      documents.publish(own.versionId, brian, T0 + 120_000);
+      expect(documents.systemTextIfDifferent('terms')).toBeUndefined();
+    });
+
+    it('notes since when at the start that first has the text as it reads now, and keeps that day at later starts', () => {
+      const since = new Date(T0).toISOString();
+      expect(seen().get('terms')).toMatchObject({ since });
+      documents.seed(T0 + 60_000);
+      expect(seen().get('terms')).toMatchObject({ since });
+      // A release that changed the text: the next start notes its own day.
+      seen().set('terms', { fingerprint: 'an older release', since });
+      documents.seed(T0 + 120_000);
+      expect(seen().get('terms')).toMatchObject({ since: new Date(T0 + 120_000).toISOString() });
+      older('terms', () => ({ title: 'Terms of use (old)' }));
+      expect(documents.systemTextIfDifferent('terms')?.since).toBe(new Date(T0 + 120_000).toISOString());
+      // Noted for a text other than this release's: no day said, rather than a wrong one.
+      seen().set('terms', { fingerprint: 'an older release', since });
+      expect(documents.systemTextIfDifferent('terms')).not.toHaveProperty('since');
+      expect(documents.list().filter((v) => v.kind === 'terms' && v.source === 'seed')).toHaveLength(1);
+    });
+
+    it('notes the start after a release that changed the body alone, or the title alone — and says it from then on', () => {
+      const was = { ...DOCUMENT_SEEDS.terms };
+      try {
+        DOCUMENT_SEEDS.terms.body = `${was.body}\n\n## A new section\n\n- What the system does now.`;
+        documents.seed(T0 + 60_000);
+        expect(seen().get('terms')?.since).toBe(new Date(T0 + 60_000).toISOString());
+        DOCUMENT_SEEDS.terms.title = 'Terms of use, again';
+        documents.seed(T0 + 120_000);
+        expect(seen().get('terms')?.since).toBe(new Date(T0 + 120_000).toISOString());
+        // The version in force is left as it was, and reads otherwise now: said, with that day.
+        expect(documents.current('terms').number).toBe(1);
+        expect(documents.systemTextIfDifferent('terms')).toMatchObject({ title: 'Terms of use, again', since: new Date(T0 + 120_000).toISOString() });
+        expect(documents.systemTextIfDifferent('terms')?.body).toContain('## A new section');
+      } finally {
+        Object.assign(DOCUMENT_SEEDS.terms, was);
+      }
+    });
+
+    it('keeps a first version as a proposal is kept, even from a system text with stray spaces and blank lines', () => {
+      const was = { ...DOCUMENT_SEEDS.cookies };
+      try {
+        DOCUMENT_SEEDS.cookies.title = ` ${was.title}  `;
+        DOCUMENT_SEEDS.cookies.body = `${was.body.replace(/\n/g, '  \n')}\n\n\n`;
+        const fresh = new DocumentsService();
+        fresh.seed(T0);
+        expect(fresh.current('cookies')).toMatchObject({ title: was.title.trim(), body: normaliseBody(was.body) });
+        expect(fresh.systemTextIfDifferent('cookies')).toBeUndefined();
+      } finally {
+        Object.assign(DOCUMENT_SEEDS.cookies, was);
+      }
+    });
+
+    it('keeps version 1 of a new server as a proposal is kept — and a copy of a version 1 kept as written is still nothing new', () => {
+      const v1 = documents.published('privacy', 1);
+      expect(v1.title).toBe(v1.title.trim());
+      expect(v1.body).toBe(normaliseBody(v1.body));
+      older('privacy', (v) => ({ body: `${v.body.replace(/\n/g, '  \n')}\n\n\n` }));
+      expect(() => documents.propose('privacy', { ...systemOf('privacy'), changeNote: 'The same again', askAgain: false }, amina)).toThrow(/Nothing in it differs/);
+    });
   });
 });
 

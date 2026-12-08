@@ -115,6 +115,9 @@ describe('agreeing to the terms, over the wire', () => {
     brian = await signIn(second.email, `brian-${tag}-chose-this-9`);
     // Staff are SeeBuyGet's own, not somebody signing up to it: nothing is asked of them here.
     expect(await refused(http().get('/v1/sbg/agreement/mine').set(bearer(amina)))).toEqual([403, 'FORBIDDEN', undefined]);
+    // A new server reads as the system's own text: no line says otherwise (2026-12-08, W2).
+    const lines = (await must(http().get('/v1/sbg/documents').set(bearer(amina)), 200)).items as Array<{ key: string; system?: unknown }>;
+    expect(lines.filter((l) => l.system).map((l) => l.key)).toEqual([]);
   });
 
   it('4 · a new version takes two people, keeps every earlier one, and when it asks again, the person signed in agrees in their app', async () => {
@@ -137,6 +140,10 @@ describe('agreeing to the terms, over the wire', () => {
     expect(staffView.current).toMatchObject({ number: 2, decidedBy: expect.stringContaining('Brian') });
     expect(staffView.versions.map((v: { number?: number }) => v.number)).toEqual([2, 1]);
     expect(staffView.versions.find((v: { number?: number }) => v.number === 1).agreed).toBeGreaterThanOrEqual(1);
+    // Version 2 reads otherwise than the system's own text, and staff's read says so — with the system's text (W2).
+    expect(staffView.system).toMatchObject({ title: 'Terms of use' });
+    expect(staffView.system.body).toContain('## Who you agree with');
+    expect(staffView.system.body).not.toContain('## Something new');
     // And publicly: the history, and the old text word for word.
     expect((await must(http().get('/v1/sbg/documents/terms/history'), 200)).items.map((l: { number: number }) => l.number)).toEqual([2, 1]);
     expect((await must(http().get('/v1/sbg/documents/terms/versions/1'), 200)).body).toBe(terms.body);
@@ -201,8 +208,10 @@ describe('agreeing to the terms, over the wire', () => {
     expect((await refused(http().get('/v1/sbg/documents/terms?country=XX')))[0]).toBe(400);
 
     // Staff read it as a line of its own, beside the general ones.
-    const lines = (await must(http().get('/v1/sbg/documents').set(bearer(amina)), 200)).items as Array<{ key: string; country?: string; current?: { number: number } }>;
+    const lines = (await must(http().get('/v1/sbg/documents').set(bearer(amina)), 200)).items as Array<{ key: string; country?: string; current?: { number: number }; system?: unknown }>;
     expect(lines.map((l) => l.key)).toEqual(['terms', 'privacy', 'cookies', 'terms@KE']);
+    // The system's text beside the general lines published since (privacy was only declined), never beside a country's own.
+    expect(lines.filter((l) => l.system).map((l) => l.key)).toEqual(['terms', 'cookies']);
 
     // Everybody in Kenya is told: the person (a Kenyan number), and the shop that stands there.
     for (const token of [person, duka]) {
@@ -219,5 +228,20 @@ describe('agreeing to the terms, over the wire', () => {
     expect(await refused(http().post('/v1/sbg/vendors').send({ agreement: { versions: GENERAL }, name: `Kenyan store ${tag}`, country: 'KE' }))).toEqual([400, 'AGREEMENT_REQUIRED', 'agreement']);
     await must(http().post('/v1/sbg/vendors').send({ agreement: { versions: { ...GENERAL, 'terms@KE': 1 } }, name: `Kenyan store ${tag}`, country: 'KE' }));
     await must(http().post('/v1/sbg/vendors').send({ agreement: { versions: GENERAL }, name: `Ugandan store ${tag}`, country: 'UG' }));
+  });
+
+  /**
+   * 2026-12-08 — W2 (the owner: "Still many weaknesses, fix them as well"): a release changes the system's own text, never
+   * the version in force. Staff start a new version from it through the same door as any other, and it takes two.
+   */
+  it('7 · a general text started from the system’s own: written by one, published by a different one', async () => {
+    const termsLine = async () => ((await must(http().get('/v1/sbg/documents').set(bearer(amina)), 200)).items as Array<{ key: string; system?: { title: string; body: string }; pending?: { title: string; body: string } }>).find((l) => l.key === 'terms')!;
+    const system = (await termsLine()).system!;
+    const proposal = await must(http().post('/v1/sbg/documents/terms/versions').set(bearer(amina)).send({ title: system.title, body: system.body, changeNote: 'What the system does now', askAgain: false }));
+    expect((await termsLine()).pending).toMatchObject({ title: system.title, body: system.body });
+    expect((await refused(http().post(`/v1/sbg/documents/versions/${proposal.versionId}/publish`).set(bearer(amina)).send({})))[0]).toBe(403);
+    await must(http().post(`/v1/sbg/documents/versions/${proposal.versionId}/publish`).set(bearer(brian)).send({}));
+    expect(await termsLine()).not.toHaveProperty('system');
+    expect(await must(http().get('/v1/sbg/documents/terms'), 200)).toMatchObject({ number: 3, title: system.title, body: system.body, changeNote: 'What the system does now' });
   });
 });

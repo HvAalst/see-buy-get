@@ -1797,6 +1797,12 @@
   border-radius: var(--r-card);
 }
 
+/* The system's own text beside the version in force (2026-12-08, W2): its line, why, and what can be done with it. */
+.docs__system {
+  display: grid;
+  gap: 8px;
+}
+
 .docs__actions,
 .docs__decide,
 .docs__tabs,

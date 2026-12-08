@@ -1,5 +1,5 @@
 import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
-import { randomBytes } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import { GlosError } from '../http/glos-error';
 import { PersistentMap } from '../store/persistent-map';
 import { sameSigner, type Signer } from '../entity/same-person';
@@ -14,6 +14,7 @@ import {
   type DocumentVersion,
   type PublishedDocument,
   type PublishedVersionLine,
+  type SystemText,
 } from './documents.types';
 
 /** Who wrote a version that was inserted with the system rather than by a person. */
@@ -41,6 +42,11 @@ export class DocumentsService implements OnApplicationBootstrap {
   private readonly versions = new PersistentMap<string, DocumentVersion>('documents');
   /** Which ACCOUNT wrote each version — beside it, not on it: a version is read whole by everybody on staff. */
   private readonly writerKeys = new PersistentMap<string, string>('document-writer-keys');
+  /**
+   * The system's own text of each document as this server last started with it, and since when (2026-12-08, W2): what
+   * tells a release that changed it apart from a difference staff kept on purpose long before.
+   */
+  private readonly systemSeen = new PersistentMap<string, { fingerprint: string; since: string }>('document-system-seen');
   /** Told of each version as it is published — the bell of everybody it concerns (pudo's DocumentNoticeService). */
   private readonly onPublished: Array<(version: DocumentVersion, occasion?: PublishOccasion) => void> = [];
 
@@ -50,19 +56,24 @@ export class DocumentsService implements OnApplicationBootstrap {
 
   /**
    * The first version of a general document a server has none of, inserted with the system (documents.seed.ts).
-   * Idempotent and never overwriting: a document anybody has published keeps what they published.
+   * Idempotent and never overwriting: a document anybody has published keeps what they published. Each start also notes
+   * the system's text as it reads in this release, and from when, where it reads otherwise than when last noted.
    */
   seed(now = Date.now()): void {
     for (const kind of DOCUMENT_KINDS) {
+      const at = new Date(now).toISOString();
+      const fingerprint = systemFingerprint(kind);
+      if (this.systemSeen.get(kind)?.fingerprint !== fingerprint) this.systemSeen.set(kind, { fingerprint, since: at });
       if (this.publishedOf(kind).length) continue;
       const seed = DOCUMENT_SEEDS[kind];
-      const at = new Date(now).toISOString();
+      const system = systemText(kind);
       const version: DocumentVersion = {
         versionId: `dv_${randomBytes(6).toString('hex')}`,
         kind,
         number: 1,
-        title: seed.title,
-        body: seed.body,
+        // Kept as a proposal is (2026-12-08): "Nothing in it differs" then compares like with like.
+        title: system.title,
+        body: system.body,
         changeNote: seed.changeNote,
         askAgain: true,
         status: 'published',
@@ -138,6 +149,24 @@ export class DocumentsService implements OnApplicationBootstrap {
     return this.lineOf(kind, country).find((v) => v.status === 'proposed');
   }
 
+  /**
+   * THE SYSTEM'S OWN TEXT OF A GENERAL DOCUMENT, where the version in force no longer reads as it (2026-12-08, W2: a
+   * release that changes documents.seed.ts changed nothing a running server showed, and nothing told staff). Compared as
+   * a proposal is — titles trimmed, both bodies normalised — so line ends and trailing spaces are no difference. Nothing
+   * where the line has no version in force, or it reads as the system's. A country's own line has none: no seed is
+   * written for it. A version started from it is written and published like any other, by two different people.
+   */
+  systemTextIfDifferent(kind: DocumentKind): SystemText | undefined {
+    const current = this.currentOrNone(kind);
+    if (!current) return undefined;
+    const { title, body } = systemText(kind);
+    if (title === current.title.trim() && body === normaliseBody(current.body)) return undefined;
+    // Since when, only if noted for the text as it reads in this release (seed() notes it at every start).
+    const seen = this.systemSeen.get(kind);
+    const since = seen?.fingerprint === systemFingerprint(kind) ? seen.since : undefined;
+    return { title, body, ...(since ? { since } : {}) };
+  }
+
   /** The countries with a line of their own for any document — anything written, published or not. */
   countries(): string[] {
     return [...new Set(this.list().map((v) => v.country).filter((c): c is string => Boolean(c)))].sort();
@@ -159,7 +188,8 @@ export class DocumentsService implements OnApplicationBootstrap {
     if (!changeNote) throw new GlosError('FIELD_REQUIRED', 'Say what changed, and why: the history is read by it', { field: 'changeNote' });
     if (!writer.name?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say who you are — every version names the person who wrote it');
     const current = this.currentOrNone(kind, country);
-    if (current && title === current.title && body === current.body) throw new GlosError('INVALID_INPUT', 'Nothing in it differs from the published version', { field: 'body' });
+    // Both sides as a proposal is kept: a first version inserted before 2026-12-08 was kept exactly as written.
+    if (current && title === current.title.trim() && body === normaliseBody(current.body)) throw new GlosError('INVALID_INPUT', 'Nothing in it differs from the published version', { field: 'body' });
     const waiting = this.pending(kind, country);
     if (waiting) throw new GlosError('CONFLICT', `A new version written by ${waiting.writtenBy} is already waiting for a second person — publish or decline it first`);
     const version: DocumentVersion = {
@@ -293,6 +323,18 @@ export class DocumentsService implements OnApplicationBootstrap {
   private writerOf(version: DocumentVersion): Signer {
     return { name: version.writtenBy, key: this.writerKeys.get(version.versionId) };
   }
+}
+
+/** The system's own text of a document, as a proposal of it would be kept: the title trimmed, the body normalised. */
+function systemText(kind: DocumentKind): { title: string; body: string } {
+  const seed = DOCUMENT_SEEDS[kind];
+  return { title: seed.title.trim(), body: normaliseBody(seed.body) };
+}
+
+/** What a server notes of the system's text at a start, to tell when a release changed it: a hash of its title and body. */
+function systemFingerprint(kind: DocumentKind): string {
+  const { title, body } = systemText(kind);
+  return createHash('sha256').update(`${title}\n${body}`).digest('hex');
 }
 
 /** Line ends made one kind, and no trailing space or blank lines: two texts that read the same compare the same. */

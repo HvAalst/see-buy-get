@@ -4,8 +4,11 @@ import type { DocumentKind } from './documents.types';
  * THE FIRST VERSION OF EACH DOCUMENT, INSERTED WITH THE SYSTEM (the user, 2026-10-25: "the text can be drafted and
  * inserted but need cms from the staff console").
  *
- * Inserted once, when a server has no version of that document at all; from then on the text is staff's, changed in
- * the console and never by a release. Changing these lines changes only what a NEW server starts with.
+ * Inserted once, when a server has no version of that document at all; from then on the version in force is staff's,
+ * changed in the console and never by a release. Changing these lines changes what a NEW server starts with; on a
+ * running server, Terms and notices in the console says that the version in force reads otherwise than these lines,
+ * shows the difference, and starts a new version from them — written by one member of staff and published by a
+ * different one, like any other (2026-12-08).
  *
  * Every sentence says what the SeeBuyGet system does, as it worked on 25 October 2026 — the same rule the Your data
  * and Cookies pages were written to (2026-10-22), whose words these carry over. The terms of use were drafted from the

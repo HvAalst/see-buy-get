@@ -105,6 +105,19 @@ export class PublishedVersionLine {
   @ApiProperty() askAgain: boolean;
 }
 
+/**
+ * THE SYSTEM'S OWN TEXT of a general document (documents.seed.ts), as staff read it beside a version in force that no
+ * longer reads as it (2026-12-08, W2: a release changed the text a new server starts with, and nothing a running server
+ * showed said so). Kept as a proposal of it would be: the title trimmed, the body normalised. Its note is never carried:
+ * that note says what version 1 was.
+ */
+export interface SystemText {
+  title: string;
+  body: string;
+  /** Since when this server has had the system's text as it reads now: the first start after the release that changed it. */
+  since?: string;
+}
+
 /** One document in the set a sign-up agrees to: the version shown now, and the oldest one that still counts. */
 export class AgreementDocument {
   /** `terms`, or `terms@KE` for a country's own: what the agreement names it by. */

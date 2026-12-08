@@ -22,6 +22,7 @@ import {
   PublishedDocument,
   PublishedVersionLine,
   type DocumentKind,
+  type SystemText,
 } from '../../foundation/documents/documents.types';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { AgentService } from './agent.service';
@@ -45,6 +46,8 @@ interface StaffLine {
   pending?: DocumentVersion;
   /** The waiting version names a company of ours still in draft: it is published by the approval that switches it on. */
   heldFor?: { company: string; country: string };
+  /** The system's own text (documents.seed.ts), on a general line whose version in force no longer reads as it. */
+  system?: SystemText;
   versions: DocumentVersion[];
 }
 
@@ -164,6 +167,8 @@ export class DocumentsController {
       const current = this.documents.currentOrNone(kind, country);
       const pending = versions.find((v) => v.status === 'proposed');
       const held = pending ? this.countryTerms?.heldFor(pending) : undefined;
+      // A country's own line has no text of the system's: only a general one is inserted with it.
+      const system = country ? undefined : this.documents.systemTextIfDifferent(kind);
       return {
         key,
         kind,
@@ -172,6 +177,7 @@ export class DocumentsController {
         ...(current ? { current: { ...current, agreed: counts[current.number!] ?? 0 } } : {}),
         ...(pending ? { pending } : {}),
         ...(held && country ? { heldFor: { company: this.countryTerms!.nameOf(held), country } } : {}),
+        ...(system ? { system } : {}),
         versions,
       };
     };
