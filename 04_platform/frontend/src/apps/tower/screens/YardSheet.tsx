@@ -4,7 +4,7 @@ import { triggerDownload } from '../../../shared/download';
 import { useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { YardVisits, type DepotRow } from './DepotsScreen';
-import { YardStock } from './YardGate';
+import { YardStock, yardWho } from './YardGate';
 import { YardOffers, offersAnything } from './YardProfile';
 
 /** A vCard for one yard. Plain text, built here, so the file is exactly what the screen showed. */
@@ -75,7 +75,8 @@ export function YardSheet({
           <span class="cons__factk">{t('tower.depots.sheetHolding')}</span>
           <span class="cons__factv">
             {t('tower.depots.rowCounts', { said: yard.saidCount, inbound: yard.inboundCount })}
-            <span class="chint">{t('tower.depots.rowSaidBy', { by: yard.saidBy, d: yard.saidAt.slice(0, 10) })}</span>
+            {/* 2026-12-08 — a name only where the reader is given one; "SeeBuyGet staff" where staff listed it; else the yard itself. */}
+            <span class="chint">{t('tower.depots.rowSaidBy', { by: yardWho({ by: yard.saidBy, byStaff: yard.saidByStaff }, t, yard.placeLabel), d: yard.saidAt.slice(0, 10) })}</span>
           </span>
         </div>
         {yard.contact?.hours ? (

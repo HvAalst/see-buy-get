@@ -165,6 +165,8 @@ export const en = {
   // 2026-11-19 — confirmed by Mollie itself, not anybody's word (the payments plan, part 2b).
   'common.paidDirect.saidByMollie': 'Paid {amount}, confirmed by Mollie on {when}',
   'common.paidDirect.shipperMollie': 'Mollie confirmed you paid {amount}, on {when}.',
+  // 2026-12-08 — said in place of a name where SeeBuyGet staff did something for a company (the staff-names sweep, yards).
+  'common.seeBuyGetStaff': 'SeeBuyGet staff',
   'common.paidDirect.toast': 'Said: the shipper paid',
   'common.paidDirect.notYetPaid': 'Not paid yet',
   'common.paidDirect.back': 'Back',

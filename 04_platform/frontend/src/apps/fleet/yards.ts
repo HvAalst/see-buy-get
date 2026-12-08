@@ -1,4 +1,5 @@
 import type { Result, SbgClient } from '../../lib/sbg';
+import type { Translate } from '../../shared/i18n';
 
 /**
  * YARDS THAT HOLD EMPTY CONTAINERS, as a fleet sees them (2026-12-02 — the owner: "fix the weaknesses as recommended").
@@ -24,7 +25,10 @@ export interface Yard {
   country: string;
   note?: string;
   saidAt: string;
-  saidBy: string;
+  /** A fleet is handed no person's name: not the yard's people's, not staff's (2026-12-08). Kept optional for staff's own reads. */
+  saidBy?: string;
+  /** SeeBuyGet staff listed it for the yard: said as "SeeBuyGet staff", never a name. */
+  saidByStaff?: boolean;
   saidCount: number;
   inboundCount: number;
   status?: 'stated' | 'questioned' | 'confirmed';
@@ -95,6 +99,15 @@ export function yardsApi(sbg: SbgClient) {
 }
 
 export type YardsApi = ReturnType<typeof yardsApi>;
+
+/**
+ * 2026-12-08 — WHO LISTED A YARD, in the reader's language (the staff-names sweep, yards): "SeeBuyGet staff" where staff listed it
+ * for the yard; otherwise the yard itself. A fleet is never handed a person's name — not of staff, and not of the yard's people —
+ * so a name is said only where one came (staff reading).
+ */
+export function listedBy(yard: Pick<Yard, 'saidBy' | 'saidByStaff' | 'placeLabel'>, t: Translate): string {
+  return yard.saidBy ? yard.saidBy : yard.saidByStaff ? t('common.seeBuyGetStaff') : yard.placeLabel;
+}
 
 /** The number to ring, as a link a phone dials — or nothing where the yard gave none. */
 export function yardCall(yard: Pick<Yard, 'contact'>): string | null {

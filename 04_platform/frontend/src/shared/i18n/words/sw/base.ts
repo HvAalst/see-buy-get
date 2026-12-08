@@ -111,6 +111,7 @@ export const words: Record<string, string> = {
   "common.paidDirect.shipperOffice": "Kampuni ya magari ya msafirishaji inasema ulilipa {amount}, tarehe {when}.",
   "common.paidDirect.saidByMollie": "{amount} zimelipwa, imethibitishwa na Mollie tarehe {when}",
   "common.paidDirect.shipperMollie": "Mollie imethibitisha kwamba ulilipa {amount}, tarehe {when}.",
+  "common.seeBuyGetStaff": "wafanyakazi wa SeeBuyGet",
   "common.paidDirect.toast": "Imesemwa: mtumaji wa mzigo amelipa",
   "common.paidDirect.notYetPaid": "Bado haijalipwa",
   "common.paidDirect.back": "Rudi",

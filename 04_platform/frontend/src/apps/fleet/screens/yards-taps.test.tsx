@@ -4,7 +4,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../../shared/i18n';
 import { tap } from '../../../shared/taps';
-import { yardCall, type Yard, type YardsApi } from '../yards';
+import { listedBy, yardCall, type Yard, type YardsApi } from '../yards';
 import { YardsCard } from './YardsCard';
 
 /*
@@ -49,6 +49,23 @@ describe('yards with empty containers, in the Fleet app', () => {
     expect(yardCall(yard())).toBe('tel:+254712345678');
     expect(yardCall(yard({ contact: {} }))).toBeNull();
     expect(yardCall(yard({ contact: { phone: 'ask' } }))).toBeNull();
+  });
+
+  // 2026-12-08 — the staff-names sweep, yards: a fleet is handed no person's name, so the sheet says who listed it by side.
+  it('says a yard staff listed was listed by SeeBuyGet staff, and any other by the yard itself — never a person', async () => {
+    expect(listedBy(yard({ saidBy: undefined, saidByStaff: true }), t)).toBe(t('common.seeBuyGetStaff'));
+    expect(t('common.seeBuyGetStaff')).toBe('SeeBuyGet staff');
+    expect(listedBy(yard({ saidBy: undefined }), t)).toBe('Athi River empty yard');
+    await mount({ list: async () => ({ data: [yard({ saidBy: undefined, saidByStaff: true }), yard({ entityId: 'ent_other', placeLabel: 'Mombasa Road Yard', saidBy: undefined })] }) as never, visit: vi.fn() as never });
+    await tap(document.querySelector('[data-yard="ent_yard"]'));
+    expect(document.querySelector('.sheet')!.textContent).toContain(t('fleet.yards.saidBy', { by: t('common.seeBuyGetStaff'), d: '2026-11-20' }));
+    await act(async () => {
+      render(null, host);
+    });
+    document.body.innerHTML = '';
+    await mount({ list: async () => ({ data: [yard({ entityId: 'ent_other', placeLabel: 'Mombasa Road Yard', saidBy: undefined })] }) as never, visit: vi.fn() as never });
+    await tap(document.querySelector('[data-yard="ent_other"]'));
+    expect(document.querySelector('.sheet')!.textContent).toContain(t('fleet.yards.saidBy', { by: 'Mombasa Road Yard', d: '2026-11-20' }));
   });
 
   it('lists the yards, opens one with a button that rings it, and never prints the number', async () => {

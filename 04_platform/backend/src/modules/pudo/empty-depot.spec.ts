@@ -542,4 +542,51 @@ describe('a yard that says it holds empties', () => {
       expect(depots.registerOf(yardId).profile).toMatchObject({ lines: ['Maersk'], services: ['repair'] });
     });
   });
+
+  /*
+   * 2026-12-08 — WHOSE SIDE DID IT, KEPT WHEN IT IS WRITTEN (the staff-names sweep, yards): where SeeBuyGet staff act for a yard,
+   * every record they write says so, so each door can leave the name out for the yard and for everybody else (yard-shown.ts).
+   */
+  describe('whose side did it, kept when it is written', () => {
+    const T0 = Date.parse('2026-12-08T08:00:00.000Z');
+    const staff = { name: 'Amina Staff', byStaff: true };
+
+    it('staff acting for the yard mark every record they write; the name stays on the record, for staff', () => {
+      const listed = depots.declare(yardId, { placeLabel: 'Athi River empty yard', country: 'KE' }, staff, T0);
+      expect(listed).toMatchObject({ saidBy: 'Amina Staff', saidByStaff: true });
+      depots.say(yardId, 'CSQU3054383', { position: 'C-12' }, staff, T0);
+      depots.gateIn(yardId, { containerNo: 'TGHU7654320', condition: 'sound' }, staff, T0);
+      depots.gateOut(yardId, 'TGHU7654320', { condition: 'sound' }, staff, T0);
+      depots.setProfile(yardId, { services: ['repair'] }, staff, T0);
+      depots.visit(yardId, { id: otherYardId, name: 'Mombasa Road Yard' }, { found: 'nothing' }, T0);
+      const r = depots.confirm(yardId, staff, T0 + 1000);
+      expect(r.said).toEqual([expect.objectContaining({ containerNo: 'CSQU3054383', by: 'Amina Staff', byStaff: true })]);
+      expect(r.gate.map((m) => [m.dir, m.by, m.byStaff])).toEqual([
+        ['out', 'Amina Staff', true],
+        ['in', 'Amina Staff', true],
+      ]);
+      expect(r.profile).toMatchObject({ saidBy: 'Amina Staff', saidByStaff: true });
+      expect(r).toMatchObject({ confirmedBy: 'Amina Staff', confirmedByStaff: true });
+      expect(r.visits).toEqual([expect.objectContaining({ answeredBy: 'Amina Staff', answeredByStaff: true })]);
+      expect(depots.close(yardId, staff, T0 + 2000)).toMatchObject({ closedBy: 'Amina Staff', closedByStaff: true });
+    });
+
+    it('the yard’s own person marks nothing, and a later word by the yard takes the mark off', () => {
+      depots.declare(yardId, { placeLabel: 'Athi River empty yard', country: 'KE' }, 'Gate', T0);
+      depots.say(yardId, 'CSQU3054383', {}, staff, T0);
+      // The yard corrects the box staff said: the row is the yard's now.
+      depots.say(yardId, 'CSQU3054383', { position: 'C-12' }, { name: 'Gate', byStaff: false }, T0);
+      depots.visit(yardId, { id: otherYardId, name: 'Mombasa Road Yard' }, { found: 'closed' }, T0);
+      depots.confirm(yardId, staff, T0 + 1000);
+      depots.visit(yardId, { id: otherYardId, name: 'Mombasa Road Yard' }, { found: 'nothing' }, T0 + 2000);
+      const r = depots.confirm(yardId, 'Gate', T0 + 3000);
+      expect(depots.of(yardId)).not.toHaveProperty('saidByStaff');
+      expect(r.said[0]).toEqual(expect.objectContaining({ by: 'Gate' }));
+      expect(r.said[0]).not.toHaveProperty('byStaff');
+      expect(r).toMatchObject({ confirmedBy: 'Gate' });
+      expect(r).not.toHaveProperty('confirmedByStaff');
+      expect(r.visits[0]).toMatchObject({ answeredBy: 'Gate' });
+      expect(r.visits[0]).not.toHaveProperty('answeredByStaff');
+    });
+  });
 });

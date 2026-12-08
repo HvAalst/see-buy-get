@@ -59,7 +59,9 @@ export class DepotBoxSaidView {
   @ApiPropertyOptional() position?: string;
   @ApiPropertyOptional() note?: string;
   @ApiProperty() at: string;
-  @ApiProperty() by: string;
+  /** Who of the yard said it — absent where SeeBuyGet staff did (2026-12-08): the yard reads `byStaff` instead. */
+  @ApiPropertyOptional() by?: string;
+  @ApiPropertyOptional() byStaff?: boolean;
   /** The ISO 6346 size and type code, and how the standard's tables read it. */
   @ApiPropertyOptional() typeCode?: string;
   @ApiPropertyOptional() typeLabel?: string;
@@ -75,7 +77,9 @@ export class GateMoveView {
   @ApiProperty({ enum: ['in', 'out'] }) dir: string;
   @ApiProperty() containerNo: string;
   @ApiProperty() at: string;
-  @ApiProperty() by: string;
+  /** Who of the yard made the move — absent where SeeBuyGet staff did (2026-12-08): the yard reads `byStaff` instead. */
+  @ApiPropertyOptional() by?: string;
+  @ApiPropertyOptional() byStaff?: boolean;
   @ApiPropertyOptional() typeCode?: string;
   @ApiPropertyOptional() typeLabel?: string;
   @ApiPropertyOptional() line?: string;
@@ -107,7 +111,9 @@ export class YardProfileView {
   @ApiProperty({ type: [String] }) lifting: string[];
   @ApiProperty({ type: [String] }) trade: string[];
   @ApiProperty() saidAt: string;
-  @ApiProperty() saidBy: string;
+  /** Who of the yard said it: for the yard itself and staff only, and never a name of staff to the yard (2026-12-08). */
+  @ApiPropertyOptional() saidBy?: string;
+  @ApiPropertyOptional() saidByStaff?: boolean;
 }
 
 /** A visit a haulier announced to a yard (2026-12-02): to collect or to return, with the truck and the time. */
@@ -129,7 +135,9 @@ export class DepotArrivalView {
   @ApiProperty({ enum: ['asked', 'accepted', 'declined', 'done', 'cancelled'] }) state: string;
   @ApiProperty() askedAt: string;
   @ApiPropertyOptional() answeredAt?: string;
+  /** Who at the yard answered: for the yard and staff only, never the haulier, and never a name of staff to the yard (2026-12-08). */
   @ApiPropertyOptional() answeredBy?: string;
+  @ApiPropertyOptional() answeredByStaff?: boolean;
   @ApiPropertyOptional() reason?: string;
   @ApiPropertyOptional() closedAt?: string;
   /** Asked or accepted, and its time more than a day behind. Worked out on the read. */
@@ -165,7 +173,9 @@ export class DepotVisitView {
   @ApiPropertyOptional() note?: string;
   @ApiProperty() at: string;
   @ApiPropertyOptional() answeredAt?: string;
+  /** Who of the yard answered: for the yard itself and staff only, and never a name of staff to the yard (2026-12-08). */
   @ApiPropertyOptional() answeredBy?: string;
+  @ApiPropertyOptional() answeredByStaff?: boolean;
   @ApiPropertyOptional() old?: boolean;
 }
 
@@ -176,6 +186,7 @@ export class DepotRegisterView {
   @ApiProperty() answered90: number;
   @ApiPropertyOptional() confirmedAt?: string;
   @ApiPropertyOptional() confirmedBy?: string;
+  @ApiPropertyOptional() confirmedByStaff?: boolean;
   @ApiProperty() entityId: string;
   @ApiProperty() placeLabel: string;
   @ApiProperty() country: string;
@@ -210,7 +221,16 @@ export class DepotRow {
   @ApiPropertyOptional() note?: string;
   @ApiPropertyOptional() location?: Record<string, number>;
   @ApiProperty() saidAt: string;
-  @ApiProperty() saidBy: string;
+  /**
+   * Who listed it: for staff, and for the yard itself where its own person did (2026-12-08). Anybody else reads no name, only
+   * `saidByStaff` where SeeBuyGet staff listed it for the yard.
+   */
+  @ApiPropertyOptional() saidBy?: string;
+  @ApiPropertyOptional() saidByStaff?: boolean;
+  /** The yard said again that it holds empties; who did, on the same terms as `saidBy`. */
+  @ApiPropertyOptional() confirmedAt?: string;
+  @ApiPropertyOptional() confirmedBy?: string;
+  @ApiPropertyOptional() confirmedByStaff?: boolean;
   @ApiProperty() saidCount: number;
   @ApiProperty() derivedCount: number;
   @ApiProperty() inboundCount: number;

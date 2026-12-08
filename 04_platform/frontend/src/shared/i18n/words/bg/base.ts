@@ -111,6 +111,7 @@ export const words: Record<string, string> = {
   "common.paidDirect.shipperOffice": "Превозвачът казва, че сте платили {amount} на {when}.",
   "common.paidDirect.saidByMollie": "Платени {amount}, потвърдено от Mollie на {when}",
   "common.paidDirect.shipperMollie": "Mollie потвърди, че сте платили {amount} на {when}.",
+  "common.seeBuyGetStaff": "служителите на SeeBuyGet",
   "common.paidDirect.toast": "Казано: товародателят е платил",
   "common.paidDirect.notYetPaid": "Още не е платено",
   "common.paidDirect.back": "Назад",

@@ -7,6 +7,8 @@ import { NotificationService } from './notification.service';
 import { containerType } from './container-type';
 import { refused } from './notice-words/refuse';
 import { noticeOf, said } from './notice-words/say';
+import { handOf } from './hub-floor-shown';
+import type { YardHand } from './yard-shown';
 
 /**
  * 2026-12-02 — A PROFESSIONAL YARD, part 3: RELEASE AND VISIT (the owner: "professionalise the yard").
@@ -50,6 +52,8 @@ export interface DepotArrival {
   askedAt: string;
   answeredAt?: string;
   answeredBy?: string;
+  /** SeeBuyGet staff answered for the yard (2026-12-08): the name is staff's alone to read (yard-shown.ts). */
+  answeredByStaff?: true;
   /** The yard's own words for a no. */
   reason?: string;
   closedAt?: string;
@@ -125,12 +129,21 @@ export class DepotArrivalService {
   }
 
   /** THE YARD ANSWERS, once: yes, or no with its reason if it gives one. */
-  answer(yardId: string, id: string, input: { accept: boolean; reason?: string }, by: string, now = Date.now()): DepotArrival {
+  answer(yardId: string, id: string, input: { accept: boolean; reason?: string }, by: YardHand, now = Date.now()): DepotArrival {
     const arrival = this.ofThisYard(yardId, id);
     if (arrival.state !== 'asked') throw refused('INVALID_STATE', said('refuse.depotArrival.alreadyAnswered'));
     const reason = input.accept ? undefined : words(input.reason, 200);
     const at = new Date(now).toISOString();
-    const next: DepotArrival = { ...arrival, state: input.accept ? 'accepted' : 'declined', answeredAt: at, answeredBy: by, ...(reason ? { reason } : {}), ...(input.accept ? {} : { closedAt: at }) };
+    const hand = handOf(by);
+    const next: DepotArrival = {
+      ...arrival,
+      state: input.accept ? 'accepted' : 'declined',
+      answeredAt: at,
+      answeredBy: hand.name,
+      ...(hand.byStaff ? { answeredByStaff: true as const } : {}),
+      ...(reason ? { reason } : {}),
+      ...(input.accept ? {} : { closedAt: at }),
+    };
     this.arrivals.set(id, next);
     const fleet = arrival.byId.startsWith('did:');
     this.tell(fleet ? arrival.byId : this.entities.find(arrival.byId)?.did, 'yard_arrival_answered', input.accept ? 'depotArrival.accepted' : 'depotArrival.declined', next, fleet ? '/?go=sites' : '/?go=yard');

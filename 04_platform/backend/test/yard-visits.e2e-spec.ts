@@ -241,4 +241,90 @@ describe('a yard’s entry, questioned and answered, over the wire', () => {
     expect((await http().post(`/v1/sbg/depots/${yard}/gate/out`).set(gate).send({ containerNo: 'MSCU1234566', condition: 'sound', arrivalId: fourth.id }).expect(400)).body.detail).toMatch(/accepted can be ticked off/);
     expect((await http().get(`/v1/sbg/depots/${yard}/register`).set(gate).expect(200)).body.said).toHaveLength(1);
   });
+
+  /*
+   * 2026-12-08 — THE STAFF-NAMES SWEEP, YARDS: staff acting for a yard are named to staff alone. The yard reads its own people and
+   * "SeeBuyGet staff" (a side, never a name); another company or a fleet reads no person's name at all — not staff's, and not the
+   * yard's own people's.
+   */
+  it('staff acting for a yard are named to staff alone; the yard reads its own people; nobody else reads a name', async () => {
+    const yard = await company('Kitengela Empties');
+    const haulier = await company('Machakos Hauliers');
+    const as = (id: string, name: string) => ({ authorization: `Bearer ${app.get(AuthService).mintActorToken({ role: 'entity_admin', did: app.get(EntityService).get(id).did, tenant: id, actorName: name }).access_token}` });
+    const [own, office] = [as(yard, 'Gate Keeper'), as(haulier, 'Wanjiru')];
+    const fleet = app.get(FleetManagerService).register({
+      companyName: 'Kajiado Hauliers', contactPhone: '+254711000992', ownerFullName: 'K K', ownerNationalId: 'MGR-YARD-2', location: { lat: -1.28, lng: 36.82 },
+      requirements: { businessRegistrationNo: 'BRN-YARD-2', transportOperatorLicence: 'TOL-YARD-2', taxId: 'TAX-YARD-2' },
+    });
+    const fleetOffice = { authorization: `Bearer ${(await http().post('/v1/auth/token').send({ role: 'fleet_manager', did: fleet.did, tenant: fleet.did, type: 'client_credentials' }).expect(201)).body.access_token}` };
+    const STAFF = 'Amina Staffmember';
+
+    // Staff list the yard, say a box, gate one in, say what it offers.
+    expect((await http().post('/v1/sbg/depots').set(operator).send({ entityId: yard, placeLabel: 'Kitengela empty yard', country: 'KE', by: STAFF }).expect(201)).body).toMatchObject({ saidBy: STAFF, saidByStaff: true });
+    await http().post(`/v1/sbg/depots/${yard}/boxes`).set(operator).send({ containerNo: 'CSQU3054383', by: STAFF }).expect(201);
+    await http().post(`/v1/sbg/depots/${yard}/gate/in`).set(operator).send({ containerNo: 'TGHU7654320', condition: 'sound', by: STAFF }).expect(201);
+    await http().post(`/v1/sbg/depots/${yard}/profile`).set(operator).send({ services: ['repair'], by: STAFF }).expect(201);
+    // A haulier says it found nothing; staff answer for the yard. A visit announced, and staff accept it for the yard.
+    await http().post(`/v1/sbg/depots/${yard}/visits`).set(office).send({ found: 'nothing' }).expect(201);
+    const staffSees = (await http().post(`/v1/sbg/depots/${yard}/confirm`).set(operator).send({ by: STAFF }).expect(201)).body;
+    const at = new Date(Date.now() + 2 * 86_400_000).toISOString();
+    const asked = (await http().post(`/v1/sbg/depots/${yard}/arrivals`).set(office).send({ purpose: 'collect', truckPlate: 'KCA 1', at }).expect(201)).body;
+    expect((await http().post(`/v1/sbg/depots/${yard}/arrivals/${asked.id}/answer`).set(operator).send({ accept: true, by: STAFF }).expect(201)).body).toMatchObject({ answeredBy: STAFF, answeredByStaff: true });
+
+    // Staff read it whole.
+    expect(staffSees).toMatchObject({ confirmedBy: STAFF, said: [expect.objectContaining({ by: STAFF, byStaff: true }), expect.objectContaining({ by: STAFF, byStaff: true })], profile: { saidBy: STAFF }, visits: [expect.objectContaining({ answeredBy: STAFF })] });
+    expect(JSON.stringify((await http().get('/v1/sbg/depots').query({ q: 'Kitengela empty yard' }).set(operator).expect(200)).body.items)).toContain(STAFF);
+
+    // The yard reads "SeeBuyGet staff" — the side — wherever staff stood in, and never the name.
+    const register = (await http().get(`/v1/sbg/depots/${yard}/register`).set(own).expect(200)).body;
+    expect(JSON.stringify(register)).not.toContain(STAFF);
+    expect(register).toMatchObject({ confirmedByStaff: true, profile: { saidByStaff: true }, visits: [expect.objectContaining({ answeredByStaff: true })] });
+    expect(register.said.every((s: { byStaff?: boolean }) => s.byStaff)).toBe(true);
+    expect(register.gate).toEqual([expect.objectContaining({ dir: 'in', byStaff: true })]);
+    expect(JSON.stringify((await http().get(`/v1/sbg/depots/${yard}/gate`).set(own).expect(200)).body)).not.toContain(STAFF);
+    // A second visit, answered by the yard's own person: the yard reads that name back; staff's stays out.
+    const later = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    const asked2 = (await http().post(`/v1/sbg/depots/${yard}/arrivals`).set(office).send({ purpose: 'return', truckPlate: 'KCA 2', at: later }).expect(201)).body;
+    expect((await http().post(`/v1/sbg/depots/${yard}/arrivals/${asked2.id}/answer`).set(own).send({ accept: true }).expect(201)).body).toMatchObject({ answeredBy: 'Gate Keeper' });
+    const yardList = (await http().get(`/v1/sbg/depots/${yard}/arrivals`).set(own).expect(200)).body.items;
+    expect(yardList).toEqual([expect.objectContaining({ id: asked.id, answeredByStaff: true }), expect.objectContaining({ id: asked2.id, answeredBy: 'Gate Keeper' })]);
+    expect(JSON.stringify(yardList)).not.toContain(STAFF);
+    const ownRow = (await http().get('/v1/sbg/depots').query({ q: 'Kitengela empty yard' }).set(own).expect(200)).body.items[0];
+    expect(ownRow).toMatchObject({ saidByStaff: true });
+    expect(JSON.stringify(ownRow)).not.toContain(STAFF);
+
+    // The yard's own person says what it offers: the yard reads its own name back.
+    expect((await http().post(`/v1/sbg/depots/${yard}/profile`).set(own).send({ services: ['repair', 'storage'] }).expect(201)).body.profile).toMatchObject({ saidBy: 'Gate Keeper' });
+    expect((await http().get('/v1/sbg/depots').query({ q: 'Kitengela empty yard' }).set(own).expect(200)).body.items[0].profile).toMatchObject({ saidBy: 'Gate Keeper' });
+
+    // Another company and a fleet read the finder without any person's name: not staff's, not the yard's own people's.
+    for (const reader of [office, fleetOffice]) {
+      const row = (await http().get('/v1/sbg/depots').query({ q: 'Kitengela empty yard' }).set(reader).expect(200)).body.items[0];
+      expect(row).toMatchObject({ entityId: yard, saidByStaff: true, confirmedByStaff: true, status: 'confirmed' });
+      expect(row).not.toHaveProperty('saidBy');
+      expect(row).not.toHaveProperty('confirmedBy');
+      expect(row.profile).not.toHaveProperty('saidBy');
+      expect(row.visits[0]).not.toHaveProperty('answeredBy');
+      expect(JSON.stringify(row)).not.toContain(STAFF);
+      expect(JSON.stringify(row)).not.toContain('Gate Keeper');
+    }
+    // The answer to what a visitor found is the finder's row, as the finder hands it.
+    const told = (await http().post(`/v1/sbg/depots/${yard}/visits`).set(fleetOffice).send({ found: 'empties' }).expect(201)).body;
+    expect(told).not.toHaveProperty('saidBy');
+    expect(JSON.stringify(told)).not.toContain(STAFF);
+
+    // The haulier reads the yard's answer to its visit, never who gave it: not staff, not the yard's own person.
+    const mine = (await http().get('/v1/sbg/depot-arrivals/mine').set(office).expect(200)).body.items;
+    expect(mine).toEqual([expect.objectContaining({ id: asked.id, state: 'accepted', answeredByStaff: true }), expect.objectContaining({ id: asked2.id, state: 'accepted' })]);
+    expect(mine[0]).not.toHaveProperty('answeredBy');
+    expect(mine[1]).not.toHaveProperty('answeredBy');
+    expect(JSON.stringify(mine)).not.toContain('Gate Keeper');
+    // Called off by the haulier: the answer it is handed names nobody either.
+    const off = (await http().post(`/v1/sbg/depot-arrivals/${asked2.id}/cancel`).set(office).send({}).expect(201)).body;
+    expect(off).toMatchObject({ state: 'cancelled' });
+    expect(off).not.toHaveProperty('answeredBy');
+
+    // Closed by staff: marked too, and staff read their own close whole.
+    expect((await http().post(`/v1/sbg/depots/${yard}/close`).set(operator).send({ by: STAFF }).expect(201)).body).toMatchObject({ closedBy: STAFF, closedByStaff: true });
+  });
 });

@@ -221,6 +221,43 @@ describe('a yard’s gate and its stock by type', () => {
     expect(document.querySelector('[data-box-out]')).toBeNull();
   });
 
+  /*
+   * 2026-12-08 — the staff-names sweep, yards: the server hands the yard no name of staff and anybody else no person's name at
+   * all. Where staff stood in, the yard reads "SeeBuyGet staff" in its own language; its own people stay named.
+   */
+  it('the yard reads its own people by name, and "SeeBuyGet staff" where staff said a box or moved one through the gate', async () => {
+    const said = [
+      { containerNo: 'CSQU3054383', at: '2026-12-01T08:15:00.000Z', by: 'Gate' },
+      { containerNo: 'TGHU7654320', at: '2026-12-01T09:00:00.000Z', byStaff: true },
+    ];
+    const gate: GateMove[] = [{ ...MOVE, id: 'gm_2', containerNo: 'TGHU7654320', by: undefined, byStaff: true }, MOVE];
+    await mount({ name: 'Gate', entityId: YARD }, standIn({ depotRegister: async () => ({ data: register({ said, gate }) }) }));
+    const staffBox = document.querySelector('[data-yard-box="TGHU7654320"]')!;
+    expect(staffBox.textContent).toContain(t('tower.depots.saidBy', { by: t('common.seeBuyGetStaff'), d: '2026-12-01' }));
+    expect(document.querySelector('[data-yard-box="CSQU3054383"]')!.textContent).toContain(t('tower.depots.saidBy', { by: 'Gate', d: '2026-12-01' }));
+    const moves = [...document.querySelectorAll('[data-gate-book] [data-gate-move]')].map((m) => m.textContent ?? '');
+    expect(moves[0]).toContain(t('tower.depots.gateLine', { d: '2026-12-01 08:15', by: t('common.seeBuyGetStaff') }));
+    expect(moves[1]).toContain(t('tower.depots.gateLine', { d: '2026-12-01 08:15', by: 'Gate' }));
+    expect(document.body.textContent).not.toContain('undefined');
+  });
+
+  it('another company opening a yard reads who listed it by side — "SeeBuyGet staff", or the yard itself — and never a person', async () => {
+    const findDepots = async () => ({ data: { items: [row({ saidBy: undefined, saidByStaff: true }), row({ entityId: 'ent_other', placeLabel: 'Mombasa Road Yard', saidBy: undefined })] } });
+    await mount({ name: 'Juma', entityId: 'ent_haulier' }, standIn({ depotRegister: async () => ({ error: { title: 'Not found' } }), findDepots }));
+    await tap(withText(document, '.crow__name', 'Athi River empty yard')?.closest('button'));
+    await settle();
+    expect(document.querySelector('.sheet')?.textContent).toContain(t('tower.depots.rowSaidBy', { by: t('common.seeBuyGetStaff'), d: '2026-11-20' }));
+    await act(async () => {
+      render(null, host);
+    });
+    document.body.innerHTML = '';
+    await mount({ name: 'Juma', entityId: 'ent_haulier' }, standIn({ depotRegister: async () => ({ error: { title: 'Not found' } }), findDepots }));
+    await tap(withText(document, '.crow__name', 'Mombasa Road Yard')?.closest('button'));
+    await settle();
+    expect(document.querySelector('.sheet')?.textContent).toContain(t('tower.depots.rowSaidBy', { by: 'Mombasa Road Yard', d: '2026-11-20' }));
+    expect(document.querySelector('.sheet')?.textContent).not.toContain('undefined');
+  });
+
   it('the yard says what it offers: choices turn on and off, the lines are split at the commas, and the whole profile is sent', async () => {
     let held = register({ profile: { lines: ['Maersk'], services: ['repair'], lifting: [], trade: [] } });
     const depotProfile = vi.fn(async (_id: string, body: { lines: string[]; services: string[]; lifting: string[]; trade: string[] }) => {

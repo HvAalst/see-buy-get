@@ -111,6 +111,7 @@ export const words: Record<string, string> = {
   "common.paidDirect.shipperOffice": "የአጓጓዡ የተሽከርካሪ ድርጅት {when} {amount} እንደከፈሉ ገልጿል።",
   "common.paidDirect.saidByMollie": "{amount} ተከፍሏል፤ Mollie {when} አረጋግጧል",
   "common.paidDirect.shipperMollie": "Mollie {when} {amount} እንደከፈሉ አረጋግጧል።",
+  "common.seeBuyGetStaff": "SeeBuyGet ሠራተኞች",
   "common.paidDirect.toast": "ተገልጿል: ጭነት ላኪው ከፍሏል",
   "common.paidDirect.notYetPaid": "ገና አልተከፈለም",
   "common.paidDirect.back": "ይመለሱ",

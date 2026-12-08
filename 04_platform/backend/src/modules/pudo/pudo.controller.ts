@@ -138,8 +138,9 @@ import { FreightBoardResponse, FreightProposalsResponse, MarketResponse, MarketS
 import { MarketPulseService } from './market-pulse.service';
 import { CargoService } from './cargo.service';
 import { MediaService } from './media.service';
-import { EmptyDepot, EmptyDepotService } from './empty-depot.service';
+import { EmptyDepot, EmptyDepotService, type DepotRegister } from './empty-depot.service';
 import { DepotArrivalService } from './depot-arrival.service';
+import { arrivalShown, entryShown, gateBookShown, registerShown, yardReaderOf, type YardEntryShown, type YardReader } from './yard-shown';
 import { CONTACT_BASIS, ContactCardService } from './contact-card.service';
 import { CountryNoticeService } from './country-notice.service';
 import { JourneyPlanService } from './journey-plan.service';
@@ -2372,19 +2373,21 @@ export class SbgController {
    */
   @Roles('operator', 'entity_admin', 'business')
   @Post('depots')
-  declareDepot(@Body() dto: DeclareDepotDto, @Actor() actor: IntrospectionResult): EmptyDepot {
-    return this.depots.declare(
+  declareDepot(@Body() dto: DeclareDepotDto, @Actor() actor: IntrospectionResult): YardEntryShown<EmptyDepot> {
+    const depot = this.depots.declare(
       this.actingCompany(actor, dto.entityId),
       { placeLabel: dto.placeLabel, country: dto.country, location: dto.location as never, note: dto.note },
-      this.namedActor(actor, dto.by),
+      this.yardHand(actor, dto.by),
     );
+    return entryShown(depot, this.yardReader(actor, depot.entityId));
   }
 
   /** It stopped holding empties. Marked, never deleted — it held them last month. */
   @Roles('operator', 'entity_admin', 'business')
   @Post('depots/:entityId/close')
-  closeDepot(@Param('entityId') entityId: string, @Body() dto: ByDto, @Actor() actor: IntrospectionResult): EmptyDepot {
-    return this.depots.close(this.requireDepotKeeper(actor, entityId), this.namedActor(actor, dto.by));
+  closeDepot(@Param('entityId') entityId: string, @Body() dto: ByDto, @Actor() actor: IntrospectionResult): YardEntryShown<EmptyDepot> {
+    const yard = this.requireDepotKeeper(actor, entityId);
+    return entryShown(this.depots.close(yard, this.yardHand(actor, dto.by)), this.yardReader(actor, yard));
   }
 
   /**
@@ -2398,9 +2401,17 @@ export class SbgController {
   // 2026-12-02 — and a fleet: hauliers are the ones who drive to a yard, and their app had no way to find one.
   @Roles('operator', 'entity_admin', 'business', 'fleet_manager')
   @Get('depots')
-  findDepots(@Query('country') country?: string, @Query('q') q?: string, @Query('type') type?: string, @Query('line') line?: string, @Query('service') service?: string): DepotListResponse {
+  findDepots(
+    @Actor() actor: IntrospectionResult,
+    @Query('country') country?: string,
+    @Query('q') q?: string,
+    @Query('type') type?: string,
+    @Query('line') line?: string,
+    @Query('service') service?: string,
+  ): DepotListResponse {
     return {
-      items: this.depots.list({ country, text: q, type, line, service }) as never,
+      // 2026-12-08 — each row as the one asking reads it: staff whole; the yard its own people's names; anybody else none (yard-shown.ts).
+      items: this.depots.list({ country, text: q, type, line, service }).map((d) => entryShown(d, this.yardReader(actor, d.entityId))) as never,
       basis: 'Alphabetical by name, never ranked. Each yard’s counts are its own claim and our own derivation, kept apart.',
     };
   }
@@ -2414,7 +2425,8 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Get('depots/:entityId/register')
   depotRegister(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult): DepotRegisterView {
-    return this.depots.registerOf(this.requireDepotKeeper(actor, entityId)) as never;
+    const yard = this.requireDepotKeeper(actor, entityId);
+    return this.registerFor(this.depots.registerOf(yard), actor);
   }
 
   /**
@@ -2427,12 +2439,13 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('depots/:entityId/boxes')
   depotSays(@Param('entityId') entityId: string, @Body() dto: DepotBoxDto, @Actor() actor: IntrospectionResult): DepotRegisterView {
-    return this.depots.say(
+    const register = this.depots.say(
       this.requireDepotKeeper(actor, entityId),
       dto.containerNo,
       { position: dto.position, note: dto.note, typeCode: dto.typeCode, line: dto.line, condition: dto.condition },
-      this.namedActor(actor, dto.by),
-    ) as never;
+      this.yardHand(actor, dto.by),
+    );
+    return this.registerFor(register, actor);
   }
 
   /**
@@ -2446,9 +2459,9 @@ export class SbgController {
     const yard = this.requireDepotKeeper(actor, entityId);
     // Made for an announced visit: asked first whether that visit may be ticked off, and ticked off once the box is in.
     if (dto.arrivalId) this.depotArrivals.requireAccepted(yard, dto.arrivalId);
-    const register = this.depots.gateIn(yard, { ...dto, photoRefs: this.gatePhotos(dto, actor) }, this.namedActor(actor, dto.by));
+    const register = this.depots.gateIn(yard, { ...dto, photoRefs: this.gatePhotos(dto, actor) }, this.yardHand(actor, dto.by));
     if (dto.arrivalId) this.depotArrivals.done(yard, dto.arrivalId);
-    return register as never;
+    return this.registerFor(register, actor);
   }
 
   /** …and goes out: only a box standing here, with its state at the gate and who took it. */
@@ -2457,9 +2470,9 @@ export class SbgController {
   depotGateOut(@Param('entityId') entityId: string, @Body() dto: DepotGateDto, @Actor() actor: IntrospectionResult): DepotRegisterView {
     const yard = this.requireDepotKeeper(actor, entityId);
     if (dto.arrivalId) this.depotArrivals.requireAccepted(yard, dto.arrivalId);
-    const register = this.depots.gateOut(yard, dto.containerNo, { ...dto, photoRefs: this.gatePhotos(dto, actor) }, this.namedActor(actor, dto.by));
+    const register = this.depots.gateOut(yard, dto.containerNo, { ...dto, photoRefs: this.gatePhotos(dto, actor) }, this.yardHand(actor, dto.by));
     if (dto.arrivalId) this.depotArrivals.done(yard, dto.arrivalId);
-    return register as never;
+    return this.registerFor(register, actor);
   }
 
   /** The photographs a gate move may cite: ones the caller sent and we hold, tied to the box. Refused before the move is written. */
@@ -2475,7 +2488,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('depots/:entityId/profile')
   depotProfile(@Param('entityId') entityId: string, @Body() dto: DepotProfileDto, @Actor() actor: IntrospectionResult): DepotRegisterView {
-    return this.depots.setProfile(this.requireDepotKeeper(actor, entityId), dto, this.namedActor(actor, dto.by)) as never;
+    return this.registerFor(this.depots.setProfile(this.requireDepotKeeper(actor, entityId), dto, this.yardHand(actor, dto.by)), actor);
   }
 
   /**
@@ -2486,49 +2499,57 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business', 'fleet_manager')
   @Post('depots/:entityId/arrivals')
   announceArrival(@Param('entityId') entityId: string, @Body() dto: DepotArrivalDto, @Actor() actor: IntrospectionResult): DepotArrivalView {
-    return this.depotArrivals.announce(entityId, this.visitorOf(actor, dto.entityId), dto) as never;
+    const asked = this.depotArrivals.announce(entityId, this.visitorOf(actor, dto.entityId), dto);
+    return arrivalShown(asked, this.yardReader(actor, asked.yardId)) as never;
   }
 
   /** The visits announced to this yard — the yard's own, and an operator's. */
   @Roles('operator', 'entity_admin', 'business')
   @Get('depots/:entityId/arrivals')
   yardArrivals(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult): DepotArrivalList {
-    return { items: this.depotArrivals.forYard(this.requireDepotKeeper(actor, entityId)) as never };
+    const yard = this.requireDepotKeeper(actor, entityId);
+    const reader = this.yardReader(actor, yard);
+    return { items: this.depotArrivals.forYard(yard).map((a) => arrivalShown(a, reader)) as never };
   }
 
   /** The yard accepts or declines, once. The haulier is told. */
   @Roles('operator', 'entity_admin', 'business')
   @Post('depots/:entityId/arrivals/:arrivalId/answer')
   answerArrival(@Param('entityId') entityId: string, @Param('arrivalId') arrivalId: string, @Body() dto: DepotArrivalAnswerDto, @Actor() actor: IntrospectionResult): DepotArrivalView {
-    return this.depotArrivals.answer(this.requireDepotKeeper(actor, entityId), arrivalId, { accept: dto.accept, reason: dto.reason }, this.namedActor(actor, dto.by)) as never;
+    const yard = this.requireDepotKeeper(actor, entityId);
+    return arrivalShown(this.depotArrivals.answer(yard, arrivalId, { accept: dto.accept, reason: dto.reason }, this.yardHand(actor, dto.by)), this.yardReader(actor, yard)) as never;
   }
 
   /** The gate ticks a visit off: the truck has been. It moves no box — the gate book does that. */
   @Roles('operator', 'entity_admin', 'business')
   @Post('depots/:entityId/arrivals/:arrivalId/done')
   arrivalDone(@Param('entityId') entityId: string, @Param('arrivalId') arrivalId: string, @Actor() actor: IntrospectionResult): DepotArrivalView {
-    return this.depotArrivals.done(this.requireDepotKeeper(actor, entityId), arrivalId) as never;
+    const yard = this.requireDepotKeeper(actor, entityId);
+    return arrivalShown(this.depotArrivals.done(yard, arrivalId), this.yardReader(actor, yard)) as never;
   }
 
   /** What the caller's own company or fleet has announced, at any yard. */
   @Roles('operator', 'entity_admin', 'business', 'fleet_manager')
   @Get('depot-arrivals/mine')
   myArrivals(@Actor() actor: IntrospectionResult, @Query('entityId') entityId?: string): DepotArrivalList {
-    return { items: this.depotArrivals.forWho(this.visitorOf(actor, entityId).id) as never };
+    // 2026-12-08 — the haulier reads the yard's answer, never who at the yard (or of staff) gave it (yard-shown.ts).
+    return { items: this.depotArrivals.forWho(this.visitorOf(actor, entityId).id).map((a) => arrivalShown(a, this.yardReader(actor, a.yardId))) as never };
   }
 
   /** The haulier calls its own visit off. Somebody else's is not found. The yard is told. */
   @Roles('operator', 'entity_admin', 'business', 'fleet_manager')
   @Post('depot-arrivals/:arrivalId/cancel')
   cancelArrival(@Param('arrivalId') arrivalId: string, @Body() dto: ByDto, @Actor() actor: IntrospectionResult): DepotArrivalView {
-    return this.depotArrivals.cancel(arrivalId, this.visitorOf(actor, dto.entityId).id) as never;
+    const off = this.depotArrivals.cancel(arrivalId, this.visitorOf(actor, dto.entityId).id);
+    return arrivalShown(off, this.yardReader(actor, off.yardId)) as never;
   }
 
   /** ONE MONTH OF THE GATE BOOK — the yard's own, and an operator's. */
   @Roles('operator', 'entity_admin', 'business')
   @Get('depots/:entityId/gate')
   depotGate(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult, @Query('month') month?: string): GateBookView {
-    return this.depots.gateBook(this.requireDepotKeeper(actor, entityId), month) as never;
+    const yard = this.requireDepotKeeper(actor, entityId);
+    return gateBookShown(this.depots.gateBook(yard, month), this.yardReader(actor, yard)) as never;
   }
 
   /** One photograph the gate book cites. Not found, rather than forbidden, where this yard's book does not cite it. */
@@ -2547,7 +2568,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Delete('depots/:entityId/boxes/:containerNo')
   depotGone(@Param('entityId') entityId: string, @Param('containerNo') containerNo: string, @Actor() actor: IntrospectionResult): DepotRegisterView {
-    return this.depots.gone(this.requireDepotKeeper(actor, entityId), containerNo) as never;
+    return this.registerFor(this.depots.gone(this.requireDepotKeeper(actor, entityId), containerNo), actor);
   }
 
   /**
@@ -2558,8 +2579,10 @@ export class SbgController {
   @Post('depots/:entityId/visits')
   depotVisit(@Param('entityId') entityId: string, @Body() dto: DepotVisitDto, @Actor() actor: IntrospectionResult): DepotRow {
     const register = this.depots.visit(entityId, this.visitorOf(actor, dto.entityId), { found: dto.found, note: dto.note });
-    // The visitor is answered with the finder's row, never the yard's register: that list of boxes is the yard's own.
-    return this.depots.list().find((d) => d.entityId === register.entityId) as never;
+    // The visitor is answered with the finder's row, never the yard's register: that list of boxes is the yard's own. As the
+    // finder hands it (2026-12-08): no name of the yard's people or of staff for anybody but staff (yard-shown.ts).
+    const row = this.depots.list().find((d) => d.entityId === register.entityId);
+    return (row ? entryShown(row, this.yardReader(actor, row.entityId)) : row) as never;
   }
 
   /** Who is saying what they found: a fleet under its own name, a company under its own, staff for the company they name. */
@@ -2577,7 +2600,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('depots/:entityId/confirm')
   depotConfirm(@Param('entityId') entityId: string, @Body() dto: ByDto, @Actor() actor: IntrospectionResult): DepotRegisterView {
-    return this.depots.confirm(this.requireDepotKeeper(actor, entityId), this.namedActor(actor, dto.by)) as never;
+    return this.registerFor(this.depots.confirm(this.requireDepotKeeper(actor, entityId), this.yardHand(actor, dto.by)), actor);
   }
 
   /** A yard's own register is the yard's, and network staff may act on it by naming which yard. */
@@ -2586,6 +2609,25 @@ export class SbgController {
     const own = this.actingCompany(actor, entityId);
     if (own !== entityId) throw refused('FORBIDDEN', said('refuse.controller.aYardSRegisterIsIts'));
     return own;
+  }
+
+  /**
+   * 2026-12-08 — who acts at a yard, as the record keeps it: their name, and staff marked where an operator stands in for the yard
+   * (the staff-names sweep, yards). Refused before anything is written where the sign-in carries no name, as before.
+   */
+  private yardHand(actor: IntrospectionResult, typed?: string): { name: string; byStaff?: true } {
+    const name = this.namedActor(actor, typed);
+    return actor?.role === 'operator' ? { name, byStaff: true } : { name };
+  }
+
+  /** 2026-12-08 — who reads this yard's record: staff, the yard's own company, or anybody else (a company, a fleet, a haulier). */
+  private yardReader(actor: IntrospectionResult | undefined, yardId: string): YardReader {
+    return yardReaderOf(actor, yardId, actor?.role === 'operator' ? undefined : actingTenant(actor));
+  }
+
+  /** 2026-12-08 — a yard's register as the one asking reads it: staff whole; the yard without the names of staff (registerShown). */
+  private registerFor(register: DepotRegister, actor: IntrospectionResult): DepotRegisterView {
+    return registerShown(register, this.yardReader(actor, register.entityId)) as never;
   }
 
   /* ------------------------------ CL6 — what an agent says they clear, and finding one -- */

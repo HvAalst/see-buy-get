@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { AuthImage } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { useT, type Translate } from '../../../shared/i18n';
 import { downscaleImage } from '../../../shared/media';
 import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { ConsolePick } from '../ConsolePick';
@@ -35,7 +35,9 @@ export interface GateMove {
   dir: 'in' | 'out';
   containerNo: string;
   at: string;
-  by: string;
+  /** Who of the yard made the move: absent where SeeBuyGet staff did, for anybody but staff (2026-12-08). */
+  by?: string;
+  byStaff?: boolean;
   typeCode?: string;
   typeLabel?: string;
   line?: string;
@@ -51,6 +53,15 @@ export interface GateMove {
 export interface BoxType {
   code: string;
   label: string;
+}
+
+/**
+ * 2026-12-08 — WHO DID IT AT A YARD, in the reader's language (the staff-names sweep, yards): the name where the reader is given
+ * one (staff, or the yard reading its own people); "SeeBuyGet staff" where staff stood in for the yard and no name came; and
+ * otherwise `fallback` — for another company, the yard itself, since the server hands it no person's name at all.
+ */
+export function yardWho(o: { by?: string; byStaff?: boolean }, t: Translate, fallback = ''): string {
+  return o.by ? o.by : o.byStaff ? t('common.seeBuyGetStaff') : fallback;
 }
 
 export interface GateBody {
@@ -343,7 +354,7 @@ export function GateBook({
             t('tower.depots.csv.by'),
             t('tower.depots.csv.photos'),
           ],
-          all.map((m) => [m.at, t(`tower.depots.gate.${m.dir}` as never), m.containerNo, typeSaid(m, ''), m.line, t(`tower.depots.cond.${m.condition}` as never), m.truckPlate, m.driverName, m.party, m.note, m.by, m.photoRefs.length]),
+          all.map((m) => [m.at, t(`tower.depots.gate.${m.dir}` as never), m.containerNo, typeSaid(m, ''), m.line, t(`tower.depots.cond.${m.condition}` as never), m.truckPlate, m.driverName, m.party, m.note, yardWho(m, t), m.photoRefs.length]),
         ),
     );
   };
@@ -365,7 +376,7 @@ export function GateBook({
                 <span class={`ctag ${m.dir === 'in' ? 'ctag--quiet' : 'ctag--warn'}`}>{t(`tower.depots.gate.${m.dir}` as never)}</span>
               </span>
               <span class="cons__factv">
-                {t('tower.depots.gateLine', { d: m.at.slice(0, 16).replace('T', ' '), by: m.by })} · {t(`tower.depots.cond.${m.condition}` as never)}
+                {t('tower.depots.gateLine', { d: m.at.slice(0, 16).replace('T', ' '), by: yardWho(m, t) })} · {t(`tower.depots.cond.${m.condition}` as never)}
                 <span class="chint">
                   {[
                     typeSaid(m, ''),

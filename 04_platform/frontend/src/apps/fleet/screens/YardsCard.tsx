@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Button, Card, ErrorNote, Icon, Listing, Note, Pill, Sheet } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgClient } from '../../../lib/sbg';
-import { yardCall, yardsApi, type Yard, type YardArrival, type YardArrivalBody, type YardsApi } from '../yards';
+import { listedBy, yardCall, yardsApi, type Yard, type YardArrival, type YardArrivalBody, type YardsApi } from '../yards';
 import { YardVisitPlan } from './YardVisitPlan';
 
 /**
@@ -129,7 +129,7 @@ function YardSheet({
   return (
     <Sheet open onClose={onClose} title={yard.placeLabel}>
       <p>{t('fleet.yards.counts', { said: yard.saidCount, inbound: yard.inboundCount })}</p>
-      <p class="hint">{t('fleet.yards.saidBy', { by: yard.saidBy, d: yard.saidAt.slice(0, 10) })}</p>
+      <p class="hint">{t('fleet.yards.saidBy', { by: listedBy(yard, t), d: yard.saidAt.slice(0, 10) })}</p>
       {(yard.stock ?? []).length ? (
         <ul class="rows" data-yard-stock>
           {(yard.stock ?? []).map((s) => (

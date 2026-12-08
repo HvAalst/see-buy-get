@@ -84,6 +84,18 @@ describe('a visit announced to a yard', () => {
     expect(() => arrivals.done('ent_other', a.id)).toThrow(/no such visit/);
   });
 
+  // 2026-12-08 — the staff-names sweep, yards: staff answering for the yard is kept with the answer, so no door names them (yard-shown.ts).
+  it('an answer staff gave for the yard says so; the yard’s own answer does not; the told words name nobody', () => {
+    const a = arrivals.announce('ent_yard', haulier, coming(), T0);
+    const b = arrivals.announce('ent_yard', haulier, coming({ truckPlate: 'KDA 7' }), T0);
+    told.length = 0;
+    expect(arrivals.answer('ent_yard', a.id, { accept: true }, { name: 'Amina Staff', byStaff: true }, T0 + HOUR)).toMatchObject({ answeredBy: 'Amina Staff', answeredByStaff: true });
+    expect(arrivals.answer('ent_yard', b.id, { accept: true }, 'Gate', T0 + HOUR)).not.toHaveProperty('answeredByStaff');
+    expect(arrivals.forWho('ent_haulier', T0).find((x) => x.id === a.id)).toMatchObject({ answeredByStaff: true });
+    expect(told).toHaveLength(2);
+    expect(JSON.stringify(told)).not.toContain('Amina Staff');
+  });
+
   it('the gate ticks off only a visit the yard accepted', () => {
     const a = arrivals.announce('ent_yard', haulier, coming(), T0);
     expect(() => arrivals.done('ent_yard', a.id, T0)).toThrow(/accepted can be ticked off/);

@@ -11,6 +11,8 @@ import type { GeoPoint } from './pudo.types';
 import { refused } from './notice-words/refuse';
 import { noticeOf, said } from './notice-words/say';
 import { NotificationService } from './notification.service';
+import { byOf, handOf } from './hub-floor-shown';
+import type { YardHand } from './yard-shown';
 
 /**
  * A YARD THAT WANTS TO BE FINDABLE — Y4, and the user's own shape for it:
@@ -52,12 +54,16 @@ export interface EmptyDepot {
   note?: string;
   saidAt: string;
   saidBy: string;
+  /** SeeBuyGet staff listed it for the yard (2026-12-08): the name is staff's alone to read (yard-shown.ts). */
+  saidByStaff?: true;
   /** Kept rather than deleted: a yard that stopped holding empties still held them last month. */
   closedAt?: string;
   closedBy?: string;
+  closedByStaff?: true;
   /** The yard said again that it holds empties, over what a visitor found (2026-12-02). */
   confirmedAt?: string;
   confirmedBy?: string;
+  confirmedByStaff?: true;
 }
 
 /**
@@ -88,6 +94,8 @@ export interface DepotVisit {
   /** Set when the yard said again that it holds empties: this account no longer questions the entry. */
   answeredAt?: string;
   answeredBy?: string;
+  /** SeeBuyGet staff said it again for the yard (2026-12-08). */
+  answeredByStaff?: true;
   /** Worked out on each read, never stored: older than VISIT_COUNTS_DAYS and unanswered, so it no longer questions the entry. */
   old?: boolean;
 }
@@ -120,6 +128,8 @@ export interface DepotBoxSaid {
   note?: string;
   at: string;
   by: string;
+  /** SeeBuyGet staff said it for the yard (2026-12-08). */
+  byStaff?: true;
   /** The ISO 6346 size and type painted on the box (45G1). Selected from the standard's tables, never invented. */
   typeCode?: string;
   /** Read out of the tables on each read, never stored. */
@@ -160,6 +170,8 @@ export interface YardProfile {
   trade: string[];
   saidAt: string;
   saidBy: string;
+  /** SeeBuyGet staff said it for the yard (2026-12-08). */
+  saidByStaff?: true;
 }
 
 /** One move through the yard's gate. Written once, never changed. */
@@ -169,6 +181,8 @@ export interface GateMove {
   containerNo: string;
   at: string;
   by: string;
+  /** SeeBuyGet staff made the move for the yard (2026-12-08). */
+  byStaff?: true;
   typeCode?: string;
   typeLabel?: string;
   line?: string;
@@ -246,6 +260,7 @@ export interface DepotRegister {
   answered90: number;
   confirmedAt?: string;
   confirmedBy?: string;
+  confirmedByStaff?: true;
 }
 
 export const DEPOT_BASIS =
@@ -276,8 +291,9 @@ export class EmptyDepotService {
    * A yard opts in. A CLAIM, exactly as a clearing agent's advertisement is a claim: attributed, dated,
    * and never checked, because there is nothing to check it against — we run no yards.
    */
-  declare(entityId: string, input: { placeLabel: string; country: string; location?: GeoPoint; note?: string }, by: string, now = Date.now()): EmptyDepot {
+  declare(entityId: string, input: { placeLabel: string; country: string; location?: GeoPoint; note?: string }, by: YardHand, now = Date.now()): EmptyDepot {
     const company = this.entities.get(entityId);
+    const hand = handOf(by);
     const placeLabel = input.placeLabel?.trim();
     if (!placeLabel) throw refused('FIELD_REQUIRED', said('refuse.emptyDepot.sayWhatTheYardIs'));
     const country = input.country?.trim().toUpperCase();
@@ -289,7 +305,8 @@ export class EmptyDepotService {
       ...(input.location ? { location: input.location } : {}),
       ...(input.note?.trim() ? { note: input.note.trim().slice(0, 600) } : {}),
       saidAt: new Date(now).toISOString(),
-      saidBy: by,
+      saidBy: hand.name,
+      ...(hand.byStaff ? { saidByStaff: true as const } : {}),
       // Re-declaring RE-OPENS: the new record carries no closedAt, and a yard that comes back is the same
       // yard under the same company — its boxes and its history are where it left them.
     };
@@ -298,10 +315,13 @@ export class EmptyDepotService {
   }
 
   /** It stopped holding empties. Kept and marked, never deleted — it held them last month. */
-  close(entityId: string, by: string, now = Date.now()): EmptyDepot {
+  close(entityId: string, by: YardHand, now = Date.now()): EmptyDepot {
     const depot = this.require(entityId);
+    const hand = handOf(by);
     depot.closedAt = new Date(now).toISOString();
-    depot.closedBy = by;
+    depot.closedBy = hand.name;
+    if (hand.byStaff) depot.closedByStaff = true;
+    else delete depot.closedByStaff;
     this.depots.set(entityId, depot);
     return depot;
   }
@@ -385,8 +405,9 @@ export class EmptyDepotService {
    * THE YARD SAYS WHAT IT OFFERS. The whole profile each time: what is left out is no longer offered. A word that is
    * not on a list is refused, and nothing is kept — a profile that silently dropped a word would say less than the yard did.
    */
-  setProfile(entityId: string, input: { lines?: string[]; services?: string[]; lifting?: string[]; trade?: string[] }, by: string, now = Date.now()): DepotRegister {
+  setProfile(entityId: string, input: { lines?: string[]; services?: string[]; lifting?: string[]; trade?: string[] }, by: YardHand, now = Date.now()): DepotRegister {
     this.require(entityId);
+    const hand = handOf(by);
     const chosen = (given: string[] | undefined, known: readonly string[]): string[] => {
       const list = [...new Set((given ?? []).map((w) => w.trim()).filter(Boolean))];
       const stranger = list.find((w) => !known.includes(w));
@@ -402,13 +423,14 @@ export class EmptyDepotService {
       const line = raw.trim().slice(0, 40);
       if (line && !lines.some((l) => l.toLowerCase() === line.toLowerCase())) lines.push(line);
     }
-    this.profiles.set(entityId, { lines: lines.slice(0, 20), services, lifting, trade, saidAt: new Date(now).toISOString(), saidBy: by });
+    this.profiles.set(entityId, { lines: lines.slice(0, 20), services, lifting, trade, saidAt: new Date(now).toISOString(), saidBy: hand.name, ...(hand.byStaff ? { saidByStaff: true as const } : {}) });
     return this.registerOf(entityId, now);
   }
 
   /** The yard says a box is standing there — one entry per box, so saying it twice is a correction. */
-  say(entityId: string, rawNo: string, input: { position?: string; note?: string; typeCode?: string; line?: string; condition?: string }, by: string, now = Date.now()): DepotRegister {
+  say(entityId: string, rawNo: string, input: { position?: string; note?: string; typeCode?: string; line?: string; condition?: string }, by: YardHand, now = Date.now()): DepotRegister {
     this.require(entityId);
+    const hand = handOf(by);
     const parsed = parseContainerNo(rawNo);
     if (!parsed.ok) throw refused('VALIDATION_FAILED', containerNoWhySaid(parsed));
     // A correction keeps what it does not mention: the type, whose it is, its state and when it was gated in.
@@ -427,7 +449,7 @@ export class EmptyDepotService {
       ...(input.position?.trim() ? { position: input.position.trim().slice(0, 60) } : {}),
       ...(input.note?.trim() ? { note: input.note.trim().slice(0, 300) } : {}),
       at: new Date(now).toISOString(),
-      by,
+      ...byOf(hand),
     });
     this.said.set(entityId, rows);
     return this.registerOf(entityId, now);
@@ -472,8 +494,9 @@ export class EmptyDepotService {
    * GATE IN. Refused before anything is written: a number that fails its check digit, a type the standard does not
    * hold, no state said, or a box already standing here (it cannot come in twice without going out).
    */
-  gateIn(entityId: string, input: GateInInput, by: string, now = Date.now()): DepotRegister {
+  gateIn(entityId: string, input: GateInInput, by: YardHand, now = Date.now()): DepotRegister {
     const depot = this.require(entityId);
+    const who = byOf(handOf(by));
     if (depot.closedAt) throw refused('INVALID_STATE', said('refuse.emptyDepot.yardIsClosed'));
     const parsed = parseContainerNo(input.containerNo);
     if (!parsed.ok) throw refused('VALIDATION_FAILED', containerNoWhySaid(parsed));
@@ -490,7 +513,7 @@ export class EmptyDepotService {
       {
         dir: 'in',
         containerNo: parsed.containerNo,
-        by,
+        ...who,
         ...(typeCode ? { typeCode } : {}),
         ...(line ? { line } : {}),
         condition,
@@ -500,14 +523,15 @@ export class EmptyDepotService {
       },
       now,
     );
-    rows.push({ containerNo: parsed.containerNo, ...(typeCode ? { typeCode } : {}), ...(line ? { line } : {}), condition, ...(position ? { position } : {}), at, by, gatedInAt: at });
+    rows.push({ containerNo: parsed.containerNo, ...(typeCode ? { typeCode } : {}), ...(line ? { line } : {}), condition, ...(position ? { position } : {}), at, ...who, gatedInAt: at });
     this.said.set(entityId, rows);
     return this.registerOf(entityId, now);
   }
 
   /** GATE OUT. Only a box standing here can leave; what it is and whose it is are carried from its entry. */
-  gateOut(entityId: string, rawNo: string, input: GateOutInput, by: string, now = Date.now()): DepotRegister {
+  gateOut(entityId: string, rawNo: string, input: GateOutInput, by: YardHand, now = Date.now()): DepotRegister {
     this.require(entityId);
+    const who = byOf(handOf(by));
     const containerNo = normaliseContainerNo(rawNo);
     const rows = [...(this.said.get(entityId) ?? [])];
     const standing = rows.find((r) => r.containerNo === containerNo);
@@ -519,7 +543,7 @@ export class EmptyDepotService {
       {
         dir: 'out',
         containerNo,
-        by,
+        ...who,
         ...(standing.typeCode ? { typeCode: standing.typeCode } : {}),
         ...(standing.line ? { line: standing.line } : {}),
         condition,
@@ -634,17 +658,21 @@ export class EmptyDepotService {
    * THE YARD'S LAST WORD: it holds empties, said again. Every account not yet answered is marked answered — kept, with
    * who answered and when — and the entry's status is the yard's own again.
    */
-  confirm(entityId: string, by: string, now = Date.now()): DepotRegister {
+  confirm(entityId: string, by: YardHand, now = Date.now()): DepotRegister {
     const depot = this.require(entityId);
     if (depot.closedAt) throw refused('INVALID_STATE', said('refuse.emptyDepot.closedYardConfirms'));
+    const hand = handOf(by);
+    const staff = hand.byStaff ? { answeredByStaff: true as const } : {};
     const at = new Date(now).toISOString();
     depot.confirmedAt = at;
-    depot.confirmedBy = by;
+    depot.confirmedBy = hand.name;
+    if (hand.byStaff) depot.confirmedByStaff = true;
+    else delete depot.confirmedByStaff;
     this.depots.set(entityId, depot);
     const before = this.visits.get(entityId) ?? [];
     this.visits.set(
       entityId,
-      before.map((v) => (v.answeredAt || !questions(v) ? v : { ...v, answeredAt: at, answeredBy: by })),
+      before.map((v) => (v.answeredAt || !questions(v) ? v : { ...v, answeredAt: at, answeredBy: hand.name, ...staff })),
     );
     const fresh = before.filter((x) => !x.answeredAt && questions(x));
     if (fresh.length) this.answers.set(entityId, [...this.answersWithin(entityId, now), ...fresh.map(() => at)]);
@@ -711,7 +739,7 @@ export class EmptyDepotService {
       ...(this.contacts.of(entityId) ? { contact: { ...this.contacts.of(entityId)!, basis: CONTACT_BASIS } } : {}),
       basis: DEPOT_BASIS,
       ...this.standingOf(depot, now),
-      ...(depot.confirmedAt ? { confirmedAt: depot.confirmedAt, confirmedBy: depot.confirmedBy } : {}),
+      ...(depot.confirmedAt ? { confirmedAt: depot.confirmedAt, confirmedBy: depot.confirmedBy, ...(depot.confirmedByStaff ? { confirmedByStaff: true as const } : {}) } : {}),
     };
   }
 

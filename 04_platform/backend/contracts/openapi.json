@@ -71303,7 +71303,11 @@
             "type": "string"
           },
           "answeredBy": {
-            "type": "string"
+            "type": "string",
+            "description": "Who of the yard answered: for the yard itself and staff only, and never a name of staff to the yard (2026-12-08)."
+          },
+          "answeredByStaff": {
+            "type": "boolean"
           },
           "old": {
             "type": "boolean"
@@ -71379,7 +71383,11 @@
             "type": "string"
           },
           "saidBy": {
-            "type": "string"
+            "type": "string",
+            "description": "Who of the yard said it: for the yard itself and staff only, and never a name of staff to the yard (2026-12-08)."
+          },
+          "saidByStaff": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -71387,8 +71395,7 @@
           "services",
           "lifting",
           "trade",
-          "saidAt",
-          "saidBy"
+          "saidAt"
         ]
       },
       "DepotRow": {
@@ -71434,7 +71441,21 @@
             "type": "string"
           },
           "saidBy": {
+            "type": "string",
+            "description": "Who listed it: for staff, and for the yard itself where its own person did (2026-12-08). Anybody else reads no name, only\n`saidByStaff` where SeeBuyGet staff listed it for the yard."
+          },
+          "saidByStaff": {
+            "type": "boolean"
+          },
+          "confirmedAt": {
+            "type": "string",
+            "description": "The yard said again that it holds empties; who did, on the same terms as `saidBy`."
+          },
+          "confirmedBy": {
             "type": "string"
+          },
+          "confirmedByStaff": {
+            "type": "boolean"
           },
           "saidCount": {
             "type": "number"
@@ -71474,7 +71495,6 @@
           "placeLabel",
           "country",
           "saidAt",
-          "saidBy",
           "saidCount",
           "derivedCount",
           "inboundCount",
@@ -71518,7 +71538,11 @@
             "type": "string"
           },
           "by": {
-            "type": "string"
+            "type": "string",
+            "description": "Who of the yard said it — absent where SeeBuyGet staff did (2026-12-08): the yard reads `byStaff` instead."
+          },
+          "byStaff": {
+            "type": "boolean"
           },
           "typeCode": {
             "type": "string",
@@ -71545,8 +71569,7 @@
         },
         "required": [
           "containerNo",
-          "at",
-          "by"
+          "at"
         ]
       },
       "DepotLegView": {
@@ -71601,7 +71624,11 @@
             "type": "string"
           },
           "by": {
-            "type": "string"
+            "type": "string",
+            "description": "Who of the yard made the move — absent where SeeBuyGet staff did (2026-12-08): the yard reads `byStaff` instead."
+          },
+          "byStaff": {
+            "type": "boolean"
           },
           "typeCode": {
             "type": "string"
@@ -71648,7 +71675,6 @@
           "dir",
           "containerNo",
           "at",
-          "by",
           "condition",
           "photoRefs"
         ]
@@ -71679,6 +71705,9 @@
           },
           "confirmedBy": {
             "type": "string"
+          },
+          "confirmedByStaff": {
+            "type": "boolean"
           },
           "entityId": {
             "type": "string"
@@ -72017,7 +72046,11 @@
             "type": "string"
           },
           "answeredBy": {
-            "type": "string"
+            "type": "string",
+            "description": "Who at the yard answered: for the yard and staff only, never the haulier, and never a name of staff to the yard (2026-12-08)."
+          },
+          "answeredByStaff": {
+            "type": "boolean"
           },
           "reason": {
             "type": "string"

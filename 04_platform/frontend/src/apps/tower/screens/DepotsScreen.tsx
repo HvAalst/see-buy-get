@@ -9,7 +9,7 @@ import { CountrySelect, useCountryAtlas } from './CountrySelect';
 import { YardSheet } from './YardSheet';
 import { VisitorArrivals, YardArrivalsPanel, type Arrival } from './YardArrivals';
 import { ProfileForm, YardOffers, YARD_SERVICES, type YardProfile } from './YardProfile';
-import { GateBook, GateForm, YardStock, YARD_CONDITIONS, typeSaid, type BoxType, type GateMove, type StockLine, type YardCondition } from './YardGate';
+import { GateBook, GateForm, YardStock, YARD_CONDITIONS, typeSaid, yardWho, type BoxType, type GateMove, type StockLine, type YardCondition } from './YardGate';
 import { initials } from '../ConsoleMenu';
 import { PlaceMap } from '../../../shared/ui';
 import type { GeoPoint } from '../../../shared/geo';
@@ -28,7 +28,10 @@ export interface DepotRow {
   country: string;
   note?: string;
   saidAt: string;
-  saidBy: string;
+  /** Who listed it: for staff, and for the yard itself where its own person did; anybody else reads no name (2026-12-08). */
+  saidBy?: string;
+  /** SeeBuyGet staff listed it for the yard: said as "SeeBuyGet staff", never a name. */
+  saidByStaff?: boolean;
   saidCount: number;
   derivedCount: number;
   inboundCount: number;
@@ -52,6 +55,7 @@ export interface DepotVisit {
   at: string;
   answeredAt?: string;
   answeredBy?: string;
+  answeredByStaff?: boolean;
   /** Older than twenty days and unanswered: shown, no longer counted. */
   old?: boolean;
 }
@@ -100,7 +104,7 @@ export interface DepotRegister {
   country: string;
   note?: string;
   closed: boolean;
-  said: Array<{ containerNo: string; position?: string; note?: string; at: string; by: string; typeCode?: string; typeLabel?: string; line?: string; condition?: YardCondition; gatedInAt?: string }>;
+  said: Array<{ containerNo: string; position?: string; note?: string; at: string; by?: string; byStaff?: boolean; typeCode?: string; typeLabel?: string; line?: string; condition?: YardCondition; gatedInAt?: string }>;
   stock?: StockLine[];
   gate?: GateMove[];
   profile?: YardProfile;
@@ -113,6 +117,7 @@ export interface DepotRegister {
   visits?: DepotVisit[];
   answered90?: number;
   confirmedAt?: string;
+  confirmedByStaff?: boolean;
 }
 
 /**
@@ -440,7 +445,7 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
             {register.said.length === 0 ? (
               <p class="chint">{t('tower.depots.saidNone')}</p>
             ) : (
-              <Listing rows={register.said} words={(s) => [s.containerNo, s.position, s.by, s.note, s.typeCode, s.typeLabel, s.line]}>
+              <Listing rows={register.said} words={(s) => [s.containerNo, s.position, yardWho(s, t), s.note, s.typeCode, s.typeLabel, s.line]}>
                 {(shown) => (
               <div class="cons__facts">
                 {shown.map((s) => (
@@ -453,7 +458,7 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
                       {typeSaid(s, t('tower.depots.typeUnsaid'))}
                       {s.line ? ` · ${s.line}` : ''}
                       <span class="chint">
-                        {s.position || t('tower.depots.noPosition')} · {t('tower.depots.saidBy', { by: s.by, d: s.at.slice(0, 10) })}
+                        {s.position || t('tower.depots.noPosition')} · {t('tower.depots.saidBy', { by: yardWho(s, t), d: s.at.slice(0, 10) })}
                         {s.note ? ` · ${s.note}` : ''}
                       </span>
                     </span>
