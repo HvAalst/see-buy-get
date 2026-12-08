@@ -2837,6 +2837,11 @@ describe('PUDO Light', () => {
     });
 
     it('says it will be late before the time it was promised, where its plan made again expects it later — once, as it slips', () => {
+      // 2026-12-08 — a Nairobi morning, whatever the hour the tests run at (the deploy of df052334 failed here at 16:08 UTC): late
+      // in the day the plan made again from the third hub crossed a closing time and slipped to the next morning — truly later,
+      // and rightly said again. Only the date and time are set, never the timers.
+      jest.useFakeTimers({ now: Date.parse('2026-12-08T05:00:00Z'), advanceTimers: true, doNotFake: ['nextTick', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'queueMicrotask', 'hrtime', 'performance'] });
+      try {
       const { shop, hub, S, take, toHub } = world('MU14');
       take('MU14-A');
       // Promised for an hour ago, as a parcel is that has been on its way a while.
@@ -2859,6 +2864,9 @@ describe('PUDO Light', () => {
       ((parcels as any).routeKeeper as { redirect: (p: unknown, to: string, why: string, by: string) => void }).redirect(parcels.get('MU14-A'), third.mdpId, 'room', 'system');
       expect(parcels.get('MU14-A').plan!.hops.map((h) => h.id)).toContain(third.mdpId);
       expect(said).toHaveLength(1);
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('says it will be late as soon as, leaving where it sits now, it could no longer be ready in time — once (2026-11-06)', () => {
