@@ -1,0 +1,256 @@
+import { Test } from '@nestjs/testing';
+import { ExecutionContext, ForbiddenException, INestApplication, RequestMethod, ValidationPipe } from '@nestjs/common';
+import { ModulesContainer, Reflector } from '@nestjs/core';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import request from 'supertest';
+import { AppModule } from '../src/app.module';
+import { AuthGuard } from '../src/foundation/auth/auth.guard';
+import { AuthService } from '../src/foundation/auth/auth.service';
+import { FOR_THE_WALL_KEY, WALL_ONLY } from '../src/foundation/auth/for-the-wall';
+import { IS_PUBLIC_KEY } from '../src/foundation/auth/public.decorator';
+import { LiveService } from '../src/modules/pudo/live.service';
+import { MdpService } from '../src/modules/pudo/mdp.service';
+import { declared } from './declared';
+import { AGREED } from './agreed';
+
+/**
+ * 2026-12-09 — A HUB'S WALL SCREEN, PAIRED ONCE, over the wire (weakness A2; the owner: "go ahead"). The hub's owner or a supervisor
+ * asks for a one-time code; the wall screen types it — once — and is given a key of its own, which opens a session as the hub that
+ * reads the wall board and the hub's live view and nothing else; taken off, its key, its session and its live view end at once.
+ * And somebody taken out of a hub: their live view is closed by the server. And a hub's bags' tags, in one read, its own only.
+ */
+describe('a hub’s wall screen, paired once, over the wire', () => {
+  let app: INestApplication;
+  let base = '';
+  let http: () => ReturnType<typeof request>;
+  const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
+  const digits = () => String(Math.floor(Math.random() * 9_000_000) + 1_000_000);
+  let operator: Record<string, string> = {};
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.setGlobalPrefix('v1');
+    await app.listen(0, '127.0.0.1');
+    const address = app.getHttpServer().address() as { port: number };
+    base = `http://127.0.0.1:${address.port}`;
+    http = () => request(app.getHttpServer());
+    operator = bearer((await http().post('/v1/auth/token').send({ role: 'operator', type: 'client_credentials' }).expect(201)).body.access_token);
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  async function aHub(name: string): Promise<{ did: string; mdpId: string; name: string; owner: Record<string, string> }> {
+    const hub = (await http().post('/v1/sbg/mdps').set(operator).send({ name: `${name} ${digits()}`, zones: [`ZW${digits()}`], location: { lat: -1.25, lng: 36.9 } }).expect(201)).body;
+    declared(app, 'hub', hub.did);
+    const owner = bearer((await http().post('/v1/auth/token').send({ role: 'mdp', did: hub.did }).expect(201)).body.access_token);
+    return { did: hub.did, mdpId: hub.mdpId, name: hub.name, owner };
+  }
+
+  /** One of the hub's people, in on its phone by their own phone and PIN. */
+  async function aHand(hub: { did: string; owner: Record<string, string> }, name: string, role: 'supervisor' | 'clerk'): Promise<{ memberId: string; token: string }> {
+    const phone = `+2547${digits()}6`;
+    const added = (await http().post('/v1/sbg/hub/staff').set(hub.owner).send({ phone, name, role }).expect(201)).body;
+    const asked = await http().post('/v1/sbg/auth/phone/request').send({ phone }).expect(201);
+    await http().post('/v1/sbg/auth/phone/verify').send({ phone, code: asked.body.code }).expect(201);
+    const email = `wall${digits()}@example.com`;
+    const mailed = await http().post('/v1/sbg/identity/email/request').send({ email }).expect(201);
+    const person = (await http().post('/v1/sbg/identity/enroll').send({ ...AGREED, phone, pin: '48261', email, emailCode: mailed.body.code }).expect(201)).body.token.access_token as string;
+    await http().post(`/v1/sbg/shop-invitations/${added.memberId}/accept`).set(bearer(person)).expect(201);
+    const session = (await http().post(`/v1/sbg/hubs/${hub.did}/staff-session`).set(bearer(person)).expect(201)).body;
+    return { memberId: added.memberId, token: session.token.access_token as string };
+  }
+
+  /** The live view as a browser opens it; what it says, and whether the server ended it. */
+  async function listen(token: string) {
+    const ctrl = new AbortController();
+    const res = await fetch(`${base}/v1/sbg/live`, { headers: { accept: 'text/event-stream', ...bearer(token) }, signal: ctrl.signal });
+    const events: Array<{ type: string; data: { topics?: string[]; members?: string[] } }> = [];
+    let ended = false;
+    if (res.ok && res.body) {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let carry = '';
+      void (async () => {
+        try {
+          for (;;) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            carry += decoder.decode(value, { stream: true });
+            const frames = carry.split('\n\n');
+            carry = frames.pop() ?? '';
+            for (const frame of frames) {
+              const type = /^event: (.*)$/m.exec(frame)?.[1];
+              const data = /^data: (.*)$/m.exec(frame)?.[1];
+              if (type) events.push({ type, data: data ? JSON.parse(data) : {} });
+            }
+          }
+          ended = true;
+        } catch {
+          /* aborted by us */
+        }
+      })();
+    }
+    const until = async (pred: () => boolean, ms = 3000) => {
+      const stop = Date.now() + ms;
+      while (Date.now() < stop && !pred()) await new Promise((r) => setTimeout(r, 20));
+      return pred();
+    };
+    return { status: res.status, events, ended: () => ended, until, close: () => ctrl.abort() };
+  }
+
+  it('is paired by the owner or a supervisor, once, and reads the wall board and the live view — and nothing else', async () => {
+    const hub = await aHub('Wall Hub');
+    const supervisor = await aHand(hub, 'Achieng', 'supervisor');
+    const clerk = await aHand(hub, 'Baraka', 'clerk');
+
+    // A clerk and SeeBuyGet staff are refused by name; the supervisor asks for a code under a name.
+    expect((await http().post('/v1/sbg/hub/wall-screens').set(bearer(clerk.token)).send({ name: 'Dock wall' }).expect(403)).body.detail).toMatch(/owner or a supervisor/);
+    expect((await http().post('/v1/sbg/hub/wall-screens').set(operator).send({ name: 'Dock wall' }).expect(403)).body.detail).toMatch(/SeeBuyGet staff do not pair/);
+    expect((await http().get('/v1/sbg/hub/wall-screens').set(operator).expect(403)).body.detail).toMatch(/SeeBuyGet staff do not pair/);
+    const asked = (await http().post('/v1/sbg/hub/wall-screens').set(bearer(supervisor.token)).send({ name: 'Dock wall' }).expect(201)).body;
+    expect(asked).toMatchObject({ name: 'Dock wall', code: expect.stringMatching(/^[A-Z2-9]{8}$/) });
+
+    // The wall screen types it: given its key once. The same code again opens nothing.
+    const paired = (await http().post('/v1/sbg/wall-screens/pair').send({ code: asked.code.toLowerCase() }).expect(201)).body;
+    expect(paired).toMatchObject({ hubName: hub.name, screenName: 'Dock wall', key: expect.stringContaining('.') });
+    expect((await http().post('/v1/sbg/wall-screens/pair').send({ code: asked.code }).expect(403)).body.detail).toMatch(/used already/);
+    const session = (await http().post('/v1/sbg/wall-screens/session').send({ key: paired.key }).expect(201)).body;
+    const wall = bearer(session.token.access_token);
+
+    // It reads the wall board — the floor at a glance, never a parcel's number — and nothing the hub's sign-in opens.
+    const board = (await http().get('/v1/sbg/wall-screens/board').set(wall).expect(200)).body;
+    expect(board).toMatchObject({ mdpId: hub.mdpId, hubName: hub.name, screenName: 'Dock wall', closed: false, bags: [], toSort: 0, late: [], coming: 0 });
+    for (const [method, path] of [
+      ['get', `/v1/sbg/mdps/${hub.mdpId}/floor`],
+      ['get', `/v1/sbg/mdps/${hub.mdpId}/attention`],
+      ['get', '/v1/sbg/hub/staff'],
+      ['get', '/v1/sbg/hub/wall-screens'],
+      ['post', '/v1/sbg/hub/wall-screens'],
+      ['get', '/v1/sbg/hub/me'],
+      ['post', `/v1/sbg/mdps/${hub.mdpId}/totes`],
+      ['get', '/v1/sbg/notifications/inbox'],
+      ['get', '/v1/sbg/account/me'],
+    ] as Array<['get' | 'post', string]>) {
+      const r = await http()[method](path).set(wall).send({ name: 'Another wall' });
+      expect([path, r.status, r.body.detail]).toEqual([path, 403, WALL_ONLY]);
+    }
+    // The hub's own sign-in does not read the wall's board: it reads its own floor.
+    expect((await http().get('/v1/sbg/wall-screens/board').set(hub.owner).expect(403)).body.detail).toMatch(/paired wall screen/);
+
+    // The owner and the supervisor see it, by its name and who paired it; never its key.
+    const listed = (await http().get('/v1/sbg/hub/wall-screens').set(hub.owner).expect(200)).body;
+    expect(listed).toMatchObject({ paired: 1, most: 5, items: [{ screenId: paired.screenId, name: 'Dock wall', pairedBy: 'Achieng', lastSeenAt: expect.any(String) }] });
+    expect(JSON.stringify(listed)).not.toContain(paired.key);
+
+    // Its live view opens; taken off by the owner, the server ends it at once, and its key and session open nothing more.
+    const heard = await listen(session.token.access_token);
+    expect(heard.status).toBe(200);
+    expect(await heard.until(() => heard.events.some((e) => e.type === 'live'))).toBe(true);
+    const off = (await http().post(`/v1/sbg/hub/wall-screens/${paired.screenId}/remove`).set(hub.owner).expect(201)).body;
+    expect(off).toMatchObject({ removedBy: 'the owner', removedAt: expect.any(String) });
+    expect(await heard.until(() => heard.ended())).toBe(true);
+    heard.close();
+    await http().get('/v1/sbg/wall-screens/board').set(wall).expect(401);
+    expect((await http().post('/v1/sbg/wall-screens/session').send({ key: paired.key }).expect(401)).body.detail).toMatch(/taken off/);
+    // Kept, with who paired and who took it off.
+    expect((await http().get('/v1/sbg/hub/wall-screens').set(bearer(supervisor.token)).expect(200)).body).toMatchObject({ paired: 0, items: [{ screenId: paired.screenId, pairedBy: 'Achieng', removedBy: 'the owner' }] });
+  });
+
+  it('five at once at most, said in words; a closed hub’s screen says only that it is closed', async () => {
+    const hub = await aHub('Full Wall Hub');
+    const keys: string[] = [];
+    for (let i = 1; i <= 5; i++) {
+      const { code } = (await http().post('/v1/sbg/hub/wall-screens').set(hub.owner).send({ name: `Wall ${i}` }).expect(201)).body;
+      keys.push((await http().post('/v1/sbg/wall-screens/pair').send({ code }).expect(201)).body.key);
+    }
+    expect((await http().post('/v1/sbg/hub/wall-screens').set(hub.owner).send({ name: 'Wall 6' }).expect(400)).body.detail).toMatch(/5 wall screens paired, the most it can have/);
+
+    app.get(MdpService).markDown(hub.mdpId, { reason: 'power', until: new Date(Date.now() + 86_400_000).toISOString() }, { name: 'the owner', role: 'hub' });
+    const wall = bearer((await http().post('/v1/sbg/wall-screens/session').send({ key: keys[0] }).expect(201)).body.token.access_token);
+    expect((await http().get('/v1/sbg/wall-screens/board').set(wall).expect(200)).body).toEqual({ mdpId: hub.mdpId, hubName: hub.name, screenName: 'Wall 1', closed: true });
+  });
+
+  it('somebody taken out of a hub: their live view is closed by the server, the hub’s others stay open', async () => {
+    const hub = await aHub('Out Hub');
+    const clerk = await aHand(hub, 'Chebet', 'clerk');
+    const theirs = await listen(clerk.token);
+    const owners = await listen((hub.owner.authorization as string).slice(7));
+    expect(await theirs.until(() => theirs.events.some((e) => e.type === 'live'))).toBe(true);
+    await http().post(`/v1/sbg/hub/staff/${clerk.memberId}/remove`).set(hub.owner).expect(201);
+    // Told they were named, then closed.
+    expect(await theirs.until(() => theirs.ended())).toBe(true);
+    expect(theirs.events.some((e) => e.type === 'changed' && Boolean(e.data.members?.includes(clerk.memberId)))).toBe(true);
+    expect(owners.ended()).toBe(false);
+    theirs.close();
+    owners.close();
+    expect(app.get(LiveService).count().hubs).toBeGreaterThanOrEqual(0);
+  });
+
+  it('a hub’s bags’ tags in one read: its own bags only, at most 200, never staff', async () => {
+    const juja = await aHub('Tag Hub');
+    const thika = await aHub('Other Tag Hub');
+    const ours = [(await http().post(`/v1/sbg/mdps/${juja.mdpId}/totes`).set(juja.owner).expect(201)).body.code, (await http().post(`/v1/sbg/mdps/${juja.mdpId}/totes`).set(juja.owner).expect(201)).body.code];
+    const theirs = (await http().post(`/v1/sbg/mdps/${thika.mdpId}/totes`).set(thika.owner).expect(201)).body.code;
+    const read = (who: Record<string, string>, mdpId: string, codes: string[]) => http().get(`/v1/sbg/mdps/${mdpId}/bag-tags`).query({ codes: codes.join(',') }).set(who);
+
+    const got = (await read(juja.owner, juja.mdpId, [...ours, theirs, 'NO-SUCH-BAG']).expect(200)).body;
+    expect(got.items.map((t: { code: string }) => t.code)).toEqual(ours);
+    expect(got.items[0]).toMatchObject({ svg: expect.stringContaining('<svg'), zpl: expect.stringContaining('^XA'), check: expect.any(String) });
+    expect(got.notHere).toEqual([theirs, 'NO-SUCH-BAG']);
+    // Another hub's address, staff, too many, none.
+    await read(thika.owner, juja.mdpId, ours).expect(403);
+    await read(operator, juja.mdpId, ours).expect(403);
+    expect((await read(juja.owner, juja.mdpId, Array.from({ length: 201 }, (_, i) => `BAG-${i}`)).expect(400)).body.detail).toMatch(/at most 200 tags/);
+    expect((await read(juja.owner, juja.mdpId, []).expect(400)).body.detail).toMatch(/Choose the bags/);
+  });
+
+  /**
+   * THE DOORS A WALL SCREEN MAY USE, read off the running application, and the guard asked at every one with a real wall screen's
+   * sign-in: let through the two marked `@ForTheWall()` — the board and the live view — and refused at every other. A door added
+   * to this list is a decision about what a screen nobody signs in on may read.
+   */
+  it('walks every route: a wall screen is let through the board and the live view, and refused at every other', async () => {
+    const hub = await aHub('Walk Hub');
+    const { code } = (await http().post('/v1/sbg/hub/wall-screens').set(hub.owner).send({ name: 'Walk wall' }).expect(201)).body;
+    const { key } = (await http().post('/v1/sbg/wall-screens/pair').send({ code }).expect(201)).body;
+    const token = (await http().post('/v1/sbg/wall-screens/session').send({ key }).expect(201)).body.token.access_token as string;
+    const guard = new AuthGuard(app.get(Reflector), app.get(AuthService));
+    const VERB: Record<number, string> = { [RequestMethod.GET]: 'GET', [RequestMethod.POST]: 'POST', [RequestMethod.PUT]: 'PUT', [RequestMethod.PATCH]: 'PATCH', [RequestMethod.DELETE]: 'DELETE' };
+    const marked: string[] = [];
+    const opened: string[] = [];
+    let routes = 0;
+    for (const mod of app.get(ModulesContainer).values()) {
+      for (const controller of mod.controllers.values()) {
+        const type = controller.metatype as { name: string; prototype: Record<string, unknown> };
+        expect([type.name, Reflect.getMetadata(FOR_THE_WALL_KEY, type)]).toEqual([type.name, undefined]);
+        const basePath = String(Reflect.getMetadata(PATH_METADATA, type) ?? '');
+        for (const name of Object.getOwnPropertyNames(type.prototype)) {
+          const h = type.prototype[name] as object;
+          if (typeof h !== 'function' || Reflect.getMetadata(METHOD_METADATA, h) === undefined) continue;
+          routes += 1;
+          const route = `${VERB[Reflect.getMetadata(METHOD_METADATA, h) as number]} ${basePath}/${String(Reflect.getMetadata(PATH_METADATA, h))}`;
+          if (Reflect.getMetadata(FOR_THE_WALL_KEY, h) === true) marked.push(route);
+          if (Reflect.getMetadata(IS_PUBLIC_KEY, h) === true || Reflect.getMetadata(IS_PUBLIC_KEY, type) === true) continue;
+          const ctx = {
+            getHandler: () => h,
+            getClass: () => type,
+            getType: () => 'http',
+            switchToHttp: () => ({ getRequest: () => ({ header: (n: string) => (n.toLowerCase() === 'authorization' ? `Bearer ${token}` : undefined), ip: '127.0.0.1' }) }),
+          } as unknown as ExecutionContext;
+          try {
+            if (guard.canActivate(ctx)) opened.push(route);
+          } catch (e) {
+            if (!(e instanceof ForbiddenException) || e.message !== WALL_ONLY) opened.push(`${route} (${(e as Error).message})`);
+          }
+        }
+      }
+    }
+    expect(routes).toBeGreaterThan(600);
+    expect(marked.sort()).toEqual(['GET sbg/live', 'GET sbg/wall-screens/board']);
+    expect(opened.sort()).toEqual(['GET sbg/live', 'GET sbg/wall-screens/board']);
+  });
+});

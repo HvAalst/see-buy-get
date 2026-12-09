@@ -847,3 +847,57 @@
   color: var(--navy);
   overflow-wrap: anywhere;
 }
+
+/* ------------------------------------------------------------ a paired wall screen */
+
+/* 2026-12-09 — the sign-in's way to a screen for the wall (weakness A2): one line under the form. */
+.wallpair__offer {
+  margin: 12px 16px 24px;
+  text-align: center;
+}
+
+/* A closed hub on the wall: that it is closed, and nothing else, in the middle of the screen. */
+.wall--closed {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+/* Which screen this is, small, at the foot of the board. */
+.wall__screen {
+  font-size: clamp(14px, 1.2vw, 20px);
+  color: var(--tx2);
+}
+
+/* The owner's list of wall screens: the code to type, large and spaced, then the steps, numbered. */
+.wallscreens__h {
+  margin: 16px 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.wallscreens__off {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.wallscreens__code {
+  margin: 8px 0 4px;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-align: center;
+  color: var(--navy);
+}
+
+.wallscreens__steps {
+  margin: 12px 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 6px;
+  font-size: 16px;
+}

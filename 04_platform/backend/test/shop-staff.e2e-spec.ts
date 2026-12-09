@@ -330,6 +330,9 @@ describe('the people at a shop’s counter, over the wire', () => {
         // 2026-12-09 — weakness A: the hub's live view, heard by its people on its phones; and who is signed in, read again when it
         // names them (a role changed by the owner reaches their screens at once)
         'GET sbg/live', 'GET sbg/hub/me',
+        // 2026-12-09 — weakness A2: a supervisor pairs, lists and takes off the hub's wall screens (a clerk is refused by name
+        // inside); the floor prints its bags' tags in one read
+        'GET sbg/hub/wall-screens', 'POST sbg/hub/wall-screens', 'POST sbg/hub/wall-screens/:screenId/remove', 'GET sbg/mdps/:id/bag-tags',
         // 2026-12-08 — hub plan part 7: its supervisors set the cut-off times and add and take out clerks (a clerk is refused by
         // name inside); who did how much is read by its owner and supervisors, and by each person for their own
         'PUT sbg/mdps/:id/cut-offs', 'GET sbg/hub/staff', 'POST sbg/hub/staff', 'POST sbg/hub/staff/:memberId/remove', 'GET sbg/mdps/:id/people-counts',

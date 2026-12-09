@@ -19,6 +19,8 @@ export const FLOOR_LIVE: readonly string[] = ['floor', 'attention', 'cutoffs', '
 export const ATTENTION_LIVE: readonly string[] = ['attention', 'changed'];
 export const LEVEL_LIVE: readonly string[] = ['level', 'changed'];
 export const CUTOFFS_LIVE: readonly string[] = ['cutoffs', 'changed'];
+/** 2026-12-09 — its people and its wall screens, changed on another phone (weakness A2): the open list reads again. */
+export const PEOPLE_LIVE: readonly string[] = ['people', 'changed'];
 
 /** What the live view says is gathered until it has been quiet this long, then read once: a run of acts costs one read. */
 export const HUB_LIVE_SETTLE_MS = 1_000;

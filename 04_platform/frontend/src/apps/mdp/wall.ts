@@ -30,6 +30,12 @@ export const WALL_LATE_SHOWN = 8;
 /** A desk is a screen at least this wide: the scanning on one side, the floor on the other. A phone keeps its own layout. */
 export const DESK_MIN_PX = 1024;
 
+/**
+ * A bag as the board shows it: what a hub's floor read gives, and what a paired wall screen is given (weakness A2) — its code, where
+ * it goes and its bay, how full it is. Nothing of its parcels.
+ */
+export type BoardBag = Pick<ToteView, 'code' | 'destinationNodeId' | 'destinationLabel' | 'unitsUsed' | 'bay' | 'capacityUnits'> & { status: string };
+
 /** A bag that is late, and why: closed with no driver come for it, or holding a parcel too long on this floor. */
 export interface LateBag {
   bag: string;
@@ -84,7 +90,7 @@ export function lateBags(view: HubAttentionView | null | undefined): LateBag[] {
  * EACH NEXT STOP WITH BAGS ON THE FLOOR: its bay (the bag's, or the one named for the stop), its fullest open bag, its closed bags
  * waiting, its next cut-off and its late bags. The soonest cut-off first; then by bay, then by name.
  */
-export function boardStops(bags: readonly ToteView[] | null | undefined, cutOffs: HubCutOffsView | null | undefined, late: readonly LateBag[] = []): BoardStop[] {
+export function boardStops(bags: readonly BoardBag[] | null | undefined, cutOffs: HubCutOffsView | null | undefined, late: readonly LateBag[] = []): BoardStop[] {
   const lateCodes = new Set(late.map((l) => l.bag.toUpperCase()));
   const stops = new Map(((cutOffs?.stops ?? []) as Array<HubCutOffsView['stops'][number]>).map((s) => [s.nextStopId, s]));
   const out = new Map<string, BoardStop>();
@@ -185,6 +191,6 @@ export function lateWords(l: LateBag, t: Translate): string {
 }
 
 /** The bags on the floor going out: filling, closed and waiting, or taken and not gone yet. */
-export function outboundCount(bags: readonly ToteView[] | null | undefined): number {
+export function outboundCount(bags: readonly BoardBag[] | null | undefined): number {
   return (bags ?? []).filter((b) => ON_FLOOR.has(b.status)).length;
 }

@@ -1,7 +1,7 @@
 import './english';
 import { render } from 'preact';
 import '../../shared/tokens.css';
-import { App } from './app';
+import { HubOrWallScreen } from './app';
 import { initI18n } from '../../shared/i18n';
 
 /**
@@ -17,4 +17,5 @@ import { initI18n } from '../../shared/i18n';
  */
 const host = document.getElementById('app');
 initI18n(); // adopt the saved/device language + stamp <html lang/dir> before first paint
-if (host) render(<App />, host);
+// 2026-12-09 — the Hub app, or a wall screen paired with a hub (weakness A2): nobody signs in on that one.
+if (host) render(<HubOrWallScreen />, host);

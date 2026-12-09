@@ -3714,6 +3714,15 @@ export class BagTagView {
   @ApiProperty({ description: 'The tag for a thermal label printer (ZPL)' }) zpl!: string;
 }
 
+/**
+ * 2026-12-09 — A HUB'S BAG TAGS IN ONE READ (weakness A2): the tags of the bags asked for that stand at the hub, each as the one
+ * read draws it; the codes asked for that do not stand there are named, and nothing of them is given.
+ */
+export class BagTagsView {
+  @ApiProperty({ type: [BagTagView] }) items!: BagTagView[];
+  @ApiProperty({ type: [String], description: 'The codes asked for that are not bags standing at this hub: no tag given' }) notHere!: string[];
+}
+
 /** 2026-11-09 — SeeBuyGet's own GS1 prefix as the server has it, and the location numbers given under it. */
 export class OurGs1StatusView {
   @ApiPropertyOptional({ description: 'SeeBuyGet’s GS1 company prefix; absent where the server has none set' }) prefix?: string;

@@ -6,7 +6,7 @@ import { Button, Card, Note, refusalSentence } from '../../../shared/ui';
 import { bayCardsPage, type HubBayView, type HubBaysView } from '../bays';
 import { bagLine } from '../logic';
 import { loadOutsPage, loadOutVehicle, type HubLoadOutView } from '../outOnTime';
-import { bagTagsPage, bagTagsZpl, chosenOf, TAGS_AT_ONCE, type BagTagGot } from '../print';
+import { bagTagsPage, bagTagsZpl, chosenOf, tagsOfBatch, TAGS_AT_ONCE, type BagTagGot, type BagTagsRead } from '../print';
 import type { ToteView } from '../types';
 
 type HubLoadOutsView = components['schemas']['HubLoadOutsView'];
@@ -73,26 +73,30 @@ export function PrintScreen({ sbg, mdpId, hubName, bags, onPrint }: { sbg: SbgCl
   const here = useMemo(() => [...bags].sort((a, b) => a.code.localeCompare(b.code)), [bags]);
   // The open bags chosen to start with: the tags a floor most often prints again.
   const tags = usePick(() => here.filter((b) => b.status === 'filling').map((b) => b.code));
-  const [reading, setReading] = useState<{ n: number; of: number } | null>(null);
+  const [reading, setReading] = useState(false);
   const [tagsLeft, setTagsLeft] = useState<string[]>([]);
   const chosenBags = chosenOf(here, (b) => b.code, tags.chosen);
 
-  /** The chosen tags, read one after the other; those that could not be read are left out and said. */
+  /**
+   * The chosen tags, in one read (weakness A2: they were read one after the other); those not standing here any more are left out
+   * and said. A read that failed says why, and prints nothing.
+   */
   const readTags = useCallback(async (): Promise<BagTagGot[]> => {
-    if (!api) return [];
-    const got: BagTagGot[] = [];
-    const left: string[] = [];
-    for (const [i, bag] of chosenBags.entries()) {
-      setReading({ n: i + 1, of: chosenBags.length });
-      const r = await api.bagTag(bag.code);
-      const tag = r.error ? null : narrow<{ code?: string; svg?: string; zpl?: string }>(r.data);
-      if (tag?.svg) got.push({ code: tag.code ?? bag.code, svg: tag.svg, ...(tag.zpl ? { zpl: tag.zpl } : {}) });
-      else left.push(bag.code);
+    if (!api || !mdpId || !chosenBags.length) return [];
+    const asked = chosenBags.map((b) => b.code);
+    setReading(true);
+    setProblem(null);
+    const r = await api.bagTags(mdpId, asked);
+    setReading(false);
+    if (r.error) {
+      setTagsLeft([]);
+      setProblem(refusalSentence(r.error));
+      return [];
     }
-    setReading(null);
+    const { got, left } = tagsOfBatch(asked, narrow<BagTagsRead>(r.data));
     setTagsLeft(left);
     return got;
-  }, [api, chosenBags]);
+  }, [api, mdpId, chosenBags]);
 
   const printTags = async () => {
     const page = bagTagsPage(await readTags(), t('mdp.print.tagsPageTitle', { hub: hubName }), lang);
@@ -157,15 +161,15 @@ export function PrintScreen({ sbg, mdpId, hubName, bags, onPrint }: { sbg: SbgCl
             {tooMany ? <Note tone="info" icon="info" title={t('mdp.print.most', { most: TAGS_AT_ONCE })} /> : null}
             {reading ? (
               <p class="hint" role="status">
-                {t('mdp.print.reading', { n: reading.n, count: reading.of })}
+                {t('mdp.print.readingAll', { count: chosenBags.length })}
               </p>
             ) : null}
             {tagsLeft.length ? <Note tone="warn" icon="warning" title={t('mdp.print.tagsLeft', { list: tagsLeft.join(', ') })} /> : null}
             <div class="btnrow">
-              <Button full={false} chevron={false} busy={Boolean(reading)} disabled={!chosenBags.length || tooMany || Boolean(reading)} onClick={() => void printTags()}>
+              <Button full={false} chevron={false} busy={reading} disabled={!chosenBags.length || tooMany || reading} onClick={() => void printTags()}>
                 {t('mdp.print.printTags', { count: chosenBags.length })}
               </Button>
-              <Button variant="outline" full={false} chevron={false} disabled={!chosenBags.length || tooMany || Boolean(reading)} onClick={() => void thermalTags()}>
+              <Button variant="outline" full={false} chevron={false} disabled={!chosenBags.length || tooMany || reading} onClick={() => void thermalTags()}>
                 {t('mdp.print.thermal')}
               </Button>
             </div>

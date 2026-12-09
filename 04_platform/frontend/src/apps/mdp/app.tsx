@@ -29,6 +29,8 @@ import { useMdpApp, type MdpActions, type MdpState, type Screen } from './useMdp
 import { SwitchPerson } from './screens/SwitchPerson';
 import { PrintScreen } from './screens/PrintScreen';
 import { WallBoard, keepWall, wallKept } from './screens/WallBoard';
+import { PairedWall } from './screens/PairedWall';
+import { pairedWallMode, wallAddress, wallCodeAsked, wallScreenKept } from './wallScreen';
 import { DeskFloor, useDeskWidth } from './screens/DeskFloor';
 import { deskShows, wallEnds, wallLosesRole, wallOffered } from './wall';
 import '../../shared/screens.css';
@@ -43,7 +45,54 @@ type Tab = 'home' | 'arrivals' | 'sort' | 'load';
 const TABS: readonly Screen[] = ['arrivals', 'sort', 'load'];
 const LAUNCH = screensOf<Screen>({ home: true, drop: true, sort: true, load: true, newtote: true, rates: true, arrivals: true, arrival: true, settings: true, attention: true, print: true }).filter((s) => s !== 'arrival');
 
-export function App() {
+/** Where the page is, for a wall screen's address: none outside a browser. */
+const here = () => (typeof location === 'undefined' ? { search: '', href: '' } : { search: location.search, href: location.href });
+
+/** The address shown changed in place: no new entry in the browser's history, nothing read again. */
+function showAddress(href: string): void {
+  if (!href || typeof history === 'undefined') return;
+  try {
+    history.replaceState(history.state, '', wallAddress(href, wallCodeAsked(new URL(href).search) !== null));
+  } catch {
+    /* an address that cannot be changed stays as it is */
+  }
+}
+
+/**
+ * 2026-12-09 — THE HUB APP, OR A PAIRED WALL SCREEN (weakness A2). A screen on the floor paired with the hub shows its wall board by
+ * itself, nobody signed in on it: chosen by the key it keeps, or by the address (`?wall=CODE` from the square code, `?wall` from
+ * "A screen for the wall?" on the sign-in). Everything else is the Hub app, its people signing in as before.
+ */
+export function HubOrWallScreen() {
+  const [asked] = useState(() => wallCodeAsked(here().search));
+  const [wallScreen, setWallScreen] = useState(() => pairedWallMode(here().search, wallScreenKept()));
+  // The code is taken out of the address at once: never kept in the browser's history, never pasted on with the link.
+  useEffect(() => {
+    if (asked) showAddress(here().href);
+  }, [asked]);
+  if (wallScreen) {
+    return (
+      <PairedWall
+        asked={asked || null}
+        onLeave={() => {
+          if (typeof history !== 'undefined' && here().href) history.replaceState(history.state, '', wallAddress(here().href, false));
+          setWallScreen(false);
+        }}
+      />
+    );
+  }
+  return (
+    <App
+      onWallScreen={() => {
+        if (typeof history !== 'undefined' && here().href) history.replaceState(history.state, '', wallAddress(here().href, true));
+        setWallScreen(true);
+      }}
+    />
+  );
+}
+
+/** The Hub app: its sign-in, its floor and its screens. `onWallScreen` turns this page into a wall screen's, from the sign-in. */
+export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
   const t = useT();
   const { state, actions , sbg, notifications, paper } = useMdpApp();
   // The person behind this account — their photo, PIN, address and page. The menu is ABSENT where the
@@ -131,6 +180,14 @@ export function App() {
           {/* 2026-11-02 — what every installed app has: the call to install, what is shared to it, its gestures. */}
           <AppLayer app="mdp" />
           <SignInScreen actions={actions} error={state.error} busy={state.busy === 'signin'} deviceAsk={state.deviceAsk} />
+          {/* 2026-12-09 — a screen for the floor's wall, paired by a code from the Hub app: nobody signs in on it (weakness A2). */}
+          {onWallScreen ? (
+            <p class="wallpair__offer">
+              <Button variant="link" full={false} onClick={onWallScreen}>
+                {t('mdp.wallScreen.offer')}
+              </Button>
+            </p>
+          ) : null}
         </main>
         <Toasts state={state} actions={actions} noNav />
       </div>

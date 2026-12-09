@@ -335,4 +335,15 @@ export const SW_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.bagClosure.sealWrongThrice': 'Namba iliyosomwa kwenye muhuri wa mfuko {code} haikuwa ile uliyofungwa nayo, mara {times} mfululizo. Mfuko umezuiliwa kama muhuri ambao huenda umebadilishwa: uweke kando, kama ulivyo. Operesheni za SeeBuyGet zimearifiwa.',
   'refuse.bagClosure.sealWrongKept': 'Namba iliyosomwa bila mtandao kwenye muhuri wa mfuko {code} haikuwa ile uliyofungwa nayo. Mfuko umezuiliwa kama muhuri ambao huenda umebadilishwa: uweke kando pamoja na vifurushi vyake, kama vilivyo. Operesheni za SeeBuyGet zimearifiwa.',
   'refuse.tote.bagWaitsForOpenAt': 'Mfuko {code} unasubiri hadi {hubName} ifunguliwe: unaendelea wenyewe kwa wakati wa kufika ikiwa wazi',
+  // 2026-12-09 — a hub’s wall screen paired once, and its bags’ tags in one read (weakness A2)
+  'refuse.wallScreen.sayItsName': 'Sema skrini hii ni ipi, kama sakafu yako inavyoijua — kwa mfano “Ukuta wa gati”.',
+  'refuse.wallScreen.full': 'Kituo hiki kina skrini {most} za ukutani zilizounganishwa, idadi kubwa zaidi inayoruhusiwa. Ondoa moja kwanza.',
+  'refuse.wallScreen.codeWrong': 'Msimbo huo wa kuunganisha haukutolewa na kituo, au muda wake wa dakika kumi umeisha, au umeshatumika. Omba msimbo mpya kwenye programu ya Hub.',
+  'refuse.wallScreen.keyGone': 'Skrini hii iliondolewa kwenye skrini za ukutani za kituo. Iunganishe tena kwa msimbo mpya kutoka programu ya Hub.',
+  'refuse.wallScreen.notFound': 'Hakuna skrini ya ukutani kama hiyo katika kituo hiki.',
+  'refuse.wallScreen.onlyTheWall': 'Ubao wa ukutani husomwa na skrini ya ukutani iliyounganishwa.',
+  'refuse.wallScreen.staff': 'Wafanyakazi wa SeeBuyGet hawaunganishi skrini za ukutani za kituo: mmiliki wake au msimamizi hufanya hivyo, kwenye programu ya Hub.',
+  'refuse.wallScreen.ownerOrSupervisor': 'Mmiliki wa kituo au msimamizi ndiye huunganisha na kuondoa skrini zake za ukutani.',
+  'refuse.bagTags.tooMany': 'Chapisha lebo zisizozidi {most} kwa wakati mmoja.',
+  'refuse.bagTags.none': 'Chagua mifuko ambayo lebo zake utachapisha.',
 };

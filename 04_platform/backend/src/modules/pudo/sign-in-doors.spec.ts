@@ -19,6 +19,7 @@ import { BusinessDoorController } from './business-door.controller';
 import { CallOffController } from './call-off.controller';
 import { HubCarrierController } from './hub-carrier.controller';
 import { VehicleCareController } from './vehicle-care.controller';
+import { WallScreenController } from './wall-screen.controller';
 
 /**
  * EVERY DOOR ANYBODY CAN KNOCK ON, AND WHETHER IT COUNTS THE KNOCKS.
@@ -145,6 +146,18 @@ describe('every door anybody can knock on', () => {
       'sbg/car/chats/:conversationId/read': { limit: 60, windowSec: 60 },
     };
     for (const [path, limit] of Object.entries(limits)) expect([path, door(path)?.open, door(path)?.limit, door(path)?.guarded]).toEqual([path, true, limit, true]);
+  });
+
+  /**
+   * 2026-12-09 — A HUB'S WALL SCREEN (weakness A2): it types its one-time pairing code, and later trades its key for a session,
+   * with no sign-in — each counted per caller, the count read. A code is eight letters and digits and good once for ten minutes.
+   */
+  it.each([
+    ['sbg/wall-screens/pair', 10],
+    ['sbg/wall-screens/session', 30],
+  ] as const)('%s, a wall screen with no sign-in, counts one caller’s tries: %i in a quarter of an hour', (path, limit) => {
+    const d = doorsOf(WallScreenController, 'sbg/').find((x) => x.path === path);
+    expect(d).toMatchObject({ open: true, limit: { limit, windowSec: QUARTER_HOUR }, guarded: true });
   });
 
   it('no limit is written down without the guard that reads it, on any route', () => {

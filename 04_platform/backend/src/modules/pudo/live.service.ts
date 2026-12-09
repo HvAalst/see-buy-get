@@ -27,7 +27,7 @@ export type LiveListener =
   | { kind: 'console'; staffKey?: string }
   | { kind: 'fleet'; fleetDid: string }
   | { kind: 'partner'; partnerEntityId: string }
-  | { kind: 'hub'; hubDid: string; memberId?: string };
+  | { kind: 'hub'; hubDid: string; memberId?: string; wallId?: string };
 
 /** What a message says beside its names: the hub it is about and the hub people it names (ids only) — a hub's screens alone. */
 export interface LiveSaid {
@@ -51,6 +51,8 @@ interface Connection {
   id: number;
   who: LiveListener;
   send: (topics: LiveTopic[], said?: LiveSaid) => void;
+  /** 2026-12-09 — closes the connection from the server's side (somebody taken out, a wall screen taken off: weakness A2). */
+  end?: () => void;
   pending: Set<LiveTopic>;
   /** 2026-12-09 — the hub people named since the last message (a hub's screens only): said with it, each once. */
   members: Set<string>;
@@ -110,9 +112,9 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** A screen starts listening. Returns what ends it, which is also what a closed connection calls. */
-  open(who: LiveListener, send: (topics: LiveTopic[], said?: LiveSaid) => void): () => void {
+  open(who: LiveListener, send: (topics: LiveTopic[], said?: LiveSaid) => void, end?: () => void): () => void {
     const id = this.nextId++;
-    this.connections.set(id, { id, who, send, pending: new Set(), members: new Set(), lastAt: 0 });
+    this.connections.set(id, { id, who, send, ...(end ? { end } : {}), pending: new Set(), members: new Set(), lastAt: 0 });
     return () => {
       const c = this.connections.get(id);
       if (c?.timer) clearTimeout(c.timer);
@@ -160,6 +162,52 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /**
+   * 2026-12-09 — ONE OF A HUB'S PEOPLE TAKEN OUT (weakness A2): every live view open under their name at that hub is told once,
+   * at once, that they were named — so their phone reads who it is, is refused, and signs out — and is then closed by the server.
+   * Their sign-in ended with it, so it cannot open again.
+   */
+  dropMember(hubDid: string, memberId: string): number {
+    return this.drop((who) => who.kind === 'hub' && who.hubDid === hubDid && who.memberId === memberId, ['people'], [memberId]);
+  }
+
+  /**
+   * 2026-12-09 — A WALL SCREEN TAKEN OFF (weakness A2): its live view is closed at once by the server, as its key and sign-in end
+   * with it; the screen is refused when it asks again and says it was taken off.
+   */
+  dropWall(hubDid: string, wallId: string): number {
+    return this.drop((who) => who.kind === 'hub' && who.hubDid === hubDid && who.wallId === wallId, [], []);
+  }
+
+  /** 2026-12-09 — the hubs with a phone or screen listening now, by their did: the only ones a sweep reads for (weakness A2). */
+  hubsHeard(): Set<string> {
+    const out = new Set<string>();
+    for (const c of this.connections.values()) if (c.who.kind === 'hub') out.add(c.who.hubDid);
+    return out;
+  }
+
+  /** Close the connections that match: told the kinds first (if any) and whom they named, then ended. How many were closed. */
+  private drop(match: (who: LiveListener) => boolean, kinds: readonly LiveTopic[], members: readonly string[]): number {
+    let n = 0;
+    for (const c of [...this.connections.values()]) {
+      if (!match(c.who)) continue;
+      if (c.timer) clearTimeout(c.timer);
+      this.connections.delete(c.id);
+      n += 1;
+      try {
+        if (kinds.length && c.who.kind === 'hub') c.send([...kinds], { hub: c.who.hubDid, ...(members.length ? { members: [...members] } : {}) });
+      } catch {
+        // gone already
+      }
+      try {
+        c.end?.();
+      } catch {
+        // gone already
+      }
+    }
+    return n;
+  }
+
   /** 2026-12-05 — whether this member of staff has a console open now (their sign-in's key): what waits is on their screen. */
   consoleOpenFor(staffKey: string): boolean {
     for (const c of this.connections.values()) if (c.who.kind === 'console' && c.who.staffKey === staffKey) return true;
@@ -174,6 +222,7 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
 
   /** How many screens are listening — for the server's own picture of itself, never who. */
   count(): { console: number; fleets: number; partners: number; hubs: number } {
+    // 2026-12-09 — a hub's wall screens count among its screens (weakness A2).
     let consoleN = 0;
     let fleets = 0;
     let partners = 0;

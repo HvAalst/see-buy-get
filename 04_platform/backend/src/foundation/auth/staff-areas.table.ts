@@ -493,6 +493,15 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/hub/floor-log': 'none',
   'GET sbg/hub/me': 'none',
   'GET sbg/hub/staff': 'none',
+  // 2026-12-09 — a hub's wall screens (weakness A2): paired, listed and taken off by its owner and supervisors; read by a paired
+  // screen. Staff pair none and read none; a hub's bags' tags in one read are printed by its own floor.
+  'GET sbg/hub/wall-screens': 'none',
+  'POST sbg/hub/wall-screens': 'none',
+  'POST sbg/hub/wall-screens/:screenId/remove': 'none',
+  'POST sbg/wall-screens/pair': 'none',
+  'POST sbg/wall-screens/session': 'none',
+  'GET sbg/wall-screens/board': 'none',
+  'GET sbg/mdps/:id/bag-tags': 'none',
   'GET sbg/id-disputes': 'vetting',
   'GET sbg/id-disputes/:disputeId': 'vetting',
   'GET sbg/identity/invites': 'none',

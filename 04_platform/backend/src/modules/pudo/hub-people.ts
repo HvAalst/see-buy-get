@@ -15,8 +15,11 @@ import type { HubRole } from './shop-staff.types';
 /** Who is signed in at a hub, for what they may do: its owner, or one of its people in their role. */
 export type HubHand = 'owner' | HubRole;
 
-/** The acts that are a role's: what a supervisor does beside a clerk, and what only the owner does. */
-export type HubAct = 'setCutOffs' | 'managePeople' | 'readAllCounts' | 'setRoles';
+/**
+ * The acts that are a role's: what a supervisor does beside a clerk, and what only the owner does. 2026-12-09 — `pairWall`: pair and
+ * take off the hub's wall screens (weakness A2), the owner's and a supervisor's.
+ */
+export type HubAct = 'setCutOffs' | 'managePeople' | 'readAllCounts' | 'setRoles' | 'pairWall';
 
 /** Whether this hand may do this act. A clerk receives, sorts and loads, and reads their own counts — none of these. */
 export function hubMay(hand: HubHand | undefined, act: HubAct): boolean {

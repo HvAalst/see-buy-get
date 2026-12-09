@@ -251,6 +251,14 @@ export function createMdpApi(sbg: SbgClient) {
 
     /** 2026-11-09 — a bag's tag to print: our QR, its code, and its GRAI once SeeBuyGet's GS1 prefix is set. */
     bagTag: (code: string) => sbg.request((c) => c.GET('/v1/sbg/totes/{code}/tag', { params: { path: { code } } })),
+    /** 2026-12-09 — the tags of bags standing at this hub, in one read (weakness A2): those not standing here are named in `notHere`. */
+    bagTags: (mdpId: string, codes: string[]) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/bag-tags', { params: { path: { id: mdpId }, query: { codes: codes.join(',') } } })),
+    /** 2026-12-09 — its wall screens (weakness A2): those paired now and those taken off, with who did it. Its owner or a supervisor. */
+    wallScreens: () => sbg.request((c) => c.GET('/v1/sbg/hub/wall-screens')),
+    /** …a one-time code for a new one, good for ten minutes, with the name it is known by… */
+    pairWallScreen: (name: string) => sbg.request((c) => c.POST('/v1/sbg/hub/wall-screens', { body: { name } })),
+    /** …and one taken off: its board and live view end at once. */
+    removeWallScreen: (screenId: string) => sbg.request((c) => c.POST('/v1/sbg/hub/wall-screens/{screenId}/remove', { params: { path: { screenId } } })),
     /** 2026-12-03 — a new tag for a bag at this hub: the one printed before stops working. */
     renewBagTag: (code: string) => sbg.request((c) => c.POST('/v1/sbg/totes/{code}/sticker/renew', { params: { path: { code } } })),
     /** 2026-12-03 — a bag at this hub: its QR code and check code, and whether five wrong check codes closed typing it. */

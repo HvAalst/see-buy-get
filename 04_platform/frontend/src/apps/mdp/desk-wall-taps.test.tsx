@@ -299,9 +299,10 @@ describe('printing in a batch', () => {
 
   const SVG = (code: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="60mm"><text>${code}</text></svg>`;
   const answers = {
-    '/v1/sbg/totes/{code}/tag': (init: unknown) => {
-      const code = (init as { params: { path: { code: string } } }).params.path.code;
-      return code === 'BAG-GONE' ? { error: { code: 'NOT_FOUND', status: 404, title: '', detail: '' } } : { data: { code, svg: SVG(code), zpl: `^XA^FD${code}^XZ` } };
+    // 2026-12-09 — the chosen tags in one read (weakness A2): a bag no longer standing here is named, and nothing of it given.
+    '/v1/sbg/mdps/{id}/bag-tags': (init: unknown) => {
+      const codes = (init as { params: { query: { codes: string } } }).params.query.codes.split(',');
+      return { data: { items: codes.filter((c) => c !== 'BAG-GONE').map((code) => ({ code, svg: SVG(code), zpl: `^XA^FD${code}^XZ` })), notHere: codes.filter((c) => c === 'BAG-GONE') } };
     },
     '/v1/sbg/mdps/{id}/bays': { data: { mdpId: 'MDP-1', stops: [{ nextStopId: 'SHOP-A', label: 'Duka A', kind: 'pudo', bay: 'Bay 4', bags: 1 }, { nextStopId: 'MDP-2', label: 'Nakuru Hub', kind: 'mdp', bags: 1 }, { nextStopId: 'MDP-3', label: 'Eldoret Hub', kind: 'mdp', bay: 'Door 2', bags: 0 }] } },
     '/v1/sbg/mdps/{id}/load-outs': {
@@ -337,7 +338,9 @@ describe('printing in a batch', () => {
     expect(withText(host, 'button', 'Print 3 tags')).toBeTruthy();
     await tick('print-tag-BAG-2');
     await tap(withText(host, 'button', 'Print 2 tags'));
-    expect(asked.filter((p) => p === '/v1/sbg/totes/{code}/tag')).toHaveLength(2);
+    // One read for the batch, never one a tag.
+    expect(asked.filter((p) => p === '/v1/sbg/mdps/{id}/bag-tags')).toHaveLength(1);
+    expect(asked).not.toContain('/v1/sbg/totes/{code}/tag');
     expect(printed).toHaveLength(1);
     expect(printed[0][0]).toBe('Bag tags — Juja Hub');
     const doc = new DOMParser().parseFromString(printed[0][1], 'text/html');
@@ -353,18 +356,18 @@ describe('printing in a batch', () => {
     expect(downloaded[0][1]).toBe('^XA^FDBAG-1^XZ\n^XA^FDBAG-2^XZ\n^XA^FDBAG-E^XZ\n');
   });
 
-  it('at most fifty tags at once: more chosen, neither way of printing them is open, and it is said', async () => {
-    const many = Array.from({ length: 51 }, (_, i) => bag(`BAG-${String(i + 1).padStart(2, '0')}`));
+  it('at most two hundred tags at once: more chosen, neither way of printing them is open, and it is said', async () => {
+    const many = Array.from({ length: 201 }, (_, i) => bag(`BAG-${String(i + 1).padStart(3, '0')}`));
     const { sbg, asked } = standIn(answers);
     await act(async () => render(<PrintScreen sbg={sbg} mdpId="MDP-1" hubName="Juja Hub" bags={many} onPrint={() => undefined} />, host));
     await settle();
-    expect(host.textContent).toContain('At most 50 tags at once: choose fewer, and print the rest after.');
-    expect((withText(host, 'button', 'Print 51 tags') as HTMLButtonElement).disabled).toBe(true);
+    expect(host.textContent).toContain('At most 200 tags at once: choose fewer, and print the rest after.');
+    expect((withText(host, 'button', 'Print 201 tags') as HTMLButtonElement).disabled).toBe(true);
     expect((withText(host, 'button', 'For a thermal label printer: one file') as HTMLButtonElement).disabled).toBe(true);
-    await tick('print-tag-BAG-51');
-    expect(host.textContent).not.toContain('At most 50 tags');
-    expect((withText(host, 'button', 'Print 50 tags') as HTMLButtonElement).disabled).toBe(false);
-    expect(asked).not.toContain('/v1/sbg/totes/{code}/tag');
+    await tick('print-tag-BAG-201');
+    expect(host.textContent).not.toContain('At most 200 tags');
+    expect((withText(host, 'button', 'Print 200 tags') as HTMLButtonElement).disabled).toBe(false);
+    expect(asked).not.toContain('/v1/sbg/mdps/{id}/bag-tags');
   });
 
   it('the named bays’ cards and the day’s lists, all chosen to start with; each choice printed at once', async () => {

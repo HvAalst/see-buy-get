@@ -25211,6 +25211,46 @@
         ]
       }
     },
+    "/v1/sbg/mdps/{id}/bag-tags": {
+      "get": {
+        "operationId": "Sbg.hubBagTags",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "codes",
+            "required": true,
+            "in": "query",
+            "description": "The bags’ codes, comma-separated; at most 200.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BagTagsView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-09 — A HUB'S BAG TAGS IN ONE READ (weakness A2): the Print screen read each chosen tag one after the other. The tags of\nthe bags asked for (`codes`, comma-separated, at most BAG_TAGS_AT_ONCE) that stand at this hub, drawn as the one read draws\nthem; a code asked for that does not stand here is named in `notHere` and nothing of it is given. Read by the hub's own\nsign-in and its people; never by staff, who do not print a bag's tag.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/totes/{code}/sticker": {
       "get": {
         "operationId": "Sbg.bagSticker",
@@ -45873,6 +45913,175 @@
         "summary": "A session on this hub's floor, under my name.",
         "tags": [
           "ShopStaff"
+        ]
+      }
+    },
+    "/v1/sbg/hub/wall-screens": {
+      "get": {
+        "operationId": "WallScreen.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallScreensView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The hub's wall screens: those paired now, then those taken off, with who paired and who took off each.",
+        "tags": [
+          "WallScreen"
+        ]
+      },
+      "post": {
+        "operationId": "WallScreen.pair",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairWallScreenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallPairCodeView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A one-time code to pair a wall screen under a name, good for ten minutes, once.",
+        "tags": [
+          "WallScreen"
+        ]
+      }
+    },
+    "/v1/sbg/hub/wall-screens/{screenId}/remove": {
+      "post": {
+        "operationId": "WallScreen.remove",
+        "parameters": [
+          {
+            "name": "screenId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallScreenView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A wall screen taken off: its key, its sign-in and its live view end now. Kept in the list, with who took it off.",
+        "tags": [
+          "WallScreen"
+        ]
+      }
+    },
+    "/v1/sbg/wall-screens/pair": {
+      "post": {
+        "operationId": "WallScreen.claim",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WallPairDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallPairedView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The wall screen types or opens its pairing code, once: it is given its own key, this once.",
+        "tags": [
+          "WallScreen"
+        ]
+      }
+    },
+    "/v1/sbg/wall-screens/session": {
+      "post": {
+        "operationId": "WallScreen.session",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WallSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallSessionView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The wall screen's key, for a session that opens the wall board and the hub's live view and nothing else.",
+        "tags": [
+          "WallScreen"
+        ]
+      }
+    },
+    "/v1/sbg/wall-screens/board": {
+      "get": {
+        "operationId": "WallScreen.board",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallBoardView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What a paired wall screen shows: the floor at a glance, or that the hub is closed. A paired screen's alone.",
+        "tags": [
+          "WallScreen"
         ]
       }
     },
@@ -83144,6 +83353,28 @@
           "zpl"
         ]
       },
+      "BagTagsView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BagTagView"
+            }
+          },
+          "notHere": {
+            "description": "The codes asked for that are not bags standing at this hub: no tag given",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "notHere"
+        ]
+      },
       "AssignToteDto": {
         "type": "object",
         "properties": {
@@ -105653,6 +105884,281 @@
           "name",
           "memberId",
           "token"
+        ]
+      },
+      "WallScreenView": {
+        "type": "object",
+        "properties": {
+          "removedAt": {
+            "type": "string"
+          },
+          "removedBy": {
+            "type": "string"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "description": "When it last opened the wall board."
+          },
+          "screenId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pairedAt": {
+            "type": "string"
+          },
+          "pairedBy": {
+            "type": "string",
+            "description": "Who paired it: \"the owner\", or the supervisor's name."
+          }
+        },
+        "required": [
+          "screenId",
+          "name",
+          "pairedAt",
+          "pairedBy"
+        ]
+      },
+      "WallScreensView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WallScreenView"
+            }
+          },
+          "paired": {
+            "type": "number",
+            "description": "How many are paired now."
+          },
+          "most": {
+            "type": "number",
+            "description": "The most paired at once."
+          }
+        },
+        "required": [
+          "items",
+          "paired",
+          "most"
+        ]
+      },
+      "PairWallScreenDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "WallPairCodeView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "expiresAt",
+          "name"
+        ]
+      },
+      "WallPairDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "WallPairedView": {
+        "type": "object",
+        "properties": {
+          "screenId": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "hubName": {
+            "type": "string"
+          },
+          "screenName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "screenId",
+          "key",
+          "hubName",
+          "screenName"
+        ]
+      },
+      "WallSessionDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "key"
+        ]
+      },
+      "WallSessionView": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "object",
+            "properties": {
+              "access_token": {
+                "type": "string"
+              },
+              "expires_in": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "access_token"
+            ]
+          },
+          "screenId": {
+            "type": "string"
+          },
+          "hubName": {
+            "type": "string"
+          },
+          "screenName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "screenId",
+          "hubName",
+          "screenName"
+        ]
+      },
+      "WallBagView": {
+        "type": "object",
+        "properties": {
+          "destinationNodeId": {
+            "type": "string"
+          },
+          "destinationLabel": {
+            "type": "string"
+          },
+          "bay": {
+            "type": "string"
+          },
+          "capacityUnits": {
+            "type": "number"
+          },
+          "code": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitsUsed": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "status",
+          "unitsUsed"
+        ]
+      },
+      "WallLateView": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "driver",
+              "late"
+            ],
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "bag": {
+            "type": "string"
+          },
+          "since": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "bag",
+          "since"
+        ]
+      },
+      "WallBoardView": {
+        "type": "object",
+        "properties": {
+          "bags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WallBagView"
+            }
+          },
+          "toSort": {
+            "type": "number"
+          },
+          "cutOffs": {
+            "$ref": "#/components/schemas/HubCutOffsView"
+          },
+          "late": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WallLateView"
+            }
+          },
+          "coming": {
+            "type": "number"
+          },
+          "mdpId": {
+            "type": "string"
+          },
+          "hubName": {
+            "type": "string"
+          },
+          "screenName": {
+            "type": "string"
+          },
+          "closed": {
+            "type": "boolean",
+            "description": "Not approved, or down: the screen says the hub is closed, and nothing else."
+          }
+        },
+        "required": [
+          "mdpId",
+          "hubName",
+          "screenName",
+          "closed"
         ]
       },
       "QuoteStatusDto": {

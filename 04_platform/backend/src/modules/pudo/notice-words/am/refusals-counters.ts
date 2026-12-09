@@ -335,4 +335,15 @@ export const AM_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.bagClosure.sealWrongThrice': 'ከከረጢት {code} ማኅተም ላይ የተነበበው ቁጥር በተከታታይ {times} ጊዜ ከረጢቱ የተዘጋበት ቁጥር አልነበረም። ማኅተሙ ተቀይሮ ሊሆን ስለሚችል ከረጢቱ ተይዟል፦ እንዳለ ለብቻው ያስቀምጡት። የSeeBuyGet ኦፕሬሽንስ ተነግሯቸዋል።',
   'refuse.bagClosure.sealWrongKept': 'ያለ ኔትወርክ ከከረጢት {code} ማኅተም ላይ የተነበበው ቁጥር ከረጢቱ የተዘጋበት ቁጥር አልነበረም። ማኅተሙ ተቀይሮ ሊሆን ስለሚችል ከረጢቱ ተይዟል፦ እሱንና እሽጎቹን እንዳሉ ለብቻ ያስቀምጡ። የSeeBuyGet ኦፕሬሽንስ ተነግሯቸዋል።',
   'refuse.tote.bagWaitsForOpenAt': 'ከረጢት {code} {hubName} እስኪከፈት ይጠብቃል፦ ክፍት ሆኖ እንዲደርስ በጊዜው በራሱ ይቀጥላል',
+  // 2026-12-09 — a hub’s wall screen paired once, and its bags’ tags in one read (weakness A2)
+  'refuse.wallScreen.sayItsName': 'ይህ የትኛው ማያ እንደሆነ ወለሉ በሚያውቀው ስም ይናገሩ — ለምሳሌ “የመጫኛ በር ግድግዳ”።',
+  'refuse.wallScreen.full': 'ይህ ማዕከል {most} የግድግዳ ማያዎች ተጣምረውለታል፤ ከዚህ በላይ አይቻልም። መጀመሪያ አንዱን ያስወግዱ።',
+  'refuse.wallScreen.codeWrong': 'ያ የማጣመሪያ ኮድ ማዕከሉ የሰጠው አይደለም፣ ወይም ከአሥር ደቂቃ በኋላ ጊዜው አልፏል፣ ወይም ቀድሞ ጥቅም ላይ ውሏል። በማዕከል መተግበሪያው ላይ አዲስ ኮድ ይጠይቁ።',
+  'refuse.wallScreen.keyGone': 'ይህ ማያ ከማዕከሉ የግድግዳ ማያዎች ተወግዷል። ከማዕከል መተግበሪያው በሚገኝ አዲስ ኮድ እንደገና ያጣምሩት።',
+  'refuse.wallScreen.notFound': 'በዚህ ማዕከል እንደዚህ ያለ የግድግዳ ማያ የለም።',
+  'refuse.wallScreen.onlyTheWall': 'የግድግዳ ሰሌዳው የሚነበበው በተጣመረ የግድግዳ ማያ ነው።',
+  'refuse.wallScreen.staff': 'የSeeBuyGet ሠራተኞች የማዕከል የግድግዳ ማያዎችን አያጣምሩም፤ ባለቤቱ ወይም ተቆጣጣሪ በማዕከል መተግበሪያው ላይ ያደርጉታል።',
+  'refuse.wallScreen.ownerOrSupervisor': 'የግድግዳ ማያዎቹን የሚያጣምረውና የሚያስወግደው የማዕከሉ ባለቤት ወይም ተቆጣጣሪ ነው።',
+  'refuse.bagTags.tooMany': 'በአንድ ጊዜ ከ{most} የማይበልጡ መለያዎችን ያትሙ።',
+  'refuse.bagTags.none': 'መለያቸውን የሚያትሙላቸውን ከረጢቶች ይምረጡ።',
 } as const;

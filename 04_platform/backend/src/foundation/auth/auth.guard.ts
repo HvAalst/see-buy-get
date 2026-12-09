@@ -11,6 +11,7 @@ import { STAFF_OUTSIDE_SANDBOX_KEY } from './engine-surface';
 import { staffAreaOf, staffMay, staffRefusal } from './staff-roles';
 import { DEVELOPER_ONLY, FOR_THE_DEVELOPER_KEY, isStoreDeveloper } from './for-the-developer';
 import { AT_THE_COUNTER_KEY, OWNER_ONLY, isShopStaff } from './at-the-counter';
+import { FOR_THE_WALL_KEY, WALL_ONLY, isWallScreen } from './for-the-wall';
 import { isSandbox } from '../runtime/sandbox';
 import { ActorRole, IntrospectionResult } from './auth.types';
 import { Tier } from '../data-firewall/data-firewall.types';
@@ -92,6 +93,11 @@ export class AuthGuard implements CanActivate {
     // nothing is one nobody looked at, and it is refused — to staff too. The engine underneath is the one exception,
     // and its own mark makes it: staff-only outside a sandbox (above), and on a laptop the demo it always was.
     if (!labelled && !engineMarked) throw new ForbiddenException(`${NOBODY_SAID}. It needs @Public, @Roles, @Scopes or @SignedIn.`);
+
+    // 2026-12-09 — A HUB'S WALL SCREEN (for-the-wall.ts) signs in as the hub with a key that names nobody: let through the wall
+    // board's doors and no other — asked before anything else can let it in, the engine's unwritten routes included. Read off the
+    // handler alone, as the counter's mark is.
+    if (isWallScreen(auth) && this.reflector.get<boolean>(FOR_THE_WALL_KEY, context.getHandler()) !== true) throw new ForbiddenException(WALL_ONLY);
 
     // Round 38 — A MEMBER OF STAFF HOLDS ROLES (staff-roles.ts; the user: "Four roles"): each door staff pass is for
     // support, vetting, money or administration — or any of them — and a named member of staff passes only theirs. Asked

@@ -334,4 +334,15 @@ export const NL_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.bagClosure.sealWrongThrice': 'Het nummer dat van het zegel op zak {code} is gelezen, was {times} keer achter elkaar niet het nummer waarmee hij is gesloten. De zak is vastgehouden als een zegel dat mogelijk is verwisseld: zet hem apart, zoals hij is. SeeBuyGet operations is ingelicht.',
   'refuse.bagClosure.sealWrongKept': 'Het nummer dat zonder bereik van het zegel op zak {code} is gelezen, was niet het nummer waarmee hij is gesloten. De zak is vastgehouden als een zegel dat mogelijk is verwisseld: zet hem en zijn pakketten apart, zoals ze zijn. SeeBuyGet operations is ingelicht.',
   'refuse.tote.bagWaitsForOpenAt': 'Zak {code} wacht tot {hubName} opengaat: hij gaat vanzelf verder, op tijd om aan te komen als die open is',
+  // 2026-12-09 — a hub’s wall screen paired once, and its bags’ tags in one read (weakness A2)
+  'refuse.wallScreen.sayItsName': 'Zeg welk scherm dit is, zoals de vloer het kent — bijvoorbeeld “Muur bij de dock”.',
+  'refuse.wallScreen.full': 'Deze hub heeft {most} muurschermen gekoppeld, het meeste dat kan. Haal er eerst een weg.',
+  'refuse.wallScreen.codeWrong': 'Die koppelcode is niet door de hub gegeven, of hij is na tien minuten verlopen, of hij is al gebruikt. Vraag een nieuwe code in de Hub-app.',
+  'refuse.wallScreen.keyGone': 'Dit scherm is weggehaald bij de muurschermen van de hub. Koppel het opnieuw met een nieuwe code uit de Hub-app.',
+  'refuse.wallScreen.notFound': 'Dat muurscherm bestaat niet bij deze hub.',
+  'refuse.wallScreen.onlyTheWall': 'Het muurbord wordt gelezen door een gekoppeld muurscherm.',
+  'refuse.wallScreen.staff': 'Medewerkers van SeeBuyGet koppelen geen muurschermen van een hub: de eigenaar of een teamleider doet dat, in de Hub-app.',
+  'refuse.wallScreen.ownerOrSupervisor': 'De eigenaar van de hub of een teamleider koppelt de muurschermen en haalt ze weg.',
+  'refuse.bagTags.tooMany': 'Druk hoogstens {most} labels tegelijk af.',
+  'refuse.bagTags.none': 'Kies de zakken waarvan je de labels wilt afdrukken.',
 };

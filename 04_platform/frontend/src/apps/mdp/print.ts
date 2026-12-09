@@ -5,14 +5,43 @@
  * which opens the phone's or computer's own print screen.
  */
 
-/** The most tags read and printed at once: each is read from the server, one after the other. */
-export const TAGS_AT_ONCE = 50;
+/**
+ * The most tags read and printed at once. 2026-12-09 — read in one call since weakness A2 (GET mdps/:id/bag-tags), whose most is the
+ * same 200 (BAG_TAGS_AT_ONCE on the server); before, each was read one after the other, and the most was 50.
+ */
+export const TAGS_AT_ONCE = 200;
 
 /** A bag's tag as the server drew it: its number, its picture, and the same for a thermal label printer. */
 export interface BagTagGot {
   code: string;
   svg: string;
   zpl?: string;
+}
+
+/** The server's one answer for a batch of tags (GET mdps/:id/bag-tags): the tags drawn, and the codes not standing at this hub. */
+export interface BagTagsRead {
+  items?: Array<{ code?: string; svg?: string; zpl?: string }>;
+  notHere?: string[];
+}
+
+/**
+ * 2026-12-09 — THE TAGS OF A BATCH, FROM ONE READ (weakness A2): those drawn, in the order they were chosen; and those left out — not
+ * standing at this hub any more, or not drawn — named, so the screen says which.
+ */
+export function tagsOfBatch(asked: readonly string[], read: BagTagsRead | null | undefined): { got: BagTagGot[]; left: string[] } {
+  const drawn = new Map<string, BagTagGot>();
+  for (const tag of read?.items ?? []) {
+    if (!tag.code || !tag.svg) continue;
+    drawn.set(tag.code.toUpperCase(), { code: tag.code, svg: tag.svg, ...(tag.zpl ? { zpl: tag.zpl } : {}) });
+  }
+  const got: BagTagGot[] = [];
+  const left: string[] = [];
+  for (const code of asked) {
+    const tag = drawn.get(code.toUpperCase());
+    if (tag) got.push(tag);
+    else left.push(code);
+  }
+  return { got, left };
 }
 
 const ESCAPED: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };

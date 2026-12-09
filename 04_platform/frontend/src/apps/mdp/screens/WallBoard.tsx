@@ -34,7 +34,7 @@ type WakeLockSentinel = { release: () => Promise<void> };
 type WakeLockNavigator = Navigator & { wakeLock?: { request: (kind: 'screen') => Promise<WakeLockSentinel> } };
 
 /** A wall board keeps its screen awake where the browser lets it — and asks again when the page is shown again. */
-function useScreenAwake(): void {
+export function useScreenAwake(): void {
   useEffect(() => {
     if (typeof navigator === 'undefined' || typeof document === 'undefined') return;
     const nav = navigator as WakeLockNavigator;

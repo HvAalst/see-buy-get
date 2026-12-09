@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { Button, Choice, ErrorNote, Icon, Listing, Note, Sheet, PhoneField } from '../../../shared/ui';
 import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
+import { useLiveTick } from '../../../shared/useLiveTick';
 import { actLine, canRemove, staffLine, type CounterActRow, type PeopleApi, type StaffRow } from '../people';
 
 type Role = 'supervisor' | 'clerk';
@@ -28,6 +29,9 @@ export interface HubRoleWords {
  * 2026-12-08 — A HUB'S PEOPLE HAVE ROLES (hub plan part 7, D6; `roles`): its owner adds a clerk or a supervisor and changes a role;
  * a supervisor reads the people, adds clerks and takes clerks out — never a supervisor — and does not read "Who did what".
  */
+/** A sheet told nothing by a live view listens for no name. */
+const NOTHING_TOLD: readonly string[] = [];
+
 export function PeopleSheet({
   open,
   onClose,
@@ -35,6 +39,7 @@ export function PeopleSheet({
   words,
   statePrefix,
   roles,
+  liveNames,
 }: {
   open: boolean;
   onClose: () => void;
@@ -43,6 +48,11 @@ export function PeopleSheet({
   statePrefix?: string;
   /** A hub's people: who is managing them — its owner, or one of its supervisors. Absent: a shop's, with no roles. */
   roles?: { as: 'owner' | 'supervisor'; said: HubRoleWords };
+  /**
+   * 2026-12-09 — what the app's live view says when its people changed on another phone (weakness A2, follow-up c): the list is read
+   * again while the sheet is open. Absent: read when it opens, as before.
+   */
+  liveNames?: readonly string[];
 }) {
   const tt = useT();
   // A hub's owner reads the same sheet in a hub's words (its floor, not a counter).
@@ -74,6 +84,13 @@ export function PeopleSheet({
     void read();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+  // Somebody added, taken out or given another role on another phone: the open list is read again, what was typed kept.
+  const told = useLiveTick(liveNames ?? NOTHING_TOLD);
+  useEffect(() => {
+    if (!open || !told || !liveNames) return;
+    void read();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [told]);
 
   const add = async () => {
     if (!api) return;

@@ -5,15 +5,15 @@ import type { LiveState } from '../../../shared/live';
 import { useLiveTick } from '../../../shared/useLiveTick';
 import { FLOOR_LIVE, readEvery } from '../hubLive';
 import type { HubCutOffsView } from '../outOnTime';
-import type { HubFloorView, ToteView } from '../types';
-import { boardStops, cutOffWords, fillWords, lateBags, lateWords, outboundCount, soonestCutOff, WALL_LATE_SHOWN, type BoardStop, type HubAttentionView } from '../wall';
+import type { HubFloorView } from '../types';
+import { boardStops, cutOffWords, fillWords, lateBags, lateWords, outboundCount, soonestCutOff, WALL_LATE_SHOWN, type BoardBag, type BoardStop, type HubAttentionView } from '../wall';
 
 type HubComingView = components['schemas']['HubComingView'];
 
 /** What the board has read: each part as last read, and whether the last read reached nothing. */
 export interface BoardRead {
   /** The floor's bags and how many wait to be sorted — read only where the board reads the floor itself (the wall). */
-  bags: ToteView[] | null;
+  bags: BoardBag[] | null;
   toSort: number | null;
   cutOffs: HubCutOffsView | null;
   attention: HubAttentionView | null;
@@ -121,7 +121,7 @@ export function readLine(read: Pick<BoardRead, 'readAt' | 'stale'>, t: ReturnTyp
  * full its open bag is as a number and a word beside a bar, its bags waiting, its cut-off and how long to go, its late bags said
  * as a word; then the late bags by number. Nothing to tap. Never a colour alone; never a person's name.
  */
-export function FloorBoard({ size, read, bags, toSort, now }: { size: 'wall' | 'desk'; read: BoardRead; bags: readonly ToteView[] | null; toSort: number | null; now: number }) {
+export function FloorBoard({ size, read, bags, toSort, now }: { size: 'wall' | 'desk'; read: BoardRead; bags: readonly BoardBag[] | null; toSort: number | null; now: number }) {
   const t = useT();
   const late = lateBags(read.attention);
   const stops = boardStops(bags, read.cutOffs, late);

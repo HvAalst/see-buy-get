@@ -19,6 +19,8 @@ import { HubRoadCard } from './HubRoadCard';
 import { HubBaysCard } from './HubBaysCard';
 import { HubLevelCard } from './HubLevelCard';
 import { HubCutOffsCard } from './HubCutOffsCard';
+import { WallScreensCard } from './WallScreensCard';
+import { PEOPLE_LIVE } from '../hubLive';
 
 export interface SettingsScreenProps {
   state: MdpState;
@@ -110,6 +112,8 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown }
           </Button>
         </Card>
       ) : null}
+      {/* 2026-12-09 — the screens on the floor that show the wall board by themselves, paired by a code (weakness A2). */}
+      {runs ? <WallScreensCard sbg={sbg ?? null} /> : null}
       {/* 2026-12-08 — who did how much on the floor (hub plan part 7, D8): everybody's for the owner and supervisors, a clerk's own. */}
       <PeopleCountsCard sbg={sbg ?? null} mdpId={hub?.mdpId} />
       {state.staff ? null : (
@@ -141,6 +145,8 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown }
         words={hand === 'supervisor' ? HUB_PEOPLE_WORDS_SUPERVISOR : HUB_PEOPLE_WORDS}
         statePrefix="mdp.people.state"
         roles={{ as: hand === 'supervisor' ? 'supervisor' : 'owner', said: roleWords }}
+        // 2026-12-09 — somebody added or taken out on another phone: the open list reads again (weakness A2, follow-up c).
+        liveNames={PEOPLE_LIVE}
       />
     </div>
   );

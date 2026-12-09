@@ -5,6 +5,7 @@ import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { isStaffAccount } from '../../foundation/auth/setup-key';
 import { AtTheCounter, isShopStaff, SHOP_STAFF_KEY_PREFIX } from '../../foundation/auth/at-the-counter';
+import { ForTheWall, wallScreenIdOf } from '../../foundation/auth/for-the-wall';
 import { LIVE_BEAT_MS, LiveListener, LiveService } from './live.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
@@ -22,7 +23,9 @@ export function listenerOf(actor: IntrospectionResult | undefined): LiveListener
   // (weakness A). A person is known by their place there, so a message naming them reaches their own phone.
   if (actor?.role === 'mdp' && actor.did) {
     const memberId = isShopStaff(actor) ? actor.revocationKey!.slice(SHOP_STAFF_KEY_PREFIX.length) : undefined;
-    return { kind: 'hub', hubDid: actor.did, ...(memberId ? { memberId } : {}) };
+    // 2026-12-09 — or one of its wall screens, by its own key (weakness A2): closed by the server the moment it is taken off.
+    const wallId = wallScreenIdOf(actor);
+    return { kind: 'hub', hubDid: actor.did, ...(memberId ? { memberId } : {}), ...(wallId ? { wallId } : {}) };
   }
   throw refused('FORBIDDEN', said('refuse.liveDoor.theLiveViewIsFor'));
 }
@@ -41,12 +44,20 @@ export class LiveController {
   @Roles('fleet_manager', 'entity_admin', 'operator', 'partner', 'mdp')
   // 2026-12-09 — a hub's people listen as the hub they work, under their own name (weakness A): what they see, not what they do.
   @AtTheCounter()
+  // 2026-12-09 — and the hub's paired wall screens (weakness A2): the wall board reads again as the floor changes.
+  @ForTheWall()
   @Sse('live')
   stream(@Actor() actor: IntrospectionResult): Observable<MessageEvent> {
     const who = listenerOf(actor);
     return new Observable<MessageEvent>((subscriber) => {
       subscriber.next({ type: 'live', data: { topics: [] } });
-      const close = this.live.open(who, (topics, told) => subscriber.next({ type: 'changed', data: { topics, ...(told ?? {}) } }));
+      // 2026-12-09 — closed from the server's side where its sign-in was taken away (weakness A2): a person taken out, a wall
+      // screen taken off.
+      const close = this.live.open(
+        who,
+        (topics, told) => subscriber.next({ type: 'changed', data: { topics, ...(told ?? {}) } }),
+        () => subscriber.complete(),
+      );
       const beat = setInterval(() => subscriber.next({ type: 'beat', data: {} }), LIVE_BEAT_MS);
       beat.unref?.();
       return () => {

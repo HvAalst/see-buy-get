@@ -72,6 +72,10 @@ export const HUB_LIVE_WRITES: Readonly<Record<string, HubLiveWrite>> = {
   'POST sbg/hub/staff/:memberId/remove': { kinds: ['people', 'level'], at: 'actor', member: true },
   'POST sbg/hub/staff/:memberId/role': { kinds: ['people'], at: 'actor', member: true },
   'POST sbg/shop-invitations/:memberId/accept': { kinds: ['people', 'level'], at: 'answer' },
+  // 2026-12-09 — a parcel or a bag found tampered with, held where it stands: a row on the list (weakness A2, follow-up a). Its
+  // release by operations is told by the minute's sweep (hub-live-watch.ts): the write does not say which hub.
+  'POST sbg/mdps/:id/parcels/:parcelId/tamper': { kinds: ['floor', 'attention'], at: 'hub' },
+  'POST sbg/totes/:code/tamper': { kinds: ['floor', 'attention'], at: 'bag' },
 };
 
 /**

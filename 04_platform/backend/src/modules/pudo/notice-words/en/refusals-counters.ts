@@ -340,4 +340,15 @@ export const EN_REFUSALS_COUNTERS = {
   'refuse.bagClosure.sealWrongThrice': 'The number read off the seal on bag {code} was not the one it was closed with, {times} times in a row. The bag is held as a seal that may have been changed: keep it apart, as it is. SeeBuyGet operations has been told.',
   'refuse.bagClosure.sealWrongKept': 'The number read off the seal on bag {code} with no signal was not the one it was closed with. The bag is held as a seal that may have been changed: keep it and its parcels apart, as they are. SeeBuyGet operations has been told.',
   'refuse.tote.bagWaitsForOpenAt': 'Bag {code} waits until {hubName} opens: it goes on by itself in time to arrive while it is open',
+  // 2026-12-09 — a hub’s wall screen paired once, and its bags’ tags in one read (weakness A2)
+  'refuse.wallScreen.sayItsName': 'Say which screen this is, as your floor knows it — for example “Dock wall”.',
+  'refuse.wallScreen.full': 'This hub has {most} wall screens paired, the most it can have. Take one off first.',
+  'refuse.wallScreen.codeWrong': 'That pairing code is not one the hub gave, or it ran out after ten minutes, or it was used already. Ask for a new code on the Hub app.',
+  'refuse.wallScreen.keyGone': 'This screen was taken off the hub’s wall screens. Pair it again with a new code from the Hub app.',
+  'refuse.wallScreen.notFound': 'No such wall screen at this hub.',
+  'refuse.wallScreen.onlyTheWall': 'The wall board is read by a paired wall screen.',
+  'refuse.wallScreen.staff': 'SeeBuyGet staff do not pair a hub’s wall screens: its owner or a supervisor does, on the Hub app.',
+  'refuse.wallScreen.ownerOrSupervisor': 'The hub’s owner or a supervisor pairs and takes off its wall screens.',
+  'refuse.bagTags.tooMany': 'Print at most {most} tags at once.',
+  'refuse.bagTags.none': 'Choose the bags whose tags to print.',
 } as const;
