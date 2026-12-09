@@ -8,6 +8,7 @@ import { CorridorService } from '../src/modules/pudo/corridor.service';
 import { AuthService } from '../src/foundation/auth/auth.service';
 import { AGREED } from './agreed';
 import { ToteService } from '../src/modules/pudo/tote.service';
+import { MdpService } from '../src/modules/pudo/mdp.service';
 import { aBus } from './a-bus';
 
 /**
@@ -129,12 +130,14 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
 
     // AT THE HUB: read off the seal, photographed as it arrived, before it opens. A number not the one it was closed with
     // and nothing happens; as it was closed must be said; not as closed is reported first.
-    const drop = (receipt: Record<string, unknown>) => http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(operator).send({ code: shopBag, bagQr: qrOf(shopBag), receipt });
+    const drop = (receipt: Record<string, unknown>) => http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hubToken).send({ code: shopBag, bagQr: qrOf(shopBag), receipt });
     // 2026-12-03 — its number alone receives nothing: the tag's QR code scanned, or its check code typed with the number.
     // 2026-12-04 — asked for once nothing else stops the drop, so a code typed at a drop that could not go through is never
     // counted (the second review of 12-04).
-    expect((await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(operator).send({ code: shopBag, receipt: {} }).expect(400)).body.detail).toMatch(/Photograph the bag as it arrived/);
-    expect((await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(operator).send({ code: shopBag, receipt: { sealNumber: SEAL, photoRef: await photo(hubToken, 'seal'), asClosed: true } }).expect(400)).body.detail).toMatch(/Scan the QR code on bag .+, or type its number with the check code/);
+    // 2026-12-09 — the owner: "the SeeBuyGet office doesn't receive bags". Staff are refused by name, before anything is asked.
+    expect((await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(operator).send({ code: shopBag, bagQr: qrOf(shopBag), receipt: { sealNumber: SEAL, photoRef: await photo(hubToken, 'seal'), asClosed: true } }).expect(403)).body.detail).toMatch(/The hub’s own people receive a bag on its floor/);
+    expect((await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hubToken).send({ code: shopBag, receipt: {} }).expect(400)).body.detail).toMatch(/Photograph the bag as it arrived/);
+    expect((await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hubToken).send({ code: shopBag, receipt: { sealNumber: SEAL, photoRef: await photo(hubToken, 'seal'), asClosed: true } }).expect(400)).body.detail).toMatch(/Scan the QR code on bag .+, or type its number with the check code/);
     expect((await drop({ sealNumber: SEAL, asClosed: true }).expect(400)).body.detail).toMatch(/Photograph the bag as it arrived/);
     const wrong = (await drop({ sealNumber: 'KE 0000000', photoRef: await photo(hubToken, 'seal'), asClosed: true }).expect(409)).body;
     expect(wrong).toMatchObject({ code: 'SEAL_MISMATCH' });
@@ -151,7 +154,7 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     expect((await drop({ sealNumber: SEAL, photoRef: await photo(hubToken, 'seal'), asClosed: true }).expect(409)).body.code).toBe('UNIT_HELD');
     // 2026-12-04 — held, it is refused before its tag is asked for: a wrong check code at the drop says it is held, and is
     // not counted (the review of 12-04).
-    expect((await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(operator).send({ code: shopBag, bagCheck: 'ZZZZZZ', receipt: { sealNumber: SEAL, photoRef: await photo(hubToken, 'seal'), asClosed: true } }).expect(409)).body.code).toBe('UNIT_HELD');
+    expect((await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hubToken).send({ code: shopBag, bagCheck: 'ZZZZZZ', receipt: { sealNumber: SEAL, photoRef: await photo(hubToken, 'seal'), asClosed: true } }).expect(409)).body.code).toBe('UNIT_HELD');
     // Round 39 — tampering found at the hub proposes a raise for pilferage there, for a person to decide.
     const register = async () => (await http().get('/v1/sbg/risk-register').set(operator).expect(200)).body;
     const proposed = (await register()).proposals.find((p: { subject: string; id: string }) => p.subject === 'hub' && p.id === hub.mdpId);
@@ -163,7 +166,8 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     expect((await http().get(`/v1/sbg/totes/${shopBag}`).set(operator).expect(200)).body.closedWith).toBeUndefined();
 
     // THE HUB CLOSES THE BAG ONWARD, photographed: nothing more goes in. A bag nobody closed does not leave.
-    const sorted = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(operator).send({ parcelId: ids[0] }).expect(201)).body;
+    expect((await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(operator).send({ parcelId: ids[0] }).expect(403)).body.detail).toMatch(/The hub’s own people sort on its floor/);
+    const sorted = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hubToken).send({ parcelId: ids[0] }).expect(201)).body;
     expect((await http().post(`/v1/sbg/totes/${sorted.toteCode}/load`).set(operator).send({ driverBadgeId: busOne }).expect(409)).body.code).toBe('BAG_NOT_CLOSED');
     expect((await http().post(`/v1/sbg/totes/${sorted.toteCode}/close`).set(north.token).send({ photoRef: await photo(north.token, 'seal') }).expect(403)).body.detail).toMatch(/is not here/);
     expect((await http().post(`/v1/sbg/totes/${sorted.toteCode}/close`).set(hubToken).send({ photoRef: await photo(north.token, 'seal') }).expect(400)).body.code).toBe('PHOTO_REQUIRED');
@@ -183,7 +187,7 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     expect((await http().post(`/v1/sbg/totes/${sorted.toteCode}/close`).set(hubToken).send({ photoRef: await photo(hubToken, 'seal') }).expect(400)).body.detail).toMatch(/closed already/);
     expect((await http().post(`/v1/sbg/totes/${sorted.toteCode}/fill`).set(operator).send({ parcelId: ids[1] }).expect(400)).body.detail).toMatch(/is closed: open another bag/);
     // …and a second parcel for the same shop goes into a bag of its own: the closed one takes nothing more.
-    const next = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(operator).send({ parcelId: ids[1] }).expect(201)).body;
+    const next = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hubToken).send({ parcelId: ids[1] }).expect(201)).body;
     expect(next.toteCode).not.toBe(sorted.toteCode);
     // A bag at the hub found cut before it leaves: held — not closed, not loaded — until released.
     await http().post(`/v1/sbg/totes/${next.toteCode}/tamper`).set(hubToken).send({ finding: 'wrap_cut', photoRefs: [await photo(hubToken, 'tamper')] }).expect(201);
@@ -284,7 +288,7 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     type Held = { ref: string; bagSeal?: { closedWith: string; taken: boolean } };
     const claimOf = async (driver: { did: string; token: { authorization: string } }, code: string): Promise<Held | undefined> =>
       ((await http().get(`/v1/sbg/fleet/drivers/${driver.did}/claims`).set(driver.token).expect(200)).body.claims as Held[]).find((c) => c.ref === code);
-    const drop = (code: string, receipt: Record<string, unknown>) => http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(operator).send({ code, bagQr: qrOf(code), receipt });
+    const drop = (code: string, receipt: Record<string, unknown>) => http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hubToken).send({ code, bagQr: qrOf(code), receipt });
     const SEAL_ONE = `KE ${String(Date.now()).slice(-7)}`;
     const SEAL_TWO = `KE ${String(Date.now() + 7).slice(-7)}`;
     const one = await sealedBag(SEAL_ONE);
@@ -340,7 +344,7 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     // 2026-12-04 — refused before its tag is read: five wrong check codes at a drop that could not go through close nothing
     // (the second review of 12-04).
     for (let i = 0; i < 5; i += 1) {
-      const early = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(operator).send({ code: two, bagCheck: 'ZZZZZZ', receipt: { sealNumber: SEAL_TWO, photoRef: await photo(hubToken, 'seal'), asClosed: true } }).expect(409)).body;
+      const early = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hubToken).send({ code: two, bagCheck: 'ZZZZZZ', receipt: { sealNumber: SEAL_TWO, photoRef: await photo(hubToken, 'seal'), asClosed: true } }).expect(409)).body;
       expect(early.detail).toMatch(/The driver has not read bag .*’s seal yet/);
     }
     const totesHere = app.get(ToteService);
@@ -441,14 +445,20 @@ describe('a bag closed on our own seal, and received by it, over the wire', () =
     // The hub reads its own person who took it over by name.
     expect((await http().get(`/v1/sbg/mdps/${abroad.mdpId}/transfers`).set(hubOwn).expect(200)).body.transfers[0].received).toMatchObject({ by: 'Mukasa' });
 
-    // 2026-12-08 — TAKEN OVER BY SEEBUYGET STAFF STANDING IN ON THE FLOOR (the staff-names sweep): staff read who; the hub reads
+    // 2026-12-08 — TAKEN OVER BY SEEBUYGET STAFF STANDING IN ON THE FLOOR, before 2026-12-09 (the staff-names sweep): staff read who; the hub reads
     // that staff did, never who; and the parcel's trail names nobody receiving it.
     const SEAL_SIX = `KE ${String(Date.now() + 29).slice(-7)}`;
     const six = await sealedBag(SEAL_SIX);
     await http().post(`/v1/sbg/totes/${six}/load`).set(amina.token).send({ bagQr: liveQrOf(six), take: { photoRef: await photo(amina.token, 'seal'), sealNumber: SEAL_SIX, asClosed: true } }).expect(201);
     const samStaff = bearer(app.get(AuthService).mintOperatorSession({ name: 'Sam Staffer', revocationKey: `operator:opr_sam_${tag}`, staffRoles: ['support'] }).access_token);
     const passSix = (await http().get(`/v1/sbg/fleet/drivers/${amina.did}/session`).set(amina.token).expect(200)).body.handoverPass as string;
-    const bySam = (await http().post(`/v1/sbg/mdps/${abroad.mdpId}/drop-bag`).set(samStaff).send({ code: six, bagQr: qrOf(six), receipt: { sealNumber: SEAL_SIX, photoRef: await photo(hubOwn, 'seal'), asClosed: true }, driverBadgeId: passSix, exceptions: [{ note: 'Corner dented on arrival' }] }).expect(201)).body;
+    // 2026-12-09 — the owner: "the SeeBuyGet office doesn't receive bags". A named member of staff is refused at the door; the
+    // setup key by name; and the bag stays where it was.
+    const sixBody = { code: six, bagQr: qrOf(six), receipt: { sealNumber: SEAL_SIX, photoRef: await photo(hubOwn, 'seal'), asClosed: true }, driverBadgeId: passSix, exceptions: [{ note: 'Corner dented on arrival' }] };
+    expect((await http().post(`/v1/sbg/mdps/${abroad.mdpId}/drop-bag`).set(samStaff).send(sixBody).expect(403)).body.detail).toMatch(/not a door for network staff/);
+    expect((await http().post(`/v1/sbg/mdps/${abroad.mdpId}/drop-bag`).set(operator).send(sixBody).expect(403)).body.detail).toMatch(/The hub’s own people receive a bag on its floor/);
+    // What staff received before then keeps its mark: written here as it was then, through the service, with the staff's hand.
+    const bySam = app.get(MdpService).dropBag(abroad.mdpId, six, sixBody.receipt, 'Sam Staffer', Date.now(), { driverBadgeId: passSix, exceptions: sixBody.exceptions, byStaff: true });
     const asStaff = ((await http().get(`/v1/sbg/mdps/${abroad.mdpId}/transfers`).set(samStaff).expect(200)).body.transfers as Array<{ transferId: string }>).find((t) => t.transferId === bySam.transferId);
     expect(asStaff).toMatchObject({ received: { by: 'Sam Staffer', byStaff: true }, exceptions: [{ note: 'Corner dented on arrival', by: 'Sam Staffer', byStaff: true }] });
     const asHub = ((await http().get(`/v1/sbg/mdps/${abroad.mdpId}/transfers`).set(mukasa).expect(200)).body.transfers as Array<{ transferId: string; received: object; exceptions: object[] }>).find((t) => t.transferId === bySam.transferId)!;

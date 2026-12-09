@@ -946,13 +946,13 @@ describe('GLOS backend (e2e)', () => {
 
     // Bus drops the bag at the hub → empty it.
     // Received on its seal: the number read off it, a photograph as it arrived.
-    const dropped = await request(http).post(`/v1/sbg/mdps/${hubId}/drop-bag`).set(auth).send({ code, bagQr: qrOf(code), receipt: { sealNumber: sealNo, photoRef: await hubPhotoOver(http, hub.body.did), asClosed: true } }).expect(201);
+    const dropped = await request(http).post(`/v1/sbg/mdps/${hubId}/drop-bag`).set(asHub).send({ code, bagQr: qrOf(code), receipt: { sealNumber: sealNo, photoRef: await hubPhotoOver(http, hub.body.did), asClosed: true } }).expect(201);
     expect(dropped.body.emptied).toHaveLength(2);
 
     // Worker sorts each parcel → next destination + a destination bag code.
-    const s0 = await request(http).post(`/v1/sbg/mdps/${hubId}/sort`).set(auth).send({ parcelId: ids[0] }).expect(201);
+    const s0 = await request(http).post(`/v1/sbg/mdps/${hubId}/sort`).set(asHub).send({ parcelId: ids[0] }).expect(201);
     expect(s0.body.nextDestination.id).toBe(dest);
-    const s1 = await request(http).post(`/v1/sbg/mdps/${hubId}/sort`).set(auth).send({ parcelId: ids[1] }).expect(201);
+    const s1 = await request(http).post(`/v1/sbg/mdps/${hubId}/sort`).set(asHub).send({ parcelId: ids[1] }).expect(201);
     expect(s1.body.toteCode).toBe(s0.body.toteCode); // same destination → same bag
 
     // The destination bag carries both parcels.

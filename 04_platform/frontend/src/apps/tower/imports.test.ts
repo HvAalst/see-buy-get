@@ -391,3 +391,25 @@ describe('a claim of free days, in the reader’s language', () => {
     expect(said).toMatch(/^Demurrage — likiwa ndani ya terminali: siku 14, imesemwa na Amina tarehe 3 Nov 2026$/);
   });
 });
+
+/*
+ * 2026-12-09 — STAFF ACT FOR NO COMPANY (the owner: "refuse staff acting for a company"). The server refuses staff every step of
+ * an import, so the console shows staff no button for one — the gate, the leg home and the container's own record included —
+ * and says why once, at the top, in the reader's language (tower.imports.staffOnly).
+ */
+describe('staff read an import and act for neither party', () => {
+  const screen = readFileSync('src/apps/tower/screens/ImportsScreen.tsx', 'utf8');
+
+  it('shows staff no button for what happened at the gate, the leg home or the container', () => {
+    expect(screen).toContain("{isCompany && (!detail.box!.ending || g.side === 'in') ? (");
+    expect(screen).toContain(') : isCompany && !detail.box.ending ? (');
+    expect(screen).toContain('{isCompany && !detail.box.ending ? (');
+    // No step of the container's is offered on its ending alone, whoever reads.
+    expect(screen).not.toMatch(/\{!detail\.box!?\.ending|: !detail\.box\.ending \?/);
+  });
+
+  it('says why to staff, once, in their words', () => {
+    expect(screen).toContain(`{!isCompany ? <p class="cons__caveat">{t('tower.imports.staffOnly')}</p> : null}`);
+    expect(t('tower.imports.staffOnly')).toMatch(/nothing here is yours to act on/);
+  });
+});

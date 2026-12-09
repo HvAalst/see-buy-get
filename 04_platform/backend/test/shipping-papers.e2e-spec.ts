@@ -133,10 +133,13 @@ describe('a shipper’s papers, over the wire', () => {
     expect((await http().post(answer).set(bearer(jenga.token)).send({ agreed: true }).expect(400)).body.detail).toBe('You already disputed these reservations');
     const postedRow = (await http().get('/v1/sbg/dispatch/posted').set(bearer(jenga.token)).expect(200)).body.items.find((r: { freightId: string }) => r.freightId === id);
     expect(postedRow.reservations).toMatchObject({ note: 'Two pallets wrapped loose', answer: { agreed: false } });
-    // 2026-12-08 — SeeBuyGet staff answering for the sender (the staff-names sweep): the sender reads that staff did, never who
-    // of them; staff naming the sender read the name.
+    // 2026-12-09 — staff answer nothing for the sender (the owner: "staff cannot answer"): refused by name, and nothing is kept.
     Object.assign(dispatch.requireFreightPublic(id), { reservations: { note: 'Two pallets wrapped loose', at: new Date().toISOString(), by: papersDriver } });
-    expect((await http().post(answer).set(bearer(operator)).send({ agreed: true }).expect(201)).body.reservations.answer).toMatchObject({ agreed: true, byStaff: true });
+    expect((await http().post(answer).set(bearer(operator)).send({ agreed: true }).expect(403)).body.detail).toMatch(/reservations are the sender’s to answer, signed in as the sender/);
+    expect(dispatch.requireFreightPublic(id).reservations!.answer).toBeUndefined();
+    // 2026-12-08 — an answer staff gave before keeps its mark (the staff-names sweep): the sender reads that staff did, never who of
+    // them; staff naming the sender read the name.
+    dispatch.requireFreightPublic(id).reservations!.answer = { agreed: true, at: new Date().toISOString(), by: 'Sam Staffer', byStaff: true } as never;
     const kept = dispatch.requireFreightPublic(id).reservations!.answer!;
     expect(kept).toMatchObject({ byStaff: true, by: expect.any(String) });
     const sendersCopy = (await http().get('/v1/sbg/dispatch/posted').set(bearer(jenga.token)).expect(200)).body.items.find((r: { freightId: string }) => r.freightId === id);

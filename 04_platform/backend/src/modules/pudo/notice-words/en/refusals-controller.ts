@@ -211,4 +211,11 @@ export const EN_REFUSALS_CONTROLLER = {
   // 2026-12-05 — a member of staff's notices (staff-notice.service.ts setSettings).
   'refuse.controller.quietHoursAreTwoTimes': 'Quiet hours are two times of day, from and to, like 22:00 and 07:00: both, or neither',
   'refuse.controller.thatIsNotATimeZone': 'That is not a time zone this server knows: let your computer give its own',
+  'refuse.controller.reservationsAreTheSenders': 'The carrier’s reservations are the sender’s to answer, signed in as the sender. Staff answer nothing in its name',
+  'refuse.controller.aShopSetsItsOwnSettings': 'A shop sets its own hours, shelf, bag room, map pin and photo, and opens and closes itself, signed in as the shop. Staff change nothing in its name',
+  'refuse.controller.theFleetAssignsItsOwnDrivers': 'The fleet’s own office gives a load or a run to its driver, signed in as the fleet. Staff read its desk and assign nothing in its name',
+  'refuse.controller.anImportIsItsCompanies': 'An import’s steps are the importer’s or its clearing agent’s, signed in as that company. Staff read them and act for neither',
+  'refuse.carriageContractDoor.theFleetActsItself': 'The fleet’s own office does this, signed in as the fleet. Staff read its contracts, orders and plans and act for it in nothing',
+  'refuse.fleetOverflowDoor.theFleetActsItself': 'The fleet’s own office keeps its partners and hands its orders on, signed in as the fleet. Staff read them and act for it in nothing',
+  'refuse.fleetRosterDoor.theFleetSetsItsOwnRoster': 'The fleet’s own office says who drives on which day, signed in as the fleet. Staff read the roster and change nothing',
 } as const;

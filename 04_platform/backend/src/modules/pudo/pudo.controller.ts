@@ -1205,6 +1205,17 @@ export class SbgController {
     return this.entities.get(typed).entityId;
   }
 
+  /**
+   * 2026-12-09 — WHAT A COMPANY DOES ON AN IMPORT, IT DOES ITSELF (the owner: "refuse staff acting for a company"): the importer
+   * registers, appoints, accepts and pays; its clearing agent asks for papers, quotes, records holds and the box's clock — each
+   * signed in as that company. Staff read every import (actingCompany, the reads) and are refused here by name, before anything
+   * is asked of the company. What staff did before keeps its mark, and both parties read "SeeBuyGet staff" there (import-shown.ts).
+   */
+  private companyActs(actor: IntrospectionResult, typed?: string): string {
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.anImportIsItsCompanies'));
+    return this.actingCompany(actor, typed);
+  }
+
   private requireReach(actor: IntrospectionResult, entityId: string): void {
     if (actor?.role === 'operator') return;
     if (actor?.role === 'entity_admin' && this.entities.mayAdminister(actor.tenant, entityId)) return;
@@ -1692,7 +1703,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports')
   registerImport(@Body() dto: RegisterImportDto, @Actor() actor: IntrospectionResult) {
-    const acting = this.actingCompany(actor, dto.importerEntityId);
+    const acting = this.companyActs(actor, dto.importerEntityId);
     /*
      * THE TWO PLACES, RESOLVED FROM SAVED SITES. A screen sends ids; staff typing through the API may
      * still send labels, which is why both survive. Resolved here and not in the import service, for the
@@ -1787,14 +1798,14 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/appoint')
   appointClearingAgent(@Param('importId') importId: string, @Body() dto: AppointAgentDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.importFor(actor, this.imports.appoint(importId, dto.agentEntityId, this.actingCompany(actor, dto.entityId), this.importHand(actor, dto.by)));
+    return this.importFor(actor, this.imports.appoint(importId, dto.agentEntityId, this.companyActs(actor, dto.entityId), this.importHand(actor, dto.by)));
   }
 
   /** End it. Immediate, and visible to both sides: the grants are marked revoked, never deleted. */
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/revoke')
   revokeClearingAgent(@Param('importId') importId: string, @Body() dto: RevokeAgentDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.importFor(actor, this.imports.revoke(importId, this.actingCompany(actor, dto.entityId), this.importHand(actor, dto.by), dto.reason));
+    return this.importFor(actor, this.imports.revoke(importId, this.companyActs(actor, dto.entityId), this.importHand(actor, dto.by), dto.reason));
   }
 
   /**
@@ -1982,7 +1993,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/released')
   recordImportRelease(@Param('importId') importId: string, @Body() dto: ReleaseDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.importFor(actor, this.imports.recordRelease(importId, this.actingCompany(actor, dto.entityId), this.importHand(actor, dto.by)));
+    return this.importFor(actor, this.imports.recordRelease(importId, this.companyActs(actor, dto.entityId), this.importHand(actor, dto.by)));
   }
 
   /**
@@ -2016,28 +2027,28 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/required')
   publishRequiredPapers(@Param('importId') importId: string, @Body() dto: PublishRequiredDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.importFor(actor, this.imports.publishRequired(importId, this.actingCompany(actor, dto.entityId), dto.items, this.importHand(actor, dto.by)));
+    return this.importFor(actor, this.imports.publishRequired(importId, this.companyActs(actor, dto.entityId), dto.items, this.importHand(actor, dto.by)));
   }
 
   /** The importer attaches one of their own papers. There is deliberately no upload on this route. */
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/supply')
   supplyRequiredPaper(@Param('importId') importId: string, @Body() dto: SupplyPaperDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.importFor(actor, this.imports.supply(importId, this.actingCompany(actor, dto.entityId), dto.key, dto.documentId, this.importHand(actor, dto.by)));
+    return this.importFor(actor, this.imports.supply(importId, this.companyActs(actor, dto.entityId), dto.key, dto.documentId, this.importHand(actor, dto.by)));
   }
 
   /** The agent ticks one off. An expired paper is refused HERE, not at the counter. */
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/required/:key/accept')
   acceptRequiredPaper(@Param('importId') importId: string, @Param('key') key: string, @Body() dto: PaperDecisionDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.importFor(actor, this.imports.accept(importId, this.actingCompany(actor, dto.entityId), key, this.importHand(actor, dto.by)));
+    return this.importFor(actor, this.imports.accept(importId, this.companyActs(actor, dto.entityId), key, this.importHand(actor, dto.by)));
   }
 
   /** Send one back, always with a reason. */
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/required/:key/reject')
   rejectRequiredPaper(@Param('importId') importId: string, @Param('key') key: string, @Body() dto: PaperDecisionDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.importFor(actor, this.imports.reject(importId, this.actingCompany(actor, dto.entityId), key, this.importHand(actor, dto.by), dto.reason));
+    return this.importFor(actor, this.imports.reject(importId, this.companyActs(actor, dto.entityId), key, this.importHand(actor, dto.by), dto.reason));
   }
 
   /**
@@ -2072,14 +2083,14 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/fee')
   quoteClearanceFee(@Param('importId') importId: string, @Body() dto: QuoteClearanceFeeDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.importFor(actor, this.imports.quoteFee(importId, this.actingCompany(actor, dto.entityId), dto.amount, dto.note, this.importHand(actor, dto.by), Date.now(), { currency: dto.currency, reference: dto.reference }));
+    return this.importFor(actor, this.imports.quoteFee(importId, this.companyActs(actor, dto.entityId), dto.amount, dto.note, this.importHand(actor, dto.by), Date.now(), { currency: dto.currency, reference: dto.reference }));
   }
 
   /** CL2b — the importer agrees the figure. Nothing moves here; agreeing is not paying. */
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/fee/accept')
   acceptClearanceFee(@Param('importId') importId: string, @Body() dto: AcceptClearanceFeeDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.importFor(actor, this.imports.acceptFee(importId, this.actingCompany(actor, dto.entityId), this.importHand(actor, dto.by)));
+    return this.importFor(actor, this.imports.acceptFee(importId, this.companyActs(actor, dto.entityId), this.importHand(actor, dto.by)));
   }
 
   /**
@@ -2089,7 +2100,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/fee/status')
   setClearanceFeeStatus(@Param('importId') importId: string, @Body() dto: ClearanceFeeStatusDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.importFor(actor, this.imports.setFeeStatus(importId, this.actingCompany(actor, dto.entityId), dto.status, this.importHand(actor, dto.by), dto.reference));
+    return this.importFor(actor, this.imports.setFeeStatus(importId, this.companyActs(actor, dto.entityId), dto.status, this.importHand(actor, dto.by), dto.reference));
   }
 
   /* --------------------------------------- CL4 — what the state did, and the record -- */
@@ -2109,7 +2120,7 @@ export class SbgController {
   recordCustomsHold(@Param('importId') importId: string, @Body() dto: RecordCustomsHoldDto, @Actor() actor: IntrospectionResult): ImportDetail {
     return this.importFor(actor, this.imports.recordCustomsHold(
       importId,
-      this.actingCompany(actor, dto.entityId),
+      this.companyActs(actor, dto.entityId),
       { kind: dto.kind as never, at: dto.at, note: dto.note },
       this.importHand(actor, dto.by),
     ));
@@ -2119,14 +2130,14 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/customs-holds/:holdId/answer')
   answerCustomsHold(@Param('importId') importId: string, @Param('holdId') holdId: string, @Body() dto: AnswerCustomsHoldDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.importFor(actor, this.imports.answerCustomsHold(importId, this.actingCompany(actor, dto.entityId), holdId, dto.stance as never, dto.note, this.importHand(actor, dto.by)));
+    return this.importFor(actor, this.imports.answerCustomsHold(importId, this.companyActs(actor, dto.entityId), holdId, dto.stance as never, dto.note, this.importHand(actor, dto.by)));
   }
 
   /** It ended. Once: a release date that moves is not a record. */
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/customs-holds/:holdId/release')
   releaseCustomsHold(@Param('importId') importId: string, @Param('holdId') holdId: string, @Body() dto: ReleaseCustomsHoldDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    return this.importFor(actor, this.imports.releaseCustomsHold(importId, this.actingCompany(actor, dto.entityId), holdId, dto.at));
+    return this.importFor(actor, this.imports.releaseCustomsHold(importId, this.companyActs(actor, dto.entityId), holdId, dto.at));
   }
 
   /**
@@ -2166,7 +2177,7 @@ export class SbgController {
     return this.importFor(actor, this.withHandles(
       this.imports.declareCargo(
         importId,
-        this.actingCompany(actor, dto.entityId),
+        this.companyActs(actor, dto.entityId),
         {
           containerNo: dto.containerNo,
           cscPlateDate: dto.cscPlateDate,
@@ -2196,7 +2207,7 @@ export class SbgController {
   @Post('imports/:importId/box/arrived')
   recordBoxArrival(@Param('importId') importId: string, @Body() dto: BoxArrivedDto, @Actor() actor: IntrospectionResult): ImportDetail {
     return this.importFor(actor, this.withHandles(
-      this.imports.recordBoxArrival(importId, this.actingCompany(actor, dto.entityId), dto.at, this.namedActor(actor, dto.by)),
+      this.imports.recordBoxArrival(importId, this.companyActs(actor, dto.entityId), dto.at, this.namedActor(actor, dto.by)),
     ));
   }
 
@@ -2212,7 +2223,7 @@ export class SbgController {
   @Post('imports/:importId/box/free-days')
   claimBoxFreeDays(@Param('importId') importId: string, @Body() dto: BoxFreeDaysDto, @Actor() actor: IntrospectionResult): ImportDetail {
     return this.importFor(actor, this.withHandles(
-      this.imports.claimBoxFreeDays(importId, this.actingCompany(actor, dto.entityId), dto.kind as never, dto.days, this.importHand(actor, dto.by)),
+      this.imports.claimBoxFreeDays(importId, this.companyActs(actor, dto.entityId), dto.kind as never, dto.days, this.importHand(actor, dto.by)),
     ));
   }
 
@@ -2233,7 +2244,7 @@ export class SbgController {
     return this.importFor(actor, this.withHandles(
       this.imports.endBox(
         importId,
-        this.actingCompany(actor, dto.entityId),
+        this.companyActs(actor, dto.entityId),
         dto.kind as never,
         { at: dto.at, where: dto.where, note: dto.note },
         this.importHand(actor, dto.by),
@@ -2260,7 +2271,7 @@ export class SbgController {
     return this.importFor(actor, this.withHandles(
       this.imports.mintReturnLeg(
         importId,
-        this.actingCompany(actor, dto.entityId),
+        this.companyActs(actor, dto.entityId),
         {
           depotLabel: dto.depotLabel,
           depotLocation: dto.depotLocation as never,
@@ -2290,7 +2301,7 @@ export class SbgController {
     return this.importFor(actor, this.withHandles(
       this.imports.recordInterchange(
         importId,
-        this.actingCompany(actor, dto.entityId),
+        this.companyActs(actor, dto.entityId),
         actor?.did ?? '',
         { side: dto.side as never, stance: dto.stance as never, note: dto.note, photoIds: dto.photoIds },
         this.importHand(actor, dto.by),
@@ -2684,7 +2695,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('entities/:entityId/clearance-offer')
   setClearanceOffer(@Param('entityId') entityId: string, @Body() dto: ClearanceOfferDto, @Actor() actor: IntrospectionResult): ClearanceOffer {
-    const company = this.actingCompany(actor, entityId);
+    const company = this.companyActs(actor, entityId);
     // 2026-12-08 — the name on it is staff's alone where staff wrote it: the company reads "SeeBuyGet staff" (import-shown.ts).
     const offer = this.imports.setOffer(company, { specialisms: dto.specialisms, places: dto.places, words: dto.words }, this.importHand(actor, dto.by));
     return offerShown(offer, this.entryReader(actor, company));
@@ -2774,7 +2785,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('imports/:importId/road-leg')
   mintImportRoadLeg(@Param('importId') importId: string, @Body() dto: MintRoadLegDto, @Actor() actor: IntrospectionResult): ImportDetail {
-    const acting = this.actingCompany(actor, dto.entityId);
+    const acting = this.companyActs(actor, dto.entityId);
     /*
      * A SAVED PLACE ANSWERS BOTH QUESTIONS AT ONCE — the point a truck is routed to and the name that
      * goes on the consignment note. Resolved here rather than inside the import service, which has no
@@ -3923,7 +3934,7 @@ export class SbgController {
   @Post('agents/:did/availability')
   @AtTheCounter()
   setAvailability(@Param('did') did: string, @Body() dto: AvailabilityDto, @Actor() actor: IntrospectionResult) {
-    this.assertAgentActs(did, actor);
+    this.assertShopSetsItsOwn(did, actor);
     return this.shopFor(this.agents.setAvailability(did, dto.open), actor);
   }
 
@@ -3931,7 +3942,7 @@ export class SbgController {
   @Roles('agent', 'operator')
   @Post('agents/:did/hours')
   setHours(@Param('did') did: string, @Body() dto: SetHoursDto, @Actor() actor: IntrospectionResult) {
-    this.assertAgentActs(did, actor);
+    this.assertShopSetsItsOwn(did, actor);
     return this.shopFor(this.agents.setHours(did, dto.openingHours), actor);
   }
 
@@ -3942,7 +3953,7 @@ export class SbgController {
   @Roles('agent', 'operator')
   @Post('agents/:did/shelf')
   setShelf(@Param('did') did: string, @Body() dto: ShelfDto, @Actor() actor: IntrospectionResult) {
-    this.assertAgentActs(did, actor);
+    this.assertShopSetsItsOwn(did, actor);
     return this.shopFor(this.shelf.reconfigure(did, dto), actor);
   }
 
@@ -3950,6 +3961,8 @@ export class SbgController {
   @Roles('agent', 'operator')
   @Post('agents/:did/bag-bays')
   setBagBays(@Param('did') did: string, @Body() dto: BagBaysDto, @Actor() actor: IntrospectionResult) {
+    // 2026-12-09 — its bag room is the shop's own setting (assertShopSetsItsOwn): staff are refused before anything else.
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aShopSetsItsOwnSettings'));
     return this.shopFor(this.agents.setBagBays(actingDid(actor, did), dto.bays, dto.closedRoom), actor);
   }
 
@@ -3957,7 +3970,7 @@ export class SbgController {
   @Roles('agent', 'operator')
   @Post('agents/:did/location')
   setLocation(@Param('did') did: string, @Body() dto: SetLocationDto, @Actor() actor: IntrospectionResult) {
-    this.assertAgentActs(did, actor);
+    this.assertShopSetsItsOwn(did, actor);
     return this.shopFor(this.agents.setLocation(did, { lat: dto.lat, lng: dto.lng }), actor);
   }
 
@@ -3984,7 +3997,7 @@ export class SbgController {
   @Roles('agent', 'operator')
   @Post('agents/:did/shopfront')
   setShopfront(@Param('did') did: string, @Body() dto: ShopfrontDto, @Actor() actor: IntrospectionResult) {
-    this.assertAgentActs(did, actor);
+    this.assertShopSetsItsOwn(did, actor);
     return this.shopFor(this.agents.setShopfront(did, dto.mediaId), actor);
   }
 
@@ -5187,6 +5200,17 @@ export class SbgController {
   private assertAgentSelf(did: string, actor: IntrospectionResult, refusal: Said): void {
     this.agents.get(did); // 404 if unknown
     if (actor?.role !== 'agent' || actor.did !== did) throw refused('FORBIDDEN', refusal);
+  }
+
+  /**
+   * 2026-12-09 — A SHOP'S SETTINGS ARE ITS OWN (the owner: "the shop changes its own"): its hours, open or closed, shelf, bag room,
+   * map pin and photo are said from its own sign-in, never by staff in its name. Staff keep what is theirs: approving it, its
+   * papers, a stop. Staff are refused before the owner check, so they read why — never "not yours".
+   */
+  private assertShopSetsItsOwn(did: string, actor: IntrospectionResult): void {
+    this.agents.get(did); // 404 if unknown
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aShopSetsItsOwnSettings'));
+    this.assertAgentActs(did, actor);
   }
 
   private assertAgentActs(did: string, actor: IntrospectionResult): void {
@@ -7139,6 +7163,9 @@ export class SbgController {
   @UseGuards(RateLimitGuard)
   @RateLimit(240, 15 * 60)
   dropBag(@Param('id') id: string, @Body() dto: DropBagDto, @Actor() actor: IntrospectionResult, @Req() req?: { headers?: Record<string, unknown> }) {
+    // 2026-12-09 — the owner: "the SeeBuyGet office doesn't receive bags". The hub's own people receive on its floor; a bag staff
+    // received before keeps its mark, and the hub reads "SeeBuyGet staff" there (hub-floor-shown.ts).
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.mdp.receiveStaff'));
     this.assertMdpActs(id, actor);
     // 2026-12-03 — the bag's tag in front of the hub: its QR code scanned, or its number typed with the check code — asked
     // once the hub may work at all, so a hub not approved yet is told that first.
@@ -7150,8 +7177,9 @@ export class SbgController {
     const keptAt = queuedAtOf(req);
     try {
       // 2026-12-04 — asked by dropBag once nothing else refuses the drop (the review of 12-04).
-      // 2026-12-08 — staff standing in are marked so: the hub's copies of the handover and the check-in leave their name out.
-      return this.mdps.dropBag(id, tote.code, dto.receipt, actor?.actorName, Date.now(), { driverBadgeId: dto.driverBadgeId, exceptions: dto.exceptions, by: staffKeyOf(actor), ...(actor?.role === 'operator' ? { byStaff: true } : {}) }, () => this.totes.proveHeld(tote, this.bagProofOf(dto.code, dto.bagQr, dto.bagCheck), this.counterSeen(actor)), keptAt);
+      // 2026-12-09 — staff no longer stand in here (refused above), so nothing is marked as theirs; what they received before keeps
+      // its mark (2026-12-08), and the hub's copies of the handover and the check-in leave their name out.
+      return this.mdps.dropBag(id, tote.code, dto.receipt, actor?.actorName, Date.now(), { driverBadgeId: dto.driverBadgeId, exceptions: dto.exceptions, by: staffKeyOf(actor) }, () => this.totes.proveHeld(tote, this.bagProofOf(dto.code, dto.bagQr, dto.bagCheck), this.counterSeen(actor)), keptAt);
     } catch (e) {
       if (!keptAt || !(e instanceof GlosError) || e.code !== 'UNIT_HELD') throw e;
       // …and kept apart on the hub's list of moves, so every phone of the hub shows it.
@@ -7276,6 +7304,8 @@ export class SbgController {
   // The hub's floor (the ISO 28000 check: "a hub's own people by name"): its people work it, under their own name.
   @AtTheCounter()
   sortParcel(@Param('id') id: string, @Body() dto: SortParcelDto, @Actor() actor: IntrospectionResult, @Req() req?: { headers?: Record<string, unknown> }) {
+    // 2026-12-09 — a sort checks a received bag in, parcel by parcel: the hub's own people do it, as they receive the bag.
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.mdp.sortStaff'));
     this.assertMdpActs(id, actor);
     // 2026-12-08 — sorted with no signal from the phone's kept table (hub plan part 2; D2): checked now, a move asked where the
     // server would put it elsewhere, never refused for the parcel (MdpService.sortKept).
@@ -7485,6 +7515,17 @@ export class SbgController {
   }
 
   /**
+   * 2026-12-09 — WHAT THE FLEET DOES AS A COMPANY, IT DOES ITSELF (the owner: "refuse staff acting for a company"): giving a load or
+   * a run to one of its drivers is its office's act, from its own sign-in. Staff read its desk and are refused here by name, before
+   * the owner check, so they read why. What they did before keeps its mark, and its readers read "SeeBuyGet staff".
+   */
+  private assertFleetActsItself(did: string, actor: IntrospectionResult): void {
+    this.managers.get(did); // 404 if unknown
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.theFleetAssignsItsOwnDrivers'));
+    this.assertFleetSelf(did, actor);
+  }
+
+  /**
    * FP5 — the fleet's dispatch view: who is on a shift, and the market as one of them would see it.
    *
    * The rows are the same board a driver reads (priced against THAT driver's vehicle, every reason it
@@ -7529,7 +7570,7 @@ export class SbgController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/dispatch')
   fleetAssign(@Param('did') did: string, @Body() dto: FleetAssignDto, @Actor() actor: IntrospectionResult) {
-    this.assertFleetSelf(did, actor);
+    this.assertFleetActsItself(did, actor);
     const driver = this.drivers.get(dto.driverDid);
     if (driver.managerDid !== did) throw refused('FORBIDDEN', said('refuse.controller.driverNotInFleet'));
     const name = actor?.actorName ?? this.managers.get(did).companyName;
@@ -8481,8 +8522,10 @@ export class SbgController {
   @SignedIn()
   @Post('dispatch/freight/:id/reservations/answer')
   answerFreightReservations(@Param('id') id: string, @Body() dto: ReservationAnswerDto, @Actor() actor: IntrospectionResult) {
+    // 2026-12-09 — the owner: "staff cannot answer". The sender's own word, as the "not paid" answer; an answer staff gave before
+    // keeps its mark, and the sender reads "SeeBuyGet staff" there (load-shown.ts).
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.reservationsAreTheSenders'));
     const by = this.assertFreightSender(id, actor);
-    // 2026-12-08 — staff answering for the sender are marked so, from the sign-in: the sender reads "SeeBuyGet staff" (load-shown.ts).
     const f = this.dispatch.answerReservations(id, by.did, dto, floorHandOf(actor, by.did));
     return { freightId: f.freightId, code: f.code, reservations: f.reservations };
   }
@@ -8677,7 +8720,7 @@ export class SbgController {
     @Body() dto: AssignDepartureDriverDto,
     @Actor() actor: IntrospectionResult,
   ) {
-    this.assertFleetSelf(did, actor);
+    this.assertFleetActsItself(did, actor);
     const driver = this.drivers.get(dto.driverDid);
     // Their own driver, or the roster becomes a way to put another fleet's courier on the hook for a wait.
     if (driver.managerDid !== did) throw refused('FORBIDDEN', said('refuse.controller.thatDriverDoesNotDriveFor'));

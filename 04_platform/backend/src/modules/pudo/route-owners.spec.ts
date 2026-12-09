@@ -34,6 +34,8 @@ const GUARDS = [
   'this.assertAgentActs(',
   'this.assertAgentSelf(', // round 40 — the shop ONLY: its renewed licence is never sent by the staff who read it
   'this.assertFleetSelf(',
+  'this.assertShopSetsItsOwn(', // 2026-12-09 — the shop ONLY, for its own settings: staff refused by name, then assertAgentActs
+  'this.assertFleetActsItself(', // 2026-12-09 — the fleet's office ONLY, for what it does as a company: staff refused, then assertFleetSelf
   'actingDid(actor',
 ];
 

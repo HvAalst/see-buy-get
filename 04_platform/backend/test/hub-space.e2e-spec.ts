@@ -11,6 +11,7 @@ import { VendorService } from '../src/modules/pudo/vendor.service';
 import { NotificationService } from '../src/modules/pudo/notification.service';
 import { aBus } from './a-bus';
 import { AuthService } from '../src/foundation/auth/auth.service';
+import { sayWhyFor } from '../src/foundation/http/problem.filter';
 
 type Auth = Record<string, string>;
 interface Hub {
@@ -556,10 +557,15 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     expect((await drop(hub, one.code)).checkIn).toEqual({ code: one.code, listed: 1 });
     const next = (await sort({ parcelId: one.parcelId }).expect(201)).body;
     expect(next).toMatchObject({ confirm: true, nextDestination: { id: otherStop.did } });
-    // 2026-12-08 — sorted by SeeBuyGet staff standing in on the floor, which closes its check-in: staff read who; the hub reads
-    // that staff did, never who (checkInShown; the staff-names sweep).
+    // 2026-12-09 — the owner: staff no longer stand in on a hub's floor. A named member of staff is refused at the door, the setup
+    // key by name, and nothing is sorted.
     const sam = bearer(app.get(AuthService).mintOperatorSession({ name: 'Sam Staffer', revocationKey: `operator:opr_sam_${tag}`, staffRoles: ['support'] }).access_token);
-    await sort({ parcelId: one.parcelId, put: next.toteCode }, sam).expect(201);
+    expect((await sort({ parcelId: one.parcelId, put: next.toteCode }, sam).expect(403)).body.detail).toMatch(/not a door for network staff/);
+    expect((await sort({ parcelId: one.parcelId, put: next.toteCode }, operator).expect(403)).body.detail).toMatch(/The hub’s own people sort on its floor/);
+    expect((await checkIns()).closed).toEqual([]);
+    // 2026-12-08 — sorted by SeeBuyGet staff standing in on the floor before then, which closed its check-in: staff read who; the
+    // hub reads that staff did, never who (checkInShown; the staff-names sweep). Written as it was then, through the service.
+    app.get(MdpService).sortParcel(hub.mdpId, one.parcelId, Date.now(), undefined, next.toteCode, { name: 'Sam Staffer', byStaff: true });
     expect((await checkIns()).closed).toEqual([expect.objectContaining({ code: one.code, complete: true, short: [], checkedByStaff: true })]);
     expect((await checkIns()).closed[0]).not.toHaveProperty('checkedBy');
     expect(JSON.stringify(await checkIns())).not.toContain('Sam Staffer');
@@ -598,11 +604,12 @@ describe('a hub declares its space, and a full hub is routed around, over the wi
     expect(bell[0].body).toContain(b);
 
     // 2026-12-08 — …and sorted by staff from a phone with no signal (a kept sort): marked as staff's all the same, never named to
-    // the hub (the staff-names sweep).
+    // the hub (the staff-names sweep). Staff are refused a kept sort too (2026-12-09); before then, written through the service.
     const late = await aClosedBag(north, otherStop, zone);
     await load(late.code).expect(201);
     await drop(hub, late.code);
-    await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(sam).set('sbg-queued-at', new Date(Date.now() - 5 * 60_000).toISOString()).send({ parcelId: late.parcelId, kept: {} }).expect(201);
+    await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(sam).set('sbg-queued-at', new Date(Date.now() - 5 * 60_000).toISOString()).send({ parcelId: late.parcelId, kept: {} }).expect(403);
+    app.get(MdpService).sortKept(hub.mdpId, late.parcelId, {}, sayWhyFor(undefined), Date.now(), { name: 'Sam Staffer', byStaff: true });
     const lateClosed = (await checkIns()).closed.find((c: { code: string }) => c.code === late.code);
     expect(lateClosed).toMatchObject({ complete: true, checkedByStaff: true });
     expect(lateClosed).not.toHaveProperty('checkedBy');

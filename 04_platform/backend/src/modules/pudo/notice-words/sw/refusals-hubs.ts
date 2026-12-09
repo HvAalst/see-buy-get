@@ -136,4 +136,7 @@ export const SW_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.attentionNotFound': 'Kifurushi {parcelId} hakikukosekana wala hakikuzidi katika mfuko uliokaguliwa kwenye kituo hiki',
   'refuse.mdp.cutOffClerk': 'Mmiliki wa kituo au msimamizi ndiye huweka muda wa mwisho. Mwombe mmoja wao aubadilishe.',
   'refuse.mdp.countsStaff': 'Kile ambacho kila mtu wa kituo alifanya ni rekodi ya kituo yenyewe: wafanyakazi wa SeeBuyGet hawaisomi. Jumla za kituo ziko kwenye kadi zake nyingine.',
+  'refuse.mdp.receiveStaff': 'Watu wa kituo wenyewe ndio hupokea mfuko sakafuni: wafanyakazi husoma kilichofika na hawapokei chochote kwa jina lake',
+  'refuse.mdp.sortStaff': 'Watu wa kituo wenyewe ndio hupanga sakafuni: wafanyakazi husoma upangaji na hawapangi chochote kwa jina lake',
+  'refuse.hubArrivalDoor.theHubTakesItsOwnArrivals': 'Watu wa kituo wenyewe ndio hupokea mzigo wa duka la mtandaoni sakafuni: wafanyakazi husoma mizigo inayofika na hawabadilishi chochote',
 };

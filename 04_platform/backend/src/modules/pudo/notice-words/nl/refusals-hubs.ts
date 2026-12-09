@@ -136,4 +136,7 @@ export const NL_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.attentionNotFound': 'Pakket {parcelId} ontbreekt niet en is niet te veel in een zak die bij deze hub is ingecheckt',
   'refuse.mdp.cutOffClerk': 'De eigenaar van de hub of een teamleider stelt de sluitingstijden in. Vraag een van hen om het te wijzigen.',
   'refuse.mdp.countsStaff': 'Wat elk van de mensen van een hub deed, is het eigen overzicht van de hub: medewerkers van SeeBuyGet lezen het niet. De totalen van de hub staan op zijn andere kaarten.',
+  'refuse.mdp.receiveStaff': 'De eigen mensen van de hub nemen een zak op de vloer in ontvangst: medewerkers lezen wat er kwam en ontvangen niets uit zijn naam',
+  'refuse.mdp.sortStaff': 'De eigen mensen van de hub sorteren op de vloer: medewerkers lezen het sorteren en sorteren niets uit zijn naam',
+  'refuse.hubArrivalDoor.theHubTakesItsOwnArrivals': 'De eigen mensen van de hub nemen de levering van een webwinkel op de vloer in ontvangst: medewerkers lezen de leveringen en wijzigen niets',
 };

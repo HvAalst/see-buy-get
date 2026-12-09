@@ -1732,7 +1732,8 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                           defect. Said in words rather than left as a grey tile. */}
                       {g.photoRefs.some((r) => deadShots.includes(r)) ? <p class="chint">{t('tower.imports.gateDead')}</p> : null}
 
-                      {!detail.box!.ending || g.side === 'in' ? (
+                      {/* 2026-12-09 — a party's act: staff read the gate and record nothing for a company (tower.imports.staffOnly says why). */}
+                      {isCompany && (!detail.box!.ending || g.side === 'in') ? (
                         <div class="twr-panelend">
                           <button type="button" class="cbtn cbtn--ghost" disabled={busy === `gate-${g.side}`} onClick={() => setGateForm({ side: g.side, stance: 'damaged', note: '', dataUrl: '', thumbDataUrl: '' })}>
                             {t('tower.imports.gateSay')}
@@ -1816,7 +1817,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                     })}
                     {detail.box.returnEmpty ? ` ${t('tower.imports.homeEmpty')}` : ` ${t('tower.imports.homeLaden')}`}
                   </p>
-                ) : !detail.box.ending ? (
+                ) : isCompany && !detail.box.ending ? (
                   <>
                     <p class="chint">{t('tower.imports.homeHint')}</p>
                     <div class="twr-knobs__row">
@@ -1881,7 +1882,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                   </>
                 ) : null}
 
-                {!detail.box.ending ? (
+                {isCompany && !detail.box.ending ? (
                   <>
                     <div class="twr-knobs__row">
                       <label class="twr-knob cfield">

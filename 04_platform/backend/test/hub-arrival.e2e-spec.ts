@@ -121,10 +121,20 @@ describe('reading B: a store hands its parcels in at a hub, in bulk', () => {
     expect(listed.arrivals[0]).toMatchObject({ arrivalId: booked.arrivalId, storeName: `Bulk Store ${tag}`, today: true, late: false });
     const scan = (code: string) => http().post(`/v1/sbg/mdps/${hub.mdpId}/arrivals/${booked.arrivalId}/scan`).set(hubToken).send({ code });
     expect((await scan(ids[0]).expect(400)).body.detail).toMatch(/Count what came at the door first/);
-    // 2026-12-08 — counted in by SeeBuyGet staff standing in on the floor (the staff-names sweep): staff read who; the hub reads
-    // that staff did, never who; the store reads what came, when and how many — never who.
+    // 2026-12-09 — the owner: "the SeeBuyGet office doesn't receive bags". A member of staff is refused at the door of the floor;
+    // the shared key, past that door, by name — and nothing is counted in.
     const sam = bearer(app.get(AuthService).mintOperatorSession({ name: 'Sam Staffer', revocationKey: `operator:opr_sam_${tag}`, staffRoles: ['support'] }).access_token);
-    const counted = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/arrivals/${booked.arrivalId}/receive`).set(sam).send({ units: 1, note: 'One corner of the wrap torn' }).expect(201)).body;
+    const receiveAt = `/v1/sbg/mdps/${hub.mdpId}/arrivals/${booked.arrivalId}`;
+    expect((await http().post(`${receiveAt}/receive`).set(sam).send({ units: 1 }).expect(403)).body.detail).toMatch(/not a door for network staff/);
+    expect((await http().post(`${receiveAt}/receive`).set(operator).send({ units: 1 }).expect(403)).body.detail).toMatch(/The hub’s own people take a store’s arrival in on its floor/);
+    for (const step of ['scan', 'finish', 'missed', 'empties']) {
+      expect((await http().post(`${receiveAt}/${step}`).set(operator).send(step === 'scan' ? { code: ids[0] } : step === 'empties' ? { units: 1 } : {}).expect(403)).body.detail).toMatch(/take a store’s arrival in on its floor/);
+    }
+    expect((await scan(ids[0]).expect(400)).body.detail).toMatch(/Count what came at the door first/);
+    // 2026-12-08 — counted in by SeeBuyGet staff standing in on the floor, as before 2026-12-09 (the staff-names sweep): a record
+    // kept from then keeps its mark. Staff read who; the hub reads that staff did, never who; the store reads what came, when and
+    // how many — never who.
+    const counted = app.get(HubArrivalService).receive(hub.mdpId, booked.arrivalId, { units: 1, note: 'One corner of the wrap torn' }, { name: 'Sam Staffer', byStaff: true });
     expect(counted.received).toMatchObject({ by: 'Sam Staffer', byStaff: true, units: 1 });
     const atHub = (await http().get(`/v1/sbg/mdps/${hub.mdpId}/arrivals`).set(hubToken).expect(200)).body.arrivals.find((a: { arrivalId: string }) => a.arrivalId === booked.arrivalId);
     expect(atHub.received).toEqual({ at: expect.any(String), byStaff: true, units: 1, note: 'One corner of the wrap torn' });

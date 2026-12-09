@@ -87,8 +87,16 @@ describe('who the door lets in', () => {
     expect(door(route)).toMatchObject({ open: false, roles: ['operator'] });
   });
 
-  /** The hub's own: its bags, what is dropped and sorted at it. */
-  it.each(['POST sbg/mdps/:id/totes', 'POST sbg/mdps/:id/drop-bag', 'POST sbg/mdps/:id/sort'])('%s is for a hub, and staff standing in', (route) => {
+  /** The hub's own: its bags. */
+  it.each(['POST sbg/mdps/:id/totes'])('%s is for a hub, and staff standing in', (route) => {
+    expect(door(route)).toMatchObject({ open: false, roles: ['mdp', 'operator'] });
+  });
+
+  /**
+   * What is received and sorted at it: the hub's own people (2026-12-09, the owner: "the SeeBuyGet office doesn't receive bags") —
+   * staff pass the role check and are refused by name inside (pudo.controller.ts).
+   */
+  it.each(['POST sbg/mdps/:id/drop-bag', 'POST sbg/mdps/:id/sort'])('%s is for a hub', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['mdp', 'operator'] });
   });
 

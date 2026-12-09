@@ -989,6 +989,27 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "“Our fee”: a percentage of every parcel’s payment into the partner’s account. Press “Set the fee” to set it.",
       "“Try a payment” sends a payment prompt to a phone, or shows a code to scan on Mollie’s test page."
     ]
+  },
+  // 2026-12-09 — the owner: "refuse staff acting for a company". What staff no longer do, and who does it.
+  {
+    id: "console-act-for-none",
+    apps: [
+      "console"
+    ],
+    title: "What staff do not do for a company",
+    summary: "Staff read a company’s work and answer for the network. What a company does is its own, done while signed in as that company: staff are refused there, and the console shows no button for it.",
+    steps: [
+      "A carrier’s reservations on a load: the sender answers them, signed in as the sender. You read what was asked and what was answered.",
+      "A shop’s settings: its hours, its shelf, its bag room, its map pin, its photo, and opening or closing it. The shop sets them in its own app. You still record its papers and its licence, decide its checks and its deposit, and read its record.",
+      "A hub’s floor: receiving a bag, taking over a bag from another country, sorting, and taking in a store’s arrival. The hub’s own people do it in the Hub app. You read what came, the check-ins and the arrivals.",
+      "A fleet’s office: its contracts and their codes, orders from a sheet, splitting, joining or withdrawing an order, accepting and sending the day’s plan, giving a load or a run to a driver, who drives on which day, its clock, its partners and handing orders on. The fleet does these in the Fleet app. You may still ask for a plan and its advice, which change nothing, and read all of it.",
+      "An import: every step, from appointing a clearing agent to the container going back, and what a clearing agent says it clears. The importer or its clearing agent does it, signed in as that company. On Imports you read the whole record, and its buttons are not shown to you.",
+      "A company that asks you to do one of these: tell them where it is in their own app. If they cannot get in, help them sign in first."
+    ],
+    notes: [
+      "Since 9 December 2026. What staff did for a company before then keeps its mark: the company reads that staff did it, never who; you read who.",
+      "Tried anyway, the step is refused and says who does it, in the reader’s language. Nothing is written."
+    ]
   }
 ];
 

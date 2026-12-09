@@ -4,12 +4,13 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
 import { DriverService } from '../src/modules/pudo/driver.service';
+import { FleetRosterService } from '../src/modules/pudo/fleet-roster.service';
 
 /**
  * WHO DRIVES ON WHICH DAY — through the booted application, over HTTP.
  *
  * The unit spec proves the roster on the real services. This proves what it cannot: that the routes are mounted, that
- * a fleet's day is its own office's (and the network's) to read and set, that a driver reads their own days and no one
+ * a fleet's day is its own office's to set (the network's to read), that a driver reads their own days and no one
  * else's, and that the plan the office asks for over the wire counts the roster.
  */
 describe('a fleet’s roster, over the wire', () => {
@@ -81,9 +82,14 @@ describe('a fleet’s roster, over the wire', () => {
     expect((await http().get(`/v1/sbg/fleet/managers/${kilima.did}/roster`).query({ day }).set(bearer(operator)).expect(200)).body).toMatchObject({ drivers: 1 });
     // 2026-12-08 — the office reads its own name on what it said (the staff-names sweep)…
     expect(set.body).toMatchObject({ setBy: 'Kilima Roster', setByRole: 'office' });
-    // …and, where staff said it, that staff did — never who; staff read who (rosterShown).
-    const byStaff = (await http().post(`/v1/sbg/fleet/managers/${kilima.did}/roster`).set(bearer(operator)).send({ day, driverDids: [amos.did] }).expect(201)).body;
-    expect(byStaff).toMatchObject({ setByRole: 'staff', setBy: expect.any(String) });
+    // 2026-12-09 — the owner: "refuse staff acting for a company". Staff set no fleet's roster: refused by name, and nothing changes.
+    expect((await http().post(`/v1/sbg/fleet/managers/${kilima.did}/roster`).set(bearer(operator)).send({ day, driverDids: [amos.did, grace.did] }).expect(403)).body.detail).toMatch(/The fleet’s own office says who drives on which day, signed in as the fleet/);
+    expect((await http().get(`/v1/sbg/fleet/managers/${kilima.did}/roster`).query({ day }).set(bearer(operator)).expect(200)).body).toMatchObject({ drivers: 1, setByRole: 'office' });
+    // …and, where staff said it before then, that staff did — never who; staff read who (rosterShown). Written as it was then.
+    const STAFF = 'Sam Staffer';
+    const byStaff = app.get(FleetRosterService).set(kilima.did, day, [amos.did], STAFF, Date.now(), [], 'staff');
+    expect(byStaff).toMatchObject({ setByRole: 'staff', setBy: STAFF });
+    expect((await http().get(`/v1/sbg/fleet/managers/${kilima.did}/roster`).query({ day }).set(bearer(operator)).expect(200)).body).toMatchObject({ setByRole: 'staff', setBy: STAFF });
     const officeReads = (await http().get(`/v1/sbg/fleet/managers/${kilima.did}/roster`).query({ day }).set(bearer(kilima.token)).expect(200)).body;
     expect(officeReads).toMatchObject({ source: 'roster', drivers: 1, setByRole: 'staff', setAt: expect.any(String) });
     expect(officeReads).not.toHaveProperty('setBy');

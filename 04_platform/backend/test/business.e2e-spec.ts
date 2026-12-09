@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { EventBus } from '../src/foundation/events/event-bus.service';
 import { GlosEvent } from '../src/foundation/events/glos-events';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
+import { ImportService } from '../src/modules/pudo/import.service';
 import { NotificationService } from '../src/modules/pudo/notification.service';
 import { OutboxPushSender } from '../src/modules/pudo/push-sender';
 import { AGREED } from './agreed';
@@ -272,15 +273,30 @@ describe('a customer’s business, over the wire', () => {
 
     const imp = (await http().post('/v1/sbg/imports').set(bearer(importer)).send({ goodsDescription: 'Pumps', originCountry: 'NL', destCountry: 'ET', destPort: 'Modjo dry port' }).expect(201)).body;
     const at = `/v1/sbg/imports/${imp.importId}`;
-    // Staff stand in: for the importer to appoint the agent; for the agent to ask for a paper, quote and record a hold; for the
-    // importer to confirm the fee paid. Each answer staff get back carries the name.
-    const appointed = (await http().post(`${at}/appoint`).set(bearer(setupKey)).send({ agentEntityId: agentId, entityId: importerId, by: STAFF }).expect(201)).body;
+    // 2026-12-09 — the owner: "refuse staff acting for a company". Staff stand in for neither party any more: for the importer
+    // to appoint the agent, nor for the agent to ask for a paper, quote or record a hold, nor for the importer to confirm the fee
+    // paid — each refused by name, and nothing is written. A named member of staff is refused at the door before that.
+    const why = /An import’s steps are the importer’s or its clearing agent’s/;
+    const named = await aStaff('imports');
+    expect((await http().post(`${at}/appoint`).set(bearer(named)).send({ agentEntityId: agentId, entityId: importerId }).expect(403)).body.detail).toMatch(/not a door for network staff/);
+    expect((await http().post(`${at}/appoint`).set(bearer(setupKey)).send({ agentEntityId: agentId, entityId: importerId, by: STAFF }).expect(403)).body.detail).toMatch(why);
+    expect((await http().post(`${at}/required`).set(bearer(setupKey)).send({ items: [{ label: 'Packing list' }], entityId: agentId, by: STAFF }).expect(403)).body.detail).toMatch(why);
+    expect((await http().post(`${at}/fee`).set(bearer(setupKey)).send({ amount: 3000, entityId: agentId, by: STAFF }).expect(403)).body.detail).toMatch(why);
+    expect((await http().post(`${at}/customs-holds`).set(bearer(setupKey)).send({ kind: 'queue', entityId: agentId, by: STAFF }).expect(403)).body.detail).toMatch(why);
+    expect((await http().post(`${at}/fee/status`).set(bearer(setupKey)).send({ status: 'paid', entityId: importerId, by: STAFF }).expect(403)).body.detail).toMatch(why);
+    expect(JSON.stringify((await http().get(at).set(bearer(setupKey)).expect(200)).body)).not.toContain(STAFF);
+
+    // 2026-12-08 — what staff did on an import before 2026-12-09 keeps its mark: both parties read that staff did it, never who.
+    // Written here as it was then, through the service, with the staff's hand. (The parties acting themselves: the test above.)
+    const imports = app.get(ImportService);
+    const staffHand = { name: STAFF, byStaff: true as const };
+    const appointed = imports.appoint(imp.importId, agentId, importerId, staffHand);
     expect(appointed.grants[0]).toMatchObject({ grantedBy: STAFF, grantedByStaff: true });
-    await http().post(`${at}/required`).set(bearer(setupKey)).send({ items: [{ label: 'Packing list' }], entityId: agentId, by: STAFF }).expect(201);
-    await http().post(`${at}/fee`).set(bearer(setupKey)).send({ amount: 3000, entityId: agentId, by: STAFF }).expect(201);
-    await http().post(`${at}/customs-holds`).set(bearer(setupKey)).send({ kind: 'queue', entityId: agentId, by: STAFF }).expect(201);
+    imports.publishRequired(imp.importId, agentId, [{ label: 'Packing list' }], staffHand);
+    imports.quoteFee(imp.importId, agentId, 3000, undefined, staffHand);
+    imports.recordCustomsHold(imp.importId, agentId, { kind: 'queue' as never }, staffHand);
     await http().post(`${at}/fee/accept`).set(bearer(importer)).send({}).expect(201);
-    const paidByStaff = (await http().post(`${at}/fee/status`).set(bearer(setupKey)).send({ status: 'paid', entityId: importerId, by: STAFF }).expect(201)).body;
+    const paidByStaff = imports.setFeeStatus(imp.importId, importerId, 'paid', staffHand);
     expect(paidByStaff.fee).toMatchObject({ paidBy: STAFF, paidByStaff: true });
 
     // Both parties read every act, and that staff did it — never who. Their own people they read by name.
@@ -574,7 +590,12 @@ describe('a customer’s business, over the wire', () => {
     expect((await finderRow()).contact.saidBy).toBeUndefined();
     expect((await finderRow()).offer.saidBy).toBeUndefined();
 
-    const staffOffer = (await http().post(`/v1/sbg/entities/${entityId}/clearance-offer`).set(bearer(setupKey)).send({ specialisms: ['vehicles'], places: ['Djibouti'], entityId, by: STAFF }).expect(201)).body;
+    // 2026-12-09 — the owner: "refuse staff acting for a company". What an agent says it clears is the agent's to say: staff
+    // are refused by name, and a named member of staff at the door. What staff wrote before then keeps its mark, written here
+    // as it was then, through the service with the staff's hand.
+    expect((await http().post(`/v1/sbg/entities/${entityId}/clearance-offer`).set(bearer(setupKey)).send({ specialisms: ['vehicles'], places: ['Djibouti'], entityId, by: STAFF }).expect(403)).body.detail).toMatch(/An import’s steps are the importer’s or its clearing agent’s/);
+    expect((await http().post(`/v1/sbg/entities/${entityId}/clearance-offer`).set(bearer(amina)).send({ specialisms: ['vehicles'], entityId }).expect(403)).body.detail).toMatch(/not a door for network staff/);
+    const staffOffer = app.get(ImportService).setOffer(entityId, { specialisms: ['vehicles'], places: ['Djibouti'] }, { name: STAFF, byStaff: true });
     expect(staffOffer).toMatchObject({ saidBy: STAFF, saidByStaff: true });
     await http().post(`/v1/sbg/entities/${entityId}/contact`).set(bearer(setupKey)).send({ phone: '+251911556677', by: STAFF }).expect(201);
     const ownRecord = (await http().get(`/v1/sbg/entities/${entityId}/clearance-record`).set(bearer(biz)).expect(200)).body;
@@ -593,11 +614,17 @@ describe('a customer’s business, over the wire', () => {
   });
 
   it('orders under a standing contract: the fleet’s code links it, the order goes to that fleet alone, and ending it stops new ones', async () => {
-    // A fleet, recorded by staff — its office's routes answer staff as well as the office.
+    // A fleet, recorded by staff. Its office acts for it under its own sign-in; staff read (2026-12-09).
     const u = `${Date.now() % 1_000_000}${seq}`;
     const fleet = (await http().post('/v1/sbg/fleet/managers').set(bearer(setupKey)).send({ companyName: `Kilima ${tag}`, contactPhone: `+2547${u}`, ownerFullName: 'O', ownerNationalId: `MGR-CT-${u}`, location: { lat: -1.2, lng: 36.8 }, requirements: { businessRegistrationNo: `BRN-CT-${u}`, transportOperatorLicence: `TOL-CT-${u}`, taxId: `TAX-CT-${u}` } }).expect(201)).body;
-    const contract = (await http().post(`/v1/sbg/fleet/managers/${fleet.did}/contracts`).set(bearer(setupKey)).send({ shipperName: 'Jenga Bricks', reference: 'KL-07' }).expect(201)).body;
-    const invite = (await http().post(`/v1/sbg/fleet/managers/${fleet.did}/contracts/${contract.contractId}/invite`).set(bearer(setupKey)).send({}).expect(201)).body;
+    // 2026-12-09 — the owner: "refuse staff acting for a company". Staff are refused by name; a named member of staff at the door.
+    const officeOf = async (did: string) => (await http().post('/v1/auth/token').send({ role: 'fleet_manager', did, tenant: did, type: 'client_credentials' }).expect(201)).body.access_token as string;
+    const office = await officeOf(fleet.did);
+    const fleetWhy = /The fleet’s own office does this, signed in as the fleet/;
+    expect((await http().post(`/v1/sbg/fleet/managers/${fleet.did}/contracts`).set(bearer(setupKey)).send({ shipperName: 'Jenga Bricks', reference: 'KL-07' }).expect(403)).body.detail).toMatch(fleetWhy);
+    expect((await http().post(`/v1/sbg/fleet/managers/${fleet.did}/contracts`).set(bearer(await aStaff('fleets'))).send({ shipperName: 'Jenga Bricks' }).expect(403)).body.detail).toMatch(/not a door for network staff/);
+    const contract = (await http().post(`/v1/sbg/fleet/managers/${fleet.did}/contracts`).set(bearer(office)).send({ shipperName: 'Jenga Bricks', reference: 'KL-07' }).expect(201)).body;
+    const invite = (await http().post(`/v1/sbg/fleet/managers/${fleet.did}/contracts/${contract.contractId}/invite`).set(bearer(office)).send({}).expect(201)).body;
     expect(invite.code).toMatch(/^[A-Z2-9]{5}-[A-Z2-9]{5}$/);
 
     const owner = await aPerson();
@@ -616,12 +643,13 @@ describe('a customer’s business, over the wire', () => {
     expect(clock.now).toMatch(/^\d{2}:\d{2}$/);
     expect(clock.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     await http().post(clockAt).set(bearer(shop)).send({ timeZone: 'Africa/Kampala' }).expect(403);
-    await http().post(clockAt).set(bearer(setupKey)).send({ timeZone: '+03:00' }).expect(400);
-    await http().post(clockAt).set(bearer(setupKey)).send({ timeZone: 'Africa/Atlantis' }).expect(400);
-    await http().post(clockAt).set(bearer(setupKey)).send({}).expect(400);
-    expect((await http().post(clockAt).set(bearer(setupKey)).send({ timeZone: 'Africa/Kampala' }).expect(201)).body).toMatchObject({ timeZone: 'Africa/Kampala', source: 'office' });
+    expect((await http().post(clockAt).set(bearer(setupKey)).send({ timeZone: 'Africa/Kampala' }).expect(403)).body.detail).toMatch(fleetWhy);
+    await http().post(clockAt).set(bearer(office)).send({ timeZone: '+03:00' }).expect(400);
+    await http().post(clockAt).set(bearer(office)).send({ timeZone: 'Africa/Atlantis' }).expect(400);
+    await http().post(clockAt).set(bearer(office)).send({}).expect(400);
+    expect((await http().post(clockAt).set(bearer(office)).send({ timeZone: 'Africa/Kampala' }).expect(201)).body).toMatchObject({ timeZone: 'Africa/Kampala', source: 'office' });
     expect((await http().get(clockAt).set(bearer(setupKey)).expect(200)).body).toMatchObject({ timeZone: 'Africa/Kampala', source: 'office' });
-    await http().post(clockAt).set(bearer(setupKey)).send({ timeZone: 'Africa/Nairobi' }).expect(201);
+    await http().post(clockAt).set(bearer(office)).send({ timeZone: 'Africa/Nairobi' }).expect(201);
     const linked = await http().post('/v1/sbg/business/me/contracts/link').set(bearer(shop)).send({ code: invite.code }).expect(201);
     expect(linked.body).toMatchObject({ contractId: contract.contractId, fleetName: `Kilima ${tag}`, shipper: { name: `Jenga Bricks ${tag}`, linkedBy: 'Baraka Owner' } });
     expect(linked.body).not.toHaveProperty('invite');
@@ -666,10 +694,11 @@ describe('a customer’s business, over the wire', () => {
     const sheet = ['Order number;Goods;Weight;Deliver to;Date', `WS-900;Bricks;4000;Nairobi;${tomorrow}`, `WS-901;Cement;1,5 t;Nairobi;${tomorrow}`, `WS-902;Sand;heavy;Nairobi;${tomorrow}`].join('\n');
     const where = { pickupLabel: 'Jenga yard', pickupLat: -1.3, pickupLng: 36.85 };
     await http().post(imp).set(bearer(shop)).send({ text: sheet, ...where }).expect(403);
-    const checked = await http().post(imp).set(bearer(setupKey)).send({ text: sheet, ...where }).expect(201);
+    expect((await http().post(imp).set(bearer(setupKey)).send({ text: sheet, ...where }).expect(403)).body.detail).toMatch(fleetWhy);
+    const checked = await http().post(imp).set(bearer(office)).send({ text: sheet, ...where }).expect(201);
     expect(checked.body).toMatchObject({ imported: false, ok: 1, duplicates: 1, problems: 1 });
     expect((await http().get(`/v1/sbg/fleet/managers/${fleet.did}/orders`).set(bearer(setupKey)).expect(200)).body.total).toBe(2);
-    const done = await http().post(imp).set(bearer(setupKey)).send({ text: sheet, ...where, dryRun: false }).expect(201);
+    const done = await http().post(imp).set(bearer(office)).send({ text: sheet, ...where, dryRun: false }).expect(201);
     expect(done.body).toMatchObject({ imported: true, ok: 1 });
     expect(done.body.rows.map((r: { verdict: string }) => r.verdict)).toEqual(['duplicate', 'ok', 'problem']);
     const after = await http().get(`/v1/sbg/fleet/managers/${fleet.did}/orders`).set(bearer(setupKey)).expect(200);
@@ -678,7 +707,7 @@ describe('a customer’s business, over the wire', () => {
     expect((await http().get(`/v1/sbg/fleet/managers/${fleet.did}/contracts`).set(bearer(setupKey)).expect(200)).body.items[0].pickup).toMatchObject({ label: 'Jenga yard' });
     // The CMR check (2026-10-28): a sheet that names who receives an order, its dangerous goods and customs — on its note.
     const dgSheet = ['Order number;Goods;Weight;Deliver to;Date;Consignee;UN number;Class;Proper shipping name;Packing group;Customs', `WS-950;Paint;900;Nairobi;${tomorrow};Kitengela Builders;1263;3;Paint;III;Cleared inland at Embakasi`].join('\n');
-    expect((await http().post(imp).set(bearer(setupKey)).send({ text: dgSheet, ...where, dryRun: false }).expect(201)).body).toMatchObject({ imported: true, ok: 1 });
+    expect((await http().post(imp).set(bearer(office)).send({ text: dgSheet, ...where, dryRun: false }).expect(201)).body).toMatchObject({ imported: true, ok: 1 });
     const dgOrder = (await http().get(`/v1/sbg/fleet/managers/${fleet.did}/orders`).set(bearer(setupKey)).expect(200)).body.items.find((r: { orderRef?: string }) => r.orderRef === 'WS-950');
     const dgNote = (await http().get(`/v1/sbg/dispatch/freight/${dgOrder.freightId}/consignment-note`).set(bearer(setupKey)).expect(200)).body;
     expect(dgNote.consignee).toMatchObject({ name: 'Kitengela Builders', address: 'Nairobi' });
@@ -689,22 +718,23 @@ describe('a customer’s business, over the wire', () => {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const workbook = (require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'modules', 'pudo', 'fixtures', 'orders-from-excel.xlsx')) as Buffer).toString('base64');
     const importAt = `/v1/sbg/fleet/managers/${fleet.did}/contracts/${contract.contractId}/orders/import`;
-    const wbCheck = await http().post(importAt).set(bearer(setupKey)).send({ workbook, pickupLabel: 'Jenga yard', pickupLat: -1.3, pickupLng: 36.85 }).expect(201);
+    const wbCheck = await http().post(importAt).set(bearer(office)).send({ workbook, pickupLabel: 'Jenga yard', pickupLat: -1.3, pickupLng: 36.85 }).expect(201);
     expect(wbCheck.body).toMatchObject({ imported: false, ok: 4, problems: 1, sheet: 'Orders', otherSheets: ['Prices'] });
     expect(wbCheck.body.rows.find((r: { verdict: string }) => r.verdict === 'problem')).toMatchObject({ line: 7 });
-    await http().post(importAt).set(bearer(setupKey)).send({ workbook: 'not base64 at all!!', pickupLabel: 'Jenga yard', pickupLat: -1.3, pickupLng: 36.85 }).expect(400);
-    await http().post(importAt).set(bearer(setupKey)).send({ workbook, text: 'Order number,Goods' }).expect(400);
-    expect((await http().post(importAt).set(bearer(setupKey)).send({ workbook: Buffer.from('plain words').toString('base64') }).expect(201)).body.refusal).toMatch(/not an Excel workbook/);
+    await http().post(importAt).set(bearer(office)).send({ workbook: 'not base64 at all!!', pickupLabel: 'Jenga yard', pickupLat: -1.3, pickupLng: 36.85 }).expect(400);
+    await http().post(importAt).set(bearer(office)).send({ workbook, text: 'Order number,Goods' }).expect(400);
+    expect((await http().post(importAt).set(bearer(office)).send({ workbook: Buffer.from('plain words').toString('base64') }).expect(201)).body.refusal).toMatch(/not an Excel workbook/);
     await http().post(importAt).set(bearer(shop)).send({ workbook }).expect(403);
 
     // An order in several loads: the office's act on an order that is its own to plan; the loads add up to it; the
     // shipper sees both in its own list and behind either tracking link; and it can be put back together.
     const splitAt = `/v1/sbg/fleet/managers/${fleet.did}/orders/${ordered.body.freightId}`;
     await http().post(`${splitAt}/split`).set(bearer(shop)).send({ loadsKg: [2000, 2000] }).expect(403);
-    await http().post(`${splitAt}/split`).set(bearer(setupKey)).send({ loadsKg: [4000] }).expect(400);
-    await http().post(`${splitAt}/split`).set(bearer(setupKey)).send({ loadsKg: [3000, 500] }).expect(400);
-    await http().post(`${splitAt}/split`).set(bearer(setupKey)).send({ loadsKg: ['a', 'b'] }).expect(400);
-    const splitDone = await http().post(`${splitAt}/split`).set(bearer(setupKey)).send({ loadsKg: [2500, 1500] }).expect(201);
+    expect((await http().post(`${splitAt}/split`).set(bearer(setupKey)).send({ loadsKg: [2500, 1500] }).expect(403)).body.detail).toMatch(fleetWhy);
+    await http().post(`${splitAt}/split`).set(bearer(office)).send({ loadsKg: [4000] }).expect(400);
+    await http().post(`${splitAt}/split`).set(bearer(office)).send({ loadsKg: [3000, 500] }).expect(400);
+    await http().post(`${splitAt}/split`).set(bearer(office)).send({ loadsKg: ['a', 'b'] }).expect(400);
+    const splitDone = await http().post(`${splitAt}/split`).set(bearer(office)).send({ loadsKg: [2500, 1500] }).expect(201);
     expect(splitDone.body.loads.map((l: { weightKg: number; no: number; of: number }) => [l.weightKg, l.no, l.of])).toEqual([[2500, 1, 2], [1500, 2, 2]]);
     expect(splitDone.body.loads[0]).toMatchObject({ freightId: ordered.body.freightId, code: ordered.body.code });
     const seenLoads = (await http().get(`/v1/sbg/track/${ordered.body.trackingKey}`).expect(200)).body;
@@ -729,14 +759,16 @@ describe('a customer’s business, over the wire', () => {
     expect(read.items.find((n: { id: string }) => n.id === notice.id)).toMatchObject({ readBy: 'Baraka Owner' });
     expect(read.unread).toBe(told.unread - 1);
     await http().post(`${splitAt}/rejoin`).set(bearer(shop)).send({}).expect(403);
-    expect((await http().post(`${splitAt}/rejoin`).set(bearer(setupKey)).send({}).expect(201)).body.loads).toEqual([{ freightId: ordered.body.freightId, code: ordered.body.code, weightKg: 4000, no: 1, of: 1 }]);
-    await http().post(`${splitAt}/rejoin`).set(bearer(setupKey)).send({}).expect(400);
+    expect((await http().post(`${splitAt}/rejoin`).set(bearer(setupKey)).send({}).expect(403)).body.detail).toMatch(fleetWhy);
+    expect((await http().post(`${splitAt}/rejoin`).set(bearer(office)).send({}).expect(201)).body.loads).toEqual([{ freightId: ordered.body.freightId, code: ordered.body.code, weightKg: 4000, no: 1, of: 1 }]);
+    await http().post(`${splitAt}/rejoin`).set(bearer(office)).send({}).expect(400);
     expect((await http().get(inboxAt).set(bearer(shop)).expect(200)).body.items.map((n: { title: string }) => n.title)).toContain(`Kilima ${tag} will bring ${ordered.body.code} in one load after all`);
     expect((await http().get(`/v1/sbg/track/${ordered.body.trackingKey}`).expect(200)).body.loads).toBeUndefined();
 
     // The office withdraws what it uploaded; what the shipper ordered is the shipper's to withdraw.
-    await http().post(`/v1/sbg/fleet/managers/${fleet.did}/orders/${ordered.body.freightId}/withdraw`).set(bearer(setupKey)).send({ reason: 'Cannot carry it' }).expect(403);
-    await http().post(`/v1/sbg/fleet/managers/${fleet.did}/orders/${uploaded.freightId}/withdraw`).set(bearer(setupKey)).send({ reason: 'Uploaded by mistake' }).expect(201);
+    await http().post(`/v1/sbg/fleet/managers/${fleet.did}/orders/${ordered.body.freightId}/withdraw`).set(bearer(office)).send({ reason: 'Cannot carry it' }).expect(403);
+    expect((await http().post(`/v1/sbg/fleet/managers/${fleet.did}/orders/${uploaded.freightId}/withdraw`).set(bearer(setupKey)).send({ reason: 'Uploaded by mistake' }).expect(403)).body.detail).toMatch(fleetWhy);
+    await http().post(`/v1/sbg/fleet/managers/${fleet.did}/orders/${uploaded.freightId}/withdraw`).set(bearer(office)).send({ reason: 'Uploaded by mistake' }).expect(201);
     expect((await http().get(`/v1/sbg/track/${uploaded.trackingKey}`).expect(200)).body.cancelled).toMatchObject({ by: 'carrier' });
 
     // P3 — the plan for a day, over the wire: the office's alone, a proposal that changes nothing, and nothing to
@@ -754,7 +786,8 @@ describe('a customer’s business, over the wire', () => {
     expect(proposal.body.distances).toEqual({ source: 'estimate' });
     // …and which clock its times are on.
     expect(proposal.body.timeZone).toBe('Africa/Nairobi');
-    await http().post(`${planAt}/accept`).set(bearer(setupKey)).send({ day: tomorrow }).expect(400);
+    expect((await http().post(`${planAt}/accept`).set(bearer(setupKey)).send({ day: tomorrow }).expect(403)).body.detail).toMatch(fleetWhy);
+    await http().post(`${planAt}/accept`).set(bearer(office)).send({ day: tomorrow }).expect(400);
     expect((await http().get(planAt).query({ day: tomorrow }).set(bearer(setupKey)).expect(200)).body).toEqual({ day: tomorrow, leftOut: 0, newSince: 0, withdrawnSince: 0 });
     // What this server is connected to is the operator's to read, and nobody else's: not a business, not a person.
     await http().get('/v1/sbg/connections').set(bearer(shop)).expect(403);
@@ -797,8 +830,9 @@ describe('a customer’s business, over the wire', () => {
     delete process.env.GLOS_ROUTER_URL;
     // P3b — trips go out on their own day, from an accepted plan, and only the office sends them.
     await http().post(`${planAt}/send`).set(bearer(shop)).send({ day: tomorrow }).expect(403);
-    await http().post(`${planAt}/send`).set(bearer(setupKey)).send({ day: tomorrow }).expect(400);
-    await http().post(`${planAt}/send`).set(bearer(setupKey)).send({ day: new Date().toISOString().slice(0, 10) }).expect(400);
+    expect((await http().post(`${planAt}/send`).set(bearer(setupKey)).send({ day: tomorrow }).expect(403)).body.detail).toMatch(fleetWhy);
+    await http().post(`${planAt}/send`).set(bearer(office)).send({ day: tomorrow }).expect(400);
+    await http().post(`${planAt}/send`).set(bearer(office)).send({ day: new Date().toISOString().slice(0, 10) }).expect(400);
 
     // P5 — a rule on a plan is checked like any other ask; and the adviser, on a server with no key, says it is not
     // set up — with the plan all the same — rather than failing or pretending. The office's alone, like the plan.
@@ -821,43 +855,49 @@ describe('a customer’s business, over the wire', () => {
     // customer; the first to take it carries it; it can be given back with a reason, released to the board, taken back.
     const u2 = `${Date.now() % 1_000_000}${seq}9`;
     const partner = (await http().post('/v1/sbg/fleet/managers').set(bearer(setupKey)).send({ companyName: `Pwani ${tag}`, contactPhone: `+2547${u2}`, ownerFullName: 'P', ownerNationalId: `MGR-PT-${u2}`, location: { lat: -1.2, lng: 36.8 }, requirements: { businessRegistrationNo: `BRN-PT-${u2}`, transportOperatorLicence: `TOL-PT-${u2}`, taxId: `TAX-PT-${u2}` } }).expect(201)).body;
+    const partnerOffice = await officeOf(partner.did);
+    const handWhy = /The fleet’s own office keeps its partners and hands its orders on/;
     const fa = `/v1/sbg/fleet/managers/${fleet.did}`;
     const fb = `/v1/sbg/fleet/managers/${partner.did}`;
     await http().get(`${fa}/partners`).set(bearer(shop)).expect(403);
-    await http().post(`${fa}/orders/offer`).set(bearer(setupKey)).send({ freightIds: [ordered.body.freightId] }).expect(400);
-    const pInvite = (await http().post(`${fa}/partners`).set(bearer(setupKey)).send({ partnerName: 'Pwani' }).expect(201)).body;
+    await http().post(`${fa}/orders/offer`).set(bearer(office)).send({ freightIds: [ordered.body.freightId] }).expect(400);
+    expect((await http().post(`${fa}/partners`).set(bearer(setupKey)).send({ partnerName: 'Pwani' }).expect(403)).body.detail).toMatch(handWhy);
+    const pInvite = (await http().post(`${fa}/partners`).set(bearer(office)).send({ partnerName: 'Pwani' }).expect(201)).body;
     expect(pInvite.partnership).not.toHaveProperty('invite');
-    await http().post(`${fa}/partners/link`).set(bearer(setupKey)).send({ code: pInvite.code }).expect(400);
-    expect((await http().post(`${fb}/partners/link`).set(bearer(setupKey)).send({ code: pInvite.code }).expect(201)).body).toMatchObject({ status: 'active', partnerName: `Pwani ${tag}` });
+    await http().post(`${fa}/partners/link`).set(bearer(office)).send({ code: pInvite.code }).expect(400);
+    expect((await http().post(`${fb}/partners/link`).set(bearer(partnerOffice)).send({ code: pInvite.code }).expect(201)).body).toMatchObject({ status: 'active', partnerName: `Pwani ${tag}` });
     expect((await http().get(`${fb}/partners`).set(bearer(setupKey)).expect(200)).body.offeredBy).toHaveLength(1);
     // Passing on: the offering fleet's switch, its alone, off until it turns it on — and a partner with no partners
     // of its own, or no leave, passes nothing on.
     const passAt = `${fa}/partners/${pInvite.partnership.partnershipId}/pass-on`;
     expect((await http().get(`${fa}/partners`).set(bearer(setupKey)).expect(200)).body.offeringTo[0].mayPassOn).toBeFalsy();
     await http().post(passAt).set(bearer(shop)).send({ allowed: true }).expect(403);
-    await http().post(passAt).set(bearer(setupKey)).send({ allowed: 'yes' }).expect(400);
-    await http().post(`${fb}/partners/${pInvite.partnership.partnershipId}/pass-on`).set(bearer(setupKey)).send({ allowed: true }).expect(404);
-    expect((await http().post(passAt).set(bearer(setupKey)).send({ allowed: true }).expect(201)).body).toMatchObject({ mayPassOn: true, status: 'active' });
+    expect((await http().post(passAt).set(bearer(setupKey)).send({ allowed: true }).expect(403)).body.detail).toMatch(handWhy);
+    await http().post(passAt).set(bearer(office)).send({ allowed: 'yes' }).expect(400);
+    await http().post(`${fb}/partners/${pInvite.partnership.partnershipId}/pass-on`).set(bearer(partnerOffice)).send({ allowed: true }).expect(404);
+    expect((await http().post(passAt).set(bearer(office)).send({ allowed: true }).expect(201)).body).toMatchObject({ mayPassOn: true, status: 'active' });
     await http().post(`${fb}/orders/pass-on`).set(bearer(shop)).send({ freightIds: [ordered.body.freightId] }).expect(403);
-    await http().post(`${fb}/orders/pass-on`).set(bearer(setupKey)).send({ freightIds: [ordered.body.freightId] }).expect(400);
-    expect((await http().post(passAt).set(bearer(setupKey)).send({ allowed: false }).expect(201)).body.mayPassOn).toBe(false);
-    const offeredOut = await http().post(`${fa}/orders/offer`).set(bearer(setupKey)).send({ freightIds: [ordered.body.freightId] }).expect(201);
+    await http().post(`${fb}/orders/pass-on`).set(bearer(partnerOffice)).send({ freightIds: [ordered.body.freightId] }).expect(400);
+    expect((await http().post(passAt).set(bearer(office)).send({ allowed: false }).expect(201)).body.mayPassOn).toBe(false);
+    const offeredOut = await http().post(`${fa}/orders/offer`).set(bearer(office)).send({ freightIds: [ordered.body.freightId] }).expect(201);
     expect(offeredOut.body).toMatchObject({ done: [ordered.body.code], to: [`Pwani ${tag}`] });
     const seen = (await http().get(`${fb}/orders`).set(bearer(setupKey)).expect(200)).body.items.find((r: { freightId: string }) => r.freightId === ordered.body.freightId);
     expect(seen).toMatchObject({ role: 'offered', fromFleetName: `Kilima ${tag}` });
     expect(JSON.stringify(seen)).not.toContain('Jenga Bricks');
-    await http().post(`${fb}/orders/${ordered.body.freightId}/offer/take`).set(bearer(setupKey)).send({}).expect(201);
-    await http().post(`${fb}/orders/${ordered.body.freightId}/offer/take`).set(bearer(setupKey)).send({}).expect(404);
+    expect((await http().post(`${fb}/orders/${ordered.body.freightId}/offer/take`).set(bearer(setupKey)).send({}).expect(403)).body.detail).toMatch(handWhy);
+    await http().post(`${fb}/orders/${ordered.body.freightId}/offer/take`).set(bearer(partnerOffice)).send({}).expect(201);
+    await http().post(`${fb}/orders/${ordered.body.freightId}/offer/take`).set(bearer(partnerOffice)).send({}).expect(404);
     expect((await http().get(`/v1/sbg/track/${ordered.body.trackingKey}`).expect(200)).body.carrier).toMatchObject({ name: `Pwani ${tag}` });
-    await http().post(`${fa}/orders/release`).set(bearer(setupKey)).send({ freightIds: [ordered.body.freightId] }).expect(201).then((r) => expect(r.body.refused[0].why).toMatch(/has taken this order/));
-    await http().post(`${fb}/orders/${ordered.body.freightId}/hand-back`).set(bearer(setupKey)).send({ reason: 'No truck after all' }).expect(201);
+    await http().post(`${fa}/orders/release`).set(bearer(office)).send({ freightIds: [ordered.body.freightId] }).expect(201).then((r) => expect(r.body.refused[0].why).toMatch(/has taken this order/));
+    expect((await http().post(`${fb}/orders/${ordered.body.freightId}/hand-back`).set(bearer(setupKey)).send({ reason: 'No truck after all' }).expect(403)).body.detail).toMatch(handWhy);
+    await http().post(`${fb}/orders/${ordered.body.freightId}/hand-back`).set(bearer(partnerOffice)).send({ reason: 'No truck after all' }).expect(201);
     const back = (await http().get(`${fa}/orders`).set(bearer(setupKey)).expect(200)).body.items.find((r: { freightId: string }) => r.freightId === ordered.body.freightId);
     expect(back).toMatchObject({ role: 'own', handedBack: { reason: 'No truck after all' } });
     expect(back.handOn).toBeUndefined();
-    expect((await http().post(`${fa}/orders/release`).set(bearer(setupKey)).send({ freightIds: [ordered.body.freightId] }).expect(201)).body.done).toEqual([ordered.body.code]);
+    expect((await http().post(`${fa}/orders/release`).set(bearer(office)).send({ freightIds: [ordered.body.freightId] }).expect(201)).body.done).toEqual([ordered.body.code]);
     expect((await http().get('/v1/sbg/dispatch/freight').set(bearer(setupKey)).expect(200)).body.map((x: { freightId: string }) => x.freightId)).toContain(ordered.body.freightId);
-    await http().post(`${fb}/orders/${ordered.body.freightId}/take-back`).set(bearer(setupKey)).send({}).expect(404);
-    await http().post(`${fa}/orders/${ordered.body.freightId}/take-back`).set(bearer(setupKey)).send({}).expect(201);
+    await http().post(`${fb}/orders/${ordered.body.freightId}/take-back`).set(bearer(partnerOffice)).send({}).expect(404);
+    await http().post(`${fa}/orders/${ordered.body.freightId}/take-back`).set(bearer(office)).send({}).expect(201);
     expect((await http().get('/v1/sbg/dispatch/freight').set(bearer(setupKey)).expect(200)).body.map((x: { freightId: string }) => x.freightId)).not.toContain(ordered.body.freightId);
 
     // Ended by the shipper: no new orders, and what was ordered stays with the fleet.

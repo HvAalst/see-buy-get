@@ -20,10 +20,10 @@ import { said } from './notice-words/say';
  *    booked and withdrawn by it. Staff are refused by name: a store's records are the store's.
  *  - THE HUB: whether it takes stores' parcels in bulk and when — its owner's word, never staff's — and its floor: what is
  *    coming, taken in at the door, scanned off, finished. Its people work the floor under their own names; network staff
- *    may stand in on the floor, as they may for a bag.
+ *    read it and, since 2026-12-09, work none of it (the owner: "the SeeBuyGet office doesn't receive bags").
  *
- * 2026-12-08 — staff standing in are marked as staff when it is written (floorHandOf), and every answer to the hub leaves their
- * name out (arrivalShown; the staff-names sweep): the hub reads that SeeBuyGet staff did it. Staff read the name.
+ * 2026-12-08 — staff who stood in before are marked as staff on what they wrote (floorHandOf), and every answer to the hub leaves
+ * their name out (arrivalShown; the staff-names sweep): the hub reads that SeeBuyGet staff did it. Staff read the name.
  */
 @Controller('sbg')
 // The hub's floor acts go in its own record, under who did them, as a bag's do (COUNTER_ACTS).
@@ -117,7 +117,7 @@ export class HubArrivalController {
   @Post('mdps/:id/arrivals/:arrivalId/receive')
   @AtTheCounter()
   receiveArrival(@Param('id') id: string, @Param('arrivalId') arrivalId: string, @Body() dto: ReceiveHubArrivalDto, @Actor() actor: IntrospectionResult): HubArrivalView {
-    const hub = this.hubActs(id, actor);
+    const hub = this.hubFloor(id, actor);
     return this.shown(this.arrivals.receive(id, arrivalId, { units: dto.units, note: dto.note }, floorHandOf(actor, hub)), actor);
   }
 
@@ -126,7 +126,7 @@ export class HubArrivalController {
   @Post('mdps/:id/arrivals/:arrivalId/scan')
   @AtTheCounter()
   scanArrival(@Param('id') id: string, @Param('arrivalId') arrivalId: string, @Body() dto: ScanHubArrivalDto, @Actor() actor: IntrospectionResult): HubArrivalScan {
-    const hub = this.hubActs(id, actor);
+    const hub = this.hubFloor(id, actor);
     const scanned = this.arrivals.scan(id, arrivalId, dto.code, floorHandOf(actor, hub));
     return { ...scanned, arrival: this.shown(scanned.arrival, actor) };
   }
@@ -136,7 +136,7 @@ export class HubArrivalController {
   @Post('mdps/:id/arrivals/:arrivalId/finish')
   @AtTheCounter()
   finishArrival(@Param('id') id: string, @Param('arrivalId') arrivalId: string, @Actor() actor: IntrospectionResult): HubArrivalView {
-    const hub = this.hubActs(id, actor);
+    const hub = this.hubFloor(id, actor);
     return this.shown(this.arrivals.finish(id, arrivalId, floorHandOf(actor, hub)), actor);
   }
 
@@ -145,7 +145,7 @@ export class HubArrivalController {
   @Post('mdps/:id/arrivals/:arrivalId/missed')
   @AtTheCounter()
   missedArrival(@Param('id') id: string, @Param('arrivalId') arrivalId: string, @Actor() actor: IntrospectionResult): HubArrivalView {
-    const hub = this.hubActs(id, actor);
+    const hub = this.hubFloor(id, actor);
     return this.shown(this.arrivals.missed(id, arrivalId, floorHandOf(actor, hub)), actor);
   }
 
@@ -154,7 +154,7 @@ export class HubArrivalController {
   @Post('mdps/:id/arrivals/:arrivalId/empties')
   @AtTheCounter()
   emptiesBack(@Param('id') id: string, @Param('arrivalId') arrivalId: string, @Body() dto: EmptiesBackDto, @Actor() actor: IntrospectionResult): HubArrivalView {
-    const hub = this.hubActs(id, actor);
+    const hub = this.hubFloor(id, actor);
     return this.shown(this.arrivals.emptiesBack(id, arrivalId, dto.units, floorHandOf(actor, hub)), actor);
   }
 
@@ -181,10 +181,20 @@ export class HubArrivalController {
     return actor?.role === 'operator' ? a : arrivalShown(a);
   }
 
-  /** The hub's floor: its own sign-in (its owner or its people), or network staff standing in for it. */
+  /** What is coming to the hub, read: its own sign-in (its owner or its people), or network staff. */
   private hubActs(id: string, actor: IntrospectionResult): string {
     const hub = this.mdps.require(id); // 404 if unknown
     if (actor?.role !== 'operator' && (!actor?.did || actor.did !== hub.did)) throw refused('FORBIDDEN', said('refuse.hubArrivalDoor.onlyTheHubCanDo'));
     return hub.name;
+  }
+
+  /**
+   * 2026-12-09 — THE HUB'S FLOOR, WORKED: its own people only (the owner: "the SeeBuyGet office doesn't receive bags"). Staff read
+   * the arrivals and are refused here by name; what they did before keeps its mark, and the hub reads "SeeBuyGet staff" there.
+   */
+  private hubFloor(id: string, actor: IntrospectionResult): string {
+    this.mdps.require(id); // 404 if unknown
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.hubArrivalDoor.theHubTakesItsOwnArrivals'));
+    return this.hubActs(id, actor);
   }
 }

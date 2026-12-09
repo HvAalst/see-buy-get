@@ -41,28 +41,28 @@ export class FleetOverflowController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/partners')
   invite(@Param('did') did: string, @Body() dto: InvitePartnerDto, @Actor() actor: IntrospectionResult): PartnerInviteIssued {
-    const fleet = this.fleetOf(did, actor);
+    const fleet = this.fleetActs(did, actor);
     return this.partners.invite({ fleetDid: did, fleetName: fleet.name }, dto, this.person(actor, fleet.name));
   }
 
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/partners/link')
   link(@Param('did') did: string, @Body() dto: LinkContractDto, @Actor() actor: IntrospectionResult): FleetPartnershipView {
-    const fleet = this.fleetOf(did, actor);
+    const fleet = this.fleetActs(did, actor);
     return this.partners.view(this.partners.link({ fleetDid: did, fleetName: fleet.name }, dto.code, this.person(actor, fleet.name)));
   }
 
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/partners/:partnershipId/invite')
   reissue(@Param('did') did: string, @Param('partnershipId') partnershipId: string, @Actor() actor: IntrospectionResult): PartnerInviteIssued {
-    this.fleetOf(did, actor);
+    this.fleetActs(did, actor);
     return this.partners.reissue(did, partnershipId);
   }
 
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/partners/:partnershipId/end')
   end(@Param('did') did: string, @Param('partnershipId') partnershipId: string, @Actor() actor: IntrospectionResult): FleetPartnershipView {
-    const fleet = this.fleetOf(did, actor);
+    const fleet = this.fleetActs(did, actor);
     return this.partners.view(this.overflow.endPartnership(did, partnershipId, this.person(actor, fleet.name)));
   }
 
@@ -73,7 +73,7 @@ export class FleetOverflowController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/partners/:partnershipId/pass-on')
   setPassOn(@Param('did') did: string, @Param('partnershipId') partnershipId: string, @Body() dto: SetPassOnDto, @Actor() actor: IntrospectionResult): FleetPartnershipView {
-    const fleet = this.fleetOf(did, actor);
+    const fleet = this.fleetActs(did, actor);
     return this.partners.view(this.overflow.setPassOn({ did, name: fleet.name }, partnershipId, dto.allowed));
   }
 
@@ -83,7 +83,7 @@ export class FleetOverflowController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/orders/offer')
   offer(@Param('did') did: string, @Body() dto: HandOnOrdersDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): HandOnBatchResult {
-    const fleet = this.fleetOf(did, actor);
+    const fleet = this.fleetActs(did, actor);
     return this.overflow.offer({ did, name: fleet.name }, dto.freightIds, this.person(actor, fleet.name), Date.now(), sayWhyFor(req));
   }
 
@@ -91,14 +91,14 @@ export class FleetOverflowController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/orders/pass-on')
   passOn(@Param('did') did: string, @Body() dto: HandOnOrdersDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): HandOnBatchResult {
-    const fleet = this.fleetOf(did, actor);
+    const fleet = this.fleetActs(did, actor);
     return this.overflow.passOn({ did, name: fleet.name }, dto.freightIds, this.person(actor, fleet.name), Date.now(), sayWhyFor(req));
   }
 
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/orders/:freightId/offer/withdraw')
   withdrawOffer(@Param('did') did: string, @Param('freightId') freightId: string, @Actor() actor: IntrospectionResult): { withdrawn: true } {
-    const fleet = this.fleetOf(did, actor);
+    const fleet = this.fleetActs(did, actor);
     this.overflow.withdrawOffer({ did, name: fleet.name }, freightId);
     return { withdrawn: true };
   }
@@ -107,7 +107,7 @@ export class FleetOverflowController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/orders/:freightId/offer/take')
   take(@Param('did') did: string, @Param('freightId') freightId: string, @Actor() actor: IntrospectionResult): { taken: true } {
-    const fleet = this.fleetOf(did, actor);
+    const fleet = this.fleetActs(did, actor);
     this.overflow.answer({ did, name: fleet.name }, freightId, true, this.person(actor, fleet.name));
     return { taken: true };
   }
@@ -116,7 +116,7 @@ export class FleetOverflowController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/orders/:freightId/offer/leave')
   leave(@Param('did') did: string, @Param('freightId') freightId: string, @Actor() actor: IntrospectionResult): { left: true } {
-    const fleet = this.fleetOf(did, actor);
+    const fleet = this.fleetActs(did, actor);
     this.overflow.answer({ did, name: fleet.name }, freightId, false, this.person(actor, fleet.name));
     return { left: true };
   }
@@ -125,7 +125,7 @@ export class FleetOverflowController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/orders/:freightId/hand-back')
   handBack(@Param('did') did: string, @Param('freightId') freightId: string, @Body() dto: HandBackOrderDto, @Actor() actor: IntrospectionResult): { handedBack: true } {
-    const fleet = this.fleetOf(did, actor);
+    const fleet = this.fleetActs(did, actor);
     this.overflow.handBack({ did, name: fleet.name }, freightId, dto.reason);
     return { handedBack: true };
   }
@@ -134,7 +134,7 @@ export class FleetOverflowController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/orders/release')
   release(@Param('did') did: string, @Body() dto: HandOnOrdersDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): HandOnBatchResult {
-    const fleet = this.fleetOf(did, actor);
+    const fleet = this.fleetActs(did, actor);
     return this.overflow.release({ did, name: fleet.name }, dto.freightIds, this.person(actor, fleet.name), Date.now(), sayWhyFor(req));
   }
 
@@ -142,7 +142,7 @@ export class FleetOverflowController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/orders/:freightId/take-back')
   takeBack(@Param('did') did: string, @Param('freightId') freightId: string, @Actor() actor: IntrospectionResult): { takenBack: true } {
-    const fleet = this.fleetOf(did, actor);
+    const fleet = this.fleetActs(did, actor);
     this.overflow.takeBack({ did, name: fleet.name }, freightId);
     return { takenBack: true };
   }
@@ -155,6 +155,16 @@ export class FleetOverflowController {
     const office = actor?.role === 'fleet_manager' && actingTenant(actor) === did;
     if (actor?.role !== 'operator' && !office) throw refused('FORBIDDEN', said('refuse.fleetOverflowDoor.thisFleetIsNotYours'));
     return { name: fleet.companyName };
+  }
+
+  /**
+   * 2026-12-09 — A FLEET'S PARTNERS AND ITS ORDERS HANDED ON ARE ITS OWN ACTS (the owner: "refuse staff acting for a company"): from
+   * its own office's sign-in. Staff read its partners (fleetOf) and are refused here by name, before the owner check.
+   */
+  private fleetActs(did: string, actor: IntrospectionResult): { name: string } {
+    this.managers.get(did); // 404 if unknown
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.fleetOverflowDoor.theFleetActsItself'));
+    return this.fleetOf(did, actor);
   }
 
   private person(actor: IntrospectionResult, company: string): string {

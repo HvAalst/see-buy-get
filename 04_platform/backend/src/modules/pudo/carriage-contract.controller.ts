@@ -59,7 +59,7 @@ export class CarriageContractController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/contracts')
   async create(@Param('did') did: string, @Body() dto: CreateContractDto, @Actor() actor: IntrospectionResult): Promise<CarriageContractView> {
-    const fleet = this.assertFleet(did, actor);
+    const fleet = this.fleetActs(did, actor);
     // Recorded for a business that asked through the directory: offered to it in its app. Only one that DID ask.
     const asker = dto.askedBy ? this.directory.askerOf(dto.askedBy, did) : undefined;
     if (dto.askedBy && !asker) throw refused('VALIDATION_FAILED', said('refuse.carriageContractDoor.thatBusinessHasNotAsked'), { field: 'askedBy' });
@@ -72,14 +72,14 @@ export class CarriageContractController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/contracts/:contractId/invite')
   invite(@Param('did') did: string, @Param('contractId') contractId: string, @Actor() actor: IntrospectionResult): ContractInviteIssued {
-    this.assertFleet(did, actor);
+    this.fleetActs(did, actor);
     return this.contracts.issueInvite(did, contractId);
   }
 
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/contracts/:contractId/end')
   fleetEnd(@Param('did') did: string, @Param('contractId') contractId: string, @Body() dto: EndContractDto, @Actor() actor: IntrospectionResult): CarriageContractView {
-    const fleet = this.assertFleet(did, actor);
+    const fleet = this.fleetActs(did, actor);
     return this.contracts.view(this.contracts.end(this.contracts.requireForFleet(did, contractId), 'fleet', this.fleetPerson(actor, fleet.companyName), dto.reason));
   }
 
@@ -99,7 +99,7 @@ export class CarriageContractController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/contracts/:contractId/orders/import')
   importOrders(@Param('did') did: string, @Param('contractId') contractId: string, @Body() dto: ImportOrdersDto, @Actor() actor: IntrospectionResult): OrderImportResult {
-    const fleet = this.assertFleet(did, actor);
+    const fleet = this.fleetActs(did, actor);
     const pickupLocation = dto.pickupLat != null && dto.pickupLng != null ? { lat: dto.pickupLat, lng: dto.pickupLng } : undefined;
     return this.imports.run({ did, name: fleet.companyName }, this.contracts.requireForFleet(did, contractId), { text: dto.text, ...(dto.workbook ? { workbook: Buffer.from(dto.workbook, 'base64') } : {}), pickupLabel: dto.pickupLabel, pickupLocation }, this.fleetPerson(actor, fleet.companyName), dto.dryRun !== false);
   }
@@ -116,7 +116,7 @@ export class CarriageContractController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/orders/:freightId/pin')
   pinOrder(@Param('did') did: string, @Param('freightId') freightId: string, @Body() dto: PinOrderDto, @Actor() actor: IntrospectionResult): { pinned: true } {
-    this.assertFleet(did, actor);
+    this.fleetActs(did, actor);
     this.dispatch.pinOrderDestination(did, freightId, { lat: dto.lat, lng: dto.lng });
     return { pinned: true };
   }
@@ -125,7 +125,7 @@ export class CarriageContractController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/orders/:freightId/withdraw')
   withdrawOrder(@Param('did') did: string, @Param('freightId') freightId: string, @Body() dto: WithdrawOrderDto, @Actor() actor: IntrospectionResult): { withdrawn: true } {
-    this.assertFleet(did, actor);
+    this.fleetActs(did, actor);
     this.dispatch.withdrawUploadedOrder(did, freightId, dto.reason);
     return { withdrawn: true };
   }
@@ -137,7 +137,7 @@ export class CarriageContractController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/orders/:freightId/split')
   splitOrder(@Param('did') did: string, @Param('freightId') freightId: string, @Body() dto: SplitOrderDto, @Actor() actor: IntrospectionResult): OrderLoads {
-    const fleet = this.assertFleet(did, actor);
+    const fleet = this.fleetActs(did, actor);
     return { loads: this.dispatch.splitOrder(did, freightId, dto.loadsKg, this.fleetPerson(actor, fleet.companyName)).map((f) => ({ freightId: f.freightId, code: f.code, weightKg: f.weightKg, no: f.partOf!.no, of: f.partOf!.of })) };
   }
 
@@ -145,7 +145,7 @@ export class CarriageContractController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/orders/:freightId/rejoin')
   rejoinOrder(@Param('did') did: string, @Param('freightId') freightId: string, @Actor() actor: IntrospectionResult): OrderLoads {
-    const fleet = this.assertFleet(did, actor);
+    const fleet = this.fleetActs(did, actor);
     const f = this.dispatch.rejoinOrder(did, freightId, this.fleetPerson(actor, fleet.companyName));
     return { loads: [{ freightId: f.freightId, code: f.code, weightKg: f.weightKg, no: 1, of: 1 }] };
   }
@@ -167,7 +167,7 @@ export class CarriageContractController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/plan/accept')
   acceptPlan(@Param('did') did: string, @Body() dto: PlanDayDto, @Actor() actor: IntrospectionResult): Promise<DayPlanView> {
-    const fleet = this.assertFleet(did, actor);
+    const fleet = this.fleetActs(did, actor);
     return this.plans.acceptRouted(did, dto, this.fleetPerson(actor, fleet.companyName));
   }
 
@@ -175,7 +175,7 @@ export class CarriageContractController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/plan/send')
   sendPlan(@Param('did') did: string, @Body() dto: PlanStateQueryDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): PlanSendResult {
-    this.assertFleet(did, actor);
+    this.fleetActs(did, actor);
     return this.plans.send(did, dto.day, Date.now(), sayWhyFor(req));
   }
 
@@ -201,7 +201,7 @@ export class CarriageContractController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/clock')
   setClock(@Param('did') did: string, @Body() dto: SetFleetClockDto, @Actor() actor: IntrospectionResult): FleetClockView {
-    this.assertFleet(did, actor);
+    this.fleetActs(did, actor);
     this.managers.setTimeZone(did, dto.timeZone);
     return this.managers.clockOf(did);
   }
@@ -277,6 +277,18 @@ export class CarriageContractController {
     const office = actor?.role === 'fleet_manager' && actingTenant(actor) === did;
     if (actor?.role !== 'operator' && !office) throw refused('FORBIDDEN', said('refuse.carriageContractDoor.thisFleetIsNotYours'));
     return fleet;
+  }
+
+  /**
+   * 2026-12-09 — WHAT THE FLEET DOES AS A COMPANY, IT DOES ITSELF (the owner: "refuse staff acting for a company"): its contracts,
+   * the orders it uploads, pins, withdraws, splits and rejoins, the day's plan accepted and sent, and its clock — each from its own
+   * office's sign-in. Staff read all of it (assertFleet) and are refused here by name, before the owner check, so they read why.
+   * What staff did before keeps its mark, and its readers read "SeeBuyGet staff" there.
+   */
+  private fleetActs(did: string, actor: IntrospectionResult) {
+    this.managers.get(did); // 404 if unknown
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.carriageContractDoor.theFleetActsItself'));
+    return this.assertFleet(did, actor);
   }
 
   /** The person at the office's keyboard, by name where the token has one. */

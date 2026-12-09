@@ -276,12 +276,12 @@ describe('the tamper protocol, over the wire', () => {
     await http().post(`/v1/sbg/totes/${bag}/close`).set(hubToken).send({ photoRef: await photo(hubToken, 'seal') }).expect(201);
     for (const code of [bag, shopBag]) {
       await http().post(`/v1/sbg/totes/${code}/load`).set(operator).send({ driverBadgeId: bus.badgeId }).expect(201);
-      await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(operator).send({ code, bagQr: qrOf(code), receipt: { photoRef: await photo(hubToken, 'seal'), asClosed: true } }).expect(201);
+      await http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hubToken).send({ code, bagQr: qrOf(code), receipt: { photoRef: await photo(hubToken, 'seal'), asClosed: true } }).expect(201);
     }
 
     // AT THE HUB: one sorted into the bag onward, then found cut — taken back out of that bag; the other found cut before
     // sorting. Neither sorted, bagged or moved on until released; the shop it was handed in at no longer holds it.
-    const sorted = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(operator).send({ parcelId: one.parcelId }).expect(201)).body;
+    const sorted = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hubToken).send({ parcelId: one.parcelId }).expect(201)).body;
     const atHub = (id: string) => http().post(`/v1/sbg/mdps/${hub.mdpId}/parcels/${id}/tamper`);
     await atHub(two.parcelId).set(north.token).send({ photoRefs: [await photo(north.token, 'tamper')] }).expect(403);
     const otherHub = (await http().post('/v1/sbg/mdps').set(operator).send({ name: `Other Hub ${tag}`, zones: [`TmpElsewhere${tag}`], location: { lat: -0.5, lng: 35.3 } }).expect(201)).body;
@@ -303,7 +303,7 @@ describe('the tamper protocol, over the wire', () => {
     await atHub(two.parcelId).set(hubToken).send({ photoRefs: [await photo(hubToken, 'tamper')] }).expect(201);
     const atTheHub = (await http().get('/v1/sbg/parcels').query({ status: 'At_MDP', agent: '' }).set(hubToken).expect(200)).body as Array<{ parcelId: string; held?: unknown }>;
     expect(atTheHub.find((p) => p.parcelId === two.parcelId)?.held).toMatchObject({ stage: 'hub' });
-    expect((await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(operator).send({ parcelId: two.parcelId }).expect(409)).body.code).toBe('UNIT_HELD');
+    expect((await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hubToken).send({ parcelId: two.parcelId }).expect(409)).body.code).toBe('UNIT_HELD');
     // 2026-12-08 — the floor's line of what to sort (hub plan part 1): neither held parcel is in it, though both stand here.
     const floorOf = async () => (await http().get(`/v1/sbg/mdps/${hub.mdpId}/floor`).set(hubToken).expect(200)).body as { queue: string[]; parcels: Array<{ parcelId: string }> };
     const heldFloor = await floorOf();
@@ -315,7 +315,7 @@ describe('the tamper protocol, over the wire', () => {
     await release(two.parcelId, 'Hub supervisor resealed with our tape; weight matches the label').expect(201);
     // Released: back in the line to sort.
     expect((await floorOf()).queue).toContain(two.parcelId);
-    const sortedTwo = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(operator).send({ parcelId: two.parcelId }).expect(201)).body;
+    const sortedTwo = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/sort`).set(hubToken).send({ parcelId: two.parcelId }).expect(201)).body;
     // A bag moves whole: a held parcel inside it — held here without the take-out a report makes — and it does not move.
     app.get(ParcelService).hold(two.parcelId, { since: new Date().toISOString(), finding: 'wrap_cut', stage: 'hub', exceptionId: 'tmp_direct', where: 'at the hub' }, 'test');
     expect((await http().post(`/v1/sbg/totes/${sortedTwo.toteCode}/load`).set(operator).send({ driverBadgeId: bus.badgeId }).expect(409)).body.code).toBe('UNIT_HELD');

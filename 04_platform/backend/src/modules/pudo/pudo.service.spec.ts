@@ -13846,7 +13846,7 @@ describe('PUDO Light', () => {
     expect(() => controller.fleetDispatch(mgr.did, {} as never, office)).not.toThrow(DENIED);
     expect(() => controller.managerSubmitKyc(mgr.did, { businessRegCertRef: 'r', operatorLicenceRef: 'l', ownerIdRef: 'i', proofOfAddressRef: 'a' } as never, stranger)).toThrow(/not yours/);
 
-    // A shop's own settings, record and float: the shop, or staff.
+    // A shop's own settings, record and float: the shop (its settings, since 2026-12-09, the shop alone).
     const shop = onboardAgent('Routes Shop', 'RZ');
     const asShop = { active: true, role: 'agent', did: shop.did } as never;
     const shops: Array<(who: never) => unknown> = [
@@ -13860,7 +13860,18 @@ describe('PUDO Light', () => {
     expect(() => controller.getAgent(shop.did, stranger)).toThrow(/not yours/);
     expect(controller.getAgent(shop.did, asShop).did).toBe(shop.did);
     expect(() => controller.setAvailability(shop.did, { open: true } as never, asShop)).not.toThrow(DENIED);
-    expect(() => controller.setAvailability(shop.did, { open: true } as never, staff)).not.toThrow(DENIED);
+    // 2026-12-09 — its settings are its own (the owner: "the shop changes its own"): staff are refused by name, the shop is not.
+    expect(() => controller.setAvailability(shop.did, { open: true } as never, staff)).toThrow(/A shop sets its own hours/);
+    for (const set of [
+      (who: never) => controller.setHours(shop.did, { openingHours: {} } as never, who),
+      (who: never) => controller.setShelf(shop.did, { rows: 3, cols: 4 } as never, who),
+      (who: never) => controller.setBagBays(shop.did, { bays: 2 } as never, who),
+      (who: never) => controller.setLocation(shop.did, { lat: -1.28, lng: 36.82 } as never, who),
+      (who: never) => controller.setShopfront(shop.did, { mediaId: '' } as never, who),
+    ]) {
+      expect(() => set(staff)).toThrow(/A shop sets its own hours/);
+      expect(() => set(asShop)).not.toThrow(/A shop sets its own hours|Only the shop/);
+    }
     // Its fee is the least it is paid (the user, 2026-10-26: "shops are at minimum paid the fee they set"): its own word.
     expect(() => controller.setAgentPrice(shop.did, { price: 0.9 } as never, staff)).toThrow(/A shop sets its own fee/);
     expect((controller.setAgentPrice(shop.did, { price: 0.6 } as never, asShop) as { pricePerParcel: number }).pricePerParcel).toBe(0.6);

@@ -15,7 +15,8 @@ import { said } from './notice-words/say';
 
 /**
  * WHO DRIVES ON WHICH DAY (see RosterDay). The office reads and sets a day; a driver reads their own coming days.
- * Network staff may do either, as they may with the day's plan the roster feeds.
+ * Network staff read either; since 2026-12-09 they set no day (the owner: "refuse staff acting for a company"), as they accept
+ * no day's plan the roster feeds.
  */
 @Controller('sbg')
 export class FleetRosterController {
@@ -35,7 +36,7 @@ export class FleetRosterController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/roster')
   setDayRoster(@Param('did') did: string, @Body() dto: SetRosterDto, @Actor() actor: IntrospectionResult): RosterView {
-    const fleet = this.assertFleet(did, actor);
+    const fleet = this.fleetActs(did, actor);
     const by = actor?.actorName || (actor?.role === 'operator' ? auditActor(actor) : fleet.companyName);
     // 2026-12-08 — whose side said it is kept with the name (the staff-names sweep): the office reads only its own side's name.
     return this.rosterFor(this.roster.set(did, dto.day, dto.driverDids, by, Date.now(), dto.starts ?? [], sideOf(actor)), actor);
@@ -54,6 +55,16 @@ export class FleetRosterController {
     const office = actor?.role === 'fleet_manager' && Boolean(driver.managerDid) && actingTenant(actor) === driver.managerDid;
     if (actor?.role !== 'operator' && actor?.did !== did && !office) throw refused('FORBIDDEN', said('refuse.fleetRosterDoor.aDriverSDaysAre'));
     return this.roster.forDriver(did);
+  }
+
+  /**
+   * 2026-12-09 — who drives on which day is the fleet's own word (the owner: "refuse staff acting for a company"): from its office's
+   * sign-in. Staff read the roster and are refused here by name; a day staff set before keeps its mark, read as "SeeBuyGet staff".
+   */
+  private fleetActs(did: string, actor: IntrospectionResult) {
+    this.managers.get(did); // 404 if unknown
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.fleetRosterDoor.theFleetSetsItsOwnRoster'));
+    return this.assertFleet(did, actor);
   }
 
   private assertFleet(did: string, actor: IntrospectionResult) {

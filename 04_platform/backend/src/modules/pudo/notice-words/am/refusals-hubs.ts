@@ -136,4 +136,7 @@ export const AM_REFUSALS_HUBS: Record<keyof typeof EN_REFUSALS_HUBS, string> = {
   'refuse.mdp.attentionNotFound': 'ጥቅል {parcelId} በዚህ ማዕከል በተፈተሸ ከረጢት ውስጥ የጎደለም የተረፈም አይደለም',
   'refuse.mdp.cutOffClerk': 'የመዝጊያ ሰዓቶችን የሚያስቀምጠው የማዕከሉ ባለቤት ወይም ተቆጣጣሪ ነው። ከእነሱ አንዱን እንዲቀይረው ይጠይቁ።',
   'refuse.mdp.countsStaff': 'የማዕከሉ እያንዳንዱ ሰው ያደረገው የማዕከሉ የራሱ መዝገብ ነው፤ የSeeBuyGet ሠራተኞች አያነቡትም። የማዕከሉ ድምሮች በሌሎች ካርዶቹ ላይ አሉ።',
+  'refuse.mdp.receiveStaff': 'በወለሉ ላይ ከረጢት የሚቀበሉት የማዕከሉ የራሱ ሰዎች ናቸው፤ ሠራተኞች የመጣውን ያነባሉ፣ በስሙ ምንም አይቀበሉም',
+  'refuse.mdp.sortStaff': 'በወለሉ ላይ የሚለዩት የማዕከሉ የራሱ ሰዎች ናቸው፤ ሠራተኞች መለየቱን ያነባሉ፣ በስሙ ምንም አይለዩም',
+  'refuse.hubArrivalDoor.theHubTakesItsOwnArrivals': 'የመደብርን የሚመጣ ጭነት በወለሉ ላይ የሚቀበሉት የማዕከሉ የራሱ ሰዎች ናቸው፤ ሠራተኞች የሚመጡትን ያነባሉ፣ ምንም አይለውጡም',
 };
