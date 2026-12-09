@@ -50557,7 +50557,6 @@
             }
           }
         },
-        "summary": "The report on one parcel, for whoever it is for.",
         "tags": [
           "DamageReport"
         ]
@@ -112039,6 +112038,27 @@
           "statement"
         ]
       },
+      "DamageReportReaderWords": {
+        "type": "object",
+        "properties": {
+          "custody": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "custody",
+          "events"
+        ]
+      },
       "DamageReportNote": {
         "type": "object",
         "properties": {
@@ -112087,6 +112107,14 @@
         "properties": {
           "body": {
             "$ref": "#/components/schemas/DamageReportBody"
+          },
+          "readerWords": {
+            "description": "The recorded lines in the reader's language, beside the body and not covered by its fingerprint (DamageReportReaderWords).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DamageReportReaderWords"
+              }
+            ]
           },
           "insurer": {
             "description": "Beside the body, not in it: the fingerprint covers what the report SAYS, and where a copy went is not part of that.",

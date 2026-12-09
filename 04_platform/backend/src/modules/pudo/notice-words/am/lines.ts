@@ -117,4 +117,18 @@ export const AM_LINES: Record<keyof typeof EN_LINES, string> = {
   'custodyNote.atSenderDoorReceivedBy': 'በላኪው በር ደርሷል፣ {name} ተቀብለውታል',
   'custodyNote.takenOverInBag': '{plate} ከተበላሸ በኋላ በ{bag} ውስጥ ከ{giver} ተረክቧል',
   'custodyNote.takenOverLoose': '{plate} ከተበላሸ በኋላ ከ{giver} ተረክቧል',
+
+  'reportStep.created': 'ተመዝግቧል፣ ገና አልተሰጠም',
+  'reportStep.atPudo': 'በቆጣሪ ላይ',
+  'reportStep.onBus': 'በመንገድ ላይ',
+  'reportStep.atMdp': 'በማዕከል',
+  'reportStep.ready': 'ለመውሰድ ዝግጁ',
+  'reportStep.unclaimed': 'በነጻ ቀናቱ ውስጥ አልተወሰደም',
+  'reportStep.delivered': 'ደርሷል',
+  'reportStep.disputed': 'ችግሩ ሪፖርት ተደርጓል',
+  'reportStep.voided': 'ተሰርዟል',
+  'reportStep.returned': 'ወደ ላኪው እየተመለሰ ነው',
+  'reportStep.lost': 'እንደጠፋ ታውጇል',
+  'reportColumn.heading': 'በቋንቋዎ',
+  'reportColumn.outside': 'ለማንበብ እንዲረዳ ከእንግሊዝኛው ጎን ቀርቧል። የሪፖርቱ አካል አይደለም፦ የመለያ አሻራው የተወሰደው እንግሊዝኛውን ብቻ በያዘው report.json ላይ ነው።',
 };

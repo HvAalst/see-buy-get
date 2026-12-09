@@ -117,4 +117,18 @@ export const NL_LINES: Record<keyof typeof EN_LINES, string> = {
   'custodyNote.atSenderDoorReceivedBy': 'aan de eigen deur van de afzender, in ontvangst genomen door {name}',
   'custodyNote.takenOverInBag': 'overgenomen in {bag} van {giver}, nadat {plate} was uitgevallen',
   'custodyNote.takenOverLoose': 'overgenomen van {giver}, nadat {plate} was uitgevallen',
+
+  'reportStep.created': 'Geboekt, nog niet afgegeven',
+  'reportStep.atPudo': 'Bij een balie',
+  'reportStep.onBus': 'Onderweg',
+  'reportStep.atMdp': 'Bij een hub',
+  'reportStep.ready': 'Klaar om op te halen',
+  'reportStep.unclaimed': 'Niet opgehaald binnen de gratis dagen',
+  'reportStep.delivered': 'Afgeleverd',
+  'reportStep.disputed': 'Probleem gemeld',
+  'reportStep.voided': 'Afgeblazen',
+  'reportStep.returned': 'Terug naar de afzender',
+  'reportStep.lost': 'Als kwijt gemeld',
+  'reportColumn.heading': 'In uw taal',
+  'reportColumn.outside': 'Naast het Engels, om het te kunnen lezen. Het hoort niet bij het rapport: de vingerafdruk is genomen over report.json, waarin alleen het Engels staat.',
 };

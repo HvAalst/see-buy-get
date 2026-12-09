@@ -117,4 +117,18 @@ export const BG_LINES: Record<keyof typeof EN_LINES, string> = {
   'custodyNote.atSenderDoorReceivedBy': 'на вратата на подателя си, получена от {name}',
   'custodyNote.takenOverInBag': 'поета в {bag} от {giver}, след като {plate} се повреди',
   'custodyNote.takenOverLoose': 'поета от {giver}, след като {plate} се повреди',
+
+  'reportStep.created': 'Записана, още не е предадена',
+  'reportStep.atPudo': 'На гише',
+  'reportStep.onBus': 'По пътя',
+  'reportStep.atMdp': 'В хъб',
+  'reportStep.ready': 'Готова за получаване',
+  'reportStep.unclaimed': 'Неполучена в безплатните си дни',
+  'reportStep.delivered': 'Доставена',
+  'reportStep.disputed': 'Докладван проблем',
+  'reportStep.voided': 'Отменена',
+  'reportStep.returned': 'Връща се към подателя',
+  'reportStep.lost': 'Обявена за изгубена',
+  'reportColumn.heading': 'На Вашия език',
+  'reportColumn.outside': 'До английския текст, за да се чете. Не е част от доклада: отпечатъкът е взет върху report.json, който съдържа само английския текст.',
 };

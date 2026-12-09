@@ -1,5 +1,6 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiHideProperty, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import type { Said } from './notice-words/say';
 import { CustodyKind, DisputeOrigin } from './pudo.types';
 
 /*
@@ -171,6 +172,30 @@ export class DamageReportSentTo {
   at: string;
 }
 
+/**
+ * 2026-12-09 — THE REPORT'S WORDS AS PHRASES, kept beside the body and NEVER IN IT (the owner: "the user's language beside it").
+ * The body is sealed in English: its fingerprint is taken over it, and a copy an insurer holds must match a copy a claimant
+ * holds whatever language either reads. So the phrase each English note was written from (CustodyLeg / ParcelScan noteSaid) is
+ * kept here, index for index with body.custody and body.events — null where a note had none (kept before the phrases, or words
+ * somebody typed) — and said to each reader in their language beside the English. A report made before this has none, and is
+ * shown in its English alone. Never sent: a reader is sent the words (DamageReportReaderWords), never the phrase.
+ */
+export interface DamageReportPhrases {
+  custody: Array<Said | null>;
+  events: Array<Said | null>;
+}
+
+/**
+ * 2026-12-09 — THE REPORT'S RECORDED LINES IN THE READER'S LANGUAGE, beside the sealed English and outside its fingerprint: each
+ * hand-over's note and each step's note, index for index with body.custody and body.events, said in the language the call asks
+ * in where the report kept the phrase, else as written ('' where there is no note). Absent on a report made before the phrases
+ * were kept: that one is shown in its English alone. A step's status is a code, and each app says it in its own words.
+ */
+export class DamageReportReaderWords {
+  @ApiProperty({ type: [String] }) custody: string[];
+  @ApiProperty({ type: [String] }) events: string[];
+}
+
 /** The report as it is kept and as it is read: what it says, when it was made, and the fingerprint of what it says. */
 export class DamageReportView {
   parcelId: string;
@@ -178,6 +203,10 @@ export class DamageReportView {
   /** SHA-256 over the body, keys sorted. Two copies with the same fingerprint say the same thing. */
   sha256: string;
   @ApiProperty({ type: DamageReportBody }) body: DamageReportBody;
+  /** Kept with the report, never sent (DamageReportPhrases). */
+  @ApiHideProperty() phrases?: DamageReportPhrases;
+  /** The recorded lines in the reader's language, beside the body and not covered by its fingerprint (DamageReportReaderWords). */
+  @ApiPropertyOptional({ type: DamageReportReaderWords }) readerWords?: DamageReportReaderWords;
   /** Beside the body, not in it: the fingerprint covers what the report SAYS, and where a copy went is not part of that. */
   @ApiPropertyOptional({ type: DamageReportSentTo }) insurer?: DamageReportSentTo;
   /** What the receiver found after handover, oldest first — beside the body, each with a fingerprint of its own. */

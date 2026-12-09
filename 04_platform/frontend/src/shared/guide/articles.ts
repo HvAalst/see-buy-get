@@ -144,7 +144,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // 2026-12-01 — the first article with a drawing: a shelf with its letters, colours and row numbers (HelpPicture).
   { id: 'shop-shelves', apps: ['agent'], group: 'start', steps: 5, notes: ['note', 'note', 'why', 'note', 'note', 'note', 'note'], picture: 'shelf' },
   { id: 'message-shop', apps: ['send', 'agent'], group: 'daily', steps: 3, notes: ['careful', 'note'] },
-  { id: 'parcel-problem', apps: ['send', 'agent', 'vendor', 'console'], group: 'wrong', site: true, steps: 5, notes: ['why', 'why', 'why', 'note', 'note', 'note', 'why', 'note'] },
+  { id: 'parcel-problem', apps: ['send', 'agent', 'vendor', 'console'], group: 'wrong', site: true, steps: 5, notes: ['why', 'why', 'why', 'note', 'note', 'note', 'why', 'note', 'note'] },
   { id: 'thermal-labels', apps: ['agent', 'vendor', 'business'], group: 'daily', steps: 4, notes: ['note', 'why'] },
   { id: 'bag-seals', apps: ['agent', 'mdp', 'driver', 'vendor', 'console'], group: 'daily', steps: 8, notes: ['note'], picture: 'bag-seal' },
   { id: 'held-on-the-road', apps: ['driver', 'business', 'console'], group: 'wrong', steps: 4, notes: ['note'] },

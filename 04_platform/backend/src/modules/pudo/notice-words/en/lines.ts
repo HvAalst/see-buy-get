@@ -126,4 +126,20 @@ export const EN_LINES = {
   'custodyNote.takenOverLoose': 'taken over from {giver}, after {plate} broke down',
 
   'lines.byCompanyAdministrator': 'An administrator of your company',
+
+  // 2026-12-09 — the damage claim report beside its sealed English, in the reader's language (damage-report.service: the file's
+  // column beside the English, outside the fingerprint; the owner: "the user's language beside it"). A step's status, said in words.
+  'reportStep.created': 'Booked, not handed in yet',
+  'reportStep.atPudo': 'At a counter',
+  'reportStep.onBus': 'On the road',
+  'reportStep.atMdp': 'At a hub',
+  'reportStep.ready': 'Ready to collect',
+  'reportStep.unclaimed': 'Not collected in its free days',
+  'reportStep.delivered': 'Delivered',
+  'reportStep.disputed': 'Problem reported',
+  'reportStep.voided': 'Called off',
+  'reportStep.returned': 'Going back to its sender',
+  'reportStep.lost': 'Declared lost',
+  'reportColumn.heading': 'In your language',
+  'reportColumn.outside': 'Beside the English, to read it by. It is not part of the report: the fingerprint is taken over report.json, which holds the English alone.',
 } as const;

@@ -127,8 +127,10 @@ describe('the report on a screen', () => {
     expect(section('The fingerprint of this report').rows[1].value).toMatch(/Two copies with the same fingerprint say the same thing/);
     expect(section('The terms it travelled under').rows).toEqual([{ value: termsWords(REPORT.body.terms, t) }]);
     // The record calls the last step "Disputed"; nobody disputes anything here, so it is said as what happened.
-    expect(section('Every recorded step').rows[1].value).toBe('Problem reported — dispute · The lid is cracked');
-    expect(section('Every recorded step').rows[0].value).toBe('At PUDO — accepted');
+    expect(section('Every recorded step').rows[1].recorded).toBe('Problem reported — dispute · The lid is cracked');
+    // 2026-12-09 — a step's status in words, never its code with the underscores taken out ("At PUDO").
+    expect(section('Every recorded step').rows[0].recorded).toBe('At a counter — accepted');
+    expect(section('Every recorded step').rows.map((r) => r.value)).toEqual(['', '']);
   });
 
   it('says of the receiver’s hands when the parcel was handed over, not a stretch of time', () => {

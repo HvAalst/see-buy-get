@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { SbgClient } from '../../lib/sbg';
 import { Button, Card, Note, PhotoField } from '../ui';
-import { useT } from '../i18n';
+import { useLocale, useT, type Translate } from '../i18n';
 import type { Uploaded } from '../upload';
 import { day } from '../archive/words';
 import { canShareFiles, handOverFile, passOnLink, waysToPassOn, type HandedOver, type PassedOn } from '../archive/handOver';
-import { reportFileName, reportLinkRowSays, reportSections } from './damageReport';
+import { reportFileName, reportLinkRowSays, reportSections, statementBeside, type DamageReportView } from './damageReport';
 import { useDamageReport } from './useDamageReport';
 
 export interface DamageReportCardProps {
@@ -32,6 +32,7 @@ export interface DamageReportCardProps {
  */
 export function DamageReportCard({ client, parcelId, number, canAddNote, uploadPhoto }: DamageReportCardProps) {
   const t = useT();
+  const locale = useLocale();
   const r = useDamageReport(client, parcelId);
   const [open, setOpen] = useState(false);
   const [handed, setHanded] = useState<HandedOver | 'failed' | null>(null);
@@ -42,7 +43,13 @@ export function DamageReportCard({ client, parcelId, number, canAddNote, uploadP
   const [noted, setNoted] = useState(false);
   const share = useMemo(() => canShareFiles(), []);
   const ways = useMemo(() => waysToPassOn(), []);
-  const sections = useMemo(() => (r.report ? reportSections(r.report, t) : []), [r.report, t]);
+  // 2026-12-09 — the reader's words come from the server in the language asked in: another language chosen, they are asked again.
+  const askedIn = useRef(locale);
+  useEffect(() => {
+    if (askedIn.current === locale) return;
+    askedIn.current = locale;
+    if (r.phase === 'ready') void r.load();
+  }, [locale, r]);
 
   const read = () => {
     setOpen((o) => !o);
@@ -83,26 +90,7 @@ export function DamageReportCard({ client, parcelId, number, canAddNote, uploadP
           </button>
         </p>
       ) : null}
-      {open && r.report ? (
-        <div>
-          <p class="hint">{r.report.body.statement}</p>
-          {sections.map((s) => (
-            <section key={s.title}>
-              <h3 class="scr__section">{s.title}</h3>
-              {s.rows.map((row, i) =>
-                row.label ? (
-                  <div key={i} class="kv">
-                    <span>{row.label}</span>
-                    <b>{row.value}</b>
-                  </div>
-                ) : (
-                  <p key={i} class="hint" style="word-break:break-word">{row.value}</p>
-                ),
-              )}
-            </section>
-          ))}
-        </div>
-      ) : null}
+      {open && r.report ? <ReportBody report={r.report} t={t} locale={locale} /> : null}
 
       {/* WHAT THEY FOUND AFTERWARDS: a note beside the report, which itself does not change after handover — and what
           that means said before the button, not after. */}
@@ -199,5 +187,57 @@ export function DamageReportCard({ client, parcelId, number, canAddNote, uploadP
         </div>
       ) : null}
     </Card>
+  );
+}
+
+/**
+ * THE REPORT ITSELF, as it is read on the parcel: the words it is handed over with, then each section.
+ *
+ * 2026-12-09 — A RECORDED LINE AS THE REPORT KEEPS IT, in English, and the reader's words beneath it, never instead of it (the
+ * owner: "the user's language beside it"); then the app's own words (a time, when it was heard of). Each line says its language
+ * (`lang`), so a screen reader reads the English as English. Where the reader's words are the English, it is said once.
+ */
+export function ReportBody({ report, t, locale }: { report: DamageReportView; t: Translate; locale: string }) {
+  // The language is in the deps: `t` is the same function whichever language is chosen.
+  const sections = useMemo(() => reportSections(report, t), [report, t, locale]);
+  const statement = useMemo(() => statementBeside(report.body.statement, t), [report, t, locale]);
+  return (
+    <div>
+      <p class="hint" lang="en">
+        {report.body.statement}
+      </p>
+      {statement ? (
+        <p class="hint">
+          <i lang={locale}>{statement}</i>
+        </p>
+      ) : null}
+      {sections.map((s) => (
+        <section key={s.title}>
+          <h3 class="scr__section">{s.title}</h3>
+          {s.rows.map((row, i) =>
+            row.label ? (
+              <div key={i} class="kv">
+                <span>{row.label}</span>
+                <b>
+                  {row.recorded ? <span lang="en">{row.recorded}</span> : null}
+                  {row.beside ? (
+                    <>
+                      <br />
+                      <i lang={locale}>{row.beside}</i>
+                    </>
+                  ) : null}
+                  {row.recorded && row.value ? <br /> : null}
+                  {row.value}
+                </b>
+              </div>
+            ) : (
+              <p key={i} class="hint" style="word-break:break-word">
+                {row.value}
+              </p>
+            ),
+          )}
+        </section>
+      ))}
+    </div>
   );
 }

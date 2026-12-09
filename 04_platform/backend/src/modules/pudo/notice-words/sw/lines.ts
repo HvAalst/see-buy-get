@@ -117,4 +117,18 @@ export const SW_LINES: Record<keyof typeof EN_LINES, string> = {
   'custodyNote.atSenderDoorReceivedBy': 'kimefika mlangoni pa mtumaji wake, kimepokelewa na {name}',
   'custodyNote.takenOverInBag': 'kimechukuliwa ndani ya {bag} kutoka kwa {giver}, baada ya {plate} kuharibika',
   'custodyNote.takenOverLoose': 'kimechukuliwa kutoka kwa {giver}, baada ya {plate} kuharibika',
+
+  'reportStep.created': 'Kimesajiliwa, bado hakijakabidhiwa',
+  'reportStep.atPudo': 'Kwenye kaunta',
+  'reportStep.onBus': 'Njiani',
+  'reportStep.atMdp': 'Kwenye hub',
+  'reportStep.ready': 'Tayari kuchukuliwa',
+  'reportStep.unclaimed': 'Hakijachukuliwa ndani ya siku zake za bure',
+  'reportStep.delivered': 'Kimefikishwa',
+  'reportStep.disputed': 'Tatizo limeripotiwa',
+  'reportStep.voided': 'Kimesitishwa',
+  'reportStep.returned': 'Kinarudi kwa mtumaji wake',
+  'reportStep.lost': 'Kimetangazwa kupotea',
+  'reportColumn.heading': 'Kwa lugha yako',
+  'reportColumn.outside': 'Kando ya Kiingereza, ili kukisoma. Si sehemu ya ripoti: alama ya utambulisho imechukuliwa juu ya report.json, ambayo ina Kiingereza peke yake.',
 };

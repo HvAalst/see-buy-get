@@ -18,6 +18,8 @@ import {
   DamageReportLinkView,
   DamageReportNote,
   DamageReportPhoto,
+  DamageReportPhrases,
+  DamageReportReaderWords,
   DamageReportRow,
   DamageReportView,
   NOTE_STATEMENT,
@@ -35,7 +37,7 @@ import { custodyAt, parcelCurrency, ParcelService } from './parcel.service';
 import { PersonService } from './person.service';
 import { CustodyKind, DisputeOrigin, Parcel, ParcelStatus } from './pudo.types';
 import { VendorService } from './vendor.service';
-import { refused } from './notice-words/refuse';
+import { inEnglish, refused, type SayWhy } from './notice-words/refuse';
 import { said, type Said } from './notice-words/say';
 
 const DAY_MS = 86_400_000;
@@ -129,8 +131,9 @@ export class DamageReportService implements OnModuleInit {
     // A problem reported on it, or the network declaring it lost: either way somebody is owed the record.
     const madeAt = parcel.dispute?.raisedAt ?? parcel.lost?.declaredAt;
     if (!madeAt) return undefined;
-    const body = this.bodyOf(parcel);
-    const report: DamageReportView = { parcelId, madeAt, sha256: fingerprintOf(body), body };
+    const { body, phrases } = this.madeOf(parcel);
+    // The phrases beside the body, never in it: the fingerprint is taken over the body alone (DamageReportPhrases).
+    const report: DamageReportView = { parcelId, madeAt, sha256: fingerprintOf(body), body, phrases };
     this.reports.set(parcelId, report);
     this.anchors?.anchor(`damage:${parcelId}`, { p: parcelId, sha256: report.sha256 });
     void this.handToInsurer(report, parcel);
@@ -179,10 +182,12 @@ export class DamageReportService implements OnModuleInit {
    * The report, for whoever may read it. A stranger is told nothing — not even that there is one. With it, beside the
    * body, the photos filed to the parcel after it was made (2026-11-02): each its own record, read as it was kept.
    */
-  read(parcelId: string, actor: IntrospectionResult | undefined): DamageReportView {
-    const report = this.reading(parcelId, actor).report;
+  read(parcelId: string, actor: IntrospectionResult | undefined, say: SayWhy = inEnglish): DamageReportView {
+    const { phrases, ...report } = this.reading(parcelId, actor).report;
     const later = this.filedAfter(report);
-    return later.length ? { ...report, filedAfter: later } : report;
+    // 2026-12-09 — the recorded lines in the reader's language, beside the sealed English; the phrases themselves never leave.
+    const words = readerWordsOf(report.body, phrases, say);
+    return { ...report, ...(words ? { readerWords: words } : {}), ...(later.length ? { filedAfter: later } : {}) };
   }
 
   /** 2026-11-02 — the photos filed to the parcel after the report was made, oldest first: beside it, never in it. */
@@ -228,8 +233,8 @@ export class DamageReportService implements OnModuleInit {
   }
 
   /** The file, for somebody signed in who may read the report. */
-  file(parcelId: string, actor: IntrospectionResult | undefined): { filename: string; bytes: Buffer } {
-    return this.bundle(this.reading(parcelId, actor).report);
+  file(parcelId: string, actor: IntrospectionResult | undefined, reader: ReportReader = ENGLISH_READER): { filename: string; bytes: Buffer } {
+    return this.bundle(this.reading(parcelId, actor).report, reader);
   }
 
   /* ------------------------------------------------------------------ notes -- */
@@ -339,13 +344,13 @@ export class DamageReportService implements OnModuleInit {
   }
 
   /** Hand the file over, and count it. A link that no longer opens says which way it stopped. */
-  fetch(token: string, now: number = Date.now()): { filename: string; bytes: Buffer } {
+  fetch(token: string, now: number = Date.now(), reader: ReportReader = ENGLISH_READER): { filename: string; bytes: Buffer } {
     const link = this.find(token);
     const state = this.stateOf(link, now);
     if (state !== 'ready') throw refused('INVALID_STATE', stoppedSaid(state), { field: 'token', state });
     const report = this.ensure(link.parcelId);
     if (!report) throw refused('NOT_FOUND', said('refuse.damageReport.theReportThisLinkOpened'));
-    const file = this.bundle(report);
+    const file = this.bundle(report, reader);
     // Counted once the file exists: an opening that failed to build is not an opening.
     this.links.set(link.tokenHash, { ...link, opened: link.opened + 1, lastOpenedAt: new Date(now).toISOString() });
     return file;
@@ -390,6 +395,24 @@ export class DamageReportService implements OnModuleInit {
   }
 
   /* ------------------------------------------------------------------ what it says -- */
+
+  /**
+   * The body, and beside it the phrase each recorded note was written from (DamageReportPhrases): taken from the same hands and
+   * the same steps the body takes, in the same order, so index for index they are the same lines.
+   */
+  private madeOf(p: Parcel): { body: DamageReportBody; phrases: DamageReportPhrases } {
+    const body = this.bodyOf(p);
+    const at = body.problem.reportedAt;
+    const legs = (p.custody ?? []).filter((leg) => leg.from <= at);
+    const scans = p.scans.slice(0, body.events.length);
+    return {
+      body,
+      phrases: {
+        custody: legs.map((leg) => (leg.note && leg.noteSaid ? leg.noteSaid : null)),
+        events: scans.map((scan) => (scan.note && scan.noteSaid ? scan.noteSaid : null)),
+      },
+    };
+  }
 
   private bodyOf(p: Parcel): DamageReportBody {
     // A LOST PARCEL'S REPORT (the user, 2026-10-18): the problem is the network's own declaration, in the words staff
@@ -536,8 +559,12 @@ export class DamageReportService implements OnModuleInit {
   /**
    * One file somebody can keep: the report to read or print, the same facts for a machine, and the photographs.
    * `report.json` holds exactly the bytes the fingerprint was taken over, so anybody can check it.
+   *
+   * 2026-12-09 — FOR A READER OF ANOTHER LANGUAGE the page carries a column in it beside the English (readerColumnOf), marked as
+   * outside the report; `report.json` is the body alone, so whatever language a copy was taken in, its fingerprint is the same.
    */
-  private bundle(report: DamageReportView): { filename: string; bytes: Buffer } {
+  private bundle(report: DamageReportView, reader: ReportReader = ENGLISH_READER): { filename: string; bytes: Buffer } {
+    const column = readerColumnOf(report, reader);
     const entries: ZipEntry[] = [];
     const files = new Map<string, string>();
     const missing = new Map<string, string>();
@@ -557,9 +584,9 @@ export class DamageReportService implements OnModuleInit {
       }
     }
     entries.unshift(
-      { name: 'damage-claim-report.html', bytes: Buffer.from(reportHtml(report, files, missing, later), 'utf8'), at: new Date(report.madeAt) },
+      { name: 'damage-claim-report.html', bytes: Buffer.from(reportHtml(report, files, missing, later, column), 'utf8'), at: new Date(report.madeAt) },
       { name: 'report.json', bytes: Buffer.from(canonicalJson(report.body), 'utf8'), at: new Date(report.madeAt) },
-      { name: 'README.txt', bytes: Buffer.from(readme(report, later.length), 'utf8') },
+      { name: 'README.txt', bytes: Buffer.from(readme(report, later.length, Boolean(column)), 'utf8') },
       // Each note as the bytes its own fingerprint was taken over (without the fingerprint itself).
       ...(report.notes ?? []).map((n) => ({ name: `notes/${n.noteId}.json`, bytes: Buffer.from(canonicalJson(unsignedNote(n)), 'utf8'), at: new Date(n.at) })),
       // Each photo filed afterwards as the bytes ITS fingerprint was taken over: the filing, without the fingerprint.
@@ -611,6 +638,73 @@ function stoppedSaid(state: Exclude<ReportLinkState, 'ready'>): Said {
 /** The report's own fingerprint: SHA-256 over what it says, keys sorted, so two builders of the same facts agree. */
 export function fingerprintOf(body: DamageReportBody): string {
   return createHash('sha256').update(canonicalJson(body)).digest('hex');
+}
+
+/** 2026-12-09 — whom a file is made for: their language (its code) and how a phrase is said in it (problem.filter sayWhyFor). */
+export interface ReportReader {
+  lang: string;
+  say: SayWhy;
+}
+export const ENGLISH_READER: ReportReader = { lang: 'en', say: inEnglish };
+
+/**
+ * 2026-12-09 — THE RECORDED NOTES IN THE READER'S LANGUAGE, index for index with the body's hands and steps: a note the report
+ * kept the phrase of said in their language, any other as written. Nothing for a report kept before the phrases were: that one is
+ * shown in its English alone (the owner: "the user's language beside it").
+ */
+export function readerWordsOf(body: DamageReportBody, phrases: DamageReportPhrases | undefined, say: SayWhy): DamageReportReaderWords | undefined {
+  if (!phrases) return undefined;
+  return {
+    custody: body.custody.map((leg, i) => (phrases.custody[i] ? say(phrases.custody[i]!) : (leg.note ?? ''))),
+    events: body.events.map((e, i) => (phrases.events[i] ? say(phrases.events[i]!) : e.note)),
+  };
+}
+
+/** A step's status as words, never its code: the phrase for it (reportStep.*). A code nobody wrote a phrase for: undefined. */
+const STEP_WORDS: Record<string, Said> = {
+  Created: said('reportStep.created'),
+  CREATED: said('reportStep.created'),
+  At_PUDO: said('reportStep.atPudo'),
+  On_Bus: said('reportStep.onBus'),
+  At_MDP: said('reportStep.atMdp'),
+  Ready_For_Pickup: said('reportStep.ready'),
+  Unclaimed: said('reportStep.unclaimed'),
+  Delivered: said('reportStep.delivered'),
+  Disputed: said('reportStep.disputed'),
+  Voided: said('reportStep.voided'),
+  Returned: said('reportStep.returned'),
+  Lost: said('reportStep.lost'),
+};
+
+export function stepWords(status: string, say: SayWhy): string {
+  const s = Object.prototype.hasOwnProperty.call(STEP_WORDS, status) ? STEP_WORDS[status] : undefined;
+  return s ? say(s) : status.replace(/_/g, ' ');
+}
+
+/** The page's column in the reader's language: its heading, what it is, and a cell for each hand and each step. */
+export interface ReaderColumn {
+  lang: string;
+  heading: string;
+  outside: string;
+  custody: string[];
+  events: string[];
+}
+
+/**
+ * 2026-12-09 — THE COLUMN IN THE READER'S LANGUAGE on the page in the file: each hand-over's note and each step (its status in
+ * words, then its note) beside the sealed English. None where the report kept no phrases (shown in English alone), and none where
+ * the reader's words are the English (an English reader, or a language with none of these written): English is said once.
+ */
+export function readerColumnOf(report: DamageReportView, reader: ReportReader): ReaderColumn | undefined {
+  const theirs = readerWordsOf(report.body, report.phrases, reader.say);
+  const english = readerWordsOf(report.body, report.phrases, inEnglish);
+  if (!theirs || !english) return undefined;
+  const step = (words: DamageReportReaderWords, say: SayWhy) => report.body.events.map((e, i) => [stepWords(e.status, say), words.events[i]].filter(Boolean).join(' — '));
+  const events = step(theirs, reader.say);
+  const englishEvents = step(english, inEnglish);
+  const same = theirs.custody.every((c, i) => c === english.custody[i]) && events.every((e, i) => e === englishEvents[i]);
+  if (same) return undefined;
+  return { lang: reader.lang, heading: reader.say(said('reportColumn.heading')), outside: reader.say(said('reportColumn.outside')), custody: theirs.custody, events };
 }
 
 function hashOf(token: string): string {
@@ -745,8 +839,15 @@ export function termsSentence(terms: DamageReportBody['terms']): string {
     : `${who} has stated no cover: it pays nothing from its own books. A claim is for the claimant’s insurer, the store’s, or whoever answers by law.`;
 }
 
-function reportHtml(report: DamageReportView, files: Map<string, string>, missing: Map<string, string>, later: DamageReportPhoto[] = []): string {
+function reportHtml(report: DamageReportView, files: Map<string, string>, missing: Map<string, string>, later: DamageReportPhoto[] = [], column?: ReaderColumn): string {
   const b = report.body;
+  // 2026-12-09 — the reader's language as a column of its own, marked by its heading, a dashed rule and slanted letters (never by
+  // colour alone), and said to be outside the report: report.json, which the fingerprint covers, holds the English alone.
+  const rl = (text: string) => (column ? `<td class="rl" lang="${esc(column.lang)}">${esc(text)}</td>` : '');
+  const rlAbout = column
+    ? `<p class="statement">A column in the reader’s language stands beside the English in the two tables of who held the parcel and of its steps. It is a reading aid, not part of this report: it is not in <code>report.json</code>, so the fingerprint does not cover it.</p>
+<p class="statement rl" lang="${esc(column.lang)}"><b>${esc(column.heading)}</b> — ${esc(column.outside)}</p>`
+    : '';
   const row = (label: string, value: unknown) => (value === undefined || value === '' ? '' : `<tr><th>${esc(label)}</th><td>${esc(value)}</td></tr>`);
   const figure = (p: DamageReportPhoto) => {
     const file = p.mediaId ? files.get(p.mediaId) : undefined;
@@ -774,10 +875,11 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:t
 th{width:34%;font-weight:600}code{font-size:12px;word-break:break-all}
 figure{margin:12px 0}img{max-width:100%;max-height:520px;border:1px solid #ccc}.none{color:#555;font-style:italic}
 .fp{font-size:13px;color:#333}@media print{body{margin:0}}
-</style></head><body>
+${column ? '.rl{border-left:2px dashed #555;font-style:italic}\n' : ''}</style></head><body>
 <h1>Damage claim report</h1>
 <p>${esc(b.number)} · made ${esc(when(report.madeAt))}</p>
 <p class="statement">${esc(b.statement)}</p>
+${rlAbout}
 
 <h2>The problem that was reported</h2>
 <table>
@@ -808,13 +910,13 @@ ${row('Value stated', b.parcel.declaredValue !== undefined ? `${b.parcel.declare
 
 <h2>Who held it, and when</h2>
 <table>
-<tr><th>In whose hands</th><td><b>From</b> — <b>until</b></td></tr>
-${b.custody.map((leg) => `<tr><th>${esc(HANDS_WORDS[leg.holder.kind])}: ${esc(leg.holder.name)}</th><td>${leg.holder.kind === 'receiver' ? `handed over to them ${esc(when(leg.from))}` : `${esc(when(leg.from))} — ${leg.to ? esc(when(leg.to)) : 'still, when the problem was reported'}`}${leg.note ? `<br>${esc(leg.note)}` : ''}${heardLate(leg.receivedAt)}</td></tr>`).join('\n')}
+<tr><th>In whose hands</th><td><b>From</b> — <b>until</b></td>${column ? `<td class="rl" lang="${esc(column.lang)}"><b>${esc(column.heading)}</b></td>` : ''}</tr>
+${b.custody.map((leg, i) => `<tr><th>${esc(HANDS_WORDS[leg.holder.kind])}: ${esc(leg.holder.name)}</th><td>${leg.holder.kind === 'receiver' ? `handed over to them ${esc(when(leg.from))}` : `${esc(when(leg.from))} — ${leg.to ? esc(when(leg.to)) : 'still, when the problem was reported'}`}${leg.note ? `<br>${esc(leg.note)}` : ''}${heardLate(leg.receivedAt)}</td>${rl(column?.custody[i] ?? '')}</tr>`).join('\n')}
 </table>
 
 <h2>Every recorded step, with its fingerprint</h2>
 <table>
-${b.events.map((e) => `<tr><th>${esc(when(e.at))}</th><td>${esc(e.status === 'Disputed' ? 'Problem reported' : e.status.replace(/_/g, ' '))}${e.note ? ` — ${esc(e.note)}` : ''}${heardLate(e.receivedAt)}${e.fingerprint ? `<br><code>${esc(e.fingerprint)}</code>` : ''}</td></tr>`).join('\n')}
+${column ? `<tr><th>When</th><td><b>As recorded</b></td><td class="rl" lang="${esc(column.lang)}"><b>${esc(column.heading)}</b></td></tr>\n` : ''}${b.events.map((e, i) => `<tr><th>${esc(when(e.at))}</th><td>${esc(e.status === 'Disputed' ? 'Problem reported' : e.status.replace(/_/g, ' '))}${e.note ? ` — ${esc(e.note)}` : ''}${heardLate(e.receivedAt)}${e.fingerprint ? `<br><code>${esc(e.fingerprint)}</code>` : ''}</td>${rl(column?.events[i] ?? '')}</tr>`).join('\n')}
 </table>
 
 <h2>Photographs</h2>
@@ -849,7 +951,7 @@ ${pics}
 ${notes.map(one).join('\n')}`;
 }
 
-function readme(report: DamageReportView, filedLater = 0): string {
+function readme(report: DamageReportView, filedLater = 0, withColumn = false): string {
   const notes = report.notes ?? [];
   return [
     `DAMAGE CLAIM REPORT ${report.body.number}`,
@@ -858,6 +960,10 @@ function readme(report: DamageReportView, filedLater = 0): string {
     '',
     'WHAT IS IN THIS FILE',
     '  damage-claim-report.html   The report, to read or to print.',
+    // 2026-12-09 — said where it is so: the page's column in the reader's language is not the report.
+    ...(withColumn
+      ? ['                             Beside the English it carries a column in the language of whoever took this copy:', '                             a reading aid, not in report.json, so the fingerprint does not cover it.']
+      : []),
     '  report.json                The same facts for a machine. The fingerprint is taken over exactly these bytes.',
     '  photographs/               Every photograph that belongs to the parcel and is still kept.',
     ...(notes.length ? ['  notes/                     What the receiver added after the parcel was handed over, one file a note.'] : []),

@@ -1,7 +1,7 @@
 import type { MessageKey, Translate } from '../i18n';
 import { looksLikeAKey } from '../archive/documentLink';
 import { day } from '../archive/words';
-import { readerLocale } from '../i18n';
+import { readerLocale, tEnglish } from '../i18n';
 
 /*
  * THE DAMAGE CLAIM REPORT, as the people who meet one read it: whoever it is for, in their own app; staff, in the
@@ -44,6 +44,12 @@ export interface DamageReportView {
   sha256: string;
   body: DamageReportBody;
   notes?: ReportNote[];
+  /**
+   * 2026-12-09 — the recorded notes in the reader's language, index for index with body.custody and body.events: beside the
+   * sealed English, never instead of it, and outside its fingerprint. Absent on a report kept before the server kept the phrases:
+   * that one is shown in its English alone (the owner: "the user's language beside it").
+   */
+  readerWords?: { custody: string[]; events: string[] };
 }
 
 export type ReportLinkState = 'ready' | 'expired' | 'cancelled' | 'used_up';
@@ -118,19 +124,96 @@ export function termsWords(terms: DamageReportBody['terms'], t: Translate): stri
   return terms.coverLimit > 0 ? t('dreport.terms.covered', { company, amount: terms.coverLimit.toFixed(2), currency: terms.currency }) : t('dreport.terms.noCover', { company });
 }
 
+export interface ReportRow {
+  label?: string;
+  /** The app's own words, in the reader's language. */
+  value: string;
+  /** 2026-12-09 — words AS THE REPORT KEEPS THEM, sealed in English: a hand-over's note, a step's status and note. */
+  recorded?: string;
+  /** The same in the reader's language, beside it — only where the report kept the phrases and the words are not the English. */
+  beside?: string;
+}
+
 export interface ReportSection {
   title: string;
   /** Label and value; a row with no label is a sentence of its own. */
-  rows: Array<{ label?: string; value: string }>;
+  rows: ReportRow[];
+}
+
+/**
+ * 2026-12-09 — A STEP'S STATUS IN WORDS, never its code with the underscores taken out ("At PUDO"). A code this build has never
+ * heard of is shown as it came, so it is still seen. The record's own word for a reported problem is "Disputed"; nobody disputes
+ * anything here, so it is said as what happened.
+ */
+const STEP: Record<string, MessageKey> = {
+  Created: 'dreport.status.created',
+  CREATED: 'dreport.status.created',
+  At_PUDO: 'dreport.status.atPudo',
+  On_Bus: 'dreport.status.onBus',
+  At_MDP: 'dreport.status.atMdp',
+  Ready_For_Pickup: 'dreport.status.ready',
+  Unclaimed: 'dreport.status.unclaimed',
+  Delivered: 'dreport.status.delivered',
+  Disputed: 'dreport.step.reported',
+  Voided: 'dreport.status.voided',
+  Returned: 'dreport.status.returned',
+  Lost: 'dreport.status.lost',
+};
+
+export function stepWords(status: string, t: Translate): string {
+  const key = Object.prototype.hasOwnProperty.call(STEP, status) ? STEP[status] : undefined;
+  return key ? t(key) : String(status).replace(/_/g, ' ');
+}
+
+/**
+ * 2026-12-09 — THE WORDS THE REPORT IS HANDED OVER WITH, in the reader's language beside the sealed English: only where the report
+ * carries the statement this build has the words of (an older one, worded otherwise, is shown in its English alone), and only
+ * where the reader's words are not the English.
+ */
+export function statementBeside(statement: string, t: Translate, english: Translate = tEnglish): string | undefined {
+  if (statement !== english('dreport.statement')) return undefined;
+  const theirs = t('dreport.statement');
+  return theirs !== statement ? theirs : undefined;
+}
+
+/** The recorded English and, beside it, the reader's words for it — said once where they are the same. */
+function recordedRow(english: string, theirs: string | undefined): Pick<ReportRow, 'recorded' | 'beside'> {
+  if (!english) return {};
+  return { recorded: english, ...(theirs && theirs !== english ? { beside: theirs } : {}) };
 }
 
 /**
  * THE REPORT ON A SCREEN, in the order somebody with a claim reads it: what was reported, the parcel as it was made,
  * the terms it travelled under, who held it and when, the steps, the photographs, and the fingerprint to compare.
+ *
+ * 2026-12-09 — THE RECORDED LINES IN ENGLISH, AS SEALED, AND THE READER'S BESIDE THEM (the owner: "the user's language beside
+ * it"). Each hand-over's note and each step are shown as the report keeps them, in English (`english` says a step's status in
+ * English words); where the server sent the reader's words, those stand beside them. A report kept before has none: English alone.
  */
-export function reportSections(report: DamageReportView, t: Translate): ReportSection[] {
+export function reportSections(report: DamageReportView, t: Translate, english: Translate = tEnglish): ReportSection[] {
   const b = report.body;
+  const words = report.readerWords;
   const row = (label: string, value: string | undefined) => (value ? [{ label, value }] : []);
+  const custody: ReportRow[] = b.custody.map((leg, i) => ({
+    label: holderWords(leg.holder, t),
+    // The receiver's is not a stretch of time in the network's hands: it is the moment the parcel left them.
+    value: [
+      leg.holder.kind === 'receiver' ? t('dreport.handedOverAt', { at: moment(leg.from) }) : leg.to ? t('dreport.fromTo', { from: moment(leg.from), to: moment(leg.to) }) : t('dreport.fromStill', { from: moment(leg.from) }),
+      leg.receivedAt ? t('dreport.heardLate', { at: moment(leg.receivedAt) }) : '',
+    ]
+      .filter(Boolean)
+      .join(' — '),
+    ...recordedRow(leg.note ?? '', words ? words.custody[i] || leg.note : undefined),
+  }));
+  const steps: ReportRow[] = b.events.map((e, i) => ({
+    label: moment(e.at),
+    value: e.receivedAt ? t('dreport.heardLate', { at: moment(e.receivedAt) }) : '',
+    ...recordedRow([stepWords(e.status, english), e.note].filter(Boolean).join(' — '), words ? [stepWords(e.status, t), words.events[i] || e.note].filter(Boolean).join(' — ') : undefined),
+  }));
+  // Said once, above the first of the two lists that carries the reader's words: which line is which, and which one is sealed.
+  const besideHint = { value: t('dreport.besideHint') };
+  const custodyHinted = custody.some((r) => r.beside);
+  const stepsHinted = !custodyHinted && steps.some((r) => r.beside);
   return [
     {
       title: t('dreport.section.problem'),
@@ -158,21 +241,8 @@ export function reportSections(report: DamageReportView, t: Translate): ReportSe
       ],
     },
     { title: t('dreport.section.terms'), rows: [{ value: termsWords(b.terms, t) }] },
-    {
-      title: t('dreport.section.custody'),
-      // The receiver's is not a stretch of time in the network's hands: it is the moment the parcel left them.
-      rows: b.custody.map((leg) => ({
-        label: holderWords(leg.holder, t),
-        value: [
-          leg.holder.kind === 'receiver' ? t('dreport.handedOverAt', { at: moment(leg.from) }) : leg.to ? t('dreport.fromTo', { from: moment(leg.from), to: moment(leg.to) }) : t('dreport.fromStill', { from: moment(leg.from) }),
-          leg.receivedAt ? t('dreport.heardLate', { at: moment(leg.receivedAt) }) : '',
-        ]
-          .filter(Boolean)
-          .join(' — '),
-      })),
-    },
-    // The record's own word for the last step is "Disputed". Nobody disputes anything here: a problem was reported.
-    { title: t('dreport.section.steps'), rows: b.events.map((e) => ({ label: moment(e.at), value: [e.status === 'Disputed' ? t('dreport.step.reported') : e.status.replace(/_/g, ' '), e.note, e.receivedAt ? t('dreport.heardLate', { at: moment(e.receivedAt) }) : ''].filter(Boolean).join(' — ') })) },
+    { title: t('dreport.section.custody'), rows: custodyHinted ? [besideHint, ...custody] : custody },
+    { title: t('dreport.section.steps'), rows: stepsHinted ? [besideHint, ...steps] : steps },
     {
       title: t('dreport.section.photos'),
       rows: b.photographs.length ? b.photographs.map((p) => ({ label: t(PHOTO[p.what] ?? 'dreport.photo.problem'), value: p.mediaId ? t('dreport.photo.inFile') : t('dreport.photo.referenceOnly', { reference: p.reference }) })) : [{ value: t('dreport.photo.noneAtAll') }],

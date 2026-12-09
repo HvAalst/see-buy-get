@@ -276,6 +276,15 @@ export function t(key: MessageKey, params?: Record<string, string | number>): st
   return params ? interpolate(msg, params, own !== undefined ? current : 'en') : msg;
 }
 
+/**
+ * 2026-12-09 — A KEY IN ENGLISH, whatever language the reader chose: for a record sealed in English and shown as it is kept, with
+ * the reader's own words beside it (the damage claim report; the owner: "the user's language beside it").
+ */
+export function tEnglish(key: MessageKey, params?: Record<string, string | number>): string {
+  const msg = english[key] ?? (key as string);
+  return params ? interpolate(msg, params, 'en') : msg;
+}
+
 /** The signature of `t`, for threading into pure logic functions (they take it as a trailing param). */
 export type Translate = (key: MessageKey, params?: Record<string, string | number>) => string;
 

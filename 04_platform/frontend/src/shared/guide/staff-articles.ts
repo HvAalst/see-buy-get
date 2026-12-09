@@ -1000,7 +1000,8 @@ export const STAFF_LINES: Record<string, { steps?: string[]; notes?: string[] }>
   },
   "parcel-problem": {
     steps: [
-      "Operator console, Damage claims: every damage claim report made is listed there, and staff can download one; they decide nothing on a report. A claim waits there to be decided only where the company that carried the parcel has stated cover. Above them, “Payment held: a problem reported” lists loads a person paid first with a problem reported within 24 hours of delivery: apply the protocol with one tap, or say “The record is wrong here” with a reason and ask a second member of staff."
+      "Operator console, Damage claims: every damage claim report made is listed there, and staff can download one; they decide nothing on a report. A claim waits there to be decided only where the company that carried the parcel has stated cover. Above them, “Payment held: a problem reported” lists loads a person paid first with a problem reported within 24 hours of delivery: apply the protocol with one tap, or say “The record is wrong here” with a reason and ask a second member of staff.",
+      "A report downloaded from the console is sealed in English. Where the console is set to another language, the page in the file carries a column in that language beside the English, marked as outside the report; report.json holds the English alone, so the fingerprint is the same whichever language a copy was taken in."
     ]
   },
   "risk-register": {
