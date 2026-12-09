@@ -6897,7 +6897,8 @@ export class SbgController {
   @AtTheCounter()
   @ApiQuery({ name: 'view', required: false, description: 'Staff: `light` gives each hub’s name, country and zones only.' })
   @ApiQuery({ name: 'state', required: false, description: 'Staff: only the hubs in this state (working, down, full).' })
-  listMdps(@Actor() actor: IntrospectionResult, @Query('view') view?: string, @Query('state') state?: string) {
+  @ApiQuery({ name: 'mdpId', required: false, description: 'Only the hub with exactly this id — never another whose id begins the same (a notice opening one hub’s card).' })
+  listMdps(@Actor() actor: IntrospectionResult, @Query('view') view?: string, @Query('state') state?: string, @Query('mdpId') mdpId?: string) {
     // 2026-11-30 — THE LIGHT LIST, for staff: what a pick of zones needs of EVERY hub. The floor, the bags, the fees and
     // the tools are for the rows of a page (asked with q, limit and offset).
     if (actor?.role === 'operator' && view === 'light') return this.mdps.list().map((m) => ({ mdpId: m.mdpId, did: m.did, name: m.name, country: this.mdps.countryOf(m), zones: m.zones }));
@@ -6907,7 +6908,10 @@ export class SbgController {
     // else is answered as always.
     const inState = actor?.role === 'operator' && isHubState(state) ? state : undefined;
     const now = Date.now();
-    const rows = this.mdps.list().filter((m) => actor?.role === 'operator' || (actor?.did && actor.did === m.did) || this.mdps.isApproved(m)).map((m) => {
+    // 2026-12-09 — ONE HUB BY ITS EXACT ID (w2-hub 3): a staff notice opens that hub's card, and a search by words would find every
+    // hub whose id begins the same (mdp_ke finding mdp_ke2). Asked for, the list is that hub alone, or nothing — whoever asks.
+    const exact = typeof mdpId === 'string' && mdpId.length ? mdpId : undefined;
+    const rows = (exact ? this.mdps.list().filter((m) => m.mdpId === exact) : this.mdps.list()).filter((m) => actor?.role === 'operator' || (actor?.did && actor.did === m.did) || this.mdps.isApproved(m)).map((m) => {
       // What it charges is said with the money it charges in: the company's that contracts the hub.
       const currency = this.mdps.currencyOf(m);
       // 2026-11-02 — and what its floor holds against its space: its start screen, and staff's list of hubs ("full — bags wait").

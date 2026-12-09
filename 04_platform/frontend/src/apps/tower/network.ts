@@ -289,14 +289,19 @@ export interface HubStopRow {
   country: string;
   stoppedByStaff: SiteStop;
   heldLongSince?: string;
+  /** 2026-12-09 — since when the bag held longest has been held by the stop (w2-hub 1). Absent while none waits. */
+  oldestHeldSince?: string;
 }
 
 /** 2026-12-09 — one step of a shop's or a hub's staff history: stopped, or let work again — by whom, when, why. Newest first. */
 export interface SiteStaffStep {
-  act: 'stopped' | 'workAgain';
+  /** 2026-12-09 — `heldLong` (a hub's, w2-hub 2): the moment its stop first held a bag more than a day — the network's line, no name, no why. */
+  act: 'stopped' | 'workAgain' | 'heldLong';
   at: string;
   by?: string;
-  reason: string;
+  reason?: string;
+  /** 2026-12-09 — a `heldLong` line's: how many bags waited because of the stop then. A count only. */
+  bagsWaiting?: number;
 }
 
 /**

@@ -237,5 +237,11 @@ export const SW_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.nobody.next': 'Mpe mtu jukumu na nchi kwenye Wafanyakazi wa SeeBuyGet; mfanyakazi wa pili anaidhinisha. Hadi hapo hakuna anayeweza kulifungua.',
   // 2026-12-09 — a hub staff stopped that has held bags more than a day (w-stop 1): told once for the stop, opening its card.
   'staffNotice.hubStop.title': 'Hub iliyosimamishwa na wafanyakazi imeshikilia mifuko kwa zaidi ya siku moja',
-  'staffNotice.hubStop.body': '{count, plural, one {Mfuko # unasubiri pale ulipo} other {Mifuko # inasubiri pale ilipo}} kwa sababu ya usimamishaji. Fungua hub usome kwa nini ilisimamishwa, na uamue kama inaweza kufanya kazi tena.',
+  'staffNotice.hubStop.body': '{count, plural, one {Mfuko # unasubiri pale ulipo} other {Mifuko # inasubiri pale ilipo}} kwa sababu ya usimamishaji; wa zamani zaidi umesubiri {waited}. Fungua hub usome kwa nini ilisimamishwa, na uamue kama inaweza kufanya kazi tena.',
+  // 2026-12-09 — reminded once a day while a stopped hub still holds bags (w2-hub 1): on its own, or a line of the morning's notice.
+  'staffNotice.hubStop.againTitle': 'Hub iliyosimamishwa na wafanyakazi bado imeshikilia mifuko',
+  'staffNotice.hubStop.line': 'Hub iliyosimamishwa na wafanyakazi bado imeshikilia {count, plural, one {mfuko #} other {mifuko #}}; wa zamani zaidi umesubiri {waited}.',
+  'staffNotice.hubStop.waitedHours': '{hours, plural, one {saa #} other {saa #}}',
+  'staffNotice.hubStop.waitedDays': '{days, plural, one {siku #} other {siku #}}',
+  'staffNotice.morning.withStops': '{where}. {stops}',
 };

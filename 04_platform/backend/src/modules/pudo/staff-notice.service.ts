@@ -39,6 +39,7 @@ import {
   MORNING_HOUR,
   NOTICE_SCREENS,
   ROUTINE_EVERY_MIN,
+  STAFF_REMIND_H,
   SWEEP_EVERY_MS,
   URGENT_GROUPS,
   URGENT_ORDER,
@@ -299,7 +300,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       }
       const rule = rowRuleOf(source);
       for (const row of rows) {
-        out.push({ id: row.id, group: row.group ?? source.group, screen: source.screen, area, countries: this.countriesOf(rule, row), ...(row.notFor?.length ? { notFor: row.notFor } : {}), ...(row.hub ? { hub: row.hub } : {}), ...(row.count !== undefined ? { count: row.count } : {}) });
+        out.push({ id: row.id, group: row.group ?? source.group, screen: source.screen, area, countries: this.countriesOf(rule, row), ...(row.notFor?.length ? { notFor: row.notFor } : {}), ...(row.hub ? { hub: row.hub } : {}), ...(row.count !== undefined ? { count: row.count } : {}), ...(row.since ? { since: row.since } : {}) });
       }
     }
     return out;
@@ -412,32 +413,49 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     }
     if (!Object.keys(st.urgentIds!).length) delete st.urgentIds;
 
-    // 2026-12-09 — WHAT IS TOLD ON ITS OWN, opening its record in one tap (w-stop 1: a stopped hub holding bags more than a day): each
-    // once while it waits — not while they are off duty or in their quiet hours, when it stays to be told — and never again in the
-    // hourly notice or the morning's.
+    // 2026-12-09 — WHAT IS TOLD ON ITS OWN, opening its record in one tap (w-stop 1: a stopped hub holding bags more than a day): at
+    // once the first time — not while they are off duty or in their quiet hours, when it stays to be told — never in the hourly
+    // notice; and (w2-hub 1) REMINDED ONCE A DAY while it still waits, STAFF_REMIND_H hours after the last notice of it to them — in
+    // the morning's notice for somebody who gets it (a digest, not a second notice), else on its own. Never two notices of one thing
+    // on one day of their clock. Gone, nothing more: its notice is marked read at once.
+    const clock = clockIn(settings.zone, now);
     const own = mine.filter((i) => i.hub && !URGENT_GROUPS.has(i.group));
-    const ownKnown = new Set((st.ownIds ?? []).filter((id) => own.some((i) => i.id === id)));
+    const ownIds = new Set(own.map((i) => i.id));
+    const ownAt: Record<string, string> = {};
+    // Kept: what waits, and — so a thing that goes and comes back is not told again that day — what went less than a cycle after it
+    // was last told. What was kept before reminders were (ownIds) counts as told now.
+    for (const [id, at] of Object.entries(st.ownAt ?? {})) if (ownIds.has(id) || now - Date.parse(at) < STAFF_REMIND_H * 3_600_000) ownAt[id] = at;
+    for (const id of st.ownIds ?? []) if (ownIds.has(id) && !ownAt[id]) ownAt[id] = iso(now);
+    delete st.ownIds;
+    const toldToday = (id: string): boolean => ownAt[id] !== undefined && clockIn(settings.zone, Date.parse(ownAt[id])).day === clock.day;
     for (const i of own) {
-      if (ownKnown.has(i.id) || quiet) continue;
-      await this.tell(key, ownTag(i), said('staffNotice.hubStop.title'), said('staffNotice.hubStop.body', { count: i.count ?? 0 }), i.screen, i.hub);
-      ownKnown.add(i.id);
+      if (ownAt[i.id] || quiet) continue;
+      await this.tell(key, ownTag(i), said('staffNotice.hubStop.title'), this.hubStopBody(i, now), i.screen, i.hub);
+      ownAt[i.id] = iso(now);
       told += 1;
     }
-    if (ownKnown.size) st.ownIds = [...ownKnown];
-    else delete st.ownIds;
-    for (const id of before?.ownIds ?? []) if (!own.some((i) => i.id === id)) this.notifications.settleTag(key, ownTag({ id }));
+    for (const id of new Set([...Object.keys(before?.ownAt ?? {}), ...(before?.ownIds ?? [])])) if (!ownIds.has(id)) this.notifications.settleTag(key, ownTag({ id }));
     const fold = mine.filter((i) => !i.hub || URGENT_GROUPS.has(i.group));
+    // What is told on its own and was last told on an earlier day: the day's reminder, for the morning's notice.
+    const reminders = own.filter((i) => ownAt[i.id] && !toldToday(i.id));
 
     const routine = fold.filter((i) => !URGENT_GROUPS.has(i.group));
     // The morning, on their own clock: what STILL waits — something they were told, or had on their screen, before — once a
     // day; not while they are looking at it, nor past noon. What is new is told as it always is.
-    const clock = clockIn(settings.zone, now);
     const knownBefore = new Set([...(before?.routineIds ?? []), ...Object.values(before?.urgentIds ?? {}).flat()]);
     let morning = false;
     if (st.morningDay !== clock.day && clock.minutes >= MORNING_HOUR * 60) {
-      if (clock.minutes >= 12 * 60 || settings.offDuty || open || !fold.some((i) => knownBefore.has(i.id))) st.morningDay = clock.day;
+      if (clock.minutes >= 12 * 60 || settings.offDuty || open || (!fold.some((i) => knownBefore.has(i.id)) && !reminders.length)) st.morningDay = clock.day;
       else if (!quiet) {
-        await this.tell(key, staffTag('morning'), said('staffNotice.morning.title', { count: fold.length }), said('staffNotice.waiting.body', { where: whereOf(fold) }), firstScreen(fold));
+        const all = [...fold, ...reminders];
+        // The stopped hubs still holding bags, each a line of its own — how many, and how long the oldest has waited (w2-hub 1).
+        const body = reminders.length
+          ? said('staffNotice.morning.withStops', { where: whereOf(all), stops: listOf(reminders.map((r) => this.hubStopLine(r, now)), ' ') })
+          : said('staffNotice.waiting.body', { where: whereOf(fold) });
+        // Of one hub alone, it opens that hub's card, as its own notice does.
+        const one = !fold.length && reminders.length === 1 ? reminders[0] : undefined;
+        await this.tell(key, staffTag('morning'), said('staffNotice.morning.title', { count: all.length }), body, one?.screen ?? firstScreen(all), one?.hub);
+        for (const r of reminders) ownAt[r.id] = iso(now);
         st.morningDay = clock.day;
         st.routineAt = iso(now);
         st.routineIds = routine.map((i) => i.id);
@@ -445,6 +463,18 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
         told += 1;
       }
     }
+    // The day's reminder on its own: for somebody whose morning's notice is behind them today — sent, passed, or past noon — once a
+    // cycle has gone since the last notice of it, and not already told today. Before the morning, it waits for the morning's.
+    const morningComing = st.morningDay !== clock.day && clock.minutes < 12 * 60 && !settings.offDuty;
+    for (const i of own) {
+      const at = ownAt[i.id];
+      if (!at || quiet || morningComing || toldToday(i.id) || now - Date.parse(at) < STAFF_REMIND_H * 3_600_000) continue;
+      await this.tell(key, ownTag(i), said('staffNotice.hubStop.againTitle'), this.hubStopBody(i, now), i.screen, i.hub);
+      ownAt[i.id] = iso(now);
+      told += 1;
+    }
+    if (Object.keys(ownAt).length) st.ownAt = ownAt;
+    else delete st.ownAt;
 
     // The rest: at most hourly, only what is new, and only while no console of theirs is open — open, it is on their screen.
     const toldIds = new Set(st.routineIds ?? []);
@@ -459,10 +489,21 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     } else if (!morning) st.routineIds = (st.routineIds ?? []).filter((id) => routine.some((i) => i.id === id));
     if (!st.routineIds?.length) delete st.routineIds;
     if (!routine.length) this.notifications.settleTag(key, staffTag('routine'));
-    if (!fold.length) this.notifications.settleTag(key, staffTag('morning'));
+    // 2026-12-09 — the morning's notice says the stopped hubs' reminders too (w2-hub 1): read once neither waits.
+    if (!fold.length && !own.length) this.notifications.settleTag(key, staffTag('morning'));
 
     if (!before || JSON.stringify(before) !== JSON.stringify(st)) this.state.set(p.operatorId, st);
     return told;
+  }
+
+  /** 2026-12-09 — a stopped hub's notice, under its title: how many bags wait, and how long the oldest has (w2-hub 1). */
+  private hubStopBody(i: WaitingItem, now: number): Said {
+    return said('staffNotice.hubStop.body', { count: i.count ?? 0, waited: waitedSaid(i, now) });
+  }
+
+  /** 2026-12-09 — the same, as a line of the morning's notice (w2-hub 1). */
+  private hubStopLine(i: WaitingItem, now: number): Said {
+    return said('staffNotice.hubStop.line', { count: i.count ?? 0, waited: waitedSaid(i, now) });
   }
 
   /** What an urgent notice says under its title. */
@@ -625,6 +666,15 @@ function whereOf(items: readonly WaitingItem[]): ReturnType<typeof listOf> {
     }),
     ', ',
   );
+}
+
+/**
+ * 2026-12-09 — how long the oldest of a thing has waited (w2-hub 1): in hours under two days, else in whole days — what somebody
+ * deciding needs, never a minute's precision.
+ */
+function waitedSaid(i: Pick<WaitingItem, 'since'>, now: number): Said {
+  const hours = Math.floor(Math.max(0, now - (Date.parse(i.since ?? '') || now)) / 3_600_000);
+  return hours < 48 ? said('staffNotice.hubStop.waitedHours', { hours }) : said('staffNotice.hubStop.waitedDays', { days: Math.floor(hours / 24) });
 }
 
 /** The screen a notice opens: the first, in the console's menu order, with something of it on. */

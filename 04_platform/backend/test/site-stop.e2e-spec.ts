@@ -116,6 +116,21 @@ describe('a shop or a hub stopped by SeeBuyGet staff — over the wire', () => {
     return code;
   }
 
+  /** 2026-12-09 — a bag at `from` for `zone` with one parcel for each of `to` (S11: a bag for several shops), closed — and so offered. */
+  async function aClosedBagFor(from: Shop, to: Shop[], zone: string): Promise<string> {
+    const ids: string[] = [];
+    for (const shop of to) {
+      const asked = await anOrder(from, shop);
+      expect(asked.status).toBe(201);
+      await http().post(`/v1/sbg/parcels/${asked.body.parcel.parcelId}/intake`).set(from.token).send({ agentDid: from.did }).expect(201);
+      ids.push(asked.body.parcel.parcelId as string);
+    }
+    const code = (await http().post(`/v1/sbg/agents/${from.did}/totes`).set(from.token).send({ destZone: zone }).expect(201)).body.code as string;
+    for (const parcelId of ids) await http().post(`/v1/sbg/agents/${from.did}/totes/${code}/fill`).set(from.token).send({ parcelId }).expect(201);
+    await http().post(`/v1/sbg/agents/${from.did}/totes/${code}/seal`).set(from.token).send({ acknowledgeShortShip: true, shortShipReason: 'in a bag of its own', closure: { photoRef: await photo(from.token, 'seal') } }).expect(201);
+    return code;
+  }
+
   const bag = async (code: string) => (await http().get(`/v1/sbg/totes/${code}`).set(staff).expect(200)).body;
   const load = (code: string) => http().post(`/v1/sbg/totes/${code}/load`).set(staff).send({ driverBadgeId: bus });
   const drop = async (hub: Hub, code: string) => http().post(`/v1/sbg/mdps/${hub.mdpId}/drop-bag`).set(hub.token).send({ code, bagQr: qrOf(code), receipt: { photoRef: await photo(hub.token, 'seal'), asClosed: true } });
@@ -255,26 +270,51 @@ describe('a shop or a hub stopped by SeeBuyGet staff — over the wire', () => {
     expect(await inbox(first.token)).toContain('Your hub can take new bags again');
   });
 
-  it('a hub stopped with no other hub for the zone: the bag offered for it waits where it stands, its holder told — never why — and goes on once it may work again', async () => {
+  /*
+   * 2026-12-09 — S11 (the owner's rule: freight is routed around a place that cannot take it rather than held for it): a zone whose
+   * only hub is stopped is treated as one whose hub is down — one path. A bag whose parcels are all for one shop goes straight to
+   * that shop and is received there; a bag for several shops cannot be split on the road, and waits for the zone's hub.
+   */
+  it('a zone’s only hub stopped, as when it is down: a bag for one shop goes straight there and is received; a bag for several shops waits, its holder told — never why — and goes on once it may work again', async () => {
     const zone = `AloneZ${tag}`;
     const hub = await aHub(`Alone Hub ${tag}`, [zone]);
     const from = await aShop(`Alone From ${tag}`, `AloneFrom${tag}`);
     const to = await aShop(`Alone To ${tag}`, zone);
-    const code = await aClosedBag(from, to, zone);
+    const other = await aShop(`Alone Other ${tag}`, zone);
+    const straight = await aClosedBag(from, to, zone);
+    const code = await aClosedBagFor(from, [to, other], zone);
+    expect(await bag(straight)).toMatchObject({ status: 'available', toHubId: hub.mdpId });
     expect(await bag(code)).toMatchObject({ status: 'available', toHubId: hub.mdpId });
     const why = 'Its papers are being checked again.';
     const stopped = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/stop`).set(staff).send({ reason: why, by: 'Amina' }).expect(201)).body;
-    expect(stopped).toMatchObject({ redirected: [], waiting: [code] });
+    expect(stopped).toMatchObject({ redirected: [straight], waiting: [code] });
+    // Straight to its shop: addressed to it, the stopped hub let go, offered to drivers — and received at the shop.
+    const sent = await bag(straight);
+    expect(sent).toMatchObject({ status: 'available', destinationNodeId: to.did });
+    expect(sent.toHubId).toBeUndefined();
+    expect(sent.waitsForRoom).toBeFalsy();
+    await load(straight).expect(201);
+    await http().post(`/v1/sbg/agents/${to.did}/receive-bag`).set(to.token).send({ code: straight, bagQr: qrOf(straight), receipt: { photoRef: await photo(to.token, 'seal'), asClosed: true } }).expect(201);
+    // The bag for two shops waits for the zone's hub.
     expect(await bag(code)).toMatchObject({ waitsForRoom: { hubId: hub.mdpId } });
     const told = await inbox(from.token);
     expect(told).toContain(`Bag ${code} waits: no hub can take it now`);
+    // 2026-12-09 — the holder of the bag sent straight is told where it goes now (w2-hub finding 2).
+    expect(told).toContain(`Bag ${straight} goes straight to Alone To ${tag}`);
     expect(told).not.toContain(why);
     expect(told).not.toContain('Amina');
+    // 2026-12-09 — a store's NEW order for the zone while its hub is stopped: booked straight to its shop, bagged and sent there —
+    // the common practice of delivering wherever the shop can still be reached (w2-hub finding 3).
+    const later = await aClosedBag(from, to, zone);
+    expect(await bag(later)).toMatchObject({ status: 'available', destinationNodeId: to.did });
+    expect((await bag(later)).toHubId).toBeUndefined();
 
     // 2026-12-09 — staff read how many bags wait because of the stop: on the hub's card, and on their list of stops — a count only
     // (w-stop 1). The hub, and anybody else, reads no list of stops.
-    const card = ((await http().get('/v1/sbg/mdps').query({ q: hub.mdpId, limit: '20', offset: '0' }).set(staff).expect(200)).body as Array<{ mdpId: string; stoppedByStaff?: { bagsWaiting?: number } }>).find((m) => m.mdpId === hub.mdpId);
-    expect(card?.stoppedByStaff).toMatchObject({ reason: why, by: 'Amina', bagsWaiting: 1 });
+    // (Asked by its exact id, as a notice opens it — w2-hub 3.)
+    const cards = (await http().get('/v1/sbg/mdps').query({ mdpId: hub.mdpId, limit: '20', offset: '0' }).set(staff).expect(200)).body as Array<{ mdpId: string; stoppedByStaff?: { bagsWaiting?: number } }>;
+    expect(cards.map((m) => m.mdpId)).toEqual([hub.mdpId]);
+    expect(cards[0].stoppedByStaff).toMatchObject({ reason: why, by: 'Amina', bagsWaiting: 1 });
     await http().get('/v1/sbg/hub-stops').set(hub.token).expect(403);
     await http().get('/v1/sbg/hub-stops').set(from.token).expect(403);
     const listed = async () => ((await http().get('/v1/sbg/hub-stops').set(staff).expect(200)).body.items as Array<{ mdpId: string; country: string; stoppedByStaff: { bagsWaiting?: number }; heldLongSince?: string }>).find((s) => s.mdpId === hub.mdpId);
@@ -287,16 +327,65 @@ describe('a shop or a hub stopped by SeeBuyGet staff — over the wire', () => {
     expect(notices.waiting(Date.now()).filter((i) => i.hub === hub.mdpId)).toEqual([]);
     const dayOn = Date.now() + 25 * 3_600_000;
     const item = notices.waiting(dayOn).find((i) => i.hub === hub.mdpId);
-    expect(item).toMatchObject({ id: `hubstop:${hub.mdpId}:${stopped.stoppedByStaff.at}`, group: 'hubstops', screen: 'network', area: 'vetting', countries: ['KE'], count: 1 });
+    // 2026-12-09 — with since when the oldest bag has waited, what each notice says (w2-hub 1).
+    expect(item).toMatchObject({ id: `hubstop:${hub.mdpId}:${stopped.stoppedByStaff.at}`, group: 'hubstops', screen: 'network', area: 'vetting', countries: ['KE'], count: 1, since: (await bag(code)).waitsForRoom.since });
     expect((await listed())?.heldLongSince).toEqual(expect.any(String));
     // Kept for the stop: asked again later, the moment first seen stands — the stop is told of once, until it is lifted.
     expect(app.get(MdpService).hubStops(dayOn).find((s) => s.mdpId === hub.mdpId)?.heldLongSince).toEqual((await listed())?.heldLongSince);
+    // 2026-12-09 — and that moment is a dated line in its staff history, with how many bags waited then — once (w2-hub 2).
+    const history = async () => (await http().get(`/v1/sbg/mdps/${hub.mdpId}/staff-history`).set(staff).expect(200)).body.items as Array<{ act: string; at: string; by?: string; bagsWaiting?: number }>;
+    const held = (await history()).filter((s) => s.act === 'heldLong');
+    expect(held).toEqual([{ act: 'heldLong', at: new Date(dayOn).toISOString(), bagsWaiting: 1 }]);
 
     await http().post(`/v1/sbg/mdps/${hub.mdpId}/work-again`).set(staff).send({ reason: 'Papers in order.', by: 'Baraka' }).expect(201);
     expect((await bag(code)).waitsForRoom).toBeUndefined();
-    // Lifted: off the list of stops, and nothing more to tell.
+    // Lifted: off the list of stops, and nothing more to tell — and the line stays in its history.
     expect(await listed()).toBeUndefined();
     expect(notices.waiting(dayOn).filter((i) => i.hub === hub.mdpId)).toEqual([]);
+    expect((await history()).map((s) => s.act)).toEqual(['workAgain', 'heldLong', 'stopped']);
+  });
+
+  it('a zone’s only hub down: the same path — a bag for one shop goes straight there, a bag for several shops waits for the hub (S11)', async () => {
+    const zone = `DownAloneZ${tag}`;
+    const hub = await aHub(`Down Alone Hub ${tag}`, [zone]);
+    const from = await aShop(`Down Alone From ${tag}`, `DownAloneFrom${tag}`);
+    const to = await aShop(`Down Alone To ${tag}`, zone);
+    const other = await aShop(`Down Alone Other ${tag}`, zone);
+    const straight = await aClosedBag(from, to, zone);
+    const code = await aClosedBagFor(from, [to, other], zone);
+    const down = (await http().post(`/v1/sbg/mdps/${hub.mdpId}/down`).set(staff).send({ reason: 'power', until: new Date(Date.now() + 6 * 3_600_000).toISOString(), by: 'Amina' }).expect(201)).body;
+    expect(down).toMatchObject({ redirected: [straight], waiting: [code] });
+    const sent = await bag(straight);
+    expect(sent).toMatchObject({ status: 'available', destinationNodeId: to.did });
+    expect(sent.toHubId).toBeUndefined();
+    expect(await bag(code)).toMatchObject({ waitsForRoom: { hubId: hub.mdpId } });
+    expect(await inbox(from.token)).toContain(`Bag ${straight} goes straight to Down Alone To ${tag}`);
+    // A store's new order for the zone while its hub is down: booked straight to its shop, as when it is stopped (w2-hub finding 3).
+    const later = await aClosedBag(from, to, zone);
+    expect(await bag(later)).toMatchObject({ status: 'available', destinationNodeId: to.did });
+    // Open again: the bag held for it goes on to it.
+    await http().post(`/v1/sbg/mdps/${hub.mdpId}/up`).set(staff).send({ by: 'Amina' }).expect(201);
+    expect(await bag(code)).toMatchObject({ toHubId: hub.mdpId });
+    expect((await bag(code)).waitsForRoom).toBeUndefined();
+  });
+
+  it('a hub’s card asked by its exact id is that hub alone — never another whose id begins the same (w2-hub 3)', async () => {
+    const a = await aHub(`Prefix Hub ${tag}`, [`PrefixZ${tag}`]);
+    const b = await aHub(`Prefix Hub Two ${tag}`, [`PrefixZ2${tag}`]);
+    // Two hubs whose ids share a prefix, as mdp_ke and mdp_ke2 would.
+    const store = (app.get(MdpService) as unknown as { mdps: { get(id: string): { mdpId: string } | undefined; set(id: string, v: unknown): void; delete(id: string): void } }).mdps;
+    const short = `mdp_ke${tag}`;
+    const long = `mdp_ke${tag}2`;
+    for (const [from, id] of [[a.mdpId, short], [b.mdpId, long]] as const) {
+      store.set(id, { ...store.get(from)!, mdpId: id });
+      store.delete(from);
+    }
+    const ask = async (query: Record<string, string>) => ((await http().get('/v1/sbg/mdps').query({ ...query, limit: '20', offset: '0' }).set(staff).expect(200)).body as Array<{ mdpId: string }>).map((m) => m.mdpId);
+    // A search by words finds both — which is why a notice asks by id.
+    expect((await ask({ q: short })).sort()).toEqual([short, long].sort());
+    expect(await ask({ mdpId: short })).toEqual([short]);
+    expect(await ask({ mdpId: long })).toEqual([long]);
+    expect(await ask({ mdpId: `${short}9` })).toEqual([]);
   });
 
   it('a hub’s counter follows its hub: stopped with it, at its gate and on the map — and the counter’s own record holds no stop', async () => {

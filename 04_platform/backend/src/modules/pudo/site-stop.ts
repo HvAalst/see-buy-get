@@ -41,6 +41,11 @@ export class HubStopRow {
   stoppedByStaff: SiteStopShown;
   /** When this stop was first seen holding a bag more than STOP_HELD_TELL_H hours. Absent: it has not. */
   heldLongSince?: string;
+  /**
+   * 2026-12-09 — since when the bag it has held longest has been held by the stop (w2-hub 1): what every notice of it says, as how
+   * long the oldest bag has waited. Absent while no bag waits.
+   */
+  oldestHeldSince?: string;
 }
 
 /** 2026-12-09 — a bag held this many hours because of a hub's stop is told to staff, once for the stop (w-stop 1). */
@@ -55,12 +60,19 @@ export function heldByStopMs(stop: SiteStop, waitingSince: string, now: number):
   return now - from;
 }
 
-/** One step in a shop's or a hub's staff history: stopped, or let work again — when, by whom, and why. Only staff read it. */
+/**
+ * One step in a shop's or a hub's staff history: stopped, or let work again — when, by whom, and why. Only staff read it.
+ * 2026-12-09 — or (a hub's, w2-hub 2) `heldLong`: the moment its stop first held a bag more than STOP_HELD_TELL_H hours, with how
+ * many bags waited then — written by the network, so no one's name and no why.
+ */
 export class SiteStaffStep {
-  act: 'stopped' | 'workAgain';
+  act: 'stopped' | 'workAgain' | 'heldLong';
   at: string;
   by?: string;
-  reason: string;
+  /** Why staff stopped it or let it work again; none on a `heldLong` line. */
+  reason?: string;
+  /** 2026-12-09 — a `heldLong` line's: how many bags waited because of the stop at that moment. A count, never which. */
+  bagsWaiting?: number;
 }
 
 /** What a stop, or its lift, publishes for the place to be told (NotificationDispatcher): never who. */

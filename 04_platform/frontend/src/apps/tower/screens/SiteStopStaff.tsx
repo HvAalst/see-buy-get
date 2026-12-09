@@ -241,7 +241,9 @@ function SiteStaffHistory({ kind, id, bagsWaiting, actions }: { kind: 'shop' | '
     else setRefusal(r);
   };
   const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
-  const what = (s: SiteStaffStep) => t(s.act === 'stopped' ? 'tower.fleets.historyStep.stopped' : 'tower.fleets.historyStep.workAgain');
+  // 2026-12-09 — and the moment a hub's stop first held a bag more than a day, with how many waited then (w2-hub 2).
+  const what = (s: SiteStaffStep) =>
+    s.act === 'heldLong' ? t('tower.siteStop.historyStep.heldLong', { n: s.bagsWaiting ?? 0 }) : t(s.act === 'stopped' ? 'tower.fleets.historyStep.stopped' : 'tower.fleets.historyStep.workAgain');
   return (
     <>
       <span class="twr-clear__act">

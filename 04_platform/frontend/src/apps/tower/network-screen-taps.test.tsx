@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
-import { tap, withText } from '../../shared/taps';
+import { tap } from '../../shared/taps';
 import { NetworkScreen } from './screens/NetworkScreen';
 import type { AgentRow, HubRow } from './network';
 import type { TowerActions, TowerState } from './useTowerApp';
@@ -11,12 +11,15 @@ import type { TowerActions, TowerState } from './useTowerApp';
 /*
  * 2026-12-09 — THE NETWORK SCREEN, DRAWN WHOLE, FOR STAFF WITH AND WITHOUT VETTING (w-stop 3). Stopping a shop or a hub is vetting's
  * (staff-areas.table.ts): staff without it read a stop and are offered no way to make or lift one, nor the list of hubs stopped.
- * And (w-stop 1) a hub a notice asked for opens its card: the hubs are searched for it, the fold opened, the card marked.
+ * And (w-stop 1) a hub a notice asked for opens its card: the server asked for that hub by its exact id (w2-hub 3), the fold opened,
+ * the card marked — never another hub whose id begins the same (mdp_ke and mdp_ke2).
  */
 const AT = '2026-12-09T08:00:00.000Z';
 const hubs: HubRow[] = [
   { mdpId: 'mdp_ruiru', name: 'Ruiru hub', zones: ['KE-RUI'], stoppedByStaff: { reason: 'The floor flooded', at: AT, by: 'Juma Mwangi', bagsWaiting: 2 } } as HubRow,
   { mdpId: 'mdp_thika', name: 'Thika hub', zones: ['KE-THI'] } as HubRow,
+  { mdpId: 'mdp_ke', name: 'Kenya hub', zones: ['KE-NBO'] } as HubRow,
+  { mdpId: 'mdp_ke2', name: 'Kenya hub two', zones: ['KE-NBO2'] } as HubRow,
 ];
 const shops: AgentRow[] = [
   { did: 'did:glos:njeri', shopName: 'Duka la Njeri', zone: 'KE-RUI', stoppedByStaff: { reason: 'Codes were not checked', at: AT, by: 'Juma Mwangi' } } as AgentRow,
@@ -32,8 +35,9 @@ describe('the network screen, for staff with and without vetting', () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
     host = document.createElement('div');
     document.body.appendChild(host);
-    hubsPage = vi.fn(async (ask: { q?: string }) => {
-      const items = ask.q ? hubs.filter((h) => h.mdpId.includes(ask.q!)) : hubs;
+    // As the server answers: words found anywhere in a row (so mdp_ke finds mdp_ke2), an id exactly.
+    hubsPage = vi.fn(async (ask: { q?: string; mdpId?: string }) => {
+      const items = hubs.filter((h) => (!ask.q || h.mdpId.includes(ask.q)) && (!ask.mdpId || h.mdpId === ask.mdpId));
       return { data: { items, total: items.length }, error: null };
     });
     hubStops = vi.fn(async () => ({ data: { items: [{ mdpId: 'mdp_ruiru', name: 'Ruiru hub', country: 'KE', stoppedByStaff: hubs[0].stoppedByStaff }] }, error: null }));
@@ -69,7 +73,7 @@ describe('the network screen, for staff with and without vetting', () => {
     expect(hubStops).toHaveBeenCalledTimes(1);
     await tap(fold('tower.network.hubsTitle'));
     await settle();
-    expect(buttons('tower.siteStop.hub.ask')).toHaveLength(1);
+    expect(buttons('tower.siteStop.hub.ask')).toHaveLength(hubs.length - 1);
     expect(buttons('tower.fleets.stop.againAsk')).toHaveLength(1);
     expect(text()).toContain(t('tower.siteStop.bagsWaiting', { n: 2 }));
     await tap(fold('tower.network.shopsTitle'));
@@ -99,14 +103,16 @@ describe('the network screen, for staff with and without vetting', () => {
     const seen = vi.fn();
     await draw(['vetting'], { hub: 'mdp_thika', seen });
     expect(seen).toHaveBeenCalledTimes(1);
-    // The search is asked of the server after the pause a typed search waits.
     await settle(400);
-    expect(hubsPage).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'mdp_thika' }));
+    expect(hubsPage).toHaveBeenLastCalledWith(expect.objectContaining({ q: '', mdpId: 'mdp_thika' }));
     const marked = host.querySelector('.twr-hub.is-open');
     expect(marked?.textContent).toContain('Thika hub');
     expect(marked?.getAttribute('aria-current')).toBe('true');
     expect(host.querySelectorAll('.twr-hub.is-open')).toHaveLength(1);
-    expect(withText(host, '[role="status"]', t('tower.network.pinned', { name: 'Thika hub' }))).toBeTruthy();
+    // Said, with the way back to every hub beside it (w2-hub 3).
+    const said = [...host.querySelectorAll('[role="status"]')].find((e) => e.textContent?.includes(t('tower.network.pinned', { name: 'Thika hub' })));
+    expect(said?.textContent).toContain(t('tower.network.showAll'));
+    expect([...host.querySelectorAll('.twr-hub')]).toHaveLength(1);
   });
 
   it('"Show its card" among the hubs stopped opens that hub’s card the same way', async () => {
@@ -114,7 +120,20 @@ describe('the network screen, for staff with and without vetting', () => {
     await tap(fold('tower.siteStop.stops.title'));
     await tap(buttons('tower.siteStop.stops.show')[0]);
     await settle(400);
-    expect(hubsPage).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'mdp_ruiru' }));
+    expect(hubsPage).toHaveBeenLastCalledWith(expect.objectContaining({ mdpId: 'mdp_ruiru' }));
     expect(host.querySelector('.twr-hub.is-open')?.textContent).toContain('Ruiru hub');
+  });
+
+  it('a notice about mdp_ke opens mdp_ke alone — never mdp_ke2, whose id begins the same — and "Show every hub" brings them all back', async () => {
+    await draw(['vetting'], { hub: 'mdp_ke', seen: vi.fn() });
+    await settle(400);
+    const cards = [...host.querySelectorAll('.twr-hub')].map((c) => c.querySelector('.ctbl__strong')?.textContent);
+    expect(cards).toEqual(['Kenya hub']);
+    expect(host.querySelector('.twr-hub.is-open')?.textContent).toContain('Kenya hub');
+    await tap(buttons('tower.network.showAll')[0]);
+    await settle(400);
+    expect(hubsPage).toHaveBeenLastCalledWith(expect.not.objectContaining({ mdpId: expect.anything() }));
+    expect(host.querySelectorAll('.twr-hub')).toHaveLength(hubs.length);
+    expect(buttons('tower.network.showAll')).toHaveLength(0);
   });
 });

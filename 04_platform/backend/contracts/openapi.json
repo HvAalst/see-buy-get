@@ -25057,6 +25057,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "mdpId",
+            "required": false,
+            "in": "query",
+            "description": "Only the hub with exactly this id — never another whose id begins the same (a notice opening one hub’s card).",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {

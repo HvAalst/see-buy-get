@@ -237,5 +237,11 @@ export const AM_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.nobody.next': 'በየኔትወርክ ሠራተኞች ውስጥ ለአንድ ሰው ሚናውንና አገሩን ይስጡ፤ ሁለተኛ ሠራተኛ ያጸድቀዋል። እስከዚያ ድረስ ማንም ሊከፍተው አይችልም።',
   // 2026-12-09 — a hub staff stopped that has held bags more than a day (w-stop 1): told once for the stop, opening its card.
   'staffNotice.hubStop.title': 'በሠራተኞች የቆመ ማዕከል ከአንድ ቀን በላይ ከረጢቶችን ይዟል',
-  'staffNotice.hubStop.body': '{count, plural, one {# ከረጢት በማቆሙ ምክንያት ባለበት ይጠብቃል} other {# ከረጢቶች በማቆሙ ምክንያት ባሉበት ይጠብቃሉ}}። ለምን እንደቆመ ለማንበብ ማዕከሉን ይክፈቱ፣ እንደገና መሥራት ይችል እንደሆነም ይወስኑ።',
+  'staffNotice.hubStop.body': '{count, plural, one {# ከረጢት በማቆሙ ምክንያት ባለበት ይጠብቃል} other {# ከረጢቶች በማቆሙ ምክንያት ባሉበት ይጠብቃሉ}}፤ ረጅሙን የጠበቀው {waited} ጠብቋል። ለምን እንደቆመ ለማንበብ ማዕከሉን ይክፈቱ፣ እንደገና መሥራት ይችል እንደሆነም ይወስኑ።',
+  // 2026-12-09 — reminded once a day while a stopped hub still holds bags (w2-hub 1): on its own, or a line of the morning's notice.
+  'staffNotice.hubStop.againTitle': 'በሠራተኞች የቆመ ማዕከል አሁንም ከረጢቶችን ይዟል',
+  'staffNotice.hubStop.line': 'በሠራተኞች የቆመ ማዕከል አሁንም {count, plural, one {# ከረጢት} other {# ከረጢቶች}} ይዟል፤ ረጅሙን የጠበቀው {waited} ጠብቋል።',
+  'staffNotice.hubStop.waitedHours': '{hours, plural, one {# ሰዓት} other {# ሰዓታት}}',
+  'staffNotice.hubStop.waitedDays': '{days, plural, one {# ቀን} other {# ቀናት}}',
+  'staffNotice.morning.withStops': '{where}። {stops}',
 };

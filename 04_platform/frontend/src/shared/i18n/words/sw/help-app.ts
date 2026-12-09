@@ -1741,6 +1741,6 @@ export const words: Record<string, string> = {
   "help.hub-stopped.step1": "Skrini yako ya mwanzo inasema “Kimesimamishwa na wafanyakazi wa SeeBuyGet”, tangu lini, na sababu waliyoandika wafanyakazi. Kengele inasema hivyo pia.",
   "help.hub-stopped.step2": "Panga mifuko iliyo sakafuni kwako na uipakie nje kama kawaida. Mfuko ambao dereva ameshauchukua kwa ajili yako bado unaletwa, na unaupokea.",
   "help.hub-stopped.step3": "Kujibu, iandikie SeeBuyGet kutoka kwenye msaada. Wafanyakazi wakiruhusu kituo chako kufanya kazi tena, kengele inasema hivyo na mifuko mipya inakuja tena.",
-  "help.hub-stopped.note1": "Hakuna mfuko mpya unaotumwa kwako na hakuna oda mpya inayopita kwako. Mifuko iliyotolewa kwa ajili yako ambayo bado haijachukuliwa na dereva inaenda kituo kingine, au inasubiri ilipo.",
+  "help.hub-stopped.note1": "Hakuna mfuko mpya unaotumwa kwako na hakuna oda mpya inayopita kwako. Mifuko iliyotolewa kwa ajili yako ambayo bado haijachukuliwa na dereva inaenda kituo kingine, au moja kwa moja dukani kwake ikiwa kila kifurushi ndani ya mfuko ni cha duka hilo moja, au inasubiri ilipo.",
   "help.hub-stopped.note2": "Mfuko ambao haukuwa njiani kuja kwako hauwezi kupokelewa kituo kikiwa kimesimamishwa. Hii si sawa na kusema kituo chako kimefungwa: kitufe hicho kinabaki chako.",
 };

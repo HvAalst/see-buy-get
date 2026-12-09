@@ -156,23 +156,24 @@ export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen }: { st
   );
   // The hubs the same way (2026-11-30): a page from the server, each hub's row saying the bags that stand there.
   const [hubsIn, setHubsIn] = useState('');
+  // 2026-12-09 — ONE HUB'S CARD, opened from elsewhere (w-stop 1): a notice's `?hub=`, or "Show its card" among the hubs staff
+  // stopped. The server is asked for that hub by its exact id (w2-hub 3) — never a search by words, which found every hub whose id
+  // begins the same — whatever state was picked; the fold opened and scrolled to, and the card marked. "Show every hub" lets it go.
+  const [shownHub, setShownHub] = useState<string | null>(null);
   const hubs = useServerListing<HubRow>(
     async (ask) => {
-      const r = await actions.client()?.api.hubsPage({ ...ask, ...(hubsIn ? { state: hubsIn } : {}) });
+      const r = await actions.client()?.api.hubsPage({ ...ask, ...(hubsIn ? { state: hubsIn } : {}), ...(shownHub ? { mdpId: shownHub } : {}) });
       const page = r && !r.error ? (r.data as { items: HubRow[]; total: number } | undefined) : undefined;
       return page ?? null;
     },
-    [state.readAt, hubsIn],
+    [state.readAt, hubsIn, shownHub],
   );
-  // 2026-12-09 — ONE HUB'S CARD, opened from elsewhere (w-stop 1): a notice's `?hub=`, or "Show its card" among the hubs staff
-  // stopped. The hubs are searched for it whatever state was picked, the fold opened and scrolled to, and the card marked.
   const [hubsOpen, setHubsOpen] = useState(false);
-  const [shownHub, setShownHub] = useState<string | null>(null);
   const hubsRef = useRef<HTMLElement>(null);
   const showHub = (mdpId: string) => {
     setHubsIn('');
     hubs.setOffset(0);
-    hubs.setTyped(mdpId);
+    hubs.setTyped('');
     setShownHub(mdpId);
     setHubsOpen(true);
     setTimeout(() => hubsRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }), 0);
@@ -444,13 +445,24 @@ export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen }: { st
           value={hubsIn}
           onChange={(v) => {
             setHubsIn(v);
+            setShownHub(null); // a state picked asks for every hub in it, not the one a notice opened
             hubs.setOffset(0);
           }}
           options={[{ value: '', label: t('tower.network.stateAll') }, ...Object.entries(HUB_STATE_WORDS).map(([key, word]) => ({ value: key, label: t(word) }))]}
         />
         {shownHub ? (
           <p class="chint" role="status">
-            {t('tower.network.pinned', { name: hubs.rows?.find((h) => h.mdpId === shownHub)?.name ?? shownHub })}
+            {t('tower.network.pinned', { name: hubs.rows?.find((h) => h.mdpId === shownHub)?.name ?? shownHub })}{' '}
+            <button
+              type="button"
+              class="cbtn cbtn--ghost cbtn--sm"
+              onClick={() => {
+                setShownHub(null);
+                hubs.setOffset(0);
+              }}
+            >
+              {t('tower.network.showAll')}
+            </button>
           </p>
         ) : null}
         {
@@ -458,7 +470,9 @@ export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen }: { st
             list={hubs}
             loading={<p class="cons__empty">{t('tower.queues.loading')}</p>}
             failed={couldNotRead(hubs.reload)}
-            empty={hubsIn ? (
+            empty={shownHub ? (
+              <p class="chint" role="status">{t('common.noMatches')}</p>
+            ) : hubsIn ? (
               <p class="chint" role="status">{t('tower.network.hubStateNone')}</p>
             ) : (
               <div class="cons__empty">

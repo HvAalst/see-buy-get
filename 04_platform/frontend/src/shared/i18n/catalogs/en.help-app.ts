@@ -1816,6 +1816,6 @@ export const enHelpApp = {
   'help.hub-stopped.step1': 'Your home screen says “Stopped by SeeBuyGet staff”, since when, and the reason staff wrote. The bell says it too.',
   'help.hub-stopped.step2': 'Sort the bags on your floor and load them out as usual. A bag a driver already took for you is still brought, and you receive it.',
   'help.hub-stopped.step3': 'To answer, write to SeeBuyGet from the help. When staff let your hub work again, the bell says so and new bags come again.',
-  'help.hub-stopped.note1': 'No new bag is sent to you and no new booking goes through you. Bags that were offered for you and not yet taken by a driver go to another hub, or wait where they stand.',
+  'help.hub-stopped.note1': 'No new bag is sent to you and no new booking goes through you. Bags that were offered for you and not yet taken by a driver go to another hub, or straight to their shop when every parcel in the bag is for that one shop, or wait where they stand.',
   'help.hub-stopped.note2': 'A bag that was not on its way to you cannot be received while the hub is stopped. This is not the same as saying your hub is down: that switch stays yours.',
 };

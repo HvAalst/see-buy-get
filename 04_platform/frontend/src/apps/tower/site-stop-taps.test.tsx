@@ -146,6 +146,24 @@ describe('a shop or a hub stopped by one of us, on its row', () => {
     expect(text()).not.toContain(t('tower.siteStop.historyNone'));
   });
 
+  // 2026-12-09 — w2-hub 2: the moment a hub's stop first held a bag more than a day, a dated line of its History with the count then.
+  it('a hub’s History says when its stop first held a bag more than a day, with how many waited then — no name, no why', async () => {
+    history.mockResolvedValueOnce([
+      { act: 'workAgain', at: '2026-12-11T08:00:00.000Z', by: 'Baraka', reason: 'Roof fixed' },
+      { act: 'heldLong', at: '2026-12-10T09:30:00.000Z', bagsWaiting: 4 },
+      { act: 'stopped', at: AT, by: 'Amina', reason: 'The floor flooded' },
+    ]);
+    await show('hub');
+    await tap(button('tower.fleets.history'));
+    await settle();
+    const rows = [...host.querySelectorAll('tbody tr')];
+    expect(rows).toHaveLength(3);
+    expect(rows[1].textContent).toContain(t('tower.siteStop.historyStep.heldLong', { n: 4 }));
+    expect(rows[1].textContent).toContain(shownAt('2026-12-10T09:30:00.000Z'));
+    // No "by" and no "why" under it: the network wrote it.
+    expect(rows[1].querySelectorAll('td:last-child .ctbl__sub')).toHaveLength(0);
+  });
+
   // 2026-12-09 — w-stop 1: how many bags wait because of a hub's stop, a count only, on its card and at the head of its History.
   it('a stopped hub says how many bags wait because of the stop — none said as none — on its card and in its History; a shop never', async () => {
     await show('hub', { reason: 'The floor flooded', at: AT, by: 'Juma Mwangi', bagsWaiting: 3 });

@@ -237,5 +237,11 @@ export const BG_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.nobody.next': 'Дайте на някого ролята и държавата в Служители на мрежата; втори служител одобрява. Дотогава никой не може да го отвори.',
   // 2026-12-09 — a hub staff stopped that has held bags more than a day (w-stop 1): told once for the stop, opening its card.
   'staffNotice.hubStop.title': 'Хъб, спрян от служителите, държи чували повече от ден',
-  'staffNotice.hubStop.body': '{count, plural, one {# чувал чака там, където е} other {# чувала чакат там, където са}} заради спирането. Отворете хъба, за да прочетете защо е спрян, и решете дали може да работи отново.',
+  'staffNotice.hubStop.body': '{count, plural, one {# чувал чака там, където е} other {# чувала чакат там, където са}} заради спирането; най-старият чака от {waited}. Отворете хъба, за да прочетете защо е спрян, и решете дали може да работи отново.',
+  // 2026-12-09 — reminded once a day while a stopped hub still holds bags (w2-hub 1): on its own, or a line of the morning's notice.
+  'staffNotice.hubStop.againTitle': 'Хъб, спрян от служителите, все още държи чували',
+  'staffNotice.hubStop.line': 'Хъб, спрян от служителите, все още държи {count, plural, one {# чувал} other {# чувала}}; най-старият чака от {waited}.',
+  'staffNotice.hubStop.waitedHours': '{hours, plural, one {# час} other {# часа}}',
+  'staffNotice.hubStop.waitedDays': '{days, plural, one {# ден} other {# дни}}',
+  'staffNotice.morning.withStops': '{where}. {stops}',
 };

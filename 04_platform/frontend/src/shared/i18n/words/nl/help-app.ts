@@ -1741,6 +1741,6 @@ export const words: Record<string, string> = {
   "help.hub-stopped.step1": "Je startscherm zegt “Stilgezet door medewerkers van SeeBuyGet”, sinds wanneer, en de reden die de medewerkers schreven. De bel zegt het ook.",
   "help.hub-stopped.step2": "Sorteer de zakken op je vloer en laad ze uit zoals gewoonlijk. Een zak die een chauffeur al voor je heeft meegenomen, wordt nog steeds gebracht, en je ontvangt hem.",
   "help.hub-stopped.step3": "Wil je antwoorden, schrijf dan naar SeeBuyGet vanuit de hulp. Als medewerkers je hub weer laten werken, zegt de bel het en komen er weer nieuwe zakken.",
-  "help.hub-stopped.note1": "Er wordt je geen nieuwe zak gestuurd en er gaat geen nieuwe boeking via je hub. Zakken die voor je waren aangeboden en nog door geen chauffeur zijn genomen, gaan naar een andere hub, of wachten waar ze staan.",
+  "help.hub-stopped.note1": "Er wordt je geen nieuwe zak gestuurd en er gaat geen nieuwe boeking via je hub. Zakken die voor je waren aangeboden en nog door geen chauffeur zijn genomen, gaan naar een andere hub, of rechtstreeks naar hun winkel als elk pakket in de zak voor die ene winkel is, of wachten waar ze staan.",
   "help.hub-stopped.note2": "Een zak die niet op weg naar jou was, kan niet worden ontvangen zolang de hub is stilgezet. Dit is iets anders dan zeggen dat je hub dicht is: die knop blijft van jou.",
 };

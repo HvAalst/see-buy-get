@@ -187,10 +187,10 @@ describe('staff notices: who is told', () => {
    */
   it('a stopped hub holding bags more than a day: told once for the stop, on its own, opening its card — to vetting staff of its country', async () => {
     const { svc, q, bell, pushed } = setUp();
-    const stops: Array<{ mdpId: string; country: string; stoppedByStaff: { at: string; bagsWaiting?: number }; heldLongSince?: string }> = [];
+    const stops: Array<{ mdpId: string; country: string; stoppedByStaff: { at: string; bagsWaiting?: number }; heldLongSince?: string; oldestHeldSince?: string }> = [];
     svc.useReads({ fleets: { setupWaiting: () => q.fleets }, hubStops: { hubStops: () => stops } });
     // Stopped, holding bags, but none more than a day: nothing yet.
-    stops.push({ mdpId: 'mdp_ke', country: 'KE', stoppedByStaff: { at: '2026-12-03T09:00:00.000Z', bagsWaiting: 2 } });
+    stops.push({ mdpId: 'mdp_ke', country: 'KE', stoppedByStaff: { at: '2026-12-03T09:00:00.000Z', bagsWaiting: 2 }, oldestHeldSince: '2026-12-03T09:30:00.000Z' });
     await svc.sweep(T0);
     for (const p of [DAWIT, CHLOE]) expect(bell(p)).toEqual([]);
     // One has waited more than a day: told — and a fleet waiting is told in the hourly notice beside it, never folded with it.
@@ -199,7 +199,8 @@ describe('staff notices: who is told', () => {
     await svc.sweep(T0 + MIN);
     for (const p of [DAWIT, CHLOE]) {
       const own = bell(p).find((n) => n.tag === 'staff:own:hubstop:mdp_ke:2026-12-03T09:00:00.000Z');
-      expect(own).toMatchObject({ kind: 'staff_waiting', title: 'A hub stopped by staff has held bags for more than a day', body: '2 bags wait where they stand because of the stop. Open the hub to read why it was stopped, and decide whether it may work again.', link: '/?go=network&hub=mdp_ke' });
+      // 2026-12-09 — with how long the oldest bag has waited (w2-hub 1): 24 hours and a half, said as 24 hours.
+      expect(own).toMatchObject({ kind: 'staff_waiting', title: 'A hub stopped by staff has held bags for more than a day', body: '2 bags wait where they stand because of the stop; the oldest has waited 24 hours. Open the hub to read why it was stopped, and decide whether it may work again.', link: '/?go=network&hub=mdp_ke' });
       expect(bell(p).find((n) => n.tag === 'staff:routine')).toMatchObject({ body: 'Joining the network: 1.' });
     }
     // Support staff of Kenya, and anybody of another country, are not told.
@@ -210,9 +211,10 @@ describe('staff notices: who is told', () => {
     expect(pushed(DAWIT).filter((d) => String(d.payload.tag).startsWith('staff:own:'))).toHaveLength(1);
     expect(pushed(DAWIT).length).toBe(count);
     // Stopped again, after it was let work: a new stop, told again.
-    stops[0] = { mdpId: 'mdp_ke', country: 'KE', stoppedByStaff: { at: '2026-12-05T09:00:00.000Z', bagsWaiting: 1 }, heldLongSince: '2026-12-06T09:30:00.000Z' };
+    stops[0] = { mdpId: 'mdp_ke', country: 'KE', stoppedByStaff: { at: '2026-12-05T09:00:00.000Z', bagsWaiting: 1 }, heldLongSince: '2026-12-06T09:30:00.000Z', oldestHeldSince: '2026-12-01T14:00:00.000Z' };
     await svc.sweep(T0 + 4 * 60 * MIN);
-    expect(bell(DAWIT).find((n) => n.tag === 'staff:own:hubstop:mdp_ke:2026-12-05T09:00:00.000Z')).toMatchObject({ body: '1 bag waits where it stands because of the stop. Open the hub to read why it was stopped, and decide whether it may work again.' });
+    // Past two days, said in whole days.
+    expect(bell(DAWIT).find((n) => n.tag === 'staff:own:hubstop:mdp_ke:2026-12-05T09:00:00.000Z')).toMatchObject({ body: '1 bag waits where it stands because of the stop; the oldest has waited 3 days. Open the hub to read why it was stopped, and decide whether it may work again.' });
   });
 
   it('a stopped hub holding bags more than a day is not told off duty — it is told once they are back', async () => {
@@ -224,6 +226,114 @@ describe('staff notices: who is told', () => {
     svc.setSettings(DAWIT.operatorId, { offDuty: false });
     await svc.sweep(T0 + MIN);
     expect(bell(DAWIT).map((n) => n.link)).toEqual(['/?go=network&hub=mdp_ke']);
+  });
+});
+
+/*
+ * 2026-12-09 — A STOPPED HUB STILL HOLDING BAGS IS REMINDED ONCE A DAY (w2-hub 1; common practice in operations alerting: an
+ * unresolved condition is reminded on a fixed cycle until it is resolved, a non-urgent one is not paged every few minutes). To
+ * somebody who gets the morning's notice, the day's reminder is a line in it (a digest, not a second notice); else on its own, a day
+ * after the last notice. Never two notices of one thing on one day; nothing once no bag waits or the stop is lifted.
+ */
+describe('staff notices: a stopped hub reminded once a day', () => {
+  const H = 3_600_000;
+  const DAY1 = Date.parse('2026-12-04T00:00:00Z'); // their clock is UTC
+  const TAG = 'staff:own:hubstop:mdp_ke:2026-12-03T09:00:00.000Z';
+  type Stop = { mdpId: string; country: string; stoppedByStaff: { at: string; bagsWaiting?: number }; heldLongSince?: string; oldestHeldSince?: string };
+  const holding = (bags: number): Stop => ({ mdpId: 'mdp_ke', country: 'KE', stoppedByStaff: { at: '2026-12-03T09:00:00.000Z', bagsWaiting: bags }, heldLongSince: '2026-12-04T09:30:00.000Z', oldestHeldSince: '2026-12-03T09:30:00.000Z' });
+  const reads = (stops: Stop[]) => ({ hubStops: { hubStops: () => stops } });
+  const own = (pushed: Array<{ payload: { tag?: unknown } }>) => pushed.filter((d) => String(d.payload.tag).startsWith('staff:own:'));
+  const mornings = (pushed: Array<{ payload: { tag?: unknown } }>) => pushed.filter((d) => d.payload.tag === 'staff:morning');
+
+  it('who gets the morning’s notice: the day’s reminder is a line in it, with the count and how long the oldest has waited — never a second notice that day', async () => {
+    const { svc, bell, pushed } = setUp([DAWIT]);
+    const stops = [holding(2)];
+    svc.useReads(reads(stops));
+    await svc.sweep(DAY1 + 10 * H); // told on its own, the first time
+    expect(own(pushed(DAWIT))).toHaveLength(1);
+    await svc.sweep(DAY1 + 13 * H);
+    expect(pushed(DAWIT)).toHaveLength(1);
+    // The next morning: a line in the morning's notice; it opens the hub, the only thing in it.
+    await svc.sweep(DAY1 + 32 * H);
+    const morning = bell(DAWIT).find((n) => n.tag === 'staff:morning');
+    expect(morning).toMatchObject({ title: 'This morning, 1 thing waits for you in the console', body: 'Network staff: 1. A hub stopped by staff still holds 2 bags; the oldest has waited 46 hours.', link: '/?go=network&hub=mdp_ke' });
+    expect(own(pushed(DAWIT))).toHaveLength(1);
+    // It stays unread while the hub still holds bags: nothing else waits, but the stop does.
+    await svc.sweep(DAY1 + 33 * H);
+    expect(bell(DAWIT).find((n) => n.tag === 'staff:morning')?.readAt).toBeFalsy();
+    // A day after the first notice: the morning said it today, so nothing on its own.
+    await svc.sweep(DAY1 + 34 * H);
+    await svc.sweep(DAY1 + 40 * H);
+    expect(pushed(DAWIT)).toHaveLength(2);
+    // The morning after, again — now in whole days.
+    await svc.sweep(DAY1 + 56 * H);
+    expect(mornings(pushed(DAWIT))).toHaveLength(2);
+    expect(bell(DAWIT).find((n) => n.tag === 'staff:morning')?.body).toBe('Network staff: 1. A hub stopped by staff still holds 2 bags; the oldest has waited 2 days.');
+    // No bag waits: nothing more, its notice read at once. Bags held again the same day: not told again that day.
+    stops[0] = { ...holding(0) };
+    await svc.sweep(DAY1 + 57 * H);
+    expect(bell(DAWIT).find((n) => n.tag === TAG)?.readAt).toEqual(expect.any(String));
+    stops[0] = holding(1);
+    await svc.sweep(DAY1 + 58 * H);
+    await svc.sweep(DAY1 + 70 * H);
+    expect(pushed(DAWIT)).toHaveLength(3);
+    // The next morning it is a line again.
+    await svc.sweep(DAY1 + 80 * H);
+    expect(mornings(pushed(DAWIT))).toHaveLength(3);
+  });
+
+  it('a morning already behind them: reminded on its own a day after the last notice, not in their quiet hours — and nothing once the stop is lifted', async () => {
+    const { svc, open, bell, pushed } = setUp([DAWIT]);
+    const stops = [holding(3)];
+    svc.useReads(reads(stops));
+    await svc.sweep(DAY1 + 10 * H);
+    svc.setSettings(DAWIT.operatorId, { quietFrom: '09:00', quietTo: '12:00' });
+    // Their console is open at the morning's hour: the morning is passed, and the reminder waits for its day.
+    open.add(operatorKey(DAWIT.operatorId));
+    await svc.sweep(DAY1 + 32 * H);
+    open.clear();
+    expect(mornings(pushed(DAWIT))).toHaveLength(0);
+    await svc.sweep(DAY1 + 33 * H);
+    expect(own(pushed(DAWIT))).toHaveLength(1);
+    // A day on, but in their quiet hours: not yet. Out of them: told, on its own, opening the hub.
+    await svc.sweep(DAY1 + 34 * H);
+    expect(own(pushed(DAWIT))).toHaveLength(1);
+    await svc.sweep(DAY1 + 36 * H);
+    expect(own(pushed(DAWIT))).toHaveLength(2);
+    expect(bell(DAWIT).find((n) => n.tag === TAG)).toMatchObject({ title: 'A hub stopped by staff still holds bags', body: '3 bags wait where they stand because of the stop; the oldest has waited 2 days. Open the hub to read why it was stopped, and decide whether it may work again.', link: '/?go=network&hub=mdp_ke' });
+    await svc.sweep(DAY1 + 40 * H);
+    expect(own(pushed(DAWIT))).toHaveLength(2);
+    // Lifted: off the list, the notice read, nothing more on any day.
+    stops.length = 0;
+    await svc.sweep(DAY1 + 41 * H);
+    expect(bell(DAWIT).find((n) => n.tag === TAG)?.readAt).toEqual(expect.any(String));
+    await svc.sweep(DAY1 + 60 * H);
+    await svc.sweep(DAY1 + 90 * H);
+    expect(own(pushed(DAWIT))).toHaveLength(2);
+  });
+
+  it('a reminder that falls due before the morning waits for the morning’s notice, and is a line in it', async () => {
+    const { svc, pushed } = setUp([DAWIT]);
+    svc.useReads(reads([holding(1)]));
+    await svc.sweep(DAY1 + 2 * H); // first told in the night
+    await svc.sweep(DAY1 + 8 * H); // that morning: told today already, nothing to add
+    expect(pushed(DAWIT)).toHaveLength(1);
+    await svc.sweep(DAY1 + 27 * H); // a day on, in the night: it waits
+    expect(pushed(DAWIT)).toHaveLength(1);
+    await svc.sweep(DAY1 + 32 * H);
+    expect(mornings(pushed(DAWIT))).toHaveLength(1);
+    expect(own(pushed(DAWIT))).toHaveLength(1);
+  });
+
+  it('what was kept before reminders (told once, by id) is read as told at the sweep: reminded a day on, not told again at once', async () => {
+    const { svc, pushed } = setUp([DAWIT]);
+    svc.useReads(reads([holding(1)]));
+    (svc as unknown as { state: { set(id: string, v: unknown): void } }).state.set(DAWIT.operatorId, { ownIds: ['hubstop:mdp_ke:2026-12-03T09:00:00.000Z'], morningDay: '2026-12-04' });
+    await svc.sweep(DAY1 + 14 * H);
+    expect(pushed(DAWIT)).toHaveLength(0);
+    // The next morning, it is the day's line.
+    await svc.sweep(DAY1 + 32 * H);
+    expect(mornings(pushed(DAWIT))).toHaveLength(1);
   });
 });
 

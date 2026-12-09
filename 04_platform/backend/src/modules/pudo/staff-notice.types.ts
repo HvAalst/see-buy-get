@@ -16,8 +16,9 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
  * counter until one of us decides), and a decision waiting for a second member of staff. The rest are told at most once an
  * hour, and in the morning.
  *
- * 2026-12-09 — `hubstops` (w-stop 1): a hub staff stopped that has held a bag more than a day. Told on its own, once for the stop,
- * opening that hub's card in one tap — neither with the hourly notice nor in the morning's.
+ * 2026-12-09 — `hubstops` (w-stop 1): a hub staff stopped that has held a bag more than a day. Told on its own, opening that hub's
+ * card in one tap — never with the hourly notice; then (w2-hub 1) reminded once a day while a bag still waits: in the morning's
+ * notice for somebody who gets it, else on its own, STAFF_REMIND_H hours after the last.
  */
 export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops'] as const;
 export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
@@ -71,6 +72,8 @@ export interface WaitingItem {
   hub?: string;
   /** 2026-12-09 — how many it is about, where a notice of it says so (the bags a stop holds): a count, never which. */
   count?: number;
+  /** 2026-12-09 — since when the oldest of it has waited (w2-hub 1): each notice of it says how long. */
+  since?: string;
 }
 
 /** A member of staff's own say over their notices. */
@@ -94,9 +97,22 @@ export interface StaffNoticeState {
   urgentIds?: Partial<Record<StaffNoticeGroup, string[]>>;
   /** The day (on their clock) they were sent the morning's notice, or the morning was passed with nothing to tell. */
   morningDay?: string;
-  /** 2026-12-09 — the things told on their own, each opening its record (w-stop 1): told again only once it waited no more. */
+  /** 2026-12-09 — the things told on their own (w-stop 1), as kept before w2-hub 1: read once as told at the sweep, then dropped. */
   ownIds?: string[];
+  /**
+   * 2026-12-09 — THE THINGS TOLD ON THEIR OWN, and when each was last told to this person (w2-hub 1): on its own, or in the morning's
+   * notice. Reminded STAFF_REMIND_H hours after; kept that long after it stops waiting, so a thing that goes and comes back the same
+   * day is never told twice in one day.
+   */
+  ownAt?: Record<string, string>;
 }
+
+/**
+ * 2026-12-09 — A THING TOLD ON ITS OWN THAT STILL WAITS IS TOLD AGAIN THIS MANY HOURS AFTER THE LAST NOTICE OF IT (w2-hub 1; common
+ * practice in operations alerting: an unresolved condition is reminded on a fixed cycle, a non-urgent one never paged every few
+ * minutes). To somebody who gets the morning's notice, the day's reminder is a line in it, not a notice of its own.
+ */
+export const STAFF_REMIND_H = 24;
 
 /** What the sweep remembers of one urgent thing: when it was first seen and told, opened, and told to everybody. */
 export interface StaffItemState {

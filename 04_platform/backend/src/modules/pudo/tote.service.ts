@@ -320,6 +320,20 @@ export class ToteService {
     return this.save(tote);
   }
 
+  /**
+   * 2026-12-09 — A ZONE'S BAG SENT STRAIGHT TO ITS PARCELS' SHOP, no hub of its zone taking a new bag (S11; MdpService.goStraight):
+   * addressed to the shop, the zone kept as what it was packed for, and the hub it was given let go. Only before a driver has it.
+   */
+  sendStraightTo(code: string, shopDid: string, shopName: string): Tote {
+    const tote = this.requireByCode(code);
+    if (tote.status !== 'filling' && tote.status !== 'available') throw refused('INVALID_STATE', said('refuse.tote.bagIsWhereItGoes', { code, status: codeSaid('bag', tote.status) }));
+    if (tote.destinationNodeId && tote.destinationNodeId !== shopDid && !tote.packedFor) tote.packedFor = tote.destinationNodeId;
+    tote.destinationNodeId = shopDid;
+    tote.destinationLabel = shopName;
+    delete tote.toHubId;
+    return this.save(tote);
+  }
+
   /** 2026-11-02 — held for room at the hub it goes to, or let go on (`undefined`). */
   /** 2026-11-06 — carried to a shop that was closed, handed in at the one its buyers' choosing settled on (ShopChoiceService). */
   readdressCarried(code: string, destinationNodeId: string, destinationLabel: string): Tote {

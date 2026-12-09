@@ -26,7 +26,7 @@ import { CargoNature, VehicleCapability } from './cargo.types';
 import { countryOfSite, requireCountryCode } from './country';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
-import { GeoPoint, HubBaysView, HubBayView, HubCheckInScanView, HubCheckInsView, HubCheckInView, HubComingBag, HubComingView, HubCutOffDays, HubCutOffStop, HubCutOffsView, HubLevelView, HubMoveView, HubPapers, HubSortBag, HubSortComing, HubSortParcel, HubSortStop, HubSortTable, HubSpaceView, Mdp, NextHop, Parcel, SiteToolsView, Tote, type HubMoveKind } from './pudo.types';
+import { Agent, GeoPoint, HubBaysView, HubBayView, HubCheckInScanView, HubCheckInsView, HubCheckInView, HubComingBag, HubComingView, HubCutOffDays, HubCutOffStop, HubCutOffsView, HubLevelView, HubMoveView, HubPapers, HubSortBag, HubSortComing, HubSortParcel, HubSortStop, HubSortTable, HubSpaceView, Mdp, NextHop, Parcel, SiteToolsView, Tote, type HubMoveKind } from './pudo.types';
 import type { SayWhy } from './notice-words/refuse';
 
 /** 2026-12-08 — a bay's name: letters and numbers, a space, a dot, a dash or a slash between, as painted at the bay. */
@@ -194,6 +194,12 @@ const DWELLS_TRUSTED = 5;
 
 /** 2026-12-09 — the one value the stopped hubs are kept under (w-stop 1). */
 const STOPPED = 'stopped';
+
+/**
+ * Where a bag offered goes (placeBag): to a hub with room; nowhere yet — it waits for `current`; or (2026-12-09, S11) straight to
+ * its parcels' one shop, `past` the zone's hub that takes no new bag. Nothing: it runs as addressed.
+ */
+type Placed = { goes: true; hub: Mdp; zoneBag: boolean } | { goes: false; current: Mdp; areas: string[] } | { straight: Agent; past: Mdp; goes?: undefined } | undefined;
 
 @Injectable()
 export class MdpService {
@@ -1458,7 +1464,7 @@ export class MdpService {
    * the zone. The one it was going to first, where that has room. Nothing for a bag going to a shop, or to a zone no hub
    * serves (it runs direct). Nothing is written: the caller keeps what this says.
    */
-  private placeBag(tote: Tote, now: number): { goes: true; hub: Mdp; zoneBag: boolean } | { goes: false; current: Mdp; areas: string[] } | undefined {
+  private placeBag(tote: Tote, now: number): Placed {
     const id = tote.destinationNodeId;
     if (!id) return undefined;
     const addressed = this.mdps.get(id);
@@ -1497,10 +1503,14 @@ export class MdpService {
       if (this.agents.find(id)) return undefined; // a shop: the last mile, no hub's floor on it
       const serving = this.hubsServing([id], now);
       if (!serving.length) {
-        // 2026-12-09 — the zone's hub is there, but stopped by staff (the owner's S3): the bag waits where it stands for it, as for
-        // a full one — it does not run past it as if the zone had no hub, and it goes on by itself once the hub may work again.
-        const stopped = this.stoppedServing(id, tote.toHubId, now);
-        return stopped ? { goes: false, current: stopped, areas: [id] } : undefined;
+        // 2026-12-09 — THE ZONE'S HUBS ARE THERE, BUT NONE TAKES A NEW BAG NOW: down, or stopped by staff — one path for both (S11,
+        // the owner's rule: freight is routed around a place that cannot take it rather than held for it). A bag whose parcels
+        // all go to one shop goes straight there (goStraight); one for several shops cannot be split on the road, and waits where
+        // it stands for the zone's hub, going on by itself once a hub takes it or a way opens (letWaitingGo).
+        const unavailable = this.unavailableServing(id, tote.toHubId, now);
+        if (!unavailable) return undefined;
+        const shop = this.receivingShop(tote);
+        return shop ? { straight: shop, past: unavailable } : { goes: false, current: unavailable, areas: [id] };
       }
       current = serving.find((h) => h.mdpId === tote.toHubId) ?? serving[0];
       candidates = [current, ...serving.filter((h) => h.mdpId !== current.mdpId)];
@@ -1551,12 +1561,71 @@ export class MdpService {
   }
 
   /**
-   * 2026-12-09 — an approved hub serving `zone` that staff stopped, and that is not down (S3): the one the bag was given where it
-   * is one, else the first. None where no hub serving the zone is stopped.
+   * 2026-12-09 — an approved hub serving `zone` that takes no new bag now — down, or stopped by staff, alike (S11: one path): the one
+   * the bag was given where it is one, else the first. None where the zone has no such hub (it has none at all, or one whose
+   * country is not open yet): the bag runs as it always did.
    */
-  private stoppedServing(zone: string, toHubId: string | undefined, now: number): Mdp | undefined {
-    const stopped = [...this.mdps.values()].filter((h) => this.isApproved(h) && h.zones.includes(zone) && this.isStopped(h, now) && !this.isDown(h, now));
-    return stopped.find((h) => h.mdpId === toHubId) ?? stopped[0];
+  private unavailableServing(zone: string, toHubId: string | undefined, now: number): Mdp | undefined {
+    const out = [...this.mdps.values()].filter((h) => this.isApproved(h) && h.zones.includes(zone) && !this.notOpenYet(h) && !this.takesNew(h, now));
+    return out.find((h) => h.mdpId === toHubId) ?? out[0];
+  }
+
+  /**
+   * 2026-12-09 — THE ONE SHOP A BAG CAN GO STRAIGHT TO (S11): every parcel in it for the same shop, that shop trading — and the bag
+   * still at its holder, never with a driver (an address is changed only before a driver has it, ToteService.pointTo). None where
+   * its parcels go to several shops: a closed bag is not split on the road.
+   */
+  private receivingShop(tote: Tote): Agent | undefined {
+    if ((tote.status !== 'filling' && tote.status !== 'available') || !tote.parcels.length) return undefined;
+    const dids = new Set<string | undefined>();
+    for (const id of tote.parcels) {
+      try {
+        dids.add(this.parcels.get(id).destAgentDid);
+      } catch {
+        return undefined; // a parcel the bag lists and the store does not: not sent anywhere new
+      }
+    }
+    const [did] = [...dids];
+    if (dids.size !== 1 || !did) return undefined;
+    const shop = this.agents.find(did);
+    return shop && this.takesStraight(shop) && did !== tote.locationId ? shop : undefined;
+  }
+
+  /**
+   * 2026-12-09 — A SHOP THAT CAN BE DRIVEN TO STRAIGHT, past its zone's hub (S11): trading, and not a hub's counter — a counter takes
+   * its parcels through its hub's floor. One rule for a bag going straight (receivingShop), a booking planned straight
+   * (RoutingService.planJourney) and a parcel sorted straight (nextHop).
+   */
+  takesStraight(shop: Agent): boolean {
+    return shop.status === 'ACTIVE' && !shop.hubCounterOf;
+  }
+
+  /**
+   * 2026-12-09 — A NEW BOOKING OR A SORT FOR A ZONE WHOSE HUBS ARE THERE, BUT NONE TAKES ANYTHING NEW NOW — down, or stopped by staff,
+   * one path (S11; w2-hub finding 3): the hub it would have gone through. None where a hub of the zone takes new work, or the zone has
+   * no hub at all (then it routes as it always did).
+   */
+  unavailableFor(zone: string, now: number = Date.now()): Mdp | undefined {
+    return this.hubsServing([zone], now).length ? undefined : this.unavailableServing(zone, undefined, now);
+  }
+
+  /**
+   * 2026-12-09 — SENT STRAIGHT TO ITS PARCELS' SHOP, its zone's hub taking no new bag (S11): readdressed to the shop — the first
+   * address kept as what was packed for — the hub it was given let go, and each parcel's plan made again to the shop, with why: the
+   * hub down, or the network changed (a stop). Received there as any bag addressed to a shop is (deliverBag).
+   */
+  private goStraight(tote: Tote, shop: Agent, past: Mdp, now: number): void {
+    this.totes.sendStraightTo(tote.code, shop.did, shop.shopName);
+    // Held for the hub, it is not held now: offered to drivers for the shop (a bag a hub's down found waiting, too).
+    if (this.totes.requireByCode(tote.code).waitsForRoom) this.totes.markWaiting(tote.code, undefined);
+    const reason = this.isDown(past, now) ? 'hub_down' : 'network_changed';
+    for (const parcelId of tote.parcels) {
+      try {
+        this.routeKeeper?.redirect(this.parcels.get(parcelId), shop.did, reason, 'system');
+      } catch {
+        // a parcel the bag lists and the store does not: nothing to plan
+      }
+    }
   }
 
   /** Keep the hub a bag was placed at: a hub's bag readdressed to it, a zone's bag given it. */
@@ -1590,7 +1659,12 @@ export class MdpService {
    */
   offerBag(code: string, reason: string, now: number = Date.now()): boolean {
     const tote = this.totes.requireByCode(code);
-    const placed = this.placeBag(tote, now);
+    let placed = this.placeBag(tote, now);
+    // 2026-12-09 — its zone's hub takes no new bag: straight to its parcels' shop, offered as a bag addressed to a shop is (S11).
+    if (placed && 'straight' in placed) {
+      this.goStraight(tote, placed.straight, placed.past, now);
+      placed = undefined;
+    }
     if (placed && !placed.goes) {
       if (!tote.waitsForRoom) {
         const since = new Date(now).toISOString();
@@ -1635,7 +1709,16 @@ export class MdpService {
       .sort((a, b) => a.waitsForRoom!.since.localeCompare(b.waitsForRoom!.since) || a.code.localeCompare(b.code));
     const gone: string[] = [];
     for (const tote of waiting) {
-      const placed = this.placeBag(tote, now);
+      // Read before it is placed: going straight lets the wait go (goStraight).
+      const since = tote.waitsForRoom!.since;
+      const forHours = Boolean(tote.waitsForRoom!.opensAt);
+      let placed = this.placeBag(tote, now);
+      // 2026-12-09 — held for a zone's hub that takes no new bag, its parcels all for one shop: it goes straight there (S11).
+      const straight = placed && 'straight' in placed ? placed : undefined;
+      if (straight) {
+        this.goStraight(tote, straight.straight, straight.past, now);
+        placed = undefined;
+      }
       if (placed && !placed.goes) continue;
       // 2026-12-08 — room, but the hub would be closed when a driver got there (hub plan part 5): it waits on, for its hours.
       const opensAt = placed ? this.shutWhenReached(placed.hub, tote, now) : undefined;
@@ -1644,12 +1727,13 @@ export class MdpService {
         if (wait.hubId !== placed.hub.mdpId || !wait.opensAt) this.totes.markWaiting(tote.code, { hubId: placed.hub.mdpId, hubName: placed.hub.name, since: wait.since, opensAt: new Date(opensAt).toISOString() });
         continue;
       }
-      const since = tote.waitsForRoom!.since;
-      const forHours = Boolean(tote.waitsForRoom!.opensAt);
       this.totes.markWaiting(tote.code, undefined);
       if (placed) this.keepPlace(tote, placed.hub, placed.zoneBag);
       // Held for room, its holder is told it goes on; held for the hub's hours, it was told when it opens, and nothing more.
       if (placed && !forHours) this.tellHolder(tote, 'goes', placed.hub, [], since);
+      // 2026-12-09 — sent straight to its shop: the holder told "waits" is told where it goes now, held for room or for hours alike —
+      // its address changed (w2-hub finding 2).
+      if (straight) this.tellHolder(tote, 'straight', straight.past, [], since, undefined, straight.straight.shopName);
       // Taken on ahead by a driver: theirs now (2026-11-05).
       if (this.promisedFor?.(this.totes.requireByCode(tote.code), now)) {
         gone.push(tote.code);
@@ -1665,7 +1749,7 @@ export class MdpService {
    * Whoever holds a bag held for room, or let go on, told in their bell — never a text — with the way to their bags: a
    * hub's load screen, a shop's bags, a store's dock.
    */
-  private tellHolder(tote: Tote, what: 'waits' | 'goes' | 'shut', hub: Mdp, areas: string[], since: string, opensAt?: number): void {
+  private tellHolder(tote: Tote, what: 'waits' | 'goes' | 'shut' | 'straight', hub: Mdp, areas: string[], since: string, opensAt?: number, shop?: string): void {
     if (!this.notifications) return;
     // 2026-12-03 — a business's bag: its own bell, opened on its parcels, where its bags are (bag-holder.ts).
     const holder = bagHolderOf(tote, {
@@ -1686,7 +1770,10 @@ export class MdpService {
           : what === 'shut'
             ? // 2026-12-08 — hub plan part 5: when it opens, on the hub's own clock (said in the reader's language and time).
               noticeOf(said('mdp.bagWaitsOpen.title', { code: tote.code, hub: hub.name }), said('mdp.bagWaitsOpen.body', { code: tote.code, hub: hub.name, opens: this.momentOnHubClock(hub, opensAt ?? Date.now()) }))
-            : noticeOf(said('mdp.bagGoesOn.title', { code: tote.code }), said('mdp.bagGoesOn.body', { code: tote.code, hub: hub.name }));
+            : what === 'straight'
+              ? // 2026-12-09 — its zone's hub taking no new bag, straight to the one shop its parcels are for (S11) — never why.
+                noticeOf(said('mdp.bagGoesStraight.title', { code: tote.code, shop: shop ?? '' }), said('mdp.bagGoesStraight.body', { code: tote.code, hub: hub.name, shop: shop ?? '' }))
+              : noticeOf(said('mdp.bagGoesOn.title', { code: tote.code }), said('mdp.bagGoesOn.body', { code: tote.code, hub: hub.name }));
     void this.notifications
       .notify(did, { kind: 'hub_space', ...words, link, tag: `hub-space:${tote.code}:${what}:${since}`, data: { code: tote.code, mdpId: hub.mdpId } })
       .catch(() => undefined);
@@ -2758,7 +2845,12 @@ export class MdpService {
       const goesHere = tote.destinationNodeId === mdpId || tote.toHubId === mdpId;
       if (!goesHere || tote.locationId === mdpId || tote.status !== 'available' || tote.waitsForRoom) continue;
       const placed = this.placeBag(tote, now);
-      if (placed?.goes) {
+      if (placed && 'straight' in placed) {
+        // 2026-12-09 — no other hub for its zone takes it: straight to its parcels' shop, as when a zone's hub is down (S11).
+        this.goStraight(tote, placed.straight, placed.past, now);
+        this.tellHolder(tote, 'straight', placed.past, [], new Date(now).toISOString(), undefined, placed.straight.shopName);
+        redirected.push(tote.code);
+      } else if (placed?.goes) {
         this.keepPlace(tote, placed.hub, placed.zoneBag, 'network_changed');
         redirected.push(tote.code);
       } else if (placed) {
@@ -2827,9 +2919,14 @@ export class MdpService {
       if (!since && held.some((t) => heldByStopMs(stop, t.waitsForRoom!.since, now) > STOP_HELD_TELL_H * 3_600_000)) {
         since = `${stop.at}|${new Date(now).toISOString()}`;
         this.stopHeldLong.set(hub.mdpId, since);
+        // 2026-12-09 — and a dated line in its staff history, with how many bags waited then (w2-hub 2): it stays when the stop is
+        // lifted, and the moment it was kept under goes with the stop.
+        this.staffSteps.note(hub.mdpId, { act: 'heldLong', bagsWaiting: held.length }, now);
       }
+      // 2026-12-09 — since when the bag held longest has been held by the stop (w2-hub 1): what each notice of it says.
+      const oldest = held.map((t) => heldByStopMs(stop, t.waitsForRoom!.since, now)).reduce((a, b) => Math.max(a, b), -Infinity);
       const shown: SiteStopShown = { ...this.staffSteps.shown(hub.mdpId, stop)!, bagsWaiting: held.length };
-      out.push({ mdpId: hub.mdpId, name: hub.name, country: this.countryOf(hub), stoppedByStaff: shown, ...(since ? { heldLongSince: since.split('|')[1] } : {}) });
+      out.push({ mdpId: hub.mdpId, name: hub.name, country: this.countryOf(hub), stoppedByStaff: shown, ...(since ? { heldLongSince: since.split('|')[1] } : {}), ...(held.length ? { oldestHeldSince: new Date(now - oldest).toISOString() } : {}) });
     }
     return out.sort((a, b) => a.stoppedByStaff.at.localeCompare(b.stoppedByStaff.at) || a.mdpId.localeCompare(b.mdpId));
   }
@@ -2867,6 +2964,14 @@ export class MdpService {
       if (!goesHere || tote.locationId === mdpId) continue;
       if (tote.status !== 'available' && tote.status !== 'claimed' && tote.status !== 'in_transit') continue; // a bag still filling is placed when it is offered
       let placed = this.placeBag(tote, now);
+      // 2026-12-09 — a zone's bag no other hub for its zone takes, its parcels all for one shop and no driver holding it: straight
+      // to that shop (S11) — the same path a bag of a zone whose hub staff stopped takes.
+      if (placed && 'straight' in placed) {
+        this.goStraight(tote, placed.straight, placed.past, now);
+        this.tellHolder(tote, 'straight', placed.past, [], new Date(now).toISOString(), undefined, placed.straight.shopName);
+        redirected.push(tote.code);
+        continue;
+      }
       // Claimed or on a vehicle, and no hub serving its zones can take it: the nearest hub open in the country, rather than
       // a driver arriving at a closed door — that hub sorts it on.
       if (placed && !placed.goes && tote.status !== 'available') {
@@ -3120,7 +3225,12 @@ export class MdpService {
       return { type: 'pudo', id: dest.did, label: dest.shopName, zone: destZone };
     }
     const onward = this.mdpForZone(destZone, now);
-    if (!onward) throw refused('INVALID_STATE', said('refuse.mdp.noHubServes', { zone: destZone }));
+    if (!onward) {
+      // 2026-12-09 — the zone's hubs there, none taking anything new now (down, or stopped by staff — S11): straight to its shop, as a
+      // bag for one shop goes (w2-hub finding 3). A hub's counter takes its parcels through its hub, and is not driven to past it.
+      if (shop && this.takesStraight(shop) && this.unavailableFor(destZone, now)) return { type: 'pudo', id: shop.did, label: shop.shopName, zone: destZone };
+      throw refused('INVALID_STATE', said('refuse.mdp.noHubServes', { zone: destZone }));
+    }
     return this.towards(mdp, onward, destZone, now);
   }
 

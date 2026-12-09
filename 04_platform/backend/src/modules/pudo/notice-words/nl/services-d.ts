@@ -237,5 +237,11 @@ export const NL_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.nobody.next': 'Geef iemand de rol en het land bij Medewerkers van SeeBuyGet; een tweede medewerker keurt het goed. Tot dan kan niemand het openen.',
   // 2026-12-09 — a hub staff stopped that has held bags more than a day (w-stop 1): told once for the stop, opening its card.
   'staffNotice.hubStop.title': 'Een hub die medewerkers hebben stilgezet houdt al meer dan een dag zakken vast',
-  'staffNotice.hubStop.body': 'Door de stilzetting {count, plural, one {wacht # zak waar hij staat} other {wachten # zakken waar ze staan}}. Open de hub om te lezen waarom hij is stilgezet, en beslis of hij weer mag werken.',
+  'staffNotice.hubStop.body': 'Door de stilzetting {count, plural, one {wacht # zak waar hij staat} other {wachten # zakken waar ze staan}}; de oudste wacht al {waited}. Open de hub om te lezen waarom hij is stilgezet, en beslis of hij weer mag werken.',
+  // 2026-12-09 — reminded once a day while a stopped hub still holds bags (w2-hub 1): on its own, or a line of the morning's notice.
+  'staffNotice.hubStop.againTitle': 'Een hub die medewerkers hebben stilgezet houdt nog steeds zakken vast',
+  'staffNotice.hubStop.line': 'Een hub die medewerkers hebben stilgezet houdt nog {count, plural, one {# zak} other {# zakken}} vast; de oudste wacht al {waited}.',
+  'staffNotice.hubStop.waitedHours': '{hours, plural, one {# uur} other {# uur}}',
+  'staffNotice.hubStop.waitedDays': '{days, plural, one {# dag} other {# dagen}}',
+  'staffNotice.morning.withStops': '{where}. {stops}',
 };

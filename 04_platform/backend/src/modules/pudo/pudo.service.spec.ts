@@ -3387,6 +3387,140 @@ describe('PUDO Light', () => {
       expect(mdps.mdpForZone(ONLY)?.mdpId).toBe(first.mdpId);
     });
 
+    /*
+     * 2026-12-09 — S11 (the owner's rule: freight is routed around a place that cannot take it rather than held for it): a zone whose
+     * only hub staff stopped is treated exactly as one whose hub is down — one path. A zone's bag whose parcels are all for one shop
+     * goes straight to that shop, its plan made again with why; a bag for several shops cannot be split on the road and waits for
+     * the zone's hub; once the hub takes bags again it goes on to it.
+     */
+    it('a zone whose only hub is stopped, or down — one path (S11): a bag for one shop goes straight there; a bag for several shops waits, and goes on once the hub takes bags again', () => {
+      seq += 1;
+      const Z = `S11${seq}Zone`;
+      const one = onboardAgent('S11 One', Z, 50);
+      const two = onboardAgent('S11 Two', Z, 50);
+      const hub = mdps.register({ name: 'S11 Only Sort', zones: [Z], location: { lat: -1.24, lng: 36.84 } }, { approvedBy: 'staff' });
+      let n = 0;
+      const bagFor = (from: { did: string }, to: Array<{ did: string }>) => {
+        const t = totes.register(from.did);
+        mdps.assignTote(t.code, Z, Z);
+        for (const shop of to) {
+          n += 1;
+          const id = `S11-${seq}-${n}`;
+          parcels.accept({ agentDid: from.did, parcelId: id, size: 'S', destZone: Z, destPudoDid: shop.did, senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(from.did) } as never);
+          mdps.fillShopBag(t.code, from.did, id);
+        }
+        totes.requireByCode(t.code).status = 'available';
+        return t.code;
+      };
+      const ways = [
+        { close: () => mdps.stopHub(hub.mdpId, 'Papers checked again', 'Amina'), open: () => mdps.letHubWorkAgain(hub.mdpId, 'In order', 'Baraka'), why: 'network_changed' },
+        { close: () => mdps.markDown(hub.mdpId, { reason: 'power', until: new Date(Date.now() + 3_600_000).toISOString() }, { name: 'Amina', role: 'staff' }), open: () => mdps.markUp(hub.mdpId, 'Amina'), why: 'hub_down' },
+      ];
+      for (const way of ways) {
+        // Booked and bagged while the hub worked — their plans go through it — and closed once it takes no new bag.
+        const from = onboardAgent(`S11 From ${way.why}`, `S11${seq}From${way.why}`, 50);
+        const single = bagFor(from, [one]);
+        const mixed = bagFor(from, [one, two]);
+        way.close();
+        expect(mdps.offerBag(single, 'closed')).toBe(true);
+        expect(totes.requireByCode(single)).toMatchObject({ destinationNodeId: one.did, packedFor: Z });
+        expect(totes.requireByCode(single).toHubId).toBeUndefined();
+        expect(totes.requireByCode(single).waitsForRoom).toBeFalsy();
+        // Its parcel's plan made again to the shop, with why: the hub down, or the network changed (a stop).
+        const parcelOf = totes.requireByCode(single).parcels[0];
+        expect(parcels.get(parcelOf).plan?.offPlan ?? []).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'system', reason: way.why, took: one.did })]));
+        expect(mdps.offerBag(mixed, 'closed')).toBe(false);
+        expect(totes.requireByCode(mixed).waitsForRoom).toMatchObject({ hubId: hub.mdpId });
+        way.open();
+        expect(totes.requireByCode(mixed).waitsForRoom).toBeUndefined();
+        expect(totes.requireByCode(mixed).toHubId).toBe(hub.mdpId);
+      }
+    });
+
+    /*
+     * 2026-12-09 — w2-hub finding 2: a bag for one shop held for a zone's only hub (for room, or its hours) when that hub is stopped or
+     * goes down is let go straight to its shop — and whoever was told it waits is told where it goes now, in their bell, never why.
+     */
+    it('a bag for one shop held for a zone’s only hub, the hub stopped or down: straight to its shop, its holder told so (w2-hub finding 2)', () => {
+      seq += 1;
+      const Z = `S11T${seq}Zone`;
+      const one = onboardAgent('S11T One', Z, 50);
+      const hub = mdps.register({ name: 'S11T Only Sort', zones: [Z], location: { lat: -1.24, lng: 36.84 } }, { approvedBy: 'staff' });
+      const told: Array<{ did: string; title: string; body: string; tag?: string; link?: string }> = [];
+      const was = (mdps as any).notifications;
+      (mdps as any).notifications = { notify: async (did: string, n: { title: string; body: string; tag?: string; link?: string }) => void told.push({ did, ...n }) };
+      const ways = [
+        { close: () => mdps.stopHub(hub.mdpId, 'Papers checked again', 'Amina'), open: () => mdps.letHubWorkAgain(hub.mdpId, 'In order', 'Baraka'), why: 'stop' },
+        { close: () => mdps.markDown(hub.mdpId, { reason: 'power', until: new Date(Date.now() + 3_600_000).toISOString() }, { name: 'Amina', role: 'staff' }), open: () => mdps.markUp(hub.mdpId, 'Amina'), why: 'down' },
+      ];
+      try {
+        for (const way of ways) {
+          const from = onboardAgent(`S11T From ${way.why}`, `S11T${seq}From${way.why}`, 50);
+          const t = totes.register(from.did);
+          mdps.assignTote(t.code, Z, Z);
+          const id = `S11T-${seq}-${way.why}`;
+          parcels.accept({ agentDid: from.did, parcelId: id, size: 'S', destZone: Z, destPudoDid: one.did, senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(from.did) } as never);
+          mdps.fillShopBag(t.code, from.did, id);
+          totes.requireByCode(t.code).status = 'available';
+          // Given the zone's hub, and held for it (for room).
+          totes.pointTo(t.code, { toHubId: hub.mdpId });
+          totes.markWaiting(t.code, { hubId: hub.mdpId, hubName: hub.name, since: new Date(Date.now() - 3_600_000).toISOString() });
+          way.close();
+          // A stop leaves a held bag to the next sweep; a hub down places it at once, held no more — either way it goes straight by the sweep.
+          if (way.why === 'down') expect([totes.requireByCode(t.code).destinationNodeId, totes.requireByCode(t.code).waitsForRoom]).toEqual([one.did, undefined]);
+          mdps.letWaitingGo(Date.now());
+          const sent = totes.requireByCode(t.code);
+          expect(sent).toMatchObject({ destinationNodeId: one.did });
+          expect(sent.waitsForRoom).toBeUndefined();
+          expect(sent.toHubId).toBeUndefined();
+          const lines = told.filter((x) => x.tag?.startsWith(`hub-space:${t.code}:straight:`));
+          expect(lines).toHaveLength(1);
+          expect(lines[0]).toMatchObject({ did: from.did, title: `Bag ${t.code} goes straight to S11T One`, link: '/?go=bag' });
+          expect(lines[0].body).toContain('S11T Only Sort is not taking new bags for now');
+          expect(lines[0].body).not.toContain('Papers checked again');
+          way.open();
+        }
+      } finally {
+        (mdps as any).notifications = was;
+      }
+    });
+
+    /*
+     * 2026-12-09 — w2-hub finding 3: a NEW booking for a zone whose only hub is stopped or down — one path. Booked straight to its shop
+     * where that shop can be driven to; a hub's counter takes its parcels through its hub, and the booking is refused with why.
+     */
+    it('a new booking for a zone whose only hub is stopped or down: planned straight to its shop; to a hub’s counter refused with why, never a bare not-found (w2-hub finding 3)', () => {
+      seq += 1;
+      const Z = `S11B${seq}Zone`;
+      const one = onboardAgent('S11B One', Z, 50);
+      const hub = mdps.register({ name: 'S11B Only Sort', zones: [Z], location: { lat: -1.24, lng: 36.84 } }, { approvedBy: 'staff' });
+      const counter = agents.openHubCounter({ mdpId: hub.mdpId, name: hub.name, country: 'KE', zone: Z, location: hub.location }, { shelf: { rows: 3, cols: 3 }, openingHours: uniformHours(), pricePerParcel: 30 }, 'Hub owner');
+      mdps.setCounter(hub.mdpId, { agentDid: counter.did, openedAt: new Date().toISOString() });
+      const from = onboardAgent('S11B From', `S11B${seq}From`, 50);
+      const other = mdps.register({ name: 'S11B Far Sort', zones: [`S11B${seq}Far`], location: { lat: -1.2, lng: 36.8 } }, { approvedBy: 'staff' });
+      // While the hub works: through it.
+      expect(routing.planJourney({ originAgentDid: from.did, destAgentDid: one.did }).hops.map((h) => h.id)).toEqual([from.did, hub.mdpId, one.did]);
+      const ways = [
+        { close: () => mdps.stopHub(hub.mdpId, 'Papers checked again', 'Amina'), open: () => mdps.letHubWorkAgain(hub.mdpId, 'In order', 'Baraka') },
+        { close: () => mdps.markDown(hub.mdpId, { reason: 'power', until: new Date(Date.now() + 3_600_000).toISOString() }, { name: 'Amina', role: 'staff' }), open: () => mdps.markUp(hub.mdpId, 'Amina') },
+      ];
+      for (const way of ways) {
+        way.close();
+        // No corridor between the two zones and no hub on the way: straight to its shop, as a bag for one shop goes.
+        expect(routing.planJourney({ originAgentDid: from.did, destAgentDid: one.did }).hops.map((h) => h.id)).toEqual([from.did, one.did]);
+        // A hub's counter cannot be driven to past its hub: refused, with why.
+        expect(() => routing.planJourney({ originAgentDid: from.did, destAgentDid: counter.did })).toThrow(/receives its parcels through a hub that is not taking new parcels now/);
+        // A hub sorting a parcel for that zone sends it straight to its shop too.
+        expect(mdps.nextHop(other, Z, one.did)).toMatchObject({ type: 'pudo', id: one.did });
+        expect(() => mdps.nextHop(other, Z, counter.did)).toThrow(/No MDP serves destination zone/);
+        way.open();
+      }
+      // Working again: through it once more; and a zone with no hub at all still needs its corridor, as it always did.
+      expect(routing.planJourney({ originAgentDid: from.did, destAgentDid: one.did }).hops.map((h) => h.id)).toEqual([from.did, hub.mdpId, one.did]);
+      const none = onboardAgent('S11B Nowhere', `S11B${seq}NoHub`, 50);
+      expect(() => routing.planJourney({ originAgentDid: from.did, destAgentDid: none.did })).toThrow(/No active corridor/);
+    });
+
     it('a hub down asked every day, confirmed in the last day before it opens — not confirmed, it stays closed and staff see it; drivers may collect its bags (2026-11-11)', () => {
       seq += 1;
       const Z = `HR${seq}Zone`;

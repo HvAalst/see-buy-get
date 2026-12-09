@@ -28,6 +28,8 @@ export interface SourceRow {
   hub?: string;
   /** 2026-12-09 — how many it is about, said in its notice: a count only. */
   count?: number;
+  /** 2026-12-09 — since when the oldest of it has waited, where a notice of it says how long (w2-hub 1). */
+  since?: string;
 }
 
 export interface StaffNoticeSource {
@@ -97,7 +99,7 @@ export interface NoticeReads {
   staff?: { staffWaiting(now?: number): Array<{ proposalId: string; countries: string[]; first: First; about?: First }> };
   presence?: { staffWaiting(now?: number): Array<{ proposalId: string; jurisdiction: string; first: First }> };
   /** 2026-12-09 — the hubs staff stopped (w-stop 1): each with since when it has held a bag more than a day, where it has. */
-  hubStops?: { hubStops(now: number): Array<{ mdpId: string; country: string; stoppedByStaff: { at: string; bagsWaiting?: number }; heldLongSince?: string }> };
+  hubStops?: { hubStops(now: number): Array<{ mdpId: string; country: string; stoppedByStaff: { at: string; bagsWaiting?: number }; heldLongSince?: string; oldestHeldSince?: string }> };
 }
 
 /** The sources, from what this server has. */
@@ -203,8 +205,9 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
     add({ key: 'hubs', route: 'GET sbg/hub-papers', group: 'joining', screen: 'approvals', read: () => hubs.papersQueue().map((m) => ({ id: `hub:${m.mdpId}`, country: m.country })) });
   }
 
-  // 2026-12-09 — A HUB STAFF STOPPED THAT HAS HELD A BAG MORE THAN A DAY (w-stop 1): told to its country's staff who vet places, once
-  // for the stop — the stop's own moment is in its id — on its own, opening the hub's card in one tap; with how many bags wait.
+  // 2026-12-09 — A HUB STAFF STOPPED THAT HAS HELD A BAG MORE THAN A DAY (w-stop 1): told to its country's staff who vet places — the
+  // stop's own moment is in its id — on its own, opening the hub's card in one tap; with how many bags wait and how long the oldest
+  // has; and (w2-hub 1) reminded once a day while a bag still waits (StaffNoticeService.tellOne).
   if (r.hubStops) {
     const stops = r.hubStops;
     add({
@@ -213,7 +216,12 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       at: 'items',
       group: 'hubstops',
       screen: 'network',
-      read: (now) => stops.hubStops(now).filter((h) => h.heldLongSince).map((h) => ({ id: `hubstop:${h.mdpId}:${h.stoppedByStaff.at}`, country: h.country, hub: h.mdpId, count: h.stoppedByStaff.bagsWaiting ?? 0 })),
+      // 2026-12-09 — while it still holds a bag (w2-hub 1): none waiting, nothing to tell — at once, though the stop goes on.
+      read: (now) =>
+        stops
+          .hubStops(now)
+          .filter((h) => h.heldLongSince && (h.stoppedByStaff.bagsWaiting ?? 0) > 0)
+          .map((h) => ({ id: `hubstop:${h.mdpId}:${h.stoppedByStaff.at}`, country: h.country, hub: h.mdpId, count: h.stoppedByStaff.bagsWaiting ?? 0, ...(h.oldestHeldSince ? { since: h.oldestHeldSince } : {}) })),
     });
   }
 

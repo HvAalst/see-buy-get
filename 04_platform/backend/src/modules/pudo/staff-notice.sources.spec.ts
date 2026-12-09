@@ -156,7 +156,7 @@ describe('staff notice sources', () => {
 
   // 2026-12-09 — w-stop 1.
   it('a hub staff stopped: told once it has held a bag more than a day — to its country, opening its card, with how many bags wait — and once for each stop', () => {
-    const rowsOf = (stops: Array<{ mdpId: string; country: string; stoppedByStaff: { at: string; bagsWaiting?: number }; heldLongSince?: string }>) => {
+    const rowsOf = (stops: Array<{ mdpId: string; country: string; stoppedByStaff: { at: string; bagsWaiting?: number }; heldLongSince?: string; oldestHeldSince?: string }>) => {
       const source = staffNoticeSources({ hubStops: { hubStops: () => stops } }).find((s) => s.key === 'hub-stops')!;
       expect([source.route, source.at, source.group, source.screen]).toEqual(['GET sbg/hub-stops', 'items', 'hubstops', 'network']);
       return source.read(0);
@@ -164,6 +164,10 @@ describe('staff notice sources', () => {
     expect(rowsOf([{ mdpId: 'h1', country: 'KE', stoppedByStaff: { at: '2026-12-08T09:00:00Z', bagsWaiting: 2 } }])).toEqual([]);
     const one = rowsOf([{ mdpId: 'h1', country: 'KE', stoppedByStaff: { at: '2026-12-08T09:00:00Z', bagsWaiting: 2 }, heldLongSince: '2026-12-09T09:30:00Z' }]);
     expect(one).toEqual([{ id: 'hubstop:h1:2026-12-08T09:00:00Z', country: 'KE', hub: 'h1', count: 2 }]);
+    // 2026-12-09 — with since when the oldest bag has waited, what each notice says (w2-hub 1); and nothing once no bag waits, though
+    // the stop goes on and it once held one more than a day.
+    expect(rowsOf([{ mdpId: 'h1', country: 'KE', stoppedByStaff: { at: '2026-12-08T09:00:00Z', bagsWaiting: 2 }, heldLongSince: '2026-12-09T09:30:00Z', oldestHeldSince: '2026-12-08T10:00:00Z' }])).toEqual([{ id: 'hubstop:h1:2026-12-08T09:00:00Z', country: 'KE', hub: 'h1', count: 2, since: '2026-12-08T10:00:00Z' }]);
+    expect(rowsOf([{ mdpId: 'h1', country: 'KE', stoppedByStaff: { at: '2026-12-08T09:00:00Z', bagsWaiting: 0 }, heldLongSince: '2026-12-09T09:30:00Z' }])).toEqual([]);
     expect(rowsOf([{ mdpId: 'h1', country: 'KE', stoppedByStaff: { at: '2026-12-10T09:00:00Z', bagsWaiting: 1 }, heldLongSince: '2026-12-11T09:30:00Z' }])[0].id).not.toBe(one[0].id);
     expect(staffNoticeSources({}).map((s) => s.key)).not.toContain('hub-stops');
   });

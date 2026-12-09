@@ -910,7 +910,16 @@ export class RoutingService {
     // A route across a border is priced by its own price (D15), never by the road: its stops stand as planned.
     const plain = !input.via && !input.central && route.length > 4 && this.roadMaps ? this.buildRoute(origin, dest, { road: false, kg: input.siteKg }) : route;
     const viaMdp = route.some((h) => h.type === 'mdp');
-    if (!viaMdp && origin.zone !== dest.zone) {
+    // 2026-12-09 — THE DESTINATION ZONE'S HUBS ARE THERE, BUT NONE TAKES ANYTHING NEW NOW: down, or stopped by staff — one path (S11 for
+    // a booking; w2-hub finding 3). As a bag for one shop goes, the parcel is booked straight to its shop, past the zone's hub — the
+    // common practice of delivering wherever the destination can still be reached. A shop that takes its parcels through its hub (a
+    // hub's counter) cannot be reached so, and the booking is refused with why, in the reader's words — never a bare "not found".
+    const beforeShop = route[route.length - 2];
+    const lastHubServes =
+      beforeShop?.type === 'mdp' && Boolean(this.mdps.find(beforeShop.id)?.zones.includes(dest.zone) || this.catchments?.serves(beforeShop.id, this.agents.countryOf(dest), dest.location));
+    const pastHub = origin.zone !== dest.zone && !lastHubServes ? this.mdps.unavailableFor(dest.zone) : undefined;
+    if (pastHub && !this.mdps.takesStraight(dest)) throw refused('INVALID_STATE', said('refuse.siteStop.zoneHubNotTaking', { shop: dest.shopName, zone: dest.zone }));
+    if (!viaMdp && origin.zone !== dest.zone && !pastHub) {
       // Cross-zone with no hub → require a direct zone-pair corridor (the pre-MDP behaviour).
       // Same-zone deliveries need no corridor: they are a direct local hop (a neighbourhood courier leg).
       const corridor = this.corridors.forZones(origin.zone, dest.zone);
