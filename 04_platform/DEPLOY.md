@@ -48,6 +48,7 @@ That script also runs the plain-Node dev mode, and in Claude Code it backs `/sta
 | [`frontend/Caddyfile`](frontend/Caddyfile) | Routing, caching, HTTPS for an `https://` address, `www` sent on, the console's allow-list |
 | [`scripts/setup-droplet.sh`](scripts/setup-droplet.sh) | Run once on a new Droplet: Docker, the `deploy` user, the firewall |
 | [`scripts/deploy.sh`](scripts/deploy.sh) | Puts a release on the server, takes the last one back, says what is running |
+| [`geocoder/`](geocoder/) | Our own address search, on a Droplet of its own: not part of this stack, never touched by a release ("Our own address search") |
 | [`../.github/workflows/`](../.github/workflows/) | `ci.yml` tests every pull request; `deploy.yml` tests, builds and releases every push to `main` |
 
 **What must not be lost:** two volumes. `db-data` is Postgres, and holds every record: sign-ins, wallets, prepaid
@@ -378,6 +379,117 @@ The map's image (`roads`) may be fetched by anybody, without signing in: it hold
 ours, which is why that Droplet needs no key to the image store.
 A bigger map (more countries in `.github/workflows/roads.yml`) means resizing that Droplet only, and running the
 script again with `ROADS_MEMORY=6g` before `bash`.
+
+### Our own address search
+
+When somebody types an address (to find the nearest shops, to place a shop or a stop), the platform asks an address
+service. Until this is set up, that is OpenStreetMap's own (`https://nominatim.openstreetmap.org`, the default in
+`docker-compose.cloud.yml`), which allows light use only: one question a second for the whole platform. Since
+2026-12-09 (the owner: "run our own (G1)") the platform can ask **our own**: Nominatim, the same software, on a
+Droplet of its own beside the platform's, reached over the private network only, and asked as fast as people type.
+Map data © OpenStreetMap contributors (ODbL).
+
+**What it holds.** The addresses, down to house numbers, of every country that takes sign-ups on the site — read from
+the site's own list of countries (`/v1/sbg/countries`), so a country switched on in the console is imported the next
+morning, by itself. It holds nothing of
+ours, and nothing that cannot be fetched again: no backups needed.
+
+**The size: Basic Droplet, Regular, 8 GB memory / 4 CPUs / 160 GB disk — $48 a month** ($0.07143 an hour; DigitalOcean's
+price page, read 2026-12-09: https://www.digitalocean.com/pricing/droplets). Why that one:
+
+- The search must never go dark during the monthly refresh, so the new import runs **beside** the database that answers,
+  and for a few hours there are two. Nominatim needs at least 2 GB for one
+  (https://nominatim.org/release-docs/latest/admin/Installation/), so 8 GB is the smallest size that holds both with room
+  to spare. The setup refuses a smaller Droplet rather than run one that would fail mid-refresh.
+- Disk: an import takes about ten times its countries' file while it runs, and keeps about half of that (Nominatim's own
+  table: https://nominatim.org/release-docs/latest/admin/Import/). It imports the `full` style: addresses down to the
+  house number AND the names of places (shops, malls, landmarks), because in Kenya and Ethiopia an address is often
+  "near" a landmark; the table puts that at about a quarter more than addresses alone. The Netherlands' file is 1.3 GB
+  (Geofabrik, 2026-12-09); with Kenya, Bulgaria, Romania and Ethiopia added it is about 2.3 GB, so about 30 GB while
+  importing. 160 GB leaves room for both databases and for more countries.
+- 4 CPUs: the import uses three, and one stays with the database that answers.
+- A country as large as Germany (4.6 GB) would need the next size up (16 GB, $96 a month); the refresh says so in words if
+  it runs short.
+
+**How it is built** ([`geocoder/`](geocoder/)): two databases, *blue* and *green*, and a small *door* in front that sends
+every question to one of them. Each month the countries are imported afresh into the other one; it is checked (Nominatim
+says OK, and every country has at least a thousand streets and houses, and finds its own name); only then does the door
+turn to it, without dropping a question, and the old one is deleted. If anything fails, the one answering goes on
+answering. The image is pinned (`mediagis/nominatim:5.3.3-2026-10-26T11-48`, Nominatim 5.3.3).
+
+#### Setting it up
+
+1. On DigitalOcean, open **Droplets** and note the **region** of the platform's Droplet.
+2. Click **Create → Droplets**.
+3. **Region**: the same region as the platform's Droplet.
+4. **VPC network**: the same one as the platform's Droplet. If the platform uses the region's default, leave the default.
+5. **Image**: Ubuntu 24.04 (LTS) x64.
+6. **Size**: Basic → Regular → **8 GB / 4 CPUs / 160 GB SSD**, $48/mo.
+7. **Authentication**: your SSH key, the same as for the platform's Droplet. No password.
+8. **Backups**: leave off.
+9. **Hostname**: `seebuyget-geocoder`. Click **Create Droplet**, and wait until it shows an address.
+10. Open **Networking → Firewalls** and click **Create Firewall**. Name: `seebuyget-geocoder`.
+11. Under **Inbound Rules**, leave the **SSH** rule as it is: the Droplet's Console needs it.
+12. Click **New rule → Custom**. Protocol **TCP**, port **8080**.
+13. In that rule's **Sources**, remove **All IPv4** and **All IPv6**, then type the platform Droplet's name and pick it.
+    Now only the platform's Droplet may ask the search.
+14. Leave **Outbound Rules** as they are: the server fetches the maps and the programs from the internet.
+15. Under **Apply to Droplets**, type `seebuyget-geocoder` and pick it. Click **Create Firewall**.
+16. Open the `seebuyget-geocoder` Droplet, then **Access → Launch Droplet Console**.
+17. Paste this line and press Enter:
+
+    ```
+    curl -fsSL https://raw.githubusercontent.com/HvAalst/see-buy-get/main/04_platform/geocoder/setup-geocoder-droplet.sh | bash
+    ```
+
+    It goes through seven steps, says each one, and ends with **Set up.** The first import then runs by itself, for some
+    hours. You can close the Console.
+18. Some hours later, open the Console again (step 16), type `seebuyget-geocoder status` and press Enter.
+19. When it says **It answers: YES**, it also prints the one line for the platform's settings
+    (`GLOS_GEOCODER_URL=http://10.…:8080`) and, below it, three lines marked **A**, **B** and **C**, ready to paste. Leave
+    this Console open. If it says **NOT YET**, try again later; if it says the last refresh **failed**, the words after it
+    say why.
+
+#### Checking it answers, from the platform's Droplet
+
+20. In a second browser tab, open the **platform's** Droplet, then **Access → Launch Droplet Console**.
+21. From the search's Console, copy line **A** (it starts with `curl -s http://10.`). Paste it into the platform's Console
+    and press Enter. It answers **OK**. Nothing, or a wait that ends in an error, means the firewall (steps 12–13) or the
+    region and network (steps 3–4) are not the same.
+
+#### Switching the platform over
+
+22. Copy line **B** (it starts with `sed -i`), paste it into the platform's Console and press Enter. It takes out any
+    earlier `GLOS_GEOCODER_URL` line and adds ours to `/opt/seebuyget/.env`. It prints nothing.
+23. Copy line **C** (`cd /opt/seebuyget && docker compose up -d api`), paste it into the platform's Console and press
+    Enter. The API restarts on the new setting in a few seconds; nothing else stops.
+24. In a browser, open `https://seebuyget.com/v1/sbg/geocode?q=Damrak%201%2C%20Amsterdam&country=NL`. It shows a place
+    with `"confidence":"exact"`: the platform finds a house number. (Line A already showed that ours is the one it
+    reaches; this shows the API asks it.)
+
+#### Going back to OpenStreetMap's own
+
+1. On the platform's Droplet Console, paste and press Enter: `sed -i '/^GLOS_GEOCODER_URL=/d' /opt/seebuyget/.env`
+2. Then: `cd /opt/seebuyget && docker compose up -d api`
+
+With the line gone, the platform asks OpenStreetMap's own again (the default in `docker-compose.cloud.yml`). To stop paying
+for ours, destroy the `seebuyget-geocoder` Droplet afterwards. While ours is down or being rebuilt with the line still set,
+an address is found from the built-in list of towns where it can be, and a pin on the map always works.
+
+#### The monthly refresh
+
+On the **first Sunday of every month at 02:00 UTC** the server imports the countries afresh and switches over when the new
+import answers (above). Nothing to do. On the search's Droplet Console:
+
+- `seebuyget-geocoder status` — whether it answers, the map's date, the countries, the last and the next refresh.
+- `seebuyget-geocoder refresh-now` — a refresh now, in the background. A country switched on in the console starts one by
+  itself the next morning (03:30 UTC); this is for sooner. Until it is imported, addresses in that country are found only
+  from the built-in list of towns (a pin on the map always works).
+- `seebuyget-geocoder countries` — the countries the next refresh would import.
+
+To import other countries than those that take sign-ups, put them in the server's own settings: on the search's Console,
+`echo 'COUNTRIES=NL KE' >> /opt/seebuyget-geocoder/.env`, then `seebuyget-geocoder refresh-now`. A newer Nominatim is a new
+pin in `geocoder/docker-compose.yml`, then step 17 again: the next refresh imports with it.
 
 ### Backups
 

@@ -1,0 +1,110 @@
+# OUR OWN ADDRESS SEARCH (the owner, 2026-12-09: "run our own (G1)") — Nominatim on a Droplet of its own, in the same region
+# and VPC network as the platform's. NOT part of the platform's stack: nothing in 04_platform/docker-compose*.yml names it,
+# no release copies or starts it. setup-geocoder-droplet.sh puts this file in /opt/seebuyget-geocoder beside the .env it
+# writes there (the server's own: made on the server, never in git), and refresh.sh runs it. DEPLOY.md, "Our own address
+# search", says it for the owner.
+#
+# TWO DATABASES AND A DOOR. `blue` and `green` are the same service, each with a database of its own; `door` (a small Caddy)
+# is the one address the platform asks, and it sends every ask to ONE of them — the one named in door/Caddyfile. Each month
+# refresh.sh imports the countries afresh into the other one, checks it answers in every country, and only then turns the
+# door to it (a reload: no ask is dropped). An import that fails changes nothing that answers. The search never goes dark.
+#
+# WHO CAN REACH IT. Nominatim has no password on its search. The door is published on this Droplet's PRIVATE (VPC) address
+# only, never its public one (Docker publishes ports past ufw, so the binding is the guard); the databases publish nothing.
+#
+# The image: mediagis/nominatim (https://github.com/mediagis/nominatim-docker — README.md and howto.md, read 2026-12-09):
+# Nominatim 5.3.3 on Postgres 16. Pinned to one build (Docker Hub tag of 2026-10-26); a newer one is a change here, then
+# setup-geocoder-droplet.sh run again — the next refresh imports with it, and the one answering is not touched until then.
+#
+# Map data © OpenStreetMap contributors, available under the Open Database Licence (ODbL).
+
+name: seebuyget-geocoder
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-slot: &slot
+  image: mediagis/nominatim:5.3.3-2026-10-26T11-48
+  restart: unless-stopped
+  # howto.md: shm-size defaults to 64M, too small for an import; it asks for 1GB or more.
+  shm_size: 1g
+  # A ceiling, not a reservation: an import that outgrows it is stopped inside its own box, and the database answering
+  # beside it is never the one the machine runs out for. setup-geocoder-droplet.sh sets it from the Droplet's memory.
+  mem_limit: "${SLOT_MEMORY:?run setup-geocoder-droplet.sh, which writes SLOT_MEMORY into .env}"
+  stop_grace_period: 60s
+  logging: *logging
+  healthcheck:
+    # Nominatim's own /status: 200 and "OK" when it can answer, 500 when its database cannot
+    # (https://nominatim.org/release-docs/latest/api/Status/). Nothing answers while it imports: the long start period
+    # lets an import take its hours without being called unhealthy.
+    test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "--max-time", "5", "http://127.0.0.1:8080/status"]
+    interval: 30s
+    timeout: 10s
+    retries: 3
+    start_period: 36h
+
+x-slot-env: &slot-env
+  # howto.md, "IMPORT_STYLE": `address` = "data needed for addresses down to house number". `full` adds points of
+  # interest (a shop's or a landmark's name) — refresh.sh reads IMPORT_STYLE from .env. `full` by default (2026-12-09):
+  # in Kenya and Ethiopia an address is often a landmark ("near Sarit Centre"), and it fits the same Droplet.
+  IMPORT_STYLE: ${IMPORT_STYLE:-full}
+  # howto.md, "FREEZE": drops what updates would need, to save space. A refresh imports afresh, so nothing is updated.
+  FREEZE: "true"
+  # howto.md: THREADS for the import, GUNICORN_WORKERS for answering. One CPU is left for the database that answers.
+  THREADS: ${THREADS:-3}
+  GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
+  # howto.md: the image's built-in database password is public; this one is the server's own (.env, made there).
+  NOMINATIM_PASSWORD: "${NOMINATIM_PASSWORD:?run setup-geocoder-droplet.sh, which writes NOMINATIM_PASSWORD into .env}"
+  # howto.md, "PostgreSQL tuning": its defaults are for a big server (maintenance_work_mem 10GB) and would not fit the box.
+  POSTGRES_SHARED_BUFFERS: 1GB
+  POSTGRES_MAINTENANCE_WORK_MEM: 1GB
+  POSTGRES_AUTOVACUUM_WORK_MEM: 256MB
+  POSTGRES_EFFECTIVE_CACHE_SIZE: 2GB
+
+services:
+  door:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    ports:
+      - "${PRIVATE_ADDRESS:?run setup-geocoder-droplet.sh, which writes PRIVATE_ADDRESS into .env}:8080:8080"
+    # The folder, not the file: refresh.sh replaces the Caddyfile whole, and a file mounted alone would keep the old one.
+    volumes:
+      - ./door:/etc/caddy:ro
+    logging: *logging
+    healthcheck:
+      # Through the door to the database it names: the same way the platform asks.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "-T", "5", "http://127.0.0.1:8080/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # Started only by name (refresh.sh): `docker compose up -d` alone starts the door and never an import. Each reads its own
+  # copy of the merged countries from ./data — outside /nominatim on purpose: the image takes /nominatim as its own.
+  blue:
+    <<: *slot
+    profiles: ["blue"]
+    environment:
+      <<: *slot-env
+      PBF_PATH: /data/blue.osm.pbf
+    volumes:
+      - ./data:/data:ro
+      - blue-db:/var/lib/postgresql/16/main
+
+  green:
+    <<: *slot
+    profiles: ["green"]
+    environment:
+      <<: *slot-env
+      PBF_PATH: /data/green.osm.pbf
+    volumes:
+      - ./data:/data:ro
+      - green-db:/var/lib/postgresql/16/main
+
+volumes:
+  # howto.md, "Persistent volumes": /var/lib/postgresql/16/main holds the database and the mark that its import finished.
+  blue-db:
+  green-db:

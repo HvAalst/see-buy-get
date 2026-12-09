@@ -1,4 +1,4 @@
-import { AddressSearchService, GazetteerGeocoder, addressFoundTo } from './geocoder';
+import { AddressSearchService, GazetteerGeocoder, addressFoundTo, spacedOut } from './geocoder';
 
 /*
  * AN ADDRESS, ANYWHERE THE NETWORK RUNS (the user, 2026-10-25: "A map is the better option and a toggle for an address
@@ -95,6 +95,48 @@ describe('finding an address', () => {
     };
     expect(await unreachable.search('Westlands')).toMatchObject({ matched: 'Westlands' });
     expect(await unreachable.search('12 Nowhere Lane, Atlantis')).toBeNull();
+  });
+
+  /*
+   * Our own address search (the owner, 2026-12-09: "run our own (G1)"): OpenStreetMap's own service allows one ask a second, and
+   * is asked no faster; our own, on the private network, is asked as fast as people type — a wait there is a person waiting.
+   */
+  it('spaces its asks to a service on the internet, one a second — and not to our own on the private network', async () => {
+    const waitsFor = (base: string) => {
+      process.env.GLOS_GEOCODER_URL = base;
+      const { svc, asked } = serviceAnswering([{ lat: '52.37', lon: '4.89', display_name: 'Damrak, Amsterdam', address: {} }]);
+      const waited: number[] = [];
+      svc.sleep = async (ms) => {
+        waited.push(ms);
+      };
+      return { svc, asked, waited };
+    };
+    const now = Date.now();
+
+    const osm = waitsFor('https://nominatim.openstreetmap.org');
+    await osm.svc.search('Damrak 1, Amsterdam', ['NL'], now);
+    await osm.svc.search('Damrak 2, Amsterdam', ['NL'], now);
+    await osm.svc.countryAt({ lat: 52.37, lng: 4.89 }, now);
+    expect(osm.asked).toHaveLength(3);
+    expect(osm.waited).toHaveLength(2); // the second and the third waited their turn
+    for (const ms of osm.waited) expect(ms).toBeGreaterThan(1_000);
+
+    const own = waitsFor('http://10.110.0.7:8080');
+    await own.svc.search('Damrak 1, Amsterdam', ['NL'], now);
+    await own.svc.search('Damrak 2, Amsterdam', ['NL'], now);
+    await own.svc.countryAt({ lat: 52.37, lng: 4.89 }, now);
+    expect(own.asked).toHaveLength(3);
+    expect(own.waited).toEqual([]);
+    expect(new URL(own.asked[0].url).origin).toBe('http://10.110.0.7:8080');
+  });
+
+  it('counts as ours only an address on the private network — anything else, or one that does not read, is spaced out', () => {
+    for (const ours of ['http://10.110.0.7:8080', 'http://172.16.0.2:8080', 'http://172.31.255.1', 'http://192.168.1.20:8080/', 'http://127.0.0.1:8080', 'http://localhost:8080', 'http://nominatim:8080', 'http://geocoder.internal:8080', 'http://[::1]:8080']) {
+      expect([ours, spacedOut(ours)]).toEqual([ours, false]);
+    }
+    for (const out of ['https://nominatim.openstreetmap.org', 'https://us1.locationiq.com/v1', 'http://172.32.0.1:8080', 'http://11.0.0.1', 'http://203.0.113.9:8080', 'not an address', '']) {
+      expect([out, spacedOut(out)]).toEqual([out, true]);
+    }
   });
 
   /* The country a pin is in (the user, 2026-10-27: "Look up the pin's country"): a door across a border is refused by it. */

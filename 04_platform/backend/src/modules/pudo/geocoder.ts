@@ -86,8 +86,31 @@ export class GazetteerGeocoder implements Geocoder {
 const KEEP_MS = 24 * 3_600_000;
 /** How many answers are kept at most — the oldest goes first. */
 const KEEP_MOST = 500;
-/** The least time between two asks of the outside service: OpenStreetMap's own allows one a second. */
+/** The least time between two asks of a service on the internet: OpenStreetMap's own allows one a second. */
 const SPACING_MS = 1_100;
+
+/**
+ * WHETHER ASKS ARE SPACED OUT (2026-12-09 — the owner: "run our own (G1)"). OpenStreetMap's own service allows one ask a
+ * second, and a provider on the internet keeps limits of its own, so every service out there is asked no faster than that.
+ * Our own instance listens on the private network only (DEPLOY.md, "Our own address search"): it is ours, nobody else is
+ * asking it, and it answers as fast as people type. A private address — 10.x, 172.16–31.x, 192.168.x, the machine itself,
+ * a name with no dot (a container's) or one under `.internal` — is ours; anything else, or an address that does not read,
+ * is spaced out.
+ */
+export function spacedOut(base: string): boolean {
+  let host: string;
+  try {
+    host = new URL(base).hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  } catch {
+    return true;
+  }
+  if (!host) return true;
+  if (host === 'localhost' || host === '::1' || host.endsWith('.internal') || !/[.:]/.test(host)) return false;
+  const ip = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(host);
+  if (!ip) return true;
+  const [a, b] = [Number(ip[1]), Number(ip[2])];
+  return !(a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168));
+}
 /** How many may wait their turn; past that the offline gazetteer answers, rather than a person waiting on a queue. */
 const MOST_WAITING = 5;
 /** How long an ask may take before the gazetteer answers instead. */
@@ -115,8 +138,8 @@ interface NominatimHit {
  *
  * The offline gazetteer knows the places it was written with. An address anywhere else needs a real geocoder: with
  * GLOS_GEOCODER_URL set, a Nominatim-compatible service — OpenStreetMap's own (light use, one ask a second, the app
- * named), an instance of the operator's, or a provider speaking the same API (GLOS_GEOCODER_KEY is sent as `key` for
- * one that wants it) — answers first, limited to the countries asked about. The gazetteer answers what it cannot, and
+ * named), our own instance on the private network (no spacing: `spacedOut`), or a provider speaking the same API
+ * (GLOS_GEOCODER_KEY is sent as `key` for one that wants it) — answers first, limited to the countries asked about. The gazetteer answers what it cannot, and
  * whenever it is out of reach, slow or busy.
  *
  * WHAT NEITHER FINDS IS NOT FOUND. Never the gazetteer's stand-in point for an unknown name: a confident pin somewhere
@@ -134,6 +157,8 @@ export class AddressSearchService {
   private waiting = 0;
   /** The platform's fetch; a test puts its own here. */
   fetcher: (url: string, init: { signal: AbortSignal; headers: Record<string, string> }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }> = (url, init) => fetch(url, init);
+  /** How an ask waits its turn; a test puts its own here, to see the waits without waiting them. */
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms));
 
   constructor(@Inject(GEOCODER) private readonly offline: Geocoder) {}
 
@@ -205,13 +230,15 @@ export class AddressSearchService {
     return { location: { lat, lng }, confidence: hit.address?.house_number ? 'exact' : 'approx', ...(hit.display_name ? { matched: hit.display_name } : {}), precision: street ? 'street' : 'town' };
   }
 
-  /** Ask the service, one ask at a time and no faster than it allows. `undefined` = no answer: out of reach, slow or refused. */
+  /** Ask the service — one on the internet no faster than it allows, our own as fast as asked. `undefined` = no answer: out of reach, slow or refused. */
   private async fetchJson(base: string, path: 'search' | 'reverse', params: URLSearchParams): Promise<unknown> {
     this.waiting++;
     try {
-      const wait = this.nextAt - Date.now();
-      this.nextAt = Math.max(Date.now(), this.nextAt) + SPACING_MS;
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      if (spacedOut(base)) {
+        const wait = this.nextAt - Date.now();
+        this.nextAt = Math.max(Date.now(), this.nextAt) + SPACING_MS;
+        if (wait > 0) await this.sleep(wait);
+      }
       const key = process.env.GLOS_GEOCODER_KEY?.trim();
       if (key) params.set('key', key);
       const ctl = new AbortController();
