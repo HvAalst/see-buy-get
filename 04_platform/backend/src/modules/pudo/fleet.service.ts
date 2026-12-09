@@ -39,6 +39,27 @@ import { GeoPoint } from './pudo.types';
 import { haversineKm } from './geo';
 import { handedAt } from './observed-at';
 import { codeSaid } from './notice-words/codes';
+import type { NoticeKey } from './notice-words/catalog';
+import type { FleetWorkBlock } from './fleet.types';
+
+/**
+ * 2026-12-09 — why a driver's fleet takes nothing new, said to the driver ("your fleet, …") and, after the driver's name, to their
+ * office ("their fleet, …"): by the fleet's name, each with what still goes on and the way back (F3).
+ */
+const FLEET_BLOCK_OWN: Record<FleetWorkBlock, NoticeKey> = {
+  closed: 'refuse.driver.offRoad.fleetClosed',
+  notApproved: 'refuse.driver.offRoad.fleetNotApproved',
+  stopped: 'refuse.driver.offRoad.fleetStopped',
+  paused: 'refuse.driver.offRoad.fleetPaused',
+  lapsed: 'refuse.driver.offRoad.fleetLapsed',
+};
+const FLEET_BLOCK_OF: Record<FleetWorkBlock, NoticeKey> = {
+  closed: 'refuse.driver.offRoadOf.fleetClosed',
+  notApproved: 'refuse.driver.offRoadOf.fleetNotApproved',
+  stopped: 'refuse.driver.offRoadOf.fleetStopped',
+  paused: 'refuse.driver.offRoadOf.fleetPaused',
+  lapsed: 'refuse.driver.offRoadOf.fleetLapsed',
+};
 
 /** What a caller declares: the two ends, each named and pinned. */
 export interface LegInput {
@@ -1132,10 +1153,18 @@ export class FleetService {
     if (!this.drivers.canOperate(driverDid, now)) return false;
     // 2026-12-07 — and not while SeeBuyGet staff have stopped their fleet (W5), unless it is work the fleet took on before the
     // stop (`committed`: an order placed with it, a load or bag the driver claimed already). The stop leaves canOperate alone,
-    // so the shift goes on and what they carry is handed over as ever.
+    // so the shift goes on and what they carry is handed over as ever. 2026-12-09 — and not while their fleet is closed, not
+    // approved, paused or out of a paper it must hold either (F3): the same rule, the same way back to work already taken.
     // 2026-12-09 — nor while the vehicle of their shift is out of service by staff's order (w2-fleet 1): the same rule, one
     // vehicle wide. What is aboard is delivered; nothing new is taken on in it.
-    return committed || (!this.drivers.fleetStopOf?.(driverDid) && !this.shiftVehicleOut(driverDid, now));
+    return committed || (!this.fleetBlock(driverDid, now) && !this.shiftVehicleOut(driverDid, now));
+  }
+
+  /** 2026-12-09 — why the driver's fleet takes nothing new, and its name (F3); the stop alone where the registry asks no more. */
+  private fleetBlock(driverDid: string, now: number): { company: string; why: FleetWorkBlock } | undefined {
+    if (this.drivers.fleetBlockOf) return this.drivers.fleetBlockOf(driverDid, now);
+    const stop = this.drivers.fleetStopOf?.(driverDid);
+    return stop ? { company: stop.company, why: 'stopped' } : undefined;
   }
 
   /** 2026-12-09 — the vehicle of this driver's running shift, where staff took it out of service (w2-fleet 1). Never throws. */
@@ -1154,17 +1183,18 @@ export class FleetService {
     const driver = this.drivers.find(driverDid);
     // A counter, or a driver the register no longer has: only that they cannot now.
     if (to === 'counter' || !driver) return said('refuse.fleet.driverCannotLoadNow');
-    // 2026-12-07 — their fleet stopped by staff: said by its name, never why (W5).
-    const stop = committed ? undefined : this.drivers.fleetStopOf?.(driverDid);
+    // 2026-12-07 — their fleet stopped by staff: said by its name, never why (W5). 2026-12-09 — or closed, not approved, paused, or
+    // out of a paper it must hold: each said by the fleet's name, never the fleet's own words (F3).
+    const block = committed ? undefined : this.fleetBlock(driverDid, now);
     // 2026-12-09 — the vehicle of their shift taken out of service by staff (w2-fleet 1): said by its plate, the why is on the vehicle.
     const out = committed ? undefined : this.shiftVehicleOut(driverDid, now);
     const outLine = out ? [said('refuse.driver.offRoad.vehicleOutOfService', { plate: out.plate })] : [];
     if (to === 'office') {
       // Said about the driver, after their name: "stopped them", never the driver's own "stopped you".
-      const theirs = [...(this.drivers.offRoadReasonsSaid?.(driverDid, now, 'theirs') ?? this.drivers.offRoadReasons(driverDid, now)), ...(stop ? [said('refuse.driver.offRoadOf.fleetStopped', { company: stop.company })] : []), ...outLine];
+      const theirs = [...(this.drivers.offRoadReasonsSaid?.(driverDid, now, 'theirs') ?? this.drivers.offRoadReasons(driverDid, now)), ...(block ? [said(FLEET_BLOCK_OF[block.why], { company: block.company })] : []), ...outLine];
       return theirs.length ? said('refuse.fleet.namedCannotLoadNow', { name: driver.displayName, why: listOf(theirs, '; ') }) : said('refuse.departure.isNotAnActiveDriver', { name: driver.displayName });
     }
-    const why = [...(this.drivers.offRoadReasonsSaid?.(driverDid, now) ?? this.drivers.offRoadReasons(driverDid, now)), ...(stop ? [said('refuse.driver.offRoad.fleetStopped', { company: stop.company })] : []), ...outLine];
+    const why = [...(this.drivers.offRoadReasonsSaid?.(driverDid, now) ?? this.drivers.offRoadReasons(driverDid, now)), ...(block ? [said(FLEET_BLOCK_OWN[block.why], { company: block.company })] : []), ...outLine];
     return why.length ? said('refuse.fleet.cannotLoadNow', { why: listOf(why, '; ') }) : said('refuse.fleet.cannotLoadStatus', { status: codeSaid('driver', driver.status) });
   }
 

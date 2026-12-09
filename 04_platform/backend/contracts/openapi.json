@@ -88425,6 +88425,7 @@
           "reason": {
             "type": "string",
             "enum": [
+              "closed",
               "other",
               "left",
               "ended",

@@ -6,7 +6,7 @@ import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { onLaunch } from '../../shared/launch';
 import { HomeScreen } from './screens/HomeScreen';
-import { notTakingNew } from './logic';
+import { fleetBlockLine, notTakingNew } from './logic';
 
 /*
  * 2026-12-07 — A DRIVER HELD FOR AN ID, OR WITH A PAPER LAPSED, TAKES ON NOTHING NEW (the owner: "Still many weaknesses, fix
@@ -115,6 +115,36 @@ describe('a driver whose fleet SeeBuyGet staff stopped, on the home screen', () 
     await mount(onShift({ fleetStopped: FLEET, idHold: HOLD }));
     expect(withText(host, 'button', t('account.id.own.openHeld'))).toBeTruthy();
     expect(text()).not.toContain(said);
+  });
+
+  // 2026-12-09 — F3: a fleet closed, not approved, paused, or out of a paper it must hold — the same note, each in its own words.
+  it.each([
+    ['closed', 'driver.home.fleetClosed'],
+    ['notApproved', 'driver.home.fleetNotApproved'],
+    ['paused', 'driver.home.fleetPaused'],
+    ['lapsed', 'driver.home.fleetLapsed'],
+  ] as const)('their fleet %s: the note names it, in its own words, on a shift and off one', async (why, key) => {
+    const blocked = { company: 'Kilima Logistics', why };
+    const line = `${t(key, FLEET)} ${t('driver.home.notTakingDeliver')}`;
+    expect(notTakingNew({ fleetBlocked: blocked })).toBe('fleet');
+    expect(fleetBlockLine({ fleetBlocked: blocked }, t)).toBe(t(key, FLEET));
+    expect(t(key, FLEET)).toContain('Kilima Logistics');
+    await mount(onShift({ fleetBlocked: blocked }));
+    expect(text()).toContain(t('driver.home.notTakingTitle'));
+    expect(text()).toContain(line);
+    expect(text()).not.toContain(said);
+    await act(async () => {
+      render(null, host);
+    });
+    await mount(offShift({ fleetBlocked: blocked }));
+    expect(text()).toContain(line);
+  });
+
+  it('a stop said first where the server sends both; nothing where it sends neither, or a reason the app does not know', () => {
+    expect(fleetBlockLine({ fleetStopped: FLEET, fleetBlocked: { company: 'Kilima Logistics', why: 'paused' } }, t)).toBe(t('driver.home.fleetStopped', FLEET));
+    expect(fleetBlockLine({}, t)).toBeNull();
+    expect(fleetBlockLine(null, t)).toBeNull();
+    expect(fleetBlockLine({ fleetBlocked: { company: 'Kilima Logistics', why: 'unknown' as never } }, t)).toBeNull();
   });
 });
 

@@ -144,17 +144,27 @@ export const EN_REFUSALS_PEOPLE = {
   'refuse.driver.notFound': 'Driver not found: {did}',
   'refuse.driver.offRoad.stopped': 'SeeBuyGet staff stopped you from driving on {day}: {reason}',
   'refuse.driver.offRoad.fleetStopped': 'your fleet, {company}, is stopped by SeeBuyGet staff — deliver what you carry as usual; nothing new is taken on until it may work again',
+  'refuse.driver.offRoad.fleetClosed': 'your fleet, {company}, has closed its account — deliver what you carry as usual; nothing new is taken on until you join another fleet',
+  'refuse.driver.offRoad.fleetNotApproved': 'your fleet, {company}, is not approved on the network yet — nothing new is taken on until SeeBuyGet has checked its papers',
+  'refuse.driver.offRoad.fleetPaused': 'your fleet, {company}, has paused its account — deliver what you carry as usual; nothing new is taken on until it works again, or you join another fleet',
+  'refuse.driver.offRoad.fleetLapsed': 'a paper your fleet, {company}, must hold has run out — deliver what you carry as usual; nothing new is taken on until its office renews it',
   'refuse.driver.offRoad.opens': 'SeeBuyGet opens in {country} soon: shifts start the day it opens',
   'refuse.driver.offRoad.idHold': 'the national ID on your registration went to somebody else (reference {reference}) — put the number of your own ID card on record, in Settings, and you can drive again',
   'refuse.driver.offRoad.betweenOwn': 'you are not in a fleet — you left {company} on {day}, and a fleet has to offer you a place first',
   'refuse.driver.offRoad.betweenTook': 'you are not in a fleet — {company} took you off on {day}, and a fleet has to offer you a place first',
+  'refuse.driver.offRoad.betweenClosed': 'you are not in a fleet — {company} closed its account on {day}, and a fleet has to offer you a place first',
   // 2026-12-07 — the same reasons said ABOUT the driver, to their office or staff, after the driver's name (a paper's line and
   // the country's opening read the same to both).
   'refuse.driver.offRoadOf.stopped': 'SeeBuyGet staff stopped them from driving on {day}: {reason}',
   'refuse.driver.offRoadOf.fleetStopped': 'their fleet, {company}, is stopped by SeeBuyGet staff — what they carry is still delivered',
+  'refuse.driver.offRoadOf.fleetClosed': 'their fleet, {company}, has closed its account — what they carry is still delivered',
+  'refuse.driver.offRoadOf.fleetNotApproved': 'their fleet, {company}, is not approved on the network yet',
+  'refuse.driver.offRoadOf.fleetPaused': 'their fleet, {company}, has paused its account — what they carry is still delivered',
+  'refuse.driver.offRoadOf.fleetLapsed': 'a paper their fleet, {company}, must hold has run out — what they carry is still delivered',
   'refuse.driver.offRoadOf.idHold': 'the national ID on their registration went to somebody else (reference {reference}) — they drive again once they put the number of their own ID card on record, in their Settings',
   'refuse.driver.offRoadOf.betweenOwn': 'they are not in a fleet — they left {company} on {day}, and a fleet has to offer them a place first',
   'refuse.driver.offRoadOf.betweenTook': 'they are not in a fleet — {company} took them off on {day}, and a fleet has to offer them a place first',
+  'refuse.driver.offRoadOf.betweenClosed': 'they are not in a fleet — {company} closed its account on {day}, and a fleet has to offer them a place first',
 
   // fleet.service.ts — shifts, vehicles, positions
   'refuse.fleet.passNeeded': 'A driver’s badge number on its own hands over nothing. Ask the driver to open “Show my badge” in their app, and scan that, or type the code under it.',

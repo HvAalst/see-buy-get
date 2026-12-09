@@ -162,6 +162,7 @@ export const EN_REFUSALS_DEPARTURES = {
   'refuse.fleetManager.block.status': '{company} is {status} on the network',
   'refuse.fleetManager.block.paused': '{company} has paused its account',
   'refuse.fleetManager.block.stopped': 'SeeBuyGet staff stopped {company}',
+  'refuse.fleetManager.notApprovedYet': '{company} is not approved on the network yet: links and orders wait until SeeBuyGet has checked its papers',
   'refuse.fleetManager.stopNeedsWhy': 'Say why the fleet is stopped: its office is shown your words',
   'refuse.fleetManager.workAgainNeedsWhy': 'Say why the fleet may work again: its office is shown your words',
   'refuse.fleetManager.alreadyStopped': 'This fleet is stopped already',

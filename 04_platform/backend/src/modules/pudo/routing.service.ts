@@ -25,7 +25,7 @@ import { CatchmentService } from './catchment.service';
 import { RoadMapService } from './road-map.service';
 import { BusinessRateService } from './business-rate.service';
 import type { ZonePrice } from './price-card.types';
-import type { BookedRoute, RoadRouteRef } from './border-routes.types';
+import type { BookedRoute, RoadBookedRoute, RoadRouteCard, RoadRouteRef } from './border-routes.types';
 import { BorderRouteService } from './border-route.service';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { haversineKm } from './geo';
@@ -63,6 +63,12 @@ export interface QuoteCarriers {
    * (BorderRouteService.roadCarriedBy). Never for a parcel new to the route — a return or a call-off is one: roadBookable (W5).
    */
   booked?: boolean;
+  /**
+   * 2026-12-09 — the road route the parcel was booked on, with the price card it was booked at (bookedRoadOf): a parcel already
+   * booked is priced from it whatever the route's state now — switched off, given to another fleet — as a booked price is
+   * honoured (the owner: "settle them the same way", F1). Asked only with `booked`, and only between the same two countries.
+   */
+  bookedOn?: RoadBookedRoute;
   /**
    * 2026-11-12 — the sender account it is priced for (a store or a business): where the country's staff gave it a rate of its
    * own (the owner's D3), its contract card prices it on a fixed card, its discount by factors.
@@ -234,6 +240,8 @@ export interface ShipmentQuote {
   border?: { from: string; to: string; departure: string; arrival: string; carrier: string };
   /** 2026-11-23 — priced by a road route between two EU countries (step 3b; P3-2: the sender pays the whole way): the route as it stood. */
   byRoad?: RoadRouteRef;
+  /** 2026-12-09 — on a road route, its price card as priced (per size, at the ends): kept on the parcel it books (F1). Never public. */
+  roadCard?: RoadRouteCard;
   /** 2026-11-24 — on a road route, the pair's charges at its ends (route plan part 9): the zone each end lies in, its group, the charge. */
   roadEnds?: { from?: RoadEndCharge; to?: RoadEndCharge };
 }
@@ -270,15 +278,32 @@ export interface RoadEndCharge {
  * which is how it slipped back in the first time, through a different field than the one that was fixed.
  */
 export type PublicQuoteLeg = Omit<QuoteLeg, 'provision'>;
-export type PublicQuote = Omit<ShipmentQuote, 'rates' | 'flexible' | 'locked'> & { flexible: PublicQuoteLeg; locked: PublicQuoteLeg };
+export type PublicQuote = Omit<ShipmentQuote, 'rates' | 'flexible' | 'locked' | 'roadCard'> & { flexible: PublicQuoteLeg; locked: PublicQuoteLeg };
 
 export function publicQuote(quote: ShipmentQuote): PublicQuote {
-  const { rates: _internal, flexible, locked, ...rest } = quote;
+  const { rates: _internal, flexible, locked, roadCard: _kept, ...rest } = quote;
   const strip = (leg: QuoteLeg): PublicQuoteLeg => {
     const { provision: _cover, ...open } = leg;
     return open;
   };
   return { ...rest, flexible: strip(flexible), locked: strip(locked) };
+}
+
+/**
+ * 2026-12-09 — THE ROAD ROUTE A PARCEL WAS BOOKED ON, WITH THE CARD IT WAS BOOKED AT (F1): what a parcel already booked is priced
+ * from again. Nothing for a parcel on no road route, or booked before its card was kept (the route as it stands prices that one).
+ */
+export function bookedRoadOf(parcel: Pick<Parcel, 'roadRoute' | 'roadCard'>): RoadBookedRoute | undefined {
+  const r = parcel.roadRoute;
+  const c = parcel.roadCard;
+  if (!r || !c?.prices) return undefined;
+  return { ...r, prices: { S: c.prices.S, M: c.prices.M, L: c.prices.L, currency: c.prices.currency }, ...(c.ends ? { ends: { from: { ...c.ends.from }, to: { ...c.ends.to } } } : {}) };
+}
+
+/** …as the carriers a re-price is asked with: `bookedOn` where the parcel kept its card, nothing otherwise. */
+export function bookedOnOf(parcel: Pick<Parcel, 'roadRoute' | 'roadCard'>): Pick<QuoteCarriers, 'bookedOn'> {
+  const bookedOn = bookedRoadOf(parcel);
+  return bookedOn ? { bookedOn } : {};
 }
 
 /*
@@ -508,7 +533,10 @@ export class RoutingService {
     const weighed = Math.round(kg * 100) / 100;
     const dims = parcel.dimensionsCm;
     const size = dims ? classifySize({ ...dims, kg: weighed }) : parcel.size;
-    const quote = this.quoteShipment(agentDid, parcel.destAgentDid, size, dims ? measuredFactor({ ...dims, kg: weighed }) : undefined, { kg: weighed, fragile: parcel.fragile, ...(dims ? { dims } : {}), consumer: true, booked: true });
+    // 2026-12-09 — a booking is honoured (the owner: "settle them the same way"): priced on the card in force when it was booked, and
+    // re-planned — never refused — where its zone was marked not served since, at home as on a road route.
+    const bookedAt = Date.parse(parcel.acceptedAt);
+    const quote = this.quoteShipment(agentDid, parcel.destAgentDid, size, dims ? measuredFactor({ ...dims, kg: weighed }) : undefined, { kg: weighed, fragile: parcel.fragile, ...(dims ? { dims } : {}), consumer: true, booked: true, replan: true, ...(Number.isFinite(bookedAt) ? { at: bookedAt } : {}), ...bookedOnOf(parcel) });
     return { kg: weighed, quote };
   }
 
@@ -525,7 +553,9 @@ export class RoutingService {
     const toCountry = this.agents.countryOf(this.agents.get(destAgentDid));
     const name = (c: string) => catalogueEntry(c)?.name ?? c;
     if (!this.borderRoutes) throw refused('INVALID_STATE', said('refuse.routing.parcelsToAreNotSentFrom', { to: countryName(name(toCountry), toCountry), from: countryName(name(fromCountry), fromCountry) }), { from: fromCountry, to: toCountry });
-    const route = carriers.booked ? this.borderRoutes.roadCarriedBy(fromCountry, toCountry, carriers.at) : this.borderRoutes.roadBookable(fromCountry, toCountry, carriers.at);
+    // 2026-12-09 — a parcel already booked, with the card it was booked at: priced from that, whatever the route's state now (F1).
+    const kept = carriers.booked && carriers.bookedOn && carriers.bookedOn.from === fromCountry && carriers.bookedOn.to === toCountry ? carriers.bookedOn : undefined;
+    const route = kept ?? (carriers.booked ? this.borderRoutes.roadCarriedBy(fromCountry, toCountry, carriers.at) : this.borderRoutes.roadBookable(fromCountry, toCountry, carriers.at));
     if (size === 'HEAVY') throw refused('CARGO_REQUIRES_DEDICATED', said('refuse.routing.aRoadRouteCarriesSmall'));
     const plan = originAgentDid
       ? this.planJourney({ originAgentDid, destAgentDid, weightKg: SIZE_WEIGHT_KG[size], siteKg: carriers.kg, central: route.hubMdpId })
@@ -599,6 +629,7 @@ export class RoutingService {
       flexible: leg,
       locked: leg,
       byRoad: ref,
+      roadCard: { prices: { ...route.prices }, ...(route.ends ? { ends: { from: { ...route.ends.from }, to: { ...route.ends.to } } } : {}) },
       ...(fromEnd || toEnd ? { roadEnds: { ...(fromEnd ? { from: fromEnd } : {}), ...(toEnd ? { to: toEnd } : {}) } } : {}),
     };
   }

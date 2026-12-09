@@ -3,7 +3,7 @@ import { AgentService } from './agent.service';
 import { measuredFactor } from './pudo.config';
 import { ParcelService } from './parcel.service';
 import { Parcel } from './pudo.types';
-import { RoutingService, ShipmentQuote } from './routing.service';
+import { bookedOnOf, RoutingService, ShipmentQuote } from './routing.service';
 import { VendorService } from './vendor.service';
 import { inEnglish, refused, whyOf, type SayWhy } from './notice-words/refuse';
 import { number, said } from './notice-words/say';
@@ -110,14 +110,15 @@ export class DropOffMoveService {
   /**
    * The parcel's own route from the new shop, priced on what it is — as it was priced when it was booked. 2026-12-07 — moved within
    * the country it leaves from, it stays on the road route it was booked on: priced as booked, so a route whose fleet SeeBuyGet staff
-   * stopped since still takes it (the review of W5). Moved to another country, it is a route it was never booked on.
+   * stopped since still takes it (the review of W5). Moved to another country, it is a route it was never booked on. 2026-12-09 —
+   * priced from the route's card it was booked at, whatever the route's state now: switched off, or given to another fleet (F1).
    */
   private quoteFor(parcel: Parcel, toAgentDid: string): ShipmentQuote {
     if (!parcel.destAgentDid) throw refused('INVALID_STATE', said('refuse.dropOffMove.thisParcelHasNoShop'));
     const measured = parcel.dimensionsCm ? measuredFactor({ ...parcel.dimensionsCm, kg: parcel.weightKg }) : undefined;
     const from = parcel.originAgentDid ? this.agents.find(parcel.originAgentDid) : undefined;
     const sameCountry = Boolean(from) && this.agents.countryOf(from!) === this.agents.countryOf(this.agents.get(toAgentDid));
-    return this.routing.quoteShipment(toAgentDid, parcel.destAgentDid, parcel.size, measured, { kg: parcel.weightKg, fragile: parcel.fragile, dims: parcel.dimensionsCm, replan: true, ...(sameCountry ? { booked: true } : {}) });
+    return this.routing.quoteShipment(toAgentDid, parcel.destAgentDid, parcel.size, measured, { kg: parcel.weightKg, fragile: parcel.fragile, dims: parcel.dimensionsCm, replan: true, ...(sameCountry ? { booked: true, ...bookedOnOf(parcel) } : {}) });
   }
 
   private frame(parcel: Parcel, toDid: string, toName: string): Pick<MoveView, 'parcelId' | 'from' | 'to' | 'pays'> {

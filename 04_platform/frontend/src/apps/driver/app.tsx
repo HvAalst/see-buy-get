@@ -88,6 +88,9 @@ export function App() {
       if (key === 'badge-photo') return setBadgePhotoOpen(true);
       if (key === 'load-out') return setLoadOutsOpen(true);
       if (key === 'hand-over') return setHandOverOpen(true);
+      // 2026-12-09 — their fleet closed its account: its notice opens "Your fleet", where another fleet's offer, or riding for
+      // themselves where they may, is (one tap).
+      if (key === 'fleet') return setFleetOpen(true);
       if (key !== 'badge') return;
       actions.go('home');
       setBadgeAsk(Date.now());

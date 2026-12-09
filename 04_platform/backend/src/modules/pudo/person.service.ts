@@ -1072,6 +1072,8 @@ export class PersonService {
     if (!person.mutedAt) {
       person.mutedAt = new Date(now).toISOString();
       this.save(person);
+      // 2026-12-09 — a fleet they own rests with them: its drivers are told (FleetBlockWatch).
+      void this.events?.publish(GlosEvent.Pudo.AccountRestChanged, { personDid, resting: true }, { source: 'pudo' }).catch(() => undefined);
     }
     return person;
   }
@@ -1082,6 +1084,7 @@ export class PersonService {
     if (person.mutedAt) {
       delete person.mutedAt;
       this.save(person);
+      void this.events?.publish(GlosEvent.Pudo.AccountRestChanged, { personDid, resting: false }, { source: 'pudo' }).catch(() => undefined);
     }
     return person;
   }

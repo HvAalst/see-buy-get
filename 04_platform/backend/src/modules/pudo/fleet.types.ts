@@ -16,6 +16,23 @@ import { GeoPoint } from './pudo.types';
 export type FleetManagerStatus = 'DRAFT' | 'KYC_PENDING' | 'APPROVED' | 'ACTIVE' | 'SUSPENDED';
 
 /**
+ * 2026-12-09 — why a fleet's drivers take on nothing new (F3): its account closed, not approved (yet), stopped by SeeBuyGet staff,
+ * paused by its owner, or a paper its company enforces lapsed. FleetManagerService.workBlockOf.
+ */
+export type FleetWorkBlock = 'closed' | 'notApproved' | 'stopped' | 'paused' | 'lapsed';
+
+/** 2026-12-09 — a fleet as another company reads it: its public card (F6, fleet-shown.ts fleetCard). */
+export interface FleetCard {
+  did: string;
+  companyName: string;
+  tradingName?: string;
+  /** Its country, as a two-letter code. */
+  country?: string;
+  /** The kinds of vehicle it runs (bike, motorbike, car, van, truck…), each once. */
+  vehicleKinds: string[];
+}
+
+/**
  * 2026-12-07 — A FLEET STOPPED BY SEEBUYGET STAFF (the owner: "Still many weaknesses, fix them as well", W5): it takes on nothing
  * new — no run declared, no space sold, no new order or partner's order, no line proposed, and nothing new for its drivers — and
  * finishes what it took on before. Its office reads why. Who stopped it is staff's alone: kept beside the fleet in its staff
@@ -761,9 +778,11 @@ export class BadgePhotoStep {
 
 /**
  * `left`, `ended` and `other` are the FLEET's words, said when its office takes a driver off. `own` is nobody's
- * word but the driver's: they left by themselves, from their own sign-in, and no office can write it for them.
+ * word but the driver's: they left by themselves, from their own sign-in, and no office can write it for them. 2026-12-09 —
+ * `closed` is nobody's word either: the fleet's owner closed its account, and the affiliation ended with it (common practice: when
+ * the company account closes, its drivers are free of it). Released at once, or once nothing of the fleet's is left in their hands.
  */
-export type FleetRemovalReason = 'left' | 'ended' | 'other' | 'own';
+export type FleetRemovalReason = 'left' | 'ended' | 'other' | 'own' | 'closed';
 
 /** This driver is off a fleet — which, when and why, kept so the driver can read it and the next fleet starts clean. */
 export class FleetRemoval {

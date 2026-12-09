@@ -60,7 +60,9 @@ interface FleetOfferMade { offerId: string; driverDid: string; fleetDid: string;
 interface FleetOfferClosed { offerId: string; outcome: 'declined' | 'withdrawn'; fleetDid: string; driverDid: string; phoneEnding: string; companyName: string }
 /** A person's parcel withdrawn at a hub, going back to the shop it was handed in at as another parcel (2026-10-27). */
 interface Withdrawn { parcelId: string; returnParcelId: string; hubName: string; shopName: string; amount: number; currency: string }
-interface DriverLeftFleet { driverDid: string; driverName: string; fleetDid: string; companyName: string; reason: 'left' | 'ended' | 'other' | 'own'; note?: string; /** The runs they came off, when it was they who left. */ runs?: string[] }
+/** 2026-12-09 — a claim that lapsed: a bag (by its code) or a load (by its code, and its id), and who had claimed it. */
+interface ClaimLapsed { what: 'bag' | 'load'; code: string; driverDid: string; driverName?: string; managerDid?: string; claimedAt: string; hours: number; freightId?: string }
+interface DriverLeftFleet { driverDid: string; driverName: string; fleetDid: string; companyName: string; reason: 'left' | 'ended' | 'other' | 'own' | 'closed'; note?: string; /** The runs they came off, when it was they who left. */ runs?: string[] }
 
 const OFFER_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "8 Oct" — the day an offer lapses, as a person reads it. */
@@ -685,6 +687,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     this.events.subscribe<FleetOfferClosed>(GlosEvent.Pudo.FleetOfferClosed, (e) => this.onFleetOfferClosed(e.payload));
     // A fleet took a driver off: the driver learns it, and why, from us — not from a refused shift tomorrow morning.
     this.events.subscribe<DriverLeftFleet>(GlosEvent.Pudo.DriverLeftFleet, (e) => this.onDriverLeftFleet(e.payload));
+    // 2026-12-09 — a claim on a bag or a load lapsed: its driver and their office hear it went back on the board.
+    this.events.subscribe<ClaimLapsed>(GlosEvent.Pudo.ClaimLapsed, (e) => this.onClaimLapsed(e.payload));
     // The office chose a vehicle for a driver. It started nothing, so the driver has to hear of it to start.
     this.events.subscribe<{ driverDid: string; plate: string; vehicleClass: string }>(GlosEvent.Pudo.DriverVehicleSuggested, (e) => this.onVehicleSuggested(e.payload));
     // 2026-12-03 — a fleet vehicle's sticker: a shift started by it on a vehicle not on the driver's list, or typing its plate closed.
@@ -1563,6 +1567,32 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     }
   }
 
+  /**
+   * 2026-12-09 — A CLAIM THAT LAPSED (common practice: a reservation released is told to whoever held it). The driver: it went back
+   * on the board, and how to carry it still — Market, one tap away. Their fleet's office: which of its drivers, and which bag or load.
+   * One notice per lapse, by the claim's own moment in the tag; never anybody else's name.
+   */
+  private async onClaimLapsed(p: ClaimLapsed): Promise<void> {
+    const tag = `claim-lapsed:${p.what}:${p.code}:${p.claimedAt}`;
+    const data = { code: p.code, what: p.what, ...(p.freightId ? { freightId: p.freightId } : {}) };
+    await this.tell(p.driverDid, {
+      kind: 'freight_problem',
+      ...noticeOf(said(p.what === 'bag' ? 'dispatch2.claimLapsed.bag.title' : 'dispatch2.claimLapsed.load.title', { code: p.code }), said('dispatch2.claimLapsed.body', { hours: p.hours })),
+      link: '/?go=board',
+      tag,
+      data,
+    });
+    if (!p.managerDid) return;
+    const driver = p.driverName ?? said('dispatch.theDriver');
+    await this.tell(p.managerDid, {
+      kind: 'freight_problem',
+      ...noticeOf(said(p.what === 'bag' ? 'dispatch2.claimLapsed.office.bag.title' : 'dispatch2.claimLapsed.office.load.title', { driver, code: p.code }), said('dispatch2.claimLapsed.office.body', { hours: p.hours })),
+      link: '/?go=drivers',
+      tag,
+      data: { ...data, driverDid: p.driverDid },
+    });
+  }
+
   private async onFreightHandedBack(payload: { freightId: string; code: string; driverName?: string; reason: string; posterDid?: string; managerDid?: string; destLabel?: string }): Promise<void> {
     const handedBack = noticeOf(
       said('dispatch.handedBack.title', { code: payload.code }),
@@ -2145,6 +2175,18 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
    * learn it from a roster that is one shorter.
    */
   private async onDriverLeftFleet(p: DriverLeftFleet): Promise<void> {
+    // 2026-12-09 — THE FLEET CLOSED ITS ACCOUNT: the driver is free of it, and told what is still theirs and how to drive again
+    // (another fleet's offer, or for themselves where they may, under "Your fleet"). Nobody to tell at a fleet that is closed.
+    if (p.reason === 'closed') {
+      await this.tell(p.driverDid, {
+        kind: 'roster_changed',
+        ...noticeOf(said('dispatch2.driverLeft.closed.title', { company: p.companyName }), said('dispatch2.driverLeft.closed.body')),
+        link: '/?go=fleet',
+        tag: `driver:${p.driverDid}:removed`,
+        data: { fleetDid: p.fleetDid, closed: true },
+      });
+      return;
+    }
     if (p.reason === 'own') {
       // THE DRIVER LEFT. Nobody took them off, and neither notice says somebody did. The office is told what it now
       // has to do — the runs with nobody on them — because it was not asked and may not be looking.

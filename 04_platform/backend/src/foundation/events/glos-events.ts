@@ -98,6 +98,12 @@ export const GlosEvent = {
     // 2026-12-07 — staff stopped a fleet, or let it work again: its office told why, its drivers that it is stopped (never why).
     FleetStopped: 'pudo.fleet_stopped',
     FleetWorksAgain: 'pudo.fleet_works_again',
+    // 2026-12-09 — a fleet's owner closed its account: its drivers are released and told (FleetBlockWatch).
+    FleetClosed: 'pudo.fleet_closed',
+    // 2026-12-09 — a person muted their account, or woke it: whatever they own rests or works again (FleetBlockWatch tells drivers).
+    AccountRestChanged: 'pudo.account_rest_changed',
+    // 2026-12-09 — a bag or a load claimed and never collected went back on the board: its driver and their office are told.
+    ClaimLapsed: 'pudo.claim_lapsed',
     // 2026-12-09 — staff stopped a shop or a hub from taking new work, or let it work again (S3): the place told why, never who.
     SiteStopped: 'pudo.site_stopped',
     SiteWorksAgain: 'pudo.site_works_again',

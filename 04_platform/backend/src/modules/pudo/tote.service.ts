@@ -7,6 +7,7 @@ import { graiFromScan } from '../../foundation/gs1/gs1';
 import { BAG_CAPACITY_UNITS, SIZE_UNITS, SIZE_WEIGHT_KG, TOTE_CODE_PREFIX } from './pudo.config';
 import { capacityOf } from './hub-level';
 import { ParcelSize, Tote, ToteHaul, ToteHaulPart } from './pudo.types';
+import type { RoadRouteRef } from './border-routes.types';
 import type { Step } from './observed-at';
 import type { UnitHold } from './tamper.types';
 import { refused } from './notice-words/refuse';
@@ -373,8 +374,11 @@ export class ToteService {
     return this.save(tote);
   }
 
-  /** A driver claims an available bag (reserves it for pickup). */
-  markClaimed(code: string, driverDid: string): Tote {
+  /**
+   * A driver claims an available bag (reserves it for pickup). 2026-12-09 — `road`: the road route it crosses as it stood at the
+   * claim, kept with the claim, so the claim stands whatever staff do to the route meanwhile (F2).
+   */
+  markClaimed(code: string, driverDid: string, road?: RoadRouteRef, now: number = Date.now()): Tote {
     const tote = this.requireByCode(code);
     if (tote.status !== 'available') throw refused('INVALID_STATE', said('refuse.tote.bagIsNotAvailableTo', { code, status: codeSaid('bag', tote.status) }));
     // 2026-11-02 — a bag held for room at its hub is offered to nobody, so nobody takes it.
@@ -383,6 +387,9 @@ export class ToteService {
     if (tote.waitsForRoom) throw refused('BAG_WAITS_FOR_ROOM', said('refuse.tote.bagWaitsForRoomAt', { code, hubName: tote.waitsForRoom.hubName }), { hubId: tote.waitsForRoom.hubId });
     tote.status = 'claimed';
     tote.claimedBy = driverDid;
+    tote.claimedAt = new Date(now).toISOString(); // the no-show clock starts (DispatchService.releaseNoShowBags)
+    if (road) tote.roadClaimedOn = { from: road.from, to: road.to, hubMdpId: road.hubMdpId, hubName: road.hubName, fleetDid: road.fleetDid, fleetName: road.fleetName };
+    else delete tote.roadClaimedOn;
     return this.save(tote);
   }
 
@@ -428,6 +435,8 @@ export class ToteService {
     tote.destinationNodeId = nextId;
     tote.destinationLabel = nextLabel;
     tote.claimedBy = undefined;
+    tote.claimedAt = undefined;
+    tote.roadClaimedOn = undefined; // its leg is over: the next leg is claimed afresh, on the route as it stands then (F2)
     tote.carriedBy = undefined;
     tote.haul = undefined;
     tote.waitsForRoom = undefined;
@@ -443,8 +452,10 @@ export class ToteService {
   takeOver(code: string, toDriverDid: string, toBadgeId: string | undefined, part?: ToteHaulPart): Tote {
     const tote = this.requireByCode(code);
     if (tote.status !== 'claimed' && tote.status !== 'in_transit') throw refused('INVALID_STATE', said('refuse.tote.bagIsNobodyIsCarrying', { code, status: codeSaid('bag', tote.status) }));
-    if (tote.status === 'claimed') tote.claimedBy = toDriverDid;
-    else {
+    if (tote.status === 'claimed') {
+      tote.claimedBy = toDriverDid;
+      tote.claimedAt = new Date().toISOString(); // the one taking over has their own time to collect it (releaseNoShowBags)
+    } else {
       tote.carriedBy = toDriverDid;
       if (tote.claimedBy) tote.claimedBy = toDriverDid;
       if (toBadgeId) tote.locationId = `bus:${toBadgeId}`;
@@ -462,6 +473,9 @@ export class ToteService {
     // and the bag's contents may all differ, so their price must be struck fresh rather than inherited.
     tote.haul = undefined;
     tote.claimedBy = undefined;
+    // 2026-12-09 — and the road route it was claimed on: the next claim is asked on the route as it stands then (F2).
+    tote.roadClaimedOn = undefined;
+    tote.claimedAt = undefined;
     return this.save(tote);
   }
 
@@ -502,6 +516,8 @@ export class ToteService {
     tote.filledReceivedAt = undefined;
     tote.availableAt = undefined;
     tote.claimedBy = undefined;
+    tote.claimedAt = undefined;
+    tote.roadClaimedOn = undefined;
     tote.carriedBy = undefined; // it is off the vehicle — see Tote.carriedBy
     // Round 36 — received and opened: its closing is over (kept by BagClosureService); the bag is used again.
     tote.closedWith = undefined;

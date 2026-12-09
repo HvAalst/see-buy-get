@@ -8,7 +8,7 @@ import type { OffPlanReason, OffPlanStep } from './route-plan.types';
 import type { NowWithView } from './now-with.types';
 import { FxRate } from '../../foundation/money/fx.service';
 import { BorderCrossing, UnionPassage } from './country';
-import type { RoadRouteRef } from './border-routes.types';
+import type { RoadRouteCard, RoadRouteRef } from './border-routes.types';
 import { UnitHold } from './tamper.types';
 import { ApiHideProperty } from '@nestjs/swagger';
 import type { FormerName, NameRefused } from './former-names';
@@ -1239,6 +1239,20 @@ export class Tote {
    */
   loadedFrom?: string;
   /**
+   * 2026-12-09 — THE ROAD ROUTE A BAG WAS CLAIMED ON, as it stood then: its two countries, its central hub and the fleet whose driver
+   * claimed it (the owner: "settle them the same way", F2 — committed work goes on). While the claim stands the bag keeps that fleet:
+   * staff switching the route off, or giving it to another fleet, leave this claim to be loaded and carried as taken. Gone with the
+   * claim (dropped, passed on, emptied).
+   */
+  @ApiHideProperty()
+  roadClaimedOn?: RoadRouteRef;
+  /**
+   * 2026-12-09 — when the claim was made: a bag claimed and never collected goes back on the board once BAG_CLAIM_NOSHOW_H have
+   * passed (DispatchService.releaseNoShowBags), as a load reserved and never picked up does. Gone with the claim.
+   */
+  @ApiHideProperty()
+  claimedAt?: string;
+  /**
    * A SHOP bag, published by the shopkeeper's SEAL and by nothing else. A hub bag has no seal step, so the
    * dispatch sweep publishes it the moment it is full or aged; a shop bag that the sweep published behind
    * the counter would advertise a bag still open on the floor — and lock the shop out of the completeness
@@ -2076,6 +2090,13 @@ export class Parcel {
   withinUnion?: UnionPassage & { saidNoneAt: string };
   /** 2026-11-23 — booked on a road route between two EU countries (step 3b): the route, its central hub and its fleet, as they stood. */
   roadRoute?: RoadRouteRef;
+  /**
+   * 2026-12-09 — the road route's price card as it was booked on (its price per size, its charges at the ends): what the parcel is
+   * priced from again when weighed at its counter or moved within its sending country, whatever has become of the route since (F1).
+   * Absent on a parcel booked before it was kept: then the route as it stands prices it, as before.
+   */
+  @ApiHideProperty()
+  roadCard?: RoadRouteCard;
   /** Round 13 — the shop that took it in saw its commercial invoice in the pouch: when, and which shop. */
   papersSeen?: { at: string; by: string };
   /** The sister that SOLD this shipment: it collected the price and carries the cost of every leg, so a

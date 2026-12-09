@@ -42,6 +42,8 @@ export class FleetOverflowController {
   @Post('fleet/managers/:did/partners')
   invite(@Param('did') did: string, @Body() dto: InvitePartnerDto, @Actor() actor: IntrospectionResult): PartnerInviteIssued {
     const fleet = this.fleetActs(did, actor);
+    // 2026-12-09 — no business before vetting: a fleet not approved yet names no partner, refused by its name (F5).
+    this.managers.assertApproved(did);
     return this.partners.invite({ fleetDid: did, fleetName: fleet.name }, dto, this.person(actor, fleet.name));
   }
 
@@ -49,6 +51,8 @@ export class FleetOverflowController {
   @Post('fleet/managers/:did/partners/link')
   link(@Param('did') did: string, @Body() dto: LinkContractDto, @Actor() actor: IntrospectionResult): FleetPartnershipView {
     const fleet = this.fleetActs(did, actor);
+    // 2026-12-09 — …nor links as one: refused before the code is tried, so no wrong try is counted against it (F5).
+    this.managers.assertApproved(did);
     return this.partners.view(this.partners.link({ fleetDid: did, fleetName: fleet.name }, dto.code, this.person(actor, fleet.name)));
   }
 
@@ -56,6 +60,7 @@ export class FleetOverflowController {
   @Post('fleet/managers/:did/partners/:partnershipId/invite')
   reissue(@Param('did') did: string, @Param('partnershipId') partnershipId: string, @Actor() actor: IntrospectionResult): PartnerInviteIssued {
     this.fleetActs(did, actor);
+    this.managers.assertApproved(did); // 2026-12-09 — F5, as naming one
     return this.partners.reissue(did, partnershipId);
   }
 

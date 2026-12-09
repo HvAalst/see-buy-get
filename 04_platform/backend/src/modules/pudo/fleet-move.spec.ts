@@ -35,6 +35,8 @@ import { PersonService } from './person.service';
 import { AccountService } from './account.service';
 import { OtpService } from './otp.service';
 import { FleetMoveService } from './fleet-move.service';
+import { FleetBlockWatch } from './fleet-block-watch.service';
+import { PayeeStandingRegistrar } from './payee-standing';
 import { takeOffVehicle } from './vehicle-take-off';
 import { FleetOfferService, MAX_OFFERS_PER_DAY, OFFER_DAYS } from './fleet-offer.service';
 import { ownerDrivers } from './handle-directory.service';
@@ -115,6 +117,8 @@ describe('a driver changing fleet', () => {
   let notes: ConsignmentNoteService;
   let notifications: NotificationService;
   let events: EventBus;
+  let payouts: PayoutService;
+  let presence: PresenceService;
   let moduleOtp: () => OtpService;
   let accounts: () => AccountService;
 
@@ -163,6 +167,8 @@ describe('a driver changing fleet', () => {
     offers = moduleRef.get(FleetOfferService);
     notifications = moduleRef.get(NotificationService);
     events = moduleRef.get(EventBus);
+    payouts = moduleRef.get(PayoutService);
+    presence = moduleRef.get(PresenceService);
     moduleOtp = () => moduleRef.get(OtpService);
     accounts = () => moduleRef.get(AccountService);
     const none = {} as never;
@@ -1335,6 +1341,90 @@ describe('a driver changing fleet', () => {
   });
 
   /* ------------------------------------------------------------------ who is told -- */
+
+  /**
+   * 2026-12-09 — A FLEET WHOSE ACCOUNT CLOSES RELEASES ITS DRIVERS (common practice: when the company account closes, the affiliation
+   * ends): one with nothing of its in their hands at once, one finishing a load once it is delivered — work already taken goes on to
+   * the end. Each is told, and stands between fleets as one taken off does: free to say yes to another fleet's offer, or to ride for
+   * themselves where the country allows. Only a closed account releases: a paused, lapsed or unapproved fleet keeps its drivers.
+   */
+  describe('a fleet whose account closes releases its drivers', () => {
+    it('releases a driver with nothing in hand at once and one with a load once it is delivered, each told, free to join another', async () => {
+      const kilima = aFleet('Kilima Logistics');
+      const watch = new FleetBlockWatch(managers, drivers, events, notifications, moves);
+      const free = aDriver(kilima.did);
+      const busy = aDriver(kilima.did);
+      const at = { lat: -1.2, lng: 36.8 };
+      const vendor = vendors.register({ name: `Shipper ${++seq}` });
+      vendors.topUp(vendor.vendorId, 500);
+      const f = dispatch.registerFreight({ description: 'Machinery', pickupLocation: at, pickupLabel: 'Depot', destLabel: 'Site', destLocation: at, weightKg: 200, packaging: 'palletised', shipperDid: vendor.vendorId });
+      fleet.couple(busy.driver.did, busy.truck.vehicleId);
+      dispatch.assign(f.freightId, busy.driver.did, { managerDid: kilima.did });
+
+      managers.forgetOwner(kilima.did);
+      await settle();
+      // Nothing in hand: released at once, between fleets, said as what happened — never "took you off".
+      const gone = drivers.get(free.driver.did);
+      expect(gone.managerDid).toBeUndefined();
+      expect(gone.removedFrom).toMatchObject({ fleetDid: kilima.did, companyName: 'Kilima Logistics', reason: 'closed' });
+      expect(gone.removedFrom).not.toHaveProperty('by');
+      expect(gone.removedFrom).not.toHaveProperty('note');
+      expect(drivers.canOperate(free.driver.did)).toBe(false);
+      expect(drivers.offRoadReasons(free.driver.did)[0]).toMatch(/^you are not in a fleet — Kilima Logistics closed its account on .+, and a fleet has to offer you a place first$/);
+      const told = notifications.inboxFor(free.driver.did).filter((n) => n.kind === 'roster_changed');
+      expect(told).toEqual([expect.objectContaining({ title: 'Kilima Logistics closed its account: you no longer drive for it', link: '/?go=fleet', data: { fleetDid: kilima.did, closed: true } })]);
+      expect(told[0].body).toBe('Your trips, papers and ratings stay yours. To drive again, say yes to another fleet’s offer of a place, or ride for yourself where you may: open “Your fleet” in the app.');
+      // Released, they are not also told the fleet closed as one still finishing is.
+      expect(notifications.inboxFor(free.driver.did).filter((n) => n.kind === 'fleet_stop')).toEqual([]);
+      // A load in hand: kept on to finish it, told the fleet closed, and nothing new.
+      expect(drivers.get(busy.driver.did).managerDid).toBe(kilima.did);
+      expect(fleet.takesNew(busy.driver.did)).toBe(false);
+      expect(notifications.inboxFor(busy.driver.did).filter((n) => n.kind === 'fleet_stop')).toEqual([expect.objectContaining({ title: 'Kilima Logistics has closed its account', data: { fleetDid: kilima.did, stopped: true, blocked: 'closed' } })]);
+      // Looked at again before it is delivered: nothing changes.
+      watch.check(kilima.did);
+      expect(drivers.get(busy.driver.did).managerDid).toBe(kilima.did);
+      // Delivered: released by the delivery itself — no wait for the clock's look — their shift ended with it.
+      dispatch.pickupFreight(f.freightId, busy.driver.did, { confirmed: requiredLoadKeys(f), securementPhotoId: photoBy(busy.driver.did) });
+      dispatch.deliverFreight(f.freightId, busy.driver.did, { confirmed: requiredUnloadKeys(), receiverName: 'Wanjiru at the gate', podPhotoId: photoBy(busy.driver.did) });
+      await settle();
+      expect(drivers.get(busy.driver.did).managerDid).toBeUndefined();
+      expect(drivers.get(busy.driver.did).removedFrom).toMatchObject({ fleetDid: kilima.did, reason: 'closed' });
+      expect(fleet.activeForDriver(busy.driver.did)).toBeUndefined();
+      expect(watch.sweep()).toBe(0); // nobody is told the fleet closed twice
+      expect(watch.releaseClosed()).toBe(0); // and nobody is released twice
+      expect(notifications.inboxFor(busy.driver.did).map((n) => n.title)).toContain('Kilima Logistics closed its account: you no longer drive for it');
+      // What they did for it stays its.
+      expect(dispatch.fleetJobsPage(kilima.did, (x) => x, {} as never).items.map((r) => r.freightId)).toEqual([f.freightId]);
+      // …and is paid under its contract: earned by the fleet, held on its books for its final settlement, never sent by the run.
+      const registrar = new PayeeStandingRegistrar(payouts, agents, presence, entities, managers);
+      registrar.onModuleInit();
+      expect(owedTo(kilima.did)).toBeGreaterThan(0);
+      const held = 'Kilima Logistics closed its account: what it is owed stays on the books for its final settlement';
+      expect(registrar.reasonNotToPay(kilima.did)).toBe(held);
+      const run = payouts.runFor(entities.requireForJurisdiction('KE').entityId);
+      expect(run.skipped).toContainEqual({ payeeDid: kilima.did, reason: held });
+      expect(run.raised.map((p) => p.payeeDid)).not.toContain(kilima.did);
+      expect(owedTo(kilima.did)).toBeGreaterThan(0);
+      // Free to say yes to another fleet's offer.
+      const pwani = aFleet('Pwani Haulage');
+      expect(joins(pwani.did, free).driver.managerDid).toBe(pwani.did);
+      // A fleet that works is paid as before.
+      expect(registrar.reasonNotToPay(pwani.did)).toBeNull();
+    });
+
+    it('only a closed account releases: a working, unapproved or stopped fleet keeps every driver', () => {
+      const kilima = aFleet('Kilima Logistics');
+      const d = aDriver(kilima.did);
+      expect(moves.releaseFromClosed(kilima.did)).toEqual({ released: [], finishing: [] });
+      managers.get(kilima.did).status = 'KYC_PENDING';
+      expect(moves.releaseFromClosed(kilima.did)).toEqual({ released: [], finishing: [] });
+      managers.get(kilima.did).status = 'ACTIVE';
+      managers.stopFleet(kilima.did, 'Checks.', 'Brian');
+      expect(moves.releaseFromClosed(kilima.did)).toEqual({ released: [], finishing: [] });
+      expect(drivers.get(d.driver.did).managerDid).toBe(kilima.did);
+      expect(moves.releaseFromClosed('did:glos:nobody')).toEqual({ released: [], finishing: [] });
+    });
+  });
 
   describe('who is told', () => {
     it('tells the fleet they joined who it is, and the fleet they left what it keeps — never where they went', async () => {

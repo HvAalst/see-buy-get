@@ -78,6 +78,8 @@ export class CarriageContractService {
     const c = this.requireForFleet(fleetDid, contractId);
     if (c.status !== 'active') throw refused('INVALID_STATE', said('refuse.contract.thisContractHasEndedRecord'));
     if (c.shipper.entityId) throw refused('INVALID_STATE', said('refuse.contract.hasAlreadyLinkedThisContract', { name: c.shipper.name }));
+    // 2026-12-09 — no business before vetting: a fleet not approved yet sends no link code, refused by its name (F5).
+    this.managers?.assertApproved?.(c.fleetDid);
     const code = Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
     const expiresAt = new Date(now + CONTRACT_INVITE_DAYS * 86_400_000).toISOString();
     c.invite = { codeHash: hashCode(code), expiresAt, issuedAt: new Date(now).toISOString() };
@@ -103,6 +105,8 @@ export class CarriageContractService {
       this.misses.set(entity.entityId, fresh ? { since: now, count: 1 } : { since: recent!.since, count: recent!.count + 1 });
       throw refused('NOT_FOUND', said('refuse.contract.thatCodeDoesNotMatch'), { field: 'code' });
     }
+    // 2026-12-09 — a fleet not approved (or no longer active) is linked by nobody: refused by its name, the code kept for later (F5).
+    this.managers?.assertApproved?.(c.fleetDid);
     delete c.invite;
     c.shipper = { name: entity.name.slice(0, 120), entityId: entity.entityId, linkedAt: new Date(now).toISOString(), linkedBy: by };
     this.contracts.set(c.contractId, c);
@@ -128,6 +132,7 @@ export class CarriageContractService {
    */
   async accept(entity: { entityId: string; name: string }, contractId: string, by: string, now = Date.now()): Promise<CarriageContract> {
     const c = this.requireOffered(entity.entityId, contractId);
+    this.managers?.assertApproved?.(c.fleetDid); // 2026-12-09 — F5, as a code's link
     delete c.invite;
     c.shipper = { name: entity.name.slice(0, 120), entityId: entity.entityId, linkedAt: new Date(now).toISOString(), linkedBy: by };
     this.contracts.set(c.contractId, c);
@@ -205,6 +210,8 @@ export class CarriageContractService {
    */
   orderable(c: CarriageContract, deliverOn: string): ContractRef {
     if (c.status !== 'active') throw refused('INVALID_STATE', said('refuse.contract.theContractWithHasEnded', { fleetName: c.fleetName }), { field: 'contractId' });
+    // 2026-12-09 — and never to a fleet not approved, or no longer active: no business before vetting (F5).
+    this.managers?.assertApproved?.(c.fleetDid);
     // 2026-12-07 — the contract stands, but its fleet takes on nothing new while SeeBuyGet staff have it stopped (W5).
     if (this.managers?.isStopped(c.fleetDid)) throw refused('CARRIER_NOT_TRADING', said('refuse.contract.fleetStopped', { fleetName: c.fleetName }), { field: 'contractId' });
     if (c.startsOn && deliverOn < c.startsOn) throw refused('INVALID_INPUT', said('refuse.contract.theContractStartsOn', { startsOn: day(c.startsOn, c.startsOn) }), { field: 'deliverOn' });

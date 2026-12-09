@@ -721,6 +721,14 @@ describe('a driver who left their fleet by themselves', () => {
     }
   });
 
+  // 2026-12-09 — a fleet whose account closed released them: neither "you left" nor "they took you off", and nothing in its mouth.
+  it('released because their fleet closed its account: said so, with both ways on for one who may ride for themselves', () => {
+    expect(removedLine({ reason: 'closed', companyName: 'Kilima Logistics' }, '11 Oct', t)).toBe('Kilima Logistics closed its account on 11 Oct, so you no longer drive for it.');
+    expect(removalWords({ reason: 'closed' }, t)).toBe('Your trips, papers and rating stay yours. You cannot start a shift until a fleet offers you a place.');
+    expect(removalWords({ reason: 'closed', note: 'left over' }, t)).not.toMatch(/left over|They say/);
+    expect(removalWords({ reason: 'closed' }, t, true)).toBe(t('driver.fleet.removedNextAlone'));
+  });
+
   it('is told what the office was told — and which runs now need somebody else', () => {
     expect(leftDetail([], t)).toBe('Their office has been told.');
     expect(leftDetail(['Nairobi – Nakuru'], t)).toBe('Their office has been told, and that the Nairobi – Nakuru run needs another driver.');

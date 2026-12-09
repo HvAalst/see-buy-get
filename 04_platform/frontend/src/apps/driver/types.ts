@@ -50,8 +50,11 @@ export interface DriverRecord {
    * A fleet took them off and nobody has taken them on: they are between fleets, and cannot start a shift until a
    * fleet offers them a place. Who, when, and the reason the fleet gave.
    */
-  /** `own`: they left by themselves. The other three are the fleet's words, from when its office took them off. */
-  removedFrom?: { fleetDid: string; companyName: string; reason: 'left' | 'ended' | 'other' | 'own'; note?: string; at: string };
+  /**
+   * `own`: they left by themselves. `closed` (2026-12-09): the fleet's account closed, which released them. The other three are the
+   * fleet's words, from when its office took them off.
+   */
+  removedFrom?: { fleetDid: string; companyName: string; reason: 'left' | 'ended' | 'other' | 'own' | 'closed'; note?: string; at: string };
   /** Light is a bicycle or a motorcycle: cleared with no check, and so able to ride for themselves at once. */
   registry?: 'light' | 'heavy';
   /** FP4 — a renewed licence they sent, not yet checked. Its date is their reading and switches nothing on. */
@@ -93,7 +96,16 @@ export interface DriverRecord {
    * collect what they claimed before; nothing new is taken. Only the company is sent here: staff's words go to the fleet office.
    */
   fleetStopped?: { company: string };
+  /**
+   * 2026-12-09 — or it has closed its account, is not approved yet, has paused its account, or a paper it must hold ran out (F3):
+   * the same rule as a stop — shifts still start, what they carry and claimed before is theirs to finish, nothing new is taken.
+   * Only the company and which of the four are sent.
+   */
+  fleetBlocked?: { company: string; why: FleetBlock };
 }
+
+/** 2026-12-09 — why a driver's fleet takes nothing new, besides a stop by SeeBuyGet staff (F3). */
+export type FleetBlock = 'closed' | 'notApproved' | 'paused' | 'lapsed';
 
 /** R5 — one row of the driver jobs + earnings register (a claimed freight haul). No buyer identity. */
 export interface DriverJobRow {

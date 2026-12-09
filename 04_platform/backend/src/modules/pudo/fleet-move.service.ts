@@ -164,6 +164,42 @@ export class FleetMoveService {
   }
 
   /**
+   * 2026-12-09 — A FLEET'S ACCOUNT CLOSED: ITS DRIVERS ARE FREE OF IT (the owner: "settle them the same way"; common practice: when
+   * the company account closes, the affiliation ends). Each driver with nothing of the fleet's left in their hands — no load, bag,
+   * parcel, or run still to go — is released at once: a shift with nothing aboard ends, they are between fleets (removedFrom, reason
+   * `closed`), their sign-in names no fleet, and they are told (DriverLeftFleet). One with work in hand finishes it first — work
+   * already taken goes on to the end — and is released by the next call once it is done (FleetBlockWatch asks again on its sweep).
+   * Nothing for a fleet that is not closed.
+   */
+  releaseFromClosed(fleetDid: string, now: number = Date.now()): { released: string[]; finishing: string[] } {
+    const released: string[] = [];
+    const finishing: string[] = [];
+    let company: string;
+    try {
+      const m = this.managers.get(fleetDid);
+      if (m.status !== 'SUSPENDED') return { released, finishing };
+      company = m.companyName;
+    } catch {
+      return { released, finishing };
+    }
+    const at = new Date(now).toISOString();
+    for (const d of this.drivers.list({ managerDid: fleetDid })) {
+      if (this.inHandSaid(d.did, now).length) {
+        finishing.push(d.did);
+        continue;
+      }
+      if (this.fleet.activeForDriver(d.did)) this.fleet.uncouple(d.did);
+      const left = this.drivers.leaveFleet(d.did, { fleetDid, companyName: company, reason: 'closed', at });
+      this.repoint(d.did, undefined);
+      void this.events
+        .publish(GlosEvent.Pudo.DriverLeftFleet, { driverDid: d.did, driverName: left.displayName, fleetDid, companyName: company, reason: 'closed' }, { source: 'pudo' })
+        .catch(() => undefined);
+      released.push(d.did);
+    }
+    return { released, finishing };
+  }
+
+  /**
    * THE DRIVER LEAVES, BY THEMSELVES. Their own decision about who they drive for, from their own sign-in.
    *
    * TWO CONDITIONS AND NO THIRD: their shift has ended, and nothing is in their hands — a load, a bag, parcels handed

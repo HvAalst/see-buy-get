@@ -203,6 +203,17 @@ export class RoadRouteRef {
   @ApiProperty() fleetName: string;
 }
 
+/**
+ * 2026-12-09 — THE ROAD ROUTE'S PRICE CARD AS A PARCEL WAS BOOKED ON IT (the owner: "settle them the same way" — a booked price is
+ * honoured): its price per size and its charges at the ends, kept on the parcel, so a parcel weighed at its counter or moved within
+ * its sending country is priced from the card it was booked on, whatever has become of the route since (switched off, given to
+ * another fleet, its fleet stopped by SeeBuyGet staff).
+ */
+export class RoadRouteCard {
+  @ApiProperty({ type: BookedPrices }) prices: BookedPrices;
+  @ApiPropertyOptional({ type: 'object', additionalProperties: true }) ends?: { from: Record<string, number>; to: Record<string, number> };
+}
+
 /** …and with its price per size, for the quote. */
 export interface RoadBookedRoute extends RoadRouteRef {
   prices: { S: number; M: number; L: number; currency: string };

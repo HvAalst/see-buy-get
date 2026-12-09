@@ -7,7 +7,7 @@ import { join } from 'path';
 import { AgentService } from './agent.service';
 import { MdpService } from './mdp.service';
 import { BagClosureService } from './bag-closure.service';
-import { RoutingService } from './routing.service';
+import { RoutingService, publicQuote } from './routing.service';
 import { CorridorService } from './corridor.service';
 import { ShelfService } from './shelf.service';
 import { VendorService } from './vendor.service';
@@ -36,7 +36,7 @@ import { FleetManagerService } from './fleet-manager.service';
 import { GazetteerGeocoder, GEOCODER } from './geocoder';
 import { HeuristicRouter, ROUTER } from './router';
 import { countryOfSite, crossingsOn, requireCountryCode, unionPassageOn } from './country';
-import { BORDER_DWELL_H, NETWORK_JURISDICTION } from './pudo.config';
+import { BAG_CLAIM_NOSHOW_H, BORDER_DWELL_H, NETWORK_JURISDICTION } from './pudo.config';
 import { DigitalTwinService } from '../m7/digital-twin.service';
 import { TrackingService } from '../m4/tracking.service';
 import { TrackingContextService } from '../m4/tracking-context.service';
@@ -56,6 +56,8 @@ import { LedgerService } from '../../foundation/ledger/ledger.service';
 import { InMemoryLedgerAdapter } from '../../foundation/ledger/in-memory-ledger.adapter';
 import { LEDGER_ADAPTER } from '../../foundation/ledger/ledger.types';
 import { EventBus } from '../../foundation/events/event-bus.service';
+import { GlosEvent } from '../../foundation/events/glos-events';
+import { HubCutOffSweeper } from './hub-cut-off.sweeper';
 import { PayeeStandingRegistrar } from './payee-standing';
 import { PartnerLedgerService } from './partner-ledger.service';
 import { PaymentHubService } from '../../foundation/payment-hub/payment-hub.service';
@@ -1111,7 +1113,9 @@ describe('crossing a border', () => {
       // a parcel NOT booked yet (a store's quote, held an hour) is asked again as a new booking: refused.
       const until = new Date(Date.now() + 200 * 86_400_000).toISOString().slice(0, 10);
       agents.setTools(from.did, { equipment: ['HTR'], scale: { maxKg: 30, approved: true, stampedUntil: until, certificateRef: photoBy(from.did) }, labelPrinter: false, cctv: false }, 'test');
-      expect(routing.weighedAtCounter(parcels.get(bookedBefore), from.did, 3)).toMatchObject({ kg: 3, quote: { byRoad: { fleetDid: balkan.did } } });
+      // 2026-12-09 — on the card it was booked on (F1): this parcel's quote was made before the test named the route's fleet, so it
+      // keeps the fleet it was booked with.
+      expect(routing.weighedAtCounter(parcels.get(bookedBefore), from.did, 3)).toMatchObject({ kg: 3, quote: { byRoad: { fleetDid: quote.byRoad!.fleetDid } } });
       const nextDoor = shop('Tweede Winkel', 'Amsterdam', AMSTERDAM, 'NL', 3);
       agents.submitKyc(nextDoor.did, { idCopyRef: 'id.jpg', tradingLicenceRef: 'tl.jpg', shopPhotoRefs: ['front.jpg'] });
       agents.decideKyc(nextDoor.did, true, undefined, undefined, '2099-12-31');
@@ -1155,6 +1159,176 @@ describe('crossing a border', () => {
       expect(() => dispatch.claim(early!.offerId)).toThrow(/only Balkan Line’s drivers carry it/);
       roadOn = false;
       expect(offered(ours.did) || dispatch.suggest(ours.did, { from: AMSTERDAM, to: AMSTERDAM }).some((o) => o.ref === bag2.code)).toBe(false);
+    });
+
+    // 2026-12-09 — F1 and F2 (the owner: "settle them the same way"): a parcel is priced from the route card it was booked on, and a
+    // bag claimed keeps the fleet that claimed it, whatever staff do to the route since. Common practice: a booked price is honoured;
+    // committed work goes on.
+    it('prices a booked parcel from the card it was booked on, and a claimed bag stays with the fleet that claimed it, whatever the route is now (F1, F2)', () => {
+      const to = euShops();
+      const central = mdps.require(roadHub);
+      const from = shop('Grachten Winkel', 'Amsterdam', AMSTERDAM, 'NL', 3);
+      agents.submitKyc(from.did, { idCopyRef: 'id.jpg', tradingLicenceRef: 'tl.jpg', shopPhotoRefs: ['front.jpg'] });
+      agents.decideKyc(from.did, true, undefined, undefined, '2099-12-31');
+      const fleetOf = (name: string, n: number) => {
+        const m = managers.register({ companyName: name, contactPhone: `+3161000002${n}`, ownerFullName: 'Owner', ownerNationalId: `NID-NL-K${n}`, location: AMSTERDAM, jurisdiction: 'NL', requirements: { businessRegistrationNo: `BR-NL-K${n}`, transportOperatorLicence: `TOL-NL-K${n}`, taxId: `TAX-NL-K${n}` } } as never);
+        managers.submitKyc(m.did, { businessRegCertRef: 'r', operatorLicenceRef: 'l', ownerIdRef: 'i', proofOfAddressRef: 'p' });
+        managers.decideKyc(m.did, true);
+        return managers.recordBond(m.did);
+      };
+      const driverOf = (fleetDid: string, n: number) => {
+        const d = drivers.register({ displayName: `K${n}`, fullName: `Driver K${n}`, nationalId: `NID-K-${n}`, mobile: `+3162000002${n}`, licenceClasses: ['van'], licenceNumber: `L-NL-K${n}`, licenceExpiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString(), criminalRecordClear: true, managerDid: fleetDid } as never);
+        drivers.submitKyc(d.did, { idCopyRef: 'i', licenceCopyRef: 'l' } as never);
+        drivers.decideKyc(d.did, true);
+        const van = vehicles.register({ plate: `NL-K-${n}`, vehicleClass: 'van', capacityKg: 1000, ownerName: 'X', baseFee: 10, pricePerKm: 0.5, managerDid: fleetDid } as never);
+        fleetSvc.couple(d.did, van.vehicleId);
+        return d;
+      };
+      const balkan = fleetOf('Balkan Line', 1);
+      const other = fleetOf('Polder Vans', 2);
+      roadFleet = balkan.did;
+      const ours = driverOf(balkan.did, 1);
+      const theirs = driverOf(other.did, 2);
+      const quote = routing.quoteShipment(from.did, to.did, 'M', undefined, { consumer: true });
+      // The card a sender is never shown: what a client reads of a quote leaves it out.
+      expect(quote.roadCard).toEqual({ prices: { S: 18, M: 27.5, L: 39, currency: 'EUR' } });
+      expect(publicQuote(quote)).not.toHaveProperty('roadCard');
+      const book = () => parcels.createConsumerSend({ senderPersonDid: 'did:person:anna', senderPhoneHash: 'hash-anna', receiverMobile: '+359888123456', originAgentDid: from.did, destAgentDid: to.did, dimensionsCm: { l: 30, w: 20, h: 15 }, weightKg: 2, quote, noGoodsWithOwnRules: true }).parcel.parcelId;
+      const bookedBefore = book();
+      // The parcel keeps the card it was booked on, with the route.
+      expect(parcels.get(bookedBefore)).toMatchObject({ roadRoute: { fleetDid: balkan.did, fleetName: 'Balkan Line' }, roadCard: { prices: { M: 27.5, currency: 'EUR' } } });
+      const until = new Date(Date.now() + 200 * 86_400_000).toISOString().slice(0, 10);
+      agents.setTools(from.did, { equipment: ['HTR'], scale: { maxKg: 30, approved: true, stampedUntil: until, certificateRef: photoBy(from.did) }, labelPrinter: false, cctv: false }, 'test');
+      const nextDoor = shop('Tweede Winkel', 'Amsterdam', AMSTERDAM, 'NL', 3);
+      agents.submitKyc(nextDoor.did, { idCopyRef: 'id.jpg', tradingLicenceRef: 'tl.jpg', shopPhotoRefs: ['front.jpg'] });
+      agents.decideKyc(nextDoor.did, true, undefined, undefined, '2099-12-31');
+
+      // F2 — a bag of it claimed by the route fleet's driver, before staff change the route.
+      const bag = totes.register(from.did);
+      totes.assign(bag.code, central.mdpId, 'Sofia Central Hub');
+      totes.add(bag.code, bookedBefore, 'M');
+      totes.markAvailable(bag.code);
+      expect(dispatch.takeRoadLoad(ours.did, [bag.code])).toMatchObject({ taken: [bag.code] });
+      expect(totes.byCodeMaybe(bag.code)).toMatchObject({ status: 'claimed', claimedBy: ours.did, roadClaimedOn: { fleetDid: balkan.did, fleetName: 'Balkan Line', from: 'NL', to: 'BG' } });
+
+      const was = ROAD.prices.M;
+      try {
+        // Staff give the route to another fleet and change its price for the size…
+        roadFleet = other.did;
+        ROAD.prices.M = 40;
+        // …a new booking is priced by the route as it is now, and goes with the fleet that runs it now.
+        expect(routing.quoteShipment(from.did, to.did, 'M', undefined, { consumer: true })).toMatchObject({ locked: { transport: 40 }, byRoad: { fleetDid: other.did } });
+        // F1 — the parcel booked before is weighed at its own counter on its own card: its price and its fleet as booked.
+        expect(routing.weighedAtCounter(parcels.get(bookedBefore), from.did, 3)).toMatchObject({ kg: 3, quote: { locked: { transport: 27.5 }, byRoad: { fleetDid: balkan.did, fleetName: 'Balkan Line' } } });
+        // F2 — the bag claimed stays the claiming fleet's: its driver may carry it, and the route's new fleet does not take it over.
+        expect(dispatch.roadBagFor(ours.did, bag.code)).toEqual({ may: true, to: 'BG' });
+        expect(dispatch.roadBagFor(theirs.did, bag.code)).toEqual({ may: false, to: 'BG' });
+        // …and staff switch the route off altogether.
+        roadOn = false;
+        expect(() => routing.quoteShipment(from.did, to.did, 'M', undefined, { consumer: true })).toThrow(/no route between them is on/);
+        // F1 — still priced from its card, at its counter and when moved to another shop in the same country.
+        expect(routing.weighedAtCounter(parcels.get(bookedBefore), from.did, 3)).toMatchObject({ quote: { locked: { transport: 27.5 }, byRoad: { fleetDid: balkan.did } } });
+        expect(new DropOffMoveService(parcels, routing, agents, vendors).preview(bookedBefore, nextDoor.did)).toMatchObject({ canMove: true });
+        // A parcel kept from before the card was kept has none: asked of the route as it is, as before — refused while it is off.
+        const { roadCard: _none, ...older } = parcels.get(bookedBefore);
+        expect(_none).toBeDefined();
+        expect(() => routing.weighedAtCounter(older as never, from.did, 3)).toThrow(/no route between them is on/);
+        // F2 — the claimed bag is loaded by its driver and rides as claimed.
+        expect(dispatch.roadBagFor(ours.did, bag.code)).toEqual({ may: true, to: 'BG' });
+        mdps.closeBag(bag.code, { shopDid: from.did }, 'Test', { photoRef: photoBy(from.did) });
+        expect(() => mdps.loadBag(bag.code, drivers.get(theirs.did).badgeId!)).toThrow();
+        mdps.loadBag(bag.code, drivers.get(ours.did).badgeId!);
+        expect(totes.byCodeMaybe(bag.code)).toMatchObject({ status: 'in_transit', loadedFrom: from.did });
+      } finally {
+        ROAD.prices.M = was;
+      }
+      // A claim given back keeps no route: the next claim reads the route as it then stands.
+      roadOn = true;
+      roadFleet = balkan.did;
+      const bag2 = totes.register(from.did);
+      totes.assign(bag2.code, central.mdpId, 'Sofia Central Hub');
+      totes.add(bag2.code, book(), 'M');
+      totes.markAvailable(bag2.code);
+      // Claimed for its driver the other way (a bag claimed for one who took it on ahead): the claim keeps the route the same.
+      expect(dispatch.claimBagFor(bag2.code, ours.did)).toBeUndefined();
+      expect(totes.byCodeMaybe(bag2.code)?.roadClaimedOn).toMatchObject({ fleetDid: balkan.did });
+      totes.unclaim(bag2.code);
+      expect(totes.byCodeMaybe(bag2.code)?.roadClaimedOn).toBeUndefined();
+      roadFleet = other.did;
+      expect(dispatch.roadBagFor(ours.did, bag2.code)).toEqual({ may: false, to: 'BG' });
+      expect(dispatch.roadBagFor(theirs.did, bag2.code)).toEqual({ may: true, to: 'BG' });
+    });
+
+    // 2026-12-09 — common practice: a load reserved and not collected goes back on the board. A bag's claim never given back was held
+    // for ever, with the road route it was claimed on; now it is released once BAG_CLAIM_NOSHOW_H have passed, as a load's no-show is.
+    it('a bag claimed on a road route and never collected goes back on the board after the claim time, its kept route with the claim; one loaded stays', async () => {
+      const to = euShops();
+      const central = mdps.require(roadHub);
+      const from = shop('Grachten Winkel', 'Amsterdam', AMSTERDAM, 'NL', 3);
+      agents.submitKyc(from.did, { idCopyRef: 'id.jpg', tradingLicenceRef: 'tl.jpg', shopPhotoRefs: ['front.jpg'] });
+      agents.decideKyc(from.did, true, undefined, undefined, '2099-12-31');
+      const m = managers.register({ companyName: 'Balkan Line', contactPhone: '+31610000031', ownerFullName: 'Owner', ownerNationalId: 'NID-NL-R1', location: AMSTERDAM, jurisdiction: 'NL', requirements: { businessRegistrationNo: 'BR-NL-R1', transportOperatorLicence: 'TOL-NL-R1', taxId: 'TAX-NL-R1' } } as never);
+      managers.submitKyc(m.did, { businessRegCertRef: 'r', operatorLicenceRef: 'l', ownerIdRef: 'i', proofOfAddressRef: 'p' });
+      managers.decideKyc(m.did, true);
+      const balkan = managers.recordBond(m.did);
+      const d = drivers.register({ displayName: 'R1', fullName: 'Driver R1', nationalId: 'NID-R-1', mobile: '+31620000031', licenceClasses: ['van'], licenceNumber: 'L-NL-R1', licenceExpiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString(), criminalRecordClear: true, managerDid: balkan.did } as never);
+      drivers.submitKyc(d.did, { idCopyRef: 'i', licenceCopyRef: 'l' } as never);
+      drivers.decideKyc(d.did, true);
+      const van = vehicles.register({ plate: 'NL-R-1', vehicleClass: 'van', capacityKg: 1000, ownerName: 'X', baseFee: 10, pricePerKm: 0.5, managerDid: balkan.did } as never);
+      fleetSvc.couple(d.did, van.vehicleId);
+      roadFleet = balkan.did;
+      const quote = routing.quoteShipment(from.did, to.did, 'M', undefined, { consumer: true });
+      const aBag = () => {
+        const bag = totes.register(from.did);
+        totes.assign(bag.code, central.mdpId, 'Sofia Central Hub');
+        totes.add(bag.code, parcels.createConsumerSend({ senderPersonDid: 'did:person:anna', senderPhoneHash: 'hash-anna', receiverMobile: '+359888123456', originAgentDid: from.did, destAgentDid: to.did, dimensionsCm: { l: 30, w: 20, h: 15 }, weightKg: 2, quote, noGoodsWithOwnRules: true }).parcel.parcelId, 'M');
+        totes.markAvailable(bag.code);
+        return bag.code;
+      };
+      const lapses: Array<Record<string, unknown>> = [];
+      moduleRefNow.get(EventBus).subscribe<Record<string, unknown>>(GlosEvent.Pudo.ClaimLapsed, (e) => {
+        lapses.push(e.payload);
+      });
+      const left = aBag();
+      const loaded = aBag();
+      expect(dispatch.takeRoadLoad(d.did, [left, loaded])).toMatchObject({ taken: [left, loaded] });
+      const claimed = totes.byCodeMaybe(left)!;
+      expect(claimed).toMatchObject({ status: 'claimed', claimedBy: d.did, roadClaimedOn: { fleetDid: balkan.did, from: 'NL', to: 'BG' } });
+      const claimedAt = Date.parse(claimed.claimedAt!);
+      expect(Number.isFinite(claimedAt)).toBe(true);
+      // One of the two is collected: on the van, it is carried, never a no-show.
+      mdps.closeBag(loaded, { shopDid: from.did }, 'Test', { photoRef: photoBy(from.did) });
+      mdps.loadBag(loaded, drivers.get(d.did).badgeId!);
+      // Within the claim time: the claim stands.
+      expect(dispatch.releaseNoShowBags(claimedAt + (BAG_CLAIM_NOSHOW_H - 1) * 3_600_000)).toEqual([]);
+      expect(totes.byCodeMaybe(left)).toMatchObject({ status: 'claimed', claimedBy: d.did });
+      // Past it, on the next read of the board: back on the board for anybody, its price and its kept route gone with the claim.
+      expect(dispatch.publishReady(claimedAt + BAG_CLAIM_NOSHOW_H * 3_600_000 + 1)).toEqual([]);
+      const back = totes.byCodeMaybe(left)!;
+      expect(back.status).toBe('available');
+      expect(back.claimedBy).toBeUndefined();
+      expect(back.claimedAt).toBeUndefined();
+      expect(back.roadClaimedOn).toBeUndefined();
+      expect(back.haul).toBeUndefined();
+      expect(totes.byCodeMaybe(loaded)).toMatchObject({ status: 'in_transit' });
+      // Claimed again, it is claimed afresh: on the route as it stands now, with its own time.
+      expect(dispatch.takeRoadLoad(d.did, [left])).toMatchObject({ taken: [left] });
+      expect(totes.byCodeMaybe(left)).toMatchObject({ status: 'claimed', roadClaimedOn: { fleetDid: balkan.did } });
+      const again = Date.parse(totes.byCodeMaybe(left)!.claimedAt!);
+      expect(again).toBeGreaterThanOrEqual(claimedAt);
+      expect(dispatch.releaseNoShowBags(again + BAG_CLAIM_NOSHOW_H * 3_600_000 - 1)).toEqual([]);
+      // Nobody reads the board: the minute's sweep lets it go all the same.
+      const sweeper = new HubCutOffSweeper(mdps, undefined, dispatch);
+      sweeper.sweep(again + BAG_CLAIM_NOSHOW_H * 3_600_000 + 1);
+      expect(totes.byCodeMaybe(left)).toMatchObject({ status: 'available' });
+      expect(totes.byCodeMaybe(left)!.claimedBy).toBeUndefined();
+      sweeper.sweep(again + BAG_CLAIM_NOSHOW_H * 3_600_000 + 60_001);
+      // Each lapse said once — to the driver who claimed it and their fleet's office (NotificationDispatcher.onClaimLapsed).
+      for (let i = 0; i < 5; i += 1) await new Promise((r) => setTimeout(r, 0));
+      expect(lapses).toEqual([
+        { what: 'bag', code: left, driverDid: d.did, driverName: 'R1', managerDid: balkan.did, claimedAt: new Date(claimedAt).toISOString(), hours: BAG_CLAIM_NOSHOW_H },
+        { what: 'bag', code: left, driverDid: d.did, driverName: 'R1', managerDid: balkan.did, claimedAt: new Date(again).toISOString(), hours: BAG_CLAIM_NOSHOW_H },
+      ]);
     });
 
     // 2026-11-24 — THE PRICE CARD OF THE PAIR, AT ITS ENDS (route plan part 9, BG-6 "as recommended … so a shop can quote it").

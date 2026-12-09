@@ -42,9 +42,13 @@ export class FleetOverflowService implements OnModuleInit {
     this.events.subscribe<{ did: string; company: string }>(GlosEvent.Pudo.FleetStopped, (e) => this.leaveOffersOf({ did: e.payload.did, name: e.payload.company }));
   }
 
-  /** 2026-12-07 — the partners that may be offered work now: a fleet SeeBuyGet staff stopped takes on none (the review of W5). */
+  /**
+   * 2026-12-07 — the partners that may be offered work now: a fleet SeeBuyGet staff stopped takes on none (the review of W5).
+   * 2026-12-09 — nor one not approved (or no longer active): no business before vetting (F5); nor one paused by its owner or out of
+   * a paper its company enforces — the reasons a fleet takes no new work (FleetManagerService.workBlockOf, F3).
+   */
   private working<P extends { fleetDid: string }>(partners: P[]): P[] {
-    return partners.filter((p) => !this.managers?.isStopped(p.fleetDid));
+    return partners.filter((p) => !this.managers || (!this.managers.workBlockOf?.(p.fleetDid) && !this.managers.isStopped(p.fleetDid)));
   }
 
   /**
@@ -176,8 +180,12 @@ export class FleetOverflowService implements OnModuleInit {
 
   /** A partner takes an offered order, or leaves it. */
   answer(partner: { did: string; name: string }, freightId: string, take: boolean, by: string, now: number = Date.now()): Freight {
+    // 2026-12-09 — and never by a fleet not approved yet: no business before vetting, refused by its name (F5).
+    if (take) this.managers?.assertApproved?.(partner.did);
     // 2026-12-07 — taking an order is new work, which a fleet SeeBuyGet staff stopped does not take on (W5). Leaving one is not.
     if (take && this.managers?.isStopped(partner.did)) throw refused('CARRIER_NOT_TRADING', said('refuse.fleetOverflow.partnerStopped'));
+    // 2026-12-09 — …nor while its owner has paused it, or a paper its company enforces lapsed: each said by name (F3's rule).
+    if (take && this.managers?.workBlockOf?.(partner.did, now)) this.managers.assertMayTakeWork(partner.did, now);
     if (!take) {
       // A partner leaving it is only news once nobody is left: until then the offer still stands with the others.
       const { f, ranOut } = this.leave(partner, freightId, by, now);

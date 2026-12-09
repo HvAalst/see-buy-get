@@ -151,6 +151,17 @@ export function vendorOrderStatsOf(rows: Parcel[]): VendorOrderStats {
   return { total: rows.length, unpaid, active };
 }
 
+/**
+ * 2026-11-23 — what a parcel keeps of the road route it is sold on: the route, its central hub and its fleet, as they stood (step 3b).
+ * 2026-12-09 — …and the route's price card it was priced at (per size, at the ends), so a parcel weighed at its counter or moved
+ * within its sending country is priced from it again, whatever has become of the route since (F1, RoutingService.bookedRoadOf).
+ */
+function roadKeptOf(quote: Pick<ShipmentQuote, 'byRoad' | 'roadCard'>): Pick<Parcel, 'roadRoute' | 'roadCard'> {
+  if (!quote.byRoad) return {};
+  const c = quote.roadCard;
+  return { roadRoute: { ...quote.byRoad }, ...(c?.prices ? { roadCard: { prices: { ...c.prices }, ...(c.ends ? { ends: { from: { ...c.ends.from }, to: { ...c.ends.to } } } : {}) } } : {}) };
+}
+
 /** 2026-11-08 — what a parcel's price was made of on its country's price card, where one priced it (zone pricing, step 3). */
 function zoneStampOf(quote: ShipmentQuote): Pick<Parcel, 'zonePrice'> {
   const z = quote.zone;
@@ -2360,7 +2371,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const chosen = quote.locked;
     return {
       // 2026-11-23 — on a road route (step 3b): the route it was taken in on.
-      ...(quote.byRoad ? { roadRoute: { ...quote.byRoad } } : {}),
+      ...roadKeptOf(quote),
       routeMode: 'locked',
       routeKm: quote.totalKm,
       lockedPerKm: quote.perKm.min,
@@ -2797,7 +2808,7 @@ export class ParcelService implements OnApplicationBootstrap {
       fx: quote.fx,
       customs,
       ...(withinUnion ? { withinUnion: { ...withinUnion, saidNoneAt: now } } : {}),
-      ...(quote.byRoad ? { roadRoute: { ...quote.byRoad } } : {}),
+      ...roadKeptOf(quote),
       sellerEntityId: quote.sellerEntityId,
       shipmentCost,
       ceilingCost: quote.flexible.gross, // the money HELD, so gross — the rebate gives back the same kind
@@ -2917,7 +2928,7 @@ export class ParcelService implements OnApplicationBootstrap {
       trackingKey,
       ...peerSendPriceOf(quote),
       // 2026-11-23 — to another EU country on its road route (step 3b): the route, and the sender's word.
-      ...(quote.byRoad ? { roadRoute: { ...quote.byRoad } } : {}),
+      ...roadKeptOf(quote),
       ...(quote.withinUnion ? { withinUnion: { ...quote.withinUnion, saidNoneAt: now } } : {}),
       paidStatus: 'unpaid',
       acceptedAt: now,

@@ -169,6 +169,7 @@ describe('handing orders on', () => {
 
     /** Round 31 — an evidence photo we hold, uploaded by the party the act checks. */
     let photoBy: (ownerDid: string) => string;
+    let moduleEntities: () => EntityService;
     beforeEach(async () => {
       const moduleRef = await Test.createTestingModule({
         providers: [
@@ -187,6 +188,7 @@ describe('handing orders on', () => {
         ],
       }).compile();
       photoBy = evidencePhotos(moduleRef);
+      moduleEntities = () => moduleRef.get(EntityService);
       moduleRef.get(EntityService).seed();
       moduleRef.get(FxService).seed();
       dispatch = moduleRef.get(DispatchService);
@@ -355,6 +357,31 @@ describe('handing orders on', () => {
       withStops.answer(c, again.freightId, false, 'Wanjiru');
       expect(changed).toEqual([{ freightId: again.freightId, code: again.code }]);
       expect(heard.filter((h) => h.what === 'ran_out')).toHaveLength(1);
+    });
+
+    it('2026-12-09: a partner not approved takes no offered order, and is offered none; nor one out of a paper its company enforces (F5, F3)', () => {
+      const { a, b, c } = threeFleets();
+      const checked = new FleetOverflowService(dispatch, partners, events, managers);
+      const f = anOrder(a);
+      expect(checked.offer(a, [f.freightId], 'Amina').to).toHaveLength(2);
+      // Rift is sent back to be checked: no business before vetting, refused by its name.
+      managers.get(c.did).status = 'KYC_PENDING';
+      expect(() => checked.answer(c, f.freightId, true, 'Wanjiru')).toThrow('Rift Carriers is not approved on the network yet: links and orders wait until SeeBuyGet has checked its papers');
+      expect(rowFor(c.did, f.freightId)).toMatchObject({ role: 'offered' });
+      // Leaving it is not new business.
+      checked.answer(c, f.freightId, false, 'Wanjiru');
+      // Pwani's operator licence ran out, and the company behind it enforces that paper.
+      managers.recordPapers(b.did, { licenceExpiresAt: new Date(Date.now() - 30 * DAY).toISOString().slice(0, 10) }, 'ops1@sbg.test');
+      moduleEntities().setCarrierPapers(managers.entityIdOrNone(managers.get(b.did))!, ['operator_licence'], 'ops1@sbg.test');
+      expect(() => checked.answer(b, f.freightId, true, 'Baraka')).toThrow(/^This carrier is not taking new work: Operator licence lapsed /);
+      expect(dispatch.carrierOfOrderId(f.freightId)).toBe(a.did);
+      // A new order finds neither to offer to.
+      const g = anOrder(a);
+      expect(() => checked.offer(a, [g.freightId], 'Amina')).toThrow(/^None of your partner fleets can take on orders right now/);
+      expect(dispatch.offeredTo(g.freightId)).toEqual([]);
+      // Approved again, Rift is offered work again.
+      managers.get(c.did).status = 'ACTIVE';
+      expect(checked.offer(a, [g.freightId], 'Amina').to).toEqual(['Rift Carriers']);
     });
 
     it('cannot be offered by a fleet with no partner, nor by a fleet it was not ordered from', () => {

@@ -38,6 +38,7 @@ import {
   addsOwnVehicles,
   stoppedDetail,
   notTakingNew,
+  fleetBlockLine,
 } from '../logic';
 import { followLink } from '../../../shared/launch';
 import type { RecentVehicleView } from '../types';
@@ -160,11 +161,13 @@ function HeldForId({ onShift = false }: { onShift?: boolean }) {
 /**
  * 2026-12-07 — THEIR FLEET IS STOPPED BY SEEBUYGET STAFF (W5): on a shift or off it, the same note. A shift still starts — what they
  * carry, and a load or bag they claimed before, is still theirs — and nothing new is taken. Why is their office's to tell: staff's
- * words went to the office, and only the company is sent here.
+ * words went to the office, and only the company is sent here. 2026-12-09 — the same note for a fleet closed, not approved, paused,
+ * or out of a paper it must hold (F3), each in its own words and the way back.
  */
-function FleetStoppedNote({ company }: { company: string }) {
+function FleetStoppedNote({ driver }: { driver: HomeScreenProps['state']['driver'] }) {
   const t = useT();
-  return <Note tone="danger" icon="block" title={t('driver.home.notTakingTitle')} detail={`${t('driver.home.fleetStopped', { company })} ${t('driver.home.notTakingDeliver')}`} />;
+  const line = fleetBlockLine(driver, t);
+  return line ? <Note tone="danger" icon="block" title={t('driver.home.notTakingTitle')} detail={`${line} ${t('driver.home.notTakingDeliver')}`} /> : null;
 }
 
 function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
@@ -277,7 +280,7 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
       {stopped ? <Note tone="danger" icon="block" title={t('driver.home.stoppedTitle')} detail={stoppedDetail(stopped, Boolean(state.driver?.managerDid), t)} /> : null}
       {held ? <HeldForId /> : null}
       {/* 2026-12-07 — their fleet stopped by SeeBuyGet staff (W5): a shift still starts, so it is said before it does, not instead. */}
-      {!stopped && notTakingNew(state.driver) === 'fleet' ? <FleetStoppedNote company={state.driver!.fleetStopped!.company} /> : null}
+      {!stopped && notTakingNew(state.driver) === 'fleet' ? <FleetStoppedNote driver={state.driver} /> : null}
       {notOpenIn ? <Note tone="info" icon="clock" title={t('opening.title', { country: notOpenIn })} detail={t('opening.driver')} /> : null}
       <Clearance state={state} actions={actions} />
       {offRoad.length ? (
@@ -987,7 +990,7 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
       {notTaking === 'held' ? <HeldForId onShift /> : null}
       {notTaking === 'papers' ? <Note tone="danger" icon="block" title={t('driver.home.notTakingTitle')} detail={`${(state.driver?.offRoad ?? []).join('. ')}. ${t('driver.home.notTakingDeliver')}`} /> : null}
       {/* 2026-12-07 — their fleet stopped by SeeBuyGet staff (W5): the company, what is still theirs to do, and who knows why. */}
-      {notTaking === 'fleet' ? <FleetStoppedNote company={state.driver!.fleetStopped!.company} /> : null}
+      {notTaking === 'fleet' ? <FleetStoppedNote driver={state.driver} /> : null}
       {/* 2026-12-09 — the vehicle of this shift taken out of service by SeeBuyGet staff (w2-fleet 1): why, since when, what still happens. */}
       {shiftOrder ? <OutOfServiceNote order={shiftOrder} onShift /> : null}
 

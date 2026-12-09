@@ -8,7 +8,7 @@ import { OperationalStore } from '../../foundation/data-firewall/operational-sto
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { Geocoder, GEOCODER } from './geocoder';
-import { CarrierPapers, FleetClockView, FleetManager, FleetManagerKyc, FleetManagerRequirements, FleetManagerStatus, FleetSetupRow, FleetSignupView, FleetStaffStep, FleetStopShown, type FleetCodeRotatedTold } from './fleet.types';
+import { CarrierPapers, FleetClockView, FleetManager, FleetManagerKyc, FleetManagerRequirements, FleetManagerStatus, FleetSetupRow, FleetSignupView, FleetStaffStep, FleetStopShown, type FleetCard, type FleetCodeRotatedTold, type FleetWorkBlock } from './fleet.types';
 import type { MailOffice } from '../../foundation/mail/mail.staff';
 import { sameSigner, type Signer } from '../../foundation/entity/same-person';
 import { clockAt, clocksOfCountry, isTimeZone, utcDay, zoneName } from './fleet-clock';
@@ -23,7 +23,7 @@ import { listOf, said, type Said } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
 import { codeSaid } from './notice-words/codes';
 import { refuseBsn } from './id-numbers';
-import { fleetShown } from './fleet-shown';
+import { fleetCard, fleetShown } from './fleet-shown';
 
 interface RegisterManagerInput {
   companyName: string;
@@ -569,6 +569,38 @@ export class FleetManagerService {
       .map(offRoadLineSaid);
   }
 
+  /**
+   * 2026-12-09 — WHY THIS FLEET'S DRIVERS TAKE NOTHING NEW, as one word (the owner: "settle them the same way", F3): its account
+   * closed, not approved (yet), stopped by SeeBuyGet staff, paused by its owner, or a paper its company enforces lapsed — the
+   * reasons tradingBlocks gives, in its order. Nothing when it works. Never throws: every door its drivers use asks it
+   * (FleetService.takesNew). Work they took on already goes on: they deliver it, as the fleet does.
+   */
+  workBlockOf(did: string | undefined, now = Date.now(), withStop = true): FleetWorkBlock | undefined {
+    const m = did ? this.managers.get(did) : undefined;
+    if (!m) return undefined;
+    if (m.status === 'SUSPENDED') return 'closed';
+    if (m.status !== 'ACTIVE') return 'notApproved';
+    // 2026-12-09 — `withStop` false: the reasons besides a staff stop, which has its own notices (FleetBlockWatch).
+    if (withStop && m.stoppedByStaff) return 'stopped';
+    if (this.rest?.isResting(m.did)) return 'paused';
+    const enforced = new Set(this.enforcedFor(m));
+    if (enforced.size && lapsedOf(fleetPapers(m, now)).some((p) => enforced.has(p.kind))) return 'lapsed';
+    return undefined;
+  }
+
+  /**
+   * 2026-12-09 — NO BUSINESS BEFORE VETTING (the owner: "settle them the same way", F5): a fleet takes part — links to a partner,
+   * takes an order offered, is linked by a business — only once SeeBuyGet has checked its papers and it is active. Refused by its
+   * name, in the reader's words. A closed account says so. A fleet we hold no record of is not asked here: the door it came by
+   * refuses an unknown fleet itself.
+   */
+  assertApproved(did: string): void {
+    const m = this.managers.get(did);
+    if (!m || m.status === 'ACTIVE') return;
+    if (m.status === 'SUSPENDED') throw refused('CARRIER_NOT_TRADING', said('refuse.fleetManager.block.status', { company: m.companyName, status: codeSaid('fleetManagerWords', m.status) }));
+    throw refused('CARRIER_NOT_TRADING', said('refuse.fleetManager.notApprovedYet', { company: m.companyName }));
+  }
+
   /** The same question, refused by name. Thrown wherever a NEW commitment to this carrier would begin. */
   assertMayTakeWork(did: string, now = Date.now()): void {
     const blocks = this.tradingBlocksSaid(did, now);
@@ -593,6 +625,8 @@ export class FleetManagerService {
     delete m.stoppedByStaff;
     this.managers.set(did, m);
     this.dids.forgetController(did);
+    // 2026-12-09 — its drivers are released and told (FleetBlockWatch, FleetMoveService.releaseFromClosed).
+    void this.events.publish(GlosEvent.Pudo.FleetClosed, { did, company: m.companyName }, { source: 'pudo' }).catch(() => undefined);
   }
 
   /**
@@ -749,19 +783,24 @@ export class FleetManagerService {
    * no role on it, so every authenticated actor in the network could read them: a shopkeeper's token, a
    * driver's, a vendor's. That is not a leak of company data, it is a sign-in for every fleet we host.
    *
-   * The same raw-object lesson the vehicle read already learned: build the outside view by DELETING from
-   * a copy, so a field added later is exposed only if somebody decides it should be.
+   * 2026-12-09 — NEED TO KNOW (the owner: "settle them the same way", F6): the outside view was a copy with fields deleted, so its
+   * email, its pin on the map, its company of ours, its clock, its status and dates still went out. Now another company reads the
+   * fleet's public card alone — its name, its country and the kinds of vehicle it runs (fleetCard), built field by field, so a field
+   * added later is never shown by default. And only fleets SeeBuyGet has approved are listed to them: no business before vetting.
    */
-  listScoped(tenant: string | undefined, isOperator: boolean): Array<FleetManager | Partial<FleetManager>> {
-    return this.list().map((m) => this.viewFor(m, tenant, isOperator));
+  listScoped(tenant: string | undefined, isOperator: boolean, kindsOf?: (did: string) => string[]): Array<FleetManager | Partial<FleetManager> | FleetCard> {
+    return this.list()
+      .filter((m) => isOperator || (tenant !== undefined && m.did === tenant) || m.status === 'ACTIVE')
+      .map((m) => this.viewFor(m, tenant, isOperator, kindsOf));
   }
 
   /**
    * One fleet as THIS caller may see it — the whole record for the fleet itself and for network staff, the outside
    * view for everybody else. The single-fleet read used to return the raw record to any signed-in account that
-   * knew the DID, which is the same hole the list had, one route over.
+   * knew the DID, which is the same hole the list had, one route over. 2026-12-09 — the outside view is the fleet's public card
+   * (F6): `kindsOf` names the kinds of vehicle it runs (the controller asks the vehicle register).
    */
-  viewFor(m: FleetManager, tenant: string | undefined, isOperator: boolean): FleetManager | Partial<FleetManager> {
+  viewFor(m: FleetManager, tenant: string | undefined, isOperator: boolean, kindsOf?: (did: string) => string[]): FleetManager | Partial<FleetManager> | FleetCard {
     if (isOperator) {
       // 2026-12-09 — a code replaced since the fleet was made active is the fleet's alone (w2-fleet 2): staff read when, never it.
       if (this.staffMaySeeCode(m)) return m;
@@ -771,23 +810,9 @@ export class FleetManagerService {
     }
     // 2026-12-07 — the fleet itself reads its whole record without the names of the staff who checked it (fleet-shown.ts).
     if (tenant && m.did === tenant) return fleetShown(m);
-    const view: Partial<FleetManager> = { ...m };
-    delete view.loginCode; // the console credential — never anybody else's business
-    delete view.vaultRef; // the pointer into the identity vault
-    delete view.contactPhone;
-    delete view.requirements; // registration number, transport licence, tax id
-    delete view.depotAddress;
-    delete view.kyc;
-    // 2026-12-07 — why its papers were sent back, its own papers' dates and what it sent, and who of staff read them: the
-    // fleet's and staff's, nobody else's.
-    delete view.kycRejection;
-    delete view.papers;
-    // 2026-12-07 — a stop and staff's words about it are the fleet's and staff's (W5); a shipper booking reads only the block line.
-    delete view.stoppedByStaff;
-    // 2026-12-09 — when its office first signed in (gap 1): the fleet's and staff's.
-    delete view.officeSignedInAt;
-    delete view.contactEmailSetBy;
-    return view;
+    // Everybody else: the public card, an allow-list — so a field added later (the office's first sign-in, who set the contact
+    // email, the login code) is never shown by default.
+    return fleetCard(m, kindsOf?.(m.did) ?? []);
   }
 
   /**

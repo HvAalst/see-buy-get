@@ -322,4 +322,52 @@ describe('a fleet stopped by SeeBuyGet staff — over the wire', () => {
     expect((await rotate(switched.did).expect(201)).body).toEqual({ codeRotatedAt: expect.any(String) });
     expect((await mailTo(fleetOf(switched.did).contactEmail!, 1)).text).not.toContain(fleetOf(switched.did).loginCode!);
   });
+
+  /**
+   * 2026-12-09 — F3, F5, F6 over the wire (the owner: "settle them the same way"): a fleet not approved names no partner, links to
+   * none and takes no order; another company reads only a fleet's public card, and no fleet not approved; a driver of a closed
+   * fleet is told why on their own record.
+   */
+  it('a fleet not approved names no partner and links to none, refused by its name; another company reads only the public card; a closed fleet’s driver reads why', async () => {
+    const working = await aFleet();
+    const draft = await aFleet(false);
+    const notYet = `${draft.company} is not approved on the network yet: links and orders wait until SeeBuyGet has checked its papers`;
+    // F5 — naming a partner, linking as one, and taking an order offered: each refused by name, before anything is kept.
+    expect((await http().post(`/v1/sbg/fleet/managers/${draft.did}/partners`).set(draft.office).send({ partnerName: working.company }).expect(409)).body).toMatchObject({ code: 'CARRIER_NOT_TRADING', detail: notYet });
+    const code = (await http().post(`/v1/sbg/fleet/managers/${working.did}/partners`).set(working.office).send({ partnerName: draft.company }).expect(201)).body.code as string;
+    expect((await http().post(`/v1/sbg/fleet/managers/${draft.did}/partners/link`).set(draft.office).send({ code }).expect(409)).body).toMatchObject({ code: 'CARRIER_NOT_TRADING', detail: notYet });
+    expect((await http().post(`/v1/sbg/fleet/managers/${draft.did}/orders/frt_none/offer/take`).set(draft.office).send({}).expect(409)).body).toMatchObject({ code: 'CARRIER_NOT_TRADING', detail: notYet });
+    expect((await http().get(`/v1/sbg/fleet/managers/${draft.did}/partners`).set(draft.office).expect(200)).body).toEqual({ offeringTo: [], offeredBy: [] });
+    // The code was not used up by the refused link: still pending with the fleet that issued it.
+    expect((await http().get(`/v1/sbg/fleet/managers/${working.did}/partners`).set(working.office).expect(200)).body.offeringTo).toEqual([expect.objectContaining({ status: 'invited' })]);
+
+    // F6 — another company: the card, and nothing else; the fleet not approved not listed, and not shown its record.
+    const d = await aDriver(working.did);
+    const card = (await http().get(`/v1/sbg/fleet/managers/${working.did}`).set(draft.office).expect(200)).body as Record<string, unknown>;
+    expect(Object.keys(card).sort()).toEqual(expect.arrayContaining(['companyName', 'did', 'vehicleKinds']));
+    expect(Object.keys(card).every((k) => ['did', 'companyName', 'tradingName', 'country', 'vehicleKinds'].includes(k))).toBe(true);
+    expect(JSON.stringify(card)).not.toMatch(/@example\.com|ACTIVE|BRN-STOP|TOL-STOP|TAX-STOP|MGR-STOP|\+2548/);
+    const rows = (await http().get('/v1/sbg/fleet/managers').set(working.office).expect(200)).body as Array<Record<string, unknown>>;
+    expect(rows.map((r) => r.did)).not.toContain(draft.did);
+    for (const r of rows.filter((x) => x.did !== working.did)) expect(Object.keys(r).every((k) => ['did', 'companyName', 'tradingName', 'country', 'vehicleKinds'].includes(k))).toBe(true);
+    // Its own office and staff still read the whole record.
+    expect((await http().get(`/v1/sbg/fleet/managers/${working.did}`).set(working.office).expect(200)).body).toMatchObject({ status: 'ACTIVE', contactEmail: expect.stringContaining('@example.com') });
+    expect((await http().get(`/v1/sbg/fleet/managers/${draft.did}`).set(staff).expect(200)).body).toMatchObject({ status: 'DRAFT' });
+
+    // F3 — its owner closes the account. 2026-12-09 — and with nothing of its in their hands, its driver is released at once (common
+    // practice: when the company account closes, the affiliation ends): between fleets on their own record, the fleet by name, told
+    // in their bell. Their sign-in followed them off the fleet, as leaving one does: they sign in again.
+    expect((await http().get(`/v1/sbg/fleet/drivers/${d.did}`).set(d.token).expect(200)).body).not.toHaveProperty('fleetBlocked');
+    app.get(FleetManagerService).forgetOwner(working.did);
+    for (let i = 0; i < 50 && !app.get(DriverService).get(d.did).removedFrom; i += 1) await new Promise((r) => setTimeout(r, 10));
+    const fresh = bearer((await http().post('/v1/auth/token').send({ role: 'driver', did: d.did, type: 'client_credentials' }).expect(201)).body.access_token);
+    const mine = (await http().get(`/v1/sbg/fleet/drivers/${d.did}`).set(fresh).expect(200)).body;
+    expect(mine.managerDid).toBeUndefined();
+    expect(mine.removedFrom).toMatchObject({ fleetDid: working.did, companyName: working.company, reason: 'closed' });
+    expect(mine).not.toHaveProperty('fleetBlocked');
+    expect(mine).not.toHaveProperty('fleetStopped');
+    const bell = await inbox(fresh);
+    expect(bell).toContain(`${working.company} closed its account: you no longer drive for it`);
+    expect(bell).not.toMatch(/took you off/);
+  });
 });

@@ -7573,7 +7573,7 @@ export class SbgController {
   @SignedIn()
   @Get('fleet/managers')
   listManagers(@Actor() actor: IntrospectionResult) {
-    const rows = this.managers.listScoped(this.officeOf(actor), actor?.role === 'operator');
+    const rows = this.managers.listScoped(this.officeOf(actor), actor?.role === 'operator', this.fleetKinds);
     // Staff read how each fleet's own system stands, counted (round 11); they send nothing in its name.
     const hooks = this.fleetHooks;
     return actor?.role === 'operator' && hooks ? rows.map((m) => (m.did ? { ...m, system: hooks.counts(m.did) } : m)) : rows;
@@ -7664,8 +7664,15 @@ export class SbgController {
   @SignedIn()
   @Get('fleet/managers/:did')
   getManager(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
-    return this.managers.viewFor(this.managers.get(did), this.officeOf(actor), actor?.role === 'operator');
+    return this.managers.viewFor(this.managers.get(did), this.officeOf(actor), actor?.role === 'operator', this.fleetKinds);
   }
+
+  /** 2026-12-09 — the kinds of vehicle a fleet runs, for its public card (F6): each vehicle on its list, retired ones left out. */
+  private readonly fleetKinds = (did: string): string[] =>
+    this.vehicles
+      .list({ managerDid: did })
+      .filter((v) => v.status !== 'RETIRED')
+      .map((v) => v.vehicleClass);
 
   /**
    * Forgot the fleet code? Phone + PIN name the fleets this person manages, so they can choose one. Mints nothing:
@@ -8699,10 +8706,14 @@ export class SbgController {
     const opens = this.drivers.notOpenYet(driver);
     // 2026-12-07 — the fleet they drive for was stopped by SeeBuyGet staff (W5): its name only, never why — that is the office's.
     const fleetStopped = this.drivers.fleetStopOf(did);
+    // 2026-12-09 — …or it is closed, not approved, paused, or out of a paper it must hold (F3): which, and its name, so the app says
+    // why nothing new is offered and what still goes on. Never the fleet's own words.
+    const block = fleetStopped ? undefined : this.drivers.fleetBlockOf(did);
     return {
       ...this.driverFor(driver, actor),
       ...(fleetName ? { fleetName } : {}),
       ...(fleetStopped ? { fleetStopped } : {}),
+      ...(block && block.why !== 'stopped' ? { fleetBlocked: block } : {}),
       rating,
       freightPaused: belowFloor(rating),
       papers: driverPapers(driver),

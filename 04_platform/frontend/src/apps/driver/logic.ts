@@ -7,10 +7,10 @@
  */
 
 import { energyFits } from '../../shared/vehicleEnergy';
-import { formatDate, type Translate } from '../../shared/i18n';
+import { formatDate, type MessageKey, type Translate } from '../../shared/i18n';
 import { cash, perKmText } from '../../shared/money';
 import { haversineKm, type GeoPoint } from '../../shared/geo';
-import type { Benchmark, BlockerKind, BoardRow, Claimable, DriverStatus, PriceBreakdown } from './types';
+import type { Benchmark, BlockerKind, BoardRow, Claimable, DriverStatus, FleetBlock, PriceBreakdown } from './types';
 
 /* -------------------------------------------------------------- capacity -- */
 
@@ -243,9 +243,10 @@ export function driverStatusNotice(status: DriverStatus | undefined, t: Translat
  * Why this driver is off a fleet, and what it means — the fleet's own words when its office took them off and chose
  * to give them; and NOTHING put in a fleet's mouth when the driver left by themselves.
  */
-export function removalWords(removed: { reason: 'left' | 'ended' | 'other' | 'own'; note?: string }, t: Translate, canRideAlone = false): string {
+export function removalWords(removed: { reason: 'left' | 'ended' | 'other' | 'own' | 'closed'; note?: string }, t: Translate, canRideAlone = false): string {
+  // 2026-12-09 — a fleet whose account closed released them: the line above says so (removedLine), and nothing more is put to it.
   const why =
-    removed.reason === 'own' ? '' : removed.reason === 'left' ? t('driver.fleet.removedLeft') : removed.reason === 'ended' ? t('driver.fleet.removedEnded') : removed.note ? t('driver.fleet.removedNote', { note: removed.note }) : '';
+    removed.reason === 'own' || removed.reason === 'closed' ? '' : removed.reason === 'left' ? t('driver.fleet.removedLeft') : removed.reason === 'ended' ? t('driver.fleet.removedEnded') : removed.note ? t('driver.fleet.removedNote', { note: removed.note }) : '';
   // What comes next names BOTH ways back only to somebody who has both: a rider on a bicycle or a motorcycle.
   return [why, t(canRideAlone ? 'driver.fleet.removedNextAlone' : 'driver.fleet.removedNext')].filter(Boolean).join(' ');
 }
@@ -321,8 +322,9 @@ export function rosterDayName(day: string): string {
   return formatDate(`${day}T12:00:00Z`, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
-export function removedLine(removed: { reason: 'left' | 'ended' | 'other' | 'own'; companyName: string }, day: string, t: Translate): string {
-  return t(removed.reason === 'own' ? 'driver.fleet.leftOwn' : 'driver.fleet.removed', { company: removed.companyName, day });
+export function removedLine(removed: { reason: 'left' | 'ended' | 'other' | 'own' | 'closed'; companyName: string }, day: string, t: Translate): string {
+  // 2026-12-09 — "closed its account" is not "took you off": the fleet did not choose to part with this driver.
+  return t(removed.reason === 'own' ? 'driver.fleet.leftOwn' : removed.reason === 'closed' ? 'driver.fleet.removedClosed' : 'driver.fleet.removed', { company: removed.companyName, day });
 }
 
 /** After leaving: what the office was told, said to the driver — with the runs they came off, when there were any. */
@@ -363,11 +365,30 @@ export function canStartShift(status: DriverStatus | undefined): boolean {
  * 2026-12-07 — and `fleet`: the fleet they drive for is stopped by SeeBuyGet staff (W5). Last, because it is the only one that
  * leaves the shift open: held or a paper lapsed, no shift starts at all, and that is what they need to read first.
  */
-export function notTakingNew(driver: { idHold?: { reference: string }; offRoad?: string[]; fleetStopped?: { company: string } } | null | undefined): 'held' | 'papers' | 'fleet' | null {
+export function notTakingNew(driver: { idHold?: { reference: string }; offRoad?: string[]; fleetStopped?: { company: string }; fleetBlocked?: { company: string; why: FleetBlock } } | null | undefined): 'held' | 'papers' | 'fleet' | null {
   if (driver?.idHold) return 'held';
   if (driver?.offRoad?.length) return 'papers';
-  if (driver?.fleetStopped) return 'fleet';
+  // 2026-12-09 — …or closed, not approved, paused, or out of a paper it must hold (F3): the same note, its own words.
+  if (driver?.fleetStopped || driver?.fleetBlocked) return 'fleet';
   return null;
+}
+
+/** 2026-12-09 — the words for each reason a driver's fleet takes nothing new besides a stop (F3). */
+const FLEET_BLOCK_WORDS: Record<FleetBlock, MessageKey> = {
+  closed: 'driver.home.fleetClosed',
+  notApproved: 'driver.home.fleetNotApproved',
+  paused: 'driver.home.fleetPaused',
+  lapsed: 'driver.home.fleetLapsed',
+};
+
+/**
+ * 2026-12-09 — WHY THEIR FLEET TAKES NOTHING NEW, said by its name (F3): stopped by SeeBuyGet staff, its account closed, not approved
+ * yet, paused, or a paper it must hold run out — each with what is still theirs to do, and the way back. Null when it works.
+ */
+export function fleetBlockLine(driver: { fleetStopped?: { company: string }; fleetBlocked?: { company: string; why: FleetBlock } } | null | undefined, t: Translate): string | null {
+  if (driver?.fleetStopped) return t('driver.home.fleetStopped', { company: driver.fleetStopped.company });
+  const b = driver?.fleetBlocked;
+  return b && FLEET_BLOCK_WORDS[b.why] ? t(FLEET_BLOCK_WORDS[b.why], { company: b.company }) : null;
 }
 
 /**

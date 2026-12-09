@@ -1,6 +1,6 @@
 import { unnamed } from './driver-shown';
 import type { RosterView } from './fleet-roster.types';
-import type { CarrierPaperRefusal, FleetManager, Vehicle } from './fleet.types';
+import type { CarrierPaperRefusal, FleetCard, FleetManager, Vehicle } from './fleet.types';
 import type { CarrierPaperKind } from './papers';
 
 /**
@@ -21,6 +21,25 @@ export function fleetShown(m: FleetManager): FleetManager {
     ...(papers ? { papers } : {}),
   };
 }
+
+/**
+ * 2026-12-09 — A FLEET AS ANOTHER COMPANY READS IT: ITS PUBLIC CARD (the owner: "settle them the same way", F6 — need to know). Its
+ * name (and the name it trades under), its country and the kinds of vehicle it runs, and its id to name it by. Built field by
+ * field, never a copy with fields taken out: a field added to the record later is shown to nobody outside until somebody decides
+ * it should be. What it keeps besides — its email, its pin, its papers, its status and its dates — is its own office's and staff's.
+ */
+export function fleetCard(m: Pick<FleetManager, 'did' | 'companyName' | 'tradingName' | 'jurisdiction'>, vehicleKinds: readonly string[]): FleetCard {
+  return {
+    did: m.did,
+    companyName: m.companyName,
+    ...(m.tradingName ? { tradingName: m.tradingName } : {}),
+    ...(m.jurisdiction ? { country: m.jurisdiction } : {}),
+    vehicleKinds: [...new Set(vehicleKinds)].sort(),
+  };
+}
+
+/** The fields of a fleet's public card, and nothing else (F6). A test reads this list against every outside view. */
+export const FLEET_CARD_FIELDS: ReadonlyArray<keyof FleetCard> = ['did', 'companyName', 'tradingName', 'country', 'vehicleKinds'];
 
 /**
  * 2026-12-08 — A FLEET'S DAY ROSTER AS ITS OFFICE READS IT (the staff-names sweep): who said who drives that day stays only where

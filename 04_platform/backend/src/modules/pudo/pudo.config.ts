@@ -554,6 +554,9 @@ export const OFFER_TTL_MIN = 10; // a suggestion auto-ignores if the driver does
 // F1 — an early-CLAIMED scheduled freight not picked up by this long AFTER its pickup date is a no-show:
 // it is released back to the marketplace (and the shipper rebated) so an early reservation can't strand it.
 export const FREIGHT_NOSHOW_GRACE_H = 12;
+// 2026-12-09 — the same for a BAG: claimed and not collected within this long, it goes back on the board (DispatchService.
+// releaseNoShowBags), whatever route or fleet it was claimed on — a reservation never strands the parcels inside it.
+export const BAG_CLAIM_NOSHOW_H = 12;
 // F3 — a consolidation consignment (durable dry commodity) posts to the marketplace once it is FULL or once
 // it has waited this long unfilled, mirroring a tote's full-or-aged publish. Durable goods can sit while a
 // truckload builds, so the aged window is generous. MAX target caps a single lot at a sane truckload.

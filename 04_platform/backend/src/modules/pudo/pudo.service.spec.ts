@@ -153,6 +153,7 @@ import { FUNDING_RAIL } from '../../foundation/funding/funding.types';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { TAKEOVER_NEAR_KM, VehicleBreakdownService, type VehicleBrokeDown } from './vehicle-breakdown.service';
 import type { GeoPoint, Parcel, Tote } from './pudo.types';
+import type { FleetManager } from './fleet.types';
 import { WeightCheckService } from './weight-check.service';
 import { contentPhotos, evidencePhotos } from '../../../test/content-photo';
 import { sayEnglish, type Said } from './notice-words/say';
@@ -8163,8 +8164,15 @@ describe('PUDO Light', () => {
     const mine = managers.register({ companyName: 'Mine Haulage', contactPhone: '+254800770', ownerFullName: 'M M', ownerNationalId: 'MGR-MINE', location: { lat: -1.2, lng: 36.8 }, requirements: { businessRegistrationNo: 'BRN-MINE', transportOperatorLicence: 'TOL-MINE', taxId: 'TAX-MINE' } });
     const theirs = managers.register({ companyName: 'Theirs Haulage', contactPhone: '+254800771', ownerFullName: 'T T', ownerNationalId: 'MGR-THEIRS', location: { lat: -1.3, lng: 36.9 }, requirements: { businessRegistrationNo: 'BRN-THEIRS', transportOperatorLicence: 'TOL-THEIRS', taxId: 'TAX-THEIRS' } });
 
+    // 2026-12-09 — only fleets SeeBuyGet approved are listed to another company (F6): Theirs is checked and working.
+    managers.submitKyc(theirs.did, { businessRegCertRef: 'r', operatorLicenceRef: 'l', ownerIdRef: 'i', proofOfAddressRef: 'a' });
+    managers.decideKyc(theirs.did, true);
+    managers.recordBond(theirs.did);
+    type Row = Partial<FleetManager>;
     // An outsider — a shop, a driver, a vendor: anybody holding a token that is not this fleet's.
-    const outside = managers.listScoped('did:glos:some-shop', false);
+    const outside = managers.listScoped('did:glos:some-shop', false) as Row[];
+    expect(outside.map((r) => r.companyName)).toContain('Theirs Haulage');
+    expect(outside.map((r) => r.companyName)).not.toContain('Mine Haulage'); // not approved: not listed to anybody outside
     for (const row of outside) {
       expect(row.companyName).toBeTruthy(); // the network's fleets are not a secret…
       expect(row.loginCode).toBeUndefined(); // …the way in to them is
@@ -8174,13 +8182,14 @@ describe('PUDO Light', () => {
     }
 
     // A fleet still sees its OWN record whole — its papers, its code once it has one.
-    const asMine = managers.listScoped(mine.did, false).find((m) => m.companyName === 'Mine Haulage');
+    const asMine = (managers.listScoped(mine.did, false) as Row[]).find((m) => m.companyName === 'Mine Haulage');
     expect(asMine?.requirements?.taxId).toBe('TAX-MINE');
-    const neighbour = managers.listScoped(mine.did, false).find((m) => m.companyName === 'Theirs Haulage');
+    const neighbour = (managers.listScoped(mine.did, false) as Row[]).find((m) => m.companyName === 'Theirs Haulage');
+    expect(neighbour).toBeDefined();
     expect(neighbour?.requirements).toBeUndefined();
 
     // An operator sees everything, which is what an operator is for.
-    const asOps = managers.listScoped(undefined, true);
+    const asOps = managers.listScoped(undefined, true) as Row[];
     expect(asOps.find((m) => m.companyName === 'Theirs Haulage')?.requirements?.taxId).toBe('TAX-THEIRS');
     expect(theirs.did).toBeTruthy();
   });
@@ -17067,6 +17076,31 @@ it('a parcel priced from the card keeps what carrying it was planned to cost —
       expect(routing.quoteShipment(west.did, west.did, 'M', undefined, { kg: 2 }).totalKm).toBe(0);
       expect(controller.zoneAtPoint('-1.25', '36.75').zone?.flags).toEqual(['notServed']);
       expect(controller.zoneAtPoint('-1.25', '36.65').zone?.flags).toBeUndefined();
+    });
+
+    /** 2026-12-09 — a booking is honoured (the owner: "settle them the same way"): weighed after its zone was marked not served. */
+    it('a person’s send booked before its zone was marked not served is weighed at the counter and re-planned, priced on its booking — never refused', () => {
+      const west = shopAt('ZP West', { lat: -1.25, lng: 36.65 }, 500);
+      const east = shopAt('ZP East', { lat: -1.25, lng: 36.75 });
+      const until = new Date(Date.now() + 200 * 86_400_000).toISOString().slice(0, 10);
+      agents.setTools(west.did, { equipment: ['HTR'], scale: { maxKg: 30, approved: true, stampedUntil: until, certificateRef: photoBy(west.did) }, labelPrinter: false, cctv: false }, 'test');
+      cardInForce();
+      const dims = { l: 30, w: 20, h: 10 };
+      const bookedQuote = routing.quoteShipment(west.did, east.did, classifySize({ ...dims, kg: 2 }), measuredFactor({ ...dims, kg: 2 }), { kg: 2, dims, consumer: true });
+      const sent = parcels.createConsumerSend({ senderPersonDid: 'did:person:ns2', senderPhoneHash: 'h-ns2', receiverMobile: '+254700600019', originAgentDid: west.did, destAgentDid: east.did, dimensionsCm: dims, weightKg: 2, quote: bookedQuote }).parcel;
+      expect(bookedQuote.zone?.amount).toBe(80);
+      // East is marked not served after it was booked: a new send there is refused…
+      zoneMaps.startDraft('sbg-ke', 'N');
+      const eastCode = zoneMaps.setup('sbg-ke').draft!.zones.find((z) => z.name === 'East')!.code;
+      zoneMaps.changeZone('sbg-ke', eastCode, { flags: ['notServed'] }, 'N');
+      zoneMaps.publish('sbg-ke', undefined, 'N');
+      expect(() => routing.quoteShipment(west.did, east.did, 'M', undefined, { kg: 2, consumer: true })).toThrow(/We do not deliver in East yet/);
+      // …but the one already booked is weighed and re-planned, on the card it was booked on.
+      const weighed = routing.weighedAtCounter(parcels.get(sent.parcelId), west.did, 2);
+      expect(weighed).toMatchObject({ kg: 2, quote: { zone: { amount: 80 } } });
+      expect(weighed!.quote.totalKm).toBeGreaterThan(0);
+      // The counter's own read, heavier than booked: priced at its weight, not refused.
+      expect(controller.intakePreview(sent.parcelId, { role: 'agent', did: west.did } as never, '3')).toMatchObject({ weighedKg: 3, bookedKg: 2 });
     });
 
     it('a journey’s hubs, and a hub’s sorting, follow the hub that serves each zone — the typed area name only where none does (Part A, 2026-11-09)', () => {

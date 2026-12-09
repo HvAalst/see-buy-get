@@ -37,6 +37,7 @@ import { PUSH_SENDER } from './notification.types';
 import { GazetteerGeocoder, GEOCODER } from './geocoder';
 import { HeuristicRouter, ROUTER } from './router';
 import { CarriageContractService } from './carriage-contract.service';
+import { FLEET_CARD_FIELDS } from './fleet-shown';
 import { DigitalTwinService } from '../m7/digital-twin.service';
 import { TrackingService } from '../m4/tracking.service';
 import { TrackingContextService } from '../m4/tracking-context.service';
@@ -56,10 +57,13 @@ import { LedgerService } from '../../foundation/ledger/ledger.service';
 import { InMemoryLedgerAdapter } from '../../foundation/ledger/in-memory-ledger.adapter';
 import { LEDGER_ADAPTER } from '../../foundation/ledger/ledger.types';
 import { EventBus } from '../../foundation/events/event-bus.service';
+import { GlosEvent } from '../../foundation/events/glos-events';
 import { PayoutService } from '../../foundation/payouts/payout.service';
 import { SandboxPayoutRail } from '../../foundation/payouts/sandbox-rail.adapter';
 import { PAYOUT_RAIL } from '../../foundation/payouts/payout.types';
 import { GlosError } from '../../foundation/http/glos-error';
+import { RestingAccounts } from '../../foundation/auth/resting-accounts';
+import { FleetBlockWatch } from './fleet-block-watch.service';
 
 /**
  * 2026-12-07 — A FLEET STOPPED BY SEEBUYGET STAFF, AND LET WORK AGAIN (the owner: "Still many weaknesses, fix them as well", W5).
@@ -74,6 +78,9 @@ describe('a fleet stopped by staff, and let work again', () => {
   let notifications: NotificationService;
   let dispatcher: NotificationDispatcher;
   let dispatch: DispatchService;
+  let rest: RestingAccounts;
+  let entities: EntityService;
+  let events: EventBus;
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -82,7 +89,7 @@ describe('a fleet stopped by staff, and let work again', () => {
         GraduationService, VendorService, VendorCallbackService, ShelfService, RoutingService, MdpService, BagClosureService,
         BagPlanService, ForthcomingService, DockService, ToteService, ConsignmentService, VehicleService,
         DriverService, FleetService, DispatchService, RouteConstraintService, MarketPulseStore, MarketPulseService, FleetManagerService,
-        PersonService, AuthService,
+        PersonService, AuthService, RestingAccounts,
         NotificationService, OutboxPushSender, { provide: PUSH_SENDER, useExisting: OutboxPushSender },
         NotificationDispatcher, UnclaimedService, ReturnService,
         MediaService, CargoService, DigitalTwinService, TrackingService, TrackingContextService, NormalizationService,
@@ -104,6 +111,9 @@ describe('a fleet stopped by staff, and let work again', () => {
     notifications = moduleRef.get(NotificationService);
     dispatcher = moduleRef.get(NotificationDispatcher);
     dispatch = moduleRef.get(DispatchService);
+    rest = moduleRef.get(RestingAccounts);
+    entities = moduleRef.get(EntityService);
+    events = moduleRef.get(EventBus);
     dispatcher.onModuleInit();
   });
 
@@ -351,5 +361,246 @@ describe('a fleet stopped by staff, and let work again', () => {
     managers.rotateCode(f.did);
     await settle();
     expect(notifications.inboxFor(f.did).filter((n) => n.title === 'SeeBuyGet staff gave your fleet a new sign-in code')).toHaveLength(1);
+  });
+
+  /**
+   * 2026-12-09 — F3 (the owner: "settle them the same way"): a fleet closed, paused by its owner, or out of a paper its company
+   * enforces is the same question as a stop for its drivers — nothing new, work already theirs goes on, said why by the fleet's name.
+   */
+  it('drivers of a closed, paused or lapsed fleet take nothing new, said why by name, and what they took on goes on (F3)', () => {
+    const paused = aFleet();
+    const pd = aDriver(paused.did);
+    expect(fleet.takesNew(pd.did)).toBe(true);
+    expect(drivers.fleetBlockOf(pd.did)).toBeUndefined();
+    // Paused: its owner muted the account.
+    rest.answerForDid((did) => did === paused.did);
+    expect(managers.workBlockOf(paused.did)).toBe('paused');
+    expect(drivers.fleetBlockOf(pd.did)).toEqual({ company: paused.company, why: 'paused' });
+    expect(fleet.takesNew(pd.did)).toBe(false);
+    expect(fleet.takesNew(pd.did, Date.now(), true)).toBe(true);
+    expect(refusal(() => fleet.assertTakesNew(pd.did, 'driver'))).toMatchObject({ code: 'DRIVER_OFF_ROAD', message: `You cannot take on a load now: your fleet, ${paused.company}, has paused its account — deliver what you carry as usual; nothing new is taken on until it works again, or you join another fleet` });
+    expect(refusal(() => fleet.assertTakesNew(pd.did, 'office'))).toMatchObject({ code: 'DRIVER_OFF_ROAD', message: `${pd.name} cannot take on a load now: their fleet, ${paused.company}, has paused its account — what they carry is still delivered` });
+    expect(fleet.notTakingSaid(pd.did, 'counter')).toEqual({ key: 'refuse.fleet.driverCannotLoadNow' });
+    // An office assigning a load to them: refused as for a stop.
+    const pickup = { lat: -1.2, lng: 36.8 };
+    const load = dispatch.registerFreight({ description: 'Machinery', pickupLocation: pickup, pickupLabel: 'Depot', destLabel: 'Site', destLocation: pickup, weightKg: 200, packaging: 'palletised' });
+    expect(refusal(() => dispatch.assign(load.freightId, pd.did, { managerDid: paused.did, name: paused.company }))).toMatchObject({ code: 'DRIVER_OFF_ROAD' });
+
+    // Lapsed: a paper the company behind it enforces ran out.
+    const lapsed = aFleet();
+    const ld = aDriver(lapsed.did);
+    const entityId = managers.entityIdOrNone(managers.get(lapsed.did))!;
+    expect(entityId).toBeTruthy();
+    managers.recordPapers(lapsed.did, { licenceExpiresAt: new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10) }, 'ops1@sbg.test');
+    // A lapsed paper nobody enforces is a row to renew, not a closed door.
+    expect(fleet.takesNew(ld.did)).toBe(true);
+    entities.setCarrierPapers(entityId, ['operator_licence'], 'ops1@sbg.test');
+    expect(drivers.fleetBlockOf(ld.did)).toEqual({ company: lapsed.company, why: 'lapsed' });
+    expect(fleet.takesNew(ld.did)).toBe(false);
+    expect(fleet.takesNew(ld.did, Date.now(), true)).toBe(true);
+    expect(refusal(() => fleet.assertTakesNew(ld.did, 'driver')).message).toBe(`You cannot take on a load now: a paper your fleet, ${lapsed.company}, must hold has run out — deliver what you carry as usual; nothing new is taken on until its office renews it`);
+    entities.setCarrierPapers(entityId, [], 'ops1@sbg.test');
+    expect(fleet.takesNew(ld.did)).toBe(true);
+
+    // Closed: its owner closed the account.
+    const closed = aFleet();
+    const cd = aDriver(closed.did);
+    managers.forgetOwner(closed.did);
+    expect(drivers.fleetBlockOf(cd.did)).toEqual({ company: closed.company, why: 'closed' });
+    expect(fleet.takesNew(cd.did)).toBe(false);
+    expect(fleet.takesNew(cd.did, Date.now(), true)).toBe(true);
+    expect(refusal(() => fleet.assertTakesNew(cd.did, 'driver')).message).toBe(`You cannot take on a load now: your fleet, ${closed.company}, has closed its account — deliver what you carry as usual; nothing new is taken on until you join another fleet`);
+    expect(refusal(() => fleet.assertTakesNew(cd.did, 'office')).message).toBe(`${cd.name} cannot take on a load now: their fleet, ${closed.company}, has closed its account — what they carry is still delivered`);
+    // Never a staff stop's words for these, and a stop still says its own.
+    const stopped = aFleet();
+    const sd = aDriver(stopped.did);
+    managers.stopFleet(stopped.did, 'Checks.', 'Brian');
+    expect(drivers.fleetBlockOf(sd.did)).toEqual({ company: stopped.company, why: 'stopped' });
+    expect(refusal(() => fleet.assertTakesNew(sd.did, 'driver')).message).toMatch(/is stopped by SeeBuyGet staff/);
+  });
+
+  /** 2026-12-09 — F5 (common practice: no business before vetting): a contract's doors refuse a fleet not approved, by its name. */
+  it('a fleet not approved sends no contract code, is linked by none, has no offer accepted and takes no order (F5)', async () => {
+    const f = aFleet();
+    const contracts = new CarriageContractService(undefined, managers);
+    const notYet = `${f.company} is not approved on the network yet: links and orders wait until SeeBuyGet has checked its papers`;
+    const byCode = contracts.create({ did: f.did, name: f.company }, { shipperName: 'Jenga Bricks' }, 'Amina');
+    const code = contracts.issueInvite(f.did, byCode.contractId).code;
+    const offered = contracts.create({ did: f.did, name: f.company }, { shipperName: 'Pwani Cement', offeredTo: 'ent-pwani' }, 'Amina');
+    // Sent back to be checked.
+    managers.get(f.did).status = 'KYC_PENDING';
+    expect(refusal(() => contracts.issueInvite(f.did, offered.contractId))).toMatchObject({ code: 'CARRIER_NOT_TRADING', message: notYet });
+    expect(refusal(() => contracts.link({ entityId: 'ent-jenga', name: 'Jenga Bricks Ltd' }, code, 'Baraka'))).toMatchObject({ code: 'CARRIER_NOT_TRADING', message: notYet });
+    await expect(contracts.accept({ entityId: 'ent-pwani', name: 'Pwani Cement Ltd' }, offered.contractId, 'Zawadi')).rejects.toMatchObject({ code: 'CARRIER_NOT_TRADING', message: notYet });
+    expect(refusal(() => contracts.orderable(byCode, '2026-12-20'))).toMatchObject({ code: 'CARRIER_NOT_TRADING', message: notYet });
+    // Nothing was kept of the refused link: the code still links once the fleet is approved again.
+    expect(contracts.requireForFleet(f.did, byCode.contractId).shipper.entityId).toBeUndefined();
+    managers.get(f.did).status = 'ACTIVE';
+    expect(contracts.link({ entityId: 'ent-jenga', name: 'Jenga Bricks Ltd' }, code, 'Baraka').shipper).toMatchObject({ entityId: 'ent-jenga' });
+    expect(contracts.orderable(byCode, '2026-12-20')).toMatchObject({ fleetDid: f.did });
+    // A closed account says so.
+    managers.forgetOwner(f.did);
+    expect(refusal(() => contracts.orderable(byCode, '2026-12-20'))).toMatchObject({ code: 'CARRIER_NOT_TRADING', message: expect.stringMatching(new RegExp(`^${f.company} is `)) });
+  });
+
+  /** 2026-12-09 — F6 (common practice: need to know): another company reads a fleet's public card, and nothing else. */
+  it('another company reads only a fleet’s public card — never its email, pin, papers, status or staff’s words — and no fleet not approved (F6)', () => {
+    const f = aFleet();
+    aDriver(f.did);
+    const m = managers.get(f.did);
+    m.contactEmail = 'office@halt.example';
+    m.timeZone = 'Africa/Nairobi';
+    managers.stopFleet(f.did, 'Two parcels went missing on its runs this week.', 'Brian');
+    const draft = aFleet(false);
+    const kindsOf = (did: string) => vehicles.list({ managerDid: did }).map((v) => v.vehicleClass);
+    const outside = managers.viewFor(managers.get(f.did), 'did:glos:someone-else', false, kindsOf);
+    expect(Object.keys(outside).every((k) => (FLEET_CARD_FIELDS as readonly string[]).includes(k))).toBe(true);
+    expect(outside).toEqual({ did: f.did, companyName: f.company, ...(m.jurisdiction ? { country: m.jurisdiction } : {}), vehicleKinds: ['truck'] });
+    expect(JSON.stringify(outside)).not.toMatch(/office@halt|Nairobi|missing|Brian|ACTIVE|MGR-HT|BRN-HT|TOL-HT|TAX-HT|\+2548/);
+    // The list another company reads: cards, and only of fleets working on the network.
+    const listed = managers.listScoped('did:glos:someone-else', false, kindsOf);
+    expect(listed.map((r) => r.did)).toContain(f.did);
+    expect(listed.map((r) => r.did)).not.toContain(draft.did);
+    for (const row of listed) expect(Object.keys(row).every((k) => (FLEET_CARD_FIELDS as readonly string[]).includes(k))).toBe(true);
+    // With no way to read vehicle kinds, an empty list — never a guess.
+    expect(managers.viewFor(managers.get(f.did), undefined, false)).toMatchObject({ vehicleKinds: [] });
+    // Its own office and staff still read the whole record.
+    expect(managers.viewFor(managers.get(f.did), f.did, false)).toMatchObject({ contactEmail: 'office@halt.example', status: 'ACTIVE' });
+    expect(managers.viewFor(managers.get(draft.did), undefined, true)).toMatchObject({ status: 'DRAFT' });
+    expect(managers.listScoped(undefined, true).map((r) => r.did)).toContain(draft.did);
+  });
+
+  /** 2026-12-09 — F4, confirmed (common practice: a suspension stops trading, not record-keeping): a stopped fleet still registers. */
+  it('a fleet stopped by staff still registers a driver and a vehicle; its new driver takes nothing new until it may work again (F4)', () => {
+    const f = aFleet();
+    managers.stopFleet(f.did, 'Two parcels went missing on its runs this week.', 'Brian');
+    const d = aDriver(f.did);
+    expect(drivers.get(d.did).managerDid).toBe(f.did);
+    expect(vehicles.get(d.vehicleId)).toMatchObject({ managerDid: f.did });
+    expect(fleet.takesNew(d.did)).toBe(false);
+    managers.letWorkAgain(f.did, 'Both found at its depot.', 'Juma');
+    expect(fleet.takesNew(d.did)).toBe(true);
+  });
+
+  /**
+   * 2026-12-09 — A DRIVER IS TOLD WHEN THEIR FLEET'S OWN BLOCK STARTS AND ENDS (common practice, as for a staff stop): paused, a paper
+   * run out, not approved, closed — a bell by the fleet's name and what is still theirs to do, once each way, never staff's name.
+   * Built without FleetMoveService here, so a closed fleet's driver stays on its roster and is told it closed.
+   */
+  it('tells each driver when their fleet’s own block starts and when it ends — by its name, once each way, never staff’s name', async () => {
+    const watch = new FleetBlockWatch(managers, drivers, events, notifications);
+    // The fleet's own blocks' bells: a staff stop has its own (asserted above), and is never lifted here.
+    const blockBells = (did: string) => inbox(did).filter((n) => !n.title.includes('SeeBuyGet staff'));
+    const titles = (did: string) => blockBells(did).map((n) => n.title).sort();
+    // Paused by its owner.
+    const f = aFleet();
+    const d = aDriver(f.did);
+    const pending = aDriver(f.did, false);
+    expect(watch.check(f.did)).toBe(0); // working: nothing to say
+    let muted = true; // its owner mutes the account, and wakes it
+    rest.answerForDid((did) => muted && did === f.did);
+    expect(watch.check(f.did)).toBe(1);
+    await settle();
+    expect(blockBells(d.did)).toEqual([expect.objectContaining({ title: `${f.company} has paused its account`, link: '/?go=home', data: { fleetDid: f.did, stopped: true, blocked: 'paused' } })]);
+    expect(blockBells(d.did)[0].body).toBe('Deliver what you carry as usual, and collect a load or bag you claimed already. You take on no new load, parcel or bag until it works again, or until you join another fleet.');
+    // A driver not yet approved works for nobody yet: not told. Looked at again, nothing new is said.
+    expect(blockBells(pending.did)).toEqual([]);
+    expect(watch.check(f.did)).toBe(0);
+    expect(watch.sweep()).toBe(0);
+    // It works again: told once.
+    muted = false;
+    expect(watch.check(f.did)).toBe(1);
+    await settle();
+    expect(blockBells(d.did).find((n) => n.title === `${f.company} can take new work again`)).toMatchObject({ body: 'You can take on new loads, parcels and bags again.', data: { fleetDid: f.did, stopped: false } });
+    expect(watch.check(f.did)).toBe(0);
+    // Paused again, then ended while staff have it stopped: the stop's lift tells them, not the pause's end.
+    muted = true;
+    expect(watch.check(f.did)).toBe(1);
+    managers.stopFleet(f.did, 'Two parcels went missing on its runs this week.', 'Brian');
+    muted = false;
+    expect(watch.check(f.did)).toBe(0);
+    await settle();
+    expect(titles(d.did)).toEqual([`${f.company} can take new work again`, `${f.company} has paused its account`, `${f.company} has paused its account`]);
+
+    // A paper its company enforces ran out, found by the clock's look.
+    const lapsed = aFleet();
+    const ld = aDriver(lapsed.did);
+    watch.check(lapsed.did);
+    managers.recordPapers(lapsed.did, { licenceExpiresAt: new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10) }, 'ops1@sbg.test');
+    entities.setCarrierPapers(managers.entityIdOrNone(managers.get(lapsed.did))!, ['operator_licence'], 'ops1@sbg.test');
+    expect(watch.sweep()).toBeGreaterThanOrEqual(1);
+    await settle();
+    expect(blockBells(ld.did)).toEqual([expect.objectContaining({ title: `A paper ${lapsed.company} must hold has run out`, data: { fleetDid: lapsed.did, stopped: true, blocked: 'lapsed' } })]);
+
+    // Sent back to be checked, after it worked: told; approved again, told it works again.
+    const back = aFleet();
+    const bd = aDriver(back.did);
+    watch.check(back.did);
+    managers.get(back.did).status = 'KYC_PENDING';
+    expect(watch.check(back.did)).toBe(1);
+    await settle();
+    expect(blockBells(bd.did)).toEqual([expect.objectContaining({ title: `${back.company} is not approved on the network now`, data: { fleetDid: back.did, stopped: true, blocked: 'notApproved' } })]);
+    managers.get(back.did).status = 'ACTIVE';
+    expect(watch.check(back.did)).toBe(1);
+    // A fleet never approved has nobody to tell.
+    expect(watch.check(aFleet(false).did)).toBe(0);
+
+    // Closed: told at once, by the closing itself (its event), and once.
+    const closed = aFleet();
+    const cd = aDriver(closed.did);
+    managers.forgetOwner(closed.did);
+    await settle();
+    expect(blockBells(cd.did)).toEqual([expect.objectContaining({ title: `${closed.company} has closed its account`, data: { fleetDid: closed.did, stopped: true, blocked: 'closed' } })]);
+    expect(blockBells(cd.did)[0].body).toBe(`Deliver what you carry as usual. Once nothing of ${closed.company}’s is left in your hands, you no longer drive for it, and you are told so. You take on nothing new for it.`);
+    expect(watch.check(closed.did)).toBe(0);
+
+    // Never a member of staff's name, nor staff's words.
+    expect(JSON.stringify([d, ld, bd, cd].map((x) => inbox(x.did)))).not.toMatch(/Brian|missing/);
+  });
+
+  /**
+   * 2026-12-09 — A CLAIM THAT LAPSED IS SAID (common practice: a reservation released is told to whoever held it): a load reserved and
+   * never collected goes back on the board, and its driver and their office are told — once. A bag's lapse reads the same.
+   */
+  it('a claim that lapsed is told to its driver and their office, once — a load or a bag, by its code, and nobody else’s name', async () => {
+    const f = aFleet();
+    const d = aDriver(f.did);
+    fleet.couple(d.did, d.vehicleId);
+    const lapses = (did: string) => notifications.inboxFor(did).filter((n) => n.kind === 'freight_problem' && n.title.includes('lapsed'));
+    const pickup = { lat: -1.2, lng: 36.8 };
+    const t0 = Date.now();
+    const due = t0 + 24 * 3_600_000;
+    const load = dispatch.registerFreight({ description: 'Machinery', pickupLocation: pickup, pickupLabel: 'Depot', destLabel: 'Site', destLocation: pickup, weightKg: 200, packaging: 'palletised', scheduledPickupAt: new Date(due).toISOString() }, t0);
+    const [offer] = dispatch.suggest(d.did, { from: pickup, to: pickup }, t0).filter((o) => o.ref === load.freightId);
+    expect(offer).toBeDefined();
+    dispatch.claim(offer.offerId, t0);
+    // Within its time: nothing said.
+    dispatch.publishReadyFreight(due + 11 * 3_600_000);
+    await settle();
+    expect(lapses(d.did)).toEqual([]);
+    // Past it: back on the board, and both told.
+    dispatch.publishReadyFreight(due + 13 * 3_600_000);
+    await settle();
+    expect(dispatch.findFreight(load.freightId)!.status).toBe('available');
+    expect(lapses(d.did)).toEqual([expect.objectContaining({ title: `Your claim on load ${load.code} lapsed and it went back on the board`, link: '/?go=board', data: { code: load.code, what: 'load', freightId: load.freightId } })]);
+    expect(lapses(d.did)[0].body).toBe('It was not collected within 12 hours of your claim, so any driver may take it now. To carry it, claim it again on Market.');
+    expect(lapses(f.did)).toEqual([expect.objectContaining({ title: `${d.name}’s claim on load ${load.code} lapsed and it went back on the board`, body: 'It was not collected within 12 hours of the claim, so any driver may take it now.', link: '/?go=drivers' })]);
+    // Looked at again: nothing more.
+    dispatch.publishReadyFreight(due + 14 * 3_600_000);
+    await settle();
+    expect(lapses(d.did)).toHaveLength(1);
+    expect(lapses(f.did)).toHaveLength(1);
+
+    // A bag's lapse, as DispatchService.releaseNoShowBags says it (asserted there): the same, by the bag's code.
+    void events.publish(GlosEvent.Pudo.ClaimLapsed, { what: 'bag', code: 'BAG-LAPSE1', driverDid: d.did, driverName: d.name, managerDid: f.did, claimedAt: new Date(t0).toISOString(), hours: 12 }, { source: 'pudo' });
+    await settle();
+    expect(lapses(d.did).map((n) => n.title)).toContain('Your claim on bag BAG-LAPSE1 lapsed and it went back on the board');
+    expect(lapses(f.did).map((n) => n.title)).toContain(`${d.name}’s claim on bag BAG-LAPSE1 lapsed and it went back on the board`);
+    // A courier in no fleet: only they are told.
+    const before = notifications.inboxFor(f.did).length;
+    void events.publish(GlosEvent.Pudo.ClaimLapsed, { what: 'bag', code: 'BAG-LAPSE2', driverDid: d.did, claimedAt: new Date(t0).toISOString(), hours: 12 }, { source: 'pudo' });
+    await settle();
+    expect(lapses(d.did).map((n) => n.title)).toContain('Your claim on bag BAG-LAPSE2 lapsed and it went back on the board');
+    expect(notifications.inboxFor(f.did)).toHaveLength(before);
   });
 });

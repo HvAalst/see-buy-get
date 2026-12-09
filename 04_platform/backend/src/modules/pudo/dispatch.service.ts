@@ -16,6 +16,7 @@ import { isFor, readerOf, waitsAt, type Addressed, type Reader } from './address
 import { TransitAuthorityService, transitRefusal } from './transit-authority.service';
 import { BorderRuleService } from './border-rules.service';
 import type { BorderRouteService } from './border-route.service';
+import type { RoadRouteRef } from './border-routes.types';
 import { ROAD_ROUTES } from './road-routes.token';
 import { unionBetween } from '../../foundation/countries/customs-union';
 import type { BorderAdvice, BorderRefusal } from './border-rules.types';
@@ -57,7 +58,7 @@ import { bagPlacesOf } from './hub-level';
 import { Router, ROUTER } from './router';
 import { groupOf, laneDrive, lanesOf, tripKmh, type LaneDrive, type LaneTrip } from './lane-times';
 import { handedAt } from './observed-at';
-import { coverFor, DEFAULT_PACKAGING, MARKET_SUPPLY_STALE_MIN, DEFAULT_PRICE_PER_KM, DOOR_GUIDE_DEADHEAD_KM, PAID_DIRECT_ASK_H, UNPAID_SHOWN_AFTER_D, DEFAULT_WORK_RADIUS_KM, DISPATCH_MAX_DETOUR_KM, DISPATCH_MAX_PICKUP_MIN, FREIGHT_NOSHOW_GRACE_H, MARKET_MIN_DEMAND, MAX_WORK_RADIUS_KM, NETWORK_CURRENCY, NETWORK_JURISDICTION, NUDGE_RADIUS_KM, OFFER_TTL_MIN, PLATFORM_FEE_PCT, taxOn, TOTE_MAX_WAIT_H, VEHICLE_SPEED_KMH } from './pudo.config';
+import { BAG_CLAIM_NOSHOW_H, coverFor, DEFAULT_PACKAGING, MARKET_SUPPLY_STALE_MIN, DEFAULT_PRICE_PER_KM, DOOR_GUIDE_DEADHEAD_KM, PAID_DIRECT_ASK_H, UNPAID_SHOWN_AFTER_D, DEFAULT_WORK_RADIUS_KM, DISPATCH_MAX_DETOUR_KM, DISPATCH_MAX_PICKUP_MIN, FREIGHT_NOSHOW_GRACE_H, MARKET_MIN_DEMAND, MAX_WORK_RADIUS_KM, NETWORK_CURRENCY, NETWORK_JURISDICTION, NUDGE_RADIUS_KM, OFFER_TTL_MIN, PLATFORM_FEE_PCT, taxOn, TOTE_MAX_WAIT_H, VEHICLE_SPEED_KMH } from './pudo.config';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { hashPhone } from '../../foundation/identity/phone';
 import { Vehicle } from './fleet.types';
@@ -692,9 +693,50 @@ export class DispatchService {
       // 2026-11-02 — offered where the hub it goes to has room; held where it stands, its holder told, where none has.
       if (this.mdps.offerBag(t.code, full ? 'full' : 'max_wait', now)) published.push(t.code);
     }
+    this.releaseNoShowBags(now);
     // …and the bags held for room are not asked here: this runs on every driver's read of the board, and the bags held go on
     // at the act on their hub's floor, or at the minute's sweep (HubCutOffSweeper; the owner's answer H1, 2026-12-09).
     return published;
+  }
+
+  /**
+   * 2026-12-09 — A BAG CLAIMED AND NEVER COLLECTED GOES BACK ON THE BOARD (common practice: a load reserved and not picked up is
+   * released, as a scheduled load's no-show is in publishReadyFreight): once BAG_CLAIM_NOSHOW_H have passed since its claim and it is
+   * still not on a vehicle, the claim is dropped — its price, and the road route it was claimed on (roadClaimedOn), go with it, so the
+   * next claim is priced and routed as things stand then — and it is offered again. A claim made before the claim's time was kept is
+   * left alone: nothing says how long it has stood. Its driver and their office are told, once (claimLapsed). Asked on every read
+   * of the board and on the minute's sweep (HubCutOffSweeper). Returns the bags released.
+   */
+  releaseNoShowBags(now: number = Date.now()): string[] {
+    const released: string[] = [];
+    // Claimed only: a bag on a vehicle is in transit, carried — never a no-show.
+    for (const t of this.totes.list({ status: 'claimed' })) {
+      const at = t.claimedAt ? Date.parse(t.claimedAt) : NaN;
+      if (!Number.isFinite(at) || now < at + BAG_CLAIM_NOSHOW_H * 3_600_000) continue;
+      const lapsed = { by: t.claimedBy, at: t.claimedAt! };
+      this.totes.unclaim(t.code);
+      this.mdps.offerBag(t.code, 'no_show', now);
+      this.claimLapsed('bag', t.code, lapsed.by, lapsed.at, BAG_CLAIM_NOSHOW_H);
+      released.push(t.code);
+    }
+    return released;
+  }
+
+  /**
+   * 2026-12-09 — A CLAIM THAT LAPSED IS SAID (common practice: a reservation released is told to whoever held it): the driver who
+   * claimed it, and their fleet's office, are told in the bell that it went back on the board. One notice per lapse — its claim's
+   * moment is in the tag. Nobody's name but the driver's, and to their own office only.
+   */
+  private claimLapsed(what: 'bag' | 'load', code: string, driverDid: string | undefined, claimedAt: string, hours: number, freightId?: string): void {
+    if (!driverDid) return;
+    const driver = this.drivers.find(driverDid);
+    void this.events
+      .publish(
+        GlosEvent.Pudo.ClaimLapsed,
+        { what, code, driverDid, ...(driver ? { driverName: driver.displayName } : {}), ...(driver?.managerDid ? { managerDid: driver.managerDid } : {}), claimedAt, hours, ...(freightId ? { freightId } : {}) },
+        { source: 'pudo' },
+      )
+      .catch(() => undefined);
   }
 
   /**
@@ -984,6 +1026,8 @@ export class DispatchService {
         // Reverses exactly what was charged, off the stamp — the rates behind that figure are knobs, and a no-show can be
         // days after the claim. A load billed before the stamp existed falls back to recomputing (giveBackBill).
         this.giveBackBill(f, 'freight no-show release');
+        // 2026-12-09 — said to the driver who claimed it and their office, as a bag's lapse is (claimLapsed).
+        const lapsed = { by: f.claimedBy, at: (f.claimedAt ?? f.scheduledPickupAt) as string };
         f.status = 'available';
         f.scheduledPickupAt = undefined; // its date has passed — it's now a plain ship-now load: no stale gate, no 'scheduled' timeline, and this loop skips it forever after (so it can never no-show-release twice)
         f.claimedBy = undefined;
@@ -1000,6 +1044,7 @@ export class DispatchService {
         f.driverPaid = undefined;
         this.freights.set(f.freightId, f);
         ping(f); // back on the market — re-notify nearby drivers
+        this.claimLapsed('load', f.code, lapsed.by, lapsed.at, FREIGHT_NOSHOW_GRACE_H, f.freightId);
       }
     }
     return activated;
@@ -1582,7 +1627,8 @@ export class DispatchService {
     this.declarations?.assertMayCarry(offer.driverDid, now);
 
     if (offer.kind === 'tote') {
-      this.totes.markClaimed(offer.ref, offer.driverDid);
+      // 2026-12-09 — with the road route it crosses as it stands now, kept with the claim (F2).
+      this.totes.markClaimed(offer.ref, offer.driverDid, this.roadKeptFor(offer.ref));
       // A bag's road is priced HERE, exactly as a freight's is below, and for the same reason: the driver
       // agreed to the job whose distance and contents were what they were at this moment.
       this.lockToteHaul(offer.ref, vehicle);
@@ -3601,7 +3647,7 @@ export class DispatchService {
       // An unsigned security declaration, said as a phrase; anything else in the words it was refused with.
       return (err instanceof GlosError ? declarationRefusalSaid(err) : undefined) ?? (err as Error).message;
     }
-    this.totes.markClaimed(code, driverDid);
+    this.totes.markClaimed(code, driverDid, this.roadKeptFor(code));
     this.lockToteHaul(code, vehicle);
     return undefined;
   }
@@ -5795,8 +5841,11 @@ export class DispatchService {
    * going to a hub or shop in another goes only on the road route between them, carried only by that route's fleet. Undefined for
    * a bag staying in one country; 'none' where no road route between the two is on, so nobody carries it.
    */
-  private roadRouteOfBag(code: string): ReturnType<BorderRouteService['roadCarriedBy']> | 'none' | undefined {
+  private roadRouteOfBag(code: string): RoadRouteRef | 'none' | undefined {
     const t = this.totes.byCodeMaybe(code);
+    // 2026-12-09 — a bag claimed keeps the road route as it stood at the claim, and so the fleet that claimed it: staff switching
+    // the route off or giving it to another fleet leave the claim to be loaded and carried as taken (F2 — committed work goes on).
+    if (t?.status === 'claimed' && t.roadClaimedOn) return t.roadClaimedOn;
     if (!t?.locationId || !t.destinationNodeId) return undefined;
     const from = this.nodeCountry(t.locationId);
     const to = this.nodeCountry(t.destinationNodeId);
@@ -5810,6 +5859,12 @@ export class DispatchService {
     } catch {
       return 'none';
     }
+  }
+
+  /** 2026-12-09 — the road route a bag crosses, as it stands at its claim, for the claim to keep (F2). Nothing for a bag crossing none. */
+  private roadKeptFor(code: string): RoadRouteRef | undefined {
+    const road = this.roadRouteOfBag(code);
+    return road && road !== 'none' ? road : undefined;
   }
 
   /**

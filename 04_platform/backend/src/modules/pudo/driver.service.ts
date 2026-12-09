@@ -20,7 +20,7 @@ import { OperationalStore } from '../../foundation/data-firewall/operational-sto
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { VEHICLE_SPEC, VehicleClass } from './fleet.config';
-import { CourierAsk, DriverKyc, DriverRegistry, FleetDriver, FleetRemoval, Vehicle, type BadgePhotoStep, type IdMissCase, type IdMissCounterStep, type IdMissPlace } from './fleet.types';
+import { CourierAsk, DriverKyc, DriverRegistry, FleetDriver, FleetRemoval, Vehicle, type FleetWorkBlock, type BadgePhotoStep, type IdMissCase, type IdMissCounterStep, type IdMissPlace } from './fleet.types';
 import { FleetManagerService } from './fleet-manager.service';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
@@ -768,6 +768,25 @@ export class DriverService {
     }
   }
 
+  /**
+   * 2026-12-09 — WHY THE FLEET THIS DRIVER DRIVES FOR TAKES NOTHING NEW, AND ITS NAME (the owner: "settle them the same way", F3):
+   * its account closed, not approved, stopped by SeeBuyGet staff, paused, or a paper it must hold lapsed. Their shift goes on and
+   * what they took on already is delivered (not `canOperate`); nothing new until the fleet works again or they join another fleet.
+   * FleetService.takesNew asks it at every door onto new work. Never the fleet's reasons in words: the office's own business.
+   * A courier riding for themselves is in no fleet. Never throws.
+   */
+  fleetBlockOf(did: string, now: number = Date.now()): { company: string; why: FleetWorkBlock } | undefined {
+    const managerDid = this.drivers.get(did)?.managerDid;
+    if (!managerDid) return undefined;
+    const why = this.managers?.workBlockOf?.(managerDid, now);
+    if (!why) return undefined;
+    try {
+      return { company: this.managers.get(managerDid).companyName, why };
+    } catch {
+      return undefined;
+    }
+  }
+
   /** 2026-12-06 — every driver staff stopped, the longest stopped first: where staff find them to let them drive again. */
   stoppedDrivers(): FleetDriver[] {
     return [...this.drivers.values()].filter((d) => d.stoppedByStaff).sort((a, b) => a.stoppedByStaff!.at.localeCompare(b.stoppedByStaff!.at));
@@ -820,7 +839,8 @@ export class DriverService {
     if (!betweenFleets(driver)) return papers;
     const off = driver.removedFrom!;
     // Said as what happened: a driver who left is not told a fleet took them off.
-    const how = off.reason === 'own' ? `you left ${off.companyName} on ${dayOf(off.at)}` : `${off.companyName} took you off on ${dayOf(off.at)}`;
+    // 2026-12-09 — …and one released because the fleet's account closed is not told the fleet took them off.
+    const how = off.reason === 'own' ? `you left ${off.companyName} on ${dayOf(off.at)}` : off.reason === 'closed' ? `${off.companyName} closed its account on ${dayOf(off.at)}` : `${off.companyName} took you off on ${dayOf(off.at)}`;
     return [`you are not in a fleet — ${how}, and a fleet has to offer you a place first`, ...papers];
   }
 
@@ -843,7 +863,7 @@ export class DriverService {
     if (!betweenFleets(driver)) return papers;
     const off = driver.removedFrom!;
     const words = { company: off.companyName, day: dayOfShown(off.at) };
-    const between = off.reason === 'own' ? said(of ? 'refuse.driver.offRoadOf.betweenOwn' : 'refuse.driver.offRoad.betweenOwn', words) : said(of ? 'refuse.driver.offRoadOf.betweenTook' : 'refuse.driver.offRoad.betweenTook', words);
+    const between = off.reason === 'own' ? said(of ? 'refuse.driver.offRoadOf.betweenOwn' : 'refuse.driver.offRoad.betweenOwn', words) : off.reason === 'closed' ? said(of ? 'refuse.driver.offRoadOf.betweenClosed' : 'refuse.driver.offRoad.betweenClosed', words) : said(of ? 'refuse.driver.offRoadOf.betweenTook' : 'refuse.driver.offRoad.betweenTook', words);
     return [between, ...papers];
   }
 

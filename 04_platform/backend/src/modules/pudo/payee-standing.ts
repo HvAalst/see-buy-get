@@ -1,8 +1,10 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { PayoutService } from '../../foundation/payouts/payout.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { AgentService } from './agent.service';
+import { FleetManagerService } from './fleet-manager.service';
+import type { FleetManager } from './fleet.types';
 
 /**
  * WHO MAY BE PAID OUT — "owed, not paid" (user, 2026-09-13).
@@ -23,6 +25,8 @@ export class PayeeStandingRegistrar implements OnModuleInit {
     private readonly agents: AgentService,
     private readonly presence: PresenceService,
     private readonly entities: EntityService,
+    // Optional so the specs that build this by hand keep compiling: without it, no fleet is asked about.
+    @Optional() private readonly fleets?: FleetManagerService,
   ) {}
 
   onModuleInit(): void {
@@ -31,9 +35,16 @@ export class PayeeStandingRegistrar implements OnModuleInit {
 
   /**
    * Why this payee may not be paid out today, or null. Only a SHOP can stand where no sister does: hubs,
-   * fleets and couriers are registered only where one exists, so they are never barred here.
+   * fleets and couriers are registered only where one exists, so they are never barred here — save a fleet whose account closed.
    */
   reasonNotToPay(payeeDid: string): string | null {
+    /**
+     * 2026-12-09 — A FLEET WHOSE ACCOUNT CLOSED (common practice: work done under a contract is paid under it, and a closed company's
+     * money is settled once, by hand). What its drivers finished for it after it closed is earned by it and kept on its books — never
+     * sent by the morning run to a number its owner no longer answers for. The run says so by its name.
+     */
+    const fleet = this.fleetOf(payeeDid);
+    if (fleet?.status === 'SUSPENDED') return `${fleet.companyName} closed its account: what it is owed stays on the books for its final settlement`;
     const shop = this.agents.list().find((a) => a.did === payeeDid);
     if (shop) {
       const country = this.agents.countryOf(shop);
@@ -53,5 +64,14 @@ export class PayeeStandingRegistrar implements OnModuleInit {
       return `${company.name} is owed this, but we cannot pay out in ${company.jurisdiction ?? 'their country'} yet — it stays on the books until we can`;
     }
     return null;
+  }
+
+  private fleetOf(did: string): FleetManager | undefined {
+    if (!this.fleets) return undefined;
+    try {
+      return this.fleets.get(did);
+    } catch {
+      return undefined; // not a fleet
+    }
   }
 }

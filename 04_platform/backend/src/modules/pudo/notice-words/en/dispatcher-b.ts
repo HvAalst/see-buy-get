@@ -134,6 +134,14 @@ export const EN_DISPATCHER_B = {
   'dispatch2.driverLeft.reasonNote': 'Their reason: “{note}”',
   'dispatch2.driverLeft.fleetOff.title': '{driver} is off your fleet',
   'dispatch2.driverLeft.fleetOff.body': '{driver} no longer drives for {company}. Every trip they did for you stays in your records and on your earnings statement.',
+  'dispatch2.driverLeft.closed.title': '{company} closed its account: you no longer drive for it',
+  'dispatch2.driverLeft.closed.body': 'Your trips, papers and ratings stay yours. To drive again, say yes to another fleet’s offer of a place, or ride for yourself where you may: open “Your fleet” in the app.',
+  'dispatch2.claimLapsed.bag.title': 'Your claim on bag {code} lapsed and it went back on the board',
+  'dispatch2.claimLapsed.load.title': 'Your claim on load {code} lapsed and it went back on the board',
+  'dispatch2.claimLapsed.body': 'It was not collected within {hours} hours of your claim, so any driver may take it now. To carry it, claim it again on Market.',
+  'dispatch2.claimLapsed.office.bag.title': '{driver}’s claim on bag {code} lapsed and it went back on the board',
+  'dispatch2.claimLapsed.office.load.title': '{driver}’s claim on load {code} lapsed and it went back on the board',
+  'dispatch2.claimLapsed.office.body': 'It was not collected within {hours} hours of the claim, so any driver may take it now.',
 
   // The office picked a vehicle (onVehicleSuggested)
   'dispatch2.vehicleToday.title': 'Your vehicle today: {plate}',
