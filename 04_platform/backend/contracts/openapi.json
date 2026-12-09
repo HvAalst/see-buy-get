@@ -25431,6 +25431,190 @@
         ]
       }
     },
+    "/v1/sbg/agents/{did}/stop": {
+      "post": {
+        "operationId": "Sbg.stopShop",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetStopDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-09 — STAFF STOP A SHOP (the owner's S3, \"build as recommended\": the same stop as a fleet's). With why, which the shop\nreads and drivers and the public do not; by the member of staff's own sign-in on a live server. From then it takes no new parcel\nin and no new booking names it; its shelf is handed out and collected as before. It stays ACTIVE. Who did it is kept in its staff\nhistory, staff's alone (site-stop.ts).",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/work-again": {
+      "post": {
+        "operationId": "Sbg.letShopWorkAgain",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetWorkAgainDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-09 — the way back from a shop's staff stop (S3): with why, and by whom; the shop is told.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/staff-history": {
+      "get": {
+        "operationId": "Sbg.shopStaffHistory",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-09 — every stop and every way back of a shop, newest first, with who did it and why. Staff only (S3).",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/stop": {
+      "post": {
+        "operationId": "Sbg.stopHub",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetStopDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-09 — STAFF STOP A HUB (the owner's S3): with why, by their own sign-in. No new bag is sent to it and no new booking goes\nthrough it; the bags offered for it and not yet taken by a driver are placed again. Its floor is sorted and goes out. It stays\napproved, and it is not \"down\" (that switch is kept, and is the hub's own). Who did it: its staff history, staff's alone.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/work-again": {
+      "post": {
+        "operationId": "Sbg.letHubWorkAgain",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetWorkAgainDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-09 — the way back from a hub's staff stop (S3): with why, and by whom; the hub is told, and the bags held for it go on.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/mdps/{id}/staff-history": {
+      "get": {
+        "operationId": "Sbg.hubStaffHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-09 — every stop and every way back of a hub, newest first, with who did it and why. Staff only (S3).",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/mdps/{id}/down": {
       "post": {
         "operationId": "Sbg.hubDown",
@@ -67148,6 +67332,10 @@
           "requirements"
         ]
       },
+      "SiteStop": {
+        "type": "object",
+        "properties": {}
+      },
       "ShelfConfig": {
         "type": "object",
         "properties": {
@@ -67256,6 +67444,14 @@
             "required": [
               "reference",
               "at"
+            ]
+          },
+          "stoppedByStaff": {
+            "description": "2026-12-09 — STOPPED BY SEEBUYGET STAFF (the owner's S3; site-stop.ts): no new parcel is taken in at its counter and no new\nbooking names it; its shelf is handed out and collected, its bags go out, and parcels booked before go on. Its status stays\nACTIVE. The shop reads why; who stopped it is kept in its staff history (AgentService.staffHistory), never here.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SiteStop"
+              }
             ]
           },
           "zone": {
@@ -78043,6 +78239,14 @@
               }
             ]
           },
+          "stoppedByStaff": {
+            "description": "2026-12-09 — STOPPED BY SEEBUYGET STAFF (the owner's S3; site-stop.ts), which is not `down`: no new bag is sent to it and no\nnew booking goes through it; bags on its floor are sorted and go out, and bags already on their way to it are still brought.\nIt stays approved. The hub reads why; who stopped it is kept in its staff history (MdpService.staffHistory), never here.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SiteStop"
+              }
+            ]
+          },
           "spaceSaidAt": {
             "type": "string",
             "description": "When its owner last said them."
@@ -83463,6 +83667,34 @@
           }
         }
       },
+      "FleetStopDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "by": {
+            "type": "string"
+          }
+        }
+      },
+      "FleetWorkAgainDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "by": {
+            "type": "string"
+          },
+          "stoppedAt": {
+            "type": "string",
+            "maxLength": 40
+          }
+        }
+      },
       "HubDownDto": {
         "type": "object",
         "properties": {
@@ -86939,34 +87171,6 @@
         "required": [
           "approve"
         ]
-      },
-      "FleetStopDto": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "maxLength": 500
-          },
-          "by": {
-            "type": "string"
-          }
-        }
-      },
-      "FleetWorkAgainDto": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "maxLength": 500
-          },
-          "by": {
-            "type": "string"
-          },
-          "stoppedAt": {
-            "type": "string",
-            "maxLength": 40
-          }
-        }
       },
       "VehicleDocumentsDto": {
         "type": "object",
@@ -105391,6 +105595,30 @@
           "name"
         ]
       },
+      "PartnerOfficeView": {
+        "type": "object",
+        "properties": {
+          "company": {
+            "type": "string",
+            "description": "The sister company of the country: \"SeeBuyGet Ethiopia\"."
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "hours": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "company"
+        ]
+      },
       "PartnerMembershipView": {
         "type": "object",
         "properties": {
@@ -105414,8 +105642,13 @@
               "joined"
             ]
           },
-          "invitedBy": {
-            "type": "string"
+          "office": {
+            "description": "The SeeBuyGet office of the partner’s country, where it has said how to reach it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PartnerOfficeView"
+              }
+            ]
           }
         },
         "required": [
@@ -105423,8 +105656,7 @@
           "entityId",
           "name",
           "country",
-          "state",
-          "invitedBy"
+          "state"
         ]
       },
       "PartnerMembershipList": {
