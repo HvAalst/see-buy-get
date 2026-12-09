@@ -83,6 +83,24 @@ export interface PlaceMapProps {
    * put on (`onDrop`) asks; `false` for a screen that finds the phone itself.
    */
   findHere?: boolean;
+  /**
+   * 2026-12-09 (w6-hub) — told whether the map itself can be shown here: not while offline, when the map could not be loaded, or
+   * when its tiles do not arrive (thin data). A sign-up then lets a shop go on from its typed address — never held on a map tile.
+   */
+  onCannotShow?: (cannot: boolean) => void;
+  /** Internal: the tile map tells its wrapper its tiles do not arrive (PlaceMapLeaflet; see tilesCannotShow). */
+  onTilesFail?: () => void;
+}
+
+/** 2026-12-09 (w6-hub) — tiles that do not arrive: this many failed and not one drawn reads as a map that cannot be shown. */
+export const TILES_FAILED_AT = 4;
+export function tilesCannotShow(loaded: number, failed: number): boolean {
+  return loaded === 0 && failed >= TILES_FAILED_AT;
+}
+
+/** 2026-12-09 (w6-hub) — whether the map itself cannot be shown: offline, not loaded, or its tiles not arriving. Pure, for the test. */
+export function mapCannotShow(s: { online: boolean; mapError: boolean; tilesFailed: boolean }): boolean {
+  return !s.online || s.mapError || s.tilesFailed;
 }
 
 /** The whole world: where a map looks when nothing better is known — never one country's city for everybody. */
@@ -187,6 +205,13 @@ export function PlaceMap(props: PlaceMapProps) {
   const [mode, setMode] = useState<MapMode>(() => initialMapMode(typeof navigator === 'undefined' ? true : navigator.onLine, readMode()));
   const [MapComp, setMapComp] = useState<MapComponent | null>(null);
   const [mapError, setMapError] = useState(false);
+  const [tilesFailed, setTilesFailed] = useState(false);
+  const cannot = mapCannotShow({ online, mapError, tilesFailed });
+  const onCannotShow = useRef(props.onCannotShow);
+  onCannotShow.current = props.onCannotShow;
+  useEffect(() => {
+    onCannotShow.current?.(cannot);
+  }, [cannot]);
 
   useEffect(() => {
     const goOnline = () => setOnline(true);
@@ -215,7 +240,7 @@ export function PlaceMap(props: PlaceMapProps) {
       alive.current = false;
     };
   }, []);
-  const shown: PlaceMapProps = { ...props, start: viewWithNothingToFrame(here.point, props.start) };
+  const shown: PlaceMapProps = { ...props, start: viewWithNothingToFrame(here.point, props.start), onTilesFail: () => setTilesFailed(true) };
   const note = hereNote(here.state, props.dropped);
 
   const wantMap = mode === 'map' && online && !mapError;
@@ -244,7 +269,10 @@ export function PlaceMap(props: PlaceMapProps) {
     setMode(m);
     writeMode(m);
     // Re-tapping "Map" clears a prior load failure so a transient chunk-load blip isn't a permanent latch.
-    if (m === 'map') setMapError(false);
+    if (m === 'map') {
+      setMapError(false);
+      setTilesFailed(false);
+    }
   };
 
   const showMap = wantMap && MapComp;

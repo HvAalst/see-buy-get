@@ -10,7 +10,7 @@ import { useKeptStore } from '../../shared/ui';
 import { PlacedFromAddressLine } from './screens/PlacedFromAddress';
 import { AttributePaymentPanel } from './screens/MoneyScreen';
 import { ApprovalRowView } from './screens/QueuesScreen';
-import { placedFromAddress } from './network';
+import { pinFarKm, placedFromAddress, PIN_FAR_KM } from './network';
 import type { ApprovalRow } from './queues';
 import type { TowerActions, TowerState } from './useTowerApp';
 
@@ -78,6 +78,52 @@ describe('placed from its address', () => {
     const read = (f: string) => readFileSync(join(__dirname, 'screens', f), 'utf8');
     expect(read('NetworkScreen.tsx')).toMatch(/<PlacedFromAddressLine row=\{row\} \/>/);
     expect(read('QueuesScreen.tsx')).toMatch(/<PlacedFromAddressLine row=\{row\} \/>/);
+  });
+});
+
+/*
+ * 2026-12-09 (w6-hub) — ITS OWN PIN, FAR FROM ITS ADDRESS: past about a kilometre, the vetting row and the network row say how far, in
+ * words with a tag, so staff ask the shop which is right before letting it in. Advice, never a gate.
+ */
+describe('a shop’s own pin far from its address', () => {
+  let host: HTMLElement;
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+  });
+
+  it('is said past about a kilometre, only of a shop that dropped its own pin, and only where both places are known', async () => {
+    expect(PIN_FAR_KM).toBe(1);
+    expect(pinFarKm({ locatedBy: 'pin', pinFromAddressKm: 3.2 })).toBe(3.2);
+    expect(pinFarKm({ locatedBy: 'pin', pinFromAddressKm: 1 })).toBeNull();
+    expect(pinFarKm({ locatedBy: 'pin', pinFromAddressKm: 0.4 })).toBeNull();
+    expect(pinFarKm({ locatedBy: 'pin' })).toBeNull();
+    expect(pinFarKm({ locatedBy: 'address', pinFromAddressKm: 3.2 })).toBeNull();
+    await act(async () => render(<PlacedFromAddressLine row={{ locatedBy: 'pin', pinFromAddressKm: 3.2 }} />, host));
+    expect(host.querySelector('.ctag')?.textContent).toBe(t('tower.network.pinFar', { km: '3.2' }));
+    expect(host.textContent).toContain(t('tower.network.pinFarHint'));
+    await act(async () => render(<PlacedFromAddressLine row={{ locatedBy: 'pin', pinFromAddressKm: 0.4 }} />, host));
+    expect(host.textContent).toBe('');
+  });
+
+  it('holds nothing: "Let them in" goes on as for any shop that dropped its own pin', async () => {
+    const Row = ({ row }: { row: ApprovalRow }) => {
+      const kept = useKeptStore();
+      return (
+        <table>
+          <tbody>
+            <ApprovalRowView row={row} state={{ busyId: null } as unknown as TowerState} actions={{ client: () => null } as unknown as TowerActions} kept={kept} />
+          </tbody>
+        </table>
+      );
+    };
+    await act(async () => render(<Row row={{ did: 'did:glos:far', shopName: 'Duka la Mbali', locatedBy: 'pin', pinFromAddressKm: 3.2 }} />, host));
+    expect(host.textContent).toContain(t('tower.network.pinFar', { km: '3.2' }));
+    expect((withText(host, 'button', t('tower.approvals.approve')) as HTMLButtonElement).disabled).toBe(false);
   });
 });
 

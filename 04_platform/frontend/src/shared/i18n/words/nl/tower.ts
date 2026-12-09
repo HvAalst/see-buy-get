@@ -4403,5 +4403,7 @@ export const words: Record<string, string> = {
   "tower.notices.saved": "Opgeslagen.",
   "tower.network.placedFromAddress": "Geplaatst vanaf het adres",
   "tower.network.placedFromAddressHint": "De winkel heeft zijn eigen pin nog niet gezet: hij staat waar zijn adres hem plaatst, in de buurt van de deur in plaats van ervoor.",
+  "tower.network.pinFar": "Pin {km} km van het adres",
+  "tower.network.pinFarHint": "Zijn eigen pin staat ver van waar zijn getypte adres hem plaatst: vraag de winkel wat klopt voordat je hem toelaat.",
   "tower.money.in.applyStoppedNote": "Gestopte winkels staan er nog bij: een betaling van wat een winkel verschuldigd is, wordt hem nog steeds bijgeschreven.",
 };

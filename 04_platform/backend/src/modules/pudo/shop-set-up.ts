@@ -1,3 +1,4 @@
+import { haversineKm } from './geo';
 import { averageOpenHours } from './hours';
 import { MIN_OPEN_HOURS, MIN_SLOTS } from './pudo.config';
 import type { Agent } from './pudo.types';
@@ -32,6 +33,16 @@ export function setUpLeftOf(a: Pick<Agent, 'locatedBy' | 'openingHours' | 'shelf
   if (averageOpenHours(a.openingHours ?? {}) < MIN_OPEN_HOURS) left.push('hours');
   if ((a.shelf?.rows ?? 0) * (a.shelf?.cols ?? 0) < MIN_SLOTS) left.push('shelf');
   return left;
+}
+
+/**
+ * 2026-12-09 (w6-hub) — HOW FAR THE SHOP'S OWN PIN IS FROM WHERE ITS TYPED ADDRESS PLACES IT, in km to one decimal: for staff
+ * vetting it (a pin dropped where the phone was at sign-up, away from the shop, is the common slip). Only where the shop dropped its
+ * own pin and its address found a place; nothing otherwise. Advice for staff, never a gate: the console tags it past about 1 km.
+ */
+export function pinFromAddressKm(a: Pick<Agent, 'locatedBy' | 'location' | 'addressPlace'>): number | undefined {
+  if (locatedByOf(a) !== 'pin' || !a.addressPlace || !a.location) return undefined;
+  return Math.round(haversineKm(a.location, a.addressPlace) * 10) / 10;
 }
 
 /** The least a shop's hours and shelf are held to, for a screen to say beside the items. */

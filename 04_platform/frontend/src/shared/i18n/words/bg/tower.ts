@@ -4403,5 +4403,7 @@ export const words: Record<string, string> = {
   "tower.notices.saved": "Запазено.",
   "tower.network.placedFromAddress": "Поставен по адреса си",
   "tower.network.placedFromAddressHint": "Магазинът още не е поставил своя точка: стои там, където го поставя адресът му, близо до вратата, а не точно при нея.",
+  "tower.network.pinFar": "Точката е на {km} км от адреса",
+  "tower.network.pinFarHint": "Собствената му точка е далеч от мястото, където го поставя въведеният адрес: попитайте магазина кое е вярно, преди да го допуснете.",
   "tower.money.in.applyStoppedNote": "Спрените магазини остават в списъка: плащане по дълга на магазин все пак се записва в негова полза.",
 };

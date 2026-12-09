@@ -19326,7 +19326,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/Agent"
+                    "$ref": "#/components/schemas/KycQueueRow"
                   }
                 }
               }
@@ -67982,6 +67982,14 @@
             ],
             "type": "string"
           },
+          "addressPlace": {
+            "description": "2026-12-09 (w6-hub) — WHERE ITS TYPED ADDRESS PLACES IT, found by the address search when it was registered (or, for a shop placed\nfrom its address before this was kept, where it stood when it dropped its own pin). Kept beside its own pin so staff see how far\napart the two are (shop-set-up.ts pinFromAddressKm) — advice before approval, never a gate. Absent where no address found a place.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPoint"
+              }
+            ]
+          },
           "physicalAddress": {
             "type": "string"
           },
@@ -78864,6 +78872,285 @@
         },
         "required": [
           "mode"
+        ]
+      },
+      "KycQueueRow": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "type": "string"
+          },
+          "did": {
+            "type": "string"
+          },
+          "vaultRef": {
+            "type": "string"
+          },
+          "phoneHash": {
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "formerNames": {
+            "description": "2026-12-09 — THE NAMES IT WAS KNOWN BY (P3; former-names.ts), the latest first, the last ten: a former name still finds the\nshop for 90 days after it was left, and lists show it as \"formerly …\" beside the current name. Absent: never renamed.",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "nameRefused": {
+            "type": "object",
+            "description": "2026-12-09 — THE NAME SEEBUYGET STAFF REFUSED (moderation; former-names.ts): which, why (the shop reads it), when — never who.\nIts next rename does not wait 30 days, and may not be this name; let go once it renames."
+          },
+          "idHold": {
+            "type": "object",
+            "properties": {
+              "reference": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reference",
+              "at"
+            ]
+          },
+          "stoppedByStaff": {
+            "description": "2026-12-09 — STOPPED BY SEEBUYGET STAFF (the owner's S3; site-stop.ts): no new parcel is taken in at its counter and no new\nbooking names it; its shelf is handed out and collected, its bags go out, and parcels booked before go on. Its status stays\nACTIVE. The shop reads why; who stopped it is kept in its staff history (AgentService.staffHistory), never here.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SiteStop"
+              }
+            ]
+          },
+          "zone": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string",
+            "description": "The country this shop stands in (ISO-3166 alpha-2). It decides which sister contracts it, and a\n journey that leaves it crosses a border. Absent on every pre-slice record, which reads as this\n deployment's home country — read it through AgentService.countryOf, never off the field."
+          },
+          "entityId": {
+            "type": "string",
+            "description": "The sister company this shop is contracted to — it buys the shop's handling and owes it the fee.\n A shop sits in exactly one country, so this is unambiguous. Absent on pre-entity records; read it\n through AgentService.entityIdOf()."
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "locatedBy": {
+            "enum": [
+              "address",
+              "pin"
+            ],
+            "type": "string"
+          },
+          "addressPlace": {
+            "description": "2026-12-09 (w6-hub) — WHERE ITS TYPED ADDRESS PLACES IT, found by the address search when it was registered (or, for a shop placed\nfrom its address before this was kept, where it stood when it dropped its own pin). Kept beside its own pin so staff see how far\napart the two are (shop-set-up.ts pinFromAddressKm) — advice before approval, never a gate. Absent where no address found a place.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPoint"
+              }
+            ]
+          },
+          "physicalAddress": {
+            "type": "string"
+          },
+          "landmark": {
+            "type": "string"
+          },
+          "openState": {
+            "enum": [
+              "closed",
+              "open"
+            ],
+            "type": "string"
+          },
+          "closedAt": {
+            "type": "string"
+          },
+          "hubCounterOf": {
+            "type": "string",
+            "description": "2026-11-09 — A HUB'S COUNTER (the owner: \"Sort and hand out\"): the hub whose counter this shop is, at its own address.\nIts parcels cross to the hub's floor by hand, never in a bag; parcels for it are put on its shelf from the floor."
+          },
+          "counterStopped": {
+            "type": "boolean",
+            "description": "2026-11-09 — its hub sorts only now: the counter stays closed until the hub chooses \"Sort and hand out\" again."
+          },
+          "openingHours": {
+            "type": "object"
+          },
+          "shelf": {
+            "$ref": "#/components/schemas/ShelfConfig"
+          },
+          "bagBays": {
+            "type": "number"
+          },
+          "closedBagRoom": {
+            "type": "number",
+            "description": "2026-11-06 — how many CLOSED bags this shop can keep waiting for a driver, in a corner (the owner: \"open bags need space\nto work around, but full bags can be kept in any empty corner, but that differs from shop to shop\"). The shop says it;\nabsent reads as none (AgentService.closedBagRoomOf): every closed bag then stands where it was filled, as before."
+          },
+          "shopfrontMediaId": {
+            "type": "string"
+          },
+          "pricePerParcel": {
+            "type": "number"
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "MAN",
+                "HTR",
+                "PLT",
+                "FLT",
+                "TLT",
+                "CRN",
+                "RMP",
+                "STR",
+                "ROL"
+              ]
+            }
+          },
+          "deviceImei": {
+            "type": "string"
+          },
+          "requirements": {
+            "$ref": "#/components/schemas/AgentRequirements"
+          },
+          "kyc": {
+            "$ref": "#/components/schemas/KycDocuments"
+          },
+          "kycRejection": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason",
+              "at"
+            ]
+          },
+          "licence": {
+            "type": "object",
+            "properties": {
+              "expiresAt": {
+                "type": "string"
+              },
+              "copyRef": {
+                "type": "string"
+              },
+              "recordedBy": {
+                "type": "string"
+              },
+              "recordedAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "expiresAt",
+              "recordedAt"
+            ]
+          },
+          "licenceRenewal": {
+            "type": "object",
+            "properties": {
+              "copyRef": {
+                "type": "string"
+              },
+              "expiresAt": {
+                "type": "string"
+              },
+              "sentAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "copyRef",
+              "expiresAt",
+              "sentAt"
+            ]
+          },
+          "licenceRenewalRefusal": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason",
+              "at"
+            ]
+          },
+          "tools": {
+            "type": "object",
+            "description": "2026-11-13 — its tools: a scale, a label printer, CCTV (site-tools.ts); its handling equipment is `equipment`."
+          },
+          "signupNudgedFor": {
+            "type": "string",
+            "description": "What the last onboarding nudge was ABOUT — the missing set it named, e.g. \"id,licence,photos\" or\n \"rejected\" or \"unfunded\". Said once per distinct gap: progress starts a new clock, and an ignored\n nudge is never repeated. Follows CredentialReminderService's stamp-against-the-state rule."
+          },
+          "equipmentDepositPaid": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "KYC_PENDING",
+              "APPROVED_UNFUNDED",
+              "ACTIVE",
+              "LOCKED"
+            ],
+            "type": "string"
+          },
+          "lastPingAt": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "pinFromAddressKm": {
+            "type": "number",
+            "description": "How far its own pin is from where its typed address places it, in km to one decimal (shop-set-up.ts pinFromAddressKm)."
+          }
+        },
+        "required": [
+          "agentId",
+          "did",
+          "vaultRef",
+          "shopName",
+          "zone",
+          "location",
+          "landmark",
+          "openState",
+          "openingHours",
+          "shelf",
+          "pricePerParcel",
+          "equipment",
+          "deviceImei",
+          "requirements",
+          "equipmentDepositPaid",
+          "status",
+          "lastPingAt",
+          "createdAt"
         ]
       },
       "AvailabilityDto": {

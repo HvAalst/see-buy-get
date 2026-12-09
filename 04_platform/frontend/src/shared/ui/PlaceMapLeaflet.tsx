@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { framedPoints, WORLD_VIEW, type PlaceMapProps } from './PlaceMap';
+import { framedPoints, tilesCannotShow, WORLD_VIEW, type PlaceMapProps } from './PlaceMap';
 import { PALETTE } from '../palette';
 import { useT } from '../i18n';
 
@@ -17,7 +17,7 @@ import { useT } from '../i18n';
  * any pin/reference the map fits to the points.
  */
 
-export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, reference, onDrop, dropped, label, nearest, maxZoom, start }: PlaceMapProps) {
+export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, reference, onDrop, dropped, label, nearest, maxZoom, start, onTilesFail }: PlaceMapProps) {
   const t = useT();
   const hostRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -27,6 +27,8 @@ export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, ref
   onPickRef.current = onPick;
   const onDropRef = useRef(onDrop);
   onDropRef.current = onDrop;
+  const onTilesFailRef = useRef(onTilesFail);
+  onTilesFailRef.current = onTilesFail;
   // The coordinate set we last fitted the view to. Re-fitting only when this changes keeps the map from
   // snapping back to the bounds on every selection / parent re-render — which would fight a manual pan or
   // zoom (the array identity of `pins` changes on any parent render even when the coordinates do not).
@@ -39,10 +41,22 @@ export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, ref
     const map = L.map(hostRef.current, { zoomControl: true, attributionControl: true }).setView([first.point.lat, first.point.lng], first.zoom);
     // OpenStreetMap's own tiles, at the one address it asks for now (the a/b/c ones are retired), credited with the link
     // to its copyright page, as its tile policy asks — the addresses typed into the Send app are found in the same data.
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
     }).addTo(map);
+    // 2026-12-09 (w6-hub) — thin data: tiles that do not arrive are a map that cannot be shown, said to the screen once.
+    let loaded = 0;
+    let failed = 0;
+    let told = false;
+    tiles.on('tileload', () => void (loaded += 1));
+    tiles.on('tileerror', () => {
+      failed += 1;
+      if (!told && tilesCannotShow(loaded, failed)) {
+        told = true;
+        onTilesFailRef.current?.();
+      }
+    });
     map.on('click', (e: L.LeafletMouseEvent) => onDropRef.current?.({ lat: e.latlng.lat, lng: e.latlng.lng }));
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;

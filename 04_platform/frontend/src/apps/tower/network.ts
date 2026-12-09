@@ -52,6 +52,8 @@ export interface AgentRow {
    * Absent (an older server, or a record from before the field) reads as the address: a place nobody confirmed is not called confirmed.
    */
   locatedBy?: 'pin' | 'address';
+  /** 2026-12-09 (w6-hub) — how far its own pin is from where its typed address places it, in km; absent where either is unknown. */
+  pinFromAddressKm?: number;
   /** 2026-12-09 (w2-shop) — on the light list, said only of a shop we hold no float for (the whole record says it as `balance: null`). */
   noFloat?: true;
 }
@@ -59,6 +61,18 @@ export interface AgentRow {
 /** 2026-12-09 (w2-shop) — placed from its address, not by its own pin: said beside its position wherever staff see it. */
 export function placedFromAddress(row: { locatedBy?: 'pin' | 'address' }): boolean {
   return row.locatedBy !== 'pin';
+}
+
+/** 2026-12-09 (w6-hub) — past this, a shop's own pin and its address are far enough apart for staff to ask (about a kilometre). */
+export const PIN_FAR_KM = 1;
+
+/**
+ * 2026-12-09 (w6-hub) — ITS OWN PIN, FAR FROM ITS ADDRESS: the km to say where they are more than PIN_FAR_KM apart, else null. A pin
+ * dropped where the phone was at sign-up, away from the shop, is the slip this catches. Advice for staff before approval, never a gate.
+ */
+export function pinFarKm(row: { locatedBy?: 'pin' | 'address'; pinFromAddressKm?: number }): number | null {
+  const km = row.pinFromAddressKm;
+  return row.locatedBy === 'pin' && typeof km === 'number' && km > PIN_FAR_KM ? km : null;
 }
 
 export type AgentTone = 'ok' | 'warn' | 'bad' | 'info';

@@ -206,6 +206,11 @@ export interface JoinForm {
   foreignDocument: boolean;
   /* where — a pin, never a street address (S16) */
   location: { lat: number; lng: number } | null;
+  /**
+   * 2026-12-09 (w6-hub) — THIN DATA: the map cannot be shown here (offline, not loaded, its tiles not arriving) or the phone gave no
+   * position. A shop may then go on from its typed address (fromAddressForNow): never held on a map tile. Set by the step itself.
+   */
+  noPinHere: boolean;
   /** 2026-11-12 — the hub-list row whose invitation brought them (the owner's D2): its code, carried into the hub's sign-up. */
   inviteCode?: string;
   landmark: string;
@@ -335,6 +340,7 @@ export const EMPTY_JOIN: JoinForm = {
   nationalId: '',
   foreignDocument: false,
   location: null,
+  noPinHere: false,
   landmark: '',
   zone: '',
   country: '',
@@ -551,9 +557,12 @@ export function stepBlocker(role: RoleSpec, step: JoinStep, f: JoinForm, t: Tran
       // on screen beside it — rather than by the server at the end of a sign-up.
       if (notJoinable?.includes(f.country)) return t('home.block.countryNotActive');
       // A driver's start is an AREA: no pin of theirs is kept anywhere, so none is demanded (2026-11-01 audit).
-      if (!f.location && role.kind !== 'driver') return t('home.block.location');
+      // 2026-12-09 (w6-hub) — nor of a shop where no map or position can be had here: it goes on from its typed address.
+      if (!f.location && role.kind !== 'driver' && !fromAddressForNow(role, f)) return t('home.block.location');
       // A fleet's depot is a pin and an address; the network's delivery areas are a shop's and a courier's question.
       if (role.kind === 'fleet') return null;
+      // With no pin, the address is what places the shop: typed in full, in its country's own parts.
+      if (fromAddressForNow(role, f) && (!f.addressFormat || !anyPart(f.address) || missingPart(f.address, f.addressFormat))) return t('home.block.addressNoPin');
       // 2026-11-03 — the owner: "An address would be better in that case": where the country writes its addresses with a
       // postcode (the Netherlands), the address in its parts, and the network's area is not asked.
       if (addressCountry(f.addressFormat) && (role.id === 'pudo' || role.id === 'mdp')) return missingPart(f.address, f.addressFormat) ? t('home.block.address') : null;
@@ -569,6 +578,16 @@ export function stepBlocker(role: RoleSpec, step: JoinStep, f: JoinForm, t: Tran
     default:
       return null;
   }
+}
+
+/**
+ * 2026-12-09 (w6-hub) — A SHOP WITH NO MAP OR POSITION HERE GOES ON FROM ITS TYPED ADDRESS (offline-first: a sign-up is never held
+ * on a map tile). Only a shop, only with no pin of its own, and only where the step found the map cannot be shown or the phone gave no
+ * position: a shop that sees the map still drops its pin. The server places it by its address search, and its approval waits for
+ * its own pin, dropped later from the Shop app.
+ */
+export function fromAddressForNow(role: Pick<RoleSpec, 'id'>, f: Pick<JoinForm, 'location' | 'noPinHere'>): boolean {
+  return role.id === 'pudo' && !f.location && f.noPinHere;
 }
 
 /* ------------------------------------------------------------- signup body -- */
@@ -601,9 +620,11 @@ export function signupBody(role: RoleSpec, f: JoinForm, deviceMarker: string): R
           deviceImei: deviceMarker,
           country: f.country.trim().toUpperCase(), // which sister contracts this shop — refused if we have none there
           zone: f.zone.trim() || zoneFromAddress(f.address),
-          landmark: f.landmark.trim() || 'Pin dropped on the map',
-          location: f.location,
-          ...(addressCountry(f.addressFormat) && anyPart(f.address) ? { physicalAddress: addressLine(f.address, f.addressFormat) } : {}),
+          landmark: f.landmark.trim() || (f.location ? 'Pin dropped on the map' : addressLine(f.address, f.addressFormat)),
+          // 2026-12-09 (w6-hub) — its own pin where it dropped one; and the address it typed, wherever it typed one: placed by the
+          // server's address search when there is no pin (never a hand-set point), and measured against the pin when there is.
+          ...(f.location ? { location: f.location } : {}),
+          ...(anyPart(f.address) && addressLine(f.address, f.addressFormat) ? { physicalAddress: addressLine(f.address, f.addressFormat) } : {}),
           // No fee from here: the shop starts at its country's company's figure and sets its own (2026-11-01 audit).
           shelf: { rows: 4, cols: 5 },
           openingHours: everyDay(f.openFrom, f.openTo),

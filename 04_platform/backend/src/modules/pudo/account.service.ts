@@ -31,6 +31,7 @@ import { said, type Said } from './notice-words/say';
 import { VEHICLE_CLASSES } from './fleet.config';
 import type { NoticeKey } from './notice-words/catalog';
 import { refused } from './notice-words/refuse';
+import type { GeoPoint } from './pudo.types';
 import { screenLanguage, type ScreenLanguage } from './reader-language.service';
 
 export type AccountRole = 'pudo' | 'driver' | 'mdp' | 'vendor';
@@ -245,7 +246,7 @@ export class AccountService implements OnApplicationBootstrap {
   }
 
   /** Create a participant account + its domain entity from the sign-up wizard. Requires a verified phone. */
-  signup(input: { role: AccountRole; email: string; password: string; phone: string; profile: Record<string, unknown> }): { accountId: string; role: AccountRole; did: string; email: string; entityStatus?: string; token: AccessToken; device?: string; linkPending?: boolean } {
+  signup(input: { role: AccountRole; email: string; password: string; phone: string; profile: Record<string, unknown> }, opts: { placedFromAddress?: GeoPoint } = {}): { accountId: string; role: AccountRole; did: string; email: string; entityStatus?: string; token: AccessToken; device?: string; linkPending?: boolean } {
     const email = (input.email || '').trim().toLowerCase();
     if (!email.includes('@')) throw refused('EMAIL_INVALID', said('refuse.account.emailInvalid'));
     assertPassword(input.password, [email, welcomeName(input.role, input.profile)]);
@@ -267,7 +268,7 @@ export class AccountService implements OnApplicationBootstrap {
 
     let provisioned: { did: string; entityStatus?: string; tenant?: string };
     try {
-      provisioned = this.provision(input.role, input.profile);
+      provisioned = this.provision(input.role, input.profile, opts);
     } catch (err) {
       if (err instanceof GlosError && err.code === 'DUPLICATE') this.otp.noteRefusal(input.phone);
       throw err;
@@ -1208,11 +1209,13 @@ export class AccountService implements OnApplicationBootstrap {
     void this.mail?.send('password-changed', { address: account.email }, { email: account.email, when: account.passwordChangedAt ?? new Date().toISOString(), app: ACCOUNT_APP[account.role], recovery: 'self-reset' });
   }
 
-  private provision(role: AccountRole, profile: Record<string, unknown>): { did: string; entityStatus?: string; tenant?: string } {
+  private provision(role: AccountRole, profile: Record<string, unknown>, opts: { placedFromAddress?: GeoPoint } = {}): { did: string; entityStatus?: string; tenant?: string } {
     // A store is registered at its own door (vendors), which makes its account in the same act (`setUpStore`).
     if (role === 'vendor') throw refused('VALIDATION_FAILED', said('refuse.account.storeFromApp'));
     if (role === 'pudo') {
-      const agent = this.agents.register((profile.agent ?? {}) as never);
+      // 2026-12-09 (w6-hub) — `placedFromAddress`: where the address search at the door found its typed address (as the staff door
+      // does, SbgController.register). Nothing found there: the gazetteer is asked here, and an address neither finds is refused.
+      const agent = this.agents.register((profile.agent ?? {}) as never, opts);
       if (profile.kyc) this.agents.submitKyc(agent.did, profile.kyc as never);
       return { did: agent.did, entityStatus: this.agents.get(agent.did).status };
     }

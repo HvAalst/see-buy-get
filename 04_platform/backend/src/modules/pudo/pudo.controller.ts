@@ -22,7 +22,7 @@ import { driverShown, sideOf } from './driver-shown';
 import { carrierRefusalsShown, fleetShown, vehicleShown } from './fleet-shown';
 import { hubDownShown, hubShown, shopShown } from './site-shown';
 import { floorHandOf, transferShown } from './hub-floor-shown';
-import type { Agent, Mdp } from './pudo.types';
+import type { Agent, KycQueueRow, Mdp } from './pudo.types';
 import { NearSetting } from './fleet.types';
 import { rowMatches } from './list-page.interceptor';
 import { formerlyOf, renameStanding, shopNameMatches } from './former-names';
@@ -68,7 +68,7 @@ import { ACCOUNT_CODES } from '../../foundation/books/books.types';
 import { LEVEL_DEFAULTS, PRESENCE_CAPABILITIES, PRESENCE_LEVELS, PresenceTester, PresenceTesterList, type PresenceCapability, type PresenceLevel } from '../../foundation/presence/presence.types';
 import { capabilitiesOf } from '../../foundation/presence/presence.service';
 import { requireCountryCode, requireNoGoodsWithOwnRules, unionPassageBetween } from './country';
-import { locatedByOf, setUpLeftOf, SET_UP_LEAST } from './shop-set-up';
+import { locatedByOf, pinFromAddressKm, setUpLeftOf, SET_UP_LEAST } from './shop-set-up';
 import { fiscalCardOf, fiscalCodesFor, fiscalIndemnityFor } from './fiscal-codes';
 import { unionBetween } from '../../foundation/countries/customs-union';
 import { countryImpactOf } from './country-impact';
@@ -327,6 +327,12 @@ function queuedAtOf(req?: { headers?: Record<string, unknown> }): string | undef
 
 /** 2026-12-09 — the most bag tags a hub reads in one call (weakness A2): a print batch, not the whole network's bags. */
 export const BAG_TAGS_AT_ONCE = 200;
+
+/** 2026-12-09 (w6-hub) — `pinFromAddressKm` where both are known (shop-set-up.ts): a staff row's word on a pin far from its address. */
+function pinApart(a: Agent): { pinFromAddressKm?: number } {
+  const km = pinFromAddressKm(a);
+  return km === undefined ? {} : { pinFromAddressKm: km };
+}
 
 @Controller('sbg')
 // B1 — a business sign-in reaches about forty of these routes; whether that person is still in the business, and may
@@ -704,13 +710,18 @@ export class SbgController {
   @UseGuards(RateLimitGuard)
   @RateLimit(120, 15 * 60)
   @Post('auth/signup')
-  signup(@Body() dto: SignupDto) {
+  async signup(@Body() dto: SignupDto) {
     // EVERY SIGN-UP AGREES (the user, 2026-10-25) — refused before the account or the shop is made.
     // …to the general documents and to those of the country it signs up in.
-    const profile = dto.profile as { agent?: { country?: string }; mdp?: { country?: string }; driver?: { jurisdiction?: string } } | undefined;
+    const profile = dto.profile as { agent?: { country?: string; physicalAddress?: string }; mdp?: { country?: string }; driver?: { jurisdiction?: string } } | undefined;
     const country = catalogueEntry(profile?.agent?.country ?? profile?.mdp?.country ?? profile?.driver?.jurisdiction)?.code ?? countryOfPhone(dto.phone, dto.agreement?.country);
     const agreed = this.agreements?.require(dto.agreement, country);
-    const made = this.accounts.signup(dto);
+    // 2026-12-09 (w6-hub) — A SHOP'S TYPED ADDRESS IS PLACED AS AT THE STAFF DOOR (register, below): the address search (the outside
+    // geocoder where one is set, the offline gazetteer where not; never a stand-in point), kept to the shop's country. Where neither
+    // finds it and the shop dropped no pin of its own, AgentService.register refuses NOT_FOUND before anything is written.
+    const address = dto.role === 'pudo' ? profile?.agent?.physicalAddress?.trim() : undefined;
+    const found = address && this.places ? await this.places.search(address, [requireCountryCode(profile?.agent?.country)]) : null;
+    const made = this.accounts.signup(dto, found ? { placedFromAddress: found.location } : {});
     if (agreed) this.agreements?.record(`account:${made.did}`, agreed, 'auth/signup', country);
     return made;
   }
@@ -3987,9 +3998,10 @@ export class SbgController {
   /** Operator KYC review queue — agents awaiting a decision. */
   @Roles('operator')
   @Get('agents/kyc-queue')
-  kycQueue() {
+  kycQueue(): KycQueueRow[] {
     // 2026-12-09 — a shop stopped by staff shows its stop as every staff view of it reads it: with who did it (w-stop 2).
-    return this.agents.kycQueue().map((a) => (a.stoppedByStaff ? { ...a, stoppedByStaff: this.agents.stopOf(a.did) } : a));
+    // 2026-12-09 (w6-hub) — and how far its own pin is from where its typed address places it: advice for staff, never a gate.
+    return this.agents.kycQueue().map((a) => ({ ...(a.stoppedByStaff ? { ...a, stoppedByStaff: this.agents.stopOf(a.did) } : a), ...pinApart(a) }));
   }
 
   /**
@@ -4175,7 +4187,7 @@ export class SbgController {
     // And whether we hold a float for it at all (`noFloat`, said only where we hold none): which company it stands under, read off
     // the record and the country — no book is read — so the payment pick can say "no float here" before a payment is applied.
     // 2026-12-09 — and the name it was known by within 90 days of a rename (P3; former-names.ts): a pick by name finds it by that too.
-    if (view === 'light') return this.agents.list().map((a) => ({ did: a.did, shopName: a.shopName, ...formerlyOf(a), zone: a.zone, country: this.agents.countryOf(a), location: a.location, locatedBy: locatedByOf(a), status: a.status, lastPingAt: a.lastPingAt, ...(this.agents.entityIdOrNone(a) ? {} : { noFloat: true }), ...(a.stoppedByStaff ? { stoppedByStaff: { reason: a.stoppedByStaff.reason, at: a.stoppedByStaff.at } } : {}) }));
+    if (view === 'light') return this.agents.list().map((a) => ({ did: a.did, shopName: a.shopName, ...formerlyOf(a), zone: a.zone, country: this.agents.countryOf(a), location: a.location, locatedBy: locatedByOf(a), ...pinApart(a), status: a.status, lastPingAt: a.lastPingAt, ...(this.agents.entityIdOrNone(a) ? {} : { noFloat: true }), ...(a.stoppedByStaff ? { stoppedByStaff: { reason: a.stoppedByStaff.reason, at: a.stoppedByStaff.at } } : {}) }));
     // Beside each float, what one parcel costs at that shop's own company and the money both are in: a float is thin
     // or not against THAT, and a console that measured every shop against one figure of its own could not say.
     // 2026-11-13 — and what its tools let it take, read by staff and changed by nobody but the shop (site-tools.ts).
@@ -4186,7 +4198,7 @@ export class SbgController {
       const money = { balance: this.agents.balance(a.did), ...this.shopMoney(a.did) };
       // 2026-12-09 — and, where staff stopped it, the stop with who did it (S3): staff's list only, from its staff history.
       const stopped = this.agents.stopOf(a.did);
-      return { ...a, locatedBy: locatedByOf(a), ...money, state: shopStateOf({ status: a.status, lastPingAt: a.lastPingAt, ...money }, now), rating: this.ratings.agentRating(a.did), freeSlots: this.shelf.available(a.did), capacity: this.shelf.capacity(a.did), ...this.glnOf('shop', a.did), toolsView: this.agents.toolsOf(a), ...(stopped ? { stoppedByStaff: stopped } : {}), ...formerlyOf(a, now) };
+      return { ...a, locatedBy: locatedByOf(a), ...pinApart(a), ...money, state: shopStateOf({ status: a.status, lastPingAt: a.lastPingAt, ...money }, now), rating: this.ratings.agentRating(a.did), freeSlots: this.shelf.available(a.did), capacity: this.shelf.capacity(a.did), ...this.glnOf('shop', a.did), toolsView: this.agents.toolsOf(a), ...(stopped ? { stoppedByStaff: stopped } : {}), ...formerlyOf(a, now) };
     });
     return isShopState(state) ? rows.filter((r) => r.state === state) : rows;
   }

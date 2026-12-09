@@ -179,6 +179,8 @@ export interface ApprovalRow {
   stoppedByStaff?: SiteStop;
   /** 2026-12-09 (w2-shop) - who placed it: its own pin, or its address. Absent reads as the address (network.ts placedFromAddress). */
   locatedBy?: 'pin' | 'address';
+  /** 2026-12-09 (w6-hub) - how far its own pin is from where its typed address places it, in km (network.ts pinFarKm). */
+  pinFromAddressKm?: number;
 }
 
 /**

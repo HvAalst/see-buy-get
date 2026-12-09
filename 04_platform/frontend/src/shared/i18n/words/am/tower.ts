@@ -4403,5 +4403,7 @@ export const words: Record<string, string> = {
   "tower.notices.saved": "ተቀምጧል።",
   "tower.network.placedFromAddress": "ከአድራሻው የተቀመጠ",
   "tower.network.placedFromAddressHint": "ሱቁ የራሱን ምልክት ገና አላስቀመጠም፦ አድራሻው ባስቀመጠው ቦታ ይቆማል፣ በበሩ ላይ ሳይሆን በአቅራቢያው።",
+  "tower.network.pinFar": "ምልክቱ ከአድራሻው {km} ኪ.ሜ ይርቃል",
+  "tower.network.pinFarHint": "የራሱ ምልክት የተጻፈው አድራሻ ከሚያስቀምጠው ቦታ ይርቃል፦ ከማስገባትዎ በፊት የትኛው ትክክል እንደሆነ ሱቁን ይጠይቁ።",
   "tower.money.in.applyStoppedNote": "የቆሙ ሱቆች አሁንም ተዘርዝረዋል፦ ሱቁ ያለበትን ዕዳ ለመክፈል የተደረገ ክፍያ አሁንም ይገባለታል።",
 };

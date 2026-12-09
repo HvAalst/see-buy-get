@@ -31,7 +31,7 @@ import { GazetteerGeocoder, GEOCODER } from './geocoder';
 import { HeuristicRouter, ROUTER } from './router';
 import { PapersWatchService, shopLicenceNotice } from './papers-watch.service';
 import { LICENCE_GRACE_DAYS, licenceStopped, requireLicenceDate, shopLicenceStanding } from './shop-licence';
-import { locatedByOf, setUpLeftOf } from './shop-set-up';
+import { locatedByOf, pinFromAddressKm, setUpLeftOf } from './shop-set-up';
 import { lookupPlace } from './geo-gazetteer';
 import { DigitalTwinService } from '../m7/digital-twin.service';
 import { TrackingService } from '../m4/tracking.service';
@@ -309,6 +309,48 @@ describe('a shop’s trading licence', () => {
         expect([a.locatedBy, setUpLeftOf(a)]).toEqual(['pin', []]);
         // A record from before the field says nothing of who placed it: read as its address, never as confirmed.
         expect(locatedByOf({})).toBe('address');
+      });
+
+      // 2026-12-09 (w6-hub) — how far a shop's own pin is from where its typed address places it: advice for staff before approval.
+      describe('its pin, measured against its typed address', () => {
+        const form = (over: Record<string, unknown>) => {
+          seq += 1;
+          return {
+            shopName: `Far Shop ${seq}`, zone: 'Nairobi', landmark: 'by the road', openingHours: hours, shelf: { rows: 3, cols: 3 }, fullName: 'Shopkeeper',
+            nationalId: `ID-F${seq}`, mobile: `+2547423${seq}`, deviceImei: `IMEI-F${seq}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: `TL-F${seq}`, criminalRecordClear: true },
+            ...over,
+          };
+        };
+        const moi = () => lookupPlace('Moi Avenue, Nairobi', ['KE'])!.entry.location;
+
+        it('signed up with a pin and an address: kept apart, and measured — far, near, or nothing where the address finds no place', () => {
+          const far = agents.register(form({ location: { lat: -1.2676, lng: 36.8108 }, physicalAddress: 'Moi Avenue, Nairobi' }));
+          expect(far.addressPlace).toEqual(moi());
+          expect(pinFromAddressKm(far)).toBeGreaterThan(1);
+          const near = agents.register(form({ location: { ...moi() }, physicalAddress: 'Moi Avenue, Nairobi' }));
+          expect(pinFromAddressKm(near)).toBe(0);
+          // A pin is the shop's place: an address no search finds refuses nothing, and nothing is measured.
+          const unknown = agents.register(form({ location: { lat: -1.25, lng: 36.8 }, physicalAddress: 'Behind the blue kiosk' }));
+          expect([unknown.locatedBy, unknown.addressPlace, pinFromAddressKm(unknown)]).toEqual(['pin', undefined, undefined]);
+          // Where the address search at the door found it, that place is the one kept.
+          const found = agents.register(form({ location: { lat: -1.25, lng: 36.8 }, physicalAddress: 'Ngong Lane 14' }), { placedFromAddress: { lat: -1.2921, lng: 36.7853 } });
+          expect(found.addressPlace).toEqual({ lat: -1.2921, lng: 36.7853 });
+        });
+
+        it('placed from its address: nothing to measure until it drops its own pin, then the distance from where it stood', () => {
+          const a = agents.register(form({ physicalAddress: 'Moi Avenue, Nairobi' }));
+          expect([a.locatedBy, pinFromAddressKm(a)]).toEqual(['address', undefined]);
+          agents.setLocation(a.did, { lat: -1.2676, lng: 36.8108 });
+          expect(pinFromAddressKm(agents.get(a.did))).toBeGreaterThan(1);
+          // A shop placed from its address before the place was kept apart: where it stood is taken as its address's place.
+          const old = agents.register(form({ physicalAddress: 'Moi Avenue, Nairobi' }));
+          delete agents.get(old.did).addressPlace;
+          agents.setLocation(old.did, { lat: -1.2676, lng: 36.8108 });
+          expect(agents.get(old.did).addressPlace).toEqual(moi());
+          // Its pin moved again: measured from the address, never from its own earlier pin.
+          agents.setLocation(old.did, { ...moi() });
+          expect(pinFromAddressKm(agents.get(old.did))).toBe(0);
+        });
       });
     });
 

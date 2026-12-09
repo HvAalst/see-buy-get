@@ -258,7 +258,11 @@ export class AgentService {
     // somebody had said it. An address that finds no place is refused here, and says so, before anything is written (the
     // common practice of address validation at entry); the shop drops its own pin once it signs in.
     const locatedBy: 'pin' | 'address' = input.location ? 'pin' : 'address';
-    const location = input.location ?? opts.placedFromAddress ?? this.placeOfAddress(input.physicalAddress!, country);
+    // 2026-12-09 (w6-hub) — where its typed address places it, kept beside a pin of its own so staff see how far apart the two are
+    // (shop-set-up.ts pinFromAddressKm). With a pin, an address that finds no place refuses nothing: the pin is where the shop is.
+    const typed = input.physicalAddress?.trim();
+    const addressPlace = input.location ? (opts.placedFromAddress ?? (typed ? this.placeOfAddressMaybe(typed, country) : undefined)) : (opts.placedFromAddress ?? this.placeOfAddress(typed!, country));
+    const location = input.location ?? addressPlace!;
 
     // Eligibility filter (18.1) — block ineligible applicants up front. 2026-12-09 — a shop put on the network by staff comes with
     // no hours and no shelf (the owner, S5): those two are its own to set, and are held to a shop's least when it sends its papers.
@@ -296,6 +300,7 @@ export class AgentService {
       ...(entity ? { entityId: entity.entityId } : {}),
       location,
       locatedBy,
+      ...(addressPlace ? { addressPlace: { lat: addressPlace.lat, lng: addressPlace.lng } } : {}),
       physicalAddress: input.physicalAddress?.trim() || undefined,
       landmark: input.landmark,
       openState: 'open',
@@ -702,6 +707,9 @@ export class AgentService {
   /** Move the shop's map pin (the agent drags it on the My-shop map). */
   setLocation(did: string, location: { lat: number; lng: number }): Agent {
     const agent = this.require(did);
+    // 2026-12-09 (w6-hub) — a shop placed from its address before that place was kept apart: where it stood is where its address
+    // placed it, kept so staff see how far its own pin is from it.
+    if (!agent.addressPlace && locatedByOf(agent) === 'address' && agent.physicalAddress && agent.location) agent.addressPlace = { ...agent.location };
     agent.location = location;
     // 2026-12-09 — its own pin now (w2-shop): "Placed from its address" goes from every screen that said it.
     agent.locatedBy = 'pin';
@@ -718,6 +726,12 @@ export class AgentService {
     const hit = this.geocoder.geocode(address, [country]);
     if (hit.confidence === 'fallback') throw refused('NOT_FOUND', said('refuse.agent.addressNotPlaced', { address: address.trim() }), { field: 'physicalAddress' });
     return hit.location;
+  }
+
+  /** The same, where a pin of its own is the shop's place: nothing where the address finds no place (w6-hub). */
+  private placeOfAddressMaybe(address: string, country: string): GeoPoint | undefined {
+    const hit = this.geocoder.geocode(address, [country]);
+    return hit.confidence === 'fallback' ? undefined : hit.location;
   }
 
   /**

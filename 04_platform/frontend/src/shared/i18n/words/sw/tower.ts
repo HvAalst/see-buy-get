@@ -4403,5 +4403,7 @@ export const words: Record<string, string> = {
   "tower.notices.saved": "Imehifadhiwa.",
   "tower.network.placedFromAddress": "Imewekwa kwa anwani yake",
   "tower.network.placedFromAddressHint": "Duka bado halijaweka pini yake: liko mahali anwani yake inapoliweka, karibu na mlango wake badala ya mlangoni.",
+  "tower.network.pinFar": "Pini iko km {km} kutoka anwani yake",
+  "tower.network.pinFarHint": "Pini yake iko mbali na mahali anwani iliyoandikwa inapoliweka: uliza duka lipi ni sahihi kabla ya kuliruhusu kuingia.",
   "tower.money.in.applyStoppedNote": "Maduka yaliyosimamishwa bado yameorodheshwa: malipo ya deni la duka bado yanaingizwa kwake.",
 };

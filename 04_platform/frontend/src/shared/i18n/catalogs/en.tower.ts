@@ -4700,6 +4700,8 @@ export const enTowerPrices = {
   'tower.abroad.change.ends': '{who} set the charges at the ends for {from} to {to}',
   'tower.network.placedFromAddress': 'Placed from its address',
   'tower.network.placedFromAddressHint': 'The shop has not dropped its own pin yet: it stands where its address places it, near its door rather than at it.',
+  'tower.network.pinFar': 'Pin {km} km from its address',
+  'tower.network.pinFarHint': 'Its own pin is far from where its typed address places it: ask the shop which is right before letting it in.',
   'tower.money.in.applyStoppedNote': 'Stopped shops are still listed: a payment towards what a shop owes is still credited to it.',
 };
 

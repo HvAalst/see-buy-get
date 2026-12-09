@@ -785,7 +785,9 @@ export function useHomeApp() {
         // Refused too often on one verification (details already registered): the phone has to be verified again,
         // so the person is taken to that step rather than left pressing a button that can only say no.
         const reverify = r.error.code === 'PHONE_NOT_VERIFIED';
-        setState((s) => ({ ...s, error: r.error, ...(reverify ? { step: 'phone' as JoinStep } : {}) }));
+        // 2026-12-09 (w6-hub) — its typed address found no place (a shop with no pin of its own): back to where it is typed.
+        const retype = r.error.code === 'NOT_FOUND' && r.error.params?.field === 'physicalAddress';
+        setState((s) => ({ ...s, error: r.error, ...(reverify ? { step: 'phone' as JoinStep } : retype ? { step: 'where' as JoinStep } : {}) }));
         return;
       }
       const account = r.data!;

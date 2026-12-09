@@ -129,6 +129,12 @@ export class Agent {
    * address that finds no place is refused at the door (AgentService.register).
    */
   locatedBy?: 'pin' | 'address';
+  /**
+   * 2026-12-09 (w6-hub) — WHERE ITS TYPED ADDRESS PLACES IT, found by the address search when it was registered (or, for a shop placed
+   * from its address before this was kept, where it stood when it dropped its own pin). Kept beside its own pin so staff see how far
+   * apart the two are (shop-set-up.ts pinFromAddressKm) — advice before approval, never a gate. Absent where no address found a place.
+   */
+  addressPlace?: GeoPoint;
   physicalAddress?: string; // typed physical address (optional if a pin is given)
   landmark: string; // no street addresses — landmark + GPS
   openState: OpenState; // agent-controlled open / temporarily-closed
@@ -187,6 +193,12 @@ export class Agent {
   status: AgentStatus;
   lastPingAt: string;
   createdAt: string;
+}
+
+/** 2026-12-09 (w6-hub) — a shop waiting on staff, as the vetting queue lists it: its record, and staff's word on its pin. */
+export class KycQueueRow extends Agent {
+  /** How far its own pin is from where its typed address places it, in km to one decimal (shop-set-up.ts pinFromAddressKm). */
+  pinFromAddressKm?: number;
 }
 
 /**

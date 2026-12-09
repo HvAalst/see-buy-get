@@ -28,7 +28,7 @@ import { pageNameFor } from '../../../shared/handle';
 import { SignedOutBar } from '../../../shared/ui/SignedOutBar';
 import { JoinHelp } from './JoinHelp';
 
-import { addressCountry, readyLine, stepName, driverSendsPapers, ANDROID_CHOICES, DRIVER_CLASSES, FLEET_PAPERS, fleetSignupWords, joinSpoken, joiningCountry, fixVerdict, joinPins, needsLicence, pickedClasses, pickedVehicle, roleMeta, stepBlocker, stepsFor, vehicleClassFor, type FleetPaper } from '../logic';
+import { addressCountry, fromAddressForNow, readyLine, stepName, driverSendsPapers, ANDROID_CHOICES, DRIVER_CLASSES, FLEET_PAPERS, fleetSignupWords, joinSpoken, joiningCountry, fixVerdict, joinPins, needsLicence, pickedClasses, pickedVehicle, roleMeta, stepBlocker, stepsFor, vehicleClassFor, type FleetPaper } from '../logic';
 import { INTEREST_KINDS, MAX_INTEREST_MESSAGE, leaveInterest, type OperatingCountry } from '../api';
 import type { HomeActions, HomeState } from '../useHomeApp';
 
@@ -1070,6 +1070,13 @@ function WhereStep({ state, actions }: JoinScreenProps) {
   const countryName = state.countries.find((c) => c.country === country)?.name ?? country;
   const [openShop, setOpenShop] = useState<string | null>(null);
   const preview = openShop ? state.points.find((p) => p.did === openShop) ?? null : null;
+  // 2026-12-09 (w6-hub) — THIN DATA: the map cannot be shown here, or the phone gave no position. A shop may then go on from its
+  // typed address (fromAddressForNow); a shop that sees the map and its position still drops its pin.
+  const [noMap, setNoMap] = useState(false);
+  const noPinHere = role.id === 'pudo' && (noMap || here.fix === 'off');
+  useEffect(() => {
+    if (f.noPinHere !== noPinHere) actions.setForm({ noPinHere });
+  }, [noPinHere, f.noPinHere]);
 
   return (
     <>
@@ -1086,6 +1093,7 @@ function WhereStep({ state, actions }: JoinScreenProps) {
         start={start}
         findHere={false}
         nearest={8}
+        onCannotShow={setNoMap}
       />
       {/* 2026-11-12 — where the phone is: found, abroad, or location to turn on (the owner: "or ask me to turn on locations"). */}
       {here.fix === 'asking' && !f.location ? <Note tone="info" icon="pin" title={t('home.join.where.locating')} /> : null}
@@ -1111,6 +1119,8 @@ function WhereStep({ state, actions }: JoinScreenProps) {
             aloudLabel={t('home.join.where.wordsAloudLabel')}
           />
         </Card>
+      ) : fromAddressForNow(role, f) ? (
+        <Note tone="info" icon="pin" title={t('home.join.where.fromAddress')} />
       ) : (
         <Note tone="info" icon="pin" title={t('home.join.where.noPin')} />
       )}
