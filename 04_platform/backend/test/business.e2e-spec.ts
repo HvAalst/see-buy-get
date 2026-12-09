@@ -6,6 +6,8 @@ import { EventBus } from '../src/foundation/events/event-bus.service';
 import { GlosEvent } from '../src/foundation/events/glos-events';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
 import { ImportService } from '../src/modules/pudo/import.service';
+import { ContactCardService } from '../src/modules/pudo/contact-card.service';
+import { SiteService } from '../src/modules/pudo/site.service';
 import { NotificationService } from '../src/modules/pudo/notification.service';
 import { OutboxPushSender } from '../src/modules/pudo/push-sender';
 import { AGREED } from './agreed';
@@ -544,7 +546,10 @@ describe('a customer’s business, over the wire', () => {
     const staffNames = new RegExp(`amina ${tag}|brian ${tag}`);
     const byStaff = (await http().post(`/v1/sbg/entities/${entityId}/documents`).set(bearer(amina)).send({ kind: 'tax_registration_certificate', title: 'tax', dataUrl: pdf(`${tag}-tax-by-staff`) }).expect(201)).body;
     expect(byStaff).toMatchObject({ uploadedBy: `amina ${tag}`, uploadedByStaff: true });
-    await http().post(`/v1/sbg/entities/${entityId}/sites`).set(bearer(amina)).send({ kind: 'port', name: `Djibouti port ${tag}`, location: { lat: 11.6, lng: 43.14 } }).expect(201);
+    // 2026-12-09 — a company saves its own places (staff act for no company): a named member of staff is refused at the door, and the place
+    // staff saved before then is written as it was, through the service with the staff's hand.
+    expect((await http().post(`/v1/sbg/entities/${entityId}/sites`).set(bearer(amina)).send({ kind: 'port', name: `Djibouti port ${tag}`, location: { lat: 11.6, lng: 43.14 } }).expect(403)).body.detail).toMatch(/not a door for network staff/);
+    app.get(SiteService).declare(entityId, { kind: 'port', name: `Djibouti port ${tag}`, location: { lat: 11.6, lng: 43.14 } }, { name: `amina ${tag}`, byStaff: true });
     await http().post(`/v1/sbg/entities/${entityId}/sites`).set(bearer(biz)).send({ kind: 'delivery', name: `Our yard ${tag}`, location: { lat: 9.0, lng: 38.75 } }).expect(201);
     const bizRecord = (await http().get(`/v1/sbg/entities/${entityId}/record`).set(bearer(biz)).expect(200)).body;
     expect(JSON.stringify(bizRecord.documents)).not.toMatch(staffNames);
@@ -597,7 +602,9 @@ describe('a customer’s business, over the wire', () => {
     expect((await http().post(`/v1/sbg/entities/${entityId}/clearance-offer`).set(bearer(amina)).send({ specialisms: ['vehicles'], entityId }).expect(403)).body.detail).toMatch(/not a door for network staff/);
     const staffOffer = app.get(ImportService).setOffer(entityId, { specialisms: ['vehicles'], places: ['Djibouti'] }, { name: STAFF, byStaff: true });
     expect(staffOffer).toMatchObject({ saidBy: STAFF, saidByStaff: true });
-    await http().post(`/v1/sbg/entities/${entityId}/contact`).set(bearer(setupKey)).send({ phone: '+251911556677', by: STAFF }).expect(201);
+    // So is its contact card (2026-12-09): staff are refused by who writes it; the card staff wrote before is written as it was.
+    expect((await http().post(`/v1/sbg/entities/${entityId}/contact`).set(bearer(setupKey)).send({ phone: '+251911556677', by: STAFF }).expect(403)).body.detail).toMatch(/A company writes its own contact card/);
+    app.get(ContactCardService).set(entityId, { phone: '+251911556677' }, { name: STAFF, byStaff: true });
     const ownRecord = (await http().get(`/v1/sbg/entities/${entityId}/clearance-record`).set(bearer(biz)).expect(200)).body;
     expect(ownRecord.offer).toMatchObject({ specialisms: ['vehicles'], saidByStaff: true });
     expect(ownRecord.offer.saidBy).toBeUndefined();

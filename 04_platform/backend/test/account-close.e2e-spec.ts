@@ -9,6 +9,7 @@ import { NotificationService } from '../src/modules/pudo/notification.service';
 import { OutboxMailSender } from '../src/foundation/mail/outbox-mail.sender';
 import { IdentityVault } from '../src/foundation/data-firewall/identity-vault.service';
 import { DidService } from '../src/foundation/did/did.service';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /**
  * CLOSING AN ACCOUNT, OVER THE WIRE (the user, 2026-10-22: "After it is inactive for 48 months the account owner will be
@@ -52,7 +53,7 @@ describe('closing an account — over the wire', () => {
       fullName: 'Amani Closing', nationalId, mobile, deviceImei: `IMEI-CLOSE-${u}`,
       requirements: { androidVersion: 13, reliablePower: true, tradingLicence: `TL-${u}`, criminalRecordClear: true },
     });
-    const did = (await http().post('/v1/sbg/agents').set(staff).send(body('Duka la Kufunga')).expect(201)).body.did as string;
+    const did = (await staffOnboardsShop(() => http(), staff, body('Duka la Kufunga'))).body.did as string;
     const shopToken = bearer((await http().post('/v1/auth/token').send({ role: 'agent', did }).expect(201)).body.access_token);
     const photo = async (kind: string) => (await http().post('/v1/sbg/media').set(shopToken).send({ kind, dataUrl: `data:image/png;base64,${Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from(`${kind}:${did}`)]).toString('base64')}` }).expect(201)).body.mediaId as string;
     const idCopy = await photo('kyc_id');
@@ -147,7 +148,7 @@ describe('closing an account — over the wire', () => {
     expect(points.find((p) => p.did === a.did)).toBeUndefined();
 
     // The numbers are free: somebody can register with the same national ID and phone, and the phone is a new account.
-    const reg = await http().post('/v1/sbg/agents').set(staff).send(a.body('Duka Jipya'));
+    const reg = await staffOnboardsShop(() => http(), staff, a.body('Duka Jipya'));
     expect([reg.status, reg.body.detail ?? '']).toEqual([201, '']);
     const again = persons.attachRole(a.mobile, 'consumer', '');
     expect(again.personDid).not.toBe(a.personDid);

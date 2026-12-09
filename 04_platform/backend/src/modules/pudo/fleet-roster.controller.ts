@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
-import { actingTenant, auditActor } from '../../foundation/auth/acting';
+import { actingTenant } from '../../foundation/auth/acting';
 import { sideOf } from './driver-shown';
 import { DriverService } from './driver.service';
 import { rosterShown } from './fleet-shown';
@@ -37,7 +37,8 @@ export class FleetRosterController {
   @Post('fleet/managers/:did/roster')
   setDayRoster(@Param('did') did: string, @Body() dto: SetRosterDto, @Actor() actor: IntrospectionResult): RosterView {
     const fleet = this.fleetActs(did, actor);
-    const by = actor?.actorName || (actor?.role === 'operator' ? auditActor(actor) : fleet.companyName);
+    // 2026-12-09 — the office's own person (staff are refused in fleetActs, above), or the fleet by name.
+    const by = actor?.actorName || fleet.companyName;
     // 2026-12-08 — whose side said it is kept with the name (the staff-names sweep): the office reads only its own side's name.
     return this.rosterFor(this.roster.set(did, dto.day, dto.driverDids, by, Date.now(), dto.starts ?? [], sideOf(actor)), actor);
   }

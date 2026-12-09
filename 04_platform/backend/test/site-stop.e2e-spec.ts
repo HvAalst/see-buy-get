@@ -8,6 +8,7 @@ import { AGREED } from './agreed';
 import { ToteService } from '../src/modules/pudo/tote.service';
 import { AgentService } from '../src/modules/pudo/agent.service';
 import { aBus } from './a-bus';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 type Auth = Record<string, string>;
 interface Hub {
@@ -72,16 +73,12 @@ describe('a shop or a hub stopped by SeeBuyGet staff — over the wire', () => {
   async function aShop(shopName: string, zone: string, approved = true): Promise<Shop> {
     const u = digits();
     const hours = { open: '00:00', close: '23:59' };
-    const reg = await http()
-      .post('/v1/sbg/agents')
-      .set(staff)
-      .send({
+    const reg = await staffOnboardsShop(() => http(), staff, {
         shopName, zone, country: 'KE', location: { lat: -1.286, lng: 36.817 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 },
         openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: hours },
         fullName: `${shopName} owner`, nationalId: `ID-STP-${u}`, mobile: `+2547${u}4`, deviceImei: `IMEI-STP-${u}`,
         requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true },
-      })
-      .expect(201);
+      });
     const did = reg.body.did as string;
     const token = bearer((await http().post('/v1/auth/token').send({ role: 'agent', did }).expect(201)).body.access_token);
     if (!approved) return { did, token };

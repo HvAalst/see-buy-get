@@ -214,6 +214,26 @@ describe('a shop’s trading licence', () => {
       return undefined;
     };
 
+    // 2026-12-09 — the owner, S5: staff put a shop on the network without its hours, shelf or map pin; the shop sets them itself.
+    describe('a shop put on the network by staff', () => {
+      it('starts with no hours and no shelf of its own, and sends its papers only once it has set both', () => {
+        seq += 1;
+        const a = agents.register({
+          shopName: `Staff Shop ${seq}`, zone: 'Nairobi', physicalAddress: 'Moi Avenue, Nairobi', landmark: 'by the road', fullName: 'Shopkeeper',
+          nationalId: `ID-S${seq}`, mobile: `+2547421${seq}`, deviceImei: `IMEI-S${seq}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: `TL-S${seq}`, criminalRecordClear: true },
+        });
+        expect([a.status, a.openingHours, a.shelf]).toEqual(['DRAFT', {}, { rows: 0, cols: 0 }]);
+        const papers = { idCopyRef: 'id.jpg', tradingLicenceRef: 'tl.jpg', shopPhotoRefs: ['shop.jpg'] };
+        expect(codeOf(() => agents.submitKyc(a.did, papers))).toBe('REQUIREMENTS_NOT_MET');
+        expect(agents.get(a.did).status).toBe('DRAFT');
+        agents.setHours(a.did, hours);
+        expect(codeOf(() => agents.submitKyc(a.did, papers))).toBe('REQUIREMENTS_NOT_MET');
+        agents.setShelf(a.did, { rows: 3, cols: 3 });
+        agents.submitKyc(a.did, papers);
+        expect(agents.get(a.did).status).toBe('KYC_PENDING');
+      });
+    });
+
     describe('approval', () => {
       it('is refused without the date the licence runs to — and nothing about the shop is written', () => {
         const did = applying();

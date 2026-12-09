@@ -53,6 +53,7 @@ export const words: Record<string, string> = {
   "tower.depots.noContact": "እስካሁን የመገኛ ዝርዝሮች የሉም።",
   "tower.depots.title": "የባዶ ኮንቴይነር ማቆያዎች",
   "tower.depots.lede": "ባዶ ኮንቴይነሮችን የሚይዙ ማቆያ ቦታዎች፣ እና እያንዳንዳቸው እንደያዙ የሚናገሩት።",
+  "tower.depots.staffOnly": "በኔትወርኩ በኩል እየተመለከቱ ነው። ማቆያ ቦታ የራሱን መዝገብ፣ አጓጓዥም የራሱን ጉብኝቶች ይይዛል፤ እዚህ ያለው ምንም ነገር እርስዎ እርምጃ የሚወስዱበት አይደለም።",
   "tower.depots.declareTitle": "ባዶ ኮንቴይነሮች እንደሚይዙ ይግለጹ",
   "tower.depots.declareHint": "የራስዎ ቃል ነው — ማንም አያረጋግጠውም።",
   "tower.depots.f.place": "የማቆያ ቦታው ስም",

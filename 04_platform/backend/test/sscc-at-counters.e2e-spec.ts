@@ -6,6 +6,7 @@ import { ssccOf } from '../src/foundation/gs1/gs1';
 import { contentPhotoOver, CONTENTS_PNG } from './content-photo';
 import { declared } from './declared';
 import { AGREED } from './agreed';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /**
  * A STORE PARCEL'S SSCC FINDS ITS PARCEL, over the wire (round 32, the user: "A store parcel's SSCC at our counters";
@@ -43,16 +44,12 @@ describe('a store parcel’s SSCC finds its parcel, over the wire', () => {
   async function aShop(shopName: string, zone: string): Promise<{ did: string; token: { authorization: string } }> {
     const u = digits();
     const hours = { open: '00:00', close: '23:59' };
-    const reg = await http()
-      .post('/v1/sbg/agents')
-      .set(operator)
-      .send({
+    const reg = await staffOnboardsShop(() => http(), operator, {
         shopName, zone, country: 'KE', location: { lat: -1.286, lng: 36.817 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 },
         openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: hours },
         fullName: `${shopName} owner`, nationalId: `ID-SSC-${u}`, mobile: `+2547${u}9`, deviceImei: `IMEI-SSC-${u}`,
         requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true },
-      })
-      .expect(201);
+      });
     const did = reg.body.did as string;
     const token = bearer((await http().post('/v1/auth/token').send({ role: 'agent', did }).expect(201)).body.access_token);
     const photo = async (kind: string) => (await http().post('/v1/sbg/media').set(token).send({ kind, dataUrl: CONTENTS_PNG }).expect(201)).body.mediaId as string;

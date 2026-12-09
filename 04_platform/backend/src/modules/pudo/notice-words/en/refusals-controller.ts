@@ -218,4 +218,14 @@ export const EN_REFUSALS_CONTROLLER = {
   'refuse.carriageContractDoor.theFleetActsItself': 'The fleet’s own office does this, signed in as the fleet. Staff read its contracts, orders and plans and act for it in nothing',
   'refuse.fleetOverflowDoor.theFleetActsItself': 'The fleet’s own office keeps its partners and hands its orders on, signed in as the fleet. Staff read them and act for it in nothing',
   'refuse.fleetRosterDoor.theFleetSetsItsOwnRoster': 'The fleet’s own office says who drives on which day, signed in as the fleet. Staff read the roster and change nothing',
+  // 2026-12-09 — staff act for no company, the remaining doors (the owner, S5): runs, drivers, tracking, vehicles, prices, entries, yards, a shop's ping and onboarding.
+  'refuse.controller.theFleetRunsItsOwnRuns': 'The fleet’s own office puts up its runs and their loads, changes a run’s truck or status, answers a claim and lets waiting time go, signed in as the fleet. Staff read its runs and act for it in nothing',
+  'refuse.controller.theFleetKeepsItsOwnDrivers': 'The fleet’s own office offers a place to a driver, takes an offer back and takes a driver off, signed in as the fleet. Staff read its drivers and act for it in nothing',
+  'refuse.controller.theFleetKeepsItsOwnTracking': 'The fleet’s own office says which system sends its positions, signed in as the fleet. Staff read it and change nothing',
+  'refuse.controller.aFleetKeepsItsOwnVehicles': 'A fleet’s vehicles are its own: what each takes, carries, tows and charges, adding one and taking one off are said by the fleet or its driver, signed in. Staff read them and record their papers',
+  'refuse.controller.thePosterAnswersItsPrices': 'The prices offered on a load are the poster’s to take, answer or turn down, signed in as the poster. Staff read them and answer nothing in its name',
+  'refuse.controller.aCompanyWritesItsOwnEntry': 'A company writes its own contact card and saves its own places, signed in as the company. Staff read them and change nothing in its name',
+  'refuse.controller.aYardKeepsItsOwnRegister': 'A yard keeps its own register, gate book and answers, and a haulier announces, calls off and reports its own visits, each signed in as that company. Staff read them and act for neither',
+  'refuse.controller.onlyTheShopSaysItIsOnline': 'Only the shop’s own phone says it is online. Staff cannot make a shop look online',
+  'refuse.controller.theShopSetsItsHoursShelfAndPin': 'Staff put a shop on the network with its name, address, owner and checks. Its hours, shelf and map pin are the shop’s to set after it signs in: send the shop without them',
 } as const;

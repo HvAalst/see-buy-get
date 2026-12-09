@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /**
  * STAFF SEPARATED BY COUNTRY (the owner, 2026-11-01: "everything needs to be separated by country … those assigned to a
@@ -140,10 +141,7 @@ describe('staff separated by country, over the wire', () => {
     // and its total cut after the others are taken out — and its history answers her as a record that does not exist.
     const hours = { open: '00:00', close: '23:59' };
     const shopName = `Zara Find ${tag}`;
-    const shopReg = await http()
-      .post('/v1/sbg/agents')
-      .set(bearer(setupKey))
-      .send({
+    const shopReg = await staffOnboardsShop(() => http(), bearer(setupKey), {
         shopName, zone: `ZaraFind${tag}`, country: 'KE', location: { lat: -1.286, lng: 36.817 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 },
         openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: hours },
         fullName: `${shopName} owner`, nationalId: `ID-ZARA-FIND-${tag}`, mobile: `+2547${tag}8`, deviceImei: `IMEI-ZARA-FIND-${tag}`,

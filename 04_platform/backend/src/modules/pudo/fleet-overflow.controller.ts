@@ -4,7 +4,7 @@ import type { AskedIn } from './reader-language.service';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
-import { actingTenant, auditActor } from '../../foundation/auth/acting';
+import { actingTenant } from '../../foundation/auth/acting';
 import { HandBackOrderDto, HandOnOrdersDto, InvitePartnerDto, LinkContractDto, SetPassOnDto } from './carriage-contract.dto';
 import { FleetManagerService } from './fleet-manager.service';
 import { FleetOverflowService } from './fleet-overflow.service';
@@ -167,7 +167,8 @@ export class FleetOverflowController {
     return this.fleetOf(did, actor);
   }
 
+  /** Who at the office did it. 2026-12-09 — never staff (the owner, S5): every door that names it refuses them first (fleetActs). */
   private person(actor: IntrospectionResult, company: string): string {
-    return actor?.actorName || (actor?.role === 'operator' ? auditActor(actor) : company);
+    return actor?.actorName || company;
   }
 }

@@ -64,8 +64,12 @@ interface RegisterAgentInput {
   location?: { lat: number; lng: number }; // map pin
   physicalAddress?: string; // typed address — one of pin/address is required
   landmark: string;
-  openingHours: WeeklyHours;
-  shelf: ShelfConfig;
+  /**
+   * 2026-12-09 — said by a shop signing itself up; never by staff putting a shop on the network (the owner, S5), whose shop sets
+   * them from its own sign-in. Absent, the shop starts with none, and both are held to a shop's least when it sends its papers.
+   */
+  openingHours?: WeeklyHours;
+  shelf?: ShelfConfig;
   pricePerParcel?: number; // open-data handling fee (defaults if unset)
   fullName: string;
   nationalId: string;
@@ -209,11 +213,12 @@ export class AgentService {
   }
 
   /** unmetRequirements as phrases, each said in the reader's language: the English of each is the line it was. */
-  unmetRequirementsSaid(input: { shelf: ShelfConfig; openingHours: WeeklyHours; requirements: AgentRequirements }): Said[] {
+  unmetRequirementsSaid(input: { shelf: ShelfConfig; openingHours: WeeklyHours; requirements: AgentRequirements }, opts: { shopSetsItsOwn?: boolean } = {}): Said[] {
     const r = input.requirements;
     const fails: Said[] = [];
-    if ((input.shelf.rows ?? 0) * (input.shelf.cols ?? 0) < MIN_SLOTS) fails.push(said('refuse.agent.unmet.slots', { n: MIN_SLOTS }));
-    if (averageOpenHours(input.openingHours) < MIN_OPEN_HOURS) fails.push(said('refuse.agent.unmet.hours', { n: MIN_OPEN_HOURS }));
+    // 2026-12-09 — `shopSetsItsOwn`: put on the network by staff, the shop has set neither yet (the owner, S5) — asked of it later.
+    if (!opts.shopSetsItsOwn && (input.shelf.rows ?? 0) * (input.shelf.cols ?? 0) < MIN_SLOTS) fails.push(said('refuse.agent.unmet.slots', { n: MIN_SLOTS }));
+    if (!opts.shopSetsItsOwn && averageOpenHours(input.openingHours) < MIN_OPEN_HOURS) fails.push(said('refuse.agent.unmet.hours', { n: MIN_OPEN_HOURS }));
     if ((r.androidVersion ?? 0) < MIN_ANDROID_VERSION) fails.push(said('refuse.agent.unmet.android', { n: MIN_ANDROID_VERSION }));
     if (!r.reliablePower) fails.push(said('refuse.agent.unmet.power'));
     if (!r.tradingLicence?.trim()) fails.push(said('refuse.agent.unmet.licence'));
@@ -245,8 +250,11 @@ export class AgentService {
     // place, deterministic fallback for anything it can't place).
     const location = input.location ?? this.geocoder.geocode(input.physicalAddress!).location;
 
-    // Eligibility filter (18.1) — block ineligible applicants up front.
-    const unmet = this.unmetRequirementsSaid(input);
+    // Eligibility filter (18.1) — block ineligible applicants up front. 2026-12-09 — a shop put on the network by staff comes with
+    // no hours and no shelf (the owner, S5): those two are its own to set, and are held to a shop's least when it sends its papers.
+    const openingHours: WeeklyHours = input.openingHours ?? {};
+    const shelf: ShelfConfig = input.shelf ?? { rows: 0, cols: 0 };
+    const unmet = this.unmetRequirementsSaid({ openingHours, shelf, requirements: input.requirements }, { shopSetsItsOwn: !input.openingHours && !input.shelf });
     if (unmet.length) throw refused('REQUIREMENTS_NOT_MET', said('refuse.agent.requirementsNotMet', { unmet: listOf(unmet, '; ') }));
     // 2026-12-05 — a number a country's law keeps out (a Dutch BSN) is refused before it is fingerprinted or kept.
     refuseBsn(country, input.nationalId, { field: 'nationalId', foreignDocument: input.foreignDocument });
@@ -280,8 +288,8 @@ export class AgentService {
       physicalAddress: input.physicalAddress?.trim() || undefined,
       landmark: input.landmark,
       openState: 'open',
-      openingHours: input.openingHours,
-      shelf: input.shelf,
+      openingHours,
+      shelf,
       pricePerParcel: input.pricePerParcel ?? DEFAULT_PUDO_PRICE_PER_PARCEL,
       // S32c: every shop can do manual handling; a well-equipped PUDO declares more (a pallet jack, a
       // forklift) so it can be a dedicated-freight origin/destination without a handling gap.
@@ -379,6 +387,10 @@ export class AgentService {
     if (!documents.idCopyRef || !documents.tradingLicenceRef || !(documents.shopPhotoRefs?.length > 0)) {
       throw refused('KYC_INCOMPLETE', said('refuse.agent.kycRequires'));
     }
+    // 2026-12-09 — a shop put on the network by staff set its own hours and shelf after signing in (the owner, S5): held to a
+    // shop's least here, while the shop holds the phone, rather than first at staff's approval (which asks again).
+    const unmet = this.unmetRequirementsSaid(agent);
+    if (unmet.length) throw refused('REQUIREMENTS_NOT_MET', said('refuse.agent.requirementsNotMet', { unmet: listOf(unmet, '; ') }));
     agent.kyc = { idCopyRef: documents.idCopyRef, tradingLicenceRef: documents.tradingLicenceRef, shopPhotoRefs: documents.shopPhotoRefs, submittedAt: new Date().toISOString() } as KycDocuments;
     return this.transition(agent, 'KYC_PENDING');
   }

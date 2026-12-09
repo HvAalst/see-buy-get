@@ -114,6 +114,8 @@ export class TrailerController {
   @Patch('vehicles/:id/towing')
   towLimits(@Param('id') id: string, @Body() dto: TowLimitsDto, @Actor() actor: IntrospectionResult) {
     const v = this.vehicles.get(id); // 404 if unknown
+    // 2026-12-09 — a fleet's vehicle is the fleet's to say (the owner, S5: staff do not act for a company); a courier's own, staff still may.
+    if (actor?.role === 'operator' && v.managerDid) throw refused('FORBIDDEN', said('refuse.controller.aFleetKeepsItsOwnVehicles'));
     const fleet = actor?.role === 'fleet_manager' && Boolean(v.managerDid) && actingTenant(actor) === v.managerDid;
     const driver = actor?.role === 'driver' && Boolean(actor?.did) && (v.ownerDriverDid === actor.did || this.fleet.activeForVehicle(id)?.driverDid === actor.did);
     if (actor?.role !== 'operator' && !fleet && !driver) throw refused('FORBIDDEN', said('refuse.trailerDoor.onlyTheFleetThatOwns'));

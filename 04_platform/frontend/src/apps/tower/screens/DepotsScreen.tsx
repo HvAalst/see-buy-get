@@ -240,6 +240,9 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
         <h1 class="cons__title">{t('tower.depots.title')}</h1>
         <p class="cons__lede">{t('tower.depots.lede')}</p>
       </header>
+      {/* 2026-12-09 — STAFF ACT FOR NO COMPANY (the owner: "refuse staff acting for a company"). A yard keeps its own register and a
+          haulier its own visits; the server refuses staff each, so staff are shown the finder only, and told why once. */}
+      {state.who?.mode === 'operator' ? <p class="cons__caveat">{t('tower.depots.staffOnly')}</p> : null}
 
       {error ? (
         <p class="cons__caveat">

@@ -11,7 +11,7 @@ import type { AskedIn } from './reader-language.service';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
-import { actingTenant, auditActor } from '../../foundation/auth/acting';
+import { actingTenant } from '../../foundation/auth/acting';
 import { BusinessMemberGuard } from './business-member.guard';
 import { BusinessService } from './business.service';
 import { CarriageContractService } from './carriage-contract.service';
@@ -291,8 +291,11 @@ export class CarriageContractController {
     return this.assertFleet(did, actor);
   }
 
-  /** The person at the office's keyboard, by name where the token has one. */
+  /**
+   * The person at the office's keyboard, by name where the token has one. 2026-12-09 — never staff's (the owner, S5): every door
+   * that names it refuses staff first (fleetActs), as staff-act-for-none.spec asks of each.
+   */
   private fleetPerson(actor: IntrospectionResult, company: string): string {
-    return actor?.actorName || (actor?.role === 'operator' ? auditActor(actor) : company);
+    return actor?.actorName || company;
   }
 }

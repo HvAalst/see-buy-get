@@ -10,6 +10,7 @@ import { DispatchService } from '../src/modules/pudo/dispatch.service';
 import { ParcelService } from '../src/modules/pudo/parcel.service';
 import { ToteService } from '../src/modules/pudo/tote.service';
 import { STICKER_ALPHABET } from '../src/modules/pudo/sticker-proof';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /** 2026-12-05 — a wrong check code with every character moved on by `k`: never a slip of the right one, another for each `k`. */
 const shiftedCheck = (right: string, k: number) => [...right].map((c) => STICKER_ALPHABET[(STICKER_ALPHABET.indexOf(c) + k) % STICKER_ALPHABET.length]).join('');
@@ -50,16 +51,12 @@ describe('a business’s parcels collected from its own place', () => {
   async function aShop(shopName: string, zone: string, location: { lat: number; lng: number }): Promise<string> {
     const u = digits();
     const hours = { open: '00:00', close: '23:59' };
-    const reg = await http()
-      .post('/v1/sbg/agents')
-      .set(operator)
-      .send({
+    const reg = await staffOnboardsShop(() => http(), operator, {
         shopName, zone, country: 'KE', location, landmark: 'by the market', shelf: { rows: 3, cols: 3 },
         openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: hours },
         fullName: `${shopName} owner`, nationalId: `ID-BPD-${u}`, mobile: `+2547${u}6`, deviceImei: `IMEI-BPD-${u}`,
         requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true },
-      })
-      .expect(201);
+      });
     const did = reg.body.did as string;
     const token = bearer((await http().post('/v1/auth/token').send({ role: 'agent', did }).expect(201)).body.access_token);
     const photograph = async (kind: string) => (await http().post('/v1/sbg/media').set(token).send({ kind, dataUrl: CONTENTS_PNG }).expect(201)).body.mediaId as string;

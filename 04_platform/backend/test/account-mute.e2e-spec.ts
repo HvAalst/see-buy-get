@@ -11,6 +11,7 @@ import { MAIL_TEMPLATES } from '../src/foundation/mail/mail.templates';
 import { FleetService } from '../src/modules/pudo/fleet.service';
 import { DriverService } from '../src/modules/pudo/driver.service';
 import { AGREED } from './agreed';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /**
  * AN ACCOUNT MUTED BY ITS OWNER, OVER THE WIRE (the user, 2026-10-22: "an account can be muted by the user"; it rests,
@@ -44,16 +45,12 @@ describe('an account at rest — over the wire', () => {
     const u = digits();
     const mobile = `+2547${u}8`;
     const hours = { open: '08:00', close: '18:00' };
-    const reg = await http()
-      .post('/v1/sbg/agents')
-      .set(staff)
-      .send({
+    const reg = await staffOnboardsShop(() => http(), staff, {
         shopName, zone: `Rest${u}`, country: 'KE', location: { lat: -1.286, lng: 36.817 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 },
         openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: null },
         fullName: `${shopName} owner`, nationalId: `ID-REST-${u}`, mobile, deviceImei: `IMEI-REST-${u}`,
         requirements: { androidVersion: 13, reliablePower: true, tradingLicence: `TL-${u}`, criminalRecordClear: true },
-      })
-      .expect(201);
+      });
     const did = reg.body.did as string;
     const shopToken = bearer((await http().post('/v1/auth/token').send({ role: 'agent', did }).expect(201)).body.access_token);
     let n = 0;

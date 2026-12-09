@@ -215,4 +215,30 @@ describe('a yard’s entry, questioned by a visitor and answered by the yard', (
     expect(document.querySelector('.sheet')?.textContent).toContain(t('tower.depots.visit.nothing', { by: 'Kilindini Hauliers', d: '2026-12-01' }));
     expect(document.querySelector('.sheet [data-yard-visit]')).toBeNull();
   });
+
+  /*
+   * 2026-12-09 — STAFF ACT FOR NO COMPANY (the owner: "refuse staff acting for a company"). The server refuses staff every write of
+   * a yard's and a haulier's; the console shows staff the finder only, reads no register, and says why once, in their words.
+   */
+  it('staff are told once why they act on no yard, read no register, and are offered no write', async () => {
+    const depotRegister = vi.fn(async () => ({ data: register([NOTHING]) }));
+    const yardArrivals = vi.fn(async () => ({ data: { items: [] } }));
+    await mount({ name: 'Staff One' }, standIn({ findDepots: async () => ({ data: { items: [row([NOTHING])] } }), depotRegister, yardArrivals }));
+    expect(document.querySelector('.cons__caveat')?.textContent).toBe(t('tower.depots.staffOnly'));
+    expect(t('tower.depots.staffOnly')).toMatch(/nothing here is yours to act on/);
+    expect(depotRegister).not.toHaveBeenCalled();
+    expect(yardArrivals).not.toHaveBeenCalled();
+    // No form to say a yard holds empties, no register, no gate, no button that closes a yard.
+    expect(document.body.textContent).not.toContain(t('tower.depots.declareTitle'));
+    expect(document.querySelector('[data-yard-accounts]')).toBeNull();
+    expect(document.querySelector('[data-yard-confirm]')).toBeNull();
+    await openYard();
+    expect(document.querySelector('.sheet [data-yard-visit]')).toBeNull();
+    expect(document.querySelector('.sheet [data-visit-save]')).toBeNull();
+  });
+
+  it('a company is not told it reads over the network’s shoulder', async () => {
+    await mount({ name: 'Juma', entityId: 'ent_haulier' }, standIn({}));
+    expect(document.body.textContent).not.toContain(t('tower.depots.staffOnly'));
+  });
 });

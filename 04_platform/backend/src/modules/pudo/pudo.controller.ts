@@ -918,6 +918,12 @@ export class SbgController {
   @Roles('operator')
   @Post('agents')
   register(@Body() dto: RegisterAgentDto) {
+    // 2026-12-09 — the owner, S5: staff do not act for a company. Its hours, shelf and map pin are the shop's own, set from its
+    // sign-in once it has one; staff sending them are refused whole, by name, so nothing they typed is silently dropped. The shop
+    // is placed from its address until it drops its own pin, and its hours and shelf are held to a shop's least when it sends its
+    // papers (AgentService.submitKyc).
+    const typed = (['openingHours', 'shelf', 'location'] as const).filter((k) => dto[k] !== undefined);
+    if (typed.length) throw refused('INVALID_INPUT', said('refuse.controller.theShopSetsItsHoursShelfAndPin'), { field: typed[0] });
     return this.agents.register(dto);
   }
 
@@ -1754,10 +1760,13 @@ export class SbgController {
    * 2026-12-08 — who acts on an import, a quotation or a company's own entry, as the record keeps it: their name, and staff
    * marked where an operator stands in for a company (the staff-names sweep, family D, group 2). Refused before anything is
    * written where the sign-in carries no name, as before.
+   *
+   * 2026-12-09 — staff no longer stand in for a company at any door that writes with this hand (the owner, S5): each refuses them
+   * by name first (companyActs, setContactCard), so it is the company's own person, always. What staff wrote before keeps its
+   * staff mark on the record. staff-act-for-none.spec asks every caller as staff.
    */
   private importHand(actor: IntrospectionResult, typed?: string): ImportHand {
-    const name = this.namedActor(actor, typed);
-    return actor?.role === 'operator' ? { name, byStaff: true } : name;
+    return this.namedActor(actor, typed);
   }
 
   /** 2026-12-08 — one import as the one asking reads it: staff whole; a party without the names of staff (importShown). */
@@ -2381,7 +2390,10 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('entities/:entityId/contact')
   setContactCard(@Param('entityId') entityId: string, @Body() dto: ContactCardDto, @Actor() actor: IntrospectionResult): ContactCardView {
-    const own = actor?.role === 'operator' ? this.entities.get(entityId).entityId : this.actingCompany(actor, entityId);
+    // 2026-12-09 — written by the company itself (the owner, S5: staff do not act for a company): staff read the card (contactCard)
+    // and are refused here by name. A card staff wrote before keeps its mark, and the company reads "SeeBuyGet staff" there.
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aCompanyWritesItsOwnEntry'));
+    const own = this.actingCompany(actor, entityId);
     if (own !== entityId) throw refused('FORBIDDEN', said('refuse.controller.aCompanySOwnEntryIs'));
     const card = this.contacts.set(
       own,
@@ -2424,6 +2436,8 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('depots')
   declareDepot(@Body() dto: DeclareDepotDto, @Actor() actor: IntrospectionResult): YardEntryShown<EmptyDepot> {
+    // 2026-12-09 — a yard opts itself in (the owner, S5): staff are refused by name before anything is written.
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aYardKeepsItsOwnRegister'));
     const depot = this.depots.declare(
       this.actingCompany(actor, dto.entityId),
       { placeLabel: dto.placeLabel, country: dto.country, location: dto.location as never, note: dto.note },
@@ -2436,7 +2450,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('depots/:entityId/close')
   closeDepot(@Param('entityId') entityId: string, @Body() dto: ByDto, @Actor() actor: IntrospectionResult): YardEntryShown<EmptyDepot> {
-    const yard = this.requireDepotKeeper(actor, entityId);
+    const yard = this.depotKeeperActs(actor, entityId);
     return entryShown(this.depots.close(yard, this.yardHand(actor, dto.by)), this.yardReader(actor, yard));
   }
 
@@ -2490,7 +2504,7 @@ export class SbgController {
   @Post('depots/:entityId/boxes')
   depotSays(@Param('entityId') entityId: string, @Body() dto: DepotBoxDto, @Actor() actor: IntrospectionResult): DepotRegisterView {
     const register = this.depots.say(
-      this.requireDepotKeeper(actor, entityId),
+      this.depotKeeperActs(actor, entityId),
       dto.containerNo,
       { position: dto.position, note: dto.note, typeCode: dto.typeCode, line: dto.line, condition: dto.condition },
       this.yardHand(actor, dto.by),
@@ -2506,7 +2520,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('depots/:entityId/gate/in')
   depotGateIn(@Param('entityId') entityId: string, @Body() dto: DepotGateDto, @Actor() actor: IntrospectionResult): DepotRegisterView {
-    const yard = this.requireDepotKeeper(actor, entityId);
+    const yard = this.depotKeeperActs(actor, entityId);
     // Made for an announced visit: asked first whether that visit may be ticked off, and ticked off once the box is in.
     if (dto.arrivalId) this.depotArrivals.requireAccepted(yard, dto.arrivalId);
     const register = this.depots.gateIn(yard, { ...dto, photoRefs: this.gatePhotos(dto, actor) }, this.yardHand(actor, dto.by));
@@ -2518,7 +2532,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('depots/:entityId/gate/out')
   depotGateOut(@Param('entityId') entityId: string, @Body() dto: DepotGateDto, @Actor() actor: IntrospectionResult): DepotRegisterView {
-    const yard = this.requireDepotKeeper(actor, entityId);
+    const yard = this.depotKeeperActs(actor, entityId);
     if (dto.arrivalId) this.depotArrivals.requireAccepted(yard, dto.arrivalId);
     const register = this.depots.gateOut(yard, dto.containerNo, { ...dto, photoRefs: this.gatePhotos(dto, actor) }, this.yardHand(actor, dto.by));
     if (dto.arrivalId) this.depotArrivals.done(yard, dto.arrivalId);
@@ -2538,7 +2552,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('depots/:entityId/profile')
   depotProfile(@Param('entityId') entityId: string, @Body() dto: DepotProfileDto, @Actor() actor: IntrospectionResult): DepotRegisterView {
-    return this.registerFor(this.depots.setProfile(this.requireDepotKeeper(actor, entityId), dto, this.yardHand(actor, dto.by)), actor);
+    return this.registerFor(this.depots.setProfile(this.depotKeeperActs(actor, entityId), dto, this.yardHand(actor, dto.by)), actor);
   }
 
   /**
@@ -2549,7 +2563,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business', 'fleet_manager')
   @Post('depots/:entityId/arrivals')
   announceArrival(@Param('entityId') entityId: string, @Body() dto: DepotArrivalDto, @Actor() actor: IntrospectionResult): DepotArrivalView {
-    const asked = this.depotArrivals.announce(entityId, this.visitorOf(actor, dto.entityId), dto);
+    const asked = this.depotArrivals.announce(entityId, this.visitorActs(actor, dto.entityId), dto);
     return arrivalShown(asked, this.yardReader(actor, asked.yardId)) as never;
   }
 
@@ -2566,7 +2580,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('depots/:entityId/arrivals/:arrivalId/answer')
   answerArrival(@Param('entityId') entityId: string, @Param('arrivalId') arrivalId: string, @Body() dto: DepotArrivalAnswerDto, @Actor() actor: IntrospectionResult): DepotArrivalView {
-    const yard = this.requireDepotKeeper(actor, entityId);
+    const yard = this.depotKeeperActs(actor, entityId);
     return arrivalShown(this.depotArrivals.answer(yard, arrivalId, { accept: dto.accept, reason: dto.reason }, this.yardHand(actor, dto.by)), this.yardReader(actor, yard)) as never;
   }
 
@@ -2574,7 +2588,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('depots/:entityId/arrivals/:arrivalId/done')
   arrivalDone(@Param('entityId') entityId: string, @Param('arrivalId') arrivalId: string, @Actor() actor: IntrospectionResult): DepotArrivalView {
-    const yard = this.requireDepotKeeper(actor, entityId);
+    const yard = this.depotKeeperActs(actor, entityId);
     return arrivalShown(this.depotArrivals.done(yard, arrivalId), this.yardReader(actor, yard)) as never;
   }
 
@@ -2590,7 +2604,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business', 'fleet_manager')
   @Post('depot-arrivals/:arrivalId/cancel')
   cancelArrival(@Param('arrivalId') arrivalId: string, @Body() dto: ByDto, @Actor() actor: IntrospectionResult): DepotArrivalView {
-    const off = this.depotArrivals.cancel(arrivalId, this.visitorOf(actor, dto.entityId).id);
+    const off = this.depotArrivals.cancel(arrivalId, this.visitorActs(actor, dto.entityId).id);
     return arrivalShown(off, this.yardReader(actor, off.yardId)) as never;
   }
 
@@ -2618,7 +2632,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Delete('depots/:entityId/boxes/:containerNo')
   depotGone(@Param('entityId') entityId: string, @Param('containerNo') containerNo: string, @Actor() actor: IntrospectionResult): DepotRegisterView {
-    return this.registerFor(this.depots.gone(this.requireDepotKeeper(actor, entityId), containerNo), actor);
+    return this.registerFor(this.depots.gone(this.depotKeeperActs(actor, entityId), containerNo), actor);
   }
 
   /**
@@ -2628,7 +2642,7 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business', 'fleet_manager')
   @Post('depots/:entityId/visits')
   depotVisit(@Param('entityId') entityId: string, @Body() dto: DepotVisitDto, @Actor() actor: IntrospectionResult): DepotRow {
-    const register = this.depots.visit(entityId, this.visitorOf(actor, dto.entityId), { found: dto.found, note: dto.note });
+    const register = this.depots.visit(entityId, this.visitorActs(actor, dto.entityId), { found: dto.found, note: dto.note });
     // The visitor is answered with the finder's row, never the yard's register: that list of boxes is the yard's own. As the
     // finder hands it (2026-12-08): no name of the yard's people or of staff for anybody but staff (yard-shown.ts).
     const row = this.depots.list().find((d) => d.entityId === register.entityId);
@@ -2650,10 +2664,27 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('depots/:entityId/confirm')
   depotConfirm(@Param('entityId') entityId: string, @Body() dto: ByDto, @Actor() actor: IntrospectionResult): DepotRegisterView {
-    return this.registerFor(this.depots.confirm(this.requireDepotKeeper(actor, entityId), this.yardHand(actor, dto.by)), actor);
+    return this.registerFor(this.depots.confirm(this.depotKeeperActs(actor, entityId), this.yardHand(actor, dto.by)), actor);
   }
 
-  /** A yard's own register is the yard's, and network staff may act on it by naming which yard. */
+  /**
+   * 2026-12-09 — WHAT A YARD WRITES, IT WRITES ITSELF (the owner, S5: staff do not act for a company): its register, its gate book,
+   * its offer, its answers to visits and its last word, each from its own sign-in. Staff read all of it (requireDepotKeeper, the
+   * reads) and are refused here by name, before anything is asked of the yard. What staff wrote before keeps its mark (yardHand's
+   * byStaff then), and the yard reads "SeeBuyGet staff" there.
+   */
+  private depotKeeperActs(actor: IntrospectionResult, entityId: string): string {
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aYardKeepsItsOwnRegister'));
+    return this.requireDepotKeeper(actor, entityId);
+  }
+
+  /** 2026-12-09 — and a haulier announces, calls off and reports its own visits: staff read them (myArrivals) and say none for it. */
+  private visitorActs(actor: IntrospectionResult, typed?: string): { id: string; name: string } {
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aYardKeepsItsOwnRegister'));
+    return this.visitorOf(actor, typed);
+  }
+
+  /** A yard's own register is the yard's, and network staff read it by naming which yard (since 2026-12-09 they write none of it). */
   private requireDepotKeeper(actor: IntrospectionResult, entityId: string): string {
     if (actor?.role === 'operator') return this.entities.get(entityId).entityId;
     const own = this.actingCompany(actor, entityId);
@@ -2664,10 +2695,12 @@ export class SbgController {
   /**
    * 2026-12-08 — who acts at a yard, as the record keeps it: their name, and staff marked where an operator stands in for the yard
    * (the staff-names sweep, yards). Refused before anything is written where the sign-in carries no name, as before.
+   *
+   * 2026-12-09 — staff stand in for a yard no more (the owner, S5): every door that writes with this hand refuses them first
+   * (depotKeeperActs, declareDepot), so it is the yard's own person. What staff wrote before keeps its staff mark.
    */
   private yardHand(actor: IntrospectionResult, typed?: string): { name: string; byStaff?: true } {
-    const name = this.namedActor(actor, typed);
-    return actor?.role === 'operator' ? { name, byStaff: true } : { name };
+    return { name: this.namedActor(actor, typed) };
   }
 
   /** 2026-12-08 — who reads this yard's record: staff, the yard's own company, or anybody else (a company, a fleet, a haulier). */
@@ -2745,10 +2778,13 @@ export class SbgController {
   @Roles('operator', 'entity_admin', 'business')
   @Post('entities/:entityId/sites')
   declareSite(@Param('entityId') entityId: string, @Body() dto: DeclareSiteDto, @Actor() actor: IntrospectionResult): Site {
+    // 2026-12-09 — a company saves its own places (the owner, S5), as it sets their loading hours and GLN: staff read the list and
+    // are refused here by name. A place staff saved before keeps its staff mark (byStaff), read as "SeeBuyGet staff".
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aCompanyWritesItsOwnEntry'));
     return this.sites.declare(
       this.actingCompany(actor, entityId),
       { kind: dto.kind, name: dto.name, ...(dto.location ? { location: dto.location } : {}), ...(dto.address ? { address: dto.address } : {}) },
-      { name: this.namedActor(actor, dto.by), byStaff: actor?.role === 'operator' },
+      this.namedActor(actor, dto.by),
     );
   }
 
@@ -3945,6 +3981,8 @@ export class SbgController {
   @Post('agents/:did/ping')
   @AtTheCounter()
   ping(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
+    // 2026-12-09 — "online" is what the shop's own phone says (the owner, S5): staff could make a shop look online that is not.
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.onlyTheShopSaysItIsOnline'));
     this.assertAgentActs(did, actor);
     return this.shopFor(this.agents.ping(did), actor);
   }
@@ -5736,6 +5774,7 @@ export class SbgController {
   @Patch('vehicles/:id/load-space')
   setVehicleLoadSpace(@Param('id') id: string, @Body() dto: VehicleLoadSpaceDto, @Actor() actor: IntrospectionResult) {
     const v = this.vehicles.get(id); // 404 if unknown
+    this.fleetVehicleNotForStaff(id, actor); // 2026-12-09 — a fleet's vehicle: its own word, never staff's (the owner, S5)
     const fleet = actor?.role === 'fleet_manager' && Boolean(v.managerDid) && actingTenant(actor) === v.managerDid;
     const driver = actor?.role === 'driver' && Boolean(actor?.did) && (v.ownerDriverDid === actor.did || this.fleet.activeForVehicle(id)?.driverDid === actor.did);
     if (actor?.role !== 'operator' && !fleet && !driver) throw refused('FORBIDDEN', said('refuse.controller.onlyTheFleetThatOwnsThis'));
@@ -5759,6 +5798,7 @@ export class SbgController {
   @Patch('vehicles/:id/equipment')
   setVehicleEquipment(@Param('id') id: string, @Body() dto: VehicleEquipmentDto, @Actor() actor: IntrospectionResult) {
     const v = this.vehicles.get(id); // 404 if unknown
+    this.fleetVehicleNotForStaff(id, actor); // 2026-12-09 — a fleet's vehicle: its own word, never staff's (the owner, S5)
     const fleet = actor?.role === 'fleet_manager' && Boolean(v.managerDid) && actingTenant(actor) === v.managerDid;
     const driver = actor?.role === 'driver' && Boolean(actor?.did) && !v.managerDid && v.ownerDriverDid === actor.did;
     if (actor?.role !== 'operator' && !fleet && !driver) throw refused('FORBIDDEN', said('refuse.controller.onlyTheFleetThatOwnsThis2'));
@@ -5827,6 +5867,7 @@ export class SbgController {
   @Patch('vehicles/:id/pricing')
   setVehiclePrice(@Param('id') id: string, @Body() dto: SetPriceDto, @Actor() actor: IntrospectionResult) {
     const v = this.vehicles.get(id); // 404 if unknown
+    this.fleetVehicleNotForStaff(id, actor); // 2026-12-09 — a fleet's vehicle: its own word, never staff's (the owner, S5)
     // The fleet's MANAGER, not any token the fleet issued: a driver's token carries the fleet as its tenant too.
     const owner = actor?.role === 'fleet_manager' && Boolean(v.managerDid) && actingTenant(actor) === v.managerDid;
     const onIt = Boolean(actor?.did) && this.fleet.activeForVehicle(id)?.driverDid === actor.did;
@@ -7601,10 +7642,13 @@ export class SbgController {
    * 2026-12-09 — WHAT THE FLEET DOES AS A COMPANY, IT DOES ITSELF (the owner: "refuse staff acting for a company"): giving a load or
    * a run to one of its drivers is its office's act, from its own sign-in. Staff read its desk and are refused here by name, before
    * the owner check, so they read why. What they did before keeps its mark, and its readers read "SeeBuyGet staff".
+   *
+   * 2026-12-09, later — and the rest of what the fleet does as a company, each door with its own reason (`why`): its runs, their
+   * loads, truck, status, a claim's answer and waiting let go; its offers to drivers and a driver taken off; its tracking system.
    */
-  private assertFleetActsItself(did: string, actor: IntrospectionResult): void {
+  private assertFleetActsItself(did: string, actor: IntrospectionResult, why: Said = said('refuse.controller.theFleetAssignsItsOwnDrivers')): void {
     this.managers.get(did); // 404 if unknown
-    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.theFleetAssignsItsOwnDrivers'));
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', why);
     this.assertFleetSelf(did, actor);
   }
 
@@ -7787,7 +7831,10 @@ export class SbgController {
   registerVehicle(@Body() dto: RegisterVehicleDto, @Actor() actor: IntrospectionResult) {
     // A fleet's office registers into ITS OWN fleet, whatever fleet is typed; staff name the fleet (or none: an
     // independent courier's). It took any valid token and the typed fleet: any account could add vehicles to any fleet.
-    const managerDid = actor?.role === 'operator' ? dto.managerDid : actingTenant(actor);
+    // 2026-12-09 — a fleet adds its own vehicles (the owner, S5): staff naming a fleet are refused by name; an independent
+    // courier's vehicle, which belongs to no company, staff may still put on record.
+    if (actor?.role === 'operator' && dto.managerDid) throw refused('FORBIDDEN', said('refuse.controller.aFleetKeepsItsOwnVehicles'));
+    const managerDid = actor?.role === 'operator' ? undefined : actingTenant(actor);
     if (actor?.role !== 'operator' && !managerDid) throw refused('FORBIDDEN', said('refuse.controller.aVehicleIsRegisteredByIts'));
     this.vehicles.askEnergy(dto.vehicleClass, dto.energy);
     // 2026-11-21 — a plate no other vehicle in use carries (a bought one: its owner is asked first, PlateClaimService).
@@ -7850,9 +7897,21 @@ export class SbgController {
   @Roles('fleet_manager', 'operator')
   @Post('vehicles/:id/retire')
   retireVehicle(@Param('id') id: string, @Actor() actor: IntrospectionResult) {
+    // 2026-12-09 — selling or scrapping a fleet's vehicle is the fleet's own act (the owner, S5); staff keep its papers and grounding.
+    this.fleetVehicleNotForStaff(id, actor);
     this.assertVehicleOwner(id, actor);
     // 2026-11-21 — sold or scrapped: never while a shift runs on it or a run waits for it (vehicle-take-off.ts).
     return this.vehicleFor(takeOffVehicle({ vehicles: this.vehicles, fleet: this.fleet, departures: this.departures }, id), actor);
+  }
+
+  /**
+   * 2026-12-09 — A FLEET'S VEHICLE IS THE FLEET'S (the owner, S5: staff do not act for a company): what it takes, carries, tows and
+   * charges, and taking it off, are said by the fleet or its driver. Staff are refused here by name, before any owner check; an
+   * independent courier's vehicle (no fleet) is not a company's, and staff may still act on it as before. Its papers stay staff's.
+   */
+  private fleetVehicleNotForStaff(vehicleId: string, actor: IntrospectionResult): void {
+    if (actor?.role !== 'operator') return;
+    if (this.vehicles.get(vehicleId).managerDid) throw refused('FORBIDDEN', said('refuse.controller.aFleetKeepsItsOwnVehicles'));
   }
 
   /** The vehicle's owning fleet, or an operator. A vehicle with no fleet (an independent courier's) is operator-only. */
@@ -8127,7 +8186,8 @@ export class SbgController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/offers')
   makeFleetOffer(@Param('did') did: string, @Body() dto: FleetOfferDto, @Actor() actor: IntrospectionResult): FleetOfferView {
-    this.assertFleetSelf(did, actor);
+    // 2026-12-09 — the fleet's own act (the owner, S5): staff read its offers and make none in its name.
+    this.assertFleetActsItself(did, actor, said('refuse.controller.theFleetKeepsItsOwnDrivers'));
     return this.offersOf().offer(did, dto.phone, actor?.personDid);
   }
 
@@ -8143,18 +8203,18 @@ export class SbgController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/offers/:offerId/withdraw')
   withdrawFleetOffer(@Param('did') did: string, @Param('offerId') offerId: string, @Actor() actor: IntrospectionResult): FleetOfferView {
-    this.assertFleetSelf(did, actor);
+    this.assertFleetActsItself(did, actor, said('refuse.controller.theFleetKeepsItsOwnDrivers'));
     return this.offersOf().withdraw(offerId, did);
   }
 
   /**
-   * THE FLEET TAKES A DRIVER OFF — its office, or network staff. Always with a reason the driver is shown; refused by
-   * name while a load is in their hands or they are on one of the fleet's runs.
+   * THE FLEET TAKES A DRIVER OFF — its office (since 2026-12-09 not network staff: the owner, S5). Always with a reason the
+   * driver is shown; refused by name while a load is in their hands or they are on one of the fleet's runs.
    */
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/drivers/:driverDid/remove')
   removeFleetDriver(@Param('did') did: string, @Param('driverDid') driverDid: string, @Body() dto: RemoveDriverDto, @Actor() actor: IntrospectionResult) {
-    this.assertFleetSelf(did, actor);
+    this.assertFleetActsItself(did, actor, said('refuse.controller.theFleetKeepsItsOwnDrivers'));
     const left = this.mover().remove(did, driverDid, { reason: dto.reason, note: dto.note, by: actor?.personDid ?? auditActor(actor) });
     return { did: left.did, displayName: left.displayName, removedFrom: left.removedFrom };
   }
@@ -8658,7 +8718,8 @@ export class SbgController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/departures')
   declareDeparture(@Param('did') did: string, @Body() dto: DeclareDepartureDto, @Actor() actor: IntrospectionResult) {
-    this.assertFleetSelf(did, actor);
+    // 2026-12-09 — the fleet's runs are its own acts (the owner, S5): staff read them (fleetDepartures) and put none up.
+    this.assertFleetActsItself(did, actor, said('refuse.controller.theFleetRunsItsOwnRuns'));
     return this.departures.declare({ managerDid: did, ...dto });
   }
 
@@ -8700,7 +8761,7 @@ export class SbgController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/departures/:departureId/own-loads')
   addOwnLoad(@Param('did') did: string, @Param('departureId') departureId: string, @Body() dto: AddOwnLoadDto, @Actor() actor: IntrospectionResult) {
-    this.assertFleetSelf(did, actor);
+    this.assertFleetActsItself(did, actor, said('refuse.controller.theFleetRunsItsOwnRuns'));
     return this.departures.addOwnLoad(departureId, did, dto).booking;
   }
 
@@ -8711,7 +8772,7 @@ export class SbgController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/departures/:departureId/vehicle')
   swapDepartureVehicle(@Param('did') did: string, @Param('departureId') departureId: string, @Body() dto: SwapVehicleDto, @Actor() actor: IntrospectionResult) {
-    this.assertFleetSelf(did, actor);
+    this.assertFleetActsItself(did, actor, said('refuse.controller.theFleetRunsItsOwnRuns'));
     return this.departures.swapVehicle(departureId, did, dto.vehicleId);
   }
 
@@ -8719,10 +8780,9 @@ export class SbgController {
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/departures/:departureId/status')
   setDepartureStatus(@Param('did') did: string, @Param('departureId') departureId: string, @Body() dto: DepartureStatusDto, @Actor() actor: IntrospectionResult) {
-    this.assertFleetSelf(did, actor);
+    this.assertFleetActsItself(did, actor, said('refuse.controller.theFleetRunsItsOwnRuns'));
     // A closure is filed on the hazard map by the run service, under the ordinary report procedure, as whoever is signed in.
-    // Staff standing in carry no DID: actingDid threw for them on EVERY status — closing, departing — though only a
-    // closure files a report. Their name is the attribution instead.
+    // (Staff stood in here until 2026-12-09 and carried no DID; an office sign-in without one is named instead.)
     return this.departures.setStatus(departureId, dto.status, did, { reason: dto.reason, note: dto.note, closure: dto.closureAt, reportedBy: actor?.did || auditActor(actor) });
   }
 
@@ -8904,7 +8964,8 @@ export class SbgController {
     @Body() dto: AnswerBookingClaimDto,
     @Actor() actor: IntrospectionResult,
   ) {
-    this.assertFleetSelf(did, actor);
+    // 2026-12-09 — the carrier's answer is its own (the owner, S5): staff read the claim and answer nothing in its name.
+    this.assertFleetActsItself(did, actor, said('refuse.controller.theFleetRunsItsOwnRuns'));
     return this.departures.answerClaim(departureId, bookingId, did, dto.answer, dto.note).booking;
   }
 
@@ -8965,7 +9026,7 @@ export class SbgController {
     @Body() dto: WaiveWaitingDto,
     @Actor() actor: IntrospectionResult,
   ) {
-    this.assertFleetSelf(did, actor);
+    this.assertFleetActsItself(did, actor, said('refuse.controller.theFleetRunsItsOwnRuns'));
     return this.departures.waiveWaiting(departureId, bookingId, dto.where, did, dto.reason);
   }
 
@@ -9963,7 +10024,7 @@ export class SbgController {
   @SignedIn()
   @Post('dispatch/proposals/:id/accept')
   acceptFreightProposal(@Param('id') id: string, @Actor() actor: IntrospectionResult) {
-    this.requireNegotiator(this.dispatch.requireProposalPublic(id).freightId, actor);
+    this.posterAnswers(id, actor);
     // 2026-11-13 — a load paid first is accepted by paying for it (part 3b): the load is committed when the money is in.
     if (this.dispatch.requireFreightPublic(this.dispatch.requireProposalPublic(id).freightId).escrow) throw refused('INVALID_STATE', said('refuse.controller.acceptItByPayingForIt'));
     return this.dispatch.acceptProposal(id);
@@ -9976,7 +10037,7 @@ export class SbgController {
   @SignedIn()
   @Post('dispatch/proposals/:id/counter')
   counterFreightProposal(@Param('id') id: string, @Body() dto: CounterProposalDto, @Actor() actor: IntrospectionResult) {
-    this.requireNegotiator(this.dispatch.requireProposalPublic(id).freightId, actor);
+    this.posterAnswers(id, actor);
     return this.dispatch.counterProposal(id, { price: dto.price, ...(dto.note ? { note: dto.note } : {}), by: auditActor(actor) });
   }
 
@@ -10091,8 +10152,23 @@ export class SbgController {
   @SignedIn()
   @Post('dispatch/proposals/:id/decline')
   declineFreightProposal(@Param('id') id: string, @Actor() actor: IntrospectionResult) {
-    this.requireNegotiator(this.dispatch.requireProposalPublic(id).freightId, actor);
+    this.posterAnswers(id, actor);
     return this.dispatch.declineProposal(id);
+  }
+
+  /**
+   * 2026-12-09 — A PRICE IS ANSWERED BY WHOEVER POSTED THE LOAD (the owner, S5: staff do not act for a company; as a carrier's
+   * reservations): taken, answered with another or turned down from the poster's own sign-in. Staff read the prices
+   * (listFreightProposals) and are refused here by name, before anything else is asked. A load nobody owns — a bulletin load
+   * posted with no party — is nobody's to answer but the network's, and stays staff's as before.
+   */
+  private posterAnswers(proposalId: string, actor: IntrospectionResult): void {
+    const freightId = this.dispatch.requireProposalPublic(proposalId).freightId;
+    if (actor?.role === 'operator') {
+      const f = this.dispatch.requireFreightPublic(freightId);
+      if (f.postedByDid ?? f.shipperDid) throw refused('FORBIDDEN', said('refuse.controller.thePosterAnswersItsPrices'));
+    }
+    this.requireNegotiator(freightId, actor);
   }
 
   /** A driver pulls back their own price. */
@@ -10739,7 +10815,8 @@ export class SbgController {
   @Roles('fleet_manager', 'operator')
   @Put('fleet/managers/:did/telematics')
   setFleetTelematics(@Param('did') did: string, @Body() dto: TelematicsProviderDto, @Actor() actor: IntrospectionResult) {
-    this.assertFleetSelf(did, actor);
+    // 2026-12-09 — which system sends its positions is the fleet's own setting (the owner, S5): staff read it and set none.
+    this.assertFleetActsItself(did, actor, said('refuse.controller.theFleetKeepsItsOwnTracking'));
     if (!this.telemetry) throw refused('INVALID_STATE', said('refuse.controller.theGpsWatchIsNotAvailable'));
     return { provider: this.telemetry.setProvider(did, dto.provider) };
   }

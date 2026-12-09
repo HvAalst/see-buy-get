@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { HandleDirectory } from '../src/modules/pudo/handle-directory.service';
 import { HandleService } from '../src/foundation/handle/handle.service';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /**
  * A PAGE NAME ONLY ONCE STAFF HAVE SAID YES — for a shop and a fleet too, as for a hub and a company (the owner,
@@ -42,16 +43,12 @@ describe('a shop and a fleet are given their page name only once approved, over 
     const u = digits();
     const hours = { open: '08:00', close: '18:00' };
     const did = (
-      await http()
-        .post('/v1/sbg/agents')
-        .set(staff)
-        .send({
+      await staffOnboardsShop(() => http(), staff, {
           shopName: `Duka Jina ${u}`, zone: `Jina${u}`, country: 'KE', location: { lat: -1.286, lng: 36.817 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 },
           openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: null },
           fullName: 'Neema Jina', nationalId: `ID-JINA-${u}`, mobile: `+2547${u}3`, deviceImei: `IMEI-JINA-${u}`,
           requirements: { androidVersion: 13, reliablePower: true, tradingLicence: `TL-${u}`, criminalRecordClear: true },
         })
-        .expect(201)
     ).body.did as string;
     expect(handleOf(did)).toBeUndefined();
     await http().get(`/v1/sbg/profiles/duka-jina-${u}`).expect(404);

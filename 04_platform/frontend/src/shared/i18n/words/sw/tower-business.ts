@@ -53,6 +53,7 @@ export const words: Record<string, string> = {
   "tower.depots.noContact": "Bado hakuna maelezo ya mawasiliano.",
   "tower.depots.title": "Yadi za makontena matupu",
   "tower.depots.lede": "Yadi zinazohifadhi makontena matupu, na kile kila moja inasema inahifadhi.",
+  "tower.depots.staffOnly": "Unatazama kama mtazamaji wa mtandao. Yadi huweka rejista yake yenyewe na msafirishaji ziara zake mwenyewe; hakuna chochote hapa ambacho ni chako kukifanyia kazi.",
   "tower.depots.declareTitle": "Sema kwamba unahifadhi makontena matupu",
   "tower.depots.declareHint": "Maneno yako mwenyewe — hakuna anayeyathibitisha.",
   "tower.depots.f.place": "Yadi inaitwaje",

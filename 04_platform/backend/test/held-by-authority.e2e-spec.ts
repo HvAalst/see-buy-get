@@ -138,7 +138,15 @@ describe('a load held by the police or customs, over the wire', () => {
     const store = (app.get(DispatchService) as unknown as { freights: { get(id: string): Record<string, unknown>; set(id: string, f: Record<string, unknown>): void } }).freights;
     store.set(freightId, { ...store.get(freightId), status: 'in_transit', claimedBy: driver.did, claimedAt: new Date(Date.now() - 3_600_000).toISOString(), pickedUpAt: new Date(Date.now() - 1_800_000).toISOString() });
     const claim = async () => (await http().get(`/v1/sbg/fleet/drivers/${driver.did}/claims`).set(driver.token).expect(200)).body.claims.find((c: { ref: string }) => c.ref === freightId);
-    const card = (entityId: string, body: Record<string, unknown>) => http().post(`/v1/sbg/entities/${entityId}/contact`).set(operator).send({ ...body, by: 'Grace' });
+    // 2026-12-09 — each company writes its own card, signed in as itself (staff act for no company): an admin of each, as switching
+    // a country on gives it; staff trying are refused by who does it.
+    const adminOf = async (entityId: string) => {
+      const admin = (await http().post(`/v1/sbg/entities/${entityId}/admins`).set(operator).send({ email: `desk-${entityId}-${tag}@example.com`, name: 'Grace Desk' }).expect(201)).body;
+      return bearer((await http().post('/v1/sbg/entities/admins/login').send({ email: `desk-${entityId}-${tag}@example.com`, password: admin.temporaryPassword ?? admin.password }).expect(201)).body.token.access_token);
+    };
+    const admins: Record<string, { authorization: string }> = { 'sbg-ke': await adminOf('sbg-ke'), 'sbg-et': await adminOf('sbg-et') };
+    const card = (entityId: string, body: Record<string, unknown>) => http().post(`/v1/sbg/entities/${entityId}/contact`).set(admins[entityId]).send(body);
+    expect((await http().post('/v1/sbg/entities/sbg-ke/contact').set(operator).send({ deskPhone: '+254 20 765 4321', by: 'Grace' }).expect(403)).body.detail).toMatch(/A company writes its own contact card/);
 
     // Each company writes its own; a number's shape is checked. Until one is written, there is nothing to show.
     await card('sbg-ke', { deskPhone: '' }).expect(201);

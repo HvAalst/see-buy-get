@@ -5,6 +5,8 @@ import { EntityService } from '../src/foundation/entity/entity.service';
 import { AuthService } from '../src/foundation/auth/auth.service';
 import { AppModule } from '../src/app.module';
 import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
+import { EmptyDepotService } from '../src/modules/pudo/empty-depot.service';
+import { DepotArrivalService } from '../src/modules/pudo/depot-arrival.service';
 
 /**
  * A YARD'S ENTRY, QUESTIONED AND ANSWERED — through the booted application, over HTTP (2026-12-02; the owner: "Both can
@@ -13,6 +15,9 @@ import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
  * The unit spec proves the rule. This proves the doors: a visitor's account goes on the entry under the visiting
  * company's own name, the visitor is answered with the finder's row and never the yard's list of boxes, the yard is not
  * a visitor to itself, and the yard's own statement stands over what was found.
+ *
+ * 2026-12-09 — STAFF ACT FOR NO COMPANY (the owner: "refuse staff acting for a company"): every write here is the yard's own or the
+ * haulier's own, from its sign-in; staff read and are refused by name. What staff wrote before is written through the services.
  */
 describe('a yard’s entry, questioned and answered, over the wire', () => {
   let app: INestApplication;
@@ -35,10 +40,16 @@ describe('a yard’s entry, questioned and answered, over the wire', () => {
   });
 
   const company = async (name: string): Promise<string> => (await http().post('/v1/sbg/entities').set(operator).send({ kind: 'partner', jurisdiction: 'KE', name, by: 'Amina Otieno' }).expect(201)).body.entityId;
+  /** A company signed in as itself, by one of its own people. */
+  const as = (id: string, name: string) => ({ authorization: `Bearer ${app.get(AuthService).mintActorToken({ role: 'entity_admin', did: app.get(EntityService).get(id).did, tenant: id, actorName: name }).access_token}` });
+  /** The yard says it holds empties, signed in as itself. */
+  const opens = async (yard: string, placeLabel: string) => http().post('/v1/sbg/depots').set(as(yard, 'Amina Otieno')).send({ placeLabel, country: 'KE' }).expect(201);
 
   it('a fleet finds yards and says what it found, under its own name — and cannot answer for the yard', async () => {
     const yard = await company('Embakasi Empties');
-    await http().post('/v1/sbg/depots').set(operator).send({ entityId: yard, placeLabel: 'Embakasi empty yard', country: 'KE', by: 'Amina Otieno' }).expect(201);
+    // Staff do not put a yard on the list for it: refused by who does it, and nothing is written.
+    expect((await http().post('/v1/sbg/depots').set(operator).send({ entityId: yard, placeLabel: 'Embakasi empty yard', country: 'KE', by: 'Amina Otieno' }).expect(403)).body.detail).toMatch(/A yard keeps its own register/);
+    await opens(yard, 'Embakasi empty yard');
     const fleet = app.get(FleetManagerService).register({
       companyName: 'Rift Valley Hauliers', contactPhone: '+254711000991', ownerFullName: 'O O', ownerNationalId: 'MGR-YARD-1', location: { lat: -1.28, lng: 36.82 },
       requirements: { businessRegistrationNo: 'BRN-YARD-1', transportOperatorLicence: 'TOL-YARD-1', taxId: 'TAX-YARD-1' },
@@ -64,17 +75,19 @@ describe('a yard’s entry, questioned and answered, over the wire', () => {
   it('a visitor says what they found; the yard says again; both stay on the record', async () => {
     const yard = await company('Athi River Empties');
     const haulier = await company('Kilindini Hauliers');
-    await http().post('/v1/sbg/depots').set(operator).send({ entityId: yard, placeLabel: 'Athi River empty yard', country: 'KE', by: 'Amina Otieno' }).expect(201);
-    await http().post(`/v1/sbg/depots/${yard}/boxes`).set(operator).send({ containerNo: 'CSQU3054383', position: 'C-12', by: 'Gate' }).expect(201);
+    const [own, hauls] = [as(yard, 'Gate'), as(haulier, 'Wanjiru')];
+    await opens(yard, 'Athi River empty yard');
+    await http().post(`/v1/sbg/depots/${yard}/boxes`).set(own).send({ containerNo: 'CSQU3054383', position: 'C-12' }).expect(201);
 
     // Nobody signed in, an unknown finding, and the yard itself are each refused.
     await http().post(`/v1/sbg/depots/${yard}/visits`).send({ found: 'nothing', entityId: haulier }).expect(401);
-    await http().post(`/v1/sbg/depots/${yard}/visits`).set(operator).send({ found: 'plenty', entityId: haulier }).expect(400);
-    await http().post(`/v1/sbg/depots/${yard}/visits`).set(operator).send({ found: 'nothing', entityId: yard }).expect(403);
-    // Staff hold no company: they name the one they act for, or are refused.
-    await http().post(`/v1/sbg/depots/${yard}/visits`).set(operator).send({ found: 'nothing' }).expect(400);
+    await http().post(`/v1/sbg/depots/${yard}/visits`).set(hauls).send({ found: 'plenty' }).expect(400);
+    await http().post(`/v1/sbg/depots/${yard}/visits`).set(own).send({ found: 'nothing' }).expect(403);
+    // Staff hold no company and say no visit for one, named or not (2026-12-09): refused by who does it.
+    await http().post(`/v1/sbg/depots/${yard}/visits`).set(operator).send({ found: 'nothing' }).expect(403);
+    expect((await http().post(`/v1/sbg/depots/${yard}/visits`).set(operator).send({ found: 'nothing', entityId: haulier }).expect(403)).body.detail).toMatch(/A yard keeps its own register/);
 
-    const told = (await http().post(`/v1/sbg/depots/${yard}/visits`).set(operator).send({ found: 'nothing', note: 'Gate man said none since Friday', entityId: haulier }).expect(201)).body;
+    const told = (await http().post(`/v1/sbg/depots/${yard}/visits`).set(hauls).send({ found: 'nothing', note: 'Gate man said none since Friday' }).expect(201)).body;
     expect(told.status).toBe('questioned');
     expect(told.visits).toEqual([expect.objectContaining({ byId: haulier, byName: 'Kilindini Hauliers', found: 'nothing', note: 'Gate man said none since Friday' })]);
     // The visitor is handed the finder's row: counts, never the yard's own list of container numbers.
@@ -87,7 +100,8 @@ describe('a yard’s entry, questioned and answered, over the wire', () => {
     expect(found).toMatchObject({ status: 'questioned', answered90: 0 });
 
     // The yard's last word.
-    const after = (await http().post(`/v1/sbg/depots/${yard}/confirm`).set(operator).send({ by: 'Gate' }).expect(201)).body;
+    await http().post(`/v1/sbg/depots/${yard}/confirm`).set(operator).send({ by: 'Gate' }).expect(403);
+    const after = (await http().post(`/v1/sbg/depots/${yard}/confirm`).set(own).send({}).expect(201)).body;
     expect(after.status).toBe('confirmed');
     expect(after.visits).toEqual([expect.objectContaining({ byName: 'Kilindini Hauliers', found: 'nothing', answeredBy: 'Gate' })]);
     expect(after.said).toHaveLength(1);
@@ -97,18 +111,22 @@ describe('a yard’s entry, questioned and answered, over the wire', () => {
     expect(again).toMatchObject({ status: 'confirmed', answered90: 1 });
 
     // A yard that took itself off the list has no entry left to question, and cannot "confirm" its way back.
-    await http().post(`/v1/sbg/depots/${yard}/close`).set(operator).send({ by: 'Gate' }).expect(201);
-    const noEntry = await http().post(`/v1/sbg/depots/${yard}/visits`).set(operator).send({ found: 'closed', entityId: haulier });
+    await http().post(`/v1/sbg/depots/${yard}/close`).set(own).send({}).expect(201);
+    const noEntry = await http().post(`/v1/sbg/depots/${yard}/visits`).set(hauls).send({ found: 'closed' });
     expect(noEntry.body).toMatchObject({ code: 'INVALID_STATE', detail: 'That yard has said it no longer holds empties' });
-    const noWayBack = await http().post(`/v1/sbg/depots/${yard}/confirm`).set(operator).send({ by: 'Gate' });
+    const noWayBack = await http().post(`/v1/sbg/depots/${yard}/confirm`).set(own).send({});
     expect(noWayBack.body).toMatchObject({ code: 'INVALID_STATE' });
   });
 
   it('a yard gates a box in and out; its book is its own; the finder carries counts by type and never a number', async () => {
     const yard = await company('Ruiru Empties');
     const other = await company('Thika Road Hauliers');
-    await http().post('/v1/sbg/depots').set(operator).send({ entityId: yard, placeLabel: 'Ruiru empty yard', country: 'KE', by: 'Amina Otieno' }).expect(201);
-    const gate = (dir: string, body: Record<string, unknown>) => http().post(`/v1/sbg/depots/${yard}/gate/${dir}`).set(operator).send({ by: 'Gate', ...body });
+    await opens(yard, 'Ruiru empty yard');
+    // The yard's own person at its gate: a photograph belongs to whoever sent it, and the book is the yard's.
+    const own = as(yard, 'Gate');
+    const gate = (dir: string, body: Record<string, unknown>) => http().post(`/v1/sbg/depots/${yard}/gate/${dir}`).set(own).send(body);
+    // Staff gate nothing for it (2026-12-09): refused by who does it.
+    expect((await http().post(`/v1/sbg/depots/${yard}/gate/in`).set(operator).send({ containerNo: 'CSQU3054383', condition: 'sound', by: 'Gate' }).expect(403)).body.detail).toMatch(/A yard keeps its own register/);
 
     // Refused whole: no state, an unknown type, a bad number, a photograph we do not hold.
     expect((await gate('in', { containerNo: 'CSQU3054383' }).expect(400)).body).toBeDefined();
@@ -138,17 +156,16 @@ describe('a yard’s entry, questioned and answered, over the wire', () => {
     await http().get(`/v1/sbg/depots/${other}/gate`).set(operator).expect(404);
 
     // Another company, signed in as itself, reads neither this yard's gate book nor gates anything through it.
-    const theirs = { authorization: `Bearer ${app.get(AuthService).mintActorToken({ role: 'entity_admin', did: app.get(EntityService).get(other).did, tenant: other, actorName: 'Wanjiru' }).access_token}` };
+    const theirs = as(other, 'Wanjiru');
     await http().get(`/v1/sbg/depots/${yard}/gate`).set(theirs).expect(403);
     await http().post(`/v1/sbg/depots/${yard}/gate/out`).set(theirs).send({ containerNo: 'CSQU3054383', condition: 'sound' }).expect(403);
 
     // A real photograph, cited by THIS yard's book, is read through this yard's book and through no other yard's.
     const png = `data:image/png;base64,${Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('a box at the gate')]).toString('base64')}`;
     // Taken by the yard's own person, signed in as the yard: a photograph belongs to whoever sent it.
-    const own = { authorization: `Bearer ${app.get(AuthService).mintActorToken({ role: 'entity_admin', did: app.get(EntityService).get(yard).did, tenant: yard, actorName: 'Gate' }).access_token}` };
     const mediaId = (await http().post('/v1/sbg/media').set(own).send({ kind: 'interchange', dataUrl: png }).expect(201)).body.mediaId as string;
     const second = await company('Juja Empties');
-    await http().post('/v1/sbg/depots').set(operator).send({ entityId: second, placeLabel: 'Juja empty yard', country: 'KE', by: 'Amina Otieno' }).expect(201);
+    await opens(second, 'Juja empty yard');
     const shot = (await http().post(`/v1/sbg/depots/${yard}/gate/in`).set(own).send({ containerNo: 'TGHU7654320', condition: 'sound', photoIds: [mediaId] }).expect(201)).body;
     expect(shot.gate[0].photoRefs).toEqual([mediaId]);
     await http().get(`/v1/sbg/depots/${yard}/gate/photos/${mediaId}`).set(own).expect(200);
@@ -184,8 +201,7 @@ describe('a yard’s entry, questioned and answered, over the wire', () => {
     const yard = await company('Limuru Empties');
     const haulier = await company('Naivasha Hauliers');
     const stranger = await company('Kisumu Hauliers');
-    await http().post('/v1/sbg/depots').set(operator).send({ entityId: yard, placeLabel: 'Limuru empty yard', country: 'KE', by: 'Amina Otieno' }).expect(201);
-    const as = (id: string, name: string) => ({ authorization: `Bearer ${app.get(AuthService).mintActorToken({ role: 'entity_admin', did: app.get(EntityService).get(id).did, tenant: id, actorName: name }).access_token}` });
+    await opens(yard, 'Limuru empty yard');
     const [gate, office, other] = [as(yard, 'Gate'), as(haulier, 'Wanjiru'), as(stranger, 'Otieno')];
     const at = new Date(Date.now() + 2 * 86_400_000).toISOString();
     const visit = { purpose: 'collect', typeCode: '45G1', releaseRef: 'REL-7781', truckPlate: 'kca 123x', driverName: 'Juma', at };
@@ -208,6 +224,16 @@ describe('a yard’s entry, questioned and answered, over the wire', () => {
     await http().post(`/v1/sbg/depots/${yard}/arrivals/${asked.id}/answer`).set(office).send({ accept: true }).expect(403);
     await http().post(`/v1/sbg/depot-arrivals/${asked.id}/cancel`).set(other).send({}).expect(404);
     await http().post(`/v1/sbg/depots/${yard}/arrivals/${asked.id}/done`).set(gate).expect(400);
+    // Staff announce, answer, tick off and call off nothing for either side (2026-12-09): refused by who does it.
+    for (const [path, body] of [
+      [`/v1/sbg/depots/${yard}/arrivals`, { ...visit, entityId: haulier }],
+      [`/v1/sbg/depots/${yard}/arrivals/${asked.id}/answer`, { accept: true, by: 'Gate' }],
+      [`/v1/sbg/depots/${yard}/arrivals/${asked.id}/done`, {}],
+      [`/v1/sbg/depot-arrivals/${asked.id}/cancel`, { entityId: haulier }],
+    ] as Array<[string, Record<string, unknown>]>) {
+      expect((await http().post(path).set(operator).send(body).expect(403)).body.detail).toMatch(/A yard keeps its own register/);
+    }
+    expect((await http().get(`/v1/sbg/depots/${yard}/arrivals`).set(operator).expect(200)).body.items).toEqual([expect.objectContaining({ id: asked.id, state: 'asked' })]);
 
     // The yard says yes, once; its gate ticks the visit off; after that it cannot be called off.
     const yes = (await http().post(`/v1/sbg/depots/${yard}/arrivals/${asked.id}/answer`).set(gate).send({ accept: true }).expect(201)).body;
@@ -247,10 +273,9 @@ describe('a yard’s entry, questioned and answered, over the wire', () => {
    * "SeeBuyGet staff" (a side, never a name); another company or a fleet reads no person's name at all — not staff's, and not the
    * yard's own people's.
    */
-  it('staff acting for a yard are named to staff alone; the yard reads its own people; nobody else reads a name', async () => {
+  it('what staff did for a yard before is named to staff alone; the yard reads its own people; nobody else reads a name', async () => {
     const yard = await company('Kitengela Empties');
     const haulier = await company('Machakos Hauliers');
-    const as = (id: string, name: string) => ({ authorization: `Bearer ${app.get(AuthService).mintActorToken({ role: 'entity_admin', did: app.get(EntityService).get(id).did, tenant: id, actorName: name }).access_token}` });
     const [own, office] = [as(yard, 'Gate Keeper'), as(haulier, 'Wanjiru')];
     const fleet = app.get(FleetManagerService).register({
       companyName: 'Kajiado Hauliers', contactPhone: '+254711000992', ownerFullName: 'K K', ownerNationalId: 'MGR-YARD-2', location: { lat: -1.28, lng: 36.82 },
@@ -259,17 +284,32 @@ describe('a yard’s entry, questioned and answered, over the wire', () => {
     const fleetOffice = { authorization: `Bearer ${(await http().post('/v1/auth/token').send({ role: 'fleet_manager', did: fleet.did, tenant: fleet.did, type: 'client_credentials' }).expect(201)).body.access_token}` };
     const STAFF = 'Amina Staffmember';
 
-    // Staff list the yard, say a box, gate one in, say what it offers.
-    expect((await http().post('/v1/sbg/depots').set(operator).send({ entityId: yard, placeLabel: 'Kitengela empty yard', country: 'KE', by: STAFF }).expect(201)).body).toMatchObject({ saidBy: STAFF, saidByStaff: true });
-    await http().post(`/v1/sbg/depots/${yard}/boxes`).set(operator).send({ containerNo: 'CSQU3054383', by: STAFF }).expect(201);
-    await http().post(`/v1/sbg/depots/${yard}/gate/in`).set(operator).send({ containerNo: 'TGHU7654320', condition: 'sound', by: STAFF }).expect(201);
-    await http().post(`/v1/sbg/depots/${yard}/profile`).set(operator).send({ services: ['repair'], by: STAFF }).expect(201);
-    // A haulier says it found nothing; staff answer for the yard. A visit announced, and staff accept it for the yard.
+    // Before 2026-12-09 staff listed the yard, said a box, gated one in and said what it offers, with the staff's hand; written
+    // here as it was then, through the services — the doors refuse staff now (below).
+    const depots = app.get(EmptyDepotService);
+    const hand = { name: STAFF, byStaff: true };
+    expect(depots.declare(yard, { placeLabel: 'Kitengela empty yard', country: 'KE' }, hand)).toMatchObject({ saidBy: STAFF, saidByStaff: true });
+    depots.say(yard, 'CSQU3054383', {}, hand);
+    depots.gateIn(yard, { containerNo: 'TGHU7654320', condition: 'sound' } as never, hand);
+    depots.setProfile(yard, { services: ['repair'] }, hand);
+    // A haulier says it found nothing; staff answered for the yard. A visit announced, and staff accepted it for the yard.
     await http().post(`/v1/sbg/depots/${yard}/visits`).set(office).send({ found: 'nothing' }).expect(201);
-    const staffSees = (await http().post(`/v1/sbg/depots/${yard}/confirm`).set(operator).send({ by: STAFF }).expect(201)).body;
+    depots.confirm(yard, hand);
+    const staffSees = (await http().get(`/v1/sbg/depots/${yard}/register`).set(operator).expect(200)).body;
     const at = new Date(Date.now() + 2 * 86_400_000).toISOString();
     const asked = (await http().post(`/v1/sbg/depots/${yard}/arrivals`).set(office).send({ purpose: 'collect', truckPlate: 'KCA 1', at }).expect(201)).body;
-    expect((await http().post(`/v1/sbg/depots/${yard}/arrivals/${asked.id}/answer`).set(operator).send({ accept: true, by: STAFF }).expect(201)).body).toMatchObject({ answeredBy: STAFF, answeredByStaff: true });
+    expect(app.get(DepotArrivalService).answer(yard, asked.id, { accept: true }, hand)).toMatchObject({ answeredBy: STAFF, answeredByStaff: true });
+    // Today each of those doors refuses staff by who does it, and writes nothing.
+    for (const [path, body] of [
+      [`/v1/sbg/depots/${yard}/boxes`, { containerNo: 'MSCU1234566', by: STAFF }],
+      [`/v1/sbg/depots/${yard}/gate/out`, { containerNo: 'TGHU7654320', condition: 'sound', by: STAFF }],
+      [`/v1/sbg/depots/${yard}/profile`, { services: ['storage'], by: STAFF }],
+      [`/v1/sbg/depots/${yard}/confirm`, { by: STAFF }],
+      [`/v1/sbg/depots/${yard}/close`, { by: STAFF }],
+    ] as Array<[string, Record<string, unknown>]>) {
+      expect((await http().post(path).set(operator).send(body).expect(403)).body.detail).toMatch(/A yard keeps its own register/);
+    }
+    expect((await http().delete(`/v1/sbg/depots/${yard}/boxes/CSQU3054383`).set(operator).expect(403)).body.detail).toMatch(/A yard keeps its own register/);
 
     // Staff read it whole.
     expect(staffSees).toMatchObject({ confirmedBy: STAFF, said: [expect.objectContaining({ by: STAFF, byStaff: true }), expect.objectContaining({ by: STAFF, byStaff: true })], profile: { saidBy: STAFF }, visits: [expect.objectContaining({ answeredBy: STAFF })] });
@@ -324,7 +364,10 @@ describe('a yard’s entry, questioned and answered, over the wire', () => {
     expect(off).toMatchObject({ state: 'cancelled' });
     expect(off).not.toHaveProperty('answeredBy');
 
-    // Closed by staff: marked too, and staff read their own close whole.
-    expect((await http().post(`/v1/sbg/depots/${yard}/close`).set(operator).send({ by: STAFF }).expect(201)).body).toMatchObject({ closedBy: STAFF, closedByStaff: true });
+    // Closed by staff before 2026-12-09: marked too, and its own register reads closed, never the name.
+    expect(depots.close(yard, hand)).toMatchObject({ closedBy: STAFF, closedByStaff: true });
+    const closed = (await http().get(`/v1/sbg/depots/${yard}/register`).set(own).expect(200)).body;
+    expect(closed.closed).toBe(true);
+    expect(JSON.stringify(closed)).not.toContain(STAFF);
   });
 });

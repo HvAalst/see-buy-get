@@ -9,6 +9,7 @@ import { IdentityVault } from '../src/foundation/data-firewall/identity-vault.se
 import { FleetService } from '../src/modules/pudo/fleet.service';
 import { VehicleService } from '../src/modules/pudo/vehicle.service';
 import { declared } from './declared';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /**
  * 2026-12-05 — A BADGE PHOTO ANY TIME, SHOWN AT THE COUNTERS ONLY ONCE STAFF COMPARED IT WITH THE DRIVER'S ID (the owner:
@@ -396,10 +397,7 @@ describe('a badge photo, compared with the ID before any counter shows it — ov
     const u = digits();
     const shopName = `Five Shop ${u}`;
     const hours = { open: '00:00', close: '23:59' };
-    const reg = await http()
-      .post('/v1/sbg/agents')
-      .set(staff)
-      .send({
+    const reg = await staffOnboardsShop(() => http(), staff, {
         shopName, zone: `Five${u}`, country: 'KE', location: { lat: -1.286, lng: 36.817 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 },
         openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: hours },
         fullName: `${shopName} owner`, nationalId: `ID-FIVE-SHOP-${u}`, mobile: `+2547${u}7`, deviceImei: `IMEI-FIVE-${u}`,

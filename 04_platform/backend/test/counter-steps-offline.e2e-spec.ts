@@ -6,6 +6,7 @@ import { shopPhotoOver } from './content-photo';
 import { declared } from './declared';
 import { ParcelService } from '../src/modules/pudo/parcel.service';
 import { ToteService } from '../src/modules/pudo/tote.service';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /**
  * A COUNTER'S STEP DONE WITH NO SIGNAL KEEPS ITS TIME, over the wire (round 23, the user: "Counters' writes keep their
@@ -32,11 +33,7 @@ describe('a counter’s step done with no signal keeps its time, over the wire',
   const hours = { open: '00:00', close: '23:59' };
   const onboard = async (shopName: string, zone: string): Promise<string> => {
     const u = Math.random().toString(16).slice(2, 10);
-    const reg = await http()
-      .post('/v1/sbg/agents')
-      .set(staff)
-      .send({ shopName, zone, location: { lat: -1.2, lng: 36.8 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 }, openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: hours }, fullName: `${shopName} owner`, nationalId: `ID-${u}`, mobile: `+254${u}`, deviceImei: `IMEI-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } })
-      .expect(201);
+    const reg = await staffOnboardsShop(() => http(), staff, { shopName, zone, location: { lat: -1.2, lng: 36.8 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 }, openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: hours }, fullName: `${shopName} owner`, nationalId: `ID-${u}`, mobile: `+254${u}`, deviceImei: `IMEI-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } });
     const did = reg.body.did as string;
     const shop = await asShop(did);
     await http()

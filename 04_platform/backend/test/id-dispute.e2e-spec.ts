@@ -3,6 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { AGREED } from './agreed';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /**
  * TWO PEOPLE SAY ONE NATIONAL ID IS THEIRS, OVER THE WIRE — as the guards and the route roles see it.
@@ -181,25 +182,30 @@ describe('two people say one national ID is theirs, over the wire', () => {
     const theDay = DAYS[new Date(tomorrow + 'T00:00:00.000Z').getUTCDay()];
     const anotherDay = DAYS.find((x) => x !== theDay)!;
     await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(bearer(holder.token)).send({ address: 'Nowhere' }).expect(403);
-    await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(bearer(setupKey)).send({ visitDays: ['someday'], by: 'Grace' }).expect(400);
-    await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(bearer(setupKey)).send({ address: 'Mombasa Road, gate 4', visitDays: [anotherDay], visitFrom: '09:00', visitTo: '16:00', by: 'Grace' }).expect(201);
+    // 2026-12-09 — and staff do not write it for the company either (the owner: "refuse staff acting for a company"): the country's
+    // company writes it, signed in as itself — an admin of it, as switching a country on gives it.
+    expect((await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(bearer(setupKey)).send({ address: 'Mombasa Road, gate 4', by: 'Grace' }).expect(403)).body.detail).toMatch(/A company writes its own contact card/);
+    const deskAdmin = (await http().post(`/v1/sbg/entities/${ke.entityId}/admins`).set(bearer(setupKey)).send({ email: `desk-${tag}@kenya.example.com`, name: 'Grace Desk' }).expect(201)).body;
+    const desk = { authorization: `Bearer ${(await http().post('/v1/sbg/entities/admins/login').send({ email: `desk-${tag}@kenya.example.com`, password: deskAdmin.temporaryPassword ?? deskAdmin.password }).expect(201)).body.token.access_token}` };
+    await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(desk).send({ visitDays: ['someday'] }).expect(400);
+    await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(desk).send({ address: 'Mombasa Road, gate 4', visitDays: [anotherDay], visitFrom: '09:00', visitTo: '16:00' }).expect(201);
     // The app is told which days there are before anybody chooses one — and a day that is not one of them is refused.
     expect((await status(opened.body.reference)).support).toMatchObject({ address: 'Mombasa Road, gate 4', visitDays: [anotherDay], visitFrom: '09:00', visitTo: '16:00' });
     const closed = await http().post('/v1/sbg/identity/id-disputes/appointment').send({ reference: opened.body.reference, date: tomorrow }).expect(400);
     expect(closed.body.detail).toMatch(/does not receive visitors on a \w+day\. It does on \w+day\./);
-    await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(bearer(setupKey)).send({ visitDays: [anotherDay, theDay], by: 'Grace' }).expect(201);
+    await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(desk).send({ visitDays: [anotherDay, theDay] }).expect(201);
 
     // "The country should set it's own public holidays and/or one off closure." A date it closes is refused, by name.
-    await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(bearer(setupKey)).send({ closedDates: [{ date: 'the 25th' }], by: 'Grace' }).expect(400);
-    await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(bearer(setupKey)).send({ closedDates: [{ date: tomorrow, note: 'Public holiday' }], by: 'Grace' }).expect(201);
+    await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(desk).send({ closedDates: [{ date: 'the 25th' }] }).expect(400);
+    await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(desk).send({ closedDates: [{ date: tomorrow, note: 'Public holiday' }] }).expect(201);
     const holiday = await http().post('/v1/sbg/identity/id-disputes/appointment').send({ reference: opened.body.reference, date: tomorrow }).expect(400);
     expect(holiday.body.detail).toMatch(/is closed on .+ \(Public holiday\)\. Choose another day\./);
     expect(((await status(opened.body.reference)).choices as Array<{ date: string }>).map((c) => c.date)).not.toContain(tomorrow);
-    await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(bearer(setupKey)).send({ closedDates: [], by: 'Grace' }).expect(201);
+    await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(desk).send({ closedDates: [] }).expect(201);
 
     // "The limitation is set by the country as an actual number of visitors per hour." Then the appointment is for an hour.
-    await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(bearer(setupKey)).send({ visitorsPerHour: 2.5, by: 'Grace' }).expect(400);
-    await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(bearer(setupKey)).send({ visitorsPerHour: 1, by: 'Grace' }).expect(201);
+    await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(desk).send({ visitorsPerHour: 2.5 }).expect(400);
+    await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(desk).send({ visitorsPerHour: 1 }).expect(201);
     const offered = ((await status(opened.body.reference)).choices as Array<{ date: string; hours?: Array<{ at: string; until?: string; free: number }> }>).find((c) => c.date === tomorrow)!;
     expect(offered.hours![0]).toEqual({ at: '09:00', until: '10:00', free: 1 });
     expect(offered.hours).toHaveLength(7);
@@ -228,7 +234,7 @@ describe('two people say one national ID is theirs, over the wire', () => {
     const item = (key: string) => (record.readiness.items as Array<{ key: string; met: boolean }>).find((i) => i.key === key);
     expect(item('visitors_address')).toMatchObject({ met: true });
     expect(item('visiting_days')).toMatchObject({ met: true });
-    await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(bearer(setupKey)).send({ visitorsPerHour: 0, visitDays: [], address: '', by: 'Grace' }).expect(201);
+    await http().post(`/v1/sbg/entities/${ke.entityId}/contact`).set(desk).send({ visitorsPerHour: 0, visitDays: [], address: '' }).expect(201);
     const bare = (await http().get(`/v1/sbg/entities/${ke.entityId}/record`).set(bearer(setupKey)).expect(200)).body;
     expect((bare.readiness.items as Array<{ key: string; met: boolean }>).filter((i) => i.key === 'visitors_address' || i.key === 'visiting_days').map((i) => i.met)).toEqual([false, false]);
     expect(bare.readiness.ready).toBe(false);
@@ -237,14 +243,10 @@ describe('two people say one national ID is theirs, over the wire', () => {
   it('the pause is at mint: a shop held over its ID is on the public list as taking nothing new, and no price is given for it', async () => {
     const aShop = async (nationalId: string) =>
       (
-        await http()
-          .post('/v1/sbg/agents')
-          .set(bearer(setupKey))
-          .send({
+        await staffOnboardsShop(() => http(), bearer(setupKey), {
             shopName: `Duka ${tag} ${(seq += 1)}`, zone: 'NorthTown', location: { lat: -1.2, lng: 36.8 }, landmark: 'blue gate', openingHours: { mon: { open: '08:00', close: '18:00' } }, shelf: { rows: 3, cols: 3 },
             fullName: 'Shop Keeper', nationalId, mobile: aNumber(), deviceImei: `IMEI-${tag}-${seq}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true },
           })
-          .expect(201)
       ).body as { did: string; shopName: string };
     const nationalId = anId();
     const shop = await aShop(nationalId);

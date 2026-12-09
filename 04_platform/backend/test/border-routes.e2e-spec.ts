@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /**
  * 2026-11-18 — PARCELS ACROSS A BORDER ON THE CONSOLE, OVER THE WIRE (the plan, step 1). Staff read every route and what it
@@ -58,16 +59,12 @@ describe('parcels across a border, on the console', () => {
     const hours = { open: '08:00', close: '18:00' };
     const aShop = async (shopName: string, zone: string, country: string, location: { lat: number; lng: number }, n: number) =>
       (
-        await http()
-          .post('/v1/sbg/agents')
-          .set(bearer(staff))
-          .send({
+        await staffOnboardsShop(() => http(), bearer(staff), {
             shopName, zone, country, location, landmark: 'by the market', shelf: { rows: 3, cols: 3 },
             openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: null },
             fullName: `${shopName} owner`, nationalId: `ID-ABR-${n}`, mobile: `+25471188${n}`, deviceImei: `IMEI-ABR-${n}`,
             requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true },
           })
-          .expect(201)
       ).body.did as string;
     const shop = await aShop('Nairobi Abroad', 'AbrNairobi', 'KE', { lat: -1.286, lng: 36.817 }, 1);
     const abroad = await aShop('Addis Abroad', 'AbrAddis', 'ET', { lat: 9.03, lng: 38.74 }, 2);

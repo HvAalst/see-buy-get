@@ -134,6 +134,9 @@ describe('a van towing a trailer, over the wire', () => {
       declared(app, 'driver', d.did);
       const van = vehicles.register({ plate: `TRF-${digits()}`, vehicleClass: 'van', energy: 'diesel', ownerName: 'Tow Haulage', ownerType: 'fleet_owned', managerDid: m.did } as never);
       await http().patch(`/v1/sbg/vehicles/${van.vehicleId}/towing`).set(asFleet).send({ brakedKg: 1500, unbrakedKg: 750 }).expect(200);
+      // 2026-12-09 — a fleet's van is the fleet's to say (staff act for no company); a courier's own van stays with staff, above.
+      expect((await http().patch(`/v1/sbg/vehicles/${van.vehicleId}/towing`).set(staff).send({ brakedKg: 1400, unbrakedKg: 700 }).expect(403)).body.detail).toMatch(/A fleet’s vehicles are its own/);
+      await http().patch(`/v1/sbg/vehicles/${van.vehicleId}/equipment`).set(staff).send({ equipment: ['STR'] }).expect(403);
       await http().post(`/v1/sbg/fleet/drivers/${d.did}/start-session`).set(staff).send({ vehicleId: van.vehicleId }).expect(201);
       return { did: d.did, token: bearer((await http().post('/v1/auth/token').send({ role: 'driver', did: d.did, tenant: m.did }).expect(201)).body.access_token) };
     };

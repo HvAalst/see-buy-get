@@ -53,6 +53,7 @@ export const words: Record<string, string> = {
   "tower.depots.noContact": "Още няма данни за контакт.",
   "tower.depots.title": "Депа за празни контейнери",
   "tower.depots.lede": "Депа, които държат празни контейнери, и какво казва всяко, че държи.",
+  "tower.depots.staffOnly": "Гледате през рамото на мрежата. Депото води свой регистър, а превозвачът – своите посещения; нищо тук не е за Вас, за да действате.",
   "tower.depots.declareTitle": "Кажете, че държите празни контейнери",
   "tower.depots.declareHint": "Със собствени думи — никой не го проверява.",
   "tower.depots.f.place": "Как се казва депото",

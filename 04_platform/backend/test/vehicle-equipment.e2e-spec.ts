@@ -68,7 +68,7 @@ describe('a vehicle’s loading equipment, set by its owner', () => {
     expect((await http().patch(equipment).set(asOwner).send({ equipment: [] }).expect(200)).body.equipment).toEqual(['MAN']);
   });
 
-  it('a fleet’s van: the fleet sets it, not its driver on shift, not another fleet; staff may; a bike carries none; a crane truck keeps its crane', async () => {
+  it('a fleet’s van: the fleet sets it, not its driver on shift, not another fleet, nor staff since 2026-12-09; a bike carries none; a crane truck keeps its crane', async () => {
     const managers = app.get(FleetManagerService);
     const aFleet = async () => {
       const n = digits();
@@ -93,7 +93,11 @@ describe('a vehicle’s loading equipment, set by its owner', () => {
     await http().post(`/v1/sbg/fleet/drivers/${amos.did}/start-session`).set(operator).send({ vehicleId: van.vehicleId }).expect(201);
     expect((await http().get(`/v1/sbg/fleet/drivers/${amos.did}/session`).set(asAmos).expect(200)).body.vehicle.equipment).toEqual(['MAN', 'PLT', 'HTR']);
     expect((await http().patch(equipment).set(asAmos).send({ equipment: ['TLT'] }).expect(403)).body.detail).toMatch(/Only the fleet that owns this vehicle, or the driver who owns it/);
-    expect((await http().patch(equipment).set(operator).send({ equipment: ['TLT'] }).expect(200)).body).toMatchObject({ equipment: ['MAN', 'TLT'], equipmentSetBy: { role: 'staff', name: expect.any(String) } });
+    // 2026-12-09 — staff no longer say a fleet's equipment (the owner: "refuse staff acting for a company"): refused by who does it.
+    expect((await http().patch(equipment).set(operator).send({ equipment: ['TLT'] }).expect(403)).body.detail).toMatch(/A fleet’s vehicles are its own/);
+    expect((await http().get(`/v1/sbg/vehicles/${van.vehicleId}`).set(operator).expect(200)).body.equipment).toEqual(['MAN', 'PLT', 'HTR']);
+    // What staff said before then keeps its mark: written here as it was, through the service with the staff's hand.
+    expect(vehicles.setEquipment(van.vehicleId, ['TLT'], { name: 'Ops One', role: 'staff' })).toMatchObject({ equipment: ['MAN', 'TLT'], equipmentSetBy: { role: 'staff', name: 'Ops One' } });
     // 2026-12-08 — its fleet reads that staff said it, and when — never who (vehicleShown; the staff-names sweep); another fleet
     // reading the open list, not even that. Staff read who.
     const ownersCopy = (await http().get(`/v1/sbg/vehicles/${van.vehicleId}`).set(fleet.token).expect(200)).body;

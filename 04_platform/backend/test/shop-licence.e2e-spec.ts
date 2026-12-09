@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { shopPhotoOver } from './content-photo';
 import { declared } from './declared';
 import { AgentService } from '../src/modules/pudo/agent.service';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /**
  * ROUND 40 — A SHOP'S TRADING LICENCE THAT LAPSES, OVER THE WIRE (the user: "Expiry, notice, grace"). Staff note the date at
@@ -36,16 +37,12 @@ describe('a shop’s trading licence — over the wire', () => {
   async function aShop(shopName: string): Promise<{ did: string; token: { authorization: string }; licencePhoto: string; photograph: (kind: string) => Promise<string> }> {
     const u = digits();
     const hours = { open: '08:00', close: '18:00' };
-    const reg = await http()
-      .post('/v1/sbg/agents')
-      .set(staff)
-      .send({
+    const reg = await staffOnboardsShop(() => http(), staff, {
         shopName, zone: `Lic${u}`, country: 'KE', location: { lat: -1.286, lng: 36.817 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 },
         openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: null },
         fullName: `${shopName} owner`, nationalId: `ID-LIC-${u}`, mobile: `+2547${u}6`, deviceImei: `IMEI-LIC-${u}`,
         requirements: { androidVersion: 13, reliablePower: true, tradingLicence: `TL-${u}`, criminalRecordClear: true },
-      })
-      .expect(201);
+      });
     const did = reg.body.did as string;
     const token = bearer((await http().post('/v1/auth/token').send({ role: 'agent', did }).expect(201)).body.access_token);
     let n = 0;

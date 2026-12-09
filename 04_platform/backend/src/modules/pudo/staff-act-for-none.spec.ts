@@ -3,6 +3,7 @@ import { FleetOverflowController } from './fleet-overflow.controller';
 import { FleetRosterController } from './fleet-roster.controller';
 import { HubArrivalController } from './hub-arrival.controller';
 import { SbgController } from './pudo.controller';
+import { TrailerController } from './trailer.controller';
 
 /**
  * 2026-12-09 — THE OWNER'S ANSWERS: SeeBuyGet staff act in nobody's name at these doors (the open questions, S1 S2 S4 S5).
@@ -201,5 +202,171 @@ describe('staff act in nobody’s name (the owner’s answers, 2026-12-09)', () 
       ['the list', (who) => c.listImports(who)],
       ['one', (who) => c.importDetail(I, who)],
     ]);
+  });
+
+  /*
+   * 2026-12-09, later — THE REST OF WHAT A COMPANY DOES (the brief after S5): a fleet's runs, its drivers and its tracking; a
+   * fleet's vehicles; the prices on a load; a company's own card and places; a yard's register and a haulier's visits; a shop's
+   * "online"; and what staff may say when they put a shop on the network.
+   */
+  it('S5 — a fleet puts up its runs, keeps its drivers and its tracking as itself; staff read them', async () => {
+    const c = bare(SbgController);
+    await staffRefusedOwnerNot(
+      [
+        ['departure', (who) => c.declareDeparture(FLEET, { lineId: 'ln_1' } as never, who)],
+        ['own load', (who) => c.addOwnLoad(FLEET, 'dep_1', { weightKg: 10 } as never, who)],
+        ['run truck', (who) => c.swapDepartureVehicle(FLEET, 'dep_1', { vehicleId: 'veh_1' } as never, who)],
+        ['run status', (who) => c.setDepartureStatus(FLEET, 'dep_1', { status: 'closed' } as never, who)],
+        ['claim answer', (who) => c.answerDepartureClaim(FLEET, 'dep_1', 'bk_1', { answer: 'accepted' } as never, who)],
+        ['waiting let go', (who) => c.waiveDepartureWaiting(FLEET, 'dep_1', 'bk_1', { where: 'pickup', reason: 'Our fault' } as never, who)],
+      ],
+      /puts up its runs and their loads/,
+      office,
+    );
+    await staffRefusedOwnerNot(
+      [
+        ['offer a place', (who) => c.makeFleetOffer(FLEET, { phone: '+254700000001' } as never, who)],
+        ['offer back', (who) => c.withdrawFleetOffer(FLEET, 'fo_1', who)],
+        ['driver off', (who) => c.removeFleetDriver(FLEET, 'did:drv', { reason: 'left' } as never, who)],
+      ],
+      /offers a place to a driver/,
+      office,
+    );
+    await staffRefusedOwnerNot([['tracking', (who) => c.setFleetTelematics(FLEET, { provider: 'none' } as never, who)]], /which system sends its positions/, office);
+    await staffStillRead([
+      ['runs', (who) => c.fleetDepartures(FLEET, who)],
+      ['offers', (who) => c.fleetOffersMade(FLEET, who)],
+      ['the tracking', (who) => c.fleetTelematics(FLEET, who)],
+    ]);
+  });
+
+  it('S5 — a fleet’s vehicle is the fleet’s to say; a courier’s own and every vehicle’s papers stay with staff', async () => {
+    const vehicleOf = (managerDid?: string) => new Proxy({}, { get: (_t, key) => (key === 'get' ? () => ({ vehicleId: 'veh_1', plate: 'KAA 001A', managerDid }) : ANY) });
+    const withVehicle = <T extends object>(ctl: T, managerDid?: string): T =>
+      new Proxy(ctl, { get: (t, key) => (key === 'vehicles' ? vehicleOf(managerDid) : (t as unknown as Record<string | symbol, unknown>)[key]) }) as T;
+    const fleets = withVehicle(bare(SbgController), FLEET);
+    const towing = withVehicle(bare(TrailerController), FLEET);
+    const doors: Door[] = [
+      ['register into a fleet', (who) => fleets.registerVehicle({ plate: 'KAA 001A', vehicleClass: 'van', managerDid: FLEET } as never, who)],
+      ['load space', (who) => fleets.setVehicleLoadSpace('veh_1', { capacityKg: 900 } as never, who)],
+      ['equipment', (who) => fleets.setVehicleEquipment('veh_1', { equipment: [] } as never, who)],
+      ['rate', (who) => fleets.setVehiclePrice('veh_1', { price: 1 } as never, who)],
+      ['retire', (who) => fleets.retireVehicle('veh_1', who)],
+      ['tow limits', (who) => towing.towLimits('veh_1', { brakedKg: 750, unbrakedKg: 500 } as never, who)],
+    ];
+    for (const [name, call] of doors) expect(`${name}: ${await thrown(() => call(staff))}`).toMatch(new RegExp(`^${name}: .*A fleet’s vehicles are its own`));
+    // The fleet's own office is not refused as staff (the register door takes the fleet from its sign-in, so it sends none).
+    for (const [name, call] of doors.slice(1)) expect(`${name}: ${await thrown(() => call(office))}`).not.toMatch(/A fleet’s vehicles are its own|not yours|Only the fleet/);
+    // A courier's own vehicle belongs to no company: staff are not refused as acting for one; nor at its papers or a grounding.
+    const courier = withVehicle(bare(SbgController));
+    expect(await thrown(() => courier.setVehicleLoadSpace('veh_1', { capacityKg: 300 } as never, staff))).not.toMatch(/vehicles are its own/);
+    expect(await thrown(() => courier.registerVehicle({ plate: 'KBB 002B', vehicleClass: 'bike', energy: 'pedal' } as never, staff))).not.toMatch(/vehicles are its own/);
+    expect(await thrown(() => fleets.updateVehicleDocs('veh_1', {} as never, staff))).not.toMatch(/vehicles are its own/);
+    expect(await thrown(() => fleets.groundVehicle('veh_1', staff))).not.toMatch(/vehicles are its own/);
+  });
+
+  it('S5 — the prices on a load are the poster’s to answer; a load nobody owns stays the network’s', async () => {
+    const posted = (postedByDid?: string) => {
+      const dispatch = new Proxy({}, { get: (_t, key) => (key === 'requireProposalPublic' ? () => ({ freightId: 'frt_1' }) : key === 'requireFreightPublic' ? () => ({ freightId: 'frt_1', postedByDid }) : ANY) });
+      const c = bare(SbgController);
+      return new Proxy(c, { get: (t, key) => (key === 'dispatch' ? dispatch : (t as unknown as Record<string | symbol, unknown>)[key]) }) as typeof c;
+    };
+    const poster = { active: true, role: 'agent', did: 'did:sbg:poster' } as never;
+    const c = posted('did:sbg:poster');
+    await staffRefusedOwnerNot(
+      [
+        ['accept', (who) => c.acceptFreightProposal('prp_1', who)],
+        ['counter', (who) => c.counterFreightProposal('prp_1', { price: 10 } as never, who)],
+        ['decline', (who) => c.declineFreightProposal('prp_1', who)],
+      ],
+      /are the poster’s to take, answer or turn down/,
+      poster,
+    );
+    await staffStillRead([['the prices', (who) => c.listFreightProposals('frt_1', who)]]);
+    const bulletin = posted(undefined);
+    expect(await thrown(() => bulletin.declineFreightProposal('prp_1', staff))).not.toMatch(/poster’s to take/);
+  });
+
+  it('S5 — a company writes its own card and saves its own places; staff read them', async () => {
+    const c = bare(SbgController);
+    await staffRefusedOwnerNot(
+      [
+        ['contact card', (who) => c.setContactCard(COMPANY, { phone: '+254700000002' } as never, who)],
+        ['a place', (who) => c.declareSite(COMPANY, { kind: 'port', name: 'Mombasa' } as never, who)],
+      ],
+      /writes its own contact card and saves its own places/,
+      business,
+    );
+    await staffStillRead([
+      ['the card', (who) => c.contactCard(COMPANY, who)],
+      ['the places', (who) => c.sitesOf(COMPANY, {} as never, who)],
+    ]);
+  });
+
+  it('S5 — a yard keeps its own register and a haulier its own visits; staff read the yard', async () => {
+    const c = bare(SbgController);
+    const doors: Door[] = [
+      ['declare', (who) => c.declareDepot({ entityId: COMPANY, placeLabel: 'Yard', country: 'KE' } as never, who)],
+      ['close', (who) => c.closeDepot(COMPANY, {} as never, who)],
+      ['box said', (who) => c.depotSays(COMPANY, { containerNo: 'MSCU1234565' } as never, who)],
+      ['gate in', (who) => c.depotGateIn(COMPANY, { containerNo: 'MSCU1234565' } as never, who)],
+      ['gate out', (who) => c.depotGateOut(COMPANY, { containerNo: 'MSCU1234565' } as never, who)],
+      ['offer', (who) => c.depotProfile(COMPANY, {} as never, who)],
+      ['visit answered', (who) => c.answerArrival(COMPANY, 'arr_1', { accept: true } as never, who)],
+      ['visit done', (who) => c.arrivalDone(COMPANY, 'arr_1', who)],
+      ['box gone', (who) => c.depotGone(COMPANY, 'MSCU1234565', who)],
+      ['last word', (who) => c.depotConfirm(COMPANY, {} as never, who)],
+      ['visit announced', (who) => c.announceArrival('ent_yard', { entityId: COMPANY } as never, who)],
+      ['visit called off', (who) => c.cancelArrival('arr_1', { entityId: COMPANY } as never, who)],
+      ['what was found', (who) => c.depotVisit('ent_yard', { entityId: COMPANY, found: 'empties' } as never, who)],
+    ];
+    await staffRefusedOwnerNot(doors, /keeps its own register, gate book and answers/, business);
+    await staffStillRead([
+      ['the register', (who) => c.depotRegister(COMPANY, who)],
+      ['the visits', (who) => c.yardArrivals(COMPANY, who)],
+      ['the gate book', (who) => c.depotGate(COMPANY, who)],
+    ]);
+  });
+
+  it('S5 — only the shop’s own phone says it is online', async () => {
+    const c = bare(SbgController);
+    await staffRefusedOwnerNot([['ping', (who) => c.ping(SHOP, who)]], /Only the shop’s own phone says it is online/, shop);
+  });
+
+  it('S5 — staff put a shop on the network without its hours, shelf or map pin, refused whole if they send one', async () => {
+    const c = bare(SbgController);
+    const form = { shopName: 'Duka', zone: 'Z', landmark: 'by the market', physicalAddress: 'Moi Avenue', fullName: 'A Owner', nationalId: 'ID-1', mobile: '+254700000003', deviceImei: 'IMEI-1', requirements: {} };
+    for (const typed of [{ openingHours: {} }, { shelf: { rows: 3, cols: 3 } }, { location: { lat: -1.28, lng: 36.82 } }]) {
+      expect(await thrown(() => c.register({ ...form, ...typed } as never))).toMatch(/hours, shelf and map pin are the shop’s to set after it signs in/);
+    }
+    expect(await thrown(() => c.register(form as never))).not.toMatch(/the shop’s to set/);
+  });
+
+  /*
+   * 2026-12-09 — THE HANDS NO LONGER HELD BY STAFF (brief step 3): importHand, yardHand (SbgController), fleetPerson
+   * (CarriageContractController) and person (FleetOverflowController) lost their staff branch. That is safe only while every door
+   * that writes with one refuses staff first — so each such door is found in the source and asked as staff, every argument staff.
+   */
+  it('every door that writes with a company’s hand refuses staff before it', async () => {
+    const helpers: Array<[cls: { prototype: object; name: string }, hand: string]> = [
+      [SbgController, 'this.importHand('],
+      [SbgController, 'this.yardHand('],
+      [CarriageContractController, 'this.fleetPerson('],
+      [FleetOverflowController, 'this.person('],
+    ];
+    let asked = 0;
+    for (const [cls, hand] of helpers) {
+      const proto = cls.prototype as Record<string, unknown>;
+      const ctl = bare(cls) as Record<string, (...args: unknown[]) => unknown>;
+      for (const name of Object.getOwnPropertyNames(proto)) {
+        const fn = Object.getOwnPropertyDescriptor(proto, name)?.value;
+        if (typeof fn !== 'function' || name === 'constructor' || !fn.toString().includes(hand)) continue;
+        if (/^(importHand|yardHand|fleetPerson|person)$/.test(name)) continue; // the hand itself
+        asked += 1;
+        expect(`${cls.name}.${name}: ${await thrown(() => ctl[name](staff, staff, staff, staff, staff, staff))}`).toMatch(new RegExp(`^${cls.name}\\.${name}: .*\\bStaff\\b`));
+      }
+    }
+    // Read at all: the imports' writers, the yard's, the fleet's contracts and its partners.
+    expect(asked).toBeGreaterThan(30);
   });
 });

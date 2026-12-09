@@ -69,6 +69,8 @@ export const enTowerBusiness = {
   'tower.depots.title': 'Empty yards',
   'tower.depots.lede':
     'Yards that hold empty containers, and what each says it is holding.',
+  'tower.depots.staffOnly':
+    'You are reading over the network’s shoulder. A yard keeps its own register and a haulier its own visits; nothing here is yours to act on.',
   'tower.depots.declareTitle': 'Say you hold empties',
   'tower.depots.declareHint':
     'Your own words — nobody verifies it.',

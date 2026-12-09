@@ -10,6 +10,7 @@ import { ToteService } from '../src/modules/pudo/tote.service';
 import { VehicleService } from '../src/modules/pudo/vehicle.service';
 import { aBus } from './a-bus';
 import { STICKER_ALPHABET } from '../src/modules/pudo/sticker-proof';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /** 2026-12-05 — a wrong check code with every character moved on by `k`: never a slip of the right one, another for each `k`. */
 const shiftedCheck = (right: string, k: number) => [...right].map((c) => STICKER_ALPHABET[(STICKER_ALPHABET.indexOf(c) + k) % STICKER_ALPHABET.length]).join('');
@@ -699,8 +700,7 @@ describe('GLOS backend (e2e)', () => {
 
     async function onboard(shopName: string, zone: string) {
       const u = Math.random().toString(16).slice(2, 10);
-      const reg = await request(http).post('/v1/sbg/agents').set(auth)
-        .send({ shopName, zone, location: { lat: -1.2, lng: 36.8 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 }, openingHours: { mon: { open: '08:00', close: '18:00' }, tue: { open: '08:00', close: '18:00' }, wed: { open: '08:00', close: '18:00' }, thu: { open: '08:00', close: '18:00' }, fri: { open: '08:00', close: '18:00' }, sat: { open: '08:00', close: '18:00' }, sun: null }, fullName: `${shopName} owner`, nationalId: `ID-${u}`, mobile: `+254${u}`, deviceImei: `IMEI-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } }).expect(201);
+      const reg = await staffOnboardsShop(() => request(http), auth, { shopName, zone, location: { lat: -1.2, lng: 36.8 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 }, openingHours: { mon: { open: '08:00', close: '18:00' }, tue: { open: '08:00', close: '18:00' }, wed: { open: '08:00', close: '18:00' }, thu: { open: '08:00', close: '18:00' }, fri: { open: '08:00', close: '18:00' }, sat: { open: '08:00', close: '18:00' }, sun: null }, fullName: `${shopName} owner`, nationalId: `ID-${u}`, mobile: `+254${u}`, deviceImei: `IMEI-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } });
       const did = reg.body.did as string;
       await sendShopPapers(did);
       await request(http).post(`/v1/sbg/agents/${did}/kyc-decision`).set(auth).send({ approve: true, licenceExpiresAt: '2099-12-31' }).expect(201);
@@ -754,7 +754,7 @@ describe('GLOS backend (e2e)', () => {
 
     async function onboard(shop: string, zone: string) {
       const u = Math.random().toString(16).slice(2, 10);
-      const reg = await request(http).post('/v1/sbg/agents').set(auth).send({ shopName: shop, zone, location: { lat: -1.2, lng: 36.8 }, landmark: 'x', shelf: { rows: 3, cols: 3 }, openingHours: { mon: { open: '08:00', close: '18:00' }, tue: { open: '08:00', close: '18:00' }, wed: { open: '08:00', close: '18:00' }, thu: { open: '08:00', close: '18:00' }, fri: { open: '08:00', close: '18:00' }, sat: { open: '08:00', close: '18:00' }, sun: null }, fullName: `${shop} o`, nationalId: `ID-${u}`, mobile: `+254${u}`, deviceImei: `IMEI-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } }).expect(201);
+      const reg = await staffOnboardsShop(() => request(http), auth, { shopName: shop, zone, location: { lat: -1.2, lng: 36.8 }, landmark: 'x', shelf: { rows: 3, cols: 3 }, openingHours: { mon: { open: '08:00', close: '18:00' }, tue: { open: '08:00', close: '18:00' }, wed: { open: '08:00', close: '18:00' }, thu: { open: '08:00', close: '18:00' }, fri: { open: '08:00', close: '18:00' }, sat: { open: '08:00', close: '18:00' }, sun: null }, fullName: `${shop} o`, nationalId: `ID-${u}`, mobile: `+254${u}`, deviceImei: `IMEI-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } });
       const did = reg.body.did as string;
       await sendShopPapers(did);
       await request(http).post(`/v1/sbg/agents/${did}/kyc-decision`).set(auth).send({ approve: true, licenceExpiresAt: '2099-12-31' }).expect(201);
@@ -899,7 +899,7 @@ describe('GLOS backend (e2e)', () => {
 
     async function onboard(shop: string, zone: string) {
       const u = Math.random().toString(16).slice(2, 10);
-      const reg = await request(http).post('/v1/sbg/agents').set(auth).send({ shopName: shop, zone, location: { lat: -1.2, lng: 36.8 }, landmark: 'x', shelf: { rows: 3, cols: 3 }, openingHours: { mon: { open: '08:00', close: '18:00' }, tue: { open: '08:00', close: '18:00' }, wed: { open: '08:00', close: '18:00' }, thu: { open: '08:00', close: '18:00' }, fri: { open: '08:00', close: '18:00' }, sat: { open: '08:00', close: '18:00' }, sun: null }, fullName: `${shop} o`, nationalId: `ID-${u}`, mobile: `+254${u}`, deviceImei: `IMEI-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } }).expect(201);
+      const reg = await staffOnboardsShop(() => request(http), auth, { shopName: shop, zone, location: { lat: -1.2, lng: 36.8 }, landmark: 'x', shelf: { rows: 3, cols: 3 }, openingHours: { mon: { open: '08:00', close: '18:00' }, tue: { open: '08:00', close: '18:00' }, wed: { open: '08:00', close: '18:00' }, thu: { open: '08:00', close: '18:00' }, fri: { open: '08:00', close: '18:00' }, sat: { open: '08:00', close: '18:00' }, sun: null }, fullName: `${shop} o`, nationalId: `ID-${u}`, mobile: `+254${u}`, deviceImei: `IMEI-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } });
       const did = reg.body.did as string;
       await sendShopPapers(did);
       await request(http).post(`/v1/sbg/agents/${did}/kyc-decision`).set(auth).send({ approve: true, licenceExpiresAt: '2099-12-31' }).expect(201);
@@ -967,7 +967,7 @@ describe('GLOS backend (e2e)', () => {
     const u = Math.random().toString(16).slice(2, 10);
 
     // Origin PUDO + a corridor for the feeder leg.
-    const reg = await request(http).post('/v1/sbg/agents').set(auth).send({ shopName: 'Fleet Origin', zone: 'NorthTown', location: { lat: -1.2, lng: 36.8 }, landmark: 'x', shelf: { rows: 3, cols: 3 }, openingHours: { mon: { open: '08:00', close: '18:00' }, tue: { open: '08:00', close: '18:00' }, wed: { open: '08:00', close: '18:00' }, thu: { open: '08:00', close: '18:00' }, fri: { open: '08:00', close: '18:00' }, sat: { open: '08:00', close: '18:00' }, sun: null }, fullName: 'Fleet o', nationalId: `ID-${u}`, mobile: `+254${u}`, deviceImei: `IMEI-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } }).expect(201);
+    const reg = await staffOnboardsShop(() => request(http), auth, { shopName: 'Fleet Origin', zone: 'NorthTown', location: { lat: -1.2, lng: 36.8 }, landmark: 'x', shelf: { rows: 3, cols: 3 }, openingHours: { mon: { open: '08:00', close: '18:00' }, tue: { open: '08:00', close: '18:00' }, wed: { open: '08:00', close: '18:00' }, thu: { open: '08:00', close: '18:00' }, fri: { open: '08:00', close: '18:00' }, sat: { open: '08:00', close: '18:00' }, sun: null }, fullName: 'Fleet o', nationalId: `ID-${u}`, mobile: `+254${u}`, deviceImei: `IMEI-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } });
     const origin = reg.body.did as string;
     await sendShopPapers(origin);
     await request(http).post(`/v1/sbg/agents/${origin}/kyc-decision`).set(auth).send({ approve: true, licenceExpiresAt: '2099-12-31' }).expect(201);
@@ -1026,7 +1026,7 @@ describe('GLOS backend (e2e)', () => {
     const u = Math.random().toString(16).slice(2, 10);
 
     const loc = { lat: -1.2, lng: 36.8 };
-    const reg = await request(http).post('/v1/sbg/agents').set(auth).send({ shopName: 'Dispatch PUDO', zone: 'NorthTown', location: loc, landmark: 'x', shelf: { rows: 3, cols: 3 }, openingHours: { mon: { open: '08:00', close: '18:00' }, tue: { open: '08:00', close: '18:00' }, wed: { open: '08:00', close: '18:00' }, thu: { open: '08:00', close: '18:00' }, fri: { open: '08:00', close: '18:00' }, sat: { open: '08:00', close: '18:00' }, sun: null }, fullName: 'D o', nationalId: `ID-${u}`, mobile: `+254${u}`, deviceImei: `IMEI-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } }).expect(201);
+    const reg = await staffOnboardsShop(() => request(http), auth, { shopName: 'Dispatch PUDO', zone: 'NorthTown', location: loc, landmark: 'x', shelf: { rows: 3, cols: 3 }, openingHours: { mon: { open: '08:00', close: '18:00' }, tue: { open: '08:00', close: '18:00' }, wed: { open: '08:00', close: '18:00' }, thu: { open: '08:00', close: '18:00' }, fri: { open: '08:00', close: '18:00' }, sat: { open: '08:00', close: '18:00' }, sun: null }, fullName: 'D o', nationalId: `ID-${u}`, mobile: `+254${u}`, deviceImei: `IMEI-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } });
     const origin = reg.body.did as string;
     await sendShopPapers(origin);
     await request(http).post(`/v1/sbg/agents/${origin}/kyc-decision`).set(auth).send({ approve: true, licenceExpiresAt: '2099-12-31' }).expect(201);
@@ -1172,9 +1172,13 @@ describe('GLOS backend (e2e)', () => {
     const mDid = reg.body.did as string;
     expect(reg.body.status).toBe('DRAFT');
 
-    // Cannot build a fleet until ACTIVE — an INVALID_STATE, not a generic bad request.
-    const tooEarly = await request(http).post('/v1/sbg/vehicles').set(auth).send({ plate: `MV-${u}`, vehicleClass: 'van', energy: 'diesel', ownerName: 'A', managerDid: mDid }).expect(400);
+    // Cannot build a fleet until ACTIVE — an INVALID_STATE, not a generic bad request. 2026-12-09: a fleet's vehicles are its own
+    // (the owner: "refuse staff acting for a company"), so the office adds them; staff naming a fleet are refused, by who does it.
+    const office = { Authorization: `Bearer ${(await request(http).post('/v1/auth/token').send({ role: 'fleet_manager', did: mDid, tenant: mDid, type: 'client_credentials' }).expect(201)).body.access_token}` };
+    const tooEarly = await request(http).post('/v1/sbg/vehicles').set(office).send({ plate: `MV-${u}`, vehicleClass: 'van', energy: 'diesel', ownerName: 'A' }).expect(400);
     expect(tooEarly.body.code).toBe('INVALID_STATE');
+    const notStaffs = await request(http).post('/v1/sbg/vehicles').set(auth).send({ plate: `MV-${u}`, vehicleClass: 'van', energy: 'diesel', ownerName: 'A', managerDid: mDid }).expect(403);
+    expect(notStaffs.body.detail).toMatch(/A fleet’s vehicles are its own/);
 
     await sendFleetPapers(mDid, auth);
     const queue = await request(http).get('/v1/sbg/fleet/managers/kyc-queue').set(auth).expect(200);
@@ -1191,7 +1195,7 @@ describe('GLOS backend (e2e)', () => {
     expect(badCode.body.code).toBe('AUTH_CODE_INVALID');
 
     // Now the manager can register a vehicle, and the dashboard scopes to their fleet.
-    const veh = await request(http).post('/v1/sbg/vehicles').set(auth).send({ plate: `MV-${u}`, vehicleClass: 'van', energy: 'diesel', ownerName: 'Acme', managerDid: mDid }).expect(201);
+    const veh = await request(http).post('/v1/sbg/vehicles').set(office).send({ plate: `MV-${u}`, vehicleClass: 'van', energy: 'diesel', ownerName: 'Acme' }).expect(201);
     expect(veh.body.managerDid).toBe(mDid);
     const dash = await request(http).get('/v1/sbg/fleet/dashboard').query({ manager: mDid }).set(auth).expect(200);
     expect(dash.body.managerDid).toBe(mDid);
@@ -1209,7 +1213,9 @@ describe('GLOS backend (e2e)', () => {
       await sendFleetPapers(m.did, operator);
       await request(http).post(`/v1/sbg/fleet/managers/${m.did}/kyc-decision`).set(operator).send({ approve: true, by: 'A second member of staff' }).expect(201);
       await request(http).post(`/v1/sbg/fleet/managers/${m.did}/bond`).set(operator).expect(201);
-      await request(http).post('/v1/sbg/vehicles').set(operator).send({ plate: `${name}-${u}`, vehicleClass: 'van', energy: 'diesel', ownerName: name, managerDid: m.did }).expect(201);
+      // The fleet adds its own vehicle (2026-12-09: staff act for no company).
+      const office = { Authorization: `Bearer ${(await request(http).post('/v1/auth/token').send({ role: 'fleet_manager', did: m.did, tenant: m.did, type: 'client_credentials' }).expect(201)).body.access_token}` };
+      await request(http).post('/v1/sbg/vehicles').set(office).send({ plate: `${name}-${u}`, vehicleClass: 'van', energy: 'diesel', ownerName: name }).expect(201);
       return m.did as string;
     };
     const mA = await onboardManager('AlphaCo');
@@ -1513,7 +1519,7 @@ describe('GLOS backend (e2e)', () => {
 
     const u = Math.random().toString(16).slice(2, 10);
     const hours = { open: '08:00', close: '18:00' };
-    const reg = await request(http).post('/v1/sbg/agents').set(staff).send({ shopName: 'Amounts Shop', zone: 'NorthTown', location: { lat: -1.2, lng: 36.8 }, landmark: 'x', shelf: { rows: 3, cols: 3 }, openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: null }, fullName: 'Amounts owner', nationalId: `ID-${u}`, mobile: `+254${u}`, deviceImei: `IMEI-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } }).expect(201);
+    const reg = await staffOnboardsShop(() => request(http), staff, { shopName: 'Amounts Shop', zone: 'NorthTown', location: { lat: -1.2, lng: 36.8 }, landmark: 'x', shelf: { rows: 3, cols: 3 }, openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: null }, fullName: 'Amounts owner', nationalId: `ID-${u}`, mobile: `+254${u}`, deviceImei: `IMEI-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } });
     const did = reg.body.did as string;
     await sendShopPapers(did);
     await request(http).post(`/v1/sbg/agents/${did}/kyc-decision`).set(staff).send({ approve: true, licenceExpiresAt: '2099-12-31' }).expect(201);

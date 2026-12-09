@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { declared } from './declared';
 import { PresenceService } from '../src/foundation/presence/presence.service';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /**
  * A COUNTRY'S OWN MONEY WHERE NO COMPANY OF OURS STANDS YET (the owner, 2026-10-30, signing up a hub in the
@@ -59,16 +60,12 @@ describe('a hub and a shop where no company of ours stands are shown their count
     const u = digits();
     const hours = { open: '08:00', close: '18:00' };
     const did = (
-      await http()
-        .post('/v1/sbg/agents')
-        .set(staff)
-        .send({
+      await staffOnboardsShop(() => http(), staff, {
           shopName: `Butték ${u}`, zone: `Lux${u}`, country: 'LU', location: { lat: 49.61, lng: 6.13 }, landmark: 'bij de markt', shelf: { rows: 3, cols: 3 },
           openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: null },
           fullName: 'Sanne Winkel', nationalId: `ID-LU-${u}`, mobile: `+3526${u}1`, deviceImei: `IMEI-LU-${u}`,
           requirements: { androidVersion: 13, reliablePower: true, tradingLicence: `KVK-${u}`, criminalRecordClear: true },
         })
-        .expect(201)
     ).body.did as string;
     const shop = bearer((await http().post('/v1/auth/token').send({ role: 'agent', did }).expect(201)).body.access_token);
     const own = (await http().get(`/v1/sbg/agents/${did}`).set(shop).expect(200)).body as { currency: string; parcelPrice: number };

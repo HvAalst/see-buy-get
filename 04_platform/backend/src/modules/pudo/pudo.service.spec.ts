@@ -11808,8 +11808,10 @@ describe('PUDO Light', () => {
       expect(vehicles.list().filter((v) => v.managerDid === fleetB.did)).toEqual([]);
       // A sign-in with the office's role and no fleet behind it registers nothing.
       expect(() => controller.registerVehicle({ plate: 'WHO-2', vehicleClass: 'van', ownerName: 'X' } as never, as('fleet_manager'))).toThrow('A vehicle is registered by its fleet’s office');
-      // Network staff name the fleet — or none, for a courier who answers to no fleet.
-      expect((controller.registerVehicle({ plate: 'WHO-3', vehicleClass: 'van', energy: 'diesel', ownerName: 'B', managerDid: fleetB.did } as never, staff) as { managerDid?: string }).managerDid).toBe(fleetB.did);
+      // Network staff add no vehicle to a fleet (2026-12-09, the owner, S5: the fleet adds its own) — only one for a courier who
+      // answers to no fleet.
+      expect(() => controller.registerVehicle({ plate: 'WHO-3', vehicleClass: 'van', energy: 'diesel', ownerName: 'B', managerDid: fleetB.did } as never, staff)).toThrow(/A fleet’s vehicles are its own/);
+      expect(vehicles.list().filter((v) => v.managerDid === fleetB.did)).toEqual([]);
       expect((controller.registerVehicle({ plate: 'WHO-4', vehicleClass: 'bike', energy: 'pedal', ownerName: 'Solo' } as never, staff) as { managerDid?: string }).managerDid).toBeUndefined();
     });
 

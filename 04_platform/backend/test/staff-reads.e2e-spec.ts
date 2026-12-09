@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /**
  * WHAT STAFF OPENED, over the wire (the ISO 28000 check: "a log of what staff opened"). A record a member of staff opens
@@ -41,16 +42,12 @@ describe('what staff opened, over the wire', () => {
     const u = digits();
     const hours = { open: '00:00', close: '23:59' };
     const shop = (
-      await http()
-        .post('/v1/sbg/agents')
-        .set(bearer(setupKey))
-        .send({
+      await staffOnboardsShop(() => http(), bearer(setupKey), {
           shopName: `Read Shop ${tag}`, zone: `Read${tag}`, country: 'KE', location: { lat: -1.286, lng: 36.817 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 },
           openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: hours },
           fullName: 'Read owner', nationalId: `ID-RD-${u}`, mobile: `+2547${u}5`, deviceImei: `IMEI-RD-${u}`,
           requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true },
         })
-        .expect(201)
     ).body.did as string;
     const asShop = bearer((await http().post('/v1/auth/token').send({ role: 'agent', did: shop }).expect(201)).body.access_token);
     const log = async (record: string) => ((await http().get('/v1/sbg/staff-reads').query({ record }).set(halima).expect(200)).body.items as Array<{ byKind: string; byName: string; route: string; record: string; times: number }>).filter((r) => r.route !== 'GET /v1/sbg/staff-reads');
@@ -66,16 +63,12 @@ describe('what staff opened, over the wire', () => {
     // Another record she opens is a line of its own, and a search for the shop does not show it.
     const u2 = digits();
     const other = (
-      await http()
-        .post('/v1/sbg/agents')
-        .set(bearer(setupKey))
-        .send({
+      await staffOnboardsShop(() => http(), bearer(setupKey), {
           shopName: `Other Read Shop ${tag}`, zone: `ReadOther${tag}`, country: 'KE', location: { lat: -1.29, lng: 36.82 }, landmark: 'by the bus stage', shelf: { rows: 3, cols: 3 },
           openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: hours },
           fullName: 'Other owner', nationalId: `ID-RD-${u2}`, mobile: `+2547${u2}6`, deviceImei: `IMEI-RD-${u2}`,
           requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true },
         })
-        .expect(201)
     ).body.did as string;
     await http().get(`/v1/sbg/agents/${other}`).set(halima).expect(200);
     expect((await log(other)).map((r) => r.record)).toEqual([other]);

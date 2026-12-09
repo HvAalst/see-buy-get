@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { EntityService } from '../src/foundation/entity/entity.service';
 import { AGREED } from './agreed';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /**
  * WHO YOU CONTRACT WITH, AND ITS PAPERS — through the booted application, as a shop, a fleet, a driver, a store.
@@ -66,7 +67,7 @@ describe('who you contract with, and its papers, over the wire', () => {
 
     /* ---- the people who contract with it ---- */
     const shopName = `Mama Njeri ${u}`;
-    const shop = (await http().post('/v1/sbg/agents').set(bearer(operator)).send({ shopName, zone: `Zone${u}`, location: { lat: -1.2, lng: 36.8 }, landmark: 'x', shelf: { rows: 3, cols: 3 }, openingHours: { mon: HOURS, tue: HOURS, wed: HOURS, thu: HOURS, fri: HOURS, sat: HOURS, sun: null }, fullName: 'Njeri Wambui', nationalId: `ID-${u}`, mobile: `+2547${u}9`, deviceImei: `IMEI-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } }).expect(201)).body;
+    const shop = (await staffOnboardsShop(() => http(), bearer(operator), { shopName, zone: `Zone${u}`, location: { lat: -1.2, lng: 36.8 }, landmark: 'x', shelf: { rows: 3, cols: 3 }, openingHours: { mon: HOURS, tue: HOURS, wed: HOURS, thu: HOURS, fri: HOURS, sat: HOURS, sun: null }, fullName: 'Njeri Wambui', nationalId: `ID-${u}`, mobile: `+2547${u}9`, deviceImei: `IMEI-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } })).body;
     const fleetName = `Kifaru ${u}`;
     const fleet = (await http().post('/v1/sbg/fleet/managers').set(bearer(operator)).send({ companyName: fleetName, tradingName: fleetName, contactPhone: `+2547${u}1`, contactEmail: `ops@kifaru${u}.example`, ownerFullName: 'Owner', ownerNationalId: `MGR-${u}`, depotAddress: '1 Depot Rd', location: { lat: -1.3, lng: 36.8 }, requirements: { businessRegistrationNo: `BRN-${u}`, transportOperatorLicence: `TOL-${u}`, taxId: `TAX-${u}`, declaredFleetSize: 3 } }).expect(201)).body;
     // A fleet takes drivers on once it has been checked and has posted its bond.

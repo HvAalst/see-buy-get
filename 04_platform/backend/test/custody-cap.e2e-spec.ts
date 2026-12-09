@@ -9,6 +9,7 @@ import { DispatchService } from '../src/modules/pudo/dispatch.service';
 import { EntityService } from '../src/foundation/entity/entity.service';
 import { ParcelService } from '../src/modules/pudo/parcel.service';
 import { DriverService } from '../src/modules/pudo/driver.service';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /**
  * THE CUSTODY CAP FOR THE NEW AND THE INFORMAL (the user, round 38: "Count cap that grows") — through the booted
@@ -41,11 +42,7 @@ describe('the custody cap for the new and the informal, over the wire', () => {
   async function aShop(): Promise<{ did: string; owner: Record<string, string> }> {
     const u = digits();
     const day = { open: '08:00', close: '18:00' };
-    const reg = await http()
-      .post('/v1/sbg/agents')
-      .set(operator)
-      .send({ shopName: `Duka Jipya ${u}`, zone: `ZC${u}`, location: { lat: -1.2, lng: 36.8 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 }, openingHours: { mon: day, tue: day, wed: day, thu: day, fri: day, sat: day, sun: null }, fullName: `Duka ${u} owner`, nationalId: `ID-CAP-${u}`, mobile: `+2547${u}2`, deviceImei: `IMEI-CAP-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } })
-      .expect(201);
+    const reg = await staffOnboardsShop(() => http(), operator, { shopName: `Duka Jipya ${u}`, zone: `ZC${u}`, location: { lat: -1.2, lng: 36.8 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 }, openingHours: { mon: day, tue: day, wed: day, thu: day, fri: day, sat: day, sun: null }, fullName: `Duka ${u} owner`, nationalId: `ID-CAP-${u}`, mobile: `+2547${u}2`, deviceImei: `IMEI-CAP-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } });
     const did = reg.body.did as string;
     const owner = bearer((await http().post('/v1/auth/token').send({ role: 'agent', did }).expect(201)).body.access_token);
     const photo = async (kind: string) => (await http().post('/v1/sbg/media').set(owner).send({ kind, dataUrl: `data:image/png;base64,${Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from(`${kind}:${did}`)]).toString('base64')}` }).expect(201)).body.mediaId as string;

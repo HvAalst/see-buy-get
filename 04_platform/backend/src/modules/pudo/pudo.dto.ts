@@ -118,8 +118,13 @@ export class RegisterAgentDto {
   @IsOptional() @ValidateNested() @Type(() => GeoDto) location?: GeoDto; // map pin AND/OR physicalAddress
   @IsOptional() @IsString() physicalAddress?: string;
   @IsString() landmark!: string;
-  @IsObject() openingHours!: Record<string, { open: string; close: string } | null>;
-  @ValidateNested() @Type(() => ShelfDto) shelf!: ShelfDto;
+  /**
+   * 2026-12-09 — the shop's own to set from its sign-in (the owner, S5): staff putting a shop on the network send none of these
+   * three (location above included), and are refused whole if they do (SbgController.register). Kept on the form so the refusal
+   * can say so, rather than the field being silently dropped.
+   */
+  @IsOptional() @IsObject() openingHours?: Record<string, { open: string; close: string } | null>;
+  @IsOptional() @ValidateNested() @Type(() => ShelfDto) shelf?: ShelfDto;
   @IsString() fullName!: string;
   @IsString() nationalId!: string;
   /** 2026-12-05 — `nationalId` is the number of a card or passport from another country, not a BSN (id-numbers.ts). */

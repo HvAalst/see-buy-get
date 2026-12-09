@@ -11,6 +11,7 @@ import { FiscalInvoiceService } from '../src/modules/pudo/fiscal-invoice.service
 import { BooksService } from '../src/foundation/books/books.service';
 import { ACCOUNT_CODES } from '../src/foundation/books/books.types';
 import { EntityService } from '../src/foundation/entity/entity.service';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /**
  * A HUB'S RECEIVING FEE PER HANDLING UNIT, over the wire (assessment.html D12; the user, 2026-10-26: "Its own fee"). The hub
@@ -47,16 +48,12 @@ describe('D12: a hub’s fee per handling unit, charged to the store that booked
   async function aShop(shopName: string, zone: string, location: { lat: number; lng: number }): Promise<string> {
     const u = digits();
     const hours = { open: '00:00', close: '23:59' };
-    const reg = await http()
-      .post('/v1/sbg/agents')
-      .set(operator)
-      .send({
+    const reg = await staffOnboardsShop(() => http(), operator, {
         shopName, zone, country: 'KE', location, landmark: 'by the market', shelf: { rows: 3, cols: 3 },
         openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: hours },
         fullName: `${shopName} owner`, nationalId: `ID-FEE-${u}`, mobile: `+2547${u}8`, deviceImei: `IMEI-FEE-${u}`,
         requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true },
-      })
-      .expect(201);
+      });
     const did = reg.body.did as string;
     const token = bearer((await http().post('/v1/auth/token').send({ role: 'agent', did }).expect(201)).body.access_token);
     const shopPhoto = async (kind: string) => (await http().post('/v1/sbg/media').set(token).send({ kind, dataUrl: CONTENTS_PNG }).expect(201)).body.mediaId as string;

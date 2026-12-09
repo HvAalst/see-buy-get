@@ -53,6 +53,7 @@ export const words: Record<string, string> = {
   "tower.depots.noContact": "Nog geen contactgegevens.",
   "tower.depots.title": "Depots voor lege containers",
   "tower.depots.lede": "Depots die lege containers hebben, en wat elk zegt te hebben.",
+  "tower.depots.staffOnly": "Je kijkt over de schouder van het netwerk mee. Een depot houdt zijn eigen register bij en een vervoerder zijn eigen bezoeken; niets hier is aan jou om te doen.",
   "tower.depots.declareTitle": "Meld dat je lege containers hebt",
   "tower.depots.declareHint": "Je eigen woorden — niemand controleert het.",
   "tower.depots.f.place": "Hoe het depot heet",

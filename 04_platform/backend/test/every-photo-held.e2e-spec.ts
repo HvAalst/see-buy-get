@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { CONTENTS_PNG } from './content-photo';
 import { declared } from './declared';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /**
  * EVERY PHOTO IS ONE WE HOLD, over the wire (round 31, the user: "Every photo is one we hold"; "Every party's evidence").
@@ -29,11 +30,7 @@ describe('every evidence photo is one we hold, over the wire', () => {
   const upload = async (who: Record<string, string>, kind: string) => (await http().post('/v1/sbg/media').set(who).send({ kind, dataUrl: CONTENTS_PNG }).expect(201)).body.mediaId as string;
   const onboard = async (shopName: string, zone: string): Promise<string> => {
     const u = Math.random().toString(16).slice(2, 10);
-    const reg = await http()
-      .post('/v1/sbg/agents')
-      .set(staff)
-      .send({ shopName, zone, location: { lat: -1.2, lng: 36.8 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 }, openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: hours }, fullName: `${shopName} owner`, nationalId: `ID-PH-${u}`, mobile: `+2547${u.replace(/\D/g, '').padEnd(8, '1').slice(0, 8)}`, deviceImei: `IMEI-PH-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } })
-      .expect(201);
+    const reg = await staffOnboardsShop(() => http(), staff, { shopName, zone, location: { lat: -1.2, lng: 36.8 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 }, openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: hours }, fullName: `${shopName} owner`, nationalId: `ID-PH-${u}`, mobile: `+2547${u.replace(/\D/g, '').padEnd(8, '1').slice(0, 8)}`, deviceImei: `IMEI-PH-${u}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true } });
     const did = reg.body.did as string;
     const shop = await asShop(did);
     await http().post(`/v1/sbg/agents/${did}/submit-kyc`).set(shop).send({ idCopyRef: await upload(shop, 'kyc_id'), tradingLicenceRef: await upload(shop, 'kyc_licence'), shopPhotoRefs: [await upload(shop, 'shop')] }).expect(201);

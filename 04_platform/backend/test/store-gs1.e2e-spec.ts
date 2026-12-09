@@ -6,6 +6,7 @@ import { ssccOf } from '../src/foundation/gs1/gs1';
 import { ShipperCodesService, vendorCoder } from '../src/modules/pudo/shipper-codes.service';
 import { contentPhotoOver, shipmentPhotoOver } from './content-photo';
 import { AGREED } from './agreed';
+import { staffOnboardsShop } from './staff-onboards-a-shop';
 
 /**
  * A STORE'S LABELS CARRY A GS1 CODE, over the wire (round 29, the user: "A store's labels carry a GS1 code"; "In the Store
@@ -39,16 +40,12 @@ describe('a store’s labels carry a GS1 code, over the wire', () => {
   async function aShop(shopName: string, zone: string): Promise<string> {
     const u = digits();
     const hours = { open: '08:00', close: '18:00' };
-    const reg = await http()
-      .post('/v1/sbg/agents')
-      .set(operator)
-      .send({
+    const reg = await staffOnboardsShop(() => http(), operator, {
         shopName, zone, country: 'KE', location: { lat: -1.286, lng: 36.817 }, landmark: 'by the market', shelf: { rows: 3, cols: 3 },
         openingHours: { mon: hours, tue: hours, wed: hours, thu: hours, fri: hours, sat: hours, sun: null },
         fullName: `${shopName} owner`, nationalId: `ID-SG1-${u}`, mobile: `+2547${u}9`, deviceImei: `IMEI-SG1-${u}`,
         requirements: { androidVersion: 13, reliablePower: true, tradingLicence: 'TL-1', criminalRecordClear: true },
-      })
-      .expect(201);
+      });
     const did = reg.body.did as string;
     const token = bearer((await http().post('/v1/auth/token').send({ role: 'agent', did }).expect(201)).body.access_token);
     const photograph = async (kind: string) => {
