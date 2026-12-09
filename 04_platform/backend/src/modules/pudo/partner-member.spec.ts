@@ -227,7 +227,7 @@ describe('the partner’s live view', () => {
     // 4e — and money asked of a phone, paid or failed, in the partner's account.
     expect(live).toContain("if (e.type === GlosEvent.Pudo.HubPayment) this.toPartner((e.payload as { ownerEntityId?: string } | undefined)?.ownerEntityId, 'owed');");
     // 2026-12-09 — a hub's phones listen too (weakness A), its people through the counter's door.
-    expect(read('live.controller.ts')).toMatch(/@Roles\('fleet_manager', 'entity_admin', 'operator', 'partner', 'mdp'\)\s*(\/\/[^\n]*\n\s*)?@AtTheCounter\(\)\s*@Sse\('live'\)/);
+    expect(read('live.controller.ts')).toMatch(/@Roles\('fleet_manager', 'entity_admin', 'operator', 'partner', 'mdp'\)\s*(\/\/[^\n]*\n\s*)?@AtTheCounter\(\)\s*(\/\/[^\n]*\n\s*)?@ForTheWall\(\)\s*@Sse\('live'\)/);
   });
 });
 
