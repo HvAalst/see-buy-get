@@ -1076,4 +1076,9 @@ export const enMdp = {
   'mdp.wall.openBody': 'The wall board fills this screen with the floor at a glance: each bay, how full its bag is, the cut-offs and the late bags, kept up to date by itself. It shows no person’s name, and nothing can be done from it. Leaving it signs this screen out.',
   'mdp.wall.openYes': 'Open the wall board',
   'mdp.wall.openNo': 'Not now',
+  'mdp.live.roleSupervisor': 'Your role changed: you are now a supervisor.',
+  'mdp.live.roleClerk': 'Your role changed: you are now a clerk.',
+  'mdp.live.roleClerkDetail': 'What a supervisor works is closed on this phone.',
+  'mdp.live.signedOut': 'You were signed out: your place at this hub changed. Ask the hub’s owner, or sign in again.',
+  'mdp.live.wallClosed': 'The wall board was signed out: your role changed, and a clerk does not open it.',
 };

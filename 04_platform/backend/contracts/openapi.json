@@ -45669,6 +45669,28 @@
         ]
       }
     },
+    "/v1/sbg/hub/me": {
+      "get": {
+        "operationId": "ShopStaff.hubMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubMeView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-09 — WHO IS SIGNED IN ON THIS HUB'S PHONE, AS IT STANDS NOW (weakness A): its owner, or one of its people in their role\nas the owner last said it — read again by the phone the moment the hub's live view names them, so a role changed reaches the\nscreens at once. Somebody taken out is refused (their sign-in ended with it); SeeBuyGet staff are refused by name.",
+        "tags": [
+          "ShopStaff"
+        ]
+      }
+    },
     "/v1/sbg/hub/floor-log": {
       "get": {
         "operationId": "ShopStaff.floorLog",
@@ -105497,6 +105519,30 @@
         },
         "required": [
           "role"
+        ]
+      },
+      "HubMeView": {
+        "type": "object",
+        "properties": {
+          "hubDid": {
+            "type": "string"
+          },
+          "hand": {
+            "enum": [
+              "owner",
+              "supervisor",
+              "clerk"
+            ],
+            "type": "string"
+          },
+          "memberId": {
+            "type": "string",
+            "description": "Their place at the hub; absent for the hub’s own sign-in."
+          }
+        },
+        "required": [
+          "hubDid",
+          "hand"
         ]
       },
       "ShopInvitationView": {

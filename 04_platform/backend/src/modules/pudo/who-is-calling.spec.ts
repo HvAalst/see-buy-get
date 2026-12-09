@@ -108,7 +108,7 @@ describe('who the door lets in', () => {
    * 2026-12-08 — a hub's people (hub plan part 7): added, taken out and given a role by the hub's own sign-in — its owner, and for
    * clerks its supervisors — never by staff, who pass the role check and are refused by name inside (shop-staff.controller.ts).
    */
-  it.each(['GET sbg/hub/staff', 'POST sbg/hub/staff', 'POST sbg/hub/staff/:memberId/remove', 'POST sbg/hub/staff/:memberId/role', 'GET sbg/hub/floor-log'])('%s is for a hub', (route) => {
+  it.each(['GET sbg/hub/staff', 'POST sbg/hub/staff', 'POST sbg/hub/staff/:memberId/remove', 'POST sbg/hub/staff/:memberId/role', 'GET sbg/hub/floor-log', 'GET sbg/hub/me'])('%s is for a hub', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['mdp'] });
   });
 

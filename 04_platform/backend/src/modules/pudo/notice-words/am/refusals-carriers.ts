@@ -160,7 +160,7 @@ export const AM_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.liveAnimals.sayThatAnUnfitAnimal': 'ይህን ይግለጹ፦ {UNFIT_WORDS}። ብቁ ያልሆነ እንስሳ አይጫንም',
   'refuse.liveAnimals.sayWhoSignedTheShipper': 'ለሕያው እንስሳት የላኪውን ማረጋገጫ ማን እንደፈረመ ይግለጹ፦ የአየር መንገዱ በእያንዳንዱ ጭነት ይጠይቀዋል፣ የሚፈርመውም ላኪው ብቻ ነው',
   'refuse.liveAnimals.sayWhenTheyHatchedA': 'መቼ እንደተፈለፈሉ ይግለጹ — የደረሰ ጊዜ',
-  'refuse.liveDoor.theLiveViewIsFor': 'የቀጥታ እይታ ለኮንሶሉ፣ ለመኪና ኩባንያ ቢሮዎች እና ለአጋሮች ነው',
+  'refuse.liveDoor.theLiveViewIsFor': 'የቀጥታ እይታ ለኮንሶሉ፣ ለመኪና ኩባንያ ቢሮዎች፣ ለአጋሮች እና ለHubዎች ነው',
   'refuse.loadDetention.sayWhoHoldsItThe': 'ማን እንደያዘው ይግለጹ፦ ፖሊስ፣ ጉምሩክ፣ ወይም ሌላ ሰው',
   'refuse.loadDetention.whereThePhoneWasIs': 'ስልኩ የነበረበት ቦታ በካርታው ላይ ያለ ቦታ አይደለም',
   'refuse.loadDetention.itIsNotHeldNothing': 'አልተያዘም፦ የሚለቀቅ ነገር የለም',

@@ -17,7 +17,7 @@ import type { ToteView } from './types';
 
 export type HubAttentionView = components['schemas']['HubAttentionView'];
 
-/** The wall reads the floor again by itself this often: calm, as the hub cannot listen to the live view. */
+/** The wall reads the floor again by itself this often while the hub's live view is not open (hubLive.ts: slowly while it is). */
 export const WALL_READ_MS = 45_000;
 /** The desk beside the scanning reads the cut-offs and what is coming this often; its bags come with every sort. */
 export const DESK_READ_MS = 60_000;
@@ -163,6 +163,14 @@ export function deskShows({ wide, screen, open, switching }: { wide: boolean; sc
 /** The wall board is opened on an open floor by whoever runs it — the hub's own sign-in, its owner or a supervisor — never a clerk. */
 export function wallOffered(open: boolean, staff: Pick<StaffAtCounter, 'role'> | null | undefined): boolean {
   return open && runsTheFloor(staff);
+}
+
+/**
+ * 2026-12-09 — A wall board whose sign-in is now a clerk's ends (weakness A): the supervisor who opened it was made a clerk while it
+ * was up. The hub's own sign-in and a supervisor's keep it.
+ */
+export function wallLosesRole(staff: Pick<StaffAtCounter, 'role'> | null | undefined): boolean {
+  return !runsTheFloor(staff);
 }
 
 /** A wall board ends where its sign-in does: back at the sign-in, or at the lock. */

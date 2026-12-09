@@ -5,8 +5,10 @@ import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { STAFF_AREAS } from '../../foundation/auth/staff-areas.table';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
-import { LIVE_GAP_MS, LiveListener, LiveService, LiveTopic } from './live.service';
-import { LiveInterceptor, QUIET_WRITES } from './live.interceptor';
+import { HUB_KINDS, LIVE_GAP_MS, LIVE_TOPICS, LiveListener, LiveSaid, LiveService, LiveTopic } from './live.service';
+import { HUB_LIVE_WRITES, LiveInterceptor, QUIET_WRITES } from './live.interceptor';
+import type { MdpService } from './mdp.service';
+import type { ToteService } from './tote.service';
 import { listenerOf } from './live.controller';
 import { FleetHookService } from './fleet-hooks.service';
 import { NotificationService } from './notification.service';
@@ -60,7 +62,7 @@ describe('the live view: who is told what', () => {
     live.toFleet(undefined, 'orders');
     live.toOwner(undefined);
     expect([desk.got.length, kilima.got.length, pwani.got.length]).toEqual([1, 1, 1]);
-    expect(live.count()).toEqual({ console: 1, fleets: 2, partners: 0 });
+    expect(live.count()).toEqual({ console: 1, fleets: 2, partners: 0, hubs: 0 });
   });
 
   it('says at once what changes after a quiet while, and gathers what changes in between into one message', () => {
@@ -109,7 +111,7 @@ describe('the live view: who is told what', () => {
       const still = heard(live, CONSOLE);
       live.toConsole('changed');
       expect(still.got).toEqual([['changed']]);
-      expect(live.count()).toEqual({ console: 2, fleets: 0, partners: 0 });
+      expect(live.count()).toEqual({ console: 2, fleets: 0, partners: 0, hubs: 0 });
     } finally {
       jest.useRealTimers();
     }
@@ -181,9 +183,49 @@ describe('the live view: who is told what', () => {
       { active: true, role: 'driver', tenant: 'did:glos:kilima' }, // its driver: a phone, on push
       { active: true, role: 'business', tenant: 'ent_biz' },
       { active: true, role: 'agent' },
+      { active: true, role: 'mdp' }, // a hub's sign-in with no hub on it
       undefined,
     ] as Array<IntrospectionResult | undefined>) {
-      expect(() => listenerOf(actor)).toThrow(/console, fleet offices and partners/);
+      expect(() => listenerOf(actor)).toThrow(/console, fleet offices, partners and hubs/);
+    }
+    // 2026-12-09 — a hub's own sign-in listens as its hub; one of its people too, known by their place there (weakness A).
+    expect(listenerOf({ active: true, role: 'mdp', did: 'did:sbg:mdp:juja' })).toEqual({ kind: 'hub', hubDid: 'did:sbg:mdp:juja' });
+    expect(listenerOf({ active: true, role: 'mdp', did: 'did:sbg:mdp:juja', revocationKey: 'shopstaff:ssm_otieno' })).toEqual({ kind: 'hub', hubDid: 'did:sbg:mdp:juja', memberId: 'ssm_otieno' });
+  });
+
+  it('2026-12-09: a hub’s screens hear only their own hub — the kinds, the hub, the people named by their place — and never the console’s (weakness A)', () => {
+    jest.useFakeTimers();
+    try {
+      jest.setSystemTime(6_000_000);
+      const live = new LiveService();
+      const got: Array<[LiveTopic[], LiveSaid | undefined]> = [];
+      live.open({ kind: 'hub', hubDid: 'did:sbg:mdp:juja', memberId: 'ssm_otieno' }, (topics, said) => got.push([topics, said]));
+      const other = heard(live, { kind: 'hub', hubDid: 'did:sbg:mdp:thika' });
+      const desk = heard(live, CONSOLE);
+      const kilima = heard(live, fleet('did:glos:kilima'));
+
+      live.toHub('did:sbg:mdp:juja', ['floor', 'attention']);
+      expect(got).toEqual([[['floor', 'attention'], { hub: 'did:sbg:mdp:juja' }]]);
+      // What changes inside the gap goes together, each kind and each person once.
+      live.toHub('did:sbg:mdp:juja', ['people'], ['ssm_achieng']);
+      live.toHub('did:sbg:mdp:juja', ['people', 'level'], ['ssm_achieng', 'ssm_otieno']);
+      live.toOwner('did:sbg:mdp:juja'); // a notice in the hub's bell
+      jest.advanceTimersByTime(LIVE_GAP_MS);
+      expect(got[1]).toEqual([['people', 'level', 'bell'], { hub: 'did:sbg:mdp:juja', members: ['ssm_achieng', 'ssm_otieno'] }]);
+      expect(got).toHaveLength(2);
+
+      // Never another hub's, never the console's, never a fleet's; and the console's "changed" never reaches a hub.
+      expect(other.got).toEqual([]);
+      expect(desk.got).toEqual([]);
+      expect(kilima.got).toEqual([]);
+      live.toConsole('changed');
+      live.toHub(undefined, ['floor']);
+      live.toHub('did:sbg:mdp:juja', []);
+      jest.advanceTimersByTime(LIVE_GAP_MS * 2);
+      expect(got).toHaveLength(2);
+      expect(live.count()).toEqual({ console: 1, fleets: 1, partners: 0, hubs: 2 });
+    } finally {
+      jest.useRealTimers();
     }
   });
 
@@ -271,6 +313,116 @@ describe('the live view: a write anybody makes', () => {
   it('names its quiet writes as routes the application has', () => {
     expect(QUIET_WRITES.length).toBeGreaterThan(0);
     for (const key of QUIET_WRITES) expect(STAFF_AREAS[key]).toBeDefined();
+  });
+});
+
+/* 2026-12-09 — a few of a hub's doors as the application has them (weakness A). */
+@Controller('sbg')
+class HubDoors {
+  @Post('mdps/:id/sort')
+  sortParcel(): void {}
+
+  @Post('totes/:code/take')
+  take(): void {}
+
+  @Post('hub/staff/:memberId/role')
+  hubRole(): void {}
+
+  @Post('shop-invitations/:memberId/accept')
+  accept(): void {}
+
+  @Post('mdps/:id/papers')
+  papers(): void {}
+}
+
+function hubContextOf(handler: (...args: never[]) => unknown, params: Record<string, string>, auth?: Partial<IntrospectionResult>): ExecutionContext {
+  return {
+    getType: () => 'http',
+    switchToHttp: () => ({ getRequest: () => ({ method: 'POST', params, auth: auth ? { active: true, ...auth } : undefined }) }),
+    getHandler: () => handler,
+    getClass: () => HubDoors,
+  } as unknown as ExecutionContext;
+}
+
+describe('the live view: a hub told of its own acts (weakness A)', () => {
+  const JUJA = 'did:sbg:mdp:juja';
+  const THIKA = 'did:sbg:mdp:thika';
+  const mdps = { require: (id: string) => ({ mdp_juja: { did: JUJA }, mdp_thika: { did: THIKA } } as Record<string, { did: string }>)[id] ?? (() => { throw new Error('no such hub'); })() } as unknown as MdpService;
+  const totes = { byCodeMaybe: (code: string) => (code === 'BAG-7' ? { locationId: 'mdp_juja' } : code === 'BAG-SHOP' ? { locationId: 'did:sbg:agent:mama' } : undefined) } as unknown as ToteService;
+  const answered = (answer: unknown = { ok: true }): CallHandler => ({ handle: () => of(answer) });
+
+  function setUp() {
+    const live = new LiveService();
+    const said = (who: LiveListener) => {
+      const got: Array<[LiveTopic[], LiveSaid | undefined]> = [];
+      live.open(who, (topics, s) => got.push([topics, s]));
+      return got;
+    };
+    return { live, interceptor: new LiveInterceptor(live, mdps, totes), juja: said({ kind: 'hub', hubDid: JUJA }), thika: said({ kind: 'hub', hubDid: THIKA }), desk: heard(live, CONSOLE) };
+  }
+
+  it('a sort at a hub tells that hub its floor and its list changed, and the console as before — never another hub', async () => {
+    const s = setUp();
+    await lastValueFrom(s.interceptor.intercept(hubContextOf(HubDoors.prototype.sortParcel, { id: 'mdp_juja' }, { role: 'mdp', did: JUJA, revocationKey: 'shopstaff:ssm_otieno' }), answered()));
+    expect(s.juja).toEqual([[['floor', 'attention'], { hub: JUJA }]]);
+    expect(s.thika).toEqual([]);
+    expect(s.desk.got).toEqual([['changed']]);
+    // Staff acting on the hub's floor: the hub in the address is told all the same.
+    const t = setUp();
+    await lastValueFrom(t.interceptor.intercept(hubContextOf(HubDoors.prototype.sortParcel, { id: 'mdp_thika' }, { role: 'operator' }), answered()));
+    expect([t.juja, t.thika.map(([k]) => k)]).toEqual([[], [['floor', 'attention']]]);
+    // A hub nobody knows: nobody's to tell.
+    const u = setUp();
+    await lastValueFrom(u.interceptor.intercept(hubContextOf(HubDoors.prototype.sortParcel, { id: 'mdp_nowhere' }, { role: 'operator' }), answered()));
+    expect([u.juja, u.thika]).toEqual([[], []]);
+  });
+
+  it('a bag a driver takes tells the hub it stands at; a bag at a shop tells no hub', async () => {
+    const s = setUp();
+    await lastValueFrom(s.interceptor.intercept(hubContextOf(HubDoors.prototype.take, { code: 'BAG-7' }, { role: 'driver', did: 'did:glos:amos' }), answered()));
+    expect(s.juja.map(([k]) => k)).toEqual([['floor', 'attention']]);
+    const t = setUp();
+    await lastValueFrom(t.interceptor.intercept(hubContextOf(HubDoors.prototype.take, { code: 'BAG-SHOP' }, { role: 'driver', did: 'did:glos:amos' }), answered()));
+    expect([t.juja, t.thika]).toEqual([[], []]);
+  });
+
+  it('a role changed names the person by their place, to their own hub; an invitation taken up tells the hub it is for', async () => {
+    const s = setUp();
+    await lastValueFrom(s.interceptor.intercept(hubContextOf(HubDoors.prototype.hubRole, { memberId: 'ssm_achieng' }, { role: 'mdp', did: JUJA }), answered({ memberId: 'ssm_achieng', name: 'Achieng', role: 'clerk' })));
+    expect(s.juja).toEqual([[['people'], { hub: JUJA, members: ['ssm_achieng'] }]]);
+    expect(s.thika).toEqual([]);
+    const t = setUp();
+    await lastValueFrom(t.interceptor.intercept(hubContextOf(HubDoors.prototype.accept, { memberId: 'ssm_chebet' }, { role: 'consumer', did: 'did:person:chebet' }), answered({ memberId: 'ssm_chebet', shopDid: THIKA, kind: 'hub' })));
+    expect(t.thika).toEqual([[['people', 'level'], { hub: THIKA }]]);
+    // A shop's invitation taken up tells no hub.
+    const u = setUp();
+    await lastValueFrom(u.interceptor.intercept(hubContextOf(HubDoors.prototype.accept, { memberId: 'ssm_x' }, { role: 'consumer' }), answered({ memberId: 'ssm_x', shopDid: JUJA })));
+    expect([u.juja, u.thika]).toEqual([[], []]);
+  });
+
+  it('a refused act, and an act no screen of the hub shows, tell the hub nothing', async () => {
+    const s = setUp();
+    const refusedAct: CallHandler = { handle: () => throwError(() => new Error('refused')) };
+    await expect(lastValueFrom(s.interceptor.intercept(hubContextOf(HubDoors.prototype.sortParcel, { id: 'mdp_juja' }, { role: 'mdp', did: JUJA }), refusedAct))).rejects.toThrow('refused');
+    await lastValueFrom(s.interceptor.intercept(hubContextOf(HubDoors.prototype.papers, { id: 'mdp_juja' }, { role: 'mdp', did: JUJA }), answered()));
+    expect(s.juja).toEqual([]);
+  });
+
+  it('names its acts as routes the application has, and kinds a hub’s screens read', () => {
+    expect(Object.keys(HUB_LIVE_WRITES).length).toBeGreaterThan(10);
+    for (const [key, write] of Object.entries(HUB_LIVE_WRITES)) {
+      expect([key, STAFF_AREAS[key] !== undefined]).toEqual([key, true]);
+      expect(write.kinds.length).toBeGreaterThan(0);
+      for (const k of write.kinds) expect([key, HUB_KINDS.includes(k) && (LIVE_TOPICS as readonly string[]).includes(k)]).toEqual([key, true]);
+      // A person is named only where the address names one.
+      if (write.member) expect(key).toContain(':memberId');
+    }
+    // The acts the brief names: sort, bag closed, drop, check-in, load-out, arrival, level, people and role.
+    for (const key of ['POST sbg/mdps/:id/sort', 'POST sbg/totes/:code/close', 'POST sbg/mdps/:id/drop-bag', 'POST sbg/mdps/:id/check-ins/:code/scan', 'POST sbg/mdps/:id/load-outs', 'POST sbg/mdps/:id/arrivals/:arrivalId/receive', 'PUT sbg/mdps/:id/level', 'PUT sbg/mdps/:id/cut-offs', 'POST sbg/hub/staff/:memberId/role', 'POST sbg/hub/staff/:memberId/remove']) {
+      expect(HUB_LIVE_WRITES[key]).toBeDefined();
+    }
+    expect(HUB_LIVE_WRITES['POST sbg/hub/staff/:memberId/role'].member).toBe(true);
+    expect(HUB_LIVE_WRITES['POST sbg/hub/staff/:memberId/remove'].member).toBe(true);
   });
 });
 

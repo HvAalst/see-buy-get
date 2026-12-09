@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { framesOf, openLive, retryAfterMs, throttleReads, topicsOf, type LiveState } from './live';
+import { framesOf, openLive, retryAfterMs, saidOf, throttleReads, topicsOf, type LiveState } from './live';
 
 /*
  * ONE LIVE VIEW, the screen's half: what the stream says is read frame by frame, a drop is tried again and followed by
@@ -23,6 +23,13 @@ describe('reading the stream', () => {
     expect(topicsOf({ event: 'beat', data: '{}' })).toEqual([]);
     expect(topicsOf({ event: 'live', data: '{"topics":["orders"]}' })).toEqual([]);
     expect(topicsOf({ event: 'changed', data: 'not json' })).toEqual([]);
+  });
+
+  it('2026-12-09: takes the hub and the people named (ids) from a hub’s "changed" frame only (weakness A)', () => {
+    expect(saidOf({ event: 'changed', data: '{"topics":["people"],"hub":"did:sbg:mdp:juja","members":["ssm_a",4]}' })).toEqual({ hub: 'did:sbg:mdp:juja', members: ['ssm_a'] });
+    expect(saidOf({ event: 'changed', data: '{"topics":["orders"]}' })).toEqual({});
+    expect(saidOf({ event: 'live', data: '{"hub":"did:sbg:mdp:juja"}' })).toEqual({});
+    expect(saidOf({ event: 'changed', data: 'not json' })).toEqual({});
   });
 
   it('tries again after 2 s, doubling, never waiting more than a minute', () => {

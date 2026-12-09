@@ -11,7 +11,9 @@ vi.mock('../../shared/download', () => ({ downloadZpl: (name: string, zpl: strin
 import { WallBoard, WALL_KEY, keepWall, wallKept } from './screens/WallBoard';
 import { DeskFloor } from './screens/DeskFloor';
 import { PrintScreen } from './screens/PrintScreen';
-import { WALL_READ_MS } from './wall';
+import { DESK_READ_MS, WALL_READ_MS } from './wall';
+import { HUB_LIVE_SLOW_MS } from './hubLive';
+import { tellScreens } from '../../shared/useLiveTick';
 import type { MdpState } from './useMdpApp';
 import type { ToteView } from './types';
 
@@ -178,6 +180,108 @@ describe('the desk beside the scanning', () => {
     await settle();
     expect(levels).toEqual(['standard']);
     expect(host.textContent).not.toContain('sorts with signal only');
+  });
+
+  /*
+   * 2026-12-09 — WEAKNESS A: the desk reads again when the hub's live view says so — its cut-offs, its list and what is coming when
+   * the floor, the list or the cut-offs changed; its level when its level changed, which it read once before — and slowly by itself
+   * while the live view is open, as before while it is not.
+   */
+  it('reads again when the hub’s live view says what changed, and slowly by itself while it is open', async () => {
+    const every = vi.spyOn(window, 'setInterval');
+    const levels: Array<string | null> = [];
+    let level = 'standard';
+    const { sbg, asked } = standIn({ ...FLOOR, '/v1/sbg/mdps/{id}/level': () => ({ data: { mdpId: 'MDP-1', level } }) });
+    await act(async () => render(<DeskFloor sbg={sbg} state={state({ live: 'live' })} onLevel={(l) => levels.push(l)} />, host));
+    await settle();
+    const times = (path: string) => asked.filter((p) => p === path).length;
+    expect([times('/v1/sbg/mdps/{id}/level'), times('/v1/sbg/mdps/{id}/cut-offs'), times('/v1/sbg/mdps/{id}/attention')]).toEqual([1, 1, 1]);
+    // Open: five minutes by itself, never the minute it read every while the hub could not listen.
+    expect(every.mock.calls.some(([, ms]) => ms === HUB_LIVE_SLOW_MS)).toBe(true);
+    expect(every.mock.calls.some(([, ms]) => ms === DESK_READ_MS)).toBe(false);
+
+    // A bag closed: the list and the cut-offs read again; not the level.
+    await act(async () => tellScreens(['floor', 'attention']));
+    await settle();
+    expect([times('/v1/sbg/mdps/{id}/level'), times('/v1/sbg/mdps/{id}/cut-offs'), times('/v1/sbg/mdps/{id}/attention')]).toEqual([1, 2, 2]);
+    // Its level changed (its owner said a second door): read again, and the scanning told it is a sort centre now.
+    level = 'sort_centre';
+    await act(async () => tellScreens(['level']));
+    await settle();
+    expect(times('/v1/sbg/mdps/{id}/level')).toBe(2);
+    expect(levels).toEqual(['standard', 'sort_centre']);
+    // Something no desk shows: nothing read.
+    await act(async () => tellScreens(['people', 'bell']));
+    await settle();
+    expect([times('/v1/sbg/mdps/{id}/level'), times('/v1/sbg/mdps/{id}/cut-offs')]).toEqual([2, 2]);
+    vi.restoreAllMocks();
+  });
+
+  it('with the live view closed, it reads every minute as before', async () => {
+    const every = vi.spyOn(window, 'setInterval');
+    const { sbg } = standIn({ ...FLOOR, '/v1/sbg/mdps/{id}/level': { data: { mdpId: 'MDP-1', level: 'standard' } } });
+    await act(async () => render(<DeskFloor sbg={sbg} state={state({ live: 'off' })} onLevel={() => undefined} />, host));
+    await settle();
+    expect(every.mock.calls.some(([, ms]) => ms === DESK_READ_MS)).toBe(true);
+    vi.restoreAllMocks();
+  });
+});
+
+describe('the wall board, told by the hub’s live view (weakness A)', () => {
+  let host: HTMLElement;
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+    vi.restoreAllMocks();
+    Object.defineProperty(globalThis.navigator, 'onLine', { value: true, configurable: true });
+  });
+
+  it('reads the floor again the moment a bag is closed or sorted, and slowly by itself while the live view is open', async () => {
+    const every = vi.spyOn(window, 'setInterval');
+    const { sbg, asked } = standIn(FLOOR);
+    await act(async () => render(<WallBoard sbg={sbg} hub={HUB} onLeave={() => undefined} live="live" />, host));
+    await settle();
+    const floors = () => asked.filter((p) => p === '/v1/sbg/mdps/{id}/floor').length;
+    expect(floors()).toBe(1);
+    expect(every.mock.calls.some(([, ms]) => ms === HUB_LIVE_SLOW_MS)).toBe(true);
+    expect(every.mock.calls.some(([, ms]) => ms === WALL_READ_MS)).toBe(false);
+    await act(async () => tellScreens(['floor']));
+    await settle();
+    expect(floors()).toBe(2);
+    // Back after a drop: it may have missed anything — read once.
+    await act(async () => tellScreens(['changed']));
+    await settle();
+    expect(floors()).toBe(3);
+  });
+
+  it('with no signal it asks nothing by itself and says it is as read then; the signal back, it reads at once', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const { sbg, asked } = standIn(FLOOR);
+      await act(async () => render(<WallBoard sbg={sbg} hub={HUB} onLeave={() => undefined} />, host));
+      await settle();
+      const floors = () => asked.filter((p) => p === '/v1/sbg/mdps/{id}/floor').length;
+      expect(floors()).toBe(1);
+      Object.defineProperty(globalThis.navigator, 'onLine', { value: false, configurable: true });
+      await act(async () => {
+        vi.advanceTimersByTime(WALL_READ_MS);
+      });
+      await settle();
+      expect(floors()).toBe(1);
+      expect(host.textContent).toContain('No signal: as read at');
+      Object.defineProperty(globalThis.navigator, 'onLine', { value: true, configurable: true });
+      await act(async () => {
+        window.dispatchEvent(new Event('online'));
+      });
+      await settle();
+      expect(floors()).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

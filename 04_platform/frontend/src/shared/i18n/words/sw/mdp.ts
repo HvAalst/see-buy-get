@@ -1031,4 +1031,9 @@ export const words: Record<string, string> = {
   "mdp.wall.openBody": "Ubao wa ukutani hujaza skrini hii na sakafu kwa mtazamo mmoja: kila sehemu, mfuko wake umejaa kiasi gani, muda wa mwisho na mifuko iliyochelewa, ikisasishwa yenyewe. Hauonyeshi jina la mtu yeyote, na hakuna kinachoweza kufanywa kutoka kwake. Kuuacha huutoa skrini hii.",
   "mdp.wall.openYes": "Fungua ubao wa ukutani",
   "mdp.wall.openNo": "Si sasa",
+  "mdp.live.roleSupervisor": "Jukumu lako limebadilika: sasa wewe ni msimamizi.",
+  "mdp.live.roleClerk": "Jukumu lako limebadilika: sasa wewe ni karani.",
+  "mdp.live.roleClerkDetail": "Kazi za msimamizi zimefungwa kwenye simu hii.",
+  "mdp.live.signedOut": "Umetolewa: nafasi yako katika kituo hiki imebadilika. Muulize mmiliki wa kituo, au ingia tena.",
+  "mdp.live.wallClosed": "Ubao wa ukutani umetolewa: jukumu lako limebadilika, na karani haufungui.",
 };

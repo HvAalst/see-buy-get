@@ -56,6 +56,28 @@ export function topicsOf(frame: LiveFrame): string[] {
   }
 }
 
+/**
+ * 2026-12-09 — what a hub's `changed` frame says beside its names (weakness A): the hub it is about, and the hub people it names
+ * by their place there (ids, never names). Nothing for any other frame, or one that does not read.
+ */
+export interface LiveSaid {
+  hub?: string;
+  members?: string[];
+}
+
+export function saidOf(frame: LiveFrame): LiveSaid {
+  if (frame.event !== 'changed') return {};
+  try {
+    const data = JSON.parse(frame.data) as { hub?: unknown; members?: unknown };
+    return {
+      ...(typeof data.hub === 'string' ? { hub: data.hub } : {}),
+      ...(Array.isArray(data.members) ? { members: data.members.filter((m): m is string => typeof m === 'string') } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+
 /** How long to wait before trying again after the n-th failure in a row: 2 s, doubling, never more than a minute. */
 export function retryAfterMs(failures: number): number {
   return Math.min(60_000, 2_000 * 2 ** Math.max(0, failures - 1));
@@ -68,8 +90,8 @@ export interface LiveOptions {
   token: () => Promise<string | null>;
   /** Sent as X-SBG-Client, as on every other call. */
   clientId?: string;
-  /** Something with these names may have changed. */
-  onTopics: (topics: string[]) => void;
+  /** Something with these names may have changed — and, to a hub's screens, which hub and whom it named (saidOf). */
+  onTopics: (topics: string[], said?: LiveSaid) => void;
   onState?: (state: LiveState) => void;
   fetch?: typeof fetch;
   silenceMs?: number;
@@ -188,7 +210,7 @@ export function openLive(opts: LiveOptions): { close: () => void } {
             continue;
           }
           const topics = topicsOf(frame);
-          if (topics.length) opts.onTopics(topics);
+          if (topics.length) opts.onTopics(topics, saidOf(frame));
         }
       }
     } catch {

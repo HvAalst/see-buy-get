@@ -160,7 +160,7 @@ export const SW_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.liveAnimals.sayThatAnUnfitAnimal': 'Thibitisha kwamba: {UNFIT_WORDS} — mnyama asiyefaa hapakiwi',
   'refuse.liveAnimals.sayWhoSignedTheShipper': 'Sema ni nani aliyesaini uthibitisho wa msafirishaji wa wanyama hai: shirika la ndege huuomba kwa kila shehena, na msafirishaji pekee ndiye huusaini',
   'refuse.liveAnimals.sayWhenTheyHatchedA': 'Sema walianguliwa lini — wakati uliokwisha fika',
-  'refuse.liveDoor.theLiveViewIsFor': 'Mwonekano wa moja kwa moja ni wa dashibodi, ofisi za kampuni za magari na washirika',
+  'refuse.liveDoor.theLiveViewIsFor': 'Mwonekano wa moja kwa moja ni wa dashibodi, ofisi za kampuni za magari, washirika na hub',
   'refuse.loadDetention.sayWhoHoldsItThe': 'Sema ni nani anayeshikilia: polisi, forodha, au mtu mwingine',
   'refuse.loadDetention.whereThePhoneWasIs': 'Mahali simu ilipokuwa si mahali palipo kwenye ramani',
   'refuse.loadDetention.itIsNotHeldNothing': 'Haishikiliwi: hakuna cha kuachiliwa',

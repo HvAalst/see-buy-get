@@ -1,10 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
 import { dayName } from '../../shared/hubReach';
 import './english';
 import type { HubCutOffsView } from './outOnTime';
 import type { ToteView } from './types';
-import { boardStops, COUNTDOWN_MOST_MIN, cutOffWords, deskShows, fillWords, lateBags, lateWords, minutesTo, outboundCount, soonestCutOff, wallEnds, wallOffered, type HubAttentionView } from './wall';
+import { boardStops, COUNTDOWN_MOST_MIN, cutOffWords, deskShows, fillWords, lateBags, lateWords, minutesTo, outboundCount, soonestCutOff, wallEnds, wallLosesRole, wallOffered, type HubAttentionView } from './wall';
 
 /*
  * 2026-12-09 — THE FLOOR AT A GLANCE (hub plan part 8): what the desk beside the scanning and the wall board say, from the reads the
@@ -117,6 +118,14 @@ describe('who opens the wall board, when it ends, where a desk shows the floor',
   it('the wall board on an open floor for the hub’s own sign-in and a supervisor — never a clerk', () => {
     expect([wallOffered(true, null), wallOffered(true, { role: 'supervisor' }), wallOffered(true, { role: 'clerk' }), wallOffered(true, {})]).toEqual([true, true, false, false]);
     expect([wallOffered(false, null), wallOffered(false, { role: 'supervisor' })]).toEqual([false, false]);
+  });
+
+  it('2026-12-09: a wall board whose supervisor was made a clerk ends; the hub’s own sign-in and a supervisor keep it (weakness A)', () => {
+    expect([wallLosesRole(null), wallLosesRole({ role: 'supervisor' }), wallLosesRole({ role: 'clerk' }), wallLosesRole({})]).toEqual([false, false, true, true]);
+    // The app ends it as it ends a wall whose sign-in ended — signed out, said why — and hands the board the live view's state.
+    const app = readFileSync('src/apps/mdp/app.tsx', 'utf8');
+    expect(app).toMatch(/if \(!wall \|\| state\.phase !== 'ready' \|\| !wallLosesRole\(state\.staff\)\) return;\s*keepWall\(null\);\s*setWall\(null\);\s*actions\.signOutSaying\(t\('mdp\.live\.wallClosed'\)\);/);
+    expect(app).toMatch(/<WallBoard sbg=\{sbg\} hub=\{state\.hub\} onLeave=\{leaveWall\} live=\{state\.live\} \/>/);
   });
 
   it('ends where its sign-in does: at the sign-in and at the lock; it stays while the hub is open', () => {

@@ -13,7 +13,7 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { COUNTER_ACTS, ShopStaffService } from './shop-staff.service';
-import { CounterAct, HUB_ROLES, type HubRole, ShopInvitationView, ShopStaffSession, ShopStaffView } from './shop-staff.types';
+import { CounterAct, HUB_ROLES, HubMeView, type HubRole, ShopInvitationView, ShopStaffSession, ShopStaffView, STAFF_KEY_PREFIX } from './shop-staff.types';
 import { refused } from './notice-words/refuse';
 
 export class ShopStaffInviteDto {
@@ -128,6 +128,22 @@ export class ShopStaffController {
   @Post('hub/staff/:memberId/role')
   hubRole(@Param('memberId') memberId: string, @Body() dto: HubRoleDto, @Actor() actor: IntrospectionResult): ShopStaffView {
     return this.staff.setRole(ownerHubOf(actor), memberId, dto.role);
+  }
+
+  /**
+   * 2026-12-09 — WHO IS SIGNED IN ON THIS HUB'S PHONE, AS IT STANDS NOW (weakness A): its owner, or one of its people in their role
+   * as the owner last said it — read again by the phone the moment the hub's live view names them, so a role changed reaches the
+   * screens at once. Somebody taken out is refused (their sign-in ended with it); SeeBuyGet staff are refused by name.
+   */
+  @Roles('mdp')
+  @Get('hub/me')
+  @AtTheCounter()
+  hubMe(@Actor() actor: IntrospectionResult): HubMeView {
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.shopStaffDoor.aHubSPeopleAre'));
+    const hand = this.staff.hubHandOf(actor);
+    if (!hand || !actor?.did) throw refused('FORBIDDEN', said('refuse.shopStaff.youAreNotOneOf'));
+    const memberId = hand === 'owner' ? undefined : actor.revocationKey?.slice(STAFF_KEY_PREFIX.length);
+    return { hubDid: actor.did, hand, ...(memberId ? { memberId } : {}) };
   }
 
   /** The hub a sign-in manages people for: its owner's, or a supervisor's — never a clerk's, never SeeBuyGet staff. */

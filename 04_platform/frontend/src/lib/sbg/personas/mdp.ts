@@ -219,6 +219,8 @@ export function createMdpApi(sbg: SbgClient) {
     attentionSeen: (mdpId: string, checkInId: string, parcelId: string) => sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/attention/seen', { params: { path: { id: mdpId } }, body: { checkInId, parcelId } })),
     /** 2026-12-08 — who did how much on its floor on a day, per person (hub plan part 7, D8): everybody's, or the reader's own. */
     peopleCounts: (mdpId: string, day?: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/people-counts', { params: { path: { id: mdpId }, ...(day ? { query: { day } } : {}) } })),
+    /** 2026-12-09 — who is signed in on this phone as it stands now: the hub's owner, or one of its people in their role (weakness A). */
+    me: () => sbg.request((c) => c.GET('/v1/sbg/hub/me')),
     /** 2026-12-08 — its level (hub plan part 3): thin, standard or sort centre, worked out from what it says and its people. */
     level: (mdpId: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/level', { params: { path: { id: mdpId } } })),
     /** …and its owner says its doors and how big its bags are, within what its country allows. */

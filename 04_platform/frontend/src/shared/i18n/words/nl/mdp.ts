@@ -1031,4 +1031,9 @@ export const words: Record<string, string> = {
   "mdp.wall.openBody": "Het wandbord vult dit scherm met de vloer in één oogopslag: elk vak, hoe vol de zak is, de sluitingstijden en de te late zakken, vanzelf bijgewerkt. Het toont geen naam van een persoon, en er kan niets mee worden gedaan. Verlaten meldt dit scherm af.",
   "mdp.wall.openYes": "Het wandbord openen",
   "mdp.wall.openNo": "Nu niet",
+  "mdp.live.roleSupervisor": "Je rol is gewijzigd: je bent nu teamleider.",
+  "mdp.live.roleClerk": "Je rol is gewijzigd: je bent nu vloermedewerker.",
+  "mdp.live.roleClerkDetail": "Wat een teamleider doet, is op deze telefoon gesloten.",
+  "mdp.live.signedOut": "Je bent uitgelogd: je plek bij deze hub is gewijzigd. Vraag het de eigenaar van de hub, of log opnieuw in.",
+  "mdp.live.wallClosed": "Het wandbord is uitgelogd: je rol is gewijzigd, en een vloermedewerker opent het niet.",
 };

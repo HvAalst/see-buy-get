@@ -90,6 +90,16 @@ export class ShopStaffSession {
   @ApiProperty() token: { access_token: string; expires_in?: number };
 }
 
+/**
+ * 2026-12-09 — who is signed in on a hub's phone as it stands now (weakness A): the hub's own sign-in (its owner), or one of its
+ * people in their role, by their place there. Never their name or number: the phone has those from when they signed in.
+ */
+export class HubMeView {
+  @ApiProperty() hubDid: string;
+  @ApiProperty({ enum: ['owner', ...HUB_ROLES] }) hand: 'owner' | HubRole;
+  @ApiPropertyOptional({ description: 'Their place at the hub; absent for the hub’s own sign-in.' }) memberId?: string;
+}
+
 /** One act at the counter, and who did it. Kept for the shop's owner only — never on the parcel, which other shops read. */
 export class CounterAct {
   @ApiProperty() at: string;

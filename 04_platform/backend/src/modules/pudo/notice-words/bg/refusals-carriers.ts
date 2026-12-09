@@ -160,7 +160,7 @@ export const BG_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.liveAnimals.sayThatAnUnfitAnimal': 'Потвърдете следното: {UNFIT_WORDS} — негодно животно не се товари',
   'refuse.liveAnimals.sayWhoSignedTheShipper': 'Посочете кой е подписал сертификата на товародателя за живи животни: авиокомпанията го изисква при всяка пратка и го подписва само товародателят',
   'refuse.liveAnimals.sayWhenTheyHatchedA': 'Посочете кога са се излюпили — момент, който е настъпил',
-  'refuse.liveDoor.theLiveViewIsFor': 'Живият изглед е за конзолата, офисите на автопаркове и партньорите',
+  'refuse.liveDoor.theLiveViewIsFor': 'Живият изглед е за конзолата, офисите на автопаркове, партньорите и хъбовете',
   'refuse.loadDetention.sayWhoHoldsItThe': 'Посочете кой го задържа: полицията, митницата или някой друг',
   'refuse.loadDetention.whereThePhoneWasIs': 'Мястото, където е бил телефонът, не е място на картата',
   'refuse.loadDetention.itIsNotHeldNothing': 'Не е задържан: няма какво да се освобождава',

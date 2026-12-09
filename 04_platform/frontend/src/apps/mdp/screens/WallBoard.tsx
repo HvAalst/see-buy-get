@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { SbgClient } from '../../../lib/sbg';
+import type { LiveState } from '../../../shared/live';
 import { readerLocale, useT } from '../../../shared/i18n';
 import { Button } from '../../../shared/ui';
 import type { MdpView } from '../types';
@@ -59,14 +60,16 @@ function useScreenAwake(): void {
 
 /**
  * 2026-12-09 — THE WALL BOARD (hub plan part 8): a page for a screen on the floor, read from metres away — the bays, how full each
- * bag is, the next cut-off and the late bags — read again by itself every 45 seconds. Signed in by the hub's owner or a supervisor
+ * bag is, the next cut-off and the late bags — read again as the floor changes (the hub's live view, 2026-12-09), and by itself every
+ * 45 seconds while that is not open. Signed in by the hub's owner or a supervisor
  * on that screen, and it can do nothing: no scanning, no settings, no menu, no name of a person. The one way off it signs the
  * screen out, so it is never a way around a person's PIN.
  */
-export function WallBoard({ sbg, hub, onLeave }: { sbg: SbgClient | null; hub: Pick<MdpView, 'mdpId' | 'name'> | null; onLeave: () => void }) {
+export function WallBoard({ sbg, hub, onLeave, live = 'off' }: { sbg: SbgClient | null; hub: Pick<MdpView, 'mdpId' | 'name'> | null; onLeave: () => void; live?: LiveState }) {
   const t = useT();
   // A sign-in that ended while the board was up: the screen is signed out, and says so as any sign-in screen does.
-  const read = useBoardReads(sbg, hub?.mdpId, { floor: true, everyMs: WALL_READ_MS, onSignedOut: onLeave });
+  // 2026-12-09 — read again as the hub's live view says its floor changed; slowly by itself while it is open (weakness A).
+  const read = useBoardReads(sbg, hub?.mdpId, { floor: true, everyMs: WALL_READ_MS, onSignedOut: onLeave, live });
   const now = useNow(BOARD_TICK_MS);
   const [asking, setAsking] = useState(false);
   useScreenAwake();

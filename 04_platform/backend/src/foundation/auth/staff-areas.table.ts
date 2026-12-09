@@ -491,6 +491,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/heatmap': 'any',
   'GET sbg/hub-papers': 'vetting',
   'GET sbg/hub/floor-log': 'none',
+  'GET sbg/hub/me': 'none',
   'GET sbg/hub/staff': 'none',
   'GET sbg/id-disputes': 'vetting',
   'GET sbg/id-disputes/:disputeId': 'vetting',

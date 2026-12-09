@@ -52,6 +52,10 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown }
   const hand = handOnFloor(state.staff);
   const runs = runsTheFloor(state.staff);
   const roleWords = hubRoleWords(t);
+  // 2026-12-09 — made a clerk while the people were open (the hub's live view, weakness A): they close; the phone says why.
+  useEffect(() => {
+    if (!runs) setPeopleOpen(false);
+  }, [runs]);
 
   return (
     <div class="scr">

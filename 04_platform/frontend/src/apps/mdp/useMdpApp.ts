@@ -29,6 +29,9 @@ import type { DropView, HubFloorView, HubHandover, LoadView, MdpView, NewToteVie
 import type { HubLoadOutView } from './outOnTime';
 import { clearStaff, readStaff, saveStaff, type StaffAtCounter, type StaffSession } from '../agent/staff';
 import { peopleApi } from '../agent/people';
+import { openLive, type LiveState } from '../../shared/live';
+import { tellScreens } from '../../shared/useLiveTick';
+import { forThisHub, gatherLive, readWhoAgain, roleNow, type HubMe } from './hubLive';
 import { comingFromTable, floorQueueOf, isKeptFloorStep, keepHubView, keepMoves, keepTable, moveOfDrop, moveOfSort, movesFromServer, readHubView, readMoves, readTable, receivedFromTable, sortFromTable, tableIsStale, withMove, type KeptMove, type SortTable } from './keptSort';
 
 /** Where this device keeps who is working the hub's floor: the tab's, like the session. */
@@ -101,6 +104,8 @@ export interface MdpState {
   loaded: LoadedBag[];
   /** …and the load-out list just finished of them, shown to print; null until one is. */
   loadOut: HubLoadOutView | null;
+  /** 2026-12-09 — the hub's live view (weakness A): open, coming back after a drop, or off. Its screens read slowly while it is open. */
+  live: LiveState;
 }
 
 /** 2026-12-08 — a bag loaded onto the vehicle being loaded: its number, where it goes, how many parcels went with it. */
@@ -154,6 +159,7 @@ const INITIAL: MdpState = {
   putAsk: null,
   loaded: [],
   loadOut: null,
+  live: 'off',
 };
 
 const isOffline = (e: SbgError) => e.code === 'NETWORK' || e.code === 'OFFLINE' || e.code === 'TIMEOUT';
@@ -670,6 +676,92 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
   useEffect(() => {
     signOutRef.current = signOut;
   }, [signOut]);
+
+  /** 2026-12-09 — signed out by what the hub changed, not by a tap (weakness A): the sign-in screen says why, in their language. */
+  const signOutSaying = useCallback(
+    (line: string) => {
+      signOut();
+      setState((s) => ({ ...s, error: saidError(line) }));
+    },
+    [signOut],
+  );
+
+  /* ------------------------------------------------------- the live view */
+
+  /**
+   * 2026-12-09 — WHO IS SIGNED IN HERE, READ AGAIN (weakness A): the live view named this person, or came back from a drop. Their
+   * role as the owner says it now reaches this phone at once — the screens their new role does not open close (app.tsx,
+   * SettingsScreen), and the phone says so in their language; somebody taken out is signed out of the shared phone.
+   */
+  const readWho = useCallback(async () => {
+    const staff = stateRef.current.staff;
+    if (!client || !staff) return;
+    const r = await client.api.me();
+    if (r.error) {
+      if (isSignInRequired(r.error) || r.error.code === 'FORBIDDEN') signOutSaying(t('mdp.live.signedOut'));
+      return; // no signal: as they were, read again when it is back
+    }
+    const now = roleNow(stateRef.current.staff, narrow<HubMe>(r.data));
+    if (!now) return;
+    saveStaff(now, HUB_STAFF_KEY);
+    setState((s) => (s.staff?.memberId === now.memberId ? { ...s, staff: now } : s));
+    pushToast(
+      now.role === 'supervisor'
+        ? { tone: 'info', icon: 'person', title: t('mdp.live.roleSupervisor') }
+        : { tone: 'warn', icon: 'person', title: t('mdp.live.roleClerk'), detail: t('mdp.live.roleClerkDetail') },
+    );
+  }, [client, pushToast, signOutSaying]);
+  const readWhoRef = useRef(readWho);
+  const refreshFloorRef = useRef(refreshFloor);
+  useEffect(() => {
+    readWhoRef.current = readWho;
+    refreshFloorRef.current = refreshFloor;
+  });
+
+  /** No signal, no listening (weakness A, point 4): the stream is opened while the phone says it is online, and again once it is back. */
+  const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine !== false);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+
+  /**
+   * 2026-12-09 — THE HUB LISTENS (weakness A): signed in — its own sign-in or one of its people — with signal, the app opens the one
+   * live view and is told, by kind only, what changed at this hub. Once the telling settles (HUB_LIVE_SETTLE_MS) the screens that show
+   * it read again (shared/useLiveTick.ts: the desk, the wall board, the list, the bell); the floor the scanning works from is read
+   * again; and where the live view named the person on this phone, who they are is read again.
+   */
+  const listening = state.phase === 'ready' && Boolean(client) && Boolean(did) && online;
+  useEffect(() => {
+    if (!listening || !client || !did) return;
+    const config = mdpConfig();
+    const gathered = gatherLive((topics, members) => {
+      tellScreens(topics);
+      if (topics.includes('floor') || topics.includes('changed')) void refreshFloorRef.current();
+      if (readWhoAgain(stateRef.current.staff, topics, members)) void readWhoRef.current();
+    });
+    const live = openLive({
+      url: `${config.baseUrl.replace(/\/$/, '')}/v1/sbg/live`,
+      clientId: config.clientId,
+      token: () => client.client.session.getToken(),
+      onTopics: (topics, said) => {
+        if (forThisHub(said, did)) gathered.tell(topics, said);
+      },
+      onState: (now) => setState((s) => (s.live === now ? s : { ...s, live: now })),
+    });
+    return () => {
+      live.close();
+      gathered.stop();
+      setState((s) => (s.live === 'off' ? s : { ...s, live: 'off' }));
+    };
+  }, [listening, client, did]);
 
   const forgot = useCallback(async (email: string) => {
     const r = await sbgForgot(mdpConfig(), email.trim().toLowerCase());
@@ -1648,6 +1740,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       /** 2026-12-08 — a page made on the phone (the bays' cards), in the slide-up as it will print. */
       showPage: (title: string, html: string) => showPaper(title, async () => ({ paper: { kind: 'page' as const, html } })),
       signOut,
+      signOutSaying,
       enterAsStaff,
       people,
       adoptToken,

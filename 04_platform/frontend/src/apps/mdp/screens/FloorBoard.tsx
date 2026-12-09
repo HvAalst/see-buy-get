@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { createMdpApi, isSignInRequired, narrow, type components, type SbgClient, type SbgError } from '../../../lib/sbg';
 import { readerLocale, useT } from '../../../shared/i18n';
+import type { LiveState } from '../../../shared/live';
+import { useLiveTick } from '../../../shared/useLiveTick';
+import { FLOOR_LIVE, readEvery } from '../hubLive';
 import type { HubCutOffsView } from '../outOnTime';
 import type { HubFloorView, ToteView } from '../types';
 import { boardStops, cutOffWords, fillWords, lateBags, lateWords, outboundCount, soonestCutOff, WALL_LATE_SHOWN, type BoardStop, type HubAttentionView } from '../wall';
@@ -25,15 +28,24 @@ const NOTHING_READ: BoardRead = { bags: null, toSort: null, cutOffs: null, atten
 const noSignal = (e: SbgError | null | undefined) => Boolean(e && (e.code === 'NETWORK' || e.code === 'OFFLINE' || e.code === 'TIMEOUT'));
 
 /**
- * THE BOARD'S READS, AGAIN BY THEMSELVES (hub plan part 8): its cut-offs, what needs attention and what is coming — and, on the
- * wall, the floor's bags too — every `everyMs`. A calm read: the hub does not listen to the live view. Each part keeps what it
- * last read where a read fails; with no signal it says so. A sign-in that has ended is handed to `onSignedOut`.
+ * THE BOARD'S READS (hub plan part 8): its cut-offs, what needs attention and what is coming — and, on the wall, the floor's bags
+ * too. Each part keeps what it last read where a read fails; with no signal it says so. A sign-in that has ended is handed to
+ * `onSignedOut`.
+ * 2026-12-09 — read again the moment the hub's live view says its floor, its list or its cut-offs changed (weakness A); by itself
+ * every five minutes while the live view is open, every `everyMs` while it is not — and not at all while the phone has no signal,
+ * which it says, reading again the moment the signal is back.
  */
-export function useBoardReads(sbg: SbgClient | null, mdpId: string | undefined, { floor, everyMs, onSignedOut }: { floor: boolean; everyMs: number; onSignedOut?: () => void }): BoardRead {
+export function useBoardReads(
+  sbg: SbgClient | null,
+  mdpId: string | undefined,
+  { floor, everyMs, onSignedOut, live = 'off' }: { floor: boolean; everyMs: number; onSignedOut?: () => void; live?: LiveState },
+): BoardRead {
   const api = useMemo(() => (sbg ? createMdpApi(sbg) : null), [sbg]);
   const [read, setRead] = useState<BoardRead>(NOTHING_READ);
   const signedOut = useRef(onSignedOut);
   signedOut.current = onSignedOut;
+  const told = useLiveTick(FLOOR_LIVE);
+  const every = readEvery(live, everyMs);
 
   const load = useCallback(async () => {
     if (!api || !mdpId) return;
@@ -58,11 +70,32 @@ export function useBoardReads(sbg: SbgClient | null, mdpId: string | undefined, 
 
   useEffect(() => {
     void load();
-    const timer = window.setInterval(() => void load(), everyMs);
-    return () => window.clearInterval(timer);
-  }, [load, everyMs]);
+  }, [load]);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      // No signal: nothing is asked of the network; the board says it is as read then.
+      if (noSignalNow()) return setRead((was) => (was.stale ? was : { ...was, stale: true }));
+      void load();
+    }, every);
+    const back = () => void load();
+    window.addEventListener('online', back);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('online', back);
+    };
+  }, [load, every]);
+  // Told by the hub's live view: read again (the telling has settled already, useMdpApp).
+  useEffect(() => {
+    if (told) void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [told]);
 
   return read;
+}
+
+/** Whether the phone says it has no signal at all. */
+export function noSignalNow(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
 
 /** The time now, moved on every `everyMs`: the countdown to a cut-off between two reads. */

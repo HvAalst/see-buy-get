@@ -162,7 +162,7 @@ export const EN_REFUSALS_CARRIERS = {
   'refuse.liveAnimals.sayThatAnUnfitAnimal': 'Say that {UNFIT_WORDS}: an unfit animal is not loaded',
   'refuse.liveAnimals.sayWhoSignedTheShipper': 'Say who signed the shipper’s certification for live animals: the airline asks for it with each shipment, and only the shipper signs it',
   'refuse.liveAnimals.sayWhenTheyHatchedA': 'Say when they hatched — a moment that has come',
-  'refuse.liveDoor.theLiveViewIsFor': 'The live view is for the console, fleet offices and partners',
+  'refuse.liveDoor.theLiveViewIsFor': 'The live view is for the console, fleet offices, partners and hubs',
   'refuse.loadDetention.sayWhoHoldsItThe': 'Say who holds it: the police, customs, or somebody else',
   'refuse.loadDetention.whereThePhoneWasIs': 'Where the phone was is not a place on the map',
   'refuse.loadDetention.itIsNotHeldNothing': 'It is not held: nothing to be let go of',

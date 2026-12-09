@@ -6,6 +6,8 @@ import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
 import { DriverService } from '../src/modules/pudo/driver.service';
 import { NotificationService } from '../src/modules/pudo/notification.service';
 import { LiveService } from '../src/modules/pudo/live.service';
+import { declared } from './declared';
+import { AGREED } from './agreed';
 
 /**
  * ONE LIVE VIEW, over a real connection (the user, 2026-10-25: "Console and fleet offices"). The unit spec proves who is
@@ -151,6 +153,59 @@ describe('the live view, over the wire', () => {
     pwaniOffice.close();
     const deadline = Date.now() + 3000;
     while (Date.now() < deadline && app.get(LiveService).count().fleets > before.fleets - 2) await new Promise((r) => setTimeout(r, 20));
-    expect(app.get(LiveService).count()).toEqual({ console: before.console - 1, fleets: before.fleets - 2, partners: before.partners });
+    expect(app.get(LiveService).count()).toEqual({ console: before.console - 1, fleets: before.fleets - 2, partners: before.partners, hubs: before.hubs });
+  });
+
+  /**
+   * 2026-12-09 — WEAKNESS A: a hub's own phones listen too — its own sign-in and its people's — and hear only of their own hub:
+   * what kind of thing changed and, where a person's role changed, that person by their place there. Never another hub's; the
+   * console hears what it always did.
+   */
+  it('a hub hears its own acts and its people’s role, another hub nothing, and the console as before', async () => {
+    const aHub = async (name: string) => {
+      const hub = (await http().post('/v1/sbg/mdps').set(bearer(operator)).send({ name: `${name} ${digits()}`, zones: [`ZL${digits()}`], location: { lat: -1.25, lng: 36.9 } }).expect(201)).body as { did: string; mdpId: string };
+      declared(app, 'hub', hub.did);
+      const token = (await http().post('/v1/auth/token').send({ role: 'mdp', did: hub.did }).expect(201)).body.access_token as string;
+      return { ...hub, token };
+    };
+    const juja = await aHub('Juja Live');
+    const thika = await aHub('Thika Live');
+
+    // One of Juja's people, added as a supervisor, in on Juja's phone by their PIN.
+    const phone = `+2547${digits()}5`;
+    const added = (await http().post('/v1/sbg/hub/staff').set(bearer(juja.token)).send({ phone, name: 'Achieng', role: 'supervisor' }).expect(201)).body as { memberId: string };
+    const asked = await http().post('/v1/sbg/auth/phone/request').send({ phone }).expect(201);
+    await http().post('/v1/sbg/auth/phone/verify').send({ phone, code: asked.body.code }).expect(201);
+    const email = `hubhand${digits()}@example.com`;
+    const mailed = await http().post('/v1/sbg/identity/email/request').send({ email }).expect(201);
+    const person = (await http().post('/v1/sbg/identity/enroll').send({ ...AGREED, phone, pin: '48261', email, emailCode: mailed.body.code }).expect(201)).body.token.access_token as string;
+    await http().post(`/v1/sbg/shop-invitations/${added.memberId}/accept`).set(bearer(person)).expect(201);
+    const session = (await http().post(`/v1/sbg/hubs/${juja.did}/staff-session`).set(bearer(person)).expect(201)).body as { token: { access_token: string } };
+
+    const desk = await listen(operator);
+    const jujaOwner = await listen(juja.token);
+    const achieng = await listen(session.token.access_token);
+    const thikaOwner = await listen(thika.token);
+    for (const s of [desk, jujaOwner, achieng, thikaOwner]) expect([s.status, await s.heard((e) => e.type === 'live')]).toEqual([200, true]);
+
+    // The owner makes Achieng a clerk: Juja's phones hear "people", naming her place there — hers among them.
+    await http().post(`/v1/sbg/hub/staff/${added.memberId}/role`).set(bearer(juja.token)).send({ role: 'clerk' }).expect(201);
+    type Said = { type: string; data: { topics?: string[]; hub?: string; members?: string[] } };
+    const named = (e: Said) => e.type === 'changed' && Boolean(e.data.topics?.includes('people')) && e.data.hub === juja.did && Boolean(e.data.members?.includes(added.memberId));
+    expect(await achieng.heard(named)).toBe(true);
+    expect(await jujaOwner.heard(named)).toBe(true);
+    expect(await desk.heard((e) => e.type === 'changed' && Boolean(e.data.topics?.includes('changed')))).toBe(true);
+
+    // Achieng opens a new bag on Juja's floor: Juja's phones hear "floor".
+    await http().post(`/v1/sbg/mdps/${juja.mdpId}/totes`).set(bearer(session.token.access_token)).expect(201);
+    expect(await jujaOwner.heard((e) => e.type === 'changed' && Boolean(e.data.topics?.includes('floor')))).toBe(true);
+
+    // A notice in Juja's bell reaches Juja's phones; Thika's heard none of it.
+    await app.get(NotificationService).notify(juja.did, { kind: 'hub_space', title: 'The floor is nearly full', body: 'Bay 3' });
+    expect(await jujaOwner.heard((e) => e.type === 'changed' && Boolean(e.data.topics?.includes('bell')))).toBe(true);
+    expect(thikaOwner.events.filter((e) => e.type === 'changed')).toEqual([]);
+    // No message to a hub carries a name or a parcel: the kinds, the hub, the people by their place.
+    for (const e of [...jujaOwner.events, ...achieng.events] as Said[]) if (e.type === 'changed') expect(Object.keys(e.data).every((k) => ['topics', 'hub', 'members'].includes(k))).toBe(true);
+    for (const s of [desk, jujaOwner, achieng, thikaOwner]) s.close();
   });
 });

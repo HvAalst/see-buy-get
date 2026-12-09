@@ -6,15 +6,34 @@ import { GlosEvent } from '../../foundation/events/glos-events';
  * What changed, named the way a screen would ask about it again. A name only: whoever hears it reads what changed
  * through its own doors, which decide what it may see — the live connection itself carries no record of anybody's.
  */
-export const LIVE_TOPICS = ['changed', 'bell', 'orders', 'loads', 'plan', 'vehicles', 'runs', 'cases', 'map', 'owed'] as const;
+export const LIVE_TOPICS = ['changed', 'bell', 'orders', 'loads', 'plan', 'vehicles', 'runs', 'cases', 'map', 'owed', 'floor', 'attention', 'cutoffs', 'people', 'level'] as const;
 export type LiveTopic = (typeof LIVE_TOPICS)[number];
+
+/**
+ * 2026-12-09 — WHAT CHANGED AT A HUB, as its own screens read it again (weakness A: "a hub receives the live view"): its floor
+ * (bags, parcels waiting, bays), its "Needs attention" list, its cut-off times, its people and their roles, its level. A kind
+ * only — never a parcel, never a name; a person is named by their place at the hub (`ssm_…`) where their own phone must know.
+ */
+export const HUB_KINDS = ['floor', 'attention', 'cutoffs', 'people', 'level'] as const;
+export type HubKind = (typeof HUB_KINDS)[number];
 
 /**
  * Who is listening: the network's console (staff, and the administrators of our companies), or one fleet's office. A member
  * of staff's console carries their sign-in's key (2026-12-05): whose console is open, so what is told to them while it is
  * open reaches their bell at once and is not also pushed to a computer they are already looking at.
+ * 2026-12-09 — or one hub's own phones and screens: its own sign-in, or one of its people by their place there (weakness A).
  */
-export type LiveListener = { kind: 'console'; staffKey?: string } | { kind: 'fleet'; fleetDid: string } | { kind: 'partner'; partnerEntityId: string };
+export type LiveListener =
+  | { kind: 'console'; staffKey?: string }
+  | { kind: 'fleet'; fleetDid: string }
+  | { kind: 'partner'; partnerEntityId: string }
+  | { kind: 'hub'; hubDid: string; memberId?: string };
+
+/** What a message says beside its names: the hub it is about and the hub people it names (ids only) — a hub's screens alone. */
+export interface LiveSaid {
+  hub?: string;
+  members?: string[];
+}
 
 /** The least time between two messages to one connection: what changes in between is said together, once. */
 export const LIVE_GAP_MS = 2_000;
@@ -31,8 +50,10 @@ export const LIVE_BEAT_MS = 25_000;
 interface Connection {
   id: number;
   who: LiveListener;
-  send: (topics: LiveTopic[]) => void;
+  send: (topics: LiveTopic[], said?: LiveSaid) => void;
   pending: Set<LiveTopic>;
+  /** 2026-12-09 — the hub people named since the last message (a hub's screens only): said with it, each once. */
+  members: Set<string>;
   /** When this connection was last told something; 0 before the first. */
   lastAt: number;
   timer?: ReturnType<typeof setTimeout>;
@@ -50,6 +71,8 @@ interface Connection {
  * - A fleet's office hears only of its own: what its own people did (their sign-in carries the fleet), each step of the
  *   orders, loads, runs, vehicles and plan its own screens show — the same fleets its own system's webhooks are told
  *   of, fleet-hooks.service.ts — a notice into its bell, and where its vehicles are.
+ * - 2026-12-09 — a hub's phones and screens (its own sign-in and its people's) hear only of their own hub: a step on its floor,
+ *   its list, its cut-offs, its people and its level changed (live.interceptor.ts, HUB_LIVE_WRITES), and a notice in its bell.
  *
  * HOW: names only, at most one message every LIVE_GAP_MS a connection, the names in between gathered into it. One
  * server writes the records (store-postgres), so the connections live in its memory; a restart drops them, and each
@@ -87,9 +110,9 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** A screen starts listening. Returns what ends it, which is also what a closed connection calls. */
-  open(who: LiveListener, send: (topics: LiveTopic[]) => void): () => void {
+  open(who: LiveListener, send: (topics: LiveTopic[], said?: LiveSaid) => void): () => void {
     const id = this.nextId++;
-    this.connections.set(id, { id, who, send, pending: new Set(), lastAt: 0 });
+    this.connections.set(id, { id, who, send, pending: new Set(), members: new Set(), lastAt: 0 });
     return () => {
       const c = this.connections.get(id);
       if (c?.timer) clearTimeout(c.timer);
@@ -117,6 +140,24 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
     // 2026-12-05 — a member of staff's bell, kept under their sign-in's key: their own console screens, nobody else's.
     if (!ownerDid) return;
     for (const c of this.connections.values()) if (c.who.kind === 'console' && c.who.staffKey === ownerDid) this.queue(c, topic, now);
+    // 2026-12-09 — a hub's bell, kept under the hub's own did: every phone and screen of that hub, nobody else's (weakness A).
+    for (const c of this.connections.values()) if (c.who.kind === 'hub' && c.who.hubDid === ownerDid) this.queue(c, topic, now);
+  }
+
+  /**
+   * 2026-12-09 — SOMETHING ONE HUB'S SCREENS SHOW MAY HAVE CHANGED (weakness A): told to that hub's own phones and screens and
+   * nobody else's — never another hub's, never a fleet's; the console hears of the same write as it always did. The kinds only,
+   * and the hub people it was about by their place there (a role changed, somebody taken out), so their own phone knows.
+   */
+  toHub(hubDid: string | undefined, kinds: readonly HubKind[], members: readonly string[] = [], now: number = Date.now()): void {
+    if (!hubDid || !kinds.length) return;
+    for (const c of this.connections.values()) {
+      if (c.who.kind !== 'hub' || c.who.hubDid !== hubDid) continue;
+      for (const m of members) c.members.add(m);
+      // Every kind of one act in one message: gathered first, then sent (or kept for the gap) once.
+      for (const k of kinds) c.pending.add(k);
+      this.queue(c, kinds[0], now);
+    }
   }
 
   /** 2026-12-05 — whether this member of staff has a console open now (their sign-in's key): what waits is on their screen. */
@@ -132,16 +173,18 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** How many screens are listening — for the server's own picture of itself, never who. */
-  count(): { console: number; fleets: number; partners: number } {
+  count(): { console: number; fleets: number; partners: number; hubs: number } {
     let consoleN = 0;
     let fleets = 0;
     let partners = 0;
+    let hubs = 0;
     for (const c of this.connections.values()) {
       if (c.who.kind === 'console') consoleN += 1;
       else if (c.who.kind === 'fleet') fleets += 1;
+      else if (c.who.kind === 'hub') hubs += 1;
       else partners += 1;
     }
-    return { console: consoleN, fleets, partners };
+    return { console: consoleN, fleets, partners, hubs };
   }
 
   private queue(c: Connection, topic: LiveTopic, now: number): void {
@@ -162,9 +205,13 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
     if (!this.connections.has(c.id) || !c.pending.size) return;
     const topics = [...c.pending];
     c.pending.clear();
+    const members = [...c.members];
+    c.members.clear();
     c.lastAt = now;
     try {
-      c.send(topics);
+      // A hub's screens are told which hub, and whom it named; nobody else's message carries either.
+      if (c.who.kind === 'hub') c.send(topics, { hub: c.who.hubDid, ...(members.length ? { members } : {}) });
+      else c.send(topics);
     } catch {
       // A connection that went away mid-message closes by itself; the others are not held up by it.
     }

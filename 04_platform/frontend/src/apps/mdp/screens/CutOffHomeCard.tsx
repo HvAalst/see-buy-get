@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, narrow, type SbgClient } from '../../../lib/sbg';
 import { useT } from '../../../shared/i18n';
 import { Button, Card, Note } from '../../../shared/ui';
+import { useLiveTick } from '../../../shared/useLiveTick';
+import { CUTOFFS_LIVE } from '../hubLive';
 import { stopName, stopsClosingSoon, type HubCutOffsView } from '../outOnTime';
 
 /** How often Home reads the cut-offs again while it is open: the half hour before one is what it shows. */
@@ -29,6 +31,12 @@ export function CutOffHomeCard({ sbg, mdpId, staff, go }: { sbg: SbgClient | nul
     const timer = window.setInterval(() => void load(), READ_AGAIN_MS);
     return () => window.clearInterval(timer);
   }, [load]);
+  // 2026-12-09 — and at once when the hub's live view says its cut-off times changed (weakness A).
+  const told = useLiveTick(CUTOFFS_LIVE);
+  useEffect(() => {
+    if (told) void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [told]);
 
   if (!view) return null;
   const soon = stopsClosingSoon(view);

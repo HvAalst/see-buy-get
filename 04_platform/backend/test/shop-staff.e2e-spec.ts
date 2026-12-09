@@ -222,6 +222,17 @@ describe('the people at a shop’s counter, over the wire', () => {
     expect((await counts(owner).expect(200)).body).toMatchObject({ onlyYours: false });
     await counts(owner).query({ day: '2999-01-01' }).expect(400);
     expect((await counts(operator).expect(403)).body.detail).toMatch(/SeeBuyGet staff do not read it/);
+
+    // 2026-12-09 — who is signed in, read again by the phone when the hub's live view names them (weakness A): the owner as the
+    // owner, a person in their role as it stands now — a role changed counts at once — and somebody taken out is signed out.
+    const me = (who: Record<string, string>) => http().get('/v1/sbg/hub/me').set(who);
+    expect((await me(owner).expect(200)).body).toEqual({ hubDid: hub.did, hand: 'owner' });
+    expect((await me(supervisor).expect(200)).body).toEqual({ hubDid: hub.did, hand: 'supervisor', memberId: boss2.memberId });
+    await http().post(`/v1/sbg/hub/staff/${boss2.memberId}/role`).set(owner).send({ role: 'clerk' }).expect(201);
+    expect((await me(supervisor).expect(200)).body).toEqual({ hubDid: hub.did, hand: 'clerk', memberId: boss2.memberId });
+    expect((await me(operator).expect(403)).body.detail).toMatch(/the hub’s own/);
+    await http().post(`/v1/sbg/hub/staff/${clerk.memberId}/remove`).set(owner).expect(201);
+    await me(clerkSession).expect(401);
   });
 
   /**
@@ -316,6 +327,9 @@ describe('the people at a shop’s counter, over the wire', () => {
         'GET sbg/mdps/:id/cut-offs', 'GET sbg/mdps/:id/load-outs', 'POST sbg/mdps/:id/load-outs',
         // 2026-12-08 — what needs attention on its floor read, and a short or extra parcel said seen to, by its people (hub plan part 6)
         'GET sbg/mdps/:id/attention', 'POST sbg/mdps/:id/attention/seen',
+        // 2026-12-09 — weakness A: the hub's live view, heard by its people on its phones; and who is signed in, read again when it
+        // names them (a role changed by the owner reaches their screens at once)
+        'GET sbg/live', 'GET sbg/hub/me',
         // 2026-12-08 — hub plan part 7: its supervisors set the cut-off times and add and take out clerks (a clerk is refused by
         // name inside); who did how much is read by its owner and supervisors, and by each person for their own
         'PUT sbg/mdps/:id/cut-offs', 'GET sbg/hub/staff', 'POST sbg/hub/staff', 'POST sbg/hub/staff/:memberId/remove', 'GET sbg/mdps/:id/people-counts',

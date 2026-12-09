@@ -30,7 +30,7 @@ import { SwitchPerson } from './screens/SwitchPerson';
 import { PrintScreen } from './screens/PrintScreen';
 import { WallBoard, keepWall, wallKept } from './screens/WallBoard';
 import { DeskFloor, useDeskWidth } from './screens/DeskFloor';
-import { deskShows, wallEnds, wallOffered } from './wall';
+import { deskShows, wallEnds, wallLosesRole, wallOffered } from './wall';
 import '../../shared/screens.css';
 import './mdp.css';
 import { screensOf, useScreenNav } from '../../shared/nav';
@@ -87,6 +87,15 @@ export function App() {
     keepWall(null);
     setWall(null);
   }, [state.phase, wall]);
+  // 2026-12-09 — the supervisor who opened it made a clerk (the hub's live view, weakness A): a clerk never opens the wall board,
+  // and its one way off signs the screen out — said on the sign-in screen, in their language.
+  useEffect(() => {
+    if (!wall || state.phase !== 'ready' || !wallLosesRole(state.staff)) return;
+    keepWall(null);
+    setWall(null);
+    actions.signOutSaying(t('mdp.live.wallClosed'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.staff, state.phase, wall]);
   const leaveWall = () => {
     keepWall(null);
     setWall(null);
@@ -129,7 +138,7 @@ export function App() {
   }
 
   // 2026-12-09 — this tab is the hub's wall board: only the board, nothing to tap but the way off, which signs it out.
-  if (wall) return <WallBoard sbg={sbg} hub={state.hub} onLeave={leaveWall} />;
+  if (wall) return <WallBoard sbg={sbg} hub={state.hub} onLeave={leaveWall} live={state.live} />;
 
   const unsorted = state.hub ? unsortedAt(state.inbound, state.hub.mdpId).length : 0;
   const deskOn = deskShows({ wide: desk, screen: state.screen, open: floorOpen(state.hub), switching });

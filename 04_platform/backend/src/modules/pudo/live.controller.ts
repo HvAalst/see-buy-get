@@ -4,6 +4,7 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { isStaffAccount } from '../../foundation/auth/setup-key';
+import { AtTheCounter, isShopStaff, SHOP_STAFF_KEY_PREFIX } from '../../foundation/auth/at-the-counter';
 import { LIVE_BEAT_MS, LiveListener, LiveService } from './live.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
@@ -17,6 +18,12 @@ export function listenerOf(actor: IntrospectionResult | undefined): LiveListener
   if (actor?.role === 'fleet_manager' && actor.tenant) return { kind: 'fleet', fleetDid: actor.tenant };
   // 2026-11-20 — a partner's own people, their own partner's screens (the payments plan, 3c).
   if (actor?.role === 'partner' && actor.tenant) return { kind: 'partner', partnerEntityId: actor.tenant };
+  // 2026-12-09 — a hub's own sign-in, or one of its people signed in as the hub by PIN: that hub's own screens, never another's
+  // (weakness A). A person is known by their place there, so a message naming them reaches their own phone.
+  if (actor?.role === 'mdp' && actor.did) {
+    const memberId = isShopStaff(actor) ? actor.revocationKey!.slice(SHOP_STAFF_KEY_PREFIX.length) : undefined;
+    return { kind: 'hub', hubDid: actor.did, ...(memberId ? { memberId } : {}) };
+  }
   throw refused('FORBIDDEN', said('refuse.liveDoor.theLiveViewIsFor'));
 }
 
@@ -31,13 +38,15 @@ export function listenerOf(actor: IntrospectionResult | undefined): LiveListener
 export class LiveController {
   constructor(private readonly live: LiveService) {}
 
-  @Roles('fleet_manager', 'entity_admin', 'operator', 'partner')
+  @Roles('fleet_manager', 'entity_admin', 'operator', 'partner', 'mdp')
+  // 2026-12-09 — a hub's people listen as the hub they work, under their own name (weakness A): what they see, not what they do.
+  @AtTheCounter()
   @Sse('live')
   stream(@Actor() actor: IntrospectionResult): Observable<MessageEvent> {
     const who = listenerOf(actor);
     return new Observable<MessageEvent>((subscriber) => {
       subscriber.next({ type: 'live', data: { topics: [] } });
-      const close = this.live.open(who, (topics) => subscriber.next({ type: 'changed', data: { topics } }));
+      const close = this.live.open(who, (topics, told) => subscriber.next({ type: 'changed', data: { topics, ...(told ?? {}) } }));
       const beat = setInterval(() => subscriber.next({ type: 'beat', data: {} }), LIVE_BEAT_MS);
       beat.unref?.();
       return () => {

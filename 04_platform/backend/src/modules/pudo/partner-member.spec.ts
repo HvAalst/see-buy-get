@@ -213,7 +213,7 @@ describe('the partner’s live view', () => {
     live.toPartner('partner-ug', 'owed');
     expect(heard.mine).toEqual([['owed']]);
     expect(heard.theirs).toEqual([]);
-    expect(live.count()).toEqual({ console: 1, fleets: 0, partners: 2 });
+    expect(live.count()).toEqual({ console: 1, fleets: 0, partners: 2, hubs: 0 });
     expect(listenerOf({ role: 'partner', tenant: 'partner-ug' } as never)).toEqual({ kind: 'partner', partnerEntityId: 'partner-ug' });
     expect(() => listenerOf({ role: 'business', tenant: 'x' } as never)).toThrow();
     live.onModuleDestroy();
@@ -226,7 +226,8 @@ describe('the partner’s live view', () => {
     expect(GlosEvent.Pudo.PartnerOwed).toBe('pudo.partner_owed');
     // 4e — and money asked of a phone, paid or failed, in the partner's account.
     expect(live).toContain("if (e.type === GlosEvent.Pudo.HubPayment) this.toPartner((e.payload as { ownerEntityId?: string } | undefined)?.ownerEntityId, 'owed');");
-    expect(read('live.controller.ts')).toMatch(/@Roles\('fleet_manager', 'entity_admin', 'operator', 'partner'\)\s*@Sse\('live'\)/);
+    // 2026-12-09 — a hub's phones listen too (weakness A), its people through the counter's door.
+    expect(read('live.controller.ts')).toMatch(/@Roles\('fleet_manager', 'entity_admin', 'operator', 'partner', 'mdp'\)\s*(\/\/[^\n]*\n\s*)?@AtTheCounter\(\)\s*@Sse\('live'\)/);
   });
 });
 

@@ -195,6 +195,28 @@ describe('a hub’s people: roles, switching person and who did how much', () =>
     expect(withText(host, 'button', t('mdp.people.open'))).toBeDefined();
   });
 
+  it('2026-12-09: a supervisor made a clerk while the people are open — the hub’s live view tells the phone — is moved off them (weakness A)', async () => {
+    const client = {
+      GET: async () => ({ data: undefined, error: { code: 'NOT_FOUND', title: 'Not here', detail: 'Not here', status: 404 }, response: new Response(null, { status: 404 }) }),
+    };
+    const sbg = { request: (fn: (c: typeof client) => Promise<unknown>) => fn(client) } as never;
+    const { api } = peopleStandIn();
+    const actions = new Proxy({ people: api }, { get: (target, key) => (key === 'people' ? target.people : () => undefined) }) as never;
+    const { SettingsScreen } = await import('./screens/SettingsScreen');
+    const as = (role: 'clerk' | 'supervisor') => ({ phase: 'ready', hub: { mdpId: 'MDP-1', did: 'did:hub:1', name: 'Kisumu Hub', zones: [] }, staff: { shopDid: 'did:hub:1', shopName: 'Kisumu Hub', name: 'Otieno', memberId: 'ssm_2', role } }) as never;
+
+    await act(async () => render(<SettingsScreen state={as('supervisor')} actions={actions} sbg={sbg} />, host));
+    await settle();
+    await tap(withText(host, 'button', t('mdp.people.open')));
+    await settle();
+    expect(document.body.textContent).toContain('Wanjiru');
+    // The owner makes Otieno a clerk: the phone reads it (useMdpApp, hub-live.test.ts) and the screen is drawn for a clerk.
+    await act(async () => render(<SettingsScreen state={as('clerk')} actions={actions} sbg={sbg} />, host));
+    await settle();
+    expect(document.body.textContent).not.toContain('Wanjiru');
+    expect(withText(host, 'button', t('mdp.people.open'))).toBeUndefined();
+  });
+
   it('its owner adds a supervisor, makes a clerk a supervisor and reads who did what', async () => {
     const { api, done } = peopleStandIn();
     await act(async () => render(<PeopleSheet open onClose={() => undefined} api={api} words={HUB_PEOPLE_WORDS} statePrefix="mdp.people.state" roles={{ as: 'owner', said: hubRoleWords(t) }} />, host));

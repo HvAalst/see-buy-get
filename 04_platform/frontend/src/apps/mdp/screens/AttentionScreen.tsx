@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, narrow, type SbgClient, type SbgError } from '../../../lib/sbg';
 import { useT } from '../../../shared/i18n';
 import { Button, Card, ErrorNote, Listing } from '../../../shared/ui';
+import { useLiveTick } from '../../../shared/useLiveTick';
+import { ATTENTION_LIVE } from '../hubLive';
 import { attentionHints, attentionKey, attentionLine, attentionSince, type HubAttentionRow, type HubAttentionView } from '../attention';
 import type { MdpActions, Screen } from '../useMdpApp';
 
@@ -29,6 +31,12 @@ function useAttention(sbg: SbgClient | null, mdpId: string | undefined, every?: 
     const timer = window.setInterval(() => void load(), every);
     return () => window.clearInterval(timer);
   }, [load, every]);
+  // 2026-12-09 — and at once when the hub's live view says its list changed: a bag closed, a sort, a check-in (weakness A).
+  const told = useLiveTick(ATTENTION_LIVE);
+  useEffect(() => {
+    if (told) void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [told]);
   return { api, view, setView, error, setError, load };
 }
 

@@ -160,7 +160,7 @@ export const NL_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.liveAnimals.sayThatAnUnfitAnimal': 'Zeg dat {UNFIT_WORDS}: een ongeschikt dier wordt niet geladen',
   'refuse.liveAnimals.sayWhoSignedTheShipper': 'Zeg wie de verklaring van de afzender voor levende dieren heeft ondertekend: de luchtvaartmaatschappij vraagt erom bij elke zending, en alleen de afzender tekent haar',
   'refuse.liveAnimals.sayWhenTheyHatchedA': 'Zeg wanneer ze uit het ei kwamen — een moment dat geweest is',
-  'refuse.liveDoor.theLiveViewIsFor': 'De live weergave is voor de console, wagenparkkantoren en partners',
+  'refuse.liveDoor.theLiveViewIsFor': 'De live weergave is voor de console, wagenparkkantoren, partners en hubs',
   'refuse.loadDetention.sayWhoHoldsItThe': 'Zeg wie hem vasthoudt: de politie, de douane, of iemand anders',
   'refuse.loadDetention.whereThePhoneWasIs': 'Waar de telefoon was, is geen plek op de kaart',
   'refuse.loadDetention.itIsNotHeldNothing': 'Hij wordt niet vastgehouden: er is niets om vrij te geven',
