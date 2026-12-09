@@ -153,7 +153,8 @@ describe('every door anybody can knock on', () => {
    * with no sign-in — each counted per caller, the count read. A code is eight letters and digits and good once for ten minutes.
    */
   it.each([
-    ['sbg/wall-screens/pair', 10],
+    // 2026-12-09 — 30, as the session door: a sort centre pairs up to 20 screens from one address.
+    ['sbg/wall-screens/pair', 30],
     ['sbg/wall-screens/session', 30],
   ] as const)('%s, a wall screen with no sign-in, counts one caller’s tries: %i in a quarter of an hour', (path, limit) => {
     const d = doorsOf(WallScreenController, 'sbg/').find((x) => x.path === path);
