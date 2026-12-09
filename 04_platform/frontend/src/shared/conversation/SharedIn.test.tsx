@@ -254,7 +254,8 @@ describe('exactly the five apps with chats receive shares', () => {
     }
     // Two shells each in five apps (sign-in and signed in), one in the Send app, which signs in from inside — and the Store
     // app's third (2026-11-15): a store's developer, signed in to Connect alone, with no chats — and the Hub app's third
-    // (2026-12-08): its sign-in kept on its phone, locked until the phone's fingerprint opens it, with no chats.
-    expect(lines).toBe(13);
+    // (2026-12-08): its sign-in kept on its phone, locked until the phone's fingerprint opens it, with no chats — and its fourth
+    // (2026-12-09, the owner's answer H7): "Who is working?" after a shared phone was left 30 minutes, with no chats.
+    expect(lines).toBe(14);
   });
 });

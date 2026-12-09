@@ -182,6 +182,7 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
       <div class="app app--sections">
         <TopBar title={t('mdp.appTitle')} subtitle={t('mdp.appSubtitleSignin')} />
         <main class="app__scroll app__scroll--nonav">
+          {/* What every installed app has first in a scroll area: the call to install, what is shared to it, its gestures. */}
           <AppLayer app="mdp" />
           <WhoIsWorking hubDid={state.whoIsWorking.hubDid} onHub={actions.leaveWhoIsWorking} onSession={actions.enterAsStaff} />
         </main>
