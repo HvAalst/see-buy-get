@@ -102,8 +102,9 @@ export class SupportService {
     const answer = text.trim();
     if (!answer) throw refused('VALIDATION_FAILED', said('refuse.support.writeTheAnswer'), { field: 'text' });
     // Handed to the mail before it is recorded. `mailed` says whether it LEFT: until a mail provider is wired it waits in
-    // the outbox, and the console says so beside the answer rather than letting it read as sent.
-    const handed = (await this.mail?.send('support-answer', { address: m.email }, { reference: m.reference, asked: m.message, answer: answer, by })) ?? false;
+    // the outbox, and the console says so beside the answer rather than letting it read as sent. The mail is signed
+    // "SeeBuyGet support", never the member's name (the owner, 2026-12-09): who answered stays here, for staff only.
+    const handed = (await this.mail?.send('support-answer', { address: m.email }, { reference: m.reference, asked: m.message, answer: answer })) ?? false;
     m.answers.push({ by, at: new Date(now).toISOString(), text: answer, mailed: handed && (this.mail?.delivers() ?? false) });
     m.status = 'answered';
     this.messages.set(m.reference, m);

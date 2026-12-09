@@ -94,6 +94,8 @@ describe('a road map of hubs (2026-11-12, the plan "Hubs on the Road")', () => {
       isApproved: (m: { mdpId: string }) => approved.has(m.mdpId),
       countryOf: (m: { country: string }) => m.country,
       isDown: (m: { mdpId: string }) => down.has(m.mdpId),
+      // 2026-12-09 — new work goes to a hub neither down nor stopped by staff (the owner's S3); none is stopped here.
+      takesNew: (m: { mdpId: string }) => !down.has(m.mdpId),
       throughBinsOf: () => [],
     };
     const id = (t: Town) => `mdp_${t}`;

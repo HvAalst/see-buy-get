@@ -107,7 +107,7 @@ export interface GateNotice {
  * sentence for both cases; the S4 error contract gives us the machine code, so a locked
  * account and a thin wallet get their own words (and their own icons upstream).
  */
-export function gateNotice(agent: Pick<AgentView, 'status' | 'kycRejection'> | null, gate: GateView | null, t: Translate): GateNotice | null {
+export function gateNotice(agent: Pick<AgentView, 'status' | 'kycRejection' | 'stoppedByStaff'> | null, gate: GateView | null, t: Translate): GateNotice | null {
   if (!agent || !gate || gate.ok) return null;
   // COMING (2026-10-25): approved before its country opened. Nothing to put right — only the day to wait for, and it is told.
   if (gate.code === 'COUNTRY_NOT_OPEN') return { tone: 'info', title: t('agent.logic.gateNotOpenTitle'), detail: t('agent.logic.gateNotOpenDetail') };
@@ -115,6 +115,12 @@ export function gateNotice(agent: Pick<AgentView, 'status' | 'kycRejection'> | n
   if (gate.code === 'ID_HELD') return { tone: 'danger', title: t('agent.logic.gateIdHeldTitle'), detail: t('agent.logic.gateIdHeldDetail') };
   // Round 40 — the trading licence lapsed and the grace is over: the same, and what ends it is the renewed licence.
   if (gate.code === 'LICENCE_LAPSED') return { tone: 'danger', title: t('agent.logic.gateLicenceTitle'), detail: t('agent.logic.gateLicenceDetail') };
+  // 2026-12-09 — stopped by SeeBuyGet staff (the owner's S3): why, in staff's own words — never who. A hub's counter whose hub was
+  // stopped holds no stop of its own: it is told so, and the hub's own app says why.
+  if (gate.code === 'SHOP_STOPPED') {
+    const why = agent.stoppedByStaff?.reason;
+    return { tone: 'danger', title: t('agent.logic.gateStoppedTitle'), detail: why ? t('agent.logic.gateStoppedDetail', { reason: why }) : t('agent.logic.gateHubStoppedDetail') };
+  }
   // NOT YET THROUGH THE DOOR IS NOT "LOCKED". A new shop was shown "Account locked — top up your wallet to start
   // accepting parcels AGAIN" under the request for its papers: money asked for before anybody had agreed to anything,
   // in words for a shop that had been open. What it is waiting on is said once, by papersStep.

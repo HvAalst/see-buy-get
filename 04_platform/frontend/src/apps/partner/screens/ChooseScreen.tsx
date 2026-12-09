@@ -2,6 +2,35 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { BrandMark, Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import type { PartnerActions, PartnerState } from '../usePartnerApp';
+import type { PartnerOffice } from '../api';
+
+/**
+ * 2026-12-09 — THE OFFICE TO REACH, as the country published it: its name, and the number and address to ring or write to,
+ * each one tap away. Nothing is shown that the country did not give.
+ */
+export function OfficeLine({ office }: { office: PartnerOffice }) {
+  const t = useT();
+  const dial = office.phone ? `${office.phone.trim().startsWith('+') ? '+' : ''}${office.phone.replace(/\D/g, '')}` : '';
+  return (
+    <span class="crow__sub">
+      {t('partner.app.choose.office', { office: office.company })}
+      {office.phone ? (
+        <>
+          {' · '}
+          <a href={`tel:${dial}`}>{office.phone}</a>
+        </>
+      ) : null}
+      {office.email ? (
+        <>
+          {' · '}
+          <a href={`mailto:${office.email}`}>{office.email}</a>
+        </>
+      ) : null}
+      {office.address ? ` · ${office.address}` : null}
+      {office.hours ? ` · ${office.hours}` : null}
+    </span>
+  );
+}
 
 /**
  * 2026-11-20 — THE PARTNERS A PERSON IS IN, AND THOSE THEY ARE ASKED TO JOIN (the payments plan, 3c). Only SeeBuyGet's staff
@@ -33,7 +62,7 @@ export function ChooseScreen({ state, actions }: { state: PartnerState; actions:
         {invited.length ? (
           <section>
             <h2 class="cons__panelt">{t('partner.app.choose.invitedTitle')}</h2>
-            <Listing rows={invited} words={(m) => [m.name, m.invitedBy, m.country]}>
+            <Listing rows={invited} words={(m) => [m.name, m.country, m.office?.company ?? '']}>
               {(shown) => (
             <div class="crows">
               {shown.map((m) => (
@@ -42,7 +71,9 @@ export function ChooseScreen({ state, actions }: { state: PartnerState; actions:
                     <span class="crow__top">
                       <span class="crow__name">{m.name}</span>
                     </span>
-                    <span class="crow__sub">{t('partner.app.choose.invitedBy', { who: m.invitedBy, country: m.country })}</span>
+                    {/* 2026-12-09 (the owner) — "SeeBuyGet staff", and the office of the country: never who of our staff. */}
+                    <span class="crow__sub">{t('partner.app.choose.invitedByStaff', { country: m.country })}</span>
+                    {m.office ? <OfficeLine office={m.office} /> : null}
                   </span>
                   <span class="crow__tail pa-choose__acts">
                     <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={state.busy} onClick={() => void actions.accept(m.memberId)}>

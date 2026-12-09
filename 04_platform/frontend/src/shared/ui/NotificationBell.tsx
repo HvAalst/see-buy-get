@@ -75,6 +75,8 @@ const KIND_ICON: Record<string, IconName> = {
   papers_checked: 'check',
   // 2026-12-07 — SeeBuyGet staff stopped a fleet from taking new work, or let it work again (W5): to its office and its drivers.
   fleet_stop: 'block',
+  // 2026-12-09 — SeeBuyGet staff stopped a shop or a hub from taking new work, or let it work again (the owner's S3): to the place.
+  site_stop: 'block',
   // A day on the driver's roster changed: put on it, or taken off.
   driver_roster: 'clock',
   // A parcel past the time it was promised, still on its way.
@@ -168,8 +170,8 @@ const KIND_ICON: Record<string, IconName> = {
 /** 2026-12-07 — the icon a notice is drawn with: its kind's own, else the bell (exported so a kind's icon is tested, W5). */
 export const kindIcon = (kind: string): IconName => (Object.prototype.hasOwnProperty.call(KIND_ICON, kind) ? KIND_ICON[kind] : 'bell');
 
-/** The kinds whose notices say whether they are a stop or its lift (data.stopped): a fleet's, and a driver's. */
-const STOP_KINDS: ReadonlySet<string> = new Set(['fleet_stop', 'driver_pass']);
+/** The kinds whose notices say whether they are a stop or its lift (data.stopped): a fleet's, a driver's, a shop's or a hub's. */
+const STOP_KINDS: ReadonlySet<string> = new Set(['fleet_stop', 'driver_pass', 'site_stop']);
 
 /** 2026-12-07 — the icon of one notice: a stop lifted is drawn with a tick, not the stop's own sign, as the server says which it
  * is (data.stopped false) — a fleet's (the second review of W5), and a driver's (the third). Every other notice is drawn by its

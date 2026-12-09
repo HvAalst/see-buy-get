@@ -34,7 +34,7 @@ import { EMPTY_CORRIDOR_FORM, corridorName, type CorridorForm, type CorridorRow,
 import type { DisputeReportRow, ReportRow } from './reports';
 import { EMPTY_COUNTRY_FORM, newCountryCode, overridesOf, takesGoods, testersOnlyToSend, type CatalogueCountry, type InterestCountry, type NewCountryForm, type PresenceLevel, type PresenceProposalRow, type PresenceRow } from './presence';
 import type { ExpiringItem } from './company';
-import type { AgentRow, CoverageCounts, FlagRow, HubRow } from './network';
+import type { AgentRow, CoverageCounts, FlagRow, HubRow, SiteStaffStep } from './network';
 import { setPickedCountry } from '../../lib/sbg/pickedCountry';
 import { keepPick, restoredPick } from './staffCountries';
 import { runSummary, type FundingAction, type FundingRow, type HeldRow, type MorningRun, type PayoutAction, type PayoutRow, type RunResult, type UnmatchedRow } from './settlement';
@@ -514,6 +514,15 @@ export interface TowerActions {
   letFleetWorkAgain(did: string, reason: string, name: string, stoppedAt?: string): Promise<SbgError | null>;
   /** 2026-12-07 — a fleet's staff history, newest first, asked when its History is opened and held by that row (W5). */
   fleetStaffHistory(did: string): Promise<FleetStaffStep[] | SbgError | null>;
+  /**
+   * 2026-12-09 — a shop or a hub stopped by one of us, or let work again, each with why, which the place is shown (the owner's S3,
+   * the same stop as a fleet's). The refusal comes back to the row; done, the row's list is read again by the row's screen.
+   */
+  stopSite(kind: 'shop' | 'hub', id: string, reason: string): Promise<SbgError | null>;
+  /** 2026-12-09 — `stoppedAt`: the stop the row showed, so a stop made again since is refused, not lifted (as a fleet's). */
+  letSiteWorkAgain(kind: 'shop' | 'hub', id: string, reason: string, stoppedAt?: string): Promise<SbgError | null>;
+  /** 2026-12-09 — a shop's or a hub's staff history, newest first, asked when its History is opened and held by that row (S3). */
+  siteStaffHistory(kind: 'shop' | 'hub', id: string): Promise<SiteStaffStep[] | SbgError | null>;
   runPayouts(): Promise<void>;
   movePayout(payoutId: string, action: PayoutAction, reason?: string, providerRef?: string): Promise<void>;
   /** Move one funding request along. the provider reference is what a confirmation cannot do without. */
@@ -2274,6 +2283,28 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const { data, error } = await client.api.fleetStaffHistory(did);
         if (error) return error;
         return narrow<{ items?: FleetStaffStep[] }>(data)?.items ?? [];
+      },
+      stopSite: async (kind: 'shop' | 'hub', id: string, reason: string): Promise<SbgError | null> => {
+        const client = clientRef.current;
+        if (!client) return null;
+        const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
+        const { error } = kind === 'shop' ? await client.api.stopShop(id, { reason, ...by }) : await client.api.stopHub(id, { reason, ...by });
+        return error ?? null;
+      },
+      letSiteWorkAgain: async (kind: 'shop' | 'hub', id: string, reason: string, stoppedAt?: string): Promise<SbgError | null> => {
+        const client = clientRef.current;
+        if (!client) return null;
+        const body = { reason, ...(stateRef.current.who?.name ? { by: stateRef.current.who.name } : {}), ...(stoppedAt ? { stoppedAt } : {}) };
+        const { error } = kind === 'shop' ? await client.api.letShopWorkAgain(id, body) : await client.api.letHubWorkAgain(id, body);
+        return error ?? null;
+      },
+      // 2026-12-09 — read for the row whose History is open, and handed to it: one place's, never a list kept for all (S3).
+      siteStaffHistory: async (kind: 'shop' | 'hub', id: string): Promise<SiteStaffStep[] | SbgError | null> => {
+        const client = clientRef.current;
+        if (!client) return null;
+        const { data, error } = kind === 'shop' ? await client.api.shopStaffHistory(id) : await client.api.hubStaffHistory(id);
+        if (error) return error;
+        return narrow<{ items?: SiteStaffStep[] }>(data)?.items ?? [];
       },
       addAdmin: async (entityId: string, email: string, name: string) => {
         const client = clientRef.current;

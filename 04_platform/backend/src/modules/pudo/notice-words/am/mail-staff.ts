@@ -14,6 +14,10 @@ export const AM_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.company-admin-added.warnTitle': 'ይህን አልጠበቁም?',
   'mail.company-admin-added.warnText': 'ለ{addedBy} ወይም ለሌላ የ{company} አስተዳዳሪ ይንገሩ። አንድ ሰው እስኪገባ ድረስ ምንም አይሆንም።',
   'mail.company-admin-added.reason': 'ይህን ኢሜይል የሚደርስዎት ለዚህ አድራሻ የአስተዳዳሪ መግቢያ ስለተፈጠረ ነው።',
+  'mail.company-admin-added.preheaderStaff': 'የ SeeBuyGet ሠራተኞች የ{company} አስተዳዳሪ አድርገውዎታል።',
+  'mail.company-admin-added.ledeStaff': 'የ SeeBuyGet ሠራተኞች እርስዎን፣ {name}ን፣ የ{company} አስተዳዳሪ አድርገው ጨምረዋል። ኩባንያው የሚያስከፍለውን ማየትና መቀየር ይችላሉ፤ የሚያደርጉት እያንዳንዱ ለውጥ በስምዎ ተመዝግቦ ይቀመጣል።',
+  'mail.company-admin-added.warnTextStaff': 'ለሌላ የ{company} አስተዳዳሪ ወይም ከታች ላለው የ SeeBuyGet ቢሮ ይንገሩ። አንድ ሰው እስኪገባ ድረስ ምንም አይሆንም።',
+  'mail.company-admin-added.warnTextStaffNoOffice': 'ለሌላ የ{company} አስተዳዳሪ ይንገሩ፣ ወይም በእገዛው በኩል ለ SeeBuyGet ይጻፉ። አንድ ሰው እስኪገባ ድረስ ምንም አይሆንም።',
 
   'mail.staff-account-added.subject': 'የ SeeBuyGet የሠራተኛ መግቢያዎ',
   'mail.staff-account-added.preheader': '{addedBy} የኔትወርክ ሠራተኛ መለያ ሠርቶልዎታል።',
@@ -77,6 +81,18 @@ export const AM_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.access-removed.warnTitle': 'ስህተት ይመስልዎታል?',
   'mail.access-removed.warnText': 'ከ{removedBy} ጋር ይነጋገሩ። መዳረሻውን መልሶ መስጠት የሚችለው አሁንም መዳረሻ ያለው ሰው ብቻ ነው።',
   'mail.access-removed.reason': 'ይህን ኢሜይል የሚደርስዎት ለዚህ አድራሻ የ SeeBuyGet መግቢያ ስለተወገደ ነው።',
+  'mail.access-removed.preheaderStaff': 'የ SeeBuyGet ሠራተኞች የእርስዎን {what} አስወግደዋል።',
+  'mail.access-removed.ledeStaff': 'የ SeeBuyGet ሠራተኞች በ{when} የእርስዎን {what} አስወግደዋል። በ{email} ከእንግዲህ መግባት አይችሉም፤ ክፍት የነበረ ማንኛውም ክፍለ ጊዜም አብቅቷል።',
+  'mail.access-removed.warnTextStaff': 'ከታች ካለው የ SeeBuyGet ቢሮ ጋር ይነጋገሩ። መዳረሻውን መልሶ መስጠት የሚችለው አሁንም መዳረሻ ያለው ሰው ብቻ ነው።',
+  'mail.access-removed.warnTextStaffNoOffice': 'በእገዛው በኩል ለ SeeBuyGet ይጻፉ። መዳረሻውን መልሶ መስጠት የሚችለው አሁንም መዳረሻ ያለው ሰው ብቻ ነው።',
+
+  // 2026-12-09 — the office of the country, where SeeBuyGet staff did it (the owner: never a name of staff)
+  'mail.office.intro': 'SeeBuyGetን የሚያገኙበት፦',
+  'mail.office.name': 'ቢሮ',
+  'mail.office.phone': 'ስልክ',
+  'mail.office.email': 'ኢሜይል',
+  'mail.office.address': 'አድራሻ',
+  'mail.office.hours': 'የሥራ ሰዓት',
 
   'mail.trail-head.subject': 'የ SeeBuyGet ዱካ፣ {date}፦ ማያያዣ {height}',
   'mail.trail-head.preheader': 'ይህን ኢሜይል ያስቀምጡ። በኋላ ከመዝገቦቻችን ጋር ይፈተሻል፤ አሁን ምንም ማድረግ አያስፈልግም።',

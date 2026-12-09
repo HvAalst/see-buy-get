@@ -109,6 +109,9 @@ export const enAgent = {
   'agent.logic.gateLicenceTitle': 'No new parcel can be started here',
   'agent.logic.gateLicenceDetail':
     'Your trading licence has lapsed and its 14 days’ grace are over. Nobody can choose your shop for a new parcel, and a walk-up cannot be taken in. Parcels already booked to be handed in here, and everything on your shelf, go on as usual. Send the renewed licence from the home screen: new parcels start again once SeeBuyGet has recorded it.',
+  'agent.logic.gateStoppedTitle': 'SeeBuyGet staff stopped new parcels here',
+  'agent.logic.gateStoppedDetail': 'They wrote: “{reason}” Nobody can choose your shop for a new parcel, and a walk-up cannot be taken in. Parcels already booked to be handed in here, and everything on your shelf, go on as usual. New parcels start again once staff let your shop work again; you are told then. To answer, write to SeeBuyGet from the help.',
+  'agent.logic.gateHubStoppedDetail': 'SeeBuyGet staff stopped the hub this counter belongs to. A walk-up cannot be taken in here. Parcels already booked to be handed in here, and everything on the shelf, go on as usual. The hub’s own app says why.',
   'agent.logic.gateLowTitle': 'Wallet is low',
   'agent.logic.gateLowShortfall': 'Top up at least {amount} to keep accepting parcels.',
   'agent.logic.gateLowDetail': 'Top up to keep accepting parcels.',

@@ -106,11 +106,25 @@ describe('the partners a person is in', () => {
   const actions = { accept: () => undefined, decline: () => undefined, open: () => undefined, signOut: () => undefined } as never;
 
   it('an invitation to answer, a company to open', () => {
-    const html = renderToString(<ChooseScreen state={state([{ memberId: 'pm_1', entityId: 'p1', name: 'Addis Courier PLC', country: 'ET', state: 'invited', invitedBy: 'Amina Otieno' }, { memberId: 'pm_2', entityId: 'p2', name: 'Hawassa Express', country: 'ET', state: 'joined', invitedBy: 'Amina Otieno' }])} actions={actions} />);
+    const html = renderToString(<ChooseScreen state={state([{ memberId: 'pm_1', entityId: 'p1', name: 'Addis Courier PLC', country: 'ET', state: 'invited' }, { memberId: 'pm_2', entityId: 'p2', name: 'Hawassa Express', country: 'ET', state: 'joined' }])} actions={actions} />);
     expect(html).toContain('You are asked to join');
-    expect(html).toContain('Amina Otieno added you · ET');
+    expect(html).toContain('SeeBuyGet staff added you · ET');
     expect(html).toContain('>Join<');
     expect(html).toContain('Hawassa Express');
+    // The country gave no way to reach its office: no office line, nothing made up.
+    expect(html).not.toContain('Your SeeBuyGet office');
+  });
+
+  it('an invitation says “SeeBuyGet staff” and the office of the country — its number and address one tap away, never a staff name', () => {
+    // 2026-12-09 (the owner): who of our staff added them is never said; the office the country published is.
+    const office = { company: 'SeeBuyGet Ethiopia', phone: '+251 11 555 0100', email: 'office@sbg-et.example', address: 'Bole Road, Addis Ababa', hours: 'Mon–Fri 08:30–17:00' };
+    const html = renderToString(<ChooseScreen state={state([{ memberId: 'pm_1', entityId: 'p1', name: 'Addis Courier PLC', country: 'ET', state: 'invited', office }])} actions={actions} />);
+    expect(html).toContain('SeeBuyGet staff added you · ET');
+    expect(html).toContain('Your SeeBuyGet office: SeeBuyGet Ethiopia');
+    expect(html).toContain('href="tel:+251115550100"');
+    expect(html).toContain('href="mailto:office@sbg-et.example"');
+    expect(html).toContain('Bole Road, Addis Ababa');
+    expect(html).toContain('Mon–Fri 08:30–17:00');
   });
 
   it('in none yet: who adds them, and the number to give', () => {
@@ -118,7 +132,7 @@ describe('the partners a person is in', () => {
   });
 
   it('opens by itself only when there is nothing to answer and one company to open', () => {
-    const m = (state: 'invited' | 'joined', entityId: string) => ({ memberId: entityId, entityId, name: entityId, country: 'ET', state, invitedBy: 'x' });
+    const m = (state: 'invited' | 'joined', entityId: string) => ({ memberId: entityId, entityId, name: entityId, country: 'ET', state });
     expect(openOnArrival([m('joined', 'p1')], null)).toBe('p1');
     expect(openOnArrival([m('joined', 'p1'), m('joined', 'p2')], null)).toBeNull();
     expect(openOnArrival([m('joined', 'p1'), m('joined', 'p2')], 'p2')).toBe('p2');

@@ -12,6 +12,7 @@ import type { RoadRouteRef } from './border-routes.types';
 import { UnitHold } from './tamper.types';
 import { ApiHideProperty } from '@nestjs/swagger';
 import type { Said } from './notice-words/say';
+import { SiteStop } from './site-stop';
 
 /** A map pin. Named (not an inline literal) so it is one reusable schema in the contract. */
 export class GeoPoint {
@@ -94,6 +95,12 @@ export class Agent {
    * record; what is on the shelf is still collected.
    */
   idHold?: { reference: string; at: string };
+  /**
+   * 2026-12-09 — STOPPED BY SEEBUYGET STAFF (the owner's S3; site-stop.ts): no new parcel is taken in at its counter and no new
+   * booking names it; its shelf is handed out and collected, its bags go out, and parcels booked before go on. Its status stays
+   * ACTIVE. The shop reads why; who stopped it is kept in its staff history (AgentService.staffHistory), never here.
+   */
+  stoppedByStaff?: SiteStop;
   zone: string;
   /** The country this shop stands in (ISO-3166 alpha-2). It decides which sister contracts it, and a
    *  journey that leaves it crosses a border. Absent on every pre-slice record, which reads as this
@@ -667,6 +674,12 @@ export class Mdp {
   counter?: { agentDid: string; openedAt: string; stoppedAt?: string };
   /** 2026-11-11 — DOWN, as the hub or staff said (ISO 28000 gap 12): nothing is sent to it until it is open again or `until` passes. */
   down?: HubDown;
+  /**
+   * 2026-12-09 — STOPPED BY SEEBUYGET STAFF (the owner's S3; site-stop.ts), which is not `down`: no new bag is sent to it and no
+   * new booking goes through it; bags on its floor are sorted and go out, and bags already on their way to it are still brought.
+   * It stays approved. The hub reads why; who stopped it is kept in its staff history (MdpService.staffHistory), never here.
+   */
+  stoppedByStaff?: SiteStop;
   /** When its owner last said them. */
   spaceSaidAt?: string;
   /**

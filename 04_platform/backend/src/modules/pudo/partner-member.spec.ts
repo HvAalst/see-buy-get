@@ -17,6 +17,7 @@ import { LEDGER_ADAPTER } from '../../foundation/ledger/ledger.types';
 import { PersonService } from './person.service';
 import { MediaService } from './media.service';
 import { PartnerMemberService } from './partner-member.service';
+import { ContactCardService } from './contact-card.service';
 import { NotificationService } from './notification.service';
 import { OutboxPushSender } from './push-sender';
 import { PartnerAppController } from './partner-app.controller';
@@ -36,14 +37,16 @@ describe('a partner’s own people', () => {
   let persons: PersonService;
   let entities: EntityService;
   let auth: AuthService;
+  let contacts: ContactCardService;
   let partnerId: string;
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [PartnerMemberService, PersonService, MediaService, AuthService, DidService, EntityService, IdentityVault, OperationalStore, FieldEncryption, EventBus, LedgerService, { provide: LEDGER_ADAPTER, useClass: InMemoryLedgerAdapter }],
+      providers: [PartnerMemberService, ContactCardService, PersonService, MediaService, AuthService, DidService, EntityService, IdentityVault, OperationalStore, FieldEncryption, EventBus, LedgerService, { provide: LEDGER_ADAPTER, useClass: InMemoryLedgerAdapter }],
     }).compile();
     entities = moduleRef.get(EntityService);
     entities.seed();
+    contacts = moduleRef.get(ContactCardService);
     members = moduleRef.get(PartnerMemberService);
     persons = moduleRef.get(PersonService);
     auth = moduleRef.get(AuthService);
@@ -79,7 +82,9 @@ describe('a partner’s own people', () => {
     const { memberId } = members.invite(partnerId, { phone: selam.phone, name: 'Selam Tesfaye' }, 'Amina Otieno');
     expect(members.mine(stranger.personDid)).toEqual([]);
     expect(() => members.accept(stranger.personDid, memberId)).toThrow(/No such invitation/);
-    expect(members.mine(selam.personDid)).toMatchObject([{ memberId, entityId: partnerId, state: 'invited', invitedBy: 'Amina Otieno' }]);
+    expect(members.mine(selam.personDid)).toMatchObject([{ memberId, entityId: partnerId, state: 'invited' }]);
+    // 2026-12-09 (the owner) — the person reads "SeeBuyGet staff", never the name of who of our staff added them.
+    expect(JSON.stringify(members.mine(selam.personDid))).not.toContain('Amina');
     // Not in it yet: no session.
     expect(() => members.session(selam.personDid, partnerId)).toThrow(/No such partner/);
     expect(members.accept(selam.personDid, memberId)).toMatchObject({ state: 'joined' });
@@ -88,6 +93,29 @@ describe('a partner’s own people', () => {
     expect(members.me(actor)).toMatchObject({ entityId: partnerId, country: 'UG', currency: 'UGX', memberName: 'Selam Tesfaye' });
     // 2026-11-26 — and its own inbox, the Partner app's bell (partner-bell.spec.ts).
     expect(ROLE_SCOPES.partner).toEqual(['partner:read:own', 'notification:manage:self']);
+  });
+
+  it('an invitation says "SeeBuyGet staff" with the office of the partner’s country, as that country published it — never a name of staff', () => {
+    // The owner, 2026-12-09: the person reads who to reach, read now from the country's own card (never copied), and no person.
+    const kePartner = entities.createCompany({ kind: 'partner', jurisdiction: 'KE', name: `Nairobi Courier ${(seq += 1)}` }, 'Amina').entityId;
+    contacts.set('sbg-ke', { contactName: 'Grace Wanjiku', phone: '+254 20 765 4321', email: 'office@sbg-ke.example', address: 'Mombasa Road, Nairobi', hours: 'Mon–Fri 08:00–17:00' }, 'Amina Otieno');
+    const wanjiru = aPerson();
+    members.invite(kePartner, { phone: wanjiru.phone, name: 'Wanjiru Kamau' }, 'Amina Otieno');
+    const [invited] = members.mine(wanjiru.personDid);
+    expect(invited).toMatchObject({ entityId: kePartner, state: 'invited', office: { company: 'SeeBuyGet Kenya', phone: '+254 20 765 4321', email: 'office@sbg-ke.example', address: 'Mombasa Road, Nairobi', hours: 'Mon–Fri 08:00–17:00' } });
+    expect(invited).not.toHaveProperty('invitedBy');
+    expect(JSON.stringify(invited)).not.toMatch(/Amina|Grace/);
+    // The country changes its card: the invitation reads the new one at once.
+    contacts.set('sbg-ke', { phone: '+254 20 111 2222' }, 'Amina Otieno');
+    expect(members.mine(wanjiru.personDid)[0].office?.phone).toBe('+254 20 111 2222');
+    // A country with no office of ours (Uganda here), or one that gave no way to reach it: no office line, nothing invented.
+    const selam = aPerson();
+    members.invite(partnerId, { phone: selam.phone, name: 'Selam Tesfaye' }, 'Amina Otieno');
+    expect(members.mine(selam.personDid)[0]).not.toHaveProperty('office');
+    contacts.set('sbg-ke', { phone: '', email: '', address: '' }, 'Amina Otieno');
+    expect(members.mine(wanjiru.personDid)[0]).not.toHaveProperty('office');
+    // Our staff still read who added them.
+    expect(members.membersOf(kePartner)).toMatchObject([{ name: 'Wanjiru Kamau', invitedBy: 'Amina Otieno' }]);
   });
 
   it('taken out by our staff: from the next request, nothing more — and kept on the record, by name', () => {

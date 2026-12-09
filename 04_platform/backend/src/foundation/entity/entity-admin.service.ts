@@ -10,6 +10,14 @@ import { passwordProblem } from '../auth/password-rules';
 import { AccessToken } from '../auth/auth.types';
 import { EntityService } from './entity.service';
 import { EntityAdmin, EntityAdminView } from './entity.types';
+import type { ByStaff } from '../mail/mail.staff';
+
+/** Who added or took away a login: a company's administrator by name, or SeeBuyGet staff with their country's office. */
+export type DoneBy = SayValue | { byStaff: ByStaff };
+
+export function isByStaff(by: DoneBy): by is { byStaff: ByStaff } {
+  return typeof by === 'object' && by !== null && 'byStaff' in by;
+}
 
 /**
  * The people who administer a COMPANY — a sister, or the group itself.
@@ -58,7 +66,9 @@ export class EntityAdminService {
    * and it says what this actually is: temporary, and meant to be changed.
    */
   // 2026-12-09 — with no name given, the mail says "SeeBuyGet staff" in its reader's language (weakness C), never an English default.
-  create(entityId: string, input: { email: string; name: string }, by: SayValue = said('dispatch2.bagClosed.staff')): EntityAdminView & { temporaryPassword: string } {
+  // 2026-12-09 (the owner, S6) — where SeeBuyGet staff made it, `{ byStaff }`: the mail says "SeeBuyGet staff" with the office
+  // of the company's country, never the staff member's name. A company's own administrator is named, as before.
+  create(entityId: string, input: { email: string; name: string }, by: DoneBy = { byStaff: {} }): EntityAdminView & { temporaryPassword: string } {
     const entity = this.entities.get(entityId); // throws NOT_FOUND for an entity that does not exist
     // A customer's business has no administrator logins: its people sign in with their own phone and PIN and are added
     // by its owners. An email-and-password login here would be a way in that skips both, and the check by two of us.
@@ -81,7 +91,7 @@ export class EntityAdminService {
     };
     this.admins.set(email, admin);
     // Told by email that the login exists — never the password, which is handed over in person.
-    void this.mail?.send('company-admin-added', { address: email, name: admin.name }, { name: admin.name, email, company: entity.name, addedBy: by });
+    void this.mail?.send('company-admin-added', { address: email, name: admin.name }, { name: admin.name, email, company: entity.name, ...(isByStaff(by) ? { byStaff: by.byStaff } : { addedBy: by }) });
     return { ...viewOf(admin), temporaryPassword: password };
   }
 
@@ -161,8 +171,9 @@ export class EntityAdminService {
    * Revoke a login. KEPT, not deleted: the record is what makes "who changed this rate in March" still
    * answerable after somebody leaves the company.
    */
-  // 2026-12-09 — with no name given, the mail says who in its reader's language (weakness C).
-  revoke(entityId: string, adminId: string, by: SayValue = said('lines.byCompanyAdministrator')): EntityAdminView {
+  // 2026-12-09 — with no name given, the mail says who in its reader's language (weakness C). Where SeeBuyGet staff took it
+  // away, `{ byStaff }` (the owner, S6): "SeeBuyGet staff" with the office of the country, never a name of staff.
+  revoke(entityId: string, adminId: string, by: DoneBy = said('lines.byCompanyAdministrator')): EntityAdminView {
     const admin = [...this.admins.values()].find((a) => a.adminId === adminId && a.entityId === entityId);
     if (!admin) throw new GlosError('NOT_FOUND', 'No such administrator for this company');
     admin.revokedAt = new Date().toISOString();
@@ -170,7 +181,7 @@ export class EntityAdminService {
     // Revoking a login used to leave its open sessions working for the rest of their ten hours.
     this.auth.revokeAll(adminKey(admin.adminId));
     const company = this.entities.get(admin.entityId).name;
-    void this.mail?.send('access-removed', { address: admin.email, name: admin.name }, { email: admin.email, what: said('mail.access-removed.whatAdmin', { company }), removedBy: by, when: admin.revokedAt! });
+    void this.mail?.send('access-removed', { address: admin.email, name: admin.name }, { email: admin.email, what: said('mail.access-removed.whatAdmin', { company }), when: admin.revokedAt!, ...(isByStaff(by) ? { byStaff: by.byStaff } : { removedBy: by }) });
     return viewOf(admin);
   }
 

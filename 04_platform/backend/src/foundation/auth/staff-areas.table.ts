@@ -1208,6 +1208,13 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/fleet/managers/:did/system/secret': 'none',
   'POST sbg/fleet/managers/:did/system/test': 'none',
   'POST sbg/fleet/managers/:did/work-again': 'vetting',
+  // 2026-12-09 — staff stop a shop or a hub, with why, and let it work again; the stops with who did them (the owner's S3).
+  'POST sbg/agents/:did/stop': 'vetting',
+  'POST sbg/agents/:did/work-again': 'vetting',
+  'GET sbg/agents/:did/staff-history': 'vetting',
+  'POST sbg/mdps/:id/stop': 'vetting',
+  'POST sbg/mdps/:id/work-again': 'vetting',
+  'GET sbg/mdps/:id/staff-history': 'vetting',
   'POST sbg/fleet/papers/sweep': 'vetting',
   'POST sbg/fleet/signups': 'none',
   'POST sbg/fleet/signups/:did/papers': 'none',

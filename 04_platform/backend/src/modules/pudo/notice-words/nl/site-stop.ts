@@ -1,0 +1,25 @@
+import type { EN_SITE_STOP } from '../en/site-stop';
+
+export const NL_SITE_STOP: Record<keyof typeof EN_SITE_STOP, string> = {
+  'refuse.siteStop.namedStaff': 'Hiervoor is je eigen login als medewerker nodig — de gedeelde operatorsleutel kan niet zeggen wie er achter het toetsenbord zit, en de geschiedenis van de plek bij de medewerkers bewaart wie het deed',
+  'refuse.siteStop.stopNeedsWhy': 'Zeg waarom deze plek wordt stilgezet: de plek ziet jouw woorden',
+  'refuse.siteStop.workAgainNeedsWhy': 'Zeg waarom deze plek weer mag werken: de plek ziet jouw woorden',
+  'refuse.siteStop.alreadyStopped': '{name} is al stilgezet',
+  'refuse.siteStop.notStopped': '{name} is niet stilgezet: er is niets op te heffen',
+  'refuse.siteStop.stoppedAgainSince': 'Deze plek is opnieuw stilgezet sinds je de gegevens las, om een reden die je nog niet hebt gezien: lees ze opnieuw voor je het stilzetten opheft',
+  'refuse.siteStop.shopNotWorkingYet': '{shop} werkt nog niet op het netwerk: er is niets stil te zetten',
+  'refuse.siteStop.hubNotWorkingYet': '{hub} is nog niet goedgekeurd op het netwerk: er is niets stil te zetten',
+  'refuse.siteStop.shopStoppedHere': 'Medewerkers van SeeBuyGet hebben deze winkel stilgezet voor nieuwe pakketten. Ze schreven: “{reason}” Pakketten op je plank worden nog steeds meegegeven en opgehaald, en een pakket dat geboekt is om hier te worden afgegeven, wordt nog steeds aangenomen.',
+  'refuse.siteStop.counterHubStopped': 'Medewerkers van SeeBuyGet hebben {hub} stilgezet, en de balie ervan ook: hier wordt geen nieuw pakket aangenomen. Ze schreven: “{reason}” Pakketten op de plank worden nog steeds meegegeven en opgehaald.',
+  'refuse.siteStop.hubNoNewBag': 'Medewerkers van SeeBuyGet hebben {hub} stilgezet voor nieuwe zakken, dus zak {code} kan hier niet worden achtergelaten: hij was niet op weg hierheen. Ze schreven: “{reason}” Zakken die al op weg hierheen zijn, worden nog steeds ontvangen.',
+  'refuse.siteStop.hubNotTaking': '{hub} neemt voorlopig geen nieuwe pakketten aan. Kies een andere hub.',
+  'mdp.bagWaitsStopped.title': 'Zak {code} wacht: geen hub kan hem nu aannemen',
+  'mdp.bagWaitsStopped.body': '{hub} neemt voorlopig geen nieuwe zakken aan, en ook geen andere hub voor {where} kan zak {code} aannemen. Laat hem waar hij is: hij wordt vanzelf weer aan chauffeurs aangeboden als een hub hem kan aannemen, en dan krijg je bericht.',
+  'siteStop.shopStopped.title': 'Medewerkers van SeeBuyGet hebben je winkel stilgezet voor nieuwe pakketten',
+  'siteStop.shopStopped.body': 'Medewerkers schreven: “{reason}” Pakketten op je plank worden nog steeds meegegeven en door chauffeurs opgehaald, en een pakket dat geboekt is om hier te worden afgegeven, wordt nog steeds aangenomen. Er wordt geen nieuw pakket aangenomen en geen nieuwe boeking noemt je winkel, tot medewerkers hem weer laten werken. Wil je antwoorden, schrijf dan naar SeeBuyGet vanuit de hulp.',
+  'siteStop.hubStopped.title': 'Medewerkers van SeeBuyGet hebben je hub stilgezet voor nieuwe zakken',
+  'siteStop.hubStopped.body': 'Medewerkers schreven: “{reason}” De zakken op je vloer worden nog steeds gesorteerd en gaan weg, en een zak die een chauffeur al voor je heeft meegenomen, wordt nog steeds gebracht. Er wordt je geen nieuwe zak gestuurd en er gaat geen nieuwe boeking via je hub, tot medewerkers je hub weer laten werken. Wil je antwoorden, schrijf dan naar SeeBuyGet vanuit de hulp.',
+  'siteStop.shopWorksAgain.title': 'Je winkel kan weer nieuwe pakketten aannemen',
+  'siteStop.hubWorksAgain.title': 'Je hub kan weer nieuwe zakken aannemen',
+  'siteStop.worksAgain.body': 'Medewerkers van SeeBuyGet hebben het stilzetten opgeheven. Ze schreven: “{reason}”',
+};

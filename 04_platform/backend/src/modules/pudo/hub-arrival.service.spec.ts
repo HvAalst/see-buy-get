@@ -24,7 +24,7 @@ describe('a hub’s arrivals, on the hub’s own clock', () => {
   };
   const service = (contacts?: HubContactService) =>
     new HubArrivalService(
-      { working: () => hub, require: () => hub, countryOf: () => 'KE' } as unknown as MdpService,
+      { working: () => hub, require: () => hub, isStopped: () => false, countryOf: () => 'KE' } as unknown as MdpService,
       {
         get: (id: string) => {
           const p = parcels.get(id);
@@ -79,7 +79,7 @@ describe('a hub’s arrivals, on the hub’s own clock', () => {
     parcel('PUD-LATE');
     expect(book(svc, 'PUD-LATE', '2026-10-27')).toMatchObject({ state: 'expected', today: true });
     const later = new HubArrivalService(
-      { working: () => hub, require: () => hub, countryOf: () => 'KE' } as unknown as MdpService,
+      { working: () => hub, require: () => hub, isStopped: () => false, countryOf: () => 'KE' } as unknown as MdpService,
       { get: (id: string) => parcels.get(id), list: () => [...parcels.values()] } as unknown as ParcelService,
       { get: () => ({ vendorId: 'v_1', name: 'Bulk Store', did: 'did:store:1' }) } as unknown as VendorService,
       {} as RoutingService,
@@ -164,7 +164,7 @@ describe('a hub’s arrivals, on the hub’s own clock', () => {
     let funds = 1000;
     const withFee = () =>
       new HubArrivalService(
-        { working: () => hub, require: () => hub, countryOf: () => 'KE', currencyOf: () => 'KES', entityIdOrNone: () => 'ke' } as unknown as MdpService,
+        { working: () => hub, require: () => hub, isStopped: () => false, countryOf: () => 'KE', currencyOf: () => 'KES', entityIdOrNone: () => 'ke' } as unknown as MdpService,
         { get: (id: string) => parcels.get(id), list: () => [...parcels.values()] } as unknown as ParcelService,
         {
           get: () => ({ vendorId: 'v_1', name: 'Bulk Store', did: 'did:store:1', country: 'KE' }),

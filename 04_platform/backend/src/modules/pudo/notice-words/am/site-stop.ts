@@ -1,0 +1,25 @@
+import type { EN_SITE_STOP } from '../en/site-stop';
+
+export const AM_SITE_STOP: Record<keyof typeof EN_SITE_STOP, string> = {
+  'refuse.siteStop.namedStaff': 'ይህ የራስዎን የሠራተኛ መግቢያ ይፈልጋል — የጋራው የኦፕሬተር ቁልፍ በቁልፍ ሰሌዳው ላይ ማን እንዳለ ሊናገር አይችልም፣ የቦታው የሠራተኞች ታሪክም ማን እንዳደረገው ይይዛል',
+  'refuse.siteStop.stopNeedsWhy': 'ይህ ቦታ ለምን እንደሚቆም ይግለጹ፦ ቦታው ቃላትዎን ያያል',
+  'refuse.siteStop.workAgainNeedsWhy': 'ይህ ቦታ ለምን እንደገና መሥራት እንደሚችል ይግለጹ፦ ቦታው ቃላትዎን ያያል',
+  'refuse.siteStop.alreadyStopped': '{name} አስቀድሞ ቆሟል',
+  'refuse.siteStop.notStopped': '{name} አልቆመም፦ የሚነሳ ነገር የለም',
+  'refuse.siteStop.stoppedAgainSince': 'ይህ ቦታ መረጃውን ካነበቡ በኋላ ባላዩት ምክንያት እንደገና ቆሟል፦ ማቆሙን ከማንሳትዎ በፊት እንደገና ያንብቡት',
+  'refuse.siteStop.shopNotWorkingYet': '{shop} በአውታረ መረቡ ላይ ገና እየሠራ አይደለም፦ የሚቆም ነገር የለም',
+  'refuse.siteStop.hubNotWorkingYet': '{hub} በአውታረ መረቡ ላይ ገና አልጸደቀም፦ የሚቆም ነገር የለም',
+  'refuse.siteStop.shopStoppedHere': 'የSeeBuyGet ሠራተኞች ይህን ሱቅ አዲስ ጥቅሎችን ከመቀበል አቁመዋል። እንዲህ ጽፈዋል፦ “{reason}” በመደርደሪያዎ ላይ ያሉ ጥቅሎች አሁንም ይሰጣሉ ይሰበሰባሉም፣ እዚህ እንዲሰጥ የተያዘ ጥቅልም አሁንም ይቀበላል።',
+  'refuse.siteStop.counterHubStopped': 'የSeeBuyGet ሠራተኞች {hub}ን ከቆጣሪው ጋር አቁመዋል፦ እዚህ አዲስ ጥቅል አይቀበልም። እንዲህ ጽፈዋል፦ “{reason}” በመደርደሪያው ላይ ያሉ ጥቅሎች አሁንም ይሰጣሉ ይሰበሰባሉም።',
+  'refuse.siteStop.hubNoNewBag': 'የSeeBuyGet ሠራተኞች {hub}ን አዲስ ከረጢቶችን ከመቀበል አቁመዋል፣ ስለዚህ ከረጢት {code} እዚህ ሊቀመጥ አይችልም፦ ወደዚህ እየመጣ አልነበረም። እንዲህ ጽፈዋል፦ “{reason}” ወደዚህ እየመጡ ያሉ ከረጢቶች አሁንም ይቀበላሉ።',
+  'refuse.siteStop.hubNotTaking': '{hub} ለጊዜው አዲስ ጥቅሎችን አይቀበልም። ሌላ ማዕከል ይምረጡ።',
+  'mdp.bagWaitsStopped.title': 'ከረጢት {code} ይጠብቃል፦ አሁን ሊቀበለው የሚችል ማዕከል የለም',
+  'mdp.bagWaitsStopped.body': '{hub} ለጊዜው አዲስ ከረጢቶችን አይቀበልም፣ ለ{where} ሌላ ማዕከልም ከረጢት {code}ን ሊቀበል አይችልም። ባለበት ያቆዩት፦ ማዕከል ሊቀበለው ሲችል በራሱ እንደገና ለሾፌሮች ይቀርባል፣ ያኔም ይነገርዎታል።',
+  'siteStop.shopStopped.title': 'የSeeBuyGet ሠራተኞች ሱቅዎን አዲስ ጥቅሎችን ከመቀበል አቁመዋል',
+  'siteStop.shopStopped.body': 'ሠራተኞች እንዲህ ጽፈዋል፦ “{reason}” በመደርደሪያዎ ላይ ያሉ ጥቅሎች አሁንም ይሰጣሉ፣ በሾፌሮችም ይሰበሰባሉ፤ እዚህ እንዲሰጥ የተያዘ ጥቅልም አሁንም ይቀበላል። ሠራተኞች ሱቅዎ እንደገና እንዲሠራ እስኪፈቅዱ ድረስ አዲስ ጥቅል አይቀበልም፣ ሱቅዎንም የሚጠቅስ አዲስ ቦታ ማስያዝ የለም። መልስ ለመስጠት ከእገዛው ለSeeBuyGet ይጻፉ።',
+  'siteStop.hubStopped.title': 'የSeeBuyGet ሠራተኞች ማዕከልዎን አዲስ ከረጢቶችን ከመቀበል አቁመዋል',
+  'siteStop.hubStopped.body': 'ሠራተኞች እንዲህ ጽፈዋል፦ “{reason}” መሬትዎ ላይ ያሉ ከረጢቶች አሁንም ይደረደራሉ ይወጣሉም፣ ሾፌር አስቀድሞ ለእርስዎ የወሰደው ከረጢትም አሁንም ይመጣል። ሠራተኞች ማዕከልዎ እንደገና እንዲሠራ እስኪፈቅዱ ድረስ አዲስ ከረጢት አይላክልዎትም፣ አዲስ ቦታ ማስያዝም በእርስዎ በኩል አያልፍም። መልስ ለመስጠት ከእገዛው ለSeeBuyGet ይጻፉ።',
+  'siteStop.shopWorksAgain.title': 'ሱቅዎ እንደገና አዲስ ጥቅሎችን መቀበል ይችላል',
+  'siteStop.hubWorksAgain.title': 'ማዕከልዎ እንደገና አዲስ ከረጢቶችን መቀበል ይችላል',
+  'siteStop.worksAgain.body': 'የSeeBuyGet ሠራተኞች ማቆሙን አንስተዋል። እንዲህ ጽፈዋል፦ “{reason}”',
+};

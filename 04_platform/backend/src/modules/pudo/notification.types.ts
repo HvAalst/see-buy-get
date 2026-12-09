@@ -379,6 +379,8 @@ export const NOTIFICATION_KINDS = [
    * its drivers, with the fleet's name only. Never who did it.
    */
   'fleet_stop',
+  /** 2026-12-09 — SeeBuyGet staff stopped a shop or a hub from taking new work, or let it work again (S3): to the place, with why. */
+  'site_stop',
   /**
    * 2026-12-05 — to a member of staff, while their console may be closed: what waits on them (staff-notice.service.ts). A
    * critical case nobody has taken and a decision waiting for a second person at once; the rest at most once an hour and

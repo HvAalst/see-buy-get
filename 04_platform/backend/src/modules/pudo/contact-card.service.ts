@@ -6,6 +6,7 @@ import { refused } from './notice-words/refuse';
 import { day as dayShown, said, type Said, type SayValue } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
 import { contactShown } from './import-shown';
+import type { MailOffice } from '../../foundation/mail/mail.staff';
 
 /**
  * HOW TO REACH A COMPANY — their own entry, written by them, changed by them.
@@ -370,5 +371,27 @@ export class ContactCardService {
   reachable(entityId: string): boolean {
     const card = this.cards.get(entityId);
     return Boolean(card?.phone || card?.phoneAlt || card?.email || card?.website || card?.address);
+  }
+
+  /**
+   * 2026-12-09 — THE SEEBUYGET OFFICE OF A COUNTRY, for whatever says "SeeBuyGet staff" in place of a staff member's name
+   * (the owner, S6): the country's sister company and what it published on its own card, read now and never copied
+   * (rule: a country sets its own). No person's name — the card's "ask for" is left out. Undefined where the country has
+   * no sister company yet, or its card gives no phone, email or address: the reader is then told to write from the help,
+   * and nothing is invented.
+   */
+  officeOf(country: string | undefined): MailOffice | undefined {
+    const sister = this.entities.forJurisdiction(country);
+    if (!sister) return undefined;
+    const card = this.of(sister.entityId);
+    const phone = card?.phone || card?.phoneAlt;
+    if (!card || (!phone && !card.email && !card.address)) return undefined;
+    return {
+      company: sister.name,
+      ...(phone ? { phone } : {}),
+      ...(card.email ? { email: card.email } : {}),
+      ...(card.address ? { address: card.address } : {}),
+      ...(card.hours ? { hours: card.hours } : {}),
+    };
   }
 }

@@ -16,6 +16,10 @@ export const EN_MAIL_STAFF = {
   'mail.company-admin-added.warnTitle': 'Not expecting this?',
   'mail.company-admin-added.warnText': 'Tell {addedBy} or another administrator of {company}. Nothing happens until somebody signs in.',
   'mail.company-admin-added.reason': 'You are getting this email because an administrator login was created for this address.',
+  'mail.company-admin-added.preheaderStaff': 'SeeBuyGet staff made you an administrator of {company}.',
+  'mail.company-admin-added.ledeStaff': 'SeeBuyGet staff added you, {name}, as an administrator of {company}. You can see what the company charges and change it, and every change you make is recorded against your name.',
+  'mail.company-admin-added.warnTextStaff': 'Tell another administrator of {company}, or the SeeBuyGet office below. Nothing happens until somebody signs in.',
+  'mail.company-admin-added.warnTextStaffNoOffice': 'Tell another administrator of {company}, or write to SeeBuyGet from the help. Nothing happens until somebody signs in.',
 
   'mail.staff-account-added.subject': 'Your SeeBuyGet staff sign-in',
   'mail.staff-account-added.preheader': '{addedBy} made a network staff account for you.',
@@ -79,6 +83,18 @@ export const EN_MAIL_STAFF = {
   'mail.access-removed.warnTitle': 'Think this is a mistake?',
   'mail.access-removed.warnText': 'Talk to {removedBy}. Only somebody who still has access can give it back.',
   'mail.access-removed.reason': 'You are getting this email because a SeeBuyGet sign-in for this address was removed.',
+  'mail.access-removed.preheaderStaff': 'SeeBuyGet staff removed your {what}.',
+  'mail.access-removed.ledeStaff': 'SeeBuyGet staff removed your {what} on {when}. You can no longer sign in with {email}, and any session that was still open has ended.',
+  'mail.access-removed.warnTextStaff': 'Talk to the SeeBuyGet office below. Only somebody who still has access can give it back.',
+  'mail.access-removed.warnTextStaffNoOffice': 'Write to SeeBuyGet from the help. Only somebody who still has access can give it back.',
+
+  // 2026-12-09 — the office of the country, where SeeBuyGet staff did it (the owner: never a name of staff)
+  'mail.office.intro': 'Where to reach SeeBuyGet:',
+  'mail.office.name': 'Office',
+  'mail.office.phone': 'Phone',
+  'mail.office.email': 'Email',
+  'mail.office.address': 'Address',
+  'mail.office.hours': 'Hours',
 
   'mail.trail-head.subject': 'SeeBuyGet trail, {date}: link {height}',
   'mail.trail-head.preheader': 'Keep this email. It is checked against our records later; nothing needs doing now.',

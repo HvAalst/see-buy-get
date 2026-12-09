@@ -13,6 +13,7 @@ import { DeclarationCard } from '../../../shared/DeclarationCard';
 import type { SbgClient } from '../../../lib/sbg';
 import { HubSpaceCard } from './HubSpaceCard';
 import { HubDownCard } from './HubDownCard';
+import { HubStoppedCard } from './HubStoppedCard';
 import { HubTransfersCard } from './HubTransfersCard';
 import { ComingCard } from './ComingCard';
 import { CutOffHomeCard } from './CutOffHomeCard';
@@ -219,6 +220,8 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
       </>
       ) : null}
 
+      {/* 2026-12-09 — stopped by SeeBuyGet staff (the owner's S3): since when and why, never who. */}
+      <HubStoppedCard hub={hub} />
       {/* 2026-11-11 — a hub down (ISO 28000 gap 12): said here, and open again here. */}
       <HubDownCard sbg={sbg ?? null} hub={hub} staff={Boolean(state.staff)} onChanged={() => void actions.refresh()} />
       {/* 2026-11-24 — the bags handed over here from another country, by name on both sides (corridor compliance, slice 4). */}

@@ -146,7 +146,7 @@ export const BG_MAIL_ACCOUNT: Record<keyof typeof EN_MAIL_ACCOUNT, string> = {
   'mail.support-answer.subject': 'Отговор на съобщението Ви — {reference}',
   'mail.support-answer.heading': 'Отговор от SeeBuyGet',
   'mail.support-answer.from': 'От',
-  'mail.support-answer.by': '{by}, SeeBuyGet',
+  'mail.support-answer.signed': 'Екипът за поддръжка на SeeBuyGet',
   'mail.support-answer.reference': 'Номер за справка',
   'mail.support-answer.wrote': 'Вие написахте: „{asked}“',
   'mail.support-answer.warnTitle': 'Никога не споделяйте код или ПИН',

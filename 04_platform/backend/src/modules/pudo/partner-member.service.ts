@@ -18,6 +18,7 @@ import { PersonService } from './person.service';
 import { noticeOf, said } from './notice-words/say';
 import { ReaderLanguageService, addresseeOf } from './reader-language.service';
 import { refused } from './notice-words/refuse';
+import { ContactCardService } from './contact-card.service';
 
 /**
  * 2026-11-20 — A PARTNER'S OWN PEOPLE (the payments plan, 3c; the owner: "console for staff and partner app with live view";
@@ -60,13 +61,27 @@ export class PartnerMemberView {
   @ApiPropertyOptional() removedBy?: string;
 }
 
+/** 2026-12-09 — the SeeBuyGet office of the partner's country, as that country published it on its own card. No person's name. */
+export class PartnerOfficeView {
+  @ApiProperty({ description: 'The sister company of the country: "SeeBuyGet Ethiopia".' }) company: string;
+  @ApiPropertyOptional() phone?: string;
+  @ApiPropertyOptional() email?: string;
+  @ApiPropertyOptional() address?: string;
+  @ApiPropertyOptional() hours?: string;
+}
+
+/**
+ * A partner as one of its people reads it. 2026-12-09 (the owner, S6): only SeeBuyGet staff add a partner's people, so an
+ * invitation says "SeeBuyGet staff" with the office of the partner's country — never the name of the member of staff, which
+ * stays in the staff view (PartnerMemberView.invitedBy). `office` is absent where the country has not said how to reach it.
+ */
 export class PartnerMembershipView {
   @ApiProperty() memberId: string;
   @ApiProperty() entityId: string;
   @ApiProperty({ description: 'The partner company.' }) name: string;
   @ApiProperty() country: string;
   @ApiProperty({ enum: ['invited', 'joined'] }) state: 'invited' | 'joined';
-  @ApiProperty() invitedBy: string;
+  @ApiPropertyOptional({ type: PartnerOfficeView, description: 'The SeeBuyGet office of the partner’s country, where it has said how to reach it.' }) office?: PartnerOfficeView;
 }
 
 export class PartnerMembershipList {
@@ -130,6 +145,8 @@ export class PartnerMemberService {
     @Optional() private readonly notices?: NotificationService,
     // 2026-11-27 — each member's email in the language they read their app in.
     @Optional() private readonly readers?: ReaderLanguageService,
+    // 2026-12-09 — the office of the partner's country, said to its people in place of a staff member's name.
+    @Optional() private readonly contacts?: ContactCardService,
   ) {
     this.persons.onNumberLeft((personDid, fromHash) => this.keepWith(personDid, fromHash));
     this.mollie?.onPartnerChange((c) => this.tellMollieChange(c));
@@ -236,7 +253,9 @@ export class PartnerMemberService {
       .flatMap((m) => {
         const entity = this.entities.find(m.entityId);
         if (!entity || entity.kind !== 'partner') return [];
-        return [{ memberId: m.memberId, entityId: m.entityId, name: entity.name, country: entity.jurisdiction ?? '', state: m.joinedAt ? ('joined' as const) : ('invited' as const), invitedBy: m.invitedBy }];
+        // Who of our staff added them is staff's alone to read (the owner, 2026-12-09): the person reads the office.
+        const office = this.contacts?.officeOf(entity.jurisdiction);
+        return [{ memberId: m.memberId, entityId: m.entityId, name: entity.name, country: entity.jurisdiction ?? '', state: m.joinedAt ? ('joined' as const) : ('invited' as const), ...(office ? { office } : {}) }];
       });
   }
 

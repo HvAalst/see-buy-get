@@ -41,6 +41,8 @@ export interface AgentRow {
   /** The pin the shop dropped. Absent on a shop that never dropped one — which is a real state, not a
    *  missing field, and it keeps that shop off the map while leaving it in the list. */
   location?: { lat: number; lng: number };
+  /** 2026-12-09 — stopped by SeeBuyGet staff (the owner's S3): since when, why, and which of us — staff read the name, the shop never does. */
+  stoppedByStaff?: SiteStop;
 }
 
 export type AgentTone = 'ok' | 'warn' | 'bad' | 'info';
@@ -264,6 +266,23 @@ export interface HubRow {
   level?: { level: 'thin' | 'standard' | 'sort_centre'; bagUnits: number; bagUnitsMin: number };
   /** 2026-12-09 — how many wall screens it has paired now: the number only, read by staff (the owner: "just the number"). */
   wallScreens?: number;
+  /** 2026-12-09 — stopped by SeeBuyGet staff (the owner's S3): since when, why, and which of us — staff read the name, the hub never does. */
+  stoppedByStaff?: SiteStop;
+}
+
+/** 2026-12-09 — a staff stop of a shop or a hub, as staff read it (the owner's S3). */
+export interface SiteStop {
+  reason: string;
+  at: string;
+  by?: string;
+}
+
+/** 2026-12-09 — one step of a shop's or a hub's staff history: stopped, or let work again — by whom, when, why. Newest first. */
+export interface SiteStaffStep {
+  act: 'stopped' | 'workAgain';
+  at: string;
+  by?: string;
+  reason: string;
 }
 
 /**

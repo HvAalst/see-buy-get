@@ -146,7 +146,7 @@ export const AM_MAIL_ACCOUNT: Record<keyof typeof EN_MAIL_ACCOUNT, string> = {
   'mail.support-answer.subject': 'ለመልዕክትዎ መልስ — {reference}',
   'mail.support-answer.heading': 'ከ SeeBuyGet የተላከ መልስ',
   'mail.support-answer.from': 'ከ',
-  'mail.support-answer.by': '{by}፣ SeeBuyGet',
+  'mail.support-answer.signed': 'የ SeeBuyGet ድጋፍ',
   'mail.support-answer.reference': 'ማጣቀሻ',
   'mail.support-answer.wrote': 'እርስዎ የጻፉት፦ “{asked}”',
   'mail.support-answer.warnTitle': 'ኮድ ወይም PIN በፍጹም አያጋሩ',

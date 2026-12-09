@@ -1,12 +1,57 @@
-import { appUrl, type MailTemplates } from './mail.kit';
+import { appUrl, type MailTemplates, type MailWords } from './mail.kit';
+import type { MailBlock } from './mail.blocks';
 import type { SayValue } from '../../modules/pudo/notice-words/say';
 
 /*
  * 2026-11-27 — THE STAFF EMAILS. Our staff and the people who run a company of ours: their accounts, a payout run, the trail and its auditor. Each email's parameters, and its words.
  */
 
+/**
+ * 2026-12-09 — THE OFFICE OF THE COUNTRY, as that country published it on its own contact card (rule: a country sets its
+ * own). Fetched when the mail is sent, never copied; never a person's name — the card's "ask for" is left out.
+ */
+export interface MailOffice {
+  /** The sister company's name: "SeeBuyGet Kenya". */
+  company: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  hours?: string;
+}
+
+/**
+ * 2026-12-09 — SEEBUYGET STAFF DID IT (the owner: a mail to a company's administrator says "SeeBuyGet staff" with the
+ * office of that country, never a staff member's name). `office` is absent where the country has not said how to reach it:
+ * the mail then says to write from the help, and invents nothing.
+ */
+export interface ByStaff {
+  office?: MailOffice;
+}
+
+/** Who did it: a company's own administrator by name, or SeeBuyGet staff — never both, and never a name of staff. */
+type AddedBy = { addedBy: SayValue; byStaff?: never } | { byStaff: ByStaff; addedBy?: never };
+type RemovedBy = { removedBy: SayValue; byStaff?: never } | { byStaff: ByStaff; removedBy?: never };
+
+/** The office lines: only what the country published, and nothing at all where it gave no way to reach it. */
+export function officeReachable(office: MailOffice | undefined): MailOffice | undefined {
+  return office && (office.phone || office.email || office.address) ? office : undefined;
+}
+
+function officeBlocks(office: MailOffice | undefined, w: MailWords): MailBlock[] {
+  const o = officeReachable(office);
+  if (!o) return [];
+  const rows: Array<[string, string]> = [[w.say('mail.office.name'), o.company]];
+  if (o.phone) rows.push([w.say('mail.office.phone'), o.phone]);
+  if (o.email) rows.push([w.say('mail.office.email'), o.email]);
+  if (o.address) rows.push([w.say('mail.office.address'), o.address]);
+  if (o.hours) rows.push([w.say('mail.office.hours'), o.hours]);
+  return [{ kind: 'paragraph', text: w.say('mail.office.intro') }, { kind: 'facts', rows }];
+}
+
+const SAMPLE_OFFICE: MailOffice = { company: 'SeeBuyGet Kenya', phone: '+254 20 765 4321', email: 'office@sbg-ke.example', address: 'Mombasa Road, Nairobi', hours: 'Mon–Fri 08:00–17:00' };
+
 export interface StaffMailParams {
-  'company-admin-added': { name: string; email: string; company: string; addedBy: SayValue };
+  'company-admin-added': { name: string; email: string; company: string } & AddedBy;
   'staff-account-added': { name: string; email: string; addedBy: string };
   /** A new member of staff chooses their own password by this link. Nobody on staff is ever shown one. */
   'staff-account-welcome': { name: string; email: string; addedBy: string; link: string; hours: number };
@@ -22,7 +67,7 @@ export interface StaffMailParams {
   'staff-waiting': { what: SayValue; next: SayValue; when: string; minutes: number };
   /** The system raised a company's payout run this morning: one member of staff with the money role checks it and approves sending (2026-10-27). */
   'payout-run-waiting': { company: string; day: string; count: number; total: SayValue; skipped: number };
-  'access-removed': { email: string; what: SayValue; removedBy: SayValue; when: string };
+  'access-removed': { email: string; what: SayValue; when: string } & RemovedBy;
   /** Round 40 — the trail's head, once a day, to the auditor SeeBuyGet staff named. */
   'trail-head': { date: string; height: number; txId: string; whole: boolean; brokenAt?: number };
   /** Round 40 — this address now receives the daily head. */
@@ -37,21 +82,37 @@ export const STAFF_MAILS: MailTemplates<keyof StaffMailParams> = {
     sentWhen: 'Somebody creates an administrator login for a company in the operator console.',
     wired: true,
     sendLater: 48,
-    sample: { name: 'Wanjiru Kamau', email: 'wanjiru@sbg-ke.example', company: 'SeeBuyGet Kenya', addedBy: 'Amina Otieno' },
+    // SeeBuyGet staff made the login (the console's usual way): said as staff, with the office of the country.
+    sample: { name: 'Wanjiru Kamau', email: 'wanjiru@sbg-ke.example', company: 'SeeBuyGet Kenya', byStaff: { office: SAMPLE_OFFICE } },
+    also: [
+      { key: 'no-office', label: 'Made by SeeBuyGet staff, the country has not said how to reach its office', sample: { name: 'Wanjiru Kamau', email: 'wanjiru@sbg-ke.example', company: 'SeeBuyGet Kenya', byStaff: {} } },
+      { key: 'by-administrator', label: 'Made by another administrator of the company', sample: { name: 'Wanjiru Kamau', email: 'wanjiru@sbg-ke.example', company: 'Kilima Logistics', addedBy: 'Joseph Mwangi' } },
+    ],
     phrased: true,
-    build: (p, w) => ({
-      subject: w.say('mail.company-admin-added.subject', { company: p.company }),
-      preheader: w.say('mail.company-admin-added.preheader', { addedBy: p.addedBy, company: p.company }),
-      blocks: [
-        { kind: 'heading', text: w.say('mail.company-admin-added.heading') },
-        { kind: 'paragraph', text: w.say('mail.company-admin-added.lede', { addedBy: p.addedBy, name: p.name, company: p.company }) },
-        { kind: 'facts', rows: [[w.say('mail.company-admin-added.factCompany'), p.company], [w.say('mail.company-admin-added.factSignIn'), p.email], [w.say('mail.company-admin-added.factScreen'), w.say('mail.company-admin-added.screenValue')]] },
-        { kind: 'paragraph', text: w.say('mail.company-admin-added.passwordNote') },
-        { kind: 'button', label: w.say('mail.company-admin-added.button'), href: appUrl('console') },
-        { kind: 'warning', title: w.say('mail.company-admin-added.warnTitle'), text: w.say('mail.company-admin-added.warnText', { addedBy: p.addedBy, company: p.company }) },
-      ],
-      reason: w.say('mail.company-admin-added.reason'),
-    }),
+    build: (p, w) => {
+      const staff = p.byStaff;
+      const office = officeReachable(staff?.office);
+      return {
+        subject: w.say('mail.company-admin-added.subject', { company: p.company }),
+        preheader: staff ? w.say('mail.company-admin-added.preheaderStaff', { company: p.company }) : w.say('mail.company-admin-added.preheader', { addedBy: p.addedBy, company: p.company }),
+        blocks: [
+          { kind: 'heading', text: w.say('mail.company-admin-added.heading') },
+          { kind: 'paragraph', text: staff ? w.say('mail.company-admin-added.ledeStaff', { name: p.name, company: p.company }) : w.say('mail.company-admin-added.lede', { addedBy: p.addedBy, name: p.name, company: p.company }) },
+          { kind: 'facts', rows: [[w.say('mail.company-admin-added.factCompany'), p.company], [w.say('mail.company-admin-added.factSignIn'), p.email], [w.say('mail.company-admin-added.factScreen'), w.say('mail.company-admin-added.screenValue')]] },
+          { kind: 'paragraph', text: w.say('mail.company-admin-added.passwordNote') },
+          { kind: 'button', label: w.say('mail.company-admin-added.button'), href: appUrl('console') },
+          {
+            kind: 'warning',
+            title: w.say('mail.company-admin-added.warnTitle'),
+            text: !staff
+              ? w.say('mail.company-admin-added.warnText', { addedBy: p.addedBy, company: p.company })
+              : w.say(office ? 'mail.company-admin-added.warnTextStaff' : 'mail.company-admin-added.warnTextStaffNoOffice', { company: p.company }),
+          },
+          ...officeBlocks(office, w),
+        ],
+        reason: w.say('mail.company-admin-added.reason'),
+      };
+    },
   },
   'staff-account-added': {
     title: 'Network staff account added',
@@ -234,19 +295,38 @@ export const STAFF_MAILS: MailTemplates<keyof StaffMailParams> = {
     wired: true,
     // An alarm.
     sendLater: 48,
-    sample: { email: 'wanjiru@sbg-ke.example', what: 'administrator login for SeeBuyGet Kenya', removedBy: 'Amina Otieno', when: '2026-09-13T17:42:00Z' },
+    // A company's administrator login, taken away by SeeBuyGet staff: said as staff, with the office of the country.
+    sample: { email: 'wanjiru@sbg-ke.example', what: 'administrator login for SeeBuyGet Kenya', byStaff: { office: SAMPLE_OFFICE }, when: '2026-09-13T17:42:00Z' },
+    also: [
+      { key: 'by-administrator', label: 'Taken away by another administrator of the company', sample: { email: 'wanjiru@kilima.example', what: 'administrator login for Kilima Logistics', removedBy: 'Joseph Mwangi', when: '2026-09-13T17:42:00Z' } },
+      { key: 'staff-account', label: 'A network staff account, taken away by a colleague on staff', sample: { email: 'brian@sbg.example', what: 'network staff account', removedBy: 'Amina Otieno', when: '2026-09-13T17:42:00Z' } },
+    ],
     phrased: true,
-    build: (p, w) => ({
-      subject: w.say('mail.access-removed.subject'),
-      preheader: w.say('mail.access-removed.preheader', { removedBy: p.removedBy, what: p.what }),
-      blocks: [
-        { kind: 'heading', text: w.say('mail.access-removed.heading') },
-        { kind: 'paragraph', text: w.say('mail.access-removed.lede', { removedBy: p.removedBy, what: p.what, when: w.when(p.when), email: p.email }) },
-        { kind: 'paragraph', text: w.say('mail.access-removed.record') },
-        { kind: 'warning', title: w.say('mail.access-removed.warnTitle'), text: w.say('mail.access-removed.warnText', { removedBy: p.removedBy }) },
-      ],
-      reason: w.say('mail.access-removed.reason'),
-    }),
+    build: (p, w) => {
+      const staff = p.byStaff;
+      const office = officeReachable(staff?.office);
+      return {
+        subject: w.say('mail.access-removed.subject'),
+        preheader: staff ? w.say('mail.access-removed.preheaderStaff', { what: p.what }) : w.say('mail.access-removed.preheader', { removedBy: p.removedBy, what: p.what }),
+        blocks: [
+          { kind: 'heading', text: w.say('mail.access-removed.heading') },
+          {
+            kind: 'paragraph',
+            text: staff
+              ? w.say('mail.access-removed.ledeStaff', { what: p.what, when: w.when(p.when), email: p.email })
+              : w.say('mail.access-removed.lede', { removedBy: p.removedBy, what: p.what, when: w.when(p.when), email: p.email }),
+          },
+          { kind: 'paragraph', text: w.say('mail.access-removed.record') },
+          {
+            kind: 'warning',
+            title: w.say('mail.access-removed.warnTitle'),
+            text: !staff ? w.say('mail.access-removed.warnText', { removedBy: p.removedBy }) : w.say(office ? 'mail.access-removed.warnTextStaff' : 'mail.access-removed.warnTextStaffNoOffice'),
+          },
+          ...officeBlocks(office, w),
+        ],
+        reason: w.say('mail.access-removed.reason'),
+      };
+    },
   },
   /*
    * Round 40 — THE TRAIL'S HEAD, TO AN AUDITOR (the user: "Daily to an auditor"). The one thing this email is for is being

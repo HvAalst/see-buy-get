@@ -16,6 +16,7 @@ import { InMemoryLedgerAdapter } from '../../foundation/ledger/in-memory-ledger.
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { OperationalStore } from '../../foundation/data-firewall/operational-store.service';
 import { MailService } from '../../foundation/mail/mail.service';
+import { renderMail } from '../../foundation/mail/mail.templates';
 import type { ParcelScan } from './pudo.types';
 
 /**
@@ -154,9 +155,42 @@ describe('lines the server says in the reader’s language', () => {
     it('says “SeeBuyGet staff” added them, in the reader’s language — never an English word typed in', async () => {
       const { admins, ke, sent } = await build();
       admins.create(ke, { email: 'ann@sbg.test', name: 'Ann' });
-      const addedBy = sent.find((m) => m.template === 'company-admin-added')!.params.addedBy;
-      expect(addedBy).toEqual(said('dispatch2.bagClosed.staff'));
-      expect(sayIn('sw', addedBy as never)).toBe('wafanyakazi wa SeeBuyGet');
+      const params = sent.find((m) => m.template === 'company-admin-added')!.params;
+      expect(params).toMatchObject({ byStaff: {} });
+      expect(params).not.toHaveProperty('addedBy');
+      const sw = renderMail('company-admin-added', params as never, undefined, { lang: 'sw' });
+      expect(sw.html).toContain('lang="sw"');
+      expect(sw.text).toContain('Wafanyakazi wa SeeBuyGet wamekuongeza, Ann');
+      // No office given: told to write from the help — no contact line invented.
+      expect(renderMail('company-admin-added', params as never).text).toContain('or write to SeeBuyGet from the help');
+    });
+
+    /*
+     * 2026-12-09 (the owner, S6) — SEEBUYGET STAFF, AND THE OFFICE OF THE COUNTRY: where staff added or took away a company's
+     * administrator, the mail says "SeeBuyGet staff" with that country's office as its card says it — never a staff name.
+     */
+    it('where SeeBuyGet staff did it: “SeeBuyGet staff” and the office of the country, in all five languages — never a staff name', async () => {
+      const { admins, ke, sent } = await build();
+      const office = { company: 'SeeBuyGet Kenya', phone: '+254 20 765 4321', email: 'office@sbg-ke.example', address: 'Mombasa Road, Nairobi', hours: 'Mon–Fri 08:00–17:00' };
+      const made = admins.create(ke, { email: 'ann@sbg.test', name: 'Ann' }, { byStaff: { office } });
+      admins.revoke(ke, made.adminId, { byStaff: { office } });
+      const added = sent.find((m) => m.template === 'company-admin-added')!.params;
+      const removed = sent.find((m) => m.template === 'access-removed')!.params;
+      expect(removed).not.toHaveProperty('removedBy');
+      const en = { added: renderMail('company-admin-added', added as never), removed: renderMail('access-removed', removed as never) };
+      expect(en.added.text).toContain('SeeBuyGet staff added you, Ann, as an administrator of SeeBuyGet Kenya.');
+      expect(en.added.text).toContain('or the SeeBuyGet office below');
+      expect(en.removed.text).toContain('SeeBuyGet staff removed your administrator login for SeeBuyGet Kenya');
+      for (const mail of [en.added, en.removed]) for (const line of Object.values(office)) expect(mail.text).toContain(line);
+      for (const lang of ['nl', 'sw', 'am', 'bg']) {
+        for (const [template, params] of [['company-admin-added', added], ['access-removed', removed]] as const) {
+          const mail = renderMail(template, params as never, undefined, { lang });
+          // Written in the reader's language — the whole of it, or the English would be sent instead.
+          expect(mail.html).toContain(`lang="${lang}"`);
+          expect(mail.text).toContain('+254 20 765 4321');
+          expect(mail.text).not.toContain('SeeBuyGet staff');
+        }
+      }
     });
 
     it('says “an administrator of your company” removed them, in the reader’s language', async () => {

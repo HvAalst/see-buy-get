@@ -529,7 +529,8 @@ export class BusinessParcelService {
   private nearestShop(at: { lat: number; lng: number }): Agent | undefined {
     let best: { agent: Agent; km: number } | undefined;
     for (const a of this.agents.list()) {
-      if (!a.location || a.idHold || a.status === 'DRAFT' || a.status === 'KYC_PENDING' || this.agents.isResting(a.did)) continue;
+      // 2026-12-09 — nor a shop SeeBuyGet staff stopped (S3): it takes no new parcel.
+      if (!a.location || a.idHold || a.status === 'DRAFT' || a.status === 'KYC_PENDING' || this.agents.isResting(a.did) || this.agents.stopNow(a.did)) continue;
       const km = haversineKm(at, a.location);
       if (km <= COLLECT_NEAR_KM && (!best || km < best.km)) best = { agent: a, km };
     }

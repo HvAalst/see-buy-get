@@ -427,6 +427,28 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     ]
   },
   {
+    id: "console-site-stop",
+    apps: [
+      "console"
+    ],
+    title: "Stopping a shop or a hub",
+    summary: "Staff who hold vetting can stop a shop or a hub from taking new work, with why, and let it work again. It stays approved: what it already holds goes on, and only new work is refused. The place reads your words; drivers and the public read nothing of why.",
+    steps: [
+      "Under Network, find the shop’s row or the hub’s card, and press “Stop this shop” or “Stop this hub”.",
+      "Write why under “Why the shop is stopped” or “Why the hub is stopped”: the place is shown your words on its home screen and in the bell.",
+      "Press “Stop the shop” or “Stop the hub”. The row then says when it was stopped, by whom and why.",
+      "To lift the stop, on the same row press “Let it work again”, write why under “Why it may work again”, and press “Lift the stop”.",
+      "To read every stop and every way back, with who and why, press “History” on the same row."
+    ],
+    notes: [
+      "A stopped shop takes no walk-up parcel in, and no new booking names it, at either end. Its shelf is still handed out and collected by drivers, and a parcel booked to be handed in there before the stop is still taken in.",
+      "A stopped hub is sent no new bag, and no new booking goes through it. Bags offered for it and not yet taken by a driver go to another hub for their zones, or wait where they stand; whoever holds them is told, without the reason. Its floor is still sorted and goes out, and a bag a driver already took for it is still brought. A shop that is its counter takes no new parcel in either.",
+      "This is not a hub being down: that is the hub’s own word, and stays as it is beside the stop.",
+      "Your name is kept in the place’s “History”, which only staff read; the place reads the reason, never who. On a live server this needs your own staff sign-in.",
+      "If somebody stopped it again since you opened the row, lifting is refused: read the row again first."
+    ]
+  },
+  {
     id: "staff-lists-search-pages",
     apps: [
       "console"

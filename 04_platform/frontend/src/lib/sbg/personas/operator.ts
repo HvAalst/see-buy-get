@@ -1269,6 +1269,18 @@ export function createOperatorApi(sbg: SbgClient) {
     letFleetWorkAgain: (did: string, body: { reason: string; by?: string; stoppedAt?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/managers/{did}/work-again', { params: { path: { did } }, body })),
     fleetStaffHistory: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/managers/{did}/staff-history', { params: { path: { did } } })),
+    /**
+     * 2026-12-09 — STAFF STOP A SHOP OR A HUB (the owner's S3, the same stop as a fleet's): no new work, what it holds goes on; the
+     * place is shown why, drivers and the public nothing. And the way back. Who did it is kept in its staff history.
+     */
+    stopShop: (did: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/agents/{did}/stop', { params: { path: { did } }, body })),
+    letShopWorkAgain: (did: string, body: { reason: string; by?: string; stoppedAt?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/agents/{did}/work-again', { params: { path: { did } }, body })),
+    shopStaffHistory: (did: string) => sbg.request((c) => c.GET('/v1/sbg/agents/{did}/staff-history', { params: { path: { did } } })),
+    stopHub: (id: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/stop', { params: { path: { id } }, body })),
+    letHubWorkAgain: (id: string, body: { reason: string; by?: string; stoppedAt?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/work-again', { params: { path: { id } }, body })),
+    hubStaffHistory: (id: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/staff-history', { params: { path: { id } } })),
 
     /**
      * HUBS THAT SIGNED THEMSELVES UP, waiting for somebody to look at their papers (the ISO 28000 check: "hubs are not

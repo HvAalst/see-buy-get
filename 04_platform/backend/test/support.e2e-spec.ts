@@ -77,7 +77,7 @@ describe('writing to us, over the wire', () => {
     expect((await http().get('/v1/sbg/ops/support')).status).toBe(401);
   });
 
-  it('is answered by email, to the address given, under the name of who answered — and closed', async () => {
+  it('is answered by email, to the address given, signed "SeeBuyGet support" — who answered is kept for staff only — and closed', async () => {
     const email = `answer.${digits()}@example.com`;
     const ref = (await write({ category: 'joining', email, message: 'How long does it take to approve my shop?' }).expect(201)).body.reference;
     const answered = (await http().post(`/v1/sbg/ops/support/${ref}/answer`).set(bearer(operator)).send({ text: 'Usually within two working days of your papers arriving.' }).expect(201)).body;
@@ -86,6 +86,12 @@ describe('writing to us, over the wire', () => {
     expect(mail.template).toBe('support-answer');
     expect(mail.text).toContain('Usually within two working days');
     expect(mail.text).toContain(ref);
+    // Signed by the desk, never by the member of staff (the owner, 2026-12-09); their name stays in the staff record.
+    expect(mail.text).toContain('SeeBuyGet support');
+    const who = String(answered.answers[0].by ?? '');
+    expect(who.length).toBeGreaterThan(0);
+    expect(mail.text).not.toContain(who);
+    expect(mail.html).not.toContain(who);
     // Answered is no longer waiting; it is under answered.
     const open = (await http().get('/v1/sbg/ops/support').set(bearer(operator))).body.items.map((m: { reference: string }) => m.reference);
     expect(open).not.toContain(ref);

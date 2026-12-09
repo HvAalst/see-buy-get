@@ -133,6 +133,9 @@ export class HubArrivalService {
   requireTakingBulk(mdpId: string): Mdp {
     const hub = this.mdps.working(mdpId);
     if (!this.bulk.has(mdpId)) throw refused('INVALID_STATE', said('refuse.hubArrival.noBulk', { hub: hub.name }));
+    // 2026-12-09 — a hub SeeBuyGet staff stopped takes no new booking (S3): an arrival booked before goes on. Never why: that is the
+    // hub's own business.
+    if (this.mdps.isStopped(hub)) throw refused('INVALID_STATE', said('refuse.siteStop.hubNotTaking', { hub: hub.name }), { reason: 'hub_stopped' });
     return hub;
   }
 
@@ -151,6 +154,7 @@ export class HubArrivalService {
       } catch {
         continue; // a hub that may not work today offers nothing
       }
+      if (this.mdps.isStopped(hub)) continue; // 2026-12-09 — nor one SeeBuyGet staff stopped (S3): it takes no new booking
       const view = this.bulkView(hub, b, now, vendorId);
       try {
         out.push({ ...view, quote: publicQuote(this.routing.quoteShipmentFrom(this.routing.hubEnd(hub.mdpId), destDid, size, seller, measured, carriers)) });

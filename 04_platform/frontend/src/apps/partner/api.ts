@@ -63,7 +63,19 @@ export interface Membership {
   name: string;
   country: string;
   state: 'invited' | 'joined';
-  invitedBy: string;
+  /**
+   * 2026-12-09 (the owner) — the SeeBuyGet office of the partner's country, as that country published it; absent where it
+   * has not said how to reach it. Only SeeBuyGet staff add a partner's people, and who of them did is never said here.
+   */
+  office?: PartnerOffice;
+}
+
+export interface PartnerOffice {
+  company: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  hours?: string;
 }
 
 export interface PartnerMe {

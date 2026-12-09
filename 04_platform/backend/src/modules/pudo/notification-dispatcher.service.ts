@@ -34,6 +34,7 @@ import type { NoticeKey } from './notice-words/catalog';
 import { COLLECTED_AT_SHOP_REASON, THE_COURIER } from './notice-words/system-words';
 import { GeoPoint } from './pudo.types';
 import { loadLink, runLink, type NotificationKind } from './notification.types';
+import type { SiteStopTold } from './site-stop';
 import { at, day, money, noticeOf, number, said } from './notice-words/say';
 import type { Said, SayValue } from './notice-words/say';
 import { slotSaid } from './shelf-slot';
@@ -986,6 +987,10 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     // One tag per fleet, so the later replaces the earlier.
     this.events.subscribe<{ did: string; company: string; reason: string }>(GlosEvent.Pudo.FleetStopped, (e) => this.tellFleetStop(e.payload, true));
     this.events.subscribe<{ did: string; company: string; reason: string }>(GlosEvent.Pudo.FleetWorksAgain, (e) => this.tellFleetStop(e.payload, false));
+    // 2026-12-09 — a shop or a hub stopped by SeeBuyGet staff, or let work again (S3): the place told at once, with staff's reason, in
+    // its own language. Never who did it; nobody else is told why. One tag per place, so the later replaces the earlier.
+    this.events.subscribe<SiteStopTold>(GlosEvent.Pudo.SiteStopped, (e) => this.tellSiteStop(e.payload, true));
+    this.events.subscribe<SiteStopTold>(GlosEvent.Pudo.SiteWorksAgain, (e) => this.tellSiteStop(e.payload, false));
     // Round 40 — a shop's trading licence recorded to a new date, or the one it sent sent back with the reason.
     this.events.subscribe<{ did: string; accepted: boolean; expiresAt?: string; reason?: string }>(GlosEvent.Pudo.ShopLicenceChecked, (e) => {
       const p = e.payload;
@@ -2411,6 +2416,19 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     for (const d of this.drivers?.list({ managerDid: p.did }) ?? []) {
       if (d.status === 'ACTIVE') void this.tell(d.did, { kind: 'fleet_stop', ...driver, link: '/?go=home', tag, data });
     }
+  }
+
+  /**
+   * 2026-12-09 — a shop or a hub stopped by SeeBuyGet staff, or let work again (S3): the place reads staff's reason on its home screen
+   * and here. Nobody is told who did it, and nobody else is told why.
+   */
+  private tellSiteStop(p: SiteStopTold, stopped: boolean): void {
+    const shop = p.kind === 'shop';
+    const words = stopped
+      ? noticeOf(said(shop ? 'siteStop.shopStopped.title' : 'siteStop.hubStopped.title'), said(shop ? 'siteStop.shopStopped.body' : 'siteStop.hubStopped.body', { reason: p.reason }))
+      : noticeOf(said(shop ? 'siteStop.shopWorksAgain.title' : 'siteStop.hubWorksAgain.title'), said('siteStop.worksAgain.body', { reason: p.reason }));
+    // Which of the two it is, so the bell draws the lift with a tick, not the stop's sign (as a fleet's).
+    void this.tell(p.did, { kind: 'site_stop', ...words, link: '/', tag: `site-stop:${p.did}`, data: { [shop ? 'shopDid' : 'mdpId']: shop ? p.did : (p.mdpId ?? p.did), stopped } });
   }
 
   private async tell(to: string, n: { kind: NotificationKind; title: string; body: string; say?: ReturnType<typeof noticeOf>['say']; tag: string; data: Record<string, unknown>; link?: string }): Promise<void> {

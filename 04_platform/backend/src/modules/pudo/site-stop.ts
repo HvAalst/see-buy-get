@@ -1,0 +1,96 @@
+import { PersistentMap } from '../../foundation/store/persistent-map';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
+
+/**
+ * 2026-12-09 — A SHOP OR A HUB STOPPED BY SEEBUYGET STAFF (the owner's S3: "The same stop for shops and hubs: only new work
+ * refused, work already taken in goes on" — build as recommended). The same stop as a fleet's (fleet.types.ts FleetStop): staff
+ * write why and act under their own sign-in, there is a way back with why, the record stays as it was (a shop ACTIVE, a hub
+ * approved), and only NEW work is refused — a shop takes no new parcel in and is named by no new booking; a hub is sent no new bag
+ * and named by no new booking. What it already holds goes on: a shop's shelf is handed out and collected, a hub's floor is sorted
+ * and its bags go out. The place reads why; drivers and the public read nothing of it. Who stopped it is staff's alone: kept
+ * beside the place in its staff history (SiteStopBook), never on the record the place reads.
+ *
+ * It is not a hub's "down" (hub-down.types.ts): down is the hub's own word, or staff's for it, that it cannot work for a while.
+ */
+export class SiteStop {
+  reason: string;
+  at: string;
+}
+
+/** The stop as staff read it on their lists: when, why, and who did it, from the staff history. */
+export class SiteStopShown extends SiteStop {
+  by?: string;
+}
+
+/** One step in a shop's or a hub's staff history: stopped, or let work again — when, by whom, and why. Only staff read it. */
+export class SiteStaffStep {
+  act: 'stopped' | 'workAgain';
+  at: string;
+  by?: string;
+  reason: string;
+}
+
+/** What a stop, or its lift, publishes for the place to be told (NotificationDispatcher): never who. */
+export interface SiteStopTold {
+  kind: 'shop' | 'hub';
+  /** The account the place signs in with: its bell. */
+  did: string;
+  /** A hub's own id. */
+  mdpId?: string;
+  name: string;
+  reason: string;
+}
+
+/** How many steps of a place's staff history are kept: the newest, the oldest let go (as a fleet's). */
+export const SITE_STAFF_STEPS_KEPT = 50;
+
+/** The longest reason kept, as a fleet's. */
+export const SITE_STOP_REASON_MAX = 500;
+
+/**
+ * Whether this stop counts at `at` (ms): a stop counts from the moment it was made, so an act made with no signal before it and
+ * sent once the signal came back is judged as when it was made (as a fleet's, FleetManagerService.isStopped). Without `at`: now.
+ */
+export function stoppedAt(stop: SiteStop | undefined, at?: number): boolean {
+  if (!stop) return false;
+  if (at == null) return true;
+  const since = Date.parse(stop.at);
+  return !Number.isFinite(since) || since <= at;
+}
+
+/** The reason staff wrote, trimmed and cut to its length — refused, before anything is written, when there is none. */
+export function stopWhy(reason: string | undefined, again: boolean): string {
+  const why = reason?.trim()?.slice(0, SITE_STOP_REASON_MAX);
+  if (!why) throw refused('REASON_REQUIRED', said(again ? 'refuse.siteStop.workAgainNeedsWhy' : 'refuse.siteStop.stopNeedsWhy'));
+  return why;
+}
+
+/**
+ * WHO OF SEEBUYGET STAFF STOPPED A PLACE, OR LET IT WORK AGAIN, when and why: kept BESIDE the place, never on it, because the record
+ * is the place's own to read and it has no business holding a member of staff's name. Oldest first, the last SITE_STAFF_STEPS_KEPT.
+ */
+export class SiteStopBook {
+  private readonly steps: PersistentMap<string, SiteStaffStep[]>;
+
+  constructor(name: 'pudo-shop-staff-steps' | 'pudo-hub-staff-steps') {
+    this.steps = new PersistentMap<string, SiteStaffStep[]>(name);
+  }
+
+  note(id: string, step: Omit<SiteStaffStep, 'at'>, now: number): void {
+    const steps = [...(this.steps.get(id) ?? []), { ...step, at: new Date(now).toISOString() }];
+    this.steps.set(id, steps.slice(-SITE_STAFF_STEPS_KEPT));
+  }
+
+  /** Newest first. Staff's alone. */
+  history(id: string): SiteStaffStep[] {
+    return [...(this.steps.get(id) ?? [])].reverse();
+  }
+
+  /** The stop as staff read it: the stop on the record, and who made it, from the history. */
+  shown(id: string, stop: SiteStop | undefined): SiteStopShown | undefined {
+    if (!stop) return undefined;
+    const step = this.history(id).find((s) => s.act === 'stopped');
+    return { ...stop, ...(step?.by ? { by: step.by } : {}) };
+  }
+}

@@ -14,6 +14,10 @@ export const BG_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.company-admin-added.warnTitle': 'Не очаквате това?',
   'mail.company-admin-added.warnText': 'Кажете на {addedBy} или на друг администратор на {company}. Нищо не се случва, докато някой не влезе.',
   'mail.company-admin-added.reason': 'Получавате този имейл, защото за този адрес е създаден администраторски вход.',
+  'mail.company-admin-added.preheaderStaff': 'Служители на SeeBuyGet Ви направиха администратор на {company}.',
+  'mail.company-admin-added.ledeStaff': 'Служители на SeeBuyGet Ви добавиха, {name}, като администратор на {company}. Можете да виждате какво таксува фирмата и да го променяте, а всяка Ваша промяна се записва с Вашето име.',
+  'mail.company-admin-added.warnTextStaff': 'Кажете на друг администратор на {company} или на офиса на SeeBuyGet по-долу. Нищо не се случва, докато някой не влезе.',
+  'mail.company-admin-added.warnTextStaffNoOffice': 'Кажете на друг администратор на {company} или пишете на SeeBuyGet през помощта. Нищо не се случва, докато някой не влезе.',
 
   'mail.staff-account-added.subject': 'Вашият вход за служител в SeeBuyGet',
   'mail.staff-account-added.preheader': '{addedBy} създаде за Вас профил на служител на мрежата.',
@@ -77,6 +81,18 @@ export const BG_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.access-removed.warnTitle': 'Смятате, че е грешка?',
   'mail.access-removed.warnText': 'Говорете с {removedBy}. Само човек, който още има достъп, може да го върне.',
   'mail.access-removed.reason': 'Получавате този имейл, защото вход в SeeBuyGet за този адрес беше премахнат.',
+  'mail.access-removed.preheaderStaff': 'Служители на SeeBuyGet премахнаха Вашия {what}.',
+  'mail.access-removed.ledeStaff': 'Служители на SeeBuyGet премахнаха Вашия {what} на {when}. Вече не можете да влизате с {email}, а всяка сесия, която още е била отворена, е прекратена.',
+  'mail.access-removed.warnTextStaff': 'Говорете с офиса на SeeBuyGet по-долу. Само човек, който още има достъп, може да го върне.',
+  'mail.access-removed.warnTextStaffNoOffice': 'Пишете на SeeBuyGet през помощта. Само човек, който още има достъп, може да го върне.',
+
+  // 2026-12-09 — the office of the country, where SeeBuyGet staff did it (the owner: never a name of staff)
+  'mail.office.intro': 'Къде да се свържете със SeeBuyGet:',
+  'mail.office.name': 'Офис',
+  'mail.office.phone': 'Телефон',
+  'mail.office.email': 'Имейл',
+  'mail.office.address': 'Адрес',
+  'mail.office.hours': 'Работно време',
 
   'mail.trail-head.subject': 'Следа на SeeBuyGet, {date}: звено {height}',
   'mail.trail-head.preheader': 'Запазете този имейл. По-късно се сверява с нашите записи; сега не е нужно да правите нищо.',

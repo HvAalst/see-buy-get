@@ -35,8 +35,9 @@ export interface AccountMailParams {
   'appointment-reminder': { yours: boolean; fits: boolean; day: SayValue; hour?: SayValue; where: SayValue; reference: string; bring: SayValue[] };
   /** Somebody wrote to us from the help (support.service.ts): thanked, with the reference to quote. */
   'support-received': { reference: string; category: string; message: string };
-  /** A member of staff answered a message written from the help. */
-  'support-answer': { reference: string; asked: string; answer: string; by: string };
+  /** A member of staff answered a message written from the help. Signed "SeeBuyGet support", never the member's name
+   *  (the owner, 2026-12-09): who answered is kept in the staff record only (support.service.ts, answers[].by). */
+  'support-answer': { reference: string; asked: string; answer: string };
 }
 
 const WELCOME_INTRO: Record<AccountMailParams['welcome']['role'], NoticeKey> = {
@@ -358,7 +359,7 @@ export const ACCOUNT_MAILS: MailTemplates<keyof AccountMailParams> = {
     sentWhen: 'A member of SeeBuyGet staff answers a message on the console’s Messages.',
     wired: true,
     sendLater: 48,
-    sample: { reference: 'SBG-7KQ2MX', asked: 'My parcel has said “on its way” for three days.', answer: 'It reached the shop this morning: you can collect it with your code.', by: 'Amina Otieno' },
+    sample: { reference: 'SBG-7KQ2MX', asked: 'My parcel has said “on its way” for three days.', answer: 'It reached the shop this morning: you can collect it with your code.' },
     phrased: true,
     build: (p, w) => ({
       subject: w.say('mail.support-answer.subject', { reference: p.reference }),
@@ -366,7 +367,7 @@ export const ACCOUNT_MAILS: MailTemplates<keyof AccountMailParams> = {
       blocks: [
         { kind: 'heading', text: w.say('mail.support-answer.heading') },
         { kind: 'paragraph', text: p.answer },
-        { kind: 'facts', rows: [[w.say('mail.support-answer.from'), w.say('mail.support-answer.by', { by: p.by })], [w.say('mail.support-answer.reference'), p.reference]] },
+        { kind: 'facts', rows: [[w.say('mail.support-answer.from'), w.say('mail.support-answer.signed')], [w.say('mail.support-answer.reference'), p.reference]] },
         { kind: 'paragraph', text: w.say('mail.support-answer.wrote', { asked: p.asked.length > 300 ? `${p.asked.slice(0, 300)}…` : p.asked }) },
         { kind: 'warning', title: w.say('mail.support-answer.warnTitle'), text: w.say('mail.support-answer.warnText') },
       ],

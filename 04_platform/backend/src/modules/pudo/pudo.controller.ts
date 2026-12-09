@@ -15,6 +15,7 @@ import { AIR_AGENCIES_SOURCE, airAgenciesOf, ImportAirAnywayDto, ImportAirDto, I
 import { FblDto, FblVerifiedDto } from './fbl-note.types';
 import { checkRailNote } from '../../foundation/carriage-law/rail';
 import type { CounterFoundRow, FleetDriver, FleetManager, FleetSetupRow, FleetStaffStep, IdMissCounterStep, Vehicle } from './fleet.types';
+import type { SiteStaffStep, SiteStop } from './site-stop';
 import { driverShown, sideOf } from './driver-shown';
 import { carrierRefusalsShown, fleetShown, vehicleShown } from './fleet-shown';
 import { hubDownShown, hubShown, shopShown } from './site-shown';
@@ -219,7 +220,7 @@ import { MerchantRatingService } from './merchant-rating.service';
 import { classifySize, measuredFactor, NETWORK_CURRENCY, NETWORK_JURISDICTION, SIZE_WEIGHT_KG } from './pudo.config';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { EntityAdminView, OperatorAccountView, StaffAccountList, StaffInvited, StaffProposalView, EntityChanges, EntityPricing } from '../../foundation/entity/entity.types';
-import { EntityAdminService } from '../../foundation/entity/entity-admin.service';
+import { EntityAdminService, type DoneBy } from '../../foundation/entity/entity-admin.service';
 import { CompanyPapersWatch } from '../../foundation/entity/company-papers-watch.service';
 import { CompanyDeclarationService, COMPANY_PAPER_KINDS, PAPER_BOUND_SECTIONS, recordKeeper } from '../../foundation/entity/company-declarations.service';
 import { CompanyPaperReportService } from '../../foundation/entity/company-paper-reports.service';
@@ -2968,7 +2969,18 @@ export class SbgController {
   @Post('entities/:entityId/admins')
   createEntityAdmin(@Param('entityId') entityId: string, @Body() dto: EntityAdminDto, @Actor() actor: IntrospectionResult) {
     this.requireReach(actor, entityId);
-    return this.entityAdmins.create(entityId, { email: dto.email, name: dto.name }, auditActor(actor));
+    return this.entityAdmins.create(entityId, { email: dto.email, name: dto.name }, this.adminMailBy(actor, entityId));
+  }
+
+  /**
+   * 2026-12-09 — WHO THE MAIL SAYS DID IT (the owner, S6): a company's own administrator by name; SeeBuyGet staff as
+   * "SeeBuyGet staff" with the office of the company's country, read from that country's own card — never a staff name.
+   * The side comes from the sign-in, never from anything typed.
+   */
+  private adminMailBy(actor: IntrospectionResult, entityId: string): DoneBy {
+    if (actor?.role !== 'operator') return auditActor(actor);
+    const office = this.contacts.officeOf(this.entities.find(entityId)?.jurisdiction);
+    return { byStaff: office ? { office } : {} };
   }
 
   /** Who administers this company. Never a hash, never anybody else's company. */
@@ -2984,7 +2996,7 @@ export class SbgController {
   @Delete('entities/:entityId/admins/:adminId')
   revokeEntityAdmin(@Param('entityId') entityId: string, @Param('adminId') adminId: string, @Actor() actor: IntrospectionResult): EntityAdminView {
     this.requireReach(actor, entityId);
-    return this.entityAdmins.revoke(entityId, adminId, auditActor(actor));
+    return this.entityAdmins.revoke(entityId, adminId, this.adminMailBy(actor, entityId));
   }
 
   /* ------------------------------------------------------ who works for the network -- */
@@ -4064,7 +4076,9 @@ export class SbgController {
     const now = Date.now();
     const rows = this.agents.list().map((a) => {
       const money = { balance: this.agents.balance(a.did), ...this.shopMoney(a.did) };
-      return { ...a, ...money, state: shopStateOf({ status: a.status, lastPingAt: a.lastPingAt, ...money }, now), rating: this.ratings.agentRating(a.did), freeSlots: this.shelf.available(a.did), capacity: this.shelf.capacity(a.did), ...this.glnOf('shop', a.did), toolsView: this.agents.toolsOf(a) };
+      // 2026-12-09 — and, where staff stopped it, the stop with who did it (S3): staff's list only, from its staff history.
+      const stopped = this.agents.stopOf(a.did);
+      return { ...a, ...money, state: shopStateOf({ status: a.status, lastPingAt: a.lastPingAt, ...money }, now), rating: this.ratings.agentRating(a.did), freeSlots: this.shelf.available(a.did), capacity: this.shelf.capacity(a.did), ...this.glnOf('shop', a.did), toolsView: this.agents.toolsOf(a), ...(stopped ? { stoppedByStaff: stopped } : {}) };
     });
     return isShopState(state) ? rows.filter((r) => r.state === state) : rows;
   }
@@ -6071,7 +6085,8 @@ export class SbgController {
       // False: no NEW parcel can name this shop, as the place to hand in or to collect. It still hands out what it
       // holds — so it stays on the map for whoever is collecting — and a picker simply does not offer it.
       // Round 40 — nor while its trading licence has lapsed past the grace: the one rule, asked of the service.
-      takesNew: !a.idHold && !this.agents.licenceStoppedFor(a.did) && !this.agents.isResting(a.did),
+      // 2026-12-09 — nor while SeeBuyGet staff stopped it, or the hub whose counter it is (S3): said as `false` alone, never why.
+      takesNew: !a.idHold && !this.agents.licenceStoppedFor(a.did) && !this.agents.isResting(a.did) && !this.agents.stopNow(a.did),
       pricePerParcel: a.pricePerParcel,
       // The money that price is in — its company's. A price is public; without its money it says nothing.
       currency: this.shopCurrency(a.did),
@@ -6855,7 +6870,9 @@ export class SbgController {
         const space = this.mdps.spaceOf(m, now);
         // 2026-12-09 — and, for staff only, how many wall screens it has paired now: the number, never a screen's name, who paired
         // it, its history or its code (the owner: "just the number"). Staff neither pair nor take off (wall-screen.controller.ts).
-        const bags = actor?.role === 'operator' ? { bags: { filling: here.filter((b) => b.status === 'filling'), free: here.filter((b) => b.status === 'free').length }, state: hubStateOf(this.mdps.isDown(m, now), space), wallScreens: this.wallScreens?.countOf(m.did) ?? 0 } : {};
+        // 2026-12-09 — and, where staff stopped it, the stop with who did it (S3): staff's list only, from its staff history.
+        const stopped = actor?.role === 'operator' ? this.mdps.stopOf(m.mdpId) : undefined;
+        const bags = actor?.role === 'operator' ? { bags: { filling: here.filter((b) => b.status === 'filling'), free: here.filter((b) => b.status === 'free').length }, state: hubStateOf(this.mdps.isDown(m, now), space), wallScreens: this.wallScreens?.countOf(m.did) ?? 0, ...(stopped ? { stoppedByStaff: stopped } : {}) } : {};
         // 2026-12-08 — the hub's own row without a name of SeeBuyGet staff (hubFor; the staff-names sweep).
         return { ...this.hubFor(m, actor), currency, totes: here.length, ...bags, space, ...(priceZone ? { priceZone } : {}), ...this.glnOf('hub', m.mdpId), passOnFee: this.mdps.passOnFeeOf(m), feeCeiling: this.mdps.feeCeilingOf(m), toolsView: this.mdps.toolsOf(m), level: this.mdps.levelOf(m.mdpId) };
       }
@@ -7106,6 +7123,64 @@ export class SbgController {
     const here = actor?.role === 'mdp' ? this.mdps.find(bag.locationId)?.did === actor.did : Boolean(actor?.did) && bag.locationId === actor.did;
     if (!here) throw refused('WRONG_PUDO', said('refuse.controller.bagNotAtYourCounter', { code: bag.code }), { field: 'code' });
     return bag;
+  }
+
+  /**
+   * 2026-12-09 — STAFF STOP A SHOP (the owner's S3, "build as recommended": the same stop as a fleet's). With why, which the shop
+   * reads and drivers and the public do not; by the member of staff's own sign-in on a live server. From then it takes no new parcel
+   * in and no new booking names it; its shelf is handed out and collected as before. It stays ACTIVE. Who did it is kept in its staff
+   * history, staff's alone (site-stop.ts).
+   */
+  @Roles('operator')
+  @Post('agents/:did/stop')
+  stopShop(@Param('did') did: string, @Body() dto: FleetStopDto, @Actor() actor: IntrospectionResult): { did: string; stoppedByStaff?: SiteStop } {
+    // When and why, never who (as a fleet's): the name is in the staff history.
+    const a = this.agents.stopShop(did, dto.reason, namedStaff(actor, dto.by, said('refuse.siteStop.namedStaff')));
+    return { did, stoppedByStaff: a.stoppedByStaff };
+  }
+
+  /** 2026-12-09 — the way back from a shop's staff stop (S3): with why, and by whom; the shop is told. */
+  @Roles('operator')
+  @Post('agents/:did/work-again')
+  letShopWorkAgain(@Param('did') did: string, @Body() dto: FleetWorkAgainDto, @Actor() actor: IntrospectionResult): { did: string; stopped: false } {
+    this.agents.letShopWorkAgain(did, dto.reason, namedStaff(actor, dto.by, said('refuse.siteStop.namedStaff')), Date.now(), dto.stoppedAt);
+    return { did, stopped: false };
+  }
+
+  /** 2026-12-09 — every stop and every way back of a shop, newest first, with who did it and why. Staff only (S3). */
+  @Roles('operator')
+  @Get('agents/:did/staff-history')
+  @Header('Cache-Control', 'private, no-store')
+  shopStaffHistory(@Param('did') did: string): { did: string; items: SiteStaffStep[] } {
+    return { did, items: this.agents.staffHistory(did) };
+  }
+
+  /**
+   * 2026-12-09 — STAFF STOP A HUB (the owner's S3): with why, by their own sign-in. No new bag is sent to it and no new booking goes
+   * through it; the bags offered for it and not yet taken by a driver are placed again. Its floor is sorted and goes out. It stays
+   * approved, and it is not "down" (that switch is kept, and is the hub's own). Who did it: its staff history, staff's alone.
+   */
+  @Roles('operator')
+  @Post('mdps/:id/stop')
+  stopHub(@Param('id') id: string, @Body() dto: FleetStopDto, @Actor() actor: IntrospectionResult): { mdpId: string; stoppedByStaff?: SiteStop; redirected: string[]; waiting: string[] } {
+    const done = this.mdps.stopHub(id, dto.reason, namedStaff(actor, dto.by, said('refuse.siteStop.namedStaff')));
+    return { mdpId: id, stoppedByStaff: done.hub.stoppedByStaff, redirected: done.redirected, waiting: done.waiting };
+  }
+
+  /** 2026-12-09 — the way back from a hub's staff stop (S3): with why, and by whom; the hub is told, and the bags held for it go on. */
+  @Roles('operator')
+  @Post('mdps/:id/work-again')
+  letHubWorkAgain(@Param('id') id: string, @Body() dto: FleetWorkAgainDto, @Actor() actor: IntrospectionResult): { mdpId: string; stopped: false } {
+    this.mdps.letHubWorkAgain(id, dto.reason, namedStaff(actor, dto.by, said('refuse.siteStop.namedStaff')), Date.now(), dto.stoppedAt);
+    return { mdpId: id, stopped: false };
+  }
+
+  /** 2026-12-09 — every stop and every way back of a hub, newest first, with who did it and why. Staff only (S3). */
+  @Roles('operator')
+  @Get('mdps/:id/staff-history')
+  @Header('Cache-Control', 'private, no-store')
+  hubStaffHistory(@Param('id') id: string): { mdpId: string; items: SiteStaffStep[] } {
+    return { mdpId: id, items: this.mdps.staffHistory(id) };
   }
 
   /**

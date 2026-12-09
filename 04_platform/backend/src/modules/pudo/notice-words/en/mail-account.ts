@@ -148,7 +148,7 @@ export const EN_MAIL_ACCOUNT = {
   'mail.support-answer.subject': 'An answer to your message — {reference}',
   'mail.support-answer.heading': 'An answer from SeeBuyGet',
   'mail.support-answer.from': 'From',
-  'mail.support-answer.by': '{by}, SeeBuyGet',
+  'mail.support-answer.signed': 'SeeBuyGet support',
   'mail.support-answer.reference': 'Reference',
   'mail.support-answer.wrote': 'You wrote: “{asked}”',
   'mail.support-answer.warnTitle': 'Never share a code or a PIN',

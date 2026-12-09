@@ -230,8 +230,11 @@ export class WalletGateService {
     // COMING (2026-10-25): approved before its country opens, and nothing is taken in until the day it does. Said first —
     // no top-up, licence or ID opens a counter in a country that is not open yet.
     const notOpen = this.agents.notOpenYet(this.agents.get(did));
-    const ok = !notOpen && !held && !lapsed && moneyOk;
-    const code = ok ? null : notOpen ? 'COUNTRY_NOT_OPEN' : held ? 'ID_HELD' : lapsed ? 'LICENCE_LAPSED' : !funded ? 'WALLET_INSUFFICIENT' : 'AGENT_LOCKED';
+    // 2026-12-09 — stopped by SeeBuyGet staff, or a hub's counter whose hub was (the owner's S3): said before money too — topping
+    // up would not open it. Parcels booked before are judged by moneyOk, as under an ID hold.
+    const stopped = !held && !lapsed && this.agents.stopNow(did);
+    const ok = !notOpen && !held && !lapsed && !stopped && moneyOk;
+    const code = ok ? null : notOpen ? 'COUNTRY_NOT_OPEN' : held ? 'ID_HELD' : lapsed ? 'LICENCE_LAPSED' : stopped ? 'SHOP_STOPPED' : !funded ? 'WALLET_INSUFFICIENT' : 'AGENT_LOCKED';
     const shortfall = funded ? 0 : Math.round((threshold - spendable) * 100) / 100;
     const used = this.agents.creditOwed(did);
     return {

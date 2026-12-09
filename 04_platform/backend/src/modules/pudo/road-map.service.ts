@@ -221,7 +221,8 @@ export class RoadMapService implements OnModuleInit {
     if (!s?.confirmed) return undefined;
     const hubs = this.hubsOf(company);
     const km = this.kmOver(hubs);
-    const working = new Set(hubs.filter((h) => !this.mdps.isDown(h, now)).map((h) => h.mdpId));
+    // 2026-12-09 — a hub staff stopped is left out as one down is (S3): no new bag goes along the road through it.
+    const working = new Set(hubs.filter((h) => this.mdps.takesNew(h, now)).map((h) => h.mdpId));
     const inPlan = [...s.confirmed.stops, ...Object.keys(s.confirmed.local)];
     const out = new Set(inPlan.filter((id) => !working.has(id)));
     const plan = without(s.confirmed, out, km);

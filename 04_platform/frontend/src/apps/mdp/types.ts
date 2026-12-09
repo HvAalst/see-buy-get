@@ -48,6 +48,8 @@ export interface MdpView {
   sortPerDay?: number;
   /** Merged in by the controller for the hub itself: what its floor holds now, against that. */
   space?: HubSpaceView;
+  /** 2026-12-09 — stopped by SeeBuyGet staff (the owner's S3): since when and why — never by whom. No new bag is sent to it. */
+  stoppedByStaff?: { reason: string; at: string };
 }
 
 /**

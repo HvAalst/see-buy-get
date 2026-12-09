@@ -88,6 +88,18 @@ describe('gateNotice', () => {
     expect(n?.detail).not.toMatch(/top up/i);
   });
 
+  it('a shop stopped by SeeBuyGet staff is told why in their words — never who, never to top up; a hub’s counter is pointed to its hub', () => {
+    // 2026-12-09 — the owner's S3. Said even on a shop the float has locked as well: topping up would not lift a stop.
+    const n = gateNotice(agent({ status: 'LOCKED', stoppedByStaff: { reason: 'Codes were not checked', at: '2026-12-09T08:00:00.000Z' } }), gate({ ok: false, code: 'SHOP_STOPPED', balance: -3, shortfall: 8 }), t);
+    expect(n?.tone).toBe('danger');
+    expect(n?.title).toBe(t('agent.logic.gateStoppedTitle'));
+    expect(n?.detail).toBe(t('agent.logic.gateStoppedDetail', { reason: 'Codes were not checked' }));
+    expect(n?.detail).not.toMatch(/top up/i);
+    const counter = gateNotice(agent(), gate({ ok: false, code: 'SHOP_STOPPED' }), t);
+    expect(counter?.detail).toBe(t('agent.logic.gateHubStoppedDetail'));
+    expect(counter?.detail).not.toMatch(/top up/i);
+  });
+
   it('a thin wallet names the exact top-up needed', () => {
     const n = gateNotice(agent(), gate({ ok: false, code: 'WALLET_INSUFFICIENT', balance: 0.4, shortfall: 4.6 }), t);
     expect(n?.tone).toBe('warn');

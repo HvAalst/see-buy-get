@@ -115,6 +115,8 @@ export interface AgentView {
   licenceRenewal?: { copyRef: string; expiresAt: string; sentAt: string };
   /** Why the last licence it sent was not accepted. */
   licenceRenewalRefusal?: { reason: string; at: string };
+  /** 2026-12-09 — stopped by SeeBuyGet staff (the owner's S3): since when and why — never by whom. No new parcel is taken in. */
+  stoppedByStaff?: { reason: string; at: string };
 }
 
 /**
@@ -176,7 +178,7 @@ export interface ExpectedDropOff {
 export interface GateView {
   ok: boolean;
   canTransact?: boolean;
-  code?: 'WALLET_INSUFFICIENT' | 'AGENT_LOCKED' | 'ID_HELD' | 'LICENCE_LAPSED' | 'COUNTRY_NOT_OPEN' | string;
+  code?: 'WALLET_INSUFFICIENT' | 'AGENT_LOCKED' | 'ID_HELD' | 'LICENCE_LAPSED' | 'COUNTRY_NOT_OPEN' | 'SHOP_STOPPED' | string;
   balance: number;
   shortfall?: number;
   /** The money the balance and the shortfall are in. */

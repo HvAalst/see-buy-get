@@ -5,6 +5,7 @@ import { EntityService } from '../../foundation/entity/entity.service';
 import { handName, type ChangeHand, type Entity } from '../../foundation/entity/entity.types';
 import { haversineKm } from './geo';
 import { hubIsDown } from './hub-down.types';
+import { stoppedAt } from './site-stop';
 import { MdpService } from './mdp.service';
 import type { GeoPoint, Mdp } from './pudo.types';
 import { ROAD_CIRCUITY_FACTOR } from './pudo.config';
@@ -295,7 +296,8 @@ export class CatchmentService implements OnModuleInit {
     // 2026-11-11 — a hub that is down serves no zone while it is: shown on Zones still, sent nothing.
     return this.servingOf(company.entityId, this.stored(company.entityId), code, byId, this.standingIn(company, hubs, now), now)
       .map((h) => h.mdpId)
-      .filter((id) => !hubIsDown(byId.get(id)?.down, now));
+      // 2026-12-09 — nor one SeeBuyGet staff stopped (S3): it takes no new bag or booking while it is.
+      .filter((id) => !hubIsDown(byId.get(id)?.down, now) && !stoppedAt(byId.get(id)?.stoppedByStaff, now));
   }
 
   /**

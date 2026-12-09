@@ -14,6 +14,10 @@ export const NL_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.company-admin-added.warnTitle': 'Verwacht je dit niet?',
   'mail.company-admin-added.warnText': 'Zeg het tegen {addedBy} of een andere beheerder van {company}. Er gebeurt niets totdat iemand inlogt.',
   'mail.company-admin-added.reason': 'Je krijgt deze e-mail omdat er voor dit adres een beheerderslogin is gemaakt.',
+  'mail.company-admin-added.preheaderStaff': 'Medewerkers van SeeBuyGet hebben je beheerder van {company} gemaakt.',
+  'mail.company-admin-added.ledeStaff': 'Medewerkers van SeeBuyGet hebben je, {name}, toegevoegd als beheerder van {company}. Je kunt zien wat het bedrijf rekent en dat aanpassen, en elke wijziging die je doet wordt op jouw naam vastgelegd.',
+  'mail.company-admin-added.warnTextStaff': 'Zeg het tegen een andere beheerder van {company}, of tegen het kantoor van SeeBuyGet hieronder. Er gebeurt niets totdat iemand inlogt.',
+  'mail.company-admin-added.warnTextStaffNoOffice': 'Zeg het tegen een andere beheerder van {company}, of schrijf SeeBuyGet via de hulp. Er gebeurt niets totdat iemand inlogt.',
 
   'mail.staff-account-added.subject': 'Je inlog voor medewerkers van SeeBuyGet',
   'mail.staff-account-added.preheader': '{addedBy} heeft een netwerkmedewerkersaccount voor je gemaakt.',
@@ -77,6 +81,18 @@ export const NL_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.access-removed.warnTitle': 'Denk je dat dit een vergissing is?',
   'mail.access-removed.warnText': 'Praat met {removedBy}. Alleen iemand die nog toegang heeft, kan die teruggeven.',
   'mail.access-removed.reason': 'Je krijgt deze e-mail omdat een SeeBuyGet-inlog voor dit adres is verwijderd.',
+  'mail.access-removed.preheaderStaff': 'Medewerkers van SeeBuyGet hebben je {what} verwijderd.',
+  'mail.access-removed.ledeStaff': 'Medewerkers van SeeBuyGet hebben je {what} verwijderd op {when}. Je kunt niet meer inloggen met {email}, en elke sessie die nog openstond is beëindigd.',
+  'mail.access-removed.warnTextStaff': 'Praat met het kantoor van SeeBuyGet hieronder. Alleen iemand die nog toegang heeft, kan die teruggeven.',
+  'mail.access-removed.warnTextStaffNoOffice': 'Schrijf SeeBuyGet via de hulp. Alleen iemand die nog toegang heeft, kan die teruggeven.',
+
+  // 2026-12-09 — the office of the country, where SeeBuyGet staff did it (the owner: never a name of staff)
+  'mail.office.intro': 'Waar je SeeBuyGet bereikt:',
+  'mail.office.name': 'Kantoor',
+  'mail.office.phone': 'Telefoon',
+  'mail.office.email': 'E-mail',
+  'mail.office.address': 'Adres',
+  'mail.office.hours': 'Openingstijden',
 
   'mail.trail-head.subject': 'SeeBuyGet-spoor, {date}: schakel {height}',
   'mail.trail-head.preheader': 'Bewaar deze e-mail. Hij wordt later getoetst aan onze gegevens; je hoeft nu niets te doen.',

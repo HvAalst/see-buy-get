@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { RequestMethod } from '@nestjs/common';
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { IS_PUBLIC_KEY } from '../../foundation/auth/public.decorator';
+import { STAFF_AREAS } from '../../foundation/auth/staff-areas.table';
 import { MIN_TIER_KEY, ROLES_KEY, SCOPES_KEY, SIGNED_IN_KEY } from '../../foundation/auth/scopes.decorator';
 import { AccountMoveController } from './account-move.controller';
 import { AccountController } from './account.controller';
@@ -188,6 +189,12 @@ describe('who the door lets in', () => {
   // The corridor drivers' badges among them: a badge on that list is what a counter hands parcels to (corridor-authority.spec.ts).
   it.each(['GET sbg/vendors', 'GET sbg/vendors/:id/desk', 'GET sbg/pricing', 'GET sbg/heatmap', 'GET sbg/dispatch/freight', 'GET sbg/drivers'])('%s is read by network staff', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['operator'] });
+  });
+
+  /** 2026-12-09 — a shop or a hub stopped by staff, let work again, and who did it: staff alone (the owner's S3). */
+  it.each(['POST sbg/agents/:did/stop', 'POST sbg/agents/:did/work-again', 'GET sbg/agents/:did/staff-history', 'POST sbg/mdps/:id/stop', 'POST sbg/mdps/:id/work-again', 'GET sbg/mdps/:id/staff-history'])('%s is for network staff alone — those who vet places', (route) => {
+    expect(door(route)).toMatchObject({ open: false, roles: ['operator'] });
+    expect(STAFF_AREAS[route]).toBe('vetting');
   });
 
   it('a parcel is looked up at a shop’s counter or by the support desk; a bag by the trades that handle bags; the bags at a hub by a hub', () => {

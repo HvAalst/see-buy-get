@@ -14,6 +14,10 @@ export const SW_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.company-admin-added.warnTitle': 'Hukutarajia hili?',
   'mail.company-admin-added.warnText': 'Mwambie {addedBy} au msimamizi mwingine wa {company}. Hakuna kinachotokea hadi mtu aingie.',
   'mail.company-admin-added.reason': 'Unapata barua pepe hii kwa sababu kuingia kwa msimamizi kumeundwa kwa anwani hii.',
+  'mail.company-admin-added.preheaderStaff': 'Wafanyakazi wa SeeBuyGet wamekufanya msimamizi wa {company}.',
+  'mail.company-admin-added.ledeStaff': 'Wafanyakazi wa SeeBuyGet wamekuongeza, {name}, kuwa msimamizi wa {company}. Unaweza kuona kile kampuni inachotoza na kukibadilisha, na kila badiliko unalofanya linarekodiwa kwa jina lako.',
+  'mail.company-admin-added.warnTextStaff': 'Mwambie msimamizi mwingine wa {company}, au ofisi ya SeeBuyGet iliyo hapa chini. Hakuna kinachotokea hadi mtu aingie.',
+  'mail.company-admin-added.warnTextStaffNoOffice': 'Mwambie msimamizi mwingine wa {company}, au uiandikie SeeBuyGet kupitia msaada. Hakuna kinachotokea hadi mtu aingie.',
 
   'mail.staff-account-added.subject': 'Kuingia kwako kwa wafanyakazi wa SeeBuyGet',
   'mail.staff-account-added.preheader': '{addedBy} amekutengenezea akaunti ya mfanyakazi wa mtandao.',
@@ -77,6 +81,18 @@ export const SW_MAIL_STAFF: Record<keyof typeof EN_MAIL_STAFF, string> = {
   'mail.access-removed.warnTitle': 'Unadhani ni kosa?',
   'mail.access-removed.warnText': 'Ongea na {removedBy}. Ni mtu anayeendelea kuwa na ufikiaji tu anayeweza kuurudisha.',
   'mail.access-removed.reason': 'Unapata barua pepe hii kwa sababu kuingia kwa SeeBuyGet kwa anwani hii kumeondolewa.',
+  'mail.access-removed.preheaderStaff': 'Wafanyakazi wa SeeBuyGet wameondoa {what} yako.',
+  'mail.access-removed.ledeStaff': 'Wafanyakazi wa SeeBuyGet wameondoa {what} yako tarehe {when}. Huwezi tena kuingia kwa {email}, na kila kikao kilichokuwa bado wazi kimeisha.',
+  'mail.access-removed.warnTextStaff': 'Ongea na ofisi ya SeeBuyGet iliyo hapa chini. Ni mtu anayeendelea kuwa na ufikiaji tu anayeweza kuurudisha.',
+  'mail.access-removed.warnTextStaffNoOffice': 'Iandikie SeeBuyGet kupitia msaada. Ni mtu anayeendelea kuwa na ufikiaji tu anayeweza kuurudisha.',
+
+  // 2026-12-09 — the office of the country, where SeeBuyGet staff did it (the owner: never a name of staff)
+  'mail.office.intro': 'Mahali pa kuwasiliana na SeeBuyGet:',
+  'mail.office.name': 'Ofisi',
+  'mail.office.phone': 'Simu',
+  'mail.office.email': 'Barua pepe',
+  'mail.office.address': 'Anwani',
+  'mail.office.hours': 'Saa za kazi',
 
   'mail.trail-head.subject': 'Rekodi ya SeeBuyGet, {date}: kiungo {height}',
   'mail.trail-head.preheader': 'Hifadhi barua pepe hii. Itakaguliwa dhidi ya rekodi zetu baadaye; hakuna cha kufanya sasa.',

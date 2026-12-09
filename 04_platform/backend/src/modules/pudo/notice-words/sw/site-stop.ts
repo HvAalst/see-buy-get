@@ -1,0 +1,25 @@
+import type { EN_SITE_STOP } from '../en/site-stop';
+
+export const SW_SITE_STOP: Record<keyof typeof EN_SITE_STOP, string> = {
+  'refuse.siteStop.namedStaff': 'Hili linahitaji kuingia kwako mwenyewe kama mfanyakazi — ufunguo wa pamoja wa mwendeshaji hauwezi kusema nani yuko kwenye kibodi, na historia ya wafanyakazi ya mahali hapa inahifadhi nani alifanya hivyo',
+  'refuse.siteStop.stopNeedsWhy': 'Eleza kwa nini mahali hapa panasimamishwa: patayaona maneno yako',
+  'refuse.siteStop.workAgainNeedsWhy': 'Eleza kwa nini mahali hapa panaweza kufanya kazi tena: patayaona maneno yako',
+  'refuse.siteStop.alreadyStopped': '{name} imesimamishwa tayari',
+  'refuse.siteStop.notStopped': '{name} haijasimamishwa: hakuna cha kuondoa',
+  'refuse.siteStop.stoppedAgainSince': 'Mahali hapa pamesimamishwa tena tangu ulipoisoma taarifa yake, kwa sababu ambayo hujaiona: isome tena kabla ya kuondoa usimamishaji',
+  'refuse.siteStop.shopNotWorkingYet': '{shop} bado halifanyi kazi kwenye mtandao: hakuna cha kusimamisha',
+  'refuse.siteStop.hubNotWorkingYet': '{hub} bado haijaidhinishwa kwenye mtandao: hakuna cha kusimamisha',
+  'refuse.siteStop.shopStoppedHere': 'Wafanyakazi wa SeeBuyGet wamesimamisha duka hili kupokea vifurushi vipya. Waliandika: “{reason}” Vifurushi vilivyo kwenye rafu yako bado vinakabidhiwa na kuchukuliwa, na kifurushi kilichohifadhiwa kukabidhiwa hapa bado kinapokelewa.',
+  'refuse.siteStop.counterHubStopped': 'Wafanyakazi wa SeeBuyGet wamesimamisha {hub}, pamoja na kaunta yake: hakuna kifurushi kipya kinachopokelewa hapa. Waliandika: “{reason}” Vifurushi vilivyo kwenye rafu bado vinakabidhiwa na kuchukuliwa.',
+  'refuse.siteStop.hubNoNewBag': 'Wafanyakazi wa SeeBuyGet wamesimamisha {hub} kupokea mifuko mipya, kwa hiyo mfuko {code} hauwezi kuachwa hapa: haukuwa njiani kuja hapa. Waliandika: “{reason}” Mifuko iliyo njiani kuja hapa bado inapokelewa.',
+  'refuse.siteStop.hubNotTaking': '{hub} haipokei vifurushi vipya kwa sasa. Chagua hub nyingine.',
+  'mdp.bagWaitsStopped.title': 'Mfuko {code} unasubiri: hakuna hub inayoweza kuupokea sasa',
+  'mdp.bagWaitsStopped.body': '{hub} haipokei mifuko mipya kwa sasa, na hakuna hub nyingine ya {where} inayoweza kupokea mfuko {code} pia. Uache ulipo: utatolewa tena kwa madereva wenyewe hub itakapoweza kuupokea, na utaambiwa wakati huo.',
+  'siteStop.shopStopped.title': 'Wafanyakazi wa SeeBuyGet wamesimamisha duka lako kupokea vifurushi vipya',
+  'siteStop.shopStopped.body': 'Wafanyakazi waliandika: “{reason}” Vifurushi vilivyo kwenye rafu yako bado vinakabidhiwa na kuchukuliwa na madereva, na kifurushi kilichohifadhiwa kukabidhiwa hapa bado kinapokelewa. Hakuna kifurushi kipya kinachopokelewa, na hakuna oda mpya inayolitaja duka lako, hadi wafanyakazi waliruhusu kufanya kazi tena. Kujibu, iandikie SeeBuyGet kutoka kwenye msaada.',
+  'siteStop.hubStopped.title': 'Wafanyakazi wa SeeBuyGet wamesimamisha hub yako kupokea mifuko mipya',
+  'siteStop.hubStopped.body': 'Wafanyakazi waliandika: “{reason}” Mifuko iliyo sakafuni kwako bado inapangwa na kuondoka, na mfuko ambao dereva ameshauchukua kwa ajili yako bado unaletwa. Hakuna mfuko mpya unaotumwa kwako, na hakuna oda mpya inayopita kwako, hadi wafanyakazi waruhusu hub yako kufanya kazi tena. Kujibu, iandikie SeeBuyGet kutoka kwenye msaada.',
+  'siteStop.shopWorksAgain.title': 'Duka lako linaweza kupokea vifurushi vipya tena',
+  'siteStop.hubWorksAgain.title': 'Hub yako inaweza kupokea mifuko mipya tena',
+  'siteStop.worksAgain.body': 'Wafanyakazi wa SeeBuyGet wameondoa usimamishaji. Waliandika: “{reason}”',
+};

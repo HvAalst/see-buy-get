@@ -46,6 +46,7 @@ import { EN_VALUES_TRADE } from './en/values-trade';
 import { EN_VALUES_STORES } from './en/values-stores';
 import { EN_VALUES_MORE } from './en/values-more';
 import { EN_LINES } from './en/lines';
+import { EN_SITE_STOP } from './en/site-stop';
 import { SW_BELL } from './sw/bell';
 import { SW_DISPATCHER_A } from './sw/dispatcher-a';
 import { SW_DISPATCHER_B } from './sw/dispatcher-b';
@@ -90,6 +91,7 @@ import { SW_VALUES_TRADE } from './sw/values-trade';
 import { SW_VALUES_STORES } from './sw/values-stores';
 import { SW_VALUES_MORE } from './sw/values-more';
 import { SW_LINES } from './sw/lines';
+import { SW_SITE_STOP } from './sw/site-stop';
 import { NL_BELL } from './nl/bell';
 import { NL_DISPATCHER_A } from './nl/dispatcher-a';
 import { NL_DISPATCHER_B } from './nl/dispatcher-b';
@@ -134,6 +136,7 @@ import { NL_VALUES_TRADE } from './nl/values-trade';
 import { NL_VALUES_STORES } from './nl/values-stores';
 import { NL_VALUES_MORE } from './nl/values-more';
 import { NL_LINES } from './nl/lines';
+import { NL_SITE_STOP } from './nl/site-stop';
 import { AM_BELL } from './am/bell';
 import { AM_DISPATCHER_A } from './am/dispatcher-a';
 import { AM_DISPATCHER_B } from './am/dispatcher-b';
@@ -178,6 +181,7 @@ import { AM_VALUES_TRADE } from './am/values-trade';
 import { AM_VALUES_STORES } from './am/values-stores';
 import { AM_VALUES_MORE } from './am/values-more';
 import { AM_LINES } from './am/lines';
+import { AM_SITE_STOP } from './am/site-stop';
 import { BG_BELL } from './bg/bell';
 import { BG_DISPATCHER_A } from './bg/dispatcher-a';
 import { BG_DISPATCHER_B } from './bg/dispatcher-b';
@@ -222,6 +226,7 @@ import { BG_VALUES_TRADE } from './bg/values-trade';
 import { BG_VALUES_STORES } from './bg/values-stores';
 import { BG_VALUES_MORE } from './bg/values-more';
 import { BG_LINES } from './bg/lines';
+import { BG_SITE_STOP } from './bg/site-stop';
 
 /** Each part's English, by its file: a key is in one part only. */
 export const NOTICE_AREAS = {
@@ -269,6 +274,7 @@ export const NOTICE_AREAS = {
   'values-stores': EN_VALUES_STORES,
   'values-more': EN_VALUES_MORE,
   'lines': EN_LINES,
+  'site-stop': EN_SITE_STOP,
 } as const;
 
 export const NOTICE_EN = {
@@ -316,6 +322,7 @@ export const NOTICE_EN = {
   ...EN_VALUES_STORES,
   ...EN_VALUES_MORE,
   ...EN_LINES,
+  ...EN_SITE_STOP,
 } as const;
 
 export type NoticeKey = keyof typeof NOTICE_EN;
@@ -367,6 +374,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'values-stores': SW_VALUES_STORES,
     'values-more': SW_VALUES_MORE,
     'lines': SW_LINES,
+    'site-stop': SW_SITE_STOP,
   },
   nl: {
     'bell': NL_BELL,
@@ -413,6 +421,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'values-stores': NL_VALUES_STORES,
     'values-more': NL_VALUES_MORE,
     'lines': NL_LINES,
+    'site-stop': NL_SITE_STOP,
   },
   am: {
     'bell': AM_BELL,
@@ -459,6 +468,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'values-stores': AM_VALUES_STORES,
     'values-more': AM_VALUES_MORE,
     'lines': AM_LINES,
+    'site-stop': AM_SITE_STOP,
   },
   bg: {
     'bell': BG_BELL,
@@ -505,6 +515,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg', Record<
     'values-stores': BG_VALUES_STORES,
     'values-more': BG_VALUES_MORE,
     'lines': BG_LINES,
+    'site-stop': BG_SITE_STOP,
   },
 };
 

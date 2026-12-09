@@ -1,5 +1,6 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { RulesAsideLine } from './RegulationsScreen';
+import { SiteStopStaff } from './SiteStopStaff';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { credentialAge } from '../../../shared/account/password';
 import { resetTwoStep, sendStaffLink, stopStaffRemoval, type StaffInvited, type StaffRow } from '../api';
@@ -176,6 +177,8 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
     const shop = next ? (state.agents ?? []).find((a) => a.did === next) : undefined;
     shops.setTyped(shop ? (shop.shopName ?? shop.did) : '');
   };
+  // 2026-12-09 — staff who hold vetting stop a shop or a hub, and let it work again (the owner's S3); the rest read the stop.
+  const stops = state.who?.mode === 'operator' && holds(state.who.roles, 'vetting');
   const pins = (state.agents ?? [])
     .filter((a): a is typeof a & { location: { lat: number; lng: number } } => Boolean(a.location))
     .map((a) => ({ id: a.did, label: a.shopName ?? t('tower.network.unnamedShop'), point: a.location }));
@@ -366,6 +369,7 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
                       {row.gln ? <div class="ctbl__sub"><Abbreviated text={t('tower.network.gln', { gln: row.gln })} /></div> : null}
                       {/* 2026-11-13 — what its tools let it take: the shop's word, read here (site tools). */}
                       {row.toolsView ? <div class="ctbl__sub">{toolsSummary(row.toolsView, t, paperDay)}</div> : null}
+                      <SiteStopStaff kind="shop" id={row.did} name={row.shopName ?? t('tower.network.unnamedShop')} stopped={row.stoppedByStaff} may={stops} actions={actions} onDone={shops.reload} />
                     </td>
                     <td>
                       <span class="ctbl__lbl">{t('tower.network.col.zone')}</span>
@@ -451,6 +455,7 @@ export function NetworkScreen({ state, actions }: { state: TowerState; actions: 
                 </div>
                 {/* 2026-11-13 — what its tools let it take: the hub's word, read here (site tools). */}
                 {hub.toolsView ? <p class="chint">{toolsSummary(hub.toolsView, t, paperDay)}</p> : null}
+                <SiteStopStaff kind="hub" id={hub.mdpId} name={hub.name ?? hub.mdpId} stopped={hub.stoppedByStaff} may={stops} actions={actions} onDone={hubs.reload} />
                 <HubDownStaff hub={hub} actions={actions} />
                 {filling.length === 0 ? (
                   <p class="chint">{t('tower.network.noOpenBags')}</p>

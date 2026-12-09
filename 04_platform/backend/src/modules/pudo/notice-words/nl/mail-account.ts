@@ -146,7 +146,7 @@ export const NL_MAIL_ACCOUNT: Record<keyof typeof EN_MAIL_ACCOUNT, string> = {
   'mail.support-answer.subject': 'Een antwoord op je bericht — {reference}',
   'mail.support-answer.heading': 'Een antwoord van SeeBuyGet',
   'mail.support-answer.from': 'Van',
-  'mail.support-answer.by': '{by}, SeeBuyGet',
+  'mail.support-answer.signed': 'Klantenservice van SeeBuyGet',
   'mail.support-answer.reference': 'Referentie',
   'mail.support-answer.wrote': 'Je schreef: “{asked}”',
   'mail.support-answer.warnTitle': 'Deel nooit een code of pincode',

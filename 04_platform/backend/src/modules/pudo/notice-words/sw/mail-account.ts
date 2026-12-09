@@ -146,7 +146,7 @@ export const SW_MAIL_ACCOUNT: Record<keyof typeof EN_MAIL_ACCOUNT, string> = {
   'mail.support-answer.subject': 'Jibu la ujumbe wako — {reference}',
   'mail.support-answer.heading': 'Jibu kutoka SeeBuyGet',
   'mail.support-answer.from': 'Kutoka',
-  'mail.support-answer.by': '{by}, SeeBuyGet',
+  'mail.support-answer.signed': 'Huduma kwa wateja ya SeeBuyGet',
   'mail.support-answer.reference': 'Namba ya kumbukumbu',
   'mail.support-answer.wrote': 'Uliandika: “{asked}”',
   'mail.support-answer.warnTitle': 'Usishiriki msimbo wala PIN',

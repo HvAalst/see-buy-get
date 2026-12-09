@@ -1,3 +1,4 @@
+import { renderMail } from '../../foundation/mail/mail.templates';
 import { SUPPORT_KEPT_DAYS, SupportService } from './support.service';
 
 /*
@@ -27,6 +28,21 @@ describe('a message to us, kept and then let go', () => {
     const later = t0 + (SUPPORT_KEPT_DAYS * 3) * DAY;
     expect(s.inbox('open', later).items.map((m) => m.reference)).toContain(open);
     expect(s.inbox('answered', later).items.map((m) => m.reference)).toContain(answered);
+  });
+
+  it('mails the answer signed "SeeBuyGet support", never with the name of the member of staff who wrote it', async () => {
+    // The owner, 2026-12-09: the person who wrote in reads the desk's name; who answered is kept for staff only.
+    const all: { template: string; subject: string; text: string; html: string }[] = [];
+    const mail = { send: async (template: 'support-answer', _to: unknown, params: never) => (all.push({ template, ...renderMail(template, params) }), true), delivers: () => false };
+    const s = new SupportService(mail as never);
+    const { reference } = await write(s, 'signed@example.com', t0);
+    const answered = await s.answer(reference, 'It reached the shop this morning.', 'Brian Otieno', t0);
+    expect(answered.answers[0].by).toBe('Brian Otieno');
+    const sent = all.filter((m) => m.template === 'support-answer');
+    expect(sent).toHaveLength(1);
+    expect(sent[0].text).toContain('SeeBuyGet support');
+    expect(sent[0].text).toContain('It reached the shop this morning.');
+    expect(`${sent[0].subject}\n${sent[0].text}\n${sent[0].html}`).not.toContain('Brian');
   });
 
   it('gives references that can be read out: SBG- and six letters and digits, never 0, O, 1 or I', async () => {

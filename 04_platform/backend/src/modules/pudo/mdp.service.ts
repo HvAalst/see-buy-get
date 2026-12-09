@@ -135,6 +135,7 @@ import { at as momentAt, clock, countryName, money, noticeOf, said, type Said, t
 import type { NoticeKey } from './notice-words/catalog';
 import { refused } from './notice-words/refuse';
 import { codeSaid } from './notice-words/codes';
+import { SiteStopBook, stoppedAt, stopWhy, type SiteStaffStep, type SiteStopShown } from './site-stop';
 
 /** A vehicle class said in the reader's language (its English the class itself); a class not known stays as it is. */
 function vehicleClassSaid(c: string): SayValue {
@@ -233,7 +234,19 @@ export class MdpService {
     @Optional() private readonly moduleRef?: ModuleRef,
     // 2026-12-08 — a bag checked in parcel by parcel where the hub checks bags in (hub plan part 4, D4). Optional for the specs.
     @Optional() private readonly checkIns?: HubCheckInService,
-  ) {}
+  ) {
+    // 2026-12-09 — a hub's counter takes nothing new in while its hub is stopped by staff (S3): the shops ask here.
+    this.agents.registerHubStop?.((id) => {
+      const hub = this.mdps.get(id);
+      return hub?.stoppedByStaff ? { name: hub.name, stop: hub.stoppedByStaff } : undefined;
+    });
+  }
+
+  /**
+   * 2026-12-09 — WHO OF SEEBUYGET STAFF STOPPED A HUB, OR LET IT WORK AGAIN, when and why (the owner's S3): kept BESIDE the hub,
+   * never on it, as a fleet's is — the record is the hub's own to read.
+   */
+  private readonly staffSteps = new SiteStopBook('pudo-hub-staff-steps');
 
   private storesFound?: Pick<VendorService, 'byDid'>;
   /** The stores, to ask which store record is a business's own (bag-holder.ts). */
@@ -1363,7 +1376,8 @@ export class MdpService {
       const via = this.roadMap.nextToward(mdpId, far, now);
       const farHub = this.mdps.get(far);
       const viaHub = via ? this.mdps.get(via) : undefined;
-      if (!farHub || !viaHub || via === far || this.isDown(farHub, now)) continue;
+      // 2026-12-09 — nor a whole bag for a far hub staff stopped (S3): it is a new bag for it.
+      if (!farHub || !viaHub || via === far || !this.takesNew(farHub, now)) continue;
       out.push({ mdpId: far, name: farHub.name, via: viaHub.mdpId, viaName: viaHub.name });
     }
     return out.sort((a, b) => a.name.localeCompare(b.name));
@@ -1410,7 +1424,8 @@ export class MdpService {
   /** The hubs that may work and serve every one of these zones, in the order they joined. */
   private hubsServing(zones: string[], now: number = Date.now()): Mdp[] {
     // 2026-11-11 — never a hub that is down: nothing is sent to it until it is open again.
-    return [...this.mdps.values()].filter((m) => zones.every((z) => m.zones.includes(z)) && this.isApproved(m) && !this.notOpenYet(m) && !this.isDown(m, now));
+    // 2026-12-09 — nor one SeeBuyGet staff stopped (S3): it is sent no new bag, and no new booking goes through it.
+    return [...this.mdps.values()].filter((m) => zones.every((z) => m.zones.includes(z)) && this.isApproved(m) && !this.notOpenYet(m) && this.takesNew(m, now));
   }
 
   /**
@@ -1421,7 +1436,7 @@ export class MdpService {
    */
   private withRoom(hubs: Mdp[], now: number): Mdp | undefined {
     const room = hubs
-      .filter((h) => !this.isDown(h, now)) // a hub that is down has no room for anything
+      .filter((h) => this.takesNew(h, now)) // a hub that is down has no room for anything; one stopped by staff takes no new bag (S3)
       .map((h) => ({ h, s: this.declaresSpace(h) ? this.spaceOf(h, now) : undefined }))
       .filter(({ s }) => !s?.noRoom);
     return (room.find(({ s }) => !s?.dayFull) ?? room[0])?.h;
@@ -1471,7 +1486,12 @@ export class MdpService {
     } else {
       if (this.agents.find(id)) return undefined; // a shop: the last mile, no hub's floor on it
       const serving = this.hubsServing([id], now);
-      if (!serving.length) return undefined;
+      if (!serving.length) {
+        // 2026-12-09 — the zone's hub is there, but stopped by staff (the owner's S3): the bag waits where it stands for it, as for
+        // a full one — it does not run past it as if the zone had no hub, and it goes on by itself once the hub may work again.
+        const stopped = this.stoppedServing(id, tote.toHubId, now);
+        return stopped ? { goes: false, current: stopped, areas: [id] } : undefined;
+      }
       current = serving.find((h) => h.mdpId === tote.toHubId) ?? serving[0];
       candidates = [current, ...serving.filter((h) => h.mdpId !== current.mdpId)];
       areas = [id];
@@ -1502,7 +1522,7 @@ export class MdpService {
     if (!end || end === addressed.mdpId) return undefined;
     const next = this.roadMap.nextToward(from, end, now);
     const hub = next && next !== addressed.mdpId ? this.mdps.get(next) : undefined;
-    return hub && !this.isDown(hub, now) ? hub : undefined;
+    return hub && this.takesNew(hub, now) ? hub : undefined;
   }
 
   /** 2026-11-11 — the shop a bag left from, standing there or on its way from it (where its road was locked); not a hub's counter. */
@@ -1520,8 +1540,17 @@ export class MdpService {
     }
   }
 
+  /**
+   * 2026-12-09 — an approved hub serving `zone` that staff stopped, and that is not down (S3): the one the bag was given where it
+   * is one, else the first. None where no hub serving the zone is stopped.
+   */
+  private stoppedServing(zone: string, toHubId: string | undefined, now: number): Mdp | undefined {
+    const stopped = [...this.mdps.values()].filter((h) => this.isApproved(h) && h.zones.includes(zone) && this.isStopped(h, now) && !this.isDown(h, now));
+    return stopped.find((h) => h.mdpId === toHubId) ?? stopped[0];
+  }
+
   /** Keep the hub a bag was placed at: a hub's bag readdressed to it, a zone's bag given it. */
-  private keepPlace(tote: Tote, hub: Mdp, zoneBag: boolean, reason: 'room' | 'hub_down' = 'room'): void {
+  private keepPlace(tote: Tote, hub: Mdp, zoneBag: boolean, reason: 'room' | 'hub_down' | 'network_changed' = 'room'): void {
     const moved = zoneBag ? tote.toHubId !== hub.mdpId : tote.destinationNodeId !== hub.mdpId;
     if (zoneBag) {
       if (tote.toHubId !== hub.mdpId) this.totes.pointTo(tote.code, { toHubId: hub.mdpId });
@@ -1638,13 +1667,16 @@ export class MdpService {
     const did = holder.did;
     const link = holder.at === 'hub' ? '/?go=load' : holder.at === 'shop' ? '/?go=bag' : holder.at === 'business' ? '/?go=parcels' : holder.at === 'driver' ? '/?go=loads' : '/?go=dock';
     const where = areas.length ? areas.join(', ') : (tote.destinationLabel ?? said('mdp.itsArea'));
+    // 2026-12-09 — held because staff stopped the hub (S3): said as a hub taking no new bags now — never "no room", and never why.
     const words =
-      what === 'waits'
-        ? noticeOf(said('mdp.bagWaits.title', { code: tote.code, hub: hub.name }), said('mdp.bagWaits.body', { code: tote.code, hub: hub.name, where }))
-        : what === 'shut'
-          ? // 2026-12-08 — hub plan part 5: when it opens, on the hub's own clock (said in the reader's language and time).
-            noticeOf(said('mdp.bagWaitsOpen.title', { code: tote.code, hub: hub.name }), said('mdp.bagWaitsOpen.body', { code: tote.code, hub: hub.name, opens: this.momentOnHubClock(hub, opensAt ?? Date.now()) }))
-          : noticeOf(said('mdp.bagGoesOn.title', { code: tote.code }), said('mdp.bagGoesOn.body', { code: tote.code, hub: hub.name }));
+      what === 'waits' && this.isStopped(hub)
+        ? noticeOf(said('mdp.bagWaitsStopped.title', { code: tote.code }), said('mdp.bagWaitsStopped.body', { code: tote.code, hub: hub.name, where }))
+        : what === 'waits'
+          ? noticeOf(said('mdp.bagWaits.title', { code: tote.code, hub: hub.name }), said('mdp.bagWaits.body', { code: tote.code, hub: hub.name, where }))
+          : what === 'shut'
+            ? // 2026-12-08 — hub plan part 5: when it opens, on the hub's own clock (said in the reader's language and time).
+              noticeOf(said('mdp.bagWaitsOpen.title', { code: tote.code, hub: hub.name }), said('mdp.bagWaitsOpen.body', { code: tote.code, hub: hub.name, opens: this.momentOnHubClock(hub, opensAt ?? Date.now()) }))
+            : noticeOf(said('mdp.bagGoesOn.title', { code: tote.code }), said('mdp.bagGoesOn.body', { code: tote.code, hub: hub.name }));
     void this.notifications
       .notify(did, { kind: 'hub_space', ...words, link, tag: `hub-space:${tote.code}:${what}:${since}`, data: { code: tote.code, mdpId: hub.mdpId } })
       .catch(() => undefined);
@@ -2205,6 +2237,13 @@ export class MdpService {
     const mdp = this.working(mdpId);
     const before = this.totes.requireByCode(code);
     if (!before.parcels.length) throw refused('BAG_EMPTY', said('refuse.mdp.bagAlreadyEmpty', { code }));
+    // 2026-12-09 — STOPPED BY SEEBUYGET STAFF (the owner's S3): a bag that was not on its way here is a new bag for it — refused, the
+    // hub told why. A bag a driver took for it, or carries to it, is brought as before: a driver is never turned away at the door
+    // with a bag that was coming here. Judged as when it was received, where it was received with no signal.
+    const receivedAt = keptAt ? Date.parse(keptAt) : now;
+    if (this.isStopped(mdp, Number.isFinite(receivedAt) ? receivedAt : now) && !this.boundHere(before, mdpId)) {
+      throw refused('INVALID_STATE', said('refuse.siteStop.hubNoNewBag', { hub: mdp.name, code, reason: mdp.stoppedByStaff!.reason }), { reason: 'hub_stopped' });
+    }
     for (const id of before.parcels) this.parcels.refuseIfHeld(this.parcels.get(id)); // round 35 — the bag moves whole
     // Round 36 — received on its seal: a photograph as it arrived, the number read off it, as it was closed. Before it opens.
     const HELD = before.held;
@@ -2284,6 +2323,11 @@ export class MdpService {
     // 2026-11-24 — off the driver's vehicle: the GPS watch closes where nothing aboard asks for it any more.
     if (handover && brought) this.transfers!.released(brought);
     return { mdpId, emptied: parcels, ...(offPlan.length ? { offPlan } : {}), ...(handover ? { transferId: handover.transferId } : {}), ...(checkIn ? { checkIn: { code: checkIn.code, listed: checkIn.listed.length } } : {}) };
+  }
+
+  /** 2026-12-09 — a bag on its way to this hub: addressed to it, a zone's bag given it, or passing through it whole (S3). */
+  private boundHere(tote: Tote, mdpId: string): boolean {
+    return tote.destinationNodeId === mdpId || tote.toHubId === mdpId || tote.throughTo === mdpId;
   }
 
   private passOnHere(mdp: Mdp, before: Tote, carrier: string | undefined, byName: string | undefined, now: number): { mdpId: string; emptied: string[]; passedOn: { code: string; next: string; final: string } } {
@@ -2662,6 +2706,90 @@ export class MdpService {
     return hubIsDown(mdp.down, now);
   }
 
+  /* --- 2026-12-09 — a hub stopped by SeeBuyGet staff (the owner's S3; site-stop.ts) --- */
+
+  /**
+   * Whether staff stopped this hub. Never throws. `at` (ms): stopped AT that moment — an act made with no signal before the stop is
+   * judged as when it was made. Without it: now.
+   */
+  isStopped(mdp: Pick<Mdp, 'stoppedByStaff'> | undefined, at?: number): boolean {
+    return stoppedAt(mdp?.stoppedByStaff, at);
+  }
+
+  /**
+   * MAY A NEW BAG BE SENT TO THIS HUB, OR A NEW BOOKING GO THROUGH IT? Not while it is down, nor while staff stopped it (S3). Every
+   * way a hub is chosen for something new asks this; what stands on its floor, and what is already on its way to it, does not.
+   */
+  takesNew(mdp: Mdp, now: number = Date.now()): boolean {
+    return !this.isDown(mdp, now) && !this.isStopped(mdp, now);
+  }
+
+  /**
+   * STOP THIS HUB (the owner's S3: "the same stop for shops and hubs: only new work refused, work already taken in goes on"). Staff
+   * write why, from their own sign-in. From then no new bag is sent to it and no new booking goes through it: the bags offered to
+   * drivers for it and not yet taken by one are placed again — another hub for their zones, or they wait where they stand, their
+   * holder told. Bags on its floor are sorted and go out; bags a driver already took for it, or carries to it, are still brought.
+   * It stays approved: it signs in and reads why. Who did it is a step in its staff history, staff's alone. Refused before anything
+   * is written.
+   */
+  stopHub(mdpId: string, reason: string | undefined, by?: string, now: number = Date.now()): { hub: Mdp; redirected: string[]; waiting: string[] } {
+    const hub = this.require(mdpId);
+    if (!this.isApproved(hub)) throw refused('INVALID_STATE', said('refuse.siteStop.hubNotWorkingYet', { hub: hub.name }));
+    if (hub.stoppedByStaff) throw refused('INVALID_STATE', said('refuse.siteStop.alreadyStopped', { name: hub.name }));
+    const why = stopWhy(reason, false);
+    hub.stoppedByStaff = { reason: why, at: new Date(now).toISOString() };
+    this.mdps.set(mdpId, hub);
+    this.staffSteps.note(mdpId, { act: 'stopped', ...(by ? { by } : {}), reason: why }, now);
+    // The bags offered for it, not yet taken: placed again as any bag offered is (placeBag no longer chooses it). A bag a driver
+    // took, or carries, goes on to it: a driver is never turned away at the door with bags in hand.
+    const redirected: string[] = [];
+    const waiting: string[] = [];
+    for (const tote of this.totes.boundTo(mdpId)) {
+      const goesHere = tote.destinationNodeId === mdpId || tote.toHubId === mdpId;
+      if (!goesHere || tote.locationId === mdpId || tote.status !== 'available' || tote.waitsForRoom) continue;
+      const placed = this.placeBag(tote, now);
+      if (placed?.goes) {
+        this.keepPlace(tote, placed.hub, placed.zoneBag, 'network_changed');
+        redirected.push(tote.code);
+      } else if (placed) {
+        const since = new Date(now).toISOString();
+        this.totes.markWaiting(tote.code, { hubId: hub.mdpId, hubName: hub.name, since });
+        this.tellHolder(tote, 'waits', hub, placed.areas, since);
+        waiting.push(tote.code);
+      }
+    }
+    void this.events.publish(GlosEvent.Pudo.SiteStopped, { kind: 'hub', did: hub.did, mdpId, name: hub.name, reason: why }, { source: 'pudo' }).catch(() => undefined);
+    return { hub, redirected, waiting };
+  }
+
+  /**
+   * LET IT WORK AGAIN (staff, with why): the stop is lifted, a step in the staff history, the hub told, and the bags held for it go
+   * on by themselves. `stoppedAtSeen`: when the stop staff read was made — a stop made again since is refused, not lifted.
+   */
+  letHubWorkAgain(mdpId: string, reason: string | undefined, by?: string, now: number = Date.now(), stoppedAtSeen?: string): Mdp {
+    const hub = this.require(mdpId);
+    if (!hub.stoppedByStaff) throw refused('INVALID_STATE', said('refuse.siteStop.notStopped', { name: hub.name }));
+    if (stoppedAtSeen !== undefined && stoppedAtSeen !== hub.stoppedByStaff.at) throw refused('INVALID_STATE', said('refuse.siteStop.stoppedAgainSince'));
+    const why = stopWhy(reason, true);
+    delete hub.stoppedByStaff;
+    this.mdps.set(mdpId, hub);
+    this.staffSteps.note(mdpId, { act: 'workAgain', ...(by ? { by } : {}), reason: why }, now);
+    this.letWaitingGo(now);
+    void this.events.publish(GlosEvent.Pudo.SiteWorksAgain, { kind: 'hub', did: hub.did, mdpId, name: hub.name, reason: why }, { source: 'pudo' }).catch(() => undefined);
+    return hub;
+  }
+
+  /** The stop as staff read it: when, why, and who did it, from the staff history, where the name is staff's alone. */
+  stopOf(mdpId: string): SiteStopShown | undefined {
+    return this.staffSteps.shown(mdpId, this.mdps.get(mdpId)?.stoppedByStaff);
+  }
+
+  /** Who stopped this hub or let it work again, when and why: newest first. Staff's alone. */
+  staffHistory(mdpId: string): SiteStaffStep[] {
+    this.require(mdpId);
+    return this.staffSteps.history(mdpId);
+  }
+
   /**
    * 2026-11-11 — A HUB DOWN (ISO 28000 gap 12; the owner: "build it now"). The hub — or staff, when it cannot be reached —
    * says it is down, why, and until when if it knows. From then: nothing new is sent to it (every way a hub is chosen asks
@@ -2750,7 +2878,7 @@ export class MdpService {
     const country = this.countryOf(from);
     const at = near ?? from.location;
     const open = [...this.mdps.values()]
-      .filter((m) => m.mdpId !== from.mdpId && this.isApproved(m) && !this.notOpenYet(m) && !this.isDown(m, now) && this.countryOf(m) === country && m.location)
+      .filter((m) => m.mdpId !== from.mdpId && this.isApproved(m) && !this.notOpenYet(m) && this.takesNew(m, now) && this.countryOf(m) === country && m.location)
       .sort((a, b) => haversineKm(at, a.location) - haversineKm(at, b.location));
     return this.withRoom(open, now) ?? open[0];
   }
@@ -2922,7 +3050,8 @@ export class MdpService {
 
   /** 2026-11-09 — whether a hub can take one more bag: one that never said its space always can (spaceOf). */
   hasRoom(mdp: Mdp, now: number = Date.now()): boolean {
-    if (this.isDown(mdp, now)) return false;
+    // 2026-12-09 — a hub staff stopped has no room for a new bag either (S3).
+    if (!this.takesNew(mdp, now)) return false;
     return !(this.declaresSpace(mdp) && this.spaceOf(mdp, now).noRoom);
   }
 

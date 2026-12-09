@@ -30,6 +30,7 @@ import { Equipment } from './cargo.types';
 import { licenceDay, licenceStopped, requireLicenceDate, shopLicenceStanding, LICENCE_GRACE_DAYS, type ShopLicenceStanding } from './shop-licence';
 import { codeSaid } from './notice-words/codes';
 import { refuseBsn } from './id-numbers';
+import { SiteStop, SiteStopBook, stoppedAt, stopWhy, type SiteStaffStep, type SiteStopShown } from './site-stop';
 
 /**
  * WHAT THIS SHOP IS STUCK ON, as one short key — and the single definition of it.
@@ -107,6 +108,16 @@ export class AgentService {
   private readonly agents = new PersistentMap<string, Agent>('pudo-agents'); // keyed by DID
   /** Keyed identity/device prints for the DRAFT dedup check (18.5) — on disk, and no PII in them. */
   private readonly prints = new RegistrationPrints('shop');
+  /**
+   * 2026-12-09 — WHO OF SEEBUYGET STAFF STOPPED A SHOP, OR LET IT WORK AGAIN, when and why (the owner's S3): kept BESIDE the shop,
+   * never on it, as a fleet's is — the record is the shop's own to read.
+   */
+  private readonly staffSteps = new SiteStopBook('pudo-shop-staff-steps');
+  /**
+   * 2026-12-09 — a hub's counter is a shop at the hub's own address (Agent.hubCounterOf): stopping the hub stops its counter's new
+   * work too. MdpService says which hub is stopped (it is built after this one, so it registers the question).
+   */
+  private hubStopOf?: (mdpId: string) => { name: string; stop: SiteStop } | undefined;
 
   constructor(
     private readonly dids: DidService,
@@ -913,7 +924,8 @@ export class AgentService {
   takesNew(agent: Pick<Agent, 'status' | 'idHold' | 'licence'> & { did?: string }, now: number = Date.now()): boolean {
     // Round 40 — nor is a shop whose trading licence lapsed and whose fourteen days' grace are over; nor (2026-10-22)
     // one whose owner muted their account.
-    return agent.status === 'ACTIVE' && !agent.idHold && !licenceStopped(agent, now) && !this.isResting(agent.did);
+    // 2026-12-09 — nor one SeeBuyGet staff stopped, nor the counter of a hub they stopped (the owner's S3).
+    return agent.status === 'ACTIVE' && !agent.idHold && !licenceStopped(agent, now) && !this.isResting(agent.did) && !this.stopNow(agent.did, now);
   }
 
   /**
@@ -927,6 +939,8 @@ export class AgentService {
     if (agent?.idHold || (agent && licenceStopped(agent, now))) throw refused('FORBIDDEN', said('refuse.agent.shopNotTaking', { shop: agent.shopName }), { reason: 'shop_held', shop: agent.did });
     // Muted by its owner: said in the same words — that, too, is the shopkeeper's own business.
     if (agent && this.isResting(agent.did)) throw refused('FORBIDDEN', said('refuse.agent.shopNotTaking', { shop: agent.shopName }), { reason: 'shop_resting', shop: agent.did });
+    // 2026-12-09 — stopped by SeeBuyGet staff, or the counter of a hub they stopped (S3): the same words — why is the shop's own.
+    if (agent && this.stopNow(agent.did, now)) throw refused('FORBIDDEN', said('refuse.agent.shopNotTaking', { shop: agent.shopName }), { reason: 'shop_stopped', shop: agent.did });
   }
 
   /**
@@ -945,6 +959,85 @@ export class AgentService {
     // Round 40 — the trading licence lapsed and the grace is over.
     const licence = agent ? shopLicenceStanding(agent, now) : undefined;
     if (licence?.state === 'stopped') throw refused('LICENCE_LAPSED', licenceStopSaid(licence), { reason: 'licence_lapsed', expiresAt: licence.expiresAt, stopsOn: licence.stopsOn });
+    // 2026-12-09 — STOPPED BY SEEBUYGET STAFF (the owner's S3): the shop reads why, at its own counter; never who. A hub's counter
+    // whose hub was stopped reads the hub's. What is on the shelf, and what was booked to be handed in here, go on.
+    const own = agent && stoppedAt(agent.stoppedByStaff, now) ? agent.stoppedByStaff : undefined;
+    if (own) throw refused('FORBIDDEN', said('refuse.siteStop.shopStoppedHere', { reason: own.reason }), { reason: 'shop_stopped' });
+    const hub = agent ? this.counterHubStop(agent, now) : undefined;
+    if (hub) throw refused('FORBIDDEN', said('refuse.siteStop.counterHubStopped', { hub: hub.name, reason: hub.stop.reason }), { reason: 'hub_stopped' });
+  }
+
+  /* --- 2026-12-09 — a shop stopped by SeeBuyGet staff (the owner's S3; site-stop.ts) --- */
+
+  /** MdpService says which hub is stopped, for the counter that is a shop at its address. */
+  registerHubStop(fn: (mdpId: string) => { name: string; stop: SiteStop } | undefined): void {
+    this.hubStopOf = fn;
+  }
+
+  /** The stop of the hub whose counter this shop is, where staff stopped that hub at `now`. */
+  private counterHubStop(agent: Pick<Agent, 'hubCounterOf'>, now: number): { name: string; stop: SiteStop } | undefined {
+    const hub = agent.hubCounterOf ? this.hubStopOf?.(agent.hubCounterOf) : undefined;
+    return hub && stoppedAt(hub.stop, now) ? hub : undefined;
+  }
+
+  /** Stopped at `now`: by its own stop, or — a hub's counter — by its hub's. Never throws. */
+  stopNow(did: string | undefined, now: number = Date.now()): boolean {
+    const agent = did ? this.agents.get(did) : undefined;
+    if (!agent) return false;
+    return stoppedAt(agent.stoppedByStaff, now) || Boolean(this.counterHubStop(agent, now));
+  }
+
+  /**
+   * Whether staff stopped this shop (its own stop; a hub's counter is asked through takesNew). `at` (ms): stopped AT that moment —
+   * a take-in made with no signal before the stop is judged as when it was made. Without it: now.
+   */
+  isStopped(did: string | undefined, at?: number): boolean {
+    return stoppedAt(did ? this.agents.get(did)?.stoppedByStaff : undefined, at);
+  }
+
+  /**
+   * STOP THIS SHOP (the owner's S3: "the same stop for shops and hubs: only new work refused, work already taken in goes on"). Staff
+   * write why, from their own sign-in. From then no new parcel is taken in at its counter and no new booking names it, at either end;
+   * its shelf is handed out and collected, drivers take its bags, and parcels booked before go on. It stays ACTIVE: it signs in and
+   * reads why. Who did it is a step in its staff history, staff's alone. Refused before anything is written.
+   */
+  stopShop(did: string, reason: string | undefined, by?: string, now: number = Date.now()): Agent {
+    const agent = this.require(did);
+    if (agent.status !== 'ACTIVE') throw refused('INVALID_STATE', said('refuse.siteStop.shopNotWorkingYet', { shop: agent.shopName }));
+    if (agent.stoppedByStaff) throw refused('INVALID_STATE', said('refuse.siteStop.alreadyStopped', { name: agent.shopName }));
+    const why = stopWhy(reason, false);
+    agent.stoppedByStaff = { reason: why, at: new Date(now).toISOString() };
+    this.agents.set(did, agent);
+    this.staffSteps.note(did, { act: 'stopped', ...(by ? { by } : {}), reason: why }, now);
+    void this.events.publish(GlosEvent.Pudo.SiteStopped, { kind: 'shop', did, name: agent.shopName, reason: why }, { source: 'pudo' }).catch(() => undefined);
+    return agent;
+  }
+
+  /**
+   * LET IT WORK AGAIN (staff, with why): the stop is lifted, a step in the staff history, the shop told. `stoppedAt`: when the stop
+   * staff read was made — a stop made again since, for a reason they have not seen, is refused, not lifted (as a fleet's).
+   */
+  letShopWorkAgain(did: string, reason: string | undefined, by?: string, now: number = Date.now(), stoppedAtSeen?: string): Agent {
+    const agent = this.require(did);
+    if (!agent.stoppedByStaff) throw refused('INVALID_STATE', said('refuse.siteStop.notStopped', { name: agent.shopName }));
+    if (stoppedAtSeen !== undefined && stoppedAtSeen !== agent.stoppedByStaff.at) throw refused('INVALID_STATE', said('refuse.siteStop.stoppedAgainSince'));
+    const why = stopWhy(reason, true);
+    delete agent.stoppedByStaff;
+    this.agents.set(did, agent);
+    this.staffSteps.note(did, { act: 'workAgain', ...(by ? { by } : {}), reason: why }, now);
+    void this.events.publish(GlosEvent.Pudo.SiteWorksAgain, { kind: 'shop', did, name: agent.shopName, reason: why }, { source: 'pudo' }).catch(() => undefined);
+    return agent;
+  }
+
+  /** The stop as staff read it: when, why, and who did it, from the staff history, where the name is staff's alone. */
+  stopOf(did: string): SiteStopShown | undefined {
+    return this.staffSteps.shown(did, this.agents.get(did)?.stoppedByStaff);
+  }
+
+  /** Who stopped this shop or let it work again, when and why: newest first. Staff's alone. */
+  staffHistory(did: string): SiteStaffStep[] {
+    this.require(did);
+    return this.staffSteps.history(did);
   }
 
   /* --- Round 40: the trading licence, its date, and its renewal --- */

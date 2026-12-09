@@ -3353,6 +3353,40 @@ describe('PUDO Light', () => {
       paid.mockRestore();
     });
 
+    it('a hub stopped by staff (the owner’s S3, 2026-12-09): a bag sorted for it and offered goes to another hub; one on a vehicle still goes to it; let work again, it is chosen again', () => {
+      seq += 1;
+      const N = `SS${seq}North`;
+      const S = `SS${seq}South`;
+      const shop = onboardAgent('SS Shop', N, 50);
+      const far = onboardAgent('SS Far', S, 50);
+      const ONLY = `SS${seq}Only`;
+      const first = mdps.register({ name: 'SS First Sort', zones: [N, S, ONLY], location: { lat: -1.22, lng: 36.82 } }, { approvedBy: 'staff' });
+      const second = mdps.register({ name: 'SS Second Sort', zones: [N, S], location: { lat: -1.23, lng: 36.83 } }, { approvedBy: 'staff' });
+      for (const id of ['SS-A', 'SS-B']) parcels.accept({ agentDid: shop.did, parcelId: `${id}-${seq}`, size: 'S', destZone: S, destPudoDid: far.did, senderMobile: '+1', receiverMobile: '+2', dropoffPhotoRef: photoBy(shop.did) } as never);
+      // Both sorted for the first hub by name (not a zone's bag): one offered to drivers, one on a vehicle.
+      const offered = totes.register(shop.did);
+      mdps.assignTote(offered.code, first.mdpId, first.name);
+      mdps.fillShopBag(offered.code, shop.did, `SS-A-${seq}`);
+      totes.requireByCode(offered.code).status = 'available';
+      const onBoard = totes.register(shop.did);
+      mdps.assignTote(onBoard.code, first.mdpId, first.name);
+      mdps.fillShopBag(onBoard.code, shop.did, `SS-B-${seq}`);
+      Object.assign(totes.requireByCode(onBoard.code), { status: 'in_transit', carriedBy: 'did:glos:ss-driver', locationId: 'bus:SS-BADGE' });
+      const stopped = mdps.stopHub(first.mdpId, 'Papers checked again', 'Amina');
+      expect(stopped.redirected).toEqual([offered.code]);
+      expect(stopped.waiting).toEqual([]);
+      expect(totes.requireByCode(offered.code).destinationNodeId).toBe(second.mdpId);
+      expect(totes.requireByCode(onBoard.code).destinationNodeId).toBe(first.mdpId);
+      expect(mdps.takesNew(mdps.require(first.mdpId))).toBe(false);
+      expect(mdps.isDown(mdps.require(first.mdpId))).toBe(false);
+      // The hub for a zone it alone serves: none while it is stopped — never the stopped one as the zone's hub.
+      expect(mdps.mdpForZone(ONLY)).toBeUndefined();
+      expect(mdps.mdpForZone(N)?.mdpId).toBe(second.mdpId);
+      mdps.letHubWorkAgain(first.mdpId, 'In order', 'Baraka');
+      expect(mdps.takesNew(mdps.require(first.mdpId))).toBe(true);
+      expect(mdps.mdpForZone(ONLY)?.mdpId).toBe(first.mdpId);
+    });
+
     it('a hub down asked every day, confirmed in the last day before it opens — not confirmed, it stays closed and staff see it; drivers may collect its bags (2026-11-11)', () => {
       seq += 1;
       const Z = `HR${seq}Zone`;
