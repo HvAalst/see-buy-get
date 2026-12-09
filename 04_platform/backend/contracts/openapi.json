@@ -27621,7 +27621,7 @@
             "description": ""
           }
         },
-        "summary": "THE FLEET TAKES A DRIVER OFF — its office, or network staff. Always with a reason the driver is shown; refused by\nname while a load is in their hands or they are on one of the fleet's runs.",
+        "summary": "THE FLEET TAKES A DRIVER OFF — its office (since 2026-12-09 not network staff: the owner, S5). Always with a reason the\ndriver is shown; refused by name while a load is in their hands or they are on one of the fleet's runs.",
         "tags": [
           "Sbg"
         ]
@@ -67277,7 +67277,8 @@
           },
           "openingHours": {
             "type": "object",
-            "additionalProperties": true
+            "additionalProperties": true,
+            "description": "2026-12-09 — the shop's own to set from its sign-in (the owner, S5): staff putting a shop on the network send none of these\nthree (location above included), and are refused whole if they do (SbgController.register). Kept on the form so the refusal\ncan say so, rather than the field being silently dropped."
           },
           "shelf": {
             "$ref": "#/components/schemas/ShelfDto"
@@ -67323,8 +67324,6 @@
           "shopName",
           "zone",
           "landmark",
-          "openingHours",
-          "shelf",
           "fullName",
           "nationalId",
           "mobile",
