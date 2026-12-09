@@ -12,7 +12,7 @@ import { maskMsisdn, normaliseMsisdn } from '../../foundation/funding/mpesa-fund
 import { GlosError } from '../../foundation/http/glos-error';
 import { isPlausiblePhone } from '../../foundation/identity/phone';
 import { PayoutService } from '../../foundation/payouts/payout.service';
-import { PersistentMap } from '../../foundation/store/persistent-map';
+import { PersistentMap, together } from '../../foundation/store/persistent-map';
 import { isFor } from './addressed-to';
 import { AgentService } from './agent.service';
 import { CallOffService } from './call-off.service';
@@ -179,7 +179,13 @@ export class PersonDoorService implements OnModuleInit {
     req.pushed = opened.pushed;
     this.requests.set(req.requestId, req);
     // Held at the hub meanwhile — out of a bag still being filled, which would otherwise take it to the shop.
-    if (bag?.parcels.includes(p.parcelId)) this.totes.takeOut(bag.code, p.parcelId, p.size);
+    // 2026-12-09 — out of the bag, and the parcel naming no bag, in ONE write: both kept, or neither (weakness B2).
+    if (bag?.parcels.includes(p.parcelId)) {
+      together(() => {
+        this.totes.takeOut(bag.code, p.parcelId, p.size);
+        this.parcels.noteBag(p.parcelId, undefined);
+      });
+    }
     this.parcels.holdForDoor(p.parcelId, until, hub.name, now);
     const outOfBag = bag ? said('personDoor.setAside.outOfBag', { bag: bag.code }) : '';
     this.tellHub(hub.mdpId, noticeOf(said('personDoor.setAside.title', { parcel: p.parcelId }), said('personDoor.setAside.body', { until: clock(req.until.slice(11, 16), req.until), outOfBag })), p.parcelId);

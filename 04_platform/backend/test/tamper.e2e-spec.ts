@@ -9,6 +9,7 @@ import { declared } from './declared';
 import { AGREED } from './agreed';
 import { approved } from './approved';
 import { ToteService } from '../src/modules/pudo/tote.service';
+import { watchTogetherForTests } from '../src/foundation/store/persistent-map';
 
 /**
  * THE TAMPER PROTOCOL, over the wire (round 35; the user, answering the ISO 28000/28001 check: "The tamper protocol" — a
@@ -289,7 +290,15 @@ describe('the tamper protocol, over the wire', () => {
     // …and at its own door, a parcel that stands at another hub is one it does not hold.
     expect((await http().post(`/v1/sbg/mdps/${otherHub.mdpId}/parcels/${two.parcelId}/tamper`).set(otherHubToken).send({ photoRefs: [await photo(otherHubToken, 'tamper')] }).expect(404)).body.detail).toBe('No parcel you hold has that number');
     await atCounter(north.token, two.parcelId, { photoRefs: [await photo(north.token, 'tamper')] }).expect(404);
-    expect((await atHub(one.parcelId).set(hubToken).send({ photoRefs: [await photo(hubToken, 'tamper')] }).expect(201)).body.held).toMatchObject({ stage: 'hub', where: `at Tamper Hub ${tag}` });
+    // 2026-12-09 — out of its bag and naming no bag in ONE write: both kept, or neither (weakness B2).
+    const blocks: string[][] = [];
+    watchTogetherForTests((written) => blocks.push(written));
+    try {
+      expect((await atHub(one.parcelId).set(hubToken).send({ photoRefs: [await photo(hubToken, 'tamper')] }).expect(201)).body.held).toMatchObject({ stage: 'hub', where: `at Tamper Hub ${tag}` });
+    } finally {
+      watchTogetherForTests(undefined);
+    }
+    expect(blocks.some((b) => b.includes(`pudo-totes:${sorted.toteId}`) && b.includes(`pudo-parcels:${one.parcelId}`))).toBe(true);
     expect((await http().get(`/v1/sbg/totes/${sorted.toteCode}`).set(operator).expect(200)).body.parcels).not.toContain(one.parcelId);
     await atHub(two.parcelId).set(hubToken).send({ photoRefs: [await photo(hubToken, 'tamper')] }).expect(201);
     const atTheHub = (await http().get('/v1/sbg/parcels').query({ status: 'At_MDP', agent: '' }).set(hubToken).expect(200)).body as Array<{ parcelId: string; held?: unknown }>;

@@ -1,7 +1,8 @@
 import { mkdtempSync, readFileSync, rmSync, existsSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { MemoryShelf, PersistentMap, SliceRound, archiveAgeMs, flushPersistentMaps } from './persistent-map';
+import { MemoryShelf, PersistentMap, SliceRound, archiveAgeMs, flushPersistentMaps, together, watchTogetherForTests, type StoreClient } from './persistent-map';
+import type { SqlStatement } from './sync-postgres';
 
 /**
  * These tests must exercise REAL disk (the whole point of the class), but the global Jest guard
@@ -452,5 +453,247 @@ describe('finished records archived', () => {
     noShelf.set('a', { id: 'a', shop: 'A', status: 'Delivered', doneAt: 0 });
     expect(noShelf.archiveNow(NOW, AGE)).toBe(0);
     expect(noShelf.get('a')).toBeDefined();
+  });
+});
+
+/**
+ * 2026-12-09 — SEVERAL MAPS, ONE WRITE (weakness B2). Against a stand-in for the Postgres connection that says what it was asked
+ * — BEGIN, each row, COMMIT or ROLLBACK — and keeps only what was committed: what Postgres would hold. (Against a real Postgres:
+ * persistent-map.postgres.spec.ts, where one is given.)
+ */
+describe('several maps written together', () => {
+  type Bag = { parcels: string[] };
+  type Parcel = { bag?: string; note?: string };
+
+  /** The stand-in: one transaction is one call; it fails when told to, and then keeps nothing of it. */
+  class StandIn implements StoreClient {
+    readonly log: string[] = [];
+    /** What it holds: `<collection>/<key>` → text, in the order first written. */
+    readonly rows = new Map<string, string>();
+    failNext = false;
+    query<T>(sql: string, params: unknown[] = []): T[] {
+      if (!sql.startsWith('SELECT key, value')) return [];
+      const prefix = `${String(params[0])}/`;
+      return [...this.rows].filter(([k]) => k.startsWith(prefix)).map(([k, value]) => ({ key: k.slice(prefix.length), value }) as T);
+    }
+    transaction(statements: SqlStatement[]): void {
+      this.log.push('BEGIN');
+      const after = new Map(this.rows);
+      for (const s of statements) {
+        const [collection, key, text] = s.params as [string, string | string[], string];
+        const keys = Array.isArray(key) ? key : [key];
+        if (s.sql.startsWith('INSERT')) {
+          this.log.push(`write ${collection}/${keys[0]}`);
+          after.set(`${collection}/${keys[0]}`, text);
+        } else if (s.sql.startsWith('DELETE')) {
+          this.log.push(`remove ${collection}/${keys.join(',')}`);
+          for (const k of keys) after.delete(`${collection}/${k}`);
+        } else this.log.push(`other ${collection}/${keys.join(',')}`);
+      }
+      if (this.failNext) {
+        this.failNext = false;
+        this.log.push('ROLLBACK');
+        throw new Error('the commit failed');
+      }
+      this.rows.clear();
+      for (const [k, v] of after) this.rows.set(k, v);
+      this.log.push('COMMIT');
+    }
+  }
+
+  const origWorker = process.env.JEST_WORKER_ID;
+  let db: StandIn;
+  const open = <V>(name: string) => new PersistentMap<string, V>(name, { client: db });
+  let maps: Array<{ stop(): void }> = [];
+  const made = <V>(name: string) => {
+    const m = open<V>(name);
+    maps.push(m);
+    return m;
+  };
+  const held = () => Object.fromEntries([...db.rows].map(([k, v]) => [k, JSON.parse(v)]));
+
+  beforeEach(() => {
+    // Persistence is off under Jest by design; these tests are about what is written.
+    delete process.env.JEST_WORKER_ID;
+    db = new StandIn();
+    maps = [];
+  });
+  afterEach(() => {
+    for (const m of maps) m.stop();
+    if (origWorker !== undefined) process.env.JEST_WORKER_ID = origWorker;
+    watchTogetherForTests(undefined);
+  });
+
+  it('writes the records of two maps in ONE transaction, committed once when the block ends; inside, every read sees the writes', () => {
+    const bags = made<Bag>('bags');
+    const parcels = made<Parcel>('parcels');
+    const back = together(() => {
+      bags.set('b1', { parcels: ['p1'] });
+      parcels.set('p1', { bag: 'b1' });
+      expect(db.log).toEqual([]); // nothing written while the block is open
+      expect(parcels.get('p1')).toEqual({ bag: 'b1' });
+      expect(bags.get('b1')!.parcels).toEqual(['p1']);
+      return 'the answer';
+    });
+    expect(back).toBe('the answer');
+    expect(db.log).toEqual(['BEGIN', 'write bags/b1', 'write parcels/p1', 'COMMIT']);
+    expect(held()).toEqual({ 'bags/b1': { parcels: ['p1'] }, 'parcels/p1': { bag: 'b1' } });
+    expect(PersistentMap.together).toBe(together);
+  });
+
+  it('a block inside a block joins it: nothing is committed until the outermost ends', () => {
+    const bags = made<Bag>('bags');
+    const parcels = made<Parcel>('parcels');
+    together(() => {
+      together(() => bags.set('b1', { parcels: ['p1'] }));
+      expect(db.log).toEqual([]);
+      together(() => parcels.set('p1', { bag: 'b1' }));
+      expect(db.log).toEqual([]);
+    });
+    expect(db.log).toEqual(['BEGIN', 'write bags/b1', 'write parcels/p1', 'COMMIT']);
+  });
+
+  it('a failed commit keeps neither row, and memory is as it was before the block: changed, made and deleted records put back', () => {
+    const bags = made<Bag>('bags');
+    const parcels = made<Parcel>('parcels');
+    const byParcel = bags.indexBy('parcel', (b) => b.parcels);
+    bags.set('b1', { parcels: [] });
+    parcels.set('p0', { note: 'first' });
+    parcels.set('p1', {});
+    parcels.set('p2', { note: 'last' });
+    const before = held();
+    const logged = db.log.length;
+    const bag = bags.get('b1')!;
+    db.failNext = true;
+    expect(() =>
+      together(() => {
+        bag.parcels.push('p1');
+        bags.set('b1', bag);
+        const p = parcels.get('p1')!;
+        p.bag = 'b1';
+        parcels.set('p1', p);
+        bags.set('b2', { parcels: ['p2'] });
+        parcels.delete('p0');
+        parcels.delete('p2');
+        parcels.set('p2', { note: 'written again' });
+      }),
+    ).toThrow(/could not be kept.*nothing of it was kept/);
+    // Postgres: one transaction, rolled back — neither row.
+    expect(db.log.slice(logged)).toEqual(['BEGIN', 'write bags/b1', 'write bags/b2', 'remove parcels/p0,p2', 'write parcels/p1', 'write parcels/p2', 'ROLLBACK']);
+    expect(held()).toEqual(before);
+    // Memory: as Postgres holds it — the same objects, put back; the new one gone; the deleted ones back in their places.
+    expect(bags.get('b1')).toBe(bag);
+    expect(bag).toEqual({ parcels: [] });
+    expect(bags.has('b2')).toBe(false);
+    expect(parcels.get('p1')).toEqual({});
+    expect([...parcels.entries()]).toEqual([['p0', { note: 'first' }], ['p1', {}], ['p2', { note: 'last' }]]);
+    expect(byParcel.of('p1')).toEqual([]);
+    expect(byParcel.of('p2')).toEqual([]);
+    // Nothing left for the backstop: memory is what was kept.
+    flushPersistentMaps();
+    expect(db.log.slice(logged)).toHaveLength(7);
+    // And the next block is written as any.
+    together(() => bags.set('b1', { parcels: ['p1'] }));
+    expect(held()['bags/b1']).toEqual({ parcels: ['p1'] });
+  });
+
+  it('puts a record back as the block first read it — a change made in place before the block stays, for the backstop', () => {
+    const parcels = made<Parcel>('parcels');
+    parcels.set('p1', { note: 'kept' });
+    parcels.get('p1')!.note = 'changed before the block, not yet written'; // in place, no set()
+    db.failNext = true;
+    expect(() =>
+      together(() => {
+        const p = parcels.get('p1')!;
+        p.bag = 'b1';
+        parcels.set('p1', p);
+      }),
+    ).toThrow(/could not be kept/);
+    expect(parcels.get('p1')).toEqual({ note: 'changed before the block, not yet written' });
+    expect(held()['parcels/p1']).toEqual({ note: 'kept' });
+    parcels.touch();
+    expect(held()['parcels/p1']).toEqual({ note: 'changed before the block, not yet written' });
+  });
+
+  it('keeps what the block wrote before it threw, and the throw goes on — as in memory', () => {
+    const bags = made<Bag>('bags');
+    const parcels = made<Parcel>('parcels');
+    expect(() =>
+      together(() => {
+        bags.set('b1', { parcels: ['p1'] });
+        throw new Error('refused half way');
+      }),
+    ).toThrow('refused half way');
+    expect(db.log).toEqual(['BEGIN', 'write bags/b1', 'COMMIT']);
+    expect(bags.get('b1')).toEqual({ parcels: ['p1'] });
+    // …and where the commit fails too, memory is put back and the act's own throw is what is said.
+    db.failNext = true;
+    expect(() =>
+      together(() => {
+        parcels.set('p1', { bag: 'b1' });
+        throw new Error('refused again');
+      }),
+    ).toThrow('refused again');
+    expect(parcels.has('p1')).toBe(false);
+  });
+
+  it('the backstop never writes a row of a block on its own: a touch inside it writes into it, and once kept nothing is written again', () => {
+    const bags = made<Bag>('bags');
+    const parcels = made<Parcel>('parcels');
+    bags.set('b0', { parcels: [] });
+    const logged = db.log.length;
+    together(() => {
+      bags.get('b0')!.parcels.push('p9'); // in place, then a touch, inside the block
+      bags.touch();
+      flushPersistentMaps();
+      parcels.set('p9', { bag: 'b0' });
+    });
+    expect(db.log.slice(logged)).toEqual(['BEGIN', 'write bags/b0', 'write parcels/p9', 'COMMIT']);
+    // The backstop's own turn, as its timer runs it.
+    const turn = (m: unknown) => (m as { flush(inTurns: boolean): void }).flush(true);
+    turn(bags);
+    turn(parcels);
+    flushPersistentMaps();
+    expect(db.log.slice(logged)).toHaveLength(4);
+  });
+
+  it('writes rows in the map’s own order: one deleted and written again in the block goes in as new, at the end', () => {
+    const m = made<number>('ordered');
+    m.setMany([['a', 1], ['b', 2], ['c', 3]]);
+    const logged = db.log.length;
+    together(() => {
+      m.set('d', 4);
+      m.delete('a');
+      m.set('a', 5);
+      m.set('b', 6);
+    });
+    expect([...m.keys()]).toEqual(['b', 'c', 'd', 'a']);
+    expect(db.log.slice(logged)).toEqual(['BEGIN', 'remove ordered/a', 'write ordered/b', 'write ordered/d', 'write ordered/a', 'COMMIT']);
+    // A second start reads them back in that order.
+    expect([...made<number>('ordered').entries()]).toEqual([['b', 6], ['c', 3], ['d', 4], ['a', 5]]);
+  });
+
+  it('in memory it is the block as it is: each write as it is made, every read sees it, and the tests are told what it wrote', () => {
+    if (origWorker !== undefined) process.env.JEST_WORKER_ID = origWorker;
+    const bags = new PersistentMap<string, Bag>('bags', { ephemeral: true });
+    const parcels = new PersistentMap<string, Parcel>('parcels', { ephemeral: true });
+    const blocks: string[][] = [];
+    watchTogetherForTests((written) => blocks.push(written));
+    expect(() =>
+      together(() => {
+        bags.set('b1', { parcels: ['p1'] });
+        together(() => parcels.set('p1', { bag: 'b1' }));
+        expect(parcels.get('p1')).toEqual({ bag: 'b1' });
+        throw new Error('refused');
+      }),
+    ).toThrow('refused');
+    expect(bags.get('b1')).toEqual({ parcels: ['p1'] });
+    expect(blocks).toEqual([['bags:b1', 'parcels:p1']]);
+    expect(db.log).toEqual([]);
+  });
+
+  it('refuses a block that waits for something: it is one synchronous step', () => {
+    const bags = made<Bag>('bags');
+    expect(() => together(() => Promise.resolve(bags.set('b1', { parcels: [] })))).toThrow(/synchronous step/);
   });
 });

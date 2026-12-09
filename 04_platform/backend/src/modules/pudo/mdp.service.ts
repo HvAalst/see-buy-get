@@ -9,7 +9,7 @@ import { CorridorService } from './corridor.service';
 import { GlosError } from '../../foundation/http/glos-error';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { PartnerLedgerService } from './partner-ledger.service';
-import { PersistentMap } from '../../foundation/store/persistent-map';
+import { PersistentMap, together } from '../../foundation/store/persistent-map';
 import { randomBytes } from 'crypto';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
@@ -2018,9 +2018,14 @@ export class MdpService {
       throw refused('OFF_PLAN', said('refuse.mdp.offPlan', { parcelId, label: offPlan.label, bagDest: bag.destinationLabel ?? bag.destinationNodeId }), { parcelId, planned: offPlan.id, plannedLabel: offPlan.label, bag: code });
     }
     // Bagged when it was bagged (round 23): never before the parcel's own last step — it was not here to bag before then.
-    const tote = this.totes.add(code, parcelId, parcel.size, this.parcels.stepOf(parcelId, observedAt));
-    // Connect parcel ↔ bag (still where it was) — 2026-12-09 — written now, with the bag: never left to the backstop (weakness B).
-    this.parcels.noteBag(parcelId, tote.toteId);
+    const step = this.parcels.stepOf(parcelId, observedAt);
+    // Connect parcel ↔ bag (still where it was) — 2026-12-09 — written now, with the bag: never left to the backstop (weakness B),
+    // and in ONE write with it: both kept, or neither (B2).
+    const tote = together(() => {
+      const into = this.totes.add(code, parcelId, parcel.size, step);
+      this.parcels.noteBag(parcelId, into.toteId);
+      return into;
+    });
     if (offPlan && reason) this.routeKeeper!.leave(parcel, bag.destinationNodeId!, by ?? bag.locationId, reason);
     // 2026-11-05 — in a bag now, off the shelf slot it waited on at its shop: the slot is free for the next one.
     this.parcels.leftShelf(parcelId);
@@ -2343,11 +2348,16 @@ export class MdpService {
       const parcel = this.parcels.get(parcelId);
       // inbound → shelved for its collection code; outbound → the receiver's code goes live
       const put = parcel.direction === 'inbound' ? this.parcels.shelve(parcelId, agentDid) : this.parcels.arrive(parcelId, agentDid);
-      this.parcels.noteBag(parcelId, undefined); // 2026-12-09 — out of its bag, written now: not left to the backstop (weakness B)
       delivered.push(parcelId);
       shelved.push({ parcelId, slot: put.binSlot });
     }
-    this.totes.empty(code, agentDid); // free the tote + release the driver's reserved capacity
+    // 2026-12-09 — out of its bag, written now: not left to the backstop (weakness B); and every parcel out of the bag and the bag
+    // empty in ONE write: both kept, or neither (B2). The shelving above stays each parcel's own write: it pays the shop and
+    // anchors a line on the chained ledger, which a block that was not kept could not take back.
+    together(() => {
+      for (const parcelId of delivered) this.parcels.noteBag(parcelId, undefined);
+      this.totes.empty(code, agentDid); // free the tote + release the driver's reserved capacity
+    });
     this.payHaul(tote, driverDid);
     void this.events.publish(GlosEvent.Pudo.BagDelivered, { code, agentDid, delivered: delivered.length }, { source: 'pudo' }).catch(() => undefined);
     return { code, agentDid, delivered, shelved, driverDid };
@@ -2470,9 +2480,13 @@ export class MdpService {
       }
       tote = scanned!;
     }
-    this.totes.add(tote.code, parcelId, parcel.size);
-    // Bag ↔ parcel; stays At_MDP until the bag is loaded onward — 2026-12-09 — written now, with the bag (weakness B).
-    this.parcels.noteBag(parcelId, tote.toteId);
+    // Bag ↔ parcel; stays At_MDP until the bag is loaded onward — 2026-12-09 — written now, with the bag (weakness B), in ONE
+    // write with it (B2).
+    const into = tote;
+    together(() => {
+      this.totes.add(into.code, parcelId, parcel.size);
+      this.parcels.noteBag(parcelId, into.toteId);
+    });
     // 2026-12-08 — taken out of the bag it came in: counted where that bag is being checked in (hub plan part 4, D4).
     // Sorted by staff standing in: so marked, and left out of the hub's copy (checkInShown).
     this.checkIns?.sorted(mdpId, parcelId, handOf(by, mdp.name), now);

@@ -61,6 +61,15 @@ export interface PersistentMapOptions {
   database?: string;
   /** Where this map's archived records rest, instead of Postgres (used by the tests). */
   shelf?: ArchiveShelf;
+  /** A stand-in for the Postgres connection, which says what it was asked to do (used by the store's own tests). */
+  client?: StoreClient;
+}
+
+/** What the store asks of its Postgres connection: SyncPostgres, or a stand-in in the store's own tests. */
+export interface StoreClient {
+  query<T = Record<string, unknown>>(sql: string, params?: unknown[]): T[];
+  /** Several statements, kept together or not at all. */
+  transaction(statements: SqlStatement[]): void;
 }
 
 /**
@@ -228,7 +237,7 @@ const ARCHIVE_PAGE = 500;
 /** The archive in Postgres: the same rows, marked. */
 class PostgresShelf implements ArchiveShelf {
   constructor(
-    private readonly db: SyncPostgres,
+    private readonly db: StoreClient,
     private readonly collection: string,
   ) {}
 
@@ -265,13 +274,17 @@ class PostgresShelf implements ArchiveShelf {
   }
 
   back(keys: string[]): void {
-    if (keys.length) this.db.transaction([{ sql: 'UPDATE glos_store SET archived_at = NULL, archived_done = NULL, tags = NULL, updated_at = now() WHERE collection = $1 AND key = ANY($2::text[])', params: [this.collection, keys] }]);
+    if (keys.length) this.db.transaction([{ sql: UNARCHIVE, params: [this.collection, keys] }]);
   }
 
   remove(keys: string[]): void {
-    if (keys.length) this.db.transaction([{ sql: 'DELETE FROM glos_store WHERE collection = $1 AND key = ANY($2::text[])', params: [this.collection, keys] }]);
+    if (keys.length) this.db.transaction([{ sql: REMOVE_MANY, params: [this.collection, keys] }]);
   }
 }
+
+/** Archived records made live again, and records gone: the statements a shelf runs, and a together block writes in its own. */
+const UNARCHIVE = 'UPDATE glos_store SET archived_at = NULL, archived_done = NULL, tags = NULL, updated_at = now() WHERE collection = $1 AND key = ANY($2::text[])';
+const REMOVE_MANY = 'DELETE FROM glos_store WHERE collection = $1 AND key = ANY($2::text[])';
 
 /** A shelf in memory — what the tests archive onto. */
 export class MemoryShelf implements ArchiveShelf {
@@ -357,7 +370,7 @@ const ARCHIVE_SCHEMA: SqlStatement[] = [
   { sql: 'CREATE INDEX IF NOT EXISTS glos_store_tags ON glos_store USING gin (tags) WHERE archived_at IS NOT NULL' },
 ];
 /** The databases whose archive columns are there. */
-const ARCHIVE_READY = new WeakSet<SyncPostgres>();
+const ARCHIVE_READY = new WeakSet<StoreClient>();
 
 const UPSERT = 'INSERT INTO glos_store (collection, key, value) VALUES ($1, $2, $3::json) ON CONFLICT (collection, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()';
 const REMOVE = 'DELETE FROM glos_store WHERE collection = $1 AND key = $2';
@@ -611,15 +624,142 @@ export function auditingIndexes(): boolean {
   return process.env.JEST_WORKER_ID !== undefined || (process.env.GLOS_INDEX_AUDIT ?? '').toLowerCase() === 'on';
 }
 
+/* ------------------------------------------------------------------------------------------- together -- */
+
+/**
+ * 2026-12-09 — SEVERAL MAPS, ONE WRITE (the weaknesses of 12-09, B2; the owner: "go ahead"). A bag and the parcel put into it
+ * are two records in two maps; each was kept in a Postgres transaction of its own, one straight after the other, so a server
+ * that died between the two left the bag listing a parcel that named no bag. `together(fn)`: every record set, written with
+ * others or deleted by ANY map inside `fn` is kept in ONE transaction, committed once, when the outermost block ends.
+ *
+ * - IN MEMORY (the tests, nothing persisting) and ON FILES (a laptop) it is `fn()`, exactly as before: each map's own write
+ *   as it is made. Files are one per map; nothing makes two of them one write.
+ * - INSIDE `fn` every read sees what `fn` wrote: memory changes at once, as always; only the writing to Postgres waits.
+ * - A BLOCK INSIDE A BLOCK joins it: nothing is committed until the outermost ends.
+ * - `fn` THAT THROWS: what it wrote before is kept (committed), and the throw goes on — what a refused act wrote stays in
+ *   memory under the tests too, so the two never differ.
+ * - A COMMIT THAT FAILS: nothing of the block is in Postgres (it is one transaction), and memory is put back as it was before
+ *   the block wrote it — each record as the block first read it, else as last kept in Postgres; one the block made is gone
+ *   again; one it deleted is back in its place — and the act fails. Why put back, and not keep memory and write it later:
+ *   with ONE writer (store-postgres.md, one-writer.ts) Postgres holds exactly what this process kept, so after a failed commit
+ *   memory put back IS what Postgres holds, and nothing is answered as done that is not kept. Writing memory only after the
+ *   commit cannot work here: services change a record in place before they set() it, and read it back on the next line.
+ * - THE BACKSTOP never writes a row of a block on its own: it runs on a timer, never inside the block's synchronous step; a
+ *   touch() or a stop inside a block writes into the block; and once kept, each record's text is what the backstop compares
+ *   with, so it finds nothing to write again. Inside a block, rows are written in the map's own order (a row deleted and
+ *   written again in the block goes in as new, at the end, as the map has it).
+ * - What a block does NOT hold: a record changed in place and never set() inside it (the backstop's, as ever), and a write
+ *   the block cannot put back because it never knew the record before it (said in the log). A block is for a few records:
+ *   each record it reads is copied once, so that it can be put back.
+ * - `fn` must not wait for anything (no await): a block is one synchronous step, as a Map's set() is.
+ */
+export function together<T>(fn: () => T): T {
+  if (OPEN) return fn(); // a block inside a block joins it
+  const block: Block = { members: [], parts: new Map(), written: [] };
+  OPEN = block;
+  let result: T | undefined;
+  let thrown: { error: unknown } | undefined;
+  try {
+    result = fn();
+    if (result && typeof (result as { then?: unknown }).then === 'function') {
+      thrown = { error: new Error('together(fn): fn waited for something (it returned a promise); a block is one synchronous step') };
+    }
+  } catch (error) {
+    thrown = { error };
+  } finally {
+    OPEN = null;
+  }
+  try {
+    keepBlock(block, thrown !== undefined);
+  } finally {
+    WATCH?.(block.written);
+  }
+  if (thrown) throw thrown.error;
+  return result as T;
+}
+
+/** For the store's own tests and the services' tests: told, at the end of each outermost block, `<map>:<key>` of every record it wrote, in order. */
+export function watchTogetherForTests(watch?: (written: string[]) => void): void {
+  WATCH = watch;
+}
+
+/** One map's part of a block: what the block wrote, and what each record was before it. */
+interface BlockPart {
+  /** Each record as the block first read it, before the block wrote it: what it is put back to. */
+  seen: Map<string, string>;
+  /** Each record the block set or deleted, as it was before the block wrote it. */
+  before: Map<string, { live: boolean; text?: string; order?: number; archived?: boolean }>;
+  /** Every key written in the block, and every key a touch() inside it went through. */
+  touched: Set<string>;
+  /** Keys deleted in the block (one written again after is written as new). */
+  removed: Set<string>;
+  /** Archived records the block made live again, and archived records it deleted. */
+  unarchived: Set<string>;
+  archivedGone: Set<string>;
+}
+
+interface BlockPlan {
+  statements: SqlStatement[];
+  gone: string[];
+  writes: Array<readonly [string, string]>;
+}
+
+interface Block {
+  members: Array<{ db: StoreClient; plan: () => BlockPlan; kept: (plan: BlockPlan) => void; undo: () => void }>;
+  parts: Map<object, BlockPart>;
+  written: string[];
+}
+
+let OPEN: Block | null = null;
+let WATCH: ((written: string[]) => void) | undefined;
+const TOGETHER_LOG = new Logger('together');
+
+/** The block's records into Postgres in one transaction per database (one, in practice); where that fails, memory put back. */
+function keepBlock(block: Block, fnThrew: boolean): void {
+  const plans = block.members.map((member) => ({ member, plan: member.plan() }));
+  const kept = new Set<StoreClient>();
+  let failure: Error | undefined;
+  for (const db of new Set(plans.map((p) => p.member.db))) {
+    const statements = plans.filter((p) => p.member.db === db).flatMap((p) => p.plan.statements);
+    try {
+      if (statements.length) db.transaction(statements);
+      kept.add(db);
+    } catch (err) {
+      failure = err as Error;
+      break;
+    }
+  }
+  for (const { member, plan } of plans) {
+    if (kept.has(member.db)) member.kept(plan);
+    else member.undo();
+  }
+  if (!failure) return;
+  TOGETHER_LOG.error(`Postgres did not keep the records of one act together (${failure.message}): none of them was kept, and memory is as it was before the act`);
+  // Where the act had thrown already, its own throw goes on (together); else it fails here.
+  if (!fnThrew) throw new Error(`The records of this act could not be kept (${failure.message}); nothing of it was kept`);
+}
+
+/** A record put back as it was: the same object where it is one (whoever holds it sees it as it was), else the copy. */
+function restoreInto<V>(now: V | undefined, was: V): V {
+  if (now && was && typeof now === 'object' && typeof was === 'object' && !Array.isArray(now) && !Array.isArray(was)) {
+    for (const key of Object.keys(now as object)) delete (now as Record<string, unknown>)[key];
+    Object.assign(now as object, was);
+    return now;
+  }
+  return was;
+}
+
 /* ------------------------------------------------------------------------------------------------ map -- */
 
 export class PersistentMap<K extends string, V> implements Map<K, V> {
+  /** Several maps' records in ONE write: see `together`. */
+  static readonly together = together;
   private readonly logger = new Logger(PersistentMap.name);
   private readonly cache = new Map<K, V>();
   private readonly file: string;
   private readonly persist: boolean;
   /** Postgres, when that is the engine. */
-  private readonly db?: SyncPostgres;
+  private readonly db?: StoreClient;
   /** Postgres: each record's text as last written — what tells a changed record from an unchanged one. */
   private readonly written = new Map<K, string>();
   /** Files: the whole map's text as last written. */
@@ -653,8 +793,8 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
     if (given) this.useShelf(given);
     if (this.persist) {
       const url = options.database ?? (storeEngine() === 'postgres' ? process.env.DATABASE_URL : undefined);
-      if (url) {
-        this.db = databaseAt(url);
+      if (url || options.client) {
+        this.db = options.client ?? databaseAt(url!);
         if (!this.shelf && ARCHIVE_READY.has(this.db)) this.useShelf(new PostgresShelf(this.db, name));
         this.loadRows();
       } else {
@@ -677,7 +817,10 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
    */
   indexBy(name: string, valuesOf: (record: V) => string | undefined | ReadonlyArray<string | undefined>): StoreIndex<K, V> {
     const index = new StoreIndex<K, V>(name, valuesOf, {
-      get: (key) => this.cache.get(key),
+      get: (key) => {
+        if (OPEN && this.db) this.sight(key);
+        return this.cache.get(key);
+      },
       values: () => this.cache.values(),
       orderOf: (key) => this.order.get(key) ?? 0,
       label: this.name,
@@ -701,11 +844,13 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
 
   get(key: K): V | undefined {
     const live = this.cache.get(key);
+    if (live !== undefined && OPEN && this.db) this.sight(key);
     if (live !== undefined || !this.archived.size) return live;
     return this.wake(key);
   }
 
   set(key: K, value: V): this {
+    this.writing(key);
     if (this.archived.has(key) && !this.bringBack(key, value)) return this;
     this.put(key, value);
     if (this.db) this.writeRows([key], []);
@@ -720,6 +865,7 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
   setMany(entries: Iterable<readonly [K, V]>): this {
     const keys: K[] = [];
     for (const [key, value] of entries) {
+      this.writing(key);
       if (this.archived.has(key) && !this.bringBack(key, value)) continue;
       this.put(key, value);
       keys.push(key);
@@ -731,12 +877,17 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
   }
 
   delete(key: K): boolean {
+    if (this.has(key)) this.writing(key);
     if (this.archived.has(key)) {
-      try {
-        this.shelf?.remove([key]);
-      } catch (err) {
-        this.logger.error(`Failed to remove "${key}" of "${this.name}" from the archive: ${(err as Error).message}`);
-        return false;
+      const part = this.archiveInBlock();
+      if (part) part.archivedGone.add(key); // removed with the block's other rows, in its transaction
+      else {
+        try {
+          this.shelf?.remove([key]);
+        } catch (err) {
+          this.logger.error(`Failed to remove "${key}" of "${this.name}" from the archive: ${(err as Error).message}`);
+          return false;
+        }
       }
       this.archived.delete(key);
       this.woken.delete(key);
@@ -760,10 +911,18 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
 
   clear(): void {
     const gone = [...this.cache.keys()];
+    for (const key of gone) this.writing(key);
+    for (const key of this.archived) this.writing(key);
     this.cache.clear();
     this.order.clear();
     for (const index of this.indexes) index.reset();
-    if (this.archived.size) {
+    const part = this.archived.size ? this.archiveInBlock() : undefined;
+    if (part) {
+      for (const key of this.archived) part.archivedGone.add(key);
+      this.archived.clear();
+      this.woken.clear();
+      this.folds.clear();
+    } else if (this.archived.size) {
       try {
         this.shelf?.remove([...this.archived]);
         this.archived.clear();
@@ -935,12 +1094,17 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
    * cannot be reached it stays archived, held as changed, and is tried again on the backstop.
    */
   private bringBack(key: K, record: V): boolean {
-    try {
-      this.shelf?.back([key]);
-    } catch (err) {
-      this.logger.error(`Failed to bring "${key}" of "${this.name}" back from the archive: ${(err as Error).message}`);
-      this.woken.set(key, { record, text: '', at: Date.now() });
-      return false;
+    const part = this.archiveInBlock();
+    if (part) {
+      part.unarchived.add(key); // made live with the block's other rows, in its transaction
+    } else {
+      try {
+        this.shelf?.back([key]);
+      } catch (err) {
+        this.logger.error(`Failed to bring "${key}" of "${this.name}" back from the archive: ${(err as Error).message}`);
+        this.woken.set(key, { record, text: '', at: Date.now() });
+        return false;
+      }
     }
     this.archived.delete(key);
     this.woken.delete(key);
@@ -950,6 +1114,8 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
 
   /** The records read back from the archive: one changed in place is brought back; one left alone long enough is let go. */
   private settleWoken(now = Date.now()): void {
+    // Never inside a block: a record read back from the archive and changed in place is no write of the block's (the backstop's).
+    if (OPEN && this.db) return;
     for (const [key, held] of [...this.woken]) {
       if (JSON.stringify(held.record) !== held.text) {
         if (this.bringBack(key, held.record)) {
@@ -963,6 +1129,7 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
   /** Archive those of these records that have been done for the age. */
   private archiveThese(keys: K[], now: number, ageMs: number): number {
     if (!this.shelf || !this.doneAt) return 0;
+    if (OPEN && this.db) return 0; // never inside a block: archiving writes a record's text, outside the block's transaction
     let count = 0;
     for (let i = 0; i < keys.length; i += ARCHIVE_BATCH) {
       const rows: Array<{ key: K; text: string; done: number; tags: string[]; record: V }> = [];
@@ -1044,6 +1211,109 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
     this.flush();
   }
 
+  // --- together (see `together`) ---
+
+  /** This map's part of the open block, made when it first takes part. Only on Postgres: elsewhere a block is `fn()`. */
+  private partIn(block: Block): BlockPart {
+    let part = block.parts.get(this);
+    if (!part) {
+      const made: BlockPart = { seen: new Map(), before: new Map(), touched: new Set(), removed: new Set(), unarchived: new Set(), archivedGone: new Set() };
+      block.parts.set(this, made);
+      block.members.push({ db: this.db!, plan: () => this.planBlock(made), kept: (plan) => this.keptBlock(plan), undo: () => this.undoBlock(made) });
+      part = made;
+    }
+    return part;
+  }
+
+  /** A record read inside a block before the block wrote it: copied, so that it can be put back as it was. */
+  private sight(key: K): void {
+    const part = this.partIn(OPEN!);
+    if (part.seen.has(key) || part.before.has(key)) return;
+    const record = this.cache.get(key);
+    if (record !== undefined) part.seen.set(key, JSON.stringify(record));
+  }
+
+  /** Every set, write with others and delete comes here first: what the record was before the block wrote it, kept once. */
+  private writing(key: K): void {
+    if (!OPEN) return;
+    if (WATCH) OPEN.written.push(`${this.name}:${key}`);
+    if (!this.db) return;
+    const part = this.partIn(OPEN);
+    if (part.before.has(key)) return;
+    if (this.archived.has(key)) part.before.set(key, { live: false, archived: true });
+    else if (this.cache.has(key)) part.before.set(key, { live: true, text: part.seen.get(key) ?? this.written.get(key), order: this.order.get(key) });
+    else part.before.set(key, { live: false });
+  }
+
+  /** The open block's part, where the archive's own writes go into the block (Postgres keeps the archive). */
+  private archiveInBlock(): BlockPart | undefined {
+    return OPEN && this.db && this.shelf instanceof PostgresShelf ? this.partIn(OPEN) : undefined;
+  }
+
+  /** What this map writes when the block is kept: rows gone first, then each changed record in the map's order. */
+  private planBlock(part: BlockPart): BlockPlan {
+    const live = (k: string) => this.cache.has(k as K);
+    // Gone: deleted in the block and kept before; brought back from the archive and then deleted; deleted from the archive.
+    const gone = [...new Set([...[...part.removed].filter((k) => this.written.has(k as K)), ...[...part.unarchived].filter((k) => !live(k)), ...part.archivedGone])];
+    const goneNow = new Set(gone);
+    const writes: Array<readonly [string, string]> = [];
+    const order = (k: string) => this.order.get(k as K) ?? 0;
+    for (const k of [...part.touched].filter(live).sort((a, b) => order(a) - order(b))) {
+      const text = JSON.stringify(this.cache.get(k as K));
+      if (goneNow.has(k) || this.written.get(k as K) !== text) writes.push([k, text]);
+    }
+    const back = [...part.unarchived].filter(live);
+    const statements: SqlStatement[] = [
+      ...(gone.length ? [{ sql: REMOVE_MANY, params: [this.name, gone] }] : []),
+      ...(back.length ? [{ sql: UNARCHIVE, params: [this.name, back] }] : []),
+      ...writes.map(([k, text]) => ({ sql: UPSERT, params: [this.name, k, text] })),
+    ];
+    return { statements, gone, writes };
+  }
+
+  /** Kept: each record's text as written is what the backstop compares with from now on. */
+  private keptBlock(plan: BlockPlan): void {
+    for (const k of plan.gone) this.written.delete(k as K);
+    for (const [k, text] of plan.writes) this.written.set(k as K, text);
+    if (this.indexes.length) for (const [k] of plan.writes) for (const index of this.indexes) index.note(k as K, this.cache.get(k as K) as V);
+  }
+
+  /** Not kept: every record the block wrote, put back as it was before the block wrote it (see `together`). */
+  private undoBlock(part: BlockPart): void {
+    let reorder = false;
+    const out = (k: K) => {
+      if (!this.cache.delete(k)) return;
+      this.order.delete(k);
+      for (const index of this.indexes) index.forget(k);
+    };
+    for (const [key, before] of part.before) {
+      const k = key as K;
+      if (before.archived) {
+        // Still archived in Postgres: archived again here, read back from there when asked.
+        out(k);
+        this.archived.add(k);
+        this.woken.delete(k);
+        this.folds.clear();
+      } else if (!before.live) {
+        out(k); // made by the block
+      } else if (before.text === undefined) {
+        this.logger.error(`"${key}" of "${this.name}" was written in a block that was not kept, and was never read or kept before it: left as it is in memory, for the backstop`);
+      } else {
+        const record = restoreInto(this.cache.get(k), JSON.parse(before.text) as V);
+        if (!this.cache.has(k) || this.order.get(k) !== before.order) reorder = true;
+        this.cache.set(k, record);
+        this.order.set(k, before.order ?? this.nextOrder++);
+        for (const index of this.indexes) index.note(k, record);
+      }
+    }
+    if (reorder) {
+      // A record deleted in the block (or deleted and written again) goes back to its place in the map's order.
+      const entries = [...this.cache].sort((a, b) => (this.order.get(a[0]) ?? 0) - (this.order.get(b[0]) ?? 0));
+      this.cache.clear();
+      for (const [k, v] of entries) this.cache.set(k, v);
+    }
+  }
+
   /** `inTurns`: the backstop's own call — on Postgres a slice of the map within its budget; everything otherwise. */
   private flush(inTurns = false): void {
     if (!this.persist) return;
@@ -1109,6 +1379,16 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
   /** Write these records and remove those, together. Unwritten ones stay unwritten, and the backstop tries again. */
   private writeRows(changed: K[], removed: K[], all = false): void {
     if (!this.db) return;
+    if (OPEN && !all) {
+      // Inside a block: written with the block's other rows, in one transaction, when the outermost block ends.
+      const part = this.partIn(OPEN);
+      for (const k of changed) part.touched.add(k);
+      for (const k of removed) {
+        part.touched.add(k);
+        part.removed.add(k);
+      }
+      return;
+    }
     const texts = changed.filter((k) => this.cache.has(k)).map((k) => [k, JSON.stringify(this.cache.get(k))] as const);
     const writes = all ? texts : texts.filter(([k, text]) => this.written.get(k) !== text);
     const gone = removed.filter((k) => this.written.has(k));

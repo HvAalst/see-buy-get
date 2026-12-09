@@ -34,7 +34,7 @@ import { FREIGHT_REPORT_ONLY_NOTE } from './dispatch.service';
 import { DAMAGE_REPORT_STATEMENT } from './damage-report.types';
 import { canonicalJson } from './note-archive.types';
 import { LINK_DAYS, LINK_MAX_LIVE, LINK_MAX_OPENS } from './document-link.service';
-import { MemoryShelf, PersistentMap, archiveShelvesForTests } from '../../foundation/store/persistent-map';
+import { MemoryShelf, PersistentMap, archiveShelvesForTests, watchTogetherForTests } from '../../foundation/store/persistent-map';
 import { paysItself, REPORT_ONLY_NOTE, ParcelService, parcelDoneAt, birthplaceOf, custodianOf, custodyAt, dueOf, labelDate, operationalParcelView, ownershipOf, planVsActual } from './parcel.service';
 import { BagOfferService, dayInCountry } from './bag-offer.service';
 import { ShopChoiceService } from './shop-choice.service';
@@ -15774,8 +15774,20 @@ describe('PUDO Light', () => {
           map.set(key, JSON.stringify(value));
         };
 
+        /**
+         * 2026-12-09 — AND IN ONE WRITE (weakness B2): every block of records written together (PersistentMap's `together`), as
+         * `<map>:<key>`. On Postgres a block is one transaction: the bag and the parcel both kept, or neither.
+         */
+        let blocks: string[][];
+        const oneWrite = (toteCode: string, parcelId: string): boolean => {
+          const bag = totes.byCodeMaybe(toteCode)!;
+          return blocks.some((b) => b.includes(`pudo-totes:${bag.toteId}`) && b.includes(`pudo-parcels:${parcelId}`));
+        };
+
         beforeEach(() => {
           rows = new Map();
+          blocks = [];
+          watchTogetherForTests((written) => blocks.push(written));
           proto.set = function (this: { name: string }, key: unknown, value: unknown) {
             const out = real.set.call(this, key, value);
             keep(this.name, key as string, value);
@@ -15793,7 +15805,10 @@ describe('PUDO Light', () => {
             return out;
           };
         });
-        afterEach(() => Object.assign(proto, real));
+        afterEach(() => {
+          Object.assign(proto, real);
+          watchTogetherForTests(undefined);
+        });
 
         /** A restart: the parcels and the bags read back from the store into new maps — nothing carried over in memory. */
         const afterRestart = (parcelId: string): { inBag?: string; listedIn: string[] } => {
@@ -15819,6 +15834,7 @@ describe('PUDO Light', () => {
           // Filled by hand at the shop (fillTote): the bag lists it, and the parcel names the bag.
           mdps.fillTote(bag.code, id, undefined, { reason: 'other', note: 'sent to this hub by the test' });
           expect(afterRestart(id)).toEqual({ inBag: bag.code, listedIn: [bag.code] });
+          expect(oneWrite(bag.code, id)).toBe(true);
           // Onto a vehicle in its bag (loadBag).
           closeForTest(bag.code);
           mdps.loadBag(bag.code, 'BUS-BKW');
@@ -15827,14 +15843,18 @@ describe('PUDO Light', () => {
           mdps.dropBag(hub.mdpId, bag.code, receivedAtHub(hub.mdpId));
           expect(afterRestart(id)).toEqual({ listedIn: [] });
           // Sorted into a bag for its shop (sortParcel).
+          blocks = [];
           const sorted = mdps.sortParcel(hub.mdpId, id);
           expect(afterRestart(id)).toEqual({ inBag: sorted.toteCode, listedIn: [sorted.toteCode] });
+          expect(oneWrite(sorted.toteCode, id)).toBe(true);
           // Received at its shop (deliverBag): shelved, in no bag.
           closeForTest(sorted.toteCode);
           mdps.loadBag(sorted.toteCode, 'BUS-BKW-OUT');
           expect(afterRestart(id)).toEqual({ inBag: sorted.toteCode, listedIn: [sorted.toteCode] });
+          blocks = [];
           mdps.deliverBag(dest.did, sorted.toteCode, receivedAt(dest.did));
           expect(afterRestart(id)).toEqual({ listedIn: [] });
+          expect(oneWrite(sorted.toteCode, id)).toBe(true);
           expect(parcels.get(id).status).toBe('Ready_For_Pickup');
         });
 
@@ -15843,6 +15863,7 @@ describe('PUDO Light', () => {
           const answer = mdps.sortKept(hub.mdpId, id, { bag: 'BAG-NOSUCH' }, ((s: unknown) => String(s)) as never) as { toteCode: string };
           expect(answer.toteCode).toMatch(/^BAG-/);
           expect(afterRestart(id)).toEqual({ inBag: answer.toteCode, listedIn: [answer.toteCode] });
+          expect(oneWrite(answer.toteCode, id)).toBe(true);
         });
 
         it('taken out of its bag at the hub (called off by its store): after a restart it names no bag, and the bag no longer lists it', () => {

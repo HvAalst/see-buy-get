@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { randomBytes } from 'crypto';
-import { PersistentMap, flushPersistentMaps } from './persistent-map';
+import { PersistentMap, flushPersistentMaps, together } from './persistent-map';
 import { SyncPostgres } from './sync-postgres';
 
 /**
@@ -222,6 +222,47 @@ maybe('PersistentMap on Postgres', () => {
     expect([...third.m.keys()].sort()).toEqual(['p2', 'p3', 'p5']);
     expect(third.m.get('p1')?.id).toBe('p1');
     third.m.stop();
+  });
+
+  // 2026-12-09 — several maps, one write (weakness B2).
+  it('keeps the records of two maps written together in one transaction: both, in the map’s order', () => {
+    const bagsName = fresh('bags');
+    const parcelsName = fresh('parcels');
+    const bags = open<{ parcels: string[] }>(bagsName);
+    const parcels = open<{ bag?: string }>(parcelsName);
+    together(() => {
+      bags.set('b1', { parcels: ['p1'] });
+      parcels.set('p1', { bag: 'b1' });
+      expect(rowsOf(bagsName)).toEqual([]); // nothing in Postgres while the block is open
+    });
+    expect(rowsOf(bagsName).map((r) => [r.key, JSON.parse(r.value)])).toEqual([['b1', { parcels: ['p1'] }]]);
+    expect(rowsOf(parcelsName).map((r) => [r.key, JSON.parse(r.value)])).toEqual([['p1', { bag: 'b1' }]]);
+    bags.stop();
+    parcels.stop();
+  });
+
+  it('keeps neither when the commit fails, and memory is as Postgres holds it', () => {
+    const bagsName = fresh('bags');
+    const parcelsName = fresh('parcels');
+    const bags = open<{ parcels: string[] }>(bagsName);
+    const parcels = open<{ bag?: string }>(parcelsName);
+    bags.set('b1', { parcels: [] });
+    // A key Postgres cannot keep (text holds no NUL): the whole transaction is refused at the commit.
+    expect(() =>
+      together(() => {
+        bags.set('b1', { parcels: ['p1'] });
+        parcels.set('p1', { bag: 'b1' });
+        parcels.set('bad\u0000key', {});
+      }),
+    ).toThrow(/could not be kept/);
+    expect(rowsOf(bagsName).map((r) => JSON.parse(r.value))).toEqual([{ parcels: [] }]);
+    expect(rowsOf(parcelsName)).toEqual([]);
+    expect(bags.get('b1')).toEqual({ parcels: [] });
+    expect(parcels.has('p1')).toBe(false);
+    // A second start reads the same.
+    expect([...open<{ parcels: string[] }>(bagsName).entries()]).toEqual([['b1', { parcels: [] }]]);
+    bags.stop();
+    parcels.stop();
   });
 
   it('refuses to start when Postgres cannot be reached, rather than start empty', () => {

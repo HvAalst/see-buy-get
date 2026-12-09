@@ -18,6 +18,8 @@ import { PersonService } from '../src/modules/pudo/person.service';
 import { VehicleService } from '../src/modules/pudo/vehicle.service';
 import { AddressSearchService } from '../src/modules/pudo/geocoder';
 import { ZoneMapService } from '../src/modules/pudo/zone-map.service';
+import { ToteService } from '../src/modules/pudo/tote.service';
+import { watchTogetherForTests } from '../src/foundation/store/persistent-map';
 import { shopPhotoOver } from './content-photo';
 import { declared } from './declared';
 import { AGREED } from './agreed';
@@ -200,6 +202,24 @@ describe('a person’s own door, paid first by mobile money, over the wire', () 
     expect(owed(ACCOUNT_CODES.PAYABLE_PERSON, personDid)).toBeCloseTo(Math.ceil(billed - 1e-9), 2);
     expect(dispatch.requireFreightPublic(load.freightId).driverPaid).toBeFalsy();
     expect(app.get(BooksService).balances(app.get(EntityService).requireForJurisdiction('KE').entityId)).toEqual({ balanced: true, drift: 0 });
+  });
+
+  // 2026-12-09 — sorted into a bag already: taken out of it as it is held for the door — the bag and the box in ONE write (B2).
+  it('sorted into a bag already: out of the bag as it is held, the bag and the box written in one write', async () => {
+    const { sender, senderPhone, backId, hubId } = await goodsComingBack();
+    const sorted = app.get(MdpService).sortParcel(hubId, backId);
+    expect(app.get(ToteService).byCodeMaybe(sorted.toteCode)!.parcels).toContain(backId);
+    const said = (await http().get(`/v1/sbg/identity/parcels/${backId}/door`).query(near).set(sender).expect(200)).body;
+    const blocks: string[][] = [];
+    watchTogetherForTests((written) => blocks.push(written));
+    try {
+      await http().post(`/v1/sbg/identity/parcels/${backId}/door`).set(sender).send({ ...near, label: 'Gate 9, Riverside Drive', maxSpend: said.suggestedMax, phone: senderPhone }).expect(201);
+    } finally {
+      watchTogetherForTests(undefined);
+    }
+    expect(app.get(ToteService).byCodeMaybe(sorted.toteCode)!.parcels).not.toContain(backId);
+    expect(app.get(ParcelService).get(backId).toteId).toBeUndefined();
+    expect(blocks.some((b) => b.includes(`pudo-totes:${sorted.toteId}`) && b.includes(`pudo-parcels:${backId}`))).toBe(true);
   });
 
   it('a door in a zone its company delivers no doors in is refused, by name — the shop offered instead (zone flags, 2026-11-09)', async () => {
