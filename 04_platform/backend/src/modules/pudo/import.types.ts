@@ -283,6 +283,10 @@ export class ContainerBoxView {
   /** SeeBuyGet staff recorded the ending for a party (2026-12-08): no name of staff for anybody but staff. */
   @ApiPropertyOptional() endedByStaff?: boolean;
   @ApiPropertyOptional() endedWhere?: string;
+  /** 2026-12-09 — when the spell ended (either ending), so a screen says the clock's sentence in its reader's language. */
+  @ApiPropertyOptional() endedAt?: string;
+  /** 2026-12-09 — the leg home whose delivery recorded the return, where that is what ended it. */
+  @ApiPropertyOptional() endedByLeg?: string;
   /**
    * Y2 — THE LEG HOME, on the same board as any other load.
    *

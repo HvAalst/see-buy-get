@@ -1,4 +1,4 @@
-import { lapsedOf, offRoadLine, paperDay, paperLapsesAt, vehiclePapers, type PaperStatus } from './papers';
+import { lapsedOf, offRoadLine, offRoadLineSaid, vehiclePapers, type PaperStatus } from './papers';
 import { Injectable, Optional } from '@nestjs/common';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
@@ -23,10 +23,7 @@ export function vehicleClassSaid(c: string): SayValue {
 
 /** offRoadLine said in the reader's language: "Insurance lapsed 3 Sep 2026" (a paper's own name and day). */
 export function paperLineSaid(p: PaperStatus): Said {
-  const paper = said(`papersWatch.paper.${p.kind}` as const);
-  if (!p.expiresAt) return said('papersWatch.offRoadNoDay', { paper });
-  const last = paperLapsesAt(p.expiresAt) - 86_400_000;
-  return said('papersWatch.offRoad', { paper, day: Number.isFinite(last) ? dayShown(paperDay(p.expiresAt), new Date(last).toISOString().slice(0, 10)) : paperDay(p.expiresAt) });
+  return offRoadLineSaid(p);
 }
 
 /** Loading equipment in words, for a refusal a person reads. */
@@ -46,8 +43,8 @@ import { MediaService } from './media.service';
 import { DEFAULT_PRICE_PER_KM, NETWORK_JURISDICTION } from './pudo.config';
 import { haversineKm } from './geo';
 import type { GeoPoint } from './pudo.types';
-import { refused } from './notice-words/refuse';
-import { day as dayShown, said, type Said, type SayValue, listOf } from './notice-words/say';
+import { inEnglish, refused, type SayWhy } from './notice-words/refuse';
+import { said, type Said, type SayValue, listOf } from './notice-words/say';
 import { ShownBy, stickerParts, StickerLabel, StickerProofInput, StickerProofs } from './sticker-proof';
 import type { NoticeKey } from './notice-words/catalog';
 
@@ -109,6 +106,7 @@ export class VehicleService {
   private readonly offRoadSources: OffRoadSource[] = [];
   private readonly offRoadSaidSources = new Map<OffRoadSource, OffRoadSaidSource>();
   private readonly noteSources: Array<(vehicle: Vehicle, now: number) => string[]> = [];
+  private readonly noteSaidSources = new Map<(vehicle: Vehicle, now: number) => string[], (vehicle: Vehicle, now: number) => Said[]>();
 
   constructor(
     private readonly managers: FleetManagerService,
@@ -359,10 +357,14 @@ export class VehicleService {
    * the S26 media refs. Keeps the newly-added photo mediaIds off a raw cross-tenant read (the S25
    * raw-object-leak lesson). Used by both the detail and the (open-data) list surfaces.
    */
-  private scopedView(v: Vehicle, tenant: string | undefined, isOperator: boolean): Vehicle | Partial<Vehicle> {
+  private scopedView(v: Vehicle, tenant: string | undefined, isOperator: boolean, say: SayWhy = inEnglish): Vehicle | Partial<Vehicle> {
     // FP4 — the owner sees the papers as they stand today, derived here and never written back.
     // 2026-12-08 — the owner reads who of its side said what the vehicle takes; where staff said it, not their name (vehicleShown).
-    if (isOperator || (tenant && v.managerDid === tenant)) return { ...(isOperator ? v : vehicleShown(v)), papers: vehiclePapers(v), offRoad: this.offRoadReasons(v.vehicleId), upkeep: this.upkeepReasons(v), notes: this.noteSources.flatMap((source) => source(v, Date.now())) };
+    // 2026-12-09 — why it is off the road, its upkeep and its notes said in the reader's language (`say`; weakness C).
+    if (isOperator || (tenant && v.managerDid === tenant)) {
+      const now = Date.now();
+      return { ...(isOperator ? v : vehicleShown(v)), papers: vehiclePapers(v), offRoad: this.offRoadReasonsSaid(v.vehicleId, now).map(say), upkeep: this.upkeepReasonsSaid(v, now).map(say), notes: this.notesSaid(v, now).map(say) };
+    }
     // 2026-12-08 — and anybody else reads what it takes, never who said so (vehiclePublicShown).
     const publicView: Partial<Vehicle> = vehiclePublicShown(v);
     delete publicView.managerDid;
@@ -378,14 +380,14 @@ export class VehicleService {
     return publicView;
   }
 
-  /** Vehicle detail scoped to the viewer (see scopedView). */
-  viewFor(vehicleId: string, tenant: string | undefined, isOperator: boolean): Vehicle | Partial<Vehicle> {
-    return this.scopedView(this.require(vehicleId), tenant, isOperator);
+  /** Vehicle detail scoped to the viewer (see scopedView); its reasons and notes said to the reader (`say`). */
+  viewFor(vehicleId: string, tenant: string | undefined, isOperator: boolean, say: SayWhy = inEnglish): Vehicle | Partial<Vehicle> {
+    return this.scopedView(this.require(vehicleId), tenant, isOperator, say);
   }
 
   /** The vehicle list scoped to the viewer — a fleet manager's own rows are full; others get public rows. */
-  listFor(filter: { status?: Vehicle['status']; vehicleClass?: VehicleClass; managerDid?: string }, tenant: string | undefined, isOperator: boolean): Array<Vehicle | Partial<Vehicle>> {
-    return this.list(filter).map((v) => this.scopedView(v, tenant, isOperator));
+  listFor(filter: { status?: Vehicle['status']; vehicleClass?: VehicleClass; managerDid?: string }, tenant: string | undefined, isOperator: boolean, say: SayWhy = inEnglish): Array<Vehicle | Partial<Vehicle>> {
+    return this.list(filter).map((v) => this.scopedView(v, tenant, isOperator, say));
   }
 
   retire(vehicleId: string): Vehicle {
@@ -426,9 +428,23 @@ export class VehicleService {
     ];
   }
 
-  /** What keeps it off the road besides its papers — in the workshop, a defect, a service overdue — for its owner's list. */
-  private upkeepReasons(v: Vehicle, now: number = Date.now()): string[] {
-    return this.offRoadSources.flatMap((source) => source(v, { now }));
+  /**
+   * What keeps it off the road besides its papers — in the workshop, a defect, a service overdue — for its owner's list, each as a
+   * phrase (its English the line the source writes); a source with no phrases is said as its English.
+   */
+  private upkeepReasonsSaid(v: Vehicle, now: number = Date.now()): Said[] {
+    return this.offRoadSources.flatMap((source) => {
+      const phrases = this.offRoadSaidSources.get(source);
+      return phrases ? phrases(v, { now }) : source(v, { now }).map((text) => said('refuse.vehicle.offRoadText', { text }));
+    });
+  }
+
+  /** What its owner should know that does not keep it off the road, each as a phrase; a source with no phrases as its English. */
+  private notesSaid(v: Vehicle, now: number): Said[] {
+    return this.noteSources.flatMap((source) => {
+      const phrases = this.noteSaidSources.get(source);
+      return phrases ? phrases(v, now) : source(v, now).map((text) => said('refuse.vehicle.offRoadText', { text }));
+    });
   }
 
   /**
@@ -441,8 +457,9 @@ export class VehicleService {
   }
 
   /** Something its owner should know that does NOT keep it off the road — a service due soon — for the owner's list. */
-  addNoteSource(source: (vehicle: Vehicle, now: number) => string[]): void {
+  addNoteSource(source: (vehicle: Vehicle, now: number) => string[], phrases?: (vehicle: Vehicle, now: number) => Said[]): void {
     this.noteSources.push(source);
+    if (phrases) this.noteSaidSources.set(source, phrases);
   }
 
   /** Back to ACTIVE, for a vehicle grounded before grounding had a way back. */

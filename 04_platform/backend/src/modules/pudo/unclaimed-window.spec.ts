@@ -63,6 +63,8 @@ import { InMemoryLedgerAdapter } from '../../foundation/ledger/in-memory-ledger.
 import { LEDGER_ADAPTER } from '../../foundation/ledger/ledger.types';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { contentPhotos } from '../../../test/content-photo';
+import { sayWhyFor } from '../../foundation/http/problem.filter';
+import { scanNoteOf } from './load-shown';
 
 /**
  * When nobody comes: the terms change, and the parcel does not move.
@@ -664,6 +666,45 @@ describe('the collection window closing', () => {
       expect(() => unclaimed.respond(parcel.parcelId, 'coming')).toThrow(/no longer waiting/);
       expect(() => unclaimed.nominate(parcel.parcelId, 'Mama Njeri')).toThrow(/no longer waiting/);
       expect(() => unclaimed.relinquish(parcel.parcelId)).toThrow(/no longer waiting/);
+    });
+  });
+
+  /*
+   * 2026-12-09 — A STEP'S NOTE IN THE READER'S LANGUAGE (the owner: "go ahead with the weaknesses", C). The step keeps its phrase
+   * beside its English; the English is word for word what was written before; a door says it in the language the call asks in.
+   */
+  describe("a step's note, in the reader's language", () => {
+    const sw = sayWhyFor({ headers: { 'x-sbg-lang': 'sw' } });
+
+    it('keeps the phrase with the step, its English as before, and tells a store reading in Swahili in Swahili', () => {
+      const { parcel, store } = onShelf();
+      const slot = parcels.get(parcel.parcelId).binSlot;
+      const kept = parcels.get(parcel.parcelId).scans.find((s) => s.status === 'Ready_For_Pickup')!;
+      expect(kept.note).toBe(`arrived · shelf ${slot}`);
+      expect(kept.noteSaid?.key).toBe('scanNote.arrivedShelf');
+      const inSwahili = parcels.vendorOrderView(store.vendorId, parcel.parcelId, sw).scans!.find((s) => s.status === 'Ready_For_Pickup')!;
+      expect(inSwahili.note).toBe(`kimefika · rafu ${slot}`);
+      expect(inSwahili).not.toHaveProperty('noteSaid'); // the phrase itself never leaves the server
+      const inEnglish = parcels.vendorOrderView(store.vendorId, parcel.parcelId).scans!.find((s) => s.status === 'Ready_For_Pickup')!;
+      expect(inEnglish.note).toBe(`arrived · shelf ${slot}`);
+    });
+
+    it('a priced extension: its English as before, its rate in the phrase, said in Swahili', () => {
+      const { parcel } = stranded();
+      for (let i = 0; i <= FREE_EXTENSIONS; i += 1) {
+        unclaimed.extend(parcel.parcelId);
+        parcels.get(parcel.parcelId).status = 'Unclaimed';
+      }
+      const paid = parcels.get(parcel.parcelId).scans.filter((s) => s.noteSaid?.key === 'scanNote.heldMorePaid').pop()!;
+      expect(paid.note).toMatch(/^held \d+ more days · [A-Z]{3} \d+\.\d{2} per day$/);
+      expect(scanNoteOf(paid, sw)).toMatch(/^kimehifadhiwa siku \d+ zaidi · .+ kwa siku$/);
+    });
+
+    it('a step written before, with no phrase, shows its words as they were written', () => {
+      const { parcel, store } = onShelf();
+      parcels.get(parcel.parcelId).scans.push({ at: new Date().toISOString(), status: 'Ready_For_Pickup', by: 'did:x', note: 'an older note' });
+      const last = parcels.vendorOrderView(store.vendorId, parcel.parcelId, sw).scans!.pop()!;
+      expect(last.note).toBe('an older note');
     });
   });
 });

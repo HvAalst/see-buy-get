@@ -170,7 +170,8 @@ export interface BoxTimes {
   arrivedAt?: string;
   /** When it left the terminal gate. DERIVED from the road leg's pickup, which is the event we already own. */
   outGatedAt?: string;
-  ending?: { kind: BoxEnding; at: string; by: string; byStaff?: true; where?: string; note?: string };
+  /** `byLeg`: the leg home whose delivery recorded the return (2026-12-09), so a screen says who in its reader's language. */
+  ending?: { kind: BoxEnding; at: string; by: string; byStaff?: true; byLeg?: string; where?: string; note?: string };
   freeDays: FreeDaysClaim[];
 }
 
@@ -199,7 +200,10 @@ export interface BoxClock {
   overdue: boolean;
   /** How long it stood inside the terminal before the gate, where both dates are known. Closed, not running. */
   demurrageDays?: number;
-  /** One sentence naming what is counted and whose numbers these are. The screen shows it verbatim. */
+  /**
+   * One sentence naming what is counted and whose numbers these are, in English — for a program reading the API. The console
+   * says the same sentence in its reader's language from the fields beside it (2026-12-09, weakness C: tower/imports.ts boxBasis).
+   */
   basis: string;
 }
 

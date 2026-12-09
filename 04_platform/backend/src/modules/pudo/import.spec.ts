@@ -954,7 +954,8 @@ describe('an import consignment, its papers, and the agent who clears them', () 
       expect(() => imports.endBox(one.importId, rivalId, 'bought', {}, 'Rival')).toThrow(/importer or the appointed agent/);
       // The agent owes the return and is the one standing at the depot gate, so they can say it happened.
       const back = imports.endBox(one.importId, agentId, 'returned', { where: 'Modjo depot' }, 'Selam');
-      expect(back.box).toMatchObject({ ending: 'returned', endedBy: 'Selam', endedWhere: 'Modjo depot' });
+      expect(back.box).toMatchObject({ ending: 'returned', endedBy: 'Selam', endedWhere: 'Modjo depot', endedAt: expect.any(String) });
+      expect(back.box).not.toHaveProperty('endedByLeg'); // a person said it, not a leg
       expect(back.box!.clock.kind).toBe('stopped');
       // Twice is not a record: an ending that can be moved is a field, and this one is history.
       expect(() => imports.endBox(one.importId, importerId, 'returned', {}, 'Hans')).toThrow(/that spell is history/);
@@ -1106,6 +1107,8 @@ describe('an import consignment, its papers, and the agent who clears them', () 
         const box = imports.detail(one.importId, importerId).box!;
         expect(box.returnLegState).toBe('arrived');
         expect(box).toMatchObject({ ending: 'returned', returnedAt: deliveries['frt_2'] });
+        // 2026-12-09 — what the console says the sentence from in its reader's language (weakness C): when, and the leg.
+        expect(box).toMatchObject({ endedAt: deliveries['frt_2'], endedByLeg: 'FRT-2' });
         expect(box.clock).toMatchObject({ kind: 'stopped', overdue: false });
         // The sentence says the leg did it, because nobody stood there and said so.
         expect(box.clock.basis).toContain('FRT-2, the leg that took it back');

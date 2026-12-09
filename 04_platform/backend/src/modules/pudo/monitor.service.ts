@@ -7,7 +7,8 @@ import { DispatchService } from './dispatch.service';
 import { ToteService } from './tote.service';
 import { FINDING_WORDS } from './tamper.types';
 import { isCollectable, type Parcel } from './pudo.types';
-import { scanShown } from './load-shown';
+import { scanSaid, scanShown } from './load-shown';
+import type { SayWhy } from './notice-words/refuse';
 
 /**
  * A parcel's way as staff read it (2026-11-06, movement unification): its plan's stops — passed, where it is, next, later —
@@ -413,7 +414,7 @@ export class MonitorService {
   }
 
   /** User/Support — the parcel audit timeline ('where is my package', 'it was damaged'). */
-  parcelTimeline(parcelId: string, opts: { staff?: boolean } = {}) {
+  parcelTimeline(parcelId: string, opts: { staff?: boolean; say?: SayWhy } = {}) {
     const p = this.parcels.get(parcelId);
     const holding = p.unclaimedAt && isCollectable(p.status) ? this.parcels.holdingOwed(p) : undefined;
     // `releaseLockedAt` (never the secret itself) so the support desk can SEE why a customer at the
@@ -447,7 +448,8 @@ export class MonitorService {
       ...(opts.staff ? this.wayOf(p) : {}),
       // 2026-12-08 — a shop reads its parcel's steps, never who took each: another place's id, or the name of the SeeBuyGet staff
       // who called it off, gave it a new code or released it from a hold (load-shown.ts). Staff read them whole.
-      scans: opts.staff ? p.scans : p.scans.map(scanShown),
+      // 2026-12-09 — each step's note said in the reader's language (weakness C).
+      scans: opts.staff ? p.scans.map((s) => scanSaid(s, opts.say)) : p.scans.map((s) => scanShown(s, opts.say)),
     };
   }
 

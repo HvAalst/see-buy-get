@@ -24,7 +24,7 @@ import { ROAD_MATRIX, type RoadDistances, type RoadMatrix } from './road-matrix'
 import { ROUTER, Router } from './router';
 import { VehicleService } from './vehicle.service';
 import { inEnglish, refused, whyOf, type SayWhy } from './notice-words/refuse';
-import { said, type SayValue } from './notice-words/say';
+import { listOf, said, type Said, type SayValue } from './notice-words/say';
 
 /** A fleet's own planning day starts at DEFAULT_DAY_START where it has not said otherwise. The solver's defaults for the rest. */
 export const DEFAULT_DAY_HOURS = 10;
@@ -136,9 +136,9 @@ export class FleetPlanService implements OnModuleInit {
    * up. A bad ask is refused before anybody is asked anything. Whatever comes back, there is a plan: where the
    * routing server gives nothing, it is the estimate, and the plan says so and why.
    */
-  async proposeRouted(fleetDid: string, ask: PlanAsk, now: number = Date.now()): Promise<DayPlanView> {
+  async proposeRouted(fleetDid: string, ask: PlanAsk, now: number = Date.now(), say: SayWhy = inEnglish): Promise<DayPlanView> {
     this.checked(fleetDid, ask, now);
-    return this.propose(fleetDid, ask, now, await this.distancesFor(fleetDid, ask.day));
+    return this.propose(fleetDid, ask, now, await this.distancesFor(fleetDid, ask.day), say);
   }
 
   /** Accept a plan made on road distances: worked out again here, on distances asked for again here. */
@@ -171,7 +171,8 @@ export class FleetPlanService implements OnModuleInit {
     return settings;
   }
 
-  propose(fleetDid: string, ask: PlanAsk, now: number = Date.now(), roads?: RoadDistances): DayPlanView {
+  /** `say`: why a truck is off the road, to the reader of a proposal (2026-12-09, weakness C); an accepted plan is kept in English. */
+  propose(fleetDid: string, ask: PlanAsk, now: number = Date.now(), roads?: RoadDistances, say: SayWhy = inEnglish): DayPlanView {
     const settings = this.checked(fleetDid, ask, now);
     const manager = this.managers.get(fleetDid);
     const orders = this.dispatch.contractOrdersForDay(fleetDid, ask.day);
@@ -183,8 +184,9 @@ export class FleetPlanService implements OnModuleInit {
       .map((v) => {
         // Off the road for a reason of its own. Where the register gives none, it still does not go out — and says so.
         // Asked for the plan's own day: a truck in the workshop tomorrow is not planned for tomorrow.
-        const reasons = this.vehicles.isUsable(v.vehicleId, now, ask.day) ? [] : this.vehicles.offRoadReasons(v.vehicleId, now, ask.day);
-        const offRoad = this.vehicles.isUsable(v.vehicleId, now, ask.day) ? [] : [...(v.status !== 'ACTIVE' ? [`Marked ${v.status.toLowerCase()}`] : []), ...reasons];
+        const reasons = this.vehicles.isUsable(v.vehicleId, now, ask.day) ? [] : this.offRoadSaidOf(v.vehicleId, now, ask.day);
+        const marked = v.status === 'GROUNDED' ? [said('vehicle.offRoad.markedGrounded')] : v.status === 'RETIRED' ? [said('vehicle.offRoad.markedRetired')] : [];
+        const offRoad = this.vehicles.isUsable(v.vehicleId, now, ask.day) ? [] : [...marked, ...reasons].map(say);
         return { v, excluded: excluded.has(v.vehicleId), offRoad };
       });
     const going = fleet.filter((x) => !x.excluded && x.offRoad.length === 0);
@@ -539,9 +541,11 @@ export class FleetPlanService implements OnModuleInit {
     // A truck off the road gets no trip — broken down, in the workshop, a lapsed paper: what waits for it is held, in
     // the gate's own words, until the office plans the day again. Its driver may well still be on the shift.
     if (!this.vehicles.isUsable(vehicleId, now)) {
-      const why = `${plate} is off the road: ${this.vehicles.offRoadReasons(vehicleId, now).join('; ') || 'grounded'}`;
-      for (const f of waiting) this.dispatch.holdPlanned(f.freightId, why, now);
-      return { ...base, state: 'off_road', held: waiting.map((f) => ({ code: f.code, why })) };
+      // 2026-12-09 — kept on the order in English, as every hold there is; said to whoever sent the trip in their language (weakness C).
+      const reasons = this.offRoadSaidOf(vehicleId, now);
+      const why = said('refuse.departure.isOffTheRoad', { plate, why: reasons.length ? listOf(reasons, '; ') : said('vehicle.offRoad.groundedLower') });
+      for (const f of waiting) this.dispatch.holdPlanned(f.freightId, inEnglish(why), now);
+      return { ...base, state: 'off_road', held: waiting.map((f) => ({ code: f.code, why: say(why) })) };
     }
     const shift = this.fleet.activeForVehicle(vehicleId);
     const driver = shift ? this.drivers.list({ managerDid: fleetDid }).find((d) => d.did === shift.driverDid) : undefined;
@@ -566,6 +570,11 @@ export class FleetPlanService implements OnModuleInit {
       }
     }
     return { ...base, state: 'sent', driverName: driver.displayName, tripNo, sent, held };
+  }
+
+  /** Why a vehicle is off the road, as phrases (their English the lines offRoadReasons writes); a register with none, in English. */
+  private offRoadSaidOf(vehicleId: string, now: number, day?: string): Said[] {
+    return this.vehicles.offRoadReasonsSaid?.(vehicleId, now, day) ?? this.vehicles.offRoadReasons(vehicleId, now, day).map((text) => said('refuse.vehicle.offRoadText', { text }));
   }
 
   /** The day's accepted plan — as accepted — and what has changed under it since. */

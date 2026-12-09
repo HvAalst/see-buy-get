@@ -67,6 +67,7 @@ import { ROUTER as ROUTER_TOKEN, type Router } from './router';
 import { requiredLoadKeys, requiredUnloadKeys } from './heavy-cargo';
 import { GlosError } from '../../foundation/http/glos-error';
 import { evidencePhotos } from '../../../test/content-photo';
+import { sayWhyFor } from '../../foundation/http/problem.filter';
 
 const DAY = 86_400_000;
 
@@ -256,6 +257,9 @@ describe('a fleet’s plan for a day', () => {
     const grounded = plans.propose(fleet.did, { day: tomorrow(), excludeVehicleIds: [big.vehicleId] });
     expect(grounded.routes).toEqual([]);
     expect(grounded.vehicles.find((v) => v.vehicleId === small.vehicleId)!.offRoad).toEqual(['Marked grounded']);
+    // 2026-12-09 — the office reading in Swahili is told it in Swahili (weakness C).
+    const inSwahili = plans.propose(fleet.did, { day: tomorrow(), excludeVehicleIds: [big.vehicleId] }, Date.now(), undefined, sayWhyFor({ headers: { 'x-sbg-lang': 'sw' } }));
+    expect(inSwahili.vehicles.find((v) => v.vehicleId === small.vehicleId)!.offRoad).toEqual(['Imewekwa kuwa imezuiwa barabarani']);
     expect(grounded.unplanned[0].reason).toBe('no_trucks');
   });
 

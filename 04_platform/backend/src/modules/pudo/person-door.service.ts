@@ -512,7 +512,7 @@ export class PersonDoorService implements OnModuleInit {
         this.logger.warn(`door payment ${req.fundingId} not closed: ${(err as Error).message}`);
       }
     }
-    this.parcels.releaseDoorHold(req.parcelId, `its sender's payment for a load to their door: ${why}`, now);
+    this.parcels.releaseDoorHold(req.parcelId, said('scanNote.doorPaymentEnded', { why: this.whyWords(why) }), now);
     this.tellHub(req.mdpId, noticeOf(said('personDoor.lapseHub.title', { parcel: req.parcelId }), said('personDoor.lapseHub.body', { why: this.whyWords(why) })), req.parcelId);
     if (tellPerson) this.tell(req.personDid, noticeOf(said('personDoor.lapse.title'), said('personDoor.lapse.body', { why: this.whyWords(why), parcel: req.parcelId, shop: this.shopWords(req.shopName) })), req.parcelId);
   }

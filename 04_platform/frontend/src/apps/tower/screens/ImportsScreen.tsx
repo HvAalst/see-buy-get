@@ -26,6 +26,7 @@ import { useCountryAtlas } from './CountrySelect';
 import { ConsoleSelect } from '../ConsoleSelect';
 import { DOCUMENT_KINDS, DOCUMENT_LABEL, shortFingerprint, type CompanyDocument } from '../company';
 import {
+  boxBasis,
   EMPTY_FEE_FORM,
   EMPTY_IMPORT_FORM,
   EMPTY_ROAD_FORM,
@@ -1601,9 +1602,9 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
               <p class="cons__lede">{t('tower.imports.clockNoBox')}</p>
             ) : (
               <>
-                {/* THE SENTENCE THE SERVER WROTE, shown verbatim. It names what is being counted and whose
-                    numbers produced it — a countdown with nobody's name on it gets read as ours. */}
-                <p class="cons__lede">{detail.box.clock.basis}</p>
+                {/* THE CLOCK'S SENTENCE, in the reader's language (boxBasis, 2026-12-09). It names what is being counted and
+                    whose numbers produced it — a countdown with nobody's name on it gets read as ours. */}
+                <p class="cons__lede">{boxBasis(detail.box, t)}</p>
 
                 <div class="cons__facts">
                   <div class="cons__fact">

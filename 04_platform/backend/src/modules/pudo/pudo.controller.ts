@@ -5,7 +5,7 @@ import { countryNear } from './geo-gazetteer';
 import { HubTransferService } from './hub-transfer.service';
 import { VehicleManifestService } from './vehicle-manifest.service';
 import { CarriageContractService } from './carriage-contract.service';
-import { driverPapers, lapsedOf, offRoadLine } from './papers';
+import { driverPapers, lapsedOf, offRoadLineSaid } from './papers';
 import { standInCode } from '../../foundation/runtime/standin-code';
 import { PapersWatchService } from './papers-watch.service';
 import { RailCheckDto, RailNoteDto, type RailNoteCheckView, type RailwayList } from './rail-note.types';
@@ -4739,12 +4739,13 @@ export class SbgController {
   @Roles('agent', 'operator')
   @Get('parcels/:id')
   @AtTheCounter()
-  getParcel(@Param('id') id: string, @Actor() actor: IntrospectionResult) {
+  getParcel(@Param('id') id: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     // Staff read its way as well: its plan's stops and the steps it took off them (2026-11-06). A shop reads its history.
-    if (actor?.role === 'operator') return this.monitor.parcelTimeline(id, { staff: true });
+    // 2026-12-09 — each step's note in the reader's language (weakness C).
+    if (actor?.role === 'operator') return this.monitor.parcelTimeline(id, { staff: true, say: sayWhyFor(req) });
     const shop = actingDid(actor);
     const p = this.parcels.get(id);
-    if (p.originAgentDid === shop || p.destAgentDid === shop) return this.monitor.parcelTimeline(id);
+    if (p.originAgentDid === shop || p.destAgentDid === shop) return this.monitor.parcelTimeline(id, { say: sayWhyFor(req) });
     if (p.status === 'On_Bus') return { parcelId: p.parcelId, status: p.status, size: p.size, origin: p.originZone, destination: p.destZone };
     throw refused('NOT_FOUND', said('refuse.controller.noParcelOfThisShopHas'));
   }
@@ -5358,9 +5359,9 @@ export class SbgController {
    *  control-tower-only short-ship marker before it reaches the external merchant. */
   @Scopes('vendor:read:self')
   @Get('vendors/:id/orders/:parcelId')
-  vendorOrder(@Param('id') id: string, @Param('parcelId') parcelId: string, @Actor() actor: IntrospectionResult) {
+  vendorOrder(@Param('id') id: string, @Param('parcelId') parcelId: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     this.assertVendorReads(id, actor);
-    return this.parcels.vendorOrderView(id, parcelId);
+    return this.parcels.vendorOrderView(id, parcelId, sayWhyFor(req));
   }
 
   /** Round 27 — an order's label, to print again: the store's own, once paid. Before, a store printed it once or never. */
@@ -7630,10 +7631,10 @@ export class SbgController {
   /** A fleet manager sees only their own vehicles (actor.tenant); operator sees all. */
   @SignedIn()
   @Get('vehicles')
-  listVehicles(@Actor() actor: IntrospectionResult, @Query('status') status?: string, @Query('class') vehicleClass?: string) {
+  listVehicles(@Actor() actor: IntrospectionResult, @Query('status') status?: string, @Query('class') vehicleClass?: string, @Req() req?: AskedIn) {
     // Open-data marketplace list, but scoped: a fleet manager sees their own vehicles in full; a
     // non-owner sees only the public fields — never another tenant's owner id, docs, QR or photo mediaIds.
-    return this.vehicles.listFor({ status: status as never, vehicleClass: vehicleClass as never, managerDid: this.officeOf(actor) }, this.officeOf(actor), actor?.role === 'operator');
+    return this.vehicles.listFor({ status: status as never, vehicleClass: vehicleClass as never, managerDid: this.officeOf(actor) }, this.officeOf(actor), actor?.role === 'operator', sayWhyFor(req));
   }
 
   /**
@@ -7652,10 +7653,10 @@ export class SbgController {
 
   @SignedIn()
   @Get('vehicles/:id')
-  getVehicle(@Param('id') id: string, @Actor() actor: IntrospectionResult) {
+  getVehicle(@Param('id') id: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     // Scope the detail to the viewer: owner/operator see the full record; others get the public
     // marketplace fields only — never the owner id, docs, dashboard QR or the S26 photo mediaIds.
-    return this.vehicles.viewFor(id, this.officeOf(actor), actor?.role === 'operator');
+    return this.vehicles.viewFor(id, this.officeOf(actor), actor?.role === 'operator', sayWhyFor(req));
   }
 
   /**
@@ -7667,9 +7668,9 @@ export class SbgController {
    */
   @Roles('fleet_manager', 'operator')
   @Post('vehicles/:id/documents')
-  updateVehicleDocs(@Param('id') id: string, @Body() dto: VehicleDocsDto, @Actor() actor: IntrospectionResult) {
+  updateVehicleDocs(@Param('id') id: string, @Body() dto: VehicleDocsDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     this.assertVehicleOwner(id, actor);
-    return this.vehicles.viewFor(this.vehicles.updateDocuments(id, dto).vehicleId, actingTenant(actor), actor?.role === 'operator');
+    return this.vehicles.viewFor(this.vehicles.updateDocuments(id, dto).vehicleId, actingTenant(actor), actor?.role === 'operator', sayWhyFor(req));
   }
 
   @Roles('fleet_manager', 'operator')
@@ -8005,7 +8006,7 @@ export class SbgController {
    */
   @Roles('fleet_manager', 'operator')
   @Get('fleet/drivers')
-  listFleetDrivers(@Actor() actor: IntrospectionResult) {
+  listFleetDrivers(@Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     /*
      * NETWORK STAFF SEE EVERYBODY; A FLEET'S OFFICE SEES ITS OWN; NOBODY ELSE SEES THE LIST AT ALL.
      *
@@ -8019,7 +8020,7 @@ export class SbgController {
     }
     return this.drivers
       .list({ managerDid: actingTenant(actor) })
-      .map((d) => ({ ...this.driverFor(d, actor), rateReach: this.dispatch.rateReachFor(d.did), papers: driverPapers(d), offRoad: lapsedOf(driverPapers(d)).map(offRoadLine) }));
+      .map((d) => ({ ...this.driverFor(d, actor), rateReach: this.dispatch.rateReachFor(d.did), papers: driverPapers(d), offRoad: this.paperLinesOf(d, req) }));
   }
 
   @Roles('operator')
@@ -8133,9 +8134,10 @@ export class SbgController {
    */
   @Roles('operator')
   @Get('fleet/papers')
-  papersReport() {
+  papersReport(@Req() req?: AskedIn) {
     if (!this.papers) throw refused('INVALID_STATE', said('refuse.controller.thePapersCheckIsNotRunning'));
-    return this.papers.networkReport();
+    // 2026-12-09 — a lapsed paper and why a fleet is not offered work, in the language the console asks in (weakness C).
+    return this.papers.networkReport(Date.now(), sayWhyFor(req));
   }
 
   /** FP4 — run the papers check now rather than waiting for the clock. Answers what it did. */
@@ -8216,7 +8218,7 @@ export class SbgController {
 
   @Roles('driver', 'fleet_manager', 'operator')
   @Get('fleet/drivers/:did')
-  getFleetDriver(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
+  getFleetDriver(@Param('did') did: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     const driver = this.assertDriverReader(did, actor);
     // REP4 — the driver's own rating + whether it has fallen below the enforcing floor, so the app can explain
     // WHY freight vanished (rather than the driver seeing an empty marketplace with no reason).
@@ -8241,7 +8243,7 @@ export class SbgController {
       rating,
       freightPaused: belowFloor(rating),
       papers: driverPapers(driver),
-      offRoad: lapsedOf(driverPapers(driver)).map(offRoadLine),
+      offRoad: this.paperLinesOf(driver, req),
       ...(opens ? { notOpenIn: catalogueEntry(opens)?.name ?? opens } : {}),
       // 2026-12-05 — the country the driver works in (their fleet's, else their own): what a photo of their ID is asked under
       // (in the Netherlands: the citizen service number covered, id-numbers.ts).
@@ -8273,13 +8275,13 @@ export class SbgController {
 
   @Roles('fleet_manager', 'operator')
   @Post('fleet/drivers/:did/licence')
-  renewDriverLicence(@Param('did') did: string, @Body() dto: RenewLicenceDto, @Actor() actor: IntrospectionResult) {
+  renewDriverLicence(@Param('did') did: string, @Body() dto: RenewLicenceDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     const driver = this.drivers.get(did);
     if (actor?.role !== 'operator' && !this.isFleetOffice(actor, driver.managerDid)) {
       throw refused('FORBIDDEN', said(actor?.did === did ? 'refuse.controller.licenceByOffice' : 'refuse.controller.driverNotInFleet'));
     }
     const renewed = this.drivers.renewLicence(did, { number: dto.number, expiresAt: dto.expiresAt }, Date.now(), auditActor(actor, dto.by), sideOf(actor));
-    return { ...this.driverFor(renewed, actor), papers: driverPapers(renewed), offRoad: lapsedOf(driverPapers(renewed)).map(offRoadLine) };
+    return { ...this.driverFor(renewed, actor), papers: driverPapers(renewed), offRoad: this.paperLinesOf(renewed, req) };
   }
 
   /**
@@ -8289,10 +8291,10 @@ export class SbgController {
    */
   @Roles('driver')
   @Post('fleet/drivers/:did/licence-renewal')
-  sendLicenceRenewal(@Param('did') did: string, @Body() dto: SendLicenceRenewalDto, @Actor() actor: IntrospectionResult) {
+  sendLicenceRenewal(@Param('did') did: string, @Body() dto: SendLicenceRenewalDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     if (!actor?.did || actor.did !== did) throw refused('FORBIDDEN', said('refuse.controller.onlyTheDriverCanSendTheir'));
     const sent = this.drivers.sendLicenceRenewal(did, { copyRef: dto.copyRef, expiresAt: dto.expiresAt, number: dto.number });
-    return { ...this.driverFor(sent, actor), papers: driverPapers(sent), offRoad: lapsedOf(driverPapers(sent)).map(offRoadLine) };
+    return { ...this.driverFor(sent, actor), papers: driverPapers(sent), offRoad: this.paperLinesOf(sent, req) };
   }
 
   /**
@@ -8302,13 +8304,22 @@ export class SbgController {
    */
   @Roles('fleet_manager', 'operator')
   @Post('fleet/drivers/:did/licence-renewal/refuse')
-  refuseLicenceRenewal(@Param('did') did: string, @Body() dto: RefuseLicenceRenewalDto, @Actor() actor: IntrospectionResult) {
+  refuseLicenceRenewal(@Param('did') did: string, @Body() dto: RefuseLicenceRenewalDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     const driver = this.drivers.get(did);
     if (actor?.role !== 'operator' && !this.isFleetOffice(actor, driver.managerDid)) {
       throw refused('FORBIDDEN', said(actor?.did === did ? 'refuse.controller.cardReadByOffice' : 'refuse.controller.driverNotInFleet'));
     }
     const driverNow = this.drivers.refuseLicenceRenewal(did, dto.reason, auditActor(actor, dto.by), Date.now(), sideOf(actor));
-    return { ...this.driverFor(driverNow, actor), papers: driverPapers(driverNow), offRoad: lapsedOf(driverPapers(driverNow)).map(offRoadLine) };
+    return { ...this.driverFor(driverNow, actor), papers: driverPapers(driverNow), offRoad: this.paperLinesOf(driverNow, req) };
+  }
+
+  /**
+   * 2026-12-09 — a driver's lapsed papers, one line each ("Driving licence lapsed 3 Sep 2026"), said in the language the call asks
+   * in: the driver's own app, their fleet's office and the staff console each read them in theirs (the owner: "go ahead with the
+   * weaknesses", C). English word for word as offRoadLine writes it.
+   */
+  private paperLinesOf(driver: FleetDriver, req: AskedIn | undefined): string[] {
+    return lapsedOf(driverPapers(driver)).map(offRoadLineSaid).map(sayWhyFor(req));
   }
 
   /**
@@ -9183,9 +9194,9 @@ export class SbgController {
   /** The vehicles this driver has driven before — the "which one today?" list, before they reach the yard. */
   @Roles('driver', 'fleet_manager', 'operator')
   @Get('fleet/drivers/:did/vehicles')
-  driverVehicles(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
+  driverVehicles(@Param('did') did: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     this.assertDriverReader(did, actor);
-    return { vehicles: this.fleet.recentVehicles(did) };
+    return { vehicles: this.fleet.recentVehicles(did, sayWhyFor(req)) };
   }
 
   /**

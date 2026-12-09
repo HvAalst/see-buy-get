@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Header, Param, Post, Query, StreamableFile, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, Post, Query, Req, StreamableFile, UseGuards } from '@nestjs/common';
+import { sayWhyFor } from '../../foundation/http/problem.filter';
+import type { AskedIn } from './reader-language.service';
 import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { Actor } from '../../foundation/auth/actor.decorator';
@@ -37,9 +39,9 @@ export class VehicleCareController {
 
   @Roles('fleet_manager', 'driver', 'operator')
   @Get('vehicles/:id/care')
-  careOf(@Param('id') id: string, @Actor() actor: IntrospectionResult): VehicleCareView {
+  careOf(@Param('id') id: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): VehicleCareView {
     this.ownerReads(id, actor);
-    return this.care.view(id);
+    return this.care.view(id, Date.now(), sayWhyFor(req));
   }
 
   @Roles('fleet_manager', 'driver')
@@ -75,9 +77,9 @@ export class VehicleCareController {
   /** The office's reading: at a service, or a new meter (which may be lower than the last). */
   @Roles('fleet_manager', 'driver')
   @Post('vehicles/:id/readings')
-  recordReading(@Param('id') id: string, @Body() dto: RecordReadingDto, @Actor() actor: IntrospectionResult): VehicleCareView {
+  recordReading(@Param('id') id: string, @Body() dto: RecordReadingDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): VehicleCareView {
     this.care.recordReading(id, dto.km, { by: this.ownerOf(id, actor), source: 'office', ...(dto.newMeter ? { newMeter: true } : {}) });
-    return this.care.view(id);
+    return this.care.view(id, Date.now(), sayWhyFor(req));
   }
 
   /* ----------------------------------------------------------------------------------- services -- */
@@ -125,11 +127,11 @@ export class VehicleCareController {
   /** A breakdown the office heard of by telephone — or an owner-driver's own vehicle. */
   @Roles('fleet_manager', 'driver')
   @Post('vehicles/:id/breakdowns')
-  recordBreakdown(@Param('id') id: string, @Body() dto: ReportBreakdownDto, @Actor() actor: IntrospectionResult): VehicleCareView {
+  recordBreakdown(@Param('id') id: string, @Body() dto: ReportBreakdownDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): VehicleCareView {
     const by = this.ownerOf(id, actor);
     const { cause, note, lat, lng } = dto;
     this.breakdowns.report(id, { by }, { cause, note, lat, lng });
-    return this.care.view(id);
+    return this.care.view(id, Date.now(), sayWhyFor(req));
   }
 
   /** How it ended: back on the road, or into the workshop — with what was done. */
@@ -181,9 +183,9 @@ export class VehicleCareController {
   /** The office moves a breakdown's loads to a driver of the fleet out in another vehicle. */
   @Roles('fleet_manager')
   @Post('vehicles/:id/breakdowns/:breakdownId/hand-over')
-  handOver(@Param('id') id: string, @Param('breakdownId') breakdownId: string, @Body() dto: VehicleHandOverDto, @Actor() actor: IntrospectionResult): VehicleCareView {
+  handOver(@Param('id') id: string, @Param('breakdownId') breakdownId: string, @Body() dto: VehicleHandOverDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): VehicleCareView {
     this.breakdowns.handOverByOffice(id, breakdownId, dto.toDriverDid, this.ownerOf(id, actor));
-    return this.care.view(id);
+    return this.care.view(id, Date.now(), sayWhyFor(req));
   }
 
   /** A fleet's vehicles broken down now: its office's and staff's to read. */
@@ -206,9 +208,9 @@ export class VehicleCareController {
 
   @Roles('driver')
   @Post('fleet/drivers/:did/vehicle-check')
-  submitCheck(@Param('did') did: string, @Body() dto: VehicleCheckDto, @Actor() actor: IntrospectionResult): CheckResult {
+  submitCheck(@Param('did') did: string, @Body() dto: VehicleCheckDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): CheckResult {
     this.driverActs(did, actor);
-    return this.care.submitCheck(did, { vehicleId: dto.vehicleId, vehicleQr: dto.vehicleQr }, dto.answers);
+    return this.care.submitCheck(did, { vehicleId: dto.vehicleId, vehicleQr: dto.vehicleQr }, dto.answers, Date.now(), sayWhyFor(req));
   }
 
   /** A defect reported by the driver, on the vehicle named or the one they are out in. */

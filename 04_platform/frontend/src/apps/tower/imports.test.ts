@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, it } from 'vitest';
 import { h } from 'preact';
 import { renderToString } from 'preact-render-to-string';
-import { t } from '../../shared/i18n';
+import { setLocale, t, wordsOf, wordsReady } from '../../shared/i18n';
 import { quoteWho, type QuoteView } from '../../shared/quote';
 import { QuotePanel } from './screens/QuotePanel';
 import {
@@ -28,6 +29,8 @@ import {
   registerBlocker,
   roadBlocker,
   slugOf,
+  boxBasis,
+  type ContainerBoxView,
   type ImportDetailView,
   type ImportRow,
   type KnownPaper,
@@ -292,5 +295,67 @@ describe('who did it, on an import and its quotation', () => {
     const html = renderToString(h(QuotePanel, { quote: staffQuote, api: null, canChange: false, onChanged: () => undefined }));
     expect(html).toContain(t('quote.paidBy', { who: t('common.seeBuyGetStaff'), when: '2026-12-02' }));
     expect(html).toContain(t('quote.proformaBy', { who: t('common.seeBuyGetStaff'), when: '2026-12-01' }));
+  });
+});
+/*
+ * 2026-12-09 — THE BOX CLOCK'S SENTENCE IN THE READER'S LANGUAGE (the owner: "go ahead with the weaknesses", C). The server writes it in
+ * English; the console says the same sentence from the box's own fields, with whose figure it is — "SeeBuyGet staff" where staff
+ * said it for a party, never the name of staff.
+ */
+describe('the box clock, said in the reader’s language', () => {
+  afterEach(() => setLocale('en'));
+  const box = (over: Partial<ContainerBoxView>): ContainerBoxView => ({
+    containerNo: 'MSCU1234565', firstSeenAt: '2026-11-01T00:00:00Z', timesUsed: 1, interchange: [], freeDays: [],
+    clock: { kind: 'unknown', overdue: false, basis: 'THE SERVER SENTENCE' },
+    ...over,
+  });
+  const running = box({
+    outGatedAt: '2026-11-02T08:00:00Z',
+    clock: { kind: 'detention', since: '2026-11-02T08:00:00Z', daysElapsed: 3, freeDays: 7, freeDaysBy: 'Amina', dueBackAt: '2026-11-09T08:00:00Z', daysLeft: 4, overdue: false, basis: 'THE SERVER SENTENCE' },
+  });
+
+  it('a clock running on a claim: what runs, the day of how many, and whose figure', () => {
+    const said = boxBasis(running, t);
+    expect(said).toMatch(/^Detention since .+: day 3 of the 7 free days Amina says it was given, due back .+\. That figure is theirs/);
+    expect(said).not.toContain('THE SERVER SENTENCE');
+  });
+
+  it('a figure staff said for the importer names SeeBuyGet staff, never the person', () => {
+    const said = boxBasis(box({ ...running, clock: { ...running.clock, freeDaysByStaff: true, freeDaysBy: 'Ops One' } }), t);
+    expect(said).toContain(`${t('common.seeBuyGetStaff')} says`);
+    expect(said).not.toContain('Ops One');
+  });
+
+  it('over its free days, and how long it stood inside first', () => {
+    const said = boxBasis(box({ ...running, clock: { ...running.clock, daysElapsed: 9, daysLeft: -2, overdue: true, demurrageDays: 1 } }), t);
+    expect(said).toMatch(/^Detention ran out on .+: day 9 of 7 free days, 2 days over\./);
+    expect(said).toMatch(/It stood 1 day inside the terminal before the gate\.$/);
+  });
+
+  it('no claim, nothing recorded, bought, and returned by the leg home', () => {
+    expect(boxBasis(box({ arrivedAt: '2026-11-01T00:00:00Z', clock: { kind: 'demurrage', since: '2026-11-01T00:00:00Z', daysElapsed: 1, overdue: false, basis: 'x' } }), t)).toMatch(/^Demurrage has been running since .+ — 1 day inside the terminal\. Nobody has said/);
+    expect(boxBasis(box({}), t)).toBe(t('tower.imports.basis.unknown'));
+    expect(boxBasis(box({ ending: 'bought', endedAt: '2026-11-20T00:00:00Z', endedBy: 'Ops One', endedByStaff: true, clock: { kind: 'stopped', overdue: false, basis: 'x' } }), t)).toMatch(new RegExp(`^Bought out of the line’s fleet on .+, recorded by ${t('common.seeBuyGetStaff')}\\.`));
+    const home = boxBasis(box({ outGatedAt: '2026-11-02T00:00:00Z', ending: 'returned', returnedAt: '2026-11-07T00:00:00Z', endedAt: '2026-11-07T00:00:00Z', endedBy: 'FRT-2, the leg that took it back', endedByLeg: 'FRT-2', endedWhere: 'Modjo depot', clock: { kind: 'stopped', overdue: false, demurrageDays: 2, basis: 'x' } }), t);
+    expect(home).toMatch(/^Returned to Modjo depot on .+, recorded by FRT-2, the leg that took it back, 5 days after it left the terminal\. It stood 2 days inside/);
+  });
+
+  it('the screen says the sentence through boxBasis, never the server’s English as it came', () => {
+    const screen = readFileSync('src/apps/tower/screens/ImportsScreen.tsx', 'utf8');
+    expect(screen).toContain('{boxBasis(detail.box, t)}');
+    expect(screen).not.toMatch(/\{detail\.box\.clock\.basis\}/);
+  });
+
+  it('an older server without the day it ended: its own sentence, as before', () => {
+    expect(boxBasis(box({ ending: 'bought', clock: { kind: 'stopped', overdue: false, basis: 'THE SERVER SENTENCE' } }), t)).toBe('THE SERVER SENTENCE');
+  });
+
+  it('said in Swahili to a reader who reads Swahili, never the English', async () => {
+    wordsOf('tower-business'); // the console's own words, as its english.ts names them
+    setLocale('sw');
+    await wordsReady('sw');
+    const said = boxBasis(running, t);
+    expect(said).toMatch(/^Detention tangu .+: siku ya 3 kati ya siku 7 za bure ambazo Amina anasema/);
+    expect(said).not.toMatch(/free days/);
   });
 });

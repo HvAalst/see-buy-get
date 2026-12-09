@@ -64,6 +64,7 @@ import { requiredLoadKeys, requiredUnloadKeys } from './heavy-cargo';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { evidencePhotos } from '../../../test/content-photo';
 import { sayEnglish } from './notice-words/say';
+import { sayWhyFor } from '../../foundation/http/problem.filter';
 
 const DAY = 86_400_000;
 
@@ -243,6 +244,8 @@ describe('a vehicle’s upkeep', () => {
       const old = aTruck(f.did, 'KVC 401T');
       vehicles.ground(old.vehicleId);
       expect(care.view(old.vehicleId)).toMatchObject({ grounded: true, usable: false, offRoad: ['Grounded'] });
+      // 2026-12-09 — said in the language the screen asks in (weakness C).
+      expect(care.view(old.vehicleId, Date.now(), sayWhyFor({ headers: { 'x-sbg-lang': 'sw' } })).offRoad).toEqual(['Imezuiwa barabarani']);
       expect(care.backOnTheRoad(old.vehicleId, 'Amina')).toMatchObject({ usable: true });
       expect(vehicles.get(old.vehicleId).status).toBe('ACTIVE');
     });
@@ -259,6 +262,8 @@ describe('a vehicle’s upkeep', () => {
       expect(() => fleet.couple(amos.did, truck.vehicleId)).toThrow(/off the road: In the workshop$/);
       // The driver's own list of vehicles says why, before they get to the yard.
       expect(fleet.recentVehicles(amos.did).find((v) => v.vehicleId === truck.vehicleId)!.offRoad).toEqual(['In the workshop']);
+      // 2026-12-09 — the driver reading in Swahili is told it in Swahili (weakness C).
+      expect(fleet.recentVehicles(amos.did, sayWhyFor({ headers: { 'x-sbg-lang': 'sw' } })).find((v) => v.vehicleId === truck.vehicleId)!.offRoad).toEqual(['Karakana']);
     });
   });
   describe('the odometer', () => {

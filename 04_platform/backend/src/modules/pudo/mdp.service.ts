@@ -2171,9 +2171,10 @@ export class MdpService {
     keepTake?.(loadedStep);
     // 2026-11-24 — the handover record closed: the bag taking its parcels on, its coded seal, and the driver whose pass took it.
     const onward = offHubFloor ? (this.transfers?.noteOnward(leftHub, tote, closing, { badgeId: driverBadgeId, ...(fleet ? { driverDid: fleet.driverDid } : {}) }, loadedStep.at) ?? []) : [];
-    const onSeal = onward.length && closing?.number ? ` · on seal ${closing.number}` : '';
+    const onSeal = onward.length && closing?.number ? closing.number : undefined;
     for (const parcelId of tote.parcels) {
-      this.parcels.setTransit(parcelId, 'On_Bus', driverBadgeId, `bag ${tote.code} → ${tote.destinationLabel ?? tote.destinationNodeId}${onSeal}`, tote.toteId, { observedAt, after });
+      const to = tote.destinationLabel ?? tote.destinationNodeId;
+      this.parcels.setTransit(parcelId, 'On_Bus', driverBadgeId, onSeal ? said('scanNote.bagToSeal', { bag: tote.code, to, seal: onSeal }) : said('scanNote.bagTo', { bag: tote.code, to }), tote.toteId, { observedAt, after });
       // Graduation: the tote path must raise HANDOVER on the M4 timeline like the direct handover does.
       void this.events.publish(GlosEvent.Pudo.ParcelHandedToBus, { parcelId, driverBadgeId, toteCode: tote.code }, { source: 'pudo' }).catch(() => undefined);
     }
@@ -2249,12 +2250,20 @@ export class MdpService {
     // 2026-11-24 — said on each parcel's trail: who handed it over, on which seal. 2026-12-08 — never to whom: the trail is read by
     // the sender and the store, and the person who took it over — the hub's, or staff — stays on the handover's own record (the
     // staff-names sweep).
-    const where = handover ? `handed over at ${mdp.name} by ${handover.released.driverName ?? 'the driver'}${handover.received.sealNumber ? `, seal ${handover.received.sealNumber}` : ''}${handover.received.asClosed === false ? ' (not as closed)' : ''}` : `dropped at ${mdp.name}`;
+    // 2026-12-09 — kept as its phrase, said to each reader of the trail in their language (weakness C); its English as before.
+    const where = handover
+      ? said('scanNote.handedOver', {
+          hub: mdp.name,
+          by: handover.released.driverName ?? said('scanNote.theDriver'),
+          seal: handover.received.sealNumber ? said('scanNote.handedOver.seal', { seal: handover.received.sealNumber }) : '',
+          closed: handover.received.asClosed === false ? said('scanNote.handedOver.notAsClosed') : '',
+        })
+      : said('scanNote.droppedAt', { hub: mdp.name });
     // 2026-11-06 — each kept, and planned on from here; those its plan did not have coming here, nobody having said why, are
     // said to the hub (its drop screen): not its fault, and planned on from here — sorted as the screen says.
     const offPlan: Array<{ parcelId: string; planned: string }> = [];
     for (const parcelId of parcels) {
-      const p = this.parcels.setTransit(parcelId, 'At_MDP', mdp.name, `${where} · awaiting sort`, undefined);
+      const p = this.parcels.setTransit(parcelId, 'At_MDP', mdp.name, where, undefined);
       this.parcels.fileAtHub(p, mdpId); // scope the inbound queue to this hub — stored, so the hub's floor finds it at once
       const off = this.routeKeeper?.arrived(p, mdpId, byName?.trim() || mdp.name);
       if (off) offPlan.push({ parcelId, planned: off.planned });

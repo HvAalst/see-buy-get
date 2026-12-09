@@ -147,6 +147,9 @@ export interface BoxView {
   /** SeeBuyGet staff recorded the ending for a party (2026-12-08): the name is staff's alone (import-shown.ts). */
   endedByStaff?: true;
   endedWhere?: string;
+  /** 2026-12-09 — when the spell ended, and the leg home whose delivery ended it: the console says the clock's sentence from them. */
+  endedAt?: string;
+  endedByLeg?: string;
   /** Y2 — the leg taking it home, once one is posted, and where it is up to. */
   returnLegCode?: string;
   returnLegState?: 'posted' | 'moving' | 'arrived';
@@ -403,7 +406,7 @@ export class ContainerBoxService {
           ...(term.ending
             ? {}
             : home?.deliveredAt
-              ? { ending: { kind: 'returned' as const, at: home.deliveredAt, by: `${home.code}, the leg that took it back`, ...(term.returnDepot ? { where: term.returnDepot } : {}) } }
+              ? { ending: { kind: 'returned' as const, at: home.deliveredAt, by: `${home.code}, the leg that took it back`, byLeg: home.code, ...(term.returnDepot ? { where: term.returnDepot } : {}) } }
               : {}),
         }
       : { freeDays: [] };
@@ -422,6 +425,7 @@ export class ContainerBoxService {
       ...(times.ending?.kind === 'returned' ? { returnedAt: times.ending.at } : {}),
       ...(times.ending ? { ending: times.ending.kind, endedBy: times.ending.by, ...(times.ending.byStaff ? { endedByStaff: true as const } : {}) } : {}),
       ...(times.ending?.where ? { endedWhere: times.ending.where } : {}),
+      ...(times.ending ? { endedAt: times.ending.at, ...(times.ending.byLeg ? { endedByLeg: times.ending.byLeg } : {}) } : {}),
       ...(home ? { returnLegCode: home.code, returnLegState: home.state } : {}),
       ...(home?.empty ? { returnEmpty: true } : {}),
       ...(term?.returnDepot ? { returnDepot: term.returnDepot } : {}),

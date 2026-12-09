@@ -9,7 +9,12 @@ import { EXTENSION_H, FREE_EXTENSIONS, UNCOLLECTED_H } from './pudo.config';
 import { Parcel, ReceiverIntent, isCollectable } from './pudo.types';
 import { BusinessDoorService } from './business-door.service';
 import { refused } from './notice-words/refuse';
-import { said } from './notice-words/say';
+import { money, said } from './notice-words/say';
+
+/** A day's rate as the trail has always written it ("KES 50.00"), and its amount, so each language writes it its own way. */
+function rateShown(r: { currency: string; perDay: number }) {
+  return money(`${r.currency} ${r.perDay.toFixed(2)}`, r.perDay, r.currency);
+}
 
 /** One line an operator can act on, for a parcel whose owner has given up their claim. */
 export interface DisposalRow {
@@ -132,7 +137,7 @@ export class UnclaimedService {
         // NOT a kind of abandonment, and the one answer after which disposal is the last thing we may
         // do. It is a claim against whoever sent it, so the parcel stays exactly where it is and any
         // open return offer stays open — the store may well still want it back, now more than before.
-        this.parcels.annotate(parcelId, 'receiver', 'receiver says they did not order this');
+        this.parcels.annotate(parcelId, 'receiver', said('scanNote.receiverDidNotOrder'));
         return { parcel, outcome: 'raised-with-sender' };
     }
   }
@@ -161,7 +166,8 @@ export class UnclaimedService {
       now,
       !free,
       // The days bought now run at today's rate, in the money of the company whose shop holds the parcel.
-      free ? `held ${days} more days at the receiver's request` : `held ${days} more days · ${this.parcels.holdingRateNow(parcel).currency} ${this.parcels.holdingRateNow(parcel).perDay.toFixed(2)} per day`,
+      // 2026-12-09 — kept as its phrase, said to each reader of the trail in their language (weakness C).
+      free ? said('scanNote.heldMoreFree', { days }) : said('scanNote.heldMorePaid', { days, rate: rateShown(this.parcels.holdingRateNow(parcel)) }),
     );
   }
 
@@ -182,7 +188,7 @@ export class UnclaimedService {
     parcel.collectProxy = { name: clean, phoneHash, code: `COL-${randomBytes(4).toString('hex').toUpperCase()}`, nominatedAt: new Date(now).toISOString() };
     // The NAME goes in the trail; the code does not. A shop reading its own parcel's history must be
     // able to see who is expected, and must not be able to see what will let them through the door.
-    this.parcels.annotate(parcelId, 'receiver', `${clean} named to collect on the receiver's behalf`);
+    this.parcels.annotate(parcelId, 'receiver', said('scanNote.proxyNamed', { name: clean }));
     // NAMING SOMEBODY IS AN ANSWER. Before this it was only a code: the receiver had told us a neighbour
     // was coming, and the network went on treating the parcel as one nobody had spoken for — still
     // lapsing, and still being offered back to the store while that neighbour was on their way.
@@ -217,7 +223,7 @@ export class UnclaimedService {
     this.parcels.annotate(
       parcelId,
       'receiver',
-      claimed ? 'receiver gave up their claim · the sender may still bring it home' : 'receiver gave up their claim · awaiting disposal',
+      claimed ? said('scanNote.gaveUpSenderMay') : said('scanNote.gaveUpDisposal'),
     );
     return parcel;
   }

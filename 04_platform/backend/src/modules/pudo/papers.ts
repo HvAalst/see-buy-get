@@ -1,4 +1,5 @@
 import type { FleetDriver, FleetManager, Vehicle } from './fleet.types';
+import { day as dayShown, said, type Said } from './notice-words/say';
 
 /**
  * FP4 — the papers that switch things off.
@@ -142,4 +143,16 @@ export function paperDay(expiresAt: string): string {
 /** One line the refusal, the note and the screen can all say: "Insurance lapsed 3 Sep 2026". */
 export function offRoadLine(p: PaperStatus): string {
   return `${paperLabel(p.kind)} lapsed ${p.expiresAt ? paperDay(p.expiresAt) : ''}`.trim();
+}
+
+/**
+ * 2026-12-09 — offRoadLine said in the reader's language: its English is offRoadLine's, word for word, and every other language
+ * names the paper and writes the day its own way. ONE place for it (it was written out four times): whatever a screen, a list or
+ * a refusal says about a lapsed paper says it through this (the owner: "go ahead with the weaknesses", C).
+ */
+export function offRoadLineSaid(p: PaperStatus): Said {
+  const paper = said(`papersWatch.paper.${p.kind}` as const);
+  if (!p.expiresAt) return said('papersWatch.offRoadNoDay', { paper });
+  const last = paperLapsesAt(p.expiresAt) - DAY_MS;
+  return said('papersWatch.offRoad', { paper, day: Number.isFinite(last) ? dayShown(paperDay(p.expiresAt), new Date(last).toISOString().slice(0, 10)) : paperDay(p.expiresAt) });
 }

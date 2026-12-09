@@ -331,7 +331,7 @@ export class HubArrivalService {
     const destination = this.destinationOf(parcel);
     if (a.scanned.includes(parcelId)) return { arrival: this.viewOf(a, now, 'hub'), parcelId, destination, already: true };
     const store = this.storeName(a.vendorId);
-    this.parcels.takeInAtHub(parcelId, hub, `handed in at ${hub.name} by ${store}${a.reference ? `, ${a.reference}` : ''} · awaiting sort`, now);
+    this.parcels.takeInAtHub(parcelId, hub, a.reference ? said('scanNote.handedInAtHubRef', { hub: hub.name, store, reference: a.reference }) : said('scanNote.handedInAtHub', { hub: hub.name, store }), now);
     a.scanned.push(parcelId);
     this.arrivals.set(a.arrivalId, a);
     void this.events?.publish(GlosEvent.Pudo.ParcelTakenInAtHub, { parcelId, mdpId: hub.mdpId, arrivalId: a.arrivalId }, { source: 'pudo' }).catch(() => undefined);

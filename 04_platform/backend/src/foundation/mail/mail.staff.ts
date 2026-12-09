@@ -6,7 +6,7 @@ import type { SayValue } from '../../modules/pudo/notice-words/say';
  */
 
 export interface StaffMailParams {
-  'company-admin-added': { name: string; email: string; company: string; addedBy: string };
+  'company-admin-added': { name: string; email: string; company: string; addedBy: SayValue };
   'staff-account-added': { name: string; email: string; addedBy: string };
   /** A new member of staff chooses their own password by this link. Nobody on staff is ever shown one. */
   'staff-account-welcome': { name: string; email: string; addedBy: string; link: string; hours: number };
@@ -22,7 +22,7 @@ export interface StaffMailParams {
   'staff-waiting': { what: SayValue; next: SayValue; when: string; minutes: number };
   /** The system raised a company's payout run this morning: one member of staff with the money role checks it and approves sending (2026-10-27). */
   'payout-run-waiting': { company: string; day: string; count: number; total: SayValue; skipped: number };
-  'access-removed': { email: string; what: SayValue; removedBy: string; when: string };
+  'access-removed': { email: string; what: SayValue; removedBy: SayValue; when: string };
   /** Round 40 — the trail's head, once a day, to the auditor SeeBuyGet staff named. */
   'trail-head': { date: string; height: number; txId: string; whole: boolean; brokenAt?: number };
   /** Round 40 — this address now receives the daily head. */

@@ -10,6 +10,8 @@ import { FxRate } from '../../foundation/money/fx.service';
 import { BorderCrossing, UnionPassage } from './country';
 import type { RoadRouteRef } from './border-routes.types';
 import { UnitHold } from './tamper.types';
+import { ApiHideProperty } from '@nestjs/swagger';
+import type { Said } from './notice-words/say';
 
 /** A map pin. Named (not an inline literal) so it is one reusable schema in the contract. */
 export class GeoPoint {
@@ -1587,6 +1589,12 @@ export class ParcelScan {
   status: ParcelStatus | 'CREATED';
   by: string; // agent or driver did/badge
   note?: string;
+  /**
+   * 2026-12-09 — the note as its phrase, so each reader is told it in their language (load-shown.ts scanNoteOf); `note` is its
+   * English, word for word what the server wrote before. A step written before this has none and shows its note as written. Never
+   * sent: every door that hands a step on says it (the owner: "go ahead with the weaknesses", C).
+   */
+  @ApiHideProperty() noteSaid?: Said;
   anchorTxId?: string;
   /** Round 23 — when SeeBuyGet heard of this step, where later than `at`: done with no signal, dated by the phone. */
   receivedAt?: string;

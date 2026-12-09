@@ -165,11 +165,19 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
         return due.state === 'overdue' ? [serviceLineSaid(due, at.day ?? this.todayOf(v, at.now)) ?? said('refuse.vehicle.offRoadText', { text: due.line })] : [];
       },
     );
-    this.vehicles.addNoteSource((v, now) => {
-      if (v.status === 'RETIRED') return [];
-      const due = this.serviceDue(v, now);
-      return due.state === 'soon' || (due.state === 'overdue' && !this.enforcesService(v)) ? [due.line] : [];
-    });
+    this.vehicles.addNoteSource(
+      (v, now) => {
+        if (v.status === 'RETIRED') return [];
+        const due = this.serviceDue(v, now);
+        return due.state === 'soon' || (due.state === 'overdue' && !this.enforcesService(v)) ? [due.line] : [];
+      },
+      // 2026-12-09 — the same note, said in the reader's language (weakness C).
+      (v, now) => {
+        if (v.status === 'RETIRED') return [];
+        const due = this.serviceDue(v, now);
+        return due.state === 'soon' || (due.state === 'overdue' && !this.enforcesService(v)) ? [serviceLineSaid(due, this.todayOf(v, now)) ?? said('refuse.vehicle.offRoadText', { text: due.line })] : [];
+      },
+    );
   }
 
   /** A look as the server starts — one restarted more often than hourly would otherwise never look — and every hour. */
@@ -190,8 +198,8 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
     if (this.timer) clearInterval(this.timer);
   }
 
-  /** A vehicle's upkeep, as its owner reads it. */
-  view(vehicleId: string, now: number = Date.now()): VehicleCareView {
+  /** A vehicle's upkeep, as its owner reads it: why it is off the road said in their language (`say`, 2026-12-09, weakness C). */
+  view(vehicleId: string, now: number = Date.now(), say: SayWhy = inEnglish): VehicleCareView {
     const v = this.vehicles.get(vehicleId);
     const today = this.todayOf(v, now);
     return {
@@ -199,7 +207,7 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
       plate: v.plate,
       today,
       usable: this.vehicles.isUsable(v.vehicleId, now),
-      offRoad: [...(v.status === 'GROUNDED' ? ['Grounded'] : []), ...this.vehicles.offRoadReasons(v.vehicleId, now)],
+      offRoad: [...(v.status === 'GROUNDED' ? [said('vehicle.offRoad.grounded')] : []), ...this.vehicles.offRoadReasonsSaid(v.vehicleId, now)].map(say),
       ...(v.status === 'GROUNDED' ? { grounded: true } : {}),
       spells: this.liveSpellsOf(v.vehicleId).filter((s) => !s.untilDay || s.untilDay >= today),
       inUse: Boolean(this.fleet.activeForVehicle(v.vehicleId)),
@@ -261,7 +269,7 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
    * safety-critical one takes the vehicle off the road. Refused whole, before anything is kept, when an item is missing
    * or answered twice, a problem says nothing, or a photograph is not the driver's own.
    */
-  submitCheck(driverDid: string, pick: { vehicleId?: string; vehicleQr?: string }, answers: Array<{ item: CheckItem; ok: boolean; note?: string; photoRef?: string }>, now: number = Date.now()): CheckResult {
+  submitCheck(driverDid: string, pick: { vehicleId?: string; vehicleQr?: string }, answers: Array<{ item: CheckItem; ok: boolean; note?: string; photoRef?: string }>, now: number = Date.now(), say: SayWhy = inEnglish): CheckResult {
     const v = this.vehicleFor(driverDid, pick);
     const list = CHECKLIST[v.vehicleClass];
     const asked = new Set(list.map((c) => c.item));
@@ -291,7 +299,7 @@ export class VehicleCareService implements OnApplicationBootstrap, OnModuleDestr
     }
     const checkId = `${v.vehicleId}|${this.todayOf(v, now)}`;
     this.checks.set(checkId, { vehicleId: v.vehicleId, day: this.todayOf(v, now), by, byDid: driverDid, at: new Date(now).toISOString(), clean: found.length === 0 && alreadyOpen.length === 0 });
-    return { checkId, clean: found.length === 0 && alreadyOpen.length === 0, found, alreadyOpen, usable: this.vehicles.isUsable(v.vehicleId, now), offRoad: this.vehicles.offRoadReasons(v.vehicleId, now) };
+    return { checkId, clean: found.length === 0 && alreadyOpen.length === 0, found, alreadyOpen, usable: this.vehicles.isUsable(v.vehicleId, now), offRoad: this.vehicles.offRoadReasonsSaid(v.vehicleId, now).map(say) };
   }
 
   /**

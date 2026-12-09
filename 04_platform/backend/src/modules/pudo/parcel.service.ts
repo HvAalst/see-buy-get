@@ -355,7 +355,7 @@ export interface VendorOrderDetail extends VendorOrderRow {
  * the tax and what it is called, the cover they bought, their own customer's details and the parcel's
  * journey. More than the list gives, because this is the screen where a store reconciles one order.
  */
-export function vendorOrderDetailOf(p: Parcel): VendorOrderDetail {
+export function vendorOrderDetailOf(p: Parcel, say: SayWhy = inEnglish): VendorOrderDetail {
   return {
     ...vendorOrderRowOf(p),
     originAgentDid: p.originAgentDid,
@@ -366,7 +366,7 @@ export function vendorOrderDetailOf(p: Parcel): VendorOrderDetail {
     ...(p.sscc ? { sscc: p.sscc } : {}),
     // 2026-12-08 — the journey, never who took each step: a shop's, driver's or hub's id, or the name of the SeeBuyGet staff who
     // called it off, gave it a new code or released it from a hold. No store screen reads it; the store's API gets the same.
-    scans: p.scans.map(scanShown),
+    scans: p.scans.map((s) => scanShown(s, say)),
     // The one fee line, and the rate it was charged at — a business partner reconciling their books is
     // owed our take. Stripe and Shopify show theirs, and hiding it reads as evasive.
     platformFee: p.platformFee,
@@ -650,10 +650,23 @@ export function agentParcelsToCsv(rows: Parcel[], agentDid: string): string {
 import { qrSvgGroup } from '../../foundation/label/qr';
 import { CARRIER_PAYS_LINE } from './parcel-label';
 import { gs1_128SvgGroup, gs1_128Width, ssccHumanReadable, ssccSpaced } from '../../foundation/gs1/gs1';
-import { refused, whyOf } from './notice-words/refuse';
+import { inEnglish, refused, whyOf, type SayWhy } from './notice-words/refuse';
 import { codeSaid } from './notice-words/codes';
-import { noticeLangOf, said, day as dayShown, at as momentShown, countryName as countryShown, number as numberShown, listOf as listOfShown, type Said, type SayValue } from './notice-words/say';
+import { noticeLangOf, said, sayEnglish, day as dayShown, at as momentShown, clock as clockShown, money as moneyShown, countryName as countryShown, number as numberShown, listOf as listOfShown, type Said, type SayValue } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
+
+/**
+ * 2026-12-09 — a note written on a step as it is first made (a parcel's first step): its English, and its phrase kept beside it so
+ * each reader is told it in their language (ParcelScan noteSaid; weakness C).
+ */
+function noteLine(n: Said): { note: string; noteSaid: Said } {
+  return { note: sayEnglish(n), noteSaid: n };
+}
+
+/** A note as it is kept in the custody chain, which keeps words: a phrase's English. */
+function noteText(n: string | Said): string {
+  return typeof n === 'string' ? n : sayEnglish(n);
+}
 
 /** What a tamper finding is, said in the reader's language (the English as FINDING_WORDS has it). */
 function findingSaid(f: string): SayValue {
@@ -1088,7 +1101,7 @@ export class ParcelService implements OnApplicationBootstrap {
         while (proxy.code === was);
       }
       // The history is read by both sides of a parcel: it says the code changed, and nothing of whose account moved.
-      this.scan(p, p.status, 'network', 'collection code changed');
+      this.scan(p, p.status, 'network', said('scanNote.codeChanged'));
       this.persist(p);
       if (read) {
         void this.events
@@ -1464,7 +1477,7 @@ export class ParcelService implements OnApplicationBootstrap {
     p.disputeReason = p.disputeReason ?? reason; // the vendor callback + control-tower flag read this field
     // The scan note stays generic: the free-text reason lives in buyerDisputeReason (receiver-gated), so it
     // is never copied into the timeline, which both parties (including the sender) can read.
-    this.scan(p, 'Disputed', byDid, 'buyer dispute');
+    this.scan(p, 'Disputed', byDid, said('scanNote.buyerDispute'));
     void this.events.publish(GlosEvent.Pudo.ParcelDisputed, { parcelId: id, reason, photoProofRef: photoRef, vendorId: p.vendorId, externalOrderId: p.externalOrderId, origin: 'buyer' }, { source: 'pudo' }).catch(() => undefined);
     this.makeReport(p);
     if (!paysItself(p)) this.closeWithReport(p);
@@ -1479,10 +1492,10 @@ export class ParcelService implements OnApplicationBootstrap {
    * existed when somebody last thought about it, and every money field added since had joined a merchant's
    * screen on the day it was written.
    */
-  vendorOrderView(vendorId: string, parcelId: string): VendorOrderDetail {
+  vendorOrderView(vendorId: string, parcelId: string, say: SayWhy = inEnglish): VendorOrderDetail {
     const p = this.require(parcelId);
     if (p.vendorId !== vendorId) throw refused('NOT_FOUND', said('refuse.parcel.orderDoesNotBelongToThis'));
-    return vendorOrderDetailOf(p);
+    return vendorOrderDetailOf(p, say);
   }
 
   private toConsumerView(p: Parcel, who: Reader, withToken = false): ConsumerParcelView {
@@ -1984,7 +1997,7 @@ export class ParcelService implements OnApplicationBootstrap {
 
 
     void this.events.publish(GlosEvent.Pudo.ParcelAccepted, { parcelId: parcel.parcelId, agentDid: input.agentDid, destZone: input.destZone, mode }, { source: 'pudo' }).catch(() => undefined);
-    if (sameShop) this.shelveHere(parcel, input.agentDid, { at: now, ...received }, `taken in to be collected here · shelf ${parcel.binSlot}`);
+    if (sameShop) this.shelveHere(parcel, input.agentDid, { at: now, ...received }, said('scanNote.takenInHere', { shelf: parcel.binSlot }));
     return parcel;
   }
 
@@ -2100,7 +2113,7 @@ export class ParcelService implements OnApplicationBootstrap {
       parcel.handedToBusAt = step.at;
       loadKg += parcel.weightKg;
       this.handTo(parcel, 'driver', this.driverIdOf(badgeId), `handed to the bus · manifest ${manifestId}`, step);
-      this.scan(parcel, 'On_Bus', badgeId, `manifest ${manifestId}`, step);
+      this.scan(parcel, 'On_Bus', badgeId, said('scanNote.manifest', { manifest: manifestId }), step);
       handed.push(parcelId);
       if (offPlan && input.offPlan) this.routeKeeper!.leave(parcel, corridorDestZone, input.agentDid, input.offPlan);
       void this.events.publish(GlosEvent.Pudo.ParcelHandedToBus, { parcelId, driverBadgeId: badgeId, corridorId, manifestId }, { source: 'pudo' }).catch(() => undefined);
@@ -2126,7 +2139,7 @@ export class ParcelService implements OnApplicationBootstrap {
           parcel.shortShipReason = rejectionReason.get(parcelId) ?? operatorReason;
           // The scan note stays GENERIC: the reason lives on shortShipReason (control-tower only), never in the
           // timeline that BOTH the sender and receiver twins can read via toConsumerView (mirrors buyerDispute, S23).
-          this.scan(parcel, 'At_PUDO', badgeId, `short-ship · left behind at manifest ${manifestId}`, step);
+          this.scan(parcel, 'At_PUDO', badgeId, said('scanNote.shortShipManifest', { manifest: manifestId }), step);
           void this.events.publish(GlosEvent.Pudo.ParcelShortShipped, { parcelId, driverBadgeId: badgeId, corridorId, manifestId, reason: parcel.shortShipReason }, { source: 'pudo' }).catch(() => undefined);
         }
       });
@@ -2233,7 +2246,7 @@ export class ParcelService implements OnApplicationBootstrap {
     // slot is finished work at this moment, and it stays finished whether or not anybody ever comes. At least the
     // shop's own fee from this moment (payShelving).
     this.payShelving(destAgentDid, parcel);
-    this.scan(parcel, 'Ready_For_Pickup', destAgentDid, `arrived · shelf ${parcel.binSlot}`, step);
+    this.scan(parcel, 'Ready_For_Pickup', destAgentDid, said('scanNote.arrivedShelf', { shelf: parcel.binSlot }), step);
     void this.events.publish(GlosEvent.Pudo.ParcelReadyForPickup, { parcelId, destAgentDid, binSlot: parcel.binSlot }, { source: 'pudo' }).catch(() => undefined);
     // No secret in this response: the customer brings the code, the shop checks it.
     return { parcelId, status: parcel.status, binSlot: parcel.binSlot };
@@ -2358,7 +2371,7 @@ export class ParcelService implements OnApplicationBootstrap {
    * shelving paid, its receiver told. The SLOT is the caller's to take first, before anything is written. Custody stays
    * the one shop leg (handTo would add nothing: the holder does not change).
    */
-  private shelveHere(parcel: Parcel, agentDid: string, step: Step, note: string): void {
+  private shelveHere(parcel: Parcel, agentDid: string, step: Step, note: string | Said): void {
     parcel.status = 'Ready_For_Pickup';
     parcel.destAgentDid = agentDid;
     if (!parcel.otp && !parcel.collectionCode) parcel.otp = releaseOtp();
@@ -2413,7 +2426,7 @@ export class ParcelService implements OnApplicationBootstrap {
       if (parcel.otpAttempts >= OTP_MAX_ATTEMPTS) {
         // Burn it. This is the only check standing between a stranger and someone else's parcel.
         parcel.otpLockedAt = new Date().toISOString();
-        this.scan(parcel, 'Ready_For_Pickup', agentDid, 'OTP locked after repeated wrong codes');
+        this.scan(parcel, 'Ready_For_Pickup', agentDid, said('scanNote.otpLocked'));
         throw refused('OTP_LOCKED', said('refuse.parcel.tooManyWrongCodesAskThe'));
       }
       this.persist(parcel); // keep the attempt counter durable so a restart can't reset the lockout
@@ -2438,7 +2451,7 @@ export class ParcelService implements OnApplicationBootstrap {
     this.shelf.release(parcel.destAgentDid ?? agentDid, parcelId); // free the shelf slot
     this.handTo(parcel, 'receiver', parcel.receiverPhoneHash ?? 'receiver', 'collected in person');
     this.endCustody(parcel);
-    this.scan(parcel, 'Delivered', agentDid, 'OTP verified');
+    this.scan(parcel, 'Delivered', agentDid, said('scanNote.otpVerified'));
     // THE OTHER HALF OF THE SHOP'S PAY (see RELEASE_FEE). It was paid where an order is collected by its QR and not
     // here, so a shop that handed over a parcel sent from a counter was paid for shelving it and nothing for the rest.
     // What of it its own fee has not already paid at shelving (releasePayOf); nothing written where that is nothing.
@@ -2464,7 +2477,7 @@ export class ParcelService implements OnApplicationBootstrap {
     this.media.adopt(voidedPhotoRef, agentDid, { type: 'parcel', id: parcel.parcelId }, 'dropoff');
     this.media.anchorParcelTerminal(parcel.parcelId);
     this.endCustody(parcel); // undone at the counter: the network is not holding it any more
-    this.scan(parcel, 'Voided', agentDid, 'voided + refunded');
+    this.scan(parcel, 'Voided', agentDid, said('scanNote.voidedRefunded'));
     this.reverseIntakeCharge(parcel, agentDid);
     if (shelvedHere) {
       // Off its shelf, and its shelving taken back with the take-in: an undone parcel earned neither.
@@ -2580,7 +2593,7 @@ export class ParcelService implements OnApplicationBootstrap {
     if (parcel.status === 'At_PUDO' && parcel.paidByPhone) void this.hub?.refund(parcel.paidByPhone.paymentId, `${parcel.parcelId} called off at the counter`).catch(() => undefined);
     parcel.status = 'Voided';
     this.media.anchorParcelTerminal(parcel.parcelId); // S26: shipment-proof retention starts at this terminal state
-    this.scan(parcel, 'Voided', by, reason ? `cancelled · ${reason}` : 'cancelled');
+    this.scan(parcel, 'Voided', by, reason ? said('scanNote.cancelledWhy', { reason }) : said('scanNote.cancelled'));
     void this.events.publish(GlosEvent.Pudo.ParcelVoided, { parcelId, agentDid: by, cancelled: true }, { source: 'pudo' }).catch(() => undefined);
     return parcel;
   }
@@ -2780,7 +2793,7 @@ export class ParcelService implements OnApplicationBootstrap {
       // that is over a counter or onto a driver at its own dock.
       birthplace: { kind: 'store', atId: input.vendorId, label: vendor.name, location: vendor.location, at: now },
       custody: [{ holderId: input.vendorId, holderKind: 'sender', from: now, note: 'packed at the store' }],
-      scans: [{ at: now, status: 'CREATED', by: input.vendorId, note: `inbound · order ${input.externalOrderId ?? '—'}`, anchorTxId }],
+      scans: [{ at: now, status: 'CREATED', by: input.vendorId, ...noteLine(said('scanNote.inboundOrder', { order: input.externalOrderId ?? '—' })), anchorTxId }],
     };
     this.parcels.set(parcelId, parcel);
     // The buyer's account, where the number they gave the store is certainly theirs today.
@@ -2898,7 +2911,7 @@ export class ParcelService implements OnApplicationBootstrap {
       // are — so the point is honestly absent rather than guessed at from the shop they chose.
       birthplace: { kind: 'hand', atId: input.senderPersonDid, label: 'the sender', at: now },
       custody: [{ holderId: input.senderPersonDid, holderKind: 'sender', from: now, note: 'packed by the sender' }],
-      scans: [{ at: now, status: 'CREATED', by: input.senderPersonDid, note: `peer send · drop off at ${origin.shopName}`, anchorTxId }],
+      scans: [{ at: now, status: 'CREATED', by: input.senderPersonDid, ...noteLine(said('scanNote.peerSendCreated', { shop: origin.shopName })), anchorTxId }],
     };
     // 2026-11-20 — NO LABEL BEFORE IT IS PAID (P4-e, "as recommended"): a booking gets a code to show at the shop; the label
     // is made there, once the sender has paid at the counter (intakeConsumerSend).
@@ -3055,7 +3068,7 @@ export class ParcelService implements OnApplicationBootstrap {
     // 2026-11-20 — paid: its label is made now, for the counter to print and stick on (P4-e). Paid online, it was made then (5a).
     if (!online || !parcel.label) parcel.label = this.label(parcel, parcel.destAgentDid ? this.agents.find(parcel.destAgentDid)?.shopName : undefined);
     this.handTo(parcel, 'shop', agentDid, 'dropped off at the counter', step);
-    this.scan(parcel, 'At_PUDO', agentDid, online ? 'peer-send drop-off · paid online when booked' : 'peer-send drop-off · cash collected', step);
+    this.scan(parcel, 'At_PUDO', agentDid, online ? said('scanNote.dropOffPaidOnline') : said('scanNote.dropOffCash'), step);
     // adopt(), not link(): the photo id came from the CLIENT — only a photo the acting shop owns and that
     // isn't attached elsewhere may bind here (S29/S33a media-laundering guard).
     this.media.adopt(dropoffPhotoRef, agentDid, { type: 'parcel', id: parcelId }, 'dropoff');
@@ -3066,7 +3079,7 @@ export class ParcelService implements OnApplicationBootstrap {
     parcel.intakeLabour = pay;
     this.gate.payLabour(agentDid, pay, parcelId, 'parcel', parcel.sellerEntityId, 'take_in');
     void this.events.publish(GlosEvent.Pudo.ParcelAccepted, { parcelId, agentDid, destZone: parcel.destZone, mode: online ? 'prepaid' : 'cash' }, { source: 'pudo' }).catch(() => undefined);
-    if (here) this.shelveHere(parcel, agentDid, step, `dropped off to be collected here · shelf ${parcel.binSlot}`);
+    if (here) this.shelveHere(parcel, agentDid, step, said('scanNote.droppedOffHere', { shelf: parcel.binSlot }));
     return parcel;
   }
 
@@ -3142,12 +3155,12 @@ export class ParcelService implements OnApplicationBootstrap {
     parcel.status = 'At_PUDO';
     parcel.acceptedAt = step.at;
     this.handTo(parcel, 'shop', agentDid, 'handed in at the counter', step);
-    this.scan(parcel, 'At_PUDO', agentDid, 'inbound intake', step);
+    this.scan(parcel, 'At_PUDO', agentDid, said('scanNote.inboundIntake'), step);
     const pay = this.takeInPayOf(agentDid, parcel);
     parcel.intakeLabour = pay;
     this.gate.payLabour(agentDid, pay, parcelId, 'parcel', parcel.sellerEntityId, 'take_in');
     void this.events.publish(GlosEvent.Pudo.ParcelAccepted, { parcelId, agentDid, destZone: parcel.destZone, mode: 'prepaid' }, { source: 'pudo' }).catch(() => undefined);
-    if (here) this.shelveHere(parcel, agentDid, step, `handed in to be collected here · shelf ${parcel.binSlot}`);
+    if (here) this.shelveHere(parcel, agentDid, step, said('scanNote.handedInHere', { shelf: parcel.binSlot }));
     return parcel;
   }
 
@@ -3178,7 +3191,7 @@ export class ParcelService implements OnApplicationBootstrap {
     parcel.unclaimedAt = new Date(at).toISOString();
     // The daily rate is fixed at the moment it starts to run: what is owed for these days does not move afterwards.
     parcel.holdingFeePerDay = this.holdingRateNow(parcel).perDay;
-    this.scan(parcel, 'Unclaimed', parcel.destAgentDid ?? 'network', 'collection window closed · still on the shelf');
+    this.scan(parcel, 'Unclaimed', parcel.destAgentDid ?? 'network', said('scanNote.windowClosed'));
     return parcel;
   }
 
@@ -3193,7 +3206,7 @@ export class ParcelService implements OnApplicationBootstrap {
    * A chargeable extension keeps its holding clock running by re-stamping unclaimedAt to now, so the
    * meter restarts rather than compounding what was already owed.
    */
-  reopenCollection(parcelId: string, at: number, chargeable: boolean, note: string): Parcel {
+  reopenCollection(parcelId: string, at: number, chargeable: boolean, note: string | Said): Parcel {
     const parcel = this.require(parcelId);
     if (!isCollectable(parcel.status)) throw refused('INVALID_STATE', said('refuse.parcel.parcelIsStatusExpectedReadyFor', { status: codeSaid('parcel', parcel.status) }));
     parcel.status = 'Ready_For_Pickup';
@@ -3214,7 +3227,7 @@ export class ParcelService implements OnApplicationBootstrap {
    * their claim, that somebody says they never ordered this. Persisting is the side effect that matters
    * — collaborating services mutate the live record and this is what flushes it.
    */
-  annotate(parcelId: string, by: string, note: string): Parcel {
+  annotate(parcelId: string, by: string, note: string | Said): Parcel {
     const parcel = this.require(parcelId);
     this.scan(parcel, parcel.status, by, note);
     return parcel;
@@ -3239,7 +3252,7 @@ export class ParcelService implements OnApplicationBootstrap {
     }
     parcel.lost = { declaredAt: new Date(now).toISOString(), reason: words, fromStatus: parcel.status, lastSeenAt };
     parcel.status = 'Lost';
-    this.scan(parcel, 'Lost', 'SeeBuyGet', `declared lost after a search: ${words}`);
+    this.scan(parcel, 'Lost', 'SeeBuyGet', said('scanNote.declaredLost', { words }));
     this.makeReport(parcel);
     void this.events.publish(GlosEvent.Pudo.ParcelLost, { parcelId: parcel.parcelId, reason: words, vendorId: parcel.vendorId, externalOrderId: parcel.externalOrderId }, { source: 'pudo' }).catch(() => undefined);
     return parcel;
@@ -3255,11 +3268,12 @@ export class ParcelService implements OnApplicationBootstrap {
     return parcel;
   }
 
-  private markFound(parcel: Parcel, note: string): void {
-    parcel.lost = { ...parcel.lost!, foundAt: new Date().toISOString(), foundNote: note };
+  private markFound(parcel: Parcel, note: string | Said): void {
+    const words = noteText(note);
+    parcel.lost = { ...parcel.lost!, foundAt: new Date().toISOString(), foundNote: words };
     parcel.status = parcel.lost.fromStatus;
-    this.scan(parcel, parcel.status, 'SeeBuyGet', `found again: ${note}`);
-    void this.events.publish(GlosEvent.Pudo.ParcelFound, { parcelId: parcel.parcelId, note, vendorId: parcel.vendorId, externalOrderId: parcel.externalOrderId }, { source: 'pudo' }).catch(() => undefined);
+    this.scan(parcel, parcel.status, 'SeeBuyGet', said('scanNote.foundAgain', { note }));
+    void this.events.publish(GlosEvent.Pudo.ParcelFound, { parcelId: parcel.parcelId, note: words, vendorId: parcel.vendorId, externalOrderId: parcel.externalOrderId }, { source: 'pudo' }).catch(() => undefined);
   }
 
   /**
@@ -3316,13 +3330,13 @@ export class ParcelService implements OnApplicationBootstrap {
     const step: Step = { at: new Date(now).toISOString() };
     for (const p of parcels) {
       const b = p.border!;
-      const note = `handed to ${b.carrier.name} · ${ref}`;
+      const note = said('scanNote.handedToCarrier', { carrier: b.carrier.name, reference: ref });
       b.handed = { at: step.at, by: hub.name, reference: ref };
       p.status = 'On_Bus';
       // The carrier is no driver of ours: the badge of the last one who carried it is not who has it now.
       p.driverBadgeId = undefined;
       if (!p.handedToBusAt) p.handedToBusAt = step.at;
-      this.handTo(p, 'carrier', b.carrier.name, note, step);
+      this.handTo(p, 'carrier', b.carrier.name, noteText(note), step);
       this.scan(p, 'On_Bus', hub.name, note, step);
       this.parcels.set(p.parcelId, p);
     }
@@ -3343,12 +3357,12 @@ export class ParcelService implements OnApplicationBootstrap {
     if (!b.handed) throw refused('INVALID_STATE', said('refuse.parcel.parcelIdWasNeverHandedToCarrierName', { parcelId: p.parcelId, carrierName: b.carrier.name }));
     this.refuseIfHeld(p); // a tamper hold found on the way: set apart, not received
     const step: Step = { at: new Date(now).toISOString() };
-    const note = `received from ${b.carrier.name} · under customs control`;
+    const note = said('scanNote.receivedUnderCustoms', { carrier: b.carrier.name });
     b.arrived = { at: step.at, by: hub.name };
     p.status = 'At_MDP';
     p.atMdpId = hub.mdpId;
     p.toteId = undefined;
-    this.handTo(p, 'hub', hub.name, note, step);
+    this.handTo(p, 'hub', hub.name, noteText(note), step);
     this.scan(p, 'At_MDP', hub.name, note, step);
     this.routeKeeper?.arrived(p, hub.mdpId, hub.name);
     this.parcels.set(p.parcelId, p);
@@ -3377,7 +3391,7 @@ export class ParcelService implements OnApplicationBootstrap {
     if (b.clearance) throw refused('INVALID_STATE', said('refuse.parcel.customsDecisionOnParcelIdWasRecorded', { parcelId: p.parcelId, outcome: said(b.clearance.outcome === 'held' ? 'refuse.parcel.customsOutcome.held' : 'refuse.parcel.customsOutcome.released'), when: momentShown(b.clearance.at.slice(0, 16).replace('T', ' '), b.clearance.at) }));
     const at = new Date(now).toISOString();
     const reference = input.reference?.trim() || undefined;
-    let note: string;
+    let note: Said;
     if (input.outcome === 'held') {
       const amount = Math.round(Number(input.amount) * 100) / 100;
       if (!(amount > 0)) throw refused('FIELD_REQUIRED', said('refuse.parcel.whatCustomsAsksToBePaid'), { field: 'amount' });
@@ -3385,10 +3399,11 @@ export class ParcelService implements OnApplicationBootstrap {
       const currency = currencyForJurisdiction(b.to);
       const payBy = new Date(now + BORDER_HOLD_DAYS * 86_400_000).toISOString();
       b.clearance = { outcome: 'held', at, by: hub.name, amount, currency, reference, ...(owed.payee ? { payee: owed.payee } : {}), payBy };
-      note = `held by customs · ${amount.toFixed(2)} ${currency} to pay${owed.payee ? ` to ${owed.payee}` : ''} by ${payBy.slice(0, 10)} · ${reference}`;
+      const toPay = { amount: moneyShown(`${amount.toFixed(2)} ${currency}`, amount, currency), day: dayShown(payBy.slice(0, 10), payBy.slice(0, 10)), reference };
+      note = owed.payee ? said('scanNote.heldByCustomsTo', { ...toPay, payee: owed.payee }) : said('scanNote.heldByCustoms', toPay);
     } else {
       b.clearance = { outcome: 'released', at, by: hub.name, ...(reference ? { reference } : {}) };
-      note = `released by customs${reference ? ` · ${reference}` : ''}`;
+      note = reference ? said('scanNote.releasedByCustomsRef', { reference }) : said('scanNote.releasedByCustoms');
     }
     // Paid when it is collected (D12, D18), the one way a parcel is paid at its shop: the float asked before the code, the cash
     // charged to it at the release (pickup).
@@ -3415,7 +3430,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const at = new Date(now).toISOString();
     b.clearance.paidAt = at;
     b.clearance.paidBy = hub.name;
-    this.scan(p, p.status, hub.name, `duty paid · released by customs${b.clearance.reference ? ` · ${b.clearance.reference}` : ''}`, { at });
+    this.scan(p, p.status, hub.name, b.clearance.reference ? said('scanNote.dutyPaidRef', { reference: b.clearance.reference }) : said('scanNote.dutyPaid'), { at });
     this.parcels.set(p.parcelId, p);
     void this.events.publish(GlosEvent.Pudo.ParcelCustomsDecided, { parcelId: p.parcelId, step: 'paid' }, { source: 'pudo' }).catch(() => undefined);
     return p;
@@ -3437,7 +3452,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const at = new Date(now).toISOString();
     if (input.choice === 'give_up') {
       c.decision = { choice: 'give_up', at };
-      this.scan(p, p.status, 'sender', 'given up by the sender · the warehouse hands it to customs to dispose of', { at });
+      this.scan(p, p.status, 'sender', said('scanNote.givenUpWarehouse'), { at });
     } else {
       if (c.decision?.choice === 'someone_else') throw refused('INVALID_STATE', said('refuse.parcel.someoneElseWasNamedForParcelId', { parcelId: p.parcelId }));
       const hash = hashPhone(input.receiverMobile);
@@ -3468,7 +3483,7 @@ export class ParcelService implements OnApplicationBootstrap {
         d.total = Math.round((d.fee + d.lastLeg + storage + handling) * 100) / 100;
         p.payAtCollection = { amount: d.total, currency: d.currency, tax: d.tax, provision: d.provision };
       }
-      this.scan(p, p.status, 'sender', `someone else named to take it · ${BORDER_HOLD_DAYS} days to pay customs · a new release code`, { at });
+      this.scan(p, p.status, 'sender', said('scanNote.someoneElseNamed', { days: BORDER_HOLD_DAYS }), { at });
     }
     this.parcels.set(p.parcelId, p);
     void this.events.publish(GlosEvent.Pudo.ParcelCustomsDecided, { parcelId: p.parcelId, step: input.choice === 'give_up' ? 'given_up' : 'someone_else' }, { source: 'pudo' }).catch(() => undefined);
@@ -3487,9 +3502,9 @@ export class ParcelService implements OnApplicationBootstrap {
     if (b.clearance.disposedAt) throw refused('INVALID_STATE', said('refuse.parcel.parcelIdWasHandedToCustomsAlready', { parcelId: p.parcelId }));
     if (p.status !== 'At_MDP' || p.atMdpId !== hub.mdpId) throw refused('INVALID_STATE', said('refuse.parcel.parcelIdIsNotOnHubNameS2', { parcelId: p.parcelId, hubName: hub.name }));
     const step: Step = { at: new Date(now).toISOString() };
-    const note = `given up by the sender · handed to customs at ${b.arrival.airport} to dispose of`;
+    const note = said('scanNote.givenUpAirport', { airport: b.arrival.airport });
     b.clearance.disposedAt = step.at;
-    this.handTo(p, 'customs', `customs at ${b.arrival.airport}`, note, step);
+    this.handTo(p, 'customs', `customs at ${b.arrival.airport}`, noteText(note), step);
     this.endCustody(p);
     p.status = 'Voided';
     delete p.payAtCollection;
@@ -3510,7 +3525,7 @@ export class ParcelService implements OnApplicationBootstrap {
       const c = p.border?.clearance;
       if (c?.outcome !== 'held' || c.paidAt || c.lapsedAt || !c.payBy || Date.parse(c.payBy) > now) continue;
       c.lapsedAt = new Date(now).toISOString();
-      this.scan(p, p.status, 'system', `not paid by ${c.payBy.slice(0, 10)} · the sender is asked what to do`, { at: c.lapsedAt });
+      this.scan(p, p.status, 'system', said('scanNote.notPaidBy', { day: dayShown(c.payBy.slice(0, 10), c.payBy.slice(0, 10)) }), { at: c.lapsedAt });
       this.parcels.set(p.parcelId, p);
       lapsed.push(p.parcelId);
       void this.events.publish(GlosEvent.Pudo.ParcelCustomsDecided, { parcelId: p.parcelId, step: 'lapsed' }, { source: 'pudo' }).catch(() => undefined);
@@ -3542,7 +3557,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const parcel = this.require(parcelId);
     parcel.held = hold;
     parcel.toteId = undefined;
-    this.scan(parcel, parcel.status, by, `held · ${FINDING_WORDS[hold.finding]} · operations told`);
+    this.scan(parcel, parcel.status, by, said('scanNote.heldFinding', { finding: findingSaid(hold.finding) }));
     return parcel;
   }
 
@@ -3550,7 +3565,7 @@ export class ParcelService implements OnApplicationBootstrap {
   unhold(parcelId: string, by: string, reason: string): Parcel {
     const parcel = this.require(parcelId);
     delete parcel.held;
-    this.scan(parcel, parcel.status, by, `released by operations · ${reason}`);
+    this.scan(parcel, parcel.status, by, said('scanNote.releasedByOps', { reason }));
     return parcel;
   }
 
@@ -3567,7 +3582,7 @@ export class ParcelService implements OnApplicationBootstrap {
     if (!isCollectable(parcel.status)) throw refused('INVALID_STATE', said('refuse.parcel.parcelIsStatusExpectedReadyFor', { status: codeSaid('parcel', parcel.status) }));
     parcel.status = 'Returned';
     parcel.returnParcelId = returnParcelId;
-    this.scan(parcel, 'Returned', parcel.destAgentDid ?? 'network', `uncollected · returning as ${returnParcelId}`);
+    this.scan(parcel, 'Returned', parcel.destAgentDid ?? 'network', said('scanNote.uncollectedReturning', { parcel: returnParcelId }));
     this.parcels.set(parcel.parcelId, parcel);
     return parcel;
   }
@@ -3593,7 +3608,7 @@ export class ParcelService implements OnApplicationBootstrap {
     this.routeKeeper?.arrived(parcel, agentDid, agentDid); // 2026-11-06 — never refused: kept, and planned on from here
     parcel.readyAt = new Date().toISOString(); // when the wait began — see Parcel.readyAt
     this.payShelving(agentDid, parcel); // see arrive()
-    this.scan(parcel, 'Ready_For_Pickup', agentDid, `shelved · bin ${parcel.binSlot}`);
+    this.scan(parcel, 'Ready_For_Pickup', agentDid, said('scanNote.shelvedBin', { shelf: parcel.binSlot }));
     void this.events.publish(GlosEvent.Pudo.ParcelReadyForPickup, { parcelId, destAgentDid: agentDid, collectionCode: parcel.collectionCode, binSlot: parcel.binSlot, vendorId: parcel.vendorId, externalOrderId: parcel.externalOrderId }, { source: 'pudo' }).catch(() => undefined);
     return { parcelId, binSlot: parcel.binSlot, status: parcel.status };
   }
@@ -3655,7 +3670,7 @@ export class ParcelService implements OnApplicationBootstrap {
       parcel.otpAttempts = (parcel.otpAttempts ?? 0) + 1;
       if (parcel.otpAttempts >= OTP_MAX_ATTEMPTS) {
         parcel.otpLockedAt = new Date().toISOString();
-        this.scan(parcel, 'Ready_For_Pickup', agentDid, 'collection code locked after repeated wrong codes');
+        this.scan(parcel, 'Ready_For_Pickup', agentDid, said('scanNote.codeLocked'));
         throw refused('CODE_LOCKED', said('refuse.parcel.tooManyWrongCodesAskThe'));
       }
       this.persist(parcel); // keep the attempt counter durable so a restart can't reset the lockout
@@ -3684,7 +3699,7 @@ export class ParcelService implements OnApplicationBootstrap {
       byProxy ? `collected by ${parcel.collectProxy!.name}, named by the receiver` : 'collected in person',
     );
     this.endCustody(parcel);
-    this.scan(parcel, 'Delivered', agentDid, byProxy ? 'collected · by a named proxy' : 'collected · OK');
+    this.scan(parcel, 'Delivered', agentDid, byProxy ? said('scanNote.collectedProxy') : said('scanNote.collectedOk'));
     this.payRelease(agentDid, parcel); // see pickup()
     this.rebateFlexible(parcel); // a flexible parcel taken by a cheaper carrier → refund the over-hold
     void this.events.publish(GlosEvent.Pudo.ParcelDelivered, { parcelId, agentDid, vendorId: parcel.vendorId, externalOrderId: parcel.externalOrderId }, { source: 'pudo' }).catch(() => undefined);
@@ -3712,7 +3727,7 @@ export class ParcelService implements OnApplicationBootstrap {
     parcel.doorLoad = { freightId: load.freightId, code: load.code };
     this.shelf.release(agentDid, parcelId);
     this.handTo(parcel, 'driver', driverDid, `handed to the driver of load ${load.code}, for its own door`, { at });
-    this.scan(parcel, 'Delivered', agentDid, `handed to the driver of load ${load.code} · to its own door`);
+    this.scan(parcel, 'Delivered', agentDid, said('scanNote.handedToLoadDriver', { code: load.code }));
     this.payRelease(agentDid, parcel);
     this.rebateFlexible(parcel);
     this.persist(parcel);
@@ -3750,7 +3765,7 @@ export class ParcelService implements OnApplicationBootstrap {
       const step = this.stepAt(parcel, observedAt, after);
       parcel.shortShippedAt = step.at;
       parcel.shortShipReason = reason;
-      this.scan(parcel, 'At_PUDO', by, `short-ship · left behind at ${manifestRef}`, step);
+      this.scan(parcel, 'At_PUDO', by, said('scanNote.shortShip', { manifest: manifestRef }), step);
       void this.events.publish(GlosEvent.Pudo.ParcelShortShipped, { parcelId, manifestId: manifestRef, reason }, { source: 'pudo' }).catch(() => undefined);
       stamped.push(parcelId);
     }
@@ -3797,7 +3812,7 @@ export class ParcelService implements OnApplicationBootstrap {
       do {
         parcel.collectionCode = `COL-${randomBytes(4).toString('hex').toUpperCase()}`;
       } while (parcel.collectionCode === was);
-      this.scan(parcel, 'Ready_For_Pickup', byDid, 'collection code reissued');
+      this.scan(parcel, 'Ready_For_Pickup', byDid, said('scanNote.codeReissued'));
       void this.events
         .publish(GlosEvent.Pudo.ParcelReleaseCodeReissued, { parcelId, destAgentDid: parcel.destAgentDid, vendorId: parcel.vendorId, externalOrderId: parcel.externalOrderId }, { source: 'pudo' })
         .catch(() => undefined);
@@ -3807,7 +3822,7 @@ export class ParcelService implements OnApplicationBootstrap {
     let otp = releaseOtp();
     while (otp === parcel.otp) otp = releaseOtp();
     parcel.otp = otp;
-    this.scan(parcel, 'Ready_For_Pickup', byDid, 'release code reissued');
+    this.scan(parcel, 'Ready_For_Pickup', byDid, said('scanNote.releaseReissued'));
     void this.events
       .publish(GlosEvent.Pudo.ParcelReleaseCodeReissued, { parcelId, destAgentDid: parcel.destAgentDid }, { source: 'pudo' })
       .catch(() => undefined);
@@ -3887,7 +3902,7 @@ export class ParcelService implements OnApplicationBootstrap {
     // S26: attach the proof to the dispute-evidence bin and start its clock at filing (no resolution flow yet).
     this.media.adopt(photoProofRef, agentDid, { type: 'parcel', id: parcel.parcelId }, 'dispute');
     this.media.holdParcelForDispute(parcel.parcelId);
-    this.scan(parcel, 'Disputed', agentDid, `dispute · ${reason}`);
+    this.scan(parcel, 'Disputed', agentDid, said('scanNote.dispute', { reason }));
     void this.events.publish(GlosEvent.Pudo.ParcelDisputed, { parcelId, agentDid, reason, photoProofRef, vendorId: parcel.vendorId, externalOrderId: parcel.externalOrderId }, { source: 'pudo' }).catch(() => undefined);
     this.makeReport(parcel);
     if (!paysItself(parcel)) this.closeWithReport(parcel);
@@ -3932,7 +3947,7 @@ export class ParcelService implements OnApplicationBootstrap {
     if (!open || open.state !== 'open') return;
     parcel.dispute = { ...open, state: 'resolved', decision: 'report_only', award: 0, note: REPORT_ONLY_NOTE, decidedBy: 'the record', decidedAt: new Date().toISOString() };
     parcel.status = open.fromStatus;
-    this.scan(parcel, open.fromStatus, 'network', 'damage claim report made');
+    this.scan(parcel, open.fromStatus, 'network', said('scanNote.damageReport'));
     void this.events
       .publish(GlosEvent.Pudo.ParcelDisputeDecided, { parcelId: parcel.parcelId, decision: 'report_only', award: 0, note: REPORT_ONLY_NOTE, origin: open.origin, raisedBy: open.raisedBy }, { source: 'pudo' })
       .catch(() => undefined);
@@ -4036,7 +4051,8 @@ export class ParcelService implements OnApplicationBootstrap {
     // Back to what the parcel factually IS. `Disputed` was never a description of the goods — it was a
     // description of an open question, and the question now has an answer.
     parcel.status = fromStatus;
-    this.scan(parcel, fromStatus, input.by ?? 'ops', `dispute ${input.decision}${award > 0 ? ` · awarded ${award.toFixed(2)}` : ''}`);
+    const decided = said(`scanNote.disputeDecided.${input.decision}` as NoticeKey);
+    this.scan(parcel, fromStatus, input.by ?? 'ops', award > 0 ? said('scanNote.disputeAwarded', { decision: decided, award: numberShown(award.toFixed(2), award, 2) }) : decided);
     this.persist(parcel);
     // THE ANSWER LEAVES THE BUILDING. It was written down and told to nobody: the receiver who reported it, the
     // sender who is owed an award, and the shop still holding the goods each had to guess that it had been decided.
@@ -4068,14 +4084,14 @@ export class ParcelService implements OnApplicationBootstrap {
    * MDP transit transition (At_MDP / On_Bus) driven by the tote-bag flow. Records the scan + the
    * current tote, but leaves wallet/shelf untouched — sorting is a hub operation, not a PUDO charge.
    */
-  setTransit(parcelId: string, status: Extract<Parcel['status'], 'At_MDP' | 'On_Bus'>, by: string, note: string, toteId?: string, act: { observedAt?: string; after?: Array<string | undefined> } = {}): Parcel {
+  setTransit(parcelId: string, status: Extract<Parcel['status'], 'At_MDP' | 'On_Bus'>, by: string, note: string | Said, toteId?: string, act: { observedAt?: string; after?: Array<string | undefined> } = {}): Parcel {
     const parcel = this.require(parcelId);
     // Round 35 — a held parcel never moves by a bag: the bag's own acts check every parcel in it before writing anything.
     this.refuseIfHeld(parcel);
     // Before markFound writes its own line: the step is dated against the parcel's record as it was when it was done.
     const step = this.stepAt(parcel, act.observedAt, act.after);
     // Not refused: the bag is in somebody's hands with the parcel in it, and refusing would stop the whole bag. Found.
-    if (parcel.status === 'Lost' && parcel.lost) this.markFound(parcel, `scanned in a bag (${status === 'On_Bus' ? 'onto a bus' : 'at a hub'})`);
+    if (parcel.status === 'Lost' && parcel.lost) this.markFound(parcel, said(status === 'On_Bus' ? 'scanNote.foundInBagOnBus' : 'scanNote.foundInBagAtHub'));
     parcel.status = status;
     parcel.toteId = toteId;
     // On an On_Bus leg `by` is the carrying driver's badge (the bag/tote path — dropBag's At_MDP `by` is the hub
@@ -4089,8 +4105,8 @@ export class ParcelService implements OnApplicationBootstrap {
     // The bag path's hand-offs, which are the same transfers the direct path makes one parcel at a time:
     // onto a vehicle (a driver now answers for it), or into a hub (the hub does). `by` is a badge on the
     // bus leg and the hub's own name on the other — the chain records the party, not the token scanned.
-    if (status === 'On_Bus') this.handTo(parcel, 'driver', this.driverIdOf(by), note, step);
-    else this.handTo(parcel, 'hub', by, note, step);
+    if (status === 'On_Bus') this.handTo(parcel, 'driver', this.driverIdOf(by), noteText(note), step);
+    else this.handTo(parcel, 'hub', by, noteText(note), step);
     this.scan(parcel, status, by, note, step);
     return parcel;
   }
@@ -4417,7 +4433,7 @@ export class ParcelService implements OnApplicationBootstrap {
     parcel.status = 'Returned';
     parcel.returnParcelId = back.parcelId;
     parcel.toteId = undefined;
-    this.scan(parcel, 'Returned', input.by, `called off by the store at ${input.hub.name} · going back as ${back.parcelId}${input.reason ? ` · ${input.reason}` : ''}`, { at });
+    this.scan(parcel, 'Returned', input.by, input.reason ? said('scanNote.calledOffByStoreWhy', { hub: input.hub.name, parcel: back.parcelId, reason: input.reason }) : said('scanNote.calledOffByStore', { hub: input.hub.name, parcel: back.parcelId }), { at });
     this.media.anchorParcelTerminal(parcel.parcelId);
     this.persist(parcel);
     return { calledOff: parcel, back };
@@ -4440,7 +4456,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const back = this.mintBringingBack(parcel, input, at);
     parcel.returnParcelId = back.parcelId;
     parcel.returnLoad = undefined;
-    this.scan(parcel, 'Returned', input.by, `the load to the store's door (${withdrawn}) withdrawn, no driver having taken it · going back as ${back.parcelId}`, { at });
+    this.scan(parcel, 'Returned', input.by, said('scanNote.storeDoorLoadWithdrawn', { load: withdrawn, parcel: back.parcelId }), { at });
     this.persist(parcel);
     return { calledOff: parcel, back };
   }
@@ -4478,7 +4494,7 @@ export class ParcelService implements OnApplicationBootstrap {
     if (!paid) {
       // The balance was checked before this was asked, and moved in between. Nothing is left behind half-made.
       back.status = 'Voided';
-      this.scan(back, 'Voided', 'network', 'not paid: bringing it back could not be paid for');
+      this.scan(back, 'Voided', 'network', said('scanNote.backNotPaid'));
       this.persist(back);
       throw refused('WALLET_INSUFFICIENT', said('refuse.parcel.topUpFirstBringingItBack', { amount: numberShown((back.shipmentCost ?? 0).toFixed(2), back.shipmentCost ?? 0, 2), currency: parcelCurrency(back) }));
     }
@@ -4486,7 +4502,7 @@ export class ParcelService implements OnApplicationBootstrap {
     back.status = 'At_MDP';
     back.atMdpId = input.hub.mdpId;
     back.custody = [{ holderId: input.hub.name, holderKind: 'hub', from: at, note: `called off by the store: turned round here — the goods of ${parcel.parcelId}` }];
-    this.scan(back, 'At_MDP', input.hub.name, `called off at ${input.hub.name}: the goods of ${parcel.parcelId}, going back · its new label goes over the old one`, { at });
+    this.scan(back, 'At_MDP', input.hub.name, said('scanNote.calledOffNewLabel', { hub: input.hub.name, parcel: parcel.parcelId }), { at });
     this.persist(back);
     this.startsAtHub(back, input.hub.mdpId);
     return back;
@@ -4524,7 +4540,7 @@ export class ParcelService implements OnApplicationBootstrap {
     parcel.status = 'Returned';
     parcel.returnParcelId = back.parcelId;
     parcel.toteId = undefined;
-    this.scan(parcel, 'Returned', input.by, `withdrawn at ${input.hub.name} · going back to its sender as ${back.parcelId}${input.reason ? ` · ${input.reason}` : ''}`, { at });
+    this.scan(parcel, 'Returned', input.by, input.reason ? said('scanNote.withdrawnAtHubWhy', { hub: input.hub.name, parcel: back.parcelId, reason: input.reason }) : said('scanNote.withdrawnAtHub', { hub: input.hub.name, parcel: back.parcelId }), { at });
     this.media.anchorParcelTerminal(parcel.parcelId);
     this.persist(parcel);
     return { withdrawn: parcel, back };
@@ -4540,17 +4556,17 @@ export class ParcelService implements OnApplicationBootstrap {
     if (parcel.vendorId || !parcel.returnOf || parcel.status !== 'At_MDP') throw refused('INVALID_STATE', said('refuse.parcel.parcelIdIsNotAPersonS', { parcelId }));
     parcel.doorHold = { until: new Date(until).toISOString() };
     parcel.toteId = undefined;
-    this.scan(parcel, 'At_MDP', by, `set aside: its sender is paying for a load to their door, until ${new Date(until).toISOString().slice(11, 16)} UTC`, { at: new Date(now).toISOString() });
+    this.scan(parcel, 'At_MDP', by, said('scanNote.setAside', { until: clockShown(`${new Date(until).toISOString().slice(11, 16)} UTC`, new Date(until).toISOString()) }), { at: new Date(now).toISOString() });
     this.persist(parcel);
     return parcel;
   }
 
   /** The payment did not come, or was given up: it carries on to the shop, as its label says. */
-  releaseDoorHold(parcelId: string, why: string, now: number = Date.now()): Parcel {
+  releaseDoorHold(parcelId: string, why: SayValue, now: number = Date.now()): Parcel {
     const parcel = this.require(parcelId);
     if (!parcel.doorHold) return parcel;
     parcel.doorHold = undefined;
-    this.scan(parcel, parcel.status, 'network', `no longer set aside: ${why} · it goes to the shop, as its label says`, { at: new Date(now).toISOString() });
+    this.scan(parcel, parcel.status, 'network', said('scanNote.noLongerSetAside', { why }), { at: new Date(now).toISOString() });
     this.persist(parcel);
     return parcel;
   }
@@ -4568,7 +4584,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const back = this.mintForSender(parcel, input, at);
     parcel.returnParcelId = back.parcelId;
     parcel.returnLoad = undefined;
-    this.scan(parcel, 'Returned', input.by, `the load to its sender's door (${withdrawn}) withdrawn · going to the shop as ${back.parcelId}`, { at });
+    this.scan(parcel, 'Returned', input.by, said('scanNote.senderDoorLoadWithdrawn', { load: withdrawn, parcel: back.parcelId }), { at });
     this.persist(parcel);
     return { calledOff: parcel, back };
   }
@@ -4641,7 +4657,7 @@ export class ParcelService implements OnApplicationBootstrap {
       birthplace: parcel.birthplace,
       returnOf: { parcelId: parcel.parcelId, atMdpId: input.hub.mdpId, at },
       custody: [{ holderId: input.hub.name, holderKind: 'hub', from: at, note: `withdrawn here — the goods of ${parcel.parcelId}, going back to their sender` }],
-      scans: [{ at, status: 'At_MDP', by: input.hub.name, note: `withdrawn at ${input.hub.name}: the goods of ${parcel.parcelId}, going back to their sender · its new label goes over the old one`, anchorTxId }],
+      scans: [{ at, status: 'At_MDP', by: input.hub.name, ...noteLine(said('scanNote.withdrawnNewLabel', { hub: input.hub.name, parcel: parcel.parcelId })), anchorTxId }],
     };
     back.label = this.label(back, dest.shopName);
     this.persist(back);
@@ -4667,8 +4683,9 @@ export class ParcelService implements OnApplicationBootstrap {
     // A person's goods going to their own door, paid first (2026-10-27): nothing is due at a counter any more.
     parcel.payAtCollection = undefined;
     parcel.doorHold = undefined;
-    const who = parcel.vendorId ? `called off by the store at ${hubName} · going to its door` : `its sender paid at ${hubName} · going to their own door`;
-    this.scan(parcel, 'Returned', by, `${who} as load ${load.code}${reason ? ` · ${reason}` : ''}`, { at: new Date(now).toISOString() });
+    const home = { hub: hubName, code: load.code, ...(reason ? { reason } : {}) };
+    const who = parcel.vendorId ? (reason ? 'scanNote.goingHomeStoreWhy' : 'scanNote.goingHomeStore') : reason ? 'scanNote.goingHomeSenderWhy' : 'scanNote.goingHomeSender';
+    this.scan(parcel, 'Returned', by, said(who, home), { at: new Date(now).toISOString() });
     this.media.anchorParcelTerminal(parcel.parcelId);
     this.persist(parcel);
     return parcel;
@@ -4700,7 +4717,7 @@ export class ParcelService implements OnApplicationBootstrap {
    * it waits at the hub for its sort like a parcel out of a bag. Only the store's own parcel booked for this hub, paid,
    * and in nobody else's hands yet — refused, in words the hub can act on, before anything is written.
    */
-  takeInAtHub(parcelId: string, hub: { mdpId: string; name: string }, note: string, now: number = Date.now()): Parcel {
+  takeInAtHub(parcelId: string, hub: { mdpId: string; name: string }, note: string | Said, now: number = Date.now()): Parcel {
     const parcel = this.require(parcelId);
     this.refuseIfHeld(parcel);
     if (parcel.handInMdpId !== hub.mdpId) throw refused('WRONG_PUDO', said('refuse.parcel.parcelIdIsNotBookedToBe', { parcelId, hubName: hub.name }));
@@ -4710,7 +4727,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const step: Step = { at: new Date(now).toISOString() };
     parcel.status = 'At_MDP';
     parcel.atMdpId = hub.mdpId;
-    this.handTo(parcel, 'hub', hub.name, note, step);
+    this.handTo(parcel, 'hub', hub.name, noteText(note), step);
     this.scan(parcel, 'At_MDP', hub.name, note, step);
     this.parcels.set(parcel.parcelId, parcel);
     return parcel;
@@ -4731,7 +4748,7 @@ export class ParcelService implements OnApplicationBootstrap {
     parcel.status = 'At_MDP';
     parcel.atMdpId = hub.mdpId;
     this.handTo(parcel, 'hub', hub.name, 'handed across from its own counter', step);
-    this.scan(parcel, 'At_MDP', hub.name, 'handed across from its own counter', step);
+    this.scan(parcel, 'At_MDP', hub.name, said('scanNote.handedAcross'), step);
     this.routeKeeper?.arrived(parcel, hub.mdpId, hub.name);
     this.parcels.set(parcel.parcelId, parcel);
     return parcel;
@@ -4750,7 +4767,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const step: Step = { at: new Date(now).toISOString() };
     parcel.status = 'On_Bus';
     this.handTo(parcel, 'hub', hub.name, 'carried across to its own counter', step);
-    this.scan(parcel, 'On_Bus', hub.name, 'carried across to its own counter', step);
+    this.scan(parcel, 'On_Bus', hub.name, said('scanNote.carriedAcross'), step);
     this.parcels.set(parcel.parcelId, parcel);
     return parcel.direction === 'inbound' ? this.shelve(parcelId, counterDid) : this.arrive(parcelId, counterDid);
   }
@@ -5106,7 +5123,7 @@ export class ParcelService implements OnApplicationBootstrap {
     if (given <= 0) return 0;
     parcel[field] = new Date(Date.parse(from) + given).toISOString();
     const hours = Math.round(given / 360_000) / 10;
-    this.scan(parcel, parcel.status, 'network', `its shop was closed ${hours} h · that time added back to collect it`);
+    this.scan(parcel, parcel.status, 'network', said('scanNote.shopClosedAdded', { hours }));
     return given;
   }
 
@@ -5222,7 +5239,8 @@ export class ParcelService implements OnApplicationBootstrap {
     if (s && s.holds + adding > s.cap) throw refused('CUSTODY_CAP_REACHED', capSaid(s, said('refuse.check.thisRider')), { holds: s.holds, cap: s.cap, completed: s.completed, liftedAfter: s.liftedAfter });
   }
 
-  private scan(parcel: Parcel, status: Parcel['status'], by: string, note: string, step: Step = stepNow()): void {
+  /** 2026-12-09 — `note` as a phrase where it is one: kept beside its English (noteSaid), said to each reader in theirs (weakness C). */
+  private scan(parcel: Parcel, status: Parcel['status'], by: string, note: string | Said, step: Step = stepNow()): void {
     // 2026-11-05 — out of the shop's hands (on a bus, voided, lost, returned…): the slot it waited on is free again. Every
     // change of status is recorded here, so no way out of the shop can keep the slot.
     if (parcel.originSlot && status !== 'At_PUDO') this.leftShelf(parcel);
@@ -5230,7 +5248,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const { at } = step;
     const received = step.receivedAt ? { receivedAt: step.receivedAt } : {};
     const anchorTxId = this.ledger.anchor({ p: parcel.parcelId, st: status, by, at, ...received }).txId;
-    const scan: ParcelScan = { at, status, by, note, anchorTxId, ...received };
+    const scan: ParcelScan = { at, status, by, note: noteText(note), ...(typeof note === 'string' ? {} : { noteSaid: note }), anchorTxId, ...received };
     parcel.scans.push(scan);
     this.persist(parcel); // every state transition durably captures the parcel's current state
   }

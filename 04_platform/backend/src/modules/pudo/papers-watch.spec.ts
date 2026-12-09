@@ -6,6 +6,8 @@ import type { VehicleService } from './vehicle.service';
 import type { DriverService } from './driver.service';
 import type { FleetService } from './fleet.service';
 import type { NotificationService } from './notification.service';
+import { said } from './notice-words/say';
+import { sayWhyFor } from '../../foundation/http/problem.filter';
 
 /** FP4 — the sweep: ends the shift a lapsed paper is still driving on, tells the driver, mails the fleet once per paper. */
 describe('the papers watch', () => {
@@ -51,6 +53,13 @@ describe('the papers watch', () => {
       entityIdOrNone: () => 'sbg-ke',
       enforcedFor: () => over.enforced ?? [],
       tradingBlocks: () => over.notOffered ?? [],
+      // 2026-12-09 — the report says each reason to its reader: the phrase whose English is the line (weakness C).
+      // A lapse as the real one says it (fleet-manager tradingBlocksSaid → papers.ts offRoadLineSaid); any other words as they are.
+      tradingBlocksSaid: () =>
+        (over.notOffered ?? []).map((text) => {
+          const lapse = /^Operator licence lapsed (.+)$/.exec(text);
+          return lapse ? said('papersWatch.offRoad', { paper: said('papersWatch.paper.operator_licence'), day: lapse[1] }) : said('refuse.vehicle.offRoadText', { text });
+        }),
     } as unknown as FleetManagerService;
     // The mocks honour the owner filter the way the real lists do — a fleet's report must not count a courier's vehicle.
     const byOwner = <T extends { managerDid?: string }>(rows: T[], f?: { managerDid?: string }) => rows.filter((r) => !f?.managerDid || r.managerDid === f.managerDid);
@@ -264,6 +273,11 @@ describe('the papers watch', () => {
     expect(r.vehicles[0]).toMatchObject({ onShiftWith: 'Zed', offRoad: [expect.stringMatching(/^Insurance lapsed /)] });
     expect(r.fleets).toEqual({ count: 1, withLapsed: 1, lapsed: 1, due: 0 });
     expect(r.sweep).toBeNull();
+    // 2026-12-09 — the same lines in the language the console asks in (weakness C): never the English.
+    const inSwahili = watch.networkReport(now, sayWhyFor({ headers: { 'x-sbg-lang': 'sw' } }));
+    expect(inSwahili.couriers[0].offRoad[0]).toMatch(/^Leseni ya udereva iliisha muda /);
+    expect(inSwahili.vehicles[0].offRoad[0]).toMatch(/^Bima iliisha muda /);
+    expect(watch.networkReport(now).couriers[0].offRoad).toEqual(r.couriers[0].offRoad); // English as before, where none is asked
     await watch.sweep(now);
     expect(watch.networkReport(now).sweep).toMatchObject({ at: new Date(now).toISOString(), shiftsEnded: 0 });
   });
@@ -307,6 +321,9 @@ describe('the papers watch', () => {
       const [row] = watch.networkReport(now).carrierPapers;
 
       expect(row).toMatchObject({ enforced: ['operator_licence'], notOffered: ['Operator licence lapsed 9 Sep 2026'] });
+      // 2026-12-09 — the console reading in Swahili is told it in Swahili (weakness C).
+      const [inSwahili] = watch.networkReport(now, sayWhyFor({ headers: { 'x-sbg-lang': 'sw' } })).carrierPapers;
+      expect(inSwahili.notOffered).toEqual(['Leseni ya mwendeshaji iliisha muda 9 Sep 2026']);
     });
   });
 

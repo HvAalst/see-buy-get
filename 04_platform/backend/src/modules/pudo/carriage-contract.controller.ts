@@ -158,9 +158,9 @@ export class CarriageContractController {
    */
   @Roles('fleet_manager', 'operator')
   @Post('fleet/managers/:did/plan')
-  proposePlan(@Param('did') did: string, @Body() dto: PlanDayDto, @Actor() actor: IntrospectionResult): Promise<DayPlanView> {
+  proposePlan(@Param('did') did: string, @Body() dto: PlanDayDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): Promise<DayPlanView> {
     this.assertFleet(did, actor);
-    return this.plans.proposeRouted(did, dto);
+    return this.plans.proposeRouted(did, dto, Date.now(), sayWhyFor(req));
   }
 
   /** Accept the plan for a day. Worked out again here from the same asks, kept, and written onto its orders. */

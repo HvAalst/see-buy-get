@@ -6,8 +6,9 @@ import { DriverService } from './driver.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { FleetService } from './fleet.service';
 import { NotificationService } from './notification.service';
-import { driverPapers, fleetPapers, lapsedOf, offRoadLine, paperDay, paperLapsesAt, PaperStatus, vehiclePapers } from './papers';
+import { driverPapers, fleetPapers, lapsedOf, offRoadLineSaid, paperDay, paperLapsesAt, PaperStatus, vehiclePapers } from './papers';
 import { day as shownOn, noticeOf, said, type Said } from './notice-words/say';
+import { inEnglish, type SayWhy } from './notice-words/refuse';
 import { VehicleService } from './vehicle.service';
 import { AgentService } from './agent.service';
 import { LICENCE_GRACE_DAYS, shopLicenceStanding, type ShopLicenceStanding } from './shop-licence';
@@ -241,10 +242,8 @@ function paperLowerSaid(kind: PaperStatus['kind']) {
   return said(`papersWatch.paperLower.${kind}` as const);
 }
 
-/** offRoadLine said in the reader's language: "Insurance lapsed 3 Sep 2026". */
-function offRoadSaid(p: PaperStatus) {
-  return p.expiresAt ? said('papersWatch.offRoad', { paper: paperSaid(p.kind), day: shownDay(p.expiresAt) }) : said('papersWatch.offRoadNoDay', { paper: paperSaid(p.kind) });
-}
+/** offRoadLine said in the reader's language: "Insurance lapsed 3 Sep 2026" (papers.ts offRoadLineSaid). */
+const offRoadSaid = offRoadLineSaid;
 
 /** What a site is told about its scale's stamp (the same words as site-tools' stampNotice), as phrases. */
 function stampNoticeOf(s: ScaleStanding): ReturnType<typeof noticeOf> {
@@ -326,8 +325,12 @@ export class PapersWatchService implements OnApplicationBootstrap, OnModuleDestr
   /**
    * What only the network's staff can act on, as of now: couriers without a fleet, vehicles without an
    * owner, and how the fleets are doing with their own. The same date rules as everything else.
+   *
+   * 2026-12-09 — a lapsed paper's line and why a fleet is not offered work are said to the reader (`say`, the language the console
+   * asks in): the phrases' English is the line offRoadLine and tradingBlocks write, word for word (the owner: "go ahead with the
+   * weaknesses", C). Called with no reader — the staff notices count rows — they are said in English.
    */
-  networkReport(now: number = Date.now()): PapersNetworkReport {
+  networkReport(now: number = Date.now(), say: SayWhy = inEnglish): PapersNetworkReport {
     const nameOf = (did: string) => this.drivers.list().find((d) => d.did === did)?.displayName ?? did;
     const couriers: CourierPaperRow[] = this.drivers
       .list()
@@ -366,7 +369,7 @@ export class PapersWatchService implements OnApplicationBootstrap, OnModuleDestr
               }
             : {}),
           papers,
-          offRoad: lapsedOf(papers).map(offRoadLine),
+          offRoad: lapsedOf(papers).map(offRoadLineSaid).map(say),
           onShift: Boolean(this.fleet.activeForDriver(d.did)),
           drives: this.fleet.recentVehicles(d.did).map((v) => v.plate),
         };
@@ -388,7 +391,7 @@ export class PapersWatchService implements OnApplicationBootstrap, OnModuleDestr
           status: v.status,
           documents: { insuranceRef: d.insuranceRef, insuranceExpiresAt: d.insuranceExpiresAt, inspectionRef: d.inspectionRef, inspectionExpiresAt: d.inspectionExpiresAt },
           papers,
-          offRoad: lapsedOf(papers).map(offRoadLine),
+          offRoad: lapsedOf(papers).map(offRoadLineSaid).map(say),
           ...(active ? { onShiftWith: nameOf(active.driverDid) } : {}),
         };
       })
@@ -422,7 +425,7 @@ export class PapersWatchService implements OnApplicationBootstrap, OnModuleDestr
         ...(this.managers.entityIdOrNone(m) ? { entityId: this.managers.entityIdOrNone(m)! } : {}),
         papers: fleetPapers(m, now),
         enforced: this.managers.enforcedFor(m),
-        notOffered: this.managers.tradingBlocks(m.did, now),
+        notOffered: this.managers.tradingBlocksSaid(m.did, now).map(say),
         recordedBy: m.papers?.recordedBy,
         recordedAt: m.papers?.recordedAt,
         copies: {

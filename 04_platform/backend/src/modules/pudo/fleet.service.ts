@@ -2,7 +2,7 @@ import type { Equipment } from './cargo.types';
 import { Injectable, Optional } from '@nestjs/common';
 import { RestingAccounts } from '../../foundation/auth/resting-accounts';
 import { RiskRegisterService } from './risk-register.service';
-import { refused } from './notice-words/refuse';
+import { inEnglish, refused, type SayWhy } from './notice-words/refuse';
 import { listOf, number as numberShown, said, type Said } from './notice-words/say';
 import { randomBytes, randomInt, timingSafeEqual } from 'crypto';
 import { freshStickerCode, SECRET_LENGTH, slipOf, stickerParts } from './sticker-proof';
@@ -476,7 +476,7 @@ export class FleetService {
    * is listed and marked, not hidden: "where is my bus?" deserves an answer, and the coupling rule refuses
    * it anyway. Unknown/retired ids simply fall out — a scrapped vehicle stops being offered.
    */
-  recentVehicles(driverDid: string): RecentVehicle[] {
+  recentVehicles(driverDid: string, say: SayWhy = inEnglish): RecentVehicle[] {
     const known = this.vehicles.list();
     const history = this.vehicleHistory.get(driverDid) ?? [];
     // 2026-11-21 — and every vehicle of their own, however many others they drove since: the history keeps five, and a
@@ -498,7 +498,8 @@ export class FleetService {
         ...(v.towLimits ? { towLimits: { brakedKg: v.towLimits.brakedKg, unbrakedKg: v.towLimits.unbrakedKg, ...(v.towLimits.grossKg != null ? { grossKg: v.towLimits.grossKg } : {}) } } : {}),
         verified: v.verified,
         busy: !!this.activeForVehicle(v.vehicleId),
-        offRoad: this.vehicles.offRoadReasons(v.vehicleId),
+        // 2026-12-09 — said in the driver's language (weakness C).
+        offRoad: (this.vehicles.offRoadReasonsSaid?.(v.vehicleId) ?? this.vehicles.offRoadReasons(v.vehicleId)).map(say),
         ...(v.energy ? { energy: v.energy } : {}),
         ...(!v.managerDid && v.ownerDriverDid === driverDid ? { own: true as const } : {}),
         ...(v.managerDid ? {} : { qr: v.qr }),

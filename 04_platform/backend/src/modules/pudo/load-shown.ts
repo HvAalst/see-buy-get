@@ -3,6 +3,7 @@ import { staffUnnamed } from './hub-floor-shown';
 import type { PostedFreightRow } from './dispatch.types';
 import type { PartnerStatementView } from './partner-statement.service';
 import type { Corridor, ParcelScan } from './pudo.types';
+import { inEnglish, type SayWhy } from './notice-words/refuse';
 
 /**
  * 2026-12-08 — A LOAD, A PARCEL'S STEPS, A LINE AND A PARTNER'S WEEK, AS EACH READER READS THEM (the staff-names sweep, family D,
@@ -45,10 +46,25 @@ export function postedRowShown(row: PostedFreightRow, reader: LoadReader): Poste
  * driver's or a hub's id, and the name of the SeeBuyGet staff who called a parcel off, gave it a new code or released it from a
  * hold; no store or shop screen reads it. Staff read the steps whole (the parcel lookup, the trail).
  */
-export type ScanShown = Omit<ParcelScan, 'by'>;
+export type ScanShown = Omit<ParcelScan, 'by' | 'noteSaid'>;
 
-export function scanShown(s: ParcelScan): ScanShown {
-  return unnamed(s, 'by');
+export function scanShown(s: ParcelScan, say: SayWhy = inEnglish): ScanShown {
+  return unnamed(scanSaid(s, say), 'by');
+}
+
+/**
+ * 2026-12-09 — A STEP'S NOTE IN THE READER'S LANGUAGE (the owner: "go ahead with the weaknesses", C): its phrase where the step was
+ * kept with one (ParcelScan noteSaid), said by `say`; else the words it was written in — a step written before, or words a person
+ * typed. The phrase itself never leaves the server.
+ */
+export function scanNoteOf(s: Pick<ParcelScan, 'note' | 'noteSaid'>, say: SayWhy = inEnglish): string | undefined {
+  return s.noteSaid ? say(s.noteSaid) : s.note;
+}
+
+/** A step whole, as staff read it, with its note said to the reader. */
+export function scanSaid(s: ParcelScan, say: SayWhy = inEnglish): Omit<ParcelScan, 'noteSaid'> {
+  const { noteSaid, ...rest } = s;
+  return noteSaid ? { ...rest, note: say(noteSaid) } : rest;
 }
 
 /** A line as anybody but staff reads it: who published it is staff's alone (only staff publish one). */

@@ -1,5 +1,5 @@
 import { MailService } from '../mail/mail.service';
-import { said } from '../../modules/pudo/notice-words/say';
+import { said, type SayValue } from '../../modules/pudo/notice-words/say';
 import { Injectable, Optional } from '@nestjs/common';
 import { randomBytes, scryptSync, timingSafeEqual } from 'crypto';
 import { GlosError } from '../http/glos-error';
@@ -57,7 +57,8 @@ export class EntityAdminService {
    * mask's own comment carves out. The distinct name keeps the guard as tight as it was written to be,
    * and it says what this actually is: temporary, and meant to be changed.
    */
-  create(entityId: string, input: { email: string; name: string }, by = 'SeeBuyGet staff'): EntityAdminView & { temporaryPassword: string } {
+  // 2026-12-09 — with no name given, the mail says "SeeBuyGet staff" in its reader's language (weakness C), never an English default.
+  create(entityId: string, input: { email: string; name: string }, by: SayValue = said('dispatch2.bagClosed.staff')): EntityAdminView & { temporaryPassword: string } {
     const entity = this.entities.get(entityId); // throws NOT_FOUND for an entity that does not exist
     // A customer's business has no administrator logins: its people sign in with their own phone and PIN and are added
     // by its owners. An email-and-password login here would be a way in that skips both, and the check by two of us.
@@ -160,7 +161,8 @@ export class EntityAdminService {
    * Revoke a login. KEPT, not deleted: the record is what makes "who changed this rate in March" still
    * answerable after somebody leaves the company.
    */
-  revoke(entityId: string, adminId: string, by = 'An administrator of your company'): EntityAdminView {
+  // 2026-12-09 — with no name given, the mail says who in its reader's language (weakness C).
+  revoke(entityId: string, adminId: string, by: SayValue = said('lines.byCompanyAdministrator')): EntityAdminView {
     const admin = [...this.admins.values()].find((a) => a.adminId === adminId && a.entityId === entityId);
     if (!admin) throw new GlosError('NOT_FOUND', 'No such administrator for this company');
     admin.revokedAt = new Date().toISOString();

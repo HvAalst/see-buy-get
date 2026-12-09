@@ -1,4 +1,4 @@
-import { driverPapers, lapsedOf, offRoadLine, paperDay, paperLapsesAt, type CarrierCoverProof, type PaperStatus } from './papers';
+import { driverPapers, lapsedOf, offRoadLine, offRoadLineSaid, paperLapsesAt, type CarrierCoverProof } from './papers';
 import { currencyForJurisdiction } from '../../foundation/money/currency';
 import { Injectable, Optional } from '@nestjs/common';
 import { MediaService } from './media.service';
@@ -147,13 +147,6 @@ function dayOfShown(iso: string) {
   return Number.isNaN(d.getTime()) ? iso : dayShown(dayOf(iso), d.toISOString().slice(0, 10));
 }
 
-/** offRoadLine said in the reader's language: "Driving licence lapsed 3 Sep 2026". */
-function paperLineSaid(p: PaperStatus): Said {
-  const paper = said(`papersWatch.paper.${p.kind}` as const);
-  if (!p.expiresAt) return said('papersWatch.offRoadNoDay', { paper });
-  const last = paperLapsesAt(p.expiresAt) - 86_400_000;
-  return said('papersWatch.offRoad', { paper, day: Number.isFinite(last) ? dayShown(paperDay(p.expiresAt), new Date(last).toISOString().slice(0, 10)) : paperDay(p.expiresAt) });
-}
 
 /**
  * DriverService — driver identity + onboarding (Compendium Ch 19), staged by the vehicle classes the
@@ -845,7 +838,7 @@ export class DriverService {
       ...(driver.stoppedByStaff ? [said(of ? 'refuse.driver.offRoadOf.stopped' : 'refuse.driver.offRoad.stopped', { day: dayOfShown(driver.stoppedByStaff.at), reason: driver.stoppedByStaff.reason })] : []),
       ...(opens ? [said('refuse.driver.offRoad.opens', { country: countryName(catalogueEntry(opens)?.name ?? opens, opens) })] : []),
       ...(driver.idHold ? [said(of ? 'refuse.driver.offRoadOf.idHold' : 'refuse.driver.offRoad.idHold', { reference: driver.idHold.reference })] : []),
-      ...lapsedOf(driverPapers(driver, now)).map(paperLineSaid),
+      ...lapsedOf(driverPapers(driver, now)).map(offRoadLineSaid),
     ];
     if (!betweenFleets(driver)) return papers;
     const off = driver.removedFrom!;

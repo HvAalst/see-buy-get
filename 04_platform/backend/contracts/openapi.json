@@ -70365,6 +70365,14 @@
           "endedWhere": {
             "type": "string"
           },
+          "endedAt": {
+            "type": "string",
+            "description": "2026-12-09 — when the spell ended (either ending), so a screen says the clock's sentence in its reader's language."
+          },
+          "endedByLeg": {
+            "type": "string",
+            "description": "2026-12-09 — the leg home whose delivery recorded the return, where that is what ended it."
+          },
           "returnLegCode": {
             "type": "string",
             "description": "Y2 — THE LEG HOME, on the same board as any other load.\n\nIts DELIVERY is what records the return, exactly as the laden leg's pickup is what records the\nout-gate: the box is back when the leg that took it back arrived, and nobody has to remember a date."

@@ -11,14 +11,14 @@ import { Geocoder, GEOCODER } from './geocoder';
 import { CarrierPapers, FleetClockView, FleetManager, FleetManagerKyc, FleetManagerRequirements, FleetManagerStatus, FleetSetupRow, FleetSignupView, FleetStaffStep, FleetStopShown } from './fleet.types';
 import { sameSigner, type Signer } from '../../foundation/entity/same-person';
 import { clockAt, clocksOfCountry, isTimeZone, utcDay, zoneName } from './fleet-clock';
-import { CARRIER_PAPER_KINDS, fleetPapers, lapsedOf, offRoadLine, paperDay, paperLapsesAt, type CarrierCoverProof, type CarrierPaperKind, type PaperStatus } from './papers';
+import { CARRIER_PAPER_KINDS, fleetPapers, lapsedOf, offRoadLine, offRoadLineSaid, paperLapsesAt, type CarrierCoverProof, type CarrierPaperKind, type PaperStatus } from './papers';
 import { isKnownCurrency } from '../../foundation/countries/catalogue';
 import { MediaService } from './media.service';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { NETWORK_JURISDICTION } from './pudo.config';
 import { refused } from './notice-words/refuse';
-import { day as dayShown, listOf, said, type Said } from './notice-words/say';
+import { listOf, said, type Said } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
 import { codeSaid } from './notice-words/codes';
 import { refuseBsn } from './id-numbers';
@@ -563,12 +563,7 @@ export class FleetManagerService {
     if (!enforced.size) return [];
     return lapsedOf(fleetPapers(m, now))
       .filter((p) => enforced.has(p.kind))
-      .map((p) => {
-        const paper = said(`papersWatch.paper.${p.kind}` as NoticeKey);
-        if (!p.expiresAt) return said('papersWatch.offRoadNoDay', { paper });
-        const last = paperLapsesAt(p.expiresAt) - 86_400_000;
-        return said('papersWatch.offRoad', { paper, day: Number.isFinite(last) ? dayShown(paperDay(p.expiresAt), new Date(last).toISOString().slice(0, 10)) : paperDay(p.expiresAt) });
-      });
+      .map(offRoadLineSaid);
   }
 
   /** The same question, refused by name. Thrown wherever a NEW commitment to this carrier would begin. */

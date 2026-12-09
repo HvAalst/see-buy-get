@@ -27,6 +27,7 @@ import type { Agent } from './pudo.types';
 import type { ShipmentQuote } from './routing.service';
 import type { HumanOffPlanReason } from './route-plan.types';
 import { inEnglish, refused, type SayWhy } from './notice-words/refuse';
+import { scanNoteOf } from './load-shown';
 import { number, said } from './notice-words/say';
 import type {
   BusinessCallOffView,
@@ -452,8 +453,9 @@ export class BusinessParcelService {
     return { items: page.items.map((r) => this.rowOf(this.parcels.get(r.parcelId))), total: page.total };
   }
 
-  detail(who: ParcelActor, parcelId: string): BusinessParcelDetail {
-    return this.detailOf(this.owned(this.requireAccount(who), parcelId));
+  /** `say`: each step's note in the reader's language (2026-12-09, weakness C); a program's key reads them in English. */
+  detail(who: ParcelActor, parcelId: string, say: SayWhy = inEnglish): BusinessParcelDetail {
+    return this.detailOf(this.owned(this.requireAccount(who), parcelId), say);
   }
 
   label(who: ParcelActor, parcelId: string): BusinessParcelLabel {
@@ -618,7 +620,7 @@ export class BusinessParcelService {
     };
   }
 
-  private detailOf(p: Parcel): BusinessParcelDetail {
+  private detailOf(p: Parcel, say: SayWhy = inEnglish): BusinessParcelDetail {
     return {
       ...this.rowOf(p),
       weightKg: p.weightKg,
@@ -631,7 +633,7 @@ export class BusinessParcelService {
       // No cover, nothing said: a limit of nothing reads as a promise of something (rule: damage is reported, not judged).
       ...(p.coverLimit ? { coverLimit: p.coverLimit } : {}),
       // The first step's note is ours (how the parcel was made), not the sender's; the rest say what happened.
-      steps: (p.scans ?? []).map((s) => ({ at: s.at, status: String(s.status), ...(s.note && s.status !== 'CREATED' ? { note: s.note } : {}) })),
+      steps: (p.scans ?? []).map((s) => ({ at: s.at, status: String(s.status), ...(s.note && s.status !== 'CREATED' ? { note: scanNoteOf(s, say) } : {}) })),
     };
   }
 }

@@ -1,4 +1,4 @@
-import type { MessageKey } from '../../shared/i18n';
+import { readerLocale, type MessageKey, type Translate } from '../../shared/i18n';
 import { DOCUMENT_KINDS, type CompanyDocument, type DocumentKind } from './company';
 import { currencyReady, type QuoteView } from '../../shared/quote';
 
@@ -208,9 +208,9 @@ export interface FreeDaysClaimView {
 /**
  * What the clock says — DERIVED by the server on every read, and said in days rather than in money.
  *
- * The basis field is one sentence naming what is counted and whose numbers produced it, and the screen
- * shows it verbatim: a countdown with nobody's name on it gets read as ours, and the free days come from a
- * contract between the importer and the line that we have never seen.
+ * The basis field is one sentence naming what is counted and whose numbers produced it: a countdown with nobody's name on
+ * it gets read as ours, and the free days come from a contract between the importer and the line that we have never seen.
+ * The server writes it in English; the screen says the same sentence in its reader's language (boxBasis, 2026-12-09).
  */
 export interface BoxClockView {
   kind: BoxClockKind;
@@ -250,6 +250,9 @@ export interface ContainerBoxView {
   /** 2026-12-08 — SeeBuyGet staff ended the spell for a party: `endedBy` is absent for a party. */
   endedByStaff?: boolean;
   endedWhere?: string;
+  /** 2026-12-09 — when the spell ended, and the leg home whose delivery ended it (boxBasis says them). */
+  endedAt?: string;
+  endedByLeg?: string;
   /** Y2 — the leg taking it home, and where that leg is up to. Its DELIVERY is what records the return. */
   returnLegCode?: string;
   returnLegState?: 'posted' | 'moving' | 'arrived';
@@ -260,6 +263,48 @@ export interface ContainerBoxView {
   interchange: InterchangeGateView[];
   freeDays: FreeDaysClaimView[];
   clock: BoxClockView;
+}
+
+const BOX_DAY_MS = 86_400_000;
+
+/** A box's day as its reader writes dates: "3 Sep 2026" in their language. */
+function boxDay(iso: string): string {
+  return new Date(iso).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+/**
+ * 2026-12-09 — THE CLOCK'S SENTENCE IN THE READER'S LANGUAGE (the owner: "go ahead with the weaknesses", C). The same sentence the
+ * server writes in English (container-box.ts boxClock), said from the box's own fields: what is counted, since when, and whose
+ * figure the free days are — "SeeBuyGet staff" where staff said it for a party, never a name of staff in it. Where a field it needs
+ * is missing (an older server), the server's own sentence is shown, as before.
+ */
+export function boxBasis(box: ContainerBoxView, t: Translate): string {
+  const c = box.clock;
+  const days = (n: number) => t('tower.imports.basis.days', { n });
+  const stood = c.demurrageDays != null ? ` ${t('tower.imports.basis.stood', { n: c.demurrageDays })}` : '';
+  if (c.kind === 'stopped') {
+    const at = box.endedAt ?? box.returnedAt;
+    if (!box.ending || !at) return c.basis;
+    const who = box.endedByLeg ? t('tower.imports.basis.byLeg', { code: box.endedByLeg }) : box.endedByStaff ? t('common.seeBuyGetStaff') : box.endedBy ?? '';
+    if (box.ending === 'bought') return t('tower.imports.basis.bought', { d: boxDay(at), who });
+    const from = box.outGatedAt ?? box.arrivedAt;
+    const held = from ? Math.max(0, Math.floor((Date.parse(at) - Date.parse(from)) / BOX_DAY_MS)) : undefined;
+    const said = box.endedWhere
+      ? held != null ? t('tower.imports.basis.returnedToHeld', { where: box.endedWhere, d: boxDay(at), who, held: days(held) }) : t('tower.imports.basis.returnedTo', { where: box.endedWhere, d: boxDay(at), who })
+      : held != null ? t('tower.imports.basis.returnedHeld', { d: boxDay(at), who, held: days(held) }) : t('tower.imports.basis.returned', { d: boxDay(at), who });
+    return said + stood;
+  }
+  if (c.kind === 'unknown') return t('tower.imports.basis.unknown');
+  if (!c.since || c.daysElapsed == null) return c.basis;
+  const kind = c.kind;
+  if (c.freeDays == null || c.dueBackAt == null || c.daysLeft == null) {
+    return t(`tower.imports.basis.noClaim.${kind}` as MessageKey, { d: boxDay(c.since), n: c.daysElapsed }) + stood;
+  }
+  const who = c.freeDaysByStaff ? t('common.seeBuyGetStaff') : c.freeDaysBy ?? '';
+  if (c.daysLeft < 0) {
+    return t(`tower.imports.basis.over.${kind}` as MessageKey, { due: boxDay(c.dueBackAt), n: c.daysElapsed, free: c.freeDays, over: days(-c.daysLeft), who }) + stood;
+  }
+  return t(`tower.imports.basis.running.${kind}` as MessageKey, { d: boxDay(c.since), n: c.daysElapsed, free: c.freeDays, due: boxDay(c.dueBackAt), who }) + stood;
 }
 
 /** What the goods ARE — the importer's declaration, from the vocabulary the freight side already uses. */

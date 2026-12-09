@@ -171,8 +171,8 @@ export class BusinessParcelController {
 
   @Roles('business')
   @Get('business/me/parcels/:parcelId')
-  detail(@Param('parcelId') parcelId: string, @Actor() actor: IntrospectionResult): BusinessParcelDetail {
-    return this.parcels.detail(memberActor(this.businesses.requireMember(actor)), parcelId);
+  detail(@Param('parcelId') parcelId: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): BusinessParcelDetail {
+    return this.parcels.detail(memberActor(this.businesses.requireMember(actor)), parcelId, sayWhyFor(req));
   }
 
   /** Its label, to print, once paid. */
